@@ -228,11 +228,20 @@ test("harvest: the real tree yields the counts the planning ledger froze", () =>
   // tree both produce carries all three, so `reviewMarks` reads 187. findings
   // (1179), legacy ledgers (56) and fold-annotated rows (229) are the union of
   // both parents and do not move.
+  // Unit 634's review-change cycle 1 (PR #760) then appends six open finding
+  // rows to the migrated carrier (`docs/features/634-claim-staleness-projection/SPEC.md`
+  // `## Findings` F3–F8) and one review mark (`R1` REVIEW-FAIL, cycle 1); its
+  // `V1`–`V6` lines are finding marks (`finding-mark@1`), not `review-mark@1`s,
+  // and do not count. So `findings` read 1185 and `reviewMarks` read 188 while
+  // the review left them open.
+  // The fold then closed all six (`## Log` `F3`–`F8`, each row deleted), so
+  // `findings` returns to 1179 while the `R1` mark a fold does not touch keeps
+  // `reviewMarks` at 188.
 
   assert.equal(corpus.findings.length, 1179, "every finding row in either carrier is in the corpus");
   assert.equal(corpus.legacyLedgers, 56);
   assert.equal(corpus.foldAnnotated, 229);
-  assert.equal(corpus.reviewMarks, 187);
+  assert.equal(corpus.reviewMarks, 188);
   assert.ok(corpus.units.length >= 171);
   assert.deepEqual(corpus.unparsable, []);
   assert.ok(corpus.findings.every((row) => row.provenance.includes(":") && row.digest.length === 12));
