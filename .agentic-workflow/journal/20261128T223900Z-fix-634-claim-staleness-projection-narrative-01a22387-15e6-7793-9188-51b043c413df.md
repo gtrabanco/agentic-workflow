@@ -1,6 +1,0 @@
-## 2026-11-28T22:39:00Z — fix/634-claim-staleness-projection — narrative
-- **Commits:** 26 (`1447db55…e61315ea`)
-- **Files:** 25 files
-- **Summary:** Cycle-1 review of PR #760 (fix-634-claim-staleness-projection): six fix-now findings persisted, all folded in one atomic batch, gate green, PR pushed.
-- **Decisions:** F3 (CRITICAL): the projection silently dropped unresolvable-phase tokens, making rows read fresh un-compared — fixed by returning unresolvablePhases and printing them on the envelope; all three copy carriers reworded. F4 (CRITICAL): the --dir flag was advertised in the refusal message but refused anyway — fixed by adding !opts.dir to the guard. F5 (WARNING): one git diff per phase per row instead of one per phase — fixed by hoisting path resolution over rows and diffing the union once per checkpoint. F6+F7 (docs): false premise about unit-route --triage; sources.md preamble over-promised the op writes. F8 (workflow): missing sweep declaration on the correction batch.
-- **Next:** Re-review the branch: /review-change. All six fold findings closed, sweep declaration green (0 matches expected 0), unit-doc validate passes, live projection outputs the unresolvable-phases line, --dir flag works, gate passed 20/20 steps.
