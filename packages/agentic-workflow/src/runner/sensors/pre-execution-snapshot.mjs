@@ -123,26 +123,21 @@ function parseArgs(argv) {
  * the two repository facts below (which revision the bound bytes sit at, which of
  * them moved) are testable against a throwaway repository instead of only against
  * the one under review.
+ *
+ * `quiet` discards git's own stderr — a probe that asks "does this token resolve"
+ * expects to be told no, and git answers a non-revision on stderr, which would land
+ * in the consumer's stream beside the envelope. Only the `claims` op uses it; every
+ * path that reports a refusal keeps git's own words.
  */
-const gitAt = (root) => (...args) => {
-  try { return execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim(); } catch { return ""; }
-};
-const git = (...args) => gitAt(activeRoot)(...args);
-/**
- * git, with its own stderr discarded. A probe that asks "does this token resolve"
- * expects to be told no, and git answers a non-revision on stderr — which would
- * land in the consumer's stream next to the envelope. Only the `claims` op uses
- * this runner: every path that reports a refusal keeps git's own words.
- */
-const quietGit = (...args) => {
+const gitAt = (root, { quiet = false } = {}) => (...args) => {
   try {
     return execFileSync("git", args, {
-      cwd: activeRoot, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"],
+      cwd: root, encoding: "utf8", ...(quiet ? { stdio: ["ignore", "pipe", "ignore"] } : {}),
     }).trim();
-  } catch {
-    return "";
-  }
+  } catch { return ""; }
 };
+const git = (...args) => gitAt(activeRoot)(...args);
+const quietGit = (...args) => gitAt(activeRoot, { quiet: true })(...args);
 const GIT_REVISION = /^[a-f0-9]{40}$|^[a-f0-9]{64}$/;
 const isRevision = (value) => GIT_REVISION.test(String(value ?? ""));
 const normalize = (p) => path.relative(activeRoot, path.resolve(activeRoot, p)).split(path.sep).join("/");
@@ -464,7 +459,7 @@ async function main(argv = process.argv.slice(2)) {
   const { action, opts } = parseArgs(argv);
   if (opts.root) activeRoot = path.resolve(opts.root);
   if (action === "claims") {
-    if (!opts.unit) {
+    if (!opts.unit && !opts.dir) {
       process.stderr.write("pre-execution-snapshot: `claims` needs --unit <id> (or --dir <artifact-dir>) — it projects one unit's claim ledger\n");
       process.exitCode = 2;
       return;
@@ -479,21 +474,22 @@ async function main(argv = process.argv.slice(2)) {
     }
     // Dynamic on purpose: the projection imports this module's own
     // `changedBoundPaths`, so a static import back would close a cycle at load.
-    const { projectClaimStaleness, renderClaimStalenessEnvelope, hasStale } = await import("./claim-staleness.mjs");
+    const {
+      projectClaimStaleness, renderClaimStalenessEnvelope, writeStalenessColumn, hasStale,
+    } = await import("./claim-staleness.mjs");
     const unitDocText = readRepo(normalize(path.join(dir, "SPEC.md"))) ?? "";
-    const { rows } = projectClaimStaleness({ sourcesText, unitDocText, gitRun: quietGit, unitDir: dir });
+    const { rows, unresolvablePhases } = projectClaimStaleness({ sourcesText, unitDocText, gitRun: quietGit, unitDir: dir });
     if (opts.emit) {
       // The projected ledger is EMITTED, never written: `sources.md` is a durable
       // unit-folder record, so the ledger-ownership map's `no-script-writer`
       // directive forbids a script from touching it (same rule feature 669 hit with
       // the unit doc). The caller that owns the ledger lands these bytes.
-      const { writeStalenessColumn } = await import("./claim-staleness.mjs");
       process.stdout.write(writeStalenessColumn(sourcesText, rows));
       process.stderr.write(`pre-execution-snapshot: emitted ${sourcesRel} with ${rows.length} mark(s); this command writes no file\n`);
       if (opts.check) process.exitCode = hasStale(rows) ? 1 : 0;
       return;
     }
-    process.stdout.write(renderClaimStalenessEnvelope({ unit: opts.unit, rows }));
+    process.stdout.write(renderClaimStalenessEnvelope({ unit: opts.unit ?? dir, rows, unresolvablePhases }));
     if (opts.check) process.exitCode = hasStale(rows) ? 1 : 0;
     return;
   }

@@ -21,8 +21,11 @@ answers 1 when a row came back `stale`, and no surface consumes that code — th
 blocking policy stays undecided until a real case decides it. Three no-signal
 states (`no-citation`, `unverified: no-recorded-phase`,
 `unverified: unresolvable-revision (P<n>)`) exist so a row is never read as a
-false `fresh`. The mark vocabulary is runner-internal and stays in its own module
-under `vocabulary-residency@1`.
+false `fresh`, and a phase whose tokens git cannot resolve while others do is
+named on the envelope's `unresolvable-phases` line rather than silently left
+uncompared. The projection resolves the union of every cited path once and runs
+one `git diff` per recorded phase, never one per row. The mark vocabulary is
+runner-internal and stays in its own module under `vocabulary-residency@1`.
 
 Issue #634 was trigger-gated and parked; the owner waived the gate rather than
 claiming a trigger fired, and the unit's `decisions.md` records that as `D1`.

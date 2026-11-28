@@ -1,8 +1,10 @@
 # Sources — 634-claim-staleness-projection
 
 Plan claim sources. Written by the plan step's investigate/orient stages. The
-`staleness` column is written by the pre-execution snapshot sensor's `claims` op
-(issue #634) — never by hand.
+`staleness` column is projected by the pre-execution snapshot sensor's `claims`
+op (issue #634) and landed by the caller that owns this ledger — the op emits
+those bytes and never writes them, so a person or a lane step applies them. Never
+by hand.
 
 <!-- sources:start -->
 | id | claim | source | provenance | certainty | staleness |

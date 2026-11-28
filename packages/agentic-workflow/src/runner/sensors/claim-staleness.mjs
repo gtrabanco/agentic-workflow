@@ -201,33 +201,50 @@ function resolveRevision(gitRun, token) {
  * Project the claim ledger onto the phases the unit doc records.
  *
  * One `git diff` per recorded phase answers all rows (not one per row and phase):
- * the snapshot sensor's `changedBoundPaths` already accepts a path set.
+ * the snapshot sensor's `changedBoundPaths` already accepts a path set, so the
+ * union of every cited path is resolved once and diffed once per checkpoint, and
+ * each row then intersects its own paths in memory.
+ *
+ * A recorded phase whose every sha token git cannot resolve is never silently
+ * dropped: `unresolvablePhases` names it, and `renderClaimStalenessEnvelope`
+ * prints it, because a row compared only against the surviving checkpoints must
+ * never be read as if every phase had been compared.
  *
  * @param {{ sourcesText: string, unitDocText: string, gitRun: (...args: string[]) => string, unitDir?: string }} input
- * @returns {{ rows: { id: string, state: string, mark: string, phase?: number, revision?: string, movedPaths: string[] }[] }}
+ * @returns {{ rows: { id: string, state: string, mark: string, phase?: number, revision?: string, movedPaths: string[] }[], unresolvablePhases: number[] }}
  */
 export function projectClaimStaleness({ sourcesText, unitDocText, gitRun, unitDir = "docs/features" } = {}) {
   const rows = claimRows(sourcesText);
   const phases = phaseRevisions(unitDocText);
-  const checkpoints = phases
-    .map((phase) => ({
-      phase: phase.phase,
-      full: phase.revisions.map((token) => resolveRevision(gitRun, token)).find((full) => full !== null) ?? null,
-    }))
-    .filter((checkpoint) => checkpoint.full !== null);
+  const checkpoints = [];
+  const unresolvablePhases = [];
+  for (const phase of phases) {
+    const full = phase.revisions.map((token) => resolveRevision(gitRun, token)).find((resolved) => resolved !== null) ?? null;
+    if (full === null) unresolvablePhases.push(phase.phase);
+    else checkpoints.push({ phase: phase.phase, full });
+  }
+
+  const citations = rows.map((row) => citedPaths(row.source)
+    .map((candidate) => resolveCitedPath(candidate, unitDir))
+    .filter((rel) => isTracked(gitRun, rel)));
+  const allPaths = [...new Set(citations.flat())].sort();
+  const movedPerCheckpoint = checkpoints.map((checkpoint) => ({
+    ...checkpoint,
+    moved: new Set(changedBoundPaths(gitRun, checkpoint.full, allPaths)),
+  }));
 
   return {
-    rows: rows.map((row) => {
-      const cited = citedPaths(row.source);
-      const paths = cited.map((candidate) => resolveCitedPath(candidate, unitDir)).filter((rel) => isTracked(gitRun, rel));
+    unresolvablePhases,
+    rows: rows.map((row, index) => {
+      const paths = citations[index];
       if (paths.length === 0) return answer(row, "no-citation");
       if (phases.length === 0) return answer(row, "unverified-no-phase");
       if (checkpoints.length === 0) {
-        return answer(row, "unverified-unresolvable-revision", { phase: phases[0].phase });
+        return answer(row, "unverified-unresolvable-revision", { phase: unresolvablePhases[0] });
       }
-      const movedAt = checkpoints.map((checkpoint) => ({
+      const movedAt = movedPerCheckpoint.map((checkpoint) => ({
         ...checkpoint,
-        moved: new Set(changedBoundPaths(gitRun, checkpoint.full, paths)),
+        moved: new Set(paths.filter((cited) => checkpoint.moved.has(cited))),
       }));
       const movedPaths = [...new Set(movedAt.flatMap((entry) => [...entry.moved]))].sort();
       if (movedPaths.length === 0) return answer(row, "fresh");
@@ -312,16 +329,21 @@ export const hasStale = (rows) => (rows ?? []).some((row) => row.state === "stal
  * The `claim-staleness@1` envelope: one row per claim, then a summary line. The
  * counts are derived from the rows, never tabulated twice.
  *
- * @param {{ unit: string, rows: { id: string, state: string, mark: string, movedPaths?: string[] }[] }} input
+ * `unresolvablePhases` prints as its own line rather than folded into the summary:
+ * a row can be `fresh` against the checkpoints that resolved while a recorded
+ * phase was never compared at all, and a reader must be told which ones.
+ *
+ * @param {{ unit: string, rows: { id: string, state: string, mark: string, movedPaths?: string[] }[], unresolvablePhases?: number[] }} input
  * @returns {string}
  */
-export function renderClaimStalenessEnvelope({ unit, rows }) {
+export function renderClaimStalenessEnvelope({ unit, rows, unresolvablePhases = [] }) {
   const count = (state) => rows.filter((row) => row.state === state).length;
   const lines = [
     "claim-staleness@1",
     `unit | ${unit}`,
     "row | state | mark | moved-paths",
     ...rows.map((row) => [row.id, row.state, row.mark, (row.movedPaths ?? []).join(", ") || "—"].join(" | ")),
+    `unresolvable-phases | ${unresolvablePhases.length === 0 ? "—" : unresolvablePhases.map((phase) => `P${phase}`).join(", ")}`,
     `summary | ${rows.length} rows · ${count("stale")} stale · ${count("fresh")} fresh · ${count("no-citation")} no-citation · ${count("unverified-no-phase") + count("unverified-unresolvable-revision")} unverified`,
   ];
   return `${lines.join("\n")}\n`;
