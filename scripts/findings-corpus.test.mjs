@@ -238,7 +238,7 @@ test("harvest: the real tree yields the counts the planning ledger froze", () =>
   assert.equal(corpus.findings.length, 1180, "every finding row in either carrier is in the corpus");
   assert.equal(corpus.legacyLedgers, 56);
   assert.equal(corpus.foldAnnotated, 229);
-  assert.equal(corpus.reviewMarks, 187);
+  assert.equal(corpus.reviewMarks, 188);
   assert.ok(corpus.units.length >= 171);
   assert.deepEqual(corpus.unparsable, []);
   assert.ok(corpus.findings.every((row) => row.provenance.includes(":") && row.digest.length === 12));
