@@ -262,6 +262,42 @@ test("a phase line whose first sha is unresolvable falls to the next sha it carr
   assert.equal(runFailClosed(sources, doc, git), "stale (P1 · 111111111111)");
 });
 
+test("a phase whose every recorded sha is unresolvable is disclosed, never silently compared away", () => {
+  // Finding F3 (`V1`): P1 resolves and never moved, P2's token git cannot
+  // resolve. The row is `fresh` against P1 — but P2 was never compared, and an
+  // undisclosed skip is the `false fresh` the module promises never to answer.
+  const sources = ledger("| CLAIM-001 | x | `scripts/reader.mjs` | repository | confirmed |");
+  const doc = unitDoc("- **P1** — a · `1111111`.", "- **P2** — b · `deadbeef`.");
+  const git = fakeGit({ tracked: ["scripts/reader.mjs"], revisions: { 1111111: PHASE_1 } });
+  const { rows, unresolvablePhases } = projectClaimStaleness({
+    sourcesText: sources, unitDocText: doc, gitRun: git, unitDir: "docs/features/toy",
+  });
+  assert.equal(rows[0].state, "fresh", "the resolvable checkpoint still answers the row");
+  assert.deepEqual(unresolvablePhases, [2], "the phase git could not resolve is disclosed, never dropped");
+});
+
+test("the projection runs one diff per recorded phase, never one per row and phase", () => {
+  // Finding F5 (`V3`): the computation sat inside `rows.map`, so three rows
+  // citing one path spawned three diffs for a single recorded phase.
+  const sources = ledger(
+    "| CLAIM-001 | x | `scripts/reader.mjs` | repository | confirmed |",
+    "| CLAIM-002 | y | `scripts/reader.mjs` | repository | confirmed |",
+    "| CLAIM-003 | z | `scripts/reader.mjs` | repository | confirmed |",
+  );
+  const doc = unitDoc("- **P1** — a · `1111111`.");
+  let diffs = 0;
+  const base = fakeGit({ tracked: ["scripts/reader.mjs"], revisions: { 1111111: PHASE_1 } });
+  const counting = (...args) => {
+    if (args[0] === "diff" && args[1] === "--name-only") diffs += 1;
+    return base(...args);
+  };
+  const { rows } = projectClaimStaleness({
+    sourcesText: sources, unitDocText: doc, gitRun: counting, unitDir: "docs/features/toy",
+  });
+  assert.equal(rows.length, 3);
+  assert.equal(diffs, 1, "one `git diff --name-only` for the single recorded phase");
+});
+
 test("a bare filename resolves inside the unit folder, and an untracked one is not projectable", () => {
   const sources = ledger(
     "| CLAIM-001 | the spec says so | `SPEC.md#Non-goals` | repository | confirmed |",
@@ -447,6 +483,11 @@ test("`--check` exits 2 on a usage error, and a missing ledger is a refusal", ()
   const { dir } = toyRepo();
   try {
     assert.equal(runBin(["claims", "--root", dir], dir).status, 2, "no --unit is a usage error");
+    // Finding F4 (`V2`): the refusal advertises `--dir`, and `unitDir` reads it
+    // first, so the documented alternative must answer rather than be refused.
+    const byDir = runBin(["claims", "--dir", "docs/features/toy", "--root", dir], dir);
+    assert.equal(byDir.status, 0, byDir.stderr);
+    assert.match(byDir.stdout, /^claim-staleness@1$/mu, "--dir alone projects the unit it names");
     rmSync(path.join(dir, "docs", "features", "toy", "sources.md"));
     const missing = runBin(["claims", "--unit", "toy", "--root", dir], dir);
     assert.equal(missing.status, 2, "no claim ledger means nothing to project");

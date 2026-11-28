@@ -232,9 +232,13 @@ test("harvest: the real tree yields the counts the planning ledger froze", () =>
   // rows to the migrated carrier (`docs/features/634-claim-staleness-projection/SPEC.md`
   // `## Findings` F3–F8) and one review mark (`R1` REVIEW-FAIL, cycle 1); its
   // `V1`–`V6` lines are finding marks (`finding-mark@1`), not `review-mark@1`s,
-  // and do not count. So `findings` reads 1185 and `reviewMarks` reads 188.
+  // and do not count. So `findings` read 1185 and `reviewMarks` read 188 while
+  // the review left them open.
+  // The fold then closed all six (`## Log` `F3`–`F8`, each row deleted), so
+  // `findings` returns to 1179 while the `R1` mark a fold does not touch keeps
+  // `reviewMarks` at 188.
 
-  assert.equal(corpus.findings.length, 1185, "every finding row in either carrier is in the corpus");
+  assert.equal(corpus.findings.length, 1179, "every finding row in either carrier is in the corpus");
   assert.equal(corpus.legacyLedgers, 56);
   assert.equal(corpus.foldAnnotated, 229);
   assert.equal(corpus.reviewMarks, 188);

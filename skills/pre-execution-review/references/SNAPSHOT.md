@@ -134,8 +134,11 @@ The op reports and never gates: the default run exits 0 whatever the rows say, a
 `--check`'s exit 1 is a code a caller chooses to honour — the blocking policy is
 decided by the first observed case, per the unit that shipped it (`D2`). Three
 states exist so a row is never read as a false `fresh`: `no-citation`,
-`unverified: no-recorded-phase` and `unverified: unresolvable-revision (P<n>)`. The
-envelope and the column's grammar are the crate README's (`claim-staleness@1`).
+`unverified: no-recorded-phase` and `unverified: unresolvable-revision (P<n>)`. A
+phase whose every sha token is unresolvable while others do resolve is never
+compared and never dropped: it is named on the envelope's `unresolvable-phases`
+line. The envelope and the column's grammar are the crate README's
+(`claim-staleness@1`).
 
 ### Authoring side: rotating the revision
 

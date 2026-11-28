@@ -1146,9 +1146,21 @@ tables and only the rows the projection answered are rewritten; prose, other
 tables and escaped pipes are preserved byte for byte.
 
 **Three no-signal states, never a false `fresh`:** a row citing nothing
-`git ls-files` can see at a revision is `no-citation`; a unit recording no `P<n>`
+`git ls-files` can see is `no-citation`; a unit recording no `P<n>`
 phase leaves every row `unverified: no-recorded-phase`; a recorded revision git
-cannot resolve answers `unverified: unresolvable-revision (P<n>)`.
+cannot resolve answers `unverified: unresolvable-revision (P<n>)` when **no**
+phase resolves. A phase whose every sha token is unresolvable while others do
+resolve is never compared and never silently dropped: it is named on the
+envelope's `unresolvable-phases` line, so a `fresh` row is never read as if every
+recorded phase had been compared.
+
+**One diff per recorded phase, never one per row:** the union of every cited path
+is resolved once and diffed once per checkpoint, and each row intersects its own
+paths in memory — the cost tracks the phases, not the rows.
+
+The command is read-only under every flag, and `--emit` prints a ledger whose
+CLAIM/INV header gains the `staleness` column; prose, other tables, escaped pipes
+and every row it does not answer are preserved byte for byte.
 
 Exit 0 reported · 1 `--check` with a stale row · 2 a usage error or a unit with
 no claim ledger (the refusal names the absent `sources.md`). Read-only, always:
@@ -1159,9 +1171,11 @@ claim-staleness@1
 line | shape | what it holds
 contract | claim-staleness@1 | the envelope's identity
 unit | unit \| <NN-slug\|fix-N> | the unit whose claim ledger was projected
-row.column | row \| state \| mark \| moved-paths | one line per CLAIM/INV row, in document order
+row.column | row \| state \| mark \| moved-paths | the header line that introduces the per-row block
+row | <claim-id> \| state \| mark \| moved-paths | one line per CLAIM/INV row, in document order
 row.state | fresh \| stale \| no-citation \| unverified-no-phase \| unverified-unresolvable-revision | the closed set; `fresh` means compared and nothing moved
 row.mark | stale (P<n> · <sha>) \| fresh \| no-citation \| unverified: no-recorded-phase \| unverified: unresolvable-revision (P<n>) | the cell `--emit` projects into the ledger's appended `staleness` column; `<sha>` is the 12-hex prefix of the phase's revision
 row.moved-paths | <comma-separated repo paths> \| — | every cited path that moved after some recorded phase
+unresolvable-phases | P<n>, P<n> \| — | every recorded phase whose sha tokens git could not resolve, so a `fresh` row is never read as fully compared
 summary | <n> rows · <s> stale · <f> fresh · <c> no-citation · <u> unverified | the counts, derived from the rows rather than tabulated twice
 ```
