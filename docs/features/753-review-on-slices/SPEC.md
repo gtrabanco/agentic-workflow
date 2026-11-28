@@ -176,6 +176,15 @@ One row per normative behaviour, compatibility invariant, affected use case, and
 
 > Paste the `## Triaged steps` block from `runner unit-route --triage <slug>` here verbatim. This block is the machine's authoritative step list; the lane never re-derives or reorders it (owner: `skills/unit-lane/SKILL.md` §Turn contract).
 
+```
+TRIAGE — 753-review-on-slices (feature, medium)
+Steps: research, design, plan, implement, tests, evidence, review, docs, release
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap, release: strong
+Skipped: none
+Budget: strong
+Fused: design + plan — one investigate→orient→ask→decide pass, carriers separated (activity-fusion@1)
+```
+
 ## Findings
 
 OPEN rows only: a row a review persisted as fix-now work and no fold has closed yet.
@@ -204,10 +213,14 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   ```
   review-on-slices (review_due) — progressive review during execution, the WHEN axis of the risk-tiered ceremony
   ```
+- **L2** — 2026-11-28, triage verdict: promote → unit-lane, tier: standard
+  ```
+  VERDICT: promote | feature, medium | steps: research, design, plan, implement, tests, evidence, review, docs, release | budget: strong
+  ```
 
 ## Next
 
-The single next action: run triage and begin P1 (define REVIEW_DUE vocabulary).
+The single next action: run `/draft 753` to begin the planning pass (research → design → plan).
 
 ## References
 
