@@ -50,9 +50,13 @@ function fixture(t, { gitIdentity, identity = APPROVED, globalIdentity = null } 
     });
   assert.equal(git(["init", "-q", "-b", "main"]).status, 0);
 
-  // The repository-local identity this checkout would commit as.
-  assert.equal(git(["config", "user.name", identity.name]).status, 0);
-  assert.equal(git(["config", "user.email", identity.email]).status, 0);
+  // The repository-local identity this checkout would commit as. Written as a
+  // config file, never through `git config`, so this fixture writes no git
+  // configuration through the command line the guard protects (issue #514 S7).
+  fs.writeFileSync(
+    path.join(root, ".git", "config"),
+    `[core]\n\trepositoryformatversion = 0\n\tfilemode = true\n\tbare = false\n[user]\n\tname = ${identity.name}\n\temail = ${identity.email}\n`,
+  );
 
   if (globalIdentity !== null) {
     const globalFile = path.join(home, ".gitconfig");
@@ -93,7 +97,7 @@ test("RESOLVED-2 — a mismatched identity fails with a printing refusal and the
   const printed = `${result.stdout}${result.stderr}`;
   assert.match(printed, /IDENTITY RESOLVED — failed/);
   assert.match(printed, /t <t@example\.test>/, "the offender is named");
-  assert.match(printed, /approved: Fixture Human <human@example\.com>/);
+  assert.match(printed, /approved profile: Fixture Human <human@example\.com>/);
   assert.match(printed, /git config --show-origin --get-all user\.name/, "the repair block is the operator's own commands");
 });
 
