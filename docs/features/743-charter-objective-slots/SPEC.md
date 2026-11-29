@@ -261,7 +261,7 @@ and the package's own `bun test`.
     docs/workflow/SKILL_CONTEXT_BUDGETS.json
 - P6 — publish the machine contract: the crate README's `charter-state@1` block,
   the help entry's `--slots` flag, and the inventory row that binds the block
-  (validator: `bun scripts/normative-drift.test.mjs` exits 0 and
+  (validator: `bun test scripts/normative-drift.test.mjs` exits 0 and
   `bun scripts/check-skill-context.mjs --documents` exits 0 inside the re-pinned
   guide ceilings)
   (Implements: S9, S10)
@@ -291,7 +291,7 @@ One row per Engineering claim this change rests on
 | PE-005 | command | `DESIGN.md` measures 6172 est / 421 lines against declared ceilings 6209 est / 429 lines, so ~8 lines of prose needs a re-base | `bun scripts/check-skill-context.mjs --skill unit-lane`; `docs/workflow/SKILL_CONTEXT_BUDGETS.json` | base `be3d8695f` | O8, O9 |
 | PE-006 | config-read | the manifest's ceiling rule is `ceil(measured × 1.10)` at each declared re-basis, and every raise names its growth source | `docs/workflow/SKILL_CONTEXT_BUDGETS.json` (`policy.rules`) | base `be3d8695f` | O9 |
 | PE-007 | command | the guide's `documents` pin is exact (`machineLines` 241, `linesMax` 793) and one new inventory row spends one of each | `bun scripts/check-skill-context.mjs --documents`; the manifest's `documents.files["AGENTS.md"]` | base `be3d8695f` | O9, S9 |
-| PE-008 | command | a `normative-surfaces@1` row is resolved by the drift suite: the file must exist and carry the declared `block:` marker | `bun scripts/normative-drift.test.mjs` → exit 0 at base | base `be3d8695f` | O9, S9 |
+| PE-008 | command | a `normative-surfaces@1` row is resolved by the drift suite: the file must exist and carry the declared `block:` marker | `bun test scripts/normative-drift.test.mjs` → exit 0 at base (the source cell originally quoted the subcommand-less spelling, corrected by E11) | base `be3d8695f` | O9, S9 |
 | PE-009 | code-read | `docs/LOGS.md` is written by the journal carrier, never hand-appended, and `.agentic-workflow/journal/` exists in this tree | `packages/agentic-workflow/README.md` (`journal-fragment@1`); `ls .agentic-workflow/journal` | base `be3d8695f` | O9 |
 | PE-010 | code-read | the shipped pin counts 18 bank rows, 5 `OBJ-` rows and 18 slots; both counts must move with the two new rows | `packages/agentic-workflow/test/charter.test.mjs` (§4 shipped pin) | base `be3d8695f` | O7, S2, S3 |
 | PE-011 | code-read | `charter state` prints one `- <key>: <state>` line per slot the guide carries and nothing for a slot it does not, so an absent slot is currently silent | `packages/agentic-workflow/src/charter/interview.mjs` (`run`, `state`) | base `be3d8695f` | O1, O2, S8 |
@@ -450,6 +450,16 @@ Tasks table, and `evidence`/`docs` run inside P7.
   **pass** (19 changed, 0 unlogged); `verify` answers only
   `obligations-open: O9`. The gate's red set is unchanged from base, so `O9`
   stays `in-progress` awaiting the owner disposition (B1).
+- **E11** — 2026-11-29, full-symbol sweep for B4's spelling across this unit:
+  `rg 'bun scripts/[a-z0-9-]+\.test\.mjs' docs/features/743-charter-objective-slots/`
+  found two more subcommand-less occurrences beyond AC9/O9 — P6's task
+  validator (`:264`) and PE-008's source cell (`:294`) — both corrected to
+  `bun test …` (the base run that actually went green, re-proven: base archive
+  `bun scripts/normative-drift.test.mjs` exit 1, `bun test …` 24 pass); re-runs:
+  corrected command 24 pass / 0 fail, `unit-doc-contract` 21 pass, `verify`
+  answers only `obligations-open: O9`, `relevant-files` pass. Other units'
+  dated rows carrying the old spelling are closed units' recorded evidence —
+  out of this unit's scope.
 
 ## Next
 

@@ -58,8 +58,13 @@ environment — out of domain); A3/A4 folded.
   was caught by the corpus re-run inside the batch. Recheck: AC5 `rg` exit 0
   with a match in each named file. `ac-hash` re-pinned twice through the
   edits and ends `state: match` (`b1f6e4d4…`).
-- **B4 folded** (`35d9f7fbb`): AC9 and `O9`'s cell now read
-  `bun test scripts/normative-drift.test.mjs` → 24 pass / 0 fail.
+- **B4 folded** (`35d9f7fbb`, completed `E11`): AC9, `O9`'s cell, P6's task
+  validator and PE-008's source cell all read
+  `bun test scripts/normative-drift.test.mjs` → 24 pass / 0 fail — every
+  validator, task checker and evidence row in this unit's SPEC now carries the
+  runnable spelling; the only subcommand-less mentions left are this receipt's
+  own and `E11`'s quotes of the failing command. Other units' dated rows are
+  closed units' evidence, out of scope.
 - **B5 folded** (`35d9f7fbb`): AC10 re-pointed at `## Surfaces` plus the unit's
   own session-fragment clause; `AGENTS.md` and `scripts` declared; P4's files
   gained `scripts/review-loop-discipline.test.mjs`. Recheck: the AC10 scan
