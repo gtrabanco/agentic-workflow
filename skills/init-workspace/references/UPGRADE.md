@@ -47,7 +47,7 @@ template is a residual, never clobbered.
    a silent skip), the offered slot is written as a placeholder — the write
    never supplies a value — and a slot the project already filled is `kept`
    byte for byte. The two project-level
-   slots the bank now carries are the **active objective** and the **standing
+   slots the bank now carries are the **Active objective** and the **Standing
    requirements** (issue #743); their default is `none — asking`, so a project
    that never answered them keeps them unanswered instead of inheriting an
    objective it never chose. This is the
