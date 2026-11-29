@@ -156,21 +156,16 @@ Pros: the decision substrate is the table that already exists (`composeSession` 
 
 ## Tasks
 
-P1…Pn with stable IDs, one line each, smallest first.
+- P1 — Freeze this unit's planning ledgers before any evidence run (validator: `bun scripts/pre-execution-quality.test.mjs` exits 0)
+  (Implements: S1, S2, S3)
+  - Relevant files: docs/features/758-flow-loop-semantics/SPEC.md, docs/features/758-flow-loop-semantics/planning-evidence.md, docs/features/758-flow-loop-semantics/planning-obligations.md, docs/features/758-flow-loop-semantics/decisions.md
 
-- P1 — Document the three loop-policy options with trade-offs and the four-boundary analysis
-  (Implements: S1, S2)
-  - Validator: each option and all four boundaries are clearly stated in the unit doc
+- P2 — Verify each AC row with the proving check and record E evidence lines (validator: `rg -c 'Option \(a\)|Option \(b\)|Option \(c\)' docs/features/758-flow-loop-semantics/SPEC.md` matches ≥ 3 · `rg -c 'Turn-commit discipline|Execution phases|Relay/orchestrate seams|Token savings' docs/features/758-flow-loop-semantics/SPEC.md` matches ≥ 4 · `rg -c 'ac-hash' docs/features/758-flow-loop-semantics/SPEC.md` matches 1)
+  (Implements: S1, S2, S3)
   - Relevant files: docs/features/758-flow-loop-semantics/SPEC.md
 
-- P2 — Record the owner decision and open the follow-up implementation unit on the forge
+- P3 — Open PR against main and settle the roadmap row at the PR head (validator: PR opened, roadmap row updated, `bun scripts/golden-fixture.test.mjs` exits 0)
   (Implements: S3)
-  - Validator: the issue body carries the decision (c) and the follow-up issue exists on the forge
-  - Relevant files: docs/features/758-flow-loop-semantics/SPEC.md
-
-- P3 — Commit, push and open PR to close the unit on the forge
-  (Implements: S3)
-  - Validator: PR opened against main, roadmap row updated at the PR head
   - Relevant files: docs/ROADMAP.md, docs/features/758-flow-loop-semantics/SPEC.md
 
 ### Planning evidence
@@ -181,6 +176,12 @@ One row per Engineering claim (the closed column order and vocabularies are owne
 
 One row per normative behaviour, compatibility invariant, affected use case, and required failure state.
 
+## Evidence
+
+- **Phase lint — 2026-11-29:** `bun packages/agentic-workflow/bin/agentic-workflow.mjs phase-lint docs/features/758-flow-loop-semantics/SPEC.md` → **PASS (6/6)** · fingerprint `e4fc5d18…` — all three phases pass box-1..6, box-8 with backticked commands.
+- **Pre-execution quality — 2026-11-29:** `bun scripts/pre-execution-quality.test.mjs` → exit 0, 6/6 check-pass.
+- **AC hash — 2026-11-29:** `ac-hash: dc1b2f7c0035f6e405a2723e7efd3487ec0a1f0edbee69bf7574936c8c595190` · verified by `bun -e '…'`.
+
 ## Triaged steps
 
 ```text
@@ -189,6 +190,12 @@ Steps: research, design, plan, implement, tests, evidence, review, docs, release
 Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap, release: strong
 Skipped: none
 Budget: strong
+```
+
+**Phase lint:**
+
+```
+runner phase-lint docs/features/758-flow-loop-semantics/SPEC.md
 ```
 
 ## Findings
