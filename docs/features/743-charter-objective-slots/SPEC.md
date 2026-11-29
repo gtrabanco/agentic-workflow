@@ -267,6 +267,7 @@ and the package's own `bun test`.
   (Implements: S9, S10)
   - Relevant files: packages/agentic-workflow/README.md,
     packages/agentic-workflow/src/runner/help.mjs, AGENTS.md,
+    docs/workflow/GATE_INVENTORY.md,
     docs/workflow/SKILL_CONTEXT_BUDGETS.json
 - P7 — close the unit: evidence rows, the roadmap projection, the changeset, the
   journal fragment and the full gate (validator: `bun scripts/local-gate.mjs`
@@ -384,6 +385,59 @@ Tasks table, and `evidence`/`docs` run inside P7.
 - **E9** — 2026-11-28, `cd packages/pi-agentic-workflow && bun test` · `1187 pass / 6 fail` (the host-dependent embedding-preset cases above) · `bun test test/skill-parity.test.mjs test/alias-coverage.test.mjs` · exit 0 · `24 pass / 0 fail`, so the staged copy of the changed skills is byte-equivalent to the source tree.
 - **G1** — 2026-11-28, `bun scripts/local-gate.mjs --no-bail` · HEAD 5d9109a4c85f5eca6a4b12abac146ae7c76b8ec8 · root-suite step **PASS** (73s, the whole `scripts/*.test.mjs` fleet) · `journal-carrier-check` **FAILED** (the pre-existing fragment, `## Known pre-existing issues`) · `crate-suite-bun` **FAILED** (the same pre-existing `doc` failures as `E8`) · four dependent steps therefore skipped.
 - **G2** — 2026-11-28, `bun scripts/docs-generate.mjs --check` · HEAD 5d9109a4c85f5eca6a4b12abac146ae7c76b8ec8 · exit 0 · `3 checked · 0 missing · 0 stale · 0 orphaned · verdict: PASS`; the roadmap row and `docs/generated/units.md` were written by the emitter, never by hand.
+- **L3** — 2026-11-29, the correction-batch request, verbatim:
+  ```
+  Apply to this repository: triage and fix those that deserve to fix but understand the context before fix and check you haven't broke another different thing, if you have done, start the loop again until you fixed full symbol/related stuff
+  ```
+  Scope: the findings of this unit dir's 2026-11-29 `EXTERNAL VERIFY` receipt
+  (B1–B5, A1–A4) under that receipt's correction bounds.
+- **P4** — 2026-11-29, the correction batch: frozen-failure corpus first (R1–R8
+  recorded red), then three work-unit commits — `028c37d05` (B2 + A3: the
+  interview reference's `land` summary and kept-absolute qualified),
+  `35d9f7fbb` (B3/B4/B5: AC5's pattern aligned to the shipped rule phrasing,
+  AC9/O9's `bun test` spelling, AC10 re-pointed at `## Surfaces` with `AGENTS.md`
+  and `scripts` declared plus the session-fragment clause, `ac-hash` re-pinned
+  `08f649a4…` → `b1f6e4d4…`), `b3a83a17a` (AC7: the upgrade route names the
+  canonical slot keys). The batch's own re-audit caught two of its own
+  near-misses before close — AC5's first replacement pattern still spanned line
+  breaks, and `ENGINEERING_INTERVIEW.md:160` carried a sibling `land`-placeholder
+  claim — both folded in the same batch; it also proved the base receipt's AC7
+  `green` line wrong (UPGRADE's pre-batch match count was 0), corrected in the
+  receipt's addendum.
+- **D3** — 2026-11-29, unit decision (the batch's triage): the receipt's A1 is
+  **not** repaired here — `scripts/log-immutability.mjs` (§ What it checks)
+  makes editing or deleting a tracked fragment a push-gate violation for any
+  non-aggregator identity, so the malformed fragment stays the owner's or
+  aggregator's one-line repair and D2 stands; A2 is **not** repaired — the
+  host-provider `doc.*` failures close only by weakening assertions (`IR3`) or
+  scrubbing the host environment, outside this unit's domain. Both remain the
+  pre-existing reds that keep `O9` open.
+- **E10** — 2026-11-29, blockers-only recheck (foreground): corpus green —
+  stale-claim grep (`records a default as a dated` · `never rewrites its bytes,
+  whatever` · `land` writes only a placeholder) exit 1; AC5 `rg -n 'cite, never
+  restate|never restates' …` exit 0 with a match in each named file; AC7 `rg -n
+  'Active objective|Standing requirements' …` exit 0 with a match in each named
+  file; AC9's corrected command `bun test scripts/normative-drift.test.mjs` 24
+  pass / 0 fail; AC10's scan over `git diff --name-only main..HEAD` exit 1 (no
+  undeclared path under the declared rule); `acceptanceState` → `state: match`
+  (`b1f6e4d4…`). Differential: `charter check` on the pre-batch bank vs the
+  batch bank byte-identical after path normalization (20 rows · 25 slots · exit
+  0). Non-regression: `check-skill-context` plain 33 skills, `--skill
+  init-workspace` and `--documents` PASS; `charter.test.mjs` 37 pass;
+  `unit-doc-contract` 21 pass; `spec-by-reference` 17 pass;
+  `review-loop-discipline` exit 0 (its 25-slot pin tamper-proven in the verify
+  run); `docs-generate --check` PASS; the pi package's own `bun run test` 1187
+  pass / 6 fail = the documented host preset set, with `skill-parity` +
+  `alias-coverage` green once the staged bundle rebuilds (a direct `bun test`
+  showed the stale gitignored bundle — invocation, not a regression). Read-set
+  discipline: `relevant-files --base main` first exited 1 naming two
+  changed-but-unlisted paths — `docs/workflow/GATE_INVENTORY.md` (now listed
+  under P6) and the implementer's own session fragment
+  `.agentic-workflow/journal/20261129T013216Z-feat-743-charter-objective-slots-narrative-local.md`
+  (logged here, plus this batch's
+  `.agentic-workflow/journal/20261129T022404Z-feat-743-charter-objective-slots-narrative-local.md`);
+  both orphans predate the batch (their commits are pre-batch) and the re-run
+  is recorded with G3.
 
 ## Next
 
