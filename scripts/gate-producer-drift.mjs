@@ -8,8 +8,8 @@
  * The failure this gate exists for is not a wrong sentence, it is an absent
  * caller: `gate-receipt@1` shipped consumers (`review-verify`, `audit-pr`) and no
  * producer anywhere in the lane's execution path, so every unit landed with a
- * stale receipt and a reviewer re-ran the gate by hand. Measured at that cut: the
- * four step owners that do run a verification gate cited `gate-receipt` zero
+ * stale receipt and a reviewer re-ran the gate by hand. Measured at that cut:
+ * the four lane steps that run a verification gate cited `gate-receipt` zero
  * times each. Measured again for #770: the `one-shot` inline route in
  * `triage-issue` runs the project gate and cited it zero times too, recording the
  * run as prose in its dated closing comment while both consumers stayed
