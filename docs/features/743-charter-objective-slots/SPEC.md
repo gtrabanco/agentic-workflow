@@ -488,6 +488,25 @@ Tasks table, and `evidence`/`docs` run inside P7.
   4e4602da2` passed inside the hook attempt (its refusal came only at
   `journal-carrier-check`); `log-immutability` exit 0 at G3 and this range adds
   only a new conforming fragment (a carrier addition — legal for anyone).
+- **G4** — 2026-11-29, the honest pre-push run at HEAD `ae45c1cb7`: the chained
+  `secret-scan.sh --base c1d0492bc` passed, then `local-gate --skip-network
+  --push-base c1d0492bc` **FAILED at `journal-carrier-check`** — the base
+  fragment `.agentic-workflow/journal/20261128T234521Z-main-narrative-01a22483-bad0-7109-a4d3-d7f45db532f8.md`
+  (provenance `eb9ba3f6f` on `main`, before this branch; `journal aggregate
+  --check` **exit 2**, “not a newline-terminated entry block”). Nothing in this
+  range touches the carrier, so the refusal is the D3/A1 pre-existing defect and
+  the push retries with the hook's own documented escape hatch
+  `AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1` — this line is the recorded reason the
+  hook asks for (owner push order L4).
+- **E13** — 2026-11-29, pre-push range receipts over `c1d0492bc..HEAD` (run
+  immediately before the push, no further commit in between): `bun
+  scripts/test-impact.mjs --base c1d0492bc` → verdict `empty` (1 changed path,
+  0 executable — the F3–F8 ledger rows and this log entry are prose, so no test
+  step runs on push); `bun scripts/push-identity-check.mjs --root . --base
+  c1d0492bc` exit 0 · `PUSH IDENTITY — ok` for every commit in the range;
+  `bash .agentic-workflow/hooks/secret-scan.sh --base c1d0492bc --allowlist
+  scripts/secret-scan-allowlist.json` clean; `journal aggregate --check` exit 2
+  naming only the `eb9ba3f6f` fragment (G4).
 
 ## Next
 
