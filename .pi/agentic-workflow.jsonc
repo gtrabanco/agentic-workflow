@@ -44,11 +44,16 @@
   "guard": {
     // guard.default — The disposition every guard falls back to when its own entry declares no mode. Shipped: ask.
     // type: string · shipped default: "ask"
-    "default": "ask"
+    "default": "ask",
     // guard.gitIdentity — The agent-side `git config` write guard (issue #514). `ask` can really ask; a session with no UI is refused in every mode except `allow`.
     // type: object · shipped default: no shipped default — set it only when you use it
     // guard.gitIdentity.mode — This guard's disposition; absent falls back to guard.default.
     // type: string · shipped default: no shipped default — set it only when you use it
+    "gitIdentity": {
+      // Owner decision 2026-11-28 (issue #763): no identity write from an agent is ever
+      // permitted in this project — deny refuses every write without a dialog.
+      "mode": "deny"
+    },
     // guard.toolChoice — The command-time `rg`/`bun` carrier (issue #610). This guard cannot ask, so `ask` answers as `deny`.
     // type: object · shipped default: no shipped default — set it only when you use it
     // guard.toolChoice.mode — This guard's disposition; absent falls back to guard.default.
