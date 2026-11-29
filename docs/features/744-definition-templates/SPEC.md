@@ -324,8 +324,8 @@ validator | required-evidence | status`).
 | O1 | S2, PE-001, PE-002, PE-003, PE-004 | the ROADMAP template gains the optional objectives/phases block while the flat single-table shape stays valid and the exported templates stay contract-clean (`MATCH`) | P1 | P1 | `template/docs/features/ROADMAP.md` | `bun test scripts/unit-doc-contract.test.mjs` exits 0 and `bun packages/agentic-workflow/bin/agentic-workflow.mjs scaffold-contract check` prints `verdict SCAFFOLD OK` | `E` row for each run | verified |
 | O2 | S3, PE-006, PE-007, PE-008 | both SPEC templates carry `Integration surfaces` with the `n/a` escape declared first-class and the enforcement named in the section's prose — no stack vocabulary in the exemplar rows | P2 | P2 | `template/docs/features/_TEMPLATE/SPEC.md`, `template/docs/fix/_TEMPLATE/SPEC.md` | `bun test scripts/unit-doc-contract.test.mjs` exits 0; `bun test scripts/domain-separation.test.mjs` exits 0; `bun test scripts/batch-scheduler.test.mjs` exits 0 (the `## Surfaces` pin unaffected) | `E` row per run | verified |
 | O3 | S4, PE-001, PE-002 | both SPEC templates carry `Non-functional requirements` seeded from the charter's standing-requirements slot by reference, `n/a`-able per row, degrading to a recorded `manual:` obligation when the slot is absent | P3 | P3 | `template/docs/features/_TEMPLATE/SPEC.md`, `template/docs/fix/_TEMPLATE/SPEC.md` | `bun test scripts/unit-doc-contract.test.mjs` exits 0 and `bun test scripts/scaffold-guide.test.mjs` exits 0 | `E` row per run | verified |
-| O4 | S1, S2, PE-011 | the generated projection stays current with no emitter change: the ROADMAP template is not an emitter source | P5 | P5 | this unit doc | `bun scripts/docs-generate.mjs --check` exits 0 | `G` row with the exit code | planned |
-| O5 | S1, PE-005, PE-009, PE-010 | the budget sweep stays green at the measured growth: no inventory row lands (the schema cell reads declared-only keys and no new block is published), and the guide's zero-headroom ceilings are re-based only if the measured growth exceeds them, with the source named | P5 | P5 | `docs/workflow/SKILL_CONTEXT_BUDGETS.json`, `AGENTS.md` | `bun scripts/check-skill-context.mjs --documents` exits 0; `bun test scripts/normative-drift.test.mjs` exits 0 (the no-change evidence) | `G`/`E` rows with each exit code | planned |
+| O4 | S1, S2, PE-011 | the generated projection stays current with no emitter change: the ROADMAP template is not an emitter source | P5 | P5 | this unit doc | `bun scripts/docs-generate.mjs --check` exits 0 | `G` row with the exit code | verified |
+| O5 | S1, PE-005, PE-009, PE-010 | the budget sweep stays green at the measured growth: no inventory row lands (the schema cell reads declared-only keys and no new block is published), and the guide's zero-headroom ceilings are re-based only if the measured growth exceeds them, with the source named | P5 | P5 | `docs/workflow/SKILL_CONTEXT_BUDGETS.json`, `AGENTS.md` | `bun scripts/check-skill-context.mjs --documents` exits 0; `bun test scripts/normative-drift.test.mjs` exits 0 (the no-change evidence) | `G`/`E` rows with each exit code | verified |
 | O6 | S1, PE-012, PE-013, PE-014 | the template guide's charter section stays bounded and its 25-slot census unaffected: any objectives/phases structure lands outside `## Project charter` and the charter-census suite re-proves green | P1 | P1 | `template/AGENTS.md` (if touched), `scripts/review-loop-discipline.test.mjs` | `bun test scripts/review-loop-discipline.test.mjs` exits 0 with the slot count unchanged; `bun test scripts/scaffold-guide.test.mjs` exits 0 | `E` row per run | verified |
 
 ## Triaged steps
@@ -529,13 +529,40 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   `skills/init-workspace/references/UPGRADE.md` step 2 → commit `508e42c2d`
   — next: P5 (the close-out: acceptance runs, the roadmap projection,
   the changeset, and the budget sweep).
+- **E17** — 2026-11-29, P5 (O5): `bun scripts/check-skill-context.mjs` → exit
+  0, `PASS context budgets: 33 skills`; `bun
+  scripts/check-skill-context.mjs --documents` → exit 0, `PASS context
+  documents: 8 budgeted documents`, with `AGENTS.md` measured unchanged at its
+  declared ceilings (794/242/552/17504) — the templates and the UPGRADE.md
+  sentence are outside the `--documents` measurement, so the measured growth
+  is zero and **no re-base lands**: `docs/workflow/SKILL_CONTEXT_BUDGETS.json`
+  and `AGENTS.md` are untouched (PE-009's zero headroom holds, never
+  challenged).
+- **E18** — 2026-11-29, P5 (O5 no-change evidence): `bun test
+  scripts/normative-drift.test.mjs` → exit 0, `24 pass / 0 fail` — no
+  `normative-surfaces@1` row lands, exactly as planned (PE-010 proven).
+- **G3** — 2026-11-29, P5 (O4): `bun scripts/docs-generate.mjs --check` →
+  exit 0, `Files: 3 checked · 0 missing · 0 stale · 0 orphaned`, `Roadmap:
+  docs/ROADMAP.md — unchanged`, `verdict: PASS` — the projection is current
+  with no emitter run needed (PE-011 proven: the templates are not emitter
+  sources).
+- **P5** — 2026-11-29, phase P5 complete: the close-out lands — the acceptance
+  run (E17/E18), the projection check (G3), the changeset
+  `.changeset/744-definition-templates.md` (the crates' release intent, minor:
+  `@gtrabanco/agentic-workflow`, `@gtrabanco/pi-agentic-workflow`,
+  `init-workspace`) — and the obligations read: all six verified (O1–O3 at
+  P1–P4, O4–O5 on this phase's evidence) → next: the coherence review (the
+  relay's leg 6; no review attempt has run yet — review: pending at attempt
+  0/3).
+- **L2** — 2026-11-29, the requester's instruction, verbatim: `Continue Relay "744-definition-templates", leg 5` — leg 5's slice is P5, the
+  close-out; the coherence review stays a fresh leg (leg 6).
 
 ## Next
 
-`/execute-phase 744-definition-templates P5` (tier: strong) — run phase P5,
-the close-out: the acceptance runs, the roadmap projection
-(`bun scripts/docs-generate.mjs`), the changeset, and the budget sweep with any re-base the measured growth needs (`AGENTS.md`
-sits at zero headroom — PE-009); O4 and O5 reach `verified` on P5's evidence.
+`/review-change 744-definition-templates` in a fresh relay leg (leg 6 — the
+triage's 6 = 5 phases + 1 coherence review) — all six obligations are
+`verified`; the unit's implementation is done and the coherence review is the
+only remaining step (review: pending, attempt 0/3).
 
 ## References
 
