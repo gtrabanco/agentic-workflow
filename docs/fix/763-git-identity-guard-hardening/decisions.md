@@ -8,6 +8,7 @@ justification | scripts/identity-resolved.test.mjs | P5 | 2026-11-29 | execute-p
 justification | scripts/local-gate.test.mjs | P4 | 2026-11-29 | execute-phase | the step inventory pin and the empty-impact planned-step list both enumerate the steps; the new `identity-resolved` step is added to each, and the hook fixture stages a pass-through `push-identity-check.mjs` the emitted hook now runs before the hatch — no existing assertion is removed, narrowed or skipped.
 justification | scripts/push-identity-check.test.mjs | P4 | 2026-11-29 | execute-phase | the S2 reproducers are added to this suite; no existing case changes.
 justification | scripts/release-workflows.test.mjs | P4 | 2026-11-29 | execute-phase | the "every former remote check survives as a step of the local gate" pin enumerates the step ids; the new `identity-resolved` step is added to the list so the check cannot silently disappear, and no existing entry is removed or narrowed.
+justification | packages/pi-agentic-workflow/test/git-identity-guard.test.mjs | P2 | 2026-11-29 | execute-phase | S1/S3 add the DENY and ORIGIN cases; two pre-existing store cases gain the explicit `operator` argument their contract now requires (every assertion is unchanged), and M7's allow-listed-`user.name` row — the escape S1 closes — splits into M7 (the non-asking classes unchanged) and the new M7a (the inverted verdict), with M7's other rows intact.
 ```
 
 ## D1 — `deny` answers before the allow-list, after the class test
