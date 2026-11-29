@@ -298,6 +298,17 @@ export const STEPS = [
     mirrors: "no former remote job — the push-range identity check is local-first by definition (issue #514)",
   },
   {
+    id: "identity-resolved",
+    title: "Resolved commit identity matches the approved profile (offline)",
+    cwd: ".",
+    argv: [NODE, "scripts/identity-resolved.mjs"],
+    // Not `tests:` on purpose: a prose-only push is exactly the push whose commits
+    // can carry a misconfigured identity, and the suite is where that is cheapest
+    // to catch. A project with no approved profile reports `skipped` and passes.
+    tests: false,
+    mirrors: "no former remote job — the suite-borne identity gate is local-first by definition (issue #763 S4)",
+  },
+  {
     id: "secret-scan",
     title: "Push-range secret scan: no credential-shaped value in the added lines (offline)",
     cwd: ".",
@@ -457,6 +468,10 @@ export const DEPS = {
   // the same edges as journal-carrier-check (issue #676).
   "log-immutability": ["workspace-install", "schema-build"],
   "push-identity": [],
+  // identity-resolved imports the crate's git-identity module, whose workspace
+  // import resolves the schema package's dist — same edges as journal-carrier-check
+  // (issue #763 S4).
+  "identity-resolved": ["workspace-install", "schema-build"],
   "secret-scan": [],
   "temp-hygiene": [],
   "tmp-gc": [],
@@ -866,13 +881,14 @@ export function hookBody() {
 # anything unprovable runs the full gate. Unit 100.
 #
 # Escape hatch (record why in the PR): AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1
+#
+# The hatch stands down the *environment-bound* checks (a registry that is
+# unreachable, a tool the host cannot install). Attribution is not one of them:
+# whose name a commit carries is decided by the commits themselves, so the
+# push-range identity check runs before the hatch and its verdict decides the
+# push (issue #763 S2).
 
 set -u
-
-if [ "\${AGENTIC_WORKFLOW_SKIP_LOCAL_GATE:-}" = "1" ]; then
-  echo "local gate: SKIPPED by AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1" >&2
-  exit 0
-fi
 
 root="\$(git rev-parse --show-toplevel)" || exit 1
 
@@ -921,6 +937,38 @@ if [ -z "\$base" ] && [ "\$publishable" = 1 ]; then
   mainline_remote="\${remote:-origin}"
   default_branch="\$(git symbolic-ref --short "refs/remotes/\$mainline_remote/HEAD" 2>/dev/null || echo "\$mainline_remote/main")"
   base="\$(git merge-base HEAD "\$default_branch" 2>/dev/null || true)"
+fi
+
+# Attribution runs before the hatch (issue #763 S2): whose name these commits
+# carry is a property of the commits, not of this host's environment, so it is
+# judged on every push that publishes something — even one that stands the rest
+# of the gate down. With a proven base the range is judged; without one there is
+# no range to judge and the step is skipped exactly as the gate would skip it.
+identity_check() {
+  if [ -z "\$base" ]; then
+    printf 'push identity: no range to judge (no proven base for this push) — skipped\n' >&2
+    return 0
+  fi
+  if command -v bun >/dev/null 2>&1; then
+    bun "\$root/scripts/push-identity-check.mjs" --root "\$root" --base "\$base" \$remote_flag
+    return \$?
+  fi
+  if command -v node >/dev/null 2>&1; then
+    node "\$root/scripts/push-identity-check.mjs" --root "\$root" --base "\$base" \$remote_flag
+    return \$?
+  fi
+  printf 'push identity: neither bun nor node is installed, so the identity cannot be verified and the push is refused\n' >&2
+  return 1
+}
+
+if ! identity_check; then
+  printf 'local gate: the push-range identity check refused this push — every author and committer of the unpublished commits must be the approved identity (issue #763).\n' >&2
+  exit 1
+fi
+
+if [ "\${AGENTIC_WORKFLOW_SKIP_LOCAL_GATE:-}" = "1" ]; then
+  echo "local gate: SKIPPED by AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1 (the push-range identity check already ran)" >&2
+  exit 0
 fi
 
 if command -v bun >/dev/null 2>&1; then

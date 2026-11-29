@@ -63,6 +63,12 @@ function hookSandbox() {
     path.join(dir, "scripts", "local-gate.mjs"),
     `import fs from "node:fs";\nfs.writeFileSync(${JSON.stringify(recorded)}, process.argv.slice(2).join(" "));\n`,
   );
+  // Issue #763 S2: the hook runs the push-range identity check *before* the hatch
+  // and before the gate, so a fixture that asserts the gate's argv must also carry
+  // a stub for it — a clone has the real script in the same place. The stub passes,
+  // because these cases are about what the gate receives, not about attribution;
+  // `scripts/push-identity-check.test.mjs` owns the verdict.
+  fs.writeFileSync(path.join(dir, "scripts", "push-identity-check.mjs"), "process.exit(0);\n");
   return { parent, dir, git, recorded, hook: path.join(dir, ".git", "hooks", "pre-push") };
 }
 
@@ -169,6 +175,7 @@ test("every former remote check survives as a step, and the ids are unique", () 
     "journal-carrier-check",
     "log-immutability",
     "push-identity",
+    "identity-resolved",
     "secret-scan",
     "temp-hygiene",
     "tmp-gc",
@@ -802,6 +809,7 @@ test("--push-base with an empty verdict plans the gate without the test steps", 
       "journal-carrier-check",
       "log-immutability",
       "push-identity",
+      "identity-resolved",
       "secret-scan",
       "temp-hygiene",
       "tmp-gc",
