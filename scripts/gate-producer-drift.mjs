@@ -2,14 +2,18 @@
 
 /**
  * gate-producer-drift.mjs — the gate receipt's producer has a caller in the lane
- * (issue #728, unit `docs/features/728-gate-receipt-producer/`).
+ * (issue #728, unit `docs/features/728-gate-receipt-producer/`) and one on the
+ * inline route (issue #770, unit `docs/features/770-extend-gate-receipt-producer/`).
  *
  * The failure this gate exists for is not a wrong sentence, it is an absent
  * caller: `gate-receipt@1` shipped consumers (`review-verify`, `audit-pr`) and no
  * producer anywhere in the lane's execution path, so every unit landed with a
- * stale receipt and a reviewer re-ran the gate by hand. Measured at the cut: the
+ * stale receipt and a reviewer re-ran the gate by hand. Measured at that cut: the
  * four step owners that do run a verification gate cited `gate-receipt` zero
- * times each.
+ * times each. Measured again for #770: the `one-shot` inline route in
+ * `triage-issue` runs the project gate and cited it zero times too, recording the
+ * run as prose in its dated closing comment while both consumers stayed
+ * unconditional — the same consumer-without-producer class, one route further out.
  *
  * This gate reads fixed tokens and the owner block's fields — never a sentence it
  * would have to interpret — and fails closed on:
@@ -69,12 +73,18 @@ export const PRODUCER_FIELDS = Object.freeze([
   "absent",
 ]);
 
-/** The step owners that run a verification gate. */
+/**
+ * Every route that runs a verification gate: the four lane steps that own a gate
+ * run, and the `one-shot` inline route, which runs one with no lane step beside
+ * it (#770). A route that runs a gate and cites no producer is the defect this
+ * list exists to catch, so the list grows with the routes, never with intent.
+ */
 export const PRODUCER_CALLERS = Object.freeze([
   "execute-phase",
   "fold-findings",
   "unit-lane",
   "review-change",
+  "triage-issue",
 ]);
 
 /** What a caller must cite: the block it applies and the command it runs. */
