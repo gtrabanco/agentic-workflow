@@ -231,14 +231,18 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **V1** — 2026-11-29 — verification of F1's fold: native re-read `blockedBy(#766) → [#758]` ✓; SPEC Log P3 line reads `addBlockedBy` ✓; ac-hash unaffected (Log cell, not the AC blob) ✓.
 - **G1** — 2026-11-29 — pre-push offline gate run at `HEAD b7ed1c67f` over the range `a1f076c64..b7ed1c67f`: **FAILED at `journal-carrier-check`** — `.agentic-workflow/journal/20261128T234521Z-main-narrative-01a22483-bad0-7109-a4d3-d7f45db532f8.md` (on `main`, provenance `eb9ba3f6f`, before this branch — a pre-existing defect, the same one unit #743's G4 encountered) is not newline-terminated, so `journal aggregate --check` refuses the whole carrier (exit 2). This range touches no fragment; a hand repair commit was retried and is itself refused by the aggregator-only write-path gate (`log-immutability`: `fragment-hand-edited`), so the one-line byte fix is not open to a branch — recorded as pushed with the hook's own documented escape `AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1`, the recorded reason the hook asks for and the same route #743's G4 established; the owner's one-line repair (or a scratch aggregation) remains an upstream call #743 already put beside it.
 
+- **P4** — 2026-11-29 — opened PR [#767](https://github.com/gtrabanco/agentic-workflow/pull/767) against `main` (`Closes #758`) with the AC table and the technical-layer evidence rows; settled the roadmap row 758 to `done · [#767](…)` through `roadmap rowUpsert` at PR open — next: the review receipt, then the close-out ladder.
+- **E5** — 2026-11-29 — release-step checks after the settle: `roadmap check docs/features/758-flow-loop-semantics/SPEC.md --json` → exit 0, `violations: []` · `roadmap-settle` → `verdict: PASS (0 violations)` · `docs-generate --check` → PASS (0 stale) · `verify SPEC.md` → VERIFY PASS · `acceptanceState` → `match` (ac-hash unchanged).
+
 ## Next
 
-The single next action: open the PR (one unit of work, against `main`), emit the SHA-bound review receipt at the PR head (`review-receipt` op), run the docs-currency verify (nothing outside SPEC was touched — likely n/a, verify), then the release step and `relay closeout` → `relay state Complete`.
+The single next action: `/audit-pr https://github.com/gtrabanco/agentic-workflow/pull/767` — the merge gate consumes the review receipt posted at the PR head; the merge itself is the owner's.
 
 ## References
 
 - Issue: [#758](https://github.com/gtrabanco/agentic-workflow/issues/758)
-- Roadmap: row 758
+- Roadmap: row 758 (settled `done · [#767](https://github.com/gtrabanco/agentic-workflow/pull/767)`)
+- PR: [#767](https://github.com/gtrabanco/agentic-workflow/pull/767) — the delivery PR against `main`
 - #669 — deterministic lane driver (parent, S2/D7/D12)
 - #757 — /flow bootstrap from issue (related, soft order)
 - #680 — relay closeout receipt orphan (related: Relay/orchestrate seams)
