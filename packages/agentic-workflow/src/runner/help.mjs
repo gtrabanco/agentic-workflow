@@ -468,7 +468,7 @@ export const HELP_REGISTRY = Object.freeze({
     resolution: "project",
     summary: "the engineering interview's deterministic half: state, land and check over the guide's charter",
     ops: ["state", "land", "check"],
-    flags: ["--guide", "--answers", "--bank", "--json"],
+    flags: ["--guide", "--answers", "--bank", "--slots", "--json"],
   },
   elicitation: {
     family: "editing",

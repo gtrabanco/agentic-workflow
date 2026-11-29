@@ -224,6 +224,7 @@ removes them post-merge).
 | 694 | `pi-delta-migration` | done · [#750](https://github.com/gtrabanco/agentic-workflow/pull/750) | — | Issue [#694](https://github.com/gtrabanco/agentic-workflow/issues/694) (L): the Pi 1.2→1.6 host delta — the settings picker's reimplemented subsequence filter is retired for the host's public `fuzzyFilter` (provider-`/` constraint kept as a pre-filter), both Pi packages ship a versioned `CHANGELOG.md` behind `pi.changelogPath` (written by the release cut, never by hand), the settings overlay reports blocked program status, the NaN preset documents the `models.json` `$schema`/`compat.*` channel, and the README baseline is re-pinned to the verified 1.6.1 host with the event matrix's source citation corrected. |
 | 757 | `flow-bootstrap-from-issue` | idea | — | /flow bootstrap from a tracked issue — consume unit-route's plan-from-issue and demote /unit-lane to the internal conductor in pi docs |
 | 758 | `flow-loop-semantics` | idea | — | DECISION: /flow loop semantics — one step per invocation vs. driven sequences per session mode |
+| 743 | `charter-objective-slots` | in-progress | — | Issue [#743](https://github.com/gtrabanco/agentic-workflow/issues/743) (S): charter layer 3 gains two slots — the dated **Active objective** (with its next) and the per-project **Standing requirements** — as bank rows `OBJ-06`/`OBJ-07` with `none — asking` defaults, landable through `runner charter` and readable by a lane as an explicit `slot absent` degradation. |
 
 ## Fixes
 

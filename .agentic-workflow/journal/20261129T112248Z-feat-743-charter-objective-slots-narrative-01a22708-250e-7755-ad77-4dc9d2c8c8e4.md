@@ -1,0 +1,6 @@
+## 2026-11-29T11:22:55Z — feat/743-charter-objective-slots — manual
+- **Commits:** 26 (`a9348841…7f596897`)
+- **Files:** 26 files
+- **Summary:** Closed and pushed PR #764 (feat/743-charter-objective-slots): the unit adds two layer-3 charter slots (active objective, standing requirements), extends the charter service with slot-absent reading, re-answers via replace, and updates init-workspace to ask them at bootstrap. Pre-push gate blocked on a pre-existing malformed journal fragment (eb9ba3f6f on main) — log-immutability forbids non-aggregator repair, so the documented escape hatch was used per decision D3.
+- **Decisions:** D3 (2026-11-29): the malformed journal fragment is a base-proven defect on main (eb9ba3f6f); log-immutability refuses non-aggregator edit or delete, so repair is the owner's or aggregator's one-line fix and D2 (unit decision 2026-11-28) stands. The lawful push path is the documented pre-push escape hatch, already recorded in the unit's SPEC.
+- **Next:** Owner should repair the pre-existing malformed fragment in .agentic-workflow/journal/20261128T234521Z-main-narrative-01a22483-bad0-7ad3-d7f45db532f8.md (add trailing newline) via aggregator identity or explicit authorization, which closes O9 and makes the composite gate fully green for PR #764.

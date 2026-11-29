@@ -40,7 +40,17 @@ template is a residual, never clobbered.
    identity slots are filled from repository evidence where it proves them and
    asked where it does not (the identity layer stays blocking, never guessed),
    domain items land as dated assumptions, and a project whose guide already
-   records its identity is never re-asked what it already answered. This is the
+   records its identity is never re-asked what it already answered. A charter
+   written before a bank row existed is offered that slot alone, additively:
+   `runner charter state --guide AGENTS.md --slots "<key>"` answers `slot absent`
+   for a key the guide never carried (and exits 1 — a reported degradation, not
+   a silent skip), the offered slot is written as a placeholder — the write
+   never supplies a value — and a slot the project already filled is `kept`
+   byte for byte. The two project-level
+   slots the bank now carries are the **Active objective** and the **Standing
+   requirements** (issue #743); their default is `none — asking`, so a project
+   that never answered them keeps them unanswered instead of inheriting an
+   objective it never chose. This is the
    diff-against-current-template contract; it is the only source of *what's
    new*. (A missing `docs/CAPABILITIES.md` is proposed by the same contract
    bootstrap runs — the six moves of `capability-inventory@1` in

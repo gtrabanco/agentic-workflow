@@ -24,9 +24,12 @@ import {
   BANK_CONTRACT_ID,
   BOUNDARY_SLOT,
   LAYERS,
+  SLOT_STATES,
   CharterRefusal,
   checkBank,
+  isNoDefault,
   landAnswers,
+  namedSlots,
   parseLandPayload,
   readBank,
   readSlots,
@@ -239,28 +242,47 @@ test("the landing is deterministic: two runs over the same payload produce the s
 
 // ── 4. The shipped pin: the real bank, the real guide ──────────────────────
 
-test("the shipped bank declares the cell contract and eighteen rows over the two layers", () => {
+test("the shipped bank declares the cell contract and twenty rows over the two layers", () => {
   const bank = readBank(read(BANK_REL));
   assert.deepEqual(bank.cells, ["id", "layer", "question", "applies-when", "source", "toggles", "default", "lands-in"]);
   // The count follows the shipped bank (unit 556's sixteen + unit 557's VER-03,
   // the artifact-capture driver question + unit 600's CFG-01, the config
-  // materialization consent); the property this case pins — the eight declared
-  // cells, one row per question, both layers present — is unchanged.
-  assert.equal(bank.rows.length, 18);
+  // materialization consent + issue #743's OBJ-06/OBJ-07, the active objective
+  // and the standing requirements); the property this case pins — the eight
+  // declared cells, one row per question, both layers present — is unchanged.
+  assert.equal(bank.rows.length, 20);
   assert.deepEqual([...new Set(bank.rows.map((row) => row.layer))].sort(), [...LAYERS].sort());
 });
 
 test("the bank covers each technical area the interview asks about", () => {
   const rows = readBank(read(BANK_REL)).rows;
   const area = (prefix) => rows.filter((row) => row.id.startsWith(prefix)).length;
-  assert.equal(area("OBJ-"), 5);
+  // 7, not 5: issue #743 added OBJ-06 (the active objective) and OBJ-07 (the
+  // standing requirements) to the objectives layer.
+  assert.equal(area("OBJ-"), 7);
   assert.equal(area("TST-"), 3);
   assert.equal(area("ARC-"), 2);
   assert.equal(area("CFG-"), 1);
   // 7, not 6: unit 557 added VER-03 (the artifact-capture driver), so the four
   // remaining areas carry 2 + 3 + 1 + 1 rows.
   assert.equal(area("DEP-") + area("VER-") + area("DEC-") + area("API-"), 7);
-  assert.equal(rows.filter((row) => row.layer === "objectives").length, 5);
+  assert.equal(rows.filter((row) => row.layer === "objectives").length, 7);
+});
+
+test("the two project-level slots are questions with no default, and their answers are never stamped", () => {
+  const rows = readBank(read(BANK_REL)).rows;
+  const objective = rows.find((row) => row.id === "OBJ-06");
+  const standing = rows.find((row) => row.id === "OBJ-07");
+  assert.ok(objective !== undefined && standing !== undefined, "OBJ-06 and OBJ-07 ship in the bank");
+  assert.equal(objective["lands-in"], "Active objective");
+  assert.equal(standing["lands-in"], "Standing requirements");
+  for (const row of [objective, standing]) {
+    assert.equal(row.layer, "objectives");
+    assert.match(row.default, /^none — \S/u, `${row.id} declares no default, with its reason`);
+    assert.match(row["applies-when"], /always/u, `${row.id} is asked on every bootstrap`);
+  }
+  // S2's re-ask rule lives in the ask condition, where the check reads it.
+  assert.match(objective["applies-when"], /ships or retires/u);
 });
 
 test("the shipped guide carries every slot the bank lands in, so no answer has nowhere to go", () => {
@@ -353,4 +375,156 @@ test("an operation-foreign flag is refused before any byte moves", () => {
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+// ── 7. The named-slot read — `slot absent` is a state, never an omission ────
+//    Issue #743 S8: a lane reads the project-level slots and the read degrades
+//    explicitly when the project never answered. `state` used to list only the
+//    slots a guide carried, so a slot the guide never carried vanished from the
+//    answer — the silent skip AC3 forbids.
+
+test("a named-slot read answers in the requested order and reports an absent key as `slot absent`", () => {
+  const guide = guideFixture([["Repo purpose", "the job"], ["Team shape", "`<solo | small | large>`"]]);
+  const slots = namedSlots(guide, ["Team shape", "Standing requirements", "Repo purpose"]);
+  assert.deepEqual(slots.map((slot) => slot.key), ["Team shape", "Standing requirements", "Repo purpose"], "the request's order, not the guide's");
+  assert.deepEqual(slots.map((slot) => slot.state), ["placeholder", "slot absent", "filled"]);
+  assert.equal(slots[1].value, null, "an absent slot carries no value to record");
+  assert.equal(slots[2].value, "the job");
+  assert.deepEqual([...SLOT_STATES].sort(), ["filled", "placeholder", "slot absent"], "the three states are the closed set");
+  // A key repeated in the request is one answer, not two rows.
+  assert.equal(namedSlots(guide, ["Repo purpose", "Repo purpose"]).length, 1);
+  assert.throws(() => namedSlots(guide, ["  "]), CharterRefusal);
+});
+
+test("a guide with no charter section answers `slot absent` for every requested key, never an empty list", () => {
+  const slots = namedSlots("# AGENTS\n\n## Commands\n\n- gate: `true`\n", ["Active objective"]);
+  assert.deepEqual(slots, [{ key: "Active objective", value: null, state: "slot absent" }]);
+});
+
+test("`charter state --slots` prints the three states and exits 1 when the read is degraded", () => {
+  const root = scratch();
+  try {
+    const guidePath = path.join(root, "AGENTS.md");
+    writeFileSync(guidePath, guideFixture([["Team shape", "small"], ["Active objective", "`<the objective, dated>`"]]));
+    const degraded = run("charter", "state", "--guide", guidePath, "--slots", "Active objective,Standing requirements");
+    assert.equal(degraded.status, 1, degraded.stderr);
+    assert.match(degraded.stdout, /- Active objective: placeholder · /);
+    assert.match(degraded.stdout, /- Standing requirements: slot absent/);
+    assert.match(degraded.stdout, /absent 1/);
+
+    const filled = run("charter", "state", "--guide", guidePath, "--slots", "Team shape");
+    assert.equal(filled.status, 0, filled.stderr);
+    assert.match(filled.stdout, /- Team shape: filled · small/);
+
+    const json = run("charter", "state", "--guide", guidePath, "--slots", "Standing requirements", "--json");
+    assert.equal(json.status, 1, json.stderr);
+    const payload = JSON.parse(json.stdout);
+    assert.equal(payload.ok, false);
+    assert.equal(payload.degraded, true);
+    assert.deepEqual(payload.slots.map((slot) => slot.state), ["slot absent"]);
+
+    // The unnarrowed read keeps its own block byte for byte and never fails: it
+    // reports what the guide carries, and `--slots` is the read that can be absent.
+    const full = run("charter", "state", "--guide", guidePath);
+    assert.equal(full.status, 0, full.stderr);
+    assert.match(full.stdout, /- Team shape: filled\n/);
+    assert.equal(/slot absent/.test(full.stdout), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("`charter state --slots` refuses an empty request instead of reporting nothing", () => {
+  const root = scratch();
+  try {
+    const guidePath = path.join(root, "AGENTS.md");
+    writeFileSync(guidePath, guideFixture([["Team shape", "small"]]));
+    const empty = run("charter", "state", "--guide", guidePath, "--slots", ",");
+    assert.equal(empty.status, 2, empty.stdout);
+    assert.match(empty.stderr, /EDIT REFUSAL/);
+    assert.match(empty.stderr, /--slots/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// ── 8. Land: `none — <why>` is not an answer, and `replace` is the only overwrite ──
+
+test("a `none — <why>` default is never stamped as an assumption — the slot stays unanswered", () => {
+  const guideText = guideFixture([["Active objective", "`<the objective, dated>`"], ["Team shape", "`<solo | small | large>`"]]);
+  const result = landAnswers({
+    guideText,
+    payload: { date: "2026-11-28", answers: {}, defaults: { "Active objective": "none — asking", "Team shape": "small" } },
+  });
+  assert.equal(result.rows.find((row) => row.key === "Active objective").status, "unanswered");
+  assert.equal(result.rows.find((row) => row.key === "Team shape").status, "assumed");
+  assert.equal(/none — asking/.test(result.text), false, "the guide never records `none — asking` as a value");
+  assert.match(result.text, /\*\*Active objective:\*\* `<the objective, dated>`/, "the placeholder is left byte-identical");
+});
+
+test("a payload whose every default is `none — <why>` needs no date, because nothing is assumed", () => {
+  const payload = parseLandPayload('{"defaults":{"Active objective":"none — asking"}}');
+  assert.equal(payload.date, null);
+  assert.throws(() => parseLandPayload('{"defaults":{"Team shape":"small"}}'), (error) => error instanceof CharterRefusal && /date/.test(error.message));
+  assert.equal(isNoDefault("none — asking"), true);
+  assert.equal(isNoDefault("none"), false, "a bare `none` names no reason, so it is not the shape");
+  assert.equal(isNoDefault("small"), false);
+});
+
+test("a filled slot is overwritten only when the payload lists it in `replace`", () => {
+  const guideText = guideFixture([["Active objective", "2026-11-01 — ship the runner"], ["Team shape", "solo"]]);
+  const kept = landAnswers({ guideText, payload: { date: "2026-11-28", answers: { "Active objective": "2026-11-28 — ship the server" } } });
+  assert.equal(kept.rows.find((row) => row.key === "Active objective").status, "kept");
+  assert.equal(kept.text, guideText, "an unlisted answer never rewrites a filled slot");
+
+  const replaced = landAnswers({
+    guideText,
+    payload: { date: "2026-11-28", answers: { "Active objective": "2026-11-28 — ship the server" }, replace: ["Active objective"] },
+  });
+  assert.equal(replaced.rows.find((row) => row.key === "Active objective").status, "replaced");
+  assert.match(replaced.text, /\*\*Active objective:\*\* 2026-11-28 — ship the server/);
+  assert.equal(replaced.rows.find((row) => row.key === "Team shape").status, "kept", "every other filled slot stays kept");
+});
+
+test("a `replace` entry with no matching answer, or one the guide does not carry, is refused", () => {
+  const guideText = guideFixture([["Active objective", "2026-11-01 — ship the runner"]]);
+  assert.throws(
+    () => landAnswers({ guideText, payload: { date: "2026-11-28", answers: {}, replace: ["Active objective"] } }),
+    (error) => error instanceof CharterRefusal && /replace/.test(error.message) && /answers/.test(error.message),
+  );
+  assert.throws(
+    () => landAnswers({ guideText, payload: { date: "2026-11-28", answers: { Nope: "x" }, replace: ["Nope"] } }),
+    (error) => error instanceof CharterRefusal && /slot/.test(error.message),
+  );
+  assert.throws(() => parseLandPayload('{"answers":{},"replace":"Active objective"}'), (error) => error instanceof CharterRefusal && /replace/.test(error.message));
+  assert.throws(() => parseLandPayload('{"answers":{"a":"b"},"replace":["a","a"]}'), (error) => error instanceof CharterRefusal && /replace/.test(error.message));
+});
+
+// ── 9. The bank's check: `default` is a value or an explicit `none — <why>` ──
+
+test("a row whose default is a bare `none` is refused — the reason is the shape", () => {
+  const guide = guideFixture([["Repo purpose", "`<job>`"]]);
+  const bare = checkBank({ guideText: guide, bankText: bankFixture([goodRow({ default: "none" })]) }).findings;
+  assert.ok(bare.some((finding) => finding.code === "row-default-no-reason"), JSON.stringify(bare));
+  const explained = checkBank({ guideText: guide, bankText: bankFixture([goodRow({ default: "none — asking, because an inherited answer is worse" })]) }).findings;
+  assert.equal(explained.some((finding) => finding.code === "row-default-no-reason"), false, JSON.stringify(explained));
+});
+
+test("the shipped pair answers 20 rows and the two project-level slots are placeholders in the template", () => {
+  const check = run("charter", "check", "--guide", path.join(REPO, GUIDE_REL), "--bank", path.join(REPO, BANK_REL));
+  assert.equal(check.status, 0, check.stderr);
+  assert.match(check.stdout, /20 row\(s\)/);
+  const state = run("charter", "state", "--guide", path.join(REPO, GUIDE_REL), "--slots", "Active objective,Standing requirements");
+  assert.equal(state.status, 1, "the template has not answered them, and the read says so");
+  assert.match(state.stdout, /- Active objective: placeholder/);
+  assert.match(state.stdout, /- Standing requirements: placeholder/);
+});
+
+test("this repository's own guide reports both project-level slots as `slot absent`", () => {
+  // S8's degradation on the real tree: the owner has not declared an objective or
+  // a standing list here, and IR10 keeps the lane from inventing either.
+  const state = run("charter", "state", "--guide", path.join(REPO, "AGENTS.md"), "--slots", "Active objective,Standing requirements");
+  assert.equal(state.status, 1, state.stderr);
+  assert.match(state.stdout, /- Active objective: slot absent/);
+  assert.match(state.stdout, /- Standing requirements: slot absent/);
 });

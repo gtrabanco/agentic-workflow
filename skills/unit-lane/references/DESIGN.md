@@ -228,6 +228,29 @@ One-shot units half-covered by this closure get their project-level answer
 from the project charter (soft-relate to the charter issue); the per-unit
 remainder still asks.
 
+### The project headlight (issue #743)
+
+Before the design's scope is cut, read the project's own two project-level
+answers out of the charter — the charter owns both; this section cites them and
+never restates their values (rows `OBJ-06` and `OBJ-07`,
+`skills/init-workspace/references/ENGINEERING_INTERVIEW.md`):
+
+```text
+runner charter state --guide AGENTS.md --slots "Active objective,Standing requirements"
+```
+
+- **Active objective** — name in one line which part of it this unit advances,
+  or which successor it completes when the objective the slot names has shipped.
+- **Standing requirements** — every item applies to this unit's acceptance
+  criteria by reference; the evidence step checks each one the unit can reach.
+
+The read degrades out loud: `filled` is an answer, `placeholder` and
+`slot absent` are not, and the command exits 1 when it cannot answer. A degraded
+read is recorded in the design output as `charter: <key> <state>`, and a slot
+that blocks the scope becomes a row of the batched ask (`open-questions@1`).
+The lane never invents the objective or the standing list it could not read —
+an inherited-wrong objective is the worst class of silent product decision.
+
 ### Third-party before homemade (#340)
 
 When the design reaches for code that solves a solved problem, a **widely

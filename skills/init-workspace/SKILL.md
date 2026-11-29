@@ -175,15 +175,19 @@ step 4:
 - **Layer 3 — objectives and engineering posture, open-with-defaults:** asked
   immediately after the domain layer, from the bank
   [engineering interview](references/ENGINEERING_INTERVIEW.md): what the repo is
-  for, who it serves, the team's shape, what it optimizes for and how much
-  automation it wants, plus the six technical areas (testing, boundaries,
+  for, who it serves, the team's shape, what it optimizes for, how much
+  automation it wants, where the project is in its arc right now — the dated
+  **Active objective** and the next one after it — and which **Standing
+  requirements** bind every unit without exception, plus the six technical
+  areas (testing, boundaries,
   dependencies, production verification, decision records, API posture). Every
   question earns its place only with two answers that change workflow behaviour
   and the condition that asks it. The answers land in the guide's layer-3 slots
   through the deterministic writer — `runner charter state`
   before asking, `charter land` to write (a slot the project already
   filled is `kept`, never overwritten; an unanswered slot with a bank default
-  lands as `assumed <YYYY-MM-DD> — <value>`), and `charter check` validates the
+  lands as `assumed <YYYY-MM-DD> — <value>`, while a `none — <why>` default is
+  never stamped and stays an open question), and `charter check` validates the
   bank, including that every declared boundary records `machine: <mechanism>`
   or `prose-only`.
 - **Layer 3's answers materialize — never stay prose (unit 557, issue #564):**

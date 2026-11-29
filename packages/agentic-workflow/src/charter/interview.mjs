@@ -35,6 +35,28 @@ export const CHARTER_HEADING = "Project charter";
 export const BOUNDARY_SLOT = "Architectural boundaries";
 /** The closed layer set the bank's rows may declare. */
 export const LAYERS = Object.freeze(["objectives", "technical"]);
+/**
+ * The closed state set a slot row may carry, in reporting order. `slot absent`
+ * is a state, never an omission: a requested slot a guide does not carry is
+ * reported, so a lane can degrade out loud instead of skipping silently
+ * (issue #743 S8).
+ */
+export const SLOT_STATES = Object.freeze(["filled", "placeholder", "slot absent"]);
+/**
+ * The shape of a bank `default` that declares no default at all: `none — <why>`.
+ * The reason is part of the shape — a bare `none` names no ground — and such a
+ * default is never dated as an assumption, so its slot stays an open question
+ * (issue #743 S4/S5).
+ */
+const NO_DEFAULT = /^none\s+—\s+\S/u;
+
+/** True when a bank `default` declares that there is no default, with its reason. */
+export const isNoDefault = (value) => NO_DEFAULT.test(String(value).trim());
+
+/** The one refusal a `replace` entry with no matching answer earns, both doors. */
+function reanswerRefusal(key) {
+  return new CharterRefusal(`\`replace\` names "${key}", which \`answers\` does not answer — a re-answer carries the new value, it never erases one`);
+}
 
 /** `- **Key:** value` — the one slot shape the guide carries. */
 const SLOT_LINE = /^- \*\*([^*]+):\*\*\s*(.*)$/;
@@ -88,6 +110,28 @@ export function readSlots(guideText) {
  */
 export function stateReport(guideText) {
   return readSlots(guideText);
+}
+
+/**
+ * The named-slot read (issue #743 S8): the requested slots, in the request's
+ * order, each `filled`, `placeholder` or `slot absent`. A key the guide never
+ * carried is one row with no value — the degradation is reported, never
+ * dropped, because a silent omission is what let a lane skip the project's own
+ * objective. A repeated key is one answer, and an empty request is refused.
+ * @param {string} guideText
+ * @param {string[]} keys
+ * @returns {{key: string, value: string|null, state: "filled"|"placeholder"|"slot absent"}[]}
+ */
+export function namedSlots(guideText, keys) {
+  if (!Array.isArray(keys)) throw new CharterRefusal("the slot request must be a list of slot keys");
+  const requested = [...new Set(keys.map((key) => String(key).trim()))].filter((key) => key !== "");
+  if (requested.length === 0) throw new CharterRefusal("the slot request names no slot");
+  const carried = new Map(readSlots(guideText).map((slot) => [slot.key, slot]));
+  return requested.map((key) => {
+    const slot = carried.get(key);
+    if (slot === undefined) return { key, value: null, state: "slot absent" };
+    return { key, value: slot.value, state: slot.state };
+  });
 }
 
 /**
@@ -217,7 +261,9 @@ export function checkBank({ guideText, bankText }) {
     if ((row["applies-when"] ?? "").trim() === "") findings.push({ code: "row-applies-when-missing", detail: `${label} states no condition that earns it — no universal questionnaire` });
     if ((row.source ?? "").trim() === "") findings.push({ code: "row-source-missing", detail: `${label} cites no bibliography source` });
     if (togglesCount(row.toggles ?? "") < 2) findings.push({ code: "row-toggles-single", detail: `${label} toggles ${togglesCount(row.toggles ?? "")} behaviour(s); a question earns its place only with two answers that change behaviour` });
-    if ((row.default ?? "").trim() === "") findings.push({ code: "row-default-missing", detail: `${label} states no default, so an unanswered slot has nothing to record` });
+    const fallback = (row.default ?? "").trim();
+    if (fallback === "") findings.push({ code: "row-default-missing", detail: `${label} states no default, so an unanswered slot has nothing to record` });
+    else if (/^none\b/u.test(fallback) && !isNoDefault(fallback)) findings.push({ code: "row-default-no-reason", detail: `${label} declares \`none\` without a reason — write \`none — <why>\`, the shape that marks a question with no default at all` });
     const lands = (row["lands-in"] ?? "").trim();
     if (!slotKeys.has(lands)) findings.push({ code: "slot-missing", detail: `${label} lands in "${lands}", which the guide's ${CHARTER_HEADING} section does not carry` });
   }
@@ -256,35 +302,55 @@ export function parseLandPayload(text) {
     }
   }
   const hasDefaults = Object.keys(defaults).length > 0;
+  const replace = payload.replace ?? [];
+  if (!Array.isArray(replace)) throw new CharterRefusal("`replace` must be a list of slot keys — the slots a re-answer may overwrite");
+  const reanswers = replace.map((key) => {
+    if (typeof key !== "string" || key.trim() === "") throw new CharterRefusal("`replace` entries must be non-empty slot keys");
+    return key.trim();
+  });
+  if (new Set(reanswers).size !== reanswers.length) throw new CharterRefusal("`replace` names a slot twice — one answer, one home");
+  for (const key of reanswers) {
+    if (!Object.hasOwn(answers, key)) throw reanswerRefusal(key);
+  }
+  // A `none — <why>` default declares that there is no default, so it is never
+  // dated: only a stampable default makes the date mandatory.
+  const stamped = Object.entries(defaults).filter(([, value]) => !isNoDefault(value));
   if (payload.date !== undefined) {
     const match = typeof payload.date === "string" ? ISO_DATE.exec(payload.date) : null;
     const asDate = match ? new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]))) : null;
     if (asDate === null || Number.isNaN(asDate.getTime()) || asDate.toISOString().slice(0, 10) !== payload.date) {
       throw new CharterRefusal(`\`date\` must be a real YYYY-MM-DD date, got ${JSON.stringify(payload.date)}`);
     }
-  } else if (hasDefaults) {
+  } else if (hasDefaults && stamped.length > 0) {
     throw new CharterRefusal("a defaults payload needs `date`: an assumption is recorded with the day it was made, never undated");
   }
-  return { date: payload.date ?? null, answers, defaults };
+  return { date: payload.date ?? null, answers, defaults, ...(reanswers.length > 0 ? { replace: reanswers } : {}) };
 }
 
 /**
  * Land answers into the guide's charter slots. A filled slot is `kept` (the team
- * already decided), a placeholder with an answer is `written`, a placeholder
- * covered only by a default is `assumed <date> — <default>`, and anything else is
- * `unanswered` and left byte-identical.
- * @param {{guideText: string, payload: {date: string|null, answers: Record<string,string>, defaults: Record<string,string>}}} input
+ * already decided) unless the payload lists it in `replace`, which is the one
+ * way a re-answer overwrites it (`replaced`). A placeholder with an answer is
+ * `written`, a placeholder covered only by a stampable default is
+ * `assumed <date> — <default>`, a `none — <why>` default is never stamped, and
+ * anything else is `unanswered` and left byte-identical.
+ * @param {{guideText: string, payload: {date: string|null, answers: Record<string,string>, defaults: Record<string,string>, replace?: string[]}}} input
  */
 export function landAnswers({ guideText, payload }) {
   const answers = payload.answers ?? {};
   const defaults = payload.defaults ?? {};
+  const replace = new Set(payload.replace ?? []);
   const slots = readSlots(guideText);
   if (slots.length === 0) throw new CharterRefusal(`the guide has no ${CHARTER_HEADING} section with keyed slots, so there is nothing to land`);
   const keys = new Set(slots.map((slot) => slot.key));
-  for (const key of [...Object.keys(answers), ...Object.keys(defaults)]) {
+  for (const key of replace) {
+    if (answers[key] === undefined) throw reanswerRefusal(key);
+  }
+  for (const key of [...Object.keys(answers), ...Object.keys(defaults), ...replace]) {
     if (!keys.has(key)) throw new CharterRefusal(`"${key}" is not a slot in the guide's ${CHARTER_HEADING} section`);
   }
-  if (Object.keys(defaults).length > 0 && payload.date === undefined) {
+  // Only a stampable default needs the date: a `none — <why>` one records nothing.
+  if (Object.keys(defaults).some((key) => !isNoDefault(defaults[key])) && payload.date === undefined) {
     throw new CharterRefusal("a defaults payload needs `date`: an assumption is recorded with the day it was made, never undated");
   }
 
@@ -308,6 +374,11 @@ export function landAnswers({ guideText, payload }) {
     const key = match[1].trim();
     const value = match[2].trim();
     if (!isPlaceholder(value)) {
+      if (replace.has(key) && answers[key] !== undefined) {
+        lines[index] = lines[index].replace(/^- \*\*[^*]+:\*\*\s*.*$/, `- **${key}:** ${answers[key]}`);
+        rows.push({ key, status: "replaced", value: answers[key] });
+        continue;
+      }
       rows.push({ key, status: "kept", value });
       continue;
     }
@@ -316,7 +387,7 @@ export function landAnswers({ guideText, payload }) {
       rows.push({ key, status: "written", value: answers[key] });
       continue;
     }
-    if (defaults[key] !== undefined) {
+    if (defaults[key] !== undefined && !isNoDefault(defaults[key])) {
       const assumption = `assumed ${payload.date} — ${defaults[key]}`;
       lines[index] = lines[index].replace(/^- \*\*[^*]+:\*\*\s*.*$/, `- **${key}:** ${assumption}`);
       rows.push({ key, status: "assumed", value: assumption });      continue;
@@ -328,14 +399,14 @@ export function landAnswers({ guideText, payload }) {
 
 // ── CLI ───────────────────────────────────────────────────────────────────
 
-const USAGE = "usage: charter state --guide <path> | charter land --guide <path> --answers <path|-> | charter check --guide <path> --bank <path>";
+const USAGE = "usage: charter state --guide <path> [--slots <key,key>] | charter land --guide <path> --answers <path|-> | charter check --guide <path> --bank <path>";
 
 const parseFlags = (args) => {
   const flags = { json: false };
   for (let index = 0; index < args.length; index += 1) {
     const arg = args[index];
     if (arg === "--json") { flags.json = true; continue; }
-    if (arg === "--guide" || arg === "--answers" || arg === "--bank") {
+    if (arg === "--guide" || arg === "--answers" || arg === "--bank" || arg === "--slots") {
       const value = args[index + 1];
       if (value === undefined) throw new CharterRefusal(`${arg} requires a value`);
       flags[arg.slice(2)] = value;
@@ -355,7 +426,7 @@ const parseFlags = (args) => {
  * never ran (PE-011, O18).
  */
 const OPERATION_FLAGS = Object.freeze({
-  state: ["guide"],
+  state: ["guide", "slots"],
   land: ["guide", "answers"],
   check: ["guide", "bank"],
 });
@@ -389,15 +460,30 @@ export function run(args) {
     const guideText = readText(flags.guide, "the guide");
 
     if (operation === "state") {
-      const slots = stateReport(guideText);
+      const narrowed = flags.slots !== undefined;
+      const requested = narrowed ? flags.slots.split(",").map((key) => key.trim()).filter((key) => key !== "") : [];
+      if (narrowed && requested.length === 0) throw new CharterRefusal(`--slots names no slot — ${USAGE}`);
+      const slots = narrowed ? namedSlots(guideText, requested) : stateReport(guideText);
+      // A narrowed read that cannot answer is a reported degradation (exit 1),
+      // never a silent skip: the lane records which key is absent and goes on.
+      const degraded = narrowed && slots.some((slot) => slot.state !== "filled");
       if (json) {
-        process.stdout.write(`${JSON.stringify({ ok: true, operation, guide: flags.guide, slots }, null, 2)}\n`);
-        return 0;
+        const envelope = narrowed
+          ? { ok: !degraded, degraded, operation, guide: flags.guide, slots }
+          : { ok: true, operation, guide: flags.guide, slots };
+        process.stdout.write(`${JSON.stringify(envelope, null, 2)}\n`);
+        return degraded ? 1 : 0;
       }
-      const filled = slots.filter((slot) => slot.state === "filled").length;
-      process.stdout.write(`CHARTER STATE — ${flags.guide} · ${slots.length} slot(s) · filled ${filled} · placeholder ${slots.length - filled}\n`);
-      for (const slot of slots) process.stdout.write(`- ${slot.key}: ${slot.state}\n`);
-      return 0;
+      const count = (state) => slots.filter((slot) => slot.state === state).length;
+      const absent = count("slot absent");
+      process.stdout.write(`CHARTER STATE — ${flags.guide} · ${slots.length} slot(s) · filled ${count("filled")} · placeholder ${count("placeholder")}${absent > 0 ? ` · absent ${absent}` : ""}\n`);
+      for (const slot of slots) {
+        // The unnarrowed read keeps its own shape; a named read carries the value
+        // the lane records against, which is the whole point of asking for it.
+        const value = narrowed && slot.state !== "slot absent" ? ` · ${slot.value}` : "";
+        process.stdout.write(`- ${slot.key}: ${slot.state}${value}\n`);
+      }
+      return degraded ? 1 : 0;
     }
 
     if (operation === "land") {
@@ -412,7 +498,7 @@ export function run(args) {
         return 0;
       }
       process.stdout.write(
-        `CHARTER LAND — ${flags.guide} · written ${tally("written")} · kept ${tally("kept")} · assumed ${tally("assumed")} · unanswered ${tally("unanswered")}\n`,
+        `CHARTER LAND — ${flags.guide} · written ${tally("written")} · kept ${tally("kept")} · replaced ${tally("replaced")} · assumed ${tally("assumed")} · unanswered ${tally("unanswered")}\n`,
       );
       for (const row of result.rows) process.stdout.write(`- ${row.key}: ${row.status}\n`);
       return 0;
