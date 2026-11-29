@@ -1,6 +1,7 @@
 ---
 type: feature
 scope: medium
+ac-hash: dc1b2f7c0035f6e405a2723e7efd3487ec0a1f0edbee69bf7574936c8c595190
 roadmap_summary: DECISION: /flow loop semantics — one step per invocation vs. driven sequences per session mode
 ---
 
@@ -84,6 +85,16 @@ The unit's ceremony is proportional to risk, and the tier is **computed, never c
 
 - **Tier** — `<standard>` · **Task Size** — `<verdict.task_size>`
 - **Named high-risk item** — `none — not a high-tier unit`
+
+## Acceptance criteria
+
+One observable, testable criterion per requirement, each naming the check that proves it. Frozen at the plan cut; a criterion is never rewritten at close.
+
+| id | requirement | criterion | proving check |
+|---|---|---|---|
+| AC-S1 | S1 | the three loop-policy options (a) status quo, (b) `--loop` flag, (c) session-mode composition are documented with their trade-offs in the unit doc, and one owner decision is recorded among them | `rg -c 'Option \(a\)|Option \(b\)|Option \(c\)' docs/features/758-flow-loop-semantics/SPEC.md` matches ≥ 3 · `rg -c 'D3' docs/features/758-flow-loop-semantics/SPEC.md` matches ≥ 1 |
+| AC-S2 | S2 | the analysis covers each option against the four #669 boundaries — turn-commit discipline, execution-phase routing, Relay/orchestrate seams, token savings — in the unit doc | `rg -c 'Turn-commit discipline|Execution phases|Relay/orchestrate seams|Token savings' docs/features/758-flow-loop-semantics/SPEC.md` matches ≥ 4 |
+| AC-S3 | S3 | the decision names the per-option contract for each of the four session modes in `flow-session-modes@1`, so the follow-up unit's SPEC derives ACs mechanically from it | `rg -c 'single-session.*auto-continues|phase-per-turn.*hand-off|orchestrate.*hand-off|relay.*continuity' docs/features/758-flow-loop-semantics/SPEC.md` matches ≥ 3 · the follow-up issue exists on the forge |
 
 ## Future
 
