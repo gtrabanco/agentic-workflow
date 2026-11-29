@@ -617,12 +617,11 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 
 ## Next
 
-Leg 7 — fold the two fix-now rows (`/fold-findings 744-definition-templates`:
-F1 re-scope the `MISMATCH` carrier clause to the two SPEC templates and drop
-the redundant repair restatement; F2 flip the roadmap status cell to
-`in-progress` and re-run `bun scripts/docs-generate.mjs` so the projection
-follows), then the delta re-review on the changed HEAD (cycle 2, attempt 2/3).
-All six obligations are `verified`; implementation is done.
+The fold cycle closed both fix-now rows (`F1`, `F2` above, commits `39fd6c8b4`
++ `89a98bb18`; the machine receipt's derived route at `89a98bb18` was
+`RE-REVIEW-REQUIRED`). Next: the delta re-review (cycle 2, attempt 2/3) on
+the changed head vs review `51c47d650`. All six obligations are `verified`;
+implementation is done.
 
 ## References
 
