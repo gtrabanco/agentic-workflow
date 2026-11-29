@@ -104,6 +104,57 @@ then to this document's `Relevant files:` lines.
 
 - <the project's lane key>
 
+## Integration surfaces
+
+One row per surface, endpoint or data consumer this fix must deliver — what
+the change has to make real, distinct from what `## Impact` names (the callers
+and consumers it mixes with). The wiring verb varies per domain — linked,
+routed, enabled, imported, registered — and the project names the verbs its
+own surfaces use; no vocabulary is imposed here. Cut at plan time; every row
+is resolved at review to a delivery or an explicit `n/a`, which is a
+first-class answer: the unit owes nothing on that row. **Enforcement — human
+review:** the unit's review pass reads each row's resolution — the same
+census discipline the `## Surfaces` section applies to lane collision,
+applied to wiring — so a row resolved to neither a delivery nor an `n/a` is
+the review's finding; no sensor parses this section, and none is required.
+
+| Surface or consumer | Wiring this unit delivers | Status |
+|---------------------|--------------------------|--------|
+| `<the surface, endpoint or data consumer>` | `<how this unit links / routes / enables / imports / registers it>` | `<where it landed>` or `n/a` |
+
+A unit with nothing to wire is valid, and an empty table without the stated
+reason is a gap, never the honest default: one `n/a` row with its reason in a
+line answers the section the way an empty Retirements answer must state
+why nothing can be removed.
+
+## Non-functional requirements
+
+The quality ladder this fix's surfaces must satisfy as they ship, inherited
+from the project's standing requirements: the charter's `Standing
+requirements` slot (the project guide's `## Project charter` section), cited
+here by reference and never copied into the unit. The charter owns the list —
+what applies to every unit without exception — and this section states how
+the fix answers it per surface: a11y, security-by-default, error states,
+observability and i18n-and-copy are the common shapes, a firmware- or
+device-class project names its platform-native equivalents instead (watchdogs,
+timing budgets, power states), and the project owns its list; no vocabulary is
+imposed here. Every row is `n/a`-able — a requirement neither the charter nor
+the project declared applies to nothing here, and `n/a` is a first-class
+answer. **Enforcement — human review:** the unit's review pass reads each
+row's answer — the same resolution discipline `## Integration surfaces`
+applies to wiring, applied to quality — so a row resolved to neither a
+delivery nor an `n/a` is the review's finding; no sensor parses this section,
+and none is required.
+
+| Requirement | Applies to | Status |
+|-------------|-----------|--------|
+| `<a11y, security-by-default, error states, observability, i18n-and-copy — or the project's platform-native equivalents>` | `<every surface>` or `<the named surface / endpoint>` | `<covered where / how>` or `n/a` |
+
+When the project's charter carries no `Standing requirements` list (the slot
+answers `slot absent` or `none`), the section degrades to one recorded
+`manual:` review obligation: a row records that the charter names no standing
+list, and each remaining row is answered from the request alone or `n/a`.
+
 ## Retirements
 
 What this unit makes obsolete: every surface, token, pane, helper, contract or
