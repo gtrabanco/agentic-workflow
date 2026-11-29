@@ -196,10 +196,16 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 
 ## Next
 
-Commit B: the SPEC records riding the P5 delivery (this edit set). Then the
-full offline gate, the review step, the gate receipt, push (hook runs the
-offline subset on the range), open the PR (`Closes #769`), review cycles and
-`/audit-pr` to the merge gate.
+```text
+REVIEW-VERDICT: PASS
+- Findings: 0 material, 1 report-note (S1a's quote block reflows the owner's answer wording — cosmetic, no effect on the machine readers)
+- Evidence reproduced: yes (E1–E5 re-ran: harvest 1191, findings-corpus 17/0, residual-classify 25/0, reading-coverage 6/0, verify --no-git ok:true violations [])
+- AC integrity: unchanged from triage (ac-hash intact, verify --no-git ok)
+```
+
+```text
+→ Next: /review-change 769-findings-corpus-repin — the receipt stage; /audit-pr <PR-url> only once the SHA-bound review-change:pass receipt verifies current
+```
 
 ## References
 
