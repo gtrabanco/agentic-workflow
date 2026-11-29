@@ -725,6 +725,32 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   comment`, exit 0, marker verified). Persisted: `F3`/`F4` graded per
   `findings-table@1`’s own ladder — pre-existing, workflow-class,
   upstream-routed, report-only, never fold work for this branch.
+- **R5** — 2026-11-29, relay leg 9 continuation, the ledger commit and its
+  re-binding (`886a85d11f`, the persist step 6 of the audit contract): the
+  `## Findings` rows `F3`/`F4`, this `R4` line and the re-derived `## Next`
+  landed as one commit; the branch-pushed offline gate ran clean **without
+  the hatch** — the push range `b0c86a3fb..886a85d1f` no longer contains the
+  carrier repair commit (it is already on the remote), so `log-immutability`
+  judges only the unit-doc ledger bytes and passes. Producer gate receipt
+  re-run at this head → `verdict: fail`, 14 passed / 1 failed / 5 skipped —
+  exactly the root-suite `findings-corpus` stale-pin red (now reading
+  `1190 ≠ 1180`: the two rows the audit itself just persisted are real
+  corpus findings; the pin is the stale side) — `verify` → `status: current`.
+  Cycle-4 delta re-review over `b0c86a3fb..886a85d1f` (single unit-doc
+  commit, +40/−9, under both escalation triggers): review-code PASS 0 rows
+  (grammar of `F3`/`F4` conformant, citations verified, no contradiction
+  with `R3` or the pre-rewrite `## Next`), review-verify PASS (unit-doc
+  contract 21/0, docs-generate `--check` PASS, skill-context 33 skills
+  PASS, single-file numstat, clean tree), classifier PASS with the carried
+  dispositions (`F1`/`F2` folded and verified; `F3`/`F4` report-only
+  workflow advisories, never fix-now for this branch) → **REVIEW-PASS**, 0
+  open fix-now rows. Receipt re-bound: `runner review-receipt emit --pr 768
+  --head <886a85d1f> --scope-base main` → exit 0, posted, `status: current`
+  at the new head; the typed `audit-pr:blocked` receipt re-posted at the
+  same head (idempotent marker, exit 0). The relay remains `Needs help` on
+  the merge decision: every content gate passes and the machine gate
+  receipt’s `fail` is exactly the two owner-side conditions already routed
+  in `F3`/`F4`.
 
 ## Next
 
@@ -732,9 +758,11 @@ The unit is closed and reviewed (attempts 1–3 of 3; two fold cycles closed
 with no remaining finding; the owner-directed twin alignment `D4` and the
 authorized carrier repair `D5` are in the branch and re-reviewed by `R3`),
 published as PR [#768](https://github.com/gtrabanco/agentic-workflow/pull/768)
-with the current receipt pair, and audited (`R4`): **BLOCKED on the machine
-gate receipt alone** — every content gate passes and the two receipt-`fail`
-components are the workflow-class rows `F3`/`F4` with owner-side routes.
+with the current receipt pair, and audited (`R4`, re-bound by `R5` at
+`886a85d11f`): **BLOCKED on the machine gate receipt alone** — every content
+gate passes and the two receipt-`fail` components are the workflow-class rows
+`F3`/`F4` with owner-side routes; the cycle-4 delta re-review over the ledger
+commit is **REVIEW-PASS** with the receipt pair current at the new head.
 Owed now (owner decision, not branch work): merge PR #768 accepting the
 recorded conditions (the base-red re-pin follow-up; the `D5` carrier repair
 makes `log-immutability` moot once merged), or land the re-pin unit first and
