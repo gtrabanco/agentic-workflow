@@ -295,10 +295,56 @@ unit registers; no other step's id, order or argv moved.
 - `scripts/findings-corpus.test.mjs` and the six pi-package
   provider/embedding cases fail identically at the base commit `a1f076c64`; they
   are pre-existing and outside this unit's regression boundary.
+- **The carrier refusal and two crate-suite reds are pre-existing at
+  `a1f076c64`** (re-proved 2026-11-29, the correction batch): `journal-carrier-check`
+  and `journal.surfaces` 13/1 both name the fragment `20261128T234521Z-…` from
+  `eb9ba3f6f` on `main`, and `doc.query` 19/3 plus `doc.hybrid` 25/6 answer
+  `unavailable-embeddings-not-indexed`/`embeddings-model-mismatch` where the
+  cases expect `unavailable-embeddings-not-configured` — this host's embeddings
+  configuration. All four reproduce identically against a clean `origin/main`
+  copy in the same environment, so they stay outside this unit's boundary.
+- **L2** — 2026-11-29, the owner's correction order, verbatim: "Apply to this
+  repository: triage and fix those that deserve to fix but understand the context
+  before fix and check you haven't broke another different thing, if you have done,
+  start the loop again until you fixed full symbol/related stuff" (the batch
+  against `external-verify.md`'s B1–B5).
+- **E6** — 2026-11-29, the frozen-failure corpus observed red *before* any fix ·
+  `bun test scripts/index-document.test.mjs` → 9 pass, 1 fail (`duplicate Fixes
+  rows (issue keys): 763`), green at `604199310` → 10 pass, 0 fail; the guard
+  suite with only the observability repair → 61 pass, 1 fail (`an interactive
+  approval is remembered and never asked twice`, red on the pre-batch tree at
+  `2d1a3ed44`); `HATCH-4`'s refused case against `origin/main`'s emitted body →
+  all three assertions red (hatch exit 0, the checker never ran), green at
+  `562ca7cca`.
+- **E7** — 2026-11-29, the correction batch's obligation validators, foreground:
+  guard suite 62/0 · `push-identity-check` 24/0 · `identity-resolved` 5/0 ·
+  `local-gate` 66/0 · `index-document` 10/0 · regression rows
+  `release-workflows` 28/0, `identity-hook-parity` 15/0, `git-config-writes`
+  10/0 · `findings-corpus` still 1188/1180 (byte-identical to the pre-batch
+  observation) · `bun scripts/docs-generate.mjs --check` exit 0 (PASS).
+- **G5** — 2026-11-29, `cd packages/pi-agentic-workflow && bun run test` · 1194
+  pass, 6 fail (the same six provider/embedding cases, base-proven); `bun run
+  test:node` · 1193 pass, 6 fail (same set); `packages/agentic-workflow-schema`
+  `bun run test:node` · exit 0; `bun run --cwd packages/pi-agentic-workflow
+  build` (tsc) · exit 0.
+- **G6** — 2026-11-29, `bun scripts/local-gate.mjs --no-bail --skip-network` ·
+  exit 1 — failed only `journal-carrier-check` (the non-conforming fragment
+  `20261128T234521Z-…` comes from `eb9ba3f6f` on `main`, untouched by this
+  range) and `root-suite` (`findings-corpus` 1188/1180); `machine-ledger-commit`
+  clean (nothing pending), 4 network steps skipped by flag, 4 dependents
+  skipped. The gate-skipped legs run directly: `crate-suite-bun`/`-node` red on
+  `doc.query` 19/3, `doc.hybrid` 25/6, `journal.surfaces` 13/1 — each identical
+  at `origin/main` in this environment; `schema` `test:node` exit 0; pi
+  `test:node` the six base-proven cases.
+- **P6** — 2026-11-29, the correction batch: `1d5d6bd38` (B1), `887ec170f`
+  (B2's red pin) → `604199310` (B2's settle), `562ca7cca` (B4's executed hook),
+  `7d9bacd6e` (B3/B5/A1/A6), receipt + this log in the batch's last commit.
 
 ## Next
 
-P1 — land the four RED suites against today's tree.
+Owner delta external-verify: B1–B5 rechecked green in the correction batch —
+read `external-verify.md`'s addendum, re-run its blockers, then push the branch
+and merge PR #765.
 
 ## References
 
