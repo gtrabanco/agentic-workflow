@@ -656,6 +656,15 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   (producer, over this commit's staged bytes) → exit 1, only the two
   recorded merge-base reds, nothing else at this head. No PR exists at
   review time, so no receipt was posted; the PR opens next step.
+- **D4** — 2026-11-29, owner decision delivered through the relay’s ask (leg
+  8): the batched proposal resolves to **align** — the repo twins
+  `docs/{features,fix}/_TEMPLATE/SPEC.md` gain the two seeded SPEC sections
+  (`## Integration surfaces`, `## Non-functional requirements`), inserted
+  after `## Surfaces` exactly where the exported copies carry them. The
+  twins’ own pre-existing prose divergences (the `## Surfaces`
+  batch-scheduler ownership wording, the `runner unit-route` invocation
+  spellings) predate this unit and stay untouched; the twins keep being the
+  repo’s working copies while the exported copies ship to targets.
 
 ## Next
 
