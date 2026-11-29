@@ -214,16 +214,16 @@ Embedded ledger for this S unit (shape owner:
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| O1 | S1 | `deny` refuses every write shape — the #514 corpus plus an allow-listed key — before the store or the dialog | P2 | P2 | `git-identity.ts` `applyGitIdentityGuard` + `git-identity.mjs` predicate | `bun test packages/pi-agentic-workflow/test/git-identity-guard.test.mjs` exits 0 | suite output, cases `DENY-1`…`DENY-3` green | planned |
-| O2 | S2 | The `pre-push` hook runs `push-identity-check.mjs` and refuses the push even under `AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1` when the range is misattributed | P4 | P4 | `scripts/local-gate.mjs` `hookBody()` | `bun test scripts/push-identity-check.test.mjs` exits 0 | suite output, cases `HATCH-1`…`HATCH-3` green | planned |
-| O3 | S2 | The gate's own skip path refuses to drop the `push-identity` step (it is not `tests:`, not `network:`) | P4 | P4 | `scripts/local-gate.mjs` step table | `bun test scripts/local-gate.test.mjs` exits 0 | suite output green, `push-identity` absent from the drop predicate's reach | planned |
-| O4 | S3 | An allow-listed key never opens the dialog for an agent-origin write; the allow-list is answered against the instruction's provenance | P3 | P3 | `git-identity.ts` `questionFor`/`applyGitIdentityGuard` | `bun test packages/pi-agentic-workflow/test/git-identity-guard.test.mjs` exits 0 | suite output, cases `ORIGIN-1`…`ORIGIN-3` green | planned |
-| O5 | S3 | A consent persisted earlier cannot authorize a write whose origin is not the operator's | P3 | P3 | `git-identity-consent.ts` `approved()/remember()` | `bun test packages/pi-agentic-workflow/test/git-identity-guard.test.mjs` exits 0 | suite output, `ORIGIN-2` green with a prior grant present | planned |
-| O6 | S3 | The store records the requested-by surface for every grant, and a legacy store without it answers "not approved" | P3 | P3 | `git-identity-consent.ts` document shape | `bun test packages/pi-agentic-workflow/test/git-identity-guard.test.mjs` exits 0 | suite output, `ORIGIN-3` green; the file's recorded origin asserted | planned |
-| O7 | S4 | The resolved commit identity (`--show-origin --get-all`, `git var` fallback) equals the approved profile, and a mismatch refuses with a printing message | P5 | P5 | `scripts/identity-resolved.mjs` + its suite | `bun test scripts/identity-resolved.test.mjs` exits 0 | suite output, cases `RESOLVED-1`…`RESOLVED-4` green | planned |
-| O8 | S5 | The hatch keeps its stated purpose: an environment-broken suite still pushes, so the hatch never blocks a *clean* range | P4 | P4 | `scripts/local-gate.mjs` `hookBody()` | `bun test scripts/push-identity-check.test.mjs` exits 0 | suite output, `HATCH-3` (clean range under the hatch) exits 0 | planned |
-| O9 | S1, S3 | No existing write row changes classification: the #514 corpus keeps every verdict it had | P2, P3 | P2, P3 | both carriers | `bun test packages/pi-agentic-workflow/test/git-identity-guard.test.mjs` exits 0 | the cut-head corpus passes with additions only (`git diff` additions-only receipt) | planned |
-| O10 | S4 | A checkout with no approved profile is inert: the new gate skips instead of failing a project that never configured identity | P5 | P5 | `scripts/identity-resolved.mjs` | `bun test scripts/identity-resolved.test.mjs` exits 0 | suite output, `RESOLVED-4` green (`skipped` on no profile) | planned |
+| O1 | S1 | `deny` refuses every write shape — the #514 corpus plus an allow-listed key — before the store or the dialog | P2 | P2 | `git-identity.ts` `applyGitIdentityGuard` + `git-identity.mjs` predicate | `bun test packages/pi-agentic-workflow/test/git-identity-guard.test.mjs` exits 0 | suite output, cases `DENY-1`…`DENY-3` green | verified |
+| O2 | S2 | The `pre-push` hook runs `push-identity-check.mjs` and refuses the push even under `AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1` when the range is misattributed | P4 | P4 | `scripts/local-gate.mjs` `hookBody()` | `bun test scripts/push-identity-check.test.mjs` exits 0 | suite output, cases `HATCH-1`…`HATCH-3` green | verified |
+| O3 | S2 | The gate's own skip path refuses to drop the `push-identity` step (it is not `tests:`, not `network:`) | P4 | P4 | `scripts/local-gate.mjs` step table | `bun test scripts/local-gate.test.mjs` exits 0 | suite output green, `push-identity` absent from the drop predicate's reach | verified |
+| O4 | S3 | An allow-listed key never opens the dialog for an agent-origin write; the allow-list is answered against the instruction's provenance | P3 | P3 | `git-identity.ts` `questionFor`/`applyGitIdentityGuard` | `bun test packages/pi-agentic-workflow/test/git-identity-guard.test.mjs` exits 0 | suite output, cases `ORIGIN-1`…`ORIGIN-3` green | verified |
+| O5 | S3 | A consent persisted earlier cannot authorize a write whose origin is not the operator's | P3 | P3 | `git-identity-consent.ts` `approved()/remember()` | `bun test packages/pi-agentic-workflow/test/git-identity-guard.test.mjs` exits 0 | suite output, `ORIGIN-2` green with a prior grant present | verified |
+| O6 | S3 | The store records the requested-by surface for every grant, and a legacy store without it answers "not approved" | P3 | P3 | `git-identity-consent.ts` document shape | `bun test packages/pi-agentic-workflow/test/git-identity-guard.test.mjs` exits 0 | suite output, `ORIGIN-3` green; the file's recorded origin asserted | verified |
+| O7 | S4 | The resolved commit identity (`--show-origin --get-all`, `git var` fallback) equals the approved profile, and a mismatch refuses with a printing message | P5 | P5 | `scripts/identity-resolved.mjs` + its suite | `bun test scripts/identity-resolved.test.mjs` exits 0 | suite output, cases `RESOLVED-1`…`RESOLVED-4` green | verified |
+| O8 | S5 | The hatch keeps its stated purpose: an environment-broken suite still pushes, so the hatch never blocks a *clean* range | P4 | P4 | `scripts/local-gate.mjs` `hookBody()` | `bun test scripts/push-identity-check.test.mjs` exits 0 | suite output, `HATCH-3` (clean range under the hatch) exits 0 | verified |
+| O9 | S1, S3 | No existing write row changes classification: the #514 corpus keeps every verdict it had | P2, P3 | P2, P3 | both carriers | `bun test packages/pi-agentic-workflow/test/git-identity-guard.test.mjs` exits 0 | the cut-head corpus passes with additions only (`git diff` additions-only receipt) | verified |
+| O10 | S4 | A checkout with no approved profile is inert: the new gate skips instead of failing a project that never configured identity | P5 | P5 | `scripts/identity-resolved.mjs` | `bun test scripts/identity-resolved.test.mjs` exits 0 | suite output, `RESOLVED-4` green (`skipped` on no profile) | verified |
 
 ## Triaged steps
 
@@ -242,6 +242,50 @@ The step list is the four requirements R1–R4 as `S1`–`S4` above.
   issue body and its triage comment).
 - **D1** — 2026-11-28, the ledgers are frozen at cut; the change is applied inline
   under the owner's local workflow, with the owner as external verifier.
+- **E1** — 2026-11-29, `bun test scripts/push-identity-check.test.mjs` · exit 0 ·
+  23 pass, 0 fail (was 21 pass, 2 fail at the red commit `dd635bf2b`: `HATCH-1`,
+  `HATCH-2`).
+- **E2** — 2026-11-29, `bun test packages/pi-agentic-workflow/test/git-identity-guard.test.mjs`
+  · exit 0 · 62 pass, 0 fail (was 57 pass, 4 fail at `dd635bf2b`: `DENY-2`,
+  `ORIGIN-1`…`ORIGIN-3`).
+- **E3** — 2026-11-29, `bun test scripts/identity-resolved.test.mjs` · exit 0 ·
+  5 pass, 0 fail (all 5 red at `dd635bf2b` on the absent module).
+- **E4** — 2026-11-29, `bun test scripts/local-gate.test.mjs` · exit 0 · 66 pass,
+  0 fail.
+- **E5** — 2026-11-29, `bun scripts/identity-resolved.mjs --root .` · exit 0 · `ok:
+  Gabriel Trabanco Llano <1969593+gtrabanco@users.noreply.github.com>`.
+- **G1** — 2026-11-29, `node scripts/run-root-suite.mjs` · 149 suites PASS, 1 FAIL
+  (`scripts/findings-corpus.test.mjs`, a pre-existing count pin: 1188 vs 1180,
+  reproduced identically on the clean tree at `a1f076c64`).
+- **G2** — 2026-11-29, `cd packages/pi-agentic-workflow && bun run test` · 1194 pass,
+  6 fail — the 6 are the pre-existing provider/embedding failures, identical at
+  `a1f076c64` and untouched by this change.
+- **G3** — 2026-11-29, `bun scripts/local-gate.mjs --only version-parity-content
+  --skip-network` · exit 0 (the changeset declares both packages).
+- **G4** — 2026-11-29, `bun scripts/docs-generate.mjs --check` · exit 0 (the
+  projection and the roadmap are a fixed point).
+- **P1** — 2026-11-29, the four RED suites landed · `dd635bf2b`.
+- **P2** — 2026-11-29, S1+S3: the deny predicate, the origin-aware guard and the
+  consent provenance · `d9932944c`.
+- **P3** — 2026-11-29, S2: the non-skippable push-range identity check · `bac730ea0`.
+- **P4** — 2026-11-29, S4: the suite-borne identity-resolution gate · `6c5aa7d34`.
+- **P5** — 2026-11-29, docs, roadmap row and changeset · `5c11a875b`.
+
+### Differential check
+
+`push-identity-check.mjs` is unmodified by this change (`git diff a1f076c64 --
+scripts/push-identity-check.mjs` is empty). The gate's step list differs from the
+base commit by exactly one line — `identity-resolved` — which is the step this
+unit registers; no other step's id, order or argv moved.
+
+### Known deviations
+
+- `M7`'s first row (an allow-listed `user.name` passing under `deny`) was the
+  escape S1 closes; it split into `M7` (the non-asking classes, unchanged) and
+  `M7a` (the inverted verdict), per `D1` in `decisions.md`.
+- `scripts/findings-corpus.test.mjs` and the six pi-package
+  provider/embedding cases fail identically at the base commit `a1f076c64`; they
+  are pre-existing and outside this unit's regression boundary.
 
 ## Next
 
