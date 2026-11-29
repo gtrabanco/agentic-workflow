@@ -246,15 +246,18 @@ test("harvest: the real tree yields the counts the planning ledger froze", () =>
   // re-measured at this head). The assertion stays an exact-equal pin; the
   // corpus grew by genuinely recorded findings, so this is the pin's
   // designed maintenance with its provenance, never a relaxation. Unit
-  // 744's own audit rows (`F3`/`F4`) add 2 more on its branch — after PR
-  // #768 merges the merged tree reads 1190, and the top-up (1188 -> 1190,
-  // provenance: the 744 audit rows) rides unit 744's ledger per this file's
-  // own precedent (`80eb77d18`).
+  // The top-up then rode this same unit's ledger (its `D3` route decision):
+  // after PR #767 (the flow loop decision, unit 758) and PR #768 (unit 744)
+  // merged, `main` at `caa208277` measures 1191 findings — unit 758's review
+  // adds one open row, unit 744's audit adds the two it persisted
+  // (`F3`/`F4`), and the other counts move exactly by the merges' review
+  // marks: `reviewMarks` reads 194, `legacyLedgers` 56 and `foldAnnotated`
+  // 229 hold. The top-up re-pins both moved counts here.
 
-  assert.equal(corpus.findings.length, 1188, "every finding row in either carrier is in the corpus");
+  assert.equal(corpus.findings.length, 1191, "every finding row in either carrier is in the corpus");
   assert.equal(corpus.legacyLedgers, 56);
   assert.equal(corpus.foldAnnotated, 229);
-  assert.equal(corpus.reviewMarks, 188);
+  assert.equal(corpus.reviewMarks, 194);
   assert.ok(corpus.units.length >= 171);
   assert.deepEqual(corpus.unparsable, []);
   assert.ok(corpus.findings.every((row) => row.provenance.includes(":") && row.digest.length === 12));
