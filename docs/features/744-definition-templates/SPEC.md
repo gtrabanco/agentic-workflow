@@ -326,7 +326,7 @@ validator | required-evidence | status`).
 | O3 | S4, PE-001, PE-002 | both SPEC templates carry `Non-functional requirements` seeded from the charter's standing-requirements slot by reference, `n/a`-able per row, degrading to a recorded `manual:` obligation when the slot is absent | P3 | P3 | `template/docs/features/_TEMPLATE/SPEC.md`, `template/docs/fix/_TEMPLATE/SPEC.md` | `bun test scripts/unit-doc-contract.test.mjs` exits 0 and `bun test scripts/scaffold-guide.test.mjs` exits 0 | `E` row per run | verified |
 | O4 | S1, S2, PE-011 | the generated projection stays current with no emitter change: the ROADMAP template is not an emitter source | P5 | P5 | this unit doc | `bun scripts/docs-generate.mjs --check` exits 0 | `G` row with the exit code | planned |
 | O5 | S1, PE-005, PE-009, PE-010 | the budget sweep stays green at the measured growth: no inventory row lands (the schema cell reads declared-only keys and no new block is published), and the guide's zero-headroom ceilings are re-based only if the measured growth exceeds them, with the source named | P5 | P5 | `docs/workflow/SKILL_CONTEXT_BUDGETS.json`, `AGENTS.md` | `bun scripts/check-skill-context.mjs --documents` exits 0; `bun test scripts/normative-drift.test.mjs` exits 0 (the no-change evidence) | `G`/`E` rows with each exit code | planned |
-| O6 | S1, PE-012, PE-013, PE-014 | the template guide's charter section stays bounded and its 25-slot census unaffected: any objectives/phases structure lands outside `## Project charter` and the charter-census suite re-proves green | P1 | P1 | `template/AGENTS.md` (if touched), `scripts/review-loop-discipline.test.mjs` | `bun test scripts/review-loop-discipline.test.mjs` exits 0 with the slot count unchanged; `bun test scripts/scaffold-guide.test.mjs` exits 0 | `E` row per run | planned |
+| O6 | S1, PE-012, PE-013, PE-014 | the template guide's charter section stays bounded and its 25-slot census unaffected: any objectives/phases structure lands outside `## Project charter` and the charter-census suite re-proves green | P1 | P1 | `template/AGENTS.md` (if touched), `scripts/review-loop-discipline.test.mjs` | `bun test scripts/review-loop-discipline.test.mjs` exits 0 with the slot count unchanged; `bun test scripts/scaffold-guide.test.mjs` exits 0 | `E` row per run | verified |
 
 ## Triaged steps
 
@@ -504,11 +504,38 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   when the slot answers `slot absent` or `none`, enforcement named in-section
   as human review mirroring `## Integration surfaces` → commit `36d6a07f1` —
   next: P4 (the upgrade story in `skills/init-workspace/references/UPGRADE.md`).
+- **E14** — 2026-11-29, P4 acceptance: `rg -n 'Integration surfaces'
+  skills/init-workspace/references/UPGRADE.md` → exit 0, 1 match at line 28 —
+  step 2's new sentence names all three seeds (the ROADMAP template's
+  optional objectives/phases block and the SPEC templates' `## Integration
+  surfaces` and `## Non-functional requirements`, every row `n/a`-able, each
+  naming its enforcement) as additive offers from the same diff, with a
+  template that already carries one kept byte-stable and a tailored template
+  repaired only from `runner scaffold-contract check`'s `MISMATCH` rows in
+  step 6, never re-shaped wholesale.
+- **E15** — 2026-11-29, P4 (O6 re-proven at the P4 head): `bun
+  scripts/check-skill-context.mjs` → exit 0, `PASS context budgets: 33
+  skills` (the UPGRADE.md growth sits inside the init-workspace skill's
+  ceiling); `bun test scripts/scaffold-guide.test.mjs` → exit 0, `9 pass / 0
+  fail`; `bun test scripts/review-loop-discipline.test.mjs` → pass 1 / fail
+  0 under `node --test` (bun test ran 0 tests for this file this session —
+  the documented node fallback run is the evidence; the charter's 25-slot
+  census is unchanged).
+- **E16** — 2026-11-29, P4 (O1/O2/O3 shape pins re-proven at the P4 head):
+  `bun test scripts/unit-doc-contract.test.mjs` → exit 0, `21 pass / 0 fail`
+  (both exported templates' re-cut shape and the contract order unchanged by
+  the skills-tree edit).
+- **P4** — 2026-11-29, phase P4 complete: the upgrade story lands in
+  `skills/init-workspace/references/UPGRADE.md` step 2 → commit `508e42c2d`
+  — next: P5 (the close-out: acceptance runs, the roadmap projection,
+  the changeset, and the budget sweep).
 
 ## Next
 
-`/execute-phase 744-definition-templates P4` (tier: cheap) — run phase P4; the
-lane resumes after the last phase.
+`/execute-phase 744-definition-templates P5` (tier: strong) — run phase P5,
+the close-out: the acceptance runs, the roadmap projection
+(`bun scripts/docs-generate.mjs`), the changeset, and the budget sweep with any re-base the measured growth needs (`AGENTS.md`
+sits at zero headroom — PE-009); O4 and O5 reach `verified` on P5's evidence.
 
 ## References
 
