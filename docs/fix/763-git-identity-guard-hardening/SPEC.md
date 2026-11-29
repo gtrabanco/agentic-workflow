@@ -294,6 +294,7 @@ P1 — land the four RED suites against today's tree.
 ## References
 
 - Issue [#763](https://github.com/gtrabanco/agentic-workflow/issues/763)
+- PR [#765](https://github.com/gtrabanco/agentic-workflow/pull/765)
 - Related: #514 (the guard), #655 (disposition wiring), #618 (read parser), #626 (guard section), #546 (push scope)
 
 ## Branch
