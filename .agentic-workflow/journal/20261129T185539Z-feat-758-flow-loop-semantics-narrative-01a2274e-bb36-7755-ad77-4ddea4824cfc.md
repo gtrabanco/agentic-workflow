@@ -1,0 +1,6 @@
+## 2026-11-29T18:55:39Z — feat/758-flow-loop-semantics — narrative
+- **Commits:** 13 (`b55da94e…b6b98bbb`)
+- **Files:** 6 files
+- **Summary:** Relay 758-flow-loop-semantics leg 3 — completed the release close: opened PR #767 against main, settled roadmap row 758 at the PR head via roadmap rowUpsert, rerendered docs/generated/units.md, posted a SHA-bound review-receipt at the PR head (current at d3c0316e0), found and repaired the missing planning-obligations ledger (9 rows, all verified), ran relay check/closeout/obligations — all PASS, relay state = Complete, the close-out ladder routed /audit-pr https://github.com/gtrabanco/agentic-workflow/pull/767.
+- **Decisions:** The release step was the only remaining gap after R1 REVIEW-PASS — nothing substantive was still owed. The obligations ledger had not been materialized by the plan step (leg 0), so it was created from S1–S3 with each row tied to runs already recorded in the SPEC log (E1–E5). Both pushes from this branch used the hook's AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1 escape for the same pre-existing main fragment (G1), with the reason already in the log.
+- **Next:** /audit-pr https://github.com/gtrabanco/agentic-workflow/pull/767 — the merge gate consumes the current review receipt posted at the PR head; the merge itself is the owner's.
