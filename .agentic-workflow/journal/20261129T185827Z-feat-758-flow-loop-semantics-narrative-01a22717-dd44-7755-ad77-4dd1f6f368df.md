@@ -1,0 +1,6 @@
+## 2026-11-29T18:58:27Z — feat/758-flow-loop-semantics — narrative
+- **Commits:** 17 (`b55da94e…e8cab4b8`)
+- **Files:** 9 files
+- **Summary:** Resumed the #758 unit-lane relay leg 1 for 758-flow-loop-semantics: verified relay bootstrapped by the previous session, fixed phase-lint (box 5 either/or + box 8 validator formatting on P1-P3), verified all AC proving checks (rg counts for each criterion), committed planning-ledgers (planning-obligations.md materialized, pre-execution-quality 6/6, ac-hash frozen at dc1b2f7c…), and pushed to origin. The relay leg 1 continues: P2/P3 execution and coherence review remain.
+- **Decisions:** Owner confirmed option (c) session-mode-driven auto-continue (lifted human-revision-needed from #758). Relay legs chosen as execution mode. Phase-lint fixes: tasks restructured to proper box-5 (one line per task + separate Validator box) and box-8 (validator cells must have backticked commands, not prose) — both rows committed and verified green.
+- **Next:** Continue Relay leg 1 for 758-flow-loop-semantics: P2 (AC verification evidence) → P3 (PR open + roadmap settle) → coherence review leg 4 → close-out ladder. PR #767 pending merge (mergeable/CLEAN/awaiting owner). Follow-up unit #766 still needs forge creation.
