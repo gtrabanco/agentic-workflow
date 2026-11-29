@@ -1,0 +1,6 @@
+## 2026-11-29T19:05:28Z — feat/744-definition-templates — narrative
+- **Commits:** 28 (`a11277ae…117606f6`)
+- **Files:** 16 files
+- **Summary:** Relay leg 4 (P4): completed the upgrade story — one sentence in skills/init-workspace/references/UPGRADE.md step 2 naming the three definition seeds (ROADMAP objectives/phases block, SPEC Integration surfaces, SPEC Non-functional requirements) as additive offers from the template diff, byte-stable when present, MISMATCH-only repair for tailored templates. Validator rg -n 'Integration surfaces' matched, all budgets green (33 skills, no re-base needed). O6 verified on re-proven evidence. Leg 5 (P5 close-out) dispatched.
+- **Decisions:** Owner chose relay legs (6 total: 5 execution + 1 coherence-review) over inline execution. The two known pre-existing gate reds (journal-carrier-check, findings-corpus stale pin) are workflow-class on merge-base and not unit defects. O6 was re-proven via node fallback for review-loop-discipline after bun ran 0 tests for it this session.
+- **Next:** Leg 5 (P5) is in-flight: the close-out must run docs-generate (roadmap projection), write the changeset, run the budget sweep with AGENTS.md zero-headroom re-base if needed, then the coherence-review leg O4-O6 route to.
