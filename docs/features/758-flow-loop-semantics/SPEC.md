@@ -233,6 +233,7 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 
 - **P4** — 2026-11-29 — opened PR [#767](https://github.com/gtrabanco/agentic-workflow/pull/767) against `main` (`Closes #758`) with the AC table and the technical-layer evidence rows; settled the roadmap row 758 to `done · [#767](…)` through `roadmap rowUpsert` at PR open — next: the review receipt, then the close-out ladder.
 - **E5** — 2026-11-29 — release-step checks after the settle: `roadmap check docs/features/758-flow-loop-semantics/SPEC.md --json` → exit 0, `violations: []` · `roadmap-settle` → `verdict: PASS (0 violations)` · `docs-generate --check` → PASS (0 stale) · `verify SPEC.md` → VERIFY PASS · `acceptanceState` → `match` (ac-hash unchanged).
+- **E6** — 2026-11-29 — obligations-closure repair: the plan step's ledger had not been materialized; created `planning-obligations.md` from S1–S3 (9 rows, all `verified` against the runs already recorded in `E1`–`E5`) and replayed `agentic-workflow relay obligations 758-flow-loop-semantics` → exit 0, `rows: 9 · verified: 9 · open: 0 · verdict: PASS` · `git diff --name-only main…HEAD` names only `docs/ROADMAP.md`, this SPEC and `docs/generated/units.md` (docs-only branch delta, no code path).
 
 ## Next
 
