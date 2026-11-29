@@ -44,8 +44,9 @@ template is a residual, never clobbered.
    written before a bank row existed is offered that slot alone, additively:
    `runner charter state --guide AGENTS.md --slots "<key>"` answers `slot absent`
    for a key the guide never carried (and exits 1 — a reported degradation, not
-   a silent skip), `runner charter land` writes only a placeholder, and a slot
-   the project already filled is `kept` byte for byte. The two project-level
+   a silent skip), the offered slot is written as a placeholder — the write
+   never supplies a value — and a slot the project already filled is `kept`
+   byte for byte. The two project-level
    slots the bank now carries are the **active objective** and the **standing
    requirements** (issue #743); their default is `none — asking`, so a project
    that never answered them keeps them unanswered instead of inheriting an

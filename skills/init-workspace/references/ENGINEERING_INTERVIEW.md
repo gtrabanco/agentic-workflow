@@ -46,7 +46,8 @@ toggled behaviour or with no ask condition.
 recorded *only* where the project has said nothing:
 
 - **what the project already declares is `kept`** — the reader reports the slot
-  and the landing pass never rewrites its bytes, whatever the bank recommends;
+  and the landing pass never rewrites its bytes on a bank recommendation; only
+  a payload's explicit `replace` list names a re-answer (issue #743);
 - **an unanswered slot** lands as `assumed <YYYY-MM-DD> — <default>`, a dated
   assumption a later unit surfaces and re-confirms, never a silent default;
 - **a blocking identity question** (layer 1) is still never defaulted — an
@@ -74,9 +75,12 @@ runner charter check --guide AGENTS.md --bank <this file>
   still one `<…>` token, or a ` · `-separated list whose every entry carries
   one, is a placeholder — a documented shape is not an answer), so the round
   asks only what the project has not declared.
-- `land` writes an answer into a placeholder slot, records a default as a dated
-  assumption, reports a filled slot as `kept`, and refuses an unknown key or a
-  payload whose defaults carry no date — before any byte moves.
+- `land` writes an answer into a placeholder slot, records a stampable default
+  as a dated assumption (a `none — <why>` default is never stamped — see §The
+  two project-level slots below), reports a filled slot as `kept` (a re-answer
+  overwrites it only through the payload's explicit `replace` list), and
+  refuses an unknown key or a payload whose stampable defaults carry no date —
+  before any byte moves.
 - `check` is this bank's own check: it validates the table's cells, cell
   contract, landing targets and the boundary-enforcement shape.
 
@@ -143,9 +147,10 @@ question twice.
   next lane touching the charter re-asks (`OBJ-06`'s ask condition) and lands
   the successor through the payload's `replace` list — a filled slot is
   otherwise `kept`, so a re-answer is explicit or it does not happen.
-- **The charter is the single owner.** A unit doc, a SPEC or a skill cites the
-  standing list; copying its items into a unit's own checklist is the drift this
-  slot exists to prevent (one owner per rule, `AGENTS.md`'s working rules).
+- **The charter is the single owner — cite, never restate.** A unit doc, a SPEC
+  or a skill cites the standing list; copying its items into a unit's own
+  checklist is the drift this slot exists to prevent (one owner per rule,
+  `AGENTS.md`'s working rules).
 - **A lane reads them with a named-slot read:**
   `runner charter state --guide AGENTS.md --slots "Active objective,Standing requirements"`
   answers `filled`, `placeholder` or `slot absent` per key and exits 1 when it
@@ -153,8 +158,9 @@ question twice.
   `slot absent` is the state of a guide written before the slot existed, which is
   also the state an upgrade finds.
 - **Upgrade is additive.** A guide whose charter predates these rows is offered
-  the two slots alone; `land` writes only a placeholder, reports a filled slot
-  `kept`, and never rewrites a value the project already declared.
+  the two slots alone and written as placeholders — never values — while
+  `land` reports a filled slot `kept`, rewriting a value the project already
+  declared only through the payload's explicit `replace` list.
 
 ## Boundary enforcement rows
 
