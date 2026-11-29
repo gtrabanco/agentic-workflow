@@ -396,15 +396,22 @@ test("a headless session blocks instead of asking, and says why", async () => {
 });
 
 test("an interactive approval is remembered and never asked twice", async () => {
+  // Issue #763 S3 scopes this to the provenance a stored grant answers: an
+  // operator-origin write. A model's own call (the default `agent` origin) never
+  // reuses the grant — that is pinned by the ORIGIN cases below.
   const h = host();
-  const first = await applyGitIdentityGuard("git config user.name Fixture", ASK(), h);
+  const first = await applyGitIdentityGuard("git config user.name Fixture", { ...ASK(), origin: "operator" }, h);
   assert.equal(first.block, false);
   assert.equal(h.asks.length, 1);
   assert.deepEqual(h.remembered, ["local:user.name"]);
 
   const approved = new Set(h.remembered);
-  const second = { ...host(), approved: (key) => approved.has(key), asks: [] };
-  const again = await applyGitIdentityGuard("git config user.name Another", ASK(), second);
+  // The host must be built so `confirm` pushes into the very array the assertion
+  // reads — spreading a fresh host and then shadowing `asks` left the prompt
+  // invisible (external-verify #763 B1).
+  const second = host();
+  second.approved = (key) => approved.has(key);
+  const again = await applyGitIdentityGuard("git config user.name Another", { ...ASK(), origin: "operator" }, second);
   assert.equal(again.block, false);
   assert.equal(second.asks.length, 0, "the stored consent answers the question");
 });
@@ -827,6 +834,14 @@ test("ORIGIN-2 — a grant persisted earlier cannot authorize an agent-origin wr
   const granted = await applyGitIdentityGuard("git config user.name Fixture", { ...ASK(), origin: "operator" }, operator);
   assert.equal(granted.block, false, "the same grant still answers an operator-origin write");
   assert.equal(operator.asks.length, 0, "the operator's grant answers without asking again");
+
+  // And it never makes the model's own interactive call silent: origin `agent`
+  // asks the human again (issue #763 S3) — the re-ask the README and the guard
+  // docstring state (external-verify #763 B1).
+  const interactive = { ...host(), approved: (key, origin) => store.approved(CWD, key, origin) };
+  const reask = await applyGitIdentityGuard("git config user.name Fixture", { ...ASK(), origin: "agent" }, interactive);
+  assert.equal(reask.block, false, "a human is present, so answering the dialog is the operator request");
+  assert.equal(interactive.asks.length, 1, "an agent-origin write asks again although the grant exists");
 });
 
 test("ORIGIN-3 — the store records the requested-by surface, and a legacy grant answers nothing", (t) => {

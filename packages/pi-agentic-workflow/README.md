@@ -715,8 +715,9 @@ the guard asks about — and the project's disposition answers them:
 | a local, non-identity write (`core.autocrlf`, `merge.<driver>.driver`) | passes |
 
 An approval is remembered **per project and per scope+key** in
-`git-identity-consent.json` beside the config, so the same question is never
-asked twice and a different project is never covered. Two keys control it:
+`git-identity-consent.json` beside the config — it answers the next write the
+**operator** drives, never a model's own call (issue #763 S3, below) — and a
+different project is never covered. Two keys control it:
 `guard.gitIdentity.mode` (issue #626 — `ask` shows the dialog and remembers the
 answer, `deny` refuses the write without opening one, `allow` stands the guard
 down; a session with no UI is refused in every mode except `allow`, and a stored

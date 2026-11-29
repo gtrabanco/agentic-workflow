@@ -9,6 +9,9 @@ justification | scripts/local-gate.test.mjs | P4 | 2026-11-29 | execute-phase | 
 justification | scripts/push-identity-check.test.mjs | P4 | 2026-11-29 | execute-phase | the S2 reproducers are added to this suite; no existing case changes.
 justification | scripts/release-workflows.test.mjs | P4 | 2026-11-29 | execute-phase | the "every former remote check survives as a step of the local gate" pin enumerates the step ids; the new `identity-resolved` step is added to the list so the check cannot silently disappear, and no existing entry is removed or narrowed.
 justification | packages/pi-agentic-workflow/test/git-identity-guard.test.mjs | P2 | 2026-11-29 | execute-phase | S1/S3 add the DENY and ORIGIN cases; two pre-existing store cases gain the explicit `operator` argument their contract now requires (every assertion is unchanged), and M7's allow-listed-`user.name` row — the escape S1 closes — splits into M7 (the non-asking classes unchanged) and the new M7a (the inverted verdict), with M7's other rows intact.
+justification | packages/pi-agentic-workflow/test/git-identity-guard.test.mjs | P2 | 2026-11-29 | execute-phase | correction batch against EXTERNAL VERIFY B1: the ask-once case declares the `operator` origin its claim is scoped to and its second host stops shadowing the array `confirm` writes (the assertion becomes observable — it fails at the pre-batch head, red 61/1, recorded); ORIGIN-2 gains the interactive agent-re-ask assertion. No assertion is removed or narrowed.
+justification | scripts/index-document.test.mjs | P6 | 2026-11-29 | execute-phase | correction batch against EXTERNAL VERIFY B2: adds the live-index case that refuses two Fixes rows for one issue (red 9/1 at the pre-batch head, recording the #763 duplicate); no existing case changes.
+justification | scripts/push-identity-check.test.mjs | P4 | 2026-11-29 | execute-phase | correction batch against EXTERNAL VERIFY B4: adds HATCH-4, which executes the emitted hook under the hatch with a failing and a passing identity check (AC1's stated behaviour); no existing case changes.
 ```
 
 ## D1 — `deny` answers before the allow-list, after the class test
@@ -61,3 +64,38 @@ prints it twice. Observed on the base commit `a1f076c64`, unrelated to #763, and
 left untouched: this unit's regression boundary is the identity guard's escape
 vectors, and repairing an unrelated cosmetic defect here would smuggle a second
 change into the diff. Recorded as a known pre-existing issue in the unit doc.
+
+## D6 — the consent claims move to the provenance rule; the rule does not move
+
+EXTERNAL VERIFY B1 (2026-11-29) proved with a base-vs-head probe that the shipped
+extension is the only caller of `applyGitIdentityGuard` and always declares
+`origin: "agent"`, so a persisted grant is never consumed in production — every
+interactive identity write prompts again — while three current claims still
+promised the old behaviour (README "the same question is never asked twice", the
+guard docstring's "asks once", the notify's "from now on"), and the ask-once case
+passed only because its second host shadowed the array `confirm` writes.
+The fix keeps the rule the issue froze (S3/AC3: a grant persisted earlier never
+answers a write whose provenance is not an explicit operator request — making the
+declaration `operator` at the extension would re-open exactly the escape #763
+closed) and moves the claims to that rule: the README sentence now says the grant
+answers the next write the operator drives, the docstring scopes "asks once" to an
+operator-origin write, and the notify states what the record actually means. The
+unit's regression row was already scoped "for an operator-origin write"; its case
+declares that origin and now observes the prompt it asserts.
+
+## D7 — the duplicate Fixes row: writer first, then a grounded hand deletion
+
+EXTERNAL VERIFY B2: `docs/ROADMAP.md` carried two `#763` rows — the triage intake
+row (`pending`, written on `main` by `2ab26a8f0`) and the unit's own registration
+(`done · [#765]`, added by `5c11a875b`). The repair runs the sanctioned writer
+first (`runner roadmap fixrow`, keyed by the issue number, CAS through
+`--expect`), so the surviving row is the CLI's own write at the intake position;
+then the now-duplicate line is deleted. The deletion is hand execution with this
+ground on record: the Fixes writer exports `fixRowUpsert`/`annotate`/`findRow`
+with no remove operation (`packages/agentic-workflow/src/edit/Roadmap.mjs`),
+docs-generate never appends or removes fix rows by design ("the Fixes lifecycle
+removes a row"), and the removal convention itself is prose — "delete the #N row
+from `docs/ROADMAP.md` § Fixes" (`docs/LOGS.md`, unit 319) with unit 100 having
+repaired stale fix-index rows mechanically in the same table. The new
+live-index case in `scripts/index-document.test.mjs` keeps the table at one row
+per issue from here.

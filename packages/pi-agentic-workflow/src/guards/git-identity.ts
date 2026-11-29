@@ -577,8 +577,9 @@ export interface AppliedGuardVerdict {
  * Apply the decision: `deny` refuses without asking (issues #655, #763), `allow`
  * stands down, and `ask` is the consent lifecycle — a remembered operator
  * approval passes, a headless session blocks (fail closed: an unanswered prompt
- * is not consent), and an interactive one asks once and remembers the answer for
- * this project.
+ * is not consent), and an interactive one asks once for an operator-origin write
+ * and remembers the answer for this project; an `agent`-origin write never
+ * reuses that grant (the Origin note below), so it asks every time it appears.
  *
  * The disposition is the project's posture and the store answers the `ask`
  * question only, so a consent recorded under `ask` never reopens a `deny`: the
@@ -615,7 +616,7 @@ export async function applyGitIdentityGuard(command: string, options: GitIdentit
     const approvedNow = await host.confirm(`Allow this git configuration write?\n\n${reason}`);
     if (!approvedNow) return { block: true, reason: `Not approved: ${reason}` };
     if (host.remember(consent, "operator")) {
-      host.notify(`git identity guard: approved \`${consent}\` for this project from now on`, "info");
+      host.notify(`git identity guard: approved \`${consent}\` for this project — recorded with operator provenance; only a write you drive yourself is answered by it`, "info");
     }
   }
   return { block: false };
