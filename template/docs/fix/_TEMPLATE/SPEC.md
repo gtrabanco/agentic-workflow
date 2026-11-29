@@ -101,6 +101,29 @@ body and then to this document's `Relevant files:` lines.
 
 - <the project's lane key>
 
+## Integration surfaces
+
+One row per surface, endpoint or data consumer this fix must deliver — what
+the change has to make real, distinct from what `## Impact` names (the callers
+and consumers it mixes with). The wiring verb varies per domain — linked,
+routed, enabled, imported, registered — and the project names the verbs its
+own surfaces use; no vocabulary is imposed here. Cut at plan time; every row
+is resolved at review to a delivery or an explicit `n/a`, which is a
+first-class answer: the unit owes nothing on that row. **Enforcement — human
+review:** the unit's review pass reads each row's resolution — the same
+census discipline the `## Surfaces` section applies to lane collision,
+applied to wiring — so a row resolved to neither a delivery nor an `n/a` is
+the review's finding; no sensor parses this section, and none is required.
+
+| Surface or consumer | Wiring this unit delivers | Status |
+|---------------------|--------------------------|--------|
+| `<the surface, endpoint or data consumer>` | `<how this unit links / routes / enables / imports / registers it>` | `<where it landed>` or `n/a` |
+
+A unit with nothing to wire is valid, and an empty table without the stated
+reason is a gap, never the honest default: one `n/a` row with its reason in a
+line answers the section the way an empty `## Retirements` answer must state
+why nothing can be removed.
+
 ## Retirements
 
 What this unit makes obsolete: every surface, token, pane, helper, contract or
