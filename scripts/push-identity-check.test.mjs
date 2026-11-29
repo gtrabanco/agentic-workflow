@@ -348,3 +348,55 @@ test("--remote naming a remote git does not know is a usage error (S3)", (t) => 
   assert.equal(result.status, 2, result.stdout + result.stderr);
   assert.match(result.stderr, /nowhere/);
 });
+
+/* ── issue #763 S2/AC1: the hatch cannot skip attribution ───────────────── */
+
+// The `pre-push` hook is a generated body (`hookBody()` in `local-gate.mjs`).
+// These cases write that body to a fixture checkout's `.git/hooks/pre-push`,
+// feed it a real ref line on stdin, and run it — so what is asserted is the
+// script a clone actually installs, not a transcription of it.
+import { hookBody as emittedHookBody } from "./local-gate.mjs";
+
+/** Install the emitted hook into a fixture and run it for one ref push. */
+function runPrepublish(repo, { localSha, remoteSha = "0".repeat(40), env = {} }) {
+  const hookPath = path.join(repo.root, ".git", "hooks", "pre-push");
+  fs.mkdirSync(path.dirname(hookPath), { recursive: true });
+  fs.writeFileSync(hookPath, emittedHookBody(), { mode: 0o755 });
+  return spawnSync("bash", [hookPath, "origin", "file:///dev/null"], {
+    cwd: repo.root,
+    encoding: "utf8",
+    input: `refs/heads/topic ${localSha} refs/heads/topic ${remoteSha}\n`,
+    env: {
+      ...process.env,
+      PI_CODING_AGENT_DIR: repo.globalDir,
+      AGENTIC_WORKFLOW_BIN: path.join(HERE, "..", "packages", "agentic-workflow", "bin", "agentic-workflow.mjs"),
+      AGENTIC_WORKFLOW_GATE_JOBS: "1",
+      ...env,
+    },
+  });
+}
+
+test("HATCH-1 — a misattributed range is refused under AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1", (t) => {
+  const repo = fixture(t, { gitIdentity: PROFILE });
+  const leak = commitAs(repo, LEAK, "leaked-under-hatch");
+  const result = runPrepublish(repo, { localSha: leak, env: { AGENTIC_WORKFLOW_SKIP_LOCAL_GATE: "1" } });
+  assert.notEqual(result.status, 0, "attribution is never environment-broken: the hatch must not pass this push");
+  assert.match(`${result.stdout}${result.stderr}`, /PUSH IDENTITY/);
+  assert.match(`${result.stdout}${result.stderr}`, /failed/, "the identity check ran and named the failure");
+  assert.match(`${result.stdout}${result.stderr}`, /SKIPPED by AGENTIC_WORKFLOW_SKIP_LOCAL_GATE/, "the hatch still stands the rest of the gate down");
+});
+
+test("HATCH-2 — the identity check runs before the hatch: its verdict is what decides the push", (t) => {
+  const repo = fixture(t, { gitIdentity: PROFILE });
+  const leak = commitAs(repo, LEAK, "leaked-ordering");
+  const result = runPrepublish(repo, { localSha: leak, env: { AGENTIC_WORKFLOW_SKIP_LOCAL_GATE: "1" } });
+  assert.equal(result.status, 1, `the checker's own exit status is forwarded: ${result.stdout}${result.stderr}`);
+});
+
+test("HATCH-3 — a clean range still pushes under the hatch and the rest of the gate stays down", (t) => {
+  const repo = fixture(t, { gitIdentity: PROFILE });
+  const clean = commitAs(repo, APPROVED, "clean-under-hatch");
+  const result = runPrepublish(repo, { localSha: clean, env: { AGENTIC_WORKFLOW_SKIP_LOCAL_GATE: "1" } });
+  assert.equal(result.status, 0, `the hatch keeps its purpose: ${result.stdout}${result.stderr}`);
+  assert.match(`${result.stdout}${result.stderr}`, /SKIPPED by AGENTIC_WORKFLOW_SKIP_LOCAL_GATE/);
+});

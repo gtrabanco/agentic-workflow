@@ -729,3 +729,97 @@ test("W2 — wiring: `guard.gitIdentity.mode: allow` passes the write untouched,
   assert.equal(asked.length, 0, "allow opens no dialog");
   assert.equal(fs.existsSync(path.join(agentDir, "git-identity-consent.json")), false);
 });
+
+/* ── issue #763: attribution is non-escapable (S1/AC2) ─────────────────── */
+
+// The #514 corpus, judged under `deny`: every shape that asks in `ask` mode must
+// be refused in `deny` mode, whatever else the project configured. The allow-list
+// and a persisted consent are the two escapes this unit closes.
+const DENY_CORPUS = [
+  "git config user.name Fixture",
+  "git config user.email t@example.test",
+  "git config --global user.name Fixture",
+  "git config --global user.email t@example.test",
+  "git config --unset user.signingkey",
+  "git config --add user.name Fixture",
+  "git config --replace-all user.email t@example.test",
+  "git config set user.name Fixture",
+];
+
+test("DENY-1 — `deny` refuses every write shape in the #514 corpus, with no dialog", async () => {
+  for (const command of DENY_CORPUS) {
+    const h = host();
+    const result = await applyGitIdentityGuard(command, BLOCK(), h);
+    assert.equal(result.block, true, `deny refuses: ${command}`);
+    assert.equal(h.asks.length, 0, `deny never opens a dialog: ${command}`);
+    assert.deepEqual(h.remembered, [], `deny records no consent: ${command}`);
+  }
+});
+
+test("DENY-2 — `deny` outranks the allow-list: an allow-listed identity key is still refused", async () => {
+  const options = guardOptions({ agentGuard: { allow: ["user.name", "user.email"] } }, CWD, SCRATCH, "deny");
+  for (const command of ["git config user.name Fixture", "git config --global user.email t@example.test"]) {
+    const h = host();
+    const result = await applyGitIdentityGuard(command, options, h);
+    assert.equal(result.block, true, `the allow-list never bypasses deny: ${command}`);
+    assert.equal(h.asks.length, 0, command);
+    assert.deepEqual(h.remembered, [], command);
+  }
+});
+
+test("DENY-3 — `deny` needs no host: the refusal is decided before the store is read", async () => {
+  let read = 0;
+  const h = { ...host(), approved: () => { read += 1; return true; } };
+  const result = await applyGitIdentityGuard("git config user.name Fixture", BLOCK(), h);
+  assert.equal(result.block, true);
+  assert.equal(read, 0, "the consent store is never consulted under deny, so a stale grant cannot be reached");
+});
+
+/* ── issue #763: consent requires an explicit operator origin (S3/AC3) ──── */
+
+// `applyGitIdentityGuard` gains an `origin` option: who asked for this write.
+// Only `operator` may open the consent dialog or be answered by a stored grant;
+// an `agent` origin is refused with the reason naming the missing request.
+test("ORIGIN-1 — an agent-origin write never opens the dialog, even for an allow-listed key", async () => {
+  const options = guardOptions({ agentGuard: { allow: ["core.autocrlf"] } }, CWD, SCRATCH, "ask");
+  const h = host();
+  const result = await applyGitIdentityGuard("git config user.name Fixture", { ...options, origin: "agent" }, h);
+  assert.equal(result.block, true, "an agent may not mint its own approval");
+  assert.equal(h.asks.length, 0, "the dialog is only reachable from an operator request");
+  assert.match(result.reason, /operator/i, "the refusal names what was missing");
+  assert.deepEqual(h.remembered, [], "nothing is persisted for an agent-origin write");
+});
+
+test("ORIGIN-2 — a grant persisted earlier cannot authorize an agent-origin write", async () => {
+  // An operator approved this project's `local:user.name` once; a later agent
+  // instruction must not be answered by that standing grant.
+  const { path: file } = tempStore(t);
+  const store = createGitIdentityConsentStore({ path: file });
+  assert.equal(store.remember(CWD, "local:user.name", "operator"), true, "the operator's grant is recorded");
+
+  const h = { ...host(), approved: (key) => store.approved(CWD, key, "agent") };
+  const result = await applyGitIdentityGuard("git config user.name Fixture", { ...ASK(), origin: "agent" }, h);
+  assert.equal(result.block, true, "the operator's grant does not cover an agent-origin write");
+  assert.equal(h.asks.length, 0);
+
+  const operator = { ...host(), approved: (key) => store.approved(CWD, key, "operator") };
+  const granted = await applyGitIdentityGuard("git config user.name Fixture", { ...ASK(), origin: "operator" }, operator);
+  assert.equal(granted.block, false, "the same grant still answers an operator-origin write");
+  assert.equal(operator.asks.length, 0, "the operator's grant answers without asking again");
+});
+
+test("ORIGIN-3 — the store records the requested-by surface, and a legacy grant answers nothing", (t) => {
+  const { path: file } = tempStore(t);
+  const store = createGitIdentityConsentStore({ path: file });
+  assert.equal(store.remember(CWD, "local:user.name", "operator"), true);
+
+  const recorded = JSON.parse(fs.readFileSync(file, "utf8"));
+  assert.equal(recorded.gitIdentityConsent[CWD].requestedBy["local:user.name"], "operator", "the file records who requested the grant");
+
+  // A store written before this unit carries a bare array and no origin: it can
+  // no longer prove an operator asked, so it answers nothing.
+  fs.writeFileSync(file, `${JSON.stringify({ gitIdentityConsent: { [CWD]: ["local:user.name"] } }, null, 2)}\n`);
+  const legacy = createGitIdentityConsentStore({ path: file });
+  assert.equal(legacy.approved(CWD, "local:user.name", "operator"), false, "a grant with no recorded origin is not an operator grant");
+  assert.equal(legacy.approved(CWD, "local:user.name", "agent"), false, "and it never answers an agent either");
+});
