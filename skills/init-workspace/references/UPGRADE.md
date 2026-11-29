@@ -22,7 +22,15 @@ lacks**. Ten ordered steps:
    repair in step 6 — a drifted template makes every unit the lane cuts reject
    for shape at audit. Its `ABSENT` surfaces are templates this project never
    had, offered like any other missing block; a project that tailored its
-template is a residual, never clobbered.
+template is a residual, never clobbered. An install that predates this
+   release's three definition seeds is offered each one additively from the
+   same diff (issue #744) — the ROADMAP template's optional
+   objectives/phases block and the SPEC templates' `## Integration surfaces`
+   and `## Non-functional requirements` sections, every row `n/a`-able with
+   each section naming its enforcement — a template that already carries one
+   is kept byte-stable, and a tailored template is repaired only from
+   `runner scaffold-contract check`'s `MISMATCH` rows in step 6, never
+   re-shaped wholesale.
    Produce the list of blocks/conventions the template carries that this
    project's substrate lacks, or still holds as a raw, unfilled placeholder —
    e.g. a `Docs site` block, a `Performance commands` block, a `Git workflow`
