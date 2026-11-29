@@ -216,6 +216,7 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **D1** — 2026-11-28T22:56Z — authority: owner, triage session (journal fragment committed as `365e6a6a1`, reflected in `docs/LOGS.md` line "#758 (loop semantics)") — owner decided option **(c) session-mode-driven auto-continue**: single-session units flow to done, phase-per-turn/orchestrate/relay stop at the hand-off. Owner labeled `human-revision-needed` the same minute (confirm-with-hold); the hold was lifted 2026-11-29 by the owner confirming (c) in this session.
 - **D2** — 2026-11-28T15:01Z — authority: owner, entry-point session (`docs/LOGS.md`) — all three doors stay: `/flow` and `/draft` user-facing, `/unit-lane` internal conductor + portable SKILL.md (#757 owns the doc demotion). Boundary input for the design step: no entry point is retired by the loop decision.
 - **D3** — 2026-11-29 — authority: owner, confirmed in this session ("confirmo c") after the review hold of 2026-11-28 was lifted — loop policy = option (c), session-mode-driven auto-continue: `single-session` auto-continues until a stop rule / `needs-input` / error; `phase-per-turn` and `orchestrate` stop at the hand-off as today; `relay` unchanged (the packet owns continuity). The per-option analysis is §Design analysis; the implementation unit derives its ACs from this contract.
+- **P1** — 2026-11-29 — recorded the three options with trade-offs in §Design analysis and the four-boundary analysis per option → `b55da94e2` — next: review step.
 
 ## Next
 
