@@ -2,14 +2,21 @@
 # Uncomment and set the keys the unit needs; until type/scope are set, the readers fall back to the folder
 # (type) and to the requirement count (scope).
 # type: feature | fix | docs | chore
+type: feature
 # scope: trivial | xs | small | standard | medium | large | xlarge
+scope: small
 # ac-hash: <sha256 of the ## Acceptance criteria section — the design step writes it>
 # roadmap_summary: <one line shown in the roadmap's Summary/Notes cell; unset falls back to the One-line>
+roadmap_summary: Issue [#744](https://github.com/gtrabanco/agentic-workflow/issues/744) (M): the three definition templates the best observed instances wrote by hand — the ROADMAP template's optional objectives/phases block and the SPEC templates' `Integration surfaces` + `Non-functional requirements` sections, every row `n/a`-able and each section naming its enforcement (an existing check or a declared human-review row), with the upgrade story documented in init-workspace.
 ---
 
 # NN — <unit-slug>
 
-> One-line: what this unit doc is. Copy to docs/features/NN-<slug>/.
+> One-line: the three definition templates the best instances wrote by hand —
+> the ROADMAP's optional objectives/phases block and the SPEC templates'
+> `Integration surfaces` plus `Non-functional requirements` sections, each
+> naming its enforcement (an existing check or a declared human-review row)
+> with `n/a` first-class on every row.
 
 ```text
 doc-provenance@1
