@@ -378,6 +378,8 @@ route | fold \| replan-in-unit \| decision-required \| product owner — … \| 
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
+| F1 | S1 · skills/init-workspace/references/UPGRADE.md:25-33 | code | WARNING | docs-only | source | fold |
+| F2 | S1 · docs/ROADMAP.md:228 (projection: docs/generated/units.md:282) | code | WARNING | docs-only | source | fold |
 
 ## Log
 
@@ -556,13 +558,41 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   0/3).
 - **L2** — 2026-11-29, the requester's instruction, verbatim: `Continue Relay "744-definition-templates", leg 5` — leg 5's slice is P5, the
   close-out; the coherence review stays a fresh leg (leg 6).
+- **R1** — 2026-11-29, the coherence review ran (relay leg 6, cycle 1):
+  HEAD `51c47d650aa4795a46dc455832022e41a4d248b7` vs `main` (9 files, +776/-1,
+  clean workspace, no open PR). Two isolated passes (review-code,
+  review-verify; security/design/a11y/seo skipped — no UI, API, security or
+  public-web surface; brand skipped — no project brand doc; pass models at the
+  floor `spawn: inline`, recorded in both pass reports). Every reviewer
+  candidate was verified against the head's bytes (direct reads;
+  `TEMPLATE_SURFACES` = the two SPEC templates only — the unit's check sensor cannot
+  produce a `MISMATCH` row for the ROADMAP template). Every unit suite re-run
+  green at the head (unit-doc-contract 21/0, scaffold-guide 9/0,
+  domain-separation 6/0, batch-scheduler 106/0, review-loop-discipline via the
+  node fallback 1/0, check-skill-context + `--documents` exit 0 at the declared
+  794/242/552/17504 ceilings, docs-generate `--check` verdict PASS,
+  scaffold-contract check `SCAFFOLD OK`); `findings-corpus` re-measured red at
+  this head (16 pass / 1 fail — the recorded pre-existing stale pin, an
+  advisory by the baseline rule). Coverage table vs the obligations: O1–O6 all
+  `met` (O1/O2/O3 on the delivered hunks, O4/O5 untouched-budget evidence,
+  O6 census provably unaffected). **Verdict REVIEW-FAIL** — two fix-now rows
+  (F1, F2 above) persisted and routed to the fold cycle in a fresh leg; three
+  report-notes never persisted (the placeholder H1 in this doc, the
+  `## Applicable tests` parity wording that overstates the pin's coverage —
+  the suite pins required-section order per tree independently, and the repo
+  twins do diverge from the exported copies by design at base, and the
+  pre-existing flush-left line in the same UPGRADE.md paragraph, verified
+  inherited from `main`). No BLOCKER/CRITICAL. No PR exists, so no receipt is
+  posted.
 
 ## Next
 
-`/review-change 744-definition-templates` in a fresh relay leg (leg 6 — the
-triage's 6 = 5 phases + 1 coherence review) — all six obligations are
-`verified`; the unit's implementation is done and the coherence review is the
-only remaining step (review: pending, attempt 0/3).
+Leg 7 — fold the two fix-now rows (`/fold-findings 744-definition-templates`:
+F1 re-scope the `MISMATCH` carrier clause to the two SPEC templates and drop
+the redundant repair restatement; F2 flip the roadmap status cell to
+`in-progress` and re-run `bun scripts/docs-generate.mjs` so the projection
+follows), then the delta re-review on the changed HEAD (cycle 2, attempt 2/3).
+All six obligations are `verified`; implementation is done.
 
 ## References
 
