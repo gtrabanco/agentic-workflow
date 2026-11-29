@@ -44,14 +44,19 @@ export const LAYERS = Object.freeze(["objectives", "technical"]);
 export const SLOT_STATES = Object.freeze(["filled", "placeholder", "slot absent"]);
 /**
  * The shape of a bank `default` that declares no default at all: `none — <why>`.
- * The reason is part of the shape — a bare `none` names no ground, and `land`
- * refuses to date either as an assumption, so the slot stays an open question
+ * The reason is part of the shape — a bare `none` names no ground — and such a
+ * default is never dated as an assumption, so its slot stays an open question
  * (issue #743 S4/S5).
  */
 const NO_DEFAULT = /^none\s+—\s+\S/u;
 
 /** True when a bank `default` declares that there is no default, with its reason. */
 export const isNoDefault = (value) => NO_DEFAULT.test(String(value).trim());
+
+/** The one refusal a `replace` entry with no matching answer earns, both doors. */
+function reanswerRefusal(key) {
+  return new CharterRefusal(`\`replace\` names "${key}", which \`answers\` does not answer — a re-answer carries the new value, it never erases one`);
+}
 
 /** `- **Key:** value` — the one slot shape the guide carries. */
 const SLOT_LINE = /^- \*\*([^*]+):\*\*\s*(.*)$/;
@@ -305,7 +310,7 @@ export function parseLandPayload(text) {
   });
   if (new Set(reanswers).size !== reanswers.length) throw new CharterRefusal("`replace` names a slot twice — one answer, one home");
   for (const key of reanswers) {
-    if (!Object.hasOwn(answers, key)) throw new CharterRefusal(`\`replace\` names "${key}", which \`answers\` does not answer — a re-answer carries the new value, it never erases one`);
+    if (!Object.hasOwn(answers, key)) throw reanswerRefusal(key);
   }
   // A `none — <why>` default declares that there is no default, so it is never
   // dated: only a stampable default makes the date mandatory.
@@ -339,12 +344,13 @@ export function landAnswers({ guideText, payload }) {
   if (slots.length === 0) throw new CharterRefusal(`the guide has no ${CHARTER_HEADING} section with keyed slots, so there is nothing to land`);
   const keys = new Set(slots.map((slot) => slot.key));
   for (const key of replace) {
-    if (answers[key] === undefined) throw new CharterRefusal(`\`replace\` names "${key}", which \`answers\` does not answer — a re-answer carries the new value, it never erases one`);
+    if (answers[key] === undefined) throw reanswerRefusal(key);
   }
   for (const key of [...Object.keys(answers), ...Object.keys(defaults), ...replace]) {
     if (!keys.has(key)) throw new CharterRefusal(`"${key}" is not a slot in the guide's ${CHARTER_HEADING} section`);
   }
-  if (Object.keys(defaults).length > 0 && payload.date === undefined) {
+  // Only a stampable default needs the date: a `none — <why>` one records nothing.
+  if (Object.keys(defaults).some((key) => !isNoDefault(defaults[key])) && payload.date === undefined) {
     throw new CharterRefusal("a defaults payload needs `date`: an assumption is recorded with the day it was made, never undated");
   }
 
