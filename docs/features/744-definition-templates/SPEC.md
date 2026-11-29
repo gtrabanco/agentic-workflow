@@ -378,7 +378,6 @@ route | fold \| replan-in-unit \| decision-required \| product owner — … \| 
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
-| F2 | S1 · docs/ROADMAP.md:228 (projection: docs/generated/units.md:282) | code | WARNING | docs-only | source | fold |
 
 ## Log
 
@@ -601,6 +600,20 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   743-era `journal-carrier-check` fragment, both in this doc's known issues)
   — nothing else red at this head. swept: /tailored template is repaired
   only from/ → expected 0 in skills/init-workspace/references/UPGRADE.md
+- **F2** — 2026-11-29, folded here (fold leg 7, this commit) — the cycle-1
+  fix-now row: the roadmap row this diff added read `planned` while the
+  branch is open, contradicting the state machine the change itself
+  restates (`in-progress` while open — the 743 row is the precedent) with
+  the projection inheriting the stale cell (`docs/generated/units.md:282`).
+  Repair: the status cell flips to `in-progress` and
+  `bun scripts/docs-generate.mjs` regenerates the projection — the verified
+  diff is exactly the two cells, and the unit doc's other bytes are
+  untouched. Gate: `runner gate-receipt run` (producer, over this commit's
+  staged bytes) → exit 1, the same two base-attributed reds and nothing
+  else. swept: /\| 744 \|.definition-templates.\| planned/ → expected 0 in
+  docs/ROADMAP.md
+  swept: /\| 744-definition-templates \| feature \| planned/ → expected 0 in
+  docs/generated/units.md
 
 ## Next
 
