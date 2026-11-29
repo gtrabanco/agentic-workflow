@@ -323,7 +323,7 @@ validator | required-evidence | status`).
 |---|---|---|---|---|---|---|---|---|
 | O1 | S2, PE-001, PE-002, PE-003, PE-004 | the ROADMAP template gains the optional objectives/phases block while the flat single-table shape stays valid and the exported templates stay contract-clean (`MATCH`) | P1 | P1 | `template/docs/features/ROADMAP.md` | `bun test scripts/unit-doc-contract.test.mjs` exits 0 and `bun packages/agentic-workflow/bin/agentic-workflow.mjs scaffold-contract check` prints `verdict SCAFFOLD OK` | `E` row for each run | verified |
 | O2 | S3, PE-006, PE-007, PE-008 | both SPEC templates carry `Integration surfaces` with the `n/a` escape declared first-class and the enforcement named in the section's prose — no stack vocabulary in the exemplar rows | P2 | P2 | `template/docs/features/_TEMPLATE/SPEC.md`, `template/docs/fix/_TEMPLATE/SPEC.md` | `bun test scripts/unit-doc-contract.test.mjs` exits 0; `bun test scripts/domain-separation.test.mjs` exits 0; `bun test scripts/batch-scheduler.test.mjs` exits 0 (the `## Surfaces` pin unaffected) | `E` row per run | verified |
-| O3 | S4, PE-001, PE-002 | both SPEC templates carry `Non-functional requirements` seeded from the charter's standing-requirements slot by reference, `n/a`-able per row, degrading to a recorded `manual:` obligation when the slot is absent | P3 | P3 | `template/docs/features/_TEMPLATE/SPEC.md`, `template/docs/fix/_TEMPLATE/SPEC.md` | `bun test scripts/unit-doc-contract.test.mjs` exits 0 and `bun test scripts/scaffold-guide.test.mjs` exits 0 | `E` row per run | planned |
+| O3 | S4, PE-001, PE-002 | both SPEC templates carry `Non-functional requirements` seeded from the charter's standing-requirements slot by reference, `n/a`-able per row, degrading to a recorded `manual:` obligation when the slot is absent | P3 | P3 | `template/docs/features/_TEMPLATE/SPEC.md`, `template/docs/fix/_TEMPLATE/SPEC.md` | `bun test scripts/unit-doc-contract.test.mjs` exits 0 and `bun test scripts/scaffold-guide.test.mjs` exits 0 | `E` row per run | verified |
 | O4 | S1, S2, PE-011 | the generated projection stays current with no emitter change: the ROADMAP template is not an emitter source | P5 | P5 | this unit doc | `bun scripts/docs-generate.mjs --check` exits 0 | `G` row with the exit code | planned |
 | O5 | S1, PE-005, PE-009, PE-010 | the budget sweep stays green at the measured growth: no inventory row lands (the schema cell reads declared-only keys and no new block is published), and the guide's zero-headroom ceilings are re-based only if the measured growth exceeds them, with the source named | P5 | P5 | `docs/workflow/SKILL_CONTEXT_BUDGETS.json`, `AGENTS.md` | `bun scripts/check-skill-context.mjs --documents` exits 0; `bun test scripts/normative-drift.test.mjs` exits 0 (the no-change evidence) | `G`/`E` rows with each exit code | planned |
 | O6 | S1, PE-012, PE-013, PE-014 | the template guide's charter section stays bounded and its 25-slot census unaffected: any objectives/phases structure lands outside `## Project charter` and the charter-census suite re-proves green | P1 | P1 | `template/AGENTS.md` (if touched), `scripts/review-loop-discipline.test.mjs` | `bun test scripts/review-loop-discipline.test.mjs` exits 0 with the slot count unchanged; `bun test scripts/scaffold-guide.test.mjs` exits 0 | `E` row per run | planned |
@@ -478,10 +478,36 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   without a stated reason, enforcement named in-section (the review pass
   resolves every row; no sensor reads it) → commit `9b0766e96` — next: P3
   (the `Non-functional requirements` ladder in the same two templates).
+- **E10** — 2026-11-29, P3 acceptance (O3): `bun test
+  scripts/unit-doc-contract.test.mjs` → exit 0, `21 pass / 0 fail` (the
+  contract-order pin and the re-cut shape green with the new section in both
+  templates).
+- **E11** — 2026-11-29, P3 acceptance (O3): `bun test
+  scripts/scaffold-guide.test.mjs` → exit 0, `9 pass / 0 fail` (declared
+  sections only; the section lands inside the SPEC templates, not the guide).
+- **E12** — 2026-11-29, P3 (O2 pin re-proven): `bun test
+  scripts/batch-scheduler.test.mjs` → exit 0, `106 pass / 0 fail` (the `##
+  Surfaces` body pin unaffected by the second added section).
+- **E13** — 2026-11-29, P3 (O1/O2 validators re-proven at the P3 head): `bun
+  packages/agentic-workflow/bin/agentic-workflow.mjs scaffold-contract
+  check` → exit 0, both exported templates `MATCH`, `verdict SCAFFOLD OK`;
+  `bun test scripts/domain-separation.test.mjs` → exit 0, `6 pass / 0 fail`
+  (no source-repo citation in the new section's prose — it cites the project
+  guide's charter slot generically, never this repo's path).
+- **P3** — 2026-11-29, phase P3 complete: both exported SPEC templates carry
+  `## Non-functional requirements` — the quality ladder inherited by
+  reference from the charter's `Standing requirements` slot (never copied),
+  a11y / security-by-default / error states / observability / i18n-and-copy
+  as the common shapes with the project's platform-native equivalents named
+  for firmware- and device-class projects, every row `n/a`-able as a
+  first-class answer, degrading to one recorded `manual:` review obligation
+  when the slot answers `slot absent` or `none`, enforcement named in-section
+  as human review mirroring `## Integration surfaces` → commit `36d6a07f1` —
+  next: P4 (the upgrade story in `skills/init-workspace/references/UPGRADE.md`).
 
 ## Next
 
-`/execute-phase 744-definition-templates P3` (tier: cheap) — run phase P3; the
+`/execute-phase 744-definition-templates P4` (tier: cheap) — run phase P4; the
 lane resumes after the last phase.
 
 ## References
