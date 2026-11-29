@@ -28,9 +28,7 @@ template is a residual, never clobbered. An install that predates this
    objectives/phases block and the SPEC templates' `## Integration surfaces`
    and `## Non-functional requirements` sections, every row `n/a`-able with
    each section naming its enforcement — a template that already carries one
-   is kept byte-stable, and a tailored template is repaired only from
-   `runner scaffold-contract check`'s `MISMATCH` rows in step 6, never
-   re-shaped wholesale.
+   is kept byte-stable.
    Produce the list of blocks/conventions the template carries that this
    project's substrate lacks, or still holds as a raw, unfilled placeholder —
    e.g. a `Docs site` block, a `Performance commands` block, a `Git workflow`

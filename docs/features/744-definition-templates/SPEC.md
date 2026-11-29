@@ -378,7 +378,6 @@ route | fold \| replan-in-unit \| decision-required \| product owner — … \| 
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
-| F1 | S1 · skills/init-workspace/references/UPGRADE.md:25-33 | code | WARNING | docs-only | source | fold |
 | F2 | S1 · docs/ROADMAP.md:228 (projection: docs/generated/units.md:282) | code | WARNING | docs-only | source | fold |
 
 ## Log
@@ -584,6 +583,24 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   pre-existing flush-left line in the same UPGRADE.md paragraph, verified
   inherited from `main`). No BLOCKER/CRITICAL. No PR exists, so no receipt is
   posted.
+- **F1** — 2026-11-29, folded here (fold leg 7, this commit) — the cycle-1
+  fix-now row: step 2's added sentence over-promised the tailored-repair
+  carrier for all three seeds while the check sensor's surface list
+  (`TEMPLATE_SURFACES`, `packages/agentic-workflow/src/runner/sensors/scaffold-contract.mjs:56`)
+  reads only the two SPEC templates — a tailored ROADMAP template can never
+  produce a `MISMATCH` row — and the same clause restated the repair rule
+  step 2's own paragraph states three lines up. Repair: the clause is
+  deleted, so the carrier claim stands only where step 2 already scopes it
+  ("the exported unit-doc templates" — the surfaces the sensor actually
+  reads); the seeds offer, the byte-stable rule and step 2's named repair
+  path are untouched, and the `## Next` prose below re-derives the remaining
+  work from this fold's outcome. Net narration diff < 0 (lines deleted).
+  Gate: `runner gate-receipt run` (producer, over this commit's staged
+  bytes) → exit 1, every failed check base-attributed — the two recorded
+  merge-base reds (the `findings-corpus` stale frozen-count pin and the
+  743-era `journal-carrier-check` fragment, both in this doc's known issues)
+  — nothing else red at this head. swept: /tailored template is repaired
+  only from/ → expected 0 in skills/init-workspace/references/UPGRADE.md
 
 ## Next
 
