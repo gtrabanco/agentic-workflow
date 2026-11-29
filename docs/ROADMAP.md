@@ -225,6 +225,7 @@ removes them post-merge).
 | 757 | `flow-bootstrap-from-issue` | idea | — | /flow bootstrap from a tracked issue — consume unit-route's plan-from-issue and demote /unit-lane to the internal conductor in pi docs |
 | 758 | `flow-loop-semantics` | idea | — | DECISION: /flow loop semantics — one step per invocation vs. driven sequences per session mode |
 | 743 | `charter-objective-slots` | in-progress | — | Issue [#743](https://github.com/gtrabanco/agentic-workflow/issues/743) (S): charter layer 3 gains two slots — the dated **Active objective** (with its next) and the per-project **Standing requirements** — as bank rows `OBJ-06`/`OBJ-07` with `none — asking` defaults, landable through `runner charter` and readable by a lane as an explicit `slot absent` degradation. |
+| 744 | `definition-templates` | planned | — | what this unit doc is. Copy to docs/features/NN-<slug>/. |
 
 ## Fixes
 
