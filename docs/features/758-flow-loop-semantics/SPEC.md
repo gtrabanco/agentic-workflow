@@ -100,7 +100,7 @@ One observable, testable criterion per requirement, each naming the check that p
 
 Ideas the user deferred ("down the road I'd like…"), captured verbatim with a date and a status.
 
-- The follow-up unit that implements the decided loop policy (**planned now — registered on the owner's explicit request 2026-11-29**; the decision D3 names the per-mode contract its SPEC derives ACs from).
+- The follow-up unit that implements the decided loop policy (**planned now — registered on the owner's explicit request 2026-11-29 as [#766](https://github.com/gtrabanco/agentic-workflow/issues/766)**; the decision D3 names the per-mode contract its SPEC derives ACs from).
 
 **Resolved 2026-11-29:** the open row is planned now per the owner's confirmation of option (c); no other open rows.
 
@@ -180,14 +180,6 @@ One row per normative behaviour, compatibility invariant, affected use case, and
 
 ## Triaged steps
 
-> Paste the `## Triaged steps` block from `runner unit-route --triage <slug>` here verbatim. This block is the machine's authoritative step list; the lane never re-derives or reorders it (owner: `skills/unit-lane/SKILL.md` §Turn contract).
-
-## Evidence
-
-- **Memory probe — 2026-11-29:** `runner memory probe` → **degraded** — `session-ambiguity · failed:doctor-error · sync_target_closed_space: 20 finding(s) detected.`; all other checks ok (engram 3.7.2). Recorded as pending, work continues.
-
-## Triaged steps
-
 ```text
 TRIAGE — 758 (feature)
 Steps: research, design, plan, implement, tests, evidence, review, docs, release
@@ -228,10 +220,15 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **D2** — 2026-11-28T15:01Z — authority: owner, entry-point session (`docs/LOGS.md`) — all three doors stay: `/flow` and `/draft` user-facing, `/unit-lane` internal conductor + portable SKILL.md (#757 owns the doc demotion). Boundary input for the design step: no entry point is retired by the loop decision.
 - **D3** — 2026-11-29 — authority: owner, confirmed in this session ("confirmo c") after the review hold of 2026-11-28 was lifted — loop policy = option (c), session-mode-driven auto-continue: `single-session` auto-continues until a stop rule / `needs-input` / error; `phase-per-turn` and `orchestrate` stop at the hand-off as today; `relay` unchanged (the packet owns continuity). The per-option analysis is §Design analysis; the implementation unit derives its ACs from this contract.
 - **P1** — 2026-11-29 — recorded the three options with trade-offs in §Design analysis and the four-boundary analysis per option → `b55da94e2` — next: review step.
+- **E1** — 2026-11-29 — `rg -c 'Option \(a\)|Option \(b\)|Option \(c\)' docs/features/758-flow-loop-semantics/SPEC.md` → 5 (AC-S1 ≥ 3 PASS) · `rg -c 'D3' …` → 4 (AC-S1 ≥ 1 PASS) · `rg -c 'Turn-commit discipline|Execution phases|Relay/orchestrate seams|Token savings' …` → 9 (AC-S2 ≥ 4 PASS) · `rg -c 'single-session.*auto-continues|phase-per-turn.*hand-off|orchestrate.*hand-off|relay.*continuity' …` → 8 (AC-S3 ≥ 3 PASS).
+- **E2** — 2026-11-29 — `bun packages/agentic-workflow/bin/agentic-workflow.mjs relay check 758` → exit 0, `RELAY-PACKET … verdict: PASS, fingerprint: 1104c5fd7d84d971`.
+- **P2** — 2026-11-29 — verified and completed the §Design analysis four-boundary analysis (P1 had drafted it inline under activity-fusion@1): all four #669 boundaries covered per option; evidence E1. No further edits needed — the analysis already stands → this commit — next: forge.
+- **P3** — 2026-11-29 — owner decision (c) already recorded (D3) and mirrored on the forge issue body; opened the follow-up unit [#766](https://github.com/gtrabanco/agentic-workflow/issues/766) on the forge with ACs derived mechanically from D3's per-mode contract and a native `blocked-by: #758` relationship (GraphQL `addSubIssue`) — next: review.
+- **E3** — 2026-11-29 — `runner memory probe` → **degraded** — `session-ambiguity · failed:doctor-error · sync_target_closed_space: 20 finding(s) detected.`; all other checks ok (engram 3.7.2). Recorded as pending, work continues (migrated from the removed legacy `## Evidence` section).
 
 ## Next
 
-The single next action: evidence + review, then docs and release.
+The single next action: coherence review leg (review step) over the whole unit, then docs currency and release.
 
 ## References
 
@@ -240,4 +237,4 @@ The single next action: evidence + review, then docs and release.
 - #669 — deterministic lane driver (parent, S2/D7/D12)
 - #757 — /flow bootstrap from issue (related, soft order)
 - #680 — relay closeout receipt orphan (related: Relay/orchestrate seams)
-- Follow-up unit (S3): the implementation unit for option (c) — to be opened as its own tracked issue when this unit closes (registered on the owner's explicit request 2026-11-29)
+- Follow-up unit (S3): [#766](https://github.com/gtrabanco/agentic-workflow/issues/766) — the implementation unit for option (c), opened 2026-11-29 with its ACs derived mechanically from D3's per-mode contract and a `blocked-by` relationship to this issue.
