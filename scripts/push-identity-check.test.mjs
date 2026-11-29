@@ -395,3 +395,45 @@ test("HATCH-3 — the hatch keeps its stated purpose: a clean range still publis
   assert.equal(refused.status, 1, "the same check refuses a misattributed range");
   assert.match(refused.stdout, /PUSH IDENTITY — failed: 1 of 1 commit\(s\) outside the approved profile/);
 });
+
+test("HATCH-4 — the installed hook executes the identity check before the hatch (AC1, run not read)", (t) => {
+  // AC1's own words: under AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1 a range pushes only
+  // if the identity check itself passes. HATCH-1/HATCH-2 pin the emitted order and
+  // the refusal wiring as text, HATCH-3 the checker's verdicts; this case runs the
+  // installed hook the way git runs it — a stand-in checker answers 1 (a
+  // misattributed range) and 0 (a clean one), so the composed bash is what is
+  // judged: the check runs before the hatch either way, and its exit status alone
+  // decides the push (external-verify #763 B4).
+  const repo = fixture(t);
+  const hook = path.join(repo.root, ".git", "hooks", "pre-push");
+  fs.writeFileSync(hook, emittedHookBody());
+  const checker = path.join(repo.root, "scripts", "push-identity-check.mjs");
+  const runHook = (checkExit) => {
+    fs.mkdirSync(path.dirname(checker), { recursive: true });
+    fs.writeFileSync(
+      checker,
+      `process.stderr.write("identity check ran (stub exit ${checkExit})\\n");\nprocess.exit(${checkExit});\n`,
+    );
+    // One publishable ref with a proven remote tip, so the hook has a range to judge.
+    const refLine = `refs/heads/main ${repo.base} refs/heads/main ${repo.base}\n`;
+    return spawnSync("bash", [hook, "origin", "git@example.test:fixture/repo.git"], {
+      cwd: repo.root,
+      input: refLine,
+      encoding: "utf8",
+      env: { ...process.env, AGENTIC_WORKFLOW_SKIP_LOCAL_GATE: "1" },
+    });
+  };
+
+  const refused = runHook(1);
+  const refusedOutput = `${refused.stdout}${refused.stderr}`;
+  assert.equal(refused.status, 1, `a failing identity check refuses the push under the hatch: ${refusedOutput}`);
+  assert.match(refusedOutput, /identity check ran \(stub exit 1\)/, "the check really ran, before the hatch");
+  assert.match(refusedOutput, /the push-range identity check refused this push/);
+  assert.doesNotMatch(refusedOutput, /SKIPPED by AGENTIC_WORKFLOW_SKIP_LOCAL_GATE/, "the hatch never answered this push");
+
+  const allowed = runHook(0);
+  const allowedOutput = `${allowed.stdout}${allowed.stderr}`;
+  assert.equal(allowed.status, 0, `a passing identity check lets the hatch stand the rest down: ${allowedOutput}`);
+  assert.match(allowedOutput, /identity check ran \(stub exit 0\)/, "the check runs even when the hatch is set");
+  assert.match(allowedOutput, /SKIPPED by AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1 \(the push-range identity check already ran\)/);
+});
