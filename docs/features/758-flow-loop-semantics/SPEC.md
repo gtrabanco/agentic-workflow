@@ -194,6 +194,7 @@ OPEN rows only: a row a review persisted as fix-now work and no fold has closed 
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
+| F2 | .agentic-workflow/gate/gate-receipt.json (absent at head d3c0316e0) | gate-receipt | BLOCKER | blocking | environment | fold — producer run: `runner gate-receipt run` at this head to record the gate evidence (the receipt is gitignored by design, `.gitignore:50`), then re-run /audit-pr |
 
 ## Log
 
