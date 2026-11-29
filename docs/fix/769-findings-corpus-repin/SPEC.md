@@ -155,10 +155,11 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **E1** — 2026-11-29, `bun packages/agentic-workflow/bin/agentic-workflow.mjs findings-corpus --json` at `a1f076c64` · exit 0 · `findings: 1188, legacyLedgers: 56, foldAnnotated: 229, reviewMarks: 188, units: 301, unparsable: []`.
 - **E2** — 2026-11-29, `bun test scripts/findings-corpus.test.mjs` at the re-pinned head · exit 0 · 17 pass / 0 fail.
 - **D1** — 2026-11-29, route decision (owner-directed work, umbrella relay unit 744's continuation): the unit runs **inline** in the same session rather than as a fresh relay packet — the owner's instruction ("Dispatch a small workflow-class fix unit on main") already fixes what is built; a 2-commit unit needs no packet, and the unit-route's relay-seam ask is answered here rather than re-asked.
+- **D2** — 2026-11-29, sequencing finding (recorded, pending the owner's choice): the unit's branch is cut from the pre-repair `main`, so the armed pre-push hook refuses any publish on the `journal-carrier-check` base red (the fragment repair `0139d174c` lives only in PR #768's tree). The unit is complete and green locally (`60079a198` + `be6a2f5f5`); the publish is **held unpublished** — no hatch use — pending the owner's choice between a one-push hatch renewal and completing this unit after PR #768 merges (rebase onto the repaired `main`, add the recorded 1188 → 1190 top-up, then a fully green push). The re-pin PR cannot honestly converge before the carrier repair lands in `main`: even a pushed PR A would audit BLOCKED on the same tree red, and the merged tree reads 1190 against a 1188 pin until unit 744's top-up lands.
 
 ## Next
 
-Cut the triage block, land the SPEC commit, push, open the PR.
+Hold the publish (D2): the owner picks the route — a one-push hatch renewal for this branch, or the unit completes after PR #768 merges (rebase onto the repaired `main`, add the recorded 1188 → 1190 top-up, push clean, open the PR).
 
 ## References
 
