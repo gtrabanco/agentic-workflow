@@ -47,6 +47,14 @@
    an answer is `written`; a placeholder covered only by a bank default becomes
    `assumed <YYYY-MM-DD> — <default>`; a slot nobody answered and no default
    covers stays `unanswered` and joins the residuals — never an invented value.
+   **A `none — <why>` default is never stamped** (issue #743): the active
+   objective and the standing requirements declare that they have no default,
+   so the slot stays `unanswered` and its question joins the batched ask — an
+   inherited-wrong objective is worse than an asked one. **Re-answering a slot
+   the project already filled is the payload's explicit `replace` list**
+   (`{ "answers": {…}, "replace": ["Active objective"] }`): it is the one shape
+   that overwrites a filled slot (`replaced`), every other filled slot stays
+   `kept`, and a `replace` entry with no matching answer is refused.
    The boundary answer is written into `Architectural boundaries` in the
    machine-checked shape (`<boundary> → machine: <mechanism>` or
    `<boundary> → prose-only`), which is the location the materialization step

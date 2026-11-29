@@ -103,6 +103,15 @@ never overwritten by a recommendation:
 - **Team shape:** `<solo | small | large — how many people work here>`
 - **Optimization target:** `<speed | stability | compliance — which wins when they conflict>`
 - **Automation appetite:** `<how much trigger-driven automation, and only after which gate is stable>`
+- **Active objective:** `<what this project is building right now and the next objective after it, as a dated statement — never a phase or stage name>`
+
+  The dated statement is the lane's project headlight: a unit states which part
+  of it it serves, and the next objective is the one that follows when this one
+  ships. It is re-asked then, never assumed.
+- **Standing requirements:** `<the requirements that apply to every unit of this project without exception, or "none">`
+
+  The charter owns this list; a unit doc and a skill cite it by reference and
+  never copy its items. "None" is a legal answer — an unstated list is not.
 
 **Engineering posture — filled at bootstrap, open-with-defaults.** The
 *why-grade* decisions a later unit reads instead of re-deriving: each slot

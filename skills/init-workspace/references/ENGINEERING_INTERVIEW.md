@@ -9,8 +9,10 @@ every turn (the entrypoint cites it, so the route pays for it once).
 Two parts, one round:
 
 - **Objectives** — the repo's purpose, its users, the team's shape, what the
-  team optimizes for, and how much automation it wants. Every answer is
-  recorded with the workflow behaviour it toggles.
+  team optimizes for, how much automation it wants, **where the project is in its
+  arc right now** (the active objective, with the next one) and **which
+  requirements bind every unit without exception**. Every answer is recorded with
+  the workflow behaviour it toggles.
 - **Technical posture** — six areas of *why-grade* engineering decisions
   (testing, boundaries, dependencies, production verification, decision
   records, API posture), each asked only where a plausible answer changes what
@@ -104,6 +106,8 @@ lands-in | <keyed slot> | the `## Project charter` slot the answer is written to
 | OBJ-03 | objectives | How many people work in this repository, and in what shape (solo, small, large)? | always | Brooks, *The Mythical Man-Month* (1975) — coordination overhead scales with team size | solo → PR review is self-review plus the deterministic gate; several people → review-change's pass stays a separate step | small (2–5 contributors) | Team shape |
 | OBJ-04 | objectives | Does the team optimize for speed, for stability, or for compliance, when they conflict? | always | Forsgren, Humble & Kim, *Accelerate* (2018) — throughput and stability are measured apart | speed → the smallest green gate ships a unit; stability or compliance → the declared gate plus the manual checklist blocks a unit | stability | Optimization target |
 | OBJ-05 | objectives | How much automation does the team want before the inner loop is stable? | the team proposes trigger-driven work | Humble & Farley, *Continuous Delivery* (2010); the stabilized-inner-loop sequence in the mapping note | eager → batch scheduling adds a lane only after the lane's own gate is green; conservative → units land sequentially | automations only after the gate is stable | Automation appetite |
+| OBJ-06 | objectives | What is this project building right now, and what is the next objective after it? | always — and again the next time a lane touches the charter once the recorded objective ships or retires | Ries, *The Lean Startup* (2011) — one validated objective at a time, replaced when it ships | an objective recorded → each lane states which part of it the unit serves before its scope is cut, and review-design reads that goal; no objective recorded → the lane reports `slot absent` and the unit's scope questions widen until the owner answers | none — asking: an inherited-wrong objective is the observed worst class of silent product decision | Active objective |
+| OBJ-07 | objectives | Which requirements apply to every unit of this project without exception? | always — and again when a standing requirement is added, retired or found unenforced | Humble & Farley, *Continuous Delivery* (2010) — a definition of done applied to every change, never only to the changes that remember it | a standing list recorded → every unit's acceptance criteria inherit it by reference and the evidence step checks each named requirement; no list recorded → the lane reports `slot absent` and no cross-unit obligation is invented | none — asking: an unstated standing obligation is invisible to review exactly when it matters | Standing requirements |
 | TST-01 | technical | Which test layer carries the project's regression safety — end-to-end, or unit plus integration? | the project ships code | Cohn, *Succeeding with Agile* (2009) — the test pyramid | system-first → evidence rows name the project's driver command; unit-first → validators stay narrow and cheap | unit plus integration, with a system flow per user-facing path | Testing strategy |
 | TST-02 | technical | Does uncovered existing code get pinned before it changes? | the tree carries code with no tests | Feathers, *Working Effectively with Legacy Code* (2004) — characterization tests | pin-first → a unit touching that code lands a characterization test before the change; no pin → refactors need an approval line | pin-first: a characterization test before touching uncovered code | Testing strategy |
 | TST-03 | technical | Does the team want property or fuzz tests where the input space is large? | the tree carries a parser, a state machine or a money-shaped path | Claessen & Hughes, *QuickCheck* (2000) — properties as executable specifications | properties → validators may name a property suite; examples only → validators stay example-based | examples, with property tests for parsers and state machines | Testing strategy |
@@ -121,6 +125,36 @@ lands-in | <keyed slot> | the `## Project charter` slot the answer is written to
 `Users` reuses the identity layer's answer when it has one: layer 3 records it
 at this slot because the later steps read the slot, and never re-asks the same
 question twice.
+
+## The two project-level slots (#743)
+
+`Active objective` and `Standing requirements` are the two rows whose default is
+`none — asking`, and that shape is a mechanic, not prose:
+
+- **`none — <why>` declares that there is no default.** `charter land` never
+  stamps it, so the slot is reported `unanswered` and joins the residual/open
+  questions rather than recording `assumed <date> — none — asking`. The reason
+  after the em dash is required: a bare `none` is refused by `charter check`
+  (`row-default-no-reason`) because a groundless "no default" is a silent
+  default dressed as a decision.
+- **The objective is a dated statement, not a taxonomy.** The answer says what
+  is being built now and what follows it; the workflow ships no phase or stage
+  vocabulary for any project to adopt. When that objective ships or retires, the
+  next lane touching the charter re-asks (`OBJ-06`'s ask condition) and lands
+  the successor through the payload's `replace` list — a filled slot is
+  otherwise `kept`, so a re-answer is explicit or it does not happen.
+- **The charter is the single owner.** A unit doc, a SPEC or a skill cites the
+  standing list; copying its items into a unit's own checklist is the drift this
+  slot exists to prevent (one owner per rule, `AGENTS.md`'s working rules).
+- **A lane reads them with a named-slot read:**
+  `runner charter state --guide AGENTS.md --slots "Active objective,Standing requirements"`
+  answers `filled`, `placeholder` or `slot absent` per key and exits 1 when it
+  cannot answer — a reported degradation a lane records, never a silent skip.
+  `slot absent` is the state of a guide written before the slot existed, which is
+  also the state an upgrade finds.
+- **Upgrade is additive.** A guide whose charter predates these rows is offered
+  the two slots alone; `land` writes only a placeholder, reports a filled slot
+  `kept`, and never rewrites a value the project already declared.
 
 ## Boundary enforcement rows
 
