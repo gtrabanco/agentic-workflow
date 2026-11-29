@@ -614,14 +614,60 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   docs/ROADMAP.md
   swept: /\| 744-definition-templates \| feature \| planned/ → expected 0 in
   docs/generated/units.md
+- **V1** — 2026-11-29, the folded `F1` row re-verified at its cited location
+  (cycle-2 rule, relay leg 8) · skills/init-workspace/references/UPGRADE.md:31
+  · reviewer review-change · HEAD `df2cc058dc177eb1c6f3bdd577f853427e38aa57`
+  · recheck `rg 'tailored template is repaired only from'
+  skills/init-workspace/references/UPGRADE.md` → exit 1, 0 matches — the
+  over-promising clause is gone and the `MISMATCH` carrier claim stands only
+  in the pre-existing sentence scoped to the two SPEC templates · confirmed
+- **V2** — 2026-11-29, the folded `F2` row re-verified at its cited location
+  (cycle-2 rule, relay leg 8) · docs/ROADMAP.md:228 ·
+  docs/generated/units.md:282 · reviewer review-change · HEAD
+  `df2cc058dc177eb1c6f3bdd577f853427e38aa57` · recheck the two `F2` swept
+  patterns (`\| 744 \|.definition-templates.\| planned`,
+  `\| 744-definition-templates \| feature \| planned`) → both exit 1, 0
+  matches, and both `in-progress` cells present at their rows · confirmed
+- **R2** — 2026-11-29, the cycle-2 delta re-review ran (relay leg 8, cycle 2):
+  HEAD `df2cc058dc177eb1c6f3bdd577f853427e38aa57` vs review head
+  `51c47d650aa4795a46dc455832022e41a4d248b7`, delta mode over the fold delta
+  only (4 files, +66/−9 — added+deleted well under 200 and changed files well
+  under 15, so neither escalation trigger fired; this doc's edits are the
+  batch's own ledger writes). Folded-row re-verification first (V1, V2
+  above). Two isolated passes at the floor `spawn: inline` — review-code:
+  post-deletion step-2 sentence reads intact and semantically correct, the
+  scoped carrier sentence matches what `TEMPLATE_SURFACES`
+  (`packages/agentic-workflow/src/runner/sensors/scaffold-contract.mjs:56`)
+  reads, the F1/F2 ledger narration checked against `git show` of both fold
+  commits; no changed-bytes finding — PASS, 0 rows. review-verify: every
+  validator re-run green at the head (unit-doc-contract 21 pass / 0 fail,
+  scaffold-guide 9/0, docs-generate `--check` verdict PASS, scaffold-contract
+  check `SCAFFOLD OK`, check-skill-context 33 skills PASS, all sweep greps as
+  expected) — PASS. Skips carried from cycle 1, unchanged footprint:
+  security/design/a11y/seo/perf (docs-templates-only — no UI, API,
+  executable, security or public-web surface) and brand (no project brand
+  doc). Classifier (isolated): axis coverage complete, 0 rows, no debt item
+  with a TRIGGER, no decision-required finding; the D10 verdict maps to
+  REVIEW-PASS (only audit-pr may say MERGE-READY). S10 held: nothing
+  admissible without changed-bytes grounding; no re-report of F1/F2 outside
+  the V lines. The two known merge-base reds stand as pre-existing
+  advisories — the gate is not green at this head on exactly those two
+  recorded checks and nothing else. Gate: `runner gate-receipt run`
+  (producer, over this commit's staged bytes) → exit 1, only the two
+  recorded merge-base reds, nothing else at this head. No PR exists at
+  review time, so no receipt was posted; the PR opens next step.
 
 ## Next
 
-The fold cycle closed both fix-now rows (`F1`, `F2` above, commits `39fd6c8b4`
-+ `89a98bb18`; the machine receipt's derived route at `89a98bb18` was
-`RE-REVIEW-REQUIRED`). Next: the delta re-review (cycle 2, attempt 2/3) on
-the changed head vs review `51c47d650`. All six obligations are `verified`;
-implementation is done.
+The cycle-2 delta re-review passed (R2 above; loop cap unaffected — both
+review cycles produced no new fix-now finding, table clean, attempt 2/3
+consumed). All six obligations are `verified`; implementation is done.
+Remaining: open the PR (emit the typed `fold-findings:repair` marker at PR
+time per issue #698), post the SHA-bound pass receipt at the PR head, then
+`/audit-pr` — the merge gate. The user's batched proposal (aligning the repo
+twins `docs/{features,fix}/_TEMPLATE/SPEC.md` with the seeded sections, or a
+recorded keep-divergent) rides with the PR description as an owner question,
+not a blocker.
 
 ## References
 
