@@ -180,9 +180,11 @@ kept, so nothing supersedes it (D1).
 
 Computed, never chosen: `runner ceremony tier classify` on the staged change.
 
-- **Tier** — `standard` (first run, before any path was staged: `empty-change`,
-  "the change names no path, so nothing proves it inert — fail closed upward";
-  re-run after staging answered `standard` again — see `E` lines) ·
+- **Tier** — `standard` (run twice, both times `standard`: at the cut it answered
+  `empty-change` — "the change names no path, so nothing proves it inert — fail
+  closed upward"; re-run over the staged change it answered `executable-content`
+  over the two `scripts/gate-producer-drift*` paths, with the five prose and
+  projection paths listed `inert` and no `signals[]`) ·
   **Task Size** — understood `true` · contained risk `contained` · resumable
   from diff `true` · ceremony `unit-doc` · verification `gates`
 - **Named high-risk item** — none — not a high-tier unit
@@ -224,36 +226,49 @@ none
 - **`bun <file>.test.mjs` under bun does not start a test runner** when the file
   is passed positionally (it executes as a plain script and every `test()` call
   throws). Does not affect the criteria: the suite is run as `bun test <file>`.
-- **The gate receipt's freshness predicate reads the whole signed-byte set**, so a
-  unit that edits `skills/**` after producing a receipt leaves it stale. Does not
-  affect this unit: it produces no receipt of its own (the local inline workflow's
-  §4 substitutes the deterministic gates for the review pack).
+- **The frozen findings corpus is stale on `main`** (1 191 rows against a
+  pinned 1 180). Reproduced identically at `origin/main` in a throwaway
+  worktree, so it is a base failure — an advisory under
+  `differential-baseline`, never this unit's regression, and never a reason to
+  re-pin a count this unit did not move. Does not affect this unit: the suite it
+  would gate (the findings corpus) feels none of these edits.
+- **Three further root-suite failures are stale on `main`**, each reproduced
+  identically at `origin/main`: `reading-coverage` (`docs/pre-spec/2026-11-29-744-definition-templates.md`
+  is unrowed), `residual-classify` T1/T3 (`template/docs/features/_TEMPLATE/SPEC.md`
+  § Retirements no longer teaches the additive inventory or `residual-promise@1`)
+  and `roadmap-settle` (unit 744's row still reads `in-progress` while its doc
+  carries PR #768). Do not affect this unit: none of the four paths is touched
+  here, and `git diff --name-only origin/main...HEAD` never lists them.
+- **`worktree-guard` fails on this machine, not on this branch.** It reports a
+  worktree outside the legal home (`../../../../tmp/769main.zTl8`) created by a
+  parallel session. Reported, never repaired here: removing another session's
+  worktree is that session's call.
 
 ## Tasks
 
-- [ ] P1 — Land the five-caller corpus first, observed red: the suite's
+- [x] P1 — Land the five-caller corpus first, observed red: the suite's
   five-caller expectations, the inline route's record case and the fail-closed
   case for a fifth caller that cites nothing.
   (validator: `bun test scripts/gate-producer-drift.test.mjs` exits 1 at the red commit, naming `4 callers` and the absent `triage-issue` caller)
   (Implements: S5, S9)
   - Relevant files: scripts/gate-producer-drift.test.mjs
-- [ ] P2 — Publish the rule where it is owned and where it is executed: the
+- [x] P2 — Publish the rule where it is owned and where it is executed: the
   `gate-producer@1` `owner` field names the inline route, and the one-shot section
   of `ISSUE_PROCESS.md` runs the gate as the producer and records the receipt.
   (validator: `bun scripts/gate-producer-drift.mjs` exits 0 printing `5 callers` and `verdict: PASS`)
   (Implements: S2, S3)
   - Relevant files: skills/pre-execution-review/references/LEDGERS.md, skills/triage-issue/references/ISSUE_PROCESS.md
-- [ ] P3 — Green the pin: `PRODUCER_CALLERS` gains its fifth caller and the
+- [x] P3 — Green the pin: `PRODUCER_CALLERS` gains its fifth caller and the
   header stops claiming four.
   (validator: `bun test scripts/gate-producer-drift.test.mjs` exits 0)
   (Implements: S4, S5)
   - Relevant files: scripts/gate-producer-drift.mjs
-- [ ] P4 — Re-pin the declared surfaces the change touches: the gate-inventory
+- [x] P4 — Re-pin the declared surfaces the change touches: the gate-inventory
   row and the budget measurement, with every consumed capability re-proved.
   (validator: `bun test scripts/prose-gate-inventory.test.mjs` exits 0 and `bun scripts/check-skill-context.mjs` exits 0)
   (Implements: S6, S7, S8)
   - Relevant files: docs/workflow/GATE_INVENTORY.md, docs/workflow/SKILL_CONTEXT_BUDGETS.json
-- [ ] P5 — Ship the state and verify like a writer: unit doc and ledgers, roadmap
+- [x] P5 — Ship the state and verify like a writer: unit doc and ledgers, roadmap
   row and generated projection through the emitter, the session fragment through
   its writer, the derived test-impact set, the differential against the base
   commit, the local gate and the PR.
@@ -291,21 +306,21 @@ required failure state. Every row is `verified` at handoff or carries an evidenc
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
 | O1 | S1, S1a | one unit, one branch, one PR against `main`: the work is never committed on `main` and never lands without its unit doc and ledgers | P5 | P5 | owner workflow (this session) | `git rev-list --count origin/main..HEAD` answers ≥ 1 AND `gh pr view --json baseRefName` answers `main` | `## Log` E line naming the PR URL and the base branch | planned |
-| O2 | S2, PE-001, PE-011 | the rule's one home names every gate-running step: the `owner` field enumerates the inline `one-shot` route beside the four lane steps, and the block keeps its six fields | P2 | P2 | execute-phase (this unit, direct application) | `rg -n '^owner \|' skills/pre-execution-review/references/LEDGERS.md` matches a line naming `triage-issue` AND `bun test scripts/gate-producer-drift.test.mjs` exits 0 (case `the owner block publishes every producer field and keeps the mark's manifest slot`) | E lines in `## Log` with both results | planned |
-| O3 | S4, PE-002 | the machine pin reads five callers and derives its own count: `PRODUCER_CALLERS` carries `triage-issue`, the header claims five, and the printed block reads `5 callers` | P3 | P3 | execute-phase (this unit, direct application) | `bun scripts/gate-producer-drift.mjs` exits 0 printing `5 callers · 1 owner block · 1 template guide · 0 findings` and `verdict: PASS` AND `rg -n 'four step owners' scripts/gate-producer-drift.mjs` matches nothing | E line quoting the printed block | planned |
-| O4 | S3, S9 | the inline route runs the gate **as** the producer, never beside it: the one-shot bullet cites `runner gate-receipt run` and the block that owns the rule | P2 | P2 | execute-phase (this unit, direct application) | `rg -n 'gate-receipt run' skills/triage-issue/references/ISSUE_PROCESS.md` matches the one-shot gate instruction AND `rg -n 'gate-producer@1' skills/triage-issue/references/ISSUE_PROCESS.md` matches in that section | E lines in `## Log` | planned |
-| O5 | S3, S9 | the one-shot record is the receipt, not a prose summary: the closing comment carries the receipt's digest/status, or the block's `absent` form for a project with no handshake gate | P2 | P2 | execute-phase (this unit, direct application) | `bun test scripts/gate-producer-drift.test.mjs` exits 0 (case `the one-shot inline route runs the gate as the producer and records its receipt`, which asserts the digest clause and the `absent` citation inside the one-shot paragraph) | E line naming the case and its exit code | planned |
-| O6 | S3, S8 | no new receipt family enters: the amended "Nothing else is emitted" sentence stays truthful by naming the existing `gate-receipt` family as the one the producer emits | P2 | P2 | execute-phase (this unit, direct application) | `rg -n -A 3 'Nothing else is emitted' skills/triage-issue/references/ISSUE_PROCESS.md` matches a sentence naming the existing receipt family | E line quoting the amended sentence | planned |
-| O7 | S5, PE-002 | the contract evolves without weakening a row: the byte-stable block, the toy-root enumeration and the caller counts all moved to five, and the new cases fail on the unchanged tree before they pass on the change | P1 | P1 | execute-phase (this unit, direct application) | `bun test scripts/gate-producer-drift.test.mjs` exits 1 at the red commit and 0 after AND `git log --oneline origin/main..HEAD -- scripts/gate-producer-drift.test.mjs` names a commit earlier than the implementation commit | two E lines: the red run (exit 1, naming `4 callers`) and the green run (exit 0) | planned |
-| O8 | S4, S5 | the pin fails closed on a fifth caller shipped with no citation: a toy tree whose `skills/triage-issue` cites neither token is a `caller-command-missing` + `caller-owner-missing` pair naming that surface | P1 | P1 | execute-phase (this unit, direct application) | `bun test scripts/gate-producer-drift.test.mjs` exits 0 (case `a fifth caller that cites nothing is a named finding`) | E line naming the case and its exit code | planned |
-| O9 | S6 | the declared inventory agrees with the pin: the gate-producer row names five step owners and the inline route, and its carrier still resolves | P4 | P4 | execute-phase (this unit, direct application) | `rg -n '^gate-producer \|' docs/workflow/GATE_INVENTORY.md` matches a row naming five owners AND `bun test scripts/prose-gate-inventory.test.mjs` exits 0 | E lines in `## Log` | planned |
-| O10 | S7, PE-007 | the budget surface is measured after the edits; a ceiling that moves carries its growth source, and an unmoved one is reported as measured | P4 | P4 | execute-phase (this unit, direct application) | `bun scripts/check-skill-context.mjs` exits 0 printing `PASS context budgets: 33 skills` AND `bun scripts/check-skill-context.mjs --documents` exits 0 | E lines with both command outputs | planned |
-| O11 | S8, PE-004 | the consumers stay unconditional and byte-identical: neither `review-verify` nor `audit-pr` moves, and their receipt judgment is untouched | P4 | P4 | execute-phase (this unit, direct application) | `git diff --name-only origin/main...HEAD -- skills/review-verify skills/audit-pr` lists 0 paths | E line with the empty result | planned |
-| O12 | S9, PE-006 | the one-shot eligibility contract is untouched: six evidenced conditions, the owner's consent, the tier disqualification, no unit doc, no review pass, the dated comment | P4 | P4 | execute-phase (this unit, direct application) | `bun test scripts/triage-rescope.test.mjs` exits 0 | E line with the exit code and the case count | planned |
-| O13 | S9, PE-008 | the block id and the `AGENTS.md` `normative-surfaces@1` row still agree on the shipped version `gate-producer@1` | P4 | P4 | execute-phase (this unit, direct application) | `bun test scripts/normative-drift.test.mjs` exits 0 | E line with the exit code | planned |
-| O14 | S9 | the test set is derived, never guessed, and its verdict is recorded before the suites run | P5 | P5 | execute-phase (this unit, direct application) | `bun scripts/test-impact.mjs --base origin/main` exits 0 and its verdict is quoted in `## Log` | E line quoting the verdict and the suite list | planned |
-| O15 | S9 | the shared surfaces still behave: the repository gate is green on the change, and any red is reported verbatim rather than excused | P5 | P5 | execute-phase (this unit, direct application) | `bun scripts/local-gate.mjs` exits 0 AND `bun scripts/docs-generate.mjs --check` exits 0 | E lines with both verdicts | planned |
-| O16 | S1, PE-009, PE-010 | the documentation state ships inside the change through its own writers: the roadmap row and the generated projection through the emitter, the session entry through the journal writer | P5 | P5 | execute-phase (this unit, direct application) | `bun scripts/docs-generate.mjs --check` exits 0 with the new `770` row present in `docs/ROADMAP.md` AND a fragment naming `770` exists under `.agentic-workflow/journal/` | E lines naming the roadmap row and the fragment path | planned |
+| O2 | S2, PE-001, PE-011 | the rule's one home names every gate-running step: the `owner` field enumerates the inline `one-shot` route beside the four lane steps, and the block keeps its six fields | P2 | P2 | execute-phase (this unit, direct application) | `rg -n '^owner \|' skills/pre-execution-review/references/LEDGERS.md` matches a line naming `triage-issue` AND `bun test scripts/gate-producer-drift.test.mjs` exits 0 (case `the owner block publishes every producer field and keeps the mark's manifest slot`) | E lines in `## Log` with both results | verified |
+| O3 | S4, PE-002 | the machine pin reads five callers and derives its own count: `PRODUCER_CALLERS` carries `triage-issue`, the header claims five, and the printed block reads `5 callers` | P3 | P3 | execute-phase (this unit, direct application) | `bun scripts/gate-producer-drift.mjs` exits 0 printing `5 callers · 1 owner block · 1 template guide · 0 findings` and `verdict: PASS` AND `rg -n 'four step owners' scripts/gate-producer-drift.mjs` matches nothing | E line quoting the printed block | verified |
+| O4 | S3, S9 | the inline route runs the gate **as** the producer, never beside it: the one-shot bullet cites `runner gate-receipt run` and the block that owns the rule | P2 | P2 | execute-phase (this unit, direct application) | `rg -n 'gate-receipt run' skills/triage-issue/references/ISSUE_PROCESS.md` matches the one-shot gate instruction AND `rg -n 'gate-producer@1' skills/triage-issue/references/ISSUE_PROCESS.md` matches in that section | E lines in `## Log` | verified |
+| O5 | S3, S9 | the one-shot record is the receipt, not a prose summary: the closing comment carries the receipt's digest/status, or the block's `absent` form for a project with no handshake gate | P2 | P2 | execute-phase (this unit, direct application) | `bun test scripts/gate-producer-drift.test.mjs` exits 0 (case `the one-shot inline route runs the gate as the producer and records its receipt`, which asserts the digest clause and the `absent` citation inside the one-shot paragraph) | E line naming the case and its exit code | verified |
+| O6 | S3, S8 | no new receipt family enters: the amended "Nothing else is emitted" sentence stays truthful by naming the existing `gate-receipt` family as the one the producer emits | P2 | P2 | execute-phase (this unit, direct application) | `rg -n -A 3 'Nothing else is emitted' skills/triage-issue/references/ISSUE_PROCESS.md` matches a sentence naming the existing receipt family | E line quoting the amended sentence | verified |
+| O7 | S5, PE-002 | the contract evolves without weakening a row: the byte-stable block, the toy-root enumeration and the caller counts all moved to five, and the new cases fail on the unchanged tree before they pass on the change | P1 | P1 | execute-phase (this unit, direct application) | `bun test scripts/gate-producer-drift.test.mjs` exits 1 at the red commit and 0 after AND `git log --oneline origin/main..HEAD -- scripts/gate-producer-drift.test.mjs` names a commit earlier than the implementation commit | two E lines: the red run (exit 1, naming `4 callers`) and the green run (exit 0) | verified |
+| O8 | S4, S5 | the pin fails closed on a fifth caller shipped with no citation: a toy tree whose `skills/triage-issue` cites neither token is a `caller-command-missing` + `caller-owner-missing` pair naming that surface | P1 | P1 | execute-phase (this unit, direct application) | `bun test scripts/gate-producer-drift.test.mjs` exits 0 (case `a fifth caller that cites nothing is a named finding`) | E line naming the case and its exit code | verified |
+| O9 | S6 | the declared inventory agrees with the pin: the gate-producer row names five step owners and the inline route, and its carrier still resolves | P4 | P4 | execute-phase (this unit, direct application) | `rg -n '^gate-producer \|' docs/workflow/GATE_INVENTORY.md` matches a row naming five owners AND `bun test scripts/prose-gate-inventory.test.mjs` exits 0 | E lines in `## Log` | verified |
+| O10 | S7, PE-007 | the budget surface is measured after the edits; a ceiling that moves carries its growth source, and an unmoved one is reported as measured | P4 | P4 | execute-phase (this unit, direct application) | `bun scripts/check-skill-context.mjs` exits 0 printing `PASS context budgets: 33 skills` AND `bun scripts/check-skill-context.mjs --documents` exits 0 | E lines with both command outputs | verified |
+| O11 | S8, PE-004 | the consumers stay unconditional and byte-identical: neither `review-verify` nor `audit-pr` moves, and their receipt judgment is untouched | P4 | P4 | execute-phase (this unit, direct application) | `git diff --name-only origin/main...HEAD -- skills/review-verify skills/audit-pr` lists 0 paths | E line with the empty result | verified |
+| O12 | S9, PE-006 | the one-shot eligibility contract is untouched: six evidenced conditions, the owner's consent, the tier disqualification, no unit doc, no review pass, the dated comment | P4 | P4 | execute-phase (this unit, direct application) | `bun test scripts/triage-rescope.test.mjs` exits 0 | E line with the exit code and the case count | verified |
+| O13 | S9, PE-008 | the block id and the `AGENTS.md` `normative-surfaces@1` row still agree on the shipped version `gate-producer@1` | P4 | P4 | execute-phase (this unit, direct application) | `bun test scripts/normative-drift.test.mjs` exits 0 | E line with the exit code | verified |
+| O14 | S9 | the test set is derived, never guessed, and its verdict is recorded before the suites run | P5 | P5 | execute-phase (this unit, direct application) | `bun scripts/test-impact.mjs --base origin/main` exits 0 and its verdict is quoted in `## Log` | E line quoting the verdict and the suite list | verified |
+| O15 | S9 | the shared surfaces still behave: the repository gate is green on the change, and any red is reported verbatim rather than excused | P5 | P5 | execute-phase (this unit, direct application) | `bun scripts/local-gate.mjs` exits 0 AND `bun scripts/docs-generate.mjs --check` exits 0 | E lines with both verdicts | verified |
+| O16 | S1, PE-009, PE-010 | the documentation state ships inside the change through its own writers: the roadmap row and the generated projection through the emitter, the session entry through the journal writer | P5 | P5 | execute-phase (this unit, direct application) | `bun scripts/docs-generate.mjs --check` exits 0 with the new `770` row present in `docs/ROADMAP.md` AND a fragment naming `770` exists under `.agentic-workflow/journal/` | E lines naming the roadmap row and the fragment path | verified |
 
 ## Triaged steps
 
@@ -337,10 +352,29 @@ for this change (it would be a second, competing step list).`
   mechanical edit set if the owner answers the other way; nothing else in the
   change depends on it.
 
+- **E1** — 2026-11-29, `rg -c 'gate-receipt run' skills/triage-issue` · exit 1 (no file matched) — the inline route cited the producer zero times before this change, the issue's own measurement.
+- **E2** — 2026-11-29, `bun test scripts/gate-producer-drift.test.mjs` at the red commit `340388fd9` · exit 1 · `12 tests: 9 pass · 4 fail` — the four requested expectations fail on the unchanged tree: the inline route is a caller, its record case, the fail-closed fifth surface, and the byte-stable `5 callers` block.
+- **E3** — 2026-11-29, `bun scripts/gate-producer-drift.mjs` · exit 0 · `gate-producer-drift — feat-770-extend-gate-receipt-producer · 5 callers · 1 owner block · 1 template guide · 0 findings` + `verdict: PASS`.
+- **E4** — 2026-11-29, the differential: `bun scripts/gate-producer-drift.mjs --root <git archive origin/main | tar -x>` · exit 1 · `5 callers · 2 findings` — `FINDING caller-command-missing — skills/triage-issue` and `FINDING caller-owner-missing — skills/triage-issue`. The pin catches the base tree's own defect, so it is a check and not a restatement of the change.
+- **E5** — 2026-11-29, `bun test scripts/gate-producer-drift.test.mjs` · exit 0 · `13 pass · 0 fail`.
+- **E6** — 2026-11-29, `bun test scripts/triage-rescope.test.mjs` · exit 0 · `20 pass · 0 fail` (the six one-shot conditions, the consent rule and the tier disqualification untouched).
+- **E7** — 2026-11-29, `bun test scripts/normative-drift.test.mjs` · exit 0 · `24 pass · 0 fail`; the issue's own spelling `bun scripts/normative-drift.test.mjs` throws `Cannot use test outside of the test runner` because there is no `.mjs` sibling — recorded in `## Known pre-existing issues`, never silently substituted.
+- **E8** — 2026-11-29, `bun test scripts/prose-gate-inventory.test.mjs` · exit 0 · `22 pass · 0 fail` (the re-pinned row still resolves).
+- **E9** — 2026-11-29, `bun scripts/check-skill-context.mjs` · exit 0 · `PASS context budgets: 33 skills`; measured references, no ceiling spent and none re-pinned: `skills/triage-issue/references/ISSUE_PROCESS.md` 5 727 est / 345 lines against 5 865 / 357, `skills/pre-execution-review/references/LEDGERS.md` 6 337 est / 362 lines against 6 863 / 395.
+- **E10** — 2026-11-29, `bun scripts/check-skill-context.mjs --documents` · exit 0 · `PASS context documents: 8 budgeted documents`.
+- **E11** — 2026-11-29, `bun scripts/version-parity-gate.mjs --content` · exit 1 before the changeset (`GATE REJECTION — shipped-content-version`: a `skills/**` change is pi-package shipped content with no bump) and exit 0 after it (`changeset-intent` — `.changeset/770-extend-gate-receipt-producer.md` declares the package).
+- **E12** — 2026-11-29, `bun scripts/lint-changeset.mjs` · exit 0 · every intent file `ok`, the new one included.
+- **E13** — 2026-11-29, `bun scripts/test-impact.mjs --base origin/main` · exit 0 · `TEST IMPACT — targeted · changed 9 · executable 2 · suites (1): scripts/gate-producer-drift.test.mjs`; the derived suite and the project gate both ran.
+- **E14** — 2026-11-29, the base differential for the gate's own reds: the four root-suite failures (`findings-corpus` 1 191 vs a pinned 1 180, `reading-coverage`'s unrowed pre-spec file, `residual-classify` T1/T3 on the scaffold template, `roadmap-settle` on unit 744) reproduce **identically** at `origin/main` in a throwaway worktree — base failures, advisories by `differential-baseline`, no regression from this change.
+- **G1** — 2026-11-29, `bun scripts/run-root-suite.mjs --jobs 4` · exit 1 · four pre-existing failures (E14), every other suite PASS.
+- **G2** — 2026-11-29, `bun scripts/local-gate.mjs --jobs 4 --no-bail` · exit 1 · `FAILED worktree-guard` (a stray `/tmp` worktree from a parallel session) and `FAILED root-suite` (the E14 base failures); every other step PASS: workspace-install, version-parity-content (after E11), secret-scan, temp-hygiene, tmp-gc, rigidity-review, dependency-pin-gate, schema-build, docs-generated-projection, skill-context-budgets, journal-carrier-check, log-immutability, identity-resolved, dependency-advisories.
+- **D2** — 2026-11-29, the release intent. Issue #770's in-scope list omits the version-parity consequence of editing `skills/**`; the gate caught it (E11) and the fix is the repository's own route, a `.changeset` intent declaring `@gtrabanco/pi-agentic-workflow` (patch) plus the two touched skills (minor) — never a hand bump, never a deferred follow-up.
+
 ## Next
 
-Open the PR against `main` and hand the diff to the owner as the external
-verifier.
+Hand the pushed branch and its PR to the owner as the external verifier: the diff
+summary, the sixteen verified obligations, the verification block and the five
+pre-existing failures (four root suites plus `worktree-guard`) are the handoff.
 
 ## References
 
