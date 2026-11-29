@@ -158,6 +158,13 @@ git push --no-verify   # the escape hatch; record why
 A run without a range is a usage error by design: a step with nothing to verify
 must not be dispatched, and an absent base must never be read as a pass.
 
+The workflow repository's own `pre-push` hook carries a second hatch —
+`AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1`, which stands down the environment-bound
+checks so a broken toolchain cannot trap a push. Attribution is not one of them:
+the hook runs this check **before** that hatch and forwards its verdict, so the
+hatch never makes a misattributed push publishable (issue #763 S2). `--no-verify`
+remains the operator's explicit bypass, and it is recorded in the PR.
+
 ## The push scope
 
 The check has two scopes, and the pushed remote decides which one applies:

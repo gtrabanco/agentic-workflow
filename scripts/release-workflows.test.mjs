@@ -457,6 +457,7 @@ test("every former remote check survives as a step of the local gate", () => {
     "journal-carrier-check",
     "log-immutability",
     "push-identity",
+    "identity-resolved",
     "secret-scan",
     "temp-hygiene",
     "tmp-gc",

@@ -348,3 +348,92 @@ test("--remote naming a remote git does not know is a usage error (S3)", (t) => 
   assert.equal(result.status, 2, result.stdout + result.stderr);
   assert.match(result.stderr, /nowhere/);
 });
+
+/* ── issue #763 S2/AC1: the hatch cannot skip attribution ───────────────── */
+
+// The `pre-push` hook is a generated bash body (`hookBody()` in `local-gate.mjs`).
+// Two facts are asserted, in the order the contract states them: the identity
+// check runs *before* the hatch exit — so `AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1`
+// can never stand it down — and a failing check refuses the push. The body is
+// read as the script a clone installs, never a transcription of it.
+import { hookBody as emittedHookBody } from "./local-gate.mjs";
+
+const harness = (marker) => emittedHookBody().indexOf(marker);
+
+test("HATCH-1 — the emitted hook runs the identity check before the hatch exit", () => {
+  const body = emittedHookBody();
+  const check = harness("push-identity-check.mjs");
+  const hatch = harness('"${AGENTIC_WORKFLOW_SKIP_LOCAL_GATE:-}" = "1"');
+  assert.notEqual(check, -1, "the hook runs the push-range identity check");
+  assert.notEqual(hatch, -1, "the hatch still exists: an environment-broken suite must not trap a push");
+  assert.ok(check < hatch, "the identity check precedes the hatch, so the hatch cannot skip it");
+});
+
+test("HATCH-2 — a failing identity check refuses the push and says why", () => {
+  const body = emittedHookBody();
+  // The refusal is wired to the check's own exit status, and the exit is non-zero.
+  assert.match(body, /if ! identity_check; then[\s\S]*?exit 1\n/);
+  assert.match(body, /every author and committer of the unpublished commits must be the approved identity/);
+  assert.match(body, /bun "\$root\/scripts\/push-identity-check\.mjs"/, "the hook runs the checker under bun");
+  assert.match(body, /node "\$root\/scripts\/push-identity-check\.mjs"/, "and under node, the documented fallback");
+  assert.match(body, /return \$\?/, "the helper forwards the checker's own exit status");
+});
+
+test("HATCH-3 — the hatch keeps its stated purpose: a clean range still publishes", (t) => {
+  // The hatch's reason for existing is unchanged: an environment-broken suite must
+  // not trap a push whose commits are correctly attributed. The identity check
+  // passes such a range, which is what lets the hatch stand the rest down.
+  const repo = fixture(t, { gitIdentity: PROFILE });
+  const clean = commitAs(repo, APPROVED, "clean-under-hatch");
+  const result = run(repo, ["--head", clean]);
+  assert.equal(result.status, 0, `a clean range passes the identity check, so the hatch may stand down the rest: ${result.stdout}${result.stderr}`);
+  assert.match(result.stdout, /PUSH IDENTITY — ok: 1 commit\(s\) verified/);
+
+  const leaked = fixture(t, { gitIdentity: PROFILE });
+  const bad = commitAs(leaked, LEAK, "leaked-under-hatch");
+  const refused = run(leaked, ["--head", bad]);
+  assert.equal(refused.status, 1, "the same check refuses a misattributed range");
+  assert.match(refused.stdout, /PUSH IDENTITY — failed: 1 of 1 commit\(s\) outside the approved profile/);
+});
+
+test("HATCH-4 — the installed hook executes the identity check before the hatch (AC1, run not read)", (t) => {
+  // AC1's own words: under AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1 a range pushes only
+  // if the identity check itself passes. HATCH-1/HATCH-2 pin the emitted order and
+  // the refusal wiring as text, HATCH-3 the checker's verdicts; this case runs the
+  // installed hook the way git runs it — a stand-in checker answers 1 (a
+  // misattributed range) and 0 (a clean one), so the composed bash is what is
+  // judged: the check runs before the hatch either way, and its exit status alone
+  // decides the push (external-verify #763 B4).
+  const repo = fixture(t);
+  const hook = path.join(repo.root, ".git", "hooks", "pre-push");
+  fs.writeFileSync(hook, emittedHookBody());
+  const checker = path.join(repo.root, "scripts", "push-identity-check.mjs");
+  const runHook = (checkExit) => {
+    fs.mkdirSync(path.dirname(checker), { recursive: true });
+    fs.writeFileSync(
+      checker,
+      `process.stderr.write("identity check ran (stub exit ${checkExit})\\n");\nprocess.exit(${checkExit});\n`,
+    );
+    // One publishable ref with a proven remote tip, so the hook has a range to judge.
+    const refLine = `refs/heads/main ${repo.base} refs/heads/main ${repo.base}\n`;
+    return spawnSync("bash", [hook, "origin", "git@example.test:fixture/repo.git"], {
+      cwd: repo.root,
+      input: refLine,
+      encoding: "utf8",
+      env: { ...process.env, AGENTIC_WORKFLOW_SKIP_LOCAL_GATE: "1" },
+    });
+  };
+
+  const refused = runHook(1);
+  const refusedOutput = `${refused.stdout}${refused.stderr}`;
+  assert.equal(refused.status, 1, `a failing identity check refuses the push under the hatch: ${refusedOutput}`);
+  assert.match(refusedOutput, /identity check ran \(stub exit 1\)/, "the check really ran, before the hatch");
+  assert.match(refusedOutput, /the push-range identity check refused this push/);
+  assert.doesNotMatch(refusedOutput, /SKIPPED by AGENTIC_WORKFLOW_SKIP_LOCAL_GATE/, "the hatch never answered this push");
+
+  const allowed = runHook(0);
+  const allowedOutput = `${allowed.stdout}${allowed.stderr}`;
+  assert.equal(allowed.status, 0, `a passing identity check lets the hatch stand the rest down: ${allowedOutput}`);
+  assert.match(allowedOutput, /identity check ran \(stub exit 0\)/, "the check runs even when the hatch is set");
+  assert.match(allowedOutput, /SKIPPED by AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1 \(the push-range identity check already ran\)/);
+});

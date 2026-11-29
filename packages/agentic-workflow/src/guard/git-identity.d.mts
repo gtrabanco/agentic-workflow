@@ -76,6 +76,8 @@ export declare function globalAgentDir(env?: NodeJS.ProcessEnv): string;
 export declare function normalizeGitIdentity(value: unknown, guardValue?: unknown): GitIdentityConfig;
 
 export declare function guardDisposition(guardValue: unknown, name: "gitIdentity" | "toolChoice" | "receipt"): GitIdentityAgentMode;
+/** Whether a disposition refuses every identity write unconditionally (issue #763 S1). */
+export declare function deniesAllWrites(mode: GitIdentityAgentMode): boolean;
 export declare function resolveIdentityProfile(options?: {
   root?: string;
   env?: NodeJS.ProcessEnv;

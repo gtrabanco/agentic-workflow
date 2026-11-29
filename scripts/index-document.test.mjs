@@ -161,6 +161,36 @@ test("O2/R3: the fix index is a one-line stub that points at the Fixes section",
   assert.match(stub, /docs\/ROADMAP\.md#fixes/, "the stub points at the consolidated Fixes section");
 });
 
+test("the Fixes table names each issue exactly once (live index)", () => {
+  // Justification (independent obligation, added by #763's correction batch): two
+  // rows for one issue are two truths for one fact. The Fixes writer keys a row by
+  // the issue number and answers the *first* match, while the emitter governs rows
+  // by the Topic cell's slug — so a duplicate leaves one row the two surfaces
+  // disagree about, and a stale intake row can keep asserting `pending` beside the
+  // unit's own `done` row. This judges the document, not the writer.
+  const text = read(CANONICAL);
+  const lines = text.split("\n");
+  const start = lines.findIndex((line) => line.trim() === "## Fixes");
+  assert.ok(start > -1, `${CANONICAL} carries the Fixes section`);
+  const keys = [];
+  let fence = null;
+  for (let index = start + 1; index < lines.length; index += 1) {
+    const line = lines[index];
+    if (/^##(?!#)/.test(line)) break; // the next level-2 heading ends the section
+    const run = /^\s*(```|~~~)/.exec(line);
+    if (run) {
+      fence = fence === run[1] ? null : (fence ?? run[1]);
+      continue;
+    }
+    if (fence !== null || !/^\s*\|/.test(line)) continue;
+    const cell = (line.split("|")[1] ?? "").trim();
+    const match = /#(\d+)/.exec(cell) ?? /^\d+$/.exec(cell);
+    if (match) keys.push(match[1]);
+  }
+  const duplicates = [...new Set(keys.filter((key, index) => keys.indexOf(key) !== index))];
+  assert.deepEqual(duplicates, [], `duplicate Fixes rows (issue keys): ${duplicates.join(", ")}`);
+});
+
 test("O4: the rollback lever reads a pre-319 tree identically, and the canonical path wins", async () => {
   const readIndex = await crate("readRoadmapIndex");
   const roadmapTableRows = await crate("roadmapTableRows");

@@ -713,14 +713,16 @@ export default function extension(pi: ExtensionAPI): void {
       const loaded = loadConfig({ agentDir, cwd: ctx.cwd, projectTrusted: ctx.isProjectTrusted() });
       const identity = await applyGitIdentityGuard(
         command,
-        guardOptions(loaded.config.gitIdentity, ctx.cwd, scratchDirs(), loaded.config.guard.gitIdentity),
+        // Issue #763 S3: a bash call is what a model asked to run, so its origin is
+        // `agent` — it may never mint, request or renew an identity-write approval.
+        { ...guardOptions(loaded.config.gitIdentity, ctx.cwd, scratchDirs(), loaded.config.guard.gitIdentity), origin: "agent" },
         {
           // A session with no UI cannot ask, so it blocks in every mode except
           // `allow`, which never asks: an unanswered prompt is not consent, and
           // guessing one is how attribution was lost before.
           interactive: ctx.hasUI === true,
-          approved: (key) => gitIdentityConsent.approved(ctx.cwd, key),
-          remember: (key) => gitIdentityConsent.remember(ctx.cwd, key),
+          approved: (key, origin) => gitIdentityConsent.approved(ctx.cwd, key, origin),
+          remember: (key, origin) => gitIdentityConsent.remember(ctx.cwd, key, origin),
           confirm: (question) =>
             ctx.ui.confirm("git identity guard", question, dialogOptions("permission")),
           notify: (message, kind) => ctx.ui.notify(message, kind),

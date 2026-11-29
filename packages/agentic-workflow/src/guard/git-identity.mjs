@@ -125,6 +125,17 @@ export function guardDisposition(guardValue, name) {
   return normalizeGuard(guardValue)[name];
 }
 
+/**
+ * Whether a disposition refuses every identity write unconditionally (issue #763
+ * S1). `deny` is the operator's standing answer, so no allow-list entry and no
+ * consent recorded under `ask` may reach it — the two escapes this predicate
+ * exists to close. It lives here, beside `guardDisposition`, so the pi guard and
+ * every other carrier answer from one rule instead of each reading `mode`.
+ */
+export function deniesAllWrites(mode) {
+  return mode === "deny";
+}
+
 function readConfigFile(file) {
   let text;
   try {
