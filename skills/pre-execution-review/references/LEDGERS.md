@@ -345,7 +345,7 @@ what condition, is this block's whole content.
 ```text
 gate-producer@1
 field | rule
-owner | the step that runs a verification gate — `execute-phase` (the step gate), `fold-findings` (the group's gate), `unit-lane` (the close-out receipt stage), `review-change` (the review's own run)
+owner | the step that runs a verification gate — `execute-phase` (the step gate), `fold-findings` (the group's gate), `unit-lane` (the close-out receipt stage), `review-change` (the review's own run), `triage-issue` (the `one-shot` inline route, which runs the gate with no lane step beside it)
 command | `runner gate-receipt run` — the gate is executed by the producer, never beside it, so a step pays one gate run and not two
 mark-slot | `manifest <sha>` carries the receipt's `manifest.digest`, so the mark names the bytes the receipt signed rather than a run nobody can re-derive
 ordering | the producer is the step's **last signed-byte write**: it runs after the step's final document edit and before the commit that closes the step, because one later signed write (`docs/**`, `skills/**`, `scripts/**`, `template/**`, `packages/**/*`) makes the receipt stale
@@ -355,4 +355,8 @@ absent | with no such script, run the project's declared gate command directly a
 
 A consumer reads the receipt (`runner gate-receipt verify`), never the mark, and
 never re-runs the gate: a `missing`, `stale` or `invalid` receipt means the
-producer's own step has to run again.
+producer's own step has to run again. The enumeration above is every route that
+runs a gate, the lane steps and the `one-shot` route alike: a consumer is
+unconditional, so the producer is too, and a route that runs the gate beside the
+receipt is the same defect as one that runs it before the step's signed bytes
+settle.
