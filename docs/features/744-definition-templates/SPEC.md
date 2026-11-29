@@ -378,6 +378,8 @@ route | fold \| replan-in-unit \| decision-required \| product owner — … \| 
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
+| F3 | scripts/findings-corpus.test.mjs:238 | Verification gate (audit-pr) | WARNING | report-only | workflow | product owner — the recorded re-pin follow-up on `main` (unit 743's PR #764 ledger delta; this branch contributes zero open rows, re-verified by `V1`/`V2` and the `R2`/`R3` claim runs) |
+| F4 | commit `0139d174c` (journal fragment newline repair) | Verification gate (audit-pr) | WARNING | report-only | workflow | product owner — the merge decision under the recorded receipt pair (owner decision `D5`; `log-immutability` is moot once the repair is merged; [#763](https://github.com/gtrabanco/agentic-workflow/issues/763) is the hardening follow-up) |
 
 ## Log
 
@@ -697,20 +699,49 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   (producer, over this commit’s staged bytes) → exit 1 with exactly the
   remaining recorded base red. No PR exists at review time; receipts emit
   at PR time.
+- **R4** — 2026-11-29, relay leg 9, the merge gate (`/audit-pr` on PR
+  [#768](https://github.com/gtrabanco/agentic-workflow/pull/768), HEAD
+  `b0c86a3fb`): the receipt pair consumed current — `runner review-receipt
+  verify --pr 768` → exit 0, `status current` at the head (both the
+  `review-change:pass` and `fold-findings:repair` markers name
+  `b0c86a3fb`); `runner unit-lineage --unit 744-definition-templates` →
+  `LINEAGE OK — lane-era · obligations closed (6)`; `runner audit-pr-gate
+  hygiene --pr 768 --apply` → exit 0, tree-clean / branch-pushed / pr-ready
+  all pass. The content gates pass on their evidence: acceptance coverage
+  names O1–O6 with validators, phases closed, scope creep none (the D4/D5
+  additions are the owner-directed dual landing), docs current
+  (`scaffold-contract check` `SCAFFOLD OK`, unit-doc-contract re-run green),
+  traceability (`Closes #744`, roadmap row in-progress and present),
+  mergeability CLEAN at the current main tip, descope sweep empty, invariants
+  `pass` per the receipt; one dated warning — the SPEC predates the closure
+  block, design-debt dated 2026-11-29, never a blocker. **Verdict: BLOCKED
+  (1 blocker)** — the machine gate receipt is `current` but `verdict: fail`
+  (`runner gate-receipt verify` → exit 1): root-suite’s `findings-corpus`
+  frozen-count pin red **at the merge base** and `log-immutability` judging
+  the owner-authorized carrier repair `0139d174c` (`D5`). Route `runner
+  gate-receipt run` only passes once the re-pin follow-up lands on `main`
+  and the carrier repair is merged — both owner decisions; the human merges.
+  Typed `audit-pr:blocked` receipt posted at the head (`runner audit-pr-gate
+  comment`, exit 0, marker verified). Persisted: `F3`/`F4` graded per
+  `findings-table@1`’s own ladder — pre-existing, workflow-class,
+  upstream-routed, report-only, never fold work for this branch.
 
 ## Next
 
 The unit is closed and reviewed (attempts 1–3 of 3; two fold cycles closed
 with no remaining finding; the owner-directed twin alignment `D4` and the
-authorized carrier repair `D5` are in the branch and re-reviewed by `R3`).
-Remaining, pending the publish: push the branch — the pre-push
-`log-immutability` step refuses the owner-authorized carrier repair by its
-own identity rule no matter which local identity commits it, so the publish
-carries an explicit, recorded hatch use (`AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1`)
-naming the owner’s authorization; every other offline gate step is expected
-green except the root suite’s `findings-corpus` base red. Then: open the PR,
-emit the typed `fold-findings:repair` marker and the SHA-bound
-`review-change:pass` receipt, then `/audit-pr` (relay leg 9).
+authorized carrier repair `D5` are in the branch and re-reviewed by `R3`),
+published as PR [#768](https://github.com/gtrabanco/agentic-workflow/pull/768)
+with the current receipt pair, and audited (`R4`): **BLOCKED on the machine
+gate receipt alone** — every content gate passes and the two receipt-`fail`
+components are the workflow-class rows `F3`/`F4` with owner-side routes.
+Owed now (owner decision, not branch work): merge PR #768 accepting the
+recorded conditions (the base-red re-pin follow-up; the `D5` carrier repair
+makes `log-immutability` moot once merged), or land the re-pin unit first and
+re-audit. Any further local push of this branch re-arms `log-immutability`
+over the push range and needs the recorded hatch renewed, so no further
+branch work is planned from this relay — the relay is at `Needs help` on the
+merge decision.
 
 ## References
 
