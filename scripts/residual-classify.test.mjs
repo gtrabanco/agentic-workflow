@@ -473,8 +473,11 @@ const readRepo = (rel) => readFileSync(path.join(ROOT, rel), "utf8");
 test("T1 — all four templates teach the additive inventory and the orphan-only rule", () => {
   for (const rel of TEMPLATES) {
     const text = readRepo(rel);
-    const start = text.indexOf("## Retirements");
-    assert.notEqual(start, -1, `${rel} carries ## Retirements`);
+    // The prose mentions `## Retirements` inline before the real heading (the
+    // Integration surfaces section says "empty `## Retirements` answer"), so
+    // the slice anchors on the heading line, never the first occurrence.
+    const start = text.search(/^## Retirements$/m);
+    assert.notEqual(start, -1, `${rel} carries the ## Retirements heading`);
     const body = text.slice(start, text.indexOf("\n## ", start + 1));
     assert.match(body, /strictly additive/, `${rel} names the strictly-additive unit`);
     assert.match(body, /runner residual-classify --inventory/, `${rel} names the inventory command`);
@@ -487,7 +490,8 @@ test("T1 — all four templates teach the additive inventory and the orphan-only
 test("T3 — the templates teach where a planned consumer is recorded", () => {
   for (const rel of TEMPLATES) {
     const text = readRepo(rel);
-    const start = text.indexOf("## Retirements");
+    // Same line-anchored slice as T1: the prose mentions the heading inline.
+    const start = text.search(/^## Retirements$/m);
     const body = text.slice(start, text.indexOf("\n## ", start + 1));
     assert.match(body, /residual-promise@1/, `${rel} names the promise block`);
     assert.match(body, /decisions\.md/, `${rel} names the ledger that carries it`);
