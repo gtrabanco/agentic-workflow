@@ -724,6 +724,19 @@ approval never reopens a `deny`) and `gitIdentity.agentGuard.allow:
 ["user.name"]` for local, non-destructive writes a project permits without
 asking.
 
+`deny` is the operator's standing answer, so it is answered **before** the
+allow-list: an allow-listed key is still refused under `deny`, and no persisted
+approval reaches it (issue #763 S1). The allow-list only spares a write the
+question under `ask`.
+
+An approval needs an explicit operator origin (issue #763 S3). A grant records
+the `requestedBy` surface it was minted from, and only a human answering the
+dialog is an operator request — the answer is remembered as `operator`
+provenance. A model's bash call declares an `agent` origin: it can neither
+consume a stored grant nor mint one, and in a headless session it is refused. A
+consent file written before this rule carries no origin, so it authorizes
+nothing and the write asks again.
+
 The verdict is about the command bash runs, never the prose it carries: a
 heredoc body is data (a `git config user.email` line quoted inside one is a
 read, not a write), and a backtick span is a substitution, judged unquoted.

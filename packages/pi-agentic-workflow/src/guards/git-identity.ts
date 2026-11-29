@@ -51,6 +51,7 @@ import { GUARD_MODES } from "@gtrabanco/agentic-workflow-schema";
 
 import {
   DEFAULT_AGENT_MODE,
+  deniesAllWrites,
   type GitIdentityAgentGuard,
   type GitIdentityAgentMode,
   type GitIdentityApproved,
@@ -84,7 +85,17 @@ export interface GitIdentityGuardOptions {
   scratchDirs: readonly string[];
   /** The working directory a relative `--file` resolves against. */
   cwd: string;
+  /**
+   * Who asked for this write (issue #763 S3). Only `operator` — an explicit user
+   * instruction, or a config action the user drove directly — may open the consent
+   * dialog or be answered by a stored grant. The default is `agent`, so a caller
+   * that forgets to declare an origin cannot mint its own approval.
+   */
+  origin?: GitIdentityWriteOrigin;
 }
+
+/** The sources an identity write can originate from (issue #763 S3). */
+export type GitIdentityWriteOrigin = "operator" | "agent";
 
 export type GuardVerdict =
   | { action: "allow" }
@@ -513,10 +524,15 @@ function dispositionFor(write: GitConfigWrite, options: GitIdentityGuardOptions)
  */
 function questionFor(write: GitConfigWrite, options: GitIdentityGuardOptions): string | null {
   if (write.scope === "file" && isScratch(write.file, options)) return null;
+  // Issue #763 S1: `deny` answers every write that would otherwise ask, and it is
+  // answered before the allow-list so an allow-listed key is never the escape that
+  // makes a deny-always project writable. A key that never asks at all
+  // (`core.autocrlf`) still asks nothing: the class test below decides that, not
+  // the disposition.
   if (write.scope !== "local") return reasonFor(write);
   if (DESTRUCTIVE_VERBS.has(write.verb)) return reasonFor(write);
   const key = write.key?.toLowerCase() ?? null;
-  if (key !== null && options.allow.some((allowed) => allowed.toLowerCase() === key)) return null;
+  if (!deniesAllWrites(options.mode) && key !== null && options.allow.some((allowed) => allowed.toLowerCase() === key)) return null;
   if (!isIdentityKey(key)) return null;
   return reasonFor(write);
 }
@@ -542,10 +558,10 @@ function deniedReason(reason: string): string {
 export interface GuardHost {
   /** Whether the session can ask a human (`ctx.hasUI`). */
   interactive: boolean;
-  /** The persisted, per-project approvals. */
-  approved(key: string): boolean;
-  /** Record an approval; false when persistence failed. */
-  remember(key: string): boolean;
+  /** The persisted, per-project approvals for this origin (issue #763 S3). */
+  approved(key: string, origin: GitIdentityWriteOrigin): boolean;
+  /** Record an approval from this origin; false when persistence failed. */
+  remember(key: string, origin: GitIdentityWriteOrigin): boolean;
   /** Ask permission for one write. */
   confirm(question: string): Promise<boolean>;
   /** Say (once) that an approval is remembered. */
@@ -558,16 +574,26 @@ export interface AppliedGuardVerdict {
 }
 
 /**
- * Apply the decision: `deny` refuses without asking (issue #655), `allow` stands
- * down, and `ask` is the consent lifecycle — a remembered approval passes, a
- * headless session blocks (fail closed: an unanswered prompt is not consent), and
- * an interactive one asks once and remembers the answer for this project.
+ * Apply the decision: `deny` refuses without asking (issues #655, #763), `allow`
+ * stands down, and `ask` is the consent lifecycle — a remembered operator
+ * approval passes, a headless session blocks (fail closed: an unanswered prompt
+ * is not consent), and an interactive one asks once and remembers the answer for
+ * this project.
  *
  * The disposition is the project's posture and the store answers the `ask`
  * question only, so a consent recorded under `ask` never reopens a `deny`: the
  * alternative would let a past approval outrank the configuration it predates.
+ *
+ * Origin (issue #763 S3): an identity write carries the provenance of its
+ * instruction. Only a human answering the dialog is an explicit operator request,
+ * so a stored grant is what that answer leaves behind and is answered only for an
+ * `operator` origin; an `agent` origin — a model's own bash call — may neither
+ * consume that grant nor mint one, and in a headless session it is refused.
  */
 export async function applyGitIdentityGuard(command: string, options: GitIdentityGuardOptions, host: GuardHost): Promise<AppliedGuardVerdict> {
+  // The declared origin, defaulting to `agent`: a caller that does not say a human
+  // asked cannot claim one did.
+  const origin: GitIdentityWriteOrigin = options.origin === "operator" ? "operator" : "agent";
   for (const write of findGitConfigWrites(command)) {
     const verdict = dispositionFor(write, options);
     if (verdict === null || verdict.action === "allow") continue;
@@ -575,16 +601,22 @@ export async function applyGitIdentityGuard(command: string, options: GitIdentit
     if (verdict.action === "block") return { block: true, reason: deniedReason(reason) };
 
     const consent = consentKey(write);
-    if (host.approved(consent)) continue;
+    // A stored grant is a past operator answer; only an operator-origin write may
+    // be answered by it. An agent-origin write never consumes the grant.
+    if (origin === "operator" && host.approved(consent, origin)) continue;
     if (!host.interactive) {
       return {
         block: true,
         reason: `${reason} This session cannot ask, so the write is blocked (issue #514); the operator can allow it in \`gitIdentity.agentGuard.allow\` or run it themselves.`,
       };
     }
+    // The dialog is the operator request: a human answering it grants this write
+    // operator provenance, and the answer is remembered under that provenance.
     const approvedNow = await host.confirm(`Allow this git configuration write?\n\n${reason}`);
     if (!approvedNow) return { block: true, reason: `Not approved: ${reason}` };
-    if (host.remember(consent)) host.notify(`git identity guard: approved \`${consent}\` for this project from now on`, "info");
+    if (host.remember(consent, "operator")) {
+      host.notify(`git identity guard: approved \`${consent}\` for this project from now on`, "info");
+    }
   }
   return { block: false };
 }

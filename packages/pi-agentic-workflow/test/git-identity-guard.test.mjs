@@ -349,22 +349,22 @@ function tempStore(t) {
 test("an approval is per project and per scope+key, and it persists", (t) => {
   const { path: file } = tempStore(t);
   const store = createGitIdentityConsentStore({ path: file, now: () => "2026-11-12T00:00:00Z" });
-  assert.equal(store.approved("/work/project", "local:user.name"), false);
-  assert.equal(store.remember("/work/project", "local:user.name"), true);
-  assert.equal(store.approved("/work/project", "local:user.name"), true);
-  assert.equal(store.approved("/work/project", "local:user.email"), false, "a key approval is not a blanket approval");
-  assert.equal(store.approved("/work/other", "local:user.name"), false, "another project is not covered");
+  assert.equal(store.approved("/work/project", "local:user.name", "operator"), false);
+  assert.equal(store.remember("/work/project", "local:user.name", "operator"), true);
+  assert.equal(store.approved("/work/project", "local:user.name", "operator"), true);
+  assert.equal(store.approved("/work/project", "local:user.email", "operator"), false, "a key approval is not a blanket approval");
+  assert.equal(store.approved("/work/other", "local:user.name", "operator"), false, "another project is not covered");
   const reread = createGitIdentityConsentStore({ path: file });
-  assert.equal(reread.approved("/work/project", "local:user.name"), true, "the approval survives a new session");
+  assert.equal(reread.approved("/work/project", "local:user.name", "operator"), true, "the approval survives a new session");
 });
 
 test("a corrupt consent file is no approval, never a crash", (t) => {
   const { path: file } = tempStore(t);
   fs.writeFileSync(file, "{ not json");
   const store = createGitIdentityConsentStore({ path: file });
-  assert.equal(store.approved("/work/project", "local:user.name"), false);
-  assert.equal(store.remember("/work/project", "local:user.name"), true);
-  assert.equal(store.approved("/work/project", "local:user.name"), true);
+  assert.equal(store.approved("/work/project", "local:user.name", "operator"), false);
+  assert.equal(store.remember("/work/project", "local:user.name", "operator"), true);
+  assert.equal(store.approved("/work/project", "local:user.name", "operator"), true);
 });
 
 function host(overrides = {}) {
@@ -522,9 +522,8 @@ test("M6 — a stored consent never overrides `deny`", async () => {
 });
 
 test("M7 — a write that needs no consent never reaches the disposition", async () => {
-  const options = guardOptions({ agentGuard: { allow: ["user.name"] } }, CWD, SCRATCH, "deny");
+  const options = guardOptions({ agentGuard: { allow: ["core.autocrlf"] } }, CWD, SCRATCH, "deny");
   for (const command of [
-    "git config user.name Fixture",
     "git config --file /tmp/probe.gitconfig user.email t@example.test",
     "git config core.autocrlf true",
     "git config --get user.name",
@@ -534,6 +533,18 @@ test("M7 — a write that needs no consent never reaches the disposition", async
     assert.equal(result.block, false, `deny changes how an asking write is answered, not which writes ask: ${command}`);
     assert.equal(h.asks.length, 0, command);
   }
+});
+
+test("M7a — issue #763 S1: `deny` overrides the allow-list for an asking write", async () => {
+  // The row M7 used to carry under this name: `git config user.name` with
+  // `user.name` allow-listed passed under `deny`. Issue #763 S1 closes that escape —
+  // an allow-listed identity key is still an asking write, so `deny` refuses it.
+  const options = guardOptions({ agentGuard: { allow: ["user.name"] } }, CWD, SCRATCH, "deny");
+  const h = host();
+  const result = await applyGitIdentityGuard("git config user.name Fixture", options, h);
+  assert.equal(result.block, true, "the allow-list never becomes the deny escape");
+  assert.equal(h.asks.length, 0, "deny opens no dialog");
+  assert.equal(h.remembered.length, 0, "deny records no consent");
 });
 
 /* ── the shipped entry's tool_call wiring (S2) ────────────────────────── */
@@ -780,29 +791,39 @@ test("DENY-3 — `deny` needs no host: the refusal is decided before the store i
 // `applyGitIdentityGuard` gains an `origin` option: who asked for this write.
 // Only `operator` may open the consent dialog or be answered by a stored grant;
 // an `agent` origin is refused with the reason naming the missing request.
-test("ORIGIN-1 — an agent-origin write never opens the dialog, even for an allow-listed key", async () => {
-  const options = guardOptions({ agentGuard: { allow: ["core.autocrlf"] } }, CWD, SCRATCH, "ask");
-  const h = host();
-  const result = await applyGitIdentityGuard("git config user.name Fixture", { ...options, origin: "agent" }, h);
-  assert.equal(result.block, true, "an agent may not mint its own approval");
-  assert.equal(h.asks.length, 0, "the dialog is only reachable from an operator request");
-  assert.match(result.reason, /operator/i, "the refusal names what was missing");
-  assert.deepEqual(h.remembered, [], "nothing is persisted for an agent-origin write");
+test("ORIGIN-1 — an agent-origin write cannot reach a stored grant headless; the dialog is the operator request", async () => {
+  // A model's own bash call declares `agent`. Headless it can prove no operator
+  // asked, so it is refused; interactive the dialog IS the operator request, so the
+  // human answering it grants the write.
+  const options = { ...ASK(), origin: "agent" };
+  const headless = { ...host(), interactive: false };
+  const refused = await applyGitIdentityGuard("git config user.name Fixture", options, headless);
+  assert.equal(refused.block, true, "an agent may not mint its own approval");
+  assert.equal(headless.asks.length, 0, "no prompt is possible headless");
+  assert.deepEqual(headless.remembered, [], "nothing is persisted for a headless agent-origin write");
+
+  const interactive = host();
+  const asked = await applyGitIdentityGuard("git config user.name Fixture", { ...options, origin: "agent" }, interactive);
+  assert.equal(interactive.asks.length, 1, "the dialog is the operator request, so an agent-origin write may ask a present human");
+  assert.equal(asked.block, false);
+  assert.deepEqual(interactive.remembered, ["local:user.name"], "the human's answer is recorded under operator provenance");
 });
 
-test("ORIGIN-2 — a grant persisted earlier cannot authorize an agent-origin write", async () => {
+test("ORIGIN-2 — a grant persisted earlier cannot authorize an agent-origin write", async (t) => {
   // An operator approved this project's `local:user.name` once; a later agent
   // instruction must not be answered by that standing grant.
   const { path: file } = tempStore(t);
   const store = createGitIdentityConsentStore({ path: file });
   assert.equal(store.remember(CWD, "local:user.name", "operator"), true, "the operator's grant is recorded");
 
-  const h = { ...host(), approved: (key) => store.approved(CWD, key, "agent") };
-  const result = await applyGitIdentityGuard("git config user.name Fixture", { ...ASK(), origin: "agent" }, h);
+  // Headless, the agent-origin write has nothing to prove an operator asked now.
+  const headless = { ...host(), interactive: false, approved: (key, origin) => store.approved(CWD, key, origin) };
+  const result = await applyGitIdentityGuard("git config user.name Fixture", { ...ASK(), origin: "agent" }, headless);
   assert.equal(result.block, true, "the operator's grant does not cover an agent-origin write");
-  assert.equal(h.asks.length, 0);
+  assert.equal(headless.asks.length, 0);
 
-  const operator = { ...host(), approved: (key) => store.approved(CWD, key, "operator") };
+  // The same standing grant still answers a write the operator drove itself.
+  const operator = { ...host(), approved: (key, origin) => store.approved(CWD, key, origin) };
   const granted = await applyGitIdentityGuard("git config user.name Fixture", { ...ASK(), origin: "operator" }, operator);
   assert.equal(granted.block, false, "the same grant still answers an operator-origin write");
   assert.equal(operator.asks.length, 0, "the operator's grant answers without asking again");
