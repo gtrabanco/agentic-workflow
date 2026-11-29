@@ -455,10 +455,33 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   valid default, enforcement named in-section as human review) → commit
   `a64ef4603` — next: P2 (Integration-surfaces sections in the two SPEC
   templates).
+- **E6** — 2026-11-29, P2 acceptance (O2): `bun test
+  scripts/unit-doc-contract.test.mjs` → exit 0, `21 pass / 0 fail` (the
+  contract-order pin, the legacy-only refusal and the re-cut shape all green
+  with the new section in both exported templates).
+- **E7** — 2026-11-29, P2 acceptance (O2): `bun test
+  scripts/domain-separation.test.mjs` → exit 0, `6 pass / 0 fail` (no
+  source-repo citation in the new section's prose).
+- **E8** — 2026-11-29, P2 acceptance (O2): `bun test
+  scripts/batch-scheduler.test.mjs` → exit 0, `106 pass / 0 fail` (the `##
+  Surfaces` body pin unaffected — the new section follows it, never
+  displaces it).
+- **E9** — 2026-11-29, P2 acceptance (O2): `bun
+  packages/agentic-workflow/bin/agentic-workflow.mjs scaffold-contract
+  check` → exit 0, both exported templates `MATCH`, `verdict SCAFFOLD OK`
+  (the new section is a tolerated extra, not a shape change — PE-001/PE-002
+  re-proven at the P2 head).
+- **P2** — 2026-11-29, phase P2 complete: both exported SPEC templates carry
+  `## Integration surfaces` — one row per surface/endpoint/data consumer the
+  unit must deliver (linked / routed / enabled / imported / registered, verbs
+  per domain, none imposed), `n/a` first-class per row, empty table refused
+  without a stated reason, enforcement named in-section (the review pass
+  resolves every row; no sensor reads it) → commit `9b0766e96` — next: P3
+  (the `Non-functional requirements` ladder in the same two templates).
 
 ## Next
 
-`/execute-phase 744-definition-templates P2` (tier: cheap) — run phase P2; the
+`/execute-phase 744-definition-templates P3` (tier: cheap) — run phase P3; the
 lane resumes after the last phase.
 
 ## References
