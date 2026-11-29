@@ -10,6 +10,34 @@ every row must have a folder (or be explicitly marked "scheduled").
 |----|------|--------|------------|---------|
 | 01 | `<slug>` | planned | — | `<one line>` |
 
+## Objectives and phases (optional)
+
+A project that wants to state its arc fills this block; a single-objective
+project leaves it empty and the `## Features` table above stays the whole
+roadmap — an empty block is the valid default, never a failure. **Enforcement
+— human review:** no machine check reads this section (an arc nobody wrote is
+the honest default, never a validator's failure); the reviewer of a filled
+block confirms every objective it names declares a closure criterion and that
+any MVP marking resolves to the phase rows it claims.
+
+One row per objective, then one row per phase it breaks into:
+
+| Objective | Closure criterion | MVP |
+|-----------|-------------------|-----|
+| `<what done looks like>` | `<how anyone can tell it is done>` | `n/a` or `= P0+P1` |
+
+| Phase | Objective | Theme | Scope it owns |
+|-------|-----------|-------|---------------|
+| P0 | `<objective>` | `<theme>` | `<the units and areas this phase covers>` |
+
+- The **closure criterion** is the observable condition that retires the
+  objective — not a task list.
+- The **MVP marking** names the phases the first usable release consists of
+  (`= P0+P1`); `n/a` when the project ships no staged MVP.
+- Phases are planning containers, never a sixth roadmap status: the
+  `## Features` table's status column and the state machine below stay the
+  only machine-read states, and no sensor parses this block.
+
 ## Status legend
 
 The pipeline's single ground-truth state machine — every sensor and executor
