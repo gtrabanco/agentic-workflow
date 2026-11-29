@@ -234,8 +234,24 @@ test("harvest: the real tree yields the counts the planning ledger froze", () =>
   // `reviewMarks` stays 187, because the tree at the reviewed head carried 186
   // against this frozen 187 — the 755 `R1` is the one that closes the gap.
   // Closing `F1` deletes its row and returns `findings` to 1179.
+  // The pin then sat stale while unit 743's ledger push (PR #764, merge
+  // `a1f076c64`, 2026-11-28) appended 8 open `F1`-`F8` rows to
+  // `docs/features/743-charter-objective-slots/SPEC.md` after the freeze —
+  // exactly the `1188 != 1180` delta unit 744's audit recorded as follow-up
+  // (its `## Known pre-existing issues` and its findings row `F3`) instead
+  // of editing the pin from its own unit. The recorded owner decision
+  // (2026-11-29, relay leg 9, re-pin before the merge) re-pins it here:
+  // every other measurement is unchanged (`reviewMarks` 188, `legacyLedgers`
+  // 56, `foldAnnotated` 229, `units` >= 171, `unparsable` empty —
+  // re-measured at this head). The assertion stays an exact-equal pin; the
+  // corpus grew by genuinely recorded findings, so this is the pin's
+  // designed maintenance with its provenance, never a relaxation. Unit
+  // 744's own audit rows (`F3`/`F4`) add 2 more on its branch — after PR
+  // #768 merges the merged tree reads 1190, and the top-up (1188 -> 1190,
+  // provenance: the 744 audit rows) rides unit 744's ledger per this file's
+  // own precedent (`80eb77d18`).
 
-  assert.equal(corpus.findings.length, 1180, "every finding row in either carrier is in the corpus");
+  assert.equal(corpus.findings.length, 1188, "every finding row in either carrier is in the corpus");
   assert.equal(corpus.legacyLedgers, 56);
   assert.equal(corpus.foldAnnotated, 229);
   assert.equal(corpus.reviewMarks, 188);
