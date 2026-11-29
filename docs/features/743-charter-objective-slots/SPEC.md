@@ -211,6 +211,12 @@ and the package's own `bun test`.
   `deepStrictEqual(env.degradations, ["unavailable-embeddings-not-configured"])`
   where the host's provider answered instead. **does-not-affect** this unit: the
   diff touches no `src/doc/**` or schema path (evidence in `E8`).
+- **Six `pi-agentic-workflow` suites fail for the same host reason** (the
+  embedding preset tests: `default-on`, `withhold`, `#719 AC6`, `tuning`), so
+  `cd packages/pi-agentic-workflow && bun test` reports 1187 pass / 6 fail while
+  the two suites this change could reach — `test/skill-parity.test.mjs` and
+  `test/alias-coverage.test.mjs` — pass 24/24. **does-not-affect** this unit's
+  deliverable (evidence in `E9`).
 
 ## Tasks
 
@@ -372,6 +378,7 @@ Tasks table, and `evidence`/`docs` run inside P7.
 - **E6** — 2026-11-28, the touched root suites: `bun test scripts/normative-drift.test.mjs` 24 pass · `scripts/prose-gate-inventory.test.mjs` 22 pass · `scripts/guide-split.test.mjs` 17 pass · `scripts/scaffold-guide.test.mjs` 9 pass · `scripts/domain-separation.test.mjs` 6 pass · `bun test scripts/review-loop-discipline.test.mjs` exit 0 (the template slot count 23 → 25) · `bun scripts/promise-coherence.mjs docs/workflow/SKILL_CONTEXT_BUDGETS.json` verdict PASS (48 claims).
 - **E7** — 2026-11-28, differential against `be3d8695f` (the crate module copied to `mktemp -d`, the CLI untouched): `readSlots`, `stateReport`, `landAnswers` (answers-only and dated-default payloads), `parseLandPayload` (old shape) and `checkBank` (old fixture) all byte-identical — `differential: no unrequested difference`. The one difference the first pass found (a `replace: []` key added to every parsed payload) was removed at `5d9109a4c`.
 - **E8** — 2026-11-28, `cd packages/agentic-workflow && bun test` · `1622 pass / 10 fail`; every failure is in `test/doc.*` or the journal carrier and none is in a path this diff touches (`git diff --name-only main..HEAD` carries no `src/doc/**`, no schema path, no `src/journal/**`).
+- **E9** — 2026-11-28, `cd packages/pi-agentic-workflow && bun test` · `1187 pass / 6 fail` (the host-dependent embedding-preset cases above) · `bun test test/skill-parity.test.mjs test/alias-coverage.test.mjs` · exit 0 · `24 pass / 0 fail`, so the staged copy of the changed skills is byte-equivalent to the source tree.
 - **G1** — 2026-11-28, `bun scripts/local-gate.mjs --no-bail` · HEAD 5d9109a4c85f5eca6a4b12abac146ae7c76b8ec8 · root-suite step **PASS** (73s, the whole `scripts/*.test.mjs` fleet) · `journal-carrier-check` **FAILED** (the pre-existing fragment, `## Known pre-existing issues`) · `crate-suite-bun` **FAILED** (the same pre-existing `doc` failures as `E8`) · four dependent steps therefore skipped.
 - **G2** — 2026-11-28, `bun scripts/docs-generate.mjs --check` · HEAD 5d9109a4c85f5eca6a4b12abac146ae7c76b8ec8 · exit 0 · `3 checked · 0 missing · 0 stale · 0 orphaned · verdict: PASS`; the roadmap row and `docs/generated/units.md` were written by the emitter, never by hand.
 
