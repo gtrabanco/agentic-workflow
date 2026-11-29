@@ -665,18 +665,52 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   batch-scheduler ownership wording, the `runner unit-route` invocation
   spellings) predate this unit and stay untouched; the twins keep being the
   repo’s working copies while the exported copies ship to targets.
+- **D5** — 2026-11-29, owner decision delivered through the relay’s ask (leg
+  8): the push blocker is cleared by **repairing the carrier in this branch**
+  — the missing entry-block newline is appended to fragment
+  `20261128T234521Z-main-narrative-01a22483-bad0-7109-a4d3-d7f45db532f8.md`
+  (commit `0139d174c`), with its provenance (the `eb9ba3f6f` origin on
+  `main`, the aggregator-identity restriction and why the `Supersedes`
+  errata channel cannot clear a per-fragment fault) recorded in the commit
+  body. The owner explicitly authorized this route with full knowledge of
+  the sanctioned route’s identity restriction.
+- **R3** — 2026-11-29, the post-pass delta re-review ran (relay leg 8,
+  attempt 3/3 of the relay’s three-attempt budget — both fold cycles closed
+  with no new finding, so this is the material-change re-review the relay
+  contract owes an owner-directed addition, not a third fold cycle): HEAD
+  `0139d174c` vs review head `8b48a64ea`, delta over the owner-directed
+  additions only (both repo twins’ two seeded sections, the `D4` ledger
+  line, the `D5` authorized carrier newline repair). Two isolated passes at
+  the floor `spawn: inline` — review-code: PASS, 0 rows (the twin blocks
+  verbatim against the exported copies except the documented
+  Retirements-token wording; placement and heading levels exact; no
+  duplication; `D4`/`D5` claims verified against the commits and the
+  base); review-verify: PASS (unit-doc-contract 21/0, scaffold-guide 9/0,
+  scaffold-contract check `SCAFFOLD OK` on both flashes, docs-generate
+  `--check` PASS, check-skill-context 33 skills PASS, and — the carrier
+  repair’s own validator — `journal aggregate --check` → `ok: true, 12
+  checked, 0 refusals`, the first green carrier lint on this branch). S10
+  held: no candidate grounded outside changed bytes. The known merge-base
+  reds: `journal-carrier-check` is **green at this head** (the repair
+  cleared it); only the root suite’s `findings-corpus` stale frozen-count
+  pin stays red at the merge base. Gate: `runner gate-receipt run`
+  (producer, over this commit’s staged bytes) → exit 1 with exactly the
+  remaining recorded base red. No PR exists at review time; receipts emit
+  at PR time.
 
 ## Next
 
-The cycle-2 delta re-review passed (R2 above; loop cap unaffected — both
-review cycles produced no new fix-now finding, table clean, attempt 2/3
-consumed). All six obligations are `verified`; implementation is done.
-Remaining: open the PR (emit the typed `fold-findings:repair` marker at PR
-time per issue #698), post the SHA-bound pass receipt at the PR head, then
-`/audit-pr` — the merge gate. The user's batched proposal (aligning the repo
-twins `docs/{features,fix}/_TEMPLATE/SPEC.md` with the seeded sections, or a
-recorded keep-divergent) rides with the PR description as an owner question,
-not a blocker.
+The unit is closed and reviewed (attempts 1–3 of 3; two fold cycles closed
+with no remaining finding; the owner-directed twin alignment `D4` and the
+authorized carrier repair `D5` are in the branch and re-reviewed by `R3`).
+Remaining, pending the publish: push the branch — the pre-push
+`log-immutability` step refuses the owner-authorized carrier repair by its
+own identity rule no matter which local identity commits it, so the publish
+carries an explicit, recorded hatch use (`AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1`)
+naming the owner’s authorization; every other offline gate step is expected
+green except the root suite’s `findings-corpus` base red. Then: open the PR,
+emit the typed `fold-findings:repair` marker and the SHA-bound
+`review-change:pass` receipt, then `/audit-pr` (relay leg 9).
 
 ## References
 
