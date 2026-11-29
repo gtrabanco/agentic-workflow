@@ -1,0 +1,412 @@
+---
+# Uncomment and set the keys the unit needs; until type/scope are set, the readers fall back to the folder
+# (type) and to the requirement count (scope).
+# type: feature | fix | docs | chore
+# scope: trivial | xs | small | standard | medium | large | xlarge
+# ac-hash: <sha256 of the ## Acceptance criteria section — the design step writes it>
+# roadmap_summary: <one line shown in the roadmap's Summary/Notes cell; unset falls back to the One-line>
+---
+
+# NN — <unit-slug>
+
+> One-line: what this unit doc is. Copy to docs/features/NN-<slug>/.
+
+```text
+doc-provenance@1
+written_by: agentic-workflow@4.10.1
+schema: @gtrabanco/agentic-workflow-schema@4.10.1
+format: unit-doc@2
+grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+```
+
+```text
+retention-declaration@1
+path | disposition
+TASKS.md | trimmable · legacy carrier
+PLAN.md | trimmable
+progress.md | trimmable · legacy carrier
+ACCEPTANCE.md | trimmable · legacy carrier
+testing.md | trimmable
+CHECKLIST.md | trimmable
+BRIEF.md | trimmable
+pr-body.md | trimmable
+external-verify.md | trimmable
+review-findings.md | trimmable
+planning-findings.md | trimmable
+SPEC.md | kept
+decisions.md | kept
+known-issues.md | kept
+planning-obligations.md | kept
+planning-evidence.md | kept
+architecture-notes.md | kept
+sources.md | kept
+research.md | kept
+```
+
+## Specs
+
+`S1` is the apply directive; `S2`–`S4` are the issue's own asks, quoted
+verbatim in the issue's order (its three goal shapes, its acceptance
+criteria, its in-scope list and its non-negotiables).
+
+**S1 — apply issue 744 to this repository under the local workflow.**
+> Apply to this repository: issue #744
+
+**S2 — the ROADMAP template's optional objectives/phases structure.**
+> **`template/docs/features/ROADMAP.md` — optional objectives/phases structure**: a block lets a project write its arc (an objective, its criterion of closure, the MVP marking) without imposing it — a single-objective project keeps the flat table valid and the section empty. Modeled on lazylan's phases table ("MVP = P0+P1+P2", per-phase theme/scope/ETA).
+
+**S3 — Integration-surfaces sections in the feature and fix SPEC templates.**
+> **Integration-surfaces section in the feature + fix SPEC templates**: one row per surface/endpoint/data consumer the unit must deliver (linked / routed / enabled / imported / registered — the verbs vary per domain), with an explicit `n/a` escape.
+
+**S4 — NFR-ladder sections in the SPEC templates.**
+> **NFR-ladder section in the SPEC templates**: a per-surface/per-endpoint inheritance list (a11y, security-by-default, error states, observability, i18n-and-copy — or platform-native equivalents: watchdogs, timing budgets, power states) seeded from the project's standing-requirements slot (#743, soft order), every row `n/a`-able, and degrading to a recorded `manual:` review obligation when the project has no charter list.
+## Impact
+
+**Consumers of what this unit delivers.** A freshly bootstrapped project's
+lane: its design step reads the SPEC templates' new sections to plan a unit's
+wiring obligations (`Integration surfaces`) and its standing-quality list
+(`Non-functional requirements`); its roadmap carries the optional arc without
+imposing one. `init-workspace`'s bootstrap copy and its upgrade diff gain the
+three new blocks to seed; `scaffold-contract` continues to validate both
+exported templates against the installed contract (the new sections are
+additions, not shape changes).
+
+**What this unit consumes.** The charter's standing-requirements slot (owner:
+issue #743's `OBJ-07` row — the NFR ladder cites it by reference and degrades
+to a recorded `manual:` obligation when it answers `slot absent`); the
+declared-convention census discipline (`docs/fix/717-audit-single-repo-leaks/`,
+`audit-docs`'s #716/#717 classes); the machine contract the drift gate reads
+(`normative-surfaces@1`, `AGENTS.md`); and the budgets ceilings the growth is
+measured against.
+
+**What stops being true.** The SPEC templates no longer imply that wiring and
+non-functional obligations are discoverable from the issue body alone: a unit
+cut from the updated template must answer every `Integration surfaces` row
+with a delivery or an explicit `n/a` (never silent), and every `Non-functional
+requirements` row with an inherited, project-declared or `n/a` answer. The
+ROADMAP template no longer teaches a flat-only table: it offers the optional
+objectives/phases block beside the flat feature table, and says a
+single-objective project leaves the block empty.
+
+**What must be asked before touching.** Nothing live sits on the other side:
+the templates are copied by consent at bootstrap and are re-diffed by upgrade
+mode, and no sensor parses their new sections yet (the enforcement each
+section names is either an existing check or the section's own `manual:` row).
+## Surfaces
+
+- template
+- docs
+- AGENTS.md
+- scripts
+- .changeset
+
+## Retirements
+
+Strictly additive: the unit adds three template blocks and retires no
+surface. The computed inventory is the anti-divergence receipt:
+
+- `runner residual-classify --inventory --base main` prints one row per added
+  surface (the ROADMAP template's objectives/phases block, the two SPEC
+  templates' `Integration surfaces` and `Non-functional requirements`
+  sections); each is `consumed` by the unit's own acceptance rows and by the
+  bootstrap/upgrade prose that teaches them — no row lands in `orphan`.
+- Nothing can be removed: no existing section, template or narrative is
+  superseded (the flat roadmap table and both templates' existing sections
+  stay byte-stable outside the additions).
+
+## Non-goals
+
+- No per-project ladder content here: the charter's standing-requirements slot
+  owns the project list; this unit ships the section shape and its `manual:`
+  degraded default (the issue's own boundary).
+- No behavior change in any skill's prose: the lane's consumption of the new
+  sections is #743's successor unit, not this one.
+- No new carrier document, no artifact type, no skill rename: the sections live
+  inside the existing templates.
+- No retro-migration: in-flight units keep their current sections; only new
+  units cut from the updated templates adopt them.
+- No enforcement script written by this unit: every new section names an
+  enforcement that already exists (a census check, a validator, a gate) or a
+  declared `manual:` row; a new dedicated gate is a separate decision.
+- No stack or framework vocabulary in the row exemplars: surface/endpoint
+  verbs stay generic by design (the issue's non-negotiable 3).
+## Risk tier
+
+The unit's ceremony is proportional to risk, and the tier is **computed, never
+chosen**: `runner ceremony tier classify` reads the change's paths and
+contents and emits `passive | standard | high` (owner:
+`skills/execute-phase/references/risk-tiers.md`, block `risk-tier-verdict@1`).
+Copy the verdict below verbatim; a tier written from memory is not a tier.
+
+- **`passive`** — documentation, images, comments, prose with no executable
+  effect. This unit doc is **not created at all**: the readback lives in
+  `docs/passive/<id>.md` (block `passive-record@1`: id, tier, paths, readback,
+  gate), and the project's deterministic gate is the whole verification.
+- **`standard`** — the ceremony this document describes.
+- **`high`** — this document **plus** the named high-risk item from the
+  verdict's `signals[]`, quoted in `## Impact`, plus the full review pass.
+
+**Task Size = Understood + Contained risk + Resumable-from-diff.** File counts
+never decide.
+
+- **Tier** — `standard` · **Task Size** — `understood · contained · resumable (ceremony: unit-doc; verification: gates)`
+- **Named high-risk item** — `none — not a high-tier unit` (the classifier's one escalating path is `docs/workflow/SKILL_CONTEXT_BUDGETS.json`, the budgets manifest this unit's P5 re-pins only if the measured growth demands it)
+
+## Future
+
+Ideas the user deferred ("down the road I'd like…"), captured verbatim with a
+date and a status: `open`, `planned`, or `discarded <YYYY-MM-DD>`. This unit
+never implements, specs, or tasks a row here. Write `none` when nothing was
+deferred. Reviewed at unit close, on session resume, and whenever later work
+returns to the same area — each open row is then offered as
+plan-now / keep-deferred / discard. Deferred at the cut, dated and open:
+
+- *(open 2026-11-29)* A lane-side consumption step that turns the new
+  sections into review-pack reads (the issue routes it to #743's successor
+  unit; recorded here because this unit ships the sections it would read).
+
+## Future cost
+
+- A template section that promises enforcement binds every future section
+  author to the same rule: name the check or the `manual:` row in the
+  section's own prose (owner: `AGENTS.md` § Inviolable rules `IR11` — the
+  rule's one home; this unit records the instance, never a second copy).
+- The NFR ladder's charter coupling: a project that fills the standing-
+  requirements slot later gets the seeding for free, but the section's prose
+  must keep working when the slot answers `slot absent` — the degraded
+  default is standing behavior every future template edit preserves.
+- The flat roadmap table stays valid with the objectives/phases block empty:
+  every future template edit keeps the optional block optional (never
+  required by a validator the section does not declare).
+## Applicable tests
+
+The suites the change touches, run by the unit's own tasks:
+
+- `bun test scripts/unit-doc-contract.test.mjs` — the templates' re-cut shape
+  pin and the parity of both `template/` copies with their repo twins.
+- `bun test scripts/scaffold-guide.test.mjs` — the template guide's section
+  declarations (charter bounds, docs-site block, workflow conventions).
+- `bun test scripts/domain-separation.test.mjs` — `template/`'s purity sweep
+  (no source-repo citation in the exported scaffold).
+- `bun test scripts/review-loop-discipline.test.mjs` — the template guide's
+  charter-slot census (25 slots, unaffected but re-proven at the change).
+- `bun test scripts/normative-drift.test.mjs` — only if an inventory row
+  changes (this unit plans none; the suite is the recorded no-change
+  evidence).
+- `bun scripts/check-skill-context.mjs` (+ `--documents`) — the ceilings the
+  guide and templates sit inside.
+- `bun scripts/docs-generate.mjs --check` — the emitter's projection (the
+  roadmap tables the templates' sibling indexes).
+## Known pre-existing issues
+
+- **The host's embedding provider answers during the doc suites**, so
+  `cd packages/agentic-workflow && bun test` reports ~10 `test/doc.*` failures
+  at base (provenance: unit 743's `E8`/`E9`, the same host condition).
+  **does-not-affect** this unit: the diff touches no `src/doc/**` path, and
+  the suites the unit's tasks run are unaffected.
+- **`journal-carrier-check` is red on `main`** (the pre-743 malformed
+  fragment, provenance `eb9ba3f6f`; unit 743's `## Known pre-existing
+  issues` D2/D3). **does-not-affect** this unit's deliverable; it may surface
+  again in a full local-gate run recorded by this unit.
+- **The stale schema `dist/` after a worktree checkout** (this session hit
+  `Cannot find module '@gtrabanco/agentic-workflow-schema'` until
+  `bun install` + the schema build ran). **affects** this unit's local
+  evidence runs only — the root gate's `schema-build` step handles the same
+  rebuild.
+## Tasks
+
+- P1 — extend `template/docs/features/ROADMAP.md` with the optional
+  objectives/phases block: the arc shape (an objective, its criterion of
+  closure, the MVP marking, one row per phase with the theme and the scope it
+  owns) stated as template guidance, the flat feature table declared valid
+  with the block empty, and the section's enforcement named in its own prose
+  as a recorded human-review obligation (an arc nobody wrote is the honest
+  default, never a validator's failure), with the flat-table invariant proven
+  by the existing shape pin (validator: `bun test
+  scripts/unit-doc-contract.test.mjs` exits 0 with the templates' re-cut
+  shape intact)
+  (Implements: S2)
+  - Relevant files: template/docs/features/ROADMAP.md
+- P2 — extend the two exported SPEC templates with the `Integration surfaces`
+  section: one row per surface/endpoint/data consumer the unit must deliver
+  (linked / routed / enabled / imported / registered), an explicit `n/a`
+  escape as a documented first-class value, and the enforcement named in the
+  section's prose — the template's own `## Surfaces` census discipline (owner:
+  the declared-convention rule `AGENTS.md` § Inviolable rules `IR11` cites)
+  applied to wiring: a row delivered but never wired is what the review pack's
+  completeness axes already read (validator: `bun test
+  scripts/unit-doc-contract.test.mjs` exits 0 with both templates'
+  re-cut shape intact)
+  (Implements: S3)
+  - Relevant files: template/docs/features/_TEMPLATE/SPEC.md,
+    template/docs/fix/_TEMPLATE/SPEC.md
+- P3 — extend the same two SPEC templates with the `Non-functional
+  requirements` section: a per-surface inheritance list (a11y,
+  security-by-default, error states, observability, i18n-and-copy, plus the
+  platform-native equivalents a firmware-class project names), every row
+  `n/a`-able, seeded from the project's standing-requirements slot by
+  reference (never copied), degrading to a recorded human-review obligation
+  when the slot answers `slot absent` (validator: `bun test
+  scripts/unit-doc-contract.test.mjs` exits 0 with the section order
+  preserved)
+  (Implements: S4)
+  - Relevant files: template/docs/features/_TEMPLATE/SPEC.md,
+    template/docs/fix/_TEMPLATE/SPEC.md
+- P4 — document the upgrade story: one sentence in
+  `skills/init-workspace/references/UPGRADE.md` step 2 naming the three new
+  template blocks as additive seeds for an install that predates them, with
+  `runner scaffold-contract check`'s `MISMATCH` rows as the named repair
+  block for a tailored template (validator: `rg -n 'Integration surfaces'
+  skills/init-workspace/references/UPGRADE.md` matches)
+  (Implements: S2, S3, S4)
+  - Relevant files: skills/init-workspace/references/UPGRADE.md
+- P5 — close the unit: the acceptance runs, the roadmap projection
+  (`bun scripts/docs-generate.mjs`), the changeset, and the budget sweep with
+  any re-base the measured growth needs (validator: `bun
+  scripts/check-skill-context.mjs --documents` exits 0 — re-basing the
+  `AGENTS.md` ceilings first if the measured growth exceeds the declared
+  zero-headroom, with the growth source named; `bun test
+  scripts/normative-drift.test.mjs` exits 0 — the no-change evidence if no
+  inventory row lands)
+  (Implements: S1, S2, S3, S4)
+  - Relevant files: docs/workflow/SKILL_CONTEXT_BUDGETS.json, AGENTS.md,
+    .changeset/744-definition-templates.md, docs/ROADMAP.md,
+    docs/features/744-definition-templates/SPEC.md
+### Planning evidence
+
+One row per Engineering claim this change rests on
+(`id | authority-kind | claim | source | freshness | affected-decision-or-obligation`).
+
+| id | authority-kind | claim | source | freshness | affected-decision-or-obligation |
+|---|---|---|---|---|---|
+| PE-001 | code-read | `scaffold-contract check` reads only the two exported unit-doc templates' section contract, so adding non-required sections to them cannot flip the check | `packages/agentic-workflow/src/runner/sensors/scaffold-contract.mjs` (`TEMPLATE_SURFACES`, the section loop) | base `a1f076c64` | O1, O2, O3 |
+| PE-002 | command | the two exported templates are `MATCH` at the base, so the additions must keep them contract-clean | `bun packages/agentic-workflow/bin/agentic-workflow.mjs scaffold-contract check` → `verdict SCAFFOLD OK` | base `a1f076c64` | O1, O2, O3 |
+| PE-003 | code-read | the re-cut shape's required sections are the 11 `UNIT_DOC_SPEC_REF_SECTIONS`; extra sections are tolerated extras (precedent: `## Surfaces`, `## Risk tier`), so the new sections need no schema change | `packages/agentic-workflow-schema/src/pre-execution.ts` (`UNIT_DOC_SPEC_REF_SECTIONS`; `unitFacts` reads only named sections) | base `a1f076c64` | O1 |
+| PE-004 | code-read | the unit doc contract suite refuses a legacy-only section (`Acceptance criteria`) in a template — the templates must not gain one | `scripts/unit-doc-contract.test.mjs` (#332 legacy-only loop) | base `a1f076c64` | O1, O2, O3 |
+| PE-005 | command | the schema contract cell is already open (it reads declared-only keys), so a closed-vocabulary surface reads nothing new | `python3 -c json.load` over `docs/workflow/SKILL_CONTEXT_BUDGETS.json` → no template key declared | base `a1f076c64` | O5 |
+| PE-006 | code-read | the issue templates (`template/.github/ISSUE_TEMPLATE/`) carry no prose to mirror — the census discipline lands in the unit-doc templates alone | `ls template/.github/ISSUE_TEMPLATE/` | base `a1f076c64` | O2, O3 |
+| PE-007 | code-read | `single-repo-leaks` classifies the seeded `## Surfaces` template as declared-convention — the same class covers the new sections' citations of their checks | `docs/fix/717-audit-single-repo-leaks/census.md` (C5 row) | base `a1f076c64` | O2, O3 |
+| PE-008 | code-read | the batch-scheduler suite pins the templates' `## Surfaces` section shape (template body list, `surface-unknown`, owner cite) — new sections must not displace it | `scripts/batch-scheduler.test.mjs` (T1) | base `a1f076c64` | O1, O2 |
+| PE-009 | command | `AGENTS.md` sits exactly at its declared ceilings (794/794 lines, 242/242 machine, 552/552 prose, 17504/17504 est) — zero headroom, so any inventory growth needs a declared re-base | `bun packages/agentic-workflow/bin/agentic-workflow.mjs skill-context --documents`; `docs/workflow/SKILL_CONTEXT_BUDGETS.json` (`documents.files["AGENTS.md"]`) | base `a1f076c64` | O5 |
+| PE-010 | code-read | the drift suite resolves a `normative-surfaces@1` row by the file existing and carrying the declared block marker — this unit plans no new block, so no row lands and the suite is the no-change evidence | `scripts/normative-drift.test.mjs` (row resolution); `AGENTS.md` § normative-surfaces | base `a1f076c64` | O5 |
+| PE-011 | code-read | the docs-generate emitter reads `docs/ROADMAP.md` and the unit docs, never `template/docs/features/ROADMAP.md` — the ROADMAP template change cannot stale the projection | `packages/agentic-workflow/src/docs-generate/index.mjs` (`collectSources`, `ROADMAP_DOCUMENT`) | base `a1f076c64` | O4 |
+| PE-012 | code-read | the charter census law ("the charter is this section plus the registered docs") is stated in the guide's own charter section; a new template charter section is charter-layer content, not a second census subject | `AGENTS.md` § Project charter (Content rule) | base `a1f076c64` | O6 |
+| PE-013 | code-read | the review-loop discipline suite pins the template charter's 25 slots and its non-charter stub — the new sections land outside `## Project charter` and move no slot | `scripts/review-loop-discipline.test.mjs` (charterAt bounds, `rawHits.length === 25`) | base `a1f076c64` | O6 |
+| PE-014 | code-read | `template/AGENTS.md` sits after `## Project charter` and the guide's section list is otherwise unpinned by tests — a `## Phases`/`## Roots`-shaped charter addition lands after the charter section without breaking a declared order | `rg -n '^## ' template/AGENTS.md`; `scripts/scaffold-guide.test.mjs` (declared sections only) | base `a1f076c64` | O6 |
+
+### Obligations
+
+One row per normative behaviour, compatibility invariant, affected use case,
+and required failure state (`obligation-id | authority-source |
+affected-use-case-or-invariant | phase | task | implementation-owner |
+validator | required-evidence | status`).
+
+| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
+|---|---|---|---|---|---|---|---|---|
+| O1 | S2, PE-001, PE-002, PE-003, PE-004 | the ROADMAP template gains the optional objectives/phases block while the flat single-table shape stays valid and the exported templates stay contract-clean (`MATCH`) | P1 | P1 | `template/docs/features/ROADMAP.md` | `bun test scripts/unit-doc-contract.test.mjs` exits 0 and `bun packages/agentic-workflow/bin/agentic-workflow.mjs scaffold-contract check` prints `verdict SCAFFOLD OK` | `E` row for each run | planned |
+| O2 | S3, PE-006, PE-007, PE-008 | both SPEC templates carry `Integration surfaces` with the `n/a` escape declared first-class and the enforcement named in the section's prose — no stack vocabulary in the exemplar rows | P2 | P2 | `template/docs/features/_TEMPLATE/SPEC.md`, `template/docs/fix/_TEMPLATE/SPEC.md` | `bun test scripts/unit-doc-contract.test.mjs` exits 0; `bun test scripts/domain-separation.test.mjs` exits 0; `bun test scripts/batch-scheduler.test.mjs` exits 0 (the `## Surfaces` pin unaffected) | `E` row per run | planned |
+| O3 | S4, PE-001, PE-002 | both SPEC templates carry `Non-functional requirements` seeded from the charter's standing-requirements slot by reference, `n/a`-able per row, degrading to a recorded `manual:` obligation when the slot is absent | P3 | P3 | `template/docs/features/_TEMPLATE/SPEC.md`, `template/docs/fix/_TEMPLATE/SPEC.md` | `bun test scripts/unit-doc-contract.test.mjs` exits 0 and `bun test scripts/scaffold-guide.test.mjs` exits 0 | `E` row per run | planned |
+| O4 | S1, S2, PE-011 | the generated projection stays current with no emitter change: the ROADMAP template is not an emitter source | P5 | P5 | this unit doc | `bun scripts/docs-generate.mjs --check` exits 0 | `G` row with the exit code | planned |
+| O5 | S1, PE-005, PE-009, PE-010 | the budget sweep stays green at the measured growth: no inventory row lands (the schema cell reads declared-only keys and no new block is published), and the guide's zero-headroom ceilings are re-based only if the measured growth exceeds them, with the source named | P5 | P5 | `docs/workflow/SKILL_CONTEXT_BUDGETS.json`, `AGENTS.md` | `bun scripts/check-skill-context.mjs --documents` exits 0; `bun test scripts/normative-drift.test.mjs` exits 0 (the no-change evidence) | `G`/`E` rows with each exit code | planned |
+| O6 | S1, PE-012, PE-013, PE-014 | the template guide's charter section stays bounded and its 25-slot census unaffected: any objectives/phases structure lands outside `## Project charter` and the charter-census suite re-proves green | P1 | P1 | `template/AGENTS.md` (if touched), `scripts/review-loop-discipline.test.mjs` | `bun test scripts/review-loop-discipline.test.mjs` exits 0 with the slot count unchanged; `bun test scripts/scaffold-guide.test.mjs` exits 0 | `E` row per run | planned |
+
+## Triaged steps
+
+Recorded verbatim from `runner unit-route --triage 744-definition-templates`
+at the cut (the block the lane never re-derives or reorders; the relay seam's
+question is answered inline below):
+
+```text
+TRIAGE — 744-definition-templates (feature)
+Steps: implement, evidence
+Tiers: implement: cheap, evidence: strong
+Skipped: research: trivial scope, design: trivial scope, plan: trivial scope, tests: trivial scope, review: trivial scope, docs: trivial scope, release: small scope
+Budget: strong
+relay: bootstrap-needed — no packet at .pi-web/relays/744-definition-templates
+relay-seam: ask (relay.seam; absent = ask) — the question stays open
+relay-next: create .pi-web/relays/744-definition-templates/ (charter → docs/features/744-definition-templates/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 744-definition-templates P1` · STOP for the answer · on "relay" set `State: Active` in .pi-web/relays/744-definition-templates/status.md then dispatch_relay(packet: ".pi-web/relays/744-definition-templates", leg: "1") as the final action · legs: 2 = 1 phases + 1 coherence review
+```
+
+The owner answered the relay-seam question inline: the unit runs inline as one
+execution hand-off (`/execute-phase 744-definition-templates P1`), no Relay
+legs — a two-template prose change gains nothing from leg isolation, and the
+`relay.seam` config key stays absent (`ask` was answered by the owner in the
+conductor session).
+
+## Findings
+
+OPEN rows only: a row a review persisted as fix-now work and no fold has closed
+yet. A folded row leaves this table and becomes a `## Log` line. Rows are appended
+by `review-change` and `triage-issue` — the writers the `review-findings` truth
+class of the ownership map (`skills/pre-execution-review/references/LEDGERS.md`)
+declares; this section is that ledger's collapsed carrier, never a second ledger,
+and no other writer touches it.
+
+The carrier grammar (`findings-table@1`): the OPEN rows only, appended by
+`review-change` and `triage-issue`. A folded row leaves the table and becomes a
+`## Log` line, so this table never grows a history column.
+
+```text
+findings-table@1
+column | shape | what it holds
+id | F<n> | the stable finding id a fold and a log line cite
+target | S<n> · <file>:<line> | the requirement or the location the finding names
+axis | <axis> | the review axis that found it
+severity | BLOCKER \| CRITICAL \| WARNING \| SUGGESTION | the published ladder (meanings owned by `skills/review-implementation/references/CLASSIFY.md` §Severity ladder): `BLOCKER` requires a reproducer and is never a conversion target
+impact | blocking \| docs-only \| report-only | whether the finding affects behaviour, only documents, or nothing that blocks: `blocking`/`docs-only` for a `BLOCKER`, and `report-only` for a pre-existing advisory, which never earns a correction round
+class | product \| plan \| source \| environment \| runtime \| workflow | the owner that repairs it; `workflow` names the workflow's own scaffold, gate or carrier and is `report-only`, routed upstream (issue #698)
+route | fold \| replan-in-unit \| decision-required \| product owner — … \| <free prose> | where the row goes; the router reads this column's head first (`agentic-workflow unit-route`), and `class` names the owner that repairs it
+```
+
+| id | S# / file:line | axis | severity | impact | class | route |
+|---|---|---|---|---|---|---|
+
+## Log
+
+Append-only. `L1` is the request verbatim; every later line carries one kind
+token from the closed set in `log-kind@1` below — a request or correction
+(a verbatim quote), an evidence run, a gate run, a folded finding, an owner
+decision, a phase's progress, a review run, a finding's verification. The
+review mark and the finding signatures that used to be rows in
+`review-findings.md` are `R` and `V` lines here (#308 §Scope 3), so a migrated
+unit's whole receipt history is one section. A correction never edits an earlier line: it
+appends. Evidence and gate lines carry the command and its exit code, so a
+reviewer re-runs a line instead of trusting a table.
+
+```text
+log-kind@1
+kind | token | what the line records
+L | L<n> | the request or a correction, quoting the requester verbatim
+E | E<n> | an evidence run — the command, its exit code and its output
+G | G<n> | a gate run — the command and its exit code
+F | F<n> | a folded finding — the fold commit and what was verified
+D | D<n> | an owner decision — the authority and what was decided
+P | P<n> | a phase's progress — what was done and the commit
+R | R<n> | a review run — `HEAD <sha>`, the verdict, the cycle and the gate exit
+V | V<n> | a finding's verification — the row it signs, the recheck and its result
+```
+
+- **L1** — 2026-11-29, the request, verbatim:
+  ```
+  --from-issue #744
+  ```
+  The invocation's issue body (read through `runner forge-read issue 744`)
+  freezes `S2`–`S4`; its acceptance criteria, in-scope list and
+  non-negotiables are carried into the obligations and tasks above.
+- **D1** — 2026-11-29, owner answer (the relay seam): the unit runs inline —
+  one execution hand-off, no Relay legs; the packet directory is not seeded
+  and `relay.seam` stays absent.
+
+## Next
+
+`/execute-phase 744-definition-templates P1` (tier: cheap) — run phase P1; the
+lane resumes after the last phase.
+
+## References
+
+Issues, roadmap rows, related material. The PR closes absorbed issues via `Closes #N`.
+
+- Issue [#744](https://github.com/gtrabanco/agentic-workflow/issues/744) — `feature`, OPEN at the cut.
+- Issue [#743](https://github.com/gtrabanco/agentic-workflow/issues/743) — the charter's standing-requirements slot the NFR ladder seeds from (soft dependency).
+- [#716](https://github.com/gtrabanco/agentic-workflow/issues/716) / [#717](https://github.com/gtrabanco/agentic-workflow/issues/717) — the declared-convention census discipline the sections' enforcement citations obey.
+- `skills/unit-lane/references/PLAN.md` — the plan step this section carries (fused design/plan pass at the `standard` tier).
