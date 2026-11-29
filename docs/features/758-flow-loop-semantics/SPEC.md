@@ -89,7 +89,9 @@ The unit's ceremony is proportional to risk, and the tier is **computed, never c
 
 Ideas the user deferred ("down the road I'd like…"), captured verbatim with a date and a status.
 
-- The follow-up unit that implements the decided loop policy (open, pending #758 decision).
+- The follow-up unit that implements the decided loop policy (**planned now — registered on the owner's explicit request 2026-11-29**; the decision D3 names the per-mode contract its SPEC derives ACs from).
+
+**Resolved 2026-11-29:** the open row is planned now per the owner's confirmation of option (c); no other open rows.
 
 ## Future cost
 
@@ -104,6 +106,36 @@ The tests this unit will run (triage-decided).
 - If status quo: no test change needed
 - If loop policy: all test suites pass for the new contract (to be defined in follow-up unit)
 - Rendered-facts integrity: no normative-surface row regresses
+
+## Design analysis (P1 + P2 — fused, activity-fusion@1)
+
+**Sources:** the driver's own code (`packages/agentic-workflow/src/runner/flow.mjs` — `decideStop`, `composeSession`, `decideFlow`), `flow-stop-rules@1` and `flow-session-modes@1` (`docs/workflow/LIFECYCLE.md`), and #669's recorded boundaries (SPEC + owner comments).
+
+### The three options
+
+**Option (a) — status quo: one catalog step per invocation.** The driver never chains two steps; every turn is sense → decide → hand off one step. Turn-boundary discipline is maximal (a fresh model turn per judgment step, review hygiene untouched); the owner pays one invocation per step for the whole unit's life. The #669 horizon — the more automatic `/flow`, clean-session chaining to save tokens — stays unmet; `/draft` is the only automatic stop the owner needs.
+
+**Option (b) — an explicit `--loop` flag with per-session-mode bounds.** The same stepping by default, but `--loop` lets one invocation continue handing steps until a session-mode boundary. Pros: explicit opt-in keeps the default conservative and preserves today's contract for every unit that does not pass the flag. Cons: a second knob beside `--yes`/`--stop-after`/`--record` on a surface the #669 design deliberately kept small; the session mode is *already recorded* in the unit's `decisions.md` by `--record`, so an operator flag re-decides by keyboard what the composition table decides from evidence — the exact "mode is never a keyboard choice" rule `flow-session-modes@1` declares. The flag also has to re-derive the same bounds the mode already names, so it is a duplicate authority over the same fact.
+
+**Option (c) — session-mode composition decides.** The loop policy is coupled to the session mode the unit already composes from its recorded tier and size:
+
+- `single-session` (size trivial/xs/small) — `/flow` auto-continues handing steps until a stop rule, a `needs-input` halt, or an error. No flag.
+- `phase-per-turn` (tier `high`, or any unit not covered by another row) — stops at the hand-off after each phase; the owner re-invokes (today's behavior).
+- `orchestrate` (size large/xlarge) — stops at the hand-off after each step; re-invoke.
+- `relay` — stops at the hand-off; the Relay packet manages continuity.
+
+Pros: the decision substrate is the table that already exists (`composeSession` in the driver reads exactly these rows); no new flag, no second authority; the owner's #669 vision lands where it is cheap and safe (small units, which are the bulk of daily work) while the review-hygiene boundaries stay untouched exactly where they were engineered to bite. Cons: the policy becomes implicit (a unit's mode, not an operator gesture, decides how far a run goes) — mitigated by `--record` writing the mode into the unit's ledger before execution and by the approval block already printing `session:`; and the auto-continue path must still honor every existing stop (`explicit`, `tier-high`, `decision-required`, `needs-input`, error).
+
+### The analysis against #669's four boundaries
+
+- **Turn-commit discipline for judgment steps (one step per turn-commit).** (a) is the native contract. (b) under `--loop` and (c) under `single-session` both cross turn boundaries within one invocation — but the discipline's unit is the *turn-commit*, and the driver hands each step its own bounded read set and receipt regardless; the risk to bound is review freshness, covered below. Neither (b) nor (c) lets the driver run two steps of different kinds without a fresh sense between them: the loop re-senses after every step, so a stale route can never be acted on.
+- **Execution phases routed across turn boundaries.** In all options, `implement`/`tests` steps stay the router's own per-phase command; none of the options moves execution into the driver. (c)'s auto-continue ends at the phase hand-off boundary for every mode above `single-session`; for `single-session` units the execution phases are the small, low-risk units whose per-phase ceremony the catalog already skips — the boundary the option removes is the one whose review value was already paid for by the tier, not the size.
+- **Relay/orchestrate seams.** (c) leaves both unchanged by construction: the Relay packet owns continuity and orchestrate mode dispatches phases itself, so neither gains an auto-continue the packet did not plan. Option (b) would have had to exclude both modes from `--loop` explicitly; (c) gets the exclusion from the table for free.
+- **Token savings (#669's horizon).** (a) spends one owner invocation per step. (b) saves them when remembered. (c) saves them on every small unit without the owner remembering a flag — the daily UX gap the issue names is closed for the common case.
+
+### The decision (owner-confirmed 2026-11-29)
+
+**Option (c).** Recorded as D3 below. The follow-up implementation unit derives its acceptance criteria mechanically from this per-mode contract and owns the code, the table rows, the normative-surfaces row move and the budgets — this unit records only the decision and its justification.
 
 ## Known pre-existing issues
 
@@ -139,6 +171,20 @@ One row per normative behaviour, compatibility invariant, affected use case, and
 
 > Paste the `## Triaged steps` block from `runner unit-route --triage <slug>` here verbatim. This block is the machine's authoritative step list; the lane never re-derives or reorders it (owner: `skills/unit-lane/SKILL.md` §Turn contract).
 
+## Evidence
+
+- **Memory probe — 2026-11-29:** `runner memory probe` → **degraded** — `session-ambiguity · failed:doctor-error · sync_target_closed_space: 20 finding(s) detected.`; all other checks ok (engram 3.7.2). Recorded as pending, work continues.
+
+## Triaged steps
+
+```text
+TRIAGE — 758 (feature)
+Steps: research, design, plan, implement, tests, evidence, review, docs, release
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap, release: strong
+Skipped: none
+Budget: strong
+```
+
 ## Findings
 
 OPEN rows only: a row a review persisted as fix-now work and no fold has closed yet.
@@ -167,10 +213,13 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   ```
   DECISION: /flow loop semantics — one step per invocation vs. driven sequences per session mode
   ```
+- **D1** — 2026-11-28T22:56Z — authority: owner, triage session (journal fragment committed as `365e6a6a1`, reflected in `docs/LOGS.md` line "#758 (loop semantics)") — owner decided option **(c) session-mode-driven auto-continue**: single-session units flow to done, phase-per-turn/orchestrate/relay stop at the hand-off. Owner labeled `human-revision-needed` the same minute (confirm-with-hold); the hold was lifted 2026-11-29 by the owner confirming (c) in this session.
+- **D2** — 2026-11-28T15:01Z — authority: owner, entry-point session (`docs/LOGS.md`) — all three doors stay: `/flow` and `/draft` user-facing, `/unit-lane` internal conductor + portable SKILL.md (#757 owns the doc demotion). Boundary input for the design step: no entry point is retired by the loop decision.
+- **D3** — 2026-11-29 — authority: owner, confirmed in this session ("confirmo c") after the review hold of 2026-11-28 was lifted — loop policy = option (c), session-mode-driven auto-continue: `single-session` auto-continues until a stop rule / `needs-input` / error; `phase-per-turn` and `orchestrate` stop at the hand-off as today; `relay` unchanged (the packet owns continuity). The per-option analysis is §Design analysis; the implementation unit derives its ACs from this contract.
 
 ## Next
 
-The single next action: run triage and begin P1 (document the three options).
+The single next action: evidence + review, then docs and release.
 
 ## References
 
@@ -179,3 +228,4 @@ The single next action: run triage and begin P1 (document the three options).
 - #669 — deterministic lane driver (parent, S2/D7/D12)
 - #757 — /flow bootstrap from issue (related, soft order)
 - #680 — relay closeout receipt orphan (related: Relay/orchestrate seams)
+- Follow-up unit (S3): the implementation unit for option (c) — to be opened as its own tracked issue when this unit closes (registered on the owner's explicit request 2026-11-29)
