@@ -196,9 +196,21 @@ and the package's own `bun test`.
 
 ## Known pre-existing issues
 
-- `<nothing observed at the cut>` — `git status --short` was clean and
-  `cd packages/agentic-workflow && bun test test/charter.test.mjs` passed 25/25
-  at `be3d8695f`. **does-not-affect** this unit.
+- **A journal fragment merged before this unit is not newline-terminated**, so
+  `charter`'s own gate step `journal-carrier-check` is red on `main`:
+  `bun packages/agentic-workflow/bin/agentic-workflow.mjs journal aggregate --check`
+  refuses `.agentic-workflow/journal/20261128T234521Z-main-narrative-01a22483-bad0-7109-a4d3-d7f45db532f8.md`
+  ("is not a newline-terminated entry block"). Provenance `eb9ba3f6f` (on
+  `main`, before this branch). **does-not-affect** this unit's deliverable: the
+  carrier is aggregator-owned and this unit writes no fragment until its own
+  `journal write`; the one-line repair (the missing trailing newline) is the
+  owner's call, recorded as `D2`.
+- **Ten `doc` suites assert a provider-less environment** (an embeddings key is
+  configured on this host), so `cd packages/agentic-workflow && bun test` reports
+  1622 pass / 10 fail with every failure in `test/doc.*` — e.g.
+  `deepStrictEqual(env.degradations, ["unavailable-embeddings-not-configured"])`
+  where the host's provider answered instead. **does-not-affect** this unit: the
+  diff touches no `src/doc/**` or schema path (evidence in `E8`).
 
 ## Tasks
 
@@ -283,16 +295,16 @@ phase | task | implementation-owner | validator | required-evidence | status`).
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| O1 | S8, PE-011 | `charter state --slots "<key>,<key>"` reports one row per requested key in the requested order as `filled`, `placeholder` or `slot absent` | P2 | P2 | `packages/agentic-workflow/src/charter/interview.mjs` | `cd packages/agentic-workflow && bun test test/charter.test.mjs` exits 0 with the named-slot cases | suite run line in `## Log` (`E` row) | planned |
-| O2 | S8 | a degraded read exits 1 and names the state, a fully filled read exits 0 — never a silent skip | P2 | P2 | same | same suite exits 0 with the exit-contract cases | `E` row with the observed exit codes | planned |
-| O3 | S4, S5 | a `defaults` entry shaped `none — <why>` is never stamped as an assumption: the slot reports `unanswered` and the guide stays byte-identical | P3 | P3 | same | same suite exits 0 with the no-default landing case | `E` row naming the case and the byte-identical compare | planned |
-| O4 | S4, S7, PE-001 | a filled slot is overwritten only when the payload lists it in `replace`; every other filled slot stays `kept` | P3 | P3 | same | same suite exits 0 with the `kept` and `replaced` cases | `E` row | planned |
-| O5 | S5 | `replace` naming a key with no matching answer, or a key the guide does not carry, is refused with exit 2 before any byte moves | P3 | P3 | same | same suite exits 0 with the two refusal cases | `E` row with the refusal text | planned |
-| O6 | S6, PE-002, PE-003 | `charter check` accepts `none — <why>` and refuses a bare `none`, and both shipped rows carry two toggled behaviours, an ask condition and a source | P3 | P3 | same + `skills/init-workspace/references/ENGINEERING_INTERVIEW.md` | `bun packages/agentic-workflow/bin/agentic-workflow.mjs charter check --guide template/AGENTS.md --bank skills/init-workspace/references/ENGINEERING_INTERVIEW.md` exits 0; the suite's bare-`none` fixture exits 1 | `E` rows for both runs | planned |
-| O7 | S2, S3, S6, PE-004, PE-010 | the shipped bank carries `OBJ-06`/`OBJ-07` and the template guide carries both slots, so no answer has nowhere to go | P4 | P4 | `skills/init-workspace/references/ENGINEERING_INTERVIEW.md`, `template/AGENTS.md` | the same `charter check` exits 0 with 20 rows and the shipped-pin cases exit 0 | `E` row with the row and slot counts | planned |
-| O8 | S8, PE-005 | a lane reads both slots through the documented command and records a degraded read (`slot absent` / `placeholder`) instead of inventing a value | P5 | P5 | `skills/unit-lane/references/DESIGN.md` | `rg -n "charter state --guide AGENTS.md --slots" skills/unit-lane/references/DESIGN.md` matches, and the command exits 1 printing `slot absent` on this repository | `E` row with the command output | planned |
-| O9 | S9, PE-006, PE-007, PE-008, PE-009 | every gate the change touches is green in the same change, with the re-pins the growth spends: `--skill unit-lane`, `--documents`, `normative-drift`, `docs-generate --check`, the package suite and the root gate | P6 | P6 | `docs/workflow/SKILL_CONTEXT_BUDGETS.json`, `AGENTS.md`, the unit doc | `bun scripts/check-skill-context.mjs --documents` exits 0; `bun scripts/normative-drift.test.mjs` exits 0; `bun scripts/docs-generate.mjs --check` exits 0; `bun scripts/local-gate.mjs` exits 0 | `G` rows with each exit code | planned |
-| O10 | S5, PE-012 | this repository's own two slots stay unanswered and the degradation is recorded rather than invented (`IR10`) | P7 | P7 | this unit doc | `bun packages/agentic-workflow/bin/agentic-workflow.mjs charter state --guide AGENTS.md --slots "Active objective,Standing requirements"` exits 1 printing `slot absent` for both | `E` row with the command output | planned |
+| O1 | S8, PE-011 | `charter state --slots "<key>,<key>"` reports one row per requested key in the requested order as `filled`, `placeholder` or `slot absent` | P2 | P2 | `packages/agentic-workflow/src/charter/interview.mjs` | `cd packages/agentic-workflow && bun test test/charter.test.mjs` exits 0 with the named-slot cases | suite run line in `## Log` (`E` row) | verified |
+| O2 | S8 | a degraded read exits 1 and names the state, a fully filled read exits 0 — never a silent skip | P2 | P2 | same | same suite exits 0 with the exit-contract cases | `E` row with the observed exit codes | verified |
+| O3 | S4, S5 | a `defaults` entry shaped `none — <why>` is never stamped as an assumption: the slot reports `unanswered` and the guide stays byte-identical | P3 | P3 | same | same suite exits 0 with the no-default landing case | `E` row naming the case and the byte-identical compare | verified |
+| O4 | S4, S7, PE-001 | a filled slot is overwritten only when the payload lists it in `replace`; every other filled slot stays `kept` | P3 | P3 | same | same suite exits 0 with the `kept` and `replaced` cases | `E` row | verified |
+| O5 | S5 | `replace` naming a key with no matching answer, or a key the guide does not carry, is refused with exit 2 before any byte moves | P3 | P3 | same | same suite exits 0 with the two refusal cases | `E` row with the refusal text | verified |
+| O6 | S6, PE-002, PE-003 | `charter check` accepts `none — <why>` and refuses a bare `none`, and both shipped rows carry two toggled behaviours, an ask condition and a source | P3 | P3 | same + `skills/init-workspace/references/ENGINEERING_INTERVIEW.md` | `bun packages/agentic-workflow/bin/agentic-workflow.mjs charter check --guide template/AGENTS.md --bank skills/init-workspace/references/ENGINEERING_INTERVIEW.md` exits 0; the suite's bare-`none` fixture exits 1 | `E` rows for both runs | verified |
+| O7 | S2, S3, S6, PE-004, PE-010 | the shipped bank carries `OBJ-06`/`OBJ-07` and the template guide carries both slots, so no answer has nowhere to go | P4 | P4 | `skills/init-workspace/references/ENGINEERING_INTERVIEW.md`, `template/AGENTS.md` | the same `charter check` exits 0 with 20 rows and the shipped-pin cases exit 0 | `E` row with the row and slot counts | verified |
+| O8 | S8, PE-005 | a lane reads both slots through the documented command and records a degraded read (`slot absent` / `placeholder`) instead of inventing a value | P5 | P5 | `skills/unit-lane/references/DESIGN.md` | `rg -n "charter state --guide AGENTS.md --slots" skills/unit-lane/references/DESIGN.md` matches, and the command exits 1 printing `slot absent` on this repository | `E` row with the command output | verified |
+| O9 | S9, PE-006, PE-007, PE-008, PE-009 | every gate the change touches is green in the same change, with the re-pins the growth spends: `--skill unit-lane`, `--documents`, `normative-drift`, `docs-generate --check`, the package suite and the root gate | P6 | P6 | `docs/workflow/SKILL_CONTEXT_BUDGETS.json`, `AGENTS.md`, the unit doc | `bun scripts/check-skill-context.mjs --documents` exits 0; `bun scripts/normative-drift.test.mjs` exits 0; `bun scripts/docs-generate.mjs --check` exits 0; `bun scripts/local-gate.mjs` exits 0 | `G` rows with each exit code | in-progress |
+| O10 | S5, PE-012 | this repository's own two slots stay unanswered and the degradation is recorded rather than invented (`IR10`) | P7 | P7 | this unit doc | `bun packages/agentic-workflow/bin/agentic-workflow.mjs charter state --guide AGENTS.md --slots "Active objective,Standing requirements"` exits 1 printing `slot absent` for both | `E` row with the command output | verified |
 
 ## Triaged steps
 
@@ -324,10 +336,51 @@ Tasks table, and `evidence`/`docs` run inside P7.
   Apply to this repository: issue #743
   ```
   The issue's own asks are frozen as `S2`–`S10` in `## Specs`.
+- **L2** — 2026-11-28, the local workflow the owner supplied, verbatim (its
+  operative clauses for this unit):
+  ```
+  Work inline — never run this repo's own machinery on its own surgery
+  No `review-change`, no `audit-pr`, no fold cycle, no self-granted gate exceptions on this change.
+  ```
+- **D1** — 2026-11-28, owner decision (the instruction's §3/§5): the unit is
+  applied inline against the frozen ledgers above; the repository runs none of
+  its own review machinery on this change, and the owner is the external
+  verifier. `unit-lane`'s catalog was read, not driven.
+- **D2** — 2026-11-28, unit decision: this repository (`IR10`) declares neither
+  project-level slot, and the unit does **not** invent one — the lane read
+  reports `slot absent` on the root guide (evidence `E3`) until the owner lands
+  a value. The pre-existing malformed journal fragment on `main` is recorded and
+  left to the owner rather than repaired inside this unit (it is an
+  aggregator-owned carrier; see `## Known pre-existing issues`).
+- **P1** — 2026-11-28 10:12, the RED cases land first (`61ce3b013`); the suite
+  failed on the missing `SLOT_STATES` export, which is the red-first receipt for
+  the mechanic below. Then the implementation: `state --slots` + the
+  `slot absent` state (`5a7be71f2`), the `none — <why>` landing and the
+  `replace` list (`5a7be71f2`, refined at `5d9109a4c` so an undeclared re-answer
+  leaves the parsed payload byte-identical).
+- **P2** — 2026-11-28 10:40, the bank rows and the template slots (`9c4c3ca5f`):
+  `OBJ-06`/`OBJ-07` with `none — asking`, the two charter slots, and the
+  bootstrap/upgrade prose. `charter check` answers 20 rows / 25 slots.
+- **P3** — 2026-11-28 11:05, the lane read and its ceiling (`58ff9dd3d`),
+  the machine contract (`d78c2d8d8`), and the inventory row that binds it
+  (`32d68a170`).
+- **E1** — 2026-11-28, `cd packages/agentic-workflow && bun test test/charter.test.mjs` · exit 0 · `37 pass / 0 fail` (25 before this unit; the 12 new cases are listed in §7–§9 of the suite).
+- **E2** — 2026-11-28, `bun packages/agentic-workflow/bin/agentic-workflow.mjs charter check --guide template/AGENTS.md --bank skills/init-workspace/references/ENGINEERING_INTERVIEW.md` · exit 0 · `CHARTER CHECK PASS — … · 20 row(s) · 25 slot(s)`.
+- **E3** — 2026-11-28, `bun packages/agentic-workflow/bin/agentic-workflow.mjs charter state --guide AGENTS.md --slots "Active objective,Standing requirements"` · exit 1 · `- Active objective: slot absent` and `- Standing requirements: slot absent`; the same read against `template/AGENTS.md` exits 1 with `placeholder` for both (the upgrade case).
+- **E4** — 2026-11-28, scratch landing matrix (`mktemp -d /tmp/aw743.XXXXXX`, removed): `charter land · written 1 · kept 2 · replaced 1 · assumed 0 · unanswered 1` — a filled slot answered but unlisted stays `kept`, `replace` overwrites exactly the named one, a `none — asking` default stays `unanswered` with its placeholder byte-identical, and a second identical run writes nothing (`diff -q` clean).
+- **E5** — 2026-11-28, `bun scripts/check-skill-context.mjs` · exit 0 · `PASS context budgets: 33 skills`; `--routes` · exit 0 · `PASS route budgets: 14 routes`; `--documents` · exit 0 · `PASS context documents: 8 budgeted documents` (AGENTS.md 794/242, GATE_INVENTORY.md 196/101, the two exact re-pins).
+- **E6** — 2026-11-28, the touched root suites: `bun test scripts/normative-drift.test.mjs` 24 pass · `scripts/prose-gate-inventory.test.mjs` 22 pass · `scripts/guide-split.test.mjs` 17 pass · `scripts/scaffold-guide.test.mjs` 9 pass · `scripts/domain-separation.test.mjs` 6 pass · `bun test scripts/review-loop-discipline.test.mjs` exit 0 (the template slot count 23 → 25) · `bun scripts/promise-coherence.mjs docs/workflow/SKILL_CONTEXT_BUDGETS.json` verdict PASS (48 claims).
+- **E7** — 2026-11-28, differential against `be3d8695f` (the crate module copied to `mktemp -d`, the CLI untouched): `readSlots`, `stateReport`, `landAnswers` (answers-only and dated-default payloads), `parseLandPayload` (old shape) and `checkBank` (old fixture) all byte-identical — `differential: no unrequested difference`. The one difference the first pass found (a `replace: []` key added to every parsed payload) was removed at `5d9109a4c`.
+- **E8** — 2026-11-28, `cd packages/agentic-workflow && bun test` · `1622 pass / 10 fail`; every failure is in `test/doc.*` or the journal carrier and none is in a path this diff touches (`git diff --name-only main..HEAD` carries no `src/doc/**`, no schema path, no `src/journal/**`).
+- **G1** — 2026-11-28, `bun scripts/local-gate.mjs --no-bail` · HEAD 5d9109a4c85f5eca6a4b12abac146ae7c76b8ec8 · root-suite step **PASS** (73s, the whole `scripts/*.test.mjs` fleet) · `journal-carrier-check` **FAILED** (the pre-existing fragment, `## Known pre-existing issues`) · `crate-suite-bun` **FAILED** (the same pre-existing `doc` failures as `E8`) · four dependent steps therefore skipped.
+- **G2** — 2026-11-28, `bun scripts/docs-generate.mjs --check` · HEAD 5d9109a4c85f5eca6a4b12abac146ae7c76b8ec8 · exit 0 · `3 checked · 0 missing · 0 stale · 0 orphaned · verdict: PASS`; the roadmap row and `docs/generated/units.md` were written by the emitter, never by hand.
 
 ## Next
 
-P1 — land the RED cases in `packages/agentic-workflow/test/charter.test.mjs`.
+`O9` is the one open row: the composite gate is red on two carriers this unit does not
+touch (`journal-carrier-check`'s fragment and the host-dependent `doc` suites). The
+owner's decision — repair the fragment in its own change, or record the red as
+accepted — closes it; everything else in the ledger is `verified`.
 
 ## References
 
