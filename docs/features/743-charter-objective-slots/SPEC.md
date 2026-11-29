@@ -338,6 +338,8 @@ Tasks table, and `evidence`/`docs` run inside P7.
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
+| F1 | packages/agentic-workflow/bin/agentic-workflow.mjs:27,56 | spec-drift | CRITICAL | docs-only | plan | fold |
+| F2 | docs/features/743-charter-objective-slots/SPEC.md:115,316 | workflow | CRITICAL | docs-only | plan | fold |
 
 ## Log
 
@@ -494,3 +496,4 @@ accepted — closes it; everything else in the ledger is `verified`.
 - [#563](https://github.com/gtrabanco/agentic-workflow/issues/563) — the feature that built the interview bank this unit extends (`docs/features/556-engineering-interview`).
 - [#564](https://github.com/gtrabanco/agentic-workflow/issues/564) — the materialization round that reads the charter's answers (`docs/features/557-verification-materialization`).
 - [Evidence driver / charter slots owner](../../../skills/init-workspace/references/ENGINEERING_INTERVIEW.md) — `interview-bank@1`.
+- **T1** — 2026-11-29, `review-change` over PR #764 (base `be3d8695f`): cycle 1, single-reviewer; findings `F1` (bin charter doc-comment + usage line stale versus `replace`/`--slots`) and `F2` (AC9/O9 gate clause cannot go green — pre-existing carriers) persisted to `## Findings` by `runner ceremony findings append`; severities `CRITICAL`, impact `docs-only`, class `plan`, route `fold`. `verify` answers `obligations-open: O9` (exit 2); `acceptanceState` `match` (`b1f6e4d4…`). Machine-owned append; base facts unchanged.
