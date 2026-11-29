@@ -215,6 +215,17 @@ The suites the change touches, run by the unit's own tasks:
   fragment, provenance `eb9ba3f6f`; unit 743's `## Known pre-existing
   issues` D2/D3). **does-not-affect** this unit's deliverable; it may surface
   again in a full local-gate run recorded by this unit.
+- **`findings-corpus`'s frozen-count pin is stale on `main`** —
+  `bun test scripts/findings-corpus.test.mjs` at this base answers
+  `1188 !== 1180`: exactly the 8 open `F1`–`F8` rows unit 743's ledger push
+  (PR #764) appended to `docs/features/743-charter-objective-slots/SPEC.md`
+  after the pin was last re-pinned; `review-marks` (188), legacy ledgers (56)
+  and fold-annotated (229) hold. This branch changes no lineage file (its
+  diff to `main` at the cut touches `scripts/`, `packages/` and `docs/features|fix/*/` not at all), so the defect is `workflow`-class, owned by a
+  follow-up re-pin on `main` — a line this unit must never edit itself
+  (`IR3`; a stale count is not its unit's deliverable). **affects** only the
+  gate runs this unit records: the red persists at every head until `main`
+  re-pins the count.
 - **The stale schema `dist/` after a worktree checkout** (this session hit
   `Cannot find module '@gtrabanco/agentic-workflow-schema'` until
   `bun install` + the schema build ran). **affects** this unit's local
@@ -310,7 +321,7 @@ validator | required-evidence | status`).
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| O1 | S2, PE-001, PE-002, PE-003, PE-004 | the ROADMAP template gains the optional objectives/phases block while the flat single-table shape stays valid and the exported templates stay contract-clean (`MATCH`) | P1 | P1 | `template/docs/features/ROADMAP.md` | `bun test scripts/unit-doc-contract.test.mjs` exits 0 and `bun packages/agentic-workflow/bin/agentic-workflow.mjs scaffold-contract check` prints `verdict SCAFFOLD OK` | `E` row for each run | planned |
+| O1 | S2, PE-001, PE-002, PE-003, PE-004 | the ROADMAP template gains the optional objectives/phases block while the flat single-table shape stays valid and the exported templates stay contract-clean (`MATCH`) | P1 | P1 | `template/docs/features/ROADMAP.md` | `bun test scripts/unit-doc-contract.test.mjs` exits 0 and `bun packages/agentic-workflow/bin/agentic-workflow.mjs scaffold-contract check` prints `verdict SCAFFOLD OK` | `E` row for each run | verified |
 | O2 | S3, PE-006, PE-007, PE-008 | both SPEC templates carry `Integration surfaces` with the `n/a` escape declared first-class and the enforcement named in the section's prose — no stack vocabulary in the exemplar rows | P2 | P2 | `template/docs/features/_TEMPLATE/SPEC.md`, `template/docs/fix/_TEMPLATE/SPEC.md` | `bun test scripts/unit-doc-contract.test.mjs` exits 0; `bun test scripts/domain-separation.test.mjs` exits 0; `bun test scripts/batch-scheduler.test.mjs` exits 0 (the `## Surfaces` pin unaffected) | `E` row per run | planned |
 | O3 | S4, PE-001, PE-002 | both SPEC templates carry `Non-functional requirements` seeded from the charter's standing-requirements slot by reference, `n/a`-able per row, degrading to a recorded `manual:` obligation when the slot is absent | P3 | P3 | `template/docs/features/_TEMPLATE/SPEC.md`, `template/docs/fix/_TEMPLATE/SPEC.md` | `bun test scripts/unit-doc-contract.test.mjs` exits 0 and `bun test scripts/scaffold-guide.test.mjs` exits 0 | `E` row per run | planned |
 | O4 | S1, S2, PE-011 | the generated projection stays current with no emitter change: the ROADMAP template is not an emitter source | P5 | P5 | this unit doc | `bun scripts/docs-generate.mjs --check` exits 0 | `G` row with the exit code | planned |
@@ -409,10 +420,45 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   and stopping, and D1 recorded an answer nobody gave. The owner then chose
   **relay legs** for the whole chain; this line supersedes D1, which stays in
   place unedited as the false provenance it is.
+- **E1** — 2026-11-29, P1 acceptance (O1): `bun test
+  scripts/unit-doc-contract.test.mjs` → exit 0, `21 pass / 0 fail` (the
+  templates' re-cut shape pin, the shipped-template asserts and the contract
+  chain all green with the new block in place).
+- **E2** — 2026-11-29, P1 acceptance (O1): `bun
+  packages/agentic-workflow/bin/agentic-workflow.mjs scaffold-contract check`
+  → exit 0, both exported templates `MATCH`, `verdict SCAFFOLD OK` — the new
+  ROADMAP block is outside `TEMPLATE_SURFACES`, so the check's read of
+  the two SPEC templates is untouched (PE-001/PE-002 proven).
+- **E3** — 2026-11-29, P1 (O6): `bun test scripts/review-loop-discipline.test.mjs`
+  → pass, 1/1 (the charter's 25-slot census re-proven — the block lands in
+  the ROADMAP template, not `## Project charter`).
+- **E4** — 2026-11-29, P1: `bun test scripts/scaffold-guide.test.mjs` → exit
+  0, `9 pass / 0 fail` (declared sections only; no template-guide declaration
+  needed for an inert section).
+- **E5** — 2026-11-29, P1: `bun test scripts/domain-separation.test.mjs` →
+  exit 0, `6 pass / 0 fail` (no source-repo citation in the exported scaffold).
+- **G1** — 2026-11-29, pre-execution gate at the phase's start:
+  `bun packages/agentic-workflow/bin/agentic-workflow.mjs gate-receipt run` →
+  exit 1 (`verdict: fail`, 12 passed / 2 failed — `journal-carrier-check`
+  exit 2 and the root suite's `findings-corpus` frozen-count pin), both
+  pre-existing reds on the merge base and neither caused by this unit (kept
+  working under the red-gate repair rule recorded here; receipt at
+  `.agentic-workflow/gate/gate-receipt.json`).
+- **G2** — 2026-11-29, phase-local proof set for P1: diff-guard PASS at
+  `--base ff89f6f59` (1 file, +28, limit 8), relevant-files PASS (exit 0,
+  0 unlisted), `bun scripts/docs-generate.mjs --check` → exit 0 (projection
+  unchanged — the emitter never reads the ROADMAP template, PE-011 proven),
+  memory probe → exit 0, `Degraded: session-ambiguity` (mirror marked pending).
+- **P1** — 2026-11-29, phase P1 complete: `template/docs/features/ROADMAP.md`
+  gains the optional objectives/phases block (objective rows with closure
+  criteria and MVP markings, phase rows with theme and scope, empty block the
+  valid default, enforcement named in-section as human review) → commit
+  `a64ef4603` — next: P2 (Integration-surfaces sections in the two SPEC
+  templates).
 
 ## Next
 
-`/execute-phase 744-definition-templates P1` (tier: cheap) — run phase P1; the
+`/execute-phase 744-definition-templates P2` (tier: cheap) — run phase P2; the
 lane resumes after the last phase.
 
 ## References
