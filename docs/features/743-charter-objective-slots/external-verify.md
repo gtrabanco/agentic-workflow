@@ -28,3 +28,75 @@ Verdict: NEEDS-DECISION (B1, B2, B3, B4, B5)
 Corrections belong to `/aw-local-apply` under its own bounds: one batch → one
 blockers-only recheck → a second only if the same blocker persists →
 `Needs your decision`.
+
+## Addendum — 2026-11-29 — correction batch (owner order)
+
+Owner instruction, verbatim: "Apply to this repository: triage and fix those
+that deserve to fix but understand the context before fix and check you haven't
+broke another different thing, if you have done, start the loop again until you
+fixed full symbol/related stuff"
+
+Resolved against this receipt: one correction batch — frozen-failure corpus
+first (R1–R8 recorded red), fixtures/scratch before the tree, four commits
+(`028c37d05`, `35d9f7fbb`, `b3a83a17a`, `7ed87e5f8`), then one blockers-only
+recheck. Triage: B2/B3/B4/B5 folded; B1 not foldable in-unit (below); A1 and A2
+**not** repaired with authority (D3: `scripts/log-immutability.mjs` makes a
+tracked-fragment edit a push-gate violation for a non-aggregator identity —
+the malformed fragment stays the owner's/aggregator's one-line repair; the host
+`doc.*` set closes only by weakening assertions (`IR3`) or scrubbing the host
+environment — out of domain); A3/A4 folded.
+
+- **B2 folded** (`028c37d05`, extended `7ed87e5f8`): both clauses qualified at
+  `ENGINEERING_INTERVIEW.md:78-83` (stampable default; stampable-defaults date
+  refusal; the `replace` carve-out), the kept-absolute at `:49-51`, and the
+  batch's own sweep found the sibling instance at `:160-163` (also folded).
+  Recheck: stale-claim grep exit 1; scratch `land` probe unchanged
+  (unanswered · byte-identical · exit 0).
+- **B3 folded** (`35d9f7fbb`): AC5's pattern is now `cite, never restate|never
+  restates`, matching the shipped single-line phrasings (`EI:150`,
+  `DESIGN.md:235`); the first replacement attempt still spanned line breaks and
+  was caught by the corpus re-run inside the batch. Recheck: AC5 `rg` exit 0
+  with a match in each named file. `ac-hash` re-pinned twice through the
+  edits and ends `state: match` (`b1f6e4d4…`).
+- **B4 folded** (`35d9f7fbb`): AC9 and `O9`'s cell now read
+  `bun test scripts/normative-drift.test.mjs` → 24 pass / 0 fail.
+- **B5 folded** (`35d9f7fbb`): AC10 re-pointed at `## Surfaces` plus the unit's
+  own session-fragment clause; `AGENTS.md` and `scripts` declared; P4's files
+  gained `scripts/review-loop-discipline.test.mjs`. Recheck: the AC10 scan
+  exits 1 (no undeclared path).
+- **B1 OPEN — same blocker after the batch.** `O9`'s fourth validator
+  (`bun scripts/local-gate.mjs`) still exits 1 (G3: `journal-carrier-check`
+  exit 2 + `crate-suite-bun` exit 1, the identical pre-existing set), the two
+  possible repairs are authority-blocked for this unit (D3), and `verify`
+  still answers `obligations-open: O9` (exit 2). Validators 1–3 of `O9` re-ran
+  exit 0 with the corrected spelling.
+
+**Findings beyond the base receipt** (found by the batch's own recheck under
+the loop order, folded in-batch, disclosed here): (1) the base receipt marked
+AC7 green in error — UPGRADE's pre-batch match count for
+`Active objective|Standing requirements` was 0, so AC7's "matches in both
+files" never held; fixed `b3a83a17a` (canonical slot keys). (2) The read-set
+discipline named two changed-but-unlisted paths (`docs/workflow/GATE_INVENTORY.md`,
+the implementer's session fragment) — both pre-batch; P6 now lists the first,
+E10 logs both (`7ed87e5f8`), re-run **pass** (19 changed, 0 unlogged).
+
+**Recheck (blockers-only, foreground):** stale grep exit 1 · AC5 exit 0 · AC7
+exit 0 in both files · AC9 corrected command 24/0 · AC10 scan exit 1 ·
+`acceptanceState` match · differential `charter check` byte-identical (20
+rows/25 slots) · `check-skill-context` plain/`--documents`/`--skill
+init-workspace` PASS · charter 37/0 · unit-doc-contract 21/0 ·
+spec-by-reference 17/0 · docs-generate PASS · pi `bun run test` 1187/6 =
+documented host set with parity green through the declared script ·
+`relevant-files` pass · `verify` = O9 only · G3 root-suite exit 0.
+Non-regression loop ran twice: the pi parity red was a stale gitignored bundle
+from a non-declared invocation (fixed by the package's own `bun run test`),
+and the two corpus near-misses above were folded before close.
+
+**Result after one batch and one recheck: `Needs your decision` — open blocker
+B1 (`O9`).** Options: (a) record the dated owner disposition accepting the two
+pre-existing red classes with G1/G2/G3 as the receipts, then `O9` flips to
+`verified` and `verify` passes; (b) a SPEC amendment scoping `O9`'s gate clause
+(frozen-ledger edits are yours, never mine); the literal-green route (c) needs
+the aggregator to repair the fragment and a provider-less host for the `doc.*`
+six — outside this unit either way. Everything else in the base receipt is
+folded and rechecked green.

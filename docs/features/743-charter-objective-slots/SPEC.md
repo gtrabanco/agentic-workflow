@@ -390,7 +390,8 @@ Tasks table, and `evidence`/`docs` run inside P7.
   Apply to this repository: triage and fix those that deserve to fix but understand the context before fix and check you haven't broke another different thing, if you have done, start the loop again until you fixed full symbol/related stuff
   ```
   Scope: the findings of this unit dir's 2026-11-29 `EXTERNAL VERIFY` receipt
-  (B1–B5, A1–A4) under that receipt's correction bounds.
+  (B1–B5, A1–A4) under that receipt's correction bounds; the carrier is
+  `docs/features/743-charter-objective-slots/external-verify.md`.
 - **P4** — 2026-11-29, the correction batch: frozen-failure corpus first (R1–R8
   recorded red), then three work-unit commits — `028c37d05` (B2 + A3: the
   interview reference's `land` summary and kept-absolute qualified),
@@ -438,6 +439,17 @@ Tasks table, and `evidence`/`docs` run inside P7.
   `.agentic-workflow/journal/20261129T022404Z-feat-743-charter-objective-slots-narrative-local.md`);
   both orphans predate the batch (their commits are pre-batch) and the re-run
   is recorded with G3.
+- **G3** — 2026-11-29, `bun scripts/local-gate.mjs --no-bail` · HEAD
+  `7ed87e5f8` · root-suite **exit 0** (174s, the whole `scripts/*.test.mjs`
+  fleet) · `skill-context-budgets`, `docs-generated-projection`,
+  `log-immutability`, `secret-scan` (118 added lines, allowlist 1) and
+  `dependency-pin-gate` exit 0 · `journal-carrier-check` **exit 2** and
+  `crate-suite-bun` **exit 1** (10 failures: the 9 host `doc.*` cases + journal
+  S15 — the identical pre-existing set G1 recorded and the verify run
+  reproduced at base) · 4 dependents skipped. `relevant-files --base main`
+  **pass** (19 changed, 0 unlogged); `verify` answers only
+  `obligations-open: O9`. The gate's red set is unchanged from base, so `O9`
+  stays `in-progress` awaiting the owner disposition (B1).
 
 ## Next
 
