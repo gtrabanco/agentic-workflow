@@ -158,17 +158,20 @@ Pros: the decision substrate is the table that already exists (`composeSession` 
 
 P1…Pn with stable IDs, one line each, smallest first.
 
-- P1 — Document the three options (a) status quo (stepped, re-invoke), (b) explicit --loop flag with per-session-mode bounds, (c) session-mode composition decides (single-session auto-continues) (validator: each option's trade-offs are clearly stated in the unit doc)
-  (Implements: S1)
+- P1 — Document the three loop-policy options with trade-offs and the four-boundary analysis
+  (Implements: S1, S2)
+  - Validator: each option and all four boundaries are clearly stated in the unit doc
   - Relevant files: docs/features/758-flow-loop-semantics/SPEC.md
 
-- P2 — Analyze each option against #669 boundaries: turn-boundary discipline, execution phases, Relay/orchestrate seams, token-savings (validator: the analysis covers all four boundaries per option)
-  (Implements: S2)
-  - Relevant files: docs/features/758-flow-loop-semantics/SPEC.md, docs/features/758-flow-loop-semantics/research.md
-
-- P3 — Record the owner decision (or convert to human-revision-needed if owner prefers to hold) (validator: the issue body carries the decision or human-revision-needed label)
+- P2 — Record the owner decision and open the follow-up implementation unit on the forge
   (Implements: S3)
+  - Validator: the issue body carries the decision (c) and the follow-up issue exists on the forge
   - Relevant files: docs/features/758-flow-loop-semantics/SPEC.md
+
+- P3 — Commit, push and open PR to close the unit on the forge
+  (Implements: S3)
+  - Validator: PR opened against main, roadmap row updated at the PR head
+  - Relevant files: docs/ROADMAP.md, docs/features/758-flow-loop-semantics/SPEC.md
 
 ### Planning evidence
 
