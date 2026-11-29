@@ -460,6 +460,26 @@ Tasks table, and `evidence`/`docs` run inside P7.
   answers only `obligations-open: O9`, `relevant-files` pass. Other units'
   dated rows carrying the old spelling are closed units' recorded evidence —
   out of this unit's scope.
+- **L4** — 2026-11-29, the push order, verbatim: "Commit & push all changes,
+  solve merge conflicts if any but don't user rebase and keep linear history of
+  git. Follow repository docs guidelines" — no conflicts existed (`origin/main`
+  and the remote branch tip both behind the branch → fast-forward only, no
+  rebase, no merge commit, no history rewrite). The honest push was attempted
+  first and refused by the pre-push hook solely at `journal-carrier-check` (the
+  pre-existing A1 fragment, base-proven and authority-blocked per D3), so the
+  retry uses the hook's own documented escape hatch
+  `AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1` — this line is the recorded reason the
+  hook asks for: the push range's only red is a base defect this branch cannot
+  lawfully fix, and every check the branch's own delta provable is green (E12,
+  G3).
+- **E12** — 2026-11-29, pre-push range receipts over `4e4602da2..HEAD`:
+  `bun scripts/push-identity-check.mjs --root . --base 4e4602da2` exit 0 ·
+  `PUSH IDENTITY — ok: 6 commit(s)`; `bun scripts/test-impact.mjs --base
+  4e4602da2` → verdict `empty` (5 changed, 0 executable — prose/ledger/receipt
+  only, so no test step runs on push); the chained `secret-scan.sh --base
+  4e4602da2` passed inside the hook attempt (its refusal came only at
+  `journal-carrier-check`); `log-immutability` exit 0 at G3 and this range adds
+  only a new conforming fragment (a carrier addition — legal for anyone).
 
 ## Next
 
