@@ -1,0 +1,337 @@
+---
+type: feature
+scope: small
+ac-hash: 08f649a4fd571e818b69b0b861de32c445683d689780646c35a1e9d95d8d23f4
+roadmap_summary: Issue [#743](https://github.com/gtrabanco/agentic-workflow/issues/743) (S): charter layer 3 gains two slots — the dated **Active objective** (with its next) and the per-project **Standing requirements** — as bank rows `OBJ-06`/`OBJ-07` with `none — asking` defaults, landable through `runner charter` and readable by a lane as an explicit `slot absent` degradation.
+---
+
+# 743 — charter-objective-slots
+
+> One-line: the charter records where the project is in its arc and which
+> requirements bind every unit, through the deterministic writer, and a lane
+> reads both — degrading out loud when the project never answered.
+
+```text
+doc-provenance@1
+written_by: agentic-workflow@4.10.1
+schema: @gtrabanco/agentic-workflow-schema@4.10.1
+format: unit-doc@2
+grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+```
+
+```text
+retention-declaration@1
+path | disposition
+SPEC.md | kept
+decisions.md | kept
+known-issues.md | kept
+pr-body.md | trimmable
+external-verify.md | trimmable
+```
+
+## Issue
+
+`#743` — tracked issue in the project's forge (`feature`). This unit's branch
+closes it. The unit is applied locally and inline: the ledgers below are the
+plan, the diff goes to the owner's external verification, and this repository
+runs none of its own review machinery on this change (the `fix-258` failure: the
+workflow judging its own surgery).
+
+The issue's evidence base is the 2026-11-27 requirements-quality study: **lazylan**
+is the best observed project-level contract (phases as objectives with a stated
+MVP arc, three standing requirements marked "apply to every feature, no
+exceptions", one-line DoD per roadmap row) and it was written **by hand in its
+roadmap** — nothing in the workflow helped. **webs** built the same contract
+post-hoc and its largest defect class went dark; **sosfelinosbasti** kept the
+principle as prose and kept bleeding. The bank today carries `OBJ-01..05`
+(purpose, users, team shape, optimization target, automation appetite) and **no
+row records where the project is in its arc, nor any standing-requirements
+slot**.
+
+## Specs
+
+`S1` is the apply directive; `S2`–`S10` are the issue's own asks, quoted
+verbatim in the issue's order (its two goals, its design sketch, its
+non-negotiables, its four acceptance criteria and its in-scope list).
+
+**S1 — apply issue 743 to this repository under the local workflow.**
+> Apply to this repository: issue #743
+
+**S2 — the active-objective slot.**
+> **Active-objective slot** — "What is this project building right now, and what is the next objective after it?" — a dated statement, not a taxonomy. Every lane entry gets a project-level headlight to consult and record against; the project-stage reality (first build → expand → mature, or any domain's equivalent arc) is captured **without imposing a phase vocabulary** on projects that do not use one.
+
+**S3 — the standing-requirements slot.**
+> **Standing-requirements slot** — "Which requirements apply to every unit of this project without exception?" — the per-project list (lazylan: tests + docs-twice + i18n; other projects: integration contract, a11y, observability; firmware-class projects: their own). The charter is its single owner; consumers cite it by reference, never copy it into SPECs.
+
+**S4 — two bank rows and how they land.**
+> - Two bank rows under `interview-bank@1` (two behaviour-changing answers, ask condition, default-or-`none — <why>`, source cited):
+>   - `OBJ-06 — active-objective` · default `none — asking` (an inherited-wrong objective is the observed worst class of silent product decision).
+>   - `OBJ-07 — standing-requirements` · default `none — asking` (an unstated standing obligation is invisible to review exactly when it matters).
+> - Landing per the existing machinery: kept when the project already wrote a slot, `assumed <date> — <value>` when a bank default applies, an open question when neither (fail-closed) — never a silent default.
+> - Ask condition for `OBJ-06` includes re-ask: when the recorded objective ships or retires, the next lane touching the charter re-asks.
+
+**S5 — the four non-negotiables.**
+> 1. Ask-first, never silent: an unanswered `none — asking` row halts through the existing `open-questions@1` flow.
+> 2. One owner: the slots live in the charter; unit docs and skill prose cite, never restate.
+> 3. Stack-agnostic phrasing; no phase/stage taxonomy is shipped.
+> 4. Upgrade is additive and consent-gated (drafted templates preserved; existing filled slots `kept`).
+
+**S6 — acceptance: the bank check validates both rows.**
+> - [ ] `charter check` validates the two rows under the bank contract (two answers that change behaviour, ask condition, default or `none — <why>`, source).
+
+**S7 — acceptance: fresh bootstrap asks both, upgrade offers them additively.**
+> - [ ] A fresh bootstrap asks both via the existing consent flow; an existing install is offered them additively (upgrade mode), a filled slot is never overwritten.
+
+**S8 — acceptance: the lane read degrades explicitly.**
+> - [ ] A lane reads the slots from the charter and the read degrades explicitly (`slot absent`) when the project never answered — no silent skip.
+
+**S9 — acceptance: suites and re-pins.**
+> - [ ] Root suites + touched package suites pass; budgets/counts (`normative-surfaces@1`, `rendered-facts@1`) re-pinned if touched, same PR.
+
+**S10 — the in-scope surface list.**
+> - `skills/init-workspace`: the two bank rows; Layer-3 prose mention; materialization wiring if the writer needs a new slot key.
+> - `template/AGENTS.md`: the two charter slot placeholders the bootstrap/upgrade writer fills.
+> - Packages: `runner charter` support (state/land/check) and any schema vocabulary a new slot key needs.
+> - Docs + budgets re-pin where the surfaces named above grow; `.changeset/`.
+
+**Out of scope (verbatim, the issue's own list).**
+> - No decision substrate, no model call anywhere (deterministic only; #444 stays out by its own discipline test).
+> - No ROADMAP-template phases structure (its own unit), no design-step consumption of the slots (its own unit), no change to `OBJ-01..05`.
+
+## Acceptance criteria
+
+Frozen at the cut; `ac-hash:` in the frontmatter is this section's SHA-256
+(heading and the next `## ` excluded). One criterion per requirement, each
+naming the check that proves it.
+
+1. **S1 — the issue is applied inline, with the frozen ledgers as the plan.** `git log --oneline main..HEAD` carries only this unit's conventional commits; no `review-change`, `audit-pr` or fold cycle was run by this repository on this change.
+2. **S2 — the active-objective row exists, dated and vocabulary-free.** `rg -c '^\| OBJ-06 \|' skills/init-workspace/references/ENGINEERING_INTERVIEW.md` prints `1`, its `lands-in` cell is `Active objective`, and neither the row nor its prose imposes a phase or stage vocabulary.
+3. **S3 — the standing-requirements row exists and names the charter as sole owner.** `rg -c '^\| OBJ-07 \|' skills/init-workspace/references/ENGINEERING_INTERVIEW.md` prints `1`, its `lands-in` cell is `Standing requirements`, and the file states the cite-never-copy rule.
+4. **S4 — both rows land through the existing machinery, and `none — <why>` is never stamped.** `cd packages/agentic-workflow && bun test test/charter.test.mjs` exits 0 with the `none — <why>` no-default cases, the `replace` cases and the `kept` case; a scratch `charter land` payload whose default is `none — asking` reports `<slot>: unanswered` and leaves the guide byte-identical.
+5. **S5 — ask-first, one owner, stack-agnostic, additive upgrade.** The same suite exits 0 with the unlisted-`replace` refusal; `rg -n 'cites it, never restates|cite, never restate' skills/init-workspace/references/ENGINEERING_INTERVIEW.md skills/unit-lane/references/DESIGN.md` matches; no shipped sentence names a project-stage taxonomy or a framework.
+6. **S6 — `charter check` validates both rows under the bank contract.** `bun packages/agentic-workflow/bin/agentic-workflow.mjs charter check --guide template/AGENTS.md --bank skills/init-workspace/references/ENGINEERING_INTERVIEW.md` exits 0 and prints `CHARTER CHECK PASS` with 20 rows; a fixture row whose default is a bare `none` is refused with `row-default-no-reason`.
+7. **S7 — a fresh bootstrap asks both, an upgrade offers them additively, a filled slot is never overwritten.** The suite's `kept` case exits 0; `rg -n 'Active objective|Standing requirements' skills/init-workspace/references/BOOTSTRAP_WRITE.md skills/init-workspace/references/UPGRADE.md` matches in both files, and the upgrade sentence names the additive offer.
+8. **S8 — the lane read degrades explicitly with `slot absent`.** `bun packages/agentic-workflow/bin/agentic-workflow.mjs charter state --guide AGENTS.md --slots "Active objective,Standing requirements"` exits 1 and prints `- Active objective: slot absent` and `- Standing requirements: slot absent` on this repository; against `template/AGENTS.md` the same command exits 1 with `placeholder`; `rg -n 'slot absent' skills/unit-lane/references/DESIGN.md` matches.
+9. **S9 — suites, budgets and counts are green in the same change.** `cd packages/agentic-workflow && bun test` exits 0; `bun scripts/check-skill-context.mjs --documents` exits 0; `bun scripts/normative-drift.test.mjs` exits 0; `bun scripts/docs-generate.mjs --check` exits 0; `bun scripts/local-gate.mjs` exits 0.
+10. **S10 — the declared surfaces are the ones that changed, and a changeset rides along.** `git diff --stat main..HEAD` touches only the in-scope surfaces listed in `## Impact`, and `.changeset/743-charter-objective-slots.md` exists.
+
+## Impact
+
+**Consumers of what this unit delivers.** `skills/init-workspace` (bootstrap and
+upgrade routes) gains two questions its interview bank did not carry; the lane's
+design step gains the project headlight; `runner charter` clients gain two
+flags (`state --slots`, `land`'s `replace` list) and one new state (`slot
+absent`).
+
+**What this unit consumes.** The charter's own writer (`charter state|land|check`,
+owner `packages/agentic-workflow/src/charter/interview.mjs`), the bank's cell
+contract `interview-bank@1` (same file), the guide slot reader
+`charterSectionOf`/`readSlots` (the crate's one owner of "where `## Project
+charter` starts and ends"), and the budgets manifest's declared ceilings.
+
+**What stops being true.** Three sentences become false the moment this lands
+and are corrected here, not later: the bank is no longer "eighteen rows"; a
+`defaults` payload is no longer always stampable (a `none — <why>` default is
+never an assumption); `charter state` no longer reports only the slots a guide
+carries — a requested slot the guide never carried is a reported `slot absent`,
+not an omission.
+
+**What must be asked before touching.** This repository's own `## Project
+charter` values for the two new slots: an active objective and a standing list
+are owner knowledge (`IR10` — a fact the tree, the docs and a prior owner
+decision do not evidence is asked, never guessed). This unit therefore leaves
+them **unanswered** in the root guide, which is exactly the degradation the lane
+read reports; the owner declares them in one `charter land` call when he wants
+them.
+
+## Surfaces
+
+- `skills/init-workspace`
+- `skills/unit-lane`
+- `packages/agentic-workflow`
+- `template`
+- `docs`
+- `.changeset`
+
+## Non-goals
+
+- No decision substrate and no model call: the whole unit is deterministic.
+- No ROADMAP phases structure, no design-step *enforcement* of the objective
+  (the lane records what it read; review does not gate on it yet — the issue
+  routes that consumption to its own unit).
+- No change to `OBJ-01..05`, to the interview's mechanics (checklist-first,
+  `interview-bank@1`, materialization) or to the ceremony profile.
+- No phase/stage taxonomy: the objective slot is a dated statement.
+- No new schema-package vocabulary: the three slot states live in the charter
+  service, their single owner.
+
+## Risk tier
+
+Computed at the cut with `runner ceremony tier classify` over the changed paths
+and copied verbatim:
+
+- **Tier** — `standard` · **Task Size** — `S`
+- **Named high-risk item** — `none — not a high-tier unit`
+
+## Future cost
+
+- A bank row whose default is `none — <why>` is never stamped; every future row
+  with that shape inherits the rule (`charter land` refuses to date it).
+- A `land` payload that must replace a filled slot has to name it in `replace`;
+  a caller that "just writes it" is refused, so the re-ask path stays explicit.
+- The lane's design step reads two slots on every non-trivial feature unit: a
+  degraded read is recorded, never skipped, so an unanswered charter is visible
+  in every design output until the owner answers.
+- This repository's own two slots stay `slot absent` until the owner declares
+  them; every lane run reports it (`O10`).
+
+## Applicable tests
+
+`packages/agentic-workflow/test/charter.test.mjs` (the charter service's sibling
+suite — extended here, tests first), plus the root gate the change touches:
+`scripts/check-skill-context` (`--documents` and the per-skill reference
+ceilings), `scripts/normative-drift.test.mjs`, `scripts/docs-generate.mjs
+--check`, `scripts/scaffold-guide.test.mjs`, `scripts/domain-separation.test.mjs`
+and the package's own `bun test`.
+
+## Known pre-existing issues
+
+- `<nothing observed at the cut>` — `git status --short` was clean and
+  `cd packages/agentic-workflow && bun test test/charter.test.mjs` passed 25/25
+  at `be3d8695f`. **does-not-affect** this unit.
+
+## Tasks
+
+- P1 — extend the charter suite with the RED cases: named-slot read with `slot
+  absent`, the `none — <why>` no-default landing, the `replace` list, the bare
+  `none` bank refusal, and the re-pinned shipped counts (validator:
+  `cd packages/agentic-workflow && bun test test/charter.test.mjs` fails on the
+  unimplemented behaviour before P2/P3 land and exits 0 after)
+  (Implements: S4, S5, S6, S8)
+  - Relevant files: packages/agentic-workflow/test/charter.test.mjs
+- P2 — implement the named-slot read: `readSlots(guide, { keys })`, the
+  `slot absent` state, `state --slots`, its exit contract and its `--json`
+  receipt (validator: `cd packages/agentic-workflow && bun test
+  test/charter.test.mjs` exits 0)
+  (Implements: S8)
+  - Relevant files: packages/agentic-workflow/src/charter/interview.mjs
+- P3 — implement the landing rules: `none — <why>` is never stamped
+  (`unanswered`), the payload's `replace` list is the only way to overwrite a
+  filled slot (refused without a matching answer), and `check` refuses a bare
+  `none` default (validator: `cd packages/agentic-workflow && bun test
+  test/charter.test.mjs` exits 0 with the new cases)
+  (Implements: S4, S5, S6)
+  - Relevant files: packages/agentic-workflow/src/charter/interview.mjs
+- P4 — ship the two bank rows and the two template slots, and carry the
+  bootstrap/upgrade prose (validator:
+  `bun packages/agentic-workflow/bin/agentic-workflow.mjs charter check --guide
+  template/AGENTS.md --bank skills/init-workspace/references/ENGINEERING_INTERVIEW.md`
+  exits 0 with 20 rows and 2 new slots)
+  (Implements: S2, S3, S6, S7)
+  - Relevant files: skills/init-workspace/references/ENGINEERING_INTERVIEW.md,
+    template/AGENTS.md, skills/init-workspace/SKILL.md,
+    skills/init-workspace/references/BOOTSTRAP_WRITE.md,
+    skills/init-workspace/references/UPGRADE.md
+- P5 — document the lane's headlight read in the design step and re-base the
+  reference ceiling it grows (validator: `bun scripts/check-skill-context.mjs
+  --skill unit-lane` exits 0 within the re-based ceiling)
+  (Implements: S8, S9)
+  - Relevant files: skills/unit-lane/references/DESIGN.md,
+    docs/workflow/SKILL_CONTEXT_BUDGETS.json
+- P6 — publish the machine contract: the crate README's `charter-state@1` block,
+  the help entry's `--slots` flag, and the inventory row that binds the block
+  (validator: `bun scripts/normative-drift.test.mjs` exits 0 and
+  `bun scripts/check-skill-context.mjs --documents` exits 0 inside the re-pinned
+  guide ceilings)
+  (Implements: S9, S10)
+  - Relevant files: packages/agentic-workflow/README.md,
+    packages/agentic-workflow/src/runner/help.mjs, AGENTS.md,
+    docs/workflow/SKILL_CONTEXT_BUDGETS.json
+- P7 — close the unit: evidence rows, the roadmap projection, the changeset, the
+  journal fragment and the full gate (validator: `bun scripts/local-gate.mjs`
+  exits 0 and `bun scripts/docs-generate.mjs --check` exits 0)
+  (Implements: S1, S9, S10)
+  - Relevant files: docs/features/743-charter-objective-slots/SPEC.md,
+    .changeset/743-charter-objective-slots.md, docs/ROADMAP.md,
+    docs/generated/units.md
+
+### Planning evidence
+
+One row per Engineering claim this change rests on
+(`id | authority-kind | claim | source | freshness | affected-decision-or-obligation`).
+
+| id | authority-kind | claim | source | freshness | affected-decision-or-obligation |
+|---|---|---|---|---|---|
+| PE-001 | code-read | `land` reports a filled slot `kept` and never rewrites its bytes; only a placeholder is written | `packages/agentic-workflow/src/charter/interview.mjs` (`landAnswers`) | base `be3d8695f` | O4, S7 |
+| PE-002 | code-read | `checkBank` requires a non-empty `default` cell and carries no "no default declared" shape | `packages/agentic-workflow/src/charter/interview.mjs` (`checkBank`) | base `be3d8695f` | O6, S6 |
+| PE-003 | code-read | the bank's cell contract declares eight cells and the check compares the table header against them | `skills/init-workspace/references/ENGINEERING_INTERVIEW.md` (`interview-bank@1`); `readBank`/`checkBank` | base `be3d8695f` | O6, S6 |
+| PE-004 | command | the shipped bank plus `template/AGENTS.md` pass `charter check` at the base, so a new row landing in a carried slot cannot regress it | `bun packages/agentic-workflow/bin/agentic-workflow.mjs charter check --guide template/AGENTS.md --bank skills/init-workspace/references/ENGINEERING_INTERVIEW.md` → exit 0 | base `be3d8695f` | O7, S2, S3 |
+| PE-005 | command | `DESIGN.md` measures 6172 est / 421 lines against declared ceilings 6209 est / 429 lines, so ~8 lines of prose needs a re-base | `bun scripts/check-skill-context.mjs --skill unit-lane`; `docs/workflow/SKILL_CONTEXT_BUDGETS.json` | base `be3d8695f` | O8, O9 |
+| PE-006 | config-read | the manifest's ceiling rule is `ceil(measured × 1.10)` at each declared re-basis, and every raise names its growth source | `docs/workflow/SKILL_CONTEXT_BUDGETS.json` (`policy.rules`) | base `be3d8695f` | O9 |
+| PE-007 | command | the guide's `documents` pin is exact (`machineLines` 241, `linesMax` 793) and one new inventory row spends one of each | `bun scripts/check-skill-context.mjs --documents`; the manifest's `documents.files["AGENTS.md"]` | base `be3d8695f` | O9, S9 |
+| PE-008 | command | a `normative-surfaces@1` row is resolved by the drift suite: the file must exist and carry the declared `block:` marker | `bun scripts/normative-drift.test.mjs` → exit 0 at base | base `be3d8695f` | O9, S9 |
+| PE-009 | code-read | `docs/LOGS.md` is written by the journal carrier, never hand-appended, and `.agentic-workflow/journal/` exists in this tree | `packages/agentic-workflow/README.md` (`journal-fragment@1`); `ls .agentic-workflow/journal` | base `be3d8695f` | O9 |
+| PE-010 | code-read | the shipped pin counts 18 bank rows, 5 `OBJ-` rows and 18 slots; both counts must move with the two new rows | `packages/agentic-workflow/test/charter.test.mjs` (§4 shipped pin) | base `be3d8695f` | O7, S2, S3 |
+| PE-011 | code-read | `charter state` prints one `- <key>: <state>` line per slot the guide carries and nothing for a slot it does not, so an absent slot is currently silent | `packages/agentic-workflow/src/charter/interview.mjs` (`run`, `state`) | base `be3d8695f` | O1, O2, S8 |
+| PE-012 | code-read | this repository's root `AGENTS.md` charter carries neither slot, and its values are owner knowledge no tree or doc evidences | `AGENTS.md` § Project charter (`rg -c 'Active objective\\|Standing requirements'` → 0) | base `be3d8695f` | O10, S5 |
+
+### Obligations
+
+One row per normative behaviour, compatibility invariant, affected use case, and
+required failure state (`obligation-id | authority-source | affected-use-case-or-invariant |
+phase | task | implementation-owner | validator | required-evidence | status`).
+
+| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
+|---|---|---|---|---|---|---|---|---|
+| O1 | S8, PE-011 | `charter state --slots "<key>,<key>"` reports one row per requested key in the requested order as `filled`, `placeholder` or `slot absent` | P2 | P2 | `packages/agentic-workflow/src/charter/interview.mjs` | `cd packages/agentic-workflow && bun test test/charter.test.mjs` exits 0 with the named-slot cases | suite run line in `## Log` (`E` row) | planned |
+| O2 | S8 | a degraded read exits 1 and names the state, a fully filled read exits 0 — never a silent skip | P2 | P2 | same | same suite exits 0 with the exit-contract cases | `E` row with the observed exit codes | planned |
+| O3 | S4, S5 | a `defaults` entry shaped `none — <why>` is never stamped as an assumption: the slot reports `unanswered` and the guide stays byte-identical | P3 | P3 | same | same suite exits 0 with the no-default landing case | `E` row naming the case and the byte-identical compare | planned |
+| O4 | S4, S7, PE-001 | a filled slot is overwritten only when the payload lists it in `replace`; every other filled slot stays `kept` | P3 | P3 | same | same suite exits 0 with the `kept` and `replaced` cases | `E` row | planned |
+| O5 | S5 | `replace` naming a key with no matching answer, or a key the guide does not carry, is refused with exit 2 before any byte moves | P3 | P3 | same | same suite exits 0 with the two refusal cases | `E` row with the refusal text | planned |
+| O6 | S6, PE-002, PE-003 | `charter check` accepts `none — <why>` and refuses a bare `none`, and both shipped rows carry two toggled behaviours, an ask condition and a source | P3 | P3 | same + `skills/init-workspace/references/ENGINEERING_INTERVIEW.md` | `bun packages/agentic-workflow/bin/agentic-workflow.mjs charter check --guide template/AGENTS.md --bank skills/init-workspace/references/ENGINEERING_INTERVIEW.md` exits 0; the suite's bare-`none` fixture exits 1 | `E` rows for both runs | planned |
+| O7 | S2, S3, S6, PE-004, PE-010 | the shipped bank carries `OBJ-06`/`OBJ-07` and the template guide carries both slots, so no answer has nowhere to go | P4 | P4 | `skills/init-workspace/references/ENGINEERING_INTERVIEW.md`, `template/AGENTS.md` | the same `charter check` exits 0 with 20 rows and the shipped-pin cases exit 0 | `E` row with the row and slot counts | planned |
+| O8 | S8, PE-005 | a lane reads both slots through the documented command and records a degraded read (`slot absent` / `placeholder`) instead of inventing a value | P5 | P5 | `skills/unit-lane/references/DESIGN.md` | `rg -n "charter state --guide AGENTS.md --slots" skills/unit-lane/references/DESIGN.md` matches, and the command exits 1 printing `slot absent` on this repository | `E` row with the command output | planned |
+| O9 | S9, PE-006, PE-007, PE-008, PE-009 | every gate the change touches is green in the same change, with the re-pins the growth spends: `--skill unit-lane`, `--documents`, `normative-drift`, `docs-generate --check`, the package suite and the root gate | P6 | P6 | `docs/workflow/SKILL_CONTEXT_BUDGETS.json`, `AGENTS.md`, the unit doc | `bun scripts/check-skill-context.mjs --documents` exits 0; `bun scripts/normative-drift.test.mjs` exits 0; `bun scripts/docs-generate.mjs --check` exits 0; `bun scripts/local-gate.mjs` exits 0 | `G` rows with each exit code | planned |
+| O10 | S5, PE-012 | this repository's own two slots stay unanswered and the degradation is recorded rather than invented (`IR10`) | P7 | P7 | this unit doc | `bun packages/agentic-workflow/bin/agentic-workflow.mjs charter state --guide AGENTS.md --slots "Active objective,Standing requirements"` exits 1 printing `slot absent` for both | `E` row with the command output | planned |
+
+## Triaged steps
+
+Recorded from the catalog at the cut for a `feature`/`small` unit. This change
+is applied inline by the owner's directive, so the catalog is **read, not
+driven**: `research` and `design` were folded into this frozen ledger (§5 of the
+local workflow substitutes for the lane's plan step), `plan` is this section's
+Tasks table, and `evidence`/`docs` run inside P7.
+
+- research — folded into `## Impact` and `### Planning evidence`
+- design — folded into `## Specs`, `## Acceptance criteria` and the ledgers
+- plan — `## Tasks` P1–P7
+- implement — P2, P3, P4, P5, P6
+- tests — P1 (tests first), re-run at P7
+- evidence — P7 (`## Log` `E`/`G` rows)
+- review — `n/a — the owner is the external verifier (local inline workflow)`
+- docs — P4, P5, P6, P7
+- release — `n/a — scope small`
+
+## Findings
+
+| id | S# / file:line | axis | severity | impact | class | route |
+|---|---|---|---|---|---|---|
+
+## Log
+
+- **L1** — 2026-11-28, the request, verbatim:
+  ```
+  Apply to this repository: issue #743
+  ```
+  The issue's own asks are frozen as `S2`–`S10` in `## Specs`.
+
+## Next
+
+P1 — land the RED cases in `packages/agentic-workflow/test/charter.test.mjs`.
+
+## References
+
+- Issue [#743](https://github.com/gtrabanco/agentic-workflow/issues/743) — `feature`, OPEN at the cut.
+- [#563](https://github.com/gtrabanco/agentic-workflow/issues/563) — the feature that built the interview bank this unit extends (`docs/features/556-engineering-interview`).
+- [#564](https://github.com/gtrabanco/agentic-workflow/issues/564) — the materialization round that reads the charter's answers (`docs/features/557-verification-materialization`).
+- [Evidence driver / charter slots owner](../../../skills/init-workspace/references/ENGINEERING_INTERVIEW.md) — `interview-bank@1`.
