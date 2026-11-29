@@ -319,7 +319,7 @@ export function parseLandPayload(text) {
   } else if (hasDefaults && stamped.length > 0) {
     throw new CharterRefusal("a defaults payload needs `date`: an assumption is recorded with the day it was made, never undated");
   }
-  return { date: payload.date ?? null, answers, defaults, replace: reanswers };
+  return { date: payload.date ?? null, answers, defaults, ...(reanswers.length > 0 ? { replace: reanswers } : {}) };
 }
 
 /**
