@@ -350,6 +350,25 @@ relay-seam: ask (relay.seam; absent = ask) — the question stays open
 relay-next: create .pi-web/relays/753-review-on-slices/ (charter → docs/features/753-review-on-slices/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 753-review-on-slices P1` · STOP for the answer · on "relay" set `State: Active` in .pi-web/relays/753-review-on-slices/status.md then dispatch_relay(packet: ".pi-web/relays/753-review-on-slices", leg: "1") as the final action · legs: 1 = 0 phases + 1 coherence review
 ```
 
+**Re-triage (2026-11-30, post-relay, owner-invoked)** — the catalog re-ran with the
+unit implemented (21 changed files at HEAD ce8e28fe7) and the relay complete;
+pasted verbatim:
+
+```text
+TRIAGE — 753-review-on-slices (feature)
+Steps: research, design, plan, implement, tests, evidence, review, docs
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: release: small scope
+Budget: strong
+Fused: design + plan — one investigate→orient→ask→decide pass, carriers separated (activity-fusion@1)
+relay: complete
+```
+
+The release step stays skipped **by the catalog** (recorded at both triages); PR
+creation therefore belongs to the close-out ladder (owner:
+`skills/unit-lane/SKILL.md` §8 — branch hygiene, PR creation, forge reconciliation),
+not to a triaged step and not to a relay leg.
+
 ## Findings
 
 OPEN rows only; appended by `review-change` and `triage-issue` (owner:
