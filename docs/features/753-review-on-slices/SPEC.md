@@ -510,7 +510,7 @@ the live op/sensor byte-parity held, the restrictions and Non-goals read in the
 tree, and no new finding was raised — F1/F2 stay pre-existing, report-only,
 upstream-routed. The unit is review-complete; with this row the op's own
 accounting sees the review cover all nine phase entries (`reviews: 1`,
-`pending: 0`). Next: merge/integration of `feat/753-review-on-slices` — the
+`pending: 0`). Next: `feat/753-review-on-slices` was renamed on PR-prep (2026-11-30) to `feat/753-review-due-verdict` — the name’s earlier life carried research PR #756 — and the release content runs there. Next: integration of `origin/main` into `feat/753-review-due-verdict`, then the PR (Closes #753) — the
 F2 carrier red clears when main is integrated.
 
 ## References
