@@ -89,3 +89,19 @@ these and pinned them:
 - **Prose-only faces stay prose.** The P5 cadence section and the P4 sensor rows
   gained no new versioned grammar block: their tokens are already bound here and by
   the `sensor-fields@1` rows; a second block would be a restatement (IR11).
+
+## Coherence review (relay leg 8, R1 — dispositions)
+
+- **Verdict PASS, cycle 1.** No new findings were raised; the F1/F2 rows stand
+  as recorded. Disposition of each at review time: F1 (strictness family,
+  WARNING/report-only/product owner) and F2 (journal carrier, WARNING/report-only)
+  are pre-existing at the plan base `38400fd17`, outside this unit's scope and
+  unfixable by an agent — optional upstream repairs, never in-scope blockers
+  (`relay` review rule: unrelated pre-existing shortcomings do not block
+  completion).
+- **Watch at merge time (F2).** The full local gate re-run over the branch after
+  an integration will still report `journal-carrier-check` red until main's
+  `d6a2b76cf` is present in the merge — that is the recorded finding, not a
+  regression to re-raise. No agent-side carrier edit is legal (`log-immutability`).
+- **Re-review budget:** none consumed beyond cycle 1; the approval stands unless
+  the result materially changes.
