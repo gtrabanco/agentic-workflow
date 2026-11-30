@@ -95,4 +95,6 @@ Append-only rows the Tier 1 checkpoint gate verifies (the
 path-protection-records@1
 kind | paths | phase | date | authority | justification
 justification | packages/agentic-workflow/test/flow.test.mjs | P1 | 2026-11-30 | execute-phase | The roadmap bootstrap case and the untracked-refusal pin land in the phase that introduces the behavior they pin — tests-first per TEST_IMPACT.md: the case's failing first run is the moment AC1's obligation (O1) is named, and the pin guards the refusal the new branch must not disturb (O3's suite case completes at P3 per its own task bullet). Coverage only adds: no pre-existing case is touched, no assertion weakened, no test deleted.
+justification | packages/agentic-workflow/test/flow.test.mjs | P2 | 2026-11-30 | execute-phase | The draft-entry bootstrap case (O4) pins behavior P1's phase already implemented — the driver consults the router before any stop composition, so the case is expected green on its first run (coverage-only; the pin, not the branch, is this phase's work). Coverage only adds: no pre-existing case is touched, no assertion weakened, no test deleted.
+justification | docs/features/757-flow-bootstrap-from-issue/decisions.md | P2 | 2026-11-30 | execute-phase | The justification row above lands in this phase's own record block before the suite edit — the path-protection-checkpoint gate reads it.
 ```
