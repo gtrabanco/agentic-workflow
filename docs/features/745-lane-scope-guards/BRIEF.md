@@ -4,13 +4,15 @@ The lane's design/plan ask, restated so a reviewer never re-derives it.
 
 | Asked | Resolution |
 |---|---|
-| Q1 — S3's premise ("nothing enforces them") is contradicted by the tree: the crate phase-lint has refused uncited/dangling/unserved citations by name since `a6cbbb6ea` (2026-11-12), before the issue was filed. Proceed with the narrowed S3 (real gaps: scaffold planned-consumer citation via `residual-promise@1`; explicit written skip; premise repair) or S2-only? | **Open — the owner's ask, batched 2026-11-30** |
-| Q2 — the scaffold citation shape: new `(Planned consumer: …)` cell validated against the unit folder's `decisions.md` `residual-promise@1` rows (recommended) / `(Implements:)` overload / prose-only | **Open — riding on Q1** |
-| Q3 — the unserved criterion's written skip: `(skip: <reason>)` marker on the requirement line (recommended) / decisions.md block / no skip path | **Open — riding on Q1** |
-| Composition (relay seam, router `relay: bootstrap-needed`) | **Owner answered 2026-11-30: relay legs** (form answer, chat) — legs carry the phases; a fresh leg performs the coherence review |
+| Q1 — S3's premise ("nothing enforces them") is contradicted by the tree: the crate phase-lint's closed citation set (`task-link-missing` / `task-link-dangling` / `spec-unlinked`) landed `a6cbbb6ea` (2026-11-12), before the issue | **D2 (owner, form 2026-11-30): proceed with the narrowed S3** — deliver the two real gaps (scaffold planned-consumer citation; the explicit written skip) plus the premise repair; discarded: S2-only routing |
+| Q2 — the scaffold citation shape | **D3: the `(Planned consumer: <surface, surface…>)` cell** on the task bullet, validated against the unit folder's `decisions.md` `residual-promise@1` rows via the shared promise parser (`residual-classify/index.mjs` `parsePromises`); discarded: the `(Implements:)` overload, prose-only |
+| Q3 — the unserved criterion's written skip | **D4: a `(skip: <reason>)` marker on the requirement line** (a `spec-requirement@1` cell); empty reason refused, `spec-unlinked` suppressed only for a reasoned skip; discarded: the decisions.md sibling block, no-skip-path |
+| S2's own alignment answer (dogfood) | **D5: `n/a` skip — slot absent** (`charter state` → `filled 0 · placeholder 0 · absent 2` on this repo's guide); the guard's absent-slot degradation exercised by this unit itself |
+| Composition (relay seam, router `relay: bootstrap-needed`) | **Owner answered 2026-11-30: relay legs** — legs carry the phases; a fresh leg performs the coherence review |
 
-Key facts the reviewer starts from: the citation check's single producer is the
-crate phase-lint sensor (`packages/agentic-workflow/src/runner/sensors/phase-lint.mjs`);
-its corpus is `scripts/phase-lint.test.mjs`; the promise parser is reusable
-(`residual-classify/index.mjs` `parsePromises`). S2's ask+D-row+n/a-skip lives in
+The citation producer's home is the crate phase-lint sensor
+(`packages/agentic-workflow/src/runner/sensors/phase-lint.mjs`, corpus
+`scripts/phase-lint.test.mjs`); the promise parser is reusable
+(`residual-classify/index.mjs` `parsePromises`);
+S2's ask + D-row + absent-slot record live in
 `skills/unit-lane/references/DESIGN.md` (headlight + ask stage).
