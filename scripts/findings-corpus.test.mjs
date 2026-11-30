@@ -253,11 +253,20 @@ test("harvest: the real tree yields the counts the planning ledger froze", () =>
   // (`F3`/`F4`), and the other counts move exactly by the merges' review
   // marks: `reviewMarks` reads 194, `legacyLedgers` 56 and `foldAnnotated`
   // 229 hold. The top-up re-pins both moved counts here.
+  //
+  // The 2026-11-30 integration re-pin (release step of 753, mirroring this
+  // same unit's precedent on the combined tree): after `origin/main`
+  // integrated into `feat/753-review-due-verdict`, the merged tree measures
+  // 1193 findings — the relay legs' ledger rows and leg 8's review mark
+  // added three rows total — and `reviewMarks` reads 195. `legacyLedgers`
+  // 56 and `foldAnnotated` 229 hold (re-measured at this head); the exact-
+  // equal shape stays, the corpus grew by genuinely recorded rows, never a
+  // relaxation.
 
-  assert.equal(corpus.findings.length, 1191, "every finding row in either carrier is in the corpus");
+  assert.equal(corpus.findings.length, 1193, "every finding row in either carrier is in the corpus");
   assert.equal(corpus.legacyLedgers, 56);
   assert.equal(corpus.foldAnnotated, 229);
-  assert.equal(corpus.reviewMarks, 194);
+  assert.equal(corpus.reviewMarks, 195);
   assert.ok(corpus.units.length >= 171);
   assert.deepEqual(corpus.unparsable, []);
   assert.ok(corpus.findings.every((row) => row.provenance.includes(":") && row.digest.length === 12));
