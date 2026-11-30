@@ -31,7 +31,32 @@ Q5 | human-owner | form 2026-11-30 — a suite beside the change in `packages/ag
 Q6 | human-owner | form 2026-11-30 — sensor field `detail.review_due` carrying `{kind, reasons}`, mirroring the `detail.risk_tier` precedent (one classifier, one field family); what was discarded: `detail.pending_review`
 D2 | human-owner | 2026-11-30 — cadence (Q7): slice review is the DEFAULT for non-passive tiers; `review_due` computed at each task boundary and the pending slice brought to review when it fires; the plan-time downgrade 'normal review is enough' (one monolithic pass at close) is the recorded exception, applied when the reviewer tier is strong (the A/B's near-saturation range) or the unit/triage says so — never the reverse. The recorded tier→cadence mapping (E7) was adopted in form Q2 and is revised by this row. What was discarded: progressive-for-every-tier (more spend at standard's mono saturation), strength-keyed cadence (a second master). scope: unit-only (the cadence table ships as this unit's deliverable; runtime behavior is code, never a promoted prose rule)
 D3 | human-owner | 2026-11-30 — plan slot (merged into the plan-cut stage): the executor slices by the P-task boundary set read from the unit doc's ## Tasks; a slice = the diff of the tasks in one phase against the branch base (or the previous review). scope: unit-only
+D-753-4 | guard-owned exception (recorded by the lane, never forced) | 2026-11-30 — diff-guard BREACH over the accumulated unit diff (P1–P3 against 38400fd17): `DIFF-GUARD BREACH — Lines: 731 > 400 · Files: 7 > 8`, exit 1. The honest split does not exist: the phase's suite and its implementation are one behavior (splitting them would park a green suite on a red head), and the doc/schema evidence commits are already isolated — so nothing is shrunk, the block is reported verbatim in the unit doc's ## Log, and `--max-lines` was never raised (raising is forcing the number, fix 356's own rule). scope: unit-only
 ```
 
 Search receipts for every closure live in the corresponding rows above (the same
 greps `sources.md` INV-001…INV-012 recorded).
+
+## Computation semantics (task P3, recorded by leg 3)
+
+The plan names the inputs but not the arithmetic, so leg 3 fixed it deterministically
+and pinned it in `packages/agentic-workflow/test/ceremony-review-due.test.mjs`:
+
+- **Assessment input** — the row-97 classifier's verdict as the unit records it in
+  its `## Risk tier` block, read by the same reader `ceremony tier read` uses. No
+  section → `assessment_missing` (state receipt `missing`); a section whose bytes
+  resolve no tier token → `assessment_failed`. Either way kind stays `not_due` and
+  the boundary accounting does not run (#566 clause 2, AC2).
+- **Boundary accounting** — the `## Log`'s own `P<n>` phase and `R<n>` review entries;
+  a pending boundary is a phase the last review has not covered. `standard` fires
+  `budget_threshold` (the D2 progressive-by-default cadence: one completed unreviewed
+  boundary crosses the allowance); `high` fires `escalation_line` (the tier's declared
+  escalation — the receipt names the tier's line, never the boundary event); `passive`
+  fires only on the explicit ask.
+- **`--ask`** — the clause-1 caller ground, over any tier state and any pending count;
+  when the assessment is degraded beside it, the receipt still reports the missing
+  proof and the reasons name the ask, never the degraded input.
+- The plan-time downgrade ("normal review is enough", D2) is an executor-consumption
+  concern (P5), not a verdict input: the CLI computes the deterministic state, the
+  executor reads its unit's plan before acting on a `due`. No per-unit downgrade
+  grammar was invented here.
