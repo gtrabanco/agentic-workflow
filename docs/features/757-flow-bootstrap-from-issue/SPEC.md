@@ -91,8 +91,8 @@ The unit's ceremony is proportional to risk, and the tier is **computed, never c
 
 **Task Size = Understood + Contained risk + Resumable-from-diff.**
 
-- **Tier** — `<standard>` · **Task Size** — `<verdict.task_size>`
-- **Named high-risk item** — `none — not a high-tier unit`
+- **Tier** — `standard` (runner ceremony tier classify 2026-11-30; `reason_kind: empty-change`, fail-closed upward because no path was named) · **Task Size** — understood: true, contained_risk: contained, resumable_from_diff: true (ceremony: unit-doc · verification: gates)
+- **Named high-risk item** — `none — not a high-tier unit` (signals: [])
 
 ## Future
 
@@ -153,6 +153,12 @@ P1…Pn with stable IDs, one line each, smallest first.
 - P7 — Verification: run root suite + all package tests (validator: bun scripts/run-root-suite.mjs exits 0, all package tests green)
   (Implements: S1-S6)
 
+- **E1** — 2026-11-30, `runner memory probe` · exit 0 · `MEMORY PROBE — degraded` — http-health/mcp-runner/binary-version/sync-staleness/instance-id ok; `session-ambiguity · failed:doctor-error · sync_target_closed_space: 20 finding(s) detected.` Degradation recorded; the layer stays usable and the unit keeps working.
+- **E2** — 2026-11-30, `runner ceremony tier classify` · exit 0 · tier `standard`, task_size: understood/contained/resumable (unit-doc ceremony, gates verification), signals `[]`.
+- **E3** — 2026-11-30, `runner unit-route --triage 757` · exit 0 · the triage block pasted verbatim into `## Triaged steps` above (authoritative step list; `Skipped: release: small scope`).
+- **E4** — 2026-11-30, `runner elicitation check --bank skills/unit-lane/references/ELICITATION.md --spec docs/pre-spec/2026-11-30-757-flow-bootstrap-from-issue.md` · exit 0 · `ELICITATION CHECK PASS — 5 row(s) · 0 question(s) · feature`.
+- **E5** — 2026-11-30, `runner test-impact --base origin/main` — after the docs-only lane-state change: verdict `empty` (no executable path changed — no TDD ceremony this commit; recorded per `skills/execute-phase/references/TEST_IMPACT.md`).
+
 ### Planning evidence
 
 One row per Engineering claim (the closed column order and vocabularies are owned by `skills/pre-execution-review/references/LEDGERS.md`).
@@ -163,7 +169,14 @@ One row per normative behaviour, compatibility invariant, affected use case, and
 
 ## Triaged steps
 
-> Paste the `## Triaged steps` block from `runner unit-route --triage <slug>` here verbatim. This block is the machine's authoritative step list; the lane never re-derives or reorders it (owner: `skills/unit-lane/SKILL.md` §Turn contract).
+```text
+TRIAGE — 757 (feature)
+Steps: research, design, plan, implement, tests, evidence, review, docs
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: release: small scope
+```
+
+The block is the machine's authoritative step list; the lane never re-derives or reorders it. No `Fused:` line → design and plan run separated, one turn-commit each. Release skipped (small scope); its work (branch hygiene, PR creation, forge reconciliation) still runs as part of the close-out ladder and the release-shaped tasks.
 
 ## Findings
 
@@ -193,10 +206,12 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   ```
   /flow bootstrap from a tracked issue — consume unit-route's plan-from-issue and demote /unit-lane to the internal conductor in pi docs
   ```
+- **L2** — 2026-11-30, `unit-lane --from-issue #757` re-enters the lane in the worktree `feat/757-flow-bootstrap-from-issue` (SPEC committed at `35aa9a686`, roadmap row 757 `idea`); the lane resumes at triage.
+- **P1** — 2026-11-30, lane state bootstrapped: pre-spec written and checked (E4), tier verdict read (E2), triage pasted (E3), memory probed degraded (E1), decisions.md opened with no open questions → commit, next: the `research` step (`references/RESEARCH.md`).
 
 ## Next
 
-The single next action: run triage and begin P1 (plan-from-issue bootstrap in flow.mjs).
+The `research` step — read [references/RESEARCH.md], produce 2–3 concrete options with trade-offs for the bootstrap seam (where the router consult happens on the fold path, and which refusal grammar each outcome carries), register the chosen option, then commit and continue with the `design` step.
 
 ## References
 
