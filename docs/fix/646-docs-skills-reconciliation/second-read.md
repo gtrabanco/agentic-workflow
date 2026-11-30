@@ -161,6 +161,7 @@ docs/passive/2026-11-20-issue-663-skill-surface-diagnosis.md | 2-rarely | full |
 docs/pre-spec/2026-11-17-526-elicitation-layer.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/pre-spec/2026-11-24-719-nan-default-embed.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/pre-spec/2026-11-29-744-definition-templates.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
+docs/pre-spec/2026-11-30-lane-scope-guards.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns (unit 745's own pre-spec, read at its unit-lane cut)
 docs/pre-spec/2026-11-30-review-on-slices.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns (unit 753's own pre-spec, read during its P7 sweep)
 docs/research/2026-11-12-input-quality-and-editing/README.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/research/2026-11-12-input-quality-and-editing/papers-sweep.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
