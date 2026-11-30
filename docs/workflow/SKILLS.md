@@ -24,11 +24,16 @@ workflow skill) and is excluded from the workflow skill index entirely.
 
 ## Which command drives what
 
-The skills below are the steps; the entries that drive them are three:
-`/draft` (plan a unit, then always stop for approval), `/flow` (drive the unit
-to done from machine state) and `/unit-lane` (the portable conductor). The
-split, the review ladder to a `MERGE-READY` receipt and the command decision
-tree are [LIFECYCLE.md](LIFECYCLE.md)'s — read it before choosing a door.
+The skills below are the steps; the user entries are the pi doors:
+`/flow <unit|issue>` (drive the unit to done from machine state) and
+`/draft <unit|issue>` (plan a unit, then always stop for approval — a tracked
+issue with no unit folder bootstraps to the router's lane command, issue
+[#757](https://github.com/gtrabanco/agentic-workflow/issues/757)).
+`/unit-lane` is the internal conductor they hand their steps to — the portable
+step-by-step way to run the same lane outside pi, never the first thing a pi
+user reaches for. The split, the review ladder to a `MERGE-READY` receipt and
+the command decision tree are [LIFECYCLE.md](LIFECYCLE.md)'s — read it before
+choosing a door.
 
 ## Context budget and progressive loading
 
@@ -65,10 +70,11 @@ limits.
 | `discover-repository-state` | Creates a frozen, evidence-backed repository-state ledger; separates facts, decisions, planned work, documentation, and inference | `unit-lane` / `resolve-repository-state` |
 | `resolve-repository-state` | Sole writer that resolves an explicit fact contradiction and publishes the next frozen snapshot | the interrupted workflow step |
 
-## The adaptive unit lane (`unit-lane`)
+## The internal conductor (`unit-lane`)
 
 One document, adaptive steps. `unit-lane` is the single conductor for a
-feature or a fix: `runner unit-route --triage <unit>` — the symbolic form, whose
+feature or a fix — the door entries run it for you in pi, and outside pi it
+is the direct way to run the lane: `runner unit-route --triage <unit>` — the symbolic form, whose
 launcher and pin are the [runner contract](../../skills/runner-contract/references/RUNNER.md)'s
 — reads the unit doc
 against the closed catalog (`packages/agentic-workflow/src/runner/catalog.json` — `research, design, plan,
@@ -80,8 +86,9 @@ pass in one conductor session with carriers separated (issue #434; owner block
 the retired fixed pipeline (`design-feature` → `review-spec` → `plan-feature`
 → `review-plan`) into catalog steps, and it creates the unit doc:
 `docs/features/<NN>-<slug>/` for a feature (`/unit-lane <slug>`,
-`/unit-lane "<idea>"`, `/unit-lane --from-issue <n>`) or
-`docs/fix/<issue>-<topic>/` for a fix (`/unit-lane --fix <n>`).
+`/unit-lane "<idea>"`, `/unit-lane --from-issue <n>` — from pi, `/flow <n>` /
+`/draft <n>` hand that same lane command over on a tracked issue with no
+folder) or `docs/fix/<issue>-<topic>/` for a fix (`/unit-lane --fix <n>`).
 
 `execute-phase` executes a unit that is already triaged (`implement`/`tests`/
 `evidence` steps); docs-only units run entirely inside `unit-lane`. When a
@@ -211,11 +218,12 @@ an architecture-pattern skill, a domain-rules skill, and stack skills
 ## How they compose
 
 ```
-IDEA / undesigned SPEC ─▶ /unit-lane "<idea>" (creates the unit doc + triage)
-DESIGNED slug/SPEC ─────▶ /unit-lane <NN-slug>   (re-triage; runs only the steps the catalog returns)
-ISSUE(feature) ─────────▶ /unit-lane --from-issue <n>
-ISSUE(fix) ─────────────▶ /unit-lane --fix <n>
-ROADMAP --next ─────────▶ /unit-lane <slug> of the next startable unit
+IDEA / undesigned SPEC ─▶ /unit-lane "<idea>" (creates the unit doc + triage;
+                            the doors take only units and tracked issues)
+DESIGNED slug/SPEC ─────▶ /flow <NN-slug>   (re-triage; runs only the steps the catalog returns)
+ISSUE(feature) ─────────▶ /flow <n>         (bootstrap: prints the router's /unit-lane --from-issue <n>)
+ISSUE(fix) ─────────────▶ /flow <n>         (bootstrap: prints the router's /unit-lane --fix <n>)
+ROADMAP --next ─────────▶ /flow <slug>      (of the next startable unit — no plan yet, so the lane is handed)
                           │
                           └─ catalog: research → design → plan → implement → tests → evidence → review → docs → release
                              (implement/tests/evidence steps hand off to /execute-phase for an already-triaged unit)

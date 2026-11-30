@@ -4,7 +4,8 @@ One page for the question a newcomer actually asks: **which command do I run,
 what does it do next, and when does it stop?** The three entries are one program
 with one state: `/flow` drives a unit step by step from machine state to done,
 `/draft` drives the same program and always stops after the plan, and
-`/unit-lane` remains the portable conductor the program hands its steps to.
+`/unit-lane` remains the internal conductor the program hands its steps to —
+outside pi, the direct way to run the lane.
 
 The program's deterministic half is the runner's `flow` subcommand
 (`runner flow <unit>`): it senses, decides and hands over — it never
@@ -16,9 +17,9 @@ what comes next.
 
 | Entry | Runs | Stops when |
 |---|---|---|
-| `/draft <unit>` | the lane's planning pass — triage, pre-spec, design, plan | **always** after the plan, with the approval block. `--yes` plays no role: continuing is `/flow` |
-| `/flow <unit>` | the same program, from wherever the unit is | per the post-plan rule below; a planned unit implements directly and is never re-planned unless `--retriage` is typed |
-| `/unit-lane <unit>` | the portable conductor, step by step | at its own gates and at every `needs-input` halt |
+| `/draft <unit\|issue>` | the lane's planning pass — triage, pre-spec, design, plan | **always** after the plan, with the approval block. `--yes` plays no role: continuing is `/flow`. A tracked issue with no unit folder never reaches the planning pass — the bootstrap below hands the lane command over and stops |
+| `/flow <unit\|issue>` | the same program, from wherever the unit is | per the post-plan rule below; a planned unit implements directly and is never re-planned unless `--retriage` is typed; on a tracked issue with no unit folder, the bootstrap below applies |
+| `/unit-lane <unit>` | the internal conductor, step by step — the steps the doors hand over; run directly only outside pi | at its own gates and at every `needs-input` halt |
 
 Two rules make the trio predictable:
 
@@ -28,6 +29,18 @@ Two rules make the trio predictable:
 - **`/flow` never invents an answer.** An unknown is a `needs-input` halt routed
   to the stage that owns the question (the skill's own open-questions block), and
   a driver refusal prints no hand-off at all.
+
+### A tracked-issue seed bootstraps (issue #757)
+
+`/flow <n>` and `/draft <n>` also accept a tracked issue number with no unit
+folder: the driver consults the router's `plan-from-issue` answer and hands it
+over verbatim, then stops — a roadmap feature row prints
+`next: /unit-lane --from-issue <n>` and a fix-index row
+`next: /unit-lane --fix <n>` (exit 0); a number in neither index refuses
+`FLOW REFUSAL — unknown unit: <n>`, exit 1. The lane command creates the
+folder and `/flow <NN-slug>` resumes normally afterwards; the router stays the
+route's single author — the driver hands the answer over unchanged, it never
+re-decides.
 
 ## The decision
 
@@ -152,7 +165,9 @@ review, then the merge gate:
 program with the same steps; the catalog decides which steps apply, so a
 docs-only unit never plans, tests or reviews and a trivial fix never designs. The
 only difference is the invocation spelling the lane uses for a fix
-(`/unit-lane --fix <issue>`), which the driver prints itself.
+(`/unit-lane --fix <issue>`), which the driver prints itself; the doors take
+the issue seed directly now (`/flow <n>` / `/draft <n>` bootstrap to that same
+hand-off).
 
 ## The review ladder
 
@@ -178,6 +193,10 @@ state machine, never a second one.
 ```text
 Do you know the unit you are working on?
 ├─ no  → /workflow-status            (what can be built next)
+├─ only a tracked issue number, no folder → /flow <n>
+│       bootstrap: the router's plan-from-issue answer is the hand-off
+│       (/unit-lane --from-issue <n> | /unit-lane --fix <n> | neither → refusal)
+│       — then the lane runs; /flow <NN-slug> resumes once the folder exists
 └─ yes → does the unit have a plan (## Tasks with P<n> bullets)?
    ├─ no  → /draft <unit>            (plan it, then stop for approval)
    └─ yes → do you want the plan re-done?

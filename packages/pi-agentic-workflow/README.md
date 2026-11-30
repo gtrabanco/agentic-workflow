@@ -12,8 +12,9 @@ that gives your session back afterwards.
   enforces them; every file no rule names stays byte-identical to its source,
   and the parity suite recomputes the declared projection on every build
   (issue [#410](https://github.com/gtrabanco/agentic-workflow/issues/410)).
-- **Friendly commands.** Type `/unit-lane <slug>`, not
-  `/skill:unit-lane <slug>`.
+- **Friendly commands.** The entries are the code doors — type `/flow <unit>`
+  or `/draft <unit>` to start; a skill reads as a plain slash too:
+  `/review-change`, not `/skill:review-change`.
 - **Routing you can forget about.** Nothing is configured by default: every
   command runs on the model you already have.
 
@@ -55,7 +56,7 @@ their own — they are composed by the ones above:
 | `/resolve-repository-state` | Resolve a contradiction in frozen facts. |
 | `/review-change` | Review a change with the applicable axes. |
 | `/triage-issue` | Verify an issue or finding against current code. |
-| `/unit-lane` | Run the adaptive lane on a unit: triage, steps, evidence, release. |
+| `/unit-lane` | The internal conductor: the portable step-by-step lane (triage, steps, evidence, release) the doors hand their steps to — invoke it directly only outside pi. |
 | `/workflow-status` | Read-only state of the repository and roadmap. |
 
 Arguments are forwarded verbatim: `/execute-phase P3 --fix` reaches the skill as
@@ -68,8 +69,8 @@ any model turn starts:
 | Command | Use it for |
 | --- | --- |
 | `/advance` | The deterministic conductor: sensor → decide → invoke the next stage (feature 62). |
-| `/draft` | Plan a unit and always stop after the plan with the approval block; continuing is `/flow` (issue #669). |
-| `/flow` | Drive a unit to done: the closed catalog decides the next step from machine state, the model executes only that step (`--yes` overrides a tier stop, `--retriage` re-plans) (issue #669). |
+| `/draft` | Plan a unit and always stop after the plan with the approval block; continuing is `/flow` (issue #669). A tracked issue number with no unit folder bootstraps: the router's `plan-from-issue` lane command is handed over as `next:` (issue #757). |
+| `/flow` | Drive a unit to done: the closed catalog decides the next step from machine state, the model executes only that step (`--yes` overrides a tier stop, `--retriage` re-plans) (issue #669). A tracked issue number with no unit folder bootstraps the same way — `/unit-lane --from-issue <n>` for a roadmap feature row, `/unit-lane --fix <n>` for a fix-index row, `unknown unit` refusal for a number in neither (issue #757). |
 | `/aw-index` | Index the project docs now: a progressive, resumable sync that reports pending chunks, the pinned embedding model, the last sync and any degradation ([#443](#the-aw-index-command-issue-443)). |
 | `/log-session` | Log the session: the invocation is recorded and the entry target resolved by code ([#429](#the-log-session-code-door-issued-429)). |
 
