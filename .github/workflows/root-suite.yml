@@ -54,5 +54,15 @@ jobs:
           # version 2, which an older bun cannot parse.
           bun-version: 1.4.0
 
+      - name: Configure git identity
+        # The checkout does not configure an identity, but the identity-resolved
+        # gate (issue #763) verifies that `git config user.name` / `user.email`
+        # resolve to the approved profile in `.pi/agentic-workflow.jsonc` before
+        # any commit. The same fact the other workflows configure; signing
+        # stays `allowed` (optional), so no key is installed here.
+        run: |
+          git config --global user.name "Gabriel Trabanco Llano"
+          git config --global user.email "1969593+gtrabanco@users.noreply.github.com"
+
       - name: Gate (every check, fail-fast)
         run: node scripts/local-gate.mjs
