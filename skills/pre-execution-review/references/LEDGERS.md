@@ -25,7 +25,9 @@ it. Readers probe the doc first and fall back to the file; a unit with the
 section never reads both, so a stale side file can never outvote the doc. The
 carrier change retires nothing the review machinery produces: each mark a legacy
 ledger row carried is a log line here, with the same identifier, the same head
-SHA and the same exit code — no new receipt enters without one retiring.
+SHA and the same exit code — no new receipt family, mark or ledger class enters
+without one retiring; a receipt a producer writes is an instance of an existing
+family, never a family of its own.
 
 Both carriers are **one truth class**: the `review-findings` row below owns the
 writers of the OPEN rows and every mark in either carrier — the map keys one *file* per
