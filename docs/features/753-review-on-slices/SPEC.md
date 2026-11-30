@@ -269,17 +269,70 @@ skills/execute-phase,packages/agentic-workflow-schema,packages/agentic-workflow`
 
 ## Tasks
 
-Filled by the plan step (the triaged step list below is authoritative until then).
+Dependency-topological first, smallest within a ready set; one phase = one commit;
+every task names the requirements it delivers.
+
+- P1 — publish the verdict's closed vocabulary in the schema package: `REVIEW_DUE_KINDS`
+  (`due` | `not_due`), `REVIEW_DUE_REASONS` (`assessment_missing` | `assessment_failed` |
+  `budget_threshold` | `escalation_line` | `user_ask`), types + the envelope schema —
+  the machine surface AC3 names and the classifier family reuses (row 97 precedent)
+  (validator: `cd packages/agentic-workflow-schema && bun run test` exits 0 with the
+  new consts pinned; `bun run build` then `bun test packages/agentic-workflow` still green)
+  (Implements: S2, S4)
+  - Relevant files: packages/agentic-workflow-schema/src/vocabularies.ts, packages/agentic-workflow-schema/src/index.ts, packages/agentic-workflow-schema/package.json
+- P2 — the AC4 ban suite: `packages/agentic-workflow/test/review-due-ban.test.mjs` scanning
+  committed surfaces for the verbatim B3-3 sentence, with the narrow allowlist for the
+  known-bug citations (#566's record, the research report, this unit's own S5 quote),
+  including the negative case (an allowlisted file that regains a non-citation occurrence fails)
+  (validator: `bun test packages/agentic-workflow/test/review-due-ban.test.mjs` exits 0 —
+  positive allowlist matches and the negative case both asserted)
+  (Implements: S5, S1)
+  - Relevant files: packages/agentic-workflow/test/review-due-ban.test.mjs
+- P3 — the verdict computation: `ceremony review due <unit>` (Q3/D2 — an op on the
+  existing `review` object) computing `{kind, reasons}` from the unit's own state —
+  tier via the row-97 classifier, boundary signals from the unit doc's `## Tasks`/
+  Progress log; `assessment_missing` / `assessment_failed` reasons make kind `not_due`
+  (AC2), and a boundary event alone cannot produce kind `due` (AC1, asserted by the suite)
+  (validator: `bun test packages/agentic-workflow/test/ceremony-review-due.test.mjs` exits 0 —
+  the AC1 and AC2 pins included)
+  (Implements: S1, S2, S3, S4)
+  - Relevant files: packages/agentic-workflow/src/runner/ceremony/review.mjs, packages/agentic-workflow/src/runner/ceremony/index.mjs, packages/agentic-workflow/test/ceremony-review-due.test.mjs
+- P4 — sensor projection: `detail.review_due: {kind, reasons}` read from the verdict
+  (Q6/D2, the `detail.risk_tier` precedent) + its schema envelope field
+  (validator: `bun test packages/agentic-workflow/test/workflow-status-sensor.test.mjs` exits
+  0 — the field's projection pinned; schema rebuild first per the normalizer inventory)
+  (Implements: S2, S4)
+  - Relevant files: packages/agentic-workflow/src/runner/sensors, packages/agentic-workflow-schema/src
+- P5 — executor wiring: `skills/execute-phase/references/risk-tiers.md` records the D2
+  cadence rule (progressive-by-default for non-passive tiers; the verdict invocation at
+  task boundaries; the 'normal review is enough' downgrade as the recorded plan-time
+  exception) and the surface's consumption route
+  (validator: `bun scripts/check-skill-context.mjs` exits 0 — the executor reference still
+  within its declared ceiling with the new block in place)
+  (Implements: S1, S3)
+  - Relevant files: skills/execute-phase/references/risk-tiers.md
+- P6 — the normative pin: the schema-published vocabulary joins `normative-surfaces@1`
+  (AGENTS.md), the drifting gate covers it, and the README/CHANGELOG surfaces name the
+  new op (validator: `bun scripts/normative-drift.test.mjs` exits 0;
+  `bun scripts/check-skill-context.mjs --documents` exits 0)
+  (Implements: S2)
+  - Relevant files: AGENTS.md, packages/agentic-workflow/README.md, CHANGELOG.md
+- P7 — verification: the full local gate green at the unit head with every AC re-run
+  through the validators that own it; the verdict surface exercised end-to-end on this
+  unit's own doc (the executor's own face) — the evidence sweep records one row per AC
+  (validator: `bun scripts/local-gate.mjs` exits 0; every AC's validator line re-runnable
+  by its recorded Evidence row)
+  (Implements: S1, S2, S3, S4, S5)
+  - Relevant files: docs/features/753-review-on-slices/SPEC.md
 
 ### Planning evidence
 
-The ledger's carrier is settled by the plan step: embedded here for XS/S or
-`planning-evidence.md` beside this doc for M/L — never both.
+The ledger lives at `planning-evidence.md` beside this doc (M/L sizing — the plan
+snapshot binds it; this section names the file, never a second copy).
 
 ### Obligations
 
-The ledger's carrier is settled by the plan step: embedded here for XS/S or
-`planning-obligations.md` beside this doc for M/L — never both.
+The ledger lives at `planning-obligations.md` beside this doc (M/L sizing).
 
 ## Triaged steps
 
@@ -359,6 +412,7 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **E3** — 2026-11-30, `runner elicitation check --bank skills/unit-lane/references/ELICITATION.md --spec docs/pre-spec/2026-11-30-review-on-slices.md` · exit 0 · PASS, 5 rows, 0 questions, same-family declared (docs/pre-spec/2026-11-30-review-on-slices.md).
 - **E4** — 2026-11-30, `runner ceremony tier classify --paths skills/execute-phase,packages/agentic-workflow-schema,packages/agentic-workflow` · exit 0 · tier `standard`, `signals[]` empty, task_size unit-doc/gates (verbatim in ## Risk tier).
 - **P1** — 2026-11-30 00:35 — worktree provisioned, unit doc + pre-spec seeded, tier verdict recorded, triage block pasted → fd4513a02/d1e216b16 — next: run the fused research/design step
+- **P2** — 2026-11-30 01:09 — fused design+plan pass (activity-fusion@1, tier standard): investigate/orient journaled (E6–E9), owner ask + decide across six slots (decisions.md Q1–Q7/D2), ACs confirmed as written + amendments, AC-hash frozen, plan delta claims, Tasks cut (P1–P7), planning ledgers frozen at planning-evidence.md / planning-obligations.md, BRIEF.md refreshed → 1ea4f5621 + ahead — next: implement hand-off
 - **E6** — 2026-11-30, research (repo-answered): the frozen #566 B3 contract is a durable record consumed at design time — receipts: docs/fix/566-upstream-corrected-instruction-bugs/SPEC.md:39-42 and :105 (“B3's three clauses are consumed only by the future review-on-slices unit, at design time”); clauses 1–2 quoted verbatim in this doc's ## Specs S3/S4; B3-3 the standing ban (S5). Future cost: the consumption gates this unit's design step — nothing external to fetch.
 - **E7** — 2026-11-30, research (repo-answered): the WHEN axis is measured, directionally — docs/research/2026-11-28-review-on-slices-ab/README.md:1-10 recorded the A/B of record on the two units the issue cites (112 calls, slices ≥ mono at every reviewer strength, mono-saturation gradient new and small-n); its README's deterministic integration contract fixed the published shape (WHEN axis only, `review_due` computed by the row-97 CLI family, schema-published vocabulary, tier→cadence cut at plan time, enforcement only after shadow verdicts). Recorded uncertainty (normative, → design): the tier→cadence mapping is still an owner decision; the recorded recommendation is high→progressive, standard→on-demand, passive→none (ESEM 2025's familiarity/severity conditionality + gentle-ai v4.1's medium-tier retreat converge there).
 - **E8** — 2026-11-30, research (repo-answered): the depth axis and the vocabulary the verdict reuses already ship — packages/agentic-workflow-schema/src/vocabularies.ts:69 (RISK_TIER_KINDS) and docs/ROADMAP.md row 97; the classifier computes, never a model, and review-due reuses it rather than re-declaring any tier vocabulary.

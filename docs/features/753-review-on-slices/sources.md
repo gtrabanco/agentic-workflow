@@ -25,3 +25,15 @@ spec.pender-record rule holds — docs/fix/566-upstream-corrected-instruction-bu
 ## Precondition closure
 
 Every operational prerequisite resolved: classifier exists (packages/agentic-workflow/src/runner/risk-tiers.mjs — path read), schema package publishes vocabularies (packages/agentic-workflow-schema/src/vocabularies.ts:69), the ceremony family registry exists (src/runner/ceremony/index.mjs), the sensor core projects tier fields (SENSOR_CORE.md §process). No confirmed-absent prerequisite — nothing enters the four-option ask.
+
+## Plan delta claims (CLAIM-*, plan stage)
+
+| id | claim | source | provenance | certainty |
+|---|---|---|---|---|
+| CLAIM-001 | The runner/op registry places computation ops under a closed `<object> <op>` shape (`ceremony review due <unit>` cited as the design's chosen placement, D2) | packages/agentic-workflow/src/runner/ceremony/index.mjs (REGISTRY, CEREMONY_OBJECTS) | repository | confirmed |
+| CLAIM-002 | A computation validator for the verdict exists in-repo precedent: the encoder/gate-receipt suites are the standard `packages/agentic-workflow/test/` suite per file | packages/agentic-workflow/test (suites beside changes, per the guide's verification section) | repository | confirmed |
+| CLAIM-003 | The B3-3 ban candidate scan was run and undecided surfaces carry zero known-bug citation matches | grep recorded in the pre-execution E3 receipt conversation (2026-11-30 scan — and re-run `rg -c -i "under_budget"` pre-execution gate confirmed zero surface matches above the #566 record artifact, the research README and Roadmap.md:291) | repository | confirmed |
+| CLAIM-004 | The executor's per-boundary hand-off is consumed at a per-phase boundary (WORKTREES/execute-phase: per-phase e) — a slice boundary is the phase boundary in this repo's executor face | skills/execute-phase (per-phase hand-off contracts); packages/agentic-workflow/src/runner/ceremony/progress.mjs (per-phase advances) | repository | confirmed |
+| CLAIM-005 | The `detail.risk_tier` sensor projection precedent exists at SENSOR_CORE.md:98-103,156-158 | skills/workflow-status/references/SENSOR_CORE.md | repository | confirmed |
+| CLAIM-006 | The AC-hash freeze (sectionText parser) is this session's recorded freeze token | local conversation ac-hash record 7327c1c7df8dc475b4f5a482b00e6e444093ef6cbb2ac1d9a8ce005cf39e7a60 (2026-11-30) | repository | confirmed |
+| CLAIM-007 | The review-due surface sits on the ceremony review seam consumed by the executor, mirroring the relay closeout surface precedent | packages/agentic-workflow/src/runner/ceremony/review.mjs (module contract) | repository | confirmed |
