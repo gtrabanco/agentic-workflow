@@ -345,13 +345,17 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **E3** — 2026-11-30, `runner elicitation check --bank skills/unit-lane/references/ELICITATION.md --spec docs/pre-spec/2026-11-30-review-on-slices.md` · exit 0 · PASS, 5 rows, 0 questions, same-family declared (docs/pre-spec/2026-11-30-review-on-slices.md).
 - **E4** — 2026-11-30, `runner ceremony tier classify --paths skills/execute-phase,packages/agentic-workflow-schema,packages/agentic-workflow` · exit 0 · tier `standard`, `signals[]` empty, task_size unit-doc/gates (verbatim in ## Risk tier).
 - **P1** — 2026-11-30 00:35 — worktree provisioned, unit doc + pre-spec seeded, tier verdict recorded, triage block pasted → fd4513a02/d1e216b16 — next: run the fused research/design step
+- **E6** — 2026-11-30, research (repo-answered): the frozen #566 B3 contract is a durable record consumed at design time — receipts: docs/fix/566-upstream-corrected-instruction-bugs/SPEC.md:39-42 and :105 (“B3's three clauses are consumed only by the future review-on-slices unit, at design time”); clauses 1–2 quoted verbatim in this doc's ## Specs S3/S4; B3-3 the standing ban (S5). Future cost: the consumption gates this unit's design step — nothing external to fetch.
+- **E7** — 2026-11-30, research (repo-answered): the WHEN axis is measured, directionally — docs/research/2026-11-28-review-on-slices-ab/README.md:1-10 recorded the A/B of record on the two units the issue cites (112 calls, slices ≥ mono at every reviewer strength, mono-saturation gradient new and small-n); its README's deterministic integration contract fixed the published shape (WHEN axis only, `review_due` computed by the row-97 CLI family, schema-published vocabulary, tier→cadence cut at plan time, enforcement only after shadow verdicts). Recorded uncertainty (normative, → design): the tier→cadence mapping is still an owner decision; the recorded recommendation is high→progressive, standard→on-demand, passive→none (ESEM 2025's familiarity/severity conditionality + gentle-ai v4.1's medium-tier retreat converge there).
+- **E8** — 2026-11-30, research (repo-answered): the depth axis and the vocabulary the verdict reuses already ship — packages/agentic-workflow-schema/src/vocabularies.ts:69 (RISK_TIER_KINDS) and docs/ROADMAP.md row 97; the classifier computes, never a model, and review-due reuses it rather than re-declaring any tier vocabulary.
+- **E9** — 2026-11-30, research certainty ceiling: remaining uncertainties stated for design — (1) the tier→cadence mapping's exact table + config carrier (normative — design step's gap interview, owner cuts it); (2) the verdict CLI's surface (subcommand name/op under the ceremony object family — normative, design); (3) the consumer-side degradation's sensor projection shape (normative, design); (4) enforcement sequencing (shadow verdicts before any enforcement wiring — recorded, design confirms). All four are design-tier; no external fetches added — the 2-source external corpus (arXiv 2510.10290, ESEM 2025) was already evaluated and recorded on the issue trail (the #753 comment 2026-11-28 evaluation verdict, citation in docs/research/ATTRIBUTION.md).
 - **E5** — 2026-11-30, `docs/features/753-review-on-slices/SPEC.md` created (`unit-doc create`) + authored from the repo template; `unit-doc 753-review-on-slices validate` · ok true · stamp re-run via the working-tree crate (`written_by: agentic-workflow@4.10.1`, Receipt: pass) — the installed canary's own stamp (5.0.0-canary.20261128.2) is rejected by the crate's `<semver>` parse; recorded as a pre-existing condition, never excused silently.
 
 ## Next
 
-Run `runner unit-route --triage 753-review-on-slices`, paste its block verbatim into
-`## Triaged steps`, then execute the triaged steps in order (design first — the owner
-ask that confirms the AC sketch and cuts the plan's panels).
+The triage's first step: **research** (cheap tier) — the evidence base for the design
+interview — then the fused design+plan pass, which carries the owner ask that confirms
+the AC sketch (`ask-don't-infer`).
 
 ## References
 
