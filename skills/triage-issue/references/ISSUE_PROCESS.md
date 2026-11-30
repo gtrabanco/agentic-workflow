@@ -113,14 +113,20 @@ remove | none | the unit that performs the deletion, carrying its measured recei
      closed upward, because the classifier is not overridable by a prompt and
      `high` never runs without its named high-risk item. The owner's explicit
      consent is the last gate: without it, the answer is a unit.
-     A `one-shot` opens **no unit doc** and pays **no review pass**. Its record
-     is the issue's dated closing comment carrying the gate command and its
-     observed result — plus `docs/passive/<id>.md` (`ceremony passive add`) when
-     the classifier answered `passive`. The record written before this verdict
+     A `one-shot` opens **no unit doc** and pays **no review pass**. It does not
+     skip the producer: the gate is executed as `runner gate-receipt run` (owner:
+     `LEDGERS.md` §The producer, `gate-producer@1`), so the run leaves the receipt
+     the consumers read instead of standing beside one. Its record is the issue's
+     dated closing comment carrying that receipt's digest and status — its
+     per-check rows, or the `absent` form the block declares when the project
+     names no handshake gate — plus `docs/passive/<id>.md` (`ceremony passive add`)
+     when the classifier answered `passive`. The record written before this verdict
      (`docs/pre-spec/<id>.md`, owner: `skills/unit-lane/references/ELICITATION.md`)
      is part of that record: it is where `questions: none` was written and what
-     the conditions above were evidenced from. Nothing else is emitted: no new
-     receipt enters without an older one retiring.
+     the conditions above were evidenced from. Nothing else is emitted: no **new**
+     receipt family enters without an older one retiring — the gate receipt is the
+     existing one, and this route produces it rather than re-deciding what a gate
+     run records.
    - **fix-now** — defect or trigger met → route to `/unit-lane --fix <n>`
      (creates the fix unit and triages it; the lane's `implement` step runs
      it); add the entry to the fix index. **High severity** →

@@ -5,9 +5,13 @@
  * `docs/features/728-gate-receipt-producer/`).
  *
  * The corpus is the field failure the issue measured: the gate receipt had
- * consumers and no producer, and the four step owners that do run a gate
+ * consumers and no producer, and the step owners that do run a gate
  * (`execute-phase`, `fold-findings`, `unit-lane`, `review-change`) cited
  * `gate-receipt` **zero** times, so every unit started stale by construction.
+ * Issue #770 added the fifth caller the lane enumeration missed: the `one-shot`
+ * inline route in `triage-issue`, which runs the project gate and touches no
+ * lane step, so its run was recorded as prose in the dated closing comment
+ * while both consumers stayed unconditional.
  *
  * The mechanic itself — a run through the producer leaves a `current` + `pass`
  * receipt, a signed byte flips it stale, a gate that writes no result document
@@ -25,6 +29,10 @@
  *    is never routed into a producer its gate cannot satisfy;
  *  - a tree that cites nothing, and a tree without the declared gate, are named
  *    findings: the gate fails closed on absence instead of passing;
+ *  - the inline route counts as a caller (#770): `PRODUCER_CALLERS` names
+ *    `triage-issue`, and its one-shot section runs the gate as the producer and
+ *    records the receipt's digest — a route that runs the gate beside the
+ *    receipt is the same consumer-without-producer class the lane closed;
  *  - the producer's default gate is this repository's real gate and it publishes
  *    the same handshake token the receipt consumes — a rename there breaks the
  *    default silently;
@@ -129,6 +137,49 @@ test("gate-producer-drift: every gate-running step owner cites the producer's co
   assert.equal(result.verdict, "PASS");
 });
 
+const ISSUE_PROCESS = "skills/triage-issue/references/ISSUE_PROCESS.md";
+
+/**
+ * The `one-shot` verdict's own paragraph, from its verdict row to the next one.
+ * Sliced so a citation anywhere else in the file cannot satisfy the route that
+ * runs the gate: the producer belongs to the inline route's record, not to the
+ * document's neighbourhood.
+ */
+const oneShotSection = (text) => {
+  const start = text.indexOf("**one-shot** — the organic route");
+  assert.notEqual(start, -1, `${ISSUE_PROCESS} no longer states the one-shot verdict`);
+  const end = text.indexOf("- **fix-now** —", start);
+  assert.notEqual(end, -1, "the one-shot verdict is no longer followed by the next verdict row");
+  return text.slice(start, end);
+};
+
+test("gate-producer-drift: the inline route is a caller, not a step the lane happens to cover", () => {
+  assert.ok(PRODUCER_CALLERS.includes("triage-issue"), "the one-shot inline route is a producer: it runs the project gate and no lane step touches it (#770)");
+});
+
+test("gate-producer-drift: the one-shot inline route runs the gate as the producer and records its receipt", () => {
+  const text = fs.readFileSync(path.join(REPO_ROOT, ISSUE_PROCESS), "utf8");
+  const section = oneShotSection(text);
+
+  assert.ok(section.includes("`runner gate-receipt run`"), "the inline route executes the gate through the producer, never beside it");
+  assert.ok(section.includes(`\`${PRODUCER_BLOCK}\``), "the route cites the block that owns the rule it applies");
+  assert.match(section, /digest/u, "the closing comment carries the receipt's digest, not a bare observed result");
+  assert.ok(section.includes("`absent`"), "a project with no handshake gate keeps the block's declared-absence form instead of fabricating a receipt");
+  assert.match(text, /Nothing else is emitted:[\s\S]{0,40}?no \*\*new\*\*\s+receipt family enters/u, "the record stays within the receipt economy: no new family enters");
+  assert.match(text, /the gate receipt is the\s+existing one/u, "the amended sentence names the existing family the route now produces");
+});
+
+test("gate-producer-drift: a fifth caller that cites nothing is a named finding per surface", () => {
+  const root = toyRoot({});
+  write(root, "skills/triage-issue/SKILL.md", "# triage-issue\n\nTriage the issue.\n");
+  write(root, ISSUE_PROCESS, "# Issue process\n\n## The one-shot route\n\nRun the project's gate.\n");
+
+  assert.deepEqual(audit({ root }).findings, [
+    { code: "caller-command-missing", path: "skills/triage-issue", detail: "`gate-receipt run` is not cited: the gate is run beside the producer, never as it" },
+    { code: "caller-owner-missing", path: "skills/triage-issue", detail: `the ${PRODUCER_BLOCK} block is not cited` },
+  ]);
+});
+
 test("gate-producer-drift: the template guide declares the handshake and the producer command", () => {
   const guide = fs.readFileSync(path.join(REPO_ROOT, TEMPLATE_GUIDE), "utf8");
   for (const token of TEMPLATE_TOKENS) {
@@ -220,11 +271,11 @@ test("gate-producer-drift: no call site inverts the ordering law the owner block
 test("gate-producer-drift: the rendered block is fixed and byte-stable", () => {
   assert.equal(
     render(audit({ root: toyRoot() }), "toy-root"),
-    "gate-producer-drift — toy-root · 4 callers · 1 owner block · 1 template guide · 0 findings\nverdict: PASS\n",
+    "gate-producer-drift — toy-root · 5 callers · 1 owner block · 1 template guide · 0 findings\nverdict: PASS\n",
   );
   assert.equal(
     render(audit({ root: toyRoot({ [TEMPLATE_GUIDE]: "# AGENTS\n" }) }), "toy-root"),
-    "gate-producer-drift — toy-root · 4 callers · 1 owner block · 1 template guide · 1 finding\n" +
+    "gate-producer-drift — toy-root · 5 callers · 1 owner block · 1 template guide · 1 finding\n" +
       `FINDING template-token-missing — ${TEMPLATE_GUIDE}: missing ${TEMPLATE_TOKENS.join(", ")}\n` +
       "verdict: FAIL\n",
   );
