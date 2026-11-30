@@ -153,6 +153,52 @@ test("a driver refusal is reported as an error and dispatches nothing", async ()
   assert.ok(notices.some((entry) => entry.kind === "error" && entry.message.includes("FLOW REFUSAL — unknown unit")), "the refusal is surfaced verbatim");
 });
 
+// issue #757 bootstrap (O5): the door is a mirror of the driver's block — a
+// parsed bootstrap decision dispatches the router's lane command verbatim, the
+// same shape a folder-resolved unit's answer takes, and a refusal surfaces by
+// name. The field values mirror the driver's own `renderBootstrap` body.
+const bootstrapBlock = (token, command, readSet) => [
+  `FLOW — ${token}`,
+  `unit: ${token}`,
+  "planned: no",
+  "stop: none",
+  "next-step: plan",
+  `next: ${command}`,
+  `read-set (${readSet.length}):`,
+  ...(readSet.length === 0 ? ["  (none)"] : readSet.map((entry) => `  ${entry}`)),
+  `receipt: route=plan-from-issue · step=plan · tier=unset · continuation=/flow ${token}`,
+].join("\n");
+
+test("a bootstrap decision hands the router's lane command over verbatim, both bridges", async () => {
+  const cases = [
+    ["752", "/unit-lane --from-issue 752", ["docs/ROADMAP.md"]],
+    ["663", "/unit-lane --fix 663", ["docs/fix/README.md"]],
+  ];
+  for (const [token, command, readSet] of cases) {
+    const { registered, spawns, dispatched } = harness({ stdout: bootstrapBlock(token, command, readSet) });
+    await registered.get(FLOW_COMMAND).handler(token, CTX);
+    assert.deepEqual(spawns[0].argv.slice(1), ["flow", token], `the runner runs the flow subcommand for the tracked issue ${token}`);
+    assert.deepEqual(dispatched, [command], `the router's own command is dispatched byte-for-byte for ${token}`);
+  }
+});
+
+test("/draft dispatches the planning hand-off a bootstrap names", async () => {
+  const { registered, spawns, dispatched } = harness({ stdout: bootstrapBlock("752", "/unit-lane --from-issue 752", ["docs/ROADMAP.md"]) });
+  await registered.get(DRAFT_COMMAND).handler("752", CTX);
+  assert.deepEqual(spawns[0].argv.slice(1), ["flow", "--stop-after", "plan", "752"], "the draft entry still composes its explicit stop");
+  assert.deepEqual(dispatched, ["/unit-lane --from-issue 752"], "the router's lane command, verbatim — no stop invented at bootstrap");
+});
+
+test("a bootstrap refusal surfaces by name and dispatches nothing, both doors", async () => {
+  for (const entry of [FLOW_COMMAND, DRAFT_COMMAND]) {
+    const notices = [];
+    const { registered, dispatched } = harness({ status: 1, stdout: "", stderr: "FLOW REFUSAL — unknown unit: 999999\n" });
+    await registered.get(entry).handler("999999", { ...CTX, notify: (message, kind) => notices.push({ message, kind }) });
+    assert.deepEqual(dispatched, [], `nothing dispatched for /${entry}`);
+    assert.ok(notices.some((notice) => notice.kind === "error" && notice.message.includes("FLOW REFUSAL — unknown unit: 999999")), `the refusal is surfaced by name for /${entry}`);
+  }
+});
+
 // external-verify A2 (2026-11-28): the guard judges the operator's own tokens,
 // so the draft's forced `--stop-after plan` can never mask a missing unit.
 test("a door without a unit is refused by the door, before the runner runs", async () => {
