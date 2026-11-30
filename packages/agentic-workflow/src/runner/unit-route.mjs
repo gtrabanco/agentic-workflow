@@ -1204,6 +1204,30 @@ function main(argv) {
  * Failure paths are the printer's own (`fail`/exits): a caller that needs the
  * process alive reads the record, never the printer.
  */
+/**
+ * The tracked-issue resolution for a token with no matching unit folder:
+ * `null` when the token is not numeric or no surface tracks the number,
+ * otherwise the same record `computeRoute` answers for it (issue #757 — the
+ * fix-index bridge first, then the roadmap's own issue references, F34's
+ * plan-from-issue route). Pure — it never fails the process — so the lane
+ * driver keeps its own refusal frame while routing stays single-owned (#669
+ * D4/D6: no second router; `computeRoute` itself delegates to this one).
+ */
+export function resolvePlanFromIssue(clean) {
+  const numeric = /^\d+$/.test(clean);
+  if (numeric && fixIndexIssues().has(clean)) {
+    const command = `/unit-lane --fix ${clean}`;
+    return { unit: clean, status: "pending", route: "plan-from-issue", command, openCount: 0, rows: [], readSet: readSetFor("docs/fix", [], ["README.md"]), reviewCycles: 0, ledgerSize: 0, relay: null };
+  }
+  // A roadmap row's own issue number is the other tracked-issue surface this
+  // command documents, so it resolves instead of dead-ending (F34).
+  if (numeric && roadmapIssues().has(clean)) {
+    const command = `/unit-lane --from-issue ${clean}`;
+    return { unit: clean, status: "pending", route: "plan-from-issue", command, openCount: 0, rows: [], readSet: readSetFor(ROADMAP_DIR, [], [ROADMAP_FILE]), reviewCycles: 0, ledgerSize: 0, relay: null };
+  }
+  return null;
+}
+
 export function computeRoute(token) {
   const { matches, clean } = resolveUnit(token);
 
@@ -1213,17 +1237,8 @@ export function computeRoute(token) {
 
   // No unit folder: a tracked issue routes from the issue, not from a ledger.
   if (matches.length === 0) {
-    const numeric = /^\d+$/.test(clean);
-    if (numeric && fixIndexIssues().has(clean)) {
-      const command = `/unit-lane --fix ${clean}`;
-      return { unit: clean, status: "pending", route: "plan-from-issue", command, openCount: 0, rows: [], readSet: readSetFor("docs/fix", [], ["README.md"]), reviewCycles: 0, ledgerSize: 0, relay: null };
-    }
-    // A roadmap row's own issue number is the other tracked-issue surface this
-    // command documents, so it resolves instead of dead-ending (F34).
-    if (numeric && roadmapIssues().has(clean)) {
-      const command = `/unit-lane --from-issue ${clean}`;
-      return { unit: clean, status: "pending", route: "plan-from-issue", command, openCount: 0, rows: [], readSet: readSetFor(ROADMAP_DIR, [], [ROADMAP_FILE]), reviewCycles: 0, ledgerSize: 0, relay: null };
-    }
+    const planFromIssue = resolvePlanFromIssue(clean);
+    if (planFromIssue !== null) return planFromIssue;
     fail(1, `unknown unit: ${sanitize(clean)}`);
   }
 

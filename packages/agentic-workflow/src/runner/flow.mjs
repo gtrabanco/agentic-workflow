@@ -37,7 +37,7 @@ import process from "node:process";
 import { parseLog, parseUnitDocPhases, sectionText } from "./unit-doc-phases.mjs";
 import { recordedTier } from "./ceremony/tier.mjs";
 import { appendLogLine, today } from "./lib.mjs";
-import { computeRoute, loadCatalog, projectRoot, relayAnswer, resolveUnit, runTriage } from "./unit-route.mjs";
+import { computeRoute, loadCatalog, projectRoot, relayAnswer, resolvePlanFromIssue, resolveUnit, runTriage } from "./unit-route.mjs";
 
 /** The block's own contract id. */
 export const FLOW_CONTRACT_ID = "flow@1";
@@ -164,6 +164,34 @@ Exit codes: 0 a decision was printed (a halt included); 1 an unknown unit or a
 usage error; 2 a refusal in the driver's own closed set. Diagnostics go to
 stderr and a refusal prints no next line.
 `;
+
+/**
+ * The bootstrap decision: a tracked issue number with no unit folder (issue
+ * #757). The router has already decided the route — the block carries its own
+ * answer, `next:` verbatim, and nothing the state does not evidence: no doc,
+ * so no triage, no tier, no session composition. The plan stop is a
+ * post-plan rule, so `--stop-after plan` composes nothing here: the bootstrap
+ * halts before any unit doc is read, and its hand-off is the end.
+ */
+export function renderBootstrap({ token, route }) {
+  const step = ROUTE_STEPS[route.route] ?? "plan";
+  const stop = { stop: false, rule: null, kind: null };
+  const record = { unit: token, step, command: route.command, route: route.route, stop, readSet: route.readSet };
+  const fingerprintValue = fingerprint(record);
+  const receipt = [`route=${record.route}`, `step=${record.step}`, `tier=unset`, `continuation=/flow ${token}`].join(" · ");
+  return [
+    `FLOW — ${token}`,
+    `unit: ${token}`,
+    `planned: no`,
+    `stop: none`,
+    `next-step: ${step}`,
+    `next: ${record.command}`,
+    `read-set (${route.readSet.length}):`,
+    ...(route.readSet.length === 0 ? ["  (none)"] : route.readSet.map((entry) => `  ${entry}`)),
+    `receipt: ${receipt}`,
+    `fingerprint: ${fingerprintValue}`,
+  ].join("\n");
+}
 
 function fail(code, message) {
   process.stderr.write(`FLOW REFUSAL — ${message}\n`);
@@ -413,7 +441,33 @@ export function run(args) {
   }
 
   const resolved = resolveUnit(flags.unit);
-  if (resolved.matches.length === 0) fail(1, `unknown unit: ${resolved.clean}`);
+  if (resolved.matches.length === 0) {
+    // Bootstrap (issue #757): a numeric token no ledger folder matches is the
+    // router's business — `resolvePlanFromIssue` is the single owner of that
+    // resolution, and the driver consumes its answer instead of re-deciding it
+    // (#669 D4/D6). The consult runs before any doc read: a folder-less token
+    // has no unit doc to sense, and the hand-off is the end. An untracked
+    // number keeps the driver's own refusal — `unknown unit`, exit 1 —
+    // never the router's fail frame (its consult fails the process).
+    const planFromIssue = resolvePlanFromIssue(resolved.clean);
+    if (planFromIssue === null) fail(1, `unknown unit: ${resolved.clean}`);
+    if (flags.json) {
+      process.stdout.write(`${JSON.stringify({
+        contract: FLOW_CONTRACT_ID,
+        unit: resolved.clean,
+        planned: false,
+        stopAfter: flags.stopAfter,
+        stop: { stop: false, rule: null, kind: null },
+        nextStep: ROUTE_STEPS[planFromIssue.route] ?? "plan",
+        next: planFromIssue.command,
+        readSet: planFromIssue.readSet,
+        fingerprint: fingerprint({ unit: resolved.clean, step: ROUTE_STEPS[planFromIssue.route] ?? "plan", command: planFromIssue.command, route: planFromIssue.route, stop: { stop: false, rule: null, kind: null }, session: null, readSet: planFromIssue.readSet }),
+      })}\n`);
+      return;
+    }
+    process.stdout.write(`${renderBootstrap({ token: resolved.clean, route: planFromIssue })}\n`);
+    return;
+  }
   if (resolved.matches.length > 1) fail(2, `ambiguous unit: ${resolved.clean} matches ${resolved.matches.map((entry) => entry.dir).join(", ")}`);
   const unit = resolved.matches[0];
   const specPath = path.join(projectRoot(), unit.dir, "SPEC.md");
