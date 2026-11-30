@@ -1,4 +1,4 @@
-# 2026-11-29T19:20:50Z — feat-744-definition-templates — narrative
+## 2026-11-29T19:20:50Z — feat-744-definition-templates — narrative
 
 **Commits:** 0 (narrative entry — underlying work already committed under relay packet and fix unit)
 
