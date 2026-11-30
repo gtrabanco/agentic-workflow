@@ -443,10 +443,13 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **E3** — 2026-11-30, `runner memory probe` · exit 0 · `MEMORY PROBE — degraded` (session-ambiguity · `sync_target_closed_space`); engram 3.7.2 answering.
 - **E4** — 2026-11-30, `runner charter state --guide AGENTS.md --slots "Active objective,Standing requirements"` · exit 1 · `filled 0 · placeholder 0 · absent 2` — S2's absent-slot degradation, dogfooded (D5).
 - **G1** — 2026-11-30, `runner unit-doc 745-lane-scope-guards validate` · exit 0 · `{"ok":true,"violations":[]}` — at template copy; re-validated at plan cut.
+- **E5** — 2026-11-30, `bun test scripts/phase-lint.test.mjs` · exit 1 · `164 pass · 5 fail` — the added closed-citation cases (planned-consumer resolved/unresolved/quarantined; skip reasoned/empty; reasoned suppression) observed red on the producer-absent tree; all pre-existing corpus green. A1's red receipt @ `e3f1fae4e` (the red-suite commit lands alone).
+- **G2** — 2026-11-30, `runner phase-lint docs/features/745-lane-scope-guards/SPEC.md` · exit 1 then exit 0 — the plan cut's Tasks section was BLOCKED (three `Relevant files` lists without the comma separators, P3 without a validator, P2's `scaffold` read as a creation verb); repaired at `11c4e8c31` (formatting only, no task shape changed) and re-run PASS (6/6, fingerprint `188c3ddaff9dc06f…`).
+- **P1** — 2026-11-30, `docs/features/745-lane-scope-guards` — the closed-citation corpus red cases landed at `e3f1fae4e` (five cases, observed red on the added cases, 164 pre-existing green); the plan-formatting repair `11c4e8c31` preceded them so the pre-step phase-lint gate could run. Next: P2 — the citation producer in the crate sensor (`packages/agentic-workflow/src/runner/sensors/phase-lint.mjs`, `unit-doc-phases.mjs`), landing A1's green `E` line on the commit that satisfies the P1 cases.
 
 ## Next
 
-Relay leg 1 dispatches P1 (tier: cheap) — the packet is at `.pi-web/relays/745-lane-scope-guards/`.
+Relay leg 2 dispatches P2 (tier: cheap) — the packet is at `.pi-web/relays/745-lane-scope-guards/`.
 ## References
 
 - Issue: https://github.com/gtrabanco/agentic-workflow/issues/745 (`Closes #745`)
