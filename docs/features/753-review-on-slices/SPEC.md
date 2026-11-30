@@ -449,16 +449,22 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **P6** — leg 4 (P4), 2026-11-30 — Relevant files: `docs/features/753-review-on-slices/decisions.md` (unchanged this leg — the standing D-753-4 diff-guard exception re-runs with the real count in E34, no new decision), `packages/agentic-workflow/src/runner/ceremony/review.mjs`, `packages/agentic-workflow/src/runner/sensors/workflow-status.mjs`, `packages/agentic-workflow-schema/src/index.ts`, `packages/agentic-workflow-schema/test/machine-contract.test.mjs`, `packages/agentic-workflow/test/workflow-status-review-due.test.mjs`, `skills/workflow-status/references/SENSOR_CORE.md`, `docs/workflow/SKILL_CONTEXT_BUDGETS.json` — the review-due verdict joins the sensor's projection: the ceremony op's pure half (`reviewDueVerdict`) extracted out of the I/O shell so the computation has one home and two readers; `workflow-status` projects the verdict of the branch's unit as `detail.review_due: {kind, reasons}` (Q6/D2, the `detail.risk_tier` precedent — no unit in scope answers `null`, never an invented verdict; a degraded assessment projects the same named receipt the op prints), the strict envelope boundary declares the detail key and refuses a kind/reason outside the published closed sets (schema `index.ts` DETAIL_KEYS + the strict gates, pinned by `machine-contract.test.mjs`), `SENSOR_CORE.md` step 8c declares the field pair and `sensor-fields@1` carries its two rows, and the sensor's reference budget is re-based with the growth named — red observed first (E28, both substantive red forms: parity and constrained receipts) → green (E29) → f37b2745e + b076dd69a — next: leg 5 = P5 (the executor wiring in `skills/execute-phase/references/risk-tiers.md`)
 
 - **E34** — 2026-11-30, P4 post-step: `diff-guard --base 38400fd17 --unit 753-review-on-slices` · exit 0 (the guard's report path) · `DIFF-GUARD BREACH — Lines: 1101 > 400 · Files: 14 > 8` — the standing D-753-4 exception holds, nothing shrunk, `--max-lines` never raised; the real count is this one. `relevant-files docs/features/753-review-on-slices/SPEC.md --base 38400fd17` · exit 0 · covered 5, logged 7, unlogged 0 (13 changed).
+- **E35** — 2026-11-30, P5 gates over the wired reference: `bun scripts/check-skill-context.mjs` · exit 0 · PASS context budgets: 33 skills — `references/risk-tiers.md` is cited, not loaded on the executor route (owner decision m2-b, issue #360), so no route ceiling moves; `bun test scripts/normative-drift.test.mjs` · exit 0 · 24 pass / 0 fail — the reference's declared normative blocks are unchanged by the prose section.
+- **E36** — 2026-11-30, P5 test-impact derivation: `test-impact --paths skills/execute-phase/references/risk-tiers.md --base 38400fd17` · exit 0 · verdict `empty`, 1 changed / 0 executable — a prose-only consumption rule, recorded and carried with no TDD ceremony per the rule itself.
+- **E37** — 2026-11-30, P5 post-step: `memory probe` · exit 0 · degraded — `session-ambiguity` failed (same class as E2/E15/E20/E26/E33), recorded once more, work continued. `unit-doc 753-review-on-slices validate` · ok, violations `[]`. `relevant-files docs/features/753-review-on-slices/SPEC.md --base 38400fd17` · exit 0 · covered 6, logged 7, unlogged 0 (14 changed). `diff-guard --base 38400fd17` · exit 1 · `DIFF-GUARD BREACH — Lines: 1123 > 400 · Files: 14 > 8` — the standing D-753-4 exception re-confirmed at the real count; nothing shrunk, the flag never raised.
+- **P7** — leg 5 (P5), 2026-11-30 — the executor reads the verdict: `skills/execute-phase/references/risk-tiers.md` gained the review-cadence section — the WHEN axis beside the tier's own depth table: a task boundary triggers `ceremony review due <unit>` and nothing else (review only on `due` or an explicit ask — clause 1), progressive-by-default for non-`passive` tiers (the pending slice = the tasks a phase completed since the last review or the branch base), the plan-time "normal review is enough" downgrade as a recorded exception applied only where the reviewer can price it, the degraded assessment answering `not_due` with the named receipt recorded in Evidence and never starting or lowering a review (clause 2), and depth staying the tier's ceremony — the verdict schedules when, never how deep; no new versioned grammar block (the schema-published vocabulary pin is P6's own task) — next: leg 6 = P6 (the normative pin over `AGENTS.md` `normative-surfaces@1` + README/CHANGELOG)
 
 ## Next
 
 The relay seam is `relay` (owner-answered at bootstrap): leg 1 (P1, vocabulary
 publish) landed at 83a3be18a, leg 2 (P2, the AC4 ban suite) at 9231b1851,
-leg 3 (P3, the verdict CLI) at 6150b3ef0 and leg 4 (P4, the sensor projection
-`detail.review_due`) at b076dd69a — the projection answers the unit's own
-ledger live with byte-parity to the op (E32). Remaining gaps are P5 (executor
-wiring), P6 (the normative pin), P7 (verification + the coherence review).
-Next hand-off: relay leg "5" = P5.
+leg 3 (P3, the verdict CLI) at 6150b3ef0, leg 4 (P4, the sensor projection
+`detail.review_due`) at b076dd69a and leg 5 (P5, the executor's consumption
+cadence in `skills/execute-phase/references/risk-tiers.md`) this leg — the
+executor now computes the verdict at task boundaries and consumes it per the
+D2 cadence (progressive-by-default, the recorded plan-time downgrade, degraded
+receipts never starting review). Remaining gaps are P6 (the normative pin),
+P7 (verification + the coherence review). Next hand-off: relay leg "6" = P6.
 
 ## References
 
