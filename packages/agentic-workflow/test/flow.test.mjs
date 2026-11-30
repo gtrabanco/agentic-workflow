@@ -489,6 +489,28 @@ test("an issue number tracked in neither surface still refuses unknown unit (fai
   }
 });
 
+test("an issue number tracked in the fix index but with no unit folder hands the router's fix lane command over (bootstrap)", () => {
+  const root = fixture({ planned: false, fixIssue: "503" });
+  try {
+    const result = run(["503"], root);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stderr, "", "the fix-index bridge is not a refusal either");
+    assert.equal(approval(result.stdout), null, "a bootstrap prints no approval block");
+    assert.equal(field(result.stdout, "unit"), "503");
+    assert.equal(field(result.stdout, "planned"), "no", "there is no unit doc yet — nothing is planned");
+    assert.equal(field(result.stdout, "stop"), "none");
+    assert.equal(field(result.stdout, "next-step"), "plan", "the fix bridge hands the lane over at the plan step too");
+    assert.equal(
+      field(result.stdout, "next"),
+      "/unit-lane --fix 503",
+      "the lane invocation is the router's own plan-from-issue answer, verbatim",
+    );
+    assert.deepEqual(readSet(result.stdout), ["(none)"], "the fix read set is the route's own (docs/fix has no README in this fixture)");
+  } finally {
+    cleanup(root);
+  }
+});
+
 // ---------------------------------------------------------------------------
 // The declared tables — one row per catalog step, and the grammars exist
 // ---------------------------------------------------------------------------
