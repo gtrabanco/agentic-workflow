@@ -2748,3 +2748,144 @@ test("#308 F46 a mid-sentence (Implements: …) mention is task text, never the 
   assert.doesNotMatch(stdout, /task-link-dangling/, `prose poisoned the link: ${stdout}`);
   assert.match(stdout, /^verdict PASS$/m);
 });
+
+// ---------------------------------------------------------------------------
+// 745 — the closed citation set (decisions D3/D4 in the unit doc)
+//
+// Two legitimate escapes enter the enforced citation set, and the corpus pins
+// them red-first before the producer lands:
+//
+// - a scaffold task cites its planned consumer instead of a criterion, with a
+//   `(Planned consumer: <surface, …>)` metadata cell on the bullet — the cell
+//   resolves against the sibling `decisions.md` of the linted document (the
+//   unit folder's decisions file, read through the shared promise parser):
+//   every named surface has to appear as a `residual-promise@1` row's surface
+//   cell, an unresolvable surface is refused by name (`planned-consumer-
+//   unresolved`), and a surface whose would-match row is quarantined refuses
+//   naming the quarantine line (`planned-consumer-quarantined`);
+// - a base requirement no task implements may record an explicit written skip,
+//   a `(skip: <reason>)` marker on its requirement line — a reasoned marker
+//   suppresses that requirement's `spec-unlinked`, an empty one is refused
+//   (`spec-skip-unreasoned`).
+//
+// The planned-consumer cell is the task's own citation: a bullet carrying a
+// resolving cell does not owe `(Implements: …)`. The sibling read is keyed to
+// the doc's own directory, so a linted plan outside a unit folder simply has
+// no rows to resolve against and the refusal is the named gap.
+// ---------------------------------------------------------------------------
+
+const CITATION_DOC = `# 72 — citation closure example
+
+## Specs
+
+**S1 — the request.**
+> Add a \`count\` command that prints how many records are stored.
+
+**S2 — the later surface.**
+> A docs skeleton the later unit fills.
+
+## Tasks
+
+- P1 — Implement \`count\` (validator: \`node --test scripts/count.test.mjs\` exits 0)
+  (Implements: S1)
+
+- P2 — Stub the docs skeleton (validator: \`node --test scripts/docs.test.mjs\` exits 0)
+  (Planned consumer: docs/count.md)
+
+## Log
+
+- **L1** — 2026-11-30, the request, verbatim (\`S1\`): Add a \`count\` command.
+- **P1** — 2026-11-30, \`count\` implemented · \`0123456\`.
+`;
+
+const SKIP_72 = " (skip: the skeleton's criteria land with the consumer unit)";
+
+/** A sibling `decisions.md` whose promise block carries the given rows verbatim. */
+function siblingDecisions(rows) {
+  return [`# Decisions — 72 citation closure`, "", "```text", "residual-promise@1", "surface | consumer | date | owner", rows, "```", ""].join("\n");
+}
+
+/** Write one citation fixture: the unit doc plus an optional sibling decisions file. */
+function citationFixture(dirName, docContent, decisionsContent) {
+  const dir = path.join(TMP, dirName);
+  fs.mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, "SPEC.md");
+  fs.writeFileSync(file, docContent);
+  if (decisionsContent !== undefined) {
+    fs.writeFileSync(path.join(dir, "decisions.md"), decisionsContent);
+  }
+  return file;
+}
+
+test("745 a planned-consumer cell resolving against the sibling decisions.md is the scaffold task's citation, so the task and its skipped criterion pass", () => {
+  const file = citationFixture(
+    "745-resolved",
+    CITATION_DOC.replace("**S2 — the later surface.**\n", `**S2 — the later surface.**${SKIP_72}\n`),
+    siblingDecisions("`docs/count.md` | unit:72-docs | 2026-11-30 | lane"),
+  );
+  const { status, stdout } = nodeRun(file);
+  assert.equal(status, 0, stdout);
+  assert.doesNotMatch(stdout, /task-link-missing/, `the resolving cell did not count as the task's citation: ${stdout}`);
+  assert.doesNotMatch(stdout, /planned-consumer-unresolved/, stdout);
+  assert.match(stdout, /^verdict PASS$/m, stdout);
+});
+
+test("745 a planned-consumer cell naming a surface no promise row carries is refused, naming the task and the surface", () => {
+  const file = citationFixture(
+    "745-unresolved",
+    CITATION_DOC.replace("**S2 — the later surface.**\n", `**S2 — the later surface.**${SKIP_72}\n`),
+    siblingDecisions("`docs/other.md` | unit:72-docs | 2026-11-30 | lane"),
+  );
+  const { status, stdout } = nodeRun(file);
+  assert.equal(status, 1, stdout);
+  assert.match(
+    stdout,
+    /^planned-consumer-unresolved: P2's planned consumer `docs\/count\.md` matches no `residual-promise@1` row in `decisions\.md`$/m,
+    stdout,
+  );
+  assert.match(stdout, /^verdict BLOCKED: lint-blocked$/m, stdout);
+});
+
+test("745 a planned-consumer cell whose would-match promise row is quarantined refuses naming the quarantine, never a guessed resolution", () => {
+  // The row carries five cells, so the parser quarantines it (its `line` and
+  // `reason` are what the refusal names) instead of resolving the citation
+  // against a malformed record.
+  const file = citationFixture(
+    "745-quarantine",
+    CITATION_DOC.replace("**S2 — the later surface.**\n", `**S2 — the later surface.**${SKIP_72}\n`),
+    siblingDecisions("`docs/count.md` | unit:72-docs | 2026-11-30 | lane | extra"),
+  );
+  const { status, stdout } = nodeRun(file);
+  assert.equal(status, 1, stdout);
+  assert.match(
+    stdout,
+    /^planned-consumer-quarantined: P2's planned consumer `docs\/count\.md` resolves to a quarantined `residual-promise@1` row \(`decisions\.md:\d+` — malformed-row\)$/m,
+    stdout,
+  );
+  assert.match(stdout, /^verdict BLOCKED: lint-blocked$/m, stdout);
+});
+
+test("745 a reasoned (skip: …) marker on a base requirement suppresses that requirement's spec-unlinked", () => {
+  const file = citationFixture(
+    "745-skip-reasoned",
+    CITATION_DOC.replace("**S2 — the later surface.**\n", `**S2 — the later surface.**${SKIP_72}\n`).replace(
+      "\n- P2 — Stub the docs skeleton (validator: `node --test scripts/docs.test.mjs` exits 0)\n  (Planned consumer: docs/count.md)\n",
+      "\n",
+    ),
+  );
+  const { status, stdout } = nodeRun(file);
+  assert.equal(status, 0, stdout);
+  assert.doesNotMatch(stdout, /spec-unlinked: S2/, `the reasoned skip did not suppress the finding: ${stdout}`);
+  assert.match(stdout, /^verdict PASS$/m, stdout);
+});
+
+test("745 an empty (skip: …) marker is refused, naming the requirement", () => {
+  const file = citationFixture(
+    "745-skip-empty",
+    CITATION_DOC.replace("**S2 — the later surface.**\n", "**S2 — the later surface.** (skip:   )\n"),
+  );
+  const { status, stdout } = nodeRun(file);
+  assert.equal(status, 1, stdout);
+  assert.match(stdout, /^spec-skip-unreasoned: S2 carries a skip marker with no reason$/m, stdout);
+  assert.match(stdout, /^verdict BLOCKED: lint-blocked$/m, stdout);
+});
