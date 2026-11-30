@@ -226,34 +226,38 @@ none
 - **`bun <file>.test.mjs` under bun does not start a test runner** when the file
   is passed positionally (it executes as a plain script and every `test()` call
   throws). Does not affect the criteria: the suite is run as `bun test <file>`.
-- **The frozen findings corpus is stale on `main`** (1 191 rows against a
-  pinned 1 180). Reproduced identically at `origin/main` in a throwaway
-  worktree, so it is a base failure — an advisory under
-  `differential-baseline`, never this unit's regression, and never a reason to
-  re-pin a count this unit did not move. Does not affect this unit: the suite it
-  would gate (the findings corpus) feels none of these edits.
-- **Three further root-suite failures are stale on `main`**, each reproduced
-  identically at `origin/main`: `reading-coverage` (`docs/pre-spec/2026-11-29-744-definition-templates.md`
-  is unrowed), `residual-classify` T1/T3 (`template/docs/features/_TEMPLATE/SPEC.md`
-  § Retirements no longer teaches the additive inventory or `residual-promise@1`)
-  and `roadmap-settle` (unit 744's row still reads `in-progress` while its doc
-  carries PR #768). Do not affect this unit: none of the four paths is touched
-  here, and `git diff --name-only origin/main...HEAD` never lists them.
+- **The frozen findings corpus was stale at this branch's merge-base** (1 191
+  rows against a pinned 1 180) and **current `origin/main` re-pinned it** —
+  `7a33bf6b8 fix(769): re-pin the findings-corpus frozen count to the merged
+  tree` (#772). The failure is a merge-base artefact, never this unit's
+  regression, and never a reason to re-pin a count this unit did not move
+  (measured: the suite is green on `origin/main`, `17 pass · 0 fail`).
+- **Three further root-suite failures were stale at the same merge-base**, each
+  reproduced identically at `68303011d`: `reading-coverage`,
+  `residual-classify` T1/T3 and `roadmap-settle` (unit 744's row). **All three
+  are green on current `origin/main`** (`7a33bf6b8`): the coverage row exists,
+  the four templates teach `strictly additive` + `residual-promise@1`, and row
+  744 reads `done · [#768]`. They reach this branch by integrating `main`, not
+  by a cleanup commit — evidence `## Log` E26.
 - **`worktree-guard` fails on this machine, not on this branch.** It reports a
   worktree outside the legal home (`../../../../tmp/769main.zTl8`) created by a
   parallel session. Reported, never repaired here: removing another session's
   worktree is that session's call.
-- **The five `local-gate` dependents of `root-suite` skip while any root-suite
-  red exists, and run directly they are red under this machine's environment.**
-  `packages/agentic-workflow`'s `doc.query`/`doc.hybrid` (the ambient
-  `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` keys defeat the no-key/no-provider
-  fixtures) and `packages/pi-agentic-workflow`'s `test:node` nine key/default/
-  durable cases fail; `schema-node-compat` and `pi-compat-guard` pass. The
-  same-location base-vs-head differential (one `mktemp -d` clone, same env:
-  `68303011d` vs `faa33e278` + this unit's correction batch) answers crate head
-  ⊂ base (base additionally red on `journal.surfaces`) and pi head identical to
-  base — every red reproduces at base, and `git diff origin/main..HEAD --
-  packages/` lists 0 paths. Evidence: `## Log` E23, E24.
+- **Every package-level red on this machine is the ambient embedding
+  environment, not a defect — and the malformed fragment it exposes is `main`'s.**
+  With the four `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` variables in scope,
+  `packages/agentic-workflow`'s `doc.query`/`doc.hybrid` and
+  `packages/pi-agentic-workflow`'s `test:node` (six default-on/withhold/tuning
+  cases — the resolver treats the host's exported variables as *authorship* and
+  withholds the default) fail; with them unset both packages are green on
+  `origin/main` (`schema-node-compat` green either way, `pi-compat-guard` green).
+  The one red that survives a sanitized environment and a current `main` is
+  `journal.surfaces`' S15: `.agentic-workflow/journal/20261129T192050Z-feat-744-definition-templates-narrative-01a2282b-496f-7755-ad77-4df2e7c80309.md`
+  opens with an `# <ts> — … — narrative` heading and `**Commits:**` bullets
+  instead of the `## <ts> — <branch> — <kind>` entry block, so a fragment was
+  written outside its writer. Repairing it means editing a tracked fragment,
+  which `log-immutability` reserves for the aggregator identity — an owner
+  action, filed rather than taken. Evidence: `## Log` E23, E24, E26.
 
 ## Tasks
 
@@ -396,6 +400,9 @@ for this change (it would be a second, competing step list).`
 
 - **D5** — 2026-11-29, the receipt-economy wording (external-verify advisory 3, owner chose the alignment over the status quo): the owner rule at `skills/pre-execution-review/references/LEDGERS.md:28` now names the **family**, not the instance — "no new receipt family, mark or ledger class enters without one retiring; a receipt a producer writes is an instance of an existing family, never a family of its own". This is an additive clarification, not a narrowing: the strict reading (nothing enters without a retirement) survives word for word, and `ISSUE_PROCESS.md`'s frozen "no **new** receipt family enters" (AC4, unchanged) is now literally a restatement of its owner instead of a looser cousin of it.
 - **E25** — 2026-11-29, D5's re-verification (a review surface moved, so the evolution gate and its owners run): `bun scripts/dimension-regression.mjs --base origin/main` · exit 0 · `base 7a33bf6 · 21 dimensions` / `head 21 dimensions · changed review surfaces 1` / `evidence docs/features/770-extend-gate-receipt-producer/SPEC.md` / `verdict | clean` (no dimension dropped); `bun scripts/check-skill-context.mjs` · exit 0 · `PASS context budgets: 33 skills` (the reference stayed inside its ceiling — no re-pin); `bun test scripts/normative-drift.test.mjs` · 24 pass · 0 fail; `ledger-ownership` 15/0, `ledger-provenance` 27/0, `review-loop-discipline` 0/0 (suite runs no cases by design), `pre-execution-quality` 2/0, `retention-declaration` 6/0, `dimension-regression` 12/0.
+
+- **E26** — 2026-11-29, the reds re-measured against the **current** `origin/main` (`7a33bf6b8`, five commits past this branch's merge-base): in a throwaway checkout of `main`, provisioned (`bun install` + schema build), `findings-corpus` · exit 0 · 17 pass · 0 fail; `reading-coverage` · exit 0 · 6/0; `residual-classify` · exit 0 · 25/0; `roadmap-settle` · exit 0 · 10/0 — all four root-suite reds are merge-base artefacts that `main` already fixed (`7a33bf6b8 fix(769): re-pin the findings-corpus frozen count … (#772)`, the 744 coverage row, the template clauses and row 744's settle). The package-level reds are this machine's environment: `packages/agentic-workflow` `run test` on `main` · exit 1 on `doc.query`/`doc.hybrid` with the four ambient variables, **exit 1 on `journal.surfaces` only once they are unset**, and `packages/pi-agentic-workflow` `test:node` · six default-on/withhold/tuning fails with them present, **exit 0 with them unset** — the resolver reads a host-exported variable as authorship and withholds the default by design. `schema-node-compat` exit 0 either way. The single red that survives both a sanitized environment and a current `main` is `journal.surfaces` S15, naming one malformed fragment (an `# <ts>` heading instead of the `## <ts> — <branch> — <kind>` entry block); repairing it edits a tracked fragment, which `log-immutability` reserves for the aggregator identity — an owner action, so it is filed here rather than taken (this unit's § Known pre-existing issues).
+- **D6** — 2026-11-29, the "main-reds cleanup" recommendation this session made is **withdrawn, measured against a current `main` instead of the merge-base**: three of the four items were already green on `main` before the recommendation (E26), the fourth is the malformed fragment only the aggregator identity may repair, and the other candidate — the crate/pi package reds — turned out to be this machine's ambient embedding variables, not code (E24, E26). No cleanup branch exists: one was opened off `main` to measure, confirmed green on all four suites, and removed without a commit. What the branch actually needs is `origin/main` integrated (the owner's integration step per the guide's working rules), which brings all four fixes in at once.
 
 ## Next
 
