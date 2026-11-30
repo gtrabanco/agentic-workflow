@@ -344,6 +344,7 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **E2** — 2026-11-30, `runner memory probe` · exit 0 · degraded (session-ambiguity: 1 finding) — recorded, work continues.
 - **E3** — 2026-11-30, `runner elicitation check --bank skills/unit-lane/references/ELICITATION.md --spec docs/pre-spec/2026-11-30-review-on-slices.md` · exit 0 · PASS, 5 rows, 0 questions, same-family declared (docs/pre-spec/2026-11-30-review-on-slices.md).
 - **E4** — 2026-11-30, `runner ceremony tier classify --paths skills/execute-phase,packages/agentic-workflow-schema,packages/agentic-workflow` · exit 0 · tier `standard`, `signals[]` empty, task_size unit-doc/gates (verbatim in ## Risk tier).
+- **P1** — 2026-11-30 00:35 — worktree provisioned, unit doc + pre-spec seeded, tier verdict recorded, triage block pasted → fd4513a02/d1e216b16 — next: run the fused research/design step
 - **E5** — 2026-11-30, `docs/features/753-review-on-slices/SPEC.md` created (`unit-doc create`) + authored from the repo template; `unit-doc 753-review-on-slices validate` · ok true · stamp re-run via the working-tree crate (`written_by: agentic-workflow@4.10.1`, Receipt: pass) — the installed canary's own stamp (5.0.0-canary.20261128.2) is rejected by the crate's `<semver>` parse; recorded as a pre-existing condition, never excused silently.
 
 ## Next
