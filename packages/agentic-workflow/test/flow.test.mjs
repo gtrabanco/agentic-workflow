@@ -457,6 +457,26 @@ test("a roadmap-referenced issue with no unit folder hands the router's lane com
   }
 });
 
+test("the draft entry (--stop-after plan) hands the same bootstrap invocation with no stop invented", () => {
+  const root = fixture({ planned: false, roadmapIssue: "752" });
+  try {
+    const plain = run(["752"], root);
+    assert.equal(plain.status, 0, plain.stderr);
+    const draft = run(["752", "--stop-after", "plan"], root);
+    assert.equal(draft.status, 0, draft.stderr);
+    assert.equal(
+      draft.stdout,
+      plain.stdout,
+      "the plan stop is a post-plan rule: the bootstrap halts before any unit doc is read, so the draft entry composes nothing and prints the identical block",
+    );
+    assert.equal(field(draft.stdout, "stop"), "none", "no stop semantics invented at bootstrap");
+    assert.equal(field(draft.stdout, "next"), "/unit-lane --from-issue 752", "the router's own lane invocation, verbatim");
+    assert.equal(approval(draft.stdout), null, "no approval block at bootstrap, even under the explicit plan stop");
+  } finally {
+    cleanup(root);
+  }
+});
+
 test("an issue number tracked in neither surface still refuses unknown unit (fail-closed unchanged)", () => {
   const root = fixture({ planned: false, roadmapIssue: "752" });
   try {
