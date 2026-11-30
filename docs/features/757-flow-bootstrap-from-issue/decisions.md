@@ -31,6 +31,23 @@ printed (INV-004); (3) the untracked-number refusal stays `unknown unit` exit 1
 - **A2** (2026-11-30) — the bootstrap decision block renders the driver's own
   fixed block shape (`flow@1`) carrying the router's command as `next:`; no new
   contract id is coined. Correctable by the owner.
+- **A3** (2026-11-30, plan pass) — the plan-from-issue resolution is consumed
+  through one pure exported helper inside `unit-route.mjs` that `computeRoute`
+  delegates to (`computeRoute` fails the process via its own `fail()`), so the
+  driver keeps its `FLOW REFUSAL` frame while routing stays single-owned
+  (PE-001). The issue's literal "consult computeRoute" wording is honoured in
+  outcome — the router module is the only authority — never in shape.
+  Correctable by the owner.
+
+## Plan sweep (stage 2, 2026-11-30)
+
+Swept the delta claims (`sources.md` CLAIM-001…CLAIM-004) against the candidate
+sources — prior unit decisions.md files (753, 744, 526), AGENTS.md's working
+rules, `docs/workflow/LIFECYCLE.md`, `packages/pi-agentic-workflow/README.md`:
+none contradicts a written decision; the D4/D6 no-second-router decision
+(#669) is honoured — not settled — by the consumed-helper shape, and the pi
+door's PLANNING_STEPS guard means `/draft` dispatches the router's lane command
+at bootstrap exactly as `flow@1` orders. No `contradicts` hit, none asked.
 
 ## Residual promise (strictly additive surfaces)
 

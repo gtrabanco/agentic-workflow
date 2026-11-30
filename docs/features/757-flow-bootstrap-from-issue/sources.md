@@ -18,4 +18,17 @@ One row per design claim. Provenance search receipt: `rg -n "resolveUnit|unknown
 | INV-012 | The docs demotion is a re-documentation, not a command retirement: no command name changes., removal or rename — the two doors keep their names | owner answer — #757 §Out of scope (bullet 1) | owner answer | confirmed |
 | INV-013 | The tree comment "Read-only except for the two writes the operator asks for by name" in flow.mjs:14–16 still names the only output writes — a prose claim re-read against the neighborhood 2026-11-30 (the bootstrap adds stdin/stdout prints, not new writes) | `packages/agentic-workflow/src/runner/flow.mjs:14-16` | repository | confirmed |
 
+| CLAIM-001 | The pi door dispatches only from the decision block's `next:` / `next-step:` fields (`parseDecision`), so a bootstrap block must keep the `flow@1` field set for the door to hand the router's lane command over | `packages/pi-agentic-workflow/src/extension/flow-command.ts:104-115,190-214` | repository | confirmed |
+| CLAIM-002 | The door composes `/draft` as the same driver with `--stop-after plan` always first (and `--yes` dropped), so no separate draft code path exists to modify | `packages/pi-agentic-workflow/src/extension/flow-command.ts:63-87` | repository | confirmed |
+| CLAIM-003 | The suite's fixture mechanism is `UNIT_ROUTE_REPO` throwaway trees under `os.tmpdir()` with `PI_WEB_SESSION` cleared — the bootstrap cases reuse it, never a committed tree | `packages/agentic-workflow/test/flow.test.mjs:15-44,155` | repository | confirmed |
+| CLAIM-004 | The router's no-folder branch answers inside `computeRoute` and its `fail()` exits the process, so the driver cannot consult it without pre-filtering — or the refusal frame changes; the single-owner consumption shape is assumption A3 | `packages/agentic-workflow/src/runner/unit-route.mjs:1213-1237`, assumption A3 (decisions.md) | repository | confirmed |
+
+## Plan deltas (the plan pass, 2026-11-30)
+
+The rows above are the delta claims this pass journaled — every `INV-*` row the
+design pass wrote was swept there and is not re-searched. Provenance charters
+where looked: `packages/pi-agentic-workflow/src/extension/flow-command.ts`,
+`packages/agentic-workflow/test/flow.test.mjs`, `docs/features/*/decisions.md`
+(753, 744, 526), `AGENTS.md` working rules — no contradict hits.
+
 Rejected sources: none external — the domain is repo-internal and the issue is owner-authored; the skipped-research exit (`RESEARCH.md`, E6) applies.
