@@ -1,23 +1,14 @@
 ---
-# Uncomment and set the keys the unit needs; until type/scope are set, the readers fall back to the folder
-# (type) and scope).
+# type: feature | fix | docs | chore
 type: feature
-scope: medium
+# scope: trivial | xs | small | standard | medium | large | xlarge
 # ac-hash: <sha256 of the ## Acceptance criteria section — the design step writes it>
-roadmap_summary: review-on-slices (review_due) — progressive review during execution, the WHEN axis of the risk-tiered ceremony
+# roadmap_summary: <one line shown in the roadmap's Summary/Notes cell; unset falls back to the One-line>
 ---
 
 # 753 — review-on-slices
 
-> One-line: review-on-slices (review_due) — progressive review during execution, the WHEN axis of the risk-tiered ceremony.
-
-```text
-doc-provenance@1
-written_by: agentic-workflow@4.10.1
-schema: @gtrabanco/agentic-workflow-schema@4.10.1
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
-```
+> One-line: the `review_due` machine surface — review pending change slices during execution on the WHEN axis the row-97 ceremony does not own.
 
 ```text
 retention-declaration@1
@@ -43,158 +34,265 @@ sources.md | kept
 research.md | kept
 ```
 
+```text
+doc-provenance@1
+written_by: agentic-workflow@4.10.1
+schema: @gtrabanco/agentic-workflow-schema@4.10.1
+format: unit-doc@2
+grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+```
+
+## Issue
+
+`#753` — tracked issue in the project's forge, closed by this unit's PR via
+`Closes #753`.
+
+- **Objective.** Deliver review-on-slices as a consumable machine surface: the
+  `review_due` verdict computed by the row-97 ceremony CLI family at execution-time
+  task boundaries, the verdict's kind + reasons vocabulary schema-published, and
+  `execute-phase` consuming the computed value to bring the pending change slice to
+  review while the unit executes; depth stays whatever the unit's risk tier declares
+  (this unit owns the WHEN axis only).
+- **Why.** The promise has three recorded adopt decisions (#307 item 2, the #441
+  amendment, feature 79's INV-006 deferral) and never became a startable unit — it
+  survived only as prose on closed surfaces, the defect class #704 was filed to
+  prevent; all three enabling conditions now hold (row 97 delivered, PR #387; #441
+  closed completed; the #566 B3 contract frozen).
+- **User outcome.** While a unit executes, review arrives only at the boundaries the
+  frozen contract names — a task boundary alone never starts review; a missing or
+  failed assessment never starts or lowers a review and names its missing input
+  instead; the verdict is typed and machine-readable on both the executor and the
+  sensor.
+- **Context.** Unit `docs/fix/258-harden-needs-input-contracts`' twelve correction
+  cycles are the measured defect the WHEN axis attacks; the 2026-11-28 research pinned
+  in ## References measured slices >= mono at every reviewer strength (the recorded
+  A/B of record).
+
 ## Specs
 
-Requirements, each numbered `S#` and quoting the requester's own words verbatim.
+Requirements, each numbered `S#` and quoting the requester's own words verbatim
+between the quote markers (grammar: `spec-requirement@1`). The requester is issue
+#753; corrections would append under their own id, never rewrite these.
 
-**S1 — Executor gains slice boundaries and review-due evaluation.**
-> The pending slice is reviewed only when `review_due` is true or the user explicitly asks; a task boundary neither authorizes review nor advances review (clause 1).
+**S1 — Adopt review-on-slices as the WHEN axis.**
+> The review-on-slices / `review_due` promise — progressive review of pending change
+> slices *while* the unit executes, instead of one monolithic review on the
+> accumulated branch — has three recorded decisions saying **adopt** and never became
+> a startable unit. This issue is that carrier. … Today the three conditions hold: the
+> slices exist (row 97 risk-tiered-ceremony, delivered, PR #387 — the classifier, the
+> `ceremony tier classify|read|plan` family and the schema-published `RISK_TIER_*`
+> vocabulary), #441's dependency is resolved (closed `completed`), and the contract
+> correction is frozen and durable (#566 B3).
+> (elision marked at “…”; #753 §Summary)
 
 **S2 — Typed machine surface, never prose-only.**
-> The `review_due` verdict is computed by the ceremony CLI family (the row-97 crate), the vocabulary (kind + reasons) is schema-published and pinned in `normative-surfaces@1`, and the executor consumes the computed value.
+> the `review_due` verdict is computed by the ceremony CLI family (the row-97 crate),
+> the vocabulary (kind + reasons) is schema-published and pinned in
+> `normative-surfaces@1`, and the executor consumes the computed value. No parked-on-a-
+> closed-carrier state can recur.
+> (#753 §Sketch of the landing)
 
-**S3 — Fail direction is explicit.**
-> An unavailable or failed assessment never starts or lowers into a review; it emits a named degradation — review-on-slices degrades silently in no direction, it either computes or it says which input is missing.
+**S3 — Boundary parity (the frozen contract, clause 1, consumed verbatim).**
+> Review the pending slice only when `review_due` is true or the user explicitly
+> asks; otherwise preserve the pending boundary and proceed without starting review.
+> A task boundary neither authorizes review nor advances a reviewed boundary.
+> (#566 B3 clause 1, as quoted by #753 §The frozen contract)
 
-**S4 — B3-3 sentence ban (under_budget pending).**
-> The `under_budget`-pending sentence (B3-3) never enters any committed surface.
+**S4 — Failed assessment never lowers the tier (the frozen contract, clause 2, consumed verbatim).**
+> An unavailable or failed assessment never lowers the tier: report the missing
+> assessment proof; never infer `review_due` or construct a preflight transition.
+> (#566 B3 clause 2, as quoted by #753 §The frozen contract)
 
-**S5 — Shadow verdicts before enforcement.**
-> Shadow verdicts before enforcement; the A/B of record measured against the shipped correction-budget baseline (`min(200, changed/2)`).
+**S5 — The B3-3 standing ban (consumed verbatim).**
+> **Standing ban:** the `under_budget`-pending sentence (B3-3) never enters any
+> committed surface.
+> (#753 §The frozen contract, closing line)
 
-**S6 — Tier→cadence mapping.**
-> The tier→cadence mapping cut in config at plan time — the deterministic triage that keeps the spend proportional: **high → progressive review-due; standard → on-demand; passive → none**.
+## Acceptance criteria
+
+From the request's sketch (#753 §Acceptance criteria, owner-reviewed at planning):
+
+- **AC1** — a task boundary alone never starts a review nor advances a reviewed
+  boundary; only a true `review_due` verdict or an explicit user ask does
+  (test-enforced, not prose).
+- **AC2** — with the tier/assessment input unavailable or failed, no review starts,
+  the degradation is named and recorded, and no preflight transition is constructed
+  (#566 B3 clause 2).
+- **AC3** — the `review_due` verdict is machine-readable (typed, closed vocabulary,
+  consumed by the sensor) — no carrier that closes with the promise un-resolved
+  (#753 §Sketch, the #704 lesson).
+- **AC4** — the B3-3 sentence and any read-as-copy of the ban surface is refused by a
+  check, not only by memory.
+
+Owner confirmation of the sketch is owed at the design step (`ask-don't-infer`).
 
 ## Impact
 
-What the change touches beyond its own files: the execute-phase executor, the ceremony CLI family (row 97), the schema vocabulary, the risk-tier classifier, and the normative surfaces inventory.
+- **Consumes:** the row-97 classifier and `RISK_TIER_*` schema vocabulary (row 97/PR
+  #387 — reused, never re-declared); the #566 B3 contract quoted verbatim in this
+  doc's plan; the 2026-11-28 A/B research as the enforcement baseline (the shipped
+  `min(200, changed/2)` correction budget, never the unbounded twelve-cycle strawman).
+- **Consumed by:** `execute-phase` (consumes the computed verdict at task boundaries),
+  the `workflow-status` sensor (reads the verdict), `review-change`/`audit-pr` (downstream
+  unchanged — depth is row 97's).
+- **Stops being true:** prose-only adoption attempts surface as machine refusals rather
+  than silent deferrals — a unit lane that hits a task boundary receives the verdict's
+  values, not a recommendation to review. The relay seam question is unchanged.
+- **No new gate authority and no second review mechanism** are created.
 
 ## Surfaces
 
-The batch scheduler's lane keys this unit occupies, one per line.
+Naming the project's own directories (owner: `skills/batch-scheduler/references/PLAN.md`
+§ The surface vocabulary). Advisory only.
 
-- `skills/execute-phase`
-- `packages/agentic-workflow-schema`
-- `packages/agentic-workflow/src/runner` (ceremony tier CLI)
-- `skills/execute-phase/references/risk-tiers.md`
+- skills/execute-phase
+- packages/agentic-workflow-schema
+- packages/agentic-workflow/src/runner
+- AGENTS.md (the `normative-surfaces@1` row the schema-published vocabulary must pin)
+- docs/generated
+
+## Integration surfaces
+
+| Surface or consumer | Wiring this unit delivers | Status |
+|---------------------|--------------------------|--------|
+| `packages/agentic-workflow-schema/src` (a schema-export const) | publishes the verdict's closed vocabulary (kind + reasons) | — |
+| `packages/agentic-workflow/src/runner` (ceremony CLI op) | computes the verdict over a unit's own ledger | — |
+| `skills/execute-phase` | consumes the computed `review_due` verdict at task boundaries | — |
+| `skills/workflow-status` (sensor) | reads the verdict into the projection | — |
+| `AGENTS.md` `normative-surfaces@1` + the drift gate | pins the schema-published vocabulary | — |
+
+## Non-functional requirements
+
+| Requirement | Applies to | Status |
+|-------------|-----------|--------|
+| fail-closed at machine boundaries (charter `API posture`) | the verdict CLI + the sensor | covered — typed envelopes, closed vocabularies, refusal receipts; staged |
+| error states | executor consumption | covered — a missing/failed assessment is a named degradation, never a review |
+| observability | sensor | covered — the verdict joins the projection |
+| i18n / a11y | no UI surface in this unit | n/a |
 
 ## Retirements
 
-None — this unit adds capability; it does not retire existing surfaces.
+None — nothing is removed. The unit is strictly additive over the row-97 surfaces; the
+strictly-additive inventory answer is cut at plan time (`runner residual-classify
+--inventory --base <rev>`).
 
 ## Non-goals
 
-- The `under_budget` pending-by-budget arithmetic (B3-3) except as the known-bug citation.
+From the issue, verbatim rows:
+
+- The `under_budget` pending-by-budget arithmetic (B3-3, banned) except as the
+  known-bug citation.
 - The `/flow` post-plan stop rules — that is #708's seam; order relation, not a merger.
-- SystemOne/materiality judging of review findings — #444's substrate, parked.
+- SystemOne/materiality judging of review findings — #444's substrate, parked;
+  review-due runs on the deterministic layer and does not wait for it.
 - Any change to the review pack's depth ladder (row 97's surface).
 
 ## Risk tier
 
-The unit's ceremony is proportional to risk, and the tier is **computed, never chosen**: `runner ceremony tier classify` reads the change's paths and contents and emits `passive | standard | high` (owner: `skills/execute-phase/references/risk-tiers.md`, block `risk-tier-verdict@1`).
+Computed, never chosen — verdict from `runner ceremony tier classify --paths
+skills/execute-phase,packages/agentic-workflow-schema,packages/agentic-workflow`
+(2026-11-30), copied verbatim:
 
-- **`standard`** — the ceremony this document describes.
+```json
+{
+  "contract": "risk-tier-verdict@1",
+  "tier": "standard",
+  "reason": "3 path(s) carry executable content: packages/agentic-workflow, packages/agentic-workflow-schema, skills/execute-phase",
+  "reason_kind": "executable-content",
+  "task_size": {
+    "understood": true,
+    "contained_risk": "contained",
+    "resumable_from_diff": true,
+    "ceremony": "unit-doc",
+    "verification": "gates"
+  },
+  "signals": [],
+  "paths": {
+    "changed": ["skills/execute-phase", "packages/agentic-workflow-schema" ],
+    "escalating": ["packages/agentic-workflow", "packages/agentic-workflow-schema", "skills/execute-phase"],
+    "inert": []
+  }
+}
+```
 
-**Task Size = Understood + Contained risk + Resumable-from-diff.**
-
-- **Tier** — `<standard>` · **Task Size** — `<verdict.task_size>`
-- **Named high-risk item** — `none — not a high-tier unit`
+- **Tier** — `standard` · **Task Size** — Understood + contained risk + resumable-from-diff (ceremony: unit-doc; verification: gates)
+- **Named high-risk item** — none — not a high-tier unit (`signals[]` is empty)
 
 ## Future
 
-Ideas the user deferred ("down the road I'd like…"), captured verbatim with a date and a status.
-
-- #444 (decision-substrate) — review-due activation/acceleration signal (open, 2026-11-28): an advisory SystemOne proposal (slice churn, finding density, CIVER stability) that may only advance review within the tier's deterministic bounds, shadow-only first, `models.classify()` as the pi-host endpoint.
-- #708 — post-plan stop rules coordination (open, 2026-11-28): order and shape to be cut by triage.
+- **2026-11-28** — "the **review-due activation/acceleration signal** — an advisory
+  SystemOne proposal (slice churn, finding density, CIVER stability) that may only
+  *advance* review within the tier's deterministic bounds, never skip or lower it;
+  shadow-only first, `models.classify()` as the pi-host endpoint, degrade to
+  deterministic-only elsewhere" (#444 comment, quoted from #753 §Dependencies) — **open**.
 
 ## Future cost
 
-Standing obligations this unit imposes on future work.
-
-- The `review_due` verdict must remain a typed, schema-published value (never prose-only) — enforced by the normative surfaces drift gate.
-- A review-on-slices consumer must never copy B3-3's `under_budget` pending sentence.
-- The tier→cadence mapping config must be consumed at plan time, not inferred at execute time.
+- **Standing ban (binds every committed surface forever):** the `under_budget`-pending
+  sentence (#566 B3-3) never enters any committed surface — enforced by a check (AC4),
+  not by memory.
+- **Schema-parity (binds future units):** any change to the verdict's shape mirrors in
+  `packages/agentic-workflow-schema` (types + schema-export + version bump) in the same
+  PR (charter) and updates its `normative-surfaces@1` pin.
+- **Depth respects row 97 (binds the executor):** the review pack stays whatever the
+  unit's tier declares; review-due schedules when, never how deep.
 
 ## Applicable tests
 
-The tests this unit will run (triage-decided).
-
-- `bun test packages/agentic-workflow/test/*` (ceremony tier CLI)
-- `bun test packages/agentic-workflow-schema/test/*` (new vocabulary)
-- `bun scripts/run-root-suite.mjs` (node-compatible subset)
-- Drift gate: `scripts/normative-drift.test.mjs` (review_due in normative-surfaces@1)
-- B3-3 ban: grep gate refusing `under_budget` pending sentence in committed surfaces
-- A/B measurement reproduction (shadow verdicts)
+- Behavior suites for the verdict computation (packages/agentic-workflow root suites,
+  one suite beside each change — bun-first per file), the closed vocabulary contract in
+  `packages/agentic-workflow-schema` (`bun run test` there, envelope mirror rule), the
+  executor-consumption pins in `skills/execute-phase`'s suite (the AC1/AC2 guarantees),
+  the B3-3 ban check (AC4), and `bun scripts/local-gate.mjs` before every merge.
 
 ## Known pre-existing issues
 
-- **#360** — row 97 risk-tiered ceremony (dependency: the depth axis already shipped). Affects: review-on-slices reuses row 97's classifier and vocabulary.
-- **#566** — contract correction B3 (dependency: the three clauses are the contract, cited verbatim at design time). Affects: B3-3 ban, B3-1 boundary parity, B3-2 failed assessment.
-- **#704** — amendment record (soft: the promise's history). Does not affect: this unit delivers on the promise.
-- **#708** — post-plan stop rules (soft: order relation). Does not affect: review-due runs on the deterministic layer.
+- #566 B3-3 open upstream (gentle-ai#5371): the `under_budget`-pending sentence lives on
+  in v4.5.0 — constrains this unit (the ban) but does-not-affect the implementation
+  contract's other clauses.
+- The 2026-11-28 A/B is small-n directional evidence (2 units, 2 models per tier) — the
+  enforcement-behind-shadow-verdicts row above covers it; does-not-affect the landing.
 
 ## Tasks
 
-P1…Pn with stable IDs, one line each, smallest first.
-
-- P1 — Define `REVIEW_DUE` vocabulary in schema package (validator: `rg 'REVIEW_DUE' packages/agentic-workflow-schema/src/` shows the export)
-  (Implements: S2)
-  - Relevant files: packages/agentic-workflow-schema/src/vocabularies.ts
-
-- P2 — Update `normative-surfaces@1` with `review_due` grammar row (validator: `rg 'review_due' AGENTS.md` shows the row)
-  (Implements: S2)
-  - Relevant files: AGENTS.md
-
-- P3 — Add `review_due` evaluation at task boundaries in execute-phase executor (validator: `rg 'review_due' packages/agentic-workflow/src/runner/` shows the evaluation)
-  (Implements: S1)
-  - Relevant files: packages/agentic-workflow/src/runner
-
-- P4 — Add fail-closed degradation for missing/failed assessment (validator: `rg 'review_due' packages/agentic-workflow/src/runner/` shows named degradation path)
-  (Implements: S3)
-  - Relevant files: packages/agentic-workflow/src/runner
-
-- P5 — Add B3-3 ban: grep test refusing `under_budget` pending sentence (validator: `rg 'under_budget.*pending' docs/skills/execute-phase/ | grep -v 'B3-3' | grep -v 'under_budget pending sentence'` is empty)
-  (Implements: S4)
-  - Relevant files: scripts/structural-gates (new)
-
-- P6 — Wire tier→cadence mapping in ceremony CLI row 97 (validator: `runner ceremony tier classify --review-due` shows cadence from tier)
-  (Implements: S6)
-  - Relevant files: packages/agentic-workflow/src/runner
-
-- P7 — Verification: run root suite + all package tests (validator: `bun scripts/run-root-suite.mjs` exits 0, all package tests green)
-  (Implements: S1-S6)
+Filled by the plan step (the triaged step list below is authoritative until then).
 
 ### Planning evidence
 
-One row per Engineering claim (the closed column order and vocabularies are owned by `skills/pre-execution-review/references/LEDGERS.md`).
+The ledger's carrier is settled by the plan step: embedded here for XS/S or
+`planning-evidence.md` beside this doc for M/L — never both.
 
 ### Obligations
 
-One row per normative behaviour, compatibility invariant, affected use case, and required failure state.
+The ledger's carrier is settled by the plan step: embedded here for XS/S or
+`planning-obligations.md` beside this doc for M/L — never both.
 
 ## Triaged steps
 
-> Paste the `## Triaged steps` block from `runner unit-route --triage <slug>` here verbatim. This block is the machine's authoritative step list; the lane never re-derives or reorders it (owner: `skills/unit-lane/SKILL.md` §Turn contract).
-
-```
-TRIAGE — 753-review-on-slices (feature, medium)
-Steps: research, design, plan, implement, tests, evidence, review, docs, release
-Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap, release: strong
-Skipped: none
-Budget: strong
-Fused: design + plan — one investigate→orient→ask→decide pass, carriers separated (activity-fusion@1)
-```
+> Paste the `## Triaged steps` block from `runner unit-route --triage 753-review-on-slices`
+> here verbatim (owner: `skills/unit-lane/SKILL.md` §Turn contract). Not pasted yet.
 
 ## Findings
 
-OPEN rows only: a row a review persisted as fix-now work and no fold has closed yet.
+OPEN rows only; appended by `review-change` and `triage-issue` (owner:
+`skills/pre-execution-review/references/LEDGERS.md`).
+
+```text
+findings-table@1
+column | shape | what it holds
+id | F<n> | the stable finding id a fold cites
+target | S<n> · <file>:<line> | the requirement or location the finding names
+axis | <axis> | the review axis that found it
+severity | BLOCKER \| CRITICAL \| WARNING \| SUGGESTION | the published ladder
+impact | blocking \| docs-only \| report-only | whether the finding affects behaviour, only documents, or nothing that blocks
+class | product \| plan \| source \| environment \| runtime \| workflow | the owner that repairs it
+route | fold \| replan-in-unit \| decision-required \| product owner — … \| <free prose> | where the row goes
+```
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
 
 ## Log
-
-Append-only. `L1` is the request verbatim; every later line carries one kind token from the closed set.
 
 ```text
 log-kind@1
@@ -209,27 +307,45 @@ R | R<n> | a review run — `HEAD <sha>`, the verdict, the cycle and the gate ex
 V | V<n> | a finding's verification — the row it signs, the recheck and its result
 ```
 
-- **L1** — 2026-11-28, the request, verbatim:
+- **L1** — 2026-11-30, the request, verbatim (issue #753, open at the time of writing):
   ```
-  review-on-slices (review_due) — progressive review during execution, the WHEN axis of the risk-tiered ceremony
+  NEW FEATURE: review-on-slices (review_due) — progressive review during execution, the WHEN axis of the risk-tiered ceremony
+
+  The review-on-slices / `review_due` promise — progressive review of pending change
+  slices *while* the unit executes, instead of one monolithic review on the accumulated
+  branch — has three recorded decisions saying **adopt** and never became a startable
+  unit. This issue is that carrier. The trail is recorded on #704's amendment comment:
+  feature 79's INV-006 deferred it correctly ("once slices exist"), the 2026-11-15
+  camino-B rider on #441 (owner: "wait for the full review-economics cluster, no
+  minimal prose adoption now") **died with #441 when #441 closed**, and the
+  no-orphan-issue policy meant nothing else was ever filed. The promise survives only
+  as prose on closed surfaces — exactly the pattern #704 was filed to prevent.
+  Today the three conditions hold: the slices exist (row 97 risk-tiered-ceremony,
+  delivered, PR #387 — the classifier, the `ceremony tier classify|read|plan` family
+  and the schema-published `RISK_TIER_*` vocabulary), #441's dependency is resolved
+  (closed `completed`), and the contract correction is frozen and durable (#566 B3).
+  [+ the issue's positioning (the WHEN axis vs row 97's depth axis), the evidence
+  trail with recorded counter-moves, the frozen #566 B3 contract (quoted verbatim
+  in ## Specs below), the landing sketch, the four non-goals, the AC sketch and the
+  related issues recorded in ## References and ## Non-goals]
   ```
-- **L2** — 2026-11-28, triage verdict: promote → unit-lane, tier: standard
-  ```
-  VERDICT: promote | feature, medium | steps: research, design, plan, implement, tests, evidence, review, docs, release | budget: strong
-  ```
+- **E1** — 2026-11-30, `runner setup-env --check` · exit 1 · MISS serena-cache, schema-dist, pi-crate-modules, dogfooding-vehicle on the fresh worktree → provisioned with `bun install` + schema `bun run build`; doctor re-run: ATTENTION (vehicle advisory only).
+- **E2** — 2026-11-30, `runner memory probe` · exit 0 · degraded (session-ambiguity: 1 finding) — recorded, work continues.
+- **E3** — 2026-11-30, `runner elicitation check --bank skills/unit-lane/references/ELICITATION.md --spec docs/pre-spec/2026-11-30-review-on-slices.md` · exit 0 · PASS, 5 rows, 0 questions, same-family declared (docs/pre-spec/2026-11-30-review-on-slices.md).
+- **E4** — 2026-11-30, `runner ceremony tier classify --paths skills/execute-phase,packages/agentic-workflow-schema,packages/agentic-workflow` · exit 0 · tier `standard`, `signals[]` empty, task_size unit-doc/gates (verbatim in ## Risk tier).
+- **E5** — 2026-11-30, `docs/features/753-review-on-slices/SPEC.md` created (`unit-doc create`) + authored from the repo template; `unit-doc 753-review-on-slices validate` · ok true · stamp re-run via the working-tree crate (`written_by: agentic-workflow@4.10.1`, Receipt: pass) — the installed canary's own stamp (5.0.0-canary.20261128.2) is rejected by the crate's `<semver>` parse; recorded as a pre-existing condition, never excused silently.
 
 ## Next
 
-The single next action: run `/draft 753` to begin the planning pass (research → design → plan).
+Run `runner unit-route --triage 753-review-on-slices`, paste its block verbatim into
+`## Triaged steps`, then execute the triaged steps in order (design first — the owner
+ask that confirms the AC sketch and cuts the plan's panels).
 
 ## References
 
-- Issue: [#753](https://github.com/gtrabanco/agentic-workflow/issues/753)
-- Roadmap: row 753
-- #566 — contract correction B3 (the contract, cited verbatim at design time)
-- #360 — row 97 risk-tiered ceremony (depth axis already shipped)
-- #704 — amendment record
-- #708 — post-plan stop rules
-- #444 — decision-substrate (future review-due activation signal)
-- #258 — fix/258 (evidence: twelve correction cycles that motivated this issue)
-- #224 — fix/224 (evidence: review-slice A/B measurement unit)
+- Issue #753 (this unit's carrier) · PR closes it via `Closes #753`.
+- Issue #566 (contract) — B3 quoted verbatim in `## Specs`; B3-3's ban enforced by AC4.
+- Row 97 / issue #360 / PR #387 (the classifier + ceremony CLI + schema vocabulary reuse).
+- `docs/pre-spec/2026-11-30-review-on-slices.md` (the pre-spec: 5 rows, 0 questions).
+- `docs/research/2026-11-28-review-on-slices-ab/` (the measured A/B of record — enforcement baseline).
+- Issue #441 (the adoption-positioning amendment; closed completed) · issue #708 (soft, after) · issue #444 (soft, after, optional — the Future row's consumer).
