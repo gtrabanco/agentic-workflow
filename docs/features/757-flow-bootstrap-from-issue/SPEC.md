@@ -119,8 +119,13 @@ The tests this unit will run (triage-decided).
 ## Known pre-existing issues
 
 - **#669** — deterministic lane driver (parent: #669 S2 "the model only executes the step it is handed"; D4/D6: no second router). Affects: this unit constrains itself to the router's plan-from-issue answer, never re-decides.
-- **#758** — loop semantics decision (related: soft order, no blocker). Does not affect: this unit works regardless of the loop decision.
+- **#758** — loop semantics decision (related: soft order, done · [#767](https://github.com/gtrabanco/agentic-workflow/pull/767) — changed from "open" at research 2026-11-30). Does not affect: this unit works regardless of the loop decision.
 - **#319** — location index consolidation (F34: plan-from-issue route). Affects: this unit's underlying route resolution depends on #319's lane invocation paths.
+
+Research uncertainties (2026-11-30, the research step; design-owner items, never guessed):
+- After a bootstrap hand-off there **is no unit doc**, so the driver's `sense` path (`runTriage`, `unitFacts`) cannot run — whether the bootstrap decision is a separate early branch (before any doc read) or a degraded decision block is a design-tier choice.
+- Whether the `/draft` bootstrap differs from the `/flow` bootstrap once the lane command is handed over (the lane stops at the execution hand-off anyway) — design-tier.
+- The exact refusal wording for a number in neither index (v1: index-only reads; forge live reads stay a `## Future` row).
 
 ## Tasks
 
@@ -158,6 +163,7 @@ P1…Pn with stable IDs, one line each, smallest first.
 - **E3** — 2026-11-30, `runner unit-route --triage 757` · exit 0 · the triage block pasted verbatim into `## Triaged steps` above (authoritative step list; `Skipped: release: small scope`).
 - **E4** — 2026-11-30, `runner elicitation check --bank skills/unit-lane/references/ELICITATION.md --spec docs/pre-spec/2026-11-30-757-flow-bootstrap-from-issue.md` · exit 0 · `ELICITATION CHECK PASS — 5 row(s) · 0 question(s) · feature`.
 - **E5** — 2026-11-30, `runner test-impact --base origin/main` — after the docs-only lane-state change: verdict `empty` (no executable path changed — no TDD ceremony this commit; recorded per `skills/execute-phase/references/TEST_IMPACT.md`).
+- **E6** — 2026-11-30, research **skipped-research exit** — the repository answers the unit's descriptive questions at `path:line`, no external fetch owed: (1) the seam: `resolveUnit` no-match fails `unknown unit` before the router is asked — `packages/agentic-workflow/src/runner/flow.mjs:415-416`; (2) the router already answers the no-folder numeric token — fix-index number → `/unit-lane --fix <n>`, roadmap row → `/unit-lane --from-issue <n>`, an untracked number → exit 1 — `packages/agentic-workflow/src/runner/unit-route.mjs:1213-1226`; (3) `/draft` and `/flow` are one program (`flow.mjs` header, `:6`). The two design-tier uncertainties stay open (see the § Known pre-existing-issues research block), never guessed from this receipt.
 
 ### Planning evidence
 
@@ -207,11 +213,12 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   /flow bootstrap from a tracked issue — consume unit-route's plan-from-issue and demote /unit-lane to the internal conductor in pi docs
   ```
 - **L2** — 2026-11-30, `unit-lane --from-issue #757` re-enters the lane in the worktree `feat/757-flow-bootstrap-from-issue` (SPEC committed at `35aa9a686`, roadmap row 757 `idea`); the lane resumes at triage.
-- **P1** — 2026-11-30, lane state bootstrapped: pre-spec written and checked (E4), tier verdict read (E2), triage pasted (E3), memory probed degraded (E1), decisions.md opened with no open questions → commit, next: the `research` step (`references/RESEARCH.md`).
+- **P1** — 2026-11-30, lane state bootstrapped: pre-spec written and checked (E4), tier verdict read (E2), triage pasted (E3), memory probed degraded (E1), decisions.md opened with no open questions → `2159740bf`, next: the `research` step.
+- **P2** — 2026-11-30, `research` step ran as a skipped-research exit (E6): repo-answered receipts at `flow.mjs:415-416`, `unit-route.mjs:1213-1226`, `flow.mjs:6`; three design-tier uncertainties recorded in § Known pre-existing issues → commit, next: the `design` step (`references/DESIGN.md`).
 
 ## Next
 
-The `research` step — read [references/RESEARCH.md], produce 2–3 concrete options with trade-offs for the bootstrap seam (where the router consult happens on the fold path, and which refusal grammar each outcome carries), register the chosen option, then commit and continue with the `design` step.
+The `design` step — read [references/DESIGN.md], run the provenance search and the forward-closure sweep, then close the three research uncertainties (bootstrap branch shape, /draft semantics over the hand-off, refusal wording) as decided records in `decisions.md` — one batched ask only if a gap survives the provenance search.
 
 ## References
 
