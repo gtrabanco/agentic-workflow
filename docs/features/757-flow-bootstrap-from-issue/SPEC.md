@@ -1,6 +1,7 @@
 ---
 type: feature
 scope: standard
+ac-hash: 55970aaba9a0f431d2acdd7155d2dd5fafe72f78f780d3043b9adde822006b26
 roadmap_summary: /flow bootstrap from a tracked issue — consume unit-route's plan-from-issue and demote /unit-lane to the internal conductor in pi docs
 ---
 
@@ -61,6 +62,43 @@ Requirements, each numbered `S#` and quoting the requester's own words verbatim.
 
 **S6 — Consume router's answer only, no second router.**
 > --yes, --retriage, --record semantics unchanged on the folder-resolved path; refinements explicitly rejected by #669's decisions (D4/D6: no second router) still hold — this consumes the router's answer, it does not re-decide.
+
+## Acceptance criteria
+
+Induced from the owner-authored issue's own scenarios (#757 §Acceptance criteria,
+read verbatim by `runner forge-read issue 757 --json`, 2026-11-30) plus the Goal's
+"both accept a tracked issue or roadmap number as the seed". Each reader scenario
+induces the AC it names; the validator is the test/case that pins it.
+
+- **AC1** — `agentic-workflow flow 752` (a roadmap-referenced issue with no unit
+  folder) does not fail with `unknown unit`; it prints the router's
+  `plan-from-issue` hand-off (`/unit-lane --from-issue 752`) as its `next:` and
+  stops. The identical answer for a fix-index issue names `--fix`. (scenario:
+  the owner seeds /flow from a tracked issue; validator: the bootstrap cases in
+  `packages/agentic-workflow/test/flow.test.mjs`)
+- **AC2** — an issue number tracked in neither surface still refuses
+  `unknown unit` (exit 1) — fail-closed, unchanged. (scenario: the owner types a
+  number the indexes do not know; validator: the refusal case in
+  `flow.test.mjs`)
+- **AC3** — with the folder created afterwards, `/flow <NN-slug>` resumes normally
+  — the existing folder-resolved behaviour pinned by the same suite.
+  (scenario: the owner re-runs after triage created the unit folder; validator:
+  the existing resume case in `flow.test.mjs`)
+- **AC4** — the pi package's command docs and the LIFECYCLE decision tree present
+  `/flow` and `/draft` as the user entries and `/unit-lane` as the internal
+  conductor; no rendered-facts or normative-surface row regresses
+  (`bun scripts/local-gate.mjs` green). (scenario: a reader decides which entry
+  to use from the docs alone; validator: `bun scripts/local-gate.mjs` exit 0 +
+  the doc re-read)
+- **AC5** — no second router exists: the driver reads `computeRoute`'s answer
+  only (D4/D6 hold — this consumes the router's answer, it never re-decides).
+  (scenario: the route stays single-authored; validator: the bootstrap cases
+  assert the emitted command is the router's own `next:` verbatim)
+- **AC6** — `agentic-workflow draft <tracked-issue>` hands the same
+  `plan-from-issue` lane invocation over (`/unit-lane --fix <n>` or
+  `/unit-lane --from-issue <n>`), exactly as the router prints it. (scenario:
+  the owner seeds /draft from a tracked issue; validator: the bootstrap case for
+  the draft entry in `flow.test.mjs`)
 
 ## Impact
 
@@ -214,11 +252,17 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   ```
 - **L2** — 2026-11-30, `unit-lane --from-issue #757` re-enters the lane in the worktree `feat/757-flow-bootstrap-from-issue` (SPEC committed at `35aa9a686`, roadmap row 757 `idea`); the lane resumes at triage.
 - **P1** — 2026-11-30, lane state bootstrapped: pre-spec written and checked (E4), tier verdict read (E2), triage pasted (E3), memory probed degraded (E1), decisions.md opened with no open questions → `2159740bf`, next: the `research` step.
-- **P2** — 2026-11-30, `research` step ran as a skipped-research exit (E6): repo-answered receipts at `flow.mjs:415-416`, `unit-route.mjs:1213-1226`, `flow.mjs:6`; three design-tier uncertainties recorded in § Known pre-existing issues → commit, next: the `design` step (`references/DESIGN.md`).
+- **P2** — 2026-11-30, `research` step ran as a skipped-research exit (E6): repo-answered receipts at `flow.mjs:415-416`, `unit-route.mjs:1213-1226`, `flow.mjs:6`; three design-tier uncertainties recorded in § Known pre-existing issues → `761213b67`, next: the `design` step.
+- **P3** — 2026-11-30, `design` step: provenance search journaled (sources.md INV-001…INV-013); the three research uncertainties closed on tier-0 owner answers, no questions owed; `## Acceptance criteria` induced from #757's scenarios (AC1–AC6) and frozen (`ac-hash: 55970aab…`); assumptions A1/A2 and the `residual-promise@1` row recorded in decisions.md; BRIEF.md written; `agentic-workflow verify SPEC.md` → ok, no violations → commit, next: the `plan` step.
+- **E7** — 2026-11-30, `bun packages/agentic-workflow/bin/agentic-workflow.mjs verify docs/features/757-flow-bootstrap-from-issue/SPEC.md` · exit 0 · `"ok": true`, violations `[]`.
 
 ## Next
 
-The `design` step — read [references/DESIGN.md], run the provenance search and the forward-closure sweep, then close the three research uncertainties (bootstrap branch shape, /draft semantics over the hand-off, refusal wording) as decided records in `decisions.md` — one batched ask only if a gap survives the provenance search.
+The `plan` step — read [references/PLAN.md], turn the decided bootstrap into tasks with validators (fixing P2's `draft.mjs` citation to `src/runner/flow.mjs`), phase-lint the doc, update the index row, then commit and stop at the execution hand-off (relay legs or inline — ask the owner, `relay seam: ask`).
+
+## Next
+
+The `design` step — read [references/DESIGN.md], run the provenance search and the forward-closure sweep, then close the three research uncertainties (bootstrap branch shape, /draft semantics over the hand-off, refusal wording) as decided records in `decisions.md` — one batched ask only if a gap survives the provenance search. *(Done 2026-11-30 — see the Log P3.)*
 
 ## References
 
