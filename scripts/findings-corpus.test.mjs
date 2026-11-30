@@ -283,10 +283,17 @@ test("harvest: the real tree yields the counts the planning ledger froze", () =>
   // `reviewMarks` reads 198 (R3 recorded); `legacyLedgers` 56 and
   // `foldAnnotated` 229 hold (re-measured at this head). The pin's
   // designed maintenance with its provenance, never a relaxation.
+  // The 2026-11-30 post-correction re-pin of 757's own branch (relay leg
+  // 10): the delta review's `R4` record appended one review mark to the
+  // unit's Log, taking `reviewMarks` to 199. `findings` returns to its
+  // settled count 1193 — the delta review admitted no new row (the folded
+  // rows F1–F3 re-verified gone; the table stays empty) — and `legacyLedgers`
+  // 56 / `foldAnnotated` 229 hold (re-measured at this head). The pin's
+  // designed maintenance with its provenance, never a relaxation.
   assert.equal(corpus.findings.length, 1193, "every finding row in either carrier is in the corpus");
   assert.equal(corpus.legacyLedgers, 56);
   assert.equal(corpus.foldAnnotated, 229);
-  assert.equal(corpus.reviewMarks, 198);
+  assert.equal(corpus.reviewMarks, 199);
   assert.ok(corpus.units.length >= 171);
   assert.deepEqual(corpus.unparsable, []);
   assert.ok(corpus.findings.every((row) => row.provenance.includes(":") && row.digest.length === 12));
