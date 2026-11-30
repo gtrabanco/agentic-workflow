@@ -323,7 +323,7 @@ every task names the requirements it delivers.
   (validator: `bun scripts/local-gate.mjs` exits 0; every AC's validator line re-runnable
   by its recorded Evidence row)
   (Implements: S1, S2, S3, S4, S5)
-  - Relevant files: docs/features/753-review-on-slices/SPEC.md
+  - Relevant files: docs/features/753-review-on-slices/SPEC.md, docs/fix/646-docs-skills-reconciliation/second-read.md, docs/generated/units.md
 
 ### Planning evidence
 
@@ -369,6 +369,8 @@ route | fold \| replan-in-unit \| decision-required \| product owner — … \| 
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
+| F1 | S2 · packages/agentic-workflow-schema/src/index.ts:634 · packages/agentic-workflow/src/runner/sensors/workflow-status.mjs | verify | WARNING | report-only | product | product owner — the #651 surface family: the strict retention validator's declared row list (`unit, state, reason, command, files`) rejects the sensor's emitted `detail.retention.pending_trim[].id`, and the same class holds two rows over on `next` (`next.reason`, `next.candidate_count` are refused as unexpected by the strict validator the schema package publishes) — both emissions are present verbatim at the plan base `38400fd17` (sensors/workflow-status.mjs:1724 and :1274 there), the sensor validates non-strictly at emit, and no path in this unit changed either shape; surfaced at P4 (E32), re-confirmed at P7 (E44) |
+| F2 | S3 · .agentic-workflow/journal/20261129T192050Z-feat-744-definition-templates-narrative-01a2282b-496f-7755-ad77-4df2e7c80309.md verify | WARNING | report-only | environment | product owner — a journal fragment committed at the plan base starts with a level-1 heading; `journal aggregate --check` (the gate's `journal-carrier-check` step) refuses it, and the repair already exists upstream: the owner's `d6a2b76cf` at origin/main tip. An agent-side cherry-pick of that repair was attempted and dropped: the new fragment-editing commit was judged by `log-immutability` (a non-aggregator carrier edit is always a violation), so the carrier has no legal agent repair path and the gate goes green only when main is integrated/merged into this branch (git then takes main's repaired byte); recorded once here, never hand-edited |
 
 ## Log
 
@@ -457,23 +459,32 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **E39** — 2026-11-30, P6 post-step: `diff-guard --base 38400fd17 --unit 753-review-on-slices` · exit 1 · `DIFF-GUARD BREACH — Lines: 1199 > 400 · Files: 21 > 8` — the standing D-753-4 exception re-confirmed at the real count; nothing shrunk, the flag never raised. `relevant-files docs/features/753-review-on-slices/SPEC.md --base 38400fd17` · exit 0 · covered 8, logged 9, unlogged 0 (18 changed). `memory probe` · exit 0 · degraded — `session-ambiguity` failed (same class as E2/E15/E20/E26/E33/E37), recorded once more, work continued. `unit-doc 753-review-on-slices validate` · ok, violations `[]`.
 - **P8** — leg 6 (P6), 2026-11-30 — Relevant files: `AGENTS.md` (two `normative-surfaces@1` schema-export rows), `docs/workflow/GATE_INVENTORY.md` (`normative-surface-grammar` surfaces cell claims both ids), `docs/workflow/SKILL_CONTEXT_BUDGETS.json` (the AGENTS.md pins re-based + the hand-edit source row), `scripts/normative-drift.test.mjs` (the machine → text closed-set manifest extended red→green), `packages/agentic-workflow/README.md` (the `ceremony` row names the `due` op, the sensor row names `detail.review_due`), `.changeset/753-review-on-slices.md` (the release-notes intent naming the op), `docs/features/753-review-on-slices/decisions.md` (D-753-5/D-753-6 + § Normative pin), `docs/features/753-review-on-slices/SPEC.md` (log) — the schema-published vocabulary joins the drift gate: `AGENTS.md` `normative-surfaces@1` gains the two `schema-export` rows over `REVIEW_DUE_KINDS`/`REVIEW_DUE_REASONS` (`must-name: yes`, D-753-5 — the `risk-tier-vocabulary` trio's row shape; the machine → text direction covered by the drift suite's pinned closed set, extended red→green with no weakened assertion), `packages/agentic-workflow/README.md` names the op end-to-end with the sensor projection, and the release-notes route is the changeset intent (D-753-6 — CHANGELOG.md is stamped at cut, never hand-appended inflight) — red observed first (E38) → green (E38/E39) — next: leg 7 = P7 (verification: the full local gate, one Evidence row per AC, the end-to-end run on this unit's own doc)
 
+- **E40** — 2026-11-30, AC1's validators re-run (the clause-1 suite): `bun test --timeout=30000 packages/agentic-workflow/test/ceremony-review-due.test.mjs` · exit 0 · 8 pass / 0 fail — the task-boundary pins hold at the unit head: a boundary alone never grounds `due` (the `not_due` pins receive the boundary accounting's own token, never a boundary event), a computed ground produces `due` only on the tier's declared token, and `--ask` is the only boundary-independent ground. Node fallback `node --test` · 8 pass / 0 fail. Live re-run of the executor's own face: `bun packages/agentic-workflow/bin/agentic-workflow.mjs ceremony review due 753-review-on-slices` · exit 0 · `{tier: standard, kind: due, reasons: [budget_threshold], pending: 8, phases: 8, reviews: 0}`.
+- **E41** — 2026-11-30, AC2's validators re-run (the clause-2 suite + its projection): the same `ceremony-review-due.test.mjs` run's degraded pins (an unavailable assessment is a named `not_due` receipt, the missing proof still reported when an ask stands, never inferred into `due`) and `bun test --timeout=30000 packages/agentic-workflow/test/workflow-status-review-due.test.mjs` · exit 0 · 5 pass / 0 fail — the projection answers the same named receipt (the op's own kind/reasons; a phantom kind refused by name through the built schema). Node fallbacks: 8/0 and 5/0.
+- **E42** — 2026-11-30, AC3's validators re-run (typed, closed vocabulary, consumed by the sensor): `cd packages/agentic-workflow-schema && bun run test` · exit 0 · 969 pass / 0 fail (the review-due vocabulary contract and `machine-contract.test.mjs`'s strict gates both inside); the sensor suite (E41); and the live byte-parity probe — `workflow-status --json-only` answers `detail.review_due = {"kind":"due","reasons":["budget_threshold"]}`, byte-equal with E40's op receipt — the sensor reads the same computation, never a second one.
+- **E43** — 2026-11-30, AC4's validator re-run (the ban is a check, not memory): `bun test --timeout=30000 packages/agentic-workflow/test/review-due-ban.test.mjs` · exit 0 · 9 pass / 0 fail over the committed tree (the allowlist holds, the negative case asserted); node fallback · 9 pass / 0 fail. No committed surface spells the banned sentence — the P6 pin surfaces included.
+- **E44** — 2026-11-30, the full local gate at the unit head: the first run bailed at `docs-generated-projection` (the committed `docs/generated/units.md` still carried the pre-plan one-line for this unit; `bun scripts/docs-generate.mjs` regenerated only that summary cell, `docs/ROADMAP.md` unchanged), the second run: root-suite exit 0 in 271s (`schema-build`, `crate-suite-bun/node`, the whole scripts suite green ahead of it), and the post-root steps re-run targeted via `--only`: every step green except `journal-carrier-check` · exit 2 · `JOURNAL REFUSAL — 1 non-conforming fragment(s)` — the pre-existing F2 (the Findings row carries the full evidence trail, including the cherry-pick attempt that proved the carrier has no legal agent repair: it was judged by `log-immutability`, dropped, and `log-immutability` re-confirmed · exit 0 · 0 violations · base `7a33bf6b8`). Honest result: the gate is green everywhere except a plan-base defect whose repair already lives at origin/main tip and arrives through integration. Findings F1 (the strictness family carried from E32) and F2 recorded in the table, never silently.
+- **E45** — 2026-11-30, P7 post-step: `diff-guard --base 38400fd17 --unit 753-review-on-slices` · exit 1 · `DIFF-GUARD BREACH — Lines: 1215 > 400 · Files: 21 > 8` — the standing D-753-4 exception re-confirmed at the real count; nothing shrunk, the flag never raised. `relevant-files docs/features/753-review-on-slices/SPEC.md --base 38400fd17` · exit 0 · covered 8, logged 10, unlogged 0 (the two new files rowed under P7's Relevant files). `memory probe` · exit 0 · degraded — `session-ambiguity` failed (same class as E2/E15/E20/E26/E33/E37/E39), recorded once more, work continued. `unit-doc 753-review-on-slices validate` · ok, violations `[]`.
+- **P9** — leg 7 (P7), 2026-11-30 — Relevant files: `docs/features/753-review-on-slices/SPEC.md` (log, findings, touched files rowed), `docs/fix/646-docs-skills-reconciliation/second-read.md` (one `scanned` row for the unit's own pre-spec, the fix #769 precedent — the gate's scope enumeration caught the never-rowed file), `docs/generated/units.md` (regenerated by the emitter — the one stale summary cell) — one Evidence row per AC re-run through the validator that owns it (AC1 E40, AC2 E41, AC3 E42, AC4 E43), the full local gate run honestly at the unit head (E44 — green except the pre-existing F2 carrier defect, whose repair is main's own commit), the verdict surface exercised end-to-end on this unit's own doc (E40/E42 — the op and the sensor answer the same byte), and the two pre-existing receipts (F1 strictness, F2 journal carrier) recorded as findings, never silently — next: leg 8 = the coherence review (review pending since leg 5; the three-attempt budget starts)
+
 ## Next
 
 The relay seam is `relay` (owner-answered at bootstrap): leg 1 (P1, vocabulary
 publish) landed at 83a3be18a, leg 2 (P2, the AC4 ban suite) at 9231b1851,
 leg 3 (P3, the verdict CLI) at 6150b3ef0, leg 4 (P4, the sensor projection
 `detail.review_due`) at b076dd69a, leg 5 (P5, the executor's consumption
-cadence in `skills/execute-phase/references/risk-tiers.md`) at 3a365cc49 and
-leg 6 (P6, the normative pin) this leg — the schema-published `REVIEW_DUE_*`
-vocabularies are pinned in `AGENTS.md` `normative-surfaces@1` (`must-name: yes`),
-claimed by the gate inventory, named in the crate README, and riding the
-per-PR changeset intent; the edge-to-edge consumption route is complete. The
-remaining gaps are P7 (verification: the full local gate, one Evidence row per
-AC, the end-to-end run on this unit's own doc, carrying the pre-existing
-retention-rows strictness receipt as a finding) and the coherence review leg
-(review pending — legs 5–7 are substantive and review has not started; the
-review leg runs whole-relay under the three-attempt budget). Next hand-off:
-relay leg "7" = P7.
+cadence in `skills/execute-phase/references/risk-tiers.md`) at 3a365cc49,
+leg 6 (P6, the normative pin) at 457f92998/f78df5f05 and leg 7 (P7, the
+verification sweep) this leg — every AC re-ran through the validator that owns
+it (E40–E43), the full local gate ran honestly at the unit head (E44: green
+except the pre-existing F2 journal-carrier defect, whose repair is main's own
+`d6a2b76cf`), the verdict is byte-parity end-to-end on this unit's own doc, and
+the two pre-existing receipts (F1 strictness, F2 journal carrier) are findings,
+never silence. The plan's P1–P7 are all executed. The remaining gap is the
+coherence review leg (review pending — legs 5–7 are substantive and review has
+not started; the review leg runs whole-relay under the three-attempt budget),
+which by the final-review rule a fresh runner performs, not this one. Next
+hand-off: relay leg "8" = the coherence review.
 
 ## References
 
