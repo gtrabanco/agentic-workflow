@@ -53,6 +53,12 @@ import { openFence, closesFence, sectionBounds, parseLog } from "../unit-doc-pha
 // Issue #360 — the risk tier of the change in scope. The classifier decides it
 // (one home, `../risk-tiers.mjs`); this sensor only projects the verdict.
 import { classifyTier, taskSizeOf, sizeTierOf } from "../risk-tiers.mjs";
+// Issue #753 task P4 — the review-due verdict. The pure half of the ceremony
+// op (`ceremony review due`) decides it (one home, `../ceremony/review.mjs`);
+// this sensor projects that verdict for the unit in scope, never computes its
+// own — a second arithmetic would be a second classifier (the 8a rule).
+import { reviewDueVerdict } from "../ceremony/review.mjs";
+import { splitSections } from "../lib.mjs";
 import { foreignStatusPaths } from "../../machine-ledger/index.mjs";
 // Issue #470 — forge text is third-party content. The guard runs in this
 // collection step, so every consumer of `forge.openIssues`/`forge.openPrs` reads
@@ -1662,6 +1668,7 @@ export async function buildEnvelope({ lastEnvelope = null, compact = false } = {
   const fixNow = [];
   const nextSuggested = [];
   const retentionAssessed = [];
+  const reviewDueVerdicts = new Map();
   for (const unit of units) {
     const dir = unitDirFor(unit);
     if (!dir) continue; // an unsafe slug was already reported by the readiness pass
@@ -1683,6 +1690,11 @@ export async function buildEnvelope({ lastEnvelope = null, compact = false } = {
     const specText = readProject(path.join(dir, "SPEC.md"));
     if (specText !== null) {
       const findingsText = readProject(path.join(dir, "review-findings.md"));
+      // Issue #753 task P4 — the review-due verdict of the unit's own ledger,
+      // read for every unit with a unit doc exactly as its tier is read. The
+      // projection is `{kind, reasons}` only; the op's assessment receipts and
+      // boundary counters stay the ceremony's own shape.
+      reviewDueVerdicts.set(unit.id, reviewDueVerdict(splitSections(specText)));
       const row = assessUnit({
         unit: dir,
         text: specText,
@@ -1828,6 +1840,21 @@ export async function buildEnvelope({ lastEnvelope = null, compact = false } = {
   }) ?? null;
 
   /**
+   * Issue #753 task P4 — the review-due verdict of the unit the branch is
+   * already carrying, projected as `{kind, reasons}` under the same rule the
+   * `detail.risk_tier` precedent set (Q6/D2): the projected detail reaches the
+   * field as the ceremony op computes it — one classifier, one verdict, never
+   * a local second arithmetic. No unit in scope is null, never a slot with an
+   * invented verdict: a `review_due: {kind: not_due, reasons: []}` that no
+   * ledger grounds would be exactly the fabricated state clause 1 refuses.
+   */
+  const reviewDueProjection = (() => {
+    const verdict = currentUnit ? reviewDueVerdicts.get(currentUnit.id) : null;
+    if (verdict === undefined || verdict === null) return null;
+    return { kind: verdict.kind, reasons: verdict.reasons };
+  })();
+
+  /**
    * The current unit's PR state, from the forge evidence already in hand: `open`
    * when the forge lists the PR open, `merged` when the merge resolver proves the
    * `done` row shipped, else `none`. A hardcoded `open` told every consumer that a
@@ -1880,6 +1907,7 @@ export async function buildEnvelope({ lastEnvelope = null, compact = false } = {
   const detail = {
     repository_state: nrs,
     risk_tier: riskTier,
+    review_due: reviewDueProjection,
     size_tier: sizeTierOf(riskTier),
     design_candidates: designCandidates_,
     pre_execution: receiptRows,

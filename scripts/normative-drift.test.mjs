@@ -31,7 +31,9 @@
  *     marked `must-name: yes` in that inventory: `content-guard-reason` (issue
  *     #470 — the guard's decision vocabulary), `gate-rejection-type`,
  *     `pre-execution-verdict`, the `next` object of the envelope, the four
- *     risk/size-tier sets, the two gate-receipt sets and the six
+ *     risk/size-tier sets, the two `review-due` sets (issue #753 — the verdict
+ *     the executor chooses review on, published by the same schema-export
+ *     declaration), the two gate-receipt sets and the six
  *     workflow-projection sets. They are what an
  *     agent chooses between at the end of a turn and what a projection consumer
  *     reads as grammar. Internal constants (`SKILL_*` capability classes,
@@ -980,6 +982,7 @@ test("machine → text: every value of the must-name vocabularies is ordered by 
     "gate-receipt-verdict", "gate-rejection-type",
     "guard-rejection-reason", "guard-verdict", "projection-hash-algorithm",
     "projection-op", "projection-seam", "projection-selector-kind",
+    "review-due-kind", "review-due-reason",
     "risk-tier", "risk-tier-reason", "risk-tier-signal", "size-tier",
   ], "the closed set the second direction covers is declared in the file header");
   const fieldKeys = [...live.machine.fields.keys()];

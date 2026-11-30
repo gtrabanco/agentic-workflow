@@ -12,12 +12,18 @@
  * which the entry grammar does not mistake for a second entry and a reader can
  * still count.
  *
+ * The `due` op (issue #753) computes the review-on-slices verdict `{kind,
+ * reasons}` from the unit's own ledger — the recorded row-97 tier and the
+ * `## Log`'s P/R boundary entries — with the schema-published closed reason
+ * vocabulary; see `reviewDue` for the full contract.
+ *
  * Exit contract (unchanged from #338): 0 success, 1 usage error, 2 ceremonial
  * block. JSON on stdout, always.
  */
 
-import { out, fail, block, onlyFlags, parseFlags, resolveUnit, unitDoc, appendSectionLine, sectionRows, writeSection } from "../lib.mjs";
+import { out, fail, block, onlyFlags, parseFlags, resolveUnit, unitDoc, appendSectionLine, sectionRows, writeSection, splitSections } from "../lib.mjs";
 import { PRE_EXECUTION_FINDING_CLASSES } from "@gtrabanco/agentic-workflow-schema";
+import { recordedTier } from "./tier.mjs";
 
 /** The published class/route vocabularies a classified finding must satisfy.
  *  The class set has one owner (issue #315, `IR1`): this module imports the
@@ -50,7 +56,122 @@ function findingsOf(file) {
 /** The verdict recorded on the latest entry, or null. */
 const verdictOf = (text) => /verdict:\s*([A-Z-]+)/iu.exec(text)?.[1]?.toUpperCase() ?? null;
 
+/** A `P<n>` progress entry line — the phase boundary marker the `due` op reads. */
+const P_RE = /^- \*\*P(\d+)\*\*/u;
+
+/**
+ * The verdict computation without the I/O — the pure half the `due` op and the
+ * `workflow-status` sensor's projection share, so the projection is never a
+ * second arithmetic (issue #753 task P4, the `detail.risk_tier` precedent:
+ * one classifier, one verdict, many readers).
+ *
+ * Inputs are the unit doc's own parsed shape — the `{lines, sections}` object
+ * `splitSections` answers — plus the caller's ask flag. Output is the receipt
+ * minus its `unit` field. The grounds and their semantics are exactly the `due`
+ * op's (see its contract comment below); the two cannot drift because there is
+ * one computation and this is it.
+ *
+ * @param {{ lines: string[], sections: {heading: string, level: number, bodyStart: number, end: number}[], ask?: boolean }} parsed
+ * @returns {{tier: string|null, kind: "due"|"not_due", reasons: string[], pending: number, phases: number, reviews: number, assessment?: {input: string, state: string}}}
+ */
+export function reviewDueVerdict({ lines, sections, ask = false }) {
+  // The assessment: the tier input is the unit's own recorded verdict.
+  const tierSection = sections.find((entry) => entry.level === 2 && entry.heading === "Risk tier");
+  let tier = null;
+  let assessment = null;
+  if (tierSection === undefined) assessment = { input: "risk-tier", state: "missing" };
+  else {
+    tier = recordedTier(lines.slice(tierSection.bodyStart, tierSection.end).join("\n"));
+    if (tier === null) assessment = { input: "risk-tier", state: "failed" };
+  }
+
+  // The boundary accounting over the unit's own Log.
+  const logSection = sections.find((entry) => entry.level === 2 && entry.heading === "Log");
+  const logLines = logSection === undefined ? [] : lines.slice(logSection.bodyStart, logSection.end);
+  let phases = 0;
+  let reviews = 0;
+  let pending = 0;
+  for (const line of logLines) {
+    if (P_RE.test(line)) {
+      phases += 1;
+      pending += 1;
+    } else if (R_RE.test(line)) {
+      reviews += 1;
+      pending = 0; // the review covered every boundary entered before it
+    }
+  }
+
+  const reasons = [];
+  if (ask) reasons.push("user_ask");
+  if (assessment === null) {
+    if (tier === "high" && pending > 0) reasons.push("escalation_line");
+    else if (tier === "standard" && pending > 0) reasons.push("budget_threshold");
+  } else if (!ask) {
+    // #566 clause 2: the degraded input is a named not_due receipt — it never
+    // produces or lowers a ground, and the boundary accounting does not run.
+    reasons.push(assessment.state === "missing" ? "assessment_missing" : "assessment_failed");
+  }
+  // The degradation reasons are receipts on a not_due verdict, never grounds:
+  // kind due only when a due ground (ask, budget accounting, declared line)
+  // stands in the reasons set.
+  const dueGround = reasons.includes("user_ask") || reasons.includes("budget_threshold") || reasons.includes("escalation_line");
+  const kind = dueGround ? "due" : "not_due";
+  return { tier, kind, reasons, pending, phases, reviews, ...(assessment === null ? {} : { assessment }) };
+}
+
+/**
+ * `due` (issue #753 task P3): the review-on-slices verdict, {kind, reasons},
+ * computed over the unit's own ledger and nothing else.
+ *
+ * Inputs, each a fact the unit already carries:
+ * - the tier — the row-97 classifier's verdict as the unit recorded it, read
+ *   from the `## Risk tier` block by the same reader `ceremony tier read`
+ *   uses, so two callers get one answer for the same block;
+ * - the boundary signals — the `## Log`'s own `P<n>` phase and `R<n>` review
+ *   entries; a pending boundary is a phase the last review has not covered.
+ *
+ * The grounds the receipt may name come from the schema-published closed
+ * vocabulary (decision Q4/D2), so the receipt and the schema share one owner:
+ * - `assessment_missing` / `assessment_failed` — the tier input is absent or
+ *   does not resolve. #566 clause 2: the degradation is a named `not_due`
+ *   receipt (the `assessment` field), never an inferred `due` and never a
+ *   preflight transition; when an explicit ask stands beside it, the receipt
+ *   still reports the missing proof, and the reasons name the ask — the ask
+ *   is clause 1's own ground and is not gated by the assessment.
+ * - `budget_threshold` — a `standard` tier is due by the boundary accounting
+ *   (the D2 progressive-by-default cadence): one completed unreviewed
+ *   boundary crosses the allowance.
+ * - `escalation_line` — a `high` tier declares escalation on the verdict
+ *   itself (its named high-risk block), so review arrives through the tier's
+ *   declared line, never through a boundary event alone.
+ * - `user_ask` — the `--ask` flag: the explicit request clause 1 names, valid
+ *   over any tier state and any pending count.
+ *
+ * A `passive` tier owes no slice review, so its boundary accounting never
+ * fires; only the ask starts review. A `due` verdict always names the ground
+ * it arrived on — never the boundary event that merely triggered it.
+ */
+function reviewDue(argv) {
+  const flags = parseFlags(argv, ["slug", "ask"]);
+  onlyFlags(flags, ["ask"]);
+  if (flags.ask !== undefined && flags.ask !== true) {
+    fail("bad-flag", { flag: "--ask", expected: "the explicit ask is a switch, never a value" });
+  }
+  if (flags._.length > 1) fail("usage", { usage: "agentic-workflow ceremony review due <unit> [--ask]", received: flags._.length });
+  const slug = flags._[0] ?? flags.slug;
+  if (typeof slug !== "string" || slug === "") fail("missing-unit", { usage: "agentic-workflow ceremony review due <unit> [--ask]" });
+  if (flags.slug !== undefined && flags.slug !== slug) fail("conflicting-unit", { positional: slug, slug: flags.slug });
+  const unit = resolveUnit(slug);
+  const { text } = unitDoc(unit);
+  const parsed = splitSections(text);
+  out({ unit: slug, ...reviewDueVerdict({ ...parsed, ask: flags.ask === true }) });
+}
+
 export function review(op, argv) {
+  if (op === "due") {
+    reviewDue(argv);
+    return;
+  }
   switch (op) {
     case "create": {
       const flags = parseFlags(argv, ["slug", "head"], ["slug", "head"]);
@@ -232,7 +353,7 @@ export function review(op, argv) {
       fail("unknown-op", {
         object: "review",
         op,
-        ops: ["create", "read", "append-axis", "synthesize", "classify", "transform-debt", "set-verdict", "append-manual-checks", "append-proposals", "read-summary", "delete"],
+        ops: ["create", "read", "due", "append-axis", "synthesize", "classify", "transform-debt", "set-verdict", "append-manual-checks", "append-proposals", "read-summary", "delete"],
       });
   }
 }
