@@ -426,14 +426,21 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **E15** — 2026-11-30, memory probe (leg-1 session): `memory probe` · exit 0 · degraded — `session-ambiguity` failed (same class as E2); recorded once, work continued. Post-step: `diff-guard --base 38400fd17 --unit 753-review-on-slices` → PASS (35 lines, 2 files ≤ limit 8); `relevant-files SPEC.md --base 38400fd17` → exit 0, covered 2 / unlogged 0.
 
 - **P3** — leg 1 (P1), 2026-11-30 — review-due verdict vocabulary published from the schema home: `REVIEW_DUE_KINDS` + `ReviewDueKind`, `REVIEW_DUE_REASONS` + `ReviewDueReason` (src/vocabularies.ts), re-exported from src/index.ts, pinned red-first by test/review-due.test.mjs (red E10 → green E11) → 83a3be18a — next: leg 2 = P2 (the AC4 B3-3 ban suite)
+- **E16** — 2026-11-30, P2 red (a) — the ban surface on a would-be committed surface: a scratch doc carrying the verbatim B3-3 sentence staged into the index; `bun test packages/agentic-workflow/test/review-due-ban.test.mjs` · exit 1 · the tree scan refuses by name — the finding names `docs/journal-fragment-tmp-753-red-probe.md:4`, kind `unallowlisted-occurrence`; the first red run additionally caught the suite's own root-resolution defect (REPO_ROOT one level short — the scan would have run against `packages/`, silently scanning nothing) and a non-global matchAll, both fixed before any green run: red-first repaired the code under test, not the assertions. Scratch surface removed (index restore + file delete) before the green run.
+- **E17** — 2026-11-30, P2 red (b) — the negative case on the real allowlisted record: a non-citation occurrence appended to `docs/fix/566-upstream-corrected-instruction-bugs/SPEC.md`; same command · exit 1 · both findings owed at once — `citation-count-breach` (found 2, max 1) and `non-citation-occurrence` (line 287), while the original citation at line 195 stays allowed; the file restored byte-identical (`git checkout --` + diff verified) and the run deleted.
+- **E18** — 2026-11-30, P2 green: `bun test --timeout=20000 packages/agentic-workflow/test/review-due-ban.test.mjs` · exit 0 · 9 pass / 0 fail / 3.3s — tree scan clean over the tracked set; the positive allowance pinned (the #566 record keeps exactly one marker-pinned citation); node fallback `node --test packages/agentic-workflow/test/review-due-ban.test.mjs` · exit 0 · 0 fail / ~4.9s.
+- **E19** — 2026-11-30, P2 sensors: `test-impact --base 426688c2a` · exit 0 · verdict `targeted`, 1 changed / 1 executable / 1 suite (the new suite itself — the honest affected set, run in full on both runtimes, E18); `test-obligation-tags` · exit 0 · 150 suite(s) · 0 finding(s) · PASS (the gate_mode reads root suites; the package suite's head tag is held per TESTS.md § Obligation tags, and the sweep resolves package suites from imports).
+- **E20** — 2026-11-30, P2 post-step + probe: `diff-guard --base 38400fd17 --unit 753-review-on-slices` · exit 0 · PASS, 358 lines (+355/-3), 5 files ≤ limit 8; `relevant-files docs/features/753-review-on-slices/SPEC.md --base 38400fd17` · exit 0 · covered 3, unlogged 0; `memory probe` · exit 0 · degraded — `session-ambiguity` failed (same class as E2/E15), recorded once more, work continued.
+- **P4** — leg 2 (P2), 2026-11-30 — the AC4 ban surface shipped as a check, never only memory: `packages/agentic-workflow/test/review-due-ban.test.mjs` scan the tracked set for the verbatim B3-3 sentence (backticks stripped, whitespace collapsed, case-folded — a reflowed copy is still the sentence); the narrow Q5/D2 allowlist pins the known-bug citations (#566 record: exactly one marker-pinned verbatim quotation; the research report and this unit's own S5: mention-form only, ceiling zero) and the negative case is asserted — an allowlisted file regaining a non-citation occurrence fails; red observed first (E16/E17) → green (E18) → 9231b1851 — next: leg 3 = P3 (the verdict CLI op)
 
 ## Next
 
 The relay seam is `relay` (owner-answered at bootstrap): leg 1 (P1, vocabulary
-publish) landed at 83a3be18a — schema package 968 tests still green; remaining gaps are
-P2 (the AC4 ban suite), P3 (the verdict CLI), P4
-(sensor projection), P5 (executor wiring), P6 (the normative pin), P7
-(verification + the coherence review). Next hand-off: relay leg "2" = P2.
+publish) landed at 83a3be18a and leg 2 (P2, the AC4 ban suite) at 9231b1851 —
+schema package green, the ban suite's tree scan clean over the tracked set;
+remaining gaps are P3 (the verdict CLI), P4 (sensor projection), P5
+(executor wiring), P6 (the normative pin), P7 (verification + the coherence
+review). Next hand-off: relay leg "3" = P3.
 
 ## References
 
