@@ -263,10 +263,17 @@ test("harvest: the real tree yields the counts the planning ledger froze", () =>
   // shape stays, the corpus grew by genuinely recorded rows, never a
   // relaxation.
 
+  // The 2026-11-30 release-settle re-pin of unit 757 (its own branch:
+  // `feat/757-flow-bootstrap-from-issue`): the coherence-review record
+  // (`fabeb2c3c`, leg 7's R2 PASS) appended the unit's R lines to its Log,
+  // so the tree at this head measures 1193 findings while `reviewMarks`
+  // reads 197. `legacyLedgers` 56 and `foldAnnotated` 229 hold (re-measured
+  // at this head); the exact-equal shape stays: the corpus grew by
+  // genuinely recorded review marks, never a relaxation.
   assert.equal(corpus.findings.length, 1193, "every finding row in either carrier is in the corpus");
   assert.equal(corpus.legacyLedgers, 56);
   assert.equal(corpus.foldAnnotated, 229);
-  assert.equal(corpus.reviewMarks, 195);
+  assert.equal(corpus.reviewMarks, 197);
   assert.ok(corpus.units.length >= 171);
   assert.deepEqual(corpus.unparsable, []);
   assert.ok(corpus.findings.every((row) => row.provenance.includes(":") && row.digest.length === 12));
