@@ -32,6 +32,8 @@ Q6 | human-owner | form 2026-11-30 — sensor field `detail.review_due` carrying
 D2 | human-owner | 2026-11-30 — cadence (Q7): slice review is the DEFAULT for non-passive tiers; `review_due` computed at each task boundary and the pending slice brought to review when it fires; the plan-time downgrade 'normal review is enough' (one monolithic pass at close) is the recorded exception, applied when the reviewer tier is strong (the A/B's near-saturation range) or the unit/triage says so — never the reverse. The recorded tier→cadence mapping (E7) was adopted in form Q2 and is revised by this row. What was discarded: progressive-for-every-tier (more spend at standard's mono saturation), strength-keyed cadence (a second master). scope: unit-only (the cadence table ships as this unit's deliverable; runtime behavior is code, never a promoted prose rule)
 D3 | human-owner | 2026-11-30 — plan slot (merged into the plan-cut stage): the executor slices by the P-task boundary set read from the unit doc's ## Tasks; a slice = the diff of the tasks in one phase against the branch base (or the previous review). scope: unit-only
 D-753-4 | guard-owned exception (recorded by the lane, never forced) | 2026-11-30 — diff-guard BREACH over the accumulated unit diff (P1–P3 against 38400fd17): `DIFF-GUARD BREACH — Lines: 731 > 400 · Files: 7 > 8`, exit 1. The honest split does not exist: the phase's suite and its implementation are one behavior (splitting them would park a green suite on a red head), and the doc/schema evidence commits are already isolated — so nothing is shrunk, the block is reported verbatim in the unit doc's ## Log, and `--max-lines` was never raised (raising is forcing the number, fix 356's own rule). scope: unit-only
+D-753-5 | lane | 2026-11-30 — P6's `must-name` cells answer `yes` for both rows, the `risk-tier-vocabulary` trio's row shape (the verdict is what the executor chooses review on; the drift gate's `schema-export` declaration home satisfies the machine → text direction, `scripts/normative-drift.test.mjs` §namedBy). scope: unit-only
+D-753-6 | lane | 2026-11-30 — the per-PR release-notes route is a `.changeset/753-review-on-slices.md` intent naming the op (D-40-14's changesets convention, linted by `scripts/lint-changeset.mjs`, exit 0): CHANGELOG.md is stamped by `scripts/release.mjs apply` at cut and its version rows carry the equals-each rendered-fact pin, so a hand-appended in-flight row would disagree with the published train. The intent's body becomes the CHANGELOG release note at the next cut. scope: unit-only
 ```
 
 Search receipts for every closure live in the corresponding rows above (the same
@@ -60,3 +62,30 @@ and pinned it in `packages/agentic-workflow/test/ceremony-review-due.test.mjs`:
   concern (P5), not a verdict input: the CLI computes the deterministic state, the
   executor reads its unit's plan before acting on a `due`. No per-unit downgrade
   grammar was invented here.
+
+## Normative pin (task P6, recorded by leg 6)
+
+The task named the surfaces but not the drifting-gate claim route, so leg 6 fixed
+these and pinned them:
+
+- **`must-name: yes` (D-753-5).** Both AGENTS.md rows mirror the `risk-tier-vocabulary`
+  trio, which owns the sibling surface (`risk-tier-verdict@1`) the executor reads:
+  the review-due verdict is what the executor chooses review on, so every published
+  kind and reason must be nameable. The drift gate's `schema-export` branch already
+  accepts the declaration-home rule ("a schema-export surface is the declaration
+  home of its vocabulary, and must-name: yes is satisfied by that declaration"), so
+  no prose re-declaration was written. The closed-set pin in the drift suite's
+  header and the `machine → text` deepEqual gained "review-due-kind" and
+  "review-due-reason" in the same order the suite asserts the rest.
+- **Gate-inventory claim.** Two declared-but-unclaimed surface ids are the
+  `uncited-surface` refusal, so the `normative-surface-grammar` row's surfaces cell
+  gained both ids in the schema-vocabulary cluster beside `size-tier-vocabulary`.
+- **Release-notes route (D-753-6).** The op's name rides the `.changeset/` intent
+  file, never a hand-appended CHANGELOG row.
+- **Budget re-pin.** The guide's machine region moved 242 -> 244 (the two rows),
+  lines 794 -> 796 and estimate 17,504 -> 17,575; all three re-pinned to the exact
+  boundary with the hand-edit source row recorded in `SKILL_CONTEXT_BUDGETS.json`
+  (the fix #571 precedent). `GATE_INVENTORY.md` stays inside its ceilings (196/101/10,237).
+- **Prose-only faces stay prose.** The P5 cadence section and the P4 sensor rows
+  gained no new versioned grammar block: their tokens are already bound here and by
+  the `sensor-fields@1` rows; a second block would be a restatement (IR11).
