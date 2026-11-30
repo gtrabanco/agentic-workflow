@@ -294,18 +294,18 @@ nested `Relevant files: <path, path…>` line naming that task's read set:
 `## P<n> —` blocks alike (owner: `skills/phase-contract/SKILL.md`), and a file
 absent from the list is never out of scope for the executor.
 
-- P1 — carry the phase-lint corpus's closed-citation red cases in `scripts/phase-lint.test.mjs`: the `(Planned consumer: …)` cell resolved, unresolved and promise-row-quarantined; the `(skip: <reason>)` marker accepted with a reason and refused empty; the reasoned `spec-unlinked` suppression (validator: `bun test scripts/phase-lint.test.mjs` fails on the added cases before the producer lands)
+- P1 — carry the phase-lint corpus's closed-citation red cases in `scripts/phase-lint.test.mjs`: the `(Planned consumer: …)` cell resolved, unresolved and promise-row-quarantined; the `(skip: <reason>)` marker accepted with a reason and refused empty; the reasoned `spec-unlinked` suppression (validator: `bun test scripts/phase-lint.test.mjs` exits 1 on the added cases before the producer lands)
   (Implements: S3)
   - Relevant files: scripts/phase-lint.test.mjs
-- P2 — implement the citation producer in the crate sensor: resolve the `(Planned consumer: …)` cell against the unit folder's `decisions.md` `residual-promise@1` rows through the shared promise parser (`packages/agentic-workflow/src/residual-classify/index.mjs`), parse the `(skip: <reason>)` marker, suppress `spec-unlinked` for a reasoned skip and refuse an unjustified skip and an uncited scaffold task by name (validator: `bun test scripts/phase-lint.test.mjs` exits 0 with the P1 cases observed green first, both runs land as `E` lines — A1's red-first receipts)
+- P2 — implement the citation producer in the crate sensor: resolve the `(Planned consumer: …)` cell against the unit folder's `decisions.md` `residual-promise@1` rows through the shared promise parser (`packages/agentic-workflow/src/residual-classify/index.mjs`), parse the `(skip: <reason>)` marker, suppress `spec-unlinked` for a reasoned skip and refuse an unjustified skip and an uncited scaffolding task by name (validator: `bun test scripts/phase-lint.test.mjs` exits 0 with the P1 cases observed green first, both runs land as `E` lines — A1's red-first receipts)
   (Implements: S3)
-  - Relevant files: packages/agentic-workflow/src/runner/sensors/phase-lint.mjs packages/agentic-workflow/src/runner/unit-doc-phases.mjs
-- P3 — carry the two guards on the lane's reference prose: the design ask stage holds the alignment question, its `decisions.md` D-row landing and the absent-slot `n/a` record (owner `DESIGN.md` headlight), and the plan reference holds the closed citation set as the plan-side gate's rule (owner `PLAN.md`)
+  - Relevant files: packages/agentic-workflow/src/runner/sensors/phase-lint.mjs, packages/agentic-workflow/src/runner/unit-doc-phases.mjs
+- P3 — carry the two guards on the lane's reference prose: the design ask stage holds the alignment question, its `decisions.md` D-row landing and the absent-slot `n/a` record (owner `DESIGN.md` headlight), and the plan reference holds the closed citation set as the plan-side gate's rule (owner `PLAN.md`) (validator: `bun scripts/check-skill-context.mjs` exits 0)
   (Implements: S2, S3)
-  - Relevant files: skills/unit-lane/references/DESIGN.md skills/unit-lane/references/PLAN.md
+  - Relevant files: skills/unit-lane/references/DESIGN.md, skills/unit-lane/references/PLAN.md
 - P4 — wire the templates and the drift gate: the four SPEC template twins (`docs/features/_TEMPLATE`, `docs/fix/_TEMPLATE`, `template/docs/features/_TEMPLATE`, `template/docs/fix/_TEMPLATE`) declare the two new grammar cells in a `citation-closure@1` block beside `task-spec-link@1`, and `AGENTS.md`'s `normative-surfaces@1` inventory carries its row (validator: `bun test scripts/structural-sibling-pins.test.mjs` exits 0)
   (Implements: S2, S3)
-  - Relevant files: docs/features/_TEMPLATE/SPEC.md docs/fix/_TEMPLATE/SPEC.md template/docs/features/_TEMPLATE/SPEC.md template/docs/fix/_TEMPLATE/SPEC.md AGENTS.md
+  - Relevant files: docs/features/_TEMPLATE/SPEC.md, docs/fix/_TEMPLATE/SPEC.md, template/docs/features/_TEMPLATE/SPEC.md, template/docs/fix/_TEMPLATE/SPEC.md, AGENTS.md
 - P5 — verify the whole unit at the branch head: the touched-paths root-suite subset plus the touched crate/package suites plus the local gate (validator: `bun scripts/local-gate.mjs` exits 0)
   (Implements: S1, S2, S3)
 - P6 — release settle: after the PR carries the unit, settle the roadmap row via the crate writer (`runner roadmap rowUpsert`, status `done · [#N](<pr-url>)`, every other cell preserved) and land the S3 premise-correction comment on #745 (validator: `runner roadmap-settle` exits 0)
