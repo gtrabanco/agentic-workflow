@@ -1,0 +1,6 @@
+## 2026-11-30T17:57:58Z — feat/757-flow-bootstrap-from-issue — narrative
+- **Commits:** 18 (`2159740b…2d6aea5b`)
+- **Files:** 19 files
+- **Summary:** Relay leg 8 (unit 757 P7, release settle): the push red on its own gate (findings-corpus reviewMarks 197 != 195 — leg 7's R2 review record had appended genuinely recorded marks), re-pinned to 197 with provenance per the 753 precedent, pushed with the local gate green (19 steps, 618s), opened PR #776 (Closes #757), settled roadmap row 757 to done through the CAS writer (841c3f10 -> 3374f50e, docs-generate refreshed the projection, roadmap-settle exit 0), and recorded E25-E28/P11 in the SPEC Log. The close-out ladder (/review-change receipt then /audit-pr) is next.
+- **Decisions:** Ordering: every commit (settle, SPEC record, this fragment) lands BEFORE the review receipt emit — the scope-aware judge re-derives the manifest at the PR head, so any post-receipt commit on an affecting path would void the receipt; the 753 settle-before-review order is followed.
+- **Next:** Run /review-change on the settled head (PR #776), emit the review receipt with --scope-base main, flip the relay Complete, run relay closeout -> /audit-pr #776, then stop for the owner's merge.
