@@ -269,8 +269,19 @@ The ledger's carrier is settled by the plan step: embedded here for XS/S or
 
 ## Triaged steps
 
-> Paste the `## Triaged steps` block from `runner unit-route --triage 753-review-on-slices`
-> here verbatim (owner: `skills/unit-lane/SKILL.md` §Turn contract). Not pasted yet.
+Pasted verbatim from `runner unit-route --triage 753-review-on-slices` (2026-11-30) — the authoritative step list; the lane never re-derives or reorders it:
+
+```text
+TRIAGE — 753-review-on-slices (feature)
+Steps: research, design, plan, implement, tests, evidence, review, docs
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: release: small scope
+Budget: strong
+Fused: design + plan — one investigate→orient→ask→decide pass, carriers separated (activity-fusion@1)
+relay: bootstrap-needed — no packet at .pi-web/relays/753-review-on-slices
+relay-seam: ask (relay.seam; absent = ask) — the question stays open
+relay-next: create .pi-web/relays/753-review-on-slices/ (charter → docs/features/753-review-on-slices/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 753-review-on-slices P1` · STOP for the answer · on "relay" set `State: Active` in .pi-web/relays/753-review-on-slices/status.md then dispatch_relay(packet: ".pi-web/relays/753-review-on-slices", leg: "1") as the final action · legs: 1 = 0 phases + 1 coherence review
+```
 
 ## Findings
 
