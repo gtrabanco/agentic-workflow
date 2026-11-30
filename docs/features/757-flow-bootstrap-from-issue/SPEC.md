@@ -315,22 +315,30 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **P10** — 2026-11-30 17:22 — phase **P6 (verification)**: the whole unit's verification ran — the root gate green with the four provider vars shed (E21), AC3's resume pins reproduced in both package suites (E22), and O7's review pass closed on it (E23's pin + R1's unit-diff read). The obligations ledger closes at 8/8: O7 and O8 → verified this phase. No code change and no suite edit — the decision is the record, and this P-line lands inside the record commit that carries it → next: the coherence-review leg (checklist a–d, the `ac-hash` recompute at review), then P7 (release settle).
 - **E24** — 2026-11-30, the coherence review's own verification runs at HEAD `7e669ca25929a90b1c9367d2197a16c16c06e422`, all observed live: `bun test packages/agentic-workflow/test/flow.test.mjs` · exit 0 · 19/0; `bun test packages/pi-agentic-workflow/test/flow-command.test.mjs` · exit 0 · 12/0; `flow 746` · exit 0 · `next: /unit-lane --from-issue 746` verbatim (AC1 roadmap bridge); `flow 663` · exit 0 · `next: /unit-lane --fix 663` verbatim (AC1 fix bridge); `flow 999999` · exit 1 · `FLOW REFUSAL — unknown unit: 999999`, stdout empty (AC2); `flow 752` · exit 0 · the folder-resolved path unchanged (`planned: yes`, the full step list — AC3); `rg -c "fixIndexIssues\|roadmapIssues" packages/agentic-workflow/src/runner/flow.mjs` · no match, exit 1 (AC5's read pin). The packet sensors at the same HEAD: `relay check 757` · PASS (fingerprint `80682f198d810875`); `relay obligations 757` · exit 0 · 8/8 verified · verdict PASS; `relay budget 757` · PASS (1081 est / 1200 ceiling).
 - **R2** — 2026-11-30, HEAD `7e669ca25929a90b1c9367d2197a16c16c06e422` — the coherence review (the relay's final review, attempt 1 of 3, fresh context): VERDICT PASS · cycle R2 · no in-scope blocker. Checklist: (a) `docs/features/757-flow-bootstrap-from-issue/SPEC.md` carries the plan, the ACs, the tasks and the evidence — `bun packages/agentic-workflow/bin/agentic-workflow.mjs verify SPEC.md` · exit 0 · violations `[]`; `scaffold-contract authoring 757-flow-bootstrap-from-issue` · exit 0 · `SCAFFOLD OK` with the acceptance state `match` — declared = computed `55970aaba9a0f431d2acdd7155d2dd5fafe72f78f780d3043b9adde822006b26` (the ac-hash recompute at review; the canonical `sectionText` reader, never a second parser); (b) the six ACs re-evidenced live (E24) plus the recorded receipts (E10/E12/E13–E22): each AC's validator case ran green at this HEAD; (c) the Tasks P1–P7 every bullet carries its backticked validator, one phase = one commit and one leg = one phase held across legs 1–6 (P1 `7cf990c19` … P6 `7e669ca25`); (d) the evidence rides the SPEC (`## Evidence` + `## Log`), the obligations ledger closed 8/8. Scope boundaries held on the diff (`origin/main...HEAD`, 18 files): no command rename, no `/draft` semantics change (E14/E13 byte-identical pin), no loop code touched, the router's two branches are the only bootstrap sources and the driver consumes `resolvePlanFromIssue`'s answer only (R1's single-owner read re-checked on the diff). Review budget spent: 1 of 3.
+- **E25** — 2026-11-30 (release settle), the first push attempt red on its own gate: `git push -u origin feat/757-flow-bootstrap-from-issue` (the four `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` provider vars shed per G4's environment note) · the pre-push hook ran `local-gate: FAILED at root-suite` — `scripts/findings-corpus.test.mjs` refused `197 !== 195` (reviewMarks): leg 7's R2 review record had appended the branch's genuinely recorded review marks to the corpus after the pin's last re-base. Repair per the 753 precedent (the pin's designed maintenance, provenance recorded, never a relaxation): `scripts/findings-corpus.test.mjs` reviewMarks pin 195 → 197 with the dated source note — `bun test scripts/findings-corpus.test.mjs` · exit 0 · 17/0. Commit `a30737cde`.
+- **E26** — 2026-11-30, the push green: same command after the re-pin · the pre-push hook ran `local-gate: PASS — 19 step(s) in 618s` and `origin/feat/757-flow-bootstrap-from-issue` exists (the branch's first push).
+- **E27** — 2026-11-30, the pull request: `gh pr create --base main` · exit 0 · [#776](https://github.com/gtrabanco/agentic-workflow/pull/776), `Closes #757` in the body, both packages' patch changeset linked.
+- **E28** — 2026-11-30, the roadmap settle (never a hand edit): `roadmap read docs/ROADMAP.md` · revision `841c3f10…` (the table unmoved since P4's planned CAS) → `roadmap docs/ROADMAP.md rowUpsert --expect 841c3f10…` · receipt `ok: true`, `before 841c3f10 → after 3374f50e`, row 757 status `done · [#776](https://github.com/gtrabanco/agentic-workflow/pull/776)` with the dependsOn cell preserved. `bun scripts/docs-generate.mjs` · exit 0 · 1 written (the projection's 757 row moved `planned` → `done · [#776]`); `roadmap check docs/features/757-flow-bootstrap-from-issue/SPEC.md` · violations `[]`; `roadmap-settle` · exit 0 · `302 unit docs checked · 0 fixes skipped` · `violations: 0` — the P7 validator's own exit.
+- **P11** — 2026-11-30 18:10 (release settle, conductor leg 8), HEAD `a30737cde5b32badb67b127b4681cdf17ada1dfe` at push: the branch pushed with the local gate green (E25/E26), PR [#776](https://github.com/gtrabanco/agentic-workflow/pull/776) opened with `Closes #757` (E27), roadmap row 757 settled `done · [#776](https://github.com/gtrabanco/agentic-workflow/pull/776)` through `roadmap rowUpsert --expect` (CAS `841c3f10 → 3374f50e`; `roadmap-settle` exit 0, E28), the findings-corpus re-pin recorded with provenance (E25) — next: the close-out ladder `/review-change` at the settled head → the receipt current at the PR head → `/audit-pr`.
 
 ## Next
 
 The relay seam was answered: the unit's phases run as relay legs (owner choice,
 recorded in the packet's charter), one phase per leg under the executor's own
-contract. P1–P6 landed and the obligations ledger closed 8/8 at P10; the
+contract. P1–P6 landed, the obligations ledger closed 8/8 at P10, the
 coherence review passed (R2, attempt 1 of 3 — no in-scope blocker, the
-ac-hash recompute `match`). Remaining: P7 — the release settle: PR against
-`main` with `Closes #757`, the `runner relay closeout` ladder (receipt verdict
-→ `/review-change` → `/audit-pr`, the receipt current at the PR head), the
-roadmap row 757 → `done · [#PR]` via `runner roadmap rowUpsert --expect` CAS,
-`runner roadmap-settle` exit 0.
+ac-hash recompute `match`). P11 completed the release settle: PR
+[#776](https://github.com/gtrabanco/agentic-workflow/pull/776) open with
+`Closes #757`, the roadmap row settled `done · [#776]` through the CAS writer
+(`roadmap-settle` exit 0), the findings-corpus re-pin recorded. Remaining: the
+close-out ladder — `/review-change` at the settled head, the review receipt
+current at the PR head, `/audit-pr` — whose receipts post after these commits,
+per the review-receipt boundary.
 
 ## References
 
 - Issue: [#757](https://github.com/gtrabanco/agentic-workflow/issues/757)
+- PR: [#776](https://github.com/gtrabanco/agentic-workflow/pull/776)
 - Roadmap: row 757
 - #669 — deterministic lane driver (parent, D4/D6 no second router)
 - #758 — loop semantics decision (related, soft order)
