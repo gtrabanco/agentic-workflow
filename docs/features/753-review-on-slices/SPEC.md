@@ -2,7 +2,7 @@
 # type: feature | fix | docs | chore
 type: feature
 # scope: trivial | xs | small | standard | medium | large | xlarge
-# ac-hash: <sha256 of the ## Acceptance criteria section — the design step writes it>
+# ac-hash: 7327c1c7df8dc475b4f5a482b00e6e444093ef6cbb2ac1d9a8ce005cf39e7a60
 # roadmap_summary: <one line shown in the roadmap's Summary/Notes cell; unset falls back to the One-line>
 ---
 
@@ -124,7 +124,21 @@ From the request's sketch (#753 §Acceptance criteria, owner-reviewed at plannin
 - **AC4** — the B3-3 sentence and any read-as-copy of the ban surface is refused by a
   check, not only by memory.
 
-Owner confirmation of the sketch is owed at the design step (`ask-don't-infer`).
+Owner confirmation landed this session (decisions.md Q1 = accepted as written;
+D2 = the cadence correction below). The ACs stay the sketch verbatim; two
+clarifications ride beside them as this section's own amendments:
+
+- **AC amendment (a)** — Q1/D2 (2026-11-30): "a task boundary alone never starts a
+  review" stays true, and it **does trigger the `review_due` computation** — review
+  starts only when the verdict is `due`, or on an explicit user ask. The boundary
+  decides when the verdict is computed, never whether review starts (clause 1).
+- **AC amendment (b)** — Q1/D2 (2026-11-30): with the tier/assessment input
+  unavailable or failed, `review_due` is `not_due` with a named unavailability
+  receipt (type) — never inferred, never a preflight transition (clause 2).
+- **AC amendment (c)** — Q5 (2026-11-30): the AC4 check is the `packages/agentic-workflow/test/`
+  suite scanning committed surfaces for the verbatim B3-3 sentence, with a narrow
+  allowlist for the known-bug citations (the #566 record, the research report, this
+  unit's own S5 quote).
 
 ## Impact
 

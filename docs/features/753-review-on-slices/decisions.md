@@ -16,3 +16,22 @@ The answers (`decision` rows, D#) land here when the owner closes each question.
 Search receipts: every Q cites where the repository was searched — the greps in
 sources.md (INV-001…INV-006), the ceremony family's registry file, the schema
 vocabularies file, the sensor core reference, and the #566/#753 issue texts.
+
+## Decisions (Stage 4)
+
+```text
+decision-scope@1
+scope | owner | date
+D1 | human-owner | 2026-11-30
+Q1 | human-owner | form 2026-11-30 — AC sketch accepted as written (AC1 parity, AC2 fail-closed, AC3 typed verdict, AC4 the B3-3 ban enforced by a check); what was discarded: unused
+Q2 | human-owner | form 2026-11-30, superseded by D2 below — 'adopt_recorded' selected, then revised same session by the owner's cross-question note + D2 | scope: unit-only
+Q3 | human-owner | form 2026-11-30 + confirmation form — `ceremony review due <unit>` op on the existing `review` object in the ceremony registry (packages/agentic-workflow/src/runner/ceremony/); what was discarded: a new top-level `review-due` object (larger registry surface for the same computation)
+Q4 | human-owner | form 2026-11-30 — `{kind: due|not_due, reasons[]}` closed vocabulary (schema-published) + a typed unavailability receipt naming the missing assessment (a refusal receipt, clause-2 preserved); what was discarded: a boolean-only verdict (loses the named degradation AC2 demands)
+Q5 | human-owner | form 2026-11-30 — a suite beside the change in `packages/agentic-workflow/test/` scanning committed surfaces for the verbatim B3-3 sentence, with a narrow allowlist for the known-bug citations (#566's record, the research report, this unit's own S5 quote); what was discarded: the secret-scan-style guard inventory (greps outside suites — weaker locality)
+Q6 | human-owner | form 2026-11-30 — sensor field `detail.review_due` carrying `{kind, reasons}`, mirroring the `detail.risk_tier` precedent (one classifier, one field family); what was discarded: `detail.pending_review`
+D2 | human-owner | 2026-11-30 — cadence (Q7): slice review is the DEFAULT for non-passive tiers; `review_due` computed at each task boundary and the pending slice brought to review when it fires; the plan-time downgrade 'normal review is enough' (one monolithic pass at close) is the recorded exception, applied when the reviewer tier is strong (the A/B's near-saturation range) or the unit/triage says so — never the reverse. The recorded tier→cadence mapping (E7) was adopted in form Q2 and is revised by this row. What was discarded: progressive-for-every-tier (more spend at standard's mono saturation), strength-keyed cadence (a second master). scope: unit-only (the cadence table ships as this unit's deliverable; runtime behavior is code, never a promoted prose rule)
+D3 | human-owner | 2026-11-30 — plan slot (merged into the plan-cut stage): the executor slices by the P-task boundary set read from the unit doc's ## Tasks; a slice = the diff of the tasks in one phase against the branch base (or the previous review). scope: unit-only
+```
+
+Search receipts for every closure live in the corresponding rows above (the same
+greps `sources.md` INV-001…INV-012 recorded).
