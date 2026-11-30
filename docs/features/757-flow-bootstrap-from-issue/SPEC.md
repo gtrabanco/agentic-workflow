@@ -125,6 +125,18 @@ What the change touches beyond its own files: the flow driver (flow.mjs), the un
   answer is therefore exactly `none — the design states why nothing can be
   removed`, with the inventory as its anti-divergence receipt).
 
+The path-protection declaration the checkpoint gate reads (Tier 1, `path-policy.mjs`):
+
+```text
+path-protection-plan@1
+freeze-after: none
+kind | path | justification
+not-created | packages/agentic-workflow/test/flow.test.mjs | modified, never created — the suite pre-exists this unit; every phase that touches it records its justification row in decisions.md
+not-created | packages/pi-agentic-workflow/test/flow-command.test.mjs | modified at P4, never created — the same shape
+```
+
+No protected path is created and none is deleted: the bootstrap is strictly additive over two source files, the suite cases land as edits to the existing files, and only test-file modifications need phase-local justification records.
+
 ## Non-goals
 
 - No command-name change, removal or rename — the two doors keep their names.
@@ -185,7 +197,7 @@ P1…Pn with stable IDs, one line each, smallest first. Dependency-topological f
   - Relevant files: packages/agentic-workflow/src/runner/flow.mjs, packages/agentic-workflow/src/runner/unit-route.mjs
 - P2 — /draft over the same edit: the draft entry (which runs this program with `--stop-after plan` composed by the door) prints the same router lane invocation with no stop semantics invented — the plan stop is a post-plan rule, and the bootstrap halts before any unit doc is read (validator: `bun test packages/agentic-workflow/test/flow.test.mjs` — the draft-entry bootstrap case prints the identical `next:` and exit 0)
   (Implements: S2, S4)
-  - Relevant files: packages/agentic-workflow/src/runner/flow.mjs
+  - Relevant files: packages/agentic-workflow/src/runner/flow.mjs, docs/features/757-flow-bootstrap-from-issue/planning-obligations.md
 - P3 — flow.test.mjs bootstrap + refusal cases: `UNIT_ROUTE_REPO` fixtures with no unit folder — a roadmap-row issue prints `/unit-lane --from-issue <n>` exit 0; a fix-index issue prints `/unit-lane --fix <n>`; an untracked number exits 1 with no `FLOW` block and no `next:` (validator: `bun test packages/agentic-workflow/test/flow.test.mjs` exits 0 with the new cases)
   (Implements: S1, S4, S5)
   - Relevant files: packages/agentic-workflow/test/flow.test.mjs
@@ -211,7 +223,7 @@ P1…Pn with stable IDs, one line each, smallest first. Dependency-topological f
 
 ### Planning evidence
 
-Sizing: S/XS home — both ledgers embed in this doc (no `planning-evidence.md`/`planning-obligations.md` files).
+Sizing: S/XS home — the planning-evidence ledger embeds in this doc (no `planning-evidence.md` file). The obligations ledger moved to the separate-file shape at P1 (2026-11-30): the relay-obligations reader (`Packet.mjs obligationsOf`) consumes only `planning-obligations.md`, so its exit-0 check was refused against the embedded shape; the table lives in [planning-obligations.md](planning-obligations.md) now (IR11: the file is the owner, this section points).
 
 One row per Engineering claim (the closed column order and vocabularies are owned by `skills/pre-execution-review/references/LEDGERS.md`).
 
@@ -226,16 +238,7 @@ One row per Engineering claim (the closed column order and vocabularies are owne
 
 ### Obligations
 
-| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
-|---|---|---|---|---|---|---|---|---|
-| O1 | S1, AC1 | `flow <roadmap-issue>` prints the router's own `/unit-lane --from-issue <n>` as `next:` and stops, exit 0 | implement | P1 | execute-phase | `bun test packages/agentic-workflow/test/flow.test.mjs` — roadmap bootstrap case asserts exit 0 and the router command byte-for-byte | the case's suite run | planned |
-| O2 | S1, AC1 | `flow <fix-issue>` names `--fix` — the fix-index bridge | implement | P1 | execute-phase | same suite, fix bootstrap case | the case's suite run | planned |
-| O3 | S4, AC2 | an untracked number still refuses `unknown unit` (exit 1), no `FLOW` block printed — fail-closed unchanged | implement | P1 | execute-phase | same suite, refusal case (exit 1, no `next:` line) | the case's suite run | planned |
-| O4 | S2, AC6 | the draft entry hands the same router invocation, exactly as printed; no stop semantics invented at bootstrap | implement | P2 | execute-phase | same suite, draft-entry bootstrap case | the case's suite run | planned |
-| O5 | S5, AC6 | the pi door renders the bootstrap: a parsed decision dispatches the router's lane command, the refusal surfaces by name | implement | P3 | execute-phase | `bun test packages/pi-agentic-workflow/test/flow-command.test.mjs` — door bootstrap case | the case's suite run | planned |
-| O6 | S3, AC4 | pi docs present `/flow` and `/draft` first-class (narrative flow order) and `/unit-lane` as the internal conductor | docs | P5 | execute-phase | `bun scripts/local-gate.mjs` exits 0 + the doc re-read | local-gate run | planned |
-| O7 | S6, AC5 | no second router: the bootstrap reads the router's answer only; `flow.mjs` gains no predicate of its own over the fix index or the roadmap | review | P6 (review pass) | review | `rg -c "fixIndexIssues\|roadmapIssues" packages/agentic-workflow/src/runner/flow.mjs` → 0 after the change; the review R-run reads the diff | review R1 | planned |
-| O8 | AC3 | folder-created resume stays pinned — the existing suite keeps its resume cases green | verification | P6 | execute-phase | `bun scripts/run-root-suite.mjs` exit 0 | root-suite run | planned |
+The obligations ledger lives beside this document in [planning-obligations.md](planning-obligations.md) (the relay-obligations reader's own carrier; kept by `retention-declaration@1`) — this section points, never copies (IR11).
 
 ## Triaged steps
 
@@ -282,14 +285,21 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **P3** — 2026-11-30, `design` step: provenance search journaled (sources.md INV-001…INV-013); the three research uncertainties closed on tier-0 owner answers, no questions owed; `## Acceptance criteria` induced from #757's scenarios (AC1–AC6) and frozen (`ac-hash: 55970aab…`); assumptions A1/A2 and the `residual-promise@1` row recorded in decisions.md; BRIEF.md written; `agentic-workflow verify SPEC.md` → ok, no violations → `878fa05a9`, next: the `plan` step.
 - **E7** — 2026-11-30, `bun packages/agentic-workflow/bin/agentic-workflow.mjs verify docs/features/757-flow-bootstrap-from-issue/SPEC.md` · exit 0 · `"ok": true`, violations `[]`.
 - **P4** — 2026-11-30, `plan` step: delta claims journaled (sources.md CLAIM-001…004) and swept (no `contradicts` hit); assumption A3 recorded (single-owner consumption shape, PE-001); tasks cut fresh P1–P7 (every bullet `(Implements: S…)` with a backticked validator; P2's `draft.mjs` citation carried into `flow.mjs`); both planning ledgers cut embedded (S/XS home); roadmap row 757 → `planned` via `runner roadmap rowUpsert --expect` (CAS: `841c3f10`); phase-lint PASS 6/6 across seven phases, doc findings resolved; `verify` receipt E7 still ok → commit, next: the execution hand-off. The `## Acceptance criteria` section is untouched since the design freeze — `ac-hash` recomputes `match`.
+- **E8** — 2026-11-30, `bun packages/agentic-workflow/bin/agentic-workflow.mjs test-impact --base 3d47c48a6` · exit 0 · `TEST IMPACT — targeted`, tier rg, changed 3 / executable 3, suites (10) from path: `flow.test.mjs` (the phase's validator), `scripts/unit-route.test.mjs` (the router's), plus the eight path-matched suites run below (symbols: `renderBootstrap`, `resolvePlanFromIssue`).
+- **E9** — 2026-11-30, red (tests-first): `bun test packages/agentic-workflow/test/flow.test.mjs` · exit 1 · 16 pass / 1 fail — the new roadmap bootstrap case failed on the unimplemented branch: `AssertionError: FLOW REFUSAL — unknown unit: 752`, `1 !== 0`; the untracked-refusal pin and all fifteen pre-existing cases were green (justifies: the roadmap bridge of AC1/O1 — the failing first run is the moment the obligation is named).
+- **E10** — 2026-11-30, green: same command · exit 0 · 17 pass / 0 fail — the roadmap bootstrap case asserts `next: /unit-lane --from-issue 752` byte-for-byte, exit 0, `stop: none`, no approval block, read-set `docs/ROADMAP.md`.
+- **E11** — 2026-11-30, the targeted set, per TEST-IMPACT's block: flow.test.mjs 17/0 · scripts/unit-route.test.mjs 64/0 · findings-carrier 8/0 · index-document 10/0 · ledger-ownership 15/0 · batch-scheduler 106/0 · lane-era-lineage 24/0 · normative-drift 24/0 · unit-doc-contract 21/0 · review-loop-discipline aggregate `PASS` (its bun registration runs one suite-level test, `0 pass / 0 fail` reporting is its shape) — all exit 0.
+- **E12** — 2026-11-30, live receipts: `flow 746` (real repo: roadmap issue, no folder) · exit 0 · `next: /unit-lane --from-issue 746`, `next-step: plan`, `stop: none`, read-set `docs/ROADMAP.md`, fingerprint identical across two runs; `flow 752` · exit 0 · the folder-resolved path unchanged (AC3); `flow 31337` · exit 1 · `FLOW REFUSAL — unknown unit: 31337`; `rg -c "fixIndexIssues\|roadmapIssues" packages/agentic-workflow/src/runner/flow.mjs` · no match (exit 1) — O7's read-never-re-decides shape held at the phase (the review R-run re-reads the diff).
+- **P5** — 2026-11-30 16:06 — phase **P1 (implement)**: `resolvePlanFromIssue` extracted in `unit-route.mjs` as the plan-from-issue resolution's single owner (`computeRoute` delegates; pure, never fails the process — assumption A3's shape), and the driver's bootstrap branch in `flow.mjs` consults it on a no-folder numeric token before any doc read, prints the `flow@1` block carrying the router's answer (`next:` verbatim, `next-step: plan`, the route's read-set) and returns; `--stop-after plan` composes nothing there (the plan stop is post-plan), an untracked number keeps `unknown unit` exit 1. Tests-first: the roadmap bootstrap case and the untracked-refusal pin landed before the implementation (red E9 → green E10); the fix-index case waits for P3 (its own task bullet). Carrier repairs recorded on the way: `path-protection-plan@1` declaration added (the checkpoint gate refused without it), the obligations ledger extracted to `planning-obligations.md` (the relay-obligations reader's separate-file shape, noted in decisions.md), P2's `Relevant files` gains the ledger path → `7cf990c19` (the phase's code commit; this record commit carries the line) — next: P2 (the draft entry over the same edit).
 
 ## Next
 
-The execution hand-off: implementation phases P1–P6 run one
-`/execute-phase 757-flow-bootstrap-from-issue P<n>` turn each, with the relay
-legs-vs-inline question asked of the owner first (`relay seam: ask`; triage
-printed `relay: bootstrap-needed`). After the last phase: evidence, review,
-docs, then the close-out ladder (P7's release settle included).
+The relay seam was answered: the unit's phases run as relay legs (owner choice,
+recorded in the packet's charter), one phase per leg under the executor's own
+contract. P1 (implement) landed; the remaining execution phases P2–P6 run
+leg by leg (`<NN-slug> P<k>`), then the review leg with the coherence
+checklist, then the lane's evidence/docs steps and the close-out ladder
+(P7's release settle included, `runner relay closeout`).
 
 ## References
 

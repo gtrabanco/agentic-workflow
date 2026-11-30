@@ -72,4 +72,27 @@ the same unit.
   never the acceptance wording.
 - The relay seam is `ask` (`relay.seam` absent): the lane asks the owner
   (relay legs or inline) at the execution hand-off, per
-  `unit-route --triage`'s `relay: bootstrap-needed` line.
+  `unit-route --triage`'s `relay: bootstrap-needed` line. The owner answered at
+  the seam — the unit's phases run as relay legs (this packet); the charter
+  carries the agreement.
+- The relay-obligations check (`runner relay obligations`) reads only the
+  separate-file shape — `planning-obligations.md` — and refuses an S/XS unit
+  whose obligations ledger is embedded in the unit doc (observed 2026-11-30,
+  exit 2 `planning-obligations.md is missing`). The ledger runs as
+  `planning-obligations.md` since P1 (kept per `retention-declaration@1`); the
+  unit doc keeps a pointer, never a second copy (IR11).
+- The obligations table's `phase` cells drift from the Tasks bullets exactly
+  once (O5 says P3; the pi-door work is P4) — the Tasks bullets are the plan,
+  and the ledger's rows are only re-dated when the drift itself is repaired.
+  Nothing reorders the phases.
+
+## Path-protection records
+
+Append-only rows the Tier 1 checkpoint gate verifies (the
+`path-protection-records@1` grammar in the turn contract).
+
+```text
+path-protection-records@1
+kind | paths | phase | date | authority | justification
+justification | packages/agentic-workflow/test/flow.test.mjs | P1 | 2026-11-30 | execute-phase | The roadmap bootstrap case and the untracked-refusal pin land in the phase that introduces the behavior they pin — tests-first per TEST_IMPACT.md: the case's failing first run is the moment AC1's obligation (O1) is named, and the pin guards the refusal the new branch must not disturb (O3's suite case completes at P3 per its own task bullet). Coverage only adds: no pre-existing case is touched, no assertion weakened, no test deleted.
+```
