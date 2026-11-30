@@ -82,9 +82,9 @@ the same unit.
   `planning-obligations.md` since P1 (kept per `retention-declaration@1`); the
   unit doc keeps a pointer, never a second copy (IR11).
 - The obligations table's `phase` cells drift from the Tasks bullets exactly
-  once (O5 says P3; the pi-door work is P4) — the Tasks bullets are the plan,
-  and the ledger's rows are only re-dated when the drift itself is repaired.
-  Nothing reorders the phases.
+  once — O5 said P3 while the pi-door work is P4 — and the drift was repaired
+  at P3 (2026-11-30), the cell moved to P4 before O5 is owed anything (the
+  Tasks bullets are the plan). Nothing reorders the phases.
 
 ## Path-protection records
 
@@ -97,4 +97,6 @@ kind | paths | phase | date | authority | justification
 justification | packages/agentic-workflow/test/flow.test.mjs | P1 | 2026-11-30 | execute-phase | The roadmap bootstrap case and the untracked-refusal pin land in the phase that introduces the behavior they pin — tests-first per TEST_IMPACT.md: the case's failing first run is the moment AC1's obligation (O1) is named, and the pin guards the refusal the new branch must not disturb (O3's suite case completes at P3 per its own task bullet). Coverage only adds: no pre-existing case is touched, no assertion weakened, no test deleted.
 justification | packages/agentic-workflow/test/flow.test.mjs | P2 | 2026-11-30 | execute-phase | The draft-entry bootstrap case (O4) pins behavior P1's phase already implemented — the driver consults the router before any stop composition, so the case is expected green on its first run (coverage-only; the pin, not the branch, is this phase's work). Coverage only adds: no pre-existing case is touched, no assertion weakened, no test deleted.
 justification | docs/features/757-flow-bootstrap-from-issue/decisions.md | P2 | 2026-11-30 | execute-phase | The justification row above lands in this phase's own record block before the suite edit — the path-protection-checkpoint gate reads it.
+justification | packages/agentic-workflow/test/flow.test.mjs | P3 | 2026-11-30 | execute-phase | The fix-index bridge case (O2) pins behavior P1's phase already implemented — `resolvePlanFromIssue`'s fix-index branch has answered `/unit-lane --fix <n>` since `7cf990c19`, so the case is expected green on its first run (coverage-only; the refusal case completing O3 is already in the suite since P1's untracked-refusal pin and needs no edit). Coverage only adds: no pre-existing case is touched, no assertion weakened, no test deleted.
+justification | docs/features/757-flow-bootstrap-from-issue/decisions.md | P3 | 2026-11-30 | execute-phase | The justification row above lands in this phase's own record block before the suite edit — the path-protection-checkpoint gate reads it.
 ```
