@@ -270,10 +270,23 @@ test("harvest: the real tree yields the counts the planning ledger froze", () =>
   // reads 197. `legacyLedgers` 56 and `foldAnnotated` 229 hold (re-measured
   // at this head); the exact-equal shape stays: the corpus grew by
   // genuinely recorded review marks, never a relaxation.
+  //
+  // The 2026-11-30 fold re-pin of 757's own branch (the fold of F1–F3, leg
+  // 9): the corpus gate runs again because the fold's code diff re-arms the
+  // test-bearing push steps the docs-only records after leg 8's green push
+  // skipped. The re-pin is the branch's own net, both moves visible here:
+  // R3's review persist (`e800e94ec`) added three genuinely recorded rows
+  // (F1–F3) AND one review mark (`R3`), taking the corpus to 1196/198; the
+  // same unit's fold closes those same three rows in one batch (the F
+  // lines + the row deletions), returning `findings` to its settled count
+  // 1193 — the corpus never grew, net, and the exact-equal shape stays.
+  // `reviewMarks` reads 198 (R3 recorded); `legacyLedgers` 56 and
+  // `foldAnnotated` 229 hold (re-measured at this head). The pin's
+  // designed maintenance with its provenance, never a relaxation.
   assert.equal(corpus.findings.length, 1193, "every finding row in either carrier is in the corpus");
   assert.equal(corpus.legacyLedgers, 56);
   assert.equal(corpus.foldAnnotated, 229);
-  assert.equal(corpus.reviewMarks, 197);
+  assert.equal(corpus.reviewMarks, 198);
   assert.ok(corpus.units.length >= 171);
   assert.deepEqual(corpus.unparsable, []);
   assert.ok(corpus.findings.every((row) => row.provenance.includes(":") && row.digest.length === 12));

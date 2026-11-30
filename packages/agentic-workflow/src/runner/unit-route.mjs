@@ -1196,15 +1196,6 @@ function main(argv) {
 }
 
 /**
- * The route one unit takes now, as a plain record — the same answer `main`
- * prints. Extracted so the lane driver (`flow.mjs`) consumes the router's
- * decision instead of keeping a second one (issue #669 D6): a second router is
- * exactly the drift this repository refuses.
- *
- * Failure paths are the printer's own (`fail`/exits): a caller that needs the
- * process alive reads the record, never the printer.
- */
-/**
  * The tracked-issue resolution for a token with no matching unit folder:
  * `null` when the token is not numeric or no surface tracks the number,
  * otherwise the same record `computeRoute` answers for it (issue #757 — the
@@ -1228,6 +1219,15 @@ export function resolvePlanFromIssue(clean) {
   return null;
 }
 
+/**
+ * The route one unit takes now, as a plain record — the same answer `main`
+ * prints. Extracted so the lane driver (`flow.mjs`) consumes the router's
+ * decision instead of keeping a second one (issue #669 D6): a second router is
+ * exactly the drift this repository refuses.
+ *
+ * Failure paths are the printer's own (`fail`/exits): a caller that needs the
+ * process alive reads the record, never the printer.
+ */
 export function computeRoute(token) {
   const { matches, clean } = resolveUnit(token);
 

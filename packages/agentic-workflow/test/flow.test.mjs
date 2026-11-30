@@ -511,6 +511,46 @@ test("an issue number tracked in the fix index but with no unit folder hands the
   }
 });
 
+test("the bootstrap fingerprint is one shared record across both output modes", () => {
+  const root = fixture({ planned: false, roadmapIssue: "752" });
+  try {
+    const text = run(["752"], root);
+    assert.equal(text.status, 0, text.stderr);
+    const asJson = run(["752", "--json"], root);
+    assert.equal(asJson.status, 0, asJson.stderr);
+    assert.equal(
+      field(text.stdout, "fingerprint"),
+      JSON.parse(asJson.stdout).fingerprint,
+      "both modes hash one shared record — a mode-divergent fingerprint is the F1 defect this case pins",
+    );
+  } finally {
+    cleanup(root);
+  }
+});
+
+test("write-mode flags at a bootstrap are named on stderr, never swallowed silently", () => {
+  const root = fixture({ planned: false, roadmapIssue: "752" });
+  try {
+    const result = run(["752", "--record"], root);
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(
+      result.stderr,
+      /--record/u,
+      "the notice names the inert flag by name — an empty stderr is the F3 defect this case pins",
+    );
+    assert.equal(field(result.stdout, "next"), "/unit-lane --from-issue 752", "the decision still prints on stdout");
+    const all = run(["752", "--yes", "--retriage", "--record"], root);
+    assert.equal(all.status, 0, all.stderr);
+    assert.match(
+      all.stderr,
+      /^FLOW — bootstrap 752: --yes --retriage --record compose nothing/mu,
+      "each inert write-mode flag is named on the one notice line",
+    );
+  } finally {
+    cleanup(root);
+  }
+});
+
 // ---------------------------------------------------------------------------
 // The declared tables — one row per catalog step, and the grammars exist
 // ---------------------------------------------------------------------------

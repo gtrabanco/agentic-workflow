@@ -173,10 +173,7 @@ stderr and a refusal prints no next line.
  * post-plan rule, so `--stop-after plan` composes nothing here: the bootstrap
  * halts before any unit doc is read, and its hand-off is the end.
  */
-export function renderBootstrap({ token, route }) {
-  const step = ROUTE_STEPS[route.route] ?? "plan";
-  const stop = { stop: false, rule: null, kind: null };
-  const record = { unit: token, step, command: route.command, route: route.route, stop, readSet: route.readSet };
+export function renderBootstrap({ token, record }) {
   const fingerprintValue = fingerprint(record);
   const receipt = [`route=${record.route}`, `step=${record.step}`, `tier=unset`, `continuation=/flow ${token}`].join(" · ");
   return [
@@ -184,13 +181,25 @@ export function renderBootstrap({ token, route }) {
     `unit: ${token}`,
     `planned: no`,
     `stop: none`,
-    `next-step: ${step}`,
+    `next-step: ${record.step}`,
     `next: ${record.command}`,
-    `read-set (${route.readSet.length}):`,
-    ...(route.readSet.length === 0 ? ["  (none)"] : route.readSet.map((entry) => `  ${entry}`)),
+    `read-set (${record.readSet.length}):`,
+    ...(record.readSet.length === 0 ? ["  (none)"] : record.readSet.map((entry) => `  ${entry}`)),
     `receipt: ${receipt}`,
     `fingerprint: ${fingerprintValue}`,
   ].join("\n");
+}
+
+/**
+ * The bootstrap fingerprint's one record: both output modes hash these exact
+ * fields, so one mode can never diverge from the other's answer. There is no
+ * session at a bootstrap — no unit doc exists — so the field is an explicit
+ * `null` rather than an absent key.
+ */
+function bootstrapRecord({ token, route }) {
+  const step = ROUTE_STEPS[route.route] ?? "plan";
+  const stop = { stop: false, rule: null, kind: null };
+  return { unit: token, step, command: route.command, route: route.route, stop, session: null, readSet: route.readSet };
 }
 
 function fail(code, message) {
@@ -451,21 +460,32 @@ export function run(args) {
     // never the router's fail frame (its consult fails the process).
     const planFromIssue = resolvePlanFromIssue(resolved.clean);
     if (planFromIssue === null) fail(1, `unknown unit: ${resolved.clean}`);
+    // The write-mode flags compose nothing there: no unit doc exists to write
+    // into, and the hand-off is the end. Swallowing them silently was F3's
+    // defect — the notice names them by name, and the run stays exit 0 (the
+    // decision still prints), never a refusal.
+    const inert = [flags.yes && "--yes", flags.retriage && "--retriage", flags.record && "--record"].filter(Boolean);
+    if (inert.length > 0) {
+      process.stderr.write(
+        `FLOW — bootstrap ${resolved.clean}: ${inert.join(" ")} compose nothing — no unit doc exists yet, the hand-off is the end\n`,
+      );
+    }
+    const bootstrap = bootstrapRecord({ token: resolved.clean, route: planFromIssue });
     if (flags.json) {
       process.stdout.write(`${JSON.stringify({
         contract: FLOW_CONTRACT_ID,
         unit: resolved.clean,
         planned: false,
         stopAfter: flags.stopAfter,
-        stop: { stop: false, rule: null, kind: null },
-        nextStep: ROUTE_STEPS[planFromIssue.route] ?? "plan",
-        next: planFromIssue.command,
-        readSet: planFromIssue.readSet,
-        fingerprint: fingerprint({ unit: resolved.clean, step: ROUTE_STEPS[planFromIssue.route] ?? "plan", command: planFromIssue.command, route: planFromIssue.route, stop: { stop: false, rule: null, kind: null }, session: null, readSet: planFromIssue.readSet }),
+        stop: bootstrap.stop,
+        nextStep: bootstrap.step,
+        next: bootstrap.command,
+        readSet: bootstrap.readSet,
+        fingerprint: fingerprint(bootstrap),
       })}\n`);
       return;
     }
-    process.stdout.write(`${renderBootstrap({ token: resolved.clean, route: planFromIssue })}\n`);
+    process.stdout.write(`${renderBootstrap({ token: resolved.clean, record: bootstrap })}\n`);
     return;
   }
   if (resolved.matches.length > 1) fail(2, `ambiguous unit: ${resolved.clean} matches ${resolved.matches.map((entry) => entry.dir).join(", ")}`);

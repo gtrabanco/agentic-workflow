@@ -257,9 +257,6 @@ OPEN rows only: a row a review persisted as fix-now work and no fold has closed 
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
-| F1 | packages/agentic-workflow/src/runner/flow.mjs:180,464 | code | WARNING | blocking | source | fold |
-| F2 | packages/agentic-workflow/src/runner/unit-route.mjs:1199-1210 | code | WARNING | docs-only | source | fold |
-| F3 | packages/agentic-workflow/src/runner/flow.mjs:441-469 | code | WARNING | blocking | source | fold |
 
 ## Log
 
