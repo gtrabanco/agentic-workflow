@@ -262,11 +262,19 @@ test("harvest: the real tree yields the counts the planning ledger froze", () =>
   // `foldAnnotated` 229 hold (re-measured at this head); the exact-equal
   // shape stays, the corpus grew by genuinely recorded rows, never a
   // relaxation.
+  //
+  // The 2026-11-30 unit-745 settle re-pin (pre-push gate of unit 745's
+  // delivery leg, same maintenance as the re-pins above): leg 6's R1
+  // coherence-review mark appended its `R1` receipt to
+  // `docs/features/745-lane-scope-guards/SPEC.md` after the freeze, so
+  // `reviewMarks` measures 196 at this head; `findings` 1193 (no open row
+  // came from the review), `legacyLedgers` 56 and `foldAnnotated` 229 hold
+  // (re-measured). The exact-equal shape stays.
 
   assert.equal(corpus.findings.length, 1193, "every finding row in either carrier is in the corpus");
   assert.equal(corpus.legacyLedgers, 56);
   assert.equal(corpus.foldAnnotated, 229);
-  assert.equal(corpus.reviewMarks, 195);
+  assert.equal(corpus.reviewMarks, 196);
   assert.ok(corpus.units.length >= 171);
   assert.deepEqual(corpus.unparsable, []);
   assert.ok(corpus.findings.every((row) => row.provenance.includes(":") && row.digest.length === 12));
