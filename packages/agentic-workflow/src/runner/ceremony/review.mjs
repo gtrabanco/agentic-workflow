@@ -60,6 +60,66 @@ const verdictOf = (text) => /verdict:\s*([A-Z-]+)/iu.exec(text)?.[1]?.toUpperCas
 const P_RE = /^- \*\*P(\d+)\*\*/u;
 
 /**
+ * The verdict computation without the I/O — the pure half the `due` op and the
+ * `workflow-status` sensor's projection share, so the projection is never a
+ * second arithmetic (issue #753 task P4, the `detail.risk_tier` precedent:
+ * one classifier, one verdict, many readers).
+ *
+ * Inputs are the unit doc's own parsed shape — the `{lines, sections}` object
+ * `splitSections` answers — plus the caller's ask flag. Output is the receipt
+ * minus its `unit` field. The grounds and their semantics are exactly the `due`
+ * op's (see its contract comment below); the two cannot drift because there is
+ * one computation and this is it.
+ *
+ * @param {{ lines: string[], sections: {heading: string, level: number, bodyStart: number, end: number}[], ask?: boolean }} parsed
+ * @returns {{tier: string|null, kind: "due"|"not_due", reasons: string[], pending: number, phases: number, reviews: number, assessment?: {input: string, state: string}}}
+ */
+export function reviewDueVerdict({ lines, sections, ask = false }) {
+  // The assessment: the tier input is the unit's own recorded verdict.
+  const tierSection = sections.find((entry) => entry.level === 2 && entry.heading === "Risk tier");
+  let tier = null;
+  let assessment = null;
+  if (tierSection === undefined) assessment = { input: "risk-tier", state: "missing" };
+  else {
+    tier = recordedTier(lines.slice(tierSection.bodyStart, tierSection.end).join("\n"));
+    if (tier === null) assessment = { input: "risk-tier", state: "failed" };
+  }
+
+  // The boundary accounting over the unit's own Log.
+  const logSection = sections.find((entry) => entry.level === 2 && entry.heading === "Log");
+  const logLines = logSection === undefined ? [] : lines.slice(logSection.bodyStart, logSection.end);
+  let phases = 0;
+  let reviews = 0;
+  let pending = 0;
+  for (const line of logLines) {
+    if (P_RE.test(line)) {
+      phases += 1;
+      pending += 1;
+    } else if (R_RE.test(line)) {
+      reviews += 1;
+      pending = 0; // the review covered every boundary entered before it
+    }
+  }
+
+  const reasons = [];
+  if (ask) reasons.push("user_ask");
+  if (assessment === null) {
+    if (tier === "high" && pending > 0) reasons.push("escalation_line");
+    else if (tier === "standard" && pending > 0) reasons.push("budget_threshold");
+  } else if (!ask) {
+    // #566 clause 2: the degraded input is a named not_due receipt — it never
+    // produces or lowers a ground, and the boundary accounting does not run.
+    reasons.push(assessment.state === "missing" ? "assessment_missing" : "assessment_failed");
+  }
+  // The degradation reasons are receipts on a not_due verdict, never grounds:
+  // kind due only when a due ground (ask, budget accounting, declared line)
+  // stands in the reasons set.
+  const dueGround = reasons.includes("user_ask") || reasons.includes("budget_threshold") || reasons.includes("escalation_line");
+  const kind = dueGround ? "due" : "not_due";
+  return { tier, kind, reasons, pending, phases, reviews, ...(assessment === null ? {} : { assessment }) };
+}
+
+/**
  * `due` (issue #753 task P3): the review-on-slices verdict, {kind, reasons},
  * computed over the unit's own ledger and nothing else.
  *
@@ -103,51 +163,8 @@ function reviewDue(argv) {
   if (flags.slug !== undefined && flags.slug !== slug) fail("conflicting-unit", { positional: slug, slug: flags.slug });
   const unit = resolveUnit(slug);
   const { text } = unitDoc(unit);
-  const { lines, sections } = splitSections(text);
-
-  // The assessment: the tier input is the unit's own recorded verdict.
-  const tierSection = sections.find((entry) => entry.level === 2 && entry.heading === "Risk tier");
-  let tier = null;
-  let assessment = null;
-  if (tierSection === undefined) assessment = { input: "risk-tier", state: "missing" };
-  else {
-    tier = recordedTier(lines.slice(tierSection.bodyStart, tierSection.end).join("\n"));
-    if (tier === null) assessment = { input: "risk-tier", state: "failed" };
-  }
-
-  // The boundary accounting over the unit's own Log.
-  const logSection = sections.find((entry) => entry.level === 2 && entry.heading === "Log");
-  const logLines = logSection === undefined ? [] : lines.slice(logSection.bodyStart, logSection.end);
-  let phases = 0;
-  let reviews = 0;
-  let pending = 0;
-  for (const line of logLines) {
-    if (P_RE.test(line)) {
-      phases += 1;
-      pending += 1;
-    } else if (R_RE.test(line)) {
-      reviews += 1;
-      pending = 0; // the review covered every boundary entered before it
-    }
-  }
-
-  const reasons = [];
-  const asked = flags.ask === true;
-  if (asked) reasons.push("user_ask");
-  if (assessment === null) {
-    if (tier === "high" && pending > 0) reasons.push("escalation_line");
-    else if (tier === "standard" && pending > 0) reasons.push("budget_threshold");
-  } else if (!asked) {
-    // #566 clause 2: the degraded input is a named not_due receipt — it never
-    // produces or lowers a ground, and the boundary accounting does not run.
-    reasons.push(assessment.state === "missing" ? "assessment_missing" : "assessment_failed");
-  }
-  // The degradation reasons are receipts on a not_due verdict, never grounds:
-  // kind due only when a due ground (ask, budget accounting, declared line)
-  // stands in the reasons set.
-  const dueGround = reasons.includes("user_ask") || reasons.includes("budget_threshold") || reasons.includes("escalation_line");
-  const kind = dueGround ? "due" : "not_due";
-  out({ unit: slug, tier, kind, reasons, pending, phases, reviews, ...(assessment === null ? {} : { assessment }) });
+  const parsed = splitSections(text);
+  out({ unit: slug, ...reviewDueVerdict({ ...parsed, ask: flags.ask === true }) });
 }
 
 export function review(op, argv) {

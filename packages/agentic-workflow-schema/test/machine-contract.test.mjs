@@ -475,6 +475,33 @@ test("compileWorkflowSnapshot falls back to the active fix index when no feature
   assert.equal(result.snapshot.phase.current, "P2");
 });
 
+// Issue #753 task P4 (Q6/D2): the review-due projection joins the envelope's
+// declared detail keys, and its `{kind, reasons}` shape validates as typed
+// members of the same sets it publishes — the strict detail boundary refuses
+// a phantom kind/reason, an extra key, and a second spelling of the field.
+test("strict v2 declares detail.review_due and refuses a verdict outside its closed sets", () => {
+  const { detail: _detail, ...base } = envelope();
+  const withField = (reviewDue) => validateEnvelopeV2Strict({ ...base, detail: { review_due: reviewDue } });
+
+  const ok = withField({ kind: "due", reasons: ["budget_threshold"] });
+  assert.equal(ok.ok, true, `a published verdict passes: ${JSON.stringify(ok.errors)}`);
+
+  const phantomKind = withField({ kind: "ghost", reasons: [] });
+  assert.equal(phantomKind.ok, false);
+  assert.ok(phantomKind.errors.some((line) => line.includes("detail.review_due.kind")), JSON.stringify(phantomKind.errors));
+
+  const phantomReason = withField({ kind: "not_due", reasons: ["ghost_reason"] });
+  assert.equal(phantomReason.ok, false);
+  assert.ok(phantomReason.errors.some((line) => line.includes("detail.review_due.reasons")), JSON.stringify(phantomReason.errors));
+
+  const extraKey = withField({ kind: "not_due", reasons: ["assessment_missing"], extra: 1 });
+  assert.equal(extraKey.ok, false);
+  assert.ok(extraKey.errors.some((line) => line.includes("detail.review_due.extra")), JSON.stringify(extraKey.errors));
+
+  const absent = validateEnvelopeV2Strict({ ...base, detail: {} });
+  assert.equal(absent.ok, true, JSON.stringify(absent.errors));
+});
+
 test("published JSON Schemas match the strict v2, outcome, and snapshot contracts", async () => {
   const [envelopeSchema, outcomeSchema, snapshotSchema] = await Promise.all(
     ["envelope.schema.json", "skill-outcome.schema.json", "workflow-snapshot.schema.json"].map(async (file) =>

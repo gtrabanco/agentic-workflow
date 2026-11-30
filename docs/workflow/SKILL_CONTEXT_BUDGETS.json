@@ -459,7 +459,7 @@
     "workflow-status": {
       "mainEstimateMax": 2006,
       "mainLinesMax": 154,
-      "referenceEstimateMax": 2774,
+      "referenceEstimateMax": 3212,
       "mainSources": {
         "feature 38 / #185": "skill slimmed to run-the-script (measured 1527 est / 123 lines)",
         "triage 32 F25/F27": "the P4 budget re-basis at ceil(1606 x 1.10) = 1767 (review finding F19); SKILL.md is 1606 est / 127 lines — this ceiling was set on a per-skill re-basis; versus main only the version line changed (3.7.0 → 3.8.0), so the size is inherited from the merged tree baseline",
@@ -468,6 +468,7 @@
       "referenceSources": {
         "issue #717 (single-repo-leak census)": "the product-audit reference gains the `Distributable-surface scope` dimension row and the `Single-repo-leak sweep (pass-only-if)` section with its `single-repo-leaks@1` receipt grammar, the five pass conditions and the scope test. Measured at the change with `bun scripts/check-skill-context.mjs --skill product-audit`: AUDIT_DIMENSIONS.md 8972 est / 411 lines, so the reference ceilings are re-based to ceil(8972 x 1.10) = 9870 and ceil(411 x 1.10) = 453 — the same arithmetic every earlier row used. SKILL.md is untouched (3883 est / 284 lines, inside its unchanged 4264 / 317).",
         "triage 32 F31 fold": "the GATE-RAN mark enumeration added to SENSOR_SIGNALS.md grew the reference from the measured 2512 to 2521 est / 151 lines; ceiling re-based to ceil(2521 x 1.10) = 2774 (also supersedes the F25 byte-identity claim for this file, which no longer holds)",
+        "issue #753 task P4 (review-on-slices sensor projection)": "SENSOR_CORE.md gains step 8c (the detail.review_due projection, the 8a one-classifier rule re-applied to the verdict op) and its two `sensor-fields@1` rows; measured with `bun scripts/check-skill-context.mjs --skill workflow-status` at this change: 2920 est, so the reference ceiling is re-based to ceil(2920 x 1.10) = 3212 — the same arithmetic every earlier row used; the named growth is the projection's declaration, the gateway the unit's plan names",
         "fix 224 / #224": "SENSOR_SIGNALS.md step 13 gains the class-routed next.suggested signal and withdraws the stale fold-only one (measured 2297 est, ceiling re-based to ceil(measured x 1.10) by the fold pair F19+F2 so the decision-class entry fits)",
         "triage 32 F25": "the sensor reference ceiling at ceil(2512 x 1.10) = 2764 (review finding F18); SENSOR_SIGNALS.md measured 2512 est / 150 lines before the F31 fold"
       }

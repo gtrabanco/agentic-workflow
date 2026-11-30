@@ -106,6 +106,17 @@ live evidence against a frozen ledger remains a contradiction candidate.
    empty change emits `standard` with `reason_kind: "empty-change"` (fail closed
    upward: nothing proved the change inert, so it pays the standard ceremony).
 
+8c. **Review-due → `detail.review_due`.** `{kind, reasons}` — the review-on-slices
+   verdict the ceremony op (`ceremony review due`) already computes over the
+   unit's own ledger, projected for the unit the branch carries. The
+   computation has one home (the op's own module — the sensor calls its pure
+   half, never a second arithmetic: a verdict computed here would be exactly
+   the second classifier 8a refuses). The projection is the field pair only:
+   the op's assessment receipts and boundary counters stay the ceremony's.
+   No unit in scope answers `null`, never a slot with an invented verdict; a
+   degraded assessment projects the same named `not_due` receipt the op
+   prints (the `assessment_*` reason family), never an inferred `due`.
+
 8b. **Size tier → `detail.size_tier`.** `{size_tier, changed_paths}` — the size
    of the branch's change, derived from the same verdict as step 8a and never
    counted twice. Three values: `prose` (no executable effect), `small` (few
@@ -159,6 +170,8 @@ detail.risk_tier | signals
 detail.risk_tier | task_size
 detail.risk_tier.task_size | ceremony
 detail.risk_tier.task_size | verification
+detail.review_due | kind
+detail.review_due | reasons
 detail.size_tier | size_tier
 detail.size_tier | changed_paths
 detail.retention | pending_trim

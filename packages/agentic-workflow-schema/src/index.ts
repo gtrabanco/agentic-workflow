@@ -45,6 +45,14 @@ import {
   type VerificationDiagnosticV1,
   type VerificationInputCapture,
 } from "./verification-contract.js";
+// Issue #753 task P4: the strict detail gate checks membership of the
+// review-due verdict's closed sets. Aliased, because the same names are
+// re-exported below — an aliased import is how the validator and the
+// publisher share one module binding without a duplicate identifier.
+import {
+  REVIEW_DUE_KINDS as REVIEW_DUE_KINDS_VOCABULARY,
+  REVIEW_DUE_REASONS as REVIEW_DUE_REASONS_VOCABULARY,
+} from "./vocabularies.js";
 
 // ---------------------------------------------------------------------------
 // Types (source of truth: this package; the internal skill carries policy only)
@@ -566,15 +574,16 @@ function rejectUnexpectedKeys(
 }
 
 /**
- * The `detail` object's declared keys (issue #360 adds `risk_tier`). `detail` is
- * the sensor's projection surface: every field is delivered as an object above,
- * so the envelope's licence to extend it is not a licence to invent a key.
+ * The `detail` object's declared keys (issue #360 adds `risk_tier`; issue #753
+ * adds `review_due`). `detail` is the sensor's projection surface: every field
+ * is delivered as an object above, so the envelope's licence to extend it is
+ * not a licence to invent a key.
  */
 const DETAIL_KEYS = [
   "repository_state", "design_candidates", "pre_execution", "review_loop_cycles",
   "features", "fixes", "startable_now", "blocked_units", "open_prs", "pending_triage",
   "untriaged_issues", "workflow_observations", "degradations", "continuation_refusal",
-  "crash_recovery", "urgent", "substrate_notice", "risk_tier", "size_tier",
+  "crash_recovery", "urgent", "substrate_notice", "risk_tier", "review_due", "size_tier",
   "retention",
 ] as const;
 
@@ -637,6 +646,27 @@ function rejectUnexpectedEnvelopeKeys(value: Record<string, unknown>, errors: st
         ["understood", "contained_risk", "resumable_from_diff", "ceremony", "verification"],
         errors,
       );
+    }
+  }
+  // Issue #753 task P4: the review-due projection carries the verdict's
+  // `{kind, reasons}` only — a kind or reason outside the published closed
+  // sets is refused at the driver boundary, never silently passed through.
+  const reviewDue = isObj(value.detail) && isObj(value.detail.review_due) ? value.detail.review_due : null;
+  if (reviewDue !== null) {
+    rejectUnexpectedKeys(reviewDue, "detail.review_due", ["kind", "reasons"], errors);
+    if (typeof reviewDue.kind !== "string") {
+      errors.push("detail.review_due.kind must be a string");
+    } else if (!(REVIEW_DUE_KINDS_VOCABULARY as readonly string[]).includes(reviewDue.kind)) {
+      errors.push(`detail.review_due.kind must be one of REVIEW_DUE_KINDS: ${JSON.stringify(reviewDue.kind)}`);
+    }
+    if (!Array.isArray(reviewDue.reasons)) {
+      errors.push("detail.review_due.reasons must be an array");
+    } else {
+      for (const reason of reviewDue.reasons) {
+        if (typeof reason !== "string" || !(REVIEW_DUE_REASONS_VOCABULARY as readonly string[]).includes(reason)) {
+          errors.push(`detail.review_due.reasons must be members of REVIEW_DUE_REASONS: ${JSON.stringify(reason)}`);
+        }
+      }
     }
   }
   if (value.needs_input !== null) {
@@ -4567,6 +4597,9 @@ export {
   DELIVERY_CONDITION_VERDICTS,
   DELIVERY_CONDITION_FINDINGS,
   DELIVERY_CONDITION_REFUSALS,
+  // Issue #753 task P4: the review-due projection publishes its vocabulary
+  // here (same block, one home) and validates members of both sets at the
+  // strict boundary through the aliased import at the head of this file.
   REVIEW_DUE_KINDS,
   REVIEW_DUE_REASONS,
 } from "./vocabularies.js";
