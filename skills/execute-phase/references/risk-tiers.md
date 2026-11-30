@@ -123,6 +123,36 @@ refuses a scope it does not call `passive` (exit 2, `route: standard-ceremony`)
 rather than recording a false claim. `passive read --id <id>` answers one record
 and `passive list` enumerates them, both as JSON on stdout.
 
+## Review cadence — when review arrives during execution
+
+The tier owns how deep review goes (the table above); the `review_due` verdict owns
+when it arrives. At every task boundary `execute-phase` computes the verdict from
+the unit's own state — `ceremony review due <unit>`
+(`packages/agentic-workflow/src/runner/ceremony/review.mjs`) — and acts on what it
+answers:
+
+- **Task-boundary parity.** A boundary triggers the computation and nothing else:
+  review starts only when the verdict is `due` or the user explicitly asks. A task
+  boundary alone neither starts a review nor advances a reviewed boundary.
+- **Progressive by default.** For every non-`passive` tier, slice review is the
+  default: when the verdict fires, the pending slice — the tasks a phase completed
+  since the last review (or the branch base) — is brought to review,
+  review-on-slices, instead of waiting for one pass at close.
+- **The recorded downgrade exception.** A unit's plan may record "normal review is
+  enough" — one monolithic pass at close instead of the default — at plan time and
+  only where the reviewer can price it: a reviewer tier strong enough that slicing
+  is spend without priced return, or the unit's triage saying so. It is named in
+  the unit doc before execution and never applied the other way round: a plan may
+  not add slices where the verdict does not fire.
+- **Degradation is never a review.** When the assessment input is unavailable or
+  fails to resolve, the verdict answers `not_due` with a named unavailability
+  receipt: no review starts, the receipt is recorded in the unit's Evidence, and
+  nothing is inferred into `due` and no tier is lowered.
+- **Depth does not move.** The verdict schedules when review happens, never how
+  deep it goes — the review pack stays whatever the tier's ceremony declares.
+  The sensor reads the same verdict as `detail.review_due` (owner:
+  `skills/workflow-status/references/SENSOR_CORE.md` step 8c).
+
 ## Where the tier is read
 
 | Consumer | Reads | Never |
