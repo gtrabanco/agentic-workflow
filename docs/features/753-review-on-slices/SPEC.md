@@ -418,12 +418,22 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **E8** — 2026-11-30, research (repo-answered): the depth axis and the vocabulary the verdict reuses already ship — packages/agentic-workflow-schema/src/vocabularies.ts:69 (RISK_TIER_KINDS) and docs/ROADMAP.md row 97; the classifier computes, never a model, and review-due reuses it rather than re-declaring any tier vocabulary.
 - **E9** — 2026-11-30, research certainty ceiling: remaining uncertainties stated for design — (1) the tier→cadence mapping's exact table + config carrier (normative — design step's gap interview, owner cuts it); (2) the verdict CLI's surface (subcommand name/op under the ceremony object family — normative, design); (3) the consumer-side degradation's sensor projection shape (normative, design); (4) enforcement sequencing (shadow verdicts before any enforcement wiring — recorded, design confirms). All four are design-tier; no external fetches added — the 2-source external corpus (arXiv 2510.10290, ESEM 2025) was already evaluated and recorded on the issue trail (the #753 comment 2026-11-28 evaluation verdict, citation in docs/research/ATTRIBUTION.md).
 - **E5** — 2026-11-30, `docs/features/753-review-on-slices/SPEC.md` created (`unit-doc create`) + authored from the repo template; `unit-doc 753-review-on-slices validate` · ok true · stamp re-run via the working-tree crate (`written_by: agentic-workflow@4.10.1`, Receipt: pass) — the installed canary's own stamp (5.0.0-canary.20261128.2) is rejected by the crate's `<semver>` parse; recorded as a pre-existing condition, never excused silently.
+- **E10** — 2026-11-30, P1 red run: `cd packages/agentic-workflow-schema && bun test --timeout=10000 test/review-due.test.mjs` · exit 1 · 0 pass / 1 fail — `SyntaxError: Export named 'REVIEW_DUE_KINDS' not found in module …/dist/index.js` (tests-first: the derivation suite observed failing on the missing exports before any implementation).
+- **E11** — 2026-11-30, P1 green run: same targeted command · exit 0 · 3 pass / 0 fail — the two sets pinned verbatim (frozen, unique, snake_case, expected order/membership).
+- **E12** — 2026-11-30, P1 full validator: `cd packages/agentic-workflow-schema && bun run test` · exit 0 · 968 pass / 0 fail (includes the new suite; `bun run build` exit 0 before the crate leg).
+- **E13** — 2026-11-30, P1 crate leg: `bun test packages/agentic-workflow` · exit 1 · 2590 pass / 10 fail — every failure in the doc-embeddings hybrids (`doc.hybrid.test.mjs`, `doc.query/…`), reproduced verbatim after `git stash` + rebuild at pristine HEAD `38400fd17` (25 pass / 6 fail on `doc.hybrid.test.mjs` both ways); those suites import no schema surface, so the 10 are pre-existing provider/environment failures, never caused or worsened by this unit. Recorded honestly; no test was weakened.
+- **E14** — 2026-11-30, P1 test-impact derivation: `test-impact --paths packages/agentic-workflow-schema/src/vocabularies.ts,packages/agentic-workflow-schema/src/index.ts,packages/agentic-workflow-schema/test/review-due.test.mjs` · verdict `targeted`, 3 changed, 3 executable, 98 suites — the rg tier over-matches shared symbols (fixtures/index) against a whole-package rewrite; the honest targeted set is the new suite (E10/E11) plus the package gate (E12), both run in full.
+- **E15** — 2026-11-30, memory probe (leg-1 session): `memory probe` · exit 0 · degraded — `session-ambiguity` failed (same class as E2); recorded once, work continued. Post-step: `diff-guard --base 38400fd17 --unit 753-review-on-slices` → PASS (35 lines, 2 files ≤ limit 8); `relevant-files SPEC.md --base 38400fd17` → exit 0, covered 2 / unlogged 0.
+
+- **P3** — leg 1 (P1), 2026-11-30 — review-due verdict vocabulary published from the schema home: `REVIEW_DUE_KINDS` + `ReviewDueKind`, `REVIEW_DUE_REASONS` + `ReviewDueReason` (src/vocabularies.ts), re-exported from src/index.ts, pinned red-first by test/review-due.test.mjs (red E10 → green E11) → 83a3be18a — next: leg 2 = P2 (the AC4 B3-3 ban suite)
 
 ## Next
 
-The triage's first step: **research** (cheap tier) — the evidence base for the design
-interview — then the fused design+plan pass, which carries the owner ask that confirms
-the AC sketch (`ask-don't-infer`).
+The relay seam is `relay` (owner-answered at bootstrap): leg 1 (P1, vocabulary
+publish) landed at 83a3be18a — schema package 968 tests still green; remaining gaps are
+P2 (the AC4 ban suite), P3 (the verdict CLI), P4
+(sensor projection), P5 (executor wiring), P6 (the normative pin), P7
+(verification + the coherence review). Next hand-off: relay leg "2" = P2.
 
 ## References
 
