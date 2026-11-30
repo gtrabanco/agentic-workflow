@@ -573,3 +573,34 @@ export type DeliveryConditionFinding = (typeof DELIVERY_CONDITION_FINDINGS)[numb
  *  The follow-up families are post-close by nature and belong to the sweep. */
 export const DELIVERY_CONDITION_REFUSALS = Object.freeze(["covered-by-open"]);
 export type DeliveryConditionRefusal = (typeof DELIVERY_CONDITION_REFUSALS)[number];
+
+/** The review-on-slices verdict's one carrier (`{kind, reasons[]}`) — the
+ *  vocabulary home issue #753 (decision Q4/D2) publishes for the
+ *  review-due surface. `due` and `not_due` are the only kinds: a third state
+ *  would reopen the boolean-vs-degraded split Q4 decided against, and the
+ *  degradation is a reason, never a kind (#566 B3 clause 2 — an unavailable or
+ *  failed assessment is kind `not_due` with a named reason, never an inferred
+ *  state). Every member is wired by this unit's later phases: the verdict CLI
+ *  computes it (P3), the sensor reads `detail.review_due` from it (P4), and
+ *  `normative-surfaces@1` pins it (P6).
+ *
+ *  The `assessment_*` reasons are the clause-2 unavailability receipts —
+ *  they name the missing or failed input instead of lowering the review. The
+ *  remaining three name why the verdict fired while the assessment held:
+ *  `budget_threshold` (the unit's own boundary accounting), `escalation_line`
+ *  (review arrived through the tier's declared escalation, never through a
+ *  boundary event alone) and `user_ask` (the explicit request clause 1 names —
+ *  a reason on `due` only). The banned `under_budget`-pending arithmetic
+ *  (B3-3) is never a member and never produces `due`; the ban is enforced by
+ *  the AC4 suite this unit's task P2 adds, not by this set's wording. */
+export const REVIEW_DUE_KINDS = Object.freeze(["due", "not_due"]);
+export type ReviewDueKind = (typeof REVIEW_DUE_KINDS)[number];
+
+export const REVIEW_DUE_REASONS = Object.freeze([
+  "assessment_missing",
+  "assessment_failed",
+  "budget_threshold",
+  "escalation_line",
+  "user_ask",
+]);
+export type ReviewDueReason = (typeof REVIEW_DUE_REASONS)[number];

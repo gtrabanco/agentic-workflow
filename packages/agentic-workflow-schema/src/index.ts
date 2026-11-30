@@ -4567,10 +4567,14 @@ export {
   DELIVERY_CONDITION_VERDICTS,
   DELIVERY_CONDITION_FINDINGS,
   DELIVERY_CONDITION_REFUSALS,
+  REVIEW_DUE_KINDS,
+  REVIEW_DUE_REASONS,
 } from "./vocabularies.js";
 export type {
   DeliveryConditionKind,
   DeliveryConditionVerdict,
   DeliveryConditionFinding,
   DeliveryConditionRefusal,
+  ReviewDueKind,
+  ReviewDueReason,
 } from "./vocabularies.js";
