@@ -155,6 +155,22 @@ backticked command **and** an expected outcome, e.g. `exits 0`), and the nested
 `Relevant files:` line is **metadata, never a task** — it is that phase's read
 set, written from the planner's own discovery, and a file that is missing from
 it is never out of scope for the executor.
+
+The task→requirement citation set is **closed** — the plan-side gate's rule,
+enforced deterministically by the phase-lint sensor against the unit doc (no
+model call near it): every task bullet cites the requirement it delivers on its
+own `(Implements: S# …)` line; every `S#` in `## Specs` is delivered by ≥1 task
+or carries an explicit `(skip: <reason>)` marker on the requirement line; a
+scaffolding task (ceremony or planning work with no shipped artifact of its
+own) cites its **planned consumer** instead — a `(Planned consumer: <surface,
+surface…>)` cell — which the sensor resolves against the unit folder's
+`decisions.md` `residual-promise@1` rows: a named surface no resolved row
+carries, or that only a quarantined row carries, refuses by name. An uncited
+task, a dangling link and an unserved criterion never slip through: the sensor
+refuses them by name (`task-link-missing` / `task-link-dangling` /
+`spec-unlinked`, and `planned-consumer-unresolved` / `spec-skip-unreasoned` for
+the two escape hatches) — never a silent pass. A complete plan passes
+regardless of the project's domain.
 <!-- tasks:end -->
 
 <!-- retirements:start -->
@@ -252,7 +268,7 @@ name those files instead.
       quote and no requirement the request did not make
 - [ ] A later correction is appended under its own id (`S1a`) and leaves the
       requirement it corrects untouched
-- [ ] Every task bullet names the `S#` it delivers on its `(Implements: …)` line
+- [ ] The citation set is closed: every task bullet names the `S#` it delivers on its `(Implements: …)` line, every requirement is delivered by ≥1 task or carries an explicit `(skip: <reason>)` marker, and a scaffolding task cites its planned consumer through a `(Planned consumer: …)` cell resolved against `decisions.md` (`residual-promise@1`)
 - [ ] The `## Log` is opened with `L1` = the request verbatim, and later entries
       append (never rewrite) in the `log-kind@1` vocabulary
 - [ ] `## Findings` is present and carries only OPEN rows (empty at plan time)
