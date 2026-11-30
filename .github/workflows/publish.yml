@@ -127,6 +127,19 @@ jobs:
         uses: actions/setup-node@v6.4.0
         with:
           node-version-file: .node-version
+      - name: Setup Bun (one workspace lock at the root — kept in lockstep with CI)
+        uses: oven-sh/setup-bun@v2.2.0
+        with:
+          bun-version: 1.4.0
+      # Issue #723's follow-up made release.mjs an eager importer of the
+      # projection engine and the schema package, so the plan needs the
+      # workspace's node_modules links — never assumed. The schema dist the
+      # exports map points at is build output a fresh checkout does not carry,
+      # so it is built here too.
+      - name: Install the workspace (the plan resolves workspace imports)
+        run: bun install
+      - name: Build the schema dist (install does not emit untouched build output)
+        run: bun run --cwd packages/agentic-workflow-schema build
 
       - name: Stable suggestion (the train version from the accumulated changesets)
         env:
@@ -200,6 +213,19 @@ jobs:
         uses: oven-sh/setup-bun@v2.2.0
         with:
           bun-version: 1.4.0
+
+      # Issue #723's follow-up made release.mjs an eager importer of the
+      # projection engine and the schema package, and apply runs before the
+      # refresh step below — so the workspace must be installed before apply.
+      # A cut without node_modules failed with ERR_MODULE_NOT_FOUND (run
+      # 46452216441). The dist/ the schema exports map points at is build
+      # output a fresh checkout does not carry, so it is built too. The
+      # refresh step then re-installs AT the moved versions — this one only
+      # provides the import readiness.
+      - name: Install the workspace (apply imports the projection engine and the schema)
+        run: bun install
+      - name: Build the schema dist (install does not emit untouched build output)
+        run: bun run --cwd packages/agentic-workflow-schema build
 
       - name: Apply the train (versions + pins + changelog rows)
         env:
