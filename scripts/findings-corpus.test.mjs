@@ -234,11 +234,30 @@ test("harvest: the real tree yields the counts the planning ledger froze", () =>
   // `reviewMarks` stays 187, because the tree at the reviewed head carried 186
   // against this frozen 187 — the 755 `R1` is the one that closes the gap.
   // Closing `F1` deletes its row and returns `findings` to 1179.
+  // The pin then sat stale while unit 743's ledger push (PR #764, merge
+  // `a1f076c64`, 2026-11-28) appended 8 open `F1`-`F8` rows to
+  // `docs/features/743-charter-objective-slots/SPEC.md` after the freeze —
+  // exactly the `1188 != 1180` delta unit 744's audit recorded as follow-up
+  // (its `## Known pre-existing issues` and its findings row `F3`) instead
+  // of editing the pin from its own unit. The recorded owner decision
+  // (2026-11-29, relay leg 9, re-pin before the merge) re-pins it here:
+  // every other measurement is unchanged (`reviewMarks` 188, `legacyLedgers`
+  // 56, `foldAnnotated` 229, `units` >= 171, `unparsable` empty —
+  // re-measured at this head). The assertion stays an exact-equal pin; the
+  // corpus grew by genuinely recorded findings, so this is the pin's
+  // designed maintenance with its provenance, never a relaxation. Unit
+  // The top-up then rode this same unit's ledger (its `D3` route decision):
+  // after PR #767 (the flow loop decision, unit 758) and PR #768 (unit 744)
+  // merged, `main` at `caa208277` measures 1191 findings — unit 758's review
+  // adds one open row, unit 744's audit adds the two it persisted
+  // (`F3`/`F4`), and the other counts move exactly by the merges' review
+  // marks: `reviewMarks` reads 194, `legacyLedgers` 56 and `foldAnnotated`
+  // 229 hold. The top-up re-pins both moved counts here.
 
-  assert.equal(corpus.findings.length, 1180, "every finding row in either carrier is in the corpus");
+  assert.equal(corpus.findings.length, 1191, "every finding row in either carrier is in the corpus");
   assert.equal(corpus.legacyLedgers, 56);
   assert.equal(corpus.foldAnnotated, 229);
-  assert.equal(corpus.reviewMarks, 188);
+  assert.equal(corpus.reviewMarks, 194);
   assert.ok(corpus.units.length >= 171);
   assert.deepEqual(corpus.unparsable, []);
   assert.ok(corpus.findings.every((row) => row.provenance.includes(":") && row.digest.length === 12));
