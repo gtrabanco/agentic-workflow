@@ -163,6 +163,7 @@ docs/pre-spec/2026-11-24-719-nan-default-embed.md | 2-rarely | scanned | structu
 docs/pre-spec/2026-11-29-744-definition-templates.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/pre-spec/2026-11-30-lane-scope-guards.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns (unit 745's own pre-spec, read at its unit-lane cut)
 docs/pre-spec/2026-11-30-review-on-slices.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns (unit 753's own pre-spec, read during its P7 sweep)
+docs/pre-spec/2026-11-30-757-flow-bootstrap-from-issue.md | 2-rarely | full | read end-to-end this session (unit 757's own pre-spec; the reading-coverage gate named it unrowed at the unit's P5 gate repair)
 docs/research/2026-11-12-input-quality-and-editing/README.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/research/2026-11-12-input-quality-and-editing/papers-sweep.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/research/2026-11-13-tool-doctor-inventory.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns

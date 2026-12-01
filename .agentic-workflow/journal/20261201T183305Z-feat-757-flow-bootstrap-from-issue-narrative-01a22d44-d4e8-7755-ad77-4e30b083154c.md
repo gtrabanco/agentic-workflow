@@ -1,0 +1,6 @@
+## 2026-12-01T18:33:05Z — feat/757-flow-bootstrap-from-issue — narrative
+- **Commits:** 33 (`2159740b…1bbb2d90`)
+- **Files:** 29 files
+- **Summary:** Completed unit 757 (flow-bootstrap-from-issue) end-to-end via a relay chain: leg 4 (P4 door mirror, O5 verified), leg 5 (P5 docs demotion, /flow and /draft first-class), legs 6-7 (P6 root-suite + P7 release settle), followed by a fold-and-review closeout (F1-F3 review findings folded, F4 lineage re-paste, post-correction review PASS, audit-pr MERGE-READY). The unit delivered /flow and /draft bootstrapping from tracked issue numbers - the driver consumes unit-route plan-from-issue answer verbatim, and the pi docs demote /unit-lane to the internal conductor. Finish line: all 8 obligations closed, ac-hash matches, roadmap row 757 settled to done, unit doc evidence/corpus complete.
+- **Decisions:** The relay seam was kept: one phase per leg, executor contract order, no second router. A fold-and-review closeout ran after P7: F1-F3 correction folds, F4 lineage re-paste, post-correction review R4 PASS, audit-pr MERGE-READY without a full re-review cycle. The unit doc ac-hash remained stable across all phases.
+- **Next:** The unit is delivered. Next step depends on the owner: pick the next item from docs/ROADMAP.md, or open a new issue and run unit-lane --from-issue <N>.

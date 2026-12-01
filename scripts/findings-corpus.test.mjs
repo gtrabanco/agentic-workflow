@@ -271,10 +271,47 @@ test("harvest: the real tree yields the counts the planning ledger froze", () =>
   // came from the review), `legacyLedgers` 56 and `foldAnnotated` 229 hold
   // (re-measured). The exact-equal shape stays.
 
+  // The 2026-11-30 release-settle re-pin of unit 757 (its own branch:
+  // `feat/757-flow-bootstrap-from-issue`): the coherence-review record
+  // (`fabeb2c3c`, leg 7's R2 PASS) appended the unit's R lines to its Log,
+  // so the tree at this head measures 1193 findings while `reviewMarks`
+  // reads 197. `legacyLedgers` 56 and `foldAnnotated` 229 hold (re-measured
+  // at this head); the exact-equal shape stays: the corpus grew by
+  // genuinely recorded review marks, never a relaxation.
+  //
+  // The 2026-11-30 fold re-pin of 757's own branch (the fold of F1–F3, leg
+  // 9): the corpus gate runs again because the fold's code diff re-arms the
+  // test-bearing push steps the docs-only records after leg 8's green push
+  // skipped. The re-pin is the branch's own net, both moves visible here:
+  // R3's review persist (`e800e94ec`) added three genuinely recorded rows
+  // (F1–F3) AND one review mark (`R3`), taking the corpus to 1196/198; the
+  // same unit's fold closes those same three rows in one batch (the F
+  // lines + the row deletions), returning `findings` to its settled count
+  // 1193 — the corpus never grew, net, and the exact-equal shape stays.
+  // `reviewMarks` reads 198 (R3 recorded); `legacyLedgers` 56 and
+  // `foldAnnotated` 229 hold (re-measured at this head). The pin's
+  // designed maintenance with its provenance, never a relaxation.
+  // The 2026-11-30 post-correction re-pin of 757's own branch (relay leg
+  // 10): the delta review's `R4` record appended one review mark to the
+  // unit's Log, taking `reviewMarks` to 199. `findings` returns to its
+  // settled count 1193 — the delta review admitted no new row (the folded
+  // rows F1–F3 re-verified gone; the table stays empty) — and `legacyLedgers`
+  // 56 / `foldAnnotated` 229 hold (re-measured at this head). The pin's
+  // designed maintenance with its provenance, never a relaxation.
+  // The 2026-12-01 integration re-pin (unit 757's release step): after
+  // `origin/main` integrated into `feat/757-flow-bootstrap-from-issue`, the
+  // merged tree measures `findings` 1193, `reviewMarks` 200, `legacyLedgers`
+  // 56 and `foldAnnotated` 229, re-measured with `bun scripts/findings-corpus.mjs`
+  // at this head. Both sides settle `findings` at 1193, so the join admits no
+  // open row; `reviewMarks` reads the union of the two sides' recorded marks —
+  // this branch's relay legs' `R1`–`R4` and the marks `main`'s own merged
+  // units recorded since the merge base (`199` and `196` were the parents' own
+  // readings, never the merged tree's). The exact-equal shape stays; this is
+  // the pin's designed maintenance with its provenance, never a relaxation.
   assert.equal(corpus.findings.length, 1193, "every finding row in either carrier is in the corpus");
   assert.equal(corpus.legacyLedgers, 56);
   assert.equal(corpus.foldAnnotated, 229);
-  assert.equal(corpus.reviewMarks, 196);
+  assert.equal(corpus.reviewMarks, 200);
   assert.ok(corpus.units.length >= 171);
   assert.deepEqual(corpus.unparsable, []);
   assert.ok(corpus.findings.every((row) => row.provenance.includes(":") && row.digest.length === 12));

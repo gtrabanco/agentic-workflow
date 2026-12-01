@@ -151,7 +151,7 @@ const PLANNED_TASKS = `- P1 — first phase (validator: \`true\` exits 0)
   (Implements: S1)`;
 
 /** A throwaway tree: a roadmap row, a feature unit, optionally planned. */
-function fixture({ slug = "901-flow-fixture", number = "901", planned = true, tier = "standard", tests } = {}) {
+function fixture({ slug = "901-flow-fixture", number = "901", planned = true, tier = "standard", tests, roadmapIssue = null, fixIssue = null } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "flow-driver-"));
   fs.mkdirSync(path.join(root, "docs", "features", slug), { recursive: true });
   fs.mkdirSync(path.join(root, "docs", "fix"), { recursive: true });
@@ -165,11 +165,17 @@ function fixture({ slug = "901-flow-fixture", number = "901", planned = true, ti
       "| NN | Slug | Status | Depends on | Summary |",
       "|----|------|--------|------------|---------|",
       `| ${number} | ${slug} | planned | — | fixture |`,
+      ...(roadmapIssue === null
+        ? []
+        : [
+            `| ${roadmapIssue} | ${roadmapIssue}-orphan-issue | idea | — | Issue [#${roadmapIssue}](https://github.com/gtrabanco/agentic-workflow/issues/${roadmapIssue}) (XS): fixture bootstrap row — a tracked issue whose unit folder does not exist |`,
+          ]),
       "",
       "## Fixes",
       "",
       "| Issue | Topic | Status | Notes |",
       "|-------|-------|--------|-------|",
+      ...(fixIssue === null ? [] : [`| #${fixIssue} | ${fixIssue}-fixture-fix | done | fixed |`]),
       "",
     ].join("\n"),
   );
@@ -417,6 +423,129 @@ test("an unknown unit is refused and prints no next line", () => {
     assert.equal(result.status, 1);
     assert.match(result.stderr, /^FLOW REFUSAL — /mu);
     assert.doesNotMatch(result.stdout, /^next: /mu);
+  } finally {
+    cleanup(root);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// AC1 — bootstrap from a tracked issue (issue #757): an issue number with no
+// unit folder is answered by the router's plan-from-issue resolution — the
+// driver prints the router's own lane invocation verbatim and stops. It never
+// re-decides the route (#669 D4/D6: no second router).
+// ---------------------------------------------------------------------------
+
+test("a roadmap-referenced issue with no unit folder hands the router's lane command over (bootstrap)", () => {
+  const root = fixture({ planned: false, roadmapIssue: "752" });
+  try {
+    const result = run(["752"], root);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stderr, "", "a bootstrap decision is not a refusal");
+    assert.equal(approval(result.stdout), null, "the plan stop is a post-plan rule — a bootstrap prints no approval block");
+    assert.equal(field(result.stdout, "unit"), "752");
+    assert.equal(field(result.stdout, "planned"), "no", "there is no unit doc yet — nothing is planned");
+    assert.equal(field(result.stdout, "stop"), "none");
+    assert.equal(field(result.stdout, "next-step"), "plan", "the bridge hands the lane over at the plan step");
+    assert.equal(
+      field(result.stdout, "next"),
+      "/unit-lane --from-issue 752",
+      "the lane invocation is the router's own plan-from-issue answer, verbatim",
+    );
+    assert.deepEqual(readSet(result.stdout), ["docs/ROADMAP.md"], "the read set is the route's own");
+  } finally {
+    cleanup(root);
+  }
+});
+
+test("the draft entry (--stop-after plan) hands the same bootstrap invocation with no stop invented", () => {
+  const root = fixture({ planned: false, roadmapIssue: "752" });
+  try {
+    const plain = run(["752"], root);
+    assert.equal(plain.status, 0, plain.stderr);
+    const draft = run(["752", "--stop-after", "plan"], root);
+    assert.equal(draft.status, 0, draft.stderr);
+    assert.equal(
+      draft.stdout,
+      plain.stdout,
+      "the plan stop is a post-plan rule: the bootstrap halts before any unit doc is read, so the draft entry composes nothing and prints the identical block",
+    );
+    assert.equal(field(draft.stdout, "stop"), "none", "no stop semantics invented at bootstrap");
+    assert.equal(field(draft.stdout, "next"), "/unit-lane --from-issue 752", "the router's own lane invocation, verbatim");
+    assert.equal(approval(draft.stdout), null, "no approval block at bootstrap, even under the explicit plan stop");
+  } finally {
+    cleanup(root);
+  }
+});
+
+test("an issue number tracked in neither surface still refuses unknown unit (fail-closed unchanged)", () => {
+  const root = fixture({ planned: false, roadmapIssue: "752" });
+  try {
+    const result = run(["999"], root);
+    assert.equal(result.status, 1, "an untracked number keeps the driver's exit 1");
+    assert.match(result.stderr, /^FLOW REFUSAL — unknown unit: 999$/mu, "the refusal wording keeps A1's verbatim frame");
+    assert.equal(result.stdout, "", "a refusal prints no block and no next line");
+  } finally {
+    cleanup(root);
+  }
+});
+
+test("an issue number tracked in the fix index but with no unit folder hands the router's fix lane command over (bootstrap)", () => {
+  const root = fixture({ planned: false, fixIssue: "503" });
+  try {
+    const result = run(["503"], root);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stderr, "", "the fix-index bridge is not a refusal either");
+    assert.equal(approval(result.stdout), null, "a bootstrap prints no approval block");
+    assert.equal(field(result.stdout, "unit"), "503");
+    assert.equal(field(result.stdout, "planned"), "no", "there is no unit doc yet — nothing is planned");
+    assert.equal(field(result.stdout, "stop"), "none");
+    assert.equal(field(result.stdout, "next-step"), "plan", "the fix bridge hands the lane over at the plan step too");
+    assert.equal(
+      field(result.stdout, "next"),
+      "/unit-lane --fix 503",
+      "the lane invocation is the router's own plan-from-issue answer, verbatim",
+    );
+    assert.deepEqual(readSet(result.stdout), ["(none)"], "the fix read set is the route's own (docs/fix has no README in this fixture)");
+  } finally {
+    cleanup(root);
+  }
+});
+
+test("the bootstrap fingerprint is one shared record across both output modes", () => {
+  const root = fixture({ planned: false, roadmapIssue: "752" });
+  try {
+    const text = run(["752"], root);
+    assert.equal(text.status, 0, text.stderr);
+    const asJson = run(["752", "--json"], root);
+    assert.equal(asJson.status, 0, asJson.stderr);
+    assert.equal(
+      field(text.stdout, "fingerprint"),
+      JSON.parse(asJson.stdout).fingerprint,
+      "both modes hash one shared record — a mode-divergent fingerprint is the F1 defect this case pins",
+    );
+  } finally {
+    cleanup(root);
+  }
+});
+
+test("write-mode flags at a bootstrap are named on stderr, never swallowed silently", () => {
+  const root = fixture({ planned: false, roadmapIssue: "752" });
+  try {
+    const result = run(["752", "--record"], root);
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(
+      result.stderr,
+      /--record/u,
+      "the notice names the inert flag by name — an empty stderr is the F3 defect this case pins",
+    );
+    assert.equal(field(result.stdout, "next"), "/unit-lane --from-issue 752", "the decision still prints on stdout");
+    const all = run(["752", "--yes", "--retriage", "--record"], root);
+    assert.equal(all.status, 0, all.stderr);
+    assert.match(
+      all.stderr,
+      /^FLOW — bootstrap 752: --yes --retriage --record compose nothing/mu,
+      "each inert write-mode flag is named on the one notice line",
+    );
   } finally {
     cleanup(root);
   }
