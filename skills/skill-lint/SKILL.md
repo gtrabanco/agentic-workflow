@@ -1,7 +1,7 @@
 ---
 name: skill-lint
 user-invocable: false
-version: 5.0.0
+version: 5.0.1
 metadata:
   internal: true
 description: >
