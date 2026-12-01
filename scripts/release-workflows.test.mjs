@@ -327,8 +327,17 @@ test("publish jobs chain in dependency order: pi waits for schema AND crate (D-4
   assert.match(nanBlock, /needs:\s*\[pi-publish\]/, "the companion peer-depends on the pi package — it publishes after pi-publish");
 });
 
+// The crate-publish gate must run the suite the way its contract runs it:
+// the package's own `bun run test` (via scripts/run-root-suite.mjs), which
+// injects the fixture identity the machine-ledger/telemetry suites commit
+// with — the Actions runner resolves no identity, so a direct `bun test test/`
+// there is red in the exact shape it was on publish run 46712738110.
 test("each package has its own node-compat leg and version gate (never publish red)", () => {
   const text = read(PUBLISH);
+  const crate = jobBlock(text, "crate-publish");
+  assert.match(crate, /run: bun run test/, "the crate gate goes through run-root-suite, never a bare bun test — the runner carries no git identity and the machine-ledger suites commit real fixture repos");
+  assert.doesNotMatch(crate, /run: bun test test\//, "no direct bun test invocation bypasses the gate's fixture-identity env");
+
   // The runtime legs validate the tree, not the release, so they live with the
   // rest of the gate — now one local-first step list (owner decision
   // 2026-11-04: the remote workflow delegates instead of transcribing it).

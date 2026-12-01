@@ -589,8 +589,15 @@ jobs:
       # reaches `--json-only` fails module resolution.
       - name: Install deps (the gate needs typebox)
         run: bun install --frozen-lockfile
+      # The gate runs through the package's own script — `run-root-suite`'s
+      # per-file runner, which injects the fixture identity the suite contract
+      # prescribes ("a CI runner carries no identity", run 44895748471). The
+      # machine-ledger/telemetry suites commit real fixture repos and a direct
+      # `bun test test/` answered none of them (observed in run 46712738110:
+      # 6 Author-identity-unknown failures red, no stable train published).
+      # Same invocation the cut-prerelease gate runs.
       - name: Test (the gate — never publish red)
-        run: bun test test/
+        run: bun run test
       - name: Skip when the version is already published
         id: version
         run: node "$GITHUB_WORKSPACE/scripts/npm-version-gate.mjs" >> "$GITHUB_OUTPUT"
