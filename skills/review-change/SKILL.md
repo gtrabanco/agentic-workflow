@@ -1,7 +1,7 @@
 ---
 name: review-change
 user-invocable: true
-version: 5.0.0
+version: 5.0.1
 argument-hint: <path-or-glob> [--adversarial N] [--synthesize]
 author: "Gabriel Trabanco <1969593+gtrabanco@users.noreply.github.com>"
 license: MIT
