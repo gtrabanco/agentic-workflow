@@ -7,19 +7,19 @@
     },
     "packages/agentic-workflow": {
       "name": "@gtrabanco/agentic-workflow",
-      "version": "4.10.1",
+      "version": "5.0.0",
       "bin": {
         "agentic-workflow": "./bin/agentic-workflow.mjs",
       },
       "dependencies": {
-        "@gtrabanco/agentic-workflow-schema": "4.10.1",
+        "@gtrabanco/agentic-workflow-schema": "5.0.0",
         "mdast-util-from-markdown": "2.1.0",
         "typebox": "1.4.7",
       },
     },
     "packages/agentic-workflow-schema": {
       "name": "@gtrabanco/agentic-workflow-schema",
-      "version": "4.10.1",
+      "version": "5.0.0",
       "devDependencies": {
         "ajv": "8.20.0",
         "typescript": "7",
@@ -27,10 +27,10 @@
     },
     "packages/pi-agentic-workflow": {
       "name": "@gtrabanco/pi-agentic-workflow",
-      "version": "4.10.1",
+      "version": "5.0.0",
       "dependencies": {
-        "@gtrabanco/agentic-workflow": "4.10.1",
-        "@gtrabanco/agentic-workflow-schema": "4.10.1",
+        "@gtrabanco/agentic-workflow": "5.0.0",
+        "@gtrabanco/agentic-workflow-schema": "5.0.0",
         "jsonc-parser": "3.3.1",
         "pi-extensible-workflows": "6.4.0",
       },
@@ -46,7 +46,7 @@
     },
     "packages/pi-nan-agentic-workflow": {
       "name": "@gtrabanco/pi-nan-agentic-workflow",
-      "version": "4.10.1",
+      "version": "5.0.0",
       "dependencies": {
         "@gtrabanco/agentic-workflow-schema": "4.10.1",
       },
