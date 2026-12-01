@@ -86,6 +86,9 @@ test("cut + stable applies the train, adds one commit, tags and releases — nev
   assert.match(block, /bun install/, "lockfiles refresh after the pins moved");
   assert.match(block, /git commit -m "chore\(release\)/);
   assert.match(block, /git tag "v\$VERSION"/);
+  assert.match(block, /gh pr create --base main/, "the release commit lands through a pull request — the ruleset on main rejects a direct push by github-actions[bot] (run 46578305440)");
+  assert.match(block, /gh pr merge "\$BRANCH" --merge/, "the bot merges its own release PR in the same run (the rule demands zero approvals, no identity gate)");
+  assert.doesNotMatch(block, /git push\s*$/, "no bare push to the protected default branch");
   assert.match(block, /refs\/heads\/stable/);
   assert.match(block, /release\.mjs release-notes > release-notes\.txt/,
     "the release body is the custom-rendered changesets, not GitHub's diff notes");

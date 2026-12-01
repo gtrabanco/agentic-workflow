@@ -10,8 +10,12 @@ name: Publish packages
 #   Launch with mode: cut + channel: stable → applies the unified train
 #       (all package versions + the exact local pins + CHANGELOG rows built
 #       from the changeset bodies), refreshes the lockfiles, adds exactly ONE
-#       release commit, pushes it, tags vX.Y.Z, fast-forwards `stable` and
-#       opens the GitHub Release (npm dist-tag: latest — npm's vocabulary).
+#       release commit, lands it as the run's own release pull request merged
+#       into `main` (the branch ruleset refuses a direct push by
+#       github-actions[bot] — run 46578305440 — and that route adds no approval
+#       requirement: the rule demands zero approvals), tags vX.Y.Z,
+#       fast-forwards `stable` and opens the GitHub Release (npm dist-tag:
+#       latest — npm's vocabulary).
 #       The publish jobs also point the `canary` dist-tag at that stable
 #       version, so `@canary` never lags behind `@latest` between cuts.
 #       `version` forces the train (D-40-4; the notes are marked "Version
@@ -198,7 +202,8 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && inputs.mode == 'cut' && inputs.channel == 'stable'
     runs-on: ubuntu-latest
     permissions:
-      contents: write # the release commit, the tags, the stable branch, the release
+      contents: write # the release commit, its PR, the tags, the stable branch, the release
+      pull-requests: write # the release commit lands through a PR — a direct push to main is rejected by the ruleset
       actions: write # the dispatch that publishes what this run just committed
     steps:
       - name: Checkout (full history — the base is the last stable v-tag)
@@ -262,8 +267,29 @@ jobs:
           git commit -m "chore(release): cut the version train"
           echo "VERSION=$(node -p "require('./packages/agentic-workflow-schema/package.json').version")" >> "$GITHUB_ENV"
 
-      - name: Push the release commit
-        run: git push
+      - name: Open and merge the release pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The ruleset on main ("Changes must be made through a pull
+          # request") rejects a direct push by github-actions[bot]: the first
+          # stable cut under it died here (run 46578305440). The route through
+          # a PR adds no identity gate: the rule demands zero approvals and no
+          # last-push approval, so the bot opens its release PR and merges it
+          # (merge — the ruleset's allowed merge method) in the same run.
+          BRANCH="release/train-$(git rev-parse --short HEAD)"
+          git push origin "HEAD:refs/heads/$BRANCH"
+          # A re-dispatch after a partial failure meets the PR already open —
+          # open it only when it does not exist, then merge it either way.
+          gh pr view "$BRANCH" >/dev/null 2>&1 || gh pr create --base main --head "$BRANCH" \
+            --title "chore(release): cut the version train" \
+            --body "The version train applied by release.mjs apply (run ${{ github.run_id }}); release notes land on the v$VERSION tag."
+          gh pr merge "$BRANCH" --merge
+          git pull --ff-only origin main
+          # Cosmetic cleanup: a leftover release branch must not fail a cut
+          # that already published. (The deletion rule protects main only.)
+          git push origin --delete "$BRANCH" \
+            || echo "::warning::the release branch $BRANCH could not be deleted (cosmetic)"
 
       - name: Generate release notes
         run: node scripts/release.mjs release-notes > release-notes.txt
