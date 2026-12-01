@@ -110,19 +110,24 @@ test("a shipped section reads the root companion row the cut seeds it from (issu
   // that exists as a separate edit drifts on the next cut — the garbled clause
   // review-change's F1 found was seeded that way and survived because nothing
   // compared the pair. This reads the newest section of each declared changelog
-  // against the cell the root CHANGELOG.md carries for that version.
+  // against the cell the root CHANGELOG.md carries for that version — located
+  // inside the package's own companion table (the anchor `insertCompanionRow`
+  // parks the row under), never a global line scan: the historic filter
+  // ("leaving `pkg`") matched only the hand-written 4.10.1 alignment rows and
+  // went red on the first machine-written row (5.0.0 — the red the
+  // crate-publish gate surfaced at pi-node-compat).
   const root = readFileSync(join(REPO_ROOT, "CHANGELOG.md"), "utf8");
   for (const pkg of PI_PACKAGES) {
     const declared = pkg.manifest.pi?.changelogPath;
     if (declared === undefined) continue;
     const newest = sections(readFileSync(resolve(pkg.at, declared), "utf8"))[0];
     assert.ok(newest !== undefined, `${pkg.dir}: the declared changelog carries no section`);
-    // The row says which package the alignment held back; the cell's pipes are
-    // escaped by the cut's own `escapeCell`, so the comparison undoes that here.
-    const row = root
+    const table = root.slice(root.indexOf(companionTableAnchor(pkg)));
+    assert.ok(table.startsWith(companionTableAnchor(pkg)), `${pkg.dir}: root CHANGELOG.md has no companion table for ${pkg.manifest.name}`);
+    const row = table
       .split("\n")
-      .find((line) => line.startsWith(`| ${newest.version} |`) && line.includes(`leaving ${BACKTICK}${pkg.manifest.name}${BACKTICK}`));
-    assert.ok(row !== undefined, `${pkg.dir}: ${newest.version} has no root companion row naming ${pkg.manifest.name}`);
+      .find((line) => line.startsWith(`| ${newest.version} |`));
+    assert.ok(row !== undefined, `${pkg.dir}: ${newest.version} has no root companion row inside ${pkg.manifest.name}'s table`);
     const cell = row.split(" | ").at(-1).replace(/\s*\|\s*$/u, "").trim();
     assert.equal(
       newest.body.replace(/\\`/gu, "`"),
@@ -131,6 +136,9 @@ test("a shipped section reads the root companion row the cut seeds it from (issu
     );
   }
 });
+
+/** The heading the cut's own `insertCompanionRow` parks a row under. */
+const companionTableAnchor = (pkg) => `#### [${BACKTICK}${pkg.manifest.name}${BACKTICK}](packages/${pkg.dir}/)`;
 
 test("every package that declares a changelog is a Pi package the workspace ships", () => {
   // The reader walks the two directories this workspace publishes as Pi

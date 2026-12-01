@@ -120,7 +120,7 @@ ${LOG_ENTRY}
 const RUNNER_DOC = `# Runner contract
 
 \`\`\`text
-bunx @gtrabanco/agentic-workflow@4.10.1 workflow-doctor mine
+bunx @gtrabanco/agentic-workflow@5.0.0 workflow-doctor mine
 \`\`\`
 `;
 
@@ -455,8 +455,8 @@ test("the battery embeds the doctor envelope verbatim and reports the runner ver
 
   assert.equal(receipt.contract, BATTERY_CONTRACT);
   assert.deepEqual(receipt.doctor, DOCTOR_ENVELOPE, "the doctor envelope is carried as-is, never re-derived");
-  assert.equal(receipt.runner.pin, "4.10.1");
-  assert.equal(receipt.runner.version, "4.10.1");
+  assert.equal(receipt.runner.pin, "5.0.0");
+  assert.equal(receipt.runner.version, "5.0.0");
   assert.equal(receipt.skills.count, 2);
   assert.equal(receipt.skills.userInvocable, 2);
   assert.deepEqual(receipt.skills.names, ["agentic-workflow-doctor", "aw-doctor"]);
@@ -510,13 +510,13 @@ test("the battery locates the installed skills tree through the skills CLI's doc
   assert.equal(agents.skills.present, true);
   assert.equal(agents.skills.source, "agents");
   assert.equal(agents.skills.count, 2);
-  assert.equal(agents.runner.pin, "4.10.1", "the pin is read inside the located tree, never the project root");
+  assert.equal(agents.runner.pin, "5.0.0", "the pin is read inside the located tree, never the project root");
   assert.equal(agents.runner.pinMatch, "match");
   assert.match(renderBattery(agents), /from agents/u);
 
   const claude = await buildBattery(relocatedFixture(".claude/skills"), { doctor: async () => DOCTOR_ENVELOPE, env: {} });
   assert.equal(claude.skills.source, "claude-code");
-  assert.equal(claude.runner.pin, "4.10.1");
+  assert.equal(claude.runner.pin, "5.0.0");
 });
 
 test("a declared skills root wins over the conventions, and a relative one resolves against the project root", async () => {
