@@ -57,19 +57,20 @@
         }
       },
       "AGENTS.md": {
-        "linesMax": 796,
+        "linesMax": 797,
         "proseLinesMax": 552,
-        "estimateMax": 17575,
+        "estimateMax": 17625,
         "machineBlocks": [
           "normalizer-inventory@1",
           "normative-surfaces@1",
           "rendered-facts@1"
         ],
-        "machineLines": 244,
+        "machineLines": 245,
         "blockLines": {
           "inviolable-rules@1": 18
         },
         "sources": {
+          "issue #745 (lane-scope-guards, 2026-11-30)": "one `normative-surfaces@1` row joins the machine region — `citation-closure`, the `block:citation-closure@1` row declaring the closed citation set's two grammar cells (`(Planned consumer: …)` on the task bullet, `(skip: <reason>)` on the requirement line) published beside `task-spec-link@1` in the four unit-doc SPEC templates (issue #745's P4). The machine region moves 244 -> 245 lines and the guide measures 797 lines / 245 machine / 552 prose / 17,625 est with `bun scripts/check-skill-context.mjs --documents`; `linesMax` is re-pinned 796 -> 797, `machineLines` 244 -> 245 and `estimateMax` 17,575 -> 17,625 — the exact boundary the row spends (the #753 precedent), never the manifest's ceiling arithmetic, which would grant room nobody asked for. `proseLinesMax` (552) is unchanged. No emitter owns the `documents` section, so this row is a recorded hand edit, never a silent one.",
           "issue #753 (review-on-slices, 2026-11-30)": "two `normative-surfaces@1` rows join the machine region — `review-due-kind-vocabulary` and `review-due-reason-vocabulary`, the two `schema-export` rows that pin the `REVIEW_DUE_KINDS`/`REVIEW_DUE_REASONS` consts `packages/agentic-workflow-schema/src/vocabularies.ts` publishes as the review-on-slices verdict's closed sets (issue #753 P6, the `risk-tier-vocabulary` trio's row shape, `must-name: yes`). The machine region moves 242 -> 244 lines and the guide measures 796 lines / 244 machine / 552 prose / 17,575 est with `bun scripts/check-skill-context.mjs --documents`; `linesMax` is re-pinned 794 -> 796, `machineLines` 242 -> 244 and `estimateMax` 17,504 -> 17,575 — the exact boundary the rows spend (the fix #571 precedent), never the manifest's ceiling arithmetic, which would grant room nobody asked for. `proseLinesMax` (552) is unchanged. No emitter owns the `documents` section, so this row is a recorded hand edit, never a silent one.",
           "issue #743 (charter objective slots)": "`normative-surfaces@1` gains one row, `charter-state`, binding the `block:charter-state@1` contract the runner crate's README publishes for the named-slot read (issue #743's lane-facing `slot absent` state). The machine region moves 241 -> 242 lines and the guide measures 794 lines / 242 machine / 552 prose / 17,504 est with `bun scripts/check-skill-context.mjs --documents`; `linesMax` is re-pinned 793 -> 794, `machineLines` 241 -> 242 and `estimateMax` 17,483 -> 17,504 — the exact boundary the row spends (the fix #571 precedent), never the manifest's ceiling arithmetic, which would grant room nobody asked for. `proseLinesMax` (552) is unchanged. No emitter owns the `documents` section, so this row is a recorded hand edit, never a silent one.",
           "issue #634 (claim staleness projection, 2026-11-28)": "one `normative-surfaces@1` row (`claim-staleness-grammar`, bound to the `block:claim-staleness@1` field contract the runner crate's README publishes for the `pre-execution-snapshot claims` op) joins the machine region, so the guide measures 793 lines / 241 machine / 552 prose / 17,483 est with `bun scripts/check-skill-context.mjs --documents`. `machineLines` is re-pinned 240 -> 241 and `linesMax` 792 -> 793 / `estimateMax` 17,458 -> 17,483 to the exact boundary this unit spends, not the ceiling arithmetic `ceil(measured x 1.10)`, which would grant room nobody asked for (the fix #571 precedent). `proseLinesMax` (552) has headroom over an unchanged prose region and is not re-based. The `documents` section has no emitter, so this row is a recorded hand edit, never a silent one.",

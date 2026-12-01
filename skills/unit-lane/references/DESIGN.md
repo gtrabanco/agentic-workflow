@@ -251,6 +251,16 @@ that blocks the scope becomes a row of the batched ask (`open-questions@1`).
 The lane never invents the objective or the standing list it could not read —
 an inherited-wrong objective is the worst class of silent product decision.
 
+The **Active objective** answer is the owner's — asked once, never inferred
+(`ask-dont-infer@1`, below): when the slot exists, the ask stage (Stage 3)
+records the one objective-alignment question — *does this unit serve the active
+objective? If not, why is the work happening now?* — and the answer lands as a
+D-row of the unit folder's `decisions.md` (no new carrier). A `slot absent` read
+records the `n/a` skip the same way, with the read's reason as its own answer;
+neither path recurs — the plan phases never re-ask an alignment the design step
+already asked or recorded ('always asked, never inferred' holds at design, not
+per phase).
+
 ### Third-party before homemade (#340)
 
 When the design reaches for code that solves a solved problem, a **widely

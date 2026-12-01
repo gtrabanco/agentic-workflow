@@ -250,6 +250,22 @@ kind | shape | what it orders
 link | (Implements: S<n>, S<m>, …) | the requirements this task delivers; metadata, never task text
 ```
 
+The citation-closure grammar (`citation-closure@1`): the two cells the closed
+citation set adds beside the link grammar. A scaffold task cites its planned
+consumer on its own `(Planned consumer: <surface, surface…>)` line; every named
+surface resolves against the unit folder's `decisions.md` `residual-promise@1`
+rows, and an unresolved or quarantined one refuses the plan by name. A
+criterion no task serves records its skip on the requirement line as
+`(skip: <reason>)`; the reason must be present — a reasoned skip closes the
+`spec-unlinked` refusal, an empty reason refuses (`spec-skip-unreasoned`).
+
+```text
+citation-closure@1
+kind | shape | what it orders
+planned-consumer-cell | (Planned consumer: <surface, surface…>) | a scaffold task's citation; the named surfaces resolve against the unit folder's decisions.md residual-promise@1 rows, and an unresolved or quarantined surface refuses by name
+requirement-skip-marker | (skip: <reason>) | a criterion served by no task records its skip; the reason must be present — a reasoned skip closes the refusal, an empty reason refuses
+```
+
 ### Planning evidence
 
 One row per Engineering claim (the closed column order and vocabularies are owned

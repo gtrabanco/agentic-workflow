@@ -32,6 +32,15 @@ const UNIT_DOC_BULLET = /^ {0,3}[-*+] (?:\[[ xX]\] )?P(\d+)\s*[—-]\s+(\S.*)$/;
  *  `Relevant files:` — the link is metadata on its own line, so a sentence that
  *  quotes the shape inside a task's prose is task text, never the phase's link. */
 const IMPLEMENTS_LINK = /^\(Implements:\s*([^)]*)\)$/;
+/** The `(Planned consumer: <surface, surface…>)` cell a scaffold task cites its
+ *  planned consumer through (feat 745, decision D3): metadata on its own line,
+ *  resolved against the linted doc's sibling `decisions.md` `residual-promise@1`
+ *  rows — never task text. */
+const PLANNED_CONSUMER_LINK = /^\(Planned consumer:\s*([^)]*)\)$/;
+/** A `(skip: <reason>)` written-skip marker on a requirement line (feat 745,
+ *  decision D4): closes the marker at line end, so prose naming the shape
+ *  mid-line is never a marker. */
+const REQUIREMENT_SKIP = /\(skip:\s*([^)]*)\)$/;
 /** Metadata line that attaches relevant-files to the preceding bullet. */
 const UNIT_DOC_RELEVANT_FILES = /^\s*[-*+]\s+Relevant files:\s*(.*)$/;
 
@@ -166,7 +175,7 @@ export function parseUnitDocPhases(text) {
     const bullet = UNIT_DOC_BULLET.exec(line);
     if (bullet) {
       const number = Number(bullet[1]);
-      current = { number, lines: [bullet[2]], relevantFiles: null, duplicate: seen.has(number), implements: null };
+      current = { number, lines: [bullet[2]], relevantFiles: null, duplicate: seen.has(number), implements: null, plannedConsumer: null };
       seen.add(number);
       phases.push(current);
       mode = "prose";
@@ -216,6 +225,11 @@ export function parseUnitDocPhases(text) {
       current.implements = link[1];
       continue;
     }
+    const planned = PLANNED_CONSUMER_LINK.exec(trimmed);
+    if (planned) {
+      current.plannedConsumer = planned[1];
+      continue;
+    }
     current.lines.push(trimmed);
   }
 
@@ -241,6 +255,7 @@ export function parseUnitDocPhases(text) {
       validator,
       relevantFiles: phase.relevantFiles,
       implements: phase.implements,
+      plannedConsumer: phase.plannedConsumer,
       duplicate: phase.duplicate,
       body: phase.lines,
     };
@@ -301,7 +316,11 @@ export function parseSpecs(text) {
       // The heading is `**S1 — title.**`, optionally followed by a note
       // (`_…_`): the title ends at the bold close, the note is not a title.
       const title = heading[2].replace(/\*\*[\s\S]*$/, "").trim();
-      current = { id: heading[1], title, quote: null };
+      // The written-skip marker (feat 745, D4) rides the same heading line and
+      // is the requirement's, not a quote's: `null` no marker, `""` a marker
+      // with no reason (the linter refuses), otherwise the reason itself.
+      const skip = REQUIREMENT_SKIP.exec(trimmed);
+      current = { id: heading[1], title, quote: null, skip: skip === null ? null : skip[1].trim() };
       requirements.push(current);
       continue;
     }
