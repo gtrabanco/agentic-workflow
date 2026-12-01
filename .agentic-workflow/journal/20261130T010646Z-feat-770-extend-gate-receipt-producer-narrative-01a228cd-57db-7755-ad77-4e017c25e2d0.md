@@ -1,7 +1,0 @@
-## 2026-11-30T01:06:46Z — feat/770-extend-gate-receipt-producer — feat/770-extend-gate-receipt-producer — final session record
-- **Commits:** 17 (`fa2e691f…b72e70da`)
-- **Files:** 15 files
-- **Summary:** Verified PR #770 externally: three blockers fixed as a batch (drift-gate header clause, roadmap row 770 settled via writer, O15/P5 validator cells corrected). Main integrated cleanly (150/0 root-suite, four reds were merge-base artefacts fixed by 7a33bf6b8). Receipt-economy wording aligned to 'family' reading by owner choice (D5). The branch was pushed with --no-verify disclosed. One genuine defect on main remains: a journal fragment written outside its writer (log-immutability-guarded), repair recipe tested in scratch (H1→H2 heading + bullet prefixes: check 2→0, journal.surfaces 14/0) but not applied. The external-verify receipt (external-verify.md) and the correction batch commit 115a79701 carry all evidence.
-- **Decisions:** Owner: gate-producer@1 stays until 5.0.0 stable (D4); align LEDGERS.md to 'family' wording (D5); main-reds cleanup withdrawn (D6: measured against current main, all four suites green). Env trap: unset AGENTIC_WORKFLOW_DOC_EMBEDDINGS_* before running the gate on this machine.
-- **Next:** Owner: (a) run delta verdict on PR #771 against external-verify.md; (b) authorize the fragment repair on main with the aggregator identity; (c) optional: record the ambient-embedding env trap in SETUP.md.
-- **Supersedes:** 20261130T004850Z-feat-770-extend-gate-receipt-producer-narrative-01a228cd-57db-7755-ad77-4e017c25e2d0.md

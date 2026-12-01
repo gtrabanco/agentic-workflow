@@ -10,8 +10,12 @@ name: Publish packages
 #   Launch with mode: cut + channel: stable → applies the unified train
 #       (all package versions + the exact local pins + CHANGELOG rows built
 #       from the changeset bodies), refreshes the lockfiles, adds exactly ONE
-#       release commit, pushes it, tags vX.Y.Z, fast-forwards `stable` and
-#       opens the GitHub Release (npm dist-tag: latest — npm's vocabulary).
+#       release commit, lands it as the run's own release pull request merged
+#       into `main` (the branch ruleset refuses a direct push by
+#       github-actions[bot] — run 46578305440 — and that route adds no approval
+#       requirement: the rule demands zero approvals), tags vX.Y.Z,
+#       fast-forwards `stable` and opens the GitHub Release (npm dist-tag:
+#       latest — npm's vocabulary).
 #       The publish jobs also point the `canary` dist-tag at that stable
 #       version, so `@canary` never lags behind `@latest` between cuts.
 #       `version` forces the train (D-40-4; the notes are marked "Version
@@ -127,6 +131,19 @@ jobs:
         uses: actions/setup-node@v6.4.0
         with:
           node-version-file: .node-version
+      - name: Setup Bun (one workspace lock at the root — kept in lockstep with CI)
+        uses: oven-sh/setup-bun@v2.2.0
+        with:
+          bun-version: 1.4.0
+      # Issue #723's follow-up made release.mjs an eager importer of the
+      # projection engine and the schema package, so the plan needs the
+      # workspace's node_modules links — never assumed. The schema dist the
+      # exports map points at is build output a fresh checkout does not carry,
+      # so it is built here too.
+      - name: Install the workspace (the plan resolves workspace imports)
+        run: bun install
+      - name: Build the schema dist (install does not emit untouched build output)
+        run: bun run --cwd packages/agentic-workflow-schema build
 
       - name: Stable suggestion (the train version from the accumulated changesets)
         env:
@@ -185,7 +202,8 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && inputs.mode == 'cut' && inputs.channel == 'stable'
     runs-on: ubuntu-latest
     permissions:
-      contents: write # the release commit, the tags, the stable branch, the release
+      contents: write # the release commit, its PR, the tags, the stable branch, the release
+      pull-requests: write # the release commit lands through a PR — a direct push to main is rejected by the ruleset
       actions: write # the dispatch that publishes what this run just committed
     steps:
       - name: Checkout (full history — the base is the last stable v-tag)
@@ -200,6 +218,19 @@ jobs:
         uses: oven-sh/setup-bun@v2.2.0
         with:
           bun-version: 1.4.0
+
+      # Issue #723's follow-up made release.mjs an eager importer of the
+      # projection engine and the schema package, and apply runs before the
+      # refresh step below — so the workspace must be installed before apply.
+      # A cut without node_modules failed with ERR_MODULE_NOT_FOUND (run
+      # 46452216441). The dist/ the schema exports map points at is build
+      # output a fresh checkout does not carry, so it is built too. The
+      # refresh step then re-installs AT the moved versions — this one only
+      # provides the import readiness.
+      - name: Install the workspace (apply imports the projection engine and the schema)
+        run: bun install
+      - name: Build the schema dist (install does not emit untouched build output)
+        run: bun run --cwd packages/agentic-workflow-schema build
 
       - name: Apply the train (versions + pins + changelog rows)
         env:
@@ -236,8 +267,29 @@ jobs:
           git commit -m "chore(release): cut the version train"
           echo "VERSION=$(node -p "require('./packages/agentic-workflow-schema/package.json').version")" >> "$GITHUB_ENV"
 
-      - name: Push the release commit
-        run: git push
+      - name: Open and merge the release pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The ruleset on main ("Changes must be made through a pull
+          # request") rejects a direct push by github-actions[bot]: the first
+          # stable cut under it died here (run 46578305440). The route through
+          # a PR adds no identity gate: the rule demands zero approvals and no
+          # last-push approval, so the bot opens its release PR and merges it
+          # (merge — the ruleset's allowed merge method) in the same run.
+          BRANCH="release/train-$(git rev-parse --short HEAD)"
+          git push origin "HEAD:refs/heads/$BRANCH"
+          # A re-dispatch after a partial failure meets the PR already open —
+          # open it only when it does not exist, then merge it either way.
+          gh pr view "$BRANCH" >/dev/null 2>&1 || gh pr create --base main --head "$BRANCH" \
+            --title "chore(release): cut the version train" \
+            --body "The version train applied by release.mjs apply (run ${{ github.run_id }}); release notes land on the v$VERSION tag."
+          gh pr merge "$BRANCH" --merge
+          git pull --ff-only origin main
+          # Cosmetic cleanup: a leftover release branch must not fail a cut
+          # that already published. (The deletion rule protects main only.)
+          git push origin --delete "$BRANCH" \
+            || echo "::warning::the release branch $BRANCH could not be deleted (cosmetic)"
 
       - name: Generate release notes
         run: node scripts/release.mjs release-notes > release-notes.txt
@@ -537,8 +589,15 @@ jobs:
       # reaches `--json-only` fails module resolution.
       - name: Install deps (the gate needs typebox)
         run: bun install --frozen-lockfile
+      # The gate runs through the package's own script — `run-root-suite`'s
+      # per-file runner, which injects the fixture identity the suite contract
+      # prescribes ("a CI runner carries no identity", run 44895748471). The
+      # machine-ledger/telemetry suites commit real fixture repos and a direct
+      # `bun test test/` answered none of them (observed in run 46712738110:
+      # 6 Author-identity-unknown failures red, no stable train published).
+      # Same invocation the cut-prerelease gate runs.
       - name: Test (the gate — never publish red)
-        run: bun test test/
+        run: bun run test
       - name: Skip when the version is already published
         id: version
         run: node "$GITHUB_WORKSPACE/scripts/npm-version-gate.mjs" >> "$GITHUB_OUTPUT"

@@ -20,8 +20,8 @@
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@4.10.1
-schema: @gtrabanco/agentic-workflow-schema@4.10.1
+written_by: agentic-workflow@5.0.0
+schema: @gtrabanco/agentic-workflow-schema@5.0.0
 format: unit-doc@2
 grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
 ```
@@ -251,6 +251,22 @@ implements.
 task-spec-link@1
 kind | shape | what it orders
 link | (Implements: S<n>, S<m>, …) | the requirements this task delivers; metadata, never task text
+```
+
+The citation-closure grammar (`citation-closure@1`): the two cells the closed
+citation set adds beside the link grammar. A scaffold task cites its planned
+consumer on its own `(Planned consumer: <surface, surface…>)` line; every named
+surface resolves against the unit folder's `decisions.md` `residual-promise@1`
+rows, and an unresolved or quarantined one refuses the plan by name. A
+criterion no task serves records its skip on the requirement line as
+`(skip: <reason>)`; the reason must be present — a reasoned skip closes the
+`spec-unlinked` refusal, an empty reason refuses (`spec-skip-unreasoned`).
+
+```text
+citation-closure@1
+kind | shape | what it orders
+planned-consumer-cell | (Planned consumer: <surface, surface…>) | a scaffold task's citation; the named surfaces resolve against the unit folder's decisions.md residual-promise@1 rows, and an unresolved or quarantined surface refuses by name
+requirement-skip-marker | (skip: <reason>) | a criterion served by no task records its skip; the reason must be present — a reasoned skip closes the refusal, an empty reason refuses
 ```
 
 ### Planning evidence

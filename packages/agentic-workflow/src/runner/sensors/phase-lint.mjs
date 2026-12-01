@@ -58,6 +58,7 @@
  */
 
 import fs from "node:fs";
+import path from "node:path";
 import process from "node:process";
 import { createHash } from "node:crypto";
 import { pathToFileURL } from "node:url";
@@ -70,6 +71,11 @@ import {
   openFence,
   closesFence,
 } from "../unit-doc-phases.mjs";
+// The scaffold task's planned-consumer citation resolves through the one
+// `residual-promise@1` parser the classifier owns (feat 745, decision D3) — a
+// shared import, never a second grammar: an unparseable promise block is the
+// same quarantine both readers report.
+import { parsePromises, PROMISE_CONTRACT_ID } from "../../residual-classify/index.mjs";
 
 // Local binding for internal callers.
 const parseUnitDocPhases = _parseUnitDocPhases;
@@ -776,8 +782,17 @@ function lintUnitDocPhase(phase, isLast) {
  * Each finding is `{ id, reason }`, reported as `<id>: <reason>` — the ids are
  * the linter's own vocabulary, not a box number, because these are document
  * rules rather than per-phase boxes.
+ *
+ * The closed citation set (feat 745, decisions D3/D4): a phase may cite its
+ * requirements through `(Implements: …)` or — scaffold work — through a
+ * `(Planned consumer: <surface, …>)` cell resolved against the linted doc's
+ * sibling `decisions.md` `residual-promise@1` rows; a base requirement no phase
+ * implements is suppressed only by a reasoned `(skip: <reason>)` marker, and
+ * an unreasoned one is refused under its own id. `promises` is the sibling
+ * decisions document already parsed by the runner's caller; an absent parse
+ * spends no rows to resolve against, and the refusal names the gap.
  */
-function specByReferenceFindings(text, phases) {
+function specByReferenceFindings(text, phases, promises = { rows: [], quarantined: [] }) {
   const findings = [];
   const specs = parseSpecs(text);
   const log = parseLog(text);
@@ -809,16 +824,29 @@ function specByReferenceFindings(text, phases) {
   }
 
   // Every base requirement is implemented by some phase; a correction id (`S1a`)
-  // narrows or widens one already implemented, so it needs no phase of its own.
+  // narrows or widens one already implemented, so it needs no phase of its own,
+  // and a base requirement carrying a reasoned `(skip: <reason>)` marker
+  // (feat 745, decision D4) is its own written skip — the only suppression of
+  // `spec-unlinked`. An unreasoned marker is refused under its own id: a skip
+  // without a reason is no skip at all.
   const implemented = new Set();
+  const plannedCited = new Set();
   for (const phase of phases) {
     const raw = phase.implements;
+    const planned = phase.plannedConsumer;
+    if (planned !== null && planned !== undefined && planned.trim() !== "") plannedCited.add(phase.number);
     if (raw === null || raw === undefined) {
+      if (plannedCited.has(phase.number)) {
+        // The planned-consumer cell is the task's citation (D3); only its
+        // surfaces must resolve below — never a second `(Implements: …)` demand.
+        continue;
+      }
       findings.push({ id: "task-link-missing", reason: `P${phase.number} links no requirement — add \`(Implements: S…)\`` });
       continue;
     }
     const ids = raw.split(",").map((value) => value.trim()).filter(Boolean);
     if (ids.length === 0) {
+      if (plannedCited.has(phase.number)) continue;
       findings.push({ id: "task-link-missing", reason: `P${phase.number} carries an empty \`(Implements: …)\` link` });
       continue;
     }
@@ -836,7 +864,41 @@ function specByReferenceFindings(text, phases) {
   for (const requirement of specs.requirements) {
     if (/[a-z]$/.test(requirement.id)) continue;
     if (!implemented.has(requirement.id)) {
+      const skip = requirement.skip;
+      if (skip !== null && skip !== undefined && skip !== "") continue;
+      if (skip === "") {
+        findings.push({ id: "spec-skip-unreasoned", reason: `${requirement.id} carries a skip marker with no reason` });
+      }
       findings.push({ id: "spec-unlinked", reason: `${requirement.id} is implemented by no phase` });
+    }
+  }
+
+  // The scaffold task's planned-consumer citation (feat 745, decision D3):
+  // each cited surface must appear as a `residual-promise@1` row's surface in
+  // the sibling `decisions.md`. A surface no resolved row carries but a
+  // quarantined row might names that quarantine — a malformed promise record
+  // cannot be proven absent, so the citation refuses there instead of
+  // guessing a resolution out of a broken promise record. The echo is sanitized like
+  // every unit-derived token (F49/F52/F66).
+  for (const phase of phases) {
+    const planned = phase.plannedConsumer;
+    if (planned === null || planned === undefined) continue;
+    for (const named of planned.split(",").map((value) => value.trim()).filter(Boolean)) {
+      const surface = named.replace(/^`(.*)`$/, "$1").trim();
+      if (surface === "") continue;
+      if (promises.rows.some((row) => row.surface === surface)) continue;
+      const quarantine = promises.quarantined[0];
+      if (quarantine !== undefined) {
+        findings.push({
+          id: "planned-consumer-quarantined",
+          reason: `P${phase.number}'s planned consumer \`${sanitizeEcho(surface)}\` resolves to a quarantined \`${PROMISE_CONTRACT_ID}\` row (\`decisions.md:${quarantine.line}\` — ${quarantine.reason})`,
+        });
+      } else {
+        findings.push({
+          id: "planned-consumer-unresolved",
+          reason: `P${phase.number}'s planned consumer \`${sanitizeEcho(surface)}\` matches no \`${PROMISE_CONTRACT_ID}\` row in \`decisions.md\``,
+        });
+      }
     }
   }
 
@@ -851,7 +913,7 @@ function specByReferenceFindings(text, phases) {
 }
 
 /** The full run over a unit doc's bullet phases — same block shape, `6/6` boxes. */
-function lintUnitDocPhases(phases, orphans = [], text = "") {
+function lintUnitDocPhases(phases, orphans = [], text = "", promises = { rows: [], quarantined: [] }) {
   const fingerprints = [];
   const results = [];
   for (const [index, phase] of phases.entries()) {
@@ -884,7 +946,7 @@ function lintUnitDocPhases(phases, orphans = [], text = "") {
   }
   // #308: the re-cut document's own rules, reported before the verdict — they
   // apply to the document, never to one phase, so they are not box findings.
-  for (const finding of specByReferenceFindings(text, phases)) {
+  for (const finding of specByReferenceFindings(text, phases, promises)) {
     blocked = true;
     lines.push(`${finding.id}: ${finding.reason}`);
   }
@@ -894,7 +956,7 @@ function lintUnitDocPhases(phases, orphans = [], text = "") {
 }
 
 /** The full run over one Markdown document. */
-export function lintPlan(text) {
+export function lintPlan(text, promises = { rows: [], quarantined: [] }) {
   const normalized = normalizeTerminators(text);
   const phases = parsePhases(normalized);
   if (phases.length === 0) {
@@ -905,7 +967,7 @@ export function lintPlan(text) {
     if (unitDocPhases.length === 0) {
       return { verdict: "BLOCKED: no-phases", exitCode: 1, lines: ["verdict BLOCKED: no-phases", `fingerprint: ${digest([])}`] };
     }
-    return lintUnitDocPhases(unitDocPhases, orphans, normalized);
+    return lintUnitDocPhases(unitDocPhases, orphans, normalized, promises);
   }
 
   for (const phase of phases) {
@@ -968,6 +1030,25 @@ export function lintPlan(text) {
   return { verdict: blocked ? "BLOCKED: lint-blocked" : "PASS", exitCode: blocked ? 1 : 0, lines };
 }
 
+/**
+ * The scaffold citation's sibling read (feat 745, decision D3): the
+ * `decisions.md` at the linted doc's own directory, parsed by the shared
+ * `residual-promise@1` parser. An absent sibling simply spends no rows to
+ * resolve against — the refusal is the named gap, never a silent pass.
+ */
+const SIBLING_DECISIONS = "decisions.md";
+
+/** Parse the linted doc's sibling decisions; empty sets when there is none. */
+function siblingPromises(file) {
+  let text;
+  try {
+    text = fs.readFileSync(path.join(path.dirname(file), SIBLING_DECISIONS), "utf8");
+  } catch {
+    return { rows: [], quarantined: [] };
+  }
+  return parsePromises(text);
+}
+
 function digest(fingerprints) {
   return createHash("sha256").update(fingerprints.join("\n")).digest("hex");
 }
@@ -988,7 +1069,7 @@ function main(argv) {
     const code = error && error.code === "ENOENT" ? "missing-plan" : "unparseable";
     return { verdict: `BLOCKED: ${code}`, exitCode: 1, lines: [`verdict BLOCKED: ${code}`, `fingerprint: ${digest([])}`] };
   }
-  return lintPlan(text);
+  return lintPlan(text, siblingPromises(file));
 }
 
 /**

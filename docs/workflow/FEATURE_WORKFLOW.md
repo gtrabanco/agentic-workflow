@@ -135,8 +135,10 @@ Versioning is a **deterministic pipeline**, not per-PR hand bookkeeping:
 3. **At release time** — launch **`publish.yml`** with `mode: cut`:
    `channel: stable` applies the train (all package.json versions + the exact
    local pins, CHANGELOG rows from the changeset bodies, the skills' stamped
-   `version:` lines, lockfiles), pushes
-   ONE release commit, tags `vX.Y.Z`, fast-forwards `stable`, opens the
+   `version:` lines, lockfiles), lands ONE
+   release commit through its own release pull request merged into `main` (the
+   branch ruleset refuses a direct push by the bot; that route adds no approval
+   requirement), tags `vX.Y.Z`, fast-forwards `stable`, opens the
    GitHub Release, and the push fires the publish jobs (schema → crate → pi)
    that publish npm (dist-tag `latest`). `channel: canary` instead publishes
    only the declared packages under the canary dist-tag: it installs the

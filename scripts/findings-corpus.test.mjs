@@ -262,6 +262,14 @@ test("harvest: the real tree yields the counts the planning ledger froze", () =>
   // `foldAnnotated` 229 hold (re-measured at this head); the exact-equal
   // shape stays, the corpus grew by genuinely recorded rows, never a
   // relaxation.
+  //
+  // The 2026-11-30 unit-745 settle re-pin (pre-push gate of unit 745's
+  // delivery leg, same maintenance as the re-pins above): leg 6's R1
+  // coherence-review mark appended its `R1` receipt to
+  // `docs/features/745-lane-scope-guards/SPEC.md` after the freeze, so
+  // `reviewMarks` measures 196 at this head; `findings` 1193 (no open row
+  // came from the review), `legacyLedgers` 56 and `foldAnnotated` 229 hold
+  // (re-measured). The exact-equal shape stays.
 
   // The 2026-11-30 release-settle re-pin of unit 757 (its own branch:
   // `feat/757-flow-bootstrap-from-issue`): the coherence-review record
@@ -290,10 +298,20 @@ test("harvest: the real tree yields the counts the planning ledger froze", () =>
   // rows F1–F3 re-verified gone; the table stays empty) — and `legacyLedgers`
   // 56 / `foldAnnotated` 229 hold (re-measured at this head). The pin's
   // designed maintenance with its provenance, never a relaxation.
+  // The 2026-12-01 integration re-pin (unit 757's release step): after
+  // `origin/main` integrated into `feat/757-flow-bootstrap-from-issue`, the
+  // merged tree measures `findings` 1193, `reviewMarks` 200, `legacyLedgers`
+  // 56 and `foldAnnotated` 229, re-measured with `bun scripts/findings-corpus.mjs`
+  // at this head. Both sides settle `findings` at 1193, so the join admits no
+  // open row; `reviewMarks` reads the union of the two sides' recorded marks —
+  // this branch's relay legs' `R1`–`R4` and the marks `main`'s own merged
+  // units recorded since the merge base (`199` and `196` were the parents' own
+  // readings, never the merged tree's). The exact-equal shape stays; this is
+  // the pin's designed maintenance with its provenance, never a relaxation.
   assert.equal(corpus.findings.length, 1193, "every finding row in either carrier is in the corpus");
   assert.equal(corpus.legacyLedgers, 56);
   assert.equal(corpus.foldAnnotated, 229);
-  assert.equal(corpus.reviewMarks, 199);
+  assert.equal(corpus.reviewMarks, 200);
   assert.ok(corpus.units.length >= 171);
   assert.deepEqual(corpus.unparsable, []);
   assert.ok(corpus.findings.every((row) => row.provenance.includes(":") && row.digest.length === 12));
