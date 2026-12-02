@@ -239,17 +239,19 @@ is run in full by the root gate (P4). The four suites that carry the weight:
   **Repaired here** by running the emitter (the renderer owns the file, and the
   gate's `docs-generated-projection` step is green at G1). **does-not-affect**
   the pins.
-- **`scripts/workflow-doctor.test.mjs:458-459` asserts the crate's version as a
-  literal** (`"5.0.0"` for both `runner.pin` and `runner.version`), so the 5.0.1
-  cut turned the root suite red for every branch: the battery case fails
+- **`scripts/workflow-doctor.test.mjs:458-459` asserted the crate's version as
+  a literal** (`"5.0.0"` for both `runner.pin` and `runner.version`), so the
+  5.0.1 cut turned the root suite red for every branch: the battery case fails
   identically at the base commit `fd5985cc9` in a clean `/tmp` worktree (E21,
   `'5.0.1' !== '5.0.0'`). This is the exact defect class the 4.10.0 changelog
   records for `release-contract.test.mjs` — a typed number pins today's value
-  and blocks every unified-train cut — and the repair is a test edit (assert
-  against the value the resolver reads from the crate's own manifest), which is
-  a distinct unit: `IR3` forbids this unit treating a red suite as its own
-  licence to rewrite an assertion. **does-not-affect** the four pins; it
-  **blocks** the branch's green gate and is reported in the handoff.
+  and blocks every unified-train cut. **Repaired here** at P4 (`10c68598b`,
+  disclosed in the PR): both assertions now read the crate's own manifest
+  (`CRATE_VERSION`) instead of typing a value — the assertion's obligation is
+  unchanged, not weakened, and `main` repaired the same literal the same way
+  independently (`7232a1dad`, #786) — `rg -c '5\.0\.0'
+  scripts/workflow-doctor.test.mjs` matches 0 and the gate is green at head
+  (G2/G3/G4, E25). **does-not-affect** the four pins.
 - **`.agentic-workflow/journal/` carried two committed fragments the carrier
   lint refused** — `20261201T195334Z-main-narrative-01a224cd-…` and
   `20261201T195339Z-main-narrative-01a22d1c-…` were "not a newline-terminated
@@ -280,9 +282,18 @@ is run in full by the root gate (P4). The four suites that carry the weight:
   accepts it in place of a hand bump:
   `bun scripts/lint-changeset.mjs .changeset/777-deps-pin-drift.md` exits 0 and
   `bun scripts/version-parity-gate.mjs --content --base origin/main` exits 0.
-- **AC3 (S6)** — the drift lands only through this unit's own commits: the
-  branch diff is the four pins, the lock, the release intent and this unit's
-  docs — `git diff --stat origin/main...HEAD` names exactly those paths.
+- **AC3 (S6)** — the drift lands only through this unit's own commits: `git log
+  origin/main..HEAD -- packages/pi-agentic-workflow/package.json
+  packages/pi-nan-agentic-workflow/package.json` names exactly one commit
+  (`d5278181f`), and `git diff --name-only origin/main...HEAD` names exactly
+  the thirteen paths this change declares — the four pins (both manifests),
+  `bun.lock`, the release intent `.changeset/777-deps-pin-drift.md`, this unit's
+  docs (`docs/fix/777-deps-pin-drift-combined/SPEC.md`, `docs/ROADMAP.md`,
+  `docs/generated/units.md`, both `.agentic-workflow/journal/` session
+  fragments), the two disclosed pre-existing repairs (`AGENTS.md`,
+  `scripts/workflow-doctor.test.mjs`) and the
+  `.pi-web/relays/758-flow-loop-semantics/` pair whose identical commits
+  `main` now carries tip-identically — nothing outside that set (E25).
 - **AC4 (S7)** — each window is read and its record separates what matters from
   what does not: the release intent names, per dependency, the files that moved
   and why the consuming surface does not reach them (`@types/node`: 9 changed,
@@ -339,7 +350,7 @@ One row per Engineering claim (column order and vocabularies owned by
 | PE-010 | repository | the only `yaml` consumer in the tree is one test that calls `parse()` on a skill's frontmatter; no recursive `<<` merge key and no multi-line flow scalar appears in the parsed corpus | `rg -n 'from "yaml"' packages/` → 1 hit (`test/argument-hint-frontmatter.test.mjs:22`); `rg -c '<<:' skills/` → 0 | current | O9 |
 | PE-011 | tool-behaviour | `@gtrabanco/pi-nan-provider` 1.6.1→1.7.2 does not move any recorded capability cell: 37→38 files, 0 removed, 1 added (`src/http-attempts.ts`), 13 changed, and `src/model-facts.ts` + `src/model-facts-core.ts` are byte-identical, so the exported `NAN_MODEL_FACTS` is unchanged | npm tarball diff 1.6.1 vs 1.7.2 (E10); the generator's `--check` in a fixture at 1.7.2 → `immaterial`, exit 0 (E6) | current | O10, O13 |
 | PE-012 | tool-behaviour | the provider's generated catalog moved one cell this preset does not record (`open_weights` `false`→`true`, `limit.input` `983010`→`983040`) and nothing the record reads (`limit.context` unchanged at 1048576) | `scripts/models.generated.ts` diff 1.6.1 vs 1.7.2 (E10) | current | O13 |
-| PE-013 | tool-behaviour | the lock regeneration's shape is measured, not guessed: the fixture answered 65 diff lines (`bun install --lockfile-only`) covering the four importer lines, the three package entries, and one new nested `@earendil-works/pi-coding-agent/yaml` pin | `mktemp -d` mirror of the root manifest, the four package manifests and `bun.lock` (E5) | current | O6 |
+| PE-013 | tool-behaviour | the lock regeneration's shape is measured, not guessed: the fixture answered 65 diff lines (`bun install --lockfile-only`) covering the four pin importer lines, the three package entries, one new nested `@earendil-works/pi-coding-agent/yaml` pin and the pre-existing stale importer spec repair (E5) | `mktemp -d` mirror of the root manifest, the four package manifests and `bun.lock` (E5) | current | O6 |
 | PE-014 | environment | the toolchain is complete in this worktree: bun `1.4.6-canary.1`, node `v26.13.0`, npm on `PATH`; the workspace installs and both package suites run | `bun install` at the root; E3, E4 | current | O6, O11 |
 
 ### Obligations
@@ -356,7 +367,7 @@ required failure state (shape owned by
 | O4 | S4 | the NaN preset's `@types/node` pin never lags the registry's latest release | P1 | P2 | execute-phase | `rg -c '"@types/node": "26.6.11"' packages/pi-nan-agentic-workflow/package.json` matches 1 | the E line quoting the run | verified |
 | O5 | S5 | the release intent declares **both** packages and the content half accepts it in place of a hand version bump | P1 | P3 | execute-phase | `bun scripts/lint-changeset.mjs .changeset/777-deps-pin-drift.md` exits 0 and `bun scripts/version-parity-gate.mjs --content --base origin/main` exits 0 | the two E lines with their verdicts | verified |
 | O6 | S8 | the workspace lock resolves exactly the four pinned artifacts and stays installable frozen | P1 | P2 | execute-phase | `bun install --frozen-lockfile` exits 0 at the root and `rg -c '@gtrabanco/pi-nan-provider@1\.7\.2' bun.lock` matches 1 | the E line with both results | verified |
-| O7 | S6 | the bump arrives only as this unit's deliberate work — no schedule, hook or unrelated commit touches a pin | P1 | P2 | execute-phase | `git diff --stat origin/main...HEAD` names only the four pins, `bun.lock`, the changeset and this unit's docs | the stat listed in the Log's P line | verified |
+| O7 | S6 | the bump arrives only as this unit's deliberate work — no schedule, hook or unrelated commit touches a pin | P1 | P2 | execute-phase | `git log origin/main..HEAD -- packages/pi-agentic-workflow/package.json packages/pi-nan-agentic-workflow/package.json` matches `d5278181f` only and `git diff --name-only origin/main...HEAD` names exactly the thirteen paths AC3 declares | the E25 line quoting both runs | verified |
 | O8 | S7 | the `@types/node` window is read and its record separates what mattered from what did not | P1 | P3 | execute-phase | `rg -c '26\.6\.11' .changeset/777-deps-pin-drift.md` matches at least 1 while the body states the 7 widened `.d.ts` files and the compile-time-only reach | the E line quoting the changeset body's window section | verified |
 | O9 | S7 | the `yaml` window is read and its record names the two parser internals the single consumer does not reach | P1 | P3 | execute-phase | `rg -c 'resolve-flow-scalar|Alias\.js' .changeset/777-deps-pin-drift.md` matches at least 1 | the same E line | verified |
 | O10 | S7 | the `@gtrabanco/pi-nan-provider` window is read and its record names the exported facts' byte-identity | P1 | P3 | execute-phase | `rg -c 'model-facts|http-attempts' .changeset/777-deps-pin-drift.md` matches at least 1 | the same E line | verified |
@@ -481,6 +492,8 @@ findings this unit owns.
 - **D3** — 2026-12-02, the carrier blocker D2 dissolved on `main` while this branch waited: `#787` terminated the two truncated fragments and added a carrier check to every PR, and `#788` aggregated 2026-W49 and consumed them. Merging `origin/main` into the branch (shared-doc drivers resolved `docs/generated/units.md` and `docs/ROADMAP.md`; the projection re-rendered by its emitter) left `journal aggregate --check` at `{"ok":true,"checked":2,"refusals":[]}`, so the last push needed no hatch at all.
 - **G3** — 2026-12-02, `bun scripts/local-gate.mjs --no-bail --jobs auto` with this session's embedding variables stripped · **PASS — 21 step(s) in 531s**: every step, `journal-carrier-check` and both crate suites included.
 - **G4** — 2026-12-02, the pre-push hook's own run on the final push · **PASS — 19 step(s) in 589s**, exit 0, no hatch — the gate that judged this change is the repository's own, green, in the foreground.
+- **D4** — 2026-12-02, decision (the correction's shape for the 2026-12-02 `EXTERNAL VERIFY` receipt's B1, [`external-verify.md`](external-verify.md)): **enumerate, never move.** The four out-of-set paths stay in the branch — `AGENTS.md`'s repin and `scripts/workflow-doctor.test.mjs`'s repair are this branch's disclosed pre-existing work, and the `.pi-web/relays/758-flow-loop-semantics/` pair's identical commits `main` already carries tip-identically (`7f30fa1d3`, `27f8e2986`); moving commits off a published branch is an owner-only history rewrite (`IR2`). AC3 and O7 therefore declare the real thirteen-path set, with `git log origin/main..HEAD -- <both manifests> → d5278181f only` as the pin-touching invariant S6 actually asserts, and O7's required evidence moves from a stat no Log line ever carried to E25.
+- **E25** — 2026-12-02, the correction batch against that receipt (blockers B1/B2, plus the S3 sweep's second-generation instance), RED→GREEN in the foreground. RED: `git diff --name-only origin/main...HEAD` minus the pre-correction AC3/O7 claim set → `AGENTS.md`, `scripts/workflow-doctor.test.mjs`, both `.pi-web/relays/758-flow-loop-semantics/` files; `rg -c '5\.0\.0' scripts/workflow-doctor.test.mjs` → 0 while the issue-5 bullet still asserted the literal and a blocked gate. GREEN after the batch: `git log origin/main..HEAD -- packages/pi-agentic-workflow/package.json packages/pi-nan-agentic-workflow/package.json` → `d5278181f` only; `git diff --name-only origin/main...HEAD` ↔ the thirteen paths AC3 now declares → 13 = 13, both directions empty; `rg "blocks.*the branch's green gate|a distinct unit" SPEC.md` → 0; `phase-lint` → `verdict PASS` with the byte-identical overall fingerprint `b2a7dc6eda2f…`; `docs-generate --check` → `3 checked · 0 stale · verdict PASS`; `roadmap-settle` → `PASS, violations: 0`. Sweep note: E11's compressed class-list omits the disclosed stale importer line — its numbers (10+/8−) and its cited shape (E5, which lists the repair) are correct, so the run receipt stays as written; the two assertive enumerations (PE-013, the Regression row) were corrected in the same batch.
 
 ## Next
 
@@ -520,6 +533,6 @@ none — independent.
 | Both packages still typecheck against `@types/node` 26.6.11 | each package's `bun run test` runs `tsc` first (O11) |
 | The preset's recorded capability artifact is unchanged by the provider bump | `bun run check:model-facts` answers `immaterial` and the file is byte-identical (O13) |
 | A fresh checkout stays installable from the committed lock | `bun install --frozen-lockfile` at the repo root exits 0 (O6) |
-| The pins this unit does not touch keep their resolutions | the lock diff names only the four pins, their entries and one nested `yaml` pin (PE-013) |
+| The pins this unit does not touch keep their resolutions | the lock diff names only the four pins, their entries, one nested `yaml` pin and the disclosed stale importer spec repair (E5, PE-013) |
 | The release train still reads both packages' intent | `bun scripts/release.mjs plan` resolves with the new changeset (O5) |
 | The scheduled watch and the PR gate still agree on what they check | `bun scripts/pin-watch.mjs --check` exits 0 and `bun scripts/version-parity-gate.mjs --pins` exits 0 (O1–O4) |
