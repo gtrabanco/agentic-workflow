@@ -305,9 +305,26 @@ verified (or evidenced `n/a`) before the unit ships.
 
 ## Triaged steps
 
-> Paste the `## Triaged steps` block from `runner unit-route --triage <slug>`
-> here verbatim. This block is the machine's authoritative step list; the lane
-> never re-derives or reorders it (owner: `skills/unit-lane/SKILL.md` §Turn contract).
+> Machine block, pasted verbatim from `runner unit-route --triage 766-flow-loop-semantics` (2026-12-02). This block is the machine's authoritative step list; the lane never re-derives or reorders it (owner: `skills/unit-lane/SKILL.md` §Turn contract).
+
+```text
+TRIAGE — 766-flow-loop-semantics (feature)
+Steps: research, design, plan, implement, tests, evidence, review, docs, release
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap, release: strong
+Skipped: none
+Budget: strong
+Fused: design + plan — one investigate→orient→ask→decide pass, carriers separated (activity-fusion@1)
+relay: bootstrap-needed — no packet at .pi-web/relays/766-flow-loop-semantics
+relay-seam: ask (relay.seam; absent = ask) — the question stays open
+relay-next: create .pi-web/relays/766-flow-loop-semantics/ (charter → docs/features/766-flow-loop-semantics/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 766-flow-loop-semantics P1` · STOP for the answer · on "relay" set `State: Active` in .pi-web/relays/766-flow-loop-semantics/status.md then dispatch_relay(packet: ".pi-web/relays/766-flow-loop-semantics", leg: "1") as the final action · legs: 7 = 6 phases + 1 coherence review
+```
+
+Owner answer to the `relay-seam` ask (recorded in the unit's own turn, not
+persisted as a standing preference): **relay legs**, and no
+plan-confirmation re-ask — the owner typed both in the session before triage
+(this is the contextual approval the elicitation layer binds against the
+preceding proposal). The packet is bootstrapped at the close-out of the lane's
+planning steps.
 
 ## Findings
 
@@ -361,10 +378,11 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **E3** — 2026-12-02, `runner scaffold-contract check docs/features/_TEMPLATE/SPEC.md` · exit 0 · `SCAFFOLD OK` (both template surfaces MATCH).
 - **E4** — 2026-12-02, `runner memory probe` · exit 0 · `MEMORY PROBE — degraded` (`session-ambiguity`: ambiguous_active_runtime_sessions 1 finding, sync_target_closed_space 20 findings; the four other checks ok). Degradation recorded once per the memory protocol; the unit keeps working.
 - **E5** — 2026-12-02, `mem_save topic_key=unit/766-flow-loop-semantics/doc project=agentic-workflow` · observation id 2862 · unit-start boundary save (goal, S-requirements, materials, learned).
+- **E6** — 2026-12-02, `runner unit-route --triage 766-flow-loop-semantics` · exit 0 · block pasted verbatim under `## Triaged steps` (9 steps, none skipped, fused design+plan, relay bootstrap-needed; the owner's session answer — relay legs, no plan re-ask — is recorded beside the block). Commit c8810c158 carries doc+pre-spec.
 
 ## Next
 
-Run triage: `runner unit-route --triage 766-flow-loop-semantics`, paste its block verbatim under `## Triaged steps`.
+The lane's research step (cheap, inline): read the closed decision #758 plus the 758 unit's analysis, and record the design evidence the fused design+plan pass consumes.
 
 ## References
 
