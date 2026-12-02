@@ -133,6 +133,7 @@ file | tier | depth | evidence
 .github/PULL_REQUEST_TEMPLATE.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 .github/workflows/agentic-workflow-journal.yml | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 .github/workflows/delivery-conditions.yml | 2-rarely | full | read end-to-end (issue #704): the weekly schedule, the two read scopes (`contents`, `issues`), the schema build, the summary write and the un-masked exit
+.github/workflows/journal-carrier.yml | 2-rarely | full | read end-to-end (issue #783): the `pull_request` paths filter over the carrier, the argv derived from the gate's step table, the two declared prerequisites and the un-masked exit
 .github/workflows/pin-watch.yml | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 .github/workflows/publish.yml | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 .github/workflows/root-suite.yml | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
