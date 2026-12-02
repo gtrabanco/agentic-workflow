@@ -1,0 +1,76 @@
+# The journal fragment carrier's PR-time shape check (issue #783 S2).
+#
+# Until this workflow, the only machine gate over fragment *shape* was the local
+# gate's `journal-carrier-check` step, which rides the pre-push hook. Two
+# fragments with no trailing newline reached `main` in `91b0c141f` (a commit made
+# where the hook was not armed), and the weekly `journal-aggregate` run then
+# refused the whole batch fail-closed: the shape gate was red on `main` and
+# nothing on the forge had looked. A gate that depends on one laptop's hook is a
+# gate the repository does not have.
+#
+# So the carrier is checked on every pull request whose diff touches it. The
+# command is not written here: it is the argv the local gate's
+# `journal-carrier-check` step declares (`scripts/local-gate.mjs` STEPS), and
+# `scripts/journal-carrier-ci.test.mjs` fails when the two drift — two copies of
+# one grammar is the split the journal's own contract forbids.
+#
+# Deliberately NOT a required status check: a `paths`-filtered workflow leaves
+# its check `pending` on a pull request that touches nothing in the carrier, so
+# a required one would block every unrelated PR. Making it required is a
+# forge-side decision, and it needs the filter relaxed first.
+#
+# The verdict is the command's exit code (0 conforming, 2 a refusal naming every
+# fault) — never masked here — and the refusal block lands in the run summary so
+# a red run explains itself without opening the log.
+
+name: journal-carrier
+
+on:
+  pull_request:
+    paths:
+      - ".agentic-workflow/journal/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: journal-carrier-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  carrier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.0
+        with:
+          fetch-depth: 1
+
+      - name: Setup Node
+        uses: actions/setup-node@v6.4.0
+        with:
+          node-version-file: .node-version
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2.2.0
+        with:
+          # Lockstep with the other workflows: 1.4.0 writes lockfile version 2.
+          bun-version: 1.4.0
+
+      - name: Install workspace
+        run: bun install --frozen-lockfile
+
+      # The crate imports @gtrabanco/agentic-workflow-schema, whose main points at
+      # the gitignored dist/. The gate declares both prerequisites as dependency
+      # edges of `journal-carrier-check` (DEPS); the suite reads them from there.
+      - name: Build the schema package
+        run: bun run --cwd packages/agentic-workflow-schema build
+
+      # `--check` is validate-only: it writes nothing and needs no ambient CI
+      # flag (unlike the aggregation run, which is CI-only by contract). A
+      # non-conforming carrier exits 2 and prints one line per fault.
+      - name: Check the fragment carrier
+        run: |
+          set -o pipefail
+          bun packages/agentic-workflow/bin/agentic-workflow.mjs journal aggregate --check 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
