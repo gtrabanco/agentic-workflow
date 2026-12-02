@@ -90,11 +90,39 @@ test("cut + stable applies the train, adds one commit, tags and releases — nev
   assert.match(block, /gh pr merge "\$BRANCH" --merge/, "the bot merges its own release PR in the same run (the rule demands zero approvals, no identity gate)");
   assert.doesNotMatch(block, /git push\s*$/, "no bare push to the protected default branch");
   assert.match(block, /refs\/heads\/stable/);
-  assert.match(block, /release\.mjs release-notes > release-notes\.txt/,
-    "the release body is the custom-rendered changesets, not GitHub's diff notes");
-  assert.doesNotMatch(block, /--generate-notes/, "no generated diff notes: the renderer owns the body");
-  assert.match(block, /gh release create "v\$VERSION" --title "v\$VERSION" --notes-file release-notes\.txt/);
+  assert.match(block, /gh release create "v\$VERSION"[^\n]*--generate-notes/, "the release body is GitHub's, generated from the merged pulls");
   assert.doesNotMatch(block, /npm publish/, "the push fires the publish jobs, this job never touches npm");
+});
+
+// Run 46745895533 (2026-12-01): the cut applied the train, committed it,
+// merged its release PR — and then died in "Generate release notes" because
+// `release-notes` re-resolved the plan against a HEAD whose changesets apply had
+// already consumed, so it promoted the canary base 5.0.0 into a collision with
+// the existing v5.0.0 tag. The fix is not a better re-derivation: no step may
+// re-plan after the train was applied. GitHub generates the body instead.
+test("the cut never re-derives the plan after the train was applied (run 46745895533)", () => {
+  const block = jobBlock(read(PUBLISH), "cut");
+  assert.doesNotMatch(block, /release\.mjs release-notes/, "a second plan after apply is what killed the cut");
+  assert.doesNotMatch(block, /--notes-file/, "no rendered body file: there is no renderer left to run");
+  const commit = block.indexOf("- name: Commit the release");
+  const release = block.indexOf("- name: Tag, fast-forward stable, open the release");
+  assert.ok(commit !== -1 && release !== -1, "the commit and release steps exist");
+  assert.ok(commit < release, "the release names the version the commit step recorded");
+  const releaseStep = block.slice(release);
+  assert.match(releaseStep, /v\$VERSION/, "the release reads $VERSION from the commit step instead of planning again");
+  assert.doesNotMatch(releaseStep, /release\.mjs/, "no script re-resolves the version at release time");
+});
+
+// The changeset bodies are the intent the train applies. They are not the
+// release body any more, but they must not disappear from the run: the release
+// PR is where a reader finds what the cut carried.
+test("the cut hands the changeset intent to its release PR", () => {
+  const block = jobBlock(read(PUBLISH), "cut");
+  assert.match(block, /--body-file/, "the PR body is a file, never interpolated data on the command line");
+  const apply = block.indexOf("- name: Apply the train");
+  const capture = block.indexOf(".changeset");
+  assert.ok(apply !== -1 && capture !== -1, "the capture step exists");
+  assert.ok(capture < block.indexOf("release.mjs apply"), "the changesets are captured before apply consumes them");
 });
 
 test("cut + canary publishes the declared packages at the canary version, gated and tagged", () => {
@@ -232,21 +260,35 @@ test("the canary promotion is gated on the publish decision", () => {
   }
 });
 
-// The canary release body is the rendered changesets (release.mjs
-// release-notes), uploaded with the pre-release — never GitHub's diff notes.
-test("cut + canary opens the GitHub pre-release with the rendered notes", () => {
+// The canary release body is GitHub's too: same rule as the stable cut, one
+// renderer removed for both channels. A pre-release is still recorded, and its
+// notes name the pulls between the previous release and this tag.
+test("cut + canary opens the GitHub pre-release with generated notes", () => {
   const block = jobBlock(read(PUBLISH), "cut-prerelease");
-  assert.match(block, /gh release create "v\$V" --prerelease --verify-tag --title "v\$V" --notes-file release-notes\.txt/);
-  assert.match(block, /release\.mjs release-notes/);
-  // Run 43999980103: the step rendered the DEFAULT (stable) body for a canary
-  // cut — and a canary never consumes changesets, so that backlog render grows
-  // unbounded until GitHub refuses the body (HTTP 422, cap 125,000 chars). The
-  // canary cut renders the canary body: the prerelease header, the channel's
-  // install block, and the carried/news split the stable render has no use for.
-  assert.match(block, /release-notes --channel "\$CHANNEL" --date "\$CUT_DATE"/, "the canary cut renders the canary body, pinned to the same cut date the plan and the stage read");
-  assert.doesNotMatch(block, /--generate-notes/);
+  assert.match(block, /gh release create "v\$V"[^\n]*--prerelease[^\n]*--generate-notes/);
+  assert.doesNotMatch(block, /release\.mjs release-notes/, "the renderer is gone from both channels");
+  assert.doesNotMatch(block, /--notes-file/);
   const create = block.indexOf("gh release create");
   assert.ok(create !== -1, "opens the pre-release");
+});
+
+// Run 46754848784 (2026-12-01): a canary cut ran after the stable train had
+// consumed every changeset, so `publish-plan` emitted zero rows — and the
+// availability wait, gated on `hashFiles(...)` (an existing-but-empty file has a
+// hash), failed the job with a usage error. An empty cut is a legitimate state:
+// it publishes nothing, waits for nothing, tags nothing, and reports green.
+test("an empty canary cut is a no-op, never a failure (run 46754848784)", () => {
+  const block = jobBlock(read(PUBLISH), "cut-prerelease");
+  const waitStep = block.slice(block.indexOf("- name: Wait for npm tarball availability"));
+  assert.ok(waitStep.length > 0, "the wait step exists");
+  assert.doesNotMatch(
+    waitStep.slice(0, 200),
+    /hashFiles\(/,
+    "hashFiles() cannot tell an empty plan from an absent one — that gate is what failed the job",
+  );
+  const recordStep = block.slice(block.indexOf("- name: Record the cut as a tag and a GitHub pre-release"));
+  assert.match(recordStep.slice(0, 400), /-s publish-plan\.tsv|-s \"\$PLAN\"/, "the tag step tests the plan for CONTENT, not existence");
+  assert.match(recordStep.slice(0, 600), /nothing declared/, "the empty cut says so instead of failing");
 });
 
 // The 2026-11-09 canary (run 42638128017): `npm publish` succeeded, but the
@@ -362,14 +404,17 @@ test("the pi job keeps its mutation and tarball gates (the #164 publish-time gua
   assert.match(block, /Tarball carries the skill bundle/);
 });
 
-// The workflow renders the release body itself (release.mjs release-notes —
-// the changesets, grouped and headed) and uploads it with --notes-file;
-// GitHub's diff-generated "What's Changed" is gone.
-test("the cut job renders the release body from the changesets", () => {
-  const cut = jobBlock(read(PUBLISH), "cut");
-  assert.match(cut, /node scripts\/release\.mjs release-notes > release-notes\.txt/);
-  assert.doesNotMatch(cut, /release-notes --channel/);
-  assert.doesNotMatch(cut, /--generate-notes/);
+// Owner decision 2026-12-02: one body source for both channels — GitHub's
+// generated notes. No script renders a release body any more.
+test("no workflow step renders a release body", () => {
+  const text = read(PUBLISH);
+  assert.doesNotMatch(text, /release-notes/, "the renderer mode is gone from the workflow");
+  assert.doesNotMatch(text, /--notes-file/, "no rendered body file survives");
+  assert.equal(
+    [...text.matchAll(/--generate-notes/g)].length,
+    2,
+    "both channels ask GitHub: the stable release and the canary pre-release",
+  );
 });
 
 // Least privilege: the workflow baseline is contents: read and each job

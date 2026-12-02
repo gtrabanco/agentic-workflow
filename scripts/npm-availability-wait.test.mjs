@@ -499,6 +499,35 @@ test("main: a fatal (malformed dist) exits non-zero and names the package", asyn
   assert.equal(clock.now(), 0, "the fatal is immediate: no polling budget was spent");
 });
 
+test("main: an empty plan is a no-op, not a usage error (run 46754848784)", async () => {
+  // A canary cut with no pending changesets is a legitimate state: the stable
+  // train consumed the intent, so `publish-plan` emits zero rows. The cut must
+  // report green with nothing to wait for instead of failing the job on a
+  // plan that is empty rather than absent.
+  const { main } = await import("./npm-availability-wait.mjs");
+  const err = [];
+  let probed = 0;
+  const deps = {
+    fetchImpl: async () => {
+      probed += 1;
+      return response({ status: 404 });
+    },
+    sleepImpl: async () => {},
+    now: () => 0,
+    writeErr: (line) => err.push(line),
+    writeOut: () => {},
+  };
+  const plan = path.join(tempRoot("npm-availability-wait-"), "publish-plan.tsv");
+  fs.writeFileSync(plan, "");
+  assert.equal(await main(["--plan", plan], deps), 0, "an empty plan publishes nothing, so there is nothing to wait for");
+  assert.equal(probed, 0, "no registry call is made for an empty plan");
+  assert.ok(err.some((line) => line.includes("nothing to wait for")), "the no-op says so on stderr instead of passing silently");
+
+  // A header-only or blank-line plan parses the same way: still a no-op.
+  fs.writeFileSync(plan, "\n\n");
+  assert.equal(await main(["--plan", plan], deps), 0);
+});
+
 test("main: usage errors exit 2 (no input, bad duration, unreadable plan)", async () => {
   const { main } = await import("./npm-availability-wait.mjs");
   const err = [];
