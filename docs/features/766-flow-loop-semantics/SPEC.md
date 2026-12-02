@@ -433,6 +433,8 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **E9** — 2026-12-02, docs-generate slug collision caught at plan time (758's hand-owned Worklist summary rewritten by this unit's emit; corrupted output git-reverted, never committed) — filed upstream as [#790](https://github.com/gtrabanco/agentic-workflow/issues/790), `blocked-by` #790 declared natively on #766, finding F1 persisted. Scope decision D8: not fixed in-scope.
 - **G1** — 2026-12-02, `runner phase-lint docs/features/766-flow-loop-semantics/SPEC.md` · exit 0 · `verdict PASS` — P1–P6 all `(6/6)`; doc fingerprint `0d3c0ba5ac9557b102a550f28bfda9681a6c57b76a05b51469dafb89a4931d18`.
 - **G2** — 2026-12-02, `runner pre-execution-snapshot build --stage spec --unit 766-flow-loop-semantics` · exit 0 · digest `7ebb7d26ba08e257120f0500faf93f66f15d9152fb2fadf4e2efd5b745fcd4e9`; `--stage plan --parent <spec>` · exit 0 · digest `596c10bc4372a0525275b2663c3da2a2cb34a185c01d43c4dc77d8ae1161d0ad` (spec+decisions+ledgers+tasks bound).
+- **E10** — 2026-12-02 (leg 1, P1), `bun test packages/pi-agentic-workflow/test/flow-command.test.mjs` — the red-before proof for O10 and the trip cases: 12 pass (every existing case untouched) · 8 fail · 13 pass across the new unchanged-contract pins — the 8 failing ones are the new trip cases, each `spawns` short of the hands it pins (the handler never re-senses). New pins: the AC1 auto-continue trip with one sense per dispatch, the five AC5 bindings on the auto path (explicit `--stop-after plan`, tier-high, decision-required, the needs-input halt as D4's convergence cap, the two error shapes — driver refusal and refused dispatch), the O10 never-loops-silently cap, the D6 door-split pin, and the AC2–AC4 one-stop pins (green by design: they pin today's unchanged contract). The runner side stayed green: `bun test packages/agentic-workflow/test/flow.test.mjs` · 21 pass · 0 fail.
+- **P1** — 2026-12-02, `test(766)` commit `74f20a92f`: `packages/pi-agentic-workflow/test/flow-command.test.mjs` +252 lines (the loop-trip contract above), observed red as IR4 requires — the trip cases fail on the missing re-sense, nothing else moved. Next: leg 2 = P2, the auto-continue loop in `flow-command.ts` per D2/D3/D4/D6/D7.
 
 ## Next
 
@@ -444,6 +446,12 @@ P1–P6, then the fresh-context coherence review.
 Phase-lint + planning-snapshot gates, then the relay packet bootstrap
 (`.pi-web/relays/766-flow-loop-semantics/`, charter → this SPEC) and the first
 leg dispatch — the owner's recorded answer (relay legs, no re-ask) governs.
+
+Leg 1 (P1) landed: the loop-trip suite is committed red (`74f20a92f`) and the
+baton carries the hand-off. The next continuation authority is the relay
+packet's `status.md` — leg 2 (P2) implements the auto-continue loop in
+`packages/pi-agentic-workflow/src/extension/flow-command.ts` and turns the
+trip cases green.
 
 ## References
 
