@@ -51,6 +51,50 @@ were a step re-deriving state the run had already resolved.
   Process completed with exit code 2
   ```
 
+## Specs
+
+The unit's seven requirements — `S1`–`S6` cut from the owner's request
+(`## Log` L1) and its diagnosis, `S7` appended by the 2026-12-02 correction
+batch from the external-verify receipt. The id is what a task links and a
+finding cites; `### In scope` below points here instead of restating them.
+
+**S1 — Stable cut names the version the commit step recorded.**
+> `release.mjs release-notes` is removed; the `cut` job opens its release with `gh release create "v$VERSION" --generate-notes`, reading the `$VERSION` the commit step exported. No step after `apply` resolves the plan.
+
+**S2 — GitHub generates the release body on both channels.**
+> The `cut-prerelease` job asks for the same generated notes instead of rendering a backlog.
+
+**S3 — The changeset intent still reaches a reader.**
+> The `cut` job copies `.changeset/*.md` into `$RUNNER_TEMP/release-pr-body.md` before `apply` consumes them, and creates its release PR with `--body-file`. The applied summaries remain in `CHANGELOG.md` and each declared package's changelog.
+
+**S4 — An empty canary plan is a no-op.**
+> `npm-availability-wait.mjs` exits 0 with a stderr note when a plan it read declares no package, and still exits 2 for an unreadable plan or a bare invocation. The workflow drops the `hashFiles()` gate.
+
+**S5 — The removal is total** (IR6).
+> the renderer, its exported helpers, its `release-notes` mode, its tests, and the workflow steps that ran it are gone in this change; the surviving tests pin the new contract.
+
+**S6 — Docs currency.**
+> `docs/workflow/PACKAGES.md` owns the release-body rule and the changeset-format bullet's notes clause.
+
+**S7 — The branch ships no malformed journal fragment.**
+> ".agentic-workflow/journal/20261202T170000Z-fix-publish-release-robustness-narrative-01a23755-session.md (added on this branch by 4a5ed84a4; last byte is not `\n`) — the branch ships a malformed fragment into the carrier its own SPEC says it never touches" (`external-verify.md` blocker B6, 2026-12-02), so `journal aggregate --check` stops naming a fragment this branch added and the `## Known pre-existing issues` claim below is true again.
+
+## Impact
+
+- **Consumes:** `.github/workflows/publish.yml` (`cut`, `cut-prerelease`),
+  `scripts/release.mjs`, `scripts/npm-availability-wait.mjs`,
+  `scripts/lint-changeset.mjs`.
+- **Consumed by:** the three sibling suites named under `## Applicable tests`,
+  the root gate, and the two release jobs — which this unit never dispatches.
+- **Stops being true:** `scripts/release.mjs release-notes` renders the GitHub
+  release body; `NOTE_GROUPS`/`LEVEL_RANK` live in `scripts/release.mjs`; a
+  changeset body's first line is "the release-note heading"; the force-version
+  marker reaches the release body through `--notes-file`.
+- **Ask before touching:** feature 40's AC-10 and
+  `docs/workflow/FEATURE_WORKFLOW.md` §Force-version — the forced-operator
+  marker is a shipped feature's contract, so its carrier is an owner decision,
+  never an edit made here for convenience.
+
 ## Branch
 
 `fix/publish-cut-robustness`, cut from `origin/main` (`ade43d0dd`).
@@ -80,25 +124,14 @@ consuming the value the pipeline already resolved.
 
 ### In scope
 
-1. **Stable cut names the version the commit step recorded.** `release.mjs
-   release-notes` is removed; the `cut` job opens its release with `gh release
-   create "v$VERSION" --generate-notes`, reading the `$VERSION` the commit step
-   exported. No step after `apply` resolves the plan.
-2. **GitHub generates the release body on both channels.** The `cut-prerelease`
-   job asks for the same generated notes instead of rendering a backlog.
-3. **The changeset intent still reaches a reader.** The `cut` job copies
-   `.changeset/*.md` into `$RUNNER_TEMP/release-pr-body.md` before `apply`
-   consumes them, and creates its release PR with `--body-file`. The applied
-   summaries remain in `CHANGELOG.md` and each declared package's changelog.
-4. **An empty canary plan is a no-op.** `npm-availability-wait.mjs` exits 0 with
-   a stderr note when a plan it read declares no package, and still exits 2 for
-   an unreadable plan or a bare invocation. The workflow drops the
-   `hashFiles()` gate.
-5. **The removal is total** (IR6): the renderer, its exported helpers, its
-   `release-notes` mode, its tests, and the workflow steps that ran it are gone
-   in this change; the surviving tests pin the new contract.
-6. **Docs currency**: `docs/workflow/PACKAGES.md` owns the release-body rule and
-   the changeset-format bullet's notes clause.
+Seven requirements — `S1`–`S7`, each stated in full under [`## Specs`](#specs),
+and nothing else. Every task below names the `S#` it implements; the
+obligations ledger cites the same ids.
+
+Nothing outside that list is in scope: the correction batch that follows the
+external-verify receipt (2026-12-02) repairs only surfaces `S1`–`S7` already
+reach — the unit-doc shape the tasks link against, the sibling mentions the
+removal left behind, and the one journal fragment this branch added.
 
 ### Out of scope
 
@@ -172,28 +205,143 @@ re-add a renderer to "fix" it.
   that did not), so it is repaired here: the literal is re-pinned and the suite
   derives the value.
 
+## Acceptance criteria
+
+One observable, testable criterion per `S#`, each naming the check that proves
+it. `AC7` is feature 40's AC-10 applied to the surface this unit owns.
+
+- **AC1 (S1)** — No step after `apply` resolves the plan, and the cut's release
+  command is `gh release create "v$VERSION" --verify-tag --generate-notes`
+  reading the version the commit step exported. Check:
+  `bun test scripts/release-workflows.test.mjs` exits 0 (`the cut never
+  re-derives the plan after the train was applied`, `cut + stable applies the
+  train…`).
+- **AC2 (S2)** — Both channels open their release with `--generate-notes` and no
+  workflow step renders a body. Check: the same suite exits 0 (`no workflow step
+  renders a release body`, `cut + canary … --generate-notes`).
+- **AC3 (S3)** — The changeset intent is captured into the release PR body before
+  `apply` consumes it, and a third-party body never reaches a command line.
+  Check: the same suite exits 0 (`the cut hands the changeset intent to its
+  release PR`).
+- **AC4 (S4)** — An empty plan exits 0 with a note; an unreadable plan, a bare
+  invocation and a non-blank plan that declares no package each exit 2. Check:
+  `bun test scripts/npm-availability-wait.test.mjs` exits 0.
+- **AC5 (S5)** — The renderer, its exported helpers, its mode and its tests are
+  gone, and no live surface still binds work to them. Check:
+  `bun test scripts/release.test.mjs` exits 0 and
+  `rg -e NOTE_GROUPS -e LEVEL_RANK docs/fix/375-release-notes-rendering/SPEC.md`
+  exits 1.
+- **AC6 (S6)** — `docs/workflow/PACKAGES.md` owns the release-body rule, and the
+  document context budgets hold. Check:
+  `bun scripts/check-skill-context.mjs --documents` exits 0.
+- **AC7 (S1, S2)** — A force-version cut's GitHub release body still carries the
+  operator marker feature 40's AC-10 requires (`Version forced by operator:
+  X.Y.Z`, visible in `gh release view`), and a forced canary's pre-release
+  carries `Canary base forced by operator: X.Y.Z`, while both releases stay
+  GitHub-generated. Check: `bun test scripts/release-workflows.test.mjs` exits 0
+  (`the forced-operator marker reaches the GitHub release body on both
+  channels`).
+- **AC8 (S7)** — `journal aggregate --check` stops naming the fragment this
+  branch added, while still refusing only the two recorded #783 fragments.
+  Check: `bun packages/agentic-workflow/bin/agentic-workflow.mjs journal aggregate --check`
+  exits 2 naming exactly 2 non-conforming fragments, both `20261201T1953…`.
+
 ## Tasks
 
 - P1 — Pin the two run reproducers and the new body contract in the three
-  sibling suites, observed red (validator: `bun test scripts/release.test.mjs`
-  exits non-zero before the implementation) (Implements: S1, S2, S4, S5)
+  sibling suites, observed red
+  (validator: `bun test scripts/release.test.mjs` exits non-zero before the implementation)
+  (Implements: S1, S2, S4, S5)
   - Relevant files: scripts/release.test.mjs, scripts/release-workflows.test.mjs, scripts/npm-availability-wait.test.mjs
-- P2 — Make an empty plan a no-op and keep every other verdict (validator:
-  `bun test scripts/npm-availability-wait.test.mjs` exits 0) (Implements: S4)
+- P2 — Make an empty plan a no-op and keep every other verdict
+  (validator: `bun test scripts/npm-availability-wait.test.mjs` exits 0)
+  (Implements: S4)
   - Relevant files: scripts/npm-availability-wait.mjs
-- P3 — Remove the renderer and its mode from the script; the printed release
-  command becomes `--generate-notes` (validator:
-  `bun test scripts/release.test.mjs` exits 0) (Implements: S1, S5)
+- P3 — Remove the renderer and its mode from the script; the printed release command becomes `--generate-notes`
+  (validator: `bun test scripts/release.test.mjs` exits 0)
+  (Implements: S1, S5)
   - Relevant files: scripts/release.mjs
-- P4 — Rewire the workflow: capture the changesets into the release PR, drop the
-  notes step, generate both bodies, drop the `hashFiles()` gate (validator:
-  `bun test scripts/release-workflows.test.mjs` exits 0) (Implements: S1, S2, S3, S4)
+- P4 — Rewire the workflow: capture the changesets into the release PR, drop the notes step, generate both bodies, drop the `hashFiles()` gate
+  (validator: `bun test scripts/release-workflows.test.mjs` exits 0)
+  (Implements: S1, S2, S3, S4)
   - Relevant files: .github/workflows/publish.yml
-- P5 — Docs currency and the changeset linter's justification (validator:
-  `bun scripts/check-skill-context.mjs --documents` exits 0) (Implements: S6)
+- P5 — Docs currency and the changeset linter's justification
+  (validator: `bun scripts/check-skill-context.mjs --documents` exits 0)
+  (Implements: S6)
   - Relevant files: docs/workflow/PACKAGES.md, scripts/lint-changeset.mjs
 - P6 — Root gate green up to the two pre-existing reds recorded above
-  (validator: `bun scripts/local-gate.mjs --no-bail`) (Implements: S1, S2, S3, S4, S5, S6)
+  (validator: `bun scripts/local-gate.mjs --no-bail` exits 1 with exactly `journal-carrier-check` and `crate-suite-bun` failed and 4 dependent steps skipped)
+  (Implements: S1, S2, S3, S4, S5, S6)
+- P7 — Cut this unit's correction ledgers and repair its doc shape: `## Specs` (`S1`–`S7`), `## Impact`, `## Acceptance criteria`, `### Planning evidence`, `### Obligations`, `## Findings`, and every `(validator: …)` carrying an expected outcome
+  (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs phase-lint docs/fix/784-publish-cut-robustness/SPEC.md` exits 0 with `verdict PASS`)
+  (Implements: S1, S2, S3, S4, S5, S6, S7)
+  - Relevant files: docs/fix/784-publish-cut-robustness/SPEC.md
+- P8 — Pin the external-verify batch's two behavioural reproducers as tests, observed red first
+  (validator: `bun test scripts/release-workflows.test.mjs scripts/npm-availability-wait.test.mjs` exits non-zero before the implementation)
+  (Implements: S1, S2, S4)
+  - Relevant files: scripts/release-workflows.test.mjs, scripts/npm-availability-wait.test.mjs
+- P9 — Put the forced-operator marker back in the GitHub release body on both channels, without re-planning and without a rendered body
+  (validator: `bun test scripts/release-workflows.test.mjs` exits 0)
+  (Implements: S1, S2)
+  - Relevant files: .github/workflows/publish.yml, scripts/release.mjs
+- P10 — Make a read plan that declares nothing exit 2 when it is non-blank, keeping the empty-plan no-op
+  (validator: `bun test scripts/npm-availability-wait.test.mjs` exits 0)
+  (Implements: S4)
+  - Relevant files: scripts/npm-availability-wait.mjs
+- P11 — Sweep the sibling surfaces the removal left asserting the old truth
+  (validator: `rg -e NOTE_GROUPS -e LEVEL_RANK docs/fix/375-release-notes-rendering/SPEC.md` exits 1)
+  (Implements: S5, S6)
+  - Relevant files: docs/fix/375-release-notes-rendering/SPEC.md, scripts/lint-changeset.test.mjs, docs/features/40-versioned-skills-releases/planning-obligations.md, docs/workflow/FEATURE_WORKFLOW.md
+- P12 — Newline-terminate the journal fragment this branch added, so the carrier check stops naming it
+  (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs journal aggregate --check` exits 2 naming exactly 2 non-conforming fragments, both `20261201T1953…`)
+  (Implements: S7)
+  - Relevant files: .agentic-workflow/journal/20261202T170000Z-fix-publish-release-robustness-narrative-01a23755-session.md
+
+### Planning evidence
+
+One row per Engineering claim this batch rests on (shape owner:
+`skills/pre-execution-review/references/LEDGERS.md`). Embedded here — this is an
+S unit.
+
+| id | authority-kind | claim | source | freshness | affected-decision-or-obligation |
+|---|---|---|---|---|---|
+| PE-001 | tool-version | `gh release create --help` on gh 2.46.0 documents that additional notes "can be prepended to automatically generated notes by using the `--notes` flag", so a one-line forced marker rides along with GitHub's generated body | `gh release create --help`, run on this checkout 2026-12-02 | cut | O1 |
+| PE-002 | repo-evidence | the shipped workflow tests forbid `--notes-file` and the literal `release-notes` while requiring `--generate-notes` after `gh release create "v$…"`, so a `--notes` marker neither trips them nor replaces what they pin | `scripts/release-workflows.test.mjs:93,106,267-269,411-417` | cut | O1 |
+| PE-003 | repo-evidence | at base the renderer emitted `> Version forced by operator: 5.0.0.` and the workflow passed that body with `--notes-file`, so feature 40's AC-10 held before this change | `git show origin/main:.github/workflows/publish.yml:304` plus a base-copy run of `release-notes --version 5.0.0` | cut | O1 |
+| PE-004 | repo-evidence | `parsePlan` skips a line with fewer than three cells or an empty name/version, so a non-blank unparseable plan yields zero rows and reaches the zero-package branch | `scripts/npm-availability-wait.mjs:96-109` and `:292-298` | cut | O2 |
+| PE-005 | repo-evidence | `resolveUnitDocShape` answers null unless every `spec-by-reference` section is present, and a null shape is judged against the legacy list — the reason this doc was reported missing `## Objective` | `packages/agentic-workflow-schema/src/pre-execution.ts:225-240, 302-306, 549-561` | cut | O5 |
+| PE-006 | repo-evidence | `phase-lint` box 8 refuses a `(validator: …)` with no expected outcome, and a doc carrying `## Log` without `## Specs` is `spec-section-missing` — both fired on this doc before the repair | `packages/agentic-workflow/src/runner/sensors/phase-lint.mjs:731` plus the baseline run (exit 1) | cut | O6 |
+| PE-007 | repo-evidence | corpus shape: 126/179 fix SPECs define `**S# —`, 125 carry `## Specs`, 163 carry `## Impact`, and exactly one unit linked `(Implements: S#)` without defining an id — this one | `rg` over `docs/fix/*/SPEC.md`, 2026-12-02 | cut | O5, O6 |
+| PE-008 | repo-evidence | `journal aggregate --check` refuses a fragment whose last byte is not a newline, and this branch's fragment ends in `.` | the refusal block plus `tail -c 1` on the fragment | cut | O9 |
+| PE-009 | repo-evidence | `scaffold-contract` is a declared read-only sensor ("never write") and `phase-lint` only lints, so both are safe to run against the live tree | `packages/agentic-workflow/src/runner/sensors/scaffold-contract.mjs:1-30` and `agentic-workflow help phase-lint` | cut | O5, O6 |
+
+### Obligations
+
+Embedded ledger for this S unit (shape owner:
+`skills/pre-execution-review/references/LEDGERS.md`). Every row cites the `S#`
+(or the shipped AC) that requires it; the validators run in the foreground and
+their status flips only when the run reproduces.
+
+| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
+|---|---|---|---|---|---|---|---|---|
+| O1 | `S1`, `S2` + feature 40 AC-10 | a forced cut's GitHub release body carries `Version forced by operator: X.Y.Z` (stable) and `Canary base forced by operator: X.Y.Z` (canary), visible in `gh release view`, while both releases stay GitHub-generated | P9 | P9 | `.github/workflows/publish.yml` `cut` and `cut-prerelease` release steps | `bun test scripts/release-workflows.test.mjs` exits 0 | suite output, `the forced-operator marker reaches the GitHub release body on both channels` green | planned |
+| O2 | `S4` | four distinct verdicts survive: an empty plan exits 0 with a note, a non-blank plan that declares no package exits 2, an unreadable plan exits 2, a bare invocation exits 2 | P10 | P10 | `scripts/npm-availability-wait.mjs` `main()` | `bun test scripts/npm-availability-wait.test.mjs` exits 0 | suite output including the malformed-plan case green | planned |
+| O3 | `S5` | no surface binds future work to the closed sets the removal deleted | P11 | P11 | `docs/fix/375-release-notes-rendering/SPEC.md` `## Future cost` | `rg -e NOTE_GROUPS -e LEVEL_RANK docs/fix/375-release-notes-rendering/SPEC.md` exits 1 | rg output with no match | planned |
+| O4 | `S5` | no comment points a reader at the removed `release-notes` mode as a live surface | P11 | P11 | `scripts/lint-changeset.test.mjs` heading comment | `rg -e release-notes scripts/lint-changeset.test.mjs` exits 1 | rg output with no match | planned |
+| O5 | `S1`–`S7` | the unit doc carries the `spec-by-reference` shape (`## Specs`, `## Impact`, `## Findings`) so every task's `(Implements: …)` resolves to a defined id | P7 | P7 | `docs/fix/784-publish-cut-robustness/SPEC.md` | `bun packages/agentic-workflow/bin/agentic-workflow.mjs scaffold-contract authoring docs/fix/784-publish-cut-robustness` exits 0 | the printed `verdict SCAFFOLD OK` | planned |
+| O6 | `S1`–`S7` | every task's `(validator: …)` states an expected outcome and the phases lint clean | P7 | P7 | `docs/fix/784-publish-cut-robustness/SPEC.md` `## Tasks` | `bun packages/agentic-workflow/bin/agentic-workflow.mjs phase-lint docs/fix/784-publish-cut-robustness/SPEC.md` exits 0 | the printed `verdict PASS` and its fingerprint | planned |
+| O7 | `S1`–`S6` + feature 40 AC-10 | every `verified` evidence cell in feature 40's obligations ledger names a test that exists at head | P11 | P11 | `docs/features/40-versioned-skills-releases/planning-obligations.md` rows O12, O17, O27 | `rg -F -e "release-notes marks a forced version" -e "forced version is marked in the release body" -e "release command uses --generate-notes" -e "cut + latest applies the train" docs/features/40-versioned-skills-releases/planning-obligations.md` exits 1 | rg output with no match | planned |
+| O8 | `S6` + feature 40 AC-10 | the live force-version prose is true at head: the canary channel accepts `--version`, which forces the canary base | P11 | P11 | `docs/workflow/FEATURE_WORKFLOW.md` §Force-version | `rg -F -e "the canary channel computes its own version and rejects" docs/workflow/FEATURE_WORKFLOW.md` exits 1 | rg output with no match | planned |
+| O9 | `S7` + unit doc `## Known pre-existing issues` + gate `journal-carrier-check` | this branch adds no non-conforming fragment to `.agentic-workflow/journal/` | P12 | P12 | `.agentic-workflow/journal/20261202T170000Z-fix-publish-release-robustness-narrative-01a23755-session.md` | `bun packages/agentic-workflow/bin/agentic-workflow.mjs journal aggregate --check` exits 2 naming exactly 2 non-conforming fragments, both `20261201T1953…` | the refusal block naming only the two recorded #783 fragments | planned |
+
+## Findings
+
+OPEN rows only; a folded row becomes a `## Log` line. The external-verify
+receipt's blockers are carried in `external-verify.md`, not here — no
+`review-change` run persisted a row against this unit.
+
+| id | S# / file:line | axis | severity | impact | class | route |
+|---|---|---|---|---|---|---|
 
 ## Log
 
