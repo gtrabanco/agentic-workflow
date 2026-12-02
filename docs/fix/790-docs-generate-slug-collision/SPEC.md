@@ -326,6 +326,19 @@ commits, so the lane re-derives nothing.
   set back to `planned` in this commit and flip to `verified` below only against
   the foreground runs recorded in this section's `E`/`G` lines — the red→green is
   then visible in git rather than implied.
+- **D4** — 2026-12-03, the owner's word `Create the PR` (accepted against the
+  handoff's proposal "say the word and I push and open the PR with `Closes #790`")
+  authorizes the push, and the push runs under the documented
+  `AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1` hatch — the reason recorded here, per the
+  rule that the hatch never runs silently. Plain `git push -u origin
+  fix/790-docs-generate-slug-collision` was tried first and **refused by the
+  installed hook** at `crate-suite-bun` (the nine `doc.*` cases of E8); that set
+  is byte-identical on a base export of `3de556e7a`, so the push cannot make the
+  tree worse than `main` already is. The hatch is not a blanket skip: it still
+  runs `push-identity-check` (issue #763 S2), so authorship stays verified, and
+  the full gate was already run at the head (`G2`, and `run-root-suite.mjs` exit
+  0 with 151 suites). Precedent: `docs/fix/539-push-identity-range/decisions.md`
+  D6, unit 783's D1.
 - **L2** — 2026-12-03, the intent resolution reported before any action: `proceed`
   — the branch carried no commits, no unit dir and no prior verdict, so the
   request was a fresh cut and not a continue/fix/re-verify. No file was touched
