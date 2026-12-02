@@ -1,6 +1,0 @@
-## 2026-12-01T04:56:34Z — feat/745-lane-scope-guards — narrative
-- **Commits:** 26 (`677f990e…1b430969`)
-- **Files:** 28 files
-- **Summary:** 745-lane-scope-guards unit: dispatched a relay chain across 8 legs (leg 1: P1 red corpus; legs 2–4: P2/P3/P4 implement and ship the lane's two definition-stage guards; leg 5: P5 whole-unit gate; leg 6: coherence-review; legs 7–8: close-out ladder with P6 release settle and the #745 premise-correction comment) — all phases green, MERGE-READY at coherence-review attempt 1, PR #775 open with CLEAN merge state, unit doc fully populated with evidence rows and the #745 premise-repair comment.
-- **Decisions:** Owner decisions D1–D5 were already resolved before this session; leg 2's P2 implementation added two new grammar cells to phase-lint (Planned consumer + skip marker) via shared parser reuse, all 169 test cases green; environment caveat recorded for the doc.query/doc.hybrid package failures (no embeddings key); the coherence-review found no open findings (MERGE-READY at attempt 1); the #745 stale-premise comment was landed on the forge at close.
-- **Next:** Close PR #775 via the owner (human merge); rename or remove the stale worktree directory feat-745-definition-templates (Future cost row in the unit doc).
