@@ -437,30 +437,20 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **P1** — 2026-12-02, `test(766)` commit `74f20a92f`: `packages/pi-agentic-workflow/test/flow-command.test.mjs` +252 lines (the loop-trip contract above), observed red as IR4 requires — the trip cases fail on the missing re-sense, nothing else moved. Next: leg 2 = P2, the auto-continue loop in `flow-command.ts` per D2/D3/D4/D6/D7.
 - **E11** — 2026-12-02 (leg 2, P2), `bun test packages/pi-agentic-workflow/test/flow-command.test.mjs` — green-after: **25 pass · 0 fail** (the 8 leg-1 red trip cases all green; every pre-existing case untouched — IR3 held by construction, no assertion edited). Node fallback same file `node --test --test-timeout=10000 test/flow-command.test.mjs` · 25 pass · 0 fail. Path-impact set run too (`bun scripts/test-impact.mjs --base 74f20a92f` → receipt-guard, telemetry-attribution, telemetry-coverage, version-parity-gate): 21 + 59 pass · 0 fail. Runner side unchanged green: `bun test packages/agentic-workflow/test/flow.test.mjs` · 21 pass · 0 fail. Full package suite `bun run test`: 1210 pass · 6 fail — the 6 are the embed-profile suites (`embed-profile-default-on`, `embed-profile-e2e`), observed identically red at this branch's starting point (`e5c86d37f`) and at the worktree baseline with the P2 changes stashed — a pre-existing environment red, *does-not-affect* P2's surfaces (flow dispatch, loop, fingerprint parse); recorded for the P5 gate run, never excused as this unit's excuse.
 - **P2** — 2026-12-02, `feat(766)` commit `ff4d80ee2`: the auto-continue loop in `packages/pi-agentic-workflow/src/extension/flow-command.ts` — a single-session block (`session: single-session`, `stop: none`, a `next:` hand) keeps the /flow invocation going: one sense per dispatch (the same composed argv, a fresh driver run over disk state), a re-sensed stop/error/parse failure ends the trip, a refused routing dispatch settles it without re-sensing, and D4's convergence cap fires on the first re-sense whose `fingerprint` matches the last handed block, warning `did not advance` and naming the re-hand BEFORE dispatching it. `parseDecision`'s 4-field shape untouched; the fingerprint reads via the new exported `parseFingerprint` (the block line, multiline). The settle ordering INV-004 claimed is now real: the factory's flow dispatch seam returns the router's `DispatchOutcome` and awaits Pi's `ctx.waitForIdle` (bridged as an optional `InvocationContext.waitForIdle`, set structurally in `toInvocationContext` when the command context carries it) after a dispatched turn, so a re-sense reads the hand's own disk state. O1, O5, O10 → verified.
+- **E12** — 2026-12-02 (leg 3, P3), `bun test packages/agentic-workflow/test/flow.test.mjs` — the runner-side per-mode pins, observed green (observation-first, as P3 predicted: `composeSession` reads the table and the flag set is unchanged): **26 pass · 0 fail** — the 21 pre-existing cases untouched plus 5 new pins: the composition table's precedence (relay over tier and size; tier over size), relay composes only from the live bridge (a packet without the PI WEB marker answers by the table's other rows), the auto-path bind (binds on `session: single-session` + `stop: none` + a present hand; no bind for the tier-high stop, for a cancelled stop on a phase-per-turn unit, for orchestrate with no rule firing, or for a single-session unit under `--stop-after plan`), relay's unchanged stop-at-hand-off block (AC4), and the closed flag surface (AC7 — `--auto-continue`/`--loop` refused by name, the usage line names exactly the five flags). Node fallback `node --test packages/agentic-workflow/test/flow.test.mjs` · 26 pass · 0 fail. Path-impact (`bun scripts/test-impact.mjs --base ca6f16249`): verdict `targeted`, no touched symbol → falls back to the project gate (P5); the coupled consumer stayed green: `bun test packages/pi-agentic-workflow/test/flow-command.test.mjs` · 25 pass · 0 fail. Test commit `bb3f66887`.
+- **P3** — 2026-12-02, `test(766)` commit `bb3f66887`: `packages/agentic-workflow/test/flow.test.mjs` +182 lines — the per-mode contract pins the loop obeys (composition precedence per `flow-session-modes@1`, the stop rules' binding on the auto path, the AC7 flag-surface equality); every new case green on its first observation, no existing assertion edited (IR3 held by construction). O6 → verified.
 
 ## Next
 
-Bootstrap the Relay packet (`.pi-web/relays/766-flow-loop-semantics/` — charter
-→ this SPEC, status with `State: Active`, the baton carried over) and dispatch
-leg 1 (phase P1, tier strong) — the owner's recorded answer governs; legs run
-P1–P6, then the fresh-context coherence review.
-
-Phase-lint + planning-snapshot gates, then the relay packet bootstrap
-(`.pi-web/relays/766-flow-loop-semantics/`, charter → this SPEC) and the first
-leg dispatch — the owner's recorded answer (relay legs, no re-ask) governs.
-
-Leg 1 (P1) landed: the loop-trip suite is committed red (`74f20a92f`) and the
-baton carries the hand-off. The next continuation authority is the relay
-packet's `status.md` — leg 2 (P2) implements the auto-continue loop in
-`packages/pi-agentic-workflow/src/extension/flow-command.ts` and turns the
-trip cases green.
-
-Leg 2 (P2) landed (`ff4d80ee2` + record `ca6f16249`): the trip cases are
-green (`flow-command.test.mjs` 25/25, bun and node), the loop is bound to the
-composed session mode, the D4 cap and the settle bridge (INV-004) are in, and
-O1/O5/O10 are verified. The next continuation authority is still the relay
-packet's `status.md` — leg 3 (P3) pins the runner-side per-mode contract in
-`packages/agentic-workflow/test/flow.test.mjs`.
+Leg 3 (P3) landed: the runner-side per-mode contract is pinned green
+(`bb3f66887`, E12) and the obligations ledger's O6 is verified. The next
+continuation authority is still the relay packet's `status.md` — leg 4 (P4,
+tier cheap) is the docs phase: `flow-session-modes@1` names each mode's loop
+policy, the `normative-surfaces@1` inventory row and the budgets manifest move
+in the same change, the superseded narration (`docs/workflow/LIFECYCLE.md`,
+`docs/workflow/LANE_FLOW.md`) is replaced, and the READMEs/driver docs come
+current in the same change (validators: `bun scripts/normative-drift.test.mjs`
+and `bun scripts/check-skill-context.mjs --documents`).
 
 ## References
 
