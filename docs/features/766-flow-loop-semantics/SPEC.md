@@ -379,10 +379,11 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **E4** — 2026-12-02, `runner memory probe` · exit 0 · `MEMORY PROBE — degraded` (`session-ambiguity`: ambiguous_active_runtime_sessions 1 finding, sync_target_closed_space 20 findings; the four other checks ok). Degradation recorded once per the memory protocol; the unit keeps working.
 - **E5** — 2026-12-02, `mem_save topic_key=unit/766-flow-loop-semantics/doc project=agentic-workflow` · observation id 2862 · unit-start boundary save (goal, S-requirements, materials, learned).
 - **E6** — 2026-12-02, `runner unit-route --triage 766-flow-loop-semantics` · exit 0 · block pasted verbatim under `## Triaged steps` (9 steps, none skipped, fused design+plan, relay bootstrap-needed; the owner's session answer — relay legs, no plan re-ask — is recorded beside the block). Commit c8810c158 carries doc+pre-spec.
+- **E7** — research pass: sources at `docs/features/766-flow-loop-semantics/research.md` — R1-R9 repo-answered rows (driver code, pi command, routing machine, suites, the relay count machinery), design-tier uncertainties numbered 1-3 for the fused pass. Commit follows this entry.
 
 ## Next
 
-The lane's research step (cheap, inline): read the closed decision #758 plus the 758 unit's analysis, and record the design evidence the fused design+plan pass consumes.
+The fused design+plan pass (strong tier, inline): read `DESIGN.md` + `PLAN.md`, decide the three uncertainties in research.md, cut the phase plan, and hand the execution phases to the relay packet per the owner's recorded answer.
 
 ## References
 
