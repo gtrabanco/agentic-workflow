@@ -1,7 +1,7 @@
 ---
 type: feature
 scope: medium
-# ac-hash: <sha256 of the acceptance section — the design step writes it>
+ac-hash: a6df88e72ea27ed7f223da1cd1c2a0cdee77e34c89652b1c3d23febfcef97912
 roadmap_summary: /flow's driven loop is coupled to the session-composition table (flow-session-modes@1) — single-session units auto-continue inside one invocation; every other mode keeps today's stop-at-hand-off contract (implements the #758 decision, option c)
 ---
 
@@ -129,6 +129,35 @@ the unit's own verification (below). No extra row applies.
 | stderr-only feedback | driver output surfaces | standing suites report progress to stderr only (no new stdout progress) |
 | fail-closed machine boundaries | the driver's refusal set | no new refusal kind invented; the existing closed set only |
 
+## Acceptance criteria
+
+Derived mechanically from #758 D3's per-mode contract (issue #766 §Acceptance
+criteria); each AC is induced from the scenario "the owner-operator invokes
+`/flow <unit>`" and is command-verified by the proof shelf of D5 (pi suite =
+trips, runner suite = composition + bindings):
+
+- **AC1** — `single-session` (recorded size trivial/xs/small): the invocation
+  auto-continues handing steps until a stop rule, a `needs-input` halt, or an
+  error — no operator flag. Scenario: a small planned unit with phases P1–P2
+  flows implement→tests→…→done inside one `/flow` run.
+- **AC2** — `phase-per-turn` (recorded tier high, or the default mode): the
+  invocation stops at the hand-off after each phase; the owner re-invokes
+  (unchanged).
+- **AC3** — `orchestrate` (recorded size large/xlarge): the invocation stops at
+  the hand-off after each step (unchanged).
+- **AC4** — `relay`: the invocation stops at the hand-off; the Relay packet
+  owns continuity (unchanged).
+- **AC5** — every existing stop rule binds on the auto-continue path:
+  `explicit` (`--stop-after plan`), `tier-high` (without `--yes`),
+  `decision-required`, `needs-input`, error — each halts the trip.
+- **AC6** — `flow-session-modes@1` names the loop policy per mode and the
+  `normative-surfaces@1` inventory row + budgets move in the same change
+  (`bun scripts/normative-drift.test.mjs` green; PE-005's red-before proof
+  recorded).
+- **AC7** — no new flag enters the driver surface (the flag set stays
+  `--stop-after plan · --yes · --retriage · --record · --json`; the rejected
+  option (b) stays rejected).
+
 ## Retirements
 
 - The documented "one invocation = one step" contract — replaced with the
@@ -232,48 +261,66 @@ A red gate is never excused by an unrecorded issue.
   the tree is at 5.0.1 — *does-not-affect* (the dogfooding vehicle
   `.pi/vehicle.env` points at the tree; all unit-doc operations ran through
   the tree's bin).
+- **#790** (docs-generate same-kind slug collision; filed from the plan-time
+  emit, corrupted output reverted) — *affects* this unit's close only: the P5
+  gate's `docs-generated-projection` step and the roadmap registration depend
+  on the upstream fix landing or an owner-approved exception; the unit's loop
+  work itself is untouched.
 
 ## Tasks
 
-Task numbering is provisional until the lane's plan step cuts the phases; the
-smallest-first ordering and validators below carry the plan's audit trail.
+The cut of the fused pass (dependency-topological, smallest within a ready
+set): tests first, then the loop, then the surface pins, then docs, then
+verification, then the release settle. Evidence uses the `## Log` `E` lines
+(re-cut carrier, #308).
 
-- P1 — Derive the loop design: map #758 D3's per-mode contract onto
-  `decideStop`/`composeSession`/`decideFlow`
-  (`packages/agentic-workflow/src/runner/flow.mjs`); decide the re-sense
-  mechanics (state re-read per handed step, bounded by the routed stops), how
-  each stop rule binds on the auto-continue path, and the docs narration of
-  the loop for single-session units. Record decisions in the unit folder's
-  `decisions.md` with receipts. (validator: the design's decisions land with
-  receipts in `decisions.md`; no production edit yet)
-  (Implements: S1)
-  - Relevant files: packages/agentic-workflow/src/runner/flow.mjs, docs/workflow/LIFECYCLE.md, docs/pre-spec/2026-12-02-766-flow-loop-semantics.md
-- P2 — Extend `packages/agentic-workflow/test/flow.test.mjs` with the
-  per-mode loop cases (per-mode boundary + stop-rule binding on the
-  auto-continue path) and observe them red against the current driver.
-  (validator: `bun test packages/agentic-workflow/test/flow.test.mjs` — new
-  cases red, existing cases green)
+- P1 — Extend `packages/pi-agentic-workflow/test/flow-command.test.mjs` with
+  the `/flow` loop-trip contract: single-session auto-continue trip (AC1),
+  per-mode one-stop pins for phase-per-turn/orchestrate/relay (AC2–AC4), the
+  five stop bindings on the auto path (AC5), the convergence cap (O10/D4), and
+  the door split (draft unchanged, D6) — observed red against the current
+  one-dispatch handler. (validator: `bun test
+  packages/pi-agentic-workflow/test/flow-command.test.mjs` — the new trip
+  cases fail, the existing cases pass)
+  (Implements: S1, S2)
+  - Relevant files: packages/pi-agentic-workflow/test/flow-command.test.mjs
+- P2 — Implement the auto-continue loop in
+  `packages/pi-agentic-workflow/src/extension/flow-command.ts`: bind on the
+  decision's `session === "single-session"` and `stop === "none"`, re-sense
+  after each settled dispatch, honor every binding per D2/D4/D6/D7 — no new
+  flag, the `/draft` door untouched. (validator: `bun test
+  packages/pi-agentic-workflow/test/flow-command.test.mjs` exits 0)
+  (Implements: S1, S2, S4)
+  - Relevant files: packages/pi-agentic-workflow/src/extension/flow-command.ts
+- P3 — Extend `packages/agentic-workflow/test/flow.test.mjs` with the
+  per-mode contract pins the loop obeys: composition table (relay >
+  phase-per-turn > orchestrate > single-session) per `flow-session-modes@1`,
+  the stop rules' binding on the auto path, and the flag-surface equality
+  (AC7 — the rejected option (b) stays rejected). (validator: `bun test
+  packages/agentic-workflow/test/flow.test.mjs` exits 0)
   (Implements: S1, S2)
   - Relevant files: packages/agentic-workflow/test/flow.test.mjs
-- P3 — Implement the loop policy in `flow.mjs` per the P1 design; no new flag
-  enters the surface. (validator: `bun test packages/agentic-workflow/test/flow.test.mjs` exits 0)
-  (Implements: S1, S2)
-  - Relevant files: packages/agentic-workflow/src/runner/flow.mjs
-- P4 — Rewrite `flow-session-modes@1` rows to name each mode's loop policy,
-  and move the `normative-surfaces@1` inventory row plus the budgets manifest
-  in the same change. (validator: `bun scripts/normative-drift.test.mjs`
-  exits 0 and `bun scripts/check-skill-context.mjs --documents` within
-  ceilings)
-  (Implements: S3)
-  - Relevant files: docs/workflow/LIFECYCLE.md, AGENTS.md, docs/workflow/SKILL_CONTEXT_BUDGETS.json
-- P5 — Replace superseded prose; README/driver docs describe the loop
-  contract on the changed surfaces (retirement per S4; docs currency per S5).
-  (validator: the retirement sweep `rg 'one invocation.*one step|one-catalog-step-per-invocation'` shows only the loop-contract narration on single-session units)
-  (Implements: S4, S5)
-  - Relevant files: docs/workflow/LIFECYCLE.md, packages/pi-agentic-workflow/README.md, packages/agentic-workflow/README.md
-- P6 — Verification: the project gate green and the unit doc's evidence
-  complete. (validator: `bun scripts/local-gate.mjs` exits 0)
+- P4 — Docs phase: rewrite the `flow-session-modes@1` rows to name each mode's
+  loop policy, move the `normative-surfaces@1` inventory row and the budgets
+  manifest in the same change, replace the superseded narration
+  (`docs/workflow/LIFECYCLE.md:62-66` "the driver never chains two steps...",
+  `docs/workflow/LANE_FLOW.md:492` "the default wiring stops after one
+  invocation..." — before-count 2) with the per-mode loop narration, and bring
+  the READMEs/driver docs current in the same change (before/after reference
+  counts in the Log; PE-005's red-before proof). (validator: `bun scripts/normative-drift.test.mjs` exits 0 AND `bun scripts/check-skill-context.mjs --documents` within ceilings)
+  (Implements: S3, S4, S5)
+  - Relevant files: docs/workflow/LIFECYCLE.md, docs/workflow/LANE_FLOW.md, AGENTS.md, docs/workflow/SKILL_CONTEXT_BUDGETS.json, packages/pi-agentic-workflow/README.md, packages/agentic-workflow/README.md
+- P5 — Verification: test-impact verdict + the project gate green + the
+  obligations ledger verified. (validator: `bun scripts/local-gate.mjs`
+  exits 0)
   (Implements: S1, S2, S3, S4, S5)
+  - Relevant files: packages/pi-agentic-workflow/src/extension/flow-command.ts, packages/pi-agentic-workflow/test/flow-command.test.mjs, packages/agentic-workflow/test/flow.test.mjs
+- P6 — Release settle: after the PR exists, settle the roadmap row via the
+  crate's writer (`runner roadmap rowUpsert`, status `done ·
+  [#N](<pr-url>)`, every other cell preserved). (validator: `runner
+  roadmap-settle` exits 0)
+  (Implements: S5)
+  - Relevant files: docs/ROADMAP.md
 
 ```text
 task-spec-link@1
@@ -294,14 +341,15 @@ requirement-skip-marker | (skip: <reason>) | a criterion served by no task recor
 
 ### Planning evidence
 
-`## planning-evidence.md` carries the planning ledger for this unit
-(medium-scope: the ledger lives in the unit folder, not embedded). It is the
-one reader of the claims below, cut at plan time.
+[`planning-evidence.md`](planning-evidence.md) carries the planning ledger for
+this unit — medium-scope: the ledger lives in the unit folder, cut at plan time
+(the fused pass). Its claims cite `sources.md` rows.
 
 ### Obligations
 
-`## planning-obligations.md` carries the obligations ledger; every row is
-verified (or evidenced `n/a`) before the unit ships.
+[`planning-obligations.md`](planning-obligations.md) carries the obligations
+ledger (`O1`–`O11`); every row is `planned` at cut time and `verified` (or
+evidenced `n/a`) before the unit ships.
 
 ## Triaged steps
 
@@ -350,6 +398,7 @@ route | fold \| replan-in-unit \| decision-required \| product owner — … \| 
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
+| F1 | S4 · packages/agentic-workflow/src/docs-generate/index.mjs:248,278,476-494 | code | WARNING | blocking | workflow | product owner — [#790](https://github.com/gtrabanco/agentic-workflow/issues/790): a same-kind folder-stem collision rewrites the earlier row's hand-owned Worklist summary and inherits its PR; #766 declares `blocked-by` #790 and ships no emitter fix in scope (the corrupted emit was reverted before commit; the release settle goes through the NN-keyed typed writer) |
 
 ## Log
 
@@ -379,11 +428,22 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **E4** — 2026-12-02, `runner memory probe` · exit 0 · `MEMORY PROBE — degraded` (`session-ambiguity`: ambiguous_active_runtime_sessions 1 finding, sync_target_closed_space 20 findings; the four other checks ok). Degradation recorded once per the memory protocol; the unit keeps working.
 - **E5** — 2026-12-02, `mem_save topic_key=unit/766-flow-loop-semantics/doc project=agentic-workflow` · observation id 2862 · unit-start boundary save (goal, S-requirements, materials, learned).
 - **E6** — 2026-12-02, `runner unit-route --triage 766-flow-loop-semantics` · exit 0 · block pasted verbatim under `## Triaged steps` (9 steps, none skipped, fused design+plan, relay bootstrap-needed; the owner's session answer — relay legs, no plan re-ask — is recorded beside the block). Commit c8810c158 carries doc+pre-spec.
-- **E7** — research pass: sources at `docs/features/766-flow-loop-semantics/research.md` — R1-R9 repo-answered rows (driver code, pi command, routing machine, suites, the relay count machinery), design-tier uncertainties numbered 1-3 for the fused pass. Commit follows this entry.
+- **E7** — research pass: sources at `docs/features/766-flow-loop-semantics/research.md` — R1-R9 repo-answered rows (driver code, pi command, routing machine, suites, the relay count machinery), design-tier uncertainties numbered 1-3 for the fused pass. Commit fe8c79ce9.
+- **E8** — fused design+plan pass (standard tier, one investigate→orient→ask→decide loop): claim ledger `sources.md` (INV-001–INV-013 + CLAIM-001–005, all repository or owner-answer provenance); decisions D1–D8 in `decisions.md` (open questions: none); reviewer brief `BRIEF.md`; ledgers `planning-evidence.md` (PE-001–007) + `planning-obligations.md` (O1–O11); phase cut P1–P6; `## Acceptance criteria` written and hashed. AC-hash below.
+- **E9** — 2026-12-02, docs-generate slug collision caught at plan time (758's hand-owned Worklist summary rewritten by this unit's emit; corrupted output git-reverted, never committed) — filed upstream as [#790](https://github.com/gtrabanco/agentic-workflow/issues/790), `blocked-by` #790 declared natively on #766, finding F1 persisted. Scope decision D8: not fixed in-scope.
+- **G1** — 2026-12-02, `runner phase-lint docs/features/766-flow-loop-semantics/SPEC.md` · exit 0 · `verdict PASS` — P1–P6 all `(6/6)`; doc fingerprint `0d3c0ba5ac9557b102a550f28bfda9681a6c57b76a05b51469dafb89a4931d18`.
+- **G2** — 2026-12-02, `runner pre-execution-snapshot build --stage spec --unit 766-flow-loop-semantics` · exit 0 · digest `7ebb7d26ba08e257120f0500faf93f66f15d9152fb2fadf4e2efd5b745fcd4e9`; `--stage plan --parent <spec>` · exit 0 · digest `596c10bc4372a0525275b2663c3da2a2cb34a185c01d43c4dc77d8ae1161d0ad` (spec+decisions+ledgers+tasks bound).
 
 ## Next
 
-The fused design+plan pass (strong tier, inline): read `DESIGN.md` + `PLAN.md`, decide the three uncertainties in research.md, cut the phase plan, and hand the execution phases to the relay packet per the owner's recorded answer.
+Bootstrap the Relay packet (`.pi-web/relays/766-flow-loop-semantics/` — charter
+→ this SPEC, status with `State: Active`, the baton carried over) and dispatch
+leg 1 (phase P1, tier strong) — the owner's recorded answer governs; legs run
+P1–P6, then the fresh-context coherence review.
+
+Phase-lint + planning-snapshot gates, then the relay packet bootstrap
+(`.pi-web/relays/766-flow-loop-semantics/`, charter → this SPEC) and the first
+leg dispatch — the owner's recorded answer (relay legs, no re-ask) governs.
 
 ## References
 
