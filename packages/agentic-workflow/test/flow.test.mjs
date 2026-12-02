@@ -45,7 +45,10 @@ const envFor = (root) => {
   return env;
 };
 
-const run = (args, root) => spawnSync(process.execPath, [BIN, "flow", ...args], { cwd: REPO_ROOT, encoding: "utf8", env: envFor(root) });
+/** The relay-mode environment: the composition table's top row composes only from a live PI WEB marker. */
+const envRelayFor = (root) => ({ ...envFor(root), PI_WEB_SESSION: "1" });
+
+const run = (args, root, env = envFor(root)) => spawnSync(process.execPath, [BIN, "flow", ...args], { cwd: REPO_ROOT, encoding: "utf8", env });
 
 /** One field of the printed block: the first line whose prefix is `<name>: `. */
 const field = (stdout, name) => {
@@ -187,6 +190,16 @@ function fixture({ slug = "901-flow-fixture", number = "901", planned = true, ti
 }
 
 const cleanup = (root) => fs.rmSync(root, { recursive: true, force: true });
+
+/**
+ * A Relay packet under the fixture root: the packet's `State:` cell is the only
+ * thing the composition table's top row reads, so a minimal baton suffices.
+ */
+function relayPacket(root, slug = "901-flow-fixture") {
+  const dir = path.join(root, ".pi-web", "relays", slug);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, "status.md"), ["# Fixture baton", "", "State: Active", "Legs: 2 → 3", ""].join("\n"));
+}
 
 /** A recursive digest of every file under `root` — the read-only case's witness. */
 function digest(root) {
@@ -591,6 +604,174 @@ test("an unsupported --stop-after step is refused by name (the v1 stop is plan o
     const plan = run(["901-flow-fixture", "--stop-after", "plan"], root);
     assert.equal(plan.status, 0, plan.stderr);
     assert.match(plan.stdout, /^stop: after-plan \(rule: explicit\)$/mu, "the plan stop itself still fires");
+  } finally {
+    cleanup(root);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Issue #766 (P3, observation-first pins): the runner-side per-mode contract
+// the auto-continue loop obeys (D3 — `flow-session-modes@1` drives it, no
+// flag). `composeSession` reads the table and the flag set is unchanged today,
+// so these cases arrive green by design: a red observation here is a finding
+// for the SPEC `## Findings`, never a code change backed into this phase.
+// Justifies: the four-mode composition the trip binds on plus its precedence
+// edges (AC1–AC4 through the composed line), and the closed flag surface
+// (AC7) — the contract input, never the loop's implementation.
+// ---------------------------------------------------------------------------
+
+test("the composition table's precedence: relay over tier and size, tier over size", () => {
+  // relay > phase-per-turn: a live Relay packet composes relay even for a
+  // high-tier unit whose row would otherwise answer.
+  const tiered = fixture({ planned: true, tier: "high" });
+  try {
+    relayPacket(tiered);
+    const result = run(["901-flow-fixture"], tiered, envRelayFor(tiered));
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(field(result.stdout, "session"), "relay", "a live Relay packet wins over the tier row");
+  } finally {
+    cleanup(tiered);
+  }
+  // relay > orchestrate: the packet wins over the size row too.
+  const sized = fixture({ planned: true, tier: "standard" });
+  try {
+    const spec = path.join(sized, "docs", "features", "901-flow-fixture", "SPEC.md");
+    fs.writeFileSync(spec, fs.readFileSync(spec, "utf8").replace(/^scope: medium$/mu, "scope: large"));
+    relayPacket(sized);
+    const result = run(["901-flow-fixture"], sized, envRelayFor(sized));
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(field(result.stdout, "session"), "relay", "a live Relay packet wins over the size row as well");
+  } finally {
+    cleanup(sized);
+  }
+  // phase-per-turn > orchestrate: the tier row applies before the size row.
+  const both = fixture({ planned: true, tier: "high" });
+  try {
+    const spec = path.join(both, "docs", "features", "901-flow-fixture", "SPEC.md");
+    fs.writeFileSync(spec, fs.readFileSync(spec, "utf8").replace(/^scope: medium$/mu, "scope: large"));
+    const result = run(["901-flow-fixture"], both);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(field(result.stdout, "session"), "phase-per-turn", "high tier answers before the size row");
+  } finally {
+    cleanup(both);
+  }
+});
+
+test("relay composes only from the live bridge: a packet without the marker answers by the table's other rows", () => {
+  const root = fixture({ planned: true, tier: "standard" });
+  try {
+    // fixture default scope is medium; scope small keeps single-session observable
+    const spec = path.join(root, "docs", "features", "901-flow-fixture", "SPEC.md");
+    fs.writeFileSync(spec, fs.readFileSync(spec, "utf8").replace(/^scope: medium$/mu, "scope: small"));
+    relayPacket(root);
+    const result = run(["901-flow-fixture"], root);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(field(result.stdout, "session"), "single-session", "the packet alone composes nothing — the marker is the live side");
+  } finally {
+    cleanup(root);
+  }
+});
+
+test("the auto path binds only on session single-session + stop none (AC1–AC5, the contract the loop senses)", () => {
+  // binds: small standard planned — stop none, a present hand, the mode itself.
+  const binds = fixture({ planned: true, tier: "standard" });
+  try {
+    const spec = path.join(binds, "docs", "features", "901-flow-fixture", "SPEC.md");
+    fs.writeFileSync(spec, fs.readFileSync(spec, "utf8").replace(/^scope: medium$/mu, "scope: small"));
+    const result = run(["901-flow-fixture"], binds);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(field(result.stdout, "stop"), "none");
+    assert.equal(field(result.stdout, "session"), "single-session");
+    assert.match(field(result.stdout, "next"), /^\/execute-phase /u, "the hand is present, so a single-session trip continues");
+    assert.notEqual(field(result.stdout, "next-step"), "halt");
+  } finally {
+    cleanup(binds);
+  }
+  // tier-high stop: the mode is phase-per-turn and the stop is a rule — no bind.
+  const tier = fixture({ planned: true, tier: "high" });
+  try {
+    const result = run(["901-flow-fixture"], tier);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(field(result.stdout, "stop"), "after-plan (rule: tier-high)");
+    assert.equal(field(result.stdout, "session"), "phase-per-turn");
+    assert.equal(field(result.stdout, "next-step"), "halt");
+  } finally {
+    cleanup(tier);
+  }
+  // the cancelled stop is not a bind: --yes clears the rule but the mode still
+  // stops at the hand-off, because only single-session trips.
+  const overridden = fixture({ planned: true, tier: "high" });
+  try {
+    const result = run(["901-flow-fixture", "--yes"], overridden);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(field(result.stdout, "stop"), "none");
+    assert.equal(field(result.stdout, "session"), "phase-per-turn", "no stop rule is not enough — the mode this block carries is the other half of the bind");
+  } finally {
+    cleanup(overridden);
+  }
+  // the same half for orchestrate: a size unit never trips either.
+  const orchestrates = fixture({ planned: true, tier: "standard" });
+  try {
+    const spec = path.join(orchestrates, "docs", "features", "901-flow-fixture", "SPEC.md");
+    fs.writeFileSync(spec, fs.readFileSync(spec, "utf8").replace(/^scope: medium$/mu, "scope: large"));
+    const result = run(["901-flow-fixture"], orchestrates);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(field(result.stdout, "stop"), "none");
+    assert.equal(field(result.stdout, "session"), "orchestrate", "orchestrate stops at the hand-off even with no rule firing");
+  } finally {
+    cleanup(orchestrates);
+  }
+  // single-session with an explicit stop: the stop rule beats the mode.
+  const explicit = fixture({ planned: true, tier: "standard" });
+  try {
+    const spec = path.join(explicit, "docs", "features", "901-flow-fixture", "SPEC.md");
+    fs.writeFileSync(spec, fs.readFileSync(spec, "utf8").replace(/^scope: medium$/mu, "scope: small"));
+    const result = run(["901-flow-fixture", "--stop-after", "plan"], explicit);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(field(result.stdout, "stop"), "after-plan (rule: explicit)");
+    assert.equal(field(result.stdout, "session"), "single-session");
+    assert.notEqual(approval(result.stdout), null, "the explicit stop halts even a single-session unit, with its approval block");
+  } finally {
+    cleanup(explicit);
+  }
+});
+
+test("relay keeps the stop-at-hand-off contract (AC4 — unchanged)", () => {
+  const root = fixture({ planned: true, tier: "standard" });
+  try {
+    relayPacket(root);
+    const result = run(["901-flow-fixture"], root, envRelayFor(root));
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(field(result.stdout, "session"), "relay");
+    assert.equal(field(result.stdout, "stop"), "none");
+    assert.equal(field(result.stdout, "next-step"), "implement");
+    assert.match(field(result.stdout, "next"), /^\/execute-phase 901-flow-fixture P1 /u);
+    assert.equal(approval(result.stdout), null, "the relay block is today's receipt minus the mode's name — the packet owns continuity");
+  } finally {
+    cleanup(root);
+  }
+});
+
+test("the flag surface stays the closed set of five (AC7 — option (b) stays rejected)", () => {
+  const root = fixture({ planned: true, tier: "standard" });
+  try {
+    // A loop-policy flag does not exist: the driver refuses any invented flag
+    // by name, with no block and no hand printed.
+    for (const flag of ["--auto-continue", "--loop"]) {
+      const result = run(["901-flow-fixture", flag], root);
+      assert.equal(result.status, 1, `${flag}: exit 1 — ${result.stderr}`);
+      assert.match(result.stderr, new RegExp(`^FLOW REFUSAL — unknown flag: ${flag}$`, "mu"), `${flag} is refused by name`);
+      assert.equal(result.stdout, "", `${flag} prints no block and no hand`);
+    }
+    // The usage line is the flag surface's own declaration: the five flags the
+    // stop-rule mechanics own, nothing about loop policy.
+    const usage = run([], root);
+    assert.equal(usage.status, 1, usage.stderr);
+    assert.equal(
+      usage.stderr,
+      "FLOW REFUSAL — usage: agentic-workflow flow <unit> [--stop-after plan] [--yes] [--retriage] [--record] [--json]\n",
+      "the usage line names exactly the closed flag set",
+    );
   } finally {
     cleanup(root);
   }
