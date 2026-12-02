@@ -76,3 +76,67 @@ lines, B4 test comment, B5 `## Specs`/`## Obligations`/`## Impact`, B6 the
 fragment newline — plus the four advisories if confirmed), one blockers-only
 recheck, a second only if the same blocker persists. This receipt makes no fix
 suggestion beyond naming each blocker and its smallest action.
+
+## 2026-12-02 — correction batch addendum (§9)
+
+One batch on this receipt's 6 blockers and 4 advisories, applied inline (§4: no
+`review-change`, no `audit-pr`, no fold cycle — the ledger freeze is the plan).
+
+- **Folded — `f7c10ca58` … `7e47db91d`:**
+  **B1** the forced-operator marker is back in the GitHub release body on both
+  channels as one line `gh` prepends (`--notes` gated on the operator's
+  `version`, `--generate-notes` untouched, no step resolves a plan), so
+  feature 40's AC-10, `FEATURE_WORKFLOW.md` §Force-version and O12's claim are
+  true again — carrier decision `D2`, evidence `PE-001`;
+  **B2** feature-40 O12's evidence cell names tests that exist (O17 and O27
+  too — advisory A2);
+  **B3** 375's shipped-behaviour paragraph is past tense with a dated
+  retirement and its future-cost bullet — which bound future work to two
+  identifiers this change deleted — is retired;
+  **B4** the linter's test comment now says what its source twin says;
+  **B5** the unit doc carries `## Specs` (`S1`–`S6`), `## Impact`,
+  `## Acceptance criteria` (AC1–AC7), the embedded `### Planning evidence` and
+  `### Obligations` ledgers, an empty `## Findings`, every `(Implements: …)` on
+  its own line, and a P6 validator that states its outcome —
+  `scaffold-contract authoring` `SCAFFOLD DEFECT` → `SCAFFOLD OK`,
+  `phase-lint` `BLOCKED` → `verdict PASS` (it had also been reporting
+  `spec-section-missing` and box-8 on P6);
+  **A1** a plan that was read but whose non-blank content declares no row exits
+  2 again, while the empty and blank plans keep run 46754848784's no-op;
+  **F2** a pre-existing force-version clause found while reading B1's context,
+  folded with the sentence B1 touched.
+- **Not folded, with reason:**
+  **B6 — still open.** The receipt's own "newline-terminate that one fragment"
+  was wrong: `log-immutability` (issue #468) refuses every non-aggregator
+  commit that edits or deletes a tracked fragment, and `journal`'s only ops
+  (`aggregate`, `write`, `headless`, `name`) create them. The legal fixes are
+  an owner-authorized rewrite of the **unpushed** log commit `4a5ed84a4` or
+  issue #783's own pass. The invariant is neither satisfied nor declared `n/a`;
+  `S7`/`AC8`/`P12`/`O9` were withdrawn with the reason in `## Log` **D5**, and
+  `## Known pre-existing issues` now states three fragments at head against two
+  at base. **A3** — dated/other-unit records still describing the retired
+  renderer (#668 "dated records are not rewritten"), half of them stale before
+  this change. **A4** — the environment's `setup-env` miss.
+- **Loop (S2):** the batch's own defect was caught by the gate, not by me:
+  `local-gate --no-bail` returned `log-immutability: FAILED —
+  fragment-hand-edited … edited by non-aggregator commit 6db8c1467`. Rewound by
+  resetting **only this branch's own unpushed commits** (published history
+  untouched, nothing pushed, no force spelling), the withdrawal above applied,
+  gate green again. Never hidden, never doubled.
+- **Disclosed interference (`D4`):** a parallel process stashed the batch's
+  uncommitted implementation edits and checked out `main` mid-run; the three
+  files came back from `stash@{0}` and were re-verified (`E7`/`E8`).
+- **Evidence at head `7e47db91d`:** red-first `53 pass / 2 fail` → green
+  `55 / 0`; differential `origin/main` → `4a5ed84a4` → head over
+  `npm-availability-wait` — bare 2·2·2, empty 2·0·0, malformed 2·0·**2**,
+  blank 2·0·0, unreadable 2·2·2 — and `release.mjs` delta vs `4a5ed84a4` is the
+  3-line doc comment only; `bun scripts/run-root-suite.mjs --jobs 4` exit 0;
+  `bun scripts/local-gate.mjs --no-bail` exit 1 with exactly
+  `journal-carrier-check` and `crate-suite-bun` failed and 4 dependents skipped
+  (P6's stated outcome); `phase-lint` `verdict PASS`; `scaffold-contract`
+  `SCAFFOLD OK`; `log-immutability` 0 violations; `docs-generate --check`
+  `verdict: PASS`; `check-skill-context` both PASS; `bash -n` 22/22 run blocks;
+  every one of the 8 surviving obligation rows `verified` with its validator
+  run in the foreground (`E9`).
+- **Open blockers after the batch: 1 — B6.** Awaiting the owner's recheck
+  verdict; this receipt does not self-approve.
