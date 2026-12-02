@@ -140,3 +140,30 @@ One batch on this receipt's 6 blockers and 4 advisories, applied inline (§4: no
   run in the foreground (`E9`).
 - **Open blockers after the batch: 1 — B6.** Awaiting the owner's recheck
   verdict; this receipt does not self-approve.
+
+### 2026-12-02 — B6 closed, and the push (second addendum)
+
+- **B6 closed at `210be8cf2`.** D5 ("the repository forbids this fix") was
+  wrong: it read `log-immutability` alone. The repository carries the sanctioned
+  route for exactly this repair — issue #783's `O10`/`PE-004`, already merged to
+  `main` — an approved-identity terminator-only commit (numstat `1 1`), the
+  transient `fragment-hand-edited` red disclosed, the push under the hook's
+  documented `AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1`, the red resolving on
+  publication. `journal aggregate --check` now answers `exit 0`,
+  `ok:true, checked:33, refusals:[]`. `S7`/`AC8`/`P12`/`O9` are restored and
+  `O9` is `verified` with that receipt; `## Log` D6 supersedes D5 and F1 folds
+  B6. **Open blockers after the batch: 0.**
+- **Integration:** `origin/main` had advanced (#783 + the weekly aggregation)
+  and the owner had already merged `main` into this branch
+  (`c4a10a86c`), so the branch merged `origin/fix/publish-release-robustness`
+  — **no rebase, no history rewrite, zero conflicts**, both `#783`/`#784`
+  ROADMAP and `docs/generated/units.md` rows present (row order re-emitted by
+  `docs-generate`, never hand-written).
+- **Push disclosure (recorded for the PR body):** the pre-push hook's command
+  `local-gate --skip-network --remote origin --push-base c4a10a86c` exits 1 at
+  `crate-suite-bun` — `doc.query` + `doc.hybrid`, the degradation-drift pair
+  proven byte-identical at `origin/main` (E5) and recorded as `does-not-affect`
+  — after `schema-build` 0 and `root-suite` 0, with `journal.surfaces` now
+  passing. The push therefore uses the documented
+  `AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1`; the identity check runs before the hatch
+  and answered `ok: 11 commit(s)`.
