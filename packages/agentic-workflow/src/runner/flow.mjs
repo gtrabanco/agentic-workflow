@@ -13,9 +13,12 @@
  *   decide  the first pending step, the post-plan stop rule, the session mode.
  *   hand off one command, one bounded read set, one receipt.
  *
- * The loop is closed by the step's own hand-off: the invoked skill must settle
- * before the next sense can observe its effect, so the driver never chains two
- * steps inside one invocation (unit decision D5).
+ * The runner itself stays one sense → decide → hand off per invocation: the
+ * invoked skill must settle before the next sense can observe its effect, so
+ * this module never chains two steps (unit decision D5). The trip closes in
+ * the consumer instead: the `/flow` command re-senses after each settled turn
+ * and, for a `single-session` unit, keeps handing steps until a stop rule, a
+ * `needs-input` halt or an error (`flow-session-modes@1`; issue #758).
  *
  * Read-only except for the two writes the operator asks for by name: `--yes`
  * (one human-owner row in the unit's `decisions.md`) and `--record` (one `D` log

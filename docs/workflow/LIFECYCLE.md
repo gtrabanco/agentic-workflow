@@ -59,10 +59,13 @@ source — zero model tokens are spent deciding *what* to do:
    the handed step's reference plus the unit's state pointers — never the
    transcript, never the whole unit doc "just in case".
 
-The loop closes through the step's own hand-off: the invoked skill must settle
-before the next sense can observe its effect, so the driver never chains two
-steps inside one invocation. A step that ends without a hand-off has not
-finished.
+Stepping is rebalanced by the composed session mode: every handed step still
+settles before the next sense can observe its effect, but what one invocation
+does with that ordering is the mode's own contract (`flow-session-modes@1`
+below) — a `single-session` unit auto-continues, re-sensing after each settled
+hand-off and handing the next step until a stop rule, a `needs-input` halt or
+an error ends the trip, while every other mode stops at the hand-off. A step
+that ends without a hand-off has not finished, whichever the mode.
 
 ```text
 flow-step-references@1
@@ -131,16 +134,22 @@ never; a run that invokes `/flow` reads the state again and continues from there
 ## Session composition
 
 The mode is composed from the recorded verdict, never chosen at the keyboard:
-a live Relay packet wins, then the recorded tier, then the size.
+a live Relay packet wins, then the recorded tier, then the size. Each row
+names its mode's loop policy next to the composition rule:
 
 ```text
 flow-session-modes@1
-mode | when
-relay | a pi-web Relay packet is live for the unit (its state is `active` or `draft`)
-phase-per-turn | the unit recorded tier `high`, or no other row applies
-orchestrate | the unit's recorded size is `large` or `xlarge`
-single-session | the unit's recorded size is `trivial`, `xs` or `small`
+mode | when | loop policy
+relay | a pi-web Relay packet is live for the unit (its state is `active` or `draft`) | stops at the hand-off — the Relay packet owns continuity
+phase-per-turn | the unit recorded tier `high`, or no other row applies | stops at the hand-off after each phase — the owner re-invokes
+orchestrate | the unit's recorded size is `large` or `xlarge` | stops at the hand-off after each step — the owner re-invokes
+single-session | the unit's recorded size is `trivial`, `xs` or `small` | auto-continues handing steps until a stop rule, a `needs-input` halt or an error — no flag
 ```
+
+The loop policy binds the auto path only, and the existing stop rules bind on
+it unchanged (`flow-stop-rules@1` above): a `single-session` trip halts on
+`explicit`, `tier-high`, `decision-required`, a `needs-input` route or an
+error exactly as the stop table says.
 
 `--record` writes the composed mode into the unit's `decisions.md` as one row
 before execution starts, so the mode is part of the unit's record rather than a
@@ -157,7 +166,9 @@ review, then the merge gate:
 1. `/draft <unit>` — the lane's triage, pre-spec, design and plan, ending at the
    approval block.
 2. `/flow <unit>` — from the approval block onwards: implementation, tests and
-   evidence per phase, then its own docs and release steps.
+   evidence per phase, then its own docs and release steps; how far one
+   invocation runs is the session table's loop policy, not a per-phase rhythm
+   for every unit.
 3. The review ladder below, until `MERGE-READY`.
 4. `/audit-pr` — the merge gate. Merging stays a human action.
 
