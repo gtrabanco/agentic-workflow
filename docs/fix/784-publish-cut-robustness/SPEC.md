@@ -53,10 +53,12 @@ were a step re-deriving state the run had already resolved.
 
 ## Specs
 
-The unit's six requirements, cut from the owner's request (`## Log` L1) and its
-diagnosis. The id is what a task links and a finding cites; `### In scope` below
-points here instead of restating them. A seventh, `S7`, was appended by the
-2026-12-02 correction batch and withdrawn the same day — `## Log` D5.
+The unit's seven requirements, cut from the owner's request (`## Log` L1) and
+its diagnosis, with `S7` appended by the 2026-12-02 correction batch from the
+external-verify receipt. The id is what a task links and a finding cites;
+`### In scope` below points here instead of restating them. (`S7` was briefly
+withdrawn as D5 and restored by D6, once this repository's own precedent for
+repairing a fragment terminator was read — both lines are in `## Log`.)
 
 **S1 — Stable cut names the version the commit step recorded.**
 > `release.mjs release-notes` is removed; the `cut` job opens its release with `gh release create "v$VERSION" --generate-notes`, reading the `$VERSION` the commit step exported. No step after `apply` resolves the plan.
@@ -75,6 +77,9 @@ points here instead of restating them. A seventh, `S7`, was appended by the
 
 **S6 — Docs currency.**
 > `docs/workflow/PACKAGES.md` owns the release-body rule and the changeset-format bullet's notes clause.
+
+**S7 — The branch ships no malformed journal fragment.**
+> ".agentic-workflow/journal/20261202T170000Z-fix-publish-release-robustness-narrative-01a23755-session.md (added on this branch by 4a5ed84a4; last byte is not `\n`) — the branch ships a malformed fragment into the carrier its own SPEC says it never touches" (`external-verify.md` blocker B6, 2026-12-02), so `journal aggregate --check` stops naming a fragment this branch added and the `## Known pre-existing issues` claim below is true again.
 
 ## Impact
 
@@ -121,16 +126,14 @@ consuming the value the pipeline already resolved.
 
 ### In scope
 
-Six requirements — `S1`–`S6`, each stated in full under [`## Specs`](#specs),
+Seven requirements — `S1`–`S7`, each stated in full under [`## Specs`](#specs),
 and nothing else. Every task below names the `S#` it implements; the
 obligations ledger cites the same ids.
 
 Nothing outside that list is in scope: the correction batch that follows the
-external-verify receipt (2026-12-02) repairs only surfaces `S1`–`S6` already
-reach — the unit-doc shape the tasks link against and the sibling mentions the
-removal left behind. The receipt's sixth blocker (this branch's own journal
-fragment) is deliberately NOT in scope: the repository's own gate forbids its
-fix here, and `## Log` D5 records why instead of quietly closing it.
+external-verify receipt (2026-12-02) repairs only surfaces `S1`–`S7` already
+reach — the unit-doc shape the tasks link against, the sibling mentions the
+removal left behind, and the one journal fragment this branch added.
 
 ### Out of scope
 
@@ -183,15 +186,15 @@ re-add a renderer to "fix" it.
 
 ## Known pre-existing issues
 
-- **`journal-carrier-check` refuses three fragments at head, two at base** —
-  `20261201T195334Z-main-narrative-…` and `…195339Z-…` on `main` are not
-  newline-terminated (`does-not-affect` this unit's behaviour — tracked as issue
-  #783, with a branch of its own), and this branch's own
-  `20261202T170000Z-…01a23755-session.md` is not either. **That third one cannot
-  be repaired in this unit:** `log-immutability` refuses any non-aggregator
-  commit that edits or deletes a tracked fragment, and the journal's ops only
-  create — so the legal fixes are an owner-authorized rewrite of the unpushed
-  log commit or #783's own pass (`## Log` D5). The receipt's B6 stays open.
+- **Fragment terminators are resolved for this branch** — issue #783 landed on
+  `main` and was merged into this branch, terminating the two `20261201T1953…`
+  fragments; P12 terminates this branch's own
+  `20261202T170000Z-…01a23755-session.md` with a terminator-only `1 1` repair on
+  the approved identity, pushed under the hook's documented
+  `AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1` with the transient
+  `fragment-hand-edited` red disclosed — the route issue #783's `O10`/`PE-004`
+  recorded and the owner merged (`## Log` D6). The carrier answers `exit 0`
+  with `refusals: []`.
 - **`doc.query` / `doc.hybrid` degradation drift** — the two crate suites expect
   `unavailable-embeddings-not-configured` where the tree now answers
   `unavailable-embeddings-not-indexed` (both are published
@@ -243,6 +246,12 @@ it. `AC7` is feature 40's AC-10 applied to the surface this unit owns.
   GitHub-generated. Check: `bun test scripts/release-workflows.test.mjs` exits 0
   (`the forced-operator marker reaches the GitHub release body on both
   channels`).
+
+- **AC8 (S7)** — `journal aggregate --check` refuses nothing: every fragment in
+  the carrier is newline-terminated, including the one this branch added.
+  Check: `bun packages/agentic-workflow/bin/agentic-workflow.mjs journal aggregate --check`
+  exits 0 with `refusals: []`.
+
 ## Tasks
 
 - P1 — Pin the two run reproducers and the new body contract in the three
@@ -269,9 +278,9 @@ it. `AC7` is feature 40's AC-10 applied to the surface this unit owns.
 - P6 — Root gate green up to the two pre-existing reds recorded above
   (validator: `bun scripts/local-gate.mjs --no-bail` exits 1 with exactly `journal-carrier-check` and `crate-suite-bun` failed and 4 dependent steps skipped)
   (Implements: S1, S2, S3, S4, S5, S6)
-- P7 — Cut this unit's correction ledgers and repair its doc shape: `## Specs` (`S1`–`S6`), `## Impact`, `## Acceptance criteria`, `### Planning evidence`, `### Obligations`, `## Findings`, and every `(validator: …)` carrying an expected outcome
+- P7 — Cut this unit's correction ledgers and repair its doc shape: `## Specs` (`S1`–`S7`), `## Impact`, `## Acceptance criteria`, `### Planning evidence`, `### Obligations`, `## Findings`, and every `(validator: …)` carrying an expected outcome
   (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs phase-lint docs/fix/784-publish-cut-robustness/SPEC.md` exits 0 with `verdict PASS`)
-  (Implements: S1, S2, S3, S4, S5, S6)
+  (Implements: S1, S2, S3, S4, S5, S6, S7)
   - Relevant files: docs/fix/784-publish-cut-robustness/SPEC.md
 - P8 — Pin the external-verify batch's two behavioural reproducers as tests, observed red first
   (validator: `bun test scripts/release-workflows.test.mjs scripts/npm-availability-wait.test.mjs` exits non-zero before the implementation)
@@ -289,6 +298,12 @@ it. `AC7` is feature 40's AC-10 applied to the surface this unit owns.
   (validator: `rg -e NOTE_GROUPS -e LEVEL_RANK docs/fix/375-release-notes-rendering/SPEC.md` exits 1)
   (Implements: S5, S6)
   - Relevant files: docs/fix/375-release-notes-rendering/SPEC.md, scripts/lint-changeset.test.mjs, docs/features/40-versioned-skills-releases/planning-obligations.md, docs/workflow/FEATURE_WORKFLOW.md
+
+- P12 — Newline-terminate the journal fragment this branch added, so the carrier check stops naming it
+  (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs journal aggregate --check` exits 0 with `refusals: []`)
+  (Implements: S7)
+  - Relevant files: .agentic-workflow/journal/20261202T170000Z-fix-publish-release-robustness-narrative-01a23755-session.md
+
 ### Planning evidence
 
 One row per Engineering claim this batch rests on (shape owner:
@@ -304,7 +319,7 @@ S unit.
 | PE-005 | repo-evidence | `resolveUnitDocShape` answers null unless every `spec-by-reference` section is present, and a null shape is judged against the legacy list — the reason this doc was reported missing `## Objective` | `packages/agentic-workflow-schema/src/pre-execution.ts:225-240, 302-306, 549-561` | cut | O5 |
 | PE-006 | repo-evidence | `phase-lint` box 8 refuses a `(validator: …)` with no expected outcome, and a doc carrying `## Log` without `## Specs` is `spec-section-missing` — both fired on this doc before the repair | `packages/agentic-workflow/src/runner/sensors/phase-lint.mjs:731` plus the baseline run (exit 1) | cut | O6 |
 | PE-007 | repo-evidence | corpus shape: 126/179 fix SPECs define `**S# —`, 125 carry `## Specs`, 163 carry `## Impact`, and exactly one unit linked `(Implements: S#)` without defining an id — this one | `rg` over `docs/fix/*/SPEC.md`, 2026-12-02 | cut | O5, O6 |
-| PE-008 | repo-evidence | `journal aggregate --check` refuses a fragment whose last byte is not a newline and this branch's fragment ends in `.`; `log-immutability` refuses a non-aggregator commit that edits or deletes a tracked fragment, and `journal` offers only `aggregate`/`write`/`headless`/`name` — all of them create | the refusal block plus `tail -c 1` on the fragment; `scripts/log-immutability.mjs:28`; `agentic-workflow help journal` | cut | D5 |
+| PE-008 | repo-evidence | `journal aggregate --check` refuses a fragment whose last byte is not a newline; `log-immutability` judges a non-aggregator edit of a tracked fragment but exempts commits already reachable from a published ref, so that red is transient — the route this repair used is the one issue #783 documented and the owner merged | the refusal block and `tail -c 1`; `scripts/log-immutability.mjs:255-298`; `docs/fix/783-journal-fragments-trailing-newline/SPEC.md:157-163` (O10, PE-004) | cut | O9 |
 | PE-009 | repo-evidence | `scaffold-contract` is a declared read-only sensor ("never write") and `phase-lint` only lints, so both are safe to run against the live tree | `packages/agentic-workflow/src/runner/sensors/scaffold-contract.mjs:1-30` and `agentic-workflow help phase-lint` | cut | O5, O6 |
 
 ### Obligations
@@ -320,10 +335,12 @@ their status flips only when the run reproduces.
 | O2 | `S4` | four distinct verdicts survive: an empty plan exits 0 with a note, a non-blank plan that declares no package exits 2, an unreadable plan exits 2, a bare invocation exits 2 | P10 | P10 | `scripts/npm-availability-wait.mjs` `main()` | `bun test scripts/npm-availability-wait.test.mjs` exits 0 | suite output including the malformed-plan case green | verified |
 | O3 | `S5` | no surface binds future work to the closed sets the removal deleted | P11 | P11 | `docs/fix/375-release-notes-rendering/SPEC.md` `## Future cost` | `rg -e NOTE_GROUPS -e LEVEL_RANK docs/fix/375-release-notes-rendering/SPEC.md` exits 1 | rg output with no match | verified |
 | O4 | `S5` | no comment points a reader at the removed `release-notes` mode as a live surface | P11 | P11 | `scripts/lint-changeset.test.mjs` heading comment | `rg -e release-notes scripts/lint-changeset.test.mjs` exits 1 | rg output with no match | verified |
-| O5 | `S1`–`S6` | the unit doc carries the `spec-by-reference` shape (`## Specs`, `## Impact`, `## Findings`) so every task's `(Implements: …)` resolves to a defined id | P7 | P7 | `docs/fix/784-publish-cut-robustness/SPEC.md` | `bun packages/agentic-workflow/bin/agentic-workflow.mjs scaffold-contract authoring docs/fix/784-publish-cut-robustness` exits 0 | the printed `verdict SCAFFOLD OK` | verified |
-| O6 | `S1`–`S6` | every task's `(validator: …)` states an expected outcome and the phases lint clean | P7 | P7 | `docs/fix/784-publish-cut-robustness/SPEC.md` `## Tasks` | `bun packages/agentic-workflow/bin/agentic-workflow.mjs phase-lint docs/fix/784-publish-cut-robustness/SPEC.md` exits 0 | the printed `verdict PASS` and its fingerprint | verified |
+| O5 | `S1`–`S7` | the unit doc carries the `spec-by-reference` shape (`## Specs`, `## Impact`, `## Findings`) so every task's `(Implements: …)` resolves to a defined id | P7 | P7 | `docs/fix/784-publish-cut-robustness/SPEC.md` | `bun packages/agentic-workflow/bin/agentic-workflow.mjs scaffold-contract authoring docs/fix/784-publish-cut-robustness` exits 0 | the printed `verdict SCAFFOLD OK` | verified |
+| O6 | `S1`–`S7` | every task's `(validator: …)` states an expected outcome and the phases lint clean | P7 | P7 | `docs/fix/784-publish-cut-robustness/SPEC.md` `## Tasks` | `bun packages/agentic-workflow/bin/agentic-workflow.mjs phase-lint docs/fix/784-publish-cut-robustness/SPEC.md` exits 0 | the printed `verdict PASS` and its fingerprint | verified |
 | O7 | `S1`–`S6` + feature 40 AC-10 | every `verified` evidence cell in feature 40's obligations ledger names a test that exists at head | P11 | P11 | `docs/features/40-versioned-skills-releases/planning-obligations.md` rows O12, O17, O27 | `rg -F -e "release-notes marks a forced version" -e "forced version is marked in the release body" -e "release command uses --generate-notes" -e "cut + latest applies the train" docs/features/40-versioned-skills-releases/planning-obligations.md` exits 1 | rg output with no match | verified |
 | O8 | `S6` + feature 40 AC-10 | the live force-version prose is true at head: the canary channel accepts `--version`, which forces the canary base | P11 | P11 | `docs/workflow/FEATURE_WORKFLOW.md` §Force-version | `rg -F -e "the canary channel computes its own version and rejects" docs/workflow/FEATURE_WORKFLOW.md` exits 1 | rg output with no match | verified |
+| O9 | `S7` + unit doc `## Known pre-existing issues` + gate `journal-carrier-check` | every fragment in the carrier is newline-terminated, including the one this branch added | P12 | P12 | `.agentic-workflow/journal/20261202T170000Z-fix-publish-release-robustness-narrative-01a23755-session.md` | `bun packages/agentic-workflow/bin/agentic-workflow.mjs journal aggregate --check` exits 0 with `refusals: []` | the `ok:true, checked:33, refusals:[]` receipt and the terminator-only `1 1` numstat | verified |
+
 ## Findings
 
 OPEN rows only; a folded row becomes a `## Log` line. The external-verify
@@ -352,7 +369,7 @@ receipt's blockers are carried in `external-verify.md`, not here — no
 - **D1** — 2026-12-02, owner: GitHub generates the release body on both channels, and no step re-plans after the train is applied.
 - **D2** — 2026-12-02, correction-batch triage (owner: "triage and fix those that deserve to fix"): the forced-operator marker keeps feature 40's AC-10 carrier — the GitHub release body — because gh 2.46.0's own `release create --help` documents prepending `--notes` to the generated notes. One line is not a renderer and resolves no plan, so D1 stands; the release-PR copy of the marker stays where P4 put it.
 - **D3** — 2026-12-02, `S7` appended, never a rewrite of `S1`–`S6`: external-verify blocker B6 made "no file here touches the carrier" false, so the requirement the branch must satisfy is its own id.
-- **F1** — 2026-12-02, folded from the 2026-12-02 external-verify receipt: B1 (AC-10 marker), B2 (feature-40 O12 evidence), B3 (375's future-cost binding), B4 (the linter's stale comment), B5 (unit-doc shape, ledgers, acceptance), plus advisories A1 (a non-blank plan that declares no row) and A2 (feature-40 O17/O27 evidence cells). **Not folded:** B6 — the branch's journal fragment — escalated, not silently closed: this repository's own `log-immutability` gate forbids the fix here (D5); A3 — dated/other-unit records still describing the retired renderer (#668 "dated records are not rewritten"), half of them stale before this change — and A4, the environment's `setup-env` miss.
+- **F1** — 2026-12-02, folded from the 2026-12-02 external-verify receipt: B1 (AC-10 marker), B2 (feature-40 O12 evidence), B3 (375's future-cost binding), B4 (the linter's stale comment), B5 (unit-doc shape, ledgers, acceptance), B6 (this branch's own journal fragment, terminated on #783's route — D6), plus advisories A1 (a non-blank plan that declares no row) and A2 (feature-40 O17/O27 evidence cells). **Not folded:** A3 — dated/other-unit records still describing the retired renderer (#668 "dated records are not rewritten"), half of them stale before this change — and A4, the environment's `setup-env` miss.
 - **F2** — 2026-12-02, found while reading B1's context, not in the receipt: `docs/workflow/FEATURE_WORKFLOW.md` §Force-version claimed the canary channel rejects `--version`, false at base as at head — folded with the very sentence B1 touched (O8), because a half-corrected force-version bullet is a worse sibling than a missing one.
 - **P7** — 2026-12-02, ledgers frozen and the doc shape repaired · `scaffold-contract authoring` `SCAFFOLD OK`, `phase-lint` `verdict PASS` · commit `f7c10ca58`.
 - **E6** — 2026-12-02, the batch's frozen-failure corpus observed red first: `bun test scripts/release-workflows.test.mjs scripts/npm-availability-wait.test.mjs` · exit 1 · 53 pass / 2 fail, both new reproducers red · commit `c142642b3`.
@@ -367,6 +384,10 @@ receipt's blockers are carried in `external-verify.md`, not here — no
 - **E11** — 2026-12-02, `bun scripts/local-gate.mjs --no-bail` · exit 1 · **`log-immutability` FAILED** (`fragment-hand-edited … edited by non-aggregator commit`) — the newline this batch put on the branch's fragment was a hand edit of a tracked fragment, which issue #468's gate refuses from anyone but the aggregator. The edit was rewound (my own unpushed commits only; no published history touched) and the gate is green again.
 - **D4** — 2026-12-02, shared-worktree interference disclosed, never hidden: a parallel process stashed this batch's uncommitted implementation edits and checked out `main` mid-run; the three files were restored from that stash onto this branch and re-verified (E7/E8), no commit and no worktree was lost. Disclosed here so the handoff carries it.
 - **D5** — 2026-12-02, `S7`, `AC8`, `P12` and `O9` withdrawn before handoff, superseding D3: the receipt's B6 action ("newline-terminate that one fragment") is **forbidden by a higher rule of this repository** — `log-immutability` refuses every non-aggregator commit that edits or deletes a tracked fragment, and `journal`'s only ops (`aggregate`, `write`, `headless`, `name`) create them; the legal fixes are an owner-authorized rewrite of the unpushed log commit or issue #783's own pass. The invariant is neither satisfied nor declared `n/a`: B6 stays an open blocker of the external-verify receipt, escalated rather than silently closed.
+
+- **D6** — 2026-12-02, `S7`, `AC8`, `P12` and `O9` restored, superseding D5: D5's premise ("this repository forbids the fix") was read off `log-immutability` alone and is wrong. The repository carries the sanctioned route for exactly this repair — issue #783's `O10`/`PE-004`, already merged to `main`: an approved-identity terminator-only commit, the transient `fragment-hand-edited` red disclosed, the push under the hook's documented `AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1` (the identity check still runs, issue #763 S2), and the red resolving on publication. B6 closes on that route.
+- **P12** — 2026-12-02, the branch's own fragment newline-terminated · numstat `1 1` (terminator only) · `journal aggregate --check` → `exit 0`, `ok:true, checked:33, refusals:[]`.
+- **E12** — 2026-12-02, measured after the repair commit `210be8cf2`: `push-identity-check --base c4a10a86c` → `ok: 11 commit(s)`; `log-immutability --base c4a10a86c` → `exit 1`, one `fragment-hand-edited` naming `210be8cf2` — **the disclosed transient** PE-004 measures as resolving once the commit is reachable from a published ref; `journal aggregate --check` → `exit 0`.
 
 ## Next
 
