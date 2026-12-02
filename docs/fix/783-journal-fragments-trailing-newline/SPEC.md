@@ -151,14 +151,16 @@ none
 
 ## Known pre-existing issues
 
-- **`log-immutability` reds on this branch's repair commit** — `affects` this
-  unit by design, not by defect: a fragment edit is legal only for the aggregator
-  identity, and `push-identity-check` refuses a non-approved author, so no
-  identity satisfies both. Proved at cut in a `mktemp -d` clone and recorded as
-  D2; the red is transient (the commit stops being judged once published —
-  measured, PE-004) and is disclosed in the PR body. The push uses the hook's
+- **`log-immutability` red on this branch's repair commit — resolved on publication** — `affects`
+  this unit by design, not by defect: a fragment edit is legal only for the
+  aggregator identity, and `push-identity-check` refuses a non-approved author,
+  so no identity satisfies both. Proved at cut in a `mktemp -d` clone and
+  recorded as D2; the red was transient (the commit stops being judged once
+  published — measured, PE-004, observed 2026-12-02: the gate step answers
+  `exit 0` at head) and is disclosed in the PR body. The push used the hook's
   documented `AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1`, which still runs the identity
-  check (issue #763 S2).
+  check (issue #763 S2); O10's explicit `--base fd5985cc9` reproducer still
+  exits 1 as its validator declares, so the authorized red remains re-runnable.
 - **`journal.surfaces` (crate suite) reads the live carrier** — `does not affect`
   this unit: it goes green with the repair, since it reads the same bytes.
 - **The weekly aggregator's own PR touches the carrier** — `does not affect` this
@@ -180,7 +182,9 @@ none
   otherwise byte-identical. Check: `bun packages/agentic-workflow/bin/agentic-workflow.mjs journal aggregate --check`
   exits 0 with `"checked":29,"refusals":[]`, and
   `git diff --numstat origin/main..HEAD -- .agentic-workflow/journal` names
-  exactly those two files at `1 1` each.
+  the two repaired files at `1 1` each — the only other carrier row is this
+  unit's own session fragment at `6 0`, never another repaired entry and never
+  a deletion.
 - **AC2 (S2)** — a PR touching `.agentic-workflow/journal/**` runs the carrier
   check as its own offline job, and the job carries no second copy of the
   command. Check: `bun test scripts/journal-carrier-ci.test.mjs` exits 0.
@@ -194,10 +198,10 @@ none
 
 ## Tasks
 
-- P1 — freeze the unit doc and its two embedded ledgers at cut (validator: `bun scripts/local-gate.mjs --only planning-ledger-shape --skip-network` exits 0)
+- P1 — freeze the unit doc and its two embedded ledgers at cut (validator: `bun test scripts/pre-execution-quality.test.mjs` exits 0 — the `planning-ledger-shape` carrier of `docs/workflow/GATE_INVENTORY.md:92`)
   (Implements: S1, S2, S3, S4)
   - Relevant files: docs/fix/783-journal-fragments-trailing-newline/SPEC.md
-- P2 — the RED suite: the PR-time carrier pin fails on the absent workflow (validator: `bun test scripts/journal-carrier-ci.test.mjs` fails, naming the missing workflow)
+- P2 — the RED suite: the PR-time carrier pin fails on the absent workflow (validator: `bun test scripts/journal-carrier-ci.test.mjs` exits 1 at the red commit `3addbce0e` with 5 cases naming the missing workflow, and exits 0 after P3)
   (Implements: S2)
   - Relevant files: scripts/journal-carrier-ci.test.mjs
 - P3 — the PR-time carrier workflow, carrying the gate's own argv and prerequisites (validator: `bun test scripts/journal-carrier-ci.test.mjs` exits 0)
@@ -209,7 +213,7 @@ none
 - P5 — the roadmap row through the writer, the generated projection re-emitted (validator: `bun scripts/docs-generate.mjs --check` exits 0)
   (Implements: S3)
   - Relevant files: docs/ROADMAP.md, docs/generated/units.md
-- P6 — verification: every obligation validator run in the foreground, the disclosed red recorded (validator: `bun scripts/local-gate.mjs --skip-network` reports the single disclosed `log-immutability` red and nothing else)
+- P6 — verification: every obligation validator run in the foreground, the disclosed red recorded (validator: `bun scripts/local-gate.mjs --skip-network` exits 1 reporting `local-gate: FAILED at root-suite` and no other failed step — the disclosed base-red set (normative-drift, workflow-doctor); `log-immutability` answers exit 0 post-publication, PE-004's transient resolved)
   (Implements: S1, S2, S3, S4)
 
 ### Planning evidence
@@ -235,7 +239,7 @@ Embedded ledger for this S unit (shape owner:
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| O1 | S1 | the two truncated fragments are newline-terminated and their entry text is otherwise untouched, so the aggregator accepts them | P4 | P4 | execute-phase | `bun packages/agentic-workflow/bin/agentic-workflow.mjs journal aggregate --check` exits 0 | the receipt line `{"ok":true,…,"refusals":[]}`, and `git diff --numstat origin/main..HEAD -- .agentic-workflow/journal` naming exactly the two files at `1 1` | verified |
+| O1 | S1 | the two truncated fragments are newline-terminated and their entry text is otherwise untouched, so the aggregator accepts them | P4 | P4 | execute-phase | `bun packages/agentic-workflow/bin/agentic-workflow.mjs journal aggregate --check` exits 0 | the receipt line `{"ok":true,…,"refusals":[]}`, and `git diff --numstat origin/main..HEAD -- .agentic-workflow/journal` naming the two repaired files at `1 1` each (the only other row is this unit's own session fragment at `6 0`) | verified |
 | O2 | S4 | the refusal stays fail-closed: a truncated fragment is still refused by name, never normalized on read | P4 | P4 | execute-phase | `bun test packages/agentic-workflow/test/journal.test.mjs` exits 0 | the suite's two truncation cases green (the refusal case and the writer's `newline` fault) | verified |
 | O3 | S2 | a PR whose diff touches `.agentic-workflow/journal/**` runs the carrier check as its own offline job, and the job fails when the carrier is non-conforming | P3 | P3 | execute-phase | `bun test scripts/journal-carrier-ci.test.mjs` exits 0 | the suite green, cases `CI-1`…`CI-6` | verified |
 | O4 | S2 | the workflow carries no second copy of the command: its argv is the gate's `journal-carrier-check` argv, read from `STEPS` | P3 | P3 | execute-phase | `bun test scripts/journal-carrier-ci.test.mjs` exits 0 | case `CI-2` green — the assertion derives the tokens from `STEPS` and finds them in the workflow | verified |
