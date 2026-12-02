@@ -64,13 +64,13 @@ import { buildRoute, publishReceipt, renderRoute } from "../packages/agentic-wor
 import { main } from "../packages/agentic-workflow/src/workflow-doctor/index.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const BIN = path.join(ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
 // The crate version the battery reports comes from its manifest, so the fixture
 // tree and these assertions DERIVE it. A literal here is a second copy of a
 // machine value: the 5.0.1 train turned it red without any behaviour changing.
 const CRATE_VERSION = JSON.parse(
   readFileSync(path.join(ROOT, "packages", "agentic-workflow", "package.json"), "utf8"),
 ).version;
+const BIN = path.join(ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
 const SCRATCH = [];
 
 /* ------------------------------------------------------------------ fixtures */
@@ -461,8 +461,13 @@ test("the battery embeds the doctor envelope verbatim and reports the runner ver
 
   assert.equal(receipt.contract, BATTERY_CONTRACT);
   assert.deepEqual(receipt.doctor, DOCTOR_ENVELOPE, "the doctor envelope is carried as-is, never re-derived");
-  assert.equal(receipt.runner.pin, CRATE_VERSION);
-  assert.equal(receipt.runner.version, CRATE_VERSION);
+  // Both halves are read, never typed: the pin is the fixture's own, and the
+  // version is the crate's manifest — which is what the cell claims to report.
+  // A literal here pins today's value, disagrees with the tree after the next
+  // cut and blocks it (the 4.10.0 changelog's finding for the schema package's
+  // release-contract.test.mjs).
+  assert.equal(receipt.runner.pin, CRATE_VERSION, "the pin is the installed skills' own literal");
+  assert.equal(receipt.runner.version, CRATE_VERSION, "the version is the crate's manifest, read here rather than typed");
   assert.equal(receipt.skills.count, 2);
   assert.equal(receipt.skills.userInvocable, 2);
   assert.deepEqual(receipt.skills.names, ["agentic-workflow-doctor", "aw-doctor"]);

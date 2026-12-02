@@ -68,9 +68,9 @@
     "pi-extensible-workflows": "6.4.0"
   },
   "devDependencies": {
-    "@types/node": "26.6.6",
+    "@types/node": "26.6.11",
     "typescript": "7",
-    "yaml": "2.9.0"
+    "yaml": "2.9.1"
   },
   "agenticWorkflow": {
     "config": "./agentic-workflow.config.json"
