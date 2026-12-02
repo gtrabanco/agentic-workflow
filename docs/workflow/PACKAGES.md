@@ -81,9 +81,11 @@ from the registry and fails).
   pin the workflow filename — the companion's fourth record needs its
   one-time registration on npmjs.com before its first publish (then: E403). Releases
   are cut by dispatching `publish.yml` with `mode: cut` (`channel: stable` =
-  train + publish, dist-tag `latest`; `channel: canary` = prerelease cut for
-  the declared packages — the channel set is closed, the old `latest` channel
-  name retired); `mode: suggest` previews the versions read-only; everything
+  train + publish, dist-tag `latest`; `channel: canary` = a FULL-train
+  prerelease cut — every package carries the same canary version, pins
+  rebind with it, `@canary` never names two trains (owner decision
+  2026-12-02, superseding feature 40's AC-08 filter)); `mode: suggest`
+  previews the versions read-only; everything
   runs `scripts/release.mjs` in CI.
 - **Changesets file-format adopted, tool not** (decided 2026-08-30; reopened by feature 40 / issue #180, 2026-10-28). The curated changelog tables above remain the durable release record; the GitHub release body itself is generated (see below). The 2026-08-30 rejection targeted the full changesets tool (workspace root, version-PR loop, Trusted Publisher re-binding); both reopening triggers have since fired — a third package landed and per-package snapshot channels are needed — so the **file format** is now the per-PR release intent: a `.changeset/*.md` (YAML frontmatter mapping `"<package>"` or `"<skill-name>"`: patch|minor|major — the highest severity in the set always wins the train (D-40-15) — plus a release-note body), linted by `scripts/lint-changeset.mjs` and consumed by `scripts/release.mjs` at release time. A valid intent file declaring a package satisfies the version-parity gate's content half for that package in place of a manual package.json bump (the gate covers every package under `packages/` + `skills/` as the Pi package's content source); the tool's workspace machinery, version-PR loop and Trusted Publisher re-binding stay rejected.
 

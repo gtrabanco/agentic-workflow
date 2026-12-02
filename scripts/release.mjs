@@ -20,9 +20,14 @@
  *             `@canary` never hands a consumer a tree older than `latest`.
  *             Shape: `<base>-canary.<yyyymmdd>.<n>`
  *             (Bun-style, D-40-3), deterministic at the same state (AC-12);
- *             only packages declared in the changesets are listed (AC-08
- *             package filter); never moves `latest` (PE-003) and never
- *             consumes the changesets.
+ *             the cut is a FULL train — every workspace package receives the
+ *             same canary version, so the canary dist-tags and the in-cut
+ *             package pins never diverge (owner decision 2026-12-02,
+ *             superseding feature 40's AC-08 package filter: with the unified
+ *             train D-40-14 a partial canary is an inconsistency, not a
+ *             saving); never moves `latest` (PE-003) and never consumes the
+ *             changesets. A cut with no intent (no changesets and no forced
+ *             version) publishes nothing.
  *
  * Promotion: the stable suggestion is max(changeset-derived version, the
  * base of the highest canary already cut). Once a canary named the next
@@ -100,6 +105,7 @@ function usage() {
     "       node scripts/release.mjs publish-plan|publish-stage --channel canary --date YYYY-MM-DD",
     "",
     "Deterministic release pipeline for the unified version train (issue #180).",
+    "Every package carries the same train version on every channel — the canary cut is a full train (owner decision 2026-12-02).",
     "`plan` (default) is read-only; `apply` writes package versions + CHANGELOG",
     "companion rows for the stable channel and consumes the applied changesets.",
     "`publish-stage` writes the temp canary versions + pins for the publish job",
@@ -527,11 +533,12 @@ function rewriteLocalPins(root, packages, version) {
 }
 
 /**
- * Stage a channel cut in the worktree: every DECLARED package carries the
- * prerelease version, and an exact pin moves only when its target is declared
- * in the same cut — pinning an undeclared sibling would name a version this
- * canary never publishes. The state is temporary: the publish job restores it
- * with `git checkout -- packages/<member>/package.json` after `npm publish`.
+ * Stage a channel cut in the worktree: the cut is a FULL train (owner decision
+ * 2026-12-02), so every package in the set carries the prerelease version and
+ * every exact pin a package holds on a local sibling rebinds with it — pinning
+ * a sibling at a version no package published would be the defect. The state
+ * is temporary: the publish job restores it with
+ * `git checkout -- packages/<member>/package.json` after `npm publish`.
  */
 function stageChannelVersions(root, packages, declared, version) {
   let staged = 0;
@@ -821,13 +828,22 @@ function main() {
   } else {
     // canary — the only prerelease channel: a prerelease of the base that
     // never touches the latest dist-tag and never consumes the changesets.
+    // The cut is a FULL train (owner decision 2026-12-02, superseding feature
+    // 40's AC-08 package filter): the unified train (D-40-14) means the
+    // dist-tags must never diverge across the ecosystem, so every package
+    // carries the same canary version and its pins rebind with it — the
+    // changesets only decide the bump and ride the release notes. A cut with
+    // no intent (no changesets and no forced version) is still a legitimate
+    // no-op: it publishes nothing, tags nothing (run 46754848784).
+    const hasIntent = forced || changesets.length > 0;
     const prerelease = canaryVersion(root, canaryBase, stamp, args.channel, gitRepo);
-    const listed = packages.filter((p) => declared.has(p.name));
+    const listed = hasIntent ? packages : [];
     // Machine-readable plan for the publish workflow's channel job: one TSV
     // line per declared package (name, dir, version, dist-tag).
     if (args.mode === "publish-plan" || args.mode === "publish-stage") {
       if (args.mode === "publish-stage") {
-        const staged = stageChannelVersions(root, packages, declared, prerelease);
+        const stagedTargets = new Set(listed.map((p) => p.name));
+        const staged = stageChannelVersions(root, packages, stagedTargets, prerelease);
         // The runner pin is part of the staged tree for the same reason the
         // manifests are: the published canary must cite its own version. Both
         // are restored by the same checkout, so the committed pin stays stable.
@@ -853,7 +869,7 @@ function main() {
     for (const pkg of listed) {
       console.log(`${pkg.name}: ${pkg.version} → ${prerelease} (packages/${pkg.dirName}/)`);
     }
-    console.log(`packages: ${listed.length} declared in changesets, ${packages.length - listed.length} skipped (not declared)`);
+    console.log(`full train: ${listed.length} package(s) at the canary version${hasIntent ? "" : " — no intent (no changesets, no forced version), nothing is cut"}`);
     console.log("commands (the channel publish job's path):");
     console.log(`  node scripts/release.mjs publish-stage --channel ${args.channel} --date ${date}`);
     for (const pkg of listed) {
