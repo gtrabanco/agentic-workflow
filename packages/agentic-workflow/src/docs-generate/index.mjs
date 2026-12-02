@@ -247,16 +247,30 @@ function unitFacts(specText) {
 /** The slug a unit directory names: the part after its number. */
 const slugOf = (id) => id.replace(/^\d+-/, "");
 
-/** The roadmap's status cell per slug, for one index table. */
-function statusBySlug(indexText, kind) {
+/**
+ * The roadmap table's row identity: the leading digits of a cell, unpadded.
+ *
+ * The first column is the row's authoritative key — the crate's typed writer
+ * matches `| <nn> |` exactly (`edit/Roadmap.mjs`'s `nnRowIndexes`), so this
+ * emitter resolves rows the same way. Reading any other cell as the key is the
+ * collision fix #790 repairs: two folders of one kind can share a stem (a
+ * decision unit and the follow-up it spawned do, by design), and a stem is not
+ * unique. The scan is a leading digit run rather than an integer parse because
+ * a fix row's first cell is a markdown link (`[#443](…)`), and padding is
+ * dropped so `01` and `1` name the same unit.
+ */
+const nnOf = (cell) => (/^[^\d]*(\d+)/.exec(String(cell ?? ""))?.[1] ?? "").replace(/^0+(?=\d)/, "");
+
+/** The roadmap's status cell per NN, for one index table. */
+function statusByNn(indexText, kind) {
   const map = new Map();
   if (indexText === null) return map;
   const rows = roadmapTableRows(indexText, kind);
   for (const cells of rows) {
     if (cells.length < 3) continue;
-    const slug = (cells[1] ?? "").replace(/`/g, "").trim();
-    if (slug === "" || /^-+$/.test(slug)) continue;
-    if (!map.has(slug)) map.set(slug, cells[2].trim());
+    const nn = nnOf(cells[0]);
+    if (nn === "" || map.has(nn)) continue;
+    map.set(nn, cells[2].trim());
   }
   return map;
 }
@@ -267,8 +281,8 @@ export function collectSources(root) {
   const site = parseDocsSiteBlock(guideText);
   const index = readRoadmapIndex(root);
   const indexText = index === null ? null : index.text;
-  const featureStatus = statusBySlug(indexText, "feature");
-  const fixStatus = statusBySlug(indexText, "fix");
+  const featureStatus = statusByNn(indexText, "feature");
+  const fixStatus = statusByNn(indexText, "fix");
 
   const units = [];
   for (const kind of ["feature", "fix"]) {
@@ -276,9 +290,11 @@ export function collectSources(root) {
     for (const entry of unitDirs(dir)) {
       const facts = unitFacts(read(entry.spec));
       const slug = slugOf(entry.id);
+      const nn = nnOf(entry.id);
       units.push({
         id: entry.id,
         slug,
+        nn,
         kind,
         title: facts.title,
         oneLine: facts.oneLine,
@@ -287,7 +303,7 @@ export function collectSources(root) {
         settled: facts.settled,
         goalFirst: facts.goalFirst,
         dependsOn: facts.dependsOn,
-        status: (kind === "feature" ? featureStatus : fixStatus).get(slug) ?? "—",
+        status: (kind === "feature" ? featureStatus : fixStatus).get(nn) ?? "—",
       });
     }
   }
@@ -415,7 +431,9 @@ function dependsCellFor(unit) {
   return mdCell(value);
 }
 
-/** The derived row for a feature folder missing from the table. */
+/** The derived row for a feature folder missing from the table. The NN cell
+ * keeps whatever padding the folder carries (`07-foo` → `07`), so a newly
+ * appended row reads like the numbered rows beside it. */
 function featureRow(unit) {
   const nn = /^\d+/.exec(unit.id)?.[0] ?? unit.id;
   return `| ${nn} | \`${unit.slug}\` | ${derivedFeatureStatus(unit)} | ${dependsCellFor(unit)} | ${roadmapSummaryFor(unit)} |`;
@@ -468,26 +486,27 @@ function syncTable(lines, bounds, units, kind) {
   const columns = headerCells.length;
   const separatorAt = pipeIndexes.length > 1 && SEPARATOR_ROW.test(regionLines[pipeIndexes[1]].trim()) ? pipeIndexes[1] : null;
 
-  // The slug column is positional per table shape (features: NN | Slug | …,
-  // fixes: Issue | Topic | …) and always the second cell, so it survives even the
-  // hand rows whose summary carries unescaped pipes (a cell count the sync
-  // never tries to normalize — those rows pass through verbatim).
-  const slugColumn = 1;
-  const slugOfRow = (line) => {
-    const cells = tableCells(line);
-    const slug = (cells[slugColumn] ?? "").replace(/`/g, "").trim();
-    return slug === "" ? null : slug;
+  // The NN column is the row's identity — always the first cell, whatever the
+  // table shape (features: NN | Slug | …, fixes: Issue | Topic | …). It is the
+  // same key the crate's typed writer resolves rows by (fix #790). The slug and
+  // summary cells are never the key: a stem is shared by design between a
+  // decision unit and the follow-up it spawned, so a stem-keyed map collapses
+  // the two onto one row and hands the earlier unit's hand-owned summary — and
+  // its PR, through the units page's status cell — to the later one.
+  const nnOfRow = (line) => {
+    const nn = nnOf(tableCells(line)[0]);
+    return nn === "" ? null : nn;
   };
 
-  const bySlug = new Map(units.filter((unit) => unit.kind === kind).map((unit) => [unit.slug, unit]));
+  const byNn = new Map(units.filter((unit) => unit.kind === kind).map((unit) => [unit.nn, unit]));
   const seen = new Set();
   const rebuilt = regionLines.map((line, index) => {
     if (index === pipeIndexes[0] || index === separatorAt) return line;
     if (!/^\s*\|/.test(line)) return line;
-    const slug = slugOfRow(line);
-    if (slug === null || slug === "") return line;
-    seen.add(slug);
-    const unit = bySlug.get(slug);
+    const nn = nnOfRow(line);
+    if (nn === null) return line;
+    seen.add(nn);
+    const unit = byNn.get(nn);
     const cells = tableCells(line);
     if (unit === undefined || unit.roadmapSummary === "" || cells.length !== columns) return line;
     cells[columns - 1] = mdCell(unit.roadmapSummary);
@@ -496,7 +515,7 @@ function syncTable(lines, bounds, units, kind) {
 
   if (kind === "feature") {
     const missing = units
-      .filter((unit) => unit.kind === "feature" && !seen.has(unit.slug))
+      .filter((unit) => unit.kind === "feature" && !seen.has(unit.nn))
       .sort((a, b) => (parseInt(a.id, 10) || 0) - (parseInt(b.id, 10) || 0) || (a.id < b.id ? -1 : 1));
     rebuilt.push(...missing.map(featureRow));
   }
