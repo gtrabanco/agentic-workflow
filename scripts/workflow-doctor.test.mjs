@@ -64,6 +64,10 @@ import { buildRoute, publishReceipt, renderRoute } from "../packages/agentic-wor
 import { main } from "../packages/agentic-workflow/src/workflow-doctor/index.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+/** The crate's own version, read from its manifest: the runner cell reports it,
+ *  so a typed literal here would pin today's value and block every cut (the
+ *  4.10.0 changelog's finding for the schema package's release-contract suite). */
+const CRATE_VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, "packages", "agentic-workflow", "package.json"), "utf8")).version;
 const BIN = path.join(ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
 const SCRATCH = [];
 
@@ -120,7 +124,7 @@ ${LOG_ENTRY}
 const RUNNER_DOC = `# Runner contract
 
 \`\`\`text
-bunx @gtrabanco/agentic-workflow@5.0.0 workflow-doctor mine
+bunx @gtrabanco/agentic-workflow@${CRATE_VERSION} workflow-doctor mine
 \`\`\`
 `;
 
@@ -455,8 +459,13 @@ test("the battery embeds the doctor envelope verbatim and reports the runner ver
 
   assert.equal(receipt.contract, BATTERY_CONTRACT);
   assert.deepEqual(receipt.doctor, DOCTOR_ENVELOPE, "the doctor envelope is carried as-is, never re-derived");
-  assert.equal(receipt.runner.pin, "5.0.0");
-  assert.equal(receipt.runner.version, "5.0.0");
+  // Both halves are read, never typed: the pin is the fixture's own, and the
+  // version is the crate's manifest — which is what the cell claims to report.
+  // A literal here pins today's value, disagrees with the tree after the next
+  // cut and blocks it (the 4.10.0 changelog's finding for the schema package's
+  // release-contract.test.mjs).
+  assert.equal(receipt.runner.pin, CRATE_VERSION, "the pin is the installed skills' own literal");
+  assert.equal(receipt.runner.version, CRATE_VERSION, "the version is the crate's manifest, read here rather than typed");
   assert.equal(receipt.skills.count, 2);
   assert.equal(receipt.skills.userInvocable, 2);
   assert.deepEqual(receipt.skills.names, ["agentic-workflow-doctor", "aw-doctor"]);
@@ -510,13 +519,13 @@ test("the battery locates the installed skills tree through the skills CLI's doc
   assert.equal(agents.skills.present, true);
   assert.equal(agents.skills.source, "agents");
   assert.equal(agents.skills.count, 2);
-  assert.equal(agents.runner.pin, "5.0.0", "the pin is read inside the located tree, never the project root");
+  assert.equal(agents.runner.pin, CRATE_VERSION, "the pin is read inside the located tree, never the project root");
   assert.equal(agents.runner.pinMatch, "match");
   assert.match(renderBattery(agents), /from agents/u);
 
   const claude = await buildBattery(relocatedFixture(".claude/skills"), { doctor: async () => DOCTOR_ENVELOPE, env: {} });
   assert.equal(claude.skills.source, "claude-code");
-  assert.equal(claude.runner.pin, "5.0.0");
+  assert.equal(claude.runner.pin, CRATE_VERSION);
 });
 
 test("a declared skills root wins over the conventions, and a relative one resolves against the project root", async () => {
