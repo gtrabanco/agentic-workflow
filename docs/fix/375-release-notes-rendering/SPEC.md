@@ -22,16 +22,22 @@
 
 ## Impact
 
-`scripts/release.mjs release-notes` is called by both cut jobs of
-`.github/workflows/publish.yml` and its output is the GitHub Release body — the
-surface a consumer reads before upgrading. It now resolves the version through
+`scripts/release.mjs release-notes` was called by both cut jobs of
+`.github/workflows/publish.yml` and its output was the GitHub Release body — the
+surface a consumer reads before upgrading. It resolved the version through
 `resolveReleasePlan`, the same function `plan`/`apply` use, so a canary body
-names the exact tag its cut publishes instead of staying version-agnostic. The
-canary delta reads git tags (`git tag -l --merged HEAD`, `git ls-tree <tag> --
-.changeset`), which the job already supports (`fetch-depth: 0`). The changeset
-linter gains a warning (never a failure) about the body's first line, because
-that line is now the release-note heading. `README.md` and
-`docs/workflow/PACKAGES.md` state the channel switching and the rendered body.
+named the exact tag its cut published instead of staying version-agnostic. The
+canary delta read git tags (`git tag -l --merged HEAD`, `git ls-tree <tag> --
+.changeset`), which the job supports (`fetch-depth: 0`). The changeset linter
+gained a warning (never a failure) about the body's first line, because that
+line was the release-note heading. `README.md` states the channel switching and
+`docs/workflow/PACKAGES.md` states the release-body rule.
+
+**Retired 2026-12-02 (issue #784):** the renderer, its mode and its helpers are
+gone — GitHub generates the release body on both channels (`docs/workflow/PACKAGES.md`,
+owner decision 2026-12-02), and the linter's warning now names the changeset's
+changelog summary line. Nothing below this paragraph describes a surface the
+tree still ships; this section is this unit's record of what it delivered.
 
 Determinism boundary: the body is a pure function of the tree, the args and the
 `--date` the workflow already pins; it reads tags and the filesystem, writes
@@ -60,11 +66,15 @@ None.
 
 ## Future cost
 
-- A new release-note section or a new bump level must be added to
-  `NOTE_GROUPS`/`LEVEL_RANK` in `scripts/release.mjs` and pinned in
-  `scripts/release.test.mjs` — the closed sets live there. Binds whoever extends
-  the release pipeline.
-- A changeset body's first line is a heading now: it must read as one. Binds
+- **Retired 2026-12-02 (issue #784).** The bullet that bound every new
+  release-note section or bump level to the renderer's closed sets in
+  `scripts/release.mjs` — and to the suite that pinned them — is gone with the
+  renderer itself: GitHub now generates the release body on both channels
+  (`docs/workflow/PACKAGES.md`, owner decision 2026-12-02). Nothing here binds
+  a future author to a surface that no longer ships.
+- A changeset body's first line must read as one: `scripts/lint-changeset.mjs`
+  still warns (never fails) when it does not, and `scripts/release.mjs apply`
+  copies it into the changelog row as the change's summary. Binds
   every author of a `.changeset/*.md`.
 
 ## Applicable tests

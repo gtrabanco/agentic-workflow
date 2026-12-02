@@ -43,8 +43,18 @@
  *   --timeout   overall budget, default 10m (bare number = seconds; ms|s|m)
  *   --interval  poll interval, default 20s (bare number = seconds; ms|s|m)
  *
- * Exit: 0 every package is available and integrity-checked; 1 at least one is
- * not (timeout, mismatch, malformed dist or unreadable packument); 2 usage.
+ * An EMPTY plan is a no-op (exit 0): a canary cut with no pending changesets
+ * publishes nothing, so there is nothing to wait for. Treating it as a usage
+ * error failed such a cut after the stable train had consumed every intent
+ * (run 46754848784). A plan that cannot be READ still exits 2 — absent and
+ * empty are different facts — and so does a plan that was read but declares no
+ * row while carrying content: that file is not a publish-plan TSV, and an
+ * empty declaration and a failed one cannot share a verdict.
+ *
+ * Exit: 0 every package is available and integrity-checked, or the plan was
+ * blank; 1 at least one is not (timeout, mismatch, malformed dist or unreadable
+ * packument); 2 usage (no input, bad duration, an unreadable plan, or a
+ * non-blank plan that declares no row).
  *
  * Pure Node ESM, node: builtins only, network injected at the core so the suite
  * makes no live registry call. Its sibling suite is
@@ -271,17 +281,32 @@ export async function main(argv, deps = {}) {
   }
 
   const packages = [...args.packages];
+  let planText = null;
   if (args.plan !== null) {
-    let text;
     try {
-      text = fs.readFileSync(args.plan, "utf8");
+      planText = fs.readFileSync(args.plan, "utf8");
     } catch (error) {
       writeErr(`npm-availability-wait: cannot read the plan ${args.plan} (${error?.message ?? error})`);
       return 2;
     }
-    packages.push(...parsePlan(text));
+    packages.push(...parsePlan(planText));
   }
   if (packages.length === 0) {
+    // Absent, empty and malformed are three different facts. The absence of ANY
+    // input (no plan and no pair) is a usage error; a plan that was read and
+    // declares nothing is the legitimate no-op — a canary with no pending
+    // changesets, whose intent the stable train had consumed (run 46754848784).
+    // A plan that was read and declares NO ROW while carrying content failed to
+    // be read AS a plan, and passing that off as a no-op would swallow a
+    // producer that wrote something other than TSV.
+    if (args.plan !== null) {
+      if (String(planText).trim() === "") {
+        writeErr(`npm-availability-wait: ${args.plan} lists no package — nothing to wait for`);
+        return 0;
+      }
+      writeErr(`npm-availability-wait: ${args.plan} declares no package row — that is not a publish-plan TSV\n${USAGE}`);
+      return 2;
+    }
     writeErr(`npm-availability-wait: no package@version to wait for\n${USAGE}`);
     return 2;
   }

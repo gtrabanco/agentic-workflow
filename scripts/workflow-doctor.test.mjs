@@ -64,10 +64,12 @@ import { buildRoute, publishReceipt, renderRoute } from "../packages/agentic-wor
 import { main } from "../packages/agentic-workflow/src/workflow-doctor/index.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-/** The crate's own version, read from its manifest: the runner cell reports it,
- *  so a typed literal here would pin today's value and block every cut (the
- *  4.10.0 changelog's finding for the schema package's release-contract suite). */
-const CRATE_VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, "packages", "agentic-workflow", "package.json"), "utf8")).version;
+// The crate version the battery reports comes from its manifest, so the fixture
+// tree and these assertions DERIVE it. A literal here is a second copy of a
+// machine value: the 5.0.1 train turned it red without any behaviour changing.
+const CRATE_VERSION = JSON.parse(
+  readFileSync(path.join(ROOT, "packages", "agentic-workflow", "package.json"), "utf8"),
+).version;
 const BIN = path.join(ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
 const SCRATCH = [];
 

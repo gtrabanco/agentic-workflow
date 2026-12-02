@@ -137,10 +137,10 @@ test("warns without failing when a body carries a command-substitution shape", (
   assert.doesNotMatch(result.stdout, /warn clean\.md/);
 });
 
-// The body's first line becomes the release-note heading
-// (scripts/release.mjs `release-notes`): a conventional commit title sorts into
-// its kind group and reads as a heading, a prose line does not. Flagged, never
-// failed — an older intent file stays valid.
+// The body's first line is the change's summary line, in the changelog row
+// `release.mjs apply` writes. A conventional commit title reads as a summary
+// and sorts into its group, a prose line does not. Flagged, never failed — an
+// older intent file stays valid.
 test("warns without failing when the body does not open with a conventional commit title", () => {
   const dir = fixtureDir({
     "prose.md": '---\n"@gtrabanco/pi-agentic-workflow": patch\n---\n\nFixes the thing in prose.\n',

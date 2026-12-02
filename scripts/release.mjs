@@ -37,9 +37,10 @@
  * latest` fails with a pointer to `stable`.
  *   --version OVERRIDE — force the version (marketing override, D-40-4): the
  *             stable train version, or the canary base (`X.Y.Z` → the
- *             `X.Y.Z-canary.<date>.<n>` prerelease). The stable release body
- *             is marked "Version forced by operator: X.Y.Z" (AC-10) and the
- *             version must not collide with an existing tag.
+ *             `X.Y.Z-canary.<date>.<n>` prerelease). The cut is marked
+ *             "Version forced by operator: X.Y.Z" — this script prints it on
+ *             the plan and the workflow prepends it to the release body
+ *             (AC-10) — and the version must not collide with an existing tag.
  *   --base X.Y.Z — pin the base literally (no changeset bump). The tests and
  *             an operator reconstructing a past cut use it; normal cuts omit
  *             it and let the plan compute the next train.
@@ -54,13 +55,16 @@
  * channel versions and pins written for publishing — restored by the job;
  * never committed). git/npm/gh
  * commands are always PRINTED, never executed — an operator or workflow runs
- * them, with changeset bodies handed over as a `--notes-file` FILE: bodies
- * are third-party data, never interpolated into a shell command.
- * The release body is rendered here in full (AC-15, PE-004): `--generate-notes`
- * must NOT be passed alongside `--notes-file`, because GitHub combines both and
- * appends its own PR list to the rendered notes. `renderContributors()` writes
- * that list itself, at the end of the body, in the shape `--generate-notes`
- * produced.
+ * them, and no changeset body ever rides a command line: bodies are third-party
+ * data, and a body is never interpolated into a command.
+ *
+ * The release BODY is not this script's job (owner decision 2026-12-02, after
+ * runs 46745895533 and 46754848784). GitHub generates it from the merged pulls
+ * (`gh release create --generate-notes`); the renderer that used to own it cost
+ * a second plan resolution after the train had been applied, and a cut died on
+ * a version it had already released. The changeset intent still rides the
+ * release pull request, which the cut job fills from `.changeset/*.md` before
+ * apply consumes them.
  *
  * Dependency-free (node: builtins only — the node-compat rule, AC-01).
  *
@@ -103,7 +107,8 @@ function usage() {
     "--version forces the stable train version, or the canary base; --base pins",
     "the base literally. The stable suggestion promotes the highest canary base",
     "when it sits above the changeset bump. git/npm/gh commands are printed,",
-    "never executed.",
+    "never executed; the release body is GitHub's, generated from the merged",
+    "pulls (`gh release create --generate-notes`).",
   ].join("\n");
 }
 
@@ -111,7 +116,7 @@ function parseArgs(argv) {
   const args = { mode: "plan", channel: "stable", version: null, base: null, date: null, summary: null, root: DEFAULT_ROOT };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === "plan" || a === "apply" || a === "release-notes" || a === "publish-plan" || a === "publish-stage") args.mode = a;
+    if (a === "plan" || a === "apply" || a === "publish-plan" || a === "publish-stage") args.mode = a;
     else if (a === "--channel") args.channel = argv[++i];
     else if (a === "--version") args.version = argv[++i];
     else if (a === "--base") args.base = argv[++i];
@@ -462,18 +467,6 @@ function resolveReleasePlan({ root, args, packages, changesets }) {
   return { forced, gitRepo, canaryFloor, base, baseNote, level, version, canaryBase };
 }
 
-// --- release notes ---------------------------------------------------------
-
-// The closed set of release-note sections, in the order they render. A change
-// lands in exactly one: breaking first, then features, then fixes. No
-// Performance/Documentation/Maintenance — anything not feat or fix falls
-// into Fixes.
-const NOTE_GROUPS = [["feat", "Features"], ["fix", "Fixes"]];
-const LEVEL_RANK = { patch: 0, minor: 1, major: 2 };
-const CONVENTIONAL_TITLE_RE = /^([a-zA-Z]+)(\([^)]*\))?(!)?:\s+\S/;
-const PI_PACKAGE = "npm:@gtrabanco/pi-agentic-workflow";
-const SKILLS_ADD = "npx skills add gtrabanco/agentic-workflow";
-
 /** `<base>-canary.<stamp>.<n>` — the channel version, from the tag counter. */
 function canaryVersion(root, canaryBase, stamp, channel, gitRepo) {
   const n = gitRepo ? channelTagCounter(root, canaryBase, stamp, channel) + 1 : 1;
@@ -497,407 +490,6 @@ function canaryTags(root) {
       compareStable(b.parsed.base, a.parsed.base) ||
       b.parsed.stamp.localeCompare(a.parsed.stamp) ||
       b.parsed.n - a.parsed.n);
-}
-
-/**
- * The canary this cut follows: the highest one below it. Nothing consumes
- * changesets until a stable cut, so every prerelease reprints the whole
- * backlog; this is what separates the news from what an earlier prerelease
- * already handed out. Null on the first cut of a train — the delta is only
- * about what an earlier PRERELEASE carried, never about the stable release.
- */
-function previousCanaryTag(root, version) {
-  return previousReleaseTag({
-    channel: "canary",
-    tag: version,
-    canaryTags: canaryTags(root).map((entry) => entry.tag),
-  });
-}
-
-/** Canary ordering: > 0 when `a` is newer than `b`. The counter is numeric. */
-function compareCanary(a, b) {
-  return compareStable(a.base, b.base) || a.stamp.localeCompare(b.stamp) || a.n - b.n;
-}
-
-/** The newest stable tag of a list (tags keep their `v` prefix), or null. */
-function newestStableTag(tags) {
-  const ordered = [...tags].sort((a, b) => compareStable(a.replace(/^v/, ""), b.replace(/^v/, "")));
-  return ordered.at(-1) ?? null;
-}
-
-/**
- * The release immediately before the cut — where the Contributions window
- * starts, so a section never re-lists what an earlier cut already handed out:
- *
- *   stable cut   the newest stable tag;
- *   canary cut   the nearest canary tag that predates it, and the newest stable
- *                tag when the canary is the first of its train (nothing older
- *                exists, and the stable release is what that canary carries).
- *
- * Nearest means nearest by version, never by the `git tag -l` listing order:
- * that order is the refname, where `v10…` precedes `v9…` and `…20261101.10`
- * precedes `…20261101.9`. The tag being released is excluded defensively —
- * notes are rendered before the tag exists, and a present tag would empty the
- * window.
- *
- * @param {{channel: string, tag: string, canaryTags?: string[], stableTags?: string[]}} input
- * @returns {string|null} the tag as listed, or null when there is no previous release
- */
-export function previousReleaseTag({ channel, tag, canaryTags: cans = [], stableTags: stables = [] }) {
-  const current = `v${String(tag).replace(/^v/, "")}`;
-  const previousStable = newestStableTag(stables.filter((name) => name !== current));
-  const cut = parseCanaryTag(current);
-  if (channel !== "canary" || !cut) return previousStable;
-  const nearest = cans
-    .filter((name) => name !== current)
-    .map((name) => ({ tag: name, parsed: parseCanaryTag(name) }))
-    .filter((entry) => entry.parsed)
-    .filter((entry) => compareCanary(cut, entry.parsed) > 0)
-    .sort((a, b) => compareCanary(b.parsed, a.parsed))[0];
-  return nearest?.tag ?? previousStable;
-}
-
-/** The `.changeset/` file names that existed at a tag — the carried backlog. */
-function changesetsAtTag(root, tag) {
-  const out = git(root, ["ls-tree", "-r", "--name-only", tag, "--", ".changeset"]);
-  return out === null ? null : new Set(out.split("\n").filter(Boolean).map((file) => path.basename(file)));
-}
-
-/**
- * One changeset as a release-note entry: the conventional commit title it
- * declares becomes the `###` heading and its prose follows. A body written in
- * another shape still renders — its first sentence is the heading — because
- * the changeset linter, not the renderer, is what requires the title.
- */
-function splitChange(body = []) {
-  const [first = "", ...rest] = body;
-  const title = String(first).trim();
-  const detail = rest.join("\n").trim();
-  const conventional = CONVENTIONAL_TITLE_RE.exec(title);
-  if (conventional) {
-    return {
-      head: title,
-      type: conventional[1].toLowerCase(),
-      breaking: conventional[3] === "!",
-      detail,
-    };
-  }
-  const plain = title.replace(/^\*\*/, "").replace(/\*\*/, "").trim();
-  const sentence = /^(.+?[.!?])(\s|$)/.exec(plain)?.[1] ?? plain;
-  const head = sentence.length > 120 ? `${sentence.slice(0, 117).trimEnd()}…` : sentence;
-  return {
-    head,
-    type: "other",
-    breaking: false,
-    detail: [plain.slice(sentence.length).trim(), detail].filter(Boolean).join("\n").trim(),
-  };
-}
-
-/** One row per declared package or skill, at the highest level it declares. */
-function bumpRows(changesets) {
-  const rows = new Map();
-  for (const changeset of changesets) {
-    for (const entry of changeset.entries) {
-      const known = rows.get(entry.pkg);
-      if (!known || LEVEL_RANK[entry.level] > LEVEL_RANK[known.level]) rows.set(entry.pkg, { ...entry });
-    }
-  }
-  return [...rows.values()].sort((a, b) =>
-    a.kind === b.kind
-      ? a.pkg.toLowerCase().localeCompare(b.pkg.toLowerCase())
-      : a.kind === "package" ? -1 : 1);
-}
-
-/**
- * How to install what this release contains, and how to move between the
- * channels. `pi install` replaces the recorded source of the same package
- * instead of adding a second entry (the settings match key is `npm:<name>`,
- * tag included or not), so switching channels is one command and no uninstall.
- */
-function installBlock({ channel, tag, bumps }) {
-  const libraries = bumps.filter((row) =>
-    row.kind === "package" && row.pkg.startsWith("@gtrabanco/") && row.pkg !== "@gtrabanco/pi-agentic-workflow");
-  const libraryCommand = (distTag) =>
-    libraries.length > 0 ? [`npm install ${libraries.map((row) => `${row.pkg}@${distTag}`).join(" ")}`] : [];
-  const lines = ["## Install", ""];
-  if (channel === "canary") {
-    lines.push("This prerelease:", "", "```sh", `pi install ${PI_PACKAGE}@canary`, `${SKILLS_ADD}#v${tag}`, ...libraryCommand("canary"), "```", "");
-    lines.push(
-      "Back to the stable channel — no uninstall needed: re-running the install with the other",
-      "tag replaces the recorded source.",
-      "", "```sh", `pi install ${PI_PACKAGE}@latest`, `${SKILLS_ADD}#stable`, ...libraryCommand("latest"), "```", "",
-      "The `@canary` npm tag is repointed at the stable version on every stable cut, so",
-      "`pi update --extensions` lands there at the next one; a pinned `#v…` skills install stays on",
-      "that tree and follows the branch only after the `#stable` re-add.",
-    );
-  } else {
-    lines.push("```sh", `pi install ${PI_PACKAGE}@latest`, `${SKILLS_ADD}#v${tag}`, ...libraryCommand("latest"), "```", "");
-    lines.push(
-      `\`#v${tag}\` pins this release; \`#stable\` (and the \`latest\` dist-tag) follow the branch.`,
-      `To try the next prerelease instead: \`pi install ${PI_PACKAGE}@canary\`.`,
-    );
-  }
-  return lines;
-}
-
-/**
- * The "Contributions" section: the PRs merged since the release immediately
- * before the cut, in the shape GitHub's `--generate-notes` produces — `*
- * <title> by @<handle> in <PR link>` — so the body stays rendered from the
- * changesets and still names the work that landed.
- *
- * Degrades to an empty string — no section at all — when the tree is not a git
- * repository, there is no previous release, `gh` is missing or fails, its
- * output is not JSON, the remote names no GitHub repository, or nothing was
- * merged since that release.
- *
- * @param {string} root - repository root
- * @param {string} channel - "stable" or "canary"
- * @param {string} tag - the tag being released (v5.0.0-canary.20261104.1 or 5.0.0);
- *   the leading "v" is optional
- * @param {boolean} gitRepo - true if this is a git repository
- */
-function renderContributors(root, channel, tag, gitRepo) {
-  if (!gitRepo) return "";
-  const previous = previousReleaseTag({
-    channel,
-    tag,
-    canaryTags: canaryTags(root).map((entry) => entry.tag),
-    stableTags: stableTags(root),
-  });
-  if (!previous) return "";
-  const gitTag = previous.startsWith("v") ? previous : `v${previous}`;
-  const repoSlug = githubSlug(git(root, ["remote", "get-url", "origin"]));
-  if (!repoSlug) return "";
-  const previousCommit = git(root, ["log", "-1", "--format=%ci", gitTag]);
-  if (!previousCommit) return "";
-  const prOut = spawnSync(
-    "gh",
-    [
-      "pr", "list",
-      "--state", "merged",
-      "--limit", "300",
-      "--base", "main",
-      "--json", "number,title,mergedAt,author",
-    ],
-    { encoding: "utf8", cwd: root },
-  );
-  if (prOut.status !== 0) return "";
-  let prs;
-  try {
-    prs = JSON.parse(prOut.stdout);
-  } catch {
-    return "";
-  }
-  const lines = contributorLines(prs, repoSlug, new Date(previousCommit).toISOString());
-  if (lines.length === 0) return "";
-  return ["## Contributions", "", ...lines, ""].join("\n");
-}
-
-/** `owner/name` of the GitHub repository the `origin` remote names, or null. */
-function githubSlug(remote) {
-  const match = /github\.com[/:]([^/]+)\/([^/]+?)(?:\.git)?\/?$/.exec(remote ?? "");
-  return match ? `${match[1]}/${match[2]}` : null;
-}
-
-/**
- * The bullets of the Contributions section: the merged PRs since `since`, oldest
- * first, deduplicated by number (a rebased PR keeps one entry), each credited to
- * the PR's own author and falling back to the repository owner only when the
- * account is gone.
- *
- * @param {Array<{number: number, title: string, mergedAt: string, author: {login: string}|null}>} prs
- * @param {string} repoSlug `owner/name`
- * @param {string} since ISO timestamp of the previous release's commit
- * @returns {string[]}
- */
-export function contributorLines(prs, repoSlug, since) {
-  const sinceMs = new Date(since).getTime();
-  const owner = repoSlug.split("/")[0];
-  const seen = new Set();
-  return prs
-    .filter((pr) => pr?.mergedAt && new Date(pr.mergedAt).getTime() >= sinceMs)
-    .sort((a, b) => new Date(a.mergedAt) - new Date(b.mergedAt))
-    .filter((pr) => (seen.has(pr.number) ? false : (seen.add(pr.number), true)))
-    .map(
-      (pr) =>
-        `* ${pr.title} by @${pr.author?.login ?? owner} in https://github.com/${repoSlug}/pull/${pr.number}`,
-    );
-}
-
-/** Numeric stable-version comparator: > 0 when a is newer than b. */
-function compareBase(a, b) {
-  const [a1, a2, a3] = a.split(".").map(Number);
-  const [b1, b2, b3] = b.split(".").map(Number);
-  return a1 - b1 || a2 - b2 || a3 - b3;
-}
-
-/**
- * The release body for `gh release create --notes-file`. The changeset IS the
- * release note, but a body nobody can read is not a note: every change gets a
- * heading, changes group by kind with breaking first, the cut's own bumps are a
- * table, and the reader is told how to install and how to move channels. A
- * canary also separates the changes it adds from the ones it merely reprints.
- * The body ends with the "Contributions" section `renderContributors()` builds
- * from the PRs merged since the previous release.
- *
- * The body also cannot exceed GitHub's release-body limit (125,000 characters —
- * HTTP 422 "body is too long", run 43999980103): a canary never consumes
- * changesets, so the backlog it reprints grows with every train between stable
- * cuts. The render sheds detail down a ladder, never a change — the carried
- * bodies go first, then every body; the headings, the install block, the bumps
- * table, the contributors and the Full Changelog link survive every rung.
- */
-const RELEASE_BODY_MAX_CHARS = 125000;
-
-function renderReleaseNotes({ root, packages, changesets, plan, channel, stamp, gitRepo }) {
-  const tag = channel === "canary"
-    ? canaryVersion(root, plan.canaryBase, stamp, channel, gitRepo)
-    : plan.version;
-  const changes = changesets.map((changeset) => {
-    const change = { file: changeset.file, ...splitChange(changeset.body) };
-    if (changeset.entries.some((entry) => entry.level === "major")) change.breaking = true;
-    if (/^BREAKING[ -]CHANGE:/m.test(change.detail)) change.breaking = true;
-    return change;
-  });
-  const previous = channel === "canary" ? previousCanaryTag(root, tag) : null;
-  const carriedFiles = previous ? changesetsAtTag(root, previous) : null;
-  const isCarried = (change) => Boolean(carriedFiles?.has(change.file));
-  const news = changes.filter((change) => !isCarried(change));
-  const earlier = changes.filter(isCarried);
-
-  const intro = [];
-  intro.push(
-    channel === "canary"
-      ? `Prerelease of the next stable train \`${plan.canaryBase}\`: every change below is pending on`
-        + " `main`, the stable cut consumes it, and nothing here is published as `latest`."
-      : `Stable release of the unified train — every package and skill carries \`${tag}\`.`,
-    "",
-  );
-  if (plan.forced) {
-    intro.push(channel === "canary"
-      ? `> Canary base forced by operator: \`${plan.canaryBase}\`.`
-      : `> Version forced by operator: ${tag}.`, "");
-  }
-  intro.push(...installBlock({ channel, tag, bumps: bumpRows(changesets) }), "");
-
-  intro.push("## Package bumps", "", "| What | Bump |", "|---|---|");
-  for (const row of bumpRows(changesets)) intro.push(`| \`${row.pkg}\` | ${row.level} |`);
-  intro.push("");
-
-  const section = (out, rows, withDetail) => {
-    if (rows.length === 0) return;
-    for (const row of rows) {
-      out.push(`### ${row.head}`, "");
-      if (row.detail && withDetail) out.push(row.detail, "");
-    }
-  };
-  const newsSections = (out, withDetail) => {
-    // "anything not feat or fix falls into Fixes" (NOTE_GROUPS above): a change
-    // whose body carries no conventional title (type "other") is a change all
-    // the same — dropping it would publish a release body that hides real work.
-    const grouped = (title, rows) => {
-      if (rows.length === 0) return;
-      out.push(`## ${title}`, "");
-      section(out, rows, withDetail);
-    };
-    grouped("Breaking changes", news.filter((change) => change.breaking));
-    for (const [type, title] of NOTE_GROUPS) {
-      grouped(title, type === "fix"
-        ? news.filter((change) => !change.breaking && change.type !== "feat")
-        : news.filter((change) => !change.breaking && change.type === type));
-    }
-  };
-  const carriedSections = (out, withDetail) => {
-    if (earlier.length === 0) return;
-    out.push("## Also in this prerelease", "",
-      `Already carried by \`${previous}\` — the same tree, nothing new to read here.`, "",
-      "<details>", `<summary>${earlier.length} earlier change${earlier.length === 1 ? "" : "s"}</summary>`, "");
-    section(out, earlier, withDetail);
-    out.push("</details>", "");
-  };
-  const carriedCollapsed = (out) => {
-    if (earlier.length === 0) return;
-    out.push("## Also in this prerelease", "",
-      `The ${earlier.length} change${earlier.length === 1 ? "" : "s"} already carried by \`${previous}\` are elided — the release body hit GitHub's ceiling. Read them through the changelog compare below.`, "");
-  };
-  const shedNote = (out) => {
-    out.push("> Some change bodies are elided here — the release body reached GitHub's 125,000-character cap. Every change is still listed by heading; the full text is one commit away through the changelog compare below.", "");
-  };
-
-  // The tail survives every shedding rung: credits and the compare link are
-  // how a reader reaches the full text the body shed.
-  const tail = [];
-  const contributions = renderContributors(root, channel, tag, gitRepo);
-  if (contributions) tail.push(contributions);
-  // Full Changelog link — the range that `--generate-notes` appends by default.
-  const prev = channel === "canary"
-    ? previousCanaryTag(root, tag)
-    : previousReleaseTag({
-        channel,
-        tag,
-        canaryTags: canaryTags(root).map((e) => e.tag),
-        stableTags: stableTags(root),
-      });
-  if (prev) {
-    const prevTag = prev.startsWith("v") ? prev : `v${prev}`;
-    const remote = git(root, ["remote", "get-url", "origin"]);
-    const slug = githubSlug(remote);
-    if (slug) {
-      tail.push("Thank you to all contributors for your support.");
-      tail.push(`**Full Changelog**: https://github.com/${slug}/compare/${prevTag}...${tag.startsWith("v") ? tag : `v${tag}`}`);
-    }
-  }
-
-  const assemble = ({ newsDetail, carriedDetail, collapse }) => {
-    const out = [...intro];
-    newsSections(out, newsDetail);
-    if (collapse) carriedCollapsed(out); else carriedSections(out, carriedDetail);
-    if (!newsDetail || !carriedDetail) shedNote(out);
-    return out;
-  };
-  const withTail = (headLines) => {
-    const out = [...headLines];
-    if (contributions) out.push(contributions);
-    out.push(...tail);
-    return out.join("\n").trimEnd();
-  };
-
-  const LADDER = [
-    { newsDetail: true, carriedDetail: true },
-    { newsDetail: true, carriedDetail: false },
-    { newsDetail: false, carriedDetail: false },
-    { newsDetail: false, carriedDetail: false, collapse: true },
-  ];
-  let body = null;
-  for (const rung of LADDER) {
-    const candidate = withTail(assemble(rung));
-    if (candidate.length <= RELEASE_BODY_MAX_CHARS) {
-      body = candidate;
-      break;
-    }
-  }
-  // The last rung: even the headings do not fit. Truncate the head at a line
-  // boundary, then re-attach the tail — the compare link is how the reader
-  // reaches the changes the body could not hold.
-  if (body === null) {
-    const rest = [...(contributions ? [contributions] : []), ...tail].join("\n");
-    const marker = "… this release carries more changes than a GitHub release body can render — the changelog compare below holds every change.";
-    let head = assemble({ newsDetail: false, carriedDetail: false, collapse: true }).join("\n").trimEnd();
-    const room = RELEASE_BODY_MAX_CHARS - rest.length - marker.length - 8;
-    if (room > 0 && head.length > room) {
-      head = head.slice(0, room);
-      const cut = head.lastIndexOf("\n");
-      if (cut > Math.floor(room / 2)) head = head.slice(0, cut);
-      head += `\n\n${marker}`;
-    }
-    body = `${head}\n\n${rest}`.trimEnd();
-    if (body.length > RELEASE_BODY_MAX_CHARS) {
-      body = `${body.slice(0, RELEASE_BODY_MAX_CHARS - 1)}\n[… elided — the release body hit GitHub's 125,000-character cap …]`;
-    }
-  }
-
-  return body;
 }
 
 // --- apply (stable channel) -------------------------------------------------
@@ -1110,7 +702,7 @@ function main() {
   if (args.dryRun && args.mode !== "plan") {
     fail("--dry-run plans only — drop it to run apply");
   }
-  if (args.mode !== "release-notes" && args.version !== null && !SEMVER_RE.test(args.version)) {
+  if (args.version !== null && !SEMVER_RE.test(args.version)) {
     fail(`--version must be a stable X.Y.Z version, got: ${args.version}`);
   }
   const root = args.root;
@@ -1123,14 +715,6 @@ function main() {
   const plan = resolveReleasePlan({ root, args, packages, changesets });
   const { forced, gitRepo, canaryFloor, base, baseNote, level, canaryBase } = plan;
   const version = plan.version;
-
-  // release-notes — the rendered body for `gh release create --notes-file`. It
-  // resolves the SAME version the plan does, so a canary body names the exact
-  // tag its cut publishes. Renders to stdout only; no writes.
-  if (args.mode === "release-notes") {
-    console.log(renderReleaseNotes({ root, packages, changesets, plan, channel: args.channel, stamp, gitRepo }));
-    process.exit(0);
-  }
 
   const human = args.mode !== "publish-plan" && args.mode !== "publish-stage"; // machine modes print TSV only
   if (human) {
@@ -1148,8 +732,6 @@ function main() {
     console.log(`note: stable version ${version} is the canary base — this cut promotes the canary train (stable, latest and canary all point at it), with the pending changesets folded in`);
   }
 
-  // Per-channel version + commands.
-  const notesBodies = changesets.map((c) => c.body.join("\n"));
   if (changesets.length > 0 && human) {
     console.log(`changesets (${changesets.length}):`);
     for (const c of changesets) {
@@ -1225,20 +807,17 @@ function main() {
       console.log("note: exact pins moved with the train — run `bun install` at the repository root to refresh the workspace lock before committing");
       console.log(`applied: ${packages.length} package.json version(s) + ${packages.length} CHANGELOG companion row(s)`);
     }
-    const body = [...notesBodies];
-    if (forced) body.push(`Version forced by operator: ${version}`);
-    const notes = body.join("\n\n");
-    // Third-party bodies are DATA: they ride the release-notes FILE, never a
-    // shell command. The old inline `--notes "…"` interpolated operator- or
-    // contributor-controlled text into a pastable command — pasting the plan
-    // could execute a body, and an agent reading the plan could mistake it
-    // for an instruction. `release-notes` writes exactly this `notes` value.
+    // Third-party bodies are DATA, never command text: a body is never
+    // interpolated into a printed command, so pasting the plan can never
+    // execute one and an agent reading it never sees a body inside an
+    // instruction. GitHub generates the release body from the merged pulls,
+    // so no body is printed here at all (owner decision 2026-12-02).
+    if (forced) console.log(`Version forced by operator: ${version}`);
     console.log("commands (run at the release commit):");
-    console.log("  node scripts/release.mjs release-notes > release-notes.txt");
     console.log(`  git tag v${version}`);
     console.log(`  git push origin v${version}`);
     console.log(`  git push origin HEAD:refs/heads/stable`);
-    console.log(`  gh release create v${version} --title "v${version}" --notes-file release-notes.txt`);
+    console.log(`  gh release create v${version} --title "v${version}" --generate-notes`);
   } else {
     // canary — the only prerelease channel: a prerelease of the base that
     // never touches the latest dist-tag and never consumes the changesets.
@@ -1288,6 +867,5 @@ function main() {
   process.exit(0);
 }
 
-// Run only as a program: the sibling suite imports the two pure helpers that
-// decide the Contributions window and render its bullets.
+// Run only as a program: the sibling suite drives the CLI, never imports it.
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
