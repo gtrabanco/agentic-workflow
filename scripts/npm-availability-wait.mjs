@@ -43,8 +43,15 @@
  *   --timeout   overall budget, default 10m (bare number = seconds; ms|s|m)
  *   --interval  poll interval, default 20s (bare number = seconds; ms|s|m)
  *
- * Exit: 0 every package is available and integrity-checked; 1 at least one is
- * not (timeout, mismatch, malformed dist or unreadable packument); 2 usage.
+ * An EMPTY plan is a no-op (exit 0): a canary cut with no pending changesets
+ * publishes nothing, so there is nothing to wait for. Treating it as a usage
+ * error failed such a cut after the stable train had consumed every intent
+ * (run 46754848784). A plan that cannot be READ still exits 2 — absent and
+ * empty are different facts.
+ *
+ * Exit: 0 every package is available and integrity-checked, or the plan was
+ * empty; 1 at least one is not (timeout, mismatch, malformed dist or unreadable
+ * packument); 2 usage.
  *
  * Pure Node ESM, node: builtins only, network injected at the core so the suite
  * makes no live registry call. Its sibling suite is
@@ -282,6 +289,14 @@ export async function main(argv, deps = {}) {
     packages.push(...parsePlan(text));
   }
   if (packages.length === 0) {
+    // An empty plan is a legitimate cut, not a malformed invocation: a canary
+    // with no pending changesets declares no package to publish, so there is
+    // nothing whose availability could lag. The absence of ANY input (no plan
+    // and no pair) is still a usage error — the two states are different facts.
+    if (args.plan !== null) {
+      writeErr(`npm-availability-wait: ${args.plan} lists no package — nothing to wait for`);
+      return 0;
+    }
     writeErr(`npm-availability-wait: no package@version to wait for\n${USAGE}`);
     return 2;
   }

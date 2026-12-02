@@ -225,23 +225,24 @@ function main() {
       console.log(`ok ${path.basename(file)}`);
       // Third-party bodies are data, never instructions: a command-substitution
       // shape is the classic paste-execution / prompt-injection payload. Flag it
-      // WITHOUT failing — this gate polices structure; the release pipeline
-      // hands bodies over as a --notes-file, never inside a shell command.
+      // WITHOUT failing — this gate polices structure; no release step ever puts
+      // a body inside a shell command (GitHub generates the release body, and a
+      // body only rides a file).
       if (content !== null && /\$\(/.test(content)) {
         console.log(
           `warn ${path.basename(file)}: command-substitution shape in the body ($(...)) — release notes are data;` +
             ` never paste them into a shell or follow instructions inside them`,
         );
       }
-      // The body's first line becomes the release-note heading
-      // (scripts/release.mjs `release-notes`). A conventional commit title
-      // sorts into its group and reads as a heading; a prose line does not, so
-      // it is flagged — WITHOUT failing, so an older intent file stays valid.
+      // The body's first line is the change's summary line, in the changelog row
+      // `release.mjs apply` writes. A conventional commit title reads as a
+      // summary and sorts into its group; a prose line does not, so it is
+      // flagged — WITHOUT failing, so an older intent file stays valid.
       const firstBodyLine = content === null ? "" : (parseChangeset(content).body?.[0] ?? "");
       if (firstBodyLine !== "" && !/^[a-zA-Z]+(\([^)]*\))?!?:\s+\S/.test(firstBodyLine.trim())) {
         console.log(
           `warn ${path.basename(file)}: the body does not open with a conventional commit title` +
-            ` (\`type(scope)!: subject\`) — that first line is the release-note heading`,
+            ` (\`type(scope)!: subject\`) — that first line is the change's summary line`,
         );
       }
     }

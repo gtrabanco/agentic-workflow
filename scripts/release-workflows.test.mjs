@@ -119,10 +119,9 @@ test("the cut never re-derives the plan after the train was applied (run 4674589
 test("the cut hands the changeset intent to its release PR", () => {
   const block = jobBlock(read(PUBLISH), "cut");
   assert.match(block, /--body-file/, "the PR body is a file, never interpolated data on the command line");
-  const apply = block.indexOf("- name: Apply the train");
-  const capture = block.indexOf(".changeset");
-  assert.ok(apply !== -1 && capture !== -1, "the capture step exists");
-  assert.ok(capture < block.indexOf("release.mjs apply"), "the changesets are captured before apply consumes them");
+  const apply = block.indexOf("for f in .changeset/*.md");
+  assert.ok(apply !== -1, "the capture reads the pending changesets");
+  assert.ok(apply < block.indexOf("node scripts/release.mjs apply"), "the changesets are captured before apply consumes them");
 });
 
 test("cut + canary publishes the declared packages at the canary version, gated and tagged", () => {
@@ -410,11 +409,13 @@ test("no workflow step renders a release body", () => {
   const text = read(PUBLISH);
   assert.doesNotMatch(text, /release-notes/, "the renderer mode is gone from the workflow");
   assert.doesNotMatch(text, /--notes-file/, "no rendered body file survives");
-  assert.equal(
-    [...text.matchAll(/--generate-notes/g)].length,
-    2,
-    "both channels ask GitHub: the stable release and the canary pre-release",
-  );
+  for (const job of ["cut", "cut-prerelease"]) {
+    assert.match(
+      jobBlock(text, job),
+      /--generate-notes/,
+      `${job} asks GitHub for the body`,
+    );
+  }
 });
 
 // Least privilege: the workflow baseline is contents: read and each job
