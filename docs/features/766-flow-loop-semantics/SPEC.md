@@ -455,6 +455,13 @@ packet's `status.md` — leg 2 (P2) implements the auto-continue loop in
 `packages/pi-agentic-workflow/src/extension/flow-command.ts` and turns the
 trip cases green.
 
+Leg 2 (P2) landed (`ff4d80ee2` + record `ca6f16249`): the trip cases are
+green (`flow-command.test.mjs` 25/25, bun and node), the loop is bound to the
+composed session mode, the D4 cap and the settle bridge (INV-004) are in, and
+O1/O5/O10 are verified. The next continuation authority is still the relay
+packet's `status.md` — leg 3 (P3) pins the runner-side per-mode contract in
+`packages/agentic-workflow/test/flow.test.mjs`.
+
 ## References
 
 Decision the unit implements: [#758](https://github.com/gtrabanco/agentic-workflow/issues/758) (closed — option c body text). Worklist row: [#766](https://github.com/gtrabanco/agentic-workflow/issues/766) (`Closes #766` is owed by the PR, never the doc). Parent: #669 (deterministic lane driver; stop rules D7/D12, the approval block, `--record`). Soft-order kin: #757 (bootstrap-from-issue, merged via PR #776 — this branch starts at its settled surface), #680 (relay closeout receipt orphan, out of scope). Pre-spec: `docs/pre-spec/2026-12-02-766-flow-loop-semantics.md` (ELICITATION CHECK PASS). Normative surfaces naming the moved grammar: `docs/workflow/LIFECYCLE.md` (`flow-session-modes@1`), `AGENTS.md` (`normative-surfaces@1`), `docs/workflow/GATE_INVENTORY.md` (the drift gate row that reads it).
