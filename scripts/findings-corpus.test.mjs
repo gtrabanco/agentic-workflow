@@ -308,7 +308,17 @@ test("harvest: the real tree yields the counts the planning ledger froze", () =>
   // units recorded since the merge base (`199` and `196` were the parents' own
   // readings, never the merged tree's). The exact-equal shape stays; this is
   // the pin's designed maintenance with its provenance, never a relaxation.
-  assert.equal(corpus.findings.length, 1193, "every finding row in either carrier is in the corpus");
+  // The 2026-12-02 unit-766 planning-carrier re-pin (its verification leg 5,
+  // same maintenance as the re-pins above): the unit's persisted `F1` row
+  // (`docs/features/766-flow-loop-semantics/SPEC.md:401`, the docs-generate
+  // emitter's folder-stem collision routed upstream as issue #790, owner
+  // decision D8 — the corpus unit is the route's own upstream record) landed
+  // in the corpus after the 2026-12-01 integration freeze, taking `findings`
+  // to 1194, digest `e34fbe9fbce2`, at this head. `reviewMarks` 200,
+  // `legacyLedgers` 56 and `foldAnnotated` 229 hold (re-measured). The
+  // exact-equal shape stays; the corpus grew by the genuinely recorded row,
+  // never a relaxation.
+  assert.equal(corpus.findings.length, 1194, "every finding row in either carrier is in the corpus");
   assert.equal(corpus.legacyLedgers, 56);
   assert.equal(corpus.foldAnnotated, 229);
   assert.equal(corpus.reviewMarks, 200);
