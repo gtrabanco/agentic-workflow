@@ -6,7 +6,11 @@ import { fileURLToPath } from "node:url";
 import { getAgentDir, isToolCallEventType } from "@earendil-works/pi-coding-agent";
 
 import { publishSkillsRoot } from "../runtime.js";
-import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import type {
+  ExtensionAPI,
+  ExtensionCommandContext,
+  ExtensionContext,
+} from "@earendil-works/pi-coding-agent";
 import type { SelectListTheme } from "@earendil-works/pi-tui";
 
 import { loadConfig } from "../config/load.js";
@@ -179,6 +183,11 @@ export function richUi(ctx: ExtensionContext): SettingsUi {
 }
 
 function toInvocationContext(ctx: ExtensionContext): InvocationContext<PiModel> {
+  // The wait-for-idle bridge: the session-control half of a command context,
+  // kept structural so an event context (which never carries it) stays one
+  // that answers nothing instead of one that invents a settle it cannot run.
+  const waitCommand = (ctx as Partial<ExtensionCommandContext>).waitForIdle;
+  const waitForIdle = typeof waitCommand === "function" ? () => waitCommand.call(ctx) : undefined;
   return {
     cwd: ctx.cwd,
     // Issue #429: the invocation record is keyed by the id the host names, read
@@ -190,6 +199,7 @@ function toInvocationContext(ctx: ExtensionContext): InvocationContext<PiModel> 
     },
     isIdle: () => ctx.isIdle(),
     isProjectTrusted: () => ctx.isProjectTrusted(),
+    ...(waitForIdle !== undefined ? { waitForIdle } : {}),
     notify: (message, kind) => ctx.ui.notify(message, kind),
     ui: richUi(ctx),
     availableModels: () => ctx.modelRegistry.getAll(),

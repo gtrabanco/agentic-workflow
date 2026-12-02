@@ -236,7 +236,13 @@ export function createExtension<M extends ModelRef = ModelRef>(deps: ExtensionDe
       const forwarded = at === -1 ? "" : body.slice(at + 1).trim();
       reportCatalogueIssues(ctx);
       reportSerenaReadiness(ctx);
-      await router.dispatch({ name, skill: name }, forwarded, ctx);
+      const outcome = await router.dispatch({ name, skill: name }, forwarded, ctx);
+      // A dispatched routed turn settles before the dispatch resolves so a
+      // re-sense reads the hand's own disk state (INV-004, issue #766). Pi's
+      // waitForIdle covers automatic retries, auto-compaction and queued
+      // continuations; a refusal reports at once — nothing to wait for.
+      if (outcome.status === "dispatched") await ctx.waitForIdle?.();
+      return outcome;
     },
     ...(deps.flow ?? {}),
   });
