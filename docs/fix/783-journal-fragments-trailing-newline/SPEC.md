@@ -164,6 +164,15 @@ none
 - **The weekly aggregator's own PR touches the carrier** — `does not affect` this
   unit: the new job runs there too and passes (deletions leave a conforming
   carrier).
+- **`scripts/normative-drift.test.mjs` (4 cases) and `scripts/workflow-doctor.test.mjs`
+  (2 cases) are red at `origin/main`** — `does not affect` this unit: reproduced
+  identically on a base clone at cut (G2/E11). The drift cases name a stale
+  `bunx @gtrabanco/agentic-workflow@5.0.0` pin against package version 5.0.1 and
+  the restatement set; the doctor cases name an absent launcher pin in the
+  installed tree. Both are other units'.
+- **The crate's `doc.*` and the pi package's provider cases are red at
+  `origin/main`** on this host (6 + 6, embeddings and provider-profile defaults)
+  — `does not affect` this unit: base-identical (G3).
 
 ## Acceptance criteria
 
@@ -319,14 +328,36 @@ into commits. The lane never re-derives a step list that no triage produced.
 - **P5** — 2026-12-02, the `## Fixes` row through the writer and the re-emitted
   projection · `092904773`.
 - **P6** — 2026-12-02, the ledgers closed and the coverage row the gate demanded
-  (E11) · this commit.
+  (E11) · `f9517aca9`.
+- **G1** — 2026-12-02, `bun scripts/local-gate.mjs --skip-network --no-bail` at
+  `f9517aca9` · FAILED exactly two steps: `log-immutability` (E8's disclosed red)
+  and `root-suite`. Every other step passed, `journal-carrier-check` (green now)
+  and `docs-generated-projection` included. The four steps the bail left unsaved
+  were run directly: `crate-suite-bun` exit 1, `crate-suite-node` exit 1,
+  `pi-node-compat` exit 1, `schema-node-compat` exit 0 (16s).
+- **G2** — 2026-12-02, `bun scripts/run-root-suite.mjs` at the head · 149 suites
+  PASS, 2 FAIL — `scripts/normative-drift.test.mjs` (4 cases) and
+  `scripts/workflow-doctor.test.mjs` (2 cases). Both reproduced **identically**
+  on a clone of `origin/main` (E11), so neither is this unit's; the full picture
+  is 151 suites, 2 base-red.
+- **G3** — 2026-12-02, the three dependent package steps against that base clone:
+  `crate-suite-bun` and `crate-suite-node` fail 6 `doc.*` cases at head and base
+  alike, and the base's seventh — `S15 the opted-in carrier holds only parseable
+  fragments` — is **green at head**: the repair fixed the very case the
+  `## Known pre-existing issues` row predicted; `pi-node-compat` 1196 pass / 6
+  fail at head against 1192 / 10 at base, so the head's failing set is a strict
+  subset and nothing new was introduced.
+- **G4** — 2026-12-02, the new workflow parsed as YAML before any push
+  (`js-yaml` added in a throwaway directory, removed after): `on.pull_request.paths`
+  is the single carrier glob, `permissions` is `contents: read`, the job declares
+  six steps, and every run block is the gate's argv behind
+  `set -o pipefail … | tee -a "$GITHUB_STEP_SUMMARY"`.
 
 ## Next
 
 Push the branch under the documented hatch (D1) and open the PR against `main`
 with `Closes #783`, naming the disclosed `log-immutability` red and why the
 fragments' entries are untouched.
-
 ## References
 
 - Issue [#783](https://github.com/gtrabanco/agentic-workflow/issues/783)
