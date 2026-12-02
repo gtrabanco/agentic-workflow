@@ -418,6 +418,33 @@ test("no workflow step renders a release body", () => {
   }
 });
 
+// External-verify blocker B1 (2026-12-02): the renderer that used to carry
+// feature 40's AC-10 marker went away with the body itself and nothing put the
+// marker back, so a forced cut's GitHub release body stopped showing
+// `Version forced by operator: X.Y.Z` while AC-10 still reads "visible in
+// `gh release view X.Y.Z`". GitHub's own contract — gh 2.46.0,
+// `gh release create --help`: "Additional release notes can be prepended to
+// automatically generated notes by using the `--notes` flag" — lets one step
+// prepend that line; one line is not a renderer, and it re-plans nothing.
+test("the forced-operator marker reaches the GitHub release body on both channels", () => {
+  const text = read(PUBLISH);
+  const cut = jobBlock(text, "cut");
+  const stableRelease = cut.slice(cut.indexOf("- name: Tag, fast-forward stable"));
+  assert.match(stableRelease, /gh release create "v\$VERSION"[^\n]*--generate-notes/, "the stable body stays GitHub-generated");
+  assert.match(stableRelease, /FORCE_VERSION:\s*\$\{\{ inputs\.version \}\}/, "the release step must see the forced version");
+  assert.match(
+    stableRelease,
+    /--notes "Version forced by operator: \$FORCE_VERSION"/,
+    "AC-10: `gh release view vX.Y.Z` shows the marker on a forced stable cut",
+  );
+  const pre = jobBlock(text, "cut-prerelease");
+  const record = pre.slice(pre.indexOf("- name: Record the cut as a tag"));
+  assert.match(record, /gh release create "v\$V"[^\n]*--generate-notes/, "the canary body stays GitHub-generated");
+  assert.match(record, /VERSION:\s*\$\{\{ inputs\.version \}\}/, "the record step must see the forced base");
+  assert.match(record, /--notes "Canary base forced by operator: /, "a forced canary names the base it forced");
+  assert.doesNotMatch(text, /--notes-file/, "still no rendered body file: one line of marker is not a body");
+});
+
 // Least privilege: the workflow baseline is contents: read and each job
 // elevates only what it needs — the read-only suggest job and the node-compat
 // gates never carry contents: write or the npm OIDC identity.
