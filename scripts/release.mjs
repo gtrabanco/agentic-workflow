@@ -37,9 +37,10 @@
  * latest` fails with a pointer to `stable`.
  *   --version OVERRIDE — force the version (marketing override, D-40-4): the
  *             stable train version, or the canary base (`X.Y.Z` → the
- *             `X.Y.Z-canary.<date>.<n>` prerelease). The plan is marked
- *             "Version forced by operator: X.Y.Z" (AC-10) and the version must
- *             not collide with an existing tag.
+ *             `X.Y.Z-canary.<date>.<n>` prerelease). The cut is marked
+ *             "Version forced by operator: X.Y.Z" — this script prints it on
+ *             the plan and the workflow prepends it to the release body
+ *             (AC-10) — and the version must not collide with an existing tag.
  *   --base X.Y.Z — pin the base literally (no changeset bump). The tests and
  *             an operator reconstructing a past cut use it; normal cuts omit
  *             it and let the plan compute the next train.

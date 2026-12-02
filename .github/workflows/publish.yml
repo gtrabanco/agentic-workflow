@@ -24,13 +24,16 @@ name: Publish packages
 #       everything.
 #
 #   Release notes: GitHub generates the body (`--generate-notes`) on BOTH
-#       channels (owner decision 2026-12-02). No step renders one. The renderer
-#       that used to own the body resolved the plan a SECOND time, after apply
-#       had consumed the changesets — so the 2026-12-01 stable cut died naming a
-#       version it had already released (run 46745895533), and the same
-#       renderer for the canary reprinted an unbounded backlog. One rule replaces
-#       it: nothing re-plans after the train is applied, and the version the
-#       commit step recorded is the version the release names.
+#       channels (owner decision 2026-12-02). No step renders one — the only
+#       line a step contributes is the forced-operator marker (feature 40
+#       AC-10), which `gh` prepends to the generated notes when the operator
+#       passed `version`. The renderer that used to own the body resolved the
+#       plan a SECOND time, after apply had consumed the changesets — so the
+#       2026-12-01 stable cut died naming a version it had already released
+#       (run 46745895533), and the same renderer for the canary reprinted an
+#       unbounded backlog. One rule replaces it: nothing re-plans after the
+#       train is applied, and the version the commit step recorded is the
+#       version the release names.
 #   Launch with mode: publish → publishes the versions COMMITTED on main (the
 #       train's release commit, or a direct bump) as `latest`, in dependency
 #       order, each idempotent: the exact-version gate skips what the registry
@@ -325,6 +328,7 @@ jobs:
       - name: Tag, fast-forward stable, open the release
         env:
           GH_TOKEN: ${{ github.token }}
+          FORCE_VERSION: ${{ inputs.version }}
         run: |
           git tag "v$VERSION"
           git push origin "v$VERSION"
@@ -334,7 +338,13 @@ jobs:
           if gh release view "v$VERSION" >/dev/null 2>&1; then
             echo "release v$VERSION already exists — its GitHub-generated body can be regenerated from the UI"
           else
-            gh release create "v$VERSION" --title "v$VERSION" --verify-tag --generate-notes
+            # AC-10: a forced cut's marker is ONE line gh prepends to the
+            # generated body — a note, not a renderer, and nothing re-plans.
+            notes=()
+            if [ -n "$FORCE_VERSION" ]; then
+              notes+=(--notes "Version forced by operator: $FORCE_VERSION")
+            fi
+            gh release create "v$VERSION" --title "v$VERSION" --verify-tag --generate-notes "${notes[@]}"
           fi
 
       # One manual action per release. Publishing stays its own run (its own
@@ -491,6 +501,7 @@ jobs:
         env:
           CHANNEL: ${{ inputs.channel }}
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
         run: |
           # -s (content), never -e: an empty plan is the documented no-op.
           if [ ! -s publish-plan.tsv ]; then
@@ -501,8 +512,14 @@ jobs:
           TARGET="${RELEASE_COMMIT:-$(git rev-parse HEAD)}"
           bun scripts/canary-tag.mjs record --tag "v$V" --commit "$TARGET"
           git push origin "v$V"
+          # AC-10's sibling: a forced canary base is named in the pre-release
+          # body by the same one-line prepend — never a re-rendered backlog.
+          notes=()
+          if [ -n "$VERSION" ]; then
+            notes+=(--notes "Canary base forced by operator: ${V%%-canary.*}")
+          fi
           gh release view "v$V" >/dev/null 2>&1 \
-            || gh release create "v$V" --prerelease --verify-tag --title "v$V" --generate-notes
+            || gh release create "v$V" --prerelease --verify-tag --title "v$V" --generate-notes "${notes[@]}"
           echo "recorded cut v$V ($CHANNEL)"
 
   # ───────────────────────── publish jobs (mode: publish) ──────────────────
