@@ -226,16 +226,16 @@ Embedded ledger for this S unit (shape owner:
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| O1 | S1 | the two truncated fragments are newline-terminated and their entry text is otherwise untouched, so the aggregator accepts them | P4 | P4 | execute-phase | `bun packages/agentic-workflow/bin/agentic-workflow.mjs journal aggregate --check` exits 0 | the receipt line `{"ok":true,…,"refusals":[]}`, and `git diff --numstat origin/main..HEAD -- .agentic-workflow/journal` naming exactly the two files at `1 1` | planned |
-| O2 | S4 | the refusal stays fail-closed: a truncated fragment is still refused by name, never normalized on read | P4 | P4 | execute-phase | `bun test packages/agentic-workflow/test/journal.test.mjs` exits 0 | the suite's two truncation cases green (the refusal case and the writer's `newline` fault) | planned |
-| O3 | S2 | a PR whose diff touches `.agentic-workflow/journal/**` runs the carrier check as its own offline job, and the job fails when the carrier is non-conforming | P3 | P3 | execute-phase | `bun test scripts/journal-carrier-ci.test.mjs` exits 0 | the suite green, cases `CI-1`…`CI-6` | planned |
-| O4 | S2 | the workflow carries no second copy of the command: its argv is the gate's `journal-carrier-check` argv, read from `STEPS` | P3 | P3 | execute-phase | `bun test scripts/journal-carrier-ci.test.mjs` exits 0 | case `CI-2` green — the assertion derives the tokens from `STEPS` and finds them in the workflow | planned |
-| O5 | S2 | the job declares the same two prerequisites the gate declares for the step, so the CLI resolves the workspace packages in CI | P3 | P3 | execute-phase | `bun test scripts/journal-carrier-ci.test.mjs` exits 0 | case `CI-4` green — every `DEPS["journal-carrier-check"]` id maps to its command in the workflow | planned |
-| O6 | S2 | the job's verdict is the command's exit code: nothing masks a refusal into a green run, and the refusal lands in the run summary | P3 | P3 | execute-phase | `bun test scripts/journal-carrier-ci.test.mjs` exits 0 | case `CI-3` green — `pipefail` present, no `\|\| true`, no `continue-on-error`, the summary sink named | planned |
-| O7 | S4 | the aggregator's read path and the fragment predicate are unmodified by this unit (no tolerance, no second grammar) | P5 | P5 | execute-phase | `git diff --quiet origin/main..HEAD -- packages/agentic-workflow/src/journal` exits 0 | the empty diff, recorded as an `E` line | planned |
-| O8 | S4 | no fragment is deleted or re-written beyond its terminator | P5 | P5 | execute-phase | `git diff --diff-filter=D --name-only origin/main..HEAD -- .agentic-workflow/journal` prints nothing | the empty output, recorded as an `E` line next to O1's numstat | planned |
-| O9 | S3 | the unit is registered where the readers look: a `## Fixes` row written through the writer and a current generated projection | P5 | P5 | execute-phase | `bun scripts/docs-generate.mjs --check` exits 0 | the `--check` PASS line and `roadmap fixrow`'s receipt | planned |
-| O10 | S1 | the repair is legal under the repository's own write-path contract only through the disclosed, owner-authorized route — an approved-identity commit, the `fragment-hand-edited` red disclosed, the push under the documented hatch | P4 | P4 | execute-phase | `bun scripts/log-immutability.mjs --base fd5985cc9` exits 1 naming exactly the two repaired fragments | the red recorded as this unit's authorized red (D2, PE-002/PE-004), named in the PR body | planned |
+| O1 | S1 | the two truncated fragments are newline-terminated and their entry text is otherwise untouched, so the aggregator accepts them | P4 | P4 | execute-phase | `bun packages/agentic-workflow/bin/agentic-workflow.mjs journal aggregate --check` exits 0 | the receipt line `{"ok":true,…,"refusals":[]}`, and `git diff --numstat origin/main..HEAD -- .agentic-workflow/journal` naming exactly the two files at `1 1` | verified |
+| O2 | S4 | the refusal stays fail-closed: a truncated fragment is still refused by name, never normalized on read | P4 | P4 | execute-phase | `bun test packages/agentic-workflow/test/journal.test.mjs` exits 0 | the suite's two truncation cases green (the refusal case and the writer's `newline` fault) | verified |
+| O3 | S2 | a PR whose diff touches `.agentic-workflow/journal/**` runs the carrier check as its own offline job, and the job fails when the carrier is non-conforming | P3 | P3 | execute-phase | `bun test scripts/journal-carrier-ci.test.mjs` exits 0 | the suite green, cases `CI-1`…`CI-6` | verified |
+| O4 | S2 | the workflow carries no second copy of the command: its argv is the gate's `journal-carrier-check` argv, read from `STEPS` | P3 | P3 | execute-phase | `bun test scripts/journal-carrier-ci.test.mjs` exits 0 | case `CI-2` green — the assertion derives the tokens from `STEPS` and finds them in the workflow | verified |
+| O5 | S2 | the job declares the same two prerequisites the gate declares for the step, so the CLI resolves the workspace packages in CI | P3 | P3 | execute-phase | `bun test scripts/journal-carrier-ci.test.mjs` exits 0 | case `CI-4` green — every `DEPS["journal-carrier-check"]` id maps to its command in the workflow | verified |
+| O6 | S2 | the job's verdict is the command's exit code: nothing masks a refusal into a green run, and the refusal lands in the run summary | P3 | P3 | execute-phase | `bun test scripts/journal-carrier-ci.test.mjs` exits 0 | case `CI-3` green — `pipefail` present, no `\|\| true`, no `continue-on-error`, the summary sink named | verified |
+| O7 | S4 | the aggregator's read path and the fragment predicate are unmodified by this unit (no tolerance, no second grammar) | P5 | P5 | execute-phase | `git diff --quiet origin/main..HEAD -- packages/agentic-workflow/src/journal` exits 0 | the empty diff, recorded as an `E` line | verified |
+| O8 | S4 | no fragment is deleted or re-written beyond its terminator | P5 | P5 | execute-phase | `git diff --diff-filter=D --name-only origin/main..HEAD -- .agentic-workflow/journal` prints nothing | the empty output, recorded as an `E` line next to O1's numstat | verified |
+| O9 | S3 | the unit is registered where the readers look: a `## Fixes` row written through the writer and a current generated projection | P5 | P5 | execute-phase | `bun scripts/docs-generate.mjs --check` exits 0 | the `--check` PASS line and `roadmap fixrow`'s receipt | verified |
+| O10 | S1 | the repair is legal under the repository's own write-path contract only through the disclosed, owner-authorized route — an approved-identity commit, the `fragment-hand-edited` red disclosed, the push under the documented hatch | P4 | P4 | execute-phase | `bun scripts/log-immutability.mjs --base fd5985cc9` exits 1 naming exactly the two repaired fragments | the red recorded as this unit's authorized red (D2, PE-002/PE-004), named in the PR body | verified |
 
 ## Triaged steps
 
@@ -270,12 +270,62 @@ into commits. The lane never re-derives a step list that no triage produced.
   for S1's route, `proceed` for S2 — the repo's own write-path gate refuses a
   hand repair, so the route was asked with three concrete options; the owner's
   word then authorized it (D1). No file was touched before that answer.
+- **E1** — 2026-12-02, `bun packages/agentic-workflow/bin/agentic-workflow.mjs journal aggregate --check`
+  at `fd5985cc9` · exit 2 · `JOURNAL REFUSAL — 2 non-conforming fragment(s) in
+  .agentic-workflow/journal`, naming `…-01a224cd-…` and `…-01a22d1c-…`, each
+  `is not a newline-terminated entry block`.
+- **E2** — 2026-12-02, the same command after P4 · exit 0 ·
+  `{"ok":true,"checked":29,"refusals":[],"journalDir":".agentic-workflow/journal"}`.
+- **E3** — 2026-12-02, `bun test scripts/journal-carrier-ci.test.mjs` at the red
+  commit `3addbce0e` · 1 pass, 5 fail · the five fail on `ENOENT …
+  .github/workflows/journal-carrier.yml`, and `CI-5` (the issue's reproducer)
+  passes before the fix because it judges the command, not the workflow.
+- **E4** — 2026-12-02, the same suite at `d869986f0` · 6 pass, 0 fail ·
+  mutation-checked: rewriting the run line to `journal aggregate` (no `--check`),
+  `set -o pipefail` to `set -e` and the summary sink to `/dev/null` turns `CI-2`
+  and `CI-3` red, and restoring the file turns them green — the pins are live,
+  not vacuous.
+- **E5** — 2026-12-02, `bun test packages/agentic-workflow/test/journal.test.mjs` ·
+  43 pass, 0 fail; `bun test packages/agentic-workflow/test/journal.surfaces.test.mjs` ·
+  14 pass, 0 fail (the live-carrier case included).
+- **E6** — 2026-12-02, `git diff --numstat origin/main..HEAD -- .agentic-workflow/journal` ·
+  two rows at `1 1` each and nothing else; `git diff --diff-filter=D --name-only
+  origin/main..HEAD -- .agentic-workflow/journal` prints nothing. The entry text
+  is untouched: the diff is the final line plus its terminator.
+- **E7** — 2026-12-02, `git diff origin/main..HEAD -- packages/agentic-workflow/src/journal` ·
+  empty (0 lines): the read path and the one shape predicate are unmodified (S4).
+- **E8** — 2026-12-02, `bun scripts/log-immutability.mjs --base origin/main` ·
+  exit 1 · `2 violations · base ade43d0dd · range 6 commits · verdict: FAIL`, both
+  `fragment-hand-edited` naming `ab7932843` — this unit's authorized red (D1/D2),
+  disclosed in the PR body, transient by measurement (PE-004).
+- **E9** — 2026-12-02, `bun scripts/log-immutability.mjs`'s sibling `bun scripts/push-identity-check.mjs --base origin/main`
+  · exit 0 · `PUSH IDENTITY — ok: 6 commit(s) verified against Gabriel Trabanco
+  Llano <1969593+gtrabanco@users.noreply.github.com>` — the repair's identity is
+  the approved one, so the hatch's non-skippable half passes.
+- **E10** — 2026-12-02, `bun packages/agentic-workflow/bin/agentic-workflow.mjs roadmap fixrow docs/ROADMAP.md …`
+  · `Receipt: pass · Before: 66cf595d · After: 3cb4f90f`; `bun scripts/docs-generate.mjs --check`
+  · `verdict: PASS` (3 files checked, 0 stale).
+- **E11** — 2026-12-02, the differential against a base export of `origin/main`
+  (`mktemp -d`, installed and schema-built, removed): `scripts/reading-coverage.test.mjs`
+  0 fail on base → 1 fail at the head, `[unrowed] .github/workflows/journal-carrier.yml`,
+  repaired by the ledger row (P6); `scripts/normative-drift.test.mjs` 4 fail and
+  `scripts/workflow-doctor.test.mjs` 2 fail **identically** on base and head —
+  pre-existing, outside this unit's boundary.
+- **P1** — 2026-12-02, the unit doc and its two embedded ledgers frozen at cut ·
+  `d3dd1fff5`.
+- **P2** — 2026-12-02, the RED suite · `3addbce0e`.
+- **P3** — 2026-12-02, the PR-time carrier workflow · `d869986f0`.
+- **P4** — 2026-12-02, the data repair, one terminator per fragment · `ab7932843`.
+- **P5** — 2026-12-02, the `## Fixes` row through the writer and the re-emitted
+  projection · `092904773`.
+- **P6** — 2026-12-02, the ledgers closed and the coverage row the gate demanded
+  (E11) · this commit.
 
 ## Next
 
 Push the branch under the documented hatch (D1) and open the PR against `main`
 with `Closes #783`, naming the disclosed `log-immutability` red and why the
-hash-of-record does not move for the two fragments' entries.
+fragments' entries are untouched.
 
 ## References
 
