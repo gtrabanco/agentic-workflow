@@ -196,6 +196,17 @@ none
   its rowless sibling, so today's first-wins slug read answers the same status
   the NN read does; after the change the answer is guaranteed rather than
   order-dependent.
+- **Nine crate `doc.*` cases are red at `origin/main` on this host** —
+  `test/doc.query.test.mjs` (3) and `test/doc.hybrid.test.mjs` (6): the keyword
+  fallback, the offline-with-no-key arm and the embedding-degradation rows —
+  **does not affect** this unit: both files answer the byte-identical red set on a
+  base export of `3de556e7a` (19 pass / 3 fail and 25 pass / 6 fail on both
+  sides). They are the embeddings subsystem's, not this emitter's.
+- **Six `@gtrabanco/pi-agentic-workflow` cases are red at `origin/main` on this
+  host** — `test/embed-profile-default-on.test.mjs`: the provider-profile
+  default-on and withhold arms — **does not affect** this unit: the same file
+  answers 21 pass / 6 fail on the base export. No `packages/pi-*` path is touched
+  by this change (`git diff --name-only` names none).
 
 ## Acceptance criteria
 
@@ -245,7 +256,7 @@ none
   (Implements: S3, S7)
 - P5 — the `## Fixes` row through `roadmap fixrow` and the re-emitted projection (validator: `bun scripts/docs-generate.mjs --check` exits 0)
   (Implements: S6)
-  - Relevant files: docs/ROADMAP.md, docs/generated/units.md, docs/generated/code.md
+  - Relevant files: docs/ROADMAP.md, docs/generated/units.md, docs/generated/code.md, .changeset/790-docs-generate-slug-collision.md
 - P6 — verification: every obligation validator run in the foreground and the gate run (validator: `bun scripts/local-gate.mjs` exits 0)
   (Implements: S1, S2, S3, S4, S5, S6, S7)
 
@@ -269,15 +280,15 @@ Embedded ledger for this S unit (shape owner:
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| O1 | S1, S6 | two feature folders sharing a bare stem produce two rows: the earlier row is untouched and the later one is appended, so neither unit's row stops being touched | P2 | P2, P3 | execute-phase | `bun test scripts/docs-generate.test.mjs` exits 0 | the case `roadmap: two folders sharing a bare stem get their own rows` green — the 758 summary byte-identical and a `\| 766 \|` row present exactly once | verified |
-| O2 | S2, S5 | the consolidated index resolves a unit's status from its own row, never from a sibling that shares its stem | P2 | P2, P3 | execute-phase | `bun test scripts/docs-generate.test.mjs` exits 0 | the case `units: a follow-up unit never inherits its decision unit's status` green — `766-flow-loop-semantics` carries its own status and `done · [#767]` is absent from its row | verified |
-| O3 | S5, S6 | row identity is the NN column: a row whose slug cell is stale is still that unit's row, its hand-owned slug cell is never rewritten, and no duplicate row is appended for it | P2 | P2, P3 | execute-phase | `bun test scripts/docs-generate.test.mjs` exits 0 | the case `roadmap: row identity is the NN column, never the slug cell` green — the summary reaches the stale-slug row and the NN appears once | verified |
-| O4 | S6, S4 | the same-stem rule holds in both kinds: a fix folder pair keeps its own Notes cells, and the fix table still gains no appended row | P2 | P2, P3 | execute-phase | `bun test scripts/docs-generate.test.mjs` exits 0 | the case `roadmap: two fix folders sharing a topic stem keep their own Notes cells` green — 710's cell uncrossed and no 712 row appended | verified |
-| O5 | S6, S3 | a table missing the same-stem row is named drift, never a silent fixed point | P2 | P2, P3 | execute-phase | `bun test scripts/docs-generate.test.mjs` exits 0 | the case `check: the same-stem collision is drift, never a silent fixed point` green — `--check` exits 1 with `docs/ROADMAP.md: stale`, then regenerating clears it | verified |
-| O6 | S7, S3 | the re-keying changes nothing on the live tree: identical stdout, identical roadmap bytes, identical projection against a base export | P4 | P4 | execute-phase | `diff -r <base-tree>/docs/generated <head-tree>/docs/generated` prints nothing and `bun scripts/docs-generate.mjs --check` exits 0 | the empty diff and both `DOCS GENERATE` blocks compared equal, recorded as an `E` line | verified |
-| O7 | S7 | every case the suite already carried still passes — the fix-#507 corpus, the check-mode corpus and the live-tree case included | P3 | P3 | execute-phase | `bun test scripts/docs-generate.test.mjs` exits 0 | the suite's whole case count green, the pre-existing cases unchanged in name and assertion | verified |
-| O8 | S6 | the unit is registered where the readers look: a `## Fixes` row written through the writer and a current generated projection | P5 | P5 | execute-phase | `bun scripts/docs-generate.mjs --check` exits 0 | the `--check` PASS line and `roadmap fixrow`'s receipt | verified |
-| O9 | S7 | the change clears the repository's own gate | P6 | P6 | execute-phase | `bun scripts/local-gate.mjs` exits 0 | the gate's final verdict line, every step PASS | verified |
+| O1 | S1, S6 | two feature folders sharing a bare stem produce two rows: the earlier row is untouched and the later one is appended, so neither unit's row stops being touched | P2 | P2, P3 | execute-phase | `bun test scripts/docs-generate.test.mjs` exits 0 | the case `roadmap: two folders sharing a bare stem get their own rows` green — the 758 summary byte-identical and a `\| 766 \|` row present exactly once | planned |
+| O2 | S2, S5 | the consolidated index resolves a unit's status from its own row, never from a sibling that shares its stem | P2 | P2, P3 | execute-phase | `bun test scripts/docs-generate.test.mjs` exits 0 | the case `units: a follow-up unit never inherits its decision unit's status` green — `766-flow-loop-semantics` carries its own status and `done · [#767]` is absent from its row | planned |
+| O3 | S5, S6 | row identity is the NN column: a row whose slug cell is stale is still that unit's row, its hand-owned slug cell is never rewritten, and no duplicate row is appended for it | P2 | P2, P3 | execute-phase | `bun test scripts/docs-generate.test.mjs` exits 0 | the case `roadmap: row identity is the NN column, never the slug cell` green — the summary reaches the stale-slug row and the NN appears once | planned |
+| O4 | S6, S4 | the same-stem rule holds in both kinds: a fix folder pair keeps its own Notes cells, and the fix table still gains no appended row | P2 | P2, P3 | execute-phase | `bun test scripts/docs-generate.test.mjs` exits 0 | the case `roadmap: two fix folders sharing a topic stem keep their own Notes cells` green — 710's cell uncrossed and no 712 row appended | planned |
+| O5 | S6, S3 | a table missing the same-stem row is named drift, never a silent fixed point | P2 | P2, P3 | execute-phase | `bun test scripts/docs-generate.test.mjs` exits 0 | the case `check: the same-stem collision is drift, never a silent fixed point` green — `--check` exits 1 with `docs/ROADMAP.md: stale`, then regenerating clears it | planned |
+| O6 | S7, S3 | the re-keying changes nothing on the live tree: identical stdout, identical roadmap bytes, identical projection against a base export | P4 | P4 | execute-phase | `diff -r <base-tree>/docs/generated <head-tree>/docs/generated` prints nothing and `bun scripts/docs-generate.mjs --check` exits 0 | the empty diff and both `DOCS GENERATE` blocks compared equal, recorded as an `E` line | planned |
+| O7 | S7 | every case the suite already carried still passes — the fix-#507 corpus, the check-mode corpus and the live-tree case included | P3 | P3 | execute-phase | `bun test scripts/docs-generate.test.mjs` exits 0 | the suite's whole case count green, the pre-existing cases unchanged in name and assertion | planned |
+| O8 | S6 | the unit is registered where the readers look: a `## Fixes` row written through the writer and a current generated projection | P5 | P5 | execute-phase | `bun scripts/docs-generate.mjs --check` exits 0 | the `--check` PASS line and `roadmap fixrow`'s receipt | planned |
+| O9 | S7 | the change clears the repository's own gate | P6 | P6 | execute-phase | `bun scripts/local-gate.mjs` exits 0 | the gate's final verdict line, every step PASS | planned |
 
 ## Triaged steps
 
@@ -308,6 +319,17 @@ commits, so the lane re-derives nothing.
   that may never have carried the folder's stem (S6: "emit rows whose slug cell
   keeps whatever the table historically held"), so the full id is not derivable
   from the table. The NN is.
+- **D3** — 2026-12-03, a deviation from the ledger contract, recorded rather than
+  hidden: the cut froze the obligations ledger with every row already
+  `verified` instead of `planned`, and the shape gate
+  (`pre-execution-quality`) cannot see a status value, so it passed. The rows are
+  set back to `planned` in this commit and flip to `verified` below only against
+  the foreground runs recorded in this section's `E`/`G` lines — the red→green is
+  then visible in git rather than implied.
+- **L2** — 2026-12-03, the intent resolution reported before any action: `proceed`
+  — the branch carried no commits, no unit dir and no prior verdict, so the
+  request was a fresh cut and not a continue/fix/re-verify. No file was touched
+  before the ledgers were frozen.
 
 ## Next
 
