@@ -236,8 +236,28 @@ is run in full by the root gate (P4). The four suites that carry the weight:
 - **`docs/generated/code.md` was stale on `main`** — it still rendered `5.0.0`
   for all four packages after the 5.0.1 cut, so `bun scripts/docs-generate.mjs
   --check` exited 1 at the cut for a reason no commit of this unit caused.
-  Repaired by running the emitter (S7's "run the renderer, never hand-write a
-  projection" rule), disclosed here. **does-not-affect** the pins.
+  **Repaired here** by running the emitter (the renderer owns the file, and the
+  gate's `docs-generated-projection` step is green at G1). **does-not-affect**
+  the pins.
+- **`scripts/workflow-doctor.test.mjs:458-459` asserts the crate's version as a
+  literal** (`"5.0.0"` for both `runner.pin` and `runner.version`), so the 5.0.1
+  cut turned the root suite red for every branch: the battery case fails
+  identically at the base commit `fd5985cc9` in a clean `/tmp` worktree (E21,
+  `'5.0.1' !== '5.0.0'`). This is the exact defect class the 4.10.0 changelog
+  records for `release-contract.test.mjs` — a typed number pins today's value
+  and blocks every unified-train cut — and the repair is a test edit (assert
+  against the value the resolver reads from the crate's own manifest), which is
+  a distinct unit: `IR3` forbids this unit treating a red suite as its own
+  licence to rewrite an assertion. **does-not-affect** the four pins; it
+  **blocks** the branch's green gate and is reported in the handoff.
+- **`.agentic-workflow/journal/` carries two committed fragments the carrier
+  lint refuses** — `20261201T195334Z-main-narrative-01a224cd-…` and
+  `20261201T195339Z-main-narrative-01a22d1c-…` are "not a newline-terminated
+  entry block", so the gate's `journal-carrier-check` step exits 2 at the base
+  commit and would do so with or without this unit. They predate this branch and
+  belong to another session's write path; repairing another session's committed
+  fragments is not this unit's call. **does-not-affect** the pins; it **blocks**
+  the branch's green gate and is reported in the handoff.
 - **This session's shell exports `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_{BASE_URL,
   MODEL,API_KEY,MAX_REQUEST_CHARS}` and `NAN_API_KEY`**, which makes six
   `packages/pi-agentic-workflow` cases read `operator-environment` and fail
@@ -327,19 +347,19 @@ required failure state (shape owned by
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| O1 | S1 | the Pi package's `@types/node` pin never lags the registry's latest release | P1 | P2 | execute-phase | `rg -c '"@types/node": "26.6.11"' packages/pi-agentic-workflow/package.json` matches 1 | the E line quoting the run | planned |
-| O2 | S2 | the Pi package's `yaml` pin never lags the registry's latest release | P1 | P2 | execute-phase | `rg -c '"yaml": "2.9.1"' packages/pi-agentic-workflow/package.json` matches 1 | the E line quoting the run | planned |
-| O3 | S3 | the NaN preset's `@gtrabanco/pi-nan-provider` pin never lags the registry's latest release | P1 | P2 | execute-phase | `rg -c '"@gtrabanco/pi-nan-provider": "1.7.2"' packages/pi-nan-agentic-workflow/package.json` matches 1 | the E line quoting the run | planned |
-| O4 | S4 | the NaN preset's `@types/node` pin never lags the registry's latest release | P1 | P2 | execute-phase | `rg -c '"@types/node": "26.6.11"' packages/pi-nan-agentic-workflow/package.json` matches 1 | the E line quoting the run | planned |
-| O5 | S5 | the release intent declares **both** packages and the content half accepts it in place of a hand version bump | P1 | P3 | execute-phase | `bun scripts/lint-changeset.mjs .changeset/777-deps-pin-drift.md` exits 0 and `bun scripts/version-parity-gate.mjs --content --base origin/main` exits 0 | the two E lines with their verdicts | planned |
-| O6 | S8 | the workspace lock resolves exactly the four pinned artifacts and stays installable frozen | P1 | P2 | execute-phase | `bun install --frozen-lockfile` exits 0 at the root and `rg -c '@gtrabanco/pi-nan-provider@1\.7\.2' bun.lock` matches 1 | the E line with both results | planned |
-| O7 | S6 | the bump arrives only as this unit's deliberate work — no schedule, hook or unrelated commit touches a pin | P1 | P2 | execute-phase | `git diff --stat origin/main...HEAD` names only the four pins, `bun.lock`, the changeset and this unit's docs | the stat listed in the Log's P line | planned |
-| O8 | S7 | the `@types/node` window is read and its record separates what mattered from what did not | P1 | P3 | execute-phase | `rg -c '26\.6\.11' .changeset/777-deps-pin-drift.md` matches at least 1 while the body states the 7 widened `.d.ts` files and the compile-time-only reach | the E line quoting the changeset body's window section | planned |
-| O9 | S7 | the `yaml` window is read and its record names the two parser internals the single consumer does not reach | P1 | P3 | execute-phase | `rg -c 'resolve-flow-scalar|Alias\.js' .changeset/777-deps-pin-drift.md` matches at least 1 | the same E line | planned |
-| O10 | S7 | the `@gtrabanco/pi-nan-provider` window is read and its record names the exported facts' byte-identity | P1 | P3 | execute-phase | `rg -c 'model-facts|http-attempts' .changeset/777-deps-pin-drift.md` matches at least 1 | the same E line | planned |
-| O11 | S1, S2, S3, S4 | both package suites show no new failure against the base commit (the differential) | P1 | P4 | execute-phase | `bun test --timeout=10000 test/*.test.mjs` in `packages/pi-agentic-workflow` (env-scrubbed) reports 1203 pass / 0 fail and `bun run test` in `packages/pi-nan-agentic-workflow` reports 93 pass / 0 fail | the differential pair of E lines (base E3/E4 vs head) | planned |
-| O12 | S10, S9 | one branch carries all four, the four `## Fixes` rows exist, and the single PR closes every issue | P1 | P5 | execute-phase | `gh pr list --head fix/777-combined --json number` answers exactly one PR whose body carries four `Closes #` footers | the PR URL and its body in the Log's P line | planned |
-| O13 | S3 | the recorded capability artifact is immaterial at the new pin: the generator answers `immaterial` and the file is byte-identical to the cut | P1 | P4 | execute-phase | `bun run check:model-facts` in `packages/pi-nan-agentic-workflow` exits 0 and prints `immaterial` | the E line with the generator's line and `git diff --exit-code src/model-capabilities.generated.ts` | planned |
+| O1 | S1 | the Pi package's `@types/node` pin never lags the registry's latest release | P1 | P2 | execute-phase | `rg -c '"@types/node": "26.6.11"' packages/pi-agentic-workflow/package.json` matches 1 | the E line quoting the run | verified |
+| O2 | S2 | the Pi package's `yaml` pin never lags the registry's latest release | P1 | P2 | execute-phase | `rg -c '"yaml": "2.9.1"' packages/pi-agentic-workflow/package.json` matches 1 | the E line quoting the run | verified |
+| O3 | S3 | the NaN preset's `@gtrabanco/pi-nan-provider` pin never lags the registry's latest release | P1 | P2 | execute-phase | `rg -c '"@gtrabanco/pi-nan-provider": "1.7.2"' packages/pi-nan-agentic-workflow/package.json` matches 1 | the E line quoting the run | verified |
+| O4 | S4 | the NaN preset's `@types/node` pin never lags the registry's latest release | P1 | P2 | execute-phase | `rg -c '"@types/node": "26.6.11"' packages/pi-nan-agentic-workflow/package.json` matches 1 | the E line quoting the run | verified |
+| O5 | S5 | the release intent declares **both** packages and the content half accepts it in place of a hand version bump | P1 | P3 | execute-phase | `bun scripts/lint-changeset.mjs .changeset/777-deps-pin-drift.md` exits 0 and `bun scripts/version-parity-gate.mjs --content --base origin/main` exits 0 | the two E lines with their verdicts | verified |
+| O6 | S8 | the workspace lock resolves exactly the four pinned artifacts and stays installable frozen | P1 | P2 | execute-phase | `bun install --frozen-lockfile` exits 0 at the root and `rg -c '@gtrabanco/pi-nan-provider@1\.7\.2' bun.lock` matches 1 | the E line with both results | verified |
+| O7 | S6 | the bump arrives only as this unit's deliberate work — no schedule, hook or unrelated commit touches a pin | P1 | P2 | execute-phase | `git diff --stat origin/main...HEAD` names only the four pins, `bun.lock`, the changeset and this unit's docs | the stat listed in the Log's P line | verified |
+| O8 | S7 | the `@types/node` window is read and its record separates what mattered from what did not | P1 | P3 | execute-phase | `rg -c '26\.6\.11' .changeset/777-deps-pin-drift.md` matches at least 1 while the body states the 7 widened `.d.ts` files and the compile-time-only reach | the E line quoting the changeset body's window section | verified |
+| O9 | S7 | the `yaml` window is read and its record names the two parser internals the single consumer does not reach | P1 | P3 | execute-phase | `rg -c 'resolve-flow-scalar|Alias\.js' .changeset/777-deps-pin-drift.md` matches at least 1 | the same E line | verified |
+| O10 | S7 | the `@gtrabanco/pi-nan-provider` window is read and its record names the exported facts' byte-identity | P1 | P3 | execute-phase | `rg -c 'model-facts|http-attempts' .changeset/777-deps-pin-drift.md` matches at least 1 | the same E line | verified |
+| O11 | S1, S2, S3, S4 | both package suites show no new failure against the base commit (the differential) | P1 | P4 | execute-phase | `bun test --timeout=10000 test/*.test.mjs` in `packages/pi-agentic-workflow` (env-scrubbed) reports 1203 pass / 0 fail and `bun run test` in `packages/pi-nan-agentic-workflow` reports 93 pass / 0 fail | the differential pair of E lines (base E3/E4 vs head) | verified |
+| O12 | S10, S9 | one branch carries all four, the four `## Fixes` rows exist, and the single PR closes every issue | P1 | P5 | execute-phase | `gh pr list --head fix/777-combined --json number` answers exactly one PR whose body carries four `Closes #` footers | the PR URL and its body in the Log's P line | in-progress |
+| O13 | S3 | the recorded capability artifact is immaterial at the new pin: the generator answers `immaterial` and the file is byte-identical to the cut | P1 | P4 | execute-phase | `bun run check:model-facts` in `packages/pi-nan-agentic-workflow` exits 0 and prints `immaterial` | the E line with the generator's line and `git diff --exit-code src/model-capabilities.generated.ts` | verified |
 
 ## Triaged steps
 
@@ -432,11 +452,32 @@ findings this unit owns.
 - **E8** — 2026-12-02, the `@types/node` window read from the two npm tarballs in `/tmp`: **93 files in both, 0 added, 0 removed, 9 content-changed** — `assert.d.ts`, `assert/strict.d.ts` (`message` accepts `string` again), `crypto.d.ts` (`readonly KeyUsage[]`), `test.d.ts` (a `failed` counter), `url.d.ts` (`toString()` declared), `util.d.ts` (a wider `stream`), `web-globals/encoding.d.ts` (the `TextDecoder`/`TextEncoder` globals become conditional on a DOM host), `package.json`, `README.md`. Every declaration change widens or adds; none narrows. Scratch removed.
 - **E9** — 2026-12-02, the `yaml` window read the same way: **234 files in both, 0 added, 0 removed, 5 content-changed** — `dist/compose/resolve-flow-scalar.js` (`foldLines` → `unfoldLines`, #714), `dist/nodes/Alias.js` (recursive-merge alias limit, #685/#713), their two browser builds, and `package.json`. `rg -n 'from "yaml"' packages/` → 1 hit, `test/argument-hint-frontmatter.test.mjs:22`. Scratch removed.
 - **E10** — 2026-12-02, the `@gtrabanco/pi-nan-provider` window read the same way: **37 → 38 files, 0 removed, 1 added** (`src/http-attempts.ts`), **13 changed** (`src/attribution.ts`, `src/cache-anomaly.ts`, `src/debug-command.ts`, `src/debug-report.ts`, `src/images.ts`, `src/index.ts`, `src/openai-compat-sanitizer.ts`, `src/provider-factory.ts`, `scripts/models.generated.ts`, `package.json`, `README.md`, `README.es.md`, `AGENTS.md`). `src/model-facts.ts` and `src/model-facts-core.ts` are byte-identical, so the exported facts do not move; the generated catalog moved one cell this preset does not record (`open_weights` `false`→`true`, `limit.input` `983010`→`983040`). Upstream publishes **no** GitHub releases for this window (0 entries; the tags `v1.6.3`, `v1.6.4`, `v1.7.2` are the record). Scratch removed.
+- **D1** — 2026-12-02, decision (the route for S5's two clauses): **the release intent carries the pin and the train carries the version.** S5 asks to "bump the pin and the package version together, with the CHANGELOG companion row"; `docs/workflow/PACKAGES.md` states the changeset as the alternative that satisfies the version-parity content half in place of a hand bump, D-40-14 keeps **one** version across the four packages (`scripts/unit-doc-contract.test.mjs` enforces it), and no deterministic emitter writes a single package's companion row outside `release.mjs apply` (PE-004, PE-005). A hand `version:` edit of one package would break the train invariant; a hand CHANGELOG row for a version no cut produced would record a release that never happened. The same reading `docs/fix/588-typebox-pin-drift/` D1 recorded for the same gate.
+- **P1** — 2026-12-02 18:0x, the unit doc with both planning ledgers (every obligation row `planned` at cut), the four `## Fixes` rows through the crate's `fixrow` writer and the `units` projection through the emitter · `9371fa078`.
+- **E11** — 2026-12-02, `bun install --lockfile-only` at the root after the four pins moved · exit 0 · **10 insertions / 8 deletions** on `bun.lock`, byte-for-byte the shape the fixture measured (E5): the four importer lines, `@gtrabanco/pi-nan-provider@1.7.2`, `@types/node@26.6.11`, `yaml@2.9.1` and one new nested `@earendil-works/pi-coding-agent/yaml` at `2.9.0` (O6).
+- **E12** — 2026-12-02, `bun install --frozen-lockfile` at the root · exit 0 · `4 packages installed` — the lock and the manifests agree (O6).
+- **E13** — 2026-12-02, `bun scripts/pin-watch.mjs --check` at `d5278181f` · exit 0 · `no drift — every exact pin matches the registry's latest or its local package version, and every partial pin matches the newest release in its range`, `VERDICT: PASS` — all four §2 reproducers of E1 are green (O1–O4).
+- **E14** — 2026-12-02, the four pins and their resolutions read individually: `rg -c '"@types/node": "26\.6\.11"' packages/pi-agentic-workflow/package.json` matches 1, `rg -c '"yaml": "2\.9\.1"'` in the same file matches 1, `rg -c '"@gtrabanco/pi-nan-provider": "1\.7\.2"' packages/pi-nan-agentic-workflow/package.json` matches 1, `rg -c '"@types/node": "26\.6\.11"'` there matches 1; `rg -c '@gtrabanco/pi-nan-provider@1\.7\.2' bun.lock`, `rg -c 'yaml@2\.9\.1' bun.lock` and `rg -c '@types/node@26\.6\.11' bun.lock` match 1 each; `rg -c '"@types/node": "26\.6\.6"' packages/` matches 0 (O1–O4, O6).
+- **P2** — 2026-12-02 18:2x, the four pins moved, the lock regenerated and the release intent shipped with all three window records — one commit, because they are one change unit · `d5278181f`.
+- **E15** — 2026-12-02, `bun run test` in `packages/pi-nan-agentic-workflow` at `d5278181f` (resolved provider 1.7.2) · **93 pass / 0 fail** and `derive-model-facts: immaterial — src/model-capabilities.generated.ts matches @gtrabanco/pi-nan-provider@1.7.2.`; `bun run check:model-facts` alone repeats the same line at exit 0 and `git diff --exit-code --stat src/model-capabilities.generated.ts` exits 0 — byte-identical to the cut (O11, O13). E3's 93/0 at the old pin is the differential pair.
+- **E16** — 2026-12-02, `bun run test` in `packages/pi-agentic-workflow` at `d5278181f`, same env scrub as E4 · **1203 pass / 0 fail** — byte-identical to the base run (O11).
+- **E17** — 2026-12-02, `bun scripts/version-parity-gate.mjs --pins` (as wired, flagless) · exit 0 · `VERDICT: PASS`; `bun scripts/version-parity-gate.mjs --content --base origin/main` · exit 0 · both packages accepted by `changeset-intent` from `.changeset/777-deps-pin-drift.md` (O5).
+- **E18** — 2026-12-02, `bun scripts/lint-changeset.mjs .changeset/777-deps-pin-drift.md` · exit 0 · `ok 777-deps-pin-drift.md` (O5, O8–O10).
+- **E19** — 2026-12-02, `bun scripts/release.mjs plan` · exit 0 · `changesets (1)`, both packages `patch`, `train version: 5.0.2 (highest bump: patch); unified train: all packages carry it`, `plan only — nothing written` — the train reads the intent and resolves (regression scope, D1).
+- **E20** — 2026-12-02, the base-vs-head differential for the two carriers this change had to touch at the gate: in a `git worktree add --detach` copy of `fd5985cc9` at `/tmp` (installed `--frozen-lockfile`, 169 packages), `bun test scripts/normative-drift.test.mjs` · **20 pass / 4 fail**, all four failures descending from one stale row (the `rendered-facts@1` runner pin at `5.0.0` while `package:version` is `5.0.1`); at head the same suite is **24 pass / 0 fail** (O-gate).
+- **P3** — 2026-12-02 18:4x, the `rendered-facts@1` row repinned to the machine's own answer, which is the pre-existing red `main` carried into this branch (Known pre-existing issue 3) · `348b9b3cb`.
+- **G1** — 2026-12-02, `bun scripts/local-gate.mjs --no-bail --jobs auto` · **16 of 21 steps ran, 2 FAILED, 5 skipped as dependants**: every green step is green including `version-parity-content`, `docs-generated-projection`, `dependency-pin-gate`, `log-immutability`, `secret-scan`, `identity-resolved`, `rigidity-review` and `worktree-guard`; the two reds are pre-existing at the base commit — the root suite's `scripts/workflow-doctor.test.mjs` literal and the carrier lint's two malformed committed fragments (Known pre-existing issues 5 and 6; E21 proves the first at `fd5985cc9`, and the second's fragments are committed on `main`).
+- **E21** — 2026-12-02, the same `/tmp` base copy, `bun test scripts/workflow-doctor.test.mjs` · the battery case fails identically there (`'5.0.1' !== '5.0.0'` at `scripts/workflow-doctor.test.mjs:459`), so the second root-suite red is the base commit's, not this change's: the test hardcodes the crate's version literal the 5.0.1 cut moved.
+- **E22** — 2026-12-02, `bun scripts/docs-generate.mjs --check` · exit 0 · `3 checked · 0 missing · 0 stale · 0 orphaned`, `verdict: PASS`; `bun scripts/roadmap-settle.mjs` · `304 unit docs checked`, `verdict: PASS`, `violations: 0` (O7, O12 partial).
 
 ## Next
 
-The unit is cut and its ledgers are frozen; P1 registers the rows and P2 moves
-the pins.
+The four pins, the lock and the release intent are in and every reproducer, gate
+half and per-package suite this unit owns is green (E11–E22). Two pre-existing
+reds on `main` — `scripts/workflow-doctor.test.mjs`'s hardcoded version literal
+and two malformed committed journal fragments — keep the shared local gate red,
+and neither is this unit's to repair (Known pre-existing issues 5 and 6). The
+branch is pushed only after the owner's decision on those two.
 
 ## References
 
