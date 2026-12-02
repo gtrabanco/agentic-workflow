@@ -705,6 +705,9 @@ test("check: a stale roadmap table is named and exits 1, and regenerating repair
 // identity is the NN column the tables already carry (the crate's typed writer
 // resolves rows the same way), and the cases below pin both directions.
 
+/** The `## Tasks` half a derived feature row reads (P-line present → `planned`). */
+const FEATURE_SPEC_TASKS = "## Tasks\n\n- P1 — land it (validator: `bun test x` exits 0)\n  (Implements: S1)\n";
+
 /** The 758/766 shape: a closed decision unit and the follow-up it spawned. */
 function sharedStemPair({ summary758 = "DECISION: /flow loop semantics — one step per invocation vs. driven sequences per session mode", summary766 = null } = {}) {
   const frontmatter = (extra) => `---\ntype: feature\nscope: medium\n${extra ?? ""}---\n\n`;
@@ -725,9 +728,6 @@ function sharedStemPair({ summary758 = "DECISION: /flow loop semantics — one s
   }
   return root;
 }
-
-/** The `## Tasks` half a derived feature row reads (P-line present → `planned`). */
-const FEATURE_SPEC_TASKS = "## Tasks\n\n- P1 — land it (validator: `bun test x` exits 0)\n  (Implements: S1)\n";
 
 test("roadmap: two folders sharing a bare stem get their own rows — the earlier untouched, the later appended", () => {
   const root = sharedStemPair({ summary766: "the FOLLOW-UP unit's line" });
