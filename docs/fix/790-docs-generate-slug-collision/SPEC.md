@@ -448,11 +448,14 @@ commits, so the lane re-derives nothing.
 
 ## Next
 
-Hand the diff to the owner for the external verdict.
+PR [#792](https://github.com/gtrabanco/agentic-workflow/pull/792) is open against
+`main` with `Closes #790`; the owner's external verdict is the remaining gate.
+Nothing on this branch is pending.
 
 ## References
 
 - Issue [#790](https://github.com/gtrabanco/agentic-workflow/issues/790)
+- PR [#792](https://github.com/gtrabanco/agentic-workflow/pull/792) — `Closes #790`
 - Siblings: fix [#507](https://github.com/gtrabanco/agentic-workflow/issues/507)
   (the roadmap sync's contract — passed-through hand cells),
   [#396](https://github.com/gtrabanco/agentic-workflow/issues/396)
