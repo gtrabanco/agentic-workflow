@@ -141,8 +141,11 @@ Versioning is a **deterministic pipeline**, not per-PR hand bookkeeping:
    requirement), tags `vX.Y.Z`, fast-forwards `stable`, opens the
    GitHub Release, and the push fires the publish jobs (schema → crate → pi)
    that publish npm (dist-tag `latest`). `channel: canary` instead publishes
-   only the declared packages under the canary dist-tag: it installs the
-   workspace, gates every declared package on its own test suite against the
+   every package at the same canary version — a full train (owner decision
+   2026-12-02, superseding feature 40's AC-08 package filter: the unified
+   train forbids divergent dist-tags, so the changesets rule the bump while
+   the cut covers the whole ecosystem): it installs the
+   workspace, gates every package on its own test suite against the
    committed tree, stages the channel versions plus the pins pointing at a
    sibling cut in the same canary (`scripts/release.mjs publish-stage`),
    snapshots the staged tree for the tag (`scripts/canary-tag.mjs`), publishes
@@ -168,13 +171,13 @@ Versioning is a **deterministic pipeline**, not per-PR hand bookkeeping:
    dependency order: schema → runner crate → pi → the nan companion, chained
    with `needs:` (`pi-publish` waits for both upstream publish jobs; the
    companion waits for its peer) so a pin never
-   resolves to an unpublished version. A canary rewrites a pin only when the
-   sibling is declared in the same cut; an undeclared sibling keeps the stable
-   version it was published with. Nothing publishes
+   resolves to an unpublished version. A canary rebinds every local pin with
+   the cut (the full train carries one version — an undeclared sibling keeps
+   no old pin behind). Nothing publishes
    "alone": every train release moves the four packages together.
 6. **Single entry point (D-40-13)** — one workflow, `publish.yml`, owns the
    whole pipeline: `mode: suggest` (read-only), `mode: cut` + `channel`
-   (stable = train cut; canary = prerelease cut for the declared packages),
+   (stable = train cut; canary = full-train prerelease cut),
    `version` input for the forced override, and the
    push-triggered publish jobs. `scripts/release.mjs` always runs in CI —
    no release step is done by hand.

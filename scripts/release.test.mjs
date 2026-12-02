@@ -293,12 +293,18 @@ test("canary counter increments from existing canary tags for the same day", () 
   assert.match(result.stdout, /1\.0\.0-canary\.20260916\.8\b/);
 });
 
-test("canary lists only the packages declared in changesets (AC-08 package filter)", () => {
+// Owner decision 2026-12-02 (supersedes feature 40's AC-08 package filter):
+// the canary is a FULL train — the unified train (D-40-14) forbids divergent
+// dist-tags across the ecosystem, so a single declared package cuts all of
+// them at the same canary version. The old filter left undeclared siblings on
+// the stable version, i.e. `@canary` naming two different trains at once.
+test("a canary cut publishes the full train, not just the declared packages (owner decision 2026-12-02, supersedes AC-08)", () => {
   const root = fixture({ changesets: { "a.md": ["pi:patch"] } });
   const result = run(["plan", "--root", root, "--base", "1.0.0", "--channel", "canary", "--date", "2026-09-16"]);
   assert.equal(result.status, 0, result.stderr || result.stdout);
   assert.match(result.stdout, /pi-agentic-workflow/);
-  assert.doesNotMatch(result.stdout, /agentic-workflow-schema.*canary/);
+  assert.match(result.stdout, /agentic-workflow-schema.*1\.0\.0-canary\.20260916\.1/, "an undeclared sibling joins the cut — the canary never names two trains");
+  assert.match(result.stdout, /@gtrabanco\/agentic-workflow: 1\.0\.0 → 1\.0\.0-canary\.20260916\.1/, "the crate is cut too");
 });
 
 // The channel set is CLOSED (owner decision, post-#180 follow-up): stable
@@ -461,12 +467,13 @@ test("the base never sits below an already-published package version (a stale v-
   assert.match(result.stdout, /train version: 4\.10\.0/);
 });
 
-test("publish-plan prints per-package TSV lines for the declared packages (the channel publish job's input)", () => {
+test("publish-plan prints a TSV row for EVERY package (the channel publish job's input — the cut is a full train, owner decision 2026-12-02)", () => {
   const root = fixture({ changesets: { "a.md": ["pi:patch"], "b.md": ["schema:minor"] } });
   const result = run(["publish-plan", "--root", root, "--channel", "canary", "--date", "2026-09-16"]);
   assert.equal(result.status, 0, result.stderr || result.stdout);
   const lines = result.stdout.trim().split("\n");
   assert.deepEqual(lines.sort(), [
+    "@gtrabanco/agentic-workflow\tagentic-workflow\t1.1.0-canary.20260916.1\tcanary",
     "@gtrabanco/agentic-workflow-schema\tagentic-workflow-schema\t1.1.0-canary.20260916.1\tcanary",
     "@gtrabanco/pi-agentic-workflow\tpi-agentic-workflow\t1.1.0-canary.20260916.1\tcanary",
   ]);
@@ -477,18 +484,20 @@ test("publish-plan prints per-package TSV lines for the declared packages (the c
 // consumes — its while-loop reads every line as name\tdir\tversion\tttag, so a
 // note line becomes a row with an empty dir and the gate runs in the wrong
 // directory (observed in CI: /usr/bin/test exited 1).
-test("publish-plan with a forced version emits TSV rows only (no human note lines)", () => {
+test("publish-plan with a forced version emits full-train TSV rows only (no human note lines)", () => {
   const root = fixture({ changesets: { "a.md": ["pi:patch"] } });
   const result = run(["publish-plan", "--root", root, "--channel", "canary", "--version", "9.8.7", "--date", "2026-09-16"]);
   assert.equal(result.status, 0, result.stderr || result.stdout);
   const lines = result.stdout.trim().split("\n");
-  assert.deepEqual(lines, [
+  assert.deepEqual(lines.sort(), [
+    "@gtrabanco/agentic-workflow\tagentic-workflow\t9.8.7-canary.20260916.1\tcanary",
+    "@gtrabanco/agentic-workflow-schema\tagentic-workflow-schema\t9.8.7-canary.20260916.1\tcanary",
     "@gtrabanco/pi-agentic-workflow\tpi-agentic-workflow\t9.8.7-canary.20260916.1\tcanary",
   ]);
   assert.doesNotMatch(result.stdout, /forced by operator/i);
 });
 
-test("publish-plan lists nothing when no changeset declares packages (empty cut, not an error)", () => {
+test("publish-plan lists nothing when there is no intent at all — no changesets AND no forced version (empty cut, not an error)", () => {
   const root = fixture({ changesets: {} });
   const result = run(["publish-plan", "--root", root, "--channel", "canary", "--date", "2026-09-16"]);
   assert.equal(result.status, 0, result.stderr || result.stdout);
@@ -502,11 +511,11 @@ test("publish-plan refuses channel stable (that is apply's job)", () => {
   assert.match(result.stderr || result.stdout, /apply/);
 });
 
-// A channel cut publishes a SUBSET of the tree: the temp version and the pins
-// pointing at a sibling cut in the SAME canary are written by code, published,
-// then restored. A pin to an undeclared sibling must stay on the stable version
-// it was published with — that version is the one the registry actually has.
-test("publish-stage versions the declared packages and pins only the siblings cut with them", () => {
+// Owner decision 2026-12-02: the cut is a FULL train — every package carries
+// the canary version and every local pin rebinds with it, so the canary's
+// dist-tags and in-cut pins never name two trains at once. A cut with no
+// intent (no changesets, no forced version) publishes nothing at all.
+test("publish-stage versions the full train and rebinds every local pin with it", () => {
   const root = fixture({ changesets: { "all.md": ["pi:patch", "schema:patch", "agentic:patch"] } });
   const result = run(["publish-stage", "--root", root, "--channel", "canary", "--date", "2026-09-16"]);
   assert.equal(result.status, 0, result.stderr || result.stdout);
@@ -541,16 +550,16 @@ test("publish-stage stamps every skill frontmatter at the canary it publishes, a
   assert.match(result.stderr, new RegExp(`2 skill frontmatter\\(s\\) \\+ \\d+ projection hash\\(es\\) rebound at ${canary.replace(/\./gu, "\\.")}`), "the stage reports what it wrote");
 });
 
-test("publish-stage leaves an undeclared sibling's version and its pin alone", () => {
+test("publish-stage cuts an undeclared sibling with the train and rebinds its pin (full train, owner decision 2026-12-02)", () => {
   const root = fixture({ changesets: { "pi-only.md": ["pi:patch"] } });
   const result = run(["publish-stage", "--root", root, "--channel", "canary", "--date", "2026-09-16"]);
   assert.equal(result.status, 0, result.stderr || result.stdout);
   assert.equal(readPkgVersion(root, PACKAGES[0]), "1.0.1-canary.20260916.1");
-  assert.equal(readPkgVersion(root, PACKAGES[1]), "1.0.0", "an undeclared package is not cut");
-  assert.equal(readPkgVersion(root, PACKAGES[2]), "1.0.0", "an undeclared package is not cut");
+  assert.equal(readPkgVersion(root, PACKAGES[1]), "1.0.1-canary.20260916.1", "an undeclared sibling joins the cut — the canary never names two trains");
+  assert.equal(readPkgVersion(root, PACKAGES[2]), "1.0.1-canary.20260916.1", "an undeclared sibling joins the cut — the canary never names two trains");
   const pi = JSON.parse(fs.readFileSync(path.join(root, "packages", "pi-agentic-workflow", "package.json"), "utf8"));
-  assert.equal(pi.dependencies["@gtrabanco/agentic-workflow"], "1.0.0");
-  assert.equal(pi.dependencies["@gtrabanco/agentic-workflow-schema"], "1.0.0");
+  assert.equal(pi.dependencies["@gtrabanco/agentic-workflow"], "1.0.1-canary.20260916.1");
+  assert.equal(pi.dependencies["@gtrabanco/agentic-workflow-schema"], "1.0.1-canary.20260916.1");
 });
 
 test("publish-stage refuses channel stable (that is apply's job)", () => {
