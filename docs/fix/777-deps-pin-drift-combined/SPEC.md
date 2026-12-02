@@ -293,10 +293,12 @@ is run in full by the root gate (P4). The four suites that carry the weight:
   '@types/node@26\.6\.11' bun.lock` matches 1, and
   `bun install --frozen-lockfile` exits 0.
 - **AC6 (S9)** — the trace exists: the PR body carries one `Closes #<n>` footer
-  per issue, so all four close on merge.
+  per issue, so all four close on merge — PR
+  [#789](https://github.com/gtrabanco/agentic-workflow/pull/789) carries four
+  (`gh pr view 789 --json body` matches 4).
 - **AC7 (S10)** — one branch, one PR: `git branch --show-current` answers
   `fix/777-combined`, `gh pr list --head fix/777-combined --json number` answers
-  exactly one PR, and that PR's body closes all four issues.
+  exactly one PR (1), and that PR's body closes all four issues.
 - **AC8 (S3, regression)** — the recorded capability artifact is immaterial at
   the new pin: `bun run check:model-facts` in
   `packages/pi-nan-agentic-workflow` exits 0 and prints `immaterial`, and
@@ -358,7 +360,7 @@ required failure state (shape owned by
 | O9 | S7 | the `yaml` window is read and its record names the two parser internals the single consumer does not reach | P1 | P3 | execute-phase | `rg -c 'resolve-flow-scalar|Alias\.js' .changeset/777-deps-pin-drift.md` matches at least 1 | the same E line | verified |
 | O10 | S7 | the `@gtrabanco/pi-nan-provider` window is read and its record names the exported facts' byte-identity | P1 | P3 | execute-phase | `rg -c 'model-facts|http-attempts' .changeset/777-deps-pin-drift.md` matches at least 1 | the same E line | verified |
 | O11 | S1, S2, S3, S4 | both package suites show no new failure against the base commit (the differential) | P1 | P4 | execute-phase | `bun test --timeout=10000 test/*.test.mjs` in `packages/pi-agentic-workflow` (env-scrubbed) reports 1203 pass / 0 fail and `bun run test` in `packages/pi-nan-agentic-workflow` reports 93 pass / 0 fail | the differential pair of E lines (base E3/E4 vs head) | verified |
-| O12 | S10, S9 | one branch carries all four, the four `## Fixes` rows exist, and the single PR closes every issue | P1 | P5 | execute-phase | `gh pr list --head fix/777-combined --json number` answers exactly one PR whose body carries four `Closes #` footers | the PR URL and its body in the Log's P line | in-progress |
+| O12 | S10, S9 | one branch carries all four, the four `## Fixes` rows exist, and the single PR closes every issue | P1 | P5 | execute-phase | `gh pr list --head fix/777-combined --json number` answers exactly one PR whose body carries four `Closes #` footers | the PR URL and its body in the Log's P line | verified |
 | O13 | S3 | the recorded capability artifact is immaterial at the new pin: the generator answers `immaterial` and the file is byte-identical to the cut | P1 | P4 | execute-phase | `bun run check:model-facts` in `packages/pi-nan-agentic-workflow` exits 0 and prints `immaterial` | the E line with the generator's line and `git diff --exit-code src/model-capabilities.generated.ts` | verified |
 
 ## Triaged steps
@@ -474,6 +476,7 @@ findings this unit owns.
 - **G2** — 2026-12-02, `bun scripts/local-gate.mjs --no-bail --jobs auto` at `10c68598b` · **17 of 21 steps ran, 2 FAILED, 4 skipped as dependants**: `workspace-install`, `version-parity-content`, `secret-scan`, `temp-hygiene`, `tmp-gc`, `worktree-guard`, `rigidity-review`, `dependency-pin-gate`, `schema-build`, **`root-suite` (150 suites, exit 0 in 314s)**, `docs-generated-projection`, `skill-context-budgets`, `log-immutability`, `identity-resolved` and `dependency-advisories` are green; the two reds are `journal-carrier-check` (the two pre-existing fragments, D2) and `crate-suite-bun` (E23).
 - **E23** — 2026-12-02, the crate suite run under the same env scrub as E4/E16 in `packages/agentic-workflow` · **one failure left**: `journal.surfaces.test.mjs` — "the opted-in carrier holds only parseable fragments" — which is the same two malformed fragments (D2); the eight `doc.query`/`doc.hybrid`/embedding cases G2 saw red answer `unavailable-embeddings-not-indexed` instead of `-not-configured` because this session exports the crate's own embedding trio, exactly the Known pre-existing issue 4 class. No failure in that suite is this change's.
 - **E24** — 2026-12-02, `bun scripts/local-gate.mjs --only log-immutability` at `10c68598b` · **PASS — 1 step(s) in 1s** · `0 violations · base ade43d0dd · range 7 commits`, after the refused fragment repair was dropped (D2).
+- **P5** — 2026-12-02 20:1x, the branch published and PR [#789](https://github.com/gtrabanco/agentic-workflow/pull/789) opened against `main` with one `Closes #<n>` footer per issue; the four `## Fixes` rows settled to `done · [#789](…)` through the crate's `fixrow` writer · `4a570854b` and the docs commit that follows it. The push used the hook's documented hatch (`AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1`) with its reason recorded in the PR body: the push-range identity check ran first and passed (8 commits), and every step that judges this change is green — the one red is `main`'s carrier bytes (D2).
 
 ## Next
 
