@@ -65,6 +65,12 @@ import { main } from "../packages/agentic-workflow/src/workflow-doctor/index.mjs
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const BIN = path.join(ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+// The crate version the battery reports comes from its manifest, so the fixture
+// tree and these assertions DERIVE it. A literal here is a second copy of a
+// machine value: the 5.0.1 train turned it red without any behaviour changing.
+const CRATE_VERSION = JSON.parse(
+  readFileSync(path.join(ROOT, "packages", "agentic-workflow", "package.json"), "utf8"),
+).version;
 const SCRATCH = [];
 
 /* ------------------------------------------------------------------ fixtures */
@@ -120,7 +126,7 @@ ${LOG_ENTRY}
 const RUNNER_DOC = `# Runner contract
 
 \`\`\`text
-bunx @gtrabanco/agentic-workflow@5.0.0 workflow-doctor mine
+bunx @gtrabanco/agentic-workflow@${CRATE_VERSION} workflow-doctor mine
 \`\`\`
 `;
 
@@ -455,8 +461,8 @@ test("the battery embeds the doctor envelope verbatim and reports the runner ver
 
   assert.equal(receipt.contract, BATTERY_CONTRACT);
   assert.deepEqual(receipt.doctor, DOCTOR_ENVELOPE, "the doctor envelope is carried as-is, never re-derived");
-  assert.equal(receipt.runner.pin, "5.0.0");
-  assert.equal(receipt.runner.version, "5.0.0");
+  assert.equal(receipt.runner.pin, CRATE_VERSION);
+  assert.equal(receipt.runner.version, CRATE_VERSION);
   assert.equal(receipt.skills.count, 2);
   assert.equal(receipt.skills.userInvocable, 2);
   assert.deepEqual(receipt.skills.names, ["agentic-workflow-doctor", "aw-doctor"]);
@@ -510,13 +516,13 @@ test("the battery locates the installed skills tree through the skills CLI's doc
   assert.equal(agents.skills.present, true);
   assert.equal(agents.skills.source, "agents");
   assert.equal(agents.skills.count, 2);
-  assert.equal(agents.runner.pin, "5.0.0", "the pin is read inside the located tree, never the project root");
+  assert.equal(agents.runner.pin, CRATE_VERSION, "the pin is read inside the located tree, never the project root");
   assert.equal(agents.runner.pinMatch, "match");
   assert.match(renderBattery(agents), /from agents/u);
 
   const claude = await buildBattery(relocatedFixture(".claude/skills"), { doctor: async () => DOCTOR_ENVELOPE, env: {} });
   assert.equal(claude.skills.source, "claude-code");
-  assert.equal(claude.runner.pin, "5.0.0");
+  assert.equal(claude.runner.pin, CRATE_VERSION);
 });
 
 test("a declared skills root wins over the conventions, and a relative one resolves against the project root", async () => {

@@ -179,9 +179,13 @@ Versioning is a **deterministic pipeline**, not per-PR hand bookkeeping:
    push-triggered publish jobs. `scripts/release.mjs` always runs in CI —
    no release step is done by hand.
 7. **Force-version** — `bun scripts/release.mjs plan --version X.Y.Z`
-   overrides the computation for marketing campaigns (stable train only —
-   the canary channel computes its own version and rejects `--version`);
-   the release body is marked `Version forced by operator: X.Y.Z`. A cut
+   overrides the computation for marketing campaigns: on `stable` it forces the
+   train version, on `canary` it forces the canary base
+   (`<X.Y.Z>-canary.<date>.<n>` — the channel accepts `X.Y.Z` only and refuses
+   anything else). The forced cut is marked in the release body:
+   `Version forced by operator: X.Y.Z` on stable and
+   `Canary base forced by operator: X.Y.Z` on canary (feature 40 AC-10),
+   prepended by `gh` to GitHub's own generated notes. A cut
    consumes the changesets it applied, so the next cut carries only new
    intent.
 

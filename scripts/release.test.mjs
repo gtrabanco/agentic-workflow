@@ -29,7 +29,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 
-import { contributorLines, previousReleaseTag } from "./release.mjs";
+
 import { reboundContentHashes } from "../packages/pi-agentic-workflow/scripts/projection.mjs";
 import { tempRoot } from "./temp-root.mjs";
 
@@ -326,26 +326,33 @@ test("canary publishes under its own dist-tag, never latest (AC-06/AC-09)", () =
   assert.doesNotMatch(result.stdout, /npm publish --tag latest/);
 });
 
-test("a forced version is marked in the release body (AC-10)", () => {
+test("a forced version is marked in the plan (AC-10)", () => {
   const root = fixture();
   const result = run(["plan", "--root", root, "--version", "5.0.0", "--channel", "stable"]);
   assert.equal(result.status, 0, result.stderr || result.stdout);
   assert.match(result.stdout, /Version forced by operator: 5\.0\.0/);
 });
 
-test("the release command does NOT use --generate-notes with --notes-file (AC-15, PE-004)", () => {
+// Owner decision 2026-12-02: GitHub generates the release body. The renderer
+// this script used to own duplicated data the commits already carry, and its
+// `release-notes` mode re-derived the plan after the train had been applied —
+// the cut died on a version it had already released (run 46745895533). The
+// printed command asks GitHub for the notes and hands over nothing inline.
+test("the printed release command asks GitHub for the notes (AC-15 re-decided)", () => {
   const root = fixture();
   const result = run(["plan", "--root", root, "--base", "1.0.0", "--channel", "stable"]);
   assert.equal(result.status, 0, result.stderr || result.stdout);
-  assert.doesNotMatch(result.stdout, /--generate-notes/);
-  assert.match(result.stdout, /gh release create v1\.0\.1.*--notes-file/);
+  assert.match(result.stdout, /gh release create v1\.0\.1.*--generate-notes/);
+  assert.doesNotMatch(result.stdout, /--notes-file/, "no rendered body file to drift from the commits");
+  assert.doesNotMatch(result.stdout, /release-notes/, "the renderer mode is gone, not merely unused");
 });
 
-// Third-party changeset bodies are DATA, never command text: the printed gh
-// command must hand the notes over as a FILE, so pasting the plan into a shell
-// can never execute a body (shell injection), and an agent reading the plan
-// never sees a body inside a command line (prompt injection).
-test("the printed release command hands the notes over as a file, never inline", () => {
+// Third-party changeset bodies are DATA, never command text: a body must never
+// reach a printed command line, so pasting the plan into a shell can never
+// execute it (shell injection) and an agent reading the plan never sees it
+// inside a command (prompt injection). GitHub generates the notes now, so the
+// strongest form of this rule holds: no body is printed at all.
+test("a third-party changeset body never reaches the command line", () => {
   const root = fixture({ changesets: {} });
   fs.writeFileSync(
     path.join(root, ".changeset", "evil.md"),
@@ -355,10 +362,15 @@ test("the printed release command hands the notes over as a file, never inline",
   assert.equal(result.status, 0, result.stderr || result.stdout);
   const ghLines = result.stdout.split("\n").filter((l) => l.includes("gh release create"));
   assert.equal(ghLines.length, 1, "exactly one gh command");
-  assert.match(ghLines[0], /--notes-file/);
-  assert.doesNotMatch(ghLines[0], /--generate-notes/, "no --generate-notes with --notes-file");
   assert.doesNotMatch(ghLines[0], /--notes "/, "no inline notes: bodies are data, not command text");
   assert.doesNotMatch(ghLines[0], /curl|evil|sh;|echo/, "no body content inside the command line");
+});
+
+test("the removed release-notes mode is refused instead of silently rendering", () => {
+  const root = fixture();
+  const result = run(["release-notes", "--root", root]);
+  assert.equal(result.status, 2, "an unknown mode is a usage error, never a quiet no-op");
+  assert.match(result.stderr, /unknown argument: release-notes/);
 });
 
 // A third-party body containing a pipe must not break out of its changelog
@@ -447,281 +459,6 @@ test("the base never sits below an already-published package version (a stale v-
   assert.equal(result.status, 0, result.stderr || result.stdout);
   assert.match(result.stdout, /base: 4\.9\.0/);
   assert.match(result.stdout, /train version: 4\.10\.0/);
-});
-
-test("release-notes prints the assembled release body (the changeset bodies)", () => {
-  const root = fixture({ changesets: { "a.md": ["pi:patch"], "b.md": ["schema:minor"] } });
-  const result = run(["release-notes", "--root", root]);
-  assert.equal(result.status, 0, result.stderr || result.stdout);
-  assert.match(result.stdout, /Change number 1 body line\./);
-  assert.match(result.stdout, /Change number 2 body line\./);
-  assert.doesNotMatch(result.stdout, /forced by operator/i);
-});
-
-test("release-notes marks a forced version", () => {
-  const root = fixture({ changesets: { "a.md": ["pi:patch"] } });
-  const result = run(["release-notes", "--root", root, "--version", "5.0.0"]);
-  assert.equal(result.status, 0, result.stderr || result.stdout);
-  assert.match(result.stdout, /Version forced by operator: 5\.0\.0/);
-});
-
-// A release body is read by a human deciding whether to upgrade, so it is a
-// rendered document: one heading per change (the changeset's own conventional
-// title), grouped by kind, plus what the cut actually bumps. The raw
-// concatenation this replaces shipped 6.4 KB with zero headings (#375).
-const STRUCTURED = {
-  "a-feature.md": ["pi:patch"],
-  "b-fix.md": ["schema:minor"],
-  "c-breaking.md": ["agentic:major"],
-};
-
-const TITLED = {
-  bodies: {
-    "a-feature.md": ["feat(pi): add the routing flag", "", "Why it matters."],
-    "b-fix.md": ["fix(schema): repair the parser", "", "The failure it repairs."],
-    "c-breaking.md": ["feat(crate)!: drop the legacy entry point", "", "Migrate to the new one."],
-  },
-};
-
-const ordered = (text, needles) => {
-  const at = needles.map((n) => text.indexOf(n));
-  assert.ok(at.every((i) => i !== -1), `missing one of: ${needles.join(" | ")}`);
-  assert.deepEqual([...at].sort((a, b) => a - b), at, `out of order: ${needles.join(" | ")}`);
-};
-
-test("release-notes renders one heading per change, grouped by kind, breaking first", () => {
-  const root = fixture({ changesets: STRUCTURED, ...TITLED });
-  const result = run(["release-notes", "--root", root, "--channel", "stable"]);
-  assert.equal(result.status, 0, result.stderr || result.stdout);
-  // the changeset title IS the heading, and its prose stays below it
-  assert.match(result.stdout, /^### feat\(crate\)!: drop the legacy entry point$/m);
-  assert.match(result.stdout, /^### feat\(pi\): add the routing flag$/m);
-  assert.match(result.stdout, /^### fix\(schema\): repair the parser$/m);
-  assert.match(result.stdout, /Migrate to the new one\./);
-  ordered(result.stdout, ["## Breaking changes", "### feat(crate)!:", "## Features", "### feat(pi):", "## Fixes", "### fix(schema):"]);
-  // nothing is a raw body dump any more: every change carries a heading
-  assert.doesNotMatch(result.stdout, /^feat\(pi\): add the routing flag$/m);
-});
-
-test("release-notes lists every declared package and skill with its level", () => {
-  const root = fixture({ changesets: { "a.md": ["pi:patch", "alpha:minor"], "b.md": ["schema:major"] } });
-  const result = run(["release-notes", "--root", root, "--channel", "stable"]);
-  assert.equal(result.status, 0, result.stderr || result.stdout);
-  assert.match(result.stdout, /^## Package bumps$/m);
-  assert.match(result.stdout, /^\| `@gtrabanco\/pi-agentic-workflow` \| patch \|$/m);
-  assert.match(result.stdout, /^\| `@gtrabanco\/agentic-workflow-schema` \| major \|$/m);
-  assert.match(result.stdout, /^\| `alpha` \| minor \|$/m, "a declared skill is a bump row too");
-  assert.doesNotMatch(result.stdout, /`beta`/, "an undeclared skill is not bumped");
-});
-
-// A release that does not say how to install it is a release nobody can use,
-// and a prerelease doubles the question: how do I try it, and how do I get
-// back? Both answers belong in the body (#375).
-test("release-notes tells the reader how to install the channel it renders", () => {
-  const root = fixture({ changesets: STRUCTURED, ...TITLED });
-  const stable = run(["release-notes", "--root", root, "--channel", "stable"]);
-  assert.equal(stable.status, 0, stable.stderr || stable.stdout);
-  assert.match(stable.stdout, /^## Install$/m);
-  assert.match(stable.stdout, /pi install npm:@gtrabanco\/pi-agentic-workflow@latest/);
-  assert.match(stable.stdout, /npx skills add gtrabanco\/agentic-workflow#v2\.0\.0/);
-
-  const canaryRoot = fixture({ changesets: STRUCTURED, ...TITLED, git: true });
-  const canary = run(["release-notes", "--root", canaryRoot, "--channel", "canary", "--date", "2026-11-02"]);
-  assert.equal(canary.status, 0, canary.stderr || canary.stdout);
-  assert.match(canary.stdout, /pi install npm:@gtrabanco\/pi-agentic-workflow@canary/);
-  assert.match(canary.stdout, /npx skills add gtrabanco\/agentic-workflow#v2\.0\.0-canary\.20261102\.1/);
-  // the way back, with the reason no uninstall is needed
-  assert.match(canary.stdout, /pi install npm:@gtrabanco\/pi-agentic-workflow@latest/);
-  assert.match(canary.stdout, /npx skills add gtrabanco\/agentic-workflow#stable/);
-  assert.match(canary.stdout, /no uninstall/i);
-});
-
-// Canaries never consume changesets, so every cut reprints the whole backlog
-// and the reader cannot tell yesterday's news from today's. The body keeps the
-// earlier changes readable but separates them from the ones this cut adds.
-test("a canary body separates what is new since the previous canary from what it already carried", () => {
-  const root = fixture({
-    changesets: { "carried.md": ["pi:patch"] },
-    bodies: { "carried.md": ["feat(pi): the change already handed out", "", "Old news."] },
-    git: true,
-  });
-  execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "tag", "v1.0.1-canary.20261101.1"], { cwd: root });
-  fs.writeFileSync(
-    path.join(root, ".changeset", "fresh.md"),
-    ["---", '"@gtrabanco/pi-agentic-workflow": patch', "---", "", "fix(pi): the change this cut adds", "", "New news.", ""].join("\n"),
-  );
-  execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "add", "-A"], { cwd: root });
-  execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-qm", "fresh"], { cwd: root });
-
-  const result = run(["release-notes", "--root", root, "--channel", "canary", "--date", "2026-11-02"]);
-  assert.equal(result.status, 0, result.stderr || result.stdout);
-  const fresh = result.stdout.indexOf("### fix(pi): the change this cut adds");
-  const carried = result.stdout.indexOf("### feat(pi): the change already handed out");
-  assert.ok(fresh !== -1, "the new change is rendered");
-  assert.ok(carried !== -1, "the carried change is still readable");
-  assert.ok(fresh < carried, "the new change comes first — it is the news");
-  // the carried half is behind the previous cut's tag and a collapsed block
-  const marker = result.stdout.indexOf("v1.0.1-canary.20261101.1");
-  assert.ok(marker !== -1 && marker < carried, "the carried section names the previous canary");
-  assert.match(result.stdout.slice(0, carried), /<details>/, "the carried changes are collapsed");
-  const section = result.stdout.indexOf("## Also in this prerelease");
-  assert.ok(section !== -1 && section < marker, "the carried half is its own section, not mixed into the news");
-});
-
-test("a change is not reported as carried when the previous canary predates it", () => {
-  const root = fixture({ changesets: {}, git: true });
-  execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "tag", "v1.0.1-canary.20261001.1"], { cwd: root });
-  fs.writeFileSync(
-    path.join(root, ".changeset", "a.md"),
-    ["---", '"@gtrabanco/pi-agentic-workflow": patch', "---", "", "feat(pi): the only change", "", "Detail.", ""].join("\n"),
-  );
-  execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "add", "-A"], { cwd: root });
-  execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-qm", "the change"], { cwd: root });
-  const result = run(["release-notes", "--root", root, "--channel", "canary", "--date", "2026-11-02"]);
-  assert.equal(result.status, 0, result.stderr || result.stdout);
-  assert.match(result.stdout, /^### feat\(pi\): the only change$/m, "it is in the news, not in the carried half");
-  assert.doesNotMatch(result.stdout, /<details>/, "no previous cut carried it, so nothing is collapsed");
-});
-
-test("release-notes refuses to render a stable cut with no release intent", () => {
-  const root = fixture({ changesets: {} });
-  const result = run(["release-notes", "--root", root, "--channel", "stable"]);
-  assert.equal(result.status, 1);
-  assert.match(result.stderr || result.stdout, /no release intent/i);
-});
-
-// GitHub refuses a release body above 125,000 characters (HTTP 422, run
-// 43999980103 — the 2026-11-17 canary cut failed after the npm publish had
-// already succeeded). A canary never consumes changesets, so the backlog it
-// reprints grows with every train between stable cuts. The render sheds
-// detail, never changes: the carried bodies go first, then every body — the
-// headings, the install block and the Full Changelog link survive every rung.
-test("release-notes caps a canary body below GitHub's 125,000-character release limit", () => {
-  const root = fixture({ changesets: {}, git: true });
-  const gits = (...argv) =>
-    execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", ...argv], { cwd: root });
-  const writeChange = (name, title, detail) =>
-    fs.writeFileSync(
-      path.join(root, ".changeset", name),
-      ["---", '"@gtrabanco/pi-agentic-workflow": patch', "---", "", title, "", detail, ""].join("\n"),
-    );
-  for (let i = 0; i < 60; i++) {
-    writeChange(`carried-${String(i).padStart(2, "0")}.md`, `feat(pi): carried change ${i}`, "Carried detail text. ".repeat(160));
-  }
-  gits("add", "-A");
-  gits("commit", "-qm", "backlog");
-  gits("tag", "v1.0.1-canary.20261101.1");
-  writeChange("fresh.md", "feat(pi): the change this cut adds", "Fresh detail text.");
-  gits("add", "-A");
-  gits("commit", "-qm", "fresh");
-
-  const result = run(["release-notes", "--root", root, "--channel", "canary", "--date", "2026-11-02"]);
-  assert.equal(result.status, 0, result.stderr || result.stdout);
-  assert.ok(result.stdout.length <= 125000, `the body is ${result.stdout.length} chars — GitHub refuses a release body above 125,000`);
-  assert.match(result.stdout, /^### feat\(pi\): the change this cut adds$/m, "the new change is rendered");
-  assert.match(result.stdout, /Fresh detail text/, "the news keep their bodies — the carried half sheds them");
-  assert.match(result.stdout, /^### feat\(pi\): carried change 0$/m, "the carried changes stay discoverable by heading");
-  assert.doesNotMatch(result.stdout, /Carried detail text/, "the carried bodies are shed — that is how the cap is met");
-  assert.match(result.stdout, /elided/i, "the body says why change bodies are missing");
-});
-
-test("release-notes caps a stable body below GitHub's 125,000-character release limit", () => {
-  const root = fixture({ changesets: {} });
-  for (let i = 0; i < 60; i++) {
-    fs.writeFileSync(
-      path.join(root, ".changeset", `big-${String(i).padStart(2, "0")}.md`),
-      ["---", '"@gtrabanco/pi-agentic-workflow": patch', "---", "", `feat(pi): change number ${i}`, "", "Stable detail text. ".repeat(160), ""].join("\n"),
-    );
-  }
-
-  const result = run(["release-notes", "--root", root, "--channel", "stable"]);
-  assert.equal(result.status, 0, result.stderr || result.stdout);
-  assert.ok(result.stdout.length <= 125000, `the body is ${result.stdout.length} chars — GitHub refuses a release body above 125,000`);
-  assert.match(result.stdout, /^### feat\(pi\): change number 0$/m, "every change stays discoverable by heading");
-  assert.doesNotMatch(result.stdout, /Stable detail text/, "the change bodies are shed to meet the cap");
-  assert.match(result.stdout, /elided/i, "the body says why change bodies are missing");
-});
-
-// ---------------------------------------------------------------------------
-// The Contributors section: the window is the release immediately BEFORE the
-// cut — never the first one of the series — and every bullet credits the PR's
-// own author.
-// ---------------------------------------------------------------------------
-
-test("the contributors window starts at the canary immediately before the cut", () => {
-  const window = previousReleaseTag({
-    channel: "canary",
-    tag: "v5.0.0-canary.20261104.2",
-    canaryTags: [
-      "v5.0.0-canary.20261001.1",
-      "v5.0.0-canary.20261002.1",
-      "v5.0.0-canary.20261003.1",
-    ],
-    stableTags: ["v4.10.0"],
-  });
-  assert.equal(window, "v5.0.0-canary.20261003.1", "an earlier canary already handed its PRs out");
-});
-
-test("the nearest canary wins even where the tag listing order disagrees", () => {
-  // `git tag -l` sorts refnames, so `v10…` precedes `v9…` and `…20261101.10`
-  // precedes `…20261101.9`. The window follows the version comparator instead.
-  const window = previousReleaseTag({
-    channel: "canary",
-    tag: "v10.0.0-canary.20261104.1",
-    canaryTags: [
-      "v9.0.0-canary.20261001.1",
-      "v10.0.0-canary.20261101.9",
-      "v10.0.0-canary.20261101.10",
-    ].sort(),
-    stableTags: ["v9.5.0"],
-  });
-  assert.equal(window, "v10.0.0-canary.20261101.10", "the counter is numeric, not lexical");
-});
-
-test("the first canary of a train windows from the newest stable tag", () => {
-  const window = previousReleaseTag({
-    channel: "canary",
-    tag: "v5.0.0-canary.20261104.1",
-    canaryTags: [],
-    stableTags: ["v4.9.3", "v4.10.0"],
-  });
-  assert.equal(window, "v4.10.0", "that canary carries exactly what the stable release left");
-});
-
-test("a stable cut windows from the newest stable tag, ignoring the canaries", () => {
-  const window = previousReleaseTag({
-    channel: "stable",
-    tag: "v5.0.0",
-    canaryTags: ["v5.0.0-canary.20261001.1"],
-    stableTags: ["v4.9.3", "v4.10.0"],
-  });
-  assert.equal(window, "v4.10.0");
-});
-
-test("every bullet credits the PR's own author, deduplicated and in merge order", () => {
-  const lines = contributorLines(
-    [
-      { number: 12, title: "late", mergedAt: "2026-11-02T10:00:00Z", author: { login: "ana" } },
-      { number: 10, title: "early", mergedAt: "2026-11-01T10:00:00Z", author: { login: "bo" } },
-      { number: 10, title: "early (rebased)", mergedAt: "2026-11-01T11:00:00Z", author: { login: "bo" } },
-      { number: 9, title: "older cut", mergedAt: "2026-10-30T10:00:00Z", author: { login: "cy" } },
-    ],
-    "gtrabanco/agentic-workflow",
-    "2026-11-01T00:00:00Z",
-  );
-  assert.deepEqual(lines, [
-    "* early by @bo in https://github.com/gtrabanco/agentic-workflow/pull/10",
-    "* late by @ana in https://github.com/gtrabanco/agentic-workflow/pull/12",
-  ]);
-});
-
-test("a deleted account falls back to the repository owner instead of printing undefined", () => {
-  const lines = contributorLines(
-    [{ number: 3, title: "gone", mergedAt: "2026-11-02T10:00:00Z", author: null }],
-    "gtrabanco/agentic-workflow",
-    "2026-11-01T00:00:00Z",
-  );
-  assert.deepEqual(lines, ["* gone by @gtrabanco in https://github.com/gtrabanco/agentic-workflow/pull/3"]);
 });
 
 test("publish-plan prints per-package TSV lines for the declared packages (the channel publish job's input)", () => {
