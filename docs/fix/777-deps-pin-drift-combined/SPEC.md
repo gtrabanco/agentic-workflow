@@ -250,14 +250,15 @@ is run in full by the root gate (P4). The four suites that carry the weight:
   a distinct unit: `IR3` forbids this unit treating a red suite as its own
   licence to rewrite an assertion. **does-not-affect** the four pins; it
   **blocks** the branch's green gate and is reported in the handoff.
-- **`.agentic-workflow/journal/` carries two committed fragments the carrier
-  lint refuses** — `20261201T195334Z-main-narrative-01a224cd-…` and
-  `20261201T195339Z-main-narrative-01a22d1c-…` are "not a newline-terminated
-  entry block", so the gate's `journal-carrier-check` step exits 2 at the base
-  commit and would do so with or without this unit. They predate this branch and
-  belong to another session's write path; repairing another session's committed
-  fragments is not this unit's call. **does-not-affect** the pins; it **blocks**
-  the branch's green gate and is reported in the handoff.
+- **`.agentic-workflow/journal/` carried two committed fragments the carrier
+  lint refused** — `20261201T195334Z-main-narrative-01a224cd-…` and
+  `20261201T195339Z-main-narrative-01a22d1c-…` were "not a newline-terminated
+  entry block", so the gate's `journal-carrier-check` step exited 2 at the base
+  commit and would have with or without this unit. **Resolved on `main` while
+  this branch waited** — `#787` terminated the two fragments and added a carrier
+  check to every PR, `#788` aggregated 2026-W49 and consumed them — and the
+  merge carries the fix (D3, G3/G4). Kept here because the branch had already
+  proved the repair was not a local commit's to make (D2).
 - **This session's shell exports `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_{BASE_URL,
   MODEL,API_KEY,MAX_REQUEST_CHARS}` and `NAN_API_KEY`**, which makes six
   `packages/pi-agentic-workflow` cases read `operator-environment` and fail
@@ -476,17 +477,19 @@ findings this unit owns.
 - **G2** — 2026-12-02, `bun scripts/local-gate.mjs --no-bail --jobs auto` at `10c68598b` · **17 of 21 steps ran, 2 FAILED, 4 skipped as dependants**: `workspace-install`, `version-parity-content`, `secret-scan`, `temp-hygiene`, `tmp-gc`, `worktree-guard`, `rigidity-review`, `dependency-pin-gate`, `schema-build`, **`root-suite` (150 suites, exit 0 in 314s)**, `docs-generated-projection`, `skill-context-budgets`, `log-immutability`, `identity-resolved` and `dependency-advisories` are green; the two reds are `journal-carrier-check` (the two pre-existing fragments, D2) and `crate-suite-bun` (E23).
 - **E23** — 2026-12-02, the crate suite run under the same env scrub as E4/E16 in `packages/agentic-workflow` · **one failure left**: `journal.surfaces.test.mjs` — "the opted-in carrier holds only parseable fragments" — which is the same two malformed fragments (D2); the eight `doc.query`/`doc.hybrid`/embedding cases G2 saw red answer `unavailable-embeddings-not-indexed` instead of `-not-configured` because this session exports the crate's own embedding trio, exactly the Known pre-existing issue 4 class. No failure in that suite is this change's.
 - **E24** — 2026-12-02, `bun scripts/local-gate.mjs --only log-immutability` at `10c68598b` · **PASS — 1 step(s) in 1s** · `0 violations · base ade43d0dd · range 7 commits`, after the refused fragment repair was dropped (D2).
-- **P5** — 2026-12-02 20:1x, the branch published and PR [#789](https://github.com/gtrabanco/agentic-workflow/pull/789) opened against `main` with one `Closes #<n>` footer per issue; the four `## Fixes` rows settled to `done · [#789](…)` through the crate's `fixrow` writer · `4a570854b` and the docs commit that follows it. The push used the hook's documented hatch (`AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1`) with its reason recorded in the PR body: the push-range identity check ran first and passed (8 commits), and every step that judges this change is green — the one red is `main`'s carrier bytes (D2).
+- **P5** — 2026-12-02 20:1x, the branch published and PR [#789](https://github.com/gtrabanco/agentic-workflow/pull/789) opened against `main` with one `Closes #<n>` footer per issue; the four `## Fixes` rows settled to `done · [#789](…)` through the crate's `fixrow` writer · `4a570854b`, `1d98ae273`. The first two pushes used the hook's documented hatch (`AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1`) with its reason recorded in the PR body: the push-range identity check ran first and passed, and every step judging this change was green — the one red was `main`'s carrier bytes (D2).
+- **D3** — 2026-12-02, the carrier blocker D2 dissolved on `main` while this branch waited: `#787` terminated the two truncated fragments and added a carrier check to every PR, and `#788` aggregated 2026-W49 and consumed them. Merging `origin/main` into the branch (shared-doc drivers resolved `docs/generated/units.md` and `docs/ROADMAP.md`; the projection re-rendered by its emitter) left `journal aggregate --check` at `{"ok":true,"checked":2,"refusals":[]}`, so the last push needed no hatch at all.
+- **G3** — 2026-12-02, `bun scripts/local-gate.mjs --no-bail --jobs auto` with this session's embedding variables stripped · **PASS — 21 step(s) in 531s**: every step, `journal-carrier-check` and both crate suites included.
+- **G4** — 2026-12-02, the pre-push hook's own run on the final push · **PASS — 19 step(s) in 589s**, exit 0, no hatch — the gate that judged this change is the repository's own, green, in the foreground.
 
 ## Next
 
 The four pins, the lock and the release intent are in; every reproducer, gate half
 and per-package suite this unit owns is green (E11–E24). The branch is pushed and
 the single PR is open with one `Closes` footer per issue. Open, deliberately
-outside this unit: `main`'s two malformed journal fragments (Known pre-existing
-issue 6, D2), which no local commit can repair and which keep the shared gate's
-carrier step red for every branch until the CI aggregator or a contract change
-lands; and the `--pins` half that never sees a `devDependency` (issue 1).
+outside this unit: the `--pins` half that never sees a `devDependency`
+(issue 1), which is the one reason four `devDependencies` drifts reached the
+scheduled watch before any PR gate could see them.
 
 ## References
 
