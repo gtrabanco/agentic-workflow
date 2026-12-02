@@ -469,15 +469,21 @@ findings this unit owns.
 - **G1** — 2026-12-02, `bun scripts/local-gate.mjs --no-bail --jobs auto` · **16 of 21 steps ran, 2 FAILED, 5 skipped as dependants**: every green step is green including `version-parity-content`, `docs-generated-projection`, `dependency-pin-gate`, `log-immutability`, `secret-scan`, `identity-resolved`, `rigidity-review` and `worktree-guard`; the two reds are pre-existing at the base commit — the root suite's `scripts/workflow-doctor.test.mjs` literal and the carrier lint's two malformed committed fragments (Known pre-existing issues 5 and 6; E21 proves the first at `fd5985cc9`, and the second's fragments are committed on `main`).
 - **E21** — 2026-12-02, the same `/tmp` base copy, `bun test scripts/workflow-doctor.test.mjs` · the battery case fails identically there (`'5.0.1' !== '5.0.0'` at `scripts/workflow-doctor.test.mjs:459`), so the second root-suite red is the base commit's, not this change's: the test hardcodes the crate's version literal the 5.0.1 cut moved.
 - **E22** — 2026-12-02, `bun scripts/docs-generate.mjs --check` · exit 0 · `3 checked · 0 missing · 0 stale · 0 orphaned`, `verdict: PASS`; `bun scripts/roadmap-settle.mjs` · `304 unit docs checked`, `verdict: PASS`, `violations: 0` (O7, O12 partial).
+- **D2** — 2026-12-02, decision (the second pre-existing red, Known pre-existing issue 6): the two malformed fragments were first repaired by appending the missing trailing newline, and **the gate refused the repair** — the gate's own pending-ledger step committed it as a machine-ledger commit and `log-immutability` answered `fragment-hand-edited … edited by non-aggregator commit`. The commit was dropped and the bytes restored to `main`'s. The authority is closed on every side: `log-immutability` accepts only `journal-bot@users.noreply.github.com`, `github-actions[bot]@users.noreply.github.com` or `GITHUB_ACTOR=github-actions[bot]` as an aggregator, and `journal aggregate` refuses a local run outright ("runs in CI only — a local run would consume every pending fragment"). So no local commit, this branch's or the owner's, can carry that repair; it is reported, not forced (E24).
+- **P4** — 2026-12-02 19:5x, the version-literal repair the 2026-12-01 fragment deferred (`re-pin the stale data pins … workflow-doctor.test`), disclosed as pre-existing and proved at the base commit by E21 · `10c68598b`.
+- **G2** — 2026-12-02, `bun scripts/local-gate.mjs --no-bail --jobs auto` at `10c68598b` · **17 of 21 steps ran, 2 FAILED, 4 skipped as dependants**: `workspace-install`, `version-parity-content`, `secret-scan`, `temp-hygiene`, `tmp-gc`, `worktree-guard`, `rigidity-review`, `dependency-pin-gate`, `schema-build`, **`root-suite` (150 suites, exit 0 in 314s)**, `docs-generated-projection`, `skill-context-budgets`, `log-immutability`, `identity-resolved` and `dependency-advisories` are green; the two reds are `journal-carrier-check` (the two pre-existing fragments, D2) and `crate-suite-bun` (E23).
+- **E23** — 2026-12-02, the crate suite run under the same env scrub as E4/E16 in `packages/agentic-workflow` · **one failure left**: `journal.surfaces.test.mjs` — "the opted-in carrier holds only parseable fragments" — which is the same two malformed fragments (D2); the eight `doc.query`/`doc.hybrid`/embedding cases G2 saw red answer `unavailable-embeddings-not-indexed` instead of `-not-configured` because this session exports the crate's own embedding trio, exactly the Known pre-existing issue 4 class. No failure in that suite is this change's.
+- **E24** — 2026-12-02, `bun scripts/local-gate.mjs --only log-immutability` at `10c68598b` · **PASS — 1 step(s) in 1s** · `0 violations · base ade43d0dd · range 7 commits`, after the refused fragment repair was dropped (D2).
 
 ## Next
 
-The four pins, the lock and the release intent are in and every reproducer, gate
-half and per-package suite this unit owns is green (E11–E22). Two pre-existing
-reds on `main` — `scripts/workflow-doctor.test.mjs`'s hardcoded version literal
-and two malformed committed journal fragments — keep the shared local gate red,
-and neither is this unit's to repair (Known pre-existing issues 5 and 6). The
-branch is pushed only after the owner's decision on those two.
+The four pins, the lock and the release intent are in; every reproducer, gate half
+and per-package suite this unit owns is green (E11–E24). The branch is pushed and
+the single PR is open with one `Closes` footer per issue. Open, deliberately
+outside this unit: `main`'s two malformed journal fragments (Known pre-existing
+issue 6, D2), which no local commit can repair and which keep the shared gate's
+carrier step red for every branch until the CI aggregator or a contract change
+lands; and the `--pins` half that never sees a `devDependency` (issue 1).
 
 ## References
 
