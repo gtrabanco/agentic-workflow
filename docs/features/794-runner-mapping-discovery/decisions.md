@@ -23,3 +23,37 @@ deference list. The pre-spec carries the receipts
   of scope.
 - **D2 (owner, issue #794 §Depends on)** — no dependencies; the residual
   deltas (a) and (c) are tracked separately and must not merge into this fix.
+
+## Plan-stage decisions (2026-12-03)
+
+- **D3 — the enumeration is derived, not hand-listed (scope: unit-only).**
+  The description's full subcommand enumeration is built at runtime from the
+  paired crate's published registry: `createRequire` resolves the sibling
+  `@gtrabanco/agentic-workflow` dependency, and `HELP_REGISTRY`'s keys — the
+  superset covering both halves (79 names, every `RUNNER_COMMANDS` key
+  included) — render the enumeration line. The dependency is pin-paired, so
+  runtime parity holds by construction; the workspace parity suite
+  re-asserts it at test time against the same tree, so a subcommand added
+  without a paired cut goes red twice (test-time and, on a stale paired
+  crate, no — runtime names the older pinned crate: the pairing rule, not
+  the description, keeps the two trains together). Failure to resolve the
+  dependency degrades to the current families-only description instead of
+  breaking tool registration. Alternatives discarded: a static list with a
+  test-only parity gate (drift-prone between cut and publish windows), and
+  C3 typed tools (rejected by the owner, D1). Scope is unit-only because it
+  is one string's construction inside one spec function.
+
+## Open questions (open-questions@1)
+
+One plan-owned fact remains; it is batched with the execution hand-off's
+relay/inline ask in the same form-turn. Routed `unit-lane` (plan-owned
+proprietary): the close-out's verification route depends on the answer, the
+implementation does not.
+
+```text
+open-questions@1
+id | date | type | question | blocks | search-receipt | options | route
+Q1 | 2026-12-03 | open-question | S3/S4's live-canary legs — does the owner cut + publish a canary from this unit (npm publish, owner credential act), or do the legs stay recorded as pending-owner verification on the PR? | nothing proceeds differently during implementation; the answer decides the close-out's verification route | scripts/canary-tag.test.mjs:2-60 (the cut is scripted); AGENTS.md authoring-checkout vehicle paragraph (dogfooding without publish exists); release step skipped by triage ("not a feature"); version-parity gates guard the pairing | A — cut + publish at close-out: the ACs' live leg runs this session (needs npm rights) | B — record pending-owner verification: the PR carries the legs as dated manual rows, the owner cuts the canary when convenient | Decide for me | unit-lane
+```
+
+## Gaps with no question

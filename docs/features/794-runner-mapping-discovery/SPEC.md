@@ -3,7 +3,7 @@
 # (type) and to the requirement count (scope).
 type: fix
 scope: small
-# ac-hash: <sha256 of the ## Acceptance criteria section — the design step writes it>
+ac-hash: 344bfcb54c959fa41081471cab9e7a319e56b107e76b5d97b8272791a0b2d24c
 roadmap_summary: Issue [#794](https://github.com/gtrabanco/agentic-workflow/issues/794) (S): pi runner mapping's discovery recipe fails sandboxed-searchably — enumerate every registry subcommand in `agentic_workflow_run`'s retrieval description behind a parity test, and rewrite the `runner-mapping@1` `discovery` row so the by-name codemode call is the primary route and the search fallback is described honestly
 ---
 
@@ -121,6 +121,36 @@ in the unit's pre-spec, `docs/pre-spec/2026-12-03-794-runner-mapping-discovery.m
 No other integration surface: the tool registration contract (#555/#696) is
 unchanged — no new tool names, no schema change, no new namespace.
 
+## Acceptance criteria
+
+Quoted from the request verbatim — the owner wrote the ACs with the issue
+(issue #794 §Acceptance criteria); each is command-verified by the task whose
+`Implements:` cites it:
+
+- **AC1** — `agentic_workflow_run`'s description names every subcommand the
+  published registry carries, with a package test that fails on any name in
+  the dispatch table absent from the description (parity, no hand-maintained
+  drift). Verified by P1 (red) → P2 (green).
+- **AC2** — `runner-mapping@1`'s `discovery` row routes by-name codemode
+  invocation as the primary path and describes the search fallback honestly
+  (assumes query terms present in the tool document; names the paraphrase
+  form); `runner-mapping-injection.test.mjs` pins the new wording, and
+  RUNNER.md stays the row's single owner. Verified by P3, the bundle rebuild
+  closing the delivery path, with the no-launcher and ceiling pins preserved.
+- **AC3** — repro table red→green in a live canary install: the diagnosed
+  failing matrix queries (`batch-scheduler`, `memory`, `log`,
+  `single-repo-leaks`, `delivery-conditions`, namespace-scoped) each hit
+  `agentic_workflow_run` on the new train. Verified by the evidence step's
+  probes against the built surface in-session, and on the canary the release
+  process publishes (route per Q1).
+- **AC4** — re-run of the diagnosed session's flow against the new canary:
+  a skill prompt citing the symbolic form resolves through the tool surface
+  and the authoring working copy is never executed. Verified on the canary
+  the release process publishes (route per Q1); in-session, the
+  authoring-checkout dogfooding guarantee (`AGENTIC_WORKFLOW_RUNNER` → the
+  working tree's bin) already pins never-executes-something-else for every
+  probe this unit runs.
+
 ## Retirements
 
 Strictly additive on the machine side (no surface, token or registration is
@@ -217,52 +247,47 @@ The tests this unit will run (triage-decided; the plan step freezes the set):
 
 ## Tasks
 
-Seed list, frozen at the plan step (one phase per hand-off at `implement`):
+Frozen cut (plan step, 2026-12-03; ordered dependency-topologically. Red-first
+rule: P1's suite lands in its own commit observed failing before P2's
+implementation lands observed green — both runs recorded as `## Log` `E` lines
+with the two SHAs). The triage skips research/design/release; execution hands
+off one phase per turn at the `Tiers:` implement entry (`cheap`).
 
-- P1 — red-first: add the package test that refuses an `agentic_workflow_run`
-  description missing any name the CLI dispatch table publishes; observe it
-  failing against the current ~20-name description (validator:
-  `cd packages/pi-agentic-workflow && bun run test` exits 1 on the new test
-  alone, suite green on the red commit)
+- P1 — red-first parity suite: land `test/runner-description-parity.test.mjs` asserting the generic runner door's description carries every subcommand the paired crate's published registry publishes (HELP_REGISTRY keys — the superset per CLAIM-001), keeps `help <subcommand>`, keeps the family index and stays deferred (validator: `cd packages/pi-agentic-workflow && bun run test` exits 1 naming the absent subcommands)
   (Implements: S1)
-  - Relevant files: packages/pi-agentic-workflow/test/runner-mapping-description-parity.test.mjs, packages/pi-agentic-workflow/src/extension/workflow-tools.ts
-- P2 — enumerate: make the description name every subcommand the published
-  registry
-  carries, sourced from the crate's own table so parity is structural, not
-  hand-maintained (validator: `cd packages/pi-agentic-workflow && bun run
-  test` exits 0 with the P1 test green)
+  - Relevant files: packages/pi-agentic-workflow/test/runner-description-parity.test.mjs
+- P2 — enumerate the description: derive the enumeration line in `runnerRunSpec` from the paired crate's `HELP_REGISTRY` via `createRequire` (pattern per CLAIM-004), degrade to the current families-only text when the dependency cannot resolve, retire the ~20-of-~70 comment shape (validator: `cd packages/pi-agentic-workflow && bun run test` exits 0)
   (Implements: S1)
-  - Relevant files: packages/pi-agentic-workflow/src/extension/workflow-tools.ts
-- P3 — rewrite the `runner-mapping@1` `discovery` row (by-name codemode
-  primary; the search fallback described honestly with the paraphrase form)
-  and flip the injection pin to the new wording; rebuild the bundle
-  (validator: `bun run bundle:skills` exits 0; `test/runner-mapping-injection.test.mjs`
-  green)
+  - Relevant files: packages/pi-agentic-workflow/src/extension/workflow-tools.ts, packages/pi-agentic-workflow/test/runner-description-parity.test.mjs
+- P3 — discovery row + pin flip: rewrite the `runner-mapping@1` `discovery` row (by-name codemode invocation of `agentic_workflow_run` as the primary route; the search fallback described honestly — query terms must be present in the tool document, the paraphrase form named), re-pin M4's matcher list to the new wording's substance, rebuild the bundle (validator: `cd packages/pi-agentic-workflow && bun run bundle:skills && bun test test/runner-mapping-injection.test.mjs` exits 0)
   (Implements: S2)
   - Relevant files: skills/runner-contract/references/RUNNER.md, packages/pi-agentic-workflow/test/runner-mapping-injection.test.mjs, packages/pi-agentic-workflow/scripts/bundle-skills.mjs
-- P4 — verification: the S3 discovery probes against the built tool surface
-  (validator: the S3 matrix queries hit `agentic_workflow_run`), plus a gate
-  run over the changed files (validator: `bun scripts/local-gate.mjs` exit 0)
-  (Implements: S3)
-  - Relevant files: packages/pi-agentic-workflow, skills/runner-contract
-- P5 (close-out) — the S4 live-canary leg and the receipt stage: after a
-  canary cut installs the new train, re-run the diagnosed session's flow
-  (skill prompt injection observed; no dev-copy execution) and verify the
-  review receipt (validator: `runner review-receipt verify --pr <N>` exit 0 at
-  the settled head)
+- P4 — verification + tests: run the S3 discovery probes against the built tool surface (each diagnosed failing matrix query hits `agentic_workflow_run`), then the whole gate over the changed surfaces, the repo's green rule (validator: `bun scripts/local-gate.mjs` exits 0)
+  (Implements: S1, S2, S3)
+  - Relevant files: packages/pi-agentic-workflow, skills/runner-contract, scripts/local-gate.mjs
+- P5 — release-settle, when the unit opens a PR: after the PR exists, settle the roadmap row via the crate's writer (`runner roadmap rowUpsert`, status `done · [#N](<pr-url>)`, every other cell preserved) (validator: `runner roadmap-settle` exits 0)
   (Implements: S4)
-
+  - Relevant files: docs/ROADMAP.md
 ### Planning evidence
 
-n/a — cut at the plan step (XS/S unit; embedded ledger, one row per
-Engineering claim).
+| id | claim | source | provenance | certainty |
+|---|---|---|---|---|
+| PE-001 | the published registry names 79 subcommands across both halves and `HELP_REGISTRY` is the superset | CLAIM-001, live keys diff 2026-12-03 | repository | confirmed |
+| PE-002 | the description literal is the BM25 retrieval document | packages/pi-agentic-workflow/src/extension/workflow-tools.ts:724-740; issue #794 repro matrix | repository | confirmed |
+| PE-003 | the paired-crate artifact can be resolved at runtime through `createRequire` | packages/pi-agentic-workflow/src/extension/workflow-tools.ts:178-179 | repository | confirmed |
+| PE-004 | the family index and its tests already pin description substance (the shape the parity test extends) | packages/pi-agentic-workflow/test/workflow-tools.test.mjs:127-148 | repository | confirmed |
+| PE-005 | the injection suite pins the owner block byte-for-byte, the no-launcher ban and a ≤200-token ceiling | packages/pi-agentic-workflow/test/runner-mapping-injection.test.mjs:90-131 | repository | confirmed |
+| PE-006 | the canary cut is scripted; the npm publish act is owner-side, so the live-canary legs (S3/S4) cannot be evidenced inside this session unless that act runs | scripts/canary-tag.test.mjs:2-60; AGENTS.md vehicle paragraph; triage skip (release: not a feature) | repository | confirmed — Q1 asks the owner the route |
 
 ### Obligations
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-
-n/a — cut at the plan step; the seeded obligations land with the frozen plan.
+| O1 | AGENTS.md (tests & gate policy) | a registry subcommand published without the description naming it goes red, never silent | P1/P2 | P2 | the parity suite | `cd packages/pi-agentic-workflow && bun run test` | red run at P1's commit, green at P2's | planned |
+| O2 | `runner-mapping@1` single-owner rule (RUNNER.md §In a pi session) | a staged skill block differing from the owner text goes red | P3 | P3 | the injection suite (byte-for-byte) | `bun test test/runner-mapping-injection.test.mjs` | exit 0 at P3's commit | planned |
+| O3 | issue #603 S4 (family index obligations) | the description never loses the family index or the `help <subcommand>` pointer | P2 | P2 | workflow-tools.test.mjs:127-148 | same command | exit 0 at P2's commit | planned |
+| O4 | M5 ceiling (AC1 of #696) | the mapping block never exceeds its declared est-token ceiling | P3 | P3 | the injection suite M5 | same command | exit 0 at P3's commit | planned |
+| O5 | issue #696 (no launcher in the mapping) | the block names no `bunx`/`npx`/`pnpm dlx` launcher form | P3 | P3 | the injection suite M4 (the doesNotMatch assertions are preserved) | same command | exit 0 at P3's commit | planned |
 
 ## Triaged steps
 
@@ -303,6 +328,17 @@ and no other writer touches it.
   ```
   ISSUE: pi runner mapping's discovery recipe fails sandboxed-searchably — searchTools('<subcommand>', {namespace:'agentic-workflow'}) returns [] for most subcommands and sessions improvise onto the dev working copy
   ```
+-
+
+- **E1** — 2026-12-03, `runner elicitation check --bank <installed ELICITATION.md> --spec docs/pre-spec/2026-12-03-794-runner-mapping-discovery.md` · exit 0 · `ELICITATION CHECK PASS — 5 row(s) · 0 question(s) · fix`.
+- **E2** — 2026-12-03, `runner unit-route --triage 794` · exit 0 · block pasted under `## Triaged steps`; route resolved once the folder + generated roadmap row existed (`unknown unit` before the cut, as expected).
+- **E3** — 2026-12-03, `runner ceremony tier classify --paths packages/pi-agentic-workflow,skills/runner-contract` · exit 0 · tier `standard`, no signals (recorded under `## Risk tier`).
+- **E4** — 2026-12-03, `runner unit-doc 794-runner-mapping-discovery validate` · exit 0 · `violations: []`.
+- **G1** — 2026-12-03, `runner phase-lint docs/features/794-runner-mapping-discovery/SPEC.md` · exit 0 · verdict PASS on all five phases (PASS 6/6 each), fingerprint `7dceeb719485ed9b633f4698ea3ef19719b1205c0cd4e7a0e8659291dfc1a974` (two BLOCKED iterations repaired en route: line-broken validator spans and the leftover seed bullets).
+- **E5** — 2026-12-03, `## Acceptance criteria` pinned: frontmatter `ac-hash: 344bfcb54c959fa41081471cab9e7a319e56b107e76b5d97b8272791a0b2d24c` (sha256 of the section via the crate's own `sectionText`).
+- **G2** — 2026-12-03, `runner pre-execution-snapshot build --stage spec --unit 794-runner-mapping-discovery` · exit 0 · digest `bf0fa21a751f2cc1085122df1a05d0eccaabcefa10ac33d1e3bad2273b0a76b8`; then `--stage plan --parent <spec>` · exit 0 · digest `2730a85b5075fb3e6d70d3dbd3d2296eaf61a33fd1d15c9d02aa7f33943bb187`, binding the whole SPEC + `decisions.md` (whole-file selectors; stderr note: no standalone planning-ledger files — XS/S embeds the ledgers in this SPEC, per the sizing rule).
+- **P2** — 2026-12-03 (plan freeze), sources.md CLAIM-001..011 swept clean (no `contradicts` hit), D3 recorded, Q1 opened for the owner, BRIEF.md refreshed · commit follows.
+
 - **P1** — 2026-12-03 00:00, unit cut: pre-spec written and checked PASS
   (`runner elicitation check`, exit 0; probe verdict: degraded —
   `session-ambiguity`, recorded and worked through); SPEC.md created from the
@@ -312,10 +348,13 @@ and no other writer touches it.
 
 ## Next
 
-The plan step (tier cheap) freezes the seed tasks and the evidence/obligation
-ledgers; execution then hands off one phase per turn — the owner is asked
-relay-legs or inline host command at that boundary (the triage block's
-`relay: bootstrap-needed`).
+Execution hands off one phase per turn: P1 → P2 → P3 → P4 at the implementation
+lane, then the conductor's remaining judgment steps (evidence → review → docs)
+and the close-out ladder. At the hand-off the owner is asked (one form-turn):
+the residual-canary route (Q1 above) together with relay-legs or the inline
+host command, per the triage block's `relay: bootstrap-needed`. The evidence
+step additionally runs the S3 probes against the built surface (the keys-diff
+shape run in this plan, plus any `searchTools` probe reachable in-session).
 
 ## References
 
