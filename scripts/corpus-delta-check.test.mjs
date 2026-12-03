@@ -227,8 +227,8 @@ test("arithmetic: a declared delta the scanner does not confirm refuses naming b
   assert.equal(verdict.ok, false);
   assert.match(verdict.reason, /20261203-801-fixture-persist-1\.json/, "the refusal names the delta file");
   assert.match(verdict.reason, /findings/, "the refusal names the counter");
-  assert.match(verdict.reason, /declared 3/, "the refusal names the declared number");
-  assert.match(verdict.reason, /measured 1/, "the refusal names the measured number");
+  assert.match(verdict.reason, /declares 3/, "the refusal names the declared number");
+  assert.match(verdict.reason, /measures 1/, "the refusal names the measured number");
 });
 
 test("failure-path: a delta citing an unresolvable commit refuses closed", () => {
@@ -287,6 +287,7 @@ test("check: a declared delta that the tree confirms passes, and the same tree w
 
 test("check: the real tree passes at HEAD and its carrier is the declared one", () => {
   const carrier = readCarrier(ROOT);
+  assert.deepEqual(carrier.failures, [], "the committed carrier validates");
   assert.equal(carrier.base.contract, CORPUS_DELTA_CONTRACT);
   const measured = measureAt(ROOT, carrier.base.sha, "HEAD");
   assert.deepEqual(expectationFrom(carrier.base.counts, carrier.deltas), measured.now, "base + Σ deltas equals the measurement");

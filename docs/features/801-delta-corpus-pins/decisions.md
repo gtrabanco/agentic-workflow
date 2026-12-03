@@ -36,3 +36,12 @@ D3 | 2026-12-03 | decision | Q1 | human-owner | ask-form answer 2026-12-03 (this
 D4 | 2026-12-03 | decision | Q2 | human-owner | ask-form answer 2026-12-03 | Option A — absorb when `deltas/` exceeds 24 files or the gate step exceeds its local seconds budget; compaction always as a deliberate ordinary unit | Option B (per release train) discarded — calendar coupling drifts and does not bound the per-push verification cost | unit-only
 D5 | 2026-12-03 | decision | Q3 | human-owner | ask-form answer 2026-12-03 | Option A — review marks join the same delta event grammar (`event: review`, the `reviewMarks` counter key); one carrier, one check | Option B (sibling class/dir) discarded — the scanner's shape is a count; a second surface has no measured benefit | unit-only
 ```
+
+## Path-protection records
+
+Post-freeze records for the paths `## Path protection` froze (the shape unit 798 established). A row lands beside the change it authorizes; an edit to a frozen assertion is `approval`, never `justification`.
+
+```text
+path-protection-records@1
+kind | paths | phase | date | authority | justification
+justification | scripts/corpus-delta-check.test.mjs | P2 | 2026-12-03 | execute-phase | F11 self-correction: the assertion read `/declared 3/` and `/measured 1/`, but its own verbatim expected message — line 226, `the counter "findings" declares 3 … the scanner measures 1 …` — uses the verbs `declares`/`measures`. The code was not bent to the test: the prose expectation stands and the regex is corrected to the words it already quotes (6 characters of the pattern, 0 cases touched)
