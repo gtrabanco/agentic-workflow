@@ -214,6 +214,24 @@ with its negative-capability pin, sweep grep and surviving-reference count
 The row cites what requested the original feature and what replaced it; an
 unused-code row without both citations is not classifiable.
 
+### Integration contract left as prose (#746)
+
+A design step that exposes an integration contract **other future units must
+follow** (a registry entry, an internal API, a consumption example) and leaves
+it as a **prose promise in the unit doc** — instead of writing it as a
+target-authored skill draft — is a finding. No new class, severity token or
+vocabulary is created: the row classifies through the existing ladder above
+like every finding. Typing guidance only: with the prose as the only artifact
+it is typically a WARNING (the promise no later session loads is the observed
+leak), graded and routed by its evidence like every row — the emission (writing
+the draft at the decide stage) is the fix, folded into the unit's open phase
+under the `source` owner. The rule's single owner is
+`skills/unit-lane/references/DESIGN.md` § decide stage (`## Integration
+contracts are emitted, not promised (#746)`); this note cites it, never
+restates it (IR11). A draft the owner deferred per that rule — recorded in the
+unit doc's `## Future` with the named `internal` APIs the draft must contain —
+is a recorded deferral, not a miss.
+
 ### Decision table
 
 For every finding, give the reasoning columns. Example (generic — your findings,
@@ -229,6 +247,7 @@ your domains):
 | Module orphaned by the unit's own replacement of its feature | residue | WARNING | blocking | fix-now (delete) | Superseded part left behind by a requested change | Low (delete + sweep declaration) | Dead weight grows | no | fold deletion task |
 | Rate limiter reusable across the fleet | architecture | SUGGESTION | report-only | proposal | Independent of this unit (D3) | — | — | yes | batch proposal + trigger |
 | Single-caller wrapper around a stdlib call | overengineering | SUGGESTION | report-only | ignore | Indirection with no payoff | — | Negligible | no | note rationale |
+| Design step coins an integration contract as a prose promise in the unit doc | design | WARNING | docs-only | fix-now | Target-authored draft owed per the decide-stage rule — a promise no later session loads (see the section above) | Low (write the draft at the design stage) | The next unit loads nothing and re-derives the contract | no | fold the emission into phase |
 
 - **Sev** — the ladder: **BLOCKER** (caused by the change, reproducible — the
   merge stops), **CRITICAL** (correctness, security, or data-loss risk),

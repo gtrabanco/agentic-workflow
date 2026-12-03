@@ -414,8 +414,9 @@
       "referenceLinesMax": 530
     },
     "review-implementation": {
-      "referenceEstimateMax": 4861,
+      "referenceEstimateMax": 5683,
       "referenceSources": {
+        "issue #746 (materialization-gap sensor)": "CLASSIFY.md gains the `Integration contract left as prose (#746)` note — the review-facing classification for the design-step emission rule, whose single owner is `skills/unit-lane/references/DESIGN.md` § decide stage (cited, never restated, IR11) — plus one decision-table row; no new finding class, token or vocabulary. Measured at the change with `bun scripts/check-skill-context.mjs --skill review-implementation`: CLASSIFY.md 5166 est / 318 lines (was 4861 est / 311 lines), so the reference ceilings re-base to ceil(5166 x 1.10) = 5683 and ceil(318 x 1.10) = 350 — the same arithmetic every earlier row used. SKILL.md is untouched (1553 est / 123 lines).",
         "issue #717 (single-repo-leak census)": "the product-audit reference gains the `Distributable-surface scope` dimension row and the `Single-repo-leak sweep (pass-only-if)` section with its `single-repo-leaks@1` receipt grammar, the five pass conditions and the scope test. Measured at the change with `bun scripts/check-skill-context.mjs --skill product-audit`: AUDIT_DIMENSIONS.md 8972 est / 411 lines, so the reference ceilings are re-based to ceil(8972 x 1.10) = 9870 and ceil(411 x 1.10) = 453 — the same arithmetic every earlier row used. SKILL.md is untouched (3883 est / 284 lines, inside its unchanged 4264 / 317).",
         "feature 32 (P3)": "CLASSIFY.md (canonical severity conversion table, blocking gate rule) grew the reference from the measured 2076 (main) to 2671; ceiling re-based to ceil(2671 x 1.10) = 2939",
         "triage 32 F8": "the sensor-projection note added to CLASSIFY.md at 3912d9c1 grew it to 2730 est (10918 B / 4); ceiling re-based to ceil(2730 x 1.10) = 3003",
@@ -423,7 +424,7 @@
         "fix 340 (two-way unused-code rule)": "fix 340 (two-way unused-code rule): CLASSIFY.md gains the unused-code routing subsection and two decision-table rows — measured at this re-basis: 3421 est, so the reference ceiling re-bases to ceil(3421 x 1.10) = 3764. Growth source = fix 340's CLASSIFY.md additions",
         "issue #361 (unit 361-finding-severity-ladder)": "CLASSIFY.md becomes the one owner of the findings severity ladder and the impact set: the two versioned grammar blocks, the baseline-advisory rule, the escalation sentence, and the conversion table retargeted onto the ladder — its `high`, `med`, `low`, finder and planning rows stay as the read aliases an older receipt converts through. Measured at the change with `node scripts/check-skill-context.mjs --json`: 4,419 est (17,676 B / 4) and 282 lines; ceilings re-based to ceil(4419 x 1.10) = 4861 and ceil(282 x 1.10) = 311, reason declared."
       },
-      "referenceLinesMax": 311
+      "referenceLinesMax": 350
     },
     "review-change": {
       "mainEstimateMax": 3795,
