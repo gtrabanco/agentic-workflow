@@ -38,6 +38,7 @@ import {
   parseProvenance,
   readProvenance,
   serializeProvenance,
+  stampFor,
   stampDocument,
   toolVersions,
   validateProvenance,
@@ -350,4 +351,28 @@ test("the CLI refuses to stamp a document whose carrier has no declared format",
   } finally {
     cleanup(dir);
   }
+});
+
+test("#747 a carried created_by survives a re-stamp and a fresh stamp serializes byte-identically to pre-747", () => {
+  // A fresh stamp (no created_by on disk yet) is unchanged by the growth.
+  const fresh = stampDocument(SPEC_REF_DOC(), toolVersions());
+  assert.equal(stampDocument(fresh, toolVersions()), fresh);
+  assert.ok(!fresh.includes("created_by"), "nothing is invented for an absent key");
+  // A drafted document that carries the optional key keeps it on a re-cut.
+  const drafted = { ...stampFor(SPEC_REF_DOC(), toolVersions()), created_by: { tool: "pi", model: { name: "example-model", version: "1.2.0" }, reasoning_effort: "high" } };
+  const doc = SPEC_REF_DOC(withStamp(drafted));
+  const restamped = stampDocument(doc, toolVersions());
+  const { value, errors } = parseProvenance(restamped);
+  assert.deepEqual(errors, []);
+  assert.deepEqual(value.created_by, drafted.created_by, "the re-cut never silently drops the thinking provenance");
+  assert.equal(restamped.replace(/```text[\s\S]*?```/, ""), doc.replace(/```text[\s\S]*?```/, ""), "only the block changed");
+  // And the crate refuses a malformed shape with the same typed code.
+  const malformed = stampDocument(SPEC_REF_DOC(), toolVersions()).replace(
+    /^grammars: .*$/mu,
+    (m) => m + '\ncreated_by: {"tool":""}',
+  );
+  const bad = parseProvenance(malformed);
+  assert.equal(bad.value, null);
+  assert.match(bad.errors.join(" "), /malformed-created-by/);
+  assert.equal(validateProvenance({ ...stampFor(SPEC_REF_DOC(), toolVersions()), created_by: { tool: "pi", model: { name: "x" } } }).errors[0].code, "malformed-created-by");
 });

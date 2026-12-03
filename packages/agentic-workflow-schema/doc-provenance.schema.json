@@ -33,6 +33,26 @@
         "obligations": { "type": "integer", "minimum": 1, "maximum": 1 },
         "unit-doc": { "type": "integer", "minimum": 1, "maximum": 1 }
       }
+    },
+    "created_by": {
+      "type": "object",
+      "description": "The thinking provenance (issue #747): which tool, model and reasoning effort produced the design/plan. Optional — an older document without it decodes, never a refusal. Values are free structural data: no provider or effort value is enumerated here (issue non-negotiable 4).",
+      "additionalProperties": false,
+      "required": ["tool"],
+      "properties": {
+        "tool": { "type": "string", "minLength": 1, "description": "The host tool that ran the session — no name is privileged, the writer set above does not apply here." },
+        "model": {
+          "type": "object",
+          "description": "The thinking engine's record, written only when the host reports it.",
+          "additionalProperties": false,
+          "required": ["name", "version"],
+          "properties": {
+            "name": { "type": "string", "minLength": 1 },
+            "version": { "type": "string", "minLength": 1 }
+          }
+        },
+        "reasoning_effort": { "type": "string", "minLength": 1, "description": "Written only when the host reports it." }
+      }
     }
   }
 }

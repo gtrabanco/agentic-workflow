@@ -18,6 +18,12 @@
  *    degrades inside the declared window, a newer one refuses typed, an unknown
  *    family refuses — never a silent misparse (S3, S6).
  *  - **Absent stamp is a degradation, never an error** (S5).
+ *
+ * Extended by issue #747: `created_by` joins the closed field set as its one
+ * optional member — the thinking provenance. The required set is its own
+ * published const (`DOC_PROVENANCE_REQUIRED_FIELDS`), so an older document
+ * that lacks the key still decodes, and a malformed shape is a typed refusal,
+ * never a silent pass.
  */
 
 import { test } from "node:test";
@@ -29,6 +35,7 @@ import Ajv from "ajv";
 import {
   DOC_PROVENANCE_CONTRACT_ID,
   DOC_PROVENANCE_FIELDS,
+  DOC_PROVENANCE_REQUIRED_FIELDS,
   DOC_PROVENANCE_TOOLS,
   DOC_PROVENANCE_FORMATS,
   DOC_GRAMMAR_FAMILIES,
@@ -44,6 +51,19 @@ import {
   formatFamilyOf,
   formatGenerationOf,
 } from "../dist/index.js";
+
+/** #747 parity cases: the malformed `created_by` shapes the validator and the
+ *  draft-07 projection must refuse together (both-direction agreement). */
+const CREATED_BY_REFUSALS = [
+  { created_by: "pi + example-model@1.2.0" },
+  { created_by: {} },
+  { created_by: null },
+  { created_by: { tool: "" } },
+  { created_by: { tool: 7 } },
+  { created_by: { tool: "pi", model: { name: "example-model" } } },
+  { created_by: { tool: "pi", model: { name: "example-model", version: 12 } } },
+  { created_by: { tool: "pi", reasoning_effort: 4 } },
+];
 
 const packageRoot = new URL("..", import.meta.url).pathname;
 const schema = JSON.parse(readFileSync(`${packageRoot}/doc-provenance.schema.json`, "utf8"));
@@ -71,11 +91,17 @@ const SPEC_REF_STAMP = {
 const mutate = (patch) => ({ ...CANONICAL, ...patch });
 const clone = () => JSON.parse(JSON.stringify(CANONICAL));
 
+/** The #747 thinking-provenance vector: the published shape, one writer's set of values. */
+const CREATED_BY = { tool: "pi", model: { name: "example-model", version: "1.2.0" }, reasoning_effort: "high" };
+const WITH_CREATED_BY = { ...CANONICAL, created_by: CREATED_BY };
+
 const errorsOf = (value, options) => validateDocProvenance(value, options).errors.map((e) => e.code);
 
 test("the contract publishes one id, one field set and the three axes", () => {
   assert.equal(DOC_PROVENANCE_CONTRACT_ID, "doc-provenance@1");
-  assert.deepEqual([...DOC_PROVENANCE_FIELDS], ["written_by", "schema", "format", "grammars"]);
+  assert.deepEqual([...DOC_PROVENANCE_FIELDS], ["written_by", "schema", "format", "grammars", "created_by"]);
+  assert.deepEqual([...DOC_PROVENANCE_REQUIRED_FIELDS], ["written_by", "schema", "format", "grammars"],
+    "the required set is the closed set minus the created_by key #747 adds");
   // Three axes: the content grammars, the carrier format, the forensic pair.
   assert.deepEqual([...DOC_PROVENANCE_TOOLS], ["agentic-workflow"]);
   assert.ok(DOC_PROVENANCE_FORMATS.length >= 2, "both accepted unit-doc carriers are named");
@@ -122,6 +148,7 @@ test("the JSON Schema and the validator agree in both directions", () => {
     mutate({ grammars: { "unit-doc": "1" } }),
     mutate({ grammars: {} }),
     { written_by: CANONICAL.written_by },
+    ...CREATED_BY_REFUSALS.map((patch) => mutate(patch)),
   ];
   for (const value of cases) {
     const byValidator = validateDocProvenance(value).valid;
@@ -255,4 +282,59 @@ test("a malformed stamp is a typed refusal, never a silent pass", () => {
   const reading = readDocProvenance("```text\ndoc-provenance@1\nwritten_by: agentic-workflow@4.10.0\n```\n");
   assert.equal(reading.verdict, "refuse");
   assert.equal(reading.reason, "stamp-invalid");
+});
+
+test("#747 a created_by stamp validates, round-trips byte-identically and reads current", () => {
+  const result = validateDocProvenance(WITH_CREATED_BY);
+  assert.equal(result.valid, true, JSON.stringify(result.errors));
+  assert.equal(schemaValidates(WITH_CREATED_BY), true, JSON.stringify(schemaValidates.errors));
+  const block = serializeDocProvenance(WITH_CREATED_BY);
+  assert.equal(
+    block,
+    [
+      "doc-provenance@1",
+      "written_by: agentic-workflow@4.10.0",
+      "schema: @gtrabanco/agentic-workflow-schema@4.10.0",
+      "format: unit-doc@3",
+      'grammars: {"log-kind":1,"obligations":1,"unit-doc":1}',
+      'created_by: {"tool":"pi","model":{"name":"example-model","version":"1.2.0"},"reasoning_effort":"high"}',
+    ].join("\n"),
+    "the canonical block carries the created_by line last, in a fixed key order",
+  );
+  const doc = ["# 747 — example", "", "```text", block, "```", "", "## Specs", "x", ""].join("\n");
+  const parsed = parseDocProvenance(doc);
+  assert.deepEqual(parsed.errors, []);
+  assert.deepEqual(parsed.value, WITH_CREATED_BY);
+  // The carried JSON's key order is the writer's; serialization canonicalizes it.
+  const shuffled = doc.replace(
+    /"tool":"pi".*$/u,
+    'created_by: {"reasoning_effort":"high","model":{"version":"1.2.0","name":"example-model"},"tool":"pi"}',
+  );
+  assert.equal(serializeDocProvenance(parseDocProvenance(shuffled).value), block);
+  const reading = readDocProvenance(`\`\`\`text\n${block}\n\`\`\`\n`);
+  assert.equal(reading.verdict, "current");
+  assert.equal(reading.reason, "stamp-current");
+  assert.deepEqual(reading.stamp, WITH_CREATED_BY);
+});
+
+test("#747 an older stamp without created_by still decodes — absence is the published degrade, never a parse failure", () => {
+  assert.equal(validateDocProvenance(CANONICAL).valid, true, "no required set grew");
+  const doc = ["# 462 — example", "", "```text", serializeDocProvenance(CANONICAL), "```", "", "## Specs", "x", ""].join("\n");
+  const parsed = parseDocProvenance(doc);
+  assert.deepEqual(parsed.errors, []);
+  assert.ok(parsed.value !== null && !("created_by" in parsed.value), "nothing is invented for an absent key");
+  assert.equal(readDocProvenance(`\`\`\`text\n${serializeDocProvenance(CANONICAL)}\n\`\`\`\n`).verdict, "current");
+});
+
+test("#747 a malformed created_by shape is the typed refusal, never a silent pass", () => {
+  for (const patch of CREATED_BY_REFUSALS) {
+    assert.deepEqual(errorsOf(mutate(patch)), ["malformed-created-by"], `refused: ${JSON.stringify(patch)}`);
+  }
+  // The carried block: malformed JSON in the line refuses at parse time.
+  const broken = ["# 747 — example", "", "```text", "doc-provenance@1", "written_by: agentic-workflow@4.10.0",
+    "schema: @gtrabanco/agentic-workflow-schema@4.10.0", "format: unit-doc@3", 'grammars: {"log-kind":1}',
+    "created_by: {tool: pi}", "```", ""].join("\n");
+  const parsed = parseDocProvenance(broken);
+  assert.equal(parsed.value, null);
+  assert.match(parsed.errors.join(" "), /malformed-created-by/);
 });

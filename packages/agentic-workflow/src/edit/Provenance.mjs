@@ -41,6 +41,7 @@ import {
   DOC_PROVENANCE_FORMATS,
   DOC_PROVENANCE_READER_REASONS,
   DOC_PROVENANCE_READER_VERDICTS,
+  DOC_PROVENANCE_REQUIRED_FIELDS,
   DOC_PROVENANCE_SCHEMA_PACKAGE,
   DOC_PROVENANCE_TOOLS,
 } from "@gtrabanco/agentic-workflow-schema";
@@ -58,6 +59,7 @@ export {
   DOC_PROVENANCE_FORMATS,
   DOC_PROVENANCE_READER_REASONS,
   DOC_PROVENANCE_READER_VERDICTS,
+  DOC_PROVENANCE_REQUIRED_FIELDS,
   DOC_PROVENANCE_SCHEMA_PACKAGE,
   DOC_PROVENANCE_TOOLS,
 };
@@ -134,7 +136,7 @@ function structureErrors(value) {
     if (key !== "contract" && !DOC_PROVENANCE_FIELDS.includes(key)) fail("unknown-field", `unknown field ${key}`);
   }
   if (value.contract !== DOC_PROVENANCE_CONTRACT_ID) fail("wrong-contract", `contract must be ${DOC_PROVENANCE_CONTRACT_ID}`);
-  for (const field of DOC_PROVENANCE_FIELDS) {
+  for (const field of DOC_PROVENANCE_REQUIRED_FIELDS) {
     if (value[field] === undefined || value[field] === null) fail("missing-field", `${field} is required`);
   }
 
@@ -150,6 +152,10 @@ function structureErrors(value) {
     else if (split.name !== DOC_PROVENANCE_SCHEMA_PACKAGE) {
       fail("wrong-schema-package", `schema must name ${DOC_PROVENANCE_SCHEMA_PACKAGE}`);
     }
+  }
+
+  if (value.created_by !== undefined && createdByError(value.created_by) !== null) {
+    fail("malformed-created-by", createdByError(value.created_by));
   }
 
   if (value.grammars !== undefined && value.grammars !== null) {
@@ -209,7 +215,51 @@ export function validateProvenance(value, contract = {}) {
   return { valid: errors.length === 0, errors };
 }
 
-/** A stamp's canonical fenced block (grammar keys sorted). */
+/** The non-empty-string check a `created_by` value runs (values are data,
+ *  never prose — an empty string carries no provenance). */
+const isDataString = (value) => typeof value === "string" && value.length > 0;
+
+/** The `created_by` shape's structural verdict: null when well-formed, the
+ *  refusal detail otherwise (issue #747). Written once — the schema package
+ *  publishes the shape; this mirror keeps the same verdict, so a stamp this
+ *  crate refuses and the package refuses are the same stamp. */
+function createdByError(value) {
+  if (!isRecord(value)) return "created_by must be an object";
+  const known = ["tool", "model", "reasoning_effort"];
+  for (const key of Object.keys(value)) {
+    if (!known.includes(key)) return `${JSON.stringify(key)} is not part of the created_by shape`;
+  }
+  if (!isDataString(value.tool)) return "tool must be a non-empty string";
+  if (value.model !== undefined) {
+    if (!isRecord(value.model)) return "model must be an object";
+    for (const key of Object.keys(value.model)) {
+      if (key !== "name" && key !== "version") return `model.${key} is not part of the created_by shape`;
+    }
+    if (!isDataString(value.model.name)) return "model.name must be a non-empty string";
+    if (!isDataString(value.model.version)) return "model.version must be a non-empty string";
+  }
+  if (value.reasoning_effort !== undefined && !isDataString(value.reasoning_effort)) {
+    return "reasoning_effort must be a non-empty string";
+  }
+  return null;
+}
+
+/** The `created_by` value's canonical JSON text — one fixed key order, so two
+ *  writers of the same provenance produce the same bytes. */
+function serializeCreatedBy(value) {
+  const out = { tool: value.tool };
+  if (value.model !== undefined && value.model !== null) {
+    out.model = { name: value.model.name, version: value.model.version };
+  }
+  if (value.reasoning_effort !== undefined && value.reasoning_effort !== null) {
+    out.reasoning_effort = value.reasoning_effort;
+  }
+  return JSON.stringify(out);
+}
+
+/** A stamp's canonical fenced block (grammar keys sorted). The optional
+ *  `created_by` line is written last, only when carried — a stamp without it
+ *  serializes byte-identically to its pre-#747 form. */
 export function serializeProvenance(stamp) {
   const grammars = Object.keys(stamp.grammars)
     .sort()
@@ -217,13 +267,17 @@ export function serializeProvenance(stamp) {
       out[key] = stamp.grammars[key];
       return out;
     }, {});
-  return [
+  const lines = [
     DOC_PROVENANCE_CONTRACT_ID,
     `written_by: ${stamp.written_by}`,
     `schema: ${stamp.schema}`,
     `format: ${stamp.format}`,
     `grammars: ${JSON.stringify(grammars)}`,
-  ].join("\n");
+  ];
+  if (stamp.created_by !== undefined && stamp.created_by !== null) {
+    lines.push(`created_by: ${serializeCreatedBy(stamp.created_by)}`);
+  }
+  return lines.join("\n");
 }
 
 /** The document's stamp block's offsets, or null when it carries none. */
@@ -293,7 +347,7 @@ export function parseProvenance(text) {
     }
     fields[key] = value;
   }
-  for (const field of DOC_PROVENANCE_FIELDS) {
+  for (const field of DOC_PROVENANCE_REQUIRED_FIELDS) {
     if (!(field in fields)) errors.push(`missing-field: ${field}`);
   }
   if (errors.length > 0) return { value: null, errors };
@@ -307,12 +361,21 @@ export function parseProvenance(text) {
   if (formatFamilyOf(fields.format) === null || formatGenerationOf(fields.format) === null) {
     return { value: null, errors: [`unpublished-format: ${fields.format} is not a <family>@<generation> token`] };
   }
+  let created_by;
+  if (fields.created_by !== undefined) {
+    try {
+      created_by = JSON.parse(fields.created_by);
+    } catch {
+      return { value: null, errors: [`malformed-created-by: ${fields.created_by}`] };
+    }
+  }
   const candidate = {
     contract: DOC_PROVENANCE_CONTRACT_ID,
     written_by: fields.written_by,
     schema: fields.schema,
     format: fields.format,
     grammars,
+    ...(fields.created_by === undefined ? {} : { created_by }),
   };
   const structure = structureErrors(candidate);
   if (structure.length > 0) return { value: null, errors: structure.map((e) => `${e.code}: ${e.detail}`) };
@@ -401,6 +464,11 @@ export function stampDocument(text, versions = toolVersions()) {
       "the document's headings satisfy neither accepted unit-doc carrier, so no format can be declared (carrier derivation returned none)",
     );
   }
+  // A carried `created_by` (#747) survives the refresh: the write point is
+  // creation and a re-cut, and a re-cut of a stamped document replaces the
+  // block but never silently drops the thinking provenance written at draft.
+  const carried = parseProvenance(text).value?.created_by;
+  if (carried !== undefined && carried !== null) stamp.created_by = carried;
   const block = "```text\n" + serializeProvenance(stamp) + "\n```";
   const at = locateStamp(text);
   if (at !== null) {
