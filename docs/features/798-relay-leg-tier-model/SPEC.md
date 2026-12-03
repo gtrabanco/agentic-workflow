@@ -209,7 +209,7 @@ Cut from the plan pass (2026-12-03); claims provenance in `sources.md`, decision
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
 | O1 | AC1 (S2) | `relay tiers` resolves each leg tier to a concrete reference naming its source | P3 | P3 | `src/passes/resolve.mjs` + `src/relay/Packet.mjs` | `bun test packages/agentic-workflow/test/resolve-tiers.test.mjs` + `test/relay-packet.test.mjs` exit 0 | suite green at head + the tiers block's `source:` lines in Evidence | planned |
-| O2 | AC1 (S2, D2) | a malformed or unresolving route refuses closed, never a silent fallback or inherit | P2 | P2 | `src/passes/resolve.mjs` | suite refusal cases (exit 2, `$.commands.<name>` named) | the refusal-case rows in the suite | planned |
+| O2 | AC1 (S2, D2) | a malformed or unresolving route refuses closed, never a silent fallback or inherit | P2 | P2 | `src/passes/resolve.mjs` | suite refusal cases (exit 2, `$.commands.<name>` named) | the refusal-case rows in the suite | verified |
 | O3 | AC2 | the coherence-review leg resolves from the review route; the resolved review reference is surfaced with its source; the review-authority citation stays `ORCHESTRATE.md`'s, unworded | P3, P4 | P3, P4 | `src/relay/Packet.mjs` + `skills/unit-lane/references/RELAY.md` | suite case asserting the review tier resolves from `commands.review-change` + `rg -c "ORCHESTRATE.md" skills/unit-lane/references/RELAY.md` ≥ 1 | the suite case + the §Model routing diff | planned |
 | O4 | AC3 | §Model routing no longer orders inherit-by-default; the resolved-reference dispatch order replaces it | P4 | P4 | `skills/unit-lane/references/RELAY.md` | `rg -c "otherwise omit both and inherit" skills/unit-lane/references/RELAY.md` → 0 | the retirement's before/after counts in Evidence | planned |
 | O5 | AC4 (S1) | dispatch consent stays human-owned: no `auto`, no bridging or bypassing pi-web's consent gate; the crate gains no dispatch path | P5 | P5 | — (a guard, not a build) | `rg -c "dispatch_relay" packages/agentic-workflow/src` unchanged (4 prose strings, zero dispatch code) | the count row in Evidence | planned |
@@ -266,10 +266,19 @@ The relay addendum is session state, not the step list: pi-web is present, the p
 - **D7** — 2026-12-04 (P1): the plan step omitted the unit's `path-protection-plan@1` declaration, so this phase declares it — `decisions.md` D7 carries the reasoning and the discarded alternatives.
 
 - **P2** — 2026-12-04, phase P1 executed (red commit): `test/resolve-tiers.test.mjs` landed alone, observed failing on the missing export before any implementation · 260425b23 — next: P2 (green implementation in `src/passes/resolve.mjs`).
+- **E17** — 2026-12-04, `bun test packages/agentic-workflow/test/resolve-tiers.test.mjs` (the green run it justifies: the leg tier's observable contract and its required failure paths) · exit 0 · `12 pass 0 fail` — red at 260425b23, green at 15eaa62f8.
+- **E18** — 2026-12-04, `bun test packages/agentic-workflow/test/resolve-passes.test.mjs` · exit 0 · `21 pass 0 fail` — the chain's own suite still green after the lazy `commandRoute` extraction P2 made (no behaviour change for `resolvePasses`).
+- **E19** — 2026-12-04, `runner test-impact --paths packages/agentic-workflow/src/passes/resolve.mjs` · exit 0 · `verdict: targeted`, `suites (2): resolve-passes.test.mjs, resolve-tiers.test.mjs`, `symbols: … PassesError, TIER_COMMANDS, resolvePasses, resolveTierReference` — the impact set is exactly the two suites run above, and only the CLI imports the module.
+- **E20** — 2026-12-04, `runner phase-lint docs/features/798-relay-leg-tier-model/SPEC.md` · exit 0 · `P1…P5 Phase-lint: PASS (6/6)` each, `verdict PASS`, fingerprint `938da5b6910f826b982870d27fc91f0529588ca178c5494648e9d6493c91bf4e` (unchanged).
+- **E21** — 2026-12-04, `bin/path-guard.mjs --unit docs/features/798-relay-leg-tier-model --phase P2 --base b8daa332b` · exit 1 · `PATH-GUARD fail — protected-modification`, `offenders: packages/agentic-workflow/test/resolve-tiers.test.mjs:create:protected-modification` — not a modified protected file: the base I passed was the unit's base, so P1's suite reads as an addition made after the P1 freeze. Re-run against the phase's own start (E22) is the honest measurement.
+- **E22** — 2026-12-04, same command with `--base 76d0d677e` (the P1 head) · exit 0 · `PATH-GUARD pass — clean`, `phase: P2 · freeze-after: P1 · checked: 1` · `DEGRADED — missing-config` (no `.agentic-workflow/path-policy.json`; shipped defaults in force) — one changed path, `src/passes/resolve.mjs`, and the frozen suite untouched.
+- **E23** — 2026-12-04, `runner diff-guard --base 76d0d677e --unit 798-relay-leg-tier-model` · exit 0 · `DIFF-GUARD PASS` · `Lines: 71 (+68/-3) · Files: 1 (limit 8)`.
+
+- **P3** — 2026-12-04, phase P2 executed (green): `resolveTierReference({ tier, globalText, projectText })` and `TIER_COMMANDS` exported from `src/passes/resolve.mjs`, the route lookup shared with `selectedCommandModel` through one `commandRoute` helper; the frozen suite green with no edit to it · 15eaa62f8 — next: P3 (`relay tiers` wiring).
 
 ## Next
 
-Phases P1–P5 remain in order: P1 (red suite) is closed at 260425b23; P2 (the exported resolution in `src/passes/resolve.mjs`) is next, then P3 (relay tiers wiring), P4 (RELAY.md §Model routing retirement) and P5 (whole-unit verification). Execution runs as pi-web Relay legs, one phase per leg (decisions.md D6).
+Phases P1–P5 remain in order: P1 (red suite) closed at 260425b23, P2 (the exported resolution) closed at 15eaa62f8; P3 (relay tiers wiring) is next, then P4 (RELAY.md §Model routing retirement) and P5 (whole-unit verification). Execution runs as pi-web Relay legs, one phase per leg (decisions.md D6).
 
 ## References
 
