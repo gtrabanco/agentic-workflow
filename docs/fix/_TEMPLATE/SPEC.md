@@ -18,12 +18,21 @@
 > before the re-cut keeps the legacy 14-section shape — both are accepted, and a
 > legacy doc is never rewritten to migrate it.
 
+<!-- The fenced block below is the document provenance stamp. Its optional line
+     after `grammars:` is the thinking-provenance placeholder: the lane replaces
+     it with the host's own stamp when the unit doc is drafted (omit any key the
+     host did not report — an absent key degrades like an unset frontmatter
+     key). The field set and its shape are owned by
+     `packages/agentic-workflow-schema/src/doc-provenance.ts` (`doc-provenance@1`);
+     cite that owner, never restate the shape here. -->
+
 ```text
 doc-provenance@1
 written_by: agentic-workflow@5.0.1
 schema: @gtrabanco/agentic-workflow-schema@5.0.1
 format: unit-doc@2
 grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+created_by: {"tool":"<host tool>","model":{"name":"<model name>","version":"<model version>"},"reasoning_effort":"<reasoning effort>"}
 ```
 
 ```text
