@@ -318,10 +318,17 @@ test("harvest: the real tree yields the counts the planning ledger froze", () =>
   // `legacyLedgers` 56 and `foldAnnotated` 229 hold (re-measured). The
   // exact-equal shape stays; the corpus grew by the genuinely recorded row,
   // never a relaxation.
+  // The 2026-12-03 unit-766 review re-pin (the relay's coherence-review leg 7,
+  // same maintenance as the re-pins above): the review's `R1` mark entered the
+  // unit's migrated Log (verdict PASS, cycle 1, gate exit 0 — the unit's own
+  // `## Log` R1 line records it), taking `reviewMarks` to 201 at this head.
+  // `findings` 1194, `legacyLedgers` 56, `foldAnnotated` 229 and the units
+  // lower bound hold (re-measured). The exact-equal shape stays; the corpus
+  // grew by the genuinely recorded mark, never a relaxation.
   assert.equal(corpus.findings.length, 1194, "every finding row in either carrier is in the corpus");
   assert.equal(corpus.legacyLedgers, 56);
   assert.equal(corpus.foldAnnotated, 229);
-  assert.equal(corpus.reviewMarks, 200);
+  assert.equal(corpus.reviewMarks, 201);
   assert.ok(corpus.units.length >= 171);
   assert.deepEqual(corpus.unparsable, []);
   assert.ok(corpus.findings.every((row) => row.provenance.includes(":") && row.digest.length === 12));
