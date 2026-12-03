@@ -227,8 +227,7 @@ One row per Engineering claim (the closed column order and vocabularies are owne
 
 ### Obligations
 
-| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
-|---|---|---|---|---|---|---|---|---|
+Planning obligations ledger (9-column shape owned by `skills/pre-execution-review/references/LEDGERS.md` §2): this unit is relay-delivered, so the table lives in the unit folder's [`planning-obligations.md`](planning-obligations.md) (the crate's `relay obligations` mode reads exactly that file) — the embedded slot above stays empty by this M-home choice, never both.
 | O1 | S1 (AC4) | a delta file with a missing/unknown field, event or counter key refuses closed | P2 | P2 | execute-phase (the suite's authoring) | `bun test scripts/corpus-delta-check.test.mjs` exits 0 with the grammar refusal cases | the suite's refusal cases | planned |
 | O2 | S3 (AC2) | a declared-vs-measured mismatch refuses naming both numbers and the delta file | P2 | P2 | execute-phase | the suite's refusal case asserting the message names declared, measured and file | the suite case row | planned |
 | O3 | S3 (AC3) | a counted corpus change with no declared delta refuses (`base + Σ deltas != measured`) | P2 | P2 | execute-phase | the suite's sum-mismatch case; `bun scripts/corpus-delta-check.mjs --check` exits 0 at head | the suite case + the head run | planned |
