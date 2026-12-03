@@ -2,7 +2,8 @@
 # (type) and to the requirement count (scope).
 # type: feature | fix | docs | chore
 # scope: trivial | xs | small | standard | medium | large | xlarge
-# ac-hash: <sha256 of the ## Acceptance criteria section — the design step writes it>
+ac-hash: 6f38dc95a8e4165ae8490cefc35fbf538f428629c1a8d4118231254d3c50c7b3
+
 type: feature
 scope: small
 roadmap_summary: Issue [#746](https://github.com/gtrabanco/agentic-workflow/issues/746) (M): materialization-gap sensor in product-audit + design-step skill emission — routine→skill and convention→carrier candidates, routed by the finding machinery
@@ -111,7 +112,8 @@ change diffable: a correction moves one line, everything else stays put.
 The grammar the machine reads (`spec-requirement@1`): one `**S# — title.**` line
 per requirement, followed by a `>` blockquote carrying the requester's words. A
 correction is its own line with its own id (`S1a`) — never a rewrite of the line
-it corrects.
+it corrects. -- the dropped consumers: D2's decision is recorded instead;
+-- one grammar, one owner (IR11).
 
 ```text
 spec-requirement@1
@@ -265,28 +267,35 @@ budget gates are the runnable half, named under the verification criteria).
 
 ## Tasks
 
-- P1 — seed the dimension: the materialization-gap block in `skills/product-audit/references/AUDIT_DIMENSIONS.md` (corpus read via a `journal-corpus@1` receipt-quote; the two cameras + the competing-pattern class; the admission rule; the skip shape) plus the dimension-table row (validator: `bun scripts/local-gate.mjs` docs steps green)
+P1…Pn with stable IDs, one line each, prerequisite tasks before their dependants
+(topology precedes smallest-first within a ready set; owner: `references/PLAN.md`).
+Final task is the close-out. The validator commands run bun-first.
+
+- P1 — the closed candidate vocabulary: `packages/agentic-workflow-schema/src/vocabularies.ts` gains `MATERIALIZATION_CANDIDATE_KINDS` (repeated-procedure | unmaterialized-convention | competing-pattern | skipped), the suite covers the export, the AGENTS.md `normative-surfaces@1` row `materialization-candidate-vocabulary | packages/agentic-workflow-schema/src/vocabularies.ts | schema-export:MATERIALIZATION_CANDIDATE_KINDS | materialization-candidate-kind | no` lands in the same PR, the schema package version bumps on the one train, `.changeset/` records the intent (validator: `bun run --cwd packages/agentic-workflow-schema test` exits 0; `scripts/normative-drift.test.mjs` green)
+  (Implements: S1, S6)
+  - Relevant files: packages/agentic-workflow-schema/src/vocabularies.ts, packages/agentic-workflow-schema/test, AGENTS.md, .changeset
+- P2 — the materialization-gap dimension: the new `## Materialization-gap sweep (pass-only-if)` block in `skills/product-audit/references/AUDIT_DIMENSIONS.md` (corpus read via the `journal-corpus@1` producer receipt-quoted; the two cameras routine→skill and convention→carrier plus the competing-pattern class; the exact-or-skip admission rule with both independent evidence pointers; the candidate kinds read from `MATERIALIZATION_CANDIDATE_KINDS`; the declined-candidate rule non-negotiable 4) and the dimension-table row naming the producer and applicability (validator: `bun scripts/check-skill-context.mjs product-audit` exits 0; `bun scripts/local-gate.mjs` doc steps green)
   (Implements: S1, S2, S3, S6)
   - Relevant files: skills/product-audit/references/AUDIT_DIMENSIONS.md
-- P2 — route the candidates: the routing lines (forge-backed → issue via delivery-condition@1 + `## Dependencies` + native `blocked-by`; non-forge → docs folder + ROADMAP row) inside the dimension block, no second grammar (validator: `bun scripts/local-gate.mjs`)
+- P3 — the routing inside the dimension block: forge-backed target → issues (`delivery-condition@1` grammar; `## Dependencies` + native `blocked-by` where a dependency exists), non-forge target → `docs/features/` or `docs/fix/` + the ROADMAP row — the finding-route@1 hand-off restated nowhere, cited at both destinations (validator: the dimension block names both destinations; no second routing grammar exists in the tree)
   (Implements: S5)
-- P3 — the emission rule: `skills/unit-lane/references/DESIGN.md` gains the design-step rule (skill draft instead of prose promise; the deferred-skill record lists the named `internal` APIs), cross-reads the landed #744 template sections and the #745 guards without restating them (validator: `bun scripts/local-gate.mjs`)
+  - Relevant files: skills/product-audit/references/AUDIT_DIMENSIONS.md, skills/product-audit/SKILL.md
+- P4 — the design-step emission rule: `skills/unit-lane/references/DESIGN.md`'s decide stage carries the rule — an integration contract other future units must follow is written as a target-authored skill draft shaped per `docs/workflow/SKILL_AUTHORING.md` (the target is the author) instead of a prose promise in the unit doc; a skill draft the owner defers records the named `internal` APIs it must contain; the text cross-reads #744's per-unit complement and #745's landed guards without restating them (validator: `bun scripts/check-skill-context.mjs unit-lane` exits 0)
   (Implements: S4)
-- P4 — the classification note: `skills/review-implementation/references/CLASSIFY.md` (+ the REVIEW.md carrier it cites if the note's home is the review axis list) — "integration contract left as prose" is a finding, classified like every finding (validator: `bun scripts/local-gate.mjs`)
+  - Relevant files: skills/unit-lane/references/DESIGN.md
+- P5 — the review-facing classification note: `skills/review-implementation/references/CLASSIFY.md` gains "integration contract left as prose" — a finding, classified like every finding through the existing ladder; no new finding class is created (validator: `bun scripts/check-skill-context.mjs review-implementation` exits 0)
   (Implements: S4)
-- P5 — schema mirror + version-parity: extend the vocabulary only if the design coins one; then `packages/agentic-workflow-schema` gains the closed export, the `normative-surfaces@1` row, the version bump and `.changeset/` (validator: `bun run --cwd packages/agentic-workflow-schema test` exits 0 and `bun run test-version-parity` exits 0)
-  (Implements: S1)
-- P6 — budgets re-pin + `rendered-facts`/surfaces unchanged: `bun scripts/check-skill-context.mjs` (`--routes` mode) green at the re-based ceilings; the drift gate confirms the skill counters (`count:user-facing` + every `rendered-facts` cell) equal to `main` (validator: `bun scripts/check-skill-context.mjs --routes` exits 0 and `bun scripts/normative-drift.test.mjs` exits 0)
-  (Implements: S1)
-- P7 — audit dry-run on this repo: run the new dimension, record the classes (repeated-procedure / unmaterialized statement / competing-pattern on the dry-run corpus) plus the `none — <why>` rows; verify both routing paths on the dry-run findings (forge-backed → the `## Dependencies` + `blocked-by` issue shape; non-forge → the docs folder + ROADMAP row shape) and the emission rule's no-prose-promise discipline on the design step (validator: the run's report in the unit doc's `## Log`, `E` line)
+  - Relevant files: skills/review-implementation/references/CLASSIFY.md
+- P6 — budgets, drift and the rendered facts: `bun scripts/check-skill-context.mjs` routes mode green at the re-based ceilings; `bun scripts/normative-drift.test.mjs` green over the new schema row + block id; the drift gate confirms `count:user-facing` and every `rendered-facts@1` cell equal to main; no product skill surface grows (validator: `bun scripts/run-root-suite.mjs` exits 0)
+  (Implements: S1, S6)
+  - Relevant files: scripts/check-skill-context.mjs scripts/skill-surface-counts.mjs budgets
+- P7 — the audit dry-run on this repository (D4's demonstration): the new dimension runs over the journal corpus (`journal-corpus@1` receipt first), producing per class on this corpus a candidate with two pointers or a `skip` with its reason, or `none — <why>`; the forge-backed routing path is verified against the `delivery-condition@1` issue shape and the non-forge path against the docs folder + ROADMAP row shape; the dry-run report lands in the unit doc's `## Log` as `E` lines (validator: the dry-run report exists and cites the corpus producer receipt and both routing paths)
+  (Implements: S1, S2, S3, S5, S6)
+- P8 — review pack + close-out ladder: the review pack over the whole change, findings persisted and routed (the fix-now folds land before close); the docs step (README/roadmap/budgets currency), the PR, the release hygiene; then the receipt stage — `runner gate-receipt run` as the producer, `runner review-receipt verify --pr <n>` exit 0 — and the in-doc REVIEW-VERDICT + `→ Next:` (validator: `runner review-receipt verify --pr <n>` exits 0)
   (Implements: S1, S2, S3, S4, S5, S6)
-- P8 — review-pack run + close-out ladder: in-doc REVIEW-VERDICT, evidence table current, roadmap row + PR, gate receipt + review-receipt verify (validator: `runner review-receipt verify --pr <n>` exit 0)
-  (Implements: S1)
 
 The link grammar (`task-spec-link@1`): every task bullet names the requirements
-it delivers on its own `(Implements: …)` line, and `phase-lint` refuses a bullet
-with no link, a link to an undeclared id, and a base requirement no bullet
-implements.
+it delivers on its own `(Implements: …)` line.
 
 ```text
 task-spec-link@1
@@ -294,8 +303,16 @@ kind | shape | what it orders
 link | (Implements: S<n>, S<m>, …) | the requirements this task delivers; metadata, never task text
 ```
 
-The citation-closure grammar (`citation-closure@1`): the two cells the closed
-citation set adds beside the link grammar.
+requirements, and every criterion is served by ≥1 task, with deviation permitted
+only under an explicit `(skip: <reason>)` marker on the requirement line
+(`phase-lint` refuses a skip without a reason; the explicit-skip path
+suppresses `spec-unlinked` only for a reasoned skip). The
+`citation-closure@1` grammar adds the two cells above the closed set:
+a scaffold task cites its planned consumer on the `(Planned consumer:
+<surface>)` cell, resolved from the unit folder's
+`decisions.md` `residual-promise@1` rows, and a criterion served by no task
+records its skip with the reason specifying exactly why it is out of scope.
+-- both cells below.
 
 ```text
 citation-closure@1
@@ -303,6 +320,22 @@ kind | shape | what it orders
 planned-consumer-cell | (Planned consumer: <surface, surface…>) | a scaffold task's citation; the named surfaces resolve against the unit folder's decisions.md residual-promise@1 rows
 requirement-skip-marker | (skip: <reason>) | a criterion served by no task records its skip; the reason must be present
 ```
+
+-- (this section keeps the emitted task bullets' metadata cells only, never
+-- the restatement; one grammar, one owner — IR11.)
+
+```text
+skip-check@1
+criterion | served-by | status
+S1 | P1, P2, P3, P6, P7, P8 | served
+S2 | P2, P7, P8 | served
+S3 | P2, P7, P8 | served
+S4 | P4, P5, P8 | served
+S5 | P3, P7, P8 | served
+S6 | P1, P2, P6, P7 | served
+```
+*skip: none — every criterion is served; the `(skip: <reason>)` marker is
+unused in this unit.*
 
 ### Planning evidence
 
@@ -361,11 +394,16 @@ route | fold \| replan-in-unit \| decision-required \| product owner — … | w
   ```
   NEW FEATURE: materialization-gap sensor in product-audit + design-step skill emission — routine→skill and convention→carrier candidates, routed by the finding machinery
   ```
+- **P1** — 2026-12-03 04:20 — tier verdict (branch-empty classify → passive, the reason it was rerun on the declared scope), pre-spec (`questions: none`), unit doc seeded (S1–S6, A1–A4, drafted tasks), triage block pasted, roadmap row → defined, memory probe (degraded) · 2a0897d7a/087ed8b86 — next: the fused design/plan pass at the owner's answers
+- **P2** — 2026-12-03 04:28 — fused design/plan pass (standard tier, one investigate→orient→ask→decide loop; owner answers D3/D4/D5 recorded in `decisions.md`), Tasks P1–P8 cut (P1 the closed `MATERIALIZATION_CANDIDATE_KINDS` export, P2 the dimension, P3 the routing, P4 the emission rule in DESIGN.md, P5 the classification note in CLASSIFY.md, P6 budgets+drift, P7 the dry-run, P8 review+close-out), `skip-check@1` (all six served, no skip), ac-hash stamped — next: relay leg 1 (P1) · commit
 
 ## Next
 
-Run the triage block's first step (the fused design/plan pass) — Tasks P1–P8
-cut at plan time, never executed early.
+The execution route is **relay legs** (the owner answer D5): the first leg
+enters Tasks P1 (the closed candidate vocabulary), and the fused design/plan
+pass is this file's Tasks section (2026-12-03). The relay packet is
+`.pi-web/relays/746-materialization-gap-sensor/` (State: Active in status.md);
+the first leg dispatches with the packet's charter pointing here.
 
 ## References
 
