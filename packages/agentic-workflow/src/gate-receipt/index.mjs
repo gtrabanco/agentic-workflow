@@ -71,7 +71,7 @@ const MAX_FRAGMENTS = 8;
 const MAX_FRAGMENT_CHARS = 240;
 const RAW_TAIL_CHARS = 8 * 1024;
 const ANSI = /\u001b\[[0-9;]*[A-Za-z]/gu;
-const SKIP_DIRS = new Set([".git", ".serena", ".pi-web", ".worktrees", "dist", "node_modules"]);
+const SKIP_DIRS = new Set([".git", ".serena", ".pi-web", ".agentic-workflow", ".worktrees", "dist", "node_modules"]);
 
 /** The built schema runtime; loaded lazily so `--help` and `--list` never need it. */
 let schemaPromise = null;

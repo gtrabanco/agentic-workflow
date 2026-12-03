@@ -78,7 +78,10 @@ test("sweep: no shipped product surface cites a host-owned packet path", () => {
   for (const file of sourceFiles(SRC)) {
     if (file === SEAM) continue;
     const text = fs.readFileSync(file, "utf8");
-    if (/\.pi-web\/relays|\.pi-web["'`]/u.test(text)) offenders.push(path.relative(PKG, file));
+    // A citation is a path USE — a default, a template, a printed pointer — not
+    // a directory name in a skip set, which is a directory the walker must not
+    // sign. Both forms are read; only the path use is a defect.
+    if (/\.pi-web\/relays/u.test(text)) offenders.push(path.relative(PKG, file));
   }
   assert.deepEqual(offenders, [], "the product never points at the host's packet home");
 });

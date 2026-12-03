@@ -560,8 +560,14 @@ script writes nothing, and UNIT_ROUTE_REPO re-points it at a fixture tree.
 // pi-web sees the byte-identical block it always saw.
 // ---------------------------------------------------------------------------
 
-/** pi-web's Relay packet root, relative to the workspace. */
-export const RELAY_ROOT = ".pi-web/relays";
+/** The product-owned Relay packet root, relative to the workspace.
+ *
+ * The packet (charter, baton, log, decisions) is the project's own state: it
+ * describes the unit, and it must outlive any one agent host's view of it. The
+ * host integration names only what is its own (`pi-web.mjs`: the session marker
+ * and the daemon endpoint), so a project without a host carries the same relay
+ * packets at the same path (issue #799 S7). */
+export const RELAY_ROOT = ".agentic-workflow/relays";
 /**
  * The coherence-review leg the lane always owes; legs = phases + this one.
  */
