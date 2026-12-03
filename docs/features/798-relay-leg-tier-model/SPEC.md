@@ -263,7 +263,7 @@ The relay addendum is session state, not the step list: pi-web is present, the p
 - **E15** — 2026-12-04, same command after the declaration landed · exit 0 · `PATH-GUARD pass — clean` · `phase: P1 · freeze-after: P1 · checked: 2` · `DEGRADED — missing-config: shipped defaults in force` (no `.agentic-workflow/path-policy.json` in this checkout; shipped defaults govern).
 - **E16** — 2026-12-04, `bun packages/agentic-workflow/bin/agentic-workflow.mjs diff-guard --base b8daa332b --unit 798-relay-leg-tier-model` · exit 0 · `DIFF-GUARD PASS` · `Lines: 149 (+147/-2) · Files: 3 (limit 8)`.
 
-- **D7** — 2026-12-04 (P1, recorded in the Log because the plan step omitted it): the unit carries a `path-protection-plan@1` declaration — `freeze-after: P1`, the two suites it authors declared `created`. The freeze point is what makes the red-first order enforceable: from P2 on, the resolver is repaired, never its assertion (IR3). P3's `relay-packet.test.mjs` is a post-freeze create and owes its own `path-protection-records@1` justification row in `decisions.md` beside that change. Scope: unit-only.
+- **D7** — 2026-12-04 (P1): the plan step omitted the unit's `path-protection-plan@1` declaration, so this phase declares it — `decisions.md` D7 carries the reasoning and the discarded alternatives.
 
 - **P2** — 2026-12-04, phase P1 executed (red commit): `test/resolve-tiers.test.mjs` landed alone, observed failing on the missing export before any implementation · 260425b23 — next: P2 (green implementation in `src/passes/resolve.mjs`).
 
