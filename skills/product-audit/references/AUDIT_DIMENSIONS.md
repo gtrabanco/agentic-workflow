@@ -46,6 +46,7 @@ invents profile slots or waives a verification contract.
 | **Installed tooling** | Installed skills + connected MCP servers vs. the project's applicable axes and roadmap features — unregistered-but-useful items, and tooling that would change a feature's scope; every row the project registered in its `review-extras@1` note is reported with its decay state (`unpinned`, `stale`, `incomplete`), so an extra that rotted is a finding rather than a memory | `runner skills inventory --guide AGENTS.md` — receipt-quoted for the registered set; the MCP half is the agent's own inventory, stated plainly when it cannot be enumerated | all |
 | **Coverage gaps** | Declared verification criteria with no detector, admitted recurring finding classes with no preventive gate, and declared detectors consuming no criterion — the forward-looking half the findings corpus (#437) does not cover | `runner coverage-gap <repo>` receipt-quoted (`coverage-gap@1`, § Coverage-gap sweep) | all |
 | **Journal signals** | The corrections a session had to make, the sessions each unit consumed (rework), and the findings its own reviewers refuted — cross-joined to the findings corpus, so a class the journal alone records still arrives with the corpus row it belongs to | `runner journal-corpus <repo>` receipt-quoted (`journal-corpus@1`, § Journal-signal sweep) | all |
+| **Materialization-gap** | Repeated hand-run procedures and written conventions no carrier checks, flagged as convertible candidates the lane materializes — routine→skill (shaped per `SKILL_AUTHORING.md`), convention→carrier, mined competing patterns (§ Materialization-gap sweep); exact-or-skip admission, the sensor never executes a conversion | `runner journal-corpus <repo>` receipt-quoted (`journal-corpus@1`); the candidate judgment is the model remainder | all |
 | **Retention debt** | Merged units still carrying the process artifacts a settle collapses (task lists, phase logs, review ledgers, the evidence table) — and the documents that can never be settled because they carry no provenance stamp — product-wide, so the tree's cost stops growing with every shipped unit | `runner retention-debt <repo>` receipt-quoted (`retention-debt@1`, § Retention-debt sweep) | all |
 | **Decision promotion** | A decision whose scope is cross-unit must land in exactly ONE permanent owner doc — the guide's laws, `ARCHITECTURE.md` or `ARCHITECTURAL_INVARIANTS.md` — with the unit ledger citing it and never restating it; the sweep reports every cross-unit decision that names no owner doc, every decision captured after the rule landed with no scope cell, and every ledger the dispatcher cannot read | `runner decision-promotion <repo>` receipt-quoted (`decision-promotion@1`, § Decision-promotion sweep) | all |
 | **Distributable-surface scope** | A shipped surface that resolves *this repository's* path as if the consumer's project owned it — code, never convention: the declaration each CLI subcommand carries (`project`, `product`, `host`) plus the foreign-tree run of the read-only ones | `runner single-repo-leaks` receipt-quoted (`single-repo-leaks@1`, § Single-repo-leak sweep) | all |
@@ -269,6 +270,75 @@ verdict | clean | signals <n> | the receipt's own verdict: no row at all is clea
   nothing
 
 **Routes** — every journal finding's `route:` cell is the `finding-route@1` hand-off owned by `SKILL.md`, and the destination is one of three: a recurring class with a named preventive gate routes to that gate's repair (`fix — <unit>`), a rework cluster with no cause named routes to the unit's own review (`review — <unit>`), and a class the journal records with no possible detector routes to a proposal (`audit — <audit id>`) — never a bespoke route, never an automatic fix. Journal signals are **emission only**: this audit proposes, and the owner decides.
+
+## Materialization-gap sweep (pass-only-if)
+
+The product installs no skills on targets (verified 2026-11-27 across four
+target repositories): the skills that work in targets are the ones the target
+writes for itself, so the product's job is to make that authoring happen at the
+right moment. Nothing in the dimension registry today names a skill candidate
+or an unmaterialized convention, and repeat procedures stay hand-run. This
+sweep is the detector for the two conversions: the routine the project executes
+by hand again, and the written convention a deterministic carrier could check
+but no carrier does. It consumes the same producer receipt the Journal-signal
+sweep consumes — `runner journal-corpus <repo>` (`journal-corpus@1`)
+receipt-quoted, never re-run by the model — and the candidate judgment (which
+procedure repeats, which statement is unmaterialized) is the model remainder.
+The sensor is the detector and the lane the materializer: a candidate ships as
+a finding, and `/unit-lane` materializes it — the audit never authors a skill,
+computes a baseline, edits a convention in response to its own findings, or
+runs the guide's own `inviolable-rules` promotion path (the guide materializes
+its laws through the normal lane, `materializable: #<issue>`). The authored
+shape the candidates aim at is owned by `docs/workflow/SKILL_AUTHORING.md` and
+cited, never restated here.
+
+**Camera 1 — routine→skill.** A procedure executed by hand more than once —
+documented in the project docs or observed in ≥2 log/journal occurrences — is
+a `repeated-procedure` candidate: the target's next authored skill, never a
+product skill and never an alias skill (the per-mode-skill scholarship that
+killed the upstream precedent's fleet in 3 days is the negative half of this
+camera).
+
+**Camera 2 — convention→carrier.** A written convention (`AGENTS.md`, docs)
+whose statement could check deterministically but no carrier resolves it is an
+`unmaterialized-convention` candidate — prose is advisory; deterministic
+carriers are not. A competing pattern — one job done two ways, both observed —
+is a `competing-pattern` candidate proposed with the confirmed current way
+remaining the way until the owner decides otherwise.
+
+The three candidate rows are typed by the closed vocabulary
+`MATERIALIZATION_CANDIDATE_KINDS` (owner:
+`packages/agentic-workflow-schema/src/vocabularies.ts`); this sweep creates no
+class the export does not publish, and the finding machinery's existing
+severity/impact/route vocabulary applies unchanged.
+
+**Exact-or-skip admission (Sadowski et al., CACM 2018).** The evidence standard
+is admission, not a preference: a candidate carries two independent evidence
+pointers — two distinct occurrences for a repeated procedure, the convention's
+statement line plus the carrier-absence pointer for a convention, one pointer
+per observed way for a competing pattern — or the row is `skipped`, from the
+same closed vocabulary, with its reason. A candidate without both pointers is a
+skip, never a guess; the counting of skips is reported, never dropped silently.
+
+**Pass only if:**
+
+- ✓ every candidate names one closed kind from `MATERIALIZATION_CANDIDATE_KINDS`,
+  and every non-skipped candidate carries two independent evidence pointers —
+  a `skipped` row states the pointer it could not bound
+- ✓ the corpus read receipt cites what was read, and a project carrying
+  neither `docs/LOGS.md` nor the fragment directory reports the dimension
+  `n/a — no journal carrier`, never a clean sweep of nothing
+- ✓ the materialization half stays the lane's: the finding states the
+  candidate, its pointers and its authored shape, and the route names the
+  lane — the sensor never executes the conversion, never writes a rule, never
+  runs a dependency install
+- ✓ a candidate the owner already declined is re-flagged only with new
+  evidence (#746's declined-candidate rule): the declined outcome is read and
+  cited, never silently rediscovered
+
+This sweep adds a dimension, so the evolution-regression rule governs it:
+`runner dimension-regression` re-verifies that the dimensions already present
+still pass (see § Evolution regression (anti-erosion)).
 
 ## Retention-debt sweep (pass-only-if)
 

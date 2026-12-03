@@ -5,3 +5,7 @@
 feat(746): the materialization-gap sensor's closed candidate-kind vocabulary
 
 `MATERIALIZATION_CANDIDATE_KINDS` joins `packages/agentic-workflow-schema/src/vocabularies.ts` as the closed set a materialization-gap candidate row may take (`competing-pattern` | `repeated-procedure` | `skipped` | `unmaterialized-convention`), published through the package's `index.ts` so every consumer imports it — the routine→skill and convention→candidate cameras of the #746 `product-audit` dimension and the exact-or-skip admission (`skipped`) read their kinds from this one export, never from a second literal. The `normative-surfaces@1` row `materialization-candidate-vocabulary` pins the export in the guide's machine region, and the schema suite covers the set (frozen, unique, kebab-case, exact members) beside the #564 materialization vocabularies it already judges.
+
+---
+
+**Leg 2 (Task P2).** `skills/product-audit/references/AUDIT_DIMENSIONS.md` gains the `Materialization-gap` dimension row and the `## Materialization-gap sweep (pass-only-if)` block: camera 1 routine→skill, camera 2 convention→carrier + competing-pattern, kinds typed from `MATERIALIZATION_CANDIDATE_KINDS`, exact-or-skip admission (two independent evidence pointers or `skipped` with its reason), the declined-candidate rule, the `n/a — no journal carrier` verdict and the emission-only lane boundary; no new receipt grammar is introduced — the producer is the existing `journal-corpus@1`. The product-audit reference budgets re-pin (10156→11172 est, 481→530 lines) with the measured `referenceSources` entry.
