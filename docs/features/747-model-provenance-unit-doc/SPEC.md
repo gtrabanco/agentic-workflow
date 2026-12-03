@@ -237,10 +237,10 @@ One row per Engineering claim (embedded — scope S; ledger home per `skills/uni
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
 | O1 | issue #747 AC1 (INV-002) | freshly drafted unit docs carry `created_by` from merge; absent = explicit degrade, never a parse failure | 2 | P2 | unit-lane stamp | P4 gate + template readback | E row of the | planned |
-| O2 | INV-001 (`doc-provenance.ts:264-269`) | strict `doc-provenance@1` decode unchanged on add/absent of the key | 1 | P1 | schema parser | schema package tests | suite green | planned |
-| O3 | issue non-negotiable 2 + 3 | malformed `created_by` shape is a typed refusal, never a silent pass; values are data, never prose | 1 | P1 | schema parser | schema package tests (shape-refusal case) | suite green | planned |
+| O2 | INV-001 (`doc-provenance.ts:264-269`) | strict `doc-provenance@1` decode unchanged on add/absent of the key | 1 | P1 | schema parser | schema package tests | suite green | verified |
+| O3 | issue non-negotiable 2 + 3 | malformed `created_by` shape is a typed refusal, never a silent pass; values are data, never prose | 1 | P1 | schema parser | schema package tests (shape-refusal case) | suite green | verified |
 | O4 | issue #747 AC3 (INV-004, INV-005) | doctor bundle + journal render the field only when present, explicit when absent | 3 | P3 | runner crate | `packages/agentic-workflow` tests | suite green | planned |
-| O5 | issue non-negotiable 4 (D3) | no closed value vocabulary; no provider name privileged | 1 | P1 | schema parser | normative-drift (must-name) | gate green | planned |
+| O5 | issue non-negotiable 4 (D3) | no closed value vocabulary; no provider name privileged | 1 | P1 | schema parser | normative-drift (must-name) | gate green | verified |
 
 ## Triaged steps
 
@@ -261,6 +261,7 @@ relay-next: create .pi-web/relays/747-model-provenance-unit-doc/ (charter → do
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
+| F1 | packages/agentic-workflow/test/doc.query.test.mjs, test/doc.hybrid.test.mjs | test-policy | WARNING | report-only | pre-existing (P1 verified on clean `01e32d6cd` via stash) — the suites assert a no-provider environment but this machine exports `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` user config, whose stored model mismatches → `embeddings-model-mismatch` instead of `unavailable-embeddings-not-configured`; re-running the same two suites with the provider env unset → 53/53 pass, zero code changes. This unit never touches the doc-index surface (P1's diff excludes it). | P5's gate run must execute the package suites with those env vars unset (the recorded recipe above) — never a test weakening (IR3); if the owner wants the gate hermetic to user embedding config, that is a separate reported unit, not this one |
 
 severity ladder meanings owned by `skills/review-implementation/references/CLASSIFY.md`
 (§Severity ladder); `findings-table@1`'s full grammar lives in
@@ -338,6 +339,10 @@ route | fold \| replan-in-unit \| decision-required \| product owner — … \| 
 - **E1** — 2026-12-03, `runner memory probe` · exit 0 · **degraded** — `session-ambiguity · failed:doctor-error · sync_target_closed_space: 20 finding(s) detected.` All other checks ok. Recorded once; the lane keeps working per the memory protocol.
 - **E2** — 2026-12-03, `runner ceremony tier classify --paths <issue surfaces>` · exit 0 · tier `standard`, ceremony `unit-doc`, verification `gates` (verdict pasted in `## Risk tier`).
 - **E3** — 2026-12-03, `runner elicitation check --bank skills/unit-lane/references/ELICITATION.md --spec docs/pre-spec/2026-12-03-747-model-provenance-unit-doc.md` · exit 0 · `ELICITATION CHECK PASS — 5 row(s) · 0 question(s) · feature` (same-family declared: glm5.3-flash both sides, solo-owner degradation recorded in the pre-spec).
+- **E4** — 2026-12-03, `cd packages/agentic-workflow-schema && bun run test && bun run probe:sha256-paths` · exit 0 · `972 pass / 0 fail across 57 files` (suite grown by 3 #747 cases: round-trip+current read, absence decode, 9-case typed-refusal matrix with Ajv both-direction parity) · probe: `RESULT: all available SHA-256 paths agree (zero failures)`.
+- **E5** — 2026-12-03, `cd packages/agentic-workflow && bun run test` · exit 1 · `provenance.test.mjs` green (incl. the #747 case) but `doc.query.test.mjs` (3 fails) and `doc.hybrid.test.mjs` fail — recorded as finding F1: both suites fail on clean `01e32d6cd` too (git-stash verified — pre-existing, untouched by this unit's diff) and pass 53/53 with this machine's `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` user config unset, so the gate recipe is "unset the provider env, never weaken the suites" (route in F1). Final full crate suite under that recipe: green, zero FAIL files.
+- **E6** — 2026-12-03, test-impact `targeted` suites green: `scripts/unit-doc-contract.test.mjs` 21/21 (crate re-export + template stamps still valid), `scripts/findings-corpus.test.mjs` 17/17, `scripts/normative-drift.test.mjs` 24/24 (D3 held: no exported value vocabulary, no new must-name row demanded), `scripts/version-parity-gate.test.mjs` 53/53, `scripts/decision-promotion.test.mjs` 14/14, `scripts/index-document.test.mjs` 10/10, `scripts/release.test.mjs` 68/68 (changeset shape accepted).
+- **E7** — 2026-12-03, `runner diff-guard --base 01e32d6cd` · exit 0 (pre-commit measure, staged state) · `DIFF-GUARD PASS — Lines: 350 (+334/-16) · Files: 8 (limit 8)`. Branch-level vs `origin/main` BREACHES (834 lines / 17 files) because the branch carries the two preparation commits (unit doc + pre-spec + ledgers) — recorded honestly per the anti-gaming note; no diff was shrunk and no honest split exists beyond the phase ordering.
 
 ## Next
 
@@ -358,6 +363,7 @@ P1..P4 one leg each, then the fresh-context coherence review leg.
   (ac-hash 9993923e…), tasks P1..P4 with validators and closed citation set,
   planning evidence + obligations embedded · commit with this line — next:
   relay leg 1.
+- **P3** — 2026-12-03 (relay leg 1) — Task P1 done at commit `820baa6d4`: schema-owned `created_by` landed — `DOC_PROVENANCE_FIELDS` grows the optional key; `DOC_PROVENANCE_REQUIRED_FIELDS` published and the required-field loops of both the schema parser and the crate mirror moved to it, so every pre-747 stamp still decodes (O2); `malformed-created-by` typed refusal + shape rules (O3 — free structural data, no value vocabulary, D3/O5); canonical `created_by` serialization; the crate's `stampDocument` preserves a carried field at a re-cut; draft-07 projection + package README mirrored (AC2); crate re-exports extended; `.changeset/747-model-provenance-unit-doc.md` recorded (intent only — the bump stays release-stamp-owned) · path-protection-records@1 rows recorded in decisions.md · evidence E4–E7 · next: relay leg 2 (Task P2 — the four unit-doc template stamps).
 
 ## References
 
