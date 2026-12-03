@@ -336,6 +336,24 @@ skip, never a guess; the counting of skips is reported, never dropped silently.
   evidence (#746's declined-candidate rule): the declined outcome is read and
   cited, never silently rediscovered
 
+**Routes** — every candidate finding's `route:` cell is the `finding-route@1`
+hand-off owned by `SKILL.md` (`<verb> — <target>`, never a bespoke route,
+never a command invocation), and the destination is one of two, decided by the
+target's forge posture; the materializing unit is the target either way, so
+the route names the lane's resolver, never the sensor:
+
+- on a **forge-backed** target the candidate lands as an issue written
+  against the `delivery-condition@1` issue grammar (owner:
+  `skills/triage-issue/references/ISSUE_PROCESS.md` — cited, never restated),
+  with a `## Dependencies` section plus the native `blocked-by` relationship
+  where other work gates the candidate (the relationship, not the prose, is
+  the authoritative one)
+- on a **non-forge** target it lands in `docs/features/` or `docs/fix/` with
+  its `docs/ROADMAP.md` row — the carrier every triaged finding already takes
+
+No routing grammar beyond these two destinations is created here, and the
+hand-off grammar is restated nowhere (IR11).
+
 This sweep adds a dimension, so the evolution-regression rule governs it:
 `runner dimension-regression` re-verifies that the dimensions already present
 still pass (see § Evolution regression (anti-erosion)).
