@@ -493,6 +493,14 @@ historical unit records (docs/fix/696, #734 era); RUNNER.md stays the block's
 single owner and the injection suite is its machine reader (O2).
 - **G10** — 2026-12-03, leg 3, `diff-guard --base 9e9dbf01b` (through the
 door, by name) · exit 0 · 296 lines / 6 files, no breach (ceiling 400/8).
+- **E13** — 2026-12-03, leg 4, the S3 discovery probes (AC3's in-session half) — two surfaces, both receipts, exactly as D5 splits the AC: (a) the **live session surface**: this session's registered `agentic_workflow_run` is the canary `5.1.0-canary.20261202.1` (pi package installed 2026-12-02 — pre-change); the repro matrix ran for real in codemode (`searchTools('<q>', { namespace: 'agentic-workflow' })`) and all five queries — `batch-scheduler`, `memory`, `log`, `single-repo-leaks`, `delivery-conditions` — returned `[]`: the diagnosed defect reproduced on the old train, which is exactly the half D5 route B keeps as a dated manual row on the PR. (b) the **built surface**: `dist/extension/workflow-tools.js` rebuilt fresh (`tsc`), read through the same invocation path the parity suite uses (`createWorkflowTools()`): each matrix query name is present in the enumerated retrieval document under the same `\b<name>\b` document-presence semantics the retrieval path matches against — **PASS 5/5** — and the door stays `exposure: 'deferred'` with `annotations.readOnlyHint: true`. Probe results recorded in the unit's relay log; the committed machine answer for the same property is the parity suite's first and third tests (P1/P2, O1).
+- **G11** — 2026-12-03, leg 4, the changeset route for G5's standing rule: `.changeset/794-runner-mapping-discovery.md` added declaring `"@gtrabanco/pi-agentic-workflow": patch` (the sanctioned release intent per `docs/workflow/PACKAGES.md` § changesets file format — the file the version-parity content gate accepts in place of a manual bump), body naming the defect, both C1/C2 deliverables and the re-fixed ceiling; `bun scripts/lint-changeset.mjs` · exit 0 (`ok 794-runner-mapping-discovery.md`). The first whole-gate run (exit 1 at `version-parity-content`) is the red this answers.
+- **G12** — 2026-12-03, leg 4, projection repair (a unit-external defect the gate surfaced): the unit-staging commit `575ff78c2` had corrupted two hand-owned cells — `docs/generated/units.md` row 766 `done · [#793]` → `[#767]`, and `docs/ROADMAP.md` row 758's summary overwritten with 766's description — a staging-time regeneration running the pre-#792 stem-keyed emitter. Regeneration with the branch's #792-fixed emitter (`bun scripts/docs-generate.mjs` · exit 0 · `1 written`) converged both cells to main's committed state (byte-diff vs `origin/main` = only this unit's own rows); committed `e93e53b6c` (`chore(794): regenerate the current projection…`).
+- **E14** — 2026-12-03, leg 4, the reading-coverage gate named the unit's pre-spec unrowed (`docs/pre-spec/2026-12-03-794-runner-mapping-discovery.md`); read end-to-end this session (same repair as the 757/766 rows, whose text records the precedent) and rowed `full` in `docs/fix/646-docs-skills-reconciliation/second-read.md`; the suite's live-tree test · exit 0 · 6/6.
+- **E15** — 2026-12-03, leg 4, the node-compat repair (owner-approved): the whole gate's `pi-node-compat` leg failed — `test/runner-description-parity.test.mjs: ReferenceError: test is not defined` — because the P1 suite resolved `test` through bun's ambient global and its red/green receipts ran under bun only. Repair: one line, `import { test } from "node:test";` (the canonical import all 99 sibling suites in the package carry); no assertion moved, weakened or narrowed (`IR3` clean). Post-freeze under D6's `freeze-after: P3`, so the shipped matrix asked for an approval record: owner answered **approve** (ask `1c64b045`, 2026-12-03); both rows landed in the unit's `decisions.md` `path-protection-records@1` block (justification `execute-phase`, approval `human-owner`) and commit `ad25c4897` carries the repair, the records and the rowed pre-spec together. Both runtimes green: bun `3/3`, node `3/3`.
+- **G13** — 2026-12-03, leg 4, path-guard P4: first run `--phase P4 --base 9e9dbf01b` · exit 1 · `protected-modification` on `runner-mapping-injection.test.mjs:modify` — the unit-wide range re-judges leg 3's already-passed P3 edit under post-freeze rules, which is not the phase gate's own shape (records are phase-scoped by the block's grammar); the phase-local invocation `--phase P4 --base 9a3e983ee` (this leg's change set: the parity suite repair + unit docs) · exit 0 · `PATH-GUARD pass — approved` · offenders: none, with the E15 records; `runner phase-lint docs/features/794-runner-mapping-discovery/SPEC.md` · exit 0 · PASS 6/6 on all five phases, fingerprint unchanged `7dceeb719485ed9b633f4698ea3ef19719b1205c0cd4e7a0e8659291dfc1a974`.
+- **G14** — 2026-12-03, leg 4, the whole gate green (P4's validator): `env -u AGENTIC_WORKFLOW_DOC_EMBEDDINGS_BASE_URL -u AGENTIC_WORKFLOW_DOC_EMBEDDINGS_API_KEY -u AGENTIC_WORKFLOW_DOC_EMBEDDINGS_MODEL bun scripts/local-gate.mjs` · **exit 0 · PASS — 21 step(s) in 509s** (the E9 ambient treatment, as leg 2's green receipt). Reds it stepped through and closed en route: `version-parity-content` (→ G11), `docs-generated-projection` stale (→ G12), `root-suite` reading-coverage unrowed (→ E14), `root-suite` node-compat `test is not defined` (→ E15).
+- **Leg 4** — 2026-12-03, relay leg 4 (unit phase P4, tier strong): P4 done at commit `ad25c4897` + this evidence commit — AC3's in-session half PASS 5/5 against the built surface (E13), the S1/S2 change is covered by the whole gate green (G14: 21/21 steps), the release intent for G5 rides the changeset (G11), and the projection + reading-coverage + node-compat collateral repairs are in (G12/E14/E15, with the owner approval record). Next: leg 5 — the PR leg: open the PR (`--base main`), P5's roadmap settlement through the crate's writer (`runner roadmap rowUpsert`, status `done · [#N]`, every other cell preserved), the D5 dated manual live-canary rows on the PR body, then the coherence-review leg runs the close-out ladder (`runner relay closeout 794-runner-mapping-discovery`).
 - **Leg 3** — 2026-12-03, relay leg 3 (`Execute phase 794-runner-mapping-discovery P3`, tier cheap):
 unit phase P3 done at commit `d64d5cf5d` + this evidence commit: the
 `discovery` row routes by-name first (O2 closed — byte-for-byte owner pin
@@ -506,22 +514,18 @@ changeset), then the coherence-review leg runs the close-out ladder.
 
 ## Next
 
-Execution continues as relay legs: the next leg is **unit phase P4** — run
-the S3 discovery probes against the built tool surface (each diagnosed
-failing matrix query — `batch-scheduler`, `memory`, `log`,
-`single-repo-leaks`, `delivery-conditions`, namespace-scoped — hits
-`agentic_workflow_run`; note P3's enumerated description is the retrieval
-document the probes exercise), then the whole gate (`bun scripts/local-gate.mjs`
-exit 0; the standing ambient-env caveat at E9 applies: the
-`AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` red-noise class may need the same
-targeted treatment leg 2 used). After it, the PR leg carries P5 (roadmap
-settlement via `runner roadmap rowUpsert`) plus the standing merge-gate
-obligation from G5 (pi package version bump + companion CHANGELOG row, or a
-`.changeset/*.md`, in the same PR — P3's ceiling change and the wording
-change made the pi package ship changed content at an unchanged version),
-the D5 manual live-canary rows on the PR, and the coherence-review leg runs
-the close-out ladder
-(`runner relay closeout 794-runner-mapping-discovery`).
+Execution continues as relay legs: leg 4 closed unit phase **P4** (E13–G14) —
+P1–P4 are all done, gate green 21/21 (G14). The next leg is **leg 5, the PR
+leg**: open the PR against `main` carrying P1–P4 (`Closes #794`), then unit
+phase **P5** — settle the roadmap row through the crate's writer
+(`runner roadmap rowUpsert`, status `done · [#N](<pr-url>)`, every other cell
+preserved), and land the release-settle obligations on the PR body/body
+records: the G5 standing rule is already covered by the in-tree changeset
+(G11, `version-parity-content` green); the D5 dated manual live-canary rows
+(S3/S4's published-train half — the E13 live surface receipts) go on the PR
+as pending-owner verification. Then the coherence-review leg runs the
+close-out ladder (`runner relay closeout
+794-runner-mapping-discovery`).
 
 Execution runs as Relay legs from the packet `.pi-web/relays/794-runner-mapping-discovery/`
 (owner decision D4): leg 1 = P1, one phase per leg, then the coherence-review
