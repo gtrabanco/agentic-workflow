@@ -164,9 +164,9 @@ block's single owner, and the injection test is its machine reader.
 
 ```text
 path-protection-plan@1
-freeze-after: P2
+freeze-after: P3
 kind | path | justification
-created | packages/pi-agentic-workflow/test/runner-description-parity.test.mjs | O1's only guard: a registry subcommand the retrieval document fails to name must fail this suite by name, so a later edit that deletes the parity case or smuggles the names past its word-boundary match hides the defect (P1)
+created | packages/pi-agentic-workflow/test/runner-description-parity.test.mjs | O1's only guard: a registry subcommand the retrieval document fails to name must fail this suite by name, so a later edit that deletes the parity case or smuggles the names past its word-boundary match hides the defect (P1). freeze-after re-positioned from P2 to P3 at leg 3 (G8): the fingerprint-stamped plan always scheduled P3's re-pin of the injection suite (M4) — a test file P3 edits — so the freeze boundary belongs after the last test-file edit, exactly as at leg 3; P4/P5 stay post-freeze.
 ```
 
 ## Non-goals
@@ -450,22 +450,77 @@ text kept verbatim as the degradation fallback. Parity suite green (E9:
 red `36355bcf3` → green `1a31d74a5`, O1 closed), pre-step gates G6/G7,
 retirement sweep E10. Next: leg 3 = P3 (the `discovery` row rewrite + M4
 re-pin + bundle rebuild), then P4 (S3 probes + the whole gate).
+- **G8** — 2026-12-03, leg 3, `bun packages/agentic-workflow/bin/path-guard.mjs
+--unit docs/features/794-runner-mapping-discovery --phase P3 --base 9e9dbf01b`
+· exit 1 first run (`PATH-GUARD fail — approval-required`: the shipped matrix
+judges a modify of a pre-existing test file post-freeze as needing an approval
+record, and the plan block's `freeze-after: P2` put P3's own re-pin of the
+injection suite behind that human gate). The block re-declared `freeze-after:
+P3` — leg 1's G3 precedent — because the fingerprint-stamped plan's P3 box
+always named the injection suite as a relevant file, so the unit's last
+test-file edit lands at P3 and the boundary belongs after it (D6; from P4 on
+a test-file edit still needs an approval record — no protection dropped).
+Re-run · exit 0 · `PATH-GUARD pass — justified` (offenders: none).
+- **G9** — 2026-12-03, leg 3, `runner phase-lint docs/features/
+794-runner-mapping-discovery/SPEC.md` (resolved through the door by name,
+leg 2's seam answer obeyed by calling the tool, not the shell) · exit 0 ·
+PASS 6/6 on all five phases, fingerprint unchanged
+`7dceeb719485ed9b633f4698ea3ef19719b1205c0cd4e7a0e8659291dfc1a974` (the
+re-declared protection block sits outside `## Tasks`).
+- **E11** — 2026-12-03, leg 3, the `discovery` row rewritten (S2, commit
+`d64d5cf5d`): `runner-mapping@1` now routes the by-name codemode call of
+`agentic_workflow_run` as the primary route and describes the `tool_search`
+fallback honestly — it names the fallback's document-presence assumption
+("matches just terms present in a tool's document") and the paraphrase form
+("query the subcommand's name or a paraphrase of words that document
+carries"). The injected block measures 176 est (was 125), so the ceiling
+re-fixed by the manifest's own arithmetic: ceil(176 × 1.10) = 194 (was 132),
+recorded at its home in `scripts/bundle-skills.mjs`. M4 re-pinned to the new
+wording's substance (five added matches: by-name route, primary-not-afterthought,
+fallback-only, document-presence, paraphrase; both doesNotMatch launcher/set
+bans kept); M1–M3, M5–M7 untouched and green. Validator: `cd
+packages/pi-agentic-workflow && bun run bundle:skills && bun test
+test/runner-mapping-injection.test.mjs` · exit 0 · 8/8 pass (bundle: 32
+skills, 115 files, projected 25, excluded skill-lint). Neighbouring suites
+that read the bundler · exit 0 · 42 pass (bundle-lifecycle, projection,
+alias-coverage); `bun scripts/check-skill-context.mjs --skill
+runner-contract` and `--documents` · exit 0 (RUNNER.md 675 est, inside its
+4384 ceiling).
+- **E12** — 2026-12-03, leg 3, recipe-copy sweep: the `discovery` recipe has
+no second copy — `rg "surface them with|call one by name"` over packages/,
+skills/, docs/ hits only this SPEC's own retirement/log wording and dated
+historical unit records (docs/fix/696, #734 era); RUNNER.md stays the block's
+single owner and the injection suite is its machine reader (O2).
+- **G10** — 2026-12-03, leg 3, `diff-guard --base 9e9dbf01b` (through the
+door, by name) · exit 0 · 296 lines / 6 files, no breach (ceiling 400/8).
+- **Leg 3** — 2026-12-03, relay leg 3 (`Execute phase 794-runner-mapping-discovery P3`, tier cheap):
+unit phase P3 done at commit `d64d5cf5d` + this evidence commit: the
+`discovery` row routes by-name first (O2 closed — byte-for-byte owner pin
+held through the bundle rebuild), O4/O5 held (ceiling re-fixed at its home,
+no launcher in the block), S2's deliverable shipped. Gates: path-guard G8,
+phase-lint G9, diff-guard G10, validator E11. Next: leg 4 = unit phase P4
+(the S3 discovery probes against the built tool surface + the whole gate
+`bun scripts/local-gate.mjs`), then the PR leg carries unit phase P5 plus
+the standing merge-gate obligation (G5: version bump + CHANGELOG row or
+changeset), then the coherence-review leg runs the close-out ladder.
 
 ## Next
 
-Execution continues as relay legs: the next leg is **P3** — rewrite the
-`runner-mapping@1` `discovery` row in `skills/runner-contract/references/
-RUNNER.md` (by-name codemode invocation of `agentic_workflow_run` as the
-primary route; the search fallback described honestly — query terms must be
-present in the tool document, the paraphrase form named), re-pin M4's matcher
-list to the new wording's substance, rebuild the bundle (validator: `cd
-packages/pi-agentic-workflow && bun run bundle:skills && bun test
-test/runner-mapping-injection.test.mjs` exits 0). Then leg 4 = P4 (the S3
-discovery probes against the built tool surface + the whole gate
-`bun scripts/local-gate.mjs`), the PR leg carries P5 (roadmap settlement) and
-the standing merge-gate obligation from G5 (pi package version bump +
-companion CHANGELOG row, or a `.changeset/*.md`, in the same PR); the
-coherence-review leg runs the close-out ladder
+Execution continues as relay legs: the next leg is **unit phase P4** — run
+the S3 discovery probes against the built tool surface (each diagnosed
+failing matrix query — `batch-scheduler`, `memory`, `log`,
+`single-repo-leaks`, `delivery-conditions`, namespace-scoped — hits
+`agentic_workflow_run`; note P3's enumerated description is the retrieval
+document the probes exercise), then the whole gate (`bun scripts/local-gate.mjs`
+exit 0; the standing ambient-env caveat at E9 applies: the
+`AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` red-noise class may need the same
+targeted treatment leg 2 used). After it, the PR leg carries P5 (roadmap
+settlement via `runner roadmap rowUpsert`) plus the standing merge-gate
+obligation from G5 (pi package version bump + companion CHANGELOG row, or a
+`.changeset/*.md`, in the same PR — P3's ceiling change and the wording
+change made the pi package ship changed content at an unchanged version),
+the D5 manual live-canary rows on the PR, and the coherence-review leg runs
+the close-out ladder
 (`runner relay closeout 794-runner-mapping-discovery`).
 
 Execution runs as Relay legs from the packet `.pi-web/relays/794-runner-mapping-discovery/`

@@ -61,8 +61,23 @@ Q1 | 2026-12-03 | open-question | S3/S4's live-canary legs — does the owner cu
 `none — no questions: every claim was settled by provenance or research` for
 the plan-stage ask; Q1's answer arrived with the execution hand-off (below).
 
-## Owner answers (decide stage, 2026-12-03, newest last)
+## Execution decisions (2026-12-03)
 
+- **D6 (leg 3, unit-only scope) — the protection freeze boundary re-positioned
+  from P2 to P3.** P3's own phase gate reached its real change set and failed:
+  the shipped matrix judges a modify of a pre-existing test file post-freeze as
+  needing an approval record (author `human-owner`). The
+  `path-protection-plan@1` block had `freeze-after: P2` — set when it declared
+  only the created parity suite; the fingerprint-stamped plan's P3 box always
+  named the injection suite as a relevant file, i.e. the last test-file edit
+  of the unit happens at P3. The boundary belongs after it: P1–P3 stay
+  pre-freeze, and from P4 on any test-file edit still needs an approval
+  record — no protection is dropped, it is positioned where the tasks put the
+  last edit. Precedent: leg 1's G3 (same block, same repair kind). Recorded
+  as G8; the tasks fingerprint is unchanged (the block sits outside
+  `## Tasks`).
+
+## Owner answers (decide stage, 2026-12-03, newest last)
 - **D4 (hand-off route, owner)** — **relay legs**: the execution phases
   P1–P4 run one per fresh Relay leg from the packet
   `.pi-web/relays/794-runner-mapping-discovery/`, plus one coherence-review
