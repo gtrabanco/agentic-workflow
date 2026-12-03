@@ -1,7 +1,7 @@
 ---
 type: feature
 scope: small
-# ac-hash: <sha256 of the ## Acceptance criteria section — the design step writes it>
+ac-hash: 9993923e3788a4ce64c81fa04b80e0c235aa1aae864253d184d2d31dc28650c1
 # roadmap_summary: <one line shown in the roadmap's Summary/Notes cell; unset falls back to the One-line>
 ---
 
@@ -102,13 +102,25 @@ What the change touches beyond its own files:
 | observability | the field itself is observability data | delivered by S1 |
 | i18n-and-copy | every committed doc/template | English-only (IR9); the field is machine data, not an AI signature in code |
 
+## Acceptance criteria
+
+Derived from the request (issue #747 §Acceptance criteria and non-negotiables); each AC is induced from the scenario "a fresh lane session drafts the next unit doc" and command-verified:
+
+- **AC1** — a unit doc drafted by the lane after merge carries `created_by` with tool + model + (when the host reports it) reasoning effort inside `doc-provenance@1`; an old unit doc without the field parses and degrades explicitly, never a parse failure. Scenario: the next unit's `doc-provenance@1` block (INV-002 stamp timing) vs any pre-747 unit doc reading back clean.
+- **AC2** — the schema package publishes the field end-to-end in one train bump: `DOC_PROVENANCE_FIELDS` gains the optional key, types + dist export + the schema README's `doc-provenance@1` block row mirror it (never a hand bump), and the package suites plus `probe:sha256-paths` stay green.
+- **AC3** — the doctor bundle and the headless journal pass-through render `created_by` for every unit doc they read (absent = degrade); `normative-drift` green with the updated rows.
+- **AC4** — no closed vocabulary is introduced for `created_by` values: values are free structural data (tool string, model{name, version} strings, optional effort string), shape-refused when malformed, no provider name privileged (issue non-negotiables 3+4, D3).
+
 ## Retirements
 
 Strictly additive — no surface, token, helper or narrative is removed. Nothing
-can be retired: `created_by` joins `doc-provenance@1` (or sits beside it) as a new
-key, and today's fallback (`type`/`scope` unset → documented degrade) stays.
-The computed surface inventory is recorded at plan time with
-`runner residual-classify --inventory --base <rev>`.
+can be retired: `created_by` joins `doc-provenance@1` as an added key, and
+today's fallback (`type`/`scope` unset → documented degrade) stays. Computed
+surface inventory (`residual-classify-inventory@1`, base `origin/main`, plan
+time): 0 rows — no unit diff exists yet; the producing surface is
+`created_by-in-doc-provenance@1` (named planned consumer:
+`decisions.md` residual-promise@1). The first implement commit re-cuts the
+inventory with the same command.
 
 ## Non-goals
 
@@ -192,17 +204,43 @@ own suites and the root gate gate the implement and evidence steps instead).
 
 ## Tasks
 
-Pending — the plan step writes the P-tasks and their validators here.
+- P1 — schema-owned `created_by`: add the optional field to `DOC_PROVENANCE_FIELDS` + structural shape validation in `doc-provenance.ts` (tool string; model record with name+version strings; optional `reasoning_effort` string; absent = no failure; malformed = typed refusal), mirror types/dist + the schema README's `doc-provenance@1` block row, add the `.changeset/` release-intent file (train bump stays release-stamp-owned), and re-pin `normative-surfaces@1` doc-provenance rows if the drift gate demands (D3: no value vocabulary is published) (validator: `cd packages/agentic-workflow-schema && bun run test && bun run probe:sha256-paths` exits 0)
+  (Implements: S2, S4, S5)
+  - Relevant files: packages/agentic-workflow-schema/src/doc-provenance.ts, packages/agentic-workflow-schema/README.md, packages/agentic-workflow-schema/test/doc-provenance.test.mjs, .changeset/
+- P2 — template carriers: stamp a `created_by` line beside `doc-provenance@1` in the four unit-doc templates (template/ + docs/ mirrors) with a placeholder comment naming the schema owner (validator: `rg -c 'created_by' template/docs/features/_TEMPLATE/SPEC.md template/docs/fix/_TEMPLATE/SPEC.md docs/features/_TEMPLATE/SPEC.md docs/fix/_TEMPLATE/SPEC.md` exits 0, 1 hit per file)
+  (Implements: S3)
+  - Relevant files: template/docs/features/_TEMPLATE/SPEC.md, template/docs/fix/_TEMPLATE/SPEC.md, docs/features/_TEMPLATE/SPEC.md, docs/fix/_TEMPLATE/SPEC.md
+- P3 — lane duty: unit-lane stamps `created_by` when it drafts a unit doc — prose in the skill + stamp-time reference, citing the schema owner (no field-shape restatement, IR11) (validator: `bun scripts/check-skill-context.mjs` exits 0 — budgets re-pinned where the manifest demands)
+  (Implements: S1, S3)
+  - Relevant files: skills/unit-lane/SKILL.md, skills/unit-lane/references/STEPS.md
+- P4 — consumers: the doctor bundle and the headless journal pass-through render `created_by` when present, degrade explicitly when absent (validator: `cd packages/agentic-workflow && bun run test` exits 0)
+  (Implements: S4, S1)
+  - Relevant files: packages/agentic-workflow/src/doctor/**, packages/agentic-workflow/src/runner/**, packages/agentic-workflow/test/**
+- P5 — verification: the whole unit's gate, including `normative-drift` and the package suites (validator: `bun scripts/local-gate.mjs` exits 0)
+  (Implements: S1, S2, S3, S4, S5)
 
 ### Planning evidence
 
-Pending — cut at plan time (embedded here if XS/S; else the unit folder's
-`planning-evidence.md` carries the ledger).
+One row per Engineering claim (embedded — scope S; ledger home per `skills/unit-lane/references/PLAN.md`):
+
+| id | claim | source | provenance | certainty |
+|---|---|---|---|---|
+| PE-001 | the created_by field set is externally validated upstream (Codely create-plan) | INV-007 | version-pinned doc | confirmed |
+| PE-002 | adding the key requires growing `DOC_PROVENANCE_FIELDS` — the parser refuses unknown keys today | INV-001 | repository | confirmed |
+| PE-003 | the stamp's creation-only writer timing covers the lane's `created_by` duty | INV-002 | repository | confirmed |
+| PE-004 | the train bump is release-stamp-owned; the changeset only declares intent | INV-003 | repository | confirmed |
+| PE-005 | doctor bundle + journal are the two first readers | INV-004, INV-005 | repository | confirmed |
+| PE-006 | no value vocabulary is owed — the must-name rule binds exported vocab only | INV-006 | repository | confirmed |
 
 ### Obligations
 
-Pending — cut at plan time (embedded here if XS/S; else the unit folder's
-`planning-obligations.md` carries the ledger).
+| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
+|---|---|---|---|---|---|---|---|---|
+| O1 | issue #747 AC1 (INV-002) | freshly drafted unit docs carry `created_by` from merge; absent = explicit degrade, never a parse failure | 2 | P2 | unit-lane stamp | P4 gate + template readback | E row of the | planned |
+| O2 | INV-001 (`doc-provenance.ts:264-269`) | strict `doc-provenance@1` decode unchanged on add/absent of the key | 1 | P1 | schema parser | schema package tests | suite green | planned |
+| O3 | issue non-negotiable 2 + 3 | malformed `created_by` shape is a typed refusal, never a silent pass; values are data, never prose | 1 | P1 | schema parser | schema package tests (shape-refusal case) | suite green | planned |
+| O4 | issue #747 AC3 (INV-004, INV-005) | doctor bundle + journal render the field only when present, explicit when absent | 3 | P3 | runner crate | `packages/agentic-workflow` tests | suite green | planned |
+| O5 | issue non-negotiable 4 (D3) | no closed value vocabulary; no provider name privileged | 1 | P1 | schema parser | normative-drift (must-name) | gate green | planned |
 
 ## Triaged steps
 
@@ -303,16 +341,23 @@ route | fold \| replan-in-unit \| decision-required \| product owner — … \| 
 
 ## Next
 
-Design step: resolve the schema-ownership decision (S2), then hand off
-`/execute-phase 747-model-provenance-unit-doc P1` inline or as a relay leg — the
-owner is asked at that boundary (triage `relay: bootstrap-needed`).
+Relay packet bootstrapped per the owner's leg choice (D1): dispatch leg 1 →
+`/execute-phase 747-model-provenance-unit-doc P1` in a fresh context, phases
+P1..P4 one leg each, then the fresh-context coherence review leg.
 
 ### Progress
 
 - **P1** — 2026-12-03: unit opened — pre-spec written and elicitation-checked
   (PASS), unit doc created from template, risk tier + triage run and pasted
-  (steps: research, design, plan, implement, evidence, review, docs) · commit
-  follows this line — next: the design step.
+  (steps: research, design, plan, implement, evidence, review, docs) · dfe8753b6 —
+  next: design step.
+- **P2** — 2026-12-03: fused design+plan pass (standard tier, one loop): research
+  exit recorded (research.md — carrier options + upstream receipt), claims
+  journaled (INV-001..009), three-direction + precondition closure clean,
+  charter headlight read (slots absent → recorded skip, D4), ACs cut and frozen
+  (ac-hash 9993923e…), tasks P1..P4 with validators and closed citation set,
+  planning evidence + obligations embedded · commit with this line — next:
+  relay leg 1.
 
 ## References
 
