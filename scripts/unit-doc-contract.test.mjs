@@ -454,6 +454,11 @@ test("#462 every unit-doc template stamps its own carrier and the train version"
     assert.deepEqual(errors, [], `${template}: ${errors.join(", ")}`);
     assert.ok(value, `${template} carries a parsable stamp`);
     assert.equal(provenance.validateProvenance(value).valid, true, `${template} carries a valid stamp`);
+    // #747 (O1's template readback): the four templates are where a drafted
+    // unit inherits the created_by placeholder, so the carrier itself must be
+    // checked here — the shape contract stays the schema's assert above, this
+    // row only pins that the placeholder is present to replace at draft.
+    assert.ok(value.created_by !== undefined, `${template} carries the created_by placeholder the lane replaces at draft`);
     assert.equal(value.format, provenance.deriveFormat(headings(text)),
       `${template}'s declared format is the carrier it actually carries`);
     assert.deepEqual(Object.keys(value.grammars).sort(), [...provenance.DOC_FORMAT_GRAMMARS[value.format]].sort(),

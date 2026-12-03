@@ -49,9 +49,20 @@ import { resolveUnitDocShape } from "./pre-execution.js";
 /** The versioned contract id every stamp and every grammar block carries. */
 export const DOC_PROVENANCE_CONTRACT_ID = "doc-provenance@1" as const;
 
-/** The stamp's closed field set, in canonical (serialization) order. */
-export const DOC_PROVENANCE_FIELDS = ["written_by", "schema", "format", "grammars"] as const;
+/** The stamp's closed field set, in canonical (serialization) order. The last
+ *  member is the one optional key: `created_by` (#747, the thinking
+ *  provenance) — every required field degrades on absence exactly like the
+ *  `type`/`scope` keys beside it. */
+export const DOC_PROVENANCE_FIELDS = ["written_by", "schema", "format", "grammars", "created_by"] as const;
 export type DocProvenanceField = (typeof DOC_PROVENANCE_FIELDS)[number];
+
+/** The subset every stamp must carry — the closed set minus `created_by`.
+ *  Published separately because consumers iterate fields for two different
+ *  jobs (membership for the unknown-field refusal, presence for the
+ *  missing-field refusal), and #747 grows the first without touching the
+ *  second: an older document without the key still decodes (AC1, O2). */
+export const DOC_PROVENANCE_REQUIRED_FIELDS = ["written_by", "schema", "format", "grammars"] as const;
+export type DocProvenanceRequiredField = (typeof DOC_PROVENANCE_REQUIRED_FIELDS)[number];
 
 /** The tools allowed to write a document. Closed: a new writer is a contract
  *  change, never a free string that a reader has to guess about. */
@@ -139,8 +150,27 @@ export const DOC_PROVENANCE_REFUSALS = [
   "malformed-generation",
   "unpublished-grammar-family",
   "unpublished-grammar-generation",
+  "malformed-created-by",
 ] as const;
 export type DocProvenanceRefusal = (typeof DOC_PROVENANCE_REFUSALS)[number];
+
+/** The thinking provenance inside the stamp (issue #747): which tool, at which
+ *  reasoning effort, and through which model record — `tool` string, an
+ *  optional `model` record with `name`/`version` strings, an optional
+ *  `reasoning_effort` string. Values are free structural data: no value
+ *  vocabulary is published (D3 — no provider name is privileged), the shape is
+ *  the only thing the validator orders, and malformation is a typed refusal
+ *  (`malformed-created-by`), never a silent pass (O3). */
+export interface DocProvenanceCreatedModel {
+  name: string;
+  version: string;
+}
+
+export interface DocProvenanceCreatedBy {
+  tool: string;
+  model?: DocProvenanceCreatedModel;
+  reasoning_effort?: string;
+}
 
 /** One parsed stamp: the block's fields plus the contract id the marker states. */
 export interface DocProvenance {
@@ -149,6 +179,7 @@ export interface DocProvenance {
   schema: string;
   format: string;
   grammars: Record<string, number>;
+  created_by?: DocProvenanceCreatedBy;
 }
 
 /** The published contract a validator (or a reader) judges against. Extending
@@ -213,6 +244,37 @@ export function deriveFormat(headings: readonly string[]): DocProvenanceFormat |
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
+/** The non-empty-string check a `created_by` value runs (values are data,
+ *  never prose — an empty string carries no provenance). */
+const isDataString = (value: unknown): value is string => typeof value === "string" && value.length > 0;
+
+/** The `created_by` shape's structural verdict: null when well-formed, the
+ *  refusal detail otherwise. The model record may be absent (the host did not
+ *  report a model); when present it is refused unless it is an object carrying
+ *  `name` and `version` strings — and an unknown inner key is refused, keeping
+ *  the shape and the draft-07 projection in one-direction agreement
+ *  (`additionalProperties: false`). */
+function createdByError(value: unknown): string | null {
+  if (!isRecord(value)) return "created_by must be an object";
+  const known = ["tool", "model", "reasoning_effort"];
+  for (const key of Object.keys(value)) {
+    if (!known.includes(key)) return `${JSON.stringify(key)} is not part of the created_by shape`;
+  }
+  if (!isDataString(value.tool)) return "tool must be a non-empty string";
+  if (value.model !== undefined) {
+    if (!isRecord(value.model)) return "model must be an object";
+    for (const key of Object.keys(value.model)) {
+      if (key !== "name" && key !== "version") return `model.${key} is not part of the created_by shape`;
+    }
+    if (!isDataString(value.model.name)) return "model.name must be a non-empty string";
+    if (!isDataString(value.model.version)) return "model.version must be a non-empty string";
+  }
+  if (value.reasoning_effort !== undefined && !isDataString(value.reasoning_effort)) {
+    return "reasoning_effort must be a non-empty string";
+  }
+  return null;
+}
+
 /** The generation a contract publishes for a family (`0` when it publishes none). */
 function publishedGeneration(grammars: Readonly<Record<string, number>>, family: string): number {
   const entry = Object.entries(grammars).find(([key]) => key === family);
@@ -257,7 +319,7 @@ function structureErrors(value: unknown): DocProvenanceViolation[] {
   if (value.contract !== DOC_PROVENANCE_CONTRACT_ID) {
     fail("wrong-contract", `contract must be ${DOC_PROVENANCE_CONTRACT_ID}`);
   }
-  for (const field of DOC_PROVENANCE_FIELDS) {
+  for (const field of DOC_PROVENANCE_REQUIRED_FIELDS) {
     if (value[field] === undefined || value[field] === null) fail("missing-field", `${field} is required`);
   }
 
@@ -275,6 +337,14 @@ function structureErrors(value: unknown): DocProvenanceViolation[] {
     else if (split.name !== DOC_PROVENANCE_SCHEMA_PACKAGE) {
       fail("wrong-schema-package", `schema must name ${DOC_PROVENANCE_SCHEMA_PACKAGE}`);
     }
+  }
+
+  if (value.created_by !== undefined) {
+    // The optional key carries no default: an absent one degrades (AC1), but a
+    // present key that is null or a malformed shape refuses typed (`null` is
+    // not "unset" — serialization never writes it, so it is document noise).
+    const problem = createdByError(value.created_by);
+    if (problem !== null) fail("malformed-created-by", problem);
   }
 
   if (value.grammars !== undefined && value.grammars !== null) {
@@ -341,8 +411,23 @@ export function validateDocProvenance(
   return { valid: errors.length === 0, errors };
 }
 
+/** The `created_by` value's canonical JSON text — one fixed key order, so two
+ *  writers of the same provenance produce the same bytes. */
+function serializeCreatedBy(value: DocProvenanceCreatedBy): string {
+  const out: Record<string, unknown> = { tool: value.tool };
+  if (value.model !== undefined && value.model !== null) {
+    out.model = { name: value.model.name, version: value.model.version };
+  }
+  if (value.reasoning_effort !== undefined && value.reasoning_effort !== null) {
+    out.reasoning_effort = value.reasoning_effort;
+  }
+  return JSON.stringify(out);
+}
+
 /** A parsed stamp's canonical fenced block (the carried text). Grammar keys are
- *  sorted, so two writers of the same stamp produce the same bytes. */
+ *  sorted, so two writers of the same stamp produce the same bytes. The
+ *  optional `created_by` line is written last, only when carried — a stamp
+ *  without it serializes byte-identically to its pre-#747 form. */
 export function serializeDocProvenance(value: DocProvenance): string {
   const grammars = Object.keys(value.grammars)
     .sort()
@@ -350,13 +435,17 @@ export function serializeDocProvenance(value: DocProvenance): string {
       out[key] = value.grammars[key] as number;
       return out;
     }, {});
-  return [
+  const lines = [
     STAMP_MARKER,
     `written_by: ${value.written_by}`,
     `schema: ${value.schema}`,
     `format: ${value.format}`,
     `grammars: ${JSON.stringify(grammars)}`,
-  ].join("\n");
+  ];
+  if (value.created_by !== undefined && value.created_by !== null) {
+    lines.push(`created_by: ${serializeCreatedBy(value.created_by)}`);
+  }
+  return lines.join("\n");
 }
 
 /** The fenced block bodies of a markdown document, in document order. */
@@ -417,7 +506,7 @@ export function parseDocProvenance(text: string): { value: DocProvenance | null;
     }
     fields[key] = value;
   }
-  for (const field of DOC_PROVENANCE_FIELDS) {
+  for (const field of DOC_PROVENANCE_REQUIRED_FIELDS) {
     if (!(field in fields)) errors.push(`missing-field: ${field}`);
   }
   if (errors.length > 0) return { value: null, errors };
@@ -429,12 +518,22 @@ export function parseDocProvenance(text: string): { value: DocProvenance | null;
     return { value: null, errors: [`malformed-grammars: ${fields.grammars}`] };
   }
 
+  let created_by: unknown;
+  if (fields.created_by !== undefined) {
+    try {
+      created_by = JSON.parse(fields.created_by);
+    } catch {
+      return { value: null, errors: [`malformed-created-by: ${fields.created_by}`] };
+    }
+  }
+
   const candidate = {
     contract: STAMP_MARKER,
     written_by: fields.written_by,
     schema: fields.schema,
     format: fields.format,
     grammars,
+    ...(fields.created_by === undefined ? {} : { created_by }),
   };
   // A reader older than the document must still parse it (S6: the *dispatch*
   // answers newer-than-reader; a published-set gate here would make every newer

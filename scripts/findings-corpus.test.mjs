@@ -330,18 +330,42 @@ test("harvest: the real tree yields the counts the planning ledger froze", () =>
   // recorded `F1` row (`docs/features/794-runner-mapping-discovery/SPEC.md`, the
   // perf-init finding on the derived enumeration's module-init import) and its
   // `R1` mark entered the unit's migrated Log, taking `findings` to 1195 and
-  // `reviewMarks` to 202 at this head. `legacyLedgers` 56, `foldAnnotated` 229
+  // `reviewMarks` to 202 at that head. `legacyLedgers` 56, `foldAnnotated` 229
   // and the units lower bound hold (re-measured). The exact-equal shape stays;
   // the corpus grew by the genuinely recorded row and mark, never a relaxation.
   // The 2026-12-03 unit-794 fold re-pin (relay leg 6, same maintenance as the
   // re-pins above): the fold closed the persisted `F1` row out of the unit's
   // `## Findings` table into its `## Log` `F1` fold line (a folded row leaves the
   // table and the `F` line carries the commit), so `findings` drops back to 1194
-  // at this head. `reviewMarks` 202 (no review ran in the fold leg),
+  // at that head. `reviewMarks` 202 (no review ran in the fold leg),
   // `legacyLedgers` 56, `foldAnnotated` 229 and the units lower bound hold
   // (re-measured). The exact-equal shape stays; nothing was relaxed to make the
   // suite pass.
-  assert.equal(corpus.findings.length, 1194, "every finding row in either carrier is in the corpus");
+  // The 2026-12-03 unit-747 verification re-pin (its gate leg 5, same
+  // maintenance as the re-pins above): the unit's persisted `F1` and `F2` rows
+  // (`docs/features/747-model-provenance-unit-doc/SPEC.md`, the Findings
+  // table — F1 the embeddings-env gate recipe, F2 the changeset's missing
+  // pi-package declaration, both resolved in-unit per their route cells)
+  // landed in the corpus, taking `findings` to 1196 at that head.
+  // `reviewMarks` 201, `legacyLedgers` 56, `foldAnnotated` 229 and the units
+  // lower bound hold (re-measured). The exact-equal shape stays; the corpus
+  // grew by the genuinely recorded rows, never a relaxation.
+  // The 2026-12-03 unit-747 post-gate re-pin (the same leg 5, after the gate's
+  // restatement-sweep refusal): the unit's `F3` row (the STEPS.md claim
+  // sentence naming no resolvable owner path, fixed by naming the published
+  // markdown owner) landed in the corpus, taking `findings` to 1197 at that
+  // head. `reviewMarks` 201, `legacyLedgers` 56, `foldAnnotated` 229 and the
+  // units lower bound hold (re-measured). The exact-equal shape stays; the
+  // corpus grew by the genuinely recorded row, never a relaxation.
+  // The 2026-12-03 integration re-pin (relay leg 7): after `origin/main`
+  // integrated into `feat/794-runner-mapping-discovery`, the merged tree
+  // measures `findings` 1197, `reviewMarks` 202, `legacyLedgers` 56 and
+  // `foldAnnotated` 229 with `bun scripts/findings-corpus.mjs` at this head.
+  // The join is the two sides' union: unit 747's three persisted rows (1194 →
+  // 1197) plus this unit's `R1` mark (201 → 202), while 794's own `F1` row
+  // stays folded out of the table. The exact-equal shape stays; this is the
+  // pin's designed maintenance with its provenance, never a relaxation.
+  assert.equal(corpus.findings.length, 1197, "every finding row in either carrier is in the corpus");
   assert.equal(corpus.legacyLedgers, 56);
   assert.equal(corpus.foldAnnotated, 229);
   assert.equal(corpus.reviewMarks, 202);

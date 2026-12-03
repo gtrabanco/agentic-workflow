@@ -88,6 +88,7 @@ for (const [variable, flag] of [
   ["INPUT_FILES", "--files"],
   ["INPUT_BASE", "--base"],
   ["INPUT_BLOCK", "--block"],
+  ["INPUT_CREATED_BY", "--created-by"],
 ]) {
   const value = env(variable);
   if (value !== "") cli.push(flag, value);

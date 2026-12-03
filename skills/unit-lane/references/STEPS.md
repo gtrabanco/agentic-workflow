@@ -31,3 +31,15 @@ charter`). The receipt is a valid, recorded route: record it in Evidence as
 treat its absence as an error. A minimal adopter (prose-only, one-shot) pays
 its chosen slice and nothing else; a full-ceremony adopter's block changes
 nothing.
+
+## The provenance stamp's `created_by`
+
+`created_by` (issue #747 — *who thought the unit*) is the one stamp field the
+lane itself writes: at the doc's **first** provenance write — creation —
+replace the template's placeholder line with the host's own values, omitting
+any field the host did not report. Later writes are a re-cut only, and a
+re-cut preserves a carried value, so a placeholder left unreplaced at creation
+is never repaired afterwards. The field set's shape and its malformed-value
+refusals are owned by `packages/agentic-workflow-schema/src/doc-provenance.ts`,
+published at `packages/agentic-workflow-schema/README.md` (`doc-provenance@1`)
+— cited, never restated here (IR11).

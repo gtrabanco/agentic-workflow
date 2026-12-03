@@ -34,6 +34,8 @@
 import fs from "node:fs";
 import path from "node:path";
 
+import { parseProvenance } from "../edit/Provenance.mjs";
+
 import { DEFAULT_RECURRENCE, LOG_REL, FRAGMENTS_REL, buildJournalCorpus } from "../journal-corpus/index.mjs";
 import { parseLog } from "../runner/unit-doc-phases.mjs";
 
@@ -210,7 +212,12 @@ export function buildMine(root, options = {}) {
   for (const doc of docs) {
     const text = fs.readFileSync(doc.file, "utf8");
     const result = rowsOfUnit(doc, text, { foldBudget, cycleBudget });
-    units.push({ path: doc.rel, unit: doc.unit, log: result.hasLog });
+    // #747: the unit doc's thinking stamp decoded through the stamp's own
+    // reader (`doc-provenance@1`), null when the doc carries no fence or the
+    // fence carries no field — the explicit absence degrade, never a guess or
+    // a parse failure.
+    const createdBy = parseProvenance(text).value?.created_by ?? null;
+    units.push({ path: doc.rel, unit: doc.unit, log: result.hasLog, created_by: createdBy });
     rows.push(...result.rows);
   }
 
@@ -258,7 +265,8 @@ export function renderMine(receipt) {
   lines.push(
     `carriers: ${carriers.log.path} ${carriers.log.present ? `entries ${carriers.log.entries}` : "absent"}`
       + ` · ${carriers.fragments.path} ${carriers.fragments.present ? `files ${carriers.fragments.files}` : "absent"}`
-      + ` · unit docs ${carriers.units.length} (${carriers.units.filter((unit) => unit.log).length} with a Log)`,
+      + ` · unit docs ${carriers.units.length} (${carriers.units.filter((unit) => unit.log).length} with a Log`
+      + ` · ${carriers.units.filter((unit) => unit.created_by !== null).length} carrying created_by)`,
   );
   lines.push(`budgets: folds ${receipt.budgets.folds} · cycles ${receipt.budgets.cycles}`);
   for (const group of receipt.groups) {
