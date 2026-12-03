@@ -1,7 +1,7 @@
 ---
 name: review-a11y
 user-invocable: false
-version: 5.0.1
+version: 5.1.0-canary.20261203.1
 author: "Gabriel Trabanco <1969593+gtrabanco@users.noreply.github.com>"
 license: MIT
 description: >
