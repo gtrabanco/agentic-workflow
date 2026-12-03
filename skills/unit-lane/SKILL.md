@@ -129,14 +129,14 @@ decisions that are not acceptance criteria run through the design step's
 assumptions. See
 [the unit doc template](references/STEPS.md) for section order.
 
-The template carries the unit doc's **provenance stamp**
-(`doc-provenance@1` — the carrier `format`, the content `grammars`, and the
-writer/schema versions; owner: the schema package's README block). Keep it. It
-is written at creation and at a re-cut only, never per edit, so its version
-lines are never hand-edited: a re-cut re-stamps with
-`runner unit-doc <slug> provenance`. A unit doc without a stamp stays
-readable — its generation is derived from the sections it carries — and a
-closed unit is never backstamped.
+The template carries the unit doc's **provenance stamp** (`doc-provenance@1` —
+the carrier `format`, the content `grammars`, the writer/schema versions;
+owner: the schema package's README block). Keep it — written at creation and
+at a re-cut only, never per edit, never hand-edited: a re-cut re-stamps with
+`runner unit-doc <slug> provenance`, and at creation — the doc's first
+provenance write — its [stamp duty](references/STEPS.md) replaces the
+template's `created_by` placeholder. A stampless unit doc stays readable (its
+generation derives from its sections) and a closed one is never backstamped.
 
 ### 1a. Risk tier — read the verdict, never decide it
 
