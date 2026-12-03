@@ -1575,6 +1575,7 @@ switch (command) {
             decisions: flags.decisions,
             next: flags.next,
             files: flags.files,
+            createdBy: flags["created-by"],
             block: flags.block === undefined ? undefined : readBlock(),
           },
           context: { workflow: flags.workflow, runId: flags["run-id"], actor: flags.actor },

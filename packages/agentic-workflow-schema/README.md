@@ -1010,9 +1010,16 @@ identity move for different reasons and at different times.
 - `written_by` / `schema` — the **forensic** half, so a breakage is reproducible
   and bisectable across the train (D-40-14's single train version is what makes
   the pair deterministic).
+- `created_by` (issue #747) — the **thinking** provenance: which tool, model and
+  reasoning effort produced the design/plan. The field set's one optional key:
+  an older document without it decodes exactly like the unset `type`/`scope`
+  keys beside it, and a malformed shape refuses typed (`malformed-created-by`).
+  Values are free structural data — no value vocabulary is published, so no
+  provider name is privileged.
 
-The carried form is one fenced block in the document's preamble, four
-`key: value` lines under the `doc-provenance@1` marker (the table below is the
+The carried form is one fenced block in the document's preamble, the four
+required `key: value` lines under the `doc-provenance@1` marker plus the
+optional `created_by` line the lane stamps at draft (the table below is the
 shape; `src/doc-provenance.ts` documents the spelling).
 
 **Reader semantics.** A reader answers `current | degrade | refuse` against its
@@ -1030,6 +1037,7 @@ written_by | required | <tool>@<semver> | the writer's identity; the tool comes 
 schema | required | @gtrabanco/agentic-workflow-schema@<semver> | the schema package version whose grammar table the writer spoke
 format | required | one published `unit-doc@<generation>` token | the carrier layout generation the document was written under
 grammars | required | a non-empty object of published family keys to integer generations | the content vocabularies the document declares, so a reader picks the right parser for each
+created_by | optional | an object: `tool` string; `model` object with `name`/`version` strings when the host reports it; optional `reasoning_effort` string | the thinking provenance — which tool, model and reasoning effort produced the design/plan; values are free structural data, shape-refused when malformed, never enumerated
 ```
 
 | Verdict | Reasons | What the reader does |

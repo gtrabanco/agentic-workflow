@@ -15,7 +15,7 @@
  *               metric and the ARW code-net ratio with its band.
  *
  * Fixtures are throwaway trees under the OS temp dir; the real tree is read
- * once to prove the counts the planning ledger froze (1178 findings, 56 legacy
+ * once to prove the counts the planning ledger froze (1197 findings, 56 legacy
  * ledgers, 229 fold-annotated rows).
  */
 
@@ -346,7 +346,36 @@ test("harvest: the real tree yields the counts the planning ledger froze", () =>
   // scripts/findings-corpus.mjs` at this head). The exact-equal shape stays;
   // the corpus moves both ways with the genuinely recorded rows and mark,
   // never a relaxation.
-  assert.equal(corpus.findings.length, 1194, "every finding row in either carrier is in the corpus");
+  // The 2026-12-03 unit-747 verification re-pin (its gate leg 5, same
+  // maintenance as the re-pins above): the unit's persisted `F1` and `F2` rows
+  // (`docs/features/747-model-provenance-unit-doc/SPEC.md`, the Findings
+  // table — F1 the embeddings-env gate recipe, F2 the changeset's missing
+  // pi-package declaration, both resolved in-unit per their route cells)
+  // landed in the corpus, taking `findings` to 1196 at this head.
+  // `reviewMarks` 201, `legacyLedgers` 56, `foldAnnotated` 229 and the units
+  // lower bound hold (re-measured). The exact-equal shape stays; the corpus
+  // grew by the genuinely recorded rows, never a relaxation.
+  // The 2026-12-03 unit-747 post-gate re-pin (the same leg 5, after the gate's
+  // restatement-sweep refusal): the unit's `F3` row (the STEPS.md claim
+  // sentence naming no resolvable owner path, fixed by naming the published
+  // markdown owner) landed in the corpus, taking `findings` to 1197 at this
+  // head. `reviewMarks` 201, `legacyLedgers` 56, `foldAnnotated` 229 and the
+  // units lower bound hold (re-measured). The exact-equal shape stays; the
+  // corpus grew by the genuinely recorded row, never a relaxation.
+  // The 2026-12-03 integration re-pin (`origin/main` merged into
+  // `feat/746-materialization-gap-sensor`, the same maintenance as the re-pins
+  // above): neither parent's reading is the merged tree's. This branch settles
+  // 746's own cycle by folding its six rows, so its open rows return to the
+  // pre-review count while its `R1`/`R2` marks stay; `main` carries unit 747's
+  // three persisted rows (`F1`-`F3`, still open) and records its review as `V`
+  // lines rather than a `review-mark@1`, so its mark count matches the merge
+  // base. The join reads `findings` 1197 (1194 settled + 747's three open rows)
+  // and `reviewMarks` 203 (the base's 201 plus this branch's `R1` and `R2`),
+  // measured with `bun scripts/findings-corpus.mjs` at this head.
+  // `legacyLedgers` 56, `foldAnnotated` 229 and the units lower bound hold. The
+  // exact-equal shape stays; the corpus grew by the genuinely recorded rows,
+  // never a relaxation.
+  assert.equal(corpus.findings.length, 1197, "every finding row in either carrier is in the corpus");
   assert.equal(corpus.legacyLedgers, 56);
   assert.equal(corpus.foldAnnotated, 229);
   assert.equal(corpus.reviewMarks, 203);

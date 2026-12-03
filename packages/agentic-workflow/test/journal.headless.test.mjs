@@ -39,6 +39,7 @@ import { fileURLToPath } from "node:url";
 import {
   JournalHeadlessError,
   headlessIdentity,
+  parseHeadlessArgs,
   writeHeadlessJournal,
 } from "../src/journal/headless.mjs";
 import { parseFragmentName, readFragment, JOURNAL_DIR } from "../src/journal/fragment.mjs";
@@ -182,6 +183,124 @@ test("S17 a multiline declaration cell is flattened, never a second block line",
   });
   assert.equal(identity.label, "headless ci run 42 by bot");
   assert.equal(identity.label.includes("\n"), false);
+});
+
+// ── the created_by pass-through (#747, AC3) ──────────────────────────\n
+// The run's thinking provenance rides the heading label — the same free-text
+// cell the workflow/run/actor/issue already ride, per the grammar's own
+// provenance row (never a new field, kind or metadata line) — or degrades
+// explicitly: no flag, no token, and the receipt carries `createdBy: null`.
+// The value's shape verdict is the stamp owner's mirror (`src/edit/
+// Provenance.mjs` re-exporting the schema package's `doc-provenance@1` set),
+// never a second grammar here.
+const CREATED_BY = Object.freeze({
+  tool: "pi",
+  model: { name: "glm-4.7", version: "5.1.0" },
+  reasoning_effort: "high",
+});
+const CREATED_BY_CANONICAL = '{"tool":"pi","model":{"name":"glm-4.7","version":"5.1.0"},"reasoning_effort":"high"}';
+
+test("#747 a carried created_by rides the heading label and the receipt", (t) => {
+  const root = makeRepo(t);
+  const receipt = writeHeadlessJournal({
+    root,
+    declaration: { ...DECLARATION, createdBy: CREATED_BY_CANONICAL },
+    context: CONTEXT,
+    timestamp: TIMESTAMP,
+  });
+  const content = readFragment(path.join(root, JOURNAL_DIR), receipt.name).content;
+  assert.ok(
+    content.includes(`headless ci run 42 by bot for #471 · created_by ${CREATED_BY_CANONICAL}`),
+    "the label cell carries the canonical data",
+  );
+  assert.deepEqual(receipt.createdBy, CREATED_BY, "the receipt renders the carried value");
+  assert.equal(content.split(" — ")[0].includes("created_by"), false, "the created_by token lives in the label cell only");
+});
+
+test("#747 the pass-through composes canonically, key order normalized", (t) => {
+  const root = makeRepo(t);
+  const object = writeHeadlessJournal({
+    root,
+    declaration: { ...DECLARATION, createdBy: CREATED_BY },
+    context: CONTEXT,
+    timestamp: TIMESTAMP,
+  });
+  const scrambled = writeHeadlessJournal({
+    root,
+    declaration: {
+      ...DECLARATION,
+      summary: "the other run",
+      createdBy: '{"reasoning_effort":"high","tool":"pi","model":{"version":"5.1.0","name":"glm-4.7"}}',
+    },
+    context: CONTEXT,
+    timestamp: TIMESTAMP,
+  });
+  const canonicalOf = (name) => {
+    const content = readFragment(path.join(root, JOURNAL_DIR), name).content;
+    return content.slice(0, content.indexOf("\n")).split(" · ").pop();
+  };
+  assert.equal(canonicalOf(object.name), `created_by ${CREATED_BY_CANONICAL}`, "a programmatic object is serialized canonically");
+  assert.equal(canonicalOf(scrambled.name), `created_by ${CREATED_BY_CANONICAL}`, "two writers of one provenance make the same bytes");
+});
+
+test("#747 an absent created_by degrades explicitly: no token, receipt null", (t) => {
+  const root = makeRepo(t);
+  const receipt = writeHeadlessJournal({ root, declaration: DECLARATION, context: CONTEXT, timestamp: TIMESTAMP });
+  const content = readFragment(path.join(root, JOURNAL_DIR), receipt.name).content;
+  assert.equal(receipt.createdBy, null, "the receipt names the absence");
+  assert.doesNotMatch(content, /created_by/u, "an absent field is never invented");
+});
+
+test("#747 --created-by is a closed-world declaration flag, never a filename", () => {
+  assert.equal(parseHeadlessArgs(["--created-by", CREATED_BY_CANONICAL, "--json"])["created-by"], CREATED_BY_CANONICAL);
+  assert.equal(parseHeadlessArgs(["--created-by=x"])["created-by"], "x");
+  assert.throws(() => parseHeadlessArgs(["--name", "x"]), /--name/u, "the closed world still refuses a filename flag");
+});
+
+test("#747 a value outside the stamp owner's shape is refused as malformed-created-by", (t) => {
+  const root = makeRepo(t);
+  for (const bad of [
+    '{"nope":1}',
+    '{"tool":"pi","model":{"name":"x"}}',
+    '{"tool":"pi","model":"glm-4.7"}',
+    '{"tool":""}',
+    '{"tool":"pi",',
+    "pi", 
+  ]) {
+    assert.throws(
+      () =>
+        writeHeadlessJournal({
+          root,
+          declaration: { ...DECLARATION, createdBy: bad },
+          context: CONTEXT,
+          timestamp: TIMESTAMP,
+        }),
+      (error) => error instanceof JournalHeadlessError && error.message.startsWith("malformed-created-by"),
+      `the refusal is typed and gives the shape detail: ${bad}`,
+    );
+  }
+  assert.deepEqual(carrierNames(root), [], "a refusal writes nothing");
+});
+
+test("#747 created_by rides this writer's label, never a caller-rendered block", (t) => {
+  const root = makeRepo(t);
+  const block = [
+    "## 2026-11-15T10:15:00Z — main — headless ci run 42 by bot for #471",
+    "- **Commits:** 1 (`abcdef12…abcdef12`)",
+    "- **Files:** docs/LOGS.md",
+    "- **Summary:** a caller supplied its own block.",
+    "",
+  ].join("\n");
+  assert.throws(
+    () =>
+      writeHeadlessJournal({
+        root,
+        declaration: { block, createdBy: CREATED_BY_CANONICAL },
+        context: CONTEXT,
+        timestamp: TIMESTAMP,
+      }),
+    (error) => error instanceof JournalHeadlessError && /--created-by/u.test(error.message),
+  );
 });
 
 // ── refusals: required failure states (S14, S17, S18) ─────────────────────
@@ -370,7 +489,7 @@ test("S16 the action declares no forge surface, no token and no permission claim
 
 test("S17 the action passes its inputs through env, as a composite action requires", () => {
   const text = action();
-  for (const input of ["SUMMARY", "DECISIONS", "NEXT", "ISSUE", "FILES", "BASE", "BLOCK", "ROOT"]) {
+  for (const input of ["SUMMARY", "DECISIONS", "NEXT", "ISSUE", "FILES", "BASE", "BLOCK", "ROOT", "CREATED_BY"]) {
     assert.match(text, new RegExp(`INPUT_${input}: \\$\\{\\{ inputs\\.${input.toLowerCase()} \\}\\}`, "u"));
   }
 });
@@ -410,6 +529,17 @@ test("S13 the adapter honours AGENTIC_WORKFLOW_RUNNER and reports its outputs", 
   assert.match(outputs.name, /^[0-9]{8}T[0-9]{6}Z-main-narrative-gha-42\.md$/u);
   assert.equal(fs.existsSync(outputs.fragment), true);
   assert.deepEqual(carrierNames(root), [outputs.name]);
+});
+
+test("S13 the adapter passes an INPUT_CREATED_BY declaration through to the fragment", (t) => {
+  const root = makeRepo(t);
+  const run = runAdapter(root, adapterEnv(root, { INPUT_CREATED_BY: CREATED_BY_CANONICAL }));
+  assert.equal(run.status, 0, run.stderr);
+  const written = carrierNames(root)[0];
+  const heading = fs.readFileSync(path.join(root, JOURNAL_DIR, written), "utf8").split("\n")[0];
+  assert.ok(
+    heading.includes(`headless ci run 42 by bot for #471 · created_by ${CREATED_BY_CANONICAL}`),
+  );
 });
 
 test("S13 the adapter fails closed when no runner resolves", (t) => {

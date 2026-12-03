@@ -41,6 +41,11 @@ inputs:
     description: "The project root the carrier and the git facts are read from."
     required: false
     default: "."
+  created_by:
+    description: >-
+      The run's thinking provenance (issue #747): the created_by data object as
+      JSON — tool, model name/version, optional reasoning effort. Rides the
+      fragment heading's label cell; omitted means the entry carries none.
 
 outputs:
   fragment:
@@ -67,4 +72,5 @@ runs:
         INPUT_FILES: ${{ inputs.files }}
         INPUT_BASE: ${{ inputs.base }}
         INPUT_BLOCK: ${{ inputs.block }}
+        INPUT_CREATED_BY: ${{ inputs.created_by }}
         INPUT_ROOT: ${{ inputs.root }}

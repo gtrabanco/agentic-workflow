@@ -102,6 +102,15 @@ const UNIT_DOC = `# fix/700-demo
 
 const SECOND_DOC = `# fix/701-other
 
+\`\`\`text
+doc-provenance@1
+written_by: agentic-workflow@5.0.1
+schema: @gtrabanco/agentic-workflow-schema@5.0.1
+format: unit-doc@2
+grammars: {"unit-doc":1}
+created_by: {"tool":"pi","model":{"name":"glm-4.7","version":"5.1.0"},"reasoning_effort":"high"}
+\`\`\`
+
 ## Log
 
 - **G1** — 2026-12-03, \`bun run gate\` · exit 3 · pool killed
@@ -252,6 +261,19 @@ test("the miner reads the journal carrier and the unit-doc log lines into stable
   assert.equal(receipt.carriers.log.present, true);
   assert.equal(receipt.carriers.units.length, 2);
 
+  // #747: every unit doc the mine read answers who thought it — the field is
+  // decoded through the stamp's own reader (`doc-provenance@1`, owner: the
+  // schema package) and a unit doc without it degrades explicitly, never a
+  // guess or a parse failure (the mixture is deliberate: one doc carries no
+  // fence at all, the other a stamp that names its model).
+  assert.deepEqual(
+    receipt.carriers.units.map((unit) => [unit.unit, unit.created_by]),
+    [
+      ["700-demo", null],
+      ["701-other", { tool: "pi", model: { name: "glm-4.7", version: "5.1.0" }, reasoning_effort: "high" }],
+    ],
+  );
+
   const ids = receipt.rows.map((row) => row.id);
   assert.deepEqual(ids, ids.slice().sort((a, b) => Number(a.slice(1)) - Number(b.slice(1))), "ids ascend in render order");
   assert.equal(new Set(ids).size, ids.length, "every id is unique");
@@ -315,6 +337,9 @@ test("the miner groups its rows by kind and the group counts add up", () => {
   assert.match(rendered, /^WORKFLOW DOCTOR MINE — \d+ row\(s\)/u);
   assert.match(rendered, /contract workflow-doctor-mine@1/u);
   assert.match(rendered, /group — gate-red · 2 row\(s\)/u);
+  // #747: the human line keeps naming the decode — one doc of the two carries
+  // the thinking stamp, the absence of the other stays visible.
+  assert.match(rendered, /unit docs 2 \(2 with a Log · 1 carrying created_by\)/u);
 });
 
 test("a tree with no carrier answers insufficient-input instead of a clean receipt", () => {
@@ -408,6 +433,29 @@ test("the bundle prints slugs and log tokens, never a repository path", () => {
   assert.doesNotMatch(rendered, new RegExp(dir.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&"), "u"), "no absolute path survives");
   assert.doesNotMatch(rendered, /[\w.+-]+@[\w-]+\.[\w.]+/u, "no e-mail survives");
   assert.doesNotMatch(rendered, /fix\/700-demo/u, "the branch spelling is not the anchor");
+});
+
+test("#747 the bundle carries the thinking provenance of every unit doc the mine read", () => {
+  const dir = fixture();
+  const { mine, triage } = REPORT_READY(dir);
+  const bundle = buildBundle({ mine, triage });
+  // The pass-through mirrors the mine's own units, in the mine's order — one
+  // cell per unit doc the doctor read, present or explicit null. The values
+  // are the stamp's data, never a paraphrase.
+  assert.deepEqual(bundle.provenance, [
+    { unit: "700-demo", created_by: null },
+    { unit: "701-other", created_by: { tool: "pi", model: { name: "glm-4.7", version: "5.1.0" }, reasoning_effort: "high" } },
+  ]);
+  const rendered = renderBundle(bundle);
+  assert.match(rendered, /unit 700-demo no created_by/u, "the absence is printed, not glanced over");
+  assert.match(
+    rendered,
+    /unit 701-other \{"tool":"pi","model":\{"name":"glm-4\.7","version":"5\.1\.0"\},"reasoning_effort":"high"\}/u,
+  );
+  // The bundle's redaction profile does not loosen for the new cells: paths,
+  // e-mails and the branch spelling stay out.
+  assert.doesNotMatch(rendered, /docs\//u);
+  assert.doesNotMatch(rendered, /fix\/700-demo/u);
 });
 
 test("a secret-shaped value refuses the bundle and prints nothing", () => {
