@@ -15,6 +15,15 @@
  *            `--yes` dropped: stopping after the plan is its purpose, so a
  *            resumed draft cannot exist. Continuing is `/flow`.
  *
+ * Issue #766: the loop contract is coupled to the session-composition table
+ * (`flow-session-modes@1`), never to a flag. Under `/flow`, a block that binds
+ * the trip (`session: single-session`, `stop: none`, a `next:` hand) keeps
+ * going: after each settled dispatch the same driver run re-senses disk state,
+ * every stop rule and refusal ends the trip, and a settle whose fingerprint
+ * matches the last handed one is the non-advance the convergence cap reports
+ * before any re-hand. Every other mode keeps the stop-at-the-hand-off
+ * contract; `/draft` never trips.
+ *
  * Nothing here decides a step: the step, the command, the stop rule and the
  * session mode all arrive in the driver's block, which is printed when it halts
  * and dispatched when it proceeds.
@@ -26,7 +35,7 @@ import { installedCandidate, runnerLaunch } from "../runner-bin.js";
 import type { RunnerAnswer } from "../runner-bin.js";
 import { runtimeBin } from "../runtime.js";
 import type { CommandRegistrar } from "./factory.js";
-import type { InvocationContext, ModelRef } from "../routing/types.js";
+import type { DispatchOutcome, InvocationContext, ModelRef } from "../routing/types.js";
 
 import { DRAFT_COMMAND, FLOW_COMMAND } from "../routing/types.js";
 
@@ -72,10 +81,20 @@ export interface FlowCommandDeps<M extends ModelRef = ModelRef> {
   readonly run?: (request: FlowRunRequest) => FlowRunResult;
   /** The composed runner command; defaults to the shared `runnerLaunch`. */
   readonly launch?: (args: string[]) => Promise<RunnerAnswer>;
-  /** Hands the driver's one command over; defaults to the router's dispatch. */
-  readonly dispatch?: (command: string, ctx: InvocationContext<M>) => void | Promise<void>;
+  /** Hands the driver's one command over; defaults to the shared router. A
+   * dispatched turn settles before this resolves (INV-004, via the invocation
+   * context's wait-for-idle bridge) so a re-sense reads the hand's own disk
+   * state; a refusal reports who refused and hands the answer back. */
+  readonly dispatch?: (command: string, ctx: InvocationContext<M>) => FlowDispatchResult | Promise<FlowDispatchResult>;
   readonly timeoutMs?: number;
 }
+
+/**
+ * What a dispatch may hand back: the router's `DispatchOutcome` in production,
+ * a double's `true` (settled), or `void` from a caller that discards it. The
+ * trip reads a refusal out of it and never re-senses over a refused turn.
+ */
+export type FlowDispatchResult = DispatchOutcome | true | void;
 
 /**
  * The operator's own tokens: the entry's forced and dropped flags removed, so
@@ -126,6 +145,31 @@ export function parseDecision(stdout: string): FlowDecision | null {
   };
 }
 
+/**
+ * The driver's `fingerprint:` value — the state the answer was decided from.
+ * Read separately from `parseDecision` on purpose: the four-field decision is
+ * the published shape (its deepEqual cases pin it), while the fingerprint is
+ * the #766 trip's convergence input, not a field of the decision itself.
+ */
+export function parseFingerprint(stdout: string): string | null {
+  const match = /^fingerprint: (.*)$/mu.exec(stdout);
+  return match === null ? null : match[1]!;
+}
+
+/** One failed sense, carrying the message the door reports verbatim. */
+interface DriverError {
+  readonly kind: "error";
+  readonly message: string;
+}
+
+/** One settled block: the stdout (a halt prints it), its decision, its fingerprint. */
+interface Sensed {
+  readonly kind: "block";
+  readonly stdout: string;
+  readonly decision: FlowDecision;
+  readonly fingerprint: string | null;
+}
+
 async function defaultLaunch(args: string[]): Promise<RunnerAnswer> {
   return runnerLaunch(args, { installed: installedCandidate(runtimeBin()) });
 }
@@ -143,6 +187,11 @@ function defaultRun(request: FlowRunRequest): FlowRunResult {
     stderr: typeof result.stderr === "string" ? result.stderr : "",
     ...(result.error ? { error: result.error } : {}),
   };
+}
+
+/** A refused turn is read here, never re-sensed over: the trip settles on it. */
+function refusedDispatch(outcome: FlowDispatchResult): boolean {
+  return outcome !== true && outcome !== undefined && (outcome as DispatchOutcome).status === "refused";
 }
 
 /**
@@ -170,58 +219,91 @@ export function registerFlowCommands<M extends ModelRef = ModelRef>(
     }
     const driverArgv = driverArgs(entry, args);
 
-    let launch: RunnerAnswer;
-    try {
-      launch = await launchFor(["flow", ...driverArgv]);
-    } catch (error) {
-      ctx.notify(
-        `/${entry} could not find the runner crate: ${error instanceof Error ? error.message : String(error)}. Nothing ran.`,
-        "error",
-      );
-      return;
-    }
+    // One sense (INV-002 — the runner answers one sense→decide→print per
+    // invocation, so every re-sense is a fresh driver run over disk state).
+    // Each failure keeps the message the one-shot door always gave.
+    const sense = async (): Promise<Sensed | DriverError> => {
+      let launch: RunnerAnswer;
+      try {
+        launch = await launchFor(["flow", ...driverArgv]);
+      } catch (error) {
+        return {
+          kind: "error",
+          message: `/${entry} could not find the runner crate: ${error instanceof Error ? error.message : String(error)}. Nothing ran.`,
+        };
+      }
 
-    let result: FlowRunResult;
-    try {
-      result = run({ program: launch.argv[0]!, argv: launch.argv.slice(1), cwd: ctx.cwd, timeoutMs });
-    } catch (error) {
-      ctx.notify(`/${entry}: the driver could not run — ${error instanceof Error ? error.message : String(error)}`, "error");
-      return;
-    }
-    if (result.error) {
-      ctx.notify(`/${entry}: the driver could not run — ${result.error.message}`, "error");
-      return;
-    }
-    if (result.status !== 0) {
-      const detail = result.stderr.trim() || result.stdout.trim() || `exited ${result.status}`;
-      ctx.notify(`/${entry}: ${detail}`, "error");
-      return;
-    }
+      let result: FlowRunResult;
+      try {
+        result = run({ program: launch.argv[0]!, argv: launch.argv.slice(1), cwd: ctx.cwd, timeoutMs });
+      } catch (error) {
+        return { kind: "error", message: `/${entry}: the driver could not run — ${error instanceof Error ? error.message : String(error)}` };
+      }
+      if (result.error) {
+        return { kind: "error", message: `/${entry}: the driver could not run — ${result.error.message}` };
+      }
+      if (result.status !== 0) {
+        const detail = result.stderr.trim() || result.stdout.trim() || `exited ${result.status}`;
+        return { kind: "error", message: `/${entry}: ${detail}` };
+      }
 
-    const decision = parseDecision(result.stdout);
-    if (decision === null) {
-      ctx.notify(`/${entry}: the driver printed no decision — ${result.stdout.trim().slice(0, 200) || "(empty stdout)"}`, "error");
-      return;
-    }
+      const decision = parseDecision(result.stdout);
+      if (decision === null) {
+        return { kind: "error", message: `/${entry}: the driver printed no decision — ${result.stdout.trim().slice(0, 200) || "(empty stdout)"}` };
+      }
+      return { kind: "block", stdout: result.stdout, decision, fingerprint: parseFingerprint(result.stdout) };
+    };
 
-    // Two stops, both printed and neither dispatched: the driver's own halt, and
-    // (for the draft) any step that lives past the plan.
-    const draftProceeds = entry === DRAFT_COMMAND && decision.nextStep !== null && PLANNING_STEPS.has(decision.nextStep);
-    if (decision.stop !== "none" || (entry === DRAFT_COMMAND && !draftProceeds)) {
-      ctx.notify(result.stdout.trim(), "info");
-      return;
-    }
-    if (decision.next === null) {
-      ctx.notify(`/${entry}: the driver named a step but no command — ${result.stdout.trim()}`, "error");
-      return;
-    }
+    // D4's cap state: the fingerprint of the block whose hand was last
+    // dispatched — the state the next sense must have advanced past.
+    let handedFingerprint: string | null = null;
 
-    await dispatch(decision.next, ctx);
+    for (;;) {
+      const sensed = await sense();
+      if (sensed.kind === "error") {
+        ctx.notify(sensed.message, "error");
+        return;
+      }
+
+      // Two stops, both printed and neither dispatched: the driver's own halt,
+      // and (for the draft) any step that lives past the plan.
+      const draftProceeds =
+        entry === DRAFT_COMMAND && sensed.decision.nextStep !== null && PLANNING_STEPS.has(sensed.decision.nextStep);
+      if (sensed.decision.stop !== "none" || (entry === DRAFT_COMMAND && !draftProceeds)) {
+        ctx.notify(sensed.stdout.trim(), "info");
+        return;
+      }
+      if (sensed.decision.next === null) {
+        ctx.notify(`/${entry}: the driver named a step but no command — ${sensed.stdout.trim()}`, "error");
+        return;
+      }
+
+      const tripBinds = entry === FLOW_COMMAND && sensed.decision.session === "single-session";
+      // The convergence cap (D4/O10), armed by the previous hand: a fingerprint
+      // identical to the last handed block's means the settle did not advance
+      // (the shape a needs-input halt and a stuck route both take). The re-hand
+      // is reported by name and the trip halts BEFORE dispatching it again.
+      if (handedFingerprint !== null && sensed.fingerprint === handedFingerprint) {
+        ctx.notify(
+          `/${entry}: the trip did not advance — ${sensed.decision.next} was re-handed over an unchanged fingerprint; halting instead of looping.`,
+          "warning",
+        );
+        return;
+      }
+
+      const outcome = await dispatch(sensed.decision.next, ctx);
+      if (refusedDispatch(outcome)) return; // a refused turn is never re-sensed over
+      if (!tripBinds) return; // one dispatch: the modes that stop at the hand-off
+
+      // Arm the cap with this block's fingerprint, then re-sense (D2/D7): the
+      // re-run reads the settled disk state and it names the next step itself.
+      handedFingerprint = sensed.fingerprint;
+    }
   };
 
   registrar.registerCommand(FLOW_COMMAND, {
     description:
-      "Drive a unit to done deterministically: the closed catalog decides the next step from machine state, the model executes only that step. --yes cancels a post-plan tier stop (recorded in the unit's decisions), --retriage re-plans an already-planned unit.",
+      "Drive a unit to done deterministically: the closed catalog decides the next step from machine state, the model executes only that step. A single-session unit flows hand after hand inside the one invocation; every other mode stops at the hand-off. --yes cancels a post-plan tier stop (recorded in the unit's decisions), --retriage re-plans an already-planned unit.",
     handler: handlerFor(FLOW_COMMAND),
   });
   registrar.registerCommand(DRAFT_COMMAND, {

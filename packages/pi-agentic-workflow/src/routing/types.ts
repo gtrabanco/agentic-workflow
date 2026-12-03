@@ -99,6 +99,14 @@ export interface InvocationContext<M extends ModelRef = ModelRef> extends ModelL
   isIdle(): boolean;
   isProjectTrusted(): boolean;
   /**
+   * Pi's `ExtensionCommandContext.waitForIdle` — the bridge that lets a command
+   * await the agent's full settle (automatic retries, auto-compaction and
+   * queued continuations included). Present only in command contexts, where
+   * waiting is safe; an event context answers nothing, so a consumer that
+   * awaits settle treats an absent wait as already-settled.
+   */
+  waitForIdle?(): Promise<void>;
+  /**
    * The id the host names for this session, or undefined when it names none
    * (issue #429). Read-only and never invented: the invocation record keys on it
    * so one session can neither adopt nor clear another's record.

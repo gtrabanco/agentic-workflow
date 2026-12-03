@@ -220,3 +220,255 @@ test("a door without a unit is refused by the door, before the runner runs", asy
     );
   }
 });
+
+// ---------------------------------------------------------------------------
+// Issue #766 (P1, red-first): the /flow door's loop-trip contract. The trip
+// binds on the composed mode the driver's block already carries
+// (flow-session-modes@1 — no flag, no new field, D3): a single-session unit's
+// /flow invocation dispatches the handed step, re-senses with a fresh driver
+// run over disk state (D2), and keeps going until a stop rule, a
+// non-advancing settle (the D4 convergence cap — the shape a needs-input halt
+// takes on the auto path) or an error. Every other mode keeps today's
+// stop-at-hand-off contract, /draft never trips (D6), and the driver's
+// re-sense owns continuation under /flow (D7).
+// ---------------------------------------------------------------------------
+
+const TRIP_UNIT = "901-flow-fixture";
+
+/** Distinct fingerprints: two different senses must never look like one state. */
+const FP_P1 = "11111111111111111111111111111111";
+const FP_P2 = "22222222222222222222222222222222";
+const FP_GATE = "33333333333333333333333333333333";
+const FP_PLAN = "44444444444444444444444444444444";
+const P1_HAND = `/execute-phase ${TRIP_UNIT} P1 (tier: cheap)`;
+const P2_HAND = `/execute-phase ${TRIP_UNIT} P2 (tier: strong)`;
+
+/**
+ * The driver's block, field-for-field as `renderFlow` orders it (the shape the
+ * trip reads: `stop`, `session`, `next`, `fingerprint`). An entry that is not a
+ * string is a scripted failure: the run exits with its status and stderr.
+ */
+function flowBlock({ step, next, stop = "none", session = "single-session", fingerprint, stopAfter = "none", planned = "yes", approval = false }) {
+  const block = [
+    `FLOW — ${TRIP_UNIT}`,
+    `unit: ${TRIP_UNIT}`,
+    "unit-type: feature",
+    "scope: small",
+    "tier: standard",
+    `planned: ${planned}`,
+    "steps: research, design, plan, implement, tests, evidence, review, docs, release",
+    "skipped: none",
+    "retriage: no",
+    `stop-after: ${stopAfter}`,
+    `stop: ${stop}`,
+    `next-step: ${step}`,
+    `next: ${next ?? `/flow ${TRIP_UNIT}`}`,
+    `session: ${session}`,
+    "read-set (2):",
+    `  docs/features/${TRIP_UNIT}/SPEC.md`,
+    `  docs/features/${TRIP_UNIT}/decisions.md`,
+    `receipt: route=execute · step=${step} · tier=cheap · continuation=/flow ${TRIP_UNIT}`,
+    `fingerprint: ${fingerprint}`,
+  ].join("\n");
+  if (!approval) return block;
+  return `${block}\n\n${[
+    `APPROVAL — ${TRIP_UNIT}`,
+    `unit: ${TRIP_UNIT}`,
+    "plan: 2 phases — P1, P2",
+    "tiers: implement: cheap, tests: strong",
+    "unlocks: implement, tests",
+    "tier: standard",
+    `session: ${session}`,
+    `continue: /flow ${TRIP_UNIT}`,
+  ].join("\n")}`;
+}
+
+/**
+ * The trip harness over the same injected seams: block `at` is the answer run
+ * number `at` gave, so every spawn advances the script. Sensing past the
+ * schedule is a named refusal — an over-sensing loop can never pass by
+ * accident, and an over-dispatching one shows in `dispatched`.
+ */
+function tripHarness({ blocks, dispatchOutcome } = {}) {
+  const { registered, registrar } = recorder();
+  const spawns = [];
+  const dispatched = [];
+  const notices = [];
+  const ctx = { ...CTX, notify: (message, kind) => notices.push({ message, kind }) };
+  registerFlowCommands(registrar, {
+    launch: async (args) => ({ source: "test", program: "bun", argv: ["bun", "agentic-workflow", ...args] }),
+    run: (request) => {
+      const answer = blocks?.[spawns.length];
+      spawns.push(request);
+      if (answer === undefined) {
+        return { status: 1, stdout: "", stderr: `FLOW REFUSAL — the trip oversensed its ${blocks?.length ?? 0} scripted block(s)\n` };
+      }
+      if (typeof answer === "string") return { status: 0, stdout: `${answer}\n`, stderr: "" };
+      return { status: answer.status ?? 1, stdout: answer.stdout ?? "", stderr: answer.stderr ?? "" };
+    },
+    dispatch: async (command) => {
+      dispatched.push(command);
+      return dispatchOutcome ?? true;
+    },
+  });
+  return { registered, spawns, dispatched, notices, ctx };
+}
+
+test("the composed mode owns the loop: a phase-per-turn unit dispatches its one step and re-senses nothing (AC2)", async () => {
+  const { registered, spawns, dispatched } = tripHarness({
+    blocks: [flowBlock({ step: "implement", next: P1_HAND, session: "phase-per-turn", fingerprint: FP_P1 })],
+  });
+  await registered.get(FLOW_COMMAND).handler(TRIP_UNIT, CTX);
+  assert.equal(spawns.length, 1, "one driver run — the owner re-invokes for the next phase");
+  assert.deepEqual(dispatched, [P1_HAND]);
+});
+
+test("the composed mode owns the loop: an orchestrate unit dispatches its one step and re-senses nothing (AC3)", async () => {
+  const { registered, spawns, dispatched } = tripHarness({
+    blocks: [flowBlock({ step: "implement", next: P1_HAND, session: "orchestrate", fingerprint: FP_P1 })],
+  });
+  await registered.get(FLOW_COMMAND).handler(TRIP_UNIT, CTX);
+  assert.equal(spawns.length, 1, "one driver run — the owner re-invokes for the next step");
+  assert.deepEqual(dispatched, [P1_HAND]);
+});
+
+test("the composed mode owns the loop: a relay unit dispatches its one step and re-senses nothing (AC4)", async () => {
+  const { registered, spawns, dispatched } = tripHarness({
+    blocks: [flowBlock({ step: "implement", next: P1_HAND, session: "relay", fingerprint: FP_P1 })],
+  });
+  await registered.get(FLOW_COMMAND).handler(TRIP_UNIT, CTX);
+  assert.equal(spawns.length, 1, "one driver run — the Relay packet owns continuity");
+  assert.deepEqual(dispatched, [P1_HAND]);
+});
+
+test("a single-session unit flows hand after hand to its done gate inside one invocation, every settle re-sensed (AC1)", async () => {
+  const { registered, spawns, dispatched, ctx } = tripHarness({
+    blocks: [
+      flowBlock({ step: "implement", next: P1_HAND, fingerprint: FP_P1 }),
+      flowBlock({ step: "implement", next: P2_HAND, fingerprint: FP_P2 }),
+      flowBlock({ step: "done", next: "/audit-pr", fingerprint: FP_GATE }),
+      // The merge gate settles without advancing the route: the same close-out
+      // hand comes back, and the cap — not a second /audit-pr — ends the trip.
+      flowBlock({ step: "done", next: "/audit-pr", fingerprint: FP_GATE }),
+    ],
+  });
+  await registered.get(FLOW_COMMAND).handler(TRIP_UNIT, ctx);
+  assert.equal(spawns.length, 4, "one sense per dispatch plus the re-hand of the gate");
+  assert.deepEqual(dispatched, [P1_HAND, P2_HAND, "/audit-pr"], "each progress hand dispatched, the merge gate once");
+});
+
+test("a single-session trip re-senses after each settle: the step count pins one sense per hand", async () => {
+  const { registered, spawns, dispatched, ctx } = tripHarness({
+    blocks: [
+      flowBlock({ step: "implement", next: P1_HAND, fingerprint: FP_P1 }),
+      flowBlock({ step: "done", next: "/audit-pr", fingerprint: FP_GATE }),
+      flowBlock({ step: "done", next: "/audit-pr", fingerprint: FP_GATE }),
+    ],
+  });
+  await registered.get(FLOW_COMMAND).handler(TRIP_UNIT, ctx);
+  assert.deepEqual(dispatched, [P1_HAND, "/audit-pr"], "both hands dispatched in order inside the one invocation");
+  assert.equal(spawns.length, 3, "the intra-trip re-sense happened: 3 driver runs for 2 hands");
+});
+
+test("AC5 explicit: a typed --stop-after plan halts the trip the moment the unit is planned — the loop never cancels it", async () => {
+  const { registered, spawns, dispatched, notices, ctx } = tripHarness({
+    blocks: [
+      flowBlock({ step: "plan", next: `/unit-lane ${TRIP_UNIT}`, stopAfter: "plan", planned: "no", fingerprint: FP_PLAN }),
+      flowBlock({ step: "halt", stop: "after-plan (rule: explicit)", stopAfter: "plan", fingerprint: FP_GATE, approval: true }),
+    ],
+  });
+  await registered.get(FLOW_COMMAND).handler(`${TRIP_UNIT} --stop-after plan`, ctx);
+  assert.deepEqual(dispatched, [`/unit-lane ${TRIP_UNIT}`], "the planning hand still dispatched");
+  assert.equal(spawns.length, 2, "the trip re-sensed after the planning settle and stopped");
+  assert.ok(notices.some((entry) => entry.kind === "info" && entry.message.includes("APPROVAL — 901-flow-fixture")), "the halt block is what the operator reads");
+});
+
+test("AC5 tier-high: a mid-trip re-sense that fires the recorded tier stop halts the trip (no --yes, so nothing cancels it)", async () => {
+  const { registered, spawns, dispatched, notices, ctx } = tripHarness({
+    blocks: [
+      flowBlock({ step: "implement", next: P1_HAND, fingerprint: FP_P1 }),
+      flowBlock({ step: "halt", next: `/flow ${TRIP_UNIT}`, stop: "after-plan (rule: tier-high)", session: "phase-per-turn", fingerprint: FP_P2, approval: true }),
+    ],
+  });
+  await registered.get(FLOW_COMMAND).handler(TRIP_UNIT, ctx);
+  assert.deepEqual(dispatched, [P1_HAND], "the hand before the stop dispatched once");
+  assert.equal(spawns.length, 2, "the trip halted at the re-sense, never past it");
+  assert.ok(notices.some((entry) => entry.kind === "info" && entry.message.includes("(rule: tier-high)")), "the stop's own rule is printed");
+});
+
+test("AC5 decision-required: a mid-trip re-sense that routes to a decision halt dispatches nothing past it", async () => {
+  const { registered, spawns, dispatched, notices, ctx } = tripHarness({
+    blocks: [
+      flowBlock({ step: "implement", next: P1_HAND, fingerprint: FP_P1 }),
+      flowBlock({ step: "halt", next: "decision required — stop and surface to the user", stop: "decision-required (rule: decision-required)", fingerprint: FP_P2, approval: true }),
+    ],
+  });
+  await registered.get(FLOW_COMMAND).handler(TRIP_UNIT, ctx);
+  assert.deepEqual(dispatched, [P1_HAND], "the decision never dispatched as a command");
+  assert.equal(spawns.length, 2, "the trip halted at the re-sense");
+  assert.ok(notices.some((entry) => entry.kind === "info" && entry.message.includes("decision-required")), "the halt surfaced the decision route");
+});
+
+test("AC5 needs-input (the D4 cap): a settle that does not advance the state re-hands the same step, and the trip halts — never a silent loop", async () => {
+  const { registered, spawns, dispatched, notices, ctx } = tripHarness({
+    blocks: [
+      flowBlock({ step: "implement", next: P1_HAND, fingerprint: FP_P1 }),
+      flowBlock({ step: "implement", next: P1_HAND, fingerprint: FP_P1 }),
+    ],
+  });
+  await registered.get(FLOW_COMMAND).handler(TRIP_UNIT, ctx);
+  assert.deepEqual(dispatched, [P1_HAND], "the re-handed step dispatched zero times");
+  assert.equal(spawns.length, 2, "the cap halted at the identical re-sense");
+  assert.ok(
+    notices.some((entry) => entry.kind === "warning" && entry.message.includes("did not advance") && entry.message.includes(P1_HAND)),
+    "the non-advancing settle is reported by name — the operator sees the re-handed step",
+  );
+});
+
+test("the cap never loops silently: three identical senses still end after the first halt (O10)", async () => {
+  const { registered, spawns, dispatched, ctx } = tripHarness({
+    blocks: [
+      flowBlock({ step: "implement", next: P1_HAND, fingerprint: FP_P1 }),
+      flowBlock({ step: "implement", next: P1_HAND, fingerprint: FP_P1 }),
+      flowBlock({ step: "implement", next: P1_HAND, fingerprint: FP_P1 }),
+    ],
+  });
+  await registered.get(FLOW_COMMAND).handler(TRIP_UNIT, ctx);
+  assert.equal(spawns.length, 2, "no third sense — the halt happened at the second identical one");
+  assert.deepEqual(dispatched, [P1_HAND], "exactly one dispatch across the whole invocation");
+});
+
+test("AC5 error: a mid-trip driver refusal surfaces verbatim and ends the trip without a next sense", async () => {
+  const { registered, spawns, dispatched, notices, ctx } = tripHarness({
+    blocks: [
+      flowBlock({ step: "implement", next: P1_HAND, fingerprint: FP_P1 }),
+      { status: 1, stderr: `FLOW REFUSAL — unknown unit: ${TRIP_UNIT}\n` },
+    ],
+  });
+  await registered.get(FLOW_COMMAND).handler(TRIP_UNIT, ctx);
+  assert.deepEqual(dispatched, [P1_HAND], "the refusal is never dispatched past");
+  assert.equal(spawns.length, 2, "the refusal ended the trip at its own re-sense");
+  assert.ok(
+    notices.some((entry) => entry.kind === "error" && entry.message.includes(`FLOW REFUSAL — unknown unit: ${TRIP_UNIT}`)),
+    "the refusal is surfaced verbatim",
+  );
+});
+
+test("AC5 error: a refused dispatch settles the trip — the routing refusal is never re-sensed over", async () => {
+  const { registered, spawns, dispatched, ctx } = tripHarness({
+    blocks: [flowBlock({ step: "implement", next: P1_HAND, fingerprint: FP_P1 })],
+    dispatchOutcome: { status: "refused", reason: "unknown-command", message: `no route for ${P1_HAND}` },
+  });
+  await registered.get(FLOW_COMMAND).handler(TRIP_UNIT, ctx);
+  assert.deepEqual(dispatched, [P1_HAND]);
+  assert.equal(spawns.length, 1, "nothing re-sensed over a turn that refused to run");
+});
+
+test("D6 door split: /draft is never tripped — its single-session unit dispatches the plan it was handed and stops", async () => {
+  const { registered, spawns, dispatched } = tripHarness({
+    blocks: [flowBlock({ step: "plan", next: `/unit-lane ${TRIP_UNIT}`, stopAfter: "plan", planned: "no", session: "single-session", fingerprint: FP_PLAN })],
+  });
+  await registered.get(DRAFT_COMMAND).handler(TRIP_UNIT, CTX);
+  assert.equal(spawns.length, 1, "one driver run — a draft's own stop is its whole contract");
+  assert.deepEqual(dispatched, [`/unit-lane ${TRIP_UNIT}`]);
+});

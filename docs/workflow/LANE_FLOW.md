@@ -271,7 +271,7 @@ The sensor also emits `next.candidate_count` (candidates at that priority level)
 | Command | Purpose |
 |---------|---------|
 | `/draft <NN>` | Plan a unit and always stop after the plan with the approval block (issue #669) |
-| `/flow <NN>` | Drive the unit: the closed catalog decides the next step, the model executes only that step (issue #669) |
+| `/flow <NN>` | Drive the unit: the closed catalog decides the next step and the model executes only the handed step; a single-session unit flows hand after hand inside one invocation, every other mode stops at the hand-off (`flow-session-modes@1` — issues #669, #758) |
 | `/unit-lane <NN>` | Lane conductor: triage + steps + doc updates in one document |
 | `/unit-lane <NN> --retriage` | Force re-triage |
 | `/unit-lane "<idea>"` | Create a unit from a raw idea |
@@ -491,7 +491,11 @@ Terminal banners: `ADVANCE: COMPLETE` (nothing startable),
 (cap / refusal / needs-input), or `ADVANCE: CONTINUE` (one stage advanced —
 the default wiring stops after one invocation because the invoked skill must
 settle before the next sensor run can see its effect; re-invoke, or pass
-`--continue` for the bounded full loop). The conductor **never merges** — a
+`--continue` for the bounded full loop). That wiring is advance's own and
+independent of `/flow`'s session-mode trip (`flow-session-modes@1`): a
+single-session unit flows hand after hand inside one `/flow` invocation, which
+is the conductor's invoked command here — not a second loop beside
+`--continue`. The conductor **never merges** — a
 merge-ready PR triggers `stop-needs-input` naming `/audit-pr` and human merge.
 
 The urgency judge is deterministic (no model call): `fix-next` queues

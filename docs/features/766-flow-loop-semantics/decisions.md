@@ -1,0 +1,24 @@
+open-questions@1
+id | date | type | question | blocks | search-receipt | options | route
+none — no questions: every claim was settled by provenance or research; the owner's contextual approval (relay legs, no plan re-ask) is recorded as a decision row below, and no open question survived the orient tiers.
+
+| D1 | 2026-12-02 | decision | - (no question row — owner directive issued unprompted in session) | human-owner | chat, this session's turn (quoted in the SPEC §Triaged steps note) | **relay legs** for this unit's execution phases, and no plan-confirmation re-ask | rejected by the same directive: another confirmation turn; the allowance is one-time and scoped to this unit — never persisted as a standing preference | unit-only |
+| D2 | 2026-12-02 | decision | (design — where the auto-continue loop lives) | Decide for me (lane: cheap-to-change, fully evidenced by the tree) | research.md R1/R9; sources.md INV-002/INV-004 | **the loop lives in the consumer** (`flow-command.ts`); the runner stays one sense→decide→answer per invocation — re-sense = a fresh driver run over disk state | runner-side looping (the driver cannot execute a hand-off; it has no dispatch seam — rejected) | unit-only |
+| D3 | 2026-12-02 | decision | (design — the contract's carrier) | Decide for me (lane: one fact must keep one rendering) | sources.md INV-003/INV-006 | **no new runner output field, no new flag — the loop binds on the existing `session` value**, which `composeSession` derives row-for-row from `flow-session-modes@1` (the table stays the policy's one owner) | (a) a derived `loop:` output field — a second rendering of the same fact with a drift obligation (IR11/IR1 smell), rejected; (b) the option (b) `--loop` flag — rejected by #758 itself | unit-only |
+| D4 | 2026-12-02 | decision | (design — bound the unbounded trip) | Decide for me (lane: defensive cap, cheap) | sources.md CLAIM-002/CLAIM-003 | **a convergence cap**: if two consecutive re-senses return the same fingerprint with no stop fired, the loop halts and reports the non-advancing state as a defect — a step that settles without advancing state must never loop silently | no cap (a stuck route could loop forever), rejected | unit-only |
+| D5 | 2026-12-02 | decision | (design — the ACs' "driver suite proves it" reading) | Decide for me (lane: proof-shelf split follows code residency) | sources.md INV-002/INV-008/INV-012 | **split shelf**: `flow-command.test.mjs` proves the trips (AC1–AC5); `flow.test.mjs` proves the per-mode composition and stop-rule binding the trips obey (AC1–AC5's runner half) + AC7's flag-surface equality | one-suite-only proof (leaves the runner contract unpinned on the auto path), rejected | unit-only |
+| D6 | 2026-12-02 | decision | (design — door scoping) | Decide for me (lane: door contract) | sources.md INV-009; #669 S8/D12 | **the loop binds the `/flow` door only**; `/draft` keeps its forced `--stop-after plan` (a resumed draft cannot exist — continuing is `/flow`), its planning steps stay one per invocation | looping the draft door (contradicts the door's own declared contract), rejected | unit-only |
+| D7 | 2026-12-02 | decision | (design — continuation precedence inside a trip) | Decide for me (lane: two hand-off surfaces must not race) | sources.md INV-004 | **under `/flow`, the driver's re-sense decides the next step**; the handed step's own printed `→ Next:` block remains its standalone receipt (standalone `/execute-phase` invocations are unchanged) | execute-phase's block owning continuation (two authorities over the same fact), rejected | unit-only |
+| D8 | 2026-12-02 | decision | (plan delta — the docs-generate slug collision found at plan time) | Decide for me (lane: findings never widen scope) | `docs-generate` emit on this tree rewrote the 758 Worklist row's hand-owned summary and inherited its PR into the consolidated units index (reverted; repro in upstream issue) | **filed upstream as #790; #766 declares blocked-by #790 and does not fix the emitter in-scope**; this unit's release settle uses `runner roadmap rowUpsert` (NN-keyed, collision-free), and the projection reconcile-at-close reads the same fix | fixing `docs-generate` inside #766 (scope growth — the guardrail forbids it), rejected | unit-only |
+
+## Assumptions
+
+| id | date | assumption | why cheap |
+|---|---|---|---|
+| A1 | 2026-12-02 | the loop runs inside one conversation/invocation — no daemon, no cross-session re-entry; each re-sense is a fresh spawnSync of the same driver over disk state | singled out by D2/D4; a persistent daemon would be a different architecture and nothing in #758 names one |
+
+## Plan delta — where were we
+
+Nothing else: the swept delta claims settled at tier 0 (sources.md `CLAIM-*`
+rows), and the retirement sweep (P4) already has its before-count pinned in
+CLAIM-005.
