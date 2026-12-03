@@ -1,0 +1,10 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "801-delta-corpus-pins",
+  "event": "fold",
+  "before": "f26094b28",
+  "after": "0c636c17f",
+  "counts": { "findings": 0, "reviewMarks": 0 },
+  "rowDigests": [],
+  "rationale": "The declaration of the review event, split from the event it declares so the measurement range carries both commits: 0c636c17f is the carrier's own second data point (the six open findings above, and the ordinal rename the check's own rule forced) and it moves neither counter. Splitting the declaration from the event is what the carrier's range rule requires when the event lands in a commit the measurement cannot reach; the reach fix is F5/F1's sibling and is parked with the rest."
+}
