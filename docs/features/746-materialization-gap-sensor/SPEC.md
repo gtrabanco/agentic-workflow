@@ -3,7 +3,7 @@
 # (type) and to the requirement count (scope).
 # type: feature | fix | docs | chore
 # scope: trivial | xs | small | standard | medium | large | xlarge
-ac-hash: 6f38dc95a8e4165ae8490cefc35fbf538f428629c1a8d4118231254d3c50c7b3
+ac-hash: 967984b322c569e600d1585078b4533b5c0bd2489d73222e1851d888c3f5a602
 
 type: feature
 scope: small
