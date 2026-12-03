@@ -80,8 +80,11 @@ implements `S6`, not a re-derivation of it.
 | `scripts/local-gate.mjs`'s `docs-generated-projection` step | unchanged — it runs `docs-generate --check`, which now reads the fixed key | the pre-push hook, CI |
 
 Sweep at cut: `rg -n 'statusBySlug|bySlug|slugOf' packages scripts skills` names
-exactly the one module and its sibling suite; `rg -n 'cells\[1\]|slugOfRow'` names
-the same module only. No second reader of the emitter's slug key exists — the
+this module and its sibling suite, plus an unrelated local `bySlug` unit finder in
+`runner/sensors/workflow-status.mjs` that reads its own units, never this emitter's
+key; `rg -n 'cells\[1\]|slugOfRow'` matched this module's slug-keyed row matcher at
+cut and matches nothing in it at head — the row matcher is
+`nnOf(tableCells(line)[0])`. No second reader of the emitter's slug key exists — the
 crate's typed writer (`edit/Roadmap.mjs`) already keys by NN, and the other
 slug-keyed row lookups (`residual-classify/index.mjs:302`,
 `runner/ceremony/unit.mjs:147`) read their own tables, not this emitter's map, so
@@ -121,8 +124,10 @@ service, so each row is answered from the request and `n/a` is legal.
 Nothing is retired, with one computed reason: the unit is **strictly additive**
 apart from replacing two private helpers in one module. `statusBySlug` becomes
 `statusByNn` and is not exported, so no consumer outside the module can observe
-the rename — `rg -n 'statusBySlug' packages scripts skills docs` matches the
-module and this unit doc only, and the doc line is this paragraph. The
+the rename — `rg -n 'statusBySlug' packages scripts skills docs` matches this
+unit's own carrier only (this SPEC's S5 quote, rename narrative, sweep line and
+cut-time PE row, plus its `external-verify.md` receipt): no code surface and no
+sibling doc names the removed helper. The
 `retention-declaration` block the template ships is not copied: the unit writes
 no `TASKS.md`/`PLAN.md`/`progress.md` carrier, so the matrix has nothing to
 trim.
@@ -257,7 +262,7 @@ none
 - P5 — the `## Fixes` row through `roadmap fixrow` and the re-emitted projection (validator: `bun scripts/docs-generate.mjs --check` exits 0)
   (Implements: S6)
   - Relevant files: docs/ROADMAP.md, docs/generated/units.md, docs/generated/code.md, .changeset/790-docs-generate-slug-collision.md
-- P6 — verification: every obligation validator run in the foreground and the gate run (validator: `bun scripts/local-gate.mjs` exits 0)
+- P6 — verification: every obligation validator run in the foreground and the gate run (validator: `bun scripts/local-gate.mjs --no-bail` reports exactly one red step, `crate-suite-bun`, its nine `doc.*` cases byte-identical at the base export — O9's shape; the full gate cannot exit 0 over another unit's base-red set)
   (Implements: S1, S2, S3, S4, S5, S6, S7)
 
 ### Planning evidence
@@ -445,6 +450,35 @@ commits, so the lane re-derives nothing.
   `schema-node-compat` exit 0 (969 pass / 0 fail), `pi-node-compat` exit 1 with
   the six `embed-profile-default-on` cases of E8, `pi-compat-guard` exit 0 (both
   peer legs `tsc --noEmit` clean).
+- **D5** — 2026-12-03, correction batch against the `EXTERNAL VERIFY` receipt
+  (`external-verify.md`, verdict `NEEDS-DECISION`), one batch per the owner's
+  "triage and fix those that deserve to fix": B1's two sibling citations and this
+  doc's Retirements sweep claim corrected to the actual `rg` match set, A1's
+  cut-sweep claims reworded to what the commands actually name, A3's P6 validator
+  amended to the `--no-bail` shape that ran (G1/G2 — the full gate never exited 0
+  over the base-red set), A4's dropped irregular-row pass-through qualifier
+  restored in the sync comment, and E8's pi split superseded by E11's errata. A5
+  and A6 stand dispositioned in `## Known pre-existing issues` — pre-existing at
+  base and outside this unit's boundary (its Non-goals), not repaired here. No
+  behaviour changed; O1–O9 stand on their re-run validators (E12).
+- **E11** — 2026-12-03, errata to E8: the pi split did not re-run as recorded — at
+  the same SHAs both runtimes answer `embed-profile-default-on.test.mjs` 22 pass /
+  5 fail and `embed-profile-e2e.test.mjs` 2 pass / 1 fail, with byte-identical
+  failing names on the base export and on the head; the six-case total and the
+  base-identical red set hold. Observed by the external verify of 2026-12-03 (A2).
+- **E12** — 2026-12-03, the correction batch's foreground recheck (D5, limited to
+  the blocker and the touched rows): `bun test scripts/docs-generate.test.mjs` ·
+  exit 0 · 36 pass / 0 fail; `bun scripts/docs-generate.mjs --check` · exit 0 ·
+  `Files: 3 checked · 0 missing · 0 stale · 0 orphaned` · `verdict: PASS`;
+  `bun scripts/docs-generate.mjs --dry-run` · exit 0 · `Roadmap: docs/ROADMAP.md —
+  in sync` · `verdict: PASS`, `git status` free of writes; `bun test
+  scripts/pre-execution-quality.test.mjs` · exit 0 · 2 pass / 1 skip; `bun
+  scripts/check-skill-context.mjs --documents` · exit 0 · `PASS context documents:
+  8 budgeted documents`; the B1 reproducer `rg -n 'statusBySlug' packages scripts
+  skills docs` · matches only this unit's own two carriers — no code surface, no
+  sibling doc; O6's differential re-run · base module vs head module on identical
+  copies of the post-batch tree · stdout, stderr and `diff -r docs` all empty,
+  both exit 0.
 
 ## Next
 

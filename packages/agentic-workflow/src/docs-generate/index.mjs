@@ -492,7 +492,10 @@ function syncTable(lines, bounds, units, kind) {
   // summary cells are never the key: a stem is shared by design between a
   // decision unit and the follow-up it spawned, so a stem-keyed map collapses
   // the two onto one row and hands the earlier unit's hand-owned summary — and
-  // its PR, through the units page's status cell — to the later one.
+  // its PR, through the units page's status cell — to the later one. Row shape
+  // is untouched by the re-keying: a cell count the sync never tries to
+  // normalize — a hand row whose summary carries unescaped pipes — still passes
+  // through verbatim below.
   const nnOfRow = (line) => {
     const nn = nnOf(tableCells(line)[0]);
     return nn === "" ? null : nn;
