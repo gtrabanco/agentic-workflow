@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/docs-generate.mjs obligations=contract,distribution-contract
+// test-obligation: protects=scripts/docs-generate.mjs obligations=contract,distribution-contract,boundary,failure-path
 
 /**
  * docs-generate.test.mjs — the generator's frozen corpus (issue #396).
@@ -20,9 +20,14 @@
  *   overrides the summary cell, fix rows are never appended (the Fixes lifecycle
  *   removes rows after merge), and a stale table is named and exits 1
  *   the correction batch pins the receipt's reproducers: a fix row's
- *   `roadmap_summary:` reaches its Notes cell (fix-kind slug column), the check
+ *   `roadmap_summary:` reaches its Notes cell (fix-kind number column), the check
  *   line reports drift as `stale` and never as a write, and fix overrides
  *   survive a run appending six feature rows (per-kind scan offsets)
+ *   a shared bare stem never collapses two units (fix #790): rows resolve by the
+ *   NN column the tables carry, so a decision unit and its follow-up unit get
+ *   two rows, the hand-owned summary survives, the consolidated index carries
+ *   each unit's own status, and the collision is drift rather than a silently
+ *   corrupted fixed point
  *   a page whose source unit is gone is deleted, and nothing authored is touched
  *   the tree covers both halves: the delivered features and the code surface
  *   the live repository is drift-free, so the root gate can call the check
@@ -552,7 +557,7 @@ test("roadmap: a hand row whose summary carries unescaped pipes is seen, never d
   try {
     assert.equal(run(root).status, 0);
     const roadmap = fs.readFileSync(path.join(root, "docs", "ROADMAP.md"), "utf8");
-    assert.equal((roadmap.match(/\| 01 \|/g) ?? []).length, 1, "the irregular row is matched by its slug cell, not its cell count");
+    assert.equal((roadmap.match(/\| 01 \|/g) ?? []).length, 1, "the irregular row is matched by its NN cell, not its cell count");
     assert.match(roadmap, /\| 01 \| shipped \| done \| — \| a \| b \| c \|/, "the irregular row passes through verbatim");
   } finally {
     cleanup(root);
@@ -686,6 +691,173 @@ test("check: a stale roadmap table is named and exits 1, and regenerating repair
     assert.match(check.stdout, /^docs\/ROADMAP\.md: stale$/m);
     assert.equal(run(root).status, 0);
     assert.equal(run(root, "--check").status, 0, "the regenerated table is in sync again");
+  } finally {
+    cleanup(root);
+  }
+});
+
+// ── fix #790 — a shared bare stem never collapses two units ─────────────
+//
+// #790's reproducer, frozen: `slugOf` strips the numeric prefix, so two folders
+// of the same kind that share a stem share one map key — the later one wins, the
+// earlier row's hand-owned summary is rewritten, its row stops being touched, and
+// the consolidated index hands the earlier unit's PR to the open one. The row's
+// identity is the NN column the tables already carry (the crate's typed writer
+// resolves rows the same way), and the cases below pin both directions.
+
+/** The `## Tasks` half a derived feature row reads (P-line present → `planned`). */
+const FEATURE_SPEC_TASKS = "## Tasks\n\n- P1 — land it (validator: `bun test x` exits 0)\n  (Implements: S1)\n";
+
+/** The 758/766 shape: a closed decision unit and the follow-up it spawned. */
+function sharedStemPair({ summary758 = "DECISION: /flow loop semantics — one step per invocation vs. driven sequences per session mode", summary766 = null } = {}) {
+  const frontmatter = (extra) => `---\ntype: feature\nscope: medium\n${extra ?? ""}---\n\n`;
+  const root = fixture({
+    guide: DOCS_SITE(["format: markdown"]),
+    roadmapRows: [`| 758 | \`flow-loop-semantics\` | done · [#767](https://example.test/pull/767) | — | ${summary758} |`],
+  });
+  for (const [dir, extra, oneLine] of [
+    ["758-flow-loop-semantics", `roadmap_summary: ${summary758}\n`, "the decision unit's own line"],
+    ["766-flow-loop-semantics", summary766 === null ? null : `roadmap_summary: ${summary766}\n`, "the follow-up implementation unit"],
+  ]) {
+    const target = path.join(root, "docs", "features", dir);
+    fs.mkdirSync(target, { recursive: true });
+    fs.writeFileSync(
+      path.join(target, "SPEC.md"),
+      `${frontmatter(extra)}# ${dir.slice(0, 3)} — flow-loop-semantics\n\n> One-line: ${oneLine}\n\n${FEATURE_SPEC_TASKS}`,
+    );
+  }
+  return root;
+}
+
+test("roadmap: two folders sharing a bare stem get their own rows — the earlier untouched, the later appended", () => {
+  const root = sharedStemPair({ summary766: "the FOLLOW-UP unit's line" });
+  try {
+    assert.equal(run(root).status, 0);
+    const roadmap = fs.readFileSync(path.join(root, "docs", "ROADMAP.md"), "utf8");
+    assert.match(
+      roadmap,
+      /^\| 758 \| `flow-loop-semantics` \| done · \[#767\]\(https:\/\/example\.test\/pull\/767\) \| — \| DECISION: \/flow loop semantics — one step per invocation vs\. driven sequences per session mode \|$/m,
+      "the earlier unit's hand-owned summary cell survives the later unit's roadmap_summary",
+    );
+    assert.doesNotMatch(roadmap, /^\| 758 \|.*the FOLLOW-UP unit's line/m, "the later unit's line reached the earlier row");
+    assert.equal((roadmap.match(/^\| 766 \|/gm) ?? []).length, 1, "the later folder gains exactly one row");
+    assert.match(
+      roadmap,
+      /^\| 766 \| `flow-loop-semantics` \| planned \| — \| the FOLLOW-UP unit's line \|$/m,
+      "the appended row carries the later unit's own summary and its derived status",
+    );
+    const again = run(root);
+    assert.equal(again.status, 0, again.stderr);
+    assert.equal(fs.readFileSync(path.join(root, "docs", "ROADMAP.md"), "utf8"), roadmap, "the sync stays idempotent under a shared stem");
+  } finally {
+    cleanup(root);
+  }
+});
+
+test("units: a follow-up unit never inherits its decision unit's status through a shared stem", () => {
+  const root = sharedStemPair({ summary766: "the FOLLOW-UP unit's line" });
+  try {
+    assert.equal(run(root).status, 0);
+    const units = fs.readFileSync(path.join(root, "docs", "generated", "units.md"), "utf8");
+    assert.match(
+      units,
+      /^\| 758-flow-loop-semantics \| feature \| done · \[#767\]\(https:\/\/example\.test\/pull\/767\) \|/m,
+      "the decision unit keeps its own merged PR",
+    );
+    assert.match(units, /^\| 766-flow-loop-semantics \| feature \| planned \|/m, "the open unit carries its own status");
+    assert.doesNotMatch(
+      units,
+      /^\| 766-flow-loop-semantics \|[^\n]*done · \[#767\]/m,
+      "the open unit inherited the earlier row's PR — S2 step 4",
+    );
+  } finally {
+    cleanup(root);
+  }
+});
+
+test("check: the same-stem collision is drift, never a silent fixed point", () => {
+  const root = sharedStemPair({ summary766: "the FOLLOW-UP unit's line" });
+  try {
+    const check = run(root, "--check");
+    assert.equal(check.status, 1, check.stdout);
+    assert.match(check.stdout, /^docs\/ROADMAP\.md: stale$/m, "the missing same-stem row is named drift");
+    assert.equal(run(root).status, 0);
+    assert.match(
+      fs.readFileSync(path.join(root, "docs", "ROADMAP.md"), "utf8"),
+      /^\| 766 \| `flow-loop-semantics` \| planned \|/m,
+      "regenerating appends the row the check named",
+    );
+    const clean = run(root, "--check");
+    assert.equal(clean.status, 0, clean.stdout);
+    assert.match(clean.stdout, /^verdict: PASS$/m, "the repaired table is the fixed point");
+  } finally {
+    cleanup(root);
+  }
+});
+
+test("roadmap: row identity is the NN column, never the slug cell", () => {
+  const root = fixture({
+    guide: DOCS_SITE(["format: markdown"]),
+    units: [
+      {
+        dir: "42-renamed-topic",
+        spec: "---\nroadmap_summary: the renamed unit's line\n---\n\n# 42 — renamed-topic\n\n> One-line: fallback line\n",
+      },
+    ],
+    roadmapRows: ["| 42 | `old-topic` | in-progress | — | hand summary |"],
+  });
+  try {
+    assert.equal(run(root).status, 0);
+    const roadmap = fs.readFileSync(path.join(root, "docs", "ROADMAP.md"), "utf8");
+    assert.match(
+      roadmap,
+      /^\| 42 \| `old-topic` \| in-progress \| — \| the renamed unit's line \|$/m,
+      "the row is the unit's own by NN: its hand-owned slug and status cells pass through, its summary cell takes the unit's override",
+    );
+    assert.equal((roadmap.match(/^\| 42 \|/gm) ?? []).length, 1, "the NN is the row's identity — no duplicate row is appended for the renamed folder");
+  } finally {
+    cleanup(root);
+  }
+});
+
+test("roadmap: two fix folders sharing a topic stem keep their own Notes cells", () => {
+  const root = fixture({ guide: DOCS_SITE(["format: markdown"]) });
+  for (const [dir, line] of [
+    ["710-canary-stale-stamp-invocation", "the 710 line"],
+    ["712-canary-stale-stamp-invocation", "the 712 line"],
+  ]) {
+    const target = path.join(root, "docs", "fix", dir);
+    fs.mkdirSync(target, { recursive: true });
+    fs.writeFileSync(
+      path.join(target, "SPEC.md"),
+      `---\nroadmap_summary: ${line}\n---\n\n# fix/${dir.slice(0, 3)} — canary-stale-stamp-invocation\n\n> One-line: fallback line\n`,
+    );
+  }
+  fs.writeFileSync(
+    path.join(root, "docs", "ROADMAP.md"),
+    [
+      "# Roadmap",
+      "",
+      "## Fixes",
+      "",
+      "### Active",
+      "",
+      "| Issue | Topic | Status | Notes |",
+      "|---|---|---|---|",
+      "| [#710](https://example.test/issues/710) | canary-stale-stamp-invocation | in-progress | hand notes for 710 |",
+      "",
+    ].join("\n"),
+  );
+  try {
+    assert.equal(run(root).status, 0);
+    const roadmap = fs.readFileSync(path.join(root, "docs", "ROADMAP.md"), "utf8");
+    assert.match(
+      roadmap,
+      /\| \[#710\]\(https:\/\/example\.test\/issues\/710\) \| canary-stale-stamp-invocation \| in-progress \| the 710 line \|/,
+      "the 710 row takes its own unit's line, never its same-stem sibling's",
+    );
+    assert.doesNotMatch(roadmap, /the 712 line/, "the sibling's line reached the 710 row");
+    assert.doesNotMatch(roadmap, /\[#712\]/, "fix rows are still never appended — the Fixes lifecycle is owner-managed");
   } finally {
     cleanup(root);
   }

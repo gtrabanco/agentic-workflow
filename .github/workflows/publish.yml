@@ -39,21 +39,25 @@ name: Publish packages
 #       order, each idempotent: the exact-version gate skips what the registry
 #       already has. `cut` fires this mode itself; dispatching it again is the
 #       retry path when a publish fails, and it never touches the train.
-#   Launch with mode: cut + channel: canary → publishes ONLY the packages
-#       declared in the accumulated changesets, at a prerelease of the NEXT
-#       train (`<next-train>-canary.<date>.<n>` — the same base the stable
-#       suggestion computes, or the `version` input when given) under the
-#       canary dist-tag. The declared packages are gated on the COMMITTED
-#       tree first; the repo is otherwise untouched (the channel versions and
-#       their in-cut pins are staged for packing, snapshotted, and restored
-#       after); the cut is recorded as a git tag on the STAGED tree and a
-#       GitHub pre-release whose body GitHub generates from the pulls in the
-#       range, so a skills install at that tag cites the crate it shipped
-#       with (issue #679), and the changesets are NOT consumed — only the
-#       stable train consumes them. Canaries are grouped by you — changesets
-#       accumulate until you decide to cut. A canary with NOTHING declared is a
-#       legitimate cut: it publishes nothing, waits for nothing and tags
-#       nothing (run 46754848784 failed exactly that).
+#   Launch with mode: cut + channel: canary → publishes EVERY workspace
+#       package at a prerelease of the NEXT train (`<next-train>-canary.<date>.<n>`
+#       — the same base the stable suggestion computes, or the `version` input
+#       when given) under the canary dist-tag. The cut is a FULL train (owner
+#       decision 2026-12-02, superseding feature 40's AC-08 package filter):
+#       the unified train means the canary dist-tags must never name two
+#       trains at once, so every package carries the same canary version and
+#       its in-cut pins rebind with it — the changesets only rule the bump.
+#       The packages are gated on the COMMITTED tree first; the repo is
+#       otherwise untouched (the channel versions and their in-cut pins are
+#       staged for packing, snapshotted, and restored after); the cut is
+#       recorded as a git tag on the STAGED tree and a GitHub pre-release
+#       whose body GitHub generates from the pulls in the range, so a skills
+#       install at that tag cites the crate it shipped with (issue #679), and
+#       the changesets are NOT consumed — only the stable train consumes
+#       them. Canaries are grouped by you — changesets accumulate until you
+#       decide to cut. A canary with NO intent (no changesets and no forced
+#       version) is a legitimate no-op: it publishes nothing, waits for
+#       nothing and tags nothing (run 46754848784 failed exactly that).
 #
 #   Promotion: the stable suggestion is the base of the highest canary already
 #       cut whenever it sits above the changeset-derived version — so after a
@@ -108,7 +112,7 @@ on:
           - cut
           - publish
       channel:
-        description: "cut: stable applies the train; canary publishes the declared packages under the canary dist-tag"
+        description: "cut: stable applies the train; canary publishes every package (full train) under the canary dist-tag"
         type: choice
         required: true
         default: canary
@@ -194,7 +198,7 @@ jobs:
             echo ""
             echo "Cut with **mode: cut** — \`channel: stable\` applies the train (one commit +"
             echo "tag + stable + release, then the packages publish); \`channel: canary\` publishes the"
-            echo "declared packages under the canary dist-tag without touching the repo or the"
+            echo "every package under the canary dist-tag without touching the repo or the"
             echo "changesets."
             echo ""
             echo "### Stable (latest) suggestion"
@@ -405,7 +409,7 @@ jobs:
       - name: Pin the cut date
         run: echo "CUT_DATE=$(date -u +%F)" >> "$GITHUB_ENV"
 
-      - name: Resolve the declared packages and their channel version
+      - name: Resolve the cut's channel version and its package plan
         env:
           CHANNEL: ${{ inputs.channel }}
           VERSION: ${{ inputs.version }}
@@ -414,7 +418,7 @@ jobs:
           if [ -n "$VERSION" ]; then args+=(--version "$VERSION"); fi
           node scripts/release.mjs publish-plan --channel "$CHANNEL" --date "$CUT_DATE" "${args[@]}" | tee publish-plan.tsv
 
-      - name: Gate the declared packages (never publish red)
+      - name: Gate the cut's packages (never publish red)
         run: |
           set -euo pipefail
           while IFS=$'\t' read -r name dir _version _tag; do
@@ -424,9 +428,9 @@ jobs:
             echo "::endgroup::"
           done < publish-plan.tsv
 
-      # Temp-write the channel versions and the pins pointing at a sibling cut
-      # in the SAME canary (an undeclared sibling keeps its published stable
-      # pin). The next step restores them, so the commit state never moves.
+      # Temp-write the channel versions and rebind the pins with the cut (the
+      # full train carries one version — every local pin moves with it). The
+      # next step restores them, so the commit state never moves.
       - name: Stage the channel versions
         env:
           CHANNEL: ${{ inputs.channel }}
@@ -455,7 +459,7 @@ jobs:
       # publish and the restore; the tag step records that commit.
       - name: Snapshot the published tree for the tag
         run: echo "RELEASE_COMMIT=$(bun scripts/canary-tag.mjs snapshot)" >> "$GITHUB_ENV"
-      # Per declared package: run the exact-version gate (a canary already on
+      # Per package: run the exact-version gate (a canary already on
       # the registry skips) and publish under the channel dist-tag. Lifecycle
       # scripts are OFF: the gate above already ran, and `prepublishOnly` would
       # re-run it against the staged prerelease version. The gate also left the

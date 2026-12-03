@@ -9,8 +9,9 @@
  *   dispatch mode: suggest → read-only plan (stable + canary) to the summary;
  *   dispatch mode: cut + channel: stable → apply the train, one commit, tag,
  *       stable, GitHub Release (never npm publish — the push fires the jobs);
- *   dispatch mode: cut + channel: canary → publish the declared packages at
- *       the canary version under that dist-tag (repo untouched);
+ *   dispatch mode: cut + channel: canary → publish EVERY package at the
+ *       canary version under that dist-tag — a full train (owner decision
+ *       2026-12-02), repo untouched;
  *   push → REMOVED (owner decision 2026-11-03): the workflow runs only on
  *       `workflow_dispatch`, because the push side spent the whole gate chain
  *       to publish nothing whenever the committed version was already on the
@@ -124,7 +125,7 @@ test("the cut hands the changeset intent to its release PR", () => {
   assert.ok(apply < block.indexOf("node scripts/release.mjs apply"), "the changesets are captured before apply consumes them");
 });
 
-test("cut + canary publishes the declared packages at the canary version, gated and tagged", () => {
+test("cut + canary publishes every package at the canary version, gated and tagged (full train, owner decision 2026-12-02)", () => {
   const block = jobBlock(read(PUBLISH), "cut-prerelease");
   assert.match(block, /inputs\.channel == 'canary'/, "the canary channel is the only prerelease route");
   assert.match(block, /release\.mjs publish-stage --channel/);
@@ -145,7 +146,7 @@ test("cut + canary installs the workspace, gates the commit, stages and restores
   const block = jobBlock(read(PUBLISH), "cut-prerelease");
   assert.match(block, /bun install --frozen-lockfile/, "the publish gate needs the real dependency tree");
   assert.match(block, /npm install -g npm@latest/, "Trusted Publishing needs npm >= 11.21 for publish + dist-tag");
-  assert.match(block, /\( cd "packages\/\$dir" && bun run test \)/, "each declared package is gated before staging");
+  assert.match(block, /\( cd "packages\/\$dir" && bun run test \)/, "every package is gated before staging");
   assert.match(block, /release\.mjs publish-stage --channel/);
   assert.match(block, /CUT_DATE=\$\(date -u \+%F\)/, "the cut date is pinned once");
   assert.doesNotMatch(block, /--date "\$\(date/, "plan and stage read the pinned date, never a second clock read");
