@@ -327,6 +327,7 @@ and no other writer touches it.
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
+| F1 | S4 / packages/pi-agentic-workflow/src/extension/workflow-tools.ts:716 | perf-init | WARNING | session | fix-now | fold |
 
 ## Log
 
@@ -520,6 +521,10 @@ injection 8/8, docs-generate --check PASS, changeset lint ok, phase-lint PASS 6/
 fingerprint unchanged, context budget 675 est); the AC-section hash recomputed with
 the crate's own `sectionText` MATCHes the `ac-hash:` frontmatter. Verdict: **PASS**
 (0 material, 1 report-note) — block and receipt in `## Review`.
+- **V1** — 2026-12-03, `packages/pi-agentic-workflow/src/extension/workflow-tools.ts:719-758` · reviewer review-change · HEAD `7e4e431aa3acdb6a39f016f901233e1b763fbd95` · recheck byte-comparison of the two shared sentences across RUNNER_RUN_FALLBACK_DESCRIPTION and RUNNER_RUN_DESCRIPTION (/tmp script, deleted after) · confirmed (report-only: proposal, never persisted as fix-now).
+- **V2** — 2026-12-03, `packages/pi-agentic-workflow/src/extension/workflow-tools.ts:716` · reviewer review-change · HEAD `7e4e431aa…` · recheck cold/warm import timing + static graph walk (/tmp, deleted after): help.mjs import 46–110 ms cold per fresh process (bun 46–82, node 87–110), warm ~0.02 ms; 30 modules reached, 19 `ceremony/*` via `ceremony/index.mjs`, pulled only for the names list; no lazy path · confirmed → **F1** (fix-now).
+- **R1** — 2026-12-03, `/review-change` cycle 1 at `HEAD 7e4e431aa3acdb6a39f016f901233e1b763fbd95` · verdict **REVIEW-FAIL** (F1 fix-now open) · cycle 1 · gate exit 0 (`runner gate-receipt run`, 21/21 steps, manifest `d7aa65fe4a07cfbaeabea7eb920cf89107914686a6a15a510047444853ac6024`; see the E18 line for the re-pin that turned it green) · typed trace posted: `runner review-receipt emit --verdict REVIEW-FAIL --pr 797 --cycle 1 --findings 1` exit 0.
+- **E18** — 2026-12-03, the review's own gate: `runner gate-receipt run` · exit 1 first run (`scripts/findings-corpus.test.mjs` — `findings` 1195 ≠ the pinned 1194, i.e. this review's persisted F1 row counted; the pin's documented maintenance path) · re-pinned to `findings` 1195 / `review-marks` 202 with its provenance comment at `scripts/findings-corpus.test.mjs`, then re-run · **exit 0 · 21/21 steps, manifest `d7aa65fe4a07cf…`** (8m 24s).
 - **E16** — 2026-12-03 13:05 UTC, leg 5, unit phase P5 (release-settle, Implements: S4): the PR opened — **[#797](https://github.com/gtrabanco/agentic-workflow/pull/797)** against `main` (`--head feat/794-runner-mapping-discovery`, body per the repo's fix-PR template carrying `Closes #794`, the E15 owner-approval note and the D5 dated manual live-canary rows); then the roadmap row settled through the crate's typed writer: `roadmap docs/ROADMAP.md rowUpsert` with status `done · [#797](…)` — receipt `pass`, Before `778b00ff` · After `37e643ca`, the summary/depends-on cells carried through unchanged; validator `roadmap-settle --root .` · exit 0 · 309 unit docs checked · 0 skipped · violations 0.
 - **Leg 5** — 2026-12-03, relay leg 5 (the coherence-review leg + the PR leg): the fresh runner performed the final review instead of passing it on — coherence PASS (attempt 1, checks (a)–(d) hold; `## Review`), then opened the PR and closed unit phase P5 (E16). The relay's remaining close-out work is post-PR: the formal review receipt (`/review-change` posts at the PR head) and the merge gate (`/audit-pr`), then the ladder marks the baton `Complete`.
 
@@ -566,9 +571,13 @@ Execution continues as relay legs: leg 5 closed unit phase P5 and the coherence
 review (attempt 1, PASS — see `## Review`): the PR against `main` carries P1–P4,
 `Closes #794`, the node-compat repair's owner-approval (E15, ask `1c64b045`) and
 the D5 dated manual live-canary rows; the roadmap row settled to `done · [#N]`
-through the crate's typed writer. Remaining to the finish line: the formal
-review receipt (`/review-change` posts at the PR head) and the merge gate
-(`/audit-pr`), then the close-out ladder marks the baton `Complete`.
+through the crate's typed writer. The formal review ran post-PR (cycle 1) and
+returned **REVIEW-FAIL** with one fix-now finding (**F1**, perf-init — the
+derivation's module-init import cost, persisted in `## Findings`). Remaining to
+the finish line: `/fold-findings` repairs F1 (lean leaf or lazy derivation; the
+parity suite O1, the families index O3 and the node-compat leg stay green), then
+`/review-change` re-runs on the changed HEAD (attempt 2, posting a receipt), then
+`/audit-pr` is the merge gate, and the close-out ladder marks the baton `Complete`.
 
 Execution runs as Relay legs from the packet `.pi-web/relays/794-runner-mapping-discovery/`
 (owner decision D4). Canary route B (D5): the live-canary rows are dated manual rows
