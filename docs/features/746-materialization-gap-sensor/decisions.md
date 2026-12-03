@@ -27,5 +27,6 @@ D5 | human-owner | form 2026-12-03 (chat Q3) — execution route: **relay legs**
 
 ```text
 path-protection-records@1
+kind | paths | phase | date | authority | justification
 justification | packages/agentic-workflow-schema/test/materialization.test.mjs | P1 | 2026-12-03 | execute-phase | Task P1's delivery: the materialization vocabulary's consumer suite covers the new MATERIALIZATION_CANDIDATE_KINDS export beside the #564 vocabularies it already judges — same suite file, added assertions only, no weakening of a held assertion
 ```

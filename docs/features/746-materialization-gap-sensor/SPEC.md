@@ -1,3 +1,4 @@
+---
 # Uncomment and set the keys the unit needs; until type/scope are set, the readers fall back to the folder
 # (type) and to the requirement count (scope).
 # type: feature | fix | docs | chore
@@ -112,8 +113,7 @@ change diffable: a correction moves one line, everything else stays put.
 The grammar the machine reads (`spec-requirement@1`): one `**S# — title.**` line
 per requirement, followed by a `>` blockquote carrying the requester's words. A
 correction is its own line with its own id (`S1a`) — never a rewrite of the line
-it corrects. -- the dropped consumers: D2's decision is recorded instead;
--- one grammar, one owner (IR11).
+it corrects.
 
 ```text
 spec-requirement@1
@@ -184,13 +184,11 @@ What the change touches beyond its own files:
 
 | Surface or consumer | Wiring this unit delivers | Status |
 |---------------------|--------------------------|--------|
-| `product-audit` dimension run | the new dimension registered in the dimension table, sweep + receipt grammar beside it, routed like every finding | `AUTHOR/PLAN` — lands in the audit-dimensions reference |
-| `finding-route@1` routing | candidate rows hand off through the existing grammar (forge-backed → issue w/ `## Dependencies` + native `blocked-by`; non-forge → docs folder + ROADMAP row) | `AUTHOR/PLAN` |
-| `unit-lane` design step | the emission rule lands in `DESIGN.md` (or records the named `internal` APIs when the skill draft is deferred by the owner) | `AUTHOR/PLAN` |
-| `review-implementation` | the classification note — "integration contract left as prose" is a finding | `AUTHOR/PLAN` |
-| `@gtrabanco/agentic-workflow-schema` | schema mirroring only if a vocabulary extends (same-train rule) | `AUTHOR/PLAN` |
-
-status legend: `AUTHOR/PLAN` — to be resolved at the plan step to a delivery or an explicit `n/a`; the review pass reads each row's resolution.
+| `product-audit` dimension run | the new dimension registered in the dimension table, sweep + receipt grammar beside it, routed like every finding | delivered — `skills/product-audit/references/AUDIT_DIMENSIONS.md`: the `Materialization-gap` dimension row + the `## Materialization-gap sweep (pass-only-if)` block (leg 2) |
+| `finding-route@1` routing | candidate rows hand off through the existing grammar (forge-backed → issue w/ `## Dependencies` + native `blocked-by`; non-forge → docs folder + ROADMAP row) | delivered — the sweep block's `Routes` subsection names the hand-off at both destinations; no second routing grammar (leg 3) |
+| `unit-lane` design step | the emission rule lands in `DESIGN.md` (or records the named `internal` APIs when the skill draft is deferred by the owner) | delivered — `skills/unit-lane/references/DESIGN.md` § decide stage, `## Integration contracts are emitted, not promised (#746)` (leg 4) |
+| `review-implementation` | the classification note — "integration contract left as prose" is a finding | delivered — `skills/review-implementation/references/CLASSIFY.md` § `Integration contract left as prose (#746)` + the decision-table row (leg 5) |
+| `@gtrabanco/agentic-workflow-schema` | schema mirroring only if a vocabulary extends (same-train rule) | delivered — `MATERIALIZATION_CANDIDATE_KINDS` + `MaterializationCandidateKind` export (leg 1), the `normative-surfaces@1` row, and the schema suite's coverage of the set (backed at the leg-9 fold, F2) |
 
 ## Non-functional requirements
 
@@ -310,16 +308,12 @@ kind | shape | what it orders
 link | (Implements: S<n>, S<m>, …) | the requirements this task delivers; metadata, never task text
 ```
 
-requirements, and every criterion is served by ≥1 task, with deviation permitted
-only under an explicit `(skip: <reason>)` marker on the requirement line
-(`phase-lint` refuses a skip without a reason; the explicit-skip path
-suppresses `spec-unlinked` only for a reasoned skip). The
+The
 `citation-closure@1` grammar adds the two cells above the closed set:
 a scaffold task cites its planned consumer on the `(Planned consumer:
 <surface>)` cell, resolved from the unit folder's
 `decisions.md` `residual-promise@1` rows, and a criterion served by no task
 records its skip with the reason specifying exactly why it is out of scope.
--- both cells below.
 
 ```text
 citation-closure@1
@@ -327,9 +321,6 @@ kind | shape | what it orders
 planned-consumer-cell | (Planned consumer: <surface, surface…>) | a scaffold task's citation; the named surfaces resolve against the unit folder's decisions.md residual-promise@1 rows
 requirement-skip-marker | (skip: <reason>) | a criterion served by no task records its skip; the reason must be present
 ```
-
--- (this section keeps the emitted task bullets' metadata cells only, never
--- the restatement; one grammar, one owner — IR11.)
 
 ```text
 skip-check@1
