@@ -240,11 +240,17 @@ The relay addendum is session state, not the step list: pi-web is present, the p
 - **E8** — 2026-12-03, `bun scripts/docs-generate.mjs` · exit 0 · the roadmap's Features table gained row 798 (status `defined`); `docs/generated/units.md` re-issued.
 - **E9** — 2026-12-03, `mem_save(topic_key: unit/798-relay-leg-tier-model/doc, project: agentic-workflow)` · ok (`id 2874`) · the unit-start boundary write mirrored despite the probe's degraded verdict (E3): explicit `project` + `cwd` attribution, no session id surface exposed.
 
-- **P1** — 2026-12-03 16:47, plan step cut: sources.md CLAIM-001…012 + decisions.md D1–D5 (all tier-0 repository answers, `none — no questions`), Tasks P1–P5 with validators and ledgers embedded, `ac-hash` recorded with the crate's own reader (`sectionText`) · <commit pending>
+- **P1** — 2026-12-03 16:47, plan step cut: sources.md CLAIM-001…012 + decisions.md D1–D5 (all tier-0 repository answers, `none — no questions`), Tasks P1–P5 with validators and ledgers embedded, `ac-hash` recorded with the crate's own reader (`sectionText`) · a7c316f8a
+- **E10** — 2026-12-04, `bun packages/agentic-workflow/bin/agentic-workflow.mjs phase-lint docs/features/798-relay-leg-tier-model/SPEC.md` · exit 0 · `P1…P5 Phase-lint: PASS (6/6)` each, `verdict PASS`, fingerprint `938da5b6910f826b982870d27fc91f0529588ca178c5494648e9d6493c91bf4e` (unchanged from the charter).
+- **E11** — 2026-12-04, `runner test-impact --paths packages/agentic-workflow/test/resolve-tiers.test.mjs packages/agentic-workflow/src/passes/resolve.mjs` · exit 0 · `verdict: targeted`, `suites (2): resolve-passes.test.mjs, resolve-tiers.test.mjs`, `symbols: CHEAP_TIER_COMMAND, DEFAULT_REVIEW_COMMAND, PASS_TABLE_CONTRACT_ID, PassesError, resolvePasses`, `tier: rg`, `lsp: available`.
+- **E12** — 2026-12-04, `bun test packages/agentic-workflow/test/resolve-tiers.test.mjs` (the red run, at the suite-only commit) — justifies: the leg tier's observable contract (tier → the routed command's concrete reference, with its `source`) and its required failure path (an absent, `inherit`-valued or malformed route is a `PassesError` naming the JSON path, never a fallback to another route) · exit 1 · `SyntaxError: Export named 'resolveTierReference' not found in module '…/src/passes/resolve.mjs'` · `0 pass 1 fail 1 error` @ 260425b23.
+- **E13** — 2026-12-04, `bun test packages/agentic-workflow/test/resolve-passes.test.mjs` · exit 0 · `21 pass 0 fail` — the chain's existing suite untouched by the red commit.
+
+- **P2** — 2026-12-04, phase P1 executed (red commit): `test/resolve-tiers.test.mjs` landed alone, observed failing on the missing export before any implementation · 260425b23 — next: P2 (green implementation in `src/passes/resolve.mjs`).
 
 ## Next
 
-Phase P1 is the next execution step: `/execute-phase 798-relay-leg-tier-model P1` — but first the Relay seam question (relay legs, or inline) goes to the owner, per the triage addendum's `relay-next` line and RELAY.md §Bootstrap step 3; the packet is created after the answer.
+Phases P1–P5 remain in order: P1 (red suite) is closed at 260425b23; P2 (the exported resolution in `src/passes/resolve.mjs`) is next, then P3 (relay tiers wiring), P4 (RELAY.md §Model routing retirement) and P5 (whole-unit verification). Execution runs as pi-web Relay legs, one phase per leg (decisions.md D6).
 
 ## References
 
