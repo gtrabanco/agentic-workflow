@@ -1,0 +1,6 @@
+## 2026-12-03T00:37:57Z — fix/790-docs-generate-slug-collision — fix/790-docs-generate-slug-collision
+- **Commits:** 12 (`62997a04…5f0f2f3f`)
+- **Files:** 8 files
+- **Summary:** Correction batch against the unit's EXTERNAL VERIFY receipt (verdict NEEDS-DECISION, 1 blocker + 6 advisories): folded B1 (the two sibling PE-009 citations at 500:214 and 269:242 re-pointed to statusByNn at its current home; this unit's Retirements sweep claim rewritten to the actual rg match set), A1 (cut-sweep claims reworded to what the commands name), A3 (P6 validator amended to the --no-bail shape that ran), A4 (sync comment's irregular-row pass-through qualifier restored), A2 superseded additively by the E11 errata; A5/A6 dispositioned in Known pre-existing issues (pre-existing at base, outside the unit's Non-goals). Recheck green: reproducer matches only this unit's carriers, docs-generate suite 36/0, --check PASS, --dry-run PASS no writes, pre-execution-quality 2/1/0, documents budgets PASS, O6 differential empty.
+- **Decisions:** D5: one batch; advisories triaged not blanket-patched — A5/A6 stay recorded rather than widened into other units' surfaces; E8's recorded run corrected only through an appended errata line, never rewritten.
+- **Next:** Owner's delta external verify on the batch head; commits stay local (no push authorized this turn).
