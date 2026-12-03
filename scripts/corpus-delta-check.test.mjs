@@ -45,13 +45,17 @@ import {
   CORPUS_DELTA_CONTRACT,
   COUNTERS,
   EVENTS,
+  checkCorpusDeltas,
+  declaredSum,
   deltaNameFault,
   expectationFrom,
-  declaredSum,
   measureAt,
+  measureRange,
+  ordinalFault,
+  rangeFault,
   readCarrier,
-  verifyDelta,
   validateDelta,
+  verifyDelta,
 } from "./corpus-delta-check.mjs";
 
 const script = path.join(path.dirname(fileURLToPath(import.meta.url)), "corpus-delta-check.mjs");
@@ -268,6 +272,88 @@ test("failure-path: a counted corpus change with no declared delta refuses (the 
   assert.equal(measured.now.reviewMarks, 2);
 });
 
+test("validation: one scan per run — each distinct commit is measured once, the working tree once", () => {
+  const root = fixture();
+  const before = git(root, ["rev-parse", "HEAD"]);
+  write(root, "docs/features/801-fixture/SPEC.md", unitDoc({ unit: "801-fixture", rows: 3, marks: 2 }));
+  const after = commit(root, "feat: the event");
+  writeDelta(root, "20261203-801-fixture-persist-1.json", delta({ before, after, findings: 1, reviewMarks: 1 }));
+  commit(root, "chore: declare the delta");
+
+  const outcome = checkCorpusDeltas({ root, base: before, measure: counting() });
+  assert.equal(outcome.ok, true, JSON.stringify(outcome.failures));
+  // The endpoints of the one declared delta plus the range end — the working
+  // tree is measured once per run, never once per delta: the scan the check
+  // repeats on every push is the cost the compaction threshold is set against.
+  assert.deepEqual(outcome.scans.slice().sort(), [before, after].sort(), "each distinct commit is archived and scanned once");
+  assert.equal(outcome.worktreeScans, 1, "the working tree is read once per run");
+});
+
+test("validation: an off-range shim is refused by both legs of the range rule", () => {
+  // base — before — after is the shape of every honest delta: the event sits
+  // after the integrated base.
+  assert.equal(rangeFault("aaa", "bbb", "ccc", "aaa"), null);
+  // base after before: the declared event is already inside the base, so the
+  // delta double-counts it — the sum refuses, and this leg names the file first.
+  assert.match(rangeFault("aaa", "bbb", "ccc", "bbb"), /already inside the integrated base/);
+  // after outside the push range: the event this delta declares is not here.
+  assert.match(rangeFault("aaa", "bbb", "ccc", "aaa", "bbb"), /off your branch/);
+});
+
+test("grammar: a delta named outside its own unit-and-event ordinal namespace refuses closed", () => {
+  const at = (unit, event, ordinal) => ({ unit, event, ordinal });
+  // The ordinal is the position within the unit's own event kind, so a second
+  // unit's first event never renumbers this one.
+  assert.equal(ordinalFault([at("801-fixture", "persist", 1), at("802-other", "persist", 1)]), null);
+  assert.equal(ordinalFault([at("801-fixture", "persist", 1), at("801-fixture", "persist", 2)]), null);
+  assert.match(ordinalFault([at("801-fixture", "persist", 2)]), /missing the ordinal 1/);
+  assert.match(ordinalFault([at("801-fixture", "persist", 1), at("801-fixture", "persist", 3)]), /missing the ordinal 2/);
+  assert.match(ordinalFault([at("801-fixture", "persist", 1), at("801-fixture", "persist", 1)]), /duplicate/);
+});
+
+test("failure-path: a carrier the walk cannot read refuses closed instead of escaping", () => {
+  const root = fixture();
+  write(root, path.join(CARRIER, "base.json"), "{ not json");
+  const brokenBase = readCarrier(root);
+  assert.equal(brokenBase.base, null);
+  assert.ok(brokenBase.failures.some((line) => /base\.json: not JSON/.test(line)), brokenBase.failures.join("\n"));
+
+  const second = fixture();
+  write(second, path.join(CARRIER, "deltas", "20261203-801-fixture-persist-1.json"), "{ not json");
+  const brokenDelta = readCarrier(second);
+  assert.deepEqual(brokenDelta.deltas, []);
+  assert.match(brokenDelta.failures.join("\n"), /20261203-801-fixture-persist-1\.json: not JSON/);
+
+  const run = spawnSync(process.execPath, [script, "--check"], { cwd: root, encoding: "utf8" });
+  assert.equal(run.status, 1, "a malformed base fails the check closed");
+  assert.match(run.stdout, /CORPUS DELTA REJECTION — /);
+  assert.equal(run.stderr, "", "the refusal is a verdict line on stdout, never a stack trace");
+});
+
+test("contract: a delta directory out of tree is refused, never silently satisfied", () => {
+  const root = fixture();
+  const before = git(root, ["rev-parse", "HEAD"]);
+  write(root, "docs/features/801-fixture/SPEC.md", unitDoc({ unit: "801-fixture", rows: 3, marks: 2 }));
+  const after = commit(root, "feat: the event");
+  const outside = tempTree();
+  write(outside, "20261203-801-fixture-persist-1.json", JSON.stringify(delta({ before, after, findings: 1, reviewMarks: 1 })));
+  const deltasDir = path.join(root, CARRIER, "deltas");
+  fs.rmdirSync(deltasDir);
+  fs.symlinkSync(outside, deltasDir);
+  commit(root, "chore: link a delta dir outside the tree");
+
+  const outcome = checkCorpusDeltas({ root, base: before, measure: counting() });
+  assert.equal(outcome.ok, false, "a symlinked carrier never satisfies the pin");
+  assert.match(outcome.failures.join("\n"), /symbolic link|outside the tree|is not the carrier/);
+});
+
+test("contract: a binary file dropped in the carrier is refused, never read", () => {
+  const root = fixture();
+  fs.writeFileSync(path.join(root, CARRIER, "deltas", "20261203-801-fixture-persist-1.json"), Buffer.from([0x7b, 0x00, 0x7d]));
+  const carrier = readCarrier(root);
+  assert.match(carrier.failures.join("\n"), /20261203-801-fixture-persist-1\.json/);
+});
+
 test("check: a declared delta that the tree confirms passes, and the same tree without it fails", () => {
   const root = fixture();
   const before = git(root, ["rev-parse", "HEAD"]);
@@ -297,4 +383,25 @@ test("check: the real tree passes at HEAD and its carrier is the declared one", 
 
 function run(root, args) {
   return spawnSync(process.execPath, [script, ...args], { cwd: root, encoding: "utf8" });
+}
+
+/** A measurement seam that records what the check asked for, so the scan count
+ *  is asserted instead of inferred from wall-clock time. */
+function counting() {
+  const scans = [];
+  let worktree = 0;
+  return {
+    scans,
+    get worktreeScans() {
+      return worktree;
+    },
+    measureCommit(dir, sha) {
+      scans.push(sha);
+      return measureRange(dir, sha, sha).at.after;
+    },
+    measureWorktree(dir) {
+      worktree++;
+      return measureRange(dir, "HEAD", "HEAD").now;
+    },
+  };
 }
