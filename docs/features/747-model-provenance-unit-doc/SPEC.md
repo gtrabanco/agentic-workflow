@@ -1,0 +1,321 @@
+---
+type: feature
+scope: small
+# ac-hash: <sha256 of the ## Acceptance criteria section — the design step writes it>
+# roadmap_summary: <one line shown in the roadmap's Summary/Notes cell; unset falls back to the One-line>
+---
+
+# 747 — model-provenance-unit-doc
+
+> One-line: every unit doc records *who thought it* — `created_by` (tool/model/effort) as schema-owned frontmatter, stamped by the lane at draft, aggregated by the doctor bundle and the journal.
+
+```text
+doc-provenance@1
+written_by: agentic-workflow@5.0.1
+schema: @gtrabanco/agentic-workflow-schema@5.0.1
+format: unit-doc@2
+grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+```
+
+```text
+retention-declaration@1
+path | disposition
+TASKS.md | trimmable · legacy carrier
+PLAN.md | trimmable
+progress.md | trimmable · legacy carrier
+ACCEPTANCE.md | trimmable · legacy carrier
+testing.md | trimmable
+CHECKLIST.md | trimmable
+BRIEF.md | trimmable
+pr-body.md | trimmable
+external-verify.md | trimmable
+review-findings.md | trimmable
+planning-findings.md | trimmable
+SPEC.md | kept
+decisions.md | kept
+known-issues.md | kept
+planning-obligations.md | kept
+planning-evidence.md | kept
+architecture-notes.md | kept
+sources.md | kept
+research.md | kept
+```
+
+## Specs
+
+**S1 — thinking provenance stamped with document provenance.**
+> every unit doc records *who thought it* with the same normality the doc already records *what it is*:
+>
+> ```text
+> created_by: {"tool": "pi", "model": {"name": "…", "version": "…"}, "reasoning_effort": "…"}
+> ```
+>
+> Consumers: `aw-doctor`/`agentic-workflow-doctor` aggregates, the headless journal, and any later cost/quality study — today a unit doc cannot answer "was the thin SPEC the model or the effort?" without re-mining session transcripts.
+
+**S2 — the field decision lands in the schema package.**
+> Field decision at design: a `created_by` addition to `doc-provenance@1` vs a sibling block — owner: `packages/agentic-workflow-schema/src/doc-provenance.ts`; **same-PR mirroring rule applies either way** (types + `schema json` + train bump via the release stamp, never a hand bump).
+
+**S3 — the templates carry it and the lane writes it at draft.**
+> Template landing: `template/docs/features/_TEMPLATE/SPEC.md` + `template/docs/fix/_TEMPLATE/SPEC.md` frontmatter (mirroring this repo's two unit-doc templates); the lane writes it when the unit doc is drafted (unit-lane, not a new skill row).
+
+**S4 — consumers read it without breaking.**
+> Aggregate read: the schema envelope's doc-provenance decode unchanged (strict parsing never breaks on the added keys); `agentic-workflow-doctor`'s bundle gets the field; journal entries pass it through where the entry grammar already carries unit ids.
+
+**S5 — the normative surfaces follow the field.**
+> Docs + budgets re-pin + `normative-surfaces@1` rows (doc-provenance family) + `.changeset/`.
+
+## Impact
+
+What the change touches beyond its own files:
+
+- **Schema train bump**: adding the field under `packages/agentic-workflow-schema/src/doc-provenance.ts` mirrors into `envelope`/schema JSON projections and the rendered `CHANGELOG.md` `package-versions` facts; the version-parity gate and the probe (`probe-sha256-paths`) digest set move with it — every consumer of `doc-provenance@1` reads the train from the same surface.
+- **Template consumers**: #744 grows the same templates with other fields this train (soft order, textual reconciliation); the scaffold-parity tests (`scripts/structural-sibling-pins.test.mjs`, scaffold shape tests) read the template pair, so both copies (`template/` and this repo's `docs/` mirrors) must move together.
+- **Consumer behavior promise**: strict parsing never breaks on the added keys — an old unit doc with no `created_by` degrades explicitly, exactly like today's unset `type`/`scope` keys. Nothing live breaks; the doctor/journal simply report the field when present.
+- **Skill prose**: `unit-lane` (and its references) names the stamp duty at draft; STEPS/SKILL wording must cite the schema surface, never restate field shapes (IR11).
+
+## Surfaces
+
+- `packages/agentic-workflow-schema`
+- `template`
+- `skills/unit-lane`
+- `skills/unit-lane/references`
+- `docs`
+
+## Integration surfaces
+
+| Surface or consumer | Wiring this unit delivers | Status |
+|---------------------|--------------------------|--------|
+| `@gtrabanco/agentic-workflow-schema` doc-provenance decode | publishes `created_by` in types + schema JSON; strict parsing passes on added keys, absent keys degrade | pending at plan |
+| `agentic-workflow-doctor` bundle | the bundle renders the field for every unit doc it reads | pending at plan |
+| headless journal pass-through | journal entries carry the field where the entry grammar already carries unit ids | pending at plan |
+| `docs/pre-spec` elicitor/implementer families | the field's values cross-check the pre-spec's same-family declaration | pending at plan |
+
+## Non-functional requirements
+
+> **Enforcement — human review:** the unit's review pass reads each row's resolution; a row resolved to neither a delivery nor an `n/a` is the review's finding.
+
+| Requirement | Applies to | Status |
+|-------------|-----------|--------|
+| a11y | n/a — no UI or rendering surface in this unit | n/a |
+| security-by-default | every surface | values are data, never prose; no provider name privileged (issue non-negotiable 3+4); no secrets in committed artifacts (IR13) |
+| error states | schema decode + doctor/journal consumers | absent field = the documented explicit degrade; never a parse failure (issue non-negotiable 2) |
+| observability | the field itself is observability data | delivered by S1 |
+| i18n-and-copy | every committed doc/template | English-only (IR9); the field is machine data, not an AI signature in code |
+
+## Retirements
+
+Strictly additive — no surface, token, helper or narrative is removed. Nothing
+can be retired: `created_by` joins `doc-provenance@1` (or sits beside it) as a new
+key, and today's fallback (`type`/`scope` unset → documented degrade) stays.
+The computed surface inventory is recorded at plan time with
+`runner residual-classify --inventory --base <rev>`.
+
+## Non-goals
+
+- **No retro-fill**: existing unit docs keep whatever they have; the field starts at merge.
+- No cost-metering, no token accounting, no provider APIs — provenance only.
+- No change to `doc-provenance-grammar-family-vocabulary` behavior for consumers that don't write the field yet (absent = degraded explicitly like today's unset keys, never a hard fail on legacy docs).
+- Findings discovered during implementation never expand scope.
+
+## Risk tier
+
+```text
+risk-tier-verdict@1
+{
+  "contract": "risk-tier-verdict@1",
+  "tier": "standard",
+  "reason": "3 path(s) carry executable content: packages/agentic-workflow-schema/dist/doc-provenance.schema.json, packages/agentic-workflow-schema/src/doc-provenance.ts, skills/unit-lane/references",
+  "reason_kind": "executable-content",
+  "task_size": {
+    "understood": true,
+    "contained_risk": "contained",
+    "resumable_from_diff": true,
+    "ceremony": "unit-doc",
+    "verification": "gates"
+  },
+  "signals": [],
+  "paths": {
+    "changed": [
+      "packages/agentic-workflow-schema/src/doc-provenance.ts",
+      "packages/agentic-workflow-schema/dist/doc-provenance.schema.json",
+      "template/docs/features/_TEMPLATE/SPEC.md",
+      "template/docs/fix/_TEMPLATE/SPEC.md",
+      "skills/unit-lane/SKILL.md",
+      "skills/unit-lane/references",
+      "docs/features/_TEMPLATE/SPEC.md",
+      "docs/fix/_TEMPLATE/SPEC.md",
+      "docs/ROADMAP.md"
+    ],
+    "escalating": [
+      "packages/agentic-workflow-schema/dist/doc-provenance.schema.json",
+      "packages/agentic-workflow-schema/src/doc-provenance.ts",
+      "skills/unit-lane/references"
+    ],
+    "inert": [
+      "docs/ROADMAP.md",
+      "docs/features/_TEMPLATE/SPEC.md",
+      "docs/fix/_TEMPLATE/SPEC.md",
+      "skills/unit-lane/SKILL.md",
+      "template/docs/features/_TEMPLATE/SPEC.md",
+      "template/docs/fix/_TEMPLATE/SPEC.md"
+    ]
+  }
+}
+```
+
+- **Tier** — `standard` (classified 2026-12-03 over the issue's surface scope; the branch carries no unit diff yet) · **Task Size** — verdict.task_size: understood + contained + resumable
+- **Named high-risk item** — none — not a high-tier unit
+
+## Future
+
+none — the request defers nothing; the #743/#744 soft order is an in-scope
+dependency note, not a deferred idea.
+
+## Future cost
+
+| Standing obligation | Who it binds |
+|---------------------|--------------|
+| Every unit doc drafted from merge carries `created_by` at draft time | the lane (`unit-lane`), whenever it creates a unit doc |
+| The doctor bundle keeps rendering the field for every unit doc it reads | `agentic-workflow-doctor` maintainers |
+| Any schema train bump keeps the field mirrored (types + json + stamp) — never a hand bump | every unit touching `packages/agentic-workflow-schema` |
+
+## Applicable tests
+
+n/a — no tests step for this unit (triage: `tests n/a` — the schema package's
+own suites and the root gate gate the implement and evidence steps instead).
+
+## Known pre-existing issues
+
+- schema package version reads `5.0.1` while the installed canary channel is
+  `5.1.0-canary.20261202.1` — publish-channel identity, not a version drift —
+  does-not-affect this unit (the stamp and the bump rules read the in-tree train).
+
+## Tasks
+
+Pending — the plan step writes the P-tasks and their validators here.
+
+### Planning evidence
+
+Pending — cut at plan time (embedded here if XS/S; else the unit folder's
+`planning-evidence.md` carries the ledger).
+
+### Obligations
+
+Pending — cut at plan time (embedded here if XS/S; else the unit folder's
+`planning-obligations.md` carries the ledger).
+
+## Triaged steps
+
+> Run: `runner unit-route --triage 747` · 2026-12-03 · raw output below, verbatim.
+
+```text
+TRIAGE — 747 (feature)
+Steps: research, design, plan, implement, evidence, review, docs
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, evidence: strong, review: strong, docs: cheap
+Skipped: tests: tests n/a, release: small scope
+Budget: strong
+relay: bootstrap-needed — no packet at .pi-web/relays/747-model-provenance-unit-doc
+relay-seam: ask (relay.seam; absent = ask) — the question stays open
+relay-next: create .pi-web/relays/747-model-provenance-unit-doc/ (charter → docs/features/747-model-provenance-unit-doc/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 747-model-provenance-unit-doc P1` · STOP for the answer · on "relay" set `State: Active` in .pi-web/relays/747-model-provenance-unit-doc/status.md then dispatch_relay(packet: ".pi-web/relays/747-model-provenance-unit-doc", leg: "1") as the final action · legs: 2 = 1 phases + 1 coherence review
+```
+
+## Findings
+
+| id | S# / file:line | axis | severity | impact | class | route |
+|---|---|---|---|---|---|---|
+
+severity ladder meanings owned by `skills/review-implementation/references/CLASSIFY.md`
+(§Severity ladder); `findings-table@1`'s full grammar lives in
+`docs/features/_TEMPLATE/SPEC.md` — this doc carries its collapsed OPEN rows only:
+
+```text
+findings-table@1
+column | shape | what it holds
+id | F<n> | the stable finding id a fold and a log line cite
+target | S<n> · <file>:<line> | the requirement or the location the finding names
+axis | <axis> | the review axis that found it
+severity | BLOCKER \| CRITICAL \| WARNING \| SUGGESTION | the published ladder
+impact | blocking \| docs-only \| report-only | the finding's behavioural reach
+route | fold \| replan-in-unit \| decision-required \| product owner — … \| <free prose> | where the row goes
+```
+
+## Log
+
+- **L1** — 2026-12-03, the request, verbatim (forge issue [#747](https://github.com/gtrabanco/agentic-workflow/issues/747), OPEN):
+  ````
+  ## Goal
+
+  **Model provenance in the unit doc**: every unit doc records *who thought it* with the same normality the doc already records *what it is*:
+
+  ```text
+  created_by: {"tool": "pi", "model": {"name": "…", "version": "…"}, "reasoning_effort": "…"}
+  ```
+
+  Consumers: `aw-doctor`/`agentic-workflow-doctor` aggregates, the headless journal, and any later cost/quality study — today a unit doc cannot answer "was the thin SPEC the model or the effort?" without re-mining session transcripts.
+
+  ## Context (verified, 2026-11-27)
+
+  - **The gap is real and asymmetric with what we already prove**: `doc-provenance@1` (the unit-doc block) stamps the *document format* provenance — `written_by: agentic-workflow@<train>`, schema version, grammars — perfectly (verified in `docs/features/_TEMPLATE/SPEC.md`). Nothing stamps the **thinking** provenance: which tool, which model, which reasoning effort produced the design/plan. Codely's `create-plan` (verified upstream, `.agents/skills/create-plan/SKILL.md`) ships exactly this frontmatter (`created_by: {tool, model.name, model.version, reasoning_effort}`, ISO 8601) — the field set is externally validated; the landing here must be ours.
+  - Downstream consumers are already waiting: `agentic-workflow-doctor` (whose triage rubric reads unit docs) and the journal's headless action both reason "why did this ceremony fail" without the model field; the skill-frontmatter precedent (`metadata`) shows free-string `metadata` can carry these values without a vocabulary explosion. Open question for design: free strings vs two closed vocabularies (`tool`, `reasoning_effort`) — the schema's `must-name` rule decides.
+  - Recoverability today is folklore: model names survive only as prose in session logs and are lost at trim/retention; the unit doc is the durable carrier the retention machinery preserves, so it is the right home.
+
+  ## In scope
+
+  - Field decision at design: a `created_by` addition to `doc-provenance@1` vs a sibling block — owner: `packages/agentic-workflow-schema/src/doc-provenance.ts`; **same-PR mirroring rule applies either way** (types + `schema json` + train bump via the release stamp, never a hand bump).
+  - Template landing: `template/docs/features/_TEMPLATE/SPEC.md` + `template/docs/fix/_TEMPLATE/SPEC.md` frontmatter (mirroring this repo's two unit-doc templates); the lane writes it when the unit doc is drafted (unit-lane, not a new skill row).
+  - Aggregate read: the schema envelope's doc-provenance decode unchanged (strict parsing never breaks on the added keys); `agentic-workflow-doctor`'s bundle gets the field; journal entries pass it through where the entry grammar already carries unit ids.
+  - Docs + budgets re-pin + `normative-surfaces@1` rows (doc-provenance family) + `.changeset/`.
+
+  ## Out of scope
+
+  - **No retro-fill**: existing unit docs keep whatever they have; the field starts at merge.
+  - No cost-metering, no token accounting, no provider APIs — provenance only.
+  - No change to `doc-provenance-grammar-family-vocabulary` behavior for consumers that don't write the field yet (absent = degraded explicitly like today's unset keys, never a hard fail on legacy docs).
+
+  ## Non-negotiables
+
+  1. **One owner**: the schema package publishes the field; the templates and the skill prose cite it; no second copy (IR11, AC15).
+  2. Absent field on an old unit = the documented degrade, exactly like `type`/`scope` fall back today — never a parse failure.
+  3. Values are data, never prose (no "Claude was unsure" free text — that's what `decisions.md` D-rows are for).
+  4. Stack-agnostic: the `tool` value names whatever host ran the session; no provider name is privileged.
+
+  ## Acceptance criteria
+
+  - [ ] A freshly drafted unit doc via the lane carries `created_by` with tool + model + (when the host reports it) reasoning effort; an old unit doc parses with no field and degrades explicitly.
+  - [ ] The schema package's types + published json ship the field in the same train bump; `probe`/`probe-sha256-paths` and package suites green.
+  - [ ] `agentic-workflow-doctor`'s bundle includes the field for every unit doc it reads; `normative-drift` green with the updated rows.
+
+  ## Dependencies
+
+  - **Related, soft order** (no blocker): **#743/#744** — the same templates grow other fields this train; land in any order, reconcile textually. **#740** — configs may become `.json5`, irrelevant to this field's own surface; no dependency.
+
+  ## Surfaces
+
+  - `packages/agentic-workflow-schema`
+  - `template`
+  - `skills/unit-lane`
+  - `skills/unit-lane/references`
+  - `docs`
+  ````
+- **E1** — 2026-12-03, `runner memory probe` · exit 0 · **degraded** — `session-ambiguity · failed:doctor-error · sync_target_closed_space: 20 finding(s) detected.` All other checks ok. Recorded once; the lane keeps working per the memory protocol.
+- **E2** — 2026-12-03, `runner ceremony tier classify --paths <issue surfaces>` · exit 0 · tier `standard`, ceremony `unit-doc`, verification `gates` (verdict pasted in `## Risk tier`).
+- **E3** — 2026-12-03, `runner elicitation check --bank skills/unit-lane/references/ELICITATION.md --spec docs/pre-spec/2026-12-03-747-model-provenance-unit-doc.md` · exit 0 · `ELICITATION CHECK PASS — 5 row(s) · 0 question(s) · feature` (same-family declared: glm5.3-flash both sides, solo-owner degradation recorded in the pre-spec).
+
+## Next
+
+Design step: resolve the schema-ownership decision (S2), then hand off
+`/execute-phase 747-model-provenance-unit-doc P1` inline or as a relay leg — the
+owner is asked at that boundary (triage `relay: bootstrap-needed`).
+
+### Progress
+
+- **P1** — 2026-12-03: unit opened — pre-spec written and elicitation-checked
+  (PASS), unit doc created from template, risk tier + triage run and pasted
+  (steps: research, design, plan, implement, evidence, review, docs) · commit
+  follows this line — next: the design step.
+
+## References
+
+- Forge issue: [#747](https://github.com/gtrabanco/agentic-workflow/issues/747)
+- Pre-spec: `docs/pre-spec/2026-12-03-747-model-provenance-unit-doc.md`
+- Soft-order sibling: `docs/features/744-definition-templates/` (#744, same templates, no blocker)
