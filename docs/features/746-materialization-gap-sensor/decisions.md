@@ -24,3 +24,8 @@ D3 | human-owner | form 2026-12-03 (chat Q1) — the dimension's candidate class
 D4 | human-owner | form 2026-12-03 (chat Q2) — AC1's real-target-run criterion is demonstrated **two ways** (`dryrun-plus-owner` answer): the P7 audit dry-run on this repository's own corpus is the lane-verifiable demonstration (recorded per class in the finding report), and the unit's close-out route records the real-target confirmation as the owner's post-merge external check; the AC's real-target wording is served by the owner's check, and the lane closes on the dry-run evidence today. What was discarded: owner-gated before close (a lane-blocking ask that leaves no evidence in-tree) and the dryrun-only amendment (which would have rewritten the issue's own AC wording — never done without the owner's explicit say-so). scope: unit-only
 D5 | human-owner | form 2026-12-03 (chat Q3) — execution route: **relay legs** (`relay` answer, the triage's named composition). The relay packet arrives at `.pi-web/relays/746-materialization-gap-sensor/` (State: Active in status.md), one leg per phase, the coherence review the last leg, AC-5's fresh-context coherence read owed. What was discarded: inline execute-phase hand-offs (which would have kept the prose-heavy phases in one context but paid no fresh-context coherence read) and any second relay seam re-ask. scope: unit-only
 ```
+
+```text
+path-protection-records@1
+justification | packages/agentic-workflow-schema/test/materialization.test.mjs | P1 | 2026-12-03 | execute-phase | Task P1's delivery: the materialization vocabulary's consumer suite covers the new MATERIALIZATION_CANDIDATE_KINDS export beside the #564 vocabularies it already judges — same suite file, added assertions only, no weakening of a held assertion
+```
