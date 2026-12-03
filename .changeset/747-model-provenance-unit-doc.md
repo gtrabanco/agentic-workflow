@@ -1,6 +1,7 @@
 ---
 "@gtrabanco/agentic-workflow-schema": minor
 "@gtrabanco/agentic-workflow": minor
+"@gtrabanco/pi-agentic-workflow": minor
 ---
 
 feat(747): `created_by` joins `doc-provenance@1` — the unit doc stamps who thought it
