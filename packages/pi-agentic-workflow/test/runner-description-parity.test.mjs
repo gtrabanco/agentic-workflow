@@ -18,6 +18,7 @@
 
 // test-obligation: protects=packages/pi-agentic-workflow/src/extension/workflow-tools.ts obligations=contract,distribution-contract
 
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";

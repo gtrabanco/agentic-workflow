@@ -77,6 +77,15 @@ the plan-stage ask; Q1's answer arrived with the execution hand-off (below).
   as G8; the tasks fingerprint is unchanged (the block sits outside
   `## Tasks`).
 
+## Escape records (path-protection-records@1)
+
+```text
+path-protection-records@1
+kind | paths | phase | date | authority | justification
+justification | packages/pi-agentic-workflow/test/runner-description-parity.test.mjs | P4 | 2026-12-03 | execute-phase | P4's whole-gate node-compat leg exposed a latent defect of the P1 first-cut suite that its bun-only red/green runs could not see: the `test` identifier resolved through bun's ambient global, so `node --test` failed with `test is not defined`. The repair is the canonical `import { test } from "node:test"` the package's 99 sibling suites carry; no assertion moved, weakened or narrowed (IR3 clean — the node leg then runs the same green assertions the bun leg already held). Post-freeze under D6's `freeze-after: P3` because the unit's last test-file edit was scheduled at P3.
+approval | packages/pi-agentic-workflow/test/runner-description-parity.test.mjs | P4 | 2026-12-03 | human-owner | Owner approved 2026-12-03 (ask 1c64b045, option `approve`): the one-line import repair to the unit's own red-first suite is authorized as an execution defect of P1's first cut, not a scope change — the parity assertions are exactly those P1 committed.
+```
+
 ## Owner answers (decide stage, 2026-12-03, newest last)
 - **D4 (hand-off route, owner)** — **relay legs**: the execution phases
   P1–P4 run one per fresh Relay leg from the packet
