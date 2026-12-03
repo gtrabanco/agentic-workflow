@@ -1,0 +1,6 @@
+## 2026-12-03T03:30:49Z — feat/766-flow-loop-semantics — narrative
+- **Commits:** 27 (`c8810c15…6e23bc8c`)
+- **Files:** 29 files
+- **Summary:** Implemented #766 flow-loop-semantics (session-mode-driven auto-continue for /flow), ran 7 relay legs (P1-P6 phases + coherence review), resolved docs-generate slug collision #790 and release canary cut #791, and posted MERGE-READY verdict on PR #793.
+- **Decisions:** option-c: adopted /flow's auto-continue from #758 decision (c - session-mode-driven, not flag-driven) — no new CLI flag enters the driver surface. D8: docs-generate slug collision #790 was declared out-of-scope for #766 and fixed in a sibling fix unit (#790/PR #792), integrated into 766's branch at 7007de8b1. D6: relay legs chosen over inline /execute-phase for P1-P6 — 6 legs (one phase each) + 1 for coherence review. F2 fold: obligations carrier row shape violation repaired at P6 (verified status cell had narrative elaboration instead of closed token, causing relay obligations FAIL).
+- **Next:** Review and merge PR #793 at https://github.com/gtrabanco/agentic-workflow/pull/793 (MERGE-READY posted, review-change:pass current, gate-receipt current+pass, tree clean, all 14/14 gates pass). Next unit after merge: pick from ROADMAP.md or triage a new issue with /triage-issue.
