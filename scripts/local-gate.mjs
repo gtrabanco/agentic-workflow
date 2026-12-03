@@ -251,6 +251,23 @@ export const STEPS = [
     mirrors: "no former remote job — the projection staleness has no remote twin",
   },
   {
+    id: "corpus-delta-check",
+    title: "Declared corpus deltas reproduce and the sum matches the tree (offline)",
+    cwd: ".",
+    argv: [NODE, "scripts/corpus-delta-check.mjs", "--check"],
+    // Not a `tests:` step on purpose: the corpus pin moves with a finding row or
+    // a review mark, and a prose-only push is exactly the push that moves one —
+    // the push hook skips test-bearing steps on an empty impact verdict, so a
+    // declared-delta mismatch would otherwise reach `main` unverified (issue
+    // #799). Its own sibling suite covers the grammar and both refusal paths.
+    tests: false,
+    // Range-bound like push-identity: the undeclared-change rule covers the
+    // interval the push publishes, so the hook hands it the same base the
+    // impact gate read.
+    pushBase: true,
+    mirrors: "no former remote job — the corpus pin is verified by the pre-push offline subset and CI (issue #799)",
+  },
+  {
     id: "skill-context-budgets",
     title: "Skill context budgets (offline)",
     cwd: ".",
@@ -456,7 +473,11 @@ export const DEPS = {
   // journal-carrier-check. Observed red in CI (run 44892151680):
   // ERR_MODULE_NOT_FOUND for the schema package, because the step started
   // before workspace-install linked the workspace on a clean checkout.
-  "docs-generated-projection": ["workspace-install", "schema-build"],  // The budget sweep reads the crate's own module, whose workspace import
+  "docs-generated-projection": ["workspace-install", "schema-build"],
+  // The corpus-delta check imports the findings-corpus module from the crate
+  // and measures historical trees through it — same edges as the readers above
+  // (issue #799).
+  "corpus-delta-check": ["workspace-install", "schema-build"],  // The budget sweep reads the crate's own module, whose workspace import
   // resolves the schema dist — same edge as journal-carrier-check.
   "skill-context-budgets": ["workspace-install", "schema-build"],
   // journal-carrier-check spawns the crate CLI, whose workspace import resolves
