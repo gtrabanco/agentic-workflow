@@ -77,6 +77,34 @@ the plan-stage ask; Q1's answer arrived with the execution hand-off (below).
   as G8; the tasks fingerprint is unchanged (the block sits outside
   `## Tasks`).
 
+## Fold decisions (2026-12-03)
+
+- **D8 — the enumeration is a build-time projection, not a runtime read
+  (scope: unit-only).** Supersedes D3's mechanism; D3's conclusion — the names
+  come from the paired crate's published registry, never a hand-maintained list
+  — stands. F1 showed what D3 could not: reading `HELP_NAMES` by importing
+  `help.mjs` at extension registration pulls ~30 modules (19 `ceremony/*`) into
+  every pi session to learn a list the description needs only when a deferred
+  search runs (43.6–52.8 ms cold under bun, 87–110 ms under node). The read
+  moved to build time: `scripts/runner-subcommands.mjs` imports the pinned
+  crate's `HELP_NAMES` once and writes the committed leaf
+  `src/extension/runner-subcommands.generated.ts`, which `workflow-tools.ts`
+  imports statically (0.8–0.9 ms, no top-level await, no module graph). The
+  committed leaf is why the gate's peer-floor leg still type-checks `src/`
+  alone. Drift is never silent: `test/runner-subcommands.test.mjs` compares the
+  leaf to the live registry (names), to the generator's rendering (bytes) and to
+  a sorted-unique order, and the built extension may not name `runner/help.mjs`.
+  The families-only fallback text is gone with the runtime resolve it existed
+  for — a broken install now degrades where it always did, at the spawn
+  (`runner-unavailable`), not in the retrieval document. Rejected: a source-text
+  parse of `help.mjs` (a hand parser becomes runtime risk where the registry is
+  executable), lazy registration from a `tool_call` handler (the door must be
+  findable by the *first* search, so the cost would only move and a load-order
+  dependency would be added), and a crate-side lazy ceremony import (the crate
+  is not in `## Surfaces`; recorded in `## Future` for its own triage). C1's
+  duplicate preamble folded into the same edit: one description constant, since
+  C1's recorded trigger was the next wording edit of that preamble.
+
 ## Escape records (path-protection-records@1)
 
 ```text

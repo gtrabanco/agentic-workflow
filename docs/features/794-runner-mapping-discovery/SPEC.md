@@ -207,6 +207,14 @@ packages/pi-agentic-workflow,skills/runner-contract`, 2026-12-03):
 
 ## Future
 
+- **open (2026-12-03) — the crate still pays the graph the projection made unnecessary.**
+  `agentic-workflow/src/runner/help.mjs` imports `ceremony/index.mjs` eagerly
+  for the `ceremony` row's `ops`, and the crate's bin imports `help.mjs` for
+  dispatch, so every CLI invocation loads all 19 ceremony modules to answer
+  anything — the same cost F1 removed from pi sessions, still paid per `runner`
+  command. Not this unit's surface (`## Surfaces` names
+  `packages/pi-agentic-workflow` and `skills/runner-contract`); own unit through
+  triage.
 - **open (2026-12-03) — residual delta (a): the symbolic citation's
   runner-contract reference naming.** From the issue, verbatim: "batch-scheduler
   and log-session SKILL.md cite the symbolic form without naming the
@@ -224,8 +232,11 @@ packages/pi-agentic-workflow,skills/runner-contract`, 2026-12-03):
 - The parity test is a standing obligation on every new runner subcommand: a
   subcommand added to `packages/agentic-workflow/src/runner/cli.mjs`'s
   dispatch table lands its name in `agentic_workflow_run`'s description in the
-  same PR or the pi package's suite goes red. Binds every future subcommand
-  author (and the canary cut that ships the pi package).
+  same PR or the pi package's suite goes red. Since the fold, that PR also runs
+  `bun run derive:runner-subcommands` in `packages/pi-agentic-workflow` to
+  regenerate the projected leaf, and the gate's `--check` leg fails while the
+  leaf is stale. Binds every future subcommand author (and the canary cut that
+  ships the pi package).
 - The `runner-mapping@1` wording pin binds every future wording edit to the
   injection test in the same change — unchanged rule, new wording.
 
@@ -235,7 +246,8 @@ The tests this unit will run (triage-decided; the plan step freezes the set):
 
 - packages/pi-agentic-workflow suite (`bun run test` there) — the parity test
   added red-first against the enumerated description, the injection pin
-  flipped with the new wording;
+  flipped with the new wording, and (post-fold) the projection pin
+  `test/runner-subcommands.test.mjs` that binds the leaf to the live registry;
 - project gate (`bun scripts/local-gate.mjs`) — every step, per the charter's
   tests & gate policy;
 - live discovery probes (the S3 matrix) — a package-level assertion where a
@@ -327,7 +339,6 @@ and no other writer touches it.
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
-| F1 | S4 / packages/pi-agentic-workflow/src/extension/workflow-tools.ts:716 | perf-init | WARNING | session | fix-now | fold |
 
 ## Log
 
@@ -527,6 +538,12 @@ the crate's own `sectionText` MATCHes the `ac-hash:` frontmatter. Verdict: **PAS
 - **E18** — 2026-12-03, the review's own gate: `runner gate-receipt run` · exit 1 first run (`scripts/findings-corpus.test.mjs` — `findings` 1195 ≠ the pinned 1194, i.e. this review's persisted F1 row counted; the pin's documented maintenance path) · re-pinned to `findings` 1195 / `review-marks` 202 with its provenance comment at `scripts/findings-corpus.test.mjs`, then re-run · **exit 0 · 21/21 steps, manifest `d7aa65fe4a07cf…`** (8m 24s).
 - **E16** — 2026-12-03 13:05 UTC, leg 5, unit phase P5 (release-settle, Implements: S4): the PR opened — **[#797](https://github.com/gtrabanco/agentic-workflow/pull/797)** against `main` (`--head feat/794-runner-mapping-discovery`, body per the repo's fix-PR template carrying `Closes #794`, the E15 owner-approval note and the D5 dated manual live-canary rows); then the roadmap row settled through the crate's typed writer: `roadmap docs/ROADMAP.md rowUpsert` with status `done · [#797](…)` — receipt `pass`, Before `778b00ff` · After `37e643ca`, the summary/depends-on cells carried through unchanged; validator `roadmap-settle --root .` · exit 0 · 309 unit docs checked · 0 skipped · violations 0.
 - **Leg 5** — 2026-12-03, relay leg 5 (the coherence-review leg + the PR leg): the fresh runner performed the final review instead of passing it on — coherence PASS (attempt 1, checks (a)–(d) hold; `## Review`), then opened the PR and closed unit phase P5 (E16). The relay's remaining close-out work is post-PR: the formal review receipt (`/review-change` posts at the PR head) and the merge gate (`/audit-pr`), then the ladder marks the baton `Complete`.
+- **E19** — 2026-12-03, the fold's red-first commit: `cd packages/pi-agentic-workflow && bun test test/runner-subcommands.test.mjs` · exit 1 · `Cannot find module '../scripts/runner-subcommands.mjs'` — the suite landed alone at `c1f63d8ca`, before either the generator or the leaf existed.
+- **E20** — 2026-12-03, the fold's green head `3b641c172`: `bun run test` in `packages/pi-agentic-workflow` · **1223 pass / 0 fail** (with the ambient `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_{BASE_URL,API_KEY,MODEL}` triple unset — G14's standing gotcha: six embed-profile cases fail only when it is set); `bun run test:node` · 1222 pass / 0 fail / 1 skipped; `bun scripts/runner-subcommands.mjs --check` · exit 0 · `RUNNER-SUBCOMMANDS — pass: 79 names`; the inherited rows re-ran unchanged — `runner-description-parity` 3/3 and `workflow-tools` 26/26, the injection suite untouched by this fold.
+- **F1** — 2026-12-03 · fold 3b641c172 — the door's name source moved off the registry's module graph: `scripts/runner-subcommands.mjs` projects the pinned crate's `HELP_NAMES` into `src/extension/runner-subcommands.generated.ts` and `workflow-tools.ts` imports that leaf statically (no top-level await, no `createRequire` of `help.mjs`); `test/runner-subcommands.test.mjs` pins the projection against the live registry (names, exact bytes, order) and the built extension naming no registry module. The fold also closes C1: the report-only duplicate-preamble note's recorded trigger — "the next wording edit of the shared preamble" — fired here, so one constant carries one preamble.
+- **V3** — 2026-12-03, `packages/pi-agentic-workflow/src/extension/runner-subcommands.generated.ts` · folder leg 6 · HEAD `3b641c172…` · recheck of V2's measurement (/tmp probe, deleted after): the removed read `import(help.mjs)` **43.6–52.8 ms** cold (bun, three runs) against the projected leaf's **0.8–0.9 ms**, and the built `dist/extension/workflow-tools.js` names no `runner/help.mjs` (asserted by the new suite) · **F1 repaired**.
+- **Leg 6** — 2026-12-03, relay leg 6 (the fold leg): F1 repaired red-first (E19 → E20, `V3`), C1 folded with it because its trigger fired, and the crate-side residual the fold exposed recorded in `## Future` (own triage — `packages/agentic-workflow` is not in `## Surfaces`). Gate green at the fold head (G16). Next: the formal review re-runs at this head (cycle 2 of 3, the receipt the close-out needs), then `/audit-pr 797`, then the ladder.
+- **G16** — 2026-12-03, the fold's whole gate: `bun scripts/local-gate.mjs` (ambient `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` unset — G14's gotcha) · **exit 0 · 21 step(s) in 465 s** · run at `3b641c172` with this evidence commit's prose and corpus-pin edits in the working tree (neither carries executable behaviour beyond the pin's own suite, which passes).
 
 ## Review (step: review, cycle 1 — the relay's coherence-review leg)
 
@@ -573,17 +590,15 @@ manual rows, never a defect of the change.
 
 ## Next
 
-Execution continues as relay legs: leg 5 closed unit phase P5 and the coherence
-review (attempt 1, PASS — see `## Review`): the PR against `main` carries P1–P4,
-`Closes #794`, the node-compat repair's owner-approval (E15, ask `1c64b045`) and
-the D5 dated manual live-canary rows; the roadmap row settled to `done · [#N]`
-through the crate's typed writer. The formal review ran post-PR (cycle 1) and
-returned **REVIEW-FAIL** with one fix-now finding (**F1**, perf-init — the
-derivation's module-init import cost, persisted in `## Findings`). Remaining to
-the finish line: `/fold-findings` repairs F1 (lean leaf or lazy derivation; the
-parity suite O1, the families index O3 and the node-compat leg stay green), then
-`/review-change` re-runs on the changed HEAD (attempt 2, posting a receipt), then
-`/audit-pr` is the merge gate, and the close-out ladder marks the baton `Complete`.
+Execution continues as relay legs. The PR (#797) carries P1–P4, `Closes #794`,
+the node-compat repair's owner-approval (E15, ask `1c64b045`) and the D5 dated
+manual live-canary rows; the roadmap row is settled to `done · [#797]`. The
+formal review ran post-PR (cycle 1) and returned **REVIEW-FAIL** on one fix-now
+finding (**F1**, perf-init); leg 6 repaired and folded it (E19/E20, `V3`, `F1`)
+and folded C1 with it. Remaining to the finish line: `/review-change` re-runs at
+this head (attempt 2, posting the receipt the close-out and `/audit-pr` both
+need), then `/audit-pr 797` is the merge gate, then the close-out ladder marks
+the baton `Complete`.
 
 Execution runs as Relay legs from the packet `.pi-web/relays/794-runner-mapping-discovery/`
 (owner decision D4). Canary route B (D5): the live-canary rows are dated manual rows

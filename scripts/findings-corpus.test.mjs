@@ -333,7 +333,15 @@ test("harvest: the real tree yields the counts the planning ledger froze", () =>
   // `reviewMarks` to 202 at this head. `legacyLedgers` 56, `foldAnnotated` 229
   // and the units lower bound hold (re-measured). The exact-equal shape stays;
   // the corpus grew by the genuinely recorded row and mark, never a relaxation.
-  assert.equal(corpus.findings.length, 1195, "every finding row in either carrier is in the corpus");
+  // The 2026-12-03 unit-794 fold re-pin (relay leg 6, same maintenance as the
+  // re-pins above): the fold closed the persisted `F1` row out of the unit's
+  // `## Findings` table into its `## Log` `F1` fold line (a folded row leaves the
+  // table and the `F` line carries the commit), so `findings` drops back to 1194
+  // at this head. `reviewMarks` 202 (no review ran in the fold leg),
+  // `legacyLedgers` 56, `foldAnnotated` 229 and the units lower bound hold
+  // (re-measured). The exact-equal shape stays; nothing was relaxed to make the
+  // suite pass.
+  assert.equal(corpus.findings.length, 1194, "every finding row in either carrier is in the corpus");
   assert.equal(corpus.legacyLedgers, 56);
   assert.equal(corpus.foldAnnotated, 229);
   assert.equal(corpus.reviewMarks, 202);
