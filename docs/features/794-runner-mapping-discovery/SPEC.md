@@ -337,6 +337,7 @@ and no other writer touches it.
 - **G1** — 2026-12-03, `runner phase-lint docs/features/794-runner-mapping-discovery/SPEC.md` · exit 0 · verdict PASS on all five phases (PASS 6/6 each), fingerprint `7dceeb719485ed9b633f4698ea3ef19719b1205c0cd4e7a0e8659291dfc1a974` (two BLOCKED iterations repaired en route: line-broken validator spans and the leftover seed bullets).
 - **E5** — 2026-12-03, `## Acceptance criteria` pinned: frontmatter `ac-hash: 344bfcb54c959fa41081471cab9e7a319e56b107e76b5d97b8272791a0b2d24c` (sha256 of the section via the crate's own `sectionText`).
 - **G2** — 2026-12-03, `runner pre-execution-snapshot build --stage spec --unit 794-runner-mapping-discovery` · exit 0 · digest `bf0fa21a751f2cc1085122df1a05d0eccaabcefa10ac33d1e3bad2273b0a76b8`; then `--stage plan --parent <spec>` · exit 0 · digest `2730a85b5075fb3e6d70d3dbd3d2296eaf61a33fd1d15c9d02aa7f33943bb187`, binding the whole SPEC + `decisions.md` (whole-file selectors; stderr note: no standalone planning-ledger files — XS/S embeds the ledgers in this SPEC, per the sizing rule).
+- **D4/D5** — 2026-12-03, owner answered the boundary form: relay legs for the execution phases; canary route B (pending-owner verification) for Q1. Decisions recorded in `decisions.md`; packet `.pi-web/relays/794-runner-mapping-discovery/` validated (`relay check` PASS, `budget` PASS 602/1200 est, `tiers` cheap/strong).
 - **P2** — 2026-12-03 (plan freeze), sources.md CLAIM-001..011 swept clean (no `contradicts` hit), D3 recorded, Q1 opened for the owner, BRIEF.md refreshed · commit follows.
 
 - **P1** — 2026-12-03 00:00, unit cut: pre-spec written and checked PASS
@@ -348,13 +349,12 @@ and no other writer touches it.
 
 ## Next
 
-Execution hands off one phase per turn: P1 → P2 → P3 → P4 at the implementation
-lane, then the conductor's remaining judgment steps (evidence → review → docs)
-and the close-out ladder. At the hand-off the owner is asked (one form-turn):
-the residual-canary route (Q1 above) together with relay-legs or the inline
-host command, per the triage block's `relay: bootstrap-needed`. The evidence
-step additionally runs the S3 probes against the built surface (the keys-diff
-shape run in this plan, plus any `searchTools` probe reachable in-session).
+Execution runs as Relay legs from the packet `.pi-web/relays/794-runner-mapping-discovery/`
+(owner decision D4): leg 1 = P1, one phase per leg, then the coherence-review
+leg; the last leg runs the close-out ladder (`runner relay closeout
+794-runner-mapping-discovery`). Canary route B (D5): the live-canary rows are
+dated manual rows on the PR, Q1's answer recorded. The evidence step runs the
+S3 probes against the built surface (in-session half of AC3).
 
 ## References
 

@@ -57,3 +57,20 @@ Q1 | 2026-12-03 | open-question | S3/S4's live-canary legs — does the owner cu
 ```
 
 ## Gaps with no question
+
+`none — no questions: every claim was settled by provenance or research` for
+the plan-stage ask; Q1's answer arrived with the execution hand-off (below).
+
+## Owner answers (decide stage, 2026-12-03, newest last)
+
+- **D4 (hand-off route, owner)** — **relay legs**: the execution phases
+  P1–P4 run one per fresh Relay leg from the packet
+  `.pi-web/relays/794-runner-mapping-discovery/`, plus one coherence-review
+  leg (5 legs total, per the triage block); the close-out ladder runs in the
+  last leg. The inline `/execute-phase` hand-off is not taken.
+- **D5 (Q1 → option B, owner)** — **pending-owner verification**: the
+  live-canary legs (S3/S4's published-train half) are recorded as dated
+  manual rows on the PR; the in-session evidence covers the built surface
+  (P4's probes) and the owner cuts + publishes the canary when convenient,
+  after which AC3/AC4's live rows complete. `Decide for me` was not needed —
+  the owner picked B directly.
