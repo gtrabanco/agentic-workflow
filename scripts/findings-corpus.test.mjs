@@ -15,7 +15,7 @@
  *               metric and the ARW code-net ratio with its band.
  *
  * Fixtures are throwaway trees under the OS temp dir; the real tree is read
- * once to prove the counts the planning ledger froze (1178 findings, 56 legacy
+ * once to prove the counts the planning ledger froze (1197 findings, 56 legacy
  * ledgers, 229 fold-annotated rows).
  */
 
@@ -325,6 +325,27 @@ test("harvest: the real tree yields the counts the planning ledger froze", () =>
   // `findings` 1194, `legacyLedgers` 56, `foldAnnotated` 229 and the units
   // lower bound hold (re-measured). The exact-equal shape stays; the corpus
   // grew by the genuinely recorded mark, never a relaxation.
+  // The 2026-12-03 unit-746 review-pack persist re-pin (relay leg 8, the same
+  // maintenance as the re-pins above): the close-out ladder's cycle-1 review
+  // pack (R1 + V1–V6) persisted six fix-now rows (F1–F6) into the unit's
+  // migrated `## Findings` carrier and the R1 mark into its Log, taking
+  // `findings` to 1200 and `reviewMarks` to 202, digest re-measured at this
+  // head. `legacyLedgers` 56, `foldAnnotated` 229 and the units lower bound
+  // hold (re-measured with `bun scripts/findings-corpus.mjs`). The exact-equal
+  // shape stays; the corpus grew by the genuinely recorded rows, never a
+  // relaxation.
+  // The 2026-12-03 unit-746 fold re-pin (relay leg 9, the same maintenance as
+  // the re-pins above): the close-out fold closed the persist's cycle-1 rows
+  // (F1–F6) — the six `## Findings` rows left the table for `## Log` F lines
+  // (the `findings-table@1` fold answer: the table is the OPEN-rows carrier, so
+  // the closed rows return `findings` to its pre-persist count 1194, the
+  // structure the 757 fold round recorded in the opposite direction) — while
+  // the post-correction review's `R2` mark entered the unit's Log, taking
+  // `reviewMarks` to 203 at this head. `legacyLedgers` 56, `foldAnnotated` 229
+  // and the units lower bound hold (re-measured with `bun
+  // scripts/findings-corpus.mjs` at this head). The exact-equal shape stays;
+  // the corpus moves both ways with the genuinely recorded rows and mark,
+  // never a relaxation.
   // The 2026-12-03 unit-747 verification re-pin (its gate leg 5, same
   // maintenance as the re-pins above): the unit's persisted `F1` and `F2` rows
   // (`docs/features/747-model-provenance-unit-doc/SPEC.md`, the Findings
@@ -341,10 +362,23 @@ test("harvest: the real tree yields the counts the planning ledger froze", () =>
   // head. `reviewMarks` 201, `legacyLedgers` 56, `foldAnnotated` 229 and the
   // units lower bound hold (re-measured). The exact-equal shape stays; the
   // corpus grew by the genuinely recorded row, never a relaxation.
+  // The 2026-12-03 integration re-pin (`origin/main` merged into
+  // `feat/746-materialization-gap-sensor`, the same maintenance as the re-pins
+  // above): neither parent's reading is the merged tree's. This branch settles
+  // 746's own cycle by folding its six rows, so its open rows return to the
+  // pre-review count while its `R1`/`R2` marks stay; `main` carries unit 747's
+  // three persisted rows (`F1`-`F3`, still open) and records its review as `V`
+  // lines rather than a `review-mark@1`, so its mark count matches the merge
+  // base. The join reads `findings` 1197 (1194 settled + 747's three open rows)
+  // and `reviewMarks` 203 (the base's 201 plus this branch's `R1` and `R2`),
+  // measured with `bun scripts/findings-corpus.mjs` at this head.
+  // `legacyLedgers` 56, `foldAnnotated` 229 and the units lower bound hold. The
+  // exact-equal shape stays; the corpus grew by the genuinely recorded rows,
+  // never a relaxation.
   assert.equal(corpus.findings.length, 1197, "every finding row in either carrier is in the corpus");
   assert.equal(corpus.legacyLedgers, 56);
   assert.equal(corpus.foldAnnotated, 229);
-  assert.equal(corpus.reviewMarks, 201);
+  assert.equal(corpus.reviewMarks, 203);
   assert.ok(corpus.units.length >= 171);
   assert.deepEqual(corpus.unparsable, []);
   assert.ok(corpus.findings.every((row) => row.provenance.includes(":") && row.digest.length === 12));

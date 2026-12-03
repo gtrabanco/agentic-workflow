@@ -317,6 +317,24 @@ export const MATERIALIZATION_FINDING_CODES = Object.freeze([
 ]);
 export type MaterializationFindingCode = (typeof MATERIALIZATION_FINDING_CODES)[number];
 
+/** The closed candidate-kind set the #746 materialization-gap sensor emits
+ *  (`materialization-candidate-kind`). Every kind names one shape a candidate
+ *  row may take: `repeated-procedure` (a hand-run procedure observed in ≥2
+ *  journal/log occurrences, convertible-to-skill), `unmaterialized-convention`
+ *  (a written statement code could check exactly while no carrier does),
+ *  `competing-pattern` (one job done two ways, proposed with the current way
+ *  confirmed) and `skipped` (the exact-or-skip admission removed the row — a
+ *  candidate without two independent evidence pointers is never a guess). The
+ *  lane materializes the first three; the sensor never executes a conversion. */
+export const MATERIALIZATION_CANDIDATE_KINDS = Object.freeze([
+  "competing-pattern",
+  "repeated-procedure",
+  "skipped",
+  "unmaterialized-convention",
+]);
+export type MaterializationCandidateKind =
+  (typeof MATERIALIZATION_CANDIDATE_KINDS)[number];
+
 /** The artifact kinds an acceptance criterion may name as its evidence
  *  (`artifact-evidence-kind`, issue #564 S3): the shapes a capture driver can
  *  produce a digest for. A capture the set does not carry is prose, not

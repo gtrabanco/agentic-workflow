@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import {
   ARTIFACT_EVIDENCE_KINDS,
+  MATERIALIZATION_CANDIDATE_KINDS,
   MATERIALIZATION_FINDING_CODES,
   MATERIALIZATION_OUTCOMES,
 } from "../dist/index.js";
@@ -31,11 +32,25 @@ test("ARTIFACT_EVIDENCE_KINDS publishes the three capture shapes", () => {
   assert.deepEqual([...ARTIFACT_EVIDENCE_KINDS], ["screenshot", "video", "state-snapshot"]);
 });
 
-test("the three vocabularies are frozen, unique and kebab-case", () => {
+// Issue #746 S1/S6 (D3): the four kinds a materialization-gap candidate row
+// may take. The set is closed and sorted because the sensor types every
+// candidate and the exact-or-skip admission row against this one export — a
+// fifth kind in prose and not here would be a kind no receipt can record.
+test("MATERIALIZATION_CANDIDATE_KINDS is the closed, sorted set the sensor types candidates with", () => {
+  assert.deepEqual([...MATERIALIZATION_CANDIDATE_KINDS], [
+    "competing-pattern",
+    "repeated-procedure",
+    "skipped",
+    "unmaterialized-convention",
+  ]);
+});
+
+test("the materialization vocabularies are frozen, unique and kebab-case", () => {
   for (const [name, values] of [
     ["MATERIALIZATION_OUTCOMES", MATERIALIZATION_OUTCOMES],
     ["MATERIALIZATION_FINDING_CODES", MATERIALIZATION_FINDING_CODES],
     ["ARTIFACT_EVIDENCE_KINDS", ARTIFACT_EVIDENCE_KINDS],
+    ["MATERIALIZATION_CANDIDATE_KINDS", MATERIALIZATION_CANDIDATE_KINDS],
   ]) {
     assert.equal(Object.isFrozen(values), true, `${name} is frozen`);
     assert.equal(new Set(values).size, values.length, `${name} has no duplicate token`);
