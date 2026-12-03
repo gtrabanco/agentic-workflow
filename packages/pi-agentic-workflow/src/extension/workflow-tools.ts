@@ -28,6 +28,8 @@ import { installedCandidate, runnerLaunch } from "../runner-bin.js";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
+import { PUBLISHED_RUNNER_SUBCOMMANDS } from "./runner-subcommands.generated.js";
+
 import type { Envelope } from "@gtrabanco/agentic-workflow-schema";
 
 import { runSensor } from "../conductor/sensor.js";
@@ -688,6 +690,35 @@ function snapshotVerifySpec(deps: WorkflowToolsDeps): WorkflowToolSpec {
 // The runner door (issue #555): any subcommand the skills' symbolic citations name
 // ---------------------------------------------------------------------------
 
+/**
+ * The retrieval document (issue #794 S1). The door's `description` is the BM25
+ * document a deferred-tool search matches, so a subcommand the published
+ * registry carries must be present in its text or `searchTools('<subcommand>')`
+ * never hits the door at all.
+ *
+ * The names come from the projected leaf, never from a runtime read of the
+ * registry: importing `help.mjs` here would pull its ~30-module graph (19
+ * `ceremony/*`) into every pi session's registration to learn a list the text
+ * needs only when a search runs (finding F1). `scripts/runner-subcommands.mjs`
+ * reads the pinned crate's `HELP_NAMES` at build time, and
+ * `test/runner-subcommands.test.mjs` pins the projection against the live
+ * registry — a subcommand published without a regenerated leaf is that suite's
+ * red, never a silent miss.
+ */
+const RUNNER_RUN_DESCRIPTION =
+  "Run one runner subcommand in the project and return its stdout, " +
+  "stderr and exit code. Every `runner <subcommand>` citation in the " +
+  "packaged skills means this tool in a pi session; the package composes " +
+  "the command. A non-zero exit arrives as an error carrying the output. " +
+  "Subcommands the published registry carries: " +
+  PUBLISHED_RUNNER_SUBCOMMANDS.join(", ") +
+  ". The families: editing (typed document writes), sensor (read-only " +
+  "state), guard (gate enforcement), lane (the unit's own state " +
+  "machine), forge (the forge surface), knowledge (the docs corpus), " +
+  "tooling (setup and doctor). Run `help <subcommand>` here for its " +
+  "exact ops and flags — it answers from the CLI's own registry, so it " +
+  "never drifts.";
+
 const RUNNER_RUN_RESULT_SCHEMA: Record<string, unknown> = {
   type: "object",
   additionalProperties: false,
@@ -720,21 +751,7 @@ function runnerRunSpec(deps: WorkflowToolsDeps): WorkflowToolSpec {
     ...TOOL_COMMON,
     name: "agentic_workflow_run",
     label: "agentic-workflow runner",
-    description:
-      "Run one runner subcommand (`unit-route`, `needs-input`, `ceremony`, " +
-      "`pre-execution-snapshot`, …) in the project and return its stdout, " +
-      "stderr and exit code. Every `runner <subcommand>` citation in the " +
-      "packaged skills means this tool in a pi session; the package composes " +
-      "the command. A non-zero exit arrives as an error carrying the output. " +
-      "The families: editing (typed document writes — unit-doc, roadmap, " +
-      "section, verify); sensor (read-only state — workflow-status, phase-lint, " +
-      "needs-input, test-impact, coverage-gap); guard (diff-guard, " +
-      "git-identity-check, guard-command); lane (the unit's own state machine — " +
-      "unit-route, ceremony, relay, audit-pr-gate, gate-receipt); forge " +
-      "(forge-read, fullauto-merge, turn-contract); knowledge (doc, journal, " +
-      "findings-corpus, repository-state); tooling (doctor, setup, setup-env, " +
-      "runner, config). Run `help <subcommand>` here for its exact ops and " +
-      "flags — it answers from the CLI's own registry, so it never drifts.",
+    description: RUNNER_RUN_DESCRIPTION,
     parameters: {
       type: "object",
       required: ["subcommand"],

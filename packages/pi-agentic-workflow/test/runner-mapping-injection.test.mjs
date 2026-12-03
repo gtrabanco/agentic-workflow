@@ -100,13 +100,18 @@ test("M3 — the injected text is byte-equal to RUNNER.md's canon block", async 
   }
 });
 
-test("M4 — the block names the tool, the deferred discovery path and the outside-pi pointer", async () => {
+test("M4 — the block names the tool, the by-name route, the honest fallback and the outside-pi pointer", async () => {
   const { runnerMappingText } = await suite();
   const mapping = runnerMappingText(REPO_SKILLS);
   assert.match(mapping, /`agentic_workflow_run`/u, "it names the tool");
   assert.match(mapping, /deferred/u, "it says the tools are deferred");
+  assert.match(mapping, /by name in codemode/u, "the by-name call is the route it names first (S2's primary path)");
+  assert.match(mapping, /the primary route/u, "the by-name call is stated as the primary, not an afterthought");
+  assert.match(mapping, /fallback only/u, "the search recipe is a fallback, not the first clause (the recipe that starved, never taught again)");
   assert.match(mapping, /`tool_search`/u, "it names the discovery call");
   assert.match(mapping, /`agentic-workflow` namespace/u, "it names the namespace the lookup takes");
+  assert.match(mapping, /terms present in a tool's document/u, "the fallback states its document-presence assumption honestly (S2)");
+  assert.match(mapping, /paraphrase/u, "the fallback names the paraphrase form (S2)");
   assert.match(mapping, /runner-contract\/references\/RUNNER\.md/u, "it points outside pi at the contract");
   assert.match(mapping, /never a shell command/u, "it rules out the shell form");
   assert.doesNotMatch(mapping, /(?:bunx|npx(?:\s+--yes)?|pnpm\s+dlx)\s+@gtrabanco\/agentic-workflow/u, "it names no launcher");
