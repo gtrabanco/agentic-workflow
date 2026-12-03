@@ -437,10 +437,46 @@ test("harvest: the real tree yields the counts the planning ledger froze", () =>
   // lower bound hold (re-measured with `bun scripts/findings-corpus.mjs`). The
   // exact-equal shape stays; the corpus grew by the genuinely recorded mark,
   // never a relaxation.
+  // The 2026-12-03 unit-798 settle re-pin (pre-push gate of the unit's fold leg,
+  // same maintenance as the re-pins above): leg 6's R1 coherence-review mark
+  // appended its `R1` receipt, and its persisted `F1`/`F2` rows read as two
+  // open findings before this leg folded them into the unit's `## Log`. So
+  // `reviewMarks` measures 204 at this head while `findings` is back to 1197
+  // (the two rows left the table for their `F` lines). `legacyLedgers` 56,
+  // `foldAnnotated` 229 (a legacy ledger's `folded` cell, never a doc fold
+  // line) and the units lower bound hold, re-measured with
+  // `bun scripts/findings-corpus.mjs` at this head.
+  // The 2026-12-04 unit-798 second-attempt re-pin (the review's own record, the
+  // same maintenance as the re-pins above): the fresh-context review's attempt 2
+  // approved the branch and its `R2` mark entered the unit's `## Log`, taking
+  // `reviewMarks` to 205 at this head. `findings` holds at 1197 (both of attempt
+  // 1's rows are folded out of the table), `legacyLedgers` 56 and
+  // `foldAnnotated` 229 (a legacy ledger's `folded` cell, never a doc fold line)
+  // hold, re-measured with `bun scripts/findings-corpus.mjs` at this head.
+  // The 2026-12-04 delivery integration re-pin (relay leg 9, the same maintenance
+  // as the re-pins above): the branch integrated `origin/main` `d5dae4607` (794's
+  // #797 merge among its 45 commits) before its PR opened, so the merged tree is
+  // neither parent's reading — `main` measures 206 (the 203 base plus 794's
+  // `R1`–`R3`) and this branch 205 (the base plus 798's `R1`/`R2`), while the
+  // join admits `reviewMarks` 208 and `findings` 1197 (both units' persisted rows
+  // stay folded out and 747's three open rows stand), re-measured with
+  // `bun scripts/findings-corpus.mjs` at this head. `legacyLedgers` 56,
+  // `foldAnnotated` 229 and the units lower bound hold. The exact-equal shape
+  // stays; the corpus grew by the genuinely recorded marks, never a relaxation.
+  // The 2026-12-03 unit-798 attempt-3 re-pin (the close-out review's own record,
+  // the same maintenance as the re-pins above): the fresh-context review at the
+  // PR head approved the integrated result, persisted no row (`findings` holds
+  // at 1197 — both of attempt 1's rows are folded out of the table and 747's
+  // three open rows stand) and its `R3` mark entered the unit's `## Log`, taking
+  // `reviewMarks` to 209 at this head. `legacyLedgers` 56, `foldAnnotated` 229
+  // (a legacy ledger's `folded` cell, never a doc fold line) and the units lower
+  // bound hold, re-measured with `bun scripts/findings-corpus.mjs` at this head.
+  // The exact-equal shape stays; the corpus grew by the genuinely recorded mark,
+  // never a relaxation.
   assert.equal(corpus.findings.length, 1197, "every finding row in either carrier is in the corpus");
   assert.equal(corpus.legacyLedgers, 56);
   assert.equal(corpus.foldAnnotated, 229);
-  assert.equal(corpus.reviewMarks, 206);
+  assert.equal(corpus.reviewMarks, 209);
   assert.ok(corpus.units.length >= 171);
   assert.deepEqual(corpus.unparsable, []);
   assert.ok(corpus.findings.every((row) => row.provenance.includes(":") && row.digest.length === 12));

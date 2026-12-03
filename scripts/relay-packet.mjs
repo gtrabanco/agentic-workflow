@@ -12,7 +12,7 @@
  * Usage
  *   bun scripts/relay-packet.mjs check <unit> [--packet <dir>]
  *   bun scripts/relay-packet.mjs budget <unit> [--packet <dir>]
- *   bun scripts/relay-packet.mjs tiers <unit>
+ *   bun scripts/relay-packet.mjs tiers <unit> [--global <file>] [--project <file>]
  *   bun scripts/relay-packet.mjs obligations <unit>
  *   bun scripts/relay-packet.mjs closeout <unit> [--packet <dir>]
  *   (node fallback, same argv)
@@ -28,6 +28,7 @@
 
 import path from "node:path";
 import process from "node:process";
+import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import { RelayUsageError, parseRelayArgs, runRelayMode } from "../packages/agentic-workflow/src/relay/Packet.mjs";
@@ -44,16 +45,20 @@ const BUDGETS_PATH = process.env.RELAY_PACKET_BUDGETS
 /** The catalog is this repository's own manifest: the block names it the way the docs do. */
 const CATALOG_LABEL = "packages/agentic-workflow/src/runner/catalog.json";
 
-const USAGE = `usage: bun scripts/relay-packet.mjs <check|budget|tiers|obligations|closeout> <unit> [--repo <dir>] [--packet <dir>]
+const USAGE = `usage: bun scripts/relay-packet.mjs <check|budget|tiers|obligations|closeout> <unit> [--repo <dir>] [--packet <dir>] [--global <file>] [--project <file>]
   check        validate the packet: documents, charter pointer, baton grammar, verdict grammar,
                and—on a Complete verdict—the review-receipt boundary
   budget       measure the leg handover (charter + baton) against the declared ceiling
-  tiers        print each leg's tier from packages/agentic-workflow/src/runner/catalog.json
+  tiers        resolve each leg's model reference: the tier from packages/agentic-workflow/src/runner/catalog.json,
+               the reference through the fail-closed chain
   obligations  verify the unit's obligations ledger is closed
   closeout     the lane's close-out ladder: the receipt verdict plus the → Next: block
   <unit>       an NN-slug unit token, or a unit directory path
   --repo       read the workspace from this directory (default: this repository)
   --packet     read the packet from this directory instead of .pi-web/relays/<slug>
+  --global     tiers: the global routing config file the pi host resolves
+               (<agentDir>/pi-agentic-workflow.json5); a route that resolves to no model refuses
+  --project    tiers: the project routing config file (.pi/pi-agentic-workflow.json5)
 `;
 
 function main(argv) {
@@ -73,9 +78,22 @@ function main(argv) {
   }
 
   let result;
+  const configText = (file, scope) => {
+    if (file === null) return null;
+    try {
+      return fs.readFileSync(path.resolve(file), "utf8");
+    } catch (error) {
+      // Present-but-unreadable is never "unconfigured": reading it as absent
+      // would let a leg inherit the conductor's model, the defect #798 reports.
+      process.stderr.write(`RELAY ERROR — ${scope} config is present but unreadable: ${error instanceof Error ? error.message : String(error)}\n`);
+      process.exit(2);
+    }
+  };
   try {
     result = runRelayMode({
       ...parsed,
+      globalText: configText(parsed.globalPath, "global"),
+      projectText: configText(parsed.projectPath, "project"),
       catalogPath: CATALOG_PATH,
       catalogLabel: CATALOG_LABEL,
       budgetsPath: BUDGETS_PATH,

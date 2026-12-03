@@ -21,7 +21,7 @@
  *   agentic-workflow journal write --kind <mechanical|narrative> [fields] [--session <id>] [--supersedes <fragment>]
  *   agentic-workflow journal headless --workflow <w> --run-id <id> --actor <a> (--summary <t> | --block <path|->) [fields]
  *   agentic-workflow journal name --kind <mechanical|narrative> [--dir <root>] [--branch <b>] [--session <id>]
- *   agentic-workflow relay <check|budget|tiers|obligations|closeout> <unit> [--repo <dir>] [--packet <dir>]
+ *   agentic-workflow relay <check|budget|tiers|obligations|closeout> <unit> [--repo <dir>] [--packet <dir>] [--global <file>] [--project <file>]
  *   agentic-workflow resolve-passes [--global <path>] [--project <path>] [--command <name>]
  *   agentic-workflow verify <unit-doc-path>
  *   agentic-workflow charter <state|land|check> --guide <path> [--answers <path|->] [--bank <path>]
@@ -44,8 +44,10 @@
  *
  * `relay` (unit 82) is the lane's offline half of pi-web's Relay packet
  * contract: `check` validates the packet, `budget` measures the leg handover
- * against the declared ceiling, `tiers` reads each leg's tier from the catalog,
- * `obligations` verifies the unit's obligations ledger is closed, and `closeout`
+ * against the declared ceiling, `tiers` resolves each leg's concrete model
+ * reference (the tier from the catalog, the reference through the fail-closed
+ * chain — issue #798), `obligations` verifies the unit's obligations ledger is
+ * closed, and `closeout`
  * runs the lane's close-out ladder (the receipt verdict plus the `→ Next:` block,
  * issue #680). It is the
  * same module `scripts/relay-packet.mjs` runs, so a project that carries only
@@ -418,16 +420,22 @@ function logRefuse(reason, receipt) {
   process.exit(2);
 }
 
-const RELAY_USAGE = `usage: agentic-workflow relay <check|budget|tiers|obligations|closeout> <unit> [--repo <dir>] [--packet <dir>]
+const RELAY_USAGE = `usage: agentic-workflow relay <check|budget|tiers|obligations|closeout> <unit> [--repo <dir>] [--packet <dir>] [--global <file>] [--project <file>]
   check        validate the packet: documents, charter pointer, baton grammar, verdict grammar,
                and—on a Complete verdict—the review-receipt boundary
   budget       measure the leg handover (charter + baton) against the declared ceiling
-  tiers        print each leg's tier from the bundled catalog (src/runner/catalog.json)
+  tiers        resolve each leg's model reference: the tier comes from the bundled catalog
+               (src/runner/catalog.json), the reference through the fail-closed chain
   obligations  verify the unit's obligations ledger is closed
   closeout     the lane's close-out ladder: the receipt verdict plus the → Next: block
   <unit>       an NN-slug unit token, or a unit directory path
   --repo       read the workspace from this directory (default: this project)
   --packet     read the packet from this directory instead of .pi-web/relays/<slug>
+  --global     tiers: read the global routing config from this file — the same file the
+               pi host resolves as <agentDir>/pi-agentic-workflow.json5 (a missing route
+               is a refusal, never an inherited model)
+  --project    tiers: read the project routing config from this file
+               (.pi/pi-agentic-workflow.json5 beside the project)
 `;
 
 /**
@@ -824,9 +832,23 @@ switch (command) {
       process.exit(2);
     }
     let result;
+    const configText = (file, scope) => {
+      if (file === null) return null;
+      try {
+        return readFileSync(resolve(file), "utf8");
+      } catch (error) {
+        // Present-but-unreadable is never "unconfigured": reading it as absent
+        // would let a leg inherit the conductor's model, the defect #798 reports.
+        process.stderr.write(`RELAY REFUSAL — ${scope} config is present but unreadable: ${error instanceof Error ? error.message : String(error)}\n`);
+        process.stderr.write(`${helpPointer("relay")}\n`);
+        process.exit(2);
+      }
+    };
     try {
       result = runRelayMode({
         ...argv,
+        globalText: configText(argv.globalPath, "global"),
+        projectText: configText(argv.projectPath, "project"),
         // The catalog ships with the runner (feature 91): a project that installed
         // the package has no `scripts/` tree, and the tiers the relay names are the
         // ones this bin reads.

@@ -251,23 +251,32 @@ Rules the block encodes:
 
 ## Model routing
 
-The leg's tier comes from the catalog — one source — and the operator's model
-profile still picks the concrete model:
+The leg's tier comes from the catalog — one source — and resolves to a concrete
+model reference through the fail-closed chain, so a leg dispatches on its own
+tier's model instead of the conductor's:
 
 ```sh
-runner relay tiers <unit>   # execute + coherence-review tiers
+runner relay tiers <unit> --global <file> --project <file>   # one line per leg
 ```
 
 The tiers are not declared on this page: they are the **catalog's**, read for the
 unit's `implement` and `review` steps from
 `packages/agentic-workflow/src/runner/catalog.json` by the command above — the
-same source `unit-lane` names.
+same source `unit-lane` names. Each line carries the leg's tier, the resolved
+`model`, its `thinking` and the `source:` route it resolved from; `--global` and
+`--project` take the two `pi-agentic-workflow` config files the pi host resolves
+itself, and a route that is absent, `inherit`-valued or malformed is a
+`RELAY REFUSAL —` exit 2 naming the JSON path — the block never prints a model
+the dispatch cannot use, and never falls back to the conductor's own.
 
-Pass the tier's model with the dispatch (`model`, `thinkingLevel`) only when the
-operator instructed it; otherwise omit both and inherit. Mechanical phases are
-the cheap tier by decision; the coherence review and any adversarial pass are the
-strong tier, and the review-authority rule (never weaker than the author, with
-the stated inline degrade as its only escape) is
+Pass the resolved reference with the dispatch — `model`, and `thinkingLevel`
+copied from the same leg's line, omitted when that line reads
+`thinking inherit`. Inheritance is no longer a leg's default outcome: the
+resolved reference is what the dispatch carries unless the operator instructed a
+model for that leg, and an operator instruction is the only override. Mechanical
+phases are the cheap tier by decision; the coherence review and any adversarial
+pass are the strong tier, and the review-authority rule (never weaker than the
+author, with the stated inline degrade as its only escape) is
 [`ORCHESTRATE.md`](ORCHESTRATE.md)'s — cited here, never re-worded.
 
 ## Post-PR
@@ -322,7 +331,7 @@ so reading it costs nothing and decides nothing about consent.
 |---|---|---|
 | packet valid, charter a pointer, baton a position | `runner relay check <unit>` | exit 0, `verdict: PASS` |
 | handover within the ceiling | `runner relay budget <unit>` | exit 0, `measured` under `ceiling` |
-| leg tiers from the catalog | `runner relay tiers <unit>` | exit 0, `execute` + `coherence-review` |
+| each leg's dispatch reference | `runner relay tiers <unit> --global <file> --project <file>` | exit 0, one `tier`/`model`/`thinking`/`source` line per leg |
 | obligations closed before handoff | `runner relay obligations <unit>` | exit 0, `open: 0` |
 | the close-out ladder, and the receipt the merge gate rests on | `runner relay closeout <unit>` | exit 0, one `→ Next:` line and its `precondition` |
 | the lane's context stays inside its budgets | `runner skill-context` | exit 0 |

@@ -400,7 +400,7 @@ export const HELP_REGISTRY = Object.freeze({
     resolution: "project",
     summary: "the Relay packet's offline half: check, budget, tiers, obligations and closeout",
     ops: ["check", "budget", "tiers", "obligations", "closeout"],
-    flags: ["--repo", "--packet"],
+    flags: ["--repo", "--packet", "--global", "--project"],
   },
   section: {
     family: "editing",

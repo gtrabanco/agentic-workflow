@@ -44,10 +44,13 @@ improvise a call.
 ## The Relay path
 
 When a unit runs as Relay legs, `relay` is the offline half: it checks the
-packet, measures the handover against its ceiling, reads each leg's tier,
-verifies the obligations ledger is closed, and runs the close-out ladder. It
-writes nothing. **The closing leg is where the receipt gets dropped** — run
-`relay closeout` before claiming a Relay run is done.
+packet, measures the handover against its ceiling, resolves each leg's tier to
+the concrete model reference the conductor dispatches with — `relay tiers`
+runs the same fail-closed chain the passes use, so a route that cannot resolve
+is a refusal, never an inherited model — verifies the obligations ledger is
+closed, and runs the close-out ladder. It writes nothing. **The closing leg is
+where the receipt gets dropped** — run `relay closeout` before claiming a Relay
+run is done.
 
 ## The receipts a merge gate reads
 
