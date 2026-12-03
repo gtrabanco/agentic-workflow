@@ -208,7 +208,7 @@ Cut from the plan pass (2026-12-03); claims provenance in `sources.md`, decision
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| O1 | AC1 (S2) | `relay tiers` resolves each leg tier to a concrete reference naming its source | P3 | P3 | `src/passes/resolve.mjs` + `src/relay/Packet.mjs` | `bun test packages/agentic-workflow/test/resolve-tiers.test.mjs` + `test/relay-packet.test.mjs` exit 0 | suite green at head + the tiers block's `source:` lines in Evidence | planned |
+| O1 | AC1 (S2) | `relay tiers` resolves each leg tier to a concrete reference naming its source | P3 | P3 | `src/passes/resolve.mjs` + `src/relay/Packet.mjs` | `bun test packages/agentic-workflow/test/resolve-tiers.test.mjs` + `test/relay-packet.test.mjs` exit 0 | suite green at head + the tiers block's `source:` lines in Evidence | verified |
 | O2 | AC1 (S2, D2) | a malformed or unresolving route refuses closed, never a silent fallback or inherit | P2 | P2 | `src/passes/resolve.mjs` | suite refusal cases (exit 2, `$.commands.<name>` named) | the refusal-case rows in the suite | verified |
 | O3 | AC2 | the coherence-review leg resolves from the review route; the resolved review reference is surfaced with its source; the review-authority citation stays `ORCHESTRATE.md`'s, unworded | P3, P4 | P3, P4 | `src/relay/Packet.mjs` + `skills/unit-lane/references/RELAY.md` | suite case asserting the review tier resolves from `commands.review-change` + `rg -c "ORCHESTRATE.md" skills/unit-lane/references/RELAY.md` ≥ 1 | the suite case + the §Model routing diff | planned |
 | O4 | AC3 | §Model routing no longer orders inherit-by-default; the resolved-reference dispatch order replaces it | P4 | P4 | `skills/unit-lane/references/RELAY.md` | `rg -c "otherwise omit both and inherit" skills/unit-lane/references/RELAY.md` → 0 | the retirement's before/after counts in Evidence | planned |
@@ -276,9 +276,33 @@ The relay addendum is session state, not the step list: pi-web is present, the p
 
 - **P3** — 2026-12-04, phase P2 executed (green): `resolveTierReference({ tier, globalText, projectText })` and `TIER_COMMANDS` exported from `src/passes/resolve.mjs`, the route lookup shared with `selectedCommandModel` through one `commandRoute` helper; the frozen suite green with no edit to it · 15eaa62f8 — next: P3 (`relay tiers` wiring).
 
+- **D8** — 2026-12-04 (P3): the tiers block's resolved shape, the texts-not-discovery split, and the `PassesError` → `RELAY REFUSAL —` translation — `decisions.md` D8.
+- **D9** — 2026-12-04 (P3): diff-guard exception, recorded with the real count and nothing shrunk — `decisions.md` D9.
+
+- **E24** — 2026-12-04, `bun test packages/agentic-workflow/test/relay-packet.test.mjs` (the red run it justifies: the tiers block's resolved contract — the reference its tier's route carries, the route as its source, `inherit` printed when the dispatch omits the flag — and the refusal paths that must never inherit) · exit 1 · `0 pass 13 fail` · every case red on `RELAY REFUSAL — unknown flag: --global` — the CLI accepted neither config flag when the suite landed @ a173f36f9.
+- **E25** — 2026-12-04, `bun test scripts/relay-packet.test.mjs` · exit 1 · `44 pass 3 fail` at a173f36f9 — the shim's suite is the tiers grammar's second consumer: its three label-only cases fail on the resolved grammar; the catalog-mapping refusal still passes.
+- **E26** — 2026-12-04, `bun test packages/agentic-workflow/test/relay-packet.test.mjs` (green: the same contract above, now implemented) · exit 0 · `13 pass 0 fail` · red at a173f36f9, green at 2f870ad44.
+- **E27** — 2026-12-04, `bun test scripts/relay-packet.test.mjs` · exit 0 · `47 pass 0 fail` at 2f870ad44 — the shim's three cases now assert the resolved reference (tier + model + thinking + route source), plus one added refusal case; 0 cases deleted, 0 weakened.
+- **E28** — 2026-12-04, `runner test-impact --paths packages/agentic-workflow/src/relay/Packet.mjs packages/agentic-workflow/bin/agentic-workflow.mjs scripts/relay-packet.mjs` · exit 0 · `verdict: targeted`, 24 suites (the shared bin's path set), `symbols: … parseRelayArgs, runRelayMode, tiersOf …`, `lsp: available`; the symbol-reachable set below is run in full.
+- **E29** — 2026-12-04, the touched modules' sibling suites at 2f870ad44, each `exit 0`: `test/resolve-tiers.test.mjs` 12/0 · `test/resolve-passes.test.mjs` 21/0 · `test/cli.help.test.mjs` 18/0 · `test/cli.surface.test.mjs` 12/0 · `test/doctor.relay.test.mjs` 15/0 · `test/doctor.cli.test.mjs` 9/0 · `scripts/cli-coverage.test.mjs` 9/0 · `scripts/phase-lint.test.mjs` 169/0 · `scripts/diff-guard.test.mjs` 10/0.
+- **E30** — 2026-12-04, live probe over this checkout's own config (`.pi/pi-agentic-workflow.jsonc` declares no `commands` routes): `bun packages/agentic-workflow/bin/agentic-workflow.mjs relay tiers 798-relay-leg-tier-model` · exit 2 · `RELAY REFUSAL — execute leg: $.commands.execute-phase: the cheap tier's route is not configured, so it holds no model reference to dispatch with` — the fail-closed path #798 reports missing, observed on a real tree (no silent inherit, no partial block on stdout).
+- **E31** — 2026-12-04, same command with an explicit two-route config (`--global <file>`): both entry points print the identical block, exit 0 —
+  ```text
+  RELAY-TIERS — 798-relay-leg-tier-model
+  execute: tier cheap · model nan/qwen3.6 · thinking low · source commands.execute-phase
+  coherence-review: tier strong · model anthropic/claude-opus-4-5 · thinking high · source commands.review-change
+  catalog: packages/agentic-workflow/src/runner/catalog.json
+  verdict: PASS
+  ```
+  (`bun scripts/relay-packet.mjs tiers … --global <file>` byte-identical; the strong leg resolves the review route, never the cheaper one — O3's P3 half.)
+- **E32** — 2026-12-04, `bun packages/agentic-workflow/bin/path-guard.mjs --unit docs/features/798-relay-leg-tier-model --phase P3 --base cc8d20154` · exit 0 · `PATH-GUARD pass — approved`, `phase: P3 · freeze-after: P1 · checked: 8` · `DEGRADED — missing-config` (no `.agentic-workflow/path-policy.json`; shipped defaults in force) — `approved` is the owner's row (ask 732ce34b) for the frozen shim suite; the crate suite is P3's declared create with its `justification` row.
+- **E33** — 2026-12-04, `runner diff-guard --base cc8d20154 --unit 798-relay-leg-tier-model` · exit 1 · `DIFF-GUARD BREACH — 798-relay-leg-tier-model` / `Lines: 457 > 400 · Files: 8 > 8` — reported verbatim; the phase's own change set is 442 lines / 6 files (the range also carries the legs' 15-line / 2-file journal commits), no honest split exists, nothing shrunk, `--max-lines` never raised; the exception is `decisions.md` D9.
+
+- **P4** — 2026-12-04, phase P3 executed (green): `relay tiers` now resolves each leg's concrete model reference — `parseRelayArgs` gained `--global/--project` (D5's `resolve-passes` convention, refused outside `tiers`), both entry points read the two config texts and hand them to `Packet.mjs` (which stays host-free), `tiersOf` consumes the chain's one owner and prints `tier · model · thinking · source` per leg with `catalog:` naming the tier's origin, and a `PassesError` becomes `RELAY REFUSAL — <leg> leg: …` exit 2; the label-only lines are gone and the shim's suite moved with the grammar under the owner's recorded approval (ask 732ce34b) · a173f36f9 (red) → 2f870ad44 (green) — next: P4 (`RELAY.md` §Model routing retirement).
+
 ## Next
 
-Phases P1–P5 remain in order: P1 (red suite) closed at 260425b23, P2 (the exported resolution) closed at 15eaa62f8; P3 (relay tiers wiring) is next, then P4 (RELAY.md §Model routing retirement) and P5 (whole-unit verification). Execution runs as pi-web Relay legs, one phase per leg (decisions.md D6).
+Phases P1–P5 remain in order: P1 (red suite) closed at 260425b23, P2 (the exported resolution) closed at 15eaa62f8, P3 (relay tiers wiring) closed at 2f870ad44; P4 (RELAY.md §Model routing retirement) is next, then P5 (whole-unit verification). Execution runs as pi-web Relay legs, one phase per leg (decisions.md D6).
 
 ## References
 
