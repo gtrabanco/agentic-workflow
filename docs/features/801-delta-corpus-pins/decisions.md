@@ -13,6 +13,15 @@ their authority.
 
 - **D3 — (decide-for-record 2026-12-03, EVT grammar basis)** — the delta grammar carries the two pinned counters the scanner measures (`findings`, `reviewMarks`) and refuses unknown counter keys (closed vocabulary). Basis: the pin test asserts only these two (`scripts/findings-corpus.test.mjs:476-479`, INV-001); adding unpinned counters to the grammar would re-open the generalization this unit's non-goals refuse. Scope `unit-only`.
 - **D4 — (decide-for-record 2026-12-03, verification basis)** — each delta declares its own shas (`before`, `after`); the check verifies it branch-locally by measuring the scanner at both shas (`git archive <sha> docs → buildCorpus`) and refusing when the declared counters cannot be reproduced. The global invariant `base + Σ deltas == measured_now` is checked against the merged tree, which is what catches measured-but-undeclared events on any lineage (concurrency-safe; preserves the exact-equal property as a computed one). Basis: receipts INV-003/INV-005/INV-006. Scope `unit-only`.
+- **D6 — (owner decision 2026-12-03, ask-form follow-up closing Q4)** — Execution = **relay legs**; the packet lives in **product state** `.agentic-workflow/relays/801-delta-corpus-pins/` and **the crate is re-scoped to name that product path** (S7): no product surface cites `.pi-web/` (vendor-locking removal, owner's words in S7's quote). pi-web keeps viewing the packet through a local symlink only. Leg models resolve at dispatch time per the unit 798 contract (tier→configured model in the pi-agentic-workflow json). Scope `cross-unit` — the packet-home convention binds every future relay-delivered unit; promoted by this unit to its owner doc `packages/agentic-workflow/README.md` (P4 task carries the promotion, the row cites that doc's path).
+
+## Residual promise
+
+```text
+residual-promise@1
+surface | consumer | date | owner
+.agentic-workflow/corpus-deltas/ | unit:801-delta-corpus-pins | 2026-12-03 | execute-phase P4/P5
+```
 
 ## Open questions
 

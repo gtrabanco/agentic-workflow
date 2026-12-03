@@ -66,6 +66,9 @@ Requirements, each numbered `S#` and quoting the requester's own words verbatim 
 **S6 — Re-pin of current counts as the first data point.**
 > Re-pin of the current frozen counts as the first data point (main measures findings 1197, reviewMarks 201 at the open head).
 
+**S7 — Relay packet home becomes product state; the crate names it (owner re-scope 2026-12-03).**
+> ".agentic-workflow/relays/<unit> y hacemos re-scope pero abordar este cambio también en packages/agentic-workflow. No tiene sentido mantener rutas que no son propias y añaden vendor locking innecesario."
+
 ## Acceptance criteria
 
 Induced from the issue's own acceptance criteria (quoted verbatim below; the numbers are the issue's — S6's `reviewMarks 201` consults the test's current frozen arithmetic at E-line time, since the pin test measures `209` at the current head, reading `b201 + this branch's marks`).
@@ -75,6 +78,7 @@ Induced from the issue's own acceptance criteria (quoted verbatim below; the num
 - **AC3** — "A real corpus change with no declared delta fails the same gate (the exact-equal property is preserved — it only becomes computed instead of frozen)."
 - **AC4** — "A delta file missing any closed field, citing an unresolvable sha, or holding digests that do not match the named carrier rows fails closed (suite covers each)."
 - **AC5** — "The legacy comment chain's provenance survives: each delta file records the unit, the event, and the rationale text today's re-pin blocks carried."
+- **AC6** — (owner addition 2026-12-03, S7) The crate's relay packet home is the product state `.agentic-workflow/relays/<unit-slug>/` — no shipped product surface cites a `.pi-web/relays` packet path (rg sweep over `packages/agentic-workflow/src` → 0; the pi-web session machinery in `pi-web.mjs` — the data dir and the presence check — is the integration seam, not the packet home, and stays untouched); this unit's relay legs run from that product path, viewed in pi-web only through a local symlink.
 
 ## Impact
 
@@ -116,7 +120,7 @@ What this unit is NOT. Findings discovered during implementation never expand sc
 
 - No union-style merge drivers over skill/package prose (non-unionable content keeps its textual conflict; review layer stays `normative-drift`, `published-vocabulary-parity`, `rendered-facts@1`, `check-skill-context`; `product-audit` sweeps stay person-run).
 - No generalization of the pattern to other exact-equal pins (budgets, tier-cost) — each later file is its own unit.
-- No changes to `packages/agentic-workflow` (the crate's `findings-corpus` reader is consumed as-is), the skills tree, `template/`, or `.github/`.
+- No changes to `packages/agentic-workflow` **beyond the S7 re-scope (owner decision 2026-12-03: the relay packet home moves to product state and the crate names it) — the `findings-corpus` reader and its logic stay consumed as-is**, the skills tree, `template/`, or `.github/`.
 
 ## Risk tier
 
@@ -157,17 +161,81 @@ Each: `<issue/observation>` + explicit `affects` or `does-not-affect` this unit.
 - Roadmap row 801's issue cell cites `#800` (the pi-delta feature) instead of `#799` (this unit's issue): the rows 799–801 were recorded with one off-by-one pairing on 801 (`workflow-event-core→#803` at row 799 and `deferred-cli-tools→#802` at row 800 pair correctly). **Fix owed in this unit's roadmap registration:** row 801's issue cell corrected to `#799`. Affects this unit (its row's link is wrong until corrected).
 - Memory mirror degraded (`MEMORY PROBE — degraded`, session-ambiguity findings) — does-not-affect: the lane's carriers are on disk (unit doc, decisions.md); mirror marked pending per the memory protocol.
 
+## Path protection
+
+The protected set this unit authors (`**/*.test.*` is a frozen class in the shipped policy).
+Freezing after P1 is the anti-gaming half of the red-first order: the implementation
+phase may not edit the assertion it must satisfy (IR3).
+
+```text
+path-protection-plan@1
+freeze-after: P1
+kind | path | justification
+created | scripts/corpus-delta-check.test.mjs | P1's red-first suite: the closed-field delta grammar, base/deltas parsing, the Σ arithmetic and both failure paths (declared-vs-measured, undeclared), frozen the moment it lands so P2 repairs the code it judges rather than the test
+created | packages/agentic-workflow/test/relay-packet-home.test.mjs | P7's red-first suite for the product-owned packet home (post-freeze create — its justification row lands in decisions.md `path-protection-records@1` beside the change, unit 798's precedent)
+```
+
 ## Tasks
 
-Cut at plan (plan step appends the `P1…Pn` bullets with validators, `Implements:` links and the phase split).
+Plan cut 2026-12-03 (D3–D6 closed; claims in `sources.md`). Dependency-topological, smallest within a ready set; red-first per IR4 — each new script ships with its sibling suite, the suite commit lands observed red before the implementation lands green. Reuse: `packages/agentic-workflow/src/findings-corpus/index.mjs` bindings (INV-002/INV-006), archive/cat-file measurement (INV-005), the gate registry shape (`scripts/local-gate.mjs:239-260`, INV-004), the fold resolver's sha pattern (`index.mjs:394-463`).
+
+- P1 — red commit: `scripts/corpus-delta-check.test.mjs` (obligation tag: `protects=scripts/corpus-delta-check.mjs obligations=contract,failure-path`) lands alone, observed failing on the missing module — the closed-field delta grammar (unit, event persist|fold|review, counters findings/reviewMarks only (D3), before/after shas, row digests, rationale), `base.json` parsing, Σ-deltas arithmetic, the two failure paths (declared-vs-measured mismatch naming both numbers, undeclared change via the global invariant), sha resolution (`git cat-file`) and per-delta verification against a fixture tree (validator: `bun test scripts/corpus-delta-check.test.mjs` exits non-zero before P2, exits 0 after P2)
+  (Implements: S1, S3, S4)
+  - Relevant files: scripts/corpus-delta-check.test.mjs
+- P2 — implement `scripts/corpus-delta-check.mjs`: `--check [--base <ref>]` — parse `base.json` + `deltas/`, validate closed fields fail-closed, verify each declared delta by measuring the scanner at its two shas (`git archive <sha> docs` → `buildCorpus`), verify the global invariant `base + Σ deltas == measured_now` (which catches a counted corpus change with no declared delta), refuse with `CORPUS DELTA REJECTION —` naming declared vs measured and the file (validator: `bun test scripts/corpus-delta-check.test.mjs` exits 0 and `bun scripts/corpus-delta-check.mjs --check` exits 0 on the real tree)
+  (Implements: S1, S3, S4)
+  - Relevant files: scripts/corpus-delta-check.mjs, scripts/corpus-delta-check.test.mjs
+- P3 — carrier exemption: `.agentic-workflow/.gitignore` gains the `!corpus-deltas/` negation beside `!index.json`, so the delta carrier commits like the journal carrier does (validator: `git check-ignore .agentic-workflow/corpus-deltas/base.json` exits 1 — tracked, not ignored · `rg -c "corpus-deltas" .agentic-workflow/.gitignore` ≥ 1)
+  (Planned consumer: .agentic-workflow/corpus-deltas/)
+  - Relevant files: .agentic-workflow/.gitignore
+- P4 — first data point (the data): write `.agentic-workflow/corpus-deltas/base.json` (findings 1197, reviewMarks 209, legacyLedgers 56, foldAnnotated 229, units 316, pinned to the branch sha) plus the two declared delta files measured from this branch's own diff (the pin-test rewrite delta b, the review mark reviewMarks +1), each carrying the legacy chain's provenance text as its `rationale` (AC5, O8) (validator: `bun scripts/corpus-delta-check.mjs --check` exits 0 — the declared deltas reproduce and the sum matches the measured tree)
+  (Implements: S1, S6)
+  - Relevant files: .agentic-workflow/corpus-deltas/
+- P5 — carrier `README.md`: the delta grammar summary, the per-unit disjointness rule (AC1, O4: one file per event, the unit slug owns its namespace) and the base-compaction procedure with its absorbed threshold (D4: absorb when `deltas/` exceeds 24 files; a gate-step seconds-budget breach also triggers — one ordinary unit, never maintenance) (validator: `rg -c "compaction" .agentic-workflow/corpus-deltas/README.md` matches ≥ 1 — the threshold stated)
+  (Implements: S5)
+  - Relevant files: .agentic-workflow/corpus-deltas/README.md
+- P6 — rewrite the pin block to the computed form — the test reads `base.json` + the deltas at runtime and asserts `base + Σ deltas` — and delete the frozen exact-equal asserts and the ~60-line comment chain (its provenance already moved into P4's delta files) (validator: `bun scripts/findings-corpus.test.mjs` exits 0 · `rg -c "assert.equal(corpus.(findings.length|reviewMarks)," scripts/findings-corpus.test.mjs` = 0)
+  (Implements: S2)
+  - Relevant files: scripts/findings-corpus.test.mjs
+- P7 — re-scope (S7, D6): the product-owned packet home — `RELAY_ROOT = ".agentic-workflow/relays"` in `packages/agentic-workflow/src/runner/unit-route.mjs`, the default packet path in `packages/agentic-workflow/src/relay/Packet.mjs`, and the gate-receipt walker's skip set gaining the product dir; the shipped surfaces stop citing `.pi-web/relays` (pi-web's session machinery in `pi-web.mjs` — the data dir and the presence check — stays untouched: it is the integration seam, not the packet home); sibling suite lands red-first at `packages/agentic-workflow/test/relay-packet-home.test.mjs`; the promoted convention lands in `packages/agentic-workflow/README.md` (the owner doc D6 cites) (validator: `bun run test` in `packages/agentic-workflow` exits 0 · `rg -n "\.pi-web/relays" packages/agentic-workflow/src` = 0 hits)
+  (Implements: S7)
+  - Relevant files: packages/agentic-workflow/src/runner/unit-route.mjs, packages/agentic-workflow/src/relay/Packet.mjs, packages/agentic-workflow/test/relay-packet-home.test.mjs, packages/agentic-workflow/README.md
+- P8 — register the gate step `corpus-delta-check` beside `docs-generated-projection` in `scripts/local-gate.mjs` (offline, `tests: false`, `pushBase: true`, reason comment like its siblings) + the deps-map row (validator: `rg -n "corpus-delta-check" scripts/local-gate.mjs` prints the step row and its deps row — ≥ 2 matches)
+  (Implements: S3)
+  - Relevant files: scripts/local-gate.mjs
+- P9 — whole-unit verification: the local gate runs green with the new step (validator: `bun scripts/local-gate.mjs` exits 0) — proves S1+S2+S3+S6 end-to-end on the real tree
+  (Implements: S1, S2, S3, S6)
+  - Relevant files: scripts/local-gate.mjs
+- P10 — release settle: after the PR exists, `runner roadmap rowUpsert` (row 801 → `done · [#PR]`, the issue cell corrected to `#799` (D1), every other cell preserved) (validator: `runner roadmap-settle` exits 0)
+  (Implements: S7)
+  - Relevant files: docs/ROADMAP.md
 
 ### Planning evidence
 
 One row per Engineering claim (the closed column order and vocabularies are owned by `skills/pre-execution-review/references/LEDGERS.md`). Embedded here for XS/S units; for M/L the ledger lives in the unit folder's `planning-evidence.md` and this section names it instead — never both.
 
+| id | claim | source | provenance | certainty |
+|---|---|---|---|---|
+| PE-001 | the findings-corpus pin is a frozen exact-equal assert block at `:476-479` with its provenance arithmetic as a ~60-line comment chain inside the test body | `scripts/findings-corpus.test.mjs:476-479,180-475` | repository | confirmed |
+| PE-002 | the scanner's counters (`findings`/`reviewMarks`/`legacyLedgers`/`foldAnnotated`/`units`) measured at this head equal the frozen pin — the computed form produces the same values on day one | E5 receipt | repository | confirmed |
+| PE-003 | measuring the scanner at any historical sha is exact and cheap for the docs scope (`git archive <sha> docs` → `buildCorpus`; `git cat-file -p <sha>:<file>` resolves carrier rows for digests) | E6 receipt | repository | confirmed |
+| PE-004 | the counters move only through the events the delta grammar declares (persist/fold/review) | `packages/agentic-workflow/src/findings-corpus/index.mjs` (harvest/admit) + the chain's per-event arithmetic | repository | confirmed |
+| PE-005 | the gate registry accepts an offline `tests: false` / `pushBase: true` step with a deps-map entry, like its `docs-generated-projection` sibling | `scripts/local-gate.mjs:239-260,459` | repository | confirmed |
+| PE-006 | the crate owns the packet home in exactly two src constants — `RELAY_ROOT` (`unit-route.mjs:564`) and `Packet.mjs:118`'s default — while the pi-web session machinery (`pi-web.mjs:44-48`, presence + data dir) is the integration seam and not the packet home | `packages/agentic-workflow/src/runner/unit-route.mjs:564`, `src/relay/Packet.mjs:118`, `src/runner/pi-web.mjs:44-48` | repository | confirmed |
+| PE-007 | the compaction threshold (24 delta files or the gate step's seconds budget) is the owner-adapted default; its cost base stays unmeasured until real deltas accumulate | D4; `sources.md` INV-013 | owner answer | inferred |
+
 ### Obligations
 
-One row per normative behaviour, compatibility invariant, affected use case, and required failure state. Embedded here for XS/S units; for M/L the ledger lives in the unit folder's `planning-obligations.md` and this section names it — never both. Rows are appended at plan.
+| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
+|---|---|---|---|---|---|---|---|---|
+| O1 | S1 (AC4) | a delta file with a missing/unknown field, event or counter key refuses closed | P2 | P2 | execute-phase (the suite's authoring) | `bun test scripts/corpus-delta-check.test.mjs` exits 0 with the grammar refusal cases | the suite's refusal cases | planned |
+| O2 | S3 (AC2) | a declared-vs-measured mismatch refuses naming both numbers and the delta file | P2 | P2 | execute-phase | the suite's refusal case asserting the message names declared, measured and file | the suite case row | planned |
+| O3 | S3 (AC3) | a counted corpus change with no declared delta refuses (`base + Σ deltas != measured`) | P2 | P2 | execute-phase | the suite's sum-mismatch case; `bun scripts/corpus-delta-check.mjs --check` exits 0 at head | the suite case + the head run | planned |
+| O4 | S1 (AC1) | two concurrent units write disjoint per-event delta files; the pin test file is not edited post-merge | P4 | P4 | execute-phase | the delta file names carry `<unit-slug>-<event>`; the pin test's computed block is untouched by later delta additions | the delta files' names in Evidence | planned |
+| O5 | S2 (AC1) | the pin test computes `base + Σ deltas` at runtime; no frozen exact-equal assert remains | P6 | P6 | execute-phase | `rg -c "assert.equal(corpus.(findings.length|reviewMarks)," scripts/findings-corpus.test.mjs` = 0 · `bun scripts/findings-corpus.test.mjs` exits 0 | the rg count in Evidence | planned |
+| O6 | S5 (D4) | base compaction is documented one-time, deliberate, single-unit work with the absorbed threshold | P5 | P5 | execute-phase (the carrier README) | `rg -c "compaction" .agentic-workflow/corpus-deltas/README.md` ≥ 1 with the threshold stated | the README section | planned |
+| O7 | S7 (AC6, D6) | the crate names the product-owned packet home; no shipped surface cites `.pi-web/relays` | P7 | P7 | execute-phase (packages/agentic-workflow) | `rg -n "\.pi-web/relays" packages/agentic-workflow/src` = 0 hits · `bun run test` in the crate exits 0 | the rg sweep + the suite in Evidence | planned |
+| O8 | S6 (AC5) | the legacy comment chain's provenance survives into the delta files' `rationale` | P4 | P4 | execute-phase | each delta file carries a `rationale` naming unit, event and evidence | the delta files in Evidence | planned |
 
 ## Triaged steps
 
@@ -201,11 +269,16 @@ OPEN rows only: a row a review persisted as fix-now work and no fold has closed 
 - **E2** — 2026-12-03, `runner memory probe` · exit 0 · `MEMORY PROBE — degraded` (session-ambiguity down — recorded as a known pre-existing issue, kept working).
 - **E3** — 2026-12-03, `runner ceremony tier classify` · exit 0 · tier `standard` (verbatim in § Risk tier).
 - **E4** — 2026-12-03, `runner unit-route --triage 801-delta-corpus-pins` · exit 0 · the Triaged steps block above (pasted verbatim).
-- **P1** — 2026-12-03, unit opened: pre-spec, unit doc, decisions.md, triage pasted · <commit sha>.
+- **E5** — 2026-12-03, `buildCorpus(ROOT, { resolveFold: () => null })` via bun one-liner · exit 0 · `{findings:1197, reviewMarks:209, legacyLedgers:56, foldAnnotated:229, units:316, unparsable:0}` — equals the frozen pin.
+- **E6** — 2026-12-03, `git archive HEAD docs → buildCorpus(/tmp)` · exit 0 · 1197/209 reproduced; `git cat-file -p <sha>:docs/features/801-delta-corpus-pins/SPEC.md` resolves (D4's measurement basis confirmed; temp tree removed).
+- **D6** — Q4 closed (relay legs, product-owned packet home, S7 re-scope) — decisions.md.
+- **P1** — 2026-12-03, unit opened: pre-spec, unit doc, decisions.md, triage pasted · ec2ecf1c8.
+- **E8** — 2026-12-03, `runner phase-lint docs/features/801-delta-corpus-pins/SPEC.md` · exit 0 · `verdict PASS` (P1–P10, 6/6 each) after three BLOCKED iterations were repaired (task splits, validator outcome anchors).
+- **P2** — 2026-12-03, design/plan fused pass done (sources.md, decisions.md D3–D6, Tasks P1–P10, both planning ledgers cut, path protection) · commit follows.
 
 ## Next
 
-Triage: paste the catalog's triaged steps block, then run the fused design/plan pass.
+Relay leg 1 = P1 (tier cheap, model resolved at dispatch per D6) — packet bootstrapped at `.agentic-workflow/relays/801-delta-corpus-pins/` (product state, D6/S7).
 
 ## References
 
