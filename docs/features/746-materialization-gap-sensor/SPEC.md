@@ -1,0 +1,376 @@
+# Uncomment and set the keys the unit needs; until type/scope are set, the readers fall back to the folder
+# (type) and to the requirement count (scope).
+# type: feature | fix | docs | chore
+# scope: trivial | xs | small | standard | medium | large | xlarge
+# ac-hash: <sha256 of the ## Acceptance criteria section — the design step writes it>
+type: feature
+scope: small
+roadmap_summary: Issue [#746](https://github.com/gtrabanco/agentic-workflow/issues/746) (M): materialization-gap sensor in product-audit + design-step skill emission — routine→skill and convention→carrier candidates, routed by the finding machinery
+---
+
+# 746 — materialization-gap-sensor
+
+> One-line: a new `product-audit` dimension flags unmaterialized written conventions and repeated hand-run procedures as convertible candidates (exact-or-skip, routed by the finding machinery), and the design step emits integration contracts as target-authored skill drafts instead of prose promises.
+
+```text
+doc-provenance@1
+written_by: agentic-workflow@5.0.1
+schema: @gtrabanco/agentic-workflow-schema@5.0.1
+format: unit-doc@2
+grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+```
+
+```text
+retention-declaration@1
+path | disposition
+TASKS.md | trimmable · legacy carrier
+PLAN.md | trimmable
+progress.md | trimmable · legacy carrier
+ACCEPTANCE.md | trimmable · legacy carrier
+testing.md | trimmable
+CHECKLIST.md | trimmable
+BRIEF.md | trimmable
+pr-body.md | trimmable
+external-verify.md | trimmable
+review-findings.md | trimmable
+planning-findings.md | trimmable
+SPEC.md | kept
+decisions.md | kept
+known-issues.md | kept
+planning-obligations.md | kept
+planning-evidence.md | kept
+architecture-notes.md | kept
+sources.md | kept
+research.md | kept
+```
+
+## Issue
+
+`#746` — tracked issue in the project's forge, closed by this unit's PR via
+`Closes #746`.
+
+- **Objective.** One **materialization-gap sensor** as a new `product-audit`
+  dimension, with two signal cameras over the same corpus, and one
+  **design-step emission rule** in the lane — no new shipped skill, no lane
+  machinery.
+- **Why.** The product installs no skills on targets (verified 2026-11-27 over
+  `lazylan`, `sosfelinosbasti`, `webs`, `bingo-ev`): the skills that work in
+  targets are the ones the target writes for itself, so the product's job is to
+  make that authoring happen at the right moment. The routine→skill conversion
+  has no owner in the workflow today — no `AUDIT_DIMENSIONS.md` dimension names
+  skill candidates nor unmaterialized conventions (verified in the issue), and
+  lazylan's `recipe-author` (36 lines, procedure-only, schema validation, push
+  back, escalate to ADR) was written by hand because nothing reminded the lane.
+  The design step does coin prose promises for integration contracts; a prose
+  promise no later session loads is the observed leak.
+- **User outcome.** A target project's audit surfaces the procedures the
+  project executes by hand more than once and the written conventions no
+  carrier checks — as candidates the lane, never the sensor, materializes —
+  and a lane unit ships its integration contract as a target-authored skill
+  draft at the moment the contract is designed, so the next unit loads it.
+- **Context.** Upstream concept verified against its own history:
+  [CodelyTV/agent-harness `/deterministify`](https://github.com/CodelyTV/agent-harness/blob/main/.agents/skills/deterministify/SKILL.md)
+  (born 2026-11-17) — statement as the unit, written-vs-mined
+  evidence, the mechanism ladder, the only-shrinks baseline, one ask with cards.
+  Its churn teaches the negative half: the per-mode alias skills lived 3 days
+  ([issue #11](https://github.com/CodelyTV/agent-harness/issues/11)) — the
+  conversion here is a sensor + the lane, never a new executor skill.
+
+  Literature the design must cite: Sadowski et al., *Lessons from Building
+  Static Analysis Tools at Google* (CACM 2018) — **exact-or-skip** is the
+  admission criterion, not a preference; Anthropic's guidance — prose is
+  advisory, deterministic carriers are not; Distefano 2019 (diff-time 70% fix
+  rate vs batch 0%) governs where candidates must land, not how they are found.
+
+## Specs
+
+Requirements, each numbered `S#` and quoting the requester's own words verbatim
+between the quote markers. Cut one requirement per distinct ask, in the order the
+request states them. **A later correction is appended under its own id**
+(`S1a`, `S2a`, …) and never rewrites the id it corrects — that is what makes the
+change diffable: a correction moves one line, everything else stays put.
+
+**S1 — one materialization-gap dimension, two signal cameras, one emission rule.**
+> One **materialization-gap sensor** as a new `product-audit` dimension, with two signal cameras over the same corpus, and one **design-step emission rule** in the lane — no new shipped skill, no lane machinery
+
+**S2 — camera 1: routine→skill candidates.**
+> **Sensor — routine→skill**: over the journal corpus (`docs/LOGS.md` + `.agentic-workflow/journal/`), session metrics and project docs, detect **procedures the project executes by hand more than once** (documented or observed in ≥2 log/journal occurrences) and flag them as *convertible-to-skill* candidates — the target's next authored skill, shaped per `docs/workflow/SKILL_AUTHORING.md`, not a product skill.
+
+**S3 — camera 2: convention→carrier candidates.**
+> **Sensor — convention→carrier** (the deterministify essence, absorbed): written conventions (AGENTS.md, docs) whose statement code could check exactly but no carrier does, and mined competing patterns (one job done two ways) proposed with the current way confirmed — routed the same way, materialized by the lane, never inline by the sensor.
+
+**S4 — design-step emission rule.**
+> **Design-step emission rule**: when a unit's design exposes a contract other future units must follow (how to integrate: registry entries, internal APIs, consumption examples), the design step **writes it as a target-authored skill draft instead of a prose promise in the unit doc** — the prose promise that no later session loads is the observed leak.
+
+**S5 — routing per the finding machinery.**
+> Routing per `finding-route@1`: forge-backed target → **issues** (the `delivery-condition@1` grammar; `## Dependencies` + native `blocked-by` when applicable); non-forge target → `docs/features/` or `docs/fix/` + the `docs/ROADMAP.md` row.
+
+**S6 — admission is exact-or-skip.**
+> **Exact-or-skip (adopted verbatim)**: a candidate without two independent evidence pointers is a `skipped` row with its reason, never a guess (Sadowski 2018).
+
+The grammar the machine reads (`spec-requirement@1`): one `**S# — title.**` line
+per requirement, followed by a `>` blockquote carrying the requester's words. A
+correction is its own line with its own id (`S1a`) — never a rewrite of the line
+it corrects.
+
+```text
+spec-requirement@1
+kind | shape | what it orders
+requirement | **S<n>[a-z]? — <title>.** | one requirement; the id is what a task links and a finding cites
+quote | > <the requester's words, verbatim> | the requirement's own text, unedited apart from a marked elision
+correction | **S<n><letter> — <title>.** | an appended amendment to requirement S<n>; never an edit of it
+```
+
+## Acceptance criteria
+
+From the request's acceptance criteria (#746 §Acceptance criteria —
+owner-authored, consumed verbatim; numbering added for task links, none
+invented):
+
+- **A1 — the three evidence classes or an honest none.** The dimension
+  produces, on a real target run, at least the three evidence classes
+  (repeated procedure, unmaterialized written statement, competing pattern) or
+  records `none — <why>` per class; a candidate carries both pointers or is
+  skipped with a reason.
+- **A2 — both routing paths verified.** Forge-backed entries land as issues
+  with `## Dependencies` (and native `blocked-by` where the dependency exists);
+  non-forge entries land in the docs folders + ROADMAP row; both paths verified
+  in the audit dry-run.
+- **A3 — no integration-promise prose; the miss classified.** The design step
+  writes no integration-promise prose that a skill draft could have carried;
+  `review-implementation` classifies the miss.
+- **A4 — no product skill surface growth; budgets green.** `count:user-facing`
+  and every `rendered-facts` counter unchanged; budgets green under both
+  runtimes.
+
+## Impact
+
+What the change touches beyond its own files:
+
+- **Consumers of this unit's deliverables.** `product-audit` runs gain one
+  dimension row; its candidate findings consume `finding-route@1` and the
+  deleted/skipped vocabulary of `CLASSIFY.md` unchanged — no second finding
+  vocabulary is created. Lane design steps gain the emission rule's
+  obligation; `review-implementation` gains the classification note.
+- **What this unit consumes.** `journal-corpus@1` (the corpus producer,
+  receipt-quoted per the pre-pass rule), `finding-route@1` (routing),
+  `SKILL_AUTHORING.md` (the shape), the delivery-condition issue grammar and
+  (#704) the forge `blocked-by` discipline — cited, never restated (IR11).
+- **What stops being true when the change lands.** No tree prose claims "no
+  dimension names skill candidates" after the change; the state
+  "written conventions nobody materializes" being undiscoverable is replaced
+  by a declared sweep. Any integrations prose elsewhere naming the
+  design step's promise shape gains no contradiction.
+- **Real-target-run note.** AC1's demonstration class runs on a real target —
+  on this repository the audit run is the dry-run AC2 names, recorded as
+  Evidence; the target-run demonstration is exercised in the
+  dry-run's corpus (this repo's own journal + docs) with its `none — <why>`
+  classes recorded where the corpus answers none.
+
+## Surfaces
+
+- `skills/product-audit`
+- `skills/product-audit/references`
+- `skills/unit-lane/references`
+- `skills/review-implementation/references`
+- `packages/agentic-workflow-schema`
+- `docs/features`
+- `docs/ROADMAP.md`
+- `.changeset`
+
+## Integration surfaces
+
+| Surface or consumer | Wiring this unit delivers | Status |
+|---------------------|--------------------------|--------|
+| `product-audit` dimension run | the new dimension registered in the dimension table, sweep + receipt grammar beside it, routed like every finding | `AUTHOR/PLAN` — lands in the audit-dimensions reference |
+| `finding-route@1` routing | candidate rows hand off through the existing grammar (forge-backed → issue w/ `## Dependencies` + native `blocked-by`; non-forge → docs folder + ROADMAP row) | `AUTHOR/PLAN` |
+| `unit-lane` design step | the emission rule lands in `DESIGN.md` (or records the named `internal` APIs when the skill draft is deferred by the owner) | `AUTHOR/PLAN` |
+| `review-implementation` | the classification note — "integration contract left as prose" is a finding | `AUTHOR/PLAN` |
+| `@gtrabanco/agentic-workflow-schema` | schema mirroring only if a vocabulary extends (same-train rule) | `AUTHOR/PLAN` |
+
+status legend: `AUTHOR/PLAN` — to be resolved at the plan step to a delivery or an explicit `n/a`; the review pass reads each row's resolution.
+
+## Non-functional requirements
+
+| Requirement | Applies to | Status |
+|-------------|-----------|--------|
+| a11y | prose-only surfaces | n/a — no UI surface |
+| security-by-default | every surface | covered — no secrets, no private data rendered into candidate rows (corpus evidence is path:line references, never quote-mining of private scope) |
+| error states | the dimension's skipped rows | covered — skip carries its reason (`exact-or-skip`); `none — <why>` per class |
+| observability | the dimension's receipt | covered — receipt-quoted producer output per the pre-pass rule |
+| i18n-and-copy | committed artifacts | covered — English-only per charter (IR9) |
+
+## Retirements
+
+Strictly additive unit: no surface, token, helper, contract or narrative is
+retired — the anti-divergence receipt is
+`runner residual-classify --inventory --base <rev>` over the branch diff,
+resolved per row at the plan step (the named planned consumer of any landed
+surface early records its `residual-promise@1` row in `decisions.md`). Nothing
+can be removed: the dimension table and the design reference only gain rows,
+and no superseded surface exists.
+
+## Non-goals
+
+- **No new shipped skill** anywhere in `skills/`, no alias, no mode-with-a-skill, no `npx skills` surface growth.
+- The sensor never executes a conversion (no rule-writing, no baseline computation, no dependency installs — the plain lane owns materialization after triage).
+- `AGENTS.md`'s own `inviolable-rules` promotion path is untouched — this repo materializes its own rules through the normal lane (`materializable: #issue`), not through this sensor.
+- No decision-substrate, no model call inside the routing (candidates are classified sensor-side with corpus evidence; only the risk/route reading stays judgment, classified like every finding).
+
+## Risk tier
+
+The unit's ceremony is proportional to risk, and the tier is **computed, never
+chosen**: `ceremony tier classify` reads the change's paths and contents and
+emits the tier. **Verdict 2026-12-03** on the declared unit scope
+(`skills/product-audit,skills/product-audit/references,skills/unit-lane/references,skills/review-implementation/references,packages/agentic-workflow-schema,docs/features,docs/ROADMAP.md,.changeset`):
+
+```text
+{"contract":"risk-tier-verdict@1","tier":"standard","reason":"7 path(s) carry executable content: .changeset, docs/features, packages/agentic-workflow-schema","reason_kind":"executable-content","task_size":{"understood":true,"contained_risk":"contained","resumable_from_diff":true,"ceremony":"unit-doc","verification":"gates"},"signals":[],"paths":{"changed":"[8 declared paths]","escalating":[".changeset","docs/features","packages/agentic-workflow-schema","skills/product-audit","skills/product-audit/references","skills/review-implementation/references","skills/unit-lane/references"],"inert":["docs/ROADMAP.md"]}}
+```
+
+(The branch-empty classify first emitted `passive` over the pre-unit journal
+fragment only — recorded here as the reason the scope-declared classify ran.)
+
+- **Tier** — standard · **Task Size** — understood / contained / resumable · ceremony: unit-doc · verification: gates
+- **Named high-risk item** — none — not a high-tier unit
+
+## Future
+
+none — nothing was deferred by the requester.
+
+## Future cost
+
+- The **declined-candidate rule** (#746 non-negotiable 4) binds every future
+  audit run: a candidate the owner declines is recorded in that finding's
+  outcome and never re-flagged without new evidence.
+- The **exactly-one-owner** line binds every future
+  dimension/DESIGN.md edit: the sensor is the detector, the lane the
+  materializer, `SKILL_AUTHORING.md` the shape, `finding-route@1` the
+  routing — no statement is restated (IR11).
+
+## Applicable tests
+
+n/a — no tests step for this unit (prose + schema-mirror only; the drift and
+budget gates are the runnable half, named under the verification criteria).
+
+## Known pre-existing issues
+
+- #704 (`prose-conditions-stall`, idea rows) — the delivery-condition grammar
+  this unit's issue-task citing consumes; does-not-affect: the grammar exists
+  today (`ISSUE_PROCESS.md` `delivery-condition@1`), the issue's open rows are
+  later hardening.
+- 747 unit-doc provenance idea rows touch `packages/agentic-workflow-schema` —
+  does-not-affect: different files (`vocabularies.ts` vs `doc-provenance.ts`),
+  no shared type surface.
+
+## Tasks
+
+- P1 — seed the dimension: the materialization-gap block in `skills/product-audit/references/AUDIT_DIMENSIONS.md` (corpus read via a `journal-corpus@1` receipt-quote; the two cameras + the competing-pattern class; the admission rule; the skip shape) plus the dimension-table row (validator: `bun scripts/local-gate.mjs` docs steps green)
+  (Implements: S1, S2, S3, S6)
+  - Relevant files: skills/product-audit/references/AUDIT_DIMENSIONS.md
+- P2 — route the candidates: the routing lines (forge-backed → issue via delivery-condition@1 + `## Dependencies` + native `blocked-by`; non-forge → docs folder + ROADMAP row) inside the dimension block, no second grammar (validator: `bun scripts/local-gate.mjs`)
+  (Implements: S5)
+- P3 — the emission rule: `skills/unit-lane/references/DESIGN.md` gains the design-step rule (skill draft instead of prose promise; the deferred-skill record lists the named `internal` APIs), cross-reads the landed #744 template sections and the #745 guards without restating them (validator: `bun scripts/local-gate.mjs`)
+  (Implements: S4)
+- P4 — the classification note: `skills/review-implementation/references/CLASSIFY.md` (+ the REVIEW.md carrier it cites if the note's home is the review axis list) — "integration contract left as prose" is a finding, classified like every finding (validator: `bun scripts/local-gate.mjs`)
+  (Implements: S4)
+- P5 — schema mirror + version-parity: extend the vocabulary only if the design coins one; then `packages/agentic-workflow-schema` gains the closed export, the `normative-surfaces@1` row, the version bump and `.changeset/` (validator: `bun run --cwd packages/agentic-workflow-schema test` exits 0 and `bun run test-version-parity` exits 0)
+  (Implements: S1)
+- P6 — budgets re-pin + `rendered-facts`/surfaces unchanged: `bun scripts/check-skill-context.mjs` (`--routes` mode) green at the re-based ceilings; the drift gate confirms the skill counters (`count:user-facing` + every `rendered-facts` cell) equal to `main` (validator: `bun scripts/check-skill-context.mjs --routes` exits 0 and `bun scripts/normative-drift.test.mjs` exits 0)
+  (Implements: S1)
+- P7 — audit dry-run on this repo: run the new dimension, record the classes (repeated-procedure / unmaterialized statement / competing-pattern on the dry-run corpus) plus the `none — <why>` rows; verify both routing paths on the dry-run findings (forge-backed → the `## Dependencies` + `blocked-by` issue shape; non-forge → the docs folder + ROADMAP row shape) and the emission rule's no-prose-promise discipline on the design step (validator: the run's report in the unit doc's `## Log`, `E` line)
+  (Implements: S1, S2, S3, S4, S5, S6)
+- P8 — review-pack run + close-out ladder: in-doc REVIEW-VERDICT, evidence table current, roadmap row + PR, gate receipt + review-receipt verify (validator: `runner review-receipt verify --pr <n>` exit 0)
+  (Implements: S1)
+
+The link grammar (`task-spec-link@1`): every task bullet names the requirements
+it delivers on its own `(Implements: …)` line, and `phase-lint` refuses a bullet
+with no link, a link to an undeclared id, and a base requirement no bullet
+implements.
+
+```text
+task-spec-link@1
+kind | shape | what it orders
+link | (Implements: S<n>, S<m>, …) | the requirements this task delivers; metadata, never task text
+```
+
+The citation-closure grammar (`citation-closure@1`): the two cells the closed
+citation set adds beside the link grammar.
+
+```text
+citation-closure@1
+kind | shape | what it orders
+planned-consumer-cell | (Planned consumer: <surface, surface…>) | a scaffold task's citation; the named surfaces resolve against the unit folder's decisions.md residual-promise@1 rows
+requirement-skip-marker | (skip: <reason>) | a criterion served by no task records its skip; the reason must be present
+```
+
+### Planning evidence
+
+Ledger lives in `planning-evidence.md` at the plan step (one row per
+engineering claim; closed column order owned by
+`skills/pre-execution-review/references/LEDGERS.md`) — this section names it,
+never both.
+
+### Obligations
+
+Ledger lives in `planning-obligations.md` at the plan step — this section names
+it, never both. Before the unit ships, every row is `verified` (or an
+evidenced `n/a`).
+
+## Triaged steps
+
+Pasted verbatim from `runner unit-route --triage 746-materialization-gap-sensor`
+(2026-12-03) — the authoritative step list; the lane never re-derives or
+reorders it:
+
+```text
+TRIAGE — 746-materialization-gap-sensor (feature)
+Steps: research, design, plan, implement, evidence, review, docs
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, evidence: strong, review: strong, docs: cheap
+Skipped: tests: tests n/a, release: small scope
+Budget: strong
+Fused: design + plan — one investigate→orient→ask→decide pass, carriers separated (activity-fusion@1)
+relay: bootstrap-needed — no packet at .pi-web/relays/746-materialization-gap-sensor
+relay-seam: ask (relay.seam; absent = ask) — the question stays open
+relay-next: create .pi-web/relays/746-materialization-gap-sensor/ (charter → docs/features/746-materialization-gap-sensor/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 746-materialization-gap-sensor P1` · STOP for the answer · on "relay" set `State: Active` in .pi-web/relays/746-materialization-gap-sensor/status.md then dispatch_relay(packet: ".pi-web/relays/746-materialization-gap-sensor", leg: "1") as the final action · legs: 9 = 8 phases + 1 coherence review
+```
+
+## Findings
+
+OPEN rows only; appended by `review-change` and `triage-issue`.
+
+```text
+findings-table@1
+column | shape | what it holds
+id | F<n> | the stable finding id a fold and a log line cite
+target | S<n> · <file>:<line> | the requirement or the location the finding names
+axis | <axis> | the review axis that found it
+severity | BLOCKER \| CRITICAL \| WARNING \| SUGGESTION | the published ladder
+impact | blocking \| docs-only \| report-only | whether the finding affects behaviour, only documents, or nothing that blocks
+class | product \| plan \| source \| environment \| runtime \| workflow | the owner that repairs it
+route | fold \| replan-in-unit \| decision-required \| product owner — … | where the row goes
+```
+
+| id | S# / file:line | axis | severity | impact | class | route |
+|---|---|---|---|---|---|---|
+
+## Log
+
+- **L1** — 2026-12-03, the request, verbatim (`unit-lane --from-issue #746`,
+  forge-read guarded 2026-12-03):
+  ```
+  NEW FEATURE: materialization-gap sensor in product-audit + design-step skill emission — routine→skill and convention→carrier candidates, routed by the finding machinery
+  ```
+
+## Next
+
+Run the triage block's first step (the fused design/plan pass) — Tasks P1–P8
+cut at plan time, never executed early.
+
+## References
+
+- Issue: [#746](https://github.com/gtrabanco/agentic-workflow/issues/746) — closed by this unit's PR via `Closes #746`
+- Pre-spec: [`docs/pre-spec/2026-12-03-746-materialization-gap-sensor.md`](../../pre-spec/2026-12-03-746-materialization-gap-sensor.md)
+- Soft-order cross-reads (both landed): #744 (PR #768), #745 (PR #775) — they landed the same DESIGN.md and SPEC-template texts this unit extends; reconcile, never restate (issue §Dependencies)
+- #717 (single-repo-leak census) — `no dependency` either direction (issue §Dependencies)
+- Upstream concept: CodelyTV/agent-harness `/deterministify` + its issue #11 — the sensor + lane shape, never a per-mode executor skill
