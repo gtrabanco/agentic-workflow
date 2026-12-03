@@ -552,12 +552,18 @@ Reproduction receipt (coherence checks a–c):
 ```text
 REVIEW-VERDICT: PASS
 - Findings: 0 material, 1 report-notes
-- Evidence reproduced: yes — parity suite bun 3/3 + node 3/3; injection suite
-  8/8; docs-generate --check PASS; changeset lint ok; phase-lint PASS 6/6
-  (fingerprint 7dceeb719485… unchanged); check-skill-context PASS (675 est);
-  AC-section hash MATCH
-- AC integrity: unchanged from triage (344bfcb54c959fa41081471cab9e7a319e56b107e76b5d97b8272791a0b2d24c)
+- Evidence reproduced: yes
+- AC integrity: unchanged from triage
 ```
+
+The reproduced set, in full: parity suite bun 3/3 + node 3/3; injection suite
+8/8; `docs-generate --check` PASS; changeset lint ok; phase-lint PASS 6/6
+(fingerprint `7dceeb719485…` unchanged); `check-skill-context --skill
+runner-contract` PASS (675 est). The AC-section sha256
+`344bfcb54c959fa41081471cab9e7a319e56b107e76b5d97b8272791a0b2d24c` was
+recomputed with the crate's own `sectionText` at this head and matches the
+triage frontmatter line exactly.
+```text
 
 Report-note (informational, no action in-unit): the runner door this authoring
 session holds is still the pre-change canary (`5.1.0-canary.20261202.1`), so by-name
