@@ -512,7 +512,7 @@ the unit ships every row is `verified`.
 - [`docs/ROADMAP.md`](../../ROADMAP.md) row 632.
 - [#631](../631-per-tier-cache-hit-rate/SPEC.md) — the per-tier cache hit-rate
   surface this unit's default-on trigger reads; [#388](../388-extract-nan-vendor-coupling/SPEC.md)
-  — the preset seam the policy lives behind; [#434](../434-activity-fusion/SPEC.md)
-  and [#269](../269-relevant-files-read-sets/SPEC.md) — the whole-unit executor
-  prerequisites; [#360](../360-risk-tiered-ceremony/SPEC.md) — the tier
+  — the preset seam the policy lives behind; [#434](../../fix/434-tier-fused-design-plan/SPEC.md)
+  and [#269](../80-efficient-context-targeting/SPEC.md) — the whole-unit executor
+  prerequisites; [#360](../../fix/360-risk-tiered-ceremony/SPEC.md) — the tier
   vocabulary the eligibility rule reads.

@@ -433,7 +433,7 @@ PR [#578](https://github.com/gtrabanco/agentic-workflow/pull/578), which carries
 the evidence pack. Its origin is finding F4 of
 [product audit 2](../../audits/2-2026-11-16.md). The gate
 this unit leaves untouched is
-[local-first gate](../local-first-gate/SPEC.md), and the build it repairs is
+[local-first gate](../../../scripts/local-gate.mjs), and the build it repairs is
 declared in `packages/agentic-workflow-schema/package.json`.
 
 ## Branch
