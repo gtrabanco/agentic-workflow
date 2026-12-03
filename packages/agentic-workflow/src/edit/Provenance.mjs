@@ -222,8 +222,10 @@ const isDataString = (value) => typeof value === "string" && value.length > 0;
 /** The `created_by` shape's structural verdict: null when well-formed, the
  *  refusal detail otherwise (issue #747). Written once — the schema package
  *  publishes the shape; this mirror keeps the same verdict, so a stamp this
- *  crate refuses and the package refuses are the same stamp. */
-function createdByError(value) {
+ *  crate refuses and the package refuses are the same stamp. Exported for the
+ *  runtime consumers that read the value without writing a stamp (issue #747
+ *  P4: the headless pass-through validates with this one verdict). */
+export function createdByError(value) {
   if (!isRecord(value)) return "created_by must be an object";
   const known = ["tool", "model", "reasoning_effort"];
   for (const key of Object.keys(value)) {
@@ -245,8 +247,9 @@ function createdByError(value) {
 }
 
 /** The `created_by` value's canonical JSON text — one fixed key order, so two
- *  writers of the same provenance produce the same bytes. */
-function serializeCreatedBy(value) {
+ *  writers of the same provenance produce the same bytes. Exported beside
+ *  `createdByError` for the same headless consumers (issue #747 P4). */
+export function serializeCreatedBy(value) {
   const out = { tool: value.tool };
   if (value.model !== undefined && value.model !== null) {
     out.model = { name: value.model.name, version: value.model.version };

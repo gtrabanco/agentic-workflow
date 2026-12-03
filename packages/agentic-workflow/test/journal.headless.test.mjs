@@ -199,7 +199,6 @@ const CREATED_BY = Object.freeze({
   reasoning_effort: "high",
 });
 const CREATED_BY_CANONICAL = '{"tool":"pi","model":{"name":"glm-4.7","version":"5.1.0"},"reasoning_effort":"high"}';
-const escapeJson = (text) => text.replace(/[{}"\\/]/gu, "\\$&");
 
 test("#747 a carried created_by rides the heading label and the receipt", (t) => {
   const root = makeRepo(t);
@@ -210,9 +209,8 @@ test("#747 a carried created_by rides the heading label and the receipt", (t) =>
     timestamp: TIMESTAMP,
   });
   const content = readFragment(path.join(root, JOURNAL_DIR), receipt.name).content;
-  assert.match(
-    content,
-    new RegExp(`headless ci run 42 by bot for #471 · created_by ${escapeJson(CREATED_BY_CANONICAL)}`, "u"),
+  assert.ok(
+    content.includes(`headless ci run 42 by bot for #471 · created_by ${CREATED_BY_CANONICAL}`),
     "the label cell carries the canonical data",
   );
   assert.deepEqual(receipt.createdBy, CREATED_BY, "the receipt renders the carried value");
@@ -539,9 +537,8 @@ test("S13 the adapter passes an INPUT_CREATED_BY declaration through to the frag
   assert.equal(run.status, 0, run.stderr);
   const written = carrierNames(root)[0];
   const heading = fs.readFileSync(path.join(root, JOURNAL_DIR, written), "utf8").split("\n")[0];
-  assert.match(
-    heading,
-    new RegExp(`headless ci run 42 by bot for #471 · created_by ${escapeJson(CREATED_BY_CANONICAL)}`, "u"),
+  assert.ok(
+    heading.includes(`headless ci run 42 by bot for #471 · created_by ${CREATED_BY_CANONICAL}`),
   );
 });
 
