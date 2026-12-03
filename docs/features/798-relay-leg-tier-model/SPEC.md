@@ -1,7 +1,7 @@
 ---
 type: fix
 scope: standard
-# ac-hash: <sha256 of the ## Acceptance criteria section — the design step writes it>
+ac-hash: 394471c0d2d269f11b8efcd601008fb8496dc34186615d1678ff4a4e0e8e6765
 ---
 
 # 798 — relay-leg-tier-model
@@ -148,7 +148,7 @@ none — this unit adds no standing obligation for later work; the resolution re
 
 ## Applicable tests
 
-`packages/agentic-workflow/test/relay-tiers-resolution.test.mjs` (new, red-first) plus the touched suites the unit's test-impact set names — the tiers resolution's fail-closed cases (AC1, AC2) are asserted before the resolver's implementation lands.
+`packages/agentic-workflow/test/resolve-tiers.test.mjs` (new, red-first) plus the touched suites the unit's test-impact set names — the tiers resolution's fail-closed cases (AC1, AC2) are asserted before the resolver's implementation lands.
 
 ## Known pre-existing issues
 
@@ -156,7 +156,49 @@ none — this unit adds no standing obligation for later work; the resolution re
 
 ## Tasks
 
-Tasks are named in this lane's plan step (fused design/plan came next in the lane's turn order); they land before the first implement hand-off. The unit doc is committed as soon as the triage block below lands so the unit is resumable from diff at every later point.
+Cut from the plan pass (2026-12-03); claims provenance in `sources.md`, decisions in `decisions.md` (D1–D5, all tier-0 repository answers, no open questions). Dependency-topological, smallest within a ready set; red-first ordering per IR4.
+
+- P1 — red commit: the tier-resolution suite lands alone, observed failing on the missing export — cheap tier ⇒ `commands.execute-phase` route, strong tier ⇒ `commands.review-change` route, `source` naming the route, chain ⇒ first entry, `thinking` mapping (`inherit` ⇒ omit), malformed selected route ⇒ `PassesError`, no routed model ⇒ `PassesError` naming `$.commands.<name>`
+  (Implements: S2)
+  (validator: `bun test packages/agentic-workflow/test/resolve-tiers.test.mjs` — fails red on the missing export; exits 0 once P2 lands)
+  - Relevant files: packages/agentic-workflow/test/resolve-tiers.test.mjs, packages/agentic-workflow/src/passes/resolve.mjs
+- P2 — green: implement the exported tier resolution in `src/passes/resolve.mjs` (D1: one owner of the chain; D2: refuse closed when the route resolves to no concrete model; D3: chain ⇒ first entry) — suite green, no other surface changed
+  (Implements: S1, S2)
+  (validator: `bun test packages/agentic-workflow/test/resolve-tiers.test.mjs` exits 0)
+  - Relevant files: packages/agentic-workflow/src/passes/resolve.mjs
+- P3 — wire `relay tiers`: `parseRelayArgs` gains `--global/--project` (D5, resolve-passes convention), `tiersOf` consumes the two config texts and prints per leg the resolved reference and `source:` line (and the route's thinking), the refusal keeps `RELAY REFUSAL —` exit 2, and the usage text names the `pi-agentic-workflow` stem
+  (Implements: S1, S2)
+  (validator: `bun test packages/agentic-workflow/test/relay-packet.test.mjs` exits 0 — suite extended with the resolved-output cases, red-first in the same phase before the wiring)
+  - Relevant files: packages/agentic-workflow/src/relay/Packet.mjs, packages/agentic-workflow/bin/agentic-workflow.mjs, packages/agentic-workflow/test/relay-packet.test.mjs
+- P4 — retire the inherit stanza: RELAY.md §Model routing's resolved-dispatch orders replace it — resolve via `runner relay tiers <unit>` and pass `model`/`thinkingLevel` with the dispatch unless the operator instructed otherwise (`thinking: inherit` ⇒ omit `thinkingLevel`); the review-authority citation stays `ORCHESTRATE.md`'s, unworded; the "Pass the tier's model … otherwise omit both and inherit" stanza is deleted — retirement pieces: negative-capability pin `rg -c "otherwise omit both and inherit" skills/unit-lane/references/RELAY.md` → 0; sweep grep `rg -n "omit both and inherit" skills/`; before 1 / after 0
+  (Implements: S2)
+  (validator: `rg -c "otherwise omit both and inherit" skills/unit-lane/references/RELAY.md` exits 1 with count 0)
+  - Relevant files: skills/unit-lane/references/RELAY.md
+- P5 — verification of the whole unit: the crate suites for the touched modules, the skill-context budgets for the edited reference, and a live read-only probe of the tiers block against this repo's own unconfigured `.pi/` (expected: the fail-closed refusal, never a silent inherit)
+  (Implements: S1, S2)
+  (validator: `bun scripts/local-gate.mjs` exits 0)
+  - Relevant files: packages/agentic-workflow/src/passes/resolve.mjs, packages/agentic-workflow/src/relay/Packet.mjs, skills/unit-lane/references/RELAY.md
+
+### Planning evidence
+
+| id | claim | source | provenance | certainty |
+|---|---|---|---|---|
+| PE-001 | legs inherit the parent model because nothing resolves the tier at dispatch time | `skills/unit-lane/references/RELAY.md:264-276` | repository | confirmed |
+| PE-002 | the tier labels have one source: the catalog's `relay.legs` + `budget_tier` rows | `packages/agentic-workflow/src/relay/Packet.mjs:407-428` | repository | confirmed |
+| PE-003 | the fail-closed chain's one owner is `src/passes/resolve.mjs` with `commands.execute-phase` (cheap) and `commands.review-change` (review) as the routed commands | `packages/agentic-workflow/src/passes/resolve.mjs:8-35` | repository | confirmed |
+| PE-004 | route shapes carry `model` + `thinking`, `inherit` legal for both; chains are fallback orders max 4 entries | `packages/agentic-workflow/src/passes/resolve.mjs:66-104` | repository | confirmed |
+| PE-005 | the pi package's per-command routing machine never fires in a leg session (handover prompt, not a slash command) | issue #798 root cause 3 + `packages/pi-agentic-workflow/src/routing/dispatch.ts` | repository | confirmed |
+| PE-006 | fail-closed on no routed model is the charter's own API posture, not a new rule | `AGENTS.md:189` | repository | confirmed |
+
+### Obligations
+
+| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
+|---|---|---|---|---|---|---|---|---|
+| O1 | AC1 (S2) | `relay tiers` resolves each leg tier to a concrete reference naming its source | P3 | P3 | `src/passes/resolve.mjs` + `src/relay/Packet.mjs` | `bun test packages/agentic-workflow/test/resolve-tiers.test.mjs` + `test/relay-packet.test.mjs` exit 0 | suite green at head + the tiers block's `source:` lines in Evidence | planned |
+| O2 | AC1 (S2, D2) | a malformed or unresolving route refuses closed, never a silent fallback or inherit | P2 | P2 | `src/passes/resolve.mjs` | suite refusal cases (exit 2, `$.commands.<name>` named) | the refusal-case rows in the suite | planned |
+| O3 | AC2 | the coherence-review leg resolves from the review route; the resolved review reference is surfaced with its source; the review-authority citation stays `ORCHESTRATE.md`'s, unworded | P3, P4 | P3, P4 | `src/relay/Packet.mjs` + `skills/unit-lane/references/RELAY.md` | suite case asserting the review tier resolves from `commands.review-change` + `rg -c "ORCHESTRATE.md" skills/unit-lane/references/RELAY.md` ≥ 1 | the suite case + the §Model routing diff | planned |
+| O4 | AC3 | §Model routing no longer orders inherit-by-default; the resolved-reference dispatch order replaces it | P4 | P4 | `skills/unit-lane/references/RELAY.md` | `rg -c "otherwise omit both and inherit" skills/unit-lane/references/RELAY.md` → 0 | the retirement's before/after counts in Evidence | planned |
+| O5 | AC4 (S1) | dispatch consent stays human-owned: no `auto`, no bridging or bypassing pi-web's consent gate; the crate gains no dispatch path | P5 | P5 | — (a guard, not a build) | `rg -c "dispatch_relay" packages/agentic-workflow/src` unchanged (4 prose strings, zero dispatch code) | the count row in Evidence | planned |
 
 ## Triaged steps
 
@@ -196,11 +238,13 @@ The relay addendum is session state, not the step list: pi-web is present, the p
 - **E6** — 2026-12-03, `bun packages/agentic-workflow/bin/agentic-workflow.mjs batch-scheduler` · exit 0 · unit #798's own worktree is the only one on the touched paths; the plan serializes after #785 on `packages/agentic-workflow`; `#797`/`feat/794` live on `packages/pi-agentic-workflow`+`skills/runner-contract`, not touched here.
 - **E7** — 2026-12-03, `runner unit-route --triage 798-relay-leg-tier-model` · exit 0 · steps: plan, implement, tests, evidence, review, docs (fix) · pasted verbatim under `## Triaged steps`.
 - **E8** — 2026-12-03, `bun scripts/docs-generate.mjs` · exit 0 · the roadmap's Features table gained row 798 (status `defined`); `docs/generated/units.md` re-issued.
-- **M1** — 2026-12-03, engram save · `unit/798-relay-leg-tier-model/doc` · exit ok (`id 2874`) · probe was `degraded` (E3): an explicit `project: "agentic-workflow"` + cwd attribution used; the unit-start boundary write is mirrored, not pending.
+- **E9** — 2026-12-03, `mem_save(topic_key: unit/798-relay-leg-tier-model/doc, project: agentic-workflow)` · ok (`id 2874`) · the unit-start boundary write mirrored despite the probe's degraded verdict (E3): explicit `project` + `cwd` attribution, no session id surface exposed.
+
+- **P1** — 2026-12-03 16:47, plan step cut: sources.md CLAIM-001…012 + decisions.md D1–D5 (all tier-0 repository answers, `none — no questions`), Tasks P1–P5 with validators and ledgers embedded, `ac-hash` recorded with the crate's own reader (`sectionText`) · <commit pending>
 
 ## Next
 
-The plan step (`cheap` tier, judgment — runs inline in this lane): read `references/PLAN.md`, decide where the tier→model resolution lives (the one open design-tier fact, resolved by the plan step's ask stage from the tree, never defaulted), then write the P1…Pn task list with validators, the planning ledgers, and the roadmap row.
+Phase P1 is the next execution step: `/execute-phase 798-relay-leg-tier-model P1` — but first the Relay seam question (relay legs, or inline) goes to the owner, per the triage addendum's `relay-next` line and RELAY.md §Bootstrap step 3; the packet is created after the answer.
 
 ## References
 
