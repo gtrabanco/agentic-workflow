@@ -128,7 +128,7 @@ that carries it. The next canary cut makes the branch tree coherent again.
 runner-mapping@1
 field | value
 in-pi | in a pi session `runner <subcommand>` is the `agentic_workflow_run` tool (or its typed twin), never a shell command — no `runner` executable; `subcommand` is the service alone, every later token an `args` entry
-discovery | the tools are deferred: surface them with `tool_search` over the `agentic-workflow` namespace, or call one by name in codemode
+discovery | the tools are deferred; call `agentic_workflow_run` by name in codemode — the primary route; `tool_search` over the `agentic-workflow` namespace is the fallback only (the typed twins, an unknown name) and matches just terms present in a tool's document: query the subcommand's name or a paraphrase of words that document carries
 outside-pi | outside pi, the launcher and pin come from `runner-contract/references/RUNNER.md`
 ```
 

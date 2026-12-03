@@ -61,11 +61,14 @@ export const RUNNER_MAPPING_MARKER = "runner-mapping@1";
 /**
  * The injected block's ceiling in the repository's own measure (`ceil(UTF-8
  * bytes / 4)`), fixed AFTER the block was written — AC1's rule — with the
- * manifest's arithmetic: `ceil(measured x 1.10)`. Measured 120 est at the cut.
- * A longer block is a contract change, not a wording tweak: it rides in every
- * packaged skill that cites a runner command.
+ * manifest's arithmetic: `ceil(measured x 1.10)`. Measured 176 est at #794's
+ * P3 re-fix (issue #794): the `discovery` row's honest fallback wording (the
+ * by-name codemode route first; a fallback whose document-presence rule and
+ * paraphrase form are both named), so the ceiling re-fixed at 194. A longer
+ * block is a contract change, not a wording tweak: it rides
+ * in every packaged skill that cites a runner command.
  */
-export const RUNNER_MAPPING_ESTIMATE_MAX = 132;
+export const RUNNER_MAPPING_ESTIMATE_MAX = 194;
 
 /** Where the mapping's owner lives inside a skills tree. */
 const RUNNER_MAPPING_OWNER = join("runner-contract", "references", "RUNNER.md");
