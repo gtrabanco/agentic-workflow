@@ -1,0 +1,299 @@
+#!/usr/bin/env node
+// test-obligation: protects=scripts/corpus-delta-check.mjs obligations=contract,failure-path
+
+/**
+ * corpus-delta-check.test.mjs — the declared-delta corpus pins (issue #799).
+ *
+ * The findings corpus used to be pinned by a frozen exact-equal block inside
+ * `scripts/findings-corpus.test.mjs`: every unit that persisted, folded or
+ * reviewed findings re-pinned the same four numbers, so two units in flight
+ * rewrote the same lines and conflicted. This unit replaces that pin with
+ * declared data — one delta file per event, disjoint by filename — and a
+ * computed expectation `base + Σ deltas`.
+ *
+ * What is pinned, and nothing else:
+ *
+ *   grammar     a delta file carries the closed field set, the closed event
+ *               vocabulary (`persist`/`fold`/`review`), the closed counter set
+ *               (`findings`/`reviewMarks`) and a rationale; anything else, or
+ *               anything missing, refuses closed naming the file;
+ *   arithmetic  the expectation is `base` plus every declared delta, summed per
+ *               counter;
+ *   verification every declared delta is reproduced by measuring the scanner at
+ *               its own two commits (`before` → `after`): a declaration the
+ *               measurement does not confirm is refused with both numbers;
+ *   invariant   the expectation equals the measured tree state over the push
+ *               range, so a counted corpus change with no declared delta is
+ *               refused instead of absorbed.
+ *
+ * Fixture trees are throwaway git repositories under the OS temp dir, built
+ * with the real scanner so the numbers are the reader's own. Their commits pass
+ * identity per invocation (`-c user.name=… -c commit.gpgsign=false`), so no
+ * fixture — and no checkout — has git config written to it.
+ */
+
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+import {
+  CARRIER,
+  CORPUS_DELTA_CONTRACT,
+  COUNTERS,
+  EVENTS,
+  deltaNameFault,
+  expectationFrom,
+  declaredSum,
+  measureAt,
+  readCarrier,
+  verifyDelta,
+  validateDelta,
+} from "./corpus-delta-check.mjs";
+
+const script = path.join(path.dirname(fileURLToPath(import.meta.url)), "corpus-delta-check.mjs");
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+const HUMAN = { name: "Fixture Human", email: "human@example.com" };
+const cleanupDirs = [];
+
+function tempTree() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "corpus-delta-"));
+  cleanupDirs.push(dir);
+  return dir;
+}
+
+test.after(() => {
+  for (const dir of cleanupDirs) {
+    try {
+      fs.rmSync(dir, { recursive: true, force: true });
+    } catch {
+      // best effort
+    }
+  }
+});
+
+function write(root, rel, text) {
+  const file = path.join(root, rel);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, text);
+}
+
+function git(root, args) {
+  const result = spawnSync("git", ["-C", root, ...args], { encoding: "utf8" });
+  assert.equal(result.status, 0, `git ${args.join(" ")} failed: ${result.stderr}`);
+  return result.stdout.trim();
+}
+
+function commit(root, message) {
+  git(root, ["add", "-A"]);
+  git(root, [
+    "-c",
+    `user.name=${HUMAN.name}`,
+    "-c",
+    `user.email=${HUMAN.email}`,
+    "-c",
+    "commit.gpgsign=false",
+    "commit",
+    "--quiet",
+    "--no-gpg-sign",
+    "-m",
+    message,
+  ]);
+  return git(root, ["rev-parse", "HEAD"]);
+}
+
+/** A unit doc whose `## Findings` table holds `rows` open rows and whose Log
+ *  holds `marks` review marks — the two counters the pin reads. */
+function unitDoc({ unit, rows = 0, marks = 0 }) {
+  const findings = ["| id | S# / file:line | axis | severity | impact | class | route |", "|---|---|---|---|---|---|---|"];
+  for (let i = 1; i <= rows; i++) {
+    findings.push(`| F${i} | S1 (x) | code | high | fix-now | fold | fix |`);
+  }
+  const log = [];
+  for (let i = 1; i <= marks; i++) log.push(`- **R${i}** — 2026-12-03, review cycle ${i} · PASS.`);
+  return `---\ntype: feature\n---\n\n# ${unit}\n\n## Findings\n\n${findings.join("\n")}\n\n## Log\n\n${log.join("\n")}\n`;
+}
+
+/** The shared shape of every delta fixture: one unit, one event, two counters. */
+function delta({ unit = "801-fixture", event = "persist", before, after, findings = 0, reviewMarks = 1, rationale = "fixture rationale" } = {}) {
+  return {
+    contract: CORPUS_DELTA_CONTRACT,
+    unit,
+    event,
+    before,
+    after,
+    counts: { findings, reviewMarks },
+    rowDigests: [],
+    rationale,
+  };
+}
+
+function writeDelta(root, name, payload) {
+  write(root, path.join(CARRIER, "deltas", name), `${JSON.stringify(payload, null, 2)}\n`);
+}
+
+function writeBase(root, counts, sha) {
+  write(root, path.join(CARRIER, "base.json"), `${JSON.stringify({ contract: CORPUS_DELTA_CONTRACT, sha, counts }, null, 2)}\n`);
+}
+
+/** A repository with one unit doc, an empty carrier, and its base commit. */
+function fixture() {
+  const root = tempTree();
+  git(root, ["init", "--quiet", "--initial-branch=main"]);
+  write(root, "docs/features/801-fixture/SPEC.md", unitDoc({ unit: "801-fixture", rows: 2, marks: 1 }));
+  const first = commit(root, "feat: the unit doc");
+  writeBase(root, { findings: 2, reviewMarks: 1 }, first);
+  commit(root, "chore: the base");
+  return root;
+}
+
+test("contract: the carrier, the event vocabulary and the counter set are the closed ones", () => {
+  assert.equal(CARRIER, ".agentic-workflow/corpus-deltas");
+  assert.equal(CORPUS_DELTA_CONTRACT, "corpus-delta@1");
+  assert.deepEqual([...EVENTS].sort(), ["fold", "persist", "review"]);
+  assert.deepEqual([...COUNTERS].sort(), ["findings", "reviewMarks"]);
+});
+
+test("grammar: a well-formed delta validates and carries every closed field back", () => {
+  const before = "f".repeat(40);
+  const after = "a".repeat(40);
+  const verdict = validateDelta(delta({ before, after }), { file: "20261203-801-fixture-persist-1.json" });
+  assert.equal(verdict.ok, true, JSON.stringify(verdict));
+  assert.equal(verdict.delta.unit, "801-fixture");
+  assert.equal(verdict.delta.event, "persist");
+  assert.deepEqual(verdict.delta.counts, { findings: 0, reviewMarks: 1 });
+});
+
+test("grammar: a missing closed field refuses closed and names the file and the field", () => {
+  const before = "f".repeat(40);
+  const after = "a".repeat(40);
+  for (const field of ["unit", "event", "before", "after", "counts", "rationale"]) {
+    const payload = delta({ before, after });
+    delete payload[field];
+    const verdict = validateDelta(payload, { file: `${field}.json` });
+    assert.equal(verdict.ok, false, `${field} must not validate when absent`);
+    assert.match(verdict.reason, new RegExp(`${field}\\.json`), `the refusal names the file (${field})`);
+    assert.match(verdict.reason, new RegExp(field), `the refusal names the field (${field})`);
+  }
+});
+
+test("grammar: an unknown event, counter key or field refuses closed", () => {
+  const payload = delta({ before: "f".repeat(40), after: "a".repeat(40) });
+  assert.equal(validateDelta({ ...payload, event: "archive" }, { file: "bad-event.json" }).ok, false, "an unknown event refuses");
+  assert.match(validateDelta({ ...payload, event: "archive" }, { file: "bad-event.json" }).reason, /archive/);
+  assert.equal(validateDelta({ ...payload, counts: { findings: 0, reviewMarks: 1, legacyLedgers: 2 } }, { file: "bad-counter.json" }).ok, false, "an unpinned counter refuses");
+  assert.match(validateDelta({ ...payload, counts: { findings: 0, reviewMarks: 1, legacyLedgers: 2 } }, { file: "bad-counter.json" }).reason, /legacyLedgers/);
+  assert.equal(validateDelta({ ...payload, extra: true }, { file: "bad-field.json" }).ok, false, "an unknown field refuses");
+  assert.match(validateDelta({ ...payload, extra: true }, { file: "bad-field.json" }).reason, /extra/);
+});
+
+test("grammar: the delta name owns the unit's namespace — disjoint by construction", () => {
+  assert.equal(deltaNameFault("20261203-801-fixture-persist-1.json", { unit: "801-fixture", event: "persist", ordinal: 1 }), null);
+  assert.match(deltaNameFault("20261203-802-other-persist-1.json", { unit: "801-fixture", event: "persist", ordinal: 1 }), /unit/);
+  assert.match(deltaNameFault("20261203-801-fixture-review-1.json", { unit: "801-fixture", event: "persist", ordinal: 1 }), /event/);
+  assert.match(deltaNameFault("not-a-delta.json", { unit: "801-fixture", event: "persist", ordinal: 1 }), /name/);
+});
+
+test("arithmetic: the expectation is the base plus every declared delta, summed per counter", () => {
+  const base = { findings: 10, reviewMarks: 4 };
+  const deltas = [
+    { counts: { findings: 3, reviewMarks: 0 } },
+    { counts: { findings: 0, reviewMarks: 2 } },
+    { counts: { findings: 1, reviewMarks: 1 } },
+  ];
+  assert.deepEqual(declaredSum(deltas), { findings: 4, reviewMarks: 3 });
+  assert.deepEqual(expectationFrom(base, deltas), { findings: 14, reviewMarks: 7 });
+});
+
+test("arithmetic: a declared delta the scanner does not confirm refuses naming both numbers and the file", () => {
+  const root = fixture();
+  const before = git(root, ["rev-parse", "HEAD"]);
+  // The event: one more open row and one more review mark.
+  write(root, "docs/features/801-fixture/SPEC.md", unitDoc({ unit: "801-fixture", rows: 3, marks: 2 }));
+  const after = commit(root, "feat: the event the delta declares");
+
+  const measured = measureAt(root, before, after);
+  assert.deepEqual(measured.declared, { findings: 1, reviewMarks: 1 }, "the scanner measures the event exactly");
+
+  const honest = validateDelta(delta({ before, after, findings: 1, reviewMarks: 1 }), { file: "honest.json" });
+  assert.equal(verifyDelta(root, honest.delta, { file: "honest.json" }).ok, true);
+
+  const inflated = validateDelta(delta({ before, after, findings: 3, reviewMarks: 1 }), { file: "20261203-801-fixture-persist-1.json" });
+  const verdict = verifyDelta(root, inflated.delta, { file: "20261203-801-fixture-persist-1.json" });
+  assert.equal(verdict.ok, false);
+  assert.match(verdict.reason, /20261203-801-fixture-persist-1\.json/, "the refusal names the delta file");
+  assert.match(verdict.reason, /findings/, "the refusal names the counter");
+  assert.match(verdict.reason, /declared 3/, "the refusal names the declared number");
+  assert.match(verdict.reason, /measured 1/, "the refusal names the measured number");
+});
+
+test("failure-path: a delta citing an unresolvable commit refuses closed", () => {
+  const root = fixture();
+  const head = git(root, ["rev-parse", "HEAD"]);
+  const missing = validateDelta(delta({ before: "0".repeat(40), after: head }), { file: "unresolvable.json" });
+  const verdict = verifyDelta(root, missing.delta, { file: "unresolvable.json" });
+  assert.equal(verdict.ok, false);
+  assert.match(verdict.reason, /unresolvable|does not resolve/i);
+  assert.match(verdict.reason, /unresolvable\.json/);
+});
+
+test("failure-path: digests that do not match the named carrier rows refuse closed", () => {
+  const root = fixture();
+  const before = git(root, ["rev-parse", "HEAD"]);
+  write(root, "docs/features/801-fixture/SPEC.md", unitDoc({ unit: "801-fixture", rows: 3, marks: 2 }));
+  const after = commit(root, "feat: the event");
+  const payload = delta({ before, after, findings: 1, reviewMarks: 1 });
+  payload.rowDigests = [{ file: "docs/features/801-fixture/SPEC.md", digest: "0000000000aa" }];
+  const verdict = verifyDelta(root, payload, { file: "bad-digests.json" });
+  assert.equal(verdict.ok, false);
+  assert.match(verdict.reason, /digest/i);
+  assert.match(verdict.reason, /docs\/features\/801-fixture\/SPEC\.md/);
+});
+
+test("failure-path: a counted corpus change with no declared delta refuses (the sum is not the measurement)", () => {
+  const root = fixture();
+  // A corpus change nobody declared: a second row and a second mark, no delta file.
+  write(root, "docs/features/801-fixture/SPEC.md", unitDoc({ unit: "801-fixture", rows: 3, marks: 2 }));
+  commit(root, "feat: an undeclared event");
+  const carrier = readCarrier(root);
+  assert.equal(carrier.deltas.length, 0);
+  const measured = measureAt(root, carrier.base.sha, "HEAD");
+  const expectation = expectationFrom(carrier.base.counts, carrier.deltas);
+  assert.notDeepEqual(expectation, measured.now, "the closed sum and the measurement disagree");
+  assert.equal(measured.now.findings, 3);
+  assert.equal(measured.now.reviewMarks, 2);
+});
+
+test("check: a declared delta that the tree confirms passes, and the same tree without it fails", () => {
+  const root = fixture();
+  const before = git(root, ["rev-parse", "HEAD"]);
+  write(root, "docs/features/801-fixture/SPEC.md", unitDoc({ unit: "801-fixture", rows: 3, marks: 2 }));
+  const after = commit(root, "feat: the declared event");
+  const clean = run(root, ["--check", "--base", before]);
+  assert.equal(clean.status, 1, "an undeclared change fails the check");
+  assert.match(clean.stdout, /CORPUS DELTA REJECTION —/);
+  assert.match(clean.stdout, /no declared delta/);
+
+  writeDelta(root, "20261203-801-fixture-persist-1.json", delta({ before, after, findings: 1, reviewMarks: 1 }));
+  commit(root, "chore: declare the delta");
+  const declared = run(root, ["--check", "--base", before]);
+  assert.equal(declared.status, 0, declared.stdout + declared.stderr);
+  assert.match(declared.stdout, /verdict: PASS/);
+});
+
+test("check: the real tree passes at HEAD and its carrier is the declared one", () => {
+  const carrier = readCarrier(ROOT);
+  assert.equal(carrier.base.contract, CORPUS_DELTA_CONTRACT);
+  const measured = measureAt(ROOT, carrier.base.sha, "HEAD");
+  assert.deepEqual(expectationFrom(carrier.base.counts, carrier.deltas), measured.now, "base + Σ deltas equals the measurement");
+  const verdict = run(ROOT, ["--check", "--base", carrier.base.sha]);
+  assert.equal(verdict.status, 0, verdict.stdout + verdict.stderr);
+});
+
+function run(root, args) {
+  return spawnSync(process.execPath, [script, ...args], { cwd: root, encoding: "utf8" });
+}
