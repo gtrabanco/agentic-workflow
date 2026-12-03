@@ -519,8 +519,9 @@ AC moved; the load-bearing rows re-run at head `0e8592b89` (parity bun 3/3 + nod
 injection 8/8, docs-generate --check PASS, changeset lint ok, phase-lint PASS 6/6
 fingerprint unchanged, context budget 675 est); the AC-section hash recomputed with
 the crate's own `sectionText` MATCHes the `ac-hash:` frontmatter. Verdict: **PASS**
-(0 material, 1 report-note) — block and receipt in `## Review`. This leg then opened
-the PR and settled P5; the close-out ladder runs at the PR head.
+(0 material, 1 report-note) — block and receipt in `## Review`.
+- **E16** — 2026-12-03 13:05 UTC, leg 5, unit phase P5 (release-settle, Implements: S4): the PR opened — **[#797](https://github.com/gtrabanco/agentic-workflow/pull/797)** against `main` (`--head feat/794-runner-mapping-discovery`, body per the repo's fix-PR template carrying `Closes #794`, the E15 owner-approval note and the D5 dated manual live-canary rows); then the roadmap row settled through the crate's typed writer: `roadmap docs/ROADMAP.md rowUpsert` with status `done · [#797](…)` — receipt `pass`, Before `778b00ff` · After `37e643ca`, the summary/depends-on cells carried through unchanged; validator `roadmap-settle --root .` · exit 0 · 309 unit docs checked · 0 skipped · violations 0.
+- **Leg 5** — 2026-12-03, relay leg 5 (the coherence-review leg + the PR leg): the fresh runner performed the final review instead of passing it on — coherence PASS (attempt 1, checks (a)–(d) hold; `## Review`), then opened the PR and closed unit phase P5 (E16). The relay's remaining close-out work is post-PR: the formal review receipt (`/review-change` posts at the PR head) and the merge gate (`/audit-pr`), then the ladder marks the baton `Complete`.
 
 ## Review (step: review, cycle 1 — the relay's coherence-review leg)
 
