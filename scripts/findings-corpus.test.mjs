@@ -384,10 +384,17 @@ test("harvest: the real tree yields the counts the planning ledger froze", () =>
   // `foldAnnotated` 229 (a legacy ledger's `folded` cell, never a doc fold
   // line) and the units lower bound hold, re-measured with
   // `bun scripts/findings-corpus.mjs` at this head.
+  // The 2026-12-04 unit-798 second-attempt re-pin (the review's own record, the
+  // same maintenance as the re-pins above): the fresh-context review's attempt 2
+  // approved the branch and its `R2` mark entered the unit's `## Log`, taking
+  // `reviewMarks` to 205 at this head. `findings` holds at 1197 (both of attempt
+  // 1's rows are folded out of the table), `legacyLedgers` 56 and
+  // `foldAnnotated` 229 (a legacy ledger's `folded` cell, never a doc fold line)
+  // hold, re-measured with `bun scripts/findings-corpus.mjs` at this head.
   assert.equal(corpus.findings.length, 1197, "every finding row in either carrier is in the corpus");
   assert.equal(corpus.legacyLedgers, 56);
   assert.equal(corpus.foldAnnotated, 229);
-  assert.equal(corpus.reviewMarks, 204);
+  assert.equal(corpus.reviewMarks, 205);
   assert.ok(corpus.units.length >= 171);
   assert.deepEqual(corpus.unparsable, []);
   assert.ok(corpus.findings.every((row) => row.provenance.includes(":") && row.digest.length === 12));
