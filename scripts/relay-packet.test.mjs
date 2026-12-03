@@ -39,7 +39,7 @@ const CATALOG = path.join(ROOT, "packages", "agentic-workflow", "src", "runner",
 const BUDGETS = path.join(ROOT, "docs", "workflow", "SKILL_CONTEXT_BUDGETS.json");
 
 const UNIT = "20-relay-unit";
-const PACKET = ".pi-web/relays/20-relay-unit";
+const PACKET = ".agentic-workflow/relays/20-relay-unit";
 
 let scratch;
 
