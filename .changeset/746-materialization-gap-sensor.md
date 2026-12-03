@@ -1,5 +1,6 @@
 ---
 "@gtrabanco/agentic-workflow-schema": minor
+"@gtrabanco/pi-agentic-workflow": minor
 ---
 
 feat(746): the materialization-gap sensor's closed candidate-kind vocabulary
@@ -21,3 +22,7 @@ feat(746): the materialization-gap sensor's closed candidate-kind vocabulary
 ---
 
 **Leg 5 (Task P5).** `review-implementation`'s classification engine gains the note "integration contract left as prose": a design step that exposes an integration contract other future units must follow and leaves it as a prose promise in the unit doc — instead of the target-authored skill draft the decide-stage rule orders — is a finding, classified through the existing severity ladder like every finding (typically WARNING, `docs-only` while the prose is the only artifact); no new class, token or vocabulary is created. The rule's single owner is `skills/unit-lane/references/DESIGN.md` § decide stage — cited, never restated (IR11); an owner-deferred draft recorded in `## Future` is a deferral, not a miss.
+
+---
+
+**Leg 6 (Task P6).** The branch-wide gate sweep re-based what it surfaced: the four `review-change:*` route ceilings re-set to ceil(measured × 1.10) (adversarial 29157/1972, default-backend and default-web 25615/1746, synthesize 26369/1785) at re-basis #16 — leg 5's CLASSIFY.md re-pin is the declared growth source, measured per route and named in each route's `sources` entry. The pi package's release intent joins the same changeset (the version-parity content gate's changeset route — no package.json bump owned by this PR); the dimension-regression frozen set carries `Materialization-gap` in table order (the file's own same-change rule, missed at leg 2); `GATE_INVENTORY.md`'s `normative-surface-grammar` and `materialization-check` rows claim `materialization-candidate-vocabulary`; the reading-coverage ledger row the 746 pre-spec owes is added. Root suite green: 151 suites, exit 0.

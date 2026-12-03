@@ -66,6 +66,7 @@ const FROZEN = [
   "Installed tooling",
   "Coverage gaps",
   "Journal signals",
+  "Materialization-gap",
   "Retention debt",
   "Decision promotion",
   // issue #717: the distributable-surface sweep is the newest dimension, so it is
