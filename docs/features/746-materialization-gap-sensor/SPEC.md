@@ -514,6 +514,22 @@ tally is recorded in the relay packet's log (the relay's leg-9 record).
   its verdict recorded in the packet's log · next: the owner's merge (the PR
   URL with `Closes #746`; the relay packet flips Complete at the audit's
   MERGE-READY, then stops for the owner)
+- **E9** — 2026-12-03 (post-close integration, merge `cddabe97c`) —
+  `origin/main` merged into the branch (no rebase: the branch's published
+  commits are never rewritten, IR2) to clear PR #795's `CONFLICTING` state.
+  One textual conflict, the findings-corpus snapshot pin: each parent re-pinned
+  its own head, so neither reading is the merged tree's — both parents'
+  re-pin records are kept, the integration's own provenance paragraph is added,
+  and the value is measured on the merged tree (`bun scripts/findings-corpus.mjs`),
+  never hand-computed: `findings` 1197 (this unit's six rows settled at 1194,
+  unit 747's three rows open) and `reviewMarks` 203 (the merge base's 201 plus
+  this branch's `R1`/`R2`); `legacyLedgers` 56 and `foldAnnotated` 229 hold.
+  `docs/generated/units.md` re-emitted with `bun scripts/docs-generate.mjs` —
+  the projection driver hands a concurrent regeneration to the incoming side.
+  Whole-tree `bun scripts/local-gate.mjs` → PASS, 21 steps (the four
+  `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` ambient vars shed per the #757 E11
+  environment-note precedent G1 records — the offline doc suites assume no
+  provider is configured) · pushed, PR #795 back to `MERGEABLE`/`CLEAN`
 
 ## Next
 
