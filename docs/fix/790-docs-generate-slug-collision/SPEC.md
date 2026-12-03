@@ -479,6 +479,16 @@ commits, so the lane re-derives nothing.
   sibling doc; O6's differential re-run · base module vs head module on identical
   copies of the post-batch tree · stdout, stderr and `diff -r docs` all empty,
   both exit 0.
+- **D6** — 2026-12-03, the correction-batch push: plain `git push` was refused by
+  the installed pre-push hook at `crate-suite-bun` (the offline gate over
+  `5f0f2f3..HEAD`: `local-gate: FAILED at crate-suite-bun`, push aborted). That
+  red is the base-identical nine `doc.*` cases of E8/E12 — re-proved on this very
+  head by the batch's own `--no-bail` gate run (exactly one red, failing names
+  byte-identical at the base export of `3de556e7a`), so the push cannot make the
+  tree worse than `main` already is. Under the owner's push order the push runs
+  with the documented `AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1` hatch, the reason
+  recorded here per the rule that the hatch never runs silently (precedent D4);
+  the hatch still runs `push-identity-check`, so authorship stays verified.
 
 ## Next
 
