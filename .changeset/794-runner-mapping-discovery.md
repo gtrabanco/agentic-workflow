@@ -10,14 +10,17 @@ subcommands were unnamed: `searchTools('batch-scheduler', { namespace:
 'agentic-workflow' })` and the rest of the repro matrix returned `[]`, and
 sessions improvised onto an authoring working copy instead of the tool.
 
-The enumeration is now derived, not hand-listed: `runnerRunSpec` reads
-`HELP_NAMES` from the pinned `@gtrabanco/agentic-workflow` pair through
-`createRequire` and renders one subcommands line into the description, so a
-subcommand added to the dispatch table without landing in the description
-fails the new `runner-description-parity.test.mjs` parity suite, never a
-silent drift. Resolve failure degrades to the previous families-only text
-instead of breaking tool registration; the `help <subcommand>` pointer and the
-family index stay pinned by their existing suites.
+The enumeration is now derived, not hand-listed: `runnerRunSpec` renders the
+subcommand line from `PUBLISHED_RUNNER_SUBCOMMANDS`, the leaf
+`packages/pi-agentic-workflow/src/extension/runner-subcommands.generated.ts`
+that `packages/pi-agentic-workflow/scripts/runner-subcommands.mjs` projects at
+build time from the pinned `@gtrabanco/agentic-workflow` pair's published
+`HELP_NAMES`, so registering the door reads a constant instead of loading the
+registry's module graph. Drift is red, never silent: a registry subcommand the
+description fails to name trips the new `runner-description-parity.test.mjs`,
+and a leaf not regenerated after a crate bump trips
+`runner-subcommands --check` in the package suite. The `help <subcommand>`
+pointer and the family index stay pinned by their existing suites.
 
 The injected `runner-mapping@1` `discovery` block is rewritten in `RUNNER.md`
 (its one owner): routing the by-name codemode call of `agentic_workflow_run`

@@ -302,11 +302,11 @@ off one phase per turn at the `Tiers:` implement entry (`cheap`).
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| O1 | AGENTS.md (tests & gate policy) | a registry subcommand published without the description naming it goes red, never silent | P1/P2 | P2 | the parity suite | `cd packages/pi-agentic-workflow && bun run test` | red run at P1's commit, green at P2's | planned |
-| O2 | `runner-mapping@1` single-owner rule (RUNNER.md §In a pi session) | a staged skill block differing from the owner text goes red | P3 | P3 | the injection suite (byte-for-byte) | `bun test test/runner-mapping-injection.test.mjs` | exit 0 at P3's commit | planned |
-| O3 | issue #603 S4 (family index obligations) | the description never loses the family index or the `help <subcommand>` pointer | P2 | P2 | workflow-tools.test.mjs:127-148 | same command | exit 0 at P2's commit | planned |
-| O4 | M5 ceiling (AC1 of #696) | the mapping block never exceeds its declared est-token ceiling | P3 | P3 | the injection suite M5 | same command | exit 0 at P3's commit | planned |
-| O5 | issue #696 (no launcher in the mapping) | the block names no `bunx`/`npx`/`pnpm dlx` launcher form | P3 | P3 | the injection suite M4 (the doesNotMatch assertions are preserved) | same command | exit 0 at P3's commit | planned |
+| O1 | AGENTS.md (tests & gate policy) | a registry subcommand published without the description naming it goes red, never silent | P1/P2 | P2 | the parity suite | `cd packages/pi-agentic-workflow && bun run test` | red run at P1's commit, green at P2's | verified |
+| O2 | `runner-mapping@1` single-owner rule (RUNNER.md §In a pi session) | a staged skill block differing from the owner text goes red | P3 | P3 | the injection suite (byte-for-byte) | `bun test test/runner-mapping-injection.test.mjs` | exit 0 at P3's commit | verified |
+| O3 | issue #603 S4 (family index obligations) | the description never loses the family index or the `help <subcommand>` pointer | P2 | P2 | workflow-tools.test.mjs:127-148 | same command | exit 0 at P2's commit | verified |
+| O4 | M5 ceiling (AC1 of #696) | the mapping block never exceeds its declared est-token ceiling | P3 | P3 | the injection suite M5 | same command | exit 0 at P3's commit | verified |
+| O5 | issue #696 (no launcher in the mapping) | the block names no `bunx`/`npx`/`pnpm dlx` launcher form | P3 | P3 | the injection suite M4 (the doesNotMatch assertions are preserved) | same command | exit 0 at P3's commit | verified |
 
 ## Triaged steps
 
@@ -339,8 +339,6 @@ and no other writer touches it.
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
-| F2 | `.changeset/794-runner-mapping-discovery.md`:15,18 (+ PR #797 body) | docs | WARNING | docs-only | fix-now | fold |
-| F3 | `SPEC.md`:305-309 (§Obligations O1–O5) | ledger | WARNING | docs-only | fix-now | fold |
 
 ## Log
 
@@ -583,6 +581,9 @@ The two material findings and the evidence that pins them:
   superseded prose `AGENTS.md` §Working rules' documentation-currency rule
   requires deleting in the same change is still shipping. Impact `docs-only`:
   no behaviour changes; the repair is prose, not code.
+Both findings are folded — the `F2`/`F3` `## Log` lines carry the fold commits;
+cycle 2's materiality argument stays as that cycle's own record.
+
 - **`F3` — the obligations ledger still reads `planned` on all five rows.**
   `### Obligations` O1–O5 carry evidence this unit already recorded — O1's red
   `36355bcf3` → green `1a31d74a5` (E8/E9); O2/O4/O5 the injection suite `8/8` at
