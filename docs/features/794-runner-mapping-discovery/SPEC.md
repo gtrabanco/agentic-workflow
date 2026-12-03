@@ -403,23 +403,69 @@ and no other writer touches it.
   (b) the still-red parity suite — by design, until P2. 14 checks skipped on
   bail after the red.
 
+- **E9** — 2026-12-03, GREEN run, `cd packages/pi-agentic-workflow && bun run`
+  `test` · exit 0 · 1219 pass / 0 fail across 100 files. O1 closes as the
+  red-first rule wrote it: red run at `36355bcf3` (E8), green at P2's commit
+  `1a31d74a5` — the parity suite's 79-name word-boundary assertion now holds
+  against the description derived in `runnerRunSpec` (the paired crate's
+  `HELP_NAMES` read through `createRequire` plus
+  `import(pathToFileURL(…))` per CLAIM-004; families index and the `help
+  <subcommand>` pointer kept, O3's suite still green). Degradation kept: the families-only text is retained
+  verbatim as the fallback when the dependency cannot resolve. The same run
+  repeated under this machine's ambient `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*`
+  env shows the six pre-existing red-noise failures (Known pre-existing
+  issues) — the green receipt ran with those ambient vars absent; the
+  targeted parity run is green under both.
+- **E10** — 2026-12-03, retirement sweep `rg -n "~20 of ~70|enumerates only"
+  packages/ skills/` · no hits there (the remaining matches are other units'
+  historical records and this SPEC's own retirement wording); the
+  hand-named family member lists inside the enumerated description retire
+  with the change, and the derived enumeration line leaves no re-checked
+  prose behind.
+- **G6** — 2026-12-03, pre-step gates, P2: `runner phase-lint
+  docs/features/794-runner-mapping-discovery/SPEC.md` · exit 0 · PASS 6/6 on
+  all five phases, fingerprint unchanged `7dceeb719485ed9b633f4698ea3ef1971…`;
+  `bun packages/agentic-workflow/bin/path-guard.mjs --unit
+  docs/features/794-runner-mapping-discovery --phase P2 --base 9e9dbf01b…` ·
+  exit 0 · `PATH-GUARD pass — clean` (the declaration's `freeze-after: P2`
+  boundary reached with the created path untouched); snapshot verify
+  (`pre-execution-snapshot verify --stage plan --parent 2730a85b…`) · exit 0
+  · the same degraded `missing-receipt-snapshot` answer leg 1 recorded (this
+  re-cut unit embeds its ledgers in the SPEC; no `progress.md` carrier).
+- **G7** — 2026-12-03, diff guard `runner diff-guard --base 9e9dbf01b
+  --json` at head `1a31d74a5` · exit 0 · 230 lines / 3 files, no breach
+  (ceiling 400/8).
+
 - **P3** — 2026-12-03 04:4x, relay leg 1 (`Execute phase 794-runner-mapping-discovery P1`, tier cheap):
 landed the red-first parity suite (commit `36355bcf3`, observed FAIL naming
 the 47 absent subcommands), the phase's gates (phase-lint PASS, path-guard
 PASS after the declaration repair, relevant-files/`covered 1`,
 obligation-tag gate PASS), and the gate receipt below. Next: leg 2 = P2
 (enumerate the description, turn the parity suite green).
+- **P4** — 2026-12-03, relay leg 2 (`Execute phase 794-runner-mapping-discovery P2`, tier cheap):
+derived the enumeration in `runnerRunSpec` — `HELP_NAMES` read from the
+paired crate through `createRequire`/`import(pathToFileURL(…))`, the
+enumerated description replacing the hand-named member lists, families-only
+text kept verbatim as the degradation fallback. Parity suite green (E9:
+red `36355bcf3` → green `1a31d74a5`, O1 closed), pre-step gates G6/G7,
+retirement sweep E10. Next: leg 3 = P3 (the `discovery` row rewrite + M4
+re-pin + bundle rebuild), then P4 (S3 probes + the whole gate).
 
 ## Next
 
-Execution continues as relay legs: the next leg is **P2** — derive the
-enumeration line in `runnerRunSpec` from the paired crate's `HELP_REGISTRY` via
-`createRequire` (pattern per CLAIM-004), degrade to the current families-only
-text when the dependency cannot resolve, retire the ~20-of-~70 comment shape.
-P2's commit records the red run (`36355bcf3`) and its own green run as the two
-`## Log` `E` lines the red-first rule names; the remaining legs carry P3 (the
-`discovery` row + pin flip), P4 (verification + the whole gate) and P5 (PR
-settlement), then the coherence-review leg runs the close-out ladder
+Execution continues as relay legs: the next leg is **P3** — rewrite the
+`runner-mapping@1` `discovery` row in `skills/runner-contract/references/
+RUNNER.md` (by-name codemode invocation of `agentic_workflow_run` as the
+primary route; the search fallback described honestly — query terms must be
+present in the tool document, the paraphrase form named), re-pin M4's matcher
+list to the new wording's substance, rebuild the bundle (validator: `cd
+packages/pi-agentic-workflow && bun run bundle:skills && bun test
+test/runner-mapping-injection.test.mjs` exits 0). Then leg 4 = P4 (the S3
+discovery probes against the built tool surface + the whole gate
+`bun scripts/local-gate.mjs`), the PR leg carries P5 (roadmap settlement) and
+the standing merge-gate obligation from G5 (pi package version bump +
+companion CHANGELOG row, or a `.changeset/*.md`, in the same PR); the
+coherence-review leg runs the close-out ladder
 (`runner relay closeout 794-runner-mapping-discovery`).
 
 Execution runs as Relay legs from the packet `.pi-web/relays/794-runner-mapping-discovery/`
