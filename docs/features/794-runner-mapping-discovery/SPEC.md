@@ -512,28 +512,67 @@ phase-lint G9, diff-guard G10, validator E11. Next: leg 4 = unit phase P4
 `bun scripts/local-gate.mjs`), then the PR leg carries unit phase P5 plus
 the standing merge-gate obligation (G5: version bump + CHANGELOG row or
 changeset), then the coherence-review leg runs the close-out ladder.
+- **Coherence review (attempt 1)** — 2026-12-03 12:52 UTC, relay leg 5, the fresh runner performing the
+final review instead of passing it on. Checklist (a)–(d) all hold: every Log entry
+names work the 14-file diff contains; D1–D7 consistent with the frozen plan and no
+AC moved; the load-bearing rows re-run at head `0e8592b89` (parity bun 3/3 + node 3/3,
+injection 8/8, docs-generate --check PASS, changeset lint ok, phase-lint PASS 6/6
+fingerprint unchanged, context budget 675 est); the AC-section hash recomputed with
+the crate's own `sectionText` MATCHes the `ac-hash:` frontmatter. Verdict: **PASS**
+(0 material, 1 report-note) — block and receipt in `## Review`. This leg then opened
+the PR and settled P5; the close-out ladder runs at the PR head.
+
+## Review (step: review, cycle 1 — the relay's coherence-review leg)
+
+Applicable axes for a `fix` unit touching `packages/pi-agentic-workflow` and `skills/runner-contract` (the repo's review-pass profile: code, docs, security, perf; the web-only passes are out):
+
+| Axis | Run? | How / why not |
+|---|---|---|
+| `review-verify` (run the gate, confirm real behavior) | yes | every load-bearing Evidence row re-run this leg at head `0e8592b89` — parity suite bun `3/3` + node `3/3`, injection suite `8/8`, `docs-generate --check` PASS, `lint-changeset` ok, phase-lint PASS 6/6 (fingerprint `7dceeb719485…`), `check-skill-context --skill runner-contract` PASS (675 est, inside its ceiling) |
+| `review-code` (correctness, consistency, duplication, simplification) | yes | swept the whole 14-file diff against the SPEC's Impact/Tasks: the enumeration is derived from `HELP_NAMES` via `createRequire`/`import(pathToFileURL(…))` (D3, no hand list), the families-only string is kept verbatim as the degradation fallback, the parity suite's three tests match O1/O3/O5's obligations, the M4 re-pin's added matchers name the new wording's substance and the launcher/set bans are untouched, the ceiling re-fix sits at its own home with the measured arithmetic recorded |
+| `review-security` | yes | nothing new reads files, env, tokens or the network; the only runtime import is the pin-paired dependency's `help.mjs`; the derived string joins registry names only |
+| `review-perf` | yes | the derivation runs once at module init (a read of the pinned dependency's export), never per-call; the description string lengthens the retrieval document once, which is the deliverable |
+| `review-a11y` / `review-design` / `review-seo` | n/a | no UI, no route, no public web surface |
+| `review-brand` | n/a | agent/operator-facing skills and references only |
+| `review-debt` | n/a | no fix-now debt item; the residual deltas (a)/(c) stay in `## Future` with their own triage |
+
+Reproduction receipt (coherence checks a–c):
+
+- **(a) log ↔ diff** — every `## Log` entry names work the 14-file diff contains: E1–E5 (planning carrier), E6–E15 (phase receipts), G1–G15 (gate receipts), and each phase's implementation commit (`1a31d74a5`, `d64d5cf5d`, `ad25c4897`, the changeset, projection repair, evidence commits) is in `git diff origin/main...HEAD`; no substantive change is unrecorded.
+- **(b) decisions ↔ plan ↔ ACs** — D1–D7 are consistent with the frozen plan (P1–P5, fingerprint unchanged at every leg): D3's derivation is how P2 implemented S1, D6 records the protection boundary the phases themselves justified, E15's escape carries the owner's approval row, and no acceptance criterion moved — AC3/AC4's published-train half stays quoted, split per D5 route B into dated manual rows on the PR.
+- **(c) evidence re-run** — the fast rows reproduced this leg (above); G14's whole-gate green runs at the PR head after P5's settle, which is the per-phase gate's own shape.
+- **(d) AC integrity** — `## Acceptance criteria` sha256 `344bfcb54c959fa41081471cab9e7a319e56b107e76b5d97b8272791a0b2d24c` recomputed with the crate's own `sectionText` — identical to the `ac-hash:` frontmatter the design step recorded at triage.
+
+```text
+REVIEW-VERDICT: PASS
+- Findings: 0 material, 1 report-notes
+- Evidence reproduced: yes — parity suite bun 3/3 + node 3/3; injection suite
+  8/8; docs-generate --check PASS; changeset lint ok; phase-lint PASS 6/6
+  (fingerprint 7dceeb719485… unchanged); check-skill-context PASS (675 est);
+  AC-section hash MATCH
+- AC integrity: unchanged from triage (344bfcb54c959fa41081471cab9e7a319e56b107e76b5d97b8272791a0b2d24c)
+```
+
+Report-note (informational, no action in-unit): the runner door this authoring
+session holds is still the pre-change canary (`5.1.0-canary.20261202.1`), so by-name
+callers in old trains keep starving until the release process publishes this cut —
+that is exactly D5 route B's pending-owner verification, carried on the PR's dated
+manual rows, never a defect of the change.
 
 ## Next
 
-Execution continues as relay legs: leg 4 closed unit phase **P4** (E13–G14) —
-P1–P4 are all done, gate green 21/21 (G14). The next leg is **leg 5, the PR
-leg**: open the PR against `main` carrying P1–P4 (`Closes #794`), then unit
-phase **P5** — settle the roadmap row through the crate's writer
-(`runner roadmap rowUpsert`, status `done · [#N](<pr-url>)`, every other cell
-preserved), and land the release-settle obligations on the PR body/body
-records: the G5 standing rule is already covered by the in-tree changeset
-(G11, `version-parity-content` green); the D5 dated manual live-canary rows
-(S3/S4's published-train half — the E13 live surface receipts) go on the PR
-as pending-owner verification. Then the coherence-review leg runs the
-close-out ladder (`runner relay closeout
-794-runner-mapping-discovery`).
+Execution continues as relay legs: leg 5 closed unit phase P5 and the coherence
+review (attempt 1, PASS — see `## Review`): the PR against `main` carries P1–P4,
+`Closes #794`, the node-compat repair's owner-approval (E15, ask `1c64b045`) and
+the D5 dated manual live-canary rows; the roadmap row settled to `done · [#N]`
+through the crate's typed writer. Remaining to the finish line: the formal
+review receipt (`/review-change` posts at the PR head) and the merge gate
+(`/audit-pr`), then the close-out ladder marks the baton `Complete`.
 
 Execution runs as Relay legs from the packet `.pi-web/relays/794-runner-mapping-discovery/`
-(owner decision D4): leg 1 = P1, one phase per leg, then the coherence-review
-leg; the last leg runs the close-out ladder (`runner relay closeout
-794-runner-mapping-discovery`). Canary route B (D5): the live-canary rows are
-dated manual rows on the PR, Q1's answer recorded. The evidence step runs the
-S3 probes against the built surface (in-session half of AC3).
+(owner decision D4). Canary route B (D5): the live-canary rows are dated manual rows
+on the PR, Q1's answer recorded; the owner cuts + publishes the canary when
+convenient, after which AC3/AC4's live rows complete.
 
 ## References
 
