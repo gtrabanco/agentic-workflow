@@ -119,7 +119,10 @@ test("tiers: two runs print byte-identical blocks", () => {
 });
 
 test("tiers: the project file overrides per key — a project thinking keeps the global model", () => {
-  const global = routes({ "execute-phase": { model: "nan/qwen3.6", thinking: "low" } });
+  const global = routes({
+    "execute-phase": { model: "nan/qwen3.6", thinking: "low" },
+    "review-change": { model: "nan/glm5.3-flash" },
+  });
   const project = routes({ "execute-phase": { thinking: "high" } }, "project");
   const result = run(["tiers", UNIT, "--global", global, "--project", project]);
   assert.equal(result.status, 0, result.stderr || result.stdout);

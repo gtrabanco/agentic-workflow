@@ -6,7 +6,7 @@
  *
  *   check        is the packet a pointer-shaped Relay packet for this unit?
  *   budget       does the leg handover (charter + baton) fit the declared ceiling?
- *   tiers        which tier does each leg run at, read from the catalog?
+ *   tiers        does each leg resolve a concrete model reference to dispatch with?
  *   obligations  is the unit's obligations ledger closed?
  *   closeout     the lane's close-out ladder: the receipt verdict and `→ Next:`
  *
@@ -20,9 +20,11 @@
  *
  * Read-only and host-free: it reads the workspace and two manifests, writes
  * nothing, spawns no shell, calls no network, and holds no state between runs.
- * No document text is echoed: every value printed is either one of the closed
- * vocabularies it validates or a path from its own candidate list, so no packet
- * byte reaches a consumer as instructions.
+ * The two routing-config texts reach it as arguments (the entry point reads the
+ * files, exactly as `resolve-passes` does), so this module discovers no path of
+ * its own. No document text is echoed: every value printed is either one of the
+ * closed vocabularies it validates or a path from its own candidate list, so no
+ * packet byte reaches a consumer as instructions.
  *
  * Two callers share it — `scripts/relay-packet.mjs` (a workspace that carries
  * the workflow's scripts) and `agentic-workflow relay` (a project that has only
@@ -32,6 +34,8 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+
+import { PassesError, resolveTierReference } from "../passes/resolve.mjs";
 
 /** pi-web's own bound on one packet document; a packet above it cannot dispatch. */
 export const PACKET_DOCUMENT_MAX_BYTES = 256 * 1024;
@@ -49,6 +53,8 @@ export const PHASE_CURSOR = /^(?:P\d+|done)$/u;
 export const RELAY_MODES = Object.freeze(["check", "budget", "tiers", "obligations", "closeout"]);
 /** Modes that read the packet; `tiers` reads only the catalog. */
 const PACKET_MODES = Object.freeze(["check", "budget", "closeout"]);
+/** Modes that consume the two routing-config texts (issue #798). */
+const CONFIG_MODES = Object.freeze(["tiers"]);
 /** pi-web's `RELAY_ANCHOR_DOCUMENTS` order, so a reader sees status first. */
 const BUDGET_DOCUMENTS = Object.freeze(["charter.md", "status.md"]);
 
@@ -404,27 +410,55 @@ export function budgetPacket({ workspace, unit, packet, budgetsPath, budgetsLabe
 
 /* --------------------------------------------------------------------- tiers */
 
-export function tiersOf({ unit, catalogPath, catalogLabel }) {
+/** The legs the catalog maps, in the block's order. */
+const RELAY_LEG_NAMES = Object.freeze(["execute", "coherence-review"]);
+
+/**
+ * Resolve each leg's dispatch reference (issue #798). The catalog owns the
+ * tier; `src/passes/resolve.mjs` owns the fail-closed chain that turns a tier
+ * into a concrete `provider/modelId` and the route it came from. Inheritance
+ * is never an outcome here: a route the chain cannot resolve is the refusal
+ * this command prints, so a conductor always has a reference to dispatch with.
+ *
+ * The two config texts arrive from the caller — the module stays host-free and
+ * discovers no file (D5).
+ */
+export function tiersOf({ unit, catalogPath, catalogLabel, globalText = null, projectText = null }) {
   const catalog = readManifest(catalogPath, "the catalog");
-  const legs = catalog?.relay?.legs;
-  if (legs === undefined || legs === null) {
+  const catalogLegs = catalog?.relay?.legs;
+  if (catalogLegs === undefined || catalogLegs === null) {
     throw new RelayUsageError("catalog: no relay leg mapping (`relay.legs`) — the leg tiers have one source and it is missing");
   }
   const tiers = {};
-  for (const leg of ["execute", "coherence-review"]) {
-    const step = legs[leg]?.step;
+  for (const leg of RELAY_LEG_NAMES) {
+    const step = catalogLegs[leg]?.step;
     if (typeof step !== "string") throw new RelayUsageError(`catalog: relay leg ${leg} names no step`);
     const tier = catalog?.catalog?.[step]?.budget_tier;
     if (tier !== "cheap" && tier !== "strong") throw new RelayUsageError(`catalog: step ${step} has no budget_tier (expected cheap or strong)`);
     tiers[leg] = tier;
   }
+  const resolved = {};
+  for (const leg of RELAY_LEG_NAMES) {
+    try {
+      resolved[leg] = resolveTierReference({ tier: tiers[leg], globalText, projectText });
+    } catch (error) {
+      // The chain's refusal vocabulary stays its own; this CLI answers with
+      // `RELAY REFUSAL —` and exit 2, so translate at the boundary and name
+      // the leg whose route could not resolve.
+      if (error instanceof PassesError) throw new RelayUsageError(`${leg} leg: ${error.message}`);
+      throw error;
+    }
+  }
   return {
     tiers,
+    resolved,
     lines: [
       `RELAY-TIERS — ${unit.slug}`,
-      `execute: ${tiers.execute}`,
-      `coherence-review: ${tiers["coherence-review"]}`,
-      `source: ${catalogLabel}`,
+      ...RELAY_LEG_NAMES.map(
+        (leg) =>
+          `${leg}: tier ${tiers[leg]} · model ${resolved[leg].model} · thinking ${resolved[leg].thinking} · source ${resolved[leg].source}`,
+      ),
+      `catalog: ${catalogLabel}`,
       "verdict: PASS",
     ],
     exit: 0,
@@ -589,6 +623,7 @@ export function closeoutPacket({ workspace, unit, packet }) {
 export function parseRelayArgs(args, { defaultWorkspace }) {
   if (!RELAY_MODES.includes(args[0])) throw new RelayUsageError("the first argument names the mode");
   const positional = [];
+  const configs = {};
   let packet = null;
   let workspace = defaultWorkspace;
   for (let index = 1; index < args.length; index += 1) {
@@ -603,6 +638,11 @@ export function parseRelayArgs(args, { defaultWorkspace }) {
       if (value === undefined) throw new RelayUsageError("--packet needs a directory");
       packet = value;
       index += 1;
+    } else if (args[index] === "--global" || args[index] === "--project") {
+      const value = args[index + 1];
+      if (value === undefined || value.startsWith("--")) throw new RelayUsageError(`${args[index]} needs a path`);
+      configs[args[index].slice(2)] = value;
+      index += 1;
     } else if (args[index].startsWith("--")) {
       throw new RelayUsageError(`unknown flag: ${args[index]}`);
     } else {
@@ -613,16 +653,39 @@ export function parseRelayArgs(args, { defaultWorkspace }) {
   if (packet !== null && !PACKET_MODES.includes(args[0])) {
     throw new RelayUsageError(`--packet does not apply to ${args[0]}`);
   }
-  return { mode: args[0], unitToken: positional[0], packet, workspace };
+  for (const scope of ["global", "project"]) {
+    if (configs[scope] !== undefined && !CONFIG_MODES.includes(args[0])) {
+      throw new RelayUsageError(`--${scope} does not apply to ${args[0]}`);
+    }
+  }
+  return {
+    mode: args[0],
+    unitToken: positional[0],
+    packet,
+    workspace,
+    globalPath: configs.global ?? null,
+    projectPath: configs.project ?? null,
+  };
 }
 
 /** Run one mode: the block to print and the exit code, or a `RelayUsageError`. */
-export function runRelayMode({ mode, workspace, unitToken, packet, catalogPath, catalogLabel, budgetsPath, budgetsLabel }) {
+export function runRelayMode({
+  mode,
+  workspace,
+  unitToken,
+  packet,
+  globalText = null,
+  projectText = null,
+  catalogPath,
+  catalogLabel,
+  budgetsPath,
+  budgetsLabel,
+}) {
   const unit = resolveUnit(workspace, unitToken);
   const resolved = packetPathOf(workspace, unit, packet);
   if (mode === "check") return checkPacket({ workspace, unit, packet: resolved });
   if (mode === "budget") return budgetPacket({ workspace, unit, packet: resolved, budgetsPath, budgetsLabel });
-  if (mode === "tiers") return tiersOf({ unit, catalogPath, catalogLabel });
+  if (mode === "tiers") return tiersOf({ unit, catalogPath, catalogLabel, globalText, projectText });
   if (mode === "closeout") return closeoutPacket({ workspace, unit, packet: resolved });
   return obligationsOf({ workspace, unit });
 }
