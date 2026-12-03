@@ -429,10 +429,18 @@ test("harvest: the real tree yields the counts the planning ledger froze", () =>
   // (794's `R1`/`R2` and 746's `R1`/`R2`), the union neither parent's own 203
   // can show. `legacyLedgers` 56 and `foldAnnotated` 229 hold (re-measured
   // with `bun scripts/findings-corpus.mjs` at this head).
+  // The 2026-12-03 unit-794 cycle-3 review re-pin (its `/review-change` attempt
+  // 3, the last of the budget, same maintenance as the re-pins above): the
+  // review passed with no material finding, so it persisted no row and
+  // `findings` stays 1197; its `R3` mark entered the unit's migrated Log, taking
+  // `reviewMarks` to 206. `legacyLedgers` 56, `foldAnnotated` 229 and the units
+  // lower bound hold (re-measured with `bun scripts/findings-corpus.mjs`). The
+  // exact-equal shape stays; the corpus grew by the genuinely recorded mark,
+  // never a relaxation.
   assert.equal(corpus.findings.length, 1197, "every finding row in either carrier is in the corpus");
   assert.equal(corpus.legacyLedgers, 56);
   assert.equal(corpus.foldAnnotated, 229);
-  assert.equal(corpus.reviewMarks, 205);
+  assert.equal(corpus.reviewMarks, 206);
   assert.ok(corpus.units.length >= 171);
   assert.deepEqual(corpus.unparsable, []);
   assert.ok(corpus.findings.every((row) => row.provenance.includes(":") && row.digest.length === 12));

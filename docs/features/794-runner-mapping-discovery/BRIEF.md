@@ -1,4 +1,4 @@
-# Brief — 794 runner-mapping-decision/discovery
+# Brief — 794 runner-mapping-discovery
 
 > One-line for the reviewer: the fix makes the pi runner's deferred-tool
 > discovery actually work — the generic runner tool's description enumerates
