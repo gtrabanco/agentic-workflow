@@ -38,7 +38,7 @@ Body sections every skill follows: `When to use`, `Step 0 — Discover the proje
 > ```
 >
 > Two cases the block must cover when they apply: (a) **finishing a unit/feature** →
-> point to the next concrete unit (`/plan-feature --next`, or a named issue/roadmap
+> point to the next concrete unit (`/flow <next-unit>`, or a named issue/roadmap
 > entry); (b) **recurring inconsistency** — when `review-change`/`triage-issue` see
 > the *same* problem twice (e.g. SPEC drift on consecutive units) → recommend
 > `/product-audit`. A terminal verdict still names what to do with it (merge,
