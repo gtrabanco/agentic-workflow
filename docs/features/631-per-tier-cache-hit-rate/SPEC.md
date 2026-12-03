@@ -339,8 +339,8 @@ scope, not deferrals of this one.
   row reads `done` (`scripts/roadmap-settle.mjs`, `pr-url-unsettled`).
 - [`docs/ROADMAP.md`](../../ROADMAP.md) row 631.
 - [#504](../../features/494-telemetry-by-turn/SPEC.md) — the `tier-cost@2` row the
-  cache cells came from; [#560](../560-307-residual-completion/SPEC.md) D3/D4 —
-  forward-only and the wall-clock gate; [#624](../624-reconstruct-telemetry-from-pi-transcripts/SPEC.md) —
+  cache cells came from; [#560](../../fix/560-307-residual-completion/SPEC.md) D3/D4 —
+  forward-only and the wall-clock gate; [#624](../../fix/624-reconstruct-telemetry-from-pi-transcripts/SPEC.md) —
   the reconstruction row this unit verifies.
 - [#632](https://github.com/gtrabanco/agentic-workflow/issues/632) — the
   phase-batching policy that consumes this surface.

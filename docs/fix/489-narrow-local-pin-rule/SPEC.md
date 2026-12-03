@@ -299,7 +299,7 @@ Issue [#489](https://github.com/gtrabanco/agentic-workflow/issues/489) · the
 review that produced it, issue
 [#484](https://github.com/gtrabanco/agentic-workflow/issues/484) (finding F1
 stays open there) · the gate's own tutorial paragraph in
-[`docs/workflow/PACKAGES.md`](../workflow/PACKAGES.md) (Version bumps).
+[`docs/workflow/PACKAGES.md`](../../workflow/PACKAGES.md) (Version bumps).
 
 ## Branch
 

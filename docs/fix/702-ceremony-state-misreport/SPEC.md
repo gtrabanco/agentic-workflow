@@ -608,10 +608,10 @@ and is removed only after the merge.
   owner-ordered shape extension this unit verifies (`O13`).
 - [fix #361](../361-finding-severity-ladder/SPEC.md) — `findings-table@1`'s
   severity ladder and `impact` cell.
-- [feature 79](../features/79-spec-by-reference/SPEC.md) — the carrier collapse
+- [feature 79](../../features/79-spec-by-reference/SPEC.md) — the carrier collapse
   (issue [#308](https://github.com/gtrabanco/agentic-workflow/issues/308)): a
   migrated unit doc's `## Findings` + `## Log`, a legacy unit's side ledger.
-- [feature 108](../features/108-machine-gate-receipts/SPEC.md) — the machine gate
+- [feature 108](../../features/108-machine-gate-receipts/SPEC.md) — the machine gate
   receipt (issue [#409](https://github.com/gtrabanco/agentic-workflow/issues/409))
   whose check-status family gains `unevaluatable`.
 
