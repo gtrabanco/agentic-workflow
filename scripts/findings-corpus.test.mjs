@@ -365,10 +365,20 @@ test("harvest: the real tree yields the counts the planning ledger froze", () =>
   // 1197) plus this unit's `R1` mark (201 → 202), while 794's own `F1` row
   // stays folded out of the table. The exact-equal shape stays; this is the
   // pin's designed maintenance with its provenance, never a relaxation.
-  assert.equal(corpus.findings.length, 1197, "every finding row in either carrier is in the corpus");
+  // The 2026-12-03 unit-794 cycle-2 review re-pin (its `/review-change` attempt
+  // 2, same maintenance as the re-pins above): the review persisted two open
+  // rows — `F2` (the changeset and PR body still describing the runtime resolve
+  // and families-only fallback the `F1` fold deleted) and `F3` (obligations
+  // O1–O5 still reading `planned` while their evidence rows exist) — and its
+  // `R2` mark entered the unit's migrated Log, taking `findings` to 1199 and
+  // `reviewMarks` to 203 at that head. `legacyLedgers` 56, `foldAnnotated` 229
+  // and the units lower bound hold (re-measured with `bun
+  // scripts/findings-corpus.mjs`). The exact-equal shape stays; the corpus grew
+  // by the genuinely recorded rows and mark, never a relaxation.
+  assert.equal(corpus.findings.length, 1199, "every finding row in either carrier is in the corpus");
   assert.equal(corpus.legacyLedgers, 56);
   assert.equal(corpus.foldAnnotated, 229);
-  assert.equal(corpus.reviewMarks, 202);
+  assert.equal(corpus.reviewMarks, 203);
   assert.ok(corpus.units.length >= 171);
   assert.deepEqual(corpus.unparsable, []);
   assert.ok(corpus.findings.every((row) => row.provenance.includes(":") && row.digest.length === 12));

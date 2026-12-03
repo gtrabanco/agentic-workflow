@@ -339,6 +339,8 @@ and no other writer touches it.
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
+| F2 | `.changeset/794-runner-mapping-discovery.md`:15,18 (+ PR #797 body) | docs | WARNING | docs-only | fix-now | fold |
+| F3 | `SPEC.md`:305-309 (§Obligations O1–O5) | ledger | WARNING | docs-only | fix-now | fold |
 
 ## Log
 
@@ -547,64 +549,106 @@ the crate's own `sectionText` MATCHes the `ac-hash:` frontmatter. Verdict: **PAS
 - **E21** — 2026-12-03, leg 7, the `origin/main` integration (main at `5dc6ed5d4`, the `feat(747)` merge #796): PR #797 reported `mergeable: CONFLICTING`, so the branch integrated main — `git merge origin/main` · merge commit `2eeabddfd`. Two content conflicts, both resolved as **unions**, so neither side's row is dropped: `docs/fix/646-docs-skills-reconciliation/second-read.md` (main's unit-747 pre-spec row and this unit's 794 row, in path order) and `scripts/findings-corpus.test.mjs` (main's `findings` 1197 — 747 persisted three rows — plus this branch's `reviewMarks` 202 from 794's `R1`; 794's own `F1` row stays folded out of the table). The pin was re-measured, not asserted: `bun scripts/findings-corpus.mjs` on the merged tree · exit 0 · `findings 1197 · review-marks 202 · legacy-ledgers 56 · fold-annotated 229`, and the re-pin carries its provenance comment as the maintenance rows above do. The two declared classes merged by their own drivers: `docs/ROADMAP.md` union (rows 747 and 794 both intact, no duplicate row) and `docs/generated/units.md` resolved to the incoming projection then regenerated — `bun scripts/docs-generate.mjs` · exit 0 · 1 written · `--check` PASS (3 files, 0 stale). The unit doc is still valid under main's `unit-doc@2` + `created_by` schema: `unit-doc 794-runner-mapping-discovery validate` · exit 0 · `ok: true, violations: []`.
 - **G17** — 2026-12-03, leg 7, the merged tree's whole gate: `env -u AGENTIC_WORKFLOW_DOC_EMBEDDINGS_{BASE_URL,MODEL,API_KEY,MAX_REQUEST_CHARS} bun scripts/local-gate.mjs` · **exit 0 · PASS — 21 step(s) in 478 s**. The first run failed at the `crate-suite-bun` step for the standing reason the unit already records — the **whole** ambient embeddings set, `_BASE_URL` and `_MAX_REQUEST_CHARS` included, makes `doc.hybrid`/`doc.query` fail; unsetting all four is the treatment, and no code changed for it. Push re-ran the offline subset: PASS 19 steps (668 s).
 - **Leg 7** — 2026-12-03, relay leg 7 (the integration leg): `origin/main` integrated on the branch at `2eeabddfd` after the PR reported itself conflicting — conflicts resolved as unions with the corpus pin re-measured (E21), whole gate green (G17), pushed `320786572..2eeabddfd`, and PR #797 now reports `mergeable: MERGEABLE` at head `2eeabddfd`. Next: review attempt 2 of 3 at this head — the receipt `/audit-pr 797` and the close-out both need — then `/audit-pr 797` (merge gate), then the close-out ladder.
+- **R2** — 2026-12-03, `/review-change` cycle 2 at `HEAD 5f463e0f9b48e5eb2feeb366d2364ed0ef235ca3` — attempt 2 of 3, run by a context that wrote neither `F1`'s repair nor the `main` integration · verdict **REVIEW-FAIL** (`F2` docs-currency + `F3` obligations-ledger, both fix-now open) · cycle 2 · scope: the `origin/main...HEAD` diff, read around the unit's `Relevant files` union (`runner relevant-files … --phase all`) · typed trace posted at this record head: `runner review-receipt emit --verdict REVIEW-FAIL --pr 797 --cycle 2 --findings 2` · `F1` re-evaluated, never reused: its repair holds (the built extension names no registry module — projection suite case 4 green — and `V3`'s cold/warm measurement stands) · the review's own gate is G18.
+- **G18** — 2026-12-03, leg 8, the review's own gate (the cycle-2 producer run — `review-change`'s `review-change:review-gate-ran-marks` column-set): `runner gate-receipt run` over the whole gate · **exit 0 · PASS 21 step(s)** · the machine receipt `.agentic-workflow/gate/gate-receipt.json` is this line's carrier, not a restatement of it: `runner gate-receipt verify` answers `current` + `pass` at this record head, which is what `/audit-pr 797` consumes. The producer is the step's last signed-byte write, so the corpus pin it re-signs was measured first (`bun scripts/findings-corpus.mjs`), never asserted.
 
-## Review (step: review, cycle 1 — the relay's coherence-review leg)
+## Review (step: review — relay attempt 2 of 3, `/review-change` cycle 2)
 
-Applicable axes for a `fix` unit touching `packages/pi-agentic-workflow` and `skills/runner-contract` (the repo's review-pass profile: code, docs, security, perf; the web-only passes are out):
+The unit is reviewed by contexts that did not write what they judge: the relay's
+coherence leg, then the `/review-change` cycles a `REVIEW-FAIL` costs.
+
+| Attempt | Reviewer context | Reviewed head | Result |
+|---|---|---|---|
+| Coherence (relay leg 5) | leg 5 | `0e8592b89` | `REVIEW-VERDICT: PASS` — checks (a)–(d) of `skills/unit-lane/references/RELAY.md` §Coherence review |
+| `/review-change` cycle 1 (post-PR) | leg 5 | `7e4e431aa` | **REVIEW-FAIL** — `F1` (perf-init: registering the door paid the registry's whole module graph), folded at `3b641c172` (E19/E20, `V3`) |
+| `/review-change` cycle 2 (this record) | leg 8 — wrote neither the fold nor the `main` integration | `5f463e0f9` | **REVIEW-FAIL** — `F2` docs-currency, `F3` obligations ledger |
+
+The two material findings and the evidence that pins them:
+
+- **`F2` — the changeset and the PR body still describe the runtime resolve `F1`
+  deleted.** `.changeset/794-runner-mapping-discovery.md:15` has the extension
+  reading `HELP_NAMES` "through `createRequire`", and `:18` promises "Resolve
+  failure degrades to the previous families-only text instead of breaking tool
+  registration"; PR #797's *Change set* ("derived at runtime via
+  `createRequire`"), *Rollback* ("degrades to the families-only description
+  (kept verbatim in `workflow-tools.ts` as the fallback)") and its `D3` bullet
+  repeat the claim. None of that exists at the head: `rg -n
+  "families-only|FALLBACK_DESCRIPTION" packages/pi-agentic-workflow/src` answers
+  nothing, `workflow-tools.ts:31` imports the projected leaf, and the fold's own
+  record (D8) states "the families-only fallback text is gone with the runtime
+  resolve it existed for". Both carriers are published prose — the changeset is
+  the per-PR release note (`docs/workflow/PACKAGES.md`: a `.changeset/*.md` is
+  the release intent "plus a release-note body") and the PR body is rendered
+  into the GitHub release (`gh release create … --generate-notes`) — so the
+  superseded prose `AGENTS.md` §Working rules' documentation-currency rule
+  requires deleting in the same change is still shipping. Impact `docs-only`:
+  no behaviour changes; the repair is prose, not code.
+- **`F3` — the obligations ledger still reads `planned` on all five rows.**
+  `### Obligations` O1–O5 carry evidence this unit already recorded — O1's red
+  `36355bcf3` → green `1a31d74a5` (E8/E9); O2/O4/O5 the injection suite `8/8` at
+  `d64d5cf5d` (E11, re-run green in this reviewer's `1223 pass`); O3 the parity
+  suite's family-index case — yet every `status` cell reads `planned`.
+  `skills/pre-execution-review/references/LEDGERS.md` §Obligations is explicit:
+  "Before the unit ships, every row is `verified`. `planned`, `in-progress`,
+  blank, or partial status blocks completion". The merged sibling unit 747 shows
+  the closed shape; nothing but the cells is missing here, so the repair is a
+  status flip carrying the recorded evidence rows.
+
+Applicable axes for a `fix` unit touching `packages/pi-agentic-workflow` and
+`skills/runner-contract` (the repo's review-pass profile: code, docs, security,
+perf; the web-only passes are out):
 
 | Axis | Run? | How / why not |
 |---|---|---|
-| `review-verify` (run the gate, confirm real behavior) | yes | every load-bearing Evidence row re-run this leg at head `0e8592b89` — parity suite bun `3/3` + node `3/3`, injection suite `8/8`, `docs-generate --check` PASS, `lint-changeset` ok, phase-lint PASS 6/6 (fingerprint `7dceeb719485…`), `check-skill-context --skill runner-contract` PASS (675 est, inside its ceiling) |
-| `review-code` (correctness, consistency, duplication, simplification) | yes | swept the whole 14-file diff against the SPEC's Impact/Tasks: the enumeration is derived from `HELP_NAMES` via `createRequire`/`import(pathToFileURL(…))` (D3, no hand list), the families-only string is kept verbatim as the degradation fallback, the parity suite's three tests match O1/O3/O5's obligations, the M4 re-pin's added matchers name the new wording's substance and the launcher/set bans are untouched, the ceiling re-fix sits at its own home with the measured arithmetic recorded |
-| `review-security` | yes | nothing new reads files, env, tokens or the network; the only runtime import is the pin-paired dependency's `help.mjs`; the derived string joins registry names only |
-| `review-perf` | yes | the derivation runs once at module init (a read of the pinned dependency's export), never per-call; the description string lengthens the retrieval document once, which is the deliverable |
-| `review-a11y` / `review-design` / `review-seo` | n/a | no UI, no route, no public web surface |
-| `review-brand` | n/a | agent/operator-facing skills and references only |
-| `review-debt` | n/a | no fix-now debt item; the residual deltas (a)/(c) stay in `## Future` with their own triage |
+| `review-verify` (run the gate, confirm real behavior) | yes | the whole gate ran as this review's own producer (G18, `runner gate-receipt run`), and the load-bearing rows re-ran at this record: pi package bun `1223 pass / 0 fail` across 101 files (parity `3/3`, projection `4/4`, injection `8/8` inside it) and node `1222 pass / 0 fail / 1 skipped`; `RUNNER-SUBCOMMANDS — pass: 79 names` on both runtimes; `docs-generate --check` (`3 checked · 0 stale`); phase-lint PASS 6/6; `unit-doc validate` clean (`violations: []`); changeset lint ok |
+| `review-code` (correctness, consistency, duplication, simplification) | yes | the merged diff read whole (`origin/main...HEAD`, 25 files): the enumeration is the projected leaf (`workflow-tools.ts:31,692-718`), the generator reads the pinned crate's `HELP_NAMES` and refuses an empty set (`scripts/runner-subcommands.mjs:44-56`), both new suites carry obligation tags whose surfaces exist, the M4 re-pin's added matchers name the new wording's substance with both launcher/set bans intact, the ceiling re-fix sits at its own home with the measured arithmetic (`ceil(176 × 1.10) = 194`), and both union-resolved files keep each side's rows |
+| `review-security` | yes | nothing new reads env, tokens, the network or user input; the build-time import reads only the pin-paired dependency's own export; the derived string joins registry names |
+| `review-perf` | yes | `F1`'s repair re-measured, never reused: the built extension names no registry module (projection suite case 4), and `V3`'s probe stands — `0.8–0.9 ms` against the removed import's `43.6–52.8 ms` cold; at import the leaf is a constant array and the description one join |
+| `review-docs` (the diff's prose, where `F2` was found) | yes | the changeset, the PR body and this carrier: the earlier block here recorded the coherence PASS while the unit's review state had moved to `REVIEW-FAIL`, so the carrier itself was part of the drift — corrected in this record |
+| `review-a11y` / `review-design` / `review-seo` / `review-brand` | n/a | no UI, no route, no public web surface, no user-facing copy |
+| `review-debt` | n/a | no debt transform owed: `F2`/`F3` repair this unit's own records, and residual deltas (a)/(c) stay in `## Future` with their own triage |
 
-Reproduction receipt (coherence checks a–c):
+Reproduction receipt (coherence checks a–d, re-derived at this record):
 
-- **(a) log ↔ diff** — every `## Log` entry names work the 14-file diff contains: E1–E5 (planning carrier), E6–E15 (phase receipts), G1–G15 (gate receipts), and each phase's implementation commit (`1a31d74a5`, `d64d5cf5d`, `ad25c4897`, the changeset, projection repair, evidence commits) is in `git diff origin/main...HEAD`; no substantive change is unrecorded.
-- **(b) decisions ↔ plan ↔ ACs** — D1–D7 are consistent with the frozen plan (P1–P5, fingerprint unchanged at every leg): D3's derivation is how P2 implemented S1, D6 records the protection boundary the phases themselves justified, E15's escape carries the owner's approval row, and no acceptance criterion moved — AC3/AC4's published-train half stays quoted, split per D5 route B into dated manual rows on the PR.
-- **(c) evidence re-run** — the fast rows reproduced this leg (above); G14's whole-gate green runs at the PR head after P5's settle, which is the per-phase gate's own shape.
-- **(d) AC integrity** — `## Acceptance criteria` sha256 `344bfcb54c959fa41081471cab9e7a319e56b107e76b5d97b8272791a0b2d24c` recomputed with the crate's own `sectionText` — identical to the `ac-hash:` frontmatter the design step recorded at triage.
+- **(a) log ↔ diff** — every entry still names work the diff contains; the merge's two union resolutions and the re-measured corpus pin are recorded (E21), and this leg's only writes are the marks above.
+- **(b) decisions ↔ plan ↔ ACs** — D1–D8 agree with the frozen plan (fingerprint unchanged `7dceeb71…`), no acceptance criterion moved, and AC3/AC4's published-train half still rides D5 route B.
+- **(c) evidence re-run** — the rows above reproduced; AC3's in-session probe re-ran against the rebuilt `dist/` surface: `batch-scheduler` · `memory` · `log` · `single-repo-leaks` · `delivery-conditions` → HIT 5/5 in the 1772-char retrieval document, door `exposure: deferred` with `readOnlyHint: true`.
+- **(d) AC integrity** — the section's digest, recomputed with the crate's own reader (`acceptanceState`), is `344bfcb54c959fa41081471cab9e7a319e56b107e76b5d97b8272791a0b2d24c` — `state: match`, identical to the `ac-hash:` frontmatter recorded at triage.
 
 ```text
-REVIEW-VERDICT: PASS
-- Findings: 0 material, 1 report-notes
+REVIEW-VERDICT: FAIL
+- Findings: 2 material, 3 report-notes
 - Evidence reproduced: yes
 - AC integrity: unchanged from triage
 ```
 
-The reproduced set, in full: parity suite bun 3/3 + node 3/3; injection suite
-8/8; `docs-generate --check` PASS; changeset lint ok; phase-lint PASS 6/6
-(fingerprint `7dceeb719485…` unchanged); `check-skill-context --skill
-runner-contract` PASS (675 est). The AC-section sha256
-`344bfcb54c959fa41081471cab9e7a319e56b107e76b5d97b8272791a0b2d24c` was
-recomputed with the crate's own `sectionText` at this head and matches the
-triage frontmatter line exactly.
-```text
+Report-notes (informational, no action in-unit):
 
-Report-note (informational, no action in-unit): the runner door this authoring
-session holds is still the pre-change canary (`5.1.0-canary.20261202.1`), so by-name
-callers in old trains keep starving until the release process publishes this cut —
-that is exactly D5 route B's pending-owner verification, carried on the PR's dated
-manual rows, never a defect of the change.
+- The runner door this authoring session holds is still the pre-change canary
+  (`5.1.0-canary.20261202.1`), so by-name callers in old trains keep starving
+  until the release process publishes this cut — exactly D5 route B's
+  pending-owner verification, carried on the PR's dated manual rows.
+- `BRIEF.md` — a trimmable carrier under this unit's own
+  `retention-declaration@1` — keeps the pre-fold runtime wording; the retention
+  matrix trims it, so nothing is owed.
+- The frozen `P2` task bullet still names the "degrade to the current
+  families-only text" behaviour the fold removed. A frozen plan is a record, not
+  live prose: D8 and the `F1` line carry the supersession, so the bullet is not
+  rewritten.
 
 ## Next
 
-Execution continues as relay legs. The PR (#797) carries P1–P4, `Closes #794`,
-the node-compat repair's owner-approval (E15, ask `1c64b045`) and the D5 dated
-manual live-canary rows; the roadmap row is settled to `done · [#797]`. Leg 7
-integrated the moved `main` on the branch (the PR was `CONFLICTING`), resolved
-both content conflicts as unions, re-measured the corpus pin and pushed with the
-whole gate green (E21, G17); PR #797 is `MERGEABLE` at head `2eeabddfd`. The
-formal review ran post-PR (cycle 1) and returned **REVIEW-FAIL** on one fix-now
-finding (**F1**, perf-init); leg 6 repaired and folded it (E19/E20, `V3`, `F1`)
-and folded C1 with it. Remaining to the finish line: `/review-change` re-runs at
-that head (attempt 2, posting the receipt the close-out and `/audit-pr` both
-need), then `/audit-pr 797` is the merge gate, then the close-out ladder marks
-the baton `Complete`.
+Execution continues as relay legs. PR #797 carries P1–P4, `Closes #794`, the
+node-compat repair's owner-approval (E15, ask `1c64b045`) and the D5 dated manual
+live-canary rows; the roadmap row is settled to `done · [#797]`, and leg 7
+integrated the moved `main` on the branch (E21, G17), so the PR is `MERGEABLE`.
+Two fix-now findings are open from review cycle 2 and the unit cannot close while
+any is open: **F2** (the changeset and PR body still describe the folded-away
+runtime resolve and its families-only fallback) and **F3** (obligations O1–O5
+still read `planned` while their evidence rows exist). Folding them spends the
+last review attempt (3 of 3), then `runner relay closeout
+794-runner-mapping-discovery` routes `/audit-pr 797` as the merge gate once the
+receipt is current.
 
 Execution runs as Relay legs from the packet `.pi-web/relays/794-runner-mapping-discovery/`
 (owner decision D4). Canary route B (D5): the live-canary rows are dated manual rows
