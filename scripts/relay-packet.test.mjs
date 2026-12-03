@@ -269,24 +269,79 @@ test("budget: a manifest without the relays ceiling fails closed", () => {
   assert.match(result.stderr, /relays\.legHandoverEstimateMax/);
 });
 
-/* ------------------------------------------------------------- tier mapping */
+/* ---------------------------------------------------------- tier → reference */
 
-test("tiers: the leg tiers come from the catalog's budget_tier rows", () => {
-  const result = run(["tiers", UNIT]);
+/**
+ * #798 — the block no longer prints a bare tier label: each leg carries the
+ * model reference its tier's command route holds, the route it resolved from,
+ * and the thinking level the dispatch sets (`inherit` means the flag is
+ * omitted). The two config texts arrive through `--global/--project`, exactly
+ * the `resolve-passes` convention, and an unresolving route refuses closed —
+ * inheritance is what the block exists to replace.
+ */
+
+const leg = (stdout, name) => {
+  const value = line(stdout, name);
+  assert.ok(value, `the ${name} line is missing:\n${stdout}`);
+  const fields = {};
+  for (const cell of value.split(" · ")) {
+    const at = cell.indexOf(" ");
+    assert.ok(at > 0, `cell "${cell}" is not \`<field> <value>\``);
+    fields[cell.slice(0, at)] = cell.slice(at + 1);
+  }
+  return fields;
+};
+
+const routingConfig = (root, commands, name = "routing") => {
+  write(root, `${name}.json`, JSON.stringify({ commands }));
+  return path.join(root, `${name}.json`);
+};
+
+test("tiers: each leg resolves the reference its route carries, naming that route", () => {
+  const root = tree();
+  const global = routingConfig(root, {
+    "execute-phase": { model: "nan/qwen3.6", thinking: "low" },
+    "review-change": { model: "anthropic/claude-opus-4-5", thinking: "high" },
+  });
+  const result = run(["tiers", UNIT, "--global", global], { root });
   assert.equal(result.status, 0, result.stderr || result.stdout);
-  assert.equal(line(result.stdout, "execute"), "cheap");
-  assert.equal(line(result.stdout, "coherence-review"), "strong");
-  assert.equal(line(result.stdout, "source"), "packages/agentic-workflow/src/runner/catalog.json");
+  assert.deepEqual(leg(result.stdout, "execute"), {
+    tier: "cheap",
+    model: "nan/qwen3.6",
+    thinking: "low",
+    source: "commands.execute-phase",
+  });
+  assert.deepEqual(leg(result.stdout, "coherence-review"), {
+    tier: "strong",
+    model: "anthropic/claude-opus-4-5",
+    thinking: "high",
+    source: "commands.review-change",
+  });
+  assert.equal(line(result.stdout, "catalog"), "packages/agentic-workflow/src/runner/catalog.json");
   assert.equal(line(result.stdout, "verdict"), "PASS");
 });
 
-test("tiers: a catalog that flips the implement tier flips the printed execute tier", () => {
+test("tiers: a catalog that flips the implement tier flips the leg's tier and its route", () => {
+  const root = tree();
   const catalog = copyCatalog((value) => {
     value.catalog.implement.budget_tier = "strong";
   });
-  const result = run(["tiers", UNIT], { catalog });
+  const global = routingConfig(root, {
+    "execute-phase": { model: "nan/qwen3.6" },
+    "review-change": { model: "anthropic/claude-opus-4-5" },
+  });
+  const result = run(["tiers", UNIT, "--global", global], { root, catalog });
   assert.equal(result.status, 0, result.stderr || result.stdout);
-  assert.equal(line(result.stdout, "execute"), "strong", "the tier is read, never hardcoded");
+  assert.equal(leg(result.stdout, "execute").tier, "strong", "the tier is read, never hardcoded");
+  assert.equal(leg(result.stdout, "execute").source, "commands.review-change", "a flipped tier resolves its own route");
+});
+
+test("tiers: no route configured refuses — the block never falls back to a bare label", () => {
+  const result = run(["tiers", UNIT]);
+  assert.equal(result.status, 2);
+  assert.equal(result.stdout, "");
+  assert.match(result.stderr, /^RELAY ERROR — /m);
+  assert.match(result.stderr, /\$\.commands\.execute-phase/);
 });
 
 test("tiers: a catalog with no relay mapping fails closed", () => {
