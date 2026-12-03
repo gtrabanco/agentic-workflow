@@ -237,6 +237,8 @@ The relay addendum is session state, not the step list: pi-web is present, the p
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
+| F1 | S2 · packages/agentic-workflow/README.md:52 | docs-currency | WARNING | docs-only | source | fold |
+| F2 | S2 · skills/self-documenting-cli/references/lane.md:46 | docs-currency | WARNING | docs-only | source | fold |
 
 ## Log
 
@@ -328,9 +330,11 @@ The relay addendum is session state, not the step list: pi-web is present, the p
   - Docs duty checked with the change: no README or docs page restated the superseded label block (`rg -ln "RELAY-TIERS" .` names only the unit doc, `src/relay/Packet.mjs` and its suite), the generated projection is fresh (E38's `--check` PASS), and `FEATURE_MAP.md` is untouched: this unit changes no entry point a user reaches, and the relay seam's own row was never seeded by #294 — recorded here rather than left implicit.
 - **P6** — 2026-12-04, phase P5 executed (verification of the whole unit): `bun scripts/local-gate.mjs` PASS — 21 step(s) in 491s at this head (E45), the two red runs it took to get there and the two gate repairs they named are E41–E44; O5's guard count re-measured unchanged (5 occurrences / 4 files, all prose, zero dispatch code — E48) and the live `relay tiers` probe refuses closed on this unconfigured checkout (E49) · `chore(798): P5 whole-unit verification — changeset intent and the reading-coverage row` — next: the fresh-context final review (leg 6).
 
+- **R1** — 2026-12-04, the fresh-context final review, attempt 1 of the ≤3 budget, `HEAD 1298e9077`, cycle 1 · verdict **BLOCKED** (two `fold` findings, both docs-only) · AC1–AC4 verified independently: `relay tiers` resolves both legs through the chain and merges the project route per key (live `--global`+`--project` probe → `execute: tier cheap · model nan/qwen3.6 · thinking medium · source commands.execute-phase` / `coherence-review: tier strong · model anthropic/claude-opus-4-5 · thinking high · source commands.review-change`, exit 0), refuses exit 2 with 0 bytes on stdout for an absent route, an `inherit`/absent model and an unreadable file (AC1) · the strong leg resolves `commands.review-change` and the `ORCHESTRATE.md` review-authority sentence is byte-identical to the base after reflow (AC2) · §Model routing's retired stanza is gone and the resolved-reference orders replace it (AC3) · `rg -n dispatch_relay packages/agentic-workflow/src` = 5 hits over 4 files, every one a comment or message string, no spawn/exec path, and the diff touches no `@jmfederico/pi-relay` or pi-web host file (AC4) · the blocker is docs currency, not behaviour: F1 and F2 both restate the retired label-only behaviour of `tiers`, which the unit's own `## Stops being true` names, and the docs-duty note under P5 concluded "no README or docs page restated the superseded label block" from a `rg "RELAY-TIERS"` sweep that could only ever match the block header, never the prose — this line is the errata for that conclusion, which is left in place per the append-only rule.
+
 ## Next
 
-Phases P1–P5 are closed: P1 (red suite) at 260425b23, P2 (the exported resolution) at 15eaa62f8, P3 (relay tiers wiring) at 2f870ad44, P4 (`RELAY.md` §Model routing retirement) at 4cc2d6cdc, P5 (whole-unit verification) at this leg's commit — the root gate PASSES (E45) and O1–O5 are `verified`. What remains is the fresh-context final review of the whole accumulated result, then the merge gate (`/audit-pr`). Execution runs as pi-web Relay legs, one phase per leg (decisions.md D6).
+Phases P1–P5 are closed: P1 (red suite) at 260425b23, P2 (the exported resolution) at 15eaa62f8, P3 (relay tiers wiring) at 2f870ad44, P4 (`RELAY.md` §Model routing retirement) at 4cc2d6cdc, P5 (whole-unit verification) at 1298e9077 — the root gate PASSES (E45) and O1–O5 are `verified`; AC1–AC4 were re-verified independently by the review (R1). What remains is F1/F2 (two docs-currency folds), the review's remaining attempts within the same ≤3 budget, then the merge gate (`/audit-pr`), which needs a PR and a REVIEW-PASS receipt. Execution runs as pi-web Relay legs, one phase per leg (decisions.md D6).
 
 ## References
 
