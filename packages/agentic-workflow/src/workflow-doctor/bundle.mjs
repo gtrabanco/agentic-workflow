@@ -198,9 +198,17 @@ export function buildBundle({ mine, triage, battery = null }) {
 
   const cells = batteryCells(battery);
   const claimed = classes.reduce((sum, entry) => sum + entry.occurrences, 0);
+  // #747: the bundle carries the thinking provenance of every unit doc the
+  // mine read — the mine receipt's own cells passed through (present or
+  // explicit null), never re-derived; the redaction allowlist keeps it a named
+  // cell, so it is not an accidental leak the profile missed.
+  const provenance = Array.isArray(mine.carriers?.units)
+    ? mine.carriers.units.map((unit) => ({ unit: unit.unit, created_by: unit.created_by ?? null }))
+    : [];
   return {
     contract: BUNDLE_CONTRACT,
     corpus: { rows: mine.rows.length, units: mine.totals?.units ?? 0, mine: mine.contract ?? null },
+    provenance,
     runner: cells.runner,
     skills: cells.skills,
     doctor: cells.doctor,
@@ -233,6 +241,7 @@ export function renderBundle(bundle) {
   const lines = [
     `WORKFLOW DOCTOR BUNDLE — contract ${bundle.contract} · ${bundle.totals.report} report class(es) · ${bundle.totals.discard} discarded · ${bundle.unclassified} unclassified row(s)`,
     `corpus: ${bundle.corpus.rows} mined row(s) · ${bundle.corpus.units} unit(s)${bundle.corpus.mine === null ? "" : ` · ${bundle.corpus.mine}`}`,
+    `provenance: ${bundle.provenance.map((row) => `unit ${row.unit} ${row.created_by === null ? "no created_by" : JSON.stringify(row.created_by)}`).join(" · ") || "no unit doc"}`,
   ];
 
   if (bundle.runner === null) {

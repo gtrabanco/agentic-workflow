@@ -37,6 +37,7 @@ import path from "node:path";
 
 import { JOURNAL_DIR, fragmentName, parseFragmentName } from "./fragment.mjs";
 import { currentBranch, isoSecond, readSessionFacts, renderEntryBlock, resolveBase } from "./block.mjs";
+import { createdByError, serializeCreatedBy } from "../edit/Provenance.mjs";
 import { DEFAULT_LOG } from "./aggregate.mjs";
 import { writeJournal } from "./write.mjs";
 
@@ -72,6 +73,7 @@ const VALUE_FLAGS = new Set([
   "timestamp",
   "journal-dir",
   "dir",
+  "created-by",
 ]);
 
 /**
@@ -124,13 +126,40 @@ function requiredCell(value, { key, flag, max }) {
   return flat;
 }
 
+/** One cell of created_by, or nothing. `null` is the explicit degrade: an
+ *  absent flag never invents a value and rides no label token (issue #747
+ *  AC3). A carried value is validated with the stamp owner's own verdict and
+ *  re-composed through its canonical serializer, so two writers of one
+ *  provenance print the same bytes — a refusal typed `malformed-created-by`
+ *  before any byte lands. Programs pass the object, the CLI a JSON string. */
+export function normalizeCreatedBy(value) {
+  if (value === undefined || value === null || String(value).trim() === "") return null;
+  let parsed = value;
+  if (typeof value === "string") {
+    try {
+      parsed = JSON.parse(value);
+    } catch (error) {
+      throw new JournalHeadlessError(`malformed-created-by: the value is not JSON (${error.message})`);
+    }
+  }
+  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new JournalHeadlessError("malformed-created-by: the value must be the created_by data object");
+  }
+  const problem = createdByError(parsed);
+  if (problem !== null) throw new JournalHeadlessError(`malformed-created-by: ${problem}`);
+  return { value: JSON.parse(serializeCreatedBy(parsed)), canonical: serializeCreatedBy(parsed) };
+}
+
 /**
  * The run's identity inside the fragment grammar: the session slug and the
  * entry's label. Pure — no clock, no git, no filesystem — so a caller can read
  * the identity before anything is written, and a test can pin it.
  *
  * `context` is the run (workflow, run id, actor); `declaration` contributes the
- * issue it worked on, when the caller declares one.
+ * issue it worked on, when the caller declares one, and the run's thinking
+ * provenance (`created_by`, issue #747): the field rides the same free-text
+ * label cell — the grammar's own provenance slot — with the same explicit
+ * absence degrade, never a new field, kind or metadata line.
  */
 export function headlessIdentity({ declaration = {}, context = {} } = {}) {
   const workflow = requiredCell(context.workflow, {
@@ -165,17 +194,20 @@ export function headlessIdentity({ declaration = {}, context = {} } = {}) {
     issue = match[1];
   }
 
+  const createdBy = normalizeCreatedBy(declaration.createdBy);
   const label = flatten(
     `headless ${workflow} run ${runId} by ${actor}${issue === undefined ? "" : ` for #${issue}`}`,
     200,
   );
   return {
     session: `${HEADLESS_SESSION_PREFIX}${runId}`,
-    label,
+    label: createdBy === null ? label : `${label} · created_by ${createdBy.canonical}`,
     workflow,
     runId,
     actor,
     issue,
+    createdBy: createdBy === null ? null : createdBy.value,
+    createdByCanonical: createdBy === null ? null : createdBy.canonical,
   };
 }
 
@@ -264,6 +296,11 @@ export function writeHeadlessJournal(options) {
   }
 
   const declaration = options?.declaration ?? {};
+  if (declaration.createdBy !== undefined && declaration.block !== undefined) {
+    throw new JournalHeadlessError(
+      "give --block or --created-by, never both — a caller-rendered block carries its own provenance, this writer's label cell carries --created-by",
+    );
+  }
   const identity = headlessIdentity({ declaration, context: options?.context });
 
   // One entry per headless run: a re-run of the same workflow run must not
@@ -281,6 +318,7 @@ export function writeHeadlessJournal(options) {
       branch: existing.parsed.branch,
       session: identity.session,
       label: identity.label,
+      createdBy: identity.createdBy,
     };
   }
 
@@ -300,6 +338,7 @@ export function writeHeadlessJournal(options) {
       branch: consumed.branch,
       session: identity.session,
       label: identity.label,
+      createdBy: identity.createdBy,
     };
   }
 
@@ -359,5 +398,6 @@ export function writeHeadlessJournal(options) {
     branch: receipt.branch,
     session: identity.session,
     label: identity.label,
+    createdBy: identity.createdBy,
   };
 }
