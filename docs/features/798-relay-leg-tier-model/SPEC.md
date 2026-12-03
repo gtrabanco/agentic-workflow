@@ -154,6 +154,20 @@ none — this unit adds no standing obligation for later work; the resolution re
 
 - The scheduler's stale-claim printer reports `#798 … branch fix/798-relay-leg-tier-model merged` while the branch is checked out and unmerged (works this session); **does-not-affect** — the claim arises from the worktree census reading the checked-out branch, and this unit's own lane is the one running.
 
+## Path protection
+
+The protected set this unit authors (`**/*.test.*` is a frozen class in the shipped policy).
+Freezing after P1 is the anti-gaming half of the red-first order: the implementation
+phase may not edit the assertion it must satisfy (IR3).
+
+```text
+path-protection-plan@1
+freeze-after: P1
+kind | path | justification
+created | packages/agentic-workflow/test/resolve-tiers.test.mjs | P1's red-first suite: the tier→reference contract, its refusal paths and the review-authority assertion, frozen the moment it lands so a later phase repairs the code it judges rather than the test
+created | packages/agentic-workflow/test/relay-packet.test.mjs | P3's CLI suite for the `relay tiers` block's resolved output — a post-freeze create, so P3 records its own `path-protection-records@1` justification row in `decisions.md` beside the change
+```
+
 ## Tasks
 
 Cut from the plan pass (2026-12-03); claims provenance in `sources.md`, decisions in `decisions.md` (D1–D5, all tier-0 repository answers, no open questions). Dependency-topological, smallest within a ready set; red-first ordering per IR4.
@@ -245,6 +259,11 @@ The relay addendum is session state, not the step list: pi-web is present, the p
 - **E11** — 2026-12-04, `runner test-impact --paths packages/agentic-workflow/test/resolve-tiers.test.mjs packages/agentic-workflow/src/passes/resolve.mjs` · exit 0 · `verdict: targeted`, `suites (2): resolve-passes.test.mjs, resolve-tiers.test.mjs`, `symbols: CHEAP_TIER_COMMAND, DEFAULT_REVIEW_COMMAND, PASS_TABLE_CONTRACT_ID, PassesError, resolvePasses`, `tier: rg`, `lsp: available`.
 - **E12** — 2026-12-04, `bun test packages/agentic-workflow/test/resolve-tiers.test.mjs` (the red run, at the suite-only commit) — justifies: the leg tier's observable contract (tier → the routed command's concrete reference, with its `source`) and its required failure path (an absent, `inherit`-valued or malformed route is a `PassesError` naming the JSON path, never a fallback to another route) · exit 1 · `SyntaxError: Export named 'resolveTierReference' not found in module '…/src/passes/resolve.mjs'` · `0 pass 1 fail 1 error` @ 260425b23.
 - **E13** — 2026-12-04, `bun test packages/agentic-workflow/test/resolve-passes.test.mjs` · exit 0 · `21 pass 0 fail` — the chain's existing suite untouched by the red commit.
+- **E14** — 2026-12-04, `bun packages/agentic-workflow/bin/path-guard.mjs --unit docs/features/798-relay-leg-tier-model --phase P1 --base b8daa332b` · exit 1 first (`PATH-GUARD fail — malformed-declaration`, `offenders: none`) · the unit carried no plan declaration, so the gate failed closed on the input rather than on a changed path; the plan-step gap is repaired with this doc's `## Path protection` block, and the re-run is **E15**.
+- **E15** — 2026-12-04, same command after the declaration landed · exit 0 · `PATH-GUARD pass — clean` · `phase: P1 · freeze-after: P1 · checked: 2` · `DEGRADED — missing-config: shipped defaults in force` (no `.agentic-workflow/path-policy.json` in this checkout; shipped defaults govern).
+- **E16** — 2026-12-04, `bun packages/agentic-workflow/bin/agentic-workflow.mjs diff-guard --base b8daa332b --unit 798-relay-leg-tier-model` · exit 0 · `DIFF-GUARD PASS` · `Lines: 149 (+147/-2) · Files: 3 (limit 8)`.
+
+- **D7** — 2026-12-04 (P1, recorded in the Log because the plan step omitted it): the unit carries a `path-protection-plan@1` declaration — `freeze-after: P1`, the two suites it authors declared `created`. The freeze point is what makes the red-first order enforceable: from P2 on, the resolver is repaired, never its assertion (IR3). P3's `relay-packet.test.mjs` is a post-freeze create and owes its own `path-protection-records@1` justification row in `decisions.md` beside that change. Scope: unit-only.
 
 - **P2** — 2026-12-04, phase P1 executed (red commit): `test/resolve-tiers.test.mjs` landed alone, observed failing on the missing export before any implementation · 260425b23 — next: P2 (green implementation in `src/passes/resolve.mjs`).
 
