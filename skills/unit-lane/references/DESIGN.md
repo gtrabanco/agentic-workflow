@@ -171,7 +171,9 @@ still uses it, asked before breaking (the sweep `fold-findings` runs on a defect
   `ask-dont-infer@1`, whose single normative owner is this file.
 - **document-or-don't-coin** — a new contract lands with the consumer-facing doc
   its consumer will look for (the promise registry renders into this step's
-  output and the PR).
+  output and the PR) — and an integration contract future units must follow
+  resolves here as a coin that reaches the decide stage's emission rule (§
+  Stage 4), never as a signed-off prose promise.
 
 **Retirements.** Every surface, token, pane, helper or contract this unit
 **retires**, with its replacement or no-consumer evidence; an empty answer says
@@ -360,6 +362,24 @@ A cheap default taken in stage 2 goes to the file's `## Assumptions` as a dated
 row, correctable by the user. Then fill the unit doc's **Acceptance criteria**
 (induced from a concrete scenario, command-verified where possible, numbered).
 
+### Integration contracts are emitted, not promised (#746)
+
+A contract **other future units must follow** — how to integrate with this unit
+(a registry entry, an internal API, a consumption example) — is closed here as
+a **target-authored skill draft**, shaped per `docs/workflow/SKILL_AUTHORING.md`
+(cited, never restated here), living where the project's own skills live: the
+design step writes the draft instead of coining a prose promise in the unit doc,
+because a prose promise no later session loads is the observed leak. The unit
+doc's `## Integration surfaces` rows (owner: the SPEC templates, fix #744) keep
+the declarative half — one row per surface — and name the emitted draft as the
+surface's carrier: the rows declare, the draft delivers. A draft the owner
+defers is out of scope for this unit: the deferral lands in `## Future` and
+records the named `internal` APIs the draft must contain, so the deferred
+authoring carries its content contract. The plan step orders the draft's tasks
+by its closed citation set (owner: `PLAN.md`, fix #745's landed guard), and an
+integration contract left as prose is a finding, classified through the existing
+ladder (owner: `skills/review-implementation/references/CLASSIFY.md`).
+
 ## Fixed output contract
 
 The step owns four panes of the unit folder and nothing else:
@@ -429,6 +449,7 @@ rewrites `ac-hash:` — review never edits either side.
 - [ ] The three-direction closure (§ Stage 2) ran: backward, sideways, forward — each with its evidence
 - [ ] The precondition closure (§ Stage 2) ran: every operational prerequisite resolves to `exists` / `confirmed-absent` / `owner-answered`, each with its receipt
 - [ ] Every confirmed-absent prerequisite entered the batched ask with exactly the four options (a)–(d) — or the project charter settled the project-level half, the per-unit remainder still asked
+- [ ] Every integration contract other future units must follow is carried by the decide stage's emission rule: the target-authored skill draft is written, or `## Future` records the owner-deferred draft's named `internal` APIs — no prose promise instead
 - [ ] Retirements stated: each retired surface carries its replacement or no-consumer evidence, or the answer says why nothing can be removed
 - [ ] Third-party before homemade (#340): a solved problem prefers a widely community-supported library; own code for a solved problem carries a recorded justification in the design output
 - [ ] Deferrals landed in `## Future`, not in scope

@@ -635,6 +635,7 @@ elicitation-checklist | skills/unit-lane/references/ELICITATION.md | block:elici
 pre-spec | skills/unit-lane/references/ELICITATION.md | block:pre-spec@1 | n/a | no
 materialization-outcome-vocabulary | packages/agentic-workflow-schema/src/vocabularies.ts | schema-export:MATERIALIZATION_OUTCOMES | materialization-outcome | no
 materialization-finding-code-vocabulary | packages/agentic-workflow-schema/src/vocabularies.ts | schema-export:MATERIALIZATION_FINDING_CODES | materialization-finding-code | no
+materialization-candidate-vocabulary | packages/agentic-workflow-schema/src/vocabularies.ts | schema-export:MATERIALIZATION_CANDIDATE_KINDS | materialization-candidate-kind | no
 artifact-evidence-kind-vocabulary | packages/agentic-workflow-schema/src/vocabularies.ts | schema-export:ARTIFACT_EVIDENCE_KINDS | artifact-evidence-kind | no
 materialization-grammar | packages/agentic-workflow/README.md | block:materialization@1 | materialization-outcome+materialization-finding-code+artifact-evidence-kind | no
 delivery-condition-kind-vocabulary | packages/agentic-workflow-schema/src/vocabularies.ts | schema-export:DELIVERY_CONDITION_KINDS | delivery-condition-kind | no
