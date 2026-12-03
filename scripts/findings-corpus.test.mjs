@@ -334,10 +334,22 @@ test("harvest: the real tree yields the counts the planning ledger froze", () =>
   // hold (re-measured with `bun scripts/findings-corpus.mjs`). The exact-equal
   // shape stays; the corpus grew by the genuinely recorded rows, never a
   // relaxation.
-  assert.equal(corpus.findings.length, 1200, "every finding row in either carrier is in the corpus");
+  // The 2026-12-03 unit-746 fold re-pin (relay leg 9, the same maintenance as
+  // the re-pins above): the close-out fold closed the persist's cycle-1 rows
+  // (F1–F6) — the six `## Findings` rows left the table for `## Log` F lines
+  // (the `findings-table@1` fold answer: the table is the OPEN-rows carrier, so
+  // the closed rows return `findings` to its pre-persist count 1194, the
+  // structure the 757 fold round recorded in the opposite direction) — while
+  // the post-correction review's `R2` mark entered the unit's Log, taking
+  // `reviewMarks` to 203 at this head. `legacyLedgers` 56, `foldAnnotated` 229
+  // and the units lower bound hold (re-measured with `bun
+  // scripts/findings-corpus.mjs` at this head). The exact-equal shape stays;
+  // the corpus moves both ways with the genuinely recorded rows and mark,
+  // never a relaxation.
+  assert.equal(corpus.findings.length, 1194, "every finding row in either carrier is in the corpus");
   assert.equal(corpus.legacyLedgers, 56);
   assert.equal(corpus.foldAnnotated, 229);
-  assert.equal(corpus.reviewMarks, 202);
+  assert.equal(corpus.reviewMarks, 203);
   assert.ok(corpus.units.length >= 171);
   assert.deepEqual(corpus.unparsable, []);
   assert.ok(corpus.findings.every((row) => row.provenance.includes(":") && row.digest.length === 12));

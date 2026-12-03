@@ -384,12 +384,7 @@ route | fold \| replan-in-unit \| decision-required \| product owner — … | w
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
-| F1 | SPEC.md:1 (frontmatter region) | correctness | CRITICAL | docs-only | source | fold |
-| F2 | SPEC.md:406 (E1) · .changeset/746-materialization-gap-sensor.md:11 · decisions.md:30 | verification | CRITICAL | docs-only | source | fold |
-| F3 | SPEC.md:115 · :313 · :322 · :331 | doc-correctness | WARNING | docs-only | source | fold |
-| F4 | docs/workflow/GATE_INVENTORY.md:138 | machine-claim truth | WARNING | docs-only | source | fold |
-| F5 | SPEC.md:224 (## Integration surfaces) | docs | WARNING | docs-only | source | fold |
-| F6 | SPEC.md Log (Task P8) | ceremony | WARNING | docs-only | workflow | fold |
+
 
 ## Log
 
@@ -430,14 +425,111 @@ route | fold \| replan-in-unit \| decision-required \| product owner — … | w
   refused on the first pre-push pass only because the evidence line it requires
   did not yet exist; this line is the run recorded as its re-verification
   evidence.
+- **R2** — 2026-12-03 (relay leg 9, close-out ladder attempt 2 of 3, cycle 2 — delta mode; the reviewed head froze at 185c68517): VERDICT PASS ·
+  (R1 the cycle-1 mark; D2's discard noted,
+  D3's record retained in `decisions.md`) · `## Findings` empties (F-row
+  deletions ride this batch's commit — the carrier grammar's row closure), four
+  isolated fresh-context passes returned PASS/PASS/PASS: code — PASS · 1
+  report-only SUGGESTION (C1: the F-rows' table removal rides this batch's
+  close-out, flagged so the close-out step is not skipped — the folded row
+  records below);
+  security — PASS · 0 candidates (the deltas' secret sweep clean; the
+  `path-protection-records@1` header repair validated against
+  `RECORDS_HEADER` in `path-policy.mjs` — the record now parses); verify —
+  PASS · 0 candidates (every folded row F1–F5 re-verified at its cited
+  location, each recheck command reproduced live: F1 fence read, F2 `rg` + suite
+  970/0, F3 residue sweep 0 body survivors / 1 V3 narrative keeper, F4
+  prose-gate-inventory exit 0 + the assertion-count read, F5 `rg` one legit
+  V5 survivor; A1–A4 reproduced: research.md dry-run 3 classes + skip,
+  AUDIT_DIMENSIONS Routes shapes, DESIGN.md decide stage + CLASSIFY.md note,
+  budgets 33 skills / --documents + --routes PASS). Footer: the fold batch's
+  gate ran the producer (`gate-receipt run` over the staged commit-1 bytes ·
+  exit 0 · 21 passed / 0 failed · verdict pass — the follow-on envelope; the
+  manifest digest recorded in the relay packet's log); the pre-push gate PASS
+  (19 steps / 499 s) at the pushed head. Genuinely-new candidates: none (no
+  changed-bytes finding survived); no CONVERGENCE-ANOMALY. c1 is recorded with
+  F6 (row 6 below) — F6's receipts ride the close-out stage — next: the receipt
+  stage (F6's gate half) at the record-settled head, then the merge gate.
+  carried forward: R1's pass-part verdict (the landed surfaces themselves
+  passed cycle 1's own review; the delta re-reads the recorded fixes only).
+The folded rows are recorded in this batch's F lines: the fold's substance was
+re-verified at the R1 citations V1–V6, still current at the head this batch
+committed (the F1–F5 fold commit 185c68517 carried the same content the review
+verified); no new finding was admitted, no cycle count moved; the fold's final
+tally is recorded in the relay packet's log (the relay's leg-9 record).
+- **F1** — 2026-12-03, folded: the opening `---` fence restored at `SPEC.md:1`
+  (the template's line): frontmatter closes at the following `---`, fields
+  (`ac-hash`/`type`/`scope`/`roadmap_summary`) parse; F1's consequence — the
+  emitter sync restored the `roadmap_summary` override to the ROADMAP row's
+  Summary cell (the settle-writer suffix dropped, the PR stays in the Status
+  cell); docs-generate --check PASS · fold 185c68517
+- **F2** — 2026-12-03, folded: the suite-coverage claim backed at its four
+  sites (`.changeset/:11`, `SPEC ## Log` P1/P3 lines, commit 758942c4a's
+  message, `decisions.md` `path-protection-records@1`):
+  `packages/agentic-workflow-schema/test/materialization.test.mjs` gained the
+  closed-set test for `MATERIALIZATION_CANDIDATE_KINDS` (exact members, sorted)
+  and the frozen/unique/kebab-case loop gained the fourth vocabulary — same
+  suite file, added assertions only, no held assertion weakened; the
+  `path-protection-records@1` block gained its missing 6-column header row (the
+  record never parsed — that's what left the P1 guard unbacked; its
+  justification text unchanged, `RECORDS_HEADER`-conformant); suite exit 0 ·
+  970 pass / 0 fail · fold 185c68517
+- **F3** — 2026-12-03, folded: the four drafting residues + the sibling `--
+  one grammar, one owner (IR11).` orphan deleted (the V3 loci — the orphan's
+  "D2" correction never landed as a tree edit, so nothing existed to restate);
+  all four regions re-read at the working tree · fold 185c68517 ·
+  swept: /^\s*-- / → expected 0 in docs/features/746-materialization-gap-sensor/SPEC.md
+- **F4** — 2026-12-03, folded: the `materialization-check` GATE_INVENTORY row's
+  `surfaces` cell no longer claims `materialization-candidate-vocabulary` (the
+  carrier never resolves it — `checkMaterialization` leads the materialization
+  loop, never the candidate kinds); the `normative-surface-grammar` row keeps
+  the one legitimate claim (prose-gate-inventory PASS, exit 0) · fold 185c68517
+  ·
+  swept: /materialization-candidate-vocabulary/ → expected 1 in docs/workflow/GATE_INVENTORY.md
+- **F5** — 2026-12-03, folded: the six `AUTHOR/PLAN` status cells resolved to
+  their deliveries (each names the surface + the leg that landed it; the
+  deferred-draft case never arose) and the stale legend line deleted
+  · fold 185c68517 ·
+  swept: /AUTHOR\/PLAN/ → expected 2 in docs/features/746-materialization-gap-sensor/SPEC.md (the historical V5 narration + this fold record's own name)
+- **F6** — 2026-12-03, folded: the close-out ladder's remaining half — the
+  Task-P8 completion record (P10 below) and the receipt stage — executed at the
+  record-settled head this batch closes; the batch's record commit is the fold
+  commit 185c68517 plus this record batch; the receipt stage's outputs (the
+  pass marker at the PR head, the merge gate's verdict) post at the settled
+  head and their observed outputs are recorded in the relay packet's log
+  (gitignored — the receipts post on the PR, never as a tree commit) ·
+  fold 185c68517
+- **P10** — 2026-12-03 (relay leg 9) — Task P8 done: the close-out ladder's
+  cycle-1 review pack folded F1–F6 (F1–F5 at the fold commit, F6 by this
+  receipt stage), the post-correction coherence review answered PASS (R2,
+  attempt 2 of 3, delta mode — 0 fix-now findings; the `## Findings` table
+  empty), the corpus re-pin rides this batch (1194-bookkeeping: the six rows
+  leave the table, one R2 mark enters the Log — +1 mark; counts re-measured
+  with `bun scripts/findings-corpus.mjs`, provenance in the suite's comment),
+  the receipt stage closes the ladder at this record head: the producer
+  `gate-receipt run` over this batch's staged bytes (the envelope is
+  gitignored — the audit's merge gate reads it current), `review-receipt emit
+  --pr 795` posts the SHA-bound pass marker at this head (verify exit 0 after
+  landing, recorded in the packet's log), `audit-pr-gate` runs the merge gate —
+  its verdict recorded in the packet's log · next: the owner's merge (the PR
+  URL with `Closes #746`; the relay packet flips Complete at the audit's
+  MERGE-READY, then stops for the owner)
 
 ## Next
 
-The execution route is **relay legs** (the owner answer D5): the first leg
-enters Tasks P1 (the closed candidate vocabulary), and the fused design/plan
-pass is this file's Tasks section (2026-12-03). The relay packet is
-`.pi-web/relays/746-materialization-gap-sensor/` (State: Active in status.md);
-the first leg dispatches with the packet's charter pointing here.
+The execution route was **relay legs** (the owner answer D5): Tasks P1–P8 each
+landed in their own leg (P1 the closed candidate vocabulary, P2 the dimension,
+P3 the routing, P4 the emission rule, P5 the classification note, P6 the
+budgets/drift sweep, P7 the audit dry-run, P8 the review pack + release
+settle), leg 9 folded the cycle-1 review pack's six findings (R2 — attempt 2 —
+PASSED, delta mode; the `## Findings` table is empty) and closed the receipt
+stage at the record-settled head (P10). The PR
+[#795](https://github.com/gtrabanco/agentic-workflow/pull/795) (`Closes #746`)
+awaits the owner's merge; the roadmap row 746 is `done · [#795]` and settles
+the relay packet (`.pi-web/relays/746-materialization-gap-sensor/`) Complete
+once the merge lands. The real-target audit run (AC1's demonstration class on
+a target project) is D4's owner-facing post-merge external check; this
+repository's own dry-run (P7, `research.md` § Dry-run) is the lane record.
 
 ## References
 
