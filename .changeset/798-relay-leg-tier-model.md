@@ -1,6 +1,7 @@
 ---
 "@gtrabanco/agentic-workflow": minor
 "unit-lane": minor
+"self-documenting-cli": minor
 ---
 
 fix(798): a relay leg's tier resolves to a concrete model reference at dispatch
@@ -27,3 +28,6 @@ a model by hand.
   the conductor to pass the resolved `model`/`thinkingLevel` with the dispatch
   and retires the inherit-by-default stanza. pi-web's `dispatch_relay` consent
   gate is untouched: no `auto`-like behavior is added and no bridge is created.
+- **The reference every description agrees with** — the crate's `relay` row,
+  the help registry's flag list and `self-documenting-cli`'s Relay path now
+  describe the resolved block instead of the retired tier label.
