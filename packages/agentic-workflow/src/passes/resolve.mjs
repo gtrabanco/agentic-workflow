@@ -181,14 +181,23 @@ function mergeCommandRoutes(globalCommands, projectCommands) {
   return merged;
 }
 
-/** The selected command route's model, validated lazily (fail closed on a
- *  malformed *selected* route) — `inherit` here means "no concrete model". */
-function selectedCommandModel(commands, commandName) {
+/** The selected command route, validated lazily (fail closed on a malformed
+ *  *selected* route; an absent one stays absent so the caller decides whether
+ *  that is a floor or a refusal). */
+function commandRoute(commands, commandName) {
   const route = commands?.[commandName];
   if (route === undefined) return undefined;
   if (!isRecord(route)) {
     throw new PassesError(`$.commands.${displayKey(commandName)}: must be an object with optional model/thinking keys`);
   }
+  return route;
+}
+
+/** The selected command route's model, validated lazily (fail closed on a
+ *  malformed *selected* route) — `inherit` here means "no concrete model". */
+function selectedCommandModel(commands, commandName) {
+  const route = commandRoute(commands, commandName);
+  if (route === undefined) return undefined;
   if (route.model === undefined || route.model === "inherit") return undefined;
   return checkModel(route.model, `$.commands.${displayKey(commandName)}.model`);
 }
@@ -287,4 +296,60 @@ export function resolvePasses({ globalText = null, projectText = null, command =
   }
 
   return { schema: PASS_TABLE_CONTRACT_ID, command, passes };
+}
+
+/** The leg tiers the catalog's `relay.legs` + `budget_tier` rows declare, each
+ *  naming the command route that carries its model: the configured cheap tier
+ *  for `cheap`, the review route for `strong` — so a coherence review never
+ *  resolves weaker than its author (`ORCHESTRATE.md`'s review-authority rule,
+ *  cited there and never re-worded here). */
+export const TIER_COMMANDS = Object.freeze({
+  cheap: CHEAP_TIER_COMMAND,
+  strong: DEFAULT_REVIEW_COMMAND,
+});
+
+/**
+ * Resolve one Relay leg tier to the concrete model reference it dispatches
+ * with (issue #798). The defect this replaces: nothing resolved a tier, so
+ * every leg inherited the conductor's model and the tier economics the relay
+ * seam exists for were unreachable.
+ *
+ * The tier names its route; the route's `model` **is** the leg's reference,
+ * a chain resolving to its first entry (the chain is a fallback order, not a
+ * leg sequence). Fail closed on every path that would otherwise be an
+ * inheritance: an absent route, a route holding no concrete model, a
+ * malformed reference or thinking level is a `PassesError` naming the JSON
+ * path — the operator's explicit instruction is the only override, never a
+ * resolver fallback.
+ *
+ * @param {{ tier?: string, globalText?: string | null, projectText?: string | null }} input
+ * @returns {{ model: string, thinking: string, source: string }} the leg's
+ *   `model`/`thinkingLevel` reference and the route it resolved from
+ * @throws {PassesError} on any tier outside the catalog's vocabulary, or any
+ *   route that cannot yield a concrete reference (fail closed)
+ */
+export function resolveTierReference({ tier, globalText = null, projectText = null } = {}) {
+  if (typeof tier !== "string" || !Object.hasOwn(TIER_COMMANDS, tier)) {
+    throw new PassesError(`tier must be one of ${Object.keys(TIER_COMMANDS).join(", ")}, got ${describe(tier)}`);
+  }
+  const command = TIER_COMMANDS[tier];
+  const globalConfig = parseConfigText(globalText, "global");
+  const projectConfig = parseConfigText(projectText, "project");
+  const commands = mergeCommandRoutes(globalConfig.commands, projectConfig.commands);
+  const path = `$.commands.${displayKey(command)}`;
+
+  const route = commandRoute(commands, command);
+  if (route === undefined) {
+    throw new PassesError(`${path}: the ${tier} tier's route is not configured, so it holds no model reference to dispatch with`);
+  }
+  if (route.model === undefined || route.model === "inherit") {
+    throw new PassesError(`${path}.model: the ${tier} tier's route holds no concrete model — configure it rather than inheriting the conductor's`);
+  }
+  const declared = checkModel(route.model, `${path}.model`);
+
+  return {
+    model: Array.isArray(declared) ? declared[0] : declared,
+    thinking: route.thinking === undefined ? "inherit" : checkThinking(route.thinking, `${path}.thinking`),
+    source: `commands.${command}`,
+  };
 }
