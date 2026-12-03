@@ -544,6 +544,9 @@ the crate's own `sectionText` MATCHes the `ac-hash:` frontmatter. Verdict: **PAS
 - **V3** — 2026-12-03, `packages/pi-agentic-workflow/src/extension/runner-subcommands.generated.ts` · folder leg 6 · HEAD `3b641c172…` · recheck of V2's measurement (/tmp probe, deleted after): the removed read `import(help.mjs)` **43.6–52.8 ms** cold (bun, three runs) against the projected leaf's **0.8–0.9 ms**, and the built `dist/extension/workflow-tools.js` names no `runner/help.mjs` (asserted by the new suite) · **F1 repaired**.
 - **Leg 6** — 2026-12-03, relay leg 6 (the fold leg): F1 repaired red-first (E19 → E20, `V3`), C1 folded with it because its trigger fired, and the crate-side residual the fold exposed recorded in `## Future` (own triage — `packages/agentic-workflow` is not in `## Surfaces`). Gate green at the fold head (G16). Next: the formal review re-runs at this head (cycle 2 of 3, the receipt the close-out needs), then `/audit-pr 797`, then the ladder.
 - **G16** — 2026-12-03, the fold's whole gate: `bun scripts/local-gate.mjs` (ambient `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` unset — G14's gotcha) · **exit 0 · 21 step(s) in 465 s** · run at `3b641c172` with this evidence commit's prose and corpus-pin edits in the working tree (neither carries executable behaviour beyond the pin's own suite, which passes).
+- **E21** — 2026-12-03, leg 7, the `origin/main` integration (main at `5dc6ed5d4`, the `feat(747)` merge #796): PR #797 reported `mergeable: CONFLICTING`, so the branch integrated main — `git merge origin/main` · merge commit `2eeabddfd`. Two content conflicts, both resolved as **unions**, so neither side's row is dropped: `docs/fix/646-docs-skills-reconciliation/second-read.md` (main's unit-747 pre-spec row and this unit's 794 row, in path order) and `scripts/findings-corpus.test.mjs` (main's `findings` 1197 — 747 persisted three rows — plus this branch's `reviewMarks` 202 from 794's `R1`; 794's own `F1` row stays folded out of the table). The pin was re-measured, not asserted: `bun scripts/findings-corpus.mjs` on the merged tree · exit 0 · `findings 1197 · review-marks 202 · legacy-ledgers 56 · fold-annotated 229`, and the re-pin carries its provenance comment as the maintenance rows above do. The two declared classes merged by their own drivers: `docs/ROADMAP.md` union (rows 747 and 794 both intact, no duplicate row) and `docs/generated/units.md` resolved to the incoming projection then regenerated — `bun scripts/docs-generate.mjs` · exit 0 · 1 written · `--check` PASS (3 files, 0 stale). The unit doc is still valid under main's `unit-doc@2` + `created_by` schema: `unit-doc 794-runner-mapping-discovery validate` · exit 0 · `ok: true, violations: []`.
+- **G17** — 2026-12-03, leg 7, the merged tree's whole gate: `env -u AGENTIC_WORKFLOW_DOC_EMBEDDINGS_{BASE_URL,MODEL,API_KEY,MAX_REQUEST_CHARS} bun scripts/local-gate.mjs` · **exit 0 · PASS — 21 step(s) in 478 s**. The first run failed at the `crate-suite-bun` step for the standing reason the unit already records — the **whole** ambient embeddings set, `_BASE_URL` and `_MAX_REQUEST_CHARS` included, makes `doc.hybrid`/`doc.query` fail; unsetting all four is the treatment, and no code changed for it. Push re-ran the offline subset: PASS 19 steps (668 s).
+- **Leg 7** — 2026-12-03, relay leg 7 (the integration leg): `origin/main` integrated on the branch at `2eeabddfd` after the PR reported itself conflicting — conflicts resolved as unions with the corpus pin re-measured (E21), whole gate green (G17), pushed `320786572..2eeabddfd`, and PR #797 now reports `mergeable: MERGEABLE` at head `2eeabddfd`. Next: review attempt 2 of 3 at this head — the receipt `/audit-pr 797` and the close-out both need — then `/audit-pr 797` (merge gate), then the close-out ladder.
 
 ## Review (step: review, cycle 1 — the relay's coherence-review leg)
 
@@ -592,11 +595,14 @@ manual rows, never a defect of the change.
 
 Execution continues as relay legs. The PR (#797) carries P1–P4, `Closes #794`,
 the node-compat repair's owner-approval (E15, ask `1c64b045`) and the D5 dated
-manual live-canary rows; the roadmap row is settled to `done · [#797]`. The
+manual live-canary rows; the roadmap row is settled to `done · [#797]`. Leg 7
+integrated the moved `main` on the branch (the PR was `CONFLICTING`), resolved
+both content conflicts as unions, re-measured the corpus pin and pushed with the
+whole gate green (E21, G17); PR #797 is `MERGEABLE` at head `2eeabddfd`. The
 formal review ran post-PR (cycle 1) and returned **REVIEW-FAIL** on one fix-now
 finding (**F1**, perf-init); leg 6 repaired and folded it (E19/E20, `V3`, `F1`)
 and folded C1 with it. Remaining to the finish line: `/review-change` re-runs at
-this head (attempt 2, posting the receipt the close-out and `/audit-pr` both
+that head (attempt 2, posting the receipt the close-out and `/audit-pr` both
 need), then `/audit-pr 797` is the merge gate, then the close-out ladder marks
 the baton `Complete`.
 
