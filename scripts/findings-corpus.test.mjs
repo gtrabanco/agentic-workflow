@@ -334,7 +334,14 @@ test("harvest: the real tree yields the counts the planning ledger froze", () =>
   // `reviewMarks` 201, `legacyLedgers` 56, `foldAnnotated` 229 and the units
   // lower bound hold (re-measured). The exact-equal shape stays; the corpus
   // grew by the genuinely recorded rows, never a relaxation.
-  assert.equal(corpus.findings.length, 1196, "every finding row in either carrier is in the corpus");
+  // The 2026-12-03 unit-747 post-gate re-pin (the same leg 5, after the gate's
+  // restatement-sweep refusal): the unit's `F3` row (the STEPS.md claim
+  // sentence naming no resolvable owner path, fixed by naming the published
+  // markdown owner) landed in the corpus, taking `findings` to 1197 at this
+  // head. `reviewMarks` 201, `legacyLedgers` 56, `foldAnnotated` 229 and the
+  // units lower bound hold (re-measured). The exact-equal shape stays; the
+  // corpus grew by the genuinely recorded row, never a relaxation.
+  assert.equal(corpus.findings.length, 1197, "every finding row in either carrier is in the corpus");
   assert.equal(corpus.legacyLedgers, 56);
   assert.equal(corpus.foldAnnotated, 229);
   assert.equal(corpus.reviewMarks, 201);
