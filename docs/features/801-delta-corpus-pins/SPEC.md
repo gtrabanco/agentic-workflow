@@ -3,6 +3,7 @@
 # (type) and to the requirement count (scope).
 type: feature
 scope: standard
+ac-hash: a2deac5d596f9137b7491109808ccdf5af3489fd0b2c244137b06c82bac8b5d8
 # ac-hash: <sha256 of the ## Acceptance criteria section — the design step writes it>
 # roadmap_summary: <one line shown in the roadmap's Summary/Notes cell; unset falls back to the One-line>
 ---
@@ -274,7 +275,7 @@ OPEN rows only: a row a review persisted as fix-now work and no fold has closed 
 - **D6** — Q4 closed (relay legs, product-owned packet home, S7 re-scope) — decisions.md.
 - **P1** — 2026-12-03, unit opened: pre-spec, unit doc, decisions.md, triage pasted · ec2ecf1c8.
 - **E8** — 2026-12-03, `runner phase-lint docs/features/801-delta-corpus-pins/SPEC.md` · exit 0 · `verdict PASS` (P1–P10, 6/6 each) after three BLOCKED iterations were repaired (task splits, validator outcome anchors).
-- **P2** — 2026-12-03, design/plan fused pass done (sources.md, decisions.md D3–D6, Tasks P1–P10, both planning ledgers cut, path protection) · commit follows.
+- **P2** — 2026-12-03, design/plan fused pass done (sources.md, decisions.md D3–D6, Tasks P1–P10, both planning ledgers cut, path protection) · 9ddd9a516.
 
 ## Next
 
