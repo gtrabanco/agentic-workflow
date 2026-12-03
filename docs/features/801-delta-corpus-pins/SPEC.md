@@ -276,9 +276,19 @@ OPEN rows only: a row a review persisted as fix-now work and no fold has closed 
 - **E8** — 2026-12-03, `runner phase-lint docs/features/801-delta-corpus-pins/SPEC.md` · exit 0 · `verdict PASS` (P1–P10, 6/6 each) after three BLOCKED iterations were repaired (task splits, validator outcome anchors).
 - **P2** — 2026-12-03, design/plan fused pass done (sources.md, decisions.md D3–D6, Tasks P1–P10, both planning ledgers cut, path protection) · 9ddd9a516.
 
+- **E9** — 2026-12-03 (relay leg 1), `bun test scripts/corpus-delta-check.test.mjs` · RED first: exit 1, `Cannot find module './corpus-delta-check.mjs'` (the suite committed alone at 492c453f0) · GREEN after P2: 12 pass / 0 fail (4.19s).
+- **E10** — 2026-12-03 (relay leg 1), `bun scripts/corpus-delta-check.mjs --check` · exit 0 · `corpus-delta@1 — declared-delta corpus pins / base: 6e993db / deltas: 1 / expectation: findings 1197 · reviewMarks 209 / measured: findings 1197 · reviewMarks 209 / verdict: PASS`.
+- **E11** — 2026-12-03 (relay leg 1), P3 carrier exemption · `git check-ignore -v .agentic-workflow/corpus-deltas/base.json` → exit 1 (tracked, not ignored) · `rg -c "corpus-deltas" .agentic-workflow/.gitignore` → 1.
+- **E12** — 2026-12-03 (relay leg 1), P6 the computed pin · `bun test scripts/findings-corpus.test.mjs` → 17 pass / 0 fail · `node --test` same · `rg -c "assert.equal\(corpus.(findings.length|reviewMarks)," scripts/findings-corpus.test.mjs` → 0 (the two remaining hits are the fixture's `1`/`0` asserts at :180-181) · the frozen 1197/56/229/209 block and its ~60-line chain are gone (the diff deletes 292 lines).
+- **E13** — 2026-12-03 (relay leg 1), P7 re-scope · `bun test test/relay-packet-home.test.mjs` in `packages/agentic-workflow` → RED first (1 pass / 5 fail, the suite committed alone at 447f19390) then 6 pass / 0 fail · `rg -n "\.pi-web/relays" packages/agentic-workflow/src` → 0 hits · `bun run test` in the crate → exit 0, 94/94 suites (run with this session's `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*`/`NAN_API_KEY` env unset — set, `doc.query`/`doc.hybrid` fail identically on an unmodified tree, so the leak is the session's, not the unit's).
+- **E14** — 2026-12-03 (relay leg 1), P8 gate registration · `bun test scripts/local-gate.test.mjs` → 66 pass / 0 fail · `rg -n "corpus-delta-check" scripts/local-gate.mjs` → 2 (the step row and the DEPS row) · `scripts/release-workflows.test.mjs` 32 pass after the id joined its list.
+- **E15** — 2026-12-03 (relay leg 1), P9 whole-unit gate · `bun scripts/local-gate.mjs` → `local-gate: PASS — 21 step(s) in 507s`, the new `corpus-delta-check` step included. Two reds found and repaired before the green: the guide-inventory budget (machineLines 101 → 102, the exact boundary the row spends) and the reading-coverage ledger (this unit's pre-spec row).
+- **P3** — 2026-12-03 (relay leg 1), P1–P9 landed: 492c453f0 (red suite) · 6e993db07 (the check) · 9f83cfd0f (carrier + README) · 4599a6474 (computed pin) · fd63fcd02 (gate step) · 8e9353605 (packet home, crate) · f3789eca6 (workspace surfaces + fixtures) · 681a68590 (inventory/roadmap/changeset/projections) · 4d0fe51c5 (the journal original the 798 correction chain names, cherry-picked from `origin/docs/audit-docs-fixes` — the carrier lint refused without it on this head).
+- **P4** — 2026-12-03 (relay leg 1), relay packet `status.md` refreshed and a log entry appended before hand-off.
+
 ## Next
 
-Relay leg 1 = P1 (tier cheap, model resolved at dispatch per D6) — packet bootstrapped at `.agentic-workflow/relays/801-delta-corpus-pins/` (product state, D6/S7).
+P1–P9 are landed and the whole-unit gate is green; **P10 (release settle: roadmap row 801 → `done · [#PR]` through `runner roadmap rowUpsert`, else the `runner roadmap-settle` verdict) is owed once the PR exists**, then the relay's coherence review over the combined diff. The carrier's own `README.md` documents the per-event rule every later unit follows: declare a delta, never edit the pin test.
 
 ## References
 
