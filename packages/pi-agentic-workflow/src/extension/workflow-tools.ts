@@ -27,6 +27,7 @@ import { spawn } from "node:child_process";
 import { installedCandidate, runnerLaunch } from "../runner-bin.js";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
 
 import type { Envelope } from "@gtrabanco/agentic-workflow-schema";
 
@@ -688,6 +689,72 @@ function snapshotVerifySpec(deps: WorkflowToolsDeps): WorkflowToolSpec {
 // The runner door (issue #555): any subcommand the skills' symbolic citations name
 // ---------------------------------------------------------------------------
 
+/**
+ * The paired crate's published subcommand names (issue #794 S1/P2). The door's
+ * `description` is the BM25 document a deferred-tool search matches, so a
+ * subcommand the registry publishes must be present in its text or
+ * `searchTools('<subcommand>')` never hits the door at all. The registry is
+ * read from the pinned dependency at runtime — `HELP_REGISTRY` is the
+ * published truth, never a second hand-maintained list — and a broken or
+ * missing install degrades the description to the families-only text (the
+ * parity suite resolves its own copy, so its green verdict still binds the
+ * tree that opens the PR; the fallback only keeps the door usable without
+ * the dependency).
+ */
+async function publishedRunnerSubcommands(): Promise<string[] | undefined> {
+  try {
+    const req = createRequire(import.meta.url);
+    const helpPath = req.resolve("@gtrabanco/agentic-workflow/src/runner/help.mjs");
+    const help = (await import(pathToFileURL(helpPath).href)) as { HELP_NAMES?: unknown };
+    if (!Array.isArray(help.HELP_NAMES) || help.HELP_NAMES.length === 0) return undefined;
+    return help.HELP_NAMES.filter((name): name is string => typeof name === "string").sort();
+  } catch {
+    return undefined;
+  }
+}
+
+const publishedRunnerNames = await publishedRunnerSubcommands();
+
+/** The families-only text: today's shape, kept verbatim as the degradation. */
+const RUNNER_RUN_FALLBACK_DESCRIPTION =
+  "Run one runner subcommand (`unit-route`, `needs-input`, `ceremony`, " +
+  "`pre-execution-snapshot`, …) in the project and return its stdout, " +
+  "stderr and exit code. Every `runner <subcommand>` citation in the " +
+  "packaged skills means this tool in a pi session; the package composes " +
+  "the command. A non-zero exit arrives as an error carrying the output. " +
+  "The families: editing (typed document writes — unit-doc, roadmap, " +
+  "section, verify); sensor (read-only state — workflow-status, phase-lint, " +
+  "needs-input, test-impact, coverage-gap); guard (diff-guard, " +
+  "git-identity-check, guard-command); lane (the unit's own state machine — " +
+  "unit-route, ceremony, relay, audit-pr-gate, gate-receipt); forge " +
+  "(forge-read, fullauto-merge, turn-contract); knowledge (doc, journal, " +
+  "findings-corpus, repository-state); tooling (doctor, setup, setup-env, " +
+  "runner, config). Run `help <subcommand>` here for its exact ops and " +
+  "flags — it answers from the CLI's own registry, so it never drifts.";
+
+/**
+ * The retrieval document. With the registry resolvable, the description names
+ * every published subcommand in one derived line and the families index
+ * shrinks to family → purpose (the member lists would restate the enumeration
+ * by hand — exactly the drift the parity suite forbids); with the dependency
+ * gone it falls back to the previous families-only shape.
+ */
+const RUNNER_RUN_DESCRIPTION =
+  publishedRunnerNames === undefined
+    ? RUNNER_RUN_FALLBACK_DESCRIPTION
+    : "Run one runner subcommand in the project and return its stdout, " +
+      "stderr and exit code. Every `runner <subcommand>` citation in the " +
+      "packaged skills means this tool in a pi session; the package composes " +
+      "the command. A non-zero exit arrives as an error carrying the output. " +
+      "Subcommands the published registry carries: " +
+      publishedRunnerNames.join(", ") +
+      ". The families: editing (typed document writes), sensor (read-only " +
+      "state), guard (gate enforcement), lane (the unit's own state " +
+      "machine), forge (the forge surface), knowledge (the docs corpus), " +
+      "tooling (setup and doctor). Run `help <subcommand>` here for its " +
+      "exact ops and flags — it answers from the CLI's own registry, so it " +
+      "never drifts.";
+
 const RUNNER_RUN_RESULT_SCHEMA: Record<string, unknown> = {
   type: "object",
   additionalProperties: false,
@@ -720,21 +787,7 @@ function runnerRunSpec(deps: WorkflowToolsDeps): WorkflowToolSpec {
     ...TOOL_COMMON,
     name: "agentic_workflow_run",
     label: "agentic-workflow runner",
-    description:
-      "Run one runner subcommand (`unit-route`, `needs-input`, `ceremony`, " +
-      "`pre-execution-snapshot`, …) in the project and return its stdout, " +
-      "stderr and exit code. Every `runner <subcommand>` citation in the " +
-      "packaged skills means this tool in a pi session; the package composes " +
-      "the command. A non-zero exit arrives as an error carrying the output. " +
-      "The families: editing (typed document writes — unit-doc, roadmap, " +
-      "section, verify); sensor (read-only state — workflow-status, phase-lint, " +
-      "needs-input, test-impact, coverage-gap); guard (diff-guard, " +
-      "git-identity-check, guard-command); lane (the unit's own state machine — " +
-      "unit-route, ceremony, relay, audit-pr-gate, gate-receipt); forge " +
-      "(forge-read, fullauto-merge, turn-contract); knowledge (doc, journal, " +
-      "findings-corpus, repository-state); tooling (doctor, setup, setup-env, " +
-      "runner, config). Run `help <subcommand>` here for its exact ops and " +
-      "flags — it answers from the CLI's own registry, so it never drifts.",
+    description: RUNNER_RUN_DESCRIPTION,
     parameters: {
       type: "object",
       required: ["subcommand"],
