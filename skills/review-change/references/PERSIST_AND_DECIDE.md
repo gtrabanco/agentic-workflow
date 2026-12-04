@@ -37,21 +37,29 @@ exact command tokens.
 
    **Merged unit → no write** (a PR exists and its state is `MERGED` — check
    `gh pr view --json state` when a PR is open; otherwise the unit is unmerged
-   by definition). Otherwise, for each **fix-now** finding of severity `BLOCKER`,
+   by definition). Otherwise the append routes through `runner ceremony
+   findings append`, the carrier's refuse-on-write writer (issue #817) —
+   never a hand-spliced row. Each
+   **fix-now** finding of severity `BLOCKER`,
    `CRITICAL` or `WARNING` (only ladder severities; an older scale converts
    through the canonical table in `CLASSIFY.md`) and whose `impact` is not
    `report-only` (a `report-only` row is a report note — the baseline-advisory
    rule never earns a correction round):
-   append a row
-   (create the file with the header row when missing), carrying the
-   verbatim `Sev` value into `severity`; a legacy row's `folded` always starts `no`
-   (a migrated row has no such cell — every row in `## Findings` is open) — that
+   dedupe via `runner ceremony findings read --slug <unit>`, then append
+   `runner ceremony findings append --slug <unit> --axis … --severity … --impact … --class … --route … --target "S<n> · <file>:<line>"`
+   (or `--file`/`--line` for a location target), carrying the
+   verbatim `Sev` value into `severity` — that
    row comes from a **confirmed** candidate only and carries its
    `finding-mark@1` signature as a **separate `VF-` row** in a legacy carrier, or as
    a `## Log` `V` line in a migrated one (reviewer, head SHA, recheck + reproducer),
    as modeled in `LEDGERS.md` (§finding-mark@1) and the fixture.
    `ledger-ownership@1` / `fold-findings:folded-flag` is the sole writer of
    the `folded: no → yes` flip.
+   The CLI refuses before any byte moves: `unknown-vocabulary`,
+   `workflow-cannot-block`, `blocker-cannot-be-advisory`,
+   `legacy-carrier-readonly`, `carrier-table-missing` — a carrier with no
+   findings table is repaired from the carrier's own template, never created
+   by hand or given a hand-made header.
    A `SUGGESTION` finding is **never persisted to the fold ledger** — report-only
    note (step 13), never blocking (finders' materiality floor). Re-runs
    **dedupe by `file:line` + axis**:

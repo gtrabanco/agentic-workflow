@@ -128,9 +128,21 @@ Nothing is removed and no new installable surface ships: the change re-words an 
 
 - **#806** — red-first gate cannot see in-file test additions: `does-not-affect` (no new suite or in-file suite edit here).
 - **#818** — corpus-delta-check verifies only delta endpoints: `does-not-affect` (no corpus-append in this unit).
+- **index-document duplicate-Fixes pin is red at `origin/main`** — `scripts/index-document.test.mjs` (the one-issue-key-per-Fixes-row pin, 887ec170f) computes each row's key as `match[1]`, so every canonical bare-number row (`| 806 |`, `| 817 |`, `| 819 |` — the exact shape the emitter and fix #790 keyed by first-cell NN) yields `undefined` and the assert fires; reproduced in this session at the branch base `07a80234e` and at `origin/main` — `does-not-affect` this unit's own change (the P1 diff touches no roadmap row); it is the root gate's only red row (the full no-bail root suite at this head: 150 PASS + this 1 FAIL, no other red). Route: a separate triage — the pin's arithmetic vs the emitter's canonical row shape is a `workflow`-class call for the owner, not a repair target inside this unit (IR3 — the test is repaired by its own surface, never widened here).
 - Memory probe degraded (`session-ambiguity · sync_target_closed_space`): `does-not-affect` — recorded, unit keeps working.
 
 ## Tasks
+
+The plan declaration the protected-path gate reads (one home: this block; the
+block's grammar and defaults are owned by
+`packages/agentic-workflow/src/path-policy.mjs` — the shipped policy is what a
+missing config degrades to):
+
+```text
+path-protection-plan@1
+freeze-after: none
+kind | path | justification
+```
 
 - P1 — Rework step 11's append instruction so the migrated-carrier route names the one machine writer: dedupe via `runner ceremony findings read --slug <unit>` first, then append through `runner ceremony findings append --slug <unit> --axis … --severity … --impact … --class … --route … --target/--file`; a missing/absent carrier is the CLI's own refusal (`carrier-table-missing`), never a hand-made header; keep every pinned phrase the suites assert (validator: `bun test scripts/review-loop-discipline.test.mjs` exits 0)
   (Implements: S1)
@@ -216,10 +228,18 @@ route | fold \| replan-in-unit \| decision-required \| product owner — … \| 
   Links: authority chain #698 (closed), prior art #301, #260. Same repo family: #806. Found by: `review-change` cycle 2 field data over PR #805.
   ```
 - **L2** — 2026-12-04, dispatch `--from-issue #817` (unit-lane); pre-spec `docs/pre-spec/2026-12-04-817-ceremony-findings-persist-guard.md` (`ELICITATION CHECK PASS`, 0 questions); memory probe `degraded` (session-ambiguity · sync_target_closed_space — recorded, unit keeps working).
+- **G1** — 2026-12-04, HEAD `a34a08e352b647021b4ea4df2ea8f0461ab7c53c`, the producer run (`bun packages/agentic-workflow/bin/agentic-workflow.mjs gate-receipt run` — the working-copy crate at this worktree; the pi-web codemode bucket's 30 s wall cap cannot hold the gate, so the same bin runs it as the authoring vehicle does) · exit 1 — red only at `root-suite`'s `scripts/index-document.test.mjs` (the base-reproduced pre-existing pin named under Known pre-existing issues); 15 checks passed, 1 failed, 5 skipped; the red mark is recorded, never consumed as a pass, and every later gate (P2, P3, close-out) re-runs at its own head; `manifest 50adf58d3ff3ff11d9a4346b68a95de1f3d08755ed43e4b7ce65df1768564ec9`.
+- **E1** — 2026-12-04, `runner test-impact --base 07a80234e` · exit 0 · `TEST IMPACT — empty · verdict: empty · changed: 4 · executable: 0 · reason: no executable path changed — record this verdict, run no TDD ceremony, invent no test` — prose-only phase, the existing four suites carry the regression (PE-005), no new test owed.
+- **E2** — 2026-12-04, the four persist-pin suites: `bun test scripts/review-loop-discipline.test.mjs` / `scripts/machine-ledger-policy.test.mjs` / `scripts/next-recommendations.test.mjs` / `scripts/workflow-status-pre-execution.test.mjs` · each exit 0 · `26 pass / 0 fail across 4 files` — every pinned persist phrasing survives the rewrite (the sole-flipper citation, the severity-ladder phrasing, the confirmed-candidate sentence with `finding-mark@1`, `GATE-RAN`, no scale arrows, the `machine-ledger-commit@1` marker, the `<F1> + <F2> + <F3>` hand-offs, the policy-block citation).
+- **E3** — 2026-12-04, refusal-narrative and routing receipts, re-derived: `rg -n --fixed-strings "create the file with the header" skills/review-change/references/PERSIST_AND_DECIDE.md` · exit 1 (the hand-made-header instruction is gone); `rg -n "ceremony findings (read|append)" …` · exit 0 · lines 48-49 (the machine route is step 11's only append instruction); `rg -n "workflow-cannot-block|legacy-carrier-readonly|carrier-table-missing|unknown-vocabulary|blocker-cannot-be-advisory" …` · exit 0 · lines 58-60 (the reviewer sees the refusal codes at the write point).
+- **E4** — 2026-12-04, `bun scripts/check-skill-context.mjs` · exit 0 · `PASS context budgets: 33 skills` · `--routes` exit 0 after the declared re-basis in `docs/workflow/SKILL_CONTEXT_BUDGETS.json`: the machine-route wording pushed the four `review-change:*` composed routes past their #16 ceilings, so the ceilings re-set to `ceil(measured × 1.10)` with the growth source named in each route's `sources` row and in `policy.declared` (re-basis #17 — default-backend and default-web 23420 est / 1595 lines → 25762/1755, synthesize 24105/1630 → 26516/1793, adversarial 26640/1800 → 29305/1981); the pi package's release intent joins the same change (`.changeset/817-ceremony-persist-machine-route.md`, the changeset route the version-parity content gate accepts for a skills-only change).
+- **E5** — 2026-12-04, the gate's first producer run (`runner gate-receipt run`) · exit 1 — red only at `version-parity-content`: the skills tree changed while `@gtrabanco/pi-agentic-workflow` carried no release intent (`GATE REJECTION — shipped-content-version`); repaired on the same step by adding `.changeset/817-ceremony-persist-machine-route.md` (the gate's changeset route — the same answer the release flow grants a skills-only change), never a version bump in this PR; red run recorded, then re-run for the G line below.
+- **E6** — 2026-12-04, the unchanged-scope repairs the producer surface named: the reading-coverage gate named `docs/pre-spec/2026-12-04-817-ceremony-findings-persist-guard.md` unrowed — repaired by rowing it `full` in `docs/fix/646-docs-skills-reconciliation/second-read.md` (the same repair the 757/766/747 rows record; the pre-spec was read end-to-end first), `bun test scripts/reading-coverage.test.mjs` · exit 0; and `docs/generated/units.md` was stale by this unit's own rows — regenerated with `bun scripts/docs-generate.mjs` · exit 0 · `--check` PASS.
+- **E7** — 2026-12-04, the full no-bail root suite at this head: `bun scripts/run-root-suite.mjs` · exit 1 — exactly one FAIL (`scripts/index-document.test.mjs`, the duplicate-Fixes pin) · 150 suites PASS; reproduced at the branch base `07a80234e` and at `origin/main` the same way, recorded under Known pre-existing issues. The gate's remaining red is that pin, never this unit's surfaces.
 
 ## Next
 
-Run `runner unit-route --triage 817-ceremony-persist-bypasses-guard`, paste the block below, then P1.
+`/execute-phase 817-ceremony-persist-bypasses-guard P2` — the migrated schema sentence: the six-value owning-stage set plus the `workflow · report-only` carve-out at the write point, with its owning citations (`CLASSIFY.md`'s owning-stage map, `fold-findings` S8) and the machine-claimed writer beside `machine-ledger-commit@1` (validator: `bun scripts/check-skill-context.mjs` exits 0).
 
 ## References
 
