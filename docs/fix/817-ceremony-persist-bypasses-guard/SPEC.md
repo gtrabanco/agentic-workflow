@@ -1,0 +1,244 @@
+---
+# Uncomment and set the keys the unit needs; until type/scope are set, the readers fall back to the folder
+# (type) and to the requirement count (scope).
+type: fix
+scope: xs
+# ac-hash: <sha256 of the ## Acceptance criteria section — the design step writes it>
+# roadmap_summary: <one line shown in the roadmap's Summary/Notes cell; unset falls back to the One-line>
+---
+
+# fix/817-ceremony-persist-bypasses-guard
+
+```text
+doc-provenance@1
+written_by: agentic-workflow@5.0.1
+schema: @gtrabanco/agentic-workflow-schema@5.0.1
+format: unit-doc@2
+grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+created_by: {"tool":"pi-web","model":{"name":"glm5.3-flash"}}
+```
+
+```text
+retention-declaration@1
+path | disposition
+TASKS.md | trimmable · legacy carrier
+PLAN.md | trimmable
+progress.md | trimmable · legacy carrier
+ACCEPTANCE.md | trimmable · legacy carrier
+testing.md | trimmable
+CHECKLIST.md | trimmable
+BRIEF.md | trimmable
+pr-body.md | trimmable
+external-verify.md | trimmable
+review-findings.md | trimmable
+planning-findings.md | trimmable
+SPEC.md | kept
+decisions.md | kept
+known-issues.md | kept
+planning-obligations.md | kept
+planning-evidence.md | kept
+architecture-notes.md | kept
+sources.md | kept
+research.md | kept
+```
+
+## Issue
+
+`#817` — `ceremony findings still block — review-change's persist step hand-writes ledger rows, bypassing the workflow-cannot-block guard` ([#817](https://github.com/gtrabanco/agentic-workflow/issues/817)). The PR must close it via `Closes #817`.
+
+## Specs
+
+**S1 — Route every persist append through the refuse-on-write machine.**
+> Route every persist append through `runner ceremony findings append` so the refuse-on-write machine is the only path — the prose then carries the routing, not the enforcement.
+
+**S2 — State the owning-stage map and the report-only carve-out at the write point.**
+> And/or state the owning-stage map + the `workflow · report-only` carve-out at the write point inside `review-change`'s persist step (it currently lives only in the classifier and `fold-findings`).
+
+Both halves of the issue's fix direction are in scope (the "and/or" is the owner's either-both option; the pre-spec records `questions: none` — the issue's field data makes the combination the minimal complete closure).
+
+## Impact
+
+- The bypass is a **prose defect, not a machine defect**: `runner ceremony findings append` already refuses `unknown-vocabulary` (severity/impact/class), `workflow-cannot-block`, `workflow-needs-current-carrier` and `blocker-cannot-be-advisory` before any byte moves (`packages/agentic-workflow/src/runner/ceremony/findings.mjs` — `requireVocabulary`, `requireWorkflowIsReportOnly`). The machinery is unchanged by this unit.
+- Callers/consumers of what changes: every `review-change` cycle that persists fix-now findings; `fold-findings` consumes the same carrier unchanged; `review-implementation`'s `CLASSIFY.md` stays the owning-stage map's authority (the write point cites it, `IR11` — never restates it).
+- Prose pins (the assertions already reading the persist reference — the regression surface this fix stays inside): `scripts/review-loop-discipline.test.mjs` (sole-flipper citation, severity phrasing, confirmed-candidate phrasing, `GATE-RAN`, no `→ BLOCKER` arrows, `machine-ledger-commit@1` marker), `scripts/next-recommendations.test.mjs` (the `<F1> + <F2> + <F3>` hand-off phrasing, `route: product` lane bullets, `recommendation, not a to-do list`), `scripts/machine-ledger-policy.test.mjs` (the policy-block citation), `scripts/workflow-status-pre-execution.test.mjs` (follows the persist columns as documentation).
+- Nothing live on the forge side moves: the CLI's exit codes and refusal codes are not touched, so no consumer of `ceremony findings` outputs changes.
+
+## Surfaces
+
+The batch planner ran (exit 0, head `07a80234ed86`, 2026-12-04): this unit's row reads `surface-conflict` only at **lane granularity** (`docs` lane, occupied by the open PR #805 / `feat/799-declared-delta-corpus-pins`); at file level 799's branch touches `skills/execute-phase/SKILL.md` + `skills/unit-lane/references/RELAY.md` only, while this unit touches `skills/review-change/**` — zero file overlap, so the lane proceeds on its own branch.
+
+- docs
+
+## Integration surfaces
+
+| Surface or consumer | Wiring this unit delivers | Status |
+|---------------------|--------------------------|--------|
+| findings carrier write path (`review-change` persist step → unit doc's `## Findings` table) | linked: the persist step's append instruction now names the one machine writer (`runner ceremony findings append --slug <unit> …`) instead of a hand-spliced row | delivered in this unit (P1/P2) |
+
+## Non-functional requirements
+
+The project charter declares no `Standing requirements` list (the slot's census lives in `AGENTS.md` § Project charter — only the four always-on charter pieces), so this section degrades to its stated `manual:` review obligation: no a11y/security/observability/i18n surface exists in a prose-only skill-reference change.
+
+| Requirement | Applies to | Status |
+|-------------|-----------|--------|
+| a11y | every surface | n/a — no UI surface |
+| security-by-default | the non-functional gate `runner ceremony findings append` | covered — the CLI is unchanged; the prose stops routing around it |
+| error states | the persist step's refusal narrative | covered — the write point names the three refusal codes the reviewer now sees |
+| observability | n/a — no runtime surface | n/a |
+| i18n-and-copy | the committed prose | covered — English-only, `IR9` |
+
+## Retirements
+
+Nothing is removed and no new installable surface ships: the change re-words an instruction inside one existing reference and cites an existing CLI. `runner residual-classify --inventory` is n/a because the diff adds no named surface — a citation of `findings-table@1`'s existing machine writer is not a surface.
+
+## Non-goals
+
+- **No CLI/schema change.** The refusal machine and the published vocabularies (`FINDINGS_TABLE_SEVERITIES`, `FINDINGS_TABLE_IMPACTS`, `PRE_EXECUTION_FINDING_CLASSES`) are the authority — they do not move.
+- **No new corpus-level gate** (the issue's "optionally" bullet): a scanner that refuses an off-vocabulary `class` cell in the findings carrier is a separate unit — recorded in `## Future`, never silently absorbed.
+- **No verdict-formula or fold-skill semantics change.** `review-implementation` and `fold-findings` stay owners of their own rules; the persist step cites them.
+- **The legacy `review-findings.md` side file stays what the machine already declares it**: read-only for the writer (`legacy-carrier-readonly`) — a legacy unit cannot be routed through the CLI; its hand-written path is frozen pre-#308 history, not a repair target here.
+
+## Risk tier
+
+```text
+{"contract": "risk-tier-verdict@1", "tier": "standard", "reason": "the change names no path, so nothing proves it inert — fail closed upward", "reason_kind": "empty-change", "task_size": {"understood": true, "contained_risk": "contained", "resumable_from_diff": true, "ceremony": "unit-doc", "verification": "gates"}, "signals": [], "paths": {"changed": [], "escalating": []}}
+```
+
+- **Tier** — `standard` · **Task Size** — `understood, contained_risk=contained, resumable_from_diff=true, ceremony=unit-doc, verification=gates`
+- **Named high-risk item** — `none — not a high-tier unit`
+
+## Future
+
+- 2026-12-04 · **optional corpus gate** — "Optionally: the gate or the corpus scanner refuses `class` values outside the published set in the findings carrier, so a hand-written invalid row cannot survive a push." (issue #817 `## Fix direction`, verbatim) · **status: open** — a separate unit if the owner prioritizes it; this unit does not implement it.
+
+## Future cost
+
+| Obligation | Binds |
+|---|---|
+| If `runner ceremony findings append`'s flags or refusal codes change shape, the persist step's invocation line drifts — the prose names the command, so its wording must be re-checked at that surface's next change (owner of the check: `scripts/review-loop-discipline.test.mjs`'s persist assertions, extended in P3 if the rewrite adds a new pinned phrase). | `review-change`'s persist step prose |
+
+## Applicable tests
+
+- `bun test scripts/review-loop-discipline.test.mjs` — the persist reference's prose pins (sole-flipper citation, severity phrasing, confirmed-candidate phrasing, `GATE-RAN`, no scale arrows, `machine-ledger-commit@1` marker) are asserted directly against this file (P1, P3).
+- `bun test scripts/next-recommendations.test.mjs` + `bun test scripts/machine-ledger-policy.test.mjs` — the hand-off phrasings and policy-block citation the rewrite must keep intact (P3).
+- `bun scripts/check-skill-context.mjs` — the persist reference is budgeted; the re-wording must stay inside the ceiling (P2).
+- `bun scripts/local-gate.mjs` — the project gate (P3).
+
+## Known pre-existing issues
+
+- **#806** — red-first gate cannot see in-file test additions: `does-not-affect` (no new suite or in-file suite edit here).
+- **#818** — corpus-delta-check verifies only delta endpoints: `does-not-affect` (no corpus-append in this unit).
+- Memory probe degraded (`session-ambiguity · sync_target_closed_space`): `does-not-affect` — recorded, unit keeps working.
+
+## Tasks
+
+- P1 — Rework step 11's append instruction so the migrated-carrier route names the one machine writer: dedupe via `runner ceremony findings read --slug <unit>` first, then append through `runner ceremony findings append --slug <unit> --axis … --severity … --impact … --class … --route … --target/--file`; a missing/absent carrier is the CLI's own refusal (`carrier-table-missing`), never a hand-made header; keep every pinned phrase the suites assert (validator: `bun test scripts/review-loop-discipline.test.mjs` exits 0)
+  (Implements: S1)
+  - Relevant files: skills/review-change/references/PERSIST_AND_DECIDE.md
+- P2 — Correct the migrated schema sentence's `class` list to the published owning-stage set (add the omitted `workflow`) and state the `workflow · report-only` carve-out at the write point, citing `CLASSIFY.md`'s owning-stage map and `fold-findings` S8 as their owners (`IR11` — cited, never restated), with the commit paragraph's machine-claimed writer named beside `machine-ledger-commit@1` (validator: `bun scripts/check-skill-context.mjs` exits 0)
+  (Implements: S2)
+  - Relevant files: skills/review-change/references/PERSIST_AND_DECIDE.md
+- P3 — Verification: the four named suites green, skill-context budgets green, the CLI refusal evidenced on this unit (a `workflow · blocking` append attempt refused with exit 2 before any byte moves — recorded as an Evidence row + `## Log` `E` line), and the full project gate green (validator: `bun scripts/local-gate.mjs` exits 0)
+  (Implements: S1, S2)
+
+### Planning evidence
+
+| id | authority-kind | claim | source | freshness | affected-decision-or-obligation |
+|---|---|---|---|---|---|
+| PE-001 | known | The refuse-on-write machine exists, validates severity/impact/class against the published sets, and refuses a `workflow` carrier row whose impact is not `report-only` before any byte moves | `packages/agentic-workflow/src/runner/ceremony/findings.mjs:47-63,180-203` (`requireVocabulary`, `requireWorkflowIsReportOnly`, `blocker-cannot-be-advisory`) | current | O1, O2 |
+| PE-002 | known | Step 11's append instruction is a hand-write: it says *"append a row (create the file with the header row when missing)"* and cites no `runner ceremony findings` route | `rg -n "append a row" skills/review-change/references/PERSIST_AND_DECIDE.md` → step 11, with no `ceremony findings` citation inside the step | current | O1 |
+| PE-003 | known | Step 11's migrated schema sentence publishes a five-value class list (`product/plan/source/environment/runtime`) while the canonical set carries six — `workflow` is missing at the write point | `packages/agentic-workflow-schema/src/vocabularies.ts:39-44` (`PRE_EXECUTION_FINDING_CLASSES` cited as exactly the six-value set) — and the schema quote inside the step | current | O2 |
+| PE-004 | known | The CLI refuses to create or write the legacy side file (`legacy-carrier-readonly`) and refuses a doc carrier with no findings table (`carrier-table-missing`) — so a missing carrier is a repair-from-template case, never a hand-made header | `packages/agentic-workflow/src/runner/ceremony/findings.mjs:96-110` (`FATAL_ON_WRITE`, legacy guard) | current | O1, O3 |
+| PE-005 | known | The four suites already pin the persist reference's phrasings — the rewrite must keep every asserted pattern green, and no new test is owed (prose-only change, existing assertions carry the regression) | `scripts/review-loop-discipline.test.mjs:48,54,56,66,67,68,137,138,443,521,669,670,706,707`; `scripts/next-recommendations.test.mjs:51,63,74`; `scripts/machine-ledger-policy.test.mjs:195`; `scripts/workflow-status-pre-execution.test.mjs:60` | current | O4 |
+
+### Obligations
+
+| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
+|---|---|---|---|---|---|---|---|---|
+| O1 | issue #698 S3 (ceremony findings never block) | no carrier write route reachable from `review-change`'s persist step bypasses the vocabulary/carve-out machine | P-k | P1 | the persist step's append paragraph (`PERSIST_AND_DECIDE.md`) | `bun test scripts/review-loop-discipline.test.mjs` exits 0 + `runner ceremony findings append` refusal evidence | suite green; an `E` line carrying the `workflow-cannot-block` refusal (exit 2) | pending |
+| O2 | `PRE_EXECUTION_FINDING_CLASSES` (published owning-stage set) | step 11's schema sentence names all six owning stages, `workflow` included, with the `report-only` carve-out stated beside it | P-k | P2 | the migrated-carrier schema sentence (`PERSIST_AND_DECIDE.md`) | `bun scripts/check-skill-context.mjs` exits 0 | budget green; the carve-out's owning citations visible in the diff | pending |
+| O3 | `legacy-carrier-readonly` + `carrier-table-missing` (the CLI's own refusals) | the prose never instructs a hand-made header — a missing carrier routes to repair, never bypasses the machine | P-k | P1 | the append paragraph's "carrier missing" line | `bun test scripts/review-loop-discipline.test.mjs` exits 0 | suite green; refusal codes named in the rewritten prose | pending |
+| O4 | prose-pin set (the four suites above) | every pinned phrasing survives the rewrite byte-wise or the suite fails closed | P-k | P3 | the four suites themselves | `bun test <suite>` ×4 exits 0 | four green runs in Evidence | pending |
+
+## Triaged steps
+
+```text
+TRIAGE — 817 (fix)
+Steps: plan, implement, tests, evidence, review, docs
+Tiers: plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: research: trivial scope, design: trivial scope, release: not a feature
+Budget: strong
+relay: bootstrap-needed — no packet at .pi-web/relays/817-ceremony-persist-bypasses-guard
+relay-seam: ask (relay.seam; absent = ask) — the question stays open
+relay-next: create .pi-web/relays/817-ceremony-persist-bypasses-guard/ (charter → docs/fix/817-ceremony-persist-bypasses-guard/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 817-ceremony-persist-bypasses-guard P1` · STOP for the answer · on "relay" set `State: Active` in .pi-web/relays/817-ceremony-persist-bypasses-guard/status.md then dispatch_relay(packet: ".pi-web/relays/817-ceremony-persist-bypasses-guard", leg: "1") as the final action · legs: 4 = 3 phases + 1 coherence review
+```
+
+This block is the machine's authoritative step list; the lane never re-derives, reorders or invents steps (owner: `skills/unit-lane/SKILL.md` §Turn contract).
+
+## Findings
+
+OPEN rows only: a row a review persisted as fix-now work and no fold has closed
+yet. A folded row leaves this table and becomes a `## Log` line. Rows are appended
+by `review-change` and `triage-issue` — the writers the `review-findings` truth
+class of the ownership map (`skills/pre-execution-review/references/LEDGERS.md`)
+declares; this section is that ledger's collapsed carrier, never a second ledger,
+and no other writer touches it.
+
+```text
+findings-table@1
+column | shape | what it holds
+id | F<n> | the stable finding id a fold and a log line cite
+target | S<n> · <file>:<line> | the requirement or the location the finding names
+axis | <axis> | the review axis that found it
+severity | BLOCKER \| CRITICAL \| WARNING \| SUGGESTION | the published ladder (meanings owned by `skills/review-implementation/references/CLASSIFY.md` §Severity ladder): `BLOCKER` requires a reproducer and is never a conversion target
+impact | blocking \| docs-only \| report-only | whether the finding affects behaviour, only documents, or nothing that blocks: `blocking`/`docs-only` for a `BLOCKER`, and `report-only` for a pre-existing advisory, which never earns a correction round
+class | product \| plan \| source \| environment \| runtime \| workflow | the owner that repairs it; `workflow` names the workflow's own scaffold, gate or carrier and is `report-only`, routed upstream (issue #698)
+route | fold \| replan-in-unit \| decision-required \| product owner — … \| <free prose> | where the row goes; the router reads this column's head first (`agentic-workflow unit-route`), and `class` names the owner that repairs it
+```
+
+| id | S# / file:line | axis | severity | impact | class | route |
+|---|---|---|---|---|---|---|
+
+## Log
+
+- **L1** — 2026-12-04, the issue, verbatim (`gh issue view 817`):
+  ```
+  # ISSUE: ceremony findings still block — review-change's persist step hand-writes ledger rows, bypassing the `workflow-cannot-block` guard
+
+  The ceremony rule (#698 S3 — *a ceremony-shaped finding never blocks the merge*) is enforced in exactly one executable place: `runner ceremony findings append` (`packages/agentic-workflow/src/runner/ceremony/findings.mjs`, `requireWorkflowIsReportOnly` → refusal code `workflow-cannot-block`, plus `workflow-needs-current-carrier` and `blocker-cannot-be-advisory`). The prose rule lives in two other skills: `review-implementation` (`CLASSIFY.md` — "the findings writer refuses any class/impact other than `workflow · report-only`"; the owning-stage map routes `workflow` to the upstream advisory) and `fold-findings` (S8 — "a `workflow` row is not folded").
+
+  `review-change`'s **persist step** (step 11, `references/PERSIST_AND_DECIDE.md`) instructs the reviewer to append rows **directly into the carrier** ("append a row (create the file with the header row when missing)") with no `runner ceremony findings` citation and no mention of the owning-stage vocabulary or the report-only carve-out at the write point. Every hand-written row therefore bypasses the only machine that refuses a ceremony blocker, and the skill that composes all reviews routes around the rule it cites as its classifier's authority.
+
+  Field data (PR #805, unit `801-delta-corpus-pins`): two consecutive review cycles persisted ceremony findings as `fix-now · blocking` (commits `1edc5fcc9`, `117ab6172`), inside and outside the published class vocabulary; consequence — a feature-complete, gate-green PR holds an open REVIEW-FAIL on rows whose own contracts say they must never block.
+
+  Fix direction (owner decides): route every persist append through `runner ceremony findings append`; and/or state the owning-stage map + the `workflow · report-only` carve-out at the write point; optionally a gate/corpus scanner refusing off-vocabulary `class` values in the carrier.
+
+  Links: authority chain #698 (closed), prior art #301, #260. Same repo family: #806. Found by: `review-change` cycle 2 field data over PR #805.
+  ```
+- **L2** — 2026-12-04, dispatch `--from-issue #817` (unit-lane); pre-spec `docs/pre-spec/2026-12-04-817-ceremony-findings-persist-guard.md` (`ELICITATION CHECK PASS`, 0 questions); memory probe `degraded` (session-ambiguity · sync_target_closed_space — recorded, unit keeps working).
+
+## Next
+
+Run `runner unit-route --triage 817-ceremony-persist-bypasses-guard`, paste the block below, then P1.
+
+## References
+
+- Issue: [#817](https://github.com/gtrabanco/agentic-workflow/issues/817) · authority chain: #698 (closed), prior art #301, #260 · family: #806, #805 (field data)
+- Roadmap row: `docs/ROADMAP.md` § Fixes · `ceremony-persist-bypasses-guard`
+- Pre-spec: `docs/pre-spec/2026-12-04-817-ceremony-findings-persist-guard.md`
+
+## Branch
+
+`fix/817-ceremony-findings-persist-guard`
+
+## Depends on
+
+None — independent.
+
+## Regression scope
+
+| Scenario | Verified by |
+|---|---|
+| The persist reference's pinned phrasings (sole-flipper citation, severity phrasing, confirmed-candidate phrasing, `GATE-RAN`, no scale arrows, `machine-ledger-commit@1` marker, `<F1> + <F2> + <F3>` hand-offs, policy-block citation) | `bun test scripts/review-loop-discipline.test.mjs`, `scripts/next-recommendations.test.mjs`, `scripts/machine-ledger-policy.test.mjs` — all exit 0 |
+| The CLI's refusal codes and vocabularies unchanged (`workflow-cannot-block`, `unknown-vocabulary`, `blocker-cannot-be-advisory`) | an Evidence row: the refusal re-triggered on this unit, exit 2, zero byte changes |
+| Skill-context budgets for the review-change surface | `bun scripts/check-skill-context.mjs` exits 0 |
