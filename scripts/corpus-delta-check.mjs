@@ -67,8 +67,10 @@ const USAGE = `usage: corpus-delta-check [--check] [--base <rev>] [--root <dir>]
 
   --check       verify the carrier against the tree (the only mode; kept for the
                 gate registry's uniform shape)
-  --base <rev>  the push range's base — the interval the undeclared-change rule
-                covers (default: the carrier base's own commit)
+  --base <rev>  the push range's base — reported as the range; the delta legs
+                bind to the carrier's own base, so a delta the push already
+                published still verifies (default: the carrier base's own
+                commit)
   --root <dir>  the checkout to read (default: the working directory)
   --remote <name>
                 the remote the push targets — accepted for the gate registry's
@@ -512,7 +514,12 @@ export function checkCorpusDeltas({ root = process.cwd(), base, measure } = {}) 
   const rangeEnd = resolveCommit(root, "HEAD");
 
   for (const delta of carrier.deltas) {
-    const verdict = verifyDelta(root, delta, { file: delta.file, before: rangeStart ?? undefined, after: rangeEnd ?? undefined, measure: scan });
+    // The shim leg binds to the carrier's own base — the integrated state the
+    // deltas declare against — never to the push range: on an update push the
+    // hook's base is the remote tip, and every delta already published there
+    // predates it. A delta the carrier's base already counts is the shim the
+    // rule refuses; a delta the push already published is history.
+    const verdict = verifyDelta(root, delta, { file: delta.file, before: baseSha ?? undefined, after: rangeEnd ?? undefined, measure: scan });
     if (!verdict.ok) failures.push(verdict.reason);
   }
 
