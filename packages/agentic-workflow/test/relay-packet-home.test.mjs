@@ -25,10 +25,12 @@
 
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
+import { buildManifest } from "../src/gate-receipt/index.mjs";
 import { RELAY_ROOT } from "../src/runner/unit-route.mjs";
 import { packetPathOf } from "../src/relay/Packet.mjs";
 
@@ -50,12 +52,30 @@ test("failure-path: an explicit --packet still wins over the default", () => {
   assert.equal(resolved.relative, ".pi-web/relays/801-delta-corpus-pins");
 });
 
-test("the gate receipt's manifest sweep skips the product carrier like it skips the host's", () => {
-  const receipt = fs.readFileSync(path.join(SRC, "gate-receipt", "index.mjs"), "utf8");
-  const skip = /const SKIP_DIRS = new Set\(\[([^\]]*)\]\)/u.exec(receipt);
-  assert.ok(skip !== null, "the skip set is declared");
-  assert.match(skip[1], /"\.pi-web"/u, "the host's data dir stays skipped");
-  assert.match(skip[1], /"\.agentic-workflow"/u, "the product's carrier dir is skipped — neither is receipt-signed evidence");
+test("the gate receipt's manifest sweep skips the product carrier like it skips the host's", async () => {
+  // Behaviour, never spelling: two trees, one difference. A directory either
+  // reaches the signed manifest or it does not, whatever the source calls it.
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "relay-packet-home-"));
+  try {
+    const carrier = "docs/features/901-fixture/SPEC.md";
+    for (const dir of [".pi-web", ".agentic-workflow"]) {
+      fs.mkdirSync(path.join(root, dir, "relays", "901-fixture"), { recursive: true });
+      fs.writeFileSync(path.join(root, dir, "relays", "901-fixture", "status.md"), "# baton\n");
+    }
+    fs.mkdirSync(path.join(root, "docs", "features", "901-fixture"), { recursive: true });
+    fs.writeFileSync(path.join(root, carrier), "# spec\n");
+
+    const manifest = await buildManifest(root, ["docs/**", ".pi-web/**", ".agentic-workflow/**"]);
+    const signed = manifest.map((entry) => entry.path);
+    assert.ok(signed.includes(carrier), "a real carrier is signed");
+    assert.deepEqual(
+      signed.filter((relative) => /^\.(pi-web|agentic-workflow)\//u.test(relative)),
+      [],
+      "neither the host's data dir nor the product's carrier dir is receipt-signed evidence",
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });
 
 /** Every shipped source file, recursively; the sweep reads text only. */
@@ -73,15 +93,23 @@ test("sweep: no shipped product surface cites a host-owned packet path", () => {
   // The seam's own module names the host's data dir, deliberately — it reads the
   // session marker and the daemon endpoint. Every other citation is the vendor
   // lock this re-scope removes.
+  //
+  // A citation is a path USE, and the product says what that is: a host-owned
+  // packet path is one that parses back as this unit's packet while naming the
+  // host's root. A directory name in the walker's skip set parses as no packet
+  // at all, so it can never be a defect — which is the distinction a bare text
+  // match could not make.
   const SEAM = path.join(SRC, "runner", "pi-web.mjs");
+  const HOST = ".pi-web";
   const offenders = [];
   for (const file of sourceFiles(SRC)) {
     if (file === SEAM) continue;
     const text = fs.readFileSync(file, "utf8");
-    // A citation is a path USE — a default, a template, a printed pointer — not
-    // a directory name in a skip set, which is a directory the walker must not
-    // sign. Both forms are read; only the path use is a defect.
-    if (/\.pi-web\/relays/u.test(text)) offenders.push(path.relative(PKG, file));
+    for (const literal of text.match(/["`][^"`\n]*\/relays\/[^"`\n]*["`]/gu) ?? []) {
+      const cited = literal.slice(1, -1).replace(/\$\{[^}]*\}/gu, "801-fixture");
+      if (!cited.startsWith(HOST + "/") && cited !== HOST) continue;
+      offenders.push(`${path.relative(PKG, file)}: ${cited}`);
+    }
   }
   assert.deepEqual(offenders, [], "the product never points at the host's packet home");
 });
