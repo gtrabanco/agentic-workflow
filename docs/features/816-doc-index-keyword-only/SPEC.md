@@ -270,7 +270,12 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **E6** — 2026-12-05, pre-existing reds diagnosed · the six `doc.hybrid` failures reproduce on the committed state and vanish with the four `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` variables stripped — environment-caused (a real-sync session exports the provider), not code. Recorded in `## Next`'s operational note.
 - **E7** — 2026-12-05, `bun test doc.query + doc.embed-lease + doc.store + doc.embeddings + doc.hybrid` (env stripped) · exit 0 · 135 pass, 0 fail — the `doc.query` `--status` pending row updated to the superseded billable-pending contract (justification in `decisions.md`).
 - **E8** — 2026-12-05, `test-impact --base main` · exit 0 · verdict `targeted` (tier rg), suites `doc.embed-lease` + `doc.embeddings` from path+symbol (`pendingWhere`, `resolveKeywordOnly`, `storeStatsOn`); `doc.query`/`doc.hybrid` covered by the unit's own issue suite and the changed consumer `query.mjs`.
+- **E9** — 2026-12-05, P7 validation · all green: `docs-generate --check` PASS (projection re-written with the unit's roadmap row `#816`); `check-skill-context` (skills) PASS 33 + documents mode re-pinned to the exact measurement; suites `doc.query + doc.embed-lease + doc.store + doc.embeddings + doc.hybrid` · 135 pass, 0 fail.
+- **E10** — 2026-12-05, `bun scripts/local-gate.mjs --skip-network --no-bail` · exit 0 · **PASS — 17 step(s) in 719s**; first attempt red at `check-skill-context` guide ceilings + `version-parity-content` (skills content under the changed-pi-package set) — both repaired, not waived: the guide's routing paragraph re-pinned the AGENTS.md layer to its exact measurement (sources row `issue #816` in `docs/workflow/SKILL_CONTEXT_BUDGETS.json`), and the changeset now declares `@gtrabanco/pi-agentic-workflow` beside the crate (the parity gate's sanctioned changeset route).
 - **G1** — 2026-12-05, `agentic-workflow diff-guard --base main --unit 816-doc-index-keyword-only` · exit 1 · **BREACH**: Lines 604 > 400 · Files 9 > 8. **Exception recorded, not shrunk**: the diff is task-bounded by the unit's two proposals (the unit doc and decisions carry 332 of the 604 lines); the additions are the tests-first commit plus the predicate implementation, none of which can honestly split below the floor by reordering. This unit does not re-triage; the review pack owns the real count.
+- **P5** — 2026-12-05, routing rule landed · commit e18d40213: `AGENTS.md` one four-line lane in the tool-choice paragraph; `skills/self-documenting-cli/references/knowledge.md` the retrieval-index page gains the content-type routing with the keyword-only-config clarification; guide-layer budget re-pinned to the exact measurement.
+- **P6** — 2026-12-05, config currency + changeset · same commit: crate README config-table row beside `excludes` (the shared-predicate pending semantics, the replaces/`[]`/vector-keeping rules); `.changeset/816-doc-index-keyword-only.md` declaring both npm packages. `docs-generate` registered the roadmap row (`#816`).
+- **P7** — 2026-12-05, verification closed · suites 135/0 (E9), `docs-generate --check` PASS, offline gate PASS 17 steps (E10). Remaining ladder: review verdict, then release (push + PR) and the receipt stage.
 
 ## Next
 
@@ -279,6 +284,8 @@ Resume point after P4's completion (2026-12-05):
 2. **P6** — crate README config-table row for `index.keyword_only` beside `excludes` + changeset.
 3. **P7** — touched suites green (`doc.store`, `doc.embeddings`, `doc.hybrid`), `docs-generate --check`, offline gate subset, then push and PR against `main` closing #816.
 4. **Receipt stage** — `runner gate-receipt run` after the unit doc's last edit; `runner review-receipt verify` decides the closing block's route.
+
+~ P5, P6, P7 completed 2026-12-05 (commits e18d40213 and the evidence batch); remaining ladder: review verdict § then release (push + PR) and the receipt stage. Guide-layer budget re-pinned for the paragraph (`SKILL_CONTEXT_BUDGETS.json` `documents.sources` row `issue #816`, 802/[246]/556/17,748 — the fix #571 exact-boundary precedent).
 
 Known operational note: the doc-index suites must run without the four
 `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` provider variables exported — a session that
