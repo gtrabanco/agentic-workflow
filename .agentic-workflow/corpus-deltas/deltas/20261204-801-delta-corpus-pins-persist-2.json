@@ -1,0 +1,10 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "801-delta-corpus-pins",
+  "event": "persist",
+  "before": "3e7730ec912b7d8706e5b0567660b8d5cbceec09",
+  "after": "4921cd8ed4ae01abaea414ea9d4c55fc3b9cd644",
+  "counts": { "findings": 2, "reviewMarks": 1 },
+  "rowDigests": [],
+  "rationale": "The review-change cycle-3 persist: two decision-required rows join this SPEC's ## Findings table — F21 (the gate-evidence contradiction at SPEC.md:335, G5's machine-receipt claims read against the receipt record, CRITICAL/blocking) and F22 (the test-timeout-allowlist provenance misattribution, WARNING/docs-only) — and the R5 review mark lands in the Log (cycle 3 under the explicit user instruction; delta mode; verdict NEEDS-DECISION). Measured with the scanner at both ends (git archive <sha> docs → buildCorpus): 1197/210 at 3e7730ec9 (the reviewed head this delta's before rides) and 1199/211 at 4921cd8ed — the persist moved exactly the two rows and the review's own mark, measured not counted (the class #819 reports). The persist's own gate-receipt run refused first (undeclared movement — the carrier caught its own event, the discipline working), and the declaration follows the carrier's split rule: the delta lands one commit after the event it declares, its after sha cannot resolve inside the event's commit. The cycle's five report-note findings never enter this table: they route upstream under the owner's #819/#818 class in the R5 mark's State (the false swept line at SPEC.md:337, F20's fold citation pointing at 6b80734f0 instead of 5b199af8d, review-3's never-existing persist-2 name, the O5 recital = regression of F17, the allowlist 3802ms-at-5 unit mixing)."
+}
