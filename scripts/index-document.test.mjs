@@ -183,9 +183,16 @@ test("the Fixes table names each issue exactly once (live index)", () => {
       continue;
     }
     if (fence !== null || !/^\s*\|/.test(line)) continue;
+    // Justification (issues #514 P12 + the fixes-row writer contract): the Fixes
+    // writer (`fixrow`/`rowUpsert`) keys a row by the bare integer first cell
+    // `| N |`, while the settled rows carry the `[#N]` link form — both shapes
+    // key the same issue number, so the extractor answers whichever the row
+    // carries; a bare integer answers its own text, never `undefined`.
     const cell = (line.split("|")[1] ?? "").trim();
-    const match = /#(\d+)/.exec(cell) ?? /^\d+$/.exec(cell);
-    if (match) keys.push(match[1]);
+    const link = /#(\d+)/.exec(cell);
+    const bare = /^\d+$/.exec(cell);
+    const key = link?.[1] ?? bare?.[0];
+    if (key !== undefined) keys.push(key);
   }
   const duplicates = [...new Set(keys.filter((key, index) => keys.indexOf(key) !== index))];
   assert.deepEqual(duplicates, [], `duplicate Fixes rows (issue keys): ${duplicates.join(", ")}`);

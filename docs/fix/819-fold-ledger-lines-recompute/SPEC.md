@@ -1,7 +1,7 @@
 ---
 type: fix
 scope: small
-roadmap_summary: Extend the derive-don't-trust posture (repair-receipt + promise-coherence) to the fold/review ledger lines themselves — a claim that names a commit, a count or a validator output is recomputed by the machine that stored it, with a refusal when it cannot be.
+roadmap_summary: Issue [#819](https://github.com/gtrabanco/agentic-workflow/issues/819) (fix-now 2026-12-04, three occurrences in unit 801's history: a false rationale, an unlanded repair, a citation to a docs-only commit) — extend the derive-don't-trust posture (repair-receipt + promise-coherence) to the fold/review ledger lines themselves: a claim that names a commit, a count or a validator output is recomputed by the same machine that stored it, with a refusal when it cannot be (#569: the summary cell is the unit doc's word, so it names its own issue).
 ---
 
 # fix/819-fold-ledger-lines-recompute
