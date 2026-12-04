@@ -97,15 +97,18 @@ function isObject(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-/** A counter block: exactly the pinned keys, each a non-negative integer. */
-function countsFault(counts, what) {
+/** A counter block: exactly the pinned keys, each a non-negative integer — or,
+ *  when `signed`, any integer: a fold removes the rows it closed, so the delta
+ *  that declares one reads the movement the scanner measures. */
+function countsFault(counts, what, { signed = false } = {}) {
   if (!isObject(counts)) return `${what} is not an object`;
   for (const key of Object.keys(counts)) {
     if (!COUNTERS.includes(key)) return `${what} carries the unknown counter "${key}" (closed set: ${COUNTERS.join(", ")})`;
   }
   for (const key of COUNTERS) {
     if (!(key in counts)) return `${what} is missing the counter "${key}"`;
-    if (!Number.isInteger(counts[key]) || counts[key] < 0) return `${what}.${key} is not a non-negative integer`;
+    if (!Number.isInteger(counts[key])) return `${what}.${key} is not an integer`;
+    if (!signed && counts[key] < 0) return `${what}.${key} is not a non-negative integer`;
   }
   return null;
 }
@@ -132,7 +135,7 @@ export function validateDelta(payload, { file = "<inline>" } = {}) {
   for (const field of ["before", "after"]) {
     if (typeof payload[field] !== "string" || payload[field] === "") return refuse(`the field "${field}" is not a non-empty string`);
   }
-  const counts = countsFault(payload.counts, "the field \"counts\"");
+  const counts = countsFault(payload.counts, "the field \"counts\"", { signed: true });
   if (counts !== null) return refuse(counts);
   const digests = payload.rowDigests ?? [];
   if (!Array.isArray(digests)) return refuse('the field "rowDigests" is not an array');
@@ -157,6 +160,12 @@ export function validateDelta(payload, { file = "<inline>" } = {}) {
       rationale: payload.rationale,
     },
   };
+}
+
+/** The base's own counts: absolute, so non-negative — a signed counter is a
+ *  delta's declared movement, never a base the pin freezes. */
+function baseCountsFault(counts, what) {
+  return countsFault(counts, what);
 }
 
 /**
@@ -254,7 +263,7 @@ export function readCarrier(root) {
       } else if (typeof payload.sha !== "string" || !FULL_SHA.test(payload.sha)) {
         failures.push(`${CARRIER}/base.json: "sha" is not a full commit sha`);
       } else {
-        const fault = countsFault(payload.counts, `${CARRIER}/base.json: the field "counts"`);
+        const fault = baseCountsFault(payload.counts, `${CARRIER}/base.json: the field "counts"`);
         if (fault !== null) failures.push(fault);
         else base = { contract: payload.contract, sha: payload.sha, counts: { findings: payload.counts.findings, reviewMarks: payload.counts.reviewMarks } };
       }
