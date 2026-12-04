@@ -1,0 +1,10 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "801-delta-corpus-pins",
+  "event": "fold",
+  "before": "a771656278eb1a8aa479c159fddf805ce4873eef",
+  "after": "1e7f1948c9b8fff5966c1801f3695b3b6be20fc5",
+  "counts": { "findings": 0, "reviewMarks": 0 },
+  "rowDigests": [],
+  "rationale": "The fold event the carrier never recorded: commit 1e7f1948c repairs the real-tree corpus case (one `checkCorpusDeltas` scan instead of a re-derivation plus a subprocess) and re-states the O5 recital. Measured with the scanner at both ends (`git archive <sha> docs → buildCorpus`): 1198/209 at a7716562 and 1198/209 at 1e7f1948c — the fold moved neither counter, because the rows it closed still count as rows until their own fold line lands. A `0`/`0` declaration records the event (`corpus-deltas/README.md` § Field contract: an event that moves neither counter still declares). It closes the range between the last declared end and the cycle-2 review so the chain is continuous: a7716562 → 1e7f1948c → 117ab6172."
+}

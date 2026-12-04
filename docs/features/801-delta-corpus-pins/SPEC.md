@@ -258,10 +258,6 @@ OPEN rows only: a row a review persisted as fix-now work and no fold has closed 
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
-| F12 | `scripts/corpus-delta-check.test.mjs` (commit `ef18cdd40`) | workflow | WARNING | blocking | fix-now | the two new range cases landed in the SAME commit as their implementation, so red-first ordering is unproven for them; `red-first.mjs` cannot see in-file additions — owner disposition 2026-12-04: filed upstream as [#806](https://github.com/gtrabanco/agentic-workflow/issues/806) (the in-place re-cut declined, branch published — IR2) |
-| F17 | `docs/features/801-delta-corpus-pins/SPEC.md` `## Obligations` O5 row (the recited validator is the `scripts/findings-corpus.test.mjs` class boundary) | workflow | WARNING | blocking | fix-now | regression of F15 — the fold's claimed recital repair never landed in the O5 row: the recited `rg -c "assert.equal\(corpus.(findings.length|reviewMarks),"` returns 4 at the reviewed head (`:198-199`'s computed-expectation asserts + `:181-182`'s fixture literals) while the row still recites `= 0`; the repaired recital exists only inside the F15 fold line's prose, never in the row itself |
-| F18 | `docs/features/801-delta-corpus-pins/SPEC.md` `## Log` F14 + F15 fold lines | docs | WARNING | docs-only | fix-now | both fold lines cite `fold 1edc5fcc9` — the persist commit, which is docs-only and touches no scripts; the actual repair landed in `1e7f1948c`, so the fold's evidence trail points at a commit that contains no fix |
-| F19 | `.agentic-workflow/corpus-deltas/deltas/` (no persist-2, no fold-3) | workflow | WARNING | blocking | fix-now | the persist/fold pair moved the scanner 1198 → 1197 → 1198 (measured by `git archive <sha> docs → buildCorpus` at each sha) with no declared delta: persist-2 −1 (the persist commit's malformed re-write dropped the open F12 row) and fold-3 +1 (the fold commit re-landed it) — a net-zero pair the gate's final invariant cannot see, which the carrier's own one-file-per-event rule exists to surface |
 
 ## Log
 
