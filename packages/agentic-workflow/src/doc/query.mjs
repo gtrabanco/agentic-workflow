@@ -18,7 +18,7 @@ import { decodeVector } from "./embeddings.mjs";
 import { openDatabase } from "./sqlite.mjs";
 import { storePath, storePresent } from "./store.mjs";
 import { ensureFresh } from "./sync.mjs";
-import { storedEmbeddingModel, resolveEmbedConfig, embeddingStats, resolvePacing, storeStatsOn, pacedProvider } from "./embeddings.mjs";
+import { storedEmbeddingModel, resolveEmbedConfig, embeddingStats, resolvePacing, storeStatsOn, resolveKeywordOnly, pacedProvider } from "./embeddings.mjs";
 import { buildEnvelope, buildResultRow } from "./envelope.mjs";
 import { loadConfig } from "./config.mjs";
 
@@ -95,7 +95,13 @@ export async function storeValue(root, { withPending = false } = {}) {
     const chunks = db.prepare("select count(*) as n from chunks").get().n;
     const record = { path: storePath(root), present: true, files, chunks };
     if (!withPending) return record;
-    const stats = storeStatsOn(db);
+    // The pending answer is the billable one (AC4/AC5): a status or envelope
+    // read resolves the project's keyword-only list through the shared
+    // predicate, so the session journal's churn never re-enters a pending
+    // count it can never meet — `/aw-index`' spawn cap is sized from what the
+    // next sync would actually spend on.
+    const keywordOnly = resolveKeywordOnly(loadConfig(root).index?.keyword_only);
+    const stats = storeStatsOn(db, null, keywordOnly);
     return { ...record, pending: stats.pending, model: stats.model };
   } finally {
     db.close();

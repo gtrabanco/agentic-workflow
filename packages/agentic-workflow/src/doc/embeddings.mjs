@@ -38,7 +38,7 @@ import { randomUUID } from "node:crypto";
 
 import { openDatabase } from "./sqlite.mjs";
 import { storePath } from "./store.mjs";
-import { loadConfig, resolveMaxRequestChars, DEFAULT_PACING } from "./config.mjs";
+import { DEFAULT_KEYWORD_ONLY, loadConfig, resolveMaxRequestChars, DEFAULT_PACING } from "./config.mjs";
 
 /** Re-exported from the config owner (issue #541): the pacing defaults are the
  *  shipped values of a config key, and the validation that reads them lives
@@ -348,17 +348,57 @@ async function responseBodyExcerpt(response) {
   }
 }
 
+/** D4: the keyword-only list resolves once — a `null`/absent value (a raw
+ *  config body before `loadConfig` merged its default) resolves to the shipped
+ *  default; an explicit array is the whole list (`[]` disables). The predicate
+ *  and every stats caller read the resolved shape. */
+export function resolveKeywordOnly(keywordOnly) {
+  return keywordOnly ?? DEFAULT_KEYWORD_ONLY;
+}
+
+/**
+ * The pending predicate (AC5, D4): one SQL `where` fragment plus its parameter
+ * list, owned here and read wherever a pending count or a pending scan happens
+ * — the embed pass' scan and the stored stats' count — so the two answers
+ * cannot disagree. `keywordOnly` is the **resolved** prefix list: `null`
+ * answers the unfiltered predicate (the raw pending count), and `[]` — the
+ * mechanism disabled — is the same no-op, so a caller that resolved nothing
+ * filters nothing. A populated list keeps exactly the paths it prefixes out of
+ * *pending*, with the same `startsWith` rule (D1) the manifest applies to
+ * `excludes`: `substr` against the prefix's own length, never `LIKE`, so no
+ * prefix character can play a matching wildcard on either side.
+ */
+export function pendingWhere(keywordOnly) {
+  if (!Array.isArray(keywordOnly) || keywordOnly.length === 0) {
+    return { where: "embedding is null", params: [] };
+  }
+  const guard = keywordOnly.map(() => "substr(path, 1, length(?)) <> ?").join(" and ");
+  return {
+    where: `embedding is null and (${guard})`,
+    params: keywordOnly.flatMap((prefix) => [prefix, prefix]),
+  };
+}
+
 /**
  * Counts the write path and the native report need, over one store: embedded
  * rows, pending rows (no vector), rows embedded under a foreign model, and the
  * store's pinned model. A store without the chunks/meta tables (never synced)
  * answers zeros instead of throwing — the caller is asking a question, not
  * proving a table exists.
+ *
+ * Pending goes through the shared predicate (AC5): the project's config is
+ * resolved here, so a root-based caller answers the *billable* pending — the
+ * count the embed pass would actually spend on — and keyword-only churn never
+ * re-enters a sync or status envelope as pending. `embedded` and `foreign` are
+ * unfiltered by design (D3: keyword-only paths keep whatever vectors they
+ * already carry, and a stored vector's existence never depends on the
+ * keyword-only list).
  */
 export async function embeddingStats(root, model = null) {
+  const keywordOnly = loadConfig(root).index?.keyword_only;
   const { db } = await openDatabase(storePath(root));
   try {
-    return storeStatsOn(db, model);
+    return storeStatsOn(db, model, resolveKeywordOnly(keywordOnly));
   } finally {
     db.close();
   }
@@ -367,9 +407,15 @@ export async function embeddingStats(root, model = null) {
 /**
  * The same counts over a connection the caller already holds, so a caller that
  * needs the store's record and its embedding counts answers both from one open
- * instead of two (review-change fix/718 cycle 1).
+ * instead of two (review-change fix/718 cycle 1). The pending answer goes
+ * through the shared predicate (AC5): pass the project's resolved list as the
+ * third parameter, or leave it `null` to read the raw pending count — a
+ * direct caller that already holds the connection answers the store itself,
+ * and the root-based paths (this file's `embeddingStats`) resolve the config
+ * first, so the sync/status envelopes and the embed pass' scan say the same
+ * thing.
  */
-export function storeStatsOn(db, model = null) {
+export function storeStatsOn(db, model = null, keywordOnly = null) {
   const tables = new Set(
     db.prepare("select name from sqlite_master where type = 'table'").all().map((row) => row.name),
   );
@@ -377,7 +423,8 @@ export function storeStatsOn(db, model = null) {
   const columns = db.prepare("pragma table_info(chunks)").all().map((row) => row.name);
   if (!columns.includes("embedding")) return { embedded: 0, pending: 0, foreign: 0, model: null };
   const embedded = db.prepare("select count(*) as n from chunks where embedding is not null").get().n;
-  const pending = db.prepare("select count(*) as n from chunks where embedding is null").get().n;
+  const { where: wherePending, params: paramsPending } = pendingWhere(keywordOnly);
+  const pending = db.prepare(`select count(*) as n from chunks where ${wherePending}`).get(...paramsPending).n;
   const foreign =
     model === null
       ? 0
@@ -468,11 +515,12 @@ export async function embedPendingChunks(root, provider, opts = {}) {
     const pin = () =>
       db.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES ('emb_model', ?)").run(provider.model);
 
+    const pendingPredicate = pendingWhere(resolveKeywordOnly(config.index?.keyword_only));
     const pending = db
       .prepare(
-        "select rowid, path, section, body from chunks where embedding is null order by path, rowid",
+        `select rowid, path, section, body from chunks where ${pendingPredicate.where} order by path, rowid`,
       )
-      .all();
+      .all(...pendingPredicate.params);
     if (pending.length === 0) {
       pin();
       if (onProgress) onProgress(0, 0);
