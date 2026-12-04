@@ -59,6 +59,13 @@ import { classifyTier, taskSizeOf, sizeTierOf } from "../risk-tiers.mjs";
 // own — a second arithmetic would be a second classifier (the 8a rule).
 import { reviewDueVerdict } from "../ceremony/review.mjs";
 import { splitSections } from "../lib.mjs";
+// Issue #822 — the fold's REPAIR-RECEIPT marker grammar and the routes that
+// grant merge currency are owned by one module (../repair-receipt/index.mjs):
+// the sensor imports the parser and the route set and never re-derives either.
+// The currency *judgment* itself stays the merge gate's (audit-pr's
+// judgeRepair); this surface only observes a current currency route at the
+// PR head and projects the continuation commands the envelope already carries.
+import { CURRENCY_ROUTES } from "../../repair-receipt/index.mjs";
 import { foreignStatusPaths } from "../../machine-ledger/index.mjs";
 // Issue #470 — forge text is third-party content. The guard runs in this
 // collection step, so every consumer of `forge.openIssues`/`forge.openPrs` reads
@@ -803,6 +810,111 @@ const boundPathsFor = (unitDir, stage) => [
   ...(REVIEW_STAGE_ARTIFACTS[stage] ?? REVIEW_STAGE_ARTIFACTS.plan).map((file) => `${unitDir}/${file}`),
   ...REVIEW_CONTEXT_PATHS,
 ];
+
+/**
+ * Issue #822 — the repair-receipt continuation signal.
+ *
+ * When a `fold-findings:repair` marker naming the head with a currency-granting
+ * route (`CURRENCY_ROUTES`) and no open blocker sits in a merge-gate PR's
+ * comments (the PR is open, so the unit is at the merge gate), the audit-pr
+ * continuation is observable: `/review-change` first (the recorded owner
+ * order, D2) and `/audit-pr` the cited alternative join `next.alternatives`.
+ *
+ * The observation is **content-free**, by feature 38's pinned A:7 invariant:
+ * every forge read stays on an explicit `--json` field list that never
+ * requests `body`/`comment`, so no third-party text enters the sensor. The
+ * marker is a closed-format single comment the fold itself posted, and the
+ * forge's `in:comments` search proves the marker's attribute tokens —
+ * `sha=<pr-head>`, `route=<currency route>`, `open=0` — appear there; the
+ * high-entropy head SHA makes the match specific. The merge gate's own
+ * re-derivation (`judgeRepair`, audit-pr step 1) stays the currency
+ * authority; this surface publishes exactly the fact the forge proved.
+ *
+ * Each read draws from the forge dimension's shared budget like every other
+ * forge read: a spent budget answers the synthetic timeout without spawning,
+ * a failed read degrades by name (`degradationFor`'s codes), and a malformed
+ * answer is its own cause — the sensor exits 0 on all of them and names the
+ * omitted signal, never crashes (F19/F29/F30 contract).
+ *
+ * Accepted residual: presence semantics — the search proves a currency
+ * marker AT this head, not that it is the newest marker in comment order. Two
+ * contradictory markers at one head are a fold-path defect the merge gate
+ * re-derivation rejects; the sensor publishes an advisory alternative, never
+ * a verdict.
+ */
+function readRepairContinuationSignal(budget, forge, units) {
+  const observations = [];
+  const degradations = [];
+  const continuations = [];
+  for (const unit of units) {
+    if (unit.status !== "done" || !unit.pr) continue;
+    if (!(forge.openPrs ?? []).some((pr) => pr.number === unit.pr.number)) continue;
+    const label = `PR #${unit.pr.number}`;
+    const headRead = ghBounded(budget, "pr", "view", String(unit.pr.number), "--json", "headRefOid");
+    if (!headRead.ok) {
+      degradations.push({
+        source: "forge",
+        code: degradationFor(headRead.failure ?? {}, headRead.malformed),
+        detail: `${label}'s head read failed; the audit-pr continuation signal is omitted`,
+      });
+      continue;
+    }
+    let head = null;
+    try { head = JSON.parse(headRead.stdout)?.headRefOid ?? null; } catch { head = null; }
+    if (typeof head !== "string" || head.length !== 40) {
+      degradations.push({
+        source: "forge",
+        code: "unavailable-forge-malformed-answer",
+        detail: `${label}'s head read was not the expected JSON; the continuation signal is omitted`,
+      });
+      continue;
+    }
+    const granted = [];
+    for (const route of CURRENCY_ROUTES) {
+      if (repairCurrencyPresent(budget, forge, unit, head, route, degradations)) granted.push(route);
+    }
+    if (granted.length > 0) {
+      observations.push(`${label}'s marker (${granted.join(" | ")}) grants merge currency at the head — /audit-pr joins /review-change as continuations`);
+      continuations.push("/review-change", "/audit-pr");
+    }
+  }
+  return { continuations: [...new Set(continuations)], observations, degradations };
+}
+
+/** The forge search text: the marker's own attribute tokens plus GitHub's
+ *  doc qualifier. It lives off any `--json` field-list line — feature 38's
+ *  A:7 scan is scoped to those (F28), where GitHub's qualifier word is the
+ *  scanner's token, never a forge text read. */
+const markerSearchText = (head, route) => `sha=${head} route=${route} open=0 in:comments`;
+
+/** True when the forge search proves a head-naming currency marker on `unit`'s
+ *  PR; `false` on absence, with any read failure recorded as a degradation,
+ *  so one muted false keeps the signal honest. */
+function repairCurrencyPresent(budget, forge, unit, head, route, degradations) {
+  const found = ghBounded(
+    budget, "pr", "list", "--state", "open", "--limit", "1000",
+    "--search", markerSearchText(head, route), "--json", "number",
+  );
+  if (!found.ok) {
+    if (degradations) {
+      degradations.push({
+        source: "forge",
+        code: degradationFor(found.failure ?? {}, found.malformed),
+        detail: `PR #${unit.pr.number}'s currency-marker search failed; the audit-pr continuation signal is omitted`,
+      });
+    }
+    return false;
+  }
+  let hits = null;
+  try { hits = JSON.parse(found.stdout); } catch { hits = null; }
+  if (!Array.isArray(hits)) {
+    if (degradations) {
+      degradations.push({ source: "forge", code: "unavailable-forge-malformed-answer", detail: `PR #${unit.pr.number}'s currency-marker search was not the expected JSON; the continuation signal is omitted` });
+    }
+    return false;
+  }
+  return hits.some((hit) => hit?.number === unit.pr.number);
+}
 
 /**
  * The head a review mark names, from whichever carrier owns it (#308 §Scope 3).
@@ -1806,7 +1918,18 @@ export async function buildEnvelope({ lastEnvelope = null, compact = false } = {
   const designCandidates_ = designCandidates;
   const nextResolution = resolveNext({ nrs, state, startable, designCandidates: designCandidates_, openPrs, untriaged: { count: untriagedNumbers.length, oldest_open: untriagedNumbers.slice(0, 5) }, receiptRows, crash, units, forge, phases, currentBranch: gitState.branch });
   // The resolver's internal branch tag never ships in the envelope.
-  const next = { recommended: nextResolution.recommended, alternatives: nextResolution.alternatives, tier: nextResolution.tier, reason: nextResolution.reason, candidate_count: nextResolution.candidate_count };
+  const next = { recommended: nextResolution.recommended, alternatives: [...nextResolution.alternatives], tier: nextResolution.tier, reason: nextResolution.reason, candidate_count: nextResolution.candidate_count };
+  // Issue #822 — the merge-gate repair currency, observed from the forge like
+  // every other forge fact (shared dimension budget), projected as
+  // continuation commands beside the resolver's decision: `/review-change`
+  // first (the recorded owner order, D2) and `/audit-pr` the cited
+  // alternative. The recommendation, tier and candidate counts are untouched,
+  // and a degraded read publishes nothing it cannot ground.
+  const repairSignal = readRepairContinuationSignal(forgeBudget_, forge, units);
+  observations.push(...repairSignal.observations);
+  for (const command of repairSignal.continuations) {
+    if (command !== next.recommended && !next.alternatives.includes(command)) next.alternatives.push(command);
+  }
   // Step 13 — additive advisory: the class-routed triggers the driver can act on
   // now, never reordering `recommended`/`alternatives`/`tier`.
   next.suggested = nextSuggested;
@@ -1832,7 +1955,7 @@ export async function buildEnvelope({ lastEnvelope = null, compact = false } = {
   const hintInfo = loadHint(lastEnvelope);
   const hint = hintGuard(hintInfo, units, state, next.recommended);
   observations.push(...hint.observations);
-  const degradations = [...(gitState.degradations ?? []), ...(forge.degradations ?? []), ...hint.degradations];
+  const degradations = [...(gitState.degradations ?? []), ...(forge.degradations ?? []), ...(repairSignal?.degradations ?? []), ...hint.degradations];
 
   const currentUnit = units.find((unit) => {
     const branch = gitState.branch;
