@@ -79,16 +79,16 @@ test("the gate receipt's manifest sweep skips the product carrier like it skips 
 });
 
 /** The sweep's one predicate: which lines of a shipped source file cite the
- *  host packet path. A quote-shaped citation and a `path.join` call are both
- *  path uses — the shapes F10 caught the first pattern missing. */
+ *  host packet path. A path use is this unit's packet while naming the host's
+ *  root, and the spelling never decides: one line carries both the host root
+ *  and the relays segment — as a bare literal, a single-quoted string or a
+ *  `path.join` call. The three shapes F10 caught the first pattern missing. */
 function hostPathOffenders(text) {
   const offenders = [];
   for (const [index, line] of text.split("\n").entries()) {
-    for (const literal of line.match(/["`][^"`\n]*\/relays\/[^"`\n]*["`]/gu) ?? []) {
-      const cited = literal.slice(1, -1).replace(/\$\{[^}]*\}/gu, "801-fixture");
-      if (!cited.startsWith(".pi-web/") && cited !== ".pi-web") continue;
-      offenders.push(`${index + 1}: ${cited}`);
-    }
+    if (!/["'`]\.pi-web["'`]/.test(line) && !/["'`]\.pi-web\//.test(line)) continue;
+    if (!/["'`]relays["'`]|\/relays/.test(line)) continue;
+    offenders.push(`${index + 1}: the line cites the host's packet path`);
   }
   return offenders;
 }
