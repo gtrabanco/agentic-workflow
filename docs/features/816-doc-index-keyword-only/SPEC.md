@@ -276,6 +276,14 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **P5** — 2026-12-05, routing rule landed · commit e18d40213: `AGENTS.md` one four-line lane in the tool-choice paragraph; `skills/self-documenting-cli/references/knowledge.md` the retrieval-index page gains the content-type routing with the keyword-only-config clarification; guide-layer budget re-pinned to the exact measurement.
 - **P6** — 2026-12-05, config currency + changeset · same commit: crate README config-table row beside `excludes` (the shared-predicate pending semantics, the replaces/`[]`/vector-keeping rules); `.changeset/816-doc-index-keyword-only.md` declaring both npm packages. `docs-generate` registered the roadmap row (`#816`).
 - **P7** — 2026-12-05, verification closed · suites 135/0 (E9), `docs-generate --check` PASS, offline gate PASS 17 steps (E10). Remaining ladder: review verdict, then release (push + PR) and the receipt stage.
+- **R1** — 2026-12-05, review pass at HEAD 5f5b123d9 · evidence re-run (#E7/#E9/#E10 this session: suites 135/0, projection PASS, offline gate PASS), AC5's writer-once property verified directly (`"embedding is null"` now appears only inside `pendingWhere`, all readers import it), AC1–AC4/AC6 read from the suites and the landed docs, AC integrity confirmed (no edit to the `## Acceptance criteria` section since the doc was cut). Findings: 0 material; 2 report-notes: (1) the `ac-hash:` frontmatter placeholder comment was never replaced at triage — cosmetic, the AC section owns the truth; (2) the AGENTS.md guide layer sits exactly at its re-pinned measurement with no headroom (recorded in the budget manifest's sources row). Kept as history in the unit doc.
+
+```
+REVIEW-VERDICT: PASS
+- Findings: 0 material, 2 report-notes (ac-hash placeholder comment; guide-layer headroom 0 — both recorded above)
+- Evidence reproduced: yes (E7 suites 135/0 · E9 projection PASS · E10 offline gate PASS)
+- AC integrity: unchanged from triage
+```
 
 ## Next
 
