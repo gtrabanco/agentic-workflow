@@ -309,21 +309,24 @@ choice the issue routes to the owner enters the plan step's ask.
   - The expectation binding the fold family recital uses is position-ordered (first recognized after the command, D1); the legacy two-form precedence (`matches` over `exits`) is untouched outside `fold` calls, so the existing validator behavior is byte-for-byte unchanged (verified: `unit-doc-count.md` cases all pass).
   - Machine home as planned: `CLAIM_KINDS` gains `fold`, `REASON_CODES` gains `fold-mismatch` / `fold-unrecomputable`, nothing else grows.
 - **E10** — 2026-12-04 (leg 2), `bun test scripts/promise-coherence.test.mjs` · **exit 0 — the green run** · 44 pass / 0 fail, `node --test` identical (44 pass / 0 fail); every red fixture (E9) exercises the recompute (F13 count, F17 recital, F18 citation, clean-fold baseline, combination F4), `verdict BLOCKED` carries the named reasons (`fold-mismatch`, `validator-mismatch`, `fold-unrecomputable`, suite-runner skip). Beside the phase: `bun scripts/test-obligation-tags.mjs` · exit 0 · 151 suites / 0 findings; `bun scripts/structural-sibling-pins.mjs` · exit 0; `bun test packages/agentic-workflow` · 1680 pass / 18 fail — **all 18 pre-existing or load artifacts, none this unit's red**: the doc-search/embedding and sensor suites crossed the 5 s bun-default timeout under concurrent suite load (a second suite-bearing session was running on the sibling worktree), and `test/doc.query.test.mjs` (3 fail) fails identically on the stashed clean tree at this checkout, re-verified by stash-run-stash-pop. `scripts/promise-coherence` default-scan (in-flight docs) gains no new claims: no in-flight unit doc's `## Log` carries a `**F<n>**` line with a citation token or a runnable recital — grepped before wiring.
+- **E11** — 2026-12-04 (leg 3), P3 — the grammar owners + writer contract, declared once:
+  - `skills/execute-phase/references/FOLDING.md`: the `fold-citation@1` block lands beside `sweep-declaration@1` — fields `sha` (7–40 hex, one `git diff-tree --root` read, `fold-unrecomputable` on an unreadable commit), `target` (the `in `<repo-relative path>`` slot, S1's containment, `unparseable-claim` / `fold-mismatch`), `recital` (the fold family's `= <N>` / `→ <N>` spelling re-run as S2, `validator-mismatch`, otherwise a named skip) and `scope` (no token → no claim, S4, the reason ids stated once here and once in the engine, IR11) — plus the checklist's `promise-coherence` box naming the extended recompute, and the engine header comment now cites the landed grammar (`FOLDING.md`'s `fold-citation@1`) — leg 2's pointer resolved.
+  - `skills/fold-findings/SKILL.md` + `references/FOLD_PROCESS.md`: the writer contract — a fold broadcasts only claims the machine can recompute; an irrecomputable claim is never a passing sentence (fail closed by name, or a named skip when its command this pass cannot execute); both cite `fold-citation@1` at the owner instead of restating the codes.
+  - `AGENTS.md`: the `normative-surfaces@1` row `fold-citation-grammar | skills/execute-phase/references/FOLDING.md | block:fold-citation@1 | n/a | no` (the `sweep-declaration-grammar` row shape). The manifest's AGENTS.md budget is exact-pinned, so it is re-pinned at the boundary the row spends — `linesMax` 798 → 799, `machineLines` 246 → 247, `estimateMax` 17669 → 17695 (the #746 precedent), `proseLinesMax` untouched — and the eight `execute-phase:*` route ceilings re-basis to ceil(measured × 1.10) with fix 819's growth source declared per route.
+- **E12** — 2026-12-04 (leg 3), the P3 gates at the working head: `bun scripts/check-skill-context.mjs` · exit 0 · `PASS context budgets: 33 skills`; `--routes` · exit 0 · `PASS route budgets: 14 routes`; `--documents` · exit 0 · `PASS context documents: 8 budgeted documents`; `bun test scripts/promise-coherence.test.mjs` · exit 0 · 44/44 (the engine comment edit touches no behavior); `bun test scripts/normative-drift.test.mjs` · exit 0 · 24/24 (the inventory row's `grammar` cell resolves, no drift); `bun scripts/test-obligation-tags.mjs` · exit 0; `bun scripts/structural-sibling-pins.mjs` · exit 0; `bun scripts/skill-lint.mjs` · verdict PASS · 0 findings. O4's single-declaration grep: `fold-citation@1` appears as the FOLDING.md declaration (+ its box's citation of it), the `AGENTS.md` inventory row and the manifest's source note — no second grammar statement; the fail-closed codes (`fold-mismatch`, `fold-unrecomputable`) appear only in the engine and the owning reference.
 
 ## Next
 
-Phase P2 is closed green: the recompute lives in the engine at `14e33408d`,
-every red fixture green (E10, 44/44 both runtimes), the existing claim kinds
-byte-for-byte unchanged and the pre-existing package-suite failures ruled out
-verified (three formerly-failing suites isolated green; `doc.query`'s 3 fail
-identical on the clean tree). Next leg dispatches
-**P3** — the grammar owners + writer contract: the fold-citation grammar and
-the fold line's recompute statement declared once in their owning references
-(`skills/execute-phase/references/FOLDING.md`, `skills/fold-findings/SKILL.md`
-+ `references/FOLD_PROCESS.md`) and the `AGENTS.md` `normative-surfaces@1` row
-for the fold-citation grammar block the change coins (validator:
-`bun scripts/check-skill-context.mjs` exits 0; O4's single-declaration grep).
-P4 (unit verification) and P5 (release settle after the PR) close the unit.
+Phase P3 is closed: the fold-citation grammar is declared once in its owning
+reference (`FOLDING.md`'s `fold-citation@1`, declared `normative-surfaces@1`
+surface), the fold writers' contract states the recomputable-shapes rule, the
+inventory row and its exact-boundary budget re-pin landed, and every P3
+validator is green (E11/E12) — O4's single-declaration grep is clean. Next leg
+dispatches **P4** — unit verification: the whole behavior works together
+(`bun test packages/agentic-workflow`, the fixture suite, `bun scripts/local-gate.mjs`;
+O3's baseline receipt) — and then the close-out steps: review (the relay's
+fresh-context final review leg), docs, the PR (`Closes #819`) and **P5**
+(`runner roadmap-settle` after the PR exists).
 
 ## References
 
