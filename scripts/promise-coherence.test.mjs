@@ -23,7 +23,7 @@ import path from "node:path";
 import process from "node:process";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { CLAIM_KINDS, REASON_CODES, coherence, sweepFiles } from "./promise-coherence.mjs";
+import { CLAIM_KINDS, REASON_CODES, coherence, main, sweepFiles } from "./promise-coherence.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const FIXTURES = "scripts/fixtures/promise-coherence";
@@ -33,7 +33,12 @@ const fixture = (name) => `${FIXTURES}/${name}`;
 const failuresOf = (result) => result.claims.filter((claim) => claim.outcome === "fail");
 const claimsMatching = (result, pattern) => result.claims.filter((claim) => pattern.test(claim.claim));
 
-test("the claim-kind and reason vocabularies are closed and exported", () => {
+test("#819 the claim-kind and reason vocabularies are closed and exported", () => {
+  // #819 the fold-claim recompute extends the closed set: one citation kind,
+  // one fail-closed reason per recomputation answer (the diff does not contain
+  // the target / the cited commit cannot be recomputed), and the recital
+  // claims a fold line already carries reuse the validator machinery's code —
+  // nothing else grows. The closed set is the red contract leg P2 implements.
   assert.deepEqual([...CLAIM_KINDS], [
     "validator",
     "formula",
@@ -44,6 +49,7 @@ test("the claim-kind and reason vocabularies are closed and exported", () => {
     "prerequisite",
     "contradiction",
     "sweep",
+    "fold",
   ]);
   assert.deepEqual([...REASON_CODES], [
     "validator-mismatch",
@@ -58,6 +64,8 @@ test("the claim-kind and reason vocabularies are closed and exported", () => {
     "no-claims",
     "missing-document",
     "sweep-mismatch",
+    "fold-mismatch",
+    "fold-unrecomputable",
   ]);
 });
 
@@ -570,4 +578,208 @@ test("F18: an unreadable corpus file fails the sweep declaration closed, never a
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
+});
+
+// ---------------------------------------------------------------------------
+// #819 · S1–S4 — the fold/obligation claim kinds: the ledger layer stops
+// believing what its writers broadcast. The three occurrence classes from
+// PR #805 / unit 801-delta-corpus-pins (the issue's field data) are all
+// recomputable: a `· fold <sha>` citation as commit-diff containment against
+// the target the citation declares, a recited validator or count on a fold
+// line re-run against the head and compared with its recital, and a refusal
+// (fail-closed, named reason) when a claim cannot be recomputed. The fixtures
+// pin the shapes; the engine claims none of it today, so every assertion in
+// this section is red until the recompute lands.
+// ---------------------------------------------------------------------------
+
+/** The 1-based line of a fixture unit doc's `F<n>` fold line, for assertions
+ *  that a claim is reported at the line it was read from. The placeholder
+ *  substitutions keep one line per template line, so template line numbers
+ *  are the scratch doc's line numbers. */
+function fixturesLogLine(fixtureFile, token) {
+  const lines = readFileSync(join(ROOT, fixture(fixtureFile)), "utf8").split("\n");
+  const at = lines.findIndex((line) => line.includes(token));
+  assert.ok(at !== -1, `${fixture(fixtureFile)} carries the fold line ${token}`);
+  return at + 1;
+}
+
+/** One bounded git call for the fold-citation scratch: an explicit identity,
+ *  no signing, no hooks — a throwaway scratch never carries an operator's
+ *  ambient config into the commits the recompute reads. Returns stdout. */
+function gitScratch(cwd, args) {
+  const run = spawnSync("git", [
+    "-c", "user.name=fixture",
+    "-c", "user.email=fixture@example.invalid",
+    "-c", "commit.gpgsign=false",
+    "-c", "core.hooksPath=/dev/null",
+    ...args,
+  ], { cwd, encoding: "utf8" });
+  assert.equal(run.status, 0, `git ${args.join(" ")}: ${run.stderr}`);
+  return run.stdout;
+}
+
+/** Run the pass from inside a throwaway scratch as the repository root, then
+ *  hand the module's process-state root back to the repository at once — the
+ *  state this main() form mutates must not outlive the test that asked for
+ *  it, whatever else the test's assertions do. */
+function coherenceAtScratch(paths, root) {
+  try {
+    return main(paths, { root });
+  } finally {
+    main([fixture("no-claims.md")], { root: ROOT });
+  }
+}
+
+/** The two-commit scratch the citation fixture provably works against:
+ *  commit A touches the guard surface the citations name, commit B is the
+ *  docs-only persist edit (its diff contains no guard change), both with a
+ *  stable deterministic identity. */
+function foldCitationScratch() {
+  const scratch = mkdtempSync(join(tmpdir(), "fold-citation-"));
+  mkdirSync(join(scratch, "src"), { recursive: true });
+  mkdirSync(join(scratch, "docs", "unit"), { recursive: true });
+  gitScratch(scratch, ["init", "-q"]);
+  // A: the repair commit — the guard surface plus the persist note it wrote.
+  writeFileSync(join(scratch, "src", "guard.md"), "# the guard\n\nThe unreachable slug is dropped from its require.\n");
+  writeFileSync(join(scratch, "docs", "notes.md"), "# persist note\n\nstale-form one\nstale-form two\nstale-form three\n");
+  gitScratch(scratch, ["add", "-A", "."]);
+  gitScratch(scratch, ["commit", "-q", "-m", "fix: the guard drops the unreachable slug; the persist note lands with it"]);
+  const shaA = gitScratch(scratch, ["rev-parse", "HEAD"]).trim();
+  // B: the docs-only persist commit — exactly the F18 field shape.
+  writeFileSync(join(scratch, "docs", "notes.md"), "# persist note\n\nstale-form one\nstale-form two\nstale-form three\nstale-form four\n");
+  gitScratch(scratch, ["add", "-A", "."]);
+  gitScratch(scratch, ["commit", "-q", "-m", "docs: persist the review note"]);
+  const shaB = gitScratch(scratch, ["rev-parse", "HEAD"]).trim();
+  const template = readFileSync(join(ROOT, fixture("fold-citation-unit-doc.md")), "utf8");
+  const doc = join(scratch, "docs", "unit", "SPEC.md");
+  writeFileSync(
+    doc,
+    template
+      .replaceAll("@SHA_A@", shaA)
+      .replaceAll("@SHA_B@", shaB)
+      .replaceAll("@SHA_MISSING@", "f".repeat(40)),
+  );
+  return { scratch, doc, shaA, shaB };
+}
+
+test("#819 S1/F18: the commit-diff containment recomputes a fold citation — true passes, persist-only refuses, no history refuses closed", () => {
+  // Field data, PR #805 cycle 2 F18: the fold lines cited the persist commit,
+  // a docs-only commit whose diff contains no repair, and the actual repair
+  // landed in the fold commit behind it. The claim the machine recomputes is
+  // 'this commit's diff contains the cited target's change', so a citation
+  // carrying the persist sha is false on arrival (the target slot names the
+  // surface) and a sha in no history at all cannot pass on prose (S3).
+  const { scratch, doc, shaA, shaB } = foldCitationScratch();
+  try {
+    const result = coherenceAtScratch([doc], scratch);
+    const foldClaims = result.claims.filter((claim) => claim.kind === "fold");
+    assert.equal(foldClaims.length, 4, `the citation fixture carries four fold citations (F1-F4): ${result.lines.join("\n")}`);
+
+    const trueCitation = foldClaims.find((claim) => claim.outcome === "pass" && claim.line === fixturesLogLine("fold-citation-unit-doc.md", "**F1**"));
+    assert.ok(trueCitation, `the true citation is checked, not skipped: ${result.lines.join("\n")}`);
+
+    const falseCitation = foldClaims.find((claim) => claim.outcome === "fail" && claim.reason === "fold-mismatch");
+    assert.ok(falseCitation, "the persist-only citation fails closed naming the reason");
+    assert.equal(falseCitation.line, fixturesLogLine("fold-citation-unit-doc.md", "**F2**"), "the false citation reports at its own fold line");
+    assert.match(result.lines.join("\n"), /^Promise-coherence: fold docs\/unit\/SPEC\.md:\d+$/m);
+
+    const unrecomputable = foldClaims.find((claim) => claim.outcome === "fail" && claim.reason === "fold-unrecomputable");
+    assert.ok(unrecomputable, "a sha no history contains is refused, never a silent pass (S3)");
+    assert.equal(unrecomputable.line, fixturesLogLine("fold-citation-unit-doc.md", "**F3**"));
+    assert.ok(foldClaims.every((claim) => claim.skip === null), "a citation is executed or fails closed — never a skip that passed nothing");
+
+    assert.ok(!shaA.includes("f".repeat(40)) && !shaB.includes("f".repeat(40)), "the substituted shas are real scratch commits, not the placeholder");
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
+test("#819 one fold line may carry a true citation and a false recital — one claim per claim kind on the same line", () => {
+  // Field class combination: F15's fold line cited the persist commit AND
+  // recited a validator run. The recompute answers each claim of the line on
+  // its own: a true citation passes while the recital riding it, compared at
+  // the head, still mismatches — neither can cover for the other.
+  const { scratch, doc } = foldCitationScratch();
+  try {
+    const result = coherenceAtScratch([doc], scratch);
+    const line = fixturesLogLine("fold-citation-unit-doc.md", "**F4**");
+    const onLine = result.claims.filter((claim) => claim.line === line);
+    assert.ok(onLine.some((claim) => claim.kind === "fold" && claim.outcome === "pass"), `the true citation rides the line: ${result.lines.join("\n")}`);
+    const recital = onLine.find((claim) => claim.kind === "validator");
+    assert.ok(recital, "the counted recital riding the citation is compared at the head");
+    assert.equal(recital.outcome, "fail");
+    assert.equal(recital.reason, "validator-mismatch");
+    assert.match(recital.claim, /grep -c "stale-form" docs\/notes\.md/);
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
+test("#819 S2/F17: a fold line's recital is re-run against the head and compared with its recital", () => {
+  // Field data, PR #805 cycle 2 F17: the fold broadcast that a recited run
+  // 'whose output matches' had landed, while the row it named was untouched
+  // and the recited validator still returned 4 where the recital said 0. The
+  // corpus is committed and byte-stable, so the recital's 0 is false at any
+  // head; the second line's recital reproduces and passes on the same corpus.
+  const result = coherence([fixture("fold-recital-unit-doc.md")]);
+  assert.equal(result.verdict, "BLOCKED: validator-mismatch", result.lines.join("\n"));
+  const falseRecital = result.claims.find((claim) => claim.kind === "validator" && claim.claim.includes("grep -c \"stale-form\""));
+  assert.ok(falseRecital, "the recital is read from the fold line and re-run");
+  assert.equal(falseRecital.outcome, "fail");
+  assert.equal(falseRecital.reason, "validator-mismatch");
+  assert.equal(falseRecital.observed, "4", "the recited 0 is compared against the reader's 4 — never broadcast");
+  assert.equal(falseRecital.file, fixture("fold-recital-unit-doc.md"));
+  const trueRecital = result.claims.find((claim) => claim.kind === "validator" && claim.claim.includes("grep -c \"declared-event\"") && claim.outcome === "pass");
+  assert.ok(trueRecital, "the recital that reproduces passes on the same corpus");
+  assert.match(result.lines.join("\n"), /^Promise-coherence: validator scripts\/fixtures\/promise-coherence\/fold-recital-unit-doc\.md:\d+$/m);
+});
+
+test("#819 S2/S3: a suite-runner recital on a fold line stays a disclosed skip, refused by name", () => {
+  // The suite runner is exactly the form that would re-enter the root gate,
+  // so its recital is never executed — but never silently dropped either: the
+  // skip line names why, counted as skipped, never as checked.
+  const result = coherence([fixture("fold-recital-unit-doc.md")]);
+  const suiteSkip = result.lines.find((line) => line.startsWith("skip: ") && line.includes("bun test") && line.includes(fixture("fold-recital-unit-doc.md")));
+  assert.ok(suiteSkip, `the suite-runner recital is disclosed: ${result.lines.join("\n")}`);
+  assert.match(suiteSkip, /suite runner/);
+  assert.ok(result.claims.every((claim) => claim.claim.includes("bun test") ? claim.outcome === null || claim.skip !== null : true), "the suite recital is never an executed claim");
+  assert.equal(result.claims.filter((claim) => claim.claim.includes("bun test") && claim.skip !== null).length, 1, "the suite recital is one disclosed skip");
+});
+
+test("#819 S2/F13: a fold line's rationale count is re-derived, and a prose-only count creates no claim (S4)", () => {
+  // Field data, PR #805 cycle 2 F13: the fold delta's rationale misdescribed
+  // the event it declared while the machine checked only the arithmetic. A
+  // count a fold line states as a command and a recited number is re-run; a
+  // count kept in prose with no command and no validator output stays exactly
+  // what S4 leaves it — non-machine-readable prose, outside the recompute.
+  const result = coherence([fixture("fold-count-unit-doc.md")]);
+  assert.equal(result.verdict, "BLOCKED: validator-mismatch", result.lines.join("\n"));
+  const count = result.claims.find((claim) => claim.kind === "validator" && claim.claim.includes("grep -c \"declared-event\""));
+  assert.ok(count, "the rationale's count claim is read from the fold line");
+  assert.equal(count.outcome, "fail");
+  assert.equal(count.reason, "validator-mismatch");
+  assert.equal(count.observed, "2", "the corpus carries two declared-event lines — the recited 0 never passed");
+  const proseLine = fixturesLogLine("fold-count-unit-doc.md", "**F2**");
+  assert.ok(!result.claims.some((claim) => claim.line === proseLine), `a prose-only fold line produces no claim — the S4 boundary holds: ${result.lines.join("\n")}`);
+});
+
+test("#819 regression: a clean fold whose claims are true and recomputable passes the recompute unchanged", () => {
+  // The unit-doc's regression scope: the merge gate gains no false positive
+  // on a fold whose claims are true. Every recital reproduces against the
+  // committed corpus, so the recompute changes no verdict for it.
+  const result = coherence([fixture("fold-clean-unit-doc.md")]);
+  assert.equal(result.verdict, "PASS", result.lines.join("\n"));
+  assert.equal(failuresOf(result).length, 0);
+  const checked = result.claims.filter((claim) => claim.outcome === "pass");
+  assert.ok(checked.length >= 2, `both recomputable claims are checked, not skipped: ${result.lines.join("\n")}`);
+  assert.ok(checked.some((claim) => claim.kind === "validator" && claim.claim.includes("grep -c \"stale-form\"")));
+});
+
+test("#819 the fold-fixture runs restore the pass's repository root", () => {
+  // The citation tests ran the pass from inside a throwaway scratch with a
+  // root the module keeps as process state; the suite hands the root back at
+  // its end, verified by a run that answers from the repository again.
+  const restored = main([fixture("no-claims.md")], { root: ROOT });
+  assert.equal(restored.verdict, "BLOCKED: no-claims");
+  assert.equal(restored.exitCode, 1);
 });
