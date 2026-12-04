@@ -65,8 +65,8 @@
  * row are `skills/verification-contract/SKILL.md`; the Turn-contract box is
  * `skills/orchestration-envelope/references/TURN_CONTRACT.md`; the budget
  * narration is `docs/workflow/SKILL_CONTEXT_BUDGETS.json`'s own `policy.rules`;
- * the fold line's citation grammar lands in `skills/execute-phase/references/
- * FOLDING.md` (unit 819's P3).
+ * the fold line's citation grammar is `skills/execute-phase/references/
+ * FOLDING.md`'s `fold-citation@1` block (landed by unit 819's P3).
  *
  * Allowed / forbidden: a claim is executed only when its command is a single
  * reader (`grep`, `rg`, `wc`, `ls`, `cat`, `head`, `tail`, `test`, `git grep`)

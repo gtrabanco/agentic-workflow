@@ -34,7 +34,14 @@
    ```
 
    If the PR is open, push immediately after the commit. Emit one `FOLDED <same-sha>` line per
-   member so no finding disappears inside the batch.
+   member so no finding disappears inside the batch. The fold line stays
+   recomputable after the write (unit 819): cite the commit that carries the
+   repair with the `fold <sha> in `<repo-relative path>`` citation, name the
+   finding's actual surface, and keep any recital or count on the line
+   re-runnable — the `fold-citation@1` grammar (owner: `execute-phase`'s
+   `references/FOLDING.md`) recomputes every token a `**F<n>**` line broadcasts,
+   and a claim the machine cannot recompute fails closed by name instead of
+   passing (S3).
 6. **Continue groups.** A blocked/disputed group does not prevent independent
    groups from folding. Leave its rows `no` and emit individual outcomes.
    **Failed gate:** if the group's gate is red, do not fold the group — the
