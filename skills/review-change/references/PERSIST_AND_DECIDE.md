@@ -23,7 +23,8 @@ exact command tokens.
    writes `findings-table@1` — seven columns, no `folded` cell, `severity` holding
    the published ladder, `impact` saying whether the row affects behaviour, only
    documents or nothing that blocks, and `class` holding the owner that repairs the
-   row (`product`/`plan`/`source`/`environment`/`runtime`) while `route` holds the
+   row (the published owning-stage set `product`/`plan`/`source`/`environment`/`runtime`/`workflow`,
+   `workflow` included) while `route` holds the
    disposition (`fold`/`replan-in-unit`/`decision-required`/`product owner — …`) —
    the grammar the unit doc itself publishes:
 
@@ -60,6 +61,13 @@ exact command tokens.
    `legacy-carrier-readonly`, `carrier-table-missing` — a carrier with no
    findings table is repaired from the carrier's own template, never created
    by hand or given a hand-made header.
+   The `workflow` owner carries the report-only carve-out at this write point:
+   a ceremony finding is written `workflow · report-only`, never blocking —
+   the owning-stage map and the refuse-other-combination rule live in
+   `CLASSIFY.md` (the map routes `workflow` to the upstream advisory), and
+   the not-folded rule lives in `fold-findings` (S8, "a `workflow` row is
+   not folded"); every other `class` · `impact` combination the CLI above
+   already refuses.
    A `SUGGESTION` finding is **never persisted to the fold ledger** — report-only
    note (step 13), never blocking (finders' materiality floor). Re-runs
    **dedupe by `file:line` + axis**:
@@ -84,8 +92,8 @@ exact command tokens.
    lands, and the merge gate then blocks on it.
    pushed when a PR is open;
    an uncommitted append hands the next review a dirty-tree stop — except a
-   machine-owned ledger row (`machine-ledger-commit@1`, `LEDGERS.md`), which box 5
-   exempts. On
+   machine-owned ledger row written by `runner ceremony findings append`
+   (`machine-ledger-commit@1`, `LEDGERS.md`), which box 5 exempts. On
    `REVIEW-PASS` with an open PR the SHA-bound receipt is the durable record:
    head and posted receipt stay identical.
    This skill's only mutations are the rows + `REVIEW-RAN` + `GATE-RAN` marks
