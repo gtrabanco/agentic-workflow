@@ -288,6 +288,9 @@ REVIEW-VERDICT: PASS
 - AC integrity: unchanged from triage
 ```
 
+- **R2** — 2026-12-05, review at HEAD b50470b8a8a8b04f07b5366de9160f286dc2b161 · verdict REVIEW-PASS · cycle 2 · gate exit 0 · 0 material findings, 3 report-notes (1) AGENTS.md:459 cites "S1's keyword-only paths" — a unit-local requirement id in the root guide, unreadable outside this unit (2) the `ac-hash:` frontmatter placeholder carried from R1 (3) guide layer at its exact re-pinned boundary, no headroom. Evidence: suites 135/0 (`doc.store/embeddings/hybrid/query/embed-lease`, provider vars stripped), `docs-generate --check` PASS, predicate residency direct-checked ("embedding is null" only inside `pendingWhere`, embeddings.mjs:373; both readers import it), AC-section blob `1ca514f6e3…` identical since the doc was cut.
+- **G2** — 2026-12-05, the review's own producer run `runner gate-receipt run` at HEAD b50470b8a8a8b04f07b5366de9160f286dc2b161 · `GATE-RAN | HEAD b50470b8a8a8b04f07b5366de9160f286dc2b161 | bun packages/agentic-workflow/bin/agentic-workflow.mjs gate-receipt run | exit 0 | manifest f933cf6cb5e92d690754043c37c5ce76a63d789a13841c82893d25b21892b689` — 21/21; the two earlier legs of this session were environment/load reds, re-verified clean (the ambient `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` provider vars — stripped as the operational note orders — and one load-flaked root suite, green standalone 19/0), none code.
+
 ## Next
 
 Resume point after P4's completion (2026-12-05):
