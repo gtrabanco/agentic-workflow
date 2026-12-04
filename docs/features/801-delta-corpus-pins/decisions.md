@@ -37,6 +37,31 @@ D4 | 2026-12-03 | decision | Q2 | human-owner | ask-form answer 2026-12-03 | Opt
 D5 | 2026-12-03 | decision | Q3 | human-owner | ask-form answer 2026-12-03 | Option A — review marks join the same delta event grammar (`event: review`, the `reviewMarks` counter key); one carrier, one check | Option B (sibling class/dir) discarded — the scanner's shape is a count; a second surface has no measured benefit | unit-only
 ```
 
+## Review dispositions (leg 2, owner-confirmed 2026-12-03)
+
+- **F3 — the frozen packet-home assertion (owner decision: restate).** The frozen
+  regex carried two alternatives; the second (`\.pi-web["'`]`) matched a bare
+  directory *name* as well as a path *use*, so it flagged
+  `SKIP_DIRS = new Set([..., ".pi-web", ...])` in `gate-receipt/index.mjs` — a
+  directory the walker must skip, never a packet home. The implementation commit
+  `8e9353605` dropped that alternative, which is IR3's forbidden repair shape.
+  The owner's answer is **not** an approval of a weaker test: the assertion is
+  restated against a product predicate — the crate's own `RELAY_ROOT` and
+  `packetPathOf` default decide "this is the packet path", and a behaviour
+  fixture (a tree holding both directories, walked) decides "the sweep skips
+  both" — so nothing depends on how a string is spelled. Scope `unit-only`.
+- **Rejected: approving the narrowing.** The detector would stay unable to tell a
+  path use from a directory name, and the next legitimate mention would need a
+  second exception.
+- **Rejected: bending the product to satisfy the old regex.** Coupling
+  `gate-receipt/index.mjs` to the spelling in `pi-web.mjs` buys nothing a
+  behaviour test does not.
+- **Worktree decision (owner, 2026-12-03).** The legs keep running in
+  `feat/799-declared-delta-corpus-pins` even though this session's `spawnSync`
+  disagrees with the shell about `git merge-base --is-ancestor`. Consequence
+  recorded in the baton: a suite result here is a hint, and the shell is the
+  authority for any ancestry question.
+
 ## Path-protection records
 
 Post-freeze records for the paths `## Path protection` froze (the shape unit 798 established). A row lands beside the change it authorizes; an edit to a frozen assertion is `approval`, never `justification`.
