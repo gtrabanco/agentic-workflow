@@ -258,7 +258,7 @@ OPEN rows only: a row a review persisted as fix-now work and no fold has closed 
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
-| F12 | `scripts/corpus-delta-check.test.mjs` (commit `ef18cdd40`) | workflow | WARNING | blocking | fix-now | the two new range cases landed in the SAME commit as their implementation, so red-first ordering is unproven for them; `red-first.mjs` cannot see in-file additions |
+| F12 | `scripts/corpus-delta-check.test.mjs` (commit `ef18cdd40`) | workflow | WARNING | blocking | fix-now | the two new range cases landed in the SAME commit as their implementation, so red-first ordering is unproven for them; `red-first.mjs` cannot see in-file additions — owner disposition 2026-12-04: filed upstream as [#806](https://github.com/gtrabanco/agentic-workflow/issues/806) (the in-place re-cut declined, branch published — IR2) |
 
 ## Log
 
@@ -311,6 +311,7 @@ OPEN rows only: a row a review persisted as fix-now work and no fold has closed 
 - **E21** — 2026-12-04 (fold), the corrections and folds run: `bun test scripts/corpus-delta-check.test.mjs` → 22 pass / 0 fail; `bun scripts/corpus-delta-check.mjs --check` → `verdict: PASS` (4 deltas, 1210/209); `bun test scripts/findings-corpus.test.mjs` → 17 pass / 0 fail; `node --test` on all three → same; `bun test test/relay-packet-home.test.mjs` (crate) → 7 pass / 0 fail. Red-first runs observed: `47a69d95d` (signed counts, `not a non-negative integer`), `f64319f9b` (sweep shapes, 1 fail).
 
 - **P6** — 2026-12-04 (fold), the relay's hand-off decision was taken in this lane: complete the fix-now rows in place — F1–F11 and F13 folded (the rows above), F12 `BLOCKED` on an owner decision (re-cut `ef18cdd40`'s in-file additions into a test-first commit while the branch is unpushed, IR2 consent needed — or file the ceremony defect upstream). Carrier fixed forward: `base.json` re-frozen at `9ca159af7` (counts measured there, unchanged), persist-1 re-ranged, the re-review's 7 rows declared (`review-2`), the README rewrites landed — then next: fold-2 delta populates this fold's own event.
+- **D7** — 2026-12-04 (owner decision, in-session): F12's disposition is **file the ceremony defect upstream** — issue [#806](https://github.com/gtrabanco/agentic-workflow/issues/806) reports the `red-first.mjs` in-file-additions blindness (the gate derives each pair's evidence from the files' introducing commits only, so a suite grown inside its implementation commit verifies PASS). The in-place re-cut of `ef18cdd40` is declined: the branch is published and IR2 forbids an agent rewriting it without explicit consent. The F12 row stays OPEN until #806's correction lands — then this unit's row closes citing it.
 
 swept: /position among the sorted delta filenames/ → expected 0 in .agentic-workflow/corpus-deltas/**
 
@@ -321,7 +322,7 @@ swept: /position among the sorted delta filenames/ → expected 0 in .agentic-wo
 
 ## Next
 
-P1–P9 landed, the review findings folded (F1–F11 + F13; F12 `BLOCKED` on the owner decision recorded in P6), the roadmap row settled to `done · [#805]`. **Owed: `/review-change 801-delta-corpus-pins`** — the PR's review receipt does not exist yet (the relay's review passes were evidence, not the SHA-bound `review-change` receipt), and `/audit-pr` is the terminal merge gate only once that receipt verifies current at the PR head. F12's disposition (re-cut `ef18cdd40`'s in-file additions while the branch is young, or file the `red-first.mjs` in-file-additions blindness upstream) waits on the owner.
+P1–P9 landed, the review findings folded (F1–F11 + F13; F12's root — the `red-first.mjs` in-file-additions blindness — filed upstream as [#806](https://github.com/gtrabanco/agentic-workflow/issues/806) per the owner's D7 disposition), the roadmap row settled to `done · [#805]`. **Owed: `/review-change 801-delta-corpus-pins`** — the PR's review receipt does not exist yet (the relay's review passes were evidence, not the SHA-bound `review-change` receipt), and `/audit-pr` is the terminal merge gate only once that receipt verifies current at the PR head.
 
 ## References
 
