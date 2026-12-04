@@ -1,0 +1,270 @@
+---
+type: feature
+scope: small
+# ac-hash: set by the design step after the acceptance criteria settle
+roadmap_summary: Keyword-only doc-index paths (default `docs/LOGS.md`) stop paying the embed provider while staying keyword-searchable; the agent tool-choice rule routes prose retrieval to the doc index, exact strings to `rg`, symbols to the LSP.
+---
+
+# 816 — doc-index-keyword-only
+
+> One-line: per-path keyword-only degradation for the doc index embed pass, plus the
+> agent retrieval-routing rule (embeddings for prose, `rg` for literal text, LSP for symbols).
+
+<!-- The fenced block below is the document provenance stamp. Its optional line
+     after `grammars:` is the thinking-provenance placeholder: the lane replaces
+     it with the host's own stamp when the unit doc is drafted (omit any key the
+     host did not report — an absent key degrades like an unset frontmatter
+     key). The field set and its shape are owned by
+     `packages/agentic-workflow-schema/src/doc-provenance.ts` (`doc-provenance@1`);
+     cite that owner, never restate the shape here. -->
+
+```text
+doc-provenance@1
+written_by: agentic-workflow@5.0.1
+schema: @gtrabanco/agentic-workflow-schema@5.0.1
+format: unit-doc@2
+grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+created_by: {"tool":"pi","model":{"name":"glm5.3-flash","version":"glm5.3-flash"},"reasoning_effort":"high"}
+```
+
+```text
+retention-declaration@1
+path | disposition
+TASKS.md | trimmable · legacy carrier
+PLAN.md | trimmable
+progress.md | trimmable · legacy carrier
+ACCEPTANCE.md | trimmable · legacy carrier
+testing.md | trimmable
+CHECKLIST.md | trimmable
+BRIEF.md | trimmable
+pr-body.md | trimmable
+external-verify.md | trimmable
+review-findings.md | trimmable
+planning-findings.md | trimmable
+SPEC.md | kept
+decisions.md | kept
+known-issues.md | kept
+planning-obligations.md | kept
+planning-evidence.md | kept
+architecture-notes.md | kept
+sources.md | kept
+research.md | kept
+```
+
+## Specs
+
+**S1 — Degrade the session journal to keyword-only in the doc index.**
+> "Degradalo a solo keyword."
+
+(Context: the unit was requested against the measured state of 2026-12-04 — `docs/LOGS.md`
+regains pending chunks at every session, and the store carried 4,022 pending of 15,493
+chunks since the 2026-11-24 pass, 1,579 of them under `docs/LOGS.md` alone.)
+
+**S2 — Route agent retrieval by content type: embeddings where they win, `rg` elsewhere, LSP for symbols.**
+> "Quiero que use embeddings para las cosas que sean mejor los embeddings y rg/grep para las cosas que no sean símbolos que para los símbolos tenemos LSP."
+
+The grammar the machine reads (`spec-requirement@1`): one `**S# — title.**` line
+per requirement, followed by a `>` blockquote carrying the requester's words. A
+correction is its own line with its own id (`S1a`) — never a rewrite of the line
+it corrects.
+
+```text
+spec-requirement@1
+kind | shape | what it orders
+requirement | **S<n>[a-z]? — <title>.** | one requirement; the id is what a task links and a finding cites
+quote | > <the requester's words, verbatim> | the requirement's own text, unedited apart from a marked elision
+correction | **S<n><letter> — <title>.** | an appended amendment to requirement S<n>; never an edit of it
+```
+
+## Acceptance criteria
+
+- **AC1 (S1)** — a new `index.keyword_only` config key (array of path prefixes or `null`) validates exactly like `index.excludes`: an array of strings or `null`/absent; anything else is a named usage error whose message names the key.
+- **AC2 (S1)** — `null`/absent resolves to the shipped default `["docs/LOGS.md"]`; an explicit array **replaces** the default entirely; `[]` disables the mechanism.
+- **AC3 (S1)** — chunks under a keyword-only prefix stay in the corpus: the FTS index keeps them, keyword queries and the `docs/LOGS.md` filter surfaces still return them.
+- **AC4 (S1)** — the embed pass never sends a keyword-only chunk to the provider: the pending predicate excludes those paths, so a store whose only pending chunks are keyword-only reports `pending: 0` and `embedded` keeps its count; auto-mode still resolves `hybrid` when a provider is configured and non-pending chunks carry the pinned model.
+- **AC5 (S1)** — the pending predicate is written once and read wherever a pending count or a pending scan happens (the embed pass and the stored stats), so the two answers cannot disagree (`vocabulary-residency` applied to the predicate).
+- **AC6 (S2)** — the agent-facing retrieval rule names the three lanes and their owners: the doc index (hybrid) for prose questions about the documents, `rg` for exact strings and regex, the LSP for symbols — recorded in the guide's tool-choice rule and the self-documenting-cli retrieval page.
+
+## Impact
+
+- **Consumers:** the embed pass (`embedPendingChunks`), the stored stats (`storeStatsOn`, `embeddingStats`), the sync/status envelopes' `pending` count, auto-mode resolution (its `unavailable-embeddings-not-indexed` cause depends on those stats), `--rebuild` (re-embeds everything under the same predicate — keyword-only paths stay out of the provider bill there too).
+- **Not consumed:** the query core (`query.mjs`) needs no change — keyword rows already answer from FTS and hybrid fuses only what the vector side returns; keyword-only chunks simply never reach the vector pool.
+- **Existing vectors:** a keyword-only path whose chunks carry vectors from an earlier pass keeps them (no destructive migration); `doc --rebuild` is the documented path that drops them with everything else.
+- **Agents' search behavior:** the tool-choice rule in the root guide and the self-documenting-cli retrieval page stop being silent about which lane answers a prose question — this unit carries the recorded decision, not a re-derivation.
+
+## Surfaces
+
+- packages/agentic-workflow/src/doc
+- packages/agentic-workflow/test
+- AGENTS.md (tool-choice rule)
+- skills/self-documenting-cli/references
+
+## Integration surfaces
+
+| Surface or consumer | Wiring this unit delivers | Status |
+|---------------------|--------------------------|--------|
+| `.agentic-workflow/index.json` schema surface (the crate README's config table; init-workspace's report) | documents the new key beside `index.excludes` — currency in the same PR | delivered in this unit |
+| self-documenting-cli retrieval page | adds the routing rule (doc index vs `rg` vs LSP) to the page that owns "which subcommand family solves which problem" | delivered in this unit |
+| root guide tool-choice rule | adds the retrieval lane to the paragraph that owns tool choice | delivered in this unit |
+| schema package (`@gtrabanco/agentic-workflow-schema`) | n/a — no envelope or published vocabulary changes; the key lives in the crate's own `config.mjs` validation | n/a |
+
+## Non-functional requirements
+
+| Requirement | Applies to | Status |
+|-------------|-----------|--------|
+| error states (fail-closed config) | the new key's validation | covered — an invalid `keyword_only` is a named usage error, never a silent default (AC1) |
+| observability | pending/`embedded` counts in sync and status envelopes | covered — the counts answer through the single predicate (AC4/AC5), so an operator reading `pending: 0` reads the truth |
+| security | no new boundaries; the key is a path-prefix list over already-tracked corpus files | n/a |
+| i18n-and-copy | committed docs | covered — English-only, same as every committed artifact |
+
+## Retirements
+
+None — strictly additive. The keyword-only mechanism adds a second disposition
+beside exclude (corpus-leave). No surface is superseded: `index.excludes` keeps
+its exact semantics (full corpus removal), and no consumer of it changes. The
+computed add-only inventory is the diff itself; `runner residual-classify
+--inventory` confirms no orphan surface when the review runs.
+
+## Non-goals
+
+- No re-chunking and no chunker-version bump: chunk shapes do not change, so existing stores need no rescan; a changed `keyword_only` list only changes which *pending* chunks the next pass embeds.
+- No destructive vector reaping for keyword-only paths that already carry vectors (S1 asked to stop paying, not to un-embed; `--rebuild` drops them with the rest).
+- No change to the unified config (`agentic-workflow[.jsonc]` / `pi-agentic-workflow[.jsonc]`) — the doc index keeps its own committed decision surface (`.agentic-workflow/index.json`).
+- No change to `doc_search`'s tool description or envelope — its doc-embedded degradation vocabulary already declares what it needs.
+
+## Risk tier
+
+<!-- risk-tier-verdict@1 — paste the computed verdict and the passive-record row when the change lands; a tier written from memory is not a tier -->
+
+**Tier** — `standard` (config surface + embed-pass behavior; executable change, quiet failure mode needs a suite) · **Task Size** — understood · contained risk (predicate is additive, fail-closed validation mirrors excludes) · resumable-from-diff.
+
+## Future
+
+- open — an explicit bookkeeping of the vectors a `--sync` could drop when a path joins or leaves the `keyword_only` list (deferred 2026-12-04 by the owner's issue discussion; not this unit).
+
+## Future cost
+
+- none — the shipped default removes no behavior; consumers that never read the key see the same keyword corpus and only a smaller provider bill.
+
+## Applicable tests
+
+`bun test packages/agentic-workflow/test/doc.store.test.mjs` (config validation + defaults),
+`bun test packages/agentic-workflow/test/doc.embeddings.test.mjs` (predicate + provider-call counts),
+`bun test packages/agentic-workflow/test/doc.hybrid.test.mjs` (auto-mode with keyword-only paths),
+plus the touched-file set `node scripts/test-impact.mjs --base` names at execution time.
+
+## Known pre-existing issues
+
+- The store measured on 2026-12-04 carries chunks embedded under the pinned model for `docs/LOGS.md` from earlier passes — does-not-affect: this unit's AC4 governs *pending* chunks only; those vectors are valid and stay until a `--rebuild`.
+
+## Tasks
+
+- P1 — Unit doc scaffold + decisions (validator: this document's own grammar — `bun scripts/unit-doc-contract? n/a`; self-checked by the triage run) (Implements: S1, S2)
+- P2 — Tests: `index.keyword_only` validation + default resolution (red before implementation feedback run) (Implements: S1)
+  - Relevant files: packages/agentic-workflow/test/doc.store.test.mjs
+- P3 — Tests: pending-predicate skip + stats agreement (red run recorded) (Implements: S1)
+  - Relevant files: packages/agentic-workflow/test/doc.embeddings.test.mjs
+- P4 — Implement: predicate helper, embed-pass skip, stats integration, config wiring (validator: `bun test packages/agentic-workflow/test/doc.embeddings.test.mjs doc.store.test.mjs doc.hybrid.test.mjs` exits 0) (Implements: S1)
+  - Relevant files: packages/agentic-workflow/src/doc/config.mjs, packages/agentic-workflow/src/doc/embeddings.mjs, packages/agentic-workflow/src/doc/query.mjs
+- P5 — Retrieval routing rule recorded in the guide's tool-choice rule and the self-documenting-cli retrieval page (validator: manual readback — the rows answer S2 verbatim) (Implements: S2)
+  - Relevant files: AGENTS.md, skills/self-documenting-cli/references/knowledge.md
+- P6 — Docs currency (crate README config table row beside `excludes`) + changeset (validator: `bun scripts/docs-generate.mjs` exits 0; changeset file present) (Implements: S1)
+  - Relevant files: packages/agentic-workflow/README.md, .changeset/
+- P7 — Verification: touched suites green, `docs-generate --check` clean, offline gate subset green (validator: `bun scripts/local-gate.mjs --no-bail` offline subset exit 0 or the named red) (Implements: S1, S2)
+
+```text
+task-spec-link@1
+kind | shape | what it orders
+link | (Implements: S<n>, S<m>, …) | the requirements this task delivers; metadata, never task text
+```
+
+## Triaged steps
+
+Verbatim from `agentic-workflow unit-route --triage 816-doc-index-keyword-only`
+after the doc was cut:
+
+```text
+TRIAGE — 816-doc-index-keyword-only (feature)
+Steps: research, design, plan, implement, tests, evidence, review, docs
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: release: small scope
+Budget: strong
+Fused: design + plan — one investigate→orient→ask→decide pass, carriers separated (activity-fusion@1)
+relay: bootstrap-needed — no packet at .pi-web/relays/816-doc-index-keyword-only
+relay-seam: ask (relay.seam; absent = ask) — the question stays open
+relay-next: create .pi-web/relays/816-doc-index-keyword-only/ (charter → docs/features/816-doc-index-keyword-only/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 816-doc-index-keyword-only P1` · STOP for the answer · on "relay" set `State: Active` in .pi-web/relays/816-doc-index-keyword-only/status.md then dispatch_relay(packet: ".pi-web/relays/816-doc-index-keyword-only", leg: "1") as the final action · legs: 8 = 7 phases + 1 coherence review
+```
+
+## Findings
+
+OPEN rows only — appended by `review-change` and `triage-issue`; a folded row leaves
+this table and becomes a `## Log` line.
+
+```text
+findings-table@1
+column | shape | what it holds
+id | F<n> | the stable finding id a fold and a log line cite
+target | S<n> · <file>:<line> | the requirement or the location the finding names
+axis | <axis> | the review axis that found it
+severity | BLOCKER \| CRITICAL \| WARNING \| SUGGESTION | the published ladder (meanings owned by `skills/review-implementation/references/CLASSIFY.md` §Severity ladder): `BLOCKER` requires a reproducer and is never a conversion target
+impact | blocking \| docs-only \| report-only | whether the finding affects behaviour, only documents, or nothing that blocks
+class | product \| plan \| source \| environment \| runtime \| workflow | the owner that repairs it
+route | fold \| replan-in-unit \| decision-required \| product owner — … \| <free prose> | where the row goes
+```
+
+| id | S# / file:line | axis | severity | impact | class | route |
+|---|---|---|---|---|---|---|
+
+## Log
+
+Append-only; kinds owned by `log-kind@1`:
+
+```text
+log-kind@1
+kind | token | what the line records
+L | L<n> | the request or a correction, quoting the requester verbatim
+E | E<n> | an evidence run — the command, its exit code and its output
+G | G<n> | a gate run — the command and its exit code
+F | F<n> | a folded finding — the fold commit and what was verified
+D | D<n> | an owner decision — the authority and what was decided
+P | P<n> | a phase's progress — what was done and the commit
+R | R<n> | a review run — `HEAD <sha>`, the verdict, the cycle and the gate exit
+V | V<n> | a finding's verification — the row it signs, the recheck and its result
+```
+
+- **L1** — 2026-12-04, the request, verbatim (session turn):
+  ```
+  1. Degradalo a solo keyword.
+  2. Quiero que use embeddings para las cosas que sean mejor los embeddings y rg/grep para las cosas que no sean símbolos que para los símbolos tenemos LSP.
+  ```
+- **E1** — 2026-12-04, diagnostic run · exit 0 · store carried 4,022 pending of 15,493 chunks (`docs/LOGS.md` 1,579); provider resolves and answers (qwen3-embedding, 4096 dims); hybrid auto-mode correct.
+- **D1** — 2026-12-04, owner decision in session · shipped default `keyword_only = ["docs/LOGS.md"]` (the journal is every install's highest-churn corpus); an explicit array replaces it per install.
+- **E2** — 2026-12-04, recovery run · `agentic-workflow doc --sync --json-only` · exit 0 · 4,022/4,022 embedded in 17m58s, `pending: 0` — the store this unit starts from is fully embedded; the keyword-only default governs subsequent churn.
+- **D5** — 2026-12-04, owner-directed routing in-session · the triage's relay-seam question is answered inline: the owner asked for the unit in the same session it was diagnosed; execution is inline (`/execute-phase`-shaped tasks below), no Relay packet is bootstrapped.
+
+## Next
+
+Paste the triage block, land the tests (P2/P3 red), implement, record the routing rule, run the gate, push the PR.
+
+## References
+
+- tracked issue: [#816](https://github.com/gtrabanco/agentic-workflow/issues/816)
+- the measured diagnosis that motivated it (session evidence, 2026-12-04): 4,022/15,493 pending since the 2026-11-24 pass
+- related: unit 65 (the doc index), fix #443 (hybrid auto-mode, D21 excludes), fix #540 (request budget), issue #719 (doc_search tool)
+
+## Branch
+
+`feat/816-doc-index-keyword-only`
+
+## Depends on
+
+none
+
+## Regression scope
+
+| Scenario | Verifier |
+|---|---|
+| excludes keeps removing files from the corpus entirely | `bun test packages/agentic-workflow/test/doc.store.test.mjs` (the exclusion defaults test) |
+| warm sync makes zero provider calls | `bun test packages/agentic-workflow/test/doc.embeddings.test.mjs` (AC16/AC19 cases) |
+| auto-mode resolution causes unchanged for non-keyword-only stores | `bun test packages/agentic-workflow/test/doc.hybrid.test.mjs` |
+| model-mismatch fail-closed (AC18) unchanged | `bun test packages/agentic-workflow/test/doc.embeddings.test.mjs` |
