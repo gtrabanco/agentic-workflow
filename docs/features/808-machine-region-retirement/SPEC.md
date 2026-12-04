@@ -1,13 +1,13 @@
 ---
 type: feature
+scope: small
 ---
-# ac-hash: <sha256 of the ## Acceptance criteria section — the design step writes it>
-# scope: (uncomment at design — the issue estimates S/M)
+# ac-hash: 89ca37ca3f0ecb5efa4c139a531a82ad6da5de737278bcfa8486580c079dba67
 # roadmap_summary: <one line shown in the roadmap's Summary/Notes cell; unset falls back to the One-line>
 
 # 808 — machine-region-retirement
 
-> One-line: a retirement rule for the guide's always-loaded machine region — `normative-surfaces@1`/`rendered-facts@1` rows whose vocabulary lost its last live consumer become `retirement-eligible`, one sweep-style report commands lists them with consumer evidence, and the owner decides each removal.
+> One-line: a retirement rule for the guide's always-loaded machine region — `normative-surfaces@1`/`rendered-facts@1` rows whose vocabulary lost its last live consumer become `retirement-eligible`, one sweep-style report command lists them with consumer evidence, and the owner decides each removal.
 
 <!-- The fenced block below is the document provenance stamp. Its optional line
      after `grammars:` is the thinking-provenance placeholder: the lane replaces
@@ -82,14 +82,18 @@ correction | **S<n><letter> — <title>.** | an appended amendment to requiremen
 
 ## Acceptance criteria
 
-_Written by the design step (owner: `skills/unit-lane/references/DESIGN.md`); the frontmatter's `ac-hash` binds this section once it exists._
+1. `runner machine-region-retirement --root .` (repo-local run) exits 0 and prints one typed eligibility line **per machine-region row** of the guide's two tables (`normative-surfaces@1`, `rendered-facts@1`): a `retirement-eligible` row names zero live consumers **with consumers-last-touched evidence** (consumer file + last-touched date per consumer class); a `not-eligible` row names its rejected reason (consumer found, unresolvable recompute source, …). The block ends with a tally and a verdict, and carries the `recommendation-only` advisory line; stdout is the machine receipt, progress and the `agentic-workflow` feedback go to stderr only (IR12). *(Scenario: the owner runs the report before pruning the guide; induced from S2.)*
+2. Fail-closed both directions: a row whose eligibility input cannot be resolved (the `machine`/`grammar` cell names no published schema export; the guides are unreadable) is `not-eligible` under a typed reason from the report's published vocabulary — the unreadable-guides case exits 2 with a refusal naming the service — and eligibility is only ever the affirmative evidence that every consumer class is empty; a found consumer always vetoes. *(Scenario: a malformed or hand-trimmed table row must never recommend a removal; induced from S1 + the charter's API posture.)*
+3. The report writes nothing: no guide byte, no accumulator, no roadmap cell are removed — it is a recommendation the owner acts on; the sibling suite proves a run over a copy of the workspace leaves every measured file byte-complete. *(Scenario: an agent running the report cannot retire a row by accident; induced from S2 + S3.)*
+4. The report's verdict + rejected-reason vocabulary is a published schema export (`packages/agentic-workflow-schema/src/machine-region-retirement.ts`, closed set + typed exports) bound into `AGENTS.md`'s `normative-surfaces@1` as a `schema-export:` row with `must-name: yes`; `bun test scripts/vocabulary-parity.test.mjs` and `bun test scripts/normative-drift.test.mjs` exit 0 with the new row and new values. *(Scenario: a driver consumes the report's verdicts without importing prose; induced from AI-001's token-change rule — same PR as the consumer.)*
+5. The unit is procedurally clean: the sibling suite lands red (against an absent implementation) in its own commit before the implementation commit (IR4), and the local gate is green at close: `bun scripts/local-gate.mjs` exits 0. *(Scenario: gates, not memory, prove the unit; induced from the repo's IR4 + gate policy.)*
 
 ## Impact
 
 _What the change touches beyond its own files — cut at plan time._
 
 - **Consumes this unit:** every session that loads the guide's always-loaded machine region (fewer stale, consumer-less rows riding on each load); the units that add machine rows (their row finally has a defined exit).
-- **This unit consumes:** the AGENTS.md machine-region table grammar (`normative-surfaces@1`, `rendered-facts@1`), the machine drift gate the removal rides (`scripts/normative-drift.test.mjs`), the crate CLI's closed subcommand registry and the restatement-sweep shape (`packages/agentic-workflow/src/runner/sensors/restatement*`).
+- **This unit consumes:** the AGENTS.md machine-region table grammar (`normative-surfaces@1`, `rendered-facts@1`), the machine drift gate the removal rides (`scripts/normative-drift.test.mjs`), the crate CLI's closed registry and the classical sweep shape it already carries (`packages/agentic-workflow/src/restatement-sweep/index.mjs`, dispatched at `packages/agentic-workflow/src/runner/cli.mjs:39,96`).
 - **Stops being true:** "a machine-region row is never removable" — until now nothing could retire a row whose recorded consumer is gone (issue #808's state of failure). The drift-gate reading stays the same; no live rule text changes.
 - **Ask before touching live on the other side:** the owner — each removal is a decision, the report never removes (issue #808, "the owner decides each removal").
 
@@ -104,11 +108,12 @@ A unit with nothing to wire is valid; an absent section falls back to the issue 
 
 ## Integration surfaces
 
-_Cut at plan time; every row resolved at review to a delivery or an explicit `n/a`._
-
 | Surface or consumer | Wiring this unit delivers | Status |
 |---------------------|--------------------------|--------|
-| (cut by the plan step) | — | — |
+| `runner machine-region-retirement --root <dir>` stdout block | the report command's typed eligibility report (AC1), registered in the CLI's help registry and the crate README | delivered by P3/P4 |
+| `packages/agentic-workflow-schema/src/machine-region-retirement.ts` (published verdicts + reason codes) | the closed vocabulary other drivers consume; bound into `AGENTS.md` `normative-surfaces@1` (`schema-export:` row, `must-name: yes`) | delivered by P1/P4 |
+| `AGENTS.md` machine region rows | n/a — no row is removed by this unit; removals are future owner decisions the report only recommends | n/a (deliberate, AC3) |
+| `docs/ROADMAP.md` Features row 808 | the settle-at-PR task keeps the row and the PR in agreement | delivered by P6 |
 
 ## Non-functional requirements
 
@@ -124,7 +129,7 @@ The project charter names no `Standing requirements` list, so this section degra
 
 ## Retirements
 
-_Nothing is removed by this unit itself — every row removal is a future owner decision the report recommends. The unit is additive: the computed surface inventory (`runner residual-classify --inventory --base <rev>`) is cut at plan time in place of a retirement table, per the template's strictly-additive answer._
+Nothing is removed by this unit itself — every row removal is a future owner decision the report only recommends. The unit is strictly additive, answered with its computed surface inventory (`runner residual-classify --inventory --base main`, run 2026-12-04: `rows: []` — the branch holds only prose carriers so far; re-run at the final phase to catch an orphaned surface) and with the named `residual-promise@1` rows in the unit folder's `decisions.md` (consumer `row:808` resolves offline against the roadmap).
 
 ## Non-goals
 
@@ -160,7 +165,7 @@ _Nothing is removed by this unit itself — every row removal is a future owner 
 }
 ```
 
-- **Tier** — `standard` · **Task Size** — garden-understood, contained, resumable · (re-classified with explicit paths at design)
+- **Tier** — `standard` · **Task Size** — understood at first read, contained, resumable-from-diff · (re-classified with explicit paths at design, same verdict: `executable-content`, `signals: []` — see the unit doc's Log E6)
 - **Named high-risk item** — none — not a high-tier unit
 
 ## Future
@@ -176,14 +181,55 @@ Reviewed at unit close and on return; open rows are offered as plan-now / keep-d
 
 ## Applicable tests
 
-Triage confirms the `tests` step (feature): the new report command ships its sibling suite red-first per IR4; the drift gate's own suites re-run for any consumption change.
+Triage confirms the `tests` step (feature): the new report command ships its sibling suite red-first per IR4; the drift-gate and parity suites re-run for the vocabulary binding (AC4); the schema package's own suite covers its new export (P1).
+
 ## Known pre-existing issues
 
 - `n/a — none recorded in the tree at unit start that affects this unit.`
 
 ## Tasks
 
-_Cut by the plan step (triage ran first; the Tasks section binds phase-lint)._
+- P1 — publish the report's closed vocabulary: `packages/agentic-workflow-schema/src/machine-region-retirement.ts` with `MACHINE_REGION_VERDICTS` and `MACHINE_REGION_REASONS` as typed exports in the schema package (one home per AI-001); the package's suite covers the new export (validator: `bun run test` inside `packages/agentic-workflow-schema` exits 0)
+  (Implements: S1)
+  - Relevant files: packages/agentic-workflow-schema/src/machine-region-retirement.ts
+- P2 — land the sibling suite red-first: `packages/agentic-workflow/test/machine-region-retirement.test.mjs` with its obligation tag and justification lines, committed alone and observed failing against the absent implementation (validator: `bun test packages/agentic-workflow/test/machine-region-retirement.test.mjs` exits 1 — the red commit; green comes with P3)
+  (Planned consumer: packages/agentic-workflow/src/machine-region-retirement/index.mjs)
+  - Relevant files: packages/agentic-workflow/test/machine-region-retirement.test.mjs
+- P3 — implement the eligibility classifier + the report: `packages/agentic-workflow/src/machine-region-retirement/index.mjs` (parse the guide's two machine-region tables, resolve `schema-export:`/`const:` sources through the schema runtime, count live consumers across the closed root set, collect consumers-last-touched via git, print the typed block; stdout receipt, stderr feedback) + the `machine-region-retirement` dispatch row in `packages/agentic-workflow/src/runner/cli.mjs` + help registry entry (validator: `bun test packages/agentic-workflow/test/machine-region-retirement.test.mjs` exits 0, and `bun test packages/agentic-workflow/test/feedback.test.mjs` exits 0)
+  (Implements: S1, S2, S3)
+  - Relevant files: packages/agentic-workflow/src/machine-region-retirement/index.mjs, packages/agentic-workflow/src/runner/cli.mjs, packages/agentic-workflow/src/runner/help.mjs
+- P4 — bind the vocabulary + register the service: the `normative-surfaces@1` row for the published vocabulary in `AGENTS.md` (schema-export row, `must-name: yes`) + the crate README service block + `skills/runner-contract/references/RUNNER.md` subcommand row + `skills/self-documenting-cli` recipe touch if the recipes index services (validator: `bun test scripts/normative-drift.test.mjs` exits 0; `bun test scripts/vocabulary-parity.test.mjs` exits 0; `bun test scripts/cli-coverage.test.mjs` exits 0)
+  (Implements: S1, S2)
+  - Relevant files: AGENTS.md, packages/agentic-workflow/README.md, skills/runner-contract/references/RUNNER.md
+- P5 — verification of the whole unit: run the report for real on this repository (its block lands in the unit doc's Evidence as the E-line) and run the local gate (validator: `bun scripts/local-gate.mjs` exits 0)
+  (Implements: S1, S2, S3)
+  - Relevant files: docs/features/808-machine-region-retirement/SPEC.md
+- P6 — release settle, when the unit opens a PR: after the PR exists, settle the roadmap row via the crate's writer (`runner roadmap rowUpsert`, status `done · [#N](<pr URL>)`, every other cell preserved) (validator: `runner roadmap-settle` exits 0)
+  (Implements: S2)
+
+### Planning evidence
+
+Embedded (scope: small). Engineering claims the SPEC rests on:
+
+| id | claim | source | provenance | certainty |
+|---|---|---|---|---|
+| PE-001 | Both machine-region tables parse deterministically offline and each row's recompute source is resolvable from committed schema source (`schema-export:`/`const:` grammar cells) | sources.md INV-003, INV-004 (drift-gate mechanics) | repository | confirmed |
+| PE-002 | Live-consumer detection across the closed root set is a keyed grep with one git last-touched read per hit — no indexing, no network | sources.md D3 + RQ-004 probe | repository | confirmed |
+| PE-003 | The schema runtime the suites read is provided by `scripts/schema-runtime.mjs` (rebuilt when stale), not hand-built per suite | sources.md CLAIM-002 | repository | confirmed |
+| PE-004 | The red-first ordering is gate-enforced (`red-first-ordering` carrier), so P2-before-P3 is verified, not remembered | `AGENTS.md` Inviolable rules IR4 | repository | confirmed |
+| PE-005 | The local gate is the close-out verification: `bun scripts/local-gate.mjs` | sources.md CLAIM-007 | repository | confirmed |
+
+### Obligations
+
+Embedded (scope: small). Every row `planned` at cut time, `verified` (or evidenced `n/a`) before close:
+
+| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
+|---|---|---|---|---|---|---|---|---|
+| O1 | charter API posture + AC2 | a row the classifier cannot prove zero-consumer is never `retirement-eligible` (fail closed upward) | P2/P3 | P3 | `agentic-workflow` crate module | suite refusal cases (P2 suite) | the suite's refusal-case output in Evidence | planned |
+| O2 | AC3 + IR12 | the report writes nothing; stdout is the receipt, progress stderr-only | P3 | P3 | same | P2 suite's no-write case + feedback suite | suite output in Evidence | planned |
+| O3 | AC4 + AI-001 token-change | the verdict/reason vocabulary is published once, bound into `normative-surfaces@1` with `must-name: yes`, same PR as the consumer | P1/P4 | P4 | schema package + normative bindings | vocabulary-parity + normative-drift suites | exits 0 logged in Evidence | planned |
+| O4 | IR4 | the sibling suite lands red before the implementation commit | P2 | P2 | unit lane | `bun scripts/red-first-ordering*` gate | gate output in Evidence | planned |
+| O5 | AC1/AC5 | the whole unit verified by its gate, the real report run recorded | P5 | P5 | unit lane | `bun scripts/local-gate.mjs` | gate exit + real-run E-line | planned |
 
 ## Triaged steps
 
@@ -262,11 +308,15 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **E3** — 2026-12-04, `runner ceremony tier classify` · exit 0 · tier `standard` (empty-change, fail closed upward) — verdict copied verbatim under `## Risk tier`.
 - **E4** — 2026-12-04, `runner unit-route --triage 808-machine-region-retirement` · exit 0 · block pasted verbatim under `## Triaged steps`. `release` skipped (`small scope`), `relay: bootstrap-needed` recorded (the seam ask happens at the execution hand-off).
 - **P1** — 2026-12-04 19:56 UTC, pre-spec written and validated (PASS), unit doc created from the features template, triage pasted — commit 8c18599cf.
-- **P2** — 2026-12-04 20:00 UTC, `research` step: repo-answered receipts RQ-001…RQ-006 recorded in the unit folder's `research.md` (skipped-research exit; the receipt substitutes the fetch) uncertainties passed to design — commit next.
+- **E5** — 2026-12-04, `runner charter state --guide AGENTS.md --slots "Active objective,Standing requirements"` · exit 0 · `filled 0 · placeholder 0 · absent 2` (both slots read `slot absent` — the degraded read is recorded in sources.md INV-006/007, the alignment answer cites the charter's objectives layer directly).
+- **E6** — 2026-12-04, `runner ceremony tier classify --paths "packages/agentic-workflow,packages/agentic-workflow-schema,scripts,AGENTS.md,skills"` · exit 0 · tier `standard`, `reason_kind: executable-content`, `signals: []` (no high-risk item); `runner residual-classify --inventory --base main` · exit 0 · `rows: []` (strictly additive so far).
+- **E7** — 2026-12-04, the fused design+plan pass: claims journaled in `sources.md` (INV-001…009, CLAIM-001…007), decisions + residual-promise rows in `decisions.md`, ask backlog resolved `none` (tier-0 receipts), ACs cut above and frozen by hash.
+- **G1** — 2026-12-04, `runner phase-lint docs/features/808-machine-region-retirement/SPEC.md` · exit 0 · `verdict PASS` (6 phases linted; two intermediate refusals repaired on the spot: P2's Implements+Planned-consumer collision → planned-consumer-only cell; the promise row split so the surface cell resolves). Fingerprint `c12d55ff…`.
+- **P3** — 2026-12-04 20:12 UTC, fused design+plan pass committed (ACs, tasks, ledgers, decisions, sources) — this line lives inside that commit (the `docs(features): 808 fused design+plan pass …` commit at HEAD when the execution hand-off runs; its sha is read from git at every later step, never restated here).
 
 ## Next
 
-The next triaged step is `research` (cheap), then the fused `design+plan` pass. `## Applicable tests` resolves from triage: the tests step applies — yardstick below.
+The fused design+plan pass is committed. The lane resumes at the execution hand-off: ask the owner (Relay legs or inline `/execute-phase`) and stop for the answer, then P1 starts the triaged sequence (tier `implement` = cheap per the triage block's Tiers line).
 
 ## References
 
