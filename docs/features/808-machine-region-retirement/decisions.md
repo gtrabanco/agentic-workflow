@@ -27,6 +27,12 @@ packages/agentic-workflow-schema/src/machine-region-retirement.ts | scripts/voca
 packages/agentic-workflow/test/machine-region-retirement.test.mjs | unit:808-machine-region-retirement | 2026-12-04 | plan (the suite binds its own module)
 ```
 
+```text
+path-protection-records@1
+kind | paths | phase | date | authority | justification
+justification | packages/agentic-workflow-schema/test/machine-region-retirement.test.mjs | P1 | 2026-12-04 | execute-phase | the suite for the phase's own published vocabulary: it pins the verdict, reason, consumer-class and refusal sets P1 creates, and the schema package's `bun run test` validator is the phase's evidence
+```
+
 ## Assumptions
 
 | id | date | assumption | correctable |
