@@ -139,6 +139,9 @@ Order is dependency-topological: skill prose first, then the sensor surface it c
 - P5 — Release settle: after the PR opens against `main` with `Closes #822`, settle the roadmap row via the crate's writer (`runner roadmap fixrow`, status `done · [#822](<pr-url>)`, every other cell preserved) (validator: `runner roadmap-settle` exits 0)
   (Implements: S1, S2)
   - Relevant files: docs/ROADMAP.md
+- P6 — Owner-authorized fold-in (2026-12-04, route `fold_repair` — recorded as D5): repair the 2026-12-04 triage Fixes rows 806/817/819 front cells to the index writer's `[#N](url)` shape, notes cells byte-preserved, so the live-index pin (`887ec170f`) runs green on this branch and the pre-push gate passes without the hatch (validator: `bun test scripts/index-document.test.mjs` green; `bun scripts/local-gate.mjs` green up to sibling transients)
+  (Implements: gate passability for the fold's own P4/P5 receipts)
+  - Relevant files: docs/ROADMAP.md
 
 ## Triaged steps
 
