@@ -303,16 +303,27 @@ choice the issue routes to the owner enters the plan step's ask.
   - Fixtures commit real corpus bytes (`fold-claims-corpus.md`) and a scratch-committer harness, so the commit-diff containment is provable at any head without citing objects outside the fixture's own scratch history.
 - **E9** — 2026-12-04 (leg 1), `bun test scripts/promise-coherence.test.mjs` · **exit 1 — the recorded red run** (the implementation branch: fixtures + suite alone, engine untouched, at `0a91667a1`) · 37 pass / 7 fail, the node fallback identical (`node --test` · 37 pass / 7 fail); every failure is an assertion failure naming the new contract (the `fold` citation kind missing from `CLAIM_KINDS`, `fold-mismatch` / `fold-unrecomputable` unset, the F-line claims absent — `BLOCKED: no-claims` on each fixture doc), no parse errors in the red run. Fixture docs: `scripts/fixtures/promise-coherence/fold-recital-unit-doc.md` (F17), `fold-count-unit-doc.md` (F13), `fold-citation-unit-doc.md` (F18, template + scratch), `fold-clean-unit-doc.md` (the clean fold baseline), `fold-claims-corpus.md` (the counted surface). Suite-side checks beside the phase: obligation tags PASS (151 suites / 0 findings), structural sibling pins PASS (8/8); `scripts/red-first.test.mjs` carries one pre-existing timeout under the 5 s bun default (also red on the stashed clean tree — not this suite's red).
 
+- **D2** — 2026-12-04 (leg 2, P2 green): the implementation decisions the red run's contract implied, recorded beside the code:
+  - The citation token is the fixture-pinned shape `fold `<sha>`` — the sha **bare** (the fixtures write `· fold @SHA_A@ in `src/guard.md``, no backticks around the sha); the engine's `FOLD_CITATION` reads either spelling (backticks tolerated), carried `[0-9a-f]{7,40}`. A citation with no `in `<path>`` target slot after it fails `unparseable-claim` (D1's fail-closed rule); a non-repository-relative target (`/…`, `..`) same.
+  - The diff read is `git diff-tree --root --no-commit-id --name-only -r <sha>` — `--root` is part of the command: a checkout's first commit carries no parent diff to subtract, and without it a true citation on a root commit would false-fail (observed in the scratch, fixed before the green run).
+  - The expectation binding the fold family recital uses is position-ordered (first recognized after the command, D1); the legacy two-form precedence (`matches` over `exits`) is untouched outside `fold` calls, so the existing validator behavior is byte-for-byte unchanged (verified: `unit-doc-count.md` cases all pass).
+  - Machine home as planned: `CLAIM_KINDS` gains `fold`, `REASON_CODES` gains `fold-mismatch` / `fold-unrecomputable`, nothing else grows.
+- **E10** — 2026-12-04 (leg 2), `bun test scripts/promise-coherence.test.mjs` · **exit 0 — the green run** · 44 pass / 0 fail, `node --test` identical (44 pass / 0 fail); every red fixture (E9) exercises the recompute (F13 count, F17 recital, F18 citation, clean-fold baseline, combination F4), `verdict BLOCKED` carries the named reasons (`fold-mismatch`, `validator-mismatch`, `fold-unrecomputable`, suite-runner skip). Beside the phase: `bun scripts/test-obligation-tags.mjs` · exit 0 · 151 suites / 0 findings; `bun scripts/structural-sibling-pins.mjs` · exit 0; `bun test packages/agentic-workflow` · 1680 pass / 18 fail — **all 18 pre-existing or load artifacts, none this unit's red**: the doc-search/embedding and sensor suites crossed the 5 s bun-default timeout under concurrent suite load (a second suite-bearing session was running on the sibling worktree), and `test/doc.query.test.mjs` (3 fail) fails identically on the stashed clean tree at this checkout, re-verified by stash-run-stash-pop. `scripts/promise-coherence` default-scan (in-flight docs) gains no new claims: no in-flight unit doc's `## Log` carries a `**F<n>**` line with a citation token or a runnable recital — grepped before wiring.
+
 ## Next
 
-Phase P1 is closed red-first: fixtures + suite live at `0a91667a1`, the red
-run is recorded as E9, and the fixture grammar contract the recompute must
-satisfy is D1. Next leg dispatches **P2** — the green implementation: the
-`fold` citation kind and the F-line recital recompute in
-`packages/agentic-workflow/src/promise-coherence/index.mjs` must answer
-exactly the shapes the fixtures pin (every red fixture green,
-`bun test scripts/promise-coherence.test.mjs` exits 0), with the existing
-claim kinds and fixtures staying green (O3's boundary).
+Phase P2 is closed green: the recompute lives in the engine at `14e33408d`,
+every red fixture green (E10, 44/44 both runtimes), the existing claim kinds
+byte-for-byte unchanged and the pre-existing package-suite failures ruled out
+verified (three formerly-failing suites isolated green; `doc.query`'s 3 fail
+identical on the clean tree). Next leg dispatches
+**P3** — the grammar owners + writer contract: the fold-citation grammar and
+the fold line's recompute statement declared once in their owning references
+(`skills/execute-phase/references/FOLDING.md`, `skills/fold-findings/SKILL.md`
++ `references/FOLD_PROCESS.md`) and the `AGENTS.md` `normative-surfaces@1` row
+for the fold-citation grammar block the change coins (validator:
+`bun scripts/check-skill-context.mjs` exits 0; O4's single-declaration grep).
+P4 (unit verification) and P5 (release settle after the PR) close the unit.
 
 ## References
 
