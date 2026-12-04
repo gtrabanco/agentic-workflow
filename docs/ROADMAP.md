@@ -258,6 +258,7 @@ PR merges — history lives in git log + the closed issue, never in this table.
 
 | Issue | Topic | Status | Notes |
 |---|---|---|---|
+| 806 | `red-first-in-file-additions` | pending | [#806](https://github.com/gtrabanco/agentic-workflow/issues/806) triaged fix-now 2026-12-04 — the red-first gate models pairs at file level only (`git log --diff-filter=A`), so a commit that grows its sibling suite with new cases alongside the implementation passes with no red run proven; route `/unit-lane --fix 806` |
 
 
 ## Bureaucracy-reduction execution order (2026-09-15)
