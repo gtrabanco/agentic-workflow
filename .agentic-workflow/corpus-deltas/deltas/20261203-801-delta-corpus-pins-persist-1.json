@@ -2,9 +2,12 @@
   "contract": "corpus-delta@1",
   "unit": "801-delta-corpus-pins",
   "event": "persist",
-  "before": "ec2ecf1c8",
+  "before": "6e993db07",
   "after": "9c76e54b2",
-  "counts": { "findings": 0, "reviewMarks": 0 },
+  "counts": {
+    "findings": 0,
+    "reviewMarks": 0
+  },
   "rowDigests": [],
-  "rationale": "The unit's own carrier (issue #799, S6): opening 801-delta-corpus-pins writes its SPEC and its review-findings ledger, and the scanner counts it as one more unit — the counters the pin asserts do not move, because the SPEC's ## Findings table is empty and no review mark exists yet. This is the first delta of the declared carrier and it records the event without re-pinning an exact-equal assertion: 1197 findings and 209 review marks stand across ec2ecf1c8..9c76e54b2, measured with bun scripts/findings-corpus.mjs (E5), a measurement the frozen pin already states. Supersedes nothing; the legacy comment chain's per-event arithmetic for this unit lives here instead of inside scripts/findings-corpus.test.mjs."
+  "rationale": "The unit's own carrier (issue #799, S6): opening 801-delta-corpus-pins writes its SPEC and its review-findings ledger and the scanner counts it as one more unit, while the two pinned counters do not move — the SPEC's ## Findings table is empty and no review mark exists yet. The range is the carrier's own base commit (6e993db07) to the planning-ledger commit, both measured with the scanner: 1197 findings and 209 review marks across the pair, so the declaration is 0/0. It records the event without re-pinning an exact-equal assertion; the legacy comment chain's per-event arithmetic for this unit lives here instead of inside scripts/findings-corpus.test.mjs."
 }

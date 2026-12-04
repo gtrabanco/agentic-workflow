@@ -50,7 +50,8 @@ import {
   deltaNameFault,
   expectationFrom,
   measureAt,
-  measureRange,
+  measureCommitAt,
+  measureWorktree,
   ordinalFault,
   rangeFault,
   readCarrier,
@@ -151,6 +152,7 @@ function fixture() {
   write(root, "docs/features/801-fixture/SPEC.md", unitDoc({ unit: "801-fixture", rows: 2, marks: 1 }));
   const first = commit(root, "feat: the unit doc");
   writeBase(root, { findings: 2, reviewMarks: 1 }, first);
+  fs.mkdirSync(path.join(root, CARRIER, "deltas"), { recursive: true });
   commit(root, "chore: the base");
   return root;
 }
@@ -280,24 +282,58 @@ test("validation: one scan per run — each distinct commit is measured once, th
   writeDelta(root, "20261203-801-fixture-persist-1.json", delta({ before, after, findings: 1, reviewMarks: 1 }));
   commit(root, "chore: declare the delta");
 
-  const outcome = checkCorpusDeltas({ root, base: before, measure: counting() });
+  const scan = counting(root);
+  const outcome = checkCorpusDeltas({ root, base: before, measure: scan });
   assert.equal(outcome.ok, true, JSON.stringify(outcome.failures));
   // The endpoints of the one declared delta plus the range end — the working
   // tree is measured once per run, never once per delta: the scan the check
   // repeats on every push is the cost the compaction threshold is set against.
-  assert.deepEqual(outcome.scans.slice().sort(), [before, after].sort(), "each distinct commit is archived and scanned once");
-  assert.equal(outcome.worktreeScans, 1, "the working tree is read once per run");
+  assert.deepEqual(scan.scans.slice().sort(), [before, after].sort(), "each distinct commit is archived and scanned once");
+  assert.equal(scan.worktreeScans, 1, "the working tree is read once per run");
 });
 
-test("validation: an off-range shim is refused by both legs of the range rule", () => {
-  // base — before — after is the shape of every honest delta: the event sits
-  // after the integrated base.
-  assert.equal(rangeFault("aaa", "bbb", "ccc", "aaa"), null);
-  // base after before: the declared event is already inside the base, so the
-  // delta double-counts it — the sum refuses, and this leg names the file first.
-  assert.match(rangeFault("aaa", "bbb", "ccc", "bbb"), /already inside the integrated base/);
-  // after outside the push range: the event this delta declares is not here.
-  assert.match(rangeFault("aaa", "bbb", "ccc", "aaa", "bbb"), /off your branch/);
+test("validation: an off-range delta is refused by both legs of the range rule", () => {
+  const root = fixture();
+  const base = git(root, ["rev-parse", "HEAD"]);
+  write(root, "docs/features/801-fixture/SPEC.md", unitDoc({ unit: "801-fixture", rows: 3, marks: 2 }));
+  const declared = commit(root, "feat: the event and its declaration");
+  const event = git(root, ["rev-parse", "HEAD"]);
+
+  // base — before — after is the shape of every honest delta.
+  assert.equal(rangeFault(root, base, event, base, declared), null);
+  // The declaration is a separate commit on top of the event: also honest.
+  assert.equal(rangeFault(root, base, event, base), null);
+  // A delta whose whole range sits on a branch this push does not carry: both
+  // endpoints are unreachable, which is the shape the rule refuses.
+  const published = git(root, ["rev-parse", "HEAD"]);
+  git(root, ["checkout", "--quiet", "-b", "side"]);
+  write(root, "docs/features/801-fixture/SPEC.md", unitDoc({ unit: "801-fixture", rows: 4, marks: 2 }));
+  const sideBefore = commit(root, "feat: a side-branch event start");
+  write(root, "docs/features/801-fixture/SPEC.md", unitDoc({ unit: "801-fixture", rows: 5, marks: 2 }));
+  const sideAfter = commit(root, "feat: the side-branch event");
+  git(root, ["checkout", "--quiet", "main"]);
+  assert.match(rangeFault(root, sideBefore, sideAfter, base, published), /off your branch/);
+});
+
+test("validation: a delta that starts before its own base refuses, naming the file", () => {
+  const root = fixture();
+  const before = git(root, ["rev-parse", "HEAD"]);
+  write(root, "docs/features/801-fixture/SPEC.md", unitDoc({ unit: "801-fixture", rows: 3, marks: 2 }));
+  const after = commit(root, "feat: the event");
+  writeDelta(root, "20261203-801-fixture-persist-1.json", delta({ before, after, findings: 1, reviewMarks: 1 }));
+  commit(root, "chore: declare the delta");
+
+  // `after` as the range's base: the delta starts before the base, so the event
+  // it declares is already counted — a shim the sum would otherwise absorb, and
+  // this leg names the file first.
+  const verdict = verifyDelta(root, delta({ before, after, findings: 1, reviewMarks: 1 }), {
+    file: "20261203-801-fixture-persist-1.json",
+    before: after,
+    after: "HEAD",
+  });
+  assert.equal(verdict.ok, false);
+  assert.match(verdict.reason, /20261203-801-fixture-persist-1\.json/);
+  assert.match(verdict.reason, /already inside the integrated base/);
 });
 
 test("grammar: a delta named outside its own unit-and-event ordinal namespace refuses closed", () => {
@@ -342,7 +378,7 @@ test("contract: a delta directory out of tree is refused, never silently satisfi
   fs.symlinkSync(outside, deltasDir);
   commit(root, "chore: link a delta dir outside the tree");
 
-  const outcome = checkCorpusDeltas({ root, base: before, measure: counting() });
+  const outcome = checkCorpusDeltas({ root, base: before });
   assert.equal(outcome.ok, false, "a symlinked carrier never satisfies the pin");
   assert.match(outcome.failures.join("\n"), /symbolic link|outside the tree|is not the carrier/);
 });
@@ -387,7 +423,7 @@ function run(root, args) {
 
 /** A measurement seam that records what the check asked for, so the scan count
  *  is asserted instead of inferred from wall-clock time. */
-function counting() {
+function counting(root) {
   const scans = [];
   let worktree = 0;
   return {
@@ -395,13 +431,13 @@ function counting() {
     get worktreeScans() {
       return worktree;
     },
-    measureCommit(dir, sha) {
+    commit(sha) {
       scans.push(sha);
-      return measureRange(dir, sha, sha).at.after;
+      return measureCommitAt(root, sha);
     },
-    measureWorktree(dir) {
+    worktree() {
       worktree++;
-      return measureRange(dir, "HEAD", "HEAD").now;
+      return measureWorktree(root);
     },
   };
 }
