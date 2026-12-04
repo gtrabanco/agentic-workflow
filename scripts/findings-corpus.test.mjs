@@ -482,10 +482,19 @@ test("harvest: the real tree yields the counts the planning ledger froze", () =>
   // and `foldAnnotated` 229 hold, re-measured with
   // `bun scripts/findings-corpus.mjs` at this head. The exact-equal shape
   // stays; the corpus grew by the genuinely recorded mark, never a relaxation.
+  // The 2026-12-05 cycle-2 review re-pin (the review step's own record, the same
+  // maintenance as the re-pins above): the cycle-2 pass appended its `R2` mark
+  // and the `G2` gate-receipt line into
+  // `docs/features/816-doc-index-keyword-only/SPEC.md` (commit after
+  // 3de8b12b9), so `reviewMarks` moves to the re-measured 211 at this head
+  // while `findings` (1197 — the pass wrote no open rows), `legacyLedgers` 56
+  // and `foldAnnotated` 229 hold, re-measured with `bun scripts/findings-corpus.mjs`
+  // at this head. The exact-equal shape stays; the corpus grew by the genuinely
+  // recorded mark, never a relaxation.
   assert.equal(corpus.findings.length, 1197, "every finding row in either carrier is in the corpus");
   assert.equal(corpus.legacyLedgers, 56);
   assert.equal(corpus.foldAnnotated, 229);
-  assert.equal(corpus.reviewMarks, 210);
+  assert.equal(corpus.reviewMarks, 211);
   assert.ok(corpus.units.length >= 172);
   assert.deepEqual(corpus.unparsable, []);
   assert.ok(corpus.findings.every((row) => row.provenance.includes(":") && row.digest.length === 12));
