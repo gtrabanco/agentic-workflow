@@ -2,9 +2,9 @@
   "contract": "corpus-delta@1",
   "unit": "801-delta-corpus-pins",
   "event": "fold",
-  "before": "f26094b28",
-  "after": "0c636c17f",
+  "before": "f26094b289e8daaceef0056a4eb4d6fa944435aa",
+  "after": "0c636c17f84a481cd2f40982e41a2a86c2d3ebb7",
   "counts": { "findings": 0, "reviewMarks": 0 },
   "rowDigests": [],
-  "rationale": "The declaration of the review event, split from the event it declares so the measurement range carries both commits: 0c636c17f is the carrier's own second data point (the six open findings above, and the ordinal rename the check's own rule forced) and it moves neither counter. Splitting the declaration from the event is what the carrier's range rule requires when the event lands in a commit the measurement cannot reach; the reach fix is F5/F1's sibling and is parked with the rest."
+  "rationale": "The declaration of the fold event, split from the events it reports so the range carries both commits: 0c636c17f is the commit that lands this declaration (the carrier filename taking the next ordinal in its own unit+event namespace) and f26094b28 the review event it follows. Between them no row leaves the SPEC's ## Findings table and no review mark moves, so the declaration is 0/0 — the fold's own rows are still open and their removal is declared by this unit's fold-2 delta. The fixes the six findings' corrections carried landed at ef18cdd40 and 111a45a2c; they moved no corpus counter."
 }

@@ -25,7 +25,12 @@ follows.
   deltas/<YYYYMMDD>-<unit>-<event>-<n>.json        one file per event
 ```
 
-`base.json` is the only place a literal count lives:
+`base.json` is the only place a literal count lives, and it exists once: the base
+re-freezes through deliberate unit work, never edits. A unit moves it for one of
+the sanctioned reasons — a declared event whose range precedes the frozen sha,
+or a compaction (below). Both rewrite `sha` to a commit whose counts the scanner
+measured and record the why beside the change; the deltas' own `before`s must
+stay inside the base for the range rule to accept them.
 
 ```json
 { "contract": "corpus-delta@1", "sha": "<full commit sha>", "counts": { "findings": 1197, "reviewMarks": 209 } }
@@ -58,7 +63,7 @@ field is a `CORPUS DELTA REJECTION` naming the file and the field):
 | `unit` | the unit slug that owns the event |
 | `event` | one of `persist`, `fold`, `review` |
 | `before` / `after` | the two commits the event spans; both must resolve |
-| `counts` | exactly `findings` and `reviewMarks`, each a non-negative integer |
+| `counts` | exactly `findings` and `reviewMarks`; each an integer — for a `persist` or `review` event non-negative, for a `fold` event negative on the counter whose rows leave the pin (the base's own counts stay absolute, never signed) |
 | `rowDigests` | optional; `{ file, digest }` pairs, each digest a row of that file at `after` |
 | `rationale` | non-empty prose — the unit, the event and why the counters moved |
 
@@ -73,9 +78,14 @@ never collide because the unit slug is in the name, and one unit's two events of
 the same kind are separate files because of the ordinal. The check refuses a name
 that disagrees with the delta's own `unit`, `event` or sort position.
 
-`n` is the file's **1-based position** among the sorted delta filenames, so
-declare an event by creating the next file; adding a file never renames or edits
-an existing one.
+`n` is the delta's **1-based ordinal within its own `unit`+`event` namespace** —
+every first persist is `1`, every later one the next integer, with no hole and
+no repeat. Another unit's earlier-sorting file never renumbers yours: the
+ordinal is counted inside the namespace the unit slug and the event own, never
+against the directory's global sort. The check refuses a name that disagrees
+with the delta's own `(unit, event, ordinal)` sequence; declare an event by
+creating the next file, and adding a file never renames or edits an existing
+one.
 
 ### How verification works
 
