@@ -17,7 +17,16 @@ query. The one behaviour worth knowing before you touch it:
   explicit mode always wins. **Do not set `--mode hybrid` "to be safe"** — that
   was the workaround this behaviour replaced.
 
-Degradations are declared, never silent: `unavailable-embeddings-not-configured`,
+**Route retrieval by content type** (the agent guide's tool-choice rule, one
+home): the doc index answers the *prose* lane — paraphrases and "what do the
+docs say about" questions its hybrid scores win; `rg` answers exact strings and
+regex, where the corpus is code or the query is literal; symbols stay with the
+LSP. Keyword-only paths (`index.keyword_only`, shipped default
+`docs/LOGS.md` — issue #816) keep their chunks keyword-searchable here while
+their embeddings never happen — that list is a config decision, not a
+degradation, and `pending: 0` remains a truthful answer for a synced store.
+
+Degradations are declared, never silent: `unavailable-embeddings-not-configured`,...
 `unavailable-embeddings-not-indexed`, `embeddings-model-mismatch`,
 `unavailable-embeddings-provider-down`, and `embeddings-request-rejected` when
 the provider refuses a request rather than being unreachable. A degradation means
