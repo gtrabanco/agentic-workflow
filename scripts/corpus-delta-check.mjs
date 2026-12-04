@@ -262,15 +262,25 @@ export function readCarrier(root) {
   }
 
   const deltasDir = path.join(dir, "deltas");
-  const readable = fs.existsSync(deltasDir) && fs.lstatSync(deltasDir).isDirectory() && !fs.lstatSync(deltasDir).isSymbolicLink();
-  if (!fs.existsSync(deltasDir)) {
+  const stat = fs.existsSync(deltasDir) ? fs.lstatSync(deltasDir) : null;
+  const readable = stat !== null && stat.isDirectory() && !stat.isSymbolicLink();
+  if (stat === null) {
     failures.push(`${CARRIER}/deltas: the delta directory is missing — an empty carrier is declared, never missing`);
+  } else if (!readable) {
+    // A file where the directory belongs is a carrier that reads as zero
+    // deltas; an empty chain is declared by an empty directory, never implied.
+    failures.push(`${CARRIER}/deltas: is not a directory — an empty carrier is declared, never missing`);
   }
   const names = readable ? fs.readdirSync(deltasDir).filter((name) => name.endsWith(".json")).sort() : [];
   const deltas = [];
   const positions = [];
   for (const file of names) {
-    const read = readJson(path.join(deltasDir, file));
+    const entry = path.join(deltasDir, file);
+    if (fs.lstatSync(entry).isSymbolicLink()) {
+      failures.push(`${file}: is a symbolic link — the carrier is committed content, never a pointer outside the tree`);
+      continue;
+    }
+    const read = readJson(entry);
     if (!read.ok) {
       failures.push(`${file}: ${read.reason}`);
       continue;
@@ -388,6 +398,9 @@ function measurer(root) {
  */
 export function rangeFault(root, before, after, base, boundary) {
   const reachable = (ancestor, descendant) => isAncestor(root, ancestor, descendant);
+  if (!reachable(before, after)) {
+    return "the range runs backwards — `before` must be an ancestor of `after`, because a delta measures the events between them";
+  }
   if (base !== undefined && !reachable(base, before)) {
     return "the event is already inside the integrated base — a delta declares the events this push adds, never one the base already counts";
   }
