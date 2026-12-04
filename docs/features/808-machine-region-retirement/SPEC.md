@@ -261,7 +261,8 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **E2** — 2026-12-04, `runner memory probe` · exit 0 · `MEMORY PROBE — degraded` (session-ambiguity: `sync_target_closed_space`, 20 finding(s) detected); degradation recorded and non-blocking.
 - **E3** — 2026-12-04, `runner ceremony tier classify` · exit 0 · tier `standard` (empty-change, fail closed upward) — verdict copied verbatim under `## Risk tier`.
 - **E4** — 2026-12-04, `runner unit-route --triage 808-machine-region-retirement` · exit 0 · block pasted verbatim under `## Triaged steps`. `release` skipped (`small scope`), `relay: bootstrap-needed` recorded (the seam ask happens at the execution hand-off).
-- **P1** — 2026-12-04 19:56 UTC, pre-spec written and validated (PASS), unit doc created from the features template, triage pasted — commit pending at this line's commit.
+- **P1** — 2026-12-04 19:56 UTC, pre-spec written and validated (PASS), unit doc created from the features template, triage pasted — commit 8c18599cf.
+- **P2** — 2026-12-04 20:00 UTC, `research` step: repo-answered receipts RQ-001…RQ-006 recorded in the unit folder's `research.md` (skipped-research exit; the receipt substitutes the fetch) uncertainties passed to design — commit next.
 
 ## Next
 
