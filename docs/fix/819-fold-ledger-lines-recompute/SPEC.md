@@ -179,9 +179,27 @@ Cut at plan (one line each, smallest first, with validators and
 
 ## Triaged steps
 
-> Paste the `## Triaged steps` block from `runner unit-route --triage <slug>`
-> here verbatim. This block is the machine's authoritative step list; the lane
-> never re-derives or reorders it (owner: `skills/unit-lane/SKILL.md` §Turn contract).
+Run of 2026-12-04 19:52, `runner unit-route --triage 819`, exit 0 — pasted
+verbatim (the machine's authoritative step list):
+
+```text
+TRIAGE — 819 (fix)
+Steps: plan, implement, tests, evidence, review, docs
+Tiers: plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: research: trivial scope, design: trivial scope
+Budget: strong
+relay: bootstrap-needed — no packet at .pi-web/relays/819-fold-ledger-lines-recompute
+relay-seam: ask (relay.seam; absent = ask) — the question stays open
+relay-next: create .pi-web/relays/819-fold-ledger-lines-recompute/ (charter → docs/fix/819-fold-ledger-lines-recompute/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 819-fold-ledger-lines-recompute P1` · STOP for the answer · on "relay" set `State: Active` in .pi-web/relays/819-fold-ledger-lines-recompute/status.md then dispatch_relay(packet: ".pi-web/relays/819-fold-ledger-lines-recompute", leg: "1") as the final action · legs: 1 = 0 phases + 1 coherence review
+```
+
+Note: `type = fix` is why research/design are absent from `Steps` — they are
+feature-only steps in the catalog (`research: type === "feature" && nonTrivial`,
+`design: type === "feature" && nonTrivial`, `packages/agentic-workflow/src/runner/unit-route.mjs`);
+the bundle's `Skipped:` reason strings are display-coarse ("trivial scope") and
+not evidence the scope frontmatter was ignored — `scope: small` was read (the
+`plan` step applies only on `nonTrivial` and it is present). The mechanism
+choice the issue routes to the owner enters the plan step's ask.
 
 ## Findings
 
@@ -225,10 +243,14 @@ Cut at plan (one line each, smallest first, with validators and
 - **E3** — 2026-12-04, `agentic-workflow ceremony tier classify` · exit 0 · tier `standard`, reason `empty-change` (fail closed upward), signals empty — verdict pasted in `## Risk tier`.
 - **E4** — 2026-12-04, `agentic-workflow elicitation check --bank …ELICITATION.md --spec docs/pre-spec/2026-12-04-819-fold-ledger-lines-recompute.md` · exit 0 · `ELICITATION CHECK PASS · 5 row(s) · 0 question(s) · fix`.
 - **E5** — 2026-12-04, `agentic-workflow batch-scheduler` · exit 0 · #819 shares the `general` lane, **serializes after #818**; `packages/agentic-workflow` surface unoccupied.
+- **E6** — 2026-12-04, `runner unit-route --triage 819` · exit 0 · block pasted verbatim above — steps `plan, implement, tests, evidence, review, docs`, budget `strong`; research/design skipped as feature-only steps for a fix unit (catalog rule, not scope downgrade).
 
 ## Next
 
-Run `runner unit-route --triage 819` and paste the block verbatim above.
+The execution hand-off is relay-seamed open: ask the owner — relay legs or
+inline `/execute-phase` — record the answer in `decisions.md`, then run the
+plan step. Relay packet path if relay:
+`.pi-web/relays/819-fold-ledger-lines-recompute/`.
 
 ## References
 
