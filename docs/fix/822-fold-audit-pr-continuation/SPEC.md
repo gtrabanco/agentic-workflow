@@ -76,7 +76,7 @@ The recommendation order is recorded: owner decision D2 (2026-12-04) keeps `/rev
 
 | Surface or consumer | Wiring this unit delivers | Status |
 |---------------------|--------------------------|--------|
-| `fold-findings` `→ Next:` (consumer route) | route rows citing `/audit-pr` on currency-granting branches | pending |
+| `fold-findings` `→ Next:` (consumer route) | route rows citing `/audit-pr` on currency-granting branches | delivered (be39f3104) |
 | `workflow-status` `next.alternatives` | repair-receipt signal → `/audit-pr` listed alongside `/review-change` | pending |
 
 ## Non-functional requirements
@@ -255,6 +255,10 @@ OPEN rows only, appended by `review-change` / `triage-issue`.
 - **D2** — 2026-12-04, risk tier verdict: standard (empty-change fail-closed upward).
 - **E6** — 2026-12-04, workspace census (git status over the five open sibling worktrees) · exit 0 — no lane collision with the pre-spec's declared surfaces.
 - **P1** — 2026-12-04, plan decided — owner D2 (review-first) and D3 (relay legs) recorded in decisions.md; tasks P1–P5 cut closes the plan step. BRIEF drafted alongside. Commit: this one.
+- **E7** — 2026-12-04, `bun test scripts/review-loop-discipline.test.mjs` at 4aad1e4a7 (red commit, P3 discipline applied to P1's prose via the sibling suite) — observed RED: `the all-FOLDED bullet also cites /audit-pr when the receipt grants currency (#822)` fails on the pre-fix skill prose.
+- **E8** — 2026-12-04, `bun test scripts/review-loop-discipline.test.mjs` at be39f3104 (P1 prose commit) — observed GREEN: section 16 pins hold (both continuations cited, D2 order, four currency rows, RE-REVIEW-REQUIRED row re-review-only).
+- **E9** — 2026-12-04, `rg -n "audit-pr" skills/fold-findings/SKILL.md` at be39f3104 — exit 0; now names the `→ Next:` all-FOLDED row (:413) and the four currency-granting closing-block rows (:439–:442) beside the pre-existing hits.
+- **E10** — 2026-12-04, `bun scripts/check-skill-context.mjs` and `bun scripts/test-obligation-tags.mjs` at be39f3104 — PASS (context budgets: 33 skills; obligation tags: 151 suites, 0 findings).
 
 ## Next
 
