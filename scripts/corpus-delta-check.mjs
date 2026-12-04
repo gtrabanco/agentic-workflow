@@ -35,7 +35,7 @@
  * same module the pin test and the repository's `findings-corpus` command use:
  * one reader, never a second copy of the grammar. Read-only; it writes nothing.
  *
- * usage: corpus-delta-check [--check] [--base <rev>] [--root <dir>] [--json]
+ * usage: corpus-delta-check [--check] [--base <rev>] [--root <dir>] [--remote <name>] [--json]
  *
  * stdout: the verdict block (or the JSON payload), then a typed refusal line per
  * finding. exit: 0 pass · 1 refused · 2 usage. `--base` names the push range's
@@ -63,13 +63,18 @@ const GIT_MAX_BUFFER = 64 * 1024 * 1024;
 const NAME_SHAPE = /^(\d{8})-(.+)-(persist|fold|review)-(\d+)\.json$/;
 const FULL_SHA = /^[0-9a-f]{40}$/;
 
-const USAGE = `usage: corpus-delta-check [--check] [--base <rev>] [--root <dir>] [--json]
+const USAGE = `usage: corpus-delta-check [--check] [--base <rev>] [--root <dir>] [--remote <name>] [--json]
 
   --check       verify the carrier against the tree (the only mode; kept for the
                 gate registry's uniform shape)
   --base <rev>  the push range's base — the interval the undeclared-change rule
                 covers (default: the carrier base's own commit)
   --root <dir>  the checkout to read (default: the working directory)
+  --remote <name>
+                the remote the push targets — accepted for the gate registry's
+                'pushBase' shape (runStepAsync appends it to every range-bound
+                step); the corpus pin is remote-agnostic, so the name is
+                parsed and unused
   --json        one JSON object instead of the verdict block
 
 stdout: the verdict block, then one "CORPUS DELTA REJECTION —" line per finding.
@@ -558,6 +563,12 @@ function parseArgs(argv) {
       const value = argv[++i];
       if (value === undefined) throw new UsageError("--root needs a directory");
       opts.root = path.resolve(value);
+    } else if (arg === "--remote") {
+      // The gate's pushBase shape (issue #546): the remote the push targets.
+      // The corpus pin is remote-agnostic — parsed for the registry's uniform
+      // shape, never read.
+      const value = argv[++i];
+      if (value === undefined) throw new UsageError("--remote needs a remote name");
     } else throw new UsageError(`unknown argument: ${arg}`);
   }
   return opts;
