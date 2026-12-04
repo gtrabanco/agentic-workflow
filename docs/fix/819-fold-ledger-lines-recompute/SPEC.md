@@ -125,7 +125,8 @@ Strictly additive: this unit removes no surface — it extends two existing
 postures (`repair-receipt`'s derive and `promise-coherence`'s sweep) to lines
 no current surface owns. Nothing can be removed: every existing fold line
 writer keeps its carrier; the change is the recomputation after the write.
-Verified at plan with `runner residual-classify --inventory --base <rev>`.
+Receipt: `runner residual-classify --inventory --base origin/main` →
+`residual-classify-inventory@1`, `rows: []` (2026-12-04, base `origin/main`).
 
 ## Non-goals
 
@@ -174,8 +175,55 @@ decided at triage; scope is not trivial so the tests step applies.
 
 ## Tasks
 
-Cut at plan (one line each, smallest first, with validators and
-`(Implements: …)` links).
+Dependency-topological, smallest within a ready set; one phase = one commit;
+red-first ordering per the repository's test rule (the suite lands alone before
+its implementation).
+
+- P1 — RED-first fixtures + suite: extend `scripts/promise-coherence.test.mjs` with the three field-data folds as fixture unit docs (a false count claim in an F-line rationale, an F-line reciting a validator whose recited output is wrong and whose row's bytes are untouched, an F-line citing a commit whose diff does not touch the finding's target) plus the clean fold cases; the suite arrives alone and fails on the unimplemented recompute — the recorded red run (a parse error is not a red run)
+  (validator: `bun test scripts/promise-coherence.test.mjs` exits 1 with assertion failures naming the new claim kinds)
+  (Implements: S1, S2, S3)
+  - Relevant files: scripts/promise-coherence.test.mjs, scripts/fixtures/promise-coherence/
+- P2 — GREEN implementation: the fold/obligation claim kinds in `packages/agentic-workflow/src/promise-coherence/index.mjs` — the `· fold <sha>` citation recomputed as commit-diff containment against the surface the folded finding names (S1), the recited validator re-run at the head against its recital (S2, following the existing allowlisted-validator path), count claims in fold lines re-derived (S2), and a claim that cannot be recomputed failing closed with a named reason code (S3) — every red fixture green
+  (validator: `bun test scripts/promise-coherence.test.mjs` exits 0)
+  (Implements: S1, S2, S3)
+  - Relevant files: packages/agentic-workflow/src/promise-coherence/index.mjs
+- P3 — Grammar owners + writer contract: the new claim kinds declared once in their owning references and nowhere else — `skills/execute-phase/references/FOLDING.md` (the fold-claim recompute declaration beside `sweep-declaration@1`, and the fold checklist's promise-coherence box naming the extended recompute), `skills/fold-findings/references/FOLD_PROCESS.md` + `skills/fold-findings/SKILL.md` (a fold broadcasts only claims the machine can recompute; an irrecomputable claim is recorded as an evidenced skip, never prose), and the `AGENTS.md` `normative-surfaces@1` row for any grammar block the change coins
+  (validator: `bun scripts/check-skill-context.mjs` exits 0)
+  (Implements: S1, S4)
+  - Relevant files: skills/execute-phase/references/FOLDING.md, skills/fold-findings/SKILL.md, skills/fold-findings/references/FOLD_PROCESS.md, AGENTS.md
+- P4 — Unit verification: the whole behavior works together — the package suites, the fixture suite, the touched packages' gate
+  (validator: `bun test packages/agentic-workflow` exits 0; `bun test scripts/promise-coherence.test.mjs` exits 0; `bun scripts/local-gate.mjs` exits 0)
+  (Implements: S1, S2, S3, S4)
+  - Relevant files: packages/agentic-workflow/src/promise-coherence/index.mjs
+- P5 — Release settle, after the PR exists
+  (validator: `runner roadmap-settle` exits 0)
+  (Implements: S1)
+  - Relevant files: docs/ROADMAP.md
+
+The higher S4 boundary rides every task by construction: the recompute reads
+the claims that name a commit, a count or a validator output — no other prose
+becomes machine-readable, and no second vocabulary copy exists (the new
+`reason` ids live once in the engine, their grammar statements once in the
+owning references of P3).
+
+### Planning evidence
+
+| id | claim | source | provenance | certainty |
+|---|---|---|---|---|
+| PE-001 | The three defect classes are mechanically recomputable: a `· fold <sha>` citation as commit-diff containment (S1), a recited validator through the engine's existing allowlisted-validator path (S2), a count by re-run of the existing sweep/fold counting (S2) | `packages/agentic-workflow/src/promise-coherence/index.mjs` (claim kinds + REASON_CODES + `validatorClaim` + `sweepClaims`), `skills/execute-phase/references/FOLDING.md` (the fold checklist already runs this pass) | repository | confirmed |
+| PE-002 | Adding claim kinds is a scoped engine+owning-reference change; the schema package's `SWEEP_CLAIM_KINDS` is the sweep *declaration's* const (unit 84) and is not the claim-kind set, so no schema-package surface change is owed | `packages/agentic-workflow-schema/src/vocabularies.ts:53-61`, `packages/agentic-workflow/src/promise-coherence/index.mjs:113-116` ("adding one is a SPEC change in the owning reference") | repository | confirmed |
+| PE-003 | The recompute needs no new gate: the fold checklist already runs `runner promise-coherence`, so the new kinds ride the existing gate invocation | `skills/execute-phase/references/FOLDING.md` checklist box "`runner promise-coherence` RUN → verdict PASS" | repository | confirmed |
+| PE-004 | Execution route: relay legs (one phase per leg, close-out in the last leg) | owner answer Q0 (decisions.md, 2026-12-04) | owner answer | confirmed |
+| PE-005 | Mechanism: the promise-coherence extension (option A), not the repair-receipt emit extension nor machine-claim rows | owner answer Q1 (decisions.md, 2026-12-04, after explanation) | owner answer | confirmed |
+
+### Obligations
+
+| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
+|---|---|---|---|---|---|---|---|---|
+| O1 | `skills/execute-phase/references/FOLDING.md` fold checklist (promise-coherence box) | a fold's claims reproduce at the head: a false F-line count, a wrong validator recital and a citation whose commit does not touch the finding's surface are all flagged | P2 | P2 | executor (leg 2) | `bun test scripts/promise-coherence.test.mjs` exits 0 | the three red fixtures green | planned |
+| O2 | S3 (issue 819 "refusal when it cannot be recomputed") | required failure state: a claim that cannot be recomputed fails closed with a named reason — never a silent pass | P2 | P2 | executor (leg 2) | the irrecomputable-claim fixture flagged with its reason code | fixture suite row + the printed reason in the observed output | planned |
+| O3 | repo verification baseline | previously-working behavior holds: every existing claim kind, fixture and package suite stays green | P4 | P4 | executor (leg 4) | `bun test packages/agentic-workflow` exits 0 | suite output | planned |
+| O4 | S4 + IR11 | no scope creep into general prose and no second copy of the new grammar: the recompute reads only commit/count/validator claims; the kinds are declared once (owning references) | P3 | P3 | executor (leg 3) | `bun scripts/check-skill-context.mjs` exits 0 | budget report + the single-declaration grep | planned |
 
 ## Triaged steps
 
@@ -244,13 +292,15 @@ choice the issue routes to the owner enters the plan step's ask.
 - **E4** — 2026-12-04, `agentic-workflow elicitation check --bank …ELICITATION.md --spec docs/pre-spec/2026-12-04-819-fold-ledger-lines-recompute.md` · exit 0 · `ELICITATION CHECK PASS · 5 row(s) · 0 question(s) · fix`.
 - **E5** — 2026-12-04, `agentic-workflow batch-scheduler` · exit 0 · #819 shares the `general` lane, **serializes after #818**; `packages/agentic-workflow` surface unoccupied.
 - **E6** — 2026-12-04, `runner unit-route --triage 819` · exit 0 · block pasted verbatim above — steps `plan, implement, tests, evidence, review, docs`, budget `strong`; research/design skipped as feature-only steps for a fix unit (catalog rule, not scope downgrade).
+- **E7** — 2026-12-04, owner asks `2db3276e…` + `2c489556…` · **Q0 → relay legs**; **Q1 → A (promise-coherence extension)** after an explanation round the owner requested — recorded in `decisions.md`.
+- **E8** — 2026-12-04, `runner residual-classify --inventory --base origin/main` · exit 0 · `rows: []` — the strictly-additive receipt, pasted in `## Retirements`.
+- **P1** — 2026-12-04 20:24, plan step cut: tasks P1–P5 with validators and links, planning evidence PE-001…005, obligations O1–O4, sources journaled — next: relay packet bootstrap, then leg 1 (P1).
 
 ## Next
 
-The execution hand-off is relay-seamed open: ask the owner — relay legs or
-inline `/execute-phase` — record the answer in `decisions.md`, then run the
-plan step. Relay packet path if relay:
-`.pi-web/relays/819-fold-ledger-lines-recompute/`.
+The plan is cut. Bootstrap the relay packet (charter → this SPEC, baton
+`State: Active`, owner already answered **relay legs**), validate `runner
+relay check`, then dispatch leg 1 (phase P1).
 
 ## References
 
