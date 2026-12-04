@@ -148,3 +148,28 @@ mechanized.*
     PR | next gate) plus a **design candidates** line (`idea` units and their
     `/unit-lane` next command) plus the `CRASH RECOVERY` sub-block, then
     the envelope. With `--json-only`, envelope only.
+19. **Repair-receipt continuation (merge-gate currency → `next.alternatives`).**
+    For a unit at the merge gate (`done` with its linked PR open), the sensor
+    observes the fold's `REPAIR-RECEIPT` marker (**content-free** — feature
+    38's A:7 invariant keeps every forge read on an explicit `--json` field
+    list that never requests `body`/`comment`, so no third-party text enters
+    the sensor): one head read (`pr view <N> --json headRefOid`), then one
+    forge search per currency route (`pr list --state open --search
+    "sha=<head> route=<route> open=0 in:comments" --json number`). The marker
+    is the closed-format single comment `fold-findings` posted, so the search
+    proves its attribute tokens sit in the PR's comments with the high-entropy
+    head SHA narrowing the match to a marker at *this* head. When such a
+    marker is proved, `/review-change` first — the recorded owner order D2
+    (`/review-change` stays the ceremony-preferable default) — and
+    `/audit-pr` the explicitly cited alternative join `next.alternatives`
+    (deduped; `recommended`, `tier`, `reason` and `candidate_count` are
+    unchanged), and one `workflow_observations` line names the PR, the route
+    and the fact. Any forge read failure degrades by name
+    (`unavailable-forge-*` codes in `detail.degradations`) and publishes
+    nothing; the sensor exits 0 all cases. **Presence semantics:** the search
+    proves a currency-granting marker *at the head*, not that it is the
+    newest marker in comment order — contradictory markers at one head are a
+    fold-path defect the merge gate's own re-derivation (`judgeRepair`,
+    `audit-pr`'s step 1) rejects; the signal publishes an advisory
+    alternative, never a verdict. `RE-REVIEW-REQUIRED` / `REPLAN-ROUTE` /
+    `PRODUCT-ROUTE` never join the alternatives.
