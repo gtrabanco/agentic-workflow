@@ -295,12 +295,24 @@ choice the issue routes to the owner enters the plan step's ask.
 - **E7** — 2026-12-04, owner asks `2db3276e…` + `2c489556…` · **Q0 → relay legs**; **Q1 → A (promise-coherence extension)** after an explanation round the owner requested — recorded in `decisions.md`.
 - **E8** — 2026-12-04, `runner residual-classify --inventory --base origin/main` · exit 0 · `rows: []` — the strictly-additive receipt, pasted in `## Retirements`.
 - **P1** — 2026-12-04 20:24, plan step cut: tasks P1–P5 with validators and links, planning evidence PE-001…005, obligations O1–O4, sources journaled — next: relay packet bootstrap, then leg 1 (P1).
+- **D1** — 2026-12-04 (leg 1, red fixtures): the fixture shapes the recompute answers, pinned before the implementation so leg P2 has a red contract to satisfy:
+  - A fold citation is recomputable only with a named target: the F-line citation carries the shape `fold `<sha>`` plus the target slot `in `<repo-relative path>`` — mirroring the sweep declaration's `→ expected <n> in <glob>` anchor. The commit-diff containment recompute (`git diff-tree --no-commit-id --name-only -r <sha>`) answers *this commit's diff contains the cited target's change* (S1). The writer contract change this implies is P3's, and it is exactly what the recompute demands (the field-data F lines cited commits whose target surface the machine could not otherwise derive).
+  - A citation with no sha (`= no `· fold <commit>` citation on the line) produces no claim — the regression-scope boundary (`the claim kinds, not prose, decide`). A citation with no target slot cannot be recomputed: it fails closed (S3), never passes on prose.
+  - Recitals and counts on a fold line ride the existing `validator` machinery (the existing allowlisted-validator/reader path, the first-recognized-expectation-after-the-command binding), extended to the fold family's `= <N>` / `→ <N>` spelling beside the existing `matches <N>` / `exits <N>` (S2). Their failure reason stays `validator-mismatch`; the claim carries no new kind.
+  - The closed vocabularies grow by one citation kind (`fold`) and two fail-closed codes: `fold-mismatch` (the diff does not contain the target's change) and `fold-unrecomputable` (the cited commit cannot be recomputed — no history reads it). Declared once: `CLAIM_KINDS` / `REASON_CODES` in the engine are the machine home; the grammar statements land once with P3 in the owning references.
+  - Fixtures commit real corpus bytes (`fold-claims-corpus.md`) and a scratch-committer harness, so the commit-diff containment is provable at any head without citing objects outside the fixture's own scratch history.
+- **E9** — 2026-12-04 (leg 1), `bun test scripts/promise-coherence.test.mjs` · **exit 1 — the recorded red run** (the implementation branch: fixtures + suite alone, engine untouched, at `0a91667a1`) · 37 pass / 7 fail, the node fallback identical (`node --test` · 37 pass / 7 fail); every failure is an assertion failure naming the new contract (the `fold` citation kind missing from `CLAIM_KINDS`, `fold-mismatch` / `fold-unrecomputable` unset, the F-line claims absent — `BLOCKED: no-claims` on each fixture doc), no parse errors in the red run. Fixture docs: `scripts/fixtures/promise-coherence/fold-recital-unit-doc.md` (F17), `fold-count-unit-doc.md` (F13), `fold-citation-unit-doc.md` (F18, template + scratch), `fold-clean-unit-doc.md` (the clean fold baseline), `fold-claims-corpus.md` (the counted surface). Suite-side checks beside the phase: obligation tags PASS (151 suites / 0 findings), structural sibling pins PASS (8/8); `scripts/red-first.test.mjs` carries one pre-existing timeout under the 5 s bun default (also red on the stashed clean tree — not this suite's red).
 
 ## Next
 
-The plan is cut. Bootstrap the relay packet (charter → this SPEC, baton
-`State: Active`, owner already answered **relay legs**), validate `runner
-relay check`, then dispatch leg 1 (phase P1).
+Phase P1 is closed red-first: fixtures + suite live at `0a91667a1`, the red
+run is recorded as E9, and the fixture grammar contract the recompute must
+satisfy is D1. Next leg dispatches **P2** — the green implementation: the
+`fold` citation kind and the F-line recital recompute in
+`packages/agentic-workflow/src/promise-coherence/index.mjs` must answer
+exactly the shapes the fixtures pin (every red fixture green,
+`bun test scripts/promise-coherence.test.mjs` exits 0), with the existing
+claim kinds and fixtures staying green (O3's boundary).
 
 ## References
 
