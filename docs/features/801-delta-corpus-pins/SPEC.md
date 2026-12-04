@@ -314,6 +314,8 @@ OPEN rows only: a row a review persisted as fix-now work and no fold has closed 
 
 swept: /position among the sorted delta filenames/ → expected 0 in .agentic-workflow/corpus-deltas/**
 
+- **E22** — 2026-12-04 (fold), `runner dimension-regression --base 9ca159af7f3caacfdafb1e46712d03e3a50161b0` · exit 0 · `base | 9ca159a · 22 dimensions · head | 22 dimensions · changed review surfaces 1 (docs/workflow/GATE_INVENTORY.md, this unit's own row) · verdict | clean` — the review-surface edit this unit's gate inventory row made re-verifies with no dimension drift.
+
 ## Next
 
 P1–P9 are landed and the whole-unit gate is green; **P10 (release settle: roadmap row 801 → `done · [#PR]` through `runner roadmap rowUpsert`, else the `runner roadmap-settle` verdict) is owed once the PR exists**, then the relay's coherence review over the combined diff. The carrier's own `README.md` documents the per-event rule every later unit follows: declare a delta, never edit the pin test.
