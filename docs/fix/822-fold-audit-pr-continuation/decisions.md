@@ -10,4 +10,11 @@ Q1 | 2026-12-04 | open-question | When the fold's receipt branch grants merge cu
 Q2 | 2026-12-04 | open-question | Relay legs or inline /execute-phase for the unit's execution phases? | the hand-off cannot be printed until the owner chooses the seam; pi-web is present and the router printed relay: bootstrap-needed | packages/agentic-workflow/src/runner/sensors/… relay check; unit-lane SKILL §Step 4 (relay: bootstrap-needed never hands off inline on its own) | <option A — Relay legs: fresh-context legs, one phase per leg, coherence review replaces the lane's inline pre-PR review> \| <option B — inline /execute-phase 822-fold-audit-pr-continuation P<k>> | unit-lane
 ```
 
-Closed decisions (appended after the ask; never re-asked): none yet — the ask runs at the end of this turn.
+Closed decisions (newest last):
+
+```text
+open-questions@1
+id | date | type | question | blocks | search-receipt | options | route
+D2 | 2026-12-04 | decision | Q1 — which recommendation order when currency is granted? | — | owner answer (selection "review-first", 2026-12-04) | /review-change stays first (ceremony-preferable default is kept); /audit-pr is added as an explicitly cited alternative, never ahead of it | unit-lane
+D3 | 2026-12-04 | decision | Q2 — Relay legs or inline /execute-phase? | — | owner answer (selection "relay-legs", 2026-12-04) | Relay legs — the packet is bootstrapped this turn and leg 1 is dispatched as the agenda's final action; on "relay" the baton's State goes Active first | unit-lane
+```

@@ -56,7 +56,7 @@ research.md | kept
 **S2 — workflow-status presents the audit-pr continuation when a current repair receipt sits at the PR head.**
 > `workflow-status`, when it can observe a current repair receipt on the PR head, lists `/audit-pr` as an alternative alongside `/review-change` in `next.alternatives`.
 
-The recommendation order of the two continuations is the design step's open owner question (#698 S9 made re-review the deliberate default for `RE-REVIEW-OPTIONAL`): co-equal citation or cost-beneficio-first is decided there, never inferred.
+The recommendation order is recorded: owner decision D2 (2026-12-04) keeps `/review-change` first and adds `/audit-pr` as a cited alternative — the issue's "cost-beneficio default" wording is superseded by that recorded answer.
 
 ## Impact
 
@@ -122,7 +122,23 @@ Phase test discipline: any new workflow-status signal workload ships its suite r
 
 ## Tasks
 
-P1…Pn per the triage block; cut at the plan step. Final task is verification. The release-settle task lands with the PR (fix unit: `runner roadmap fixrow`).
+Order is dependency-topological: skill prose first, then the sensor surface it cites, then the suites that pin both, then the unit's own verification and release settle.
+
+- P1 — Skill prose: add the currency-grant branch rows to `fold-findings`' closing-block decision table and `→ Next:` block — `/review-change` first (D2), `/audit-pr` cited as the alternative, explicitly named; leave the `RE-REVIEW-REQUIRED` / `REPLAN-ROUTE` / `PRODUCT-ROUTE` rows exactly as they are (validator: `rg -n "audit-pr" skills/fold-findings/SKILL.md` names the branch table and the `→ Next:` rows; `bun test scripts/review-loop-discipline.test.mjs` passes)
+  (Implements: S1)
+  - Relevant files: skills/fold-findings/SKILL.md
+- P2 — Sensor signal: teach `workflow-status` to read the newest repair receipt at the PR head and emit `/audit-pr` in `next.alternatives` alongside `/review-change`; no schema change (`next.alternatives` exists at the schema package); degrade, never crash, when the forge read fails (validator: the sensor suites in `packages/agentic-workflow/test/` covering `workflow-status-review-due` and `workflow-status-sensor` pass; the strict envelope parser accepts the output)
+  (Implements: S2)
+  - Relevant files: packages/agentic-workflow/src/runner/sensors/workflow-status.mjs, packages/agentic-workflow/test/workflow-status-review-due.test.mjs
+- P3 — Red-first suite + docs currency: the sensor signal's own suite lands in its red commit (observed failing) before the surface edits it judges; then update the touched references — `skills/workflow-status/references/SENSOR_SIGNALS.md`, `skills/workflow-status/references/ENVELOPE_FIELDS.md`, `skills/fold-findings/references/FOLD_POLICY.md` — so the docs ship in the same PR (validator: `bun test scripts/workflow-status-sensor.test.mjs` red-then-green is recorded in the unit doc's `## Log` as `E` lines; `bun scripts/check-skill-context.mjs` passes)
+  (Implements: S1, S2)
+  - Relevant files: skills/workflow-status/references/SENSOR_SIGNALS.md, skills/workflow-status/references/ENVELOPE_FIELDS.md, skills/fold-findings/references/FOLD_POLICY.md, scripts/workflow-status-sensor.test.mjs
+- P4 — Verification: run the issue's original detection greps as the fix's proof (`rg -n "audit-pr" skills/fold-findings/SKILL.md` now names the branch table and the `→ Next:` rows; the sensor emits the `/audit-pr` alternative), paste the results into the unit doc's `## Log` as `E` lines (validator: `bun scripts/local-gate.mjs` exits 0)
+  (Implements: S1, S2)
+  - Relevant files: docs/fix/822-fold-audit-pr-continuation/SPEC.md
+- P5 — Release settle: after the PR opens against `main` with `Closes #822`, settle the roadmap row via the crate's writer (`runner roadmap fixrow`, status `done · [#822](<pr-url>)`, every other cell preserved) (validator: `runner roadmap-settle` exits 0)
+  (Implements: S1, S2)
+  - Relevant files: docs/ROADMAP.md
 
 ## Triaged steps
 
@@ -237,10 +253,12 @@ OPEN rows only, appended by `review-change` / `triage-issue`.
 - **E5** — 2026-12-04, `rg -n "alternatives" packages/agentic-workflow-schema/src/index.ts` · exit 0 — `next.alternatives` exists (string[], :177; validated :453; allowed :675).
 - **D1** — 2026-12-04, memory probe degraded (session-ambiguity · doctor-error) — recorded, work continues.
 - **D2** — 2026-12-04, risk tier verdict: standard (empty-change fail-closed upward).
+- **E6** — 2026-12-04, workspace census (git status over the five open sibling worktrees) · exit 0 — no lane collision with the pre-spec's declared surfaces.
+- **P1** — 2026-12-04, plan decided — owner D2 (review-first) and D3 (relay legs) recorded in decisions.md; tasks P1–P5 cut closes the plan step. BRIEF drafted alongside. Commit: this one.
 
 ## Next
 
-Plan ask (Q1 recommendation order) → task cut → execution hand-off.
+Relay leg 1 (P1 — the fold's skill prose) from packet `.pi-web/relays/822-fold-audit-pr-continuation/`.
 
 ## References
 
