@@ -578,3 +578,91 @@ describe("S3 bounded provider requests (issue #718)", () => {
     }
   });
 });
+
+// ── Keyword-only paths (issue #816) ──────────────────────────────────────
+
+describe("keyword-only paths (issue #816)", () => {
+  let kwRoot;
+
+  function git2(args) {
+    return execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", ...args], { cwd: kwRoot, encoding: "utf8" });
+  }
+
+  /** A keyword-only fixture: a normal file plus the shipped-default journal. */
+  before(async () => {
+    kwRoot = mkdtempSync(join(tmpdir(), "doc-keyword-only-"));
+    git2(["init", "-q"]);
+    mkdirSync(join(kwRoot, "docs"), { recursive: true });
+    writeFileSync(join(kwRoot, "a.md"), "# Alpha\nalpha body brief\n\n## Alpha two\nmore brief notes\n");
+    writeFileSync(join(kwRoot, "docs", "LOGS.md"), "# Session log\n\n- brief entry one\n\n- brief entry two\n");
+    git2(["add", "-A"]);
+    git2(["commit", "-qm", "fixture"]);
+    await syncIndex(kwRoot);
+  });
+
+  after(() => {
+    if (kwRoot && existsSync(kwRoot)) rmSync(kwRoot, { recursive: true, force: true });
+  });
+
+  it("the shipped default embeds everything except the journal, and reports pending 0", async () => {
+    const e = mockEmbedder("mock-816");
+    const r = await embedPendingChunks(kwRoot, e);
+    strictEqual(r.model, "mock-816");
+    ok(r.embedded >= 2, `embedded=${r.embedded}`);
+
+    const { db } = await openDatabase(storePath(kwRoot));
+    const kwChunks = db.prepare("select body, embedding from chunks where path like 'docs/LOGS.md'").all();
+    ok(kwChunks.length >= 2, `journal chunks=${kwChunks.length}`);
+    for (const row of kwChunks) {
+      strictEqual(row.embedding, null, "a keyword-only chunk is never sent to the provider");
+    }
+    const others = db.prepare("select embedding from chunks where path not like 'docs/LOGS.md'").all();
+    ok(others.length >= 2);
+    for (const row of others) ok(row.embedding !== null, "non-keyword-only chunks were embedded");
+
+    const { resolveKeywordOnly, storeStatsOn } = await import("../src/doc/embeddings.mjs");
+    const { loadConfig } = await import("../src/doc/config.mjs");
+    const resolved = resolveKeywordOnly(loadConfig(kwRoot).index.keyword_only);
+    deepStrictEqual(resolved, ["docs/LOGS.md"], "absent config resolves to the shipped default");
+    const filtered = storeStatsOn(db, null, resolved);
+    strictEqual(filtered.pending, 0, "the journal is never pending");
+    // the raw count without the filter proves the predicate does real work here
+    ok(storeStatsOn(db).pending === kwChunks.length + 0 && storeStatsOn(db).pending > 0, "the journal's chunks stay in the corpus");
+    db.close();
+  });
+
+  it("the journal stays keyword-findable through FTS (the corpus keeps it)", async () => {
+    const { queryIndex } = await import("../src/doc/query.mjs");
+    const e = mockEmbedder("mock-816");
+    const envelope = await queryIndex(kwRoot, "brief", {}, { embedder: e });
+    deepStrictEqual(envelope.degradations, [], "auto-mode resolves hybrid — keyword-only paths are not pending");
+    ok(envelope.results.some((row) => row.path === join("docs", "LOGS.md").replaceAll("\\", "/")), "the keyword-only chunk answers keyword rows");
+  });
+
+  it("an explicit list hands the bill back and narrows by prefix", async () => {
+    const tmp = mkdtempSync(join(tmpdir(), "doc-keyword-only-list-"));
+    try {
+      execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", "init", "-q"], { cwd: tmp, encoding: "utf8" });
+      mkdirSync(join(tmp, "docs", "x"), { recursive: true });
+      writeFileSync(join(tmp, "b.md"), "# Beta\nbeta brief body\n");
+      writeFileSync(join(tmp, "docs", "LOGS.md"), "# Log\n- log line\n");
+      writeFileSync(join(tmp, "docs", "x", "c.md"), "# Gamma\ngamma brief body\n");
+      execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", "add", "-A"], { cwd: tmp, encoding: "utf8" });
+      execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", "commit", "-qm", "fixture"], { cwd: tmp, encoding: "utf8" });
+      mkdirSync(join(tmp, ".agentic-workflow"));
+      writeFileSync(join(tmp, ".agentic-workflow", "index.json"), JSON.stringify({ version: 1, index: { keyword_only: ["docs/"] } }));
+      await syncIndex(tmp);
+      const e = mockEmbedder("mock-816-list");
+      const r = await embedPendingChunks(tmp, e);
+      const { db } = await openDatabase(storePath(tmp));
+      const underDocs = db.prepare("select count(*) as n from chunks where path like 'docs/%' and embedding is not null").get().n;
+      const inside = db.prepare("select count(*) as n from chunks where path like 'b.md%' and embedding is not null").get().n;
+      db.close();
+      strictEqual(underDocs, 0, "docs/ prefix chunks stay out of the provider bill");
+      ok(inside >= 1, `b.md embedded (${inside})`);
+      ok(r.embedded >= 1);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+});
