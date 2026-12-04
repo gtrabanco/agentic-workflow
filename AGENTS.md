@@ -456,7 +456,7 @@ absent — check availability once per session with
 The `rg`-first *search feature* stays #269's; this rule owns the tool choice only.
 Retrieval routes by content type (issue #816): prose questions — paraphrases,
 "what do the docs say" — go to the doc index (`doc --query`, hybrid-resolved;
-S1's keyword-only paths stay keyword-searchable inside it), exact strings and
+the keyword-only paths stay keyword-searchable inside it), exact strings and
 regex to `rg`, symbols to the LSP; the index answers relevance, never truth.
 
 **Every CLI reports through the feedback channel.** A command that can take
