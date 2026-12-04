@@ -1,5 +1,6 @@
 ---
 "@gtrabanco/agentic-workflow": minor
+"@gtrabanco/pi-agentic-workflow": minor
 ---
 
 feat(816): per-path keyword-only embedding degradation for the doc index

@@ -455,11 +455,9 @@ absent — check availability once per session with
 `node scripts/setup-env.mjs --check` (`docs/workflow/SETUP.md`), never assume it.
 The `rg`-first *search feature* stays #269's; this rule owns the tool choice only.
 Retrieval routes by content type (issue #816): prose questions — paraphrases,
-"what do the docs say about" — go to the doc index (`doc --query`, hybrid-resolved;
-S1's keyword-only paths stay keyword-searchable inside it); exact strings and
-regex over code or config go to `rg`; symbols stay with the LSP. The index
-answers relevance, never truth: confirm a cited claim by reading the section it
-names.
+"what do the docs say" — go to the doc index (`doc --query`, hybrid-resolved;
+S1's keyword-only paths stay keyword-searchable inside it), exact strings and
+regex to `rg`, symbols to the LSP; the index answers relevance, never truth.
 
 **Every CLI reports through the feedback channel.** A command that can take
 noticeable time says so — start, what it is doing, and how long it took — through
