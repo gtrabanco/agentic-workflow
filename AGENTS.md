@@ -669,6 +669,10 @@ journal-driver-contract | packages/agentic-workflow/README.md | block:journal-dr
 turn-contract-fields | skills/orchestration-envelope/references/TURN_CONTRACT.md | block:hand-off-fields@1 | envelope-field:next | yes
 turn-contract-transitions | skills/orchestration-envelope/references/TURN_CONTRACT.md | block:hand-off-transitions@1 | workflow-intent | no
 turn-contract-receipt | skills/orchestration-envelope/references/TURN_CONTRACT.md | block:turn-contract-receipt@1 | n/a | no
+feature-59 next-continuation | skills/orchestration-envelope/references/TURN_CONTRACT.md | block:hand-off-fields@1 | envelope-field:next | yes
+machine-region-verdict-vocabulary | packages/agentic-workflow-schema/src/machine-region-retirement.ts | schema-export:MACHINE_REGION_VERDICTS | machine-region-verdict | no
+machine-region-reason-vocabulary | packages/agentic-workflow-schema/src/machine-region-retirement.ts | schema-export:MACHINE_REGION_REASONS | machine-region-reason | no
+machine-region-consumer-class-vocabulary | packages/agentic-workflow-schema/src/machine-region-retirement.ts | schema-export:MACHINE_REGION_CONSUMER_CLASSES | machine-region-consumer-class | no
 open-questions-block | skills/orchestration-envelope/references/TURN_CONTRACT.md | block:open-questions@1 | continuation-refusal-type | no
 needs-input-route-vocabulary | packages/agentic-workflow-schema/src/vocabularies.ts | schema-export:NEEDS_INPUT_ROUTES | needs-input-route | no
 substrate-class-vocabulary | packages/agentic-workflow-schema/src/vocabularies.ts | schema-export:SUBSTRATE_CLASSES | substrate-class | no
