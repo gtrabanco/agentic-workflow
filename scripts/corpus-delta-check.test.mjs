@@ -475,10 +475,14 @@ test("check: the real tree passes at HEAD and its carrier is the declared one", 
   const carrier = readCarrier(ROOT);
   assert.deepEqual(carrier.failures, [], "the committed carrier validates");
   assert.equal(carrier.base.contract, CORPUS_DELTA_CONTRACT);
-  const measured = measureAt(ROOT, carrier.base.sha, "HEAD");
-  assert.deepEqual(expectationFrom(carrier.base.counts, carrier.deltas), measured.now, "base + Σ deltas equals the measurement");
-  const verdict = run(ROOT, ["--check", "--base", carrier.base.sha]);
-  assert.equal(verdict.status, 0, verdict.stdout + verdict.stderr);
+  // One check, one scan: the assertion reads the check's own measurement instead
+  // of re-deriving it through a second subprocess, so a green tree cannot die on
+  // the clock (the case measured 5011-5020ms against bun's 5s default before).
+  const result = checkCorpusDeltas({ root: ROOT, base: carrier.base.sha });
+  assert.deepEqual(result.failures, [], "the real tree verifies: every delta reproduces and the sum matches");
+  assert.deepEqual(result.counts.expectations, expectationFrom(carrier.base.counts, carrier.deltas), "base + Σ deltas is the expectation the check derives");
+  assert.deepEqual(result.counts.expectations, result.counts.measured, "base + Σ deltas equals the measurement");
+  assert.equal(result.ok, true, "the check's own verdict, not a re-implementation of it");
 });
 
 function run(root, args) {
