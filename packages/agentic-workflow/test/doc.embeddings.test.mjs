@@ -12,7 +12,7 @@
 
 import { describe, it, before, after } from "node:test";
 import { strictEqual, deepStrictEqual, ok, throws, rejects } from "node:assert";
-import { mkdtempSync, rmSync, existsSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, rmSync, existsSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
@@ -594,7 +594,7 @@ describe("keyword-only paths (issue #816)", () => {
     git2(["init", "-q"]);
     mkdirSync(join(kwRoot, "docs"), { recursive: true });
     writeFileSync(join(kwRoot, "a.md"), "# Alpha\nalpha body brief\n\n## Alpha two\nmore brief notes\n");
-    writeFileSync(join(kwRoot, "docs", "LOGS.md"), "# Session log\n\n- brief entry one\n\n- brief entry two\n");
+    writeFileSync(join(kwRoot, "docs", "LOGS.md"), "# Session log\n\n- brief entry one\n\n## Entry two\n\n- brief entry two\n");
     git2(["add", "-A"]);
     git2(["commit", "-qm", "fixture"]);
     await syncIndex(kwRoot);

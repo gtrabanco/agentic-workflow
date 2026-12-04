@@ -45,8 +45,24 @@ The embed pass' pending scan and the store-stats pending count are one predicate
 (the SQL fragment + its own parameter list), owned by `embeddings.mjs`; neither
 the sync envelope nor auto-mode re-derives it in a second copy.
 
+## D7 — Every reported pending count is the billable count (unit-only)
+
+A pending number reported to an operator — the sync envelope, `--status` (which
+`/aw-index` sizes its spawn cap from), the embed pass' own scan — answers
+"what would the next sync spend the provider on" (`AC4`/`AC5`): it runs through
+`pendingWhere` with the project's resolved list, so keyword-only churn never
+re-enters it. `embedded` and `foreign` stay unfiltered (D3: vectors exist or
+they do not; a stored vector's value never depends on the list). `doc
+--status` therefore fails closed on an unreadable `index.json` (the same named
+usage error the loader throws) instead of guessing the list — an under-reported
+pending hides spend, an error does not. The resolveAuto-mode probe reads
+`embedded`/`model`, not pending, so auto-mode resolution is untouched by the
+list (pinned by the hybrid suite).
+
 ```text
 path-protection-records@1
 justification | .worktrees/feat-816-doc-index-keyword-only/packages/agentic-workflow/test/doc.store.test.mjs | P2 | 2026-12-04 | execute-phase | the unit's own test task: keyword-only config validation cases land here (red-first commit) and P7 re-runs the suite
 justification | .worktrees/feat-816-doc-index-keyword-only/packages/agentic-workflow/test/doc.embeddings.test.mjs | P3 | 2026-12-04 | execute-phase | the unit's own test task: the embed-skip, pending-agreement and FTS-access cases land here (red-first commit)
+justification | .worktrees/feat-816-doc-index-keyword-only/packages/agentic-workflow/test/doc.embeddings.test.mjs | P4 | 2026-12-05 | execute-phase | fixture completion, not an assertion edit: the keyword-only fixture crashed on a missing `mkdirSync` import, and its journal body produced 1 chunk where the assertions require the journal to carry chunks (≥2); added the import and a second ATX section to the journal body — every assertion unchanged
+justification | .worktrees/feat-816-doc-index-keyword-only/packages/agentic-workflow/test/doc.query.test.mjs | P4 | 2026-12-05 | execute-phase | superseded contract update, never a weaken: the `--status` pending assertion pinned issue #718's every-chunk-is-pending semantics; unit 816 supersedes the pending surface to the billable count (AC4/AC5, D7), so the row now asserts pending equals the chunk total minus the journal's chunks — the journal's count queried from the store, the strictEqual itself unchanged in strength
 ```

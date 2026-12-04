@@ -22,6 +22,7 @@ import { parseDocArgs } from "../src/doc/grammar.mjs";
 import { queryIndex, parseLogEntry } from "../src/doc/query.mjs";
 import { syncIndex, storeStats, ensureFresh } from "../src/doc/sync.mjs";
 import { storePath, storePresent } from "../src/doc/store.mjs";
+import { openDatabase } from "../src/doc/sqlite.mjs";
 import { validateEnvelope } from "../src/doc/envelope.mjs";
 
 const BIN = join(dirname(fileURLToPath(import.meta.url)), "..", "bin", "agentic-workflow.mjs");
@@ -277,13 +278,20 @@ describe("doc CLI — query/status/rebuild end-to-end", () => {
 // ── The store's pending count on --status (issue #718 S4) ─────────────────
 
 describe("doc status reports the pending chunk count (issue #718 S4)", () => {
-  it("--status --json-only answers the pending count the /aw-index cap derives from", () => {
+  it("--status --json-only answers the pending count the /aw-index cap derives from", async () => {
     const r = spawnSync(process.execPath, [BIN, "doc", "--status", "--json-only"], { cwd: root, encoding: "utf8" });
     strictEqual(r.status, 0, `stderr: ${r.stderr}`);
     const env = JSON.parse(r.stdout);
     strictEqual(typeof env.store.pending, "number", "pending is a number, never absent or invented");
-    // The fixture synced without a provider: every chunk is unembedded.
-    strictEqual(env.store.pending, env.store.chunks);
+    // Billable pending (issue #816): the count the next sync can actually spend
+    // the provider on — the shipped keyword-only default keeps `docs/LOGS.md`
+    // out of it, so the journal's own churn never re-enters a pending count —
+    // and everything else (this fixture synced without a provider) stays
+    // pending.
+    const { db } = await openDatabase(storePath(root));
+    const kw = db.prepare("select count(*) as n from chunks where path like 'docs/LOGS.md'").get().n;
+    db.close();
+    strictEqual(env.store.pending, env.store.chunks - kw);
     ok(env.store.pending > 0);
   });
 

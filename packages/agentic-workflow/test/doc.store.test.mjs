@@ -569,7 +569,7 @@ describe("doc config — keyword-only paths (issue #816)", () => {
   }
 
   it("null and absent resolve to the shipped default — the session journal never embeds", () => {
-    for (const body of [{ version: 1 }, undefined]) {
+    for (const body of [{ version: 1 }, { version: 1, index: { keyword_only: null } }]) {
       const tmp = withConfig(body);
       try {
         deepStrictEqual(loadConfig(tmp).index.keyword_only, ["docs/LOGS.md"], "the shipped default carries the journal");
