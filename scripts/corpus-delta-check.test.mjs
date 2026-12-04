@@ -427,6 +427,19 @@ test("contract: a binary file dropped in the carrier is refused, never read", ()
   assert.match(carrier.failures.join("\n"), /20261203-801-fixture-persist-1\.json/);
 });
 
+test("contract: the gate's pushBase shape parses — the hook passes --root, --base and --remote to a range-bound step", () => {
+  // The pre-push hook hands every `pushBase: true` step the same three flags
+  // (runStepAsync appends `--root <root> --base <rev> --remote <name>`), so the
+  // corpus step parses the shape its registry row declares or the push gate
+  // fails on a usage error instead of the pin.
+  const root = fixture();
+  const base = git(root, ["rev-parse", "HEAD"]);
+  const run = spawnSync(process.execPath, [script, "--check", "--root", root, "--base", base, "--remote", "origin"], {
+    encoding: "utf8",
+  });
+  assert.notEqual(run.status, 2, `the pushBase shape is a usage error: ${run.stderr}`);
+});
+
 test("check: a declared delta that the tree confirms passes, and the same tree without it fails", () => {
   const root = fixture();
   const before = git(root, ["rev-parse", "HEAD"]);
