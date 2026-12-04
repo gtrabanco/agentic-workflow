@@ -134,9 +134,26 @@ computed add-only inventory is the diff itself; `runner residual-classify
 
 ## Risk tier
 
-<!-- risk-tier-verdict@1 — paste the computed verdict and the passive-record row when the change lands; a tier written from memory is not a tier -->
+Computed by `agentic-workflow ceremony tier classify` on 2026-12-05 (the branch's
+own diff; the SPEC's earlier `standard` guess is superseded by the computed
+verdict — never written from memory):
 
-**Tier** — `standard` (config surface + embed-pass behavior; executable change, quiet failure mode needs a suite) · **Task Size** — understood · contained risk (predicate is additive, fail-closed validation mirrors excludes) · resumable-from-diff.
+```text
+risk-tier-verdict@1
+tier: high — 2 path(s) touch a named high-risk surface: destructive
+  (packages/agentic-workflow/test/doc.embeddings.test.mjs · ../src/doc/embeddings.mjs · module-level)
+task_size: understood · contained_risk: named · resumable_from_diff: true
+ceremony: unit-doc + review-change — verification: review-change
+signals:
+  - path: packages/agentic-workflow/test/doc.embeddings.test.mjs
+    signal: destructive
+paths (at classification): docs/features/816-doc-index-keyword-only/{SPEC.md,decisions.md},
+  packages/agentic-workflow/src/doc/config.mjs,
+  packages/agentic-workflow/test/doc.{embeddings,store}.test.mjs
+```
+
+The full review pass is owed at close (`review-change`), per the verdict's
+verification surface.
 
 ## Future
 
@@ -245,16 +262,29 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **E3** — 2026-12-04, red run · `bun test packages/agentic-workflow/test/doc.store.test.mjs` · exit 1 · 39 pass, 2 fail (the keyword-only config cases fail on the absent key — red as designed).
 - **E4** — 2026-12-04, red run · `bun test packages/agentic-workflow/test/doc.embeddings.test.mjs` · exit 1 · 28 pass, 3 fail (the embed-skip, FTS-access and explicit-list cases fail on the missing predicate — red as designed).
 - **P2/P3** — 2026-12-04, red tests first landing · commit d364e2d19 (`test(doc): keyword-only paths — config validation, embed skip and FTS access asserted before implementation`).
-- **P4 (partial)** — 2026-12-04, `config.mjs` implementation landed: `DEFAULT_KEYWORD_ONLY` export, `validateStringArrayField` shared with excludes (byte-identical refusal messages), `index.keyword_only` merged in `validateIndexConfigObject`/`loadConfig` (null ⇒ default; explicit array replaces; `[]` disables). **Not yet done: the pending predicate in `embeddings.mjs` (`resolveKeywordOnly`, the `storeStatsOn(db, model, keywordOnly)` third parameter, the pending-scan `where` clause) — the embeddings suite stays red until it lands.**
+- **P4 (partial)** — 2026-12-04, `config.mjs` implementation landed: `DEFAULT_KEYWORD_ONLY` export, `validateStringArrayField` shared with excludes (byte-identical refusal messages), `index.keyword_only` merged in `validateIndexConfigObject`/`loadConfig` (null ⇒ default; explicit array replaces; `[]` disables). **Not yet done: the pending predicate in `embeddings.mjs` — the embeddings suite stayed red (diagnosed environment-green again in E6).**
+- **P4** — 2026-12-05, predicate completed and committed · commit e713e8663: `resolveKeywordOnly` + `pendingWhere` exported from `embeddings.mjs`, the pending scan filtered, `storeStatsOn` third parameter, `embeddingStats`/`storeValue` resolve the config and read the billable count; the blocked `doc.store.test.mjs` edit applied and the `doc.query` contract update justified. Phases P5, P6, P7 remain.
 - **D6** — 2026-12-04, session interrupted by owner decision · state frozen at this commit; resume from `## Next`.
+- **D7** — 2026-12-05, unit decision · every reported pending count is the billable count (`pendingWhere` + resolved list at every read site; `embedded`/`foreign` unfiltered; `--status` fails closed on unreadable config) → `decisions.md` D7.
+- **E5** — 2026-12-05, `bun test doc.store + doc.embeddings + doc.hybrid` · exit 1 → 0 · the committed red cases went green with the predicate implementation; three keyword-only cases additionally exposed a fixture defect (missing `mkdirSync` import; single-section journal body) — fixture completed, assertions unchanged (justification in `decisions.md`).
+- **E6** — 2026-12-05, pre-existing reds diagnosed · the six `doc.hybrid` failures reproduce on the committed state and vanish with the four `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` variables stripped — environment-caused (a real-sync session exports the provider), not code. Recorded in `## Next`'s operational note.
+- **E7** — 2026-12-05, `bun test doc.query + doc.embed-lease + doc.store + doc.embeddings + doc.hybrid` (env stripped) · exit 0 · 135 pass, 0 fail — the `doc.query` `--status` pending row updated to the superseded billable-pending contract (justification in `decisions.md`).
+- **E8** — 2026-12-05, `test-impact --base main` · exit 0 · verdict `targeted` (tier rg), suites `doc.embed-lease` + `doc.embeddings` from path+symbol (`pendingWhere`, `resolveKeywordOnly`, `storeStatsOn`); `doc.query`/`doc.hybrid` covered by the unit's own issue suite and the changed consumer `query.mjs`.
+- **G1** — 2026-12-05, `agentic-workflow diff-guard --base main --unit 816-doc-index-keyword-only` · exit 1 · **BREACH**: Lines 604 > 400 · Files 9 > 8. **Exception recorded, not shrunk**: the diff is task-bounded by the unit's two proposals (the unit doc and decisions carry 332 of the 604 lines); the additions are the tests-first commit plus the predicate implementation, none of which can honestly split below the floor by reordering. This unit does not re-triage; the review pack owns the real count.
 
 ## Next
 
-Resume point (owner chose to pause 2026-12-04, commit recorded in `P4 (partial)`):
-1. **Finish P4** — `embeddings.mjs`: a `resolveKeywordOnly(list)` helper (`null/undefined ⇒ DEFAULT_KEYWORD_ONLY` from `config.mjs`), export `pendingWhere(keywordOnly)` so the pass' pending scan and `storeStatsOn` share one predicate (decisions D4), and add the third parameter (`keywordOnly`) to `storeStatsOn`/the pending scan's `where` clause in `embedPendingChunks`. Then the one open test edit blocked by the path guard: in `doc.store.test.mjs`, the "null and omitted" case currently includes a `withConfig(undefined)` body — tighten it to `{ version: 1 }` and `{ version: 1, index: { keyword_only: null } }` (the justification rows are already recorded in `decisions.md` `path-protection-records@1`).
-2. **P5** — retrieval-routing rule (embeddings for prose / `rg` for exact strings / LSP for symbols) in `AGENTS.md` §"Tool choice is re-decided every turn" and `skills/self-documenting-cli/references/knowledge.md` §The retrieval index.
-3. **P6** — crate README config-table row for `index.keyword_only` beside `excludes` + changeset.
-4. **P7** — touched suites green (`doc.store`, `doc.embeddings`, `doc.hybrid`), `docs-generate --check`, offline gate subset, then push and PR against `main` closing #816.
+Resume point after P4's completion (2026-12-05):
+1. **P5** — retrieval-routing rule (embeddings for prose / `rg` for exact strings / LSP for symbols) in `AGENTS.md` §"Tool choice is re-decided every turn" and `skills/self-documenting-cli/references/knowledge.md` §The retrieval index.
+2. **P6** — crate README config-table row for `index.keyword_only` beside `excludes` + changeset.
+3. **P7** — touched suites green (`doc.store`, `doc.embeddings`, `doc.hybrid`), `docs-generate --check`, offline gate subset, then push and PR against `main` closing #816.
+4. **Receipt stage** — `runner gate-receipt run` after the unit doc's last edit; `runner review-receipt verify` decides the closing block's route.
+
+Known operational note: the doc-index suites must run without the four
+`AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` provider variables exported — a session that
+performed a real sync leaves them set, and the not-configured/store-pin fixtures
+then resolve the real provider instead of the mock (six hybrid cases red for
+environment, not code). Strip them with `env -u ...` in any suite run.
 
 ## References
 
