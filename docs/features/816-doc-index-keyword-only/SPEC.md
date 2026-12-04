@@ -231,6 +231,9 @@ route | fold \| replan-in-unit \| decision-required \| product owner — … \| 
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
+| F1 | gate-receipt · .agentic-workflow/gate/gate-receipt.json | Verification gate / CI | BLOCKER | blocking | workflow | `runner gate-receipt run` at the merge head (calm window), then `/audit-pr` |
+| F2 | 816-doc-index-keyword-only/SPEC.md:47 | Pre-execution lineage | BLOCKER | blocking | plan | `/unit-lane 816-doc-index-keyword-only` (write the obligation ledger), then `/audit-pr` |
+| F3 | docs/ROADMAP.md:238 | Traceability | BLOCKER | docs-only | workflow | settle row 816 to `done · [#821](https://github.com/gtrabanco/agentic-workflow/pull/821)` + `bun scripts/docs-generate.mjs` (execute-phase docs commit), then `/audit-pr` |
 
 ## Log
 
