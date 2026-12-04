@@ -267,6 +267,8 @@ PR merges — history lives in git log + the closed issue, never in this table.
 | Issue | Topic | Status | Notes |
 |---|---|---|---|
 | 806 | `red-first-in-file-additions` | pending | [#806](https://github.com/gtrabanco/agentic-workflow/issues/806) triaged fix-now 2026-12-04 — the red-first gate models pairs at file level only (`git log --diff-filter=A`), so a commit that grows its sibling suite with new cases alongside the implementation passes with no red run proven; route `/unit-lane --fix 806` |
+| 817 | `ceremony-persist-bypasses-guard` | pending | [#817](https://github.com/gtrabanco/agentic-workflow/issues/817) triaged fix-now 2026-12-04 (high severity — `fix-next`) — review-change's persist step hand-writes carrier rows with no `runner ceremony findings` citation, so a `workflow`-class or out-of-vocabulary row can persist as blocking and feed the REVIEW-FAIL formula despite the `workflow-cannot-block` guard; route `/unit-lane --fix 817` |
+| 819 | `fold-ledger-lines-recompute` | pending | [#819](https://github.com/gtrabanco/agentic-workflow/issues/819) triaged fix-now 2026-12-04 — fold/review ledger lines are broadcast claims nothing recomputes (three occurrences in unit 801's history: a false rationale, an unlanded repair, a citation to a docs-only commit); extend the repair-receipt/promise-coherence derive posture to fold and obligation claims; route `/unit-lane --fix 819` |
 
 
 ## Bureaucracy-reduction execution order (2026-09-15)
