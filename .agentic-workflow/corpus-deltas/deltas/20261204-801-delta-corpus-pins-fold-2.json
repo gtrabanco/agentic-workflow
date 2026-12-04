@@ -1,0 +1,10 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "801-delta-corpus-pins",
+  "event": "fold",
+  "before": "031867ee13945e98ee8c72f5b97658929bf1214c",
+  "after": "a771656278eb1a8aa479c159fddf805ce4873eef",
+  "counts": { "findings": -12, "reviewMarks": 0 },
+  "rowDigests": [],
+  "rationale": "The fold this carrier exists to declare, in the carrier's own signed grammar: twelve of the thirteen rows the unit's reviews persisted leave the SPEC's ## Findings table at a77165627 — F1–F9 (the first coherence review's six rows and the three its corrections narrowed), F10 and F11, F13 — each repaired and recorded as a ## Log F line naming the commit that touched its path (ef18cdd40, 111a45a2c, bec55449b, 38b8ab11b, c2d3ec0ad). The scanner reads the movement backwards: 1210 to 1198. F12 stays open, blocked on an owner decision (its red-first ordering evidence cannot be re-run in place; the branch is unpushed, so a re-cut of ef18cdd40's in-file additions needs IR2 consent — or the ceremony defect is filed upstream). The declaration lands one commit after the fold it declares because the delta's own after sha cannot resolve inside the fold's commit — the same split the fold-1 declaration records."
+}
