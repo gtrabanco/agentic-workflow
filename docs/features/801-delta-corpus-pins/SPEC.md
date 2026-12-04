@@ -258,6 +258,8 @@ OPEN rows only: a row a review persisted as fix-now work and no fold has closed 
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
+| F21 | docs/features/801-delta-corpus-pins/SPEC.md:335 | workflow | CRITICAL | blocking | product | decision-required |
+| F22 | scripts/test-timeout-allowlist.json:70 | docs | WARNING | docs-only | product | decision-required |
 
 ## Log
 
@@ -335,6 +337,19 @@ swept: /position among the sorted delta filenames/ → expected 0 in .agentic-wo
 - **G5** — GATE-RAN | HEAD `the fold-closing commit` (the commit that carries this line) | `bun packages/agentic-workflow/bin/agentic-workflow.mjs gate-receipt run` over the exact staged bytes | exit 0 — `verdict: pass`, 21 checks, 0 failed, 0 skipped (the `corpus-delta-check` step included). No manifest digest is quoted on purpose: this line lives inside the bytes the gate signs, so a digest written into it is stale the moment it lands — the class #819 reports. The receipt at `.agentic-workflow/gate/gate-receipt.json` is the record; `gate-receipt verify` answers `current` + `pass`.
 
 swept: /F12 \| F17 \| F18 \| F19/ → expected 1 in docs/features/801-delta-corpus-pins/SPEC.md
+- **R5** — 2026-12-04, R · review at HEAD 3e7730ec912b7d8706e5b0567660b8d5cbceec09 · cycle 3 (explicit user instruction — the invocation names the cycle; two complete review→fold cycles precede it) · delta mode (the fold receipt routes RE-REVIEW-REQUIRED); the width/size escalation triggers did not fire (5 changed files, 51 changed lines over 1e7f1948c..HEAD, all within the batch's own artifacts) — State: the four passes ran isolated over the delta (review-code FAIL 6 findings, review-verify FAIL 3, review-perf PASS 2 report-notes, review-security PASS 0; design/a11y/seo/brand n/a — no UI/web surface in the delta; the api-ergonomics axis ran inline and returned none); synthesized+deduped by file:line+axis: two decision-required rows persisted (F21 the gate-evidence contradiction at SPEC.md:335, F22 the allowlist provenance misattribution), five report-notes routed upstream under the owner's #819/#818 class (the false swept line at SPEC.md:337, F20's fold citation 6b80734f0→5b199af8d, review-3's never-existing persist-2 name, the O5 recital = regression of F17, the allowlist 3802ms-at-5 unit mixing); folded rows F12/F17/F18/F19 re-verified as routed (Findings table empty, row bytes removed at 5b199af8d, the F20 narration present, verdict: NEEDS-DECISION
+
+## Next
+
+The carrier is clean: no open findings row remains, and the four that were open (F12, F17, F18, F19) leave by their own routing — the `workflow` class is persisted `report-only` by the published classifier and `fold-findings` S8 never folds it — not by a repair, so the mechanism defects live upstream as [#806](https://github.com/gtrabanco/agentic-workflow/issues/806), [#817](https://github.com/gtrabanco/agentic-workflow/issues/817), [#818](https://github.com/gtrabanco/agentic-workflow/issues/818) and [#819](https://github.com/gtrabanco/agentic-workflow/issues/819). The corpus carrier now records every event of this unit's history (`fold-3`, `fold-4` added, measured); `/review-change` is the next move, and it starts from this clean queue.
+
+## References
+
+- Issue [#799](https://github.com/gtrabanco/agentic-workflow/issues/799) — the request (the PR closes it via `Closes #799`).
+- Roadmap: `docs/ROADMAP.md` § Features, row 801 (`delta-corpus-pins`) — registered to this unit; its issue cell corrected to `#799` at the docs step (see Known pre-existing issues).
+- Pre-spec: `docs/pre-spec/2026-12-03-799-declared-delta-corpus-pins.md`.
+- Issue [#437](https://github.com/gtrabanco/agentic-workflow/issues/437) — the findings corpus and its mechanics (the counters being pinned; dependency).
+- Cited only (no coupling): #498 / #630 — the shared-merge class registry is deliberately NOT extended; disjoint new files need no driver.
 
 ## Next
 
