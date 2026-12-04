@@ -31,6 +31,7 @@ packages/agentic-workflow/test/machine-region-retirement.test.mjs | unit:808-mac
 path-protection-records@1
 kind | paths | phase | date | authority | justification
 justification | packages/agentic-workflow-schema/test/machine-region-retirement.test.mjs | P1 | 2026-12-04 | execute-phase | the suite for the phase's own published vocabulary: it pins the verdict, reason, consumer-class and refusal sets P1 creates, and the schema package's `bun run test` validator is the phase's evidence
+justification | packages/agentic-workflow/test/machine-region-retirement.test.mjs | P2/P3 | 2026-12-04 | execute-phase | the report's own suite: it pins the eligibility predicate's fail-closed directions, the no-write property and the CLI's exit contract, and it is the validator both phases name
 ```
 
 ## Assumptions
