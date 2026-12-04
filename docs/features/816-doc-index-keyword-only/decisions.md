@@ -44,3 +44,9 @@ rebuild's embed pass runs through the same predicate).
 The embed pass' pending scan and the store-stats pending count are one predicate
 (the SQL fragment + its own parameter list), owned by `embeddings.mjs`; neither
 the sync envelope nor auto-mode re-derives it in a second copy.
+
+```text
+path-protection-records@1
+justification | .worktrees/feat-816-doc-index-keyword-only/packages/agentic-workflow/test/doc.store.test.mjs | P2 | 2026-12-04 | execute-phase | the unit's own test task: keyword-only config validation cases land here (red-first commit) and P7 re-runs the suite
+justification | .worktrees/feat-816-doc-index-keyword-only/packages/agentic-workflow/test/doc.embeddings.test.mjs | P3 | 2026-12-04 | execute-phase | the unit's own test task: the embed-skip, pending-agreement and FTS-access cases land here (red-first commit)
+```

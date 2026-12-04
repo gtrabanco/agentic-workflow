@@ -241,10 +241,20 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **D1** — 2026-12-04, owner decision in session · shipped default `keyword_only = ["docs/LOGS.md"]` (the journal is every install's highest-churn corpus); an explicit array replaces it per install.
 - **E2** — 2026-12-04, recovery run · `agentic-workflow doc --sync --json-only` · exit 0 · 4,022/4,022 embedded in 17m58s, `pending: 0` — the store this unit starts from is fully embedded; the keyword-only default governs subsequent churn.
 - **D5** — 2026-12-04, owner-directed routing in-session · the triage's relay-seam question is answered inline: the owner asked for the unit in the same session it was diagnosed; execution is inline (`/execute-phase`-shaped tasks below), no Relay packet is bootstrapped.
+- **P1** — 2026-12-04, unit doc + decisions cut · commit 8693977a3.
+- **E3** — 2026-12-04, red run · `bun test packages/agentic-workflow/test/doc.store.test.mjs` · exit 1 · 39 pass, 2 fail (the keyword-only config cases fail on the absent key — red as designed).
+- **E4** — 2026-12-04, red run · `bun test packages/agentic-workflow/test/doc.embeddings.test.mjs` · exit 1 · 28 pass, 3 fail (the embed-skip, FTS-access and explicit-list cases fail on the missing predicate — red as designed).
+- **P2/P3** — 2026-12-04, red tests first landing · commit d364e2d19 (`test(doc): keyword-only paths — config validation, embed skip and FTS access asserted before implementation`).
+- **P4 (partial)** — 2026-12-04, `config.mjs` implementation landed: `DEFAULT_KEYWORD_ONLY` export, `validateStringArrayField` shared with excludes (byte-identical refusal messages), `index.keyword_only` merged in `validateIndexConfigObject`/`loadConfig` (null ⇒ default; explicit array replaces; `[]` disables). **Not yet done: the pending predicate in `embeddings.mjs` (`resolveKeywordOnly`, the `storeStatsOn(db, model, keywordOnly)` third parameter, the pending-scan `where` clause) — the embeddings suite stays red until it lands.**
+- **D6** — 2026-12-04, session interrupted by owner decision · state frozen at this commit; resume from `## Next`.
 
 ## Next
 
-Paste the triage block, land the tests (P2/P3 red), implement, record the routing rule, run the gate, push the PR.
+Resume point (owner chose to pause 2026-12-04, commit recorded in `P4 (partial)`):
+1. **Finish P4** — `embeddings.mjs`: a `resolveKeywordOnly(list)` helper (`null/undefined ⇒ DEFAULT_KEYWORD_ONLY` from `config.mjs`), export `pendingWhere(keywordOnly)` so the pass' pending scan and `storeStatsOn` share one predicate (decisions D4), and add the third parameter (`keywordOnly`) to `storeStatsOn`/the pending scan's `where` clause in `embedPendingChunks`. Then the one open test edit blocked by the path guard: in `doc.store.test.mjs`, the "null and omitted" case currently includes a `withConfig(undefined)` body — tighten it to `{ version: 1 }` and `{ version: 1, index: { keyword_only: null } }` (the justification rows are already recorded in `decisions.md` `path-protection-records@1`).
+2. **P5** — retrieval-routing rule (embeddings for prose / `rg` for exact strings / LSP for symbols) in `AGENTS.md` §"Tool choice is re-decided every turn" and `skills/self-documenting-cli/references/knowledge.md` §The retrieval index.
+3. **P6** — crate README config-table row for `index.keyword_only` beside `excludes` + changeset.
+4. **P7** — touched suites green (`doc.store`, `doc.embeddings`, `doc.hybrid`), `docs-generate --check`, offline gate subset, then push and PR against `main` closing #816.
 
 ## References
 
