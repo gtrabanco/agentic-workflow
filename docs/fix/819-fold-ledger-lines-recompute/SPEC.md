@@ -1,0 +1,264 @@
+---
+type: fix
+scope: small
+roadmap_summary: Extend the derive-don't-trust posture (repair-receipt + promise-coherence) to the fold/review ledger lines themselves — a claim that names a commit, a count or a validator output is recomputed by the machine that stored it, with a refusal when it cannot be.
+---
+
+# fix/819-fold-ledger-lines-recompute
+
+> Fix specification — one single unit document. Fold/review ledger lines are broadcast
+> claims today: the machine verifies the substance (suites, gates, the delta facts
+> `repair-receipt emit` derives at emit time) but the prose the ledger writes about the
+> fold passes as the author's word. This unit extends the derive-don't-trust posture
+> (feature 30's `repair-receipt`, feature 77's `promise-coherence`) to those lines.
+
+```text
+doc-provenance@1
+written_by: agentic-workflow@5.0.1
+schema: @gtrabanco/agentic-workflow-schema@5.0.1
+format: unit-doc@2
+grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+created_by: {"tool":"pi-coding-agent","model":{"name":"glm-5.3-flash","version":"glm5.3-flash"},"reasoning_effort":"default"}
+```
+
+```text
+retention-declaration@1
+path | disposition
+TASKS.md | trimmable · legacy carrier
+PLAN.md | trimmable
+progress.md | trimmable · legacy carrier
+ACCEPTANCE.md | trimmable · legacy carrier
+testing.md | trimmable
+CHECKLIST.md | trimmable
+BRIEF.md | trimmable
+pr-body.md | trimmable
+external-verify.md | trimmable
+review-findings.md | trimmable
+planning-findings.md | trimmable
+SPEC.md | kept
+decisions.md | kept
+known-issues.md | kept
+planning-obligations.md | kept
+planning-evidence.md | kept
+architecture-notes.md | kept
+sources.md | kept
+research.md | kept
+```
+
+## Issue
+
+`#819` — tracked issue in the project's forge. The PR closes it via `Closes #819`
+in the body.
+
+## Specs
+
+Requirements, each numbered `S#` and quoting the requester's own words verbatim
+between the quote markers.
+
+**S1 — A fold citation derives from the cited commit's diff.**
+> a `· fold <commit>` citation is recomputed as *this commit's diff contains the cited target's change* (trivially checkable — and it failed three ways in one unit);
+
+**S2 — A recited validator re-runs against the head and is compared with its recital.**
+> a recited validator is re-run against the head and compared with its recital (the `promise-coherence` sweep pattern, extended from `swept:` lines to fold/obligation claims);
+
+**S3 — A claim that cannot be recomputed refuses, it never passes on prose.**
+> or a lightweight machine-claim row beside prose claims, with a refusal when it cannot be recomputed.
+
+**S4 — The goal is derivability of the claims that name a commit, a count, or a validator output — not machine-readable prose.**
+> The goal is not to make all prose machine-readable — it is that a claim that names a commit, a count, or a validator output should be derivable by the same machine that stored it.
+
+The three occurrence classes this unit must never let pass unflagged again
+(the field data, unit `801-delta-corpus-pins`, PR #805): a false rationale
+(cycle 2's F13), a repair that never landed (F17: the broadcast claim ran ahead
+of the edited bytes, and the `O5` row's recited validator still returned `4`
+where the recital said `0`), and a citation to a commit with no fix (F18: the
+fold lines cite a docs-only persist commit). One root: **the ledger layer
+believes what its writers broadcast.**
+
+## Impact
+
+- The fold writers' contract changes: `skills/fold-findings/SKILL.md` and its
+  `references/FOLD_PROCESS.md` (the persist/fold line shape) and
+  `skills/execute-phase/references/FOLDING.md` (the fold grammar carrier) gain
+  the statement that a citable claim is recomputed after the write.
+- The sweep surfaces change: `packages/agentic-workflow/src/promise-coherence/`
+  (its sweep reads unit docs' `swept:` claims today; the fold/obligation-claim
+  re-run extends it) and its fixtures `scripts/fixtures/promise-coherence/`.
+- The merge gate's currency changes: `packages/agentic-workflow/src/repair-receipt/`
+  emit/verify and whichever gate consumes its verdict (`repair-receipt verify`,
+  the review-pack closing) must treat a false fold claim as refusing, not as a pass.
+- The ledger ownership map and commit policy
+  (`skills/pre-execution-review/references/LEDGERS.md`) are readers of these
+  lines — names and shapes they own are cited, not redefined, here.
+- Family: #806 is the same blind one level up (the red-first gate); it is
+  _not_ touched by this unit.
+
+## Surfaces
+
+The batch scheduler's lane keys this unit occupies:
+
+- packages/agentic-workflow
+- skills/fold-findings
+- skills/execute-phase
+- skills/pre-execution-review
+- scripts (fixtures + the checker's suite)
+
+## Integration surfaces
+
+| Surface or consumer | Wiring this unit delivers | Status |
+|---------------------|--------------------------|--------|
+| `agentic-workflow promise-coherence` (sensor) | its sweep gains the fold/obligation-claim recompute (mechanism decided at design) | planned |
+| the fold writer contract (`FOLD_PROCESS.md`, `FOLDING.md`) | the writers must emit only claims the machine can recompute, and refuse otherwise | planned |
+| the merge gate that reads a fold's claims (`repair-receipt verify` / review-pack close) | a false irrecomputable claim is evidence-backed, not broadcast | planned |
+
+## Non-functional requirements
+
+The charter names no `Standing requirements` slot.
+
+| Requirement | Applies to | Status |
+|-------------|-----------|--------|
+| standing-requirements | n/a — the charter (AGENTS.md `## Project charter`) carries no standing list; manual: review obligation | n/a — manual: the review pass reads this fix for error-state discipline as ordinary review applies |
+
+## Retirements
+
+Strictly additive: this unit removes no surface — it extends two existing
+postures (`repair-receipt`'s derive and `promise-coherence`'s sweep) to lines
+no current surface owns. Nothing can be removed: every existing fold line
+writer keeps its carrier; the change is the recomputation after the write.
+Verified at plan with `runner residual-classify --inventory --base <rev>`.
+
+## Non-goals
+
+- Not the red-first gate's blind (#806) — that is its own unit.
+- Not making all fold prose machine-readable (S4).
+- No new ledger file or second ledger; the ownership map stays as-is.
+- No change to the reduction/closure ladders of `fold-findings` beyond what
+  the recompute demands.
+- No `human-revision-needed` research: the field data is recorded in the issue
+  and is enough to design from.
+
+## Risk tier
+
+- **Tier** — `standard` · **Task Size** — `{"understood": true, "contained_risk": "contained", "resumable_from_diff": true, "ceremony": "unit-doc", "verification": "gates"}`
+- **Named high-risk item** — none — not a high-tier unit (verdict: empty-change, fail closed upward on 2026-12-04; signals empty)
+
+Verbatim verdict (2026-12-04, working-runner `ceremony tier classify`):
+
+```json
+{"contract":"risk-tier-verdict@1","tier":"standard","reason":"the change names no path, so nothing proves it inert — fail closed upward","reason_kind":"empty-change","task_size":{"understood":true,"contained_risk":"contained","resumable_from_diff":true,"ceremony":"unit-doc","verification":"gates"},"signals":[],"paths":{"changed":[],"escalating":[]}}
+```
+
+## Future
+
+none
+
+## Future cost
+
+Standing obligations this fix imposes on future work: none beyond the
+checker's own upkeep (`none`).
+
+## Applicable tests
+
+The red-first fixture suite the fix introduces (fixtures seeding the three
+occurrence classes and the clean cases) plus the touched packages' suites —
+decided at triage; scope is not trivial so the tests step applies.
+
+## Known pre-existing issues
+
+- Memory substrate degraded this session — `session-ambiguity` failed with
+  `sync_target_closed_space` (Engram doctor reports 20 findings). **Does not
+  affect** this unit: the unit doc is authoritative; the mirror is recorded.
+- Sibling units #806 / #817 / #818 are open on the same family. **Does not
+  affect** this unit: file scopes are disjoint (this unit does not touch the
+  red-first gate or the review-change persist path).
+
+## Tasks
+
+Cut at plan (one line each, smallest first, with validators and
+`(Implements: …)` links).
+
+## Triaged steps
+
+> Paste the `## Triaged steps` block from `runner unit-route --triage <slug>`
+> here verbatim. This block is the machine's authoritative step list; the lane
+> never re-derives or reorders it (owner: `skills/unit-lane/SKILL.md` §Turn contract).
+
+## Findings
+
+| id | S# / file:line | axis | severity | impact | class | route |
+|---|---|---|---|---|---|---|
+
+## Log
+
+- **L1** — 2026-12-04, the issue, verbatim:
+  ```
+  ## What's broken
+
+  Folds and reviews write ledger lines that state facts: a findings table row leaving for a `## Log` fold line, the `· fold <commit>` citation on it, a delta's `rationale` with its counts, an obligation row's recited validator and expected output, a `swept: /…/ → expected <n>` declaration. The machine verifies the **substance** (suites, gates, `repair-receipt emit` derives delta class/scope/acceptance/gate at emit time) but the **ledger lines themselves are the author's word** — no surface recomputes them after the write.
+
+  ## Field data (PR #805, unit `801-delta-corpus-pins` — three occurrences, one root)
+
+  1. **False rationale** (cycle 2's F13, repaired `c2d3ec0ad`): a fold delta's own `rationale` misdescribed the event it declared — the machine checked the delta's arithmetic, not its prose claim.
+  2. **A repair that never landed** (cycle 2's F17): cycle-1's fold commit `1e7f1948c` wrote *"the obligation now names the class boundary and a recited run whose output matches"* — the `O5` obligation row was never edited; its recited validator still returns `4` at the reviewed head (`rg -c 'assert.equal\(corpus.(findings.length|reviewMarks),' scripts/findings-corpus.test.mjs` → 4, recited `0`), and the row's bytes are untouched by the fold diff. The fold's behavioral probe (the repaired test logic) was green, so the unverified prose claim passed as a repair.
+  3. **A citation to a commit with no fix** (cycle 2's F18): the F14/F15 fold lines cite `fold `1edc5fcc9`` — the persist commit, which is docs-only and touches no scripts; the actual repair landed in `1e7f1948c`.
+
+  Three recurrences, one root: the ledger layer believes what its writers broadcast.
+
+  ## Fix direction (owner decides)
+
+  Extend `repair-receipt emit`'s derive-don't-trust posture to the fold's own lines, e.g.:
+
+  - a `· fold <commit>` citation is recomputed as *this commit's diff contains the cited target's change* (trivially checkable — and it failed three ways in one unit);
+  - a recited validator is re-run against the head and compared with its recital (the `promise-coherence` sweep pattern, extended from `swept:` lines to fold/obligation claims);
+  - or a lightweight machine-claim row beside prose claims, with a refusal when it cannot be recomputed.
+
+  The goal is not to make all prose machine-readable — it is that a claim that names a commit, a count, or a validator output should be derivable by the same machine that stored it.
+
+  ## Links
+
+  - Family: #806 (the same granularity blind in the red-first gate).
+  - Authority chain: #698 S7 (typed receipts exist exactly because verdict lines must be machine-readable — this reports the same gap one level down, the lines beneath the verdict).
+  - Found by: `review-change` cycle-2 delta re-review over PR #805.
+  ```
+- **E1** — 2026-12-04, `agentic-workflow setup-env --check` · exit 1 → provisioned (`pass 1/3`: serena-cache, schema-dist, pi-crate-modules, dogfooding vehicle) → second `--check` **exit 0, VERDICT: PASS**.
+- **E2** — 2026-12-04, `agentic-workflow memory probe --json` · exit 0 · `memory-probe@1` verdict **`degraded`** — `session-ambiguity` failed (`sync_target_closed_space: 20 finding(s)`); the degraded path is recorded, unrelated work continues.
+- **E3** — 2026-12-04, `agentic-workflow ceremony tier classify` · exit 0 · tier `standard`, reason `empty-change` (fail closed upward), signals empty — verdict pasted in `## Risk tier`.
+- **E4** — 2026-12-04, `agentic-workflow elicitation check --bank …ELICITATION.md --spec docs/pre-spec/2026-12-04-819-fold-ledger-lines-recompute.md` · exit 0 · `ELICITATION CHECK PASS · 5 row(s) · 0 question(s) · fix`.
+- **E5** — 2026-12-04, `agentic-workflow batch-scheduler` · exit 0 · #819 shares the `general` lane, **serializes after #818**; `packages/agentic-workflow` surface unoccupied.
+
+## Next
+
+Run `runner unit-route --triage 819` and paste the block verbatim above.
+
+## References
+
+- Issue: https://github.com/gtrabanco/agentic-workflow/issues/819 (roadmap row
+  `fold-ledger-lines-recompute`, triaged fix-now 2026-12-04).
+- Family: #806 (`red-first-in-file-additions`), own unit.
+- Authority: #698 S7; features 30 (`repair-receipt`) and 77 (`promise-coherence`);
+  field data PR #805 / unit `801-delta-corpus-pins`.
+- Pre-spec: `docs/pre-spec/2026-12-04-819-fold-ledger-lines-recompute.md`.
+
+## Branch
+
+`fix/819-fold-ledger-claim-recompute` (owner-created worktree
+`.worktrees/fix-819-fold-ledger-claim-recompute`)
+
+## Depends on
+
+none — independent (soft lane order after #818 on the `general` lane is a
+scheduler serialization, not a merge dependency).
+
+## Regression scope
+
+What previously-working behaviour must NOT break:
+
+- Every green fold path today stays green: a fold whose claims are true and
+  recomputable passes the new checker unchanged (fixture: clean fold unit doc).
+- `repair-receipt emit`'s delta derivation and `repair-receipt verify`'s
+  current verdicts (packages/agentic-workflow suites) still pass.
+- `promise-coherence`'s existing `swept:` sweep behavior and its fixture set
+  (`scripts/fixtures/promise-coherence/`) still pass.
+- The merge gate does not gain false positives on docs-only folds whose
+  citations are absent — a fold line with no `· fold <commit>` citation stays
+  out of the recompute's scope (the claim kinds, not prose, decide).
