@@ -204,6 +204,43 @@ test("grammar: the delta name owns the unit's namespace — disjoint by construc
   assert.match(deltaNameFault("not-a-delta.json", { unit: "801-fixture", event: "persist", ordinal: 1 }), /name/);
 });
 
+test("arithmetic: a fold's signed counts sum into the expectation", () => {
+  const base = { findings: 10, reviewMarks: 4 };
+  const deltas = [
+    { counts: { findings: 3, reviewMarks: 0 } },
+    { counts: { findings: -2, reviewMarks: 0 } },
+  ];
+  assert.deepEqual(declaredSum(deltas), { findings: 1, reviewMarks: 0 }, "a fold removes the rows it closed");
+  assert.deepEqual(expectationFrom(base, deltas), { findings: 11, reviewMarks: 4 });
+});
+
+test("grammar: the fold event's counters are signed — a delta may declare the counter the fold removes", () => {
+  const root = fixture();
+  // The event: one of the fixture's two rows leaves the carrier's table — the
+  // fold this grammar exists to declare, and the movement the scanner reads.
+  const before = git(root, ["rev-parse", "HEAD"]);
+  write(root, "docs/features/801-fixture/SPEC.md", unitDoc({ unit: "801-fixture", rows: 1, marks: 1 }));
+  const after = commit(root, "docs: the fold — one row leaves the carrier");
+
+  const measured = measureAt(root, before, after);
+  assert.deepEqual(measured.declared, { findings: -1, reviewMarks: 0 }, "the scanner reads the fold backwards");
+
+  const verdict = validateDelta(delta({ event: "fold", before, after, findings: -1, reviewMarks: 0 }), {
+    file: "20261204-801-fixture-fold-1.json",
+  });
+  assert.equal(verdict.ok, true, JSON.stringify(verdict));
+  assert.deepEqual(verdict.delta.counts, { findings: -1, reviewMarks: 0 }, "the signed counter is carried back, never zeroed");
+  assert.equal(verifyDelta(root, verdict.delta, { file: "20261204-801-fixture-fold-1.json" }).ok, true, "the declared fold is the measurement");
+});
+
+test("grammar: the base's own counts stay non-negative — a signed counter is a delta's movement, never a base", () => {
+  const root = fixture();
+  writeBase(root, { findings: -1, reviewMarks: 1 }, git(root, ["rev-parse", "HEAD"]));
+  const carrier = readCarrier(root);
+  assert.equal(carrier.base, null);
+  assert.ok(carrier.failures.some((line) => /non-negative/.test(line)), carrier.failures.join("\n"));
+});
+
 test("arithmetic: the expectation is the base plus every declared delta, summed per counter", () => {
   const base = { findings: 10, reviewMarks: 4 };
   const deltas = [
