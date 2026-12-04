@@ -315,10 +315,12 @@ OPEN rows only: a row a review persisted as fix-now work and no fold has closed 
 swept: /position among the sorted delta filenames/ → expected 0 in .agentic-workflow/corpus-deltas/**
 
 - **E22** — 2026-12-04 (fold), `runner dimension-regression --base 9ca159af7f3caacfdafb1e46712d03e3a50161b0` · exit 0 · `base | 9ca159a · 22 dimensions · head | 22 dimensions · changed review surfaces 1 (docs/workflow/GATE_INVENTORY.md, this unit's own row) · verdict | clean` — the review-surface edit this unit's gate inventory row made re-verifies with no dimension drift.
+- **E23** — 2026-12-04 (close-out), the pre-push gate over the fold range: two wiring defects found and repaired red-first (the `pushBase` step refusing the gate's `--remote` flag — red `cc6b48e03`, green `3ab7b8614`) and the dimension-regression evidence line (E22) — then the push landed the branch (`5d078d81f`) and PR [#805](https://github.com/gtrabanco/agentic-workflow/pull/805) opened with `Closes #799`.
+- **E24** — 2026-12-04 (P10), `runner roadmap rowUpsert` row 801 → `done · [#805](https://github.com/gtrabanco/agentic-workflow/pull/805)` (the issue cell stays `#799`, the known-issue off-by-one pairing closed with it) · receipt pass · `runner docs-generate --check` exit 0 · `runner roadmap-settle` → `verdict: PASS · violations: 0`.
 
 ## Next
 
-P1–P9 are landed and the whole-unit gate is green; **P10 (release settle: roadmap row 801 → `done · [#PR]` through `runner roadmap rowUpsert`, else the `runner roadmap-settle` verdict) is owed once the PR exists**, then the relay's coherence review over the combined diff. The carrier's own `README.md` documents the per-event rule every later unit follows: declare a delta, never edit the pin test.
+P1–P9 landed, the review findings folded (F1–F11 + F13; F12 `BLOCKED` on the owner decision recorded in P6), the roadmap row settled to `done · [#805]`. **Owed: `/review-change 801-delta-corpus-pins`** — the PR's review receipt does not exist yet (the relay's review passes were evidence, not the SHA-bound `review-change` receipt), and `/audit-pr` is the terminal merge gate only once that receipt verifies current at the PR head. F12's disposition (re-cut `ef18cdd40`'s in-file additions while the branch is young, or file the `red-first.mjs` in-file-additions blindness upstream) waits on the owner.
 
 ## References
 
