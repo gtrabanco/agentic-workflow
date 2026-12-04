@@ -1,0 +1,13 @@
+# decisions — fix/822-fold-audit-pr-continuation
+
+Append-only. Open questions and owner decisions live here (the
+`open-questions@1` block the dispatcher reads), newest last.
+
+```text
+open-questions@1
+id | date | type | question | blocks | search-receipt | options | route
+Q1 | 2026-12-04 | open-question | When the fold's receipt branch grants merge currency (RE-REVIEW-SKIPPED, or RE-REVIEW-OPTIONAL without a recorded re-review decision) and the hand-off now cites both continuations, which recommendation order does the owner record — /review-change first (ceremony-preferable), /audit-pr first (cost-beneficio), or co-equal? | the closing-block rows, the AC1 verification wording and the workflow-status ordering cannot be written until the owner's position is recorded; #698 S9 made re-review the deliberate default and only the owner may re-frame it (IR10 asks, never infers) | skills/fold-findings/references/FOLD_POLICY.md; scripts/review-loop-discipline.test.mjs:311-320 literal "re-review default"; #698 (repair-receipt contract) and #702 (audit-pr consumption) as the recorded prior decisions; issue #822's own "verify before designing" row 6 | <option A — keep /review-change first, add /audit-pr as a cited alternative (minimal deviation from S9)> \| <option B — /audit-pr first when the receipt grants currency, /review-change second (cost-beneficio default)> \| <option C — co-equal, unordered citation> \| Decide for me \| Explain the options | unit-lane
+Q2 | 2026-12-04 | open-question | Relay legs or inline /execute-phase for the unit's execution phases? | the hand-off cannot be printed until the owner chooses the seam; pi-web is present and the router printed relay: bootstrap-needed | packages/agentic-workflow/src/runner/sensors/… relay check; unit-lane SKILL §Step 4 (relay: bootstrap-needed never hands off inline on its own) | <option A — Relay legs: fresh-context legs, one phase per leg, coherence review replaces the lane's inline pre-PR review> \| <option B — inline /execute-phase 822-fold-audit-pr-continuation P<k>> | unit-lane
+```
+
+Closed decisions (appended after the ask; never re-asked): none yet — the ask runs at the end of this turn.
