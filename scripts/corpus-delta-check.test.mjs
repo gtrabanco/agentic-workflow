@@ -352,6 +352,20 @@ test("validation: an off-range delta is refused by both legs of the range rule",
   assert.match(rangeFault(root, sideBefore, sideAfter, base, published), /off your branch/);
 });
 
+test("validation: a published delta still verifies on an update push — the carrier's own base decides the shim refusal, never the push range", () => {
+  const root = fixture();
+  const before = git(root, ["rev-parse", "HEAD"]);
+  write(root, "docs/features/801-fixture/SPEC.md", unitDoc({ unit: "801-fixture", rows: 3, marks: 2 }));
+  const after = commit(root, "feat: the event");
+  writeDelta(root, "20261203-801-fixture-persist-1.json", delta({ before, after, findings: 1, reviewMarks: 1 }));
+  commit(root, "chore: declare the delta");
+  // The update push: the branch was already published at `after` — the hook's
+  // push base is the remote tip, which every declared delta predates.
+  const published = after;
+  const outcome = checkCorpusDeltas({ root, base: published });
+  assert.equal(outcome.ok, true, JSON.stringify(outcome.failures));
+});
+
 test("validation: a delta that starts before its own base refuses, naming the file", () => {
   const root = fixture();
   const before = git(root, ["rev-parse", "HEAD"]);
