@@ -78,6 +78,21 @@ test("the gate receipt's manifest sweep skips the product carrier like it skips 
   }
 });
 
+/** The sweep's one predicate: which lines of a shipped source file cite the
+ *  host packet path. A quote-shaped citation and a `path.join` call are both
+ *  path uses — the shapes F10 caught the first pattern missing. */
+function hostPathOffenders(text) {
+  const offenders = [];
+  for (const [index, line] of text.split("\n").entries()) {
+    for (const literal of line.match(/["`][^"`\n]*\/relays\/[^"`\n]*["`]/gu) ?? []) {
+      const cited = literal.slice(1, -1).replace(/\$\{[^}]*\}/gu, "801-fixture");
+      if (!cited.startsWith(".pi-web/") && cited !== ".pi-web") continue;
+      offenders.push(`${index + 1}: ${cited}`);
+    }
+  }
+  return offenders;
+}
+
 /** Every shipped source file, recursively; the sweep reads text only. */
 function sourceFiles(dir) {
   const out = [];
@@ -88,6 +103,16 @@ function sourceFiles(dir) {
   }
   return out;
 }
+
+test("sweep: the three citation shapes F10 caught are offenders — a bare literal, a single quote and a join call", () => {
+  const shapes = [
+    `const home = ".pi-web/relays/801-fixture";`,
+    `const home = '.pi-web/relays/801-fixture';`,
+    `const home = path.join(".pi-web", "relays", unit.slug);`,
+  ];
+  const found = shapes.map((line) => hostPathOffenders(`${line}\n`).length > 0);
+  assert.deepEqual(found, [true, true, true], "a path use never evades the sweep by its spelling");
+});
 
 test("sweep: no shipped product surface cites a host-owned packet path", () => {
   // The seam's own module names the host's data dir, deliberately — it reads the
@@ -100,16 +125,11 @@ test("sweep: no shipped product surface cites a host-owned packet path", () => {
   // at all, so it can never be a defect — which is the distinction a bare text
   // match could not make.
   const SEAM = path.join(SRC, "runner", "pi-web.mjs");
-  const HOST = ".pi-web";
   const offenders = [];
   for (const file of sourceFiles(SRC)) {
     if (file === SEAM) continue;
     const text = fs.readFileSync(file, "utf8");
-    for (const literal of text.match(/["`][^"`\n]*\/relays\/[^"`\n]*["`]/gu) ?? []) {
-      const cited = literal.slice(1, -1).replace(/\$\{[^}]*\}/gu, "801-fixture");
-      if (!cited.startsWith(HOST + "/") && cited !== HOST) continue;
-      offenders.push(`${path.relative(PKG, file)}: ${cited}`);
-    }
+    if (hostPathOffenders(text).length > 0) offenders.push(path.relative(PKG, file));
   }
   assert.deepEqual(offenders, [], "the product never points at the host's packet home");
 });
