@@ -27,6 +27,7 @@ import type { EffectiveConfig, GuardMode } from "../config/types.js";
 import { createExtension } from "./factory.js";
 import type { CommandRegistrar } from "./factory.js";
 import { readGitStatusBounded } from "./receipt-guard.js";
+import { planLedgerGuard } from "../guards/plan-ledger.js";
 import type { DialogBlockedKind, InvocationContext, SettingsUi } from "../routing/types.js";
 import { createPickerComponent, PICKER_MAX_VISIBLE, pagedSelect } from "../settings/picker.js";
 import { createHintStore, createSerenaReadinessStore, stateFilePath } from "../routing/state.js";
@@ -799,6 +800,31 @@ export default function extension(pi: ExtensionAPI): void {
           `"${targetPath}" resolves outside the project root (${ctx.cwd}); ` +
           `path protection cannot verify it, so the write is blocked.`,
       };
+    }
+    // Issue #842 S4 — the plan-close ledger guard, on the same event the path
+    // protection gate runs. A write that leaves a unit doc plan-done with no
+    // obligation ledger is refused here, with the reason and the repair command,
+    // instead of surfacing at plan close or at the merge gate. A design-stage
+    // write never fires: the due-condition is the plan, so the shipped `ask`
+    // disposition costs a session nothing until the piece is owed.
+    //
+    // The reads are scoped to a `SPEC.md` target — a coarse pre-filter, never a
+    // second copy of the rule, which stays in the guard and in `unit-lineage`.
+    if (relativeTarget === "SPEC.md" || relativeTarget.endsWith("/SPEC.md")) {
+      const separateLedgerFile = join(dirname(absolute), "planning-obligations.md");
+      const input = event.input as { content?: unknown; edits?: unknown };
+      const ledgerDecision = planLedgerGuard(
+        {
+          toolName: event.toolName,
+          path: relativeTarget,
+          content: typeof input.content === "string" ? input.content : undefined,
+          edits: Array.isArray(input.edits) ? (input.edits as Array<{ oldText: string; newText: string }>) : undefined,
+          current: existsSync(absolute) ? readFileSync(absolute, "utf8") : null,
+          separateLedgerText: existsSync(separateLedgerFile) ? readFileSync(separateLedgerFile, "utf8") : null,
+        },
+        resolveSessionGuard(ctx).planLedger,
+      );
+      if (ledgerDecision.block) return { block: true, reason: ledgerDecision.reason };
     }
     // Lazy: read the records corpus (every unit's decisions.md) only once the
     // target is a known existing protected path, never on every write/edit (F13).

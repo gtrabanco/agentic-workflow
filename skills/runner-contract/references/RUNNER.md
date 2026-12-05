@@ -192,7 +192,7 @@ shell fallback.
 | `gate-receipt` | the gate receipt — `run` records the gate's evidence, `verify` re-derives it (fix #338) |
 | `adversarial-verdict` | the adversarial pass's checker over its record and the reviewed diff (issue #358) |
 | `audit-pr-gate <evaluate\|hygiene\|comment> [flags]` | the merge gate — the verdict from the review receipt, the gate receipt and the terminal hygiene, plus its one idempotent marker writer |
-| `unit-lineage --unit <slug> [--root <dir>] [--json]` | the lane-era lineage gate — the triage re-derived from the facts, `BLOCKED` when the reason no longer follows (issue #305) |
+| `unit-lineage (--unit <slug> \| --branch) [--stage plan\|close] [--json]` | the lineage gate — the triage re-derived from the facts and the obligations judged when the piece is due: `plan` (the ledger exists) is the push-time and producer-time verdict, `close` (every row `verified` or an evidenced `n/a`, the default) the merge gate's; `--branch` resolves the branch's unit (issue #305, #842) |
 | `dependency-advisory-pass [--root <dir>] [--json]` | the dependency advisory scan — pins drifted from the registry, with a declared degradation when the registry cannot be read (feature 67) |
 | `skill-context [<skill>…] [--routes] [--documents] [--manifest-only] [--json]` | the context-budget sweep — every skill and reference measured against its declared ceiling (issue #471) |
 | `promise-coherence [<path>…] [--json]` | the promise-coherence pass — a "measured at the head" claim re-measured, never assumed (issue #305) |

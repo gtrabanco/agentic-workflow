@@ -93,7 +93,7 @@ export const HELP_REGISTRY = Object.freeze({
     family: "lane",
     resolution: "project",
     summary: "re-derives a unit's triage block from the facts instead of pinning substrings",
-    flags: ["--unit", "--root", "--json"],
+    flags: ["--unit", "--branch", "--root", "--stage", "--json"],
   },
   "roadmap-settle": {
     family: "lane",

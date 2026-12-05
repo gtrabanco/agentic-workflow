@@ -1,5 +1,50 @@
 # Migration notes
 
+## 2026-12-05 — the obligations ledger is enforced when the piece is due (issue #842)
+
+**What changed.** The obligations rule was coded and audit-only: `unit-lineage`
+refused an absent, empty or open ledger, and nothing ran it until `audit-pr`. From
+this release the same verdict runs at three moments, through one reader
+(`packages/agentic-workflow/src/unit-lineage/index.mjs`, now with a `--stage`
+flag):
+
+- **plan close** — `runner unit-doc <slug> validate` fails a plan-done document
+  (a pasted `## Triaged steps` block plus at least one `## Tasks` phase bullet)
+  that resolves no ledger home, printing the reason and the repair route. It also
+  resolves `docs/fix/<slug>` beside `docs/features/<slug>`, and it exits non-zero
+  on any violation instead of printing `ok: false` and exiting 0.
+- **push** — `local-gate` gains an offline `unit-lineage` step that verifies the
+  branch's unit at the `plan` stage.
+- **the write** — the pi package's `planLedger` guard (`guard.planLedger.mode`)
+  refuses a unit-doc write that leaves plan outputs with no ledger home.
+
+**What you have to do.** A unit doc that carries plan outputs must resolve a
+ledger: the embedded `### Obligations` section or `planning-obligations.md`, never
+both, with at least one row. "No obligations" is the explicit row
+`n/a: <reason>`, never an absent section. Rows keep the nine columns
+`skills/pre-execution-review/references/LEDGERS.md` §2 publishes.
+
+**One behaviour tightened, deliberately.** A row whose cell count differs from
+the table's own header is now refused by name, in both directions — that was the
+relay reader's fail-closed rule and it survives the unification instead of being
+deleted with its parser. The measured cost is disclosed: seven unit ledgers in
+this repository already carry such a row (a doubled pipe, an unescaped pipe inside
+a value, or a dropped column claiming closure), so re-running `runner unit-lineage`
+on those units now answers `BLOCKED` with the cell count. Repairing them is each
+unit's own work; the rule is not relaxed for them.
+
+**What degradation you will see.** A project on an older pin keeps the old
+behaviour: `unit-doc validate` always exits 0, `local-gate` has no lineage step,
+and the relay's `obligations` mode reads only `planning-obligations.md`. Nothing
+breaks; the late finding the release removes simply remains late.
+
+**How to verify.** `bun test scripts/obligations-invocation.test.mjs` (the
+producer-time op), `bun test scripts/lane-era-lineage.test.mjs` (the two stages,
+the row shape and the branch resolver), `bun test
+packages/agentic-workflow/test/relay-packet.test.mjs` (one reader, both homes),
+`bun run test` in `packages/pi-agentic-workflow` (the write guard), and `runner
+prose-gate-inventory` (the inventory row that keeps the gate findable).
+
 ## 2026-11-20 — a shipped skill cites the runner, never a script path (issue #553)
 
 **What changed.** The scaffold ships no `scripts/` tree — it never did, and the

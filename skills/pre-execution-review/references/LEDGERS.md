@@ -115,6 +115,14 @@ Status lifecycle and its hard edges:
   forge issue to hold it.
 - One behaviour appearing twice is a defect: merge the rows in a replan, do not
   silently drop one.
+- **Where the rule runs (issue #842).** The verdict is one reader —
+  `packages/agentic-workflow/src/unit-lineage/index.mjs` — invoked at three
+  moments, never re-implemented: at plan close
+  (`runner unit-doc <slug> validate`, the `plan` stage), at push (the
+  `unit-lineage` step of `local-gate`, the `plan` stage, over the branch's unit)
+  and at the merge gate (`runner unit-lineage --unit <slug>`, the `close`
+  stage, which `audit-pr` runs). `plan` accepts a `planned` row; `close` accepts
+  only `verified` or an evidenced `n/a`.
 
 ### 3. Findings
 
