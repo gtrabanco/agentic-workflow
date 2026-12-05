@@ -27,7 +27,9 @@
  *
  * What a "row" and a closed row mean is `unit-lineage`'s to say (and LEDGERS.md's
  * to own); this suite drives the CLI, so it asserts the invocation, never a
- * second copy of the ledger grammar.
+ * second copy of the ledger grammar. `docs/workflow/GATE_INVENTORY.md` cites this
+ * file as the gate's suite: the shipped tree answers the plan-close verdict at
+ * the producer-time op and again at push.
  */
 
 import assert from "node:assert/strict";
