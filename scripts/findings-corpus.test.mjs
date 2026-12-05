@@ -510,10 +510,18 @@ test("harvest: the real tree yields the counts the planning ledger froze", () =>
   // wrote no open row), re-measured with `bun scripts/findings-corpus.mjs` at this
   // head. The exact-equal shape stays; the corpus grew by the genuinely recorded
   // mark, never a relaxation.
-  assert.equal(corpus.findings.length, 1200, "every finding row in either carrier is in the corpus");
+  // The 2026-12-05 leg-6 `/review-change` re-pin (the same maintenance as the
+  // re-pins above): the cycle-1 review persisted four open rows (F1–F4) into
+  // this unit's own `## Findings` table and one `R2` mark, so `findings` moves
+  // 1200 → 1204 and `reviewMarks` 212 → 213; `legacyLedgers` 56 and
+  // `foldAnnotated` 229 hold (`F` lines arrive with the fold, not the review),
+  // re-measured with `bun scripts/findings-corpus.mjs` at this head. The
+  // exact-equal shape stays; the corpus grew by the genuinely recorded rows,
+  // never a relaxation.
+  assert.equal(corpus.findings.length, 1204, "every finding row in either carrier is in the corpus");
   assert.equal(corpus.legacyLedgers, 56);
   assert.equal(corpus.foldAnnotated, 229);
-  assert.equal(corpus.reviewMarks, 212);
+  assert.equal(corpus.reviewMarks, 213);
   assert.ok(corpus.units.length >= 173);
   assert.deepEqual(corpus.unparsable, []);
   assert.ok(corpus.findings.every((row) => row.provenance.includes(":") && row.digest.length === 12));
