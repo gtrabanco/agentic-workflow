@@ -266,6 +266,95 @@ route | fold \| replan-in-unit \| decision-required \| product owner — … \| 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
 
+## Review
+
+```
+REVIEW-VERDICT: PASS
+- Findings: 0 material, 3 report-notes
+- Evidence reproduced: yes (every `E`/`G` row re-run at dec1b3f05, plus the changeset correction 4cd6e7afb)
+- AC integrity: unchanged from triage (ac-hash 89ca37ca reproduces; `runner phase-lint` fingerprint c12d55ff intact)
+```
+
+Coherence review (fresh context, leg 4 — §Coherence review of
+`skills/unit-lane/references/RELAY.md`), checklist positive verification:
+
+- **(a) log/Progress ↔ diff.** Every commit in `merge-base(main)..HEAD` is
+  recorded by an `E`/`G`/`P`/`D` line and every line names work the diff carries
+  (25 files: the schema module + its suite, the report module + its suite, the
+  cli/help/bin/README/RUNNER.md registration, the three guide rows, the parity
+  pin, the budget re-pin, the gate-inventory row, the reading-coverage row, the
+  projection, the changeset). No substantive change is unrecorded.
+- **(b) decisions ↔ plan ↔ ACs.** D1–D8 are consistent with the frozen plan and
+  move no acceptance criterion. D2/D3 narrow the predicate to
+  `schema-export:`/`const:` sources and to the closed consumer roots — both are
+  the AC1/AC2 scope, not an AC edit. See report-note R1 for the one place the
+  landed row token disagrees with AC4's literal text.
+- **(c) every Evidence row re-run at HEAD.** `E13` reproduces byte-for-byte
+  (exit 0 · 185 `row |` lines · `tally | rows 185 | retirement-eligible 0 |
+  not-eligible 185` · `verdict | PASS` · empty stderr). Every data row of both
+  tables is reported exactly once (165 `normative-surfaces@1` + 20
+  `rendered-facts@1` = 185). The three rows this unit added classify
+  `not-eligible` / `consumer-found` naming `packages/agentic-workflow-schema/src/index.ts`,
+  live consumers 7 — as `E13` states. `G1`–`G4` re-run green: phase-lint PASS
+  (fingerprint `c12d55ff1b18…`), report suite 13 pass, schema suite 10 pass,
+  vocabulary-parity 38 pass, normative-drift 24 pass, cli-coverage 9 pass,
+  red-first PASS (77 pairs), test-obligation-tags PASS (151 suites),
+  version-parity `--content` PASS, `check-skill-context --documents` PASS,
+  `docs-generate --check` PASS. AC3 verified independently: `sha256(AGENTS.md)`
+  is identical before and after a run, and a run over a fresh empty root
+  creates no file.
+- **(d) AC-section hash.** `ac-hash: 89ca37ca3f0ecb5efa4c139a531a82ad6da5de737278bcfa8486580c079dba67`
+  recomputes exactly from the current `## Acceptance criteria` section.
+
+Report-notes (none blocks; none restarts a cycle):
+
+- **R1 — AC4's literal `must-name: yes` vs the landed `must-name: no`.**
+  `## Acceptance criteria` item 4, the Integration-surfaces row and P4 all
+  spell `must-name: yes`; the three landed rows carry `must-name: no`. Which
+  token is right is a machine question: `scripts/normative-drift.test.mjs`
+  pins the `must-name` vocabulary set in a closed `assert.deepEqual` (the
+  "second direction" list in the file header), so flipping these three rows to
+  `yes` makes that gate **fail** — reproduced on a throwaway worktree at HEAD:
+  `23 pass · 1 fail`, `AssertionError: the closed set the second direction
+  covers is declared in the file header`. `must-name: yes` means "every value
+  of this vocabulary is ordered by a surface", and no surface orders
+  `retirement-eligible`/`consumer-found`/`schema-source`; the drift gate also
+  never enters a prose block to write the removal decision — the report only
+  recommends it. Satisfying AC4's literal token would require editing that
+  closed set, i.e. changing a gate the unit's non-goals forbid it to touch.
+  AC4's *purpose* — "a driver consumes the report's verdicts without importing
+  prose" — is fully met: one published home
+  (`machine-region-retirement.ts`), re-exported from `src/index.ts` (7 live
+  hits, its first consumer in `packages/agentic-workflow-schema/src/index.ts`),
+  imported by name in the report module with zero literal copies, and the
+  parity pin holds the one-home direction. Disposition: the landed token is the
+  machine-correct one and the AC's prose is the stale side — recorded here, not
+  silently rewritten (an AC is a plan repair, never a review edit).
+- **R2 — the changeset's measured row count was stale by one.**
+  `.changeset/808-machine-region-retirement.md` read "186 rows, `not-eligible
+  186`". That was true when `8583866da` wrote it (the guide carried 166
+  `normative-surfaces@1` rows then); `c7b3b06b8` dropped a stray half-row and
+  the guide settled at 165 + 20 = 185, which is what `E13` records. Corrected in
+  `4cd6e7afb` to 185/185 — the changeset is the only carrier that was stale.
+- **R3 — two pre-existing red suites, neither this branch's.**
+  `scripts/index-document.test.mjs` fails identically on a clean `main`
+  worktree (4 pass · 6 fail) — the runtime turns `/^\d+$/.exec(<issue>)[1]`
+  into `undefined`, so the duplicate-key list carries `undefined` on an
+  unmodified document. The crate's `doc.query`/`doc.hybrid` suites fail at the
+  same 19/3 and 25/6 on this branch and on `main` (plus a load-induced
+  `doc.structure` suite timeout at 240 s), and none of the three files is in
+  this branch's diff. Repairs belong to the code they judge (IR3), so they are
+  recorded rather than touched; they keep `bun scripts/local-gate.mjs` from
+  closing green on this machine for every branch, as `G5` already states.
+
+Consequence of R1 for the close: the unit's implementation is complete and its
+fail-closed contract holds, so the verdict is PASS. The one correction AC4's
+literal text would demand is the one the drift gate refuses, so it is a
+**decision-required** item for the owner — either the AC's `must-name` cell is a
+plan slip corrected at close (the likely reading, since AC4's own parenthetical
+states the purpose the landed rows satisfy), or the drift gate's must-name set
+gains the three vocabularies in a follow-up unit.
+
 ## Log
 
 Append-only. `L1` is the request verbatim.
@@ -327,9 +416,11 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **E13** — 2026-12-04, P5: the real run on this repository — `bun packages/agentic-workflow/bin/agentic-workflow.mjs machine-region-retirement --root .` → **exit 0**, 185 `row |` lines in table order, `tally | rows 185 | retirement-eligible 0 | not-eligible 185 | cleared 0 | retired 0`, `verdict | PASS`, `advisory | recommendation-only — the report removes nothing; the owner decides each row's removal`. The three rows this unit added classify `not-eligible` under `consumer-found` with their live consumer named (`packages/agentic-workflow-schema/src/index.ts`, 7 hits) — the honest state the AC2 veto demands, not a bug. Nothing on stdout but the block; stderr empty.
 - **G5** — HEAD 17f3cefe030e85f65fc7800b8665fff5325cd5d0 · 2026-12-04, P5: `bun scripts/run-root-suite.mjs --jobs 4` — 150 suites PASS · 1 FAIL, and `bun scripts/local-gate.mjs` — exit 1 at the root-suite step on that same single suite: `scripts/index-document.test.mjs — the Fixes table names each issue exactly once (live index)`. **Not this branch's**: the file and `docs/ROADMAP.md` are byte-identical to `origin/main`, and a `git clone` of `main` reproduces the failure unchanged — under this bun runtime `/^\d+$/.exec("<issue>")[1]` yields `undefined`, so the duplicate-key list carries `undefined` and the assertion fails on an unchanged document. Recorded as a pre-existing environment defect (fix #806's class: the red-first/executor gates are being touched by the open fix units), never repaired here (IR3: a failing test is repaired by the code it judges). Every other gate step is green, including `worktree-guard`, after removing a detached probe worktree left by another unit's session (`fix-819`'s `.worktrees/probe-819-base`, untracked `node_modules` only — an `IR8` violation of the namespace law, removed by `git worktree remove --force`, reported here rather than in that unit's doc).
 
+- **R1** — HEAD `4cd6e7afb` · 2026-12-05, the coherence review (relay leg 4, fresh context, §Coherence review of `skills/unit-lane/references/RELAY.md`). `REVIEW-VERDICT: PASS` — 0 material, 3 report-notes, every `E`/`G` row reproduced at the head, `ac-hash` `89ca37ca` unchanged and `phase-lint` fingerprint `c12d55ff` intact. Reproduced: `E13` byte-for-byte (exit 0 · 185 rows · `not-eligible 185` · verdict `PASS` · empty stderr · every data row of both tables reported exactly once); report suite 13 · schema suite 10 · vocabulary-parity 38 · normative-drift 24 · cli-coverage 9 · red-first PASS (77 pairs) · test-obligation-tags PASS (151) · version-parity `--content` PASS · `check-skill-context --documents` PASS · `docs-generate --check` PASS · `relay check` PASS · `phase-lint` PASS. AC3 re-proven independently of the suite: `sha256(AGENTS.md)` identical before and after a run, and a run over a fresh empty root writes no file and refuses with exit 2 naming the service (`GUIDE_UNREADABLE`). Report-notes: **R1a** AC4's literal `must-name: yes` disagrees with the landed `must-name: no` — flipping the rows makes `normative-drift` fail (`23 pass · 1 fail`, the file header's closed must-name set), reproduced on a throwaway worktree, while AC4's stated purpose (one published home, imported by name, zero literal copies, 7 live consumers) is fully met; **decision-required** for the owner: the AC's cell is the stale side, or a follow-up unit adds the three vocabularies to the gate's closed set. **R1b** the changeset's "186 rows" was true when `8583866da` wrote it and went stale when `c7b3b06b8` dropped a stray row — corrected to 185/185 in `4cd6e7afb`. **R1c** two pre-existing red suites, neither this branch's: `scripts/index-document.test.mjs` (4 pass · 6 fail on a clean `main` worktree — the `undefined` duplicate key), and the crate's `doc.query`/`doc.hybrid` (19/3 and 25/6, identical on `main`) plus a load-induced `doc.structure` suite timeout — none of the three files is in this branch's diff, and `bun scripts/local-gate.mjs` still closes red for every branch on this machine for that reason (`G5`). Full review block, with the checklist evidence, is in `## Review` above.
+
 ## Next
 
-The fused design+plan pass is committed. The lane resumes at the execution hand-off: ask the owner (Relay legs or inline `/execute-phase`) and stop for the answer, then P1 starts the triaged sequence (tier `implement` = cheap per the triage block's Tiers line).
+P1–P5 are delivered and the coherence review passed (`R1`, `## Review`): the report runs on this repository, its vocabulary is published once and bound into the guide, and the fail-closed contract holds. What remains is the release settle — P6 settles the roadmap row through `runner roadmap-settle` once a PR exists, and the PR is the owner's to open (the close-out ladder's receipt, `/review-change`, binds that PR head). One decision is the owner's: report-note R1a, AC4's literal `must-name: yes` against the machine-correct `must-name: no` the drift gate forces.
 
 ## References
 
