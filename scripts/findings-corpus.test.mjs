@@ -522,7 +522,11 @@ test("harvest: the real tree yields the counts the planning ledger froze", () =>
   // `bun scripts/findings-corpus.mjs` on the merged tree (`units` 318). The
   // exact-equal shape stays; the corpus grew by the genuinely recorded rows and
   // marks, never a relaxation.
-  assert.equal(corpus.findings.length, 1204, "every finding row in either carrier is in the corpus");
+  // The 2026-12-05 cycle-1 fold closes those four rows: a migrated carrier's
+  // close deletes the row and appends its `F` line, so `findings` returns to the
+  // 1200 the fold never grew — `reviewMarks` 214 and `foldAnnotated` 229 hold,
+  // re-measured at this head.
+  assert.equal(corpus.findings.length, 1200, "every finding row in either carrier is in the corpus");
   assert.equal(corpus.legacyLedgers, 56);
   assert.equal(corpus.foldAnnotated, 229);
   assert.equal(corpus.reviewMarks, 214);

@@ -135,11 +135,11 @@ test("the report's identity, root set and vocabulary are the published contract,
   assert.equal(CONSUMER_ROOTS["published-source"].glob, CONSUMER_ROOTS["schema-source"].glob.replace("{ts,mjs}", "ts"), "the declaration surface is the schema source's committed TypeScript");
 });
 
-test("a rendered-facts row whose vocabulary nothing consumes is cleared, its publisher named", () => {
+test("a rendered-facts row whose vocabulary nothing consumes is retirement-eligible, its publisher named", () => {
   // A rendered-facts row carries its publisher in the `machine` cell and reads the
   // vocabulary from the guide's own schema sources. The dead vocabulary is the
   // only one published there, so the row's declaration is the publication and the
-  // count has nothing else to find.
+  // count has nothing else to find — the row this report exists to name.
   const fixture = tree({
     constants: { ORPHAN_SET: ["a", "b"] },
     // The guide's own schema source, so the tree has a publisher to read.
@@ -148,11 +148,11 @@ test("a rendered-facts row whose vocabulary nothing consumes is cleared, its pub
   });
   try {
     const result = analyze(fixture.dir, { classes: FIXTURE_CLASSES });
-    assert.equal(result.verdict, "PASS");
     const row = result.rows.find((entry) => entry.surface === "orphan-row");
-    assert.equal(row.code, "cleared", "a published vocabulary with no consumer is cleared, never eligible");
-    assert.equal(row.reason, "publication-cited");
-    assert.deepEqual(row.consumers.map((consumer) => consumer.class), ["schema-source"]);
+    assert.equal(row.code, "retirement-eligible", "a published vocabulary no consumer names is exactly the removable row");
+    assert.equal(row.reason, null);
+    assert.equal(result.tally["retirement-eligible"], 1);
+    assert.equal(result.verdict, "DEBT", "an eligible row is the debt this report exists to surface");
   } finally {
     fixture.dispose();
   }
@@ -193,10 +193,10 @@ test("a row whose recompute source is not a published schema export is not-eligi
     assert.equal(byName["block-surface"].code, "not-eligible");
     assert.equal(byName["block-surface"].reason, "no-schema-export-source");
     assert.equal(byName["unknown-export"].reason, "vocabulary-unpublished", "an export the named file does not publish has no values to count consumers of");
-    // A row naming no vocabulary is cleared: its `export const` is the only hit
-    // anywhere, which is a publication no live consumer cites — the verdict the
-    // report exists to tell the owner apart from a dead vocabulary.
-    assert.equal(byName["no-machine"].code, "cleared");
+    // A row naming a published vocabulary nothing consumes is the removable row:
+    // its own `export const` is the only hit anywhere, so the count proves both
+    // that nothing imports it and that the publication exists.
+    assert.equal(byName["no-machine"].code, "retirement-eligible");
     assert.equal(byName["no-machine"].vocabulary, "LIVE_SET", "the published name is what the report names");
     // The fixture holds files only under the schema source and the two project
     // roots it names; the classes it holds no file for are the ones reported.
@@ -206,17 +206,16 @@ test("a row whose recompute source is not a published schema export is not-eligi
       "a row refused before any count carries no count evidence",
     );
     assert.equal(byName.counts.reason, "no-schema-export-source", "a derived publisher has no vocabulary semantics (D2)");
-    // A refused row never becomes eligible on a failed count, and the one row
-    // whose only hit is the published declaration is cleared rather than
-    // eligible: neither shape recommends a removal it did not measure.
-    assert.deepEqual(result.rows.filter((row) => row.code === "retirement-eligible").map((row) => row.surface), []);
-    assert.equal(result.eligible, 0);
+    // A refused row never becomes eligible on a failed count; the one eligible
+    // row here is the measured one, whose count proved nothing consumes it.
+    assert.deepEqual(result.rows.filter((row) => row.code === "retirement-eligible").map((row) => row.surface), ["no-machine"]);
+    assert.equal(result.eligible, 1);
   } finally {
     fixture.dispose();
   }
 });
 
-test("a row whose only hits are its own declaration surface is cleared, never eligible", () => {
+test("a row whose only hits are its own declaration surface is retirement-eligible, never cleared", () => {
   const fixture = tree({
     normative: [`declared-surface | ${SCHEMA_FILE} | schema-export:ORPHAN_SET | orphan-set | no`],
   });
@@ -225,12 +224,9 @@ test("a row whose only hits are its own declaration surface is cleared, never el
     // declaration surface has to be in the counted set for its declaration to
     // be observed as a declaration.
     const result = analyze(fixture.dir, { classes: [...FIXTURE_CLASSES, "published-source"] });
-    assert.equal(result.rows[0].code, "cleared");
-    assert.equal(result.rows[0].reason, "publication-cited");
-    assert.ok(result.rows[0].consumers.every((consumer) => consumer.declaration === true), "a declaration is not a live consumer");
-    assert.ok(result.rows[0].consumers.every((consumer) => consumer.live === false), "the declaration line names nothing else");
-    assert.ok(result.rows[0].consumers.some((consumer) => consumer.file === SCHEMA_FILE));
-    assert.equal(result.eligible, 0);
+    assert.equal(result.rows[0].code, "retirement-eligible", "a publication nothing imports is the row this report names");
+    assert.equal(result.rows[0].reason, null);
+    assert.equal(result.eligible, 1);
   } finally {
     fixture.dispose();
   }
@@ -247,6 +243,30 @@ test("the report refuses, exits 2 and prints no eligibility when the guide carri
     const block = render(result);
     assert.match(block, /^REFUSAL GUIDE_MISSING_TABLE — /mu);
     assert.doesNotMatch(block, /^row \| /mu);
+  } finally {
+    fixture.dispose();
+  }
+});
+
+test("a hand-trimmed table whose header row is gone is a refusal, never a silent row loss", () => {
+  // The failure this guards: `regionTables` reads the block's first body line as
+  // its header, so a block whose header was dropped would make its first data row
+  // the header and collapse every other row into one unparseable row — reported
+  // nowhere. AC1 asks for one typed line per machine-region row.
+  const fixture = tree({ normative: [] });
+  try {
+    write(
+      fixture.dir,
+      "AGENTS.md",
+      "# Guide\n\n```text\nnormative-surfaces@1\ntrimmed-row | packages/x.ts | schema-export:LIVE_SET | live-set | no\nanother-row | packages/y.ts | schema-export:ORPHAN_SET | orphan-set | no\n```\n\n"
+      + "```text\nrendered-facts@1\nsurface | claim | machine | rule\n```\n",
+    );
+    const result = analyze(fixture.dir);
+    assert.equal(result.verdict, "REFUSED", "a block this report cannot read is refused, not measured blind");
+    assert.equal(result.rows.length, 0, "no row is reported from a block whose shape is not the grammar it declares");
+    const refusal = result.refusals.find((entry) => entry.code === "GUIDE_MISSING_TABLE");
+    assert.ok(refusal !== undefined);
+    assert.match(refusal.detail, /header is not .*surface \| file \| grammar \| machine \| must-name/u, "the refusal names the grammar it expected");
   } finally {
     fixture.dispose();
   }

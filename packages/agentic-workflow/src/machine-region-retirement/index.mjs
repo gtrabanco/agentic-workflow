@@ -45,6 +45,8 @@ import path from "node:path";
 import process from "node:process";
 import { spawnSync } from "node:child_process";
 
+import { pathMatchesAny } from "../path-policy.mjs";
+
 import {
   MACHINE_REGION_ADVISORY,
   MACHINE_REGION_CONSUMER_CLASSES,
@@ -145,7 +147,13 @@ export function regionTables(text) {
     if (!Object.hasOwn(TABLE_COLUMNS, marker)) continue;
     const body = lines.slice(1).map((line) => line.trim()).filter((line) => line !== "" && !line.startsWith("#"));
     const header = (body.shift() ?? "").split("|").map((cell) => cell.trim());
-    blocks.set(marker, { marker, header, rows: body });
+    // A hand-trimmed block whose header row was dropped would make its first
+    // data row the header and silently collapse every other row into one — a
+    // row reported nowhere is the one failure this report exists to prevent, so
+    // the block is marked malformed and the caller refuses it.
+    const expected = TABLE_COLUMNS[marker];
+    const malformed = header.length !== expected.length || header.some((cell, index) => cell !== expected[index]);
+    blocks.set(marker, { marker, header, rows: body, malformed });
   }
   return blocks;
 }
@@ -270,7 +278,13 @@ function targetOf(marker, row, files) {
   return { kind: "const", name: reference, file: candidates[0] ?? NA, candidates, vocabulary: row.machine ?? NA };
 }
 
-/** Expand one glob with `**` and brace support into repo-relative files, sorted. */
+/** Expand one glob into repo-relative files, sorted.
+ *
+ * The matcher is `path-policy.mjs`'s published `pathMatchesAny` (`IR11`: one
+ * owner per rule — the crate already carries the glob engine, and its memoised
+ * linear matcher is the one that cannot backtrack). A `{a,b}` brace list is
+ * expanded here into separate globs, because brace alternation is this module's
+ * only need and it is not worth a second engine. */
 export function filesFor(root, glob) {
   const out = [];
   const faults = [];
@@ -293,40 +307,27 @@ export function filesFor(root, glob) {
       }
     }
   };
-  const pattern = new RegExp(`^${globToRegExp(glob)}$`, "u");
   walk(root);
   if (faults.length > 0) return { files: [], unreadable: true };
-  return { files: out.filter((rel) => pattern.test(rel)).sort(), unreadable: false };
+  const globs = expandBraces(glob);
+  return { files: out.filter((rel) => pathMatchesAny(rel, globs)).sort(), unreadable: false };
 }
 
-/** A glob as a regular expression: `**` spans directories, `*` stays inside one segment. */
-function globToRegExp(glob) {
-  const expanded = glob.replace(/\{([^}]+)\}/gu, (_, list) => `(${list.split(",").map(escapeGlob).join("|")})`);
-  let out = "";
-  let index = 0;
-  while (index < expanded.length) {
-    const char = expanded[index];
-    if (char === "*" && expanded[index + 1] === "*") {
-      index += expanded[index + 2] === "/" ? 3 : 2;
-      out += "(?:[^/]+/)*";
-      continue;
-    }
-    if (char === "*") {
-      out += "[^/]*";
-      index += 1;
-      continue;
-    }
-    if (char === "(" || char === ")" || char === "|") {
-      out += char;
-      index += 1;
-      continue;
-    }
-    out += escapeGlob(char);
-    index += 1;
-  }
-  return out;
+/** `a/**\/*.{ts,mjs}` → `["a/**\/*.ts", "a/**\/*.mjs"]`; a glob without braces returns itself. */
+function expandBraces(glob) {
+  const match = /\{([^{}]+)\}/u.exec(glob);
+  if (match === null) return [glob];
+  const head = glob.slice(0, match.index);
+  const tail = glob.slice(match.index + match[0].length);
+  return match[1].split(",").flatMap((alternative) => expandBraces(`${head}${alternative}${tail}`));
 }
 
+/** A literal string as a regular-expression body.
+ *
+ * Not a glob engine: the only pattern this module compiles from guide-sourced
+ * text is the published vocabulary name, which is escaped to a literal bounded by
+ * `\b` — never a repetition or a group a caller could grow into a backtracking
+ * shape. */
 const escapeGlob = (value) => value.replace(/[.+^${}()|[\]\\]/gu, "\\$&");
 
 /**
@@ -386,6 +387,10 @@ function countConsumers({ root, name, vocabulary, classes, source }) {
   const scanned = new Set();
 
   const record = (rel, klass, body) => {
+    // One record per file: the consumer classes overlap on purpose (a schema
+    // source is also a published declaration surface), and counting the same
+    // file twice would inflate the evidence line the owner reads.
+    if (scanned.has(rel)) return;
     scanned.add(rel);
     const declaresHere = rel === source && declarationLine(body, name) !== null;
     const live = names(stripDeclaration(body, name));
@@ -528,6 +533,20 @@ function classify({ root, marker, row, classes = consumerClassesFor(), defaultFi
       evidence,
     };
   }
+  if (declared.length > 0 && live.length === 0) {
+    // A publication with nothing consuming it is exactly the row this report
+    // exists to find: `cleared` means published *and* imported (the published
+    // vocabulary's own definition), so this case falls through to
+    // `retirement-eligible` below rather than reporting a removal it never
+    // recommends.
+    return {
+      ...base,
+      code: "retirement-eligible",
+      reason: null,
+      detail: `scanned ${evidence.scanned} file(s) · classes ${evidence.consumer_classes} · hits 0 · values ${resolved.values.length}`,
+      evidence,
+    };
+  }
   if (declared.length > 0) {
     return {
       ...base,
@@ -594,6 +613,9 @@ export function analyze(root, options = {}) {
   const refusals = [];
   for (const marker of MACHINE_REGION_TABLES) {
     if (!blocks.has(marker)) refusals.push({ code: "GUIDE_MISSING_TABLE", detail: `${guideRel} carries no ${marker} block` });
+    else if (blocks.get(marker).malformed) {
+      refusals.push({ code: "GUIDE_MISSING_TABLE", detail: `${guideRel} carries a ${marker} block whose header is not \`${TABLE_COLUMNS[marker].join(" | ")}\`` });
+    }
   }
   if (refusals.length > 0) {
     return {
