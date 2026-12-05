@@ -329,6 +329,8 @@ choice the issue routes to the owner enters the plan step's ask.
 
 - **E15** — 2026-12-05 (leg 4 close-out), the delivery records: the branch pushed (`origin/fix/819-fold-ledger-claim-recompute` at `9358c073d`, pre-push hook's offline subset PASS under the box-clean env) and **the PR opened: [#848](https://github.com/gtrabanco/agentic-workflow/pull/848)** (`Closes #819` in the body, the changeset, the verification notes). `runner roadmap-settle` · exit 0 · **verdict PASS, 0 violations** (313 unit docs checked) — the row settles with the merge, then the doc carries the PR URL per the merged-unit convention.
 
+- **E16** — 2026-12-05 (merge-integration turn), `runner dimension-regression --base 1ef7da7ec` — integrating `origin/main` into the branch (merge `54941ee2a` plus the budgets re-pin and the roadmap settle) touches two review surfaces the gate re-verifies: `docs/workflow/GATE_INVENTORY.md` and `skills/review-change/references/PERSIST_AND_DECIDE.md`, both carried by main's merged units (#817's persist-guard carve-out and the inventory's gate rows), not by this unit's own change. The run refuses with `missing-reverification-evidence` at the pre-record head and the same run goes clean once this line is committed — 22 dimensions at both ends, none dropped, the carrier (`skills/product-audit/references/AUDIT_DIMENSIONS.md`) present and unchanged in count.
+
 ## Next
 
 Nothing remains for the relay: S1–S4, O1–O4 and the receipt stage are done and
