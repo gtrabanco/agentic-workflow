@@ -23,7 +23,8 @@ exact command tokens.
    writes `findings-table@1` — seven columns, no `folded` cell, `severity` holding
    the published ladder, `impact` saying whether the row affects behaviour, only
    documents or nothing that blocks, and `class` holding the owner that repairs the
-   row (`product`/`plan`/`source`/`environment`/`runtime`) while `route` holds the
+   row (the published owning-stage set `product`/`plan`/`source`/`environment`/`runtime`/`workflow`,
+   `workflow` included) while `route` holds the
    disposition (`fold`/`replan-in-unit`/`decision-required`/`product owner — …`) —
    the grammar the unit doc itself publishes:
 
@@ -37,21 +38,36 @@ exact command tokens.
 
    **Merged unit → no write** (a PR exists and its state is `MERGED` — check
    `gh pr view --json state` when a PR is open; otherwise the unit is unmerged
-   by definition). Otherwise, for each **fix-now** finding of severity `BLOCKER`,
+   by definition). Otherwise the append routes through `runner ceremony
+   findings append`, the carrier's refuse-on-write writer (issue #817) —
+   never a hand-spliced row. Each
+   **fix-now** finding of severity `BLOCKER`,
    `CRITICAL` or `WARNING` (only ladder severities; an older scale converts
    through the canonical table in `CLASSIFY.md`) and whose `impact` is not
    `report-only` (a `report-only` row is a report note — the baseline-advisory
    rule never earns a correction round):
-   append a row
-   (create the file with the header row when missing), carrying the
-   verbatim `Sev` value into `severity`; a legacy row's `folded` always starts `no`
-   (a migrated row has no such cell — every row in `## Findings` is open) — that
+   dedupe via `runner ceremony findings read --slug <unit>`, then append
+   `runner ceremony findings append --slug <unit> --axis … --severity … --impact … --class … --route … --target "S<n> · <file>:<line>"`
+   (or `--file`/`--line` for a location target), carrying the
+   verbatim `Sev` value into `severity` — that
    row comes from a **confirmed** candidate only and carries its
    `finding-mark@1` signature as a **separate `VF-` row** in a legacy carrier, or as
    a `## Log` `V` line in a migrated one (reviewer, head SHA, recheck + reproducer),
    as modeled in `LEDGERS.md` (§finding-mark@1) and the fixture.
    `ledger-ownership@1` / `fold-findings:folded-flag` is the sole writer of
    the `folded: no → yes` flip.
+   The CLI refuses before any byte moves: `unknown-vocabulary`,
+   `workflow-cannot-block`, `blocker-cannot-be-advisory`,
+   `legacy-carrier-readonly`, `carrier-table-missing` — a carrier with no
+   findings table is repaired from the carrier's own template, never created
+   by hand or given a hand-made header.
+   The `workflow` owner carries the report-only carve-out at this write point:
+   a ceremony finding is written `workflow · report-only`, never blocking —
+   the owning-stage map and the refuse-other-combination rule live in
+   `CLASSIFY.md` (the map routes `workflow` to the upstream advisory), and
+   the not-folded rule lives in `fold-findings` (S8, "a `workflow` row is
+   not folded"); every other `class` · `impact` combination the CLI above
+   already refuses.
    A `SUGGESTION` finding is **never persisted to the fold ledger** — report-only
    note (step 13), never blocking (finders' materiality floor). Re-runs
    **dedupe by `file:line` + axis**:
@@ -76,8 +92,8 @@ exact command tokens.
    lands, and the merge gate then blocks on it.
    pushed when a PR is open;
    an uncommitted append hands the next review a dirty-tree stop — except a
-   machine-owned ledger row (`machine-ledger-commit@1`, `LEDGERS.md`), which box 5
-   exempts. On
+   machine-owned ledger row written by `runner ceremony findings append`
+   (`machine-ledger-commit@1`, `LEDGERS.md`), which box 5 exempts. On
    `REVIEW-PASS` with an open PR the SHA-bound receipt is the durable record:
    head and posted receipt stay identical.
    This skill's only mutations are the rows + `REVIEW-RAN` + `GATE-RAN` marks
