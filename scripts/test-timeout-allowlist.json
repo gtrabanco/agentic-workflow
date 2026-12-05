@@ -64,6 +64,12 @@
     "measured": "10092ms (O7 read ops byte-stable double-run) killed at the 10s default in a --bail root-pool run at 92f2949e3 on 2026-12-04 with concurrent family gates at load 11-17, zero assertion failures before the kill; the same case holds 3-4s idle and the suite 41.8s standalone (15/15) with the declared 30s allowance at load 11-13"
   },
   {
+    "path": "scripts/single-repo-leaks.test.mjs",
+    "timeoutMs": 30000,
+    "reason": "the suite spawns the crate's leak-resolution CLI per case against scratch repos, so under the root gate's pool with concurrent family gates on the box the per-test wall-clock inflates while the same tests hold under 5s — behaviour under test (the resolution measurement), not waste; ceremony family's spawn-per-case allowance precedent",
+    "measured": "10046ms (S3 read-only-on-foreign-tree names no product-internal path) killed at the 10s default in a --bail root-pool run at 80e1b86fc on 2026-12-04 with family gates at load 7-14, zero assertion failures inside; the same case holds 4.4s with the declared permission at load 6.9 (15/15 suite)"
+  },
+  {
     "path": "scripts/phase-lint.test.mjs",
     "timeoutMs": 30000,
     "suiteTimeoutMs": 240000,
