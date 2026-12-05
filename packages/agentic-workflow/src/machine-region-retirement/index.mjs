@@ -502,7 +502,6 @@ function classify({ root, marker, row, classes = consumerClassesFor(), defaultFi
   // A live consumer vetoes on its own; the row's own declaration is the
   // publication, not a consumer of it.
   const live = counted.consumers.filter((consumer) => !isPublication(consumer));
-  const declared = counted.consumers.filter(isPublication);
   // A class the tree holds no file for proves nothing about itself: it is
   // reported, and never counted as empty.
   const unreadable = counted.unreadable;
@@ -530,30 +529,6 @@ function classify({ root, marker, row, classes = consumerClassesFor(), defaultFi
       code: "not-eligible",
       reason: "consumer-unreadable",
       detail: `unreadable classes ${unreadable.join("/")}`,
-      evidence,
-    };
-  }
-  if (declared.length > 0 && live.length === 0) {
-    // A publication with nothing consuming it is exactly the row this report
-    // exists to find: `cleared` means published *and* imported (the published
-    // vocabulary's own definition), so this case falls through to
-    // `retirement-eligible` below rather than reporting a removal it never
-    // recommends.
-    return {
-      ...base,
-      code: "retirement-eligible",
-      reason: null,
-      detail: `scanned ${evidence.scanned} file(s) · classes ${evidence.consumer_classes} · hits 0 · values ${resolved.values.length}`,
-      evidence,
-    };
-  }
-  if (declared.length > 0) {
-    return {
-      ...base,
-      code: "cleared",
-      reason: "publication-cited",
-      detail: `published at ${declared[0].file} · last-touched ${declared[0].last_touched} · no live consumer names it`,
-      consumers: declared,
       evidence,
     };
   }
