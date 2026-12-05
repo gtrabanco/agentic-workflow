@@ -171,11 +171,13 @@ docs/pre-spec/2026-12-03-747-model-provenance-unit-doc.md | 2-rarely | full | re
 docs/pre-spec/2026-12-04-817-ceremony-findings-persist-guard.md | 2-rarely | full | read end-to-end this session (unit 817's own pre-spec, read at the cut head; the reading-coverage gate named it unrowed at the unit's P1 gate run — the same repair the 757/766/747 rows above record)
 docs/pre-spec/2026-12-03-794-runner-mapping-discovery.md | 2-rarely | full | read end-to-end this session (unit 794's own pre-spec; the reading-coverage gate named it unrowed at the unit's P4 gate repair — same repair as the 757 and 766 rows above)
 docs/pre-spec/2026-12-03-798-relay-leg-tier-model.md | 2-rarely | full | read end-to-end this session (unit 798's own pre-spec; the reading-coverage gate named it unrowed at the unit's P5 gate repair — same repair as the 757, 766 and 747 rows above)
+docs/pre-spec/2026-12-04-fold-audit-pr-continuation.md | 2-rarely | full | unit 822's own pre-spec, read end-to-end at the unit's plan step (leg 1 cut the SPEC's Specs/Non-goals from it); the reading-coverage gate named it unrowed at the unit's P2/P3 gate repair — same repair as the 757, 766, 747, 794 and 798 rows above
 docs/pre-spec/2026-12-04-808-machine-region-retirement.md | 2-rarely | full | read end-to-end this session (unit 808's own pre-spec; the reading-coverage gate named it unrowed at the unit's P5 gate repair — same repair as the 757, 766, 747 and 798 rows above)
 docs/research/2026-11-12-input-quality-and-editing/README.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/research/2026-11-12-input-quality-and-editing/papers-sweep.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/research/2026-11-13-tool-doctor-inventory.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/research/2026-11-15-all-code-is-slop-mapping.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
+docs/research/papers-sweep-2026-12-04.md | 2-rarely | scanned | structural scan: section headings (terrain/repo modes/paper table/P1–Px proposals), arXiv owner pointers, proposal command shapes
 docs/research/2026-11-16-product-audit-extensibility.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/research/2026-11-17-issue-621-claimed-surface-verification.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/research/2026-11-20-issue-663-skill-surface-diagnosis.md | 2-rarely | full | authored this session as the issue #663 diagnosis; read end-to-end as written

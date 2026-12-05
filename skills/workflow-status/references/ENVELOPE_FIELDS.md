@@ -89,6 +89,20 @@ it has no deps-met check to pass (design precedes dependency startability).
 `05-auth` above illustrates `defined` (not yet `planned`): startable, next
 `/unit-lane`, phase fields null (no planning artifacts yet).
 
+**Merge-gate currency (`next.alternatives`, issue #822).** When a unit sits at
+the merge gate (`done`, PR open) and the fold's `REPAIR-RECEIPT` marker
+proves merge currency at that PR's head, `/review-change` and `/audit-pr`
+join `next.alternatives` — in that order (the recorded owner decision D2:
+`/review-change` stays the ceremony-preferable default, `/audit-pr` the
+explicitly cited alternative). The observation is content-free (see
+`SENSOR_SIGNALS.md` §19: explicit `--json` field lists, never a
+`body`/`comment` request), the addition is deduped and purely additive —
+`next.recommended`, `tier`, `reason`, `candidate_count`, `suggested` and
+`continuation` are byte-identical with or without the signal — and a failed
+forge observation degrades by name in `detail.degradations` while emitting
+nothing. `RE-REVIEW-REQUIRED`, `REPLAN-ROUTE` and `PRODUCT-ROUTE` receipts
+add no continuation.
+
 ## The `--compact` projection
 
 The envelope above is the complete one. `--compact` emits the **same shape and the
