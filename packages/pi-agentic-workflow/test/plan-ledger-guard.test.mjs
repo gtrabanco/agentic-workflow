@@ -100,7 +100,8 @@ test("#842 S4: an edit that cannot be applied is left to the tool, never refused
     edits: [{ oldText: "text that is not there", newText: "anything" }],
     separateLedgerText: null,
   });
-  assert.deepEqual(decision, { block: false, reason: undefined }, "a failing match is the edit tool's refusal, not this guard's");
+  assert.equal(decision.block, false, "a failing match is the edit tool's refusal, not this guard's");
+  assert.equal(decision.reason, undefined, "a pass carries no reason");
 });
 
 test("#842 S4: a write outside a unit doc is never inspected", () => {

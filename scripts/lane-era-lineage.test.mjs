@@ -671,3 +671,23 @@ test("audit-pr's gate keeps the close default — it passes no --stage", () => {
   assert.match(gates, /runner unit-lineage/, "gate 1 still names its machine surface");
   assert.ok(!/runner unit-lineage[^\n]*--stage/.test(gates), "the merge gate reads the close stage by leaving --stage off");
 });
+
+// The pi package's `planLedger` guard imports this module (issue #842 S4), so it
+// ships a type projection beside it — the `tool-choice/policy.d.mts` convention.
+// The projection is compared against the module, never trusted: a runtime export
+// with no declaration (or the reverse) is the drift this case exists to catch.
+test("the type projection declares exactly the module's exports (issue #842)", async () => {
+  const source = read("packages/agentic-workflow/src/unit-lineage/index.d.mts");
+  const declared = [...source.matchAll(/export declare (?:const|function|interface) (\w+)/g)].map((match) => match[1]);
+  const module = await import("../packages/agentic-workflow/src/unit-lineage/index.mjs");
+  const runtime = Object.keys(module).filter((key) => key !== "default");
+  assert.deepEqual(declared.sort(), runtime.sort(), "index.d.mts and index.mjs export different names");
+});
+
+test("the planLedger guard reads this module instead of a second obligations reader (issue #842 IR1)", () => {
+  const guard = read("packages/pi-agentic-workflow/src/guards/plan-ledger.ts");
+  assert.match(guard, /agentic-workflow\/src\/unit-lineage\/index\.mjs/, "the one implementation is imported");
+  assert.match(guard, /obligationsVerdict/, "the verdict function is what it calls");
+  assert.match(guard, /planOutputsPresent/, "the due-condition is the module's too");
+  assert.ok(!/obligation-id\s*\|/.test(guard), "no second copy of the ledger grammar survives in the guard");
+});

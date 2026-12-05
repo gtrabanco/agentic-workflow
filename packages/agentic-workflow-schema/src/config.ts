@@ -133,7 +133,7 @@ export type GuardMode = (typeof GUARD_MODES)[number];
  * on purpose: `pathProtection` is tighten-only and `contentGuard` is always on,
  * so neither can be turned off from config.
  */
-export const GUARD_NAMES = Object.freeze(["gitIdentity", "toolChoice", "receipt"] as const);
+export const GUARD_NAMES = Object.freeze(["gitIdentity", "toolChoice", "receipt", "planLedger"] as const);
 export type GuardName = (typeof GUARD_NAMES)[number];
 
 /** What every carrier reads: the global default plus each guard resolved. */
@@ -300,7 +300,7 @@ const GUARD_SECTION_SCHEMA: JsonSchema = publish({
   type: "object",
   additionalProperties: false,
   description:
-    "One disposition per guard: allow (the guard stands down), deny (it refuses without asking) or ask (it asks when the host has a UI, and denies when it cannot). `default` is what every guard falls back to; a guard's own `mode` overrides it. Guards that can be configured here: gitIdentity, toolChoice, receipt. Always on and not configurable: pathProtection (tighten-only) and contentGuard (no bypass).",
+    "One disposition per guard: allow (the guard stands down), deny (it refuses without asking) or ask (it asks when the host has a UI, and denies when it cannot). `default` is what every guard falls back to; a guard's own `mode` overrides it. Guards that can be configured here: gitIdentity, toolChoice, receipt, planLedger. Always on and not configurable: pathProtection (tighten-only) and contentGuard (no bypass).",
   properties: {
     default: {
       type: "string",
@@ -324,6 +324,13 @@ const GUARD_SECTION_SCHEMA: JsonSchema = publish({
       type: "object",
       additionalProperties: false,
       description: "The inline PR-receipt guard (issue #182). This guard cannot ask, so `ask` answers as `deny`.",
+      properties: { mode: { type: "string", enum: [...GUARD_MODES], description: "This guard's disposition; absent falls back to guard.default." } },
+    },
+    planLedger: {
+      type: "object",
+      additionalProperties: false,
+      description:
+        "The plan-close ledger guard (issue #842): a unit-doc write that leaves plan outputs with no obligation ledger is refused with the reason and the repair command. This guard cannot ask, so `ask` answers as `deny`; a design-stage write never triggers it, because the due-condition — plan outputs present — is the check, not the disposition.",
       properties: { mode: { type: "string", enum: [...GUARD_MODES], description: "This guard's disposition; absent falls back to guard.default." } },
     },
   },
