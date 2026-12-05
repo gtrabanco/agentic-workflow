@@ -643,9 +643,17 @@ export function renderReport(result, { repo = REPO } = {}) {
     // A skipped entry carries either `message` (the evaluator's own shape) or
     // `reason` (the peer path's); printing only one of them renders the other
     // as `undefined`, which is the differential bug the PyPI pin already paid
-    // for once (issue #321).
+    // for once (issue #321). The label keeps the pre-existing shape — package,
+    // else name — for every `message` entry, so those lines stay byte-stable;
+    // a `reason` entry (a peer) names its package and its dependency.
     const detail = entry.message ?? entry.reason ?? "skipped with no stated reason";
-    lines.push(`notice: ${entry.package ? `${entry.package} · ` : ""}${entry.name ?? "?"}: ${detail}`);
+    const label =
+      entry.message !== undefined
+        ? entry.package ?? entry.name
+        : entry.package
+          ? `${entry.package} · ${entry.name ?? "?"}`
+          : entry.name ?? "?";
+    lines.push(`notice: ${label}: ${detail}`);
   }
   for (const entry of result.notices ?? []) lines.push(`notice: ${entry.package ? `${entry.package}: ` : ""}${entry.message}`);
   for (const entry of result.degraded) lines.push(`::warning::${entry.message} — watch degraded, not failed`);
