@@ -529,7 +529,9 @@ test("harvest: the real tree yields the counts the planning ledger froze", () =>
   assert.equal(corpus.findings.length, 1200, "every finding row in either carrier is in the corpus");
   assert.equal(corpus.legacyLedgers, 56);
   assert.equal(corpus.foldAnnotated, 229);
-  assert.equal(corpus.reviewMarks, 214);
+  // re-measured at this head. The cycle-2 delta review then appended its `R3`
+  // mark, so `reviewMarks` moves 214 → 215.
+  assert.equal(corpus.reviewMarks, 215);
   assert.ok(corpus.units.length >= 173);
   assert.deepEqual(corpus.unparsable, []);
   assert.ok(corpus.findings.every((row) => row.provenance.includes(":") && row.digest.length === 12));
