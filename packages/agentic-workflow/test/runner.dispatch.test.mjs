@@ -80,7 +80,7 @@ test("the dispatch table is the whole surface and a foreign name is refused", as
       "dependency-advisory-pass", "unit-lineage", "audit-pr-gate", "adversarial-verdict", "gate-receipt",
       "review-receipt", "repair-receipt", "scope-manifest", "review-state", "differential-baseline", "correction-budget",
       "findings-corpus", "session-close", "test-impact", "shared-merge", "docs-generated-merge",
-      "docs-generate", "roadmap-settle", "relevant-files", "scaffold-contract",
+      "docs-generate", "roadmap-settle", "relevant-files", "machine-region-retirement", "scaffold-contract",
       // #704: the delivery-condition carrier adds its guard and its sweep.
       "delivery-conditions",
       // #703: the ceremony-failure doctor joins the surface its skill cites.

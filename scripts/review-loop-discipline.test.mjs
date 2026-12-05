@@ -758,4 +758,64 @@ assert.match(statusScript, /review_loop_cycles/);
 assert.match(statusScript, /deriveReviewLoopCycles/);
 assert.doesNotMatch(statusScript, /decideWorkflowAction/);
 
+// ── 16. #822 — the fold hand-off names the audit-pr continuation on
+// currency-granting branches ─────────────────────────────────────────────────
+//
+// repair-receipt's CURRENCY_ROUTES accepts RE-REVIEW-SKIPPED and
+// RE-REVIEW-OPTIONAL as merge currency, so every currency-granting
+// closing-block decision row and the → Next: all-FOLDED sub-bullet must cite
+// /audit-pr as the continuation alternative, with /review-change named first
+// (owner decision D2, 2026-12-04). The RE-REVIEW-REQUIRED (delta) row keeps
+// its re-review-only hand-off — #822's non-goals leave that branch unchanged.
+
+// 16a. The → Next: block's all-FOLDED sub-bullet cites both continuations,
+// review-change named before audit-pr.
+const nextBlockStart = foldSkill.indexOf("→ Next: (branches on outcome");
+assert.ok(nextBlockStart > 0, "the → Next: header exists in the fold skill");
+const nextBlockLines = foldSkill
+  .slice(nextBlockStart, nextBlockStart + 1200)
+  .split("\n")
+  .map((line) => line.trim());
+const foldedBullet = nextBlockLines.find((line) => line.startsWith("· all FOLDED"));
+assert.ok(foldedBullet, "the all-FOLDED sub-bullet exists in the → Next: block");
+assert.ok(
+  foldedBullet.includes("/review-change"),
+  "the all-FOLDED bullet keeps /review-change as the named-first continuation"
+);
+assert.ok(
+  foldedBullet.includes("/audit-pr"),
+  "the all-FOLDED bullet also cites /audit-pr when the receipt grants currency (#822)"
+);
+assert.ok(
+  foldedBullet.indexOf("/review-change") < foldedBullet.indexOf("/audit-pr"),
+  "D2 order: /review-change is named before /audit-pr in the hand-off"
+);
+
+// 16b. The four currency-granting decision-table rows each cite both
+// continuations; the RE-REVIEW-REQUIRED branch stays re-review-only.
+const currencyRows = foldSkill
+  .split("\n")
+  .filter((line) => /^\|/.test(line) && /`RE-REVIEW-(SKIPPED|OPTIONAL)`/.test(line));
+assert.equal(
+  currencyRows.length,
+  4,
+  "the four currency-granting closing-block rows exist (two SKIPPED + two OPTIONAL)"
+);
+for (const row of currencyRows) {
+  assert.ok(
+    row.includes("/review-change"),
+    "the currency row still names /review-change: " + row
+  );
+  assert.ok(row.includes("/audit-pr"), "the currency row cites /audit-pr: " + row);
+}
+const requiredRows = foldSkill
+  .split("\n")
+  .filter((line) => /^\|/.test(line) && /RE-REVIEW-REQUIRED/.test(line));
+for (const row of requiredRows) {
+  assert.ok(
+    !row.includes("/audit-pr"),
+    "the RE-REVIEW-REQUIRED row keeps its re-review-only hand-off"
+  );
+}
+
 console.log("PASS review-loop-discipline: the review→fold loop is bounded end to end");
