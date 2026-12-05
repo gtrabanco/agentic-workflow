@@ -418,6 +418,23 @@ test("a floating spec is never drift, and the report still names it", () => {
   assert.match(renderReport(result), /notice: .*typebox: "\^1\.4\.3" is not an exact pin/u);
 });
 
+test("report: an existing skipped-notice line keeps its label — peer support may not reformat it", () => {
+  // The label a pre-existing skip line carried before peers were watched is
+  // part of the report's contract: the package (else the name), one colon,
+  // the evaluator's own message. Widening the watch must add peer lines, not
+  // reword the ones an operator's scripts already read.
+  const result = collectDrift({
+    packages: [{ name: RUNNER, dir: "packages/agentic-workflow", dependencies: { typebox: "^1.4.3" } }],
+    fetchLatest: () => "1.4.3",
+    fetchVersions: () => ["1.4.3"],
+    resolveVersion: () => "1.4.3",
+  });
+
+  const line = renderReport(result).split("\n").find((l) => l.includes("typebox"));
+  assert.ok(line.startsWith(`notice: ${RUNNER}: typebox:`), `the package stays the label of a pre-existing skip line: ${line}`);
+  assert.ok(!line.includes(" · "), `no separator may enter a pre-existing skip line: ${line}`);
+});
+
 test("the watch covers development pins, not just runtime ones", () => {
   const root = mkdtempSync(path.join(tmpdir(), "pin-watch-census-"));
   try {
@@ -926,4 +943,216 @@ test("refreshLockfile regenerates the lock without installing, and a failure is 
   const failed = refreshLockfile({ runner: () => ({ status: 1, stdout: "", stderr: "error: lockfile had changes\n" }) });
   assert.equal(failed.ok, false);
   assert.match(failed.message, /lockfile had changes/u);
+});
+
+// ---------------------------------------------------------------------------
+// peer dependencies (issue #800 S6): a peer is a pin the watch could not see.
+//
+// The Pi peers enter through bun peer auto-install, so they never appear in the
+// `dependencies` cells the watch read — which is exactly how 1.8.0 landed with
+// no filed issue. A peer declares a FLOOR (`>=1.1.0`), never an exact version,
+// so the version that matters is the one the committed lock resolves: the host
+// that install actually gets. Drift is that resolution falling behind the
+// newest published release the floor admits, judged inside the lock's own major
+// — taking a major is an owner decision, never drift (the same rule the partial
+// pins already follow).
+// ---------------------------------------------------------------------------
+
+/** A synthetic package declaring peer dependencies beside its (here empty) pins. */
+const peerPackage = (peers) => [{ name: PI, dir: "packages/pi-agentic-workflow", dependencies: {}, peers }];
+
+const HOST = "@earendil-works/pi-coding-agent";
+
+test("peer: a peer whose published release moved past the lock is drift, naming both versions", () => {
+  // The reproducer: the lock resolved 1.7.0 while 1.8.0 is published, and the
+  // watch reported nothing at all before this unit.
+  const result = collectDrift({
+    packages: peerPackage({ [HOST]: ">=1.1.0" }),
+    fetchLatest: () => "1.8.0",
+    fetchVersions: () => ["1.6.1", "1.7.0", "1.8.0"],
+    resolveVersion: () => "1.7.0",
+  });
+
+  assert.equal(result.findings.length, 1, JSON.stringify(result.notices));
+  const [finding] = result.findings;
+  assert.equal(finding.kind, "peer");
+  assert.equal(finding.dependency, HOST);
+  assert.equal(finding.pin, ">=1.1.0");
+  assert.equal(finding.resolved, "1.7.0");
+  assert.equal(finding.latest, "1.8.0");
+  assert.equal(result.checked, 1, "a peer with a floor is checked, not skipped");
+  assert.match(renderReport(result), /1\.7\.0 → 1\.8\.0/u);
+  assert.match(planIssues({ findings: result.findings, openIssues: [] }).open[0].body, /peer floor \*\*>=1\.1\.0\*\*[\s\S]*1\.7\.0[\s\S]*1\.8\.0/u);
+});
+
+test("peer: a lock already resolving the newest admitted release is clean, and the watch says so", () => {
+  const result = collectDrift({
+    packages: peerPackage({ [HOST]: ">=1.1.0" }),
+    fetchLatest: () => "1.8.0",
+    fetchVersions: () => ["1.7.0", "1.8.0"],
+    resolveVersion: () => "1.8.0",
+  });
+
+  assert.equal(result.findings.length, 0);
+  assert.equal(result.checked, 1);
+  assert.ok(result.notices.some((n) => /peer floor ">=1\.1\.0" is current \(lock 1\.8\.0/u.test(n.message)), JSON.stringify(result.notices));
+});
+
+test("peer: a wildcard peer declares no floor and is skipped with its reason, never drift", () => {
+  const result = collectDrift({
+    packages: peerPackage({ "@earendil-works/pi-tui": "*" }),
+    fetchLatest: () => "1.8.0",
+    fetchVersions: () => ["1.8.0"],
+    resolveVersion: () => "1.7.0",
+  });
+
+  assert.equal(result.findings.length, 0);
+  const skipped = result.skipped.find((entry) => entry.name === "@earendil-works/pi-tui");
+  assert.ok(skipped, JSON.stringify(result.skipped));
+  assert.match(skipped.reason, /no floor/u);
+});
+
+test("peer: a compound range is skipped with its reason — the watch never guesses a floor", () => {
+  const result = collectDrift({
+    packages: peerPackage({ [HOST]: ">=1.1.0 <2.0.0 || >=3.0.0" }),
+    fetchLatest: () => "3.1.0",
+    fetchVersions: () => ["1.7.0", "3.1.0"],
+    resolveVersion: () => "1.7.0",
+  });
+
+  assert.equal(result.findings.length, 0, "a range with two floors has no single floor to judge");
+  const skipped = result.skipped.find((entry) => entry.name === HOST);
+  assert.ok(skipped, JSON.stringify(result.skipped));
+  assert.match(skipped.reason, /compound|single floor/u);
+});
+
+test("peer: a lock below the declared floor is drift, even when the registry has not moved", () => {
+  const result = collectDrift({
+    packages: peerPackage({ [HOST]: ">=2.0.0" }),
+    fetchLatest: () => "2.1.0",
+    fetchVersions: () => ["2.1.0"],
+    resolveVersion: () => "1.7.0",
+  });
+
+  assert.equal(result.findings.length, 1, JSON.stringify(result.notices));
+  const [finding] = result.findings;
+  assert.equal(finding.kind, "peer");
+  assert.equal(finding.latest, "2.1.0", "the newest release the floor admits is where the resolution belongs");
+});
+
+test("peer: a newer major than the lock is a notice, never drift", () => {
+  const result = collectDrift({
+    packages: peerPackage({ [HOST]: ">=1.1.0" }),
+    fetchLatest: () => "2.0.0",
+    fetchVersions: () => ["1.7.0", "2.0.0"],
+    resolveVersion: () => "1.7.0",
+  });
+
+  assert.equal(result.findings.length, 0, "taking a major is an owner decision, not drift");
+  assert.ok(
+    result.notices.some((n) => /2\.0\.0 is published outside the peer floor ">=1\.1\.0"/u.test(n.message)),
+    JSON.stringify(result.notices),
+  );
+});
+
+test("peer: a lock ahead of the registry's newest admitted release is not drift", () => {
+  const result = collectDrift({
+    packages: peerPackage({ [HOST]: ">=1.1.0" }),
+    fetchLatest: () => "1.7.0",
+    fetchVersions: () => ["1.6.1", "1.7.0"],
+    resolveVersion: () => "1.8.0",
+  });
+
+  assert.equal(result.findings.length, 0);
+});
+
+test("peer: an unreachable registry degrades the entry, never fails it", () => {
+  const result = collectDrift({
+    packages: peerPackage({ [HOST]: ">=1.1.0" }),
+    fetchLatest: () => {
+      throw new Error("ECONNREFUSED");
+    },
+    fetchVersions: () => {
+      throw new Error("ECONNREFUSED");
+    },
+    resolveVersion: () => "1.7.0",
+  });
+
+  assert.equal(result.findings.length, 0, "a network blip must not redden a scheduled run");
+  assert.equal(result.degraded.length, 1);
+});
+
+test("peer: a lock with no resolved version is a notice — the watch cannot tell, so it does not pass", () => {
+  const result = collectDrift({
+    packages: peerPackage({ [HOST]: ">=1.1.0" }),
+    fetchLatest: () => "1.8.0",
+    fetchVersions: () => ["1.8.0"],
+    resolveVersion: () => null,
+  });
+
+  assert.equal(result.findings.length, 0);
+  assert.ok(result.notices.some((n) => /lock carries no resolved version/u.test(n.message)), JSON.stringify(result.notices));
+});
+
+test("peer: the bump planner never rewrites a peer spec — a floor is a range the host resolves", () => {
+  const result = collectDrift({
+    packages: peerPackage({ [HOST]: ">=1.1.0" }),
+    fetchLatest: () => "1.8.0",
+    fetchVersions: () => ["1.8.0"],
+    resolveVersion: () => "1.7.0",
+  });
+
+  const plan = planBumps({ findings: result.findings, root: "/nonexistent" });
+  assert.equal(plan.bumps.length, 0, "a peer finding is never a manifest bump");
+  assert.ok(
+    plan.notes.some((note) => note.includes(HOST) && /peer/u.test(note)),
+    `the peer finding must survive as a note: ${JSON.stringify(plan.notes)}`,
+  );
+});
+
+test("peer: the discovered packages carry their peers, so a peer cannot hide again", () => {
+  const packages = watchedPackages();
+
+  const pi = packages.find((pkg) => pkg.name === "@gtrabanco/pi-agentic-workflow");
+  assert.ok(pi, "the Pi package is not discovered");
+  assert.equal(pi.peers[HOST], ">=1.1.0", JSON.stringify(pi.peers));
+
+  const nan = packages.find((pkg) => pkg.name === "@gtrabanco/pi-nan-agentic-workflow");
+  assert.ok(nan, "the Pi NaN package is not discovered");
+  assert.equal(nan.peers["@gtrabanco/pi-agentic-workflow"], ">=4.10.0", JSON.stringify(nan.peers));
+
+  // Regression: the pins the watch already judged are untouched by the widening.
+  assert.ok(!(HOST in pi.dependencies), "a peer stays a peer — it is never merged into the pin set");
+});
+
+test("peer: the `@gtrabanco/*` peer is judged against the local sibling version, not reported blind", () => {
+  // bun never writes a workspace sibling's peer into the lock, so the local
+  // package version is the only truth — the same rule the pins already apply.
+  const result = collectDrift({
+    packages: peerPackage({ "@gtrabanco/pi-agentic-workflow": ">=4.10.0" }),
+    fetchLatest: () => "5.0.0",
+    fetchVersions: () => ["4.10.0", "5.0.0"],
+    resolveVersion: () => null,
+    localVersions: { "@gtrabanco/pi-agentic-workflow": "5.0.1" },
+  });
+
+  assert.equal(result.findings.length, 0, JSON.stringify(result.notices));
+  assert.equal(result.checked, 1);
+  assert.ok(
+    result.notices.some((n) => /peer floor ">=4\.10\.0" is current \(lock 5\.0\.1/u.test(n.message)),
+    JSON.stringify(result.notices),
+  );
+  assert.equal(result.notices.filter((n) => /no resolved version/u.test(n.message)).length, 0);
+});
+
+test("peer: a skipped peer renders its name and reason, never `undefined`", () => {
+  const result = collectDrift({
+    packages: peerPackage({ "@earendil-works/pi-tui": "*" }),
+    fetchLatest: () => "1.8.0",
+    fetchVersions: () => ["1.8.0"],
+    resolveVersion: () => "1.8.0",
+  });
+
+  assert.doesNotMatch(renderReport(result), /undefined/u);
+  assert.match(renderReport(result), /@earendil-works\/pi-tui: peer `@earendil-works\/pi-tui` declares no floor/u);
 });

@@ -217,6 +217,7 @@ docs/workflow/LOADING.md | 1-on-demand | full | read end-to-end this session
 docs/workflow/MIGRATION.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/workflow/ORCHESTRATION.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/workflow/PACKAGES.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
+docs/workflow/PI_DELTA.md | 1-on-demand | full | read end-to-end this session (authored here from the 1.7.0 → 1.8.0 delta's own evidence, then re-read against the four checks it names)
 docs/workflow/PORTABLE_PROMPT.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/workflow/README.md | 1-on-demand | full | read end-to-end this session
 docs/workflow/RECOMMENDED_SKILLS.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns

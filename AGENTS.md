@@ -59,7 +59,7 @@ new doc takes ownership of a task:
 | Task | Required docs |
 |---|---|
 | Any change to these skills, gates or templates — or authoring a skill | [`docs/workflow/SKILL_AUTHORING.md`](docs/workflow/SKILL_AUTHORING.md), then this guide; [`docs/workflow/GATE_INVENTORY.md`](docs/workflow/GATE_INVENTORY.md) owns which carrier each gate has |
-| Anything under `packages/` | [`docs/workflow/PACKAGES.md`](docs/workflow/PACKAGES.md) |
+| Anything under `packages/` — including a new Pi host release | [`docs/workflow/PACKAGES.md`](docs/workflow/PACKAGES.md); a host-version delta runs the method in [`docs/workflow/PI_DELTA.md`](docs/workflow/PI_DELTA.md) — its single owner, with fix 694 and feature 752 cited there as precedents |
 | Picking up work, sequencing a unit | [`docs/ROADMAP.md`](docs/ROADMAP.md), [`docs/workflow/LANE_FLOW.md`](docs/workflow/LANE_FLOW.md) |
 | Writing a unit doc | [`docs/features/_TEMPLATE/SPEC.md`](docs/features/_TEMPLATE/SPEC.md), [`docs/fix/_TEMPLATE/SPEC.md`](docs/fix/_TEMPLATE/SPEC.md) |
 | An architecture change or a cross-cutting rule | [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md), [`docs/architecture/ARCHITECTURAL_INVARIANTS.md`](docs/architecture/ARCHITECTURAL_INVARIANTS.md) — the charter's **Architectural boundaries** slot (below) routes each boundary; `docs/workflow/BOUNDARY_ENFORCEMENT.md` is the projection `runner materialize apply` writes when an outcome is declared, never hand-written |
