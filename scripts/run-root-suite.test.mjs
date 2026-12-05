@@ -292,14 +292,18 @@ test("S15: the load-marginal crate suite carries its declared suite bound in the
   // doc.structure's e2e cases spawn the doc-index CLI per case: ~64s suite
   // standalone, but 110–163s under the gate pool with concurrent sessions on
   // the box (SUITE TIMEOUT at the shared 120s bound, every case inside in
-  // pass) — observed in root-suite runs 44894795525 and 44895748471. The
-  // per-suite bound is the fix; the per-test budget stays declared too, since
-  // the same load inflates the CLI spawns toward the 10s default.
+  // pass) — observed in root-suite runs 44894795525 and 44895748471 — and on
+  // the 2026-12-04/05 loaded box past its own 240s bound twice (240.2s at
+  // jobs-4 and again at jobs-1, 19/19 inside; standalone 120.2s at load 9)
+  // while the box's ambient load roughly doubled the suite's own spawn cost.
+  // The per-suite bound is the fix and rides the box with its measured
+  // record; the per-test budget stays declared too, since the same load
+  // inflates the CLI spawns toward the 10s default.
   const file = "packages/agentic-workflow/test/doc.structure.test.mjs";
   const allowlist = readAllowlist();
   const entry = allowlist.get(file);
   assert.ok(entry, `${file} must be in the shipped allowlist`);
-  assert.equal(suiteBudgetFor(file, allowlist), 240_000, "the suite carries its own 240s wall-clock bound");
+  assert.equal(suiteBudgetFor(file, allowlist), 360_000, "the suite carries its own 360s wall-clock bound");
   assert.ok(entry.reason.trim(), "the entry declares why it needs the bound");
   assert.ok(entry.measured.trim(), "the entry declares what was measured");
 });
