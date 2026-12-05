@@ -144,6 +144,16 @@ function subsectionBody(text, name) {
 const isObligationHeader = (cells) => (cells[0] ?? "").trim() === "obligation-id";
 const isSeparatorRow = (cells) => cells.every((c) => /^:?-{2,}:?$/.test(c.trim()));
 
+/** One table line's cells, boundary pipes removed (`\|` is a literal pipe). */
+function cellsOfLine(line) {
+  const cells = line.trim().split(CELL_RE).map((c) => c.trim());
+  // the boundary pipes produce empty edge cells; drop them so cell 0 is the
+  // first column and the last cell is the status column
+  if (cells[0] === "") cells.shift();
+  if (cells[cells.length - 1] === "") cells.pop();
+  return cells;
+}
+
 /**
  * Parse obligation table rows. A row is `{ id, status, evidence, cells }`; the
  * closure decision belongs to `classifyObligations`, which knows the stage. The
@@ -156,20 +166,20 @@ const isSeparatorRow = (cells) => cells.every((c) => /^:?-{2,}:?$/.test(c.trim()
  */
 export function parseObligationTable(text) {
   if (text === null || text === undefined) return { present: false };
-  const tableLines = String(text).split("\n").filter((l) => l.trim().startsWith("|"));
-  const parsed = tableLines.map((l) => {
-    const cells = l.trim().split(CELL_RE).map((c) => c.trim());
-    // the boundary pipes produce empty edge cells; drop them so cell 0 is the
-    // first column and the last cell is the status column
-    if (cells[0] === "") cells.shift();
-    if (cells[cells.length - 1] === "") cells.pop();
-    return cells;
+  const lines = String(text).split("\n");
+  const headerIndex = lines.findIndex((line) => {
+    if (!line.trim().startsWith("|")) return false;
+    return isObligationHeader(cellsOfLine(line));
   });
-  const headerIndex = parsed.findIndex((cells) => isObligationHeader(cells));
   if (headerIndex === -1) return { present: false };
-  const headerCells = parsed[headerIndex].length;
+  const headerCells = cellsOfLine(lines[headerIndex]).length;
   const rows = [];
-  for (const cells of parsed.slice(headerIndex + 1)) {
+  // A markdown table ends at the first line that is not a row. Without this the
+  // reader swallowed every later table in the same section (a ledger followed by
+  // the Evidence table answered `carries 5 cells` — a valid document refused).
+  for (const line of lines.slice(headerIndex + 1)) {
+    if (!line.trim().startsWith("|")) break;
+    const cells = cellsOfLine(line);
     if (cells.length < 2 || isSeparatorRow(cells)) continue;
     if (cells.length !== headerCells) {
       rows.push({ id: cells[0] || "(blank id)", status: "", evidence: "", cells: cells.length, malformed: { got: cells.length, want: headerCells } });

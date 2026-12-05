@@ -63,23 +63,35 @@ function workspace(t, tree = "features") {
 /**
  * A unit doc created by the crate itself, so the section contract is the real
  * one and the fixture cannot drift from it. `plan` decides what is added:
- * `none` (design stage), `plan` (the pasted triage block + a phase bullet) or
- * `plan+embedded` / `plan+separate` (also a ledger home).
+ * `none` (design stage — the template's own shape), `plan` (a phase bullet plus
+ * the pasted triage block) or `plan+embedded` / `plan+separate` (also a ledger
+ * home). The fix tree is served by creating in `docs/features` and moving the
+ * document, because `unit-doc create` writes the feature home only.
  */
 function unitDoc(root, tree, { plan = "none", ledger = false } = {}) {
+  fs.mkdirSync(path.join(root, "docs", "features", SLUG), { recursive: true });
   const created = spawnSync(process.execPath, [BIN, "unit-doc", SLUG, "create", "--dir", root], { encoding: "utf8" });
   assert.equal(created.status, 0, `fixture create failed: ${created.stdout}${created.stderr}`);
-  const docPath = path.join(root, "docs", tree, SLUG, "SPEC.md");
+  let docPath = path.join(root, "docs", "features", SLUG, "SPEC.md");
   let text = fs.readFileSync(docPath, "utf8");
-  if (plan === "plan" || plan === "plan+embedded" || plan === "plan+separate") {
+  if (plan !== "none") {
     // the phase bullet the router reads as plan output
-    text = text.replace(/^## Tasks$/m, "## Tasks\n\n- P1 — cut the ledger (validator: `bun test` exits 0)\n");
-    // the pasted triage block, replacing the template's placeholder quote
-    text = text.replace(/(## Triaged steps\n)([\s\S]*?)(\n## )/, `$1\n${TRIAGE_BLOCK}$3`);
+    text = text.replace(/^## Tasks$/m, "## Tasks\n\n- P1 — cut the ledger (validator: `bun test` exits 0)");
+    // the pasted triage block, as its own section at the document's end
+    text = `${text.trimEnd()}\n\n## Triaged steps\n\n${TRIAGE_BLOCK}`;
   }
   if (ledger) text = text.replace(/^## Evidence$/m, `## Evidence\n\n### Obligations\n\n${LEDGER_TABLE}`);
   fs.writeFileSync(docPath, text);
-  if (plan === "plan+separate") fs.writeFileSync(path.join(root, "docs", tree, SLUG, "planning-obligations.md"), LEDGER_TABLE);
+  if (plan === "plan+separate") fs.writeFileSync(path.join(root, "docs", "features", SLUG, "planning-obligations.md"), LEDGER_TABLE);
+  if (tree !== "features") {
+    const moved = path.join(root, "docs", tree, SLUG);
+    fs.mkdirSync(moved, { recursive: true });
+    for (const entry of fs.readdirSync(path.join(root, "docs", "features", SLUG))) {
+      fs.renameSync(path.join(root, "docs", "features", SLUG, entry), path.join(moved, entry));
+    }
+    fs.rmSync(path.join(root, "docs", "features", SLUG), { recursive: true, force: true });
+    docPath = path.join(moved, "SPEC.md");
+  }
   return docPath;
 }
 
@@ -130,6 +142,18 @@ test("the fix tree resolves: a docs/fix plan-done doc is judged, never ENOENT", 
   assert.equal(JSON.parse(result.stdout).ok, false);
 });
 
+test("a ledger followed by another table in the same section is read as its own table", (t) => {
+  const root = workspace(t);
+  const docPath = unitDoc(root, "features", { plan: "plan" });
+  // `### Obligations` inserted right under `## Evidence`, so the Evidence table
+  // follows it: the reader must stop at the table's own end instead of reading
+  // that table's rows as ledger rows.
+  fs.writeFileSync(docPath, fs.readFileSync(docPath, "utf8").replace(/^## Evidence$/m, `## Evidence\n\n### Obligations\n\n${LEDGER_TABLE}`));
+  const result = validate(root);
+  assert.equal(result.status, 0, `a ledger followed by a table must pass: ${result.stdout}${result.stderr}`);
+  assert.deepEqual(JSON.parse(result.stdout), { ok: true, violations: [] });
+});
+
 test("the negative case is a real scan: a plan-done doc whose ledger has zero rows fails", (t) => {
   const root = workspace(t);
   unitDoc(root, "features", { plan: "plan" });
@@ -143,9 +167,9 @@ test("the negative case is a real scan: a plan-done doc whose ledger has zero ro
 test("the section contract still refuses on its own — the plan-close check adds to it, never replaces it", (t) => {
   const root = workspace(t);
   const docPath = unitDoc(root, "features", { plan: "none" });
-  fs.writeFileSync(docPath, fs.readFileSync(docPath, "utf8").replace(/^## Findings$/m, "## FindingsRenamed"));
+  fs.writeFileSync(docPath, fs.readFileSync(docPath, "utf8").replace(/^## Next$/m, "## NextStep"));
   const result = validate(root);
   assert.equal(result.status, 1);
   const report = JSON.parse(result.stdout);
-  assert.ok(report.violations.some((v) => /Missing section: Findings/.test(v)), `the shape violation survives: ${report.violations.join(" | ")}`);
+  assert.ok(report.violations.some((v) => /Missing section: Next/.test(v)), `the shape violation survives: ${report.violations.join(" | ")}`);
 });
