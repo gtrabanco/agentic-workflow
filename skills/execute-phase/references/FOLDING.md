@@ -38,7 +38,10 @@ findings end up "solved" locally but absent from the merged PR:
   finding at review.
 ✓ `runner promise-coherence` RUN → `verdict PASS` (the repaired claims
   reproduce at the head; every declared sweep re-runs to its expected count and
-  an over-bound pattern is refused by name; a skipped line is read, never
+  an over-bound pattern is refused by name; the fold line's own broadcast
+  claims — every `· fold <sha> in `<path>`` citation and the recital/count
+  riding the same `**F<n>**` line — recompute at the head too, grammar
+  `fold-citation@1` at the foot of this file; a skipped line is read, never
   assumed, and a document whose tally says nothing was machine-checked is not a
   verified green)
 ✓ Gate RUN and green (exit codes pasted)
@@ -120,3 +123,27 @@ glob | <repo-relative scope> | the finding's cited surface plus its inventory-de
 Outside a bound the claim fails closed naming which one tripped: a refused
 declaration is a red fold gate, not a warning, and the fold names the literal
 stale form instead.
+
+## The fold-claim recompute
+
+The one statement of what a fold line may broadcast (unit 819, S1–S4). A
+`**F<n>**` fold line (a unit's `## Log`, a legacy unit's `## Progress log`)
+that names a commit, a count or a validator output is a machine claim:
+`runner promise-coherence` recomputes it at the head, and a claim it cannot
+recompute fails closed with a named reason, never a pass on the fold's word.
+This block is the grammar's owner; the engine mechanizes it, never redefines it
+(`packages/agentic-workflow/src/promise-coherence/index.mjs`, `CLAIM_KINDS` /
+`REASON_CODES`, is the machine home).
+
+```text
+fold-citation@1
+# literal: fold <sha> in `<repo-relative path>` — a bare `fold <sha>` with no target slot is unparseable, never a pass
+field | shape | bound the recompute enforces
+sha | <7–40 hex, spelled bare, backticks tolerated> | one read-only `git diff-tree --root --no-commit-id --name-only -r <sha>` read (`--root` keeps a checkout's first commit from false-failing); a commit no history reads fails `fold-unrecomputable`
+target | ` in `<repo-relative path>`` immediately after the sha | the claim is exactly *this commit's diff contains the cited target's change* (S1): a non-repository-relative target (`/…`, `..`) fails `unparseable-claim`, and a diff that carries no change to the target fails `fold-mismatch`
+recital | a `` `<reader command>` = <N>`` / `→ <N>` expectation on the same fold line | re-run against the head and compared with the recital (S2): position-ordered, the fold family's spelling beside the legacy `matches <N>` / `exits <N>`; a mismatch fails `validator-mismatch`, and a command the validator allowlist cannot run is a named skip, never a pass
+scope | no citation token → no fold claim (S4) | the claim kinds, not prose, decide what the recompute reads; the reason ids live once in the engine and are stated once here (IR11)
+```
+
+The recompute runs at the fold itself, not on request: the fold is complete only
+when every claim its fold line broadcasts recomputes at the head.

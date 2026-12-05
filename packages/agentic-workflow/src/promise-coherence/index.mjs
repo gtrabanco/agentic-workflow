@@ -45,18 +45,28 @@
  *                    declaring document's own log sections counts, and the
  *                    observed count must equal `<n>` (unit 84, issue #315 S2,
  *                    the F35/F37/F38/F39 class)
+ *   fold             a fold line's `· fold <sha> in `<path>`` citation (unit
+ *                    819): the commit-diff containment recomputed with one
+ *                    read-only `git diff-tree --root --no-commit-id --name-only
+ *                    -r <sha>` call, and the recital or count riding the same
+ *                    fold line re-run through the validator machinery with the
+ *                    fold family's `= <N>` / `→ <N>` spelling beside `matches
+ *                    <N>` / `exits <N>`
  *
  * Fail-closed reason codes: `validator-mismatch`, `formula-mismatch`,
  * `measure-mismatch`, `surface-missing`, `phrase-present`, `claim-mismatch`,
  * `undisclosed-prerequisite`, `contradicts-plan`, `unparseable-claim`,
- * `no-claims`, `missing-document`, `sweep-mismatch`.
+ * `no-claims`, `missing-document`, `sweep-mismatch`, `fold-mismatch`,
+ * `fold-unrecomputable`.
  *
  * Grammar ownership (this script mechanizes, it never redefines): the validator
  * cell is `skills/pre-execution-review/references/LEDGERS.md`; the unit-doc task
  * bullet is `skills/phase-contract/SKILL.md`; the acceptance line and Evidence
  * row are `skills/verification-contract/SKILL.md`; the Turn-contract box is
  * `skills/orchestration-envelope/references/TURN_CONTRACT.md`; the budget
- * narration is `docs/workflow/SKILL_CONTEXT_BUDGETS.json`'s own `policy.rules`.
+ * narration is `docs/workflow/SKILL_CONTEXT_BUDGETS.json`'s own `policy.rules`;
+ * the fold line's citation grammar is `skills/execute-phase/references/
+ * FOLDING.md`'s `fold-citation@1` block (landed by unit 819's P3).
  *
  * Allowed / forbidden: a claim is executed only when its command is a single
  * reader (`grep`, `rg`, `wc`, `ls`, `cat`, `head`, `tail`, `test`, `git grep`)
@@ -74,6 +84,10 @@
  * repository (review F17: `--root /home` was an allowlisted script reading an
  * un-allowlisted tree) — read-only verdict scripts that write nothing, hit no
  * forge and spawn no process, executed argv-style with no shell at all.
+ * The fold citation's containment (unit 819) is one bounded read-only `git
+ * diff-tree` object read — no shell, and no argument the claim text controls
+ * beyond the hex-bounded sha; a commit no history reads fails closed instead
+ * of passing.
  * Anything else is a printed `skip:` line naming why — never a silent pass, and
  * never a pass that checked nothing. Running `node --test`, a package `test`
  * script or `gh …` from a document would still make this pass a second, slower
@@ -123,6 +137,7 @@ export const CLAIM_KINDS = Object.freeze([
   "prerequisite",
   "contradiction",
   "sweep",
+  "fold",
 ]);
 
 /** The closed fail-closed reason vocabulary. */
@@ -139,6 +154,8 @@ export const REASON_CODES = Object.freeze([
   "no-claims",
   "missing-document",
   "sweep-mismatch",
+  "fold-mismatch",
+  "fold-unrecomputable",
 ]);
 
 /** Reader commands this pass may execute. Everything else is skipped. */
@@ -211,6 +228,8 @@ const BACKTICK = /`([^`\n]+)`/g;
 const MATCHES = /\bmatches\s+(?:exactly\s+)?(\d+)\b/;
 /** `exits <N>` / `exit code <N>`. */
 const EXITS = /\bexits?\s+(?:code\s+)?(\d+)\b/;
+/** The fold family's recital spelling beside `matches <N>` / `exits <N>` (D1). */
+const FOLD_COUNT = /(?:=|→)\s*(\d+)\b/;
 /** `ceil(<A> x 1.10) = <B>`. */
 const FORMULA = /ceil\(\s*(\d+)\s*[x×*]\s*([0-9.]+)\s*\)\s*=\s*(\d+)/g;
 /** `measured <A> est / <B> lines`. */
@@ -554,8 +573,12 @@ function observedCount(stdout) {
  * validator never got examined, and the cell was skipped with a reason that
  * described the prose instead. Runnable first, prose-only as the fallback, so
  * an unexecutable cell is still disclosed rather than dropped.
+ *
+ * `fold` toggles the fold family's expectation binding (D1): the first
+ * recognized expectation after the command binds it — the legacy two-form
+ * precedence (`matches` over `exits`) stands outside the fold family.
  */
-function validatorClaim(text, file, line) {
+function validatorClaim(text, file, line, fold = false) {
   const spans = [...text.matchAll(BACKTICK)];
   const isCommandForm = (span) => runnableCommand(span[1]) !== null || runnerCommand(span[1])?.argv;
   const commandSpan =
@@ -588,26 +611,121 @@ function validatorClaim(text, file, line) {
       return claim;
     }
   }
-  const matches = MATCHES.exec(rest);
-  const exits = EXITS.exec(rest);
-  if (matches === null && exits === null) {
-    claim.skip = "no declared outcome (matches <N> / exits <N>)";
+  const expectations = [
+    { match: MATCHES.exec(rest), mode: "count" },
+    { match: EXITS.exec(rest), mode: "exit" },
+  ];
+  if (fold) expectations.push({ match: FOLD_COUNT.exec(rest), mode: "count" });
+  const found = expectations.filter((entry) => entry.match !== null);
+  if (found.length === 0) {
+    claim.skip = fold
+      ? "no declared outcome (matches <N> / exits <N> / = <N> / → <N>)"
+      : "no declared outcome (matches <N> / exits <N>)";
     return claim;
   }
+  // D1 binds the fold family's recital to the first recognized expectation
+  // after the command; the legacy two-form precedence stands outside it.
+  if (fold) found.sort((a, b) => a.match.index - b.match.index);
+  const chosen = found[0];
   const run = runnable === null ? runArgv(runner.argv) : runCommand(runnable.command);
-  if (matches !== null) {
-    const expected = Number(matches[1]);
+  if (chosen.mode === "count") {
+    const expected = Number(chosen.match[1]);
     const observed = observedCount(run.stdout);
     claim.observed = `${observed}${run.status !== 0 ? ` (exit ${run.status})` : ""}`;
     claim.outcome = observed === expected ? "pass" : "fail";
-    claim.reason = "validator-mismatch";
   } else {
-    const expected = Number(exits[1]);
     claim.observed = `exit ${run.status}`;
-    claim.outcome = run.status === expected ? "pass" : "fail";
-    claim.reason = "validator-mismatch";
+    claim.outcome = run.status === Number(chosen.match[1]) ? "pass" : "fail";
   }
+  claim.reason = "validator-mismatch";
   return claim;
+}
+
+/* ---------------------------------------------------------- fold claims */
+
+/** A fold line: the ledger's `**F<n>**` bullet in the log sections. */
+const FOLD_LINE = /^\s*[-*+]\s+\*\*F[0-9]+\*\*\s*—/;
+/** A fold line's citation: `fold <sha>` (D1) — the sha bare, as the fixtures pin it. */
+const FOLD_CITATION = /\bfold\s+`?([0-9a-f]{7,40})`?/g;
+/** The citation's target slot, claimed right after the sha. */
+const FOLD_TARGET = /^\s+in\s+`([^`\n]+)`/;
+
+/**
+ * The fold-citation recompute (D1): one bounded read-only git object read
+ * naming the paths one commit's diff carries. The sha is hex-bounded by the
+ * citation grammar, so the claim text controls no argument beyond it. `--root`
+ * is part of the command: a checkout's first commit carries no parent diff to
+ * subtract — its whole content is the change from the empty tree.
+ */
+function commitDiffFiles(sha) {
+  return spawnSync("git", ["diff-tree", "--root", "--no-commit-id", "--name-only", "-r", sha], {
+    cwd: ROOT,
+    encoding: "utf8",
+    timeout: 20_000,
+    maxBuffer: 16 * 1024 * 1024,
+  });
+}
+
+/**
+ * The fold claims of one unit document (unit 819): every `**F<n>**` fold line
+ * in the `## Log` (or legacy `## Progress log`) answers on its own. The
+ * `fold <sha> in `<path>`` citation is recomputed as commit-diff containment
+ * against the surface the citation names (S1); the recital or count riding the
+ * same line is re-run through the validator machinery with the fold family's
+ * spelling (S2); a citation that cannot be recomputed fails closed with a named
+ * reason — never a pass on prose, never a skip that examined nothing (S3); and
+ * a fold line carrying no claim token creates no claim at all, so the kinds,
+ * not prose, decide (S4).
+ */
+function foldClaims(doc, claims) {
+  const sections = [];
+  for (const label of ["Log", "Progress log"]) {
+    sections.push(...named(sectionsOf(doc), label));
+  }
+  for (const section of sections) {
+    for (const row of section.body) {
+      if (!FOLD_LINE.test(row.text)) continue;
+      for (const match of row.text.matchAll(FOLD_CITATION)) {
+        const sha = match[1];
+        const target = FOLD_TARGET.exec(row.text.slice(match.index + match[0].length));
+        const claim = blankResult("fold", doc.file, row.line, `fold ${sha}${target === null ? "" : ` in ${target[1]}`}`);
+        claims.push(claim);
+        if (target === null) {
+          // A citation with no target slot cannot be recomputed (D1, S3): fail
+          // closed — the containment question has no answer without a target.
+          claim.outcome = "fail";
+          claim.reason = "unparseable-claim";
+          claim.observed = "the citation names no target — the recomputable shape is fold `<sha>` in `<repo-relative path>`";
+          continue;
+        }
+        if (target[1].trim() === "" || target[1].startsWith("/") || target[1].split("/").includes("..")) {
+          claim.outcome = "fail";
+          claim.reason = "unparseable-claim";
+          claim.observed = `the target '${target[1]}' is not a repository-relative path the diff containment can name`;
+          continue;
+        }
+        const run = commitDiffFiles(sha);
+        if (run.status !== 0) {
+          // No history reads the cited commit: fail closed naming the reason.
+          claim.outcome = "fail";
+          claim.reason = "fold-unrecomputable";
+          claim.observed = `no history reads ${sha} — git could not read the cited commit`;
+          continue;
+        }
+        const names = (run.stdout ?? "").split("\n").map((name) => name.trim()).filter((name) => name !== "");
+        const touched = names.includes(target[1]);
+        claim.outcome = touched ? "pass" : "fail";
+        if (!touched) claim.reason = "fold-mismatch";
+        claim.observed = touched
+          ? `the diff of ${sha} contains ${target[1]}`
+          : `the diff of ${sha} carries no change to ${target[1]} (${names.length} changed path${names.length === 1 ? "" : "s"})`;
+      }
+      // The recital or count riding the same fold line (S2): the existing
+      // validator machinery, extended to the fold family's spelling.
+      const recital = validatorClaim(row.text, doc.file, row.line, true);
+      if (recital !== null) claims.push(recital);
+    }
+  }
 }
 
 /* ------------------------------------------------------- unit-doc claims */
@@ -958,6 +1076,10 @@ function unitDocClaims(doc, claims, corpora) {
   // The fold's sweep declarations (unit 84 S2): every declared survivor grep
   // re-runs, fence-aware, and the observed count must reproduce.
   sweepClaims(doc, claims, corpora);
+
+  // The fold lines' own claims (unit 819): the `fold <sha>` citation and the
+  // recital or count riding the same line, recomputed after the write.
+  foldClaims(doc, claims);
 
   // An `## Impact` that names a path is a claim that the path exists (or that
   // the unit's own plan declares creating it).

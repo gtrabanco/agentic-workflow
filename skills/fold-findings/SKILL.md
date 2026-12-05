@@ -333,6 +333,16 @@ every declared grep and fails closed with `sweep-mismatch`, naming
 `file:line`, the regex and the observed count. A fold that changes such a
 surface and emits no declaration is a `workflow` finding at review.
 
+**A fold line broadcasts only claims the machine can recompute (unit 819).** A
+`**F<n>**` fold line that names a commit, a count or a validator output must use
+the recomputable shapes — the `· fold <sha> in `<repo-relative path>`` citation
+(S1) and a re-runnable recital riding the same line (S2) — and
+`runner promise-coherence` recomputes every token it carries after the write. An
+irrecomputable claim is never a passing sentence: it fails closed with a named
+reason, or is recorded as a named skip when its command this pass cannot
+execute. The grammar and its fail-closed codes are stated once in
+`fold-citation@1` (owner: `execute-phase`'s `references/FOLDING.md`).
+
 **Re-review skip default inversion (S9, feature 30).** The `RE-REVIEW-OPTIONAL/SKIPPED`
 branch shipped in feature 30 was never exercised once (11 cycles on docs-only
 changes). Fix: for docs-only batches with a green sweep declaration
