@@ -327,17 +327,16 @@ choice the issue routes to the owner enters the plan step's ask.
 - **F1** — 2026-12-05, folded - the P4 gate's docs finding: the projection resync of the `## Fixes` row 819 dropped the row's own `[#819]` ref because the unit doc's `roadmap_summary:` opened with none (the #569 clobber class on this unit's own row). fold `8dcc04465` in `docs/ROADMAP.md` and the `Issue [#819]` ref rides the unit doc's own frontmatter, so every regeneration keeps it - `bun scripts/docs-generate.mjs --check` exits 0 (verdict PASS). Folded during the leg that carried the gate, not after review.
 - **F2** — 2026-12-05, folded - the P4 gate's blocker: the Fixes-key extractor of `scripts/index-document.test.mjs` cannot key the fixes-writer's bare-integer first cell (`| N |`, issue #514 P12's `rowUpsert` shape), so every bare cell pushed undefined and the live-index duplicate detector reds any state carrying more than one open fix - verified identical at the branch base, a blocker for the relay family's open PRs. fold `8dcc04465` in `scripts/index-document.test.mjs` with the extractor answering both published shapes and the assertion unchanged - the suite 10/0 at the repaired head. Folded during the same leg as an owner-decision-adjacent mechanical repair `D3` records.
 
+- **E15** — 2026-12-05 (leg 4 close-out), the delivery records: the branch pushed (`origin/fix/819-fold-ledger-claim-recompute` at `9358c073d`, pre-push hook's offline subset PASS under the box-clean env) and **the PR opened: [#848](https://github.com/gtrabanco/agentic-workflow/pull/848)** (`Closes #819` in the body, the changeset, the verification notes). `runner roadmap-settle` · exit 0 · **verdict PASS, 0 violations** (313 unit docs checked) — the row settles with the merge, then the doc carries the PR URL per the merged-unit convention.
+
 ## Next
 
-Phase P4 is closed: the whole behavior works together — the fixture suite 44/44,
-the crate 973/0 at the correct invocation, the schema suite and projections
-drift-free, and the **local gate PASS (exit 0, 21 steps, 474s, E13)** with the
-review's two findings folded (F1 emitted by the fold route, F2 the Fixes-key
-repair) — the relay's fresh-context final review rode this leg and no in-scope
-blocker remains (E13, D3). The close-out completes the delivery: the **PR**
-(`Closes #819`) opens after this record lands, and **P5** (`runner
-roadmap-settle`) settles the roadmap row once it exists. Nothing else remains:
-S1-S4, O1-O4 and the receipt stage are done and evidenced here.
+Nothing remains for the relay: S1–S4, O1–O4 and the receipt stage are done and
+evidenced here (E9–E15), the gate is green over the push range, the review's
+findings are folded, **PR #848 is open** (`Closes #819`), P5 is PASS and the
+roadmap row settles with the owner's merge (then the doc carries the PR URL).
+For the next session on this tree: post-merge — the row's `done` settle and the
+PR-URL convention ride the merge itself; P3–P5 of this doc are closed.
 
 ## References
 
