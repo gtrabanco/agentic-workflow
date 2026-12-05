@@ -58,6 +58,9 @@ const {
   RISK_TIER_SIGNAL_KINDS,
   RISK_TIER_REASONS,
   SIZE_TIER_KINDS,
+  MACHINE_REGION_VERDICTS,
+  MACHINE_REGION_REASONS,
+  MACHINE_REGION_CONSUMER_CLASSES,
   ADVERSARIAL_VERDICTS,
   ADVERSARIAL_REFLECTOR_VERDICTS,
   ADVERSARIAL_STABILITY_VERDICTS,
@@ -126,6 +129,9 @@ test("the schema package publishes every canonical set, non-empty", () => {
     ["DELIVERY_CONDITION_VERDICTS", DELIVERY_CONDITION_VERDICTS],
     ["DELIVERY_CONDITION_FINDINGS", DELIVERY_CONDITION_FINDINGS],
     ["DELIVERY_CONDITION_REFUSALS", DELIVERY_CONDITION_REFUSALS],
+    ["MACHINE_REGION_VERDICTS", MACHINE_REGION_VERDICTS],
+    ["MACHINE_REGION_REASONS", MACHINE_REGION_REASONS],
+    ["MACHINE_REGION_CONSUMER_CLASSES", MACHINE_REGION_CONSUMER_CLASSES],
   ]) {
     assert.ok(Array.isArray(set) && set.length > 0, `${name} is a published const array`);
   }
@@ -213,6 +219,29 @@ test("the tier-verdict grammar block publishes every token of the three sets", (
   for (const [name, values] of [["RISK_TIER_KINDS", RISK_TIER_KINDS], ["RISK_TIER_SIGNAL_KINDS", RISK_TIER_SIGNAL_KINDS], ["RISK_TIER_REASONS", RISK_TIER_REASONS], ["SIZE_TIER_KINDS", SIZE_TIER_KINDS]]) {
     for (const value of values) assert.ok(cells.has(value), `${name}: ${value} is published by risk-tier-verdict@1`);
   }
+});
+
+test("the retirement report's vocabulary is bound into the inventory, and the report imports it rather than restating it (feature 808)", () => {
+  // AC4 / AI-001: the verdicts and reasons publish once, and the row that binds
+  // them is what makes them a normative surface a driver can read. The consumer
+  // must import the published consts — a literal copy here is the drift this
+  // suite exists to refuse.
+  const rows = inventoryRows().filter((row) => row.machine.startsWith("machine-region-"));
+  assert.deepEqual(
+    rows.map((row) => [row.surface, row.grammar, row.machine, row.mustName]),
+    [
+      ["machine-region-verdict-vocabulary", "schema-export:MACHINE_REGION_VERDICTS", "machine-region-verdict", "no"],
+      ["machine-region-reason-vocabulary", "schema-export:MACHINE_REGION_REASONS", "machine-region-reason", "no"],
+      ["machine-region-consumer-class-vocabulary", "schema-export:MACHINE_REGION_CONSUMER_CLASSES", "machine-region-consumer-class", "no"],
+    ],
+    "every published set of the retirement report is bound by its own row",
+  );
+  for (const row of rows) {
+    assert.ok(row.file.startsWith("packages/agentic-workflow-schema/"), `${row.surface} names the schema package as its home`);
+  }
+  const report = read("packages/agentic-workflow/src/machine-region-retirement/index.mjs");
+  assert.match(report, /from "@gtrabanco\/agentic-workflow-schema"/, "one home: the report imports the published consts");
+  assert.doesNotMatch(report, /\["retirement-eligible",/, "no second copy of the verdict set");
 });
 
 test("the sweep claim kind is mirrored: schema kind and reason are members of the gate's closed sets", () => {

@@ -500,19 +500,38 @@ test("harvest: the real tree yields the counts the planning ledger froze", () =>
   // re-measured with `bun scripts/findings-corpus.mjs` at this head. The
   // exact-equal shape stays; the corpus grew by the genuinely recorded rows,
   // never a relaxation.
-  // The 2026-12-04 unit-817 coherence re-pin (merged in from this branch, the
-  // same maintenance as the re-pins above): the relay leg's fresh-context review
-  // approved the accumulated diff and its `R1` mark entered the unit's `## Log`
-  // (`docs/fix/817-ceremony-persist-bypasses-guard/SPEC.md`), so `reviewMarks`
-  // moves to the re-measured 212 on the merged tree while `findings` (1200 — 817
-  // persisted no row), `legacyLedgers` 56, `foldAnnotated` 229 and the units
-  // lower bound hold, re-measured with `bun scripts/findings-corpus.mjs` at this
-  // head. The exact-equal shape stays; the corpus grew by the genuinely
-  // recorded mark, never a relaxation.
+  // The 2026-12-05 unit-808 integration re-pin (the same maintenance as the
+  // re-pins above): this branch integrated `origin/main` `397a37a95` (the #816
+  // merge among its 27 commits) before its PR could land, so the merged tree is
+  // neither parent's reading — `main` measures 211 (816's `R1`/`R2`/`R3` plus its
+  // `G` receipt marks) and this branch 212, its own coherence-review `R1` and
+  // `REVIEW-VERDICT` entering `docs/features/808-machine-region-retirement/SPEC.md`.
+  // `findings` 1200, `legacyLedgers` 56 and `foldAnnotated` 229 hold (808's review
+  // wrote no open row), re-measured with `bun scripts/findings-corpus.mjs` at this
+  // head. The exact-equal shape stays; the corpus grew by the genuinely recorded
+  // mark, never a relaxation.
+  // The 2026-12-05 leg-6 `/review-change` re-pin (the same maintenance as the
+  // re-pins above): the cycle-1 review persisted four open rows (F1–F4) into
+  // this unit's own `## Findings` table and one `R2` mark, so `findings` moved
+  // 1200 → 1204 and `reviewMarks` 212 → 213.
+  // The 2026-12-05 integration with `origin/main` (16 commits, unit 817's own
+  // `R1` mark among them): the merged tree is neither parent's reading — 817's
+  // review mark arrives from `main` while this branch's four rows and `R2` stay —
+  // so the measured boundary is `findings` 1204, `reviewMarks` 214,
+  // `legacyLedgers` 56 and `foldAnnotated` 229, re-measured with
+  // `bun scripts/findings-corpus.mjs` on the merged tree (`units` 318). The
+  // exact-equal shape stays; the corpus grew by the genuinely recorded rows and
+  // marks, never a relaxation.
+  // The 2026-12-05 cycle-1 fold closes those four rows: a migrated carrier's
+  // close deletes the row and appends its `F` line, so `findings` returns to the
+  // 1200 the fold never grew — `reviewMarks` 214 and `foldAnnotated` 229 hold,
+  // re-measured at this head.
   assert.equal(corpus.findings.length, 1200, "every finding row in either carrier is in the corpus");
   assert.equal(corpus.legacyLedgers, 56);
   assert.equal(corpus.foldAnnotated, 229);
-  assert.equal(corpus.reviewMarks, 212);
+  // re-measured at this head. The cycle-2 delta review then appended its `R3`
+  // mark, so `reviewMarks` moves 214 → 215.
+  assert.equal(corpus.reviewMarks, 215);
   assert.ok(corpus.units.length >= 173);
   assert.deepEqual(corpus.unparsable, []);
   assert.ok(corpus.findings.every((row) => row.provenance.includes(":") && row.digest.length === 12));

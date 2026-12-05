@@ -171,6 +171,7 @@ docs/pre-spec/2026-12-03-747-model-provenance-unit-doc.md | 2-rarely | full | re
 docs/pre-spec/2026-12-04-817-ceremony-findings-persist-guard.md | 2-rarely | full | read end-to-end this session (unit 817's own pre-spec, read at the cut head; the reading-coverage gate named it unrowed at the unit's P1 gate run — the same repair the 757/766/747 rows above record)
 docs/pre-spec/2026-12-03-794-runner-mapping-discovery.md | 2-rarely | full | read end-to-end this session (unit 794's own pre-spec; the reading-coverage gate named it unrowed at the unit's P4 gate repair — same repair as the 757 and 766 rows above)
 docs/pre-spec/2026-12-03-798-relay-leg-tier-model.md | 2-rarely | full | read end-to-end this session (unit 798's own pre-spec; the reading-coverage gate named it unrowed at the unit's P5 gate repair — same repair as the 757, 766 and 747 rows above)
+docs/pre-spec/2026-12-04-808-machine-region-retirement.md | 2-rarely | full | read end-to-end this session (unit 808's own pre-spec; the reading-coverage gate named it unrowed at the unit's P5 gate repair — same repair as the 757, 766, 747 and 798 rows above)
 docs/research/2026-11-12-input-quality-and-editing/README.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/research/2026-11-12-input-quality-and-editing/papers-sweep.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/research/2026-11-13-tool-doctor-inventory.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
