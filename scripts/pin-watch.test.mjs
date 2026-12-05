@@ -1107,3 +1107,35 @@ test("peer: the discovered packages carry their peers, so a peer cannot hide aga
   // Regression: the pins the watch already judged are untouched by the widening.
   assert.ok(!(HOST in pi.dependencies), "a peer stays a peer — it is never merged into the pin set");
 });
+
+test("peer: the `@gtrabanco/*` peer is judged against the local sibling version, not reported blind", () => {
+  // bun never writes a workspace sibling's peer into the lock, so the local
+  // package version is the only truth — the same rule the pins already apply.
+  const result = collectDrift({
+    packages: peerPackage({ "@gtrabanco/pi-agentic-workflow": ">=4.10.0" }),
+    fetchLatest: () => "5.0.0",
+    fetchVersions: () => ["4.10.0", "5.0.0"],
+    resolveVersion: () => null,
+    localVersions: { "@gtrabanco/pi-agentic-workflow": "5.0.1" },
+  });
+
+  assert.equal(result.findings.length, 0, JSON.stringify(result.notices));
+  assert.equal(result.checked, 1);
+  assert.ok(
+    result.notices.some((n) => /peer floor ">=4\.10\.0" is current \(lock 5\.0\.1/u.test(n.message)),
+    JSON.stringify(result.notices),
+  );
+  assert.equal(result.notices.filter((n) => /no resolved version/u.test(n.message)).length, 0);
+});
+
+test("peer: a skipped peer renders its name and reason, never `undefined`", () => {
+  const result = collectDrift({
+    packages: peerPackage({ "@earendil-works/pi-tui": "*" }),
+    fetchLatest: () => "1.8.0",
+    fetchVersions: () => ["1.8.0"],
+    resolveVersion: () => "1.8.0",
+  });
+
+  assert.doesNotMatch(renderReport(result), /undefined/u);
+  assert.match(renderReport(result), /@earendil-works\/pi-tui: peer `@earendil-works\/pi-tui` declares no floor/u);
+});
