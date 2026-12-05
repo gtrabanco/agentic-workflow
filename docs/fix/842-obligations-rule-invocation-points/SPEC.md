@@ -1,0 +1,434 @@
+---
+type: fix
+scope: medium
+roadmap_summary: Issue [#842](https://github.com/gtrabanco/agentic-workflow/issues/842) (audit-pr on PR #821, unit 816, 2026-12-04) — the obligations verdict was coded and invoked in exactly one place (audit-pr), so a lane finished its plan step with zero ledgers and paid the failure as a late audit blocker. This unit gives the coded verdict its producer-time and push-time invocation points, unifies the relay's second reader, and adds the pi guard that forces the same explicitness at write time.
+---
+
+# fix/842-obligations-rule-invocation-points
+
+> Fix specification — one single unit document. The obligations-ledger rule is fully
+> coded (`classifyObligations` refuses an absent ledger, an empty one, and every row
+> that is not `verified` or an evidenced `n/a`) and its single invocation point was
+> the `unit-lineage` CLI that only `audit-pr` consumes. This unit makes the verdict
+> run when the ceremony piece is due — at plan close and at push — collapses the
+> relay's divergent reader into that one implementation, and adds the pi guard that
+> answers at write time with the reason and the repair command.
+
+```text
+doc-provenance@1
+written_by: agentic-workflow@5.0.1
+schema: @gtrabanco/agentic-workflow-schema@5.0.1
+format: unit-doc@2
+grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+created_by: {"tool":"pi-coding-agent","reasoning_effort":"default"}
+```
+
+```text
+retention-declaration@1
+path | disposition
+TASKS.md | trimmable · legacy carrier
+PLAN.md | trimmable
+progress.md | trimmable · legacy carrier
+ACCEPTANCE.md | trimmable · legacy carrier
+testing.md | trimmable
+CHECKLIST.md | trimmable
+BRIEF.md | trimmable
+pr-body.md | trimmable
+external-verify.md | trimmable
+review-findings.md | trimmable
+planning-findings.md | trimmable
+SPEC.md | kept
+decisions.md | kept
+known-issues.md | kept
+planning-obligations.md | kept
+planning-evidence.md | kept
+architecture-notes.md | kept
+sources.md | kept
+research.md | kept
+```
+
+## Issue
+
+`#842` — tracked issue in the project's forge. The PR closes it via `Closes #842`
+in the body.
+
+## Specs
+
+**S1 — Apply issue #842 to this repository.**
+> Apply to this repository: issue #842
+
+**S2 — Plan close resolves a ledger home with at least one row, and the
+design-stage / passive / settled documents are never checked.**
+> **Plan close** — a doc that carries the plan outputs (`## Tasks` +
+> `## Triaged steps`) must resolve a ledger home with ≥1 row; silence fails,
+> and a single `n/a: <reason>` row is a full pass (the "no obligations" answer
+> is an explicit row, never an absent section). Design-stage docs (no Tasks),
+> passive-tier units (no unit doc) and settled units never see the check.
+
+**S3 — Push verifies the branch's unit lineage in the offline gate.**
+> **Push** — the branch's unit lineage is verified in the offline gate, so the
+> defect is caught at push instead of at merge.
+
+**S4 — The pi guard forces the same explicitness at write time over unit-doc
+writes that carry plan outputs with no ledger home.**
+> **Pi** — the package forces the same explicitness at write time instead of
+> citing it: a guard in the existing `GUARD_NAMES` / `GUARD_MODES`
+> (`allow|deny|ask`) family over unit-doc writes that carry plan outputs with
+> no ledger home, answering with the reason and the exact repair command.
+
+**S5 — One reader, one verdict: the relay imports the `unit-lineage`
+implementation instead of diverging.**
+> One reader, one verdict: the relay's `obligationsOf`
+> (`packages/agentic-workflow/src/relay/Packet.mjs:524`) imports the
+> `unit-lineage` implementation instead of diverging — today it reads only
+> `planning-obligations.md` (`:527` throws when the file is missing) and can
+> never pass an embedded-home unit (794's shape), so one rule already has two
+> behaviours.
+
+**S6 — T1: the verdict gains `--stage plan|close`.**
+> **T1 — one reader, two stages.** `Packet.obligationsOf` imports
+> `readObligations`/`classifyObligations` (fixing the embedded-home divergence),
+> and the verdict gains `--stage plan|close`: `plan` accepts `planned` rows and
+> a single evidenced `n/a` row, refuses absent/empty/blank; `close` keeps
+> today's semantics.
+
+**S7 — T2: the two deterministic chokepoints, the inventory row, and
+`audit-pr` unchanged.**
+> **T2 — the two deterministic chokepoints.** `unit-doc validate` (or the
+> chosen plan-stage op) fails when plan outputs are present and no ledger home
+> resolves; `local-gate` gains a lineage step over the branch's unit;
+> `GATE_INVENTORY` gains the missing row; `audit-pr` keeps consuming the same
+> op unchanged.
+
+**S8 — T3: extend `GUARD_NAMES` with the ceremony guard, defaulting so a
+design-stage write never fires.**
+> **T3 — the pi guard.** Extend `GUARD_NAMES` (schema-published vocabulary +
+> the four config-policy questions) with the ceremony guard over
+> `docs/features/<unit>` writes that carry plan outputs with no ledger home,
+> defaulting so design-stage writes never fire — obligation only when the
+> piece is due, exactly matching the ceremony-reduction line of the current
+> batch (gate bundle decides, LLM ceremony retires to citation).
+
+## Acceptance criteria
+
+One observable criterion per requirement. `AC-S<n>` is the anchor a review reads
+per criterion; the issue's own `AC1`–`AC6` are cited where they are the same
+statement.
+
+- **AC-S1** — issue #842's three tasks (`T1`, `T2`, `T3`) land in this repository
+  with no follow-up issue and no deferred row. Proven by: every obligation row in
+  `planning-obligations.md` at `verified`, and `git log --oneline main..HEAD`
+  naming the T1/T2/T3 commits.
+- **AC-S2** (issue `AC3`) — a plan-done fixture (`## Tasks` with a `P<n>` bullet +
+  a pasted `## Triaged steps` block, no ledger home) fails `unit-doc validate`
+  naming the repair route; the same doc with either ledger home passes; a
+  design-stage doc (Headings present, no plan outputs) is not checked at all.
+  Proven by: `bun test scripts/obligations-invocation.test.mjs` exits 0.
+- **AC-S3** (issue `AC4`) — `local-gate --list` carries a lineage step, the step is
+  offline and not test-gated, and it verifies the branch's unit at the `plan`
+  stage. Proven by: `bun test scripts/local-gate.test.mjs` exits 0 and the pinned
+  id lists in `scripts/release-workflows.test.mjs`.
+- **AC-S4** (issue `AC5`) — the guard's name is in the published `GUARD_NAMES`
+  vocabulary, its `guard.<name>.mode` is honoured, and a design-stage write never
+  triggers it. Proven by: the schema and pi package suites (`bun run test` in each),
+  `bun test scripts/config-guards-doc.test.mjs` exits 0.
+- **AC-S5** (issue `AC1`) — `runner relay obligations` passes an embedded-ledger
+  unit and `Packet.mjs` carries no second obligations reader.
+  Proven by: `bun test packages/agentic-workflow/test/relay-packet.test.mjs`
+  exits 0.
+- **AC-S6** (issue `AC2`) — `plan` passes `planned` rows and a single evidenced
+  `n/a` row and refuses absent / zero-row / blank ledgers; `close` refuses any row
+  that is not `verified` or evidenced `n/a`. Proven by:
+  `bun test scripts/lane-era-lineage.test.mjs` exits 0.
+- **AC-S7** — `GATE_INVENTORY.md` carries the gate's row and its validator
+  resolves it. Proven by: `bun packages/agentic-workflow/bin/agentic-workflow.mjs
+  prose-gate-inventory` exits 0, and the `## Log` records `audit-pr`'s gate
+  document still naming `runner unit-lineage` with no `--stage` (the `close`
+  default).
+- **AC-S8** — no LLM/ceremony piece is added anywhere: the change adds one
+  deterministic gate step, one producer-time check and one write-time guard, and
+  `local-gate`'s step count moves by exactly one. Proven by: the pinned step-id
+  lists and the absence of any new skill or ceremony-profile piece in the diff.
+
+## Impact
+
+What the fix touches beyond its own lines:
+
+- **`unit-lineage`'s callers.** `bin/agentic-workflow.mjs` (the `unit-lineage`
+  dispatch), `scripts/unit-lineage.mjs` (the repo shim), `help.mjs` (the flag
+  list), and the `unit-lineage` row in
+  `skills/runner-contract/references/RUNNER.md` plus the crate README's row. The
+  close stage stays the default, so `audit-pr`'s recipe — which passes no
+  `--stage` — keeps today's semantics.
+- **The relay's obligations block.** `Packet.obligationsOf` is consumed by
+  `scripts/relay-packet.mjs` and `agentic-workflow relay obligations`; the printed
+  block (`RELAY-OBLIGATIONS — <slug>` … `verdict:`) and both exit codes are
+  preserved literally, because `skills/unit-lane/references/RELAY.md` names them.
+- **`unit-doc validate`'s receipt.** The op printed `{ ok, violations }` and always
+  exited 0. It now exits 1 on a violation. `create`/`setSection`/`evidence`/
+  `progress` keep their shape-only in-memory verdict, so their receipts never
+  change.
+- **The local gate.** Two suites pin the step-id list verbatim
+  (`scripts/local-gate.test.mjs`, `scripts/release-workflows.test.mjs`), the
+  pre-push hook's offline subset grows by one non-test step, and
+  `docs/workflow/GATE_INVENTORY.md` gains a row that
+  `packages/agentic-workflow/src/prose-gate-inventory/` resolves on every push.
+- **The config surface.** `GUARD_NAMES` is published by
+  `packages/agentic-workflow-schema/src/config.ts` and re-validated by
+  `normalizeGuard`, `packages/pi-agentic-workflow/src/config/types.ts`
+  (`GuardConfig`) and `docs/workflow/CONFIG.md`'s `guard-reference@1` table —
+  which `scripts/config-guards-doc.test.mjs` refuses to drift.
+- **The pi `tool_call` hook.** `packages/pi-agentic-workflow/src/extension/index.ts`
+  already runs three guards on that event; the new one joins the write/edit half,
+  after the path-protection gate and before the call is allowed.
+
+## Surfaces
+
+- packages/agentic-workflow
+- packages/pi-agentic-workflow
+- packages/agentic-workflow-schema
+- scripts
+- docs/workflow/GATE_INVENTORY.md
+
+## Integration surfaces
+
+| Surface or consumer | Wiring this unit delivers | Status |
+|---------------------|--------------------------|--------|
+| `bin/agentic-workflow.mjs` `unit-lineage` dispatch | forwards `--stage`/`--branch` unchanged; the close stage stays the default (`P1`) | `packages/agentic-workflow/src/unit-lineage/index.mjs` |
+| `bin/agentic-workflow.mjs` `unit-doc validate` | imports the plan-close verdict and sets a non-zero exit on a violation (`P3`) | `packages/agentic-workflow/bin/agentic-workflow.mjs` |
+| `scripts/relay-packet.mjs` + `agentic-workflow relay obligations` | the same `obligationsOf` call, now backed by the one reader (`P2`) | `packages/agentic-workflow/src/relay/Packet.mjs` |
+| `scripts/local-gate.mjs` step table | one new offline step, `argv`-only, no `tests:` marker (`P4`) | `scripts/local-gate.mjs` |
+| `packages/pi-agentic-workflow` `tool_call` hook | the new guard joins the write/edit half and answers `{ block, reason }` (`P5`) | `packages/pi-agentic-workflow/src/extension/index.ts` |
+| `docs/workflow/CONFIG.md` `guard-reference@1` table | one row per `GUARD_NAMES` value, so the published vocabulary and the human table agree (`P5`) | `docs/workflow/CONFIG.md` |
+
+## Non-functional requirements
+
+The charter (`AGENTS.md` § Project charter) declares no `Standing requirements`
+list, so this section answers from the request alone, row by row:
+
+| Requirement | Applies to | Status |
+|-------------|-----------|--------|
+| security-by-default | the guard and the gate both read repository bytes only; no network, no secret, no shell interpolation of document text | covered — the step is offline and the guard reads the workspace |
+| error states | every refusal names its reason and the exact repair command, never a bare exit code | covered — `LINEAGE BLOCKED` + `→ Next:`, the guard's `reason`, the plan-close route |
+| observability | the change is legible from the receipt: the gate step id, the verdict line, the guard name | covered — `unit-lineage` in `local-gate --list`, `GATE_INVENTORY` row, `GUARD_NAMES` value |
+| i18n-and-copy | n/a — committed artifacts are English-only (charter, `IR9`) | n/a |
+| a11y | n/a — no user-facing surface is touched | n/a |
+
+## Retirements
+
+Nothing is retired: the unit is strictly additive except for one behaviour
+correction (the relay's second reader is deleted in the change that replaces it —
+`IR6`). The computed inventory (`runner residual-classify --inventory --base
+main`) answers no `orphan` row at close; the added surfaces and their states:
+
+- `unit-lineage --stage` flag — consumed in this unit (`P1`), so no orphan.
+- `unit-lineage --branch` flag — consumed in this unit (`P4`'s gate step).
+- `local-gate` step `unit-lineage` — consumed by the gate itself.
+- `GUARD_NAMES` value `planLedger` — consumed by the pi extension's `tool_call`
+  wiring in the same commit, and by the `guard-reference@1` table.
+
+Deleted in this change, not kept beside its replacement (`IR6`):
+`Packet.mjs`'s local obligation table parser (`OBLIGATION_HEADER`,
+`OBLIGATION_CELLS`, `cellsOfRow`, `obligationRows`) and its `NO_EVIDENCE` set —
+the `unit-lineage` reader replaces them.
+
+## Non-goals
+
+- Not a review-time or audit-time change: `audit-pr`'s recipe and the
+  `unit-lineage` close-stage semantics are untouched.
+- Not a re-plan of the ledger row contract: `LEDGERS.md` keeps ownership of the
+  nine columns, the status vocabulary and the `n/a` evidence rule.
+- Not a ceremony addition: no new skill, no new ceremony-profile piece, no new
+  review pass.
+- Not a rewrite of the unit-doc templates: the templates already carry both ledger
+  homes and stay as they are.
+
+## Risk tier
+
+- **Tier** — `standard` · **Task Size** — computed by `runner ceremony tier
+  classify` at `P1` and copied here verbatim in the `P1` `D` row.
+- **Named high-risk item** — none — not a high-tier unit.
+
+The tier is **computed, never chosen** (owner:
+`skills/execute-phase/references/risk-tiers.md`, block `risk-tier-verdict@1`).
+The verbatim verdict is recorded in `## Log` `D2`; this cell names the verdict's
+tier only because the section is frozen before the change's paths exist.
+
+## Future
+
+none
+
+## Future cost
+
+- Every future unit that touches the obligations rule cites
+  `packages/agentic-workflow/src/unit-lineage/index.mjs` as the one reader
+  (`IR1`) — the relay, the lane's plan close and the pi guard all import it.
+- A future gate step inserted into `local-gate` must update the two pinned id
+  lists in the same commit (`scripts/local-gate.test.mjs`,
+  `scripts/release-workflows.test.mjs`) — that obligation is now visible in the
+  step table itself.
+
+## Applicable tests
+
+- `scripts/lane-era-lineage.test.mjs` — extended: the two stages, the evidence
+  rule for a not-applicable row, the row-shape refusal, `--branch` resolution and
+  the `audit-pr`-unchanged pin.
+- `packages/agentic-workflow/test/relay-packet.test.mjs` — extended: the embedded
+  home passes, the block shape is preserved, and no second reader exists.
+- `scripts/obligations-invocation.test.mjs` — new: the producer-time chokepoint
+  over both unit homes, the design-stage silence, and the push-time step wiring.
+- `scripts/local-gate.test.mjs`, `scripts/release-workflows.test.mjs` — the pinned
+  step-id lists.
+- `packages/pi-agentic-workflow/test/plan-ledger-guard.test.mjs` — new: the write
+  guard's due-condition, its reason, and the design-stage silence.
+- `packages/agentic-workflow-schema/test/config-contract.test.mjs`,
+  `scripts/config-guards-doc.test.mjs` — the published vocabulary and its table.
+
+`bun run test` in `packages/agentic-workflow-schema` and in
+`packages/pi-agentic-workflow` are the two package validators; every root suite
+above runs bun-first with the documented node fallback.
+
+## Known pre-existing issues
+
+- `scripts/lane-era-lineage.test.mjs` and `packages/agentic-workflow/test/*` run
+  under bun-first with the node fallback; a flake in either is reported, not
+  excused. **Does not affect** this unit's validators (each is re-run in the
+  foreground at close).
+- `docs/fix/842-…` carries no `## Evidence` section: the re-cut
+  `spec-by-reference` shape replaced it with `## Log` `E`/`G` lines (owner:
+  `skills/execute-phase/references/…` / unit #308). **Does not affect** this
+  unit — the `E`/`G` lines are the receipts.
+- `unit-route --triage` reads the `## Applicable tests` body with a bare
+  `/n\/a/i` scan, so any sentence in that section that mentions the token — even
+  to name the ledger rule it applies — switches the `tests` step off.
+  **Observed in this unit** (2026-12-05): the first triage run answered
+  `tests: tests n/a`; the section was reworded, the step returned, and no rule
+  was changed. Reported, not repaired here (the router is not this unit's
+  surface).
+- **Seven merged units carry a malformed obligations row** and therefore move
+  from `LINEAGE OK` to `LINEAGE BLOCKED` when the one reader's fail-closed row
+  shape lands (D7): `96-prose-gate-inventory`, `398-retired-carriers`,
+  `413-pi-seam-hooks`, `432-model-memory-tier-0`, `435-project-charter`,
+  `436-ceremony-profile`, `777-deps-pin-drift-combined`. Two more
+  (`616-journal-carrier`, `668-rendered-facts-skill-counts`) already refused and
+  now name the malformed row too. Measured by the 2026-12-05 differential over
+  all 322 unit docs (base `main` vs this change). The rows are another unit's
+  ledger — repairing them is that unit's work, and `docs/workflow/MIGRATION.md`
+  records the change so a reader is told rather than surprised.
+
+## Tasks
+
+- P1 — Export one obligations reader and verdict from `unit-lineage`
+  (`planOutputsPresent`, `obligationsVerdict` with `--stage plan|close`, the
+  evidenced-`n/a` rule, the row-shape refusal, `--branch` resolution)
+  (validator: `bun test scripts/lane-era-lineage.test.mjs` exits 0)
+  (Implements: S5, S6)
+  - Relevant files: packages/agentic-workflow/src/unit-lineage/index.mjs, scripts/lane-era-lineage.test.mjs
+- P2 — `Packet.obligationsOf` consumes that verdict and keeps its block
+  (validator: `bun test packages/agentic-workflow/test/relay-packet.test.mjs` exits 0)
+  (Implements: S5)
+  - Relevant files: packages/agentic-workflow/src/relay/Packet.mjs, packages/agentic-workflow/test/relay-packet.test.mjs
+- P3 — `unit-doc validate` runs the plan-close chokepoint over both unit homes
+  (validator: `bun test scripts/obligations-invocation.test.mjs` exits 0)
+  (Implements: S2, S7)
+  - Relevant files: packages/agentic-workflow/bin/agentic-workflow.mjs, scripts/obligations-invocation.test.mjs
+- P4 — `local-gate` gains the offline lineage step, both pinned step-id lists are
+  updated, and `GATE_INVENTORY` gains the row
+  (validator: `bun test scripts/local-gate.test.mjs scripts/release-workflows.test.mjs` exits 0)
+  (Implements: S3, S7)
+  - Relevant files: scripts/local-gate.mjs, scripts/local-gate.test.mjs, scripts/release-workflows.test.mjs, docs/workflow/GATE_INVENTORY.md
+- P5 — the pi guard: published `GUARD_NAMES` value, schema section, guard module,
+  wiring, and the `guard-reference@1` row
+  (validator: `bun run test` in `packages/pi-agentic-workflow` exits 0)
+  (Implements: S4, S8)
+  - Relevant files: packages/agentic-workflow-schema/src/config.ts, packages/pi-agentic-workflow/src/guards/plan-ledger.ts, packages/pi-agentic-workflow/src/extension/index.ts, docs/workflow/CONFIG.md
+- P6 — documentation currency through the owning surfaces (RUNNER.md row, crate
+  README row, `LEDGERS.md`/`PLAN.md` citation of the chokepoints, the generated
+  projection, the journal fragment)
+  (validator: `bun scripts/docs-generate.mjs --check` exits 0)
+  (Implements: S1)
+  - Relevant files: skills/runner-contract/references/RUNNER.md, packages/agentic-workflow/README.md, skills/pre-execution-review/references/LEDGERS.md, skills/unit-lane/references/PLAN.md, docs/generated/
+- P7 — the full offline gate at the head
+  (validator: `bun scripts/local-gate.mjs --skip-network` exits 0)
+  (Implements: S1)
+  - Relevant files: docs/fix/842-obligations-rule-invocation-points/SPEC.md
+
+### Planning evidence
+
+The ledger lives in `planning-evidence.md` (M/L unit: one row per Engineering
+claim this change rests on; the column shape is owned by
+`skills/pre-execution-review/references/LEDGERS.md`). Never both — no embedded
+rows here.
+
+### Obligations
+
+The ledger lives in `planning-obligations.md` (M/L unit: one row per normative
+behaviour, compatibility invariant, affected use case and required failure state;
+the nine-column shape is owned by
+`skills/pre-execution-review/references/LEDGERS.md`). Never both — no embedded
+rows here.
+
+## Triaged steps
+
+```text
+TRIAGE — 842-obligations-rule-invocation-points (fix)
+Steps: plan, implement, tests, evidence, review, docs
+Tiers: plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: research: trivial scope, design: trivial scope, release: not a feature
+Budget: strong
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/842-obligations-rule-invocation-points
+relay-seam: ask (relay.seam; absent = ask) — the question stays open
+relay-next: create .agentic-workflow/relays/842-obligations-rule-invocation-points/ (charter → docs/fix/842-obligations-rule-invocation-points/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 842-obligations-rule-invocation-points P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/842-obligations-rule-invocation-points/status.md then dispatch_relay(packet: ".agentic-workflow/relays/842-obligations-rule-invocation-points", leg: "1") as the final action · legs: 8 = 7 phases + 1 coherence review
+```
+
+## Findings
+
+| id | S# / file:line | axis | severity | impact | class | route |
+|---|---|---|---|---|---|---|
+
+## Log
+
+- **L1** — 2026-12-05, the request, verbatim:
+  ```
+  Apply to this repository: issue #842
+  ```
+- **E1** — 2026-12-05, `bun packages/agentic-workflow/bin/agentic-workflow.mjs unit-doc 816-doc-index-keyword-only validate` · exit 0 · `{"ok": true, "violations": []}` (the reproducer: a plan-done doc with zero ledgers passes the producer-time op).
+- **E2** — 2026-12-05, `bun scripts/unit-lineage.mjs --unit 816-doc-index-keyword-only` · exit 1 · `LINEAGE BLOCKED — no obligation ledger found …` (the same unit, refused by the only invocation point, at audit time).
+- **E3** — 2026-12-05, `bun scripts/local-gate.mjs --list` · exit 0 · no step id matches `lineage` (no push-time invocation exists).
+- **E4** — 2026-12-05, `rg -n "unit-lineage" docs/workflow/GATE_INVENTORY.md` · exit 1 · no row (the gate is not inventoried).
+- **E5** — 2026-12-05, `bun scripts/relay-packet.mjs obligations 107-mechanization-inventory` · exit 2 · `RELAY ERROR — planning-obligations.md is missing` (the relay's second reader cannot pass an embedded-home unit).
+- **D1** — 2026-12-05, the triage block's `relay-seam: ask` question is answered **inline** for this unit, not by a relay packet: the same request that names issue #842 also fixes the process (`Work inline — never run this repo's own machinery on its own surgery`), and that instruction is the nearest one in the precedence order. No packet is created, no `dispatch_relay` runs, and the `## Triaged steps` block above stays the router's verbatim output — the answer to its `relay-next` line is this row.
+- **E6** — 2026-12-05, `bun packages/agentic-workflow/bin/agentic-workflow.mjs unit-route --triage 842-obligations-rule-invocation-points` · exit 0 · `Steps: plan, implement, tests, evidence, review, docs` · `Budget: strong` (pasted verbatim above; see the `## Known pre-existing issues` row for the first run's false `tests n/a`).
+
+## Next
+
+`P1` — export the one reader and the two stages from `unit-lineage`.
+
+## References
+
+- Issue [#842](https://github.com/gtrabanco/agentic-workflow/issues/842) (this
+  unit), ancestor [#285](https://github.com/gtrabanco/agentic-workflow/issues/285)
+  (made the gate satisfiable), same family
+  [#819](https://github.com/gtrabanco/agentic-workflow/issues/819).
+- `skills/pre-execution-review/references/LEDGERS.md` §2 — the obligations row
+  contract, the status lifecycle and the `n/a` evidence rule.
+- `docs/workflow/GATE_INVENTORY.md` — the carrier index this unit adds a row to.
+
+## Branch
+
+`fix/842-obligations-rule-invocation-points`
+
+## Depends on
+
+None.
+
+## Regression scope
+
+| Scenario | Verified by |
+|---|---|
+| `audit-pr`'s gate reads the close-stage verdict it reads today (`runner unit-lineage --unit <unit>`, no `--stage`) | `bun test scripts/lane-era-lineage.test.mjs` — the gate-document pin |
+| A unit with a re-deriving plan receipt still takes the legacy path | `bun test scripts/lane-era-lineage.test.mjs` — the existing legacy cases |
+| An embedded-home ledger still passes `runner relay obligations` | `bun test packages/agentic-workflow/test/relay-packet.test.mjs` |
+| `unit-doc create`/`setSection`/`evidence`/`progress` receipts keep their shape-only `ok` | `bun test packages/agentic-workflow/test/edit.test.mjs` |
+| The pre-push hook's empty-impact verdict still skips only test-bearing steps | `bun test scripts/local-gate.test.mjs` — the impact-gated cases |
+| The pi extension's other three guards keep their verdicts | `bun run test` in `packages/pi-agentic-workflow` |
