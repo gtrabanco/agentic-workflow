@@ -366,8 +366,9 @@ relay-next: create .agentic-workflow/relays/806-red-first-in-file-additions/ (ch
   `unavailable-embeddings-not-indexed`. Unrelated to this change (no path under
   `packages/` is touched, and both suites pass 53/53 with those variables unset);
   reported rather than excused.
-- **G1** — 2026-12-05, `bun scripts/local-gate.mjs` with that ambient embeddings
-  environment unset · exit 0 · `local-gate: PASS — 21 step(s) in 488s`
+- **G1** — 2026-12-05, HEAD bbbad2f7b6858f87d53b8ce0fd576c1eac2766ad, `bun scripts/local-gate.mjs`
+  with that ambient embeddings environment unset · exit 0 ·
+  `local-gate: PASS — 21 step(s) in 503s`
   (root-suite exit 0 in 175s, crate-suite-bun exit 0 in 113s, crate-suite-node exit 0
   in 158s, runner-subcommands 80 names).
 
