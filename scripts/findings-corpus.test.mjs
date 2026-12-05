@@ -500,10 +500,19 @@ test("harvest: the real tree yields the counts the planning ledger froze", () =>
   // re-measured with `bun scripts/findings-corpus.mjs` at this head. The
   // exact-equal shape stays; the corpus grew by the genuinely recorded rows,
   // never a relaxation.
+  // The 2026-12-04 unit-817 coherence re-pin (merged in from this branch, the
+  // same maintenance as the re-pins above): the relay leg's fresh-context review
+  // approved the accumulated diff and its `R1` mark entered the unit's `## Log`
+  // (`docs/fix/817-ceremony-persist-bypasses-guard/SPEC.md`), so `reviewMarks`
+  // moves to the re-measured 212 on the merged tree while `findings` (1200 — 817
+  // persisted no row), `legacyLedgers` 56, `foldAnnotated` 229 and the units
+  // lower bound hold, re-measured with `bun scripts/findings-corpus.mjs` at this
+  // head. The exact-equal shape stays; the corpus grew by the genuinely
+  // recorded mark, never a relaxation.
   assert.equal(corpus.findings.length, 1200, "every finding row in either carrier is in the corpus");
   assert.equal(corpus.legacyLedgers, 56);
   assert.equal(corpus.foldAnnotated, 229);
-  assert.equal(corpus.reviewMarks, 211);
+  assert.equal(corpus.reviewMarks, 212);
   assert.ok(corpus.units.length >= 173);
   assert.deepEqual(corpus.unparsable, []);
   assert.ok(corpus.findings.every((row) => row.provenance.includes(":") && row.digest.length === 12));
