@@ -336,6 +336,25 @@ test("case findings are byte-stable and the gate writes nothing (O7)", () => {
   );
 });
 
+test("a tree whose history cannot answer the case cutoff says the rule is inactive (O4)", () => {
+  // A gate file planted without the case-rule marker: the pair cutoff resolves,
+  // the pickaxe does not, so the rule reports itself inactive instead of failing
+  // a gate it cannot evaluate (a rewritten history is the only way to get here).
+  // The mixed commit below would be a finding under an active rule.
+  withRepo(
+    [
+      { files: { "scripts/red-first.mjs": "// a pre-806 gate\n" }, message: "chore: the gate, before the case rule" },
+      ...pairCommits("scripts/pair.mjs", "scripts/pair.test.mjs"),
+      { files: { "scripts/pair.mjs": `${IMPL_FILE}export const rule = 2;\n`, "scripts/pair.test.mjs": `${TEST_FILE}${CASE_LINES}` }, message: "feat: the rule and its case" },
+    ],
+    (root) => {
+      const result = gate(root);
+      assert.equal(result.status, 0, result.output);
+      assert.match(result.stdout, /· case rule from none \(inactive\)$/m, result.stdout);
+    },
+  );
+});
+
 // ── Usage contract ──────────────────────────────────────────────────────────
 
 test("an unknown flag is a usage error, never a silent drop", () => {
