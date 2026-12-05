@@ -44,6 +44,20 @@ A finding is `FOLDED` only when **all** of these hold:
 Something forbidden looks like the only option → stop, do not apply it, and
 mark the finding `DISPUTED` or `BLOCKED` with the reason instead.
 
+## The receipt's continuation surface (#822)
+
+When the fold's emitted receipt grants merge currency (`RE-REVIEW-SKIPPED`,
+or `RE-REVIEW-OPTIONAL` without a recorded re-review decision), the
+continuation is cited in the recorded owner order (D2, issue `#822`):
+`/review-change` first — the ceremony-preferable default the owner kept —
+and `/audit-pr` the explicitly cited alternative, never ahead of it. The
+same pair is projected into `workflow-status`' `next.alternatives` whenever
+a currency-granting, head-naming marker sits at the unit's open PR head
+(content-free forge search — `workflow-status`' SENSOR_SIGNALS §19); the
+merge gate's own re-derivation (`judgeRepair`, `audit-pr`'s step 1) remains
+the currency authority either way. `RE-REVIEW-REQUIRED`, `REPLAN-ROUTE` and
+`PRODUCT-ROUTE` never cite or emit `/audit-pr`.
+
 Never edit an existing test's expectation to match behaviour: a setup repair may
 only keep assertions at least as strong and never touch expectations; the
 test-immutability contract (`verification-contract`) owns the sole amendment

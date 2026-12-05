@@ -917,6 +917,128 @@ test("F5: a done unit with a still-open PR is sensed (step 6a)", () => {
 });
 
 // ===========================================================================
+// #822 S2 — the repair-receipt continuation signal (next.alternatives)
+// ===========================================================================
+// Independent obligation (S2, issue #822): a currency-granting
+// `fold-findings:repair` marker at a merge-gate PR's head must publish
+// `/review-change` then `/audit-pr` in `next.alternatives` in exactly that
+// recorded D2 order, degrade by name when the forge observation fails, and
+// stay silent for every non-currency and stale marker (the closing-block
+// branches of AC 3 keep routing exactly as they did). The observation itself
+// is content-free — feature 38's A:7 invariant keeps every forge read on an
+// explicit `--json` field list that never requests body/comment text, so the
+// fixtures answer a head read (`pr view --json headRefOid`) and a marker
+// search (`pr list --search … in:comments --json number`), never a comment
+// body read.
+
+/** The gh shim half every #822 fixture rewrites: the head read and the
+ *  marker search. `headRefOid = null` breaks the head read; `searchHits =
+ *  null` breaks the marker search; otherwise the arrays answer as sent. */
+const gh822 = (openPr, { headRefOid = null, searchHits = null } = {}) => `#!/usr/bin/env node
+const args = process.argv.slice(2).join(" ");
+const out = (value) => { process.stdout.write(JSON.stringify(value)); process.exit(0); };
+if (args.includes("pr list") && args.includes("--state open") && args.includes("--search")) {
+  ${searchHits === null
+    ? `process.stderr.write("forge marker search unavailable\\n"); process.exit(1);`
+    : `out(${JSON.stringify(searchHits)});`}
+}
+if (args.includes("pr list") && args.includes("--state open")) out([${JSON.stringify(openPr)}]);
+if (args.includes("pr list") && args.includes("--state merged")) out([]);
+if (args.includes("issue list")) out([]);
+if (args.includes("pr view")) {
+  ${headRefOid === null
+    ? `process.stderr.write("forge head read unavailable\\n"); process.exit(1);`
+    : `out(${JSON.stringify({ headRefOid })});`}
+}
+`;
+
+/** The merge-gate fixture body every #822 case runs over. */
+const mergeGate = () => ({
+  roadmapRows: ["| 90 | `alpha` | done · [#901](https://example.invalid/pr/901) | — | at the merge gate |"],
+  openPrs: [{ number: 901, title: "alpha", headRefName: "fix/90-alpha", url: "https://example.invalid/pr/901", statusCheckRollup: [] }],
+});
+
+const OPEN_PR = mergeGate().openPrs[0];
+
+test("#822 S2: a currency-granting repair receipt at the PR head names both continuations, /review-change first (D2)", () => {
+  const fixture = makeFixture(mergeGate());
+  const headSha = execFileSync("git", ["rev-parse", "HEAD"], { cwd: fixture.dir, encoding: "utf8" }).trim();
+  fixture.write("bin/gh", gh822(OPEN_PR, { headRefOid: headSha, searchHits: [{ number: 901 }] }));
+  fs.chmodSync(path.join(fixture.dir, "bin", "gh"), 0o755);
+  const result = fixture.run();
+  assert.equal(result.status, 0, result.stderr);
+  const envelope = parseEnvelope(result.stdout);
+  assert.equal(validateEnvelope(envelope).ok, true, `schema errors: ${validateEnvelope(envelope).errors?.join("; ")}`);
+  const alternatives = envelope.next.alternatives;
+  assert.deepEqual(
+    ["/review-change", "/audit-pr"].filter((command) => alternatives.includes(command)),
+    ["/review-change", "/audit-pr"],
+    `both continuations are cited: ${JSON.stringify(alternatives)}`,
+  );
+  assert.ok(
+    alternatives.indexOf("/review-change") < alternatives.indexOf("/audit-pr"),
+    "the recorded D2 order is /review-change first — /audit-pr is the cited alternative, never the preferred one",
+  );
+  assert.ok(
+    envelope.next.recommended !== "/audit-pr",
+    `the continued recommendation is ordered, never replaced: ${envelope.next.recommended}`,
+  );
+  assert.ok(
+    envelope.detail.workflow_observations.some((line) => line.includes("merge currency") && /RE-REVIEW-(SKIPPED|OPTIONAL)/.test(line)),
+    `the currency fact is observable by name with its route: ${JSON.stringify(envelope.detail.workflow_observations)}`,
+  );
+});
+
+test("#822 S2: a head read and a marker search stay on field lists that never request forge text (A:7 invariant holds)", () => {
+  const source = read("packages/agentic-workflow/src/runner/sensors/workflow-status.mjs");
+  for (const line of source.split("\n").filter((line) => line.includes("--json"))) {
+    assert.doesNotMatch(line, /body|comment/, `a forge read requests forge text: ${line.trim()}`);
+  }
+  assert.match(source, /in:comments/, "the marker observation runs through the forge's content-free search path");
+});
+
+test("#822 S2: no currency-granting marker at the PR head names neither continuation (the closing branches keep routing)", () => {
+  const fixture = makeFixture(mergeGate());
+  const headSha = execFileSync("git", ["rev-parse", "HEAD"], { cwd: fixture.dir, encoding: "utf8" }).trim();
+  fixture.write("bin/gh", gh822(OPEN_PR, { headRefOid: headSha, searchHits: [] }));
+  fs.chmodSync(path.join(fixture.dir, "bin", "gh"), 0o755);
+  const result = fixture.run();
+  assert.equal(result.status, 0, result.stderr);
+  const envelope = parseEnvelope(result.stdout);
+  assert.ok(!JSON.stringify(envelope.next.alternatives).includes("audit-pr"), "a REQUIRED route (or any non-currency marker) grants no currency and cites no continuation");
+  assert.ok(!JSON.stringify(envelope.next.alternatives).includes("review-change"), "a non-currency head keeps its re-review-only hand-off");
+  assert.ok(!JSON.stringify(envelope.detail.workflow_observations).includes("merge currency"), "no currency fact is invented from an unfound marker");
+});
+
+test("#822 S2: a repair receipt no longer naming the PR head grants no currency", () => {
+  const fixture = makeFixture(mergeGate());
+  // The fold's search terms carry the PR's current head; a marker naming a
+  // moved head matches nothing, so the search answers empty — the same
+  // content-free proof the absence path uses.
+  fixture.write("bin/gh", gh822(OPEN_PR, { headRefOid: "5".repeat(40), searchHits: [] }));
+  fs.chmodSync(path.join(fixture.dir, "bin", "gh"), 0o755);
+  const result = fixture.run();
+  assert.equal(result.status, 0, result.stderr);
+  const envelope = parseEnvelope(result.stdout);
+  assert.ok(!JSON.stringify(envelope.next.alternatives).includes("audit-pr"), "a receipt at a moved head is not current, so it grants nothing");
+});
+
+test("#822 S2: a failed forge observation degrades by name and never crashes the sensor", () => {
+  const fixture = makeFixture(mergeGate());
+  fixture.write("bin/gh", gh822(OPEN_PR, { headRefOid: "5".repeat(40), searchHits: null }));
+  fs.chmodSync(path.join(fixture.dir, "bin", "gh"), 0o755);
+  const result = fixture.run();
+  assert.equal(result.status, 0, `the sensor exits on a forge observation failure: ${result.stderr}`);
+  const envelope = parseEnvelope(result.stdout);
+  assert.equal(validateEnvelope(envelope).ok, true, `schema errors: ${validateEnvelope(envelope).errors?.join("; ")}`);
+  assert.ok(!JSON.stringify(envelope.next.alternatives).includes("audit-pr"), "an unavailable observation publishes no fact it cannot ground");
+  assert.ok(
+    (envelope.detail.degradations ?? []).some((row) => row.source === "forge" && /currency-marker search/.test(row.detail)),
+    "the observation failure is degraded by name, never silent",
+  );
+});
+
+// ===========================================================================
 // F19 — the forge dimension spends one shared wall-clock budget
 // ===========================================================================
 

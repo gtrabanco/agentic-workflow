@@ -473,11 +473,66 @@ test("harvest: the real tree yields the counts the planning ledger froze", () =>
   // bound hold, re-measured with `bun scripts/findings-corpus.mjs` at this head.
   // The exact-equal shape stays; the corpus grew by the genuinely recorded mark,
   // never a relaxation.
-  assert.equal(corpus.findings.length, 1197, "every finding row in either carrier is in the corpus");
+  // The 2026-12-05 unit-816 re-pin (the review step's own record, the same
+  // maintenance as the re-pins above): the unit's review pass wrote its `R1`
+  // mark and `REVIEW-VERDICT` into `docs/features/816-doc-index-keyword-only/`
+  // (commit 1c70dcb01), opening the unit folder — the units lower bound moves
+  // to 172 and `reviewMarks` to 210 at this head, while `findings` (1197 —
+  // none of this unit's rows land open in either carrier), `legacyLedgers` 56
+  // and `foldAnnotated` 229 hold, re-measured with
+  // `bun scripts/findings-corpus.mjs` at this head. The exact-equal shape
+  // stays; the corpus grew by the genuinely recorded mark, never a relaxation.
+  // The 2026-12-05 cycle-2 review re-pin (the review step's own record, the same
+  // maintenance as the re-pins above): the cycle-2 pass appended its `R2` mark
+  // and the `G2` gate-receipt line into
+  // `docs/features/816-doc-index-keyword-only/SPEC.md` (commit after
+  // 3de8b12b9), so `reviewMarks` moves to the re-measured 211 at this head
+  // while `findings` (1197 — the pass wrote no open rows), `legacyLedgers` 56
+  // and `foldAnnotated` 229 hold, re-measured with `bun scripts/findings-corpus.mjs`
+  // at this head. The exact-equal shape stays; the corpus grew by the genuinely
+  // recorded mark, never a relaxation.
+  // The 2026-12-05 cycle-2 findings re-pin (the same maintenance as the re-pins
+  // above): the cycle-2 review pass appended three open findings rows (F1–F3)
+  // to `docs/features/816-doc-index-keyword-only/SPEC.md` — a gate-receipt
+  // blocker (F1), a pre-execution-lineage blocker (F2) and a roadmap
+  // traceability blocker (F3) — so `findings` moves to 1200 at this head
+  // while `legacyLedgers` 56, `foldAnnotated` 229 and `reviewMarks` 211 hold,
+  // re-measured with `bun scripts/findings-corpus.mjs` at this head. The
+  // exact-equal shape stays; the corpus grew by the genuinely recorded rows,
+  // never a relaxation.
+  // The 2026-12-05 unit-808 integration re-pin (the same maintenance as the
+  // re-pins above): this branch integrated `origin/main` `397a37a95` (the #816
+  // merge among its 27 commits) before its PR could land, so the merged tree is
+  // neither parent's reading — `main` measures 211 (816's `R1`/`R2`/`R3` plus its
+  // `G` receipt marks) and this branch 212, its own coherence-review `R1` and
+  // `REVIEW-VERDICT` entering `docs/features/808-machine-region-retirement/SPEC.md`.
+  // `findings` 1200, `legacyLedgers` 56 and `foldAnnotated` 229 hold (808's review
+  // wrote no open row), re-measured with `bun scripts/findings-corpus.mjs` at this
+  // head. The exact-equal shape stays; the corpus grew by the genuinely recorded
+  // mark, never a relaxation.
+  // The 2026-12-05 leg-6 `/review-change` re-pin (the same maintenance as the
+  // re-pins above): the cycle-1 review persisted four open rows (F1–F4) into
+  // this unit's own `## Findings` table and one `R2` mark, so `findings` moved
+  // 1200 → 1204 and `reviewMarks` 212 → 213.
+  // The 2026-12-05 integration with `origin/main` (16 commits, unit 817's own
+  // `R1` mark among them): the merged tree is neither parent's reading — 817's
+  // review mark arrives from `main` while this branch's four rows and `R2` stay —
+  // so the measured boundary is `findings` 1204, `reviewMarks` 214,
+  // `legacyLedgers` 56 and `foldAnnotated` 229, re-measured with
+  // `bun scripts/findings-corpus.mjs` on the merged tree (`units` 318). The
+  // exact-equal shape stays; the corpus grew by the genuinely recorded rows and
+  // marks, never a relaxation.
+  // The 2026-12-05 cycle-1 fold closes those four rows: a migrated carrier's
+  // close deletes the row and appends its `F` line, so `findings` returns to the
+  // 1200 the fold never grew — `reviewMarks` 214 and `foldAnnotated` 229 hold,
+  // re-measured at this head.
+  assert.equal(corpus.findings.length, 1200, "every finding row in either carrier is in the corpus");
   assert.equal(corpus.legacyLedgers, 56);
   assert.equal(corpus.foldAnnotated, 229);
-  assert.equal(corpus.reviewMarks, 209);
-  assert.ok(corpus.units.length >= 171);
+  // re-measured at this head. The cycle-2 delta review then appended its `R3`
+  // mark, so `reviewMarks` moves 214 → 215.
+  assert.equal(corpus.reviewMarks, 215);
+  assert.ok(corpus.units.length >= 173);
   assert.deepEqual(corpus.unparsable, []);
   assert.ok(corpus.findings.every((row) => row.provenance.includes(":") && row.digest.length === 12));
 });
