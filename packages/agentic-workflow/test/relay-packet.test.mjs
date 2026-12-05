@@ -209,3 +209,85 @@ test("tiers: the config flags do not apply to the packet modes", () => {
   assert.equal(result.status, 2);
   assert.match(result.stderr, /--global does not apply to check/);
 });
+
+/* ------------------------------------------------- obligations: one reader ── */
+
+// Issue #842 S5. `obligationsOf` used to parse the ledger itself and read only
+// `planning-obligations.md`, so an embedded-home unit could never pass the relay
+// — two behaviours for one rule (the divergence unit 794's shape exposed). The
+// mode now consumes the `unit-lineage` verdict, and the block it prints is the
+// same block `skills/unit-lane/references/RELAY.md` teaches the lane to read.
+
+const OBLIGATION_HEADER =
+  "| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |";
+const OBLIGATION_SEPARATOR = "|---|---|---|---|---|---|---|---|---|";
+
+/** One ledger row in the nine-column shape, with a real evidence cell. */
+const obligationRow = (status) =>
+  `| O1 | S1 | the ledger resolves from either home | P1 | P1 | execute-phase | \`bun test\` | the gate line in \`## Log\` | ${status} |`;
+
+/** A workspace whose unit doc carries the ledger embedded in `### Obligations`. */
+const embeddedHome = (status = "verified") => {
+  const root = workspace();
+  fs.writeFileSync(
+    path.join(root, "docs", "features", UNIT, "SPEC.md"),
+    `# 798 — ${UNIT}\n\n## Evidence\n\n### Obligations\n\n${OBLIGATION_HEADER}\n${OBLIGATION_SEPARATOR}\n${obligationRow(status)}\n`,
+  );
+  return root;
+};
+
+/** A workspace whose unit doc names the ledger in a separate file. */
+const separateHome = (status = "verified") => {
+  const root = workspace();
+  fs.writeFileSync(path.join(root, "docs", "features", UNIT, "SPEC.md"), `# 798 — ${UNIT}\n`);
+  fs.writeFileSync(
+    path.join(root, "docs", "features", UNIT, "planning-obligations.md"),
+    `${OBLIGATION_HEADER}\n${OBLIGATION_SEPARATOR}\n${obligationRow(status)}\n`,
+  );
+  return root;
+};
+
+test("obligations: an embedded-home ledger passes — the home the old reader could never read", () => {
+  const result = run(["obligations", UNIT], { cwd: embeddedHome() });
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.equal(result.stdout.split("\n")[0], `RELAY-OBLIGATIONS — ${UNIT}`, "the block names the unit first");
+  assert.equal(line(result.stdout, "rows"), "1");
+  assert.equal(line(result.stdout, "verified"), "1");
+  assert.equal(line(result.stdout, "n/a"), "0");
+  assert.equal(line(result.stdout, "open"), "0");
+  assert.equal(line(result.stdout, "verdict"), "PASS");
+  assert.doesNotMatch(result.stdout, /faults:/, "a passing ledger lists no fault");
+});
+
+test("obligations: the separate-file home still passes, unchanged", () => {
+  const result = run(["obligations", UNIT], { cwd: separateHome() });
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.equal(line(result.stdout, "verdict"), "PASS");
+});
+
+test("obligations: an open row fails with the finding's id, never a bare exit code", () => {
+  const result = run(["obligations", UNIT], { cwd: embeddedHome("planned") });
+  assert.equal(result.status, 1, result.stdout);
+  assert.equal(line(result.stdout, "verdict"), "FAIL");
+  assert.match(result.stdout, /faults:/, "the block names its faults");
+  assert.match(result.stdout, /O1/, "the fault names the open row");
+});
+
+test("obligations: a row that does not carry the header's columns refuses instead of being dropped", () => {
+  const root = workspace();
+  fs.writeFileSync(
+    path.join(root, "docs", "features", UNIT, "SPEC.md"),
+    `# 798 — ${UNIT}\n\n### Obligations\n\n${OBLIGATION_HEADER}\n${OBLIGATION_SEPARATOR}\n| O1 | S1 | short | P1 |\n`,
+  );
+  const result = run(["obligations", UNIT], { cwd: root });
+  assert.equal(result.status, 1, result.stdout);
+  assert.match(result.stdout, /cells/, "the fault names the cell count");
+});
+
+test("obligations: one reader — the module imports the verdict and parses no table of its own", () => {
+  const source = fs.readFileSync(new URL("../src/relay/Packet.mjs", import.meta.url), "utf8");
+  assert.match(source, /from "\.\.\/unit-lineage\/index\.mjs"/, "the one implementation is imported, not copied");
+  assert.match(source, /obligationsVerdict/, "the verdict function is what it calls");
+  assert.ok(!/OBLIGATION_HEADER|OBLIGATION_CELLS|function obligationRows|function cellsOfRow/.test(source),
+    "no second obligations table parser survives in this module");
+});

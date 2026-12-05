@@ -217,14 +217,24 @@ function openRows(rows, stage) {
 }
 
 /**
- * Classify the ledger at `stage` (default `close`): `{ ok, stage, count, open,
- * reason }`. Absent and empty ledgers refuse at both stages — the "no
- * obligations" answer is an explicit row, never an absent section.
+ * Classify the ledger at `stage` (default `close`): `{ ok, stage, count,
+ * verified, notApplicable, open, faults, reason }`. Absent and empty ledgers
+ * refuse at both stages — the "no obligations" answer is an explicit row, never
+ * an absent section. `faults` is the machine list; `reason` is its one-line
+ * rendering.
  */
 export function classifyObligations(ledger, stage = "close") {
-  if (ledger.ok === false) return { ok: false, stage, count: 0, open: [], reason: ledger.reason ?? "pre-classification check failed" };
-  if (!ledger.present) return { ok: false, stage, count: 0, open: [], reason: "no obligation ledger found (neither the embedded `### Obligations` section nor planning-obligations.md)" };
-  if (ledger.rows.length === 0) return { ok: false, stage, count: 0, open: [], reason: "the obligation ledger is empty (zero rows) — a vacuous ledger cannot demonstrate closure; if there are truly no obligations, carry a single `n/a: <reason>` row" };
+  const refuse = (reason) => ({ ok: false, stage, count: 0, verified: 0, notApplicable: 0, open: [], faults: [reason], reason });
+  if (ledger.ok === false) return refuse(ledger.reason ?? "pre-classification check failed");
+  if (!ledger.present) return refuse("no obligation ledger found (neither the embedded `### Obligations` section nor planning-obligations.md)");
+  if (ledger.rows.length === 0) return refuse("the obligation ledger is empty (zero rows) — a vacuous ledger cannot demonstrate closure; if there are truly no obligations, carry a single `n/a: <reason>` row");
+  let verified = 0;
+  let notApplicable = 0;
+  for (const row of ledger.rows) {
+    if (row.malformed !== undefined) continue;
+    if (/^verified$/i.test(row.status.trim())) verified += 1;
+    else if (/^n\/a\b/i.test(row.status.trim())) notApplicable += 1;
+  }
   const open = openRows(ledger.rows, stage);
   if (open.length > 0) {
     const malformed = open.filter((row) => row.malformed !== undefined);
@@ -240,9 +250,9 @@ export function classifyObligations(ledger, stage = "close") {
           : `open obligation rows: ${undeclared.map((r) => r.id).join(", ")}`,
       );
     }
-    return { ok: false, stage, count: ledger.rows.length, open, reason: faults.join("; ") };
+    return { ok: false, stage, count: ledger.rows.length, verified, notApplicable, open, faults, reason: faults.join("; ") };
   }
-  return { ok: true, stage, count: ledger.rows.length, open: [], reason: "" };
+  return { ok: true, stage, count: ledger.rows.length, verified, notApplicable, open: [], faults: [], reason: "" };
 }
 
 /**
