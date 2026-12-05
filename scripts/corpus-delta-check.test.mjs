@@ -341,8 +341,8 @@ test("validation: the sweep memoizes by docs tree — an unchanged tree costs no
   }
   const outcome = checkCorpusDeltas({ root, base: start });
   assert.equal(outcome.ok, true, JSON.stringify(outcome.failures));
-  assert.equal(outcome.swept.commits, 3, "every commit of the range is compared");
-  assert.equal(outcome.scans.length, 1, "three commits, one documentation tree, one archive");
+  assert.equal(outcome.swept.commits, 4, "every commit of the range is compared, the base state included");
+  assert.equal(outcome.scans.length, 1, "four commits, one documentation tree, one archive");
 });
 
 test("validation: the sweep measures the state the carrier accounts for at every commit of the range", () => {
@@ -356,9 +356,9 @@ test("validation: the sweep measures the state the carrier accounts for at every
 
   const outcome = checkCorpusDeltas({ root, base: start });
   assert.equal(outcome.ok, true, JSON.stringify(outcome.failures));
-  assert.equal(outcome.swept.from, carrier.base.sha, "the sweep starts at the carrier's own base");
+  assert.equal(outcome.swept.from, start, "the sweep starts at the range's base, the later of the two");
   assert.equal(outcome.swept.to, declared, "the sweep ends at the range's head");
-  assert.equal(outcome.swept.commits, 3, "every commit between the base and the head is compared");
+  assert.equal(outcome.swept.commits, 3, "the base state and the three commits it spans are all compared");
 });
 
 test("failure-path: a net-zero undeclared pair between the endpoints is refused, naming the commit", () => {
@@ -416,6 +416,27 @@ test("failure-path: a base whose counts are not the measurement at its own sha r
   // The head leg alone passes: the sum equals the working tree, which is exactly
   // how the endpoint-only check let this shape through.
   assert.deepEqual(expectationFrom({ findings: 3, reviewMarks: 2 }, []), measureWorktree(root));
+});
+
+test("validation: a commit that carries no docs tree reads as the empty corpus", () => {
+  const root = tempTree();
+  git(root, ["init", "--quiet", "--initial-branch=main"]);
+  write(root, "README.md", "# fixture\n");
+  const empty = commit(root, "chore: no documentation yet");
+  writeBase(root, { findings: 0, reviewMarks: 0 }, empty);
+  fs.mkdirSync(path.join(root, CARRIER, "deltas"), { recursive: true });
+  write(root, path.join(CARRIER, "deltas", ".gitkeep"), "");
+  commit(root, "chore: the base");
+
+  assert.deepEqual(measureCommitAt(root, empty), { findings: 0, reviewMarks: 0 }, "no docs tree is the empty corpus, never an archive failure");
+  // The carrier's base is the doc-less commit, so the sweep starts there and
+  // crosses into the first state that carries rows: an undeclared movement is
+  // refused, and the doc-less base is measured instead of throwing.
+  write(root, "docs/fix/801-fixture/SPEC.md", unitDoc({ unit: "801-fixture", rows: 2, marks: 1 }));
+  commit(root, "docs: the first corpus state");
+  const outcome = checkCorpusDeltas({ root });
+  assert.equal(outcome.ok, false, "the movement from zero rows is undeclared");
+  assert.match(outcome.failures.join("\n"), /measures findings 2/);
 });
 
 test("validation: the sweep starts at the carrier's base — an absorbed event before it is never re-judged", () => {

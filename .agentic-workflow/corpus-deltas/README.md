@@ -97,6 +97,33 @@ numbers. It then requires `base + Σ deltas` to equal the measured tree at `HEAD
 a counted corpus change with no declared delta is refused the same way, which
 keeps the exact-equal property the frozen block held, now computed.
 
+Two endpoints are not enough, so the check also sweeps every commit of its
+verification range (issue #818). At each commit it asks the same arithmetic the
+head leg asks — `base.counts` plus every declared delta whose `after` that
+commit already carries — and refuses the commit whose scanner measurement is not
+that number:
+
+```text
+1edc5fc: the scanner measures findings 1197 · reviewMarks 209 but the carrier
+accounts for findings 1198 · reviewMarks 209 at this commit (the base plus every
+declared delta realized by it) — a corpus movement no delta declared
+```
+
+That is the leg the endpoint comparisons cannot reach: a `persist` commit that
+drops a row (`−1`) and a `fold` commit that re-lands it (`+1`) cancel out of
+both `base + Σ deltas` and the deltas' own intervals, yet the corpus did move
+twice and owed two declarations. The sweep refuses the dip where it happened and
+names the commit. The range starts at the later of the push base (`--base`, the
+value the pre-push hook hands every range-bound step) and the carrier's own
+`base.sha`: a commit the frozen base already counts is the base's own history,
+never an event a later push owes.
+
+The sweep costs one scanner run per **distinct `docs` tree**, never per commit:
+the tree id (`git rev-parse <sha>:docs`) is the whole input the scanner reads, so
+a commit that leaves the documentation alone — or a merge that lands on a tree
+already measured — is answered from the memo. A range that starts at the carrier
+base therefore costs the same or less than the compaction threshold it feeds.
+
 A delta commits and pushes in the same breath as the event it declares: a delta
 whose `before` commit your branch left out is refused, because the scanner
 cannot reproduce an event whose history the push does not carry.
@@ -118,6 +145,16 @@ the absorbed delta list, the gate run), and its own decision when the threshold
 disagrees with reality. A unit that finds the threshold crossed records it in its
 doc and takes the compaction as a task — it never folds the counts into the base
 silently inside an unrelated change.
+
+**Where the base sits.** A compaction's `base.sha` must be a commit **at or after**
+every event it absorbs, carrying the counts the scanner measures there. The deltas
+absorbed are evidence of movements that already happened; freezing a base at an
+earlier commit with the later counts states a starting point that was never a
+state — and the per-commit sweep refuses it at that very sha
+(`the scanner measures … but the carrier accounts for … at this commit`).
+`b357c08a5` compacted 18 deltas into `sha = e9e552671` with counts measured at
+`HEAD`, which is the shape this rule forbids; unit 818 re-froze the base at
+`360e897cc`, the commit after every absorbed event, with the same counts.
 
 ## Non-goals
 
