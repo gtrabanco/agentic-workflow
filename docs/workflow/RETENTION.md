@@ -211,4 +211,4 @@ reconciled when the carrier landed:
 - Carrier precedent: `spec-by-reference` (issue #308) and the stamp (issue #462).
 - The config section is documented in [CONFIG.md](CONFIG.md).
 - The audit dimension lives in
-  [`skills/product-audit/references/AUDIT_DIMENSIONS.md`](../../skills/product-audit/AUDIT_DIMENSIONS.md).
+  [`skills/product-audit/references/AUDIT_DIMENSIONS.md`](../../skills/product-audit/references/AUDIT_DIMENSIONS.md).

@@ -184,7 +184,7 @@ test("the Fixes table names each issue exactly once (live index)", () => {
     }
     if (fence !== null || !/^\s*\|/.test(line)) continue;
     const cell = (line.split("|")[1] ?? "").trim();
-    const match = /#(\d+)/.exec(cell) ?? /^\d+$/.exec(cell);
+    const match = /#(\d+)/.exec(cell) ?? /^(\d+)$/.exec(cell);
     if (match) keys.push(match[1]);
   }
   const duplicates = [...new Set(keys.filter((key, index) => keys.indexOf(key) !== index))];

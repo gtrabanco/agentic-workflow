@@ -54,7 +54,7 @@ must not have one.
 
 ## Core principles
 
-The rules themselves have one owner — [`AGENTS.md`](../AGENTS.md) § Working
+The rules themselves have one owner — [`AGENTS.md`](../../AGENTS.md) § Working
 rules and § Inviolable rules — and this list is the tutorial's reading summary of
 them: it cites them, it never words a stricter version, and where a principle has
 an exception the exception travels with it. The mechanisms each one rests on are

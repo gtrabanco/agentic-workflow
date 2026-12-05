@@ -181,7 +181,7 @@ delegate brief (exact files, exact gate command, exact expected values,
 `expected_duration` + resource requirements, the model from
 `runner resolve-passes`), pass `resources admit` before spawning,
 then verify by running the gate and reading the diff — never by trusting the
-subagent's summary. [Orchestrate](../../unit-lane/references/ORCHESTRATE.md)
+subagent's summary. [Orchestrate](../unit-lane/references/ORCHESTRATE.md)
 owns the contract; a refused admission or an unresolvable model degrades
 inline, stated in the report.
 

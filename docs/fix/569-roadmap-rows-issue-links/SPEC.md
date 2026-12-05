@@ -465,9 +465,9 @@ projected cells, the fix row and the projections), then the merge — `Closes
   via `Closes #569`.
 - [Product audit 2](../../audits/2-2026-11-16.md) — finding F1 and its triage
   line.
-- [Features 556](../features/556-engineering-interview/SPEC.md),
-  [557](../features/557-verification-materialization/SPEC.md),
-  [558](../features/558-quality-sensor/SPEC.md) — the three unit docs whose
+- [Features 556](../../features/556-engineering-interview/SPEC.md),
+  [557](../../features/557-verification-materialization/SPEC.md),
+  [558](../../features/558-quality-sensor/SPEC.md) — the three unit docs whose
   `roadmap_summary:` carries the repair.
 - Issues [#563](https://github.com/gtrabanco/agentic-workflow/issues/563),
   [#564](https://github.com/gtrabanco/agentic-workflow/issues/564),

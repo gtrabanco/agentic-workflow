@@ -438,7 +438,7 @@ half is permanently out (D4).
 ## References
 
 - Issue [#560](https://github.com/gtrabanco/agentic-workflow/issues/560) — the unit's request.
-- Issue [#307](https://github.com/gtrabanco/agentic-workflow/issues/307) / [direction 83](docs/features/83-odd-hybrid-direction/SPEC.md) — the receipt-neutrality rule (`## Working rules` #307 §Scope) this unit applies to the two carriers.
+- Issue [#307](https://github.com/gtrabanco/agentic-workflow/issues/307) / [direction 83](../../features/83-odd-hybrid-direction/SPEC.md) — the receipt-neutrality rule (`## Working rules` #307 §Scope) this unit applies to the two carriers.
 - `docs/fix/383-measured-acceptance/` — the instrument (`scripts/tier-cost.mjs`), the `tier-cost@1` ledger and the three `## Future` rows this unit settles.
 - `docs/features/108-machine-gate-receipts/` — `gate-receipt@1` (#409, PR #491), the receipt whose retirement this unit records.
 - `docs/fix/436-ceremony-profile/` — the `ceremony-profile@1` mechanism and the row whose status this unit settles (D5, D6).
