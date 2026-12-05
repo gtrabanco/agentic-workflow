@@ -606,6 +606,7 @@ coverage-gap-grammar | skills/product-audit/references/AUDIT_DIMENSIONS.md | blo
 journal-corpus-grammar | skills/product-audit/references/AUDIT_DIMENSIONS.md | block:journal-corpus@1 | n/a | no
 test-surplus-grammar | skills/product-audit/references/AUDIT_DIMENSIONS.md | block:test-surplus@1 | n/a | no
 sweep-declaration-grammar | skills/execute-phase/references/FOLDING.md | block:sweep-declaration@1 | n/a | no
+fold-citation-grammar | skills/execute-phase/references/FOLDING.md | block:fold-citation@1 | n/a | no
 snapshot-commands | skills/pre-execution-review/references/SNAPSHOT.md | fenced:--stage | pre-execution-stage+pre-execution-unit-kind | no
 ledger-ownership-map | skills/pre-execution-review/references/LEDGERS.md | block:ledger-ownership@1 | n/a | no
 ledger-review-mark-shape | skills/pre-execution-review/references/LEDGERS.md | block:review-mark@1 | n/a | no
