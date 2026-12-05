@@ -554,3 +554,64 @@ describe("doc config — the provider block", () => {
     }
   });
 });
+
+// ── Keyword-only paths (issue #816) ──────────────────────────────────────
+
+describe("doc config — keyword-only paths (issue #816)", () => {
+  /** A throwaway repo carrying one `index.json` body. */
+  function withConfig(body) {
+    const tmp = mkdtempSync(join(tmpdir(), "doc-keyword-only-"));
+    mkdirSync(join(tmp, ".agentic-workflow"));
+    if (body !== undefined) {
+      writeFileSync(join(tmp, ".agentic-workflow", "index.json"), JSON.stringify(body));
+    }
+    return tmp;
+  }
+
+  it("null and absent resolve to the shipped default — the session journal never embeds", () => {
+    for (const body of [{ version: 1 }, { version: 1, index: { keyword_only: null } }]) {
+      const tmp = withConfig(body);
+      try {
+        deepStrictEqual(loadConfig(tmp).index.keyword_only, ["docs/LOGS.md"], "the shipped default carries the journal");
+        validateIndexConfigObject(tmp, body ?? {});
+      } finally {
+        rmSync(tmp, { recursive: true, force: true });
+      }
+    }
+  });
+
+  it("an explicit array replaces the default entirely — [] disables the mechanism", () => {
+    const tmp = withConfig({ version: 1, index: { keyword_only: ["docs/other/"] } });
+    try {
+      const cfg = loadConfig(tmp);
+      deepStrictEqual(cfg.index.keyword_only, ["docs/other/"], "the operator's list is the whole list");
+      deepStrictEqual(validateIndexConfigObject(tmp, { version: 1, index: { keyword_only: [] } }).index.keyword_only, []);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("refuses non-array and non-string-element values by name, identically for the loader and the export", () => {
+    for (const bad of [{ version: 1, index: { keyword_only: true } }, { version: 1, index: { keyword_only: ["docs/x.md", 7] } }]) {
+      const tmp = withConfig(bad);
+      try {
+        const fromLoader = captureError(() => loadConfig(tmp));
+        const fromExport = captureError(() => validateIndexConfigObject(tmp, bad));
+        strictEqual(fromExport, fromLoader, "one validation, two callers");
+        ok(/index\.keyword_only must be an array or null|index\.keyword_only\[\d+\] must be a string/.test(fromLoader), fromLoader);
+      } finally {
+        rmSync(tmp, { recursive: true, force: true });
+      }
+    }
+  });
+
+  it("the loader and the export return the same resolved config for a keyword-only body", () => {
+    const body = { version: 1, index: { keyword_only: ["docs/journal.md"] } };
+    const tmp = withConfig(body);
+    try {
+      deepStrictEqual(validateIndexConfigObject(tmp, JSON.parse(readFileSync(configPath(tmp), "utf8"))), loadConfig(tmp));
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+});

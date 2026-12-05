@@ -473,11 +473,38 @@ test("harvest: the real tree yields the counts the planning ledger froze", () =>
   // bound hold, re-measured with `bun scripts/findings-corpus.mjs` at this head.
   // The exact-equal shape stays; the corpus grew by the genuinely recorded mark,
   // never a relaxation.
-  assert.equal(corpus.findings.length, 1197, "every finding row in either carrier is in the corpus");
+  // The 2026-12-05 unit-816 re-pin (the review step's own record, the same
+  // maintenance as the re-pins above): the unit's review pass wrote its `R1`
+  // mark and `REVIEW-VERDICT` into `docs/features/816-doc-index-keyword-only/`
+  // (commit 1c70dcb01), opening the unit folder — the units lower bound moves
+  // to 172 and `reviewMarks` to 210 at this head, while `findings` (1197 —
+  // none of this unit's rows land open in either carrier), `legacyLedgers` 56
+  // and `foldAnnotated` 229 hold, re-measured with
+  // `bun scripts/findings-corpus.mjs` at this head. The exact-equal shape
+  // stays; the corpus grew by the genuinely recorded mark, never a relaxation.
+  // The 2026-12-05 cycle-2 review re-pin (the review step's own record, the same
+  // maintenance as the re-pins above): the cycle-2 pass appended its `R2` mark
+  // and the `G2` gate-receipt line into
+  // `docs/features/816-doc-index-keyword-only/SPEC.md` (commit after
+  // 3de8b12b9), so `reviewMarks` moves to the re-measured 211 at this head
+  // while `findings` (1197 — the pass wrote no open rows), `legacyLedgers` 56
+  // and `foldAnnotated` 229 hold, re-measured with `bun scripts/findings-corpus.mjs`
+  // at this head. The exact-equal shape stays; the corpus grew by the genuinely
+  // recorded mark, never a relaxation.
+  // The 2026-12-05 cycle-2 findings re-pin (the same maintenance as the re-pins
+  // above): the cycle-2 review pass appended three open findings rows (F1–F3)
+  // to `docs/features/816-doc-index-keyword-only/SPEC.md` — a gate-receipt
+  // blocker (F1), a pre-execution-lineage blocker (F2) and a roadmap
+  // traceability blocker (F3) — so `findings` moves to 1200 at this head
+  // while `legacyLedgers` 56, `foldAnnotated` 229 and `reviewMarks` 211 hold,
+  // re-measured with `bun scripts/findings-corpus.mjs` at this head. The
+  // exact-equal shape stays; the corpus grew by the genuinely recorded rows,
+  // never a relaxation.
+  assert.equal(corpus.findings.length, 1200, "every finding row in either carrier is in the corpus");
   assert.equal(corpus.legacyLedgers, 56);
   assert.equal(corpus.foldAnnotated, 229);
-  assert.equal(corpus.reviewMarks, 209);
-  assert.ok(corpus.units.length >= 171);
+  assert.equal(corpus.reviewMarks, 211);
+  assert.ok(corpus.units.length >= 173);
   assert.deepEqual(corpus.unparsable, []);
   assert.ok(corpus.findings.every((row) => row.provenance.includes(":") && row.digest.length === 12));
 });
