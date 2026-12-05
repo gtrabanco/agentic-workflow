@@ -59,12 +59,11 @@ new doc takes ownership of a task:
 | Task | Required docs |
 |---|---|
 | Any change to these skills, gates or templates — or authoring a skill | [`docs/workflow/SKILL_AUTHORING.md`](docs/workflow/SKILL_AUTHORING.md), then this guide; [`docs/workflow/GATE_INVENTORY.md`](docs/workflow/GATE_INVENTORY.md) owns which carrier each gate has |
-| Anything under `packages/` | [`docs/workflow/PACKAGES.md`](docs/workflow/PACKAGES.md) |
+| Anything under `packages/` — including a new Pi host release | [`docs/workflow/PACKAGES.md`](docs/workflow/PACKAGES.md); a host-version delta runs the method in [`docs/workflow/PI_DELTA.md`](docs/workflow/PI_DELTA.md) — its single owner, with fix 694 and feature 752 cited there as precedents |
 | Picking up work, sequencing a unit | [`docs/ROADMAP.md`](docs/ROADMAP.md), [`docs/workflow/LANE_FLOW.md`](docs/workflow/LANE_FLOW.md) |
 | Writing a unit doc | [`docs/features/_TEMPLATE/SPEC.md`](docs/features/_TEMPLATE/SPEC.md), [`docs/fix/_TEMPLATE/SPEC.md`](docs/fix/_TEMPLATE/SPEC.md) |
 | An architecture change or a cross-cutting rule | [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md), [`docs/architecture/ARCHITECTURAL_INVARIANTS.md`](docs/architecture/ARCHITECTURAL_INVARIANTS.md) — the charter's **Architectural boundaries** slot (below) routes each boundary; `docs/workflow/BOUNDARY_ENFORCEMENT.md` is the projection `runner materialize apply` writes when an outcome is declared, never hand-written |
 | A new capability or integration surface | [`docs/CAPABILITIES.md`](docs/CAPABILITIES.md) |
-| A new Pi host release — the 1.x → 1.y delta for the two Pi packages | [`docs/workflow/PI_DELTA.md`](docs/workflow/PI_DELTA.md) — the method's single owner; fix 694 and feature 752 are its precedents, cited there and never restated |
 | Resuming a session, or what happened last | [`docs/LOGS.md`](docs/LOGS.md), [`docs/workflow/REPOSITORY_STATE.md`](docs/workflow/REPOSITORY_STATE.md) — the domain-separation safeguard's detail is [`docs/workflow/DOMAIN_SEPARATION.md`](docs/workflow/DOMAIN_SEPARATION.md) |
 | The tutorial as a whole | [`docs/workflow/README.md`](docs/workflow/README.md) — it owns the pages index |
 | The project's own contract — identity, policies, acceptance criteria, the flows each surface carries | the **Project charter** (below), [`docs/workflow/VERIFICATION_CRITERIA.md`](docs/workflow/VERIFICATION_CRITERIA.md), [`docs/workflow/FEATURE_MAP.md`](docs/workflow/FEATURE_MAP.md) — the charter is written by `/init-workspace` and read before any design or plan; the criteria catalogue extends only with a recorded decision; the feature map ships at bootstrap and is maintained by the lane's docs step |
