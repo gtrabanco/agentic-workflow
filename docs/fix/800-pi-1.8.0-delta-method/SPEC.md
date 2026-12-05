@@ -10,9 +10,9 @@ roadmap_summary: Issue [#800](https://github.com/gtrabanco/agentic-workflow/issu
 > `pi-nan-agentic-workflow`, and codify the delta-verification method itself as a
 > **project-domain** surface so the next release train is a routine unit instead
 > of a re-derivation. The gap that let 1.8.0 arrive unnoticed is closed in the
-> same change: `pin-watch` watches `dependencies`/`devDependencies` pins but not
-> the Pi peers, which enter through bun peer auto-install and never appear in the
-> lock pins it reads.
+> same change: before it, `pin-watch` watched `dependencies`/`devDependencies`
+> pins but not the Pi peers, which enter through bun peer auto-install and never
+> appear in the lock pins it reads.
 
 ```text
 doc-provenance@1
@@ -351,7 +351,7 @@ requirements it delivers.
   (validator: `bun run --cwd packages/pi-nan-agentic-workflow check:model-facts`
   exits 0) (Implements: S4)
   - Relevant files: docs/fix/800-pi-1.8.0-delta-method/SPEC.md,
-    packages/pi-nan-agentic-workflow/src/catalog.json
+    packages/pi-nan-agentic-workflow/catalog/nan-catalog-2026-11.jsonc
 - P7 — Write `docs/workflow/PI_DELTA.md` as the method's single owner, add exactly
   one documentation-map row in `AGENTS.md` and one pages-index line in
   `docs/workflow/README.md`; keep it project-domain. (validator:
@@ -363,7 +363,7 @@ requirements it delivers.
   matches 0 lines) (Implements: S7)
   - Relevant files: docs/fix/800-pi-1.8.0-delta-method/SPEC.md
 - P9 — Verification: both `tsc --noEmit` legs and the full gate, green at the
-  head. (validator: `bun scripts/local-gate.mjs` exits 0) (Implements: S1, S2, S3, S4, S5, S6, S7)
+  head. (validator: `env -u AGENTIC_WORKFLOW_DOC_EMBEDDINGS_BASE_URL -u AGENTIC_WORKFLOW_DOC_EMBEDDINGS_MAX_REQUEST_CHARS -u AGENTIC_WORKFLOW_DOC_EMBEDDINGS_API_KEY -u AGENTIC_WORKFLOW_DOC_EMBEDDINGS_MODEL -u NAN_API_KEY bun scripts/local-gate.mjs` exits 0 — the session's five keys unset, G4) (Implements: S1, S2, S3, S4, S5, S6, S7)
   - Relevant files: docs/fix/800-pi-1.8.0-delta-method/SPEC.md
 
 ```text
@@ -561,6 +561,43 @@ for) is unchanged; the pin is not weakened, and the guide spends no line.
   failures present on the branch that are absent from the base
   (`comm -23` empty). Neither is this unit's regression, and neither is repaired
   here.
+- **E13** — 2026-12-05, correction batch against the 2026-12-05 EXTERNAL VERIFY
+  receipt (B2/B3, plus the same defect class found in O3's cell): every
+  obligation validator re-run verbatim from the repaired cells —
+  `rg -c '@earendil-works/pi-coding-agent@1\.8\.0' bun.lock` → `1`,
+  `rg -c '"@earendil-works/pi-coding-agent": ">=1.1.0"' packages/pi-agentic-workflow/package.json` → `1`
+  (O1's three counts, first recorded as `E` lines — its required-evidence),
+  `rg -c -e '"cross-spawn@7\.1\.2"' -e '"minimatch@11\.0\.9"' bun.lock` → `2`
+  (the cell's `\|` read as a literal pipe under rg, while a bare `|` would
+  split the table cell — the cell now carries `-e` flags, both constraints
+  satisfied),
+  `rg -c -e '^\| session_start \|' -e '^\| agent_settled \|' -e '^\| turn_start \|' -e '^\| turn_end \|' -e '^\| tool_execution_end \|' -e '^\| session_shutdown \|' -e '^\| model_select \|' -e '^\| thinking_level_select \|' -e '^\| tool_call \|' -e '^\| tool_result \|' docs/workflow/CONFIG.md` → `10`
+  (O3's second cell carried the same `\|`-as-alternation defect — repaired the
+  same way),
+  `rg -c 'deepseek-v4-flash' packages/pi-nan-agentic-workflow/catalog/nan-catalog-2026-11.jsonc` → `4`
+  (O4's cell named a path that never existed — repaired, and P6's Relevant
+  files with it). A3 disposition: S2's "Release-train changelogs re-emitted for
+  both packages" is release-time — `scripts/release.mjs apply` writes both
+  changelog rows at cut and their headers forbid hand edits, the pending intent
+  rides `.changeset/800-pi-1.8.0-delta.md` (`pi-nan-agentic-workflow` is
+  unchanged, so it earns no row of its own), and `docs/workflow/PI_DELTA.md`
+  §Traps records the rule.
+- **E14** — 2026-12-05, the B4 repair (renderReport's skipped-notice label):
+  RED `deb355425` — `bun test scripts/pin-watch.test.mjs` → 68 pass / 1 fail
+  (the label pin failing on the reworded line); GREEN `b21b234e5` — the same
+  command → 69 pass, 0 fail — justifies: a ranged dependency skipped by the
+  watch still renders `notice: <package>: <message>` — a peer addition may not
+  reformat existing report lines (suite tag obligation `contract`). The
+  differential on `git archive` copies of `origin/main` and the fixed head shows
+  the skipped-notice line byte-identical; the only remaining difference is the
+  asked-for peer clause in the `no drift` summary. Errata on E7: the change-side
+  `--check` prints **four** peer notice lines (three `peer floor … is current` +
+  the pi-tui no-floor skip), not three; every material E7 count (17→20 checked,
+  the two drift lines byte-identical, exit 1 both) stands. A5 disposition: the
+  1.7.0 baseline's malformed-`models.json` → `diagnostics` sentence stays
+  superseded with the replaced entry — the parse-failure path is still present
+  in the installed 1.8.0 bundle (static sample), and this batch behaviorally
+  re-verifies nothing it did not run, so it is not restated under 1.8.0.
 
 ## Next
 
@@ -607,7 +644,7 @@ What previously-working behaviour must NOT break.
 
 | Scenario | Verified by |
 |---|---|
-| `pin-watch --check` still reports the runtime/dev exact pins and the partial pins exactly as before; a floating spec is still skipped with its reason | `bun test scripts/pin-watch.test.mjs` exits 0 (the pre-existing 50+ cases) |
+| `pin-watch --check` still reports the runtime/dev exact pins and the partial pins exactly as before; a floating spec is still skipped with its reason | `bun test scripts/pin-watch.test.mjs` exits 0 (the pre-existing cases, plus the skipped-notice label pin the 2026-12-05 verify's B4 added) |
 | `pin-watch --file-pr` still refuses to rewrite a partial pin and still opens exactly one PR for exact-pin drift | `bun test scripts/pin-watch.test.mjs` exits 0 (`planBumps`, `prFor`, `publishPr` cases) |
 | `verified-baseline.test.mjs` still rejects a second dated entry and a version below the floor | the suite's own three cases, unchanged, exits 0 |
 | The `pi-event-reliability@1` listener row set is untouched, so the drift gate's parse is unchanged | `bun test scripts/normative-drift.test.mjs` exits 0 and the 10-row count |
