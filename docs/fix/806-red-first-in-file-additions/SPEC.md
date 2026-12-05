@@ -240,16 +240,16 @@ Column order and vocabularies are owned by
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| O1 | S1 | a commit after the case cutoff that adds case lines to a script's sibling suite **and** touches that implementation is a finding naming the suite and the commit | P2 | P1, P2 | `scripts/red-first.mjs` | `bun test scripts/red-first.test.mjs` exits 0 with the case-addition fixture failing the gate | the case name and its FAIL verdict, in the Log | planned |
-| O2 | S1 | a commit that adds case lines to a suite without touching its implementation passes — the red commit is the sanctioned shape | P2 | P1, P2 | `scripts/red-first.mjs` | `bun test scripts/red-first.test.mjs` exits 0 with the suite-only case passing | the case name, in the Log | planned |
-| O3 | S1, S2 | a commit that touches an implementation and adds no case line passes — an implementation change alone carries no unproven case | P2 | P1, P2 | `scripts/red-first.mjs` | `bun test scripts/red-first.test.mjs` exits 0 with the implementation-only case passing | the case name, in the Log | planned |
-| O4 | S4, S6 | the case cutoff is the rule's own introducing commit: that commit is never a finding and every earlier case addition is grandfathered; an unreachable cutoff leaves the rule inactive and says so in the header | P2 | P1, P2 | `scripts/red-first.mjs` | `bun test scripts/red-first.test.mjs` exits 0 with the grandfathering and unreachable-cutoff cases passing | the case names, in the Log | planned |
-| O5 | S1 | a pair introduced in one commit after both cutoffs yields one pair finding and never a duplicate case finding for the same commit | P2 | P1, P2 | `scripts/red-first.mjs` | `bun test scripts/red-first.test.mjs` exits 0 with the pair-plus-cases fixture reporting exactly one finding | the case name and the one-finding assertion, in the Log | planned |
-| O6 | S1, S4 | scope holds: a suite with no implementation sibling stays out of the rule, and so does any path outside `scripts/` | P2 | P1, P2 | `scripts/red-first.mjs` | `bun test scripts/red-first.test.mjs` exits 0 with the no-pair case passing | the case name, in the Log | planned |
-| O7 | S1 | the gate stays read-only and byte-stable: two runs over the same history print the same block and write nothing | P2 | P1, P2 | `scripts/red-first.mjs` | `bun test scripts/red-first.test.mjs` exits 0 with the determinism case asserting identical stdout and an unchanged `git status --porcelain` | the case name, in the Log | planned |
-| O8 | S3, S5 | the shipped tree's history still passes, and S5's re-judgment of unit 801's F12 is recorded with its outcome | P5 | P2, P5 | `scripts/red-first.mjs` + this unit's Log | `bun scripts/red-first.mjs` exits 0 with `verdict: PASS`, and the Log carries the F12 re-judgment line | the command's exit, its header and the judgment line, in the Log | planned |
-| O9 | S1 | the rule and its carrier are stated once, and the budget, inventory and release-intent gates pass: `AGENTS.md`, `docs/workflow/GATE_INVENTORY.md`, `TESTS.md`'s checklist cell, the guide re-pin, the changeset | P3 | P3 | `AGENTS.md` + `docs/workflow/GATE_INVENTORY.md` + `skills/unit-lane/references/TESTS.md` | `bun scripts/check-skill-context.mjs --documents` exits 0; `bun scripts/prose-gate-inventory.test.mjs` exits 0; `bun scripts/lint-changeset.mjs` exits 0 | the three exits and the re-measured guide figures, in the Log | planned |
-| O10 | S1 | nothing that passed before regresses: the five #382 pair fixtures, the touched route, the generated projection and the root gate stay green | P4 | P4, P5 | repo | `bun scripts/local-gate.mjs` exits 0 | the gate tally, in the Log | planned |
+| O1 | S1 | a commit after the case cutoff that adds case lines to a script's sibling suite **and** touches that implementation is a finding naming the suite and the commit | P2 | P1, P2 | `scripts/red-first.mjs` | `bun test scripts/red-first.test.mjs` exits 0 with the case-addition fixture failing the gate | the case name and its FAIL verdict, in the Log | verified |
+| O2 | S1 | a commit that adds case lines to a suite without touching its implementation passes — the red commit is the sanctioned shape | P2 | P1, P2 | `scripts/red-first.mjs` | `bun test scripts/red-first.test.mjs` exits 0 with the suite-only case passing | the case name, in the Log | verified |
+| O3 | S1, S2 | a commit that touches an implementation and adds no case line passes — an implementation change alone carries no unproven case | P2 | P1, P2 | `scripts/red-first.mjs` | `bun test scripts/red-first.test.mjs` exits 0 with the implementation-only and comment-only cases passing | the case names, in the Log | verified |
+| O4 | S4, S6 | the case cutoff is the rule's own introducing commit: that commit is never a finding and every earlier case addition is grandfathered; an unreachable cutoff leaves the rule inactive and says so in the header | P2 | P1, P2 | `scripts/red-first.mjs` | `bun test scripts/red-first.test.mjs` exits 0 with the grandfathering, own-commit and inactive-cutoff cases passing | the case names, in the Log | verified |
+| O5 | S1 | a pair introduced in one commit after both cutoffs yields one pair finding and never a duplicate case finding for the same commit | P2 | P1, P2 | `scripts/red-first.mjs` | `bun test scripts/red-first.test.mjs` exits 0 with the pair-plus-cases fixture reporting exactly one finding | the case name and the one-finding assertion, in the Log | verified |
+| O6 | S1, S4 | scope holds: a suite with no implementation sibling stays out of the rule, and so does any path outside `scripts/` | P2 | P1, P2 | `scripts/red-first.mjs` | `bun test scripts/red-first.test.mjs` exits 0 with the no-pair and out-of-`scripts/` cases passing | the case names, in the Log | verified |
+| O7 | S1 | the gate stays read-only and byte-stable: two runs over the same history print the same block and write nothing | P2 | P1, P2 | `scripts/red-first.mjs` | `bun test scripts/red-first.test.mjs` exits 0 with the determinism case asserting identical stdout and an unchanged `git status --porcelain` | the case name, in the Log | verified |
+| O8 | S3, S5 | the shipped tree's history still passes, and S5's re-judgment of unit 801's F12 is recorded with its outcome | P5 | P2, P5 | `scripts/red-first.mjs` + this unit's Log | `bun scripts/red-first.mjs` exits 0 with `verdict: PASS`, and the Log carries the F12 re-judgment line | the command's exit, its header and the judgment line, in the Log | verified |
+| O9 | S1 | the rule and its carrier are stated once, and the budget, inventory and release-intent gates pass: `AGENTS.md`, `docs/workflow/GATE_INVENTORY.md`, `TESTS.md`'s checklist cell, the guide re-pin, the changeset | P3 | P3 | `AGENTS.md` + `docs/workflow/GATE_INVENTORY.md` + `skills/unit-lane/references/TESTS.md` | `bun scripts/check-skill-context.mjs --documents` exits 0; `bun scripts/prose-gate-inventory.test.mjs` exits 0; `bun scripts/lint-changeset.mjs` exits 0 | the three exits and the re-measured guide figures, in the Log | verified |
+| O10 | S1 | nothing that passed before regresses: the five #382 pair fixtures, the touched route, the generated projection and the root gate stay green | P4 | P4, P5 | repo | `bun scripts/local-gate.mjs` exits 0 | the gate tally, in the Log | verified |
 
 ## Triaged steps
 
@@ -307,10 +307,75 @@ relay-next: create .agentic-workflow/relays/806-red-first-in-file-additions/ (ch
   - Related instance, same class: the same commit family (`8841b5b94`/`ef18cdd40`, unit 801) is what the review actually flagged; this issue intentionally reports the **gate blindness**, not the historical instance.
   - A future correction here re-runs `bun scripts/red-first.mjs` and should also re-judge whether unit 801's F12 row can then close.
   ```
+- **P1** — 2026-12-05, the unit cut and the ledgers frozen (S1–S6, O1–O10,
+  PE-001–PE-008, D1–D4, the triage block) · `18d543366`.
+- **D1** — 2026-12-05, the case rule runs from its own introducing commit forward;
+  owner doc `AGENTS.md` (`decisions.md` D1, `PE-002`, `IR2`).
+- **P2** — 2026-12-05, the RED corpus: nine cases added to
+  `scripts/red-first.test.mjs` alone · `1f93f59b0`.
+- **E1** — 2026-12-05, `bun scripts/run-root-suite.mjs --jobs 1 scripts/red-first.test.mjs`
+  at `1f93f59b0` · exit 1 · `FAIL scripts/red-first.test.mjs (20.1s)`, 14 pass / 4 fail,
+  every failure an assertion: the two case-addition cases and the determinism case
+  expect a `FAIL` verdict the pair-only gate never prints, and the shipped-history
+  case expects a header field the gate does not emit.
+- **P3** — 2026-12-05, the case rule in `scripts/red-first.mjs`: the pickaxe cutoff,
+  the added-case-line count, the pair de-duplication, the header field and the
+  inactive fail-safe · `4a147b492`.
+- **E2** — 2026-12-05, `bun scripts/run-root-suite.mjs --jobs 1 scripts/red-first.test.mjs`
+  · exit 0 · `PASS scripts/red-first.test.mjs (31.6s)`.
+- **E3** — 2026-12-05, `bun scripts/red-first.mjs` · exit 0 ·
+  `red-first — 78 pair(s) · 53 after the cutoff · cutoff 839c2f1 · case rule from 4a147b4` /
+  `red-first: 0 finding(s)` / `verdict: PASS`.
+- **E4** — 2026-12-05, the S3 reproducer replayed in a throwaway repository
+  (`mktemp -d`, the gate planted as its own cutoff commit, a test-first pair, then
+  `ef18cdd40`'s shape — implementation and two new cases in one commit) · exit 1 ·
+  `FINDING scripts/corpus-delta-check.mjs — scripts/corpus-delta-check.test.mjs adds 4 case line(s) in the implementation's commit (9ee20af): no red run proven`;
+  the same head with that commit removed · exit 0 · `verdict: PASS`.
+- **E5** — 2026-12-05, differential: the base commit's gate and the change's gate
+  over the shipped history (`bun <base scripts/red-first.mjs> --repo .` vs
+  `bun scripts/red-first.mjs`) · both exit 0 · the only difference is the declared
+  header field `· case rule from 4a147b4` (D4); every other byte identical.
+- **P4** — 2026-12-05, the inactive-cutoff case pins the fail-safe; it asserts a
+  header field the pre-change gate never prints, so its red run is observable
+  against that gate: `git archive 360e897cc` + this suite → `✖ a tree whose history
+  cannot answer the case cutoff says the rule is inactive (O4)`, 14 pass / 5 fail ·
+  `7dc183fb7`.
+- **D2** — 2026-12-05, the case-line pattern covers `test(`, `it(`, `describe(`,
+  `assert.` and bare `assert(` (`decisions.md` D2, `PE-005`) — the issue's two
+  shapes are a subset of the repository's measured corpus.
+- **P5** — 2026-12-05, the docs surface: `AGENTS.md` `IR4` + the working-rules
+  bullet, `GATE_INVENTORY.md`'s `red-first-ordering` row, `TESTS.md`'s checklist
+  cell, the guide re-pin (809 lines / 559 prose / 17,985 est) and the changeset ·
+  `60aa565fd` + `300486d23`.
+- **E6** — 2026-12-05, docs gates: `bun scripts/check-skill-context.mjs --documents`
+  · exit 0 · `PASS context documents: 8 budgeted documents` (AGENTS.md 809/250/559/17985);
+  `bun scripts/check-skill-context.mjs --routes` · exit 0 · `PASS route budgets: 14 routes`;
+  `bun scripts/prose-gate-inventory.test.mjs` · exit 0 · PASS (0.5s);
+  `bun scripts/lint-changeset.mjs` · exit 0 · `ok 806-red-first-in-file-additions.md`;
+  `bun scripts/version-parity-gate.mjs --content` · exit 0 · `VERDICT: PASS`.
+- **D3** — 2026-12-05, the S5 re-judgment: unit 801's F12 cannot close on this gate —
+  `ef18cdd40` sits before the case cutoff by D1, and the gate keeps answering
+  `verdict: PASS` for it (E3). The row stays closed by its persisted upstream routing
+  (`workflow` · `report-only`, routed to #806), which is the disposition D7 of unit 801
+  recorded; no row is reopened, and the blindness it reported is closed forward (E4).
+- **E7** — 2026-12-05, `bun scripts/local-gate.mjs` in this session's ambient
+  environment · exit 1 · `crate-suite-bun` red on `test/doc.query.test.mjs` and
+  `test/doc.hybrid.test.mjs` — both assert `unavailable-embeddings-not-configured`
+  for a fixture that "configures no provider", and this host exports
+  `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` + `NAN_API_KEY`, so the answer was
+  `unavailable-embeddings-not-indexed`. Unrelated to this change (no path under
+  `packages/` is touched, and both suites pass 53/53 with those variables unset);
+  reported rather than excused.
+- **G1** — 2026-12-05, `bun scripts/local-gate.mjs` with that ambient embeddings
+  environment unset · exit 0 · `local-gate: PASS — 21 step(s) in 488s`
+  (root-suite exit 0 in 175s, crate-suite-bun exit 0 in 113s, crate-suite-node exit 0
+  in 158s, runner-subcommands 80 names).
 
 ## Next
 
-Run `runner unit-route --triage 806` for the machine step list, then P1 (the red suite).
+Hand the branch to the owner as the external verifier: the diff is complete, every
+obligation row is `verified`, and the next move is the owner's verdict (then the PR
+that carries `Closes #806`).
 
 ## References
 
