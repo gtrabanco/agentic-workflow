@@ -371,6 +371,14 @@ relay-next: create .agentic-workflow/relays/806-red-first-in-file-additions/ (ch
   `local-gate: PASS — 21 step(s) in 503s`
   (root-suite exit 0 in 175s, crate-suite-bun exit 0 in 113s, crate-suite-node exit 0
   in 158s, runner-subcommands 80 names).
+- **E8** — 2026-12-05, `bun scripts/dimension-regression.mjs --base 360e897cc` (the
+  push range's own gate — this unit touches one review surface,
+  `skills/unit-lane/references/TESTS.md`, so the range owes a recorded
+  re-verification run) · first run `verdict refused` with
+  `missing-reverification-evidence` (no `## Log` line citing the run existed yet);
+  after this line, `verdict clean`, `base 22 dimensions` / `head 22 dimensions`,
+  `evidence docs/fix/806-red-first-in-file-additions/SPEC.md`, no dimension
+  dropped.
 
 ## Next
 
