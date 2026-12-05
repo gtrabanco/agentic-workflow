@@ -1,7 +1,7 @@
 ---
 name: unit-lane
 user-invocable: true
-version: 5.0.1
+version: 5.1.0-canary.20261205.1
 argument-hint: <NN-slug | "<idea>"> [--retriage] | --fix <issue-number> | --from-issue <issue-number>
 description: >
   One-shot lane conductor for a delivery unit: triage, implement, evidence, and
