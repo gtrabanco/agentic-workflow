@@ -598,6 +598,7 @@ for) is unchanged; the pin is not weakened, and the guide spends no line.
   superseded with the replaced entry — the parse-failure path is still present
   in the installed 1.8.0 bundle (static sample), and this batch behaviorally
   re-verifies nothing it did not run, so it is not restated under 1.8.0.
+- **G4** — 2026-12-05, HEAD 5a7b8dfb7: `env -u AGENTIC_WORKFLOW_DOC_EMBEDDINGS_BASE_URL -u AGENTIC_WORKFLOW_DOC_EMBEDDINGS_MAX_REQUEST_CHARS -u AGENTIC_WORKFLOW_DOC_EMBEDDINGS_API_KEY -u AGENTIC_WORKFLOW_DOC_EMBEDDINGS_MODEL -u NAN_API_KEY bun scripts/local-gate.mjs` · exit 0 · `local-gate: PASS — 21 step(s) in 505s`, with `pi leg 1.1.0: tsc --noEmit clean` and `pi leg latest: tsc --noEmit clean` — the session's five keys unset; with them set (G3's shell) the two pre-existing crate suites and the pi node leg redden, base-identical at `360e897cc`, which is why O9's and P9's validators now carry the scrub. This is O9's green run.
 
 ## Next
 
