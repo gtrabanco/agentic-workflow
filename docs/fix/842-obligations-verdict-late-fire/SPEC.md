@@ -305,6 +305,24 @@ above runs bun-first with the documented node fallback.
   `tests: tests n/a`; the section was reworded, the step returned, and no rule
   was changed. Reported, not repaired here (the router is not this unit's
   surface).
+- **The crate suite is red at the head, identically at the base revision**:
+  `packages/agentic-workflow/test/doc.hybrid.test.mjs` and
+  `doc.query.test.mjs` fail on the embeddings-provider assertions
+  (`unavailable-embeddings-not-indexed` where the fixture declares
+  `-not-configured`). Measured 2026-12-05 on `main` at `360e897cc`: the same two
+  suites fail there (6 suites red at base, 2 at head — the unit's own suites are
+  green). The `crate-suite-bun` and `crate-suite-node` steps of the gate are red because
+  of it; nothing in this unit touches that surface. **Reported, not repaired here.**
+- **The pi package suite is red on six pre-existing cases** (five
+  `embed-profile-*` cases and one `#719` tool-seam case), reproduced at the base
+  revision under both runtimes; the guard's own suite is green. **Reported, not
+  repaired here** (D8 narrowed P5's validator for that reason).
+- **`worktree-guard` is red on another unit's worktree**:
+  `.worktrees/fix-806-red-first-in-file-test-additions` sits at `360e897cc`
+  (merged into `origin/main`), so the gate step reports `STALE`. Removing
+  another unit's worktree is the owner's call under `aw.worktreePrunePolicy`
+  (`deny` by default), and this unit does not touch the worktree namespace.
+  **Reported, not repaired here.**
 - **Seven merged units carry a malformed obligations row** and therefore move
   from `LINEAGE OK` to `LINEAGE BLOCKED` when the one reader's fail-closed row
   shape lands (D7): `96-prose-gate-inventory`, `398-retired-carriers`,
@@ -411,7 +429,7 @@ relay-next: create .agentic-workflow/relays/842-obligations-verdict-late-fire/ (
 - **E15** — 2026-12-05, `bun test scripts/config-guards-doc.test.mjs` · exit 0 · `5 pass, 0 fail` (the `guard-reference@1` row for `planLedger` — O15).
 - **E16** — 2026-12-05, `bun scripts/local-gate.mjs --list` · exit 0 · `26` steps, exactly one matching `unit-lineage` (O16: one deterministic gate step, no ceremony piece).
 - **E17** — 2026-12-05, `bun scripts/run-root-suite.mjs` · exit 0 · `153 PASS`, no `FAIL` (O17).
-- **G2** — 2026-12-05, `bun scripts/local-gate.mjs --skip-network --no-bail` · exit 1 · every step green except `crate-suite-bun`, whose red is `doc.hybrid` + `doc.query` — reproduced at the base revision (see `## Known pre-existing issues`); `unit-lineage: exit 0 in 2s` in the same run (O9, O17).
+- **G2** — 2026-12-05, `bun scripts/local-gate.mjs --skip-network --no-bail` · HEAD aa8bf9e404ec626490edd7af733b2d1cc4c9d723 · exit 1 · 18 offline steps + the machine-ledger prelude: 16 green (including `unit-lineage: exit 0 in 2s` and `root-suite: exit 0 in 365s`) and two pre-existing reds named in `## Known pre-existing issues` — `worktree-guard` (another unit's merged worktree) and `crate-suite-bun` (`doc.hybrid` + `doc.query`) (O9, O17).
 
 ## Next
 
