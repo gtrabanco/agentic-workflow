@@ -32,7 +32,7 @@ removal, the report writes nothing.
   same PR as the consumer, per the token-change rule.
 - **Removal rides the existing drift gate**, unchanged: the removal's verifier is
   `scripts/normative-drift.test.mjs`, and this unit adds no gate of its own.
-- Measured on this repository: 186 rows, `not-eligible 186`, verdict `PASS` —
+- Measured on this repository: 185 rows, `not-eligible 185`, verdict `PASS` —
   the honest state, not a bug: the region's debt so far is zero.
 
 Cross-package: the crate dispatches the service, the schema publishes its
