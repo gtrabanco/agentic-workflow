@@ -113,9 +113,9 @@ export function resolveUnit(workspace, token) {
   return unique[0];
 }
 
-/** The packet directory: pi-web's default, or an explicit `--packet`. */
+/** The packet directory: the product carrier's default, or an explicit `--packet`. */
 export function packetPathOf(workspace, unit, explicit) {
-  const relative = (explicit ?? `.pi-web/relays/${unit.slug}`).replace(/^\.\//, "").replace(/\/+$/, "");
+  const relative = (explicit ?? `.agentic-workflow/relays/${unit.slug}`).replace(/^\.\//, "").replace(/\/+$/, "");
   return { relative, absolute: path.join(workspace, relative) };
 }
 

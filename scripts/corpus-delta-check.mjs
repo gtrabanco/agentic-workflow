@@ -1,0 +1,617 @@
+#!/usr/bin/env node
+/**
+ * corpus-delta-check.mjs — the declared-delta corpus pins (issue #799).
+ *
+ * The findings corpus was pinned by a frozen exact-equal block: every unit that
+ * persisted, folded or reviewed findings re-pinned the same numbers, so two
+ * units in flight rewrote the same lines of `scripts/findings-corpus.test.mjs`
+ * and conflicted. The pin is now data plus arithmetic:
+ *
+ *   `.agentic-workflow/corpus-deltas/base.json`
+ *       the frozen starting point — the counts the scanner measured at one
+ *       commit (`sha`), and nothing else;
+ *   `.agentic-workflow/corpus-deltas/deltas/<YYYYMMDD>-<unit>-<event>-<n>.json`
+ *       one file per corpus-moving event, disjoint by construction: the
+ *       filename carries the unit and the event, so two units never write the
+ *       same file;
+ *   the expectation
+ *       `base.counts + Σ deltas = measured now`, asserted at runtime by
+ *       `scripts/findings-corpus.test.mjs` and verified here on every push.
+ *
+ * What this check refuses, all fail-closed with one `CORPUS DELTA REJECTION —`
+ * line naming the delta file and both numbers:
+ *
+ *   - a delta whose closed field set, event or counter key is missing, unknown
+ *     or of the wrong type;
+ *   - a filename that does not own its `(unit, event, ordinal)`;
+ *   - a delta citing a commit that does not resolve;
+ *   - a declared delta the scanner does not confirm (it measures the corpus at
+ *     the delta's own `before` and `after` commits and compares);
+ *   - digests that do not match the named carrier rows;
+ *   - a corpus change in the push range that no delta declared — the closed sum
+ *     and the measurement disagree.
+ *
+ * The scanner is `packages/agentic-workflow/src/findings-corpus/index.mjs`, the
+ * same module the pin test and the repository's `findings-corpus` command use:
+ * one reader, never a second copy of the grammar. Read-only; it writes nothing.
+ *
+ * usage: corpus-delta-check [--check] [--base <rev>] [--root <dir>] [--remote <name>] [--json]
+ *
+ * stdout: the verdict block (or the JSON payload), then a typed refusal line per
+ * finding. exit: 0 pass · 1 refused · 2 usage. `--base` names the push range's
+ * base; without it the whole history down to the base's own commit is covered.
+ */
+
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+import { buildCorpus, digestOf } from "../packages/agentic-workflow/src/findings-corpus/index.mjs";
+
+export const CORPUS_DELTA_CONTRACT = "corpus-delta@1";
+export const CARRIER = ".agentic-workflow/corpus-deltas";
+export const EVENTS = Object.freeze(["persist", "fold", "review"]);
+export const COUNTERS = Object.freeze(["findings", "reviewMarks"]);
+
+const FIELDS = ["contract", "unit", "event", "before", "after", "counts", "rowDigests", "rationale"];
+const REJECTION = "CORPUS DELTA REJECTION —";
+/** spawnSync's default ceiling is 1 MiB; a year-old repository is past it. */
+const GIT_MAX_BUFFER = 64 * 1024 * 1024;
+/** `<YYYYMMDD>-<unit>-<event>-<n>.json`, where the unit may itself carry hyphens. */
+const NAME_SHAPE = /^(\d{8})-(.+)-(persist|fold|review)-(\d+)\.json$/;
+const FULL_SHA = /^[0-9a-f]{40}$/;
+
+const USAGE = `usage: corpus-delta-check [--check] [--base <rev>] [--root <dir>] [--remote <name>] [--json]
+
+  --check       verify the carrier against the tree (the only mode; kept for the
+                gate registry's uniform shape)
+  --base <rev>  the push range's base — reported as the range; the delta legs
+                bind to the carrier's own base, so a delta the push already
+                published still verifies (default: the carrier base's own
+                commit)
+  --root <dir>  the checkout to read (default: the working directory)
+  --remote <name>
+                the remote the push targets — accepted for the gate registry's
+                'pushBase' shape (runStepAsync appends it to every range-bound
+                step); the corpus pin is remote-agnostic, so the name is
+                parsed and unused
+  --json        one JSON object instead of the verdict block
+
+stdout: the verdict block, then one "CORPUS DELTA REJECTION —" line per finding.
+exit: 0 pass · 1 refused · 2 usage`;
+
+class UsageError extends Error {}
+
+function git(root, args) {
+  return spawnSync("git", ["-C", root, ...args], { encoding: "utf8", maxBuffer: GIT_MAX_BUFFER });
+}
+
+function gitOut(root, args) {
+  const result = git(root, args);
+  return result.status === 0 ? result.stdout.replace(/\n$/, "") : null;
+}
+
+/** The full sha a reference names, or `null` when the history cannot resolve it. */
+function resolveCommit(root, ref) {
+  if (typeof ref !== "string" || ref === "") return null;
+  const out = gitOut(root, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]);
+  return out && FULL_SHA.test(out) ? out : null;
+}
+
+function isObject(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+/** A counter block: exactly the pinned keys, each a non-negative integer — or,
+ *  when `signed`, any integer: a fold removes the rows it closed, so the delta
+ *  that declares one reads the movement the scanner measures. */
+function countsFault(counts, what, { signed = false } = {}) {
+  if (!isObject(counts)) return `${what} is not an object`;
+  for (const key of Object.keys(counts)) {
+    if (!COUNTERS.includes(key)) return `${what} carries the unknown counter "${key}" (closed set: ${COUNTERS.join(", ")})`;
+  }
+  for (const key of COUNTERS) {
+    if (!(key in counts)) return `${what} is missing the counter "${key}"`;
+    if (!Number.isInteger(counts[key])) return `${what}.${key} is not an integer`;
+    if (!signed && counts[key] < 0) return `${what}.${key} is not a non-negative integer`;
+  }
+  return null;
+}
+
+/**
+ * The delta grammar, fail-closed. Returns `{ ok: true, delta }` with the closed
+ * fields normalized, or `{ ok: false, reason }` naming the file and the field.
+ */
+export function validateDelta(payload, { file = "<inline>" } = {}) {
+  const refuse = (reason) => ({ ok: false, reason: `${file}: ${reason}` });
+  if (!isObject(payload)) return refuse("the delta is not a JSON object");
+  for (const field of Object.keys(payload)) {
+    if (!FIELDS.includes(field)) return refuse(`the unknown field "${field}" (closed set: ${FIELDS.join(", ")})`);
+  }
+  for (const field of FIELDS) {
+    if (field === "rowDigests") continue; // optional: a delta may move no table row
+    if (!(field in payload)) return refuse(`the missing field "${field}"`);
+  }
+  if (payload.contract !== CORPUS_DELTA_CONTRACT) {
+    return refuse(`the contract "${payload.contract}" is not ${CORPUS_DELTA_CONTRACT}`);
+  }
+  if (typeof payload.unit !== "string" || payload.unit === "") return refuse('the field "unit" is not a non-empty string');
+  if (!EVENTS.includes(payload.event)) return refuse(`the event "${payload.event}" is outside the closed set (${EVENTS.join(", ")})`);
+  for (const field of ["before", "after"]) {
+    if (typeof payload[field] !== "string" || payload[field] === "") return refuse(`the field "${field}" is not a non-empty string`);
+  }
+  const counts = countsFault(payload.counts, "the field \"counts\"", { signed: true });
+  if (counts !== null) return refuse(counts);
+  const digests = payload.rowDigests ?? [];
+  if (!Array.isArray(digests)) return refuse('the field "rowDigests" is not an array');
+  for (const row of digests) {
+    if (!isObject(row) || typeof row.file !== "string" || typeof row.digest !== "string" || row.digest === "") {
+      return refuse('a "rowDigests" entry is not a { file, digest } pair of non-empty strings');
+    }
+  }
+  if (typeof payload.rationale !== "string" || payload.rationale.trim() === "") {
+    return refuse('the field "rationale" is empty — a delta records why the corpus moved');
+  }
+  return {
+    ok: true,
+    delta: {
+      contract: payload.contract,
+      unit: payload.unit,
+      event: payload.event,
+      before: payload.before,
+      after: payload.after,
+      counts: { findings: payload.counts.findings, reviewMarks: payload.counts.reviewMarks },
+      rowDigests: digests.map((row) => ({ file: row.file, digest: row.digest })),
+      rationale: payload.rationale,
+    },
+  };
+}
+
+/** The base's own counts: absolute, so non-negative — a signed counter is a
+ *  delta's declared movement, never a base the pin freezes. */
+function baseCountsFault(counts, what) {
+  return countsFault(counts, what);
+}
+
+/**
+ * The filename owns `(unit, event, ordinal)` — the disjointness that makes two
+ * concurrent units unable to write the same file. Returns the fault, or `null`.
+ *
+ * The ordinal is checked against its own `unit`+`event` namespace, never against
+ * a global sort position: another unit's earlier-sorting file must not renumber
+ * this one, which is the conflict the carrier exists to remove.
+ */
+export function deltaNameFault(file, { unit, event, ordinal }) {
+  const match = NAME_SHAPE.exec(file);
+  if (match === null) return `${file}: the name is not <YYYYMMDD>-<unit>-<event>-<n>.json`;
+  const [, , nameUnit, nameEvent, nameOrdinal] = match;
+  if (nameUnit !== unit) return `${file}: the name carries the unit "${nameUnit}" but the delta declares "${unit}"`;
+  if (nameEvent !== event) return `${file}: the name carries the event "${nameEvent}" but the delta declares "${event}"`;
+  if (Number(nameOrdinal) !== ordinal) {
+    return `${file}: the name carries the ordinal ${nameOrdinal} but it is the delta ${ordinal} of that unit's "${event}" events`;
+  }
+  return null;
+}
+
+/**
+ * Each `unit`+`event` namespace numbers its deltas `1..n`, with no hole and no
+ * repeat — that sequence is what the filename's `<n>` is checked against.
+ * Returns the first fault, or `null`.
+ */
+export function ordinalFault(positions) {
+  const namespaces = new Map();
+  for (const { unit, event, ordinal } of positions) {
+    const key = `${unit}\u0000${event}`;
+    const seen = namespaces.get(key) ?? new Map();
+    if (seen.has(ordinal)) return `${unit} "${event}": the ordinal ${ordinal} is a duplicate`;
+    seen.set(ordinal, `${unit}-${event}-${ordinal}`);
+    namespaces.set(key, seen);
+  }
+  for (const [key, seen] of namespaces) {
+    const [unit, event] = key.split("\u0000");
+    const last = Math.max(...seen.keys());
+    for (let ordinal = 1; ordinal <= last; ordinal++) {
+      if (!seen.has(ordinal)) return `${unit} "${event}" is missing the ordinal ${ordinal}`;
+    }
+  }
+  return null;
+}
+
+/** The declared deltas summed per counter. */
+export function declaredSum(deltas) {
+  const sum = { findings: 0, reviewMarks: 0 };
+  for (const delta of deltas) {
+    for (const counter of COUNTERS) sum[counter] += delta.counts[counter] ?? 0;
+  }
+  return sum;
+}
+
+/** The computed pin: the frozen base plus every declared delta. */
+export function expectationFrom(baseCounts, deltas) {
+  const sum = declaredSum(deltas);
+  const expected = {};
+  for (const counter of COUNTERS) expected[counter] = (baseCounts[counter] ?? 0) + sum[counter];
+  return expected;
+}
+
+/**
+ * The carrier as it stands on disk: the base and the validated deltas, sorted by
+ * filename so the reading order is the one the repository shows.
+ */
+export function readCarrier(root) {
+  const dir = path.join(root, CARRIER);
+  const baseFile = path.join(dir, "base.json");
+  const failures = [];
+  let base = null;
+  // The carrier is committed state, so it is read as committed state: a symlink
+  // (to a file or to the deltas directory) is content the diff cannot show, and
+  // a binary blob is text the walk cannot parse. Both refuse; neither is read.
+  for (const entry of ["base.json", "deltas"]) {
+    const full = path.join(dir, entry);
+    if (!fs.existsSync(full)) continue;
+    if (fs.lstatSync(full).isSymbolicLink()) {
+      failures.push(`${CARRIER}/${entry}: is a symbolic link — the carrier is committed content, never a pointer outside the tree`);
+    }
+  }
+  if (!fs.existsSync(baseFile) || fs.lstatSync(baseFile).isSymbolicLink()) {
+    if (!fs.existsSync(baseFile)) failures.push(`${CARRIER}/base.json: the base is missing — the corpus pin has no frozen starting point`);
+  } else {
+    const read = readJson(baseFile);
+    if (!read.ok) {
+      failures.push(`${CARRIER}/base.json: ${read.reason}`);
+    } else {
+      const payload = read.payload;
+      if (!isObject(payload)) {
+        failures.push(`${CARRIER}/base.json: not a JSON object`);
+      } else if (payload.contract !== CORPUS_DELTA_CONTRACT) {
+        failures.push(`${CARRIER}/base.json: the contract "${payload.contract}" is not ${CORPUS_DELTA_CONTRACT}`);
+      } else if (typeof payload.sha !== "string" || !FULL_SHA.test(payload.sha)) {
+        failures.push(`${CARRIER}/base.json: "sha" is not a full commit sha`);
+      } else {
+        const fault = baseCountsFault(payload.counts, `${CARRIER}/base.json: the field "counts"`);
+        if (fault !== null) failures.push(fault);
+        else base = { contract: payload.contract, sha: payload.sha, counts: { findings: payload.counts.findings, reviewMarks: payload.counts.reviewMarks } };
+      }
+    }
+  }
+
+  const deltasDir = path.join(dir, "deltas");
+  const stat = fs.existsSync(deltasDir) ? fs.lstatSync(deltasDir) : null;
+  const readable = stat !== null && stat.isDirectory() && !stat.isSymbolicLink();
+  if (stat === null) {
+    failures.push(`${CARRIER}/deltas: the delta directory is missing — an empty carrier is declared, never missing`);
+  } else if (!readable) {
+    // A file where the directory belongs is a carrier that reads as zero
+    // deltas; an empty chain is declared by an empty directory, never implied.
+    failures.push(`${CARRIER}/deltas: is not a directory — an empty carrier is declared, never missing`);
+  }
+  const names = readable ? fs.readdirSync(deltasDir).filter((name) => name.endsWith(".json")).sort() : [];
+  const deltas = [];
+  const positions = [];
+  for (const file of names) {
+    const entry = path.join(deltasDir, file);
+    if (fs.lstatSync(entry).isSymbolicLink()) {
+      failures.push(`${file}: is a symbolic link — the carrier is committed content, never a pointer outside the tree`);
+      continue;
+    }
+    const read = readJson(entry);
+    if (!read.ok) {
+      failures.push(`${file}: ${read.reason}`);
+      continue;
+    }
+    const verdict = validateDelta(read.payload, { file });
+    if (!verdict.ok) {
+      failures.push(verdict.reason);
+      continue;
+    }
+    // The name's ordinal is the delta's position in its own unit+event namespace.
+    const { unit, event } = verdict.delta;
+    const ordinal = positions.filter((slot) => slot.unit === unit && slot.event === event).length + 1;
+    const nameFault = deltaNameFault(file, { unit, event, ordinal });
+    if (nameFault !== null) {
+      failures.push(nameFault);
+      continue;
+    }
+    positions.push({ unit, event, ordinal });
+    deltas.push({ file, ...verdict.delta });
+  }
+  const sequenceFault = ordinalFault(positions);
+  if (sequenceFault !== null) failures.push(`${CARRIER}/deltas: ${sequenceFault}`);
+  return { base, deltas, failures, files: names };
+}
+
+/** One JSON file, or the reason the walk cannot read it — never an escape. */
+function readJson(file) {
+  let text;
+  try {
+    text = fs.readFileSync(file, "utf8");
+  } catch (error) {
+    return { ok: false, reason: `not readable (${error.message})` };
+  }
+  try {
+    return { ok: true, payload: JSON.parse(text) };
+  } catch (error) {
+    return { ok: false, reason: `not JSON (${error.message})` };
+  }
+}
+
+/**
+ * The corpus counters measured at one commit. `git archive <sha> docs` writes
+ * that commit's documentation tree to a temp dir and the real scanner reads it,
+ * so a historical measurement is the scanner's own answer, never a re-derivation.
+ * `now` (the working tree) is measured in place, which is what the pin asserts.
+ */
+export function measureRange(root, before, after) {
+  const start = measureCommitAt(root, before);
+  const end = measureCommitAt(root, after);
+  return {
+    declared: { findings: end.findings - start.findings, reviewMarks: end.reviewMarks - start.reviewMarks },
+    now: measureWorktree(root),
+    at: { before: start, after: end },
+  };
+}
+
+/** Kept as the historical name: a range pair plus the working tree. */
+export const measureAt = measureRange;
+
+/** The scanner's counters over one commit's `docs` tree. */
+export function measureCommitAt(root, rev) {
+  const resolved = resolveCommit(root, rev);
+  if (resolved === null) throw new Error(`${rev} does not resolve to a commit`);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "corpus-delta-archive-"));
+  try {
+    const archive = spawnSync("bash", ["-c", `git -C "$0" archive "$1" docs | tar -x -C "$2"`, root, resolved, dir], {
+      encoding: "utf8",
+      maxBuffer: GIT_MAX_BUFFER,
+    });
+    if (archive.status !== 0) throw new Error(`git archive ${resolved} failed: ${(archive.stderr || "").trim()}`);
+    return counters(buildCorpus(dir, { resolveFold: () => null }));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/** The scanner's counters over the working tree. */
+export function measureWorktree(root) {
+  return counters(buildCorpus(root, { resolveFold: () => null }));
+}
+
+/** The measurement seam: one measurement per distinct commit, one per run of
+ *  the working tree. A declared event the check re-measures on every push is
+ *  the cost the compaction threshold is set against, so the count is explicit. */
+function measurer(root) {
+  const commits = new Map();
+  let worktree = null;
+  return {
+    commit(sha) {
+      const resolved = resolveCommit(root, sha);
+      if (resolved === null) throw new Error(`${sha} does not resolve to a commit`);
+      if (!commits.has(resolved)) {
+        commits.set(resolved, measureCommitAt(root, resolved));
+        this.scans.push(resolved);
+      }
+      return commits.get(resolved);
+    },
+    worktree() {
+      worktree ??= measureWorktree(root);
+      return worktree;
+    },
+    scans: [],
+    get worktreeScans() {
+      return worktree === null ? 0 : 1;
+    },
+  };
+}
+
+/**
+ * The pushed range, as a decision: `base — before — after`. A delta whose
+ * `before` is not at or after the integrated base has already been counted by
+ * that base — a shim the sum refuses, named here per file so the refusal is
+ * attributable. An `after` outside the range declares an event this push does
+ * not carry.
+ */
+export function rangeFault(root, before, after, base, boundary) {
+  const reachable = (ancestor, descendant) => isAncestor(root, ancestor, descendant);
+  if (!reachable(before, after)) {
+    return "the range runs backwards — `before` must be an ancestor of `after`, because a delta measures the events between them";
+  }
+  if (base !== undefined && !reachable(base, before)) {
+    return "the event is already inside the integrated base — a delta declares the events this push adds, never one the base already counts";
+  }
+  if (boundary !== undefined && after !== boundary && !reachable(after, boundary) && !reachable(before, boundary)) {
+    return "is off your branch — the declared event never reached this push";
+  }
+  return null;
+}
+
+function counters(corpus) {
+  return {
+    findings: corpus.findings.length,
+    reviewMarks: corpus.reviewMarks,
+  };
+}
+
+/** The `file:line` a carrier row parses from — the digest's own text. */
+function rowDigestsAt(root, rev, rel) {
+  const resolved = resolveCommit(root, rev);
+  if (resolved === null) return null;
+  const blob = gitOut(root, ["show", `${resolved}:${rel}`]);
+  if (blob === null) return null;
+  const digests = new Set();
+  for (const line of blob.split("\n")) {
+    if (line.startsWith("|")) digests.add(digestOf(line));
+  }
+  return digests;
+}
+
+/**
+ * Reproduce one declared delta by measuring the scanner at its own two commits.
+ * A delta the measurement does not confirm is refused naming both numbers.
+ */
+export function verifyDelta(root, delta, { file = delta.file ?? "<inline>", before, after, measure } = {}) {
+  const scan = measure ?? measurer(root);
+  const beforeSha = resolveCommit(root, delta.before);
+  if (beforeSha === null) return { ok: false, reason: `${file}: "${delta.before}" does not resolve to a commit` };
+  const afterSha = resolveCommit(root, delta.after);
+  if (afterSha === null) return { ok: false, reason: `${file}: "${delta.after}" does not resolve to a commit` };
+  const baseline = before === undefined ? null : resolveCommit(root, before);
+  const boundary = after === undefined ? null : resolveCommit(root, after);
+  if ((before !== undefined && baseline === null) || (after !== undefined && boundary === null)) {
+    return { ok: false, reason: `${file}: the check's own range does not resolve` };
+  }
+  const range = rangeFault(root, beforeSha, afterSha, baseline ?? undefined, boundary ?? undefined);
+  if (range !== null) return { ok: false, reason: `${file}: ${range}` };
+
+  let measured;
+  try {
+    const start = scan.commit(beforeSha);
+    const end = scan.commit(afterSha);
+    measured = { findings: end.findings - start.findings, reviewMarks: end.reviewMarks - start.reviewMarks };
+  } catch (error) {
+    return { ok: false, reason: `${file}: ${error.message}` };
+  }
+  for (const counter of COUNTERS) {
+    if (measured[counter] !== delta.counts[counter]) {
+      return {
+        ok: false,
+        reason: `${file}: the counter "${counter}" declares ${delta.counts[counter]} but the scanner measures ${measured[counter]} between ${delta.before.slice(0, 7)} and ${delta.after.slice(0, 7)}`,
+      };
+    }
+  }
+  for (const row of delta.rowDigests) {
+    const digests = rowDigestsAt(root, delta.after, row.file);
+    if (digests === null) return { ok: false, reason: `${file}: the row digest names ${row.file}, which ${delta.after.slice(0, 7)} does not carry` };
+    if (!digests.has(row.digest)) {
+      return { ok: false, reason: `${file}: the digest ${row.digest} does not match any row of ${row.file} at ${delta.after.slice(0, 7)}` };
+    }
+  }
+  return { ok: true, measured };
+}
+
+function isAncestor(root, sha, descendant) {
+  return git(root, ["merge-base", "--is-ancestor", sha, descendant]).status === 0;
+}
+
+/**
+ * The whole check. `base` bounds the undeclared-change rule: a corpus change in
+ * `base..HEAD` that no delta declared is refused. The carrier is read from the
+ * working tree, so the check judges what the push would publish.
+ */
+export function checkCorpusDeltas({ root = process.cwd(), base, measure } = {}) {
+  const carrier = readCarrier(root);
+  const failures = [...carrier.failures];
+  const scan = measure ?? measurer(root);
+  const baseSha = carrier.base === null ? null : resolveCommit(root, carrier.base.sha);
+  if (carrier.base !== null && baseSha === null) {
+    failures.push(`${CARRIER}/base.json: the base commit ${carrier.base.sha.slice(0, 7)} does not resolve in this history`);
+  }
+  const rangeStart = base === undefined ? baseSha : resolveCommit(root, base);
+  if (base !== undefined && rangeStart === null) {
+    failures.push(`the range base "${base}" does not resolve to a commit`);
+  }
+  const rangeEnd = resolveCommit(root, "HEAD");
+
+  for (const delta of carrier.deltas) {
+    // The shim leg binds to the carrier's own base — the integrated state the
+    // deltas declare against — never to the push range: on an update push the
+    // hook's base is the remote tip, and every delta already published there
+    // predates it. A delta the carrier's base already counts is the shim the
+    // rule refuses; a delta the push already published is history.
+    const verdict = verifyDelta(root, delta, { file: delta.file, before: baseSha ?? undefined, after: rangeEnd ?? undefined, measure: scan });
+    if (!verdict.ok) failures.push(verdict.reason);
+  }
+
+  let expectation = null;
+  let measured = null;
+  if (carrier.base !== null && rangeStart !== null) {
+    expectation = expectationFrom(carrier.base.counts, carrier.deltas);
+    try {
+      measured = scan.worktree();
+    } catch (error) {
+      failures.push(`the measurement failed: ${error.message}`);
+    }
+  }
+  if (expectation !== null && measured !== null) {
+    for (const counter of COUNTERS) {
+      if (expectation[counter] !== measured[counter]) {
+        failures.push(
+          `${CARRIER}: "${counter}" declares ${expectation[counter]} (base ${carrier.base.counts[counter]} + Σ deltas ${expectation[counter] - carrier.base.counts[counter]}) but the scanner measures ${measured[counter]} — a corpus change with no declared delta`,
+        );
+      }
+    }
+  }
+
+  return {
+    contract: CORPUS_DELTA_CONTRACT,
+    ok: failures.length === 0,
+    base: carrier.base === null ? null : carrier.base.sha,
+    range: rangeStart === null ? null : { from: rangeStart, to: rangeEnd },
+    counts: { expectations: expectation, measured, deltas: declaredSum(carrier.deltas) },
+    files: carrier.files,
+    scans: scan.scans ?? [],
+    worktreeScans: scan.worktreeScans ?? 0,
+    failures,
+  };
+}
+
+function parseArgs(argv) {
+  const opts = { check: false, base: undefined, root: process.cwd(), json: false };
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === "--check") opts.check = true;
+    else if (arg === "--json") opts.json = true;
+    else if (arg === "--base") {
+      const value = argv[++i];
+      if (value === undefined) throw new UsageError("--base needs a revision");
+      opts.base = value;
+    } else if (arg === "--root") {
+      const value = argv[++i];
+      if (value === undefined) throw new UsageError("--root needs a directory");
+      opts.root = path.resolve(value);
+    } else if (arg === "--remote") {
+      // The gate's pushBase shape (issue #546): the remote the push targets.
+      // The corpus pin is remote-agnostic — parsed for the registry's uniform
+      // shape, never read.
+      const value = argv[++i];
+      if (value === undefined) throw new UsageError("--remote needs a remote name");
+    } else throw new UsageError(`unknown argument: ${arg}`);
+  }
+  return opts;
+}
+
+function printBlock(payload) {
+  const { counts } = payload;
+  const line = (label, value) => `${label}: ${value === null ? "n/a" : value}`;
+  const lines = [
+    `${CORPUS_DELTA_CONTRACT} — declared-delta corpus pins`,
+    line("base", payload.base === null ? null : payload.base.slice(0, 7)),
+    line("deltas", payload.files.length),
+    line("expectation", counts.expectations === null ? null : COUNTERS.map((c) => `${c} ${counts.expectations[c]}`).join(" · ")),
+    line("measured", counts.measured === null ? null : COUNTERS.map((c) => `${c} ${counts.measured[c]}`).join(" · ")),
+  ];
+  for (const failure of payload.failures) lines.push(`${REJECTION} ${failure}`);
+  lines.push(`verdict: ${payload.ok ? "PASS" : "FAIL"}`);
+  return `${lines.join("\n")}\n`;
+}
+
+function main() {
+  let opts;
+  try {
+    opts = parseArgs(process.argv.slice(2));
+  } catch (error) {
+    if (error instanceof UsageError) {
+      process.stderr.write(`${error.message}\n${USAGE}\n`);
+      process.exitCode = 2;
+      return;
+    }
+    throw error;
+  }
+  const payload = checkCorpusDeltas({ root: opts.root, base: opts.base });
+  process.stdout.write(opts.json ? `${JSON.stringify(payload, null, 2)}\n` : printBlock(payload));
+  process.exitCode = payload.ok ? 0 : 1;
+}
+
+const invokedDirectly = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (invokedDirectly) main();

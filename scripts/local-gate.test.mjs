@@ -171,6 +171,7 @@ test("every former remote check survives as a step, and the ids are unique", () 
     "root-suite",
     "version-parity-content",
     "docs-generated-projection",
+    "corpus-delta-check",
     "skill-context-budgets",
     "journal-carrier-check",
     "log-immutability",
@@ -448,11 +449,11 @@ test("the dist producer and every step that reads or rebuilds dist depend on sch
   // 44894795525): its import chain reaches src/edit/schema.mjs and died on the
   // missing dist (ERR_MODULE_NOT_FOUND, dist/index.js) while schema-build was
   // still compiling.
-  for (const consumer of ["schema-node-compat", "crate-suite-bun", "crate-suite-node", "root-suite", "pi-compat-guard", "journal-carrier-check", "docs-generated-projection", "dependency-advisories"]) {
+  for (const consumer of ["schema-node-compat", "crate-suite-bun", "crate-suite-node", "root-suite", "pi-compat-guard", "journal-carrier-check", "docs-generated-projection", "corpus-delta-check", "dependency-advisories"]) {
     assert.ok(DEPS[consumer].includes("schema-build"), `${consumer} must wait for schema-build`);
   }
   assert.deepEqual(DEPS["schema-build"], ["workspace-install"], "the build itself waits only for the install");
-  for (const consumer of ["schema-build", "crate-suite-bun", "crate-suite-node", "schema-node-compat", "pi-node-compat", "docs-generated-projection", "dependency-advisories"]) {
+  for (const consumer of ["schema-build", "crate-suite-bun", "crate-suite-node", "schema-node-compat", "pi-node-compat", "docs-generated-projection", "corpus-delta-check", "dependency-advisories"]) {
     assert.ok(DEPS[consumer].includes("workspace-install"), `${consumer} must wait for the frozen-lockfile install`);
   }
 });
@@ -805,6 +806,7 @@ test("--push-base with an empty verdict plans the gate without the test steps", 
     assert.deepEqual(plannedSteps(result.stdout), [
       "version-parity-content",
       "docs-generated-projection",
+      "corpus-delta-check",
       "skill-context-budgets",
       "journal-carrier-check",
       "log-immutability",

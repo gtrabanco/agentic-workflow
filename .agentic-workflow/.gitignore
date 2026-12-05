@@ -7,6 +7,8 @@
 # `!journal.md` re-includes the carrier's contract document — which lives
 # BESIDE the carrier, never inside it (the aggregator refuses any file there
 # that is not a fragment).
+# The declared corpus-delta carrier (issue #799): base.json and the per-event
+# delta files ARE the corpus pin, so they commit like the journal fragments do.
 # The store subdirectories (index/, custom/) and the files inside
 # them stay ignored — D12 constrains store.path to this dir.
 /*
@@ -14,3 +16,4 @@
 !.gitignore
 !journal/
 !journal.md
+!corpus-deltas/

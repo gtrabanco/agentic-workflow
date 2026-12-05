@@ -430,7 +430,7 @@ const RELAY_USAGE = `usage: agentic-workflow relay <check|budget|tiers|obligatio
   closeout     the lane's close-out ladder: the receipt verdict plus the → Next: block
   <unit>       an NN-slug unit token, or a unit directory path
   --repo       read the workspace from this directory (default: this project)
-  --packet     read the packet from this directory instead of .pi-web/relays/<slug>
+  --packet     read the packet from this directory instead of .agentic-workflow/relays/<slug>
   --global     tiers: read the global routing config from this file — the same file the
                pi host resolves as <agentDir>/pi-agentic-workflow.json5 (a missing route
                is a refusal, never an inherited model)

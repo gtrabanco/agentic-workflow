@@ -30,10 +30,16 @@ divides it:
 | Owner | Artifact | Carries |
 |---|---|---|
 | the unit doc | `docs/features/<NN>-<slug>/SPEC.md` | requirements, acceptance criteria, tasks, the findings table, the append-only log, the review verdict |
-| the charter | `.pi-web/relays/<slug>/charter.md` | the goal: a pointer to the unit doc and its acceptance criteria |
-| the baton | `.pi-web/relays/<slug>/status.md` | the position: state, leg cursor, phase cursor, evidence pointers, gaps, checks, blockers |
-| the log | `.pi-web/relays/<slug>/log.md` | the history: one entry per leg |
-| the decisions | `.pi-web/relays/<slug>/decisions.md` | optional consequential decisions and rejected approaches from execution |
+| the charter | `.agentic-workflow/relays/<slug>/charter.md` | the goal: a pointer to the unit doc and its acceptance criteria |
+| the baton | `.agentic-workflow/relays/<slug>/status.md` | the position: state, leg cursor, phase cursor, evidence pointers, gaps, checks, blockers |
+| the log | `.agentic-workflow/relays/<slug>/log.md` | the history: one entry per leg |
+| the decisions | `.agentic-workflow/relays/<slug>/decisions.md` | optional consequential decisions and rejected approaches from execution |
+
+The packet home is **product state**, beside the journal carrier and the corpus
+deltas (issue #799 S7): it describes the unit, so it lives where the unit lives
+and outlives any one agent host's view. The host supplies the dispatch seam
+(`pi-web.mjs`: the session marker and the daemon endpoint) and may display the
+packet through a symlink; it never owns the path.
 
 The unit doc stays authoritative. A packet never becomes the second home of a
 requirement, a step, a gate or an evidence row.
@@ -110,7 +116,7 @@ The plan step is unchanged (`/unit-lane --from-issue <N>` or `/unit-lane
 <NN-slug>`): the triaged unit doc with its phases, acceptance criteria, evidence
 carrier and gates. Then:
 
-1. Create `.pi-web/relays/<slug>/` with the three documents. The charter is the
+1. Create `.agentic-workflow/relays/<slug>/` with the three documents. The charter is the
    pointer above; the baton is `State: Draft — awaiting approval`, `Legs: none →
    1`, `Phase: P<n>` for the first unfinished phase; the log carries the
    bootstrap entry.

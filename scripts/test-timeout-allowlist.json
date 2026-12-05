@@ -75,5 +75,11 @@
     "suiteTimeoutMs": 240000,
     "reason": "the suite lints 162 plan and unit-doc fixtures through the real linter and its node-fallback subprocesses, so under concurrent agent gates on the box the per-test wall-clock inflates and the suite's accumulated spawn cost exceeded the shared 120s suite bound while 162 of 162 cases passed inside the timed-out run — the declared suite bound carries the load exactly as doc.structure's",
     "measured": "SUITE TIMEOUT at the 120s shared bound twice under concurrent agent gates on 2026-11-26 (G3/G4 external-verify lineage), zero per-test assertion failures inside; 57.6s suite standalone and 33.9s at the batch head the same day — slowest case 5.0s idle (the engine-limit target agrees across runtimes)"
+  },
+  {
+    "path": "scripts/corpus-delta-check.test.mjs",
+    "timeoutMs": 30000,
+    "reason": "the real-tree case runs the shipped check end to end: it re-measures the scanner at both ends of every declared delta (10 commits at this head) plus the working tree, and each measurement spawns 'git archive | tar' into a temp tree - cost that grows with the number of declared events, which is the carrier's own working set, never waste. Mocking or splitting it would untest the reproduction the check exists to prove, and the per-event cost is exactly what the compaction threshold is set against (corpus-deltas/README.md, Base compaction). The suite's own cases stay within their budgets; only the shipped real-tree case crosses bun's fixed 5s default.",
+    "measured": "the per-test bound is set by the real-tree case, the only one that crosses bun's fixed 5s default: 13664ms idle and 5438-5861ms under a loaded box, against the 30s declared. The suite wall the runner receives this bound on: PASS at 17.7s through scripts/run-root-suite.mjs and 18.7-37.2s under `bun test --timeout 30000` on concurrent-load runs, node --test green. The shipped check measured end to end (bun scripts/corpus-delta-check.mjs --check, one run per distinct endpoint commit): 13800ms at the nine-delta carrier, 5450ms at the eight-delta carrier whose 10 endpoint commits dedupe from its 16 before/after pairs; the five-delta carrier (7 distinct endpoints, 3802ms) was the idle baseline, so the cost tracks distinct commits scanned, never the delta file count"
   }
 ]

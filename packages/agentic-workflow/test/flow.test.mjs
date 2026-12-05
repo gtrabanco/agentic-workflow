@@ -196,7 +196,8 @@ const cleanup = (root) => fs.rmSync(root, { recursive: true, force: true });
  * thing the composition table's top row reads, so a minimal baton suffices.
  */
 function relayPacket(root, slug = "901-flow-fixture") {
-  const dir = path.join(root, ".pi-web", "relays", slug);
+  // The packet home is product state (issue #799 S7): the flow reads it there.
+  const dir = path.join(root, ".agentic-workflow", "relays", slug);
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, "status.md"), ["# Fixture baton", "", "State: Active", "Legs: 2 → 3", ""].join("\n"));
 }

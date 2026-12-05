@@ -266,6 +266,23 @@ install, and an install that is the wrong half is refused in words —
 `@jmfederico/pi-relay` is `private: true` and only dispatches through PI WEB's
 bridge, so npm is never the route.
 
+### The packet home — product state, never the host's
+
+A Relay packet (charter, baton, log, decisions) describes a *unit*, so it lives
+where the unit lives: `.agentic-workflow/relays/<unit-slug>/`, beside the journal
+carrier and the corpus deltas. The crate names that path in one constant
+(`RELAY_ROOT`, `src/runner/unit-route.mjs`, which `packetPathOf` reads) and the
+gate receipt's manifest sweep skips the carrier directory like it skips the
+host's — the packet is working state, not receipt-signed evidence.
+
+Only the *integration seam* belongs to the host: `src/runner/pi-web.mjs` reads
+the session marker (`PI_WEB_SESSION`) and resolves the daemon endpoint, because
+that is how a leg is dispatched and where the session's own data lives. A host
+that wants to display the packet points at the product path — a symlink in a
+checkout, never a path the product prints (owner decision S7, issue #799:
+shipped surfaces carry no host-owned path, so no consumer is vendor-locked into
+one host's layout).
+
 ### The documented inventory
 
 This block is the **single declaration** of the tools: the code owns only the

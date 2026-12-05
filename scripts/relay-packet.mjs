@@ -55,7 +55,7 @@ const USAGE = `usage: bun scripts/relay-packet.mjs <check|budget|tiers|obligatio
   closeout     the lane's close-out ladder: the receipt verdict plus the → Next: block
   <unit>       an NN-slug unit token, or a unit directory path
   --repo       read the workspace from this directory (default: this repository)
-  --packet     read the packet from this directory instead of .pi-web/relays/<slug>
+  --packet     read the packet from this directory instead of .agentic-workflow/relays/<slug>
   --global     tiers: the global routing config file the pi host resolves
                (<agentDir>/pi-agentic-workflow.json5); a route that resolves to no model refuses
   --project    tiers: the project routing config file (.pi/pi-agentic-workflow.json5)
