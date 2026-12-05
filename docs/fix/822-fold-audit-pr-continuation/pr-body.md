@@ -52,14 +52,21 @@ merge-gate currency block) · `skills/fold-findings/references/FOLD_POLICY.md`
 
 ## Folded in by owner authorization (2026-12-04, route `fold_repair`)
 
-`docs/ROADMAP.md` — the three 2026-12-04 triage Fixes rows (806/817/819)
-repaired to the index writer's `[#N](url)` first-cell shape, every other cell
-byte-preserved (`f9974573c`). This is the repair `scripts/index-document.test.mjs`
-(live-index pin `887ec170f`) required of `main` — it registered those rows bare
-after the pin landed, so the suite stayed red at the merge base (SPEC
-`## Log` E17/E22). Folding it in was re-scoped from the charter's "no extra
-work" by explicit owner authorization, and lets the pre-push gate run green
-on this branch.
+`docs/ROADMAP.md` — the 2026-12-04 triage Fixes rows re-paired to the index
+writer's linked first-cell shape (`f9974573c`; post-merge extension
+`ea59a38b9`: 806/817/819, then 842/843 which the merged `main` brought
+bare). Each is the repair `scripts/index-document.test.mjs` (live-index pin
+`887ec170f`) required — `main` registered bare rows after the pin landed, so
+the suite stayed red at the merge base and would re-trip on every future bare
+triage row (SPEC `## Log` E17/E22/E23). Folding it in was re-scoped from the
+charter's "no extra work" by explicit owner authorization. NOTE: issue #843
+records the minimal class fix (the pin's `/^(\d+)$/` capture group) as its own
+pending unit; once that lands, this row repair and the regex fix co-exist.
+
+`docs/fix/646-docs-skills-reconciliation/second-read.md` — the reading-
+coverage row for `docs/research/papers-sweep-2026-12-04.md` (merged `main`
+left it unrowed, red at base; the `scanned` depth declaration reflects a scan
+performed this session).
 
 ## Non-goals honored
 
@@ -69,11 +76,18 @@ envelope schema field added, no change to the `RE-REVIEW-REQUIRED` /
 
 ## Known notes
 
-- `bun scripts/local-gate.mjs` on this branch now runs green; the only reds
-  observed across three runs were load-bound per-test timeouts under 4-wide
-  bursts (`single-repo-leaks`, `ceremony-workspace`), each green standalone —
-  the posture `scripts/test-timeout-allowlist.json` records (SPEC
-  `## Log` E21/E25).
-- The fix-819 sibling lane's detached probe worktree occasionally flips
-  `worktree-guard` while that lane runs mid-leg; it is that lane's transient,
-  outside every surface here.
+- Environment interference recorded (not this PR's code): the PI-WEB harness
+  injects four `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` variables that configure an
+  embeddings provider into crate doc suites authored keyless — `doc.query` /
+  `doc.hybrid` fail with the key ambient and pass with it unset, identical
+  code pre- and post-merge (SPEC `## Log` E25). Gate and push runs clear those
+  four variables; the owner may route a suite-side env-hygiene fix to unit
+  816's lane.
+- `doc.structure.test.mjs` hits its 240s allowlisted wall inside the crate
+  gate's 4-worker pool on every full-gate run post-816 (even at load 0.46)
+  while passing standalone (125s) with all cases green — the merged 816
+  e2e CLI-spawn suites contend with it; a post-816 crate-gate re-measurement
+  is a pending owner item (SPEC `## Log` E26). Because that single residual is
+  environment-bound per the hook's own header, the push uses the documented
+  hatch (`AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1`), whose why is this note; every
+  other gate step (21/22) is PASS.
