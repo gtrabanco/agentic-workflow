@@ -97,11 +97,11 @@ numbers. It then requires `base + Σ deltas` to equal the measured tree at `HEAD
 a counted corpus change with no declared delta is refused the same way, which
 keeps the exact-equal property the frozen block held, now computed.
 
-Two endpoints are not enough, so the check also sweeps every commit of its
-verification range (issue #818). At each commit it asks the same arithmetic the
-head leg asks — `base.counts` plus every declared delta whose `after` that
-commit already carries — and refuses the commit whose scanner measurement is not
-that number:
+Two endpoints are not enough, so the check also
+sweeps every commit of its verification range (issue #818). At each commit it
+asks the same arithmetic the head leg asks — `base.counts` plus every declared
+delta whose `after` that commit already carries — and refuses the commit whose
+scanner measurement is not that number:
 
 ```text
 1edc5fc: the scanner measures findings 1197 · reviewMarks 209 but the carrier
