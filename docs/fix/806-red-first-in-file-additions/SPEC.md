@@ -337,11 +337,11 @@ Column order and vocabularies are owned by
 | O9 | S1 | the rule and its carrier are stated once, and the budget, inventory and release-intent gates pass: `AGENTS.md`, `docs/workflow/GATE_INVENTORY.md`, `TESTS.md`'s checklist cell, the guide re-pin, the changeset | P3 | P3 | `AGENTS.md` + `docs/workflow/GATE_INVENTORY.md` + `skills/unit-lane/references/TESTS.md` | `bun scripts/check-skill-context.mjs --documents` exits 0; `bun scripts/prose-gate-inventory.test.mjs` exits 0; `bun scripts/lint-changeset.mjs` exits 0 | the three exits and the re-measured guide figures, in the Log | verified |
 | O10 | S1 | nothing that passed before regresses: the five #382 pair fixtures, the touched route, the generated projection and the root gate stay green | P4 | P4, P5 | repo | `bun scripts/local-gate.mjs` exits 0 | the gate tally, in the Log | verified |
 
-| O11 | S8 | `docs/workflow/CLI.md` no longer claims `scripts/red-first.mjs` enforces IR4 for `packages/` pairs; the sentence names the gate's true scope | P6 | P6 | docs/workflow/CLI.md | `rg -n 'enforced by .scripts/red-first\.mjs' docs/workflow/CLI.md` exits 1 and `rg -n 'enforces it for .scripts/. pairs only' docs/workflow/CLI.md` exits 0 | both exits and the corrected line, in the Log (E9) | planned |
-| O12 | S9 | the `test-deletion-authority@1` boundary row scopes red-first to new pairs **and** case additions, keeping the block's row shape | P6 | P6 | skills/unit-lane/references/TESTS.md | `rg -n 'governs new pairs,' skills/unit-lane/references/TESTS.md` exits 1 and `rg -n 'governs new pairs and case additions' skills/unit-lane/references/TESTS.md` exits 0 | both exits and the corrected cell, in the Log (E9) | planned |
-| O13 | S10 | IR4's statement carries the qualifier `new` on the pair half, aligned with `GATE_INVENTORY.md` and the working-rules bullet, and the guide's budget re-pins to the measured boundary | P6 | P6 | AGENTS.md | `rg -n "a new script's suite lands in its own commit" AGENTS.md` exits 0 and `bun scripts/check-skill-context.mjs --documents` exits 0 | the matching line and the measurement, in the Log (E9, E10) | planned |
-| O14 | S11 | no regression: every touched deterministic command keeps its base exit and output except the declared AGENTS.md estimate re-pin, and the full gate stays green | P7 | P7 | repo | `bun scripts/local-gate.mjs` exits 0 with the embeddings env scrubbed and `bun scripts/dimension-regression.mjs --base 7127ea9c` exits 0 with `not-applicable` | the before/after differential pair, the gate tally and the dimension verdict, in the Log (E11, E13, G2) | planned |
-| O15 | S12 | the red-first scope-claim cluster re-sweeps clean on live surfaces: no surface carries the stale pair-only/file-level forms the batch fixed, and dated history stays dispositioned | P7 | P7 | repo | `rg -n -e 'governs new pairs,' -e 'enforced by .scripts/red-first\.mjs' -e "a script's suite lands in its own commit" AGENTS.md docs/workflow/ skills/` exits 1 (no match) | the sweep's exit and empty output plus the disposition list, in the Log (E12) | planned |
+| O11 | S8 | `docs/workflow/CLI.md` no longer claims `scripts/red-first.mjs` enforces IR4 for `packages/` pairs; the sentence names the gate's true scope | P6 | P6 | docs/workflow/CLI.md | `rg -n 'enforced by .scripts/red-first\.mjs' docs/workflow/CLI.md` exits 1 and `rg -n 'enforces it for .scripts/. pairs only' docs/workflow/CLI.md` exits 0 | both exits and the corrected line, in the Log (E9) | verified |
+| O12 | S9 | the `test-deletion-authority@1` boundary row scopes red-first to new pairs **and** case additions, keeping the block's row shape | P6 | P6 | skills/unit-lane/references/TESTS.md | `rg -n 'governs new pairs,' skills/unit-lane/references/TESTS.md` exits 1 and `rg -n 'governs new pairs and case additions' skills/unit-lane/references/TESTS.md` exits 0 | both exits and the corrected cell, in the Log (E9) | verified |
+| O13 | S10 | IR4's statement carries the qualifier `new` on the pair half, aligned with `GATE_INVENTORY.md` and the working-rules bullet, and the guide's budget re-pins to the measured boundary | P6 | P6 | AGENTS.md | `rg -n "a new script's suite lands in its own commit" AGENTS.md` exits 0 and `bun scripts/check-skill-context.mjs --documents` exits 0 | the matching line and the measurement, in the Log (E9, E10) | verified |
+| O14 | S11 | no regression: every touched deterministic command keeps its base exit and output except the declared AGENTS.md estimate re-pin, and the full gate stays green | P7 | P7 | repo | `bun scripts/local-gate.mjs` exits 0 with the embeddings env scrubbed and `bun scripts/dimension-regression.mjs --base 7127ea9c` exits 0 with `not-applicable` | the before/after differential pair, the gate tally and the dimension verdict, in the Log (E11, E13, G2) | verified |
+| O15 | S12 | the red-first scope-claim cluster re-sweeps clean on live surfaces: no surface carries the stale pair-only/file-level forms the batch fixed, and dated history stays dispositioned | P7 | P7 | repo | `rg -n -e 'governs new pairs,' -e 'enforced by .scripts/red-first\.mjs' -e "a script's suite lands in its own commit" AGENTS.md docs/workflow/ skills/` exits 1 (no match) | the sweep's exit and empty output plus the disposition list, in the Log (E12) | verified |
 
 ## Triaged steps
 
@@ -471,6 +471,52 @@ relay-next: create .agentic-workflow/relays/806-red-first-in-file-additions/ (ch
   after this line, `verdict clean`, `base 22 dimensions` / `head 22 dimensions`,
   `evidence docs/fix/806-red-first-in-file-additions/SPEC.md`, no dimension
   dropped.
+- **E9** — 2026-12-05, the correction batch's frozen-failure corpus, RED→GREEN
+  in the foreground. RED at `7127ea9c` + the receipt edit (before C1):
+  `rg -n 'enforced by .scripts/red-first\.mjs' docs/workflow/CLI.md` → exit 0
+  (`:70`); `rg -n 'governs new pairs,' skills/unit-lane/references/TESTS.md` →
+  exit 0 (`:114`); `rg -n "a new script's suite lands in its own commit" AGENTS.md`
+  → exit 1 (qualifier absent). GREEN at `dc56c02b7`: the same three → exits 1,
+  1, 0, plus the positive forms `rg -n 'enforces it for .scripts/. pairs only'
+  docs/workflow/CLI.md` → exit 0 and
+  `rg -n 'governs new pairs and case additions' skills/unit-lane/references/TESTS.md`
+  → exit 0.
+- **E10** — 2026-12-05, the budget re-pin: `bun scripts/check-skill-context.mjs
+  --documents` immediately after the IR4 edit → exit 0 line reading
+  `FAIL context documents: AGENTS.md: estimate 17986 > 17985` (the manifest was
+  still the old ceiling); after `estimateMax` re-pinned 17,985 → 17,986 with its
+  own sources row → exit 0, `PASS context documents: 8 budgeted documents`,
+  AGENTS.md `809 / 250 / 559 / 17986`; `--routes` → exit 0,
+  `PASS route budgets: 14 routes`.
+- **E11** — 2026-12-05, the S11 differential: the same command set
+  (`check-skill-context --documents/--routes`, `red-first`,
+  `docs-generate --check`, `lint-changeset`, `version-parity-gate --content`,
+  `dimension-regression --base 7127ea9c`, and the prose-gate-inventory,
+  restatement-sweep, normative-drift, inviolable-rules and unit-doc-contract
+  suites) run at `7127ea9c` + the receipt edit (before) and at `dc56c02b7`
+  (after): every exit identical, output differs only in (a) the declared
+  AGENTS.md estimate `17985 → 17986`, (b) version-parity's range echo (`head`
+  sha and `changed files: 15 → 16` — `docs/workflow/CLI.md` joins the range;
+  its verdict stays `PASS`), (c) per-test millisecond timings. Nothing else
+  moved.
+- **E12** — 2026-12-05, the S12 re-sweep:
+  `rg -n -e 'governs new pairs,' -e 'enforced by .scripts/red-first\.mjs' -e "a script's suite lands in its own commit" AGENTS.md docs/workflow/ skills/`
+  → exit 1 (no match). Dated-history carriers dispositioned, never rewritten:
+  `docs/pre-spec/2026-12-04-819-fold-ledger-lines-recompute.md:20` (a 2026-12-04
+  planning record whose blast radius routes the blindness to this issue),
+  `docs/fix/382-red-first-commits/planning-obligations.md:12` (the pair-era
+  ledger of the gate this unit extends), `docs/features/801-delta-corpus-pins/SPEC.md`
+  D7 (superseded by F20's routing; unit history). Examined, not defective:
+  `skills/execute-phase/SKILL.md:163`, `docs/workflow/FEATURE_WORKFLOW.md:67`,
+  `skills/unit-lane/references/IMPLEMENT.md:65` (citation-style, still-true pair
+  statements deferring to the guide; execute-phase's wording is the recorded
+  decision `300486d23`), `docs/ROADMAP.md` #806 row (the issue's bug statement
+  against main, status `pending`).
+- **E13** — 2026-12-05, `bun scripts/dimension-regression.mjs --base 7127ea9c`
+  · exit 0 · `changed review surfaces 0` · `verdict | not-applicable` (PE-013:
+  no batch path intersects `DIMENSION_SURFACES`), identical before and after
+  the fixes (E11).
+- **G2** — GATE-RAN | HEAD `dc56c02b7` | `env -u NAN_API_KEY -u AGENTIC_WORKFLOW_DOC_EMBEDDINGS_* bun scripts/local-gate.mjs` | exit 0 | `local-gate: PASS — 21 step(s) in 501s`. The evidence commit that follows is docs-only (Log lines and status cells) and was re-checked by the unit-shaping suites (`spec-by-reference`, `unit-doc-contract`, `relevant-files`) after the edit; no manifest digest is quoted on purpose — this line lives inside the bytes the gate signs.
 
 ## Next
 
