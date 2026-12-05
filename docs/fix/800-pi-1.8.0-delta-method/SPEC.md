@@ -459,6 +459,74 @@ token (`log-kind@1`). A correction never edits an earlier line — it appends.
   error, ...)`).
 - **E5** — 2026-12-05, `runner ceremony tier classify` · exit 0 · `tier:
   standard`, `reason_kind: executable-content`, `signals: []`.
+- **E6** — 2026-12-05, the red-first pair (IR4). RED `2f8c7a692`:
+  `bun test scripts/pin-watch.test.mjs` → `10 tests failed`, `56 pass` (the peer
+  contract, observed failing). GREEN `f38564013`: same command → `68 pass`,
+  `0 fail`, the 56 pre-existing cases untouched.
+- **E7** — 2026-12-05, the differential check, run on a `git archive` of `main`
+  (`fd8e936bc`) extracted to a temp tree: base `bun scripts/pin-watch.mjs --check`
+  → `pins checked: 17`, the two pre-existing drift lines
+  (`typebox 1.4.7 → 1.4.8`, `@gtrabanco/pi-nan-provider 1.7.2 → 1.8.2`), **no
+  peer notice at all**; change → `pins checked: 20` (+3 peer declarations), the
+  same two drift lines byte-identical, plus three peer notices. Both exit 1
+  (DRIFT) for the pre-existing pair — no unrequested change.
+- **E8** — 2026-12-05, baseline re-pin (O2):
+  `bun test packages/pi-agentic-workflow/test/verified-baseline.test.mjs` →
+  `3 pass`, exit 0; `rg -c 'Also verified against Pi 1\.8\.0' <readme>` → `1`;
+  `rg -c 'Also verified against Pi 1\.7\.0' <readme>` → `0`;
+  `rg -c 'Also verified against Pi' <readme>` → `1` (the one-entry rule holds).
+- **E9** — 2026-12-05, matrix citation re-pin (O3):
+  `rg -c 'pi-coding-agent@1\.8\.0' docs/workflow/CONFIG.md` → `1`; the ten
+  listener rows → `10`; `bun test scripts/normative-drift.test.mjs` → `24 pass`,
+  exit 0. The pi.dev half was re-read rather than re-stamped: all 41 installed
+  `pi.on` events are present in `https://pi.dev/docs/latest/extensions`
+  (one fetch, 2026-12-05), and the installed `1.8.0` typings declare exactly 41
+  overloads (E3).
+- **E10** — 2026-12-05, the `pi.appendUsage()` probe's consequence (O5):
+  `rg -c 'appendUsage' packages/pi-agentic-workflow/src packages/pi-nan-agentic-workflow/src`
+  → `0`; the dependency calls the API nowhere (E4). **Routed, not implemented**
+  (D2) — the gap row is in `## References`.
+- **E11** — 2026-12-05, the DeepSeek measurement at the NaN gateway (O4).
+  `deepseek-v4-flash` via `POST https://api.nan.builders/v1/chat/completions`,
+  a 2135-token prompt issued seven times with a preserved prefix and the
+  trailing instruction alternated:
+  `cached = 2048, 2048, 2048, 2048, 2048, 2048` tokens (`prompt_tokens_details.cached_tokens`),
+  i.e. **~96 % of the prompt billed as a cache read**, and the hit survives a
+  *changed suffix* — the gateway's cache is prefix-keyed, not
+  request-identical. The seventh request returned the gateway's real ceiling:
+  `429 deepseek-v4-flash rate limit: 6,291,456 tokens/min exceeded`. **The
+  pi-side form is inert here:** `detectCompat` derives `isDeepSeek` from
+  `provider === "deepseek" || baseUrl.includes("deepseek.com")`, and the NaN
+  provider is `nan` at `https://api.nan.builders/v1` with no `compat` override
+  in the preset or the catalog — so 1.8.0's #12658 form never engages and the
+  observed caching is the gateway's own.
+- **E12** — 2026-12-05, `bun run --cwd packages/pi-nan-agentic-workflow check:model-facts`
+  · exit 0 · `derive-model-facts: immaterial — src/model-capabilities.generated.ts`
+  `matches @gtrabanco/pi-nan-provider@1.7.2`. The capability record does not
+  move: the range changes no catalog rate, so `cache_posture` keeps deriving
+  from the unchanged `cached`/`input` pair.
+- **D1** — 2026-12-05, unit home decided from state, not preference: the
+  Features row `800` belongs to issue #802, so this unit runs through the fix
+  lane (`docs/fix/800-pi-1.8.0-delta-method/`) and the corrupt row is reported,
+  never hand-edited. Authority: ROADMAP.md §Preamble (`carried by fix #N`);
+  evidence: E1. Recorded as D1 in `decisions.md`.
+- **D2** — 2026-12-05, `pi.appendUsage()` routed, not implemented (no second
+  usage tracker in-tree). Authority: issue #752 D2; evidence: E4, E10.
+  Recorded as D2 in `decisions.md`.
+- **D3** — 2026-12-05, the DeepSeek effect is measured and routed, and no
+  catalog or capability value is edited by this unit. Authority: issue #800
+  §Out of scope; evidence: E11, E12. Recorded as D3 in `decisions.md`.
+- **D4** — 2026-12-05, peer drift reuses the partial-pin rule (the lock's
+  resolution against the newest release the floor admits, inside the lock's own
+  major) — no second evaluator, no new drift definition. Authority: S6;
+  evidence: PE-005, E6. Recorded as D4 in `decisions.md`.
+- **D5** — 2026-12-05, the free wins are recorded here with **no listener
+  change** (S7):
+
+  | Win | What changes for a session | Why no code |
+  |---|---|---|
+  | `session_shutdown` on an anomalous terminal exit (EPIPE, #12317) | pi now runs the same session cleanup as for SIGHUP instead of exiting immediately, so the auto-log-session fallback entry and the machine-ledger teardown commit (#727) gain reliability when the terminal goes away without a signal | the packages already register `session_shutdown`; 1.8.0 makes the event *fire* in a case it previously did not, which is a host fix, not a listener change |
+  | dialog fixes (#12676 prefilled-field cursor, dialog undo, #12727 `modifyOtherKeys`/Kitty keys) | the settings console and the consent/ASK wizards stop placing the cursor before prefilled text and start accepting shifted characters and Shift+Backspace/Delete in those terminals | the packages render those dialogs through `ctx.ui`; the defect and the repair are both the host's |
 
 ## Next
 
@@ -476,6 +544,12 @@ reproducer fail before P4-green teaches the watch.
 - Owners the routed findings land in: issue `#631` (per-tier cache hit rate —
   the `tier-cost@2` corpus), issue `#632` (model-aware phase batching — the
   `cache_posture` vocabulary).
+
+  | Route | What lands there | Evidence |
+  |---|---|---|
+  | #631 `per-tier-cache-hit-rate` | measured prefix-cache behaviour of `nan/deepseek-v4-flash`: `2048` of `2135` prompt tokens billed cached on every request of the run, including after a changed trailing instruction — a measured hit ratio the corpus did not have | this file, `## Log` E11 |
+  | #632 `model-aware-phase-batching` | `cache_posture` does **not** move: the record still derives from the catalog's `cached`/`input` pair (`0.0059` vs `0.295` USD/1M for flash, `0.0618` vs `1.85` for pro), and `check:model-facts` reports `immaterial`; the pi-side DeepSeek prompt-update form is inert on the NaN provider, so no adoption is claimed | this file, `## Log` E11, E12 |
+  | `pi-extensible-workflows` (upstream) | the `pi.appendUsage()` gap: the dependency exposes no child final-message/usage event to the parent, so child cost reaches the parent only through `subagents_inspect`; if the parent should feed `pi.appendUsage()`, the event is the dependency's to add | this file, `## Log` E4, E10 |
 - The two GHSA ranges this lock bump closes inside the host tree:
   `GHSA-ghv9-86vm-4v8m` (`cross-spawn`), `GHSA-cf2h-pxjq-68xw` /
   `GHSA-hqmv-qgp3-jx75` / `GHSA-c859-jr93-m5j4` (`minimatch`).
