@@ -3,15 +3,17 @@
 
 /**
  * red-first.test.mjs — the fixture corpus for `scripts/red-first.mjs`
- * (fix #382, obligations O1–O5).
+ * (fix #382 obligations O1–O5; fix #806 obligations O1–O7 for the case rule).
  *
  * The gate reads a repository's git history and orders every
  * `scripts/<x>.mjs` + `scripts/<x>.test.mjs` pair: the suite's introducing
  * commit must precede the implementation's for pairs introduced after the
- * gate itself. Every case here builds a throwaway git repository (the
- * `run-root-suite` fixture pattern — signing neutralized, `mktemp -d`,
- * removed in a `finally`), commits the scenario, and runs the gate over it.
- * The shipped tree's own history is the grandfathering pin.
+ * gate itself, and a commit that grows the suite with case lines while touching
+ * the implementation proves no red run for those cases (the case rule, active
+ * from its own introducing commit forward). Every case here builds a throwaway
+ * git repository (the `run-root-suite` fixture pattern — signing neutralized,
+ * `mktemp -d`, removed in a `finally`), commits the scenario, and runs the gate
+ * over it. The shipped tree's own history is the grandfathering pin.
  *
  * Usage
  *   node --test scripts/red-first.test.mjs     (the root gate's form)
@@ -185,6 +187,174 @@ test("the gate writes nothing and is byte-stable across runs (O5)", () => {
   );
 });
 
+// ── The case rule: in-file additions carry the same obligation (O1–O7) ──────
+
+/** A case-carrying line the rule must count — the shapes the repo's suites use. */
+const CASE_LINES = `
+test("a new case", () => {
+  assert.equal(1, 1);
+});
+`;
+
+/** The same, in the shapes `PE-005` measured beside `test(` and `assert.equal(`. */
+const OTHER_CASE_LINES = `
+it("a new it case", () => {
+  assert(1 === 1);
+});
+
+describe("a new describe block", () => {
+  assert.ok(true);
+});
+`;
+
+/** A suite edit that adds no case line: a reworded comment. */
+const COMMENT_EDIT = `${TEST_FILE}// a reworded comment, no case line\n`;
+
+/** The pair planted red-then-green, so a later commit has a suite to grow. */
+const pairCommits = (impl = "scripts/grow.mjs", suite = "scripts/grow.test.mjs") => [
+  { files: { [suite]: TEST_FILE }, message: "test: the suite lands red" },
+  { files: { [impl]: IMPL_FILE }, message: "feat: the implementation lands green" },
+];
+
+test("a case addition inside the implementation's commit fails (O1)", () => {
+  withRepo(
+    [
+      gateCommit,
+      ...pairCommits(),
+      { files: { "scripts/grow.mjs": `${IMPL_FILE}export const rule = 2;\n`, "scripts/grow.test.mjs": `${TEST_FILE}${CASE_LINES}` }, message: "feat: the rule and its case" },
+    ],
+    (root, shas) => {
+      const result = gate(root);
+      assert.equal(result.status, 1, result.output);
+      assert.match(result.stdout, /FINDING scripts\/grow\.mjs — scripts\/grow\.test\.mjs adds \d+ case line\(s\) in the implementation's commit \([0-9a-f]{7}\)/, result.stdout);
+      assert.ok(result.stdout.includes(shas.at(-1).slice(0, 7)), `the finding names the commit:\n${result.stdout}`);
+      assert.match(result.stdout, /^verdict: FAIL$/m, result.stdout);
+    },
+  );
+});
+
+test("a case declared with it( or asserted through bare assert( is counted (O1)", () => {
+  withRepo(
+    [
+      gateCommit,
+      ...pairCommits("scripts/other.mjs", "scripts/other.test.mjs"),
+      { files: { "scripts/other.mjs": `${IMPL_FILE}export const rule = 2;\n`, "scripts/other.test.mjs": `${TEST_FILE}${OTHER_CASE_LINES}` }, message: "feat: the rule and its cases" },
+    ],
+    (root) => {
+      const result = gate(root);
+      assert.equal(result.status, 1, result.output);
+      assert.match(result.stdout, /FINDING scripts\/other\.mjs — scripts\/other\.test\.mjs adds \d+ case line\(s\)/, result.stdout);
+    },
+  );
+});
+
+test("a suite-only commit that adds cases passes — that is the red commit (O2)", () => {
+  withRepo(
+    [gateCommit, ...pairCommits(), { files: { "scripts/grow.test.mjs": `${TEST_FILE}${CASE_LINES}` }, message: "test: the new case lands red" }],
+    (root) => {
+      const result = gate(root);
+      assert.equal(result.status, 0, result.output);
+      assert.match(result.stdout, /^verdict: PASS$/m, result.stdout);
+    },
+  );
+});
+
+test("an implementation-only commit passes — no case line, no unproven case (O3)", () => {
+  withRepo([gateCommit, ...pairCommits(), { files: { "scripts/grow.mjs": `${IMPL_FILE}export const rule = 2;\n` }, message: "feat: the rule alone" }], (root) => {
+    const result = gate(root);
+    assert.equal(result.status, 0, result.output);
+    assert.match(result.stdout, /^verdict: PASS$/m, result.stdout);
+  });
+});
+
+test("a suite edit that adds no case line passes — the rule counts case lines (O3)", () => {
+  withRepo(
+    [gateCommit, ...pairCommits(), { files: { "scripts/grow.mjs": `${IMPL_FILE}export const rule = 2;\n`, "scripts/grow.test.mjs": COMMENT_EDIT }, message: "feat: the rule and a comment" }],
+    (root) => {
+      const result = gate(root);
+      assert.equal(result.status, 0, result.output);
+      assert.match(result.stdout, /^verdict: PASS$/m, result.stdout);
+    },
+  );
+});
+
+test("the rule's own introducing commit is never a finding (O4)", () => {
+  withRepo(
+    [
+      ...pairCommits("scripts/pre.mjs", "scripts/pre.test.mjs"),
+      {
+        files: { "scripts/red-first.mjs": GATE_SOURCE, "scripts/pre.mjs": `${IMPL_FILE}export const second = 2;\n`, "scripts/pre.test.mjs": `${TEST_FILE}${CASE_LINES}` },
+        message: "feat: the gate, its own mixed commit",
+      },
+    ],
+    (root) => {
+      const result = gate(root);
+      assert.equal(result.status, 0, result.output);
+      assert.match(result.stdout, /^verdict: PASS$/m, result.stdout);
+    },
+  );
+});
+
+test("a pair introduced with its cases in one commit reports one finding, not two (O5)", () => {
+  withRepo(
+    [gateCommit, { files: { "scripts/one.mjs": IMPL_FILE, "scripts/one.test.mjs": `${TEST_FILE}${CASE_LINES}` }, message: "feat: the pair and its cases in one commit" }],
+    (root) => {
+      const result = gate(root);
+      assert.equal(result.status, 1, result.output);
+      assert.equal(result.stdout.split("\n").filter((line) => line.startsWith("FINDING ")).length, 1, result.stdout);
+    },
+  );
+});
+
+test("a case addition outside scripts/ is out of scope (O6)", () => {
+  withRepo(
+    [
+      gateCommit,
+      { files: { "packages/p/test/thing.test.mjs": TEST_FILE }, message: "test: the package suite" },
+      { files: { "packages/p/src/thing.mjs": IMPL_FILE, "packages/p/test/thing.test.mjs": `${TEST_FILE}${CASE_LINES}` }, message: "feat: the package rule and its case" },
+    ],
+    (root) => {
+      const result = gate(root);
+      assert.equal(result.status, 0, result.output);
+      assert.match(result.stdout, /^verdict: PASS$/m, result.stdout);
+    },
+  );
+});
+
+test("case findings are byte-stable and the gate writes nothing (O7)", () => {
+  withRepo(
+    [gateCommit, ...pairCommits(), { files: { "scripts/grow.mjs": `${IMPL_FILE}export const rule = 2;\n`, "scripts/grow.test.mjs": `${TEST_FILE}${CASE_LINES}` }, message: "feat: the rule and its case" }],
+    (root) => {
+      const status = () => spawnSync("git", ["status", "--porcelain"], { cwd: root, encoding: "utf8" }).stdout;
+      const before = status();
+      const one = gate(root);
+      const two = gate(root);
+      assert.equal(one.status, 1, one.output);
+      assert.equal(one.stdout, two.stdout, "the report is byte-stable across runs");
+      assert.equal(status(), before, "the gate wrote nothing");
+    },
+  );
+});
+
+test("a tree whose history cannot answer the case cutoff says the rule is inactive (O4)", () => {
+  // A gate file planted without the case-rule marker: the pair cutoff resolves,
+  // the pickaxe does not, so the rule reports itself inactive instead of failing
+  // a gate it cannot evaluate (a rewritten history is the only way to get here).
+  // The mixed commit below would be a finding under an active rule.
+  withRepo(
+    [
+      { files: { "scripts/red-first.mjs": "// a pre-806 gate\n" }, message: "chore: the gate, before the case rule" },
+      ...pairCommits("scripts/pair.mjs", "scripts/pair.test.mjs"),
+      { files: { "scripts/pair.mjs": `${IMPL_FILE}export const rule = 2;\n`, "scripts/pair.test.mjs": `${TEST_FILE}${CASE_LINES}` }, message: "feat: the rule and its case" },
+    ],
+    (root) => {
+      const result = gate(root);
+      assert.equal(result.status, 0, result.output);
+      assert.match(result.stdout, /· case rule from none \(inactive\)$/m, result.stdout);
+    },
+  );
+});
+
 // ── Usage contract ──────────────────────────────────────────────────────────
 
 test("an unknown flag is a usage error, never a silent drop", () => {
@@ -202,5 +372,5 @@ test("the shipped repository's history passes the gate (O4)", () => {
   const output = `${result.stdout}${result.stderr}`;
   assert.equal(result.status, 0, `the shipped history reports findings:\n${output}`);
   assert.match(result.stdout, /^verdict: PASS$/m, output);
-  assert.match(result.stdout, /^red-first — \d+ pair\(s\) · \d+ after the cutoff · cutoff [0-9a-f]{7}/m, output);
+  assert.match(result.stdout, /^red-first — \d+ pair\(s\) · \d+ after the cutoff · cutoff [0-9a-f]{7} · case rule from [0-9a-f]{7}/m, output);
 });
