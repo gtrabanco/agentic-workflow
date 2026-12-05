@@ -46,15 +46,28 @@
   {
     "path": "packages/agentic-workflow/test/doc.structure.test.mjs",
     "timeoutMs": 30000,
-    "suiteTimeoutMs": 240000,
-    "reason": "the suite's e2e cases spawn the shipped doc-index CLI per case (real tsc-free node spawns over a fixture tree), so the spawn cost is the behaviour under test; standalone it measures ~64s, but under the gate pool with concurrent sessions on the box it inflates to 110-163s and dies with SUITE TIMEOUT at the shared 120s bound while every case inside passes (runs 44894795525 and 44895748471) — the per-suite bound carries the load, and the per-test budget covers the same load inflating the CLI spawns toward the 10s default",
-    "measured": "64.2s suite standalone (2026-11-21); 110.7s in a green jobs-1 gate run, 120.2s SUITE TIMEOUT under concurrent gates (load 14.5), and 163.2s in a green explicit --suite-timeout 240 run the same day"
+    "suiteTimeoutMs": 360000,
+    "reason": "the suite's e2e cases spawn the shipped doc-index CLI per case (real tsc-free node spawns over a fixture tree), so the spawn cost is the behaviour under test; standalone it measures ~64s, but under the gate pool with concurrent sessions on the box it inflates to 110-163s and dies with SUITE TIMEOUT at the shared 120s bound while every case inside passes (runs 44894795525 and 44895748471) and on the loaded 2026-12-04/05 box past its own 240s bound twice — the per-suite bound carries the load, and the per-test budget covers the same load inflating the CLI spawns toward the 10s default",
+    "measured": "64.2s suite standalone (2026-11-21); 110.7s in a green jobs-1 gate run, 120.2s SUITE TIMEOUT under concurrent gates (load 14.5), and 163.2s in a green explicit --suite-timeout 240 run the same day. 2026-12-04/05 (this box's ambient load roughly doubled the suite's own spawn cost): 240.2s SUITE TIMEOUT at its own 240s bound once at jobs-4 and once at jobs-1 (gate at 327456e3a), 19/19 passing inside the timed-out run both times; 120.2s standalone (19 pass) at load 9 the next day — the bound rides the box"
   },
   {
     "path": "scripts/ceremony-findings-ledger.test.mjs",
     "timeoutMs": 30000,
-    "reason": "the suite drives the shipped ceremony CLI end to end (findings/ledger append/read/update/delete spawn the real bin per case), so its cost is the spawn itself; under the root gate's pool with concurrent agent gates on the box that wall-clock inflated past the per-test budget while the same tests hold under 7s idle — behaviour under test, not waste; it is the ledger family's third spawn-per-case suite and carries the siblings' declared allowance",
-    "measured": "10061ms (findings append/read/update), 10026ms (unknown-flag usage error) and 10018ms (delete by id/axis/severity) killed at the 10s bound under a 4-worker root-suite run with concurrent agent gates on the 6-CPU box, 2026-11-26; the same tests hold 0.9-6.7s idle (suite 25.4s standalone at the batch head)"
+    "suiteTimeoutMs": 240000,
+    "reason": "the suite drives the shipped ceremony CLI end to end (findings/ledger append/read/update/delete spawn the real bin per case), so its cost is the spawn itself; under the root gate's pool with concurrent agent gates on the box that wall-clock inflated past the per-test budget while the same tests hold under 7s idle — behaviour under test, not waste; it is the ledger family's third spawn-per-case suite and carries the siblings' declared allowance; the suite bound carries the pool-driven accumulated spawn cost the 120s shared default killed twice on 2026-12-04 (the phase-lint precedent, zero assertion failures inside)",
+    "measured": "10061ms (findings append/read/update), 10026ms (unknown-flag usage error) and 10018ms (delete by id/axis/severity) killed at the 10s bound under a 4-worker root-suite run with concurrent agent gates on the 6-CPU box, 2026-11-26; the same tests hold 0.9-6.7s idle (suite 25.4s standalone at the batch head). 2026-12-04 (this box, concurrent family gates at load 9-15): SUITE TIMEOUT at the 120s shared bound twice in the root pool (120.1s at 9f048f04a then 121.3s at 8dcc04465), zero assertion failures inside; standalone 79.4s with the 5s defaults (eight per-test budget kills) and 43.2s clean with the declared 30s per-test allowance"
+  },
+  {
+    "path": "scripts/ceremony-workspace.test.mjs",
+    "timeoutMs": 30000,
+    "reason": "the suite drives the shipped ceremony workspace subcommands end to end (every case spawns the real bin against a scratch fixture repo), so its cost is the spawn itself under the root gate's pool with concurrent agent gates — behaviour under test, not waste; the ledger family's spawn-per-case allowance (ceremony-passive, ceremony-unit-plan, ceremony-findings-ledger) carries it",
+    "measured": "10092ms (O7 read ops byte-stable double-run) killed at the 10s default in a --bail root-pool run at 92f2949e3 on 2026-12-04 with concurrent family gates at load 11-17, zero assertion failures before the kill; the same case holds 3-4s idle and the suite 41.8s standalone (15/15) with the declared 30s allowance at load 11-13"
+  },
+  {
+    "path": "scripts/single-repo-leaks.test.mjs",
+    "timeoutMs": 30000,
+    "reason": "the suite spawns the crate's leak-resolution CLI per case against scratch repos, so under the root gate's pool with concurrent family gates on the box the per-test wall-clock inflates while the same tests hold under 5s — behaviour under test (the resolution measurement), not waste; ceremony family's spawn-per-case allowance precedent",
+    "measured": "10046ms (S3 read-only-on-foreign-tree names no product-internal path) killed at the 10s default in a --bail root-pool run at 80e1b86fc on 2026-12-04 with family gates at load 7-14, zero assertion failures inside; the same case holds 4.4s with the declared permission at load 6.9 (15/15 suite)"
   },
   {
     "path": "scripts/phase-lint.test.mjs",

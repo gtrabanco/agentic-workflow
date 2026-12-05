@@ -39,6 +39,7 @@ export const PUBLISHED_RUNNER_SUBCOMMANDS = [
   "journal-corpus",
   "ledger-provenance",
   "log",
+  "machine-region-retirement",
   "manifest",
   "materialize",
   "memory",
