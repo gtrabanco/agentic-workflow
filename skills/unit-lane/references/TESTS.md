@@ -37,9 +37,11 @@ clause rides a cell and never becomes a sixth column.
 - [ ] Every test passed — no test was weakened to pass
 - [ ] Results recorded in the Evidence section with command, exit, output
 - [ ] If no tests step for this unit: `n/a — no tests step for this unit`
-- [ ] A new script+suite pair this unit introduces landed red-first — the
-      obligation and the evidence shape are the guide's (`AGENTS.md` § Working
-      rules), the mechanism is [TEST_IMPACT.md](../../execute-phase/references/TEST_IMPACT.md)'s;
+- [ ] A new script+suite pair this unit introduces landed red-first, and every
+      case line it adds to an existing suite landed in its own commit before the
+      code it judges — the obligation and the evidence shape are the guide's
+      (`AGENTS.md` § Working rules), the mechanism is
+      [TEST_IMPACT.md](../../execute-phase/references/TEST_IMPACT.md)'s;
       this cell cites both and adds nothing (§ Red-first commits is that same
       pointer, kept once)
 - [ ] A suite this unit adds or touches declares its obligation tag, and every

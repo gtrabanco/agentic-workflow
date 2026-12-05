@@ -217,7 +217,7 @@ rule | statement | owner | state
 IR1-vocabulary-residency | a closed vocabulary has one owner and every consumer imports it | docs/architecture/ARCHITECTURAL_INVARIANTS.md#block:vocabulary-residency@1 | materialized: published-vocabulary-parity
 IR2-force-push-ban | an agent never rewrites published history; the owner does, and the PR records why the hashes moved | AGENTS.md#Working rules | soft-by-design: the mechanical enforcement was tried and deliberately removed (issue #346), so the owner's merge is the check
 IR3-test-immutability | a failing test is repaired by the code it judges, never by weakening, deleting or skipping the assertion | skills/unit-lane/references/TESTS.md#Obligation tags | soft-by-design: a weakened assertion is indistinguishable from a legitimate test edit without reading intent, so a reviewer decides it
-IR4-red-first | a new script's suite lands in its own commit before its implementation | skills/unit-lane/references/TESTS.md#Red-first commits | materialized: red-first-ordering
+IR4-red-first | a script's suite lands in its own commit before its implementation, and so does every case line added to an existing suite | skills/unit-lane/references/TESTS.md#Red-first commits | materialized: red-first-ordering
 IR5-human-revision-hold | nothing is planned, implemented or merged for an item carrying `human-revision-needed`, and an agent may apply that label but never remove it | skills/triage-issue/references/LABELS.md#Review-gate label vocabulary (human-owned) | soft-by-design: host-owned — the label lives on the forge, so no offline suite can read it
 IR6-no-backward-compat | **No backward-compatibility support**: a superseded surface is deleted in the change that supersedes it, and a copy of a published artifact is never a compatibility shim | AGENTS.md#Working rules | soft-by-design: an owner decision the review pack reads as its compatibility policy, and no gate can separate a kept surface from a deleted one
 IR7-domain-separation | a project decision never enters a product surface unrequested, and a product rule never enters a project surface | docs/workflow/DOMAIN_SEPARATION.md#The product-audit dimension (this repo only) | soft-by-design: carried by product-audit's project-only domain-drift sweep, which a person runs rather than a gate
@@ -305,8 +305,11 @@ IR14-tool-choice | the preferred tool is re-checked every turn and the documente
   module or the failing assertion (the red commit), then the implementation
   lands observed green — the unit doc's `## Log` records both runs as `E`
   lines naming both SHAs, and `scripts/red-first.mjs` enforces the ordering
-  (`IR4`). `scripts/structural-sibling-pins.test.mjs` reads the tree, so an
-  unpaired file fails the gate. A failing test is repaired by changing the code it judges —
+  (`IR4`). The same gate refuses a commit that grows a suite's case lines while
+  touching that script's implementation, so a new case lands in its own commit
+  too; that half runs from its own introducing commit forward, and published
+  history is grandfathered (`IR2`). `scripts/structural-sibling-pins.test.mjs`
+  reads the tree, so an unpaired file fails the gate. A failing test is repaired by changing the code it judges —
   never by relaxing, deleting or skipping the assertion, and never by narrowing
   its input until it passes (`IR3`). A case that genuinely cannot hold is `n/a` with
   its reason recorded. A suite also declares its **obligation tag** at its head —

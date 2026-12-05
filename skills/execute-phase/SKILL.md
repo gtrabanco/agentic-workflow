@@ -160,10 +160,10 @@ Follow the unit-lane reference for this step (`references/STEPS.md` catalog):
 one line — read the step's reference file, perform its checklist, commit the
 work. For `implement` steps: derive the test set first ([TEST_IMPACT.md](references/TEST_IMPACT.md)
 owns the block and the RED-evidence shape) and write tests-first where they pay
-(core/domain, orchestration). A new script+suite pair lands red-first — the
-obligation is the guide's (`AGENTS.md` § Working rules), the mechanism is
-`TEST_IMPACT.md`'s, and this paragraph cites both instead of carrying a third
-wording.
+(core/domain, orchestration). A new script+suite pair lands red-first, and so
+does every case line added beside its implementation — the obligation is the
+guide's (`AGENTS.md` § Working rules), the mechanism is `TEST_IMPACT.md`'s, and
+this paragraph cites both instead of carrying a third wording.
 
 **Context targeting (issue #269).** The phase's read set is the unit doc's
 nested `Relevant files:` metadata — resolve it with `runner
