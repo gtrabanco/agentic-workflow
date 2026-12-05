@@ -1,4 +1,4 @@
-# Planning evidence — fix/842-obligations-rule-invocation-points
+# Planning evidence — fix/842-obligations-verdict-late-fire
 
 One row per Engineering claim this change rests on. The column contract
 (`id | authority-kind | claim | source | freshness | affected-decision-or-obligation`)

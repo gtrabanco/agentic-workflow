@@ -244,6 +244,15 @@ binds them through the whole-SPEC row. M/L freezes them as the unit folder's
 `planning-evidence.md` / `planning-obligations.md` and the unit-doc sections
 name those files instead.
 
+**The cut is checked, not remembered (issue #842).** Once the document carries
+plan outputs (a pasted `## Triaged steps` block plus at least one `## Tasks`
+phase bullet), `runner unit-doc <slug> validate` fails with the reason and the
+repair route when no ledger home resolves — so this step's product is verified
+before the lane moves on, instead of surfacing as an audit blocker. The same
+verdict runs in the push gate and in the pi write guard; the reader, the two
+stages and the row contract stay owned by `unit-lineage` and
+`pre-execution-review/references/LEDGERS.md`, cited here, never restated.
+
 ## Checklist (pass only if)
 
 - [ ] The provenance search ran first over the delta claims and its receipt is recorded for each — an `INV-*` row the design pass journaled is not re-searched
@@ -273,7 +282,8 @@ name those files instead.
       append (never rewrite) in the `log-kind@1` vocabulary
 - [ ] `## Findings` is present and carries only OPEN rows (empty at plan time)
 - [ ] Both planning ledgers are cut (planning evidence + obligations), in the
-      sizing rule's home, with stable ids
+      sizing rule's home, with stable ids — `runner unit-doc <slug> validate`
+      exits 0 on the plan-done document (issue #842: the machine refuses silence)
 
 ## Forbidden
 

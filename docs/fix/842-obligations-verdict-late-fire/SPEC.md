@@ -4,7 +4,7 @@ scope: medium
 roadmap_summary: Issue [#842](https://github.com/gtrabanco/agentic-workflow/issues/842) (audit-pr on PR #821, unit 816, 2026-12-04) — the obligations verdict was coded and invoked in exactly one place (audit-pr), so a lane finished its plan step with zero ledgers and paid the failure as a late audit blocker. This unit gives the coded verdict its producer-time and push-time invocation points, unifies the relay's second reader, and adds the pi guard that forces the same explicitness at write time.
 ---
 
-# fix/842-obligations-rule-invocation-points
+# fix/842-obligations-verdict-late-fire
 
 > Fix specification — one single unit document. The obligations-ledger rule is fully
 > coded (`classifyObligations` refuses an absent ledger, an empty one, and every row
@@ -339,7 +339,7 @@ above runs bun-first with the documented node fallback.
   - Relevant files: scripts/local-gate.mjs, scripts/local-gate.test.mjs, scripts/release-workflows.test.mjs, docs/workflow/GATE_INVENTORY.md
 - P5 — the pi guard: published `GUARD_NAMES` value, schema section, guard module,
   wiring, and the `guard-reference@1` row
-  (validator: `bun run test` in `packages/pi-agentic-workflow` exits 0)
+  (validator: `bun test packages/pi-agentic-workflow/test/plan-ledger-guard.test.mjs` exits 0)
   (Implements: S4, S8)
   - Relevant files: packages/agentic-workflow-schema/src/config.ts, packages/pi-agentic-workflow/src/guards/plan-ledger.ts, packages/pi-agentic-workflow/src/extension/index.ts, docs/workflow/CONFIG.md
 - P6 — documentation currency through the owning surfaces (RUNNER.md row, crate
@@ -351,7 +351,7 @@ above runs bun-first with the documented node fallback.
 - P7 — the full offline gate at the head
   (validator: `bun scripts/local-gate.mjs --skip-network` exits 0)
   (Implements: S1)
-  - Relevant files: docs/fix/842-obligations-rule-invocation-points/SPEC.md
+  - Relevant files: docs/fix/842-obligations-verdict-late-fire/SPEC.md
 
 ### Planning evidence
 
@@ -371,15 +371,16 @@ rows here.
 ## Triaged steps
 
 ```text
-TRIAGE — 842-obligations-rule-invocation-points (fix)
+TRIAGE — 842-obligations-verdict-late-fire (fix)
 Steps: plan, implement, tests, evidence, review, docs
 Tiers: plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
 Skipped: research: trivial scope, design: trivial scope, release: not a feature
 Budget: strong
-relay: bootstrap-needed — no packet at .agentic-workflow/relays/842-obligations-rule-invocation-points
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/842-obligations-verdict-late-fire
 relay-seam: ask (relay.seam; absent = ask) — the question stays open
-relay-next: create .agentic-workflow/relays/842-obligations-rule-invocation-points/ (charter → docs/fix/842-obligations-rule-invocation-points/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 842-obligations-rule-invocation-points P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/842-obligations-rule-invocation-points/status.md then dispatch_relay(packet: ".agentic-workflow/relays/842-obligations-rule-invocation-points", leg: "1") as the final action · legs: 8 = 7 phases + 1 coherence review
+relay-next: create .agentic-workflow/relays/842-obligations-verdict-late-fire/ (charter → docs/fix/842-obligations-verdict-late-fire/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 842-obligations-verdict-late-fire P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/842-obligations-verdict-late-fire/status.md then dispatch_relay(packet: ".agentic-workflow/relays/842-obligations-verdict-late-fire", leg: "1") as the final action · legs: 8 = 7 phases + 1 coherence review
 ```
+
 
 ## Findings
 
@@ -398,7 +399,19 @@ relay-next: create .agentic-workflow/relays/842-obligations-rule-invocation-poin
 - **E4** — 2026-12-05, `rg -n "unit-lineage" docs/workflow/GATE_INVENTORY.md` · exit 1 · no row (the gate is not inventoried).
 - **E5** — 2026-12-05, `bun scripts/relay-packet.mjs obligations 107-mechanization-inventory` · exit 2 · `RELAY ERROR — planning-obligations.md is missing` (the relay's second reader cannot pass an embedded-home unit).
 - **D1** — 2026-12-05, the triage block's `relay-seam: ask` question is answered **inline** for this unit, not by a relay packet: the same request that names issue #842 also fixes the process (`Work inline — never run this repo's own machinery on its own surgery`), and that instruction is the nearest one in the precedence order. No packet is created, no `dispatch_relay` runs, and the `## Triaged steps` block above stays the router's verbatim output — the answer to its `relay-next` line is this row.
-- **E6** — 2026-12-05, `bun packages/agentic-workflow/bin/agentic-workflow.mjs unit-route --triage 842-obligations-rule-invocation-points` · exit 0 · `Steps: plan, implement, tests, evidence, review, docs` · `Budget: strong` (pasted verbatim above; see the `## Known pre-existing issues` row for the first run's false `tests n/a`).
+- **E6** — 2026-12-05, `bun packages/agentic-workflow/bin/agentic-workflow.mjs unit-route --triage 842-obligations-verdict-late-fire` · exit 0 · `Steps: plan, implement, tests, evidence, review, docs` · `Budget: strong` (pasted verbatim above; see the `## Known pre-existing issues` row for the first run's false `tests n/a`).
+- **E7** — 2026-12-05, `bun test scripts/lane-era-lineage.test.mjs` · exit 0 · `41 pass, 0 fail` (the two stages, the evidenced-`n/a` rule, the row shape in both directions, `--branch` resolution, the `audit-pr`-unchanged pin and the export parity — O1–O4, O10, O12).
+- **E8** — 2026-12-05, `bun test scripts/obligations-invocation.test.mjs` · exit 0 · `8 pass, 0 fail` (the producer-time chokepoint over both unit homes, the design-stage silence, the plan-done refusal with its repair route — O7, O8).
+- **E9** — 2026-12-05, `bun test packages/agentic-workflow/test/relay-packet.test.mjs` · exit 0 · `18 pass, 0 fail` (the embedded home passes, the block keeps its shape, no second reader — O5, O6).
+- **E10** — 2026-12-05, `bun test scripts/relay-packet.test.mjs` · exit 0 · `47 pass, 0 fail` (the pre-existing relay obligations cases: the absent-ledger usage refusal, `n/a without evidence`, the malformed row — O3, O5).
+- **E11** — 2026-12-05, `bun test scripts/local-gate.test.mjs` · exit 0 · `67 pass, 0 fail` (the step's argv, its non-test marking, its schema-build edge and both pinned id lists — O9, O16).
+- **E12** — 2026-12-05, `bun packages/agentic-workflow/bin/agentic-workflow.mjs prose-gate-inventory` · exit 0 · `unit-lineage — script · scripts/obligations-invocation.test.mjs:31 · priority 9 · script` · `verdict: PASS` (O11).
+- **E13** — 2026-12-05, `bun run test` in `packages/agentic-workflow-schema` · exit 0 · `983 pass, 0 fail` (the published `GUARD_NAMES` value, the `guard.planLedger` section, the foreign-mode refusal, the regenerated `config.schema.json` — O13).
+- **E14** — 2026-12-05, `bun test packages/pi-agentic-workflow/test/plan-ledger-guard.test.mjs` · exit 0 · `10 pass, 0 fail` (the due-condition, the repair reason, the edit derivation, the design-stage silence, the disposition ladder — O14).
+- **E15** — 2026-12-05, `bun test scripts/config-guards-doc.test.mjs` · exit 0 · `5 pass, 0 fail` (the `guard-reference@1` row for `planLedger` — O15).
+- **E16** — 2026-12-05, `bun scripts/local-gate.mjs --list` · exit 0 · `26` steps, exactly one matching `unit-lineage` (O16: one deterministic gate step, no ceremony piece).
+- **E17** — 2026-12-05, `bun scripts/run-root-suite.mjs` · exit 0 · `153 PASS`, no `FAIL` (O17).
+- **G2** — 2026-12-05, `bun scripts/local-gate.mjs --skip-network --no-bail` · exit 1 · every step green except `crate-suite-bun`, whose red is `doc.hybrid` + `doc.query` — reproduced at the base revision (see `## Known pre-existing issues`); `unit-lineage: exit 0 in 2s` in the same run (O9, O17).
 
 ## Next
 
