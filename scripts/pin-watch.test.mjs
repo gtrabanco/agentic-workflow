@@ -418,6 +418,23 @@ test("a floating spec is never drift, and the report still names it", () => {
   assert.match(renderReport(result), /notice: .*typebox: "\^1\.4\.3" is not an exact pin/u);
 });
 
+test("report: an existing skipped-notice line keeps its label — peer support may not reformat it", () => {
+  // The label a pre-existing skip line carried before peers were watched is
+  // part of the report's contract: the package (else the name), one colon,
+  // the evaluator's own message. Widening the watch must add peer lines, not
+  // reword the ones an operator's scripts already read.
+  const result = collectDrift({
+    packages: [{ name: RUNNER, dir: "packages/agentic-workflow", dependencies: { typebox: "^1.4.3" } }],
+    fetchLatest: () => "1.4.3",
+    fetchVersions: () => ["1.4.3"],
+    resolveVersion: () => "1.4.3",
+  });
+
+  const line = renderReport(result).split("\n").find((l) => l.includes("typebox"));
+  assert.ok(line.startsWith(`notice: ${RUNNER}: typebox:`), `the package stays the label of a pre-existing skip line: ${line}`);
+  assert.ok(!line.includes(" · "), `no separator may enter a pre-existing skip line: ${line}`);
+});
+
 test("the watch covers development pins, not just runtime ones", () => {
   const root = mkdtempSync(path.join(tmpdir(), "pin-watch-census-"));
   try {
