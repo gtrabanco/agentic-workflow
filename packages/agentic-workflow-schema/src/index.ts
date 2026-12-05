@@ -4548,6 +4548,34 @@ export type {
   QualityMetricUnit,
 } from "./quality-metrics.js";
 
+// ── The machine-region retirement report's vocabulary (feature 808) ──────────
+// The guide's always-loaded machine region only ever grew: a row whose recorded
+// vocabulary lost its last live consumer was never superseded, so IR6 never fired
+// on it. These are the tokens `runner machine-region-retirement` prints — the
+// verdict, the reason it vetoed, the consumer classes it counted, and the refusal
+// it exits 2 with. Recommendation-only: no token here is an action.
+export {
+  MACHINE_REGION_ADVISORY,
+  MACHINE_REGION_CONSUMER_CLASSES,
+  MACHINE_REGION_REASONS,
+  MACHINE_REGION_REFUSALS,
+  MACHINE_REGION_RETIREMENT_CONTRACT_ID,
+  MACHINE_REGION_RETIREMENT_SCHEMA,
+  MACHINE_REGION_RETIREMENT_VERSION,
+  MACHINE_REGION_TABLES,
+  MACHINE_REGION_VERDICTS,
+  isMachineRegionConsumerClass,
+  isMachineRegionReason,
+  isMachineRegionRefusal,
+  isMachineRegionVerdict,
+} from "./machine-region-retirement.js";
+export type {
+  MachineRegionConsumerClass,
+  MachineRegionReason,
+  MachineRegionRefusal,
+  MachineRegionVerdict,
+} from "./machine-region-retirement.js";
+
 // ── The session sample's vocabulary (issue #504, unit 494) ──────────────────
 // One home for what a telemetry sample is: the phase labels a command may name,
 // the field list the `tier-cost@2` ledger declares and the JSON Schema derived

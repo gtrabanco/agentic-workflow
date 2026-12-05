@@ -367,6 +367,12 @@ export const HELP_REGISTRY = Object.freeze({
     summary: "reports every proved-merged unit still carrying its full document carrier past threshold",
     flags: ["--root", "--json"],
   },
+  "machine-region-retirement": {
+    family: "knowledge",
+    resolution: "project",
+    summary: "reports which always-loaded machine-region row lost its last live consumer, with the evidence, as a recommendation the owner decides on",
+    flags: ["--root", "--json"],
+  },
   "dependency-advisory-pass": {
     family: "sensor",
     resolution: "project",
