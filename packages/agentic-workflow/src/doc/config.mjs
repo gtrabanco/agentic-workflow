@@ -18,6 +18,13 @@
  * files under these prefixes leave the corpus. `null`/absent resolves to the
  * shipped defaults; an explicit array replaces them entirely.
  *
+ * Keyword-only paths (issue #816): `index.keyword_only` (array of path
+ * prefixes, or null) — chunks under these prefixes stay in the corpus (FTS
+ * search, query filters and the log-entry metadata keep answering from them)
+ * but the embed pass never sends them to the provider. The consumed default is
+ * owned here (`DEFAULT_KEYWORD_ONLY`); resolution lives with the predicate in
+ * `embeddings.mjs` (`resolveKeywordOnly`), so no call site guesses.
+ *
  * Request budget (fix #540 S5): `provider.max_request_chars` (positive integer,
  * default `DEFAULT_MAX_REQUEST_CHARS`) is the most text one embed request may
  * carry. With a provider configured and no explicit `chunk_limit`, the effective
@@ -38,6 +45,13 @@
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
 import { DEFAULT_EXCLUSIONS } from "./manifest.mjs";
+
+/** Who consumes it: `embeddings.mjs`'s `resolveKeywordOnly` (the only reader).
+ *  The shipped keyword-only default (issue #816): the session journal is every
+ *  install's highest-churn corpus (log-session appends at every session), so it
+ *  stays keyword-findable while its chunks never re-embed. An explicit
+ *  `index.keyword_only` array replaces it entirely; `[]` disables. */
+export const DEFAULT_KEYWORD_ONLY = Object.freeze(["docs/LOGS.md"]);
 
 export const CONFIG_VERSION = 1;
 
@@ -121,7 +135,7 @@ export const DEFAULT_CONFIG = Object.freeze({
   // runtime in pi's precedence (CLI flag > environment > config > default).
   provider: null,
   // D21: null ⇒ the shipped DEFAULT_EXCLUSIONS apply; an array replaces them.
-  index: Object.freeze({ excludes: null }),
+  index: Object.freeze({ excludes: null, keyword_only: null }),
 });
 
 export function configPath(root) {
@@ -266,17 +280,21 @@ function validateConfig(parsed) {
 
   validateProviderConfig(parsed.provider);
 
-  // index.excludes: optional array of strings, or null (defaults)
-  if (parsed.index?.excludes !== undefined && parsed.index.excludes !== null) {
-    if (!Array.isArray(parsed.index.excludes)) {
-      throw new Error(`index.json index.excludes must be an array or null (got ${JSON.stringify(parsed.index.excludes)})`);
-    }
-    for (let i = 0; i < parsed.index.excludes.length; i++) {
-      if (typeof parsed.index.excludes[i] !== "string") {
-        throw new Error(
-          `index.json index.excludes[${i}] must be a string (got ${JSON.stringify(parsed.index.excludes[i])})`,
-        );
-      }
+  validateStringArrayField(parsed.index?.excludes, "index.excludes");
+  validateStringArrayField(parsed.index?.keyword_only, "index.keyword_only");
+}
+
+/** One string-array field's rules, in the key-naming shape the loader and the
+ *  export hand back identically (issue #816 added the second field; the
+ *  messages were frozen by the excludes suite and stay byte-identical). */
+function validateStringArrayField(value, key) {
+  if (value === undefined || value === null) return;
+  if (!Array.isArray(value)) {
+    throw new Error(`index.json ${key} must be an array or null (got ${JSON.stringify(value)})`);
+  }
+  for (let i = 0; i < value.length; i++) {
+    if (typeof value[i] !== "string") {
+      throw new Error(`index.json ${key}[${i}] must be a string (got ${JSON.stringify(value[i])})`);
     }
   }
 }
@@ -305,6 +323,9 @@ export function validateIndexConfigObject(root, parsed) {
   const merged = { ...structuredClone(DEFAULT_CONFIG), ...parsed };
   // D21: resolve the exclusion list — null/absent ⇒ shipped defaults.
   merged.index = { ...merged.index, excludes: merged.index?.excludes ?? DEFAULT_EXCLUSIONS };
+  // Issue #816: resolve the keyword-only list — null/absent ⇒ shipped default;
+  // an explicit array replaces it entirely; [] disables.
+  merged.index.keyword_only = merged.index?.keyword_only ?? DEFAULT_KEYWORD_ONLY;
   // storePath() falls back to the default when `store.path` is falsy —
   // contain exactly the path that will be used.
   containStorePath(root, merged.store?.path || DEFAULT_CONFIG.store.path, merged.store?.share?.enabled);
