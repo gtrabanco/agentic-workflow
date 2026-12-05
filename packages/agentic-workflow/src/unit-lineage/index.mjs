@@ -248,11 +248,16 @@ export function classifyObligations(ledger, stage = "close") {
   const open = openRows(ledger.rows, stage);
   if (open.length > 0) {
     const malformed = open.filter((row) => row.malformed !== undefined);
-    const undeclared = open.filter((row) => row.malformed === undefined);
+    const unevidenced = open.filter((row) => row.malformed === undefined && /^n\/a\b/i.test(row.status.trim()));
+    const undeclared = open.filter((row) => row.malformed === undefined && !/^n\/a\b/i.test(row.status.trim()));
     const faults = [];
     for (const row of malformed) {
       faults.push(`a table row carries ${row.malformed.got} cells; the table's header declares ${row.malformed.want} (escape a literal pipe as \\|)`);
     }
+    // An `n/a` row that is open is open for exactly one reason — it declares no
+    // evidence — so it keeps its own fault line instead of dissolving into the
+    // group: the distinction is the reader's whole point (LEDGERS.md §2).
+    for (const row of unevidenced) faults.push(`${row.id}: n/a without evidence`);
     if (undeclared.length > 0) {
       faults.push(
         stage === "plan"

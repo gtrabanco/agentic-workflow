@@ -482,6 +482,15 @@ export function obligationsOf({ workspace, unit }) {
   if (doc === null) throw new RelayUsageError(`SPEC.md is missing: ${unit.dir}/SPEC.md`);
   const separateLedgerText = readOrNull(workspace, `${unit.dir}/planning-obligations.md`);
   const verdict = obligationsVerdict({ doc, separateLedgerText, stage: "close" });
+  // A unit that resolves no ledger home at all is a missing manifest this check
+  // needs — a usage refusal (exit 2, the mode's own contract), not a verdict about
+  // rows. The wording keeps the separate-file name the old reader printed and
+  // adds the embedded home it could not see.
+  if (verdict.source === "absent") {
+    throw new RelayUsageError(
+      `planning-obligations.md is missing: ${unit.dir}/planning-obligations.md (and ${unit.dir}/SPEC.md carries no \`### Obligations\` section)`,
+    );
+  }
   const lines = [
     `RELAY-OBLIGATIONS — ${unit.slug}`,
     "rows: " + String(verdict.count),
