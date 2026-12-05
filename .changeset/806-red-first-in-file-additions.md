@@ -24,7 +24,9 @@ gate it cannot evaluate.
 The rule is stated once in `AGENTS.md` (`IR4`'s statement and the working-rules
 bullet that owns the mechanism) and its carrier re-pointed in
 `docs/workflow/GATE_INVENTORY.md`; `skills/unit-lane/references/TESTS.md`'s
-tests-step checklist and `skills/execute-phase/SKILL.md` cite it without a
-second wording. `scripts/red-first.test.mjs` carries the corpus: nine cases
-pinning the failure states, the sanctioned orders, the grandfathering, the
+tests-step checklist cites it without a second wording, and `execute-phase`'s
+existing citation of the guide covers the widened rule with no new route budget
+— that route sits at its ceiling and a restatement would cost a re-basis the
+citation does not need. `scripts/red-first.test.mjs` carries the corpus: nine
+cases pinning the failure states, the sanctioned orders, the grandfathering, the
 single-finding de-duplication, the scope boundary and the byte-stable report.
