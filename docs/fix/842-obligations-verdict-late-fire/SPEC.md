@@ -178,6 +178,15 @@ What the fix touches beyond its own lines:
   `normalizeGuard`, `packages/pi-agentic-workflow/src/config/types.ts`
   (`GuardConfig`) and `docs/workflow/CONFIG.md`'s `guard-reference@1` table —
   which `scripts/config-guards-doc.test.mjs` refuses to drift.
+- **Named high-risk surfaces (the `high` tier's own signals).** The verdict names
+  three rows, quoted verbatim in `## Risk tier`: `destructive` on
+  `packages/agentic-workflow/bin/agentic-workflow.mjs`, `security` on
+  `packages/pi-agentic-workflow/test/permission-layer.test.mjs` and `publish` on
+  `scripts/release-workflows.test.mjs`. The bin changes are additive (a new
+  `validate` branch shape, one import) and never rewrite a file they do not own;
+  the permission-layer suite changes one pinned file list to learn the new guard
+  module, and its retirement assertions are untouched; the release-workflows
+  suite learns one new step id in the list it pins.
 - **The pi `tool_call` hook.** `packages/pi-agentic-workflow/src/extension/index.ts`
   already runs three guards on that event; the new one joins the write/edit half,
   after the path-protection gate and before the call is allowed.
@@ -245,14 +254,28 @@ the `unit-lineage` reader replaces them.
 
 ## Risk tier
 
-- **Tier** — `standard` · **Task Size** — computed by `runner ceremony tier
-  classify` at `P1` and copied here verbatim in the `P1` `D` row.
-- **Named high-risk item** — none — not a high-tier unit.
+- **Tier** — `high` · **Task Size** — `understood: true` · `contained_risk:
+  named` · `resumable_from_diff: true` (`ceremony: unit-doc+review-change`,
+  `verification: review-change`)
+- **Named high-risk item** — `3 path(s) touch a named high-risk surface:
+  destructive (packages/agentic-workflow/bin/agentic-workflow.mjs ·
+  ../src/doc/retrieval.mjs · (module-level)), security
+  (packages/pi-agentic-workflow/test/permission-layer.test.mjs), publish
+  (scripts/release-workflows.test.mjs)` — quoted verbatim from the verdict's
+  `reason`, and carried in `## Impact` below.
 
 The tier is **computed, never chosen** (owner:
-`skills/execute-phase/references/risk-tiers.md`, block `risk-tier-verdict@1`).
-The verbatim verdict is recorded in `## Log` `D2`; this cell names the verdict's
-tier only because the section is frozen before the change's paths exist.
+`skills/execute-phase/references/risk-tiers.md`, block `risk-tier-verdict@1`):
+`bun packages/agentic-workflow/bin/agentic-workflow.mjs ceremony tier classify
+842-obligations-verdict-late-fire` printed `risk-tier-verdict@1` with
+`tier: high` and the three signals `destructive` (the bin), `security` (the
+permission-layer suite) and `publish` (the release-workflows suite). The `high`
+tier's extra ceremony is the **full review pass**, and this unit runs it as the
+owner's external verification instead of `review-change`: the same request that
+names issue #842 fixes the process (*"Work inline — never run this repo's own
+machinery on its own surgery … hand the diff to me. I am the external verifier"*),
+and that instruction is the nearest one in the precedence order (recorded in
+`## Log` `D2`).
 
 ## Future
 
@@ -416,6 +439,7 @@ relay-next: create .agentic-workflow/relays/842-obligations-verdict-late-fire/ (
 - **E3** — 2026-12-05, `bun scripts/local-gate.mjs --list` · exit 0 · no step id matches `lineage` (no push-time invocation exists).
 - **E4** — 2026-12-05, `rg -n "unit-lineage" docs/workflow/GATE_INVENTORY.md` · exit 1 · no row (the gate is not inventoried).
 - **E5** — 2026-12-05, `bun scripts/relay-packet.mjs obligations 107-mechanization-inventory` · exit 2 · `RELAY ERROR — planning-obligations.md is missing` (the relay's second reader cannot pass an embedded-home unit).
+- **D2** — 2026-12-05, the computed tier is `high` and this unit runs the `high` tier's review pass as the owner's external verification, not as `review-change`: the request that names issue #842 fixes the process (`Work inline — never run this repo's own machinery on its own surgery … hand the diff to me. I am the external verifier`), and an explicit instruction outranks the ceremony the tier asks for. Nothing is self-approved; the verdict is the owner's to give.
 - **D1** — 2026-12-05, the triage block's `relay-seam: ask` question is answered **inline** for this unit, not by a relay packet: the same request that names issue #842 also fixes the process (`Work inline — never run this repo's own machinery on its own surgery`), and that instruction is the nearest one in the precedence order. No packet is created, no `dispatch_relay` runs, and the `## Triaged steps` block above stays the router's verbatim output — the answer to its `relay-next` line is this row.
 - **E6** — 2026-12-05, `bun packages/agentic-workflow/bin/agentic-workflow.mjs unit-route --triage 842-obligations-verdict-late-fire` · exit 0 · `Steps: plan, implement, tests, evidence, review, docs` · `Budget: strong` (pasted verbatim above; see the `## Known pre-existing issues` row for the first run's false `tests n/a`).
 - **E7** — 2026-12-05, `bun test scripts/lane-era-lineage.test.mjs` · exit 0 · `41 pass, 0 fail` (the two stages, the evidenced-`n/a` rule, the row shape in both directions, `--branch` resolution, the `audit-pr`-unchanged pin and the export parity — O1–O4, O10, O12).
