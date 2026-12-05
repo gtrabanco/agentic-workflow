@@ -46,9 +46,9 @@
   {
     "path": "packages/agentic-workflow/test/doc.structure.test.mjs",
     "timeoutMs": 30000,
-    "suiteTimeoutMs": 240000,
-    "reason": "the suite's e2e cases spawn the shipped doc-index CLI per case (real tsc-free node spawns over a fixture tree), so the spawn cost is the behaviour under test; standalone it measures ~64s, but under the gate pool with concurrent sessions on the box it inflates to 110-163s and dies with SUITE TIMEOUT at the shared 120s bound while every case inside passes (runs 44894795525 and 44895748471) — the per-suite bound carries the load, and the per-test budget covers the same load inflating the CLI spawns toward the 10s default",
-    "measured": "64.2s suite standalone (2026-11-21); 110.7s in a green jobs-1 gate run, 120.2s SUITE TIMEOUT under concurrent gates (load 14.5), and 163.2s in a green explicit --suite-timeout 240 run the same day"
+    "suiteTimeoutMs": 360000,
+    "reason": "the suite's e2e cases spawn the shipped doc-index CLI per case (real tsc-free node spawns over a fixture tree), so the spawn cost is the behaviour under test; standalone it measures ~64s, but under the gate pool with concurrent sessions on the box it inflates to 110-163s and dies with SUITE TIMEOUT at the shared 120s bound while every case inside passes (runs 44894795525 and 44895748471) and on the loaded 2026-12-04/05 box past its own 240s bound twice — the per-suite bound carries the load, and the per-test budget covers the same load inflating the CLI spawns toward the 10s default",
+    "measured": "64.2s suite standalone (2026-11-21); 110.7s in a green jobs-1 gate run, 120.2s SUITE TIMEOUT under concurrent gates (load 14.5), and 163.2s in a green explicit --suite-timeout 240 run the same day. 2026-12-04/05 (this box's ambient load roughly doubled the suite's own spawn cost): 240.2s SUITE TIMEOUT at its own 240s bound once at jobs-4 and once at jobs-1 (gate at 327456e3a), 19/19 passing inside the timed-out run both times; 120.2s standalone (19 pass) at load 9 the next day — the bound rides the box"
   },
   {
     "path": "scripts/ceremony-findings-ledger.test.mjs",
