@@ -527,11 +527,48 @@ token (`log-kind@1`). A correction never edits an earlier line — it appends.
   |---|---|---|
   | `session_shutdown` on an anomalous terminal exit (EPIPE, #12317) | pi now runs the same session cleanup as for SIGHUP instead of exiting immediately, so the auto-log-session fallback entry and the machine-ledger teardown commit (#727) gain reliability when the terminal goes away without a signal | the packages already register `session_shutdown`; 1.8.0 makes the event *fire* in a case it previously did not, which is a host fix, not a listener change |
   | dialog fixes (#12676 prefilled-field cursor, dialog undo, #12727 `modifyOtherKeys`/Kitty keys) | the settings console and the consent/ASK wizards stop placing the cursor before prefilled text and start accepting shifted characters and Shift+Backspace/Delete in those terminals | the packages render those dialogs through `ctx.ui`; the defect and the repair are both the host's |
+- **D6** — 2026-12-05, the delta routing is **folded into the row that already
+owns `packages/`**, not added as a tenth map row: `scripts/guide-split.test.mjs`
+pins the map at 7–9 rows (feature 332 S10) and nothing about a host-version
+delta outranks that pin. The routing (and therefore the discoverability S6 asks
+for) is unchanged; the pin is not weakened, and the guide spends no line.
+- **P1** — 2026-12-05, the lock resolves the host at `1.8.0` with both
+  GHSA-closing transitives · `98963a86f7e1b598cacf32e954ccfb60c5de5bc3`.
+- **P2** — 2026-12-05, the peer-drift suite lands and is observed red ·
+  `2f8c7a692e6b182bfa49f2ca7034995641466a6c`; the watch is taught to judge
+  peers and the suite goes green · `f38564013f5281d1cd4aefe44c9a1a35a54e1ea8`.
+- **P3** — 2026-12-05, baseline and event-matrix citation re-pinned to `1.8.0` ·
+  `bbece73c913a44e8fa943476003cdb30108a562f`.
+- **P4** — 2026-12-05, the method's owner doc, the guide's routing row, the
+  tutorial index line, the measured evidence and the route table · `82e4bea443dda9d6775cc27d75afc7d3087eb6b0`.
+- **P5** — 2026-12-05, the gate's findings repaired: routing folded to respect
+  the 7–9 pin, the projection regenerated, the new doc rowed at its real read
+  depth, the changeset the parity gate demands · `6a369af3b5177fdd26ce5dacd143ac680f37f7d2`.
+- **G1** — 2026-12-05, HEAD 6a369af3b5177fdd26ce5dacd143ac680f37f7d2: `bun scripts/local-gate.mjs --only pi-compat-guard --no-bail` · exit 0 · `pi leg 1.1.0: tsc --noEmit clean` and `pi leg latest: tsc --noEmit clean` — both legs named here as the criterion requires.
+- **G2** — 2026-12-05, HEAD 6a369af3b5177fdd26ce5dacd143ac680f37f7d2: `bun scripts/run-root-suite.mjs --jobs 4` · exit 0 · `152 suite(s)` with no failing suite reported.
+- **G3** — 2026-12-05, HEAD 6a369af3b5177fdd26ce5dacd143ac680f37f7d2: `bun scripts/local-gate.mjs --jobs 4 --no-bail`. Every
+  offline step passes: `version-parity-content` (changeset-intent after the
+  `GATE REJECTION` the changeset answers), `secret-scan`, `temp-hygiene`,
+  `tmp-gc`, `worktree-guard`, `rigidity-review`, `dependency-pin-gate`,
+  `schema-build`, `root-suite`, `docs-generated-projection`,
+  `skill-context-budgets`, `journal-carrier-check`, `log-immutability`,
+  `identity-resolved`, `dependency-advisories` (report-only). **Two test steps
+  stay red and both reproduce identically on `main`** — the differential was
+  run on a detached worktree at `360e897cc` with the same env: the crate's
+  `doc.query`/`doc.hybrid` suites measure `44 pass / 9 fail` on both trees
+  (they need `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` **unset**, which this shell has
+  set), and `pi test:node` fails 15 cases on `main` against 7 here with **zero**
+  failures present on the branch that are absent from the base
+  (`comm -23` empty). Neither is this unit's regression, and neither is repaired
+  here.
 
 ## Next
 
-P1 is closed (E2) — commit the lock bump, then land P4-red and observe the peer
-reproducer fail before P4-green teaches the watch.
+Hand the diff to the owner as the external verifier. Nothing is self-approved:
+the obligations ledger reads nine `verified` rows because each validator was run
+in the foreground and its receipt is in `## Log`, not because a checkbox was
+ticked. The owner's review is the next action, and the two pre-existing red
+steps named in G3 are reported with their differential rather than excused.
 
 ## References
 
