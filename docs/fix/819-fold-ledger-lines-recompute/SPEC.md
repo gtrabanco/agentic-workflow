@@ -78,7 +78,7 @@ believes what its writers broadcast.**
 ## Impact
 
 - The fold writers' contract changes: `skills/fold-findings/SKILL.md` and its
-  `references/FOLD_PROCESS.md` (the persist/fold line shape) and
+  `skills/fold-findings/references/FOLD_PROCESS.md` (the persist/fold line shape) and
   `skills/execute-phase/references/FOLDING.md` (the fold grammar carrier) gain
   the statement that a citable claim is recomputed after the write.
 - The sweep surfaces change: `packages/agentic-workflow/src/promise-coherence/`
@@ -253,8 +253,6 @@ choice the issue routes to the owner enters the plan step's ask.
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
-| F1 | S4 - docs/ROADMAP.md, the `## Fixes` row 819 | docs (documentation-currency) | WARNING | docs-only | workflow | fold - the unit doc's `roadmap_summary:` gains its own `Issue [#819]` ref (the #569 repair route) and the row keeps its issue after every regeneration |
-| F2 | S1-S3 - scripts/index-document.test.mjs:187 | code (review-verify) | WARNING | blocking | workflow | fold - the Fixes-key extractor keys both published first-cell shapes (the fixes-writer's bare-integer `N` row, issue #514 P12, and the settled `#N` link) with the assertion unchanged |
 
 ## Log
 
@@ -325,6 +323,9 @@ choice the issue routes to the owner enters the plan step's ask.
   - The relay's fresh-context final review rode this leg (review pending since leg 3): whole-diff inspection against the charter, the base comparison, the engine/grammar/contract reading — one in-scope docs-only finding folded (F1) plus the gate-discovered family blockers (F2, E13's allowance records); no in-scope blocker remains.
 - **D3** — 2026-12-04 (leg 4): the gate-discovered findings F1/F2 and the allowance records are **folded into this unit's PR** rather than routed as separate units: each is a mechanical, evidence-backed repair the merge gate itself named (green-gate requirement, house precedent for all three classes), and the relay's single-delivery lane keeps them with the only PR that can carry them. Disclosed cross-surface collision risk: `scripts/index-document.test.mjs`, `scripts/test-timeout-allowlist.json` and `scripts/run-root-suite.test.mjs` are shared machine surfaces other open family PRs may touch (#808's session already runs `--suite-timeout 300`) — the owner resolves the rebase; the repairs are root-cause, never a gate relaxation, and each records its own justification line.
 - **E14** — 2026-12-04 (leg 4),  `runner dimension-regression --base 07a80234e` — the push range touches one review surface (`skills/execute-phase/references/FOLDING.md`, the fold-citation grammar's carrier, leg 3): the run refuses with `missing-reverification-evidence` naming exactly this unit doc as the record's evidence carrier, and the same run goes clean once this line is committed — 22 dimensions at both ends, none dropped, the carrier present.
+
+- **F1** — 2026-12-05, folded - the P4 gate's docs finding: the projection resync of the `## Fixes` row 819 dropped the row's own `[#819]` ref because the unit doc's `roadmap_summary:` opened with none (the #569 clobber class on this unit's own row). fold `8dcc04465` in `docs/ROADMAP.md` and the `Issue [#819]` ref rides the unit doc's own frontmatter, so every regeneration keeps it - `bun scripts/docs-generate.mjs --check` exits 0 (verdict PASS). Folded during the leg that carried the gate, not after review.
+- **F2** — 2026-12-05, folded - the P4 gate's blocker: the Fixes-key extractor of `scripts/index-document.test.mjs` cannot key the fixes-writer's bare-integer first cell (`| N |`, issue #514 P12's `rowUpsert` shape), so every bare cell pushed undefined and the live-index duplicate detector reds any state carrying more than one open fix - verified identical at the branch base, a blocker for the relay family's open PRs. fold `8dcc04465` in `scripts/index-document.test.mjs` with the extractor answering both published shapes and the assertion unchanged - the suite 10/0 at the repaired head. Folded during the same leg as an owner-decision-adjacent mechanical repair `D3` records.
 
 ## Next
 
