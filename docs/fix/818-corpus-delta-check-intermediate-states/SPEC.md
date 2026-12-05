@@ -215,21 +215,21 @@ none
 - **P4** — 2026-12-05, the roadmap row written through `roadmap fixrow` (never by hand) and the projection regenerated through `docs-generate`.
 - **E10** — 2026-12-05, the pre-repair carrier reproduced in a scratch clone (`git clone --no-local`, base rewritten to `e9e552671` with counts `1200 / 217`, nothing in the worktree touched) · `bun scripts/corpus-delta-check.mjs --check --root <clone>` → exit **1**, `swept: 47 commit(s) e9e5526..051b657`, **35** `CORPUS DELTA REJECTION` lines, the first reading `2cd0351: the scanner measures findings 1197 · reviewMarks 209 but the carrier accounts for findings 1200 · reviewMarks 217 at this commit …`. The endpoint legs still pass (`expectation` equals `measured`), which is exactly how the compaction shipped. The re-freeze is what clears it without declaring away a movement nobody made; a declared-delta alternative would need 11 files, one per mover.
 
-## Next
-
-P5's foreground verification (the whole gate), then the PR.
-
 - **D1** — 2026-12-05, enforcement shape, taken under the owner's `Create the PR` instruction after the design question (§4 of the request) was put to them and not answered: the **bracket** reading of the issue's second direction — every commit of the verification range must be accounted for by `base.counts + Σ declared deltas realized by it`. Measured cost: 1 commit ≈ 500 ms, memoized by `docs` tree hash; the hook's push range is the branch's own commits. The alternatives stay open: the intermediate-state invariant (the third direction) is one leg's change away, and a per-commit `git archive` without the tree-hash memo is the same code with the cache removed.
 - **D2** — 2026-12-05, history policy, decided on evidence rather than taste: the 11 published movers are **not** forgiven by widening time — they are what the carrier's own compaction is supposed to account for, and `b357c08a5` froze the base at a sha *before* the events it absorbed (E2). The base re-freezes at `360e897cc`, the commit at or after every absorbed event, with the counts the scanner measures there; the alternative (retro-declaring 11 movements as delta files, precedent `55f5d0d84` / `7b23fb09b`) is one commit away if the owner prefers it.
 - **D3** — 2026-12-05, ledger amendment, recorded rather than silently rewritten: `O6`'s validator was cut before the implementation and asserted that the README sentence naming the head leg would be *retired*. It is not — the head leg stays, and the per-commit leg is taught beside it. The obligation's validator therefore became false by construction, so it is restated against what the change actually owes (the README teaching the sweep, the inventory row naming #818) and the old text is kept here as its history. No other ledger cell moved.
+- **G1** — 2026-12-05, the whole gate in the foreground, `bun scripts/local-gate.mjs` → **`local-gate: PASS — 23 step(s) in 1017s`**, every step but `worktree-guard` (red from another session's stale, dirty `fix/842` worktree, untouched here) and with the session's ambient `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*`/`NAN_API_KEY` unset — set, they break the keyless `doc.query`/`doc.hybrid` suites on an unmodified tree (`git diff --stat origin/main...HEAD -- packages/` is empty).
+- **G2** — 2026-12-05, the pre-push hook's offline subset, `local-gate … --push-base origin/main` under the same env → **`local-gate: PASS — 20 step(s) in 1394s`**.
+- **P5** — 2026-12-05, PR opened: [#850](https://github.com/gtrabanco/agentic-workflow/pull/850), the roadmap row settled to `done` through `roadmap fixrow` and the projection regenerated through `docs-generate`.
 
 ## Next
 
-P5's foreground verification (the whole gate), then the PR.
+The owner's verdict on PR [#850](https://github.com/gtrabanco/agentic-workflow/pull/850). Two answers are owed and neither blocks the merge: the enforcement shape (`D1` — the intermediate-state invariant is one leg away) and the history policy (`D2` — 11 retro-declared delta files instead of the re-freeze).
 
 ## References
 
 - Issue [#818](https://github.com/gtrabanco/agentic-workflow/issues/818) — this unit closes it via `Closes #818`.
+- Pull request [#850](https://github.com/gtrabanco/agentic-workflow/pull/850) — this unit's delivery.
 - The carrier's owner: `docs/features/801-delta-corpus-pins/SPEC.md` (issue #799) and `.agentic-workflow/corpus-deltas/README.md`.
 - The family: issue [#806](https://github.com/gtrabanco/agentic-workflow/issues/806) (out of scope, AC-S5).
 
