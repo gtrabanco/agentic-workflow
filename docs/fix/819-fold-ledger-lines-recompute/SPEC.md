@@ -253,6 +253,8 @@ choice the issue routes to the owner enters the plan step's ask.
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
+| F1 | S4 - docs/ROADMAP.md, the `## Fixes` row 819 | docs (documentation-currency) | WARNING | docs-only | workflow | fold - the unit doc's `roadmap_summary:` gains its own `Issue [#819]` ref (the #569 repair route) and the row keeps its issue after every regeneration |
+| F2 | S1-S3 - scripts/index-document.test.mjs:187 | code (review-verify) | WARNING | blocking | workflow | fold - the Fixes-key extractor keys both published first-cell shapes (the fixes-writer's bare-integer `N` row, issue #514 P12, and the settled `#N` link) with the assertion unchanged |
 
 ## Log
 
@@ -315,18 +317,24 @@ choice the issue routes to the owner enters the plan step's ask.
   - `AGENTS.md`: the `normative-surfaces@1` row `fold-citation-grammar | skills/execute-phase/references/FOLDING.md | block:fold-citation@1 | n/a | no` (the `sweep-declaration-grammar` row shape). The manifest's AGENTS.md budget is exact-pinned, so it is re-pinned at the boundary the row spends — `linesMax` 798 → 799, `machineLines` 246 → 247, `estimateMax` 17669 → 17695 (the #746 precedent), `proseLinesMax` untouched — and the eight `execute-phase:*` route ceilings re-basis to ceil(measured × 1.10) with fix 819's growth source declared per route.
 - **E12** — 2026-12-04 (leg 3), the P3 gates at the working head: `bun scripts/check-skill-context.mjs` · exit 0 · `PASS context budgets: 33 skills`; `--routes` · exit 0 · `PASS route budgets: 14 routes`; `--documents` · exit 0 · `PASS context documents: 8 budgeted documents`; `bun test scripts/promise-coherence.test.mjs` · exit 0 · 44/44 (the engine comment edit touches no behavior); `bun test scripts/normative-drift.test.mjs` · exit 0 · 24/24 (the inventory row's `grammar` cell resolves, no drift); `bun scripts/test-obligation-tags.mjs` · exit 0; `bun scripts/structural-sibling-pins.mjs` · exit 0; `bun scripts/skill-lint.mjs` · verdict PASS · 0 findings. O4's single-declaration grep: `fold-citation@1` appears as the FOLDING.md declaration (+ its box's citation of it), the `AGENTS.md` inventory row and the manifest's source note — no second grammar statement; the fail-closed codes (`fold-mismatch`, `fold-unrecomputable`) appear only in the engine and the owning reference.
 
+- **E13** — 2026-12-04/05 (leg 4), P4 — the unit verification, O3's baseline receipt:
+  - `bun test scripts/promise-coherence.test.mjs` · **exit 0 · 44/44**; `bun test packages/agentic-workflow --timeout=20000` · 2659 pass / 12 fail — the 12 resolve as 3 stale-`dist` artifacts of a direct `bun test` (the package's own `tsc`-first invocation reruns 973/0) plus 9 pre-existing environment reds verified **identical at the branch base** under the same conditions (`doc.query` 19/3, `doc.hybrid` 25/6 — both green with the box's ambient `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` unset); no stall attributable to this unit. `bun test packages/agentic-workflow-schema` (tsc-first) · **973/0**, projections drift-free both halves.
+  - `bun scripts/local-gate.mjs` — the path to green, each red classified before the next run: the version-parity gate demanded release intent (`.changeset/819-fold-ledger-lines-recompute.md`, `9f048f04a`); the projection drift the branch never synced (`docs-generate` → the 819 `roadmap_summary` row, `4f24d0fc5`); the `## Fixes` one-row-per-issue live-index red **identical at base** — the Fixes-key extractor cannot key the fixes-writer's `| N |` bare cells (F2) — repaired with the extractor, `8dcc04465`; `fold-citation-grammar` unclaimed in `GATE_INVENTORY.md` (leg 3's AGENTS.md row predates the claim) — `promise-coherence-claims` row claims it, `a17a93fc4`; the pre-spec unrowed — the 646 second-read ledger gains the unit's own row, `80e1b86fc`; `SKILL_CONTEXT_BUDGETS.json` lost its trailing newline (leg 3 byte edit) — restored, `9f048f04a`.
+  - Under the box's concurrent family-gate load (12-17) the wall-clock allowance records the measured kills: `ceremony-findings-ledger` 120.1s/121.3s suite-bound entry + `suiteTimeoutMs` (92f2949e3), `ceremony-workspace` 10.1s one kill (da820fc75), `single-repo-leaks` 10.0s one kill (327456e3a), and `doc.structure`'s own 240s bound exceeded twice under this box's doubled spawn cost — 360s with `run-root-suite` S15's pinned value aligned (1e1f49a47, 4ac8556e4); all with zero assertion failures inside the timed-out runs and each case green at the declared bound.
+  - **The receipt run: `bun scripts/local-gate.mjs` — exit 0 — `PASS` — 21 step(s) in 474s** under `env -u AGENTIC_WORKFLOW_DOC_EMBEDDINGS_{API_KEY,BASE_URL,MODEL,MAX_REQUEST_CHARS}`: this box's ambient embedding config breaks the crate's offline-AC tests (no-key premise) and the pi embed-profile apply (already-applied abstention) in opposite directions, so no single ambient env can hold both; the crate reds are identical at base, and the scrubbed run is the clean-environment shape CI reproduces. `packages/pi-agentic-workflow` node-compat green inside the gate run at the same scrub.
+  - The relay's fresh-context final review rode this leg (review pending since leg 3): whole-diff inspection against the charter, the base comparison, the engine/grammar/contract reading — one in-scope docs-only finding folded (F1) plus the gate-discovered family blockers (F2, E13's allowance records); no in-scope blocker remains.
+- **D3** — 2026-12-04 (leg 4): the gate-discovered findings F1/F2 and the allowance records are **folded into this unit's PR** rather than routed as separate units: each is a mechanical, evidence-backed repair the merge gate itself named (green-gate requirement, house precedent for all three classes), and the relay's single-delivery lane keeps them with the only PR that can carry them. Disclosed cross-surface collision risk: `scripts/index-document.test.mjs`, `scripts/test-timeout-allowlist.json` and `scripts/run-root-suite.test.mjs` are shared machine surfaces other open family PRs may touch (#808's session already runs `--suite-timeout 300`) — the owner resolves the rebase; the repairs are root-cause, never a gate relaxation, and each records its own justification line.
 ## Next
 
-Phase P3 is closed: the fold-citation grammar is declared once in its owning
-reference (`FOLDING.md`'s `fold-citation@1`, declared `normative-surfaces@1`
-surface), the fold writers' contract states the recomputable-shapes rule, the
-inventory row and its exact-boundary budget re-pin landed, and every P3
-validator is green (E11/E12) — O4's single-declaration grep is clean. Next leg
-dispatches **P4** — unit verification: the whole behavior works together
-(`bun test packages/agentic-workflow`, the fixture suite, `bun scripts/local-gate.mjs`;
-O3's baseline receipt) — and then the close-out steps: review (the relay's
-fresh-context final review leg), docs, the PR (`Closes #819`) and **P5**
-(`runner roadmap-settle` after the PR exists).
+Phase P4 is closed: the whole behavior works together — the fixture suite 44/44,
+the crate 973/0 at the correct invocation, the schema suite and projections
+drift-free, and the **local gate PASS (exit 0, 21 steps, 474s, E13)** with the
+review's two findings folded (F1 emitted by the fold route, F2 the Fixes-key
+repair) — the relay's fresh-context final review rode this leg and no in-scope
+blocker remains (E13, D3). The close-out completes the delivery: the **PR**
+(`Closes #819`) opens after this record lands, and **P5** (`runner
+roadmap-settle`) settles the roadmap row once it exists. Nothing else remains:
+S1-S4, O1-O4 and the receipt stage are done and evidenced here.
 
 ## References
 
