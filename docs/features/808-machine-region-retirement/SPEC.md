@@ -271,12 +271,16 @@ route | fold \| replan-in-unit \| decision-required \| product owner — … \| 
 ```
 REVIEW-VERDICT: PASS
 - Findings: 0 material, 3 report-notes
-- Evidence reproduced: yes (every `E`/`G` row re-run at dec1b3f05, plus the changeset correction 4cd6e7afb)
-- AC integrity: unchanged from triage (ac-hash 89ca37ca reproduces; `runner phase-lint` fingerprint c12d55ff intact)
+- Evidence reproduced: yes
+- AC integrity: unchanged from triage
 ```
 
 Coherence review (fresh context, leg 4 — §Coherence review of
-`skills/unit-lane/references/RELAY.md`), checklist positive verification:
+`skills/unit-lane/references/RELAY.md`), checklist positive verification. Both
+proofs the verdict block names are recorded here: the `ac-hash`
+`89ca37ca3f0ecb5efa4c139a531a82ad6da5de737278bcfa8486580c079dba67` recomputes
+exactly, and `runner phase-lint` keeps fingerprint
+`c12d55ff1b188012a90ec6054cae965ec4b4b75c19149326fcad40d2ffb6261d`:
 
 - **(a) log/Progress ↔ diff.** Every commit in `merge-base(main)..HEAD` is
   recorded by an `E`/`G`/`P`/`D` line and every line names work the diff carries
