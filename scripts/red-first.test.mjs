@@ -259,6 +259,23 @@ test("a suite-only commit that adds cases passes — that is the red commit (O2)
   );
 });
 
+test("a violating commit already published on origin/main is grandfathered (IR2)", () => {
+  withRepo(
+    [
+      gateCommit,
+      ...pairCommits("scripts/pub.mjs", "scripts/pub.test.mjs"),
+      { files: { "scripts/pub.mjs": `${IMPL_FILE}export const rule = 2;\n`, "scripts/pub.test.mjs": `${TEST_FILE}${CASE_LINES}` }, message: "feat: the rule and its case" },
+    ],
+    (root, shas) => {
+      const publish = spawnSync("git", ["update-ref", "refs/remotes/origin/main", shas.at(-1)], { cwd: root, encoding: "utf8" });
+      assert.equal(publish.status, 0, publish.stderr);
+      const result = gate(root);
+      assert.equal(result.status, 0, `published history must never be held red:\n${result.output}`);
+      assert.match(result.stdout, /^verdict: PASS$/m, result.stdout);
+    },
+  );
+});
+
 test("an implementation-only commit passes — no case line, no unproven case (O3)", () => {
   withRepo([gateCommit, ...pairCommits(), { files: { "scripts/grow.mjs": `${IMPL_FILE}export const rule = 2;\n` }, message: "feat: the rule alone" }], (root) => {
     const result = gate(root);
