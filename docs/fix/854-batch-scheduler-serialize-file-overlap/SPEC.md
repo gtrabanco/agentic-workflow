@@ -234,6 +234,25 @@ none
 | O8 | S4 (AC-S4) | the pin is red first: the new cases fail against the unmodified planner and pass after it, and every case runs on a scratch root | P1 | P1 | `scripts/batch-scheduler.test.mjs` | `bun test scripts/batch-scheduler.test.mjs` exits 1 before the implementation and exits 0 after | both runs recorded as `E` lines with their counts | verified |
 | O9 | S5 (AC-S5) | the deterministic gate passes on the landed change | P5 | P5 | this unit | `bun scripts/local-gate.mjs` exits 0 | the gate's own receipt line | verified |
 
+## Triaged steps
+
+Verbatim from `bun packages/agentic-workflow/bin/agentic-workflow.mjs unit-route --triage 854-batch-scheduler-serialize-file-overlap`:
+
+```text
+TRIAGE — 854-batch-scheduler-serialize-file-overlap (fix)
+Steps: plan, implement, tests, evidence, review, docs
+Tiers: plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: research: trivial scope, design: trivial scope, release: not a feature
+Budget: strong
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/854-batch-scheduler-serialize-file-overlap
+relay-seam: ask (relay.seam; absent = ask) — the question stays open
+relay-next: create .agentic-workflow/relays/854-batch-scheduler-serialize-file-overlap/ (charter → docs/fix/854-batch-scheduler-serialize-file-overlap/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 854-batch-scheduler-serialize-file-overlap P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/854-batch-scheduler-serialize-file-overlap/status.md then dispatch_relay(packet: ".agentic-workflow/relays/854-batch-scheduler-serialize-file-overlap", leg: "1") as the final action · legs: 6 = 5 phases + 1 coherence review
+```
+
+This lane ran inline under the owner's apply workflow: no Relay packet was cut
+for the unit, and the review step is the owner's external verification. The
+block never reorders the frozen task list.
+
 ## Findings
 
 | id | S# / file:line | axis | severity | impact | class | route |
