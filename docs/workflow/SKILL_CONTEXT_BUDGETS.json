@@ -57,15 +57,15 @@
         }
       },
       "AGENTS.md": {
-        "linesMax": 809,
+        "linesMax": 891,
         "proseLinesMax": 559,
-        "estimateMax": 18039,
+        "estimateMax": 19869,
         "machineBlocks": [
           "normalizer-inventory@1",
           "normative-surfaces@1",
           "rendered-facts@1"
         ],
-        "machineLines": 250,
+        "machineLines": 251,
         "blockLines": {
           "inviolable-rules@1": 18
         },
@@ -171,7 +171,8 @@
           "issue #728 (the gate receipt's producer)": "the `normative-surfaces@1` inventory gains the `gate-producer-grammar` row, so the guide grows one line block-wide and one machine-table line; measured at this change with `bun scripts/check-skill-context.mjs --documents`: 695 lines / 14,869 est / 461 prose / 234 machine. `machineLines` and `linesMax` move to the exact boundary the row spends — 233 -> 234 and 694 -> 695, the fix #571 / #703 precedent — while `proseLinesMax` (475) and `estimateMax` (15,798) keep their headroom and are not re-based. The `documents` section has no emitter, so this row is a recorded hand edit, never a silent one.",
           "issue #727 (machine-ledger commit policy, 2026-11-26)": "one `normative-surfaces@1` row (`machine-ledger-commit-policy`, bound to the `machine-ledger-commit@1` block `LEDGERS.md` publishes beside the ownership map) joins the machine region, so the guide measures 695 lines / 234 machine / 461 prose / 14,873 est with `bun scripts/check-skill-context.mjs --documents`. `machineLines` is re-pinned 233 -> 234 and `linesMax` 694 -> 695 (the exact boundary the row spends, the fix #571 precedent); `proseLinesMax` (475) and `estimateMax` (15798) keep their headroom. The `documents` section has no emitter, so this row is a recorded hand edit, never a silent one.",
           "merge of origin/main into feat/728-gate-receipt-producer (2026-11-26)": "both lineages each added one `normative-surfaces@1` row — main's `machine-ledger-commit-policy` and this branch's `gate-producer-grammar` — and both rows survive the merge, so the guide measures 696 lines / 235 machine with `bun scripts/check-skill-context.mjs --documents`. `linesMax` re-pins 695 -> 696 and `machineLines` 234 -> 235, the exact boundary the rows spend (the fix #571 precedent); `proseLinesMax` (461 measured) and `estimateMax` (14,900 measured, pin 15,798) keep their headroom. The `documents` section has no emitter, so this row is a recorded hand edit, never a silent one.",
-          "merge of origin/main into feat/669-flow-driver": "merge of origin/main into feat/669-flow-driver (2026-11-28, PR #749 integration): both lineages grew the guide's `normative-surfaces@1` block — this branch's four `flow` rows (`flow-step-references`, `flow-stop-rules`, `flow-approval`, `flow-session-modes`) plus main's #717 row (`single-repo-leak-receipt`) — so the merged guide measures 702 lines / 240 machine / 462 prose / 15,083 est with `bun scripts/check-skill-context.mjs --documents`. `linesMax` re-pins 701 -> 702 and `machineLines` 239 -> 240, the exact boundary the merged tree measures (the fix #571 precedent); `proseLinesMax` (475) and `estimateMax` (15,798) keep their headroom and are not re-based. The `documents` section has no emitter, so this row is a recorded hand edit, never a silent one."
+          "merge of origin/main into feat/669-flow-driver": "merge of origin/main into feat/669-flow-driver (2026-11-28, PR #749 integration): both lineages grew the guide's `normative-surfaces@1` block — this branch's four `flow` rows (`flow-step-references`, `flow-stop-rules`, `flow-approval`, `flow-session-modes`) plus main's #717 row (`single-repo-leak-receipt`) — so the merged guide measures 702 lines / 240 machine / 462 prose / 15,083 est with `bun scripts/check-skill-context.mjs --documents`. `linesMax` re-pins 701 -> 702 and `machineLines` 239 -> 240, the exact boundary the merged tree measures (the fix #571 precedent); `proseLinesMax` (475) and `estimateMax` (15,798) keep their headroom and are not re-based. The `documents` section has no emitter, so this row is a recorded hand edit, never a silent one.",
+          "issue #855 (telemetry analytics)": "issue #855 (telemetry analytics): `normative-surfaces@1` gains one row, `tier-cost-grammar-v3`, binding the third ledger generation's block in the crate README (`block:tier-cost@3` — the grammar whose cells may be absent, which the sample's opt-out needs). The machine region moves 250 -> 251 lines; measured at the change with `bun scripts/check-skill-context.mjs --documents`: 810 lines / 251 machine / 559 prose / 18,062 est. `machineLines` re-pins exactly (251, the region is a contract a gate reads), and the two ceilings the row spent are re-based by this manifest's own arithmetic, ceil(measured x 1.10): `linesMax` 809 -> 891 and `estimateMax` 18,039 -> 19,869. `proseLinesMax` stays 559: the prose did not move. No emitter exists for the `documents` section, so this row is a hand edit recorded here."
         }
       },
       "docs/workflow/GATE_INVENTORY.md": {
