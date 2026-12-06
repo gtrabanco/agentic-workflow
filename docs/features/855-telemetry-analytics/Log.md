@@ -13,7 +13,7 @@ Degraded is the unit's recorded probe verdict (read once, at lane start); saves 
 
 ## Stage 1 — unit save (2026-12-06)
 
-`mem_save` → topic `unit/855-telemetry-analytics/doc` → id 5922 (scope project, project agentic-workflow).
+`mem_save` → topic `unit/855-telemetry-analytics/doc` → id 5922 (scope project, project agentic-workflow). The runner capture is its `memory` probe (read-only — the `save` attempt is refused outright: `EDIT REFUSAL — memory requires the probe operation`), so the runner drill for a **save** is not a harness the runner exposes and cannot be recorded as discovered vs. missing here; the save itself hires Pi-native `mem_save` (one-shot id 5922 above), and its verification lands once verification is backed (RECALL.md; G1 expected its exit 0).
 
 ## Stage 2 — phase-transition saves
 
