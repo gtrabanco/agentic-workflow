@@ -97,6 +97,38 @@ test("no coercion: a string where a boolean belongs is refused", () => {
   assert.equal(issues[0].path, "telemetry.enabled");
 });
 
+test("the telemetry section publishes the analytics keys with their shipped defaults", () => {
+  assert.deepEqual(section("telemetry").defaults, {
+    enabled: true,
+    jsonFile: ".pi/.telemetry/sessions.jsonl",
+    disabledStats: [],
+    writer: null,
+    autoReconstruct: true,
+  });
+});
+
+test("telemetry.disabledStats is a closed vocabulary: a published stat is accepted, an unknown name and a spine key are refused", () => {
+  assert.deepEqual(validateSectionValue(section("telemetry"), { disabledStats: ["tokens", "tools"] }), []);
+  const unknown = validateSectionValue(section("telemetry"), { disabledStats: ["cost_usd"] });
+  assert.equal(unknown.length, 1);
+  assert.equal(unknown[0].path, "telemetry.disabledStats[0]");
+  const spine = validateSectionValue(section("telemetry"), { disabledStats: ["source"] });
+  assert.equal(spine.length, 1, "the row identity is not a stat: disabling it would collapse two sessions into one row");
+  assert.equal(spine[0].path, "telemetry.disabledStats[0]");
+  const wrongShape = validateSectionValue(section("telemetry"), { disabledStats: [true] });
+  assert.equal(wrongShape.length, 1, "a boolean flag where a stat name belongs is refused, never coerced");
+});
+
+test("telemetry.writer is null or an explicit command: a bare string, an empty command and a stray key are refused", () => {
+  assert.deepEqual(validateSectionValue(section("telemetry"), { writer: null }), []);
+  assert.deepEqual(validateSectionValue(section("telemetry"), { writer: { command: "my-exporter", args: ["--stdin"] } }), []);
+  assert.deepEqual(validateSectionValue(section("telemetry"), { writer: { command: "my-exporter" } }), [], "args are optional");
+  assert.equal(validateSectionValue(section("telemetry"), { writer: "my-exporter" }).length, 1, "a shell string is not a writer declaration");
+  assert.equal(validateSectionValue(section("telemetry"), { writer: { command: "" } }).length, 1, "an empty command names nothing");
+  assert.equal(validateSectionValue(section("telemetry"), { writer: { command: "x", shell: true } }).length, 1,
+    "the writer is spawned without a shell, so a shell key is unknown, never ignored");
+});
+
 test("S1: the disposition vocabulary is exactly allow, deny and ask", () => {
   assert.deepEqual([...GUARD_MODES], ["allow", "deny", "ask"]);
   assert.deepEqual([...GUARD_NAMES], ["gitIdentity", "toolChoice", "receipt", "planLedger"]);
@@ -252,7 +284,13 @@ test("resolution is feature-by-feature, project over global, defaults for absent
     publisher: { command: ["global-sink"], timeoutMs: 5000 },
   });
   assert.deepEqual(resolved.config.memory, { engram: true });
-  assert.deepEqual(resolved.config.telemetry, { enabled: true, jsonFile: ".pi/.telemetry/sessions.jsonl" });
+  assert.deepEqual(resolved.config.telemetry, {
+    enabled: true,
+    jsonFile: ".pi/.telemetry/sessions.jsonl",
+    disabledStats: [],
+    writer: null,
+    autoReconstruct: true,
+  });
   assert.deepEqual(resolved.config.guard, { default: "ask" });
 });
 

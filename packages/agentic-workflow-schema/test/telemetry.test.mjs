@@ -24,6 +24,8 @@ import assert from "node:assert/strict";
 
 import {
   PHASE_LABELS,
+  TELEMETRY_DISABLEABLE_FIELDS,
+  TELEMETRY_NULLABLE_FIELDS,
   TELEMETRY_SAMPLE_FIELDS,
   TELEMETRY_TOKEN_FIELDS,
   telemetrySampleJsonSchema,
@@ -59,7 +61,11 @@ const COMMANDS = [
   "aw-settings",
 ];
 
-/** The sample's sixteen fields, in the order the `tier-cost@2` ledger declares. */
+/**
+ * The sample's twenty-seven fields: the `tier-cost@2` sixteen in their order,
+ * then the analytics tail #855 appends (`tier-cost@3`). The order is the
+ * ledger's column order, so a widening is always an append.
+ */
 const FIELDS = [
   "unit",
   "phase",
@@ -77,7 +83,21 @@ const FIELDS = [
   "tool_ms",
   "observed",
   "source",
+  "provider",
+  "pr",
+  "issue",
+  "title",
+  "started_at",
+  "ended_at",
+  "duration_ms",
+  "subcommands",
+  "skills",
+  "tools",
+  "mcps",
 ];
+
+/** The `tier-cost@2` sixteen, in their published order — the widening's prefix. */
+const V2_FIELDS = FIELDS.slice(0, 16);
 
 /** A canonical sample: every field, the shape the accumulator emits. */
 const SAMPLE = {
@@ -97,6 +117,17 @@ const SAMPLE = {
   tool_ms: 600,
   observed: "2026-11-17",
   source: "pi:session=abc",
+  provider: "anthropic",
+  pr: 856,
+  issue: 855,
+  title: "Enhanced telemetry analytics",
+  started_at: "2026-11-17T10:00:00Z",
+  ended_at: "2026-11-17T10:42:00Z",
+  duration_ms: 2_520_000,
+  subcommands: "execute-phase,unit-lane",
+  skills: "execute-phase",
+  tools: "bash,edit,read",
+  mcps: "serena",
 };
 
 test("the phase vocabulary is the repository's real command surface, closed in both directions", () => {
@@ -186,16 +217,83 @@ test("the canonical sample validates, and each way of breaking it is refused", a
     ["a frational count", { ...SAMPLE, turns: 1.5 }],
     ["a timestamp where a day belongs", { ...SAMPLE, observed: "2026-11-17T10:00:00Z" }],
     ["a null unit", { ...SAMPLE, unit: null }],
+    ["a local time where a UTC instant belongs", { ...SAMPLE, started_at: "2026-11-17 10:00" }],
+    ["a day where an instant belongs", { ...SAMPLE, ended_at: "2026-11-17" }],
+    ["a negative PR", { ...SAMPLE, pr: -1 }],
+    ["a fractional issue", { ...SAMPLE, issue: 85.5 }],
   ];
   for (const [why, value] of broken) {
     assert.equal(validate(value), false, `${why} must be refused`);
   }
   assert.equal(validate({ ...SAMPLE, phase: null }), true, "a nullable field accepts null");
   assert.equal(validate({ ...SAMPLE, version: null }), true, "a nullable field accepts null");
+  assert.equal(validate({ ...SAMPLE, pr: null, issue: null, duration_ms: null }), true,
+    "an unobserved identity or window is null, never a guessed zero");
+  assert.equal(validate({ ...SAMPLE, subcommands: null, skills: null, tools: null, mcps: null }), true,
+    "a corpus nothing observed is null, never an empty string that reads as measured-empty");
 });
 
 test("the schema is JSON-serialisable as it stands: the committed projection is this object", () => {
   const schema = telemetrySampleJsonSchema();
   assert.equal(typeof schema.$schema, "string", "the document declares its dialect");
   assert.deepEqual(JSON.parse(JSON.stringify(schema)), schema, "nothing in the schema is a function or a class");
+});
+
+test("the widening is an append: the tier-cost@2 sixteen keep their positions and the analytics tail follows source", () => {
+  assert.deepEqual([...TELEMETRY_SAMPLE_FIELDS].slice(0, 16), V2_FIELDS,
+    "a widened sample is written into a @1/@2 ledger by column name, so re-ordering the prefix would silently re-label a row");
+  assert.deepEqual([...TELEMETRY_SAMPLE_FIELDS].slice(16), [
+    "provider", "pr", "issue", "title", "started_at", "ended_at", "duration_ms",
+    "subcommands", "skills", "tools", "mcps",
+  ]);
+});
+
+test("the nullable set is declared once and says which fields may be absent", () => {
+  assert.deepEqual([...TELEMETRY_NULLABLE_FIELDS], [
+    "phase", "version", "model", "provider", "pr", "issue", "title",
+    "started_at", "ended_at", "duration_ms", "subcommands", "skills", "tools", "mcps",
+  ]);
+  assert.ok(Object.isFrozen(TELEMETRY_NULLABLE_FIELDS), "a published vocabulary is frozen");
+  for (const field of TELEMETRY_NULLABLE_FIELDS) {
+    assert.ok(TELEMETRY_SAMPLE_FIELDS.includes(field), `${field} is a sample field, not a phantom`);
+  }
+  assert.ok(!TELEMETRY_NULLABLE_FIELDS.includes("unit"), "the unit is the sample's spine: a null unit is an unattributable row");
+  assert.ok(!TELEMETRY_NULLABLE_FIELDS.includes("source"), "source is the row's identity: null would collapse two sessions into one");
+});
+
+test("the disable-able stat set excludes the sample's spine and nothing else", () => {
+  const spine = ["unit", "observed", "source"];
+  assert.deepEqual(
+    [...TELEMETRY_DISABLEABLE_FIELDS],
+    TELEMETRY_SAMPLE_FIELDS.filter((field) => !spine.includes(field)),
+    "every collected param can be disabled; the three identity keys cannot, because a disabled identity is not a sample",
+  );
+  assert.ok(Object.isFrozen(TELEMETRY_DISABLEABLE_FIELDS));
+});
+
+test("the schema types the analytics tail: identifiers are nullable counts, the window is an instant, the corpora are token lists", () => {
+  const { properties } = telemetrySampleJsonSchema();
+  for (const field of ["pr", "issue", "duration_ms"]) {
+    assert.deepEqual(properties[field].type, ["integer", "null"], `${field} is a nullable count`);
+    assert.equal(properties[field].minimum, 0, `${field} is never negative`);
+  }
+  for (const field of ["started_at", "ended_at"]) {
+    assert.deepEqual(properties[field].type, ["string", "null"], `${field} is a nullable instant`);
+    assert.equal(properties[field].pattern, "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$",
+      `${field} is a UTC instant, never a day and never a local time`);
+  }
+  for (const field of ["provider", "title", "subcommands", "skills", "tools", "mcps"]) {
+    assert.deepEqual(properties[field].type, ["string", "null"], `${field} is nullable prose-free text`);
+  }
+});
+
+test("the vocabulary is content-free: no field can carry a prompt, an output, a diff or a file body", () => {
+  const forbidden = /prompt|response|output_text|message|body|diff|content|patch|transcript|text/i;
+  for (const field of TELEMETRY_SAMPLE_FIELDS) {
+    assert.doesNotMatch(field, forbidden, `${field} names content, which the sample may never carry (S10)`);
+  }
+});
+
+test("the schema id moves with the vocabulary: a widened sample is a new published document", () => {
+  assert.equal(telemetrySampleJsonSchema().$id, "telemetry-sample@2");
 });
