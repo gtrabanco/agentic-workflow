@@ -32,7 +32,7 @@ import {
   sessionKeyOf,
   statsOf,
 } from "../src/telemetry/reconstruct.mjs";
-import { COLUMNS } from "../src/telemetry/ledger.mjs";
+import { V2_COLUMNS } from "../src/telemetry/ledger.mjs";
 import { tempRoot } from "../../../scripts/temp-root.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -69,26 +69,32 @@ function project({ ledger = true, jsonl = false } = {}) {
   return root;
 }
 
-/** The ledger document the sink appends to: the grammar, the header and rows. */
+/**
+ * The ledger document the sink appends to: the grammar, the header and rows.
+ *
+ * The fixture stays on `tier-cost@2` on purpose — it is the grammar a project's
+ * committed ledger keeps, and the reconstruction must write into whichever block
+ * the file declares (#855's `@3` is the current generation, not the only one).
+ */
 function ledgerText(rows) {
-  const columns = COLUMNS.join(" | ");
+  const columns = V2_COLUMNS.join(" | ");
   return [
     "# Ledger fixture",
     "",
     "```text",
     "tier-cost@2",
     `column | shape | what it holds`,
-    ...COLUMNS.map((column) => `${column} | <value> | a column`),
+    ...V2_COLUMNS.map((column) => `${column} | <value> | a column`),
     "```",
     "",
     `| ${columns} |`,
-    `|${COLUMNS.map(() => "---").join("|")}|`,
-    ...rows.map((row) => `| ${COLUMNS.map((column) => String(row[column] ?? "null")).join(" | ")} |`),
+    `|${V2_COLUMNS.map(() => "---").join("|")}|`,
+    ...rows.map((row) => `| ${V2_COLUMNS.map((column) => String(row[column] ?? "null")).join(" | ")} |`),
     "",
   ].join("\n");
 }
 
-/** A full record, as the live sink writes it. */
+/** A full record, as the live sink writes it: every published field. */
 function liveRecord(source, overrides = {}) {
   return {
     unit: "383-measured-acceptance",
@@ -107,6 +113,17 @@ function liveRecord(source, overrides = {}) {
     tool_ms: 200,
     observed: "2026-11-01",
     source,
+    provider: "nan",
+    pr: 856,
+    issue: 855,
+    title: "a unit title",
+    started_at: "2026-11-01T09:00:00Z",
+    ended_at: "2026-11-01T10:00:00Z",
+    duration_ms: 3_600_000,
+    subcommands: "execute-phase",
+    skills: "execute-phase",
+    tools: "bash,edit",
+    mcps: "serena",
     ...overrides,
   };
 }
@@ -146,7 +163,7 @@ test("record: a transcript maps to the published sample fields, in the published
     tool_ms: null,
     observed: "2026-11-01",
     source: "pi:reconstruct=sess-full",
-    provider: null,
+    provider: "nan",
     pr: null,
     issue: null,
     title: null,

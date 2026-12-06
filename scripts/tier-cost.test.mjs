@@ -373,7 +373,13 @@ test("a reconstructed row is skipped: it names no unit and is not tier evidence 
   const root = project({ "docs/fix/111-a/SPEC.md": unitDoc("standard") });
   const text = ledger([
     row("111-a"),
-    ["null", "null", "null", "qwen3.6", 0, 402, 2, 300, 30, 60, 1, 11, 2000, 0, "2026-11-01", "pi:reconstruct=sess-full"],
+    row("null", {
+      phase: null, version: null, model: "qwen3.6", changed: 0, tokens: 402, turns: 2,
+      input: 300, output: 30, cacheRead: 60, cacheWrite: 1, reasoning: 11, model_ms: 2000,
+      tool_ms: 0, observed: "2026-11-01", source: "pi:reconstruct=sess-full",
+      provider: null, pr: null, issue: null, title: null, started_at: null, ended_at: null,
+      duration_ms: null, subcommands: null, skills: null, tools: null, mcps: null,
+    }),
   ]);
   const read = readLedger(root, text);
   assert.equal(read.error, undefined);

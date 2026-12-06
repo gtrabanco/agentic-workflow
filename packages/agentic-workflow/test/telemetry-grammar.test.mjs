@@ -53,7 +53,8 @@ function ledgerText({ contract, columns, rows }) {
   const head = `| ${columns.join(" | ")} |`;
   const rule = `|${columns.map(() => "---").join("|")}|`;
   const body = rows.map((cells) => `| ${cells.join(" | ")} |`).join("\n");
-  return `# Measured acceptance\n\n\`\`\`text\n${contract}\ncolumn | shape | what it holds\n${declarations}\n\`\`\`\n\n${head}\n${rule}\n${body}\n`;
+  const table = body === "" ? `${head}\n${rule}` : `${head}\n${rule}\n${body}`;
+  return `# Measured acceptance\n\n\`\`\`text\n${contract}\ncolumn | shape | what it holds\n${declarations}\n\`\`\`\n\n${table}\n`;
 }
 
 /** One `@3` row: every published field, in the published order. */
@@ -126,7 +127,7 @@ test("the instrument publishes three generations, and the current one is the wid
 });
 
 test("@3 accepts null in any cell: absence is not a zero", () => {
-  const nulled = v3Row({ provider: null, pr: null, issue: null, title: null, started_at: null, ended_at: null, duration_ms: null, subcommands: null, skills: null, tools: null, mcps: null, tokens: null, turns: null });
+  const nulled = v3Row({ phase: null, version: null, model: null, provider: null, pr: null, issue: null, title: null, started_at: null, ended_at: null, duration_ms: null, subcommands: null, skills: null, tools: null, mcps: null, tokens: null, turns: null });
   const parsed = parseLedger(ledgerText({ contract: TIER_COST_V3_CONTRACT_ID, columns: COLUMNS, rows: [nulled] }));
   assert.equal(parsed.error, undefined, parsed.detail);
   const [row] = parsed.rows;

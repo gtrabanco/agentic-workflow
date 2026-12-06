@@ -31,7 +31,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 import { SHARED_MERGE_CLASSES, classForPath } from "./shared-doc-merge.mjs";
-import { COLUMNS, parseLedger } from "../packages/agentic-workflow/src/telemetry/ledger.mjs";
+import { V2_COLUMNS as COLUMNS, parseLedger } from "../packages/agentic-workflow/src/telemetry/ledger.mjs";
 
 const SCRIPT = fileURLToPath(new URL("./shared-doc-merge.mjs", import.meta.url));
 const RUNTIME = process.env.AGENTIC_WORKFLOW_RUNTIME === "node" ? "node" : "bun";
