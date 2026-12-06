@@ -36,8 +36,9 @@ Load and verify the **canonical** [Turn contract](../orchestration-envelope/refe
   to the human — a degraded plan is never presented as complete truth
 ✓ Every finding (`cycle`, `orphaned-soft-dep`, `prose-native-mismatch`,
   `file-overlap`, `stale-claim`, `blind-spot`) is reported with its issue numbers
-  — findings are never silently dropped, never auto-fixed, and `file-overlap` is
-  never turned into a re-batch by this skill
+  — findings are never silently dropped, never auto-fixed, and a serialization
+  the planner already made is reported as the deferral it is, never re-planned
+  here
 ✓ A `surface-unknown-issue-<n>` row is *run serially*, never as a free lane;
   a `blind-spot` names the batch nobody can call safe
 ✓ `worktree` and `command` are REPORTED, never executed — the planner plans,
@@ -118,9 +119,12 @@ to interpret a field the script emitted.
   never fix them here (the prose rows belong to triage, per the #442 contract).
   A target that is open and in flight is a **state**, not a defect: `blocked[]`
   names it as in flight and no finding is emitted for it.
-- **`file-overlap` means run them one at a time.** Two parallel picks that
-  rewrite the same file are reported, never re-ordered by this skill: the
-  consumer decides to serialize them, and the plan's batches stay as computed.
+- **`file-overlap` means the planner already serialized the pair.** A batched
+  issue whose file claims intersect an earlier lane's waits one batch, and its
+  `reason.kind` says `file-overlap` with the partner and the paths in `detail`;
+  nothing here re-orders it. The finding survives for the pair no planner can
+  settle — a unit already in flight beside another — so report it with its
+  numbers and let the consumer decide, never re-plan the batches yourself.
 - **An unknown surface means serial, not parallel.**
   `surface-unknown-issue-<n>` marks a row whose body, unit doc and triage all
   declare nothing: report it, run it beside nothing, hand the declaration to

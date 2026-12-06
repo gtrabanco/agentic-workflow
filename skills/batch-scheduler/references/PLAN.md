@@ -10,7 +10,11 @@ the triage/soft-dep signals; v3 (issue #509) adds `label_blocked[]` with its
 summary count and the `file-overlap`/`stale-claim` findings; v4 (issue #621)
 publishes `claimed_surface` as a non-empty array of surface keys — the field
 addition bumps the version, which is the rule its first landing missed. Issue
-#574 extended two vocabularies only, so it kept the token it found.
+#574 extended two vocabularies only, so it kept the token it found; issue #854
+does the same — a cross-lane file-overlap pair is serialized (one member waits a
+batch with the `file-overlap` reason) instead of being presented parallel beside
+its own finding, and the finding keeps the in-flight pair the planner cannot
+move.
 
 ## The field inventory — batch-fields@1
 
@@ -79,7 +83,7 @@ addition bumps the version, which is the rule its first landing missed. Issue
 | `issue.worktree` | `<feat\|fix>/<issue>-<slug>` — reported, never created. Slug falls back to `unit` when the title is empty (an excluded title, below) |
 | `issue.title` | the guarded title. **Empty** — and only ever empty — when the guard excluded the issue's text: the plan carries no title rather than a placeholder it invented, and `degraded[]` names that issue, the source and the role. |
 | `issue.command` | `/unit-lane --from-issue <N>` |
-| `issue.reason.kind` | `satisfied-inputs` · `surface-conflict` (after the previous occupant) · `soft-ordered` · `untriaged` (no triage anywhere; provisional) · `soft-deps-open` (soft deps not delivered strictly first: other lane, later in the lane, unbatched, or `state unknown`) |
+| `issue.reason.kind` | `satisfied-inputs` · `surface-conflict` (after the previous occupant) · `soft-ordered` · `untriaged` (no triage anywhere; provisional) · `soft-deps-open` (soft deps not delivered strictly first: other lane, later in the lane, unbatched, or `state unknown`) · `file-overlap` (the row waits a batch because its file claims intersect an earlier lane's; the detail names the partner and the paths) |
 | `issue.triaged` | `false` when the roadmap row is below `planned` **and** the body carries no verdict (`fix-now`, `postponed`, `promoted`, `wontfix`) |
 | `issue.size_hint` | `light` / `mixed` / `heavy` — the declared `(S)`/`(M)`/`(L)`/`(XL)` token, else the distinct-surface count (1, 2, ≥3). A parenthesised letter outside that set — a body's `[A(X) U(Y) M(Z) D(W)]` git status codes — is prose, so the count decides |
 | `lane.size_hint` | the max of its issues' hints — a fact, never a lane-count policy |
@@ -89,7 +93,7 @@ addition bumps the version, which is the rule its first landing missed. Issue
 | `launched[]` | issues running now, on evidence: an `OPEN` PR or an unmerged `fix\|feat/<n>-*` branch, named in `evidence`. A unit doc corroborates, never decides. Excluded from every batch |
 | `label_blocked[]` | issues a hold label keeps unlaunchable (`postponed`, `backlog`, `human-revision-needed`) with those labels — never batched |
 | `new_issues[]` / `closed_since[]` | the lifecycle delta — first seen; closed since with the last known row. |
-| `findings[]` | `cycle` (a wait no batch can satisfy; in flight is a state) · `orphaned-soft-dep` (a target neither open, in flight, label-blocked, closed-since nor indexed) · `prose-native-mismatch` (a `hard` row without a native `blocked-by`) · `file-overlap` (parallel issues whose files intersect) · `stale-claim` (a claim that no longer stands, keyed) · `blind-spot` (a batch with two or more issues that declare no surface — it runs serially) |
+| `findings[]` | `cycle` (a wait no batch can satisfy; in flight is a state) · `orphaned-soft-dep` (a target neither open, in flight, label-blocked, closed-since nor indexed) · `prose-native-mismatch` (a `hard` row without a native `blocked-by`) · `file-overlap` (the pairs the planner cannot serialize — a unit in flight beside another, or beside batch 1 — whose files intersect) · `stale-claim` (a claim that no longer stands, keyed) · `blind-spot` (a batch with two or more issues that declare no surface — it runs serially) |
 | `summary` | the totals: `open_issues`, `batched`, `blocked`, `launched`, `findings`, `batches`, `label_blocked` |
 
 ## The standing constraints
@@ -106,12 +110,17 @@ addition bumps the version, which is the rule its first landing missed. Issue
 4. **In flight is evidence** (rule 5's `launched[]`): a merged or parked unit
    doc is not an in-flight unit, and the unit occupies every surface it declares.
 5. **A hold label wins** over every other status (`label_blocked[]`).
-6. **Parallel means no shared file.** Two issues the plan presents as running
-   together that rewrite one file are a `file-overlap` finding. Claims are the
-   paths the body declares plus the ones the branch rewrites; a directory or a
-   glob claims nothing. A batched issue with no branch contributes only what it
-   declares — an overlap on a file nobody declared is invisible, a declared
-   limit, not a guess.
+6. **Parallel means no shared file — so the plan serializes the pair.** Two
+   issues of one batch whose file claims intersect never stay on different lanes
+   of that batch: the higher-numbered member waits one batch, its `reason.kind`
+   becomes `file-overlap` and its `detail` names the partner and the shared
+   paths, and the assignment is re-derived so a dependent of the moved issue
+   follows it. A `file-overlap` finding survives only for the pair the planner
+   cannot serialize — a unit already in flight beside another — because work
+   that is running cannot be moved. Claims are the paths the body declares plus
+   the ones the branch rewrites; a directory or a glob claims nothing. A batched
+   issue with no branch contributes only what it declares — an overlap on a file
+   nobody declared is invisible, a declared limit, not a guess.
 7. **Silence about a surface is a bug** (issue #574): the row is
    `surface-unknown-issue-<n>`; two or more in one batch are a `blind-spot`, and
    that batch never reads as verified.

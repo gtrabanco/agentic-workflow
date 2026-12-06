@@ -35,8 +35,22 @@ export const BATCH_PLAN_SCHEMA = "batch-plan@4";
  */
 export const BATCH_PLAN_VERSION = 4;
 
-/** The closed reason-kind set — why an issue sits where it sits (S4). */
-export const BATCH_REASON_KINDS = ["satisfied-inputs", "surface-conflict", "soft-ordered", "untriaged", "soft-deps-open"] as const;
+/**
+ * The closed reason-kind set — why an issue sits where it sits (S4).
+ *
+ * `file-overlap` is issue #854's: the planner serializes a cross-lane pair whose
+ * file claims intersect, so one member waits a batch and its row says why
+ * instead of claiming the inputs were satisfied. Vocabulary only — no field, so
+ * the version stays where it is.
+ */
+export const BATCH_REASON_KINDS = [
+  "satisfied-inputs",
+  "surface-conflict",
+  "soft-ordered",
+  "untriaged",
+  "soft-deps-open",
+  "file-overlap",
+] as const;
 export type BatchReasonKind = (typeof BATCH_REASON_KINDS)[number];
 
 /**
@@ -46,8 +60,11 @@ export type BatchReasonKind = (typeof BATCH_REASON_KINDS)[number];
  * batch on different lanes whose branches rewrite the same file cannot be
  * merged without conflict, and a persisted claim whose evidence lapsed (or that
  * carries a pre-v3 bare-number key) is a work-graph fact the plan reports
- * instead of honoring. Both extend the vocabulary only — no field is added, so
- * the version stays put (the core-closed rule above bumps it for a field).
+ * instead of honoring. Issue #854 then made the planner serialize that batched
+ * pair — one member waits a batch — so the code now names only the pair it
+ * cannot move, a unit already in flight. Both extend the vocabulary only — no
+ * field is added, so the version stays put (the core-closed rule above bumps it
+ * for a field).
  *
  * `blind-spot` is issue #574's: a batch whose issues declare no surface at all
  * cannot be shown to be parallel-safe, so the plan names the batch and every
