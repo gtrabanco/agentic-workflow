@@ -40,6 +40,7 @@ This is the versioned, in-repo copy.
 | [RETENTION.md](RETENTION.md) | Document retention: the settled third unit-doc carrier, the eligibility predicate and its two merge proofs, the `doc archive`/`doc restore` write path with its byte-bound archive manifest, the trim ceremony declaration, the detection surfaces, and the reader contract a settle must not break |
 | [LOADING.md](LOADING.md) | The loading ladder: which tier a document belongs to (always, one-hop, rarely), the balance rule behind tier 0, the stable-first/volatile-last ordering a prefix cache punishes when ignored, and the measurement method |
 | [WORKTREES.md](WORKTREES.md) | Creating, naming, recovering and removing a worktree: where a worktree may live, the branch and worktree naming tables, the six ordered steps, the common failure modes, and the removal order |
+| [PI_DELTA.md](PI_DELTA.md) | Project-only: verifying a Pi host-version delta — the six stages (changelog read → adopt/dismiss/route table → two-leg `tsc --noEmit` → baseline replace → event-matrix citation re-pin → NaN catalog facts), the `external-verify.md` evidence carrier, the four checks and what each refuses, and the traps a peer-installed host sets |
 
 ## Data
 
