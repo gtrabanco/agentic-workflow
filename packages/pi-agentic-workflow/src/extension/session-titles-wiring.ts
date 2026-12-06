@@ -66,8 +66,8 @@ function writeName(host: SessionTitlesHost, name: string): void {
  * Register the title wiring on one session. Returns silently when the host
  * carries no display-name API, so the extension loads on an older peer.
  */
-export function registerSessionTitles(host: SessionTitlesHost): void {
-  if (typeof host.setSessionName !== "function" || typeof host.getSessionName !== "function") return;
+export function registerSessionTitles(pi: SessionTitlesHost): void {
+  if (typeof pi.setSessionName !== "function" || typeof pi.getSessionName !== "function") return;
 
   /** The last title this wiring composed — what a repair falls back to. */
   let desired: string | undefined;
@@ -76,17 +76,17 @@ export function registerSessionTitles(host: SessionTitlesHost): void {
   let state: SessionTitleState = {};
 
   const apply = (title: string): void => {
-    if (currentName(host) === title) {
+    if (currentName(pi) === title) {
       owned = true;
       return;
     }
-    writeName(host, title);
+    writeName(pi, title);
     owned = true;
   };
 
-  host.on("session_start", () => {
+  pi.on("session_start", () => {
     try {
-      const name = currentName(host);
+      const name = currentName(pi);
       if (name === undefined) return;
       const restored = parseSessionTitle(name);
       if (restored !== null) {
@@ -104,7 +104,7 @@ export function registerSessionTitles(host: SessionTitlesHost): void {
     }
   });
 
-  host.on("before_agent_start", (event) => {
+  pi.on("before_agent_start", (event) => {
     try {
       const payload = event as { messageType?: unknown; prompt?: unknown } | undefined;
       if (payload?.messageType !== "user") return;
@@ -113,7 +113,7 @@ export function registerSessionTitles(host: SessionTitlesHost): void {
       const composed = titleForInvocation(invocation, state);
       state = composed.state;
       desired = composed.title;
-      const name = currentName(host);
+      const name = currentName(pi);
       // A name this wiring did not write belongs to whoever wrote it.
       if (!owned && name !== undefined && !isSkillBlockTitle(name)) return;
       apply(composed.title);
@@ -122,7 +122,7 @@ export function registerSessionTitles(host: SessionTitlesHost): void {
     }
   });
 
-  host.on("session_info_changed", (event) => {
+  pi.on("session_info_changed", (event) => {
     try {
       const name = (event as { name?: unknown } | undefined)?.name;
       if (!isSkillBlockTitle(name)) return;
