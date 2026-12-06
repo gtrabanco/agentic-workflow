@@ -312,7 +312,8 @@ publishes, and the default each one resolves to.
     "default": "ask",
     "gitIdentity": { "mode": "ask" },
     "toolChoice": { "mode": "ask" },
-    "receipt": { "mode": "ask" }
+    "receipt": { "mode": "ask" },
+    "planLedger": { "mode": "ask" }
   },
 
   // gitIdentity — Approved commit identity and the agent config-write guard.

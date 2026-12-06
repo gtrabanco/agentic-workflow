@@ -588,7 +588,7 @@ export const BASE_CONFIG_SECTIONS: readonly ConfigSectionSpec[] = [
     file: BASE_CONFIG_STEM,
     path: ["guard"],
     description:
-      "Guard dispositions — allow, deny or ask — as one global default plus one override per guard (gitIdentity, toolChoice, receipt). A refused value falls back to the shipped ask.",
+      "Guard dispositions — allow, deny or ask — as one global default plus one override per guard (gitIdentity, toolChoice, receipt, planLedger). A refused value falls back to the shipped ask.",
     schema: GUARD_SECTION_SCHEMA,
     defaults: { default: "ask" },
   },
