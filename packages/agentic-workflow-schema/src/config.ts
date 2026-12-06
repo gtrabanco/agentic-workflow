@@ -15,6 +15,7 @@
 
 import { CONTENT_AUTHOR_ASSOCIATIONS } from "./content-guard.js";
 import { DOC_RETENTION_DEFAULTS, DOC_RETENTION_MODES, DOC_RETENTION_SCHEMA } from "./doc-retention.js";
+import { TELEMETRY_DISABLEABLE_FIELDS } from "./telemetry.js";
 
 export type ConfigCategory = "feature" | "pi";
 
@@ -564,23 +565,58 @@ export const BASE_CONFIG_SECTIONS: readonly ConfigSectionSpec[] = [
     category: "feature",
     file: BASE_CONFIG_STEM,
     path: ["telemetry"],
-    description: "Per-unit cost measurement. On by default — the sample stays local and anonymized (no prompt text, no model output, no diff, no file content); false opts a project out.",
+    description:
+      "Per-unit cost measurement. On by default — the sample stays local and anonymized (no prompt text, no model output, no diff, no file content); false opts a project out. `disabledStats` names collected params the operator opts out of (an absent value, never a zero), `writer` declares an external destination this machine spawns, and `autoReconstruct` fills an empty ledger from Pi's own transcripts once.",
     schema: {
       type: "object",
       additionalProperties: false,
       properties: {
         enabled: { type: "boolean", description: "Measure the per-unit cost sample locally; false opts the project out." },
         // #504 S3: the per-session JSONL destination, relative to the project
-        // root. One switch (`enabled`) and one path — a consent gate, a sampling
-        // rate or a remote destination is not a key this section carries.
+        // root.
         jsonFile: {
           type: "string",
           minLength: 1,
           description: "Per-session JSONL destination, relative to the project root.",
         },
+        // #855 S14: an individual param the operator opts out of, named from the
+        // published sample vocabulary. The value it would have carried is then
+        // `null` in every destination — absent, never a zero that reads as
+        // measured. The sample's three identity keys (unit, observed, source)
+        // are not stats and are refused here.
+        disabledStats: {
+          type: "array",
+          description: "Collected params to leave absent: a published sample stat name; the identity keys are not stats.",
+          items: { type: "string", enum: [...TELEMETRY_DISABLEABLE_FIELDS] },
+        },
+        // #855 S14: the operator's own egress. Additive beside the ledger and
+        // the JSONL, off unless declared, and spawned without a shell.
+        writer: {
+          anyOf: [
+            { type: "null" },
+            {
+              type: "object",
+              additionalProperties: false,
+              required: ["command"],
+              properties: {
+                command: { type: "string", minLength: 1, description: "The program to spawn; no shell is involved." },
+                args: {
+                  type: "array",
+                  items: { type: "string" },
+                  description: "The program's arguments, passed verbatim.",
+                },
+              },
+            },
+          ],
+        },
+        // #855 S11: reconstruct from Pi's transcripts when the ledger is empty.
+        autoReconstruct: {
+          type: "boolean",
+          description: "Fill an empty ledger from Pi's own transcripts once, at session start.",
+        },
       },
     },
-    defaults: { enabled: true, jsonFile: ".pi/.telemetry/sessions.jsonl" },
+    defaults: { enabled: true, jsonFile: ".pi/.telemetry/sessions.jsonl", disabledStats: [], writer: null, autoReconstruct: true },
   },
   {
     key: "guard",

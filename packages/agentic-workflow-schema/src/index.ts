@@ -4576,13 +4576,17 @@ export type {
   MachineRegionVerdict,
 } from "./machine-region-retirement.js";
 
-// ── The session sample's vocabulary (issue #504, unit 494) ──────────────────
+// ── The session sample's vocabulary (issue #504, unit 494; widened by #855) ──
 // One home for what a telemetry sample is: the phase labels a command may name,
-// the field list the `tier-cost@2` ledger declares and the JSON Schema derived
-// from it. The accumulator in `@gtrabanco/pi-agentic-workflow` measures; these
-// constants are the shape it measures into.
+// the field list the current `tier-cost@N` ledger declares, the nullable and
+// disable-able sets, and the JSON Schema derived from them. The accumulator in
+// `@gtrabanco/pi-agentic-workflow` measures; these constants are the shape it
+// measures into.
 export {
   PHASE_LABELS,
+  TELEMETRY_DISABLEABLE_FIELDS,
+  TELEMETRY_INSTANT_PATTERN,
+  TELEMETRY_NULLABLE_FIELDS,
   TELEMETRY_SAMPLE_FIELDS,
   TELEMETRY_TOKEN_FIELDS,
   telemetrySampleJsonSchema,

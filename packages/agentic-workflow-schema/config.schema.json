@@ -91,6 +91,71 @@
           "type": "string",
           "minLength": 1,
           "description": "Per-session JSONL destination, relative to the project root."
+        },
+        "disabledStats": {
+          "type": "array",
+          "description": "Collected params to leave absent: a published sample stat name; the identity keys are not stats.",
+          "items": {
+            "type": "string",
+            "enum": [
+              "phase",
+              "version",
+              "model",
+              "changed_paths",
+              "tokens",
+              "turns",
+              "input_tokens",
+              "output_tokens",
+              "cache_read_tokens",
+              "cache_write_tokens",
+              "reasoning_tokens",
+              "model_ms",
+              "tool_ms",
+              "provider",
+              "pr",
+              "issue",
+              "title",
+              "started_at",
+              "ended_at",
+              "duration_ms",
+              "subcommands",
+              "skills",
+              "tools",
+              "mcps"
+            ]
+          }
+        },
+        "writer": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "command"
+              ],
+              "properties": {
+                "command": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The program to spawn; no shell is involved."
+                },
+                "args": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "The program's arguments, passed verbatim."
+                }
+              }
+            }
+          ]
+        },
+        "autoReconstruct": {
+          "type": "boolean",
+          "description": "Fill an empty ledger from Pi's own transcripts once, at session start."
         }
       }
     },

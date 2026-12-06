@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "telemetry-sample@1",
+  "$id": "telemetry-sample@2",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -19,7 +19,18 @@
     "model_ms",
     "tool_ms",
     "observed",
-    "source"
+    "source",
+    "provider",
+    "pr",
+    "issue",
+    "title",
+    "started_at",
+    "ended_at",
+    "duration_ms",
+    "subcommands",
+    "skills",
+    "tools",
+    "mcps"
   ],
   "properties": {
     "unit": {
@@ -89,6 +100,77 @@
     },
     "source": {
       "type": "string"
+    },
+    "provider": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "pr": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "issue": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "title": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "started_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    },
+    "ended_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    },
+    "duration_ms": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "subcommands": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "skills": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "tools": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "mcps": {
+      "type": [
+        "string",
+        "null"
+      ]
     }
   }
 }
