@@ -13,7 +13,7 @@
   "logSession": {
     // logSession.enabled — Append the mechanical entry to docs/LOGS.md.
     // type: boolean · shipped default: false
-    "enabled": false,
+    "enabled": true,
     // logSession.publisher — The publisher command run at the session boundary; null means no publisher.
     // type: null|object · shipped default: null
     // logSession.publisher.command — The command and its arguments, run without a shell.
