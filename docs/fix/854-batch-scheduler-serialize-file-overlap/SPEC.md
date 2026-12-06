@@ -1,0 +1,278 @@
+---
+type: fix
+scope: small
+roadmap_summary: the batch planner serializes cross-lane file-overlap pairs instead of presenting them parallel — one member waits a batch with a `file-overlap` reason, and only an in-flight overlap stays a finding
+---
+
+# fix/854-batch-scheduler-serialize-file-overlap
+
+```text
+doc-provenance@1
+written_by: agentic-workflow@5.0.1
+schema: @gtrabanco/agentic-workflow-schema@5.0.1
+format: unit-doc@2
+grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+created_by: {"tool":"pi-web","model":{"name":"deepseek-v4-flash"},"reasoning_effort":"high"}
+```
+
+```text
+retention-declaration@1
+path | disposition
+TASKS.md | trimmable · legacy carrier
+PLAN.md | trimmable
+progress.md | trimmable · legacy carrier
+ACCEPTANCE.md | trimmable · legacy carrier
+testing.md | trimmable
+CHECKLIST.md | trimmable
+BRIEF.md | trimmable
+pr-body.md | trimmable
+external-verify.md | trimmable
+review-findings.md | trimmable
+planning-findings.md | trimmable
+SPEC.md | kept
+decisions.md | kept
+known-issues.md | kept
+planning-obligations.md | kept
+planning-evidence.md | kept
+architecture-notes.md | kept
+sources.md | kept
+research.md | kept
+```
+
+## Issue
+
+`#854` — tracked issue in the project's forge. The PR must close it via
+`Closes #854` in the body.
+
+## Specs
+
+**S1 — Serialize colliding pairs so the emitted plan carries no cross-lane overlap.**
+> ## Expected behaviour
+>
+> Two issues of the same batch whose file claims intersect must not be presented as running together: one is deferred to the next batch (or ordered inside the other's lane with a `reason.kind` naming the collision), so the emitted plan is collision-free per #449's condition. Findings remain for the cases the planner cannot serialize (e.g. overlap with an already-`launched` unit).
+
+**S2 — An in-flight overlap stays a finding.**
+> - Overlap with a `launched` (in-flight) unit stays a finding — the planner cannot serialize against work already running.
+
+**S3 — The standing constraint and the field inventory follow the fix; the report-only narration is deleted.**
+> - PLAN.md standing constraint 6 and the field inventory are updated in the same unit; the superseded report-only narration is deleted.
+
+**S4 — A red-first suite case pins that a cross-lane same-batch overlap pair never appears parallel.**
+> - Suite coverage: a new test pins that a cross-lane same-batch overlap pair never appears parallel in the emitted plan (red-first per IR4).
+
+**S5 — The deterministic gate is green.**
+> - `bun scripts/local-gate.mjs` green.
+
+**S6 — The reported defect's own condition: the emitted plan must satisfy it.**
+> A user who follows the plan and launches these issues in parallel gets 3 merge-conflicts. The scheduler should serialize colliding pairs (defer one to a later batch or order them inside one lane) instead of presenting them as parallel.
+>
+> This violates the original acceptance condition of #449, which required the planner to emit parallel-execution batches "with zero surface collisions" — collisions detected-and-reported do not satisfy "zero collisions".
+
+**S7 — The root cause names the code path the fix must change.**
+> `packages/agentic-workflow/src/batch-scheduler/index.mjs`: the #509 fix (S4) deliberately shipped detection without prevention. The planner computes file claims and cross-lane overlap pairs, emits the finding, and continues lane assignment untouched.
+
+## Acceptance criteria
+
+1. **AC-S1** — Given a batch whose two issues sit on different lanes and whose file claims intersect, the emitted plan never presents them in that batch together: one is in a later batch, and `plan.findings` carries no `file-overlap` row for the pair. Proved by the new `W4`/`W5` cases of `bun test scripts/batch-scheduler.test.mjs`.
+2. **AC-S2** — A `file-overlap` finding whose pair is an in-flight unit beside another unit (in flight or batch-1) is still emitted, unchanged. Proved by the untouched `W1` and `W3` cases of the same suite.
+3. **AC-S3** — `skills/batch-scheduler/references/PLAN.md` constraint 6 states serialization (not report-only) and the `issue.reason.kind` row lists the new `file-overlap` kind; no superseded sentence survives (`rg -n "reported, never re-ordered" skills/batch-scheduler/` → 0). Proved by `bun test scripts/normative-drift.test.mjs` exiting 0 and the `rg` receipt.
+4. **AC-S4** — The `W4` case fails against the unmodified planner (the red commit) and passes after it, pinning a cross-lane same-batch overlap pair out of the same batch's parallel set. Proved by the two recorded suite runs.
+5. **AC-S5** — `bun scripts/local-gate.mjs` exits 0.
+6. **AC-S6** — Nothing else about the plan changes: disjoint lanes stay parallel, same-lane pairs still serialize inside the lane, hard blockers still gate, soft deps still order, and the document stays `batch-plan@4`. Proved by the suite's pre-existing cases (unedited apart from the reason-kind pin) and the differential run against the base commit.
+7. **AC-S7** — The lane assignment remains the only place batch membership is decided; the serialization reads `fileClaims`, `model[].surfaces` and `unmetByIssue`/`inFlightByIssue` — no new source, no second parser. Proved by reading the diff of `buildBatchPlan`.
+
+## Impact
+
+- **The planner's batch assignment.** `buildBatchPlan` gains a floor map and a re-derivation loop: a deferral raises one issue's floor, and the layering plus both ordering fixpoints (hard blockers, soft deps) re-run, so a dependent of the deferred issue follows it instead of landing before it.
+- **`buildLanes`' signature.** It takes the deferral map through the options object it already carries (no new positional argument), so every caller is unchanged.
+- **The reason vocabulary.** `BATCH_REASON_KINDS` gains `file-overlap` — a vocabulary-only change (no field, so `batch-plan@4` stays), mirrored in `batch-plan.schema.json` and pinned by the schema suite.
+- **Every consumer that reads a plan:** `runner batch-scheduler`, the `batch-scheduler` skill's human summary, `workflow-status`'s batch signal (it does not read `reason.kind`), and the docs that narrate constraint 6. The `printHumanSummary` output is unchanged in shape; a deferred row's `reason.detail` gains the collision note.
+- **The issue's root-cause claim is verified, not assumed:** the planner computes `fileClaims` before batches, emits `file-overlap` from `parallelPairs` after lanes, and never feeds the pair back into `batchOf` (PE-002).
+
+## Surfaces
+
+- packages/agentic-workflow
+- packages/agentic-workflow-schema
+- scripts
+- skills/batch-scheduler
+- docs
+
+## Integration surfaces
+
+| Surface or consumer | Wiring this unit delivers | Status |
+|---------------------|--------------------------|--------|
+| `scripts/batch-scheduler.mjs` → `packages/agentic-workflow/src/batch-scheduler/index.mjs` | the CLI's `buildBatchPlan` import picks up the serialization with no signature change | `packages/agentic-workflow/src/batch-scheduler/index.mjs` (re-exported through `scripts/batch-scheduler.mjs`) |
+| `@gtrabanco/agentic-workflow-schema` `validateBatchPlan` | accepts the new `file-overlap` reason kind (validator + `batch-plan.schema.json` enum) | `packages/agentic-workflow-schema/src/batch-plan.ts`, `packages/agentic-workflow-schema/batch-plan.schema.json` |
+| `packages/pi-agentic-workflow` staged skills tree | the `batch-scheduler` skill's prose moves with the planner (staged at pack time, no committed mirror) | `skills/batch-scheduler/SKILL.md` |
+| the guide's `normative-surfaces@1` inventory | no new row: `batch-reason-kind-vocabulary` already declares `BATCH_REASON_KINDS`, and the inventory is drift-checked | `AGENTS.md` (read, not edited) |
+
+## Non-functional requirements
+
+| Requirement | Applies to | Status |
+|-------------|-----------|--------|
+| a11y | every surface | n/a — no user-facing rendering surface; the plan is a machine envelope plus a terminal summary |
+| security-by-default | the planner's input path | covered — the change reads only already-guarded issue text (`fileClaims` is computed before the change and unchanged); no new forge read, no new spawn |
+| error states | a plan the serializer cannot settle | covered — the residual pair stays a `file-overlap` finding, so the guard trip is reported, never silent |
+| observability | the reason row | covered — a deferred issue's `reason.kind` is `file-overlap` and its `detail` names the partner and the shared paths |
+| i18n-and-copy | committed artifacts | covered — English-only, per IR9 |
+
+The project charter's `Standing requirements` slot is `none`, so this table is answered from the unit's own request and the charter's API posture (fail-closed at every machine boundary).
+
+## Retirements
+
+The report-only reading of constraint 6 is retired with its replacement:
+`skills/batch-scheduler/references/PLAN.md` constraint 6 and
+`skills/batch-scheduler/SKILL.md`'s guardrail ("`file-overlap` means run them one
+at a time … reported, never re-ordered by this skill") state serialization
+instead.
+
+- `rg -c "reported, never re-ordered" skills/batch-scheduler/` → 0
+- `rg -c "the plan's batches stay as computed" skills/batch-scheduler/` → 0
+- `rg -c "never turned into a re-batch" skills/batch-scheduler/` → 0
+- the finding code `file-overlap` is **not** retired: it survives for the
+  in-flight overlap the planner cannot serialize (S2).
+
+## Non-goals
+
+- Not a new envelope field or a version bump: `batch-plan@4` stays, because the
+  only published-vocabulary movement is a reason kind (the #509 D6 precedent).
+- Not a re-plan of the in-flight overlap: a unit already running cannot be
+  deferred by a planner (S2).
+- Not a change to how file claims are derived: `extractFileClaims` and the
+  branch-diff union are read as they are.
+- Not a claim/completeness pass on the whole partition (a later batch is not
+  re-balanced against an earlier one beyond the two ordering fixpoints).
+- Not a `workflow-status` change: its batch signal reads `batches[]`, never
+  `reason.kind`.
+
+## Risk tier
+
+- **Tier** — `standard` · **Task Size** — understood / contained risk / resumable from diff
+- **Named high-risk item** — none — not a high-tier unit
+
+`bun packages/agentic-workflow/bin/agentic-workflow.mjs ceremony tier classify --paths packages/agentic-workflow/src/batch-scheduler/index.mjs packages/agentic-workflow-schema/src/batch-plan.ts packages/agentic-workflow-schema/batch-plan.schema.json scripts/batch-scheduler.test.mjs packages/agentic-workflow-schema/test/batch-plan.test.mjs` reports `standard` (`reason_kind: executable-change`); the cut-time `--base origin/main` run reports `passive` only because the branch carried journal fragments alone at cut, which is the empty-change fail-closed state and not a tier for this diff. Both runs are recorded in `## Log` (E1).
+
+## Future
+
+none
+
+## Future cost
+
+- Every future batch-assignment rule added to `buildBatchPlan` must go through the
+  same re-derivation loop (`assignBatches`): a rule that edits `batchOf` directly
+  after the floors are applied silently breaks the deferral invariants. The loop's
+  comment names this contract.
+- A reason kind added later must be mirrored in three places — the schema
+  vocabulary, `batch-plan.schema.json`, and the `PLAN.md` field row — because
+  nothing generates the JSON Schema from the TypeScript yet.
+
+## Applicable tests
+
+- `scripts/batch-scheduler.test.mjs` — the planner's suite; the new `W4`/`W5`
+  cases and the pre-existing `W1`/`W2`/`W3` compatibility proof.
+- `packages/agentic-workflow-schema/test/batch-plan.test.mjs` — the closed
+  reason-kind pin and the strict-Ajv vectors.
+
+## Known pre-existing issues
+
+- `#843` (fixes-row key capture group) is open. __does-not-affect__ this unit —
+  its roadmap row is written by `docs-generate.mjs` in the keyed shape.
+- `#509`'s report-only reading (decision S4) is what this unit supersedes; it is
+  a closed unit whose decision is narrowed by D1 here, not a defect in it.
+  __does-not-affect__ the suite: no #509 test edits.
+- A batched issue with no branch contributes only the files its body declares, so
+  an overlap on an undeclared file stays invisible. __affects__ this unit's
+  claims (it is the declared limit constraint 6 already states) and does not
+  widen its scope.
+
+## Tasks
+
+- P1 — Red first: add the collision cases to `scripts/batch-scheduler.test.mjs` — `W4` (two batched issues, different lanes, one shared declared file → one member is in a later batch and no `file-overlap` finding exists), `W5` (the deferred row's `reason.kind` is `file-overlap` naming the partner and the path, and a hard-blocked dependent of the deferred issue follows it), plus the compatibility assertion that disjoint lanes still run in one batch and a same-lane pair still serializes inside its lane — and observe the suite fail against the unmodified planner (validator: `bun test scripts/batch-scheduler.test.mjs` exits 1 with `W4`/`W5` in the failure)
+  (Implements: S1, S4, S6)
+  - Relevant files: scripts/batch-scheduler.test.mjs
+- P2 — Implement the serialization in `packages/agentic-workflow/src/batch-scheduler/index.mjs`: a `floors` map, the extracted `assignBatches()` (layering + hard-blocker and soft-dep fixpoints over gross batches), the collision pass that defers one member of every cross-lane same-batch overlapping pair to the next batch, the guard that leaves a residual pair as a finding, and the `file-overlap` reason row `buildLanes` emits from the deferral map (validator: `bun test scripts/batch-scheduler.test.mjs` exits 0)
+  (Implements: S1, S6, S7)
+  - Relevant files: packages/agentic-workflow/src/batch-scheduler/index.mjs
+- P3 — Publish the reason kind: `file-overlap` joins `BATCH_REASON_KINDS` in `packages/agentic-workflow-schema/src/batch-plan.ts` and the `reason.kind` enum of `packages/agentic-workflow-schema/batch-plan.schema.json`, with the schema suite's pin updated and the validator proved to admit it (validator: `cd packages/agentic-workflow-schema && bun run test` exits 0)
+  (Implements: S3)
+  - Relevant files: packages/agentic-workflow-schema/src/batch-plan.ts, packages/agentic-workflow-schema/batch-plan.schema.json, packages/agentic-workflow-schema/test/batch-plan.test.mjs
+- P4 — Documentation currency in the same change: constraint 6, the `issue.reason.kind` row and the `findings[]` `file-overlap` meaning in `skills/batch-scheduler/references/PLAN.md`, the guardrail sentence in `skills/batch-scheduler/SKILL.md`, the planner's row in `README.md`, the changeset, and this unit's roadmap row through the generator (validator: `bun test scripts/normative-drift.test.mjs` exits 0, `bun scripts/check-skill-context.mjs` exits 0 and `bun scripts/docs-generate.mjs --check` exits 0)
+  (Implements: S3)
+  - Relevant files: skills/batch-scheduler/references/PLAN.md, skills/batch-scheduler/SKILL.md, README.md, .changeset/, docs/ROADMAP.md
+- P5 — Verification: both suites on the running runtime, the differential run of the CLI against a base-commit copy, the `file-overlap` reproducer on the live tree (read-only), the derived test-impact set, and the whole local gate in the foreground (validator: `bun scripts/local-gate.mjs` exits 0)
+  (Implements: S1, S2, S3, S4, S5, S6, S7)
+
+### Planning evidence
+
+| id | authority-kind | claim | source | freshness | affected-decision-or-obligation |
+|---|---|---|---|---|---|
+| PE-001 | known | The planner computes `fileClaims` (declared tokens ∪ branch diff) *before* batches and emits `file-overlap` from `parallelPairs` *after* lanes, so the pair never feeds back into `batchOf` — the report-only behaviour the issue names as root cause | `packages/agentic-workflow/src/batch-scheduler/index.mjs:1095-1104` (claims), `:1360-1382` (findings), `:1541-1597` (`parallelPairs`) | current | O1, O7 |
+| PE-002 | known | `parallelPairs` already defines "presented parallel" as two rows of one batch on **different lanes**: a pair sharing a surface is excluded because one lane serializes it | `packages/agentic-workflow/src/batch-scheduler/index.mjs:1541-1597` | current | O1, O4 |
+| PE-003 | known | Batch membership is one map, `batchOf`, produced by a hard-blocker layering loop and then bumped by a soft-dep fixpoint; the document renumbers batches 1..N from it afterwards, so a deferral must land before `numbersByBatch` | `packages/agentic-workflow/src/batch-scheduler/index.mjs:1237-1296` | current | O2, O5 |
+| PE-004 | known | The reproducer of the issue reproduces on a scratch fixture: two triaged issues on disjoint lanes (`scripts` / `docs`) whose `## Where` declares the same `scripts/docs-generate.mjs` land in one batch on two lanes and the plan emits one `file-overlap` finding beside them | scratch fixture under `mktemp -d` + `buildBatchPlan`, run before the change (E2) | current | O1, O8 |
+| PE-005 | known | `BATCH_REASON_KINDS` is a closed vocabulary read by the validator and mirrored in `batch-plan.schema.json`; the precedent for adding a member without moving the version is #509's finding-code addition (schema comment, decision D6) | `packages/agentic-workflow-schema/src/batch-plan.ts:39,62-78,369-371`, `packages/agentic-workflow-schema/batch-plan.schema.json:63` | current | O3 |
+| PE-006 | unknown | Whether a deferral cascade can need more than one round — a pair deferred into a batch that already carries a colliding partner — is decided by construction, not sampled: the pass repeats until no batch carries a colliding pair, and each round raises one floor, so it terminates; the guard is the honest stop (owner: this unit; re-checked at review) | not sampled beyond the two-fixture cascade in `W5` | current | O5 |
+| PE-007 | known | The state file's claim keys are `(issue, lane)` pairs and the plan's `claimed` flag is read from `liveClaims`, neither of which a batch move touches, so no state migration is needed (the issue's rollback note says the same) | `packages/agentic-workflow/src/batch-scheduler/index.mjs:1319-1341`, `:1415-1420` | current | O6 |
+| PE-008 | known | The suite runs every case against a `mktemp` scratch root and an injected issue fixture, so the new cases need no live forge, no live tree and no mutable state | `scripts/batch-scheduler.test.mjs:46-52`; the whole file's `scratchRoot()` pattern | current | O8 |
+
+### Obligations
+
+| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
+|---|---|---|---|---|---|---|---|---|
+| O1 | S1, S6 (AC-S1) | a batch never presents two of its issues in parallel lanes when their file claims intersect: one member is in a later batch, and no `file-overlap` finding exists for the pair | P1 | P2 | `buildBatchPlan`'s collision pass in `packages/agentic-workflow/src/batch-scheduler/index.mjs` | `bun test scripts/batch-scheduler.test.mjs` exits 0, matching the case `W4` and `0 fail` | the suite's green run plus the red run's `W4` failure | planned |
+| O2 | S1, S7 (AC-S7) | the deferral re-derives the whole assignment: a hard-blocked dependent of the deferred issue lands after it, and a soft-dep dependent never lands before it | P1 | P2 | `assignBatches` (layering + both fixpoints) | `bun test scripts/batch-scheduler.test.mjs` exits 0, matching the case `W5`'s dependent assertion | the `W5` case's green run | planned |
+| O3 | S1, S3 (AC-S1, AC-S3) | a deferred issue's row names the cause: `reason.kind` is `file-overlap` and `reason.detail` names the partner and the shared path; the kind is admitted by the published vocabulary and the JSON Schema | P3 | P2, P3 | `buildLanes`' deferral note + `BATCH_REASON_KINDS` + `batch-plan.schema.json` | `bun test scripts/batch-scheduler.test.mjs` exits 0 (the `W5` reason assertion) and `cd packages/agentic-workflow-schema && bun run test` exits 0 | both suites' green runs | planned |
+| O4 | S2 (AC-S2) | an overlap the planner cannot serialize — an in-flight unit beside another unit, or beside a batch-1 lane — is still emitted as one `file-overlap` finding, with both numbers and the shared path | P1 | P1, P2 | the untouched `parallelPairs` leg | `bun test scripts/batch-scheduler.test.mjs` exits 0 with `W1` and `W3` passing unedited | the two cases' green run | planned |
+| O5 | S1 (AC-S6) | the pass terminates: each round raises one issue's floor by at least one batch, a residual pair the guard cannot settle stays a `file-overlap` finding instead of being dropped, and no issue is ever lost from the plan | P1 | P1, P2 | the guard in the collision pass | `bun test scripts/batch-scheduler.test.mjs` exits 0 (a case asserting `summary.batched` equals the launchable count across the cascade) | the suite's green run | planned |
+| O6 | S1 (AC-S6) | nothing else moves: disjoint lanes still share one batch, a same-lane pair still serializes inside its lane, hard blockers still gate, soft deps still order, the document stays `batch-plan@4`, and the state file's claim keys are unchanged | P1 | P1, P2 | the pre-existing suite cases, unedited | `bun test scripts/batch-scheduler.test.mjs` exits 0 with `0 fail` and `cd packages/agentic-workflow-schema && bun run test` exits 0 | both suites' green runs plus the differential CLI receipt | planned |
+| O7 | S3 (AC-S3) | every surface that narrated the report-only reading states serialization instead, and the superseded sentences are gone — within the context budgets | P4 | P4 | `skills/batch-scheduler/references/PLAN.md`, `skills/batch-scheduler/SKILL.md`, `README.md` | `bun test scripts/normative-drift.test.mjs` exits 0 and `bun scripts/check-skill-context.mjs` exits 0; `rg -c "reported, never re-ordered" skills/batch-scheduler/` prints 0 | the three commands' output | planned |
+| O8 | S4 (AC-S4) | the pin is red first: the new cases fail against the unmodified planner and pass after it, and every case runs on a scratch root | P1 | P1 | `scripts/batch-scheduler.test.mjs` | `bun test scripts/batch-scheduler.test.mjs` exits 1 before the implementation and exits 0 after | both runs recorded as `E` lines with their counts | planned |
+| O9 | S5 (AC-S5) | the deterministic gate passes on the landed change | P5 | P5 | this unit | `bun scripts/local-gate.mjs` exits 0 | the gate's own receipt line | planned |
+
+## Findings
+
+| id | S# / file:line | axis | severity | impact | class | route |
+|---|---|---|---|---|---|---|
+
+## Log
+
+- **L1** — 2026-12-05, the issue, verbatim:
+  ```
+  ## What's broken
+
+  The batch-scheduler detects cross-lane file-overlap collisions but only reports them as findings — it does not serialize the colliding pairs. The live plan (source revision of 2026-12-04) presents #825, #831, #832 and #833 as parallel batch-1 lanes with 3 pairs that share real files and would produce merge-conflicts if launched together.
+
+  This violates the original acceptance condition of #449, which required the planner to emit parallel-execution batches "with zero surface collisions" — collisions detected-and-reported do not satisfy "zero collisions".
+
+  Expected behaviour: two issues of the same batch whose file claims intersect must not be presented as running together: one is deferred to the next batch (or ordered inside the other's lane with a `reason.kind` naming the collision). Overlap with a `launched` (in-flight) unit stays a finding.
+  ```
+
+## Next
+
+P1 — the red cases in `scripts/batch-scheduler.test.mjs`.
+
+## References
+
+- Issue #854; the acceptance condition it cites, #449; the report-only decision it narrows, #509 (S4, D6); the surface-detection field, #621.
+- `skills/batch-scheduler/references/PLAN.md` — the plan grammar this unit edits.
+
+## Branch
+
+`fix/854-batch-scheduler-file-overlap-collision`
+
+## Depends on
+
+none
+
+## Regression scope
+
+| Scenario | Verifies |
+|---|---|
+| two batched issues on disjoint lanes, disjoint files — one batch, two lanes | `W2`, `S4`, the differential CLI run |
+| two batched issues on one lane — serialized inside the lane, no finding | `W2`'s same-lane arm |
+| an in-flight unit beside a batch-1 lane whose files intersect — still one finding | `W3` |
+| two in-flight units whose files intersect — still one finding | `W1` |
+| an open native `blocked-by` still gates to a later batch, named in `blocked[]` | `S5`'s cases |
+| a soft dep still orders without gating | the suite's soft-dep cases |
+| the document is still `batch-plan@4` with the closed core | `S2`'s envelope case, the schema suite |
+| a claim persisted under `(issue, lane)` is still honored and still expires | the `C*` cases |
