@@ -51,6 +51,9 @@ function wiring(overrides = {}) {
     ...("changedPaths" in overrides ? { changedPaths: overrides.changedPaths } : {}),
     ...("sinks" in overrides ? { sinks: overrides.sinks } : {}),
     ...("onDegraded" in overrides ? { onDegraded: overrides.onDegraded } : {}),
+    ...("identity" in overrides ? { identity: overrides.identity } : {}),
+    ...("disabled" in overrides ? { disabled: overrides.disabled } : {}),
+    ...("autoReconstruct" in overrides ? { autoReconstruct: overrides.autoReconstruct } : {}),
     sessionStartSha: overrides.sessionStartSha ?? (() => "abc123"),
     sessionId: overrides.sessionId,
     now: clock,
@@ -449,4 +452,99 @@ test("off reports nothing at all — the switch is absence, not a silenced liste
 
   assert.deepEqual(reports, [], "an off switch reports nothing: there is no sample to lose");
   assert.deepEqual(registered(), [], "and registers no listener that could report later");
+});
+
+// ── #855: the widened session ─────────────────────────────────────────────
+
+/** A clock the test owns, so the session's window is exact. */
+function mutableClock(start = 1_000) {
+  let value = start;
+  return { now: () => value, set: (next) => { value = next; } };
+}
+
+test("the window runs from session_start to the run boundary, beside the model time", () => {
+  const clock = mutableClock(1_000);
+  const { instance, written } = wiring({ clock: clock.now });
+  const { pi, fire } = fakePi();
+  instance.register(pi);
+  fire("session_start", {}, { sessionManager: { getSessionId: () => "sess-window" } });
+  instance.noteCommand("execute-phase", ["383-measured-acceptance"]);
+  fire("turn_start", { timestamp: 1_000 });
+  fire("turn_end", { message: { usage: { totalTokens: 10 } } });
+  clock.set(61_000);
+  fire("agent_settled");
+  assert.equal(written.length, 1);
+  assert.equal(written[0].started_at, new Date(1_000).toISOString());
+  assert.equal(written[0].ended_at, new Date(61_000).toISOString());
+  assert.equal(written[0].duration_ms, 60_000);
+  assert.equal(written[0].model_ms, 0, "the model time keeps its own measure");
+});
+
+test("the corpus records the command, the skill it belongs to and the tool that ran", () => {
+  const { instance, written } = wiring();
+  const { pi, fire } = fakePi();
+  instance.register(pi);
+  fire("session_start", {}, {});
+  instance.noteCommand("execute-phase", ["383-measured-acceptance"]);
+  instance.noteCommand("advance", []);
+  fire("turn_start", { timestamp: 1_000 });
+  fire("turn_end", { message: { usage: { totalTokens: 10 }, provider: "nan" } });
+  fire("tool_execution_end", { toolName: "bash", durationMs: 5 });
+  fire("tool_execution_end", { toolName: "mcp__serena__find_symbol", durationMs: 5 });
+  fire("agent_settled");
+  const [sample] = written;
+  assert.equal(sample.subcommands, "advance,execute-phase", "both dispatched commands are recorded, sorted");
+  assert.equal(sample.skills, "execute-phase", "the label that is not a native command is the skill");
+  assert.equal(sample.tools, "bash,mcp__serena__find_symbol");
+  assert.equal(sample.mcps, "serena");
+  assert.equal(sample.provider, "nan");
+});
+
+test("the identity is read when the sample is written, for the unit the session is on", () => {
+  let identity = { pr: 856, issue: 855, title: "the widened telemetry" };
+  const { instance, written } = wiring({ identity: () => identity });
+  const { pi, fire } = fakePi();
+  instance.register(pi);
+  fire("session_start", {}, {});
+  instance.noteCommand("execute-phase", ["855-telemetry-analytics"]);
+  fire("turn_start", { timestamp: 1_000 });
+  fire("turn_end", { message: { usage: { totalTokens: 10 } } });
+  identity = { pr: null, issue: 855, title: "renamed mid-session" };
+  fire("agent_settled");
+  assert.equal(written[0].pr, null);
+  assert.equal(written[0].title, "renamed mid-session");
+});
+
+test("the disabled stats reach the sample the sink receives", () => {
+  const { instance, written } = wiring({ disabled: ["tokens", "tools"] });
+  const { pi, fire } = fakePi();
+  instance.register(pi);
+  fire("session_start", {}, {});
+  instance.noteCommand("execute-phase", ["383-measured-acceptance"]);
+  fire("turn_start", { timestamp: 1_000 });
+  fire("turn_end", { message: { usage: { totalTokens: 10 } } });
+  fire("tool_execution_end", { toolName: "bash", durationMs: 5 });
+  fire("agent_settled");
+  assert.equal(written[0].tokens, null);
+  assert.equal(written[0].tools, null);
+  assert.equal(written[0].turns, 1);
+});
+
+test("the auto-reconstruct runs once per instance and its failure is reported, never thrown", () => {
+  let runs = 0;
+  const reported = [];
+  const { instance } = wiring({
+    onDegraded: (message) => reported.push(message),
+    autoReconstruct: () => {
+      runs += 1;
+      throw new Error("the ledger is not a ledger");
+    },
+  });
+  const { pi, fire } = fakePi();
+  instance.register(pi);
+  fire("session_start", {}, {});
+  fire("session_start", {}, {});
+  assert.equal(runs, 1, "one instance fills at most once");
+  assert.equal(reported.length, 1, "the operator hears the failure once");
+  assert.match(reported[0], /telemetry/);
 });
