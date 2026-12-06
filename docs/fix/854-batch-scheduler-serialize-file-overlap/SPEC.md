@@ -12,7 +12,6 @@ written_by: agentic-workflow@5.0.1
 schema: @gtrabanco/agentic-workflow-schema@5.0.1
 format: unit-doc@2
 grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
-created_by: {"tool":"pi-web","model":{"name":"deepseek-v4-flash"},"reasoning_effort":"high"}
 ```
 
 ```text
@@ -184,6 +183,12 @@ none
   an overlap on an undeclared file stays invisible. __affects__ this unit's
   claims (it is the declared limit constraint 6 already states) and does not
   widen its scope.
+- The host that cut this doc stamped an optional `created_by` whose `model` record
+  carries no `version`, which `runner verify` refuses as `provenance-invalid`
+  (`malformed-created-by`). __affects__ the doc's stamp only: it is a host defect
+  (`deepseek-v4-flash` publishes no version to stamp) and it reproduces on
+  `docs/fix/818-corpus-delta-check-intermediate-states/SPEC.md`, so the value is
+  dropped here rather than carrying an invented version.
 
 ## Tasks
 
@@ -219,15 +224,15 @@ none
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| O1 | S1, S6 (AC-S1) | a batch never presents two of its issues in parallel lanes when their file claims intersect: one member is in a later batch, and no `file-overlap` finding exists for the pair | P1 | P2 | `buildBatchPlan`'s collision pass in `packages/agentic-workflow/src/batch-scheduler/index.mjs` | `bun test scripts/batch-scheduler.test.mjs` exits 0, matching the case `W4` and `0 fail` | the suite's green run plus the red run's `W4` failure | planned |
-| O2 | S1, S7 (AC-S7) | the deferral re-derives the whole assignment: a hard-blocked dependent of the deferred issue lands after it, and a soft-dep dependent never lands before it | P1 | P2 | `assignBatches` (layering + both fixpoints) | `bun test scripts/batch-scheduler.test.mjs` exits 0, matching the case `W5`'s dependent assertion | the `W5` case's green run | planned |
-| O3 | S1, S3 (AC-S1, AC-S3) | a deferred issue's row names the cause: `reason.kind` is `file-overlap` and `reason.detail` names the partner and the shared path; the kind is admitted by the published vocabulary and the JSON Schema | P3 | P2, P3 | `buildLanes`' deferral note + `BATCH_REASON_KINDS` + `batch-plan.schema.json` | `bun test scripts/batch-scheduler.test.mjs` exits 0 (the `W5` reason assertion) and `cd packages/agentic-workflow-schema && bun run test` exits 0 | both suites' green runs | planned |
-| O4 | S2 (AC-S2) | an overlap the planner cannot serialize — an in-flight unit beside another unit, or beside a batch-1 lane — is still emitted as one `file-overlap` finding, with both numbers and the shared path | P1 | P1, P2 | the untouched `parallelPairs` leg | `bun test scripts/batch-scheduler.test.mjs` exits 0 with `W1` and `W3` passing unedited | the two cases' green run | planned |
-| O5 | S1 (AC-S6) | the pass terminates: each round raises one issue's floor by at least one batch, a residual pair the guard cannot settle stays a `file-overlap` finding instead of being dropped, and no issue is ever lost from the plan | P1 | P1, P2 | the guard in the collision pass | `bun test scripts/batch-scheduler.test.mjs` exits 0 (a case asserting `summary.batched` equals the launchable count across the cascade) | the suite's green run | planned |
-| O6 | S1 (AC-S6) | nothing else moves: disjoint lanes still share one batch, a same-lane pair still serializes inside its lane, hard blockers still gate, soft deps still order, the document stays `batch-plan@4`, and the state file's claim keys are unchanged | P1 | P1, P2 | the pre-existing suite cases, unedited | `bun test scripts/batch-scheduler.test.mjs` exits 0 with `0 fail` and `cd packages/agentic-workflow-schema && bun run test` exits 0 | both suites' green runs plus the differential CLI receipt | planned |
-| O7 | S3 (AC-S3) | every surface that narrated the report-only reading states serialization instead, and the superseded sentences are gone — within the context budgets | P4 | P4 | `skills/batch-scheduler/references/PLAN.md`, `skills/batch-scheduler/SKILL.md`, `README.md` | `bun test scripts/normative-drift.test.mjs` exits 0 and `bun scripts/check-skill-context.mjs` exits 0; `rg -c "reported, never re-ordered" skills/batch-scheduler/` prints 0 | the three commands' output | planned |
-| O8 | S4 (AC-S4) | the pin is red first: the new cases fail against the unmodified planner and pass after it, and every case runs on a scratch root | P1 | P1 | `scripts/batch-scheduler.test.mjs` | `bun test scripts/batch-scheduler.test.mjs` exits 1 before the implementation and exits 0 after | both runs recorded as `E` lines with their counts | planned |
-| O9 | S5 (AC-S5) | the deterministic gate passes on the landed change | P5 | P5 | this unit | `bun scripts/local-gate.mjs` exits 0 | the gate's own receipt line | planned |
+| O1 | S1, S6 (AC-S1) | a batch never presents two of its issues in parallel lanes when their file claims intersect: one member is in a later batch, and no `file-overlap` finding exists for the pair | P1 | P2 | `buildBatchPlan`'s collision pass in `packages/agentic-workflow/src/batch-scheduler/index.mjs` | `bun test scripts/batch-scheduler.test.mjs` exits 0, matching the case `W4` and `0 fail` | the suite's green run plus the red run's `W4` failure | verified |
+| O2 | S1, S7 (AC-S7) | the deferral re-derives the whole assignment: a hard-blocked dependent of the deferred issue lands after it, and a soft-dep dependent never lands before it | P1 | P2 | `assignBatches` (layering + both fixpoints) | `bun test scripts/batch-scheduler.test.mjs` exits 0, matching the case `W5`'s dependent assertion | the `W5` case's green run | verified |
+| O3 | S1, S3 (AC-S1, AC-S3) | a deferred issue's row names the cause: `reason.kind` is `file-overlap` and `reason.detail` names the partner and the shared path; the kind is admitted by the published vocabulary and the JSON Schema | P3 | P2, P3 | `buildLanes`' deferral note + `BATCH_REASON_KINDS` + `batch-plan.schema.json` | `bun test scripts/batch-scheduler.test.mjs` exits 0 (the `W5` reason assertion) and `cd packages/agentic-workflow-schema && bun run test` exits 0 | both suites' green runs | verified |
+| O4 | S2 (AC-S2) | an overlap the planner cannot serialize — an in-flight unit beside another unit, or beside a batch-1 lane — is still emitted as one `file-overlap` finding, with both numbers and the shared path | P1 | P1, P2 | the untouched `parallelPairs` leg | `bun test scripts/batch-scheduler.test.mjs` exits 0 with `W1` and `W3` passing unedited | the two cases' green run | verified |
+| O5 | S1 (AC-S6) | the pass terminates: each round raises one issue's floor by at least one batch, a residual pair the guard cannot settle stays a `file-overlap` finding instead of being dropped, and no issue is ever lost from the plan | P1 | P1, P2 | the guard in the collision pass | `bun test scripts/batch-scheduler.test.mjs` exits 0 (a case asserting `summary.batched` equals the launchable count across the cascade) | the suite's green run | verified |
+| O6 | S1 (AC-S6) | nothing else moves: disjoint lanes still share one batch, a same-lane pair still serializes inside its lane, hard blockers still gate, soft deps still order, the document stays `batch-plan@4`, and the state file's claim keys are unchanged | P1 | P1, P2 | the pre-existing suite cases, unedited | `bun test scripts/batch-scheduler.test.mjs` exits 0 with `0 fail` and `cd packages/agentic-workflow-schema && bun run test` exits 0 | both suites' green runs plus the differential CLI receipt | verified |
+| O7 | S3 (AC-S3) | every surface that narrated the report-only reading states serialization instead, and the superseded sentences are gone — within the context budgets | P4 | P4 | `skills/batch-scheduler/references/PLAN.md`, `skills/batch-scheduler/SKILL.md`, `README.md` | `bun test scripts/normative-drift.test.mjs` exits 0 and `bun scripts/check-skill-context.mjs` exits 0; `rg -c "reported, never re-ordered" skills/batch-scheduler/` prints 0 | the three commands' output | verified |
+| O8 | S4 (AC-S4) | the pin is red first: the new cases fail against the unmodified planner and pass after it, and every case runs on a scratch root | P1 | P1 | `scripts/batch-scheduler.test.mjs` | `bun test scripts/batch-scheduler.test.mjs` exits 1 before the implementation and exits 0 after | both runs recorded as `E` lines with their counts | verified |
+| O9 | S5 (AC-S5) | the deterministic gate passes on the landed change | P5 | P5 | this unit | `bun scripts/local-gate.mjs` exits 0 | the gate's own receipt line | verified |
 
 ## Findings
 
@@ -246,10 +251,28 @@ none
 
   Expected behaviour: two issues of the same batch whose file claims intersect must not be presented as running together: one is deferred to the next batch (or ordered inside the other's lane with a `reason.kind` naming the collision). Overlap with a `launched` (in-flight) unit stays a finding.
   ```
+- **D1** — 2026-12-06, the planner serializes a same-batch cross-lane colliding pair instead of reporting it beside a parallel presentation, and the `file-overlap` finding survives only for the pair no planner can move (a unit already in flight beside another). Authority: this issue's S1/S2/S6 — #449's condition is a collision-free plan, so #509's report-only reading (its decision S4) is narrowed, not kept.
+- **D2** — 2026-12-06, the **higher-numbered** member of a colliding pair is the one that waits a batch, so a newly filed issue never displaces a row an earlier plan already published; `packages/agentic-workflow/src/batch-scheduler/index.mjs` cites this line as `(decision D2)`.
+- **D3** — 2026-12-06, batch membership is re-derived through `assignBatches()` — hard-blocker layering, then both ordering fixpoints over a `floors` map — instead of nudging `batchOf` in place, so a dependent of a deferred issue follows it; a future assignment rule belongs in that loop (AC-S7).
+- **P1** — 2026-12-06 00:01, the unit doc and its frozen planning ledgers cut before any line of code · b8c6c47ad.
+- **P2** — 2026-12-06 00:01, the red cases landed alone in `scripts/batch-scheduler.test.mjs` (`W4`, `W5`, `W6` and their three helpers) · 08a97f738.
+- **E1** — 2026-12-06, the same tree re-observed in a `mktemp -d` worktree at 08a97f738 · `bun test scripts/batch-scheduler.test.mjs` · exit 1 · 106 pass, 3 fail — `W4`/`W5`/`W6` red (actual 1, expected 2: the later member is still in batch 1), the other 106 green.
+- **P3** — 2026-12-06 00:01, the serialization, the `file-overlap` reason kind and the documentation moved in one commit · b1f522c07.
+- **E2** — 2026-12-06, `bun test scripts/batch-scheduler.test.mjs` · exit 0 · 109 pass, 0 fail.
+- **E3** — 2026-12-06, `cd packages/agentic-workflow-schema && bun run test` · exit 0 · 984 pass, 0 fail across 58 files.
+- **E4** — 2026-12-06, the issue's reproducer as a differential (`mktemp -d` fixture: #10 `scripts` and #11 `docs` both claiming `docs/workflow/GATE_INVENTORY.md`, #13 disjoint) · `bun scripts/batch-scheduler.mjs --root <fixture> --issues-file <fixture>/issues.json --no-state --json-only` from the merge-base tree vs this one · exit 0 both · only the intended delta — #11 moves to batch 2 with `reason.kind: file-overlap`, the `[10,11]` finding disappears, `summary.batches` 1→2 and `summary.findings` 1→0, while `batched`, `blocked`, `launched`, `new_issues`, the lanes and stderr are byte-identical.
+- **E5** — 2026-12-06, the live plan, read-only (`--no-state`) at the base tree vs this one · exit 0 both · findings 8→4 and `file-overlap` 6→1: the three pairs the issue reports as parallel (`#825/#833`, `#831/#832`, `#831/#833`) are serialized — #832 and #833 wait batch 2, #832's reason names `#831` and `docs/workflow/SKILL_AUTHORING.md` — and the one surviving `file-overlap` is `[840, 854]` with #854 in flight, which is S2's case.
+- **E6** — 2026-12-06, `bun test scripts/normative-drift.test.mjs` · exit 0 · 24 pass, 0 fail.
+- **E7** — 2026-12-06, `bun scripts/check-skill-context.mjs` · exit 0 · `PASS context budgets: 33 skills`.
+- **E8** — 2026-12-06, `bun scripts/docs-generate.mjs --check` · exit 0 · `Files: 3 checked · 0 missing · 0 stale · 0 orphaned`, `Roadmap: docs/ROADMAP.md — unchanged`, `verdict: PASS`.
+- **E9** — 2026-12-06, the retirement receipts · exit 1 (no match, which is the expected zero) · `rg -c` for `reported, never re-ordered`, `the plan's batches stay as computed` and `never turned into a re-batch` under `skills/batch-scheduler/` printed nothing — 0 matches each.
+- **E10** — 2026-12-06, `bun scripts/test-impact.mjs --base <merge-base>` · exit 0 · `verdict: targeted`, 3 suites — `scripts/batch-scheduler.test.mjs`, `packages/agentic-workflow-schema/test/batch-plan.test.mjs`, and `scripts/content-guard-discipline.test.mjs`, the third green at 9 pass, 0 fail.
+- **G1** — 2026-12-06 15:15, HEAD e5b2ff632274672231a586818e05d227088a03a7 · `bun scripts/local-gate.mjs` · exit 0 · `local-gate: PASS — 21 step(s) in 487s`. Run with the container's ambient `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_{BASE_URL,API_KEY,MODEL,MAX_REQUEST_CHARS}` unset: they are set on this host, and with them the crate's doc-index suites assert `unavailable-embeddings-not-configured` while the code answers `not-indexed` — the same 9 failures reproduce on the base tree, so the cause is ambient and pre-existing, never this unit's. The close-out commit after it touches this doc only; the doc-class steps re-run at that head and the pre-push hook re-gates the pushed one, which is the identical-head rule `gate-ran@1` states.
+- **P5** — 2026-12-06 15:16, close-out: O1–O9 flipped to `verified` against the receipts above, the journal fragment written through `journal write`, and the optional `created_by` value dropped from the provenance stamp because the host wrote it with a model record carrying no `model.version` (the schema requires one whenever the line is present) — a host defect, the same line on `docs/fix/818-corpus-delta-check-intermediate-states/SPEC.md`.
 
 ## Next
 
-P1 — the red cases in `scripts/batch-scheduler.test.mjs`.
+External verification: the diff is ready for the owner's review — four commits (`b8c6c47ad` ledgers, `08a97f738` red, `b1f522c07` implementation, the close-out), `G1` green, O1–O9 `verified`. Nothing here self-approves: the owner is the external verifier, and the correction bounds are §9's.
 
 ## References
 
