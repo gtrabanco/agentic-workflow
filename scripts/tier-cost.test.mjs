@@ -26,14 +26,18 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { tempRoot } from "./temp-root.mjs";
+import { TELEMETRY_SAMPLE_FIELDS } from "../packages/agentic-workflow-schema/dist/index.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CLI = path.join(ROOT, "scripts/tier-cost.mjs");
 
 const {
   COLUMNS,
+  V2_COLUMNS,
   LEGACY_COLUMNS,
   COLUMNS_BY_CONTRACT,
+  TIER_COST_V2_CONTRACT_ID,
+  TIER_COST_V3_CONTRACT_ID,
   CEREMONY_STEPS,
   TIER_COST_CONTRACT_ID,
   TIER_COST_CONTRACT_IDS,
@@ -68,7 +72,9 @@ function ledger(rows, columns = COLUMNS, contract = TIER_COST_CONTRACT_ID) {
 /**
  * One sample row in the current grammar's published column order. Every cell is
  * a value the sample carries; the tier, the size tier and the ceremony counts
- * are resolved at read time and never stored.
+ * are resolved at read time and never stored. The `@3` tail is filled with the
+ * values an observable session carries, and a `null` in any of them is the
+ * absence the grammar allows (#855).
  */
 function row(
   unit,
@@ -88,12 +94,49 @@ function row(
     tool_ms = 60,
     observed = "2026-11-03",
     source = "pi:session=abc",
+    provider = "nan",
+    pr = 856,
+    issue = 855,
+    title = "telemetry analytics",
+    started_at = "2026-11-03T09:00:00Z",
+    ended_at = "2026-11-03T10:00:00Z",
+    duration_ms = 3_600_000,
+    subcommands = "execute-phase",
+    skills = "execute-phase",
+    tools = "bash,edit",
+    mcps = "serena",
   } = {},
 ) {
+  const cell = (value) => (value === null ? "null" : String(value));
   return [
     unit, phase, version, model, changed, tokens, turns,
     input, output, cacheRead, cacheWrite, reasoning, model_ms, tool_ms, observed, source,
-  ];
+    provider, pr, issue, title, started_at, ended_at, duration_ms, subcommands, skills, tools, mcps,
+  ].map(cell);
+}
+
+/** One `tier-cost@2` row: the sixteen cells that grammar published. */
+function v2Row(unit, overrides = {}) {
+  const cells = {
+    unit,
+    phase: "execute-phase",
+    version: "4.10.0",
+    model: "glm5.3-flash",
+    changed_paths: 4,
+    tokens: 1000,
+    turns: 3,
+    input_tokens: 600,
+    output_tokens: 300,
+    cache_read_tokens: 60,
+    cache_write_tokens: 20,
+    reasoning_tokens: 20,
+    model_ms: 900,
+    tool_ms: 60,
+    observed: "2026-11-03",
+    source: "pi:session=abc",
+    ...overrides,
+  };
+  return V2_COLUMNS.map((column) => (cells[column] === null ? "null" : String(cells[column])));
 }
 
 /** One `tier-cost@1` row: the eight cells the earlier grammar published. */
@@ -116,27 +159,35 @@ function passiveCarrier(id) {
   return `passive-record@1\nid | \`${id}\` | the passive unit's stable id\ntier | passive | the verdict as the classifier emitted it\npaths | docs/x.md | the readback's own scope\nreadback | every changed file read and classified | the structural readback\ngate | \`true\` · exit 0 | the deterministic gate that ran beside it\n`;
 }
 
-test("the instrument publishes both grammars and the exact column set of each", () => {
-  assert.equal(TIER_COST_CONTRACT_ID, "tier-cost@2", "the current grammar is the one this module publishes");
+test("the instrument publishes every grammar and the exact column set of each", () => {
+  assert.equal(TIER_COST_CONTRACT_ID, "tier-cost@3", "the current grammar is the one this module publishes");
   assert.equal(TIER_COST_LEGACY_CONTRACT_ID, "tier-cost@1", "the earlier grammar stays readable (S4: it coexists)");
-  assert.deepEqual([...TIER_COST_CONTRACT_IDS], ["tier-cost@1", "tier-cost@2"]);
-  assert.deepEqual(COLUMNS, [
+  assert.equal(TIER_COST_V2_CONTRACT_ID, "tier-cost@2", "the #504 generation stays readable and writable");
+  assert.equal(TIER_COST_V3_CONTRACT_ID, "tier-cost@3");
+  assert.deepEqual([...TIER_COST_CONTRACT_IDS], ["tier-cost@1", "tier-cost@2", "tier-cost@3"]);
+  assert.deepEqual([...COLUMNS], [...TELEMETRY_SAMPLE_FIELDS],
+    "the current grammar's row is the published sample, in order: what was measured, never the derived tier");
+  assert.deepEqual([...V2_COLUMNS], [
     "unit", "phase", "version", "model", "changed_paths", "tokens", "turns",
     "input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens", "reasoning_tokens",
     "model_ms", "tool_ms", "observed", "source",
-  ], "the row is what was measured: the tier, the size tier and the ceremony counts are derived at read time");
+  ], "the @2 sixteen keep their positions: a widening appends");
   assert.deepEqual(LEGACY_COLUMNS, [
     "unit", "changed_paths", "tokens", "turns", "model_ms", "tool_ms", "observed", "source",
   ], "the @1 eight are all still declared: the widening was additive at the row level");
-  assert.deepEqual(Object.keys(COLUMNS_BY_CONTRACT).sort(), ["tier-cost@1", "tier-cost@2"]);
+  assert.deepEqual(Object.keys(COLUMNS_BY_CONTRACT).sort(), ["tier-cost@1", "tier-cost@2", "tier-cost@3"]);
   assert.deepEqual(CEREMONY_STEPS, ["unit-doc", "phases", "evidence-table", "review"], "the four ceremony steps are the ones risk-tiers.md declares");
 });
 
-test("both grammars parse, and each read names the grammar it read", () => {
+test("every grammar parses, and each read names the grammar it read", () => {
   const current = parseLedger(ledger([row("111-a")]));
   assert.equal(current.error, undefined);
-  assert.equal(current.contract, "tier-cost@2");
+  assert.equal(current.contract, "tier-cost@3");
   assert.deepEqual(current.columns, [...COLUMNS]);
+
+  const v2 = parseLedger(ledger([v2Row("111-a")], V2_COLUMNS, "tier-cost@2"));
+  assert.equal(v2.error, undefined, "a project on the #504 grammar keeps being read and written");
+  assert.deepEqual(v2.columns, [...V2_COLUMNS]);
 
   const legacy = parseLedger(ledger([legacyRow("111-a")], LEGACY_COLUMNS, "tier-cost@1"));
   assert.equal(legacy.error, undefined, "a project still on the earlier grammar keeps being read");
@@ -165,13 +216,13 @@ test("the grammar is a versioned contract: two blocks or an unknown id are refus
   }\`\`\`\n`;
   assert.equal(parseLedger(mixed).error, "ambiguous-grammar", "one grammar per ledger, chosen by the declared block");
 
-  const unknown = ledger([row("111-a")]).replace("tier-cost@2", "tier-cost@9");
+  const unknown = ledger([row("111-a")]).replace("tier-cost@3", "tier-cost@9");
   assert.equal(parseLedger(unknown).error, "unknown-grammar", "a grammar this reader does not know is refused, never guessed");
 });
 
 test("the grammar is the header: an undeclared column is refused, a short row is refused", () => {
   const ok = parseLedger(ledger([row("111-a")]));
-  assert.equal(ok.columns.length, 16);
+  assert.equal(ok.columns.length, COLUMNS.length);
   assert.equal(ok.rows.length, 1);
 
   const extra = parseLedger(ledger([row("111-a")], [...COLUMNS, "wall_clock"]));
@@ -294,7 +345,7 @@ test("the CLI reads a ledger, aggregates it, and blocks the comparison on a thin
   const ledgerPath = path.join(root, "docs/workflow/TIER_COST.md");
 
   const read = JSON.parse(execFileSync(process.execPath, [CLI, "read", "--ledger", ledgerPath], { encoding: "utf8" }));
-  assert.equal(read.contract, "tier-cost@2", "the read names the grammar it read");
+  assert.equal(read.contract, "tier-cost@3", "the read names the grammar it read");
   assert.equal(read.rows.length, 1);
   assert.equal(read.rows[0].phase, "execute-phase");
   assert.equal(read.rows[0].tokens, 1000);

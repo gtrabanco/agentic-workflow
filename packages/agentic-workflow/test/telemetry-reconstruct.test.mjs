@@ -146,8 +146,31 @@ test("record: a transcript maps to the published sample fields, in the published
     tool_ms: null,
     observed: "2026-11-01",
     source: "pi:reconstruct=sess-full",
+    provider: null,
+    pr: null,
+    issue: null,
+    title: null,
+    started_at: null,
+    ended_at: null,
+    duration_ms: null,
+    subcommands: null,
+    skills: null,
+    tools: null,
+    mcps: null,
   });
   assert.equal(record.model_ms, 2000, "model_ms sums assistant durations only; the toolResult's 700ms is not model time");
+});
+
+test("record: the widened field list never forces a reconstruction to invent a value", () => {
+  const { record } = reconstructRecord(path.join(FIXTURES, "session-full.jsonl"));
+  const invented = [
+    "pr", "issue", "title", "started_at", "ended_at", "duration_ms",
+    "subcommands", "skills", "tools", "mcps",
+  ];
+  for (const field of invented) {
+    assert.equal(record[field], null, `${field} is null: a transcript answers none of them, and #855's absence is null`);
+  }
+  assert.equal(record.pr === 0, false, "an unanswerable PR is absent, never a guessed zero");
 });
 
 test("record: the fields Pi cannot answer are null, never invented", () => {
