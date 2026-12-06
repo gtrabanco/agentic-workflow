@@ -1087,6 +1087,75 @@ test("W6: a surface-unknown issue is serialized against the real lane whose file
   }
 });
 
+// External verify 2026-12-06, blockers B1/B2: the deferral moved a row out of
+// batch 1, and two claims the suite never covered stopped being true — the
+// in-flight pair the deferral displaced lost its finding, and the "kind is
+// `file-overlap`" sentence held only for a row landing first in its new lane.
+
+test("W7: an in-flight unit's overlap with a deferred row stays a finding", () => {
+  const root = scratchRoot();
+  try {
+    fs.mkdirSync(path.join(root, "docs"), { recursive: true });
+    fs.writeFileSync(path.join(root, "docs", "ROADMAP.md"), roadmapDoc());
+    const shared = "docs/workflow/LOADING.md";
+    const inFlightFile = "docs/workflow/RETENTION.md";
+    const issues = [
+      issue(40, "Gate driver", [surfacesSection(["scripts"]), "## Impact", "", `Rewrites \`${shared}\`.`].join("\n\n")),
+      issue(41, "Tutorial lane", [surfacesSection(["docs"]), "## Impact", "", `Rewrites \`${shared}\` and \`${inFlightFile}\`.`].join("\n\n")),
+      issue(42, "Running unit", [surfacesSection(["skills"]), "## Impact", "", `Rewrites \`${inFlightFile}\`.`].join("\n\n")),
+    ];
+    const launchEvidence = evidenceFor({ 42: { branches: [{ name: "fix/42-running", merged: false }] } });
+    const plan = buildBatchPlan(baseInput(issues, root, { launchEvidence }));
+    assert.equal(batchOfIssue(plan, 41), 2, "the batched pair is still serialized out of batch 1");
+    const overlap = plan.findings.filter((f) => f.code === "file-overlap");
+    assert.deepEqual(
+      overlap.map((f) => f.numbers),
+      [[41, 42]],
+      "work that is running cannot be moved, so its overlap is reported wherever the partner lands",
+    );
+    assert.match(overlap[0].detail, /docs\/workflow\/RETENTION\.md/u, "the shared file is named");
+    assert.doesNotMatch(overlap[0].detail, /LOADING/u, "only the files the in-flight unit shares are named");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("W8: a deferred row's reason.kind is file-overlap whatever else the row also notes", () => {
+  const root = scratchRoot();
+  try {
+    fs.mkdirSync(path.join(root, "docs"), { recursive: true });
+    const shared = "docs/workflow/LOADING.md";
+    const colliding = [
+      issue(80, "Gate driver", [surfacesSection(["scripts"]), "## Impact", "", `Rewrites \`${shared}\`.`].join("\n\n")),
+      issue(81, "Tutorial lane", [surfacesSection(["docs"]), "## Impact", "", `Rewrites \`${shared}\`.`].join("\n\n")),
+    ];
+
+    // (a) the deferred row lands behind a lower-numbered occupant of its lane
+    fs.writeFileSync(path.join(root, "docs", "ROADMAP.md"), roadmapDoc());
+    const behindOccupant = [
+      ...colliding,
+      issue(79, "Earlier docs unit", [surfacesSection(["docs"]), "## Impact", "", "Rewrites `docs/workflow/RETENTION.md`."].join("\n\n"), [80]),
+    ];
+    const plan = buildBatchPlan(baseInput(behindOccupant, root));
+    assert.equal(batchOfIssue(plan, 81), 2, "the colliding member still waits a batch");
+    const behind = issueRowOf(plan, 81);
+    assert.equal(behind.reason.kind, "file-overlap", "the deferral names the cause, not the lane it now shares");
+    assert.match(behind.reason.detail, /#80/u, "the partner is still named");
+    assert.match(behind.reason.detail, /#79/u, "the occupant it now follows is still named");
+
+    // (b) the deferred row is untriaged: the flag stays, the kind still says why
+    fs.writeFileSync(path.join(root, "docs", "ROADMAP.md"), roadmapDocWithFixes([[81, "tutorial-lane", "idea", "No triage yet"]]));
+    const untriagedPlan = buildBatchPlan(baseInput(colliding, root));
+    const untriaged = issueRowOf(untriagedPlan, 81);
+    assert.equal(batchOfIssue(untriagedPlan, 81), 2, "an untriaged row is still deferred by the collision");
+    assert.equal(untriaged.triaged, false, "the scope-undetermined flag is carried beside the kind");
+    assert.equal(untriaged.reason.kind, "file-overlap", "one row names one cause, and the deferral is it");
+    assert.match(untriaged.reason.detail, /no triage yet/u, "the untriaged note is not dropped from the detail");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 // ── C — claims are per (number, lane) (issue #509, S2) ─────────────────────
 // Reproducer of bug 1: #487 was claimed in lane `scripts` and reported claimed
 // in `.github` and `docs` too on the next run.
