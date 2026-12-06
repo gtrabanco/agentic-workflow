@@ -445,7 +445,7 @@ relay-next: create .agentic-workflow/relays/842-obligations-verdict-late-fire/ (
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
-| F6 | scripts/red-first.mjs:157 · 4d9ce83 | verify | WARNING | blocking | workflow | product owner — merge-through (route c): the owner merges PR #851 (D13) |
+| F6 | scripts/red-first.mjs:157 · 4d9ce83 | verify | WARNING | blocking | workflow | product owner — merge-through (route c), owner merges |
 
 ## Log
 
@@ -493,13 +493,15 @@ relay-next: create .agentic-workflow/relays/842-obligations-verdict-late-fire/ (
 
 ## Next
 
-Route (c) decided (D13): **the owner merges PR #851** — post-merge the gate's
-live `publishedOnMain()` grandfathers `4d9ce83` and `red-first.test.mjs` passes
-on main (the mechanism #853 built for its own `PE-014` case). Closure comes
-after the merge: a root-suite run at the merged head that reproduces exit 0
-flips O17 back to `verified` with that receipt and folds F6 — that record is a
-main-side commit, which needs the owner's explicit go-ahead. Until then O17
-stays `planned`. The correction batch itself is folded (F1–F5, F7).
+**Route (c), decided by the owner (D13): the owner merges PR #851.** Post-merge
+the gate's live `publishedOnMain()` grandfathers `4d9ce83`, so `red-first.test.mjs`
+passes on main (the mechanism #853 built for its own `PE-014` case) and the branch
+passes on its next run. Then — on the owner's word only, since the closure record
+is main-side — run `bun scripts/run-root-suite.mjs` at the merged head: exit 0
+flips O17 back to `verified` with that receipt and folds F6 out of the Findings
+table into a Log `F` line. Until then O17 stays `planned` and F6 stays open with
+its route recorded. The correction batch itself is folded (F1–F5, F7); no agent
+merges.
 
 ## References
 

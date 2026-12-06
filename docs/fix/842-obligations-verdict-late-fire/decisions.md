@@ -37,3 +37,19 @@ Q1 | which stage the new push-time lineage step runs — the close stage (every 
 | D11 | 2026-12-06 | unit-only | `unit-lineage` refuses `--unit` together with `--branch` (exit 2, `usage: … not both`) instead of silently preferring `--branch`: the usage line declares the pair as `(--unit <slug> | --branch)`, the fail-closed API posture never discards an explicit option with empty stderr, and no declared invocation passes both (the gate passes `--branch` alone, `audit-pr` passes `--unit` alone — swept before the fix). The single-selector paths stay byte-identical to base | `S5`, `S6`; AGENTS.md § Project charter (`API posture: fail-closed at every machine boundary`); EXTERNAL VERIFY F3's reproducer (base: the branch silently ignored, exit 1; head: exit 2) |
 | D12 | 2026-12-06 | unit-only | O17's evidence parenthetical is corrected to describe G2 as recorded — two pre-existing reds (`worktree-guard`, `crate-suite-bun`), not the single crate pair — because the cell and D10 were written in the same commit as G2 and misdescribed it; D10's single-red claim holds of the batch's own gate run (`G3`, `worktree-guard` green after the 806 worktree's removal), which the receipt's addendum records. The obligations freeze protects the row's substance; a false description of its own receipt is corrected, never left standing, and O17's status moves separately for Findings F6 | G2's verbatim record; `LEDGERS.md` § 2 (evidence must reproduce); the 2026-12-06 root-suite run (`## Log` E22) |
 | D13 | 2026-12-06 | unit-only | F6's disposition is route (c), merge-through: **the owner merges PR #851 themselves** (verbatim: "Entonces C pero mergeo yo la PR"), and the merge is the repair — once `4d9ce83` is reachable from `origin/main`, `red-first.mjs`'s live `publishedOnMain()` skips it, so `red-first.test.mjs` passes on main (the mechanism #853 built for its own `PE-014` case) and the branch passes on its next run for the same reason. O17 does not flip on the decision: it stays `planned` until a root-suite run at the merged head reproduces exit 0, and F6 folds with that receipt | owner decision 2026-12-06, verbatim: "Entonces C pero mergeo yo la PR"; `scripts/red-first.mjs` (`publishedOnMain` + the case-rule loop); #806 `PE-014`/`O16`; the post-merge trace in the `external-verify.md` addendum and the session record |
+
+**D13's scope, and why it stays `unit-only`.** The *decision* binds only this unit:
+
+it records how **this** finding is closed, on a commit (`4d9ce83`) that only this
+unit's history contains. A future unit does not inherit a licence to merge through
+a red suite — that would be a cross-unit rule, and one this repository has not
+decided: it would collide with the fail-closed shape #806's `O16` keeps on purpose
+(a branch-side violation stays a finding) and with the gate's `--bail` contract.
+So the promotion question was asked and answered in the negative, which is
+exactly what `unit-only` means (`AGENTS.md` §"A cross-unit decision is promoted,
+not buried": `unit-only` stays in the unit). What *is* permanent about this
+session is the mechanism trace, not the route: the fact that
+`publishedOnMain()` reads `origin/main` live, so a case addition lands as a
+finding until its commit is published on main, is a property of `red-first.mjs`
+and belongs to #806's surface if any doc names it — this unit cites it, never
+restates it as law.
