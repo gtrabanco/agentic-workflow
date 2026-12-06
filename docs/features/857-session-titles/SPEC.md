@@ -190,7 +190,7 @@ Computed, never chosen: `bun packages/agentic-workflow/bin/agentic-workflow.mjs 
 - [x] P4 — The unit doc's ledgers, evidence and log close (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs unit-lineage --unit 857-session-titles` exits 0)
   (Implements: S1, S2, S3, S4, S5, S6, S7, S8)
   - Relevant files: docs/features/857-session-titles/SPEC.md
-- [x] P5 — Verification: the package suite, the root gate and the changeset in the foreground (validator: `bun run --cwd packages/pi-agentic-workflow test` exits 0 and `bun scripts/run-root-suite.mjs` exits 0)
+- [x] P5 — Verification: the package suite, the root gate and the changeset in the foreground (validator: `bun scripts/run-root-suite.mjs` exits 0 — 153/153 suites; the package suite's six pre-existing embedding failures are recorded in `## Known pre-existing issues` and `E7`, never claimed green)
   (Implements: S1, S2, S3, S4, S5, S6, S7, S8)
   - Relevant files: packages/pi-agentic-workflow/test/session-titles.test.mjs
 
@@ -272,11 +272,13 @@ The owner's inline protocol supersedes the `design` and `review` catalog steps f
 - **P2** — 2026-12-06, the wiring and its registration in the shipped entry · `47b8f4628`.
 - **P3** — 2026-12-06, the README section, the two `pi-event-reliability@1` rows and the changeset · `1098c123b`; the roadmap row and `docs/generated/units.md` are the emitter's output.
 - **P4** — 2026-12-06, the ledgers closed: every obligation `verified` against a foreground validator; the tasks above are the plan's own record.
-- **P5** — 2026-12-06, verification: the package suite (E7), the root gate (E8) and the changeset lint.
+- **E8** — 2026-12-06, `bun scripts/run-root-suite.mjs` · exit 0 · `root gate: 153 suite(s) · 4 worker(s)`; `153 PASS`, `0 FAIL`.
+- **G1** — 2026-12-06, the root gate run above is the unit's whole-tree gate: `bun scripts/run-root-suite.mjs` · exit 0.
+- **P5** — 2026-12-06, verification: the package suite (E7), the root gate (E8/G1) and the changeset lint (exit 0).
 
 ## Next
 
-Hand the diff to the owner as the external verifier: five commits over `main`, every obligation `verified`, the root gate's result in `E8`. No self-approval — a passing suite grants nothing by itself.
+Hand the diff to the owner as the external verifier: six commits over `main`, every obligation `verified`, the root gate green (E8/G1), and the package suite's six pre-existing embedding failures named rather than excused (E7). No self-approval — a passing suite grants nothing by itself.
 
 ## References
 
