@@ -254,6 +254,27 @@ export function phaseFromCommand(command: string): string | null {
 }
 
 /**
+ * The labels that are native commands this package registers in code, not
+ * skills a project installs. The vocabulary publishes both in one list because a
+ * sample names whatever was dispatched; the usage corpus (#855 S13) splits them,
+ * and this set is the split's only home — the six names are the ones the
+ * `PHASE_LABELS` docblock already accounts for.
+ */
+export const NATIVE_COMMANDS = Object.freeze([
+  "advance",
+  "flow",
+  "draft",
+  "aw-index",
+  "agentic-workflow-settings",
+  "aw-settings",
+] as const);
+
+/** Whether a dispatched command names a skill rather than a native command. */
+export function isSkillCommand(command: string): boolean {
+  return phaseFromCommand(command) !== null && !(NATIVE_COMMANDS as readonly string[]).includes(command);
+}
+
+/**
  * The accumulator. Event handlers are safe to call in any order and any number
  * of times: an unbalanced `onToolEnd` still counts, a `onTurnEnd` with no open
  * window counts its tokens and zero milliseconds.

@@ -33,6 +33,9 @@ import { createPickerComponent, PICKER_MAX_VISIBLE, pagedSelect } from "../setti
 import { createHintStore, createSerenaReadinessStore, stateFilePath } from "../routing/state.js";
 import { createSerenaReadinessGate, readInitWorkspaceRevision } from "../routing/serena-readiness.js";
 import { createTelemetryWiring, type TelemetryWiring } from "./telemetry-wiring.js";
+import { resolveIdentity } from "../telemetry-identity.js";
+import { runAutoReconstruct } from "../telemetry-reconstruct-once.js";
+import { execFileSync } from "node:child_process";
 import { createAutoLogSessionWiring, type AutoLogSessionWiring } from "./auto-log-session-wiring.js";
 import { createStateFlowLifecycle, type StateFlowBackend, type StateFlowLifecycle } from "../stateflow/lifecycle.js";
 import { createHooksWiring } from "./hooks-wiring.js";
@@ -619,12 +622,40 @@ export default function extension(pi: ExtensionAPI): void {
       // root is the BASE, never the second segment (issue #690: `resolve(relative,
       // root)` answered with the root itself, which pointed the sink at a
       // directory and made every JSONL write fail).
+      // #855 — the operator's own switches: the stats they disabled, the program
+      // they declared as an egress, and whether an empty ledger fills itself. The
+      // schema section is strict, so a malformed value never reaches this point;
+      // these reads only narrow a valid one.
+      const telemetryConfig = loaded.config.telemetry;
+      const jsonFile = typeof telemetryConfig.jsonFile === "string"
+        ? resolve(ctx.cwd, telemetryConfig.jsonFile)
+        : undefined;
+      const disabledStats = Array.isArray(telemetryConfig.disabledStats) ? telemetryConfig.disabledStats : [];
+      const declaredWriter = telemetryConfig.writer;
+      const gitText = (args: readonly string[]): string => {
+        try {
+          return execFileSync("git", ["-C", ctx.cwd, ...args], { encoding: "utf8" });
+        } catch {
+          return "";
+        }
+      };
       telemetry = createTelemetryWiring({
         root: ctx.cwd,
         enabled: true,
-        jsonFile: typeof loaded.config.telemetry.jsonFile === "string"
-          ? resolve(ctx.cwd, loaded.config.telemetry.jsonFile)
+        jsonFile,
+        disabled: disabledStats,
+        identity: (unit) => resolveIdentity(ctx.cwd, { unit, git: gitText }),
+        writer: declaredWriter !== null && typeof declaredWriter === "object" && typeof declaredWriter.command === "string"
+          ? { command: declaredWriter.command, args: declaredWriter.args }
           : undefined,
+        autoReconstruct: telemetryConfig.autoReconstruct === false
+          ? undefined
+          : () => runAutoReconstruct({
+            root: ctx.cwd,
+            ledgerPath: resolve(ctx.cwd, "docs/workflow/TIER_COST.md"),
+            jsonFile,
+            report: (message) => ctx.ui.notify(message, "warning"),
+          }),
         // Issue #690 S3: a destination that refuses its sample is the operator's
         // business, and `notify` is where this extension already says things a
         // person has to act on. The wiring latches it to one line per sink per

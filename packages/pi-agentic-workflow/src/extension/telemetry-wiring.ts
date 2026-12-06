@@ -44,7 +44,9 @@
 import { randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { createLedgerCommit, type LedgerCommit } from "../ledger-commit.js";
-import { createSessionTelemetry, phaseFromCommand, unitFromCommand, type TelemetrySink } from "../session-telemetry.js";
+import { createSessionTelemetry, isSkillCommand, phaseFromCommand, unitFromCommand, type TelemetrySink } from "../session-telemetry.js";
+import { createExternalWriterSink } from "../telemetry-external-writer.js";
+import type { TelemetryIdentity } from "../telemetry-identity.js";
 import { createJsonlSink, createLedgerSink } from "../telemetry-sinks.js";
 
 /**
@@ -84,6 +86,27 @@ export interface TelemetryWiringOptions {
   readonly changedPaths?: () => number;
   /** The HEAD the session started on, captured at `session_start`. */
   readonly sessionStartSha?: () => string;
+  /**
+   * The work's wider identity, resolved from the unit the session named (#855).
+   * Injected so the suite owns the checkout; absent leaves every identity field
+   * `null`, which is what a caller outside a project honestly has.
+   */
+  readonly identity?: (unit: string) => TelemetryIdentity;
+  /**
+   * The stats the operator disabled (`telemetry.disabledStats`, #855 S14). Each
+   * one is `null` in every sample the sinks receive.
+   */
+  readonly disabled?: readonly string[];
+  /**
+   * The operator's declared egress (#855 S14). Additive beside the ledger and the
+   * JSONL, spawned without a shell, and absent unless the config declares it.
+   */
+  readonly writer?: { readonly command: string; readonly args?: readonly string[]; readonly timeoutMs?: number };
+  /**
+   * The empty-ledger fill (#855 S11): run once per instance at `session_start`.
+   * The extension supplies the real one; a suite injects a recorder.
+   */
+  readonly autoReconstruct?: () => unknown;
   /**
    * The id of the session being measured, so two sessions that touch the same
    * unit on the same day are two samples instead of one. Read lazily: the
@@ -159,11 +182,17 @@ export function sessionChangedPaths(root: string, startSha: string): number {
  * commit.
  */
 export function createTelemetryWiring(options: TelemetryWiringOptions): TelemetryWiring {
-  const sinks = options.sinks ?? [
-    createLedgerSink({ ledgerPath: options.ledgerPath ?? `${options.root}/${DEFAULT_LEDGER}` }),
-    // Only when a path is configured: the ledger stays the one destination a
-    // project always has, and a caller that names no file gets no file.
-    ...(options.jsonFile ? [createJsonlSink({ path: options.jsonFile })] : []),
+  const sinks = [
+    ...(options.sinks ?? [
+      createLedgerSink({ ledgerPath: options.ledgerPath ?? `${options.root}/${DEFAULT_LEDGER}` }),
+      // Only when a path is configured: the ledger stays the one destination a
+      // project always has, and a caller that names no file gets no file.
+      ...(options.jsonFile ? [createJsonlSink({ path: options.jsonFile })] : []),
+    ]),
+    // The operator's own egress rides beside the local stores, never instead of
+    // them: a declared writer is one more destination, and its refusals travel
+    // the same report as any other sink's.
+    ...(options.writer ? [createExternalWriterSink(options.writer)] : []),
   ];
   const now = options.now ?? Date.now;
   const date = options.date ?? (() => new Date(now()).toISOString().slice(0, 10));
@@ -197,6 +226,10 @@ export function createTelemetryWiring(options: TelemetryWiringOptions): Telemetr
 
   let unit: string | null = null;
   let phase: string | null = null;
+  /** The session's first edge, captured at `session_start` (#855 S3). */
+  let startedAt: number | null = null;
+  /** The empty-ledger fill already ran: one instance fills at most once. */
+  let reconstructed = false;
   /** The teardown commit already ran: a host that fires the shutdown twice does not commit twice. */
   let ledgerCommitted = false;
   let accumulator: ReturnType<typeof createSessionTelemetry> | null = null;
@@ -233,17 +266,33 @@ export function createTelemetryWiring(options: TelemetryWiringOptions): Telemetr
   function build(): ReturnType<typeof createSessionTelemetry> | null {
     if (unit === null) return null;
     start = startSha();
-    return createSessionTelemetry({
+    const current = unit;
+    const accumulator = createSessionTelemetry({
       enabled: true,
-      unit,
+      unit: current,
       phase,
       changedPaths,
       sinks,
       now,
       date,
       source,
+      // The identity is read when the sample is written, from the unit the
+      // session named: a branch or a unit doc can change mid-session, and the
+      // sample belongs to the work the session actually did.
+      identity: options.identity ? () => options.identity?.(current) ?? { pr: null, issue: null, title: null } : undefined,
+      disabled: options.disabled,
       onSinkError: reportSinkFailure,
     });
+    // A session that started before its first command keeps that earlier edge: a
+    // window measured from the command would shorten the session it measures.
+    if (startedAt !== null) accumulator.onSessionStart({ timestamp: startedAt });
+    return accumulator;
+  }
+
+  /** The corpus a dispatched command feeds: the command, and the skill it names. */
+  function noteCorpus(command: string): void {
+    accumulator?.noteUsage("subcommands", command);
+    if (isSkillCommand(command)) accumulator?.noteUsage("skills", command);
   }
 
   return {
@@ -256,13 +305,17 @@ export function createTelemetryWiring(options: TelemetryWiringOptions): Telemetr
       const resolvedPhase = phaseFromCommand(command);
       if (resolvedPhase !== null) process.env.AG_WF_PHASE = resolvedPhase;
       const resolved = unitFromCommand(options.root, command, args);
-      if (resolved === null) return;
-      unit = resolved;
-      phase ??= resolvedPhase;
-      // A second command in the same session keeps the first unit it named: the
-      // sample belongs to the work the session actually did, and re-pointing it
-      // mid-session would attribute the tokens to the last thing typed.
-      accumulator ??= build();
+      if (resolved !== null) {
+        unit = resolved;
+        phase ??= resolvedPhase;
+        // A second command in the same session keeps the first unit it named: the
+        // sample belongs to the work the session actually did, and re-pointing it
+        // mid-session would attribute the tokens to the last thing typed.
+        accumulator ??= build();
+      }
+      // The corpus records every dispatched command, unit-scoped or not: which
+      // commands a session ran is the question the usage corpus answers (#855 S13).
+      noteCorpus(command);
     },
 
     register(pi) {
@@ -273,11 +326,29 @@ export function createTelemetryWiring(options: TelemetryWiringOptions): Telemetr
         // sessions alive can start a new one in the same process, so the starting
         // session clears it rather than inheriting it (#623 S3).
         delete process.env.AG_WF_PHASE;
+        // The session's first edge (#855 S3): captured here, before the first
+        // command, so the window measures the session and not the dispatch.
+        startedAt ??= now();
         accumulator ??= build();
+        accumulator?.onSessionStart({ timestamp: startedAt });
+        // The empty-ledger fill (#855 S11), once per instance. It runs after the
+        // accumulator exists and reports its own failure: a fill that cannot run
+        // costs this session nothing.
+        if (!reconstructed && options.autoReconstruct !== undefined) {
+          reconstructed = true;
+          try {
+            options.autoReconstruct();
+          } catch (error) {
+            report(`pi-agentic-workflow: telemetry auto-reconstruction failed — ${error instanceof Error ? error.message : String(error)}`);
+          }
+        }
       });
       pi.on("turn_start", (event) => accumulator?.onTurnStart((event ?? {}) as { timestamp?: number }));
-      pi.on("turn_end", (event) => accumulator?.onTurnEnd((event ?? {}) as { message?: { usage?: Record<string, number> } }));
-      pi.on("tool_execution_end", (event) => accumulator?.onToolEnd((event ?? {}) as { durationMs?: number }));
+      pi.on("turn_end", (event) => accumulator?.onTurnEnd((event ?? {}) as { message?: { usage?: Record<string, number>; model?: string; provider?: string } }));
+      pi.on("tool_execution_end", (event) => {
+        const payload = (event ?? {}) as { durationMs?: number; toolName?: string };
+        accumulator?.onToolEnd({ durationMs: payload.durationMs, name: payload.toolName });
+      });
       // The run boundary (#623 S4/S6): a settled run is the reliable unit of
       // observation, so the sample leaves memory at every settled run instead of
       // waiting for a teardown the host may never perform. The accumulator drops

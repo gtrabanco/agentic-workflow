@@ -68,3 +68,24 @@ export declare function appendJsonlSample(options: {
   path: string;
   sample: object;
 }): void;
+
+/** The `tier-cost@2` contract id: the #504 generation, still read and written. */
+export declare const TIER_COST_V2_CONTRACT_ID: string;
+
+/** The `tier-cost@3` contract id: the current generation, any cell may be absent. */
+export declare const TIER_COST_V3_CONTRACT_ID: string;
+
+/** The `tier-cost@2` row, in order. */
+export declare const V2_COLUMNS: readonly string[];
+
+/** The provenance prefix a reconstructed record carries. */
+export declare const RECONSTRUCT_SOURCE_PREFIX: string;
+
+/** The provenance prefix the live sink writes. */
+export declare const LIVE_SOURCE_PREFIX: string;
+
+/** The session identity a provenance string names, whichever producer wrote it. */
+export declare function sessionKeyOf(source: unknown): string;
+
+/** Append one sample to the per-session JSONL store, in the published order. */
+export declare function appendJsonlSample(options: { path: string; sample: object }): void;
