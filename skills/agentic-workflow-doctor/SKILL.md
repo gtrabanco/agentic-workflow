@@ -1,7 +1,7 @@
 ---
 name: agentic-workflow-doctor
 user-invocable: true
-version: 5.0.1
+version: 5.1.0-canary.20261206.1
 argument-hint: "[--unit <slug>] [--search \"<words>\"] [--candidate <n>]"
 description: >
   User-initiated batch ceremony-failure triage: mine this project's own journal
