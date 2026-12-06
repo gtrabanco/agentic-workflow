@@ -1091,10 +1091,10 @@ PR, issue, unit, model, phase and a day range (the criteria intersect), and
 groups by PR, unit, model or phase with each group's sums, its `unmeasured`
 count and the elapsed window derived from its members' own timestamps:
 
-```bash
-bunx @gtrabanco/agentic-workflow@<pin> telemetry query --by unit
-bunx @gtrabanco/agentic-workflow@<pin> telemetry query --pr 856 --phase execute-phase
-bunx @gtrabanco/agentic-workflow@<pin> telemetry export --format csv
+```text
+runner telemetry query --by unit
+runner telemetry query --pr 856 --phase execute-phase
+runner telemetry export --format csv
 ```
 
 The same corpus is a library call (`readTelemetry`, `filterSamples`,

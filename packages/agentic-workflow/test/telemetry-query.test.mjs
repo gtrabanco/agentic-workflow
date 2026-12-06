@@ -111,6 +111,50 @@ function run(argv, cwd) {
   return { code: result.status, stdout: result.stdout, stderr: result.stderr };
 }
 
+/** The rows of a CSV answer, quotes and doubled quotes honoured. */
+function csvRows(text) {
+  const rows = [];
+  let row = [];
+  let cell = "";
+  let quoted = false;
+  for (let at = 0; at < text.length; at += 1) {
+    const char = text[at];
+    if (quoted) {
+      if (char === '"' && text[at + 1] === '"') {
+        cell += '"';
+        at += 1;
+      } else if (char === '"') {
+        quoted = false;
+      } else {
+        cell += char;
+      }
+      continue;
+    }
+    if (char === '"') {
+      quoted = true;
+      continue;
+    }
+    if (char === ",") {
+      row.push(cell);
+      cell = "";
+      continue;
+    }
+    if (char === "\n") {
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = "";
+      continue;
+    }
+    if (char !== "\r") cell += char;
+  }
+  if (cell !== "" || row.length > 0) {
+    row.push(cell);
+    rows.push(row);
+  }
+  return rows;
+}
+
 /** Run a command that answers JSON on stdout, and parse it. */
 function json(argv, cwd) {
   const result = run(argv, cwd);
@@ -217,11 +261,13 @@ test("abstention survives the query answer and the export: absent, never a zero"
 
   const csv = run(["export", "--root", root, "--format", "csv"], root);
   assert.equal(csv.code, 0, csv.stderr);
-  const lines = csv.stdout.trim().split("\n");
-  assert.equal(lines[0], TELEMETRY_SAMPLE_FIELDS.join(","), "the CSV header is the published field order");
-  const row = lines.find((line) => line.startsWith("855-telemetry-analytics,"));
-  assert.ok(row.includes(",,") || row.includes(",,") || row.split(",").includes(""), "an absent cell is empty, never 0");
-  assert.equal(row.split(",").includes("0") && CORPUS.find((entry) => entry.tokens === null) !== undefined, true);
+  const [header, ...rows] = csvRows(csv.stdout);
+  assert.deepEqual(header, [...TELEMETRY_SAMPLE_FIELDS], "the CSV header is the published field order");
+  const disabled = rows.find((cells) => cells[header.indexOf("source")] === "pi:session=4");
+  assert.ok(disabled, "the sample with the disabled stats is exported");
+  assert.equal(disabled[header.indexOf("tokens")], "", "an absent cell is empty, never 0");
+  assert.equal(disabled[header.indexOf("duration_ms")], "");
+  assert.equal(disabled[header.indexOf("model")], "", "an unnamed model is empty, never the text \"null\"");
 });
 
 test("export answers JSON and CSV of the same filtered corpus", () => {
@@ -234,8 +280,7 @@ test("export answers JSON and CSV of the same filtered corpus", () => {
 
   const csv = run(["export", "--root", root, "--format", "csv", "--pr", "856"], root);
   assert.equal(csv.code, 0, csv.stderr);
-  const lines = csv.stdout.trim().split("\n");
-  assert.equal(lines.length, 3, "the header plus the two samples");
+  assert.equal(csvRows(csv.stdout).length, 3, "the header plus the two samples");
 
   const bad = run(["export", "--root", root, "--format", "yaml"], root);
   assert.equal(bad.code, 2);
@@ -247,6 +292,10 @@ test("a value holding a comma or a quote keeps its cell: the CSV quotes, never s
   const csv = run(["export", "--root", root, "--format", "csv"], root);
   assert.equal(csv.code, 0, csv.stderr);
   assert.ok(csv.stdout.includes('"a title, with ""quotes"""'), "a csv cell is quoted and its quotes doubled");
+  const [header, ...rows] = csvRows(csv.stdout);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].length, header.length, "the quoted comma stays inside its cell");
+  assert.equal(rows[0][header.indexOf("title")], 'a title, with "quotes"');
 });
 
 test("the ledger is the fallback source when no JSONL exists, and naming both refuses", () => {

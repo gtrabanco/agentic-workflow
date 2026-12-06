@@ -60,7 +60,15 @@ test("AC6: the shipped default is inherit/inherit with the fail-closed fallback 
     // Issue #383, owner re-decision 2026-11-17: the sample is local and
     // anonymized (no prompt text, no model output, no diff, no file content),
     // so the shipped shape measures by default — "enabled": false opts out.
-    telemetry: { enabled: true, jsonFile: ".pi/.telemetry/sessions.jsonl" },
+    // Issue #855 adds the two empty postures and the first-enable fill: no stat
+    // disabled, no external writer declared, and an empty ledger fills itself.
+    telemetry: {
+      enabled: true,
+      jsonFile: ".pi/.telemetry/sessions.jsonl",
+      disabledStats: [],
+      writer: null,
+      autoReconstruct: true,
+    },
     // Issue #394 / #427: the journal writer is opt-in as well — off, and no
     // publisher named, so a fresh install writes nothing at either switch.
     logSession: { enabled: false, publisher: null },

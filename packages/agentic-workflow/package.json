@@ -17,6 +17,7 @@
   "exports": {
     ".": "./src/telemetry/index.mjs",
     "./src/*": "./src/*",
+    "./bin/*": "./bin/*",
     "./package.json": "./package.json"
   },
   "engines": {
