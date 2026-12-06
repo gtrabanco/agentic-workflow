@@ -984,6 +984,109 @@ test("W3: an issue with no branch evidence claims no files, and the detail is bo
   }
 });
 
+// ── W4–W6 — the plan serializes the overlap it can serialize (issue #854) ──
+// Reproducer of the issue: the live plan of 2026-12-04 presented #825, #831,
+// #832 and #833 as parallel batch-1 lanes with three pairs rewriting one file,
+// so a user following the plan got three merge conflicts. #449's condition is
+// "zero surface collisions" in the emitted plan, which detection alone never
+// satisfied.
+
+/** The batch number an issue sits in, or undefined when it is not batched. */
+function batchOfIssue(plan, number) {
+  return plan.batches.find((batch) => batch.lanes.some((lane) => lane.issues.some((row) => row.number === number)))?.n;
+}
+
+/** The one row a plan carries for an issue. */
+function issueRowOf(plan, number) {
+  return plan.batches.flatMap((batch) => batch.lanes).flatMap((lane) => lane.issues).find((row) => row.number === number);
+}
+
+/** A body whose lane is declared and whose prose still names a file another lane claims. */
+function laneWithClaimedFile(lane, file) {
+  return [surfacesSection([lane]), "## Impact", "", `This unit rewrites \`${file}\`.`].join("\n\n");
+}
+
+test("W4: two batched issues of one batch on different lanes that share one file are serialized", () => {
+  const root = scratchRoot();
+  try {
+    fs.mkdirSync(path.join(root, "docs"), { recursive: true });
+    fs.writeFileSync(path.join(root, "docs", "ROADMAP.md"), roadmapDoc());
+    // A `## Surfaces` declaration is exclusive for lanes (issue #574, D3), while
+    // a file the body's prose names is still a claim — which is exactly how two
+    // disjoint lanes come to rewrite one file.
+    const issues = [
+      issue(10, "Gate driver", laneWithClaimedFile("scripts", "docs/workflow/GATE_INVENTORY.md")),
+      issue(11, "Tutorial lane", laneWithClaimedFile("docs", "docs/workflow/GATE_INVENTORY.md")),
+      issue(13, "Template lane", whereSection(["template/AGENTS.md"])),
+    ];
+    const plan = buildBatchPlan(baseInput(issues, root));
+    assert.equal(batchOfIssue(plan, 10), 1, "the earlier member keeps its slot");
+    assert.equal(batchOfIssue(plan, 11), 2, "the later member of the colliding pair waits one batch");
+    assert.equal(batchOfIssue(plan, 13), 1, "a disjoint lane still runs beside #10 — the batch does not collapse");
+    assert.deepEqual(
+      plan.findings.filter((f) => f.code === "file-overlap"),
+      [],
+      "a pair the planner can serialize is never left as a finding",
+    );
+    assert.equal(plan.summary.batched, 3, "no issue is dropped from the plan");
+    assert.equal(plan.summary.batches, 2);
+    assert.deepEqual(buildBatchPlan(baseInput(issues, root)), plan, "the serialization is deterministic");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("W5: the deferred row names the collision, and a hard-blocked dependent follows it", () => {
+  const root = scratchRoot();
+  try {
+    fs.mkdirSync(path.join(root, "docs"), { recursive: true });
+    fs.writeFileSync(path.join(root, "docs", "ROADMAP.md"), roadmapDoc());
+    const issues = [
+      issue(10, "Gate driver", laneWithClaimedFile("scripts", "docs/workflow/GATE_INVENTORY.md")),
+      issue(11, "Tutorial lane", laneWithClaimedFile("docs", "docs/workflow/GATE_INVENTORY.md")),
+      issue(12, "Template lane", whereSection(["template/AGENTS.md"]), [11]),
+    ];
+    const plan = buildBatchPlan(baseInput(issues, root));
+    assert.equal(batchOfIssue(plan, 10), 1);
+    assert.equal(batchOfIssue(plan, 11), 2);
+    assert.equal(batchOfIssue(plan, 12), 3, "a dependent of the deferred issue lands strictly after it");
+    const row = issueRowOf(plan, 11);
+    assert.equal(row.reason.kind, "file-overlap", "the row says why it is not in batch 1");
+    assert.match(row.reason.detail, /#10/u, "the partner is named");
+    assert.match(row.reason.detail, /docs\/workflow\/GATE_INVENTORY\.md/u, "the shared path is named");
+    assert.deepEqual(plan.findings.filter((f) => f.code === "file-overlap"), []);
+    assert.deepEqual(
+      plan.blocked,
+      [{ number: 12, blockers: [11], reason: "blocked-by 11 (open)" }],
+      "the hard gate is unchanged, only later",
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("W6: a surface-unknown issue is serialized against the real lane whose file it claims", () => {
+  const root = scratchRoot();
+  try {
+    fs.mkdirSync(path.join(root, "docs"), { recursive: true });
+    fs.writeFileSync(path.join(root, "docs", "ROADMAP.md"), roadmapDoc());
+    // The live shape of the pair #831/#832: an issue whose triage declared
+    // `surface-unknown` keeps its whole-body file claims and lands in `general`.
+    const blind = [surfacesSection(["surface-unknown"]), "## Impact", "", "Rewrites `docs/workflow/SKILL_AUTHORING.md`."].join("\n\n");
+    const issues = [
+      issue(10, "Skill authoring lane", laneWithClaimedFile("docs", "docs/workflow/SKILL_AUTHORING.md")),
+      issue(11, "Blind issue", blind),
+    ];
+    const plan = buildBatchPlan(baseInput(issues, root));
+    assert.ok(plan.degraded.includes("surface-unknown-issue-11"), "the blind row is still declared");
+    assert.equal(batchOfIssue(plan, 10), 1);
+    assert.equal(batchOfIssue(plan, 11), 2, "the blind issue waits instead of colliding with a real lane");
+    assert.deepEqual(plan.findings.filter((f) => f.code === "file-overlap"), []);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 // ── C — claims are per (number, lane) (issue #509, S2) ─────────────────────
 // Reproducer of bug 1: #487 was claimed in lane `scripts` and reported claimed
 // in `.github` and `docs` too on the next run.
