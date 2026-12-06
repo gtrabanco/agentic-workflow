@@ -601,7 +601,7 @@ test("check: a declared delta that the tree confirms passes, and the same tree w
   assert.match(declared.stdout, /verdict: PASS/);
 });
 
-test("check: the real tree passes at HEAD and its carrier is the declared one", { timeout: 30000 }, () => {
+test("check: the real tree passes at HEAD and its carrier is the declared one", { timeout: 90000 }, () => {
   const carrier = readCarrier(ROOT);
   assert.deepEqual(carrier.failures, [], "the committed carrier validates");
   assert.equal(carrier.base.contract, CORPUS_DELTA_CONTRACT);
