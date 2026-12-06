@@ -137,6 +137,43 @@ Two sibling binaries ship in the same package and are invoked by the skills:
 | `bin/turn-contract.mjs` | Verifies the canonical turn contract's mechanical boxes: prints `TURN-CONTRACT ok` or `TURN-CONTRACT fail box<N>: <code>`; `--finished` also requires the pushed branch with its open pull request |
 | `bin/shared-merge.mjs` | The shared-document merge driver's crate entry (issue #630): the same argv form as `scripts/shared-doc-merge.mjs` (`<class> %O %A %B %L %P`, or `--install`). `.gitattributes`-armed checkouts use it when the project ships no `scripts/` tree |
 
+## The telemetry reading surface (issue #855)
+
+The three functions `telemetry query` is built on import from the package root —
+`readTelemetry()`, `filterSamples()` and `aggregateBy()` — so a dashboard or a
+script reads the same corpus the command does, with the same rules. The package's
+`exports` map publishes `"."` as that entry and keeps every
+`@gtrabanco/agentic-workflow/src/**` specifier reachable, which is what the
+sibling packages and the docs already import.
+
+```js
+import { readTelemetry, filterSamples, aggregateBy } from "@gtrabanco/agentic-workflow";
+
+// The project's own corpus: the live JSONL, else the ledger it declares.
+const { source, samples } = readTelemetry({ root: process.cwd() });
+
+// The filters intersect; every criterion named must pass.
+const mine = filterSamples(samples, { pr: 856, phase: "execute-phase", from: "2026-12-01" });
+
+// Groups carry their sums, their unmeasured count and the elapsed window.
+for (const group of aggregateBy(mine, "unit")) {
+  console.log(group.key, group.tokens_sum, group.unmeasured, group.elapsed_ms);
+}
+```
+
+A `null` cell is an absent value throughout — an operator's opt-out or a datum
+the session could not observe — so a sum never counts it and no field invents a
+zero. The grammar that spells the absence in the ledger is `tier-cost@3`:
+
+```text
+tier-cost@3
+# produced-by: the live sink (@gtrabanco/pi-agentic-workflow), `telemetry reconstruct write`, and this package's ledger appends
+# read-by:     `telemetry query`, `telemetry export`, the tier comparison, the report
+# columns:     the published `TELEMETRY_SAMPLE_FIELDS`, in that order (the @2 sixteen, then the #855 tail)
+# absent:      any cell may be the literal `null` — a disabled stat or one nobody observed; `0` is always a measured zero
+# older:       @1 and @2 stay readable and writable; a project's ledger keeps the grammar its block declares
+```
+
 ## `charter` — the interview's named-slot read (issue #743)
 
 `init-workspace` asks its interview in prose; a **lane** needs one answer out of

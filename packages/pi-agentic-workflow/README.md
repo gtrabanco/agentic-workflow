@@ -1022,22 +1022,48 @@ not here.
 
 Every session that runs a unit-scoped command emits a **sample**:
 the unit it worked on, the phase (the command that started the work), this
-package's version, the model that served the most turns, how many paths it
-changed, its turns, the model's and the tools' milliseconds, and the provider's
-own token counts — `tokens` plus the `input`, `output`, `cache_read`,
-`cache_write` and `reasoning` fields that make it up. No prompt text, no model
-output, no diff, no file content: the accumulator never receives any of them, so
-the sample is local and anonymized by construction and measures by default —
-`"enabled": false` opts a project out:
+package's version, the model and provider that served the most turns, how many
+paths it changed, its turns, the model's and the tools' milliseconds, and the
+provider's own token counts — `tokens` plus the `input`, `output`, `cache_read`,
+`cache_write` and `reasoning` fields that make it up. Since #855 it also carries
+the work's wider identity (`issue`, `title`, and the `pr` its branch names), the
+session's own window (`started_at`, `ended_at`, `duration_ms` — wall clock, its
+own field, and never a substitute for the model time beside it) and the usage
+corpus (`subcommands`, `skills`, `tools`, `mcps` — sorted token lists of what the
+session used). No prompt text, no model output, no diff, no file content: the
+accumulator never receives any of them, so the sample is local and anonymized by
+construction and measures by default — `"enabled": false` opts a project out:
 
 ```json
 { "telemetry": { "enabled": false } }
 ```
 
-Two destinations, one sample. The project's `tier-cost@2` ledger
+**The identity is read, never guessed.** The PR comes from the branch name
+(`pull/856`, `pr/856`, `pr-856`) — offline, because a forge call would put a
+network round-trip in `session_start` where a slow forge stalls every session;
+the issue and the title come from the unit directory the command named
+(`<issue>-<slug>`) and that unit doc's own `One-line`. A branch or a unit that
+answers none leaves the field `null`.
+
+**Any collected stat can be switched off, and absence is `null`.** Naming a stat
+in `telemetry.disabledStats` makes it `null` in every destination — the ledger
+cell, the JSONL line, the query answer, the export and the writer payload —
+never a `0` that reads as measured. The sample's three identity keys (`unit`,
+`observed`, `source`) are not stats and are refused there. The same spelling
+covers a datum the session honestly could not observe.
+
+**An empty ledger fills itself once.** When telemetry is on, `autoReconstruct`
+is not `false`, and the ledger carries no row, the first `session_start` merges
+the project's own Pi transcripts through the #624 merge (deduplicated by session
+id, so a second run adds nothing). A fill that cannot run is reported, never
+thrown.
+
+Two destinations, one sample. The project's `tier-cost@2` (or `@3`) ledger
 (`docs/workflow/TIER_COST.md`) keeps one row per session: a new session appends
 with one atomic write, and a later emission of the same session replaces its own
-row. The JSONL file gets one JSON object per line at the path
+row. The ledger declares its own column list, so the writer follows whichever
+generation the file was written with — `@3` is the one that can also spell an
+absent cell (the crate README carries its block). The JSONL file gets one JSON object per line at the path
 `telemetry.jsonFile` names (`.pi/.telemetry/sessions.jsonl` by default), one line
 per settled run and cumulative, so a consumer differences consecutive lines
 instead of reading one row per session. Add the file to your ignore list if you
@@ -1060,18 +1086,36 @@ A destination that refuses its sample says so once — the operator's `notify` i
 session, stderr for a caller that named no channel — naming the sink and the
 writer's own reason, instead of failing into silence on every settled run.
 
-Read it back with the report, which answers JSON by default and a markdown table
-on request — filters by model, unit and observed day, and aggregates by phase or
-unit:
+Read it back three ways. `telemetry query` is the analytics door — it filters by
+PR, issue, unit, model, phase and a day range (the criteria intersect), and
+groups by PR, unit, model or phase with each group's sums, its `unmeasured`
+count and the elapsed window derived from its members' own timestamps:
+
+```bash
+bunx @gtrabanco/agentic-workflow@<pin> telemetry query --by unit
+bunx @gtrabanco/agentic-workflow@<pin> telemetry query --pr 856 --phase execute-phase
+bunx @gtrabanco/agentic-workflow@<pin> telemetry export --format csv
+```
+
+The same corpus is a library call (`readTelemetry`, `filterSamples`,
+`aggregateBy` from `@gtrabanco/agentic-workflow`), and the older report script
+still answers JSON by default and a markdown table on request:
 
 ```bash
 bun scripts/telemetry-report.mjs --ledger docs/workflow/TIER_COST.md --by phase
 bun scripts/telemetry-report.mjs --jsonl .pi/.telemetry/sessions.jsonl --model qwen3.6 --human
 ```
 
-Nothing is sent anywhere: there is no remote sink, no consent prompt and no
-opt-out beside the switch itself — one switch, one path. A project that sets
-`"enabled": false` measures nothing and carries no file.
+**Nothing leaves the machine unless the operator declares a writer.**
+`telemetry.writer` is that declaration — a program (never a shell line) that
+receives one JSON line of the post-opt-out sample on stdin, additive beside the
+local stores and off unless declared:
+
+```json
+{ "telemetry": { "writer": { "command": "/usr/local/bin/my-exporter", "args": ["--stdin"] } } }
+```
+
+A project that sets `"enabled": false` measures nothing and carries no file.
 
 **New command → register telemetry.**
 **Delete command → remove telemetry.**

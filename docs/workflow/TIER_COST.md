@@ -10,9 +10,30 @@ skips the unit doc must be able to prove it skipped something.
 reads it (`normative-surfaces@1`) and `scripts/tier-cost.mjs` refuses a table whose
 header is not exactly its column list. A new column is a versioned grammar change,
 never an extra cell: `tier-cost@2` (issue #504) added the work's identity and the
-provider's token breakdown to the `@1` eight, and both grammars are read — a
-project still on `@1` keeps appending and reading its eight cells, and the writer
-follows whichever block the file declares.
+provider's token breakdown to the `@1` eight, `tier-cost@3` (issue #855) publishes
+the widened sample's full column list and lets **any** cell be the literal `null`,
+and all three grammars are read — a project still on `@1` or `@2` keeps appending
+and reading the columns it was written with, and the writer follows whichever
+block the file declares.
+
+**`null` is the current grammar's way of saying "absent"** (issue #855). An
+operator may switch a collected stat off (`telemetry.disabledStats`), and a
+session may honestly not observe one; both are `null` in the sample and in every
+projection of it, while `0` always means a measured zero. That is why this
+repository's own ledger keeps `@2`: its ten committed rows were written with
+digits-only cells, and a project's ledger is a document nothing rewrites to follow
+a reader. The crate README carries `tier-cost@3`'s block; `telemetry query` and
+`telemetry export` read either generation through the same reader.
+
+**The wider sample lives in the JSONL, not in this table.** The `@2` row below
+carries the cost projection (the identity, the provider's counts, the runtime's
+milliseconds) and no session span. The per-session JSONL line carries every
+published field — including the session's window (`started_at`, `ended_at`,
+`duration_ms`), the wider identity (`provider`, `pr`, `issue`, `title`) and the
+usage corpus (`subcommands`, `skills`, `tools`, `mcps`) — and that is what
+`telemetry query` reads by default. The span is a session's own wall clock,
+asked for explicitly (#855 S3); the row keeps the rule that model time and tool
+time are the only durations it scores.
 
 **Who writes a row.** The metric sink of `@gtrabanco/pi-agentic-workflow`
 (`turn_start` → `turn_end` → `agent_settled` → `session_shutdown`), from the numbers the model
@@ -44,10 +65,12 @@ in the crate's `src/telemetry/ledger.mjs`, and both `scripts/tier-cost.mjs` and
 the Pi sink consume them.
 
 **What a row never carries.** No derived fact: the tier and the ceremony counts are repository facts that `scripts/tier-cost.mjs` resolves from the unit's own carrier at read time, so a stored copy could only drift.  No prompt text, no model output, no diff, no file
-content — and no session span. A session's first and last timestamps measure how
-long a person was away, not how long the work took: measured here, the same
-corpus shows gaps of 123 h against minutes of work. Time enters only as
-`model_ms` and `tool_ms`, measured at turn boundaries.
+content — and, in this table, no session span: the row's time is `model_ms` and
+`tool_ms`, measured at turn boundaries. The wider sample's `duration_ms` is the
+session's wall clock, asked for explicitly by #855 S3, and it lives in the JSONL
+line and in the query answer — never in the scored row, where a session's
+first-to-last timestamps would measure how long a person was away (the same
+corpus shows gaps of 123 h against minutes of work).
 
 **One row per session, not per day.** The unit and the date do not identify a
 sample: one unit is worked across many sessions, and the second one would be

@@ -127,14 +127,20 @@ test("the instrument publishes three generations, and the current one is the wid
 });
 
 test("@3 accepts null in any cell: absence is not a zero", () => {
-  const nulled = v3Row({ phase: null, version: null, model: null, provider: null, pr: null, issue: null, title: null, started_at: null, ended_at: null, duration_ms: null, subcommands: null, skills: null, tools: null, mcps: null, tokens: null, turns: null });
+  // Every field an operator may switch off is absent, except one measured count
+  // the case keeps — so the grammar is proven to hold both in one row.
+  const absent = Object.fromEntries(TELEMETRY_NULLABLE_FIELDS.filter((field) => field !== "changed_paths").map((field) => [field, null]));
+  const nulled = v3Row(absent);
   const parsed = parseLedger(ledgerText({ contract: TIER_COST_V3_CONTRACT_ID, columns: COLUMNS, rows: [nulled] }));
   assert.equal(parsed.error, undefined, parsed.detail);
   const [row] = parsed.rows;
   for (const field of ["unit", "observed", "source"]) {
     assert.equal(TELEMETRY_NULLABLE_FIELDS.includes(field), false, `${field} is the sample's spine — it is never null`);
   }
-  for (const field of TELEMETRY_NULLABLE_FIELDS) assert.equal(row[field], null, `${field} reads back as absent`);
+  for (const field of TELEMETRY_NULLABLE_FIELDS) {
+    if (field === "changed_paths") continue;
+    assert.equal(row[field], null, `${field} reads back as absent`);
+  }
   assert.equal(row.tokens, null, "a disabled count is absent, never 0");
   assert.equal(row.changed_paths, 4, "a measured count keeps its number");
 });
