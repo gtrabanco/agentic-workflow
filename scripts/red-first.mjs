@@ -96,6 +96,18 @@ function main(argv) {
   };
   const lines = (out) => out.split("\n").map((line) => line.trim()).filter(Boolean);
 
+  /**
+   * The commits already published on `origin/main`, read live: the working-rules
+   * bullet grandfathers published history outright (`IR2`), a live ref keeps
+   * D1's no-stored-baseline rule, and a tree without the ref (every fixture)
+   * exempts nothing.
+   */
+  const publishedOnMain = () => {
+    const result = spawnSync("git", ["rev-list", "origin/main"], { cwd: root, encoding: "utf8" });
+    if (result.status !== 0) return new Set();
+    return new Set(lines(result.stdout));
+  };
+
   /** The most recent commit that added `file` — the add that produced its current bytes. */
   const introduced = (file) => {
     const commits = lines(git(["log", "--diff-filter=A", "--format=%H", "--", file]));
@@ -132,10 +144,14 @@ function main(argv) {
    * that touches a script's implementation and adds case lines to that script's
    * sibling suite. The commits are walked in one `git log`, oldest first, so the
    * findings can be ordered deterministically; a commit that merges adds no
-   * lines of its own (`git show` renders no patch for it) and reports nothing.
+   * lines of its own (`git show` renders no patch for it) and reports nothing,
+   * and a commit already published on `origin/main` reports nothing either —
+   * the working-rules bullet grandfathers published history (`IR2`), and the
+   * ref is read live, never stored (D1).
    */
   const caseLevelFindings = (pairList, caseCut, covered) => {
     const byImpl = new Map(pairList.map((pair) => [pair.impl, pair]));
+    const published = publishedOnMain();
     const commits = [];
     let current = null;
     for (const line of lines(git(["log", "--format=%H", "--name-only", `${caseCut}..HEAD`]))) {
@@ -146,6 +162,7 @@ function main(argv) {
     }
     const found = [];
     for (const commit of commits.reverse()) {
+      if (published.has(commit.sha)) continue;
       for (const file of commit.files) {
         const pair = byImpl.get(file);
         if (pair === undefined) continue;
