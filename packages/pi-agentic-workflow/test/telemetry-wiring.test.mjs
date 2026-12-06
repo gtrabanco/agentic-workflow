@@ -506,7 +506,7 @@ test("the identity is read when the sample is written, for the unit the session 
   const { pi, fire } = fakePi();
   instance.register(pi);
   fire("session_start", {}, {});
-  instance.noteCommand("execute-phase", ["855-telemetry-analytics"]);
+  instance.noteCommand("execute-phase", ["383-measured-acceptance"]);
   fire("turn_start", { timestamp: 1_000 });
   fire("turn_end", { message: { usage: { totalTokens: 10 } } });
   identity = { pr: null, issue: 855, title: "renamed mid-session" };

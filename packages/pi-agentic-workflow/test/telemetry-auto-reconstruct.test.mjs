@@ -25,6 +25,8 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 
+import { TELEMETRY_SAMPLE_FIELDS } from "@gtrabanco/agentic-workflow-schema";
+
 import { runAutoReconstruct } from "../dist/telemetry-reconstruct-once.js";
 import { tempRoot } from "../../../scripts/temp-root.mjs";
 
@@ -43,14 +45,19 @@ function agentStore(project, sessions = ["sess-one"]) {
   return agent;
 }
 
-/** An empty ledger declaring the current grammar. */
+/** An empty ledger declaring the current grammar, with its published columns. */
 function emptyLedger(root) {
   const dir = path.join(root, "docs/workflow");
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, "TIER_COST.md");
-  const columns = ["unit", "observed", "source"];
+  const columns = [...TELEMETRY_SAMPLE_FIELDS];
   fs.writeFileSync(file, `# Tier cost\n\n\`\`\`text\ntier-cost@3\ncolumn | shape | what it holds\n${columns.map((c) => `${c} | \`x\` | what it holds`).join("\n")}\n\`\`\`\n\n| ${columns.join(" | ")} |\n|${columns.map(() => "---").join("|")}|\n`);
   return file;
+}
+
+/** One row in the published column order, with the values a case names. */
+function ledgerRow(values) {
+  return `| ${TELEMETRY_SAMPLE_FIELDS.map((field) => String(values[field] ?? "null")).join(" | ")} |`;
 }
 
 test("an empty ledger fills itself from the transcripts, into both destinations", () => {
@@ -75,7 +82,7 @@ test("an empty ledger fills itself from the transcripts, into both destinations"
 test("a ledger that already carries a row is left alone, even with transcripts waiting", () => {
   const root = tempRoot("telemetry-auto-busy-");
   const ledger = emptyLedger(root);
-  fs.appendFileSync(ledger, "| 383-measured-acceptance | 2026-12-01 | pi:session=abc |\n");
+  fs.appendFileSync(ledger, `${ledgerRow({ unit: "383-measured-acceptance", observed: "2026-12-01", source: "pi:session=abc" })}\n`);
   const jsonFile = path.join(root, ".pi/.telemetry/sessions.jsonl");
   const agentDir = agentStore(root);
   const result = runAutoReconstruct({ root, ledgerPath: ledger, jsonFile, agentDir, report: () => {} });
