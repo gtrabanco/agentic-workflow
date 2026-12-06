@@ -5,6 +5,7 @@ import type { Catalogue } from "../routing/catalogue.js";
 import { createRouter } from "../routing/dispatch.js";
 import type { Router } from "../routing/dispatch.js";
 import { dirtyWorktreeWarning, receiptGuard } from "./receipt-guard.js";
+import { planLedgerGuard } from "../guards/plan-ledger.js";
 import { ADVANCE_COMMAND, SETTINGS_COMMAND, SETTINGS_COMMAND_ALIAS } from "../routing/types.js";
 import { registerAwIndexCommand } from "./aw-index-command.js";
 import type { AwIndexCommandDeps } from "./aw-index-command.js";
@@ -129,6 +130,7 @@ export interface ExtensionHandle<M extends ModelRef = ModelRef> {
    */
   guards: {
     receiptGuard: typeof receiptGuard;
+    planLedgerGuard: typeof planLedgerGuard;
     dirtyWorktreeWarning: typeof dirtyWorktreeWarning;
   };
 }
@@ -270,5 +272,5 @@ export function createExtension<M extends ModelRef = ModelRef>(deps: ExtensionDe
     }
   }
 
-  return { router, catalogue, guards: { receiptGuard, dirtyWorktreeWarning } };
+  return { router, catalogue, guards: { receiptGuard, planLedgerGuard, dirtyWorktreeWarning } };
 }

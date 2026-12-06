@@ -540,6 +540,7 @@ test("every former remote check survives as a step of the local gate", () => {
     "version-parity-content",
     "docs-generated-projection",
     "corpus-delta-check",
+    "unit-lineage",
     "skill-context-budgets",
     "journal-carrier-check",
     "log-immutability",

@@ -34,8 +34,31 @@
  *   LINEAGE OK — legacy (plan receipt re-derives) · obligations closed (<n>)
  *   LINEAGE OK — lane-era (triage block re-derives) · obligations closed (<n>)
  *   LINEAGE BLOCKED — <reason>        followed by  → Next: <route>
+ *   LINEAGE N/A — <reason>            (branch mode: nothing to verify)
  *
- * Usage: node scripts/unit-lineage.mjs --unit <slug> [--root <dir>] [--json]
+ * Two stages (issue #842): the verdict judges the ledger at the moment the
+ * ceremony piece is due. `plan` — the piece is due and the ledger must exist and
+ * declare itself (a row may still be `planned`, or carry an evidenced `n/a`) — is
+ * the push-time and producer-time verdict. `close` — every row `verified` or an
+ * evidenced `n/a` — is the merge-gate verdict and stays the default, so
+ * `audit-pr`'s recipe reads exactly what it read before. The `n/a` evidence rule
+ * is LEDGERS.md §2's: the status cell carries the reason inline (`n/a: …`) or the
+ * row carries a real evidence cell; the row shape (nine cells) is refused by
+ * name, never silently dropped — the relay's reader used to be the only one
+ * enforcing that.
+ *
+ * One reader (issue #842, `IR1`): this module is the only implementation of the
+ * obligations rule. `relay/Packet.mjs` imports `obligationsVerdict` for its own
+ * block instead of parsing a second time.
+ *
+ * Branch resolution (`--branch`): the push-time gate step does not know the unit
+ * id, so the gate derives it from the branch the checkout is on — `<type>/<n>-…`
+ * resolves the unit folder whose name starts with that number, scoped to the
+ * tree the branch type names. A branch that resolves no unit is not a failure:
+ * the step answers `LINEAGE N/A` and exits 0.
+ *
+ * Usage: node scripts/unit-lineage.mjs (--unit <slug> | --branch)
+ *          [--root <dir>] [--stage plan|close] [--json]
  * Exit: 0 OK · 1 BLOCKED · 2 usage/resolve error.
  */
 
@@ -44,7 +67,7 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { sectionBounds } from "../runner/unit-doc-phases.mjs";
+import { parseUnitDocPhases, sectionBounds } from "../runner/unit-doc-phases.mjs";
 
 /**
  * The runner's bin: the two runtime commands this gate re-derives its verdict
@@ -59,6 +82,15 @@ const CELL_RE = /(?<!\\)\|/;
 
 /** The three triage lines the currency check compares, verbatim. */
 const TRIAGE_LINE_NAMES = ["Steps", "Skipped", "Budget"];
+
+/** The two moments the verdict can judge (issue #842), in display order. */
+export const OBLIGATION_STAGES = Object.freeze(["plan", "close"]);
+
+/** Cell values that carry no evidence (`n/a` needs one — LEDGERS.md §2). */
+const NO_EVIDENCE = new Set(["", "—", "-", "n/a"]);
+
+/** The branch prefixes that scope unit resolution to one tree. */
+const BRANCH_TREES = Object.freeze({ fix: "docs/fix", feat: "docs/features", feature: "docs/features" });
 
 /** Body of a `## <name>` section (after its heading line), or `null`.
  *  Delegates to the shared fence-aware reader (`unit-doc-phases.sectionBounds`):
@@ -112,39 +144,130 @@ function subsectionBody(text, name) {
 const isObligationHeader = (cells) => (cells[0] ?? "").trim() === "obligation-id";
 const isSeparatorRow = (cells) => cells.every((c) => /^:?-{2,}:?$/.test(c.trim()));
 
+/** One table line's cells, boundary pipes removed (`\|` is a literal pipe). */
+function cellsOfLine(line) {
+  const cells = line.trim().split(CELL_RE).map((c) => c.trim());
+  // the boundary pipes produce empty edge cells; drop them so cell 0 is the
+  // first column and the last cell is the status column
+  if (cells[0] === "") cells.shift();
+  if (cells[cells.length - 1] === "") cells.pop();
+  return cells;
+}
+
 /**
- * Parse obligation table rows. Status is valid when `verified` (the validator
- * ran on this candidate) or an explicit `n/a:` — anything else (planned,
- * in-progress, blank, deferred) is open. Returns `{ present, rows }` where each
- * row is `{ id, status, open }`, or `{ present: false }` when no table exists.
- * The `obligation-id` column must be `O\d+` or `AC-<name>`; `n/a` in that
- * column is a contract violation (the `status` column is the sole closure
- * signal per LEDGERS.md).
+ * Parse obligation table rows. A row is `{ id, status, evidence, cells }`; the
+ * closure decision belongs to `classifyObligations`, which knows the stage. The
+ * `obligation-id` column must be `O\d+` or `AC-<name>`; `n/a` in that column is a
+ * contract violation (the `status` column is the sole closure signal per
+ * LEDGERS.md). A row that does not carry every column the table's own header
+ * declares is reported as `{ malformed: { got, want } }` instead of being
+ * silently reshaped — a dropped row is an unverified obligation hiding behind a
+ * PASS, and a short row is read with its status in the wrong cell.
  */
 export function parseObligationTable(text) {
   if (text === null || text === undefined) return { present: false };
-  const tableLines = String(text).split("\n").filter((l) => l.trim().startsWith("|"));
-  const parsed = tableLines.map((l) => {
-    const cells = l.trim().split(CELL_RE).map((c) => c.trim());
-    // the boundary pipes produce empty edge cells; drop them so cell 0 is the
-    // first column and the last cell is the status column
-    if (cells[0] === "") cells.shift();
-    if (cells[cells.length - 1] === "") cells.pop();
-    return cells;
+  const lines = String(text).split("\n");
+  const headerIndex = lines.findIndex((line) => {
+    if (!line.trim().startsWith("|")) return false;
+    return isObligationHeader(cellsOfLine(line));
   });
-  const headerIndex = parsed.findIndex((cells) => isObligationHeader(cells));
   if (headerIndex === -1) return { present: false };
+  const headerCells = cellsOfLine(lines[headerIndex]).length;
   const rows = [];
-  for (const cells of parsed.slice(headerIndex + 1)) {
+  // A markdown table ends at the first line that is not a row. Without this the
+  // reader swallowed every later table in the same section (a ledger followed by
+  // the Evidence table answered `carries 5 cells` — a valid document refused).
+  for (const line of lines.slice(headerIndex + 1)) {
+    if (!line.trim().startsWith("|")) break;
+    const cells = cellsOfLine(line);
     if (cells.length < 2 || isSeparatorRow(cells)) continue;
-    const id = cells[0] || "(blank id)";
-    const status = cells[cells.length - 1] || "";
+    if (cells.length !== headerCells) {
+      rows.push({ id: cells[0] || "(blank id)", status: "", evidence: "", cells: cells.length, malformed: { got: cells.length, want: headerCells } });
+      continue;
+    }
     // Only the status column determines closure (LEDGERS.md: `obligation-id`
     // is reserved for O\d+/AC-<name>; n/a there is a contract violation)
-    const na = /^n\/a/i.test(status);
-    rows.push({ id, status, open: !na && !/^verified$/i.test(status) });
+    rows.push({
+      id: cells[0] || "(blank id)",
+      status: cells[cells.length - 1] || "",
+      evidence: cells[cells.length - 2] || "",
+      cells: cells.length,
+    });
   }
-  return { present: true, rows };
+  return { present: true, rows, headerCells };
+}
+
+/**
+ * Whether one row closes at `stage` — the two-stage rule of issue #842.
+ *
+ *   · a malformed row never closes (its columns cannot be read);
+ *   · `verified` closes at both stages (a row may be verified before the unit is);
+ *   · `planned` closes only at `plan` — it is a declaration, not a receipt;
+ *   · an `n/a` row closes only with evidence in the row itself: the reason
+ *     inline in the status cell (`n/a: <reason>`) or a real evidence cell
+ *     (`path:line`, a ledger row, a cited contract) — LEDGERS.md §2;
+ *   · everything else — blank, `in-progress`, `deferred`, an unknown token —
+ *     never closes.
+ */
+function rowCloses(row, stage) {
+  if (row.malformed !== undefined) return false;
+  const status = row.status.trim();
+  if (/^verified$/i.test(status)) return true;
+  if (/^n\/a\b/i.test(status)) {
+    const inlineReason = /^n\/a\s*:\s*\S/i.test(status);
+    const evidence = row.evidence.trim();
+    return inlineReason || !NO_EVIDENCE.has(evidence.toLowerCase());
+  }
+  return stage === "plan" && /^planned$/i.test(status);
+}
+
+/** The rows a stage refuses, malformed ones included and named first. */
+function openRows(rows, stage) {
+  return rows.filter((row) => !rowCloses(row, stage));
+}
+
+/**
+ * Classify the ledger at `stage` (default `close`): `{ ok, stage, count,
+ * verified, notApplicable, open, faults, reason }`. Absent and empty ledgers
+ * refuse at both stages — the "no obligations" answer is an explicit row, never
+ * an absent section. `faults` is the machine list; `reason` is its one-line
+ * rendering.
+ */
+export function classifyObligations(ledger, stage = "close") {
+  const refuse = (reason) => ({ ok: false, stage, count: 0, verified: 0, notApplicable: 0, open: [], faults: [reason], reason });
+  if (ledger.ok === false) return refuse(ledger.reason ?? "pre-classification check failed");
+  if (!ledger.present) return refuse("no obligation ledger found (neither the embedded `### Obligations` section nor planning-obligations.md)");
+  if (ledger.rows.length === 0) return refuse("the obligation ledger is empty (zero rows) — a vacuous ledger cannot demonstrate closure; if there are truly no obligations, carry a single `n/a: <reason>` row");
+  let verified = 0;
+  let notApplicable = 0;
+  for (const row of ledger.rows) {
+    if (row.malformed !== undefined) continue;
+    if (/^verified$/i.test(row.status.trim())) verified += 1;
+    else if (/^n\/a\b/i.test(row.status.trim())) notApplicable += 1;
+  }
+  const open = openRows(ledger.rows, stage);
+  if (open.length > 0) {
+    const malformed = open.filter((row) => row.malformed !== undefined);
+    const unevidenced = open.filter((row) => row.malformed === undefined && /^n\/a\b/i.test(row.status.trim()));
+    const undeclared = open.filter((row) => row.malformed === undefined && !/^n\/a\b/i.test(row.status.trim()));
+    const faults = [];
+    for (const row of malformed) {
+      faults.push(`a table row carries ${row.malformed.got} cells; the table's header declares ${row.malformed.want} (escape a literal pipe as \\|)`);
+    }
+    // An `n/a` row that is open is open for exactly one reason — it declares no
+    // evidence — so it keeps its own fault line instead of dissolving into the
+    // group: the distinction is the reader's whole point (LEDGERS.md §2).
+    for (const row of unevidenced) faults.push(`${row.id}: n/a without evidence`);
+    if (undeclared.length > 0) {
+      faults.push(
+        stage === "plan"
+          ? `obligation rows this stage cannot accept (a row must be \`planned\`, \`verified\`, or an evidenced \`n/a\`): ${undeclared.map((r) => r.id).join(", ")}`
+          : `open obligation rows: ${undeclared.map((r) => r.id).join(", ")}`,
+      );
+    }
+    return { ok: false, stage, count: ledger.rows.length, verified, notApplicable, open, faults, reason: faults.join("; ") };
+  }
+  return { ok: true, stage, count: ledger.rows.length, verified, notApplicable, open: [], faults: [], reason: "" };
 }
 
 /**
@@ -181,14 +304,32 @@ export function compareTriagedLines(pasted, rederived) {
   return TRIAGE_LINE_NAMES.filter((name) => (pasted[name] ?? "") !== (rederived[name] ?? ""));
 }
 
-/** Classify the ledger: `{ ok, count, open }` per the closure rules. */
-export function classifyObligations(ledger) {
-  if (ledger.ok === false) return { ok: false, count: 0, open: [], reason: ledger.reason ?? "pre-classification check failed" };
-  if (!ledger.present) return { ok: false, count: 0, open: [], reason: "no obligation ledger found (neither the embedded `### Obligations` section nor planning-obligations.md)" };
-  if (ledger.rows.length === 0) return { ok: false, count: 0, open: [], reason: "the obligation ledger is empty (zero rows) — a vacuous ledger cannot demonstrate closure; if there are truly no obligations, carry a single `n/a: <reason>` row" };
-  const open = ledger.rows.filter((r) => r.open);
-  if (open.length > 0) return { ok: false, count: ledger.rows.length, open, reason: `open obligation rows: ${open.map((r) => r.id).join(", ")}` };
-  return { ok: true, count: ledger.rows.length, open: [], reason: "" };
+/**
+ * Whether the document carries plan outputs — the due-condition the plan-close
+ * chokepoint and the pi guard both read (issue #842 S2/S8).
+ *
+ * The templates print `## Tasks` and `## Triaged steps` at creation time, so
+ * heading presence is not plan output: a design-stage document carries both
+ * headings and no plan. The plan exists when **the triage block is pasted** (the
+ * `Steps:`/`Skipped:`/`Budget:` lines inside its first fenced block) **and**
+ * `## Tasks` names at least one `P<n>` bullet.
+ */
+export function planOutputsPresent(doc) {
+  if (parseTriagedBlock(doc) === null) return false;
+  // The phase bullets are read by the one owner of that grammar, never a second
+  // regex: a fenced example of a bullet is quoted text, not a plan.
+  return parseUnitDocPhases(doc).phases.length > 0;
+}
+
+/**
+ * The one obligations verdict both the lineage gate and the relay read
+ * (issue #842 S5/S6). `plan` is the producer-time and push-time stage; `close`
+ * is the merge gate's and stays the default.
+ */
+export function obligationsVerdict({ doc, separateLedgerText = null, stage = "close" }) {
+  const ledger = obligationLedger(doc, separateLedgerText);
+  const verdict = classifyObligations(ledger, stage);
+  return { ...verdict, source: ledger.source };
 }
 
 /* ----------------------------- impure CLI layer ---------------------------- */
@@ -269,28 +410,106 @@ function verifyLegacyReceipt(root, kind, slug) {
   return { ok: false, detail };
 }
 
+/** The branch the checkout is on, or `null` for a detached head / no repository. */
+function currentBranch(root) {
+  const r = spawnSync("git", ["rev-parse", "--abbrev-ref", "HEAD"], { cwd: root, encoding: "utf8", timeout: 15000 });
+  if (r.status !== 0) return null;
+  const name = (r.stdout ?? "").trim();
+  return name === "" || name === "HEAD" ? null : name;
+}
+
+/**
+ * Resolve the unit a branch name points at: `<type>/<n>-<topic>` selects the unit
+ * folder whose name starts with `<n>-`, scoped to the tree the branch type names
+ * (`fix/…` → `docs/fix`, `feat/…`/`feature/…` → `docs/features`) and searched in
+ * both trees when the type is neither. `null` means "this branch names no unit" —
+ * a legal answer, never a guess.
+ */
+export function resolveUnitFromBranch(root, branch) {
+  if (typeof branch !== "string" || branch === "") return null;
+  const sep = branch.indexOf("/");
+  if (sep <= 0) return null;
+  const number = /^(\d+)(?:[-_]|$)/.exec(branch.slice(sep + 1))?.[1];
+  if (number === undefined) return null;
+  const tree = BRANCH_TREES[branch.slice(0, sep)];
+  const trees = tree === undefined ? ["docs/fix", "docs/features"] : [tree];
+  for (const dir of trees) {
+    let entries = [];
+    try {
+      entries = fs.readdirSync(path.join(root, dir), { withFileTypes: true });
+    } catch {
+      continue;
+    }
+    const matches = entries
+      .filter((entry) => entry.isDirectory() && !entry.name.startsWith("_"))
+      .filter((entry) => entry.name === `${number}` || entry.name.startsWith(`${number}-`))
+      .filter((entry) => fs.existsSync(path.join(root, dir, entry.name, "SPEC.md")))
+      .map((entry) => entry.name);
+    if (matches.length === 1) return { slug: matches[0], dir: path.join(root, dir, matches[0]), kind: dir === "docs/fix" ? "fix" : "feature" };
+    if (matches.length > 1) return { ambiguous: matches };
+  }
+  return null;
+}
+
 export function main(argv = process.argv.slice(2), options = {}) {
   setRoot(options.root);
   const args = argv;
   const asJson = args.includes("--json");
-  const unitIndex = args.indexOf("--unit");
-  if (unitIndex === -1 || args[unitIndex + 1] === undefined) {
-    fail(2, "usage: unit-lineage --unit <slug> [--root <dir>] [--json]");
+  const stageIndex = args.indexOf("--stage");
+  const stage = stageIndex === -1 ? "close" : args[stageIndex + 1];
+  if (!OBLIGATION_STAGES.includes(stage)) {
+    fail(2, `usage: --stage <plan|close> (got "${stage ?? ""}"); plan judges the ledger when the piece is due, close judges closure at the merge gate`);
   }
-  const token = args[unitIndex + 1];
+  const stageExplicit = stageIndex !== -1;
   const rootIndex = args.indexOf("--root");
   const root = rootIndex !== -1 && args[rootIndex + 1] !== undefined
     ? path.resolve(args[rootIndex + 1])
     : REPO_ROOT;
 
-  const unit = resolveUnitDir(root, token);
+  const byBranch = args.includes("--branch");
+  const unitIndex = args.indexOf("--unit");
+  if (byBranch && unitIndex !== -1) {
+    fail(2, "usage: unit-lineage takes either --unit <slug> or --branch, not both");
+  }
+  if (!byBranch && (unitIndex === -1 || args[unitIndex + 1] === undefined)) {
+    fail(2, "usage: unit-lineage (--unit <slug> | --branch) [--root <dir>] [--stage plan|close] [--json]");
+  }
+
+  let unit;
+  let branchNote = "";
+  if (byBranch) {
+    const branch = currentBranch(root);
+    const resolved = branch === null ? null : resolveUnitFromBranch(root, branch);
+    if (resolved === null) {
+      const reason = branch === null
+        ? "no unit resolves from a detached head: nothing to verify"
+        : `no unit resolves from branch \`${branch}\`: nothing to verify`;
+      if (asJson) process.stdout.write(`${JSON.stringify({ verdict: "n/a", stage, branch, reason })}\n`);
+      else process.stdout.write(`LINEAGE N/A — ${reason}\n`);
+      return;
+    }
+    if (resolved.ambiguous !== undefined) {
+      fail(2, `ambiguous unit for branch \`${branch}\`: ${resolved.ambiguous.join(", ")}`);
+    }
+    unit = resolved;
+    branchNote = `unit: ${unit.slug} (from branch ${branch})\n`;
+  } else {
+    unit = resolveUnitDir(root, args[unitIndex + 1]);
+  }
+
+  /** The stage suffix: `plan` always names itself, `close` only when asked — so
+   *  `audit-pr`'s default invocation keeps the byte-identical verdict it reads. */
+  const stageNote = stage === "plan" ? " · stage plan" : stageExplicit ? " · stage close" : "";
+  /** The obligations clause: `plan` declares, `close` closes. */
+  const obligationsClause = (count) =>
+    stage === "plan" ? `obligations declared (${count})${stageNote}` : `obligations closed (${count})${stageNote}`;
+
   const specPath = path.join(unit.dir, "SPEC.md");
   const doc = fs.readFileSync(specPath, "utf8");
   const separateLedgerPath = path.join(unit.dir, "planning-obligations.md");
   const separateLedgerText = fs.existsSync(separateLedgerPath) ? fs.readFileSync(separateLedgerPath, "utf8") : null;
 
-  const ledger = obligationLedger(doc, separateLedgerText);
-  const obligations = classifyObligations(ledger);
+  const obligations = obligationsVerdict({ doc, separateLedgerText, stage });
 
   // Legacy first — but only a receipt that actually re-derives opens it (F10).
   const progressPath = path.join(unit.dir, "progress.md");
@@ -298,9 +517,9 @@ export function main(argv = process.argv.slice(2), options = {}) {
   if (fs.existsSync(progressPath)) {
     legacy = verifyLegacyReceipt(root, unit.kind, unit.slug);
     if (legacy.ok && obligations.ok) {
-      const verdict = `LINEAGE OK — legacy (plan receipt re-derives) · obligations closed (${obligations.count})`;
-      if (asJson) process.stdout.write(`${JSON.stringify({ verdict: "ok", path: "legacy", unit: unit.slug, obligations: obligations.count })}\n`);
-      else process.stdout.write(`${verdict}\n`);
+      const verdict = `LINEAGE OK — legacy (plan receipt re-derives) · ${obligationsClause(obligations.count)}`;
+      if (asJson) process.stdout.write(`${JSON.stringify({ verdict: "ok", path: "legacy", unit: unit.slug, stage, obligations: obligations.count })}\n`);
+      else process.stdout.write(`${branchNote}${verdict}\n`);
       return;
     }
   }
@@ -309,9 +528,9 @@ export function main(argv = process.argv.slice(2), options = {}) {
   const pasted = parseTriagedBlock(doc);
   const rederived = rederiveTriage(root, unit.slug);
   const blocked = (reason, route) => {
-    const verdict = `LINEAGE BLOCKED — ${reason}`;
-    if (asJson) process.stdout.write(`${JSON.stringify({ verdict: "blocked", path: legacy && !legacy.ok ? "legacy-fallthrough" : "lane-era", unit: unit.slug, reason, route })}\n`);
-    else process.stdout.write(`${verdict}\n→ Next: ${route}\n`);
+    const verdict = `LINEAGE BLOCKED — ${reason}${stageNote}`;
+    if (asJson) process.stdout.write(`${JSON.stringify({ verdict: "blocked", path: legacy && !legacy.ok ? "legacy-fallthrough" : "lane-era", unit: unit.slug, stage, reason, route })}\n`);
+    else process.stdout.write(`${branchNote}${verdict}\n→ Next: ${route}\n`);
     process.exitCode = 1;
   };
 
@@ -329,12 +548,14 @@ export function main(argv = process.argv.slice(2), options = {}) {
     return;
   }
   if (!obligations.ok) {
-    blocked(obligations.reason, `/unit-lane ${unit.slug}`);
+    // The route names the step that owes the ledger: at plan the plan step cut it,
+    // at close the lane closes it. A route nobody can run is not a repair.
+    blocked(obligations.reason, stage === "plan" ? `/execute-phase ${unit.slug} plan` : `/unit-lane ${unit.slug}`);
     return;
   }
 
   const receiptNote = legacy && !legacy.ok ? ` (a ${progressPath ? "progress.md" : ""} receipt was present but did not re-derive${legacy.detail ? `: ${legacy.detail}` : ""})` : "";
-  const verdict = `LINEAGE OK — lane-era (triage block re-derives${receiptNote}) · obligations closed (${obligations.count})`;
-  if (asJson) process.stdout.write(`${JSON.stringify({ verdict: "ok", path: "lane-era", unit: unit.slug, obligations: obligations.count })}\n`);
-  else process.stdout.write(`${verdict}\n`);
+  const verdict = `LINEAGE OK — lane-era (triage block re-derives${receiptNote}) · ${obligationsClause(obligations.count)}`;
+  if (asJson) process.stdout.write(`${JSON.stringify({ verdict: "ok", path: "lane-era", unit: unit.slug, stage, obligations: obligations.count })}\n`);
+  else process.stdout.write(`${branchNote}${verdict}\n`);
 }

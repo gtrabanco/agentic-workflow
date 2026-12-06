@@ -28,7 +28,7 @@ test("the first-party shell guard is gone: module, suite and helpers", () => {
   assert.equal(existsSync(join(packageRoot, "src", "guards", "shell-path.ts")), false, "guards/shell-path.ts is retired");
   assert.equal(existsSync(join(packageRoot, "test", "shell-write-guard.test.mjs")), false, "its suite went with it");
   const guards = readdirSync(join(packageRoot, "src", "guards")).sort();
-  assert.deepEqual(guards, ["git-identity-consent.ts", "git-identity.ts", "plugin-core.ts", "tool-choice.ts"], "no bash parser survives under guards/");
+  assert.deepEqual(guards, ["git-identity-consent.ts", "git-identity.ts", "plan-ledger.ts", "plugin-core.ts", "tool-choice.ts"], "no bash parser survives under guards/");
 });
 
 test("no source in the package names the retired guard, its helpers or its module", () => {

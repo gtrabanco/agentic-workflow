@@ -160,9 +160,19 @@ const obligationsBlock = (kind) => {
   }
   const row = kind === "open"
     ? `| O1 | AC1 | the toy works after the fix | P1 | P1 | unit-lane:implement | \`node --test scripts/toy.test.mjs\` | gate output in Evidence | planned |`
-    : kind === "na"
-      ? `| n/a | none | no normative behaviour in this fix | — | — | — | — | — | n/a: truly no obligations |`
-      : `| O1 | AC1 | the toy works after the fix | P1 | P1 | unit-lane:implement | \`node --test scripts/toy.test.mjs\` | gate output in Evidence | verified |`;
+    : kind === "planned"
+      ? `| O1 | AC1 | the toy works after the fix | P1 | P1 | unit-lane:implement | \`node --test scripts/toy.test.mjs\` | gate output in Evidence | planned |`
+      : kind === "blank"
+        ? `| O1 | AC1 | the toy works after the fix | P1 | P1 | unit-lane:implement | \`node --test scripts/toy.test.mjs\` | gate output in Evidence | |`
+        : kind === "bare-na"
+          ? `| n/a | none | no normative behaviour in this fix | — | — | — | — | — | n/a |`
+          : kind === "short-row"
+            ? `| O1 | AC1 | the toy works after the fix | P1 | P1 | unit-lane:implement | \`node --test scripts/toy.test.mjs\` |`
+            : kind === "long-row"
+              ? `| O1 | AC1 | the toy works after the fix | P1 | P1 | unit-lane:implement | \`node --test scripts/toy.test.mjs\` | the gate line in \`## Log\` || verified |`
+            : kind === "na"
+              ? `| n/a | none | no normative behaviour in this fix | — | — | — | — | — | n/a: truly no obligations |`
+              : `| O1 | AC1 | the toy works after the fix | P1 | P1 | unit-lane:implement | \`node --test scripts/toy.test.mjs\` | gate output in Evidence | verified |`;
   return `\n### Obligations\n\n${OBLIGATION_HEADER}\n|---|---|---|---|---|---|---|---|---|---|\n${row}\n`;
 };
 
@@ -529,4 +539,166 @@ test("audit-pr gate 1 routes through the machine surface and retracts the phanto
   assert.match(gates, /LINEAGE OK/, "the fixed verdict vocabulary the gate reads must be named");
   assert.ok(!/digest of the triage block/.test(gates), "F9: the paragraph claiming a triage digest is retracted");
   assert.match(gates, /pre-execution-snapshot verify --stage/, "the legacy verify recipe stays named (F1-fold regression pin)");
+});
+
+// ── stages, the one reader's evidence rule, and the branch resolver ────────
+//
+// Issue #842: the coded verdict had exactly one invocation point (`audit-pr`),
+// so a lane could finish its plan step with zero ledgers and pay for it as a
+// late audit blocker. These cases pin the two stages the fix adds (`plan` — the
+// ledger exists and re-derives, the rows may still be `planned`; `close` — today's
+// semantics, unchanged), the evidence rule the one reader now applies to an
+// `n/a` row, the fail-closed row shape the relay reader used to own alone, and
+// the branch resolver the push-time gate step runs.
+
+/** The lineage verdict for the fixture's branch, resolved from `HEAD`. */
+const lineageBranch = (root, ...args) => spawnSync(process.execPath, ["scripts/unit-lineage.mjs", "--branch", "--root", root, ...args], {
+  cwd: root, encoding: "utf8", timeout: 120000,
+});
+
+/** Check the fixture repo out on `branch`. */
+const onBranch = (root, branch) => git(root, "checkout", "-q", "-b", branch);
+
+test("stage plan: a declared-but-unrun ledger passes — the due piece is the ledger, not the closure", (t) => {
+  const { root } = makeRepo(t, { obligations: "planned" });
+  const r = lineage(root, "--stage", "plan");
+  assert.equal(r.status, 0, `plan stage must pass a planned row: ${r.stdout}${r.stderr}`);
+  assert.match(r.stdout, /LINEAGE OK/, "the verdict is the ordinary OK line");
+  assert.match(r.stdout, /stage plan/, "the verdict names the stage it judged");
+});
+
+test("stage plan: an evidenced n/a row is a full pass (the issue's `n/a: <reason>` answer)", (t) => {
+  const { root } = makeRepo(t, { obligations: "na" });
+  const r = lineage(root, "--stage", "plan");
+  assert.equal(r.status, 0, `plan stage must pass an evidenced n/a row: ${r.stdout}${r.stderr}`);
+  assert.match(r.stdout, /stage plan/);
+});
+
+test("stage plan: a blank status is refused — an unpriced row is not a declaration", (t) => {
+  const { root } = makeRepo(t, { obligations: "blank" });
+  const r = lineage(root, "--stage", "plan");
+  assert.equal(r.status, 1, `a blank status must be refused: ${r.stdout}`);
+  assert.match(r.stdout, /LINEAGE BLOCKED/);
+  assert.match(r.stdout, /O1/, "the verdict names the row");
+});
+
+test("stage plan: an absent ledger is refused, exactly as at close", (t) => {
+  const { root } = makeRepo(t, { obligations: null });
+  const r = lineage(root, "--stage", "plan");
+  assert.equal(r.status, 1);
+  assert.match(r.stdout, /no obligation ledger found/);
+});
+
+test("stage plan: a zero-row ledger is refused, exactly as at close", (t) => {
+  const { root } = makeRepo(t, { obligations: "empty" });
+  const r = lineage(root, "--stage", "plan");
+  assert.equal(r.status, 1);
+  assert.match(r.stdout, /empty/);
+});
+
+test("stage close is the default: a planned row still blocks, and the verdict names close", (t) => {
+  const { root } = makeRepo(t, { obligations: "planned" });
+  const implicit = lineage(root);
+  assert.equal(implicit.status, 1, "no --stage is the close stage");
+  assert.match(implicit.stdout, /O1/);
+  const explicit = lineage(root, "--stage", "close");
+  assert.equal(explicit.status, 1);
+  assert.match(explicit.stdout, /stage close/);
+});
+
+test("an n/a row with no evidence is open at close — LEDGERS.md §2's own rule", (t) => {
+  const { root } = makeRepo(t, { obligations: "bare-na" });
+  const r = lineage(root, "--stage", "close");
+  assert.equal(r.status, 1, `a bare n/a must not close a row: ${r.stdout}`);
+  assert.match(r.stdout, /LINEAGE BLOCKED/);
+  assert.match(r.stdout, /n\/a/, "the reason names the evidence the row is missing");
+});
+
+test("an n/a row whose reason is inline still closes the row (no regression on the shipped fixtures)", (t) => {
+  const { root } = makeRepo(t, { obligations: "na" });
+  const r = lineage(root, "--stage", "close");
+  assert.equal(r.status, 0, `an inline reason is evidence: ${r.stdout}${r.stderr}`);
+});
+
+test("a row carrying fewer cells than the header is refused by name, never dropped", (t) => {
+  const { root } = makeRepo(t, { obligations: "short-row" });
+  const r = lineage(root);
+  assert.equal(r.status, 1, `a malformed row must refuse, got ${r.status}: ${r.stdout}`);
+  assert.match(r.stdout, /cells/, "the reason names the cell count");
+});
+
+test("a row carrying more cells than the header is refused by name too — one rule, both directions", (t) => {
+  const { root } = makeRepo(t, { obligations: "long-row" });
+  const r = lineage(root);
+  assert.equal(r.status, 1, `a doubled pipe must refuse: ${r.stdout}`);
+  assert.match(r.stdout, /carries 10 cells/);
+  assert.match(r.stdout, /header declares 9/);
+});
+
+test("stage: an unknown value is a usage error, never a silent default", (t) => {
+  const { root } = makeRepo(t, { obligations: "verified" });
+  const r = lineage(root, "--stage", "whenever");
+  assert.equal(r.status, 2, `an unknown stage must be refused: ${r.stdout}`);
+  assert.match(r.stderr, /--stage/);
+});
+
+test("--branch resolves the unit the branch names, and verifies it", (t) => {
+  const { root } = makeRepo(t, { obligations: "planned" });
+  onBranch(root, "fix/2999-lane-era");
+  const r = lineageBranch(root, "--stage", "plan");
+  assert.equal(r.status, 0, `the branch's unit must pass at plan stage: ${r.stdout}${r.stderr}`);
+  assert.match(r.stdout, /2999-lane-era/, "the verdict names the unit it judged");
+});
+
+test("--branch answers n/a and exits 0 when the branch names no unit", (t) => {
+  const { root } = makeRepo(t, { obligations: "planned" });
+  onBranch(root, "chore/bump-the-tools");
+  const r = lineageBranch(root);
+  assert.equal(r.status, 0, `no unit is not a failure: ${r.stdout}${r.stderr}`);
+  assert.match(r.stdout, /no unit/i, "the verdict says why it judged nothing");
+});
+
+test("--branch on a detached head answers n/a and exits 0", (t) => {
+  const { root } = makeRepo(t, { obligations: "planned" });
+  git(root, "checkout", "-q", "--detach");
+  const r = lineageBranch(root);
+  assert.equal(r.status, 0, `a detached head resolves no branch: ${r.stdout}${r.stderr}`);
+  assert.match(r.stdout, /no unit/i);
+});
+
+test("--unit and --branch are mutually exclusive — both is a usage refusal", (t) => {
+  // The usage line declares `(--unit <slug> | --branch)`; silently preferring
+  // one selector discards the other with no stderr (correction batch, EXTERNAL
+  // VERIFY F3), so the pair is refused before either resolves.
+  const { root } = makeRepo(t, { obligations: "planned" });
+  onBranch(root, "fix/2999-lane-era");
+  const r = lineageBranch(root, "--stage", "plan", "--unit", "2999-lane-era");
+  assert.equal(r.status, 2, `both selectors must be refused as usage: ${r.stdout}${r.stderr}`);
+  assert.match(r.stderr, /not both/, "the refusal names the conflict");
+});
+
+test("audit-pr's gate keeps the close default — it passes no --stage", () => {
+  const gates = read("skills/audit-pr/references/02_CLOSURE_AND_SCOPE_GATES.md");
+  assert.match(gates, /runner unit-lineage/, "gate 1 still names its machine surface");
+  assert.ok(!/runner unit-lineage[^\n]*--stage/.test(gates), "the merge gate reads the close stage by leaving --stage off");
+});
+
+// The pi package's `planLedger` guard imports this module (issue #842 S4), so it
+// ships a type projection beside it — the `tool-choice/policy.d.mts` convention.
+// The projection is compared against the module, never trusted: a runtime export
+// with no declaration (or the reverse) is the drift this case exists to catch.
+test("the type projection declares exactly the module's exports (issue #842)", async () => {
+  const source = read("packages/agentic-workflow/src/unit-lineage/index.d.mts");
+  const declared = [...source.matchAll(/export declare (?:const|function|interface) (\w+)/g)].map((match) => match[1]);
+  const module = await import("../packages/agentic-workflow/src/unit-lineage/index.mjs");
+  const runtime = Object.keys(module).filter((key) => key !== "default");
+  assert.deepEqual(declared.sort(), runtime.sort(), "index.d.mts and index.mjs export different names");
+});
+
+test("the planLedger guard reads this module instead of a second obligations reader (issue #842 IR1)", () => {
+  const guard = read("packages/pi-agentic-workflow/src/guards/plan-ledger.ts");
+  assert.match(guard, /agentic-workflow\/src\/unit-lineage\/index\.mjs/, "the one implementation is imported");
+  assert.match(guard, /obligationsVerdict/, "the verdict function is what it calls");
+  assert.match(guard, /planOutputsPresent/, "the due-condition is the module's too");
+  assert.ok(!/obligation-id\s*\|/.test(guard), "no second copy of the ledger grammar survives in the guard");
 });
