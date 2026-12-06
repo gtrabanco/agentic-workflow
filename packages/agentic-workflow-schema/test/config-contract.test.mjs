@@ -99,7 +99,18 @@ test("no coercion: a string where a boolean belongs is refused", () => {
 
 test("S1: the disposition vocabulary is exactly allow, deny and ask", () => {
   assert.deepEqual([...GUARD_MODES], ["allow", "deny", "ask"]);
-  assert.deepEqual([...GUARD_NAMES], ["gitIdentity", "toolChoice", "receipt"]);
+  assert.deepEqual([...GUARD_NAMES], ["gitIdentity", "toolChoice", "receipt", "planLedger"]);
+});
+
+test("S4/S8: both published guard descriptions name every configurable guard", () => {
+  // The section description renders in `config init`, the schema description in
+  // `config list` and the materialized comments: an enumeration that trails
+  // `GUARD_NAMES` ships a stale fact (correction batch, EXTERNAL VERIFY F1).
+  const guard = section("guard");
+  for (const name of GUARD_NAMES) {
+    assert.ok(guard.description.includes(name), `the section description must name ${name}: ${guard.description}`);
+    assert.ok(guard.schema.description.includes(name), `the schema description must name ${name}`);
+  }
 });
 
 test("S3: guard validates the global default and one override per guard", () => {
@@ -110,6 +121,7 @@ test("S3: guard validates the global default and one override per guard", () => 
       gitIdentity: { mode: "deny" },
       toolChoice: { mode: "allow" },
       receipt: { mode: "ask" },
+      planLedger: { mode: "deny" },
     }),
     [],
   );
@@ -132,12 +144,14 @@ test("S3: every guard falls back to the shipped ask default", () => {
     gitIdentity: "ask",
     toolChoice: "ask",
     receipt: "ask",
+    planLedger: "ask",
   });
   assert.deepEqual(normalizeGuard({ default: "allow" }), {
     default: "allow",
     gitIdentity: "allow",
     toolChoice: "allow",
     receipt: "allow",
+    planLedger: "allow",
   });
   // A per-guard entry is the override; the default still governs the others.
   assert.deepEqual(normalizeGuard({ default: "ask", gitIdentity: { mode: "deny" }, toolChoice: { mode: "allow" } }), {
@@ -145,6 +159,7 @@ test("S3: every guard falls back to the shipped ask default", () => {
     gitIdentity: "deny",
     toolChoice: "allow",
     receipt: "ask",
+    planLedger: "ask",
   });
   // A value the schema refuses is never honoured: the fallback stands.
   assert.equal(normalizeGuard({ default: "nope", receipt: { mode: "block" } }).default, "ask");

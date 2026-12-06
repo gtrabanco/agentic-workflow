@@ -291,7 +291,7 @@ The sensor also emits `next.candidate_count` (candidates at that priority level)
 | `runner unit-doc setSection` | Replace a section (SDK) |
 | `runner unit-doc evidence_addRow` | Append evidence row (SDK) |
 | `runner unit-doc progress_logEntry` | Add progress entry (SDK) |
-| `runner unit-doc validate` | Validate the doc schema (SDK) |
+| `runner unit-doc validate` | Validate the doc schema, and on a plan-done document answer the plan-close obligations verdict (exit 1 with the repair route when no ledger home resolves — issue #842) |
 | `runner roadmap rowUpsert` | Upsert a roadmap row (SDK) |
 | `runner roadmap check` | Cross-document settle check: a unit doc that carries a PR URL must have its row `done · [#N](<same url>)` — named codes, exit 1 fail-closed (issue #316) |
 | `runner changelog rowAdd` | Add a changelog row (SDK) |

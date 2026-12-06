@@ -36,6 +36,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { PassesError, resolveTierReference } from "../passes/resolve.mjs";
+import { obligationsVerdict } from "../unit-lineage/index.mjs";
 
 /** pi-web's own bound on one packet document; a packet above it cannot dispatch. */
 export const PACKET_DOCUMENT_MAX_BYTES = 256 * 1024;
@@ -467,93 +468,39 @@ export function tiersOf({ unit, catalogPath, catalogLabel, globalText = null, pr
 
 /* --------------------------------------------------------------- obligations */
 
-const OBLIGATION_HEADER = /^\|\s*obligation-id\s*\|/u;
-/** The 9-column row shape `skills/pre-execution-review/references/LEDGERS.md` publishes. */
-const OBLIGATION_CELLS = 9;
-
-/** Split a Markdown table row on pipes that are not escaped (`\|`). */
-function cellsOfRow(line) {
-  const cells = [];
-  let current = "";
-  for (let index = 0; index < line.length; index += 1) {
-    const char = line[index];
-    if (char === "\\" && line[index + 1] === "|") {
-      current += "|";
-      index += 1;
-    } else if (char === "|") {
-      cells.push(current.trim());
-      current = "";
-    } else {
-      current += char;
-    }
-  }
-  cells.push(current.trim());
-  return cells;
-}
-
-function obligationRows(text) {
-  const rows = [];
-  const lines = String(text ?? "").split("\n");
-  let inTable = false;
-  for (const line of lines) {
-    if (OBLIGATION_HEADER.test(line)) {
-      inTable = true;
-      continue;
-    }
-    if (!inTable) continue;
-    if (!line.trimStart().startsWith("|")) {
-      inTable = false;
-      continue;
-    }
-    if (/^\|[\s|:-]+\|$/u.test(line.trim())) continue;
-    const cells = cellsOfRow(line.trim()).slice(1, -1);
-    // Fail closed: a row that does not carry the declared columns is a malformed
-    // ledger, never a row this reader silently drops (a dropped row is an
-    // unverified obligation hiding behind a PASS).
-    if (cells.length !== OBLIGATION_CELLS) {
-      rows.push({ malformed: cells.length });
-      continue;
-    }
-    rows.push({ id: cells[0], evidence: cells[7], status: cells[8] });
-  }
-  return rows;
-}
-
-const NO_EVIDENCE = new Set(["", "—", "-", "n/a"]);
-
+/**
+ * The unit's obligations ledger, judged by the ONE implementation of the rule
+ * (issue #842 S5): `unit-lineage` owns the two homes (the embedded `###
+ * Obligations` section and `planning-obligations.md`, never both), the row shape
+ * and the closure semantics. This module used to parse the table itself and read
+ * only the separate file, so an embedded-home unit could never pass the relay —
+ * one rule, two behaviours. The block below is unchanged for its readers
+ * (`skills/unit-lane/references/RELAY.md` teaches this exact shape).
+ */
 export function obligationsOf({ workspace, unit }) {
-  const relative = `${unit.dir}/planning-obligations.md`;
-  const text = readOrNull(workspace, relative);
-  if (text === null) throw new RelayUsageError(`planning-obligations.md is missing: ${relative}`);
-  const rows = obligationRows(text);
-  if (rows.length === 0) throw new RelayUsageError(`planning-obligations.md carries no row: ${relative}`);
-  const open = [];
-  let verified = 0;
-  let notApplicable = 0;
-  for (const row of rows) {
-    if (row.malformed !== undefined) {
-      open.push(`a table row carries ${row.malformed} cells; the declared shape has ${OBLIGATION_CELLS} (escape a literal pipe as \\|)`);
-      continue;
-    }
-    if (row.status === "verified") {
-      verified += 1;
-    } else if (row.status === "n/a") {
-      if (NO_EVIDENCE.has(row.evidence)) open.push(`${row.id}: n/a without evidence`);
-      else notApplicable += 1;
-    } else {
-      open.push(`${row.id}: ${row.status || "blank"}`);
-    }
+  const doc = readOrNull(workspace, `${unit.dir}/SPEC.md`);
+  if (doc === null) throw new RelayUsageError(`SPEC.md is missing: ${unit.dir}/SPEC.md`);
+  const separateLedgerText = readOrNull(workspace, `${unit.dir}/planning-obligations.md`);
+  const verdict = obligationsVerdict({ doc, separateLedgerText, stage: "close" });
+  // A unit that resolves no ledger home at all is a missing manifest this check
+  // needs — a usage refusal (exit 2, the mode's own contract), not a verdict about
+  // rows. The wording keeps the separate-file name the old reader printed and
+  // adds the embedded home it could not see.
+  if (verdict.source === "absent") {
+    throw new RelayUsageError(
+      `planning-obligations.md is missing: ${unit.dir}/planning-obligations.md (and ${unit.dir}/SPEC.md carries no \`### Obligations\` section)`,
+    );
   }
   const lines = [
     `RELAY-OBLIGATIONS — ${unit.slug}`,
-    `rows: ${rows.length}`,
-    "verified: " + String(verified),
-    "n/a: " + String(notApplicable),
-    `open: ${open.length}`,
-    `verdict: ${open.length === 0 ? "PASS" : "FAIL"}`,
+    "rows: " + String(verdict.count),
+    "verified: " + String(verdict.verified),
+    "n/a: " + String(verdict.notApplicable),
+    `open: ${verdict.open.length}`,
+    `verdict: ${verdict.ok ? "PASS" : "FAIL"}`,
   ];
-  if (open.length > 0) lines.push("faults:", ...open.map((fault) => `  - ${fault}`));
-  return { lines, exit: open.length === 0 ? 0 : 1 };
+  if (verdict.faults.length > 0) lines.push("faults:", ...verdict.faults.map((fault) => `  - ${fault}`));
+  return { lines, exit: verdict.ok ? 0 : 1 };
 }
 
 /* ------------------------------------------------------------------ closeout */

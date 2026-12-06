@@ -172,6 +172,7 @@ test("every former remote check survives as a step, and the ids are unique", () 
     "version-parity-content",
     "docs-generated-projection",
     "corpus-delta-check",
+    "unit-lineage",
     "skill-context-budgets",
     "journal-carrier-check",
     "log-immutability",
@@ -190,6 +191,17 @@ test("every former remote check survives as a step, and the ids are unique", () 
     "machine-ledger-commit",
     "dependency-advisories",
   ]);
+});
+
+test("the unit-lineage step judges the branch's unit at the plan stage, offline and outside the test gate", () => {
+  const step = STEPS.find((candidate) => candidate.id === "unit-lineage");
+  assert.ok(step, "the push-time lineage step exists (issue #842 AC4)");
+  assert.deepEqual(step.argv.slice(1), ["scripts/unit-lineage.mjs", "--branch", "--stage", "plan"],
+    "the step resolves the branch's unit and judges the plan stage, never the close stage");
+  assert.equal(step.tests, false, "a prose-only push is exactly the push that moves a ledger, so the step is not test-gated");
+  assert.ok(!step.network, "it reads the checkout and spawns the crate's own router, nothing else");
+  assert.deepEqual(DEPS["unit-lineage"], ["workspace-install", "schema-build"],
+    "it waits for the schema dist the crate's router imports");
 });
 
 test("every step names its former job, so a reader can trace it back", () => {
@@ -807,6 +819,7 @@ test("--push-base with an empty verdict plans the gate without the test steps", 
       "version-parity-content",
       "docs-generated-projection",
       "corpus-delta-check",
+      "unit-lineage",
       "skill-context-budgets",
       "journal-carrier-check",
       "log-immutability",

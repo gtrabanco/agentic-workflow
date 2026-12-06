@@ -157,6 +157,7 @@ import { join, resolve, basename, dirname, relative } from "node:path";
 
 // Import SDK modules
 import { create, setSection, evidence_addRow, progress_logEntry, validate } from "../src/edit/UnitDoc.mjs";
+import { obligationsVerdict, planOutputsPresent } from "../src/unit-lineage/index.mjs";
 import { rowUpsert, annotate as roadmapAnnotate, checkUnitDoc, findRow, fixRowUpsert, ROADMAP_CHECK_CODES } from "../src/edit/Roadmap.mjs";
 import { readShared } from "../src/writer/driver.mjs";
 import {
@@ -1689,14 +1690,34 @@ switch (command) {
         refuse(e.message);
       }
     } else if (op === "validate") {
-      try {
-        const content = readFileSync(join(unitDir, "SPEC.md"), "utf8");
-        const result = validate(content);
-        if (parsed.json) console.log(JSON.stringify(result, null, 2));
-        else console.log(JSON.stringify(result, null, 2));
-      } catch (e) {
-        refuse(e.message);
+      // The plan-close chokepoint (issue #842 S2/S7, `AC3`): the producer-time op
+      // answers the obligations rule the moment the ceremony piece is due — a
+      // plan-done document must resolve a ledger home with at least one row. The
+      // verdict, the two homes and the `n/a` evidence rule are `unit-lineage`'s;
+      // this op only decides *when* to ask. Both trees resolve, because the units
+      // the missing invocation burned live in `docs/fix` as well as
+      // `docs/features` (the same candidate list `provenance` reads).
+      const candidates = [join(unitDir, "SPEC.md"), join(rootDir, "docs", "fix", slug, "SPEC.md")];
+      const target = candidates.find((candidate) => existsSync(candidate));
+      if (!target) {
+        refuse(`no unit doc found for ${slug} (checked ${candidates.map((c) => relative(rootDir, c)).join(" and ")})`);
       }
+      const content = readFileSync(target, "utf8");
+      const shape = validate(content);
+      const violations = [...shape.violations];
+      if (planOutputsPresent(content)) {
+        const separatePath = join(dirname(target), "planning-obligations.md");
+        const separateLedgerText = existsSync(separatePath) ? readFileSync(separatePath, "utf8") : null;
+        const ledger = obligationsVerdict({ doc: content, separateLedgerText, stage: "plan" });
+        if (!ledger.ok) {
+          violations.push(`plan close: ${ledger.reason} → Next: /execute-phase ${slug} plan`);
+        }
+      }
+      const result = { ok: shape.ok && violations.length === 0, violations };
+      console.log(JSON.stringify(result, null, 2));
+      // A report nobody fails on is the defect this op had: `ok: false` used to
+      // leave the exit code at 0 and every producer read it as a pass.
+      process.exitCode = result.ok ? 0 : 1;
     } else if (op === "provenance") {
       // The stamp's write point (issue #462): creation and a re-cut. Feature and
       // fix units share the op, so the document is resolved from both homes
