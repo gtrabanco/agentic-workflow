@@ -46,6 +46,9 @@ import {
   TIER_COST_CONTRACT_ID,
   TIER_COST_CONTRACT_IDS,
   TIER_COST_LEGACY_CONTRACT_ID,
+  TIER_COST_V2_CONTRACT_ID,
+  TIER_COST_V3_CONTRACT_ID,
+  V2_COLUMNS,
   parseLedger,
 } from "../packages/agentic-workflow/src/telemetry/ledger.mjs";
 
@@ -57,6 +60,9 @@ export {
   TIER_COST_CONTRACT_ID,
   TIER_COST_CONTRACT_IDS,
   TIER_COST_LEGACY_CONTRACT_ID,
+  TIER_COST_V2_CONTRACT_ID,
+  TIER_COST_V3_CONTRACT_ID,
+  V2_COLUMNS,
   parseLedger,
 };
 
@@ -168,7 +174,9 @@ export function readLedger(root, text) {
 
   const rows = [];
   for (const row of parsed.rows) {
-    if (row.unit === "null") continue;
+    // `tier-cost@1`/`@2` write the literal `null`; `@3` reads it back as the
+    // absence it declares. Either spelling is an unattributed reconstruction.
+    if (row.unit === null || row.unit === "null") continue;
     const recorded = resolveTier(root, row.unit);
     if (recorded === null) return { error: "unknown-unit", detail: `${row.unit}: no unit doc and no passive carrier` };
     const ceremony = ceremonyOf(root, row.unit);
