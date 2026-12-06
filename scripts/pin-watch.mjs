@@ -24,6 +24,17 @@
  * outside the range is a notice, never drift — taking a major is an owner
  * decision. Nightlies are never news.
  *
+ * A **peer dependency** (issue #800) is the same shape one layer out: the Pi
+ * peers enter through bun peer auto-install, so they never appear in the lock
+ * pins above — which is exactly how `@earendil-works/pi-coding-agent@1.8.0`
+ * landed with no filed issue. A peer declares a floor, never a version, so the
+ * version that matters is the one the committed lock resolves: drift is that
+ * resolution falling behind the newest release the floor admits, judged inside
+ * the lock's own major (a major is an owner decision, the partial-pin rule). A
+ * peer with no single floor (`*`, a compound range) is skipped with its reason,
+ * never guessed — and a peer is never a manifest bump: its floor is a range the
+ * host resolves.
+ *
  * A second half (issue #321) watches `serena-agent` on PyPI — installed vs
  * published — and files the same kind of drift issue. `serena-agent` is a tool
  * installed on the operator's machine (`uv tool install serena-agent`), not a
@@ -115,7 +126,9 @@ export function watchedPackages({ root = REPO_ROOT } = {}) {
     // Runtime AND development pins: the compiler and the typings are
     // devDependencies, and their versions are exactly what a weekly watch is
     // for (a major that shows up outside a partial pin is news, not drift).
-    // peerDependencies stay out: they are ranges the host resolves.
+    // Peers are carried in their own cell, never merged into the pin set: they
+    // are ranges the host resolves, so they are judged against the lock's
+    // resolution (issue #800) rather than against a spec the watch could bump.
     packages.push({
       name: parsed.name ?? dir,
       dir,
@@ -124,6 +137,7 @@ export function watchedPackages({ root = REPO_ROOT } = {}) {
         ...(parsed.optionalDependencies ?? {}),
         ...(parsed.devDependencies ?? {}),
       },
+      peers: { ...(parsed.peerDependencies ?? {}) },
     });
   }
   return packages;
@@ -159,6 +173,25 @@ function newestOf(versions) {
 
 /** Releases only: a nightly is not the news a weekly watch reports. */
 const stableOnly = (versions) => (versions ?? []).filter((v) => !String(v).includes("-"));
+
+/** `a` at or above `b`. Versions are normalized `x.y.z`, so equality is enough. */
+const semverGte = (a, b) => a === b || semverGt(a, b);
+
+/**
+ * The single lower bound a peer spec declares, or null (issue #800).
+ *
+ * A peer is a range the host resolves, so the only version this watch can judge
+ * is a floor: `>=1.1.0`, `^1.1.0`, `~1.1.0` and a bare `1.1.0` each name one.
+ * `*`, `x`, `latest` and a compound range (`>=1 <2 || >=3`) name none — picking
+ * the first comparator there would be exactly the silent pass this watch exists
+ * to prevent, so the entry is skipped with its reason instead.
+ */
+export function peerFloor(spec) {
+  const value = String(spec ?? "").trim();
+  if (value === "" || /^(?:\*|x|latest)$/iu.test(value)) return null;
+  const match = /^(?:>=|\^|~|=)?\s*v?(\d+\.\d+\.\d+)$/u.exec(value);
+  return match ? match[1] : null;
+}
 
 /**
  * Collect drift across every watched package.
@@ -272,6 +305,71 @@ export function collectDrift({
         });
       }
     }
+
+    for (const [name, spec] of Object.entries(pkg.peers ?? {})) {
+      const floor = peerFloor(spec);
+      if (floor === null) {
+        skipped.push({
+          package: pkg.name,
+          dir: pkg.dir,
+          name,
+          reason: `peer \`${name}\` declares no floor (\`${spec}\`) — a compound or unbounded range leaves no single lower bound to judge`,
+        });
+        continue;
+      }
+      let versions;
+      try {
+        versions = fetchVersions(name);
+      } catch (err) {
+        degraded.push({
+          package: pkg.name,
+          name,
+          message: `registry unreachable for ${name}: ${String(err?.message ?? err).split("\n")[0]}`,
+        });
+        continue;
+      }
+      checked += 1;
+      const stable = stableOnly(versions);
+      // The `@gtrabanco/*` peer is a workspace sibling: its truth is the local
+      // package's own version, the same rule the pins already apply (#489), so
+      // a peer bun never resolved into the lock is still judged rather than
+      // reported blind.
+      const resolved = resolveVersion({ root, dir: pkg.dir, dependency: name }) ?? localVersions[name] ?? null;
+      if (resolved === null) {
+        notices.push({
+          package: pkg.name,
+          message: `${name}: peer floor "${spec}" but the lock carries no resolved version — the watch cannot tell whether the host has moved (run bun install and commit the lock)`,
+        });
+        continue;
+      }
+      const admitted = stable.filter((version) => semverGte(version, floor));
+      const newestAdmitted = newestOf(admitted);
+      const resolvedMajor = String(resolved).split(".")[0];
+      const newestInMajor = newestOf(admitted.filter((version) => String(version).split(".")[0] === resolvedMajor));
+      // A resolved version under its own declared floor is drift whatever the
+      // registry holds; otherwise only a newer release inside the lock's major
+      // counts, so a major bump stays an owner decision.
+      if (!semverGte(resolved, floor)) {
+        if (newestAdmitted !== null) {
+          findings.push({ package: pkg.name, dir: pkg.dir, dependency: name, pin: spec, resolved, latest: newestAdmitted, kind: "peer" });
+        }
+        continue;
+      }
+      if (newestInMajor !== null && semverGt(newestInMajor, resolved)) {
+        findings.push({ package: pkg.name, dir: pkg.dir, dependency: name, pin: spec, resolved, latest: newestInMajor, kind: "peer" });
+      } else {
+        notices.push({
+          package: pkg.name,
+          message: `${name}: peer floor "${spec}" is current (lock ${resolved}; newest in range ${newestInMajor ?? resolved})`,
+        });
+      }
+      if (newestAdmitted !== null && (newestInMajor === null || semverGt(newestAdmitted, newestInMajor))) {
+        notices.push({
+          package: pkg.name,
+          message: `${name}: ${newestAdmitted} is published outside the peer floor "${spec}" — a major upgrade is an owner decision, not drift`,
+        });
+      }
+    }
   }
 
   return { ok: findings.length === 0, findings, degraded, skipped, notices, checked };
@@ -318,10 +416,14 @@ export function issueFor(finding, { repo = REPO } = {}) {
     body: [
       finding.kind === "partial"
         ? `\`${finding.package}\` pins \`${finding.dependency}\` with the deliberate partial pin **${finding.pin}**;`
-        : `\`${finding.package}\` pins \`${finding.dependency}\` at **${finding.pin}**,`,
+        : finding.kind === "peer"
+          ? `\`${finding.package}\` declares \`${finding.dependency}\` with the peer floor **${finding.pin}**;`
+          : `\`${finding.package}\` pins \`${finding.dependency}\` at **${finding.pin}**,`,
       finding.kind === "partial"
         ? `the committed lock resolves **${finding.resolved}**, and the registry has **${finding.latest}** inside that range.`
-        : finding.localVersion
+        : finding.kind === "peer"
+          ? `the committed lock resolves **${finding.resolved}**, and the registry has **${finding.latest}** admitted by that floor.`
+          : finding.localVersion
           ? `but the local package in this repository carries **${finding.localVersion}**.`
           : `but the registry published **${finding.latest}**.`,
       "",
@@ -389,6 +491,12 @@ export function planBumps({ findings }) {
     if (finding.kind === "partial") {
       notes.push(
         `${finding.dependency} carries the deliberate partial pin \`${finding.pin}\` and the lock (\`${finding.resolved}\`) fell behind the range (newest inside it: ${finding.latest}) — refresh the lock with \`bun install\` and commit it; the spec stays a deliberate range.`,
+      );
+      continue;
+    }
+    if (finding.kind === "peer") {
+      notes.push(
+        `${finding.dependency} carries the deliberate peer floor \`${finding.pin}\` and the lock (\`${finding.resolved}\`) fell behind the host (newest admitted: ${finding.latest}) — refresh the lock with \`bun install\` and commit it; a peer floor is a range the host resolves, so the spec is never rewritten here.`,
       );
       continue;
     }
@@ -531,7 +639,22 @@ function bumpBranch() {
 /** The fixed human report. */
 export function renderReport(result, { repo = REPO } = {}) {
   const lines = [`PIN-WATCH — ${repo}`, `pins checked: ${result.checked}`];
-  for (const entry of result.skipped) lines.push(`notice: ${entry.package ?? entry.name}: ${entry.message}`);
+  for (const entry of result.skipped) {
+    // A skipped entry carries either `message` (the evaluator's own shape) or
+    // `reason` (the peer path's); printing only one of them renders the other
+    // as `undefined`, which is the differential bug the PyPI pin already paid
+    // for once (issue #321). The label keeps the pre-existing shape — package,
+    // else name — for every `message` entry, so those lines stay byte-stable;
+    // a `reason` entry (a peer) names its package and its dependency.
+    const detail = entry.message ?? entry.reason ?? "skipped with no stated reason";
+    const label =
+      entry.message !== undefined
+        ? entry.package ?? entry.name
+        : entry.package
+          ? `${entry.package} · ${entry.name ?? "?"}`
+          : entry.name ?? "?";
+    lines.push(`notice: ${label}: ${detail}`);
+  }
   for (const entry of result.notices ?? []) lines.push(`notice: ${entry.package ? `${entry.package}: ` : ""}${entry.message}`);
   for (const entry of result.degraded) lines.push(`::warning::${entry.message} — watch degraded, not failed`);
   for (const finding of result.findings) {
@@ -541,6 +664,11 @@ export function renderReport(result, { repo = REPO } = {}) {
       lines.push(
         `drift: ${finding.package} · ${finding.dependency} ${finding.resolved} → ${finding.latest} ` +
           `(inside the partial pin \`${finding.pin}\`; the lock has fallen behind the range)`,
+      );
+    } else if (finding.kind === "peer") {
+      lines.push(
+        `drift: ${finding.package} · ${finding.dependency} ${finding.resolved} → ${finding.latest} ` +
+          `(peer floor \`${finding.pin}\`; the lock has fallen behind the host)`,
       );
     } else if (finding.localVersion) {
       lines.push(
@@ -553,7 +681,8 @@ export function renderReport(result, { repo = REPO } = {}) {
   if (result.findings.length === 0) {
     lines.push(
       `no drift — every exact pin matches the registry's latest or its local package version, ` +
-        `and every partial pin matches the newest release in its range ` +
+        `every partial pin matches the newest release in its range, ` +
+        `and every peer floor matches the version the lock resolves ` +
         `(+${plural(result.degraded.length, "degraded entry", "degraded entries")})`,
     );
     lines.push(`VERDICT: PASS${result.degraded.length > 0 ? " (degraded)" : ""}`);

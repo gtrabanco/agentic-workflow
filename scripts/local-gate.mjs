@@ -259,7 +259,11 @@ export const STEPS = [
     // a review mark, and a prose-only push is exactly the push that moves one —
     // the push hook skips test-bearing steps on an empty impact verdict, so a
     // declared-delta mismatch would otherwise reach `main` unverified (issue
-    // #799). Its own sibling suite covers the grammar and both refusal paths.
+    // #799). Its own sibling suite covers the grammar, both refusal paths and
+    // the per-commit sweep. `pushBase` is what feeds that sweep (issue #818):
+    // every commit of the range it hands over must carry the state the carrier
+    // accounts for, so a dip an opposing rise cancels is refused where it
+    // happened instead of vanishing between two endpoints.
     tests: false,
     // Range-bound like push-identity: the undeclared-change rule covers the
     // interval the push publishes, so the hook hands it the same base the

@@ -29,7 +29,13 @@
  *     the delta's own `before` and `after` commits and compares);
  *   - digests that do not match the named carrier rows;
  *   - a corpus change in the push range that no delta declared — the closed sum
- *     and the measurement disagree.
+ *     and the measurement disagree;
+ *   - a commit inside the verification range whose corpus state is not the one
+ *     the carrier accounts for (`base + Σ deltas realized by that commit`). This
+ *     is issue #818's leg: the two above compare endpoints, so a `−1` and a `+1`
+ *     that cancel between them move neither the deltas' own intervals nor the
+ *     head sum. Every commit is measured, so the dip is refused where it
+ *     happened and the refusal names that commit.
  *
  * The scanner is `packages/agentic-workflow/src/findings-corpus/index.mjs`, the
  * same module the pin test and the repository's `findings-corpus` command use:
@@ -360,13 +366,19 @@ export const measureAt = measureRange;
 export function measureCommitAt(root, rev) {
   const resolved = resolveCommit(root, rev);
   if (resolved === null) throw new Error(`${rev} does not resolve to a commit`);
+  // A commit that carries no `docs` tree reads as the empty corpus: the scanner
+  // walks `docs/**` only, so there is nothing to archive and nothing to parse.
+  // Reaching one is ordinary now that every commit of a range is measured.
+  if (docsTreeOf(root, resolved) === null) return { findings: 0, reviewMarks: 0 };
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "corpus-delta-archive-"));
   try {
     const archive = spawnSync("bash", ["-c", `git -C "$0" archive "$1" docs | tar -x -C "$2"`, root, resolved, dir], {
       encoding: "utf8",
       maxBuffer: GIT_MAX_BUFFER,
     });
-    if (archive.status !== 0) throw new Error(`git archive ${resolved} failed: ${(archive.stderr || "").trim()}`);
+    if (archive.status !== 0) {
+      throw new Error(`git archive ${resolved} failed (${archive.status}): ${(archive.stderr || archive.stdout || "").trim()}`);
+    }
     return counters(buildCorpus(dir, { resolveFold: () => null }));
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
@@ -378,21 +390,36 @@ export function measureWorktree(root) {
   return counters(buildCorpus(root, { resolveFold: () => null }));
 }
 
-/** The measurement seam: one measurement per distinct commit, one per run of
- *  the working tree. A declared event the check re-measures on every push is
- *  the cost the compaction threshold is set against, so the count is explicit. */
+/**
+ * The `docs` tree a commit carries. The scanner reads nothing outside
+ * `docs/**`, so this tree id is the measurement's own identity: two commits
+ * with the same id measure the same corpus, and the second costs no archive.
+ * `null` when git cannot answer, so the caller falls back to the sha instead of
+ * collapsing unrelated commits onto one measurement.
+ */
+function docsTreeOf(root, sha) {
+  return gitOut(root, ["rev-parse", `${sha}:docs`]);
+}
+
+/** The measurement seam: one measurement per distinct documentation tree, one
+ *  per run of the working tree. A declared event the check re-measures on every
+ *  push is the cost the compaction threshold is set against, so the count is
+ *  explicit — and it is keyed by the `docs` tree, never by the sha, because a
+ *  commit that leaves the documentation alone cannot move the corpus. */
 function measurer(root) {
-  const commits = new Map();
+  const trees = new Map();
   let worktree = null;
   return {
     commit(sha) {
       const resolved = resolveCommit(root, sha);
       if (resolved === null) throw new Error(`${sha} does not resolve to a commit`);
-      if (!commits.has(resolved)) {
-        commits.set(resolved, measureCommitAt(root, resolved));
+      const tree = docsTreeOf(root, resolved);
+      const key = tree === null ? `sha:${resolved}` : `tree:${tree}`;
+      if (!trees.has(key)) {
+        trees.set(key, measureCommitAt(root, resolved));
         this.scans.push(resolved);
       }
-      return commits.get(resolved);
+      return trees.get(key);
     },
     worktree() {
       worktree ??= measureWorktree(root);
@@ -494,6 +521,83 @@ function isAncestor(root, sha, descendant) {
   return git(root, ["merge-base", "--is-ancestor", sha, descendant]).status === 0;
 }
 
+/** Every commit in `from..to`, oldest first, with its parents — the graph the
+ *  realized-delta walk runs down. Reverse topological order guarantees a parent
+ *  is visited before its children. */
+function commitGraph(root, from, to) {
+  const text = gitOut(root, ["rev-list", "--reverse", "--topo-order", "--parents", `${from}..${to}`]);
+  if (text === null) throw new Error(`git rev-list ${from}..${to} failed`);
+  return text
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => {
+      const [sha, ...parents] = line.split(" ");
+      return { sha, parents };
+    });
+}
+
+/** The two counters as one comparable cell run, so a refusal reads like the
+ *  verdict block instead of a JSON dump. */
+function counterCells(counts) {
+  return COUNTERS.map((counter) => `${counter} ${counts[counter]}`).join(" · ");
+}
+
+/**
+ * The per-commit leg (issue #818): the arithmetic the head invariant asserts,
+ * asked at every commit of the verification range instead of only at its ends.
+ *
+ * At a commit the carrier accounts for `base.counts` plus every declared delta
+ * whose `after` that commit already carries — the same `base + Σ deltas` the
+ * head leg compares, evaluated down the parent graph so a movement is visible
+ * at the commit that made it. A `−1` and a `+1` that cancel therefore refuse at
+ * the `−1`, which is exactly the case two endpoint comparisons cannot see.
+ *
+ * `from` is compared too: when it is the carrier's own base, that comparison is
+ * the leg that a base frozen with post-hoc counts fails at its own sha.
+ */
+export function sweepRange({ root, from, to, baseCounts, deltas, measure }) {
+  const failures = [];
+  const realizedBefore = new Set();
+  const afterIndex = new Map();
+  deltas.forEach((delta, index) => {
+    const after = resolveCommit(root, delta.after);
+    // An unresolvable `after` is already refused by the delta's own leg; the
+    // sweep never invents a second verdict for it.
+    if (after === null) return;
+    if (isAncestor(root, after, from)) realizedBefore.add(index);
+    const indexes = afterIndex.get(after) ?? [];
+    indexes.push(index);
+    afterIndex.set(after, indexes);
+  });
+
+  const compare = (sha, realized) => {
+    const expected = { findings: baseCounts.findings, reviewMarks: baseCounts.reviewMarks };
+    for (const index of realized) {
+      expected.findings += deltas[index].counts.findings;
+      expected.reviewMarks += deltas[index].counts.reviewMarks;
+    }
+    const measured = measure.commit(sha);
+    if (COUNTERS.every((counter) => expected[counter] === measured[counter])) return;
+    failures.push(
+      `${sha.slice(0, 7)}: the scanner measures ${counterCells(measured)} but the carrier accounts for ${counterCells(expected)} at this commit (the base plus every declared delta realized by it) — a corpus movement no delta declared`,
+    );
+  };
+
+  compare(from, realizedBefore);
+  const realizedBy = new Map([[from, realizedBefore]]);
+  const graph = commitGraph(root, from, to);
+  for (const { sha, parents } of graph) {
+    const realized = new Set(realizedBefore);
+    for (const parent of parents) {
+      for (const index of realizedBy.get(parent) ?? []) realized.add(index);
+    }
+    for (const index of afterIndex.get(sha) ?? []) realized.add(index);
+    realizedBy.set(sha, realized);
+    compare(sha, realized);
+  }
+  return { failures, commits: graph.length + 1 };
+}
+
 /**
  * The whole check. `base` bounds the undeclared-change rule: a corpus change in
  * `base..HEAD` that no delta declared is refused. The carrier is read from the
@@ -525,6 +629,7 @@ export function checkCorpusDeltas({ root = process.cwd(), base, measure } = {}) 
 
   let expectation = null;
   let measured = null;
+  let swept = null;
   if (carrier.base !== null && rangeStart !== null) {
     expectation = expectationFrom(carrier.base.counts, carrier.deltas);
     try {
@@ -543,11 +648,26 @@ export function checkCorpusDeltas({ root = process.cwd(), base, measure } = {}) 
     }
   }
 
+  // The per-commit leg (issue #818). The range starts at the later of the push
+  // base and the carrier's own base: a commit the frozen base already counts is
+  // the base's own history, never an event this push owes a declaration for.
+  if (carrier.base !== null && baseSha !== null && rangeStart !== null && rangeEnd !== null) {
+    const from = isAncestor(root, baseSha, rangeStart) ? rangeStart : baseSha;
+    try {
+      const sweep = sweepRange({ root, from, to: rangeEnd, baseCounts: carrier.base.counts, deltas: carrier.deltas, measure: scan });
+      failures.push(...sweep.failures);
+      swept = { from, to: rangeEnd, commits: sweep.commits };
+    } catch (error) {
+      failures.push(`the sweep failed: ${error.message}`);
+    }
+  }
+
   return {
     contract: CORPUS_DELTA_CONTRACT,
     ok: failures.length === 0,
     base: carrier.base === null ? null : carrier.base.sha,
     range: rangeStart === null ? null : { from: rangeStart, to: rangeEnd },
+    swept,
     counts: { expectations: expectation, measured, deltas: declaredSum(carrier.deltas) },
     files: carrier.files,
     scans: scan.scans ?? [],
@@ -590,6 +710,12 @@ function printBlock(payload) {
     line("deltas", payload.files.length),
     line("expectation", counts.expectations === null ? null : COUNTERS.map((c) => `${c} ${counts.expectations[c]}`).join(" · ")),
     line("measured", counts.measured === null ? null : COUNTERS.map((c) => `${c} ${counts.measured[c]}`).join(" · ")),
+    line(
+      "swept",
+      payload.swept === null
+        ? null
+        : `${payload.swept.commits} commit(s) ${payload.swept.from.slice(0, 7)}..${payload.swept.to.slice(0, 7)}`,
+    ),
   ];
   for (const failure of payload.failures) lines.push(`${REJECTION} ${failure}`);
   lines.push(`verdict: ${payload.ok ? "PASS" : "FAIL"}`);

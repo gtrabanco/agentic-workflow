@@ -37,9 +37,11 @@ clause rides a cell and never becomes a sixth column.
 - [ ] Every test passed — no test was weakened to pass
 - [ ] Results recorded in the Evidence section with command, exit, output
 - [ ] If no tests step for this unit: `n/a — no tests step for this unit`
-- [ ] A new script+suite pair this unit introduces landed red-first — the
-      obligation and the evidence shape are the guide's (`AGENTS.md` § Working
-      rules), the mechanism is [TEST_IMPACT.md](../../execute-phase/references/TEST_IMPACT.md)'s;
+- [ ] A new script+suite pair this unit introduces landed red-first, and every
+      case line it adds to an existing suite landed in its own commit before the
+      code it judges — the obligation and the evidence shape are the guide's
+      (`AGENTS.md` § Working rules), the mechanism is
+      [TEST_IMPACT.md](../../execute-phase/references/TEST_IMPACT.md)'s;
       this cell cites both and adds nothing (§ Red-first commits is that same
       pointer, kept once)
 - [ ] A suite this unit adds or touches declares its obligation tag, and every
@@ -109,7 +111,7 @@ ground | dead-surface · obligation-duplicate · cost-over-value | exactly one g
 scheduled | a deletion task in the unit's triaged step list | `execute-phase` may delete the test that task names, and only that one: the task is retirement-shaped (`skills/unit-lane/references/PLAN.md`'s retirements pane), its evidence row cites the ground and the evidence source, and the commit records what the deletion removed
 fix-now | a finding row typed `fix-now (delete)` | `fold-findings` may delete the test the row names: the row already carries the finding's evidence, so the fold's commit and the row's `folded: yes` flip are the record, and the frozen classification is untouched — the fold executes what the row says and never reclassifies it
 nobody-else | a findings-only surface | `product-audit` and every `review-*` emit the finding and never delete; test-impact targeting names the tests a change can affect and never removes one
-boundary | delete ≠ weaken | deletion with the evidence above is a separate, evidence-gated action: never an exception to red-first, which governs new pairs, and never a way to turn a red suite green — a suite that goes red because a deletion removed a needed guard was a planning error, so it routes back to the owner instead of taking the rest of the guard with it
+boundary | delete ≠ weaken | deletion with the evidence above is a separate, evidence-gated action: never an exception to red-first, which governs new pairs and case additions, and never a way to turn a red suite green — a suite that goes red because a deletion removed a needed guard was a planning error, so it routes back to the owner instead of taking the rest of the guard with it
 ```
 
 Two facts keep the authority from becoming a loophole. A deletion reaches the
