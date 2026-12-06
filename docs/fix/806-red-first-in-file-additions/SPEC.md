@@ -296,6 +296,13 @@ red, before its implementation).
   (validator: `bun scripts/local-gate.mjs` exits 0 with the embeddings env scrubbed, and the Log carries the differential pair plus each `command: observed result`)
   (Implements: S11, S12)
   - Relevant files: docs/fix/806-red-first-in-file-additions/
+- P8 — Fold the main-line exposure the first merge surfaced: the case rule
+  grandfathers commits already published on `origin/main` (the working-rules
+  bullet's own `IR2` clause, read against a live ref), keeping branch-side
+  violations findings and the corpus untouched.
+  (validator: `bun test scripts/red-first.test.mjs` exits 0 with the origin/main-exemption case passing; `bun scripts/red-first.mjs` exits 0 with `verdict: PASS` on the merged shipped tree)
+  (Implements: S11)
+  - Relevant files: scripts/red-first.mjs, scripts/red-first.test.mjs
 
 ### Planning evidence
 
@@ -318,6 +325,7 @@ Column order and vocabularies are owned by
 | PE-011 | known | `AGENTS.md` sits at its exact budget boundary (809 lines / 250 machine / 559 prose / 17,985 est), and an in-line statement edit moves no line — only `estimateMax` re-pins, to the measured value | `bun scripts/check-skill-context.mjs --documents` before/after; `docs/workflow/SKILL_CONTEXT_BUDGETS.json` | current | O13 |
 | PE-012 | known | commit `60aa565fd` dropped IR4's qualifier `new` while adding the case clause, with no rationale in its message and none in `decisions.md` D1–D4 — the drop is incidental, not a recorded decision | `git show 60aa565fd -- AGENTS.md`; `docs/fix/806-red-first-in-file-additions/decisions.md` | current | O13 |
 | PE-013 | known | the batch's changed paths (AGENTS.md, docs/workflow/CLI.md, skills/unit-lane/references/TESTS.md, the unit doc, the budgets manifest) intersect `DIMENSION_SURFACES` in no entry, so `dimension-regression` answers `not-applicable` for the batch range | `packages/agentic-workflow/src/dimension-regression/index.mjs:56-70`; `bun scripts/dimension-regression.mjs --base 7127ea9c` → `changed review surfaces 0` · `not-applicable` | current | O14 |
+| PE-014 | known | main's `051b657` (13:31) and `f38564013` (13:28) each touch a script's implementation and add 8 case lines to its sibling suite in one commit, committed before the case cutoff's timestamp (15:48) on main's line — so they enter `4a147b492..HEAD` only when merged, main never ran the case rule, and `IR2` forbids rewriting them: the push refusal is the merge's semantic conflict, not a branch-side defect | `bun scripts/red-first.mjs` after the merge (the two FINDINGs); `git merge-base --is-ancestor <sha> origin/main`; `git log -1 --format='%ci'` both vs `4a147b492` | current | O16 |
 
 ### Obligations
 
@@ -342,6 +350,7 @@ Column order and vocabularies are owned by
 | O13 | S10 | IR4's statement carries the qualifier `new` on the pair half, aligned with `GATE_INVENTORY.md` and the working-rules bullet, and the guide's budget re-pins to the measured boundary | P6 | P6 | AGENTS.md | `rg -n "a new script's suite lands in its own commit" AGENTS.md` exits 0 and `bun scripts/check-skill-context.mjs --documents` exits 0 | the matching line and the measurement, in the Log (E9, E10) | verified |
 | O14 | S11 | no regression: every touched deterministic command keeps its base exit and output except the declared AGENTS.md estimate re-pin, and the full gate stays green | P7 | P7 | repo | `bun scripts/local-gate.mjs` exits 0 with the embeddings env scrubbed and `bun scripts/dimension-regression.mjs --base 7127ea9c` exits 0 with `not-applicable` | the before/after differential pair, the gate tally and the dimension verdict, in the Log (E11, E13, G2) | verified |
 | O15 | S12 | the red-first scope-claim cluster re-sweeps clean on live surfaces: no surface carries the stale pair-only/file-level forms the batch fixed, and dated history stays dispositioned | P7 | P7 | repo | `rg -n -e 'governs new pairs,' -e 'enforced by .scripts/red-first\.mjs' -e "a script's suite lands in its own commit" AGENTS.md docs/workflow/ skills/` exits 1 (no match) | the sweep's exit and empty output plus the disposition list, in the Log (E12) | verified |
+| O16 | S11 | the merged tree passes its own gate: a commit already published on `origin/main` is grandfathered by the bullet's `IR2` clause, while a branch-side violation stays a finding | P8 | P8 | scripts/red-first.mjs | `bun test scripts/red-first.test.mjs` exits 0 with the origin/main-exemption case passing and `bun scripts/red-first.mjs` exits 0 with `verdict: PASS` | the case name, both exits and the shipped header, in the Log (E14, E15) | planned |
 
 ## Triaged steps
 
