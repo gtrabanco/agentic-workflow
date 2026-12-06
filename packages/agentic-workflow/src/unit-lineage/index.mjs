@@ -468,6 +468,9 @@ export function main(argv = process.argv.slice(2), options = {}) {
 
   const byBranch = args.includes("--branch");
   const unitIndex = args.indexOf("--unit");
+  if (byBranch && unitIndex !== -1) {
+    fail(2, "usage: unit-lineage takes either --unit <slug> or --branch, not both");
+  }
   if (!byBranch && (unitIndex === -1 || args[unitIndex + 1] === undefined)) {
     fail(2, "usage: unit-lineage (--unit <slug> | --branch) [--root <dir>] [--stage plan|close] [--json]");
   }
