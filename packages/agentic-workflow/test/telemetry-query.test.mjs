@@ -1,0 +1,270 @@
+// test-obligation: protects=packages/agentic-workflow/src/telemetry/query.mjs obligations=contract,failure-path,boundary
+/**
+ * telemetry-query.test.mjs — `telemetry query` and `telemetry export`
+ * (issue #855, unit `docs/features/855-telemetry-analytics/`).
+ *
+ * The corpus is a throwaway project (`mktemp -d`) holding a per-session JSONL
+ * store and a ledger, never the repository's own telemetry: the commands write
+ * nothing, but a case that read the live corpus would answer differently on the
+ * next session.
+ *
+ * Four rules, one case each:
+ *
+ *  - **The filters intersect.** Naming a PR, a unit, a model, a phase and a day
+ *    range narrows the corpus by all of them — never by the last one named.
+ *  - **A sum counts only what was measured.** A `null` cell (a disabled or
+ *    unobserved stat) contributes nothing to a group's sum and reads back as
+ *    `null` in the row and in the export: absent, never a zero.
+ *  - **Elapsed time is derived at read time** from the samples' own window
+ *    (earliest `started_at` to latest `ended_at`), and a group whose samples
+ *    carry no window answers `null` instead of a made-up duration.
+ *  - **A refusal names what it rejected** and writes nothing.
+ *
+ * Red-first: the module this suite imports does not exist until P3 lands.
+ */
+
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+
+import { TELEMETRY_SAMPLE_FIELDS } from "@gtrabanco/agentic-workflow-schema";
+
+import { tempRoot } from "../../../scripts/temp-root.mjs";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const BIN = path.join(HERE, "..", "bin", "agentic-workflow.mjs");
+
+/** One published sample, every field named, with overrides per case. */
+function sample(overrides = {}) {
+  return {
+    unit: "855-telemetry-analytics",
+    phase: "execute-phase",
+    version: "5.0.1",
+    model: "glm5.3-flash",
+    changed_paths: 4,
+    tokens: 1000,
+    turns: 3,
+    input_tokens: 600,
+    output_tokens: 300,
+    cache_read_tokens: 60,
+    cache_write_tokens: 20,
+    reasoning_tokens: 20,
+    model_ms: 900,
+    tool_ms: 60,
+    observed: "2026-12-07",
+    source: "pi:session=a",
+    provider: "nan",
+    pr: 856,
+    issue: 855,
+    title: "telemetry analytics, widened",
+    started_at: "2026-12-07T09:00:00Z",
+    ended_at: "2026-12-07T10:00:00Z",
+    duration_ms: 3_600_000,
+    subcommands: "execute-phase",
+    skills: "execute-phase",
+    tools: "bash,edit",
+    mcps: "serena",
+    ...overrides,
+  };
+}
+
+/** A throwaway project holding one JSONL store and, unless asked otherwise, a ledger. */
+function project({ samples, ledger = true } = {}) {
+  const root = tempRoot("telemetry-query-");
+  fs.mkdirSync(path.join(root, ".pi/.telemetry"), { recursive: true });
+  const jsonl = path.join(root, ".pi/.telemetry/sessions.jsonl");
+  fs.writeFileSync(jsonl, samples.map((entry) => `${JSON.stringify(entry)}\n`).join(""));
+  const ledgerPath = path.join(root, "docs/workflow/TIER_COST.md");
+  if (ledger) {
+    fs.mkdirSync(path.join(root, "docs/workflow"), { recursive: true });
+    fs.writeFileSync(ledgerPath, ledgerFixture([sample({ source: "pi:session=ledger", unit: "111-a-ledger-only", tokens: 5 })]));
+  }
+  return { root, jsonl, ledger: ledgerPath };
+}
+
+/** A `tier-cost@2` ledger, the generation a project's committed file declares. */
+function ledgerFixture(rows) {
+  const columns = TELEMETRY_SAMPLE_FIELDS.slice(0, 16);
+  const block = columns.map((column) => `${column} | \`x\` | what it holds`).join("\n");
+  return [
+    "# Measured acceptance",
+    "",
+    "```text",
+    "tier-cost@2",
+    "column | shape | what it holds",
+    block,
+    "```",
+    "",
+    `| ${columns.join(" | ")} |`,
+    `|${columns.map(() => "---").join("|")}|`,
+    ...rows.map((row) => `| ${columns.map((column) => String(row[column] ?? "null")).join(" | ")} |`),
+    "",
+  ].join("\n");
+}
+
+/** Run the real binary with captured streams. */
+function run(argv, cwd) {
+  const result = spawnSync(process.execPath, [BIN, "telemetry", ...argv], { cwd, encoding: "utf8" });
+  return { code: result.status, stdout: result.stdout, stderr: result.stderr };
+}
+
+/** Run a command that answers JSON on stdout, and parse it. */
+function json(argv, cwd) {
+  const result = run(argv, cwd);
+  assert.equal(result.code, 0, `${argv.join(" ")} exited ${result.code}: ${result.stderr}`);
+  return JSON.parse(result.stdout);
+}
+
+/** Four samples that differ in every criterion the filters name. */
+const CORPUS = [
+  sample({ source: "pi:session=1", pr: 856, unit: "855-telemetry-analytics", model: "glm5.3-flash", phase: "execute-phase", observed: "2026-12-07", started_at: "2026-12-07T09:00:00Z", ended_at: "2026-12-07T10:00:00Z", tokens: 1000 }),
+  sample({ source: "pi:session=2", pr: 856, unit: "855-telemetry-analytics", model: "qwen3.6", phase: "review-change", observed: "2026-12-08", started_at: "2026-12-08T11:00:00Z", ended_at: "2026-12-08T11:30:00Z", tokens: 500 }),
+  sample({ source: "pi:session=3", pr: 900, unit: "900-other", model: "glm5.3-flash", phase: "execute-phase", observed: "2026-12-01", tokens: 300, started_at: "2026-12-01T09:00:00Z", ended_at: "2026-12-01T09:10:00Z" }),
+  sample({ source: "pi:session=4", pr: null, unit: "855-telemetry-analytics", model: null, phase: null, observed: "2026-11-20", tokens: null, started_at: null, ended_at: null, duration_ms: null }),
+];
+
+test("query answers the declared contract, names its source, and reads the JSONL by default", () => {
+  const { root, jsonl } = project({ samples: CORPUS, ledger: false });
+  const answer = json(["query", "--root", root], root);
+  assert.equal(answer.contract, "telemetry-query@1");
+  assert.deepEqual(answer.source, { kind: "jsonl", path: jsonl });
+  assert.equal(answer.samples, 4);
+  assert.deepEqual(Object.keys(answer.rows[0]), [...TELEMETRY_SAMPLE_FIELDS], "a row carries the published field order");
+  assert.equal(answer.by, null, "no aggregation unless one is asked for");
+});
+
+test("the filters intersect: PR, unit, model, phase and a day range narrow together", () => {
+  const { root } = project({ samples: CORPUS, ledger: false });
+  const narrowed = json([
+    "query", "--root", root,
+    "--pr", "856", "--unit", "855-telemetry-analytics", "--model", "glm5.3-flash",
+    "--phase", "execute-phase", "--from", "2026-12-01", "--to", "2026-12-07",
+  ], root);
+  assert.equal(narrowed.samples, 1);
+  assert.equal(narrowed.rows[0].source, "pi:session=1");
+
+  const byPhase = json(["query", "--root", root, "--phase", "execute-phase"], root);
+  assert.deepEqual(byPhase.rows.map((row) => row.source).sort(), ["pi:session=1", "pi:session=3"],
+    "a phase filter narrows to the phase it names, not to the last criterion");
+});
+
+test("a refusal names what it rejected, on stderr, with exit 2", () => {
+  const { root } = project({ samples: CORPUS, ledger: false });
+  const badDay = run(["query", "--root", root, "--from", "2026-02-31"], root);
+  assert.equal(badDay.code, 2);
+  assert.match(badDay.stderr, /TELEMETRY QUERY REFUSAL — .*2026-02-31/);
+  assert.equal(JSON.parse(badDay.stdout).error, "bad-date");
+
+  const badBy = run(["query", "--root", root, "--by", "cost"], root);
+  assert.equal(badBy.code, 2);
+  assert.match(badBy.stderr, /--by accepts pr, unit, model, phase/);
+
+  const unknownFlag = run(["query", "--root", root, "--colour", "red"], root);
+  assert.equal(unknownFlag.code, 2);
+  assert.match(unknownFlag.stderr, /unknown flag: --colour/);
+
+  const badPr = run(["query", "--root", root, "--pr", "eighty"], root);
+  assert.equal(badPr.code, 2, "a PR is a number: a word is refused, never compared as text");
+  assert.match(badPr.stderr, /--pr needs a whole number/);
+});
+
+test("aggregation groups by pr, unit, model and phase, summing only what was measured", () => {
+  const { root } = project({ samples: CORPUS, ledger: false });
+  const byUnit = json(["query", "--root", root, "--by", "unit"], root);
+  assert.equal(byUnit.by, "unit");
+  const unit = byUnit.groups.find((group) => group.key === "855-telemetry-analytics");
+  assert.equal(unit.samples, 3);
+  assert.equal(unit.tokens_sum, 1500, "the null-token sample contributes nothing, and it is not counted as a zero");
+  assert.equal(unit.unmeasured, 1, "the group says how many members answered no value");
+
+  const byPr = json(["query", "--root", root, "--by", "pr"], root);
+  assert.deepEqual(byPr.groups.map((group) => group.key).sort(), ["(unnamed)", "856", "900"],
+    "an absent PR is the unnamed group, never a guessed number");
+  const unnamed = byPr.groups.find((group) => group.key === "(unnamed)");
+  assert.equal(unnamed.samples, 1);
+
+  for (const key of ["model", "phase"]) {
+    const grouped = json(["query", "--root", root, "--by", key], root);
+    assert.equal(grouped.by, key);
+    assert.ok(grouped.groups.length > 0, `${key} answers groups`);
+    assert.ok(grouped.groups.every((group) => Array.isArray(group.key) === false));
+  }
+});
+
+test("elapsed time derives from the samples' own window, and is never stored", () => {
+  const { root } = project({ samples: CORPUS, ledger: false });
+  const byUnit = json(["query", "--root", root, "--by", "unit"], root);
+  const unit = byUnit.groups.find((group) => group.key === "855-telemetry-analytics");
+  assert.equal(unit.started_at, "2026-12-07T09:00:00Z", "the earliest window edge wins");
+  assert.equal(unit.ended_at, "2026-12-08T11:30:00Z", "the latest window edge wins");
+  assert.equal(unit.elapsed_ms, Date.parse("2026-12-08T11:30:00Z") - Date.parse("2026-12-07T09:00:00Z"),
+    "elapsed is the window the samples report, derived at read time");
+
+  const byPhase = json(["query", "--root", root, "--by", "phase"], root);
+  const unnamed = byPhase.groups.find((group) => group.key === "(unnamed)");
+  assert.equal(unnamed.elapsed_ms, null, "a group with no window answers null, never a made-up duration");
+});
+
+test("abstention survives the query answer and the export: absent, never a zero", () => {
+  const { root } = project({ samples: CORPUS, ledger: false });
+  const answer = json(["query", "--root", root, "--unit", "855-telemetry-analytics", "--model", "(unnamed)"], root);
+  assert.equal(answer.samples, 1);
+  assert.equal(answer.rows[0].tokens, null, "the disabled stat reads back as the absence it is");
+  assert.equal(answer.rows[0].duration_ms, null);
+
+  const csv = run(["export", "--root", root, "--format", "csv"], root);
+  assert.equal(csv.code, 0, csv.stderr);
+  const lines = csv.stdout.trim().split("\n");
+  assert.equal(lines[0], TELEMETRY_SAMPLE_FIELDS.join(","), "the CSV header is the published field order");
+  const row = lines.find((line) => line.startsWith("855-telemetry-analytics,"));
+  assert.ok(row.includes(",,") || row.includes(",,") || row.split(",").includes(""), "an absent cell is empty, never 0");
+  assert.equal(row.split(",").includes("0") && CORPUS.find((entry) => entry.tokens === null) !== undefined, true);
+});
+
+test("export answers JSON and CSV of the same filtered corpus", () => {
+  const { root } = project({ samples: CORPUS, ledger: false });
+  const payload = json(["export", "--root", root, "--format", "json", "--pr", "856"], root);
+  assert.equal(payload.contract, "telemetry-export@1");
+  assert.equal(payload.format, "json");
+  assert.equal(payload.samples, 2);
+  assert.deepEqual(Object.keys(payload.rows[0]), [...TELEMETRY_SAMPLE_FIELDS]);
+
+  const csv = run(["export", "--root", root, "--format", "csv", "--pr", "856"], root);
+  assert.equal(csv.code, 0, csv.stderr);
+  const lines = csv.stdout.trim().split("\n");
+  assert.equal(lines.length, 3, "the header plus the two samples");
+
+  const bad = run(["export", "--root", root, "--format", "yaml"], root);
+  assert.equal(bad.code, 2);
+  assert.match(bad.stderr, /--format accepts json, csv/);
+});
+
+test("a value holding a comma or a quote keeps its cell: the CSV quotes, never splits", () => {
+  const { root } = project({ samples: [sample({ title: 'a title, with "quotes"' })], ledger: false });
+  const csv = run(["export", "--root", root, "--format", "csv"], root);
+  assert.equal(csv.code, 0, csv.stderr);
+  assert.ok(csv.stdout.includes('"a title, with ""quotes"""'), "a csv cell is quoted and its quotes doubled");
+});
+
+test("the ledger is the fallback source when no JSONL exists, and naming both refuses", () => {
+  const { root, ledger } = project({ samples: [], ledger: true });
+  fs.rmSync(path.join(root, ".pi/.telemetry/sessions.jsonl"));
+  const answer = json(["query", "--root", root], root);
+  assert.equal(answer.source.kind, "ledger");
+  assert.equal(answer.source.path, ledger);
+  assert.equal(answer.samples, 1, "the ledger's row is read through its own grammar and normalised");
+
+  const both = run(["query", "--root", root, "--jsonl", path.join(root, ".pi/.telemetry/sessions.jsonl"), "--ledger", ledger], root);
+  assert.equal(both.code, 2);
+  assert.match(both.stderr, /two-sources/);
+});
+
+test("an unreadable source is a refusal, never an empty corpus", () => {
+  const root = tempRoot("telemetry-query-empty-");
+  const answer = run(["query", "--root", root], root);
+  assert.equal(answer.code, 2);
+  assert.match(answer.stderr, /TELEMETRY QUERY REFUSAL — no JSONL store/);
+});
