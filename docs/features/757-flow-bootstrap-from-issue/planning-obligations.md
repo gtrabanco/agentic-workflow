@@ -2,7 +2,7 @@
 
 The unit's obligations ledger (`LEDGERS.md`'s shape, nine columns). Extracted
 from the unit doc at P1 (2026-11-30): the relay-obligations reader
-(`Packet.mjs obligationsOf`) consumes only the separate-file shape, so the
+(`Packet.mjs obligationsOf`) consumed only the separate-file shape, so the
 S/XS embedded ledger moved here — the unit doc keeps the pointer, never a
 second copy. A row's `status` marks itself as its phase's validator
 reproduces; `n/a` rows carry their evidence cell.

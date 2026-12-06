@@ -154,8 +154,8 @@ statement.
 
 What the fix touches beyond its own lines:
 
-- **`unit-lineage`'s callers.** `bin/agentic-workflow.mjs` (the `unit-lineage`
-  dispatch), `scripts/unit-lineage.mjs` (the repo shim), `help.mjs` (the flag
+- **`unit-lineage`'s callers.** `packages/agentic-workflow/bin/agentic-workflow.mjs` (the `unit-lineage`
+  dispatch), `scripts/unit-lineage.mjs` (the repo shim), `packages/agentic-workflow/src/runner/help.mjs` (the flag
   list), and the `unit-lineage` row in
   `skills/runner-contract/references/RUNNER.md` plus the crate README's row. The
   close stage stays the default, so `audit-pr`'s recipe — which passes no
@@ -335,17 +335,35 @@ above runs bun-first with the documented node fallback.
   `-not-configured`). Measured 2026-12-05 on `main` at `360e897cc`: the same two
   suites fail there (6 suites red at base, 2 at head — the unit's own suites are
   green). The `crate-suite-bun` and `crate-suite-node` steps of the gate are red because
-  of it; nothing in this unit touches that surface. **Reported, not repaired here.**
+  of it; nothing in this unit touches that surface. The failure is
+  environment-contingent (observed 2026-12-06, `## Log` E21): with the four
+  `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` variables unset both suites pass (31/0) and
+  with this session's set they fail (25 pass · 6 fail). **Reported, not repaired
+  here.**
 - **The pi package suite is red on six pre-existing cases** (five
   `embed-profile-*` cases and one `#719` tool-seam case), reproduced at the base
-  revision under both runtimes; the guard's own suite is green. **Reported, not
+  revision under both runtimes; the guard's own suite is green. Same environment
+  matrix as the crate pair (observed 2026-12-06, `## Log` E21): full 1227 pass ·
+  6 fail, stripped 1233 pass · 0 fail. **Reported, not
   repaired here** (D8 narrowed P5's validator for that reason).
-- **`worktree-guard` is red on another unit's worktree**:
-  `.worktrees/fix-806-red-first-in-file-test-additions` sits at `360e897cc`
-  (merged into `origin/main`), so the gate step reports `STALE`. Removing
-  another unit's worktree is the owner's call under `aw.worktreePrunePolicy`
-  (`deny` by default), and this unit does not touch the worktree namespace.
-  **Reported, not repaired here.**
+- **`worktree-guard` was red on another unit's worktree**:
+  `.worktrees/fix-806-red-first-in-file-test-additions` sat at `360e897cc`
+  (merged into `origin/main`), so the gate step reported `STALE` at G2. The
+  worktree was removed after G2 and the step is green again (observed
+  2026-12-06). Removing another unit's worktree is the owner's call under
+  `aw.worktreePrunePolicy` (`deny` by default), and this unit does not touch the
+  worktree namespace. **Reported, not repaired here.**
+- **`red-first.test.mjs`'s live-history case is red at this head (Findings F6)**:
+  `4d9ce83` — this unit's own P4 push-gate commit, written 2026-12-05 14:00,
+  48 minutes before #853's case rule at 15:48 — adds 6 case lines to
+  `scripts/local-gate.test.mjs` inside the implementation's commit, and the rule
+  the merge brought judges every commit in `4a147b4..HEAD` that is not published
+  on `origin/main`. Proven pre-existing at the merge tip: a scratch clone at
+  `211afd9af` fails identically without this batch's commits. IR2 forbids an
+  agent rewriting the published commit, and #806 keeps branch-side violations as
+  findings by design (its O16), so the repair is the owner's call — **Needs your
+  decision** on the three routes in Findings F6's row: re-cut, amend the rule's
+  grandfathering, or merge-through disposition. **Reported, not repaired here.**
 - **Seven merged units carry a malformed obligations row** and therefore move
   from `LINEAGE OK` to `LINEAGE BLOCKED` when the one reader's fail-closed row
   shape lands (D7): `96-prose-gate-inventory`, `398-retired-carriers`,
@@ -427,6 +445,7 @@ relay-next: create .agentic-workflow/relays/842-obligations-verdict-late-fire/ (
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
+| F6 | scripts/red-first.mjs:157 · 4d9ce83 | verify | WARNING | blocking | workflow | decision-required |
 
 ## Log
 
@@ -454,10 +473,27 @@ relay-next: create .agentic-workflow/relays/842-obligations-verdict-late-fire/ (
 - **E16** — 2026-12-05, `bun scripts/local-gate.mjs --list` · exit 0 · `26` steps, exactly one matching `unit-lineage` (O16: one deterministic gate step, no ceremony piece).
 - **E17** — 2026-12-05, `bun scripts/run-root-suite.mjs` · exit 0 · `153 PASS`, no `FAIL` (O17).
 - **G2** — 2026-12-05, `bun scripts/local-gate.mjs --skip-network --no-bail` · HEAD aa8bf9e404ec626490edd7af733b2d1cc4c9d723 · exit 1 · 18 offline steps + the machine-ledger prelude: 16 green (including `unit-lineage: exit 0 in 2s` and `root-suite: exit 0 in 365s`) and two pre-existing reds named in `## Known pre-existing issues` — `worktree-guard` (another unit's merged worktree) and `crate-suite-bun` (`doc.hybrid` + `doc.query`) (O9, O17).
+- **L2** — 2026-12-06, the correction batch's request, verbatim:
+  ```
+  Apply to this repository: triage and fix those that deserve to fix but understand the context before fix and check you haven't broke another different thing, if you have done, start the loop again until you fixed full symbol/related stuff
+  ```
+- **E18** — 2026-12-06, the RED corpus observed on the pre-fix tree (commit `86561a3f5`): `bun test packages/agentic-workflow-schema/test/config-contract.test.mjs` → 27 pass · 1 fail (`S4/S8: both published guard descriptions name every configurable guard`), `bun test scripts/lane-era-lineage.test.mjs` → 41 pass · 1 fail (`--unit and --branch are mutually exclusive — both is a usage refusal`) — both failures are the batch's own reproducers, landed observed-red before any fix.
+- **E19** — 2026-12-06, GREEN after the fixes: config-contract → 28 pass · 0 fail (the schema `dist` rebuilt), lane-era-lineage → 42 pass · 0 fail, `config init` in a scratch directory now prints `one override per guard (gitIdentity, toolChoice, receipt, planLedger)`, `config validate --scope project` → `project: ok` over the hand-edited `.pi/agentic-workflow.jsonc`; differential against `360e897cc`: `--unit 816-doc-index-keyword-only` byte-identical (exit 1 both sides), the both-flags input base exit 1 (the branch silently ignored) → head exit 2 (`not both`).
+- **E20** — 2026-12-06, the obligation battery re-run in the foreground: relay-packet (crate) 18/0 · relay-packet (script) 47/0 · obligations-invocation 8/0 · local-gate.test 67/0 · config-guards-doc 5/0 · plan-ledger-guard 10/0 · prose-gate-inventory `verdict: PASS` · `bun scripts/local-gate.mjs --list` → 26 steps · schema suite 984/0 · doctor.checks 24/0 · local-config-contract 4/0 · `bun scripts/test-impact.mjs --base 211afd9af` → targeted, 5 suites, every one green here.
+- **E21** — 2026-12-06, the environment matrix the disclosure cites: `doc.hybrid.test.mjs` under this session's `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` → 25 pass · 6 fail, with the four variables unset → 31 pass · 0 fail; the pi package suite full → 1227 pass · 6 fail, stripped → 1233 pass · 0 fail — both red clusters are environment-contingent and reproduce identically at the base revision under the same environment.
+- **E22** — 2026-12-06, `bun scripts/run-root-suite.mjs` → **exit 1** · 152 PASS · 1 FAIL (`scripts/red-first.test.mjs` — its live-history case: `FINDING scripts/local-gate.mjs — scripts/local-gate.test.mjs adds 6 case line(s) in the implementation's commit (4d9ce83)`) — pre-existing at the merge tip (a scratch clone at `211afd9af` fails identically without this batch's commits), routed as Findings F6; O17 flips back to `planned` because its validator no longer reproduces exit 0 at the head.
+- **F1** — 2026-12-06, folded in `baa98a60f`: the guard enumeration names `planLedger` in `config.ts`'s section description (the string `config init` renders), in `CONFIG.md`'s complete-example guard block, and in `.pi/agentic-workflow.jsonc`'s comment plus its `planLedger` comment block — the comment bytes spliced from a scratch `config default` run because the full re-run would drop the owner-decision comment inside `gitIdentity`; RED `E18` → GREEN `E19`.
+- **F2** — 2026-12-06, folded in this docs commit: 757's two present-tense relay claims (`docs/features/757-flow-bootstrap-from-issue/SPEC.md` sizing note and its `planning-obligations.md` preamble) past-tensed to history (`consumes` → `consumed`); its `decisions.md` row is append-only and dated, so it stands; no suite reads the prose.
+- **F3** — 2026-12-06, folded in `24a895d5c`: `unit-lineage` refuses `--unit` together with `--branch` (exit 2, `not both`) before either selector resolves, so an explicit option is never discarded with empty stderr; the single-selector paths stay byte-identical to base (`E19`); RED `E18` → GREEN `E19`.
+- **F4** — 2026-12-06, folded in this docs commit: O17's evidence parenthetical now describes what G2 actually recorded — two pre-existing reds, `worktree-guard` and `crate-suite-bun` — instead of the single crate pair; D10's single-red claim is reconciled by `D12` (it holds of the batch's own gate run `G3`).
+- **F5** — 2026-12-06, folded in this docs commit: the Known-issues crate and pi rows now carry the environment-contingence observed in `E21`, and the `worktree-guard` row records the worktree's removal (the step is green again).
+- **F7** — 2026-12-06, folded in this docs commit: `promise-coherence` refused the unit doc's Impact narration (`surface-missing` — `bin/agentic-workflow.mjs` does not resolve from the repository root); the caller list now carries the full paths (`packages/agentic-workflow/bin/agentic-workflow.mjs`, `packages/agentic-workflow/src/runner/help.mjs`).
 
 ## Next
 
-`P1` — export the one reader and the two stages from `unit-lineage`.
+**F6 needs the owner's decision** (Findings table) before the merge — O17 stays
+`planned` until `bun scripts/run-root-suite.mjs` reproduces exit 0 at the head.
+The correction batch itself is folded (F1–F5, F7).
 
 ## References
 

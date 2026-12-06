@@ -223,7 +223,7 @@ P1…Pn with stable IDs, one line each, smallest first. Dependency-topological f
 
 ### Planning evidence
 
-Sizing: S/XS home — the planning-evidence ledger embeds in this doc (no `planning-evidence.md` file). The obligations ledger moved to the separate-file shape at P1 (2026-11-30): the relay-obligations reader (`Packet.mjs obligationsOf`) consumes only `planning-obligations.md`, so its exit-0 check was refused against the embedded shape; the table lives in [planning-obligations.md](planning-obligations.md) now (IR11: the file is the owner, this section points).
+Sizing: S/XS home — the planning-evidence ledger embeds in this doc (no `planning-evidence.md` file). The obligations ledger moved to the separate-file shape at P1 (2026-11-30): the relay-obligations reader (`Packet.mjs obligationsOf`) consumed only `planning-obligations.md`, so its exit-0 check was refused against the embedded shape; the table lives in [planning-obligations.md](planning-obligations.md) now (IR11: the file is the owner, this section points).
 
 One row per Engineering claim (the closed column order and vocabularies are owned by `skills/pre-execution-review/references/LEDGERS.md`).
 
