@@ -172,7 +172,7 @@ test("the JSON Schema is a projection of the field list, never a second declarat
 test("the schema types each field: counts are non-negative integers, identity is a string", () => {
   const { properties } = telemetrySampleJsonSchema();
   for (const field of ["changed_paths", "tokens", "turns", "model_ms", "tool_ms", ...TELEMETRY_TOKEN_FIELDS]) {
-    assert.equal(properties[field].type, "integer", `${field} is a count`);
+    assert.deepEqual(properties[field].type, ["integer", "null"], `${field} is a count, and a disabled count is absent`);
     assert.equal(properties[field].minimum, 0, `${field} is never negative`);
   }
   for (const field of ["unit", "observed", "source"]) {
@@ -249,16 +249,20 @@ test("the widening is an append: the tier-cost@2 sixteen keep their positions an
 });
 
 test("the nullable set is declared once and says which fields may be absent", () => {
-  assert.deepEqual([...TELEMETRY_NULLABLE_FIELDS], [
-    "phase", "version", "model", "provider", "pr", "issue", "title",
-    "started_at", "ended_at", "duration_ms", "subcommands", "skills", "tools", "mcps",
-  ]);
+  assert.deepEqual(
+    [...TELEMETRY_NULLABLE_FIELDS],
+    TELEMETRY_SAMPLE_FIELDS.filter((field) => !["unit", "observed", "source"].includes(field)),
+    "any stat an operator may disable has to be expressible as absent — a count included; the spine never is",
+  );
+  assert.deepEqual([...TELEMETRY_NULLABLE_FIELDS], [...TELEMETRY_DISABLEABLE_FIELDS],
+    "the two sets are one rule read twice: disabled and unobserved are the same absence");
   assert.ok(Object.isFrozen(TELEMETRY_NULLABLE_FIELDS), "a published vocabulary is frozen");
   for (const field of TELEMETRY_NULLABLE_FIELDS) {
     assert.ok(TELEMETRY_SAMPLE_FIELDS.includes(field), `${field} is a sample field, not a phantom`);
   }
   assert.ok(!TELEMETRY_NULLABLE_FIELDS.includes("unit"), "the unit is the sample's spine: a null unit is an unattributable row");
   assert.ok(!TELEMETRY_NULLABLE_FIELDS.includes("source"), "source is the row's identity: null would collapse two sessions into one");
+  assert.ok(!TELEMETRY_NULLABLE_FIELDS.includes("observed"), "observed is a day: a null day is not one");
 });
 
 test("the disable-able stat set excludes the sample's spine and nothing else", () => {

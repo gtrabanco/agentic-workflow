@@ -260,12 +260,14 @@ test("the sample is content-free: every published field, and nothing a model sai
   assert.deepEqual(Object.keys(sample).sort(), [...TELEMETRY_SAMPLE_FIELDS].sort(),
     "the accumulator emits the published vocabulary, no more and no less");
   const NAMES = ["unit", "observed", "source", "phase", "version", "model", "provider", "title", "started_at", "ended_at", "subcommands", "skills", "tools", "mcps"];
+  const COUNTS = ["changed_paths", "tokens", "turns", "input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens", "reasoning_tokens", "model_ms", "tool_ms", "pr", "issue", "duration_ms"];
   for (const [key, value] of Object.entries(sample)) {
     if (NAMES.includes(key)) {
       assert.ok(value === null || typeof value === "string", `${key} is a string or an absent value`);
       continue;
     }
-    assert.equal(typeof value, "number", `${key} is a number`);
+    assert.ok(COUNTS.includes(key), `${key} is a published field`);
+    assert.ok(value === null || typeof value === "number", `${key} is a number, or absent`);
   }
   assert.match(sample.observed, /^\d{4}-\d{2}-\d{2}$/);
   assert.doesNotMatch(JSON.stringify(sample), /prompt|response|diff|content/i, "no field carries content");

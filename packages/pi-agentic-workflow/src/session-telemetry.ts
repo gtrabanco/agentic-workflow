@@ -58,25 +58,53 @@ export interface MessageUsage {
  * provider fields break `tokens` down, so a cost regression can be attributed
  * to a work type instead of a single opaque number. The eight fields #383
  * shipped keep their meaning; `tokens` is still the provider's own total.
+ *
+ * #855 appended the analytics tail: the wider identity (`provider`, `pr`,
+ * `issue`, `title`), the session's own window (`started_at`, `ended_at`,
+ * `duration_ms`) and the usage corpus (`subcommands`, `skills`, `tools`,
+ * `mcps`). A tail field is `null` when the session honestly could not observe
+ * it *or* when the operator disabled it — the two absences read the same way,
+ * and `0` always means a measured zero.
  */
 export interface TelemetrySample {
   readonly unit: string;
   readonly phase: string | null;
   readonly version: string | null;
   readonly model: string | null;
-  readonly changed_paths: number;
-  readonly tokens: number;
-  readonly turns: number;
-  readonly input_tokens: number;
-  readonly output_tokens: number;
-  readonly cache_read_tokens: number;
-  readonly cache_write_tokens: number;
-  readonly reasoning_tokens: number;
-  readonly model_ms: number;
-  readonly tool_ms: number;
+  readonly changed_paths: number | null;
+  readonly tokens: number | null;
+  readonly turns: number | null;
+  readonly input_tokens: number | null;
+  readonly output_tokens: number | null;
+  readonly cache_read_tokens: number | null;
+  readonly cache_write_tokens: number | null;
+  readonly reasoning_tokens: number | null;
+  readonly model_ms: number | null;
+  readonly tool_ms: number | null;
   readonly observed: string;
   readonly source: string;
+  readonly provider: string | null;
+  readonly pr: number | null;
+  readonly issue: number | null;
+  readonly title: string | null;
+  readonly started_at: string | null;
+  readonly ended_at: string | null;
+  readonly duration_ms: number | null;
+  readonly subcommands: string | null;
+  readonly skills: string | null;
+  readonly tools: string | null;
+  readonly mcps: string | null;
 }
+
+/** What a session can derive about the work it is doing, when asked at emit time. */
+export interface TelemetryIdentity {
+  readonly pr?: number | null;
+  readonly issue?: number | null;
+  readonly title?: string | null;
+}
+
+/** The corpora a session accumulates; each one is a sorted token list. */
+export type TelemetryUsageKind = "subcommands" | "skills";
 
 /** A destination for one sample. A sink that throws never breaks another. */
 export interface TelemetrySink {
@@ -135,12 +163,32 @@ export interface SessionTelemetryOptions {
    * session it is about to measure.
    */
   readonly source?: string | (() => string);
+  /**
+   * The work's wider identity (#855): PR, issue and title, resolved when the
+   * sample is written — a branch or a unit doc can change mid-session, and a
+   * value read at build time would describe the tree before the work.
+   */
+  readonly identity?: () => TelemetryIdentity;
+  /**
+   * The stats the operator disabled (`telemetry.disabledStats`, #855 S14). A
+   * disabled field is `null` in every sample — absent, never a zero. The three
+   * identity keys are not stats and are refused by the config that names them.
+   */
+  readonly disabled?: readonly string[];
 }
 
 export interface SessionTelemetry {
+  /** The session's start, which is the window's first edge (#855 S3). */
+  onSessionStart(event?: { timestamp?: number }): void;
   onTurnStart(event: { timestamp?: number }): void;
-  onTurnEnd(event: { message?: { usage?: MessageUsage; model?: string } }): void;
-  onToolEnd(event: { durationMs?: number }): void;
+  onTurnEnd(event: { message?: { usage?: MessageUsage; model?: string; provider?: string } }): void;
+  /**
+   * One finished tool: its duration is tool time, and its name is a usage fact —
+   * a `mcp__<server>__<tool>` name also names the MCP server the session used.
+   */
+  onToolEnd(event: { durationMs?: number; name?: string }): void;
+  /** Note a dispatched command (and, when it is one, the skill it belongs to). */
+  noteUsage(kind: TelemetryUsageKind, name: string): void;
   /** The counters as a sample, without emitting it. */
   peek(): TelemetrySample | null;
   /**
@@ -217,55 +265,93 @@ export function createSessionTelemetry(options: SessionTelemetryOptions): Sessio
   const source = options.source ?? "pi:session";
   const changedPaths = options.changedPaths ?? 0;
 
+  const disabled = new Set(options.disabled ?? []);
+  const usage: Record<TelemetryUsageKind, Set<string>> = { subcommands: new Set(), skills: new Set() };
+  const toolNames = new Set<string>();
+  const mcpServers = new Set<string>();
+
   let tokens = 0;
   let turns = 0;
   let modelMs = 0;
   let toolMs = 0;
   let windowStart: number | null = null;
   let windowToolMs = 0;
+  /** The session's first edge, from `onSessionStart`; absent means no window. */
+  let sessionStart: number | null = null;
   /** The final flush happened: the session is closed, no boundary may emit. */
   let emitted = false;
   /** The identity of the last sample the sinks received, so a re-emission is dropped. */
   let lastWritten = "";
   // The provider's own fields, accumulated beside the total they belong to.
   const tokenFields = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, reasoning: 0 };
-  // Which model served which turns. A session may switch models, and the sample
-  // is the session's cost: it names the majority's model, first seen on a tie.
+  // Which model and provider served which turns. A session may switch both, and
+  // the sample is the session's cost: it names the majority's, first seen on a tie.
   const modelTurns = new Map<string, number>();
+  const providerTurns = new Map<string, number>();
 
-  function modelOf(): string | null {
+  /** The name that served most turns, first seen on a tie, or `null` for none. */
+  function majorityOf(counts: Map<string, number>): string | null {
     let best: string | null = null;
     let bestTurns = 0;
-    for (const [model, served] of modelTurns) {
+    for (const [name, served] of counts) {
       if (served > bestTurns) {
-        best = model;
+        best = name;
         bestTurns = served;
       }
     }
     return best;
   }
 
+  function modelOf(): string | null {
+    return majorityOf(modelTurns);
+  }
+
+  /** A corpus as a sorted, comma-joined list, or `null` when nothing was seen. */
+  function corpusOf(names: Set<string>): string | null {
+    return names.size === 0 ? null : [...names].sort().join(",");
+  }
+
+  /** `null` for a stat the operator disabled: absent, never a zero (#855 S14). */
+  function kept<T>(field: string, value: T): T | null {
+    return disabled.has(field) ? null : value;
+  }
+
   function sample(): TelemetrySample | null {
     if (!options.enabled) return null;
     const observed = date();
     if (!EPOCH_DAY.test(observed)) throw new Error(`observed date must be YYYY-MM-DD, got ${observed}`);
+    const identity = options.identity?.() ?? {};
+    // The window's second edge is the moment the sample leaves memory, and the
+    // duration is the difference: wall clock, never model time.
+    const endedAt = sessionStart === null ? null : now();
     return {
       unit: options.unit,
       phase: options.phase ?? null,
       version: options.version === undefined ? packageVersion() : options.version,
       model: modelOf(),
-      changed_paths: typeof changedPaths === "function" ? changedPaths() : changedPaths,
-      tokens,
-      turns,
-      input_tokens: tokenFields.input,
-      output_tokens: tokenFields.output,
-      cache_read_tokens: tokenFields.cacheRead,
-      cache_write_tokens: tokenFields.cacheWrite,
-      reasoning_tokens: tokenFields.reasoning,
-      model_ms: Math.max(0, Math.round(modelMs)),
-      tool_ms: Math.max(0, Math.round(toolMs)),
+      changed_paths: kept("changed_paths", typeof changedPaths === "function" ? changedPaths() : changedPaths),
+      tokens: kept("tokens", tokens),
+      turns: kept("turns", turns),
+      input_tokens: kept("input_tokens", tokenFields.input),
+      output_tokens: kept("output_tokens", tokenFields.output),
+      cache_read_tokens: kept("cache_read_tokens", tokenFields.cacheRead),
+      cache_write_tokens: kept("cache_write_tokens", tokenFields.cacheWrite),
+      reasoning_tokens: kept("reasoning_tokens", tokenFields.reasoning),
+      model_ms: kept("model_ms", Math.max(0, Math.round(modelMs))),
+      tool_ms: kept("tool_ms", Math.max(0, Math.round(toolMs))),
       observed,
       source: typeof source === "function" ? source() : source,
+      provider: kept("provider", majorityOf(providerTurns)),
+      pr: kept("pr", identity.pr ?? null),
+      issue: kept("issue", identity.issue ?? null),
+      title: kept("title", identity.title ?? null),
+      started_at: kept("started_at", sessionStart === null ? null : new Date(sessionStart).toISOString()),
+      ended_at: kept("ended_at", endedAt === null ? null : new Date(endedAt).toISOString()),
+      duration_ms: kept("duration_ms", sessionStart === null || endedAt === null ? null : Math.max(0, endedAt - sessionStart)),
+      subcommands: kept("subcommands", corpusOf(usage.subcommands)),
+      skills: kept("skills", corpusOf(usage.skills)),
+      tools: kept("tools", corpusOf(toolNames)),
+      mcps: kept("mcps", corpusOf(mcpServers)),
     };
   }
 
@@ -301,6 +387,19 @@ export function createSessionTelemetry(options: SessionTelemetryOptions): Sessio
   }
 
   return {
+    onSessionStart(event) {
+      if (!options.enabled) return;
+      // The first call wins: a host that reports its start twice is still one
+      // session, and a later timestamp would shorten the window it measures.
+      sessionStart ??= typeof event?.timestamp === "number" ? event.timestamp : now();
+    },
+
+    noteUsage(kind, name) {
+      if (!options.enabled) return;
+      const trimmed = String(name ?? "").trim();
+      if (trimmed !== "") usage[kind].add(trimmed);
+    },
+
     onTurnStart(event) {
       if (!options.enabled) return;
       windowStart = typeof event.timestamp === "number" ? event.timestamp : now();
@@ -322,6 +421,9 @@ export function createSessionTelemetry(options: SessionTelemetryOptions): Sessio
       if (typeof message?.model === "string" && message.model !== "") {
         modelTurns.set(message.model, (modelTurns.get(message.model) ?? 0) + 1);
       }
+      if (typeof message?.provider === "string" && message.provider !== "") {
+        providerTurns.set(message.provider, (providerTurns.get(message.provider) ?? 0) + 1);
+      }
       turns += 1;
       if (windowStart !== null) {
         // The window covers the whole turn, tools included; what the model spent
@@ -338,6 +440,15 @@ export function createSessionTelemetry(options: SessionTelemetryOptions): Sessio
       const duration = typeof event.durationMs === "number" ? Math.max(0, event.durationMs) : 0;
       toolMs += duration;
       windowToolMs += duration;
+      const name = typeof event.name === "string" ? event.name.trim() : "";
+      if (name !== "") {
+        toolNames.add(name);
+        // `mcp__<server>__<tool>` is how a tool served by an MCP server is named:
+        // the server is the middle segment, and it is observed here rather than
+        // guessed from a registry this module cannot read.
+        const server = /^mcp__([^_]+(?:_[^_]+)*)__/.exec(name);
+        if (server !== null) mcpServers.add(server[1]);
+      }
     },
 
     peek() {

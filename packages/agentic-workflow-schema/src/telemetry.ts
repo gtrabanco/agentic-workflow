@@ -123,18 +123,12 @@ export const TELEMETRY_SAMPLE_FIELDS = Object.freeze([
 ] as const);
 
 /**
- * The fields a sample may leave unnamed, in the published order.
- *
- * `null` is the sample's one way of saying "nobody measured this": an operator
- * disabling the stat (#855 S14) and a session that honestly could not observe
- * it are the same absence, and `0` always means a measured zero. The three
- * identity keys — `unit`, `observed`, `source` — are deliberately absent from
- * this set: a null unit is an unattributable row and a null source collapses two
- * sessions into one.
+ * The three fields every sample carries by construction: the row's identity.
+ * They are neither nullable nor disableable — a null unit is an unattributable
+ * row, a null `source` collapses two sessions into one, and a null `observed`
+ * is not a day.
  */
-export const TELEMETRY_NULLABLE_FIELDS = Object.freeze(
-  ["phase", "version", "model", "provider", "pr", "issue", "title", "started_at", "ended_at", "duration_ms", "subcommands", "skills", "tools", "mcps"],
-);
+export const TELEMETRY_SPINE_FIELDS = Object.freeze(["unit", "observed", "source"] as const);
 
 /**
  * The collected params an operator may disable (`telemetry.disabledStats`), in
@@ -143,8 +137,21 @@ export const TELEMETRY_NULLABLE_FIELDS = Object.freeze(
  * produce an anonymous sample, it would produce a row nobody can read.
  */
 export const TELEMETRY_DISABLEABLE_FIELDS = Object.freeze(
-  TELEMETRY_SAMPLE_FIELDS.filter((field) => field !== "unit" && field !== "observed" && field !== "source"),
+  TELEMETRY_SAMPLE_FIELDS.filter(
+    (field) => !(TELEMETRY_SPINE_FIELDS as readonly string[]).includes(field),
+  ),
 );
+
+/**
+ * The fields a sample may leave unnamed, in the published order.
+ *
+ * `null` is the sample's one way of saying "nobody measured this": an operator
+ * disabling the stat (#855 S14) and a session that honestly could not observe
+ * it are the same absence, and `0` always means a measured zero. That is why
+ * this set *is* the disableable set: any stat an operator may switch off has to
+ * be expressible as absent, a count included.
+ */
+export const TELEMETRY_NULLABLE_FIELDS = Object.freeze([...TELEMETRY_DISABLEABLE_FIELDS]);
 
 /** The fields whose value is a count: a non-negative integer, never a float. */
 const INTEGER_FIELDS = new Set<string>([
