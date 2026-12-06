@@ -10,7 +10,9 @@ none — no questions: the tracked issue names the deliverables, surfaces and AC
 
 ## Decisions
 
-<!-- D-rows land at the fused design+plan pass (design tier-0 decisions, tagged design/plan; scope declared per row: unit-only | cross-unit). Seeded with the two already-settled choices the request itself made. -->
+```text
+D1 | 2026-12-06 | decision | — | human-owner (chat directive, 2026-12-06, verbatim en el Log L7) | este archivo + SPEC `## Log` L7 | **Hold de ejecución**: no se arranca la implementación (ni el fused design+plan pass) hasta que #842 (PR #851, abierta) y #854 (rama fix/854-batch-scheduler-file-overlap-collision, commit b1f522c07, PR aún no abierta) aterricen en main — sus cambios pueden solapar superficies de telemetría/planificador y el owner quiere incorporarlos antes para evitar merge-conflicts | implementar ya y resolver conflictos después (descartada: directiva explícita del owner) | unit-only (la condición es de calendario, no de diseño)
+```
 
 ## Assumptions
 
