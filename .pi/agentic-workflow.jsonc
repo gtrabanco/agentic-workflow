@@ -13,7 +13,7 @@
   "logSession": {
     // logSession.enabled — Append the mechanical entry to docs/LOGS.md.
     // type: boolean · shipped default: false
-    "enabled": false,
+    "enabled": true,
     // logSession.publisher — The publisher command run at the session boundary; null means no publisher.
     // type: null|object · shipped default: null
     // logSession.publisher.command — The command and its arguments, run without a shell.
@@ -39,7 +39,7 @@
     // type: string · shipped default: ".pi/.telemetry/sessions.jsonl"
     "jsonFile": ".pi/.telemetry/sessions.jsonl"
   },
-  // guard — One disposition per guard: allow (the guard stands down), deny (it refuses without asking) or ask (it asks when the host has a UI, and denies when it cannot). `default` is what every guard falls back to; a guard's own `mode` overrides it. Guards that can be configured here: gitIdentity, toolChoice, receipt. Always on and not configurable: pathProtection (tighten-only) and contentGuard (no bypass).
+  // guard — One disposition per guard: allow (the guard stands down), deny (it refuses without asking) or ask (it asks when the host has a UI, and denies when it cannot). `default` is what every guard falls back to; a guard's own `mode` overrides it. Guards that can be configured here: gitIdentity, toolChoice, receipt, planLedger. Always on and not configurable: pathProtection (tighten-only) and contentGuard (no bypass).
   // type: object · shipped default: {"default":"ask"}
   "guard": {
     // guard.default — The disposition every guard falls back to when its own entry declares no mode. Shipped: ask.
@@ -61,6 +61,10 @@
     // guard.receipt — The inline PR-receipt guard (issue #182). This guard cannot ask, so `ask` answers as `deny`.
     // type: object · shipped default: no shipped default — set it only when you use it
     // guard.receipt.mode — This guard's disposition; absent falls back to guard.default.
+    // type: string · shipped default: no shipped default — set it only when you use it
+    // guard.planLedger — The plan-close ledger guard (issue #842): a unit-doc write that leaves plan outputs with no obligation ledger is refused with the reason and the repair command. This guard cannot ask, so `ask` answers as `deny`; a design-stage write never triggers it, because the due-condition — plan outputs present — is the check, not the disposition.
+    // type: object · shipped default: no shipped default — set it only when you use it
+    // guard.planLedger.mode — This guard's disposition; absent falls back to guard.default.
     // type: string · shipped default: no shipped default — set it only when you use it
   },
   // gitIdentity — The approved commit identity and the agent-side config-write guard.

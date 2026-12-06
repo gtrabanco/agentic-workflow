@@ -177,3 +177,4 @@ trailing prose would land outside it.
 | 719-nan-default-embed | execute-phase | 5.0.0-canary.20261122.1 | deepseek-v4-flash | 15 | 77452358 | 380 | 740668 | 114186 | 76597504 | 0 | 0 | 1447621 | 1244208 | 2026-11-25 | pi:session=01a21256-8244-7011-a8cb-06e5f918636a |
 | 719-nan-default-embed | execute-phase | 5.0.0-canary.20261125.1 | deepseek-v4-flash | 44 | 7847823 | 97 | 494059 | 17124 | 7336640 | 0 | 0 | 281685 | 2993867 | 2026-11-26 | pi:session=01a213bc-f698-708b-a681-cd7e3c2fa0c8 |
 | 753-review-on-slices | unit-lane | 5.0.0-canary.20261128.2 | glm5.3-flash | 30 | 14984033 | 71 | 421867 | 28534 | 14533632 | 0 | 15493 | 511033 | 1144022 | 2026-11-30 | pi:session=01a229d9-0e76-7755-ad77-4e066461cc8d |
+| null | null | null | qwen4-35b-a3b | 0 | 577053 | 12 | 145300 | 2633 | 429120 | 0 | 1203 | 49050 | 0 | 2026-12-06 | pi:reconstruct=01a248f2-4616-7391-93fa-a4bb87379177 |

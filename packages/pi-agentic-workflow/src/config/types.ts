@@ -353,6 +353,7 @@ export interface GuardConfig {
   gitIdentity: GuardMode;
   toolChoice: GuardMode;
   receipt: GuardMode;
+  planLedger: GuardMode;
 }
 
 export type GuardMode = "allow" | "deny" | "ask";

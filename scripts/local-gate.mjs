@@ -272,6 +272,21 @@ export const STEPS = [
     mirrors: "no former remote job — the corpus pin is verified by the pre-push offline subset and CI (issue #799)",
   },
   {
+    id: "unit-lineage",
+    title: "The branch's unit lineage is current when the ceremony piece is due (offline)",
+    cwd: ".",
+    argv: [NODE, "scripts/unit-lineage.mjs", "--branch", "--stage", "plan"],
+    // Not a `tests:` step on purpose: a prose-only push is exactly the push that
+    // moves a ledger row or a triage block, and the hook skips test-bearing steps
+    // on an empty impact verdict — so the defect would reach the merge gate as an
+    // audit blocker (issue #842 AC4). The step judges the branch's unit at the
+    // `plan` stage: the due piece at push is "the ledger exists and the triage
+    // block re-derives", not "the unit is done" — the close stage belongs to the
+    // merge gate, and refusing every WIP push is not a gate, it is a wall.
+    tests: false,
+    mirrors: "no former remote job — the plan-close obligations verdict had no push-time caller (issue #842)",
+  },
+  {
     id: "skill-context-budgets",
     title: "Skill context budgets (offline)",
     cwd: ".",
@@ -481,7 +496,11 @@ export const DEPS = {
   // The corpus-delta check imports the findings-corpus module from the crate
   // and measures historical trees through it — same edges as the readers above
   // (issue #799).
-  "corpus-delta-check": ["workspace-install", "schema-build"],  // The budget sweep reads the crate's own module, whose workspace import
+  "corpus-delta-check": ["workspace-install", "schema-build"],
+  // unit-lineage spawns the crate's router, whose workspace import resolves the
+  // schema's dist — the same edge as journal-carrier-check, for the same reason
+  // (issue #842).
+  "unit-lineage": ["workspace-install", "schema-build"],  // The budget sweep reads the crate's own module, whose workspace import
   // resolves the schema dist — same edge as journal-carrier-check.
   "skill-context-budgets": ["workspace-install", "schema-build"],
   // journal-carrier-check spawns the crate CLI, whose workspace import resolves

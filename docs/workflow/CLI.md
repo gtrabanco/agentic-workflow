@@ -67,7 +67,8 @@ string and the README.
    exporting `main(argv, options)` and returning (or exiting with) a code.
 2. `packages/agentic-workflow/test/<command>.test.mjs` — the suite **lands
    first**, observed red on the missing module, then green (the repository's
-   red-first rule, `IR4`, enforced by `scripts/red-first.mjs`).
+   red-first rule, `IR4`; `scripts/red-first.mjs` enforces it for `scripts/` pairs only,
+   so this `packages/` pair is held by this step and by review, never by that gate).
 3. The router case above, and the command's name in the bin's usage line.
 4. One row in the crate README's `## Commands` table. Not `tool-inventory@1` —
    that block is the **tool** list (node, bun, rg, git, gh …), and a subcommand

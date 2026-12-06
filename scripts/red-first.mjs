@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * red-first.mjs — the deterministic half of the red-first ceremony (fix #382).
+ * red-first.mjs — the deterministic half of the red-first ceremony (fix #382,
+ * case rule fix #806).
  *
  * A new `scripts/<x>.mjs` + `scripts/<x>.test.mjs` pair must land as two
  * commits: the suite's red commit (observed failing on the missing module or
@@ -9,18 +10,33 @@
  * the pair-existence rule stays owned by `scripts/structural-sibling-pins.test.mjs`,
  * which this gate composes beside and never replaces.
  *
+ * The case rule (issue #806) closes the pair rule's blind spot: a commit that
+ * touches a script's implementation **and** adds case lines to its sibling
+ * suite proves no red run for those cases, because the suite never ran before
+ * the code existed. It reads the implementation commit's own diff, counts the
+ * added case lines, and emits one finding naming the suite and the commit.
+ *
  * Usage
  *   bun scripts/red-first.mjs                  (the repository this file lives in)
  *   bun scripts/red-first.mjs --repo <dir>     (another tree's history)
  *   (node fallback, same argv)
  *
- * Cutoff: the gate's own introducing commit (`git log --diff-filter=A` for
- * `scripts/red-first.mjs`). Every pair introduced at or before the cutoff is
- * grandfathered — the rule never reaches back into published history.
+ * Two cutoffs, both derived from this file's own history and neither stored:
+ *   - the pair cutoff is the gate's own introducing commit
+ *     (`git log --diff-filter=A` for `scripts/red-first.mjs`); every pair
+ *     introduced at or before it is grandfathered — the rule never reaches
+ *     back into published history;
+ *   - the case cutoff is the commit that introduced the case rule's marker
+ *     literal (`git log -S`), so the rule's own introducing commit is never a
+ *     finding and every earlier case addition is grandfathered. A tree whose
+ *     history cannot answer that (a shallow clone) leaves the case rule
+ *     inactive and says so in the header instead of failing a gate it cannot
+ *     evaluate.
  *
  * stdout: one fixed, byte-stable block — a `red-first —` header naming the
- * pair count and the cutoff, one `FINDING <path> — <detail>` line per
- * finding in path order, a tally, then `verdict`.
+ * pair count, the pairs after the pair cutoff, both cutoffs, one
+ * `FINDING <path> — <detail>` line per finding in path order, a tally, then
+ * `verdict`.
  * exit: 0 only when the verdict is `PASS`; 1 when it is `FAIL`; 2 on a usage
  * error (an unknown flag, a missing `--repo` value, or a target that is not
  * a git repository).
@@ -37,6 +53,22 @@ import { fileURLToPath } from "node:url";
 
 const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const GATE_PATH = "scripts/red-first.mjs";
+
+/**
+ * The literal the case rule's bytes carry, and nothing else does: picking it out
+ * of this file's history is what derives the case cutoff (issue #806 D1).
+ * Renaming it, or squashing the commit that introduced it, moves the cutoff.
+ */
+const CASE_RULE_MARKER = "red-first-case-rule@1";
+
+/**
+ * A line a suite adds when it declares or asserts a case. The issue that asked
+ * for this rule offered `/^(test\(|\s*assert\.)/`; the repository's suites also
+ * declare cases with `it(`/`describe(` and assert through bare `assert(`, so a
+ * narrower pattern would leave the rule blind to most of its own corpus
+ * (issue #806 D2, the measured shapes in this unit's planning evidence).
+ */
+const CASE_LINE = /^\s*(test\(|it\(|describe\(|assert[.(])/;
 
 function usage(message) {
   process.stderr.write(`red-first: ${message}\n`);
@@ -64,6 +96,18 @@ function main(argv) {
   };
   const lines = (out) => out.split("\n").map((line) => line.trim()).filter(Boolean);
 
+  /**
+   * The commits already published on `origin/main`, read live: the working-rules
+   * bullet grandfathers published history outright (`IR2`), a live ref keeps
+   * D1's no-stored-baseline rule, and a tree without the ref (every fixture)
+   * exempts nothing.
+   */
+  const publishedOnMain = () => {
+    const result = spawnSync("git", ["rev-list", "origin/main"], { cwd: root, encoding: "utf8" });
+    if (result.status !== 0) return new Set();
+    return new Set(lines(result.stdout));
+  };
+
   /** The most recent commit that added `file` — the add that produced its current bytes. */
   const introduced = (file) => {
     const commits = lines(git(["log", "--diff-filter=A", "--format=%H", "--", file]));
@@ -74,21 +118,81 @@ function main(argv) {
   const cutoff = introduced(GATE_PATH);
   if (cutoff === null) usage(`${GATE_PATH} is not tracked in ${root} — the cutoff is undefined`);
 
+  /**
+   * The commit that introduced the case rule's marker literal. `-S` lists the
+   * commits whose diff changed that literal's occurrence count; the oldest is
+   * taken, so a later removal-and-re-add never re-grandfathers what the rule
+   * already covered. `null` when the history cannot answer (a shallow clone).
+   */
+  const caseCutoffCommit = () => {
+    const commits = lines(git(["log", "--reverse", `-S${CASE_RULE_MARKER}`, "--format=%H", "--", GATE_PATH]));
+    return commits.length === 0 ? null : commits[0];
+  };
+
+  /** The case lines one commit adds to one suite — added lines only, never context. */
+  const addedCaseLines = (sha, file) => {
+    let count = 0;
+    for (const line of git(["show", "--format=", "--unified=0", sha, "--", file]).split("\n")) {
+      if (!line.startsWith("+") || line.startsWith("+++")) continue;
+      if (CASE_LINE.test(line.slice(1))) count += 1;
+    }
+    return count;
+  };
+
+  /**
+   * One finding per (implementation, commit) after the case cutoff: a commit
+   * that touches a script's implementation and adds case lines to that script's
+   * sibling suite. The commits are walked in one `git log`, oldest first, so the
+   * findings can be ordered deterministically; a commit that merges adds no
+   * lines of its own (`git show` renders no patch for it) and reports nothing,
+   * and a commit already published on `origin/main` reports nothing either —
+   * the working-rules bullet grandfathers published history (`IR2`), and the
+   * ref is read live, never stored (D1).
+   */
+  const caseLevelFindings = (pairList, caseCut, covered) => {
+    const byImpl = new Map(pairList.map((pair) => [pair.impl, pair]));
+    const published = publishedOnMain();
+    const commits = [];
+    let current = null;
+    for (const line of lines(git(["log", "--format=%H", "--name-only", `${caseCut}..HEAD`]))) {
+      if (/^[0-9a-f]{40}$/.test(line)) {
+        current = { sha: line, files: [] };
+        commits.push(current);
+      } else if (current !== null) current.files.push(line);
+    }
+    const found = [];
+    for (const commit of commits.reverse()) {
+      if (published.has(commit.sha)) continue;
+      for (const file of commit.files) {
+        const pair = byImpl.get(file);
+        if (pair === undefined) continue;
+        if (covered.has(`${pair.impl} ${commit.sha}`)) continue;
+        const added = addedCaseLines(commit.sha, pair.test);
+        if (added === 0) continue;
+        found.push({ impl: pair.impl, test: pair.test, sha: commit.sha, added });
+      }
+    }
+    return found;
+  };
+
   const tracked = new Set(lines(git(["ls-files", "--", "scripts"])));
   const tests = [...tracked].filter((file) => file.startsWith("scripts/") && file.endsWith(".test.mjs")).sort();
   const pairs = [];
   for (const testFile of tests) {
     const impl = testFile.replace(/\.test\.mjs$/, ".mjs");
     if (!tracked.has(impl)) continue;
-    pairs.push({ impl, testCommit: introduced(testFile), implCommit: introduced(impl) });
+    pairs.push({ impl, test: testFile, testCommit: introduced(testFile), implCommit: introduced(impl) });
   }
 
   const after = (sha) => sha !== cutoff && isAncestor(cutoff, sha);
   const checked = pairs.filter((pair) => after(pair.testCommit) && after(pair.implCommit));
   const findings = [];
+  /** `${impl} ${sha}` — a pair finding already names that commit for that script. */
+  const pairCovered = new Set();
   for (const pair of checked) {
     if (pair.testCommit === pair.implCommit) {
       findings.push(`FINDING ${pair.impl} — the pair lands in one commit (${pair.implCommit.slice(0, 7)}): no red commit exists`);
+      pairCovered.add(`${pair.impl} ${pair.testCommit}`);
     } else if (isAncestor(pair.implCommit, pair.testCommit)) {
       findings.push(`FINDING ${pair.impl} — the implementation (${pair.implCommit.slice(0, 7)}) precedes its suite (${pair.testCommit.slice(0, 7)}): the suite never ran red`);
     } else if (!isAncestor(pair.testCommit, pair.implCommit)) {
@@ -96,8 +200,19 @@ function main(argv) {
     }
   }
 
+  // ── The case rule (issue #806) ──────────────────────────────────────────
+  const caseCutoff = caseCutoffCommit();
+  const caseFindings = caseCutoff === null ? [] : caseLevelFindings(pairs, caseCutoff, pairCovered);
+  // Oldest-first collection order is the tie-break: one script may be named by
+  // several commits, and the report is byte-stable only if that order is fixed.
+  caseFindings.sort((one, two) => (one.impl < two.impl ? -1 : one.impl > two.impl ? 1 : 0));
+  for (const finding of caseFindings) {
+    findings.push(`FINDING ${finding.impl} — ${finding.test} adds ${finding.added} case line(s) in the implementation's commit (${finding.sha.slice(0, 7)}): no red run proven`);
+  }
+
   const verdict = findings.length === 0 ? "PASS" : "FAIL";
-  console.log(`red-first — ${pairs.length} pair(s) · ${checked.length} after the cutoff · cutoff ${cutoff.slice(0, 7)}`);
+  const caseCell = caseCutoff === null ? "none (inactive)" : caseCutoff.slice(0, 7);
+  console.log(`red-first — ${pairs.length} pair(s) · ${checked.length} after the cutoff · cutoff ${cutoff.slice(0, 7)} · case rule from ${caseCell}`);
   for (const finding of findings) console.log(finding);
   console.log(`red-first: ${findings.length} finding(s)`);
   console.log(`verdict: ${verdict}`);
