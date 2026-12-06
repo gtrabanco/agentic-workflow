@@ -209,7 +209,21 @@ Planned at the fused design+plan pass (the triage's step list below is authorita
 
 ## Triaged steps
 
-<!-- `runner unit-route --triage 855-telemetry-analytics` pastes its block verbatim here. -->
+```text
+TRIAGE — 855-telemetry-analytics (feature)
+Steps: research, design, plan, implement, tests, evidence, review, docs
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: release: small scope
+Budget: strong
+Fused: design + plan — one investigate→orient→ask→decide pass, carriers separated (activity-fusion@1)
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/855-telemetry-analytics
+relay-seam: ask (relay.seam; absent = ask) — the question stays open
+relay-next: create .agentic-workflow/relays/855-telemetry-analytics/ (charter → docs/features/855-telemetry-analytics/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 855-telemetry-analytics P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/855-telemetry-analytics/status.md then dispatch_relay(packet: ".agentic-workflow/relays/855-telemetry-analytics", leg: "1") as the final action · legs: 1 = 0 phases + 1 coherence review
+```
+
+_This block is the machine's authoritative step list; the lane never re-derives or reorders it._
+
+<!-- The relay legs / inline ask is the execution hand-off's owning question (see below: the fusion pass plans the phases first). -->
 
 ## Findings
 
@@ -239,6 +253,11 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **L4** — 2026-12-06, the chat privacy definition: "With anonymous stats I mean no secret details, user must be able to disable certain stats and be able to add a writer of the telemetry/stats to external provider"
 - **L5** — 2026-12-06, the chat scope note: unit names, pr numbers, issues, and titles are in scope by default... Other interesting data, time start-end, elapsed time to fullfill a feature/issue/fix, used provider, model, used input/output/cache tokens, used subcommands, used skills, used tools, used mcps, and any other interesting to check which features of agentic-workflow is using and how (now S13).
 - **L6** — 2026-12-06, the chat control note: User must be able to disable any of the params we collected and write their own wrapper to externalize all this data (now S14).
+- **E1** — 2026-12-06, `runner memory probe` · exit 0 · `MEMORY PROBE — degraded` (verdict + checks recorded in Log.md; the one ambiguity finding is host-side session bookkeeping, not a store outage; recorded once, worked past).
+- **E2** — 2026-12-06, `runner elicitation check --bank skills/unit-lane/references/ELICITATION.md --spec docs/pre-spec/2026-12-06-855-telemetry-analytics.md` · exit 0 · `ELICITATION CHECK PASS — 5 row(s) · 0 question(s) · feature` (two intermediate findings — an unescaped pipe in one cell, a misnamed row — repaired in place, re-run to pass).
+- **E3** — 2026-12-06, `runner ceremony tier classify` · exit 0 · tier `standard`, `reason_kind: empty-change` (no paths named yet; fail-closed upward), `signals: []`, task_size `understood/contained/resumable-from-diff` — verdict block quoted verbatim in `## Risk tier`; the path-scoped re-run happens at the fused design+plan pass.
+- **P1** — 2026-12-06, pre-spec written and validated (PASS), unit doc created from the features template, triage pasted — commit c71dc1293.
+- **E4** — 2026-12-06, `runner unit-route --triage 855-telemetry-analytics` · exit 0 · block pasted verbatim under `## Triaged steps`. `release` skipped (`small scope`); `relay: bootstrap-needed` recorded (the seam ask happens at the execution hand-off).
 
 ## Next
 
