@@ -780,6 +780,13 @@ switch (command) {
       process.exit(main(restArgs.slice(1)));
       break;
     }
+    // `telemetry query` / `telemetry export` (issue #855): the analytics read
+    // over the same corpus the sinks write, filtered and grouped.
+    if (restArgs[0] === "query" || restArgs[0] === "export") {
+      const { main } = await import("../src/telemetry/query.mjs");
+      process.exit(main(restArgs));
+      break;
+    }
     const { main } = await import("../src/telemetry/reconstruct.mjs");
     process.exit(main(restArgs));
     break;
