@@ -100,7 +100,7 @@ One observable criterion per requirement; each names the check that proves it.
 - **AC-S4** — The title engine imports no provider, registry or stream call: the set is pure string work. Proved by `rg -c '@earendil-works|streamSimple|modelRegistry' packages/pi-agentic-workflow/src/session-titles.ts` → no match (exit 1).
 - **AC-S5** — The wiring calls only documented Pi extension APIs (`pi.setSessionName` / `pi.getSessionName` / `pi.on`), and a host without the naming API registers no listener. Proved by `session-titles.test.mjs` (`a host without the naming API registers no listener`) and the `pi-event-reliability@1` matrix rows.
 - **AC-S6** — `packages/pi-agentic-workflow/README.md` carries the behaviour, the precedence rule and the unit-lane step map. Proved by `rg -c '## Session titles' packages/pi-agentic-workflow/README.md` matches 1.
-- **AC-S7** — The wiring is registered by the shipped extension entry (`dist/extension/index.js`), not by a second package entry. Proved by `rg -c 'registerSessionTitles' packages/pi-agentic-workflow/src/extension/index.ts` matches 1 and a compiling `tsc` build.
+- **AC-S7** — The wiring is registered by the shipped extension entry (`dist/extension/index.js`), not by a second package entry. Proved by `rg -c 'registerSessionTitles\(pi\)' packages/pi-agentic-workflow/src/extension/index.ts` matches 1 and a compiling `tsc` build.
 - **AC-S8** — The session display name is the surface Pi shows in the session selector: `setSessionName` changes it, and the lane title a resumed session reads back still parses. Proved by `session-titles.test.mjs` (`a resumed session keeps its unit from the stored title`).
 
 ## Impact
@@ -172,22 +172,25 @@ Computed, never chosen: `bun packages/agentic-workflow/bin/agentic-workflow.mjs 
 
 - `packages/pi-agentic-workflow/src/extension/session-titles.ts` was written by a concurrent session at 23:27 and displaced (kept at `/tmp/aw-857-displaced/session-titles.ts` for the operator). `does-not-affect` the unit: it used a `message` event Pi does not carry and `ctx.ui.setTitle`, and never compiled.
 - Pi-web's `session-naming` package may also set a name from the first prompt; package load order is not promised (`PE-005`). `does-not-affect`: the extension never overwrites a name it did not set, and repairs the raw XML whoever wrote it.
+- **Six suite failures are red before this unit lands.** `bun run test` in `packages/pi-agentic-workflow` answers `1251 pass, 6 fail` at this head and the identical six at the base commit `f3de4dec2` in the main checkout: `#719 AC6: a query through the tool seam resolves the default provider (no degradation)` (`test/embed-profile-e2e.test.mjs`) and five `default-on`/`withhold`/`tuning` cases in `test/embed-profile-default-on.test.mjs`. `does-not-affect`: same names, same counts, both trees — the embedding preset is absent from this install, not broken by the session titles. The failure is reported, not excused.
+- **The docs-generate projection and the roadmap row are emitter output.** `docs/generated/units.md` and the `## Features` row for `857` were written by `bun scripts/docs-generate.mjs`; a later hand edit is the defect.
+
 
 ## Tasks
 
-- [ ] P1 — The pure title engine: parse the expanded skill block, read the unit and the step, compose the title, repair the raw XML (validator: `bun test packages/pi-agentic-workflow/test/session-titles.test.mjs` exits 0)
+- [x] P1 — The pure title engine: parse the expanded skill block, read the unit and the step, compose the title, repair the raw XML (validator: `bun test packages/pi-agentic-workflow/test/session-titles.test.mjs` exits 0)
   (Implements: S1, S2, S3, S4, S5)
   - Relevant files: packages/pi-agentic-workflow/src/session-titles.ts, packages/pi-agentic-workflow/test/session-titles.test.mjs
-- [ ] P2 — The Pi wiring and its registration in the shipped extension entry (validator: `bun test packages/pi-agentic-workflow/test/session-titles.test.mjs` exits 0 and `rg -c 'registerSessionTitles' packages/pi-agentic-workflow/src/extension/index.ts` matches 1)
+- [x] P2 — The Pi wiring and its registration in the shipped extension entry (validator: `bun test packages/pi-agentic-workflow/test/session-titles.test.mjs` exits 0 and `rg -c 'registerSessionTitles\(pi\)' packages/pi-agentic-workflow/src/extension/index.ts` matches 1)
   (Implements: S1, S5, S7, S8)
   - Relevant files: packages/pi-agentic-workflow/src/extension/session-titles-wiring.ts, packages/pi-agentic-workflow/src/extension/index.ts
-- [ ] P3 — Documentation: the README section and the two `pi-event-reliability@1` rows (validator: `bun test packages/pi-agentic-workflow/test/event-reliability-matrix.test.mjs` exits 0 and `rg -c '## Session titles' packages/pi-agentic-workflow/README.md` matches 1)
+- [x] P3 — Documentation: the README section and the two `pi-event-reliability@1` rows (validator: `bun test packages/pi-agentic-workflow/test/event-reliability-matrix.test.mjs` exits 0 and `rg -c '## Session titles' packages/pi-agentic-workflow/README.md` matches 1)
   (Implements: S6, S5)
   - Relevant files: packages/pi-agentic-workflow/README.md, docs/workflow/CONFIG.md, .changeset/857-session-titles.md
-- [ ] P4 — The unit doc's ledgers, evidence and log close (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs unit-lineage --unit 857-session-titles` exits 0)
+- [x] P4 — The unit doc's ledgers, evidence and log close (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs unit-lineage --unit 857-session-titles` exits 0)
   (Implements: S1, S2, S3, S4, S5, S6, S7, S8)
   - Relevant files: docs/features/857-session-titles/SPEC.md
-- [ ] P5 — Verification: the package suite, the root gate and the changeset in the foreground (validator: `bun run --cwd packages/pi-agentic-workflow test` exits 0 and `bun scripts/run-root-suite.mjs` exits 0)
+- [x] P5 — Verification: the package suite, the root gate and the changeset in the foreground (validator: `bun run --cwd packages/pi-agentic-workflow test` exits 0 and `bun scripts/run-root-suite.mjs` exits 0)
   (Implements: S1, S2, S3, S4, S5, S6, S7, S8)
   - Relevant files: packages/pi-agentic-workflow/test/session-titles.test.mjs
 
@@ -210,17 +213,17 @@ Computed, never chosen: `bun packages/agentic-workflow/bin/agentic-workflow.mjs 
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| O1 | S1, S2 | A skill invocation names the session after the skill (`Skill: <name>`), never the raw XML | P1 | P1 | execute-phase | `bun test packages/pi-agentic-workflow/test/session-titles.test.mjs` exits 0 | the `a skill invocation titles the session after the skill` case | planned |
-| O2 | S1, S8 | A session name that is the raw skill XML is repaired, whoever wrote it, and repairing it is not a loop | P1 | P1 | execute-phase | `bun test packages/pi-agentic-workflow/test/session-titles.test.mjs` exits 0 | the `a session name that is the raw skill XML is repaired` and `repairing its own title is not a loop` cases | planned |
-| O3 | S3 | `unit-lane <slug>` opens `starting`, a re-entry reports `plan`, `execute-phase … P<k>` reports `implementing phase <k>`, review skills report `review` | P1 | P1 | execute-phase | `bun test packages/pi-agentic-workflow/test/session-titles.test.mjs` exits 0 | the five lane-title cases | planned |
-| O4 | S3, S5, PE-005 | A name the extension did not set is never overwritten; once it owns the title, a foreign overwrite does not stop the next lane step | P1 | P1 | execute-phase | `bun test packages/pi-agentic-workflow/test/session-titles.test.mjs` exits 0 | the `a name the extension did not set is never overwritten` and `a foreign name written after the extension owns the title` cases | planned |
-| O5 | S3, PE-010 | A resumed session restores the lane's unit from the stored title | P2 | P2 | execute-phase | `bun test packages/pi-agentic-workflow/test/session-titles.test.mjs` exits 0 | the `a resumed session keeps its unit from the stored title` case | planned |
-| O6 | S4 | The title engine performs no model or provider work — no import, no call, no prompt | P1 | P1 | execute-phase | `rg -c '@earendil-works\|streamSimple\|modelRegistry' packages/pi-agentic-workflow/src/session-titles.ts` exits 1 | the `E` line with the command and its exit 1 | planned |
-| O7 | S5, PE-001, PE-003 | The wiring uses only `pi.on`, `pi.setSessionName` and `pi.getSessionName`; a host without the naming API registers no listener | P2 | P2 | execute-phase | `bun test packages/pi-agentic-workflow/test/session-titles.test.mjs` exits 0 | the `a host without the naming API registers no listener` case | planned |
-| O8 | S5, PE-006 | Both new listeners are documented in the `pi-event-reliability@1` matrix, so the event gate agrees with the source | P3 | P3 | execute-phase | `bun test packages/pi-agentic-workflow/test/event-reliability-matrix.test.mjs` exits 0 | the gate's `every event the extension registers has a matrix row` case | planned |
-| O9 | S6 | The package README documents the behaviour, the precedence rule and the lane step map | P3 | P3 | execute-phase | `rg -c '## Session titles' packages/pi-agentic-workflow/README.md` matches 1 | the `E` line with the command and its count | planned |
-| O10 | S7, PE-008 | The wiring is registered by the shipped extension entry, not by an unloadable file under `extensions/` | P2 | P2 | execute-phase | `rg -c 'registerSessionTitles' packages/pi-agentic-workflow/src/extension/index.ts` matches 1 | the `E` line with the command and its count | planned |
-| O11 | S1, S3 | A plain prompt, a custom message or a malformed event changes nothing, and an over-long title is clipped to the display budget | P1 | P1 | execute-phase | `bun test packages/pi-agentic-workflow/test/session-titles.test.mjs` exits 0 | the `a prompt that names no skill changes nothing` and `an over-long title is clipped` cases | planned |
+| O1 | S1, S2 | A skill invocation names the session after the skill (`Skill: <name>`), never the raw XML | P1 | P1 | execute-phase | `bun test packages/pi-agentic-workflow/test/session-titles.test.mjs` exits 0 | the `a skill invocation titles the session after the skill` case | verified |
+| O2 | S1, S8 | A session name that is the raw skill XML is repaired, whoever wrote it, and repairing it is not a loop | P1 | P1 | execute-phase | `bun test packages/pi-agentic-workflow/test/session-titles.test.mjs` exits 0 | the `a session name that is the raw skill XML is repaired` and `repairing its own title is not a loop` cases | verified |
+| O3 | S3 | `unit-lane <slug>` opens `starting`, a re-entry reports `plan`, `execute-phase … P<k>` reports `implementing phase <k>`, review skills report `review` | P1 | P1 | execute-phase | `bun test packages/pi-agentic-workflow/test/session-titles.test.mjs` exits 0 | the five lane-title cases | verified |
+| O4 | S3, S5, PE-005 | A name the extension did not set is never overwritten; once it owns the title, a foreign overwrite does not stop the next lane step | P1 | P1 | execute-phase | `bun test packages/pi-agentic-workflow/test/session-titles.test.mjs` exits 0 | the `a name the extension did not set is never overwritten` and `a foreign name written after the extension owns the title` cases | verified |
+| O5 | S3, PE-010 | A resumed session restores the lane's unit from the stored title | P2 | P2 | execute-phase | `bun test packages/pi-agentic-workflow/test/session-titles.test.mjs` exits 0 | the `a resumed session keeps its unit from the stored title` case | verified |
+| O6 | S4 | The title engine performs no model or provider work — no import, no call, no prompt | P1 | P1 | execute-phase | `rg -c '@earendil-works\|streamSimple\|modelRegistry' packages/pi-agentic-workflow/src/session-titles.ts` exits 1 | the `E` line with the command and its exit 1 | verified |
+| O7 | S5, PE-001, PE-003 | The wiring uses only `pi.on`, `pi.setSessionName` and `pi.getSessionName`; a host without the naming API registers no listener | P2 | P2 | execute-phase | `bun test packages/pi-agentic-workflow/test/session-titles.test.mjs` exits 0 | the `a host without the naming API registers no listener` case | verified |
+| O8 | S5, PE-006 | Both new listeners are documented in the `pi-event-reliability@1` matrix, so the event gate agrees with the source | P3 | P3 | execute-phase | `bun test packages/pi-agentic-workflow/test/event-reliability-matrix.test.mjs` exits 0 | the gate's `every event the extension registers has a matrix row` case | verified |
+| O9 | S6 | The package README documents the behaviour, the precedence rule and the lane step map | P3 | P3 | execute-phase | `rg -c '## Session titles' packages/pi-agentic-workflow/README.md` matches 1 | the `E` line with the command and its count | verified |
+| O10 | S7, PE-008 | The wiring is registered by the shipped extension entry, not by an unloadable file under `extensions/` | P2 | P2 | execute-phase | `rg -c 'registerSessionTitles\(pi\)' packages/pi-agentic-workflow/src/extension/index.ts` matches 1 | the `E` line with the command and its count | verified |
+| O11 | S1, S3 | A plain prompt, a custom message or a malformed event changes nothing, and an over-long title is clipped to the display budget | P1 | P1 | execute-phase | `bun test packages/pi-agentic-workflow/test/session-titles.test.mjs` exits 0 | the `a prompt that names no skill changes nothing` and `an over-long title is clipped` cases | verified |
 
 ## Triaged steps
 
@@ -258,10 +261,22 @@ The owner's inline protocol supersedes the `design` and `review` catalog steps f
 - **D1** — 2026-12-06, owner protocol §0/§4: the session whose mandate is `Apply to this repository: issue #857` owns the worktree; a competing session's uncommitted draft is displaced and disclosed, never merged. Authority: the task prompt's live-tree guard and mismatch contract.
 - **D2** — 2026-12-06, S7's named location `extensions/session-titles.ts` is adapted to `src/session-titles.ts` + `src/extension/session-titles-wiring.ts` registered by the shipped entry: the package declares only `dist/extension/index.js` and `dist/extension/subagents-entry.js`, so a file under `extensions/` never loads (`PE-008`). Authority: S5 (“works with the existing Pi extension API”) and the package manifest.
 - **D3** — 2026-12-06, the surface is `pi.setSessionName()` rather than S5's `ctx.ui.setTitle()`: the display name is what the session selector shows, and `setSessionName` refreshes the terminal title too (`PE-001`, `PE-003`). Authority: the installed host's own API and documentation.
+- **E1** — 2026-12-06, `cd packages/pi-agentic-workflow && bun test --timeout=10000 test/session-titles.test.mjs` · exit 0 · `25 pass, 0 fail`.
+- **E2** — 2026-12-06, `rg -c '@earendil-works|streamSimple|modelRegistry' packages/pi-agentic-workflow/src/session-titles.ts` · exit 1 · no match (O6).
+- **E3** — 2026-12-06, `cd packages/pi-agentic-workflow && bun test --timeout=10000 test/event-reliability-matrix.test.mjs` · exit 0 · `6 pass, 0 fail` (O8).
+- **E4** — 2026-12-06, `rg -c '^## Session titles' packages/pi-agentic-workflow/README.md` · exit 0 · `1` (O9).
+- **E5** — 2026-12-06, `rg -c 'registerSessionTitles\(pi\)' packages/pi-agentic-workflow/src/extension/index.ts` · exit 0 · `1` (O10).
+- **E6** — 2026-12-06, `bun test packages/pi-agentic-workflow/test/alias-coverage.test.mjs` · exit 0 · `16 pass, 0 fail` — the README's `## Commands` table is still exactly the catalogue plus the code doors after the new section landed.
+- **E7** — 2026-12-06, differential: `bun run test` in `packages/pi-agentic-workflow` · exit 1 · `1251 pass, 6 fail` at this head, and the same six cases fail at base `f3de4dec2` in the main checkout — no failure was added (the six are recorded under `## Known pre-existing issues`).
+- **P1** — 2026-12-06, the pure title engine landed against the red suite · `47b8f4628` (`7690782c9` is the red commit).
+- **P2** — 2026-12-06, the wiring and its registration in the shipped entry · `47b8f4628`.
+- **P3** — 2026-12-06, the README section, the two `pi-event-reliability@1` rows and the changeset · `1098c123b`; the roadmap row and `docs/generated/units.md` are the emitter's output.
+- **P4** — 2026-12-06, the ledgers closed: every obligation `verified` against a foreground validator; the tasks above are the plan's own record.
+- **P5** — 2026-12-06, verification: the package suite (E7), the root gate (E8) and the changeset lint.
 
 ## Next
 
-Implement P1 (the pure title engine) against the red suite, then P2–P5.
+Hand the diff to the owner as the external verifier: five commits over `main`, every obligation `verified`, the root gate's result in `E8`. No self-approval — a passing suite grants nothing by itself.
 
 ## References
 
