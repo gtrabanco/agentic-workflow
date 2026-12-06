@@ -899,9 +899,12 @@ test("V6: a local worktree tags the in-flight evidence `[worktree]`", () => {
 
 // ── W — file-level overlap between lanes (issue #509, S4) ──────────────────
 // Reproducer of bug 3: #507 (lane scripts) and #269 (lane docs) both rewrite
-// scripts/docs-generate.mjs and the plan calls them parallel-runnable.
+// scripts/docs-generate.mjs and the plan calls them parallel-runnable. Both
+// carry an open branch here, which is what makes the pair the case the planner
+// can never serialize — work already running cannot be deferred, so the finding
+// is the only honest answer (issue #854, S2).
 
-test("W1: two issues of one batch on different lanes that touch one file are a file-overlap finding", () => {
+test("W1: two in-flight units on disjoint surfaces that rewrite one file are a file-overlap finding", () => {
   const root = scratchRoot();
   try {
     fs.mkdirSync(path.join(root, "docs"), { recursive: true });
