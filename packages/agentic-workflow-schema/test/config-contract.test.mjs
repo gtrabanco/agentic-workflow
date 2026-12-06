@@ -102,6 +102,17 @@ test("S1: the disposition vocabulary is exactly allow, deny and ask", () => {
   assert.deepEqual([...GUARD_NAMES], ["gitIdentity", "toolChoice", "receipt", "planLedger"]);
 });
 
+test("S4/S8: both published guard descriptions name every configurable guard", () => {
+  // The section description renders in `config init`, the schema description in
+  // `config list` and the materialized comments: an enumeration that trails
+  // `GUARD_NAMES` ships a stale fact (correction batch, EXTERNAL VERIFY F1).
+  const guard = section("guard");
+  for (const name of GUARD_NAMES) {
+    assert.ok(guard.description.includes(name), `the section description must name ${name}: ${guard.description}`);
+    assert.ok(guard.schema.description.includes(name), `the schema description must name ${name}`);
+  }
+});
+
 test("S3: guard validates the global default and one override per guard", () => {
   assert.deepEqual(validateSectionValue(section("guard"), { default: "ask" }), []);
   assert.deepEqual(

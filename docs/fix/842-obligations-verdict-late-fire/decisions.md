@@ -3,6 +3,15 @@
 Append-only. Questions and their resolutions live here; a correction never
 rewrites a line.
 
+```text
+path-protection-records@1
+kind | paths | phase | date | authority | justification
+justification | scripts/lane-era-lineage.test.mjs | P7 | 2026-12-06 | execute-phase | the correction batch's RED corpus for unit-lineage's both-flags refusal (EXTERNAL VERIFY F3) — the case lands observed failing before the fix commit
+justification | packages/agentic-workflow-schema/test/config-contract.test.mjs | P7 | 2026-12-06 | execute-phase | the correction batch's RED corpus for the guard-section description enumeration (EXTERNAL VERIFY F1) — the case lands observed failing before the fix commit
+approval | scripts/lane-era-lineage.test.mjs | P7 | 2026-12-06 | human-owner | owner instruction 2026-12-06 (external-verify correction round), verbatim: "Apply to this repository: triage and fix those that deserve to fix but understand the context before fix and check you haven't broke another different thing, if you have done, start the loop again until you fixed full symbol/related stuff" — the recorded owner order for this post-freeze addition to the protected suites
+approval | packages/agentic-workflow-schema/test/config-contract.test.mjs | P7 | 2026-12-06 | human-owner | same owner order, verbatim: "Apply to this repository: triage and fix those that deserve to fix but understand the context before fix and check you haven't broke another different thing, if you have done, start the loop again until you fixed full symbol/related stuff"
+```
+
 ## Open questions
 
 ```text

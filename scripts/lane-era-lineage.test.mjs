@@ -666,6 +666,17 @@ test("--branch on a detached head answers n/a and exits 0", (t) => {
   assert.match(r.stdout, /no unit/i);
 });
 
+test("--unit and --branch are mutually exclusive — both is a usage refusal", (t) => {
+  // The usage line declares `(--unit <slug> | --branch)`; silently preferring
+  // one selector discards the other with no stderr (correction batch, EXTERNAL
+  // VERIFY F3), so the pair is refused before either resolves.
+  const { root } = makeRepo(t, { obligations: "planned" });
+  onBranch(root, "fix/2999-lane-era");
+  const r = lineageBranch(root, "--stage", "plan", "--unit", "2999-lane-era");
+  assert.equal(r.status, 2, `both selectors must be refused as usage: ${r.stdout}${r.stderr}`);
+  assert.match(r.stderr, /not both/, "the refusal names the conflict");
+});
+
 test("audit-pr's gate keeps the close default — it passes no --stage", () => {
   const gates = read("skills/audit-pr/references/02_CLOSURE_AND_SCOPE_GATES.md");
   assert.match(gates, /runner unit-lineage/, "gate 1 still names its machine surface");
