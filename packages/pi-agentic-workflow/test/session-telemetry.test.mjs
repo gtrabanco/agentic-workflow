@@ -13,6 +13,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
+import { TELEMETRY_SAMPLE_FIELDS } from "@gtrabanco/agentic-workflow-schema";
+
 import { createSessionTelemetry, phaseFromCommand, unitFromCommand } from "../dist/session-telemetry.js";
 import { readFileSync } from "node:fs";
 import { tempRoot } from "../../../scripts/temp-root.mjs";
@@ -251,23 +253,22 @@ test("every refusing sink is reported, once per sink, and none is invented", () 
   assert.equal(written.length, 1, "a sink that wrote is never reported");
 });
 
-test("the sample is content-free: a unit id and numbers, nothing a model said", () => {
+test("the sample is content-free: every published field, and nothing a model said", () => {
   const { telemetry } = accumulator();
   telemetry.onTurnEnd({ message: { usage: { totalTokens: 10, input: 4, output: 6 } } });
   const sample = telemetry.flush();
-  assert.deepEqual(Object.keys(sample).sort(), [
-    "cache_read_tokens", "cache_write_tokens", "changed_paths", "input_tokens", "model",
-    "model_ms", "observed", "output_tokens", "phase", "reasoning_tokens", "source",
-    "tokens", "tool_ms", "turns", "unit", "version",
-  ]);
+  assert.deepEqual(Object.keys(sample).sort(), [...TELEMETRY_SAMPLE_FIELDS].sort(),
+    "the accumulator emits the published vocabulary, no more and no less");
+  const NAMES = ["unit", "observed", "source", "phase", "version", "model", "provider", "title", "started_at", "ended_at", "subcommands", "skills", "tools", "mcps"];
   for (const [key, value] of Object.entries(sample)) {
-    if (["unit", "observed", "source", "phase", "version", "model"].includes(key)) {
-      assert.ok(value === null || typeof value === "string", `${key} is a string or an unnamed value`);
+    if (NAMES.includes(key)) {
+      assert.ok(value === null || typeof value === "string", `${key} is a string or an absent value`);
       continue;
     }
     assert.equal(typeof value, "number", `${key} is a number`);
   }
   assert.match(sample.observed, /^\d{4}-\d{2}-\d{2}$/);
+  assert.doesNotMatch(JSON.stringify(sample), /prompt|response|diff|content/i, "no field carries content");
 });
 
 test("the path count is taken when the sample is written, not when the accumulator was built", () => {
@@ -403,4 +404,106 @@ test("the model is the one that served the most turns, first seen on a tie", () 
   const unnamed = accumulator();
   unnamed.telemetry.onTurnEnd({ message: { usage: { totalTokens: 10 } } });
   assert.equal(unnamed.telemetry.flush().model, null, "a turn that named no model gets no invented one");
+});
+
+// ── #855: the widened corpus ──────────────────────────────────────────────
+
+test("the duration is the session window, and it is a field of its own beside the model time", () => {
+  const clock = clockAt(1_000);
+  const { telemetry } = accumulator({ clock });
+  telemetry.onSessionStart({ timestamp: 1_000 });
+  telemetry.onTurnStart({ timestamp: 1_000 });
+  telemetry.onTurnEnd({ message: { usage: { totalTokens: 10 } } });
+  clock.set(61_000);
+  const sample = telemetry.flush();
+  assert.equal(sample.started_at, new Date(1_000).toISOString(), "started_at is when the session started");
+  assert.equal(sample.ended_at, new Date(61_000).toISOString(), "ended_at is when the sample left memory");
+  assert.equal(sample.duration_ms, 60_000, "the wall clock the session took");
+  assert.equal(sample.model_ms, 0, "model_ms keeps measuring turns minus tools: the two durations never trade places");
+});
+
+test("a session the accumulator never saw start reports no window, never a guessed one", () => {
+  const { telemetry } = accumulator();
+  telemetry.onTurnEnd({ message: { usage: { totalTokens: 10 } } });
+  const sample = telemetry.flush();
+  assert.equal(sample.started_at, null);
+  assert.equal(sample.ended_at, null);
+  assert.equal(sample.duration_ms, null, "no window observed means an absent duration, not a zero");
+});
+
+test("the provider is the one that served the most turns, first seen on a tie", () => {
+  const { telemetry } = accumulator();
+  telemetry.onTurnEnd({ message: { provider: "nan", model: "m", usage: { totalTokens: 10 } } });
+  telemetry.onTurnEnd({ message: { provider: "openrouter", model: "m", usage: { totalTokens: 10 } } });
+  telemetry.onTurnEnd({ message: { provider: "nan", model: "m", usage: { totalTokens: 10 } } });
+  assert.equal(telemetry.flush().provider, "nan");
+
+  const unnamed = accumulator();
+  unnamed.telemetry.onTurnEnd({ message: { model: "m", usage: { totalTokens: 10 } } });
+  assert.equal(unnamed.telemetry.flush().provider, null, "a turn that named no provider gets no invented one");
+});
+
+test("the usage corpus records commands, skills, tools and MCP servers as sorted token lists", () => {
+  const { telemetry } = accumulator();
+  telemetry.noteUsage("subcommands", "unit-lane");
+  telemetry.noteUsage("subcommands", "execute-phase");
+  telemetry.noteUsage("subcommands", "execute-phase");
+  telemetry.noteUsage("skills", "execute-phase");
+  telemetry.onToolEnd({ durationMs: 5, name: "bash" });
+  telemetry.onToolEnd({ durationMs: 5, name: "edit" });
+  telemetry.onToolEnd({ durationMs: 5, name: "mcp__serena__find_symbol" });
+  telemetry.onToolEnd({ durationMs: 5, name: "mcp__nan_media__generate_image" });
+  const sample = telemetry.flush();
+  assert.equal(sample.subcommands, "execute-phase,unit-lane", "commands, sorted and de-duplicated");
+  assert.equal(sample.skills, "execute-phase");
+  assert.equal(sample.tools, "bash,edit,mcp__nan_media__generate_image,mcp__serena__find_symbol");
+  assert.equal(sample.mcps, "nan_media,serena", "an MCP server is named by the tool prefix, sorted");
+});
+
+test("a corpus nothing observed is absent, never an empty string that reads as measured-empty", () => {
+  const { telemetry } = accumulator();
+  telemetry.onTurnEnd({ message: { usage: { totalTokens: 10 } } });
+  const sample = telemetry.flush();
+  for (const field of ["subcommands", "skills", "tools", "mcps", "pr", "issue", "title"]) {
+    assert.equal(sample[field], null, `${field} is absent when nothing observed it`);
+  }
+});
+
+test("the identity is resolved when the sample is written, and its absence stays absent", () => {
+  let identity = { pr: 856, issue: 855, title: "telemetry analytics" };
+  const { telemetry, written } = accumulator({ identity: () => identity });
+  telemetry.onTurnEnd({ message: { usage: { totalTokens: 10 } } });
+  telemetry.emit();
+  assert.equal(written[0].pr, 856);
+  assert.equal(written[0].issue, 855);
+  assert.equal(written[0].title, "telemetry analytics");
+
+  identity = { pr: null, issue: 855, title: "a title only a live session knows" };
+  telemetry.onTurnEnd({ message: { usage: { totalTokens: 10 } } });
+  telemetry.emit();
+  assert.equal(written[1].pr, null, "a branch that names no PR leaves the field absent, never a guessed zero");
+  assert.equal(written[1].title, "a title only a live session knows", "the identity is read at emit time, not when the accumulator was built");
+});
+
+test("a disabled stat is absent in the sample, never a zero that reads as measured", () => {
+  const { telemetry } = accumulator({ disabled: ["tokens", "tools", "duration_ms"] });
+  telemetry.onSessionStart({ timestamp: 0 });
+  telemetry.onTurnStart({ timestamp: 0 });
+  telemetry.onTurnEnd({ message: { usage: { totalTokens: 500 } } });
+  telemetry.onToolEnd({ durationMs: 5, name: "bash" });
+  const sample = telemetry.flush();
+  assert.equal(sample.tokens, null, "a disabled count is absent");
+  assert.equal(sample.tools, null, "a disabled corpus is absent");
+  assert.equal(sample.duration_ms, null, "a disabled duration is absent");
+  assert.equal(sample.turns, 1, "the stats the operator kept keep measuring");
+  assert.equal(sample.model_ms, 0);
+});
+
+test("the spine is not a stat: disabling it is ignored, because a sample without it is unreadable", () => {
+  const { telemetry } = accumulator({ disabled: ["unit", "observed", "source"] });
+  telemetry.onTurnEnd({ message: { usage: { totalTokens: 10 } } });
+  const sample = telemetry.flush();
+  assert.equal(sample.unit, "383-measured-acceptance");
+  assert.equal(sample.source, "pi:session=abc");
+  assert.match(sample.observed, /^\d{4}-\d{2}-\d{2}$/);
 });
