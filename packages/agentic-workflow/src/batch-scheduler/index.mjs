@@ -18,9 +18,10 @@
  *   - an issue is in flight only on evidence (an open PR or an unmerged
  *     `fix|feat/<n>-*` branch): a unit doc on disk corroborates, it never
  *     decides (issue #509, S3);
- *   - two issues of one batch on different lanes whose branches rewrite the
- *     same file are a `file-overlap` finding, never a silent parallel pick
- *     (issue #509, S4);
+ *   - two issues of one batch on different lanes whose file claims intersect
+ *     never run together: the higher-numbered one waits a batch with a
+ *     `file-overlap` reason, and the finding survives only for the pair the
+ *     planner cannot move — a unit already in flight (issues #509 S4, #854);
  *   - a persisted claim is keyed `(issue, lane)` and expires on its evidence
  *     or its age, reported as `stale-claim` instead of honored (issue #509,
  *     S2/S5);
@@ -1215,7 +1216,7 @@ export function buildBatchPlan({
   const batchOf = new Map();
   const unmetByIssue = new Map();
   const inFlightByIssue = new Map();
-  let current = [];
+  const ready = [];
   for (const [number, row] of model) {
     const native = byNumber.get(number)?.blockedBy ?? [];
     // A blocker whose unit doc is on disk is open and in flight: it gates the
@@ -1225,20 +1226,69 @@ export function buildBatchPlan({
     const unmet = native.filter((b) => openNumbers.has(b) && !launchedNumbers.has(b) && b !== number);
     inFlightByIssue.set(number, inFlight);
     unmetByIssue.set(number, unmet);
-    if (unmet.length === 0 && inFlight.length === 0) current.push(number);
+    if (unmet.length === 0 && inFlight.length === 0) ready.push(number);
   }
-  let batchNumber = 0;
-  while (current.length > 0) {
-    batchNumber += 1;
-    for (const number of current) batchOf.set(number, batchNumber);
-    const next = [];
-    for (const [number, unmet] of unmetByIssue) {
-      if (batchOf.has(number)) continue;
-      if ((inFlightByIssue.get(number) ?? []).length > 0) continue;
-      if (unmet.every((b) => batchOf.has(b))) next.push(number);
+  /** The earliest batch an issue may occupy — raised by the overlap pass (#854). */
+  const floors = new Map();
+  /** Why an issue waits a batch: the partners and the files its claims intersect. */
+  const overlapDefers = new Map();
+
+  /**
+   * Re-derive `batchOf` from the hard-blocker layers, the floors and both
+   * ordering fixpoints (issue #854).
+   *
+   * A floor is the earliest batch an issue may occupy; the overlap pass raises
+   * one when a colliding pair cannot run together. Both orderings are then
+   * applied over the resulting batch numbers — a dependent never lands in the
+   * same batch as its hard blocker and never before a soft-dep target — so a
+   * deferral drags its dependants along instead of leaving them ahead of it.
+   * Any new batch-assignment rule belongs here: mutating `batchOf` after this
+   * point breaks those two invariants silently.
+   */
+  const assignBatches = () => {
+    batchOf.clear();
+    // Longest-path layering: a batch is one step after its last hard blocker.
+    const layerOf = new Map();
+    let current = [...ready];
+    let level = 0;
+    while (current.length > 0) {
+      level += 1;
+      for (const number of current) layerOf.set(number, level);
+      const next = [];
+      for (const [number, unmet] of unmetByIssue) {
+        if (layerOf.has(number)) continue;
+        if ((inFlightByIssue.get(number) ?? []).length > 0) continue;
+        if (unmet.every((b) => layerOf.has(b))) next.push(number);
+      }
+      current = next;
     }
-    current = next;
-  }
+    for (const [number, layer] of layerOf) batchOf.set(number, Math.max(layer, floors.get(number) ?? 0));
+    // Both orderings, to a fixpoint over the gross batch numbers.
+    let moved = true;
+    let guard = 0;
+    while (moved && guard < 1000) {
+      moved = false;
+      guard += 1;
+      for (const [number, row] of model) {
+        if (!batchOf.has(number)) continue;
+        let needed = batchOf.get(number);
+        for (const blocker of unmetByIssue.get(number) ?? []) {
+          const blockerBatch = batchOf.get(blocker);
+          if (blockerBatch !== undefined && blockerBatch >= needed) needed = blockerBatch + 1;
+        }
+        for (const target of row.soft) {
+          const targetBatch = batchOf.get(target);
+          if (targetBatch !== undefined && targetBatch > needed) needed = targetBatch;
+        }
+        if (needed !== batchOf.get(number)) {
+          batchOf.set(number, needed);
+          moved = true;
+        }
+      }
+    }
+  };
+  assignBatches();
+
   const deferred = new Set(
     [...inFlightByIssue.entries()].filter(([, inFlight]) => inFlight.length > 0).map(([number]) => number),
   );
@@ -1251,23 +1301,50 @@ export function buildBatchPlan({
     });
   }
 
-  // Soft ordering across batches: a dependent never runs before its target.
-  let moved = true;
-  let guard = 0;
-  while (moved && guard < 1000) {
-    moved = false;
-    guard += 1;
-    for (const [number, row] of model) {
-      const dependentBatch = batchOf.get(number);
-      if (dependentBatch === undefined) continue;
-      for (const target of row.soft) {
-        const targetBatch = batchOf.get(target);
-        if (targetBatch !== undefined && targetBatch > dependentBatch) {
-          batchOf.set(number, targetBatch);
-          moved = true;
+  // ── cross-lane file overlap serializes (issue #854) ───────────────────
+  // #449's condition is a collision-free *plan*, so a pair the plan presents as
+  // parallel lanes cannot simply be reported beside that presentation: one
+  // member waits one batch. The pass reads exactly what `parallelPairs` reads —
+  // batch membership, lane disjointness (`model[].surfaces`) and `fileClaims` —
+  // and the higher-numbered member is the one that waits, so a newly filed issue
+  // never displaces a row an earlier plan already published (decision D2).
+  // Overlap with a unit already in flight is deliberately NOT serialized: the
+  // planner cannot move work that is running, so `parallelPairs` keeps reporting
+  // those pairs as `file-overlap` findings.
+  const sharesNoSurface = (left, right) => {
+    const rightSurfaces = new Set(model.get(right)?.surfaces ?? []);
+    return !(model.get(left)?.surfaces ?? []).some((surface) => rightSurfaces.has(surface));
+  };
+  for (let round = 0; ; round += 1) {
+    const byBatch = new Map();
+    for (const [number, batch] of batchOf) {
+      if (!byBatch.has(batch)) byBatch.set(batch, []);
+      byBatch.get(batch).push(number);
+    }
+    const collisions = [];
+    for (const members of [...byBatch.values()].map((numbers) => numbers.sort((a, b) => a - b))) {
+      for (let i = 0; i < members.length; i += 1) {
+        for (let j = i + 1; j < members.length; j += 1) {
+          const [left, right] = [members[i], members[j]];
+          if (!sharesNoSurface(left, right)) continue;
+          const shared = (fileClaims.get(left) ?? []).filter((file) => (fileClaims.get(right) ?? []).includes(file));
+          if (shared.length > 0) collisions.push({ left, right, shared });
         }
       }
     }
+    // Each round raises a floor by at least one batch, so the pass terminates;
+    // the guard is the honest stop for a cascade longer than the work graph, and
+    // a pair it cannot settle stays a `file-overlap` finding below.
+    if (collisions.length === 0 || round > model.size) break;
+    for (const { left, right, shared } of collisions) {
+      const victim = right;
+      floors.set(victim, Math.max(floors.get(victim) ?? 0, batchOf.get(victim) + 1));
+      const entry = overlapDefers.get(victim) ?? { partners: new Set(), files: new Set() };
+      entry.partners.add(left);
+      for (const file of shared) entry.files.add(file);
+      overlapDefers.set(victim, entry);
+    }
+    assignBatches();
   }
 
   // ── lifecycle delta vs the previous plan (issue #460, S2) ────────────
@@ -1309,6 +1386,7 @@ export function buildBatchPlan({
       openNumbers,
       launchedNumbers,
       openSetKnown,
+      overlapDefers,
     }),
   }));
 
@@ -1358,8 +1436,11 @@ export function buildBatchPlan({
   // in-flight units on disjoint surfaces, and an in-flight unit beside a
   // batch-1 lane. A same-lane pair already serializes, so it is never a
   // finding; a batched issue contributes what its body declares, an in-flight
-  // unit what its branch actually rewrites.
-  for (const [left, right, where] of parallelPairs(batches, launched, launchedSurfaces)) {
+  // unit what its branch actually rewrites. A row the overlap pass deferred is
+  // paired like a batch-1 row: nothing sequences its new batch after work
+  // already running, so leaving it out would let the deferral hide a real
+  // overlap instead of serializing it (external verify 2026-12-06, B1).
+  for (const [left, right, where] of parallelPairs(batches, launched, launchedSurfaces, overlapDefers)) {
     const leftFiles = fileClaims.get(left) ?? [];
     const rightFiles = fileClaims.get(right) ?? [];
     const shared = leftFiles.filter((file) => rightFiles.includes(file));
@@ -1418,7 +1499,7 @@ function buildLanes(
   launched,
   launchedSurfaces,
   claimedSurfaceMap,
-  { batchOf, documentBatchOf, documentBatch, openNumbers, launchedNumbers, openSetKnown },
+  { batchOf, documentBatchOf, documentBatch, openNumbers, launchedNumbers, openSetKnown, overlapDefers },
 ) {
   const bySurface = new Map();
   for (const number of numbers) {
@@ -1483,8 +1564,25 @@ function buildLanes(
         parts.push("no triage yet (roadmap status below planned) — scope undetermined; co-scheduling provisional until the lane's triage runs");
       }
       if (undelivered.length > 0) parts.push(`open soft deps: ${undelivered.join(", ")}`);
+      // A row the overlap pass moved says so (issue #854): the plan never
+      // presents a deferral as if the issue had always belonged here.
+      const overlap = overlapDefers?.get(number);
+      if (overlap !== undefined) {
+        const partners = [...overlap.partners].sort((a, b) => a - b).map((n) => `#${n}`);
+        const files = [...overlap.files].sort((a, b) => a.localeCompare(b));
+        const named = files.slice(0, 5).join(", ");
+        const rest = files.length > 5 ? ` (+${files.length - 5} more)` : "";
+        parts.push(`serialized across batches — the file claims intersect ${partners.join(", ")} on ${named}${rest}`);
+      }
       let reason;
-      if (!row.triaged && index === 0) {
+      if (overlap !== undefined) {
+        // The deferral is why this row sits where it does: it left batch 1
+        // because its file claims intersect an earlier lane's, so that cause is
+        // the kind whatever else the row also notes — an undetermined scope
+        // (`triaged: false`) or an open soft dep stays in the detail, which is
+        // the half that keeps nothing hidden (external verify 2026-12-06, B2).
+        reason = { kind: "file-overlap", detail: parts.join("; ") };
+      } else if (!row.triaged && index === 0) {
         reason = { kind: "untriaged", detail: parts.join("; ") };
       } else if (undelivered.length > 0) {
         reason = { kind: "soft-deps-open", detail: parts.join("; ") };
@@ -1532,13 +1630,14 @@ function laneOccupiedBy(surface, launched, launchedSurfaces) {
 
 /**
  * The pairs the plan presents as running in parallel (issue #509, S4): two rows
- * of one batch on different lanes, two in-flight units, and an in-flight unit
- * beside batch 1's lanes. A pair sharing a surface is excluded — one lane
+ * of one batch on different lanes, two in-flight units, an in-flight unit beside
+ * batch 1's lanes, and an in-flight unit beside a row the overlap pass deferred
+ * past batch 1 (issue #854). A pair sharing a surface is excluded — one lane
  * already serializes it, and `occupied_by` names the occupant.
  *
  * @returns {Array<[number, number, string]>} `[left, right, where]`, deduped
  */
-function parallelPairs(batches, launched, launchedSurfaces) {
+function parallelPairs(batches, launched, launchedSurfaces, overlapDefers) {
   const surfacesOf = new Map();
   const add = (number, surface) => {
     if (!surfacesOf.has(number)) surfacesOf.set(number, new Set());
@@ -1587,6 +1686,26 @@ function parallelPairs(batches, launched, launchedSurfaces) {
       for (const lane of first.lanes) {
         for (const row of lane.issues) {
           push(entry.number, row.number, `the unit in flight and batch 1's ${lane.surface} lane run in parallel`);
+        }
+      }
+    }
+  }
+  // A deferred row left batch 1, so the loop above no longer reaches it — but a
+  // later batch still runs beside work already in flight, and the finding it had
+  // at batch 1 does not stop being true because the plan moved the row
+  // (external verify 2026-12-06, B1).
+  if (overlapDefers !== undefined && overlapDefers.size > 0) {
+    for (const batch of batches) {
+      for (const lane of batch.lanes) {
+        for (const row of lane.issues) {
+          if (!overlapDefers.has(row.number)) continue;
+          for (const entry of launched) {
+            push(
+              entry.number,
+              row.number,
+              `the unit in flight and batch ${batch.n}'s ${lane.surface} lane run in parallel — #${row.number} was deferred there by the file-overlap pass`,
+            );
+          }
         }
       }
     }

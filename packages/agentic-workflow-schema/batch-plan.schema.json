@@ -60,7 +60,7 @@
           "additionalProperties": false,
           "required": ["kind", "detail"],
           "properties": {
-            "kind": { "enum": ["satisfied-inputs", "surface-conflict", "soft-ordered", "untriaged", "soft-deps-open"] },
+            "kind": { "enum": ["satisfied-inputs", "surface-conflict", "soft-ordered", "untriaged", "soft-deps-open", "file-overlap"] },
             "detail": { "type": "string", "minLength": 1, "maxLength": 1024 }
           }
         },
