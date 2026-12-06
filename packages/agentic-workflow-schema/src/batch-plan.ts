@@ -60,8 +60,11 @@ export type BatchReasonKind = (typeof BATCH_REASON_KINDS)[number];
  * batch on different lanes whose branches rewrite the same file cannot be
  * merged without conflict, and a persisted claim whose evidence lapsed (or that
  * carries a pre-v3 bare-number key) is a work-graph fact the plan reports
- * instead of honoring. Both extend the vocabulary only — no field is added, so
- * the version stays put (the core-closed rule above bumps it for a field).
+ * instead of honoring. Issue #854 then made the planner serialize that batched
+ * pair — one member waits a batch — so the code now names only the pair it
+ * cannot move, a unit already in flight. Both extend the vocabulary only — no
+ * field is added, so the version stays put (the core-closed rule above bumps it
+ * for a field).
  *
  * `blind-spot` is issue #574's: a batch whose issues declare no surface at all
  * cannot be shown to be parallel-safe, so the plan names the batch and every
