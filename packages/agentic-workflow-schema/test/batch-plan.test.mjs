@@ -172,7 +172,7 @@ test("batch-plan: contract id, version and schema token agree", () => {
 });
 
 test("batch-plan: the closed vocabularies are exactly the published sets", () => {
-  assert.deepEqual([...BATCH_REASON_KINDS], ["satisfied-inputs", "surface-conflict", "soft-ordered", "untriaged", "soft-deps-open"]);
+  assert.deepEqual([...BATCH_REASON_KINDS], ["satisfied-inputs", "surface-conflict", "soft-ordered", "untriaged", "soft-deps-open", "file-overlap"]);
   assert.deepEqual([...BATCH_FINDING_CODES], ["cycle", "orphaned-soft-dep", "prose-native-mismatch", "file-overlap", "stale-claim", "blind-spot"]);
   assert.deepEqual([...BATCH_SIZE_HINTS], ["light", "mixed", "heavy"]);
   assert.deepEqual([...BATCH_BLOCKING_LABELS], ["postponed", "backlog", "human-revision-needed"]);
@@ -276,6 +276,16 @@ test("batch-plan: an unknown reason kind is refused by validator and schema", ()
   assert.equal(result.ok, false);
   assert.ok(result.errors.some((e) => e.includes("reason.kind")));
   assert.equal(schemaValidates(mutated), false);
+});
+
+test("batch-plan: the file-overlap serialization reason is published and admitted (#854)", () => {
+  const plan = structuredClone(CANONICAL);
+  plan.batches[0].lanes[0].issues[0].reason = {
+    kind: "file-overlap",
+    detail: "serialized across batches — the file claims intersect #12 on docs/workflow/GATE_INVENTORY.md",
+  };
+  assert.deepEqual(validateBatchPlan(plan), { ok: true, errors: [] });
+  assert.equal(schemaValidates(plan), true, "the draft-07 projection publishes the same kind");
 });
 
 test("batch-plan: an unknown finding code is refused by validator and schema", () => {

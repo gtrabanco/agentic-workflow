@@ -35,8 +35,22 @@ export const BATCH_PLAN_SCHEMA = "batch-plan@4";
  */
 export const BATCH_PLAN_VERSION = 4;
 
-/** The closed reason-kind set — why an issue sits where it sits (S4). */
-export const BATCH_REASON_KINDS = ["satisfied-inputs", "surface-conflict", "soft-ordered", "untriaged", "soft-deps-open"] as const;
+/**
+ * The closed reason-kind set — why an issue sits where it sits (S4).
+ *
+ * `file-overlap` is issue #854's: the planner serializes a cross-lane pair whose
+ * file claims intersect, so one member waits a batch and its row says why
+ * instead of claiming the inputs were satisfied. Vocabulary only — no field, so
+ * the version stays where it is.
+ */
+export const BATCH_REASON_KINDS = [
+  "satisfied-inputs",
+  "surface-conflict",
+  "soft-ordered",
+  "untriaged",
+  "soft-deps-open",
+  "file-overlap",
+] as const;
 export type BatchReasonKind = (typeof BATCH_REASON_KINDS)[number];
 
 /**

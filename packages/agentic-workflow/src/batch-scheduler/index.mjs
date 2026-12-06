@@ -1215,7 +1215,7 @@ export function buildBatchPlan({
   const batchOf = new Map();
   const unmetByIssue = new Map();
   const inFlightByIssue = new Map();
-  let current = [];
+  const ready = [];
   for (const [number, row] of model) {
     const native = byNumber.get(number)?.blockedBy ?? [];
     // A blocker whose unit doc is on disk is open and in flight: it gates the
@@ -1225,20 +1225,69 @@ export function buildBatchPlan({
     const unmet = native.filter((b) => openNumbers.has(b) && !launchedNumbers.has(b) && b !== number);
     inFlightByIssue.set(number, inFlight);
     unmetByIssue.set(number, unmet);
-    if (unmet.length === 0 && inFlight.length === 0) current.push(number);
+    if (unmet.length === 0 && inFlight.length === 0) ready.push(number);
   }
-  let batchNumber = 0;
-  while (current.length > 0) {
-    batchNumber += 1;
-    for (const number of current) batchOf.set(number, batchNumber);
-    const next = [];
-    for (const [number, unmet] of unmetByIssue) {
-      if (batchOf.has(number)) continue;
-      if ((inFlightByIssue.get(number) ?? []).length > 0) continue;
-      if (unmet.every((b) => batchOf.has(b))) next.push(number);
+  /** The earliest batch an issue may occupy — raised by the overlap pass (#854). */
+  const floors = new Map();
+  /** Why an issue waits a batch: the partners and the files its claims intersect. */
+  const overlapDefers = new Map();
+
+  /**
+   * Re-derive `batchOf` from the hard-blocker layers, the floors and both
+   * ordering fixpoints (issue #854).
+   *
+   * A floor is the earliest batch an issue may occupy; the overlap pass raises
+   * one when a colliding pair cannot run together. Both orderings are then
+   * applied over the resulting batch numbers — a dependent never lands in the
+   * same batch as its hard blocker and never before a soft-dep target — so a
+   * deferral drags its dependants along instead of leaving them ahead of it.
+   * Any new batch-assignment rule belongs here: mutating `batchOf` after this
+   * point breaks those two invariants silently.
+   */
+  const assignBatches = () => {
+    batchOf.clear();
+    // Longest-path layering: a batch is one step after its last hard blocker.
+    const layerOf = new Map();
+    let current = [...ready];
+    let level = 0;
+    while (current.length > 0) {
+      level += 1;
+      for (const number of current) layerOf.set(number, level);
+      const next = [];
+      for (const [number, unmet] of unmetByIssue) {
+        if (layerOf.has(number)) continue;
+        if ((inFlightByIssue.get(number) ?? []).length > 0) continue;
+        if (unmet.every((b) => layerOf.has(b))) next.push(number);
+      }
+      current = next;
     }
-    current = next;
-  }
+    for (const [number, layer] of layerOf) batchOf.set(number, Math.max(layer, floors.get(number) ?? 0));
+    // Both orderings, to a fixpoint over the gross batch numbers.
+    let moved = true;
+    let guard = 0;
+    while (moved && guard < 1000) {
+      moved = false;
+      guard += 1;
+      for (const [number, row] of model) {
+        if (!batchOf.has(number)) continue;
+        let needed = batchOf.get(number);
+        for (const blocker of unmetByIssue.get(number) ?? []) {
+          const blockerBatch = batchOf.get(blocker);
+          if (blockerBatch !== undefined && blockerBatch >= needed) needed = blockerBatch + 1;
+        }
+        for (const target of row.soft) {
+          const targetBatch = batchOf.get(target);
+          if (targetBatch !== undefined && targetBatch > needed) needed = targetBatch;
+        }
+        if (needed !== batchOf.get(number)) {
+          batchOf.set(number, needed);
+          moved = true;
+        }
+      }
+    }
+  };
+  assignBatches();
+
   const deferred = new Set(
     [...inFlightByIssue.entries()].filter(([, inFlight]) => inFlight.length > 0).map(([number]) => number),
   );
@@ -1251,23 +1300,50 @@ export function buildBatchPlan({
     });
   }
 
-  // Soft ordering across batches: a dependent never runs before its target.
-  let moved = true;
-  let guard = 0;
-  while (moved && guard < 1000) {
-    moved = false;
-    guard += 1;
-    for (const [number, row] of model) {
-      const dependentBatch = batchOf.get(number);
-      if (dependentBatch === undefined) continue;
-      for (const target of row.soft) {
-        const targetBatch = batchOf.get(target);
-        if (targetBatch !== undefined && targetBatch > dependentBatch) {
-          batchOf.set(number, targetBatch);
-          moved = true;
+  // ── cross-lane file overlap serializes (issue #854) ───────────────────
+  // #449's condition is a collision-free *plan*, so a pair the plan presents as
+  // parallel lanes cannot simply be reported beside that presentation: one
+  // member waits one batch. The pass reads exactly what `parallelPairs` reads —
+  // batch membership, lane disjointness (`model[].surfaces`) and `fileClaims` —
+  // and the higher-numbered member is the one that waits, so a newly filed issue
+  // never displaces a row an earlier plan already published (decision D2).
+  // Overlap with a unit already in flight is deliberately NOT serialized: the
+  // planner cannot move work that is running, so `parallelPairs` keeps reporting
+  // those pairs as `file-overlap` findings.
+  const sharesNoSurface = (left, right) => {
+    const rightSurfaces = new Set(model.get(right)?.surfaces ?? []);
+    return !(model.get(left)?.surfaces ?? []).some((surface) => rightSurfaces.has(surface));
+  };
+  for (let round = 0; ; round += 1) {
+    const byBatch = new Map();
+    for (const [number, batch] of batchOf) {
+      if (!byBatch.has(batch)) byBatch.set(batch, []);
+      byBatch.get(batch).push(number);
+    }
+    const collisions = [];
+    for (const members of [...byBatch.values()].map((numbers) => numbers.sort((a, b) => a - b))) {
+      for (let i = 0; i < members.length; i += 1) {
+        for (let j = i + 1; j < members.length; j += 1) {
+          const [left, right] = [members[i], members[j]];
+          if (!sharesNoSurface(left, right)) continue;
+          const shared = (fileClaims.get(left) ?? []).filter((file) => (fileClaims.get(right) ?? []).includes(file));
+          if (shared.length > 0) collisions.push({ left, right, shared });
         }
       }
     }
+    // Each round raises a floor by at least one batch, so the pass terminates;
+    // the guard is the honest stop for a cascade longer than the work graph, and
+    // a pair it cannot settle stays a `file-overlap` finding below.
+    if (collisions.length === 0 || round > model.size) break;
+    for (const { left, right, shared } of collisions) {
+      const victim = right;
+      floors.set(victim, Math.max(floors.get(victim) ?? 0, batchOf.get(victim) + 1));
+      const entry = overlapDefers.get(victim) ?? { partners: new Set(), files: new Set() };
+      entry.partners.add(left);
+      for (const file of shared) entry.files.add(file);
+      overlapDefers.set(victim, entry);
+    }
+    assignBatches();
   }
 
   // ── lifecycle delta vs the previous plan (issue #460, S2) ────────────
@@ -1309,6 +1385,7 @@ export function buildBatchPlan({
       openNumbers,
       launchedNumbers,
       openSetKnown,
+      overlapDefers,
     }),
   }));
 
@@ -1418,7 +1495,7 @@ function buildLanes(
   launched,
   launchedSurfaces,
   claimedSurfaceMap,
-  { batchOf, documentBatchOf, documentBatch, openNumbers, launchedNumbers, openSetKnown },
+  { batchOf, documentBatchOf, documentBatch, openNumbers, launchedNumbers, openSetKnown, overlapDefers },
 ) {
   const bySurface = new Map();
   for (const number of numbers) {
@@ -1483,6 +1560,16 @@ function buildLanes(
         parts.push("no triage yet (roadmap status below planned) — scope undetermined; co-scheduling provisional until the lane's triage runs");
       }
       if (undelivered.length > 0) parts.push(`open soft deps: ${undelivered.join(", ")}`);
+      // A row the overlap pass moved says so (issue #854): the plan never
+      // presents a deferral as if the issue had always belonged here.
+      const overlap = overlapDefers?.get(number);
+      if (overlap !== undefined) {
+        const partners = [...overlap.partners].sort((a, b) => a - b).map((n) => `#${n}`);
+        const files = [...overlap.files].sort((a, b) => a.localeCompare(b));
+        const named = files.slice(0, 5).join(", ");
+        const rest = files.length > 5 ? ` (+${files.length - 5} more)` : "";
+        parts.push(`serialized across batches — the file claims intersect ${partners.join(", ")} on ${named}${rest}`);
+      }
       let reason;
       if (!row.triaged && index === 0) {
         reason = { kind: "untriaged", detail: parts.join("; ") };
@@ -1491,7 +1578,9 @@ function buildLanes(
       } else if (!row.triaged) {
         reason = { kind: "untriaged", detail: parts.join("; ") };
       } else if (index === 0) {
-        reason = { kind: "satisfied-inputs", detail: "no open blockers; surface free" };
+        reason = overlap === undefined
+          ? { kind: "satisfied-inputs", detail: "no open blockers; surface free" }
+          : { kind: "file-overlap", detail: parts.join("; ") };
       } else if (softTarget !== undefined) {
         reason = { kind: "soft-ordered", detail: parts.join("; ") };
       } else {
