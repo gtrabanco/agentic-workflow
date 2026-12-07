@@ -318,10 +318,12 @@ The owner's inline protocol supersedes the `design` and `review` catalog steps f
 - **F7** — 2026-12-07, external-verify A6 folded with F5 (same anchor change) · `67d67ad0`.
 - **F8** — 2026-12-07, external-verify A7 folded: `## Next` no longer pins a commit count · the batch's close commit.
 - **P6** — 2026-12-07, the correction batch in three commits: ledgers frozen `e26cbf27`, corpus red `31abb43d`, fixes + doc folds `67d67ad0` and this docs commit; every validator re-run in the foreground (E9–E12).
+- **G2** — 2026-12-07, `bun scripts/run-root-suite.mjs` · exit 0 · `root gate: 153 suite(s) · 4 worker(s)`; 153 PASS, 0 FAIL at `07414a1f2`. Runs 1–2 reded only `scripts/corpus-delta-check.test.mjs` (spawn failures under box load: `git archive … failed (null)`, different shas each time); the same red reproduces at the pre-batch head `404522010` under the same load in a scratch worktree — environmental, not change-caused; the suite alone is 31/0.
+- **G3** — 2026-12-07, `bun scripts/docs-generate.mjs --check` · exit 0 · verdict PASS · `bun scripts/lint-changeset.mjs` · exit 0 · all ok · `bun packages/agentic-workflow/bin/agentic-workflow.mjs unit-doc 857-session-titles validate` · exit 0 · `ok: true` · `bun scripts/check-skill-context.mjs` and `--documents` · exit 0 · PASS 33 skills, PASS 8 documents.
 
 ## Next
 
-Hand the diff to the owner as the external verifier: six commits over `main`, every obligation `verified`, the root gate green (E8/G1), and the package suite's six environment-bound embedding failures named rather than excused (E7). No self-approval — a passing suite grants nothing by itself.
+Hand the corrected diff to the owner as the external verifier: the receipt's dated addendum (`external-verify.md`) carries the batch's dispositions and the blockers-only recheck, every obligation O1–O14 is `verified`, the root gate is green at the batch's head (G2), and the six environment-bound embedding failures stay named rather than excused (E7/E12). No self-approval — a passing suite grants nothing by itself.
 
 ## References
 
