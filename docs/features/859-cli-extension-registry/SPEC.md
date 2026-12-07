@@ -249,26 +249,30 @@ Draft cut — the plan step re-cuts order and validators after the design answer
   declared once per session, unknown/too-new contract version typed refusal,
   execution under the shipped contract (envelopes, IR12, feedback tiers, the
   root census)
-  (validator: the registry suites exit 0 — collision, consent, malformed,
-  version, receipt byte-identity)
+  (validator: `bun packages/agentic-workflow/test/runner.extensions.test.mjs` exits 0 —
+  collision, consent, malformed, version, receipt byte-identity)
   (Implements: S1, S4)
 - P3 — the versioned + typed library surface: the crate's `exports` map pins the
   public API at the train version with `types` conditions; declaration files
   compile clean in a scratch TS project and plain JS reads the same shapes
   (JSDoc); the superseded deep paths die in the same change and the CONFIG.md
   prose re-pins
-  (validator: the exports/parity suites exit 0; scratch tsc + node import exit 0)
+  (validator: the exports/parity suites exit 0; scratch `tsc --noEmit` +
+  `node import` exit 0)
   (Implements: S2, S4)
 - P4 — the demo extension with an `outputSchema` answering through #802's
   factory without a factory-side change, and **one in-repo consumer** of the
   registry dogfooded in this unit (D5, below), so the wire carries real
   traffic the day it lands
-  (validator: the factory-composition suite exits 0) (Implements: S1)
+  (validator: `bun packages/agentic-workflow/test/runner.extensions-factory.test.mjs`
+  exits 0)
+  (Implements: S1)
 - P5 — contract ownership and inventory: the registry contract lands in ONE
   owner doc (the crate README machine region), new vocabularies join the
   normative-surfaces inventory once, config questions land in `docs/workflow/CONFIG.md`
   (validator: `bun scripts/normative-drift.test.mjs` and the claim-staleness
-  checks exit 0) (Implements: S1, S3)
+  checks exit 0)
+  (Implements: S1, S3)
 - P6 — verification: the full gate and the byte-identity receipt run described
   in AC6/AC7 (validator: `node scripts/run-root-suite.mjs` exits 0)
   (Implements: S3, S4)
@@ -283,6 +287,24 @@ M/L unit: the ledger lives in the unit folder's `planning-evidence.md`
 M/L unit: the ledger lives in the unit folder's `planning-obligations.md`
 (created by the plan step; this section names it — never both). Before the unit
 ships, every row is `verified` (or an evidenced `n/a`).
+
+## Path protection
+
+The plan-declaration block the Tier 1 gate reads (`path-protection-plan@1`,
+owner: `skills/orchestration-envelope/references/TURN_CONTRACT.md`). Added at leg 1
+execution: the planning cut omitted it, so the gate ran `malformed-declaration`
+(fail-closed) over the planning range.
+
+```text
+path-protection-plan@1
+freeze-after: P4
+kind | path | justification
+created | packages/agentic-workflow/test/runner.registry.test.mjs | the seam's own contract: the composed resolution over the shipped table, the registration door and its typed refusal, the derived enumerations and the shipped-set answer with no registrations (S1/S3, AC7); a new file, no pre-existing case touched
+```
+
+Each later phase appends its own created rows at phase close (forward
+propagation) — the grading tiers are `tests: strong` for P2's registry, P3's
+exports parity and P4's factory-composition suites.
 
 ## Triaged steps
 
@@ -338,6 +360,7 @@ route | fold \| replan-in-unit \| decision-required \| product owner — … \| 
 - **P1** — 2026-12-07 05:05, cut the unit: pre-spec pass, SPEC + planning-obligations seeded, triage block pasted → `575432950` — next: the design batched ask + the relay route (amended commit `83929ea75`).
 - **D1** — 2026-12-07, design step: D1–D5 recorded from the owner's batched ask (form `a19854af`, five of five answered).
 - **D2** — 2026-12-07, AC section frozen: frontmatter `ac-hash` set from `sectionText` (the scaffold reader, convention verified against unit 794) — the coherence check (d) now holds against that hash.
+- **D3** — 2026-12-07, leg 1 (P1): the plan-record repair before execution — phase-lint box 8 blocked P2–P5 (validator spans with no backticked command; `Implements` links not on their own line). Repaired the `## Tasks` bullets mechanically only: backticked the concrete validator suites the sibling-suite convention names (`runner.extensions.test.mjs`, `runner.exports.test.mjs`, `runner.extensions-factory.test.mjs`), kept every word of the validators and no step content changed — the AC section is untouched.
 
 ## Next
 
