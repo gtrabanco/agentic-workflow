@@ -17,7 +17,8 @@ fold skills. No model is called, no token is spent, and no config key is added.
 The unit is sticky for the session and survives `/resume` (the stored title is
 read back). A name the operator set with `/name`, or one another namer set, is
 never overwritten; the one exception is the raw `<skill …>` XML, which is
-repaired to `Skill: <name>` whoever wrote it. Names are clipped to 60
+repaired whoever wrote it — back to the title this wiring already owns,
+otherwise to `Skill: <name>`. Names are clipped to 60
 characters. The wiring feature-detects the naming API, so an older host keeps
 today's behaviour, and the two new listeners are declared in the
 `pi-event-reliability@1` matrix.

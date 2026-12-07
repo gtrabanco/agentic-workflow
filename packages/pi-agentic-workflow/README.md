@@ -1194,9 +1194,10 @@ resumed session reads its own title back, so the lane survives `/resume`.
 overwritten. Two exceptions: a session this wiring already named keeps being
 refreshed as the lane moves (a later `/name` holds until the next skill step),
 and a name that *is* the raw `<skill …>` XML — the defect this exists to remove
-— is repaired to `Skill: <name>` whoever wrote it. The lane's inline steps
-(design, plan, evidence inside one `/unit-lane` turn) are not guessed: the title
-reports what the session demonstrably ran.
+— is repaired whoever wrote it: back to the title this wiring already composed
+when it owns the current name, otherwise to `Skill: <name>`. The lane's inline
+steps (design, plan, evidence inside one `/unit-lane` turn) are not guessed: the
+title reports what the session demonstrably ran.
 
 ## State Flow (optional — issue #174)
 

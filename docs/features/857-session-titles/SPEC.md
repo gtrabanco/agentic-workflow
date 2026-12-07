@@ -123,7 +123,7 @@ One observable criterion per requirement; each names the check that proves it.
 
 - **Consumes:** Pi 1.8.0's extension API — `pi.setSessionName`, `pi.getSessionName`, `before_agent_start`, `session_info_changed` (verified in `PE-001`/`PE-002`/`PE-007`); the package's existing command dispatch, which turns every workflow slash command into `/skill:<name> <args>` (`PE-004`).
 - **Consumed by:** nothing in code — the surface is a Pi session side effect. `README.md`'s new section documents it; the `pi-event-reliability@1` matrix gains the two listener rows (the repo's event gate reads them).
-- **Stops being true:** the README's silence on session names; the event matrix's claim that the extension registers only the nine events it lists.
+- **Stops being true:** the README's silence on session names; the event matrix's claim that the extension registers only the ten events it lists.
 - **Asks before touching something live:** nothing outside this repository — the wiring is an in-package listener with no filesystem write, no network call and no model call.
 
 ## Surfaces
@@ -189,7 +189,7 @@ Computed, never chosen: `bun packages/agentic-workflow/bin/agentic-workflow.mjs 
 
 - `packages/pi-agentic-workflow/src/extension/session-titles.ts` was written by a concurrent session at 23:27 and displaced before it compiled. `does-not-affect` the unit: it used a `message` event Pi does not carry and `ctx.ui.setTitle`, and its draft was never committed.
 - Pi-web's `session-naming` package may also set a name from the first prompt; package load order is not promised (`PE-005`). `does-not-affect`: the extension never overwrites a name it did not set, and repairs the raw XML whoever wrote it.
-- **Six suite failures are environment-bound, not this unit's.** With this shell's exported `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` variables, `bun run test` in `packages/pi-agentic-workflow` answers `1251 pass, 6 fail` (`#719 AC6` in `test/embed-profile-e2e.test.mjs` plus five `default-on`/`withhold`/`tuning` cases in `test/embed-profile-default-on.test.mjs`), and the identical six fail at the base commit `f3de4dec2`. With those variables unset the same suite is `1258 pass, 0 fail` (the push gate's run at this head). `does-not-affect`: the red follows the exported configuration, not the session titles; it is reported either way, never excused.
+- **Six suite failures are environment-bound, not this unit's.** With this shell's exported `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` variables, `bun run test` in `packages/pi-agentic-workflow` answers `1256 pass, 6 fail` (`#719 AC6` in `test/embed-profile-e2e.test.mjs` plus five `default-on`/`withhold`/`tuning` cases in `test/embed-profile-default-on.test.mjs`), and the identical six fail at the base commit `f3de4dec2`. With those variables unset the same suite is `1262 pass, 0 fail` (the push gate's run at this head; both counts re-measured at the correction batch, E12 — E7's `1251` does not reproduce). `does-not-affect`: the red follows the exported configuration, not the session titles; it is reported either way, never excused.
 - **The docs-generate projection and the roadmap row are emitter output.** `docs/generated/units.md` and the `## Features` row for `857` were written by `bun scripts/docs-generate.mjs`; a later hand edit is the defect.
 
 
@@ -210,7 +210,7 @@ Computed, never chosen: `bun packages/agentic-workflow/bin/agentic-workflow.mjs 
 - [x] P5 — Verification: the package suite, the root gate and the changeset in the foreground (validator: `bun scripts/run-root-suite.mjs` exits 0 — 153/153 suites; the package suite's six pre-existing embedding failures are recorded in `## Known pre-existing issues` and `E7`, never claimed green)
   (Implements: S1, S2, S3, S4, S5, S6, S7, S8)
   - Relevant files: packages/pi-agentic-workflow/test/session-titles.test.mjs
-- [ ] P6 — The external-verify correction batch: frozen-failure corpus first (red), then the fixes, then the doc folds (validator: `bun test packages/pi-agentic-workflow/test/session-titles.test.mjs` exits 0 and `bun test packages/pi-agentic-workflow/test/event-reliability-matrix.test.mjs` exits 0)
+- [x] P6 — The external-verify correction batch: frozen-failure corpus first (red), then the fixes, then the doc folds (validator: `bun test packages/pi-agentic-workflow/test/session-titles.test.mjs` exits 0 and `bun test packages/pi-agentic-workflow/test/event-reliability-matrix.test.mjs` exits 0)
   (Implements: S9, S10, S11, S12)
   - Relevant files: packages/pi-agentic-workflow/src/session-titles.ts, packages/pi-agentic-workflow/src/extension/session-titles-wiring.ts, docs/workflow/CONFIG.md, packages/pi-agentic-workflow/README.md, .changeset/857-session-titles.md, docs/features/857-session-titles/SPEC.md, docs/features/857-session-titles/external-verify.md
 
@@ -245,9 +245,9 @@ Computed, never chosen: `bun packages/agentic-workflow/bin/agentic-workflow.mjs 
 | O9 | S6 | The package README documents the behaviour, the precedence rule and the lane step map | P3 | P3 | execute-phase | `rg -c '## Session titles' packages/pi-agentic-workflow/README.md` matches 1 | the `E` line with the command and its count | verified |
 | O10 | S7, PE-008 | The wiring is registered by the shipped extension entry, not by an unloadable file under `extensions/` | P2 | P2 | execute-phase | `rg -c 'registerSessionTitles\(pi\)' packages/pi-agentic-workflow/src/extension/index.ts` matches 1 | the `E` line with the command and its count | verified |
 | O11 | S1, S3 | A plain prompt, a custom message or a malformed event changes nothing, and an over-long title is clipped to the display budget | P1 | P1 | execute-phase | `bun test packages/pi-agentic-workflow/test/session-titles.test.mjs` exits 0 | the `a prompt that names no skill changes nothing` and `an over-long title is clipped` cases | verified |
-| O12 | S9 · external-verify B2 | A raw `<skill …>` overwrite of a title this wiring owns restores that composed title; an unowned raw name still repairs to `Skill: <name>`, and neither path loops | P6 | P6 | execute-phase | `bun test packages/pi-agentic-workflow/test/session-titles.test.mjs` exits 0 | the `a raw-XML overwrite restores the title this wiring already composed` case | planned |
-| O13 | S9 · external-verify B1 | The listener count in the `pi-event-reliability@1` prose equals the set the source registers | P6 | P6 | execute-phase | `bun test packages/pi-agentic-workflow/test/event-reliability-matrix.test.mjs` exits 0 | the `the prose count above the matrix matches the registered set` case | planned |
-| O14 | S9 · external-verify A3, A6 | The block parsers are anchored where Pi puts the block: a prompt that quotes a block without leading with it is not an invocation, and a readable name that merely contains a tag is not repaired | P6 | P6 | execute-phase | `bun test packages/pi-agentic-workflow/test/session-titles.test.mjs` exits 0 | the `a prompt that quotes a block without leading with it is not an invocation` and `a readable name that merely contains a skill tag is not the defect` cases | planned |
+| O12 | S9 · external-verify B2 | A raw `<skill …>` overwrite of a title this wiring owns restores that composed title; an unowned raw name still repairs to `Skill: <name>`, and neither path loops | P6 | P6 | execute-phase | `bun test packages/pi-agentic-workflow/test/session-titles.test.mjs` exits 0 | the `a raw-XML overwrite restores the title this wiring already composed` case | verified |
+| O13 | S9 · external-verify B1 | The listener count in the `pi-event-reliability@1` prose equals the set the source registers | P6 | P6 | execute-phase | `bun test packages/pi-agentic-workflow/test/event-reliability-matrix.test.mjs` exits 0 | the `the prose count above the matrix matches the registered set` case | verified |
+| O14 | S9 · external-verify A3, A6 | The block parsers are anchored where Pi puts the block: a prompt that quotes a block without leading with it is not an invocation, and a readable name that merely contains a tag is not repaired | P6 | P6 | execute-phase | `bun test packages/pi-agentic-workflow/test/session-titles.test.mjs` exits 0 | the `a prompt that quotes a block without leading with it is not an invocation` and `a readable name that merely contains a skill tag is not the defect` cases | verified |
 
 ## Triaged steps
 
@@ -305,6 +305,19 @@ The owner's inline protocol supersedes the `design` and `review` catalog steps f
   Apply to this repository: triage and fix those that deserve to fix but understand the context before fix and check you haven't broke another different thing, if you have done, start the loop again until you fixed full symbol/related stuff
   ```
   Routed by the local-apply protocol §0 as `fix findings`: the target is this unit's `external-verify.md` receipt (2026-12-07, NEEDS-DECISION, B1/B2 + A1–A7); the protocol that carries it is the owner's correction order (§9 bounds: one batch → one blockers-only recheck).
+- **E10** — 2026-12-07, red corpus at `31abb43d` · `bun test packages/pi-agentic-workflow/test/session-titles.test.mjs` · exit 1 · 25 pass, 3 fail (the B2/A3/A6 reproducers), and `bun test packages/pi-agentic-workflow/test/event-reliability-matrix.test.mjs` · exit 1 · 6 pass, 1 fail (the B1 reproducer).
+- **E11** — 2026-12-07, `bunx tsc` · exit 0, then the same two suites at `67d67ad0` · exit 0 · 28 pass, 0 fail and 7 pass, 0 fail.
+- **E12** — 2026-12-07, `bun run test` in `packages/pi-agentic-workflow` · exit 1 with `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` exported · 1256 pass, 6 fail (1262 total; the same six names as E7) and exit 0 with them unset · 1262 pass, 0 fail — supersedes E7's pass count, which does not reproduce (1252 measured at the receipt's head, not 1251).
+- **D4** — 2026-12-07, the correction triage (S9): B1, B2, A1, A2, A3, A5, A6 and A7 fixed in this batch (F1–F8); A4 wontfix — every in-budget fix for the 60-character clip trades either the read-back unit or the declared budget, and no real unit slug reaches the colon-losing length (re-trigger dated in `## Future`). Authority: the owner's correction order and `external-verify.md`.
+- **F1** — 2026-12-07, external-verify B1 folded: `docs/workflow/CONFIG.md`'s listener count now reads 12, matching the source, pinned by the O13 case · `67d67ad0`.
+- **F2** — 2026-12-07, external-verify B2 folded: a raw-XML overwrite restores the composed title (`session-titles-wiring.ts`), making the matrix cell true; O12 case green · `67d67ad0`.
+- **F3** — 2026-12-07, external-verify A1 folded: the Impact sentence now says ten events, the base's own count · `67d67ad0` (doc fold in this batch's docs commit).
+- **F4** — 2026-12-07, external-verify A2 folded: the O6 cell now runs the non-vacuous `-e` chain (E9), so the validator can fail · `e26cbf27`.
+- **F5** — 2026-12-07, external-verify A3 + A6 folded: both block parsers are `^`-anchored where Pi puts the block; O14 cases green · `67d67ad0`.
+- **F6** — 2026-12-07, external-verify A5 folded: E12 re-measures the suite and the Known-issues bullet now carries 1256/1262 · this docs commit.
+- **F7** — 2026-12-07, external-verify A6 folded with F5 (same anchor change) · `67d67ad0`.
+- **F8** — 2026-12-07, external-verify A7 folded: `## Next` no longer pins a commit count · the batch's close commit.
+- **P6** — 2026-12-07, the correction batch in three commits: ledgers frozen `e26cbf27`, corpus red `31abb43d`, fixes + doc folds `67d67ad0` and this docs commit; every validator re-run in the foreground (E9–E12).
 
 ## Next
 
