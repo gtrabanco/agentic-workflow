@@ -1,6 +1,0 @@
-## 2026-12-04T23:06:44Z — fix/817-ceremony-findings-persist-guard — narrative
-- **Commits:** 7 (`a34a08e3…5950eb19`)
-- **Files:** 9 files
-- **Summary:** Unit 817-ceremony-persist-bypasses-guard (forge issue #817) opened and fully executed via 4 Relay legs: reworked review-change's persist step to route append through the machine guard (P1), stated the six-value owning-stage set plus the workflow · report-only carve-out at the write point with owning citations preserved (P2), verified all four regression suites + budgets + the refuse-on-write evidence + full gate (P3), and completed the coherence review (leg 4) — unit closed with a producer gate receipt recorded.
-- **Decisions:** Owner selected relay legs over inline execution (pi-web ask 5397119c). The issue's "optionally" corpus gate deferred as a Future row — scope stayed S1+S2 only. Fresh worktree required bun install + tsc before runner modules resolve; degraded memory probe and missing budget <unit> command on this canary install both recorded as degradations and kept working.
-- **Next:** Review leg 4 completion in the relay packet baton; if coherence review passed, close the unit (PR open, audit-pr) or record any remaining blockers. If no coherence review needed (already merged), create a PR and run /audit-pr 817

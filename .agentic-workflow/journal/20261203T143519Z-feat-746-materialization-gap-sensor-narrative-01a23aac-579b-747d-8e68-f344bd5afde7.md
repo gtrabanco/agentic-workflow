@@ -1,6 +1,0 @@
-## 2026-12-03T14:35:19Z — feat/746-materialization-gap-sensor — narrative
-- **Commits:** 25 (`314cd7a8…5864adce`)
-- **Files:** 24 files
-- **Summary:** Leg 9: fold-findings for F1–F6 from Cycle 1 review, post-correction review ladder (3 attempts, all PASS), planning-obligations/evidence close-out repair, ac-hash re-stamp, and audit-pr-gate MERGE-READY at 73b066388
-- **Decisions:** Fold Batch 1 (commit 185c68517): F1 restored opening --- fence; F2 added suite coverage for MATERIALIZATION_CANDIDATE_KINDS vocabularies; F3 removed drafting residues; F4 corrected GATE_INVENTORY false claim; F5 resolved AUTHOR/PLAN status cells. Fold close-out batch (3bacd05dc): F-line batch migrated to Log, corpus re-pin (1200→1194 findings / 202→203 reviewMarks with provenance). Lineage repair (73b066388): created planning-obligations.md (9 rows) and planning-evidence.md (8 rows) at close-out — the lane's plan step never wrote them. ac-hash re-stamped to canonical reader's bound. Path-protection-records@1 block fixed by adding 6-column header row to decisions.md.
-- **Next:** Owner merges PR #795 (MERGE-READY at 73b066388). Post-merge: D4's external half — run materialization-gap dimension on a real target project (dry-run recorded in research.md). Track lane defect: planning ledgers written at close-out instead of plan — upstream agentic-workflow-doctor candidate.
