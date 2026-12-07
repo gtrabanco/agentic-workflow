@@ -5,6 +5,16 @@
 > fixture is the proof, this page is the reasoning. Every claim was measured on
 > the pinned compiler (TypeScript 7.0.2, `PE-001`), never carried from memory.
 
+## Conditional types
+
+✅ Invasive — P1–P4: a basic conditional, a distributive one over a union, an
+`infer` extraction and a tail-recursive accumulator, each with its cost note
+below.
+❌ Deeply nested conditionals (>3 levels) — break the nesting into named
+components (rule R2 of the anti-pattern table); conditionals in hot paths — a
+constraint is instantiated per call site, so keep it shallow and move the
+branch into a named type (rule C2).
+
 ### P1 — Basic conditional type
 
 `T extends U ? X : Y` is the base form. It reads as a question about
@@ -42,6 +52,15 @@ to 40 elements.
 **Cost.** Linear, but with a constant far below a non-tail recursion of the same
 depth. This is the pattern behind every "tuple of length N" helper.
 
+## Mapped types
+
+✅ Invasive — P5–P8: identity maps over `keyof`, key remapping with the `as`
+clause (TS 4.1+), modifier propagation and template-literal keys, each with its
+cost note below.
+❌ Overly complex mappings — prefer the built-in utility types: a hand-written
+mapping that outgrows its source is the shadow copy `P11` and the skill's
+second rule refuse.
+
 ### P5 — Mapped type over `keyof`
 
 `{ [K in keyof T]: T[K] }` is the identity map and the base of every transform.
@@ -76,6 +95,15 @@ union of literals. Reach for it when a naming convention is the contract.
 **Cost.** The key space is the product of the literal unions, so two unions of
 ten generate a hundred members. That is `P23`'s problem in disguise.
 
+## Recursive types
+
+✅ Invasive — P9–P10: a data-shaped recursive value type that terminates on its
+own shape, and a bounded deep transform whose explicit depth is the termination
+proof, each with its cost note below.
+❌ Unbounded recursion and recursive types without termination guarantees — R3
+reproduces the refusal as `TS2589` from `recursion.ts`; carry an explicit bound
+(`P10`, `P21`) instead.
+
 ### P9 — Depth-limited recursive value type
 
 A recursive value type (`JsonValue`) terminates because the recursion passes
@@ -92,6 +120,14 @@ milliseconds and one that instantiates until the compiler gives up (`P21`).
 
 **Cost.** Multiplicative in depth × member count. Measure before raising the
 default.
+
+## Utility type composition
+
+✅ Invasive — P11–P12: the built-ins (`Partial`, `Pick`, `Omit`, …) composed,
+and the advanced derivations (`Awaited`, `ReturnType`, `Parameters`,
+`InstanceType`), each with its cost note below.
+❌ Reimplementing built-ins — always prefer the standard library: a
+hand-written equivalent is a shadow copy that drifts (`P11`).
 
 ### P11 — Built-in utility composition
 
@@ -111,6 +147,8 @@ change then moves both sides at once.
 
 **Cost.** One instantiation each. `ReturnType` on an overloaded function answers
 the last overload — the one case where the built-in surprises.
+
+## Discriminated union narrowing
 
 ### P13 — Discriminated union narrowing
 
