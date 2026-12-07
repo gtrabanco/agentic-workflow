@@ -601,7 +601,7 @@ test("check: a declared delta that the tree confirms passes, and the same tree w
   assert.match(declared.stdout, /verdict: PASS/);
 });
 
-test("check: the real tree passes at HEAD and its carrier is the declared one", { timeout: 90000 }, () => {
+test("check: the real tree passes at HEAD and its carrier is the declared one", { timeout: 150000 }, () => {
   const carrier = readCarrier(ROOT);
   assert.deepEqual(carrier.failures, [], "the committed carrier validates");
   assert.equal(carrier.base.contract, CORPUS_DELTA_CONTRACT);
@@ -609,10 +609,13 @@ test("check: the real tree passes at HEAD and its carrier is the declared one", 
   // of re-deriving it through a second subprocess, so a green tree cannot die on
   // the clock (the case measured 5011-5020ms against bun's 5s default before).
   // Since the per-commit sweep (issue #818) the case also sweeps every commit of
-  // the verification range, so it declares the same 30s budget
+  // the verification range — 204 commits at the 2026-12-07 re-measure, 61611ms
+  // idle — so it declares the same per-test budget
   // scripts/test-timeout-allowlist.json carries for it: the canonical bare
   // `bun test` form stays green under concurrent load (bun 1.4.6 honors the
-  // option, node 26.13.0 accepts the shape — E12).
+  // option, node 26.13.0 accepts the shape — E12). The budget rises with the
+  // range the carrier sweeps, never with a failing assertion: the case was
+  // killed at its previous 90000ms bound twice with every assertion untried.
   const result = checkCorpusDeltas({ root: ROOT, base: carrier.base.sha });
   assert.deepEqual(result.failures, [], "the real tree verifies: every delta reproduces and the sum matches");
   assert.deepEqual(result.counts.expectations, expectationFrom(carrier.base.counts, carrier.deltas), "base + Σ deltas is the expectation the check derives");
