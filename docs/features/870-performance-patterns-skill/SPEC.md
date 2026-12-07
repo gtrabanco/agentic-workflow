@@ -316,6 +316,12 @@ classify and no replacement to name.
 - Publishing any multiple this unit did not measure; where the issue's number differs
   from the measurement, the measurement wins and the row says so.
 
+**S7 disposition (2026-12-07, correction batch 1): `wontfix`, dated.** S7 is the
+request's own out-of-scope list, so no task carries `(Implements: S7)` — there is
+nothing to implement, and the bullets above are the record. Its machine half (no
+wall-clock gate step, no profiling tool, no browser surface) is obligation O13,
+validated by `rg -c "perf-benchmarks" scripts/local-gate.mjs` → 0 matches.
+
 ## Risk tier
 
 - **Tier** — `standard` · **Task Size** — `contained`
@@ -479,6 +485,11 @@ Fused: design + plan — one investigate→orient→ask→decide pass, carriers 
 - **P5** — 2026-12-07, the skill and the executor reference landed · `330e8ae6a`.
 - **P6** — 2026-12-07, the wiring, the counts, the manifest line, the roadmap row, the changeset and the route re-bases landed · `36c02edca`, `967f9b775`.
 - **P7** — 2026-12-07, verification: the root suite is green except the pre-existing corpus case (E15) · this commit.
+- **E16** — 2026-12-07, correction batch 1, the frozen-failure corpus observed RED at `2ac8f6be3` · `bun test scripts/perf-benchmarks.test.mjs` · exit 1 · 9 pass, 3 fail — exactly the three new cases (R5's excluded form, R6's arrow pipeline, the mode-mismatched flag); the nine shipped cases stayed green, so nothing the batch touches had to be weakened.
+- **E17** — 2026-12-07, the same suite green after the implementation · `bun test scripts/perf-benchmarks.test.mjs` · exit 0 · 12 pass, 0 fail; `bun scripts/perf-benchmarks.mjs --check` · exit 0 · `catalogue: 16 rows · bench: 10 cases · rules: 6` · `verdict: PASS`.
+- **E18** — 2026-12-07, the refusal matrix and the combinations it must not touch: `--check --json`, `--list --json`, `--catalogue <p>` (run) and `--case <id> --check` each exit 2 printing `<flag> does not apply to <mode>` plus the usage block; `--list`, `--check`, `--smoke --json` and `--check --catalogue <p> --rules <p>` each exit 0 exactly as before; a `--scan` of a fixture reports `PLAIN_TWO` and both pipelines (identifier and arrow) and never `FROZEN_ONE`.
+- **E19** — 2026-12-07, O13's evidence: `bun scripts/local-gate.mjs` ran four times at this head and never exited 0 — run1 FAILED at root-suite on `scripts/corpus-delta-check.test.mjs` (every other step green), run2 FAILED at root-suite on `scripts/ceremony-unit-plan.test.mjs`, run3 `root-suite exit 0 in 256 s` then FAILED at crate-suite-bun on this shell's `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` (22/0 with them unset, at head and at base), run4 FAILED at root-suite on `corpus-delta-check` again; `rg -c "perf-benchmarks" scripts/local-gate.mjs` → 0 matches. The recurring red reproduces at base `ffc477f20` with the identical signature (30 pass, 1 fail, `git archive … failed (null)`, 90 s timeout), so O13 waits on the owner's bound ruling, not on a code fix in this unit.
+- **D7** — 2026-12-07, correction batch 1 (three decisions, all recorded rather than assumed): (1) the corpus-delta red and the pi suite's six failures are left alone — both reproduce at the base, and `scripts/test-timeout-allowlist.json`'s bound belongs to the corpus unit with a re-measure-never-widen-to-taste rule (PE-015); (2) R6 is written without a regex alternation, because a markdown table cell cannot carry a raw `|` and `parseRules` splits the row on it — the bounded `[^;\n]` form reads one level of nested parens instead (PE-014); (3) R1–R3 keep their breadth and RULES.md now says so: a sweep cannot size an array or find a loop, so the qualifiers the request's table carries are the reviewer's half.
 
 ## Next
 
