@@ -12,7 +12,7 @@
  * it borrows #331's upgrade constants instead of restating them, so the two
  * surfaces cannot drift apart.
  *
- * The split with `setup-env.mjs` is strict: `setup-env` installs what is
+ * The split with `runner setup-env` is strict: the provisioner installs what is
  * missing and a second run plans zero installs — it never refreshes a present
  * tool. This updater is the reverse (only what is present): an absent tool is
  * an honest skip naming `setup-env` as the install owner, never an install.

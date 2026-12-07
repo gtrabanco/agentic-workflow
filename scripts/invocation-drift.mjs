@@ -28,9 +28,10 @@
  *                       the gate gained bun support)
  *   bootstrap-allowlist a declared bootstrap script is gone (stale allowlist)
  *
- * The allowlist is the bootstrap pair: `setup-env.mjs` provisions bun, so it
- * cannot print a bun usage string on a machine without bun, and
- * `update-tools.mjs` is declared node-run beside it (#331 S6/AC8). Every other
+ * The allowlist is the node-run tooling updater: `update-tools.mjs` is declared
+ * node-run (#331 S6/AC8). The provisioner left it with issue #858 — `setup-env`
+ * is a runner command and its bootstrap form is the launcher at the crate pin,
+ * which owes no `node scripts/` literal. Every other
  * script prints the bun form. Its one home is the crate's tool-choice policy
  * (`packages/agentic-workflow/src/tool-choice/policy.mjs`, issue #610): the
  * command-time carrier reads the same map, and `scripts/tool-choice-parity.test.mjs`

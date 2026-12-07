@@ -632,15 +632,15 @@ export function autoJobs(
 }
 
 /** The per-step output tail the machine result keeps: enough for a bounded
- *  failing fragment, never the whole log (`scripts/gate-receipt.mjs` owns the
+ *  failing fragment, never the whole log (`runner gate-receipt` owns the
  *  full log and the receipt). */
 export const OUTPUT_TAIL_BYTES = 16 * 1024;
 
-/** The machine result document's schema token (consumed by `gate-receipt.mjs`). */
+/** The machine result document's schema token (consumed by `runner gate-receipt`). */
 export const GATE_RESULT_SCHEMA = "local-gate-result@1";
 
 /**
- * The machine result of one gate run — the handshake `scripts/gate-receipt.mjs`
+ * The machine result of one gate run — the handshake `runner gate-receipt`
  * turns into a `gate-receipt@1` envelope. It carries facts only: the step table's
  * ids, each step's terminal status, its exit code and duration, and a bounded
  * output tail per stream. Steps whose prerequisites failed under `--no-bail`, or
