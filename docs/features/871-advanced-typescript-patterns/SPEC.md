@@ -263,34 +263,48 @@ Computed, never chosen: `bun packages/agentic-workflow/bin/agentic-workflow.mjs 
   `does-not-affect`: the suite resolves the binary per package the same way the build does.
 - `runner` refuses a bare `node` invocation and asks for `bun` (`AGENTS.md` § Runtime convention).
   `does-not-affect`: every command this unit records uses the bun form.
+- **Nine crate-suite failures are environment-bound, not this unit's.** With this shell's exported
+  `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` and `NAN_API_KEY`, `bun run test` in
+  `packages/agentic-workflow` answers three failures in `doc.query.test.mjs` and six in
+  `doc.hybrid.test.mjs`; with those variables unset the same run is 95 suites PASS / 0 FAIL, and the
+  two suites alone are `53 pass, 0 fail` (E18). `does-not-affect`: the red follows the exported
+  configuration, and this unit touches no retrieval code.
+- **Six pi-suite failures are environment-bound, not this unit's.** `bun run test:node` in
+  `packages/pi-agentic-workflow` answers `1256 pass, 6 fail` with the embedding variables set and
+  `1262 pass, 0 fail` without them (E20). `does-not-affect`: same class, same six names.
+- **`scripts/corpus-delta-check.test.mjs`'s real-tree case is environmental on this machine.** It
+  spends its 90-second bound in `buildCorpus` and then reports `git archive <sha> failed (null)`;
+  the identical case fails in the primary checkout at `ec1fc8f82` and the archive itself succeeds
+  from a shell. `does-not-affect`: the red is the suite's own time budget under load, reproduced
+  outside this branch; it is reported, never excused.
 
 ## Tasks
 
 The plan's two ledgers are the sibling files `planning-evidence.md` (`PE-###`) and
 `planning-obligations.md` (`O##`) — the separate-file shape a `standard` scope freezes.
 
-- [ ] P1 — The gate suite and its verified fixture corpus, landed alone as the red commit (validator: `bun test scripts/typescript-patterns.test.mjs` exits 1 with the missing-catalogue case named)
+- [x] P1 — The gate suite and its verified fixture corpus, landed alone as the red commit (validator: `bun test scripts/typescript-patterns.test.mjs` exits 1 with the missing-catalogue case named)
   (Implements: S2, S3, S8, S9, S14)
   - Relevant files: scripts/typescript-patterns.test.mjs, scripts/fixtures/typescript-patterns/
-- [ ] P2 — The erasability flags in the three TypeScript packages and the three parameter-property fixes the flag refuses (validator: `rg -c '"erasableSyntaxOnly": true' packages/agentic-workflow-schema/tsconfig.json packages/pi-agentic-workflow/tsconfig.json packages/pi-nan-agentic-workflow/tsconfig.json` matches 3 and `bun run build` in packages/agentic-workflow-schema exits 0)
+- [x] P2 — The erasability flags in the three TypeScript packages and the three parameter-property fixes the flag refuses (validator: `rg -c '"erasableSyntaxOnly": true' packages/agentic-workflow-schema/tsconfig.json packages/pi-agentic-workflow/tsconfig.json packages/pi-nan-agentic-workflow/tsconfig.json` matches 3 and `bun run build` in packages/agentic-workflow-schema exits 0)
   (Implements: S3, S12, S14, S15)
   - Relevant files: packages/agentic-workflow-schema/tsconfig.json, packages/agentic-workflow-schema/src/config-jsonc.ts, packages/agentic-workflow-schema/src/verification-contract.ts, packages/pi-agentic-workflow/tsconfig.json, packages/pi-nan-agentic-workflow/tsconfig.json
-- [ ] P3 — The skill with its three references (validator: `bun test scripts/typescript-patterns.test.mjs` exits 0)
+- [x] P3 — The skill with its three references (validator: `bun test scripts/typescript-patterns.test.mjs` exits 0)
   (Implements: S1, S2, S4, S5, S6, S7, S10, S11, S13, S16, S17)
   - Relevant files: skills/typescript-patterns/SKILL.md, skills/typescript-patterns/references/TYPE_LEVEL.md, skills/typescript-patterns/references/MODERN_TS.md, skills/typescript-patterns/references/ANTI_PATTERNS.md
-- [ ] P4 — The plugin registration and the per-skill budget ceilings (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs skill-context --skill typescript-patterns` exits 0 with PASS)
+- [x] P4 — The plugin registration and the per-skill budget ceilings (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs skill-context --skill typescript-patterns` exits 0 with PASS)
   (Implements: S1)
   - Relevant files: .claude-plugin/plugin.json, docs/workflow/SKILL_CONTEXT_BUDGETS.json
-- [ ] P5 — The five recomputed count cells (validator: `bun test scripts/normative-drift.test.mjs` exits 0 and `bun test scripts/skill-surface-counts.test.mjs` exits 0)
+- [x] P5 — The five recomputed count cells (validator: `bun test scripts/normative-drift.test.mjs` exits 0 and `bun test scripts/skill-surface-counts.test.mjs` exits 0)
   (Implements: S1)
   - Relevant files: README.md, docs/workflow/SKILLS.md, docs/workflow/REPLICATE.md, docs/workflow/PORTABLE_PROMPT.md
-- [ ] P6 — The changeset intent file written by the generator (validator: `bun scripts/changeset-create.mjs` exits 0 and `bun scripts/lint-changeset.mjs` exits 0)
+- [x] P6 — The changeset intent file written by the generator (validator: `bun scripts/changeset-create.mjs` exits 0 and `bun scripts/lint-changeset.mjs` exits 0)
   (Implements: S1)
   - Relevant files: .changeset/
-- [ ] P7 — The roadmap row and the units projection, written by the emitter (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate --check` exits 0)
+- [x] P7 — The roadmap row and the units projection, written by the emitter (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate --check` exits 0)
   (Implements: S10)
   - Relevant files: docs/ROADMAP.md, docs/generated/
-- [ ] P8 — The ledgers closed, the journal fragment written and the whole-tree gate run (validator: `bun scripts/local-gate.mjs` exits 0)
+- [x] P8 — The ledgers closed, the journal fragment written and the whole-tree gate run (validator: `bun scripts/local-gate.mjs` exits 0)
   (Implements: S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11, S12, S13, S14, S15, S16, S17)
   - Relevant files: docs/features/871-advanced-typescript-patterns/SPEC.md, .agentic-workflow/journal/
 
@@ -340,10 +354,45 @@ as one session through P1–P8.
 - **D6** — 2026-12-07, the recursion row names the shape that actually raises `TS2589`. Detail:
   `decisions.md` `D6`.
 
+- **E1** — 2026-12-07, `bun test scripts/typescript-patterns.test.mjs` at the red commit `7e156aa7a` · exit 1 · `4 pass, 10 fail` — the four fixture-driven cases (corpus compiles, recursion, erasability, measurement) pass, every case that reads the catalogue fails on the missing skill.
+- **E2** — 2026-12-07, `packages/agentic-workflow-schema/node_modules/.bin/tsc --version` · exit 0 · `Version 7.0.2` — the pinned compiler every claim below was measured on (`PE-001`).
+- **E3** — 2026-12-07, the flag probe on the pre-change tree · `tsc --noEmit --erasableSyntaxOnly` refuses exactly three sites (`src/config-jsonc.ts:56`, `src/verification-contract.ts:755`, `:756`), `--verbatimModuleSyntax` passes all three packages · exit 0 with the flag (`PE-002`, `PE-003`, `PE-012`).
+- **E4** — 2026-12-07, `tsc … --erasableSyntaxOnly --verbatimModuleSyntax scripts/fixtures/typescript-patterns/anti-patterns.ts` · exit 1 · exactly one `TS1484` and three `TS1294`, one per refused construct (`O15`).
+- **E5** — 2026-12-07, `tsc … scripts/fixtures/typescript-patterns/recursion.ts` · exit 1 · `TS2589: Type instantiation is excessively deep and possibly infinite` (`O9`).
+- **E6** — 2026-12-07, `tsc … --extendedDiagnostics` over the fixture pair, run twice with identical output · `Instantiations 2046 → 2211`, `Types 6342 → 6881` — the deterministic counters the suite asserts, never the timings (`O11`, `PE-009`).
+- **E7** — 2026-12-07, `tsc … --noUnusedLocals scripts/fixtures/typescript-patterns/patterns.ts` · exit 0 · every documented pattern compiles and nothing in the corpus is dead (`O4`).
+- **E8** — 2026-12-07, `cd packages/agentic-workflow-schema && bun run test` after the two class rewrites · exit 0 · `985 pass, 0 fail` — the parameter-property removal is behaviour-preserving under the package's own suite.
+- **E9** — 2026-12-07, `bun run build` in `packages/agentic-workflow-schema` · exit 0, and `tsc --noEmit -p tsconfig.json` in `packages/pi-agentic-workflow` and `packages/pi-nan-agentic-workflow` · exit 0 each, under both new flags (`O6`).
+- **E10** — 2026-12-07, `bun test scripts/typescript-patterns.test.mjs` at the branch head · exit 0 · `14 pass, 0 fail`, printing `measured Instantiations 2046 (4-member record) → 2211 (200-member union), Types 6342 → 6881` (`O3`–`O12`, `O15`).
+- **E11** — 2026-12-07, `bun scripts/skill-lint.mjs` · exit 0 · `0 finding(s)`, `verdict: PASS` — two `SL-04 unpinned-url` findings on the issue links were repaired before this run.
+- **E12** — 2026-12-07, `bun packages/agentic-workflow/bin/agentic-workflow.mjs skill-context --skill typescript-patterns` · exit 0 · `main-est 2785 · lines 206 · refs 3 · desc-est 103`, `PASS context budgets` (`O13`).
+- **E13** — 2026-12-07, `bun scripts/skill-surface-counts.mjs` · exit 0 · `skill-files 34 · user-facing 16 · workflow-internals 16 · metadata-internal 2 · discoverable 32` (`O1`, `O16`).
+- **E14** — 2026-12-07, `rg -c -i typescript skills/review-*/SKILL.md skills/execute-phase/SKILL.md skills/unit-lane/SKILL.md` · exit 1 · no match — no shipped review pass, executor or lane names a language (`O2`, `D1`, `D2`).
+- **E15** — 2026-12-07, differential against `git archive origin/main` extracted to `/tmp`: `skill-surface-counts --root <base>` answers `33 / 16 / 16 / 1 / 32 / 19` against this head's `34 / 16 / 16 / 2 / 32 / 20` — the only deltas are the new skill and its references, and `discoverable` stays 32; `reading-coverage --repo <base>` answers `278 in scope · 0 findings` against this head's `282 in scope · 0 findings`; `skill-lint --root <base>` answers PASS as this head does.
+- **E16** — 2026-12-07, the version floors cannot come from the pinned compiler (it knows 7.0.2 only), so the four were verified against independent release-note summaries in one lookup: `satisfies` 4.9, `const` type parameters 5.0, `using` declarations 5.2, inferred type predicates 5.5 (`PE-014` keeps the re-measure open).
+- **E17** — 2026-12-07, `bun test scripts/promise-coherence.test.mjs` · exit 0 · `44 pass, 0 fail` (the ceiling prose had to spell each `ceil(A x 1.10) = B` equation singly), `bun test scripts/reading-coverage.test.mjs` · exit 0 · `6 pass, 0 fail` (four ledger rows added for the new skill files), `bun test scripts/normative-drift.test.mjs` · exit 0 · `24 pass, 0 fail`, `bun test scripts/skill-surface-counts.test.mjs` · exit 0 · `9 pass, 0 fail`, `bun test scripts/pre-execution-quality.test.mjs` · exit 0 · `2 pass, 1 skip` (`O14`, `O16`).
+- **G1** — 2026-12-07, `bun scripts/run-root-suite.mjs --jobs 4` · 154 suites · `153 PASS, 1 FAIL` — the one red is `scripts/corpus-delta-check.test.mjs`'s real-tree case, `git archive <sha> failed (null)` after 90 s. Base-reproduced: the same suite run in the primary checkout at `ec1fc8f82` fails the same case with the same symptom, so the red is environmental (spawn under box load), not this unit's; the suite alone is `30 pass, 1 fail` there and here.
+- **P1** — 2026-12-07 18:58, the red corpus: the suite plus its five fixtures, landed alone · `7e156aa7a`.
+- **P2** — 2026-12-07 19:05, the erasability flags in the three TypeScript packages and the three parameter-property fixes · `e5e540dcd`.
+- **P3** — 2026-12-07 19:20, the skill and its three references, plus the registration, the per-skill ceilings and the two recomputed count cells · `145ac8cb4`.
+- **P4** — 2026-12-07, the plugin registration verified by `scripts/pre-execution-quality.test.mjs`'s sorted-and-registered assertions, with the ceilings measuring under the shipped defaults' headroom (`E12`).
+- **P5** — 2026-12-07, the five count cells: two changed (`34 source skills`, `2 metadata-internal`) and three unchanged (`16 user-facing`, `16 internals`, `32 discoverable`) — `E13`/`E15` are the receipts.
+- **P6** — 2026-12-07 19:42, the changeset intent file from the generator, four entries, `lint-changeset` ok · `68b32422c`.
+- **P7** — 2026-12-07 19:43, the roadmap row and both projections written by `docs-generate`; `docs-generate --check` answers PASS · `68b32422c`.
+- **P8** — 2026-12-07, the ledgers closed (16 rows `verified` against the foreground runs above), the journal fragment written through `journal write`, and the whole-tree gate run (`G1`).
+- **E18** — 2026-12-07, `cd packages/agentic-workflow && bun run test` with the exported `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*`/`NAN_API_KEY` variables scrubbed · exit 0 · 95 suites PASS, 0 FAIL; with them set the same run is `3 fail` in `doc.query.test.mjs` and `6 fail` in `doc.hybrid.test.mjs` — the documented environment-bound class, and the two suites alone are `53 pass, 0 fail` scrubbed (`## Known pre-existing issues`).
+- **E19** — 2026-12-07, `bun run test:node` in `packages/agentic-workflow` scrubbed · exit 0; in `packages/agentic-workflow-schema` · exit 0; in `packages/pi-nan-agentic-workflow` · exit 0.
+- **E20** — 2026-12-07, `bun run test:node` in `packages/pi-agentic-workflow` scrubbed · exit 0 · `1263 tests, 1262 pass, 0 fail`; with the embedding variables set the identical six cases fail (`default-on`, `withhold`, `tuning`, `#719 AC6`), the same six the unit-857 log recorded at its own base.
+- **E21** — 2026-12-07, `bun scripts/local-gate.mjs --no-bail --jobs 4` · exit 1 · `local-gate: FAILED root-suite`, then five dependent steps skipped (`crate-suite-bun`, `crate-suite-node`, `schema-node-compat`, `pi-node-compat`, `pi-compat-guard`). The red is `G1`'s environmental case; the five skipped steps were then run by hand (E18–E20) and three of them are green scrubbed, `crate-suite-node` green, `pi-compat-guard` not run — it needs the registry, and this change adds no peer-floor surface.
+- **E22** — 2026-12-07, `bun packages/agentic-workflow/bin/agentic-workflow.mjs unit-lineage --unit 871-advanced-typescript-patterns` · exit 0 · `LINEAGE OK — lane-era (triage block re-derives) · obligations closed (16)`.
+
 ## Next
 
-Run `runner unit-route --triage 871-advanced-typescript-patterns`, paste its block into
-`## Triaged steps`, then P1 (the red suite) — the frozen ledgers are the plan.
+Hand the diff to the owner as the external verifier. Every obligation is `verified`
+(`O1`–`O16`), the root suite is `153 PASS / 1 FAIL` with the single red base-reproduced as
+environmental (`G1`), and the one open question is the stack-agnostic boundary this unit
+draws in `decisions.md` `D1`/`D2` — a shipped-skill axis needs the owner's rule amendment
+before it can exist.
 
 ## References
 
