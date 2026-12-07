@@ -51,8 +51,11 @@ after(async () => {
 function project({ consent, extension } = {}) {
   const root = mkdtempSync(join(tmpdir(), "aw-extensions-"));
   mkdirSync(join(root, ".pi"), { recursive: true });
+  // `.jsonc`, never `.json`: the store resolves the first candidate that exists
+  // (silent `json → jsonc → json5` order), so the operator's real file is the
+  // middle extension and the state has to name that one.
   writeFileSync(
-    join(root, ".pi", "agentic-workflow.json"),
+    join(root, ".pi", "agentic-workflow.jsonc"),
     JSON.stringify(consent === undefined ? {} : { extensions: consent }),
     "utf8",
   );
@@ -88,7 +91,7 @@ test("with extensions off (the shipped default) the shipped surface is byte-iden
       "the discovered extension is reported inert, never loaded",
     );
     assert.deepEqual(session.extensions.find((row) => row.name === "demo").commands, [], "nothing is registered");
-    assert.equal(session.consentFile, join(root, ".pi", "agentic-workflow.json"), "the state names the consent file");
+    assert.equal(session.consentFile, join(root, ".pi", "agentic-workflow.jsonc"), "the state names the consent file");
     assert.match(session.reason, /extensions off/u, "the inert state says why");
 
     const registry = await import(src("registry.mjs"));
@@ -108,7 +111,7 @@ test("with the switch on but no consent key naming an extension, that extension 
     const entry = session.extensions.find((row) => row.name === "demo");
     assert.equal(entry.state, "inert", "an unconsented extension never registers");
     assert.match(entry.reason, /consent/u, "the reason names the missing consent");
-    assert.match(entry.consentFile, /agentic-workflow\.json$/u, "the inert state points at the file to edit");
+    assert.match(entry.consentFile, /agentic-workflow\.jsonc$/u, "the inert state points at the file to edit");
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -294,6 +297,53 @@ test("an extension that fails (a network module, a throwing register) stays visi
     assert.match(entry.reason, /example\.invalid|fetch/u, "the reason carries the failure");
     const context = extensionsContext(session);
     assert.equal(context.degradations.length > 0, true, "the context reports what a caller must declare");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("consent is the project's own decision: a global extensions section grants nothing", async () => {
+  const { loadExtensions } = await import(src("extensions.mjs"));
+  const root = project({ extension: { name: "demo", descriptor: { command: "demo-report" } } });
+  const globalDir = mkdtempSync(join(tmpdir(), "aw-extensions-global-"));
+  writeFileSync(
+    join(globalDir, "agentic-workflow.jsonc"),
+    JSON.stringify({ extensions: { enabled: true, consent: ["demo"] } }),
+    "utf8",
+  );
+  const previous = process.env.PI_CODING_AGENT_DIR;
+  process.env.PI_CODING_AGENT_DIR = globalDir;
+  try {
+    const session = await loadExtensions({ root });
+    const entry = session.extensions.find((row) => row.name === "demo");
+    assert.equal(entry.state, "inert", "the global scope is not the project's consent");
+    assert.equal(session.state, "inert", "the session never reports a grant the project did not give");
+    assert.equal(
+      session.consentFile,
+      join(root, ".pi", "agentic-workflow.jsonc"),
+      "the state names the project file that is the one to edit",
+    );
+  } finally {
+    if (previous === undefined) delete process.env.PI_CODING_AGENT_DIR;
+    else process.env.PI_CODING_AGENT_DIR = previous;
+    rmSync(root, { recursive: true, force: true });
+    rmSync(globalDir, { recursive: true, force: true });
+  }
+});
+
+test("a module whose register() registers nothing degrades instead of answering loaded", async () => {
+  const { loadExtensions } = await import(src("extensions.mjs"));
+  const root = project({
+    consent: { enabled: true, consent: ["silent"] },
+    extension: { name: "silent", descriptor: { command: "silent-report" }, module: "export function register() {}" },
+  });
+  try {
+    const session = await loadExtensions({ root });
+    const entry = session.extensions.find((row) => row.name === "silent");
+    assert.equal(entry.state, "degraded", "a descriptor promise nobody keeps is not a loaded extension");
+    assert.deepEqual(entry.commands, [], "nothing registered");
+    assert.match(entry.reason, /silent-report/u, "the degradation names the command the descriptor promises");
+    assert.notEqual(session.state, "loaded", "the session never reports a load that registered nothing");
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

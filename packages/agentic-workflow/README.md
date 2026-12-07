@@ -1403,7 +1403,7 @@ extension-contract@1
 state | meaning | what it names
 loaded | the extension registered at least one command | its command names
 inert | consent was withheld — the switch is off or this extension is unlisted | the consent file to edit
-degraded | a descriptor defect: unparseable, missing/unknown contractVersion, a missing module, a refused key | every refusal reason, joined
+degraded | a descriptor defect: unparseable, missing/unknown contractVersion, a missing module, a refused key, a `register()` that registers nothing | every refusal reason, joined
 refused | the seam declined a registration (collision, malformed row) | the seam's own `REGISTRY REFUSAL — …` line
 failed | the module failed on import or `register()` threw | the runtime error
 ```

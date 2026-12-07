@@ -13,14 +13,18 @@
  *     `consent` list); the module's own `register` export is the second — a
  *     module that exports none is refused by name. An extension the switch
  *     enables but the consent list omits is `inert`, and its state names the
- *     consent file to edit rather than failing silently.
+ *     consent file to edit rather than failing silently. The section is the
+ *     **project's** own decision: the global scope's copy of it grants nothing,
+ *     and the file the state names is the one the store resolves
+ *     (`json → jsonc → json5`), never a hardcoded `.json`.
  *   * **Deterministic discovery.** One directory per extension under
  *     `.agentic-workflow/extensions/`, walked in name order, so two runs over
  *     one tree answer the same registrations in the same order. The directory
  *     name is the identity: a descriptor naming another name is degraded.
  *   * **Nothing is thrown at a caller.** A descriptor that does not parse, a
  *     version this install does not load, a module that fails on import, a
- *     `register()` that throws, and a registration the seam refuses all answer a
+ *     `register()` that throws, a `register()` that registers nothing the
+ *     descriptor promised, and a registration the seam refuses all answer a
  *     declared state with a reason. The shipped surface always survives.
  *   * **A loaded extension never touches a shipped byte.** Registration is
  *     additive through the seam; the shipped table stays frozen, and a shipped
@@ -37,6 +41,7 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { createConfigApi } from "../config/api.mjs";
+import { BASE_CONFIG_STEM, PROJECT_CONFIG_DIR, configPathFor } from "../config/store.mjs";
 import {
   EXTENSION_CONTRACT_VERSION,
   EXTENSION_DESCRIPTOR_FILE,
@@ -60,27 +65,22 @@ let cached = null;
  * The consent state one project declares.
  *
  * An absent section, an absent switch and `enabled: false` all answer the
- * shipped posture (off). A section carrying a key the contract does not declare
- * answers `degraded` with the legal set named — the whole section is then
- * ignored, because a consent list read out of a section that also says
- * something else is a consent nobody gave.
+ * shipped posture (off). The **project** scope is the whole answer: a global
+ * `extensions` section is not consent for code this project declares. A section
+ * carrying a key the contract does not declare answers `degraded` with the legal
+ * set named — the whole section is then ignored, because a consent list read out
+ * of a section that also says something else is a consent nobody gave.
  *
  * @param {string} root
  * @returns {{ enabled: boolean, consent: string[], state: "off"|"on"|"degraded", reason: string|null, file: string }}
  */
 export function readConsent(root) {
   const api = createConfigApi({ projectDir: root });
-  const file = join(root, ".pi", "agentic-workflow.json");
-  let value;
-  try {
-    value = api.get("resolved", [CONSENT_SECTION]).value;
-  } catch {
-    // An unreadable config is the shipped posture, never an implicit consent.
-    return { enabled: false, consent: [], state: "off", reason: "extensions off — the config could not be read", file };
-  }
-  // `get("resolved")` answers the filled-in defaults for a section that is
-  // present but does not validate, so the operator's own bytes are read back
-  // and judged here: an unknown key is a consent list nobody gave.
+  const file = configPathFor(join(root, PROJECT_CONFIG_DIR), BASE_CONFIG_STEM);
+  // `get("resolved")` fills in the defaults for a section that is present but
+  // does not validate, and it merges the global scope into the answer, so the
+  // operator's own project bytes are read back here: an unknown key is a consent
+  // list nobody gave, and a global grant is not this project's.
   const issues = consentIssues(api, file);
   if (issues.length > 0) {
     return {
@@ -90,6 +90,13 @@ export function readConsent(root) {
       reason: `${issues.map((issue) => issue.message).join("; ")} in ${file} — the extension consent section declares ${CONSENT_KEYS.join(", ")}`,
       file,
     };
+  }
+  let value;
+  try {
+    value = api.get("project", [CONSENT_SECTION]).value;
+  } catch {
+    // An unreadable config is the shipped posture, never an implicit consent.
+    return { enabled: false, consent: [], state: "off", reason: "extensions off — the config could not be read", file };
   }
   const section = typeof value === "object" && value !== null && !Array.isArray(value) ? value : {};
   const unknown = Object.keys(section).filter((key) => !CONSENT_KEYS.includes(key));
@@ -225,6 +232,16 @@ async function resolveExtension({ root, name, consent }) {
   };
   try {
     const outcome = await mod.register(context);
+    if (registered.length === 0) {
+      // The descriptor names the command; a `register()` that registers none is
+      // a promise nobody keeps, so the state says `degraded` instead of claiming
+      // a load that published nothing (the contract's `loaded` row).
+      return {
+        ...base,
+        state: "degraded",
+        reason: `register() registered no command — ${EXTENSION_DESCRIPTOR_FILE} declares command "${descriptor.command}"`,
+      };
+    }
     return {
       ...base,
       state: "loaded",
