@@ -56,13 +56,17 @@ export const TOOL_CHOICE_CONTRACT = "shell-tool-choice@1";
 export { NODE_SANCTIONED_SCRIPTS };
 
 /**
- * The bootstrap pair: the two scripts that must stay node-runnable, each with
- * the reason it cannot be bun-first. `scripts/invocation-drift.mjs` imports this
+ * The bootstrap pair: the scripts that must stay node-runnable, each with the
+ * reason it cannot be bun-first. `scripts/invocation-drift.mjs` imports this
  * map as its allowlist, so a row added here is sanctioned on both layers.
+ *
+ * `setup-env`'s node form left this map when its `scripts/` forwarder was
+ * retired (issue #858): the provisioner is `runner setup-env`, and the one
+ * command that must run before bun exists cites the launcher at the pin — a
+ * `bunx`/`npx` form, never a `node scripts/…` literal (the gate's refusal).
  */
 export const BOOTSTRAP_SCRIPTS = Object.freeze(new Map([
-  ["scripts/setup-env.mjs", "provisions bun, so it must run before bun exists (#331 S6/AC8)"],
-  ["scripts/update-tools.mjs", "declared node-run beside setup-env (#331 S6/AC8)"],
+  ["scripts/update-tools.mjs", "declared node-run tooling updater (#331 S6/AC8)"],
 ]));
 
 /** Where the convention lives — cited in every reason, never restated. */

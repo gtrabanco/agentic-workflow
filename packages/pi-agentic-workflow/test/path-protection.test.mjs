@@ -288,7 +288,7 @@ test("AC4 entry: the shipped handler blocks an inline `gh pr comment` receipt on
       context(cwd),
     );
     assert.equal(decision.block, true, "the ticket #182 receipt guard must be reachable for a bash call");
-    assert.match(decision.reason, /review-receipt\.mjs emit/);
+    assert.match(decision.reason, /"subcommand": "review-receipt", "args": \["emit"/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

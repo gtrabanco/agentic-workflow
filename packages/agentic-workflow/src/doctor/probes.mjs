@@ -7,7 +7,7 @@
  * key or a process state.
  *
  * Provenance: the PATH resolution, the `<binary> --version` probe and the
- * `git config --get` read are the same primitives `scripts/setup-env.mjs` uses;
+ * `git config --get` read are the same primitives `runner setup-env` uses;
  * the HTTP read is a bounded `fetch` (node's global, no dependency) with a hard
  * timeout so a hung server can never hang the doctor.
  */

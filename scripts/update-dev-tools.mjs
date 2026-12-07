@@ -12,7 +12,7 @@
  * it borrows #331's upgrade constants instead of restating them, so the two
  * surfaces cannot drift apart.
  *
- * The split with `setup-env.mjs` is strict: `setup-env` installs what is
+ * The split with `runner setup-env` is strict: the provisioner installs what is
  * missing and a second run plans zero installs — it never refreshes a present
  * tool. This updater is the reverse (only what is present): an absent tool is
  * an honest skip naming `setup-env` as the install owner, never an install.
@@ -81,7 +81,7 @@ export function updatePlan(state) {
 
   // bun first: the runtime every later step may invoke.
   if (!state.bun.present) {
-    steps.push(skip("bun", "bun is absent and the updater never installs a runtime (S11) — opt in with scripts/setup-env.mjs"));
+    steps.push(skip("bun", "bun is absent and the updater never installs a runtime (S11) — opt in with `runner setup-env`"));
   } else if (state.bunPinned && !versionAtLeast(state.bun.version, state.bunPinned)) {
     steps.push(upgrade("bun", { command: buildBunPinCommand(state.bunPinned), reason: `bun ${state.bun.version} is behind the .bun-version pin ${state.bunPinned} — installing the pinned build` }));
   } else {
@@ -89,13 +89,13 @@ export function updatePlan(state) {
   }
 
   if (!state.uv.present) {
-    steps.push(skip("uv", "uv is absent — scripts/setup-env.mjs owns installs"));
+    steps.push(skip("uv", "uv is absent — `runner setup-env` owns installs"));
   } else {
     steps.push(upgrade("uv", { command: "uv self update", reason: `uv ${state.uv.version} — self update` }));
   }
 
   if (!state.serena.present) {
-    steps.push(skip("serena", "serena is absent — scripts/setup-env.mjs owns installs"));
+    steps.push(skip("serena", "serena is absent — `runner setup-env` owns installs"));
   } else if (!state.uv.present) {
     steps.push(skip("serena", `serena ${state.serena.version} has no uv to upgrade through — refresh it through the channel that installed it`));
   } else {
@@ -103,7 +103,7 @@ export function updatePlan(state) {
   }
 
   if (!state.engram.present) {
-    steps.push(skip("engram", "the engram binary is absent — scripts/setup-env.mjs owns installs"));
+    steps.push(skip("engram", "the engram binary is absent — `runner setup-env` owns installs"));
   } else if (state.brew?.present) {
     // The tarball seam would overwrite a brew-managed binary; the tap route
     // (docs/workflow/SETUP.md) is the update channel on a brew machine.
@@ -113,7 +113,7 @@ export function updatePlan(state) {
   }
 
   if (!state.gentleEngram.present) {
-    steps.push(skip("gentle-engram", "the gentle-engram pi package is absent — scripts/setup-env.mjs owns installs"));
+    steps.push(skip("gentle-engram", "the gentle-engram pi package is absent — `runner setup-env` owns installs"));
   } else if (!state.pi.present) {
     steps.push(skip("gentle-engram", `gentle-engram ${state.gentleEngram.version} has no pi CLI to install through — the updater never installs pi (S11)`));
   } else {
@@ -172,8 +172,8 @@ async function main(argv = process.argv.slice(2), options = {}) {
 
   process.stderr.write(
     planOnly
-      ? `UPDATE — plan only, nothing was executed (verify what is installed with: node scripts/setup-env.mjs --check)\n`
-      : `UPDATE — done. Verify with: node scripts/setup-env.mjs --check\n`,
+      ? `UPDATE — plan only, nothing was executed (verify what is installed with: runner setup-env --check)\n`
+      : `UPDATE — done. Verify with: runner setup-env --check\n`,
   );
   return 0;
 }

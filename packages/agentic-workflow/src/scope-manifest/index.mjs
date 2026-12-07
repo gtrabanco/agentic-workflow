@@ -25,7 +25,7 @@
  *   never a second hash implementation (#182 amendment: one CLI family, the
  *   schema package's digest functions).
  * - The classification is a closed vocabulary owned here and imported by every
- *   consumer (`review-receipt.mjs`), never re-stated: the session log
+ *   consumer (`runner review-receipt`), never re-stated: the session log
  *   (`docs/LOGS.md`) and the agent toolstate/memory dirs (`.engram/`, `.pi/`,
  *   `.serena/`). Fail closed: a path matching no named class is affecting.
  * - Diagnostics to stderr, machine report to stdout as JSON, fail closed on

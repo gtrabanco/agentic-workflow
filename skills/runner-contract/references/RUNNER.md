@@ -101,7 +101,7 @@ AGENTIC_WORKFLOW_RUNNER="bun /absolute/path/to/packages/agentic-workflow/bin/age
 - Unset, the closed set decides. The repository's own suite sets it to the
   working tree's bin, which is how the crate is dogfooded before a cut.
 - **This repository's authoring checkout arms the override by default**:
-  `scripts/setup-env.mjs` writes a gitignored `.pi/vehicle.env` naming this
+  `runner setup-env` writes a gitignored `.pi/vehicle.env` naming this
   checkout's bin, and the tool doctor's `dogfooding-vehicle` row reports the state
   (owner: `docs/workflow/SETUP.md` § The vehicle). This file stays the only home
   of the value's shape and of what honours it.
@@ -211,7 +211,7 @@ shell fallback.
 | `test-obligation-tags [--root <dir>] [--sweep] [--json]` | the test-obligation tag gate — every suite declares what it protects and what it proves (issue #596) |
 | `retention-debt [--root <dir>] [--json]` | the retention debt sensor — proved-merged units still carrying the full carrier (issue #651) |
 | `machine-region-retirement [--root <dir>] [--json]` | the machine-region retirement report — which always-loaded `normative-surfaces@1`/`rendered-facts@1` row lost its last live consumer, with the evidence, as a recommendation the owner decides on (feature 808) |
-| `setup-env [--check] [--root <dir>]` | the authoring toolchain check and its consent-gated install (the bootstrap form stays `scripts/setup-env.mjs`: it provisions bun, so it cannot require the CLI) |
+| `setup-env [--check] [--root <dir>]` | the authoring toolchain check and its consent-gated install. It provisions bun, so it is the one command that cannot be launched by bun; its bootstrap form is the launcher at the pin, whose spelling and order this contract owns (§ What a skill cites) and whose route `docs/workflow/SETUP.md` documents — never a `scripts/` forwarder (issue #858 retired that class) |
 | `ceremony <object> <op> [flags...]` | the closed ceremony CLI — `workspace`, `docs`, `findings`, `ledger`, `unit`, `plan`, `tier`, `passive`, `review`, `acceptance`, `refutation`, `fusion`, `delta`, `progress`, `evidence`, `commit`, `roadmap`, `pr` (see the crate README's ceremony row for the live object set) |
 | `unit-doc`, `roadmap`, `changelog`, `budgets`, `manifest`, `config` (including `config default`, the materialization the console and `init-workspace` run — issue #600), `doc`, `section`, `relay`, `memory`, `log`, `journal`, `resolve-passes`, `verify`, `resources`, `provision` | the typed file services and the other guards (see the crate README) |
 

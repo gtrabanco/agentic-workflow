@@ -50,7 +50,7 @@
  * closed, and `closeout`
  * runs the lane's close-out ladder (the receipt verdict plus the `→ Next:` block,
  * issue #680). It is the
- * same module `scripts/relay-packet.mjs` runs, so a project that carries only
+ * same module `runner relay` runs, so a project that carries only
  * the crate gets the identical block. Read-only: it writes nothing.
  *
  * `charter` (unit 556) is the engineering interview's deterministic half: `state`
@@ -151,9 +151,10 @@
  * (issue #706).
  */
 
+import { fileURLToPath } from "node:url";
 import { readFileSync, existsSync, writeFileSync, renameSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { join, resolve, basename, dirname, relative } from "node:path";
+import { join, resolve, basename, dirname, relative, isAbsolute } from "node:path";
 
 // Import SDK modules
 import { create, setSection, evidence_addRow, progress_logEntry, validate } from "../src/edit/UnitDoc.mjs";
@@ -208,6 +209,13 @@ import { run as runElicitation } from "../src/elicitation/prespec.mjs";
 import { createFeedback, parseFeedbackArgs } from "../src/feedback/index.mjs";
 
 // ── Helpers ──────────────────────────────────────────────────────────────
+
+/** A path as the block should show it: root-relative when it lives inside the
+ *  checkout, absolute otherwise (a manifest re-pointed outside the tree). */
+function displayRel(root, target) {
+  const shown = relative(root, target);
+  return shown === "" || shown.startsWith("..") || isAbsolute(shown) ? target : shown;
+}
 
 function printReceipt(receipt) {
   console.log("");
@@ -303,7 +311,7 @@ function digest(text) {
 }
 
 /** The block marker a gate inventory declares its rows under (owner:
- *  `scripts/prose-gate-inventory.mjs`, which parses the same block). */
+ *  `runner prose-gate-inventory`, which parses the same block). */
 const INVENTORY_MARKER = "prose-gate-inventory@1";
 /**
  * Every real file and directory under `root`, as root-relative paths — the
@@ -340,7 +348,7 @@ function collectTree(root) {
 /**
  * The `gate-id`s a gate inventory declares. Rows are `id | statement | …`
  * lines inside the `prose-gate-inventory@1` fence — the shape
- * `scripts/prose-gate-inventory.mjs` owns — and a project spelling the same
+ * `runner prose-gate-inventory` owns — and a project spelling the same
  * rows as a markdown table (`| id | … |`) resolves the same way. The header
  * cell, the `#` directives and every other table contribute nothing.
  */
@@ -376,7 +384,9 @@ function inventoryGateIds(text) {
  * publishes. Four sources, read fresh from the tree, never hard-coded here:
  *   1. the gate inventory's `gate-id` column (docs/workflow/GATE_INVENTORY.md,
  *      the `INVENTORY_MARKER` block — every gate the workflow runs);
- *   2. audit-pr's `GATE_NAMES` (scripts/audit-pr-gate.mjs, the receipt gates);
+ *   2. audit-pr's `GATE_NAMES` (the crate's `src/audit-pr-gate/index.mjs`, the
+ *      receipt gates — the crate publishes them, so the answer never depends on
+ *      the judged project shipping a copy);
  *   3. existing skills (a doc may cite a skill's gate colloquially);
  *   4. existing script stems (scripts/<name>.mjs / <name>.test.mjs).
  * A repo carrying none of a source simply contributes nothing; in a target
@@ -390,7 +400,11 @@ function publishedGates(root) {
     }
   } catch {}
   try {
-    const block = readFileSync(join(root, "scripts", "audit-pr-gate.mjs"), "utf8").match(
+    // The crate's own module, read as committed source: `GATE_NAMES` is what the
+    // package publishes, so a project that carries no `scripts/` tree still
+    // resolves the receipt gates (issue #858 — this used to read the project's
+    // retired forwarder, and answered nothing anywhere else).
+    const block = readFileSync(fileURLToPath(new URL("../src/audit-pr-gate/index.mjs", import.meta.url)), "utf8").match(
       /export const GATE_NAMES = Object\.freeze\(\[([^\]]*)\]/su,
     );
     if (block) for (const m of block[1].matchAll(/"([^"]+)"/gu)) names.add(m[1]);
@@ -821,7 +835,19 @@ switch (command) {
 
   // ── relay — the lane's offline half of pi-web's packet contract ──────
   case "relay": {
-    const rootDir = resolve(process.cwd());
+    // The workspace and the two manifests are re-pointable, because a packet
+    // validator has to run over a throwaway copy instead of the tracked tree
+    // (the retired `scripts/` forwarder's documented escape hatch, moved here
+    // with the command — issue #858). `--repo` still wins over the environment.
+    const rootDir = process.env.RELAY_PACKET_REPO ? resolve(process.env.RELAY_PACKET_REPO) : resolve(process.cwd());
+    const DEFAULT_CATALOG = fileURLToPath(new URL("../src/runner/catalog.json", import.meta.url));
+    const DEFAULT_BUDGETS = join(rootDir, "docs", "workflow", "SKILL_CONTEXT_BUDGETS.json");
+    const catalogPath = process.env.RELAY_PACKET_CATALOG ? resolve(process.env.RELAY_PACKET_CATALOG) : DEFAULT_CATALOG;
+    const budgetsPath = process.env.RELAY_PACKET_BUDGETS ? resolve(process.env.RELAY_PACKET_BUDGETS) : DEFAULT_BUDGETS;
+    // A re-pointed manifest is named by where it actually is; the shipped
+    // defaults keep the published labels, so a default run prints the same block
+    // it always printed.
+    const labelFor = (envValue, path_, fallback) => (envValue ? displayRel(process.cwd(), path_) : fallback);
     let argv;
     try {
       argv = parseRelayArgs(restArgs, { defaultWorkspace: rootDir });
@@ -853,10 +879,10 @@ switch (command) {
         // The catalog ships with the runner (feature 91): a project that installed
         // the package has no `scripts/` tree, and the tiers the relay names are the
         // ones this bin reads.
-        catalogPath: new URL("../src/runner/catalog.json", import.meta.url),
-        catalogLabel: "packages/agentic-workflow/src/runner/catalog.json",
-        budgetsPath: join(rootDir, "docs", "workflow", "SKILL_CONTEXT_BUDGETS.json"),
-        budgetsLabel: "docs/workflow/SKILL_CONTEXT_BUDGETS.json",
+        catalogPath,
+        catalogLabel: labelFor(process.env.RELAY_PACKET_CATALOG, catalogPath, "packages/agentic-workflow/src/runner/catalog.json"),
+        budgetsPath,
+        budgetsLabel: labelFor(process.env.RELAY_PACKET_BUDGETS, budgetsPath, "docs/workflow/SKILL_CONTEXT_BUDGETS.json"),
       });
     } catch (e) {
       if (!(e instanceof RelayUsageError)) throw e;

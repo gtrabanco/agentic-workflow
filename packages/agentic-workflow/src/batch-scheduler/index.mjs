@@ -751,7 +751,7 @@ function resolveSurfaces(root, issue, unitDir, vocabulary) {
 
 /**
  * The surfaces a unit doc declares: its `## Surfaces` section, else the union of
- * its `## Tasks` `Relevant files:` cells (the grammar `scripts/relevant-files.mjs`
+ * its `## Tasks` `Relevant files:` cells (the grammar `runner relevant-files`
  * reads, never a second parser). An absent or unreadable doc declares nothing.
  *
  * @returns {Set<string>|null} null when the doc cannot be read at all
@@ -1838,7 +1838,7 @@ function usage() {
   process.stderr.write(
     "usage: agentic-workflow batch-scheduler [--root <dir>] [--issues-file <json>] [--state <path> | --no-state]\n"
       + "                           [--remote <url>] [--mark-launched <n>] [--json-only]\n"
-      + "       batch-scheduler.mjs --infer-surfaces <n> [--issues-file <json> | --remote <url>]\n",
+      + "       agentic-workflow batch-scheduler --infer-surfaces <n> [--issues-file <json> | --remote <url>]\n",
   );
 }
 

@@ -35,7 +35,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 
 import { installedVersion, pypiLatest, npmLatest } from "./pin-watch.mjs";
-import { readPiPackageVersion, platformGuard } from "./setup-env.mjs";
+import { readPiPackageVersion, platformGuard } from "../packages/agentic-workflow/src/setup-env/index.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 

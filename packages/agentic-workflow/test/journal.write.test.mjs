@@ -39,7 +39,7 @@ import { tempRoot } from "../../../scripts/temp-root.mjs";
 
 const binPath = new URL("../bin/agentic-workflow.mjs", import.meta.url).pathname;
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
-const sessionClose = path.join(repoRoot, "scripts", "session-close.mjs");
+const sessionClose = path.join(repoRoot, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
 
 /** A pinned write-time second: the CLI's `--timestamp` keeps names stable. */
 const PINNED = "2026-11-08T12:30:00Z";
@@ -118,7 +118,7 @@ test("journal write: the block equals the session-close renderer for the same fa
   const repo = newRepo("parity");
   git(repo, "commit", "-q", "--allow-empty", "-m", "second");
   const cells = ["--summary", "Same prose.", "--decisions", "Same choice.", "--next", "Same next."];
-  const writer = spawnSync(process.execPath, [sessionClose, "render", ...cells], {
+  const writer = spawnSync(process.execPath, [sessionClose, "session-close", "render", ...cells], {
     encoding: "utf8",
     cwd: repo,
     env: sandboxGitEnv(),

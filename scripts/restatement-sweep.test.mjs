@@ -29,10 +29,15 @@ import process from "node:process";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { CORPUS_MARKER, FINDING_CODES, corpusRows, sweep } from "./restatement-sweep.mjs";
+import { CORPUS_MARKER, FINDING_CODES, corpusRows, sweep } from "../packages/agentic-workflow/src/restatement-sweep/index.mjs";
+
+/** The crate's entry and the subcommand this suite judges (issue #858): the
+ *  `scripts/` forwarder the suite used to spawn is retired. */
+const CRATE_CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const CRATE_COMMAND = "restatement-sweep";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const SCRIPT = path.join(ROOT, "scripts", "restatement-sweep.mjs");
+const SCRIPT = CRATE_CLI;
 const CORPUS_FILE = "skills/audit-docs/references/RESTATEMENT.md";
 
 /** One throwaway tree per case, cleaned by its own `try/finally`. */
@@ -79,20 +84,16 @@ One PR per unit of work, always against \`main\`. Red-first commits: the suite l
 first, observed failing.
 `;
 
-const run = (args) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: "utf8" });
+const run = (args) => spawnSync(process.execPath, [SCRIPT, CRATE_COMMAND, ...args], { encoding: "utf8" });
 
-test("the caller's root wins over the working directory (issue #553)", () => {
-  // The repository caller forwards this checkout's root. A run from anywhere
-  // else must still sweep the checkout — the sweep's own default capture is the
-  // cwd, so an ignored root silently measures the wrong tree.
-  const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), "restatement-sweep-"));
-  try {
-    const result = spawnSync(process.execPath, [SCRIPT, "--json"], { cwd: elsewhere, encoding: "utf8" });
-    assert.equal(result.status, 0, result.stderr);
-    assert.match(result.stdout, /agentic-workflow|verdict/u, "it answers a receipt for the checkout, not for an empty directory");
-  } finally {
-    fs.rmSync(elsewhere, { recursive: true, force: true });
-  }
+test("the checkout's sweep reads the root the command runs in (issue #553, #858)", () => {
+  // The retired `scripts/` forwarder injected this checkout's root; the runner
+  // sweeps the working directory it is run in (the command documents no
+  // `--root`), so a run in the checkout measures the checkout rather than an
+  // empty directory.
+  const result = spawnSync(process.execPath, [SCRIPT, CRATE_COMMAND, "--json"], { cwd: ROOT, encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /agentic-workflow|verdict/u, "it answers a receipt for the checkout, not for an empty directory");
 });
 
 // ── the frozen-failure corpus ───────────────────────────────────────────────

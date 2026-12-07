@@ -34,7 +34,7 @@ test("#182: an inline `gh pr comment` merge-ready marker is blocked", () => {
     command: 'gh pr comment 182 --body "<!-- audit-pr:merge-ready sha=0123456789abcdef0123456789abcdef01234567 -->"',
   });
   assert.equal(decision.block, true);
-  assert.match(decision.reason, /audit-pr-gate\.mjs comment/);
+  assert.match(decision.reason, /"subcommand": "audit-pr-gate", "args": \["comment"/, "the repair names the runner's own tool call (issue #858)");
 });
 
 test("#182: a `--body-file` receipt invocation is allowed", () => {
@@ -72,12 +72,12 @@ test("#182: a command mentioning the marker but not `gh pr comment` is allowed",
 test("#182: the block reason names the script that proves the receipt landed", () => {
   const review = receiptGuard({ toolName: "bash", command: 'gh pr comment 1 --body "review-change:pass"' });
   assert.equal(review.block, true);
-  assert.ok(review.reason.includes("bun scripts/review-receipt.mjs emit"), `reason must name the replacement: ${review.reason}`);
+  assert.ok(review.reason.includes('"subcommand": "review-receipt", "args": ["emit"'), `reason must name the replacement: ${review.reason}`);
   assert.match(review.reason, /unverifiable/);
 
   const audit = receiptGuard({ toolName: "bash", command: 'gh pr comment 1 --body "audit-pr:merge-ready"' });
   assert.equal(audit.block, true);
-  assert.ok(audit.reason.includes("bun scripts/audit-pr-gate.mjs comment"), `reason must name the replacement: ${audit.reason}`);
+  assert.ok(audit.reason.includes('"subcommand": "audit-pr-gate", "args": ["comment"'), `reason must name the replacement: ${audit.reason}`);
   assert.match(audit.reason, /unverifiable/);
 });
 

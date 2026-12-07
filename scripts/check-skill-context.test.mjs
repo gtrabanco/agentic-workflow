@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/check-skill-context.mjs obligations=contract,boundary,convention
+// test-obligation: protects=packages/agentic-workflow/src/skill-context/index.mjs obligations=contract,boundary,convention
 
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -97,19 +97,19 @@ runFixture(
   /estimate .* >|lines .* > /,
 );
 
-const badArgument = spawnSync(process.execPath, [path.join(repoRoot, "scripts/check-skill-context.mjs"), "--unknown"], { encoding: "utf8" });
+const badArgument = spawnSync(process.execPath, [BIN, "skill-context", "--unknown"], { encoding: "utf8" });
 assert.notEqual(badArgument.status, 0);
 assert.match(`${badArgument.stdout}\n${badArgument.stderr}`, /Unknown argument/);
 
-const missingSkill = spawnSync(process.execPath, [path.join(repoRoot, "scripts/check-skill-context.mjs"), "--skill", "does-not-exist"], { encoding: "utf8" });
+const missingSkill = spawnSync(process.execPath, [BIN, "skill-context", "--skill", "does-not-exist"], { encoding: "utf8" });
 assert.notEqual(missingSkill.status, 0);
 assert.match(`${missingSkill.stdout}\n${missingSkill.stderr}`, /Skill entrypoint was not discovered/);
 
-const manifestOnly = spawnSync(process.execPath, [path.join(repoRoot, "scripts/check-skill-context.mjs"), "--manifest-only"], { encoding: "utf8" });
+const manifestOnly = spawnSync(process.execPath, [BIN, "skill-context", "--manifest-only"], { encoding: "utf8" });
 assert.equal(manifestOnly.status, 0, manifestOnly.stderr);
 assert.match(manifestOnly.stdout, /PASS context manifest/);
 
-const bareSkill = spawnSync(process.execPath, [path.join(repoRoot, "scripts/check-skill-context.mjs"), "--skill"], { encoding: "utf8" });
+const bareSkill = spawnSync(process.execPath, [BIN, "skill-context", "--skill"], { encoding: "utf8" });
 assert.notEqual(bareSkill.status, 0);
 assert.match(`${bareSkill.stdout}\n${bareSkill.stderr}`, /--skill requires a name/);
 
@@ -117,35 +117,35 @@ assert.match(`${bareSkill.stdout}\n${bareSkill.stderr}`, /--skill requires a nam
 
 const manifestPath = path.join(repoRoot, "docs/workflow/SKILL_CONTEXT_BUDGETS.json");
 
-const unknownRoute = spawnSync(process.execPath, [path.join(repoRoot, "scripts/check-skill-context.mjs"), "--routes", "--route", "does-not-exist"], { encoding: "utf8" });
+const unknownRoute = spawnSync(process.execPath, [BIN, "skill-context", "--routes", "--route", "does-not-exist"], { encoding: "utf8" });
 assert.notEqual(unknownRoute.status, 0);
 assert.match(`${unknownRoute.stdout}\n${unknownRoute.stderr}`, /Route not declared/);
 
-const routeJson = spawnSync(process.execPath, [path.join(repoRoot, "scripts/check-skill-context.mjs"), "--routes", "--json"], { encoding: "utf8" });
+const routeJson = spawnSync(process.execPath, [BIN, "skill-context", "--routes", "--json"], { encoding: "utf8" });
 assert.equal(routeJson.status, 0, routeJson.stderr);
 const parsed = JSON.parse(routeJson.stdout);
 assert(Array.isArray(parsed.routes), "JSON output should have routes array");
 assert(parsed.routes.length > 0, "JSON output should have at least one route");
 
-const routeTable = spawnSync(process.execPath, [path.join(repoRoot, "scripts/check-skill-context.mjs"), "--routes"], { encoding: "utf8" });
+const routeTable = spawnSync(process.execPath, [BIN, "skill-context", "--routes"], { encoding: "utf8" });
 assert.equal(routeTable.status, 0, routeTable.stderr);
 assert.match(routeTable.stdout, /PASS route budgets/);
 
-const filteredRoute = spawnSync(process.execPath, [path.join(repoRoot, "scripts/check-skill-context.mjs"), "--routes", "--route", "execute-phase:feature"], { encoding: "utf8" });
+const filteredRoute = spawnSync(process.execPath, [BIN, "skill-context", "--routes", "--route", "execute-phase:feature"], { encoding: "utf8" });
 assert.equal(filteredRoute.status, 0, filteredRoute.stderr);
 assert.match(filteredRoute.stdout, /execute-phase:feature/);
 assert(!filteredRoute.stdout.includes("execute-phase:fix"), "filtered route should not include other routes");
 
-const bareRoute = spawnSync(process.execPath, [path.join(repoRoot, "scripts/check-skill-context.mjs"), "--route"], { encoding: "utf8" });
+const bareRoute = spawnSync(process.execPath, [BIN, "skill-context", "--route"], { encoding: "utf8" });
 assert.notEqual(bareRoute.status, 0);
 assert.match(`${bareRoute.stdout}\n${bareRoute.stderr}`, /--route requires a name/);
 
-const routesBudgets = spawnSync(process.execPath, [path.join(repoRoot, "scripts/check-skill-context.mjs"), "--routes", "--budgets"], { encoding: "utf8" });
+const routesBudgets = spawnSync(process.execPath, [BIN, "skill-context", "--routes", "--budgets"], { encoding: "utf8" });
 assert.equal(routesBudgets.status, 0, routesBudgets.stderr);
 assert.match(routesBudgets.stdout, /PASS route budgets/);
 assert.match(routesBudgets.stdout, /PASS context budgets/);
 
-const bareBudgets = spawnSync(process.execPath, [path.join(repoRoot, "scripts/check-skill-context.mjs"), "--budgets"], { encoding: "utf8" });
+const bareBudgets = spawnSync(process.execPath, [BIN, "skill-context", "--budgets"], { encoding: "utf8" });
 assert.equal(bareBudgets.status, 0, bareBudgets.stderr);
 assert.match(bareBudgets.stdout, /PASS context budgets/);
 
@@ -254,7 +254,7 @@ runFixtureRoute(
 {
   // The shipped manifest must satisfy its own declared policy: this is the exact
   // state RS12 reported (a 10 % policy with routes sitting at 0.08 % headroom).
-  const shippedHeadroom = spawnSync(process.execPath, [path.join(repoRoot, "scripts/check-skill-context.mjs"), "--routes"], { encoding: "utf8" });
+  const shippedHeadroom = spawnSync(process.execPath, [BIN, "skill-context", "--routes"], { encoding: "utf8" });
   assert.equal(shippedHeadroom.status, 0, `shipped routes must honour their own headroom policy:\n${shippedHeadroom.stdout}\n${shippedHeadroom.stderr}`);
   const policy = JSON.parse(fs.readFileSync(manifestPath, "utf8")).policy;
   assert.equal(policy.name, "relative-headroom", "the budgets manifest must keep declaring its headroom policy");
@@ -413,7 +413,7 @@ runFixtureRoute(
     for (const name of refs) assert(fs.existsSync(path.join(executeRefsDir, name)), `missing referenced file: ${name}`);
   }
   for (const mode of ["feature", "small", "fix", "legacy", "final-pr", "descope", "finding"]) {
-    const res = spawnSync(process.execPath, [path.join(repoRoot, "scripts/check-skill-context.mjs"), "--routes", "--route", `execute-phase:${mode}`], { encoding: "utf8" });
+    const res = spawnSync(process.execPath, [BIN, "skill-context", "--routes", "--route", `execute-phase:${mode}`], { encoding: "utf8" });
     assert.equal(res.status, 0, `execute-phase:${mode} must still PASS: ${res.stderr}`);
     assert.ok(res.stdout.includes(`execute-phase:${mode}`), `execute-phase:${mode} must appear in its own route output`);
   }
@@ -558,7 +558,7 @@ function blockEndIndex(source, startIdx, openCh, closeCh) {
 // fixture guards below still run, instead of aborting the file (`0 pass`,
 // one error, nothing after it executed) — issue #452's correction batch (F8).
 test("the guide layer is inside every declared ceiling (issue #332)", () => {
-  const documentsHead = spawnSync(process.execPath, [path.join(repoRoot, "scripts/check-skill-context.mjs"), "--documents", "--json"], { encoding: "utf8" });
+  const documentsHead = spawnSync(process.execPath, [BIN, "skill-context", "--documents", "--json"], { encoding: "utf8" });
   assert.equal(documentsHead.status, 0, documentsHead.stderr);
   const documentsReport = JSON.parse(documentsHead.stdout);
   assert.equal(documentsReport.ok, true, "the head is inside every declared guide-layer ceiling");

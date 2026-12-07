@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/dependency-advisory-pass.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/dependency-advisory-pass/index.mjs obligations=contract,failure-path
 
 /**
  * dependency-advisory-pass.test.mjs — the pass's contract (issue #365 S5–S9).
@@ -32,7 +32,7 @@ import {
   projectSeverity,
   renderReport,
   run,
-} from "./dependency-advisory-pass.mjs";
+} from "../packages/agentic-workflow/src/dependency-advisory-pass/index.mjs";
 import { semverGt } from "./version-parity-gate.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -463,8 +463,8 @@ test("the local gate runs the pass in the degraded-not-failed step", () => {
 
   const gate = fs.readFileSync(path.join(ROOT, "scripts/local-gate.mjs"), "utf8");
   const step = gate.slice(gate.indexOf(`id: "dependency-advisories"`));
-  const block = step.slice(0, step.indexOf("},"));
-  assert.match(block, /agentic-workflow\.mjs", "dependency-advisory-pass"/u, "the registry step carries the advisory pass");
+  const block = step.slice(0, step.indexOf("\n  },"));
+  assert.match(block, /runner: \{ command: "dependency-advisory-pass"/u, "the registry step carries the advisory pass through the runner (issue #858)");
   assert.match(block, /report-only/iu, "the step says the pass cannot fail the gate");
   assert.match(block, /never fails/iu, "the degraded-not-failed contract is stated in the step");
   assert.match(block, /network: true/u, "the pass is the online half, so the pre-push subset skips it");

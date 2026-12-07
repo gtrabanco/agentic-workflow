@@ -1,7 +1,7 @@
-// test-obligation: protects=scripts/setup-env.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/setup-env/index.mjs obligations=contract,failure-path
 
 /**
- * setup-env.test.mjs — the offline suite for scripts/setup-env.mjs (issue #331,
+ * setup-env.test.mjs — the offline suite for the crate's `setup-env` command (issue #331,
  * unit fix/331-authoring-setup).
  *
  * One test per requested rule (S2, S6, S7) plus the `.engram/` byte-identity
@@ -16,6 +16,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { after, before, describe, it } from "node:test";
 
 import {
@@ -40,7 +41,12 @@ import {
   vehicleCommand,
   vehicleEnvFile,
   readVehicleCommand,
-} from "./setup-env.mjs";
+} from "../packages/agentic-workflow/src/setup-env/index.mjs";
+
+/** The crate's entry and the subcommand this suite judges (issue #858): the
+ *  `scripts/` forwarder the suite used to spawn is retired. */
+const CRATE_CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const CRATE_COMMAND = "setup-env";
 
 const REPO_ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 
@@ -408,7 +414,7 @@ describe("the .engram/ protection (AC3) — guarded by a test, not prose", () =>
         .join("\n");
     };
     const before = hashDir(path.join(REPO_ROOT, ".engram"));
-    const run = spawnSync(process.execPath, [path.join(REPO_ROOT, "scripts", "setup-env.mjs"), "--check"], {
+    const run = spawnSync(process.execPath, [CRATE_CLI, CRATE_COMMAND, "--check"], {
       cwd: REPO_ROOT,
       encoding: "utf8",
       timeout: 120_000,
@@ -488,8 +494,8 @@ describe("docs/workflow/SETUP.md covers every automated step (S1, AC6)", () => {
       ["brew engram tap", "brew install gentleman-programming/tap/engram"],
       ["pi gentle-engram install", "pi install npm:gentle-engram@latest"],
       ["release tarball layout", "engram_<version>_<os>_<arch>.tar.gz"],
-      ["setup usage", "node scripts/setup-env.mjs"],
-      ["check usage", "node scripts/setup-env.mjs --check"],
+      ["setup usage", "runner setup-env"],
+      ["check usage", "runner setup-env --check"],
       ["update-tools dry-run", "node scripts/update-tools.mjs --dry-run"],
     ]) {
       assert.ok(text.includes(needle), `SETUP.md must name the ${name} (${needle})`);
@@ -935,7 +941,7 @@ describe("the serena local override (S10, AC14)", () => {
   });
 
   it("the --doctor carrier prints the crate's doctor@1 envelope (issue #537 S7)", () => {
-    const result = spawnSync(process.execPath, [path.join(REPO_ROOT, "scripts", "setup-env.mjs"), "--doctor", "--json"], {
+    const result = spawnSync(process.execPath, [CRATE_CLI, CRATE_COMMAND, "--doctor", "--json"], {
       cwd: REPO_ROOT,
       encoding: "utf8",
       timeout: 90_000,
@@ -948,7 +954,7 @@ describe("the serena local override (S10, AC14)", () => {
   });
 
   it("--check and --doctor are different readings and never combine", () => {
-    const result = spawnSync(process.execPath, [path.join(REPO_ROOT, "scripts", "setup-env.mjs"), "--check", "--doctor"], {
+    const result = spawnSync(process.execPath, [CRATE_CLI, CRATE_COMMAND, "--check", "--doctor"], {
       cwd: REPO_ROOT,
       encoding: "utf8",
     });

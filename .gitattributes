@@ -6,12 +6,12 @@
 # projection by itself, and the local gate's `docs-generated-projection` step
 # refuses a projection that no longer matches its sources.
 #
-# Arm the driver once per checkout (optional): bun scripts/docs-generated-merge.mjs --install
+# Arm the driver once per checkout (optional): runner docs-generated-merge --install
 docs/generated/** merge=docs-generated
 
 # Shared-document classes (issue #498): the collision-safe merge layer over the
 # documents several concurrent sessions and PRs write. Arm once per checkout
-# (optional, same per-checkout git limitation): bun scripts/shared-doc-merge.mjs --install
+# (optional, same per-checkout git limitation): runner shared-merge --install
 # An unarmed clone degrades to git's textual merge — verified behavior — and
 # the armed drivers add the semantic layer (row union by key; a same-row status
 # flip or a differing ceiling leaf surfaces as a real conflict; frozen facts in

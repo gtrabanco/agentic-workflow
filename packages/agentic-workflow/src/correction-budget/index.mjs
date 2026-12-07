@@ -132,7 +132,7 @@ function block(budget, measured) {
 
 const USAGE =
   "usage: agentic-workflow correction-budget --unit <unit-dir> [--rounds-spent <n>] [--repo <dir>] [--json]\n" +
-  "       correction-budget.mjs --measure [--repo <dir>] [--json]";
+  "       agentic-workflow correction-budget --measure [--repo <dir>] [--json]";
 
 function parseArgs(argv) {
   const opts = { unit: null, measure: false, roundsSpent: 0, repo: null, json: false };

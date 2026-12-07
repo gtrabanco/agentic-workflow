@@ -41,7 +41,7 @@
  * blip).
  *
  * Usage:
- *   node scripts/dependency-advisory-pass.mjs [--root <dir>] [--json]
+ *   runner dependency-advisory-pass [--root <dir>] [--json]
  */
 
 import fs from "node:fs";

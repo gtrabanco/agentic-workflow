@@ -64,9 +64,11 @@
  * Usage:
  *   agentic-workflow setup-env [--check | --doctor [--json]]
  *
- * This repository also ships the bootstrap form as `scripts/setup-env.mjs`: it
- * provisions bun, so it is the one command that cannot require the CLI to exist
- * (decision D13 — `docs/workflow/SETUP.md` owns that route).
+ * The bootstrap form of this command is the launcher at the crate pin
+ * (`npx --yes @gtrabanco/agentic-workflow@<pin> setup-env`): it provisions bun,
+ * so it is the one command that cannot be launched by bun — and this repository
+ * keeps no `scripts/` forwarder for it (issue #858). `docs/workflow/SETUP.md`
+ * owns that route (decision D13).
  */
 
 import { spawnSync } from "node:child_process";
@@ -140,7 +142,7 @@ export const SERENA_PYTHON = "3.13";
  */
 export const SERENA_LOCAL_OVERRIDE = `# Machine-local Serena override — gitignored on every branch.
 #
-# Written by scripts/setup-env.mjs (issue #331, S10). Verified 2026-09-25 and
+# Written by runner setup-env (issue #331, S10). Verified 2026-09-25 and
 # reproduced 2026-10-28: markdown (marksman) crashes on this machine
 # ("Couldn't find a valid ICU package" — libicu missing) and one failing entry
 # disables the WHOLE language-server manager, so a server that cannot start
@@ -170,7 +172,7 @@ export function vehicleCommand({ root = REPO_ROOT, bunPresent = false } = {}) {
 export function vehicleEnvFile(command) {
   return `# Machine-local dogfooding vehicle — gitignored on every branch.
 #
-# Written by scripts/setup-env.mjs (issue #611). It points AGENTIC_WORKFLOW_RUNNER
+# Written by runner setup-env (issue #611). It points AGENTIC_WORKFLOW_RUNNER
 # at this checkout's crate bin, so a session that sources it runs the working tree
 # instead of the installed release (owner: skills/runner-contract/references/RUNNER.md).
 # Source it before launching an agent session: . ${VEHICLE_FILE}

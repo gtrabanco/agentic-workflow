@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/relay-packet.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/relay/Packet.mjs obligations=contract,failure-path
 
 /**
  * relay-packet.test.mjs — the packet checker's suite (red-first, issue #294).
@@ -32,8 +32,13 @@ import { fileURLToPath } from "node:url";
 
 import { RELAY_MODES } from "../packages/agentic-workflow/src/relay/Packet.mjs";
 
+/** The crate's entry and the subcommand this suite judges (issue #858): the
+ *  `scripts/` forwarder the suite used to spawn is retired. */
+const CRATE_CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const CRATE_COMMAND = "relay";
+
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const SCRIPT = path.join(ROOT, "scripts", "relay-packet.mjs");
+const SCRIPT = CRATE_CLI;
 const CORPUS = path.join(ROOT, "scripts", "fixtures", "relay-packet");
 const CATALOG = path.join(ROOT, "packages", "agentic-workflow", "src", "runner", "catalog.json");
 const BUDGETS = path.join(ROOT, "docs", "workflow", "SKILL_CONTEXT_BUDGETS.json");
@@ -61,7 +66,7 @@ const tree = () => {
 
 const run = (args, { root = CORPUS, catalog = CATALOG, budgets = BUDGETS, env = {} } = {}) => spawnSync(
   process.execPath,
-  [SCRIPT, ...args],
+  [SCRIPT, CRATE_COMMAND, ...args],
   {
     encoding: "utf8",
     env: {
@@ -340,7 +345,7 @@ test("tiers: no route configured refuses — the block never falls back to a bar
   const result = run(["tiers", UNIT]);
   assert.equal(result.status, 2);
   assert.equal(result.stdout, "");
-  assert.match(result.stderr, /^RELAY ERROR — /m);
+  assert.match(result.stderr, /^RELAY REFUSAL — /m);
   assert.match(result.stderr, /\$\.commands\.execute-phase/);
 });
 

@@ -1,8 +1,8 @@
-// test-obligation: protects=scripts/relevant-files.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/relevant-files/index.mjs obligations=contract,failure-path
 
 /**
  * relevant-files.test.mjs — issue #269 (remaining P2), the never-authority
- * discipline harness. `scripts/relevant-files.mjs` is the mechanical backstop
+ * discipline harness. `runner relevant-files` is the mechanical backstop
  * of the unit doc's per-phase `Relevant files:` read sets:
  *
  *   - `--phase P<k>` prints that phase's read set (one path per line) — the
@@ -26,7 +26,9 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-const SCRIPT = fileURLToPath(new URL("./relevant-files.mjs", import.meta.url));
+/** The crate's entry and the subcommand this suite judges (issue #858). */
+const SCRIPT = fileURLToPath(new URL("../packages/agentic-workflow/bin/agentic-workflow.mjs", import.meta.url));
+const COMMAND = "relevant-files";
 const REPO_ROOT = fileURLToPath(new URL("..", import.meta.url));
 
 /** One temp root per run; every case dir nests inside it and the suite removes
@@ -49,7 +51,7 @@ function writeUnitDoc(text) {
 }
 
 function run(args) {
-  return spawnSync(process.execPath, [SCRIPT, ...args], {
+  return spawnSync(process.execPath, [SCRIPT, COMMAND, ...args], {
     cwd: REPO_ROOT,
     encoding: "utf8",
   });

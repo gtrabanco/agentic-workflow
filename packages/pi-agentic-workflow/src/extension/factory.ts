@@ -103,6 +103,7 @@ export interface ExtensionDeps<M extends ModelRef = ModelRef> {
     readonly now?: () => number;
     readonly bin?: string;
     readonly run?: import("../log-session-invocation.js").WriterSpawn;
+    readonly crateBin?: string | null;
   };
   /**
    * Issue #443 S5: the seams of the native `/aw-index` command — the runner

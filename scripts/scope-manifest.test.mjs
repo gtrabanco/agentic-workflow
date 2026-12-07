@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/scope-manifest.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/scope-manifest/index.mjs obligations=contract,failure-path
 
 /**
  * fix/286 — the affecting-path scope manifest, black box over the CLI in a
@@ -24,8 +24,13 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 
+/** The crate's entry and the subcommand this suite judges (issue #858): the
+ *  `scripts/` forwarder the suite used to spawn is retired. */
+const CRATE_CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const CRATE_COMMAND = "scope-manifest";
+
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const script = path.join(repoRoot, "scripts", "scope-manifest.mjs");
+const script = CRATE_CLI;
 
 const git = (cwd, ...args) => execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", ...args], { cwd, encoding: "utf8" }).trim();
 const commit = (root, files, message) => {
@@ -56,7 +61,7 @@ function makeRepo(t) {
   return { root, base, foreign, unit };
 }
 
-const run = (root, args) => spawnSync(process.execPath, [script, ...args], {
+const run = (root, args) => spawnSync(process.execPath, [script, CRATE_COMMAND, ...args], {
   cwd: root, encoding: "utf8", timeout: 120000,
 });
 
@@ -209,7 +214,7 @@ test("the ceremony-bookkeeping class is closed and named", async () => {
     "packages/agentic-workflow/src/core.mjs",
     "skills/fold-findings/SKILL.md",
     "template/docs/features/_TEMPLATE/SPEC.md",
-    "scripts/repair-receipt.mjs",
+    "packages/agentic-workflow/src/repair-receipt/index.mjs",
   ]) {
     assert.equal(mod.isCeremonyBookkeeping(pathname), false, `${pathname} is not bookkeeping`);
   }
