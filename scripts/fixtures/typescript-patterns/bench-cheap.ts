@@ -1,4 +1,4 @@
-// The measurement pair's cheap half — P24's "after": a keyed record over a
+// The measurement pair's cheap half — P23's "after": a keyed record over a
 // four-member key set. The suite compares this file's `Instantiations` counter
 // with bench-costly.ts's and asserts the delta (PE-009).
 type Keys = "a" | "b" | "c" | "d";

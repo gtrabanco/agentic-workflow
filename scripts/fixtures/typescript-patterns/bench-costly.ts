@@ -1,4 +1,4 @@
-// The measurement pair's costly half — P24's "before": a two-hundred-member key
+// The measurement pair's costly half — P23's "before": a two-hundred-member key
 // union, each member fed through a distributive conditional and an eight-level
 // recursive wrap. The suite compares its `Instantiations` counter with
 // bench-cheap.ts's and asserts the delta (PE-009).

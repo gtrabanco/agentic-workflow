@@ -1,4 +1,4 @@
-// P22 before — the recursion shape that actually raises TS2589. The suite
+// P21 before — the recursion shape that actually raises TS2589. The suite
 // compiles this file expecting that code, because a self-referential interface
 // indexed deeply does NOT raise it (PE-008) and a rule that names the wrong
 // trigger is a false gate.
