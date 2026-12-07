@@ -1,0 +1,319 @@
+#!/usr/bin/env node
+// test-obligation: protects=skills/typescript-patterns,scripts/fixtures/typescript-patterns obligations=contract,failure-path,boundary,convention
+
+/**
+ * typescript-patterns.test.mjs — the contract behind `skills/typescript-patterns`
+ * (issue #871 S1-S17).
+ *
+ * The skill documents TypeScript patterns, and a documentation surface nobody
+ * checks drifts from the compiler it describes. Two things make this suite the
+ * owner instead of prose:
+ *
+ *   corpus      every documented pattern id (`P<n>`) carries a compiled block in
+ *               `scripts/fixtures/typescript-patterns/patterns.ts`, and the two
+ *               id sets are compared in both directions — a pattern with no
+ *               fixture is a claim, a fixture with no pattern is dead weight
+ *   refusal     the anti-pattern rules are proven by a *failing* compile with the
+ *               exact diagnostic code, so a compiler that stops refusing the
+ *               pattern reds here instead of going quiet
+ *
+ * The measurement case runs the pinned `tsc --extendedDiagnostics` over a
+ * cheap/costly fixture pair and asserts the deterministic `Instantiations`
+ * counter, never a wall-clock time (PE-009): the counters repeat byte for byte,
+ * the times do not.
+ *
+ * Every compiler invocation passes `--ignoreConfig` because TypeScript 7 refuses
+ * file arguments beside a `tsconfig.json` (`TS5112`, PE-010).
+ */
+
+import test from "node:test";
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
+const SKILL = path.join(ROOT, "skills/typescript-patterns/SKILL.md");
+const REFERENCES = path.join(ROOT, "skills/typescript-patterns/references");
+const FIXTURES = path.join(ROOT, "scripts/fixtures/typescript-patterns");
+/** The three packages whose sources the erasability rules cover. */
+const PACKAGES = ["agentic-workflow-schema", "pi-agentic-workflow", "pi-nan-agentic-workflow"];
+/** The flags the mechanical half of S3 rests on (PE-002, PE-003). */
+const ERASABILITY_FLAGS = ["erasableSyntaxOnly", "verbatimModuleSyntax"];
+/** One free set for every invocation: ESM syntax, the disposable lib `using` needs. */
+const COMMON_FLAGS = [
+  "--ignoreConfig",
+  "--noEmit",
+  "--strict",
+  "--target", "es2022",
+  "--module", "esnext",
+  "--moduleResolution", "bundler",
+  "--lib", "es2022,esnext.disposable",
+];
+/** The closed set of `state` tokens an anti-pattern row may carry. */
+const STATE_TOKENS = ["tsc:erasableSyntaxOnly", "tsc:verbatimModuleSyntax", "suite:recursion", "suite:as-any-budget"];
+
+function read(...parts) {
+  return fs.readFileSync(path.join(...parts), "utf8");
+}
+
+/** The first installed pinned compiler; the build resolves it the same way. */
+function tscBinary() {
+  for (const pkg of PACKAGES) {
+    const candidate = path.join(ROOT, "packages", pkg, "node_modules/.bin/tsc");
+    if (fs.existsSync(candidate)) return candidate;
+  }
+  return null;
+}
+
+/** One compiler run over a fixture, as `{ status, output }`. */
+function compile(fixture, extraFlags = []) {
+  const bin = tscBinary();
+  assert.ok(bin !== null, `no pinned tsc under packages/*/node_modules/.bin — run \`bun install\` first`);
+  const result = spawnSync(bin, [...COMMON_FLAGS, ...extraFlags, path.join(FIXTURES, fixture)], {
+    encoding: "utf8",
+    cwd: ROOT,
+  });
+  return { status: result.status, output: `${result.stdout ?? ""}${result.stderr ?? ""}` };
+}
+
+/** The `--extendedDiagnostics` counters of one fixture, as numbers. */
+function diagnostics(fixture) {
+  const { output } = compile(fixture, ["--extendedDiagnostics"]);
+  const counter = (name) => {
+    const match = new RegExp(`^${name}:\\s+(\\d+)$`, "m").exec(output);
+    assert.ok(match !== null, `the compiler printed no \`${name}\` counter:\n${output}`);
+    return Number(match[1]);
+  };
+  return { types: counter("Types"), instantiations: counter("Instantiations") };
+}
+
+/** The `P<n>` ids declared as `### P<n> — <slug>` headings across the references. */
+function declaredPatternIds() {
+  const ids = new Map();
+  for (const name of fs.readdirSync(REFERENCES).sort()) {
+    if (!name.endsWith(".md")) continue;
+    for (const match of read(REFERENCES, name).matchAll(/^### P(\d+) — (.+)$/gm)) {
+      const id = Number(match[1]);
+      assert.ok(!ids.has(id), `pattern P${id} is declared twice (${ids.get(id)} and ${name})`);
+      ids.set(id, { file: name, slug: match[2].trim() });
+    }
+  }
+  return ids;
+}
+
+/** The `P<n>` ids the fixture corpus covers, from its `// P<n> …` block markers. */
+function fixturePatternIds() {
+  const ids = new Set();
+  for (const match of read(FIXTURES, "patterns.ts").matchAll(/^\/\/ P(\d+) /gm)) ids.add(Number(match[1]));
+  return ids;
+}
+
+/** One row of a declared `|<id> | …` block, keyed by its column names. */
+function parseBlock(text, marker) {
+  const at = text.indexOf(marker);
+  assert.ok(at >= 0, `the \`${marker}\` block is absent`);
+  const lines = text.slice(at).split("\n");
+  const header = lines.find((line) => /^[a-z-]+ \| /u.test(line));
+  assert.ok(header !== undefined, `the \`${marker}\` block has no column header`);
+  const columns = header.split("|").map((cell) => cell.trim());
+  const rows = [];
+  for (const line of lines.slice(lines.indexOf(header) + 1)) {
+    if (line.trim() === "") {
+      if (rows.length > 0) break;
+      continue;
+    }
+    if (line.startsWith("```")) break;
+    if (line.startsWith(marker)) break;
+    const cells = line.split("|").map((cell) => cell.trim());
+    rows.push(Object.fromEntries(columns.map((column, index) => [column, cells[index] ?? ""])));
+  }
+  return { columns, rows };
+}
+
+test("catalogue carries at least 20 numbered patterns", () => {
+  const ids = declaredPatternIds();
+  assert.ok(ids.size >= 20, `only ${ids.size} pattern ids are declared; S2 requires at least 20`);
+  const numbers = [...ids.keys()].sort((a, b) => a - b);
+  assert.deepEqual(
+    numbers,
+    Array.from({ length: numbers.length }, (_, index) => index + 1),
+    `pattern ids must run P1..P${numbers.length} without a gap`,
+  );
+  // The skill's index must name every pattern, so the catalogue is reachable from
+  // the entry point a session reads first.
+  const index = read(SKILL);
+  for (const id of numbers) assert.match(index, new RegExp(`\\bP${id}\\b`, "u"), `SKILL.md's index omits P${id}`);
+});
+
+test("the catalogue and its fixture corpus name the same pattern ids", () => {
+  const declared = [...declaredPatternIds().keys()].sort((a, b) => a - b);
+  const covered = [...fixturePatternIds()].sort((a, b) => a - b);
+  assert.deepEqual(covered, declared, "every documented pattern needs a compiled fixture block, and every fixture block needs a documented pattern");
+});
+
+test("the fixture corpus compiles clean on the pinned compiler", () => {
+  const { status, output } = compile("patterns.ts", ["--noUnusedLocals"]);
+  assert.equal(status, 0, `every documented pattern must compile on the pinned compiler:\n${output}`);
+});
+
+test("the modern-TypeScript reference covers the four named features", () => {
+  const text = read(REFERENCES, "MODERN_TS.md");
+  const features = [
+    ["P14", /satisfies/u, "TS 4.9"],
+    ["P15", /as const satisfies/u, "TS 4.9"],
+    ["P16", /const type parameter/iu, "TS 5.0"],
+    ["P17", /inferred type predicate/iu, "TS 5.5"],
+    ["P18", /`using`|using declarations?/u, "TS 5.2"],
+    ["P19", /import type/u, "TS 4.5"],
+  ];
+  for (const [id, name, floor] of features) {
+    assert.match(text, new RegExp(`^### ${id} `, "mu"), `${id} is missing from MODERN_TS.md`);
+    assert.match(text, name, `${id} does not name its feature`);
+    const section = text.slice(text.search(new RegExp(`^### ${id} `, "mu")));
+    const next = section.slice(1).search(/^### /mu);
+    const body = next < 0 ? section : section.slice(0, next + 1);
+    assert.match(body, /^Version floor: TS \d+\.\d+$/mu, `${id} carries no version floor line`);
+    assert.ok(body.includes(floor), `${id}'s version floor must state ${floor}`);
+  }
+  // AC17: one skill with sections — no second skill directory carries the catalogue.
+  const siblings = fs.readdirSync(path.join(ROOT, "skills")).filter((name) => /typescript/iu.test(name));
+  assert.deepEqual(siblings, ["typescript-patterns"], "the catalogue ships as one skill, never split across siblings");
+});
+
+test("the type-level versus runtime ladder states both branches", () => {
+  const text = read(SKILL);
+  const { columns, rows } = parseBlock(text, "typing-ladder@1");
+  assert.deepEqual(columns, ["branch", "rule", "why"], "the ladder declares branch | rule | why");
+  for (const branch of ["compile-time", "runtime", "hybrid"]) {
+    const row = rows.find((candidate) => candidate.branch === branch);
+    assert.ok(row !== undefined, `the ladder has no \`${branch}\` row`);
+    assert.ok(row.rule.length > 0 && row.why.length > 0, `the \`${branch}\` row states a rule and a reason`);
+  }
+  assert.match(rows.find((row) => row.branch === "hybrid").rule, /external boundary/u, "the hybrid row must place validation at the external boundary");
+});
+
+test("the migration guide covers the three named migrations", () => {
+  const text = read(REFERENCES, "ANTI_PATTERNS.md");
+  for (const [id, name] of [["M1", /enum/iu], ["M2", /assertion/iu], ["M3", /recursion/iu]]) {
+    assert.match(text, new RegExp(`^### ${id} — `, "mu"), `the migration guide is missing ${id}`);
+    const section = text.slice(text.search(new RegExp(`^### ${id} — `, "mu")));
+    const next = section.slice(1).search(/^### /mu);
+    const body = next < 0 ? section : section.slice(0, next + 1);
+    assert.match(body, name, `${id} does not name its migration`);
+    assert.match(body, /^Before:$/mu, `${id} carries no \`Before:\` block`);
+    assert.match(body, /^After:$/mu, `${id} carries no \`After:\` block`);
+  }
+});
+
+test("the integration plan names the three surfaces", () => {
+  const { columns, rows } = parseBlock(read(SKILL), "integration-plan@1");
+  assert.deepEqual(columns, ["surface", "wiring this unit delivers", "state"], "the plan declares surface | wiring this unit delivers | state");
+  const wanted = ["skills/execute-phase/references/", "skills/review-code/SKILL.md", "skills/skill-lint/SKILL.md", "skills/unit-lane/", "scripts/typescript-patterns.test.mjs"];
+  for (const surface of wanted) {
+    assert.ok(rows.some((row) => row.surface.includes(surface)), `the integration plan omits \`${surface}\``);
+  }
+  for (const row of rows) {
+    assert.match(row.state, /^(applied|documented)$/u, `${row.surface} carries the state \`${row.state}\`, which is neither applied nor documented`);
+    if (row.state === "documented") assert.ok(row.surface.length > 0 && row["wiring this unit delivers"].length > 0, `${row.surface} is documented with no stated wiring`);
+  }
+  // D1/D2: a shipped (discoverable) skill never gains the language, so nothing is applied there.
+  for (const row of rows.filter((candidate) => candidate.surface.startsWith("skills/"))) {
+    assert.equal(row.state, "documented", `${row.surface} is a shipped surface: the extension stays documented, never applied (D2)`);
+  }
+});
+
+test("every TypeScript package declares the erasability flags", () => {
+  for (const pkg of PACKAGES) {
+    const config = JSON.parse(read(path.join(ROOT, "packages", pkg, "tsconfig.json")));
+    for (const flag of ERASABILITY_FLAGS) {
+      assert.equal(
+        config.compilerOptions[flag],
+        true,
+        `packages/${pkg}/tsconfig.json must declare \`${flag}: true\` — it is the mechanical half of S3`,
+      );
+    }
+  }
+});
+
+test("every anti-pattern row resolves to a detector", () => {
+  const { columns, rows } = parseBlock(read(REFERENCES, "ANTI_PATTERNS.md"), "anti-pattern-rules@1");
+  assert.deepEqual(columns, ["id", "pattern", "detection-rule", "severity", "state"], "the rule table declares id | pattern | detection-rule | severity | state");
+  assert.deepEqual(rows.map((row) => row.id), ["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8"], "the eight rules of S14 ship, in order");
+  const ladder = ["BLOCKER", "CRITICAL", "WARNING", "SUGGESTION", "Error", "Warning", "Info"];
+  for (const row of rows) {
+    assert.ok(ladder.includes(row.severity), `${row.id} carries the severity \`${row.severity}\`, which is not on the ladder`);
+    const [kind, ...rest] = row.state.split(":");
+    const detail = rest.join(":");
+    if (kind === "manual") {
+      assert.ok(detail.trim().length > 20, `${row.id} is manual with no stated reason`);
+      continue;
+    }
+    assert.equal(kind, "materialized", `${row.id} carries \`${row.state}\`, which is neither materialized nor manual`);
+    assert.ok(STATE_TOKENS.includes(detail), `${row.id} names \`${detail}\`, which is not a detector this suite can resolve`);
+  }
+  // suite:as-any-budget — the two declared sites are the budget, so growth reds here.
+  const hits = [];
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (entry.name !== "node_modules" && entry.name !== "dist") walk(full);
+      } else if (entry.name.endsWith(".ts")) {
+        read(full).split("\n").forEach((line, index) => {
+          if (/\bas any\b/u.test(line)) hits.push(`${path.relative(ROOT, full)}:${index + 1}`);
+        });
+      }
+    }
+  };
+  walk(path.join(ROOT, "packages"));
+  assert.deepEqual(
+    hits,
+    ["packages/agentic-workflow-schema/src/index.ts:2664", "packages/agentic-workflow-schema/src/index.ts:2903"],
+    "the `as any` budget moved: the reference declares exactly these two sites, so a new one reds here",
+  );
+});
+
+test("the recursion reproducer raises TS2589", () => {
+  const { status, output } = compile("recursion.ts");
+  assert.notEqual(status, 0, "the unbounded-recursion fixture must be refused");
+  assert.match(output, /TS2589/u, `the refusal must be TS2589 (PE-008):\n${output}`);
+});
+
+test("the erasability fixture is refused with TS1294", () => {
+  const { status, output } = compile("anti-patterns.ts", ["--erasableSyntaxOnly", "--verbatimModuleSyntax"]);
+  assert.notEqual(status, 0, "the non-erasable fixture must be refused");
+  const count = (code) => (output.match(new RegExp(code, "gu")) ?? []).length;
+  assert.equal(count("TS1294"), 3, `the enum, the value namespace and the parameter property are three refusals:\n${output}`);
+  assert.equal(count("TS1484"), 1, `the type imported without \`type\` is one refusal:\n${output}`);
+});
+
+test("compile-time impact is measured on the fixture pair", () => {
+  const cheap = diagnostics("bench-cheap.ts");
+  const costly = diagnostics("bench-costly.ts");
+  assert.ok(cheap.instantiations > 0, "the cheap fixture must instantiate something, or the comparison is vacuous");
+  assert.ok(
+    costly.instantiations > cheap.instantiations,
+    `the two-hundred-member union must cost more instantiations than the four-member one (cheap ${cheap.instantiations}, costly ${costly.instantiations})`,
+  );
+  assert.ok(costly.types > cheap.types, `the costly fixture must allocate more types (cheap ${cheap.types}, costly ${costly.types})`);
+  process.stderr.write(`typescript-patterns: measured Instantiations ${cheap.instantiations} (4-member record) → ${costly.instantiations} (200-member union), Types ${cheap.types} → ${costly.types}\n`);
+});
+
+test("the compile-time bottleneck guidance is present", () => {
+  const { columns, rows } = parseBlock(read(REFERENCES, "ANTI_PATTERNS.md"), "compile-time-rules@1");
+  assert.deepEqual(columns, ["id", "rule", "guidance"], "the bottleneck block declares id | rule | guidance");
+  assert.equal(rows.length, 6, "S12 names six rules: three refused and three adopted");
+  for (const row of rows) {
+    assert.match(row.id, /^C[1-6]$/u, `unexpected rule id \`${row.id}\``);
+    assert.ok(row.rule.length > 0 && row.guidance.length > 0, `${row.id} states a rule and its guidance`);
+  }
+});
+
+test("the docs link the two complementary issues", () => {
+  const text = read(SKILL);
+  for (const issue of ["#867", "#870"]) {
+    assert.ok(text.includes(issue), `the skill must link ${issue} as the complementary coverage`);
+  }
+});
