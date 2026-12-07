@@ -21,7 +21,7 @@ written_by: agentic-workflow@5.0.1
 schema: @gtrabanco/agentic-workflow-schema@5.0.1
 format: unit-doc@2
 grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
-created_by: {"tool":"pi-coding-agent","model":{"name":"glm5.3-flash"},"reasoning_effort":"high"}
+created_by: {"tool":"pi-coding-agent","model":{"name":"glm5.3-flash","version":"unknown"},"reasoning_effort":"high"}
 ```
 
 ```text
@@ -229,6 +229,17 @@ lands red-first in its own commit before each implementation (IR4).
 - **Workspace install in this worktree** was missing at lane start
   (`node_modules` absent, schema `dist/` unbuilt); provisioned via the setup check
   during this lane. Does-not-affect: it is solver state, not the product.
+- **`doc.query`/`doc.hybrid` red under this environment's ambient embeddings key**
+  (leg-1 gate run, G3 below): `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_API_KEY` present in
+  the ambient env makes the fixtures' no-provider premise false, so the auto/promises
+  cases answer `unavailable-embeddings-not-indexed` where they pin
+  `unavailable-embeddings-not-configured`. Reproduced at the base rev `7e425372d`
+  in a throwaway worktree — 9 fail, the same cases — so it pre-dates P1 and is not
+  this step's regression. Likely-to-be repair: the fixtures sanitize the two
+  `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` vars (ambient coupling left undelared after
+  the #718/#443 work); routed for a separate fix, never folded into this unit
+  (IR3 cuts the other way too: the phase may not edit suites its change does not
+  judge).
 
 ## Tasks
 
@@ -252,6 +263,7 @@ Draft cut — the plan step re-cuts order and validators after the design answer
   (validator: `bun packages/agentic-workflow/test/runner.extensions.test.mjs` exits 0 —
   collision, consent, malformed, version, receipt byte-identity)
   (Implements: S1, S4)
+  - Relevant files: packages/agentic-workflow/src/runner/registry.mjs, packages/agentic-workflow/src/runner/cli.mjs
 - P3 — the versioned + typed library surface: the crate's `exports` map pins the
   public API at the train version with `types` conditions; declaration files
   compile clean in a scratch TS project and plain JS reads the same shapes
@@ -361,6 +373,22 @@ route | fold \| replan-in-unit \| decision-required \| product owner — … \| 
 - **D1** — 2026-12-07, design step: D1–D5 recorded from the owner's batched ask (form `a19854af`, five of five answered).
 - **D2** — 2026-12-07, AC section frozen: frontmatter `ac-hash` set from `sectionText` (the scaffold reader, convention verified against unit 794) — the coherence check (d) now holds against that hash.
 - **D3** — 2026-12-07, leg 1 (P1): the plan-record repair before execution — phase-lint box 8 blocked P2–P5 (validator spans with no backticked command; `Implements` links not on their own line). Repaired the `## Tasks` bullets mechanically only: backticked the concrete validator suites the sibling-suite convention names (`runner.extensions.test.mjs`, `runner.exports.test.mjs`, `runner.extensions-factory.test.mjs`), kept every word of the validators and no step content changed — the AC section is untouched.
+- **E5** — 2026-12-07, `phase-lint docs/features/859-cli-extension-registry/SPEC.md` · exit 0 · `P1 Phase-lint: PASS (6/6) · fingerprint P1:unit-doc:1:universal-dispatch-seam` · `verdict PASS` (before: exit 1 BLOCKED on P2–P4 box 8 — the D3 bare-record repair released it).
+- **G1** — 2026-12-07, `bun packages/agentic-workflow/bin/path-guard.mjs --unit docs/features/859-cli-extension-registry --phase P1 --base 591948f2309a0f24986ccd4101648ac33b88e85b` · HEAD aa90401e90cd518c335cff2aef989297354dec — the runs happened over an uncommitted record repair; this line cites the commit that landed it · exit 1 → repaired by the missing `path-protection-plan@1` declaration (added, `## Path protection` above) → re-run: exit 0, `PATH-GUARD pass — clean` · `DEGRADED — missing-config: shipped defaults in force` (recorded, not skipped).
+- **E6** — 2026-12-07, `bun test packages/agentic-workflow/test/runner.registry.test.mjs` (at the red commit `80219c211`, IR4) · 5 fail 0 pass — every case named, all on `Cannot find module '…/src/runner/registry.mjs'` — then green at `437a75556` · 5 pass 0 fail.
+- **E7** — 2026-12-07, `runner test-impact --base 80219c211` · exit 0 · `TEST IMPACT — targeted` `tier: rg` · changed 8, executable 6, suites (37), symbols `RUNNER_COMMANDS, composedHelpNames, helpRow, isRunnerCommand, registerHelpEntry, runRunnerCommand`.
+- **E8** — 2026-12-07, the test set run: `bun test packages/agentic-workflow/test/runner.registry.test.mjs packages/agentic-workflow/test/cli.surface.test.mjs packages/agentic-workflow/test/cli.help.test.mjs packages/agentic-workflow/test/runner.dispatch.test.mjs packages/agentic-workflow/test/doctor.cli.test.mjs packages/agentic-workflow/test/quality-metrics.cli.test.mjs` · `67 pass 0 fail` · plus `bun test packages/pi-agentic-workflow/test/runner-subcommands.test.mjs` · `4 pass 0 fail` (the committed leaf's parity is unaffected) · plus `bun test scripts/cli-coverage.test.mjs` · `9 pass 0 fail` after the reader was re-pointed at the table's new home (same assertion).
+- **E9** — 2026-12-07, AC7's derivation receipts, reproduced (S5):
+  - `bun packages/agentic-workflow/bin/agentic-workflow.mjs` run twice → `IDENTICAL` — the usage line is generated and stable; 80 tokens (`sed`/`tr` count); `help --json` → 80 rows — one home, three answers.
+  - `rg -n "usage: bunx @gtrabanco/agentic-workflow@<pin> <unit-doc" packages/` → no match — the bin literal is gone (`bin/agentic-workflow.mjs:707` carries the generator `composedHelpNames().join("|")`).
+  - `rg -l "usage: bunx @gtrabanco/agentic-workflow@<pin> <adversarial-verdict" . --glob '!node_modules'` → `packages/agentic-workflow/README.md` only — the one authored copy, pinned token-for-token against the observed line by `cli.surface.test.mjs` (now reading observed output, a stronger assertion than the source regex it replaced; disclosed here, never a weakening).
+- **G2** — 2026-12-07, P1 close gate · HEAD 91eb26ff4173bb881f92e3067cf6327bda39ee22 (the last pass ran at this head; the two earlier passes cited their own repair states below):
+  - `runner gate-receipt run` · exit 1 first pass — `version-parity-content GATE REJECTION — shipped-content-version` on the changed crate content; repaired by the per-PR changeset `.changeset/859-cli-extension-registry-seam.md` (minor, the crate only) — the gate's own declared alternative; `bun scripts/version-parity-gate.mjs --content` → `VERDICT: PASS`.
+  - second pass: `scripts/cli-coverage.test.mjs` red — the router reader pointed at the moved table; re-pointed to `runner-commands.mjs` (same assertion, Log above) · then `scripts/reading-coverage.test.mjs` red — the unit's own pre-spec file unrowed; genuinely read end-to-end and rowed (`full`) at the gate's naming · then the only remaining red is `doc.query` + `doc.hybrid` (2 of the root suite files): **ambient-environment coupling, recorded above in Known pre-existing issues, reproduced at base** — the local gate stays red on those two suites at every head of this branch's ledger, P1 included. The phase's own validator set (the crate registry + seam suites + the parity suites, E8) is green; the full-gate green over those two suites returns when the environment coupling is repaired elsewhere (its own fix).
+  - `bun scripts/local-gate.mjs` non-root steps all green each pass (`checks: N passed` rising 7 → 10 → 16 → 17 as repairs landed); the receipt writes `.agentic-workflow/gate/gate-receipt.json` per run (gitignored machine state). Final pass HEAD 91eb26ff4173bb881f92e3067cf6327bda39ee22 — verdict fail carried solely by the two doc suites' ambient-environment coupling; the diff-guard breach below is recorded with its precedence (unit 69 D-line precedent).
+- **D4** — 2026-12-07, leg 1 (P1): the diff-guard breach is recorded, not forced (the guard's own rule, unit 69's recorded breach in `docs/LOGS.md` is the same remedy). The real measured counts at HEAD 91eb26ff4173bb881f92e3067cf6327bda39ee22 over the step base 7e425372d: 581 added / 187 deleted across 16 files (budget 400/8) — and no comments, blank lines, docs or tests were deleted to shrink it. The bounds the phase cannot split without breaking the unit's own contracts: (a) `runner-commands.mjs` is the shipped table moved verbatim (52 entries, ~120 lines); (b) the red-first pair (`80219c211` + `437a75556`) is the IR4 contract the phase owes; (c) the record-repair commits (`aa90401e9`, `ab9975a85`, the pre-spec row) are repairs the phase's own gates demanded (phase-lint box 8, reading-coverage unrowed). A further split would break (b) or the single dispatch-seam deliverable P1 defines.
+- **P1** — 2026-12-07, leg 1 (P1) executed: the universal dispatch seam — red-first suite `80219c211` → seam/parity README changes `437a75556` → plan-record repairs `aa90401e9` → coverage re-point + roadmap settle + projection `ab9975a85` → pre-spec row `91eb26ff4` — phase-lint PASS, path-guard pass, test-impact targeted 37 suites, the phase's set green; next: leg 2 (P2, the consent-gated extension registry).
+- **P2** — 2026-12-07, G3 the doc-suite environment finding's own evidence row: `git worktree add ../859-base-tmp 7e425372d` + the worktree's own `node_modules` symlinks, `bun test doc.query doc.hybrid` at base → `44 pass 9 fail`, same cases as at HEAD — the finding pre-dates P1 (throwaway worktree removed after the receipt).
 
 ## Next
 
