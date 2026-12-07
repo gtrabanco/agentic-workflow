@@ -90,6 +90,18 @@ research.md | kept
 **S8 — The session list reaches the new title.**
 > - [ ] Session titles show meaningful identifiers instead of raw XML
 
+**S9 — The receipt's findings are triaged and the ones that deserve it are fixed.**
+> triage and fix those that deserve to fix
+
+**S10 — The context is understood before anything is fixed.**
+> but understand the context before fix
+
+**S11 — Nothing adjacent is broken by the fixes.**
+> and check you haven't broke another different thing
+
+**S12 — The loop continues until the related surface is whole.**
+> if you have done, start the loop again until you fixed full symbol/related stuff
+
 ### Acceptance criteria
 
 One observable criterion per requirement; each names the check that proves it.
@@ -102,6 +114,10 @@ One observable criterion per requirement; each names the check that proves it.
 - **AC-S6** — `packages/pi-agentic-workflow/README.md` carries the behaviour, the precedence rule and the unit-lane step map. Proved by `rg -c '## Session titles' packages/pi-agentic-workflow/README.md` matches 1.
 - **AC-S7** — The wiring is registered by the shipped extension entry (`dist/extension/index.js`), not by a second package entry. Proved by `rg -c 'registerSessionTitles\(pi\)' packages/pi-agentic-workflow/src/extension/index.ts` matches 1 and a compiling `tsc` build.
 - **AC-S8** — The session display name is the surface Pi shows in the session selector: `setSessionName` changes it, and the lane title a resumed session reads back still parses. Proved by `session-titles.test.mjs` (`a resumed session keeps its unit from the stored title`).
+- **AC-S9** — Every finding of the 2026-12-07 `EXTERNAL VERIFY` receipt carries a disposition: fixed with its validator green here, or recorded with its reason. Proved by the receipt's dated addendum and obligations O12–O14 `verified`.
+- **AC-S10** — The fixes' host-side assumptions are sourced, not assumed: pi-web's 60-character clip and its XML-stripping fallback are pinned in `PE-011`. Proved by that row's source cell.
+- **AC-S11** — After the fixes every touched command re-runs green and the sibling sweep for the fixed symbols finds no surviving old truth. Proved by `bun scripts/run-root-suite.mjs` exit 0 and each stale string's `rg` sweep exiting 1.
+- **AC-S12** — The recheck of B1 and B2 passes on the corrected tree and opens no new finding. Proved by the receipt addendum's recheck block.
 
 ## Impact
 
@@ -157,6 +173,7 @@ Computed, never chosen: `bun packages/agentic-workflow/bin/agentic-workflow.mjs 
 
 - **2026-12-06** — Derive the lane's *inner* step (`design`, `plan`, `evidence`) from the unit doc's `## Progress log` or the lane's reference reads, so the title moves inside a single `unit-lane` turn. `open`. Re-trigger: a second unit whose title stayed `starting` through its whole plan/design turn, or a deterministic lane-step marker landing in the unit doc.
 - **2026-12-06** — A config switch for the auto title (on by default) if an operator wants their own `/name` to be final. `open`. Re-trigger: a user asking how to keep a manual name across skill steps, or a project declaring its own naming extension.
+- **2026-12-07** — The lane title's 60-character budget against long units (external-verify A4): a unit slug of ≥ 48 chars loses its `: <step>` inside the budget and a 42-char slug shows a mid-word step, but every in-budget fix trades either the read-back unit or the declared budget, and no real unit slug reaches that length. `open` · wontfix in the correction batch (D4). Re-trigger: a real unit slug ≥ 48 chars, or an owner decision that lane titles may exceed 60 characters.
 
 ## Future cost
 
@@ -193,6 +210,9 @@ Computed, never chosen: `bun packages/agentic-workflow/bin/agentic-workflow.mjs 
 - [x] P5 — Verification: the package suite, the root gate and the changeset in the foreground (validator: `bun scripts/run-root-suite.mjs` exits 0 — 153/153 suites; the package suite's six pre-existing embedding failures are recorded in `## Known pre-existing issues` and `E7`, never claimed green)
   (Implements: S1, S2, S3, S4, S5, S6, S7, S8)
   - Relevant files: packages/pi-agentic-workflow/test/session-titles.test.mjs
+- [ ] P6 — The external-verify correction batch: frozen-failure corpus first (red), then the fixes, then the doc folds (validator: `bun test packages/pi-agentic-workflow/test/session-titles.test.mjs` exits 0 and `bun test packages/pi-agentic-workflow/test/event-reliability-matrix.test.mjs` exits 0)
+  (Implements: S9, S10, S11, S12)
+  - Relevant files: packages/pi-agentic-workflow/src/session-titles.ts, packages/pi-agentic-workflow/src/extension/session-titles-wiring.ts, docs/workflow/CONFIG.md, packages/pi-agentic-workflow/README.md, .changeset/857-session-titles.md, docs/features/857-session-titles/SPEC.md, docs/features/857-session-titles/external-verify.md
 
 ### Planning evidence
 
@@ -208,6 +228,7 @@ Computed, never chosen: `bun packages/agentic-workflow/bin/agentic-workflow.mjs 
 | PE-008 | known | The package ships exactly two extension entries (`dist/extension/index.js`, `dist/extension/subagents-entry.js`); `extensions/` is empty and not a shipped entry, so a new file there would never load | `packages/pi-agentic-workflow/package.json` → `pi.extensions`; `ls packages/pi-agentic-workflow/extensions` → empty | current | O7 (S7's named location is adapted) |
 | PE-009 | unknown | Whether Pi 1.1.0 (the peer floor) carries `setSessionName` — only 1.8.0 is installed here. The wiring feature-detects the API and registers no listener without it, so an older host degrades to today's behaviour | owner: this unit's README note — `packages/pi-agentic-workflow/README.md` | not-applicable | O7 |
 | PE-010 | known | A title is appended as `session_info` metadata and read back through `getSessionName`, so a resumed session can restore the lane's unit from the stored title | `dist/core/session-manager.js:955-975` (`appendSessionInfo`, `getSessionName`) | current | O5 |
+| PE-011 | known | pi-web's session namer clips every name to 60 characters (`cleanSessionName` … `.slice(0, 60)`) and never stores raw skill XML — its fallback strips `<skill …>…</skill>` blocks and keeps six words, and its model titles are 2–6 words — so this unit's display budget matches the sibling namer and a stored raw-XML name comes from another writer | installed `@jmfederico/pi-web/dist/pi-packages/session-naming/generator.js` (`cleanSessionName`, `fallbackSessionName`); its `package.json` version 0.1.0 | current | O11, O12, O14 |
 
 ### Obligations
 
@@ -218,12 +239,15 @@ Computed, never chosen: `bun packages/agentic-workflow/bin/agentic-workflow.mjs 
 | O3 | S3 | `unit-lane <slug>` opens `starting`, a re-entry reports `plan`, `execute-phase … P<k>` reports `implementing phase <k>`, review skills report `review` | P1 | P1 | execute-phase | `bun test packages/pi-agentic-workflow/test/session-titles.test.mjs` exits 0 | the five lane-title cases | verified |
 | O4 | S3, S5, PE-005 | A name the extension did not set is never overwritten; once it owns the title, a foreign overwrite does not stop the next lane step | P1 | P1 | execute-phase | `bun test packages/pi-agentic-workflow/test/session-titles.test.mjs` exits 0 | the `a name the extension did not set is never overwritten` and `a foreign name written after the extension owns the title` cases | verified |
 | O5 | S3, PE-010 | A resumed session restores the lane's unit from the stored title | P2 | P2 | execute-phase | `bun test packages/pi-agentic-workflow/test/session-titles.test.mjs` exits 0 | the `a resumed session keeps its unit from the stored title` case | verified |
-| O6 | S4 | The title engine performs no model or provider work — no import, no call, no prompt | P1 | P1 | execute-phase | `rg -c '@earendil-works\|streamSimple\|modelRegistry' packages/pi-agentic-workflow/src/session-titles.ts` exits 1 | the `E` line with the command and its exit 1 | verified |
+| O6 | S4 | The title engine performs no model or provider work — no import, no call, no prompt | P1 | P1 | execute-phase | `rg -c -e '@earendil-works' -e 'streamSimple' -e 'modelRegistry' packages/pi-agentic-workflow/src/session-titles.ts` exits 1 | the `E` line with the command and its exit 1 | verified |
 | O7 | S5, PE-001, PE-003 | The wiring uses only `pi.on`, `pi.setSessionName` and `pi.getSessionName`; a host without the naming API registers no listener | P2 | P2 | execute-phase | `bun test packages/pi-agentic-workflow/test/session-titles.test.mjs` exits 0 | the `a host without the naming API registers no listener` case | verified |
 | O8 | S5, PE-006 | Both new listeners are documented in the `pi-event-reliability@1` matrix, so the event gate agrees with the source | P3 | P3 | execute-phase | `bun test packages/pi-agentic-workflow/test/event-reliability-matrix.test.mjs` exits 0 | the gate's `every event the extension registers has a matrix row` case | verified |
 | O9 | S6 | The package README documents the behaviour, the precedence rule and the lane step map | P3 | P3 | execute-phase | `rg -c '## Session titles' packages/pi-agentic-workflow/README.md` matches 1 | the `E` line with the command and its count | verified |
 | O10 | S7, PE-008 | The wiring is registered by the shipped extension entry, not by an unloadable file under `extensions/` | P2 | P2 | execute-phase | `rg -c 'registerSessionTitles\(pi\)' packages/pi-agentic-workflow/src/extension/index.ts` matches 1 | the `E` line with the command and its count | verified |
 | O11 | S1, S3 | A plain prompt, a custom message or a malformed event changes nothing, and an over-long title is clipped to the display budget | P1 | P1 | execute-phase | `bun test packages/pi-agentic-workflow/test/session-titles.test.mjs` exits 0 | the `a prompt that names no skill changes nothing` and `an over-long title is clipped` cases | verified |
+| O12 | S9 · external-verify B2 | A raw `<skill …>` overwrite of a title this wiring owns restores that composed title; an unowned raw name still repairs to `Skill: <name>`, and neither path loops | P6 | P6 | execute-phase | `bun test packages/pi-agentic-workflow/test/session-titles.test.mjs` exits 0 | the `a raw-XML overwrite restores the title this wiring already composed` case | planned |
+| O13 | S9 · external-verify B1 | The listener count in the `pi-event-reliability@1` prose equals the set the source registers | P6 | P6 | execute-phase | `bun test packages/pi-agentic-workflow/test/event-reliability-matrix.test.mjs` exits 0 | the `the prose count above the matrix matches the registered set` case | planned |
+| O14 | S9 · external-verify A3, A6 | The block parsers are anchored where Pi puts the block: a prompt that quotes a block without leading with it is not an invocation, and a readable name that merely contains a tag is not repaired | P6 | P6 | execute-phase | `bun test packages/pi-agentic-workflow/test/session-titles.test.mjs` exits 0 | the `a prompt that quotes a block without leading with it is not an invocation` and `a readable name that merely contains a skill tag is not the defect` cases | planned |
 
 ## Triaged steps
 
@@ -275,6 +299,12 @@ The owner's inline protocol supersedes the `design` and `review` catalog steps f
 - **E8** — 2026-12-06, `bun scripts/run-root-suite.mjs` · exit 0 · `root gate: 153 suite(s) · 4 worker(s)`; `153 PASS`, `0 FAIL`.
 - **G1** — 2026-12-06, the root gate run above is the unit's whole-tree gate: `bun scripts/run-root-suite.mjs` · exit 0.
 - **P5** — 2026-12-06, verification: the package suite (E7), the root gate (E8/G1) and the changeset lint (exit 0).
+- **E9** — 2026-12-07, `rg -c -e '@earendil-works' -e 'streamSimple' -e 'modelRegistry' packages/pi-agentic-workflow/src/session-titles.ts` · exit 1 · no match — the O6 cell is now non-vacuous (the previous `\|` spelling matched a literal pipe and could never fail; external-verify A2).
+- **L3** — 2026-12-07, the correction request, verbatim:
+  ```
+  Apply to this repository: triage and fix those that deserve to fix but understand the context before fix and check you haven't broke another different thing, if you have done, start the loop again until you fixed full symbol/related stuff
+  ```
+  Routed by the local-apply protocol §0 as `fix findings`: the target is this unit's `external-verify.md` receipt (2026-12-07, NEEDS-DECISION, B1/B2 + A1–A7); the protocol that carries it is the owner's correction order (§9 bounds: one batch → one blockers-only recheck).
 
 ## Next
 
