@@ -134,3 +134,10 @@ test("session_shutdown survives as a listener in all three wirings (S5: no Pi co
   const registrations = [...text.matchAll(/pi\.on\("session_shutdown"/gu)].length;
   assert.equal(registrations, 3, "the shutdown event is still listened to by the adapter, the telemetry wiring and the auto-log wiring");
 });
+
+test("the prose count above the matrix matches the registered set", () => {
+  const text = readFileSync(CONFIG_DOC, "utf8");
+  const match = /The extension registers (\d+) of Pi's events/u.exec(text);
+  assert.ok(match, "the section above the matrix states the listener count as a number");
+  assert.equal(Number(match[1]), registeredEvents().length, "the prose count and the source's registrations must agree");
+});

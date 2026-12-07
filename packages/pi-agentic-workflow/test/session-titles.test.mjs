@@ -252,3 +252,27 @@ test("a host without the naming API registers no listener", () => {
   registerSessionTitles({ on: (event) => registrations.push(event) });
   assert.deepEqual(registrations, []);
 });
+
+// --- the external-verify correction corpus (2026-12-07) ----------------------
+// B2, A3, A6, A4 of docs/features/857-session-titles/external-verify.md —
+// extracted as failing checks before the fixes (frozen-failure corpus).
+
+test("a raw-XML overwrite restores the title this wiring already composed", () => {
+  const pi = piDouble(undefined);
+  registerSessionTitles(pi);
+  pi.emit("before_agent_start", { messageType: "user", prompt: skillPrompt("unit-lane", "857-session-titles") });
+  pi.emit("before_agent_start", { messageType: "user", prompt: skillPrompt("execute-phase", "857-session-titles P2") });
+  pi.setSessionName(skillPrompt("audit-pr"));
+  assert.equal(pi.name(), "unit-lane 857-session-titles: implementing phase 2");
+});
+
+test("a prompt that quotes a block without leading with it is not an invocation", () => {
+  const quoted = 'What does this mean?\n<skill name="foo" location="/skills/foo/SKILL.md">\nbody\n</skill>\nThanks';
+  assert.equal(parseSkillInvocation(quoted), null);
+});
+
+test("a readable name that merely contains a skill tag is not the defect", () => {
+  const name = 'My notes about <skill name="batch-scheduler" location="x"> docs';
+  assert.equal(isSkillBlockTitle(name), false);
+  assert.equal(repairSkillBlockTitle(name), undefined);
+});
