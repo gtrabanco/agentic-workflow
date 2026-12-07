@@ -358,6 +358,72 @@ test("tiers: a catalog with no relay mapping fails closed", () => {
   assert.match(result.stderr, /catalog: no relay leg mapping/);
 });
 
+/* ------------------------------------------- check: the pending leg's reference */
+
+// Issue #863 — the restart path's defect: after a lane restart the conductor ran
+// `relay check` and `relay budget`, never `relay tiers`, and dispatched without
+// the reference. The packet block now carries it, and an unresolvable route is
+// printed as such instead of leaving the leg to inherit the conductor's model.
+
+test("check: the pending leg's dispatch reference is printed with the packet", () => {
+  const root = tree();
+  const global = routingConfig(root, {
+    "execute-phase": { model: "nan/deepseek-v4-flash", thinking: "off" },
+    "review-change": { model: "anthropic/claude-opus-4-5", thinking: "high" },
+  });
+  const result = run(["check", UNIT, "--global", global], { root });
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.equal(
+    line(result.stdout, "dispatch"),
+    "leg 2 · tier cheap · model nan/deepseek-v4-flash · thinking off · source commands.execute-phase",
+  );
+  assert.equal(line(result.stdout, "legs"), "1 → 2", "the leg the line names is the baton's own cursor");
+  assert.equal(line(result.stdout, "verdict"), "PASS");
+});
+
+test("check: an unresolvable route prints unresolved and never moves the verdict", () => {
+  const root = tree();
+  const result = run(["check", UNIT], { root });
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  const dispatch = line(result.stdout, "dispatch");
+  assert.ok(dispatch, result.stdout);
+  assert.match(dispatch, /^unresolved — /u);
+  assert.match(dispatch, /\$\.commands\.execute-phase/u);
+  assert.equal(line(result.stdout, "verdict"), "PASS", "a broken route is not a broken packet");
+});
+
+test("check: no pending leg is stated, never guessed", () => {
+  const root = tree();
+  write(root, `${PACKET}/status.md`, "# Baton\n\nState: Complete\nLegs: 7 → 8\nPhase: done\nReview: receipt current at 0123456789abcdef0123456789abcdef01234567\n");
+  const global = routingConfig(root, {
+    "execute-phase": { model: "nan/deepseek-v4-flash" },
+    "review-change": { model: "anthropic/claude-opus-4-5" },
+  });
+  const result = run(["check", UNIT, "--global", global], { root });
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.equal(line(result.stdout, "dispatch"), "none — no pending leg");
+});
+
+/* --------------------------------------------------------------- the contract */
+
+/** The body of a `## ` section, heading excluded (the parser's own semantics). */
+const sectionBody = (text, heading) => {
+  const start = text.indexOf(`## ${heading}`);
+  assert.ok(start > -1, `the document declares ## ${heading}`);
+  const rest = text.slice(start + 3 + heading.length);
+  const end = rest.indexOf("\n## ");
+  return end === -1 ? rest : rest.slice(0, end);
+};
+
+test("RELAY.md §Model routing binds the seam, names the toolkit conflict and forbids the inheritance (issue #863 S4)", () => {
+  const contract = sectionBody(fs.readFileSync(path.join(ROOT, "skills", "unit-lane", "references", "RELAY.md"), "utf8"), "Model routing");
+  assert.match(contract, /`tool_call`/u, "the host seam is named, not implied");
+  assert.match(contract, /fills `model`/u, "what the seam fills is stated");
+  assert.match(contract, /relay-dispatch@1/u, "the block the router and `check` print is the grammar this section names");
+  assert.match(contract, /tool description|pi-relay.*omit|omit.*inherit/iu, "the toolkit conflict is named, never left for the conductor to resolve");
+  assert.match(contract, /never (?:dispatches|runs) on the (?:conductor|dispatcher)/iu, "the prohibition is stated");
+});
+
 /* ------------------------------------------------------------- obligations */
 
 const obligations = (rows) => [

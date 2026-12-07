@@ -202,12 +202,135 @@ test("tiers: the usage text names the pi host's config stem, the two files a con
   assert.match(result.stderr, /pi-agentic-workflow\.json5/, "the usage line names the stem the pi host resolves");
 });
 
-test("tiers: the config flags do not apply to the packet modes", () => {
+// Issue #863 D2: `check` now prints the pending leg's dispatch reference, so it
+// needs the two routing files `tiers` already takes. The refusal is narrowed to
+// the modes that read no route — never dropped.
+test("the config flags apply to tiers and check, and to no other packet mode", () => {
+  const root = packetWorkspace();
+  const global = routes({
+    "execute-phase": { model: "nan/qwen3.6" },
+    "review-change": { model: "anthropic/claude-opus-4-5" },
+  });
+  assert.equal(run(["check", UNIT, "--global", global], { cwd: root }).status, 0, "check resolves its dispatch line");
+  assert.equal(run(["tiers", UNIT, "--global", global], { cwd: root }).status, 0, "tiers keeps its flags");
+  for (const mode of ["budget", "obligations", "closeout"]) {
+    const result = run([mode, UNIT, "--global", global], { cwd: root });
+    assert.equal(result.status, 2, `${mode} refuses a config flag`);
+    assert.match(result.stderr, new RegExp(`--global does not apply to ${mode}`));
+  }
+});
+
+/* ------------------------------------------------- the pending leg's reference */
+
+// Issue #863 — the tier reference the conductor must dispatch with used to exist
+// only in `relay tiers`' block, so a leg inherited the conductor's model whenever
+// nobody copied it. One owner (`relay/dispatch.mjs`) now answers "which leg is
+// pending, and which reference does it dispatch with", and `relay check` prints it
+// at the restart moment that never re-runs `tiers`.
+
+/** A workspace carrying one unit doc and one packet, the shape `check` reads. */
+const packetWorkspace = (baton = "State: Active\nLegs: 2 → 3\nPhase: P3\n") => {
   const root = workspace();
-  const global = routes({ "execute-phase": { model: "nan/qwen3.6" } });
+  const dir = path.join(root, ".agentic-workflow", "relays", UNIT);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(
+    path.join(dir, "charter.md"),
+    `# Charter\n\nGoal: docs/features/${UNIT}/SPEC.md and its acceptance criteria.\n`,
+  );
+  fs.writeFileSync(path.join(dir, "status.md"), `# Baton\n\n${baton}`);
+  fs.writeFileSync(path.join(dir, "log.md"), "# Log\n\n## Leg 1\n\ndone\n");
+  return root;
+};
+
+test("dispatch: the leg kind comes from the baton's phase cursor", async () => {
+  const { legKindOf } = await import("../src/relay/dispatch.mjs");
+  assert.equal(legKindOf({ state: "Active", phase: "P3" }), "execute");
+  assert.equal(legKindOf({ state: "Draft — awaiting approval", phase: "P1" }), "execute");
+  assert.equal(legKindOf({ state: "Active", phase: "done" }), "coherence-review");
+  assert.equal(legKindOf({ state: "Complete", phase: "done" }), null, "a complete relay has no pending leg");
+  assert.equal(legKindOf({ state: "Needs help", phase: "P2" }), null);
+  assert.equal(legKindOf({ state: "Active", phase: null }), null, "an unreadable cursor resolves nothing");
+});
+
+test("dispatch: the tier comes from the catalog's own budget_tier rows", async () => {
+  const { legTiersOf } = await import("../src/relay/dispatch.mjs");
+  const catalog = JSON.parse(fs.readFileSync(new URL("../src/runner/catalog.json", import.meta.url), "utf8"));
+  assert.deepEqual(legTiersOf(catalog), { execute: "cheap", "coherence-review": "strong" });
+  catalog.catalog.implement.budget_tier = "strong";
+  assert.equal(legTiersOf(catalog).execute, "strong", "the tier is read, never hardcoded");
+  delete catalog.relay;
+  assert.equal(legTiersOf(catalog), null, "a catalog with no relay mapping resolves nothing");
+});
+
+test("dispatch: pendingLegReference composes the cursor, the tier and the route", async () => {
+  const { pendingLegReference } = await import("../src/relay/dispatch.mjs");
+  const catalog = JSON.parse(fs.readFileSync(new URL("../src/runner/catalog.json", import.meta.url), "utf8"));
+  const globalText = JSON.stringify({
+    commands: {
+      "execute-phase": { model: "nan/deepseek-v4-flash", thinking: "off" },
+      "review-change": { model: "anthropic/claude-opus-4-5", thinking: "high" },
+    },
+  });
+  const execute = pendingLegReference({ baton: { state: "Active", phase: "P2" }, catalog, globalText });
+  assert.deepEqual(execute, {
+    kind: "execute",
+    tier: "cheap",
+    model: "nan/deepseek-v4-flash",
+    thinking: "off",
+    source: "commands.execute-phase",
+  });
+  const review = pendingLegReference({ baton: { state: "Active", phase: "done" }, catalog, globalText });
+  assert.equal(review.kind, "coherence-review");
+  assert.equal(review.model, "anthropic/claude-opus-4-5");
+  assert.equal(pendingLegReference({ baton: { state: "Complete", phase: "done" }, catalog, globalText }), null);
+  assert.throws(
+    () => pendingLegReference({ baton: { state: "Active", phase: "P1" }, catalog }),
+    /\$\.commands\.execute-phase/u,
+    "no route is a refusal naming the JSON path, never an inherit",
+  );
+});
+
+test("the leg tiers have one owner and three consumers", () => {
+  const packet = fs.readFileSync(new URL("../src/relay/Packet.mjs", import.meta.url), "utf8");
+  const router = fs.readFileSync(new URL("../src/runner/unit-route.mjs", import.meta.url), "utf8");
+  assert.match(packet, /^import \{[^}]*\} from "\.\/dispatch\.mjs";$/mu, "the packet reader imports the owner");
+  assert.match(router, /from "\.\.\/relay\/dispatch\.mjs"/u, "the router imports the owner");
+  assert.doesNotMatch(packet, /budget_tier/u, "the packet reader re-derives no tier");
+  assert.doesNotMatch(router, /budget_tier/u, "the router re-derives no tier");
+});
+
+test("check prints the pending leg's dispatch reference", () => {
+  const root = packetWorkspace();
+  const global = routes({
+    "execute-phase": { model: "nan/deepseek-v4-flash", thinking: "off" },
+    "review-change": { model: "anthropic/claude-opus-4-5", thinking: "high" },
+  });
   const result = run(["check", UNIT, "--global", global], { cwd: root });
-  assert.equal(result.status, 2);
-  assert.match(result.stderr, /--global does not apply to check/);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.equal(line(result.stdout, "dispatch"), "leg 3 · tier cheap · model nan/deepseek-v4-flash · thinking off · source commands.execute-phase");
+  assert.equal(line(result.stdout, "verdict"), "PASS", "a resolvable reference never moves the packet verdict");
+});
+
+test("check prints unresolved, naming the reason, when the route holds no reference", () => {
+  const root = packetWorkspace();
+  const result = run(["check", UNIT], { cwd: root });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  const dispatch = line(result.stdout, "dispatch");
+  assert.ok(dispatch, result.stdout);
+  assert.match(dispatch, /^unresolved — /u);
+  assert.match(dispatch, /\$\.commands\.execute-phase/u);
+  assert.equal(line(result.stdout, "verdict"), "PASS", "a broken route is not a broken packet");
+});
+
+test("check reports no pending leg for a complete packet", () => {
+  const root = packetWorkspace("State: Complete\nLegs: 7 → 8\nPhase: done\nReview: receipt current at 0123456789abcdef0123456789abcdef01234567\n");
+  const global = routes({
+    "execute-phase": { model: "nan/deepseek-v4-flash" },
+    "review-change": { model: "anthropic/claude-opus-4-5" },
+  });
+  const result = run(["check", UNIT, "--global", global], { cwd: root });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.equal(line(result.stdout, "dispatch"), "none — no pending leg");
 });
 
 /* ------------------------------------------------- obligations: one reader ── */
