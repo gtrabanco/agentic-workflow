@@ -56,7 +56,9 @@ const TEMPLATE = path.join(ROOT, "template");
 const BIN = path.join(ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
 const README = path.join(ROOT, "packages", "agentic-workflow", "README.md");
 const RUNNER_DOC = path.join(ROOT, "skills", "runner-contract", "references", "RUNNER.md");
-const RUNNER_TABLE = path.join(ROOT, "packages", "agentic-workflow", "src", "runner", "cli.mjs");
+// The shipped table's home since issue #859 P1: `cli.mjs` became the seam's
+// facade and the table moved beside it, same entries, one dispatch registry.
+const RUNNER_TABLE = path.join(ROOT, "packages", "agentic-workflow", "src", "runner", "runner-commands.mjs");
 
 /** The symbol a skill cites instead of a path: RUNNER.md §What a skill cites. */
 export const SYMBOLIC_FORM = "runner";
