@@ -68,8 +68,10 @@ export const CRITERION_PROVENANCE_FIXED = Object.freeze(["workflow-generic", "pr
 export const CRITERION_PROVENANCE_DATED = /^stamped assumption \(\d{4}-\d{2}-\d{2}\)$/;
 /**
  * The command heads a criterion may name instead of a path — the runtimes this
- * workflow's projects actually carry. A token whose first word is not here and
- * that is neither a path nor a detector is unresolved, which is the gap.
+ * workflow's projects actually carry, plus `runner`, the citation form the
+ * re-pin moved every live command reference to (issue #858). A token whose
+ * first word is not here and that is neither a path nor a detector is
+ * unresolved, which is the gap.
  */
 export const COMMAND_HEADS = Object.freeze([
   "bun",
@@ -97,6 +99,7 @@ export const COMMAND_HEADS = Object.freeze([
   "composer",
   "sh",
   "bash",
+  "runner",
 ]);
 
 const BACKTICK = /`([^`]+)`/g;
