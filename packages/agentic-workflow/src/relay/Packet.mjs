@@ -35,9 +35,8 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
-import { PassesError } from "../passes/resolve.mjs";
 import { obligationsVerdict } from "../unit-lineage/index.mjs";
-import { RELAY_LEG_KINDS, legReferenceOf, pendingLegReference, referenceCells } from "./dispatch.mjs";
+import { RELAY_LEG_KINDS, RELAY_PACKET_ROOT, legReferenceOf, pendingLegReference, refusalOf, referenceCells } from "./dispatch.mjs";
 
 /** pi-web's own bound on one packet document; a packet above it cannot dispatch. */
 export const PACKET_DOCUMENT_MAX_BYTES = 256 * 1024;
@@ -118,7 +117,7 @@ export function resolveUnit(workspace, token) {
 
 /** The packet directory: the product carrier's default, or an explicit `--packet`. */
 export function packetPathOf(workspace, unit, explicit) {
-  const relative = (explicit ?? `.agentic-workflow/relays/${unit.slug}`).replace(/^\.\//, "").replace(/\/+$/, "");
+  const relative = (explicit ?? `${RELAY_PACKET_ROOT}/${unit.slug}`).replace(/^\.\//, "").replace(/\/+$/, "");
   return { relative, absolute: path.join(workspace, relative) };
 }
 
@@ -316,8 +315,9 @@ function dispatchLineOf({ baton, catalogPath, globalText, projectText }) {
     const reference = pendingLegReference({ baton, catalog, globalText, projectText });
     return reference === null ? "none — no pending leg" : `leg ${baton.nextLeg} · ${referenceCells(reference)}`;
   } catch (error) {
-    if (error instanceof PassesError) return `unresolved — ${error.message}`;
-    throw error;
+    const refusal = refusalOf(error);
+    if (refusal === null) throw error;
+    return `unresolved — ${refusal}`;
   }
 }
 
@@ -461,7 +461,8 @@ export function tiersOf({ unit, catalogPath, catalogLabel, globalText = null, pr
       // The chain's refusal vocabulary stays its own; this CLI answers with
       // `RELAY REFUSAL —` and exit 2, so translate at the boundary and name
       // the leg whose route could not resolve.
-      if (error instanceof PassesError) throw new RelayUsageError(`${kind} leg: ${error.message}`);
+      const refusal = refusalOf(error);
+      if (refusal !== null) throw new RelayUsageError(`${kind} leg: ${refusal}`);
       throw error;
     }
   }

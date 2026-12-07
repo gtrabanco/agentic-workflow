@@ -29,6 +29,14 @@
 
 import { PassesError, resolveTierReference } from "../passes/resolve.mjs";
 
+/**
+ * The product-owned Relay packet root, relative to the workspace. A packet
+ * describes a unit, so it lives where the unit lives and outlives any one host's
+ * view of it (issue #799 S7). The router re-exports it as `RELAY_ROOT` and the
+ * crate's packet walker defaults to it, so the literal has one home.
+ */
+export const RELAY_PACKET_ROOT = ".agentic-workflow/relays";
+
 /** The legs the catalog maps, in the block's order. */
 export const RELAY_LEG_KINDS = Object.freeze(["execute", "coherence-review"]);
 
@@ -117,6 +125,15 @@ export function pendingLegReference({ baton, catalog, globalText = null, project
   const kind = legKindOf(baton);
   if (kind === null) return null;
   return legReferenceOf({ catalog, kind, globalText, projectText });
+}
+
+/**
+ * The message a resolution failure carries, or `null` when the error is not one.
+ * Callers translate it into their own refusal vocabulary instead of importing
+ * the chain's error class — one owner of how a failure reads, three consumers.
+ */
+export function refusalOf(error) {
+  return error instanceof PassesError ? error.message : null;
 }
 
 /** One reference as the block's fixed shape: `tier · model · thinking · source`. */

@@ -36,7 +36,7 @@ import { findingsSectionBody, parseCarrierBody } from "./findings-carrier.mjs";
 import { readCeremonyProfile, charterSectionOf, CEREMONY_PROFILE_CONTRACT_ID, CEREMONY_REVIEW_SURFACES } from "./ceremony-profile.mjs";
 import { recordedTier } from "./ceremony/tier.mjs";
 import { batonOf } from "../relay/Packet.mjs";
-import { legTiersOf } from "../relay/dispatch.mjs";
+import { RELAY_PACKET_ROOT, legTiersOf } from "../relay/dispatch.mjs";
 import { RELAY_BRIDGE, piWebPresent } from "./pi-web.mjs";
 import { gitRoot } from "./root.mjs";
 import {
@@ -568,7 +568,7 @@ script writes nothing, and UNIT_ROUTE_REPO re-points it at a fixture tree.
  * host integration names only what is its own (`pi-web.mjs`: the session marker
  * and the daemon endpoint), so a project without a host carries the same relay
  * packets at the same path (issue #799 S7). */
-export const RELAY_ROOT = ".agentic-workflow/relays";
+export const RELAY_ROOT = RELAY_PACKET_ROOT;
 /**
  * The coherence-review leg the lane always owes; legs = phases + this one.
  */
