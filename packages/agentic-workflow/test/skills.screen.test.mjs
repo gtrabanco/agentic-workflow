@@ -188,7 +188,7 @@ test("SL-09 admits its declared shapes (issue #834)", () => {
   ].join("\n") + "\n";
   const findings = screenSkillFile({ file: "skills/anchored/SKILL.md", text });
   assert.deepEqual(findings.map((finding) => finding.id), ["SL-09"]);
-  assert.equal(findings[0].line, 16);
+  assert.equal(findings[0].line, 17);
 });
 
 test("SL-09 is report-only at tree level: hard findings stay hard (issue #834)", () => {
