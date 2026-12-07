@@ -10,8 +10,10 @@
  *  - **A name it did not compose is not its to overwrite.** A session the
  *    operator named (`/name`) or another namer named keeps that name; only a
  *    name that *is* the raw skill block — the defect this unit removes — is
- *    repaired. Once this wiring wrote the title, later steps refresh it, so a
- *    foreign overwrite mid-run does not freeze the progress display (O4).
+ *    repaired, to `Skill: <name>` or, when this wiring owns the current title,
+ *    back to that composed title (O12). Once this wiring wrote the title,
+ *    later steps refresh it, so a foreign overwrite mid-run does not freeze
+ *    the progress display (O4).
  *  - **A resumed session keeps its lane.** The title this wiring stored is the
  *    state: `session_start` parses it back, so a resumed run still reports its
  *    unit instead of starting over (O5).
@@ -126,10 +128,13 @@ export function registerSessionTitles(pi: SessionTitlesHost): void {
     try {
       const name = (event as { name?: unknown } | undefined)?.name;
       if (!isSkillBlockTitle(name)) return;
-      const repaired = repairSkillBlockTitle(name) ?? desired;
-      if (repaired === undefined) return;
-      desired = repaired;
-      apply(repaired);
+      // A raw name that overwrote a title this wiring composed goes back to
+      // that title (the matrix cell's promise); any other raw name is repaired
+      // to `Skill: <name>`. Neither write is itself a block, so neither loops.
+      const restored = owned && desired !== undefined ? desired : repairSkillBlockTitle(name);
+      if (restored === undefined) return;
+      desired = restored;
+      apply(restored);
     } catch {
       // Repair is best-effort: the raw name stays if it cannot be read.
     }

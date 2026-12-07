@@ -37,8 +37,8 @@ export const UNIT_LANE_TITLE_PREFIX = "unit-lane ";
 
 /**
  * The display budget. Pi stores no limit of its own; 60 is the width the
- * pi-web session namer already clips to, so the two namers write names of the
- * same size.
+ * pi-web session namer already clips to (`PE-011`), so the two namers write
+ * names of the same size.
  */
 export const MAX_TITLE_LENGTH = 60;
 
@@ -88,14 +88,14 @@ const PHASE_ARGUMENT = /\bP(\d+)\b/u;
 
 /**
  * Pi's expansion of `/skill:<name> <args>`: the block first, then the caller's
- * words (agent-session.js `_expandSkillCommand`; PE-002). Tail-anchored because
- * that is the shape Pi hands `before_agent_start` — a prompt that merely quotes
- * a block and continues is not an invocation.
+ * words (agent-session.js `_expandSkillCommand`; PE-002). Anchored at both
+ * ends because that is exactly the shape Pi hands `before_agent_start` — a
+ * prompt that merely quotes a block anywhere else is not an invocation.
  */
-const SKILL_BLOCK = /<skill\s+name="([^"]+)"[^>]*>[\s\S]*?<\/skill>(?:[\r\n]+([\s\S]*))?$/u;
+const SKILL_BLOCK = /^<skill\s+name="([^"]+)"[^>]*>[\s\S]*?<\/skill>(?:[\r\n]+([\s\S]*))?$/u;
 
 /** The raw block itself, for the repair of a name another namer already wrote. */
-const SKILL_BLOCK_TITLE = /<skill\s+name="([^"]+)"/u;
+const SKILL_BLOCK_TITLE = /^<skill\s+name="([^"]+)"/u;
 
 /** A stored `Skill: <name>` title. */
 const SKILL_TITLE = new RegExp(`^${SKILL_TITLE_PREFIX.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")}(.+)$`, "u");
@@ -170,14 +170,15 @@ export function titleForInvocation(invocation: SkillInvocation, previous: Sessio
   return { title: clip(`${UNIT_LANE_TITLE_PREFIX}${unit}: ${step}`), state };
 }
 
-/** Whether a stored name is the raw skill block this unit exists to remove. */
+/** Whether a stored name leads with the raw skill block this unit exists to remove. */
 export function isSkillBlockTitle(name: unknown): boolean {
   return typeof name === "string" && SKILL_BLOCK_TITLE.test(name);
 }
 
 /**
  * Repair a raw skill-block name into a readable one. `undefined` when the name
- * is not the defect — a readable name is somebody else's decision, not ours.
+ * does not lead with the block — a readable name, or one that merely quotes a
+ * tag somewhere inside it, is somebody else's decision, not ours.
  */
 export function repairSkillBlockTitle(name: unknown): string | undefined {
   if (!isSkillBlockTitle(name)) return undefined;

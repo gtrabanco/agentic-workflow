@@ -345,7 +345,7 @@ node it publishes and its shipped default.
 
 ## Pi event reliability
 
-The extension registers ten of Pi's events, and they do not all fire in every
+The extension registers 12 of Pi's events, and they do not all fire in every
 host. The ones a session cannot count on are exactly the ones a *session
 lifecycle* event suggests: `session_shutdown` tears a runtime down, and a host
 whose sessions stay alive between prompts never tears one down. So every
