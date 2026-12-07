@@ -404,6 +404,52 @@ test("check: no pending leg is stated, never guessed", () => {
   assert.equal(line(result.stdout, "dispatch"), "none — no pending leg");
 });
 
+test("relay-dispatch@1 is published on the relay contract and its rows resolve", () => {
+  // The block is the contract for the line `relay check` prints: each row's
+  // `shape` cell names a placeholder form, and this case proves the command
+  // really produces it — a grammar nobody renders is prose wearing a fence.
+  const contract = fs.readFileSync(path.join(ROOT, "skills", "unit-lane", "references", "RELAY.md"), "utf8");
+  const block = /```text\nrelay-dispatch@1\n([\s\S]*?)```/u.exec(contract);
+  assert.ok(block, "the contract publishes the relay-dispatch@1 block");
+  const rows = new Map();
+  for (const row of block[1].split("\n").slice(1)) {
+    const cells = row.split(" | ");
+    if (cells.length < 2) continue;
+    rows.set(cells[0], cells[1]);
+  }
+  assert.deepEqual([...rows.keys()], ["line", "unresolved", "none"], "the block's three rows, in order");
+
+  // A placeholder form becomes a pattern: `<name>` is one non-empty field.
+  const patternOf = (shape) =>
+    new RegExp(
+      `^${shape
+        .replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")
+        .replace(/&lt;[^&]+&gt;/gu, ".+?")
+        .replace(/<[^>]+>/gu, ".+?")
+        .replace(/\|/gu, "\\|")}$`,
+      "u",
+    );
+
+  const root = tree();
+  const global = routingConfig(root, {
+    "execute-phase": { model: "nan/deepseek-v4-flash", thinking: "off" },
+    "review-change": { model: "anthropic/claude-opus-4-5", thinking: "high" },
+  });
+  const resolved = run(["check", UNIT, "--global", global], { root });
+  assert.equal(resolved.status, 0, resolved.stderr || resolved.stdout);
+  const dispatch = line(resolved.stdout, "dispatch");
+  assert.match(`dispatch: ${dispatch}`, patternOf(rows.get("line")), "the line row is what the packet prints");
+
+  const unresolved = run(["check", UNIT], { root: tree() });
+  assert.match(`dispatch: ${line(unresolved.stdout, "dispatch")}`, patternOf(rows.get("unresolved")), "the unresolved row is what a route-less packet prints");
+
+  const completeRoot = tree();
+  write(completeRoot, `${PACKET}/status.md`, "# Baton\n\nState: Complete\nLegs: 7 → 8\nPhase: done\nReview: receipt current at 0123456789abcdef0123456789abcdef01234567\n");
+  const completeGlobal = routingConfig(completeRoot, { "execute-phase": { model: "nan/deepseek-v4-flash" }, "review-change": { model: "anthropic/claude-opus-4-5" } });
+  const none = run(["check", UNIT, "--global", completeGlobal], { root: completeRoot });
+  assert.match(`dispatch: ${line(none.stdout, "dispatch")}`, patternOf(rows.get("none")), "the none row is what a complete packet prints");
+});
+
 /* --------------------------------------------------------------- the contract */
 
 /** The body of a `## ` section, heading excluded (the parser's own semantics). */
