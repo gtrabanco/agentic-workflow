@@ -132,6 +132,7 @@ test("a criterion is covered only when one of the four resolvers answers", () =>
         "| by pass axis | code | workflow-generic | charter | `code` |",
         "| by path | code | workflow-generic | charter | `scripts/probe.mjs` |",
         "| by command | code | workflow-generic | charter | `bun test` |",
+        "| by runner form | code | workflow-generic | charter | `runner coverage-gap` |",
         "| by nothing | code | workflow-generic | charter | `scripts/absent.mjs` |",
         "| by no token | code | workflow-generic | charter | the declared gate |",
         "| by bad provenance | code | guessed | charter | `demo-gate` |",
