@@ -891,16 +891,17 @@ resolver — one answer, no second `PATH` probe. The reason names the rule's own
 rather than restating it, so the carrier cannot become a second prose home.
 
 **A repair hint is a claim about the session's project** (issue #696). The
-incident sessions ran `node scripts/batch-scheduler.mjs` in a consumer project
-that has no `scripts/` tree, and the guard's repair pointed at
-`bun scripts/batch-scheduler.mjs` — a second command that cannot run either,
-which is how one session ended up executing an authoring checkout's working copy
-against that project. The classifier now takes an injected existence answer (it
-reads no disk itself) and answers three ways: the file resolves, and today's
-`bun` advice stands; it does not, and the violation stops being rewritable while
-the reason names no path and points at `agentic_workflow_run` (or the runner
-contract outside a session); or the caller supplies no answer, and the wording
-is the pre-change one byte for byte.
+incident: sessions ran the authoring checkout's own `scripts/` forwarder for a
+product command in a consumer project that has no `scripts/` tree, and the
+guard's repair pointed at the `bun` spelling of the same missing file — a second
+command that cannot run either, which is how one session ended up executing an
+authoring checkout's working copy against that project. That forwarder class is
+retired (issue #858), and the rule it taught stands. The classifier now takes
+an injected existence answer (it reads no disk itself) and answers three ways:
+the file resolves, and today's `bun` advice stands; it does not, and the
+violation stops being rewritable while the reason names no path and points at
+`agentic_workflow_run` (or the runner contract outside a session); or the
+caller supplies no answer, and the wording is the pre-change one byte for byte.
 
 ```json
 {
