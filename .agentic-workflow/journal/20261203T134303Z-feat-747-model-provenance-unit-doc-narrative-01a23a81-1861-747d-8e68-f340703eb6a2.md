@@ -1,6 +1,0 @@
-## 2026-12-03T13:43:03Z — feat/747-model-provenance-unit-doc — narrative
-- **Commits:** 22 (`f088c35b…9ebda410`)
-- **Files:** 37 files
-- **Summary:** Unit 747 (model provenance in the unit doc) completed through 6 relay legs: P1–P4 schema-owned field, template stamps, lane duty, and consumer pass-throughs; P5 the whole gate with three in-unit repairs (changeset, corpus re-pin, reading-coverage row) plus one restatement-sweep correction. The unit doc's close-out committed: roadmap row settled, receipt-stage status written, and PR #796 created. All ACs evidenced, all obligations verified, the gate green (151 suites / 0 FAIL).
-- **Decisions:** D6: diff-guard exception at leg 4 (11 files > 8, 279 < 400) — red-first suites + the two-ledger record + a grammar mirrored into three carriers could not split honestly; recorded as exception, not shrunk. F2: the changeset route — no bump, just declare the pi package in the existing intent file's frontmatter; release-stamp ownership preserved. F3: the STEPS.md cited,
-- **Next:** PR #796 is open, awaiting human merge. Once merged: test the field on a fresh unit doc drafted by the lane (the end-to-end acceptance test AC1 requires a live draft after merge). The review leg's findings (leg 6) are the last remaining item.
