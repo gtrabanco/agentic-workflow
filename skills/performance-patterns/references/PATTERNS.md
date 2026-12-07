@@ -103,7 +103,7 @@ const first = values.map(scale).filter(isEven).slice(0, 10);
 const first = values.values().map(scale).filter(isEven).take(10).toArray();
 ```
 
-## TypeScript and the runtime
+## Support matrix — TypeScript and the runtime
 
 Probed on 2026-12-07 against the runtime this repository pins (Node 26.13.0), not
 recalled: `node file.ts` runs a type-only `.ts` directly, `enum` is refused with
@@ -149,11 +149,11 @@ This repository does both, deliberately: `scripts/` and the crate run `.mjs`, wh
 
 ## Sibling work (not shipped here)
 
-- Issue `gtrabanco/agentic-workflow#867` — "Performance
+- Issue `gtrabanco/agentic-workflow/issues/867` — "Performance
   optimizations for workflow-status and doc query": **open, unstarted**. The patterns
   above are what those optimizations would be measured with; nothing here claims they
   shipped.
-- Issue `gtrabanco/agentic-workflow#868` — "sqlite-vec
+- Issue `gtrabanco/agentic-workflow/issues/868` — "sqlite-vec
   extension for vector search acceleration": **open, unstarted**, and orthogonal — it
   changes the retrieval substrate, not the loops around it.
 

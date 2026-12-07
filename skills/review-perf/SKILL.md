@@ -57,10 +57,14 @@ The tally is `skills/review-implementation/references/FINDER_CONTRACT.md`
   `n/a — no declared perf commands` for the item above (never skip it
   silently), and if the diff adds algorithmic code on input that can grow,
   add a `SUGGESTION` recommending the project adopt the tooling via
-  `init-workspace`'s Performance tooling round. Where the project ships an
-  internal performance catalogue (this repository's `performance-patterns` skill),
-  cite the catalogue's case and its measured ratio instead of answering `n/a` —
-  the catalogue owns the numbers, this pass only reads them.
+  `init-workspace`'s Performance tooling round.
+
+## Evidence source
+
+The measured numbers this repository already has live in
+`skills/performance-patterns/`: its case ids and per-runtime ratios are what a
+finding cites here, and this pass re-measures nothing. That skill owns the
+catalogue; this checklist stays this file's.
 
 ## Materiality bar
 

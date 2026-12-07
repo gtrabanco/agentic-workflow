@@ -367,6 +367,12 @@ paths; the verdict is quoted, never chosen.
 - `packages/agentic-workflow-schema` publishes types and builds with `tsc`
   (`declaration: true`, `main: ./dist/index.js`). **Affects** S4: nothing here
   recommends replacing this repo's build; the section states both modes and their cost.
+- `scripts/corpus-delta-check.test.mjs`'s real-tree case exceeds its 90 s bound on this
+  host: the shipped check sweeps every commit of `360e897..HEAD` (187 commits here) at
+  ~1.1 s each, so the case times out at 90 s with every other case green. **Does not
+  affect** this unit and is not caused by it: the same case fails identically at the
+  branch point `ffc477f20` in a detached checkout (30 pass, 1 fail, 90 s timeout), so
+  the cause is the range's size against the declared budget, not this change.
 
 ## Tasks
 
@@ -449,10 +455,39 @@ Fused: design + plan — one investigate→orient→ask→decide pass, carriers 
   ```
   alcance: interna · numeros: medir
   ```
+- **D1** — 2026-12-07, the `metadata.internal` class is the lawful home (PE-001, D1 in `decisions.md`): the `skills` CLI excludes it from discovery and `scripts/cli-coverage.test.mjs` skips such a skill when scanning script citations, so a record naming one language and one runtime never reaches a target project.
+- **D2** — 2026-12-07, the numbers are measured, never copied (PE-012): four of the issue's claims did not survive the measurement and the catalogue publishes what it found.
+- **E1** — 2026-12-07, `bun scripts/skill-surface-counts.mjs` · AC1 exit 0 · count:skill-files 34 · count:metadata-internal 2 · count:discoverable 32.
+- **E2** — 2026-12-07, `rg -c "skills/performance-patterns" .claude-plugin/plugin.json` · AC1 exit 0 · 1 (alphabetical, between `orchestration-envelope` and `phase-contract`).
+- **E3** — 2026-12-07, `bun scripts/perf-benchmarks.mjs --check` · AC2 exit 0 · `catalogue: 16 rows · bench: 10 cases · rules: 6` · `verdict: PASS`.
+- **E4** — 2026-12-07, `bun scripts/perf-benchmarks.mjs --json --smoke` · AC3 exit 0 · 10 case rows, each carrying id/baseline/candidate/ratio/verdict/samples.
+- **E5** — 2026-12-07, `bun test scripts/perf-benchmarks.test.mjs` · AC3 exit 0 · 9 pass, 0 fail — the unknown-case, too-few-rows, missing-evidence and bad-detector refusals included.
+- **E6** — 2026-12-07, `bun scripts/perf-benchmarks.mjs --check` (detector compilation) · AC4 exit 0 · `rules: 6`, `verdict: PASS`.
+- **E7** — 2026-12-07, `rg -c "ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX" skills/performance-patterns/references/PATTERNS.md` · AC5 exit 0 · 1 — beside the probed `--experimental-transform-types` absence and the `.ts` import rule.
+- **E8** — 2026-12-07, `rg -l "performance-patterns" skills/review-perf/SKILL.md skills/execute-phase/references/PERFORMANCE.md skills/skill-lint/references/CHECKS.md skills/unit-lane/references/DESIGN.md` · AC6 exit 0 · 4 files.
+- **E9** — 2026-12-07, `bun test scripts/perf-benchmarks.test.mjs` (the no-timing-gate pin) · AC7 exit 0 · 9 pass, 0 fail.
+- **E10** — 2026-12-07, `rg -c "issues/867" skills/performance-patterns/references/PATTERNS.md` · AC8 exit 0 · 1 — the sibling-work block names #867 and #868 as open and unstarted.
+- **E11** — 2026-12-07, `rg -c "Support matrix" skills/performance-patterns/references/PATTERNS.md` · AC9 exit 0 · 1 — the matrix states what each feature does on 26.13.0 and what an older runtime must check.
+- **E12** — 2026-12-07, `bun packages/agentic-workflow/bin/agentic-workflow.mjs skill-context` · O11 exit 0 · `PASS context budgets: 34 skills`.
+- **E13** — 2026-12-07, `bun test scripts/normative-drift.test.mjs` · O12 exit 0 · 24 pass, 0 fail — the rendered counts recompute against the tree.
+- **E14** — 2026-12-07, `rg -c "perf-benchmarks" scripts/local-gate.mjs` · O13 exit 0 · 0 (the measurer is never a gate step).
+- **E15** — 2026-12-07, `bun scripts/local-gate.mjs` · O13 exit 1 · FAILED at root-suite on `scripts/corpus-delta-check.test.mjs` only; every other step passed. The same case fails identically at the branch point `ffc477f20` in a detached checkout (30 pass, 1 fail, 90 s timeout), so the cause is the 187-commit sweep against a 90 s bound, not this change.
+- **P1** — 2026-12-07, unit doc and both planning ledgers frozen · `ac17b71f3`.
+- **P2** — 2026-12-07, the contract suite landed red alone · `14a8bbda4` (8 fail, 1 pass on the absent module).
+- **P3** — 2026-12-07, the measurer and its catalogue landed; the suite went green · `91ed806ce`.
+- **P4** — 2026-12-07, the measured table was produced by three runs per runtime and the four folklore corrections written · `91ed806ce`.
+- **P5** — 2026-12-07, the skill and the executor reference landed · `330e8ae6a`.
+- **P6** — 2026-12-07, the wiring, the counts, the manifest line, the roadmap row, the changeset and the route re-bases landed · `36c02edca`, `967f9b775`.
+- **P7** — 2026-12-07, verification: the root suite is green except the pre-existing corpus case (E15) · this commit.
 
 ## Next
 
-P1 closes with the ledgers frozen; P2 lands the red suite alone.
+The PR is open for the owner's external verification. One row stays open: `O13`,
+whose second validator is the full root gate, red only on the pre-existing
+`scripts/corpus-delta-check.test.mjs` timeout (E15, reproduced at the branch
+point). The owner decides whether to re-base that suite's declared bound — its
+allowlist entry says the bound is re-measured, never widened to taste, and the
+swept range has grown from 106 to 187 commits since that measurement.
 
 ## References
 

@@ -37,7 +37,7 @@ repairs nothing, writes nothing, and never touches the network.
 
 ### Recorded skips
 
-The 2026 studies list 26 smells. The four below conflict with this repository's
+The 2026 studies list 26 smells. The three below conflict with this repository's
 own conventions and are **not** adopted — recorded here so the omission is a
 decision, never an oversight.
 
@@ -46,7 +46,12 @@ decision, never an oversight.
 | a per-skill `version:` that must be bumped with the change | unified train versioning (D-40-14): `scripts/release.mjs apply` stamps every skill from the accumulated changesets, and a hand bump is a second writer | skipped |
 | a SKILL.md length / progressive-disclosure smell | context budgets are owned by `runner skill-context` and `docs/workflow/SKILL_CONTEXT_BUDGETS.json`; a second ceiling would be a second owner of the same fact | skipped |
 | a missing-localization / translation smell | the package ships English-only permanently (owner decision 2026-10-27, issue #232): a locale smell has no target here | skipped |
-| an optional performance scan beside the eight authoring checks | the detectors, their severities and the numbers behind them are owned by `skills/performance-patterns` (issue #870), which ships its own `--check`; a second copy of those rules here would be the duplicate-owner defect (`IR11`), and a timing check in this lint could never run under the suite's wall-clock bound | skipped |
+
+The optional performance sweep is deliberately **not** one of the eight checks:
+`skills/performance-patterns` owns those detectors and their numbers, and it
+ships its own parity gate (issue #870). A second copy here would be the
+duplicate-owner defect (`IR11`), and a timing check could never run under the
+suite's wall-clock bound.
 
 ### Report and next step
 
