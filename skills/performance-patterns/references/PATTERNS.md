@@ -163,7 +163,7 @@ This repository does both, deliberately: `scripts/` and the crate run `.mjs`, wh
 bun scripts/perf-benchmarks.mjs                      # this runtime's table
 bun scripts/perf-benchmarks.mjs --json               # the same, machine data
 bun scripts/perf-benchmarks.mjs --case array-lookup  # one case
-node scripts/perf-benchmarks.mjs                     # the other runtime
+node scripts/perf-benchmarks.mjs                     # node fallback — the other runtime, same argv
 ```
 
 A re-measurement that changes a direction rewrites the row that quotes it in the
