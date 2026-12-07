@@ -548,6 +548,19 @@
         "issue #703 (the ceremony-failure doctor, 2026-12-23)": "one `## Subcommands` row joins references/RUNNER.md — `workflow-doctor <mine|battery|bundle|route|publish>`, the ceremony-failure doctor the crate now dispatches — so the reference measures 4401 est with `runner skill-context`, over the previous ceiling by 17. `referenceEstimateMax` re-bases 4384 -> 4842 by the manifest's own arithmetic, ceil(4401 x 1.10) = 4842, the declared policy for a reference ceiling; no other ceiling moves.",
         "issue #858 (cli-shim retirement, 2026-12-07)": "references/RUNNER.md's `setup-env` row stops naming a `scripts/` forwarder: the bootstrap form is the launcher at the pin, whose spelling this contract owns and whose route docs/workflow/SETUP.md documents, and the row says why (it provisions bun, so bun cannot launch it). Measured at the change with `runner skill-context --skill runner-contract`: RUNNER.md 19557 bytes / 4890 est / 232 lines, so `referenceEstimateMax` re-bases 4842 -> 5379 by the manifest's own arithmetic, ceil(4890 x 1.10) = 5379; SKILL.md is untouched (675 est / 62 lines, inside its unchanged 2800 default). No emitter exists for the skills section, so this row is a recorded hand edit, never a silent one."
       }
+    },
+    "typescript-patterns": {
+      "mainEstimateMax": 3064,
+      "mainLinesMax": 227,
+      "descriptionEstimateMax": 114,
+      "referenceEstimateMax": 2364,
+      "referenceLinesMax": 218,
+      "mainSources": {
+        "issue #871 (first declaration)": "the skill's first ceiling: SKILL.md measures 2785 est / 206 lines and the description 103 est at the cut, so the ceilings are set to the checker's own arithmetic, ceil(measured x 1.10) = 3064 / 227 / 114. Growth source = issue #871's catalogue index, the typing ladder and the integration plan; no earlier ceiling existed because the skill is new."
+      },
+      "referenceSources": {
+        "issue #871 (first declaration)": "the largest of the three references at the cut is ANTI_PATTERNS.md (2149 est / 198 lines, carrying the rule table, the compile-time rules and the three migrations); TYPE_LEVEL.md measures 1252 est / 122 lines and MODERN_TS.md 1105 est / 103 lines. The ceilings are the checker's arithmetic over the largest, ceil(2149 x 1.10) = 2364 and ceil(198 x 1.10) = 218, because the manifest holds one reference ceiling per skill."
+      }
     }
   },
   "routes": {

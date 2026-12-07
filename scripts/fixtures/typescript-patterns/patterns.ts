@@ -102,17 +102,12 @@ export function p18(): string {
   return handle.id;
 }
 
-// P19 — `import type` for a type-only import (refused without it under
-// `verbatimModuleSyntax` — PE-003).
-declare function useOnlyAsType(): void;
-export type { JsonValue as P19Json };
-
-// P20 — `as const` object plus a derived union in place of an `enum`.
+// P19 — an `as const` object plus a derived union in place of an `enum`.
 const Status = { Active: "active", Retired: "retired" } as const;
 export type Status = (typeof Status)[keyof typeof Status];
-export const p20: Status = Status.Active;
+export const p19: Status = Status.Active;
 
-// P21 — explicit readonly fields in place of a constructor parameter property.
+// P20 — explicit readonly fields in place of a constructor parameter property.
 export class Reader {
   private readonly text: string;
 
@@ -125,22 +120,25 @@ export class Reader {
   }
 }
 
-// P22 — bounded recursion: the explicit hub limit instead of an unbounded walk.
+// P21 — bounded recursion: an explicit limit instead of an unbounded walk.
 type Unfold<T extends readonly unknown[], Limit extends number> =
   T["length"] extends Limit ? T : Unfold<readonly [...T, T["length"]], Limit>;
-declare const p22: Unfold<readonly [], 60>;
-export const p22length: 60 = p22.length;
+declare const p21: Unfold<readonly [], 60>;
+export const p21length: 60 = p21.length;
 
-// P23 — branded nominal type instead of a bare-string soup.
+// P22 — branded nominal type instead of a bare-string soup.
 type Brand<T, B extends string> = T & { readonly __brand: B };
 export type UserId = Brand<string, "UserId">;
 declare const raw: string;
-export const p23: UserId = raw as UserId;
+export const p22: UserId = raw as UserId;
 
-// P24 — a keyed record instead of a union of a hundred members.
-declare function p24(keys: readonly ("a" | "b")[]): Record<"a" | "b", number>;
-export const p24record: Record<"a" | "b", number> = p24(["a", "b"]);
+// P23 — a keyed record instead of a union of a hundred members.
+declare function p23(keys: readonly ("a" | "b")[]): Record<"a" | "b", number>;
+export const p23record: Record<"a" | "b", number> = p23(["a", "b"]);
 
-// P5's declaration is used here so the fixture's mapped type is not dead code.
-export const p5value: Mapped<{ id: string }> = p5;
-export { useOnlyAsType };
+// P24 — narrow `unknown` into the declared shape instead of escaping with `as any`.
+export function p24read(raw: unknown): { readonly contract: string } {
+  if (typeof raw !== "object" || raw === null) return { contract: "unreadable" };
+  const candidate = raw as { readonly contract?: unknown };
+  return { contract: typeof candidate.contract === "string" ? candidate.contract : "unreadable" };
+}

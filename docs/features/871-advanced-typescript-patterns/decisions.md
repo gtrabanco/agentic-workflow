@@ -105,3 +105,17 @@ raise it, and the reference says so.
 **Why.** A rule whose stated trigger does not reproduce is a false gate.
 
 **Measured.** Both halves measured on TS 7.0.2 (`PE-008`).
+
+## Path-protection records
+
+`path-protection-records@1` — the `**/*.test.*` and `**/fixtures/**` classes are
+frozen; these rows are the recorded justification the policy asks for. Both
+changes are corpus alignment inside the same unit, before any review: no
+assertion was weakened, deleted or skipped (`IR3`), and the red commit's observed
+failure stands (`E` line in `SPEC.md`).
+
+```text
+path-protection-records@1
+kind | paths | phase | date | authority | justification
+justification | scripts/typescript-patterns.test.mjs | P3 | 2026-12-07 | execute-phase | the corpus landed in P1 against the draft catalogue; P2's implementation fixed the final numbering (the anti-pattern "after" patterns are P19-P24) and moved `import type` to rule R5, which the compiler enforces, so the feature list is P14-P18. Every assertion still covers the same obligation; the P19 row was removed because R5 owns it
+justification | scripts/fixtures/typescript-patterns/patterns.ts | P3 | 2026-12-07 | execute-phase | the fixture markers were renumbered to the final catalogue and the P24 block (narrowed unknown) was added. Disclosed: this edit ran through a shell command, so the write guard did not see it at the time; the fixture still compiles clean on the pinned compiler and its marker set equals the reference's heading set

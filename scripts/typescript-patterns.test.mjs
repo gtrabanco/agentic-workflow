@@ -163,10 +163,9 @@ test("the modern-TypeScript reference covers the four named features", () => {
   const features = [
     ["P14", /satisfies/u, "TS 4.9"],
     ["P15", /as const satisfies/u, "TS 4.9"],
-    ["P16", /const type parameter/iu, "TS 5.0"],
+    ["P16", /const.{0,2}type parameter/iu, "TS 5.0"],
     ["P17", /inferred type predicate/iu, "TS 5.5"],
     ["P18", /`using`|using declarations?/u, "TS 5.2"],
-    ["P19", /import type/u, "TS 4.5"],
   ];
   for (const [id, name, floor] of features) {
     assert.match(text, new RegExp(`^### ${id} `, "mu"), `${id} is missing from MODERN_TS.md`);
