@@ -35,8 +35,8 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
-import { PassesError, resolveTierReference } from "../passes/resolve.mjs";
 import { obligationsVerdict } from "../unit-lineage/index.mjs";
+import { RELAY_LEG_KINDS, RELAY_PACKET_ROOT, legReferenceOf, pendingLegReference, refusalOf, referenceCells } from "./dispatch.mjs";
 
 /** pi-web's own bound on one packet document; a packet above it cannot dispatch. */
 export const PACKET_DOCUMENT_MAX_BYTES = 256 * 1024;
@@ -54,8 +54,9 @@ export const PHASE_CURSOR = /^(?:P\d+|done)$/u;
 export const RELAY_MODES = Object.freeze(["check", "budget", "tiers", "obligations", "closeout"]);
 /** Modes that read the packet; `tiers` reads only the catalog. */
 const PACKET_MODES = Object.freeze(["check", "budget", "closeout"]);
-/** Modes that consume the two routing-config texts (issue #798). */
-const CONFIG_MODES = Object.freeze(["tiers"]);
+/** Modes that consume the two routing-config texts: `tiers` resolves every leg,
+ *  `check` the pending one (issue #863 D2). */
+const CONFIG_MODES = Object.freeze(["tiers", "check"]);
 /** pi-web's `RELAY_ANCHOR_DOCUMENTS` order, so a reader sees status first. */
 const BUDGET_DOCUMENTS = Object.freeze(["charter.md", "status.md"]);
 
@@ -116,7 +117,7 @@ export function resolveUnit(workspace, token) {
 
 /** The packet directory: the product carrier's default, or an explicit `--packet`. */
 export function packetPathOf(workspace, unit, explicit) {
-  const relative = (explicit ?? `.agentic-workflow/relays/${unit.slug}`).replace(/^\.\//, "").replace(/\/+$/, "");
+  const relative = (explicit ?? `${RELAY_PACKET_ROOT}/${unit.slug}`).replace(/^\.\//, "").replace(/\/+$/, "");
   return { relative, absolute: path.join(workspace, relative) };
 }
 
@@ -293,7 +294,34 @@ function readDocument(absolute, document, faults) {
   return text;
 }
 
-export function checkPacket({ workspace, unit, packet }) {
+/**
+ * The pending leg's dispatch reference (issue #863): the line a restarted lane
+ * reads instead of re-running `relay tiers`, which is the gap that let leg 3 of
+ * the 859 relay dispatch on the conductor's model. It never moves the packet
+ * verdict — a broken route is not a broken packet (D2) — so an unresolvable
+ * route is printed as such rather than refused here, and the host seam is where
+ * the dispatch itself is refused.
+ */
+function dispatchLineOf({ baton, catalogPath, globalText, projectText }) {
+  if (baton === null || baton.state === null) return "none — no readable baton state";
+  let catalog;
+  try {
+    catalog = readManifest(catalogPath, "the catalog");
+  } catch (error) {
+    if (error instanceof RelayUsageError) return `unresolved — ${error.message}`;
+    throw error;
+  }
+  try {
+    const reference = pendingLegReference({ baton, catalog, globalText, projectText });
+    return reference === null ? "none — no pending leg" : `leg ${baton.nextLeg} · ${referenceCells(reference)}`;
+  } catch (error) {
+    const refusal = refusalOf(error);
+    if (refusal === null) throw error;
+    return `unresolved — ${refusal}`;
+  }
+}
+
+export function checkPacket({ workspace, unit, packet, catalogPath, globalText = null, projectText = null }) {
   const faults = [];
   const packetExists = fs.existsSync(packet.absolute);
   if (!packetExists) {
@@ -363,6 +391,7 @@ export function checkPacket({ workspace, unit, packet }) {
     `state: ${baton?.state ?? "unreadable"}`,
     `legs: ${baton?.nextLeg ? `${baton.lastLeg} → ${baton.nextLeg}` : "-"}`,
     `phase: ${baton?.phase ?? "-"}`,
+    `dispatch: ${dispatchLineOf({ baton, catalogPath, globalText, projectText })}`,
     `verdict: ${faults.length === 0 ? "PASS" : "FAIL"}`,
   ];
   if (faults.length > 0) lines.push("faults:", ...faults.map((fault) => `  - ${fault}`));
@@ -411,53 +440,40 @@ export function budgetPacket({ workspace, unit, packet, budgetsPath, budgetsLabe
 
 /* --------------------------------------------------------------------- tiers */
 
-/** The legs the catalog maps, in the block's order. */
-const RELAY_LEG_NAMES = Object.freeze(["execute", "coherence-review"]);
-
 /**
  * Resolve each leg's dispatch reference (issue #798). The catalog owns the
  * tier; `src/passes/resolve.mjs` owns the fail-closed chain that turns a tier
- * into a concrete `provider/modelId` and the route it came from. Inheritance
- * is never an outcome here: a route the chain cannot resolve is the refusal
- * this command prints, so a conductor always has a reference to dispatch with.
+ * into a concrete `provider/modelId` and the route it came from; this module
+ * owns only the block it prints. `relay/dispatch.mjs` owns the resolution itself
+ * (issue #863), so the block, the packet's `dispatch:` line and the host seam
+ * can never disagree about a leg.
  *
  * The two config texts arrive from the caller — the module stays host-free and
  * discovers no file (D5).
  */
 export function tiersOf({ unit, catalogPath, catalogLabel, globalText = null, projectText = null }) {
   const catalog = readManifest(catalogPath, "the catalog");
-  const catalogLegs = catalog?.relay?.legs;
-  if (catalogLegs === undefined || catalogLegs === null) {
-    throw new RelayUsageError("catalog: no relay leg mapping (`relay.legs`) — the leg tiers have one source and it is missing");
-  }
-  const tiers = {};
-  for (const leg of RELAY_LEG_NAMES) {
-    const step = catalogLegs[leg]?.step;
-    if (typeof step !== "string") throw new RelayUsageError(`catalog: relay leg ${leg} names no step`);
-    const tier = catalog?.catalog?.[step]?.budget_tier;
-    if (tier !== "cheap" && tier !== "strong") throw new RelayUsageError(`catalog: step ${step} has no budget_tier (expected cheap or strong)`);
-    tiers[leg] = tier;
-  }
   const resolved = {};
-  for (const leg of RELAY_LEG_NAMES) {
+  for (const kind of RELAY_LEG_KINDS) {
     try {
-      resolved[leg] = resolveTierReference({ tier: tiers[leg], globalText, projectText });
+      resolved[kind] = legReferenceOf({ catalog, kind, globalText, projectText });
     } catch (error) {
       // The chain's refusal vocabulary stays its own; this CLI answers with
       // `RELAY REFUSAL —` and exit 2, so translate at the boundary and name
       // the leg whose route could not resolve.
-      if (error instanceof PassesError) throw new RelayUsageError(`${leg} leg: ${error.message}`);
+      const refusal = refusalOf(error);
+      if (refusal !== null) throw new RelayUsageError(`${kind} leg: ${refusal}`);
       throw error;
     }
   }
   return {
-    tiers,
+    tiers: Object.fromEntries(RELAY_LEG_KINDS.map((kind) => [kind, resolved[kind].tier])),
     resolved,
     lines: [
       `RELAY-TIERS — ${unit.slug}`,
-      ...RELAY_LEG_NAMES.map(
-        (leg) =>
-          `${leg}: tier ${tiers[leg]} · model ${resolved[leg].model} · thinking ${resolved[leg].thinking} · source ${resolved[leg].source}`,
+      ...RELAY_LEG_KINDS.map(
+        (kind) =>
+          `${kind}: tier ${resolved[kind].tier} · model ${resolved[kind].model} · thinking ${resolved[kind].thinking} · source ${resolved[kind].source}`,
       ),
       `catalog: ${catalogLabel}`,
       "verdict: PASS",
@@ -630,7 +646,7 @@ export function runRelayMode({
 }) {
   const unit = resolveUnit(workspace, unitToken);
   const resolved = packetPathOf(workspace, unit, packet);
-  if (mode === "check") return checkPacket({ workspace, unit, packet: resolved });
+  if (mode === "check") return checkPacket({ workspace, unit, packet: resolved, catalogPath, globalText, projectText });
   if (mode === "budget") return budgetPacket({ workspace, unit, packet: resolved, budgetsPath, budgetsLabel });
   if (mode === "tiers") return tiersOf({ unit, catalogPath, catalogLabel, globalText, projectText });
   if (mode === "closeout") return closeoutPacket({ workspace, unit, packet: resolved });
