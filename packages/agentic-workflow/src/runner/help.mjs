@@ -755,7 +755,10 @@ export function renderHelpIndex() {
     if (members.length === 0) continue;
     lines.push(`${family} — ${description}`);
     for (const name of members) {
-      lines.push(`  ${name.padEnd(width)}  ${HELP_REGISTRY[name].summary}`);
+      // The composed row, never the shipped table's: an extension's row lives
+      // in the overlay (issue #859), and reading `HELP_REGISTRY` directly here
+      // crashed the whole index the day an extension loaded.
+      lines.push(`  ${name.padEnd(width)}  ${helpRow(name).summary}`);
     }
     lines.push("");
   }

@@ -72,9 +72,10 @@ const MAP = {
 /** The names the root barrel publishes — the register-and-run story, pinned. */
 const ROOT_NAMES = Object.freeze([
   "EXTENSION_CONTRACT_VERSION", "EXTENSION_DESCRIPTOR_FILE", "EXTENSION_STATES", "EXTENSIONS_DIR",
+  "EXTENSION_TOOL_ERROR_SCHEMA",
   "HELP_FAMILIES", "HELP_NAMES",
-  "composedHelpNames", "extensionModuleName", "extensionsContext", "extensionsNotice",
-  "hasRunnerCommand", "helpRow",
+  "composedHelpNames", "deferredToolSpecs", "extensionModuleName", "extensionsContext", "extensionsNotice",
+  "hasDeferredTool", "hasRunnerCommand", "helpRow",
   "loadExtensions",
   "readConsent",
   "registerProjectExtensions", "registerRunnerCommand", "registryRefusal",

@@ -58,6 +58,11 @@ after(async () => {
   await unload();
 });
 
+/** Each case starts from the shipped surface: registrations are process-global. */
+async function fresh() {
+  await unload();
+}
+
 /** A throwaway project: one `.agentic-workflow/extensions/` tree and one config file. */
 function project({ consent } = {}) {
   const root = mkdtempSync(join(tmpdir(), "aw-factory-"));
@@ -132,6 +137,7 @@ test("FAC-1 the shipped demo declares a tool and the seam renders one complete d
   const { loadExtensions } = await import(src("extensions.mjs"));
   const registry = await import(src("registry.mjs"));
   const root = project({ consent: { enabled: true, consent: ["demo"] } });
+  await fresh();
   copyDemo(root);
   try {
     const session = await loadExtensions({ root });
@@ -159,6 +165,7 @@ test("FAC-2 one factory over the seam answers two differently-shaped extensions 
   const { loadExtensions } = await import(src("extensions.mjs"));
   const registry = await import(src("registry.mjs"));
   const root = project({ consent: { enabled: true, consent: ["demo", "second"] } });
+  await fresh();
   copyDemo(root);
   addExtension(root, {
     name: "second",
@@ -194,6 +201,7 @@ test("FAC-3 the tool surface is opt-in: a registration with no tool block publis
   const { loadExtensions } = await import(src("extensions.mjs"));
   const registry = await import(src("registry.mjs"));
   const root = project({ consent: { enabled: true, consent: ["plain"] } });
+  await fresh();
   addExtension(root, {
     name: "plain",
     descriptor: { command: "plain-report", summary: "a plain CLI-only command" },
@@ -268,6 +276,7 @@ test("FAC-5 a throwing execute answers the published error branch instead of thr
   const registry = await import(src("registry.mjs"));
   const { EXTENSION_TOOL_ERROR_SCHEMA } = await import(contract("contract.mjs"));
   const root = project({ consent: { enabled: true, consent: ["throws"] } });
+  await fresh();
   addExtension(root, {
     name: "throws",
     descriptor: { command: "throws-tool", summary: "a fixture whose execute throws" },
@@ -304,6 +313,7 @@ test("FAC-6 with no extension loaded the tool surface is empty and the shipped c
   const registry = await import(src("registry.mjs"));
   const { RUNNER_COMMANDS } = await import(src("runner-commands.mjs"));
   const root = project({ consent: undefined });
+  await fresh();
   try {
     const session = await loadExtensions({ root });
     assert.equal(session.state, "inert");
@@ -319,6 +329,7 @@ test("FAC-7 the demo's CLI door and its tool door answer the same payload — on
   const { loadExtensions } = await import(src("extensions.mjs"));
   const registry = await import(src("registry.mjs"));
   const root = project({ consent: { enabled: true, consent: ["demo"] } });
+  await fresh();
   copyDemo(root);
   try {
     await loadExtensions({ root });
@@ -328,6 +339,31 @@ test("FAC-7 the demo's CLI door and its tool door answer the same payload — on
     // A command prints its own receipt ("stdout is the machine receipt"), so the
     // CLI door is observed where it answers: the process's own stdout.
     const printed = [];
+    const log = console.log;
+    console.log = (...args) => printed.push(args.map(String).join(" "));
+    let exit;
+    try {
+      exit = await registry.runRunnerCommand("demo-report", ["--limit", "2"]);
+    } finally {
+      console.log = log;
+    }
+    assert.equal(exit, 0, "the CLI door answers the exit contract");
+    const viaCli = JSON.parse(printed.join(""));
+    assert.deepEqual(viaCli, viaTool.structuredContent, "both doors render the extension's one payload");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("FAC-8 a registered command asked for --help answers its declared row, never its report", async () => {
+  const { loadExtensions } = await import(src("extensions.mjs"));
+  const registry = await import(src("registry.mjs"));
+  const root = project({ consent: { enabled: true, consent: ["demo"] } });
+  copyDemo(root);
+  await fresh();
+  try {
+    await loadExtensions({ root });
+    const printed = [];
     const write = process.stdout.write;
     process.stdout.write = (chunk) => {
       printed.push(String(chunk));
@@ -335,13 +371,15 @@ test("FAC-7 the demo's CLI door and its tool door answer the same payload — on
     };
     let exit;
     try {
-      exit = await registry.runRunnerCommand("demo-report", ["--limit", "2"]);
+      exit = await registry.runRunnerCommand("demo-report", ["--help"]);
     } finally {
       process.stdout.write = write;
     }
-    assert.equal(exit, 0, "the CLI door answers the exit contract");
-    const viaCli = JSON.parse(printed.join(""));
-    assert.deepEqual(viaCli, viaTool.structuredContent, "both doors render the extension's one payload");
+    assert.equal(exit, 0, "the help door is not a failure");
+    const block = printed.join("");
+    assert.match(block, /^agentic-workflow demo-report — /u, "the row the seam recorded is the block it answers");
+    assert.match(block, /\nfamily: tooling — /u);
+    assert.match(block, /\nusage:\n {2}agentic-workflow demo-report \[--limit <n>\]/u, "the declared usage tail is printed");
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

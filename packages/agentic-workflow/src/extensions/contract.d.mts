@@ -25,8 +25,6 @@ export interface ExtensionDescriptor {
   summary?: string;
   /** A shipped help family (`tooling` when absent). */
   family?: string;
-  /** The deferred-tool schema id the command answers with (#802). */
-  outputSchema?: string;
 }
 
 /** The lifecycle state of one extension as the loader reports it. */
@@ -37,6 +35,25 @@ export declare const EXTENSION_CONTRACT_VERSION: number;
 
 /** The closed lifecycle state set the loader reports. */
 export declare const EXTENSION_STATES: readonly string[];
+
+/**
+ * The error branch every deferred-tool schema is published with: the seam
+ * composes `{ oneOf: [declaredSuccess, EXTENSION_TOOL_ERROR_SCHEMA] }`, so a
+ * thrown `execute` still answers one shape a caller can always read.
+ */
+export declare const EXTENSION_TOOL_ERROR_SCHEMA: {
+  readonly type: "object";
+  readonly additionalProperties: false;
+  readonly required: readonly ["ok", "error"];
+  readonly properties: { readonly ok: { readonly const: false }, readonly error: { readonly type: "string" } };
+};
+
+/** The `parameters` a deferred tool falls back to: the call itself, no input. */
+export declare const EXTENSION_TOOL_EMPTY_PARAMETERS: {
+  readonly type: "object";
+  readonly additionalProperties: false;
+  readonly properties: Record<string, never>;
+};
 
 /** Where an extension's descriptor and module live, relative to the project root. */
 export declare const EXTENSIONS_DIR: string;

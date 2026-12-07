@@ -45,7 +45,7 @@ import {
   extensionModuleName,
   validateExtensionDescriptor,
 } from "../extensions/contract.mjs";
-import { registryRefusal, registerRunnerCommand, resetRunnerRegistry } from "./registry.mjs";
+import { registryRefusal, registerRunnerCommand, resetRunnerRegistry, resolveRunnerRegistry } from "./registry.mjs";
 
 export { EXTENSION_CONTRACT_VERSION, EXTENSION_STATES, EXTENSIONS_DIR, EXTENSION_DESCRIPTOR_FILE } from "../extensions/contract.mjs";
 
@@ -214,6 +214,14 @@ async function resolveExtension({ root, name, consent }) {
       registerRunnerCommand({ ...spec, source: spec?.source ? `${name} (${spec.source})` : name });
       registered.push(spec?.name);
     },
+    // The read doors (issue #859 P4): an extension inspects the surface it joined
+    // without importing this crate — a project reached through `bunx` has no
+    // resolvable copy to import, so the seam hands over what it needs.
+    resolveRunnerRegistry,
+    // The session this command runs in, or `null` while it is still being
+    // composed. A read, never a load: the loader's own cache is the answer, so a
+    // command can never re-enter the walk that registered it.
+    session: () => cached?.session ?? null,
   };
   try {
     const outcome = await mod.register(context);

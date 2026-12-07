@@ -140,6 +140,7 @@
   "files": [
     "bin",
     "src",
+    "examples",
     "README.md"
   ],
   "dependencies": {

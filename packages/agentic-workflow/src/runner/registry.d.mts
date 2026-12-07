@@ -30,6 +30,42 @@ export interface RunnerRegistrationSpec {
   command: RunnerCommandHandler;
   /** The row the rendered surfaces print — at least a non-empty `summary`. */
   help?: RunnerRegistrationHelp;
+  /** The same command as a deferred tool; absent means CLI-only. */
+  tool?: RunnerRegistrationTool;
+}
+
+/** One command's deferred-tool declaration (#859 P4): the data a factory needs, and its handler. */
+export interface RunnerRegistrationTool {
+  /** The JSON Schema a caller passes; absent means the call takes no input. */
+  parameters?: Record<string, unknown>;
+  /** The **success** branch of the answer; the published error branch is composed beside it. */
+  outputSchema: Record<string, unknown> & { type: string };
+  /** The handler the factory calls; a throw answers the error branch as data. */
+  execute: (params: Record<string, unknown>, context: { cwd?: string }) => Record<string, unknown> | Promise<Record<string, unknown>>;
+}
+
+/**
+ * The Pi-free deferred-tool spec the seam renders (#859 P4, `#802`'s input):
+ * JSON Schemas in, `{ text, structuredContent, isError }` out.
+ */
+export interface DeferredToolSpec {
+  /** The pi tool name: `agentic_workflow_<command with dashes as underscores>`. */
+  readonly name: string;
+  /** The help row's summary. */
+  readonly label: string;
+  /** The search document a deferred-tool lookup matches. */
+  readonly description: string;
+  /** The declared parameters, verbatim. */
+  readonly parameters: Record<string, unknown>;
+  /** `{ oneOf: [declared success, EXTENSION_TOOL_ERROR_SCHEMA] }`. */
+  readonly outputSchema: Record<string, unknown>;
+  /** Always `deferred`: findable, never declared to the model. */
+  readonly exposure: "deferred";
+  /** Run the tool; a thrown failure answers the error branch instead of throwing. */
+  execute(
+    params?: Record<string, unknown>,
+    cwd?: string,
+  ): Promise<{ text: string; structuredContent: unknown; isError?: true }>;
 }
 
 /** The seam's composed answer: shipped names and order first, registrations appended in order. */
@@ -47,6 +83,12 @@ export declare function registerRunnerCommand(spec: RunnerRegistrationSpec): voi
 
 /** Whether `name` resolves through the seam — shipped or registered. */
 export declare function hasRunnerCommand(name: string): boolean;
+
+/** Whether `name` (the registered command name) also publishes a deferred tool. */
+export declare function hasDeferredTool(name: string): boolean;
+
+/** Every tool-declaring registration, in registration order, as a factory-ready spec. */
+export declare function deferredToolSpecs(): readonly DeferredToolSpec[];
 
 /** The seam's one composed answer. */
 export declare function resolveRunnerRegistry(): ResolvedRunnerRegistry;

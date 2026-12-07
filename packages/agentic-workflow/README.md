@@ -1299,9 +1299,10 @@ one tree register the same commands in the same order.
 `contractVersion` is required and closed: an absent, unknown or too-new value is
 a typed refusal naming the version this install loads (below). `module` names
 the file inside the extension's own directory and may not escape it. `summary`
-and `family` feed the `help` row the seam publishes. `outputSchema` declares the
-deferred-tool schema a command answers with (#802's factory). `writes` is
-refused: an extension registers commands, never shipped bytes.
+and `family` feed the `help` row the seam publishes. `writes` is refused: an
+extension registers commands, never shipped bytes. The descriptor is identity,
+consent metadata and the help row; what a command *answers* is declared beside
+the command (next section), never in a file the module could contradict.
 
 ### The module
 
@@ -1319,7 +1320,59 @@ export function register({ registerRunnerCommand }) {
 `register` is the whole surface, and a module that exports none is refused by
 name. A registration the seam refuses — a shipped-name collision, a malformed
 row — lands on the **extension**, not on the process: the shipped command keeps
-its handler and the rest of the tree still loads.
+its handler and the rest of the tree still loads. `--help`/`-h` on a registered
+command is the seam's own arm: it prints the row the registration declared, so
+an extension's grammar is taught from its own declaration rather than
+re-implemented.
+
+The context also carries three read doors, so an extension never has to import
+this crate (a project reached through `bunx` has no resolvable copy):
+`descriptor` is its own validated `extension.json`, `resolveRunnerRegistry()` is
+the composed surface it just joined, and `session()` is the load session this
+command runs in (or `null` while it is still being composed — a read, never a
+re-load).
+
+### The same command as a deferred tool
+
+A registration may declare `tool` beside `command`, and the seam publishes it to
+a deferred-tool factory (#802) with no factory-side change:
+
+```js
+registerRunnerCommand({
+  source: "demo",
+  name: "demo-report",
+  command: (args) => { /* the CLI door */ return 0; },
+  help: { summary: "the demo extension answers" },
+  tool: {
+    parameters: { type: "object", properties: { limit: { type: "integer" } } },
+    outputSchema: { type: "object", required: ["ok"], properties: { ok: { const: true } } },
+    execute: async (params) => ({ structuredContent: report(params) }),
+  },
+});
+```
+
+`outputSchema` is the **success** branch only. The failure shape is published
+once — `EXTENSION_TOOL_ERROR_SCHEMA` in `src/extensions/contract.mjs`, `{ ok:
+false, error }` — and the seam composes `{ oneOf: [declared, that] }`, so a
+throwing `execute` answers the declared error branch as data instead of an
+exception into the caller. `parameters` is optional (a tool that takes nothing
+declares nothing).
+
+`deferredToolSpecs()` (exported from `@gtrabanco/agentic-workflow/runner/registry`
+and the package root) is the factory's whole input: one Pi-free spec per
+tool-declaring registration —
+
+```text
+agentic_workflow_<command> | label | description | parameters | outputSchema | exposure: deferred | execute(params, cwd)
+```
+
+— where `execute` answers `{ text, structuredContent, isError }`: the same data
+as text, so a model loses nothing, and `isError: true` when an `execute` threw.
+A factory is written once over that list; it never branches per extension, and
+`hasDeferredTool(<command>)` answers whether one command publishes a tool. A
+command with no `tool` block is CLI-only, and the shipped table declares none
+today. The copyable example is
+[`examples/extensions/demo/`](examples/extensions/demo/).
 
 ### Consent — two gates, both off by default
 

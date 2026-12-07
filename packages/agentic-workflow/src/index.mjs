@@ -18,6 +18,7 @@ export {
   EXTENSION_STATES,
   EXTENSIONS_DIR,
   EXTENSION_DESCRIPTOR_FILE,
+  EXTENSION_TOOL_ERROR_SCHEMA,
   validateExtensionDescriptor,
   extensionModuleName,
 } from "./extensions/contract.mjs";
@@ -26,6 +27,8 @@ export {
   registryRefusal,
   registerRunnerCommand,
   hasRunnerCommand,
+  hasDeferredTool,
+  deferredToolSpecs,
   resolveRunnerRegistry,
   resetRunnerRegistry,
   runRunnerCommand,

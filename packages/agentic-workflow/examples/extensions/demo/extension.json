@@ -1,0 +1,7 @@
+{
+  "name": "demo",
+  "contractVersion": 1,
+  "command": "demo-report",
+  "summary": "the demo extension answers one envelope, on the CLI and as a deferred tool",
+  "family": "tooling"
+}

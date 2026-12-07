@@ -44,6 +44,33 @@ export const EXTENSIONS_DIR = ".agentic-workflow/extensions";
 /** The descriptor's file name inside an extension's directory. */
 export const EXTENSION_DESCRIPTOR_FILE = "extension.json";
 
+/**
+ * The error branch every deferred-tool schema is published with.
+ *
+ * A tool's declared `outputSchema` is its **success** shape: the one thing an
+ * extension author knows and should write once. The failure shape is not the
+ * author's to invent — a caller needs one branch it can always read, and a
+ * per-extension spelling of `{ ok: false, error }` would make every consumer
+ * guess. So the seam composes `{ oneOf: [declared, this] }`, and a throwing
+ * `execute` answers exactly these keys.
+ */
+export const EXTENSION_TOOL_ERROR_SCHEMA = Object.freeze({
+  type: "object",
+  additionalProperties: false,
+  required: ["ok", "error"],
+  properties: {
+    ok: { const: false },
+    error: { type: "string", description: "the failure's own message, verbatim" },
+  },
+});
+
+/** What a deferred tool's `parameters` falls back to: no input beyond the call itself. */
+export const EXTENSION_TOOL_EMPTY_PARAMETERS = Object.freeze({
+  type: "object",
+  additionalProperties: false,
+  properties: {},
+});
+
 /** The name shape an extension directory may carry — the subcommand shape, hoisted. */
 const EXTENSION_NAME_SHAPE = /^[a-z][a-z0-9-]*$/;
 
@@ -57,7 +84,11 @@ const MODULE_SPECIFIER = /^\.?\/?[A-Za-z0-9][A-Za-z0-9._-]*\.mjs$/u;
  * @property {string} [module]           the `.mjs` inside the extension's directory (default `<command>.mjs`)
  * @property {string} [summary]          the one line `help` prints for the command
  * @property {string} [family]           a shipped help family (`tooling` when absent)
- * @property {string} [outputSchema]     the deferred-tool schema id the command answers with (#802)
+ *
+ * The descriptor is identity, consent metadata and the help row. What a command
+ * *answers* is declared beside the command itself (the registration's `tool`
+ * block, `runner/registry.mjs`), because a schema the module does not back with
+ * an `execute` is a promise nobody keeps.
  */
 
 /**
@@ -105,9 +136,6 @@ export function validateExtensionDescriptor(value, name, contractVersion = EXTEN
   }
   if (value.family !== undefined && typeof value.family !== "string") {
     reasons.push("family must be a shipped help family name when it is declared");
-  }
-  if (value.outputSchema !== undefined && (typeof value.outputSchema !== "string" || value.outputSchema.trim() === "")) {
-    reasons.push("outputSchema must be a non-empty schema id when it is declared");
   }
   if (value.writes !== undefined) {
     reasons.push(

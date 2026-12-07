@@ -21,10 +21,16 @@
  *   #859 P2) — the seam only ever sees consented registrations.
  * - the shipped table itself never mutates: `RUNNER_COMMANDS` stays frozen,
  *   and the composed answer is frozen per call.
+ * - a registration may also declare a **deferred tool** (`tool`: parameters,
+ *   outputSchema, execute). The seam renders it through `deferredToolSpecs()`
+ *   as the Pi-free spec a deferred-tool factory (#802) consumes, so the factory
+ *   is written once and every tool-declaring extension answers through it with
+ *   no per-extension branch.
  */
 
 import { RUNNER_COMMANDS } from "./runner-commands.mjs";
-import { HELP_FAMILIES, HELP_REGISTRY, registerHelpEntry, resetExtensionHelpRows } from "./help.mjs";
+import { HELP_FAMILIES, HELP_REGISTRY, registerHelpEntry, renderSubcommandHelp, resetExtensionHelpRows } from "./help.mjs";
+import { EXTENSION_TOOL_EMPTY_PARAMETERS, EXTENSION_TOOL_ERROR_SCHEMA } from "../extensions/contract.mjs";
 
 /** The name shape a subcommand may carry — the shipped set's own kebab shape. */
 const NAME_SHAPE = /^[a-z][a-z0-9-]*$/;
@@ -46,25 +52,62 @@ export function registryRefusal(message) {
 }
 
 /**
+ * Validate one registration's `tool` block, answering its composed form.
+ *
+ * A tool declaration is three things and no fewer: the JSON Schema a caller
+ * passes (`parameters` — optional, because most commands take none), the
+ * **success** branch a caller validates the answer against (`outputSchema`),
+ * and the handler that produces it (`execute`). Any missing or mistyped member
+ * is refused by field name, before a help row or a command is recorded: a tool
+ * that half-exists would be published by the seam and fail at call time.
+ *
+ * @param {object} tool
+ * @param {string} name the command the tool belongs to
+ * @returns {{ parameters: object, outputSchema: object, execute: (params: object, context: { cwd?: string }) => object | Promise<object> }}
+ */
+function validatedTool(tool, name) {
+  if (typeof tool !== "object" || tool === null || Array.isArray(tool)) {
+    throw registryRefusal(`invalid registration: tool must be an object for "${name}" — parameters, outputSchema and execute`);
+  }
+  const { parameters, outputSchema, execute } = tool;
+  if (parameters !== undefined && (typeof parameters !== "object" || parameters === null || Array.isArray(parameters))) {
+    throw registryRefusal(`invalid registration: tool.parameters must be a JSON Schema object for "${name}"`);
+  }
+  if (typeof outputSchema !== "object" || outputSchema === null || Array.isArray(outputSchema)) {
+    throw registryRefusal(`invalid registration: tool.outputSchema is required — the success branch a deferred tool answers with, for "${name}"`);
+  }
+  if (typeof outputSchema.type !== "string") {
+    throw registryRefusal(`invalid registration: tool.outputSchema must declare a string type — the branch a caller validates against, for "${name}"`);
+  }
+  if (typeof execute !== "function") {
+    throw registryRefusal(`invalid registration: tool.execute is required to be a (params, context) handler for "${name}"`);
+  }
+  return { parameters: parameters ?? EXTENSION_TOOL_EMPTY_PARAMETERS, outputSchema, execute };
+}
+
+/**
  * Record one consented extension registration.
  *
- * The spec is `{ source, name, command, help }`: `source` names the extension
+ * The spec is `{ source, name, command, help, tool }`: `source` names the extension
  * that owns the command (a refusal names it beside the existing owner), `name`
  * is the kebab-case subcommand, `command` is a `RunnerCommand` handler with the
- * same exit contract a shipped entry keeps, and `help` is the row the rendered
+ * same exit contract a shipped entry keeps, `help` is the row the rendered
  * surfaces print — at least a non-empty `summary` and a known `family`
  * (`tooling` by default), with `usage`, `ops`, `flags` and `resolution`
- * mirroring a shipped `HelpEntry` when the surface is closed.
+ * mirroring a shipped `HelpEntry` when the surface is closed — and `tool`
+ * declares the same command as a deferred tool: its `parameters` (JSON Schema,
+ * default: none), the **success** branch of its `outputSchema`, and the
+ * `execute(params, { cwd })` handler a factory calls.
  *
  * Collisions are refused before anything composes: a shipped name is owned by
  * the shipped dispatch table; a registered name is owned by its registering
  * source. Both owners are named in the refusal — shipped first.
  *
- * @param {{ source: string, name: string, command: (args: string[], context?: object) => void | number | Promise<void | number>, help: { summary: string, family?: string, resolution?: "project"|"product"|"host", usage?: string, ops?: string[], flags?: string[] } }} spec
+ * @param {{ source: string, name: string, command: (args: string[], context?: object) => void | number | Promise<void | number>, help: { summary: string, family?: string, resolution?: "project"|"product"|"host", usage?: string, ops?: string[], flags?: string[] }, tool?: { parameters?: object, outputSchema: object, execute: (params: object, context: { cwd?: string }) => object | Promise<object> } }} spec
  * @returns {void}
  */
 export function registerRunnerCommand(spec) {
-  const { source, name, command, help = {} } = spec ?? {};
+  const { source, name, command, help = {}, tool } = spec ?? {};
   if (typeof source !== "string" || source.trim() === "") {
     throw registryRefusal("invalid registration: source is required — name the extension that owns the command");
   }
@@ -84,6 +127,7 @@ export function registerRunnerCommand(spec) {
   if (help.resolution !== undefined && !RESOLUTIONS.includes(help.resolution)) {
     throw registryRefusal(`invalid registration: help.resolution ${JSON.stringify(help.resolution)} is not one of ${RESOLUTIONS.join(", ")}`);
   }
+  const declaredTool = tool === undefined ? null : validatedTool(tool, name);
 
   if (Object.hasOwn(RUNNER_COMMANDS, name)) {
     throw registryRefusal(`command-name collision: "${name}" is owned by the shipped dispatch table; the registration from ${source} is refused`);
@@ -95,7 +139,7 @@ export function registerRunnerCommand(spec) {
 
   const helpRow = { ...help, family, resolution: help.resolution ?? "product" };
   registerHelpEntry(name, helpRow);
-  registrations.push({ source, name, command, help: Object.freeze(helpRow) });
+  registrations.push({ source, name, command, help: Object.freeze(helpRow), tool: declaredTool });
 }
 
 /**
@@ -150,11 +194,80 @@ export function resetRunnerRegistry() {
 }
 
 /**
+ * Whether `name` resolves as a deferred tool (issue #859 P4).
+ * @param {string} name the registered subcommand name, never the tool's
+ *   `agentic_workflow_*` spelling
+ * @returns {boolean}
+ */
+export function hasDeferredTool(name) {
+  if (typeof name !== "string") return false;
+  return registrations.some((entry) => entry.name === name && entry.tool !== null);
+}
+
+/**
+ * The deferred-tool projection of the composed surface (issue #859 P4, AC-4).
+ *
+ * Every registration that declared a `tool` block answers one **Pi-free spec**
+ * here — the shape `#802`'s factory consumes, written once for every extension:
+ *
+ *   { name, label, description, parameters, outputSchema, exposure, execute }
+ *
+ * `name` is the pi tool namespace plus the command (`agentic_workflow_<name>`),
+ * `label`/`description` are the help row's (the line a deferred-tool search
+ * matches, so it names the owning extension), `parameters` is the declared JSON
+ * Schema (none when absent), `outputSchema` is `{ oneOf: [declared success,
+ * published error branch] }`, `exposure` is always `deferred` (zero standing
+ * cost — a tool is findable, never declared to the model), and `execute(params,
+ * cwd)` answers `{ text, structuredContent, isError }`: the same data as text so
+ * the model loses nothing, and a thrown failure as data on the error branch
+ * rather than an exception into the caller.
+ *
+ * Order is registration order, so the caller's own determinism is preserved and
+ * two runs over one tree answer the same list.
+ *
+ * @returns {readonly object[]}
+ */
+export function deferredToolSpecs() {
+  return registrations
+    .filter((entry) => entry.tool !== null)
+    .map((entry) => {
+      const { name, source, help, tool } = entry;
+      return Object.freeze({
+        name: `agentic_workflow_${name.replaceAll("-", "_")}`,
+        label: help.summary,
+        description:
+          `${help.summary} — a command the "${source}" extension registered through the runner's one ` +
+          "dispatch seam; the deferred tool answers the declared schema as structured content, so a caller " +
+          "needs no text to parse.",
+        parameters: tool.parameters,
+        outputSchema: { oneOf: [tool.outputSchema, EXTENSION_TOOL_ERROR_SCHEMA] },
+        exposure: "deferred",
+        async execute(params, cwd) {
+          try {
+            const outcome = await tool.execute(params ?? {}, { cwd });
+            const structuredContent = outcome?.structuredContent ?? null;
+            return { text: JSON.stringify(structuredContent), structuredContent, isError: outcome?.isError === true || undefined };
+          } catch (error) {
+            const structuredContent = { ok: false, error: String(error?.message ?? error) };
+            return { text: JSON.stringify(structuredContent), structuredContent, isError: true };
+          }
+        },
+      });
+    });
+}
+
+/**
  * Dispatch one subcommand through the seam — the same contract
  * `runRunnerCommand` has always kept: a returned number is the exit code to
  * set, an `undefined` return means the name did not resolve (the bin prints its
  * closed-world refusal), and a name that resolves runs the same handler shape a
  * shipped command runs.
+ *
+ * One arm is the seam's own: a **registered** command asked for `--help` (or
+ * `-h`) answers the help row it declared, because the seam is that row's owner —
+ * the bin falls a registered name through to dispatch (it owns no richer door),
+ * so without this arm `help <extension>` would run the command instead of
+ * teaching it. A shipped command keeps its own help handling untouched.
  *
  * @param {string} name
  * @param {string[]} args
@@ -164,5 +277,9 @@ export function resetRunnerRegistry() {
 export function runRunnerCommand(name, args, context = {}) {
   const handler = resolveRunnerRegistry().commands[name];
   if (!handler) return undefined;
+  if (registrations.some((entry) => entry.name === name) && args.some((arg) => arg === "--help" || arg === "-h")) {
+    process.stdout.write(renderSubcommandHelp(name));
+    return 0;
+  }
   return handler(args, context);
 }
