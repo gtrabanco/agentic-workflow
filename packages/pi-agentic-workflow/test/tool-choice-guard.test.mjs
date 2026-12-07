@@ -48,7 +48,6 @@ test("F22 — sanctioned forms and filters pass untouched in block mode", () => 
   const commands = [
     "node --test scripts/x.test.mjs",
     "node scripts/run-root-suite.mjs --jobs 1",
-    "node scripts/setup-env.mjs --check",
     "rg -l foo . | grep -v bar",
     "ls -la && git status --porcelain",
   ];

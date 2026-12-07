@@ -34,7 +34,9 @@ import { sandboxGitEnv } from "./git-sandbox.mjs";
 
 const PKG_DIR = resolve(import.meta.dirname, "..");
 const BUNDLE_SKILLS = join(PKG_DIR, "skills");
-const WRITER_SOURCE = resolve(PKG_DIR, "..", "..", "scripts", "session-close.mjs");
+/** The crate entry the writer route spawns — the only route since the
+ *  `scripts/` forwarder was retired (issue #858). */
+const CRATE_BIN = resolve(PKG_DIR, "..", "agentic-workflow", "bin", "agentic-workflow.mjs");
 const WRITER_MODULES = [
   // The writer's own module (issue #553): the repository script is a shim over
   // the crate command, so a fixture that copies it copies what it resolves.
@@ -120,30 +122,14 @@ function skillsTree(names = ["log-session", "review-code"]) {
   return { root, skillsDir };
 }
 
-/** A throwaway git project; `writer` copies this repository's own script in. */
-function project({ journal = false, carrier = false, writer = false } = {}) {  const root = mkdtempSync(join(tmpdir(), "log-session-command-"));
+/** A throwaway git project the writer runs over. */
+function project({ journal = false, carrier = false } = {}) {
+  const root = mkdtempSync(join(tmpdir(), "log-session-command-"));
   const git = (args) => execFileSync("git", ["-c", "user.name=suite", "-c", "user.email=suite@example.test", "-c", "commit.gpgsign=false", ...args], { cwd: root, encoding: "utf8", env: sandboxGitEnv() });
   git(["init", "-q", "-b", "test-branch"]);
   mkdirSync(join(root, "docs"), { recursive: true });
   if (journal) writeFileSync(join(root, "docs/LOGS.md"), "# Session log\n\nentry bytes\n");
   if (carrier) mkdirSync(join(root, JOURNAL_DIR), { recursive: true });
-  if (writer) {
-    mkdirSync(join(root, "scripts"), { recursive: true });
-    writeFileSync(join(root, "scripts/session-close.mjs"), readFileSync(WRITER_SOURCE, "utf8"));
-    // The writer imports the crate's one block owner and fragment predicate
-    // (issue #452), so a project that ships the script ships those modules
-    // beside it — the fixture copies exactly what the script resolves.
-    for (const rel of WRITER_MODULES) {
-      mkdirSync(join(root, dirname(rel)), { recursive: true });
-      writeFileSync(join(root, rel), readFileSync(resolve(PKG_DIR, "..", "..", rel), "utf8"));
-    }
-    // The writer's block owner publishes the errata marker's vocabulary from the
-    // schema package (issue #676), and the shipped install resolves that package
-    // from `node_modules` — so does the fixture, or the copy is not runnable.
-    const scope = join(root, "node_modules", "@gtrabanco");
-    mkdirSync(scope, { recursive: true });
-    symlinkSync(resolve(PKG_DIR, "..", "agentic-workflow-schema"), join(scope, "agentic-workflow-schema"), "dir");
-  }
   writeFileSync(join(root, "seed.txt"), "seed\n");
   git(["add", "."]);
   git(["commit", "-q", "-m", "seed"]);
@@ -210,9 +196,9 @@ test("O3: registerLogSessionCommand is the single binding site for the name", ()
 
 test("O4: the facts block is the writer's stdout, byte for byte", async () => {
   const tree = skillsTree();
-  const repo = project({ journal: true, writer: true });
+  const repo = project({ journal: true });
   try {
-    const direct = spawnSync(process.execPath, [join(repo.root, "scripts/session-close.mjs"), "render", "--kind", "auto"], {
+    const direct = spawnSync(process.execPath, [CRATE_BIN, "session-close", "render", "--kind", "auto"], {
       cwd: repo.root,
       encoding: "utf8",
       env: sandboxGitEnv(),
@@ -221,14 +207,14 @@ test("O4: the facts block is the writer's stdout, byte for byte", async () => {
 
     // Byte identity: the bytes the writer printed are the bytes the model reads,
     // with nothing added, trimmed or re-formatted between the two.
-    const through = extensionOver(tree.skillsDir, { cwd: repo.root, logSession: { run: () => ({ status: 0, stdout: direct.stdout, stderr: "" }) } });
+    const through = extensionOver(tree.skillsDir, { cwd: repo.root, logSession: { crateBin: CRATE_BIN, run: () => ({ status: 0, stdout: direct.stdout, stderr: "" }) } });
     await through.registered.get(LOG_SESSION_COMMAND).handler("", through.context());
     assert.ok(through.calls.send[0].content.includes(direct.stdout.trimEnd()), "the directive carries the writer's own answer, untouched");
     assert.equal(through.registered.get(LOG_SESSION_COMMAND) !== undefined, true);
 
     // Not a re-derivation: run the writer twice, independently, and the fact
     // cells agree — the heading's second is the one thing either run owns.
-    const real = extensionOver(tree.skillsDir, { cwd: repo.root });
+    const real = extensionOver(tree.skillsDir, { cwd: repo.root, logSession: { crateBin: CRATE_BIN } });
     await real.registered.get(LOG_SESSION_COMMAND).handler("", real.context());
     const record = JSON.parse(readFileSync(invocationMarkerPath(repo.root, SESSION), "utf8"));
     assert.equal(cells(direct.stdout), cells(record.facts), "the handler's run and a direct run state the same commits and files");
@@ -249,19 +235,19 @@ function cells(facts) {
 
 test("O4: the writer is spawned through the resolved runtime with a sandboxed git env", async () => {
   const tree = skillsTree();
-  const repo = project({ journal: true, writer: true });
+  const repo = project({ journal: true });
   const seen = [];
   try {
     const run = (bin, args, options) => {
       seen.push({ bin, args, cwd: options.cwd, env: options.env });
       return { status: 0, stdout: "## stub facts\n- **Commits:** 0\n- **Files:** —\n", stderr: "" };
     };
-    const { registered, calls, context } = extensionOver(tree.skillsDir, { cwd: repo.root, logSession: { run } });
+    const { registered, calls, context } = extensionOver(tree.skillsDir, { cwd: repo.root, logSession: { crateBin: CRATE_BIN, run } });
     await registered.get(LOG_SESSION_COMMAND).handler("", context());
 
     assert.equal(seen.length, 1, "one writer run per invocation");
-    assert.equal(seen[0].bin, runtimeBin(), "the runtime that launched pi runs the script (bun first, never hardcoded)");
-    assert.deepEqual(seen[0].args, [join(repo.root, "scripts/session-close.mjs"), "render", "--kind", "auto"]);
+    assert.equal(seen[0].bin, runtimeBin(), "the runtime that launched pi runs the writer (bun first, never hardcoded)");
+    assert.deepEqual(seen[0].args, [CRATE_BIN, "session-close", "render", "--kind", "auto"], "the crate entry plus its subcommand (issue #858)");
     assert.equal(seen[0].cwd, repo.root, "the script reads the project it was invoked in");
     assert.ok(Object.keys(seen[0].env).includes("AGENTIC_WORKFLOW_RUNTIME"), "the child inherits the runtime decision");
     assert.equal(seen[0].env.GIT_DIR, undefined, "and no ambient git location variable decides where it looks");
@@ -277,9 +263,9 @@ test("O4: the writer is spawned through the resolved runtime with a sandboxed gi
 
 test("O8: a refused dispatch writes no record", async () => {
   const tree = skillsTree();
-  const repo = project({ journal: true, writer: true });
+  const repo = project({ journal: true });
   try {
-    const { registered, calls, context, state } = extensionOver(tree.skillsDir, { cwd: repo.root });
+    const { registered, calls, context, state } = extensionOver(tree.skillsDir, { cwd: repo.root, logSession: { crateBin: CRATE_BIN } });
     // The agent is busy: the router refuses before anything is sent.
     state.idle = false;
     await registered.get(LOG_SESSION_COMMAND).handler("", context());
@@ -318,15 +304,20 @@ test("O8: a plan that cannot record claims no invocation", async () => {
 
 test("O9: the directive names the skill's own writer commands", async () => {
   const tree = skillsTree();
-  const repo = project({ journal: true, carrier: true, writer: true });
+  const repo = project({ journal: true, carrier: true });
   try {
-    const { registered, calls, context } = extensionOver(tree.skillsDir, { cwd: repo.root });
+    const { registered, calls, context } = extensionOver(tree.skillsDir, { cwd: repo.root, logSession: { crateBin: CRATE_BIN } });
     await registered.get(LOG_SESSION_COMMAND).handler("", context());
     const sent = calls.send[0].content;
 
     const skill = readFileSync(join(BUNDLE_SKILLS, "log-session", "SKILL.md"), "utf8");
+    // The prose door names the command (`runner session-close <op>`); the code
+    // door names the same op inside the tool-call it hands the model. Both
+    // spellings are the same writer path, which is what this case asserts.
     const ops = (text) =>
-      [...text.matchAll(/(?:runner session-close|scripts\/session-close\.mjs) (\w+)/g)].map((match) => match[1]).sort();
+      [...text.matchAll(/runner session-close (\w+)|"subcommand": "session-close", "args": \["(\w+)"/g)]
+        .map((match) => match[1] ?? match[2])
+        .sort();
     const skillOps = [...new Set(ops(skill))];
     const directiveOps = [...new Set(ops(sent))];
     assert.ok(skillOps.includes("render") && skillOps.includes("close"), `the prose door names ${skillOps.join(", ")}`);
