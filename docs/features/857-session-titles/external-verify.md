@@ -90,3 +90,7 @@ Owner order (verbatim): "Apply to this repository: triage and fix those that des
 - New finding opened by the batch: none.
 
 The verdict line above stands until the owner re-verifies; this addendum records the batch, it is not a new verdict.
+
+### A4 landed — 2026-12-07 (owner order, same batch)
+
+Owner order, verbatim: "Arregla A4". Superseding D4's wontfix (D6): the fix keeps every declared contract — the 60-character budget still clips `Skill:` titles, a lane title is never cut through its unit or step, and `parseSessionTitle` round-trips the full unit (obligation O15, `verified`). Frozen-failure corpus red at `e328f81d` (28 pass / 1 fail), green at `5a365dc4` (29 / 0; package suite 1263 / 0 scrubbed, 1257 / 6 with the embedding env — same six); root gate 153 / 0 at `5a365dc4` (G5). The `## Future` re-trigger is withdrawn. **A4: fixed.**
