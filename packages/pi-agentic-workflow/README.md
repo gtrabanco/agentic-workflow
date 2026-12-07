@@ -865,6 +865,42 @@ notification. `requirements` is keyed by phase state (`pre-freeze`, `post-freeze
 matching `path-protection-records@1` `justification` row in the unit's
 `decisions.md`.
 
+## Relay leg dispatch (issue #863)
+
+A Relay leg must never run on the conductor's own model. Copying the reference
+out of `relay tiers`' block by hand is not a mechanism — two legs of the 859
+relay resolved their tier correctly and still dispatched on `glm5.3-flash`,
+because nobody carried the line into the call. This package closes it at the tool
+call: a `tool_call` handler runs before `dispatch_relay` (pi-web's own tool, any
+extension's), reads the packet's `status.md`, and fills `model` — plus
+`thinkingLevel` when the tier names one — from the catalog's tier through the
+same fail-closed route chain `relay tiers` uses
+(`packages/agentic-workflow/src/relay/dispatch.mjs` is the one owner of it).
+
+The contract, in five lines:
+
+- **The pending leg is the baton's.** `Phase: P<n>` is an execution leg,
+  `Phase: done` is the coherence review; `Complete`, `Needs help` or an
+  unreadable cursor owes no leg, so nothing is filled.
+- **The operator wins, per field.** A `model` the human named is never
+  overwritten, and an omitted `thinkingLevel` still comes from the tier.
+- **A workflow packet with no reference is refused.** An absent route, an
+  `inherit` model or a malformed reference blocks the call with the JSON path and
+  the repair, because the alternative is the inheritance this exists to remove.
+  Passing `model`/`thinkingLevel` yourself is the escape hatch.
+- **A foreign Relay is untouched.** A packet outside
+  `.agentic-workflow/relays/<slug>/` dispatches exactly as composed.
+- **pi-web's consent gate is never touched.** The seam fills two fields and
+  decides nothing about approval, and a project the session does not trust
+  contributes no project config.
+
+Nothing to configure: the two routing files it reads are the ones the host
+already resolves (`.pi/pi-agentic-workflow.json` in the project, the same stem in
+the agent directory), exactly the pair `relay tiers --global/--project` takes.
+The contract itself — including the pi-relay wording this supersedes — is
+[`skills/unit-lane/references/RELAY.md`](../../skills/unit-lane/references/RELAY.md)
+§ Model routing.
+
 ## Shell-tool choice, enforced at the tool call (issue #610)
 
 The repository's convention — search with `rg` before `grep`, run scripts with
