@@ -684,6 +684,19 @@ export function composedHelpNames() {
 const NAME_SHAPE_TEST = /^[a-z][a-z0-9-]*$/;
 
 /**
+ * Drop every extension row (issue #859 P2). The loader caches one session per
+ * process, so a caller that knows it is re-reading a project — the extension
+ * loader asked for a different root, a suite driving two trees — starts from an
+ * empty overlay instead of colliding with the rows it registered a moment ago.
+ * Shipped rows are frozen and never move.
+ *
+ * @returns {void}
+ */
+export function resetExtensionHelpRows() {
+  extensionRows.clear();
+}
+
+/**
  * Render one subcommand's help block.
  *
  * The block is the same bytes whichever door it came through — `help <sub>`,

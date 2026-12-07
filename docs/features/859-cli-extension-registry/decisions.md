@@ -15,3 +15,21 @@ open-question | search-receipt | options | decision
 | Q3: Which package owns the versioned, typed contract? | `packages/agentic-workflow-schema/package.json` exports map + `dist/index.d.ts` observed; the crate ships no exports and no TS | schema package owns types · hand-maintained `.d.ts` in the crate | **Schema package owns the types** — descriptor contract, envelope types, validation; the crate re-exports typed. Owner's answer 2026-12-07 |
 | Q4: Does this unit also widen the pi `agentic_workflow_run` tool surface? | issue #859 §Proposed shape 6 ("Compose with the platforms… #802's factory") | defer to #802 · include the pi tool now | **Deferred to #802's composition** — no second ad-hoc schema pass in this unit. Owner's answer 2026-12-07 |
 | Q5: What ships as the first extension consumer? | issue GOs; issue §Proposed shape 1 ("a `command` — a new subcommand") | core only · core + one in-repo consumer | **Core + one in-repo consumer** — the demo extension plus one dogfooding consumer of the registry in this unit. Owner's answer 2026-12-07 |
+
+## Path-protection records
+
+Append-only `path-protection-records@1` rows (owner:
+`skills/orchestration-envelope/references/TURN_CONTRACT.md` § Path-protection
+checkpoint). One block per phase that touched a protected path; a row is never
+edited, and a new need is a new row.
+
+```text
+path-protection-records@1
+kind | paths | phase | date | authority | justification
+justification | packages/agentic-workflow/test/runner.extensions.test.mjs | P2 | 2026-12-07 | execute-phase | the phase's own suite first grew its red-first commit (06d0e8312) and then its repair in the same phase; the second touch fixes two assertions this leg authored hours earlier (a `/9/` pattern that stood for the supported version, and a fixture default that could not express "absent"), never a pre-existing case and never a relaxation — E10/E11 are the runs
+justification | packages/agentic-workflow-schema/test/config-contract.test.mjs | P2 | 2026-12-07 | execute-phase | the base section list this suite pins gains the `extensions` row the schema package now publishes; the assertion is strengthened in place (same deepEqual, one more declared section), never weakened
+justification | scripts/cli-coverage.test.mjs | P2 | 2026-12-07 | execute-phase | unchanged by this leg — the file enters the range through the P1 repair that re-pointed it at the shipped table's new home and is listed here because the checkpoint re-reads the whole unit range from the unit base
+justification | packages/agentic-workflow/test/cli.surface.test.mjs | P2 | 2026-12-07 | execute-phase | unchanged by this leg — it enters the range through P1's README/usage parity re-pin and is listed for the same range reason
+justification | packages/agentic-workflow/test/doctor.cli.test.mjs | P2 | 2026-12-07 | execute-phase | unchanged by this leg — it enters the range through P1 and is listed for the same range reason
+justification | packages/agentic-workflow/test/quality-metrics.cli.test.mjs | P2 | 2026-12-07 | execute-phase | unchanged by this leg — it enters the range through P1 and is listed for the same range reason
+```

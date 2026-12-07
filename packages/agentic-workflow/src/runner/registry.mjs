@@ -24,7 +24,7 @@
  */
 
 import { RUNNER_COMMANDS } from "./runner-commands.mjs";
-import { HELP_FAMILIES, HELP_REGISTRY, registerHelpEntry } from "./help.mjs";
+import { HELP_FAMILIES, HELP_REGISTRY, registerHelpEntry, resetExtensionHelpRows } from "./help.mjs";
 
 /** The name shape a subcommand may carry — the shipped set's own kebab shape. */
 const NAME_SHAPE = /^[a-z][a-z0-9-]*$/;
@@ -131,6 +131,22 @@ export function resolveRunnerRegistry() {
     commands,
     help,
   };
+}
+
+/**
+ * Drop every registration recorded in this process (issue #859 P2).
+ *
+ * A registration is process-global by design — one dispatch door, one shipped
+ * table, one composed answer — so the caller that knows it is re-reading a
+ * project (the extension loader pointed at another root, a suite driving two
+ * fixture trees) needs this door to start from the shipped surface rather than
+ * colliding with itself. Shipped commands are frozen and never move.
+ *
+ * @returns {void}
+ */
+export function resetRunnerRegistry() {
+  registrations.length = 0;
+  resetExtensionHelpRows();
 }
 
 /**

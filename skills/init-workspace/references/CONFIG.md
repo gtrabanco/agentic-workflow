@@ -13,7 +13,7 @@ file wins silently, a write stays there, and a new file is created as
 
 | Stem | Owner | Holds |
 |---|---|---|
-| `agentic-workflow` | the framework | cross-tool feature sections: `logSession`, `memory`, `telemetry`, `guard`, `gitIdentity`, `advance`, `pathProtection`, `contentGuard`, `batchScheduler` |
+| `agentic-workflow` | the framework | cross-tool feature sections: `logSession`, `memory`, `telemetry`, `guard`, `gitIdentity`, `advance`, `pathProtection`, `contentGuard`, `batchScheduler`, `extensions` |
 | `pi-agentic-workflow` | the `pi-agentic-workflow` package | package-internal section: routing, profiles, passes, subagent limits, State Flow, shell-tool choice |
 
 - Global scope: `~/.pi/agent/` (the host's agent directory, never hardcoded).

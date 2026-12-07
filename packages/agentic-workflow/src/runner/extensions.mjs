@@ -1,0 +1,340 @@
+/**
+ * extensions.mjs — the consent-gated extension registry (issue #859, P2).
+ *
+ * P1 shipped the seam: `registry.mjs` composes the shipped `RUNNER_COMMANDS`
+ * table with the registrations it is handed, and every derived enumeration
+ * resolves against the composed answer. This module is the loader that hands
+ * them over, and it is the only caller of `registerRunnerCommand` in the crate.
+ *
+ * Four rules the shape enforces instead of documenting:
+ *
+ *   * **Off by default, consent twice.** The unified config's `extensions`
+ *     section is the first gate (`enabled`, shipped `false`, plus the per-name
+ *     `consent` list); the module's own `register` export is the second — a
+ *     module that exports none is refused by name. An extension the switch
+ *     enables but the consent list omits is `inert`, and its state names the
+ *     consent file to edit rather than failing silently.
+ *   * **Deterministic discovery.** One directory per extension under
+ *     `.agentic-workflow/extensions/`, walked in name order, so two runs over
+ *     one tree answer the same registrations in the same order. The directory
+ *     name is the identity: a descriptor naming another name is degraded.
+ *   * **Nothing is thrown at a caller.** A descriptor that does not parse, a
+ *     version this install does not load, a module that fails on import, a
+ *     `register()` that throws, and a registration the seam refuses all answer a
+ *     declared state with a reason. The shipped surface always survives.
+ *   * **A loaded extension never touches a shipped byte.** Registration is
+ *     additive through the seam; the shipped table stays frozen, and a shipped
+ *     command's receipt is byte-identical with and without extensions loaded.
+ *
+ * The session is computed once per process and cached: `registerRunnerCommand`
+ * has no unregister, so re-reading a tree that already registered would collide
+ * with itself. A caller that needs a different root asks for a different
+ * process — the CLI's own contract.
+ */
+
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+
+import { createConfigApi } from "../config/api.mjs";
+import {
+  EXTENSION_CONTRACT_VERSION,
+  EXTENSION_DESCRIPTOR_FILE,
+  EXTENSION_STATES,
+  EXTENSIONS_DIR,
+  extensionModuleName,
+  validateExtensionDescriptor,
+} from "../extensions/contract.mjs";
+import { registryRefusal, registerRunnerCommand, resetRunnerRegistry } from "./registry.mjs";
+
+export { EXTENSION_CONTRACT_VERSION, EXTENSION_STATES, EXTENSIONS_DIR, EXTENSION_DESCRIPTOR_FILE } from "../extensions/contract.mjs";
+
+/** The config section the consent gates read (owner: the schema package). */
+const CONSENT_SECTION = "extensions";
+const CONSENT_KEYS = ["enabled", "consent"];
+
+/** The session a process caches: `{ root }` is the whole key. */
+let cached = null;
+
+/**
+ * The consent state one project declares.
+ *
+ * An absent section, an absent switch and `enabled: false` all answer the
+ * shipped posture (off). A section carrying a key the contract does not declare
+ * answers `degraded` with the legal set named — the whole section is then
+ * ignored, because a consent list read out of a section that also says
+ * something else is a consent nobody gave.
+ *
+ * @param {string} root
+ * @returns {{ enabled: boolean, consent: string[], state: "off"|"on"|"degraded", reason: string|null, file: string }}
+ */
+export function readConsent(root) {
+  const api = createConfigApi({ projectDir: root });
+  const file = join(root, ".pi", "agentic-workflow.json");
+  let value;
+  try {
+    value = api.get("resolved", [CONSENT_SECTION]).value;
+  } catch {
+    // An unreadable config is the shipped posture, never an implicit consent.
+    return { enabled: false, consent: [], state: "off", reason: "extensions off — the config could not be read", file };
+  }
+  // `get("resolved")` answers the filled-in defaults for a section that is
+  // present but does not validate, so the operator's own bytes are read back
+  // and judged here: an unknown key is a consent list nobody gave.
+  const issues = consentIssues(api, file);
+  if (issues.length > 0) {
+    return {
+      enabled: false,
+      consent: [],
+      state: "degraded",
+      reason: `${issues.map((issue) => issue.message).join("; ")} in ${file} — the extension consent section declares ${CONSENT_KEYS.join(", ")}`,
+      file,
+    };
+  }
+  const section = typeof value === "object" && value !== null && !Array.isArray(value) ? value : {};
+  const unknown = Object.keys(section).filter((key) => !CONSENT_KEYS.includes(key));
+  if (unknown.length > 0) {
+    return {
+      enabled: false,
+      consent: [],
+      state: "degraded",
+      reason: `unknown key${unknown.length > 1 ? "s" : ""} ${unknown.join(", ")} in ${file} — the extension consent section declares ${CONSENT_KEYS.join(", ")}`,
+      file,
+    };
+  }
+  const enabled = section.enabled === true;
+  const consent = Array.isArray(section.consent)
+    ? section.consent.filter((entry) => typeof entry === "string" && entry.trim() !== "")
+    : [];
+  return {
+    enabled,
+    consent,
+    state: enabled ? "on" : "off",
+    reason: enabled ? null : "extensions off — set extensions.enabled to load project extensions",
+    file,
+  };
+}
+
+/**
+ * The section-level issues the operator's own bytes carry. `config validate`
+ * is the on-demand trail for these; the loader asks the same question through
+ * the API's project scope, which throws rather than answering the defaults.
+ *
+ * @param {ReturnType<typeof createConfigApi>} api
+ * @param {string} file the consent file, named in every load-path answer
+ * @returns {{ path: string, message: string }[]}
+ */
+function consentIssues(api, file) {
+  try {
+    api.get("project", [CONSENT_SECTION]);
+    return [];
+  } catch (error) {
+    if (error?.code === "INVALID") return error.issues ?? [];
+    if (error?.code === "NOT_FOUND") return [];
+    return [{ path: file, message: `the config could not be read (${error?.code ?? "error"})` }];
+  }
+}
+
+/**
+ * Every extension directory, in name order — the deterministic walk.
+ *
+ * @param {string} root
+ * @returns {string[]} directory names (no filtering by state)
+ */
+function extensionDirectories(root) {
+  const parent = join(root, EXTENSIONS_DIR);
+  try {
+    // Name order, not enumeration order: `readdir` promises neither, and the
+    // registration order a caller sees must not depend on the filesystem.
+    return readdirSync(parent)
+      .filter((entry) => {
+        try {
+          return statSync(join(parent, entry)).isDirectory();
+        } catch {
+          return false;
+        }
+      })
+      .sort();
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * One extension's own state, after the consent gates.
+ *
+ * @param {{ root: string, name: string, consent: { enabled: boolean, consent: string[], file: string } }} input
+ * @returns {Promise<object>} the extension record
+ */
+async function resolveExtension({ root, name, consent }) {
+  const base = { name, kind: "project", state: "inert", reason: null, commands: [], dir: join(root, EXTENSIONS_DIR, name) };
+  if (!consent.enabled) {
+    return { ...base, reason: `extensions off — the consent file is ${consent.file}`, consentFile: consent.file };
+  }
+  if (!consent.consent.includes(name)) {
+    return { ...base, reason: `not consented — add "${name}" to extensions.consent in ${consent.file}`, consentFile: consent.file };
+  }
+
+  const descriptorPath = join(base.dir, EXTENSION_DESCRIPTOR_FILE);
+  if (!existsSync(descriptorPath)) {
+    return { ...base, state: "degraded", reason: `no ${EXTENSION_DESCRIPTOR_FILE} in ${EXTENSIONS_DIR}/${name}/` };
+  }
+  let descriptor;
+  try {
+    descriptor = JSON.parse(readFileSync(descriptorPath, "utf8"));
+  } catch (error) {
+    return { ...base, state: "degraded", reason: `${EXTENSION_DESCRIPTOR_FILE} does not parse (${error.message})` };
+  }
+  const reasons = validateExtensionDescriptor(descriptor, name, EXTENSION_CONTRACT_VERSION);
+  if (reasons.length > 0) {
+    return { ...base, state: "degraded", reason: reasons.join("; ") };
+  }
+
+  const modulePath = join(base.dir, extensionModuleName(descriptor));
+  if (!existsSync(modulePath)) {
+    return { ...base, state: "degraded", reason: `module ${extensionModuleName(descriptor)} does not exist in ${EXTENSIONS_DIR}/${name}/` };
+  }
+
+  let mod;
+  try {
+    mod = await import(pathToFileURL(modulePath).href);
+  } catch (error) {
+    return { ...base, state: "failed", reason: `the module failed on import (${error.message})` };
+  }
+  if (typeof mod.register !== "function") {
+    return { ...base, state: "degraded", reason: `the module exports no register() function` };
+  }
+
+  const registered = [];
+  const context = {
+    name,
+    root,
+    descriptor,
+    registerRunnerCommand: (spec) => {
+      registerRunnerCommand({ ...spec, source: spec?.source ? `${name} (${spec.source})` : name });
+      registered.push(spec?.name);
+    },
+  };
+  try {
+    const outcome = await mod.register(context);
+    return {
+      ...base,
+      state: "loaded",
+      commands: registered,
+      summary: typeof outcome?.summary === "string" ? outcome.summary : (descriptor.summary ?? null),
+    };
+  } catch (error) {
+    if (error?.name === "RegistryRefusal" || /^REGISTRY REFUSAL — /u.test(String(error?.message ?? ""))) {
+      return { ...base, state: "refused", reason: String(error.message), partial: registered };
+    }
+    return { ...base, state: "failed", reason: `register() threw (${error?.message ?? String(error)})`, partial: registered };
+  }
+}
+
+/**
+ * Load the project's extensions once per process and answer the session.
+ *
+ * The answer is the declining case's whole story: `state` is the session's own
+ * (`inert` when the switch is off, `degraded` when the consent section is
+ * malformed, `loaded` when at least one extension loaded, `derived` when the
+ * switch was on and something was examined), and `degradations` is what a
+ * caller must declare — one line per extension that did not load cleanly.
+ *
+ * @param {{ root?: string, force?: boolean }} [options]
+ * @returns {Promise<{ state: string, root: string, consentFile: string, reason: string|null, extensions: object[], degradations: object[] }>}
+ */
+export async function loadExtensions({ root = process.cwd(), force = false } = {}) {
+  const projectRoot = resolve(root);
+  if (!force && cached !== null && cached.root === projectRoot) return cached.session;
+
+  const consent = readConsent(projectRoot);
+  const names = extensionDirectories(projectRoot);
+  const extensions = [];
+  for (const name of names) {
+    extensions.push(await resolveExtension({ root: projectRoot, name, consent }));
+  }
+
+  const loaded = extensions.filter((entry) => entry.state === "loaded");
+  const degradations = extensions
+    .filter((entry) => entry.state === "degraded" || entry.state === "refused" || entry.state === "failed")
+    .map((entry) => ({ name: entry.name, state: entry.state, reason: entry.reason }));
+
+  const state = consent.state === "degraded"
+    ? "degraded"
+    : !consent.enabled
+      ? "inert"
+      : loaded.length > 0
+        ? "loaded"
+        : "derived";
+
+  const session = {
+    state,
+    root: projectRoot,
+    consentFile: consent.file,
+    reason: consent.reason,
+    extensions,
+    degradations,
+  };
+  cached = { root: projectRoot, session };
+  return session;
+}
+
+/**
+ * The dispatch context one session contributes — `registerRunnerCommand`'s
+ * second argument. A command that wants to know which extension it belongs to
+ * reads `context.extension`; a shipped command ignores the whole object.
+ *
+ * @param {object} session
+ * @returns {{ extension: { name: string, kind: string }, degradations: object[] }}
+ */
+export function extensionsContext(session) {
+  return {
+    extension: session.extensions.find((entry) => entry.state === "loaded") ?? { name: null, kind: null },
+    degradations: session.degradations,
+  };
+}
+
+/**
+ * The one diagnostic line a session contributes, or `null` when it has nothing
+ * to declare. Declared once per session — the loader is cached, so this text
+ * never repeats inside one process.
+ *
+ * @param {object} session
+ * @returns {string|null}
+ */
+export function extensionsNotice(session) {
+  const loaded = session.extensions.filter((entry) => entry.state === "loaded").length;
+  if (session.degradations.length === 0) {
+    return loaded > 0 ? `extensions: ${loaded} loaded` : null;
+  }
+  const parts = session.degradations.map((entry) => `${entry.name} ${entry.state} (${entry.reason})`);
+  return `extensions: ${loaded} loaded, ${session.degradations.length} not (${parts.join("; ")})`;
+}
+
+/**
+ * Register everything the project consented to, and answer the session. The
+ * bin's one call: it never throws, and a nothing-to-do project costs one config
+ * read.
+ *
+ * @param {{ root?: string, force?: boolean }} [options]
+ * @returns {Promise<object>} the session `loadExtensions` answered
+ */
+export async function registerProjectExtensions(options = {}) {
+  const session = await loadExtensions(options);
+  const notice = extensionsNotice(session);
+  if (notice !== null) session.notice = notice;
+  return session;
+}
+
+/**
+ * Forget the cached session and drop the registrations it recorded — what a
+ * caller asks for when it points the loader at a different project root in the
+ * same process. A registration has no unregister, so re-reading a tree without
+ * this door would collide with itself; the shipped surface is untouched.
+ */
+export function resetExtensionsCache() {
+  cached = null;
+  resetRunnerRegistry();
+}
+
+export { registryRefusal };

@@ -27,13 +27,25 @@
  * were committed.
  */
 
-import { test } from "node:test";
+import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const src = (rel) => new URL(`../src/runner/${rel}`, import.meta.url);
+
+// The registry is process-global: one dispatch door per process, by design. A
+// suite that loads several fixture trees must hand the seam back empty, or the
+// next suite inherits this one's rows.
+async function unload() {
+  const { resetExtensionsCache } = await import(src("extensions.mjs"));
+  resetExtensionsCache();
+}
+
+after(async () => {
+  await unload();
+});
 
 /** A throwaway project: one `.agentic-workflow/extensions/` tree and one config file. */
 function project({ consent, extension } = {}) {
@@ -49,10 +61,14 @@ function project({ consent, extension } = {}) {
 }
 
 /** Write one `.agentic-workflow/extensions/<name>/` directory: descriptor + module. */
-function addExtension(root, { name, descriptor, module, contractVersion = 1 }) {
+function addExtension(root, options) {
+  const { name, descriptor = { command: `${name}-demo` }, module } = options;
+  // `contractVersion: undefined` is a caller's deliberate "absent", so the
+  // default belongs in the body: a destructuring default would answer 1 for it.
+  const contractVersion = Object.hasOwn(options, "contractVersion") ? options.contractVersion : 1;
   const dir = join(root, ".agentic-workflow", "extensions", name);
   mkdirSync(dir, { recursive: true });
-  const doc = { name, ...(contractVersion === undefined ? {} : { contractVersion, ...(descriptor ?? { command: `${name}-demo` }) }) };
+  const doc = { name, ...(contractVersion === undefined ? {} : { contractVersion }), ...descriptor };
   writeFileSync(join(dir, "extension.json"), JSON.stringify(doc), "utf8");
   if (module !== undefined) writeFileSync(join(dir, doc.command ? `${doc.command}.mjs` : "module.mjs"), module, "utf8");
   return dir;
@@ -66,7 +82,12 @@ test("with extensions off (the shipped default) the shipped surface is byte-iden
   try {
     const session = await loadExtensions({ root });
     assert.equal(session.state, "inert", "no consent switch: extensions never load");
-    assert.deepEqual(session.extensions, [], "nothing is registered");
+    assert.deepEqual(
+      session.extensions.map((row) => row.state),
+      ["inert"],
+      "the discovered extension is reported inert, never loaded",
+    );
+    assert.deepEqual(session.extensions.find((row) => row.name === "demo").commands, [], "nothing is registered");
     assert.equal(session.consentFile, join(root, ".pi", "agentic-workflow.json"), "the state names the consent file");
     assert.match(session.reason, /extensions off/u, "the inert state says why");
 
@@ -157,7 +178,7 @@ test("a malformed descriptor degrades once and the remaining extensions still lo
 });
 
 test("an unknown or too-new contract version is a typed refusal naming the supported version", async () => {
-  const { loadExtensions } = await import(src("extensions.mjs"));
+  const { loadExtensions, EXTENSION_CONTRACT_VERSION } = await import(src("extensions.mjs"));
   const root = project({ consent: { enabled: true, consent: ["future", "absent"] } });
   try {
     addExtension(root, { name: "future", contractVersion: 2, module: "export function register() {}" });
@@ -166,7 +187,11 @@ test("an unknown or too-new contract version is a typed refusal naming the suppo
     const future = session.extensions.find((row) => row.name === "future");
     assert.equal(future.state, "degraded");
     assert.match(future.reason, /contractVersion/u, "the reason names the field");
-    assert.match(future.reason, /9/u, "and the version this install supports");
+    assert.match(
+      future.reason,
+      new RegExp(`contract version ${EXTENSION_CONTRACT_VERSION}\\b`, "u"),
+      "and the version this install supports",
+    );
     const absent = session.extensions.find((row) => row.name === "absent");
     assert.equal(absent.state, "degraded");
     assert.match(absent.reason, /contractVersion/u);

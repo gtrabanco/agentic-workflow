@@ -535,6 +535,39 @@ export function normalizeRelaySeam(value: unknown): RelaySeam {
   return value === "inline" ? "inline" : RELAY_SEAM_DEFAULT;
 }
 
+/**
+ * The extension surface's consent contract (issue #859, D2).
+ *
+ * An extension is a project-declared directory under
+ * `.agentic-workflow/extensions/<name>/`; declaring it is never loading it. Two
+ * gates stand between the two, and this section is the first: `enabled` is the
+ * shipped-off master switch, and `consent` names — one extension at a time — the
+ * directories an operator has agreed to run. An absent or `false` switch loads
+ * nothing, which is why the crate ships it off.
+ *
+ * The section models **consent only**. A descriptor's own shape, its contract
+ * version and its refusal reasons are the crate's published extension contract
+ * (`EXTENSION_CONTRACT_VERSION` / `EXTENSION_STATES` in
+ * `@gtrabanco/agentic-workflow`), never a second copy here.
+ */
+export const EXTENSIONS_CONSENT_SCHEMA: JsonSchema = publish({
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    enabled: {
+      type: "boolean",
+      description: "Load project extensions at all. Off by default: a project that never opts in runs the shipped surface alone.",
+    },
+    consent: {
+      type: "array",
+      maxItems: 64,
+      description:
+        "The extensions an operator consented to run, one directory name per entry (`.agentic-workflow/extensions/<name>/`). An extension the switch enables but this list omits stays inert and names this file.",
+      items: { type: "string", minLength: 1, maxLength: 64, pattern: "^[a-z][a-z0-9-]*$" },
+    },
+  },
+});
+
 /** The feature sections every agentic-workflow install shares, tool-agnostic. */
 export const BASE_CONFIG_SECTIONS: readonly ConfigSectionSpec[] = [
   {
@@ -669,6 +702,16 @@ export const BASE_CONFIG_SECTIONS: readonly ConfigSectionSpec[] = [
     description: "The batch scheduler's lane vocabulary: this project's own tree roots, so a tree that is not this repository's layout plans in parallel lanes instead of degrading to surface-unknown (issue #716).",
     schema: BATCH_SCHEDULER_SCHEMA,
     defaults: { surfaces: [] },
+  },
+  {
+    key: "extensions",
+    category: "feature",
+    file: BASE_CONFIG_STEM,
+    path: ["extensions"],
+    description:
+      "Project-declared extensions: the off-by-default switch and the per-extension consent list. An extension registers runner subcommands through the crate's one dispatch seam (issue #859).",
+    schema: EXTENSIONS_CONSENT_SCHEMA,
+    defaults: { enabled: false, consent: [] },
   },
   {
     key: "relay",

@@ -550,6 +550,27 @@
         }
       }
     },
+    "extensions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Load project extensions at all. Off by default: a project that never opts in runs the shipped surface alone."
+        },
+        "consent": {
+          "type": "array",
+          "maxItems": 64,
+          "description": "The extensions an operator consented to run, one directory name per entry (`.agentic-workflow/extensions/<name>/`). An extension the switch enables but this list omits stays inert and names this file.",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9-]*$"
+          }
+        }
+      }
+    },
     "relay": {
       "type": "object",
       "additionalProperties": false,

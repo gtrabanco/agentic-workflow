@@ -1236,3 +1236,94 @@ row.moved-paths | <comma-separated repo paths> \| — | every cited path that mo
 unresolvable-phases | P<n>, P<n> \| — | every recorded phase whose sha tokens git could not resolve, so a `fresh` row is never read as fully compared
 summary | <n> rows · <s> stale · <f> fresh · <c> no-citation · <u> unverified | the counts, derived from the rows rather than tabulated twice
 ```
+
+## Extension contract — project-declared subcommands (issue #859)
+
+The runner's command surface is extensible without touching this crate. A
+project declares an extension, consents to it, and the extension registers
+subcommands through the same dispatch seam the shipped table resolves through.
+
+### Where an extension lives
+
+One directory per extension under `.agentic-workflow/extensions/<name>/`,
+carrying one descriptor and one ES module:
+
+```text
+.agentic-workflow/extensions/demo/
+├── extension.json      the descriptor
+└── demo-report.mjs     the module (default: <command>.mjs)
+```
+
+The **directory name is the identity**: a descriptor that names another one is
+`degraded`, never silently renamed. The walk is name-ordered, so two runs over
+one tree register the same commands in the same order.
+
+### The descriptor
+
+```json
+{
+  "name": "demo",
+  "contractVersion": 1,
+  "command": "demo-report",
+  "summary": "the demo extension answers",
+  "family": "tooling"
+}
+```
+
+`contractVersion` is required and closed: an absent, unknown or too-new value is
+a typed refusal naming the version this install loads (below). `module` names
+the file inside the extension's own directory and may not escape it. `summary`
+and `family` feed the `help` row the seam publishes. `outputSchema` declares the
+deferred-tool schema a command answers with (#802's factory). `writes` is
+refused: an extension registers commands, never shipped bytes.
+
+### The module
+
+```js
+export function register({ registerRunnerCommand }) {
+  registerRunnerCommand({
+    source: "demo",
+    name: "demo-report",
+    command: (args) => { /* print the receipt, return the exit code */ return 0; },
+    help: { summary: "the demo extension answers", family: "tooling" },
+  });
+}
+```
+
+`register` is the whole surface, and a module that exports none is refused by
+name. A registration the seam refuses — a shipped-name collision, a malformed
+row — lands on the **extension**, not on the process: the shipped command keeps
+its handler and the rest of the tree still loads.
+
+### Consent — two gates, both off by default
+
+Declaring an extension is never loading it. The config section is the first
+gate and the module is the second:
+
+```jsonc
+{ "extensions": { "enabled": true, "consent": ["demo"] } }
+```
+
+An absent section, `enabled: false` and a section carrying a key it does not
+declare all load **nothing**; an extension the switch enables but the list omits
+stays `inert` and its state names the config file to edit. The section's meaning
+is [`docs/workflow/CONFIG.md`](../../docs/workflow/CONFIG.md) §Sections's; this
+crate owns only the descriptor half.
+
+### What one load answers
+
+```text
+extension-contract@1
+state | meaning | what it names
+loaded | the extension registered at least one command | its command names
+inert | consent was withheld — the switch is off or this extension is unlisted | the consent file to edit
+degraded | a descriptor defect: unparseable, missing/unknown contractVersion, a missing module, a refused key | every refusal reason, joined
+refused | the seam declined a registration (collision, malformed row) | the seam's own `REGISTRY REFUSAL — …` line
+failed | the module failed on import or `register()` threw | the runtime error
+```
+
+`EXTENSION_CONTRACT_VERSION` and `EXTENSION_STATES` are published by
+`src/extensions/contract.mjs`, so a consumer reads the version and the state set
+instead of restating them. What a session found is a diagnostic: it prints on
+stderr through the feedback channel (`--debug`), never on stdout, and a shipped
+command's receipt is byte-identical with and without extensions loaded.
