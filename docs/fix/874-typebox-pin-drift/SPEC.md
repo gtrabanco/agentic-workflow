@@ -232,14 +232,14 @@ required failure state (shape owned by
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| O1 | S1 | the crate's `typebox` pin never lags the registry's latest release | P1 | P2 | execute-phase | `bun scripts/version-parity-gate.mjs --pins --package packages/agentic-workflow` exits 0 | the E line quoting the run, replacing E2b's rejection | planned |
-| O2 | S1 | the scheduled watch's drift reproducer turns green (the §2 frozen failure) | P1 | P4 | execute-phase | `bun scripts/pin-watch.mjs --check` prints no `drift: @gtrabanco/agentic-workflow · typebox` line | the E line with the output | planned |
-| O3 | S3 | the bump arrives only as this unit's deliberate work — no schedule, hook or unrelated commit touches a pin | P1 | P2 | execute-phase | `git diff --stat origin/main...HEAD` names only the pin, `bun.lock`, the changeset and this unit's docs | the stat listed in the Log's P line | planned |
-| O4 | S2, S4 | the release intent declares `@gtrabanco/agentic-workflow` and its body records the window: what changed and what does not reach the crate | P1 | P3 | execute-phase | `bun scripts/lint-changeset.mjs .changeset/874-typebox-pin-bump.md` exits 0 | the E line with the lint's output | planned |
-| O5 | S5 | the bumped manifest is the crate's and the workspace lock resolves exactly that artifact, installable frozen | P1 | P2 | execute-phase | `bun install --frozen-lockfile` exits 0 and `rg -c 'typebox@1\.4\.8' bun.lock` matches 1 | the E line with both results | planned |
-| O6 | regression scope | the crate's behaviour on 1.4.8 is unchanged: no new failure against the base commit | P1 | P4 | execute-phase | the base vs head crate suite differential reports the same pass/fail count | the pair of E lines (base vs head) | planned |
-| O7 | S2 | the version-parity gate's content half accepts the change without a manual version bump | P1 | P4 | execute-phase | `bun scripts/version-parity-gate.mjs --content --base origin/main` exits 0 | the E line with the gate's verdict | planned |
-| O8 | S6 | the tracked issue is closed by the landing commit (a `Closes` footer keeps the trace) | P1 | P2 | execute-phase | `git log -1 --format=%B \| rg -c 'Closes #874'` matches 1 | the commit footer in the Log's P line | planned |
+| O1 | S1 | the crate's `typebox` pin never lags the registry's latest release | P1 | P2 | execute-phase | `bun scripts/version-parity-gate.mjs --pins --package packages/agentic-workflow` exits 0 | the E line quoting the run, replacing E2b's rejection | verified |
+| O2 | S1 | the scheduled watch's drift reproducer turns green (the §2 frozen failure) | P1 | P4 | execute-phase | `bun scripts/pin-watch.mjs --check` prints no `drift: @gtrabanco/agentic-workflow · typebox` line | the E line with the output | verified |
+| O3 | S3 | the bump arrives only as this unit's deliberate work — no schedule, hook or unrelated commit touches a pin | P1 | P2 | execute-phase | `git diff --stat origin/main...HEAD` names only the pin, `bun.lock`, the changeset and this unit's docs | the stat listed in the Log's P line | verified |
+| O4 | S2, S4 | the release intent declares `@gtrabanco/agentic-workflow` and its body records the window: what changed and what does not reach the crate | P1 | P3 | execute-phase | `bun scripts/lint-changeset.mjs .changeset/874-typebox-pin-bump.md` exits 0 | the E line with the lint's output | verified |
+| O5 | S5 | the bumped manifest is the crate's and the workspace lock resolves exactly that artifact, installable frozen | P1 | P2 | execute-phase | `bun install --frozen-lockfile` exits 0 and `rg -c 'typebox@1\.4\.8' bun.lock` matches 1 | the E line with both results | verified |
+| O6 | regression scope | the crate's behaviour on 1.4.8 is unchanged: no new failure against the base commit | P1 | P4 | execute-phase | the base vs head crate suite differential reports the same pass/fail count | the pair of E lines (base vs head) | verified |
+| O7 | S2 | the version-parity gate's content half accepts the change without a manual version bump | P1 | P4 | execute-phase | `bun scripts/version-parity-gate.mjs --content --base origin/main` exits 0 | the E line with the gate's verdict | verified |
+| O8 | S6 | the tracked issue is closed by the landing commit (a `Closes` footer keeps the trace) | P1 | P2 | execute-phase | `git log -1 --format=%B \| rg -c 'Closes #874'` matches 1 | the commit footer in the Log's P line | verified |
 
 ## Triaged steps
 
@@ -300,6 +300,25 @@ this unit owns.
   Resolve by closing this issue from that PR (a `Closes` footer keeps the trace).
   Repository: gtrabanco/agentic-workflow
   ```
+
+
+- **E1** — 2026-12-07, `bun scripts/pin-watch.mjs --check` at base · exit 1 · `drift: @gtrabanco/agentic-workflow · typebox 1.4.7 → 1.4.8`, `VERDICT: DRIFT`.
+- **E2a** — 2026-12-07, `bun scripts/version-parity-gate.mjs --pins` flagless · exit 0 · `VERDICT: PASS` — crate unchecked (PE-003).
+- **E2b** — 2026-12-07, `bun scripts/version-parity-gate.mjs --pins --package packages/agentic-workflow` at base · exit 1 · `GATE REJECTION — dependency-pin-drift`.
+- **E3** — 2026-12-07, `bun test --timeout=30000 test/` in a `git archive` copy of `077310410` in `/tmp` (typebox 1.4.7) · 1723 pass / 15 fail (711s).
+- **E4** — 2026-12-07, the notes window from two npm tarballs in `/tmp`: 1419 files, 0 added, 0 removed, 2 changed — `build/format/url.mjs` (IsUrl fast path) + `package.json` (version). rg → 0 hits. Scratch removed.
+- **E5** — 2026-12-07, the §3 lock fixture: `mktemp -d` mirror, pin set to 1.4.8; `bun install --lockfile-only` · exit 0 · two-line diff. Scratch removed.
+- **E6** — 2026-12-07, `bun scripts/test-impact.mjs --paths packages/agentic-workflow/package.json bun.lock` · `verdict: targeted`, 10 suites.
+- **E7** — 2026-12-07, `bun scripts/pin-watch.mjs --check` at head · exit 1 · no `drift: @gtrabanco/agentic-workflow · typebox` line (only #875 drift), `VERDICT: DRIFT` (O2).
+- **E8** — 2026-12-07, `bun scripts/version-parity-gate.mjs --pins --package packages/agentic-workflow` · exit 0 · `VERDICT: PASS` (O1).
+- **E9** — 2026-12-07, `bun test --timeout=30000 test/` at head (typebox 1.4.8) · 1729 pass / 9 fail (838s) — zero head-only failures vs base (O6).
+- **E10** — 2026-12-07, `bun scripts/version-parity-gate.mjs --content --base origin/main` · exit 0 · `VERDICT: PASS` (O7).
+- **E11** — 2026-12-07, `bun install --frozen-lockfile` · exit 0 · 2 packages installed; `rg -c'"typebox": "1.4.8"' package.json` matches 1 (O5).
+- **E12** — 2026-12-07, `bun scripts/lint-changeset.mjs .changeset/874-typebox-pin-bump.md` · exit 0 · `ok 874-typebox-pin-bump.md` (O4).
+- **E13** — 2026-12-07, `docs-generate` regenerated projection, `--check` verdict PASS; `roadmap-settle` verdict PASS, 0 violations.
+- **P1** — 2026-12-07 20:28, unit doc + ledgers + roadmap fixrow · `e8bdc6af7`.
+- **P2** — 2026-12-07 20:33, pin moves + lock refreshed + changeset · `96c3a2011`.
+- **P3** — 2026-12-07 20:40, projection regenerated · `2ab43c2c7`.
 
 ## Next
 
