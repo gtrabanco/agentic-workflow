@@ -412,6 +412,11 @@ route | fold \| replan-in-unit \| decision-required \| product owner — … \| 
 The relay bootstrap: `runner relay check 859`, then leg 1 (P1, the universal
 seam) — the owner chose Relay legs (decisions.md Q1, 2026-12-07).
 
+- **P3** — 2026-12-07 16:25, main integration at the leg boundary (owner-ordered): leg 2 (P2) stopped cleanly via the session daemon, its in-flight committed work landed as `1dc8ffb5a`, `origin/main` (ef4b44a8e, #858) merged with **zero conflicts** — P1's generated-usage and P2's loader compose additively with 858's relay re-pointing, `displayRel` and the AGENTS.md frontier row (`457d38965`); the merged bin answers (generated usage line, `relay check` PASS), the crate suite is green (1741 pass; the only reds are the ambient-embeddings known-issue, which sanitizes green), `cli-coverage`/`normative-drift`/`inviolable-rules` green, unit-doc validate ok — P3 opens `package.json` on the post-858 base with the frontier row already standing — next: leg 3 (P3, the exports map + typed library surface).
+- **E17** — 2026-12-07, post-merge receipts: `bun test packages/agentic-workflow/test` · `1741 pass 9 fail` where the 9 are the doc.query/doc.hybrid ambient-env coupling (re-verified: `env -u AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` → `402 pass 0 fail` across the 22 doc suites, exactly the Known-issues prediction); `bun test scripts/cli-coverage.test.mjs scripts/normative-drift.test.mjs` · `35 pass 0 fail`; `bun scripts/inviolable-rules.mjs` · `PASS 14 rows · 1 home`; `unit-doc validate` · `ok:true`; `relay check` · `PASS`; the merged usage line still generated, no hand literal.
+
+The relay's next leg is 3 (P3) — head `457d38965` carries P1+P2+main.
+
 ## Design decisions (design step done 2026-12-07 — owner batched ask, form `a19854af`)
 
 - **D1 — Execution route: Relay legs.** the packet bootstraps below; one leg
