@@ -200,8 +200,12 @@ const VALIDATOR_SCRIPT = /^scripts\/[A-Za-z0-9._/-]+\.mjs$/;
  * like the `scripts/` path it replaced. A name outside this set stays a skip —
  * including this gate's own command, which is why it is absent: a claim that
  * ran `runner promise-coherence` would re-enter the pass that runs the claim.
+ * `relay` is here because the packet checker's five modes are read-only verdicts
+ * over the unit and its packet — no shell, no forge, no writes (issue #294).
  */
 const REPORT_COMMANDS = new Set(["skill-context", "roadmap-settle", "relay"]);
+/** This gate's own command: a claim that runs it would re-enter the pass. */
+const SELF_COMMAND = "promise-coherence";
 /** Never a test file: executing the suite from inside the suite recurses. */
 const SUITE_SCRIPT = /\.test\.mjs$/;
 /**
@@ -241,8 +245,10 @@ const REMOVAL = /\b(?:gone|removed|deleted|dropped|retired|no longer|replaced)\b
 const LENGTH_RANGE = /(\d+)\s*[–-]\s*(\d+)\s+lines?\b/;
 /** A Non-goals denial of scripts. */
 const DENIES_SCRIPTS = /\bno\s+(?:new\s+)?(?:runtime\s+)?(?:script|runtime)\b/i;
-/** A created path under `scripts/`. */
-const CREATED_SCRIPT = /\bscripts\/[A-Za-z0-9_.-]+\.mjs\b/;
+/** A created runtime path: a `scripts/` script, or the crate module a product
+ *  command ships as since the `scripts/` forwarder class was retired (issue
+ *  #858) — the boundary that denies "a new runtime script" must see both. */
+const CREATED_SCRIPT = /\b(?:scripts\/[A-Za-z0-9_.-]+\.mjs|packages\/[A-Za-z0-9_.\/-]+\/index\.mjs)\b/;
 /** A Turn-contract box invoking a script. */
 const SCRIPT_INVOCATION = /\b(?:node|bun)\s+scripts\/([A-Za-z0-9_.-]+\.mjs)([^\n`]*)/g;
 /**
@@ -446,6 +452,9 @@ function runnerCommand(command) {
   }
   if (tokens[0] === "runner") {
     const name = tokens[1] ?? "";
+    if (name === SELF_COMMAND) {
+      return { argv: null, why: "this gate itself — the claim would re-enter the pass that runs it" };
+    }
     if (!REPORT_COMMANDS.has(name)) return null;
     const args = tokens.slice(2);
     for (const token of args) {

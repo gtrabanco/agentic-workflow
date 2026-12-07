@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/review-receipt.mjs,skills/audit-pr/SKILL.md obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/review-receipt/index.mjs,packages/agentic-workflow/src/audit-pr-gate/index.mjs,skills/audit-pr/SKILL.md obligations=contract,failure-path
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -9,7 +9,8 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-const script = path.join(path.dirname(fileURLToPath(import.meta.url)), "audit-pr-gate.mjs");
+const script = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const COMMAND = "audit-pr-gate";
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SHA_A = "a".repeat(40);
 const auditSkill = fs.readFileSync(path.join(repoRoot, "skills/audit-pr/SKILL.md"), "utf8");
@@ -33,8 +34,8 @@ import {
   blockedCommentAction,
   renderMergeReadyBody,
   receiptGateOutcome,
-} from "./audit-pr-gate.mjs";
-import { receiptStatus, renderReceiptBody } from "./review-receipt.mjs";
+} from "../packages/agentic-workflow/src/audit-pr-gate/index.mjs";
+import { receiptStatus, renderReceiptBody } from "../packages/agentic-workflow/src/review-receipt/index.mjs";
 import { tempRoot } from "./temp-root.mjs";
 
 /** The receipt body builder, by its historical name in this file. */
@@ -294,7 +295,7 @@ test("hygieneFromState: an unobserved draft flag fails pr-ready closed, never a 
 
 test("CLI hygiene: without --pr the draft flag is unobserved, so pr-ready fails closed (F6)", () => {
   const { repo } = makeRepo({ withRemote: false });
-  const result = spawnSync(process.execPath, [script, "hygiene"], { cwd: repo, encoding: "utf8" });
+  const result = spawnSync(process.execPath, [script, COMMAND, "hygiene"], { cwd: repo, encoding: "utf8" });
   assert.equal(result.status, 2, result.stderr);
   const report = JSON.parse(result.stdout);
   assert.equal(report.gates["pr-ready"], "fail");
@@ -328,7 +329,7 @@ const makeRepo = ({ withRemote = true } = {}) => {
 
 test("CLI hygiene: a branch with no configured upstream fails branch-pushed closed", () => {
   const { repo } = makeRepo({ withRemote: false });
-  const result = spawnSync(process.execPath, [script, "hygiene"], { cwd: repo, encoding: "utf8" });
+  const result = spawnSync(process.execPath, [script, COMMAND, "hygiene"], { cwd: repo, encoding: "utf8" });
   assert.equal(result.status, 2, result.stderr);
   const report = JSON.parse(result.stdout);
   assert.equal(report.gates["branch-pushed"], "fail");
@@ -359,7 +360,7 @@ process.stdout.write(JSON.stringify({ headRefOid: "${SHA_A}", number: 240, isDra
   );
   fs.chmodSync(fake, 0o755);
 
-  const result = spawnSync(process.execPath, [script, "hygiene", "--pr", "240", "--apply"], {
+  const result = spawnSync(process.execPath, [script, COMMAND, "hygiene", "--pr", "240", "--apply"], {
     cwd: repo,
     encoding: "utf8",
     env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
@@ -389,7 +390,7 @@ fs.appendFileSync(${JSON.stringify(log)}, args.join(" ") + "\\n");
 process.stdout.write(JSON.stringify({ headRefOid: "${SHA_A}", number: 240, isDraft: false, mergeable: "clean", comments: [] }));\n`,
   );
   fs.chmodSync(fake, 0o755);
-  const result = spawnSync(process.execPath, [script, "hygiene", "--pr", "240", "--apply"], {
+  const result = spawnSync(process.execPath, [script, COMMAND, "hygiene", "--pr", "240", "--apply"], {
     cwd: repo,
     encoding: "utf8",
     env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
@@ -402,7 +403,7 @@ process.stdout.write(JSON.stringify({ headRefOid: "${SHA_A}", number: 240, isDra
 
 test("CLI flags: an unknown or misspelled flag is refused, never a silent default (F5)", () => {
   const { repo } = makeRepo();
-  const result = spawnSync(process.execPath, [script, "hygiene", "--prr", "240"], { cwd: repo, encoding: "utf8" });
+  const result = spawnSync(process.execPath, [script, COMMAND, "hygiene", "--prr", "240"], { cwd: repo, encoding: "utf8" });
   assert.equal(result.status, 1);
   assert.match(result.stderr, /unknown flag: --prr/);
 });
@@ -419,7 +420,7 @@ test("CLI flags: --flag=value is accepted and -R resolves to the forge scope (F5
     `#!/usr/bin/env node\nconst fs = require("node:fs");\nfs.appendFileSync(${JSON.stringify(log)}, process.argv.slice(2).join(" ") + "\\n");\nprocess.stdout.write(JSON.stringify({ headRefOid: "${SHA_A}", number: 240, isDraft: false, mergeable: "clean", comments: [] }));\n`,
   );
   fs.chmodSync(fake, 0o755);
-  const result = spawnSync(process.execPath, [script, "hygiene", "--pr=240", "-R", "owner/name"], {
+  const result = spawnSync(process.execPath, [script, COMMAND, "hygiene", "--pr=240", "-R", "owner/name"], {
     cwd: repo,
     encoding: "utf8",
     env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
@@ -479,7 +480,7 @@ test("the gates map's outcome vocabulary is closed", () => {
   for (const value of ["maybe", "PASS", 1]) {
     const gatesPath = path.join(dir, `gates-${String(value)}.json`);
     fs.writeFileSync(gatesPath, JSON.stringify({ ci: value }));
-    const result = spawnSync(process.execPath, [script, "evaluate", "--comments-json", comments, "--head", SHA_A, "--gates-json", gatesPath], { encoding: "utf8" });
+    const result = spawnSync(process.execPath, [script, COMMAND, "evaluate", "--comments-json", comments, "--head", SHA_A, "--gates-json", gatesPath], { encoding: "utf8" });
     assert.equal(result.status, 1, `${JSON.stringify(value)} is refused, not classified`);
     assert.match(result.stderr, /gate ci/u);
     assert.match(result.stderr, /pass, fail, skipped, unevaluatable/u, result.stderr);

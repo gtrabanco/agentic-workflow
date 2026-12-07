@@ -1,4 +1,4 @@
-// test-obligation: protects=scripts/differential-baseline.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/differential-baseline/index.mjs obligations=contract,failure-path
 
 /**
  * differential-baseline.test.mjs — the baseline run's contract (issue #437, S9;
@@ -23,13 +23,18 @@ import {
   TRIVIAL_PATH_CLASSES,
   classifyVerdict,
   judgeStaleness,
-} from "./differential-baseline.mjs";
+} from "../packages/agentic-workflow/src/differential-baseline/index.mjs";
+
+/** The crate's entry and the subcommand this suite judges (issue #858): the
+ *  `scripts/` forwarder the suite used to spawn is retired. */
+const CRATE_CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const CRATE_COMMAND = "differential-baseline";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const CLI = path.join(ROOT, "scripts", "differential-baseline.mjs");
+const CLI = CRATE_CLI;
 
 function run(args, opts = {}) {
-  return spawnSync(process.execPath, [CLI, ...args], { cwd: opts.cwd || ROOT, encoding: "utf8" });
+  return spawnSync(process.execPath, [CLI, CRATE_COMMAND, ...args], { cwd: opts.cwd || ROOT, encoding: "utf8" });
 }
 
 function field(stdout, name) {
@@ -72,9 +77,9 @@ test("staleness: no delta is fresh, a trivial delta is trivial, anything else is
   assert.equal(judgeStaleness({ changedPaths: [] }).state, "fresh");
   assert.equal(judgeStaleness({ changedPaths: ["docs/LOGS.md"] }).state, "trivial");
   assert.equal(judgeStaleness({ changedPaths: ["docs/features/1-a/SPEC.md", "bun.lock"] }).state, "trivial");
-  const stale = judgeStaleness({ changedPaths: ["scripts/differential-baseline.mjs", ".serena/project.yml"] });
+  const stale = judgeStaleness({ changedPaths: ["packages/agentic-workflow/src/differential-baseline/index.mjs", ".serena/project.yml"] });
   assert.equal(stale.state, "stale");
-  assert.deepEqual(stale.affecting, ["scripts/differential-baseline.mjs"]);
+  assert.deepEqual(stale.affecting, ["packages/agentic-workflow/src/differential-baseline/index.mjs"]);
   assert.deepEqual(stale.trivial, [".serena/project.yml"]);
 });
 

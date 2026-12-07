@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/journal-corpus.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/journal-corpus/index.mjs obligations=contract,failure-path
 
 /**
  * journal-corpus.test.mjs — the journal carrier's sibling suite (issue #616).
@@ -50,10 +50,15 @@ import {
   parseJournalText,
   renderReceipt,
   unitOfBranch,
-} from "./journal-corpus.mjs";
+} from "../packages/agentic-workflow/src/journal-corpus/index.mjs";
+
+/** The crate's entry and the subcommand this suite judges (issue #858): the
+ *  `scripts/` forwarder the suite used to spawn is retired. */
+const CRATE_CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const CRATE_COMMAND = "journal-corpus";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const cli = path.join(repoRoot, "scripts", "journal-corpus.mjs");
+const cli = CRATE_CLI;
 const fixtureCli = path.join(repoRoot, "scripts", "product-audit-journal-fixture.mjs");
 const read = (relative) => fs.readFileSync(path.join(repoRoot, relative), "utf8");
 
@@ -147,7 +152,7 @@ test("both renderers' bytes parse back, so the writer and the audit cannot disag
     timestamp: "2026-11-18T10:00:00Z",
     branch: "feat/616-journal-carrier",
     commits: { count: 2, range: "aaaaaaa…bbbbbbb" },
-    files: "scripts/journal-corpus.mjs",
+    files: "packages/agentic-workflow/src/journal-corpus/index.mjs",
     summary: "the narrative block",
     decisions: "one",
     next: "two",
@@ -379,7 +384,7 @@ test("carriers are declared: both absent is insufficient-input, one absent is na
   const empty = scratch();
   const fragmentsOnly = scratch();
   try {
-    const absent = spawnSync(process.execPath, [cli, empty], { encoding: "utf8" });
+    const absent = spawnSync(process.execPath, [cli, CRATE_COMMAND, empty], { encoding: "utf8" });
     assert.equal(absent.status, 1, "a project with neither carrier must not report a vacuous clean");
     assert.match(absent.stdout, /insufficient-input/);
 
@@ -391,7 +396,7 @@ test("carriers are declared: both absent is insufficient-input, one absent is na
       summary: "a pending fragment",
     });
     write(fragmentsOnly, `${FRAGMENTS_REL}/20261118T100000Z-main-narrative-local.md`, narrative);
-    const partial = spawnSync(process.execPath, [cli, fragmentsOnly], { encoding: "utf8" });
+    const partial = spawnSync(process.execPath, [cli, CRATE_COMMAND, fragmentsOnly], { encoding: "utf8" });
     assert.equal(partial.status, 0);
     assert.match(partial.stdout, /^log \| absent · docs\/LOGS\.md$/m);
     assert.match(partial.stdout, /^fragments \| \.agentic-workflow\/journal · files 1$/m);
@@ -406,7 +411,7 @@ test("the reader writes nothing: the carrier bytes are identical after a run", (
   try {
     seededProject(dir);
     const before = fs.readFileSync(path.join(dir, LOG_REL), "utf8");
-    const result = spawnSync(process.execPath, [cli, dir], { encoding: "utf8" });
+    const result = spawnSync(process.execPath, [cli, CRATE_COMMAND, dir], { encoding: "utf8" });
     assert.equal(result.status, 0);
     assert.equal(fs.readFileSync(path.join(dir, LOG_REL), "utf8"), before);
     assert.deepEqual(fs.readdirSync(dir).sort(), ["docs"]);

@@ -1,4 +1,4 @@
-// test-obligation: protects=scripts/correction-budget.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/correction-budget/index.mjs obligations=contract,failure-path
 
 /**
  * correction-budget.test.mjs — the computed budget's contract (issue #437,
@@ -21,13 +21,18 @@ import {
   computeBudget,
   measureBatchSize,
   openRowsOf,
-} from "./correction-budget.mjs";
+} from "../packages/agentic-workflow/src/correction-budget/index.mjs";
+
+/** The crate's entry and the subcommand this suite judges (issue #858): the
+ *  `scripts/` forwarder the suite used to spawn is retired. */
+const CRATE_CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const CRATE_COMMAND = "correction-budget";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const CLI = path.join(ROOT, "scripts", "correction-budget.mjs");
+const CLI = CRATE_CLI;
 
 function run(args) {
-  return spawnSync(process.execPath, [CLI, ...args], { cwd: ROOT, encoding: "utf8" });
+  return spawnSync(process.execPath, [CLI, CRATE_COMMAND, ...args], { cwd: ROOT, encoding: "utf8" });
 }
 
 function field(stdout, name) {

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/test-impact.mjs obligations=contract,failure-path,boundary
+// test-obligation: protects=packages/agentic-workflow/src/test-impact/index.mjs obligations=contract,failure-path,boundary
 
 /**
  * test-impact.test.mjs — the impact hint's corpus (issue #356).
@@ -28,10 +28,12 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { classifyPath, isTestFile, symbolsIn } from "./test-impact.mjs";
+import { classifyPath, isTestFile, symbolsIn } from "../packages/agentic-workflow/src/test-impact/index.mjs";
 
-const scriptFile = fileURLToPath(new URL("./test-impact.mjs", import.meta.url));
-const repoRoot = path.resolve(path.dirname(scriptFile), "..");
+/** The crate's entry and the subcommand this suite judges (issue #858). */
+const scriptFile = fileURLToPath(new URL("../packages/agentic-workflow/bin/agentic-workflow.mjs", import.meta.url));
+const COMMAND = "test-impact";
+const repoRoot = path.resolve(path.dirname(scriptFile), "..", "..", "..");
 
 /** A throwaway repository; removed by the caller's `finally`. */
 function fixture(files) {
@@ -69,7 +71,7 @@ function restrictedPath(names) {
 }
 
 function run(args, { cwd = repoRoot, envPath } = {}) {
-  const result = spawnSync(process.execPath, [scriptFile, ...args], {
+  const result = spawnSync(process.execPath, [scriptFile, COMMAND, ...args], {
     cwd,
     encoding: "utf8",
     env: envPath === undefined ? process.env : { ...process.env, PATH: envPath },
@@ -416,23 +418,23 @@ test("the block is byte-stable across runs and the hint writes nothing (O7, PE-0
   }
 });
 
-test("the shipped tree: a one-file change never answers the whole gate (S3, O3)", () => {
-  const result = run(["--paths", "scripts/test-impact.mjs"]);
+test("the shipped tree: a crate module's change is never `empty`, and the pair's own suite is in the set (S3, O3, S7)", () => {
+  // The shipped case used to name the retired `scripts/` forwarder, whose own
+  // symbol surface was the import line: the map's route alone answered, and the
+  // set stayed under twenty. A crate command module declares `main` and its
+  // helpers, and the symbol tier joins every suite that names them, so the set
+  // escalates — the safe direction (never a skip), and the reason the router's
+  // "a handful" invariant is pinned on fixtures above, where the path tier is
+  // what answers. What the shipped tree must still guarantee is that the change
+  // is classified `targeted` (nothing skipped) and that the map's own pair is in
+  // the answer.
+  const result = run(["--paths", "packages/agentic-workflow/src/test-impact/index.mjs"]);
   assert.equal(result.status, 0, result.stderr);
+  assert.equal(fieldOf(result.stdout, "verdict"), "targeted", "a shipped change is never classified empty");
   const suites = suitesOf(result.stdout);
   assert.ok(suites.length > 0, "the hint finds the pair's own suite");
   assert.ok(
-    suites.length < 20,
-    `a one-file change must stay a handful of suites, never the gate — got ${suites.length}`,
-  );
-});
-
-test("the shipped tree: this unit's own change targets its own suite (S3, S7)", () => {
-  const result = run(["--paths", "scripts/test-impact.mjs"]);
-  assert.equal(result.status, 0, result.stderr);
-  assert.equal(fieldOf(result.stdout, "verdict"), "targeted");
-  assert.ok(
-    suitesOf(result.stdout).includes("scripts/test-impact.test.mjs"),
-    `the pair's own suite is in the impact set, got: ${suitesOf(result.stdout).join(", ")}`,
+    suites.includes("scripts/test-impact.test.mjs"),
+    `the pair's own suite is in the impact set, got: ${suites.join(", ")}`,
   );
 });

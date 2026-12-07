@@ -32,7 +32,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-import { LOG_REL } from "./journal-corpus.mjs";
+import { LOG_REL } from "../packages/agentic-workflow/src/journal-corpus/index.mjs";
 
 const UNIT = "1-fixture-unit";
 const SPEC_REL = `docs/features/${UNIT}/SPEC.md`;

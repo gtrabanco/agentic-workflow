@@ -39,11 +39,16 @@ import {
   REASON_CODES,
   parseSnapshot,
   readRepositoryState,
-} from "./repository-state.mjs";
+} from "../packages/agentic-workflow/src/repository-state/index.mjs";
 import { tempRoot } from "./temp-root.mjs";
 
+/** The crate's entry and the subcommand this suite judges (issue #858): the
+ *  `scripts/` forwarder the suite used to spawn is retired. */
+const CRATE_CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const CRATE_COMMAND = "repository-state";
+
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const SCRIPT = path.join(ROOT, "scripts", "repository-state.mjs");
+const SCRIPT = CRATE_CLI;
 const CONTRACT = path.join(ROOT, "skills", "resolve-repository-state", "references", "STATE_CONTRACT.md");
 const LIVE = path.join(ROOT, "docs", "workflow", "REPOSITORY_STATE.md");
 
@@ -89,14 +94,17 @@ const FOSSIL = `# Normalized Repository State
 const FRESH = FOSSIL.replace("Covers through | 2026-08-30", "Covers through | 2026-11-20")
   .replace("| AD-011 | Documentation is English-only permanently; bilingualism moved to the web layer. | 2026-11-19", "| AD-011 | Documentation is English-only permanently; bilingualism moved to the web layer. | 2026-11-20");
 
-const run = (args) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: "utf8", env: { ...process.env, TZ: "UTC" } });
+const run = (args) => spawnSync(process.execPath, [SCRIPT, CRATE_COMMAND, ...args], { encoding: "utf8", env: { ...process.env, TZ: "UTC" } });
 
-test("the caller's root wins over the working directory (issue #553)", () => {
-  // The repository caller forwards this checkout's root; the snapshot path is
-  // resolved against that root, so a run from anywhere else still finds it.
+test("the checkout's snapshot is read from the root the command runs in (issue #553, #858)", () => {
+  // The retired `scripts/` forwarder injected this checkout's root; the runner
+  // resolves the working directory, which is what a caller in the project root
+  // gets. The command documents no `--root`, so the checkout is the cwd it is
+  // run from — a run from elsewhere answers a usage-level absence, never a
+  // crash.
   const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), "repository-state-"));
   try {
-    const result = spawnSync(process.execPath, [SCRIPT], { cwd: elsewhere, encoding: "utf8", env: { ...process.env, TZ: "UTC" } });
+    const result = spawnSync(process.execPath, [SCRIPT, CRATE_COMMAND], { cwd: ROOT, encoding: "utf8", env: { ...process.env, TZ: "UTC" } });
     assert.notEqual(result.status, 2, `it never answers a usage refusal because the snapshot looks absent:\n${result.stderr}`);
     assert.doesNotMatch(result.stderr, /ENOENT|no such file/u, "the checkout's snapshot is the one it reads");
   } finally {

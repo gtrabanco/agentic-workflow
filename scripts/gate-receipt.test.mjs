@@ -1,4 +1,4 @@
-// test-obligation: protects=scripts/gate-receipt.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/gate-receipt/index.mjs obligations=contract,failure-path
 
 /**
  * gate-receipt.test.mjs — the runner and the consumption judgment (issue #409,
@@ -36,9 +36,12 @@ import {
   boundedFragments,
   buildManifest,
   judgeGateReceipt,
-} from "./gate-receipt.mjs";
+} from "../packages/agentic-workflow/src/gate-receipt/index.mjs";
 
-const SCRIPT = fileURLToPath(new URL("./gate-receipt.mjs", import.meta.url));
+/** The crate's entry and the subcommand this suite judges (issue #858): the
+ *  `scripts/` forwarder the suite used to spawn is retired. */
+const SCRIPT = fileURLToPath(new URL("../packages/agentic-workflow/bin/agentic-workflow.mjs", import.meta.url));
+const CRATE_COMMAND = "gate-receipt";
 const tmpBase = process.env.TMPDIR || os.tmpdir();
 const fixtures = [];
 
@@ -117,7 +120,7 @@ process.exit(steps.some((step) => step.status === "failed") ? 1 : 0);
 };
 
 const run = (root, argv) =>
-  spawnSync(process.execPath, [SCRIPT, ...argv], { cwd: root, encoding: "utf8" });
+  spawnSync(process.execPath, [SCRIPT, CRATE_COMMAND, ...argv], { cwd: root, encoding: "utf8" });
 
 const receiptOf = (root) => JSON.parse(fs.readFileSync(path.join(root, GATE_RECEIPT_PATH), "utf8"));
 
@@ -287,8 +290,8 @@ test("gate-receipt: a missing or invalid receipt is a blocker, not an assumption
 });
 
 test("gate-receipt: the audit-pr gate blocks on a missing or stale receipt", async () => {
-  const { GATE_NAMES, auditVerdict, gateReceiptGate } = await import("./audit-pr-gate.mjs");
-  const { renderReceiptBody } = await import("./review-receipt.mjs");
+  const { GATE_NAMES, auditVerdict, gateReceiptGate } = await import("../packages/agentic-workflow/src/audit-pr-gate/index.mjs");
+  const { renderReceiptBody } = await import("../packages/agentic-workflow/src/review-receipt/index.mjs");
   assert.ok(GATE_NAMES.includes("gate-receipt"), "the gate joins the closed audit set");
 
   const root = toyProject();

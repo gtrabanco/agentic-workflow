@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/roadmap-settle.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/roadmap-settle/index.mjs obligations=contract,failure-path
 
 /**
  * roadmap-settle.test.mjs — the root-suite gate for issue #316: a unit doc
@@ -20,11 +20,16 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
+/** The crate's entry and the subcommand this suite judges (issue #858): the
+ *  `scripts/` forwarder the suite used to spawn is retired. */
+const CRATE_CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const CRATE_COMMAND = "roadmap-settle";
+
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const GATE = path.join(ROOT, "scripts", "roadmap-settle.mjs");
+const GATE = CRATE_CLI;
 const FIXTURES = path.join(ROOT, "scripts", "fixtures", "roadmap-settle");
 
-const run = (args, cwd = ROOT) => spawnSync(process.execPath, [GATE, ...args], { cwd, encoding: "utf8" });
+const run = (args, cwd = ROOT) => spawnSync(process.execPath, [GATE, CRATE_COMMAND, ...args], { cwd, encoding: "utf8" });
 
 test("the 77-shaped reproducer fails closed with pr-url-unsettled", () => {
   const r = run(["--root", FIXTURES]);

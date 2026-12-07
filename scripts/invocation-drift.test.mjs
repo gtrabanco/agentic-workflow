@@ -54,15 +54,14 @@ function compliantTree(name) {
   write(root, "skills/unit-lane/SKILL.md", `# Lane\n\n\`\`\`\n${TURN_BOX}\n\`\`\`\n`);
   write(root, "skills/execute-phase/SKILL.md", `# Executor\n\n\`\`\`\n${TURN_BOX}\n\`\`\`\n`);
   write(root, "scripts/good.mjs", "// usage: bun scripts/good.mjs\n");
-  // The declared bootstrap pair must exist in every tree the allowlist blesses.
-  write(root, "scripts/setup-env.mjs", "// usage: node scripts/setup-env.mjs [--check]\n");
+  // Every script the allowlist blesses must exist in the tree it judges.
   write(root, "scripts/update-tools.mjs", "// usage: node scripts/update-tools.mjs [--dry-run]\n");
   write(root, "skills/execute-phase/references/PREFLIGHT.md", "run `bun scripts/phase-lint.mjs` (node fallback\n`node scripts/phase-lint.mjs`)\n");
   // The tutorial's instruction pages are gated too; the compliant tree carries
   // one in the bun form plus the two declared exemptions (the bootstrap pair in
   // prose, and the frozen-receipts document).
   write(root, "docs/workflow/FEATURE_WORKFLOW.md", "Invoke `bun scripts/unit-route.mjs --triage <NN>` to get the steps.\n");
-  write(root, "docs/workflow/SETUP.md", "node scripts/setup-env.mjs --check    # verify only\nnode scripts/update-tools.mjs --dry-run\n");
+  write(root, "docs/workflow/SETUP.md", "node scripts/update-tools.mjs --dry-run    # verify only\n");
   write(root, "docs/workflow/REPOSITORY_STATE.md", "| F005 | receipt | `node scripts/check-skill-context.mjs` | frozen |\n");
   return root;
 }
@@ -80,7 +79,7 @@ test("a compliant tree passes with no violations (S1, S2, S3, S10)", () => {
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.match(result.stdout, /^verdict: PASS$/m);
   assert.doesNotMatch(result.stdout, /^violation:/m);
-  assert.equal(scan(root).allowed.length, 2, "both bootstrap literals are declared, not silently ignored");
+  assert.equal(scan(root).allowed.length, 1, "the declared bootstrap literal is reported as allowed, not silently ignored");
 });
 
 test("a planted wrong-tool usage string is the mechanical pin the sweep must satisfy (S3, S6)", () => {
@@ -91,11 +90,11 @@ test("a planted wrong-tool usage string is the mechanical pin the sweep must sat
   assert.match(result.stdout, /^violation: usage-node \| scripts\/rogue\.mjs:1 \|/m);
 });
 
-test("the bootstrap pair's node literal stays legal, and a vanished bootstrap script fails closed", () => {
+test("the sanctioned bootstrap literal stays legal, and a vanished bootstrap script fails closed", () => {
   const root = compliantTree("bootstrap");
   const ids = violationIds(root);
-  assert.ok(!ids.includes("usage-node"), "setup-env/update-tools are declared, not drifted");
-  fs.rmSync(path.join(root, "scripts", "setup-env.mjs"));
+  assert.ok(!ids.includes("usage-node"), "update-tools is declared, not drifted");
+  fs.rmSync(path.join(root, "scripts", "update-tools.mjs"));
   assert.ok(violationIds(root).includes("bootstrap-allowlist"), "a stale allowlist row is a defect");
 });
 
@@ -139,8 +138,8 @@ test("the tutorial's instruction pages are gated with the same fallback window (
   assert.ok(!violationIds(legal).includes("node-command-literal"), "the declared fallback window is legal in prose too");
 
   const bootstrap = compliantTree("docs-bootstrap");
-  write(bootstrap, "docs/workflow/SETUP.md", "node scripts/setup-env.mjs --check    # verify only\n");
-  assert.ok(!violationIds(bootstrap).includes("node-command-literal"), "the declared bootstrap pair stays legal in prose (D1)");
+  write(bootstrap, "docs/workflow/SETUP.md", "node scripts/update-tools.mjs --dry-run    # verify only\n");
+  assert.ok(!violationIds(bootstrap).includes("node-command-literal"), "the declared bootstrap literal stays legal in prose (D1)");
 
   const frozen = compliantTree("docs-frozen-receipts");
   write(frozen, "docs/workflow/REPOSITORY_STATE.md", "| F004 | receipt | `node scripts/check-skill-context.mjs` | frozen |\n| F005 | receipt | `node --test scripts/a.test.mjs` | frozen |\n");

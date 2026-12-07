@@ -18,7 +18,7 @@
 //   3. neither consumer re-declares the paths as a literal.
 //
 // This file is cited by the `shell-tool-choice-carrier` row of
-// `docs/workflow/GATE_INVENTORY.md`; `scripts/prose-gate-inventory.mjs` refuses a
+// `docs/workflow/GATE_INVENTORY.md`; `runner prose-gate-inventory` refuses a
 // `*-parity.test.mjs` suite that no row cites.
 
 import assert from "node:assert/strict";

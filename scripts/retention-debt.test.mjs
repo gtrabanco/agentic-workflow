@@ -1,4 +1,4 @@
-// test-obligation: protects=scripts/retention-debt.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/retention-debt/index.mjs obligations=contract,failure-path
 
 /**
  * retention-debt.test.mjs — the retention-debt producer (issue #651 S8).
@@ -17,10 +17,15 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { FINDING_CODES, RECEIPT, analyze } from "./retention-debt.mjs";
+import { FINDING_CODES, RECEIPT, analyze } from "../packages/agentic-workflow/src/retention-debt/index.mjs";
+
+/** The crate's entry and the subcommand this suite judges (issue #858): the
+ *  `scripts/` forwarder the suite used to spawn is retired. */
+const CRATE_CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const CRATE_COMMAND = "retention-debt";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const CLI = path.join(ROOT, "scripts", "retention-debt.mjs");
+const CLI = CRATE_CLI;
 
 const cleanup = [];
 const tempTree = () => {
@@ -178,7 +183,7 @@ const ROADMAP = (rows) => [
   "",
 ].join("\n");
 
-const run = (args) => spawnSync(process.execPath, [CLI, ...args], { encoding: "utf8" });
+const run = (args) => spawnSync(process.execPath, [CLI, CRATE_COMMAND, ...args], { encoding: "utf8" });
 
 test("the receipt declares the contract, the counts and the verdict", () => {
   const root = tempTree();

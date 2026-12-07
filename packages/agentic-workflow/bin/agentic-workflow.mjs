@@ -154,7 +154,7 @@
 import { fileURLToPath } from "node:url";
 import { readFileSync, existsSync, writeFileSync, renameSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { join, resolve, basename, dirname, relative } from "node:path";
+import { join, resolve, basename, dirname, relative, isAbsolute } from "node:path";
 
 // Import SDK modules
 import { create, setSection, evidence_addRow, progress_logEntry, validate } from "../src/edit/UnitDoc.mjs";
@@ -209,6 +209,13 @@ import { run as runElicitation } from "../src/elicitation/prespec.mjs";
 import { createFeedback, parseFeedbackArgs } from "../src/feedback/index.mjs";
 
 // ── Helpers ──────────────────────────────────────────────────────────────
+
+/** A path as the block should show it: root-relative when it lives inside the
+ *  checkout, absolute otherwise (a manifest re-pointed outside the tree). */
+function displayRel(root, target) {
+  const shown = relative(root, target);
+  return shown === "" || shown.startsWith("..") || isAbsolute(shown) ? target : shown;
+}
 
 function printReceipt(receipt) {
   console.log("");
@@ -828,7 +835,19 @@ switch (command) {
 
   // ── relay — the lane's offline half of pi-web's packet contract ──────
   case "relay": {
-    const rootDir = resolve(process.cwd());
+    // The workspace and the two manifests are re-pointable, because a packet
+    // validator has to run over a throwaway copy instead of the tracked tree
+    // (the retired `scripts/` forwarder's documented escape hatch, moved here
+    // with the command — issue #858). `--repo` still wins over the environment.
+    const rootDir = process.env.RELAY_PACKET_REPO ? resolve(process.env.RELAY_PACKET_REPO) : resolve(process.cwd());
+    const DEFAULT_CATALOG = fileURLToPath(new URL("../src/runner/catalog.json", import.meta.url));
+    const DEFAULT_BUDGETS = join(rootDir, "docs", "workflow", "SKILL_CONTEXT_BUDGETS.json");
+    const catalogPath = process.env.RELAY_PACKET_CATALOG ? resolve(process.env.RELAY_PACKET_CATALOG) : DEFAULT_CATALOG;
+    const budgetsPath = process.env.RELAY_PACKET_BUDGETS ? resolve(process.env.RELAY_PACKET_BUDGETS) : DEFAULT_BUDGETS;
+    // A re-pointed manifest is named by where it actually is; the shipped
+    // defaults keep the published labels, so a default run prints the same block
+    // it always printed.
+    const labelFor = (envValue, path_, fallback) => (envValue ? displayRel(process.cwd(), path_) : fallback);
     let argv;
     try {
       argv = parseRelayArgs(restArgs, { defaultWorkspace: rootDir });
@@ -860,10 +879,10 @@ switch (command) {
         // The catalog ships with the runner (feature 91): a project that installed
         // the package has no `scripts/` tree, and the tiers the relay names are the
         // ones this bin reads.
-        catalogPath: new URL("../src/runner/catalog.json", import.meta.url),
-        catalogLabel: "packages/agentic-workflow/src/runner/catalog.json",
-        budgetsPath: join(rootDir, "docs", "workflow", "SKILL_CONTEXT_BUDGETS.json"),
-        budgetsLabel: "docs/workflow/SKILL_CONTEXT_BUDGETS.json",
+        catalogPath,
+        catalogLabel: labelFor(process.env.RELAY_PACKET_CATALOG, catalogPath, "packages/agentic-workflow/src/runner/catalog.json"),
+        budgetsPath,
+        budgetsLabel: labelFor(process.env.RELAY_PACKET_BUDGETS, budgetsPath, "docs/workflow/SKILL_CONTEXT_BUDGETS.json"),
       });
     } catch (e) {
       if (!(e instanceof RelayUsageError)) throw e;
