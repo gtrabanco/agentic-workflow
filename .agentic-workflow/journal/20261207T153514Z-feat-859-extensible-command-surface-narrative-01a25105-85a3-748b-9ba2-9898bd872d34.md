@@ -1,0 +1,5 @@
+## 2026-12-07T15:35:14Z — feat/859-extensible-command-surface — narrative
+- **Commits:** 14 (`83929ea7…d0fd32c1`)
+- **Files:** 29 files
+- **Summary:** Orientation session on feat/859-extensible-command-surface (CLI extension registry): surveyed the branch state — 14 commits from unit cut through P1 (universal dispatch seam) completion, P2 (consent-gated extension registry) in flight with a red-first test landed and 10 modified files + 3 new untracked paths (src/extensions/, src/runner/extensions.mjs, changeset) uncommitted. No implementation work this session; the goal was an accurate resumption picture of where the lane stands and what P2 still owes.
+- **Next:** Continue P2: review and commit the uncommitted extension-registry work (registry.mjs consent gate, config schema consent keys, README contract region, help wiring, runner.extensions.test.mjs cases), validate with `bun test packages/agentic-workflow/test/runner.extensions.test.mjs`, then run the P2 close gate and record the phase in the unit doc Log. Known pre-existing issue to keep out of scope: doc.query/doc.hybrid ambient-embeddings coupling (red at base 7e425372d too, routed to its own fix).
