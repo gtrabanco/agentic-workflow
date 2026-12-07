@@ -27,7 +27,7 @@
  *                    and the entry's declared ceiling must be a number its own
  *                    narration derives
  *   measure          a budget narration's last `measured <A> est / <B> lines`
- *                    re-measured (`scripts/check-skill-context.mjs` owns the
+ *                    re-measured (`runner skill-context` owns the
  *                    metric; this script never carries a second copy of it)
  *   surface          a backticked path in a narration must exist
  *   removed-phrase   a backticked phrase a narration claims is gone must be
@@ -1301,7 +1301,7 @@ function manifestClaims(doc, claims) {
 
     // measure: a `measured … est / … lines` claim is the basis a ceiling rests
     // on. Only one that says *at the head* is checkable — and then it must equal
-    // the current measurement (`check-skill-context.mjs` owns the metric). Every
+    // the current measurement (`runner skill-context` owns the metric). Every
     // other basis is history, never a silent one: each prints a `skip:` line
     // naming the basis and the date it carries, so a stale narration is visible
     // without this pass pretending to re-derive the past (owner decision D1,

@@ -383,7 +383,7 @@ export function main(argv = process.argv.slice(2), options = {}) {
 
   const reportContextBudgets = (result) => {
     // Machine output for the consumers that must reproduce a declared measurement
-    // (`scripts/promise-coherence.mjs` re-runs a budget narration's figures instead
+    // (`runner promise-coherence` re-runs a budget narration's figures instead
     // of carrying a second copy of the metric). Same rows, same failures, one owner.
     if (jsonOutput) {
       console.log(JSON.stringify({ failures: result.failures, skills: result.rows }, null, 2));

@@ -4,7 +4,7 @@
  * #420).
  *
  * Why a driver: `docs/generated/**` is a pure function of the tree
- * (`scripts/docs-generate.mjs`, feature 396), and since fix #507 the roadmap
+ * (`runner docs-generate`, feature 396), and since fix #507 the roadmap
  * index's tables are too, so a line-level merge of two regenerations is never a
  * real conflict — each side is *some* tree's
  * rendering, and neither is the merged tree's.
@@ -43,7 +43,7 @@
  *
  * `.gitattributes` supplies the second form: git expands `%O %A %B %L %P` into
  * it. The projection directory is never restated here — it is read from the
- * guide's `Docs site` block through `scripts/docs-generate.mjs`, which owns it.
+ * guide's `Docs site` block through `runner docs-generate`, which owns it.
  *
  * exit: 0 the file is resolved; 1 the merge is left conflicted (fail closed);
  * 2 a usage error or a refused install.
@@ -112,7 +112,7 @@ function install(root, entry = DEFAULT_ENTRY) {
   if (git(root, ["rev-parse", "--git-dir"]).status !== 0) refuse(`${root} is not a git checkout`, 2);
   const prefix = coveredPrefix(root);
   const wanted = [
-    ["name", `the ${prefix} projection (regenerate with scripts/docs-generate.mjs)`],
+    ["name", `the ${prefix} projection (regenerate with runner docs-generate)`],
     ["driver", driverCommand(root, entry)],
   ];
   const lines = [`docs-generated-merge — ${prefix}/** + ${ROADMAP_DOCUMENT}`];

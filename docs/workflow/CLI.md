@@ -84,11 +84,12 @@ checked rather than trusted.
 
 ## Migrating a repository script
 
-The pattern this repository uses, and the reason it works: **the logic moves,
-the script stays as a shim**. `scripts/relay-packet.mjs` is the reference
-implementation of it — it owns argv, usage and the two manifest paths, while
-`src/relay/Packet.mjs` owns the grammar, and both entry points print the
-identical block. Unit 554 applied the same shape to the template hooks.
+The pattern this repository uses, and the reason it works: **the logic moves and
+the repository keeps no forwarder**. The crate's entry is what the gate, the
+suites and every skill call; a `scripts/<name>.mjs` file is this repository's own
+tooling and never a product command's second door (issue #858 retired the class
+that used to sit between the two — `scripts/cli-coverage.test.mjs` fails on its
+`// cli-command:` marker).
 
 1. Move the implementation to `src/<command>/index.mjs`, rewriting its crate
    imports (`../packages/agentic-workflow/src/x` → `../x`). The workspace root it
@@ -97,17 +98,18 @@ identical block. Unit 554 applied the same shape to the template hooks.
 2. Export every binding the old file exported — the sibling suite may import
    them — and guard the "run as a program" tail so importing the module never
    runs it.
-3. Replace `scripts/<name>.mjs` with the shim: a first-line marker
-   `// cli-command: <command>`, the module import, `export *` from it, the
-   workspace root it has always computed, and a forward of the exit code.
-4. Re-point the skills that cite the script to `runner <command>`, and re-run
-   the script's own suite — **unmodified**. It is the parity net: a suite that
-   has to change to keep passing is a behaviour change, and a behaviour change is
-   a different unit.
+3. Delete the `scripts/<name>.mjs` forwarder in the **same** change (`IR6`), and
+   re-point everything that reached for it: the gate step declares
+   `runner: { command, args }` and composes through the crate's resolver, the
+   suites spawn `packages/agentic-workflow/bin/agentic-workflow.mjs <command>`,
+   and their `protects=` cells name the module.
+4. Re-point the skills and the tutorial that cite the script to
+   `runner <command>`, and re-run the script's own suite with the new spawn
+   target. A suite that has to change its *assertions* to keep passing is a
+   behaviour change, and a behaviour change is a different unit.
 
-The shim exists for this repository's gate and suites, not for an older
-consumer: the crate is the published surface, the script is the caller's adapter
-and stays out of the package's `files`.
+The crate is the published surface; the repository's own scripts stay out of the
+package's `files`.
 
 ## Why the carrier arrives with the command
 

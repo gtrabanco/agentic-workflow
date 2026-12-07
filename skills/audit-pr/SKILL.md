@@ -45,7 +45,7 @@ Load and verify the **canonical** [Turn contract](../orchestration-envelope/refe
   fold over an unchanged acceptance blob and a green gate is merge currency,
   never a re-review (issue #698 S4/S5)
 ✓ Gate evidence: `runner gate-receipt verify` answered `current` +
-  `pass` (missing/stale/invalid → BLOCKER, route `gate-receipt.mjs run`)
+  `pass` (missing/stale/invalid → BLOCKER, route `runner gate-receipt run`)
 ✓ Terminal hygiene was read from state, not assumed: tree clean, branch pushed,
   PR not a draft (`runner audit-pr-gate hygiene --pr <N> --apply`)
 ✓ Upstream lineage was re-verified (current plan receipt + parent spec receipt,

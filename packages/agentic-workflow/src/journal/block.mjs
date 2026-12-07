@@ -6,7 +6,7 @@
  * `## <stamp> — <branch> — <label>` heading, the commit count and range, the
  * paths the session touched, and — for a hand-written entry — the Summary,
  * Decisions and Next cells. Three callers produce it and they must not drift:
- * `scripts/session-close.mjs` (the session writer), the crate's
+ * `runner session-close` (the session writer), the crate's
  * `journal write` (the fragment writer) and, through the extension, the
  * `/log-session` directive. They agree because they all come through
  * `renderEntryBlock`; the facts come from `readSessionFacts` for the same

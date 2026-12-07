@@ -272,7 +272,7 @@ export function validateEmitOptions(opts = {}) {
   if (!Number.isInteger(pr) || pr <= 0) errors.push("--pr must be a positive integer");
   if (!HEX40.test(String(opts.head ?? ""))) errors.push("--head must be a 40-hex commit SHA");
   if (opts.scopeManifest !== undefined && opts.scopeManifest !== "" && !/^[a-f0-9]{64}$/.test(String(opts.scopeManifest))) {
-    errors.push("--scope-manifest must be a 64-hex scope digest (from scripts/scope-manifest.mjs sign)");
+    errors.push("--scope-manifest must be a 64-hex scope digest (from runner scope-manifest sign)");
   }
   if (!sanitizeValue(opts.scope)) errors.push("--scope is required (the reviewed surface)");
   if (!sanitizeValue(opts.axes)) errors.push("--axes is required (axes run and skipped)");

@@ -109,7 +109,7 @@ test("--policy prints the declared classes and the recorded exclusion", () => {
   assert.match(result.stdout, /^class — documentation · /m);
   assert.match(result.stdout, /^class — lockfile · /m);
   assert.match(result.stdout, /^excluded — formatting-only · /m);
-  assert.match(result.stdout, /^mechanism — scope-digest · scripts\/scope-manifest\.mjs$/m);
+  assert.match(result.stdout, /^mechanism — scope-digest · runner scope-manifest$/m, "the mechanism is named by its runner command (issue #858)");
 });
 
 test("the rule this run implements cites the run, never a pending check", () => {

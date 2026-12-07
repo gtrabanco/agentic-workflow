@@ -3,7 +3,7 @@
  * #596, S2/S3/S4).
  *
  * The targeting half already answers "which tests can THIS change affect?"
- * (`scripts/test-impact.mjs`, #356). This is the other question: **which surface
+ * (`runner test-impact`, #356). This is the other question: **which surface
  * does a suite protect, and what obligation do its assertions cover there?** A
  * repository that cannot answer it cannot justify a test's cost, and the only
  * cheap answer left is line coverage — which the literature measures at roughly

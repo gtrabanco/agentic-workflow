@@ -57,9 +57,9 @@
         }
       },
       "AGENTS.md": {
-        "linesMax": 809,
-        "proseLinesMax": 559,
-        "estimateMax": 18039,
+        "linesMax": 817,
+        "proseLinesMax": 567,
+        "estimateMax": 18175,
         "machineBlocks": [
           "normalizer-inventory@1",
           "normative-surfaces@1",
@@ -171,7 +171,8 @@
           "issue #728 (the gate receipt's producer)": "the `normative-surfaces@1` inventory gains the `gate-producer-grammar` row, so the guide grows one line block-wide and one machine-table line; measured at this change with `runner skill-context --documents`: 695 lines / 14,869 est / 461 prose / 234 machine. `machineLines` and `linesMax` move to the exact boundary the row spends — 233 -> 234 and 694 -> 695, the fix #571 / #703 precedent — while `proseLinesMax` (475) and `estimateMax` (15,798) keep their headroom and are not re-based. The `documents` section has no emitter, so this row is a recorded hand edit, never a silent one.",
           "issue #727 (machine-ledger commit policy, 2026-11-26)": "one `normative-surfaces@1` row (`machine-ledger-commit-policy`, bound to the `machine-ledger-commit@1` block `LEDGERS.md` publishes beside the ownership map) joins the machine region, so the guide measures 695 lines / 234 machine / 461 prose / 14,873 est with `runner skill-context --documents`. `machineLines` is re-pinned 233 -> 234 and `linesMax` 694 -> 695 (the exact boundary the row spends, the fix #571 precedent); `proseLinesMax` (475) and `estimateMax` (15798) keep their headroom. The `documents` section has no emitter, so this row is a recorded hand edit, never a silent one.",
           "merge of origin/main into feat/728-gate-receipt-producer (2026-11-26)": "both lineages each added one `normative-surfaces@1` row — main's `machine-ledger-commit-policy` and this branch's `gate-producer-grammar` — and both rows survive the merge, so the guide measures 696 lines / 235 machine with `runner skill-context --documents`. `linesMax` re-pins 695 -> 696 and `machineLines` 234 -> 235, the exact boundary the rows spend (the fix #571 precedent); `proseLinesMax` (461 measured) and `estimateMax` (14,900 measured, pin 15,798) keep their headroom. The `documents` section has no emitter, so this row is a recorded hand edit, never a silent one.",
-          "merge of origin/main into feat/669-flow-driver": "merge of origin/main into feat/669-flow-driver (2026-11-28, PR #749 integration): both lineages grew the guide's `normative-surfaces@1` block — this branch's four `flow` rows (`flow-step-references`, `flow-stop-rules`, `flow-approval`, `flow-session-modes`) plus main's #717 row (`single-repo-leak-receipt`) — so the merged guide measures 702 lines / 240 machine / 462 prose / 15,083 est with `runner skill-context --documents`. `linesMax` re-pins 701 -> 702 and `machineLines` 239 -> 240, the exact boundary the merged tree measures (the fix #571 precedent); `proseLinesMax` (475) and `estimateMax` (15,798) keep their headroom and are not re-based. The `documents` section has no emitter, so this row is a recorded hand edit, never a silent one."
+          "merge of origin/main into feat/669-flow-driver": "merge of origin/main into feat/669-flow-driver (2026-11-28, PR #749 integration): both lineages grew the guide's `normative-surfaces@1` block — this branch's four `flow` rows (`flow-step-references`, `flow-stop-rules`, `flow-approval`, `flow-session-modes`) plus main's #717 row (`single-repo-leak-receipt`) — so the merged guide measures 702 lines / 240 machine / 462 prose / 15,083 est with `runner skill-context --documents`. `linesMax` re-pins 701 -> 702 and `machineLines` 239 -> 240, the exact boundary the merged tree measures (the fix #571 precedent); `proseLinesMax` (475) and `estimateMax` (15,798) keep their headroom and are not re-based. The `documents` section has no emitter, so this row is a recorded hand edit, never a silent one.",
+          "issue #858 (cli-shim retirement, 2026-12-07)": "the guide gains the frontier row (`## Working rules`): the runner is the only invocation route, `scripts/` is gate-only, and the retired forwarder class cannot return — plus the six product citations it carried (`skill-context`, `docs-generate`, `setup-env`, `test-impact`, `test-obligation-tags`, `decision-promotion`) re-pinned to the runner form, which is the same number of lines with different bytes. Measured with `runner skill-context --documents`: 817 lines / 250 machine / 567 prose / 18,175 est, so `linesMax` 809 -> 817, `proseLinesMax` 559 -> 567 and `estimateMax` 18,039 -> 18,175 re-pin to the exact boundary the tree measures (the issue #610 precedent rather than the `ceil(measured x 1.10)` arithmetic, which would grant room nobody asked for); `machineLines` (250) and `blockLines` (18) are unchanged — no machine block moved. The `documents` section has no emitter, so this row is a recorded hand edit, never a silent one."
         }
       },
       "docs/workflow/GATE_INVENTORY.md": {
@@ -534,7 +535,7 @@
       "referenceLinesMax": 357
     },
     "runner-contract": {
-      "referenceEstimateMax": 4842,
+      "referenceEstimateMax": 5379,
       "mainSources": {
         "issue #611 (dogfooding vehicle)": "first per-skill ceiling for this skill: SKILL.md is unchanged by issue #611 (it stays on the flat default ceiling 2800, no re-base claimed), and only the reference ceiling is declared because references/RUNNER.md now carries the authoring-default pointer. Measured at the change: SKILL.md 673 est / 62 lines, RUNNER.md 2212 est / 78 lines."
       },
@@ -544,7 +545,8 @@
         "issue #553 (universal CLI coverage)": "references/RUNNER.md carries one row per migrated subcommand: the runner table is the closed set a skill cites, so every command this unit moves into the crate adds one row. Measured 2864 est / 96 lines at this commit, with 10 of the migrated commands documented; the ceiling is ceil(2864 x 1.10) = 3151 by the manifest's own arithmetic, and it is re-based once more when the sweep completes.",
         "issue #553 (universal CLI coverage) — final re-base at the sweep's close": "references/RUNNER.md now carries one row per command the sweep migrated (25 new rows across P3-P7). Measured 3628 est at the closed sweep; the ceiling is ceil(3628 x 1.10) = 3991, the manifest's own arithmetic, and it is the last re-base this unit makes.",
         "issue #696 (runner mapping delivery, 2026-11-22)": "references/RUNNER.md gains the `runner-mapping@1` canon block in `## In a pi session` — the one owner of the mapping the pi bundle injects into every staged SKILL.md that cites the symbolic form — and its prose stops restating what the block says. Measured at the change: RUNNER.md 3985 est / 209 lines, so the ceiling re-bases to ceil(3985 x 1.10) = 4384 by the manifest own arithmetic; the block itself is declared at 132 est (ceil(120 x 1.10)) in `packages/pi-agentic-workflow/scripts/bundle-skills.mjs`. No emitter exists for the skills section, so this row is a hand edit recorded here rather than a silent one.",
-        "issue #703 (the ceremony-failure doctor, 2026-12-23)": "one `## Subcommands` row joins references/RUNNER.md — `workflow-doctor <mine|battery|bundle|route|publish>`, the ceremony-failure doctor the crate now dispatches — so the reference measures 4401 est with `runner skill-context`, over the previous ceiling by 17. `referenceEstimateMax` re-bases 4384 -> 4842 by the manifest's own arithmetic, ceil(4401 x 1.10) = 4842, the declared policy for a reference ceiling; no other ceiling moves."
+        "issue #703 (the ceremony-failure doctor, 2026-12-23)": "one `## Subcommands` row joins references/RUNNER.md — `workflow-doctor <mine|battery|bundle|route|publish>`, the ceremony-failure doctor the crate now dispatches — so the reference measures 4401 est with `runner skill-context`, over the previous ceiling by 17. `referenceEstimateMax` re-bases 4384 -> 4842 by the manifest's own arithmetic, ceil(4401 x 1.10) = 4842, the declared policy for a reference ceiling; no other ceiling moves.",
+        "issue #858 (cli-shim retirement, 2026-12-07)": "references/RUNNER.md's `setup-env` row stops naming a `scripts/` forwarder: the bootstrap form is the launcher at the pin, whose spelling this contract owns and whose route docs/workflow/SETUP.md documents, and the row says why (it provisions bun, so bun cannot launch it). Measured at the change with `runner skill-context --skill runner-contract`: RUNNER.md 19557 bytes / 4890 est / 232 lines, so `referenceEstimateMax` re-bases 4842 -> 5379 by the manifest's own arithmetic, ceil(4890 x 1.10) = 5379; SKILL.md is untouched (675 est / 62 lines, inside its unchanged 2800 default). No emitter exists for the skills section, so this row is a recorded hand edit, never a silent one."
       }
     }
   },
@@ -554,7 +556,7 @@
         "audit-pr"
       ],
       "templates": [],
-      "routeEstimateMax": 12148,
+      "routeEstimateMax": 12149,
       "routeLinesMax": 726,
       "sources": {
         "fix #182 (deterministic receipts + PR hygiene)": "three terminal-hygiene gates (tree-clean / branch-pushed / pr-ready) added to the merge contract, plus the receipt and gate runtimes named in the Turn contract and the process step; ceiling = ceil(measured x 1.10)",
@@ -578,7 +580,8 @@
         "issue #646 (docs + skills reconciliation, 2026-11-20)": "the D-table pointer conversions and the new references the affected skills link moved this route: measured 10392 est / 625 lines at this head, ceilings re-based to the checker's own ceiling over that measurement. Growth source: each converted rule carries a citation of its owner instead of a copy, and `skills/resolve-repository-state/references/STATE_CONTRACT.md` / `skills/audit-docs/references/RESTATEMENT.md` join the routes whose skills link them.",
         "issue #702 (the merge gate's own outcomes)": "the audit route loads `audit-pr`'s process, whose BLOCKED verdict now names the outcome each gate holds (failed · skipped · unevaluatable with its reason) and persists only a `failed` one as a finding, so an environment the checkout cannot read routes instead of accusing content nobody observed; measured at this change with `runner skill-context --routes --json`: 10560 est / 635 lines; ceilings re-based to the exact ceil(10560 x 1.10) = 11616 est and ceil(635 x 1.10) = 699 lines, growth source = skills/audit-pr/references/03_AUDIT_PROCESS.md",
         "issue #698 (repair receipt)": "issue #698 (repair receipt): the merge gate and the review close-out name the typed repair receipt and the non-pass verdict families they consume, and CLASSIFY.md's sixth owning stage loads on every review-change route. Measured at the change with `runner skill-context --routes`; ceilings re-based to the checker's exact ceil(measured x 1.10) at this re-basis. Growth source = issue #698 S3/S4/S7/S8.",
-        "ceilingRebase": "issue #698 external-verify correction batch 2 (2026-11-26): the B1/B2 blockers — skills/audit-pr/SKILL.md receipt-gate branches, when-to-use, done-when, relationship diagram and Turn-contract line now carry the repair-currency exception (03 step 1), with the matching index rows; measured with runner skill-context --routes: 11043 est / 660 lines; ceilings re-based to the checker exact ceil(measured x 1.10) = 12148 est and 726 lines. Growth source = the #698 B1/B2 sibling-fix batch."
+        "ceilingRebase": "issue #698 external-verify correction batch 2 (2026-11-26): the B1/B2 blockers — skills/audit-pr/SKILL.md receipt-gate branches, when-to-use, done-when, relationship diagram and Turn-contract line now carry the repair-currency exception (03 step 1), with the matching index rows; measured with runner skill-context --routes: 11043 est / 660 lines; ceilings re-based to the checker exact ceil(measured x 1.10) = 12148 est and 726 lines. Growth source = the #698 B1/B2 sibling-fix batch.",
+        "issue #858 (cli-shim retirement, 2026-12-07)": "issue #858 (cli-shim retirement, 2026-12-07): skills/audit-pr/SKILL.md's gate route stops naming the retired `scripts/gate-receipt.mjs` forwarder and cites `runner gate-receipt run` instead. Measured at the change with `runner skill-context --routes`: the route's estimate moves to 11044, so both `audit-pr` routes re-base 12148 -> 12149 by the manifest's own arithmetic, ceil(11044 x 1.10) = 12149 — the one-unit step the previous ceiling missed, not a new growth source; `routeLinesMax` (726) is unchanged."
       }
     },
     "audit-pr:fix": {
@@ -586,7 +589,7 @@
         "audit-pr"
       ],
       "templates": [],
-      "routeEstimateMax": 12148,
+      "routeEstimateMax": 12149,
       "routeLinesMax": 726,
       "sources": {
         "fix #182 (deterministic receipts + PR hygiene)": "three terminal-hygiene gates (tree-clean / branch-pushed / pr-ready) added to the merge contract, plus the receipt and gate runtimes named in the Turn contract and the process step; ceiling = ceil(measured x 1.10)",
@@ -609,7 +612,8 @@
         "feature 91 / issue #352 (runner prose)": "measured 10361 est / 623 lines, the runner re-point and each citing skill's pin pointer; ceiling re-based to ceil(10361 x 1.10) = 11398 / ceil(623 x 1.10) = 686",
         "issue #646 (docs + skills reconciliation, 2026-11-20)": "the D-table pointer conversions and the new references the affected skills link moved this route: measured 10392 est / 625 lines at this head, ceilings re-based to the checker's own ceiling over that measurement. Growth source: each converted rule carries a citation of its owner instead of a copy, and `skills/resolve-repository-state/references/STATE_CONTRACT.md` / `skills/audit-docs/references/RESTATEMENT.md` join the routes whose skills link them.",
         "issue #698 (repair receipt)": "issue #698 (repair receipt): the merge gate and the review close-out name the typed repair receipt and the non-pass verdict families they consume, and CLASSIFY.md's sixth owning stage loads on every review-change route. Measured at the change with `runner skill-context --routes`; ceilings re-based to the checker's exact ceil(measured x 1.10) at this re-basis. Growth source = issue #698 S3/S4/S7/S8.",
-        "ceilingRebase": "issue #698 external-verify correction batch 2 (2026-11-26): the B1/B2 blockers — skills/audit-pr/SKILL.md receipt-gate branches, when-to-use, done-when, relationship diagram and Turn-contract line now carry the repair-currency exception (03 step 1), with the matching index rows; measured with runner skill-context --routes: 11043 est / 660 lines; ceilings re-based to the checker exact ceil(measured x 1.10) = 12148 est and 726 lines. Growth source = the #698 B1/B2 sibling-fix batch."
+        "ceilingRebase": "issue #698 external-verify correction batch 2 (2026-11-26): the B1/B2 blockers — skills/audit-pr/SKILL.md receipt-gate branches, when-to-use, done-when, relationship diagram and Turn-contract line now carry the repair-currency exception (03 step 1), with the matching index rows; measured with runner skill-context --routes: 11043 est / 660 lines; ceilings re-based to the checker exact ceil(measured x 1.10) = 12148 est and 726 lines. Growth source = the #698 B1/B2 sibling-fix batch.",
+        "issue #858 (cli-shim retirement, 2026-12-07)": "issue #858 (cli-shim retirement, 2026-12-07): skills/audit-pr/SKILL.md's gate route stops naming the retired `scripts/gate-receipt.mjs` forwarder and cites `runner gate-receipt run` instead. Measured at the change with `runner skill-context --routes`: the route's estimate moves to 11044, so both `audit-pr` routes re-base 12148 -> 12149 by the manifest's own arithmetic, ceil(11044 x 1.10) = 12149 — the one-unit step the previous ceiling missed, not a new growth source; `routeLinesMax` (726) is unchanged."
       }
     },
     "execute-phase:descope": {

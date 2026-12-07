@@ -100,7 +100,7 @@ export type RiskTierReason = (typeof RISK_TIER_REASONS)[number];
  *  `skills/review-change/references/ADVERSARIAL_SETUP.md`): a candidate is
  *  either disproved (`kill`, with falsifying evidence) or survives the disproof
  *  attempt (`confirm`, with supporting evidence). There is no third answer, and
- *  a kill with no disproof attempt is refused by `scripts/adversarial-verdict.mjs`
+ *  a kill with no disproof attempt is refused by `runner adversarial-verdict`
  *  — precision is the mandate's whole point. */
 export const ADVERSARIAL_VERDICTS = Object.freeze(["kill", "confirm"]);
 export type AdversarialVerdict = (typeof ADVERSARIAL_VERDICTS)[number];

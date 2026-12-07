@@ -57,7 +57,7 @@
  * tree the branch type names. A branch that resolves no unit is not a failure:
  * the step answers `LINEAGE N/A` and exits 0.
  *
- * Usage: node scripts/unit-lineage.mjs (--unit <slug> | --branch)
+ * Usage: runner unit-lineage (--unit <slug> | --branch)
  *          [--root <dir>] [--stage plan|close] [--json]
  * Exit: 0 OK · 1 BLOCKED · 2 usage/resolve error.
  */

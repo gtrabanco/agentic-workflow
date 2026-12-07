@@ -19,7 +19,7 @@
  * set), 2 usage and argument refusals.
  *
  * Read-only: it reads the unit document and the git range, and writes nothing.
- * This repository's `scripts/relevant-files.mjs` is the same module's caller for
+ * This repository's `runner relevant-files` is the same module's caller for
  * its own gate and suites.
  */
 

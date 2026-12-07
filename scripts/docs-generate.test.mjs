@@ -879,7 +879,8 @@ test("live tree: the committed projection matches its sources", () => {
 // ── discovery, at its own boundary ─────────────────────────────────────
 
 test("discovery: the Docs site block's slots are read, an absent block yields none", async () => {
-  const { parseDocsSiteBlock } = await import(SCRIPT);
+  // The module, never the entry: importing the bin would run it (issue #858).
+  const { parseDocsSiteBlock } = await import("../packages/agentic-workflow/src/docs-generate/index.mjs");
   const block = parseDocsSiteBlock(DOCS_SITE(["format: starlight", "content-dir: docs/site/", "build: none", "map: npm run docs:graph"]));
   assert.deepEqual(block, {
     format: "starlight",

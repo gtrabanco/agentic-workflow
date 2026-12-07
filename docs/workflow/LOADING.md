@@ -66,7 +66,7 @@ refuse.
 
 The obvious next step — move the machine blocks into their own file a session
 loads last — was measured and **rejected**. The blocks are read by gates
-(`scripts/normative-drift.test.mjs`, `scripts/check-skill-context.mjs`,
+(`scripts/normative-drift.test.mjs`, `packages/agentic-workflow/src/skill-context/index.mjs`,
 `scripts/pre-execution-quality.test.mjs`), and three of them are normative
 surfaces a session must obey while acting: splitting them out of the guide would
 either make a law tier-1 (a hop, which `IR11` and the guide's own minimalism

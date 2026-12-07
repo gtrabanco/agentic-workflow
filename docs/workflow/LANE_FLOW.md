@@ -49,7 +49,7 @@ idea → pre-spec → unit doc → triage → catalog steps → evidence → rev
 6. **review** — the review pack composes axes (code, security, perf, …);
    findings are classified (fix-now / replan-in-unit / decision-required).
    At close-out the receipt stage verifies the PR's `review-change:pass`
-   receipt (`review-receipt.mjs verify --pr <N>`): current → `/audit-pr`; else
+   receipt (`runner review-receipt verify --pr <N>`): current → `/audit-pr`; else
    the lane hands off to `/review-change` before the gate is ever named.
 7. **merge** — `audit-pr` on the final PR (the terminal stage; a current
    review receipt is its precondition); `workflow-status` reports the lane.

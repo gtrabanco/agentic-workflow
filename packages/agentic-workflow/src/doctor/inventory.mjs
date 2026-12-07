@@ -9,7 +9,7 @@
  * (`doctor.inventory.test.mjs` refuses either half alone).
  *
  * The block is a `tool-inventory@1` marker line followed by a pipe table inside a
- * fence — the same shape `scripts/prose-gate-inventory.mjs` owns for the gate
+ * fence — the same shape `runner prose-gate-inventory` owns for the gate
  * inventory, read here by a parser that is pure: it returns errors instead of
  * throwing, so a fixture and the shipped README go through one path.
  */

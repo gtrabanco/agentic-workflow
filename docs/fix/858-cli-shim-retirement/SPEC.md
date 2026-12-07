@@ -291,15 +291,29 @@ this table):
 
 ```text
 risk-tier-verdict@1
-tier: standard
-reason: the change names no path, so nothing proves it inert — fail closed upward
-reason_kind: empty-change
-task_size: understood=true contained_risk=contained resumable_from_diff=true ceremony=unit-doc verification=gates
-signals: none
+tier: high
+reason: 5 path(s) touch a named high-risk surface: destructive (packages/agentic-workflow/bin/agentic-workflow.mjs · ../src/doc/retrieval.mjs · (module-level)), publish (scripts/lint-changeset.test.mjs)
+reason_kind: named-high-risk
+task_size: understood=true contained_risk=named resumable_from_diff=true ceremony=unit-doc+review-change verification=review-change
+signals:
+  - packages/agentic-workflow/bin/agentic-workflow.mjs — destructive
+  - scripts/lint-changeset.test.mjs — publish
 ```
 
-- **Tier** — `standard` · **Task Size** — understood, contained risk, resumable from the diff
-- **Named high-risk item** — none — not a high-tier unit
+- **Tier** — `high` · **Task Size** — understood, named risk, resumable from the diff
+- **Named high-risk item** — `destructive` on
+  `packages/agentic-workflow/bin/agentic-workflow.mjs` (the capability analyser
+  follows the bin's import of `../src/doc/retrieval.mjs` and reads the module-level
+  walk as a removal path; the change itself adds a display helper and three env
+  re-points) and `publish` on `scripts/lint-changeset.test.mjs` (the path-pattern
+  table matches the file's name, not its content: the case's cited sample moved to
+  the crate module). Both are quoted in `## Impact`.
+
+The verdict is the classifier's at the head (`runner ceremony tier classify --base
+main`). Its ceremony names `review-change`; this unit was applied inline under the
+owner's own instruction that its surgery is never reviewed by the workflow it
+changes (§4 of the request), with the owner as the external verifier — recorded as
+`D5`.
 
 The verdict is the classifier's at cut (an empty diff at lane start). The
 implementation re-runs `runner ceremony tier classify --base main` at the head and
@@ -341,15 +355,34 @@ re-pins the block if the change escalates it (recorded in `## Log`).
 
 ## Known pre-existing issues
 
-- `worktree-guard` reports the worktree namespace of this session's own checkout —
-  `does-not-affect` this unit (it is the container's layout, not the change).
+- **The doc-index suites need the environment's embedding provider unset.**
+  `packages/agentic-workflow/test/doc.query.test.mjs` (3 cases) and
+  `doc.hybrid.test.mjs` (6) fail on a box exporting
+  `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*`: their fixtures declare "no provider
+  configured" and expect `unavailable-embeddings-not-configured`, while a
+  configured provider answers `unavailable-embeddings-not-indexed`. Measured with
+  the change stashed (the identical 9 failures) and green with those variables
+  unset (53/53) — `does-not-affect` this unit, and the gate run recorded in
+  `## Log` names the unset it used.
+- The same class in the pi package: `embed-profile-e2e` and
+  `embed-profile-default-on` (6 cases) read the same variables — `does-not-affect`,
+  same measurement (30/30 with them unset).
+- `scripts/phase-lint.test.mjs` declares its own 240 s suite bound and a
+  six-worker node run on a loaded box can exceed it — `does-not-affect`: the
+  CI-shaped run (`node scripts/run-root-suite.mjs`, four workers) exits 0 with 153
+  PASS, and the suite holds 72 s standalone.
 - `batch-scheduler`'s no-argument plan is not byte-stable across two runs in the
   same tree (the claim/lane marker differs) — `does-not-affect`: it is no gate step
-  and the unit does not touch it; recorded so the differential's one unstable row is
+  and the unit does not touch it; recorded so the differential's unstable row is
   not read as a regression.
 - `scripts/fixtures/ceremony-findings-ledger/review-findings.md` cites shim paths as
   a fixture of a *past* unit's ledger — `does-not-affect`: it is a fixture, never an
   instruction.
+- `workflow-status --rag` is documented in the crate README and in `help.mjs` and
+  parsed by no module (measured 2026-12-07 by the new table-wide flag rule, which
+  allowlists that one pair with its reason) — `does-not-affect`: pre-existing drift,
+  and repairing or withdrawing a documented flag is a product decision this unit
+  does not own.
 
 ## Tasks
 
@@ -471,10 +504,63 @@ relay-next: create .agentic-workflow/relays/858-cli-shim-retirement/ (charter �
   which is what makes the step offline, judges the working copy, and still answers
   `AGENTIC_WORKFLOW_RUNNER` first. A literal `bunx` would put the published train in the
   local gate's path and a network fetch in the pre-push hook.
+- **D4** — 2026-12-07, `S5` read against the two gates that read prose: the budgets
+  manifest's historical measurement notes cite the *command* a past change measured
+  with, and `promise-coherence` reads a `scripts/…` path as a claim about the head —
+  so those spellings re-pin (`runner skill-context`, `runner restatement-sweep`, …)
+  while the numbers and the dates stay untouched. Three ceilings re-base by the
+  manifest's own arithmetic, each with its `sources` row: `AGENTS.md`
+  (817/567/18,175), `runner-contract`'s references (5,379) and both `audit-pr`
+  routes (12,149).
+- **D5** — 2026-12-07, owner instruction (§4 of the request): the change's `high` risk
+  tier names `review-change` as its ceremony, and this unit does not run it on its own
+  surgery — the owner is the external verifier, and the deterministic gates still ran.
+- **D6** — 2026-12-07, `S7` read against `cli-coverage`'s existing scope: the pin that
+  matters is "every command the gate calls is a documented, module-backed runner
+  command", so the suite derives it from the gate's own `runner:` declarations
+  instead of a frozen list (which would rot), and keeps the documentation and module
+  rules over the whole `RUNNER_COMMANDS` table.
+
+- **E1** — 2026-12-07, `rg -c 'marker regex' scripts/*.mjs` (the `// cli-command:` head) · no output · 0 markers remain (O1).
+- **E2** — 2026-12-07, `git ls-files scripts` intersected with the 38 retired stems · 0 tracked · none of them is in the tree (O2).
+- **E3** — 2026-12-07, `bun test scripts/cli-coverage.test.mjs` · exit 0 · 11 pass — the marker-extinction pin and its counter-example, the table-wide documentation/module/flag rules, the gate-composition pin (O5, O6).
+- **E4** — 2026-12-07, `bun test scripts/local-gate.test.mjs` · exit 0 · 70 pass — the composed argv, the override's precedence, the refusal when nothing composes, the two impact degradations (O3, O4).
+- **E5** — 2026-12-07, `bun scripts/local-gate.mjs --dry-run --skip-network --only docs-generated-projection,unit-lineage,skill-context-budgets` · exit 0 · each plan line carries its candidate, and no shim path appears:
+
+  ```text
+  plan: docs-generated-projection — Generated docs projection is current (offline)
+    runner: installed · node packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate --check
+  plan: unit-lineage — The branch's unit lineage is current when the ceremony piece is due (offline)
+    runner: installed · node packages/agentic-workflow/bin/agentic-workflow.mjs unit-lineage --branch --stage plan
+  plan: skill-context-budgets — Skill context budgets (offline)
+    runner: installed · node packages/agentic-workflow/bin/agentic-workflow.mjs skill-context
+  ```
+
+  (O8.)
+- **E6** — 2026-12-07, `bun scripts/local-gate.mjs --list` against the base commit's ids · base 26, head 26, lists identical, 0 added, 0 removed (O7).
+- **E7** — 2026-12-07, `bun scripts/run-root-suite.mjs` · 153 suites, 0 FAIL; `node scripts/run-root-suite.mjs` · exit 0, 153 PASS, 0 FAIL (both with the doc-index/embed variables unset — see `## Known pre-existing issues`) (O9).
+- **E8** — 2026-12-07, `runner test-obligation-tags` · `153 suite(s) · 0 finding(s)` · `verdict: PASS` — no re-pointed suite protects a surface that is gone (O10).
+- **E9** — 2026-12-07, `bun scripts/red-first.mjs` · `0 finding(s)` · `verdict: PASS`; `bun test scripts/structural-sibling-pins.test.mjs` · 8 pass (O11).
+- **E10** — 2026-12-07, `bun run test` in `packages/agentic-workflow` · green except the 9 declared environment cases; the `rg` sweep over `src/` and `bin/` for the five crate-consumed shim names · no output (O12).
+- **E11** — 2026-12-07, `bun run test` in `packages/pi-agentic-workflow` · 1227 pass, the 6 declared environment cases only (O13).
+- **E12** — 2026-12-07, `bun scripts/invocation-drift.mjs` · `verdict: PASS` with `allow: scripts/update-tools.mjs`; `bun test scripts/tool-choice-parity.test.mjs` · 4 pass; `bun run test` in `packages/agentic-workflow-schema` · 985 pass (O14).
+- **E13** — 2026-12-07, the AC7 sweep over `AGENTS.md README.md docs/workflow docs/CAPABILITIES.md docs/ROADMAP.md template skills packages/*/README.md packages/agentic-workflow/src packages/agentic-workflow/bin packages/pi-agentic-workflow/src .gitattributes` · 0 live instruction lines cite a retired stem. Declared records, counted and left untouched: `docs/workflow/MIGRATION.md` (33 lines), `docs/LOGS.md` (126), `docs/workflow/REPOSITORY_STATE.md` (4), the closed-unit roadmap rows, the budget manifest's historical notes (16), the pi README's incident narrative (2), and the crate's own `bin/docs-generated-merge.mjs`/`bin/shared-merge.mjs` names, which are the surviving entries (O15).
+- **E14** — 2026-12-07, `bun scripts/inviolable-rules.mjs` · `PASS inviolable rules: 14 rows · 1 home`; `runner skill-context --documents` · `PASS context documents: 8 budgeted documents` — AGENTS.md at 817 lines / 250 machine / 567 prose / 18,175 est, inside its re-pinned ceilings (O16).
+- **E15** — 2026-12-07, `bun test scripts/normative-drift.test.mjs` · 24 pass (O17).
+- **E16** — 2026-12-07, `git config --get-regexp merge\.` · every armed driver cites `packages/agentic-workflow/bin/docs-generated-merge.mjs` or `bin/shared-merge.mjs`; a second `runner shared-merge --install` and `runner docs-generated-merge --install` answer `unchanged` for every class with `verdict: PASS` (O18).
+- **E17** — 2026-12-07, the differential over a clone of `add640235` carrying the same node_modules and a built `dist` (37 non-mutating commands; `setup-env` excluded because it provisions the tree): 22 byte-identical, 24 equivalent after normalising the root, a temp path and the live claim markers, and 13 declared deltas, each with its cause — `docs-generate` (87 to 49 scripts: the deletion), `findings-corpus`/`restatement-sweep`/`retention-debt`/`roadmap-settle`/`coverage-gap`/`prose-gate-inventory`/`promise-coherence` and the two budget counters (+1 unit doc, +1 script row), `check-skill-context` (audit-pr +1 est: the re-pin), `correction-budget`/`differential-baseline` (the usage string names the runner now), `relay-packet` (the published `RELAY REFUSAL —` head, PE-006's declared delta) and `batch-scheduler` (the base clone has no git remote, so it degrades there and plans here) (O19).
+- **E18** — 2026-12-07, `bun scripts/local-gate.mjs --skip-network` · `local-gate: PASS — 18 step(s) in 515s` — the four network steps skipped by the subset, the doc-index/embed variables unset as declared (O20).
+- **G1** — 2026-12-07, the unit's commits: `a1dbd0536` (plan + ledgers), `a778a4a5c` (the RED pins), `385098ecb` (the gate composition), `e7d27acc6` (the crate consumers), `419d58925` (the class deleted, the judges re-pointed), `5eaf2cdfb` (the pi consumers), and the documentation/state commit that carries this log.
+- **P1** — 2026-12-07 02:40, the plan cut and the two ledgers frozen · `a1dbd0536`.
+- **P2** — 2026-12-07 03:05, the retirement pinned RED in both suites · `a778a4a5c`.
+- **P3** — 2026-12-07 03:20, the gate composed through the resolver, 70/70 · `385098ecb`.
+- **P4** — 2026-12-07 03:45, the crate's consumers re-pointed, the two allowlists shrunk together · `e7d27acc6`.
+- **P5** — 2026-12-07 04:30, 38 files deleted, 36 suites re-pointed, the root suite green · `419d58925`.
+- **P6** — 2026-12-07 04:50, the pi package's three consumers named the runner · `5eaf2cdfb`.
 
 ## Next
 
-Run P1.
+Hand the diff to the owner as the external verifier.
 
 ## References
 

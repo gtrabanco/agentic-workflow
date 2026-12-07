@@ -22,7 +22,7 @@ This is the versioned, in-repo copy.
 | [RECOMMENDED_SKILLS.md](RECOMMENDED_SKILLS.md) | Agnostic software-quality & architecture skills for good agentic programming — universal vs. conditional-by-project-nature; stack/infra skills out of scope |
 | [REPLICATE.md](REPLICATE.md) | `npx skills` install — replicate the skill system in another project |
 | [PORTABLE_PROMPT.md](PORTABLE_PROMPT.md) | The self-contained prompt that regenerates the whole system inside a target repository, adapted to that project's stack — the bootstrap `REPLICATE.md` points at |
-| [SETUP.md](SETUP.md) | Provisioning **this repo's** own authoring toolchain: `node scripts/setup-env.mjs`, the `--check` verification, committed vs local state, the worktree resetup, and the Windows-via-WSL note |
+| [SETUP.md](SETUP.md) | Provisioning **this repo's** own authoring toolchain: `runner setup-env`, the `--check` verification, committed vs local state, the worktree resetup, and the Windows-via-WSL note |
 | [MIGRATION.md](MIGRATION.md) | Upgrading an existing install from the previous skill set — what was renamed, what to delete |
 | [SEAM_HOOKS.md](SEAM_HOOKS.md) | Workflow seam hooks for target projects (issue #413): consent-gated, opt-in per seam, hooks.json-compatible declarations executed deterministically at the workflow's lifecycle points — the workflow-level view; the machine contract lives in the pi package README |
 | [ORCHESTRATION.md](ORCHESTRATION.md) | Programmatic orchestration: the machine envelope and `workflow-status` result an external driver reads at the invocation boundary, and how it composes with the repository documents |

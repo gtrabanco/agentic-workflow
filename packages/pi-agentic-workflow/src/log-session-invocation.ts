@@ -4,7 +4,7 @@
  *
  * A skill invocation in pi is a context injection: nothing behind the slash
  * executes, so a model can read `/log-session` and *narrate* it. The mechanical
- * half of that skill was already code (`session-close.mjs`, the crate's
+ * half of that skill was already code (`runner session-close`, the crate's
  * `journal name`, `logSession`); this module anchors the remaining three
  * things a claim used to cover:
  *
@@ -182,7 +182,7 @@ function journalBytes(root: string, journal: string): number | null {
 
 /**
  * Where this session's entry must go (S3, AC3). The carrier outranks the
- * journal, exactly as `#394`'s publisher and `session-close.mjs close` treat
+ * journal, exactly as `#394`'s publisher and `runner session-close close` treat
  * it, and the name comes from the grammar's one owner — `fragmentName`, the
  * same function the crate's `journal name` CLI prints. Nothing here is created:
  * a resolver that made the carrier real would be an opt-in nobody consented to.

@@ -50,7 +50,7 @@
  * closed, and `closeout`
  * runs the lane's close-out ladder (the receipt verdict plus the `→ Next:` block,
  * issue #680). It is the
- * same module `scripts/relay-packet.mjs` runs, so a project that carries only
+ * same module `runner relay` runs, so a project that carries only
  * the crate gets the identical block. Read-only: it writes nothing.
  *
  * `charter` (unit 556) is the engineering interview's deterministic half: `state`
@@ -311,7 +311,7 @@ function digest(text) {
 }
 
 /** The block marker a gate inventory declares its rows under (owner:
- *  `scripts/prose-gate-inventory.mjs`, which parses the same block). */
+ *  `runner prose-gate-inventory`, which parses the same block). */
 const INVENTORY_MARKER = "prose-gate-inventory@1";
 /**
  * Every real file and directory under `root`, as root-relative paths — the
@@ -348,7 +348,7 @@ function collectTree(root) {
 /**
  * The `gate-id`s a gate inventory declares. Rows are `id | statement | …`
  * lines inside the `prose-gate-inventory@1` fence — the shape
- * `scripts/prose-gate-inventory.mjs` owns — and a project spelling the same
+ * `runner prose-gate-inventory` owns — and a project spelling the same
  * rows as a markdown table (`| id | … |`) resolves the same way. The header
  * cell, the `#` directives and every other table contribute nothing.
  */

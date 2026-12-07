@@ -221,7 +221,7 @@ is required since #305 — it shipped as a tolerated extra while every published
 surface (both templates, `template/AGENTS.md`, `MIGRATION.md`, `LANE_FLOW.md`,
 `init-workspace`) already promised 14 sections including it, so the machine was
 looser than the product. Its *content* is checked by
-`scripts/promise-coherence.mjs`, not here: this list enforces shape only. */
+`runner promise-coherence`, not here: this list enforces shape only. */
 export const UNIT_DOC_REQUIRED_SECTIONS = Object.freeze([
   "Objective",
   "Why",

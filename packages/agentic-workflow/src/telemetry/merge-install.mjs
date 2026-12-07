@@ -8,7 +8,7 @@
  * installer, three surfaces:
  *
  *   - `init-workspace` writes the registry lines and runs
- *     `scripts/shared-doc-merge.mjs --install` (the primary surface, since the
+ *     `runner shared-merge --install` (the primary surface, since the
  *     scaffold already appends a project's `.gitattributes` additively);
  *   - `agentic-workflow telemetry merge-install` (this module's `main`) is the
  *     retroactive surface for a project that had telemetry before the class
@@ -24,10 +24,10 @@
  *    would be two drivers on one file, which git answers with whichever line
  *    comes last, so the installer never adds a second claim.
  *  - **A driver entry that cannot run is a refusal, not an arm.** The command
- *    recorded in git config names a file that must exist in this checkout: the
- *    root `scripts/shared-doc-merge.mjs` when the project replicated the
- *    workflow, else the crate's own `bin/shared-merge.mjs` (issue #630 D5 —
- *    the mechanics moved into the crate for exactly this install shape).
+ *    recorded in git config names a file that must exist in this checkout; it is
+ *    the crate's own `bin/shared-merge.mjs` (issue #630 D5 moved the mechanics
+ *    into the crate for exactly this install shape, and issue #858 retired the
+ *    per-project forwarder an armed checkout used to name instead).
  *
  * exit: 0 the receipt answers; 2 a refusal (not a checkout, no entry). stdout
  * carries the `telemetry-merge-install@1` receipt; stderr the refusal.
@@ -69,9 +69,9 @@ class MergeInstallRefusal extends Error {}
 
 /**
  * The driver entry this checkout must arm: the crate's own bin. A project used
- * to be able to carry `scripts/shared-doc-merge.mjs` of its own and win, but
- * that forwarder class is retired (issue #858) — the package's entry is the one
- * runnable file every tree has, and git executes a file, never a subcommand.
+ * to be able to carry a `scripts/` forwarder of its own and win, but that class
+ * is retired (issue #858) — the package's entry is the one runnable file every
+ * tree has, and git executes a file, never a subcommand.
  * Answers `{ path, relative, present }` — `path` is absolute, `relative` is what
  * the armed command shows, and `present` is the only field the installer trusts.
  */
