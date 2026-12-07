@@ -21,11 +21,11 @@ import { test } from "node:test";
 import { SKILL_SCREEN_CHECKS, discoverSkillFiles, screenSkillFile, screenSkillTree } from "../src/skills/screen.mjs";
 import { REPO_ROOT, cleanup, tempTree, writeSkill } from "./skills.fixtures.mjs";
 
-test("the check set is closed at eight, SL-01…SL-08", () => {
-  assert.equal(SKILL_SCREEN_CHECKS.length, 8);
+test("the check set is closed at nine, SL-01…SL-09", () => {
+  assert.equal(SKILL_SCREEN_CHECKS.length, 9);
   assert.deepEqual(
     SKILL_SCREEN_CHECKS.map((check) => check.id),
-    ["SL-01", "SL-02", "SL-03", "SL-04", "SL-05", "SL-06", "SL-07", "SL-08"],
+    ["SL-01", "SL-02", "SL-03", "SL-04", "SL-05", "SL-06", "SL-07", "SL-08", "SL-09"],
   );
   assert.deepEqual(
     SKILL_SCREEN_CHECKS.map((check) => check.name),
@@ -38,6 +38,7 @@ test("the check set is closed at eight, SL-01…SL-08", () => {
       "backslash-path",
       "time-sensitive-claim",
       "frontmatter-flow-scalar",
+      "intent-only-smell",
     ],
   );
   assert.ok(Object.isFrozen(SKILL_SCREEN_CHECKS), "the published check set is frozen");
@@ -151,6 +152,59 @@ test("SL-08 admits quoted, placeholder-led and plain hint shapes", () => {
 test("SL-08 does not screen an array-typed field", () => {
   const text = `---\nname: tools\nuser-invocable: false\nallowed-tools: [Bash, Read]\nargument-hint: "[--x]"\ndescription: A fixture.\n---\n\nBody.\n`;
   assert.deepEqual(screenSkillFile({ file: "skills/tools/SKILL.md", text }).map((finding) => finding.id), []);
+});
+
+// ── SL-09 intent-only rule sentences (issue #834, report-only) ───────────
+
+test("SL-09 flags a rule sentence with no anchor on the line (issue #834)", () => {
+  const text = "A bulk loader works fine.\nA degraded plan is never presented as complete truth.\nMore prose follows.\n";
+  const findings = screenSkillFile({ file: "skills/smell/SKILL.md", text });
+  assert.deepEqual(findings.map((finding) => finding.id), ["SL-09"]);
+  assert.equal(findings[0].line, 2);
+  assert.equal(findings[0].report, true, "an SL-09 finding is report-only by construction");
+  assert.match(findings[0].detail, /never presented/u);
+});
+
+test("SL-09 admits its declared shapes (issue #834)", () => {
+  const text = [
+    "# anchored",
+    "",
+    "## Inputs — never inferred, never defaulted",
+    "",
+    "| column | other |",
+    "|---|---|",
+    "| a | b |",
+    "",
+    "Inline fallback reads `docs/PLAN.md` and a pass never runs weaker than the shipped default.",
+    "A unit may not fire its own row outside `TESTS.md`.",
+    "Never — this is narration, not a rule.",
+    "",
+    "```",
+    "grep never $file",
+    "```",
+    "",
+    "A malformed read set is reported, never dropped.",
+    "",
+  ].join("\n") + "\n";
+  const findings = screenSkillFile({ file: "skills/anchored/SKILL.md", text });
+  assert.deepEqual(findings.map((finding) => finding.id), ["SL-09"]);
+  assert.equal(findings[0].line, 16);
+});
+
+test("SL-09 is report-only at tree level: hard findings stay hard (issue #834)", () => {
+  const root = tempTree();
+  try {
+    writeSkill(root, "smell", { body: "A malformed read set is reported, never dropped.\n" });
+    const result = screenSkillTree({ root });
+    assert.deepEqual(result.findings, [], "report-only findings never enter the hard pane");
+    assert.equal(result.warnings.length, 1);
+    assert.equal(result.warnings[0].id, "SL-09");
+    assert.equal(result.verdict, "PASS", "a warnings-only tree passes");
+    assert.equal(result.tally.findings, 0);
+    assert.equal(result.tally.warnings, 1);
+  } finally {
+    cleanup(root);
+  }
 });
 
 test("the shipped skills tree screens clean (the pin)", () => {
