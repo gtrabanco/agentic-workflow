@@ -10,6 +10,11 @@
 > The fixture that compiles every pattern below is
 > `scripts/fixtures/typescript-patterns/patterns.ts`; a feature whose fixture
 > stops compiling reds the suite.
+>
+> **Baseline: TS 5.5+.** Every floor below is at most 5.5, so a project on
+> TS 5.5 or newer meets every documented feature without an exception; an older
+> compiler meets the features whose floors it passes (S17, with `PE-014` keeping
+> the re-measure open).
 
 ### P14 — `satisfies` validates without annotating
 

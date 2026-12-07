@@ -64,7 +64,8 @@ Never assume the compiler version, the flag set, or the depth budget. Read them:
    below are already enforced by the compiler and the review need not re-check
    them by eye.
 3. **The tree's own budget** — this repository measures the cheap/costly fixture
-   pair at build time; a new shape of that class belongs in
+   pair in its root suite (`bun test scripts/typescript-patterns.test.mjs`); a
+   new shape of that class belongs in
    `scripts/fixtures/typescript-patterns/` so the measurement covers it.
 
 Missing a fact and the tree does not carry it → STOP and ask; the ask-don't-infer
