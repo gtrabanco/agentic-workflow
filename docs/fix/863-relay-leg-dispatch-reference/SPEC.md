@@ -385,6 +385,8 @@ Automated wrote using a AI
 - **P5** — 2026-12-07, the state surfaces: the fix row and both projections (the emitter's), the changeset, the journal fragment (E9) and the budget re-pins (D7, D11).
 - **P6** — 2026-12-07, the differential (E8) and the gate (G1).
 - **G1** — 2026-12-07, `bun scripts/local-gate.mjs --jobs 3` (this session's ambient `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` variables unset) · exit 0 · `local-gate: PASS — 22 step(s) in 617s`, `root-suite: exit 0` over 153 suites, `unit-lineage: exit 0`.
+- **G2** — 2026-12-07, `HEAD 3932b0656`, `bun scripts/local-gate.mjs --jobs 3` (the ambient `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` variables unset) · exit 0 · `local-gate: PASS — 22 step(s) in 668s`, `root-suite: exit 0` (263s, 153 suites), `unit-lineage: exit 0` at the stage the step runs. Every later byte this unit adds is a `## Log`/`## Next` append in this document, re-checked by the projection, budget, scaffold and lineage steps below.
+- **E10** — 2026-12-07, the doc-sensitive steps on the final head · `docs-generate --check` · exit 0 · `3 checked · 0 missing · 0 stale`; `skill-context --documents` · exit 0 · `PASS context documents: 8 budgeted documents`; `skill-context` · exit 0 · `PASS context budgets: 33 skills`; `scaffold-contract authoring` · exit 0 · `ACCEPTANCE MATCH`, `verdict SCAFFOLD OK`; `roadmap check` · exit 0 · `verdict: PASS`; `unit-lineage --branch --stage close` · exit 0 · `obligations closed (15)`; `relay obligations` · exit 0 · `verified: 15`, `open: 0`.
 
 ## Next
 
