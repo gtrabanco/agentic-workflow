@@ -1,0 +1,399 @@
+---
+type: fix
+scope: small
+roadmap_summary: Issue [#863](https://github.com/gtrabanco/agentic-workflow/issues/863) (S): a Relay leg never dispatches on the dispatcher's own model — one crate owner resolves "pending leg → concrete reference" (`relay/dispatch.mjs`), the pi package's `dispatch_relay` `tool_call` seam fills `model`/`thinkingLevel` when the caller omitted them, and `relay check` prints the pending leg's reference so a restarted lane carries it too.
+ac-hash: d5c29142e6a5216ae83f9e56adc5e2ca3c0110b4c10f922b6d28585b397df757
+---
+
+# fix/863-relay-leg-dispatch-reference
+
+> One-line: the tier reference reached the dispatch only when the dispatcher
+> happened to copy it, so legs 1 and 3 of the 859 relay ran the conductor's
+> model. The reference now reaches the call mechanically — resolved by one crate
+> owner, applied by the host's `tool_call` seam, and printed by `relay check` for
+> the restart that never re-runs `relay tiers`.
+
+```text
+doc-provenance@1
+written_by: agentic-workflow@5.0.1
+schema: @gtrabanco/agentic-workflow-schema@5.0.1
+format: unit-doc@2
+grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+created_by: {"tool":"pi","model":{"name":"deepseek-v4-flash","version":"2026-12-07"},"reasoning_effort":"xhigh"}
+```
+
+```text
+retention-declaration@1
+path | disposition
+TASKS.md | trimmable · legacy carrier
+PLAN.md | trimmable
+progress.md | trimmable · legacy carrier
+ACCEPTANCE.md | trimmable · legacy carrier
+testing.md | trimmable
+CHECKLIST.md | trimmable
+BRIEF.md | trimmable
+pr-body.md | trimmable
+external-verify.md | trimmable
+review-findings.md | trimmable
+planning-findings.md | trimmable
+SPEC.md | kept
+decisions.md | kept
+known-issues.md | kept
+planning-obligations.md | kept
+planning-evidence.md | kept
+architecture-notes.md | kept
+sources.md | kept
+research.md | kept
+```
+
+## Issue
+
+`#863` — tracked issue in the project's forge. The PR closes it via
+`Closes #863`. Applied through the owner's local inline workflow: the §5 planning
+ledgers are frozen in this document at cut, no `review-change`/`audit-pr`/fold
+cycle runs on this change, and the only machinery this unit runs is the
+repository's deterministic gate (owner instruction, `## Log` L2).
+
+## Specs
+
+The issue's asks, verbatim, in the order it states them: S1 is its "Expected
+behaviour", S2–S4 are that section's "Proposed fix" bullets, one ask each. The
+issue's "What happened" and "Why the fix did not fire" sections are the failure
+evidence for these asks, not additional requirements.
+
+**S1 — a leg never dispatches on the dispatcher's own model.**
+> A leg never dispatches on the dispatcher's own model. The tier reference must reach the dispatch call mechanically — either printed at the decision point, or applied by the host where the call is made (pi documents that `tool_call` handlers can mutate `event.input` for any tool, including one registered by another extension).
+
+**S2 — one crate owner for "pending leg → concrete reference".**
+> - Crate: one owner for the "pending leg → concrete reference" resolution (`relay/dispatch.mjs`), consumable by the pi package and by `relay check`.
+
+**S3 — the pi package's `dispatch_relay` `tool_call` seam.**
+> - pi package: a `dispatch_relay` `tool_call` seam that fills `model`/`thinkingLevel` from the unit's tier resolution when the caller omitted them (operator-provided values still win; non-workflow Relay packets untouched; consent gate never touched).
+
+**S4 — the contract binds the seam and forbids the inheritance.**
+> - RELAY.md §Model routing: bind the seam, name the toolkit conflict, forbid dispatching on the dispatcher's model.
+
+## Acceptance criteria
+
+Frozen at the cut; the `ac-hash:` frontmatter line is this section's SHA-256.
+One criterion per requirement, each naming the check that proves it.
+
+1. **S1 — no leg runs on the dispatcher's model.** `bun test packages/pi-agentic-workflow/test/relay-dispatch-seam.test.mjs` exits 0 with the two frozen-failure reproducers: a `bootstrap-needed`/`Active` baton on `Phase: P1` dispatched as leg `"1"` with no `model`/`thinkingLevel` receives the execute tier's reference, and a `Phase: done` baton dispatched as the review leg receives the strong tier's — the two dispatches the 859 relay made without either.
+2. **S2 — one owner, two consumers.** `bun test packages/agentic-workflow/test/relay-packet.test.mjs` exits 0 with the case asserting `relay/dispatch.mjs` owns the resolution (`legTiersOf`, `legKindOf`, `pendingLegReference`) and both consumers import it instead of re-deriving it: `relay tiers` through `tiersOf`, `relay check` through its `dispatch:` line, and the router through `legTiersOf`.
+3. **S3 — the seam's four invariants.** The same pi suite exits 0 with the cases asserting: operator-provided values win per field; a non-workflow packet, a `Complete`/`Needs help` baton and a missing `status.md` pass untouched; the call is refused (never left to inherit) when the tier's route cannot resolve, naming the JSON path; and no consent surface is read, written or bypassed by the seam.
+4. **S4 — the contract says it in one place.** `bun test scripts/relay-packet.test.mjs` exits 0 with the contract case reading `skills/unit-lane/references/RELAY.md` §Model routing for the seam's binding, the named toolkit conflict, and the prohibition — and `bun scripts/local-gate.mjs` stays green, so the prose contract is the one the router and the seam both cite.
+
+## Impact
+
+The fix touches one new crate module, its two consumers, the pi package's tool
+seam and the contract's own section; the sweep below is the blast radius, not a
+guess:
+
+| Surface | Why it moves | What must stay true |
+|---|---|---|
+| `packages/agentic-workflow/src/relay/dispatch.mjs` (new) | the issue's one owner: leg kind from the baton cursor, tier from the catalog, reference from the route chain | it stays host-free and fs-free: catalog object and two config texts in, `{tier, model, thinking, source}` out — the `resolve-passes` convention (`D5`) |
+| `packages/agentic-workflow/src/relay/Packet.mjs` | `tiersOf` delegates its leg/tier loop instead of owning a second copy, and `check` gains the `dispatch:` line (the restart path's missing reference) | the `tiers` block stays byte-identical; the `check` verdict stays about the packet, and its fingerprint is computed from the three document bytes only |
+| `packages/agentic-workflow/src/runner/unit-route.mjs` | its private `relayTiers` is the same rule in a second place; it becomes `legTiersOf` | the router's block, `next:`, rows, read-set and fingerprint stay byte-identical |
+| `packages/pi-agentic-workflow/src/guards/relay-dispatch.ts` (new) | the decision half: pure, injected resolution, so the seam is testable with no session and no filesystem | it decides `fill` / `pass` / `block` and never edits the call itself |
+| `packages/pi-agentic-workflow/src/extension/relay-dispatch-wiring.ts` (new) | the read half: the packet under the relay root, its baton, and the two config files the host resolves | it reuses `batonOf`, `configFilePaths` and the crate's own catalog — no second parser of any of them |
+| `packages/pi-agentic-workflow/src/extension/index.ts` | the `tool_call` handler is where the host's mutable `event.input` lives | the existing guards' order and every refusal they return are untouched |
+| `skills/unit-lane/references/RELAY.md` | §Model routing is the contract owner; it must bind the seam and name the conflict the router cannot resolve | it stays the only owner of the leg contract; the other surfaces cite it (`IR11`) |
+| `scripts/relay-packet.test.mjs`, `packages/agentic-workflow/test/relay-packet.test.mjs`, `packages/pi-agentic-workflow/test/relay-dispatch-seam.test.mjs` | the frozen-failure corpus lives here, red before implementation | every pre-existing case keeps its assertion; the narrowed `--config` case is the one the new contract supersedes (`D2`) |
+| `docs/ROADMAP.md` § Fixes, `docs/generated/`, `.changeset/` | the unit's registration, projection and release intent | the row is written by `runner roadmap row-upsert` and the projection by `docs-generate`, never by hand |
+
+## Surfaces
+
+- `packages/agentic-workflow`
+- `packages/pi-agentic-workflow`
+- `skills/unit-lane`
+- `scripts`
+- `docs`
+
+## Integration surfaces
+
+| Surface or consumer | Wiring this unit delivers | Status |
+|---------------------|--------------------------|--------|
+| `dispatch_relay` (pi-web's own tool) | a `tool_call` handler in this package's extension mutates `event.input` before the tool executes, which pi documents as supported for a tool another extension registered | P3 |
+| `relay tiers` (`tiersOf`) | delegates the leg/tier mapping and the reference to `relay/dispatch.mjs`; the printed block is unchanged | P2 |
+| `relay check` (`checkPacket`) | prints the pending leg's `dispatch:` line and accepts `--global`/`--project`, the two files `tiers` already takes | P2 |
+| the router (`unit-route.mjs`) | reads the leg tiers from `legTiersOf` instead of its private copy | P2 |
+| `runner relay obligations` | reads this unit's embedded `### Obligations` home — the same ledger the close-out ladder checks | P6 |
+
+## Non-functional requirements
+
+The charter declares no `Standing requirements` list for a repo with no running
+service, so this section degrades to one recorded `manual:` obligation and
+answers each remaining row from the request alone:
+
+| Requirement | Applies to | Status |
+|-------------|-----------|--------|
+| `manual:` the charter names no standing quality list; the review answers each row from the request | every surface | recorded |
+| error states (`API posture`: fail closed at every machine boundary) | the seam, the `dispatch:` line, `tiers` | the seam refuses a workflow packet whose route cannot resolve, naming the JSON path; `check` prints `dispatch: unresolved — <reason>` instead of a model it cannot use |
+| observability | the seam | the dispatch's own tool result already reports the model it dispatched with (`… using model <ref>`); the seam adds no second progress channel and writes to stderr nothing |
+| security-by-default | the seam | it reads two config files and the packet's `status.md`, writes nothing, spawns nothing, and touches no consent surface |
+| i18n-and-copy | all | `n/a` — every committed artifact is English (`IR9`) |
+
+## Retirements
+
+Strictly additive plus two supersessions, each with its negative-capability pin:
+
+- `relay/dispatch.mjs` owns the leg/tier mapping; the private copy
+  `relayTiers()` in `unit-route.mjs` and the inline loop in `tiersOf` are deleted
+  in the same change (`IR6`). Pin: `rg -c 'budget_tier'
+  packages/agentic-workflow/src/runner/unit-route.mjs` → 0.
+- The `--global/--project` refusal for the `check` mode is superseded by its new
+  `dispatch:` line (`D2`). Pin: the narrowed case in
+  `packages/agentic-workflow/test/relay-packet.test.mjs` asserts the refusal for
+  `budget`/`closeout` and the acceptance for `check`.
+- No name is claimed twice and no surface is left without a consumer: the two new
+  modules are imported by the crate's own commands and the extension's
+  `tool_call` handler, so `residual-classify` reads `used`/`live-consumer` (E
+  receipts).
+
+## Non-goals
+
+- Not a change to the leg contract's arithmetic, the packet format, the baton
+  grammar, the coherence review or the close-out ladder.
+- Not a change to `dispatch_relay` itself: pi-web owns the tool, its schema and
+  its human-consent gate; this unit only fills two arguments before it runs.
+- Not a change to the tier vocabulary or the catalog's `budget_tier` rows.
+- Not a new config key: the seam reads the two files the host already resolves.
+- Not a change to `relay tiers`' block, `relay budget` or `relay closeout`.
+- Not a self-review: no `review-change`/`audit-pr`/fold cycle runs on this change
+  (owner instruction).
+
+## Risk tier
+
+Computed, never chosen — `bun packages/agentic-workflow/bin/agentic-workflow.mjs
+ceremony tier classify --paths '<the ten paths §Tasks names>'` returned, verbatim:
+
+```text
+{
+  "contract": "risk-tier-verdict@1",
+  "tier": "standard",
+  "reason": "9 path(s) carry executable content: packages/agentic-workflow/src/relay/Packet.mjs, packages/agentic-workflow/src/relay/dispatch.mjs, packages/agentic-workflow/src/runner/unit-route.mjs, …",
+  "reason_kind": "executable-content",
+  "task_size": {
+    "understood": true,
+    "contained_risk": "contained",
+    "resumable_from_diff": true,
+    "ceremony": "unit-doc",
+    "verification": "gates"
+  },
+  "signals": []
+}
+```
+
+- **Tier** — `standard` · **Task Size** — `{understood: true, contained_risk: "contained", resumable_from_diff: true, ceremony: "unit-doc", verification: "gates"}`
+- **Named high-risk item** — none — not a high-tier unit.
+
+## Future
+
+none
+
+## Future cost
+
+- The pending-leg resolution has exactly one implementation; a second reader of
+  `budget_tier` or of the `Phase:` cursor is a defect (`IR1`/`IR11`), and the
+  module it must live in is `relay/dispatch.mjs`.
+- A future host seam for another agent host reads the same crate module; it never
+  re-derives the leg kind or the reference.
+- A new Relay leg kind enters the catalog and `legKindOf` together; the seam has
+  no hardcoded leg arithmetic.
+
+## Applicable tests
+
+- `bun test packages/pi-agentic-workflow/test/relay-dispatch-seam.test.mjs` — the
+  seam's decision, its four invariants and its two frozen-failure reproducers.
+- `bun test packages/agentic-workflow/test/relay-packet.test.mjs` — the crate
+  module, the `dispatch:` line and the narrowed config-flag case.
+- `bun test scripts/relay-packet.test.mjs` — the CLI end-to-end, including the
+  contract case that reads `RELAY.md` §Model routing.
+- `bun test scripts/relay-route.test.mjs` — the router's unchanged block after
+  `legTiersOf` replaces its private copy.
+
+## Known pre-existing issues
+
+- pi-relay's own skill text and the `dispatch_relay` tool description counsel
+  omitting `model`/`thinkingLevel` ("otherwise omit to inherit"). **affects**
+  this unit: S4 names it as the toolkit conflict the lane contract must resolve,
+  and the seam is what makes the lane's reading win mechanically.
+- The 859 relay's two mis-tiered sessions (`01a250aa`, `01a2511c`) are
+  historical records in another branch's run; their transcripts are not in this
+  tree. **does-not-affect** the implementation: the reproducers are reconstructed
+  from the issue's own step list (packet + baton cursor + dispatch call), which
+  is what the suites drive.
+
+## Tasks
+
+P1…P6, dependency-topological, smallest within a ready set.
+
+- P1 — RED: extend the two `relay-packet` suites and `scripts/relay-packet.test.mjs`, and add the pi seam suite, then commit them alone and observe them failing on the missing module, the missing `dispatch:` line and the unstated contract (validator: `bun test packages/pi-agentic-workflow/test/relay-dispatch-seam.test.mjs` exits 1 AND `bun test packages/agentic-workflow/test/relay-packet.test.mjs` exits 1 AND `bun test scripts/relay-packet.test.mjs` exits 1, each recorded as an `E` line)
+  (Implements: S1, S2, S3, S4)
+  - Relevant files: packages/pi-agentic-workflow/test/relay-dispatch-seam.test.mjs, packages/agentic-workflow/test/relay-packet.test.mjs, scripts/relay-packet.test.mjs
+- P2 — `relay/dispatch.mjs` lands as the one owner, and `tiersOf`, `checkPacket` and the router consume it (validator: `bun test packages/agentic-workflow/test/relay-packet.test.mjs` exits 0 AND `bun test scripts/relay-packet.test.mjs` exits 0 AND `bun test scripts/relay-route.test.mjs` exits 0)
+  (Implements: S2, S1)
+  - Relevant files: packages/agentic-workflow/src/relay/dispatch.mjs, packages/agentic-workflow/src/relay/Packet.mjs, packages/agentic-workflow/src/runner/unit-route.mjs
+- P3 — the pi package's seam: the pure decision, the packet/config reader and the `tool_call` wiring (validator: `bun test packages/pi-agentic-workflow/test/relay-dispatch-seam.test.mjs` exits 0 AND `bun run --cwd packages/pi-agentic-workflow build` exits 0)
+  (Implements: S3, S1)
+  - Relevant files: packages/pi-agentic-workflow/src/guards/relay-dispatch.ts, packages/pi-agentic-workflow/src/extension/relay-dispatch-wiring.ts, packages/pi-agentic-workflow/src/extension/index.ts
+- P4 — the contract binds the seam, names the toolkit conflict and forbids the inheritance (validator: `bun test scripts/relay-packet.test.mjs` exits 0 with the contract case AND `bun packages/agentic-workflow/bin/agentic-workflow.mjs skill-context` exits 0)
+  (Implements: S4)
+  - Relevant files: skills/unit-lane/references/RELAY.md
+- P5 — state and docs: the fix row, the changeset, the generated projection and the journal fragment (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs roadmap check docs/fix/863-relay-leg-dispatch-reference/SPEC.md` exits 0 AND `bun scripts/docs-generate.mjs --check` exits 0 AND `bun packages/agentic-workflow/bin/agentic-workflow.mjs journal aggregate --check` exits 0)
+  (Implements: S1, S2, S3, S4)
+  - Relevant files: docs/ROADMAP.md, docs/generated/, .changeset/863-relay-leg-dispatch-reference.md, .agentic-workflow/journal/
+- P6 — verification: the differential run against the base commit and the full gate (validator: `bun scripts/local-gate.mjs` exits 0)
+  (Implements: S1, S2, S3, S4)
+  - Relevant files: scripts/local-gate.mjs
+
+```text
+task-spec-link@1
+kind | shape | what it orders
+link | (Implements: S<n>, S<m>, …) | the requirements this task delivers; metadata, never task text
+```
+
+### Planning evidence
+
+Column order and vocabularies are owned by
+`skills/pre-execution-review/references/LEDGERS.md` §1; this is the S carrier,
+so the embedded table below **is** the ledger.
+
+| id | authority-kind | claim | source | freshness | affected-decision-or-obligation |
+|---|---|---|---|---|---|
+| PE-001 | known (read this session) | `dispatch_relay` is registered by pi-web's relays package with exactly `{packet, leg, cwd?, model?, thinkingLevel?}` and `additionalProperties: false`; a filled value must therefore be a well-formed `provider/modelId` and one of pi's seven thinking levels | `/home/agent/.bun/install/global/node_modules/@jmfederico/pi-web/dist/pi-packages/relays/extensions/index.js:6-19` | current | S3, O1, O2, O5, O6 |
+| PE-002 | known (read this session) | pi's `tool_call` handlers may mutate `event.input` in place, later handlers see the mutation, and **no re-validation** runs after it — so the seam is responsible for the values it writes; the event fires for tools other extensions registered | `docs/extensions.md` § Handler Composition ("In-place mutation") and § tool_call ("`event.input` is mutable … No re-validation is performed after your mutation") of `@earendil-works/pi-coding-agent` | current | S1, S3, O1, O5 |
+| PE-003 | known (read this session) | the tier → reference chain already exists and fails closed: `resolveTierReference({tier, globalText, projectText})` maps `cheap`→`commands.execute-phase`, `strong`→`commands.review-change` and throws `PassesError` naming the JSON path on an absent route, an `inherit` model, a malformed reference or an invalid thinking level | `packages/agentic-workflow/src/passes/resolve.mjs:333-380` | current | S2, S3, O4, O5 |
+| PE-004 | known (read this session) | the leg vocabulary and the tier mapping have one source: `catalog.json` `relay.legs` (`execute`→`implement`, `coherence-review`→`review`) plus each step's `budget_tier`; `legs = phases + 1` is the contract's own arithmetic | `packages/agentic-workflow/src/runner/catalog.json:14-21`, `skills/unit-lane/references/RELAY.md` §A leg | current | S2, O3, O7, O8 |
+| PE-005 | known (read this session) | the baton's `Phase:` cursor is `P<n>` "the phase this leg starts" or `done`, and `BATON_STATES` closes the state set; `batonOf` is the one reader and `relay check` already refuses a malformed cursor | `packages/agentic-workflow/src/relay/Packet.mjs:118-165`; `skills/unit-lane/references/RELAY.md` §Baton | current | S2, O3, O6 |
+| PE-006 | known (read this session) | the pi package already locates the crate's files through `createRequire(import.meta.url).resolve("@gtrabanco/agentic-workflow/…")` and resolves the two routing config files through `configFilePaths(agentDir, cwd)` — the same two files `relay tiers --global --project` takes | `packages/pi-agentic-workflow/src/runner-bin.ts:78-90`; `packages/pi-agentic-workflow/src/config/load.ts:55-62` | current | S3, O1, O7 |
+| PE-007 | known (read this session) | `relay check` refuses `--global`/`--project` for every non-`tiers` mode (`CONFIG_MODES`), and one existing case pins that refusal for all packet modes | `packages/agentic-workflow/src/relay/Packet.mjs:56-58,616-625`; `packages/agentic-workflow/test/relay-packet.test.mjs:205-215` | current | S2, D2, O6, O10 |
+| PE-008 | known (read this session) | the router's `relayTiers()` re-derives the catalog mapping privately and feeds the `relay-next:` bootstrap line and `relay: bootstrap-needed` hint, which the 859 lane copied verbatim — the "printed at the decision point" half of S1 | `packages/agentic-workflow/src/runner/unit-route.mjs:609-619,626-670` | current | S1, S2, O3, O8, O9 |
+| PE-009 | known (read this session) | the `unit-lane` skill's relay reference is measured by `runner skill-context`; a section that grows the skill past its declared ceiling would need a re-pin through the budgets writer | `docs/workflow/SKILL_CONTEXT_BUDGETS.json`; `packages/agentic-workflow/src/runner/skills.mjs` | current | S4, O9, O13 |
+| PE-010 | known (read this session) | a new unit doc must reach three generated/state surfaces: the roadmap `## Fixes` row (`roadmap row-upsert`, read back by `roadmap check`), `docs/generated/units.md` (`docs-generate --check` runs in the gate) and a journal fragment under `.agentic-workflow/journal/` (the declared carrier) | `packages/agentic-workflow/src/runner/ceremony/roadmap.mjs`; `.agentic-workflow/journal.md`; `scripts/local-gate.mjs` docs-generated-projection step | current | O13 |
+| PE-011 | known (read this session) | both packages carry one train version and a changeset declares release intent per PR; `lint-changeset` and the version-parity gate read it | `docs/workflow/PACKAGES.md`; `scripts/lint-changeset.mjs` | current | O13 |
+| PE-012 | unknown (owner: this session) | whether pi-web's `prepareRelayDispatch` rejects a `model`/`thinkingLevel` its own schema accepted — it re-reads `params` after `tool_call`, so a filled value reaches the dispatch bridge unchanged; not sampled against a live daemon | `/home/agent/.bun/install/global/node_modules/@jmfederico/pi-web/dist/pi-packages/relays/extensions/index.js:44-56` (`prepareRelayDispatch(ctx.cwd, params)` then `dispatchThroughHost` with the two overrides) | unknown | S3, O1, O2 |
+
+### Obligations
+
+One row per normative behaviour, invariant, use case and required failure state.
+Every row is `planned` at the cut and flips only on a foreground validator run
+whose receipt lands where `required-evidence` says.
+
+| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
+|---|---|---|---|---|---|---|---|---|
+| O1 | S1 · S3 · PE-001 · PE-002 · PE-012 | **Frozen failure 1 (859 leg 1, session `01a250aa`):** a bootstrap dispatch of leg `"1"` with no `model`/`thinkingLevel`, on a baton whose cursor reads `Phase: P1`, runs on the execute tier's reference instead of the conductor's model | P3 | P3 | direct application (this session) | `bun test packages/pi-agentic-workflow/test/relay-dispatch-seam.test.mjs` exits 0 with the case `a bootstrap leg dispatch carries the execute tier's reference` | `E` line naming the case and its exit | planned |
+| O2 | S1 · S3 · PE-001 | **Frozen failure 2 (859 leg 3, session `01a2511c`):** a re-dispatch after a lane restart is filled from the baton's own cursor — the state a restart re-reads — so no leg depends on the conductor remembering `relay tiers` | P3 | P3 | direct application (this session) | the same suite exits 0 with the case `a restarted lane's re-dispatch resolves from the baton, not from tiers having been re-run` and the case `a Phase: done baton resolves the strong tier for the review leg` | `E` line naming both cases | planned |
+| O3 | S2 · S1 · PE-004 · PE-005 · PE-008 | One owner resolves the leg kind and the reference: `legKindOf` reads the baton cursor, `legTiersOf` reads the catalog, `pendingLegReference` composes them; `tiersOf`, `checkPacket` and the router consume it and re-derive neither | P2 | P2 | direct application (this session) | `bun test packages/agentic-workflow/test/relay-packet.test.mjs` exits 0 with the case `the leg tiers have one owner and three consumers` AND `rg -c 'budget_tier' packages/agentic-workflow/src/runner/unit-route.mjs` matches 0 | `E` line with the case, its exit and the `rg` count | planned |
+| O4 | S3 · PE-003 | Operator-provided values win **per field**: a supplied `model` is never overwritten while an omitted `thinkingLevel` still comes from the tier, and a supplied pair is passed untouched | P3 | P3 | direct application (this session) | `bun test packages/pi-agentic-workflow/test/relay-dispatch-seam.test.mjs` exits 0 with the three cases `an operator model keeps its own value while the tier fills thinking`, `an operator pair is passed untouched` and `a filled thinking: inherit writes no thinkingLevel` | `E` line naming the three cases | planned |
+| O5 | S3 · PE-002 | Non-workflow Relay packets are untouched: a packet outside the relay root, a `Complete` or `Needs help` baton, and a packet whose `status.md` is absent pass with no patch and no block — the seam decides nothing about a foreign Relay | P3 | P3 | direct application (this session) | the same suite exits 0 with the cases `a packet outside the relay root is untouched`, `a complete baton has no pending leg` and `a packet without status.md is untouched` | `E` line naming the three cases | planned |
+| O6 | S1 · S3 · PE-003 | Required failure state: a workflow packet whose tier route cannot resolve (absent route, `inherit` model, malformed reference, invalid thinking level) is **refused**, naming the JSON path — never left to inherit the conductor's model, and never a silent pass | P3 | P3 | direct application (this session) | the same suite exits 0 with the case `an unresolvable route blocks the dispatch, naming the JSON path` | `E` line naming the case | planned |
+| O7 | S3 · S1 | The seam reads no consent surface and writes nothing: it never calls pi-web's bridge, never blocks for a consent reason, and its only writes are the two `event.input` fields the caller omitted | P3 | P3 | direct application (this session) | the same suite exits 0 with the case `the seam touches no consent surface and writes only the two omitted fields`, asserting the reader calls are exactly the packet's `status.md` and the two config files | `E` line naming the case | planned |
+| O8 | S2 · S1 · PE-007 | **The restart path carries the reference:** `relay check` prints the pending leg's `dispatch:` line, and `dispatch: unresolved — <reason>` when the route cannot resolve — the structural cause the issue names for `01a2511c` | P2 | P2 | direct application (this session) | `bun test scripts/relay-packet.test.mjs` exits 0 with the cases `check prints the pending leg's dispatch reference` and `check prints unresolved, naming the reason, when the route holds no reference` | `E` line naming both cases | planned |
+| O9 | S1 · S2 · PE-008 | The "printed at the decision point" half: the router's `relay-next:` bootstrap line names the dispatch reference the lane must pass, and the line changes for no other relay state | P2 | P2 | direct application (this session) | `bun test scripts/relay-route.test.mjs` exits 0 with the case `the bootstrap hint names the leg's dispatch reference` and the pre-existing `the hint is an addendum, the machine block is identical` case | `E` line naming both cases | planned |
+| O10 | S2 · PE-007 · D2 | The config flags' applicability is narrowed, never dropped: `--global`/`--project` are accepted by `check` and `tiers`, and still refused by `budget`, `obligations` and `closeout` | P2 | P2 | direct application (this session) | `bun test packages/agentic-workflow/test/relay-packet.test.mjs` exits 0 with the case `the config flags apply to tiers and check, and to no other packet mode` | `E` line naming the case | planned |
+| O11 | S4 · PE-009 | The contract binds the seam: §Model routing names the host seam (`tool_call` filling `model`/`thinkingLevel`), names the toolkit conflict (pi-relay's omit-to-inherit wording) and forbids dispatching on the dispatcher's model | P4 | P4 | direct application (this session) | `bun test scripts/relay-packet.test.mjs` exits 0 with the contract case reading §Model routing for the seam, the conflict and the prohibition | `E` line naming the case | planned |
+| O12 | S1 · S2 · S3 · S4 | No regression: every pre-existing case in the three touched suites keeps its assertion, and the `tiers` block stays byte-identical | P2 | P2 | direct application (this session) | `bun test packages/agentic-workflow/test/relay-packet.test.mjs` exits 0 AND `bun test scripts/relay-packet.test.mjs` exits 0 AND `bun test scripts/relay-route.test.mjs` exits 0 | `E` lines with the three exits and pass counts | planned |
+| O13 | S1 · S2 · S3 · S4 · PE-010 · PE-011 | The state and docs surfaces ship with the change: the fix row registered, the projection re-emitted, the changeset declared and the journal entry a fragment | P5 | P5 | direct application (this session) | `bun packages/agentic-workflow/bin/agentic-workflow.mjs roadmap check docs/fix/863-relay-leg-dispatch-reference/SPEC.md` exits 0 AND `bun scripts/docs-generate.mjs --check` exits 0 AND `bun scripts/lint-changeset.mjs` exits 0 | `E` lines with the three outcomes | planned |
+| O14 | S1 · S2 · S3 · S4 | The differential: against a copy of the base commit, the touched commands differ only where this unit asked — `relay tiers` and `relay budget` byte-identical, `relay check` differing by its `dispatch:` line alone | P6 | P6 | direct application (this session) | the `mktemp -d` differential run of `relay tiers|budget|check` on base vs change, diffed | `E` line with the diff summary | planned |
+| O15 | S1 · S2 · S3 · S4 | The whole gate is green in the foreground, under both runtimes for the touched packages | P6 | P6 | direct application (this session) | `bun scripts/local-gate.mjs` exits 0 AND `bun run --cwd packages/pi-agentic-workflow test` exits 0 AND `bun run --cwd packages/agentic-workflow test` exits 0 | `G` line + `E` lines with the three verdicts | planned |
+
+## Triaged steps
+
+> Pasted from `runner unit-route --triage 863-relay-leg-dispatch-reference`
+> after the unit doc existed; the machine's block is authoritative and the lane
+> never re-derives it.
+
+```text
+TRIAGE — 863-relay-leg-dispatch-reference (fix)
+Steps: plan, implement, tests, evidence, review, docs
+Tiers: plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: research: trivial scope, design: trivial scope, release: not a feature
+Budget: strong
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/863-relay-leg-dispatch-reference
+relay-seam: ask (relay.seam; absent = ask) — the question stays open
+relay-next: create .agentic-workflow/relays/863-relay-leg-dispatch-reference/ (charter → docs/fix/863-relay-leg-dispatch-reference/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 863-relay-leg-dispatch-reference P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/863-relay-leg-dispatch-reference/status.md then dispatch_relay(packet: ".agentic-workflow/relays/863-relay-leg-dispatch-reference", leg: "1") as the final action · legs: 7 = 6 phases + 1 coherence review
+```
+
+## Findings
+
+| id | S# / file:line | axis | severity | impact | class | route |
+|---|---|---|---|---|---|---|
+
+## Log
+
+Append-only; kinds are the closed set in `log-kind@1` (the template's).
+
+- **L1** — 2026-12-07, the issue, verbatim:
+  ```
+  ## What happened
+
+On branch `feat/859-extensible-command-surface` the unit-859 relay resolved the leg tiers correctly and still dispatched two legs on the conductor's own model:
+
+- **Leg 1 dispatch (lane bootstrap, 13:21)** — the lane ran `busy relay tiers 859-cli-extension-registry --global ... --project ...` and got the resolved block (`execute: tier cheap · model nan/deepseek-v4-flash · thinking off`), then called `dispatch_relay(packet, leg "1")` **without `model`/`thinkingLevel`**. Session 01a250aa started on `nan/glm5.3-flash` + `high` (the conductor's model) instead of the cheap execute tier.
+- **Leg 3 re-dispatch (lane restart, 15:26)** — the lane ran `relay check` + `relay budget`, never re-ran `relay tiers`, and dispatched without the reference again. Session 01a2511c started on `glm5.3-flash` instead of the execute tier.
+- **Leg 1 → leg 2 hand-off (13:58)** — the leg-level dispatch DID pass `model: nan/deepseek-v4-flash`, and session 01a250cc started on `deepseek-v4-flash`, `off`: the mechanism works when the dispatcher carries the reference.
+
+## Why the fix did not fire
+
+#798's resolver is deployed (installed crate `5.1.0-canary.20261206.1` carries `resolveTierReference`; the tiers run in these sessions resolved live). The defect is at the **dispatch decision point**, three structural causes:
+
+1. The resolved reference exists only in a separate command's output; no machine line at the dispatch moment carries `model`/`thinkingLevel`. The router's `relay-next:` bootstrap line — the text the lane actually copies — says only `dispatch_relay(packet: "...", leg: "1") as the final action`.
+2. pi-relay's own skill text and the `dispatch_relay` tool description actively counsel the opposite of the lane contract: "Omit `model` and `thinkingLevel` to inherit them unless the human instructed otherwise" / "Set only when instructed... otherwise omit to inherit". A lane reading both resolves the conflict toward omitting; the #798 orders (RELAY.md §Model routing) sit far away.
+3. A lane-side restart path exists where nothing in the baton, `relay check` or `relay budget` carries the reference, and the lane did not re-run tiers.
+
+## Expected behaviour
+
+A leg never dispatches on the dispatcher's own model. The tier reference must reach the dispatch call mechanically — either printed at the decision point, or applied by the host where the call is made (pi documents that `tool_call` handlers can mutate `event.input` for any tool, including one registered by another extension).
+
+## Proposed fix
+
+- Crate: one owner for the "pending leg → concrete reference" resolution (`relay/dispatch.mjs`), consumable by the pi package and by `relay check`.
+- pi package: a `dispatch_relay` `tool_call` seam that fills `model`/`thinkingLevel` from the unit's tier resolution when the caller omitted them (operator-provided values still win; non-workflow Relay packets untouched; consent gate never touched).
+- RELAY.md §Model routing: bind the seam, name the toolkit conflict, forbid dispatching on the dispatcher's model.
+
+---
+Automated wrote using a AI
+  ```
+- **L2** — 2026-12-07, the owner's instruction, verbatim (the local inline workflow this unit is applied under):
+  ```
+  Apply to this repository: issue #863
+
+  This is a **local, unpublished** workflow for changing agentic-workflow itself. The failure it prevents: the workflow judging its own surgery (unit fix-258 burned 12 review→fold cycles that way). Follow this order, every step:
+  ```
+- **L2a** — the `L2` quote is the owner's instruction's opening paragraph, verbatim; the numbered steps that follow it in the original message (§0–§9 of the local inline workflow) are elided here with this marker — every one of them is executed by this unit's `## Tasks` and its receipts.
+
+## Next
+
+P1 — commit the RED suites alone and record the observed failures.
+
+## References
+
+- Issue [#863](https://github.com/gtrabanco/agentic-workflow/issues/863) — the failure report and its three structural causes.
+- Issue [#798](https://github.com/gtrabanco/agentic-workflow/issues/798) — the tier resolver this unit builds on (`docs/features/798-relay-leg-tier-model/SPEC.md`).
+- Issue [#722](https://github.com/gtrabanco/agentic-workflow/issues/722) — the seam that decides relay vs inline (`docs/fix/722-relay-seam-inline/SPEC.md`).
+- [`skills/unit-lane/references/RELAY.md`](../../../skills/unit-lane/references/RELAY.md) §Model routing — the contract owner this unit extends.
+
+## Branch
+
+`fix/863-relay-leg-dispatch-reference`
+
+## Depends on
+
+Empty — #798 (the tier resolver) and #722 (the seam's state machine) are merged.
+
+## Regression scope
+
+| Scenario | What must not break | Verifying check |
+|---|---|---|
+| `relay tiers` on a configured project | the block's five fields and the `catalog:`/`verdict:` lines | `bun test packages/agentic-workflow/test/relay-packet.test.mjs` exits 0 with the pre-existing `tiers` cases |
+| `relay check` on a valid packet | the state/legs/phase/verdict lines and the fingerprint | `bun test scripts/relay-packet.test.mjs` exits 0 with the pre-existing `check` cases |
+| `relay budget` and `relay closeout` | their blocks, ceilings and refusals | the same suite's pre-existing `budget`/`closeout` cases exit 0 |
+| the router's triage block | route, `next:`, tiers line, read-set and fingerprint | `bun test scripts/relay-route.test.mjs` exits 0 |
+| any tool call that is not `dispatch_relay` | every existing guard's verdict and order | `bun test packages/pi-agentic-workflow/test/dispatch-refusals.test.mjs` and `bun test packages/pi-agentic-workflow/test/receipt-guard.test.mjs` exit 0 |
+| a Relay packet outside this workflow | its dispatch is dispatched exactly as composed | the pi suite's `a packet outside the relay root is untouched` case exits 0 |
+- **D1** — the pending leg's kind comes from the baton's `Phase:` cursor (`P<n>` → `execute`, `done` → `coherence-review`), never from unit-doc phase arithmetic: the baton is the state a restarted lane re-reads, and the cursor `relay check` already validates, so the restart path the issue names resolves without re-running `tiers`. `legs = phases + 1` stays the contract's arithmetic, cited, never re-derived.
+- **D2** — `relay check` gains the `dispatch:` line and therefore accepts `--global`/`--project`. The superseded surface — the blanket "the config flags do not apply to the packet modes" — is replaced by a narrowed case that keeps `budget`, `obligations` and `closeout` refusing. `check`'s verdict stays about the packet; an unresolvable route prints `dispatch: unresolved — <reason>` and never moves the verdict, because a broken route is not a broken packet.
+- **D3** — the seam **refuses** a workflow packet whose reference cannot resolve rather than leaving the call to inherit: S1 forbids the inheritance, the operator's own `model`/`thinkingLevel` remains the escape hatch, and `relay tiers` already refuses in exactly that situation. Blast radius, recorded: a project with no `commands.*` route cannot dispatch a workflow leg until it configures one or passes the reference — the honest reading of a tier contract that has no reference to give.
+- **D4** — the seam fills per field: an operator's `model` wins while an omitted `thinkingLevel` still comes from the tier, and a tier whose thinking reads `inherit` writes no `thinkingLevel` (the field pi would inherit stays absent).
+- **D5** — `relay/dispatch.mjs` stays fs-free and host-free: the parsed catalog and the two config texts arrive as arguments, the `resolve-passes` convention, so the module is testable with no session, no filesystem and no host.
