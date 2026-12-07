@@ -47,7 +47,7 @@ import {
   resolveUnit,
 } from "../packages/agentic-workflow/src/runner/unit-route.mjs";
 import { fileURLToPath } from "node:url";
-import { AUDIT_MARKER_RE } from "./audit-pr-gate.mjs";
+import { AUDIT_MARKER_RE } from "../packages/agentic-workflow/src/audit-pr-gate/index.mjs";
 
 const SCRIPTS_DIR = path.dirname(fileURLToPath(import.meta.url));
 /** The runner's bin: the runtime commands this lane script checks live there. */
@@ -484,7 +484,7 @@ export function sense(token) {
 
   let receipt = null;
   if (prNumber) {
-    const r = sh(process.execPath, ["scripts/review-receipt.mjs", "verify", "--pr", String(prNumber)]);
+    const r = sh(process.execPath, [BIN, "review-receipt", "verify", "--pr", String(prNumber)]);
     receipt = r.status === 0 ? "current" : r.status === 4 ? "stale" : "absent";
   }
 

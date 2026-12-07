@@ -8,7 +8,7 @@
  * installer, three surfaces:
  *
  *   - `init-workspace` writes the registry lines and runs
- *     `scripts/shared-doc-merge.mjs --install` (the primary surface, since the
+ *     `runner shared-merge --install` (the primary surface, since the
  *     scaffold already appends a project's `.gitattributes` additively);
  *   - `agentic-workflow telemetry merge-install` (this module's `main`) is the
  *     retroactive surface for a project that had telemetry before the class
@@ -24,10 +24,10 @@
  *    would be two drivers on one file, which git answers with whichever line
  *    comes last, so the installer never adds a second claim.
  *  - **A driver entry that cannot run is a refusal, not an arm.** The command
- *    recorded in git config names a file that must exist in this checkout: the
- *    root `scripts/shared-doc-merge.mjs` when the project replicated the
- *    workflow, else the crate's own `bin/shared-merge.mjs` (issue #630 D5 —
- *    the mechanics moved into the crate for exactly this install shape).
+ *    recorded in git config names a file that must exist in this checkout; it is
+ *    the crate's own `bin/shared-merge.mjs` (issue #630 D5 moved the mechanics
+ *    into the crate for exactly this install shape, and issue #858 retired the
+ *    per-project forwarder an armed checkout used to name instead).
  *
  * exit: 0 the receipt answers; 2 a refusal (not a checkout, no entry). stdout
  * carries the `telemetry-merge-install@1` receipt; stderr the refusal.
@@ -50,8 +50,8 @@ export const TELEMETRY_CLASS = "telemetry";
  * one map so the destination list is never restated here (issue #630). */
 export const TELEMETRY_ATTRIBUTE_LINES = Object.freeze(attributeLines([TELEMETRY_CLASS]));
 
-/** The root entry a replicated workflow carries, relative to the project. */
-export const ROOT_DRIVER_ENTRY = "scripts/shared-doc-merge.mjs";
+/** The crate's merge-driver entry, relative to the package root. */
+export const CRATE_DRIVER_ENTRY = "bin/shared-merge.mjs";
 
 const USAGE = [
   "usage: agentic-workflow telemetry merge-install [--repo <dir>]",
@@ -68,16 +68,16 @@ const USAGE = [
 class MergeInstallRefusal extends Error {}
 
 /**
- * The driver entry this checkout must arm: the project's own script when the
- * workflow was replicated, else the crate's bin. Answers `{ path, relative,
- * present }` — `path` is absolute, `relative` is what the armed command shows,
- * and `present` is the only field the installer trusts.
+ * The driver entry this checkout must arm: the crate's own bin. A project used
+ * to be able to carry a `scripts/` forwarder of its own and win, but that class
+ * is retired (issue #858) — the package's entry is the one runnable file every
+ * tree has, and git executes a file, never a subcommand.
+ * Answers `{ path, relative, present }` — `path` is absolute, `relative` is what
+ * the armed command shows, and `present` is the only field the installer trusts.
  */
 export function resolveDriverEntry(root, { site = import.meta.url } = {}) {
-  const rootScript = path.join(root, ROOT_DRIVER_ENTRY);
-  if (fs.existsSync(rootScript)) return { path: rootScript, relative: ROOT_DRIVER_ENTRY, present: true };
   // `src/telemetry/merge-install.mjs` → the package root, then its bin.
-  const crateBin = path.resolve(path.dirname(fileURLToPath(site)), "../../bin/shared-merge.mjs");
+  const crateBin = path.resolve(path.dirname(fileURLToPath(site)), "../../", CRATE_DRIVER_ENTRY);
   const exists = fs.existsSync(crateBin);
   const relative = path.relative(root, crateBin);
   return {

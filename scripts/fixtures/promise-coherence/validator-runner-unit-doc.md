@@ -14,6 +14,6 @@
 
 - P2 — Keep the suite green (validator: `node --test scripts/*.test.mjs` exits 0)
 
-- P3 — Re-run the gate over the tree (validator: `bun scripts/promise-coherence.mjs` exits 0)
+- P3 — Re-run the gate over the tree (validator: `runner promise-coherence` exits 0)
 
 - P4 — Re-triage the unit (validator: `bun scripts/unit-route.mjs --triage 99-validator-runner` exits 0)

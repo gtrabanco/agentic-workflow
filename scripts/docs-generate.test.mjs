@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/docs-generate.mjs obligations=contract,distribution-contract,boundary,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/docs-generate/index.mjs obligations=contract,distribution-contract,boundary,failure-path
 
 /**
  * docs-generate.test.mjs — the generator's frozen corpus (issue #396).
@@ -44,12 +44,17 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
+/** The crate's entry and the subcommand this suite judges (issue #858): the
+ *  `scripts/` forwarder the suite used to spawn is retired. */
+const CRATE_CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const CRATE_COMMAND = "docs-generate";
+
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const SCRIPT = path.join(REPO, "scripts", "docs-generate.mjs");
+const SCRIPT = CRATE_CLI;
 
 /** Run the generator against a fixture tree. */
 function run(root, ...args) {
-  const result = spawnSync(process.execPath, [SCRIPT, "--root", root, ...args], {
+  const result = spawnSync(process.execPath, [SCRIPT, CRATE_COMMAND, "--root", root, ...args], {
     encoding: "utf8",
     env: { ...process.env, NO_COLOR: "1" },
   });
@@ -866,15 +871,16 @@ test("roadmap: two fix folders sharing a topic stem keep their own Notes cells",
 // ── the live tree is green (the gate's call) ────────────────────────────
 
 test("live tree: the committed projection matches its sources", () => {
-  const result = spawnSync(process.execPath, [SCRIPT, "--check"], { cwd: REPO, encoding: "utf8" });
-  assert.equal(result.status, 0, `the committed generated tree is stale — run \`bun scripts/docs-generate.mjs\`\n${result.stdout}${result.stderr}`);
+  const result = spawnSync(process.execPath, [SCRIPT, CRATE_COMMAND, "--check"], { cwd: REPO, encoding: "utf8" });
+  assert.equal(result.status, 0, `the committed generated tree is stale — run \`runner docs-generate\`\n${result.stdout}${result.stderr}`);
   assert.match(result.stdout, /^verdict: PASS$/m);
 });
 
 // ── discovery, at its own boundary ─────────────────────────────────────
 
 test("discovery: the Docs site block's slots are read, an absent block yields none", async () => {
-  const { parseDocsSiteBlock } = await import(SCRIPT);
+  // The module, never the entry: importing the bin would run it (issue #858).
+  const { parseDocsSiteBlock } = await import("../packages/agentic-workflow/src/docs-generate/index.mjs");
   const block = parseDocsSiteBlock(DOCS_SITE(["format: starlight", "content-dir: docs/site/", "build: none", "map: npm run docs:graph"]));
   assert.deepEqual(block, {
     format: "starlight",

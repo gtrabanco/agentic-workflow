@@ -26,7 +26,7 @@
  * closed vocabularies it validates or a path from its own candidate list, so no
  * packet byte reaches a consumer as instructions.
  *
- * Two callers share it — `scripts/relay-packet.mjs` (a workspace that carries
+ * Two callers share it — `runner relay` (a workspace that carries
  * the workflow's scripts) and `agentic-workflow relay` (a project that has only
  * the crate) — so the block grammar and the exit codes have one owner here.
  */

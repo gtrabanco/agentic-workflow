@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/review-receipt.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/review-receipt/index.mjs obligations=contract,failure-path
 
 /**
  * review-receipt.test.mjs — the `review-change:pass` receipt contract, tested
@@ -36,9 +36,14 @@ import {
   renderReceiptBody,
   sanitizeValue,
   validateEmitOptions,
-} from "./review-receipt.mjs";
+} from "../packages/agentic-workflow/src/review-receipt/index.mjs";
 
-const script = path.join(path.dirname(fileURLToPath(import.meta.url)), "review-receipt.mjs");
+/** The crate's entry and the subcommand this suite judges (issue #858): the
+ *  `scripts/` forwarder the suite used to spawn is retired. */
+const CRATE_CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const CRATE_COMMAND = "review-receipt";
+
+const script = CRATE_CLI;
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SHA_A = "a".repeat(40);
 const SHA_B = "b".repeat(40);
@@ -134,7 +139,7 @@ test("receiptStatus reasons are self-describing (the audit trace quotes them)", 
 // ---------------------------------------------------------------------------
 
 test("shouldPost is idempotent: same SHA skips, absent or older posts", async () => {
-  const { shouldPost } = await import("./review-receipt.mjs");
+  const { shouldPost } = await import("../packages/agentic-workflow/src/review-receipt/index.mjs");
   assert.equal(shouldPost([], SHA_A, REVIEW_CONTRACT).action, "post");
   assert.equal(shouldPost([receiptComment(SHA_A)], SHA_A, REVIEW_CONTRACT).action, "skip");
   assert.equal(shouldPost([receiptComment(SHA_B)], SHA_A, REVIEW_CONTRACT).action, "post");
@@ -263,7 +268,7 @@ const runVerify = (comments, headSha, args = []) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "review-receipt-"));
   const file = path.join(dir, "comments.json");
   fs.writeFileSync(file, JSON.stringify({ comments }));
-  const result = spawnSync(process.execPath, [script, "verify", "--comments-json", file, "--head", headSha, ...args], {
+  const result = spawnSync(process.execPath, [script, CRATE_COMMAND, "verify", "--comments-json", file, "--head", headSha, ...args], {
     encoding: "utf8",
   });
   return { ...result, json: result.stdout.trim() ? JSON.parse(result.stdout) : null };
@@ -304,7 +309,7 @@ test("CLI verify: a malformed --head is a usage error (exit 1), never a pass", (
 test("CLI render: prints the exact body and performs no forge call", () => {
   const result = spawnSync(
     process.execPath,
-    [script, "render", "--head", SHA_A, "--scope", "code", "--axes", "code", "--coverage", "AC1", "--manual", "none"],
+    [script, CRATE_COMMAND, "render", "--head", SHA_A, "--scope", "code", "--axes", "code", "--coverage", "AC1", "--manual", "none"],
     { encoding: "utf8", env: { ...process.env, PATH: "/nonexistent" } },
   );
   assert.equal(result.status, 0, result.stderr);
@@ -312,7 +317,7 @@ test("CLI render: prints the exact body and performs no forge call", () => {
 });
 
 test("CLI: an unknown command is a usage error (exit 1)", () => {
-  const result = spawnSync(process.execPath, [script, "frobnicate"], { encoding: "utf8" });
+  const result = spawnSync(process.execPath, [script, CRATE_COMMAND, "frobnicate"], { encoding: "utf8" });
   assert.equal(result.status, 1);
   assert.match(result.stderr, /usage/i);
 });
@@ -320,7 +325,7 @@ test("CLI: an unknown command is a usage error (exit 1)", () => {
 test("CLI flags: an unknown or misspelled flag is refused, never silently defaulted (F5)", () => {
   const result = spawnSync(
     process.execPath,
-    [script, "render", "--head", SHA_A, "--scope", "code", "--axes", "code", "--coverage", "AC1", "--invariant", "pass"],
+    [script, CRATE_COMMAND, "render", "--head", SHA_A, "--scope", "code", "--axes", "code", "--coverage", "AC1", "--invariant", "pass"],
     { encoding: "utf8" },
   );
   assert.equal(result.status, 1, "a misspelled --invariants must not render an n/a receipt");
@@ -331,14 +336,14 @@ test("CLI flags: an unknown or misspelled flag is refused, never silently defaul
 test("CLI flags: --flag=value and the documented -R alias are accepted (F5)", () => {
   const inline = spawnSync(
     process.execPath,
-    [script, "render", `--head=${SHA_A}`, "--scope=code", "--axes=code", "--coverage=AC1", "--manual=none"],
+    [script, CRATE_COMMAND, "render", `--head=${SHA_A}`, "--scope=code", "--axes=code", "--coverage=AC1", "--manual=none"],
     { encoding: "utf8" },
   );
   assert.equal(inline.status, 0, inline.stderr);
   assert.equal(parseReviewReceipt(inline.stdout).sha, SHA_A);
 
   // -R resolves to --repo; an unknown flag after it still fails closed.
-  const unknownWithAlias = spawnSync(process.execPath, [script, "verify", "--comments-json", "-", "-R", "owner/name", "--nope"], { encoding: "utf8", input: "[]" });
+  const unknownWithAlias = spawnSync(process.execPath, [script, CRATE_COMMAND, "verify", "--comments-json", "-", "-R", "owner/name", "--nope"], { encoding: "utf8", input: "[]" });
   assert.equal(unknownWithAlias.status, 1);
   assert.match(unknownWithAlias.stderr, /unknown flag: --nope/);
 });
@@ -369,7 +374,7 @@ test("CLI emit: a PR head that differs from the reviewed head is refused, naming
   const { bin, log } = fakeGh(dir, SHA_B);
   const result = spawnSync(
     process.execPath,
-    [script, "emit", "--pr", "240", "--head", SHA_A, "--scope", "code", "--axes", "code", "--coverage", "AC1", "--manual", "none"],
+    [script, CRATE_COMMAND, "emit", "--pr", "240", "--head", SHA_A, "--scope", "code", "--axes", "code", "--coverage", "AC1", "--manual", "none"],
     { encoding: "utf8", env: { ...process.env, PATH: `${bin}:${process.env.PATH}` } },
   );
   assert.notEqual(result.status, 0, "a moved PR head must never emit a receipt");
@@ -406,7 +411,7 @@ process.stdout.write(JSON.stringify({ headRefOid: ${JSON.stringify(SHA_A)}, numb
   fs.chmodSync(fake, 0o755);
   const result = spawnSync(
     process.execPath,
-    [script, "emit", "--pr", "240", "--head", SHA_A, "--scope", "code", "--axes", "code", "--coverage", "AC1", "--manual", "none"],
+    [script, CRATE_COMMAND, "emit", "--pr", "240", "--head", SHA_A, "--scope", "code", "--axes", "code", "--coverage", "AC1", "--manual", "none"],
     { encoding: "utf8", env: { ...process.env, PATH: `${bin}:${process.env.PATH}` } },
   );
   assert.equal(result.status, 0, result.stderr);
@@ -490,7 +495,7 @@ test("F14 — judgeReceipt rejects a forged scope when the CLI re-derives at jud
   const head = execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
 
   // Step 1 — emit a receipt with the real scope (via --scope-base main)
-  const emitDerive = spawnSync(process.execPath, [script, "render", "--head", head, "--scope-base", "main", "--scope", "s", "--axes", "a", "--coverage", "c", "--root", root], { encoding: "utf8" });
+  const emitDerive = spawnSync(process.execPath, [script, CRATE_COMMAND, "render", "--head", head, "--scope-base", "main", "--scope", "s", "--axes", "a", "--coverage", "c", "--root", root], { encoding: "utf8" });
   assert.equal(emitDerive.status, 0, "derive scope from base: " + emitDerive.stderr);
   const emitBody = emitDerive.stdout;
 
@@ -510,7 +515,7 @@ test("F14 — judgeReceipt rejects a forged scope when the CLI re-derives at jud
     `$1 scope=${forgedScope}`,
   );
   const forgedComment = comment(forgedBody);
-  const verifyOut = spawnSync(process.execPath, [script, "verify", "--comments-json", "-", "--head", movedHead, "--root", root], { input: JSON.stringify([forgedComment]), encoding: "utf8" });
+  const verifyOut = spawnSync(process.execPath, [script, CRATE_COMMAND, "verify", "--comments-json", "-", "--head", movedHead, "--root", root], { input: JSON.stringify([forgedComment]), encoding: "utf8" });
   // The forged scope must be caught: the judge re-derives at movedHead and
   // sees that the recorded scope (forged) does not match.  Result: stale.
   assert.notEqual(verifyOut.status, 0, "a forged scope must be rejected");
@@ -528,7 +533,7 @@ test("CLI verify in a git checkout: a foreign commit between review and audit le
   execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", "commit", "-qm", "base"], { cwd: root });
   const head = execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
   // Derive the real scope from the repo so the re-derived manifest matches
-  const render = spawnSync(process.execPath, [script, "render", "--head", head, "--scope-base", "main", "--scope", "s", "--axes", "a", "--coverage", "c", "--root", root], { encoding: "utf8" });
+  const render = spawnSync(process.execPath, [script, CRATE_COMMAND, "render", "--head", head, "--scope-base", "main", "--scope", "s", "--axes", "a", "--coverage", "c", "--root", root], { encoding: "utf8" });
   assert.equal(render.status, 0, "derive scope at head: " + render.stderr);
   const receipt = comment(render.stdout);
   fs.mkdirSync(path.join(root, "docs"), { recursive: true });
@@ -538,7 +543,7 @@ test("CLI verify in a git checkout: a foreign commit between review and audit le
   const newHead = execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
   assert.notEqual(newHead, head);
 
-  const current = spawnSync(process.execPath, [script, "verify", "--comments-json", "-", "--head", newHead, "--root", root], { input: JSON.stringify([receipt]), encoding: "utf8" });
+  const current = spawnSync(process.execPath, [script, CRATE_COMMAND, "verify", "--comments-json", "-", "--head", newHead, "--root", root], { input: JSON.stringify([receipt]), encoding: "utf8" });
   assert.equal(current.status, 0, "a non-affecting delta must keep the receipt current: " + current.stderr);
   assert.equal(JSON.parse(current.stdout).status, "current");
 
@@ -547,7 +552,7 @@ test("CLI verify in a git checkout: a foreign commit between review and audit le
   execFileSync("git", ["add", "-A"], { cwd: root });
   execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", "commit", "-qm", "feat: touch the reviewed surface"], { cwd: root });
   const movedHead = execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
-  const voided = spawnSync(process.execPath, [script, "verify", "--comments-json", "-", "--head", movedHead, "--root", root], { input: JSON.stringify([receipt]), encoding: "utf8" });
+  const voided = spawnSync(process.execPath, [script, CRATE_COMMAND, "verify", "--comments-json", "-", "--head", movedHead, "--root", root], { input: JSON.stringify([receipt]), encoding: "utf8" });
   assert.equal(voided.status, 4);
   assert.equal(JSON.parse(voided.stdout).status, "stale");
 });
@@ -561,15 +566,15 @@ test("emit/render derives the scope manifest from --scope-base (the skill never 
   execFileSync("git", ["add", "-A"], { cwd: root });
   execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", "commit", "-qm", "base"], { cwd: root });
   const head = execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
-  const derived = spawnSync(process.execPath, [script, "render", "--head", head, "--scope-base", "main", "--scope", "s", "--axes", "a", "--coverage", "c", "--root", root], { encoding: "utf8" });
+  const derived = spawnSync(process.execPath, [script, CRATE_COMMAND, "render", "--head", head, "--scope-base", "main", "--scope", "s", "--axes", "a", "--coverage", "c", "--root", root], { encoding: "utf8" });
   assert.equal(derived.status, 0, derived.stderr);
   assert.match(derived.stdout, /- Scope manifest: `sha256:[0-9a-f]{64}`/);
   // the derived digest equals a sign-computed one for the same surface
-  const sign = spawnSync(process.execPath, [path.join(repoRoot, "scripts", "scope-manifest.mjs"), "sign", "--base", "main", "--head", head, "--root", root], { encoding: "utf8" });
+  const sign = spawnSync(process.execPath, [CRATE_CLI, "scope-manifest", "sign", "--base", "main", "--head", head, "--root", root], { encoding: "utf8" });
   assert.equal(sign.status, 0, sign.stderr);
   assert.match(derived.stdout, new RegExp("scope=" + JSON.parse(sign.stdout).scope));
   // mutually exclusive flags are a usage error
-  const both = spawnSync(process.execPath, [script, "render", "--head", head, "--scope-base", "main", "--scope-manifest", "d".repeat(64), "--scope", "s", "--axes", "a", "--coverage", "c", "--root", root], { encoding: "utf8" });
+  const both = spawnSync(process.execPath, [script, CRATE_COMMAND, "render", "--head", head, "--scope-base", "main", "--scope-manifest", "d".repeat(64), "--scope", "s", "--axes", "a", "--coverage", "c", "--root", root], { encoding: "utf8" });
   assert.equal(both.status, 1);
 });
 
@@ -599,12 +604,12 @@ test("a REVIEW-FAIL receipt names the head, the cycle and the open finding count
 });
 
 test("non-pass emit renders the typed marker without a forge call", () => {
-  const emitted = spawnSync(process.execPath, [script, "emit", "--verdict", "REVIEW-FAIL", "--head", SHA_A, "--cycle", "2", "--findings", "3", "--summary", "the delta was docs-only", "--dry-run"], { encoding: "utf8" });
+  const emitted = spawnSync(process.execPath, [script, CRATE_COMMAND, "emit", "--verdict", "REVIEW-FAIL", "--head", SHA_A, "--cycle", "2", "--findings", "3", "--summary", "the delta was docs-only", "--dry-run"], { encoding: "utf8" });
   assert.equal(emitted.status, 0, emitted.stderr);
   assert.match(emitted.stdout, new RegExp(`<!-- review-change:fail sha=${SHA_A} contract=${REVIEW_CONTRACT} cycle=2 findings=3 -->`));
   assert.match(emitted.stdout, /## review-change: REVIEW-FAIL/);
   // A non-pass receipt without its required cells refuses before any body.
-  const missing = spawnSync(process.execPath, [script, "emit", "--verdict", "REVIEW-FAIL", "--head", SHA_A, "--dry-run"], { encoding: "utf8" });
+  const missing = spawnSync(process.execPath, [script, CRATE_COMMAND, "emit", "--verdict", "REVIEW-FAIL", "--head", SHA_A, "--dry-run"], { encoding: "utf8" });
   assert.equal(missing.status, 1);
   assert.match(missing.stderr, /--cycle/i);
 });

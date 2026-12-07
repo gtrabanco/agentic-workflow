@@ -7,7 +7,7 @@
  * inside `scripts/audit-pr-receipt.test.mjs` — a test of a copy of a rule no
  * runtime executed (issue #182). This module is that runtime.
  *
- * Split by purity, as `review-receipt.mjs` does:
+ * Split by purity, as `runner review-receipt` does:
  *
  * - Every decision is an exported pure function (`newestAuditComment`,
  *   `auditVerdict`, `mergeCommentAction`, `blockedCommentAction`,
@@ -397,7 +397,7 @@ export function receiptGateOutcome(result) {
  * The `gate-receipt` gate (issue #409): the merge gate reads the machine
  * envelope instead of trusting a prose claim that the suite is green.
  *
- * The judgment is delegated to `scripts/gate-receipt.mjs verify --json` — one
+ * The judgment is delegated to `runner gate-receipt verify --json` — one
  * implementation of the freshness rule, never a second copy here. A subprocess
  * that cannot run, prints no verdict, or answers anything but
  * `status: current` + `verdict: pass` never passes: a judged miss is a `fail`

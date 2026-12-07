@@ -2,7 +2,7 @@
  * coverage-gap — the forward-looking coverage join (issue #590 S2/S6, #437's
  * sibling reader).
  *
- * The retrospective half already exists: `findings-corpus.mjs` attributes a
+ * The retrospective half already exists: `runner findings-corpus` attributes a
  * recurring finding class to the phase that should have caught it. The
  * prospective half is this script: it crosses the three already-committed
  * carriers and emits one typed receipt —
@@ -12,10 +12,10 @@
  *              owned by `template/docs/workflow/VERIFICATION_CRITERIA.md` and
  *              consumed by `audit-docs` check 16);
  *   detectors  `docs/workflow/GATE_INVENTORY.md` (parsed by its one owner,
- *              `prose-gate-inventory.mjs`) plus the review pack the project
+ *              `runner prose-gate-inventory`) plus the review pack the project
  *              carries (`CEREMONY_REVIEW_SURFACES`, narrowed by the guide's
  *              `ceremony-profile@1` when it declares `review-passes`);
- *   corpus     the unit-doc ledgers, through `findings-corpus.mjs`'s own
+ *   corpus     the unit-doc ledgers, through `runner findings-corpus`'s own
  *              `buildCorpus` — never a second parser.
  *
  * Three gap classes, no judgment: `criterion-uncovered` (a criterion whose
@@ -68,8 +68,10 @@ export const CRITERION_PROVENANCE_FIXED = Object.freeze(["workflow-generic", "pr
 export const CRITERION_PROVENANCE_DATED = /^stamped assumption \(\d{4}-\d{2}-\d{2}\)$/;
 /**
  * The command heads a criterion may name instead of a path — the runtimes this
- * workflow's projects actually carry. A token whose first word is not here and
- * that is neither a path nor a detector is unresolved, which is the gap.
+ * workflow's projects actually carry, plus `runner`, the citation form the
+ * re-pin moved every live command reference to (issue #858). A token whose
+ * first word is not here and that is neither a path nor a detector is
+ * unresolved, which is the gap.
  */
 export const COMMAND_HEADS = Object.freeze([
   "bun",
@@ -97,6 +99,7 @@ export const COMMAND_HEADS = Object.freeze([
   "composer",
   "sh",
   "bash",
+  "runner",
 ]);
 
 const BACKTICK = /`([^`]+)`/g;

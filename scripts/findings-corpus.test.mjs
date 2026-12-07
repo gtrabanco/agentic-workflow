@@ -1,4 +1,4 @@
-// test-obligation: protects=scripts/findings-corpus.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/findings-corpus/index.mjs obligations=contract,failure-path
 
 /**
  * findings-corpus.test.mjs — the reader's contract (issue #437, S2/S3/S4/S6/S10).
@@ -40,11 +40,16 @@ import {
   parseMigratedCarrier,
   phaseOfAxis,
   severityBandOf,
-} from "./findings-corpus.mjs";
+} from "../packages/agentic-workflow/src/findings-corpus/index.mjs";
 import { COUNTERS, expectationFrom, readCarrier } from "./corpus-delta-check.mjs";
 
+/** The crate's entry and the subcommand this suite judges (issue #858): the
+ *  `scripts/` forwarder the suite used to spawn is retired. */
+const CRATE_CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const CRATE_COMMAND = "findings-corpus";
+
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const CLI = path.join(ROOT, "scripts", "findings-corpus.mjs");
+const CLI = CRATE_CLI;
 
 const cleanupDirs = [];
 
@@ -71,7 +76,7 @@ function write(file, text) {
 }
 
 function run(args, opts = {}) {
-  return spawnSync(process.execPath, [CLI, ...args], {
+  return spawnSync(process.execPath, [CLI, CRATE_COMMAND, ...args], {
     cwd: opts.cwd || ROOT,
     encoding: "utf8",
     env: { ...process.env, ...(opts.env || {}) },

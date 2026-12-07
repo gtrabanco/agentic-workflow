@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/coverage-gap.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/coverage-gap/index.mjs obligations=contract,failure-path
 
 /**
  * coverage-gap.test.mjs — the join's sibling suite (issue #590 S2/S6/S7/S8, S5).
@@ -45,16 +45,21 @@ import {
   parseCatalogue,
   readDetectors,
   renderReceipt,
-} from "./coverage-gap.mjs";
+} from "../packages/agentic-workflow/src/coverage-gap/index.mjs";
+
+/** The crate's entry and the subcommand this suite judges (issue #858): the
+ *  `scripts/` forwarder the suite used to spawn is retired. */
+const CRATE_CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const CRATE_COMMAND = "coverage-gap";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel) => fs.readFileSync(path.join(repoRoot, rel), "utf8");
 const fixtureScript = path.join(repoRoot, "scripts", "product-audit-gap-fixture.mjs");
-const cli = path.join(repoRoot, "scripts", "coverage-gap.mjs");
+const cli = CRATE_CLI;
 
 const scratch = () => fs.mkdtempSync(path.join(os.tmpdir(), "coverage-gap-"));
 const run = (argv, options = {}) => spawnSync(process.execPath, argv, { encoding: "utf8", ...options });
-const runCli = (dir, extra = []) => run([cli, "--repo", dir, ...extra]);
+const runCli = (dir, extra = []) => run([cli, CRATE_COMMAND, "--repo", dir, ...extra]);
 
 const CATALOGUE = `# Verification criteria catalogue
 
@@ -127,6 +132,7 @@ test("a criterion is covered only when one of the four resolvers answers", () =>
         "| by pass axis | code | workflow-generic | charter | `code` |",
         "| by path | code | workflow-generic | charter | `scripts/probe.mjs` |",
         "| by command | code | workflow-generic | charter | `bun test` |",
+        "| by runner form | code | workflow-generic | charter | `runner coverage-gap` |",
         "| by nothing | code | workflow-generic | charter | `scripts/absent.mjs` |",
         "| by no token | code | workflow-generic | charter | the declared gate |",
         "| by bad provenance | code | guessed | charter | `demo-gate` |",
@@ -207,8 +213,8 @@ test("a project with no gate inventory gets exactly one detectors input line tha
 test("the producer spelling the reference prints runs: a positional directory is --repo (B2)", () => {
   const dir = makeTree({ [CATALOGUE_REL]: CATALOGUE, "docs/workflow/GATE_INVENTORY.md": INVENTORY });
   try {
-    const flagged = run([cli, "--repo", dir]);
-    const positional = run([cli, dir]);
+    const flagged = run([cli, CRATE_COMMAND, "--repo", dir]);
+    const positional = run([cli, CRATE_COMMAND, dir]);
     assert.equal(flagged.status, 0, flagged.stderr);
     assert.equal(positional.status, 0, `the reference's own command must run: ${positional.stderr}`);
     assert.equal(positional.stdout, flagged.stdout, "one receipt, whichever spelling the reader uses");

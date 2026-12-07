@@ -5,7 +5,7 @@
     {
       "name": "review-state",
       "globs": [
-        "scripts/review-state.mjs",
+        "packages/agentic-workflow/src/review-state/index.mjs",
         "scripts/review-state.test.mjs"
       ],
       "suites": [
@@ -26,7 +26,7 @@
     {
       "name": "docs-generate",
       "globs": [
-        "scripts/docs-generate.mjs",
+        "packages/agentic-workflow/src/docs-generate/index.mjs",
         "scripts/docs-generate.test.mjs",
         "docs/generated/**"
       ],
@@ -37,7 +37,7 @@
     {
       "name": "test-route",
       "globs": [
-        "scripts/test-route.mjs",
+        "packages/agentic-workflow/src/test-route/index.mjs",
         "scripts/test-route.test.mjs",
         "scripts/test-route-map.json"
       ],
@@ -48,7 +48,7 @@
     {
       "name": "skill-context",
       "globs": [
-        "scripts/check-skill-context.mjs",
+        "packages/agentic-workflow/src/skill-context/index.mjs",
         "scripts/check-skill-context.test.mjs",
         "docs/workflow/SKILL_CONTEXT_BUDGETS.json"
       ],
@@ -60,7 +60,7 @@
     {
       "name": "promise-coherence",
       "globs": [
-        "scripts/promise-coherence.mjs",
+        "packages/agentic-workflow/src/promise-coherence/index.mjs",
         "scripts/promise-coherence.test.mjs"
       ],
       "suites": [
@@ -209,7 +209,7 @@
     {
       "name": "dependency-advisory-pass",
       "globs": [
-        "scripts/dependency-advisory-pass.mjs",
+        "packages/agentic-workflow/src/dependency-advisory-pass/index.mjs",
         "scripts/dependency-advisory-pass.test.mjs"
       ],
       "suites": [
@@ -229,7 +229,7 @@
     {
       "name": "test-impact",
       "globs": [
-        "scripts/test-impact.mjs",
+        "packages/agentic-workflow/src/test-impact/index.mjs",
         "scripts/test-impact.test.mjs"
       ],
       "suites": [

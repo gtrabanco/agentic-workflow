@@ -506,8 +506,12 @@ test("audit-pr-gate: the spawn leaves the forge scope to the spawn cwd", async (
   assert.equal(requests[0].cwd, "/fixture/project");
   assert.equal(requests[0].program, "bun");
   // `--repo`/`-R` is a forge scope (`[HOST/]OWNER/REPO`), never a filesystem
-  // path: the script reads git in its cwd and `gh` infers the repo from it.
-  assert.deepEqual(requests[0].argv, ["scripts/audit-pr-gate.mjs", "evaluate", "--pr", "9", "--head", "c".repeat(40)]);
+  // path: the command reads git in its cwd and `gh` infers the repo from it.
+  // The route is the runner's (issue #858): the project's own
+  // `scripts/audit-pr-gate.mjs` forwarder is retired, so the argv is the crate
+  // entry plus the subcommand, spawned at the session's cwd.
+  assert.deepEqual(requests[0].argv.slice(-6), ["audit-pr-gate", "evaluate", "--pr", "9", "--head", "c".repeat(40)]);
+  assert.match(requests[0].argv[0], /(bin\/agentic-workflow\.mjs$|@gtrabanco\/agentic-workflow)/u, "the crate entry, never a project script");
 });
 
 test("audit-pr-gate live: the tool reaches the script's own report contract", async () => {

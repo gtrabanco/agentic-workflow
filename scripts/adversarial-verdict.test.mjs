@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/adversarial-verdict.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/adversarial-verdict/index.mjs obligations=contract,failure-path
 
 /**
  * adversarial-verdict.test.mjs — the kill mandate, the diff-only reflector and
@@ -29,9 +29,12 @@ import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, "..");
 const fixtures = path.join(here, "fixtures", "adversarial-verdict");
-const script = path.join(here, "adversarial-verdict.mjs");
+/** The crate's entry and the subcommand this suite judges (issue #858): the
+ *  `scripts/` forwarder the suite used to spawn is retired. */
+const script = path.join(repoRoot, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const COMMAND = "adversarial-verdict";
 
-const { validateRecord, formatReport } = await import("./adversarial-verdict.mjs");
+const { validateRecord, formatReport } = await import("../packages/agentic-workflow/src/adversarial-verdict/index.mjs");
 
 const fixture = (name) => path.join(fixtures, name);
 const record = (name) => JSON.parse(fs.readFileSync(fixture(`${name}.json`), "utf8"));
@@ -223,7 +226,7 @@ test("S2 — the reflector input is diff-only and every reflector verdict carrie
 
 /* ---------------------------------------------------------------- CLI contract */
 
-const run = (args) => spawnSync(process.execPath, [script, ...args], { encoding: "utf8" });
+const run = (args) => spawnSync(process.execPath, [script, COMMAND, ...args], { encoding: "utf8" });
 
 test("the conductor's command prints the fixed block and exits by verdict", () => {
   const ok = run(["--record", fixture("record-kill-confirm.json"), "--diff", fixture("diff-kill-confirm.patch")]);

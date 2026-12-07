@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/test-obligation-tags.mjs obligations=contract,failure-path,convention
+// test-obligation: protects=packages/agentic-workflow/src/test-obligation-tags/index.mjs obligations=contract,failure-path,convention
 
 /**
  * test-obligation-tags.test.mjs — the sibling suite of the obligation-tag gate
@@ -48,22 +48,25 @@ import {
   publishedObligationKinds,
   selectSuspects,
   tagFindings,
-} from "./test-obligation-tags.mjs";
+} from "../packages/agentic-workflow/src/test-obligation-tags/index.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SCRIPTS = path.join(ROOT, "scripts");
-const CLI = path.join(SCRIPTS, "test-obligation-tags.mjs");
+const CLI = path.join(ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const COMMAND = "test-obligation-tags";
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
 
 /** The runtime that started this suite runs the CLI too — never a second guess. */
-const run = (args, options = {}) => spawnSync(process.execPath, [CLI, ...args], { encoding: "utf8", ...options });
+const run = (args, options = {}) => spawnSync(process.execPath, [CLI, COMMAND, ...args], { encoding: "utf8", ...options });
 
-test("the caller's root wins over the working directory (issue #553)", () => {
-  // `--list` prints one line per tagged suite of THIS tree; a cwd-captured root
-  // would print the suites of whatever directory the command ran in.
+test("the caller's root wins over the working directory (issue #553, #858)", () => {
+  // `--list` prints one line per tagged suite of the tree the caller names; a
+  // cwd-captured root would print the suites of whatever directory the command
+  // ran in. The retired `scripts/` forwarder injected this checkout's root; the
+  // runner takes it from the flag the command documents.
   const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), "tag-gate-"));
   try {
-    const result = spawnSync(process.execPath, [CLI, "--list"], { cwd: elsewhere, encoding: "utf8" });
+    const result = spawnSync(process.execPath, [CLI, COMMAND, "--list", "--root", ROOT], { cwd: elsewhere, encoding: "utf8" });
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stdout, /scripts\/[a-z-]+\.test\.mjs/u, "the checkout's suites are the ones listed");
   } finally {

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/batch-scheduler.mjs obligations=contract,failure-path,boundary
+// test-obligation: protects=packages/agentic-workflow/src/batch-scheduler/index.mjs obligations=contract,failure-path,boundary
 
 /**
  * batch-scheduler — the deterministic batch planner's suite (issue #449).
@@ -19,7 +19,10 @@ import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-const scriptPath = fileURLToPath(new URL("./batch-scheduler.mjs", import.meta.url));
+/** The crate module the suite imports, and the entry it spawns (issue #858). */
+const scriptPath = fileURLToPath(new URL("../packages/agentic-workflow/src/batch-scheduler/index.mjs", import.meta.url));
+const ENTRY = fileURLToPath(new URL("../packages/agentic-workflow/bin/agentic-workflow.mjs", import.meta.url));
+const COMMAND = "batch-scheduler";
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 const {
   buildBatchPlan,
@@ -468,7 +471,7 @@ test("F4: an issue with no declaration anywhere is degraded as surface-unknown a
     fs.writeFileSync(issuesFile, JSON.stringify([issue(70, "Declares nothing", "## Problem\n\nNo paths.")]));
     const run = spawnSync(
       process.execPath,
-      [scriptPath, "--root", root, "--issues-file", issuesFile, "--no-state", "--json-only"],
+      [ENTRY, COMMAND, "--root", root, "--issues-file", issuesFile, "--no-state", "--json-only"],
       { encoding: "utf8" },
     );
     assert.equal(run.status, 0, `${run.stdout}\n${run.stderr}`);
@@ -481,7 +484,7 @@ test("F4: an issue with no declaration anywhere is degraded as surface-unknown a
 
     const human = spawnSync(
       process.execPath,
-      [scriptPath, "--root", root, "--issues-file", issuesFile, "--no-state"],
+      [ENTRY, COMMAND, "--root", root, "--issues-file", issuesFile, "--no-state"],
       { encoding: "utf8" },
     );
     assert.equal(human.status, 0, human.stderr);
@@ -530,7 +533,7 @@ test("F7: `--infer-surfaces` prints the block triage pastes, or the honest unkno
       ]),
     );
     const infer = (number) =>
-      spawnSync(process.execPath, [scriptPath, "--root", root, "--issues-file", issuesFile, "--infer-surfaces", String(number)], { encoding: "utf8" });
+      spawnSync(process.execPath, [ENTRY, COMMAND, "--root", root, "--issues-file", issuesFile, "--infer-surfaces", String(number)], { encoding: "utf8" });
 
     const fenced = infer(80);
     assert.equal(fenced.status, 0, fenced.stderr);
@@ -1209,7 +1212,7 @@ test("C3: --mark-launched records the operator's launch under the pair key", () 
     fs.mkdirSync(path.join(root, "docs"), { recursive: true });
     fs.writeFileSync(path.join(root, "docs", "ROADMAP.md"), roadmapDoc());
     const statePath = path.join(root, ".agentic-workflow", STATE_FILE_NAME);
-    const run = spawnSync(process.execPath, [scriptPath, "--root", root, "--state", statePath, "--mark-launched", "5"], {
+    const run = spawnSync(process.execPath, [ENTRY, COMMAND, "--root", root, "--state", statePath, "--mark-launched", "5"], {
       encoding: "utf8",
     });
     assert.equal(run.status, 0, run.stderr);
@@ -1596,7 +1599,7 @@ test("T2: the human summary states which issues are untriaged", () => {
     fs.writeFileSync(path.join(root, "docs", "ROADMAP.md"), roadmapDocWithFixes([[30, "untriaged-unit", "idea", "No triage yet"]]));
     const issuesFile = path.join(root, "issues.json");
     fs.writeFileSync(issuesFile, JSON.stringify([issue(30, "Untriaged unit", whereSection(["skills/alpha/SKILL.md"]))]));
-    const run = spawnSync(process.execPath, [scriptPath, "--root", root, "--issues-file", issuesFile, "--no-state"], {
+    const run = spawnSync(process.execPath, [ENTRY, COMMAND, "--root", root, "--issues-file", issuesFile, "--no-state"], {
       encoding: "utf8",
     });
     assert.equal(run.status, 0, run.stderr);
@@ -2159,7 +2162,7 @@ test("CLI: --issues-file --root --no-state --json-only prints the envelope and e
     fs.writeFileSync(path.join(root, "docs", "ROADMAP.md"), roadmapDoc());
     const issuesFile = path.join(root, "issues.json");
     fs.writeFileSync(issuesFile, JSON.stringify([issue(10, "Alpha", whereSection(["skills/alpha/SKILL.md"]))]));
-    const run = spawnSync(process.execPath, [scriptPath, "--root", root, "--issues-file", issuesFile, "--no-state", "--json-only"], {
+    const run = spawnSync(process.execPath, [ENTRY, COMMAND, "--root", root, "--issues-file", issuesFile, "--no-state", "--json-only"], {
       encoding: "utf8",
     });
     assert.equal(run.status, 0, run.stderr);
@@ -2178,7 +2181,7 @@ test("CLI: a run without --no-state persists the state file under the scratch ro
     fs.writeFileSync(path.join(root, "docs", "ROADMAP.md"), roadmapDoc());
     const issuesFile = path.join(root, "issues.json");
     fs.writeFileSync(issuesFile, JSON.stringify([issue(10, "Alpha", whereSection(["skills/alpha/SKILL.md"]))]));
-    const run = spawnSync(process.execPath, [scriptPath, "--root", root, "--issues-file", issuesFile, "--json-only"], {
+    const run = spawnSync(process.execPath, [ENTRY, COMMAND, "--root", root, "--issues-file", issuesFile, "--json-only"], {
       encoding: "utf8",
     });
     assert.equal(run.status, 0, run.stderr);
@@ -2198,7 +2201,7 @@ test("B6: --mark-launched with --no-state is a usage error, never a silent write
   try {
     fs.mkdirSync(path.join(root, "docs"), { recursive: true });
     fs.writeFileSync(path.join(root, "docs", "ROADMAP.md"), roadmapDoc());
-    const run = spawnSync(process.execPath, [scriptPath, "--root", root, "--mark-launched", "5", "--no-state"], { encoding: "utf8" });
+    const run = spawnSync(process.execPath, [ENTRY, COMMAND, "--root", root, "--mark-launched", "5", "--no-state"], { encoding: "utf8" });
     assert.equal(run.status, 2, run.stdout + run.stderr);
     assert.match(run.stderr, /--no-state/u);
     assert.ok(!fs.existsSync(path.join(root, ".agentic-workflow", STATE_FILE_NAME)), "nothing is written");
@@ -2351,7 +2354,7 @@ test("AC9: a guard decision rides the emitted plan without breaking batch-plan@4
     );
     const run = spawnSync(
       process.execPath,
-      [scriptPath, "--root", root, "--issues-file", issuesFile, "--no-state", "--json-only"],
+      [ENTRY, COMMAND, "--root", root, "--issues-file", issuesFile, "--no-state", "--json-only"],
       { encoding: "utf8", timeout: 60_000 },
     );
     assert.equal(run.status, 0, `the production must survive a guard decision:\n${run.stderr}`);
@@ -2453,7 +2456,7 @@ test("envelope: no owned surface keeps a superseded batch-plan token", () => {
     /validateBatchPlan\("batch-plan@\d+"\)/u,
   ];
   const owned = [
-    "scripts/batch-scheduler.mjs",
+    "packages/agentic-workflow/src/batch-scheduler/index.mjs",
     "packages/agentic-workflow-schema/src/batch-plan.ts",
     "packages/agentic-workflow-schema/test/batch-plan.test.mjs",
     "skills/batch-scheduler/SKILL.md",
@@ -2673,7 +2676,7 @@ test("D3: the human summary names the label-blocked issues", () => {
     fs.writeFileSync(path.join(root, "docs", "ROADMAP.md"), roadmapDoc());
     const issuesFile = path.join(root, "issues.json");
     fs.writeFileSync(issuesFile, JSON.stringify([issue(11, "Beta", whereSection(["skills/beta/SKILL.md"]), [], ["postponed"])]));
-    const run = spawnSync(process.execPath, [scriptPath, "--root", root, "--issues-file", issuesFile, "--no-state"], { encoding: "utf8" });
+    const run = spawnSync(process.execPath, [ENTRY, COMMAND, "--root", root, "--issues-file", issuesFile, "--no-state"], { encoding: "utf8" });
     assert.equal(run.status, 0, run.stderr);
     assert.match(run.stdout, /label-blocked: #11/u);
   } finally {
@@ -2815,7 +2818,7 @@ test("S3: the emitter and the producer read one vocabulary, and a declared proje
     fs.writeFileSync(issuesFile, JSON.stringify([issue(41, "Declared vocabulary", body)]));
     const emit = spawnSync(
       process.execPath,
-      [scriptPath, "--root", root, "--issues-file", issuesFile, "--infer-surfaces", "41"],
+      [ENTRY, COMMAND, "--root", root, "--issues-file", issuesFile, "--infer-surfaces", "41"],
       { encoding: "utf8" },
     );
     assert.equal(emit.status, 0, emit.stderr);
@@ -2859,7 +2862,7 @@ test("S6: --infer-surfaces prints the block for a foreign tree, and the advisory
       ]),
     );
     const infer = (number) =>
-      spawnSync(process.execPath, [scriptPath, "--root", root, "--issues-file", issuesFile, "--infer-surfaces", String(number)], {
+      spawnSync(process.execPath, [ENTRY, COMMAND, "--root", root, "--issues-file", issuesFile, "--infer-surfaces", String(number)], {
         encoding: "utf8",
       });
 

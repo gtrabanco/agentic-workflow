@@ -125,7 +125,7 @@ test("a coherence probe pointed at a pre-move tree refuses instead of reporting 
 });
 
 test("the settle validator refuses as a usage error", () => {
-  const result = run([path.join(REPO, "scripts", "roadmap-settle.mjs"), "--root", tree], { cwd: REPO });
+  const result = run([path.join(REPO, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs"), "roadmap-settle", "--root", tree], { cwd: REPO });
   assert.equal(result.status, 2, "settle answers a usage-level refusal");
   assert.match(result.stderr, /roadmap-moved/);
   assert.match(result.stderr, /docs\/ROADMAP\.md/);

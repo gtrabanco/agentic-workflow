@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/residual-classify.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/residual-classify/index.mjs obligations=contract,failure-path
 
 /**
  * residual-classify.test.mjs — the red-first sibling suite of
- * `scripts/residual-classify.mjs` (issue #438).
+ * `runner residual-classify` (issue #438).
  *
  * One case per requested rule of the issue's expected behaviour:
  *
@@ -29,8 +29,13 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { tempRoot } from "./temp-root.mjs";
 
+/** The crate's entry and the subcommand this suite judges (issue #858): the
+ *  `scripts/` forwarder the suite used to spawn is retired. */
+const CRATE_CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const CRATE_COMMAND = "residual-classify";
+
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const CLI = path.join(ROOT, "scripts", "residual-classify.mjs");
+const CLI = CRATE_CLI;
 
 /** Write one throwaway tree; `tempRoot` removes it even when a case fails. */
 function tree(files) {
@@ -85,7 +90,7 @@ const base = (files = {}) =>
   });
 
 const run = (args, cwd) => {
-  const result = spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: "utf8" });
+  const result = spawnSync(process.execPath, [CLI, CRATE_COMMAND, ...args], { cwd, encoding: "utf8" });
   let json = null;
   try {
     json = JSON.parse(result.stdout);
@@ -133,9 +138,9 @@ test("F1 — every touched command agrees with base but for the classifier", { t
     assert.equal(onHead, 0, `${rel}: green at head`);
   }
   for (const args of [
-    ["scripts/check-skill-context.mjs"],
-    ["scripts/docs-generate.mjs", "--check"],
-    ["scripts/roadmap-settle.mjs"],
+    ["packages/agentic-workflow/src/skill-context/index.mjs"],
+    ["packages/agentic-workflow/src/docs-generate/index.mjs", "--check"],
+    ["packages/agentic-workflow/src/roadmap-settle/index.mjs"],
   ]) {
     const onBase = runIn(script(...args), base).status;
     const onHead = runIn(script(...args), ROOT).status;
@@ -145,9 +150,9 @@ test("F1 — every touched command agrees with base but for the classifier", { t
 
   const atBase = runIn(suite("scripts/residual-classify.test.mjs"), base);
   assert.notEqual(atBase.status, 0, "at base the sibling suite must fail — the module is absent");
-  const probe = spawnSync(process.execPath, ["-e", "import('./scripts/residual-classify.mjs')"], { cwd: base, encoding: "utf8" });
+  const probe = spawnSync(process.execPath, ["-e", "import('./packages/agentic-workflow/src/residual-classify/index.mjs')"], { cwd: base, encoding: "utf8" });
   assert.notEqual(probe.status, 0, "at base the module does not resolve");
-  assert.ok(existsSync(path.join(ROOT, "scripts", "residual-classify.mjs")), "at head it does");
+  assert.ok(existsSync(CRATE_CLI), "at head it does");
 });
 
 // ── C: the four states come from the plan ───────────────────────────────────

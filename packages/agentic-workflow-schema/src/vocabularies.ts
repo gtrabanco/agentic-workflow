@@ -100,7 +100,7 @@ export type RiskTierReason = (typeof RISK_TIER_REASONS)[number];
  *  `skills/review-change/references/ADVERSARIAL_SETUP.md`): a candidate is
  *  either disproved (`kill`, with falsifying evidence) or survives the disproof
  *  attempt (`confirm`, with supporting evidence). There is no third answer, and
- *  a kill with no disproof attempt is refused by `scripts/adversarial-verdict.mjs`
+ *  a kill with no disproof attempt is refused by `runner adversarial-verdict`
  *  — precision is the mandate's whole point. */
 export const ADVERSARIAL_VERDICTS = Object.freeze(["kill", "confirm"]);
 export type AdversarialVerdict = (typeof ADVERSARIAL_VERDICTS)[number];
@@ -461,12 +461,16 @@ export const SKILL_EXTRA_STATES = Object.freeze(["ok", "unpinned", "stale", "inc
 export type SkillExtraState = (typeof SKILL_EXTRA_STATES)[number];
 
 /** The scripts sanctioned to run under `node` (`node-sanctioned-script`, issue
- *  #329/#331): the bootstrap pair that must run before bun exists, plus the
- *  root suite runner. One declaration, two readers — the tool-choice policy and
- *  the invocation-drift gate — so a script added here is sanctioned on both
- *  layers. Owner: `AGENTS.md` §Runtime convention. */
+ *  #329/#331): the node-run tooling updater, plus the root suite runner. One
+ *  declaration, two readers — the tool-choice policy and the invocation-drift
+ *  gate — so a script added here is sanctioned on both layers. Owner:
+ *  `AGENTS.md` §Runtime convention.
+ *
+ *  `setup-env`'s row left with its `scripts/` forwarder (issue #858): the
+ *  provisioner is a runner command, and the launch that must run before bun
+ *  exists cites the launcher at the crate pin — no `node scripts/…` literal, so
+ *  no sanction is owed. */
 export const NODE_SANCTIONED_SCRIPTS = Object.freeze([
-  "scripts/setup-env.mjs",
   "scripts/update-tools.mjs",
   "scripts/run-root-suite.mjs",
 ]);

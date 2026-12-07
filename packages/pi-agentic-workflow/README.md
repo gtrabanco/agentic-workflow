@@ -296,7 +296,7 @@ find and activate them, and codemode scripts can call them by name at any time.
 | `agentic_workflow_status` | `agentic-workflow workflow-status --json-only` | The validated Envelope v2 (the schema package's published `envelope.schema.json`, reused verbatim) |
 | `agentic_workflow_diff_guard` | `agentic-workflow diff-guard --json` | Measured lines/files/additions/deletions against the budget |
 | `agentic_workflow_phase_lint` | `agentic-workflow phase-lint` | `{ verdict, fingerprint, phases[], docFindings[] }` parsed from the byte-stable block |
-| `agentic_workflow_audit_pr_gate` | `scripts/audit-pr-gate.mjs evaluate` | The merge verdict report (`verdict`, `action`, `actionReason`, head/pr) |
+| `agentic_workflow_audit_pr_gate` | `runner audit-pr-gate evaluate` | The merge verdict report (`verdict`, `action`, `actionReason`, head/pr) |
 | `agentic_workflow_snapshot_verify` | `agentic-workflow pre-execution-snapshot verify` | The freshness report (`current`, `digestMatches`, `structural`) |
 | `doc_search` | `agentic-workflow doc --query <term> [--mode …] --json-only` | The crate's query envelope: `{ ok, command, results[], degradations[], store }` with `{ path, section, lines, score, meta }` rows. Prose retrieval — `rg` stays the tool for exact strings and LSP for symbols; an absent `mode` is resolved by the crate itself |
 | `agentic_workflow_run` | any other runner subcommand (`unit-route`, `needs-input`, `ceremony`, …) | `{ subcommand, stdout, stderr, exitCode }` — the command's own output, and a non-zero exit arrives as `isError` carrying it |
@@ -309,7 +309,7 @@ Two properties hold for every tool:
   `agentic_workflow_run` was given) with the session's cwd as the project
   root — the pin decides the behaviour and the project's tree supplies the
   data; `audit-pr-gate` still runs the project's own
-  `scripts/audit-pr-gate.mjs`. The command itself is composed by the crate's
+  `runner audit-pr-gate`. The command itself is composed by the crate's
   own resolver: the installed dependency first, its closed runner set only when
   that dependency is missing. The receipts are the same ones the skills'
   symbolic `runner <subcommand>` wording produces.
@@ -377,7 +377,7 @@ What the handler does before the skill reaches the model:
   to, and the baseline an entry is measured against. Nothing scans for it and no
   session reads another's record; a run that recorded nothing claims no
   invocation.
-- **asks the project's own writer** for the facts — `scripts/session-close.mjs
+- **asks the runner's writer** for the facts — `runner session-close
   render --kind auto`, through the runtime that launched pi — and carries its
   answer **byte for byte** into the directive. The package renders no journal
   entry of its own: feature 66's two-writer split holds, so where a project
@@ -891,16 +891,17 @@ resolver — one answer, no second `PATH` probe. The reason names the rule's own
 rather than restating it, so the carrier cannot become a second prose home.
 
 **A repair hint is a claim about the session's project** (issue #696). The
-incident sessions ran `node scripts/batch-scheduler.mjs` in a consumer project
-that has no `scripts/` tree, and the guard's repair pointed at
-`bun scripts/batch-scheduler.mjs` — a second command that cannot run either,
-which is how one session ended up executing an authoring checkout's working copy
-against that project. The classifier now takes an injected existence answer (it
-reads no disk itself) and answers three ways: the file resolves, and today's
-`bun` advice stands; it does not, and the violation stops being rewritable while
-the reason names no path and points at `agentic_workflow_run` (or the runner
-contract outside a session); or the caller supplies no answer, and the wording
-is the pre-change one byte for byte.
+incident: sessions ran the authoring checkout's own `scripts/` forwarder for a
+product command in a consumer project that has no `scripts/` tree, and the
+guard's repair pointed at the `bun` spelling of the same missing file — a second
+command that cannot run either, which is how one session ended up executing an
+authoring checkout's working copy against that project. That forwarder class is
+retired (issue #858), and the rule it taught stands. The classifier now takes
+an injected existence answer (it reads no disk itself) and answers three ways:
+the file resolves, and today's `bun` advice stands; it does not, and the
+violation stops being rewritable while the reason names no path and points at
+`agentic_workflow_run` (or the runner contract outside a session); or the
+caller supplies no answer, and the wording is the pre-change one byte for byte.
 
 ```json
 {

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/repair-receipt.mjs,packages/agentic-workflow/src/repair-receipt/index.mjs obligations=contract,failure-path,boundary
+// test-obligation: protects=packages/agentic-workflow/src/repair-receipt/index.mjs,packages/agentic-workflow/src/repair-receipt/index.mjs obligations=contract,failure-path,boundary
 /**
  * repair-receipt.test.mjs — issue #698: the fold's REPAIR-RECEIPT becomes a
  * machine-consumable currency, and every failing condition fails closed.
@@ -38,17 +38,19 @@ import {
   deriveRoute,
   judgeRepair,
   repairScopeDigest,
-} from "./repair-receipt.mjs";
+} from "../packages/agentic-workflow/src/repair-receipt/index.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
-const SCRIPT = fileURLToPath(new URL("./repair-receipt.mjs", import.meta.url));
+/** The crate's entry and the subcommand this suite judges (issue #858). */
+const SCRIPT = fileURLToPath(new URL("../packages/agentic-workflow/bin/agentic-workflow.mjs", import.meta.url));
+const COMMAND = "repair-receipt";
 const SHA_A = "a".repeat(40);
 const SHA_B = "b".repeat(40);
 const SHA_C = "c".repeat(40);
 const DIGEST = "d".repeat(64);
 
 function run(cwd, ...args) {
-  const result = spawnSync(process.execPath, [SCRIPT, ...args], { cwd, encoding: "utf8" });
+  const result = spawnSync(process.execPath, [SCRIPT, COMMAND, ...args], { cwd, encoding: "utf8" });
   return { code: result.status ?? 1, stdout: result.stdout ?? "", stderr: result.stderr ?? "" };
 }
 

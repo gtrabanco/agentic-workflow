@@ -83,6 +83,6 @@ re-freeze supersedes, so a reader of the artifact alone can see the change.
 
 Source revision: `b19646015b822c53dc359e8b5beaa2dd19feb742` · covers through 2026-11-20
 
-Next: `bun scripts/repository-state.mjs docs/workflow/REPOSITORY_STATE.md` answers
+Next: `runner repository-state docs/workflow/REPOSITORY_STATE.md` answers
 `fresh` while no decision is dated after 2026-11-20 and the ttl holds; a unit that
 supersedes an accepted decision re-freezes it.

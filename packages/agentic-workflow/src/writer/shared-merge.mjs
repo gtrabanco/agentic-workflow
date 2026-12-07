@@ -43,7 +43,7 @@
  *               place for the human, never silently resolved.
  *
  * `docs/generated/**` stays with the #420 projection driver
- * (`scripts/docs-generated-merge.mjs`) — this module refuses it with a pointer
+ * (`runner docs-generated-merge`) — this module refuses it with a pointer
  * rather than answering for a surface it does not own. An unknown path refuses
  * closed: a driver that guesses is worse than a marker.
  *
@@ -58,7 +58,7 @@
  * the git mechanics: the argv mapping, the class dispatch, the arming. Arming
  * is per-checkout — a git limitation already documented in #420:
  *
- *   bun scripts/shared-doc-merge.mjs --install [--repo <dir>]
+ *   runner shared-merge --install [--repo <dir>]
  *   agentic-workflow telemetry merge-install [--repo <dir>]
  *
  * `.gitattributes` names the paths (`merge=agentic-shared-<class>`); an unarmed
@@ -67,7 +67,7 @@
  *
  * The mechanics live in the crate — not in the root script — so the universal
  * CLI can arm a working driver in a project that ships no `scripts/` tree
- * (issue #630 D5). `scripts/shared-doc-merge.mjs` and the crate's
+ * (issue #630 D5). `runner shared-merge` and the crate's
  * `bin/shared-merge.mjs` are the two thin entries over this module; a second
  * copy of the dispatch would be the second grammar the writer contract
  * forbids.

@@ -134,8 +134,12 @@ test("sweep: no shipped product surface cites a host-owned packet path", () => {
   assert.deepEqual(offenders, [], "the product never points at the host's packet home");
 });
 
-test("sweep: the workspace shim's usage string names the product default", () => {
-  const shim = fs.readFileSync(path.join(PKG, "..", "..", "scripts", "relay-packet.mjs"), "utf8");
-  assert.match(shim, /\.agentic-workflow\/relays\/<slug>/u, "the CLI usage documents the product path");
-  assert.doesNotMatch(shim, /\.pi-web\/relays/u, "the CLI usage carries no host path");
+test("sweep: the command's usage string names the product default", () => {
+  // Issue #858 retired the workspace forwarder this case used to read: the usage
+  // text is the crate command's own, and the product path is still the only one
+  // it documents.
+  const usage = path.join(SRC, "relay", "Packet.mjs");
+  const text = fs.readFileSync(usage, "utf8") + fs.readFileSync(path.join(SRC, "..", "bin", "agentic-workflow.mjs"), "utf8");
+  assert.match(text, /\.agentic-workflow\/relays/u, "the CLI documents the product path");
+  assert.doesNotMatch(text, /\.pi-web\/relays/u, "the CLI carries no host path");
 });

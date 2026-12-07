@@ -13,7 +13,7 @@
  * a closed registry, the ops/flags it accepts. It also declares the root the
  * subcommand resolves a path against — `project`, `product` or `host` — because
  * a repo-relative path read against the wrong root is the defect class issue
- * #717 censuses: `scripts/single-repo-leaks.mjs` refuses a missing or unknown
+ * #717 censuses: `runner single-repo-leaks` refuses a missing or unknown
  * cell, so a new subcommand cannot ship without answering the question. `help` renders from it, the
  * failure path suggests from it, and `cli.surface.test.mjs` pins it against the
  * crate README in both directions — so a new subcommand cannot ship without a

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=skills,template,packages/agentic-workflow/bin/agentic-workflow.mjs,packages/agentic-workflow/README.md,skills/runner-contract/references/RUNNER.md obligations=distribution-contract,convention
+// test-obligation: protects=skills,template,packages/agentic-workflow/README.md,skills/runner-contract/references/RUNNER.md,packages/agentic-workflow/src/runner/cli.mjs,scripts/local-gate.mjs obligations=distribution-contract,convention
 
 /**
  * cli-coverage.test.mjs — the unit that makes "no shipped skill cites a script"
@@ -23,9 +23,19 @@
  *   repo-authoring        a shipped skill names one of the four scripts that are
  *                         this repository's own authoring tools (S6)
  *   template-citation     the scaffold cites a script tree it does not ship (S3)
- *   undocumented-command  a migrated shim's module has no router case, no
- *                         RUNNER.md row or no README row — the three surfaces a
- *                         reader (and #603's registry) must find
+ *   undocumented-command  a runner command has no RUNNER.md row or no README
+ *                         row — the two documentation surfaces a reader (and
+ *                         #603's registry) must find
+ *   orphan-command        a runner command's table entry resolves to no module
+ *                         under the package's `src/` — the package would ship a
+ *                         name that cannot run
+ *   command-flag          a documented flag the command never parses
+ *   gate-uncomposed       a command this repository's gate calls is not in the
+ *                         runner table (or lacks either documentation row) —
+ *                         the pin the gate composes against would be short
+ *   shim-marker           a `// cli-command:` forwarder survives under
+ *                         `scripts/` (issue #858): the class is retired, and the
+ *                         only invocation route is the runner
  *
  * The exemption is declared, not inferred from a path: a skill whose frontmatter
  * carries `metadata.internal: true` is this repository's own maintenance skill
@@ -35,26 +45,26 @@
  *   bun test scripts/cli-coverage.test.mjs
  *   node --test scripts/cli-coverage.test.mjs        (the documented fallback)
  *
- * Read-only: it reads bytes and spawns the two entry points for the parity case,
- * which writes nothing.
+ * Read-only: it reads bytes and imports the tables, which write nothing.
  */
 
-import { execFileSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
-import process from "node:process";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 
 import { HELP_REGISTRY } from "../packages/agentic-workflow/src/runner/help.mjs";
+import { RUNNER_COMMANDS } from "../packages/agentic-workflow/src/runner/cli.mjs";
+import { STEPS } from "./local-gate.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SKILLS = path.join(ROOT, "skills");
 const SCRIPTS = path.join(ROOT, "scripts");
 const TEMPLATE = path.join(ROOT, "template");
-const BIN = path.join(ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
 const README = path.join(ROOT, "packages", "agentic-workflow", "README.md");
+const CRATE_SRC = path.join(ROOT, "packages", "agentic-workflow", "src");
 const RUNNER_DOC = path.join(ROOT, "skills", "runner-contract", "references", "RUNNER.md");
 // The shipped table's home since issue #859 P1: `cli.mjs` became the seam's
 // facade and the table moved beside it, same entries, one dispatch registry.
@@ -132,33 +142,73 @@ export function citations(file) {
 }
 
 /**
- * The shims: `scripts/<stem>.mjs` that declares the command it forwards to, as
- * `// cli-command: <name>` in its head. The marker is explicit because a crate
- * import alone proves nothing — most scripts import `src/runner/…` helpers and
- * would be misread as forwarding to `runner`.
+ * The `// cli-command: <name>` forwarders under a directory. The marker is
+ * explicit because a crate import alone proves nothing — most scripts import
+ * `src/runner/…` helpers and would be misread as forwarding to `runner`.
+ *
+ * The class is retired (issue #858): this scanner is what pins it extinct, and
+ * what a reintroduction fails against.
  */
-export function shims() {
-  const out = new Map();
-  for (const entry of fs.readdirSync(SCRIPTS, { withFileTypes: true })) {
+export function markerFiles(directory) {
+  const out = [];
+  let entries;
+  try {
+    entries = fs.readdirSync(directory, { withFileTypes: true });
+  } catch {
+    return out;
+  }
+  for (const entry of entries) {
     if (!entry.isFile() || !entry.name.endsWith(".mjs") || entry.name.endsWith(".test.mjs")) continue;
-    const file = path.join(SCRIPTS, entry.name);
+    const file = path.join(directory, entry.name);
     const match = read(file).split("\n").slice(0, 8).join("\n").match(/^\/\/ cli-command: ([a-z0-9-]+)$/mu);
-    if (match) out.set(entry.name.replace(/\.mjs$/u, ""), match[1]);
+    if (match) out.push({ script: entry.name.replace(/\.mjs$/u, ""), command: match[1] });
   }
   return out;
 }
 
 /**
- * The router's closed set of first tokens: the bin's own `case` arms plus the
- * runner dispatch table, which is where the runtime commands live (issue #352 —
- * one bin, two halves, one closed set).
+ * The runner's dispatch table, imported rather than re-parsed: it is the machine
+ * surface every product command must reach (issue #352), so a second reader of
+ * its text would be the drift this suite exists to refuse.
  */
-export function routerCommands() {
-  const commands = new Set([...read(BIN).matchAll(/^\s*case "([a-z0-9-]+)":\s*\{/gmu)].map((m) => m[1]));
-  for (const row of read(RUNNER_TABLE).matchAll(/^\s*(?:"([a-z0-9-]+)"|([a-z0-9-]+)):\s*[A-Za-z_$][\w$]*,\s*$/gmu)) {
-    commands.add(row[1] ?? row[2]);
-  }
-  return commands;
+export function runnerCommands() {
+  return Object.keys(RUNNER_COMMANDS).sort();
+}
+
+/**
+ * The crate module a runner command resolves to, read from the table's own
+ * import block (`import { main as runX } from "../<path>"`). `null` when the
+ * table names the command but no import proves a module.
+ */
+export function runnerModuleOf(command) {
+  const text = read(RUNNER_TABLE);
+  const local = new RegExp(`^\\s*(?:"${command}"|${command}):\\s*([A-Za-z_$][\\w$]*),\\s*$`, "mu").exec(text)?.[1];
+  if (local === undefined) return null;
+  const source = new RegExp(`^import \\{[^}]*\\b${local}\\b[^}]*\\} from "(\\.[^"]+)";`, "mu").exec(text)?.[1];
+  return source === undefined ? null : path.resolve(path.dirname(RUNNER_TABLE), source);
+}
+
+/**
+ * A documented flag the command does not parse, with the reason each existing
+ * one is tolerated. Every entry is re-checked, so the list cannot rot into a
+ * silent exemption.
+ */
+export const FLAG_DRIFT_ALLOWLIST = new Map([
+  [
+    "workflow-status",
+    "--rag",
+    "pre-existing (measured 2026-12-07, issue #858's lane): the README row and `help.mjs` declare `--rag`, no module parses it; repairing or withdrawing a documented flag is a product decision this unit does not own",
+  ],
+]);
+
+/**
+ * The commands this repository's own gate calls. The pin the gate composes
+ * against is exactly this set, so a product step added without a table entry, a
+ * RUNNER.md row or a README row fails here instead of at a push (issue #858
+ * S7's "the pin is never short").
+ */
+export function gateComposedCommands() {
+  return STEPS.filter((step) => step.runner !== undefined).map((step) => step.runner.command);
 }
 
 /** The RUNNER.md `## Subcommands` rows: the first backticked token of each row. */
@@ -187,13 +237,44 @@ export function readmeCommands() {
   return rows;
 }
 
-/** The three undocumented-command surfaces a migrated shim must reach. */
-export function undocumented() {
-  const known = { router: routerCommands(), runner: runnerRows(), readme: readmeCommands() };
+/** The two documentation surfaces a runner command must reach. */
+export function undocumented(commands = runnerCommands()) {
+  const known = { runner: runnerRows(), readme: readmeCommands() };
   const findings = [];
-  for (const [script, command] of shims()) {
+  for (const command of commands) {
     for (const [surface, set] of Object.entries(known)) {
-      if (!set.has(command)) findings.push({ script, command, surface });
+      if (!set.has(command)) findings.push({ command, surface });
+    }
+  }
+  return findings;
+}
+
+/** The runner commands whose table entry resolves to no shipped module under `src/`. */
+export function orphanCommands(commands = runnerCommands()) {
+  const findings = [];
+  for (const command of commands) {
+    const module = runnerModuleOf(command);
+    if (module === null) findings.push({ command, reason: "the table names no crate import for it" });
+    else if (!fs.existsSync(module)) findings.push({ command, reason: `${path.relative(ROOT, module)} does not exist` });
+    else if (!module.startsWith(CRATE_SRC + path.sep)) findings.push({ command, reason: `${path.relative(ROOT, module)} is outside the package's src/` });
+  }
+  return findings;
+}
+
+/** The documented flags a command never parses, minus the allowlisted drift. */
+export function flagFindings(commands = runnerCommands()) {
+  const rows = readmeRows();
+  const findings = [];
+  for (const command of commands) {
+    const row = rows.get(command);
+    if (!row) continue; // the documentation row itself is the `undocumented-command` case
+    const target = runnerModuleOf(command);
+    if (target === null || !fs.existsSync(target)) continue; // `orphan-command` owns this
+    const source = read(target);
+    for (const flag of new Set([...row.grammar.matchAll(/--[a-z][a-z0-9-]*/gu)].map((m) => m[0]))) {
+      if (!source.includes(flag) && FLAG_DRIFT_ALLOWLIST.get(command) !== flag) {
+        findings.push({ command, flag, module: path.relative(ROOT, target) });
+      }
     }
   }
   return findings;
@@ -201,18 +282,16 @@ export function undocumented() {
 
 /** Every shipped-skill finding the two citation rules produce. */
 export function shippedFindings() {
-  const migrated = shims();
   const findings = [];
   for (const skill of readSkills()) {
     if (skill.internal) continue;
     for (const file of skill.files) {
       for (const citation of citations(file)) {
-        const command = migrated.get(citation.script);
         findings.push({
           code: "script-citation",
           skill: skill.name,
           ...citation,
-          fix: command ? `${SYMBOLIC_FORM} ${command}` : `the script is not migrated yet — migrate it, or drop the citation if it is repo-only`,
+          fix: `${SYMBOLIC_FORM} <the command it names> — the shim class is retired (issue #858), and the runner is the only invocation route`,
         });
       }
       for (const [index, line] of proseLines(file)) {
@@ -273,12 +352,22 @@ test("the scaffold cites no script tree", () => {
   );
 });
 
-test("every migrated shim reaches the router and both documentation tables", () => {
+test("every runner command reaches both documentation tables", () => {
   const findings = undocumented();
   assert.deepEqual(
-    findings.map((finding) => `${finding.script} → ${finding.command} missing from ${finding.surface}`),
+    findings.map((finding) => `${finding.command} missing from ${finding.surface}`),
     [],
-    "a migrated command is one router case, one RUNNER.md row and one README row",
+    "a product command is one RUNNER.md row and one crate README row",
+  );
+  assert.ok(runnerCommands().length >= 40, `the table names the product surface, not a stub (${runnerCommands().length} commands)`);
+});
+
+test("every runner command resolves to a module the package actually ships", () => {
+  const findings = orphanCommands();
+  assert.deepEqual(
+    findings.map((finding) => `${finding.command}: ${finding.reason}`),
+    [],
+    "a command whose table entry reaches no shipped module is a name that cannot run",
   );
 });
 
@@ -293,51 +382,76 @@ export function readmeRows() {
   return rows;
 }
 
-/** The crate module a shim forwards to, resolved from the shim's own import. */
-export function moduleOf(script) {
-  const file = path.join(SCRIPTS, `${script}.mjs`);
-  const match = read(file).match(/import \{[^}]*\} from "(\.\.\/packages\/agentic-workflow\/src\/[^"]+)"/u);
-  return match ? path.resolve(path.dirname(file), match[1]) : null;
-}
-
-test("the shim and the runner table call the same module export", () => {
-  // One entry, two doors. `promise-coherence` shipped a table entry pointing at
-  // `main` (which returns a verdict) while the repository shim called `runCli`
-  // (which prints it), so `runner promise-coherence` answered nothing and exited
-  // 0 — the one failure a caller cannot distinguish from success. The wiring is
-  // what is pinned here, because a bare-invocation sweep costs a subprocess per
-  // command and `setup-env` alone spends eight seconds.
-  const table = read(RUNNER_TABLE);
-  const findings = [];
-  for (const [script, command] of shims()) {
-    const shim = read(path.join(SCRIPTS, `${script}.mjs`));
-    // Every export the shim imports from the crate module — a shim may bind
-    // more than one (a driver line beside the entry), so the rule is membership.
-    const imports = [...shim.matchAll(/import \{ ([^}]+) \} from "\.\.\/packages\/agentic-workflow\/src\/[^"]+"/gu)]
-      .flatMap((match) => match[1].split(",").map((part) => part.trim().split(/\s+as\s+/u)[0]));
-    const row = new RegExp(`import \\{ ([A-Za-z0-9_$]+) as [A-Za-z0-9_$]+ \\} from "\\.\\.\/${command}\\/index\\.mjs"`, "u").exec(table)?.[1];
-    if (imports.length === 0 || row === undefined) continue; // the module-existence case owns a missing module
-    if (!imports.includes(row)) {
-      findings.push(`${command}: the table runs ${row}, the repository caller imports ${imports.join(", ")}`);
-    }
-  }
-  assert.deepEqual(findings, [], "one entry, two doors: the shim and the table name the same export");
+test("a documented flag is a flag the command actually accepts", () => {
+  const findings = flagFindings();
+  assert.deepEqual(
+    findings.map((finding) => `${finding.command}: README advertises ${finding.flag}, ${finding.module} never parses it`),
+    [],
+    "a documented flag is a promise the command must keep",
+  );
 });
 
-test("a documented flag is a flag the command actually accepts", () => {
-  const rows = readmeRows();
-  const findings = [];
-  for (const [script, command] of shims()) {
-    const row = rows.get(command);
-    if (!row) continue; // the documentation row itself is the `undocumented-command` case
-    const target = moduleOf(script);
-    if (!target || !fs.existsSync(target)) continue; // the module-existence case owns this
-    const source = read(target);
-    for (const flag of new Set([...row.grammar.matchAll(/--[a-z][a-z0-9-]*/gu)].map((m) => m[0]))) {
-      if (!source.includes(flag)) findings.push(`${command}: README advertises ${flag}, the command never parses it`);
-    }
+test("the flag-drift allowlist still names a real drift", () => {
+  // An allowlist entry that no longer describes a defect is a silent exemption —
+  // it would bless the next drift on the same command. Each row is re-checked,
+  // so it cannot rot into one.
+  for (const [command, flag] of FLAG_DRIFT_ALLOWLIST) {
+    const row = readmeRows().get(command);
+    assert.ok(row, `${command} is allowlisted and must carry a documentation row`);
+    assert.ok(row.grammar.includes(flag), `${command} no longer advertises ${flag} — drop the allowlist row`);
+    const module = runnerModuleOf(command);
+    assert.ok(module !== null && fs.existsSync(module), `${command} must resolve to a module`);
+    assert.ok(!read(module).includes(flag), `${command} now parses ${flag} — drop the allowlist row`);
   }
-  assert.deepEqual(findings, [], "a documented flag is a promise the command must keep");
+});
+
+test("no cli-command: forwarder survives under scripts/", () => {
+  // Issue #858: the class the #553 migration left behind is retired. A product
+  // command is reachable through the runner only, and this pin is what stops a
+  // new forwarder from re-teaching the shell route the incident took.
+  assert.deepEqual(
+    markerFiles(SCRIPTS).map((found) => `scripts/${found.script}.mjs → ${found.command}`),
+    [],
+    "a `// cli-command:` file under scripts/ is a shim; the runner is the only invocation route",
+  );
+});
+
+test("a reintroduced cli-command: forwarder fails the pin", () => {
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "shim-pin-"));
+  try {
+    fs.writeFileSync(path.join(scratch, "rogue.mjs"), '#!/usr/bin/env node\n// cli-command: docs-generate\nimport { main } from "x";\n');
+    fs.writeFileSync(path.join(scratch, "not-a-shim.mjs"), '#!/usr/bin/env node\nconsole.log("ok");\n');
+    assert.deepEqual(
+      markerFiles(scratch),
+      [{ script: "rogue", command: "docs-generate" }],
+      "the scanner reads the marker, not a name or a path",
+    );
+  } finally {
+    fs.rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
+test("every command this repository's gate calls is a documented, module-backed runner command", () => {
+  // The pin the gate composes against is exactly this set (issue #858 S7): a
+  // product step added without a table entry, a documentation row or a shipped
+  // module fails here, never at a push as `Unknown service:`.
+  const composed = gateComposedCommands();
+  assert.ok(composed.length >= 3, `the gate composes the product steps it calls (found ${composed.length})`);
+  assert.deepEqual(
+    composed.filter((command) => !(command in RUNNER_COMMANDS)).map((command) => `${command}: the gate calls it, the runner table has no entry`),
+    [],
+    "a gate-called command is a runner command",
+  );
+  assert.deepEqual(
+    undocumented(composed).map((finding) => `${finding.command} missing from ${finding.surface}`),
+    [],
+    "a gate-called command is documented in both tables",
+  );
+  assert.deepEqual(
+    orphanCommands(composed).map((finding) => `${finding.command}: ${finding.reason}`),
+    [],
+    "a gate-called command resolves to a shipped module",
+  );
 });
 
 /**
@@ -385,24 +499,6 @@ test("the runner contract's op enumeration is a promise the registry keeps", () 
   assert.deepEqual(findings, [], "a row's op enumeration is a promise the registry must keep");
 });
 
-test("every migrated shim imports a module the package actually ships", () => {
-  const missing = [];
-  for (const [script] of shims()) {
-    const file = path.join(SCRIPTS, `${script}.mjs`);
-    // The shim names the crate module it forwards to; that file must exist and
-    // live under the package's `src/`, which is what `files` publishes.
-    const match = read(file).match(/import \{[^}]*\} from "(\.\.\/packages\/agentic-workflow\/src\/[^"]+)"/u);
-    if (!match) {
-      missing.push(`${script}: no crate import`);
-      continue;
-    }
-    const target = path.resolve(path.dirname(file), match[1]);
-    const inside = path.join(ROOT, "packages", "agentic-workflow", "src") + path.sep;
-    if (!fs.existsSync(target) || !target.startsWith(inside)) missing.push(`${script} → ${match[1]}`);
-  }
-  assert.deepEqual(missing, [], "a shim forwards to a real module under the package's src/");
-});
-
 test("the symbolic form is legal in a shipped skill and the launcher forms are not", () => {
   // The rule is asserted by its own counter-example: the detector must catch the
   // three shapes, so a green run above means something (never a vacuous scan).
@@ -419,23 +515,3 @@ test("the symbolic form is legal in a shipped skill and the launcher forms are n
   assert.deepEqual([...`Use the \`runner phase-lint <plan>\` form.`.matchAll(PIN)], []);
 });
 
-test("the documented fallback and the crate entry point print identical bytes for the same argv", () => {
-  const migrated = [...shims()].sort(([a], [b]) => a.localeCompare(b));
-  assert.ok(migrated.length >= 2, `expected at least two migrated shims, found ${migrated.length}`);
-  // No arguments: every command answers a deterministic usage or verdict block
-  // and touches nothing, which is what makes the two entries comparable.
-  for (const [script, command] of migrated.slice(0, 2)) {
-    const shim = run([path.join(SCRIPTS, `${script}.mjs`)]);
-    const cli = run([BIN, command]);
-    assert.deepEqual(cli, shim, `\`runner ${command}\` and \`scripts/${script}.mjs\` must answer identically`);
-  }
-});
-
-function run(argv) {
-  try {
-    const stdout = execFileSync(process.execPath, argv, { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
-    return { stdout, stderr: "", status: 0 };
-  } catch (error) {
-    return { stdout: String(error.stdout ?? ""), stderr: String(error.stderr ?? ""), status: error.status ?? -1 };
-  }
-}

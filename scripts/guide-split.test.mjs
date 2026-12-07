@@ -294,7 +294,7 @@ test("the guide layer is inside the ceilings the manifest declares (S1, S7)", ()
   // budgets the guide, the report splits its machine region from its prose, and the
   // three required documents are the ones declared. A checker crash still fails
   // here, because the JSON it prints is what this case parses.
-  const result = spawnSync(process.execPath, [path.join(ROOT, "scripts/check-skill-context.mjs"), "--documents", "--json"], {
+  const result = spawnSync(process.execPath, [path.join(ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs"), "skill-context", "--documents", "--json"], {
     encoding: "utf8",
     cwd: ROOT,
   });

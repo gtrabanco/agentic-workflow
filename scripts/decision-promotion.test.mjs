@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/decision-promotion.mjs obligations=contract,failure-path,fixture-support
+// test-obligation: protects=packages/agentic-workflow/src/decision-promotion/index.mjs obligations=contract,failure-path,fixture-support
 
 /**
  * decision-promotion.test.mjs — the promotion sweep's sibling suite (issue #650
@@ -41,14 +41,16 @@ import { fileURLToPath } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
-const MODULE_REL = "scripts/decision-promotion.mjs";
+/** The crate's entry: the runner is the only invocation route (issue #858). */
+const CRATE_CLI = path.join(ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const MODULE_REL = "packages/agentic-workflow/src/decision-promotion/index.mjs";
 const FIXTURE_REL = "scripts/product-audit-promotion-fixture.mjs";
 const RECEIPT = "decision-promotion@1";
 const RULE_SINCE = "2026-11-19";
 
 /** The producer, loaded lazily so the whole suite is red on the missing module. */
 async function producer() {
-  return import("./decision-promotion.mjs");
+  return import("../packages/agentic-workflow/src/decision-promotion/index.mjs");
 }
 
 const TMP_DIRS = [];
@@ -278,11 +280,11 @@ test("the producer is read-only and deterministic", async () => {
 test("the CLI exits 0 on a clean tree and refuses a bad argument", () => {
   const root = emptyTree();
   unit(root, "710-cli", [decision(1, "2026-11-20", { chosen: "x, promoted to `AGENTS.md`", discarded: "y" }, { scope: "cross-unit" })]);
-  const clean = spawnSync(process.execPath, [path.join(ROOT, MODULE_REL), "--root", root], { encoding: "utf8" });
+  const clean = spawnSync(process.execPath, [CRATE_CLI, "decision-promotion", "--root", root], { encoding: "utf8" });
   assert.equal(clean.status, 0, clean.stderr);
   assert.match(clean.stdout, /^verdict \| clean$/m);
 
-  const bad = spawnSync(process.execPath, [path.join(ROOT, MODULE_REL), "--nope"], { encoding: "utf8" });
+  const bad = spawnSync(process.execPath, [CRATE_CLI, "decision-promotion", "--nope"], { encoding: "utf8" });
   assert.equal(bad.status, 2);
   assert.match(bad.stderr, /usage/);
 });

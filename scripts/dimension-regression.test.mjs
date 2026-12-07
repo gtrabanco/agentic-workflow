@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/dimension-regression.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/dimension-regression/index.mjs obligations=contract,failure-path
 
 /**
  * dimension-regression.test.mjs — the evolution-regression gate's sibling suite
@@ -37,12 +37,17 @@ import {
   dimensionsOf,
   evaluateEvolution,
   isDimensionSurface,
-} from "./dimension-regression.mjs";
+} from "../packages/agentic-workflow/src/dimension-regression/index.mjs";
+
+/** The crate's entry and the subcommand this suite judges (issue #858): the
+ *  `scripts/` forwarder the suite used to spawn is retired. */
+const CRATE_CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const CRATE_COMMAND = "dimension-regression";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DIMENSIONS_REL = "skills/product-audit/references/AUDIT_DIMENSIONS.md";
 const liveDimensions = () => fs.readFileSync(path.join(repoRoot, DIMENSIONS_REL), "utf8");
-const cli = path.join(repoRoot, "scripts", "dimension-regression.mjs");
+const cli = CRATE_CLI;
 
 /** The dimension set this repository shipped before unit 590, in table order —
  *  the frozen list the gate re-verifies. Adding a dimension means extending it
@@ -198,7 +203,7 @@ const makeRange = () => {
   return { dir, base, write };
 };
 
-const runCli = (dir, extra) => spawnSync(process.execPath, [cli, "--root", dir, ...extra], { encoding: "utf8" });
+const runCli = (dir, extra) => spawnSync(process.execPath, [cli, CRATE_COMMAND, "--root", dir, ...extra], { encoding: "utf8" });
 
 test("the CLI refuses a pushed range that adds a dimension without the run", () => {
   const { dir, base } = makeRange();
