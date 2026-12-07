@@ -104,9 +104,10 @@ that used to sit between the two — `scripts/cli-coverage.test.mjs` fails on it
    suites spawn `packages/agentic-workflow/bin/agentic-workflow.mjs <command>`,
    and their `protects=` cells name the module.
 4. Re-point the skills and the tutorial that cite the script to
-   `runner <command>`, and re-run the script's own suite with the new spawn
-   target. A suite that has to change its *assertions* to keep passing is a
-   behaviour change, and a behaviour change is a different unit.
+   `runner <command>`, and re-run the script's own suite — unchanged but for the
+   spawn target the deletion forces. It is the parity net: a suite that has to
+   change to keep passing is a behaviour change, and a behaviour change is a
+   different unit.
 
 The crate is the published surface; the repository's own scripts stay out of the
 package's `files`.
