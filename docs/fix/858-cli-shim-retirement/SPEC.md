@@ -649,7 +649,16 @@ relay-next: create .agentic-workflow/relays/858-cli-shim-retirement/ (charter �
   bytes are identical base/head (PE-021) (O20).
 - **G2** — 2026-12-07, the correction batch's commits: `ffbef559f` (the verify receipt),
   `836b447e4` (the RED case), `802d2b28e` (the runner head), `bd237aabd` (the comment
-  re-pins), `54114c467` (the CLI rule and the state footer), and this documentation commit.
+  re-pins), `54114c467` (the CLI rule and the state footer), `2fc81e8f9` (the amendments,
+  ledgers and evidence), and this loop-close commit.
+- **E30** — 2026-12-07, the S4 loop's second sweep over every live surface for all 38 stems:
+  only the declared records remain (the closed-unit `docs/ROADMAP.md` rows, MIGRATION, LOGS,
+  the budgets manifest's `sources` notes, REPOSITORY_STATE's frozen cells, fixtures and the
+  suites' judged strings); it caught one more change-caused mention —
+  `scripts/test-timeout-allowlist.json`'s reason still quoted the deleted
+  `setup-env.mjs --check` spawn while the suite spawns the crate entry — re-pinned, the json
+  parses, `bun test scripts/setup-env.test.mjs` · 85 pass, and the extended O22 sweep ·
+  0 matches.
 - **D8** — 2026-12-07, `REPOSITORY_STATE.md` split (B3): the footer's freshness
   command is a live reader instruction and re-pins to `runner repository-state`;
   the F003/F010/AD-008 evidence cells record what ran at the freeze and stay
