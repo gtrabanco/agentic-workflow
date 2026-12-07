@@ -1,0 +1,9 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "859-cli-extension-registry",
+  "event": "fold",
+  "before": "315fc8a85",
+  "after": "2a2a452e8",
+  "counts": { "findings": -5, "reviewMarks": 0 },
+  "rationale": "the fold closes the five rows the review persisted: the consent read (F1/F4), the loaded gate (F3), the root README's partial command literal (F2) and the two stray log lines (F5) are repaired in place, and a migrated carrier's folded row leaves ## Findings for its ## Log F line — this delta declares the removal the scanner measures between the persist and the fold commit"
+}

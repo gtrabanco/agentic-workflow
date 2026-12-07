@@ -1,0 +1,16 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "859-cli-extension-registry",
+  "event": "persist",
+  "before": "cc7516648",
+  "after": "315fc8a85",
+  "counts": { "findings": 5, "reviewMarks": 1 },
+  "rowDigests": [
+    { "file": "docs/features/859-cli-extension-registry/SPEC.md", "digest": "8a718a9a31fa" },
+    { "file": "docs/features/859-cli-extension-registry/SPEC.md", "digest": "e7a6efdf6317" },
+    { "file": "docs/features/859-cli-extension-registry/SPEC.md", "digest": "5abf21eb3740" },
+    { "file": "docs/features/859-cli-extension-registry/SPEC.md", "digest": "1eccdbbb3743" },
+    { "file": "docs/features/859-cli-extension-registry/SPEC.md", "digest": "fa24e8ea4e3d" }
+  ],
+  "rationale": "the relay's fresh-context final review (Log R1) persisted five fix-now rows in the unit doc's Findings table — F1 the consent path hardcoded to .json while the store resolves .jsonc/.json5, F2 the root README's hand-maintained prefix of the command list, F3 loaded reachable with zero registered commands, F4 a global extensions section authorizing project-declared code, F5 two log lines outside ## Log — each a citation failing against a claim the unit makes, never a taste call; the review run also adds its own R1 mark"
+}
