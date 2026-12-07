@@ -36,6 +36,7 @@ import { findingsSectionBody, parseCarrierBody } from "./findings-carrier.mjs";
 import { readCeremonyProfile, charterSectionOf, CEREMONY_PROFILE_CONTRACT_ID, CEREMONY_REVIEW_SURFACES } from "./ceremony-profile.mjs";
 import { recordedTier } from "./ceremony/tier.mjs";
 import { batonOf } from "../relay/Packet.mjs";
+import { legTiersOf } from "../relay/dispatch.mjs";
 import { RELAY_BRIDGE, piWebPresent } from "./pi-web.mjs";
 import { gitRoot } from "./root.mjs";
 import {
@@ -605,16 +606,18 @@ function relaySeamDefault(root = PROJECT) {
   }
 }
 
-/** The leg tiers, read from the catalog's `budget_tier` rows — one source, no copy. */
+/**
+ * The leg tiers, read from the catalog's `budget_tier` rows through the one
+ * owner of that mapping (`relay/dispatch.mjs`, issue #863). The router is a
+ * read-only hint, so a malformed catalog degrades the hint to `null` rather than
+ * failing the route the conductor is reading.
+ */
 function relayTiers(catalog) {
-  const legs = catalog.relay?.legs;
-  const tiers = { execute: null, "coherence-review": null };
-  for (const leg of Object.keys(tiers)) {
-    const step = legs?.[leg]?.step;
-    const tier = typeof step === "string" ? catalog.catalog?.[step]?.budget_tier : null;
-    if (tier === "cheap" || tier === "strong") tiers[leg] = tier;
+  try {
+    return legTiersOf(catalog);
+  } catch {
+    return null;
   }
-  return tiers.execute === null || tiers["coherence-review"] === null ? null : tiers;
 }
 
 /**

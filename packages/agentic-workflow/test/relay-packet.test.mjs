@@ -243,7 +243,11 @@ const packetWorkspace = (baton = "State: Active\nLegs: 2 → 3\nPhase: P3\n") =>
 };
 
 test("dispatch: the leg kind comes from the baton's phase cursor", async () => {
-  const { legKindOf } = await import("../src/relay/dispatch.mjs");
+  const { legKindOf, PENDING_LEG_STATES } = await import("../src/relay/dispatch.mjs");
+  const { BATON_STATES } = await import("../src/relay/Packet.mjs");
+  // The pending pair is a projection of the closed state set, never a second
+  // vocabulary: a state pi-web adds or removes cannot leave this module behind.
+  for (const state of PENDING_LEG_STATES) assert.ok(BATON_STATES.includes(state), `${state} is a BATON_STATE`);
   assert.equal(legKindOf({ state: "Active", phase: "P3" }), "execute");
   assert.equal(legKindOf({ state: "Draft — awaiting approval", phase: "P1" }), "execute");
   assert.equal(legKindOf({ state: "Active", phase: "done" }), "coherence-review");
@@ -294,9 +298,15 @@ test("the leg tiers have one owner and three consumers", () => {
   const packet = fs.readFileSync(new URL("../src/relay/Packet.mjs", import.meta.url), "utf8");
   const router = fs.readFileSync(new URL("../src/runner/unit-route.mjs", import.meta.url), "utf8");
   assert.match(packet, /^import \{[^}]*\} from "\.\/dispatch\.mjs";$/mu, "the packet reader imports the owner");
-  assert.match(router, /from "\.\.\/relay\/dispatch\.mjs"/u, "the router imports the owner");
+  assert.match(router, /^import \{[^}]*legTiersOf[^}]*\} from "\.\.\/relay\/dispatch\.mjs";$/mu, "the router imports the owner");
+  // The leg mapping is the owner\x27s: neither consumer reads `relay.legs` or a
+  // leg\x27s `budget_tier` again. The router\x27s own step-tier reads (#291 AC4) are a
+  // different question and keep their lines untouched.
+  for (const [name, source] of [["Packet.mjs", packet], ["unit-route.mjs", router]]) {
+    assert.doesNotMatch(source, /relay\?\.legs|catalog\.relay\.legs/u, `${name} re-derives no leg mapping`);
+  }
   assert.doesNotMatch(packet, /budget_tier/u, "the packet reader re-derives no tier");
-  assert.doesNotMatch(router, /budget_tier/u, "the router re-derives no tier");
+  assert.doesNotMatch(router, /legs\?\.\[?leg\]?\.\?*\.step/u);
 });
 
 test("check prints the pending leg's dispatch reference", () => {

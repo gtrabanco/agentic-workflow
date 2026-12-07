@@ -1,0 +1,125 @@
+/**
+ * relay/dispatch.mjs — the ONE owner of "pending leg → concrete reference"
+ * (issue #863).
+ *
+ * The defect this module replaces: the tier reference existed only in a separate
+ * command's output (`relay tiers`), so a leg ran on the conductor's own model
+ * whenever nobody copied that line into the dispatch call — two legs of the 859
+ * relay did exactly that, one at bootstrap and one after a restart. Three
+ * surfaces need the same answer (the packet block `relay check` prints, the pi
+ * host's `dispatch_relay` seam, and the router's leg tiers), so it lives here
+ * once instead of being re-derived by each of them.
+ *
+ * Two inputs, no discovery:
+ *   - the baton's cursor decides *which* leg is pending — `Phase: P<n>` is the
+ *     phase this leg starts, `Phase: done` is the leg after the last phase,
+ *     which is the coherence review (`legs = phases + 1`). The baton is what a
+ *     restarted lane re-reads, so the restart path resolves without re-running
+ *     `relay tiers`.
+ *   - the catalog's `relay.legs` + `budget_tier` rows decide the tier, and
+ *     `src/passes/resolve.mjs` turns that tier into a concrete reference along
+ *     the fail-closed chain (issue #798).
+ *
+ * Read-only, host-free and filesystem-free, like `resolve-passes`: the parsed
+ * catalog and the two config texts arrive as arguments (D5), so every consumer
+ * can be exercised with no session, no disk and no pi. Inheritance is never an
+ * outcome: a route that yields no reference is a `PassesError` naming the JSON
+ * path, which each caller translates into its own refusal vocabulary.
+ */
+
+import { PassesError, resolveTierReference } from "../passes/resolve.mjs";
+
+/** The legs the catalog maps, in the block's order. */
+export const RELAY_LEG_KINDS = Object.freeze(["execute", "coherence-review"]);
+
+/**
+ * The baton states that still owe a leg. The closed set is `BATON_STATES`'s,
+ * owned by `relay/Packet.mjs`; this module names the two members that carry a
+ * pending leg and the crate's suite pins the subset relation, so the projection
+ * cannot drift in silence.
+ */
+export const PENDING_LEG_STATES = Object.freeze(["Draft — awaiting approval", "Active"]);
+
+const NO_CATALOG_MAPPING = "catalog: no relay leg mapping (`relay.legs`) — the leg tiers have one source and it is missing";
+
+/**
+ * Each leg kind's tier, read from the catalog's `relay.legs` → step →
+ * `budget_tier` rows. `null` when the catalog maps no leg; a mapped leg with no
+ * step or no tier is a refusal, never a silent cheap default.
+ *
+ * @param {object} catalog the parsed `catalog.json`
+ * @returns {Record<string, "cheap" | "strong"> | null}
+ * @throws {PassesError} on a leg with no step, or a step with no tier
+ */
+export function legTiersOf(catalog) {
+  const legs = catalog?.relay?.legs;
+  if (legs === undefined || legs === null) return null;
+  const tiers = {};
+  for (const kind of RELAY_LEG_KINDS) {
+    const step = legs[kind]?.step;
+    if (typeof step !== "string") throw new PassesError(`catalog: relay leg ${kind} names no step`);
+    const tier = catalog?.catalog?.[step]?.budget_tier;
+    if (tier !== "cheap" && tier !== "strong") {
+      throw new PassesError(`catalog: step ${step} has no budget_tier (expected cheap or strong)`);
+    }
+    tiers[kind] = tier;
+  }
+  return tiers;
+}
+
+/**
+ * Which leg the baton has pending: the coherence review once the phase cursor
+ * reads `done`, an execution leg while it names a phase, and nothing at all when
+ * the relay is complete, help-blocked or the cursor is unreadable.
+ *
+ * @param {{ state?: string | null, phase?: string | null }} baton the fields
+ *   `batonOf` read
+ * @returns {"execute" | "coherence-review" | null}
+ */
+export function legKindOf(baton) {
+  const state = baton?.state ?? null;
+  const phase = baton?.phase ?? null;
+  if (state === null || !PENDING_LEG_STATES.includes(state)) return null;
+  if (phase === null) return null;
+  return phase === "done" ? "coherence-review" : "execute";
+}
+
+/**
+ * One leg kind's concrete dispatch reference. The tier names its route; the
+ * route's model **is** the leg's reference, its thinking level the flag the
+ * dispatch sets, and `source` the route it resolved from (issue #798).
+ *
+ * @param {{ catalog: object, kind: string, globalText?: string | null, projectText?: string | null }} input
+ * @returns {{ kind: string, tier: string, model: string, thinking: string, source: string }}
+ * @throws {PassesError} when the catalog maps no leg, or the tier's route holds
+ *   no reference to dispatch with
+ */
+export function legReferenceOf({ catalog, kind, globalText = null, projectText = null }) {
+  if (!RELAY_LEG_KINDS.includes(kind)) {
+    throw new PassesError(`leg kind must be one of ${RELAY_LEG_KINDS.join(", ")}, got ${JSON.stringify(kind)}`);
+  }
+  const tiers = legTiersOf(catalog);
+  if (tiers === null) throw new PassesError(NO_CATALOG_MAPPING);
+  const tier = tiers[kind];
+  return { kind, tier, ...resolveTierReference({ tier, globalText, projectText }) };
+}
+
+/**
+ * The pending leg's reference — the question `relay check`, the host seam and
+ * the router all ask. `null` when no leg is pending (the baton is complete,
+ * blocked, in an unreadable state, or its cursor is missing).
+ *
+ * @param {{ baton: { state?: string | null, phase?: string | null }, catalog: object, globalText?: string | null, projectText?: string | null }} input
+ * @returns {{ kind: string, tier: string, model: string, thinking: string, source: string } | null}
+ * @throws {PassesError} when a leg is pending and its route yields no reference
+ */
+export function pendingLegReference({ baton, catalog, globalText = null, projectText = null }) {
+  const kind = legKindOf(baton);
+  if (kind === null) return null;
+  return legReferenceOf({ catalog, kind, globalText, projectText });
+}
+
+/** One reference as the block's fixed shape: `tier · model · thinking · source`. */
+export function referenceCells(reference) {
+  return `tier ${reference.tier} · model ${reference.model} · thinking ${reference.thinking} · source ${reference.source}`;
+}
