@@ -556,10 +556,10 @@
       "referenceEstimateMax": 2364,
       "referenceLinesMax": 218,
       "mainSources": {
-        "issue #871 (first declaration)": "the skill's first ceiling: SKILL.md measures 2785 est / 206 lines and the description 103 est at the cut, so the ceilings are set to the checker's own arithmetic, ceil(measured x 1.10) = 3064 / 227 / 114. Growth source = issue #871's catalogue index, the typing ladder and the integration plan; no earlier ceiling existed because the skill is new."
+        "issue #871 (first declaration)": "the skill's first ceiling: SKILL.md measures 2785 est / 206 lines and the description 103 est at the cut, so each ceiling is the checker's own arithmetic over its measurement: ceil(2785 x 1.10) = 3064, ceil(206 x 1.10) = 227 and ceil(103 x 1.10) = 114. Growth source = issue #871's catalogue index, the typing ladder and the integration plan; no earlier ceiling existed because the skill is new."
       },
       "referenceSources": {
-        "issue #871 (first declaration)": "the largest of the three references at the cut is ANTI_PATTERNS.md (2149 est / 198 lines, carrying the rule table, the compile-time rules and the three migrations); TYPE_LEVEL.md measures 1252 est / 122 lines and MODERN_TS.md 1105 est / 103 lines. The ceilings are the checker's arithmetic over the largest, ceil(2149 x 1.10) = 2364 and ceil(198 x 1.10) = 218, because the manifest holds one reference ceiling per skill."
+        "issue #871 (first declaration)": "the largest of the three references at the cut is ANTI_PATTERNS.md (2149 est / 198 lines, carrying the rule table, the compile-time rules and the three migrations); TYPE_LEVEL.md measures 1252 est / 122 lines and MODERN_TS.md 1105 est / 103 lines. The ceilings are the checker's arithmetic over the largest: ceil(2149 x 1.10) = 2364 and ceil(198 x 1.10) = 218, because the manifest holds one reference ceiling per skill."
       }
     }
   },
