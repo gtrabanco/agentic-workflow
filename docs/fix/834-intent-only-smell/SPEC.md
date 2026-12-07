@@ -188,11 +188,20 @@ hard findings empty).
 > back (the owner's `go`); no relay packet exists, so the seam verdict notes
 > the ask and the branch carries the work.
 
-Steps: plan, implement, tests, evidence, review, docs · Tiers: plan cheap,
-implement cheap, tests strong, evidence strong, review strong, docs cheap ·
-Skipped: research (trivial scope), design (trivial scope), release (not a
-feature) · Budget: strong.
+```text
+unit-route@1
+command: runner unit-route --triage 834-intent-only-smell
+unit: 834-intent-only-smell (fix)
+Steps: plan, implement, tests, evidence, review, docs
+Tiers: plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: research: trivial scope, design: trivial scope, release: not a feature
+Budget: strong
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/834-intent-only-smell
+relay-seam: ask (relay.seam; absent = ask) — resolved inline by the owner's go
+```
 
+relay-next: none — the phases are complete on this branch; the coherence
+review remains the unit's closing evidence carrier (step `review`).
 ## Progress log
 
 - `E1` — red observed at `a846b429f`: crate suite 10 pass / 4 fail, scripts
