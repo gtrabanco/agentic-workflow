@@ -20,7 +20,8 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { DEPS, GATE_RESULT_SCHEMA, OUTPUT_TAIL_BYTES, PRE_PUSH_BUDGET_SECONDS, STEPS, gateResultDocument, hookBody, parseImpactVerdict, peerFloor, piCompatInstalls, scheduleSteps, stepEnv, workspacePackageDirs } from "./local-gate.mjs";
+import { DEPS, GATE_RESULT_SCHEMA, OUTPUT_TAIL_BYTES, PRE_PUSH_BUDGET_SECONDS, STEPS, composeRunnerSteps, gateResultDocument, hookBody, parseImpactVerdict, peerFloor, piCompatInstalls, prepareRunnerSteps, scheduleSteps, stepEnv, workspacePackageDirs } from "./local-gate.mjs";
+import { RUNNER_COMMANDS } from "../packages/agentic-workflow/src/runner/cli.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const GATE = path.join(ROOT, "scripts", "local-gate.mjs");
@@ -194,26 +195,65 @@ test("every former remote check survives as a step, and the ids are unique", () 
 });
 
 test("the unit-lineage step judges the branch's unit at the plan stage, offline and outside the test gate", () => {
-  const step = STEPS.find((candidate) => candidate.id === "unit-lineage");
+  const [step] = composeRunnerSteps(STEPS.filter((candidate) => candidate.id === "unit-lineage"));
   assert.ok(step, "the push-time lineage step exists (issue #842 AC4)");
-  assert.deepEqual(step.argv.slice(1), ["scripts/unit-lineage.mjs", "--branch", "--stage", "plan"],
-    "the step resolves the branch's unit and judges the plan stage, never the close stage");
+  assert.deepEqual(step.argv.slice(1), ["packages/agentic-workflow/bin/agentic-workflow.mjs", "unit-lineage", "--branch", "--stage", "plan"],
+    "the step resolves the branch's unit and judges the plan stage through the runner, never the close stage");
+  assert.equal(step.resolved.source, "installed", "the checkout's own crate answers: the step is offline and judges the working copy");
   assert.equal(step.tests, false, "a prose-only push is exactly the push that moves a ledger, so the step is not test-gated");
   assert.ok(!step.network, "it reads the checkout and spawns the crate's own router, nothing else");
   assert.deepEqual(DEPS["unit-lineage"], ["workspace-install", "schema-build"],
     "it waits for the schema dist the crate's router imports");
 });
 
+test("every product step composes through the crate's runner, and its command is a table entry", () => {
+  // Issue #858: the gate cites the runner, never a shim. The composition is the
+  // resolver's (AGENTIC_WORKFLOW_RUNNER first, then the checkout's own bin), so a
+  // hard-coded launcher cannot come back one step at a time.
+  const composed = STEPS.filter((step) => step.runner !== undefined);
+  assert.ok(composed.length >= 3, `the product steps are declared as runner steps (found ${composed.length})`);
+  const resolved = composeRunnerSteps(composed);
+  for (const step of resolved) {
+    assert.ok(step.runner.command in RUNNER_COMMANDS, `${step.id} calls \`${step.runner.command}\`, which the runner table carries`);
+    assert.deepEqual(step.argv.slice(1).slice(0, 2), ["packages/agentic-workflow/bin/agentic-workflow.mjs", step.runner.command]);
+    assert.equal(step.resolved.source, "installed", `${step.id} resolves the checkout's own crate`);
+    assert.ok(!step.argv.some((token) => /^scripts\/[a-z0-9-]+\.mjs$/u.test(token)), `${step.id} cites no shim path`);
+  }
+});
+
+test("a runner step that cannot compose refuses the run, naming the resolver's attempts", () => {
+  // Fail loudly at the pin boundary (issue #858 S7): a step that cannot be
+  // composed must never be skipped silently — a skipped step is a green gate
+  // that checked nothing.
+  const [step] = STEPS.filter((candidate) => candidate.id === "unit-lineage");
+  assert.throws(
+    () => composeRunnerSteps([step], { env: { PATH: path.join(os.tmpdir(), "no-such-path-anywhere") }, installed: null, probe: { has: () => false, version: () => null } }),
+    /no runner resolved/u,
+    "an environment with no candidate and no installed bin refuses",
+  );
+  const preview = prepareRunnerSteps([step], { env: {}, installed: null, probe: { has: () => false, version: () => null } });
+  assert.equal(preview.steps[0].argv, undefined, "a preview never invents an argv");
+  assert.match(preview.unresolved[0].reason, /no runner resolved/u, "the preview names why");
+  assert.equal(preview.unresolved[0].id, "unit-lineage", "the preview names the step");
+});
+
+test("the AGENTIC_WORKFLOW_RUNNER override wins over the checkout's bin", () => {
+  const [step] = STEPS.filter((candidate) => candidate.id === "unit-lineage");
+  const [composed] = composeRunnerSteps([step], { env: { AGENTIC_WORKFLOW_RUNNER: "bun /tmp/canary/bin/agentic-workflow.mjs" } });
+  assert.equal(composed.resolved.source, "AGENTIC_WORKFLOW_RUNNER");
+  assert.deepEqual(composed.argv.slice(0, 2), ["bun", "/tmp/canary/bin/agentic-workflow.mjs"], "the documented override is honoured, tokenised");
+});
+
 test("every step names its former job, so a reader can trace it back", () => {
   for (const step of STEPS) {
     assert.ok(step.title?.length > 0, `${step.id} carries a title`);
     assert.ok(step.mirrors?.length > 0, `${step.id} names the workflow job it replaced`);
-    assert.ok(step.run || Array.isArray(step.argv), `${step.id} is runnable`);
+    assert.ok(step.run || Array.isArray(step.argv) || step.runner !== undefined, `${step.id} is runnable`);
   }
 });
 
 test("every command step points at a file or script this repository carries", () => {
-  for (const step of STEPS) {
+  for (const step of composeRunnerSteps(STEPS)) {
     if (!step.argv) continue;
     const cwd = path.join(ROOT, step.cwd ?? ".");
     assert.ok(fs.existsSync(cwd), `${step.id}'s working directory exists`);
@@ -792,12 +832,14 @@ test("parseImpactVerdict reads the fixed TEST IMPACT block and nothing else", ()
   assert.equal(parseImpactVerdict("TEST IMPACT —\nverdict:\n"), null, "an empty value is not a verdict");
 });
 
-/** A fixture checkout whose optional stub test-impact answers with a scripted verdict. */
+/** A fixture checkout whose optional stub entry answers with a scripted verdict.
+ *  The stub stands where the crate's entry lives, because that is what the gate
+ *  composes now (issue #858): a shim path would prove nothing. */
 function impactSandbox(stubBody) {
   const dir = sandbox();
   if (stubBody !== null) {
-    fs.mkdirSync(path.join(dir, "scripts"), { recursive: true });
-    fs.writeFileSync(path.join(dir, "scripts", "test-impact.mjs"), stubBody);
+    fs.mkdirSync(path.join(dir, "packages", "agentic-workflow", "bin"), { recursive: true });
+    fs.writeFileSync(path.join(dir, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs"), stubBody);
   }
   return dir;
 }
@@ -870,7 +912,7 @@ test("a refusing test-impact (non-zero exit) degrades to the full gate — never
   }
 });
 
-test("a checkout with no test-impact script at all degrades to the full gate", () => {
+test("a checkout with no crate entry at all degrades to the full gate", () => {
   const dir = impactSandbox(null);
   try {
     const result = gate(["--repo", dir, "--push-base", "HEAD", "--dry-run", "--skip-network"]);
