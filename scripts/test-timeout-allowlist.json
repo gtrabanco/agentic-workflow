@@ -90,5 +90,12 @@
     "suiteTimeoutMs": 240000,
     "reason": "the suite walks git history through the lane-era carriers (fixtures forge-git chronology per case, same spawn-per-case family as promise-coherence's sweeps), so the root pool's accumulated spawn cost on the loaded box inflated past the shared 120s suite bound; the per-test wall sits inside the declared 90s and 42/42 assume-vs pass standalone — the declared suite bound carries the pool, the doc.structure/phase-lint precedent",
     "measured": "41.1s standalone green (42/42) on 2026-12-07, load 13-19 ambient from concurrent agent sessions; SUITE TIMEOUT at exactly 120.3s in the 4-worker pre-push pool of the same day (killed mid-save with every assertion ahead untried), zero assertion failures inside"
+  },
+  {
+    "path": "scripts/ledger-provenance.test.mjs",
+    "timeoutMs": 30000,
+    "suiteTimeoutMs": 240000,
+    "reason": "the suite drives the shipped ceremony CLI end to end over a scratch unit corpus (spawn-per-case, the ceremony-findings-ledger family) — under the 4-worker pre-push pool with concurrent agent sessions on the box the accumulated per-case spawn inflates past the shared 120s wall; the per-test boundary is set at the family standard",
+    "measured": "33.2s standalone green (27/27) on 2026-12-07, load 9.8-13.2 ambient; SUITE TIMEOUT at exactly 120.5s in the 4-worker pre-push pool of the same day (bound shared 120s), zero assertion failures inside — the row joins the declared suite-bound pattern"
   }
 ]
