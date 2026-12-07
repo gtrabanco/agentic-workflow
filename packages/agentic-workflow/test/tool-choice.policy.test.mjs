@@ -116,7 +116,6 @@ test("F8 — every sanctioned node form passes untouched", () => {
   none("node --test --test-timeout=10000 test/*.test.mjs");
   none("node scripts/run-root-suite.mjs");
   none("node scripts/run-root-suite.mjs --jobs 1");
-  none("node scripts/setup-env.mjs --check");
   none("node scripts/update-tools.mjs");
   none("node --version");
   none("node -v");
@@ -170,11 +169,19 @@ test("F13 — an empty or malformed command never throws and never accuses", () 
   }
 });
 
-test("F14 — the allowlist is one declaration, and the bootstrap pair is inside it", () => {
-  assert.deepEqual([...BOOTSTRAP_SCRIPTS.keys()].sort(), ["scripts/setup-env.mjs", "scripts/update-tools.mjs"]);
+test("F14 — the allowlist is one declaration, and the bootstrap set is inside it", () => {
+  // Issue #858 retired `scripts/setup-env.mjs`: the provisioner is the runner's
+  // `setup-env` command, and the launch that must precede bun cites the launcher
+  // at the pin, so no `node scripts/…` form is owed or sanctioned.
+  assert.deepEqual([...BOOTSTRAP_SCRIPTS.keys()].sort(), ["scripts/update-tools.mjs"]);
   for (const script of BOOTSTRAP_SCRIPTS.keys()) {
     assert.ok(NODE_SANCTIONED_SCRIPTS.includes(script), `${script} is a sanctioned form`);
   }
+  assert.deepEqual(
+    NODE_SANCTIONED_SCRIPTS.filter((script) => !BOOTSTRAP_SCRIPTS.has(script)),
+    ["scripts/run-root-suite.mjs"],
+    "the only sanctioned form outside the bootstrap set is the root suite's node leg",
+  );
   assert.ok(Object.isFrozen(NODE_SANCTIONED_SCRIPTS), "the published list is frozen");
   for (const reason of BOOTSTRAP_SCRIPTS.values()) assert.match(reason, /#\d{3}/, "each bootstrap row cites its issue");
 });

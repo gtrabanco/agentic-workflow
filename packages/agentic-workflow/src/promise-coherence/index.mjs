@@ -183,28 +183,27 @@ const READERS = new Set(["grep", "rg", "wc", "ls", "cat", "head", "tail", "test"
  * else — a suite runner, a package runner, `gh`, a script that writes — stays a
  * disclosed skip, refused by name. Unit 77's boundary stands: this pass never
  * runs the suite.
+ *
+ * The product commands among them are cited in the shipped `runner <command>`
+ * form (issue #553) and listed in `REPORT_COMMANDS` below; what stays in the
+ * `scripts/` allowlist is this repository's own project tooling, because the
+ * product forwarders those rows used to name are retired (issue #858).
  */
 const REPORT_VALIDATORS = new Set([
-  "scripts/check-skill-context.mjs",
-  "scripts/roadmap-settle.mjs",
   "scripts/vocabulary-probe.mjs",
   "scripts/structural-sibling-pins.mjs",
-  // #294: the packet checker's five modes are read-only verdicts over the unit
-  // and its packet — no shell, no forge, no writes — so an obligation row that
-  // names one is re-run instead of skipped.
-  "scripts/relay-packet.mjs",
 ]);
 const VALIDATOR_SCRIPT = /^scripts\/[A-Za-z0-9._/-]+\.mjs$/;
 /**
  * The same allowlist in the shipped citation form (issue #553): a migrated
  * command is the one a unit states now, so `runner <command>` is re-run exactly
- * like the `scripts/` path it replaced. A name outside this set stays a skip.
+ * like the `scripts/` path it replaced. A name outside this set stays a skip —
+ * including this gate's own command, which is why it is absent: a claim that
+ * ran `runner promise-coherence` would re-enter the pass that runs the claim.
  */
 const REPORT_COMMANDS = new Set(["skill-context", "roadmap-settle", "relay"]);
 /** Never a test file: executing the suite from inside the suite recurses. */
 const SUITE_SCRIPT = /\.test\.mjs$/;
-/** The gate's own file — a claim that runs it would run this claim again. */
-const SELF = "scripts/promise-coherence.mjs";
 /**
  * Shell composition that turns a reader into something else — the raw
  * pre-check, conservative even inside quoted spans (the historical skip
@@ -460,9 +459,6 @@ function runnerCommand(command) {
   }
   if (!(tokens[0] === "node" || tokens[0] === "bun")) return null;
   const target = tokens[1] ?? "";
-  if (target === SELF) {
-    return { argv: null, why: "this gate itself — the claim would re-enter the pass that runs it" };
-  }
   // The allowlist is the criterion enforced: a report validator, not any
   // committed file a document happens to name.
   if (!VALIDATOR_SCRIPT.test(target) || SUITE_SCRIPT.test(target) || !REPORT_VALIDATORS.has(target)) {

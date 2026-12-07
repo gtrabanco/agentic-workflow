@@ -57,7 +57,7 @@ import {
   audit,
   render,
 } from "./gate-producer-drift.mjs";
-import { GATE_DEFAULT_SCRIPT, GATE_RESULT_SCHEMA } from "./gate-receipt.mjs";
+import { GATE_DEFAULT_SCRIPT, GATE_RESULT_SCHEMA } from "../packages/agentic-workflow/src/gate-receipt/index.mjs";
 import { GATE_RESULT_SCHEMA as GATE_HANDSHAKE } from "./local-gate.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");

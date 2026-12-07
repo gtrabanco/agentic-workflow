@@ -50,8 +50,8 @@ export const TELEMETRY_CLASS = "telemetry";
  * one map so the destination list is never restated here (issue #630). */
 export const TELEMETRY_ATTRIBUTE_LINES = Object.freeze(attributeLines([TELEMETRY_CLASS]));
 
-/** The root entry a replicated workflow carries, relative to the project. */
-export const ROOT_DRIVER_ENTRY = "scripts/shared-doc-merge.mjs";
+/** The crate's merge-driver entry, relative to the package root. */
+export const CRATE_DRIVER_ENTRY = "bin/shared-merge.mjs";
 
 const USAGE = [
   "usage: agentic-workflow telemetry merge-install [--repo <dir>]",
@@ -68,16 +68,16 @@ const USAGE = [
 class MergeInstallRefusal extends Error {}
 
 /**
- * The driver entry this checkout must arm: the project's own script when the
- * workflow was replicated, else the crate's bin. Answers `{ path, relative,
- * present }` — `path` is absolute, `relative` is what the armed command shows,
- * and `present` is the only field the installer trusts.
+ * The driver entry this checkout must arm: the crate's own bin. A project used
+ * to be able to carry `scripts/shared-doc-merge.mjs` of its own and win, but
+ * that forwarder class is retired (issue #858) — the package's entry is the one
+ * runnable file every tree has, and git executes a file, never a subcommand.
+ * Answers `{ path, relative, present }` — `path` is absolute, `relative` is what
+ * the armed command shows, and `present` is the only field the installer trusts.
  */
 export function resolveDriverEntry(root, { site = import.meta.url } = {}) {
-  const rootScript = path.join(root, ROOT_DRIVER_ENTRY);
-  if (fs.existsSync(rootScript)) return { path: rootScript, relative: ROOT_DRIVER_ENTRY, present: true };
   // `src/telemetry/merge-install.mjs` → the package root, then its bin.
-  const crateBin = path.resolve(path.dirname(fileURLToPath(site)), "../../bin/shared-merge.mjs");
+  const crateBin = path.resolve(path.dirname(fileURLToPath(site)), "../../", CRATE_DRIVER_ENTRY);
   const exists = fs.existsSync(crateBin);
   const relative = path.relative(root, crateBin);
   return {

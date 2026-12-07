@@ -17,6 +17,7 @@
 
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { BASE_CONFIG_SECTIONS, configFileCandidates, effectiveSections } from "@gtrabanco/agentic-workflow-schema";
 
@@ -59,19 +60,25 @@ function companionPin(ops, dir) {
   return null;
 }
 
-/** The installers a project may ship for its own declared merge drivers. */
+/** The crate's own entry — the installer every checkout has, since the
+ *  `scripts/` forwarders are retired (issue #858): git executes a file, and a
+ *  driver is armed by a file, never by a subcommand of one. */
+export const MERGE_INSTALLER_BIN = fileURLToPath(new URL("../../bin/agentic-workflow.mjs", import.meta.url));
+
+/** The installers for the declared merge drivers: the crate's entry, one command
+ *  per driver family it can arm. */
 function mergeInstaller(ops, drivers) {
   const groups = [];
-  if (drivers.some((driver) => driver.startsWith("agentic-shared-"))) groups.push(["scripts/shared-doc-merge.mjs", "--install", "the shared-document drivers"]);
-  if (drivers.includes("docs-generated")) groups.push(["scripts/docs-generated-merge.mjs", "--install", "the generated-projection driver"]);
-  for (const [script, flag, label] of groups) {
-    if (ops.exists(at(ops, script))) {
+  if (drivers.some((driver) => driver.startsWith("agentic-shared-"))) groups.push(["shared-merge", "the shared-document drivers"]);
+  if (drivers.includes("docs-generated")) groups.push(["docs-generated-merge", "the generated-projection driver"]);
+  for (const [command, label] of groups) {
+    if (ops.exists(MERGE_INSTALLER_BIN)) {
       return {
         id: "merge-drivers",
         program: ops.runtime ?? process.execPath,
-        args: [at(ops, script), flag],
+        args: [MERGE_INSTALLER_BIN, command, "--install"],
         cwd: ops.root,
-        display: `${script} ${flag}`,
+        display: `runner ${command} --install`,
         label,
       };
     }
