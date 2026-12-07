@@ -142,3 +142,25 @@ export function p24read(raw: unknown): { readonly contract: string } {
   const candidate = raw as { readonly contract?: unknown };
   return { contract: typeof candidate.contract === "string" ? candidate.contract : "unreadable" };
 }
+
+// ── The before halves of the documented pairs (AC9), and the PE-004/PE-005 pins ──
+// The equality pin: both directions must hold, so a semantics change on either
+// side of the satisfies pair reds the suite instead of drifting under prose.
+type Eq<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
+export const p14widen: Eq<typeof p14routes.users, string> = true;
+export const p15literal: Eq<typeof p15routes.users, "/api/users"> = true;
+
+// M2 before — an assertion stops the check and `as any` escapes it entirely.
+declare function m2load(): unknown;
+declare const m2value: unknown;
+const m2config = m2load() as { readonly contract: string };
+export const m2id: string = (m2value as any).contract;
+export const m2contract: string = m2config.contract;
+
+// P14 before — the annotation erases the key set: `unknownKey` is legal on it.
+const p14before: Record<string, string> = { users: "/api/users", posts: "/api/posts" };
+export const p14beforeKeys: string = p14before.unknownKey;
+
+// P15 before — bare `satisfies` widens the property to `string` (PE-004).
+const p15before = { users: "/api/users" } satisfies Record<string, string>;
+export const p15beforeWidened: Eq<typeof p15before.users, string> = true;
