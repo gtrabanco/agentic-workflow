@@ -89,6 +89,15 @@ in the body.
 > - No behavior change of any gate: machine receipts, exit codes and step ids must survive the PR byte-identically (outputs identical pre/post, modulo the citation itself).
 > - No runtime-detection elimination (`runtimeBin`, `installedCandidate`, `runnerLaunch`) — that surface is #802's phase list, entirely out of this unit's scope.
 > - No new gate vocabulary, no new gate, unless the re-pin leaves a drift the existing gates cannot see — and in that case the reason ships in the unit's decisions.
+>
+> Amendment (2026-12-07, correction batch on the external verify): the first bullet's
+> literal "no project-domain script … is touched" cannot hold in the superseding
+> change — the deletion itself forced import/usage-string re-points in
+> `scripts/update-tools.mjs`, `scripts/update-dev-tools.mjs`,
+> `scripts/product-audit-journal-fixture.mjs`, `scripts/invocation-drift.mjs` and two
+> `scripts/fixtures/promise-coherence/*.md` fixtures, none of which changes behaviour
+> beyond naming the surviving module. The touched set is declared in AC9 and
+> `## Non-goals` (D7).
 
 **S10 — The issue's acceptance criteria.**
 > 1. The gate runs green with every product-shaped step citing the runner form; each step's receipt names the resolved candidate set, not a shim path.
@@ -110,9 +119,11 @@ in the body.
    `## Commands` row, and each gate-passed flag (`--check`, `--branch --stage plan`, `--base`)
    is accepted by the bin — proved by `bun test scripts/cli-coverage.test.mjs` exiting 0 (S7, S8, S10.1).
 4. Each retired command's no-argument behaviour through the crate entry is byte-identical to the
-   deleted shim's, measured as a differential over the base commit in a scratch tree; the one
-   declared delta is `relay`, whose refusal head is the published `RELAY REFUSAL —` contract the
-   shim's own second implementation had drifted from (S3, S8, S10.5).
+   deleted shim's, measured as a differential over the base commit in a scratch tree with every
+   difference declared (`## Log` E17: 22 byte-identical, 24 equivalent after normalising the root,
+   a temp path and the live claim markers, 13 declared deltas with their causes); the one
+   refusal-contract delta is `relay`, whose head is the published `RELAY REFUSAL —` the shim's own
+   second implementation had drifted from (S3, S8, S10.5).
 5. The 36 sibling suites judge the crate entry: `bun scripts/run-root-suite.mjs` and
    `node scripts/run-root-suite.mjs` exit 0 at the head (S4, S10.3).
 6. `bun test scripts/test-obligation-tags.test.mjs` exits 0 — every re-pointed suite's
@@ -121,14 +132,20 @@ in the body.
 7. No live instruction surface cites a deleted shim: `rg -n 'scripts/(<the 38 stems>)\.mjs'
    AGENTS.md README.md docs/workflow docs/CAPABILITIES.md template skills packages/*/README.md`
    answers 0 lines, with the records (`docs/workflow/MIGRATION.md`, `docs/LOGS.md`, the
-   historical `sources` notes that record a past measurement, and unit docs of closed units)
-   declared and excluded by name (S5, S10.2, S10.4).
+   historical `sources` notes that record a past measurement,
+   `docs/workflow/REPOSITORY_STATE.md`'s frozen evidence cells F003/F010/AD-008, and unit docs of
+   closed units) declared and excluded by name (S5, S10.2, S10.4).
 8. `AGENTS.md` carries the frontier row verbatim in `## Working rules`, and the
    `blockLines`-pinned `inviolable-rules@1` block still parses
    (`bun scripts/inviolable-rules.mjs` exits 0) (S6, S10.4).
-9. `git diff` touches no project-domain script beyond `local-gate.mjs`, changes nothing under
-   `packages/pi-agentic-workflow/src/runtime.ts` or `runner-bin.ts`, and adds no gate: the
-   `local-gate --list` step ids are unchanged (S9, S10.5).
+9. `git diff` touches no project-domain script beyond `local-gate.mjs` (product step argv), the two
+   project tools that spawned a shim (`unit-cycle.mjs`, `gate-producer-drift.mjs`), the four forced
+   re-points the deletion itself requires (`update-tools.mjs`, `update-dev-tools.mjs`,
+   `product-audit-journal-fixture.mjs`, `invocation-drift.mjs` — their imports, usage strings or
+   allowlist comments name files or rows this change deletes) and two
+   `scripts/fixtures/promise-coherence/*.md` fixture re-points; it changes nothing
+   under `packages/pi-agentic-workflow/src/runtime.ts` or `runner-bin.ts`, and adds no gate: the
+   `local-gate --list` step ids are unchanged (S9, S10.5; the forced set is D7).
 10. An armed checkout's drivers name files that exist: `git config merge.docs-generated.driver`
     and `merge.agentic-shared-*.driver` all cite `packages/agentic-workflow/bin/*`, and
     `bun packages/agentic-workflow/bin/agentic-workflow.mjs shared-merge --install` is
@@ -162,8 +179,12 @@ in the body.
   instead of from the markers, and pins the marker class as extinct.
 - **The prose.** `AGENTS.md` gains the frontier row and loses its product `scripts/` citations;
   `docs/workflow/SETUP.md`, `RUNNER.md`, `FEATURE_MAP.md`, `CLI.md`, the crate and pi READMEs and
-  `.gitattributes`' arming comments re-pin; `docs/workflow/MIGRATION.md`, `docs/LOGS.md` and the
-  closed unit docs are records and stay untouched.
+  `.gitattributes`' arming comments re-pin. The excluded records and judged-data citations, named
+  here for the Retirements receipt's `rg` count: `docs/workflow/MIGRATION.md`, `docs/LOGS.md`, the
+  budgets manifest's historical `sources` notes, `docs/workflow/REPOSITORY_STATE.md`'s frozen
+  evidence cells F003/F010/AD-008 (the snapshot's own contract keeps them), `scripts/fixtures/**`
+  and the suites' judged-path strings (test data, never instructions), the surviving
+  `bin/<stem>.mjs` crate entries (files that exist), and closed unit docs — none re-pinned.
 - **Live local state.** This checkout's `.git/config` is armed with the two deleted driver
   entries. Re-arming it is part of landing the change, not a side effect: the drivers name files
   that exist again (AC10).
@@ -205,8 +226,8 @@ in the body.
 
 One row per deleted surface. The `rg` receipt in the last column is the
 `rg -c '<stem>\.mjs' scripts AGENTS.md docs/workflow skills template packages/*/README.md`
-count after the sweep (0 = no live instruction cites it; records are excluded by
-name in `## Impact`). Every row's ground is `dead-surface` — the marker class
+count after the sweep (0 = no live instruction cites it; every excluded record and
+judged-data citation is named in `## Impact`). Every row's ground is `dead-surface` — the marker class
 itself is what the unit deletes, and the command each file forwarded to is
 reachable through the crate entry (`RUNNER_COMMANDS`, `RUNNER.md`, crate README).
 
@@ -274,9 +295,13 @@ this table):
 
 ## Non-goals
 
-- No project-domain script is touched beyond `local-gate.mjs` (product step argv) and the two
-  project tools that spawned a shim (`unit-cycle.mjs`, `gate-producer-drift.mjs`). `red-first`,
-  `worktree-guard`, `run-root-suite`, the release pipeline and the fixtures stay as they are.
+- No project-domain script is touched beyond `local-gate.mjs` (product step argv), the two
+  project tools that spawned a shim (`unit-cycle.mjs`, `gate-producer-drift.mjs`), the four forced
+  re-points the deletion requires (`update-tools.mjs`, `update-dev-tools.mjs`,
+  `product-audit-journal-fixture.mjs`, `invocation-drift.mjs`) and two
+  `scripts/fixtures/promise-coherence/*.md` fixture
+  re-points. `red-first`, `worktree-guard`, `run-root-suite`, the release pipeline and every other
+  fixture stay as they are (D7).
 - No gate behaviour changes: step ids, exit codes, machine receipts and the offline/test
   classification are untouched; only the locus of three step argvs moves.
 - Runtime detection is untouched: `packages/pi-agentic-workflow/src/runtime.ts` and
@@ -421,13 +446,13 @@ re-pins the block if the change escalates it (recorded in `## Log`).
   same commit that supersedes them. (validator: `rg -c '^// cli-command: ' scripts/*.mjs`
   matches 0 and `git ls-files scripts` carries none of the 38)
   (Implements: S2, S4, S10)
-  - Relevant files: the 38 `scripts/<stem>.mjs` files named in `## Retirements`
+  - Relevant files: scripts/*.mjs
 - P5 — Re-point the 36 sibling suites (spawn the crate entry with `cwd` = the checkout,
   import the crate module, `protects=` on the crate module) and retire the three
   shim-shaped `cli-coverage` cases with their subject.
   (validator: `bun scripts/run-root-suite.mjs` exits 0)
   (Implements: S4, S10)
-  - Relevant files: the 36 `scripts/<stem>.test.mjs` files, scripts/cli-coverage.test.mjs
+  - Relevant files: scripts/*.test.mjs
 - P6 — Re-point the pi package's three consumers (audit-pr-gate spawn, writer script,
   the two receipt repair hints).
   (validator: `bun test packages/pi-agentic-workflow/test/` exits 0)
@@ -445,16 +470,36 @@ re-pins the block if the change escalates it (recorded in `## Log`).
   - Relevant files: AGENTS.md, docs/workflow/SETUP.md,
     skills/runner-contract/references/RUNNER.md, docs/workflow/FEATURE_MAP.md,
     docs/workflow/CLI.md, packages/agentic-workflow/README.md,
-    packages/pi-agentic-workflow/README.md, .gitattributes, scripts/test-route-map.json
+    packages/pi-agentic-workflow/README.md, ./.gitattributes, scripts/test-route-map.json
 - P8 — Re-arm this checkout's merge drivers to the package entries and verify the
   install is idempotent. (validator: `git config --get merge.docs-generated.driver`
-  names an existing file and `runner shared-merge --install` reports `unchanged`)
+  names an existing file and `runner shared-merge --install` reports `unchanged`,
+  both exit 0)
   (Implements: S2, S5)
 - P9 — Verify the whole unit: the differential over the base commit, the root suite
   under both runtimes, the crate and pi suites, `inviolable-rules`, and `local-gate
   --skip-network`. (validator: `bun scripts/local-gate.mjs --skip-network` exits 0
   and `node scripts/run-root-suite.mjs` exits 0)
   (Implements: S1, S8, S10)
+- P10 — Correction batch (external verify 2026-12-07, B1/B2/B4): pin the runner
+  citation form in coverage-gap's command heads with its RED-first case, and re-pin
+  the dead forwarder paths left in the touched scripts' comments and messages.
+  (validator: `bun test scripts/coverage-gap.test.mjs` exits 0 and
+  `rg -n '(scripts/)?(gate-receipt|setup-env)\.mjs' scripts/local-gate.mjs scripts/update-dev-tools.mjs scripts/invocation-drift.mjs`
+  matches 0)
+  (Implements: S1, S4)
+  - Relevant files: packages/agentic-workflow/src/coverage-gap/index.mjs,
+    scripts/coverage-gap.test.mjs, scripts/local-gate.mjs, scripts/update-dev-tools.mjs,
+    scripts/invocation-drift.mjs, scripts/differential-baseline.test.mjs
+- P11 — Correction batch, the docs half (B3/B5/B6/B8): restore CLI.md's absolute
+  migration rule, re-pin the state snapshot's freshness footer, amend the unit's
+  scope claims (AC4, AC7, AC9, Non-goals, the S9 note) and repair the task metadata
+  phase-lint refuses.
+  (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs phase-lint docs/fix/858-cli-shim-retirement/SPEC.md`
+  exits 0 with verdict PASS)
+  (Implements: S1, S5)
+  - Relevant files: docs/workflow/CLI.md, docs/workflow/REPOSITORY_STATE.md,
+    docs/fix/858-cli-shim-retirement/SPEC.md
 
 ### Planning evidence
 
@@ -561,6 +606,55 @@ relay-next: create .agentic-workflow/relays/858-cli-shim-retirement/ (charter �
 - **P4** — 2026-12-07 03:45, the crate's consumers re-pointed, the two allowlists shrunk together · `e7d27acc6`.
 - **P5** — 2026-12-07 04:30, 38 files deleted, 36 suites re-pointed, the root suite green · `419d58925`.
 - **P6** — 2026-12-07 04:50, the pi package's three consumers named the runner · `5eaf2cdfb`.
+- **L2** — 2026-12-07, the correction-batch request, verbatim:
+  ```
+  Apply to this repository: triage and fix those that deserve to fix but understand the context before fix and check you haven't broke another different thing, if you have done, start the loop again until you fixed full symbol/related stuff
+  ```
+- **D7** — 2026-12-07, the correction batch on the external verify (B6): `S9`'s literal
+  "no project-domain script … is touched" cannot hold in the superseding change — the
+  deletion forced import/usage-string/comment re-points in `update-tools.mjs`,
+  `update-dev-tools.mjs`, `product-audit-journal-fixture.mjs`, `invocation-drift.mjs`
+  and two `promise-coherence` fixtures, none of which changes behaviour beyond naming
+  the surviving module or row. AC9 and `## Non-goals` now declare that set; `S9` keeps
+  the issue's words with a dated amendment beneath them.
+- **E22** — 2026-12-07, the batch's RED/GREEN pair: `bun test scripts/coverage-gap.test.mjs` ·
+  RED observed at `836b447e4` (19 pass / 1 fail — the `by runner form` row unresolved), GREEN
+  at `802d2b28e` (20 pass / 0 fail); the live differential over base `4433b7fd6` after the fix:
+  only the `VERIFICATION_CRITERIA.md:30` wording echo of the declared re-pin remains, the `:28`
+  row is gone, `verdict | gaps 105` equals the base (O21).
+- **E23** — 2026-12-07, `rg -n '(scripts/)?(gate-receipt|setup-env)\.mjs' scripts/local-gate.mjs scripts/update-dev-tools.mjs scripts/invocation-drift.mjs` · 0 matches (O22).
+- **E24** — 2026-12-07, `rg -n 'scripts/repository-state\.mjs' docs/workflow/REPOSITORY_STATE.md` ·
+  0 matches; `runner repository-state docs/workflow/REPOSITORY_STATE.md` · `verdict: fresh` ·
+  exit 0; the F003/F010/AD-008 evidence cells stay frozen and are declared as records in AC7
+  and `## Impact` (D8) (O23).
+- **E25** — 2026-12-07, `rg -c 'unchanged but for the' docs/workflow/CLI.md` · 1; the
+  `*assertions*` narrowing · 0 matches — the migration rule is absolute again with one declared
+  exception (O24).
+- **E26** — 2026-12-07, the AC9 scope sweep · the first run caught this batch's own
+  `scripts/invocation-drift.mjs` edit undeclared (recorded, not hidden); declared in AC9,
+  `## Non-goals` and D7, re-run · 0 matches (O25).
+- **E27** — 2026-12-07, `bun packages/agentic-workflow/bin/agentic-workflow.mjs phase-lint docs/fix/858-cli-shim-retirement/SPEC.md` ·
+  `verdict PASS`, P1–P11 all 6/6, exit 0 — BLOCKED with four findings at the receipt's head
+  (O26).
+- **E28** — 2026-12-07, the batch's deterministic gates: `bun scripts/red-first.mjs` · PASS (the
+  case line lands in `836b447e4` before its implementation `802d2b28e`),
+  `bun scripts/run-root-suite.mjs` · 153 suites exit 0, `node scripts/run-root-suite.mjs` ·
+  153 suites exit 0, `runner test-obligation-tags` · 153 suites 0 findings PASS,
+  `bun scripts/inviolable-rules.mjs` · PASS 14 rows, `promise-coherence` · PASS 45 checked,
+  `unit-lineage --branch --stage plan` · LINEAGE OK with 26 obligations, `docs-generate --check` ·
+  PASS (O9, O15, O16, O17 currency at the batch head).
+- **E29** — 2026-12-07, `bun scripts/local-gate.mjs --skip-network` · `local-gate: PASS — 18
+  step(s) in 504s` — the O20 red in the external-verify receipt was environmental
+  (`.worktrees/feat-859-extensible-command-surface`, since pruned by its owner); the guard's
+  bytes are identical base/head (PE-021) (O20).
+- **G2** — 2026-12-07, the correction batch's commits: `ffbef559f` (the verify receipt),
+  `836b447e4` (the RED case), `802d2b28e` (the runner head), `bd237aabd` (the comment
+  re-pins), `54114c467` (the CLI rule and the state footer), and this documentation commit.
+- **D8** — 2026-12-07, `REPOSITORY_STATE.md` split (B3): the footer's freshness
+  command is a live reader instruction and re-pins to `runner repository-state`;
+  the F003/F010/AD-008 evidence cells record what ran at the freeze and stay
+  byte-frozen, declared as records in AC7's exclusion list and `## Impact` instead
+  of rewritten.
 
 ## Next
 
