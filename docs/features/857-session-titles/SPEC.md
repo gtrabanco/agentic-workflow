@@ -172,7 +172,7 @@ Computed, never chosen: `bun packages/agentic-workflow/bin/agentic-workflow.mjs 
 
 - `packages/pi-agentic-workflow/src/extension/session-titles.ts` was written by a concurrent session at 23:27 and displaced before it compiled. `does-not-affect` the unit: it used a `message` event Pi does not carry and `ctx.ui.setTitle`, and its draft was never committed.
 - Pi-web's `session-naming` package may also set a name from the first prompt; package load order is not promised (`PE-005`). `does-not-affect`: the extension never overwrites a name it did not set, and repairs the raw XML whoever wrote it.
-- **Six suite failures are red before this unit lands.** `bun run test` in `packages/pi-agentic-workflow` answers `1251 pass, 6 fail` at this head and the identical six at the base commit `f3de4dec2` in the main checkout: `#719 AC6: a query through the tool seam resolves the default provider (no degradation)` (`test/embed-profile-e2e.test.mjs`) and five `default-on`/`withhold`/`tuning` cases in `test/embed-profile-default-on.test.mjs`. `does-not-affect`: same names, same counts, both trees — the embedding preset is absent from this install, not broken by the session titles. The failure is reported, not excused.
+- **Six suite failures are environment-bound, not this unit's.** With this shell's exported `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` variables, `bun run test` in `packages/pi-agentic-workflow` answers `1251 pass, 6 fail` (`#719 AC6` in `test/embed-profile-e2e.test.mjs` plus five `default-on`/`withhold`/`tuning` cases in `test/embed-profile-default-on.test.mjs`), and the identical six fail at the base commit `f3de4dec2`. With those variables unset the same suite is `1258 pass, 0 fail` (the push gate's run at this head). `does-not-affect`: the red follows the exported configuration, not the session titles; it is reported either way, never excused.
 - **The docs-generate projection and the roadmap row are emitter output.** `docs/generated/units.md` and the `## Features` row for `857` were written by `bun scripts/docs-generate.mjs`; a later hand edit is the defect.
 
 
@@ -267,7 +267,7 @@ The owner's inline protocol supersedes the `design` and `review` catalog steps f
 - **E4** — 2026-12-06, `rg -c '^## Session titles' packages/pi-agentic-workflow/README.md` · exit 0 · `1` (O9).
 - **E5** — 2026-12-06, `rg -c 'registerSessionTitles\(pi\)' packages/pi-agentic-workflow/src/extension/index.ts` · exit 0 · `1` (O10).
 - **E6** — 2026-12-06, `bun test packages/pi-agentic-workflow/test/alias-coverage.test.mjs` · exit 0 · `16 pass, 0 fail` — the README's `## Commands` table is still exactly the catalogue plus the code doors after the new section landed.
-- **E7** — 2026-12-06, differential: `bun run test` in `packages/pi-agentic-workflow` · exit 1 · `1251 pass, 6 fail` at this head, and the same six cases fail at base `f3de4dec2` in the main checkout — no failure was added (the six are recorded under `## Known pre-existing issues`).
+- **E7** — 2026-12-06, differential: `bun run test` in `packages/pi-agentic-workflow` · exit 1 with the shell's `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` exported · `1251 pass, 6 fail` at this head and the same six at base `f3de4dec2`; with those variables unset the same suite exits 0 with `1258 pass, 0 fail` (the push gate's run). No failure was added (recorded under `## Known pre-existing issues`).
 - **P1** — 2026-12-06, the pure title engine landed against the red suite · `47b8f4628` (`7690782c9` is the red commit).
 - **P2** — 2026-12-06, the wiring and its registration in the shipped entry · `47b8f4628`.
 - **P3** — 2026-12-06, the README section, the two `pi-event-reliability@1` rows and the changeset · `1098c123b`; the roadmap row and `docs/generated/units.md` are the emitter's output.
@@ -278,7 +278,7 @@ The owner's inline protocol supersedes the `design` and `review` catalog steps f
 
 ## Next
 
-Hand the diff to the owner as the external verifier: six commits over `main`, every obligation `verified`, the root gate green (E8/G1), and the package suite's six pre-existing embedding failures named rather than excused (E7). No self-approval — a passing suite grants nothing by itself.
+Hand the diff to the owner as the external verifier: six commits over `main`, every obligation `verified`, the root gate green (E8/G1), and the package suite's six environment-bound embedding failures named rather than excused (E7). No self-approval — a passing suite grants nothing by itself.
 
 ## References
 
