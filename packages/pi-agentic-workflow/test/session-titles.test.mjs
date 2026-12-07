@@ -147,10 +147,16 @@ test("a lane step with no unit context stays a plain skill title", () => {
 });
 
 test("an over-long title is clipped to the display budget", () => {
-  const long = `857-${"x".repeat(MAX_TITLE_LENGTH * 2)}`;
-  const { title } = titleForInvocation({ name: "unit-lane", args: long }, {});
+  const { title } = titleForInvocation({ name: "x".repeat(MAX_TITLE_LENGTH * 2), args: "" }, {});
   assert.ok(title.length <= MAX_TITLE_LENGTH, `${title.length} > ${MAX_TITLE_LENGTH}`);
-  assert.match(title, /^unit-lane /u);
+  assert.match(title, /^Skill: /u);
+});
+
+test("an over-long lane title keeps its unit and step whole", () => {
+  const slug = "854-batch-scheduler-serialize-file-overlap";
+  const { title } = titleForInvocation({ name: "execute-phase", args: `${slug} P2` }, {});
+  assert.ok(title.endsWith(": implementing phase 2"), title);
+  assert.deepEqual(parseSessionTitle(title), { unit: slug, step: "implementing phase 2", skill: null });
 });
 
 // --- the repair --------------------------------------------------------------
