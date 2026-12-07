@@ -184,7 +184,7 @@ import {
 } from "../src/doc/section-locator.mjs";
 import { runProbe } from "../src/memory/probe.mjs";
 import { isRunnerCommand, runRunnerCommand } from "../src/runner/cli.mjs";
-import { renderHelpIndex, renderSubcommandHelp, helpEnvelope, suggestSubcommands, helpPointer, ownsItsHelp, HELP_REGISTRY } from "../src/runner/help.mjs";
+import { renderHelpIndex, renderSubcommandHelp, helpEnvelope, suggestSubcommands, helpPointer, ownsItsHelp, HELP_REGISTRY, composedHelpNames } from "../src/runner/help.mjs";
 import { run as runRunnerService } from "../src/runner/runner.mjs";
 import { renderReceipt } from "../src/log/render.mjs";
 import { JournalAggregateError, aggregateJournal, checkJournal, isCiRun } from "../src/journal/aggregate.mjs";
@@ -698,8 +698,13 @@ function configRefusal(message, issues, json) {
 const { tier: feedbackTier, args: argv } = parseFeedbackArgs(process.argv.slice(2));
 let command = argv[0];
 if (!command) {
+  // The usage line is generated from the registry's composed name set (issue
+  // #859 AC7): the subcommand list is enumerated where it dispatches, never
+  // hand-listed — the bin's usage literal was the one hand-maintained copy and
+  // this line supersedes it. A registered extension's name reaches the line
+  // the day it registers, because the enumeration is the seam's own answer.
   console.error(
-    "usage: bunx @gtrabanco/agentic-workflow@<pin> <unit-doc|roadmap|changelog|budgets|manifest|config|doc|section|relay|memory|log|journal|resolve-passes|runner|verify|charter|materialize|resources|provision|doctor|setup|unit-route|flow|phase-lint|diff-guard|workflow-status|pre-execution-snapshot|needs-input|substrate|ledger-provenance|quality-metrics|forge-read|ceremony|skills|setup-env|test-route|prose-gate-inventory|retention-debt|test-obligation-tags|decision-promotion|dimension-regression|journal-corpus|coverage-gap|repository-state|residual-classify|restatement-sweep|batch-scheduler|delivery-conditions|promise-coherence|skill-context|dependency-advisory-pass|unit-lineage|audit-pr-gate|adversarial-verdict|gate-receipt|review-receipt|repair-receipt|scope-manifest|review-state|differential-baseline|correction-budget|findings-corpus|session-close|test-impact|shared-merge|docs-generated-merge|docs-generate|roadmap-settle|relevant-files|machine-region-retirement|help|scaffold-contract|elicitation|guard-command|turn-contract|git-identity-check|fullauto-merge|telemetry|workflow-doctor|single-repo-leaks> [--debug|--profile] ...\n" +
+    `usage: bunx @gtrabanco/agentic-workflow@<pin> <${composedHelpNames().join("|")}> [--debug|--profile] ...\n` +
       "       (bin: agentic-workflow · pin: the `runner-contract` skill's references/RUNNER.md · the scope-less `npx agentic-workflow` is a 0.0.0 placeholder, never this package)",
   );
   console.error(helpPointer());

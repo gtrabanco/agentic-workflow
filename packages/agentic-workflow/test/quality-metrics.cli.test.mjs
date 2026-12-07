@@ -363,11 +363,11 @@ test("--version prints the contract's package version and exits 0", () => {
   assert.match(result.stdout.trim(), /^\d+\.\d+\.\d+/u);
 });
 
-test("the command is listed in the bin's own usage line", () => {
-  const bin = readFileSync(BIN, "utf8");
-  const usage = /usage: bunx @gtrabanco\/agentic-workflow@<pin> <([^>]+)>/u.exec(bin);
-  assert.ok(usage, "the bin declares its usage line");
-  assert.ok(usage[1].split("|").includes("quality-metrics"), usage[1]);
+test("the command is listed in the bin's own usage line", async () => {
+  // The usage line is generated from the registry's composed name set (issue
+  // #859 AC7); the assertion reads the same machine home the generator reads.
+  const { composedHelpNames } = await import("../src/runner/help.mjs");
+  assert.ok(composedHelpNames().includes("quality-metrics"), composedHelpNames().join("|"));
 });
 
 test("a run from another working directory measures the repository it was pointed at", () => {
