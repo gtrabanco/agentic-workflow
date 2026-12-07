@@ -106,6 +106,26 @@ raise it, and the reference says so.
 
 **Measured.** Both halves measured on TS 7.0.2 (`PE-008`).
 
+## D8 — Two acceptance clauses are re-cut to the shipped shape (`unit-only`)
+
+**Decision.** AC9's second clause now reads "the fixture pair's measured
+difference is printed by the measurement case" (its halves are all compiled —
+O20), and AC11's forms clause now reads "the invasive numbered as P-ids and the
+refused cited by their rule or pattern id", with both proofs naming their
+cases.
+
+**Why.** External-verify advisory 3: the literal per-pair "measured difference"
+never existed, because D3 scoped measurement to the fixture pair; blocker 2's
+own smallest action blessed citing R2/C2/R3/P11 for the refused forms — they
+are rules, not catalogue patterns, and renumbering the catalogue to make them
+P-ids would cascade into AC2's contiguous-id contract. The substance AC11 asked
+for (four families, both forms) now exists in `TYPE_LEVEL.md`; only the wording
+chased bytes that were never shipped.
+
+**Authority.** The external-verify receipt of 2026-12-07 (advisory 3 and
+blocker 2's smallest action) under the owner's correction order quoted verbatim
+as `L2`.
+
 ## Path-protection records
 
 `path-protection-records@1` — the `**/*.test.*` and `**/fixtures/**` classes are

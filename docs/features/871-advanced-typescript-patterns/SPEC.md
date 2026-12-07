@@ -142,9 +142,9 @@ One observable, testable criterion per requirement; each names the check that pr
 - **AC6** — The migration guide carries enum to `as const`, assertion to `satisfies` plus a guard, and deep recursion to a bounded depth. Proved by the `migration guide covers the three named migrations` case.
 - **AC7** — The integration plan names `execute-phase`, `review-change`/`review-code` and `skill-lint`, each with an `applied` or `documented` state, and no shipped skill is edited. Proved by the `integration plan names the three surfaces` case plus `O2`'s sweep.
 - **AC8** — Compile-time impact is measured, not asserted: the suite runs the pinned `tsc --extendedDiagnostics` over a cheap/costly fixture pair and asserts the deterministic `Instantiations` delta. Proved by the `compile-time impact is measured on the fixture pair` case.
-- **AC9** — Each documented before/after pair is compiled by the pinned compiler and its measured difference is printed by that same case. Proved by the `fixture corpus compiles clean` case and the measurement case's report.
+- **AC9** — Every documented before/after pair is compiled by the pinned compiler — the after-forms in `patterns.ts`, the refused or illustrative before-forms beside them — and the fixture pair's measured difference is printed by the measurement case. Proved by the `every documented before/after pair is compiled` case and the `compile-time impact is measured on the fixture pair` case's report.
 - **AC10** — The skill links issues #867 and #870 as the complementary coverage. Proved by the `docs link the two complementary issues` case.
-- **AC11** — The four type-level families each carry their invasive and refused forms, numbered as patterns. Proved by the catalogue count and the reference's family headings.
+- **AC11** — The four type-level families each carry their invasive and refused forms, the invasive numbered as P-ids and the refused cited by their rule or pattern id. Proved by the catalogue count (`catalogue carries at least 20 numbered patterns`) and the reference's family headings (`type-level reference carries the four family headings`).
 - **AC12** — The compile-time bottleneck rules and the hybrid boundary rule are present verbatim-as-rules in the references. Proved by the `compile-time bottleneck guidance is present` case.
 - **AC13** — The runtime-versus-compile-time section names the internal-API/external-boundary hybrid rule. Proved by the AC5 case's third assertion.
 - **AC14** — The anti-pattern table's eight rows all appear in the reference, each mapped to its detector. Proved by the `every anti-pattern row resolves to a detector` case reading all eight.
@@ -277,6 +277,12 @@ Computed, never chosen: `bun packages/agentic-workflow/bin/agentic-workflow.mjs 
   the identical case fails in the primary checkout at `ec1fc8f82` and the archive itself succeeds
   from a shell. `does-not-affect`: the red is the suite's own time budget under load, reproduced
   outside this branch; it is reported, never excused.
+- **Direct `bun test scripts/red-first.test.mjs` reds its shipped-history case at bun's default
+  5 s bound.** That case walks the repository's full git history; `scripts/test-timeout-allowlist.json`
+  already records the pre-existing condition (measured at `f349d7b5`, 120 s declared) and the
+  declared runner applies it — the suite passes through `bun scripts/run-root-suite.mjs` (`G3`).
+  `does-not-affect`: the walk grows with every landed unit; no assertion failed, only the default
+  per-test bound was exceeded outside the declared runner.
 
 ## Tasks
 
@@ -307,9 +313,24 @@ The plan's two ledgers are the sibling files `planning-evidence.md` (`PE-###`) a
 - [x] P8 — The ledgers closed, the journal fragment written and the whole-tree gate run (validator: `bun scripts/local-gate.mjs` exits 0)
   (Implements: S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11, S12, S13, S14, S15, S16, S17)
   - Relevant files: docs/features/871-advanced-typescript-patterns/SPEC.md, .agentic-workflow/journal/
-- [ ] P9 — The external-verify correction batch: the two blocker reproducers landed as red cases, then the fixture renumber, the family headings, the pair corpus, the counter pins and the two prose corrections (validator: `bun test scripts/typescript-patterns.test.mjs` exits 0)
+- [x] P9 — The external-verify correction batch: the two blocker reproducers landed as red cases, then the fixture renumber, the family headings, the pair corpus, the counter pins and the two prose corrections (validator: `bun test scripts/typescript-patterns.test.mjs` exits 0)
   (Implements: S2, S8, S9, S11, S14, S17)
   - Relevant files: scripts/typescript-patterns.test.mjs, scripts/fixtures/typescript-patterns/, skills/typescript-patterns/references/TYPE_LEVEL.md, skills/typescript-patterns/references/MODERN_TS.md, skills/typescript-patterns/SKILL.md
+
+### Path-protection plan
+
+```text
+path-protection-plan@1
+freeze-after: none
+kind | path | justification
+created | scripts/typescript-patterns.test.mjs | the P1 red corpus: every contract case of issue #871 asserts here, landed alone and observed red at 7e156aa7a before any implementation (the repo's red-first rule)
+created | scripts/fixtures/typescript-patterns/patterns.ts | the compiled corpus: one block per catalogue pattern P1-P24, the proof behind AC2/AC9
+created | scripts/fixtures/typescript-patterns/anti-patterns.ts | the refused forms: three TS1294 and one TS1484 proven by a failing compile (AC14, O15)
+created | scripts/fixtures/typescript-patterns/anti-patterns-dependency.ts | the value-and-type import the TS1484 refusal needs
+created | scripts/fixtures/typescript-patterns/recursion.ts | the TS2589 reproducer for the recursion rule (R3, O9)
+created | scripts/fixtures/typescript-patterns/bench-cheap.ts | the cheap half of the measured fixture pair (AC8, O11)
+created | scripts/fixtures/typescript-patterns/bench-costly.ts | the costly half of the measured fixture pair (AC8, O11)
+```
 
 ## Triaged steps
 
@@ -390,13 +411,92 @@ as one session through P1–P8.
 - **E22** — 2026-12-07, `bun packages/agentic-workflow/bin/agentic-workflow.mjs unit-lineage --unit 871-advanced-typescript-patterns` · exit 0 · `LINEAGE OK — lane-era (triage block re-derives) · obligations closed (16)`.
 - **D7** — 2026-12-07, the push runs under the hook's documented escape hatch `AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1` (the hook's own contract: "record why in the PR"). Reason: the whole-tree gate's only red at this head is `scripts/corpus-delta-check.test.mjs`'s real-tree case, which spends its own 90-second bound and reports `git archive … failed (null)` — reproduced in the primary checkout at `ec1fc8f82` with the same symptom, with the archive itself succeeding from a shell, so the red is the suite's time budget on this machine (E21, G1), not this unit's; every other root suite is green at this head, and the five steps the red made the gate skip were run by hand (E18–E20). No suite, assertion or allowlist was touched. Authority: the owner's "Create the PR" order and the hook's own hatch contract.
 
+- **L2** — 2026-12-07, the correction request, verbatim: "triage and fix those
+  that deserve to fix but understand the context before fix and check you
+  haven't broke another different thing, if you have done, start the loop again
+  until you fixed full symbol/related stuff" — the response to the external
+  verify's `NEEDS-DECISION (2)` receipt.
+- **R1** — 2026-12-07, external verify at `HEAD a76d2e009` (base `ffc477f20`) ·
+  verdict `NEEDS-DECISION (2)` · 2 blockers, 5 advisories · receipt:
+  `docs/features/871-advanced-typescript-patterns/external-verify.md`.
+- **E23** — 2026-12-07, the correction red run at `1c6ec29f0` ·
+  `bun test scripts/typescript-patterns.test.mjs` · exit 1 · `13 pass, 4 fail` —
+  `fixture comments carry the final catalogue ids`, `type-level reference
+  carries the four family headings`, `every documented before/after pair is
+  compiled` and the `Baseline: TS 5.5+` assertion each failed exactly as its
+  reproducer predicted (O17, O18, O20, S17).
+- **E24** — 2026-12-07, after the batch's fixes (`d12b98b79` … `983aa3978`) ·
+  same command · exit 0 · `17 pass, 0 fail`, printing `measured Instantiations
+  2046 (4-member record) → 2211 (200-member union), Types 6342 → 6881` — the
+  foreground validator runs that flip O17–O20.
+- **E25** — 2026-12-07, three consecutive foreground runs of the measurement
+  case printed the identical counters (`2046 → 2211`, `6342 → 6881`) — PE-015,
+  the determinism O19's exact-value assertions rest on.
+- **E26** — 2026-12-07, the targeted battery after the batch ·
+  `skill-surface-counts` 9 pass, `normative-drift` 24 pass,
+  `check-skill-context` 1 pass, `promise-coherence` 44 pass,
+  `reading-coverage` 6 pass, `test-obligation-tags` 24 pass,
+  `pre-execution-quality` 2 pass, `unit-doc-contract` 21 pass · `skill-lint`
+  PASS (0 findings) · `skill-context --skill typescript-patterns` →
+  `main-est 2799 · lines 207 · refs 3 · desc-est 103`, PASS ·
+  `docs-generate --check` PASS · `phase-lint` PASS (fingerprint
+  `544dfaedc67ea5a5…`) — all exit 0.
+- **G2** — 2026-12-07,
+  `path-guard --unit docs/features/871-advanced-typescript-patterns --phase P9
+  --base 8df11b96c` · exit 0 · `PATH-GUARD pass — justified` (freeze-after:
+  none, checked 12) — after the unit's missing `path-protection-plan@1`
+  declaration was supplied: the block never existed, so every path-guard run on
+  this unit failed `malformed-declaration` before the batch (pre-existing
+  carrier gap, closed here).
+- **G3** — 2026-12-07, `bun scripts/run-root-suite.mjs --jobs 4` · exit 0 ·
+  154 suites · `154 PASS, 0 FAIL` — the whole-tree check; `red-first.test.mjs`
+  passes within its 120 s allowlist bound (a direct `bun test
+  scripts/red-first.test.mjs` hits bun's default 5 s on the shipped-history
+  case — the pre-existing condition `scripts/test-timeout-allowlist.json`
+  already records, measured at `f349d7b5`, not a regression).
+- **D8** — 2026-12-07, two acceptance clauses are re-cut to the shape the bytes
+  prove: AC9's per-pair "measured difference" clause (D3 scoped measurement to
+  the fixture pair, and the halves are all compiled now) and AC11's "numbered
+  as patterns" precision (invasive forms are P-ids; refused forms carry their
+  rule ids). Authority: external-verify advisory 3 and blocker 2's own smallest
+  action. Detail: `decisions.md` `D8`.
+- **P9** — 2026-12-07, the correction batch: ledgers frozen at `8df11b96c`, red
+  corpus `1c6ec29f0`, B1 `d12b98b79`, B2 `195e7446c`, A3 `9ea707927`, A2
+  `7ebf42a48`, A1+A4 `983aa3978`; disclosed: three fixture comment fixes
+  (`recursion.ts`, `bench-cheap.ts`, `bench-costly.ts`) ran through shell
+  commands before their P9 justification records existed — recorded in
+  `decisions.md`'s path-protection rows; comment bytes only, no assertion
+  touched.
+- **F1** — `scripts/fixtures/typescript-patterns/anti-patterns.ts:1,6,12,17`
+  (with `recursion.ts:1`, `bench-cheap.ts:1`, `bench-costly.ts:1`) — the draft
+  catalogue ids in the fixture comments · fold d12b98b79 — renumbered to the
+  final catalogue, the red reproducer at `1c6ec29f0` green at `E24`, O17
+  verified.
+- **F2** — `skills/typescript-patterns/references/TYPE_LEVEL.md` (AC11) — the
+  family headings AC11 names as its proof did not exist · fold 195e7446c —
+  the four headings and their ✅/❌ forms landed, the red reproducer at
+  `1c6ec29f0` green at `E24`, O18 verified.
+- **F3** — `skills/typescript-patterns/SKILL.md:67` — "at build time" named
+  the wrong runner · fold 983aa3978 — the root suite is named.
+- **F4** — `skills/typescript-patterns/references/ANTI_PATTERNS.md:54` (AC8) —
+  "the suite asserts the counters" overstated an ordering-only assertion · fold
+  7ebf42a48 — the exact counters are pinned, O19 verified, PE-015 (`E25`).
+- **F5** — `skills/typescript-patterns/references/MODERN_TS.md` (S17) — the
+  issue's "target TS 5.5+ as baseline" had no stated home · fold 983aa3978 —
+  the baseline line states it.
+- **F6** — `SPEC.md` AC9 — "its measured difference … that same case" held
+  only for the fixture pair · fold 9ea707927 — every pair half now compiles
+  (O20, `E24`) and AC9's clause is re-cut (D8).
+
 ## Next
 
-Hand the diff to the owner as the external verifier. Every obligation is `verified`
-(`O1`–`O16`), the root suite is `153 PASS / 1 FAIL` with the single red base-reproduced as
-environmental (`G1`), and the one open question is the stack-agnostic boundary this unit
-draws in `decisions.md` `D1`/`D2` — a shipped-skill axis needs the owner's rule amendment
-before it can exist.
+Hand the correction batch to the owner for the blockers-only recheck: both
+external-verify blockers are folded (`F1`, `F2`), the five advisories triaged
+(four folded — `F3`–`F6`, one report-only in `external-verify.md`), every
+obligation `verified` (`O1`–`O20`), and the whole tree is `154 PASS / 0 FAIL`
+(`G3`). The owner's verdict on the receipt in `external-verify.md` decides the
+unit; the stack-agnostic boundary drawn in `decisions.md` `D1`/`D2` stands as
+the unit's one standing question.
 
 ## References
 
