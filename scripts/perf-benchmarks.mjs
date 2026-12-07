@@ -314,6 +314,21 @@ const USAGE = `usage: bun scripts/perf-benchmarks.mjs [--json] [--smoke] [--case
   --smoke       a tiny workload with one sample (a shape check, never a measurement)
 `;
 
+/**
+ * The flags each mode declares. A flag outside this set is a usage error, never
+ * a silent drop: `--check --json` used to exit 0 and print no JSON, which is the
+ * "accepted and ignored" defect the feedback contract refuses (external verify B3).
+ * `--debug`/`--profile` are accepted everywhere — every runner subcommand takes
+ * them and this program has no tiers.
+ */
+const MODE_FLAGS = Object.freeze({
+  run: ["--json", "--smoke", "--case", "--samples", "--warmup", "--scale"],
+  list: ["--list"],
+  check: ["--check", "--catalogue", "--rules"],
+  scan: ["--scan"],
+});
+const MODE_LABEL = Object.freeze({ run: "the run", list: "--list", check: "--check", scan: "--scan" });
+
 /** A usage error: one line on stderr, the usage block, exit 2. */
 function usage(message) {
   process.stderr.write(`perf-benchmarks: ${message}\n\n${USAGE}`);
@@ -333,8 +348,10 @@ function parseArgs(argv) {
     rules: RULES,
     scan: [],
   };
+  const seen = [];
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
+    seen.push(arg);
     if (arg === "--help" || arg === "-h") {
       process.stdout.write(USAGE);
       process.exit(0);
@@ -371,6 +388,10 @@ function parseArgs(argv) {
     } else {
       usage(`unknown flag ${arg}`);
     }
+  }
+  const allowed = new Set([...MODE_FLAGS[options.mode], "--debug", "--profile"]);
+  for (const flag of seen) {
+    if (!allowed.has(flag)) usage(`${flag} does not apply to ${MODE_LABEL[options.mode]}`);
   }
   if (options.smoke) {
     options.scale = options.samples === DEFAULT_SAMPLES ? SMOKE_SCALE : options.scale;

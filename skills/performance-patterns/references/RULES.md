@@ -13,7 +13,16 @@ and a finding a reviewer raises uses the ladder, never this column.
 
 `bun scripts/perf-benchmarks.mjs --check` compiles every detector below: a rule
 that does not compile fails the push, so a broken sweep cannot pass for a clean
-one.
+one. Compiling is not the whole contract: a cell that excludes a form must not
+report it, and a cell that names a shape must see that shape — the suite pins
+both behaviours beside the compilation.
+
+**What a hit means.** Every detector is a text pattern, so R1–R3 report the
+occurrence wherever it appears — a regex cannot tell a hot path from a cold one,
+a three-element array from a 200 000-element one, or a nested loop from a
+top-level line. Those qualifiers in the request's table are the half a sweep
+cannot answer; the reviewer applies them against the catalogue before anything is
+changed. A hit is where to look, never a verdict.
 
 | rule | detector | signal | what to do |
 |---|---|---|---|
@@ -21,8 +30,8 @@ one.
 | R2 | `/\.forEach\(/u` | Info | the indexed loop measured 3–8× faster on JSC and 17× on V8 at 200 000 elements (P2); below ~1 000 the difference is inside the noise band, so measure the real size |
 | R3 | `/\.includes\(/u` | Warning | linear membership against a Set's O(1) (P1); the ratio is a function of the collection size, so cite the size or change the structure |
 | R4 | `/\w\s*\+=\s*["']/u` | Info | string `+=` in a loop is **not** slower here: it measured faster than `push` + `join` on both engines at 20 000 chunks (P3) — the rule flags the spot for a measurement, not a rewrite |
-| R5 | `/^export const [A-Z][A-Z0-9_]*\s*=\s*(?!Object\.freeze)/mu` | Info | an exported constant a caller could mutate; `Object.freeze` is a correctness affordance, not a measured speed win |
-| R6 | `/\.map\([^)]*\)\.filter\(/u` | Info | an eager pipeline allocates the whole intermediate array; when the consumer stops early the iterator form measured hundreds of times faster (P9) |
+| R5 | `/^export const [A-Z][A-Z0-9_]*\s*=(?!\s*Object\.freeze)/mu` | Info | an exported constant a caller could mutate; `Object.freeze` is a correctness affordance, not a measured speed win — the cell excludes the frozen form itself |
+| R6 | `/\.map\([^;\n]*\)\.filter\(/u` | Info | an eager pipeline allocates the whole intermediate array; when the consumer stops early the iterator form measured hundreds of times faster (P9) — the pattern reads past one level of nested parens, so an arrow callback counts too |
 
 ## What the detectors cannot see
 
