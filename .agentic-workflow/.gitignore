@@ -17,3 +17,8 @@
 !journal/
 !journal.md
 !corpus-deltas/
+# The project's own extension (issue #859, D6): one directory per extension
+# holding a descriptor and a module. Committed on purpose — it is the wire's
+# first real consumer, and a consent list naming an uncommitted tree loads
+# nothing on a fresh clone.
+!extensions/

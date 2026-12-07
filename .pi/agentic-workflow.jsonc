@@ -188,6 +188,18 @@
     // type: array · shipped default: []
     "surfaces": []
   },
+  // extensions — Project-declared extensions: the off-by-default switch and the per-extension consent list. An extension registers runner subcommands through the crate's one dispatch seam (issue #859).
+  // type: object · shipped default: {"enabled":false,"consent":[]}
+  "extensions": {
+    // extensions.enabled — Load project extensions at all. Off by default: a project that never opts in runs the shipped surface alone.
+    // type: boolean · shipped default: false
+    "enabled": true,
+    // extensions.consent — The extensions an operator consented to run, one directory name per entry (`.agentic-workflow/extensions/<name>/`). An extension the switch enables but this list omits stays inert and names this file.
+    // type: array · shipped default: []
+    "consent": [
+      "aw-surface"
+    ]
+  },
   // relay — The owner's default answer at the lane's Relay seam: ask (the question stays open) or inline (preselect the inline per-phase hand-off). Absent means ask; neither value skips the question or bypasses pi-web's own dispatch consent gate (issue #722).
   // type: object · shipped default: {"seam":"ask"}
   "relay": {

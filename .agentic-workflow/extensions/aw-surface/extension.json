@@ -1,0 +1,7 @@
+{
+  "name": "aw-surface",
+  "contractVersion": 1,
+  "command": "surface-report",
+  "summary": "what this project loaded, in which state, and which commands each extension added",
+  "family": "tooling"
+}

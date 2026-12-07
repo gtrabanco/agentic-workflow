@@ -8,7 +8,9 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
@@ -27,8 +29,25 @@ const README = usageTokens(read("README.md"), "the crate README");
 // (issue #859 AC7), so the dispatch surface is read the only honest way: as the
 // bin's own observed output. The README stays the pinned copy beside it.
 const BIN_PATH = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));
+
+/**
+ * Spawn the bin the way a fresh project does: a directory with no config and no
+ * extensions. The shipped surface is what this suite pins, so it is never
+ * observed against the authoring checkout's own configuration — that checkout
+ * consents to a project extension (#859 D6), and comparing the README with a
+ * developer's consent list would be a red about the workspace, not the product.
+ */
+function observeInFreshProject(args = []) {
+  const project = mkdtempSync(join(tmpdir(), "aw-cli-surface-"));
+  try {
+    return spawnSync(process.execPath, [BIN_PATH, ...args], { encoding: "utf8", cwd: project });
+  } finally {
+    rmSync(project, { recursive: true, force: true });
+  }
+}
+
 const OBSERVED = (() => {
-  const result = spawnSync(process.execPath, [BIN_PATH], { encoding: "utf8" });
+  const result = observeInFreshProject();
   assert.equal(result.status, 1, "the no-command run is a usage error");
   return usageTokens(result.stderr, "the bin's generated usage line");
 })();
