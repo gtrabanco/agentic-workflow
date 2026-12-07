@@ -299,6 +299,18 @@ test("compile-time impact is measured on the fixture pair", () => {
     `the two-hundred-member union must cost more instantiations than the four-member one (cheap ${cheap.instantiations}, costly ${costly.instantiations})`,
   );
   assert.ok(costly.types > cheap.types, `the costly fixture must allocate more types (cheap ${cheap.types}, costly ${costly.types})`);
+  // O19 (AC8): the exact counters the reference prints must hold — PE-009's
+  // determinism pinned, not merely ordered (PE-015: three foreground runs agree).
+  assert.deepEqual(
+    [cheap.instantiations, costly.instantiations],
+    [2046, 2211],
+    "the reference prints Instantiations 2046/2211 — the pinned compiler must reproduce them exactly",
+  );
+  assert.deepEqual(
+    [cheap.types, costly.types],
+    [6342, 6881],
+    "the reference prints Types 6342/6881 — the pinned compiler must reproduce them exactly",
+  );
   process.stderr.write(`typescript-patterns: measured Instantiations ${cheap.instantiations} (4-member record) → ${costly.instantiations} (200-member union), Types ${cheap.types} → ${costly.types}\n`);
 });
 
