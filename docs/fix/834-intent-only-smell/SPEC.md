@@ -227,12 +227,48 @@ review remains the unit's closing evidence carrier (step `review`).
 
 ## Findings
 
-none carried forward at this time — the E5 exposes landed in this unit's own
-commits (the two allowlist rows and the promise-coherence walk fix).
+OPEN rows only: a row a review persisted as fix-now work and no fold has closed
+yet. A folded row leaves this table and becomes a `## Log` line. Rows are appended
+by `review-change` and `triage-issue` — the writers the `review-findings` truth
+class of the ownership map (`skills/pre-execution-review/references/LEDGERS.md`)
+declares; this section is that ledger's collapsed carrier, never a second ledger,
+and no other writer touches it.
+
+The carrier grammar (`findings-table@1`): the OPEN rows only, appended by
+`review-change` and `triage-issue`. A folded row leaves the table and becomes a
+`## Log` line, so this table never grows a history column.
+
+```text
+findings-table@1
+column | shape | what it holds
+id | F<n> | the stable finding id a fold and a log line cite
+target | S<n> · <file>:<line> | the requirement or the location the finding names
+axis | <axis> | the review axis that found it
+severity | BLOCKER \| CRITICAL \| WARNING \| SUGGESTION | the published ladder (meanings owned by `skills/review-implementation/references/CLASSIFY.md` §Severity ladder): `BLOCKER` requires a reproducer and is never a conversion target
+impact | blocking \| docs-only \| report-only | whether the finding affects behaviour, only documents, or nothing that blocks: `blocking`/`docs-only` for a `BLOCKER`, and `report-only` for a pre-existing advisory, which never earns a correction round
+class | product \| plan \| source \| environment \| runtime \| workflow | the owner that repairs it; `workflow` names the workflow's own scaffold, gate or carrier and is `report-only`, routed upstream (issue #698)
+route | fold \| replan-in-unit \| decision-required \| product owner — … \| <free prose> | where the row goes; the router reads this column's head first (`runner unit-route`), and `class` names the owner that repairs it
+```
+
+| id | S# / file:line | axis | severity | impact | class | route |
+|---|---|---|---|---|---|---|
+
+| F1 | packages/agentic-workflow/src/runner/skills.mjs:8 · packages/agentic-workflow/src/skills/discovery.mjs:9 · packages/agentic-workflow/test/skills.discovery.test.mjs:7 | code | WARNING | docs-only | source | fold |
+| F2 | packages/agentic-workflow/src/skills/screen.mjs:188,289,302 | code | WARNING | docs-only | source | fold |
+| F3 | skills/skill-lint/references/CHECKS.md:33 · .changeset/834-intent-only-smell.md:8 | brand | WARNING | docs-only | source | fold |
+| F4 | packages/agentic-workflow/src/skills/screen.mjs:278 | security | WARNING | blocking | source | fold |
+| F5 | scripts/skill-lint.mjs:108 | verify | WARNING | blocking | source | fold |
 
 ## Log
 
 - `X` — this section records post-merge review findings if any arrive.
+- `R1` — review-change final PR review (PR #878) · reviewer review-change · reviewer qwen4-35b-a3b orchestrator over five isolated subagent passes · HEAD `1558be49efe7dff32f6f95732bd6858cd87da908` · cycle 1 · axes run: code, security, verify, brand, perf (+ inline api-usage) · design/a11y/SEO skipped: no UI/web surface · verdict REVIEW-FAIL: 5 fix-now rows (F1–F5) on the open carrier
+- `V1` — F1 · packages/agentic-workflow/src/runner/skills.mjs:8 + src/skills/discovery.mjs:9 + test/skills.discovery.test.mjs:7 · reviewer review-change · HEAD `1558be49efe7dff32f6f95732bd6858cd87da908` · recheck direct read (rg stale "eight" restatements at the head, three files) · confirmed
+- `V2` — F2 · packages/agentic-workflow/src/skills/screen.mjs:188,289,302 · reviewer review-change · HEAD `1558be49efe7dff32f6f95732bd6858cd87da908` · recheck direct read (the @returns blocks omit the `report` field and both tree screeners' `warnings`/`tally.warnings`) · confirmed
+- `V3` — F3 · skills/skill-lint/references/CHECKS.md:33 · reviewer review-change · HEAD `1558be49efe7dff32f6f95732bd6858cd87da908` · recheck direct read (the row omits the `line.length >= 16` floor and the any-backtick admit the engine applies at screen.mjs:272,274) · confirmed
+- `V4` — F4 · packages/agentic-workflow/src/skills/screen.mjs:278 · reviewer review-change · HEAD `1558be49efe7dff32f6f95732bd6858cd87da908` · recheck direct read (SL-03's INVISIBLE class excludes ESC 0x1B; the `add` detail echo reaches console.log verbatim — reproducer-shaped sink, the echo class pre-dates the unit, the REPORT lane multiplies it) · confirmed
+- `V5` — F5 · scripts/skill-lint.mjs:108 · reviewer review-change · HEAD `1558be49efe7dff32f6f95732bd6858cd87da908` · recheck reproducer (`bun -e` on rows a.md:1 / a.md-x:5 under the shipped comparator prints a.md-x first, violating the script's documented path-and-line order) · confirmed
+- `G1` — HEAD `1558be49efe7dff32f6f95732bd6858cd87da908` | `runner gate-receipt run` (bun packages/agentic-workflow/bin/agentic-workflow.mjs gate-receipt run, 22 local-gate checks) | exit 1 — verdict fail: crate-suite-bun 17 pass / 1 fail / 4 skipped; the failing suites (doc.query + doc.hybrid, 9 degradation-appearance cases) replicate identically at `origin/main` (differential run in a throwaway .worktrees/aw-review-base checkout) — pre-existing at the base, report-only per the baseline-advisory rule, never a correction round of this unit
 
 ## Next
 
