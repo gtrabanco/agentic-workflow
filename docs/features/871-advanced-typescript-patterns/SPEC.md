@@ -467,6 +467,18 @@ as one session through P1–P8.
   commands before their P9 justification records existed — recorded in
   `decisions.md`'s path-protection rows; comment bytes only, no assertion
   touched.
+- **G4** — 2026-12-07, the owner-ordered integration and push: `origin/main`
+  merged at `c86c50b85` (shared-merge drivers resolved the three overlapping
+  files; the `units.md` projection re-emitted at `8d258cd4c`), then the
+  pre-push hook's `local-gate --skip-network --jobs 2 --push-base a76d2e009`
+  · exit 0 · `local-gate: PASS — 21 step(s) in 683s` · pushed
+  `a76d2e009..8d258cd4c`. Two earlier hook runs were refused: once by
+  `crate-suite-bun` on the env-bound `doc.query`/`doc.hybrid` pair with the
+  ambient embeddings config set (E18's class; green scrubbed), twice by
+  `corpus-delta-check`'s real-tree case timing out under full-pool load (A5's
+  environmental class — green standalone and at `--jobs 2`). The push ran with
+  that config scrubbed and the documented `AGENTIC_WORKFLOW_GATE_JOBS` knob at
+  2; no suite, assertion or allowlist was touched and no hatch was used.
 - **F1** — `scripts/fixtures/typescript-patterns/anti-patterns.ts:1,6,12,17`
   (with `recursion.ts:1`, `bench-cheap.ts:1`, `bench-costly.ts:1`) — the draft
   catalogue ids in the fixture comments · fold d12b98b79 — renumbered to the
