@@ -307,6 +307,9 @@ The plan's two ledgers are the sibling files `planning-evidence.md` (`PE-###`) a
 - [x] P8 — The ledgers closed, the journal fragment written and the whole-tree gate run (validator: `bun scripts/local-gate.mjs` exits 0)
   (Implements: S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11, S12, S13, S14, S15, S16, S17)
   - Relevant files: docs/features/871-advanced-typescript-patterns/SPEC.md, .agentic-workflow/journal/
+- [ ] P9 — The external-verify correction batch: the two blocker reproducers landed as red cases, then the fixture renumber, the family headings, the pair corpus, the counter pins and the two prose corrections (validator: `bun test scripts/typescript-patterns.test.mjs` exits 0)
+  (Implements: S2, S8, S9, S11, S14, S17)
+  - Relevant files: scripts/typescript-patterns.test.mjs, scripts/fixtures/typescript-patterns/, skills/typescript-patterns/references/TYPE_LEVEL.md, skills/typescript-patterns/references/MODERN_TS.md, skills/typescript-patterns/SKILL.md
 
 ## Triaged steps
 
