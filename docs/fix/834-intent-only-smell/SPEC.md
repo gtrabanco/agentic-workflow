@@ -1,38 +1,246 @@
-# 834 — skill-lint SL-09: the intent-only-smell check (report-only) · SPEC
+---
+type: fix
+scope: standard
+ac-hash: pending-design
+roadmap_summary: the intent-only-smell check lands as SL-09, report-only, with the closed set at nine and both suite pins followed
+---
 
-Issue: [#834](https://github.com/gtrabanco/agentic-workflow/issues/834) — closed 2026-12-07 by the owner after the live probe; the unit landed the check the issue designed, red-first, on the owner's `go`.
+# fix/834-skill-lint-intent-only-smell
 
-## Summary
+> Fix specification — one single unit document (the re-cut `spec-by-reference`
+> shape). The red-first two-commits discipline and the sibling-suite pairing
+> stay as AGENTS.md orders them; the owner's `go` and the live probe receipt on
+> the issue are the cut inputs.
 
-`SL-09 intent-only-smell` joins the screen's published set as the ninth check: a `must`/`may`/`never`/`always` sentence whose own line carries no anchor (backtick, heading, table, code fence, machine-owner token, sentence-leading modal) is reported as a **report-only warning** — `REPORT` lines in the block, a separate `warnings` pane in `--json`, `report: true` on the finding — and it never flips a verdict or an exit code. The fold routes them as `fix-now (delete)` candidates per the issue's own contract.
+```text
+doc-provenance@1
+written_by: agentic-workflow@5.0.1
+schema: @gtrabanco/agentic-workflow-schema@5.0.1
+format: unit-doc@2
+grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+created_by: {"tool":"pi","model":{"name":"qwen4-35b-a3b"},"reasoning_effort":"off"}
+```
 
-## Requirements
+```text
+retention-declaration@1
+path | disposition
+SPEC.md | kept
+decisions.md | not-cut
+known-issues.md | not-cut
+planning-obligations.md | kept
+planning-evidence.md | kept
+```
 
-- **S1** — the check set grows to nine (`SL-09 intent-only-smell`) in the crate's frozen `SKILL_SCREEN_CHECKS`; both suite pins and the CLI header/count follow, exactly the SL-08 precedent (issue #726 addendum). `(Implements: S1)`
-- **S2** — the detector is line-scoped v1: modal + ≥16 chars, no backtick on the line, not a heading/table/fence line, no machine-owner token (`IR\d+`, `GATE_INVENTORY`, `CHECKS.md`, `TESTS.md`, contract `@<n>` tokens…), not sentence-leading. Sentence-assembly is the measured follow-up, never smuggled into v1. `(Implements: S2)`
-- **S3** — report-only semantics: the tree-level lane splits hard findings from report-only warnings; the verdict/exit stay keyed on the hard pane only, so the shipped-skills-clean pins (crate + scripts suites) keep their meaning while the live tree reports its warnings. `(Implements: S3)`
-- **S4** — the CLI prints `REPORT <id> <name> <file>:<line> — <detail>` lines interleaved in path/line order, one `warnings: N (report-only — they never fail the verdict)` line when warnings exist, and the byte-stable block is otherwise unchanged (a warnings-free scan prints exactly what it printed before). `(Implements: S4)`
+## Objective
+
+Land issue #834's `intent-only-smell` check in the shipped `skill-lint` screen as
+the ninth published check (`SL-09`), report-only, with the closed-set pins,
+CHECKS.md's row and the CLI contract following the SL-08 precedent — so the
+behavioural-rule sentences of the skill surfaces surface as a deletion-queue of
+`fix-now (delete)` candidates without ever failing a lane's gate.
+
+## Why
+
+Issue #834 (evidence 2610.04832 — rule sentences carrying exact commands/paths
+gain compliance; rules without anchors cost reading without buying behaviour)
+was closed by the owner after the live probe (2026-12-07), whose receipt
+measured the signal and the noise; the owner's `go` to this unit re-lands the
+check the issue designed, with the noise-scoping the probe demanded (the
+Governance-Decay guardrail, 2606.22528 — a machine-owned check stays prose).
+
+## User outcome
+
+A skill surface author runs `bun scripts/skill-lint.mjs` and reads, beside the
+hard findings, a `warnings:` pane of unanchored rule sentences — every one a
+candidate to either gain its anchor (a command, a path, a grammar id, a machine
+owner) or be deleted at the fold's authority — and no lane, gate or PR verdict
+ever flips because of it.
+
+## Impact
+
+The screen's finding shape gains a `report` field; `screenSkillTree` gains a
+`warnings` lane beside `findings` (both consumers — the authoring lint and
+`skills discover` — read the same code); the CLI's block gains `REPORT` lines
+and one `warnings:` line when warnings exist; CHECKS.md owns the row; the two
+suite pins grow to nine; the pi package's bundled tree follows at pack time (no
+hand staging). The shipped tree itself now prints ~950 warnings on a scan —
+that count is the cleanup queue, not a gate failure.
+
+## Surfaces
+
+- `packages/agentic-workflow`
+- `scripts`
+- `skills/skill-lint`
+- `docs`
+
+## Integration surfaces
+
+- `packages/agentic-workflow/src/skills/screen.mjs` — the check set, the per-line
+  detector, the tree-level warnings lane (linked)
+- `scripts/skill-lint.mjs` — the block and JSON contract over the engine (linked)
+- `packages/agentic-workflow/test/skills.screen.test.mjs` + `scripts/skill-lint.test.mjs`
+  — the two suite pins (linked)
+
+## Non-functional requirements
+
+Read-only, pure, offline; the run cost over the live tree stayed inside the
+same call the eight checks already paid (the warnings pane costs one more
+regex pass per line — no new spawn, no new network).
+
+## Retirements
+
+none — nothing stated anywhere as a runner contract or prose check retires.
+The eight-check wording in README/SKILL.md/CHECKS.md upgrades to nine in the
+same change (super-sede, not a compatibility copy).
+
+## Non-goals
+
+- No sentence-assembly upgrade: v1 is a line-scoped detector, and its measured
+  precision (~49% of flagged lines judged true smells on the held-out sample)
+  is recorded in the validation log; the assembly upgrade is the follow-up the
+  measurement asks for, not scope smuggled into this unit.
+- No auto-deletion: findings land as `fix-now (delete)` candidates only; the
+  deletion follows TESTS.md § Deletion authority's analogue — the fold route.
+- No hard-gate severity for SL-09: `report-only` is the contract (the issue's
+  Governance-Decay scoping preserves every machine-owned prose rule).
+
+## Risk tier
+
+standard (the fix lane's own evidence step re-judges at close).
+
+## Future
+
+- `planned` — sentence-assembly upgrade for SL-09 (continuation-line detection
+  against the 8/45 truncated-fragment class the validation measured), when the
+  preserve-noise ratio justifies the second commit (owner decides; the probe
+  receipt is the input, no new paper reading).
+
+## Future cost
+
+- Every future check-set growth must update both suite pins and the CLI header
+  count in the same change (the SL-08 precedent this unit re-follows) — binds
+  any author of a tenth check.
+
+## Applicable tests
+
+`bun test packages/agentic-workflow/test/skills.screen.test.mjs` exits 0 ·
+`bun test scripts/skill-lint.test.mjs` exits 0 ·
+`bun test packages/agentic-workflow/test/skills.cli.test.mjs` exits 0 · the
+crate's shipped-tree screens-clean pin stays green (the warnings lane keeps
+hard findings empty).
+
+## Known pre-existing issues
+
+- `#868` (if filed later — not assumed) affects this unit: the live tree's
+  950 warnings are the queue the check exists to surface, not a defect of the
+  unit. Does-not-affect: no assertion in either suite reads a warning count
+  against the shipped tree (verified: crate pin asserts `findings === []`).
 
 ## Acceptance criteria
 
 - [x] Red-first: the suite landed alone (`a846b429f`, observed red: crate 10/4, scripts 21/4), implementation next, observed green.
-- [x] Closed-set pins updated on both suites; schem package untouched (no closed vocabulary exported — the check id lives in the engine's frozen array, owned by CHECKS.md).
-- [x] Both suites green after the implementation (crate 14/0, scripts 25/0, CLI contract 11/0).
-- [x] CHECKS.md owns the SL-09 row with its allowance + report-only semantics (this file never rewords the engine).
-- [x] The check runs on `skills discover`'s consent screen unconfigured-free — a warning cannot block a candidate.
+- [x] The closed-set pins updated on both suites; the schema package untouched (the check id lives in the engine's frozen array, owned by CHECKS.md).
+- [x] CHECKS.md owns the SL-09 row with its allowance + report-only semantics.
+- [x] The check runs on the discovery consent screen free — a warning cannot block a candidate.
+- [x] The owner-ordered validation ran entirely on `nan/qwen4-35b-a3b` via ONE subagent, its numbers recorded (E4).
+- [x] The pre-push gate's own exposes (E5) repaired in their own owners within this unit's branch.
 
 ## Evidence
 
 | id | what proves the claim | where |
 |---|---|---|
-| E1 | red observed before the implementation: crate suite `10 pass / 4 fail`, scripts suite `21 pass / 4 fail` — the count pins and the new cases, nothing old | commit `a846b429f` (runs in the session log, 2026-12-07) |
-| E2 | green after the implementation: crate `14 pass / 0 fail`, scripts `25 pass / 0 fail`, CLI contract `11 pass / 0 fail` | run in-session, post `85d19220a`-family edit (this commit) |
-| E3 | live-tree measurement: `bun scripts/skill-lint.mjs` over the shipped `skills/` prints the warnings pane and stays `PASS` | the validation log below |
-| E4 | the model-judged precision audit the owner ordered (one subagent, `nan/qwen4-35b-a3b:off`) scoring a stratified sample of the live warnings + allowance-family negatives | the validation log below |
+| E1 | red observed before the implementation | commit `a846b429f`; runs in the session journal |
+| E2 | green after the implementation, both suite pins + CLI contract | in-session runs, post `0bfb25ad7`; count fix in `b45d5ffe2` |
+| E3 | the live-tree scan over the shipped tree (950 warnings, PASS) | session journal, 2026-12-07 |
+| E4 | the model-judged precision audit (45 positives + 9 allowance negatives, seed 834) | subagent `4c81a4e0`, numbers in Progress log and PR |
+| E5 | the two pre-push exposes repaired (sweep walk + declared suite bounds) | commits `2ca243417`, `50ee96a56`, `278a07cb1` |
+
+## Tasks
+
+- P1 — land the red-first suite commit (the closed-set pin to nine, the
+  flag/allow/report-only cases) observed red before any engine change (validator:
+  `bun test packages/agentic-workflow/test/skills.screen.test.mjs` exits non-0
+  at `a846b429f`) (Implements: S1)
+  - Relevant files: packages/agentic-workflow/test/skills.screen.test.mjs, scripts/skill-lint.test.mjs
+- P2 — implement SL-09 in the crate's screen (check entry, modal + anchor
+  regexes, per-line detector, warnings lane, CLI REPORT block) and observe the
+  same suites green (validator: `bun test packages/agentic-workflow/test/skills.screen.test.mjs`
+  and `bun test scripts/skill-lint.test.mjs` both exit 0) (Implements: S2, S3, S4)
+  - Relevant files: packages/agentic-workflow/src/skills/screen.mjs, scripts/skill-lint.mjs
+- P3 — docs currency in the same PR: CHECKS.md's ninth row, the SKILL.md/README
+  count restate, the pi-package changeset, the roadmap Fixes row (validator:
+  `bun packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate --check`
+  exits 0) (Implements: S1, S2)
+  - Relevant files: skills/skill-lint/references/CHECKS.md, skills/skill-lint/SKILL.md, packages/agentic-workflow/README.md, .changeset/834-intent-only-smell.md, docs/ROADMAP.md
+- P4 — the owner-ordered validation: one subagent on `nan/qwen4-35b-a3b` scores
+  a seeded stratified sample of the live warnings + allowance negatives;
+  precision and allowance correctness recorded in the Progress log (validator:
+  the subagent id `4c81a4e0` in the session journal and its numbers below)
+  (Implements: S2)
+- P5 — repair the two pre-push gate defects the push surfaced where they sit in
+  their own owners (the promise-coherence walk skips the worktrees namespace;
+  the history-walk suites carry declared suite bounds) (validator:
+  `node scripts/run-root-suite.mjs` exits 0) (Implements: S3)
+
+## Triaged steps
+
+> Delivery mode: inline — the phases landed before the re-triage cut was pasted
+> back (the owner's `go`); no relay packet exists, so the seam verdict notes
+> the ask and the branch carries the work.
+
+Steps: plan, implement, tests, evidence, review, docs · Tiers: plan cheap,
+implement cheap, tests strong, evidence strong, review strong, docs cheap ·
+Skipped: research (trivial scope), design (trivial scope), release (not a
+feature) · Budget: strong.
+
+## Progress log
+
+- `E1` — red observed at `a846b429f`: crate suite 10 pass / 4 fail, scripts
+  suite 21 pass / 4 fail (the count pins and the new cases, nothing old).
+- `E2` — green observed after the implementation: crate 14/0, scripts 25/0,
+  CLI contract 11/0. Two defects fixed pre-green (the `/i` on the leading-modal
+  guard; the mixed-fixture's missing comment), then one expectation correction
+  (line 16→17, a sampling miscount) landed in its own commit `b45d5ffe2` per
+  the case rule.
+- `E3` — live-tree scan recorded: 950 warnings over the shipped `skills/`,
+  verdict PASS, exit 0.
+- `E4` — the owner-ordered validation: ONE subagent (id `4c81a4e0`, model
+  `nan/qwen4-35b-a3b:off`) scored a seeded stratified sample (45 live warnings
+  + 9 allowance-released negatives, seed 834): **precision 22/45 ≈ 49%**
+  (dominant NOT-SMELL cause: truncated continuation lines — 8 of 45), and
+  **allowance correctness 9/9 = 100%** — no released line was judged a real
+  smell. Numbers demanded by the owner and recorded here and in the PR.
+- `E5` — the pre-push gate's two exposes: `corpus-delta-check` and
+  `lane-era-lineage` suite walls (declared suite bounds re-measured and pinned),
+  and `expect promise-coherence` walk clipping at the 20,000-entries ceiling on
+  the worktree-loaded tree (the `.worktrees` skip list fix), both in their own
+  commits.
+
+## Findings
+
+none carried forward at this time — the E5 exposes landed in this unit's own
+commits (the two allowlist rows and the promise-coherence walk fix).
 
 ## Log
 
-- `E1` — 2026-12-07 — red observed at `a846b429f` (suite-only commit).
-- `E2` — 2026-12-07 — green observed; two defects fixed before green: the sentence-leading-modal guard lacked `/i` (the fixture's own clean-skill line named it), and the mixed-tree CLI fixture was missing its hidden comment (the test's intent existed in its assertions).
-- `E3` — 2026-12-07 — live-tree scan recorded in the session log (deterministic count).
-- `E4` — 2026-12-07 — the owner-ordered validation: one subagent (`nan/qwen4-35b-a3b:off`) scored a seeded sample; results recorded in the session log and the PR description.
+- `X` — this section records post-merge review findings if any arrive.
+
+## Next
+
+→ Next: the PR `fix/834-intent-only-smell` opens against `main`; the external
+verify is the owner's; the fold routes the 950 warnings unit by unit as
+`fix-now (delete)` decisions.
+
+## References
+
+- Issue: [#834](https://github.com/gtrabanco/agentic-workflow/issues/834)
+- Evidence: 2610.04832 (the issue's own citation), 2606.22528 (Governance
+  Decay, the GATE_INVENTORY row)
+- Paper receipts: the #837 probe (2310.00953-family's repo application,
+  arXiv 2606.00953) — unrelated to this unit's core, cited only as the
+  validation-probe method precedent.
+- The SL-08 precedent: issue #726's addendum commit `8f8a7a9`.
+
+## Branch
+
+`fix/834-intent-only-smell`
