@@ -33,7 +33,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 
-import { fragmentName, JOURNAL_DIR } from "@gtrabanco/agentic-workflow/src/journal/fragment.mjs";
+import { fragmentName, JOURNAL_DIR } from "@gtrabanco/agentic-workflow/journal/fragment";
 
 import { FRAGMENT_DIR, JOURNAL_PATH, MARKER_DIR, sandboxGitEnv } from "./auto-log-session.js";
 import { runtimeBin, runtimeEnv } from "./runtime.js";

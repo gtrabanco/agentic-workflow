@@ -30,7 +30,7 @@ import { createAutoLogSessionWiring } from "../dist/extension/auto-log-session-w
 import { createTelemetryWiring } from "../dist/extension/telemetry-wiring.js";
 import { markerPath, readMarker } from "../dist/auto-log-session.js";
 import { sandboxGitEnv } from "./git-sandbox.mjs";
-import { renderEntry } from "@gtrabanco/agentic-workflow/src/log/render.mjs";
+import { renderEntry } from "@gtrabanco/agentic-workflow/log/render";
 
 /** A `pi` double: it records handlers so the test can fire them. */
 function fakePi() {

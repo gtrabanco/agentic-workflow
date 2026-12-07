@@ -21,6 +21,30 @@ The crate is the lane's **runner**: every deterministic file service, sensor and
 guard the workflow needs ships as a subcommand here, so a skill or a target
 project invokes one pinned CLI instead of a tree of loose scripts.
 
+It is also a **library**: `exports` (below) is the declared public API, so a
+companion package imports one pinned surface instead of reaching into `src/`.
+
+## Library surface — the mapped public API (issue #859)
+
+`package.json`'s `exports` map is the **one owner** of the public surface: a
+consumer imports a mapped subpath at the pin
+(`@gtrabanco/agentic-workflow/config/api`), never a path into `src/`, and a
+specifier the map does not declare does not resolve — a wrong import fails at
+load time instead of reading whatever bytes a checkout happens to carry.
+`test/runner.exports.test.mjs` pins the map: the key set is a closed
+enumeration, every mapped file exists, every typed pair names a `.d.mts`
+twin beside its module, and no consumer imports the crate through `src/`.
+
+Two readings, one shape. TypeScript resolves the `types` condition to the real
+declaration twin; plain JS reads the JSDoc beside each owning module. Adding a
+surface is a suite edit, visible in review, never a silent widening.
+
+The bare package (`@gtrabanco/agentic-workflow`) is the register-and-run story
+a library consumer needs in one import: the extension contract
+(`EXTENSION_CONTRACT_VERSION`, `validateExtensionDescriptor`), the dispatch
+seam (`registerRunnerCommand`, `resolveRunnerRegistry`, `runRunnerCommand`) and
+the consent-gated loader (`loadExtensions`, `registerProjectExtensions`).
+
 ## Commands
 
 ```text

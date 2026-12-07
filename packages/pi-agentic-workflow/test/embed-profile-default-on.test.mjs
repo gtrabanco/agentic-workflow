@@ -27,7 +27,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { EMBED_DIRECT_ENV, applyEmbedDefaultOn, planEmbedDefaultOn, resetSelfExported } from "../dist/config/embed-profile.js";
-import { MAX_REQUEST_CHARS_ENV } from "@gtrabanco/agentic-workflow/src/doc/config.mjs";
+import { MAX_REQUEST_CHARS_ENV } from "@gtrabanco/agentic-workflow/doc/config";
 
 /** The NaN profile's shape, as the companion package donates it (issue #541 S3). */
 const NAN_PROFILE = {
@@ -386,7 +386,7 @@ test("self-injection: a hand-picked trio keeps its credential even with no prese
 // ---------------------------------------------------------------------------
 
 test("integration: the exported environment resolves the profile through the crate's own resolver", async () => {
-  const { resolveEmbedConfig } = await import("@gtrabanco/agentic-workflow/src/doc/embeddings.mjs");
+  const { resolveEmbedConfig } = await import("@gtrabanco/agentic-workflow/doc/embeddings");
   const root = projectWith(null);
   const processEnv = {};
   applyEmbedDefaultOn({ root, entry, env: { NAN_API_KEY: "sk-nan" }, processEnv });
@@ -401,7 +401,7 @@ test("integration: the exported environment resolves the profile through the cra
 });
 
 test("integration: with an explicit block the crate resolves the block, not the preset", async () => {
-  const { resolveEmbedConfig } = await import("@gtrabanco/agentic-workflow/src/doc/embeddings.mjs");
+  const { resolveEmbedConfig } = await import("@gtrabanco/agentic-workflow/doc/embeddings");
   const explicit = { baseUrl: "https://acme.example/v1", model: "acme-embed-1", envVar: "ACME_API_KEY" };
   const root = projectWith({ version: 1, provider: explicit });
   const processEnv = {};
@@ -413,7 +413,7 @@ test("integration: with an explicit block the crate resolves the block, not the 
 });
 
 test("integration: with no key the crate reports keyword-only", async () => {
-  const { resolveEmbedConfig } = await import("@gtrabanco/agentic-workflow/src/doc/embeddings.mjs");
+  const { resolveEmbedConfig } = await import("@gtrabanco/agentic-workflow/doc/embeddings");
   const root = projectWith(null);
   const processEnv = {};
   applyEmbedDefaultOn({ root, entry, env: {}, processEnv });

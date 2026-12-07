@@ -40,9 +40,7 @@ const pkg = JSON.parse(readFileSync(join(PKG_DIR, "package.json"), "utf8"));
 
 /**
  * The closed public subpath enumeration. `runtime` is the file the `import`
- * condition answers with; `types`, when present, is its `.d.mts` twin. A
- * module without a `types` entry has no static TS consumer (it is resolved by
- * dynamic `require.resolve`), so the map answers only `import`.
+ * condition answers with; `types`, when present, is its `.d.mts` twin.
  */
 const MAP = {
   ".": { types: "src/index.d.mts", runtime: "src/index.mjs" },
@@ -64,7 +62,7 @@ const MAP = {
   "./runner/extensions": { types: "src/runner/extensions.d.mts", runtime: "src/runner/extensions.mjs" },
   "./runner/help": { types: "src/runner/help.d.mts", runtime: "src/runner/help.mjs" },
   "./runner/registry": { types: "src/runner/registry.d.mts", runtime: "src/runner/registry.mjs" },
-  "./runner/resolve": { runtime: "src/runner/resolve.mjs" },
+  "./runner/resolve": { types: "src/runner/resolve.d.mts", runtime: "src/runner/resolve.mjs" },
   "./telemetry/ledger": { types: "src/telemetry/ledger.d.mts", runtime: "src/telemetry/ledger.mjs" },
   "./tool-choice/availability": { types: "src/tool-choice/availability.d.mts", runtime: "src/tool-choice/availability.mjs" },
   "./tool-choice/policy": { types: "src/tool-choice/policy.d.mts", runtime: "src/tool-choice/policy.mjs" },
@@ -127,7 +125,7 @@ test("EXP-4 the types twins project their modules: names agree or the pair has d
     if (!spec.types) continue;
     const twinSource = readFileSync(join(PKG_DIR, spec.types), "utf8");
     const declared = [
-      ...[...twinSource.matchAll(/export declare (?:const|function|class) (\w+)/gu)].map((m) => m[1]),
+      ...[...twinSource.matchAll(/export (?:declare )?(?:async )?(?:const|function|class) (\w+)/gu)].map((m) => m[1]),
       ...[...twinSource.matchAll(/export \{([^}]+)\}/gu)].flatMap((m) =>
         m[1].split(",").map((part) => part.split(/\s+as\s+/)[0].trim())),
     ].filter((name) => name.length > 0);

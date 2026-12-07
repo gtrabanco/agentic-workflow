@@ -36,7 +36,7 @@ import {
   buildFacts,
   shortSha,
 } from "../dist/auto-log-session.js";
-import { normalizeFacts } from "@gtrabanco/agentic-workflow/src/log/render.mjs";
+import { normalizeFacts } from "@gtrabanco/agentic-workflow/log/render";
 
 /** A throwaway git repository; `root` is the project root. */
 function repo() {

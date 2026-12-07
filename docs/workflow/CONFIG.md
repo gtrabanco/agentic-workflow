@@ -500,7 +500,7 @@ overrides `$PI_CODING_AGENT_DIR` / `~/.pi/agent`. A refusal exits 2 with
 `@gtrabanco/agentic-workflow` exports the same operations as a library:
 
 ```js
-import { createConfigApi } from "@gtrabanco/agentic-workflow/src/config/api.mjs";
+import { createConfigApi } from "@gtrabanco/agentic-workflow/config/api";
 
 const config = createConfigApi({ projectDir, globalDir, extensions });
 config.get("resolved", ["logSession"]);
@@ -514,7 +514,7 @@ The materialization engine is exported beside the API, because it is not a
 single-path operation — it reconciles every file of a scope:
 
 ```js
-import { configDivergence, materializeConfig } from "@gtrabanco/agentic-workflow/src/config/materialize.mjs";
+import { configDivergence, materializeConfig } from "@gtrabanco/agentic-workflow/config/materialize";
 
 const receipt = materializeConfig({ projectDir, globalDir, scope: "both", backup: true });
 const divergence = configDivergence({ projectDir, globalDir, scope: "project" });

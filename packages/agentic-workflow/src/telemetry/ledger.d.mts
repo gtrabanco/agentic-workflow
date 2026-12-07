@@ -68,3 +68,12 @@ export declare function appendJsonlSample(options: {
   path: string;
   sample: object;
 }): void;
+
+/** The source prefix for one reconstructed session sample (source column shared with reconstruct.mjs). */
+export declare const RECONSTRUCT_SOURCE_PREFIX: string;
+
+/** The source prefix for one live session sample. */
+export declare const LIVE_SOURCE_PREFIX: string;
+
+/** The session identity a source cell resolves to — the prefix plus the session key. */
+export declare function sessionKeyOf(source: string): string;

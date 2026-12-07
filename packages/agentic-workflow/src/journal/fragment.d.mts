@@ -50,3 +50,22 @@ export declare function readFragment(
   dir: string,
   name: string,
 ): { timestamp: string; branch: string; kind: string; sessionId: string; content: string } | null;
+
+/** The session slug every unflagged write on the machine lands under — it names no conversation. */
+export declare const SHARED_SESSION_SLUG: string;
+
+/** Whether a session slug names one conversation — the shared slug never does (issue #468 S3, #675). */
+export declare function isConversationSession(sessionId: string): boolean;
+
+/** The closed content fault code, or null for a conforming `## `-headed entry block. */
+export declare function contentFault(content: string): "empty" | "cr" | "newline" | "heading" | null;
+
+/** The name and body conform, or the reason they do not; `identity: false` skips the identity check. */
+export declare function fragmentFault(
+  name: string,
+  content: string,
+  options?: { identity?: boolean },
+): { ok: true; parsed: NonNullable<ReturnType<typeof parseFragmentName>>; supersedes: string | null } | { ok: false; reason: string };
+
+/** `fragmentFault` as a thrower: refuse with `FragmentError` instead of branching. */
+export declare function assertFragment(name: string, content: string): { timestamp: string; branch: string; kind: string; sessionId: string };

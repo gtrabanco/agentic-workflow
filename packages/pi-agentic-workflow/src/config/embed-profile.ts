@@ -23,14 +23,14 @@
 
 import { readFileSync } from "node:fs";
 
-import type { IndexConfig, PacingConfig, ProviderConfig } from "@gtrabanco/agentic-workflow/src/doc/config.mjs";
+import type { IndexConfig, PacingConfig, ProviderConfig } from "@gtrabanco/agentic-workflow/doc/config";
 import {
   DEFAULT_MAX_REQUEST_CHARS,
   DEFAULT_PACING,
   MAX_REQUEST_CHARS_ENV,
   configPath,
   validateIndexConfigObject,
-} from "@gtrabanco/agentic-workflow/src/doc/config.mjs";
+} from "@gtrabanco/agentic-workflow/doc/config";
 
 /** Where one value in force came from (the closed set the report renders). */
 export const EMBED_PROFILE_ORIGINS = Object.freeze(["preset", "user", "default"] as const);

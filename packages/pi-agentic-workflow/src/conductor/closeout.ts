@@ -9,7 +9,7 @@
  */
 
 import type { CloseoutStatus } from "./types.js";
-import { foreignPorcelainLines } from "@gtrabanco/agentic-workflow/src/machine-ledger/index.mjs";
+import { foreignPorcelainLines } from "@gtrabanco/agentic-workflow/machine-ledger";
 
 /**
  * Check if the working tree is clean for closeout/merge.

@@ -22,7 +22,7 @@
  * remove.
  */
 
-import { analyzeToolChoice, forwardCommand } from "@gtrabanco/agentic-workflow/src/tool-choice/policy.mjs";
+import { analyzeToolChoice, forwardCommand } from "@gtrabanco/agentic-workflow/tool-choice/policy";
 
 import { DEFAULT_TOOL_CHOICE } from "../config/types.js";
 import type { ToolChoiceConfig } from "../config/types.js";
