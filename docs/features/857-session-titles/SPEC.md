@@ -320,6 +320,7 @@ The owner's inline protocol supersedes the `design` and `review` catalog steps f
 - **P6** — 2026-12-07, the correction batch in three commits: ledgers frozen `e26cbf27`, corpus red `31abb43d`, fixes + doc folds `67d67ad0` and this docs commit; every validator re-run in the foreground (E9–E12).
 - **G2** — 2026-12-07, `bun scripts/run-root-suite.mjs` · exit 0 · `root gate: 153 suite(s) · 4 worker(s)`; 153 PASS, 0 FAIL at `07414a1f2`. Runs 1–2 reded only `scripts/corpus-delta-check.test.mjs` (spawn failures under box load: `git archive … failed (null)`, different shas each time); the same red reproduces at the pre-batch head `404522010` under the same load in a scratch worktree — environmental, not change-caused; the suite alone is 31/0.
 - **G3** — 2026-12-07, `bun scripts/docs-generate.mjs --check` · exit 0 · verdict PASS · `bun scripts/lint-changeset.mjs` · exit 0 · all ok · `bun packages/agentic-workflow/bin/agentic-workflow.mjs unit-doc 857-session-titles validate` · exit 0 · `ok: true` · `bun scripts/check-skill-context.mjs` and `--documents` · exit 0 · PASS 33 skills, PASS 8 documents.
+- **G4** — 2026-12-07, `bun scripts/run-root-suite.mjs --jobs 2` · exit 0 · 153 PASS, 0 FAIL at `e1e812da8` (the branch head carrying the journal fragment). The default-jobs run 4 reded only `scripts/corpus-delta-check.test.mjs` again on the load-class spawn failure (`7690782c9 does not resolve to a commit`, box load 7.7) — the same class as runs 1–2, base-reproduced at `404522010`; the suite alone is 31/0.
 
 ## Next
 
