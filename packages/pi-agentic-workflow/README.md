@@ -1165,6 +1165,43 @@ frozen facts to the crate's `log render` subcommand — the crate is this
 package's dependency, and its README's Commands table names the invocation —
 with `--facts -`, then diff the printed entry.
 
+## Session titles (issue #857)
+
+A workflow command starts its session with the whole skill document as the
+first user message — `<skill name="batch-scheduler" location="…">…</skill>` —
+and Pi shows that first message as the session name when nothing named the
+session. The extension now names it, programmatically, from the command that
+started the run. No model is called, no token is spent, and no configuration
+key is involved: the wiring is registered with the extension and feature-detects
+Pi's display-name API (`pi.setSessionName` / `pi.getSessionName`) on load, so an
+older host keeps today's behaviour.
+
+| What ran | The session name |
+|---|---|
+| any skill with no lane context | `Skill: <name>` (e.g. `Skill: batch-scheduler`) |
+| `unit-lane <NN-slug>`, first entry | `unit-lane <NN-slug>: starting` |
+| `unit-lane <NN-slug>`, re-entry | `unit-lane <NN-slug>: plan` |
+| `execute-phase <NN-slug> P<k>` | `unit-lane <NN-slug>: implementing phase <k>` |
+| `execute-phase <NN-slug>` | `unit-lane <NN-slug>: implementing` |
+| `review-change`, `audit-pr` | `unit-lane <NN-slug>: review` |
+| `fold-findings` | `unit-lane <NN-slug>: implementing` |
+
+The unit is sticky for the session: once a lane opened on `857-session-titles`,
+the review and fold skills report against it. `--from-issue <N>` and
+`--fix <N>` name the unit `#<N>`, and a resumed session reads its own title
+back, so the lane survives `/resume`.
+
+**Precedence.** A name you set with `/name`, or one another namer set, is never
+overwritten. Two exceptions: a session this wiring already named keeps being
+refreshed as the lane moves (a later `/name` holds until the next skill step),
+and a name that *is* the raw `<skill …>` XML — the defect this exists to remove
+— is repaired whoever wrote it: back to the title this wiring already composed
+when it owns the current name, otherwise to `Skill: <name>`. The lane's inline
+steps (design, plan, evidence inside one `/unit-lane` turn) are not guessed: the
+title reports what the session demonstrably ran. Skill names are clipped to 60
+characters; a lane title keeps its `unit-lane <unit>: <step>` grammar whole even
+past that width, so a resume always reads the unit back.
+
 ## State Flow (optional — issue #174)
 
 An opt-in, command-scoped **episode lifecycle**: the long-running executor

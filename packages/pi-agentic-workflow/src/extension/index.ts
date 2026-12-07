@@ -34,6 +34,7 @@ import { createHintStore, createSerenaReadinessStore, stateFilePath } from "../r
 import { createSerenaReadinessGate, readInitWorkspaceRevision } from "../routing/serena-readiness.js";
 import { createTelemetryWiring, type TelemetryWiring } from "./telemetry-wiring.js";
 import { createAutoLogSessionWiring, type AutoLogSessionWiring } from "./auto-log-session-wiring.js";
+import { registerSessionTitles } from "./session-titles-wiring.js";
 import { createStateFlowLifecycle, type StateFlowBackend, type StateFlowLifecycle } from "../stateflow/lifecycle.js";
 import { createHooksWiring } from "./hooks-wiring.js";
 import type { HooksContext } from "./hooks-wiring.js";
@@ -528,6 +529,14 @@ export default function extension(pi: ExtensionAPI): void {
   // Issue #174: one lifecycle per session — its ownership flag must not leak
   // across sessions, so it is built where the session-bound `pi` is in scope.
   const stateFlow: StateFlowLifecycle = createStateFlowLifecycle(createStateFlowBackend(pi));
+
+  // Issue #857 — the session display name follows the skill and the lane step.
+  // A workflow command's first user message is the whole skill document wrapped
+  // in `<skill …>`, so a session named by that message shows the XML; this
+  // wiring names it instead, through Pi's own display-name API (feature-detected,
+  // so an older peer host registers nothing). Registered at load, before any
+  // run can start.
+  registerSessionTitles(pi);
 
   const { router, guards } = createExtension<PiModel>({
     registrar: toRegistrar(pi, noteCommand),
