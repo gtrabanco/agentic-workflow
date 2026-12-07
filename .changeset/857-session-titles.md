@@ -18,8 +18,9 @@ The unit is sticky for the session and survives `/resume` (the stored title is
 read back). A name the operator set with `/name`, or one another namer set, is
 never overwritten; the one exception is the raw `<skill …>` XML, which is
 repaired whoever wrote it — back to the title this wiring already owns,
-otherwise to `Skill: <name>`. Names are clipped to 60
-characters. The wiring feature-detects the naming API, so an older host keeps
+otherwise to `Skill: <name>`. Skill names are clipped to 60 characters; a
+lane title keeps its `unit-lane <unit>: <step>` grammar whole so a resume always
+reads the unit back. The wiring feature-detects the naming API, so an older host keeps
 today's behaviour, and the two new listeners are declared in the
 `pi-event-reliability@1` matrix.
 

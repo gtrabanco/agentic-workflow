@@ -36,9 +36,10 @@ export const SKILL_TITLE_PREFIX = "Skill: ";
 export const UNIT_LANE_TITLE_PREFIX = "unit-lane ";
 
 /**
- * The display budget. Pi stores no limit of its own; 60 is the width the
- * pi-web session namer already clips to (`PE-011`), so the two namers write
- * names of the same size.
+ * The display budget for `Skill:` titles. Pi stores no limit of its own; 60 is
+ * the width the pi-web session namer already clips to (`PE-011`). A lane title
+ * is never clipped through its unit or step — the `unit-lane <unit>: <step>`
+ * grammar is the contract a resume reads back (`O15`, owner decision `D6`).
  */
 export const MAX_TITLE_LENGTH = 60;
 
@@ -167,7 +168,10 @@ export function titleForInvocation(invocation: SkillInvocation, previous: Sessio
   if (step === null || unit === null) {
     return { title: clip(`${SKILL_TITLE_PREFIX}${invocation.name}`), state };
   }
-  return { title: clip(`${UNIT_LANE_TITLE_PREFIX}${unit}: ${step}`), state };
+  // A lane title is never cut through its unit or step: the budget clips the
+  // `Skill:` half, while a lane title that runs past it keeps its grammar so
+  // `parseSessionTitle` round-trips the full unit on resume (O15, D6).
+  return { title: `${UNIT_LANE_TITLE_PREFIX}${unit}: ${step}`, state };
 }
 
 /** Whether a stored name leads with the raw skill block this unit exists to remove. */

@@ -1187,8 +1187,8 @@ older host keeps today's behaviour.
 
 The unit is sticky for the session: once a lane opened on `857-session-titles`,
 the review and fold skills report against it. `--from-issue <N>` and
-`--fix <N>` name the unit `#<N>`. Names are clipped to 60 characters, and a
-resumed session reads its own title back, so the lane survives `/resume`.
+`--fix <N>` name the unit `#<N>`, and a resumed session reads its own title
+back, so the lane survives `/resume`.
 
 **Precedence.** A name you set with `/name`, or one another namer set, is never
 overwritten. Two exceptions: a session this wiring already named keeps being
@@ -1197,7 +1197,9 @@ and a name that *is* the raw `<skill …>` XML — the defect this exists to rem
 — is repaired whoever wrote it: back to the title this wiring already composed
 when it owns the current name, otherwise to `Skill: <name>`. The lane's inline
 steps (design, plan, evidence inside one `/unit-lane` turn) are not guessed: the
-title reports what the session demonstrably ran.
+title reports what the session demonstrably ran. Skill names are clipped to 60
+characters; a lane title keeps its `unit-lane <unit>: <step>` grammar whole even
+past that width, so a resume always reads the unit back.
 
 ## State Flow (optional — issue #174)
 
