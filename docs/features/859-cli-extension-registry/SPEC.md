@@ -3,6 +3,7 @@
 # (type) and to the requirement count (scope).
 type: feature
 scope: large
+ac-hash: ef2ac36bc14917ae518cb352f5a6c51ccbaae71a8db22f27b71c392d4c5e94bb
 roadmap_summary: Issue [#859](https://github.com/gtrabanco/agentic-workflow/issues/859) (M/L): an extensible command surface — project-declared extensions register runner subcommands through the single dispatch seam (`RUNNER_COMMANDS` in `src/runner/cli.mjs`) with a typed name-collision refusal, consent-gated deterministic loading, and the shipped execution contract (envelopes, IR12, feedback tiers); plus the CLI crate gains an `exports` map pinning its public API at the train version (schema-package precedent), superseded deep imports deleted in the same change (IR6).
 ---
 
@@ -259,8 +260,10 @@ Draft cut — the plan step re-cuts order and validators after the design answer
   (validator: the exports/parity suites exit 0; scratch tsc + node import exit 0)
   (Implements: S2, S4)
 - P4 — the demo extension with an `outputSchema` answering through #802's
-  factory without a factory-side change (validator: the factory-composition
-  suite exits 0) (Implements: S1)
+  factory without a factory-side change, and **one in-repo consumer** of the
+  registry dogfooded in this unit (D5, below), so the wire carries real
+  traffic the day it lands
+  (validator: the factory-composition suite exits 0) (Implements: S1)
 - P5 — contract ownership and inventory: the registry contract lands in ONE
   owner doc (the crate README machine region), new vocabularies join the
   normative-surfaces inventory once, config questions land in `docs/workflow/CONFIG.md`
@@ -332,12 +335,33 @@ route | fold \| replan-in-unit \| decision-required \| product owner — … \| 
 - **E2** — 2026-12-07, `unit-doc 859-cli-extension-registry validate` · exit 0 · `{"ok":true,"violations":[]}` (after the obligations ledger landed).
 - **E3** — 2026-12-07, `unit-route --triage 859` · exit 0 · block pasted to `## Triaged steps`; includes `relay: bootstrap-needed` + `relay-seam: ask`.
 - **E4** — 2026-12-07, `runner memory probe` · exit 0 · `MEMORY PROBE — degraded` — `session-ambiguity failed: doctor-error sync_target_closed_space (20 findings)`; recorded once, work continues.
-- **P1** — 2026-12-07 05:05, cut the unit: pre-spec pass, SPEC + planning-obligations seeded, triage block pasted → `575432950` — next: design batched ask (descriptor home, consent route, types residency, pi-tool scope) + the relay/inline choice the router asks.
+- **P1** — 2026-12-07 05:05, cut the unit: pre-spec pass, SPEC + planning-obligations seeded, triage block pasted → `575432950` — next: the design batched ask + the relay route (amended commit `83929ea75`).
+- **D1** — 2026-12-07, design step: D1–D5 recorded from the owner's batched ask (form `a19854af`, five of five answered).
+- **D2** — 2026-12-07, AC section frozen: frontmatter `ac-hash` set from `sectionText` (the scaffold reader, convention verified against unit 794) — the coherence check (d) now holds against that hash.
 
 ## Next
 
-The design step's batched ask (descriptor home, consent route, types residency,
-pi-tool scope) — then triage, then the plan re-cut.
+The relay bootstrap: `runner relay check 859`, then leg 1 (P1, the universal
+seam) — the owner chose Relay legs (decisions.md Q1, 2026-12-07).
+
+## Design decisions (design step done 2026-12-07 — owner batched ask, form `a19854af`)
+
+- **D1 — Execution route: Relay legs.** the packet bootstraps below; one leg
+  per phase, legs 1–6 = P1–P6, leg 7 = the fresh-context coherence review.
+- **D2 — Descriptor home: disk dir + config consent.** Extensions declare in
+  `.agentic-workflow/extensions/<name>/` (descriptor + module); the unified
+  config base section holds enablement/consent — operators manage extension
+  state like every other config key (#427 mechanics). Off by default.
+- **D3 — Contract types: the schema package owns them.**
+  `@gtrabanco/agentic-workflow-schema` publishes the descriptor contract,
+  envelope types and validation (its `dist/index.d.ts` + JSON-Schema exports
+  precedent); the crate re-exports the typed contract.
+- **D4 — pi tool surface: deferred to #802's composition.** This unit ships
+  the seam and the exports map; widening the pi `agentic_workflow_run` tool is
+  its filed consumer's change (no second ad-hoc schema pass).
+- **D5 — Demo scope: core + one in-repo consumer.** The demo extension ships,
+  and one in-repo consumer (a docs/telemetry demo-adjacent kind) consumes the
+  registry in this unit, dogfooding the wire.
 
 The design step's batched ask (descriptor home, consent route, types residency,
 pi-tool scope) — then triage, then the plan re-cut.
