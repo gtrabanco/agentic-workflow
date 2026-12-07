@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/perf-benchmarks.mjs,skills/performance-patterns/references/PATTERNS.md obligations=contract,failure-path,convention
+// test-obligation: protects=scripts/perf-benchmarks.mjs,skills/performance-patterns/references/PATTERNS.md,skills/performance-patterns/references/RULES.md obligations=contract,failure-path,convention
 
 /**
  * perf-benchmarks.test.mjs — the contract of `scripts/perf-benchmarks.mjs`.
@@ -19,7 +19,12 @@
  *   * the run itself emits one row per case with the fields a reader needs, and
  *     the exit code never depends on how fast the host is;
  *   * the bench is never composed into the repository gate (a timing gate step is
- *     the defect this repository's anti-flakiness rule forbids).
+ *     the defect this repository's anti-flakiness rule forbids);
+ *   * a detector reports what its published cell says — R5 never reports the
+ *     `Object.freeze` form it excludes and R6 sees a parenthesized-arrow
+ *     pipeline, so a rule's behaviour is pinned beside its compilation;
+ *   * a flag the selected mode does not take refuses with exit 2 and the usage
+ *     block, instead of being accepted and dropped with success.
  *
  * Fixtures live in a throwaway directory under the OS temp root and are removed
  * after each test; the live catalogue is read, never written.
@@ -171,4 +176,75 @@ test("--smoke --json emits one row per case with the reader's fields", () => {
 test("the bench is never composed into the repository gate", () => {
   const gate = fs.readFileSync(path.join(repoRoot, "scripts", "local-gate.mjs"), "utf8");
   assert.doesNotMatch(gate, /perf-benchmarks/u, "a timing step in local-gate is the flaky gate this repository forbids");
+});
+
+// ── A detector's behaviour, not only its compilation (S3, external verify B2/A4) ──
+
+/** One throwaway source file for `--scan`; removed by the caller. */
+function sourceFile(body) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "perf-scan-"));
+  const file = path.join(dir, "sample.mjs");
+  fs.writeFileSync(file, body, "utf8");
+  return { dir, file };
+}
+
+test("R5 never reports the `Object.freeze` form its cell excludes", () => {
+  const { dir, file } = sourceFile(
+    ["export const FROZEN_ONE = Object.freeze({ a: 1 });", "export const PLAIN_TWO = { b: 2 };", ""].join("\n"),
+  );
+  try {
+    const result = bench(["--scan", file]);
+    assert.equal(result.status, 0, `the advisory scan stays exit 0:\n${result.output}`);
+    assert.match(result.stdout, /R5 .*PLAIN_TWO/u, `the unfrozen export is the finding:\n${result.output}`);
+    assert.doesNotMatch(result.stdout, /FROZEN_ONE/u, `the frozen export is what the cell excludes:\n${result.output}`);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("R6 reports a parenthesized-arrow pipeline and keeps the identifier form", () => {
+  const { dir, file } = sourceFile(
+    [
+      "const a = values.map(scale).filter(isEven);",
+      "const b = values.map((v) => v * 2).filter((v) => v % 3 === 0);",
+      "",
+    ].join("\n"),
+  );
+  try {
+    const result = bench(["--scan", file]);
+    assert.equal(result.status, 0, result.output);
+    const reported = result.stdout.split("\n").filter((line) => line.includes("R6"));
+    assert.equal(reported.length, 2, `both eager pipelines are the same rule:\n${result.output}`);
+    assert.match(result.stdout, /R6 .*const a =/u, `the identifier callback still reports:\n${result.output}`);
+    assert.match(result.stdout, /R6 .*const b =/u, `the arrow callback with nested parens must report too:\n${result.output}`);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// ── An option the selected mode does not take refuses, never drops (external verify B3) ──
+
+test("a flag outside the selected mode is a usage error, not a silent success", () => {
+  const { dir, file } = sourceFile("export const PLAIN = 1;\n");
+  try {
+    const refusals = [
+      ["--check", "--json"],
+      ["--list", "--json"],
+      ["--scan", file, "--json"],
+      ["--catalogue", CATALOGUE],
+      ["--case", "array-lookup", "--check"],
+    ];
+    for (const argv of refusals) {
+      const result = bench(argv);
+      assert.equal(result.status, 2, `expected exit 2 for \`${argv.join(" ")}\`:\n${result.output}`);
+      assert.match(result.stderr, /usage:/u, `a refusal prints the usage block:\n${result.output}`);
+    }
+    // The combinations each mode does declare keep their previous behaviour.
+    assert.equal(bench(["--check"]).status, 0, "--check alone still runs");
+    assert.equal(bench(["--list"]).status, 0, "--list alone still runs");
+    assert.equal(bench(["--smoke", "--json"]).status, 0, "--smoke --json still runs");
+    assert.equal(bench(["--check", "--catalogue", CATALOGUE, "--rules", RULES]).status, 0, "--check with its two options still runs");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
