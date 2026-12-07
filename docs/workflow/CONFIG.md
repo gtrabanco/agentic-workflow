@@ -566,11 +566,50 @@ refusal states belong to the crate that loads it —
 [the crate README](../../packages/agentic-workflow/README.md) § Extension
 contract. This page owns only the consent keys.
 
+The `extensions` key's own four answers, recorded so the next reader does not
+re-derive them (the questions themselves are §Adding a config key to a feature, below):
+
+1. **Configurable** — consent is a project's policy decision, never derivable
+   from the tree: a directory on disk is a declaration, not an agreement to run
+   its code.
+2. **Base section** — `extensions`, because the consent posture is cross-tool;
+   the descriptor's own shape is the crate's, not this page's.
+3. **Schema first** — `EXTENSIONS_CONSENT_SCHEMA` in
+   `packages/agentic-workflow-schema/src/config.ts` is the one declaration (the
+   off-by-default switch and the per-extension consent list, both optional,
+   unknown keys refused), and `config.schema.json` is generated from it.
+4. **Docs, init, changeset, roadmap** — the `extensions` row in §Sections above
+   is the human entry, `skills/init-workspace/references/CONFIG.md` names the
+   section for the install offer, `.changeset/859-extension-registry.md` carries
+   the release intent, and the roadmap row is issue #859's.
+
 ## Adding a config key to a feature
 
-The process (triage, scope, schema, defaults, docs, `init-workspace` offer,
-changeset, roadmap) is owned by the repository's `AGENTS.md`; read the target
-project's guide before adding a section.
+Before a new key enters the unified config, these four questions are answered in
+order. The guide's `## Config policy for new features` points here for them and
+does not restate them. A section's shipped defaults are read from that section's
+owner, so this page documents them and never becomes their second definition.
+
+1. **Is it really configurable?** A flag, a derived default or a value inferred
+   from context is not config. Only an intentionally user-tunable setting is.
+2. **Which section?** Cross-tool behaviour goes in a base feature section
+   (`agentic-workflow.<json|jsonc|json5>`, the stem is the identity); behaviour
+   that only makes sense inside one package goes in that package's extension
+   section (`pi-agentic-workflow.<json|jsonc|json5>`). The two never overlap.
+3. **Schema first.** Define the type, the JSON Schema fragment and the shipped
+   default together in the section owner (the base sections' is
+   `packages/agentic-workflow-schema/src/config.ts`; a package's is its
+   `config-extension@1` descriptor), then regenerate `config.schema.json` with
+   `bun run generate:config-schema` — never by hand. New keys are optional, no
+   coercion, and unknown keys are refused rather than merged.
+4. **Docs, init, changeset, roadmap.** Add the section's row to §Sections above
+   (its file, shipped default and meaning), offer the value in `init-workspace`
+   when it has a meaningful default, add a `.changeset/` entry (`feat` for a new
+   key), and record the section in the roadmap when it ships.
+
+A key no runtime reads is not shipped: publish the consumer or keep the key out.
+The runtime reads a section's defaults from its owner, so the CLI and the
+extension cannot disagree about "absent".
 
 ## Migration from the pre-unified files
 

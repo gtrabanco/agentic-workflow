@@ -1297,7 +1297,8 @@ one tree register the same commands in the same order.
 ```
 
 `contractVersion` is required and closed: an absent, unknown or too-new value is
-a typed refusal naming the version this install loads (below). `module` names
+a typed refusal naming the version this install loads (`EXTENSION_CONTRACT_VERSION`,
+`src/extensions/contract.mjs`). `module` names
 the file inside the extension's own directory and may not escape it. `summary`
 and `family` feed the `help` row the seam publishes. `writes` is refused: an
 extension registers commands, never shipped bytes. The descriptor is identity,
@@ -1390,6 +1391,11 @@ is [`docs/workflow/CONFIG.md`](../../docs/workflow/CONFIG.md) §Sections's; this
 crate owns only the descriptor half.
 
 ### What one load answers
+
+The registry contract's closed vocabulary is the block below — one row per state,
+in the set's own order. `EXTENSION_STATES` in `src/extensions/contract.mjs` is the
+value set it renders, and the guide's `normative-surfaces@1` inventory declares
+both surfaces, so this block is the contract's one ordered rendering.
 
 ```text
 extension-contract@1

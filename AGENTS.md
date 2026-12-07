@@ -768,6 +768,8 @@ flow-step-references | docs/workflow/LIFECYCLE.md | block:flow-step-references@1
 flow-stop-rules | docs/workflow/LIFECYCLE.md | block:flow-stop-rules@1 | n/a | no
 flow-approval | docs/workflow/LIFECYCLE.md | block:flow-approval@1 | n/a | no
 flow-session-modes | docs/workflow/LIFECYCLE.md | block:flow-session-modes@1 | n/a | no
+extension-contract-states | packages/agentic-workflow/src/extensions/contract.mjs | schema-export:EXTENSION_STATES | extension-state | no
+extension-contract | packages/agentic-workflow/README.md | block:extension-contract@1 | n/a | no
 ```
 
 ### Rendered facts (prose that restates a machine value)
