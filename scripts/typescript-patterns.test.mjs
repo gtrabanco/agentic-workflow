@@ -179,6 +179,8 @@ test("the modern-TypeScript reference covers the four named features", () => {
   // AC17: one skill with sections — no second skill directory carries the catalogue.
   const siblings = fs.readdirSync(path.join(ROOT, "skills")).filter((name) => /typescript/iu.test(name));
   assert.deepEqual(siblings, ["typescript-patterns"], "the catalogue ships as one skill, never split across siblings");
+  // S17's baseline: the highest documented floor is 5.5, so the reference states it.
+  assert.match(text, /Baseline: TS 5\.5\+/u, "MODERN_TS.md must state the TS 5.5+ baseline S17 asks for");
 });
 
 test("the type-level versus runtime ladder states both branches", () => {
@@ -315,4 +317,70 @@ test("the docs link the two complementary issues", () => {
   for (const issue of ["#867", "#870"]) {
     assert.ok(text.includes(issue), `the skill must link ${issue} as the complementary coverage`);
   }
+});
+
+test("fixture comments carry the final catalogue ids", () => {
+  // O17 — the external-verify B1 reproducer: the draft catalogue's ids survived
+  // in four sibling fixtures after the renumber that decisions.md's
+  // path-protection record discloses for patterns.ts only.
+  const anti = read(FIXTURES, "anti-patterns.ts");
+  const recursion = read(FIXTURES, "recursion.ts");
+  const cheap = read(FIXTURES, "bench-cheap.ts");
+  const costly = read(FIXTURES, "bench-costly.ts");
+  assert.match(anti, /^\/\/ The refused forms — P19's and P20's "before" halves/mu, "anti-patterns.ts's header names the final ids and the R5 row");
+  assert.match(anti, /^\/\/ P19 before — an `enum`/mu, "the enum before-half is P19");
+  assert.match(anti, /^\/\/ R8 before — a value `namespace`/mu, "the namespace refusal is rule R8, never a pattern id");
+  assert.match(anti, /^\/\/ P20 before — a constructor parameter property/mu, "the parameter-property before-half is P20");
+  assert.match(recursion, /^\/\/ P21 before — the recursion shape/mu, "the recursion before-half is P21");
+  assert.match(cheap, /^\/\/ The measurement pair's cheap half — P23's/mu, "the keyed record is P23");
+  assert.match(costly, /^\/\/ The measurement pair's costly half — P23's/mu, "the hundred-member union is P23's problem");
+  assert.doesNotMatch(
+    anti + recursion + cheap + costly,
+    /P22 before|P24's "(?:before|after)"|P19, P20 and P21/u,
+    "no draft-era id may survive the renumber",
+  );
+});
+
+test("type-level reference carries the four family headings", () => {
+  // O18 — the external-verify B2 reproducer: AC11 names "the reference's family
+  // headings" as its proof, and the reference shipped none.
+  const text = read(REFERENCES, "TYPE_LEVEL.md");
+  const families = ["Conditional types", "Mapped types", "Recursive types", "Utility type composition"];
+  let previous = -1;
+  for (const family of families) {
+    const at = text.indexOf(`## ${family}\n`);
+    assert.ok(
+      at > previous,
+      `TYPE_LEVEL.md is missing the \`## ${family}\` family heading (or it precedes the previous family)`,
+    );
+    previous = at;
+  }
+  for (let index = 0; index < families.length; index += 1) {
+    const start = text.indexOf(`## ${families[index]}\n`);
+    const nextHeading = text.indexOf("\n## ", start + 1);
+    const section = text.slice(start, nextHeading < 0 ? text.length : nextHeading);
+    assert.match(section, /✅/u, `the ${families[index]} family carries no invasive (✅) form`);
+    assert.match(section, /❌/u, `the ${families[index]} family carries no refused (❌) form`);
+  }
+});
+
+test("every documented before/after pair is compiled", () => {
+  // O20 — the external-verify A3 reproducer: three before-halves (M2, P14, P15)
+  // existed only as prose, so AC9's "each pair compiled" was not executable;
+  // the PE-004/PE-005 widening pins ride the same corpus.
+  const corpus = read(FIXTURES, "patterns.ts");
+  const refused = read(FIXTURES, "anti-patterns.ts") + read(FIXTURES, "recursion.ts");
+  const pairs = [
+    ["M1", /enum Level/u, /^\/\/ P19 —/mu],
+    ["M2", /^\/\/ M2 before —/mu, /^\/\/ P24 —/mu],
+    ["M3", /^type Recurse</mu, /^\/\/ P21 —/mu],
+    ["P14", /^\/\/ P14 before —/mu, /^\/\/ P14 —/mu],
+    ["P15", /^\/\/ P15 before —/mu, /^\/\/ P15 —/mu],
+  ];
+  for (const [id, before, after] of pairs) {
+    assert.match(corpus + refused, before, `${id}'s before half must be compiled by a fixture`);
+    assert.match(corpus, after, `${id}'s after half must be compiled by the corpus`);
+  }
+  const { status, output } = compile("patterns.ts", ["--noUnusedLocals"]);
+  assert.equal(status, 0, `every pair half must compile clean on the pinned compiler:\n${output}`);
 });
