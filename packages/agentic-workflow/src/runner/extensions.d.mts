@@ -44,7 +44,7 @@ export interface ExtensionSession {
 }
 
 export declare const EXTENSION_CONTRACT_VERSION: number;
-export declare const EXTENSION_STATES: readonly string[];
+export declare const EXTENSION_STATES: readonly import("@gtrabanco/agentic-workflow-schema").ExtensionState[];
 export declare const EXTENSIONS_DIR: string;
 export declare const EXTENSION_DESCRIPTOR_FILE: string;
 

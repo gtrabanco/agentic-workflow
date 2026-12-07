@@ -4,23 +4,30 @@
  * An extension is a project-declared directory, `.agentic-workflow/extensions/
  * <name>/`, carrying one `extension.json` descriptor and one ES module. The
  * **type contract** is this file's — one versioned, typable surface the schema
- * package publishes (`EXTENSIONS_CONSENT_SCHEMA`, the config half) and this
- * crate validates (the descriptor half, because the loader that has to answer
- * `degraded` is here and data-only validation lives beside the reader).
+ * package publishes (`EXTENSIONS_CONSENT_SCHEMA`, the config half, and
+ * `EXTENSION_STATES`, the lifecycle set) and this crate validates (the
+ * descriptor half, because the loader that has to answer `degraded` lives here
+ * and data-only validation belongs beside the reader).
  *
  * The contract is versioned: a descriptor declares `contractVersion`, an
  * unknown or too-new one is a typed refusal, and the supported version moves
- * only with a release that teaches both sides the new shape. Two closed
- * vocabularies are published here rather than restated anywhere downstream:
+ * only with a release that teaches both sides the new shape. The state set's
+ * owner is the schema package (`vocabulary-residency@1` — one owner, every
+ * consumer imports it); the version is published here, and the set is
+ * re-exported under the name this crate's consumers already read:
  *
  *   EXTENSION_CONTRACT_VERSION — the descriptor version this install loads
  *   EXTENSION_STATES           — the lifecycle state of one extension
+ *                                (declared in
+ *                                `@gtrabanco/agentic-workflow-schema`)
  *
  * JSDoc types carry the TypeScript resolution for plain JS consumers; the
  * crate's exports map (`package.json`) points `types` at the `.d.mts` twin of
  * this file, so a TS project reads real declarations while a JS consumer keeps
  * reading the values here. Both read one shape.
  */
+
+import { EXTENSION_STATES } from "@gtrabanco/agentic-workflow-schema";
 
 /**
  * The descriptor contract version this install loads. A descriptor that names
@@ -31,12 +38,13 @@
 export const EXTENSION_CONTRACT_VERSION = 1;
 
 /**
- * What one extension resolved to. `inert` is a consent state (it names the file
- * to edit), `degraded` a descriptor defect, `refused` a registration the seam
- * declined, and `failed` the extension's own runtime error — the four ways an
- * extension does not run, told apart because their repairs differ.
+ * What one extension resolved to — re-exported from the schema package, which
+ * owns the set. `inert` is a consent state (it names the file to edit),
+ * `degraded` a descriptor defect, `refused` a registration the seam declined,
+ * and `failed` the extension's own runtime error — the four ways an extension
+ * does not run, told apart because their repairs differ.
  */
-export const EXTENSION_STATES = Object.freeze(["loaded", "inert", "degraded", "refused", "failed"]);
+export { EXTENSION_STATES };
 
 /** Where an extension's descriptor and module live, relative to the project root. */
 export const EXTENSIONS_DIR = ".agentic-workflow/extensions";

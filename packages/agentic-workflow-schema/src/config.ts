@@ -547,8 +547,9 @@ export function normalizeRelaySeam(value: unknown): RelaySeam {
  *
  * The section models **consent only**. A descriptor's own shape, its contract
  * version and its refusal reasons are the crate's published extension contract
- * (`EXTENSION_CONTRACT_VERSION` / `EXTENSION_STATES` in
- * `@gtrabanco/agentic-workflow`), never a second copy here.
+ * (`EXTENSION_CONTRACT_VERSION` in `@gtrabanco/agentic-workflow`, and the state
+ * set's own home in `vocabularies.ts` beside this section), never a second copy
+ * here.
  */
 export const EXTENSIONS_CONSENT_SCHEMA: JsonSchema = publish({
   type: "object",

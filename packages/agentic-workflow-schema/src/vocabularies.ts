@@ -626,3 +626,16 @@ export const REVIEW_DUE_REASONS = Object.freeze([
   "user_ask",
 ]);
 export type ReviewDueReason = (typeof REVIEW_DUE_REASONS)[number];
+
+/** The lifecycle state of one project-declared extension
+ *  (`extension-contract-states`, issue #859). `loaded` is the only running one;
+ *  the other four are the ways an extension does not run, told apart because
+ *  their repairs differ: `inert` is a consent state (it names the config file
+ *  to edit), `degraded` a descriptor defect, `refused` a registration the seam
+ *  declined, and `failed` the extension's own runtime error. The crate imports
+ *  and re-exports this set under its historical name (`EXTENSION_STATES`) and
+ *  renders it in the `extension-contract@1` block; the set is declared here,
+ *  never restated — `vocabulary-residency@1`
+ *  (`docs/architecture/ARCHITECTURAL_INVARIANTS.md`). */
+export const EXTENSION_STATES = Object.freeze(["loaded", "inert", "degraded", "refused", "failed"]);
+export type ExtensionState = (typeof EXTENSION_STATES)[number];

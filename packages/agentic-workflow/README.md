@@ -1393,8 +1393,9 @@ crate owns only the descriptor half.
 ### What one load answers
 
 The registry contract's closed vocabulary is the block below — one row per state,
-in the set's own order. `EXTENSION_STATES` in `src/extensions/contract.mjs` is the
-value set it renders, and the guide's `normative-surfaces@1` inventory declares
+in the set's own order. `EXTENSION_STATES` — declared by
+`@gtrabanco/agentic-workflow-schema` and re-exported by `src/extensions/contract.mjs` —
+is the value set it renders, and the guide's `normative-surfaces@1` inventory declares
 both surfaces, so this block is the contract's one ordered rendering.
 
 ```text
@@ -1407,8 +1408,9 @@ refused | the seam declined a registration (collision, malformed row) | the seam
 failed | the module failed on import or `register()` threw | the runtime error
 ```
 
-`EXTENSION_CONTRACT_VERSION` and `EXTENSION_STATES` are published by
-`src/extensions/contract.mjs`, so a consumer reads the version and the state set
+`EXTENSION_CONTRACT_VERSION` is published by `src/extensions/contract.mjs` and
+`EXTENSION_STATES` by the schema package (the crate re-exports it), so a consumer
+reads the version and the state set
 instead of restating them. What a session found is a diagnostic: it prints on
 stderr through the feedback channel (`--debug`), never on stdout, and a shipped
 command's receipt is byte-identical with and without extensions loaded.

@@ -4635,6 +4635,9 @@ export {
   // strict boundary through the aliased import at the head of this file.
   REVIEW_DUE_KINDS,
   REVIEW_DUE_REASONS,
+  // Issue #859: the extension contract's state set is a published vocabulary, so
+  // its home is here; the crate re-exports it under the name its consumers read.
+  EXTENSION_STATES,
 } from "./vocabularies.js";
 export type {
   DeliveryConditionKind,
@@ -4643,4 +4646,5 @@ export type {
   DeliveryConditionRefusal,
   ReviewDueKind,
   ReviewDueReason,
+  ExtensionState,
 } from "./vocabularies.js";

@@ -27,14 +27,16 @@ export interface ExtensionDescriptor {
   family?: string;
 }
 
-/** The lifecycle state of one extension as the loader reports it. */
-export type ExtensionState = "loaded" | "inert" | "degraded" | "refused" | "failed";
+/** The lifecycle state of one extension as the loader reports it — the type of
+ *  the set the schema package owns (`EXTENSION_STATES`, `extension-contract-states`). */
+export type { ExtensionState } from "@gtrabanco/agentic-workflow-schema";
 
 /** The descriptor contract version this install loads. */
 export declare const EXTENSION_CONTRACT_VERSION: number;
 
-/** The closed lifecycle state set the loader reports. */
-export declare const EXTENSION_STATES: readonly string[];
+/** The closed lifecycle state set the loader reports, re-exported from the schema
+ *  package that owns it. */
+export declare const EXTENSION_STATES: readonly import("@gtrabanco/agentic-workflow-schema").ExtensionState[];
 
 /**
  * The error branch every deferred-tool schema is published with: the seam
