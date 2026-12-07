@@ -39,7 +39,9 @@
  *
  * The exemption is declared, not inferred from a path: a skill whose frontmatter
  * carries `metadata.internal: true` is this repository's own maintenance skill
- * and may cite a script (PE-013: exactly one such skill exists at cut).
+ * and may cite a script (PE-013: the class is `skill-lint` and
+ * `performance-patterns` at this head, and the scan exempts every member rather
+ * than counting them).
  *
  * Usage
  *   bun test scripts/cli-coverage.test.mjs

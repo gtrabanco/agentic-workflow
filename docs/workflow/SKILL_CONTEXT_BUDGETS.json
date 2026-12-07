@@ -388,6 +388,12 @@
         "issue #644 (substrate-gap alarm)": "the open-questions@1 block gains the third route (`init-workspace:<class>`, verified against the workspace census), the `--workspace` input line and the three new fail-closed reasons, so TURN_CONTRACT.md measures 3237 est with `runner skill-context`; the reference ceiling re-bases by the manifest's declared arithmetic to ceil(3237 x 1.10) = 3561. Growth source = the third route's grammar (route line, fail-block reasons, the paragraph naming the schema owners it cites)."
       }
     },
+    "performance-patterns": {
+      "referenceEstimateMax": 2775,
+      "referenceSources": {
+        "issue #870 (performance-patterns skill, 2026-12-07)": "the repo-only catalogue carries the sixteen pattern rows, the measured per-runtime table, the four folklore corrections, the runtime support matrix and the type-stripping decision table, so its reference measures 2,522 est / 170 lines against the 2,200 flat default; the ceiling re-bases by the manifest's own arithmetic to ceil(2522 x 1.10) = 2,775 (lines stay under the flat 280). SKILL.md measures 1,757 est / 144 lines, inside the unchanged 2,800 / 240 default. Recorded hand edit: the `skills` section has no emitter."
+      }
+    },
     "pre-execution-review": {
       "referenceEstimateMax": 6863,
       "referenceSources": {

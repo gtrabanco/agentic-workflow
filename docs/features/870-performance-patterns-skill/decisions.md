@@ -62,6 +62,7 @@ owner: `skills/orchestration-envelope/references/TURN_CONTRACT.md` §path-protec
 path-protection-records@1
 kind | paths | phase | date | authority | justification
 justification | scripts/perf-benchmarks.test.mjs | P2 | 2026-12-07 | execute-phase | the suite first lands red alone and then gains the fixture repairs its own red run needs (the smoke-run argv), each recorded as a P2 `## Log` E line at the same phase — no assertion is relaxed
+justification | scripts/cli-coverage.test.mjs | P6 | 2026-12-07 | execute-phase | one header sentence carried a tree claim this unit falsifies ("exactly one such skill exists at cut" for the `metadata.internal` class); the sentence is repaired and the scan's own `if (skill.internal) continue;` exemption is untouched — no assertion is relaxed
 ```
 
 ## Open questions
