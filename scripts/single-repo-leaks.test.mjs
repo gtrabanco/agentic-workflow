@@ -68,10 +68,21 @@ after(() => fs.rmSync(TMP, { recursive: true, force: true }));
 
 const registry = async () => (await import("../packages/agentic-workflow/src/runner/help.mjs")).HELP_REGISTRY;
 
+/**
+ * The subcommands the **shipped** CLI publishes. Observed in a directory with no
+ * project config and no extensions: the census measures the product's surface,
+ * and the authoring checkout consents to a project extension (#859 D6) whose row
+ * is not the product's to declare.
+ */
 function published() {
-  const result = spawnSync(process.execPath, [BIN, "help", "--json"], { encoding: "utf8" });
-  assert.equal(result.status, 0, result.stderr);
-  return JSON.parse(result.stdout).subcommands.map((entry) => entry.name).sort();
+  const project = fs.mkdtempSync(path.join(os.tmpdir(), "single-repo-leaks-surface-"));
+  try {
+    const result = spawnSync(process.execPath, [BIN, "help", "--json"], { encoding: "utf8", cwd: project });
+    assert.equal(result.status, 0, result.stderr);
+    return JSON.parse(result.stdout).subcommands.map((entry) => entry.name).sort();
+  } finally {
+    fs.rmSync(project, { recursive: true, force: true });
+  }
 }
 
 function run(argv, options = {}) {
