@@ -527,19 +527,32 @@ owner's external verification.
   the same per-file invocation the gate's `crate-suite-bun` step runs, bounded
   to two workers so a loaded box cannot starve one suite past its declared
   wall.
+- **G10** — 2026-12-08, the push gate (the installed pre-push hook running
+  `local-gate --skip-network` over `a14c799e7..HEAD`) · exit 0 ·
+  `local-gate: PASS — 21 step(s) in 978s`, run with
+  `AGENTIC_WORKFLOW_GATE_JOBS=1` and the ambient `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*`
+  / `NAN_API_KEY` variables unset — the documented hook knob, and the ambient
+  contamination roadmap row #885 names (`test:node` is exit 0 with them unset,
+  six embed-profile cases red with them set, independent of this change).
+- **P5** — 2026-12-08, PR
+  [#889](https://github.com/gtrabanco/agentic-workflow/pull/889) opened against
+  `main` through `ceremony pr create` on head `438162d2b`; the roadmap row
+  settles to `done · #889` and the generated projection re-renders.
 
 ## Next
 
-The owner's external verdict on this hand-off. No merge, no forge write and no
-PR are made by this local flow: the branch `docs/861-runner-resolution-flow`
-carries the change and the roadmap row reads `in-progress` until the owner
-verifies it. The one red check is `doc.structure` inside the gate's crate-suite
-step (G8) — a documented load flake on this box, green standalone and at two
-workers (G9) — and the owner decides whether it blocks the hand-off.
+The owner's review and merge of PR
+[#889](https://github.com/gtrabanco/agentic-workflow/pull/889). The push gate is
+green (G10) and the obligations ledger is closed; the owner decides on the merge,
+and the row leaves the index only after it lands. The one red check inside two
+earlier gate runs is `doc.structure` at its own declared wall under a loaded box
+(G8) — green standalone and at two workers (G9) — reported, never widened.
 
 ## References
 
 - Issue [#861](https://github.com/gtrabanco/agentic-workflow/issues/861)
+- PR [#889](https://github.com/gtrabanco/agentic-workflow/pull/889) — the
+  delivery this unit's branch carries
 - Feature #555 (programmatic runner resolver) — the command this unit documents
 - Issue [#710](https://github.com/gtrabanco/agentic-workflow/issues/710) — the
   launcher-spelling gate that constrains the examples
