@@ -47,3 +47,12 @@ Corrections belong to `/aw-local-apply` — four doc-only fixes: re-point the tw
 test-impact citations (B1), reword O6's validator and regression row 1 to the
 subset criterion (B2), record/re-point O3+O8's required evidence (B3), reword
 regression row 6's exit codes (B4).
+
+## Triage (2026-12-08, `/triage-issue` over this receipt's non-fixed findings)
+
+- ↳ triaged 2026-12-08: **B1–B4 → folded** — fixed in `feb9efefc` + `e2e17b88f`, GREEN evidence at `SPEC.md` Log E14–E18 (the batch's own induced `n/a` defect is recorded at E18).
+- ↳ triaged 2026-12-08: **A1 → fix-now**, issue [#881](https://github.com/gtrabanco/agentic-workflow/issues/881) opened with its Origin line and backlog sweep, dated verdict comment posted, severity medium → no urgency label, `## Surfaces` declared from `batch-scheduler --infer-surfaces` → `surface-unknown`, route `/unit-lane --fix 881`.
+- ↳ triaged 2026-12-08: **A2 → wontfix** (bounded) — the dated `bun scripts/test-impact.mjs` citations in other units' Logs are immutable under `log-kind@1` (a correction appends, never edits), the two component mentions (`docs/features/104:178`, `docs/features/539:167`) describe shipped units' settled inventories, and every live consumer runs the crate entry — proven by this branch's own pre-push hook spending its push range through `test-impact` on 2026-12-08. No issue opened.
+- ↳ triaged 2026-12-08: **A3 → wontfix** (bounded) — method note, not a defect: O6's validator now states the subset criterion ("zero head-only failures on the same 1738-test total"), which the scratch-environment class cannot break.
+
+Related sweep rows handled outside this receipt's rows: the ambient-embeddings class is issue [#872](https://github.com/gtrabanco/agentic-workflow/issues/872) (fix-now re-confirmed 2026-12-08, dated comment); the sibling pin drift is issue [#875](https://github.com/gtrabanco/agentic-workflow/issues/875) (fix-now 2026-12-08, dated comment, `## Surfaces` appended); the pasted triage block's env-dependent relay lines are wontfix (recorded at `SPEC.md` E18 — outside `unit-lineage`'s three compared lines `Steps`/`Skipped`/`Budget`).
