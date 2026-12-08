@@ -634,6 +634,16 @@ and the row leaves the index only after it lands. The one red check inside two
 earlier gate runs is `doc.structure` at its own declared wall under a loaded box
 (G8) — green standalone and at two workers (G9) — reported, never widened.
 
+Open after the correction batch (2026-12-08): `bun scripts/local-gate.mjs
+--skip-network` exits 1 at `worktree-guard` — one STALE finding on
+`.worktrees/feat-823-fused-inline-review`, a worktree another session created at
+20:55:59 on a branch with no commits ahead of `origin/main`, with live processes
+inside it. Not this change's: the same command passed with 5 worktrees / 0
+findings minutes earlier and it fails for every session in this repository —
+only that session or the owner can advance or prune it. Everything this unit
+touches is green on the batch tree, and the batch's own blocker plus its fixed
+advisories are re-verified in the delta receipt beside this doc.
+
 ## References
 
 - Issue [#861](https://github.com/gtrabanco/agentic-workflow/issues/861)
