@@ -43,3 +43,52 @@ Verdict: VERIFIED
 - No mutation was executed against the live tree: `path-guard` (read-only `git status`/`git diff`, `--no-optional-locks`) ran only in `mktemp -d` scratch, removed after; the only live-tree command that writes is none — every declared validator here is check-only or test-only, and `local-gate` is the unit's own declared P7 validator.
 - Concurrent commit during the run: `9bcb23284` (`docs(log): narrative for #880 fold path-protection checkpoint session`, journal narrative, author date 19:05:50) landed on this branch mid-verification — not produced by this session (no `git commit` was run here; the gate contains no commit step). Delta from the originally bound head `5f95bb882` is that one journal file (`git diff --stat 5f95bb882..9bcb23284` = 1 file, 6 insertions), inert for every validator above; the tree was clean at close.
 - Base-side defects confirmed present at `a14c799e7` and left as advisories only (A1, A2, A5); no reproducer fired on head that was quiet at base.
+
+## Triage — 2026-12-08
+
+Scope (owner instruction, unit Log `L3`): findings **1, 6, 7, 8** of the
+2026-12-08 non-folded list are triaged here; findings **2 and 3** (the owner
+counts them one error) and the **ceremony** findings **4, 5, 9** are ignored by
+owner order (`D6`). Ids survive: the receipt's own `A2`/`A5`, the sweep's two
+`E12` mentions. Every verdict re-ran its check against the current tree first —
+a receipt is evidence, never authority.
+
+```text
+REVIEW FINDING A5 — path-policy reads only the first records block
+Checked: `sed -n '362,366p' packages/agentic-workflow/src/path-policy.mjs` → `extractFencedBlock` selects with `findIndex` (first `path-protection-records@1` block only), byte-identical at head and `origin/main`; this unit's fold-contract clause now names the block, and the single-block probes (E11) pass.
+Criteria: workflow-generic
+VERDICT: postpone
+Action taken: recorded with its trigger — a fold that appends a SECOND records block; ground `D5` (2026-12-08): the engine half stays out of this fix unit (feature 60's untouched parser).
+↳ triaged 2026-12-08: postpone
+```
+
+```text
+REVIEW FINDING A2 — feature 30's frozen "Six fields" snapshot
+Checked: `rg -c "Six fields" docs/features/30-repair-receipt-delta-review/SPEC.md` → 1 at head AND 1 at `origin/main` (base-identical — the snapshot already omitted #293's product-owner class at base); no gate or suite reads the file.
+Criteria: workflow-generic
+VERDICT: wontfix
+Action taken: disposition `D5` (2026-12-08) — a settled unit's design record; editing it would rewrite a shipped unit's own history.
+↳ triaged 2026-12-08: wontfix
+```
+
+```text
+REVIEW FINDING E12-1 — MIGRATION.md's receipt route list is incomplete
+Checked: `rg -c "PATH-PROTECTION-ROUTE" docs/workflow/MIGRATION.md` → absent at head, while `PRODUCT-ROUTE` is absent at BASE too — the defect class reproduces at base, so the stability rule classes it pre-existing, never change-caused; every LIVE route list was updated by this unit (E12).
+Criteria: workflow-generic
+VERDICT: postpone
+Action taken: recorded with its trigger — the next `audit-docs` doc-currency sweep (check 15) re-reads this note; a pre-existing advisory never earns a correction round.
+↳ triaged 2026-12-08: postpone
+```
+
+```text
+REVIEW FINDING E12-2 — INVENTORY's unit-lane row counts 11 boxes, the skill ships 10
+Checked: `rg -c "^✓" skills/unit-lane/SKILL.md` → 10 at head AND at `origin/main`; `docs/features/107-mechanization-inventory/INVENTORY.md:888` says 11 → pre-existing, unrelated to #880, and no gate reads the inventory (E12).
+Criteria: workflow-generic
+VERDICT: wontfix
+Action taken: recorded; smallest action if a sweep ever rewrites the inventory → one-cell count fix.
+↳ triaged 2026-12-08: wontfix
+```
+
+No verdict above is `fix-now`: all four answer `postpone`/`wontfix` under the
+stability rule (base-identical or already decided), so the unit's `## Findings`
+table gains no row and `unit-route` stays `close-out`.

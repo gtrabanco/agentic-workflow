@@ -417,10 +417,14 @@ relay-next: create .agentic-workflow/relays/880-fold-path-guard/ (charter → do
 
 ## Findings
 
-No OPEN row: this unit carries no `review-change` or `triage-issue` run (§4 runs
-the surgery inline), so nothing here was persisted by either writer of the
-`review-findings` truth class. The two pre-existing defects the verification
-surfaced are recorded under `## Known pre-existing issues` and in the handoff.
+No OPEN row: the 2026-12-08 `triage-issue` run over the external-verify
+receipt's findings answered `postpone`/`wontfix` for all four (stability:
+base-identical or already decided — verdicts in `external-verify.md` §Triage),
+so no row was appended and `unit-route` stays `close-out`; this unit still
+carries no `review-change` run (§4 runs the surgery inline), and nothing was
+persisted by that writer of the `review-findings` truth class. The two
+pre-existing defects the verification surfaced remain under `## Known
+pre-existing issues`.
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
@@ -459,6 +463,8 @@ Append-only; kinds are the closed set in `log-kind@1`.
 - **G5** — 2026-12-08, HEAD 9d7ecd2366869a5e28d3fa00ed158e6e4b68daa6 · the remote gate dispatched on this branch (`gh workflow run root-suite.yml`, run `48135416038`) stopped at `scripts/skill-lint.test.mjs` inside `root-suite`, printing SL-09 REPORT lines from `skills/init-workspace` and `skills/log-session`. Diagnosed as a runtime divergence, not this unit's content: `node --test scripts/skill-lint.test.mjs` · 24 pass / 1 fail at head **and** at the branch base `a14c799e7` (`git archive` in `mktemp -d`, scratch removed), while `bun test scripts/skill-lint.test.mjs` · 25 pass / 0 fail at head; the scanner emits 983 SL-09 REPORT lines on both base and head, so this change adds none. The remote gate runs the node runtime, the local gate is bun-first, which is why every local run was green.
 - **G6** — 2026-12-08, HEAD `6bc626619` (the external-verify correction batch's full head: `568186a05`, `4e42a4008`, `0639dfffd`, `6ae0c39f6`, `6bc626619`) · `env -u AGENTIC_WORKFLOW_DOC_EMBEDDINGS_BASE_URL -u AGENTIC_WORKFLOW_DOC_EMBEDDINGS_MAX_REQUEST_CHARS -u AGENTIC_WORKFLOW_DOC_EMBEDDINGS_API_KEY -u AGENTIC_WORKFLOW_DOC_EMBEDDINGS_MODEL -u NAN_API_KEY bun scripts/local-gate.mjs` · **PASS — 22 step(s) in 877s** — the same stripped-env form as G1, run at load ~1.4, every step green including `root-suite`, both crate legs and `doc.structure`.
 - **E13** — 2026-12-08, the push and its pre-push hook, three attempts, all disclosed: (1) the first `git push` outlived the tool call's 900s bound — its hook run was orphaned with a dead output pipe, so its result was unobservable and it was terminated (its `schema-build` is an unconditional `bun run build`, so no dist state was inherited); (2) a retry under ambient env failed `pi-node-compat` on `embed-profile-e2e`'s timing/provider assertions while another session's gate held the box at load 11.7 — the same step passed in G6 at load 1.4 and the file passes standalone under both env shapes (3/0), so it is a load flake, not this branch's content; (3) with the embedding env stripped and `AGENTIC_WORKFLOW_GATE_JOBS=2` after that session's push drained, the hook ran `root-suite: exit 0 in 377s` and failed only `worktree-guard`, whose finding is foreign repo state no commit of this branch touches: `.worktrees/feat-823-fused-inline-review` (registered 20:56 by another live session, its tree clean) whose branch is merged into `origin/main`. Pushed with the hook's own documented hatch `AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1` — its contract is "record why", attribution is excluded from the hatch and the push-range identity check still ran — and the why is recorded here and on PR #888.
+- **L3** — 2026-12-08, the owner's instruction, verbatim: "usa triage-issue con los hallazgos, el hallazgo 2 y 3 (creo que son el mismo error) ignoralo y tocará verificar los tests primero y luego push con --no-verify, ignora también todos los hallazgos de ceremonia" (English: triage the findings with triage-issue; ignore findings 2 and 3 as one error; verify the tests first, then push with --no-verify; also ignore all ceremony findings).
+- **D6** — 2026-12-08, the owner's triage scope (authority `L3`): findings **2** (worktree-guard's STALE worktree) and **3** (the broken worktree pre-commit hook) are **ignored as one error** per the owner, and the **ceremony** findings **4** (skill-lint's node/bun runtime divergence), **5** (normative-drift's first-freeze-row pin) and **9** (`.serena/cache` absent) are **ignored** by owner order. Findings **1, 6, 7, 8** are triaged; their four verdicts (`postpone` ×2, `wontfix` ×2) land in `external-verify.md` §Triage with their rechecks — all four are base-identical or already decided under the stability rule, so `## Findings` gains no row, `unit-route` stays `close-out`, and the tests are verified before the `--no-verify` push the owner ordered.
 - **P1** — 2026-12-08, the unit doc, both embedded ledgers, the triage block, the Fixes row and the projection · `366e9f056` (the row and doc land in the docs commit's parent).
 - **P2** — 2026-12-08, the corpus alone, observed red · `3ce9b2027`.
 - **P3** — 2026-12-08, the guard's runner, the bin as its CLI and the receipt's derivation · `3bf0edfdc`.
