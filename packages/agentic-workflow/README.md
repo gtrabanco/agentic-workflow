@@ -1304,7 +1304,7 @@ the file inside the extension's own directory and may not escape it. `summary`
 and `family` are author metadata: the `help` row a command publishes is the
 `help` block on its own registration (next section) — the descriptor never
 overrides it — and `summary` is what the session record reports when
-`register()` answers no summary of its own. `writes` is refused: an extension
+`register()` returns no `summary` of its own. `writes` is refused: an extension
 registers commands, never shipped bytes. The descriptor is identity, consent
 metadata and that author metadata; what a command *answers* is declared beside
 the command (next section), never in a file the module could contradict.

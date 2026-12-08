@@ -8,7 +8,7 @@
  * the owning twin, so every shape has exactly one projection home.
  */
 
-export type { ExtensionDescriptor } from "./extensions/contract.js";
+export type { ExtensionDescriptor } from "./extensions/contract.mjs";
 
 export {
   EXTENSION_CONTRACT_VERSION,
@@ -18,9 +18,9 @@ export {
   EXTENSION_TOOL_ERROR_SCHEMA,
   validateExtensionDescriptor,
   extensionModuleName,
-} from "./extensions/contract.js";
+} from "./extensions/contract.mjs";
 
-export type { DeferredToolSpec, RunnerRegistrationSpec, RunnerRegistrationTool } from "./runner/registry.js";
+export type { DeferredToolSpec, RunnerRegistrationSpec, RunnerRegistrationTool } from "./runner/registry.mjs";
 
 export {
   registryRefusal,
@@ -31,7 +31,7 @@ export {
   resolveRunnerRegistry,
   resetRunnerRegistry,
   runRunnerCommand,
-} from "./runner/registry.js";
+} from "./runner/registry.mjs";
 
 export {
   readConsent,
@@ -40,7 +40,7 @@ export {
   extensionsNotice,
   registerProjectExtensions,
   resetExtensionsCache,
-} from "./runner/extensions.js";
+} from "./runner/extensions.mjs";
 
 export {
   HELP_FAMILIES,
@@ -49,4 +49,4 @@ export {
   helpRow,
   renderSubcommandHelp,
   renderHelpIndex,
-} from "./runner/help.js";
+} from "./runner/help.mjs";

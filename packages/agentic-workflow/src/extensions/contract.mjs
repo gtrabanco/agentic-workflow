@@ -90,10 +90,11 @@ const MODULE_SPECIFIER = /^\.?\/?[A-Za-z0-9][A-Za-z0-9._-]*\.mjs$/u;
  * @property {number} contractVersion the descriptor version this install loads
  * @property {string} command            the kebab-case subcommand the extension registers
  * @property {string} [module]           the `.mjs` inside the extension's directory (default `<command>.mjs`)
- * @property {string} [summary]          the one line `help` prints for the command
- * @property {string} [family]           a shipped help family (`tooling` when absent)
+ * @property {string} [summary]          author metadata — the session record's fallback; the help row prints the registration's own summary
+ * @property {string} [family]           author metadata — the help row's family comes from the registration
  *
- * The descriptor is identity, consent metadata and the help row. What a command
+ * The descriptor is identity, consent metadata and author metadata; the help row
+ * is declared on the registration beside the command. What a command
  * *answers* is declared beside the command itself (the registration's `tool`
  * block, `runner/registry.mjs`), because a schema the module does not back with
  * an `execute` is a promise nobody keeps.

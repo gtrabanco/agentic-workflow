@@ -21,9 +21,9 @@ export interface ExtensionDescriptor {
   command: string;
   /** The `.mjs` inside the extension's own directory (default `<command>.mjs`). */
   module?: string;
-  /** The one line `help` prints for the command. */
+  /** Author metadata: the session record's fallback — the help row prints the registration's own summary. */
   summary?: string;
-  /** A shipped help family (`tooling` when absent). */
+  /** Author metadata: the help row's family comes from the registration. */
   family?: string;
 }
 
