@@ -68,7 +68,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-import { scrubGitEnv } from "./git-env.mjs";
+import { scrubGitEnv, scrubServiceEnv } from "./git-env.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -456,7 +456,7 @@ export const FIXTURE_IDENTITY_EMAIL = "gate-fixture@example.invalid";
  */
 export function suiteChildEnv() {
   const base = Number(process.env.GIT_CONFIG_COUNT ?? 0);
-  return scrubGitEnv({
+  return scrubServiceEnv(scrubGitEnv({
     ...process.env,
     GIT_CONFIG_COUNT: String(base + 3),
     [`GIT_CONFIG_KEY_${base}`]: "commit.gpgsign",
@@ -466,7 +466,7 @@ export function suiteChildEnv() {
     [`GIT_CONFIG_KEY_${base + 2}`]: "user.email",
     [`GIT_CONFIG_VALUE_${base + 2}`]: FIXTURE_IDENTITY_EMAIL,
     NODE_TEST_CONTEXT: undefined,
-  });
+  }));
 }
 
 const childEnv = suiteChildEnv();
