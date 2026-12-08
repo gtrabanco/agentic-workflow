@@ -328,6 +328,89 @@ test("the CLI refuses an uncommitted evidence line", () => {
   }
 });
 
+// ── the 2026-12-08 correction batch: the published side judges every decision ──
+//
+// The evidence leg already judges `publishedText`; the D-decision leg judged
+// `doc.text`, and the enumeration widening (the unit's own fix) fed it unit
+// docs outside the committed range — so an owner decision written and not
+// committed could clear `dimension-dropped` and render `clean` (external-verify
+// B2, PE-007). The rule S6 states for this leg is "it judges what the push
+// publishes", and D1's modality (diagnosed, never counted) applies to it too.
+test("an uncommitted decision line never clears a dropped dimension", () => {
+  const result = evaluateEvolution({
+    baseDimensions: ["A", "B"],
+    headDimensions: ["A"],
+    changedPaths: [DIMENSIONS_REL],
+    unitDocs: [
+      {
+        path: "docs/features/001-x/SPEC.md",
+        text: unitDoc(EVIDENCE, "- **D1** — 2026-01-01, the owner retires B"),
+        committedText: unitDoc(EVIDENCE),
+      },
+    ],
+  });
+  assert.equal(result.verdict, "refused", "a decision the push does not publish never earns a clean verdict");
+  assert.deepEqual(result.findings.map((row) => row.code), ["dimension-dropped"]);
+});
+
+// The same rule end to end: the range drops a dimension and records the run
+// (committed) in its own unit doc; the owner's `D` line sits uncommitted in a
+// unit doc the range does not name — refused, and clean only once committed.
+test("the CLI refuses a decision cleared only by an uncommitted line", () => {
+  const dir = scratch();
+  const write = (rel, content) => {
+    const absolute = path.join(dir, rel);
+    fs.mkdirSync(path.dirname(absolute), { recursive: true });
+    fs.writeFileSync(absolute, content);
+  };
+  try {
+    git(dir, ["init", "-q"]);
+    write(DIMENSIONS_REL, table(["A", "B"]));
+    write("docs/fix/y-decision/SPEC.md", unitDoc("- **P1** — cut"));
+    write("docs/fix/z-evidence/SPEC.md", unitDoc("- **P1** — cut"));
+    git(dir, ["add", "-A"]);
+    git(dir, ["commit", "-q", "-m", "base"]);
+    const base = git(dir, ["rev-parse", "HEAD"]).stdout.trim();
+
+    write(DIMENSIONS_REL, table(["A"]));
+    write("docs/fix/z-evidence/SPEC.md", unitDoc("- **P1** — cut", EVIDENCE));
+    git(dir, ["add", "-A"]);
+    git(dir, ["commit", "-q", "-m", "drop B, record the run in z"]);
+
+    write("docs/fix/y-decision/SPEC.md", unitDoc("- **P1** — cut", "- **D1** — 2026-01-01, the owner retires B"));
+    const refused = runCli(dir, ["--base", base]);
+    assert.equal(refused.status, 1, refused.stderr);
+    assert.match(refused.stdout, /^finding — dimension-dropped ·/m);
+    assert.match(refused.stdout, /^verdict \| refused$/m);
+
+    git(dir, ["add", "-A"]);
+    git(dir, ["commit", "-q", "-m", "record the decision"]);
+    const clean = runCli(dir, ["--base", base]);
+    assert.equal(clean.status, 0, clean.stderr);
+    assert.match(clean.stdout, /^verdict \| clean$/m, "the published decision still ends the documented order clean");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// External-verify A4 (PE-008): `git status --porcelain` collapses a wholly
+// untracked unit directory to `?? docs/fix/x/`, which the `UNIT_DOC` pattern
+// missed — the receipt existed in the working tree and the report still said
+// `none`, the exact two-states-collapsed defect this unit exists to remove.
+test("an untracked unit dir receipt reports uncommitted, not none", () => {
+  const { dir, base, write } = makeRange();
+  try {
+    write("docs/fix/777-z/SPEC.md", unitDoc("- **P1** — cut", EVIDENCE));
+    const result = runCli(dir, ["--base", base]);
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stdout, /^evidence \| uncommitted · docs\/fix\/777-z\/SPEC\.md$/m);
+    assert.match(result.stdout, /^verdict \| refused$/m);
+    assert.match(result.stdout, /commit the `## Log` line, then re-run/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("the CLI without a base is not-applicable, never a pass", () => {
   const { dir } = makeRange();
   try {
