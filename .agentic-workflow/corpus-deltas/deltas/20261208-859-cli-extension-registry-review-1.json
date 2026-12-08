@@ -1,9 +1,0 @@
-{
-  "contract": "corpus-delta@1",
-  "unit": "859-cli-extension-registry",
-  "event": "review",
-  "before": "cc115d89c9eceb53f3784fb2f03936d90e4fcdde",
-  "after": "3d249da3f",
-  "counts": { "findings": 4, "reviewMarks": 1 },
-  "rationale": "R5, the merge gate's re-review at cc115d89c (leg 15), persisted four fix-now rows (F14-F17) in the unit doc's ## Findings table and appended the review mark itself. The four rows are all source-routed to one fold; none is open against an acceptance criterion. Measured, not estimated: `runner ceremony findings append` returned appended:true for F14, F15, F16 and F17, and `runner ceremony findings read` answers four rows with defects: []. The review marks go 223 -> 224 (R5) and the findings 1205 -> 1209."
-}

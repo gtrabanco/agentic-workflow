@@ -1,9 +1,0 @@
-{
-  "contract": "corpus-delta@1",
-  "unit": "859-cli-extension-registry",
-  "event": "fold",
-  "before": "851f2b1e2c2e44917b210bea6e9300245628408c",
-  "after": "9515c9f69",
-  "counts": { "findings": -4, "reviewMarks": 0 },
-  "rationale": "R5's four open rows leave the OPEN table in the fold leg: F14 folded by the repair (case 851f2b1e2, fix e5a78f5df) and F15-F17 closed by the owner's decision (D30, ask 5ec150b2, fold-blocking-only) with their text carried as F lines. The review mark counter does not move: a fold records no REVIEW-RAN mark. Measured: `runner ceremony findings read` answered four rows before this commit and none after, and `corpus-delta-check --check` reconciles 1205 findings at the head."
-}

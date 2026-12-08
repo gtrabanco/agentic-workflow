@@ -1,9 +1,0 @@
-{
-  "contract": "corpus-delta@1",
-  "unit": "859-cli-extension-registry",
-  "event": "review",
-  "before": "3db9b4afe11e97d638d66134f12fc0b3bf86ee16",
-  "after": "3a652517b",
-  "counts": { "findings": 0, "reviewMarks": 1 },
-  "rationale": "R9, the second post-correction pass, lands one review mark and no OPEN finding: it answered PASS and its three low findings were record cells corrected in the same commit, never table rows. The OPEN table stays empty."
-}

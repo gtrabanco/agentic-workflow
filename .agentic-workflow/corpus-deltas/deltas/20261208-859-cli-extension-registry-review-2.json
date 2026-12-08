@@ -1,9 +1,0 @@
-{
-  "contract": "corpus-delta@1",
-  "unit": "859-cli-extension-registry",
-  "event": "review",
-  "before": "3b36fd2d91d86d52dbb4684005d3674767074167",
-  "after": "7e0faeed5",
-  "counts": { "findings": 0, "reviewMarks": 1 },
-  "rationale": "The delta re-review (R6) lands one REVIEW-RAN mark and no finding: it answers REVIEW-PASS with zero rows at the fold head, so the OPEN table stays empty and the only movement is the mark itself. E64 records the review's measurements and D31 the receipt order; neither is a finding row."
-}
