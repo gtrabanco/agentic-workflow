@@ -1,0 +1,39 @@
+# Decisions — feat/823-fused-inline-review
+
+The ask/decide blocks the lane's design step owns (`open-questions@1`,
+`residual-promise@1`), cut at the same freeze as the SPEC's ledgers. A decision
+row's scope cell is the published `decision-scope@1` value.
+
+## Open questions (`open-questions@1`)
+
+```text
+open-questions@1
+id | date | type | question | blocks | search-receipt | options | route
+Q1 | 2026-12-31 | open-question | Under the fused standard-tier review, does the verify pass (review-verify — runs the gate and the changed behaviour for real) keep its own isolated session? | the topology the catalog declares, and therefore the whole `standard` row of the mapping | issue #823's own reserved item (`Verify before designing`, item 4) · the recorded triage verdict of 2026-12-04 ("the lane's design surfaces it; it is not assumed here") · `skills/review-change/SKILL.md` §Isolation rule (the pass is named among the isolated) · `skills/review-verify/SKILL.md` (it runs the gate and the changed behaviour for real — the one axis with side effects) · no prior `decisions.md`, guide rule or architecture doc answers it (`rg` over `docs/**/*decisions.md`, `AGENTS.md`, `docs/architecture/`) | verify-isolated — one fused finder session + its own clean verify session \| verify-fused — every applicable axis including verify in the single session, the literal reading of AC1 \| verify-isolated-when-destructive — fuse on an inert diff, isolate when the tier classifier reports `destructive` | unit-lane
+Q2 | 2026-12-31 | open-question | How is the diff delivered if it exceeds one ~400-line slice? | the commit sequence and therefore AC-S13's shape | the governing request's §6 ("If a slice boundary nears, ask me once for the delivery strategy (stacked PRs / single PR), then keep going") · `AGENTS.md` §Working rules ("One PR per unit of work, always against `main` … never stack PRs") | single-pr — one branch, one PR, work-unit commits in dependency order \| stacked-prs — machine pins first, then prose, then docs, which needs an explicit override of the guide's no-stacking rule \| decide-at-boundary — start single-PR and ask again with the measured number | unit-lane
+```
+
+## Decisions (`open-questions@1`)
+
+```text
+open-questions@1
+id | date | type | question | authority | where | chosen | discarded | scope
+D1 | 2026-12-31 | decision | Q1 | human-owner | this file, `## Decisions` (S10a in the unit doc) | verify-isolated — the `verify` axis keeps its own context-clean session; the fused session carries the read-only finder axes | verify-fused (the literal reading of AC1's "exactly one review session") and verify-isolated-when-destructive (would make the topology a function of the classifier's signals, not of the tier alone) | unit-only
+D2 | 2026-12-31 | decision | Q2 | human-owner | this file, `## Decisions` (S13 in the unit doc) | single-pr — one branch against `main`, dependency-ordered work-unit commits | stacked-prs (the guide forbids stacking without an owner override, and none was given) | unit-only
+D3 | 2026-12-31 | decision | the reading of "one review session" | this unit's designer, under `ask-dont-infer` (`IR10`) | the SPEC's `## Impact` marked assumption | the phrase counts the **finder stage**, which the review pack already treats as its own stage (`ADVERSARIAL_SETUP.md`: "only replaces the findings-gathering stage"); the `verify` axis moves out of it per D1 | counting the verify pass as part of "the one session", which contradicts D1 | unit-only
+D4 | 2026-12-31 | decision | where the contract block lives | this unit's designer, under `IR11` (one owner per rule) | `skills/review-change/SKILL.md` | the block lives in the skill that consumes it, and `catalog.json` carries the per-tier **values** only — the block states the reading rule, never a second copy of the table | a second table in `risk-tiers.md` (its own rule, "Depth does not move", already covers depth and would have been a second owner for the topology) | unit-only
+```
+
+## Residual promises (`residual-promise@1`)
+
+The surfaces this unit adds that a later unit consumes, so a sweep does not read
+them as `orphan`. Frozen at the cut; resolved when the consuming unit runs.
+
+```text
+residual-promise@1
+surface | consumer | date | owner
+catalog.json `reviewTopology.tiers.standard.mode` | row:828 | 2026-12-31 | feat/823-fused-inline-review
+catalog.json `reviewTopology.tiers.high.mode` | row:828 | 2026-12-31 | feat/823-fused-inline-review
+runner ceremony review topology | unit:825-ceremony-passes-retire | 2026-12-31 | feat/823-fused-inline-review
+review-topology@1 `isolated_axes` | row:825 | 2026-12-31 | feat/823-fused-inline-review
+```
