@@ -201,7 +201,7 @@ shell fallback.
 | `prose-gate-inventory [--root <dir>] [--json]` | the gate-inventory reader — the carriers, reasons, tiers and priorities the audit joins over (issue #441) |
 | `coverage-gap [--root <dir>] [--json]` | the forward-looking coverage join — criterion, class and detector gaps as one typed receipt (issue #590) |
 | `decision-promotion [--root <dir>] [--json]` | the decision-promotion sweep — a cross-unit decision that names no owner doc is a finding (issue #650) |
-| `dimension-regression [--base <ref>] [--root <dir>] [--json]` | the dimension-regression gate — a review surface touched without a recorded run (issue #590) |
+| `dimension-regression [--base <ref>] [--root <dir>] [--remote <name>]` | the dimension-regression gate — a review surface touched without a recorded run, where the receipt must be committed: the report names `none`, `uncommitted` or the carrying unit doc (issue #590, #886) |
 | `journal-corpus [--root <dir>] [--json]` | the journal corpus reader — the session journal joined into the audit's corpus (issue #616) |
 | `repository-state [--root <dir>] [--json]` | the Normalized Repository State reader — what is frozen and what a contradiction is (feature 18) |
 | `residual-classify <surface> [--inventory --base <rev>] [--root <dir>] [--json]` | the residual classifier — consumed, promised, orphan or half-built, with the consuming line named (issue #340) |
