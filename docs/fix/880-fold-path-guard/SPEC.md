@@ -305,6 +305,16 @@ The derived set from `runner test-impact --base` is recorded at P6 with its
   changes what it asserts. **does-not-affect** this unit — the new row is placed
   below them, and `review-loop-discipline` pins the whole branch set instead.
   Recorded for the owner.
+- **`scripts/skill-lint.test.mjs`'s sweep case diverges by runtime, at the base
+  commit too.** Under `node --test` its last case ("the shipped skills tree
+  passes the sweep") answers 24 pass / 1 fail; under `bun test` the same tree
+  answers 25 pass / 0 fail. Reproduced at the branch base `a14c799e7`
+  (= `origin/main`) in a `git archive` copy: identical 24/1, and the scanner
+  emits the same **983** SL-09 REPORT lines on both sides — the divergence is
+  the shipped suite against the two runtimes, never this unit's text. **affects**
+  only the remote gate, which runs `node scripts/local-gate.mjs`; **does-not-affect**
+  the deliverable (every local run is bun-first per `AGENTS.md`, and the root
+  suite is green under it). Recorded for the owner, not repaired here.
 - **`.serena/cache` and the dogfooding vehicle are absent in this worktree**
   (`runner setup-env --check` reports both). **affects** the session's tooling
   only: every command is run through the crate entry
@@ -445,6 +455,7 @@ Append-only; kinds are the closed set in `log-kind@1`.
 - **G2** — 2026-12-08, HEAD 03ee1e39f7e3c7c86865cf9ac81243ac144958f7 · the same suite in isolation when the pool bound was suspected: `node --test --test-timeout=30000 test/doc.structure.test.mjs` in `packages/agentic-workflow` · 19 pass / 0 fail in 197.6s — the timeout is the box's spawn cost, never an assertion.
 - **G3** — 2026-12-08, HEAD 254f3c861dd22b7a2bc6d876fef0ae265afda3cd · the gate's own step in isolation after it red once inside the pool: `bun scripts/local-gate.mjs --only schema-build,schema-node-compat --jobs 1` · `PASS — 2 step(s) in 10s` (`schema-node-compat: exit 0 in 9s`, 985/985 tests) — the pool run's `exit 1 in 11s` was the box, not an assertion.
 - **G4** — 2026-12-08, HEAD 254f3c861dd22b7a2bc6d876fef0ae265afda3cd · the two full-gate attempts after the receipt cover the docs-only tail of this branch (`e457172d9`, `a4f33481a`, `254f3c861`: the unit doc's Log, one sentence in the fold's contract, one sentence in its step). Both stopped at `doc.structure` `SUITE TIMEOUT` (360.1s / 360.2s at its own allowlist bound) with the box at load 9.9–16.0 on 6 cores and every other step green up to it; the suite is untouched by this unit's paths and passes isolated (G2). The readers those three commits do affect were re-run in the foreground at this head: `phase-lint` PASS, `verify` ok, `docs-generate --check` PASS, `roadmap check` PASS, `journal aggregate --check` ok, `promise-coherence` PASS 52 checked, `skill-context` PASS, `scripts/path-protection.test.mjs` 24/24, `scripts/review-loop-discipline.test.mjs` exit 0, `scripts/normative-drift.test.mjs` 24/24.
+- **G5** — 2026-12-08, HEAD 9d7ecd2366869a5e28d3fa00ed158e6e4b68daa6 · the remote gate dispatched on this branch (`gh workflow run root-suite.yml`, run `48135416038`) stopped at `scripts/skill-lint.test.mjs` inside `root-suite`, printing SL-09 REPORT lines from `skills/init-workspace` and `skills/log-session`. Diagnosed as a runtime divergence, not this unit's content: `node --test scripts/skill-lint.test.mjs` · 24 pass / 1 fail at head **and** at the branch base `a14c799e7` (`git archive` in `mktemp -d`, scratch removed), while `bun test scripts/skill-lint.test.mjs` · 25 pass / 0 fail at head; the scanner emits 983 SL-09 REPORT lines on both base and head, so this change adds none. The remote gate runs the node runtime, the local gate is bun-first, which is why every local run was green.
 - **P1** — 2026-12-08, the unit doc, both embedded ledgers, the triage block, the Fixes row and the projection · `366e9f056` (the row and doc land in the docs commit's parent).
 - **P2** — 2026-12-08, the corpus alone, observed red · `3ce9b2027`.
 - **P3** — 2026-12-08, the guard's runner, the bin as its CLI and the receipt's derivation · `3bf0edfdc`.
