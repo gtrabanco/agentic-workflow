@@ -159,8 +159,11 @@ this unit.
 
 No new test — the change is a manifest value and its lock, and every rule it
 must satisfy already has an owner-backed check. The derived set
-(`bun scripts/test-impact.mjs --paths packages/agentic-workflow/package.json
-bun.lock` → verdict `targeted`, 10 suites, E6) is:
+(`bun packages/agentic-workflow/bin/agentic-workflow.mjs test-impact --paths
+packages/agentic-workflow/package.json bun.lock` → verdict `targeted`, 10
+suites, E14 — E6's cited `scripts/test-impact.mjs` route was retired by #858
+before the cut and cannot run on this branch; the crate entry answers the same
+result) is:
 
 - `scripts/pin-watch.test.mjs` — the drift evaluator that produced the finding
   (exact-pin drift, the local-sibling rule, partial pins; unchanged here).
@@ -234,12 +237,12 @@ required failure state (shape owned by
 |---|---|---|---|---|---|---|---|---|
 | O1 | S1 | the crate's `typebox` pin never lags the registry's latest release | P1 | P2 | execute-phase | `bun scripts/version-parity-gate.mjs --pins --package packages/agentic-workflow` exits 0 | the E line quoting the run, replacing E2b's rejection | verified |
 | O2 | S1 | the scheduled watch's drift reproducer turns green (the §2 frozen failure) | P1 | P4 | execute-phase | `bun scripts/pin-watch.mjs --check` prints no `drift: @gtrabanco/agentic-workflow · typebox` line | the E line with the output | verified |
-| O3 | S3 | the bump arrives only as this unit's deliberate work — no schedule, hook or unrelated commit touches a pin | P1 | P2 | execute-phase | `git diff --stat origin/main...HEAD` names only the pin, `bun.lock`, the changeset and this unit's docs | the stat listed in the Log's P line | verified |
+| O3 | S3 | the bump arrives only as this unit's deliberate work — no schedule, hook or unrelated commit touches a pin | P1 | P2 | execute-phase | `git diff --stat origin/main...HEAD` names only the pin, `bun.lock`, the changeset and this unit's docs | the stat recorded at E15 | verified |
 | O4 | S2, S4 | the release intent declares `@gtrabanco/agentic-workflow` and its body records the window: what changed and what does not reach the crate | P1 | P3 | execute-phase | `bun scripts/lint-changeset.mjs .changeset/874-typebox-pin-bump.md` exits 0 | the E line with the lint's output | verified |
 | O5 | S5 | the bumped manifest is the crate's and the workspace lock resolves exactly that artifact, installable frozen | P1 | P2 | execute-phase | `bun install --frozen-lockfile` exits 0 and `rg -c 'typebox@1\.4\.8' bun.lock` matches 1 | the E line with both results | verified |
-| O6 | regression scope | the crate's behaviour on 1.4.8 is unchanged: no new failure against the base commit | P1 | P4 | execute-phase | the base vs head crate suite differential reports the same pass/fail count | the pair of E lines (base vs head) | verified |
+| O6 | regression scope | the crate's behaviour on 1.4.8 is unchanged: no new failure against the base commit | P1 | P4 | execute-phase | `bun test --timeout=30000 test/` in `packages/agentic-workflow` on both sides of the differential reports zero head-only failures on the same 1738-test total | the pair of E lines (base vs head) | verified |
 | O7 | S2 | the version-parity gate's content half accepts the change without a manual version bump | P1 | P4 | execute-phase | `bun scripts/version-parity-gate.mjs --content --base origin/main` exits 0 | the E line with the gate's verdict | verified |
-| O8 | S6 | the tracked issue is closed by the landing commit (a `Closes` footer keeps the trace) | P1 | P2 | execute-phase | `git log -1 --format=%B \| rg -c 'Closes #874'` matches 1 | the commit footer in the Log's P line | verified |
+| O8 | S6 | the tracked issue is closed by the landing commit (a `Closes` footer keeps the trace) | P1 | P2 | execute-phase | `git log -1 --format=%B \| rg -c 'Closes #874'` matches 1 | the footer quoted at E16 | verified |
 
 ## Triaged steps
 
@@ -319,6 +322,11 @@ this unit owns.
 - **P1** — 2026-12-07 20:28, unit doc + ledgers + roadmap fixrow · `e8bdc6af7`.
 - **P2** — 2026-12-07 20:33, pin moves + lock refreshed + changeset · `96c3a2011`.
 - **P3** — 2026-12-07 20:40, projection regenerated · `2ab43c2c7`.
+- **L2** — 2026-12-08, owner apply-request, verbatim: "Apply to this repository: triage and fix those that deserve to fix but understand the context before fix and check you haven't broke another different thing, if you have done, start the loop again until you fixed full symbol/related stuff" — state resolved it to **fix findings / repair**: one correction batch over the 2026-12-08 `EXTERNAL VERIFY` receipt's blockers B1–B4 ([external-verify.md](external-verify.md)).
+- **E14** — 2026-12-08, `bun packages/agentic-workflow/bin/agentic-workflow.mjs test-impact --paths packages/agentic-workflow/package.json bun.lock` · exit 0 · `TEST IMPACT — targeted`, `suites (10)` — the identical set E6 records; E6's cited `bun scripts/test-impact.mjs` route answers `error: Module not found "scripts/test-impact.mjs"` (retired by #858 before the cut), so this line supersedes E6's command and the Applicable tests section now cites the crate entry (B1).
+- **E15** — 2026-12-08, `git diff --stat origin/main...HEAD` · exit 0 · `9 files changed` — the pin, `bun.lock`, the changeset, this unit's doc, this unit's external-verify receipt, the `## Fixes` row, `docs/generated/units.md` and this unit's two journal fragments; nothing else (O3; the path set is the judged outcome).
+- **E16** — 2026-12-08, `git log -1 --format=%B 96c3a2011 | rg -c 'Closes #874'` · exit 0 · `1`; the footer verbatim: `Closes #874` (O8).
+- **E17** — 2026-12-08, the correction batch RED→GREEN for B2/B4, foreground. RED: O6's validator claimed "the same pass/fail count" while the fresh pair answers base 1723 pass / 15 fail vs head 1729 pass / 9 fail, and the regression row claimed pin-watch "exit 0" while it exits 1. GREEN: O6's reworded validator re-run on both sides — a `git archive` copy of `077310410` in `mktemp -d` (scratch, removed) · 1723 pass / 15 fail, head · 1729 pass / 9 fail, same 1738-test total, **zero head-only failures** (the 6 base-only failures are the scratch's environment class); the regression rows now state the observed outcomes — `--pins --package packages/agentic-workflow` · exit 0, pin-watch · exit 1 with no `typebox` drift line (O6, O1, O2).
 
 ## Next
 
@@ -348,9 +356,9 @@ none — independent.
 
 | Scenario | Verified by |
 |---|---|
-| The crate's `doc` envelope and index schemas still build and validate on 1.4.8 (the only `typebox` load path) | `bun test --timeout=30000 test/` in `packages/agentic-workflow` — same pass/fail as the base run at a `git archive` copy of `077310410` in `/tmp` (E3/E9, O6) |
+| The crate's `doc` envelope and index schemas still build and validate on 1.4.8 (the only `typebox` load path) | `bun test --timeout=30000 test/` in `packages/agentic-workflow` — zero head-only failures at head against the base run at a `git archive` copy of `077310410` in `/tmp`, same 1738-test total (E3/E9, O6) |
 | The rest of the crate suite is unchanged by the bump — no new failure, no newly-skipped case | the base-vs-head differential at `/tmp` (O6) |
 | A fresh checkout stays installable from the committed lock | `bun install --frozen-lockfile` at the repo root exits 0 (O5) |
 | The sibling packages' pins that live in the same lock are untouched | `git diff origin/main...HEAD -- bun.lock` touches only the `typebox` entry (O3, E5) |
 | The release train still reads the crate's intent | `bun scripts/release.mjs plan` lists the new changeset and resolves without breaking the plan (O4) |
-| The wired pin gate and the scheduled watch still agree | `bun scripts/pin-watch.mjs --check` and `bun scripts/version-parity-gate.mjs --pins` both exit 0 (O1, O2) |
+| The wired pin gate and the scheduled watch still agree | `bun scripts/version-parity-gate.mjs --pins --package packages/agentic-workflow` exits 0, and `bun scripts/pin-watch.mjs --check` prints no `drift: @gtrabanco/agentic-workflow · typebox` line — it still exits 1 on the out-of-scope #875 drift (O1, O2) |
