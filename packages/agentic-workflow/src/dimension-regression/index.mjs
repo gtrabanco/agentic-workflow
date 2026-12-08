@@ -13,7 +13,10 @@
  *
  *   dimension-dropped                a dimension id present at the base revision is
  *                                    gone at the head without a recorded owner
- *                                    decision (a `## Log` `D` line naming it);
+ *                                    decision (a `## Log` `D` line naming it) — the
+ *                                    decision is judged on its published side too,
+ *                                    so one written and not committed never clears
+ *                                    it (issue #886);
  *   missing-reverification-evidence  the range touches a review surface and no unit
  *                                    doc in it records a run of this gate (an `E`/`G`
  *                                    line naming `runner dimension-regression`);
@@ -143,7 +146,10 @@ export function evaluateEvolution({ baseDimensions, headDimensions, changedPaths
   }
   for (const id of baseDimensions) {
     if (headDimensions.includes(id)) continue;
-    if (unitDocs.some((doc) => decisionNames(doc.text, id))) continue;
+    // The decision is judged on the published side, exactly like the evidence
+    // leg below: the push publishes commits, so a `D` line the working tree only
+    // carries diagnoses the gap and never clears it (issue #886, D1/D2).
+    if (unitDocs.some((doc) => decisionNames(publishedText(doc), id))) continue;
     findings.push({ code: "dimension-dropped", detail: `${id} is gone from ${DIMENSIONS_REL} and no D line names the retirement` });
   }
   const evidence = unitDocs.find((doc) => recordsRun(publishedText(doc))) ?? null;
@@ -203,8 +209,24 @@ const readCommit = (root, rel) => gitOut(root, ["show", `HEAD:${rel}`]);
  * written before it is committed, so a set read only from the range cannot see
  * the receipt the operator just wrote (issue #886). `--porcelain` answers the
  * modified, staged and untracked paths in one read; a rename reports
- * `old -> new`, so the destination is the path that exists.
+ * `old -> new`, so the destination is the path that exists; a wholly-untracked
+ * directory arrives collapsed (`?? docs/fix/`), so the directory is enumerated
+ * for the `SPEC.md` files it holds, bounded by the `UNIT_DOC` shape (issue
+ * #886, A4).
  */
+function unitDocsUnder(root, dir) {
+  const depth = dir.split("/").length - 1;
+  if (depth === 3) return [`${dir}SPEC.md`];
+  if (depth > 3) return [];
+  let children;
+  try {
+    children = fs.readdirSync(path.join(root, dir), { withFileTypes: true });
+  } catch {
+    return [];
+  }
+  return children.filter((entry) => entry.isDirectory()).flatMap((entry) => unitDocsUnder(root, `${dir}${entry.name}/`));
+}
+
 function workingUnitDocs(root) {
   const status = gitOut(root, ["status", "--porcelain"]);
   const rels = status
@@ -212,8 +234,9 @@ function workingUnitDocs(root) {
     .map((line) => line.slice(3).trim())
     .filter(Boolean)
     .map((entry) => (entry.includes(" -> ") ? entry.split(" -> ").pop() : entry))
-    .map((entry) => entry.replace(/^"|"$/g, ""));
-  return rels.filter((rel) => UNIT_DOC.test(rel));
+    .map((entry) => entry.replace(/^"|"$/g, ""))
+    .flatMap((entry) => (entry.endsWith("/") ? unitDocsUnder(root, entry) : [entry]));
+  return [...new Set(rels)].filter((rel) => UNIT_DOC.test(rel));
 }
 
 /** The whole run: the range, the two reference revisions, the changed unit docs. */
