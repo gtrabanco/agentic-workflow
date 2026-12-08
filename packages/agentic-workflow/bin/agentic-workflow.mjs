@@ -437,7 +437,8 @@ function logRefuse(reason, receipt) {
 
 const RELAY_USAGE = `usage: agentic-workflow relay <check|budget|tiers|obligations|closeout> <unit> [--repo <dir>] [--packet <dir>] [--global <file>] [--project <file>]
   check        validate the packet: documents, charter pointer, baton grammar, verdict grammar,
-               and—on a Complete verdict—the review-receipt boundary
+               and—on a Complete verdict—the review-receipt boundary; prints the pending
+               leg's dispatch: reference (unresolved — <reason> when its route holds none)
   budget       measure the leg handover (charter + baton) against the declared ceiling
   tiers        resolve each leg's model reference: the tier comes from the bundled catalog
                (src/runner/catalog.json), the reference through the fail-closed chain
@@ -446,10 +447,10 @@ const RELAY_USAGE = `usage: agentic-workflow relay <check|budget|tiers|obligatio
   <unit>       an NN-slug unit token, or a unit directory path
   --repo       read the workspace from this directory (default: this project)
   --packet     read the packet from this directory instead of .agentic-workflow/relays/<slug>
-  --global     tiers: read the global routing config from this file — the same file the
-               pi host resolves as <agentDir>/pi-agentic-workflow.json5 (a missing route
+  --global     tiers, check: read the global routing config from this file — the same file
+               the pi host resolves as <agentDir>/pi-agentic-workflow.json5 (a missing route
                is a refusal, never an inherited model)
-  --project    tiers: read the project routing config from this file
+  --project    tiers, check: read the project routing config from this file
                (.pi/pi-agentic-workflow.json5 beside the project)
 `;
 

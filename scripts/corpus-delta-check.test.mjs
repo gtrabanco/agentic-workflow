@@ -609,10 +609,12 @@ test("check: the real tree passes at HEAD and its carrier is the declared one", 
   // of re-deriving it through a second subprocess, so a green tree cannot die on
   // the clock (the case measured 5011-5020ms against bun's 5s default before).
   // Since the per-commit sweep (issue #818) the case also sweeps every commit of
-  // the verification range, so it declares the same 30s budget
-  // scripts/test-timeout-allowlist.json carries for it: the canonical bare
-  // `bun test` form stays green under concurrent load (bun 1.4.6 honors the
-  // option, node 26.13.0 accepts the shape — E12).
+  // the verification range — one corpus measurement per distinct `docs` tree — so
+  // it declares the same budget scripts/test-timeout-allowlist.json carries for
+  // it: the canonical bare `bun test` form stays green under concurrent load
+  // (bun 1.4.6 honors the option, node 26.13.0 accepts the shape — E12). The
+  // range is every landed unit, so the bound is re-measured with the row, never
+  // widened to taste (fix #863 re-measured it: 84.9s for 184 commits).
   const result = checkCorpusDeltas({ root: ROOT, base: carrier.base.sha });
   assert.deepEqual(result.failures, [], "the real tree verifies: every delta reproduces and the sum matches");
   assert.deepEqual(result.counts.expectations, expectationFrom(carrier.base.counts, carrier.deltas), "base + Σ deltas is the expectation the check derives");
