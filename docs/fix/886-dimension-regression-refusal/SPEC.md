@@ -343,7 +343,7 @@ repo-wide gate is E8.
 | O9 | S7, S11 | the change is local to the crate module, its suite and the declared docs: no other producer, no second gate, no rewritten projection | P1 | P5 | execute-phase | `git diff --name-only origin/main...HEAD` lists only the declared paths | the path list in an E line (E9) | verified |
 | O10 | repository indexes | the roadmap row is written by the writer and the projections regenerate from the tree | P1 | P5 | execute-phase | `bun packages/agentic-workflow/bin/agentic-workflow.mjs roadmap-settle` prints `verdict PASS` and `bun packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate --check` exits 0 | both verdicts in an E line (E10) | verified |
 | O11 | release intent | a changeset declares the crate's patch and its body carries the why | P1 | P5 | execute-phase | `bun scripts/lint-changeset.mjs .changeset/886-dimension-regression-evidence-state.md` exits 0 | the lint output in an E line (E10) | verified |
-| O12 | external-verify B1 (S7, S11) | the locality claim declares the session journal fragment the branch ships: the head path list is exactly AC7's declared set | P6 | P6 | execute-phase | `git diff --name-only origin/main...HEAD` lists 10 paths and every one is named by AC7 | the 10-path list in an E line (E11) | planned |
+| O12 | external-verify B1 (S7, S11) | the locality claim declares the session journal fragment the branch ships: the head path list is exactly AC7's declared set | P6 | P6 | execute-phase | `git diff --name-only origin/main...HEAD` lists only paths AC7 declares | the path list in an E line (E11) | planned |
 | O13 | external-verify B2 (S6, D1) | the D-decision leg judges the published side: an uncommitted `D` line never clears `dimension-dropped`, in or out of the committed range | P6 | P6 | execute-phase | `bun test scripts/dimension-regression.test.mjs` exits 0 with `an uncommitted decision line never clears a dropped dimension` and `the CLI refuses a decision cleared only by an uncommitted line` | both case names in an E line (E12) | planned |
 | O14 | external-verify A4 (S10, S4) | a receipt written into a never-committed unit dir reports `uncommitted`, never `none` | P6 | P6 | execute-phase | `bun test scripts/dimension-regression.test.mjs` exits 0 with `an untracked unit dir receipt reports uncommitted, not none` | the case name in an E line (E12) | planned |
 | O15 | external-verify A3 (S1) | `## Next` names the unit's actual next action, not a completed phase | P6 | P6 | execute-phase | `rg -n 'P2 — land the three new suite cases' docs/fix/886-dimension-regression-refusal/SPEC.md` exits 1 with no match | the grep result in an E line (E13) | planned |
@@ -459,8 +459,8 @@ No OPEN row: this unit runs the owner's local inline apply workflow (no
 
 ## Next
 
-P2 — land the three new suite cases alone (red), then implement the evidence
-state at P3.
+Hand the correction batch over the 2026-12-08 EXTERNAL VERIFY receipt (P6) to
+the owner as the external verifier; the diff is theirs to judge.
 
 ## References
 
