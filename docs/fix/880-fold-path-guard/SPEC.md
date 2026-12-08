@@ -453,9 +453,11 @@ Append-only; kinds are the closed set in `log-kind@1`.
 ## Next
 
 The unit is built, its reproducers and both differentials are green, and the
-gate passed at `366e9f056` (G1). The next step is the owner's external verdict
-over `HEAD` — the diff summary, the obligations ledger (16 rows, all `verified`)
-and the verification block are the handoff.
+gate passed at `366e9f056` (G1). It is open as PR
+[#888](https://github.com/gtrabanco/agentic-workflow/pull/888) against `main`;
+the next step is the owner's external verdict over that head — the diff summary,
+the obligations ledger (16 rows, all `verified`) and the verification block are
+the handoff.
 
 ## References
 
