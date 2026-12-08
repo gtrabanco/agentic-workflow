@@ -7,6 +7,8 @@
     "outDir": "dist",
     "rootDir": "src",
     "strict": true,
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
     "skipLibCheck": true
   },
   "include": ["src"]

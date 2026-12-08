@@ -20,7 +20,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-const { GIT_LOCATOR_VARS, GIT_TRACE_VARS, scrubGitEnv, scrubGitLocator } = await import("./git-env.mjs");
+const { GIT_LOCATOR_VARS, GIT_TRACE_VARS, SERVICE_ENV_PREFIXES, SERVICE_ENV_EXACT, scrubServiceEnv, scrubGitEnv, scrubGitLocator } = await import("./git-env.mjs");
 
 test("every variable that points git at a repository is scrubbed", () => {
   const dirty = {
@@ -157,17 +157,46 @@ test("a real `bun test` run reaches the suite with the locators already gone", (
       '  assert.equal(process.env.GIT_WORK_TREE, undefined, "GIT_WORK_TREE");',
       '  assert.equal(process.env.GIT_INDEX_FILE, undefined, "GIT_INDEX_FILE");',
       '  assert.equal(process.env.GIT_TRACE, undefined, "GIT_TRACE");',
+      '  assert.equal(process.env.AGENTIC_WORKFLOW_DOC_EMBEDDINGS_API_KEY, undefined, "the ambient embed profile");',
+      '  assert.equal(process.env.NAN_API_KEY, undefined, "the ambient provider key");',
       "});",
       "",
     ].join("\n"),
   );
   // A suite is never handed its parent's test-runner context: with
   // NODE_TEST_CONTEXT set, node's runner skips the file and exits 0.
-  const env = { ...process.env, GIT_DIR: "/real/.git", GIT_WORK_TREE: "/real", GIT_INDEX_FILE: "/real/.git/index", GIT_TRACE: "1" };
+  const env = { ...process.env, GIT_DIR: "/real/.git", GIT_WORK_TREE: "/real", GIT_INDEX_FILE: "/real/.git/index", GIT_TRACE: "1", AGENTIC_WORKFLOW_DOC_EMBEDDINGS_API_KEY: "k", NAN_API_KEY: "ambient-key" };
   delete env.NODE_TEST_CONTEXT;
   const result = spawnSync(bun, ["test", "proof.test.mjs"], { cwd: dir, encoding: "utf8", env });
   const output = `${result.stdout}\n${result.stderr}`;
   assert.equal(result.status, 0, output);
   // bun writes the per-file report to stderr when it is not attached to a tty.
   assert.match(output, /the suite body sees no repository locator/, "the proof suite actually ran");
+});
+
+test("the suite boundary drops the caller's ambient embeddings profile (issue #872)", () => {
+  // Issue #872: an authoring session whose shell carries the doc-index embed
+  // variables leaks them into the crate's in-process suites, which then
+  // evaluate a *live* provider where their contract says "no provider
+  // configured". The profile is a locator for a remote service, so it is
+  // scrubbed beside the repository locators, never asserted around per suite.
+  const env = {
+    AGENTIC_WORKFLOW_DOC_EMBEDDINGS_BASE_URL: "https://embed.example.test",
+    AGENTIC_WORKFLOW_DOC_EMBEDDINGS_MODEL: "m",
+    AGENTIC_WORKFLOW_DOC_EMBEDDINGS_API_KEY: "k",
+    AGENTIC_WORKFLOW_DOC_EMBEDDINGS_MAX_REQUEST_CHARS: "2048",
+    NAN_API_KEY: "ambient-key",
+    PATH: process.env.PATH,
+  };
+  const clean = scrubServiceEnv(env);
+  for (const name of Object.keys(env)) {
+    if (name.startsWith("AGENTIC_WORKFLOW_DOC_EMBEDDINGS_")) {
+      assert.equal(clean[name], undefined, `${name} must not reach a suite`);
+    }
+  }
+  assert.equal(clean.NAN_API_KEY, undefined, "the provider key the embed profile falls back to must not reach a suite either");
+  assert.equal(clean.PATH, process.env.PATH, "the rest of the environment is inherited");
+  assert.equal(env.AGENTIC_WORKFLOW_DOC_EMBEDDINGS_API_KEY, "k", "the caller's environment is never mutated");
+  assert.deepEqual([...SERVICE_ENV_PREFIXES], ["AGENTIC_WORKFLOW_DOC_EMBEDDINGS_"], "the published prefix vocabulary is the one the scrub reads");
+  assert.deepEqual([...SERVICE_ENV_EXACT], ["NAN_API_KEY"], "the exact-name vocabulary is the one the scrub reads");
 });

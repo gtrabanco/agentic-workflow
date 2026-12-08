@@ -767,8 +767,8 @@ function sectionsOf(doc) {
 /** A sweep declaration: `swept: /<pattern>/<flags> → expected <n> in <glob>`. */
 const SWEEP_LINE = /^\s*(?:[-*+]\s+)?swept:\s*(.+)$/;
 const SWEEP_DECLARATION = /^(\/(?:(?:[^/\\]|\\.)*)\/([a-z]*))\s*→\s*expected\s+(\d+)\s+in\s+(\S+)\s*$/;
-/** Directories the sweep never walks. */
-const SWEEP_SKIP_DIRS = new Set([".git", "node_modules", "dist"]);
+/** Directories the sweep never walks. `dist` entries never survive in source; `node_modules` is never a documented surface; `.git` and `.worktrees` are workspace state beyond the committing repo — the per-lane checkouts are 19,506 entries of separate runs' trees (measured 2026-12-07), not the declaring corpus this walk reads. */
+const SWEEP_SKIP_DIRS = new Set([".git", "node_modules", "dist", ".worktrees"]);
 /** A text file the sweep may read; anything else is never a survivor surface. */
 const SWEEP_TEXT = /\.(?:md|mjs|js|cjs|json|ts|tsx|yml|yaml|txt|sh)$/;
 /** A per-file read ceiling: a survivor surface is a document, not a data set. */

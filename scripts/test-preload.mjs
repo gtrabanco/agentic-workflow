@@ -22,6 +22,13 @@
  * `git.c:479 trace: …` lines the operator's shell exported, owner-routed S15).
  */
 
-import { GIT_LOCATOR_VARS, GIT_TRACE_VARS } from "./git-env.mjs";
+import { GIT_LOCATOR_VARS, GIT_TRACE_VARS, SERVICE_ENV_EXACT, SERVICE_ENV_PREFIXES } from "./git-env.mjs";
 
 for (const name of [...GIT_LOCATOR_VARS, ...GIT_TRACE_VARS]) delete process.env[name];
+// The ambient service profile (issue #872) rides the same three entry points:
+// a shell that exports the doc-index embed variables hands every suite a live
+// provider where the offline contract says none is configured.
+for (const name of Object.keys(process.env)) {
+  if (SERVICE_ENV_PREFIXES.some((prefix) => name.startsWith(prefix))) delete process.env[name];
+}
+for (const name of SERVICE_ENV_EXACT) delete process.env[name];

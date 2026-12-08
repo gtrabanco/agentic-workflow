@@ -2,10 +2,11 @@
 /**
  * skill-lint.mjs — the mechanical half of `skills/skill-lint` (fix #357).
  *
- * The eight checks it runs — a hidden HTML comment, an XML/HTML tag in the
+ * The nine checks it runs — a hidden HTML comment, an XML/HTML tag in the
  * frontmatter description, an invisible codepoint, an unpinned external URL, a
  * credential-access or exfiltration-shaped instruction, a Windows-style
- * backslash path, a dated currency claim, a frontmatter flow scalar — are owned
+ * backslash path, a dated currency claim, a frontmatter flow scalar, and an
+ * unanchored rule sentence (issue #834's `SL-09`, report-only) — are owned
  * by `skills/skill-lint/references/CHECKS.md`, together with the declared
  * allowances and the smells this repository deliberately does not adopt.
  *
@@ -27,7 +28,9 @@
  *
  * stdout: one fixed, byte-stable block — a `skill-lint —` header naming the
  * scope and the check count, one `FINDING <id> <name> <path>:<line> — <detail>`
- * line per finding in path and line order, a tally, then `verdict`.
+ * line per finding and one `REPORT <id> …` line per report-only warning
+ * (issue #834's SL-09), both in path and line order, a `warnings:` line when
+ * warnings exist, the findings tally, then `verdict`.
  * exit: 0 only when the verdict is `PASS`; 1 when it is `FAIL`; 2 on a usage
  * error (an unknown flag, or a `--skill` that is not in the tree).
  *
@@ -79,7 +82,7 @@ function main(argv) {
   const { missing } = discoverSkillFiles({ root, only: [...new Set(only)] });
   if (missing.length > 0) usage(`no such skill in the tree: ${missing.join(", ")}`);
 
-  const { files, findings, tally, verdict } = screenSkillTree({ root, only: [...new Set(only)] });
+  const { files, findings, warnings, tally, verdict } = screenSkillTree({ root, only: [...new Set(only)] });
   const scope = explicit ? root : ".";
 
   if (json) {
@@ -90,6 +93,7 @@ function main(argv) {
           files: files.length,
           checks: SKILL_SCREEN_CHECKS,
           findings,
+          warnings,
           tally,
           verdict,
         },
@@ -101,7 +105,9 @@ function main(argv) {
   }
 
   console.log(`skill-lint — ${files.length} file(s) · ${SKILL_SCREEN_CHECKS.length} check(s) · root ${scope}`);
-  for (const finding of findings) console.log(`FINDING ${finding.id} ${finding.name} ${finding.file}:${finding.line} — ${finding.detail}`);
+  const sorted = [...findings, ...warnings].sort((a, b) => (a.file + a.line).localeCompare(b.file + b.line, undefined, { numeric: true }));
+  for (const finding of sorted) console.log(`${finding.report ? "REPORT" : "FINDING"} ${finding.id} ${finding.name} ${finding.file}:${finding.line} — ${finding.detail}`);
+  if (warnings.length > 0) console.log(`warnings: ${warnings.length} (report-only — they never fail the verdict)`);
   console.log(`skill-lint: ${findings.length} finding(s) in ${tally.files} file(s)`);
   console.log(`verdict: ${verdict}`);
   process.exit(verdict === "PASS" ? 0 : 1);
