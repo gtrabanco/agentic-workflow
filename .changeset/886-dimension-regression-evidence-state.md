@@ -1,5 +1,6 @@
 ---
 "@gtrabanco/agentic-workflow": patch
+"@gtrabanco/pi-agentic-workflow": patch
 ---
 
 fix(runner): the dimension-regression evidence leg names its state (issue #886)

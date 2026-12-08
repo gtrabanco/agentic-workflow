@@ -237,25 +237,23 @@ leg's committed-tree read are recorded under Known pre-existing issues with
 
 ## Applicable tests
 
-The derived set for the two executable paths is the gate's own sibling suite
-plus the suites that read the crate's runner surface; the corpus below is the
-`runner test-impact` answer for this unit's paths.
+The set is derived, never guessed: `runner test-impact --base origin/main --paths
+packages/agentic-workflow/src/dimension-regression/index.mjs
+scripts/dimension-regression.test.mjs` answers `TEST IMPACT — targeted`, 2 suites,
+`symbols: EVIDENCE_STATES`, `sources: path` (E7).
 
-- `scripts/dimension-regression.test.mjs` — the gate's suite. It gains the three
-  cases and the report-shape case this unit's acceptance criteria name, and keeps
-  its four pre-existing cases unchanged.
-- `scripts/local-gate.test.mjs` — the push-range step wiring the gate rides
-  (`dimension-regression` step, `pushBase`), unchanged by this unit and re-run to
-  prove it.
-- `packages/agentic-workflow/test/runner.dispatch.test.mjs` — the crate's command
-  dispatch, which resolves `dimension-regression` through `runner-commands.mjs`;
-  the module's `main` signature and exit contract are unchanged.
-- `scripts/prose-gate-inventory.test.mjs` — the inventory reader whose `token`
-  cell resolves against the suite file; the row's token is untouched.
-- `scripts/skill-context.test.mjs` — the budget sweep over the reference edited
-  here (`skills/runner-contract/references/RUNNER.md`).
-- `packages/agentic-workflow/test/scaffold-contract.test.mjs` — the unit-doc
-  shape and `ac-hash` promise this document carries (the `authoring` mode).
+- `scripts/dimension-regression.test.mjs` — the gate's sibling suite, the file the
+  gate inventory names as the carrier. It gains the five cases this unit's
+  acceptance criteria name and keeps its twelve pre-existing cases unchanged.
+- `scripts/single-repo-leaks.test.mjs` — derived, not chosen: the census reads the
+  crate's published surfaces and the module's new export is one, so the suite that
+  judges that surface re-runs.
+
+The gate-bearing docs surfaces (`runner skill-context`, `runner skill-context
+--documents`, `runner prose-gate-inventory`) and the unit-doc readers
+(`phase-lint`, `unit-lineage --stage plan`, `scaffold-contract authoring`) run as
+validators of their own obligations rather than as derived suites, and the
+repo-wide gate is E8.
 
 ## Known pre-existing issues
 
