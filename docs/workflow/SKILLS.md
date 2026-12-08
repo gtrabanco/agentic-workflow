@@ -9,7 +9,7 @@ ownership, ledger-only after feature 61), the `review-change` findings engine
 `verification-contract` acceptance guard, and the workflow's own internal
 review pack: `review-code`, `review-security`, `review-verify`,
 `review-debt`, `review-design`, `review-a11y`, `review-brand`, `review-perf`,
-`review-seo`. Additionally, **2 metadata-internal** contracts not discoverable
+`review-seo`. Additionally, **3 metadata-internal** contracts not discoverable
 by the `skills` CLI (`skill-lint`, `performance-patterns` and `typescript-patterns`; each carries
 `metadata.internal: true`, which the CLI respects to exclude from `npx skills
 add` discovery). The 16 user-facing skills cover setup, repository-state discovery/resolution, the
