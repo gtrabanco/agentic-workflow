@@ -6,6 +6,8 @@ Append-only `open-questions@1` rows; a row never edits, it appends its
 ```text
 open-questions@1
 open-question | search-receipt | options | decision
+justification | packages/agentic-workflow/test/runner.extensions.test.mjs | P7 | 2026-12-08 | execute-phase | the fold's new case (`F14`): the loader suite gains one assertion that a refused extension's already-registered commands are recorded, which is the session contract the aw-surface consumer reads and the loader did not keep. The case is additive — fifteen existing cases and their assertions are untouched — and it lands alone, observed red (`15 pass 1 fail` on `commands: []` where `half-a` is live), before the implementation, as IR4 requires
+approval | packages/agentic-workflow/test/runner.extensions.test.mjs | P7 | 2026-12-08 | human-owner | owner's answer to ask `5ec150b2` (2026-12-08), option **fold-blocking-only**, as presented and selected: "Fold F14 now; record F15–F17 as notes you accept as-is; then the same delta re-review and receipts." — the recorded order for this fold's red-first edit of the suite the plan froze at P4, and for the third review cycle the two-cycle cap leaves to him
 ```
 
 | open-question | search-receipt | options | decision |

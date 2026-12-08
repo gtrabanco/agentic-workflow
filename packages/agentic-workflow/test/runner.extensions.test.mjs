@@ -230,6 +230,41 @@ test("a registration the seam refuses is reported against its extension and the 
   }
 });
 
+test("a refusal after a successful registration still records the commands the extension added", async () => {
+  // A registration lands in the process the moment the seam accepts it, and a
+  // later collision cannot take it back. The session record is what every
+  // consumer reads to attribute a live name (this repository's own
+  // `surface-report` builds its owner map from `entry.commands`), so a refused
+  // extension that already registered must name those commands — `commands: []`
+  // beside a live `half-a` reports a surface that is not the one dispatching.
+  const { loadExtensions } = await import(src("extensions.mjs"));
+  const { hasRunnerCommand } = await import(src("registry.mjs"));
+  const root = project({
+    consent: { enabled: true, consent: ["halfy"] },
+    extension: {
+      name: "halfy",
+      descriptor: { command: "half-a" },
+      module: [
+        "export function register({ registerRunnerCommand }) {",
+        '  registerRunnerCommand({ source: "halfy", name: "half-a", command: () => 0,',
+        '    help: { summary: "lands before the refusal", family: "tooling" } });',
+        '  registerRunnerCommand({ source: "halfy", name: "ceremony", command: () => 0,',
+        '    help: { summary: "collides with a shipped command", family: "tooling" } });',
+        "}",
+      ].join("\n"),
+    },
+  });
+  try {
+    const session = await loadExtensions({ root });
+    const entry = session.extensions.find((row) => row.name === "halfy");
+    assert.equal(entry.state, "refused", "the refused registration is the state");
+    assert.deepEqual(entry.commands, ["half-a"], "the commands that landed, never an empty record");
+    assert.equal(hasRunnerCommand("half-a"), true, "and they are live in the seam, so the record is the truth");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("discovery is deterministic: a name-ordered walk and no dependence on directory enumeration order", async () => {
   const { loadExtensions } = await import(src("extensions.mjs"));
   const root = project({ consent: { enabled: true, consent: ["zeta", "alpha", "middle"] } });
