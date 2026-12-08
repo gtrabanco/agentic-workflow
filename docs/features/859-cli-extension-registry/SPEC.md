@@ -429,12 +429,6 @@ route | fold \| replan-in-unit \| decision-required \| product owner — … \| 
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
-| F7 | packages/agentic-workflow/src/runner/extensions.mjs:307 | code | WARNING | blocking | source | fold |
-| F8 | packages/agentic-workflow/src/runner/extensions.mjs:271 | code | WARNING | blocking | source | fold |
-| F9 | scripts/test-timeout-allowlist.json:80 | tests | CRITICAL | blocking | source | fold |
-| F10 | docs/features/859-cli-extension-registry/SPEC.md:453 | docs | WARNING | docs-only | source | fold |
-| F11 | docs/features/859-cli-extension-registry/SPEC.md:115 | docs | WARNING | docs-only | source | fold |
-| F12 | docs/features/859-cli-extension-registry/SPEC.md:290 | docs | WARNING | docs-only | source | fold |
 
 ## Log
 
@@ -629,6 +623,15 @@ route | fold \| replan-in-unit \| decision-required \| product owner — … \| 
 - **V11** — `Object.keys(package.json.exports).length` answers `26` at this head (`24` at `e77ca4f1d`), while `## Integration surfaces`'s #855 row still reads "the 24-key map" after D17 added `./relay/dispatch` and `./runner/catalog.json`.
 - **V12** — `runner verify docs/features/859-cli-extension-registry/SPEC.md` answers `VERIFY REFUSAL — 7 violation(s)`, not the five the known-issue row states: `G11` and the compaction's deleted `corpus-deltas/deltas/…-persist-1.json` (E46's citation) are this delivery's own two.
 - **D26** — 2026-12-08, the review leg's own two decisions (scope: `unit-only`). First, **the producer gate was not re-run this turn**: `runner gate-receipt verify` answers `stale` over this record (naming only `SPEC.md`, the bookkeeping class), the verdict is `REVIEW-FAIL` so no receipt currency is claimed, and D25's accepted `fail` stands behind the merge either way — so no `GATE-RAN` mark is written, because a mark with no run behind it is worse than an absent one; the next leg that earns a `REVIEW-PASS` runs `runner gate-receipt run` as its producer, after its final record edit. Second, **the review's route is not auto-selected**: the ledger now carries four `REVIEW-RAN` marks (R1–R3 converged on the pre-delivery head), so a fold is a further cycle the two-cycle cap leaves to the owner rather than to a reviewer's election.
+
+- **F7** — 2026-12-08, folded · fold d4894aebb in `packages/agentic-workflow/src/runner/registry.mjs` — the seam hands a registered command its owner, and `extensionsContext` stops claiming to be a command's second argument (it is the session summary, `name` typed `string | null` because it answers `null` with nothing loaded). The regression case landed red first (`b2e7db14e`, `5 pass 1 fail` on the missing `context.extension`) and passes over the repair; `runner.registry.test.mjs` + `runner.extensions.test.mjs` `21 pass 0 fail`.
+- **F8** — 2026-12-08, folded · fold d4894aebb in `packages/agentic-workflow/src/runner/extensions.mjs` — the published `force` option is deleted rather than repaired (S8): it skipped the session cache without clearing the registry, so a second read answered `refused` on its own registration. `resetExtensionsCache()` is the door the docstring names, and the idempotency case that already pins that door is the guard.
+- **F9** — 2026-12-08, folded · fold d4894aebb in `scripts/test-timeout-allowlist.json` — the two rows the `1bb468e97` resolution deleted are restored verbatim from `origin/main` (+14 lines, 0 deletions); the file's path set now equals main's and each restored row is byte-identical to the one main measured (`lane-era-lineage` 90000/240000, `ledger-provenance` 30000/240000).
+- **F10** — 2026-12-08, folded · fold d4894aebb in `docs/features/859-cli-extension-registry/SPEC.md` — E12 records the no-consent refusal at `exit 2`, measured three times in a throwaway project.
+- **F11** — 2026-12-08, folded · fold d4894aebb in `docs/features/859-cli-extension-registry/SPEC.md` — the #855 criterion row states the map's live count (26, with the two keys D17 added named) instead of the 24 it had at P3.
+- **F12** — 2026-12-08, folded · fold d4894aebb in `docs/features/859-cli-extension-registry/SPEC.md` — the known-issue row states the measured seven `verify` violations and names the two this delivery added (`G11`, and E46's citation of the delta file D18's compaction deleted).
+- **F13** — 2026-12-08, folded · fold d4894aebb in `docs/features/859-cli-extension-registry/SPEC.md` — class escalation over F10 + F11 + F12 (`class: stale record cells`, one mechanism: a record cell restating a value the machine moved), repaired as one pass rather than three cycles; the three lines above are its members, so no separate row was carried.
+- **D27** — 2026-12-08, the fold's own decisions (scope: `unit-only`). The gate ran **green** for the first time on this branch (`local-gate: PASS — 22 step(s) in 1004s`, `manifest.digest 3f83934aac68207d7010610412b7b88e18a8abf1df2452d91da872ca1fb9a267`), which also **settles D25's measurement**: the foreign `worktree-guard` red was another session's trees and that session pruned them, so the red is gone rather than carried — D25's answer ("leave them") was right and no repair by this unit was ever owed. The owner ordered the fold (ask `9b965a0e`, option **fold-all**), which is the instruction the two-cycle cap required; the three protected-suite edits it authorised carry an `approval` + `justification` row in `decisions.md`.
 
 ## Next
 
