@@ -249,10 +249,14 @@ async function resolveExtension({ root, name, consent }) {
       summary: typeof outcome?.summary === "string" ? outcome.summary : (descriptor.summary ?? null),
     };
   } catch (error) {
+    // `commands` mirrors what landed in the process, whichever way this ends: a
+    // registration the seam accepted cannot be taken back by a later refusal, and
+    // a consumer that attributes a live name (this repository's own `aw-surface`
+    // builds its owner map from here) reads this cell, not `partial`.
     if (error?.name === "RegistryRefusal" || /^REGISTRY REFUSAL — /u.test(String(error?.message ?? ""))) {
-      return { ...base, state: "refused", reason: String(error.message), partial: registered };
+      return { ...base, state: "refused", reason: String(error.message), commands: registered, partial: registered };
     }
-    return { ...base, state: "failed", reason: `register() threw (${error?.message ?? String(error)})`, partial: registered };
+    return { ...base, state: "failed", reason: `register() threw (${error?.message ?? String(error)})`, commands: registered, partial: registered };
   }
 }
 
