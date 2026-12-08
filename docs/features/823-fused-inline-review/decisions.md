@@ -4,6 +4,12 @@ The ask/decide blocks the lane's design step owns (`open-questions@1`,
 `residual-promise@1`), cut at the same freeze as the SPEC's ledgers. A decision
 row's scope cell is the published `decision-scope@1` value.
 
+```text
+path-protection-records@1
+kind | paths | phase | date | authority | justification
+justification | scripts/review-topology.test.mjs | P2 | 2026-12-31 | execute-phase | The prose-half suite is repaired once, before its red commit is taken: one assertion carried a malformed regular expression (a `/` inside an alternation, which the engine reads as the literal's end), so the file aborted with an unhandled error instead of failing its cases. The repair fixes the literal only — every rule pin, every assertion and every expected outcome is byte-identical to the drafted bytes, and nothing is relaxed so a rule could pass.
+```
+
 ## Open questions (`open-questions@1`)
 
 ```text
