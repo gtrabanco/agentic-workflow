@@ -265,6 +265,74 @@ test("a refusal after a successful registration still records the commands the e
   }
 });
 
+test("the descriptor's summary and family are author metadata: the registration's help block is the row", async () => {
+  // justifies: the contract an extension author reads instead of guessing — a
+  // descriptor that declares its own `summary`/`family` beside a module whose
+  // `help` block declares another renders the module's row and only it, and the
+  // descriptor's `summary` is what the session record reports when `register()`
+  // answers none of its own.
+  const { loadExtensions } = await import(src("extensions.mjs"));
+  const { helpRow } = await import(src("help.mjs"));
+  const descriptor = { summary: "descriptor summary", family: "sessions" };
+  const root = project({
+    consent: { enabled: true, consent: ["meta"] },
+    extension: {
+      name: "meta",
+      descriptor: { ...descriptor, command: "meta-report" },
+      module: [
+        "export function register({ registerRunnerCommand }) {",
+        '  registerRunnerCommand({ source: "meta", name: "meta-report", command: () => 0,',
+        '    help: { summary: "module summary", family: "tooling" } });',
+        '  return { summary: "register summary" };',
+        "}",
+      ].join("\n"),
+    },
+  });
+  const silentRoot = project({
+    consent: { enabled: true, consent: ["meta-quiet"] },
+    extension: {
+      name: "meta-quiet",
+      descriptor: { ...descriptor, command: "meta-quiet" },
+      module: [
+        "export function register({ registerRunnerCommand }) {",
+        '  registerRunnerCommand({ source: "meta-quiet", name: "meta-quiet", command: () => 0,',
+        '    help: { summary: "module summary", family: "tooling" } });',
+        "}",
+      ].join("\n"),
+    },
+  });
+  try {
+    const session = await loadExtensions({ root });
+    const entry = session.extensions.find((row) => row.name === "meta");
+    assert.equal(entry.state, "loaded", JSON.stringify(entry));
+    assert.deepEqual(entry.commands, ["meta-report"]);
+    const row = helpRow("meta-report");
+    assert.equal(row.family, "tooling", "the descriptor's family never reaches the rendered row");
+    assert.equal(row.summary, "module summary", "nor its summary — the registration's help block is the row");
+    assert.equal(entry.summary, "register summary", "the session summary is the module's answer, not the help row");
+
+    const quiet = await loadExtensions({ root: silentRoot });
+    const quietEntry = quiet.extensions.find((row) => row.name === "meta-quiet");
+    assert.equal(quietEntry.summary, "descriptor summary", "with no answer from register(), the descriptor's summary is the record's fallback");
+
+    // The doc claim is the second half of the same obligation: the crate README
+    // is the contract's owner, so prose that says the descriptor feeds the row
+    // is the defect this case exists to keep out.
+    const prose = readFileSync(new URL("../README.md", import.meta.url), "utf8").replace(/\s+/gu, " ");
+    assert.ok(
+      !prose.includes("and `family` feed the `help` row"),
+      "the crate README still claims the descriptor's summary/family feed the help row",
+    );
+    assert.ok(
+      prose.includes("the `help` row a command publishes is the `help` block on its own registration"),
+      "the crate README no longer names the registration's help block as the row",
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+    rmSync(silentRoot, { recursive: true, force: true });
+  }
+});
+
 test("discovery is deterministic: a name-ordered walk and no dependence on directory enumeration order", async () => {
   const { loadExtensions } = await import(src("extensions.mjs"));
   const root = project({ consent: { enabled: true, consent: ["zeta", "alpha", "middle"] } });

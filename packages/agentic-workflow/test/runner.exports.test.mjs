@@ -165,3 +165,21 @@ test("EXP-7 the undocumented consumption shapes the change retires stay retired"
   assert.match(config, /\@gtrabanco\/agentic-workflow\/config\/api/, "CONFIG.md no longer names the config API's mapped subpath");
   assert.match(config, /\@gtrabanco\/agentic-workflow\/config\/materialize/, "CONFIG.md no longer names the materialize engine's mapped subpath");
 });
+
+test("EXP-8 a twin never declares optional what the runtime requires: a registration without a help row is refused", async () => {
+  // justifies: the published declaration and the seam's validation agree on the
+  // one field a registration cannot omit — a registration whose `help` is absent
+  // is refused at runtime, so the twin must type it required and a TS consumer
+  // must not be able to compile what the seam rejects.
+  const twin = readFileSync(join(PKG_DIR, "src/runner/registry.d.mts"), "utf8");
+  const block = twin.slice(twin.indexOf("export interface RunnerRegistrationSpec"), twin.indexOf("export interface RunnerRegistrationTool"));
+  assert.ok(block.length > 0, "registry.d.mts carries no RunnerRegistrationSpec block");
+  assert.doesNotMatch(block, /help\?:/u, "the twin declares `help` optional while the seam refuses a registration without `help.summary`");
+  assert.match(block, /^\s+help: RunnerRegistrationHelp;/mu, "the twin does not declare `help` as the required row the seam validates");
+  const { registerRunnerCommand } = await import(join(PKG_DIR, "src/runner/registry.mjs"));
+  assert.throws(
+    () => registerRunnerCommand({ source: "EXP-8", name: "exp-8-no-help", command: () => 0 }),
+    /invalid registration: help\.summary is required/u,
+    "the seam refuses a registration without a help summary",
+  );
+});
