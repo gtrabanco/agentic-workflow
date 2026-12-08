@@ -427,7 +427,6 @@ route | fold \| replan-in-unit \| decision-required \| product owner — … \| 
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
-| F6 | P7 · `packages/agentic-workflow/test/runner.extensions.test.mjs:1` | verify | WARNING | blocking | workflow | decision-required — F1/F3/F4 are pinned by new cases and a corrected fixture in a suite the plan froze after P4, and `docs/workflow/LANE_FLOW.md` §Path-protection makes a post-freeze `modify` of a test path an `approval` requirement (with its matching `justification`); the unit records neither, so `path-guard --unit docs/features/859-cli-extension-registry --phase P7 --base 315fc8a85` exits 1 `protected-modification` (E47). The remedy is the owner's: an `approval` row carries `human-owner` authority, so an agent writes the justification and never the approval — record one (instruction verbatim) or direct a revert or a waiver |
 
 ## Log
 
@@ -552,25 +551,15 @@ route | fold \| replan-in-unit \| decision-required \| product owner — … \| 
 - **R2** — 2026-12-07, the relay's review attempt 2 of 3 (D1), in delta mode over `cc7516648..e5100fc9b` — the corrections and the changed evidence only, never the whole branch again (R1). Verdict **BLOCKED — owner decision**: the five repairs hold under independent measurement (E47) and the product needs nothing more from this attempt, but one record the fold could not have written is missing — a post-freeze protected edit with no owner approval (F6). Not approved, and not handed to a third attempt: the missing input belongs to the human owner, so the relay marks itself as needing help instead of spending its last attempt on a leg that cannot act.
 - **E47** — 2026-12-07, leg 9's own runs at `e5100fc9b`, the four `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` unset: the corrected suite `bun test packages/agentic-workflow/test/runner.extensions.test.mjs` · `15 pass 0 fail` · the fold's validator set (the four suites plus `cli.surface`, `cli.help`, `runner.dispatch`, `config-cli`) · `90 pass 0 fail` · the gate suites `normative-drift`/`prose-gate-inventory`/`cli-coverage` · `57 pass 0 fail` · `inviolable-rules` · `PASS 14 rows · 1 home` · `unit-doc validate` · `{"ok":true,"violations":[]}` · `docs-generate --check` · `PASS` · `promise-coherence` · `44 pass 0 fail` · `corpus-delta-check --check` · `verdict: PASS`, `expectation: findings 1201 · reviewMarks 219` = measured, `swept: 221 commit(s)`. The three behaviors re-reproduced outside the suite, in throwaway projects: (F1) a project with no config file answers `file: …/.pi/agentic-workflow.json5` — the exact create name `configPathFor(.pi, BASE_CONFIG_STEM)` answers — and a `.json` project answers `.json`; (F4) a project `.json` carrying `enabled:false` beside a global `.json5` carrying `enabled:true, consent:["demo"]` answers `state: inert` with the project file named, the global grant dead; (F3) the suite's zero-registration case answers `degraded` naming `demo-report`, and the same tree with a registering module answers `loaded`, `commands: ["demo-report"]`. F2 verified at the source: `bun bin/agentic-workflow.mjs help` prints the generated index (52 shipped names plus this checkout's own `surface-report` row), which the README's sentence now names as the one home; no hand-maintained prefix remains. F5 verified mechanically: the `## Log` section is 55126 bytes (the F5 measurement read 82781 over a truncated section) and all 88 `P`/`E`/`D`/`F`/`G`/`R`/`L` rows sit inside it.
 - **D15** — 2026-12-07, leg 9 (review attempt 2): the fold's leg-wide close ceremonies, measured here because leg 8 ran neither between its repair and its gate. `runner diff-guard --base 315fc8a85` → `BREACH — 203 lines · 12 files (limit 400/8)`: leg 8 recorded its code batch (6 files, 92+/28−, inside both ceilings) and never measured the leg, whose records, the two corpus deltas and the leg's journal fragments join the same range — recorded rather than forced, and no comment, blank line, doc or test was deleted to shrink it. `path-guard --phase P7 --base 315fc8a85` → `fail — protected-modification` on the suite F1/F3/F4 moved: that is F6, and it is not repaired here — folding it would mean writing a `human-owner` row no owner authored.
+- **F6** — 2026-12-07, the fold's post-freeze edit of the protected suite is approved, not silent: the owner answered ask `951659df` with **approve-record** ("Approve and record it — go on to review attempt 3, then integration + PR"), and both rows land in `decisions.md` — the `justification` naming what the fold added or strengthened (two new cases, the `.jsonc` fixture, no assertion relaxed, E43's red first) and the `approval` carrying that instruction verbatim — `67e82be02` in `docs/features/859-cli-extension-registry/decisions.md`. Re-measured after the record: `path-guard --unit docs/features/859-cli-extension-registry --phase P7 --base 315fc8a85` → `pass — approved · checked 14` (`DEGRADED — missing-config`, recorded not skipped).
 
 ## Next
 
-The corrections hold — the five repairs reproduce independently and the product
-needs nothing further from review attempt 2 (E47) — but attempt 2 cannot approve,
-because the fold's own repair is a **post-freeze protected modification with no
-recorded owner approval** (F6): `path-guard --phase P7 --base 315fc8a85` exits 1
-`protected-modification`, and the row that settles it carries `human-owner`
-authority, so an agent may write the matching `justification` and never the
-approval.
+F6 is settled: the owner approved the fold's post-freeze edit of the unit's own suite and both path-protection rows are recorded (`67e82be02`), so `path-guard --phase P7` answers `pass — approved` and the relay no longer owes the owner a record.
 
-The relay therefore stops as **needs help**, with one question for the owner:
-record the `approval` row (your instruction verbatim) for the post-freeze edit of
-`packages/agentic-workflow/test/runner.extensions.test.mjs`, or direct a revert or
-a waiver. Once it lands, review attempt 3 judges that record and nothing else, and
-the delivery steps follow (the `origin/main` integration, the PR, `audit-pr`).
+What remains is the relay's third and last review attempt — it judges that record and nothing else, never the branch again (R1, R2) — and then delivery: the `origin/main` integration (`origin/main` has moved past the `457d38965` integration), the PR, and `audit-pr`. Nothing is pushed and the branch carries no upstream.
 
-`runner unit-route` now reads the row F6 opened instead of refusing: the route is
-a decision the owner makes, never a fold this unit can perform.
+The carriers are consistent: `## Findings` is empty again, the review event and this settle are both declared as `corpus-delta@1` files, and `runner unit-route 859-cli-extension-registry` answers `route: close-out` once the roadmap row is ready to settle — the router's refusal names the roadmap status, never a missing record.
 
 ## Design decisions (design step done 2026-12-07 — owner batched ask, form `a19854af`)
 
