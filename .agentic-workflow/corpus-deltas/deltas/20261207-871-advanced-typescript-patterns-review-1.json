@@ -1,9 +1,0 @@
-{
-  "contract": "corpus-delta@1",
-  "unit": "871-advanced-typescript-patterns",
-  "event": "review",
-  "before": "983aa3978f6d2fe61e957cf57842455e5393b16f",
-  "after": "9c832f300a155e5a56b85f4f8d0b4a010bf486b1",
-  "counts": { "findings": 0, "reviewMarks": 1 },
-  "rationale": "the correction batch's R1 line records the external verify's review run (NEEDS-DECISION (2)) that drove the batch; its six findings folded straight to Log F1-F6 lines per the fold rule (a folded row leaves the Findings table), so the table stays open-rows-only and the findings counter does not move"
-}
