@@ -619,6 +619,11 @@ owner's external verification.
   docs/fix/861-runner-contract-two-step-resolution/SPEC.md` · exit 0 ·
   `VERIFY PASS` with 0 violations — the five `receipt-malformed-head` refusals
   and the one `cited-path-missing` this batch repaired.
+- **P6** — 2026-12-08 21:32, the correction batch on the external verify: the
+  O8/P4 validator path, AC-S1's observable, the impact counts, the G6–G10
+  receipt heads and the stale known-issue claim repaired, the triage decisions
+  recorded (D4, D5) and the session fragment written through the carrier ·
+  072e02103.
 
 ## Next
 

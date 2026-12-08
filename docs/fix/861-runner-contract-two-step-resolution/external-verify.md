@@ -43,3 +43,21 @@ The declared gate command (P4's validator) executes the pi package's
 `packages/pi-agentic-workflow/skills/` in the live tree — build output only;
 `git status --porcelain` stayed empty from the first gate run through this
 receipt. No tracked byte was written by this verification.
+
+---
+
+## Delta external verify — correction recheck (2026-12-08)
+
+Scope: the §9 recheck of the batch above — its one blocker and the advisories
+the batch triaged as fixable, nothing else. Batch head `072e02103`.
+
+```text
+EXTERNAL VERIFY (delta) — base: a14c799e7adc0bcf56749659f8a167af3c1c1043 · head: 072e02103
+Blockers re-checked: 1/1 → FIXED — SPEC.md O8 + task P4 named `bun scripts/docs-generate.mjs --check`, which cannot run (retired by #858 in 419d58925, an ancestor of base): RED `error: Module not found`, exit 1; reworded to `bun packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate --check` → exit 0, `verdict: PASS` (E8). O8 stays `verified` with its validator re-run in the foreground.
+Advisories re-checked: 1 → FIXED (AC-S1's observable now states the settle rule's two states; `roadmap check` exit 0). 2 → FIXED (counts restated to the head measurement: `test-impact --base a14c799e7` → targeted, 2 executable paths, 7 suites, all seven green — E9). 3 → FIXED (G6–G10 each carry a re-run at `HEAD 6e096b790…`, recorded runs byte-identical per D4; `verify` → `VERIFY PASS`, 0 violations — E10). 4 → does-not-fix (D5: filed-issue narrative, the convention of all 183 `done` rows, no emitter for a fix row). 5 → does-not-fix (D5: roadmap #885's unit, documented knob reproduces the PASS).
+Sibling sweep: clean — the stale present-tense claim this batch also found inside the unit doc ("the roadmap row reads `pending` … the gap still reproduces at this head") was amended with its D3 pointer; no other surface asserts the pre-fix gap.
+Completeness: S1–S7 unchanged and still resolved by P1–P4; obligations O1–O8 all `verified`, every validator re-run here (O1 1 · O2 1 · O3 1/0 · O4 10/0 · O5 24/0 + canary 0 · O6 2 · O7 PASS · O8 PASS).
+Spot check: `bun packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate --check` → match (O8's reworded validator: `verdict: PASS`, 3 files, 0 stale).
+Failed check, disclosed: `bun scripts/local-gate.mjs --skip-network` → exit 1 at `worktree-guard` — one STALE finding on `.worktrees/feat-823-fused-inline-review`, a worktree ANOTHER session created at 20:55:59 (mid-batch) on a branch with no commits ahead of origin/main, with live processes in it; not change-caused (the same command passed with 5 worktrees / 0 findings at 20:47, and it fails for every session in this repo). Everything the change touches is green on the batch tree: root-suite exit 0 (390s / 362s), crate-suite-bun and -node exit 0, schema-node-compat exit 0, `test:node` exit 0 with the ambient knob, version-parity PASS, skill-context PASS, drift gates 47/0, verify PASS, phase-lint/scaffold/roadmap/lineage PASS. Remedy outside this change's remit: that session (or the owner) advances or prunes its worktree, then the gate re-runs green.
+Verdict: NEEDS-DECISION (1 — the local-gate half of P4, blocked by a foreign live worktree; the batch's own blocker and its fixed advisories all re-verified)
+```
