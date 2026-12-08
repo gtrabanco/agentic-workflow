@@ -1,0 +1,9 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "859-cli-extension-registry",
+  "event": "review",
+  "before": "4a97a29a708df20a962c6b471584d5466388274f",
+  "after": "4dd6f809e",
+  "counts": { "findings": 0, "reviewMarks": 1 },
+  "rationale": "R8, the post-correction re-check, lands one review mark and no OPEN finding: it refused two record defects (unrunnable ## Next step 3, missing push step) that this commit answers, so the corrections are folded lines plus D33's notes, never table rows. The OPEN table stays empty."
+}
