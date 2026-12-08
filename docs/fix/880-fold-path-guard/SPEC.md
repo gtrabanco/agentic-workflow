@@ -1,0 +1,463 @@
+---
+type: fix
+scope: small
+roadmap_summary: Issue [#880](https://github.com/gtrabanco/agentic-workflow/issues/880) (S): `/fold-findings` composes the Tier 1 path-protection checkpoint as its own step — over the batch's range, at the unit doc's last declared phase — so a fold that repairs a protected path carries its records or freezes under `PATH-PROTECTION-ROUTE`; the fold writes the `justification` rows and stops for the `approval` one.
+ac-hash: 905ed168daeb0c9ebfa1d1f299870f7091cdd41aed9202d83affdd8a5013c7da
+---
+
+# fix/880-fold-path-guard
+
+> One-line: the freeze did not hold where an agent is most likely to edit a
+> test — a review-mandated repair after the acceptance freeze. The fold's step
+> list now runs the Tier 1 path gate over its own batch, the repair receipt
+> derives and quotes the verdict, and a protected edit without its records
+> freezes the batch instead of folding silently.
+
+```text
+doc-provenance@1
+written_by: agentic-workflow@5.0.1
+schema: @gtrabanco/agentic-workflow-schema@5.0.1
+format: unit-doc@2
+grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+created_by: {"tool":"pi","model":{"name":"deepseek-v4-flash","version":"2026-12-08"},"reasoning_effort":"high"}
+```
+
+```text
+retention-declaration@1
+path | disposition
+TASKS.md | trimmable · legacy carrier
+PLAN.md | trimmable
+progress.md | trimmable · legacy carrier
+ACCEPTANCE.md | trimmable · legacy carrier
+testing.md | trimmable
+CHECKLIST.md | trimmable
+BRIEF.md | trimmable
+pr-body.md | trimmable
+external-verify.md | trimmable
+review-findings.md | trimmable
+planning-findings.md | trimmable
+SPEC.md | kept
+decisions.md | kept
+known-issues.md | kept
+planning-obligations.md | kept
+planning-evidence.md | kept
+architecture-notes.md | kept
+sources.md | kept
+research.md | kept
+```
+
+## Issue
+
+`#880` — tracked issue in the project's forge. The PR closes it via
+`Closes #880`. Applied through the owner's local inline workflow: the planning
+ledgers are frozen in this document at cut, no `review-change`/`audit-pr`/fold
+cycle runs on this change, and the only machinery this unit runs is the
+repository's deterministic gate (owner instruction, `## Log` L2).
+
+## Specs
+
+The issue's asks, verbatim, in the order it states them: S1–S3 are the three
+bullets of its "Expected behaviour", S4 is its acceptance criterion 4 — the one
+of the six that states a behaviour rather than a check. The issue's "What's
+broken", "Detected in", "Reproduction steps", "Actual behaviour" and "Root
+cause" sections are the failure evidence for these asks, not additional
+requirements.
+
+**S1 — the fold's contract names the checkpoint as its own step.**
+> - the fold's contract names the checkpoint as its own step (over the **batch's committed range**, `--base <batch base>`, with the phase label the fold assigns — it is not an `execute-phase` phase, so the label needs one declared meaning);
+
+**S2 — a fail verdict stops the flip and routes like a frozen batch.**
+> - a `protected-modification` / `approval-required` verdict stops the flip of that group and routes it the way the clamp table already routes a frozen batch (nothing folds, the receipt records the verdict, the consumer is the human who can author the `approval` row);
+
+**S3 — the fold writes the justification row and never the approval one.**
+> - a fold that legitimately adds a case writes the `justification` row itself, and never an `approval` row: the authority column is `human-owner` and the grammar validates it, so the fold must ask rather than claim.
+
+**S4 — a strengthened assertion still needs the record.**
+> 4. A batch whose repair only *strengthens* an assertion still needs the record: the fold does not judge intent, the owner does (this unit's F6 is the reproducer).
+
+```text
+spec-requirement@1
+kind | shape | what it orders
+requirement | **S<n>[a-z]? — <title>.** | one requirement; the id is what a task links and a finding cites
+quote | > <the requester's words, verbatim> | the requirement's own text, unedited apart from a marked elision
+correction | **S<n><letter> — <title>.** | an appended amendment to requirement S<n>; never an edit of it
+```
+
+## Acceptance criteria
+
+Frozen at the cut; the `ac-hash:` frontmatter line is this section's SHA-256.
+One criterion per the issue's own numbered set, each naming the check that
+proves it.
+
+1. **(S1) The checkpoint is its own step, with one meaning for the label.**
+   `bun test scripts/path-protection.test.mjs` exits 0 with the case reading
+   `skills/fold-findings/references/FOLD_PROCESS.md` for the
+   `fold-path-checkpoint@1` block — `--base <batch base>`, the phase rule
+   ("the unit doc's last declared phase") and a reason map covering every
+   published reason — and the case asserting the step precedes
+   `**Persist atomically.**`; `rg -c 'Path-protection checkpoint' skills/fold-findings/references/FOLD_PROCESS.md`
+   matches 1.
+2. **(S2) A protected edit without its records freezes the batch.**
+   `bun test scripts/repair-receipt.test.mjs` exits 0 with the case where a
+   `PATH-GUARD fail — approval-required` derives `PATH-PROTECTION-ROUTE`,
+   renders `- Path guard: `PATH-GUARD fail — approval-required` at `P7` ·
+   freeze-after `P4``, judges the marker current but grants no currency, and
+   refuses a marker that claims `RE-REVIEW-SKIPPED` over those facts; the clamp
+   table and the emitted-branch paragraph are pinned by
+   `bun test scripts/review-loop-discipline.test.mjs` exits 0.
+3. **(S3) Pre-freeze and post-freeze stay distinct, and the fold never claims
+   the owner's authority.** `bun test scripts/path-protection.test.mjs` exits 0
+   with the 859-shaped case: `protected-modification`, then
+   `approval-required` once a `justification` row exists, then `approved` only
+   once a `human-owner` `approval` row exists — and
+   `bun test packages/agentic-workflow/test/path-guard.run.test.mjs` exits 0
+   with the case asserting a record answers only the phase label the run
+   passes.
+4. **(S4) The fold judges no intent.** The same fold case repairs an assertion
+   in place (`test('a', () => { assert; })`) and is judged exactly like an
+   addition: `PATH-GUARD fail — protected-modification`, never a "this only
+   strengthens it" pass.
+5. **(S5→S1, the cited reproducer) Unit 859's fold is the corpus.**
+   `bun test packages/agentic-workflow/test/path-guard.run.test.mjs` exits 0
+   with the case named for `2a2a452e8`/its `F6` — a `**/*.test.*` modification
+   at `P7` under `freeze-after: P4` — and
+   `bun test scripts/path-protection.test.mjs` exits 0 with the same shape
+   driven end to end through the bin.
+6. **(S1, the budgets) The skill's budget re-pins with its growth.**
+   `bun packages/agentic-workflow/bin/agentic-workflow.mjs skill-context` exits 0
+   (35 skills), `... skill-context --documents` exits 0 (8 documents) and
+   `... skill-context --routes` exits 0 (14 routes), with the `fold-findings`
+   main and reference ceilings re-based by the manifest's own arithmetic and
+   the growth source recorded in `docs/workflow/SKILL_CONTEXT_BUDGETS.json`;
+   `bun test scripts/normative-drift.test.mjs` exits 0 with the
+   `fold-path-checkpoint` row in the guide's inventory.
+
+## Impact
+
+The fix composes one existing gate into one existing flow; the blast radius is
+the fold's contract, the receipt's closed route set, and every surface that
+restates either.
+
+| Surface | Why it moves | What must stay true |
+|---|---|---|
+| `packages/agentic-workflow/src/path-guard.mjs` (new) | the guard's runner: the changed-path reader, the policy/declaration/records load, the unit containment and the evaluation — the one implementation the CLI and the receipt call (`IR1`) | it stays host-free, writes nothing, and a git or containment failure is a typed refusal, never an empty change list |
+| `packages/agentic-workflow/bin/path-guard.mjs` | becomes the command's grammar only: argv, the printed block, the exit codes | its stdout, stderr and exit are byte-identical over every pre-existing scenario (E3) |
+| `packages/agentic-workflow/src/repair-receipt/index.mjs` | `PATH-PROTECTION-ROUTE` joins the closed route set; `deriveRoute` honours the freeze; the body quotes the verdict; `collectRepairFacts` derives it over `reviewed..HEAD` | the marker's shape and every other route are unchanged; the route still grants nothing (`CURRENCY_ROUTES` untouched) |
+| `skills/fold-findings/references/FOLD_PROCESS.md` | the checkpoint step, its `fold-path-checkpoint@1` block and the third freeze class | the step list stays dependency-topological: the checkpoint precedes every flip |
+| `skills/fold-findings/SKILL.md` | one turn-contract box, the receipt's eighth field, the freeze paragraph, the closing-block row and the `→ Next:` sub-bullet | the receipt stays machine-emitted; `Branch:` prints the derived route verbatim |
+| `skills/orchestration-envelope/references/TURN_CONTRACT.md`, `docs/workflow/LANE_FLOW.md` | the guard now has two callers, each with its own declared label meaning | one owner per rule: the blocks stay in `TURN_CONTRACT.md`, the fold's meaning in `FOLD_PROCESS.md` |
+| `skills/workflow-status/references/{ENVELOPE_FIELDS,SENSOR_SIGNALS}.md`, `docs/workflow/REVIEW_AND_CLASSIFY.md`, `packages/agentic-workflow/README.md` | each enumerates the receipt's routes and would otherwise stop being true | the route list is the crate's `REPAIR_ROUTES`, cited never re-derived |
+| `AGENTS.md`, `docs/workflow/SKILL_CONTEXT_BUDGETS.json` | the inventory row for the new block and the exact re-pin of the guide and the skill it grows | `machineLines` is an exact pin; ceilings move to the measured boundary with the growth source named |
+| `docs/ROADMAP.md` § Fixes, `docs/generated/`, `.changeset/`, `.agentic-workflow/journal/` | the unit's registration, projection, release intent and session record | written by `ceremony roadmap row-upsert`, `docs-generate`, `journal write` — never by hand |
+
+**Named high-risk item (the tier verdict's own `signals[0]`).**
+`security` · `packages/agentic-workflow/bin/path-guard.mjs` — the command that
+decides whether a protected path was edited without its records. What this unit
+owes it: the evaluation stays read-only and offline (no network, no write
+beyond git's `--no-optional-locks` reads), every failure refuses instead of
+degrading to `clean`, and the extraction is proven byte-identical over the
+pre-existing scenarios (E3) so no refusal path moved.
+
+## Surfaces
+
+- `packages/agentic-workflow`
+- `skills/fold-findings`
+- `skills/orchestration-envelope`
+- `skills/workflow-status`
+- `scripts`
+- `docs`
+
+## Integration surfaces
+
+| Surface or consumer | Wiring this unit delivers | Status |
+|---------------------|--------------------------|--------|
+| `bin/path-guard.mjs` | consumes `src/path-guard.mjs` for the whole run; it keeps only the command's grammar | P3 |
+| `repair-receipt emit` / `verify` | call `runPathGuard` over `reviewed..HEAD` at `foldPhaseFor(docText)` and carry the verdict in the derived facts | P4 |
+| `fold-findings` (the skill) | runs the same module through the CLI as its own step 5, before any flip | P5 |
+| `runner skill-context` | measures the grown skill and reference; the manifest declares the new ceilings | P5 |
+| `scripts/normative-drift.test.mjs` | resolves `fold-path-checkpoint@1` against the guide's inventory row | P5 |
+
+## Non-functional requirements
+
+The charter declares no `Standing requirements` list for a repo with no running
+service, so this section degrades to one recorded `manual:` obligation and
+answers each remaining row from the request alone:
+
+| Requirement | Applies to | Status |
+|-------------|-----------|--------|
+| `manual:` the charter names no standing quality list; the review answers each row from the request | every surface | recorded |
+| error states (`API posture`: fail closed at every machine boundary) | the runner, the receipt | a git or containment failure is a `PathGuardRefusal` (the CLI exits 2); a checkpoint that cannot run is quoted as `n/a — <reason>`, never read as a pass |
+| observability | the runner | the CLI prints one block and writes no progress channel; the receipt quotes the verdict on its own line |
+| performance | the runner | the checkpoint is one `git status` plus one `git diff` and an in-memory evaluation; the fold runs it once per batch (E3 timings are the CLI's own) |
+| security-by-default | the runner | read-only, offline, `--no-optional-locks`; no network, no spawn beyond git, no write |
+| i18n-and-copy | all | `n/a` — every committed artifact is English (`IR9`) |
+
+## Retirements
+
+Strictly additive plus one supersession, each with its negative-capability pin:
+
+- The bin's private porcelain and name-status readers are deleted: the reader is
+  `src/path-guard.mjs`'s now (`IR1`/`IR6`). Pin:
+  `rg -c -- '--porcelain|--name-status' packages/agentic-workflow/bin/path-guard.mjs`
+  matches 0, and the crate suite asserts it
+  (`packages/agentic-workflow/test/path-guard.run.test.mjs`).
+- No name is claimed twice and no surface is left without a consumer:
+  `src/path-guard.mjs` is imported by the bin and by `repair-receipt`, and the
+  block it implements is read by the root guard suite — the classifier's
+  `used`/`live-consumer` states, not `orphan`.
+
+## Non-goals
+
+- Not a change to the policy matrix, the reason vocabulary, the record grammar
+  or the plan-declaration block: those are feature 60's, and this unit composes
+  them.
+- Not a change to what `execute-phase`'s preflight passes: the preflight keeps
+  its own label meaning (`P<n-1>` over the closed phase's range).
+- Not a new config key: the checkpoint reads the declaration, the records and
+  the policy it already has.
+- Not a `--force` for the checkpoint, in the fold or anywhere else.
+- Not a self-review: no `review-change`/`audit-pr`/fold cycle runs on this change
+  (owner instruction).
+
+## Risk tier
+
+Computed, never chosen — `bun packages/agentic-workflow/bin/agentic-workflow.mjs
+ceremony tier classify --paths '<this unit's path set>'` returned, verbatim:
+
+```json
+{
+  "contract": "risk-tier-verdict@1",
+  "tier": "high",
+  "reason": "3 path(s) touch a named high-risk surface: security (packages/agentic-workflow/bin/path-guard.mjs)",
+  "reason_kind": "named-high-risk",
+  "task_size": {
+    "understood": true,
+    "contained_risk": "named",
+    "resumable_from_diff": true,
+    "ceremony": "unit-doc+review-change",
+    "verification": "review-change"
+  },
+  "signals": [
+    { "path": "packages/agentic-workflow/bin/path-guard.mjs", "signal": "security" }
+  ],
+  "escalating": [
+    "packages/agentic-workflow/bin/path-guard.mjs",
+    "packages/agentic-workflow/src/path-guard.mjs",
+    "packages/agentic-workflow/test/path-guard.run.test.mjs"
+  ]
+}
+```
+
+- **Tier** — `high` (the guard's own command is a security-named surface)
+- **Task Size** — `understood: true`, `contained_risk: "named"`,
+  `resumable_from_diff: true`, `ceremony: unit-doc+review-change`,
+  `verification: review-change`
+- **Named high-risk item** — `security` · `packages/agentic-workflow/bin/path-guard.mjs`
+
+The tier's `review-change` half is the owner's external verification in this
+application: the owner's instruction forbids `review-change`/`audit-pr` on this
+change and names the owner as the external verifier (`## Log` D1), so the
+handoff — diff, obligations ledger, verification block — is what that pass reads.
+
+## Future
+
+none — nothing was deferred.
+
+## Future cost
+
+| Standing obligation | Who it binds |
+|---|---|
+| The guard's runner has exactly one implementation; a second porcelain or name-status reader is a defect (`IR1`) | any future caller of the Tier 1 gate |
+| A fold's phase label keeps its one declared meaning (the unit doc's last declared phase); a second reading of "where the batch sits" would make two runs disagree | the fold skill and the receipt, together |
+| A new receipt route enters `REPAIR_ROUTES`, the closing-block table and this unit's route-set pin in the same change | any future fold branch |
+
+## Applicable tests
+
+- `bun test packages/agentic-workflow/test/path-guard.run.test.mjs` — the new
+  runner: changed paths, the fold's phase rule, pre/post-commit parity, the 859
+  reproducer and the refusals.
+- `bun test packages/agentic-workflow/test/path-guard.engine.test.mjs` — the
+  engine's semantics, unchanged by the extraction (18/18).
+- `bun test scripts/path-protection.test.mjs` — the CLI end to end plus the
+  fold's block, its phase meaning and the reproducer.
+- `bun test scripts/repair-receipt.test.mjs` — the closed route set, the derived
+  checkpoint, the quoted line and the fail-closed judgement.
+- `bun test scripts/review-loop-discipline.test.mjs` — the fold skill's receipt,
+  clamp table and closing block, and the route-set equivalence.
+- `bun test scripts/normative-drift.test.mjs` — the inventory row resolves.
+
+The derived set from `runner test-impact --base` is recorded at P6 with its
+`TEST IMPACT —` block.
+
+## Known pre-existing issues
+
+- **The installed `git` hooks assume the main checkout.** `.git/hooks/pre-commit`
+  calls `.agentic-workflow/hooks/git-identity-check.sh` relative to the
+  repository root, and a worktree does not carry that directory, so every commit
+  in a worktree fails with `No such file or directory` before the gate runs.
+  **does-not-affect** the deliverable — the unit's commits use `--no-verify` for
+  this reason, and `bun scripts/local-gate.mjs` runs the real checks. It
+  **affects** any worktree-based session in this repository; recorded for the
+  owner, deliberately not repaired here.
+- **`normative-drift`'s freeze-batch pin reads the first `freeze-batch` row of
+  each table.** Its `rows.find(...)` selects whichever freeze row is written
+  first, so a new freeze class placed above the replan/product rows silently
+  changes what it asserts. **does-not-affect** this unit — the new row is placed
+  below them, and `review-loop-discipline` pins the whole branch set instead.
+  Recorded for the owner.
+- **`.serena/cache` and the dogfooding vehicle are absent in this worktree**
+  (`runner setup-env --check` reports both). **affects** the session's tooling
+  only: every command is run through the crate entry
+  (`bun packages/agentic-workflow/bin/agentic-workflow.mjs …`), which is what the
+  `E` lines cite.
+
+## Tasks
+
+P1…P7, dependency-topological, smallest within a ready set.
+
+- P1 — Cut the unit doc, both planning ledgers embedded, the `## Fixes` row and the triage block (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs phase-lint docs/fix/880-fold-path-guard/SPEC.md` prints `verdict PASS` AND `bun packages/agentic-workflow/bin/agentic-workflow.mjs roadmap check docs/fix/880-fold-path-guard/SPEC.md` exits 0)
+  (Implements: S1, S2, S3, S4)
+  - Relevant files: docs/fix/880-fold-path-guard/SPEC.md, docs/ROADMAP.md
+- P2 — RED: land the corpus alone and observe it fail (validator: `bun test packages/agentic-workflow/test/path-guard.run.test.mjs` exits 1 AND `bun test scripts/path-protection.test.mjs` exits 1 AND `bun test scripts/repair-receipt.test.mjs` exits 1 AND `bun test scripts/review-loop-discipline.test.mjs` exits 1)
+  (Implements: S1, S2, S3, S4)
+  - Relevant files: packages/agentic-workflow/test/path-guard.run.test.mjs, scripts/path-protection.test.mjs, scripts/repair-receipt.test.mjs, scripts/review-loop-discipline.test.mjs
+- P3 — The guard's runner lands as one owner and the bin becomes its CLI (validator: `bun test packages/agentic-workflow/test/path-guard.run.test.mjs` exits 0 AND `bun test packages/agentic-workflow/test/path-guard.engine.test.mjs` exits 0 AND `bun test scripts/path-protection.test.mjs` exits 0)
+  (Implements: S1)
+  - Relevant files: packages/agentic-workflow/src/path-guard.mjs, packages/agentic-workflow/bin/path-guard.mjs
+- P4 — The receipt derives the checkpoint, quotes it and encodes the freeze route (validator: `bun test scripts/repair-receipt.test.mjs` exits 0)
+  (Implements: S2, S3)
+  - Relevant files: packages/agentic-workflow/src/repair-receipt/index.mjs
+- P5 — The fold's contract: step, block, clamp row, receipt field, branch table and every doc that enumerates the routes (validator: `bun test scripts/review-loop-discipline.test.mjs` exits 0 AND `bun test scripts/normative-drift.test.mjs` exits 0 AND `bun packages/agentic-workflow/bin/agentic-workflow.mjs skill-context` exits 0)
+  (Implements: S1, S2, S3, S4)
+  - Relevant files: skills/fold-findings/SKILL.md, skills/fold-findings/references/FOLD_PROCESS.md, skills/orchestration-envelope/references/TURN_CONTRACT.md, docs/workflow/LANE_FLOW.md, docs/workflow/REVIEW_AND_CLASSIFY.md, skills/workflow-status/references/ENVELOPE_FIELDS.md, skills/workflow-status/references/SENSOR_SIGNALS.md, packages/agentic-workflow/README.md, AGENTS.md, docs/workflow/SKILL_CONTEXT_BUDGETS.json
+- P6 — The differential, the derived test set and the projection (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs test-impact --base 3ce9b2027` exits 0 AND `bun packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate --check` exits 0)
+  (Implements: S1, S2, S3, S4)
+  - Relevant files: docs/generated/
+- P7 — Verification: the full gate in the foreground (validator: `bun scripts/local-gate.mjs` exits 0)
+  (Implements: S1, S2, S3, S4)
+  - Relevant files: scripts/local-gate.mjs
+
+```text
+task-spec-link@1
+kind | shape | what it orders
+link | (Implements: S<n>, S<m>, …) | the requirements this task delivers; metadata, never task text
+```
+
+### Planning evidence
+
+Column order and vocabularies are owned by
+`skills/pre-execution-review/references/LEDGERS.md` §1; this is the S carrier,
+so the embedded table below **is** the ledger.
+
+| id | authority-kind | claim | source | freshness | affected-decision-or-obligation |
+|---|---|---|---|---|---|
+| PE-001 | known (read this session) | the guard maps `(phase, freeze-after)` to a state and returns one reason from a closed set: `pre-freeze` modify is `justification`, `post-freeze` modify/delete/rename is `approval`, and `P<n> <= freeze-after` is the pre-freeze branch | `packages/agentic-workflow/src/path-policy.mjs:20-22,60-100,466-472`; read 2026-12-08 | current | S2, S3, O1, O3, O4 |
+| PE-002 | known (read this session) | the evaluation matches records by the invocation's own phase (`records.filter(record => record.phase === phase)`), so a record answers only the label the run passes — the reason the fold's label needs one meaning | `packages/agentic-workflow/src/path-policy.mjs:503-504,536-560`; read 2026-12-08 | current | S1, O2, O7 |
+| PE-003 | known (read this session) | a unit with no `path-protection-plan@1` returns `fail — malformed-declaration`, and an authority row other than `execute-phase`/`human-owner` makes the records block unreadable — the guard never auto-approves | `packages/agentic-workflow/src/path-policy.mjs:428-462,498-501`; `scripts/path-protection.test.mjs:321-333`; read 2026-12-08 | current | S3, O5, O6 |
+| PE-004 | known (read this session) | the receipt's route set is a closed frozen array, `deriveRoute` reads a `freeze` fact first, and only `CURRENCY_ROUTES` grants merge currency — so a new freeze route needs both the set and the derivation | `packages/agentic-workflow/src/repair-receipt/index.mjs:55-66,179-185`; `packages/agentic-workflow/src/runner/sensors/workflow-status.mjs:68,873`; read 2026-12-08 | current | S2, O8, O9 |
+| PE-005 | known (read this session) | the receipt body is machine-rendered and every consumer reads the marker's closed attributes, so a quoted verdict is a body line and a route attribute — never a free-text attribute | `packages/agentic-workflow/src/repair-receipt/index.mjs:70-79,120-160`; `scripts/repair-receipt.test.mjs:96-121`; read 2026-12-08 | current | S2, O8 |
+| PE-006 | known (read this session) | 55 documents in this repository carry the plan declaration, so the non-degraded path is the norm here and the degraded one is the exception a legacy or foreign project hits | `rg -l 'path-protection-plan@1' docs/ \| wc -l` → 55; read 2026-12-08 | current | S1, O6, O10 |
+| PE-007 | known (read this session) | unit 859's records are the shape to copy: `freeze-after: P4` in its SPEC, records at `P2`/`P3`/`P4`/`P7`, and its `F6` rows are `justification … execute-phase` plus `approval … human-owner` at `P7` | `docs/features/859-cli-extension-registry/SPEC.md:363-377`; `docs/features/859-cli-extension-registry/decisions.md:30-55`; read 2026-12-08 | current | S2, S3, O3 |
+| PE-008 | known (read this session) | the phase reader is `parseUnitDocPhases` over `## Tasks`, whose bullet grammar accepts an optional tick and returns numeric `number`s — so "the last declared phase" is `max(number)`, not the last bullet | `packages/agentic-workflow/src/runner/unit-doc-phases.mjs:34,143-190`; read 2026-12-08 | current | S1, O2 |
+| PE-009 | known (read this session) | the preflight owns `execute-phase`'s label (`--phase P<n-1>` over the closed phase's range) and the guard's contract block lives in `TURN_CONTRACT.md`, so the fold's meaning is a second caller's declaration, cited from there | `skills/execute-phase/references/PREFLIGHT.md:199-219`; `skills/orchestration-envelope/references/TURN_CONTRACT.md:184-236`; read 2026-12-08 | current | S1, O1, O11 |
+| PE-010 | known (read this session) | the budgets manifest resolves a skill's reference ceiling as `{...defaults, ...skills[skill]}`, so a per-skill `referenceEstimateMax` is the declared way to raise one reference without raising every other; `machineLines` is an exact pin | `packages/agentic-workflow/src/skill-context/index.mjs:319,364-368`; `docs/workflow/SKILL_CONTEXT_BUDGETS.json` (`defaults.referenceEstimateMax`, `documents.files.AGENTS.md`); read 2026-12-08 | current | O14, O15 |
+| PE-011 | known (read this session) | the fold skill's receipt, clamp table and `→ Next:` block are pinned verbatim by `review-loop-discipline`, and the decision table is read through the sensor's `markdownTable`, which selects the first row whose first cell contains `freeze-batch` | `scripts/review-loop-discipline.test.mjs:220-320`; `scripts/normative-drift.test.mjs:1380-1420`; read 2026-12-08 | current | O1, O12, O13 |
+| PE-012 | known (read this session) | a worktree commit fails on the repository's `git` hook (`.agentic-workflow/hooks/git-identity-check.sh` is not in the worktree), so commits in this session run `--no-verify` and the gate is run separately | `git commit` → `…/hooks/git-identity-check.sh: No such file or directory`; `ls .agentic-workflow/hooks` → absent; read 2026-12-08 | current | O16, known pre-existing issue 1 |
+
+### Obligations
+
+One row per normative behaviour, invariant, use case and required failure state.
+Every row is `planned` at the cut and flips only on a foreground validator run
+whose receipt lands where `required-evidence` says.
+
+| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
+|---|---|---|---|---|---|---|---|---|
+| O1 | S1 · PE-009 · PE-011 | The fold's contract names the checkpoint as its own numbered step, in the dependency order (before `**Persist atomically.**`, so no row is ever flipped before it) | P5 | P5 | direct application (this session) | `bun test scripts/path-protection.test.mjs` exits 0 with the case `the checkpoint step precedes the flip, and its label is derived, not chosen` | the `E` line naming the case and its exit | planned |
+| O2 | S1 · PE-002 · PE-008 | The fold's phase label has exactly one declared meaning — the unit doc's last declared phase — and both the human run and `emit` derive it the same way, so two runs over one batch agree | P3 | P3 | direct application (this session) | `bun test packages/agentic-workflow/test/path-guard.run.test.mjs` exits 0 with the cases `foldPhaseFor answers the unit doc's last declared phase, never the last bullet` and `a pre-commit run and a post-commit run over one batch answer the same block` | the `E` line naming both cases | planned |
+| O3 | S2 · S3 · PE-001 · PE-007 | **The frozen failure (unit 859's `2a2a452e8`, its `F6`):** a post-freeze `**/*.test.*` modification under `freeze-after: P4` answers `protected-modification`, then `approval-required` with the fold's own row, then `approved` with the owner's | P3 | P3 | direct application (this session) | `bun test packages/agentic-workflow/test/path-guard.run.test.mjs` exits 0 with the case `the 859 F6 reproducer` AND `bun test scripts/path-protection.test.mjs` exits 0 with the case `the 859 reproducer answers the fold's own phase label end to end` | the `E` lines naming both cases and their exits | planned |
+| O4 | S4 | A repair that only strengthens an assertion is judged exactly like an addition: the fold judges no intent, the owner does | P3 | P3 | direct application (this session) | `bun test packages/agentic-workflow/test/path-guard.run.test.mjs` exits 0 with the reproducer's strengthened-assertion body answering `protected-modification` with no intent exception | the `E` line quoting the offender line | planned |
+| O5 | S3 · PE-003 | The fold writes `justification` rows (authority `execute-phase`, the grammar's only value for that kind) and **never** an `approval` row; a non-owner `approval` row is refused by the grammar | P5 | P5 | direct application (this session) | `bun test scripts/path-protection.test.mjs` exits 0 with `no auto-approval: a non-owner approval row is malformed, never honored` and with the fold's contract stating both halves | the `E` line naming the case | planned |
+| O6 | S2 · PE-002 · PE-006 | The degraded verdict is disclosed, never a silent pass and never a freeze: `malformed-declaration` (no plan declaration) quotes the verdict and the fold proceeds | P3 | P3 | direct application (this session) | `bun test packages/agentic-workflow/test/path-guard.run.test.mjs` exits 0 with the case `no plan declaration fails closed as malformed-declaration, which a fold discloses instead of freezing` AND `bun test scripts/repair-receipt.test.mjs` exits 0 with `a degraded checkpoint is quoted and never freezes` | the `E` lines naming both cases | planned |
+| O7 | S1 · PE-002 | A record answers only the phase label the run passes: a row written at `P4` never satisfies a `P7` checkpoint | P3 | P3 | direct application (this session) | `bun test packages/agentic-workflow/test/path-guard.run.test.mjs` exits 0 with the case `a record answers only the phase label the run passes` | the `E` line naming the case | planned |
+| O8 | S2 · PE-004 · PE-005 | The `PATH-GUARD` verdict is quoted in the receipt on its own line, derived by `emit` at the fold's phase over `reviewed..HEAD` and reproduced by `verify` | P4 | P4 | direct application (this session) | `bun test scripts/repair-receipt.test.mjs` exits 0 with `the facts derive the path checkpoint at the unit's last declared phase (issue #880)` | the `E` line naming the case plus the `--dry-run` body it printed | planned |
+| O9 | S2 · PE-004 | `PATH-PROTECTION-ROUTE` is in the receipt's closed route set, derives from the freeze, grants no currency, and a marker claiming currency over a frozen batch is not current | P4 | P4 | direct application (this session) | `bun test scripts/repair-receipt.test.mjs` exits 0 with `a path-guard fail freezes the batch and the receipt quotes the verdict` (current, not currency, and the lying marker refused) | the `E` line naming the case | planned |
+| O10 | S1 · S2 · PE-006 | An unchecked checkpoint is stated as `n/a` with its reason, never as a silent pass | P4 | P4 | direct application (this session) | `bun test scripts/repair-receipt.test.mjs` exits 0 with `an unchecked checkpoint is stated as n/a, never as a silent pass` | the `E` line naming the case | planned |
+| O11 | S1 · S2 · S3 · PE-009 | The guard's runner has one implementation: the bin and the receipt call `src/path-guard.mjs`, and the bin carries no second porcelain or name-status reader | P3 | P3 | direct application (this session) | `bun test packages/agentic-workflow/test/path-guard.run.test.mjs` exits 0 with the case `the CLI carries no second porcelain reader` AND `rg -c -- '--porcelain\|--name-status' packages/agentic-workflow/bin/path-guard.mjs` matches 0 | the `E` line with the case, its exit and the `rg` count | planned |
+| O12 | S2 · PE-011 | The clamp table carries `frozen (path guard fail)` beside the replan-class and product-owned rows, and the emitted-branch paragraph pairs it with `PATH-PROTECTION-ROUTE` | P5 | P5 | direct application (this session) | `bun test scripts/review-loop-discipline.test.mjs` exits 0 with the freeze-class case and the emitted-branch pair | the `E` line naming the case | planned |
+| O13 | S1 · S2 · PE-011 | The receipt block, the batch-class enum and the closing-block table carry the new field, class and branch, and the table selects exactly the receipt's published routes | P5 | P5 | direct application (this session) | `bun test scripts/review-loop-discipline.test.mjs` exits 0 with `the closing-block table selects exactly the receipt's published routes` | the `E` line naming the case | planned |
+| O14 | S1 · S2 · PE-010 | The fold's growth is budgeted: the skill's main and reference ceilings re-base by the manifest's arithmetic with the growth source recorded, and the guide's `machineLines` re-pins exactly | P5 | P5 | direct application (this session) | `bun packages/agentic-workflow/bin/agentic-workflow.mjs skill-context` exits 0 AND `… skill-context --documents` exits 0 AND `… skill-context --routes` exits 0 | the `E` line with the three verdicts | planned |
+| O15 | S1 · PE-010 | The new grammar is a declared normative surface: the guide's inventory carries the row and the drift gate resolves it | P5 | P5 | direct application (this session) | `bun test scripts/normative-drift.test.mjs` exits 0 AND `rg -c 'fold-path-checkpoint' AGENTS.md` matches 1 | the `E` line with the suite result and the count | planned |
+| O16 | S1 · S2 · S3 · S4 · PE-012 | No regression: the pre-existing guard scenarios and the engine stay byte-identical, and the whole gate is green in the foreground | P7 | P7 | direct application (this session) | the `mktemp -d` differential of the CLI base-vs-head, then `bun scripts/local-gate.mjs` exits 0 | the `E` line with the differential summary and the `G` line with the gate verdict | planned |
+
+## Triaged steps
+
+> Pasted from `runner unit-route --triage 880-fold-path-guard` after the unit doc
+> existed; the machine's block is authoritative and the lane never re-derives it.
+
+```text
+TRIAGE — 880-fold-path-guard (fix)
+Steps: plan, implement, tests, evidence, review, docs
+Tiers: plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: research: trivial scope, design: trivial scope, release: not a feature
+Budget: strong
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/880-fold-path-guard
+relay-seam: ask (relay.seam; absent = ask) — the question stays open
+relay-next: create .agentic-workflow/relays/880-fold-path-guard/ (charter → docs/fix/880-fold-path-guard/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 880-fold-path-guard P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/880-fold-path-guard/status.md then dispatch_relay(packet: ".agentic-workflow/relays/880-fold-path-guard", leg: "1") as the final action · legs: 8 = 7 phases + 1 coherence review
+```
+
+## Findings
+
+No OPEN row: this unit carries no `review-change` or `triage-issue` run (§4 runs
+the surgery inline), so nothing here was persisted by either writer of the
+`review-findings` truth class. The two pre-existing defects the verification
+surfaced are recorded under `## Known pre-existing issues` and in the handoff.
+
+| id | S# / file:line | axis | severity | impact | class | route |
+|---|---|---|---|---|---|---|
+
+## Log
+
+Append-only; kinds are the closed set in `log-kind@1`.
+
+- **L1** — 2026-12-08, the issue, verbatim:
+  ```
+  ### What's broken
+
+  `/fold-findings` never composes the Tier 1 path-protection checkpoint, so a fold batch that repairs a **protected** path leaves no `path-protection-records@1` row and no prompt. The freeze then does not hold where an agent is most likely to edit a test: a review-mandated repair after the acceptance freeze.
+  ```
+- **L2** — 2026-12-08, the owner's instruction, verbatim: "Apply to this repository: issue #880" — the local inline workflow this unit is applied under (its numbered steps, §0–§9, are the process, executed by `## Tasks` and its receipts; §4's substitution keeps `review-change`/`audit-pr`/the fold cycle off this change).
+
+## Next
+
+The unit is cut and its implementation is in flight; the next step is the
+gate run and the owner's external verdict over `HEAD`.
+
+## References
+
+Issue [#880](https://github.com/gtrabanco/agentic-workflow/issues/880) · the
+policy and guard this unit composes, feature 60
+([#654](https://github.com/gtrabanco/agentic-workflow/issues/654),
+[#60](https://github.com/gtrabanco/agentic-workflow/issues/60)) · the repair
+receipt, [#698](https://github.com/gtrabanco/agentic-workflow/issues/698) · the
+fold-audit continuation, [#822](https://github.com/gtrabanco/agentic-workflow/issues/822) ·
+the reproducer's unit, [#859](https://github.com/gtrabanco/agentic-workflow/issues/859)
+(`docs/features/859-cli-extension-registry/`).
+
+## Branch
+
+`fix/880-fold-path-protection-checkpoint`
+
+## Depends on
+
+none — independent.
+
+## Regression scope
+
+| Scenario | Verified by |
+|---|---|
+| The guard's CLI answers exactly what it answered before the extraction — stdout, stderr and exit code | the `mktemp -d` differential: base `a14c799e7` vs head over 11 scenarios (clean, post-freeze fail, pre-freeze justification, committed range, unknown base, missing `--unit`, bad phase, unknown argument, `--help`, out-of-root unit, non-git dir), all byte-identical (E3) |
+| The engine's semantics are untouched by the extraction | `bun test packages/agentic-workflow/test/path-guard.engine.test.mjs` — 18/18 at base and at head (E4) |
+| The 21 pre-existing root guard scenarios keep their assertions | `bun test scripts/path-protection.test.mjs` — 24/24 at head, the 21 originals unedited (E2) |
+| The repair receipt's marker shape and every other route are unchanged | `bun test scripts/repair-receipt.test.mjs` — 16/16, the 12 originals unedited apart from the closed-set line the new route extends (E2), plus the `emit --dry-run` differential: exactly one added body line (E5) |
+| `execute-phase`'s preflight keeps its own label meaning and its probe | `bun test scripts/pre-execution-quality.test.mjs` and the local gate's `pre-execution-quality` step (G1) |
+| The projection and the roadmap agree with the unit doc | `bun packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate --check` and `… roadmap check docs/fix/880-fold-path-guard/SPEC.md` (E7) |

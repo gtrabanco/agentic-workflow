@@ -50,12 +50,10 @@
 
    `<batch base>` is the head the review judged — the ref
    `runner repair-receipt emit --reviewed` takes — never the group's own first
-   commit, so the checkpoint reads the whole batch and two runs over it answer
-   the same verdict. `<P<n>>` is the **unit doc's last declared phase**: a fold
-   repairs a plan that already declared its steps, so the batch belongs to the
-   plan's last phase, and that is the label a record written here carries —
-   which is also how the repair receipt re-derives it (`emit` reads the same
-   rule).
+   commit, so the checkpoint reads the whole batch. `<P<n>>` is the **unit doc's
+   last declared phase**: a fold repairs a plan that already declared its steps,
+   so the batch belongs to the plan's last phase, that is the label a record
+   written here carries, and `emit` re-derives the same one.
 
    A `pass` proceeds. A `fail` on any row but the degraded one **stops the group
    before its flip** — the clamp table's `frozen (path guard fail)` class — and
@@ -71,18 +69,15 @@
    The fold writes the `justification` rows itself: one append-only
    `path-protection-records@1` row per protected path in the unit's
    `decisions.md`, `authority` `execute-phase` — the grammar's only legal value
-   for that kind, and the reason the fold may write it. It **never** writes an
-   `approval` row: that authority is `human-owner`, the grammar validates it, and
-   a fold that wrote one would be claiming the owner's decision instead of asking
-   for it (`IR10`). So a `post-freeze` modification answers
+   for that kind. It **never** writes an `approval` row: that authority is
+   `human-owner` and the grammar validates it, so it asks instead of claiming
+   (`IR10`). A `post-freeze` modification therefore answers
    `protected-modification` until the fold's row exists, then
    `approval-required` until the owner answers — and a repair that only
    *strengthens* an assertion needs the same record, because the fold judges no
-   intent. `malformed-declaration` — a unit carrying no
-   `path-protection-plan@1` to enforce — is the one degraded row: the fold did
-   not write the plan and cannot author the declaration a freeze would need, so
-   the verdict and the missing declaration are quoted and the fold proceeds,
-   never silently.
+   intent. `malformed-declaration` is the one degraded row: the fold did not
+   write the plan and cannot author the declaration a freeze needs, so the
+   verdict and the missing declaration are quoted and the fold proceeds.
 6. **Persist atomically.** Flip every group row `folded: no → yes`; stage the
    group diff + ledger. The commit that closes the batch is step 8's, once the
    producer has run over these exact staged bytes:

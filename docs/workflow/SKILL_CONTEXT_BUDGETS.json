@@ -57,19 +57,20 @@
         }
       },
       "AGENTS.md": {
-        "linesMax": 820,
+        "linesMax": 821,
         "proseLinesMax": 567,
-        "estimateMax": 18258,
+        "estimateMax": 18291,
         "machineBlocks": [
           "normalizer-inventory@1",
           "normative-surfaces@1",
           "rendered-facts@1"
         ],
-        "machineLines": 253,
+        "machineLines": 254,
         "blockLines": {
           "inviolable-rules@1": 18
         },
         "sources": {
+          "issue #880 (the fold's path checkpoint, 2026-12-08)": "`normative-surfaces@1` gains one row, `fold-path-checkpoint`, binding the `block:fold-path-checkpoint@1` grammar the fold's process reference publishes — the checkpoint's invocation, the one meaning of its phase label and the total reason map that freezes a batch. The machine region moves 253 -> 254 lines and the guide measures 821 lines / 254 machine / 567 prose / 18,291 est with `runner skill-context --documents`; `linesMax` 820 -> 821, `machineLines` 253 -> 254 and `estimateMax` 18,258 -> 18,291 re-pin to the exact boundary the row spends (the fix #571 precedent, never the ceiling arithmetic), and `proseLinesMax` (567) is unchanged — no prose line moved. The `documents` section has no emitter, so this row is a recorded hand edit, never a silent one.",
           "merge of origin/main into feat/859-extensible-command-surface (2026-12-08)": "the integration unions both lineages' `normative-surfaces@1` growths — this branch's two extension rows (`extension-contract-states`, `extension-contract`) and main's #863 row (`relay-dispatch-grammar`) — so the merged guide measures 820 lines / 253 machine / 567 prose / 18,258 est with `runner skill-context --documents` at the merge commit. `linesMax` 819 -> 820, `machineLines` 252 -> 253 and `estimateMax` 18,233 -> 18,258 re-pin to the exact boundary the tree measures (the fix #571 precedent, never the ceiling arithmetic); `proseLinesMax` (567) is unchanged — no prose line moved. The `documents` section has no emitter, so this row is a recorded hand edit, never a silent one.",
           "merge of origin/main into fix/806-red-first-in-file-test-additions (2026-12-05, PR #853 integration)": "the integration unions main's documentation-map row (the `packages/` cell routes a host-version delta to `PI_DELTA.md`) with this branch's IR4 case-rule and qualifier edits: the merged guide measures 809 lines / 250 machine / 559 prose / 18,039 est with `runner skill-context --documents`, so `estimateMax` re-pins 17,986 -> 18,039 to the merged measurement (the fix #571 precedent); `linesMax` (809), `proseLinesMax` (559) and `machineLines` (250) are unchanged — main's row edit spends no line. The shared-doc driver kept this branch's entry on the semantic conflict, so main's own `issue #800` sources row is restored verbatim beside this one. The `documents` section has no emitter, so this row is a recorded hand edit, never a silent one.",
           "issue #800 (Pi 1.8.0 delta, 2026-12-05)": "the documentation map gains no tenth row: `guide-split.test.mjs` pins the map at 7-9 rows (feature 332 S10) and nothing about a host-version delta outranks that pin, so the routing folds into the row that already owns `packages/` — 'Anything under packages/ — including a new Pi host release' now names `docs/workflow/PI_DELTA.md` beside `PACKAGES.md`, with fix 694 and feature 752 cited there as precedents and never restated (IR11: one owner, the map is its registry entry). The guide measures 806 lines / 250 machine / 556 prose / 17,960 est with `runner skill-context --documents`; only `estimateMax` re-pins, 17,907 -> 17,960, to the exact boundary the longer cell spends (the fix #571 precedent). `linesMax` (806), `proseLinesMax` (556) and `machineLines` (250) are unchanged — the routing cost no line, which is the point of folding it. `PI_DELTA.md` itself is deliberately NOT added to the budgeted `files` map: like DOMAIN_SEPARATION.md, FEEDBACK.md and SETUP.md it is reached through the map, never loaded always, so it earns no ceiling here. No emitter owns the `documents` section, so this row is a recorded hand edit, never a silent one.",
@@ -303,7 +304,7 @@
       "mainLinesMax": 321
     },
     "fold-findings": {
-      "mainEstimateMax": 7292,
+      "mainEstimateMax": 8495,
       "mainSources": {
         "issue #293 (unit 76)": "the freeze-batch contract gains the product-owner class — the Batch-class and Branch receipt lines carry the new vocabulary and the SKILL.md states the freeze-batch (product owner present) rule beside the FOLD_PROCESS.md table; unit 76's review folds then grew SKILL.md from 221 to 225 lines (87decb95), re-measured at 3105; ceiling re-based to ceil(3105 x 1.10) = 3416, reason declared (issue #293 + unit 76 review folds)",
         "issue #308 (unit 79 review fold)": "Step 0 now states both findings carriers' own row schemas — the legacy 7-column row with the folded flip, and the migrated 6-column `findings-table@1` row whose rows are open by definition and close by leaving for a `## Log` F line (F2's fold: one block for two grammars sent the fold queue to flip a column a migrated unit does not have). Grew SKILL.md from 225 lines / 3105 to 245 lines / 3499; ceilings re-based to ceil(3499 × 1.10) = 3849 and ceil(245 × 1.10) = 270, reason declared.",
@@ -311,9 +312,14 @@
         "fix 318 (class escalation + claim-evidence + evidence-bound + re-review skip)": "fold-findings gains: class escalation (≥2 rows → class-level finding), claim-evidence loop (mandatory reproduction, loop-until-green), evidence-bound check (citation verification), reviewer anti-invention (provably-changed bytes), re-review skip default (docs-only + sweep green), defect identity (mechanism not file:line), per-file review state, net narration diff ≤ 0, closure status output. Measured by `runner skill-context` at this re-basis: 5403 est / 373 lines; ceiling re-based to exact ceil(5403 × 1.10) = 5944 / ceil(373 × 1.10) = 411",
         "feature 91 / issue #352 (runner prose)": "measured 6018 est / 407 lines, the runner re-point and each citing skill's pin pointer; ceiling re-based to ceil(6018 x 1.10) = 6620 / ceil(407 x 1.10) = 448",
         "issue #646 (docs + skills reconciliation, 2026-11-20)": "pointer conversion (S6): the duplicated rule becomes a citation of the one surface that owns it, so the citation sentence is what moves the bytes — 6,308 est / 432 machine -> 6,354 / 436. Named growth, never a silent one: the same change deletes a second wording of the rule from the tree, and every measurement stays inside its unchanged mainEstimateMax, so no ceiling is re-based. Measured with `runner skill-context` at this unit's head against a `git archive` of `8fc204abb`.",
-        "issue #698 (repair receipt)": "the fold's REPAIR-RECEIPT becomes a machine receipt: the emission command, the derived branch and the prescribed emission order (bookkeeping first, gate run next, receipt last) add nine lines; measured 6629 est / 450 lines, ceiling re-based to ceil(6629 x 1.10) = 7292 / ceil(450 x 1.10) = 495. Growth source = issue #698 S4/S6."
+        "issue #698 (repair receipt)": "the fold's REPAIR-RECEIPT becomes a machine receipt: the emission command, the derived branch and the prescribed emission order (bookkeeping first, gate run next, receipt last) add nine lines; measured 6629 est / 450 lines, ceiling re-based to ceil(6629 x 1.10) = 7292 / ceil(450 x 1.10) = 495. Growth source = issue #698 S4/S6.",
+        "issue #880 (the path-protection checkpoint, 2026-12-08)": "the fold composes the Tier 1 path gate: one turn-contract box, the receipt's `Path guard:` field (and the field count it states), the batch class `frozen (path guard fail)` in both enumerations, the freeze-batch paragraph with the authority split, the closing-block row and the `→ Next:` sub-bullet. Measured at the change with `runner skill-context --skill fold-findings`: 7722 est / 496 lines, so the ceilings re-base by the manifest's own arithmetic, ceil(measured x 1.10) = 8495 / ceil(496 x 1.10) = 546. Growth source = issue #880's checkpoint composition."
       },
-      "mainLinesMax": 495
+      "mainLinesMax": 546,
+      "referenceEstimateMax": 3473,
+      "referenceSources": {
+        "issue #880 (the path-protection checkpoint, 2026-12-08)": "`references/FOLD_PROCESS.md` gains step 5 — the checkpoint, its `fold-path-checkpoint@1` block (the invocation, the label's one meaning and the total reason map), the `GATE REJECTION — path-protection` trace and the rule that the fold writes `justification` rows and asks for the `approval` one — and the clamp table's third freeze class. The reference was 2,184 est against the manifest's 2,200 default with no entry of its own; measured 3157 est / 179 lines at the change, so this skill declares an exact ceiling of its own: ceil(3157 x 1.10) = 3473 est, and the 280-line default still holds. Growth source = issue #880 S1/S2/S3."
+      }
     },
     "init-workspace": {
       "mainEstimateMax": 7895,
