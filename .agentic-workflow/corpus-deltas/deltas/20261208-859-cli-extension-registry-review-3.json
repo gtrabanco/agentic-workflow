@@ -1,0 +1,9 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "859-cli-extension-registry",
+  "event": "review",
+  "before": "244f9f775519ae79957c241b289d2fcb5941df7f",
+  "after": "b5ad97036",
+  "counts": { "findings": 0, "reviewMarks": 1 },
+  "rationale": "R7, the fold-of-F15/F17 delta review, lands one review mark and no OPEN finding: its verdict was REVIEW-FAIL on the records, and the corrections it forced are folded lines (F18, F19) plus D33, not table rows. The OPEN table stays empty. Measured: `runner ceremony findings read --slug 859-cli-extension-registry` answers zero rows, and `corpus-delta-check --check` reconciles findings 1205 · reviewMarks 226 at the after commit."
+}
