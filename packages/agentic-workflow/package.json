@@ -83,6 +83,12 @@
       "require": "./src/machine-ledger/index.mjs"
     },
     "./package.json": "./package.json",
+    "./relay/dispatch": {
+      "types": "./src/relay/dispatch.d.mts",
+      "import": "./src/relay/dispatch.mjs",
+      "require": "./src/relay/dispatch.mjs"
+    },
+    "./runner/catalog.json": "./src/runner/catalog.json",
     "./runner/extensions": {
       "types": "./src/runner/extensions.d.mts",
       "import": "./src/runner/extensions.mjs",

@@ -57,3 +57,10 @@ export declare function refusalOf(error: unknown): string | null;
 
 /** One reference as the block's fixed shape: `tier · model · thinking · source`. */
 export declare function referenceCells(reference: LegReference): string;
+
+/**
+ * The baton read the pending-leg resolution starts from, re-exported so the
+ * seam's whole read side answers one mapped subpath. The grammar is
+ * `relay/Packet.d.mts`'s `batonOf`; this line only publishes it here.
+ */
+export { batonOf } from "./Packet.mjs";
