@@ -158,18 +158,74 @@ Every axis maps to a skill of the workflow's **own internal review pack**
 > table — process step 9) are not axis finders: they run once per review, not
 > per axis.
 
-## Isolation rule (default — every pass, not only adversarial)
+## Session topology — the isolation rule, per tier
 
-Each applicable pass, the verification pass (step 6), the classifier (step 8), and debt transform (step 9) runs
-**isolated/context-clean** and returns only its fixed findings table plus
-`PASS | FAIL`—never diff or prose. Spawn one fresh subagent/headless run per
-pass; without those, use a fresh conversation. Pass only scope, its checklist,
-and Step 0 docs; cap full non-diff reads at 10 (targeted ≤50-line reads/greps
-excluded). The orchestrator retains tables, not sources, and fuses them in step
-7. Inline fallback is sequential table reduction. A pass never runs weaker than
-the author — the review-authority rule is
+Isolation is not a fixed cost. The review's session topology is a function of
+the unit's **recorded** risk tier, and the tier is computed, never chosen
+(owner: [`risk-tiers.md`](../execute-phase/references/risk-tiers.md)). Read the
+topology before any pass:
+
+```bash
+runner ceremony review topology <unit>
+```
+
+The receipt is `review-topology@1`. The per-tier **values** are machine config —
+`catalog.json`'s `reviewTopology` declaration (issue #823) — and this block owns
+only what each mode *means*. A second table is the defect `IR11` names.
+
+```text
+review-topology@1
+field | shape | what it holds
+tier | passive | standard | high | the unit's recorded risk tier, read by the classifier's one reader
+mode | none | fused-inline | isolated | the session topology that tier owes — the VALUES are `catalog.json`'s `reviewTopology` declaration, this block owns only what each mode means (machine: `REVIEW_TOPOLOGY_MODES`, `packages/agentic-workflow/src/runner/ceremony/review.mjs`)
+fused_session | true | false | whether the applicable axis finders share ONE session
+isolated_axes | <comma list of published pass names> | the passes that keep their own context-clean session under a fused tier; empty when every pass is already isolated
+adversarial_mode | isolated | the mode `--adversarial N` takes at EVERY tier, whatever the tier's row says
+reason | <one sentence> | why the topology answered what it answered
+assessment | {input, state} | present only when the receipt degraded: the input that was absent (`missing`) or unreadable (`failed`)
+```
+
+Read it like this, and nothing else:
+
+| `mode` | What runs |
+|---|---|
+| `none` | No review session. The tier owes none. |
+| `fused-inline` | The applicable axis finders run **sequentially in one session**, each still emitting its own fixed findings table; the orchestrator fuses the tables in step 7 exactly as before. Every pass named in `isolated_axes` runs in its **own** context-clean session beside it. |
+| `isolated` | Today's default: one context-clean session per applicable pass. |
+
+Three rules bind every mode, and none of them moved:
+
+- **The fusion is session composition, never content.** Each axis keeps its own
+  checklist and its own lens (§Applicability matrix); nothing turns the review
+  into one model opinion, and no axis may read another's findings inside the
+  fused session — that is what keeps independence intact, not the session count.
+- **The reason isolation exists still holds.** The reviewing context did not author
+  the diff, and a fused session is still a context that did not write it. The
+  fused default contradicts the rule's *default*, never its reason.
+- **Degradation is named.** A `missing`/`failed` assessment, or a catalog that
+  declares no `reviewTopology`, answers `isolated` with the reason spelled out.
+  A legacy unit never silently gains a fusion it did not ask for.
+
+Each of those sessions — fused or not — is still **context-clean**: it returns
+only its fixed findings table plus `PASS | FAIL`, never diff or prose. Spawn one
+fresh subagent/headless run, or one fresh conversation per session; without
+those, run them sequentially, one fresh conversation per session — the
+documented fallback, unchanged. Pass only scope, its checklist, and Step 0 docs;
+cap full non-diff reads at 10 (targeted ≤50-line reads/greps excluded). The
+orchestrator retains tables, not sources, and fuses them in step 7. Inline
+fallback is sequential table reduction. A pass never runs weaker than the
+author — the review-authority rule is
 [`ORCHESTRATE.md`](../unit-lane/references/ORCHESTRATE.md)'s and this section
 cites it.
+
+The verification of each candidate (step 6), the classifier (step 8) and the
+debt transform (step 9) are **not** axis finders and are not moved by the
+topology: a candidate is still confirmed in a context that did not raise it,
+and `review-implementation` remains the single classification engine. The fused
+mode replaces the finder stage and nothing after it. `--adversarial N` overrides
+the tier's mode outright — the receipt's `adversarial_mode` says so — and
+`--synthesize` takes supplied tables, so neither reads the topology for a finder
+session it never runs.
 
 **Pass model routing (issue #201).** Resolve every pass's model **before**
 spawning from the operator's approved table, not the session model:

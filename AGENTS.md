@@ -671,6 +671,7 @@ claim-staleness-grammar | packages/agentic-workflow/README.md | block:claim-stal
 ask-dont-infer-rule | skills/unit-lane/references/DESIGN.md | block:ask-dont-infer@1 | n/a | no
 evidence-staleness-rule | skills/unit-lane/references/DESIGN.md | block:evidence-staleness@1 | n/a | no
 activity-fusion | skills/unit-lane/references/PLAN.md | block:activity-fusion@1 | n/a | no
+review-topology | skills/review-change/SKILL.md | block:review-topology@1 | n/a | no
 residual-promise-grammar | skills/unit-lane/references/DESIGN.md | block:residual-promise@1 | n/a | no
 relay-status-grammar | skills/unit-lane/references/RELAY.md | block:relay-status@1 | n/a | no
 relay-closeout-grammar | skills/unit-lane/references/RELAY.md | block:relay-closeout@1 | n/a | no

@@ -5,10 +5,11 @@
   within this same conversation, as part of this review.
   "Compose in-turn" means the opposite: run that step within this same
   conversation, as part of this review.
-- **Default-pass isolation** — the *Isolation rule* uses the same three spawn
-  tiers as `--adversarial N` (subagents / headless / fresh conversations); an
-  agent with none of them runs the documented inline fallback: sequential
-  in-turn passes, each reduced to its findings table before the next starts.
+- **Default-pass topology** — the *Session topology* rule composes the finder
+  sessions a tier owes, and every one of them uses the same three spawn tiers as
+  `--adversarial N` (subagents / headless / fresh conversations); an agent with
+  none of them runs the documented inline fallback: sequential in-turn passes,
+  each reduced to its findings table before the next starts.
 - **No per-skill `model:`/`effort:`** — no skill pins a tier; pick tiers yourself:
   this review needs your **strongest** model. Never review a change with a
   model weaker than the one that wrote it — and prefer a different model family
