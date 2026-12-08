@@ -112,3 +112,22 @@ test("a malformed registration is refused before any state moves", async () => {
   }
   assert.equal(registry.resolveRunnerRegistry().names.length, names, "a refused registration composes nothing");
 });
+
+test("the dispatch door hands a registered command its own owner, so an extension never guesses", async () => {
+  const registry = await import(src("registry.mjs"));
+  let seen = null;
+  registry.registerRunnerCommand({
+    source: "owner-context-extension",
+    name: "registry-owner",
+    command: (_args, context) => {
+      seen = context?.extension ?? null;
+      return 0;
+    },
+    help: { summary: "reads back the extension that owns the command", family: "tooling" },
+  });
+  assert.equal(await runOwner(), 0, "the registered command answers");
+  async function runOwner() {
+    return registry.runRunnerCommand("registry-owner", [], { feedback: null });
+  }
+  assert.deepEqual(seen, { name: "owner-context-extension", kind: "project" }, "the context names the registration's owner");
+});
