@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/agentic-workflow/src/runner/extensions.mjs obligations=contract,failure-path,determinism
+// test-obligation: protects=packages/agentic-workflow/src/runner/extensions.mjs,packages/agentic-workflow/src/runner/help.mjs obligations=contract,failure-path,determinism
 /**
  * runner.extensions.test.mjs — issue #859 P2: the consent-gated extension
  * registry.
@@ -273,7 +273,7 @@ test("the descriptor's summary and family are author metadata: the registration'
   // answers none of its own.
   const { loadExtensions } = await import(src("extensions.mjs"));
   const { helpRow } = await import(src("help.mjs"));
-  const descriptor = { summary: "descriptor summary", family: "sessions" };
+  const descriptor = { summary: "descriptor summary", family: "sensor" };
   const root = project({
     consent: { enabled: true, consent: ["meta"] },
     extension: {

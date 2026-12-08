@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/agentic-workflow/package.json,packages/agentic-workflow/src/index.mjs,packages/agentic-workflow/src/*.d.mts obligations=contract,distribution-contract
+// test-obligation: protects=packages/agentic-workflow/package.json,packages/agentic-workflow/src/index.mjs,packages/agentic-workflow/src/index.d.mts,packages/agentic-workflow/src/runner/registry.mjs obligations=contract,distribution-contract
 /**
  * runner.exports.test.mjs — issue #859 P3: the versioned, typed library surface.
  *
@@ -166,6 +166,7 @@ test("EXP-7 the undocumented consumption shapes the change retires stay retired"
   assert.match(config, /\@gtrabanco\/agentic-workflow\/config\/materialize/, "CONFIG.md no longer names the materialize engine's mapped subpath");
 });
 
+
 test("EXP-8 a twin never declares optional what the runtime requires: a registration without a help row is refused", async () => {
   // justifies: the published declaration and the seam's validation agree on the
   // one field a registration cannot omit — a registration whose `help` is absent
@@ -182,4 +183,22 @@ test("EXP-8 a twin never declares optional what the runtime requires: a registra
     /invalid registration: help\.summary is required/u,
     "the seam refuses a registration without a help summary",
   );
+});
+
+test("EXP-9 every relative specifier a published twin imports resolves to a file the crate ships", () => {
+  // justifies: a consumer that resolves the declaration through the exports map
+  // must not inherit a broken import graph — a twin naming `./x.js` (a file this
+  // crate never ships) fails to type-check at the consumer, which is invisible
+  // to a `skipLibCheck` build that never imports it.
+  const offenders = [];
+  for (const spec of Object.values(MAP)) {
+    if (!spec.types) continue;
+    const twinPath = join(PKG_DIR, spec.types);
+    for (const match of readFileSync(twinPath, "utf8").matchAll(/from\s+"(\.[^"]+)"/gu)) {
+      const abs = join(dirname(twinPath), match[1]);
+      const candidates = match[1].endsWith(".mjs") ? [abs, `${abs.slice(0, -4)}.d.mts`] : [abs];
+      if (!candidates.some((candidate) => existsSync(candidate))) offenders.push(`${spec.types} → ${match[1]}`);
+    }
+  }
+  assert.deepEqual(offenders, [], "these twins import a specifier the crate does not ship");
 });
