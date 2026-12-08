@@ -37,6 +37,7 @@ import {
   dimensionsOf,
   evaluateEvolution,
   isDimensionSurface,
+  renderReport,
 } from "../packages/agentic-workflow/src/dimension-regression/index.mjs";
 
 /** The crate's entry and the subcommand this suite judges (issue #858): the
@@ -177,6 +178,62 @@ test("the live tree carries the frozen set plus the coverage-gap dimension", () 
   assert.deepEqual(live, FROZEN, "every prior dimension is present, in table order, and the new row is last");
 });
 
+// ── issue #886: the two states an operator can be in are different answers ──
+//
+// `text` is the working tree and `committedText` the published one; a fixture
+// that passes only `text` is a doc whose two sides agree, which is what a
+// committed range is. The verdict judges the published side, so an unpublished
+// receipt is named as such instead of collapsing into "no receipt at all".
+
+test("no evidence line names the commit-first requirement", () => {
+  const result = evaluateEvolution({
+    baseDimensions: ["A"],
+    headDimensions: ["A", "B"],
+    changedPaths: [DIMENSIONS_REL],
+    unitDocs: [{ path: "docs/features/001-x/SPEC.md", text: unitDoc("- **P1** — wrote rows") }],
+  });
+  assert.equal(result.verdict, "refused");
+  assert.equal(result.evidenceState, "none");
+  assert.deepEqual(result.findings.map((row) => row.code), ["missing-reverification-evidence"]);
+  assert.match(result.findings[0].detail, /runner dimension-regression/);
+  assert.match(result.findings[0].detail, /commit/, "the refusal names the step that clears it");
+  assert.match(result.findings[0].detail, /committed tree/);
+});
+
+test("uncommitted evidence is refused naming the commit step", () => {
+  const result = evaluateEvolution({
+    baseDimensions: ["A", "B"],
+    headDimensions: ["A", "B"],
+    changedPaths: [DIMENSIONS_REL],
+    unitDocs: [
+      { path: "docs/features/001-x/SPEC.md", text: unitDoc("- **P1** — cut", EVIDENCE), committedText: unitDoc("- **P1** — cut") },
+    ],
+  });
+  assert.equal(result.verdict, "refused", "an unpublished receipt never earns a clean verdict");
+  assert.equal(result.evidenceState, "uncommitted");
+  assert.equal(result.evidence, null);
+  assert.equal(result.uncommittedEvidence, "docs/features/001-x/SPEC.md");
+  assert.deepEqual(result.findings.map((row) => row.code), ["missing-reverification-evidence"]);
+  assert.match(result.findings[0].detail, /commit the `## Log` line, then re-run/);
+});
+
+test("the report names the evidence state", () => {
+  const base = { baseDimensions: 2, headDimensions: 2, surfaces: [DIMENSIONS_REL], findings: [], carrierPresent: true };
+  const doc = "docs/features/001-x/SPEC.md";
+  assert.match(
+    renderReport({ ...base, verdict: "clean", evidence: doc, evidenceState: "committed" }, "abcdef1"),
+    /^evidence \| docs\/features\/001-x\/SPEC\.md$/m,
+  );
+  assert.match(
+    renderReport({ ...base, verdict: "refused", evidence: null, evidenceState: "uncommitted", uncommittedEvidence: doc }, "abcdef1"),
+    /^evidence \| uncommitted · docs\/features\/001-x\/SPEC\.md$/m,
+  );
+  assert.match(
+    renderReport({ ...base, verdict: "refused", evidence: null, evidenceState: "none" }, "abcdef1"),
+    /^evidence \| none$/m,
+  );
+});
+
 // ── the CLI on a real push range ────────────────────────────────────────────
 
 const scratch = () => fs.mkdtempSync(path.join(os.tmpdir(), "dimension-regression-"));
@@ -228,6 +285,44 @@ test("the CLI is clean once the unit records the re-verification run", () => {
     const result = runCli(dir, ["--base", base, "--remote", "origin"]);
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stdout, /^verdict \| clean$/m);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// Issue #886, the field reproducer. The unit doc is NOT part of the committed
+// range (its last commit predates the base), so the range's path set names only
+// the review surface — while the operator's fresh `## Log` line sits in the
+// working tree. Before this unit the gate answered `evidence | none`; the honest
+// answer is that the receipt exists and is unpublished.
+test("the #874 reproducer reports uncommitted, not none", () => {
+  const { dir, base, write } = makeRange();
+  try {
+    write("docs/features/001-x/SPEC.md", unitDoc("- **P1** — cut", EVIDENCE));
+    const result = runCli(dir, ["--base", base]);
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stdout, /^evidence \| uncommitted · docs\/features\/001-x\/SPEC\.md$/m);
+    assert.match(result.stdout, /^verdict \| refused$/m);
+    assert.match(result.stdout, /commit the `## Log` line, then re-run/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// The same state with the unit doc INSIDE the committed range: the receipt the
+// gate finds in the working tree belongs to the range's own unit doc, and it is
+// still unpublished — so the verdict never counts it.
+test("the CLI refuses an uncommitted evidence line", () => {
+  const { dir, base, write } = makeRange();
+  try {
+    write("docs/features/001-x/SPEC.md", unitDoc("- **P1** — cut", "- **P2** — step"));
+    git(dir, ["add", "-A"]);
+    git(dir, ["commit", "-q", "-m", "unit doc step"]);
+    write("docs/features/001-x/SPEC.md", unitDoc("- **P1** — cut", "- **P2** — step", EVIDENCE));
+    const result = runCli(dir, ["--base", base]);
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stdout, /^evidence \| uncommitted · docs\/features\/001-x\/SPEC\.md$/m);
+    assert.match(result.stdout, /^verdict \| refused$/m);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
