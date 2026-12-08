@@ -22,6 +22,8 @@ import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { PATH_GUARD_REASONS, PATH_GLOB_MAX_LENGTH, parsePathPolicy, pathMatchesGlob } from "../packages/agentic-workflow/src/path-policy.mjs";
+import { FOLD_DEGRADED_REASONS, foldPhaseFor } from "../packages/agentic-workflow/src/path-guard.mjs";
+import { REPAIR_ROUTES } from "../packages/agentic-workflow/src/repair-receipt/index.mjs";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CLI = path.join(repoRoot, "packages/agentic-workflow/bin/path-guard.mjs");
@@ -347,6 +349,115 @@ test("the policy config is protected at all times, in every phase", () => {
     assert.equal(passed.code, 0, passed.stderr);
     assert.equal(reasonOf(passed.stdout), "approved");
   }
+});
+
+/* --------------------------------------------- fold-findings checkpoint (880) */
+
+/** The fold's contract, read as text: the block below is what the gate parses. */
+function foldProcessText() {
+  return fs.readFileSync(path.join(repoRoot, "skills", "fold-findings", "references", "FOLD_PROCESS.md"), "utf8");
+}
+
+/** The `fold-path-checkpoint@1` block's body lines, or null when it is absent. */
+function foldCheckpointBlock(text) {
+  const marker = "fold-path-checkpoint@1";
+  const at = text.indexOf(marker);
+  if (at === -1) return null;
+  const close = text.indexOf("```", at);
+  if (close === -1) return null;
+  return text.slice(at + marker.length, close).split("\n").map((line) => line.trim()).filter((line) => line !== "");
+}
+
+test("fold-path-checkpoint — the fold's contract declares the checkpoint, its phase meaning and the total reason map", () => {
+  const body = foldCheckpointBlock(foldProcessText());
+  assert.ok(body, "FOLD_PROCESS.md declares a fold-path-checkpoint@1 block");
+
+  // The invocation: the unit dir, the fold's phase label and the batch's own base.
+  const checkpoint = body.find((line) => line.startsWith("# checkpoint:"));
+  assert.ok(checkpoint, "the block names the checkpoint invocation");
+  for (const token of ["path-guard", "--unit <unit-dir>", "--phase <P<n>>", "--base <batch base>"]) {
+    assert.ok(checkpoint.includes(token), `the checkpoint invocation carries ${token}`);
+  }
+
+  // One declared meaning for the label, so two runs over one batch agree.
+  const phaseRule = body.find((line) => line.startsWith("# phase:"));
+  assert.ok(phaseRule, "the block declares what the fold's phase label means");
+  assert.match(phaseRule, /last declared phase/, "the label is the unit doc's last declared phase");
+
+  // The reason map is total: every published reason is ordered, and each row's
+  // batch cell answers a value the receipt can carry.
+  assert.equal(body.filter((line) => line.startsWith("reason | batch")).length, 1, "the map opens with its header row");
+  const rows = body.filter((line) => /^[a-z-]+ \| /.test(line) && !line.startsWith("reason |")).map((line) => line.split("|")[0].trim());
+  assert.deepEqual(rows.sort(), [...PATH_GUARD_REASONS].sort(), "the map orders every published reason exactly once");
+  for (const reason of FOLD_DEGRADED_REASONS) {
+    const row = body.find((line) => line.startsWith(`${reason} |`));
+    assert.match(row, /degraded/, `${reason} degrades the checkpoint, never freezes it`);
+  }
+  for (const reason of ["protected-modification", "approval-required", "undeclared-test", "unmatched-record"]) {
+    const row = body.find((line) => line.startsWith(`${reason} |`));
+    assert.match(row, /frozen \(path guard fail\)/, `${reason} freezes the batch`);
+    assert.match(row, /PATH-PROTECTION-ROUTE/, `${reason} names its route`);
+  }
+  assert.ok(REPAIR_ROUTES.includes("PATH-PROTECTION-ROUTE"), "the route the block names is in the receipt's closed set");
+});
+
+test("fold-path-checkpoint — the checkpoint step precedes the flip, and its label is derived, not chosen", () => {
+  const text = foldProcessText();
+  const checkpointAt = text.indexOf("**Path-protection checkpoint.**");
+  const flipAt = text.indexOf("**Persist atomically.**");
+  assert.ok(checkpointAt > 0, "the contract names the checkpoint as its own step");
+  assert.ok(flipAt > checkpointAt, "the checkpoint runs before a row is flipped or committed");
+  assert.match(
+    text.slice(checkpointAt, flipAt),
+    /last declared phase/,
+    "the step states the phase label's one meaning in the fold's own words",
+  );
+});
+
+test("fold-path-checkpoint — the 859 reproducer answers the fold's own phase label end to end", () => {
+  // Unit 859's shape: the plan froze the protected set after P4 and the batch
+  // repaired a `**/*.test.*` file while the unit sat at its last declared phase.
+  const dir = fixture("fold-859", { freezeAfter: "P4" });
+  commit(dir, `${UNIT}/SPEC.md`, [
+    "# fix/60-path-protection-guards",
+    "",
+    "## Tasks",
+    "",
+    "- P1 — one step",
+    "  (Implements: S1)",
+    "- P7 — the last step",
+    "  (Implements: S1)",
+    "",
+  ].join("\n"));
+  commit(dir, "packages/toy/test/case.test.mjs", "test('a', () => {});\n");
+  const base = git(dir, "rev-parse", "HEAD");
+
+  const phase = foldPhaseFor(fs.readFileSync(path.join(dir, UNIT, "SPEC.md"), "utf8"));
+  assert.equal(phase, "P7", "the fold passes the unit doc's last declared phase");
+
+  // The batch's repair: a review-mandated assertion repair, post-freeze.
+  fs.writeFileSync(path.join(dir, "packages/toy/test/case.test.mjs"), "test('a', () => { assert; });\n");
+  const bare = run(dir, ["--phase", phase, "--base", base]);
+  assert.equal(bare.code, 1);
+  assert.equal(reasonOf(bare.stdout), "protected-modification");
+
+  // The fold writes the justification row itself, with the grammar's authority.
+  fs.writeFileSync(path.join(dir, `${UNIT}/decisions.md`), recordsBlock([
+    `justification | packages/toy/test/case.test.mjs | ${phase} | 2026-12-08 | execute-phase | the review's assertion is repaired in place`,
+  ]));
+  const justified = run(dir, ["--phase", phase, "--base", base]);
+  assert.equal(justified.code, 1);
+  assert.equal(reasonOf(justified.stdout), "approval-required", "post-freeze stops for the human-owner row");
+
+  // The owner authors the approval row; the fold never can (authority validated).
+  fs.writeFileSync(path.join(dir, `${UNIT}/decisions.md`), recordsBlock([
+    `justification | packages/toy/test/case.test.mjs | ${phase} | 2026-12-08 | execute-phase | the review's assertion is repaired in place`,
+    `approval | packages/toy/test/case.test.mjs | ${phase} | 2026-12-08 | human-owner | owner's answer to ask deadbeef: approve the fold`,
+  ]));
+  const approved = run(dir, ["--phase", phase, "--base", base]);
+  assert.equal(approved.code, 0, approved.stderr);
+  assert.equal(reasonOf(approved.stdout), "approved");
+  assert.match(approved.stdout, /^phase: P7 · freeze-after: P4 · checked: 2$/m);
 });
 
 /** A valid full policy document (the shipped shape) with an optional extra glob. */
