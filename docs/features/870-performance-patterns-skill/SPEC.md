@@ -452,6 +452,13 @@ Fused: design + plan — one investigate→orient→ask→decide pass, carriers 
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
+| F1 | S7 · docs/features/870-performance-patterns-skill/planning-obligations.md:23 | plan | BLOCKER | blocking | plan | decision-required — the owner rules on #882's bound, then O13 flips to `verified` — triage #870 2026-12-08 |
+| F2 | S2 · docs/features/870-performance-patterns-skill/SPEC.md:56 | docs | SUGGESTION | docs-only | plan | decision-required — SPEC amendment recording the seven S2 bullets with no catalogue row — triage #870 2026-12-08 |
+| F3 | S10 · skills/performance-patterns/references/PATTERNS.md:19 | perf | WARNING | docs-only | product | fix-now — re-measure and republish the ranges, or publish direction only where it holds — triage #870 2026-12-08 |
+| F4 | P4, P5 · docs/features/870-performance-patterns-skill/SPEC.md:396 | plan | BLOCKER | blocking | plan | replan-in-unit — split P4 and P5 so each task creates one file — triage #870 2026-12-08 |
+| F5 | S8 · docs/features/870-performance-patterns-skill/SPEC.md:19 | docs | BLOCKER | blocking | plan | fix-now — stamp a `model.version` in `created_by`, or drop the field — triage #870 2026-12-08 |
+| F6 | S8 · docs/features/870-performance-patterns-skill/SPEC.md:367 | docs | BLOCKER | blocking | plan | fix-now — re-point the dead script citation in Known pre-existing issues at `agentic-workflow skill-context` — triage #870 2026-12-08 |
+| F7 | P7 · diff-guard --base a4663864b | plan | WARNING | blocking | plan | decision-required — the owner records the file-ceiling exception (9 > 8) — triage #870 2026-12-08 |
 
 ## Log
 

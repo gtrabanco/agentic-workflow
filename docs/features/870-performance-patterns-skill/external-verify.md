@@ -66,3 +66,29 @@ Differential (§6) against a pre-batch clone of `a4663864b` in `mktemp`, removed
 - **Ledger state after the batch** — O1–O12 `verified` (validators re-run in the foreground this batch), O14 and O15 cut `planned` and flipped `verified` on their own foreground runs, **O13 `planned` and named open**. Advisories A1, A2, A5, A7, A8 unchanged — reported, not promoted, not dropped; A3, A4 and A6 were fixed with the batch.
 
 **Needs your decision — B1 / O13.** The obligation's second validator (`bun scripts/local-gate.mjs` exits 0) cannot go green while `scripts/corpus-delta-check.test.mjs` runs over a range whose cost sits at this box's 90 s per-test bound, and that case and its bound belong to the corpus unit under a re-measure-never-widen-to-taste rule. The unit will not widen it, weaken it, or split O13 to make a row read `verified`.
+
+## Triage — 2026-12-08 (`triage-issue`, receipt mode)
+
+Every row of the block above was re-verified against head `b347fd6f0` before a
+verdict was reached (RECEIPTS rule 1: a receipt is evidence, never authority),
+and the ids survived (rule 3). Nothing was implemented in the triage turn. The
+verdicts that are unit findings also live in the unit's one ledger,
+`SPEC.md ## Findings` (`F1`–`F7`); the rows whose home is an issue carry the
+issue number instead, so no second ledger exists (rule 5).
+
+- **B1** — ↳ triaged 2026-12-08: `decision-required` — no issue; unit row `F1`. The owner rules on #882's bound, then `O13` flips to `verified`; nothing here may widen the bound.
+- **B2** — ↳ triaged 2026-12-08: `wontfix` (obsolete) — fixed by correction batch 1, `52edc9645`, suite 12/0.
+- **B3** — ↳ triaged 2026-12-08: `wontfix` (obsolete) — fixed by correction batch 1, `52edc9645`, refusals exit 2.
+- **A1** — ↳ triaged 2026-12-08: `fix-now` — **issue #882** opened from this receipt (backlog sweep cited in its body); no urgency label, severity medium.
+- **A2** — ↳ triaged 2026-12-08: `fix-now` — **issue #872**, already open and already classified `fix-now` there; re-confirmed with the pi-package A/B and commented.
+- **A3** — ↳ triaged 2026-12-08: `wontfix` (obsolete) — fixed by correction batch 1, `616d4611e`.
+- **A4** — ↳ triaged 2026-12-08: `wontfix` (obsolete) — fixed by correction batch 1, `52edc9645` (R6 bounded pattern + the RULES.md scope disclosure).
+- **A5** — ↳ triaged 2026-12-08: `decision-required` — no issue; unit row `F2`. A SPEC amendment is the owner's call, never an agent's.
+- **A6** — ↳ triaged 2026-12-08: `wontfix` (obsolete) — fixed by correction batch 1, `616d4611e` and `1a17d4ac2` (dated Non-goals disposition plus the reasoned `(skip: …)` marker `phase-lint` reads).
+- **A7** — ↳ triaged 2026-12-08: `fix-now` — **issue #872**, same root cause; no duplicate opened. `bun run --cwd packages/pi-agentic-workflow test` → 1274 pass / 6 fail with the four vars set, **1280 pass / 0 fail** with them unset.
+- **A8** — ↳ triaged 2026-12-08: `fix-now` — no issue; unit row `F3`, fold into P4. Re-measured three times today: 7/10, 8/10 and 9/10 cases outside the published ranges in full runs, and 9/10 outside under the documented `--case <id>` re-measure command — only `indexed-loop` landed inside.
+
+Findings that never appeared in this receipt and were discovered while verifying it
+are recorded only in `SPEC.md ## Findings`, each carrying the same provenance
+marker: `F4` (phase-lint box-4 on P4/P5), `F5` and `F6` (the two `verify`
+refusals), `F7` (`diff-guard`'s file ceiling).
