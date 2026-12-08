@@ -275,6 +275,19 @@ lands red-first in its own commit before each implementation (IR4).
   this phase's gate run sanitized all four rather than edit a suite it does not
   judge (IR3).
 
+- **`promise-coherence` verifies no unit document in this tree** (measured this
+  leg, G10): its in-flight corpus is empty — `inFlightUnitDocs` keeps a roadmap
+  row that is not `done` **and** a log line shaped `<YYYY-MM-DD HH:MM> — `, while
+  every live unit here (855, 858, 859) writes its `P` lines with the template's
+  comma (`<YYYY-MM-DD HH:MM>, `). So the pass prints
+  `0 in-flight documents checked` and skips every unit-doc claim, this unit's five
+  fold citations included — the containment each one claims was re-run by hand
+  with the same read-only `git diff-tree` read. Does-not-affect: the fold's
+  repairs, the suite or the gate; it is a sensor blind spot that pre-dates this
+  unit. Likely-to-be repair: let the predicate accept both separators (or make
+  the template emit the one the predicate reads); routed for a separate fix,
+  never folded into this unit.
+
 ## Tasks
 
 Draft cut — the plan step re-cuts order and validators after the design answers.
@@ -534,6 +547,7 @@ route | fold \| replan-in-unit \| decision-required \| product owner — … \| 
 - **E45** — 2026-12-07, the three behaviors reproduced outside the suite in a throwaway project (a `.pi/agentic-workflow.jsonc` and one `.agentic-workflow/extensions/demo/`): with no consent section the session answers `state: inert` and `reason: "extensions off — the consent file is …/.pi/agentic-workflow.jsonc"` (F1); a global `PI_CODING_AGENT_DIR` carrying `{"extensions":{"enabled":true,"consent":["demo"]}}` beside the project's `{}` answers the same `inert` over the same project file (F4); the project consenting a module whose `register()` registers nothing answers `state: degraded` with `reason: "register() registered no command — extension.json declares command \"demo-report\""` (F3); the same directory with a registering module answers `state: loaded`, `commands: ["demo-report"]`. This checkout's own consumer still answers `surface-report — loaded — 1 extension(s) loaded: aw-surface`.
 - **E46** — 2026-12-07, the corpus carrier declares both movements of this leg — the five rows R1 persisted and their removal — in `.agentic-workflow/corpus-deltas/deltas/20261207-859-cli-extension-registry-persist-1.json` and `…-fold-1.json`: `bun scripts/corpus-delta-check.mjs --check` · `verdict: PASS` · `expectation: findings 1201 · reviewMarks 219` equal to `measured`.
 - **P7** — 2026-12-07, leg 8 (the fold): F1–F5 repaired and closed, the code-and-docs batch at `2a2a452e8`, the carrier deltas and these records beside it; next: the relay's review attempt 2 judges the corrections, never the whole branch again.
+- **G10** — 2026-12-07, the fold's gate, run as the producer at `7656ad1ca` (clean tree, the four `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` sanitized, default pool, quiet box): `runner gate-receipt run` → `local-gate: PASS — 22 step(s) in 649s` · `GATE RECEIPT — verdict: pass · checks: 22 passed, 0 failed, 0 skipped` (manifest digest `e9706b152688f0f4b772e47c0155ec672ac9c3f295743f3755a5364e02fca77b`) · `gate-receipt verify` → `status: current · verdict: pass`. Two earlier attempts on the same tree are recorded, not hidden: at load 4.38 the root suite stopped on `findings-corpus` (`1206 !== 1201` — the five rows R1 persisted declared by no delta, repaired as E46), and at load 9.28 `corpus-delta-check`'s 219-commit sweep was killed at its own 150 s wall (`git archive … failed (null)`) with 30 of its 31 cases green — the box, never the change. The pass above is the third run, at load 2.43.
 
 ## Next
 
