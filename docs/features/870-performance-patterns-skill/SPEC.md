@@ -16,7 +16,7 @@ written_by: agentic-workflow@5.0.1
 schema: @gtrabanco/agentic-workflow-schema@5.0.1
 format: unit-doc@2
 grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
-created_by: {"tool":"pi","model":{"name":"deepseek-v4-flash"},"reasoning_effort":"xhigh"}
+created_by: {"tool":"pi","model":{"name":"deepseek-v4-flash","version":"unknown"},"reasoning_effort":"xhigh"}
 ```
 
 ```text
@@ -364,8 +364,9 @@ paths; the verdict is quoted, never chosen.
 
 ## Known pre-existing issues
 
-- `scripts/check-skill-context.mjs` is gone; budgets are `agentic-workflow skill-context`.
-  Does not affect this unit — the validator names the runner form.
+- The skill-context budget check moved into the runner (`agentic-workflow
+  skill-context`); the retired `scripts/` form is not cited anywhere below —
+  every budget claim names the runner form.
 - Issue #867 ("Performance optimizations for workflow-status and doc query") and #868
   ("sqlite-vec extension for vector search acceleration") are both `OPEN` and
   `needs-triage`. **Affects** S8's link criterion: the catalogue links them as sibling
@@ -454,10 +455,10 @@ Fused: design + plan — one investigate→orient→ask→decide pass, carriers 
 |---|---|---|---|---|---|---|
 | F1 | S7 · docs/features/870-performance-patterns-skill/planning-obligations.md:23 | plan | BLOCKER | blocking | plan | decision-required — the owner rules on #882's bound, then O13 flips to `verified` — triage #870 2026-12-08 |
 | F2 | S2 · docs/features/870-performance-patterns-skill/SPEC.md:56 | docs | SUGGESTION | docs-only | plan | decision-required — SPEC amendment recording the seven S2 bullets with no catalogue row — triage #870 2026-12-08 |
-| F3 | S10 · skills/performance-patterns/references/PATTERNS.md:19 | perf | WARNING | docs-only | product | fix-now — re-measure and republish the ranges, or publish direction only where it holds — triage #870 2026-12-08 |
+| F3 | S10 · skills/performance-patterns/references/PATTERNS.md:19 | perf | WARNING | docs-only | product | fold — the ranges were re-measured 2026-12-08 at load 0.5–1.2 and republished (2026-12-08, three full runs per runtime, `--samples 7`) — triage #870 2026-12-08 |
 | F4 | P4, P5 · docs/features/870-performance-patterns-skill/SPEC.md:396 | plan | BLOCKER | blocking | plan | replan-in-unit — split P4 and P5 so each task creates one file — triage #870 2026-12-08 |
-| F5 | S8 · docs/features/870-performance-patterns-skill/SPEC.md:19 | docs | BLOCKER | blocking | plan | fix-now — stamp a `model.version` in `created_by`, or drop the field — triage #870 2026-12-08 |
-| F6 | S8 · docs/features/870-performance-patterns-skill/SPEC.md:367 | docs | BLOCKER | blocking | plan | fix-now — re-point the dead script citation in Known pre-existing issues at `agentic-workflow skill-context` — triage #870 2026-12-08 |
+| F5 | S8 · docs/features/870-performance-patterns-skill/SPEC.md:19 | docs | BLOCKER | blocking | plan | fold — `created_by.model.version` stamped `"unknown"` (the host publishes no version), `verify` provenance-invalid cleared — triage #870 2026-12-08 |
+| F6 | S8 · docs/features/870-performance-patterns-skill/SPEC.md:367 | docs | BLOCKER | blocking | plan | fold — the retired-script citation re-pointed at `agentic-workflow skill-context`, `verify` cited-path-missing cleared — triage #870 2026-12-08 |
 | F7 | P7 · diff-guard --base a4663864b | plan | WARNING | blocking | plan | decision-required — the owner records the file-ceiling exception (9 > 8) — triage #870 2026-12-08 |
 
 ## Log

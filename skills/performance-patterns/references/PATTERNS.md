@@ -18,22 +18,24 @@ scope. A row with no honest evidence does not exist: that is the whole point.
 
 ## The measured table
 
-Measured on 2026-12-07 at this head, three runs per runtime, `--samples 7`, on a
-shared host — so the **range** is the claim and the digit is not. `ratio` is
-baseline ÷ candidate: above 1 means the catalogue's *candidate* is faster.
+Measured on 2026-12-08 at this head, three full runs per runtime, `--samples
+7`, load average 0.5–1.2 — so the **range** is the claim and the digit is not.
+`ratio` is baseline ÷ candidate: above 1 means the catalogue's *candidate* is
+faster. A range that no longer holds at a re-measure is republished, never kept
+beside the old digit (F3, triaged #870 2026-12-08).
 
 | case id | workload | bun 1.4.6 (JSC) | node 26.13.0 (V8) |
 |---|---|---|---|
-| array-lookup | 20 000 ids, one absent key | 3 948–4 973× faster | 2 121–2 533× faster |
-| indexed-loop | 200 000 numbers summed | 3.0–7.9× faster | 16.9–17.7× faster |
-| string-build | 20 000 chunks concatenated | 0.40–0.72× — `+=` faster | 0.22–0.71× — `+=` faster |
-| memoize | `fib(18)` called in a loop | 874–1 052× faster | 1 225–1 359× faster |
+| array-lookup | 20 000 ids, one absent key | 3 441–3 980× faster | 2 133–2 389× faster |
+| indexed-loop | 200 000 numbers summed | 3.5–3.6× faster | 14.2–16.7× faster |
+| string-build | 20 000 chunks concatenated | 0.28–0.49× — `+=` faster | 0.24× — `+=` faster |
+| memoize | `fib(18)` called in a loop | 949–1 152× faster | 1 180–1 607× faster |
 | object-shape | 40 000 three-field objects | no reliable direction | no reliable direction |
 | property-hoist | 1 000 000 pooled reads | no reliable direction | no reliable direction |
-| typed-array | 500 000 floats summed | 1.37–1.59× faster | no reliable direction |
+| typed-array | 500 000 floats summed | 1.43–1.48× faster | no reliable direction |
 | group-by | 20 000 records, four keys | no reliable direction | no reliable direction |
-| iterator-helper | 200 000 values, first 10 kept | 450–522× faster | 2 338–2 763× faster |
-| file-read | one 33 678-byte file | 0.44–0.71× — UTF-8 form faster | 0.54–0.86× — UTF-8 form faster |
+| iterator-helper | 200 000 values, first 10 kept | 479–580× faster | 2 246–2 354× faster |
+| file-read | one 33 678-byte file | 0.75–0.82× — UTF-8 form faster | 0.76–0.88× — UTF-8 form faster |
 
 "No reliable direction" is a published result, not a missing one: the three runs
 disagreed on the sign (or the range straddled 1.0), so nothing about that pattern
