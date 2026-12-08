@@ -1301,9 +1301,12 @@ one tree register the same commands in the same order.
 a typed refusal naming the version this install loads (`EXTENSION_CONTRACT_VERSION`,
 `src/extensions/contract.mjs`). `module` names
 the file inside the extension's own directory and may not escape it. `summary`
-and `family` feed the `help` row the seam publishes. `writes` is refused: an
-extension registers commands, never shipped bytes. The descriptor is identity,
-consent metadata and the help row; what a command *answers* is declared beside
+and `family` are author metadata: the `help` row a command publishes is the
+`help` block on its own registration (next section) — the descriptor never
+overrides it — and `summary` is what the session record reports when
+`register()` answers no summary of its own. `writes` is refused: an extension
+registers commands, never shipped bytes. The descriptor is identity, consent
+metadata and that author metadata; what a command *answers* is declared beside
 the command (next section), never in a file the module could contradict.
 
 ### The module

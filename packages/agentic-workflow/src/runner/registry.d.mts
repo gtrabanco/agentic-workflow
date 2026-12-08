@@ -28,8 +28,8 @@ export interface RunnerRegistrationSpec {
   name: string;
   /** The handler the seam runs for the name. */
   command: RunnerCommandHandler;
-  /** The row the rendered surfaces print — at least a non-empty `summary`. */
-  help?: RunnerRegistrationHelp;
+  /** The row the rendered surfaces print — `summary` is required, so a registration without it is refused. */
+  help: RunnerRegistrationHelp;
   /** The same command as a deferred tool; absent means CLI-only. */
   tool?: RunnerRegistrationTool;
 }
