@@ -41,7 +41,7 @@ The installable set is **16 user-facing + 16 internal** (32 total):
   `review-security`, `review-verify`, `review-debt`, `review-design`,
   `review-a11y`, `review-brand`, `review-perf`, and `review-seo`. These are
   hidden from the menu and dispatched by the user-facing workflow routers.
-  The repo-only `skill-lint` helper is excluded from the installable count.
+  The repo-only `skill-lint` and `typescript-patterns` helpers are excluded from the installable count.
 
 > **Versioning.** Skills carry the ecosystem's unified train version in their
 > `version:` frontmatter, stamped by `scripts/release.mjs apply` when a release

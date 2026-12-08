@@ -327,6 +327,10 @@ skills/triage-issue/references/ISSUE_PROCESS.md | 2-rarely | scanned | structura
 skills/triage-issue/references/LABELS.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 skills/triage-issue/references/RECEIPTS.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 skills/triage-issue/references/REVIEW_FINDING_PROCESS.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
+skills/typescript-patterns/SKILL.md | 2-rarely | full | authored end-to-end in unit 871, then re-read against the authoring contract (skill-lint PASS, skill-context PASS)
+skills/typescript-patterns/references/ANTI_PATTERNS.md | 2-rarely | full | authored end-to-end in unit 871; its two machine blocks are read by scripts/typescript-patterns.test.mjs
+skills/typescript-patterns/references/MODERN_TS.md | 2-rarely | full | authored end-to-end in unit 871; every feature floor is asserted by scripts/typescript-patterns.test.mjs
+skills/typescript-patterns/references/TYPE_LEVEL.md | 2-rarely | full | authored end-to-end in unit 871; each pattern block is compiled by the fixture corpus
 skills/unit-lane/SKILL.md | 1-on-demand | full | read end-to-end this session
 skills/unit-lane/references/DESIGN.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 skills/unit-lane/references/DOCS.md | 1-on-demand | full | read end-to-end this session
