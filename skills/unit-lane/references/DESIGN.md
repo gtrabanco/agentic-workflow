@@ -473,3 +473,4 @@ rewrites `ac-hash:` — review never edits either side.
 - Do not answer the retirement question with silence: “nothing can be removed” is a stated reason, not an omission
 - Do not pre-fill engineering content (phases, tests, architecture)
 - Do not stamp "designed" with an incomplete closure row
+- Do not plan an optimisation as a task without a measurement behind it: a hot-path claim comes from `skills/performance-patterns` (its catalogue and its bench case), never from a hunch

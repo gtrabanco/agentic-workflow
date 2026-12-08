@@ -10,19 +10,19 @@ ownership, ledger-only after feature 61), the `review-change` findings engine
 review pack: `review-code`, `review-security`, `review-verify`,
 `review-debt`, `review-design`, `review-a11y`, `review-brand`, `review-perf`,
 `review-seo`. Additionally, **2 metadata-internal** contracts not discoverable
-by the `skills` CLI (`skill-lint` and `typescript-patterns`; each carries
+by the `skills` CLI (`skill-lint`, `performance-patterns` and `typescript-patterns`; each carries
 `metadata.internal: true`, which the CLI respects to exclude from `npx skills
-add` discovery). The 16
-user-facing skills cover setup, repository-state discovery/resolution, the
+add` discovery). The 16 user-facing skills cover setup, repository-state discovery/resolution, the
 adaptive unit lane, execution, review, audit, finding folds, docs generation,
 issue triage, session logging, workflow status, the batch scheduler and the
 ceremony-failure doctor. The former fixed pipeline
 (`design-feature` → `review-spec` → `plan-feature` → `review-plan`) and the
 autopilot role (`ship-roadmap`) are retired (feature 61): their work lives in
 `unit-lane`'s catalog steps and the companion pi package's deterministic
-`advance` conductor. **skill-lint** and **typescript-patterns** are repo-only
-maintenance tools (not workflow skills) and are excluded from the workflow skill
-index entirely.
+`advance` conductor. **skill-lint** and **typescript-patterns** is a repo-only maintenance tool (not a
+workflow skill) and is excluded from the workflow skill index entirely;
+**performance-patterns** is repo-only for the same reason — its catalogue names
+one language and one runtime, so it is never offered to a target project.
 
 ## Which command drives what
 
@@ -179,6 +179,7 @@ roadmap registration are the lane's `plan` catalog step, reached from
 |---|---|
 | `typescript-patterns` | The repo-internal advanced-TypeScript reference for this repository's own `.ts` sources: 24 patterns across type-level programming, the modern compiler features with their version floors and measured behaviour, and the anti-pattern table enforced by the pinned compiler's `erasableSyntaxOnly`/`verbatimModuleSyntax` or pinned by `scripts/typescript-patterns.test.mjs`. Repo-only — advises this tree, never a target project |
 | `skill-lint` | After editing a SKILL.md or a reference beside one: runs the content checks (`bun scripts/skill-lint.mjs` — hidden comments, frontmatter tags, invisible codepoints, unpinned URLs, credential/exfiltration shapes, backslash paths, time-sensitive claims, frontmatter flow scalars; rules in `references/CHECKS.md`) and lints the authoring + machine-surface registration rules. Repo-only — reports, never repairs; the train version is stamped by `scripts/release.mjs apply` (D-40-14) |
+| `performance-patterns` | Before "optimising" a hot path, or when `review-perf` needs a measured number: the sixteen-pattern catalogue with the ratios this repository measured per runtime (`references/PATTERNS.md`), the six mechanical detectors (`references/RULES.md`), the `scripts/perf-benchmarks.mjs` measurer and its `--check` parity gate. Repo-only — it names one language and one runtime, which the stack-agnostic rule forbids a shipped skill from doing (issue #870 D1) |
 
 ## Invocation & arguments reference
 

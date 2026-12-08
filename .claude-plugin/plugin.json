@@ -29,6 +29,7 @@
     "./skills/init-workspace",
     "./skills/log-session",
     "./skills/orchestration-envelope",
+    "./skills/performance-patterns",
     "./skills/phase-contract",
     "./skills/pre-execution-review",
     "./skills/product-audit",

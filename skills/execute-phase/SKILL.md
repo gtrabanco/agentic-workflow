@@ -320,6 +320,7 @@ These files must be loaded when their topic is active:
 - [FOLDING.md](references/FOLDING.md) — review finding fold cycle
 - [DESCOPE.md](references/DESCOPE.md) — descope test and amendment rule
 - [FORGE_BODY.md](references/FORGE_BODY.md) — forge operations (gh body-file rule)
+- [PERFORMANCE.md](references/PERFORMANCE.md) — the hot-path checks and the measured patterns a phase must clear before it "optimises" anything
 
 ## Guardrails
 
