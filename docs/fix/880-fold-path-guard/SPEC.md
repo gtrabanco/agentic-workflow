@@ -147,7 +147,7 @@ restates either.
 | `skills/fold-findings/SKILL.md` | one turn-contract box, the receipt's eighth field, the freeze paragraph, the closing-block row and the `→ Next:` sub-bullet | the receipt stays machine-emitted; `Branch:` prints the derived route verbatim |
 | `skills/orchestration-envelope/references/TURN_CONTRACT.md`, `docs/workflow/LANE_FLOW.md` | the guard now has two callers, each with its own declared label meaning | one owner per rule: the blocks stay in `TURN_CONTRACT.md`, the fold's meaning in `FOLD_PROCESS.md` |
 | `skills/workflow-status/references/{ENVELOPE_FIELDS,SENSOR_SIGNALS}.md`, `docs/workflow/REVIEW_AND_CLASSIFY.md`, `packages/agentic-workflow/README.md` | each enumerates the receipt's routes and would otherwise stop being true | the route list is the crate's `REPAIR_ROUTES`, cited never re-derived |
-| `AGENTS.md`, `docs/workflow/SKILL_CONTEXT_BUDGETS.json` | the inventory row for the new block and the exact re-pin of the guide and the skill it grows | `machineLines` is an exact pin; ceilings move to the measured boundary with the growth source named |
+| `AGENTS.md`, `docs/workflow/GATE_INVENTORY.md`, `docs/workflow/SKILL_CONTEXT_BUDGETS.json` | the inventory row for the new block, the gate-inventory row that must claim it (the `uncited-surface` refusal), and the exact re-pin of the guide and the skill it grows | `machineLines` is an exact pin; every `normative-surfaces@1` id is claimed by a gate row; ceilings move to the measured boundary with the growth source named |
 | `docs/ROADMAP.md` § Fixes, `docs/generated/`, `.changeset/`, `.agentic-workflow/journal/` | the unit's registration, projection, release intent and session record | written by `ceremony roadmap row-upsert`, `docs-generate`, `journal write` — never by hand |
 
 **Named high-risk item (the tier verdict's own `signals[0]`).**
@@ -329,7 +329,7 @@ P1…P7, dependency-topological, smallest within a ready set.
   - Relevant files: packages/agentic-workflow/src/repair-receipt/index.mjs
 - P5 — The fold's contract: step, block, clamp row, receipt field, branch table and every doc that enumerates the routes (validator: `bun test scripts/review-loop-discipline.test.mjs` exits 0 AND `bun test scripts/normative-drift.test.mjs` exits 0 AND `bun packages/agentic-workflow/bin/agentic-workflow.mjs skill-context` exits 0)
   (Implements: S1, S2, S3, S4)
-  - Relevant files: skills/fold-findings/SKILL.md, skills/fold-findings/references/FOLD_PROCESS.md, skills/orchestration-envelope/references/TURN_CONTRACT.md, docs/workflow/LANE_FLOW.md, docs/workflow/REVIEW_AND_CLASSIFY.md, skills/workflow-status/references/ENVELOPE_FIELDS.md, skills/workflow-status/references/SENSOR_SIGNALS.md, packages/agentic-workflow/README.md, AGENTS.md, docs/workflow/SKILL_CONTEXT_BUDGETS.json
+  - Relevant files: skills/fold-findings/SKILL.md, skills/fold-findings/references/FOLD_PROCESS.md, skills/orchestration-envelope/references/TURN_CONTRACT.md, docs/workflow/LANE_FLOW.md, docs/workflow/REVIEW_AND_CLASSIFY.md, skills/workflow-status/references/ENVELOPE_FIELDS.md, skills/workflow-status/references/SENSOR_SIGNALS.md, packages/agentic-workflow/README.md, AGENTS.md, docs/workflow/GATE_INVENTORY.md, docs/workflow/SKILL_CONTEXT_BUDGETS.json
 - P6 — The differential, the derived test set and the projection (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs test-impact --base 3ce9b2027` exits 0 AND `bun packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate --check` exits 0)
   (Implements: S1, S2, S3, S4)
   - Relevant files: docs/generated/
@@ -446,7 +446,7 @@ Append-only; kinds are the closed set in `log-kind@1`.
 - **P1** — 2026-12-08, the unit doc, both embedded ledgers, the triage block, the Fixes row and the projection · `366e9f056` (the row and doc land in the docs commit's parent).
 - **P2** — 2026-12-08, the corpus alone, observed red · `3ce9b2027`.
 - **P3** — 2026-12-08, the guard's runner, the bin as its CLI and the receipt's derivation · `3bf0edfdc`.
-- **P4** — 2026-12-08, the fold's contract, the inventory row, the budgets and the unit's registration · `366e9f056`.
+- **P4** — 2026-12-08, the fold's contract, the two inventory rows, the budgets and the unit's registration · `366e9f056`, `03ee1e39f` (the gate-inventory row and the numeric formula bases).
 
 ## Next
 
