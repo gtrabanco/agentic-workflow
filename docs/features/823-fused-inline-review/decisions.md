@@ -8,6 +8,7 @@ row's scope cell is the published `decision-scope@1` value.
 path-protection-records@1
 kind | paths | phase | date | authority | justification
 justification | scripts/review-topology.test.mjs | P2 | 2026-12-31 | execute-phase | The prose-half suite is repaired once, before its red commit is taken: one assertion carried a malformed regular expression (a `/` inside an alternation, which the engine reads as the literal's end), so the file aborted with an unhandled error instead of failing its cases. The repair fixes the literal only — every rule pin, every assertion and every expected outcome is byte-identical to the drafted bytes, and nothing is relaxed so a rule could pass.
+justification | packages/agentic-workflow/test/review.topology.test.mjs | P3 | 2026-12-31 | execute-phase | The machine half's `isolated_axes` expectation is corrected from the axis shorthand `verify` to the published pass name `review-verify` before the implementation lands: `verify` is ALSO a published pass name (the process step 6 candidate-verification pass, `PASS_NAMES` in the schema package), so the shorthand would have made the receipt ambiguous to the very reader it exists for. The pin is strengthened, not relaxed — it now resolves against the schema's published vocabulary — and every other assertion in the file is byte-identical to its red commit.
 ```
 
 ## Open questions (`open-questions@1`)

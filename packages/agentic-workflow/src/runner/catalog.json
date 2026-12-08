@@ -25,6 +25,16 @@
     "carriers": "separated",
     "gates": "separated"
   },
+  "reviewTopology": {
+    "schemaVersion": 1,
+    "contract": "review-topology@1",
+    "adversarial": "isolated",
+    "tiers": {
+      "passive": { "mode": "none", "fused_session": false, "isolated_axes": [] },
+      "standard": { "mode": "fused-inline", "fused_session": true, "isolated_axes": ["review-verify"] },
+      "high": { "mode": "isolated", "fused_session": false, "isolated_axes": [] }
+    }
+  },
   "catalog": {
     "research": {
       "applies_when": "unit_type == 'feature' && scope != 'trivial'",

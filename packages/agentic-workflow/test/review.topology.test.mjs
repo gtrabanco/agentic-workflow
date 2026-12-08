@@ -138,7 +138,7 @@ test("declaration: catalog.json declares the review topology beside the fusion g
 
   assert.equal(topology.tiers.standard.mode, "fused-inline", "standard is the fused default");
   assert.equal(topology.tiers.standard.fused_session, true);
-  assert.deepEqual(topology.tiers.standard.isolated_axes, ["verify"], "the verify axis keeps its own session (owner answer 2026-12-31)");
+  assert.deepEqual(topology.tiers.standard.isolated_axes, ["review-verify"], "the verify pass keeps its own session (owner answer 2026-12-31)");
   assert.equal(topology.tiers.high.mode, "isolated", "high keeps today's isolated passes");
   assert.equal(topology.tiers.high.fused_session, false);
   assert.equal(topology.tiers.passive.mode, "none", "passive owes no review at all");
@@ -162,7 +162,7 @@ test("standard: one fused finder session, and the verify axis outside it (AC-S2/
   assert.equal(receipt.json.tier, "standard");
   assert.equal(receipt.json.mode, "fused-inline");
   assert.equal(receipt.json.fused_session, true);
-  assert.deepEqual(receipt.json.isolated_axes, ["verify"], "verify is the one axis the fused session leaves out");
+  assert.deepEqual(receipt.json.isolated_axes, ["review-verify"], "review-verify is the one pass the fused session leaves out");
   assert.equal(receipt.json.unit, "77-toy");
 });
 
@@ -233,7 +233,7 @@ test("a malformed reviewTopology fails closed with a named receipt (AC-S9)", (t)
   for (const mutate of [
     (value) => { value.reviewTopology.schemaVersion = 2; },
     (value) => { value.reviewTopology.tiers.standard.mode = "fused"; },
-    (value) => { value.reviewTopology.tiers.standard.isolated_axes = "verify"; },
+    (value) => { value.reviewTopology.tiers.standard.isolated_axes = "review-verify"; },
     (value) => { delete value.reviewTopology.tiers.high; },
     (value) => { value.reviewTopology.adversarial = "fused"; },
   ]) {
