@@ -1,14 +1,19 @@
 #!/usr/bin/env node
 /**
- * screen.mjs — the eight skill-content checks, as code (fix #357, moved here by
- * issue #591; `SL-08` added by issue #726's addendum).
+ * screen.mjs — the nine skill-content checks, as code (fix #357, moved here by
+ * issue #591; `SL-08` added by issue #726's addendum; `SL-09` added by issue
+ * #834).
  *
- * The eight checks — a hidden HTML comment, an XML/HTML tag in the frontmatter
+ * The nine checks — a hidden HTML comment, an XML/HTML tag in the frontmatter
  * description, an invisible codepoint, an unpinned external URL, a
  * credential-access or exfiltration-shaped instruction, a Windows-style
- * backslash path, a dated currency claim, a frontmatter flow scalar — are owned
- * by `skills/skill-lint/references/CHECKS.md`. This module only mechanizes them;
+ * backslash path, a dated currency claim, a frontmatter flow scalar, and an
+ * unanchored rule sentence — are owned by
+ * `skills/skill-lint/references/CHECKS.md`. This module only mechanizes them;
  * it never carries a second copy of a rule's meaning and it repairs nothing.
+ * SL-09's findings are report-only: they leave the hard pane as `warnings`, so
+ * they never flip a verdict or an exit code; the fold routes them as fix-now
+ * (delete) candidates (issue #834).
  *
  * It lives in the crate because the screen has two callers: this repository's
  * `scripts/skill-lint.mjs` (the authoring lint) and the `skills discover`
@@ -34,6 +39,7 @@ export const SKILL_SCREEN_CHECKS = Object.freeze(
     { id: "SL-06", name: "backslash-path" },
     { id: "SL-07", name: "time-sensitive-claim" },
     { id: "SL-08", name: "frontmatter-flow-scalar" },
+    { id: "SL-09", name: "intent-only-smell" },
   ].map((check) => Object.freeze(check)),
 );
 
@@ -68,6 +74,12 @@ const CREDENTIAL_ACCESS =
 
 /** A Windows-style or bare backslash path: `C:\dir` or `dir\file`. */
 const BACKSLASH_PATH = /(?:^|[\s`("'[>])(?:[A-Za-z]:\\|[\w.-]+\\[\w.-]+)/;
+
+/** The modal verbs a behavioural-rule sentence carries (issue #834). */
+const INTENT_MODAL = /\b(?:must(?:\s+not)?|may(?:\s+not)?|never|always)\b/i;
+
+/** A machine owner named on the line anchors the sentence, and the line admits. */
+const ANCHOR_TOKEN = /\b(?:IR\d+|SL-\d{2}|GATE_INVENTORY|CHECKS\.md|TESTS\.md|SPEC\.md|PLAN\.md|normative-surfaces|vocabulary-residency|machine-ledger|gate-receipt|shared-merge|[a-z0-9-]+@[0-9]|\w+@\d+)\b/;
 
 /** A currency word — the half of a claim that decays. */
 const CURRENCY = /\b(?:as of|latest|newest|current(?:ly)?|upcoming|up-to-date)\b/gi;
@@ -163,9 +175,11 @@ export function discoverCandidateFiles({ root }) {
 
 /** The findings and verdict for a resolved file set, one owner for both walks. */
 const screenFiles = (root, files) => {
-  const findings = files.flatMap((relative) => screenSkillFile({ file: relative, text: fs.readFileSync(path.join(root, relative), "utf8") }));
+  const all = files.flatMap((relative) => screenSkillFile({ file: relative, text: fs.readFileSync(path.join(root, relative), "utf8") }));
+  const findings = all.filter((finding) => !finding.report);
+  const warnings = all.filter((finding) => finding.report);
   const distinctFiles = new Set(findings.map((finding) => finding.file)).size;
-  return { root, files, findings, tally: { findings: findings.length, files: distinctFiles }, verdict: findings.length === 0 ? "PASS" : "FAIL" };
+  return { root, files, findings, warnings, tally: { findings: findings.length, warnings: warnings.length, files: distinctFiles }, verdict: findings.length === 0 ? "PASS" : "FAIL" };
 };
 
 /**
@@ -175,7 +189,7 @@ const screenFiles = (root, files) => {
  */
 export function screenSkillFile({ file, text }) {
   const findings = [];
-  const add = (id, line, detail) => findings.push({ id, name: SKILL_SCREEN_CHECKS.find((check) => check.id === id).name, file, line, detail });
+  const add = (id, line, detail, extra = {}) => findings.push({ id, name: SKILL_SCREEN_CHECKS.find((check) => check.id === id).name, file, line, detail, ...extra });
 
   for (const match of text.matchAll(/<!--([\s\S]*?)-->/g)) {
     const marker = match[1].trim();
@@ -234,6 +248,34 @@ export function screenSkillFile({ file, text }) {
           }
         }
       }
+    }
+  });
+
+  // SL-09 (issue #834): a behavioural rule sentence that carries no anchor on
+  // its own line — no backticked command, path or grammar id; not a heading, a
+  // table row or a fenced code line; no machine owner named in the same line
+  // (the Governance-Decay scoping: a check the machine owns stays prose); not a
+  // sentence-leading modal ("Never — …" is the narration shape here; the rule
+  // voices sit mid-sentence). One check, one line: a v1 line-based detector; its
+  // precision is measured over this repository's live findings in the unit's
+  // validation log, and a sentence-assembly upgrade is the follow-up the
+  // measurement asks for. Report-only: the `warnings` pane never fails a verdict.
+  let fenced = false;
+  text.split("\n").forEach((raw, index) => {
+    if (/^\s*```/u.test(raw)) {
+      fenced = !fenced;
+      return;
+    }
+    if (fenced || !INTENT_MODAL.test(raw)) return;
+    const line = raw.trim();
+    if (
+      line.length >= 16 &&
+      !/^[#|>]/u.test(line) &&
+      !line.includes("`") &&
+      !/^(?:must|may|never|always)\b/iu.test(line) &&
+      !ANCHOR_TOKEN.test(raw)
+    ) {
+      add("SL-09", index + 1, `rule without anchors: \`${line.slice(0, 72)}\``, { report: true });
     }
   });
 
