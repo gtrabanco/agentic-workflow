@@ -194,7 +194,7 @@ test("EXP-9 every relative specifier a published twin imports resolves to a file
   for (const spec of Object.values(MAP)) {
     if (!spec.types) continue;
     const twinPath = join(PKG_DIR, spec.types);
-    for (const match of readFileSync(twinPath, "utf8").matchAll(/from\s+"(\.[^"]+)"/gu)) {
+    for (const match of readFileSync(twinPath, "utf8").matchAll(/from\s+["'](\.[^"']+)["']/gu)) {
       const abs = join(dirname(twinPath), match[1]);
       const candidates = match[1].endsWith(".mjs") ? [abs, `${abs.slice(0, -4)}.d.mts`] : [abs];
       if (!candidates.some((candidate) => existsSync(candidate))) offenders.push(`${spec.types} → ${match[1]}`);
