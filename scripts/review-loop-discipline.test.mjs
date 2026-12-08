@@ -341,7 +341,7 @@ assert.match(
 );
 assert.match(
   foldProcess,
-  /appended to the unit's \*\*existing\*\* `path-protection-records@1` block/,
+  /appended to the unit's \*\*existing\*\*\s+`path-protection-records@1`\s+block/,
   "the fold appends to the block the guard reads",
 );
 assert.match(

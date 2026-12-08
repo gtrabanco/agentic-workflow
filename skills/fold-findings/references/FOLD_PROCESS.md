@@ -71,8 +71,12 @@
 
    The fold writes the `justification` rows itself: one append-only
    `path-protection-records@1` row per protected path in the unit's
-   `decisions.md`, `authority` `execute-phase` — the grammar's only legal value
-   for that kind. It **never** writes an `approval` row: that authority is
+   `decisions.md`, appended to the unit's **existing**
+   `path-protection-records@1` block — creating that block (header row
+   included) only when the unit has none, because the guard reads the first
+   block in the file and a row in a second block never answers the
+   checkpoint — with `authority` `execute-phase`, the grammar's only legal
+   value for that kind. It **never** writes an `approval` row: that authority is
    `human-owner` and the grammar validates it, so it asks instead of claiming
    (`IR10`). A `post-freeze` modification therefore answers
    `protected-modification` until the fold's row exists, then
@@ -118,7 +122,7 @@
    | ≥ 1 row with frozen class `replan-in-unit` or `decision-required` | `frozen (replan present)` | **freeze-batch** — nothing folds, no `folded: yes` flips, no commits; the receipt records the REPLAN-ROUTE and every retained (unfolded) row id; the loop stops; the consumer is the conclusion printed by `runner unit-route <unit>` (discovery step the fold already ran), where `<unit>` is the bare folder number or the full slug (both resolve): on `route: replan` the planner command the router printed — `/unit-lane <slug>` (feature) or `/unit-lane --fix <n>` (fix) — the lane appends the phases and its `review` step gates, then `/execute-phase` on this unit; on `route: decision` stop and surface the decision to the user, never a planner |
    | ≥ 1 row with frozen class `fix-now` whose `Route` cell begins `product owner`, `product-owned` or `owned by product` (head-anchored, identical to `runner unit-route`'s `PRODUCT_ROUTE` regex: `/^(?:product[- ]owner\|product[- ]owned\|owned by product)\b/i`, per `#293`) | `frozen (product owner present)` | **freeze-batch** — nothing folds, no `folded: yes` flips, no commits; the receipt records the PRODUCT-ROUTE and every retained (unfolded) row id; the loop stops; the consumer is the conclusion printed by `runner unit-route <unit>`: `route: product` and the lane hand-off — `/unit-lane <slug>` (feature) or `/unit-lane --fix <n>` (fix) — the lane repairs the half, its `review` step re-judges it, then `/execute-phase` on this unit |
    | the checkpoint answered `PATH-GUARD fail` on a reason outside the degraded row (`protected-modification`, `approval-required`, `undeclared-test`, `unmatched-record`) | `frozen (path guard fail)` | **freeze-batch** — nothing folds, no `folded: yes` flips, no commits; the receipt quotes the `PATH-GUARD` block and records the PATH-PROTECTION-ROUTE plus every retained row id; the loop stops; the consumer is the human who can author the `approval` row (or the plan's missing declaration) — the fold writes the `justification` rows and asks for the rest |
-   | the checkpoint answered `pass`, or `fail — malformed-declaration` (degraded) | `all-repair-in-place` | fold as today (group → fix → gate → checkpoint → flip → produce → commit); the degraded verdict is quoted in the receipt |
+   | all taken rows foldable, none replan-class, and the checkpoint answered `pass` or `fail — malformed-declaration` (degraded) | `all-repair-in-place` | fold as today (group → fix → gate → checkpoint → flip → produce → commit); the degraded verdict is quoted in the receipt |
    | empty queue (zero findings taken) | `none` | receipt only |
 
    The batch-class vocabulary references only `review-implementation`'s closed
