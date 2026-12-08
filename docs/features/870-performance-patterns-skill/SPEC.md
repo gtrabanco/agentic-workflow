@@ -178,7 +178,7 @@ never rewrites the id it corrects.
 > - CI integration to prevent regression
 > - Comparison: type-stripped execution vs pre-compiled JS startup times
 
-**S7 — out of scope.**
+**S7 — out of scope.** (skip: the request's own out-of-scope list — nothing to implement, recorded under Non-goals)
 
 > ## Out of scope
 >
@@ -318,9 +318,11 @@ classify and no replacement to name.
 
 **S7 disposition (2026-12-07, correction batch 1): `wontfix`, dated.** S7 is the
 request's own out-of-scope list, so no task carries `(Implements: S7)` — there is
-nothing to implement, and the bullets above are the record. Its machine half (no
-wall-clock gate step, no profiling tool, no browser surface) is obligation O13,
-validated by `rg -c "perf-benchmarks" scripts/local-gate.mjs` → 0 matches.
+nothing to implement, and the bullets above are the record. The machine record is
+the reasoned `(skip: …)` marker on S7's requirement line, which is what
+`phase-lint` reads in place of `spec-unlinked` (feat 745, D4). Its machine half
+(no wall-clock gate step, no profiling tool, no browser surface) is obligation
+O13, validated by `rg -c "perf-benchmarks" scripts/local-gate.mjs` → 0 matches.
 
 ## Risk tier
 
