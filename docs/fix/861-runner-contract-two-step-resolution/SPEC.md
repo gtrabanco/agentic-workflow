@@ -121,8 +121,10 @@ Frozen at the cut. One observable criterion per requirement; each names the chec
 that proves it.
 
 1. **AC-S1** — The unit is applied: `docs/fix/861-runner-contract-two-step-resolution/SPEC.md`
-   exists with its ledgers, and the roadmap row for issue #861 reads the unit in
-   progress. Proved by: `bun packages/agentic-workflow/bin/agentic-workflow.mjs roadmap check docs/fix/861-runner-contract-two-step-resolution/SPEC.md`
+   exists with its ledgers, and the roadmap row for issue #861 names this unit —
+   `in-progress` at the cut, `done · [#889]` once the PR exists (the
+   `runner roadmap check` settle rule in `docs/workflow/LANE_FLOW.md` mandates
+   the latter for a unit doc that carries a PR URL). Proved by: `bun packages/agentic-workflow/bin/agentic-workflow.mjs roadmap check docs/fix/861-runner-contract-two-step-resolution/SPEC.md`
    exits 0.
 2. **AC-S2, AC-S4** — The contract answers the three missing facts in one section:
    `rg -c '^## The two-step resolution' skills/runner-contract/references/RUNNER.md`
@@ -279,17 +281,22 @@ manifest is machine-read configuration, so its own set runs:
   prose that changed.
 - `bun packages/agentic-workflow/bin/agentic-workflow.mjs skill-context --skill runner-contract`
   — the reference sits inside its declared ceiling.
-- `runner test-impact --base a14c799e7` — the verdict for this change: `targeted`
-  (1 executable path, 6 suites), not `empty`, because the manifest is
-  configuration the checker executes over.
+- `runner test-impact --base a14c799e7` — the verdict for this change: `targeted`,
+  not `empty`, because the manifest is configuration the checker executes over.
+  The set counted at `3fa33338c` was 1 executable path / 6 suites (E5); at this
+  head it answers 2 executable paths / 7 suites — `scripts/release.test.mjs`
+  joins when `packages/pi-agentic-workflow/projection-manifest.json` lands, the
+  path it names — and all seven run green here (E9).
 
 ## Known pre-existing issues
 
 - The forge issue #861 is `closed / completed` (2026-12-07) while its roadmap row
-  reads `pending` and the documented gap still reproduces at this head —
-  `does-not-affect`: the roadmap row is the worklist this fix follows, and the
-  discrepancy is recorded in `## Log` D3 rather than repaired by re-opening the
-  issue (a forge write this local flow does not make).
+  read `pending` at the cut — `does-not-affect`: the roadmap row is the worklist
+  this fix follows, and the discrepancy was resolved toward the tree and
+  recorded in `## Log` D3 rather than repaired by re-opening the issue (a forge
+  write this flow does not make). Neither half reproduces at this head: the row
+  reads `done · [#889]` and this change closes the documented gap (amended by
+  the correction batch, L2).
 - `docs/workflow/SKILL_CONTEXT_BUDGETS.json`'s `runner-contract.referenceSources`
   row for issue #717 quotes `product-audit` measurements inside the
   `runner-contract` entry — a copy-paste leftover from an earlier edit —
@@ -323,7 +330,8 @@ manifest is machine-read configuration, so its own set runs:
   through the deterministic writer, the generated projection, and the session
   journal fragment.
   (validator: `bun scripts/local-gate.mjs --skip-network` exits 0 and
-  `bun scripts/docs-generate.mjs --check` exits 0)
+  `bun packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate --check`
+  exits 0)
   (Implements: S1, S6)
   - Relevant files: docs/ROADMAP.md, docs/generated/, .agentic-workflow/journal/
 
@@ -358,7 +366,7 @@ in the foreground with the evidence recorded where `required-evidence` says.
 | O5 | S5, S6 | Invariant: the pin stays exact and single-sourced — the route teaches `<pin>`, never `@canary` or `@latest`, and the drift gate still recomputes the literal | P2 | P2 | execute-phase | `bun test scripts/normative-drift.test.mjs` exits 0 and `rg -c 'agentic-workflow@canary' skills/runner-contract/references/RUNNER.md` matches 0 | the suite verdict plus the zero-count readback; `## Log` G2, E3 | verified |
 | O6 | S3, S4 | Required failure state: the section states the resolver's typed refusal — `RUNNER REFUSAL —` at exit 2 naming every candidate it tried — so a reader whose tree resolves nothing has the repair, not a silent skip | P2 | P2 | execute-phase | `rg -c 'RUNNER REFUSAL —' skills/runner-contract/references/RUNNER.md` matches 2 (the section and the `## Subcommands` row) | `## Log` E3 readback of the section | verified |
 | O7 | S5, S6 | The reference stays inside a declared budget: the ceiling is re-based by the manifest's arithmetic with its cause recorded, never silently exceeded | P3 | P3 | execute-phase | `bun packages/agentic-workflow/bin/agentic-workflow.mjs skill-context --skill runner-contract` exits 0 | the command's per-file measurement line; `## Log` G4 | verified |
-| O8 | S1, S6 | The unit's state is settled through the writers: the roadmap row names this unit and the generated projection matches the tree | P4 | P4 | execute-phase | `bun scripts/docs-generate.mjs --check` exits 0 | the check's verdict; `## Log` G5 | verified |
+| O8 | S1, S6 | The unit's state is settled through the writers: the roadmap row names this unit and the generated projection matches the tree | P4 | P4 | execute-phase | `bun packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate --check` exits 0 | the check's verdict; `## Log` G5 and the correction batch's E8 | verified |
 
 ## Triaged steps
 
@@ -417,7 +425,9 @@ owner's external verification.
   while the roadmap row reads `pending` and the gap reproduces at this head; the
   roadmap row is the worklist this local unit follows, so the state is resolved
   toward the tree and recorded here rather than by re-opening the issue (a forge
-  write this flow does not make).
+  write this flow does not make). Amended 2026-12-08 by the correction batch: at
+  this head the row reads `done · [#889]` and the gap is closed by this change;
+  the decision stands.
 - **E1** — 2026-12-08, the frozen-failure corpus at the base head `a14c799e7`:
   `rg -c '^## The two-step resolution' skills/runner-contract/references/RUNNER.md`
   · exit 1 · 0 matches; `rg -c '^argv: ' skills/runner-contract/references/RUNNER.md`
@@ -441,8 +451,9 @@ owner's external verification.
   · exit 0 · `RUNNER RESOLVED — bunx` / `argv: bunx @gtrabanco/agentic-workflow@5.0.1 unit-route 861`;
   the `--json` form prints `{"source":"bunx","program":"bunx","argv":[…],"attempts":[…]} `.
   The section's example line is the same fact with `<pin>`/`<subcommand>` bound.
-- **E5** — 2026-12-08, the impact set the change carries (`test-impact --base a14c799e7`
-  → `targeted`, 1 executable path, 6 suites) run one by one:
+- **E5** — 2026-12-08 at `3fa33338c`, the impact set the change carried
+  (`test-impact --base a14c799e7` → `targeted`, 1 executable path, 6 suites) run
+  one by one:
   `check-skill-context` 1 pass 0 fail · `guide-split` 17/0 · `promise-coherence`
   44/0 · `shared-doc-merge` 18/0 · pi `skill-parity` 8/0 · and the
   `fixtures/tool-choice-corpus.json` row, a fixture the run reads. Disclosed: the
@@ -484,10 +495,14 @@ owner's external verification.
   in-progress` through `roadmap fixrow` (one-cell splice) and
   `docs/generated/units.md` through `docs-generate`; the session entry landed as
   a journal fragment through `journal write`.
-- **G6** — 2026-12-08, `bun scripts/version-parity-gate.mjs --content` · exit 0 ·
+- **G6** — 2026-12-08, HEAD 6e096b79007ec94fdf0f18fc1b2d4c4121a61e44 (the
+  correction batch's re-run of this line; the run was first recorded that day
+  without a pinned revision), `bun scripts/version-parity-gate.mjs --content` · exit 0 ·
   VERDICT: PASS, the pi package answered `changeset-intent` naming the file
   (.changeset/861-runner-contract-two-step-resolution.md), every other package
-  `no-triggered-change`.
+  `no-triggered-change`. Re-run in the correction batch 2026-12-08 at HEAD
+  6e096b79007ec94fdf0f18fc1b2d4c4121a61e44: same command · exit 0 ·
+  VERDICT: PASS.
 - **E7** — 2026-12-08, the second whole-gate run refused the change — again the
   gate working, this time on the projection contract:
   `bun scripts/local-gate.mjs --skip-network` · exit 1 ·
@@ -503,12 +518,18 @@ owner's external verification.
   hash-mismatch refusal uses — no hand-computed digest), and the bundle rebuilt
   with `bun run bundle:skills`. In the staged tree the section reads the one
   pointer line, as a pi session needs: there `runner` is the tool.
-- **G7** — 2026-12-08, `bun run test` in `packages/pi-agentic-workflow` · exit 0 ·
+- **G7** — 2026-12-08, HEAD 6e096b79007ec94fdf0f18fc1b2d4c4121a61e44 (the
+  correction batch's re-run of this line; the run was first recorded that day
+  without a pinned revision), `bun run test` in `packages/pi-agentic-workflow` · exit 0 ·
   1,280 pass, 0 fail across 104 files, plus `RUNNER_SUBCOMMANDS — pass: 80
   names`; the two suites that read the projection
   (`runner-prose.test.mjs`, `projection.test.mjs`) are 27 pass, 0 fail over the
-  rebuilt bundle.
-- **G8** — 2026-12-08, `bun scripts/local-gate.mjs --skip-network` (default
+  rebuilt bundle. Re-run in the correction batch 2026-12-08 at HEAD
+  6e096b79007ec94fdf0f18fc1b2d4c4121a61e44: same command · exit 0 ·
+  1,280 pass, 0 fail across 104 files, `RUNNER_SUBCOMMANDS — pass: 80 names`.
+- **G8** — 2026-12-08, HEAD 6e096b79007ec94fdf0f18fc1b2d4c4121a61e44 (the
+  correction batch's re-run of this line; the run was first recorded that day
+  without a pinned revision), `bun scripts/local-gate.mjs --skip-network` (default
   pool) and again with `--jobs 2` · exit 1 both times · ONE suite red:
   `packages/agentic-workflow/test/doc.structure.test.mjs (360.2s) — SUITE
   TIMEOUT`, at its own declared `suiteTimeoutMs: 360000`, with the
@@ -521,23 +542,83 @@ owner's external verification.
   input grew by 3 tracked documents (1,820 → 1,823; 2,996 → 2,999 files) while
   its cost tripled — the allowlist's own row records this exact pattern
   ("the bound rides the box") and the box ran at load ~10-13 on 6 CPUs.
-- **G9** — 2026-12-08, `bun scripts/run-root-suite.mjs --dir
+  Re-run in the correction batch 2026-12-08 at the HEAD above, ambient embedding
+  vars unset: root-suite exit 0 (390s) and every offline step green on the batch
+  tree, then exit 1 at `worktree-guard` — one STALE finding on
+  `.worktrees/feat-823-fused-inline-review`, a worktree another session created
+  at 20:55:59 mid-run (minutes earlier the same command passed with 5
+  worktrees / 0 findings); the step this line's ambient red owned, `test:node`,
+  exits 0 with the knob. The clean pre-batch tree at the same HEAD: PASS — 18
+  step(s) in 903s.
+- **G9** — 2026-12-08, HEAD 6e096b79007ec94fdf0f18fc1b2d4c4121a61e44 (the
+  correction batch's re-run of this line; the run was first recorded that day
+  without a pinned revision), `bun scripts/run-root-suite.mjs --dir
   packages/agentic-workflow/test --cwd packages/agentic-workflow --test-timeout
   30 --jobs 2` · exit 0 · every crate suite green, `doc.structure` included —
   the same per-file invocation the gate's `crate-suite-bun` step runs, bounded
   to two workers so a loaded box cannot starve one suite past its declared
-  wall.
-- **G10** — 2026-12-08, the push gate (the installed pre-push hook running
+  wall. Re-run in the correction batch 2026-12-08 at HEAD
+  6e096b79007ec94fdf0f18fc1b2d4c4121a61e44: same command · exit 0 ·
+  every crate suite green.
+- **G10** — 2026-12-08, HEAD 6e096b79007ec94fdf0f18fc1b2d4c4121a61e44 (the
+  correction batch's re-run of this line; the run was first recorded that day
+  without a pinned revision), the push gate (the installed pre-push hook running
   `local-gate --skip-network` over `a14c799e7..HEAD`) · exit 0 ·
   `local-gate: PASS — 21 step(s) in 978s`, run with
   `AGENTIC_WORKFLOW_GATE_JOBS=1` and the ambient `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*`
   / `NAN_API_KEY` variables unset — the documented hook knob, and the ambient
   contamination roadmap row #885 names (`test:node` is exit 0 with them unset,
   six embed-profile cases red with them set, independent of this change).
+  Re-run in the correction batch 2026-12-08 at the HEAD above:
+  `bun scripts/local-gate.mjs --skip-network --push-base a14c799e7` — the hook's
+  own 21-step shape, no push made — · exit 1 at the same `worktree-guard`
+  finding; root-suite exit 0 (362s) and every prior step green.
 - **P5** — 2026-12-08, PR
   [#889](https://github.com/gtrabanco/agentic-workflow/pull/889) opened against
   `main` through `ceremony pr create` on head `438162d2b`; the roadmap row
   settles to `done · #889` and the generated projection re-renders.
+- **L2** — 2026-12-08, the correction request, verbatim:
+  ```
+  Apply to this repository: triage and fix those that deserve to fix but understand the context before fix and check you haven't broke another different thing, if you have done, start the loop again until you fixed full symbol/related stuff
+  ```
+- **D4** — 2026-12-08, the repair shape for the five receipt lines `verify`
+  refused (G6–G10): each line is **extended** with a re-run at a named
+  `HEAD <40-hex>` and its recorded run is left byte-identical — the Log's
+  append-only rule bars rewriting a line's record, while the gate-ran@1 grammar
+  (`packages/agentic-workflow/src/verify/Verify.mjs:211-222`) needs a HEAD on
+  every `- **G<n>** —` line; issue #684's review prescribed this same repair.
+- **D5** — 2026-12-08, triage of the verify's two unfixed advisories —
+  `does-not-fix`, with reasons: (a) the roadmap narrative cell
+  (`docs/ROADMAP.md:295`, rendered from this doc's `roadmap_summary:`) keeps the
+  filed-issue text all 183 `done` rows keep — status carries currency, and a fix
+  row has no emitter, so rewriting the cell by hand is the defect §7 names;
+  (b) the ambient-embedding red is roadmap #885's own unit (its row exists at
+  base, no test here is touched by this change) and the documented knob
+  reproduces G10's PASS. Also reported to the owner rather than edited
+  cross-unit: the retired docs-generate forwarder's citation (the `scripts/`
+  path issue #858 deleted) still sits in other units' frozen ledgers and
+  receipts.
+- **E8** — 2026-12-08, the blocker's repair — the reworded O8/P4 validator:
+  `bun packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate --check`
+  · exit 0 · `Files: 3 checked · 0 missing · 0 stale`, `verdict: PASS`. The RED
+  the batch started from (the forwarder retired by issue #858 in 419d58925, an
+  ancestor of the base):
+  ```text
+  $ bun scripts/docs-generate.mjs --check
+  error: Module not found "scripts/docs-generate.mjs"
+  exit 1
+  ```
+- **E9** — 2026-12-08, the impact set re-measured after the batch:
+  `bun packages/agentic-workflow/bin/agentic-workflow.mjs test-impact --base
+  a14c799e7` · exit 0 · `targeted`, 2 executable paths, 7 suites, and all seven
+  green — `check-skill-context` 1/0 · `guide-split` 17/0 · `promise-coherence`
+  44/0 · `shared-doc-merge` 18/0 · `release.test` 68/0 · pi `skill-parity` 8/0 ·
+  `tool-choice.policy` 24/0 (the reader of the `tool-choice-corpus.json` row).
+- **E10** — 2026-12-08, the batch's own verifier over the repaired doc:
+  `bun packages/agentic-workflow/bin/agentic-workflow.mjs verify
+  docs/fix/861-runner-contract-two-step-resolution/SPEC.md` · exit 0 ·
+  `VERIFY PASS` with 0 violations — the five `receipt-malformed-head` refusals
+  and the one `cited-path-missing` this batch repaired.
 
 ## Next
 
