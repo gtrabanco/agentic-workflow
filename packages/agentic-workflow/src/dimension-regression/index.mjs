@@ -13,11 +13,17 @@
  *
  *   dimension-dropped                a dimension id present at the base revision is
  *                                    gone at the head without a recorded owner
- *                                    decision (a `## Log` `D` line naming it);
+ *                                    decision (a `## Log` `D` line naming it) — the
+ *                                    decision is judged on its published side too,
+ *                                    so one written and not committed never clears
+ *                                    it (issue #886);
  *   missing-reverification-evidence  the range touches a review surface and no unit
- *                                    doc changed in it records a run of this gate
- *                                    (an `E`/`G` line naming
- *                                    `runner dimension-regression`);
+ *                                    doc in it records a run of this gate (an `E`/`G`
+ *                                    line naming `runner dimension-regression`);
+ *                                    the verdict judges the **committed** tree,
+ *                                    because that is what the push publishes, so a
+ *                                    receipt that exists only in the working tree is
+ *                                    its own state and its own message (issue #886);
  *   carrier-missing                  the range touches a review surface and the
  *                                    carrier (the audit-dimensions reference) does
  *                                    not resolve in the measured tree — the scope
@@ -30,6 +36,15 @@
  * never a failure. The step is a push-range gate (`--push-base`), so a full local
  * run without a base is `not-applicable` too: the repository's own frozen set is
  * asserted by the sibling suite on every push.
+ *
+ * The evidence leg reports three states, never two (issue #886): `committed` (a
+ * `## Log` line in a unit doc the range carries, which is the only one that
+ * answers `clean`), `uncommitted` (the line exists in the working tree only —
+ * the receipt exists but the push would not publish it, and the refusal names
+ * the commit step), and `none` (nothing anywhere, and the refusal names the
+ * recording step). The unit-doc set is read from the range *and* the working
+ * tree, so a receipt written into a unit doc whose last commit predates the base
+ * is found and named instead of collapsing into "no receipt".
  *
  * Usage
  *   dimension-regression [--root <dir>] [--base <rev>]
@@ -67,6 +82,10 @@ export const DIMENSION_SURFACES = Object.freeze([
 ]);
 
 const LOG_LINE = /^\s*-\s*\*\*([EDG]\d+)\*\*/;
+/** The unit documents the evidence leg reads: one `SPEC.md` per unit folder. */
+const UNIT_DOC = /^docs\/(?:features|fix)\/[^/]+\/SPEC\.md$/;
+/** The three answers the evidence leg can give (issue #886). */
+export const EVIDENCE_STATES = Object.freeze(["committed", "uncommitted", "none"]);
 
 /** Is this changed path a review surface the gate re-verifies? */
 export function isDimensionSurface(relPath) {
@@ -108,12 +127,15 @@ const decisionNames = (text, id) => logLines(text).some((line) => line.id.starts
 
 /**
  * The rule, pure in its inputs: a fixture and a real push range take the same
- * path. `unitDocs` are `{ path, text }` for the unit docs changed in the range.
+ * path. `unitDocs` are `{ path, text, committedText? }` for the unit docs the
+ * gate reads — `text` is the working tree and `committedText` the published one
+ * (absent means the two agree, which is what a committed doc is). The evidence
+ * leg judges the published side and names the working-tree one when they differ.
  */
 export function evaluateEvolution({ baseDimensions, headDimensions, changedPaths, unitDocs, carrierPresent = true }) {
   const surfaces = changedPaths.filter(isDimensionSurface);
   if (surfaces.length === 0) {
-    return { applicable: false, verdict: "not-applicable", surfaces, findings: [], evidence: null, carrierPresent };
+    return { applicable: false, verdict: "not-applicable", surfaces, findings: [], evidence: null, evidenceState: "none", uncommittedEvidence: null, carrierPresent };
   }
   const findings = [];
   // A review surface changed on a tree that does not carry the dimension set:
@@ -124,18 +146,43 @@ export function evaluateEvolution({ baseDimensions, headDimensions, changedPaths
   }
   for (const id of baseDimensions) {
     if (headDimensions.includes(id)) continue;
-    if (unitDocs.some((doc) => decisionNames(doc.text, id))) continue;
+    // The decision is judged on the published side, exactly like the evidence
+    // leg below: the push publishes commits, so a `D` line the working tree only
+    // carries diagnoses the gap and never clears it (issue #886, D1/D2).
+    if (unitDocs.some((doc) => decisionNames(publishedText(doc), id))) continue;
     findings.push({ code: "dimension-dropped", detail: `${id} is gone from ${DIMENSIONS_REL} and no D line names the retirement` });
   }
-  const evidence = unitDocs.find((doc) => recordsRun(doc.text)) ?? null;
-  if (evidence === null) {
+  const evidence = unitDocs.find((doc) => recordsRun(publishedText(doc))) ?? null;
+  // A receipt the working tree carries and the range does not is a state of its
+  // own: the operator already ran the gate, so "record a run" would be wrong
+  // advice, and `clean` would claim a receipt the push never publishes.
+  const unpublished = evidence === null ? unitDocs.find((doc) => recordsRun(doc.text)) ?? null : null;
+  const evidenceState = evidence !== null ? "committed" : unpublished !== null ? "uncommitted" : "none";
+  if (evidenceState === "none") {
     findings.push({
       code: "missing-reverification-evidence",
-      detail: `the range touches ${surfaces.length} review surface(s); record a \`runner dimension-regression\` run in a changed unit doc's \`## Log\``,
+      detail: `the range touches ${surfaces.length} review surface(s); record a \`runner dimension-regression\` run in a unit doc's \`## Log\` and commit it — this gate reads the committed tree, so an uncommitted line stays invisible`,
+    });
+  } else if (evidenceState === "uncommitted") {
+    findings.push({
+      code: "missing-reverification-evidence",
+      detail: `the range touches ${surfaces.length} review surface(s); \`${unpublished.path}\` records a \`runner dimension-regression\` run in the working tree only — commit the \`## Log\` line, then re-run`,
     });
   }
-  return { applicable: true, verdict: findings.length === 0 ? "clean" : "refused", surfaces, findings, evidence: evidence?.path ?? null, carrierPresent };
+  return {
+    applicable: true,
+    verdict: findings.length === 0 ? "clean" : "refused",
+    surfaces,
+    findings,
+    evidence: evidence?.path ?? null,
+    evidenceState,
+    uncommittedEvidence: unpublished?.path ?? null,
+    carrierPresent,
+  };
 }
+
+/** The published version of a unit doc: what the range carries, or its working text. */
+const publishedText = (doc) => doc.committedText ?? doc.text;
 
 /** `<rev>` resolved to a commit, or null. */
 function resolveCommit(root, rev) {
@@ -154,6 +201,44 @@ function readTree(root, rel) {
   return fs.existsSync(absolute) ? fs.readFileSync(absolute, "utf8") : "";
 }
 
+/** Read a unit doc at HEAD, or `""` when the commit does not carry it. */
+const readCommit = (root, rel) => gitOut(root, ["show", `HEAD:${rel}`]);
+
+/**
+ * The unit docs the working tree touches, committed or not: a `## Log` line is
+ * written before it is committed, so a set read only from the range cannot see
+ * the receipt the operator just wrote (issue #886). `--porcelain` answers the
+ * modified, staged and untracked paths in one read; a rename reports
+ * `old -> new`, so the destination is the path that exists; a wholly-untracked
+ * directory arrives collapsed (`?? docs/fix/`), so the directory is enumerated
+ * for the `SPEC.md` files it holds, bounded by the `UNIT_DOC` shape (issue
+ * #886, A4).
+ */
+function unitDocsUnder(root, dir) {
+  const depth = dir.split("/").length - 1;
+  if (depth === 3) return [`${dir}SPEC.md`];
+  if (depth > 3) return [];
+  let children;
+  try {
+    children = fs.readdirSync(path.join(root, dir), { withFileTypes: true });
+  } catch {
+    return [];
+  }
+  return children.filter((entry) => entry.isDirectory()).flatMap((entry) => unitDocsUnder(root, `${dir}${entry.name}/`));
+}
+
+function workingUnitDocs(root) {
+  const status = gitOut(root, ["status", "--porcelain"]);
+  const rels = status
+    .split("\n")
+    .map((line) => line.slice(3).trim())
+    .filter(Boolean)
+    .map((entry) => (entry.includes(" -> ") ? entry.split(" -> ").pop() : entry))
+    .map((entry) => entry.replace(/^"|"$/g, ""))
+    .flatMap((entry) => (entry.endsWith("/") ? unitDocsUnder(root, entry) : [entry]));
+  return [...new Set(rels)].filter((rel) => UNIT_DOC.test(rel));
+}
+
 /** The whole run: the range, the two reference revisions, the changed unit docs. */
 export function inspectRange(root, rev) {
   const commit = resolveCommit(root, rev);
@@ -162,9 +247,11 @@ export function inspectRange(root, rev) {
   const changedPaths = gitOut(root, ["diff", "--name-only", `${commit}..HEAD`]).split("\n").map((line) => line.trim()).filter(Boolean);
   const baseText = gitOut(root, ["show", `${commit}:${DIMENSIONS_REL}`]);
   const headText = readTree(root, DIMENSIONS_REL);
-  const unitDocs = changedPaths
-    .filter((rel) => /^docs\/(features|fix)\/[^/]+\/SPEC\.md$/.test(rel))
-    .map((rel) => ({ path: rel, text: readTree(root, rel) }));
+  const unitDocs = [...new Set([...changedPaths.filter((rel) => UNIT_DOC.test(rel)), ...workingUnitDocs(root)])].map((rel) => ({
+    path: rel,
+    text: readTree(root, rel),
+    committedText: readCommit(root, rel),
+  }));
 
   const evaluated = evaluateEvolution({
     baseDimensions: dimensionsOf(baseText),
@@ -191,7 +278,13 @@ export function renderReport(result, rev) {
   );
   if (rev !== undefined) {
     lines.push(`head | ${result.headDimensions} dimensions · changed review surfaces ${result.surfaces.length}`);
-    lines.push(`evidence | ${result.evidence ?? "none"}`);
+    // The three states read differently on purpose: an operator told `none`
+    // writes the line, one told `uncommitted` commits it (issue #886).
+    lines.push(
+      result.evidenceState === "uncommitted"
+        ? `evidence | uncommitted · ${result.uncommittedEvidence}`
+        : `evidence | ${result.evidence ?? "none"}`,
+    );
   }
   // The scope restriction is stated in the report, not left to be inferred from
   // a zero count: the dimension vocabulary is this product's own invariant, so a
