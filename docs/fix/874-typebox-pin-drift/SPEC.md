@@ -158,12 +158,9 @@ this unit.
 ## Applicable tests
 
 No new test — the change is a manifest value and its lock, and every rule it
-must satisfy already has an owner-backed check. The derived set
-(`bun packages/agentic-workflow/bin/agentic-workflow.mjs test-impact --paths
-packages/agentic-workflow/package.json bun.lock` → verdict `targeted`, 10
-suites, E14 — E6's cited `scripts/test-impact.mjs` route was retired by #858
-before the cut and cannot run on this branch; the crate entry answers the same
-result) is:
+must satisfy already has an owner-backed check. The derived set (the
+`test-impact` hint over the two changed paths — its foreground run and the
+retired-route correction recorded at E14 → verdict `targeted`, 10 suites) is:
 
 - `scripts/pin-watch.test.mjs` — the drift evaluator that produced the finding
   (exact-pin drift, the local-sibling rule, partial pins; unchanged here).
@@ -327,6 +324,7 @@ this unit owns.
 - **E15** — 2026-12-08, `git diff --stat origin/main...HEAD` · exit 0 · `9 files changed` — the pin, `bun.lock`, the changeset, this unit's doc, this unit's external-verify receipt, the `## Fixes` row, `docs/generated/units.md` and this unit's two journal fragments; nothing else (O3; the path set is the judged outcome).
 - **E16** — 2026-12-08, `git log -1 --format=%B 96c3a2011 | rg -c 'Closes #874'` · exit 0 · `1`; the footer verbatim: `Closes #874` (O8).
 - **E17** — 2026-12-08, the correction batch RED→GREEN for B2/B4, foreground. RED: O6's validator claimed "the same pass/fail count" while the fresh pair answers base 1723 pass / 15 fail vs head 1729 pass / 9 fail, and the regression row claimed pin-watch "exit 0" while it exits 1. GREEN: O6's reworded validator re-run on both sides — a `git archive` copy of `077310410` in `mktemp -d` (scratch, removed) · 1723 pass / 15 fail, head · 1729 pass / 9 fail, same 1738-test total, **zero head-only failures** (the 6 base-only failures are the scratch's environment class); the regression rows now state the observed outcomes — `--pins --package packages/agentic-workflow` · exit 0, pin-watch · exit 1 with no `typebox` drift line (O6, O1, O2).
+- **E18** — 2026-12-08, the batch's own induced defect, found by `local-gate` and fixed in the same batch: re-pointing the Applicable tests citation to `bin/agentic-workflow.mjs` put the literal `n/a` (`bin/agentic`) inside that section body, which `unit-route`'s triage scan (`/n\/a/i` over `## Applicable tests`) reads as `tests: n/a` — `Steps` lost `tests`, `Skipped` gained `tests: tests n/a`, and `unit-lineage` answered `triage block currency failed — differing line(s): Steps: Skipped:` (the relay-path lines the rederivation also shows are outside the check's three compared lines and env-dependent, pre-existing). RED at `feb9efefc`; GREEN after the section named the hint and points at E14's runnable command: `unit-lineage --branch --stage plan` · exit 0 · `LINEAGE OK — lane-era (triage block re-derives) · obligations declared (8)`, the three compared lines byte-identical to the pasted block, section `n/a` count 0, `phase-lint` · `verdict PASS`, fingerprint `8da100ba…` unchanged. This line also supersedes E14's closing clause: the section no longer carries the crate-entry path (the path itself is what trips the scan).
 
 ## Next
 
