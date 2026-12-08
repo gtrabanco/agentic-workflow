@@ -61,3 +61,20 @@ Spot check: `bun packages/agentic-workflow/bin/agentic-workflow.mjs docs-generat
 Failed check, disclosed: `bun scripts/local-gate.mjs --skip-network` → exit 1 at `worktree-guard` — one STALE finding on `.worktrees/feat-823-fused-inline-review`, a worktree ANOTHER session created at 20:55:59 (mid-batch) on a branch with no commits ahead of origin/main, with live processes in it; not change-caused (the same command passed with 5 worktrees / 0 findings at 20:47, and it fails for every session in this repo). Everything the change touches is green on the batch tree: root-suite exit 0 (390s / 362s), crate-suite-bun and -node exit 0, schema-node-compat exit 0, `test:node` exit 0 with the ambient knob, version-parity PASS, skill-context PASS, drift gates 47/0, verify PASS, phase-lint/scaffold/roadmap/lineage PASS. Remedy outside this change's remit: that session (or the owner) advances or prunes its worktree, then the gate re-runs green.
 Verdict: NEEDS-DECISION (1 — the local-gate half of P4, blocked by a foreign live worktree; the batch's own blocker and its fixed advisories all re-verified)
 ```
+
+---
+
+## Triage notes — `triage-issue` over the finding list (2026-12-08)
+
+Owner instruction: triage the findings; ignore #1 and #2 if already
+fixed/reported, ignore every ceremony finding. Rows keep their ids (RECEIPTS.md
+§ Rules that do not bend, 3).
+
+| id | finding | verdict | checked / evidence |
+|---|---|---|---|
+| 1 | `worktree-guard` STALE on `.worktrees/feat-823-fused-inline-review` | **ignored — already fixed** | that session committed at 22:37 (`bec90aaef docs(823): cut the unit doc and freeze its planning ledgers`), so the branch is no longer merged into `origin/main`; `bun scripts/worktree-guard.mjs` → `0 finding(s) · verdict: PASS`. |
+| 2 | ambient-embedding red (roadmap #885) | **fix-now — re-confirmed, already reported** | reproduces at `c276e1a49`: `bun run --cwd packages/pi-agentic-workflow test:node` with the ambient vars → 4 `✖` (e2e `false !== true`, `NaN !== 36000`, two `withhold`); same suites under `bun test` green; `env -u …` → exit 0. Not fixed anywhere (`origin/main` = `a14c799e7`, no fix branch/PR) and not a canary matter — the defect is in this repo's fixtures, while `pi-agentic-workflow@canary` is `5.1.0-canary.20261207.1` (2026-12-07, predating the issue). Issue #885 already open (`bug`, fix-index row `pending`, `## Surfaces` declared) → no duplicate; dated comment posted. Criteria: project-declared — "bun scripts/local-gate.mjs green before every merge" (AGENTS.md § Verification · Where the gate runs). |
+| 3 | roadmap narrative cell `docs/ROADMAP.md:295` states the pre-fix gap in present tense | **wontfix — bounded by the table's convention** | 183 `done` rows keep the filed-issue narrative in their Notes cell (status carries currency); the catalogue's docs criterion — "Generated projection current (`runner docs-generate --check`)" (AGENTS.md § Docs site) — passes (`3 checked · 0 stale`); a fix row's Notes cell has no emitter, so a rewrite would be the hand edit §7 forbids; no existing issue reports it (`gh issue list --search` empty). Disposition already recorded in the unit doc's D5. |
+| 4 | retired `scripts/docs-generate.mjs` citations in other units' frozen ledgers | **ignored — ceremony** | owner instruction 2026-12-08. |
+| 5 | `doc.structure` suite-timeout flake under load | **ignored — ceremony** | owner instruction 2026-12-08. |
+| 6 | receipt state `NEEDS-DECISION (1)` | **ignored — ceremony** | owner instruction 2026-12-08; its single open item is finding 1, now fixed. |
