@@ -16,7 +16,7 @@
  *     this unit, and `--adversarial N` is isolated at every tier; the receipt
  *     carries that as its own field, so no reader infers it.
  *   - AC-S10 — the `verify` axis is the one the fused session leaves out
- *     (owner answer 2026-12-31), named in `isolated_axes` rather than assumed.
+ *     (owner answer 2026-12-08), named in `isolated_axes` rather than assumed.
  *   - AC-S9 — the mapping is machine config with exactly one reader; a
  *     present-but-malformed declaration fails closed, a missing one keeps
  *     today's topology instead of inventing a fused default.
@@ -138,7 +138,7 @@ test("declaration: catalog.json declares the review topology beside the fusion g
 
   assert.equal(topology.tiers.standard.mode, "fused-inline", "standard is the fused default");
   assert.equal(topology.tiers.standard.fused_session, true);
-  assert.deepEqual(topology.tiers.standard.isolated_axes, ["review-verify"], "the verify pass keeps its own session (owner answer 2026-12-31)");
+  assert.deepEqual(topology.tiers.standard.isolated_axes, ["review-verify"], "the verify pass keeps its own session (owner answer 2026-12-08)");
   assert.equal(topology.tiers.high.mode, "isolated", "high keeps today's isolated passes");
   assert.equal(topology.tiers.high.fused_session, false);
   assert.equal(topology.tiers.passive.mode, "none", "passive owes no review at all");
