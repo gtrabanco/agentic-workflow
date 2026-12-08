@@ -1,0 +1,12 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "859-cli-extension-registry",
+  "event": "review",
+  "before": "9f6654a72",
+  "after": "9190090fb",
+  "counts": {
+    "findings": 6,
+    "reviewMarks": 1
+  },
+  "rationale": "the merge gate's own review (R4, leg 13): one REVIEW-RAN mark and the six fix-now rows the review persisted (F7-F12) land in the unit doc's carrier in one commit. The rows are new `findings-table@1` entries, not a fold of an open row, so the findings counter moves with them."
+}
