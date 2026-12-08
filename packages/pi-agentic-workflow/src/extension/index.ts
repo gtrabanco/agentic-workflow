@@ -36,6 +36,7 @@ import { createTelemetryWiring, type TelemetryWiring } from "./telemetry-wiring.
 import { createAutoLogSessionWiring, type AutoLogSessionWiring } from "./auto-log-session-wiring.js";
 import { registerSessionTitles } from "./session-titles-wiring.js";
 import { createStateFlowLifecycle, type StateFlowBackend, type StateFlowLifecycle } from "../stateflow/lifecycle.js";
+import { createRelayDispatchWiring } from "./relay-dispatch-wiring.js";
 import { createHooksWiring } from "./hooks-wiring.js";
 import type { HooksContext } from "./hooks-wiring.js";
 import { createInvocationWatch } from "./log-session-command.js";
@@ -515,6 +516,10 @@ export default function extension(pi: ExtensionAPI): void {
   // by default, so the wiring itself is inert until init-workspace consent and
   // a declared `enabled` group both exist. The narrow context is built per
   // call: the dispatcher never holds a session-bound object.
+  // Issue #863 — the Relay dispatch seam: a leg never dispatches on the
+  // dispatcher's own model, so the pending leg's tier reference is filled into
+  // the call at the moment it is made (owner: `routing/relay-dispatch.ts`).
+  const relayDispatch = createRelayDispatchWiring({ agentDir });
   const hooksWiring = createHooksWiring({ agentDir });
   // Issue #514 — the git identity guard's persisted approvals: one file of its
   // own beside the config, never inside it (writing state must not rewrite
@@ -694,6 +699,26 @@ export default function extension(pi: ExtensionAPI): void {
   // itself filters to `bash`, so every tool call is checked — nesting it under
   // one tool name would make the block unreachable for the calls it exists for.
   pi.on("tool_call", async (event, ctx) => {
+    // Issue #863 — the Relay dispatch seam, before every other guard: pi fires
+    // `tool_call` before the tool runs and `event.input` is mutable here, which
+    // is the whole mechanism. The seam decides and the wiring resolves; pi
+    // re-validates nothing after this handler, so only the two fields the caller
+    // omitted are ever written, from the crate's one owner of the resolution.
+    if (event.toolName === "dispatch_relay") {
+      const input = event.input as unknown as Record<string, unknown>;
+      const decision = relayDispatch.onToolCall({
+        toolName: event.toolName,
+        input,
+        cwd: ctx.cwd,
+        projectTrusted: ctx.isProjectTrusted(),
+      });
+      if (decision.kind === "block") return { block: true, reason: decision.reason };
+      if (decision.kind === "fill") {
+        if (decision.patch.model !== undefined) input.model = decision.patch.model;
+        if (decision.patch.thinkingLevel !== undefined) input.thinkingLevel = decision.patch.thinkingLevel;
+      }
+      return undefined;
+    }
     let command = "command" in event.input && typeof event.input.command === "string" ? event.input.command : undefined;
     // Issue #696 — the symbolic runner citation is never a shell command. The
     // mapping usually reaches the session with the skill itself (the bundle
