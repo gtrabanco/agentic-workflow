@@ -1,0 +1,9 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "859-cli-extension-registry",
+  "event": "review",
+  "before": "e77ca4f1d",
+  "after": "c6fb9fd19",
+  "counts": { "findings": 0, "reviewMarks": 1 },
+  "rationale": "the relay's review attempt 3 (Log R3) is a review event that persists no row: it approves the settled F6 record — the justification and the human-owner approval rows in decisions.md, with path-guard --phase P7 answering 'pass — approved' and the same run over a copy without the approval line answering 'approval-required' — and carries its own R3 mark plus the evidence line E48. '## Findings' stays empty, so the only movement the scanner measures between the F6 settle and this commit is the one review mark"
+}
