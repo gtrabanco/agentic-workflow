@@ -72,6 +72,47 @@ spelling in **The invocation** (above) stays legal.
 this contract exists to remove, and `scripts/normative-drift.test.mjs` fails
 closed on a pin that drifts from the crate's own version.
 
+## The two-step resolution
+
+`runner` above is symbolic: no executable carries that name. Outside pi, a
+session or a person resolves the invocation once, then runs what the resolver
+answered.
+
+**1. Resolve.** Append `runner resolve` and then the subcommand and arguments the
+skill names — the answer carries them, so nothing is appended by hand:
+
+```text
+bunx @gtrabanco/agentic-workflow@<pin> runner resolve <subcommand> [args...]
+```
+
+**2. Run the answered `argv`.** The text form is the same fact on two lines — the
+candidate that answered, and the command to spawn:
+
+```text
+RUNNER RESOLVED — bunx
+argv: bunx @gtrabanco/agentic-workflow@<pin> <subcommand> [args...]
+```
+
+A script reads the same answer as one object — `runner resolve --json` with the
+same trailing subcommand and arguments — which prints `source`, `program`,
+`argv` and every candidate it tried.
+
+`source` names where the answer came from, in the resolver's own order:
+`AGENTIC_WORKFLOW_RUNNER` when it is set, the caller's already-installed crate (a
+pi session's dependency), then the closed set in **The invocation** — `bunx`,
+`npx --yes`, `pnpm dlx` — the first candidate at or above its floor. A canary or
+a local build is that override, never a floating tag on this line;
+**The local and canary override** owns that spelling. Resolve again when the pin,
+the shell or the override changes: the answer is deterministic for one
+environment at one pin, and a cached copy of it is a claim about a tree that may
+no longer be there.
+
+A tree where nothing resolves is answered, never guessed: exit `2` with
+`RUNNER REFUSAL —` naming every candidate it tried and why each was ineligible,
+so the repair — install a candidate, or set the override — is the message. A
+skill still cites the symbolic form and never this line: resolving is the
+reader's step, and the ban above is absolute for an instruction.
+
 ## What the pin buys: one download, then a cache hit
 
 The first run of a candidate downloads `@gtrabanco/agentic-workflow@<pin>`; every
