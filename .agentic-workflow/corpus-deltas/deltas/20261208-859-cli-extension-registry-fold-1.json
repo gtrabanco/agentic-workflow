@@ -1,9 +1,0 @@
-{
-  "contract": "corpus-delta@1",
-  "unit": "859-cli-extension-registry",
-  "event": "fold",
-  "before": "d4894aebb",
-  "after": "323b72788",
-  "counts": { "findings": -6, "reviewMarks": 0 },
-  "rationale": "the fold the owner ordered (ask `9b965a0e`, fold-all): F7-F13 leave the carrier for their `## Log` fold lines in `323b72788`, which is the six `findings-table@1` rows the review persisted at `9190090fb` closing at once. No review mark moves — the fold runs no review, and the six rows' class escalation (F13) is documented on the fold line rather than carried as a seventh row."
-}
