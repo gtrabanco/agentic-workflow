@@ -174,6 +174,17 @@ that proves it.
   pi-session mapping but not the two-step flow" (roadmap line 295) stops being
   true at this change; the roadmap row is settled through the deterministic
   writer, not by hand.
+- **The release intent.** `skills/` is the pi package's shipped content source,
+  so `scripts/version-parity-gate.mjs --content` refuses a skills-only change
+  without a declared release intent; `.changeset/861-runner-contract-two-step-resolution.md`
+  declares `@gtrabanco/pi-agentic-workflow: patch` (the release train owns the
+  stamp — no `package.json` bump, no companion row, feature 40).
+- **The pi projection.** The pi bundle never carries a launcher: the new section
+  spells one, so `packages/pi-agentic-workflow/projection-manifest.json` gains a
+  second `pointerize` rule (`two-step-resolution-not-shipped`) whose
+  `contentHash` binds the bytes it removes, computed in apply order. In a pi
+  session `runner` *is* the tool, so the pointer — not the route — is the
+  correct bundle text.
 - **Not touched.** Every skill that cites the symbolic form keeps citing it plus
   `RUNNER.md` (its pointer is the section this unit adds); no skill gains a
   launcher spelling, and no command named by a skill is added or removed.
@@ -248,15 +259,29 @@ unit doc exists at all.
 
 ## Applicable tests
 
-- `bun test scripts/runner-launcher-drift.test.mjs` — the contract still declares
-  the symbolic form the pin reads, and no launcher drifted into the new prose.
-- `bun test scripts/normative-drift.test.mjs` — the exact-pin literal and the
-  normative-surface tables still resolve.
-- `bun test scripts/invocation-drift.test.mjs` — the tool-choice box and the
-  fallback rule still hold.
+No suite is written for this unit (triage answers `tests: n/a`): every
+requirement is a documentation obligation, judged by the gates that already read
+the contract. The impact probe still answers `targeted`, because the budgets
+manifest is machine-read configuration, so its own set runs:
+
+- `bun test scripts/check-skill-context.test.mjs` — the budget checker reads the
+  re-based reference ceiling.
+- `bun test scripts/guide-split.test.mjs` — the guide/reference split still holds.
+- `bun test scripts/promise-coherence.test.mjs` — the manifest's declared cells
+  stay coherent with what the tree measures.
+- `bun test scripts/shared-doc-merge.test.mjs` — the shared-document driver
+  covers the touched classes.
+- `bun test packages/pi-agentic-workflow/test/skill-parity.test.mjs` — the staged
+  skill bundle is the declared projection of `skills/` (rebuilt by
+  `bun run bundle:skills`, which the package's own `test` script runs first).
+- `bun test scripts/runner-launcher-drift.test.mjs`, `bun test scripts/normative-drift.test.mjs`,
+  `bun test scripts/invocation-drift.test.mjs` — the three drift gates over the
+  prose that changed.
 - `bun packages/agentic-workflow/bin/agentic-workflow.mjs skill-context --skill runner-contract`
   — the reference sits inside its declared ceiling.
-- `runner test-impact --base <rev>` — the verdict for a prose-only change.
+- `runner test-impact --base a14c799e7` — the verdict for this change: `targeted`
+  (1 executable path, 6 suites), not `empty`, because the manifest is
+  configuration the checker executes over.
 
 ## Known pre-existing issues
 
@@ -326,14 +351,14 @@ in the foreground with the evidence recorded where `required-evidence` says.
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| O1 | S2, S4 | A reader outside pi can turn the symbolic form into a concrete command: one section states the route from `runner <subcommand>` to the command to execute | P2 | P2 | execute-phase | `rg -c '^## The two-step resolution' skills/runner-contract/references/RUNNER.md` matches 1 | the section read back in full at the head; `## Log` E3 | planned |
-| O2 | S3, S6.4 | Both steps appear as steps with their own example, and the second example is the answer's own `argv:` line — the resolve call carries the subcommand and its arguments | P2 | P2 | execute-phase | `rg -c '^argv: ' skills/runner-contract/references/RUNNER.md` matches 1 and `rg -c '^## The two-step resolution' skills/runner-contract/references/RUNNER.md` matches 1 | `## Log` E3 (the section) and E4 (the real answer it quotes) | planned |
-| O3 | S6.2, S6.3 | The skill documentation references the resolution step and names `runner resolve` without restating the launcher or the pin | P2 | P2 | execute-phase | `rg -c 'two-step resolution' skills/runner-contract/SKILL.md` matches 1 and `rg -c 'bunx' skills/runner-contract/SKILL.md` matches 0 | the two counts recorded in `## Log` E3 | planned |
-| O4 | S5, S6 | Invariant: no launcher drift enters the shipped prose — the new fenced examples are the scoped, pinned forms, and the contract still declares the symbolic head the pin reads | P2 | P2 | execute-phase | `bun test scripts/runner-launcher-drift.test.mjs` exits 0 | the suite's pass count at the head; `## Log` G2 | planned |
-| O5 | S5, S6 | Invariant: the pin stays exact and single-sourced — the route teaches `<pin>`, never `@canary` or `@latest`, and the drift gate still recomputes the literal | P2 | P2 | execute-phase | `bun test scripts/normative-drift.test.mjs` exits 0 and `rg -c 'agentic-workflow@canary' skills/runner-contract/references/RUNNER.md` matches 0 | the suite verdict plus the zero-count readback; `## Log` G3 | planned |
-| O6 | S3, S4 | Required failure state: the section states the resolver's typed refusal — `RUNNER REFUSAL —` at exit 2 naming every candidate it tried — so a reader whose tree resolves nothing has the repair, not a silent skip | P2 | P2 | execute-phase | `rg -c 'RUNNER REFUSAL —' skills/runner-contract/references/RUNNER.md` matches 2 (the section and the `## Subcommands` row) | `## Log` E3 readback of the section | planned |
-| O7 | S5, S6 | The reference stays inside a declared budget: the ceiling is re-based by the manifest's arithmetic with its cause recorded, never silently exceeded | P3 | P3 | execute-phase | `bun packages/agentic-workflow/bin/agentic-workflow.mjs skill-context --skill runner-contract` exits 0 | the command's per-file measurement line; `## Log` G4 | planned |
-| O8 | S1, S6 | The unit's state is settled through the writers: the roadmap row names this unit and the generated projection matches the tree | P4 | P4 | execute-phase | `bun scripts/docs-generate.mjs --check` exits 0 | the check's verdict; `## Log` G5 | planned |
+| O1 | S2, S4 | A reader outside pi can turn the symbolic form into a concrete command: one section states the route from `runner <subcommand>` to the command to execute | P2 | P2 | execute-phase | `rg -c '^## The two-step resolution' skills/runner-contract/references/RUNNER.md` matches 1 | the section read back in full at the head; `## Log` E3 | verified |
+| O2 | S3, S6.4 | Both steps appear as steps with their own example, and the second example is the answer's own `argv:` line — the resolve call carries the subcommand and its arguments | P2 | P2 | execute-phase | `rg -c '^argv: ' skills/runner-contract/references/RUNNER.md` matches 1 and `rg -c '^## The two-step resolution' skills/runner-contract/references/RUNNER.md` matches 1 | `## Log` E3 (the section) and E4 (the real answer it quotes) | verified |
+| O3 | S6.2, S6.3 | The skill documentation references the resolution step and names `runner resolve` without restating the launcher or the pin | P2 | P2 | execute-phase | `rg -c 'two-step resolution' skills/runner-contract/SKILL.md` matches 1 and `rg -c 'bunx' skills/runner-contract/SKILL.md` matches 0 | the two counts recorded in `## Log` E3 | verified |
+| O4 | S5, S6 | Invariant: no launcher drift enters the shipped prose — the new fenced examples are the scoped, pinned forms, and the contract still declares the symbolic head the pin reads | P2 | P2 | execute-phase | `bun test scripts/runner-launcher-drift.test.mjs` exits 0 | the suite's pass count at the head; `## Log` G1 | verified |
+| O5 | S5, S6 | Invariant: the pin stays exact and single-sourced — the route teaches `<pin>`, never `@canary` or `@latest`, and the drift gate still recomputes the literal | P2 | P2 | execute-phase | `bun test scripts/normative-drift.test.mjs` exits 0 and `rg -c 'agentic-workflow@canary' skills/runner-contract/references/RUNNER.md` matches 0 | the suite verdict plus the zero-count readback; `## Log` G2, E3 | verified |
+| O6 | S3, S4 | Required failure state: the section states the resolver's typed refusal — `RUNNER REFUSAL —` at exit 2 naming every candidate it tried — so a reader whose tree resolves nothing has the repair, not a silent skip | P2 | P2 | execute-phase | `rg -c 'RUNNER REFUSAL —' skills/runner-contract/references/RUNNER.md` matches 2 (the section and the `## Subcommands` row) | `## Log` E3 readback of the section | verified |
+| O7 | S5, S6 | The reference stays inside a declared budget: the ceiling is re-based by the manifest's arithmetic with its cause recorded, never silently exceeded | P3 | P3 | execute-phase | `bun packages/agentic-workflow/bin/agentic-workflow.mjs skill-context --skill runner-contract` exits 0 | the command's per-file measurement line; `## Log` G4 | verified |
+| O8 | S1, S6 | The unit's state is settled through the writers: the roadmap row names this unit and the generated projection matches the tree | P4 | P4 | execute-phase | `bun scripts/docs-generate.mjs --check` exits 0 | the check's verdict; `## Log` G5 | verified |
 
 ## Triaged steps
 
@@ -401,12 +426,116 @@ owner's external verification.
 - **E2** — 2026-12-08, the documentation gates at the base head:
   `bun test scripts/runner-launcher-drift.test.mjs` · exit 0 · 10 pass, 0 fail;
   `bun test scripts/normative-drift.test.mjs` · exit 0 · 24 pass, 0 fail.
+- **P1** — 2026-12-08, the unit doc cut with its ledgers, the AC set and the
+  triage block re-derived (`unit-route --triage` answers `tests: n/a`) · 46ed335ed.
+- **P2** — 2026-12-08, the contract section, the skill-page pointer and the
+  reference-ceiling re-base (5379 → 5899 with its recorded source) · 3fa33338c.
+- **E3** — 2026-12-08, the section present and ordered: `rg -c` → heading 1,
+  `^argv: ` 1, `runner resolve` 5, `RUNNER REFUSAL —` 2; SKILL.md →
+  `two-step resolution` 1 and `bunx` 0; heading order `## The invocation` 9,
+  `## What a skill cites` 45, `## The two-step resolution` 75,
+  `## What the pin buys: one download, then a cache hit` 116 (the section reads
+  between the symbolic form and the pin economics, as AC-S2 states).
+- **E4** — 2026-12-08, the answer the section quotes, reproduced at this head:
+  `bun packages/agentic-workflow/bin/agentic-workflow.mjs runner resolve unit-route 861`
+  · exit 0 · `RUNNER RESOLVED — bunx` / `argv: bunx @gtrabanco/agentic-workflow@5.0.1 unit-route 861`;
+  the `--json` form prints `{"source":"bunx","program":"bunx","argv":[…],"attempts":[…]} `.
+  The section's example line is the same fact with `<pin>`/`<subcommand>` bound.
+- **E5** — 2026-12-08, the impact set the change carries (`test-impact --base a14c799e7`
+  → `targeted`, 1 executable path, 6 suites) run one by one:
+  `check-skill-context` 1 pass 0 fail · `guide-split` 17/0 · `promise-coherence`
+  44/0 · `shared-doc-merge` 18/0 · pi `skill-parity` 8/0 · and the
+  `fixtures/tool-choice-corpus.json` row, a fixture the run reads. Disclosed: the
+  first `skill-parity` run answered 7 pass 1 fail because the staged bundle under
+  `packages/pi-agentic-workflow/skills/` was the pre-edit projection — build output,
+  gitignored — and `bun run bundle:skills` rebuilt it; no source change was needed
+  and the suite is green at the rebuilt tree.
+- **G1** — 2026-12-08, HEAD `3fa33338c`, `bun test scripts/runner-launcher-drift.test.mjs`
+  · exit 0 · 10 pass, 0 fail.
+- **G2** — 2026-12-08, HEAD `3fa33338c`, `bun test scripts/normative-drift.test.mjs`
+  · exit 0 · 24 pass, 0 fail.
+- **G3** — 2026-12-08, HEAD `3fa33338c`, `bun test scripts/invocation-drift.test.mjs`
+  · exit 0 · 13 pass, 0 fail.
+- **G4** — 2026-12-08, HEAD `3fa33338c`,
+  `bun packages/agentic-workflow/bin/agentic-workflow.mjs skill-context --skill runner-contract`
+  · exit 0 · PASS, runner-contract 736 est / 67 lines / 1 reference, inside the
+  re-based 5899 ceiling; the same command over the tree answers PASS 35 skills and
+  `--documents` PASS 8 budgeted documents.
+- **G5** — 2026-12-08, HEAD `3fa33338c`, the readers over this unit:
+  `docs-generate --check` · exit 0 · PASS (3 files, 0 stale);
+  `roadmap check docs/fix/861-runner-contract-two-step-resolution/SPEC.md` · exit 0
+  · 0 violations; `phase-lint` on the doc · exit 0 · PASS (6/6 per phase);
+  `scaffold-contract check` · exit 0 · SCAFFOLD OK; `unit-lineage --unit
+  861-runner-contract-two-step-resolution --stage plan` · exit 0 · obligations
+  declared (8); `--stage close` · exit 0 · obligations closed (8).
+- **E6** — 2026-12-08, the first whole-gate run refused the change, and the
+  refusal is the gate working: `bun scripts/local-gate.mjs --skip-network` ·
+  exit 1 · `FAILED at version-parity-content (root-suite job — Pi package
+  version-parity gate)`, and the step's own detail
+  (`bun scripts/version-parity-gate.mjs --content`) reads
+  `GATE REJECTION — shipped-content-version`: 2 changed files under `skills/`
+  (the pi package's shipped content source) with its version unchanged at
+  5.0.1. The repair is the route the refusal names: a changeset declaring the
+  package, applied below; no `package.json` edit and no companion row belong to
+  this PR (feature 40).
+- **P3** — 2026-12-08, the release intent and the settled indexes:
+  `.changeset/861-runner-contract-two-step-resolution.md` declares
+  `@gtrabanco/pi-agentic-workflow: patch`; the roadmap row moved `pending →
+  in-progress` through `roadmap fixrow` (one-cell splice) and
+  `docs/generated/units.md` through `docs-generate`; the session entry landed as
+  a journal fragment through `journal write`.
+- **G6** — 2026-12-08, `bun scripts/version-parity-gate.mjs --content` · exit 0 ·
+  VERDICT: PASS, the pi package answered `changeset-intent` naming the file
+  (.changeset/861-runner-contract-two-step-resolution.md), every other package
+  `no-triggered-change`.
+- **E7** — 2026-12-08, the second whole-gate run refused the change — again the
+  gate working, this time on the projection contract:
+  `bun scripts/local-gate.mjs --skip-network` · exit 1 ·
+  `FAILED at pi-node-compat`, and the step's detail
+  (`bun --test test/runner-prose.test.mjs` in the pi package) reads
+  `the packaged skills carry no runner invocation` with the offending file
+  listed as `skills/runner-contract/references/RUNNER.md` — the projection
+  pointerizes only `## The invocation`, so the new section's fenced examples
+  reached the staged bundle, which may never carry a launcher.
+- **P4** — 2026-12-08, the pi projection half: `projection-manifest.json` gains
+  the `two-step-resolution-not-shipped` rule, its `contentHash` computed in
+  apply order with `reboundContentHashes` (the module the bundle's own
+  hash-mismatch refusal uses — no hand-computed digest), and the bundle rebuilt
+  with `bun run bundle:skills`. In the staged tree the section reads the one
+  pointer line, as a pi session needs: there `runner` is the tool.
+- **G7** — 2026-12-08, `bun run test` in `packages/pi-agentic-workflow` · exit 0 ·
+  1,280 pass, 0 fail across 104 files, plus `RUNNER_SUBCOMMANDS — pass: 80
+  names`; the two suites that read the projection
+  (`runner-prose.test.mjs`, `projection.test.mjs`) are 27 pass, 0 fail over the
+  rebuilt bundle.
+- **G8** — 2026-12-08, `bun scripts/local-gate.mjs --skip-network` (default
+  pool) and again with `--jobs 2` · exit 1 both times · ONE suite red:
+  `packages/agentic-workflow/test/doc.structure.test.mjs (360.2s) — SUITE
+  TIMEOUT`, at its own declared `suiteTimeoutMs: 360000`, with the
+  `owner parity (S11)` case measuring 286.3s inside the package's six-worker
+  pool. Everything else in both runs is green, the root suite included
+  (`root-suite: exit 0 in 623s`). The failure is the documented box-load flake,
+  not this change's: the same suite standalone is 19 pass / 0 fail in 183.9s
+  (`bun test packages/agentic-workflow/test/doc.structure.test.mjs --timeout 30000`),
+  the identical crate-suite invocation at two workers is exit 0, and the walk's
+  input grew by 3 tracked documents (1,820 → 1,823; 2,996 → 2,999 files) while
+  its cost tripled — the allowlist's own row records this exact pattern
+  ("the bound rides the box") and the box ran at load ~10-13 on 6 CPUs.
+- **G9** — 2026-12-08, `bun scripts/run-root-suite.mjs --dir
+  packages/agentic-workflow/test --cwd packages/agentic-workflow --test-timeout
+  30 --jobs 2` · exit 0 · every crate suite green, `doc.structure` included —
+  the same per-file invocation the gate's `crate-suite-bun` step runs, bounded
+  to two workers so a loaded box cannot starve one suite past its declared
+  wall.
 
 ## Next
 
-P2: write `## The two-step resolution` in the contract and the one-line pointer
-in the skill page; then P3 re-bases the budget and P4 runs the declared
-verification and the writers.
+The owner's external verdict on this hand-off. No merge, no forge write and no
+PR are made by this local flow: the branch `docs/861-runner-resolution-flow`
+carries the change and the roadmap row reads `in-progress` until the owner
+verifies it. The one red check is `doc.structure` inside the gate's crate-suite
+step (G8) — a documented load flake on this box, green standalone and at two
+workers (G9) — and the owner decides whether it blocks the hand-off.
 
 ## References
 
