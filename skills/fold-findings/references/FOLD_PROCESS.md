@@ -28,7 +28,10 @@
 5. **Path-protection checkpoint.** Before a single row is flipped or committed,
    run the Tier 1 gate over the batch: the group's working tree plus the batch's
    committed range. It is the fold's own step — nothing else in the fold's list
-   reads the protected matrix — and it has exactly one phase meaning:
+   reads the protected matrix — and it has exactly one phase meaning. The
+   executable spelling is the preflight's (`bun packages/agentic-workflow/bin/path-guard.mjs`,
+   owner: [`PREFLIGHT.md`](../../execute-phase/references/PREFLIGHT.md)); the
+   grammar it takes is this block:
 
    ```text
    fold-path-checkpoint@1
