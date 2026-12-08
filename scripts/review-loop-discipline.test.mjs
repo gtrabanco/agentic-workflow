@@ -326,6 +326,30 @@ assert.match(foldProcess, /PATH-GUARD fail`[\s\S]{0,600}?approval` row/, "the fr
   assert.equal(emitted[2], "PATH-PROTECTION-ROUTE");
 }
 
+// 10f-quart/#880 EXTERNAL VERIFY (2026-12-08) A4/A5. The correction batch keeps
+// two qualifiers the checkpoint rewrite had dropped: the all-repair-in-place
+// cell still requires a fully-foldable queue beside the checkpoint's verdict
+// (base's own condition), and the fold's record instruction names the block
+// path-guard actually reads — parseRecords takes the FIRST
+// `path-protection-records@1` block in decisions.md, so rows written into a
+// second block never answer the checkpoint and the batch would loop on
+// approval-required.
+assert.match(
+  foldProcess,
+  /\| all taken rows foldable, none replan-class, and the checkpoint answered `pass` or `fail — malformed-declaration` \(degraded\) \|/,
+  "the all-repair-in-place cell keeps the foldable qualifier beside the checkpoint verdict",
+);
+assert.match(
+  foldProcess,
+  /appended to the unit's \*\*existing\*\* `path-protection-records@1` block/,
+  "the fold appends to the block the guard reads",
+);
+assert.match(
+  foldProcess,
+  /creating that block \(header row\s+included\) only when the unit has none/,
+  "a unit with no records block gets the first one",
+);
+
 // 10g/#293 A4. triage-issue can conclude a product-owned finding: the verdict
 // vocabulary carries `product-repair` and routes it through the router's
 // `route: product` line, never into the fold cycle.
