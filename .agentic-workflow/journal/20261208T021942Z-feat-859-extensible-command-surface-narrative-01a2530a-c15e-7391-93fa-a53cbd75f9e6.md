@@ -1,0 +1,6 @@
+## 2026-12-08T02:19:42Z — feat/859-extensible-command-surface — narrative
+- **Commits:** 62 (`83929ea7…9c39b00b`)
+- **Files:** 108 files
+- **Summary:** Relay 859-cli-extension-registry legs 10\u201311: review closed with approved verdict; delivery completed.
+- **Decisions:** Leg 10: Review attempt 3 (R3) approves the settled F6 record\u2014the owner's post-freeze approval for the fold's edit of the protected suite. path-guard 'pass approved' verified; counterfactual proved the approval row load-bearing. The justification's claims re-derived from diffs (additive only, no assertion relaxed) and E43's red reproduced independently.  found five pre-existing violations on the unit doc\u2014four receipt marks missing the literal HEAD <40-hex> token and 's quoted  path absent from the tree\u2014invisible because  is not a gate step; recorded as known-issue owned by delivery. Leg 11: The owner answered ask 01a2530a with 'make it so' (delivery green-light). Merged origin/main into the branch (zero conflicts). Full  verdict  22/0/0.  breach D15 (203 lines / 12 files) carried through.  PASS (0 violations) on integrated head. All relay legs complete, obligations 10/10, code head 2a2a452e8.
+- **Next:** The owner should create a PR from feat/859-extensible-command-surface against origin/main, merge it, and confirm delivery gate is fully signed off.
