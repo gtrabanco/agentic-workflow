@@ -57,7 +57,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-import { SKILL_SCREEN_CHECKS, discoverSkillFiles, screenSkillTree } from "../packages/agentic-workflow/src/skills/screen.mjs";
+import { SKILL_SCREEN_CHECKS, byPathThenLine, discoverSkillFiles, screenSkillTree } from "../packages/agentic-workflow/src/skills/screen.mjs";
 
 const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -119,7 +119,7 @@ function main(argv) {
   }
 
   console.log(`skill-lint — ${files.length} file(s) · ${SKILL_SCREEN_CHECKS.length} check(s) · root ${scope}`);
-  const sorted = [...findings, ...warnings].sort((a, b) => (a.file + a.line).localeCompare(b.file + b.line, undefined, { numeric: true }));
+  const sorted = [...findings, ...warnings].sort(byPathThenLine);
   for (const finding of sorted) console.log(`${finding.report ? "REPORT" : "FINDING"} ${finding.id} ${finding.name} ${finding.file}:${finding.line} — ${finding.detail}`);
   if (warnings.length > 0) console.log(`warnings: ${warnings.length} (report-only — they never fail the verdict)`);
   console.log(`skill-lint: ${findings.length} finding(s) in ${tally.files} file(s)`);
