@@ -14,13 +14,13 @@
 // installed package's extension at startup).
 
 import type { EffectiveConfig, RecommendedProfile } from "./types.js";
-import type { ProviderConfig } from "@gtrabanco/agentic-workflow/src/doc/config.mjs";
-import { validateProviderConfig } from "@gtrabanco/agentic-workflow/src/doc/config.mjs";
+import type { ProviderConfig } from "@gtrabanco/agentic-workflow/doc/config";
+import { validateProviderConfig } from "@gtrabanco/agentic-workflow/doc/config";
 
 /** The provider's `provider` block shape — re-exported so a companion package
  *  can type its own embed profile against the crate's schema without depending
  *  on the crate itself (issue #541). */
-export type { ProviderConfig } from "@gtrabanco/agentic-workflow/src/doc/config.mjs";
+export type { ProviderConfig } from "@gtrabanco/agentic-workflow/doc/config";
 
 /** What a preset's resolver receives: the merged, validated config, plus —
  *  amendment 2 — the named profile the chain asked for. `profile` is present

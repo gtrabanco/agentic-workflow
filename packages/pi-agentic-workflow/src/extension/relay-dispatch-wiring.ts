@@ -24,8 +24,7 @@ import { createRequire } from "node:module";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 
 // The crate's own owners, imported rather than restated (`IR1`/`IR11`).
-import { batonOf } from "@gtrabanco/agentic-workflow/src/relay/Packet.mjs";
-import { RELAY_PACKET_ROOT, pendingLegReference, refusalOf } from "@gtrabanco/agentic-workflow/src/relay/dispatch.mjs";
+import { batonOf, RELAY_PACKET_ROOT, pendingLegReference, refusalOf } from "@gtrabanco/agentic-workflow/relay/dispatch";
 
 import { configFilePaths } from "../config/load.js";
 import { decideRelayDispatch } from "../routing/relay-dispatch.js";
@@ -93,7 +92,7 @@ export function createRelayDispatchWiring(deps: RelayDispatchWiringDeps): RelayD
   const manifestPath = (): string | null => {
     if (catalogPath === undefined) {
       try {
-        catalogPath = require.resolve(`${CRATE}/src/runner/catalog.json`);
+        catalogPath = require.resolve(`${CRATE}/runner/catalog.json`);
       } catch {
         catalogPath = null;
       }
@@ -125,7 +124,7 @@ export function createRelayDispatchWiring(deps: RelayDispatchWiringDeps): RelayD
     if (status === null) return { kind: "not-applicable", reason: "no-baton" };
     const catalogText = catalogOf();
     if (catalogText === null) {
-      return { kind: "refused", reason: refusal(`the crate's catalog is unreachable (${CRATE}/src/runner/catalog.json)`, lane) };
+      return { kind: "refused", reason: refusal(`the crate's catalog is unreachable (${CRATE}/runner/catalog.json)`, lane) };
     }
     const paths = configFilePaths(deps.agentDir, workspace);
     const globalText = readFile(paths.global);

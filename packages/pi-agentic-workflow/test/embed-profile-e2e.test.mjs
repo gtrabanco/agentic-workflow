@@ -16,7 +16,7 @@ import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { createServer } from "node:http";
 
-import { runDocOp } from "@gtrabanco/agentic-workflow/src/doc/retrieval.mjs";
+import { runDocOp } from "@gtrabanco/agentic-workflow/doc/retrieval";
 import { applyEmbedProfile, planEmbedProfile } from "../dist/config/embed-profile.js";
 import { sandboxGitEnv } from "./git-sandbox.mjs";
 

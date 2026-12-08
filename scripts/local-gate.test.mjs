@@ -657,7 +657,7 @@ test("peerFloor refuses a spec with no lower bound instead of testing the wrong 
 // The guard copies `src/` into a scratch project and installs what `src/
 // imports`. Forgetting the package's own dependencies type-checks against a
 // project where their specifiers resolve to nothing (issue #429 advisory):
-// every `@gtrabanco/agentic-workflow/src/…` import became TS2307.
+// every mapped `@gtrabanco/agentic-workflow/…` import became TS2307.
 test("the guard installs the package's own workspace dependencies, linked from the folder", () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, "packages/pi-agentic-workflow/package.json"), "utf8"));
   const dirs = workspacePackageDirs(ROOT);

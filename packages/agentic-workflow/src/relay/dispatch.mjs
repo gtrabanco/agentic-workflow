@@ -30,6 +30,15 @@
 import { PassesError, resolveTierReference } from "../passes/resolve.mjs";
 
 /**
+ * The baton reader is published from here rather than mapped as its own
+ * subpath: a host resolving the pending leg reads the baton first and composes
+ * the reference second, so one mapped relay surface carries both halves of the
+ * seam's read side instead of two specifiers a consumer has to pair by hand.
+ * The grammar stays `relay/Packet.mjs`'s — this is a re-export, never a copy.
+ */
+export { batonOf } from "./Packet.mjs";
+
+/**
  * The product-owned Relay packet root, relative to the workspace. A packet
  * describes a unit, so it lives where the unit lives and outlives any one host's
  * view of it (issue #799 S7). The router re-exports it as `RELAY_ROOT` and the

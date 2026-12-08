@@ -40,7 +40,7 @@ import {
 } from "../dist/log-session-invocation.js";
 
 import { sandboxGitEnv } from "./git-sandbox.mjs";
-import { JOURNAL_DIR, parseFragmentName } from "@gtrabanco/agentic-workflow/src/journal/fragment.mjs";
+import { JOURNAL_DIR, parseFragmentName } from "@gtrabanco/agentic-workflow/journal/fragment";
 
 const PKG_DIR = path.resolve(fileURLToPath(new URL(".", import.meta.url)), "..");
 const CLI = path.resolve(PKG_DIR, "..", "agentic-workflow", "bin", "agentic-workflow.mjs");

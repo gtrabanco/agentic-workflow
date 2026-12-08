@@ -21,10 +21,34 @@ The crate is the lane's **runner**: every deterministic file service, sensor and
 guard the workflow needs ships as a subcommand here, so a skill or a target
 project invokes one pinned CLI instead of a tree of loose scripts.
 
+It is also a **library**: `exports` (below) is the declared public API, so a
+companion package imports one pinned surface instead of reaching into `src/`.
+
+## Library surface — the mapped public API (issue #859)
+
+`package.json`'s `exports` map is the **one owner** of the public surface: a
+consumer imports a mapped subpath at the pin
+(`@gtrabanco/agentic-workflow/config/api`), never a path into `src/`, and a
+specifier the map does not declare does not resolve — a wrong import fails at
+load time instead of reading whatever bytes a checkout happens to carry.
+`test/runner.exports.test.mjs` pins the map: the key set is a closed
+enumeration, every mapped file exists, every typed pair names a `.d.mts`
+twin beside its module, and no consumer imports the crate through `src/`.
+
+Two readings, one shape. TypeScript resolves the `types` condition to the real
+declaration twin; plain JS reads the JSDoc beside each owning module. Adding a
+surface is a suite edit, visible in review, never a silent widening.
+
+The bare package (`@gtrabanco/agentic-workflow`) is the register-and-run story
+a library consumer needs in one import: the extension contract
+(`EXTENSION_CONTRACT_VERSION`, `validateExtensionDescriptor`), the dispatch
+seam (`registerRunnerCommand`, `resolveRunnerRegistry`, `runRunnerCommand`) and
+the consent-gated loader (`loadExtensions`, `registerProjectExtensions`).
+
 ## Commands
 
 ```text
-usage: bunx @gtrabanco/agentic-workflow@<pin> <unit-doc|roadmap|changelog|budgets|manifest|config|doc|section|relay|memory|log|journal|resolve-passes|runner|verify|charter|materialize|resources|provision|doctor|setup|unit-route|flow|phase-lint|diff-guard|workflow-status|pre-execution-snapshot|needs-input|substrate|ledger-provenance|quality-metrics|forge-read|ceremony|skills|setup-env|test-route|prose-gate-inventory|retention-debt|test-obligation-tags|decision-promotion|dimension-regression|journal-corpus|coverage-gap|repository-state|residual-classify|restatement-sweep|batch-scheduler|delivery-conditions|promise-coherence|skill-context|dependency-advisory-pass|unit-lineage|audit-pr-gate|adversarial-verdict|gate-receipt|review-receipt|repair-receipt|scope-manifest|review-state|differential-baseline|correction-budget|findings-corpus|session-close|test-impact|shared-merge|docs-generated-merge|docs-generate|roadmap-settle|relevant-files|machine-region-retirement|help|scaffold-contract|elicitation|guard-command|turn-contract|git-identity-check|fullauto-merge|telemetry|workflow-doctor|single-repo-leaks> [--debug|--profile] ...
+usage: bunx @gtrabanco/agentic-workflow@<pin> <adversarial-verdict|audit-pr-gate|batch-scheduler|budgets|ceremony|changelog|charter|config|correction-budget|coverage-gap|decision-promotion|delivery-conditions|dependency-advisory-pass|diff-guard|differential-baseline|dimension-regression|doc|docs-generate|docs-generated-merge|doctor|elicitation|findings-corpus|flow|forge-read|fullauto-merge|gate-receipt|git-identity-check|guard-command|help|journal|journal-corpus|ledger-provenance|log|machine-region-retirement|manifest|materialize|memory|needs-input|phase-lint|pre-execution-snapshot|promise-coherence|prose-gate-inventory|provision|quality-metrics|relay|relevant-files|repair-receipt|repository-state|residual-classify|resolve-passes|resources|restatement-sweep|retention-debt|review-receipt|review-state|roadmap|roadmap-settle|runner|scaffold-contract|scope-manifest|section|session-close|setup|setup-env|shared-merge|single-repo-leaks|skill-context|skills|substrate|telemetry|test-impact|test-obligation-tags|test-route|turn-contract|unit-doc|unit-lineage|unit-route|verify|workflow-doctor|workflow-status> [--debug|--profile] ...
 ```
 
 `<pin>` is the exact version `skills/runner-contract/references/RUNNER.md`
@@ -1239,3 +1263,158 @@ row.moved-paths | <comma-separated repo paths> \| — | every cited path that mo
 unresolvable-phases | P<n>, P<n> \| — | every recorded phase whose sha tokens git could not resolve, so a `fresh` row is never read as fully compared
 summary | <n> rows · <s> stale · <f> fresh · <c> no-citation · <u> unverified | the counts, derived from the rows rather than tabulated twice
 ```
+
+## Extension contract — project-declared subcommands (issue #859)
+
+The runner's command surface is extensible without touching this crate. A
+project declares an extension, consents to it, and the extension registers
+subcommands through the same dispatch seam the shipped table resolves through.
+
+### Where an extension lives
+
+One directory per extension under `.agentic-workflow/extensions/<name>/`,
+carrying one descriptor and one ES module:
+
+```text
+.agentic-workflow/extensions/demo/
+├── extension.json      the descriptor
+└── demo-report.mjs     the module (default: <command>.mjs)
+```
+
+The **directory name is the identity**: a descriptor that names another one is
+`degraded`, never silently renamed. The walk is name-ordered, so two runs over
+one tree register the same commands in the same order.
+
+### The descriptor
+
+```json
+{
+  "name": "demo",
+  "contractVersion": 1,
+  "command": "demo-report",
+  "summary": "the demo extension answers",
+  "family": "tooling"
+}
+```
+
+`contractVersion` is required and closed: an absent, unknown or too-new value is
+a typed refusal naming the version this install loads (`EXTENSION_CONTRACT_VERSION`,
+`src/extensions/contract.mjs`). `module` names
+the file inside the extension's own directory and may not escape it. `summary`
+and `family` are author metadata: the `help` row a command publishes is the
+`help` block on its own registration (next section) — the descriptor never
+overrides it — and `summary` is what the session record reports when
+`register()` returns no `summary` of its own. `writes` is refused: an extension
+registers commands, never shipped bytes. The descriptor is identity, consent
+metadata and that author metadata; what a command *answers* is declared beside
+the command (next section), never in a file the module could contradict.
+
+### The module
+
+```js
+export function register({ registerRunnerCommand }) {
+  registerRunnerCommand({
+    source: "demo",
+    name: "demo-report",
+    command: (args) => { /* print the receipt, return the exit code */ return 0; },
+    help: { summary: "the demo extension answers", family: "tooling" },
+  });
+}
+```
+
+`register` is the whole surface, and a module that exports none is refused by
+name. A registration the seam refuses — a shipped-name collision, a malformed
+row — lands on the **extension**, not on the process: the shipped command keeps
+its handler and the rest of the tree still loads. `--help`/`-h` on a registered
+command is the seam's own arm: it prints the row the registration declared, so
+an extension's grammar is taught from its own declaration rather than
+re-implemented.
+
+The context also carries three read doors, so an extension never has to import
+this crate (a project reached through `bunx` has no resolvable copy):
+`descriptor` is its own validated `extension.json`, `resolveRunnerRegistry()` is
+the composed surface it just joined, and `session()` is the load session this
+command runs in (or `null` while it is still being composed — a read, never a
+re-load).
+
+### The same command as a deferred tool
+
+A registration may declare `tool` beside `command`, and the seam publishes it to
+a deferred-tool factory (#802) with no factory-side change:
+
+```js
+registerRunnerCommand({
+  source: "demo",
+  name: "demo-report",
+  command: (args) => { /* the CLI door */ return 0; },
+  help: { summary: "the demo extension answers" },
+  tool: {
+    parameters: { type: "object", properties: { limit: { type: "integer" } } },
+    outputSchema: { type: "object", required: ["ok"], properties: { ok: { const: true } } },
+    execute: async (params) => ({ structuredContent: report(params) }),
+  },
+});
+```
+
+`outputSchema` is the **success** branch only. The failure shape is published
+once — `EXTENSION_TOOL_ERROR_SCHEMA` in `src/extensions/contract.mjs`, `{ ok:
+false, error }` — and the seam composes `{ oneOf: [declared, that] }`, so a
+throwing `execute` answers the declared error branch as data instead of an
+exception into the caller. `parameters` is optional (a tool that takes nothing
+declares nothing).
+
+`deferredToolSpecs()` (exported from `@gtrabanco/agentic-workflow/runner/registry`
+and the package root) is the factory's whole input: one Pi-free spec per
+tool-declaring registration —
+
+```text
+agentic_workflow_<command> | label | description | parameters | outputSchema | exposure: deferred | execute(params, cwd)
+```
+
+— where `execute` answers `{ text, structuredContent, isError }`: the same data
+as text, so a model loses nothing, and `isError: true` when an `execute` threw.
+A factory is written once over that list; it never branches per extension, and
+`hasDeferredTool(<command>)` answers whether one command publishes a tool. A
+command with no `tool` block is CLI-only, and the shipped table declares none
+today. The copyable example is
+[`examples/extensions/demo/`](examples/extensions/demo/).
+
+### Consent — two gates, both off by default
+
+Declaring an extension is never loading it. The config section is the first
+gate and the module is the second:
+
+```jsonc
+{ "extensions": { "enabled": true, "consent": ["demo"] } }
+```
+
+An absent section, `enabled: false` and a section carrying a key it does not
+declare all load **nothing**; an extension the switch enables but the list omits
+stays `inert` and its state names the config file to edit. The section's meaning
+is [`docs/workflow/CONFIG.md`](../../docs/workflow/CONFIG.md) §Sections's; this
+crate owns only the descriptor half.
+
+### What one load answers
+
+The registry contract's closed vocabulary is the block below — one row per state,
+in the set's own order. `EXTENSION_STATES` — declared by
+`@gtrabanco/agentic-workflow-schema` and re-exported by `src/extensions/contract.mjs` —
+is the value set it renders, and the guide's `normative-surfaces@1` inventory declares
+both surfaces, so this block is the contract's one ordered rendering.
+
+```text
+extension-contract@1
+state | meaning | what it names
+loaded | the extension registered at least one command | its command names
+inert | consent was withheld — the switch is off or this extension is unlisted | the consent file to edit
+degraded | a descriptor defect: unparseable, missing/unknown contractVersion, a missing module, a refused key, a `register()` that registers nothing | every refusal reason, joined
+refused | the seam declined a registration (collision, malformed row) | the seam's own `REGISTRY REFUSAL — …` line
+failed | the module failed on import or `register()` threw | the runtime error
+```
+
+`EXTENSION_CONTRACT_VERSION` is published by `src/extensions/contract.mjs` and
+`EXTENSION_STATES` by the schema package (the crate re-exports it), so a consumer
+reads the version and the state set
+instead of restating them. What a session found is a diagnostic: it prints on
+stderr through the feedback channel (`--debug`), never on stdout, and a shipped
+command's receipt is byte-identical with and without extensions loaded.

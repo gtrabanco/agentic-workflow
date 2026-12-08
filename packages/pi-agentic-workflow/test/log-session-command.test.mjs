@@ -26,7 +26,7 @@ import {
   registerLogSessionCommand,
 } from "../dist/extension/log-session-command.js";
 import { invocationMarkerPath, planInvocation } from "../dist/log-session-invocation.js";
-import { JOURNAL_DIR } from "@gtrabanco/agentic-workflow/src/journal/fragment.mjs";
+import { JOURNAL_DIR } from "@gtrabanco/agentic-workflow/journal/fragment";
 import { runtimeBin } from "../dist/runtime.js";
 import { ADVANCE_COMMAND, AW_INDEX_COMMAND, DRAFT_COMMAND, FLOW_COMMAND, SETTINGS_COMMAND, SETTINGS_COMMAND_ALIAS } from "../dist/routing/types.js";
 import { configFor, modelRef } from "./helpers/session.mjs";

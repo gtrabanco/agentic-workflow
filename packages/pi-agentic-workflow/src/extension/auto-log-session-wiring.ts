@@ -26,9 +26,9 @@
  *    local entry (S10).
  */
 
-import { createPublisherFromConfig, publishAll, DEFAULT_JOURNAL } from "@gtrabanco/agentic-workflow/src/log/publish.mjs";
-import type { Publisher } from "@gtrabanco/agentic-workflow/src/log/publish.mjs";
-import { JOURNAL_DIR } from "@gtrabanco/agentic-workflow/src/journal/fragment.mjs";
+import { createPublisherFromConfig, publishAll, DEFAULT_JOURNAL } from "@gtrabanco/agentic-workflow/log/publish";
+import type { Publisher } from "@gtrabanco/agentic-workflow/log/publish";
+import { JOURNAL_DIR } from "@gtrabanco/agentic-workflow/journal/fragment";
 
 import { FRAGMENT_DIR, JOURNAL_PATH, buildFacts, createMarker, hasJournal, purgeStaleMarkers, removeMarker } from "../auto-log-session.js";
 import type { GitReader, Marker } from "../auto-log-session.js";

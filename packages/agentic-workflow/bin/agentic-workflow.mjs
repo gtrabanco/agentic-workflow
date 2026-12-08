@@ -185,7 +185,8 @@ import {
 } from "../src/doc/section-locator.mjs";
 import { runProbe } from "../src/memory/probe.mjs";
 import { isRunnerCommand, runRunnerCommand } from "../src/runner/cli.mjs";
-import { renderHelpIndex, renderSubcommandHelp, helpEnvelope, suggestSubcommands, helpPointer, ownsItsHelp, HELP_REGISTRY } from "../src/runner/help.mjs";
+import { registerProjectExtensions } from "../src/runner/extensions.mjs";
+import { renderHelpIndex, renderSubcommandHelp, helpEnvelope, suggestSubcommands, helpPointer, ownsItsHelp, helpRow, HELP_REGISTRY, composedHelpNames } from "../src/runner/help.mjs";
 import { run as runRunnerService } from "../src/runner/runner.mjs";
 import { renderReceipt } from "../src/log/render.mjs";
 import { JournalAggregateError, aggregateJournal, checkJournal, isCiRun } from "../src/journal/aggregate.mjs";
@@ -712,50 +713,7 @@ function configRefusal(message, issues, json) {
 // flag. One strip here makes the tiers universal.
 const { tier: feedbackTier, args: argv } = parseFeedbackArgs(process.argv.slice(2));
 let command = argv[0];
-if (!command) {
-  console.error(
-    "usage: bunx @gtrabanco/agentic-workflow@<pin> <unit-doc|roadmap|changelog|budgets|manifest|config|doc|section|relay|memory|log|journal|resolve-passes|runner|verify|charter|materialize|resources|provision|doctor|setup|unit-route|flow|phase-lint|diff-guard|workflow-status|pre-execution-snapshot|needs-input|substrate|ledger-provenance|quality-metrics|forge-read|ceremony|skills|setup-env|test-route|prose-gate-inventory|retention-debt|test-obligation-tags|decision-promotion|dimension-regression|journal-corpus|coverage-gap|repository-state|residual-classify|restatement-sweep|batch-scheduler|delivery-conditions|promise-coherence|skill-context|dependency-advisory-pass|unit-lineage|audit-pr-gate|adversarial-verdict|gate-receipt|review-receipt|repair-receipt|scope-manifest|review-state|differential-baseline|correction-budget|findings-corpus|session-close|test-impact|shared-merge|docs-generated-merge|docs-generate|roadmap-settle|relevant-files|machine-region-retirement|help|scaffold-contract|elicitation|guard-command|turn-contract|git-identity-check|fullauto-merge|telemetry|workflow-doctor|single-repo-leaks> [--debug|--profile] ...\n" +
-      "       (bin: agentic-workflow · pin: the `runner-contract` skill's references/RUNNER.md · the scope-less `npx agentic-workflow` is a 0.0.0 placeholder, never this package)",
-  );
-  console.error(helpPointer());
-  process.exit(1);
-}
-
 let restArgs = argv.slice(1);
-
-// `help` is the CLI's own grammar (issue #603): it answers from one registry the
-// dispatch tables and the refusal below both read, so the surface never has to
-// be re-learned from the crate README. `--help`/`-h` at the top level are the
-// same door — a person who types them is asking the identical question. The
-// three subcommands that own a richer hand-written block keep it through every
-// door: `help <sub>` re-dispatches to their own `--help`, so the bytes never
-// diverge (receipt B2), and `--json` always answers machine data (receipt B8).
-if (command === "help" || command === "--help" || command === "-h") {
-  const target = restArgs.find((arg) => !arg.startsWith("-"));
-  const wantsJson = restArgs.includes("--json");
-  const selfDoor = !wantsJson && restArgs.some((arg) => arg === "--help" || arg === "-h");
-  const door = target ?? (selfDoor ? "help" : undefined);
-  if (door && !HELP_REGISTRY[door]) {
-    const candidates = suggestSubcommands(door);
-    process.stderr.write(`Unknown subcommand: ${door}${candidates.length ? ` — did you mean ${candidates.join(" or ")}?` : ""}\n`);
-    process.stderr.write(`${helpPointer()}\n`);
-    process.exit(1);
-  }
-  if (wantsJson) {
-    process.stdout.write(`${JSON.stringify(helpEnvelope(door), null, 2)}\n`);
-    process.exit(0);
-  }
-  if (door && ownsItsHelp(door)) {
-    command = door;
-    restArgs = ["--help"];
-  } else if (door) {
-    process.stdout.write(renderSubcommandHelp(door));
-    process.exit(0);
-  } else {
-    process.stdout.write(renderHelpIndex());
-    process.exit(0);
-  }
-}
 
 // `--help`/`-h` on any declared subcommand prints that subcommand's block and
 // exits 0 — help is a question, never a failure. This arm runs before the
@@ -765,6 +723,23 @@ if (restArgs.length === 1 && (restArgs[0] === "--help" || restArgs[0] === "-h") 
   process.stdout.write(renderSubcommandHelp(command));
   process.exit(0);
 }
+/**
+ * The usage line, printed when no subcommand is named. It is generated from the
+ * registry's composed name set (issue #859 AC7): the subcommand list is
+ * enumerated where it dispatches, never hand-listed — the bin's usage literal
+ * was the one hand-maintained copy and this line supersedes it. A registered
+ * extension's name reaches the line the day it registers, because the
+ * enumeration is the seam's own answer; that is why this prints after the
+ * loader rather than before it.
+ */
+function printUsageLine() {
+  console.error(
+    `usage: bunx @gtrabanco/agentic-workflow@<pin> <${composedHelpNames().join("|")}> [--debug|--profile] ...\n` +
+      "       (bin: agentic-workflow · pin: the `runner-contract` skill's references/RUNNER.md · the scope-less `npx agentic-workflow` is a 0.0.0 placeholder, never this package)",
+  );
+  console.error(helpPointer());
+}
+
 /**
  * The process-wide feedback channel: one attachment covers every subcommand
  * (the editor services below and the runner family through `RUNNER_COMMANDS`).
@@ -777,6 +752,55 @@ const feedback = createFeedback({
   quiet: restArgs.includes("--quiet"),
 });
 feedback.attach();
+/**
+ * Load the project's consented extensions before dispatch (issue #859 P2). The
+ * loader never throws: a project that never opted in pays one config read and
+ * the shipped surface answers byte-identically. What it found is a diagnostic,
+ * so it lands on stderr through the feedback channel (IR12) — stdout stays the
+ * machine receipt either way.
+ */
+const extensionSession = await registerProjectExtensions();
+if (extensionSession.notice) feedback.detail(extensionSession.notice);
+if (!command) {
+  printUsageLine();
+  process.exit(1);
+}
+// The help grammar runs after the loader: a consented extension registers its
+// row into the same namespace, and `help` must answer for it the day it loads.
+// A row the seam owns but this file does not fall through to dispatch, because
+// the extension is the only owner of its own grammar.
+if (command === "help" || command === "--help" || command === "-h") {
+  const target = restArgs.find((arg) => !arg.startsWith("-"));
+  const wantsJson = restArgs.includes("--json");
+  const selfDoor = !wantsJson && restArgs.some((arg) => arg === "--help" || arg === "-h");
+  const door = target ?? (selfDoor ? "help" : undefined);
+  if (door && helpRow(door) === undefined) {
+    const candidates = suggestSubcommands(door);
+    process.stderr.write(`Unknown subcommand: ${door}${candidates.length ? ` — did you mean ${candidates.join(" or ")}?` : ""}\n`);
+    process.stderr.write(`${helpPointer()}\n`);
+    process.exit(1);
+  }
+  if (wantsJson) {
+    process.stdout.write(`${JSON.stringify(helpEnvelope(door), null, 2)}\n`);
+    process.exit(0);
+  }
+  if (door && ownsItsHelp(door)) {
+    command = door;
+    restArgs = ["--help"];
+  } else if (door && HELP_REGISTRY[door]) {
+    process.stdout.write(renderSubcommandHelp(door));
+    process.exit(0);
+  } else if (!door) {
+    process.stdout.write(renderHelpIndex());
+    process.exit(0);
+  } else {
+    // A registered extension's row: the subject is the extension, which is the
+    // only owner of its own grammar. `help <extension>` asks it for `--help`
+    // exactly as `help <shipped> --help` does.
+    command = door;
+    restArgs = ["--help"];
+  }
+}
 const parsed = parseArgs(restArgs);
 const rawArgs = parsed.args;
 switch (command) {

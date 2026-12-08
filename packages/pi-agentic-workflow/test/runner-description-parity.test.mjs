@@ -26,7 +26,7 @@ import { pathToFileURL } from "node:url";
 const require = createRequire(import.meta.url);
 /** The paired crate is a pinned dependency; its registry is the published truth. */
 const helpModule = await import(
-  pathToFileURL(require.resolve("@gtrabanco/agentic-workflow/src/runner/help.mjs"))
+  pathToFileURL(require.resolve("@gtrabanco/agentic-workflow/runner/help"))
 );
 
 const FAMILIES = ["editing", "sensor", "guard", "lane", "forge", "knowledge", "tooling"];

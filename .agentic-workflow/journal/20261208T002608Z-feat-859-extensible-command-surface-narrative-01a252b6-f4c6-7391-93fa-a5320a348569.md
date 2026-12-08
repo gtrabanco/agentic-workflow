@@ -1,0 +1,7 @@
+## 2026-12-08T00:26:08Z — feat/859-extensible-command-surface — narrative
+- **Commits:** 50 (`83929ea7…be057f93`)
+- **Files:** 104 files
+- **Summary:** Continued Relay 859 (P7): ran the final review over the whole relay result and found five valid findings (F1-F5: consent path, README literal, zero-registration 'loaded' state, global config granting project code, stray log lines). The owner folded all five (2a2a452e8). Review attempt 2 judged the corrections — they held but F6 (post-freeze protected edit lacking approval) blocked. The owner approved F6 (67e82be02). Review attempt 3 is the relay's last attempt. F6 is now settled. The unit needs integration from main, PR creation, and audit-pr before delivery. Roadmap row is in-review.
+- **Decisions:** Review checked the whole relay result independently, not just the last slice. All five findings were valid citations that failed. Two SUGGESTION-level notes not persisted (reset doors are one contract; barrel exposes HELP_NAMES without note). F6 required an owner decision (path-protection record for post-freeze suite edit).
+- **Next:** Relay leg 9: review attempt 3 (the last, judging only F6's record and nothing else), then integration from origin/main, PR creation, and audit-pr for delivery. The roadmap row must move from in-review to in-progress then done.
+- **Supersedes:** 20261207T232538Z-feat-859-extensible-command-surface-narrative-01a252b6-f4c6-7391-93fa-a5320a348569.md

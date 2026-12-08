@@ -6,7 +6,7 @@
  * grammar its block declares) and, since #504, the per-session JSONL — and the
  * interface it implements is what `#394` plugs its log writer into.
  *
- * The write itself moved to `@gtrabanco/agentic-workflow/src/telemetry/ledger.mjs`
+ * The write itself moved to `@gtrabanco/agentic-workflow/telemetry/ledger`
  * (issue #624): the universal CLI appends the same reconstructed rows from a
  * manual reconciliation, a crate cannot import this package, and one grammar with
  * one owner beats two copies that drift. Both spells below are therefore thin:
@@ -19,7 +19,7 @@
  * the round-trip test exists to catch exactly that.
  */
 
-import { appendJsonlSample, appendLedgerSample } from "@gtrabanco/agentic-workflow/src/telemetry/ledger.mjs";
+import { appendJsonlSample, appendLedgerSample } from "@gtrabanco/agentic-workflow/telemetry/ledger";
 
 import type { TelemetrySample, TelemetrySink } from "./session-telemetry.js";
 

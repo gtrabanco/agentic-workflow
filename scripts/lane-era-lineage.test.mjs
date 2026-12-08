@@ -692,7 +692,7 @@ test("the type projection declares exactly the module's exports (issue #842)", a
 
 test("the planLedger guard reads this module instead of a second obligations reader (issue #842 IR1)", () => {
   const guard = read("packages/pi-agentic-workflow/src/guards/plan-ledger.ts");
-  assert.match(guard, /agentic-workflow\/src\/unit-lineage\/index\.mjs/, "the one implementation is imported");
+  assert.match(guard, /"@gtrabanco\/agentic-workflow\/unit-lineage"/, "the one implementation is imported");
   assert.match(guard, /obligationsVerdict/, "the verdict function is what it calls");
   assert.match(guard, /planOutputsPresent/, "the due-condition is the module's too");
   assert.ok(!/obligation-id\s*\|/.test(guard), "no second copy of the ledger grammar survives in the guard");

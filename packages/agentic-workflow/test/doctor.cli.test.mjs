@@ -147,11 +147,11 @@ test("an unknown flag is a refusal naming the usage, exit 2", { timeout: 30_000 
   }
 });
 
-test("the bin dispatches both subcommands and the usage line names them", () => {
-  const bin = readFileSync(BIN, "utf8");
-  const usage = bin.match(/usage: bunx @gtrabanco\/agentic-workflow@<pin> <([^>]+)>/u);
-  assert.ok(usage, "the bin declares its usage line");
-  const tokens = usage[1].split("|");
+test("the bin dispatches both subcommands and the usage line names them", async () => {
+  // The usage line is generated from the registry's composed name set (issue
+  // #859 AC7); the assertion reads the same machine home the generator reads.
+  const { composedHelpNames } = await import("../src/runner/help.mjs");
+  const tokens = composedHelpNames();
   assert.ok(tokens.includes("doctor"), "the usage line dispatches doctor");
   assert.ok(tokens.includes("setup"), "the usage line dispatches setup");
   assert.ok(statSync(BIN).isFile());

@@ -38,7 +38,7 @@
 
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { locate, SectionLocatorError } from "@gtrabanco/agentic-workflow/src/doc/section-locator.mjs";
+import { locate, SectionLocatorError } from "@gtrabanco/agentic-workflow/doc/section-locator";
 import { validateProjectionManifestV1 } from "@gtrabanco/agentic-workflow-schema";
 
 /** The closed failure vocabulary: every failure mode of the projection has its

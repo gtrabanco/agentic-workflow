@@ -15,7 +15,7 @@
 
 import { dirname } from "node:path";
 
-import { materializeConfig } from "@gtrabanco/agentic-workflow/src/config/materialize.mjs";
+import { materializeConfig } from "@gtrabanco/agentic-workflow/config/materialize";
 
 import { loadConfig, configFilePaths } from "../config/load.js";
 import type { ConfigProblem } from "../config/types.js";

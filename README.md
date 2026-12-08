@@ -28,7 +28,7 @@ reads skills — Claude Code, Cursor, Codex, OpenCode, Cline, and
 ```
 skills/                  35 source skills (16 user-facing + 16 workflow internals + 3 metadata-internal; 32 discoverable — skill-lint, performance-patterns and typescript-patterns are repo-only)
 packages/                four companion npm packages: @gtrabanco/agentic-workflow (the runner crate —
-                         `agentic-workflow <unit-doc|roadmap|changelog|budgets|manifest|doc|section|relay|memory|log>`, typed file
+                         its command surface is the generated index `agentic-workflow help`; typed file
                          services, guards and the `doc` retrieval index), @gtrabanco/agentic-workflow-schema
                          (machine contracts), @gtrabanco/pi-agentic-workflow (one-command install for Pi —
                          see Install) and @gtrabanco/pi-nan-agentic-workflow (the optional NaN.builders

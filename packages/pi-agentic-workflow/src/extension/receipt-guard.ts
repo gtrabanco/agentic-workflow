@@ -18,7 +18,7 @@
 
 import { spawnSync } from "node:child_process";
 
-import { foreignPorcelainLines } from "@gtrabanco/agentic-workflow/src/machine-ledger/index.mjs";
+import { foreignPorcelainLines } from "@gtrabanco/agentic-workflow/machine-ledger";
 
 /** The narrow slice of a Pi `tool_call` the guard reads. */
 export interface ToolCallLike {

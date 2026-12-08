@@ -20,7 +20,7 @@ import { parseRunnerCitation, readRunnerMapping, runnerCitationRefusal } from ".
 import { startGuardPlugins } from "../guards/plugin-core.js";
 import { enforceToolChoice } from "../guards/tool-choice.js";
 import type { ToolChoiceAvailability, ToolChoiceDecision } from "../guards/tool-choice.js";
-import { resolveToolChoiceAvailability } from "@gtrabanco/agentic-workflow/src/tool-choice/availability.mjs";
+import { resolveToolChoiceAvailability } from "@gtrabanco/agentic-workflow/tool-choice/availability";
 import { createGitIdentityConsentStore, gitIdentityConsentPath } from "../guards/git-identity-consent.js";
 import { DEFAULT_TOOL_CHOICE, THINKING_LEVELS } from "../config/types.js";
 import type { EffectiveConfig, GuardMode } from "../config/types.js";

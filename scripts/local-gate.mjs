@@ -169,9 +169,9 @@ export function workspacePackageDirs(root) {
  * directories.
  *
  * Both halves are load-bearing. Without the peers there is no floor to test;
- * without the dependencies every `@gtrabanco/agentic-workflow/src/…` import in
- * `src/` resolves to nothing and `tsc` reports the guard's own blind spot as
- * five TS2307 — the failure this function exists to remove (issue #429). They
+ * without the dependencies every mapped `@gtrabanco/agentic-workflow/…`
+ * import in `src/` resolves to nothing and `tsc` reports the guard's own blind
+ * spot as five TS2307 — the failure this function exists to remove (issue #429). They
  * are linked from the folder rather than installed from the registry because
  * the source under test is this checkout, whose sibling packages may not be
  * published yet: a published pin would fail for a version skew the guard is not
