@@ -19,7 +19,7 @@
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, readdirSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
 import path, { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -798,4 +798,38 @@ test("an absolute --dir runs that tree, from any invocation cwd, and the header 
 test("--dir and --cwd refuse an empty value at parse time", () => {
   assert.throws(() => parseArgs(["--dir", ""]), /--dir needs a directory/);
   assert.throws(() => parseArgs(["--cwd", ""]), /--cwd needs a directory/);
+});
+
+test("the suite spawned by the runner inherits no ambient embeddings profile (issue #872)", async () => {
+  const { suiteChildEnv } = await import("./run-root-suite.mjs");
+  const saved = { ...process.env };
+  try {
+    process.env.AGENTIC_WORKFLOW_DOC_EMBEDDINGS_BASE_URL = "https://embed.example.test";
+    process.env.AGENTIC_WORKFLOW_DOC_EMBEDDINGS_API_KEY = "k";
+    process.env.NAN_API_KEY = "ambient-key";
+    const env = suiteChildEnv();
+    assert.equal(env.AGENTIC_WORKFLOW_DOC_EMBEDDINGS_BASE_URL, undefined, "the embed base URL must not reach a suite");
+    assert.equal(env.AGENTIC_WORKFLOW_DOC_EMBEDDINGS_API_KEY, undefined, "the embed key must not reach a suite");
+    assert.equal(env.NAN_API_KEY, undefined, "the provider key must not reach a suite");
+    assert.equal(env.PATH, process.env.PATH, "the rest of the environment is inherited");
+  } finally {
+    for (const name of ["AGENTIC_WORKFLOW_DOC_EMBEDDINGS_BASE_URL", "AGENTIC_WORKFLOW_DOC_EMBEDDINGS_API_KEY", "NAN_API_KEY"]) delete process.env[name];
+    Object.assign(process.env, saved);
+  }
+});
+
+test("no bundle suite inherits the ambient embeddings profile: every bunfig preloads the service scrub (issue #872)", () => {
+  // The runner scrubs its children; a package suite run from inside the bundle
+  // (`bun run test` in `packages/*`, which spawns its own files) reaches the
+  // same rule through the preload each bunfig declares. Both halves are pinned
+  // so a package added tomorrow cannot opt out silently.
+  const root = path.resolve(import.meta.dirname, "..");
+  const configs = [path.join(root, "bunfig.toml"), ...readdirSync(path.join(root, "packages")).map((name) => path.join(root, "packages", name, "bunfig.toml"))];
+  let found = 0;
+  for (const config of configs) {
+    if (!existsSync(config)) continue;
+    found += 1;
+    assert.match(readFileSync(config, "utf8"), /preload\s*=\s*\[[^\]]*test-preload\.mjs/, `${path.relative(root, config)} must preload scripts/test-preload.mjs — the service scrub rides that import`);
+  }
+  assert.ok(found >= 2, `expected the root and package bunfigs, found ${found}`);
 });
