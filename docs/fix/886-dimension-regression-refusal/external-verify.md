@@ -44,3 +44,21 @@ O12–O16 validators run in the foreground and flipped `verified`; phase-lint
 PASS, unit-doc validate ok, `local-gate` **PASS — 22 step(s) in 961s**. No new
 finding was raised inside the batch. The batch ends here — the owner's delta
 verdict over these blockers is the next step.
+
+---
+
+## Triage — 2026-12-08 (`triage-issue`, receipt mode)
+
+Ceremony findings excluded per the owner's instruction — the `runner verify`
+refusals on this document (receipt-malformed-head, cited-path-missing) and the
+`roadmap check --slug` fixes-table family (#843) are project-domain bookkeeping;
+no verdict is recorded for them here. The product-domain findings were triaged:
+
+- **A1** — ↳ triaged 2026-12-08: `fix-now` — **issue #885**, already open and already classified `fix-now` there; re-confirmed with the ambient-env A/B on `scripts/single-repo-leaks.test.mjs` (12 pass / 3 fail with the four vars exported, 15 pass / 0 fail stripped, both at `09f1b0d14`) and commented. No urgency label (severity medium). The comment also reports the surface gap — the root suite reds the same way while the issue's `## Surfaces` names only `packages/pi-agentic-workflow` — reported, never edited.
+- **A2** — ↳ triaged 2026-12-08: `disputed` — the qualifier loss is factually true and preserved, but the defect claim is disproved: post-fix "a changed unit doc" and "a unit doc" denote the same set (a committed receipt always lands in the range, so it *is* a changed doc; an uncommitted one always modifies its doc, so it is too), and the new text already states the commit-first rule the old one implied — D2 records the wontfix reason. Row preserved, no fold.
+
+The two SPEC Known pre-existing issues in the product domain were triaged as
+issues: the one-physical-line `recordsRun` reader → **issue #892** (`fix-now`,
+fix index row `pending`, `needs-triage` cleared) and the head-side working-tree
+table asymmetry, both false-answer directions reproduced → **issue #893**
+(`fix-now`, fix index row `pending`, `needs-triage` cleared).
