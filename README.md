@@ -26,7 +26,7 @@ reads skills — Claude Code, Cursor, Codex, OpenCode, Cline, and
 ## What's inside
 
 ```
-skills/                  33 source skills (16 user-facing + 16 workflow internals + 1 metadata-internal; 32 discoverable — skill-lint is repo-only)
+skills/                  34 source skills (16 user-facing + 16 workflow internals + 2 metadata-internal; 32 discoverable — skill-lint and performance-patterns are repo-only)
 packages/                four companion npm packages: @gtrabanco/agentic-workflow (the runner crate —
                          its command surface is the generated index `agentic-workflow help`; typed file
                          services, guards and the `doc` retrieval index), @gtrabanco/agentic-workflow-schema
@@ -90,7 +90,7 @@ for you: the lane's triage-driven step selection (`unit-lane`), the executor
 `review-verify`, `review-debt`, `review-design`, `review-a11y`, `review-brand`,
 `review-perf`, `review-seo`), the workflow's own pre-execution evidence owner
 (`pre-execution-review`), the `orchestration-envelope` contract, and the repo-only
-`skill-lint` maintenance helper (excluded from installation) — so **no external
+`skill-lint` and `typescript-patterns` helpers (excluded from installation) — so **no external
 review skill is ever required**, on any agent, with any model. One disciplined
 path: **triage → catalog steps (design, implement, tests, evidence, review) →
 review the change → audit → merge.**
@@ -169,6 +169,7 @@ Projects that do not declare the document remain compatible.
 
 | Skill        | What it does                                                                                                                                                                                                                                                                                                                                                                        |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `typescript-patterns` | A repo-internal advanced-TypeScript reference for this repository's own `.ts` sources: 24 patterns across type-level programming (conditional, mapped, recursive, utility composition), the modern compiler features (`satisfies`, `as const satisfies`, `const` type parameters, inferred type predicates, `using`) each with its version floor and its measured behaviour on the pinned compiler, and the anti-pattern table whose rows are enforced by `erasableSyntaxOnly`/`verbatimModuleSyntax` or pinned by a suite. The three migrations (enum → `as const`, assertion → `satisfies` plus a guard, deep recursion → a bounded transform) and the compile-time rules come with their measurement. Every documented pattern is compiled by `scripts/typescript-patterns.test.mjs`; repo-only, excluded from installation. |
 | `skill-lint` | After editing a SKILL.md or a reference beside one in this repo: runs the content checks (`bun scripts/skill-lint.mjs` — hidden comments, frontmatter tags, invisible codepoints, unpinned URLs, credential/exfiltration shapes, backslash paths, time-sensitive claims; rules in `references/CHECKS.md`), lints the authoring rules (every skill closes with a `→ Next:` block; phases are `P1, P2, …`, never `S1`/"Steps") and the machine-surface registration rules (every `user-invocable: true` skill has a matching alphabetical entry in `.claude-plugin/plugin.json`; internal skills carry `metadata.internal: true` to stay out of `npx skills add` discovery). Reports, never repairs — skills carry the unified train version, stamped by `scripts/release.mjs apply` at cut time (D-40-14), and a skill change ships via a `.changeset/` intent file. Was `bump-skill` (its per-skill bump ledger retired). Run before every commit that touches a skill. |
 
 The review axes are **self-contained**: the bundled internal review pack covers
@@ -474,7 +475,7 @@ without selecting skills interactively, pass all published skill names to one
 
 ```sh
 npx skills remove --yes \
-  audit-docs audit-pr skill-lint discover-repository-state \
+  audit-docs audit-pr skill-lint typescript-patterns discover-repository-state \
   execute-phase fold-findings init-workspace log-session \
   orchestration-envelope phase-contract product-audit \
   resolve-repository-state review-a11y review-brand review-change review-code \

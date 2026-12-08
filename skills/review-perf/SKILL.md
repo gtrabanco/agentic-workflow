@@ -59,6 +59,13 @@ The tally is `skills/review-implementation/references/FINDER_CONTRACT.md`
   add a `SUGGESTION` recommending the project adopt the tooling via
   `init-workspace`'s Performance tooling round.
 
+## Evidence source
+
+The measured numbers this repository already has live in
+`skills/performance-patterns/`: its case ids and per-runtime ratios are what a
+finding cites here, and this pass re-measures nothing. That skill owns the
+catalogue; this checklist stays this file's.
+
 ## Materiality bar
 
 Owned by `skills/review-implementation/references/FINDER_CONTRACT.md`

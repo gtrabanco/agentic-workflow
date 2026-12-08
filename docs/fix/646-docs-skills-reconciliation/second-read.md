@@ -255,6 +255,7 @@ skills/execute-phase/references/DESCOPE.md | 2-rarely | scanned | structural sca
 skills/execute-phase/references/EXECUTION_CONTRACT.md | 1-on-demand | full | read end-to-end this session
 skills/execute-phase/references/FOLDING.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 skills/execute-phase/references/FORGE_BODY.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
+skills/execute-phase/references/PERFORMANCE.md | 1-on-demand | full | read end-to-end (issue #870): the hot-path checks, the five decisions, the folklore the measurement retired and the TypeScript mode table
 skills/execute-phase/references/PREFLIGHT.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 skills/execute-phase/references/PRE_EXECUTION_GATE.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 skills/execute-phase/references/TEST_IMPACT.md | 1-on-demand | full | read end-to-end this session
@@ -278,6 +279,9 @@ skills/log-session/SKILL.md | 2-rarely | scanned | structural scan: headings, ow
 skills/orchestration-envelope/SKILL.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 skills/orchestration-envelope/references/PORTABILITY.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 skills/orchestration-envelope/references/TURN_CONTRACT.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
+skills/performance-patterns/SKILL.md | 1-on-demand | full | read end-to-end (issue #870): the repo-only rationale, the measure-first process, the probed runtime facts, the guardrails and the closing hand-off
+skills/performance-patterns/references/PATTERNS.md | 1-on-demand | full | read end-to-end (issue #870): the sixteen pattern rows, the measured per-runtime table, the folklore corrections, the support matrix and the TypeScript mode table
+skills/performance-patterns/references/RULES.md | 1-on-demand | full | read end-to-end (issue #870): the six detectors, the three rules that stay review-judged, and the sweep's contract
 skills/phase-contract/SKILL.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 skills/pre-execution-review/SKILL.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 skills/pre-execution-review/references/LEDGERS.md | 1-on-demand | full | read end-to-end this session
@@ -328,6 +332,10 @@ skills/triage-issue/references/ISSUE_PROCESS.md | 2-rarely | scanned | structura
 skills/triage-issue/references/LABELS.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 skills/triage-issue/references/RECEIPTS.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 skills/triage-issue/references/REVIEW_FINDING_PROCESS.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
+skills/typescript-patterns/SKILL.md | 2-rarely | full | authored end-to-end in unit 871, then re-read against the authoring contract (skill-lint PASS, skill-context PASS)
+skills/typescript-patterns/references/ANTI_PATTERNS.md | 2-rarely | full | authored end-to-end in unit 871; its two machine blocks are read by scripts/typescript-patterns.test.mjs
+skills/typescript-patterns/references/MODERN_TS.md | 2-rarely | full | authored end-to-end in unit 871; every feature floor is asserted by scripts/typescript-patterns.test.mjs
+skills/typescript-patterns/references/TYPE_LEVEL.md | 2-rarely | full | authored end-to-end in unit 871; each pattern block is compiled by the fixture corpus
 skills/unit-lane/SKILL.md | 1-on-demand | full | read end-to-end this session
 skills/unit-lane/references/DESIGN.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 skills/unit-lane/references/DOCS.md | 1-on-demand | full | read end-to-end this session

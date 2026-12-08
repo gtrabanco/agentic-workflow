@@ -751,12 +751,17 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
  * the submitted key or value.
  */
 class VerificationInputCaptureError extends Error {
-  constructor(
-    readonly pointer: string,
-    readonly code: VerificationDiagnosticCodeV1 = "invalid-type",
-  ) {
+  /* Both values are declared fields rather than constructor parameter
+   * properties: a parameter property is not erasable, so
+   * `erasableSyntaxOnly` refuses it. */
+  readonly pointer: string;
+  readonly code: VerificationDiagnosticCodeV1;
+
+  constructor(pointer: string, code: VerificationDiagnosticCodeV1 = "invalid-type") {
     super(code === "limit-exceeded" ? "verification input: over canonical byte budget" : "verification input: unreadable accessor");
     this.name = "VerificationInputCaptureError";
+    this.pointer = pointer;
+    this.code = code;
   }
 }
 

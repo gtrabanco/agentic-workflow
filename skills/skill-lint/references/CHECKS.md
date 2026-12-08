@@ -48,6 +48,12 @@ decision, never an oversight.
 | a SKILL.md length / progressive-disclosure smell | context budgets are owned by `runner skill-context` and `docs/workflow/SKILL_CONTEXT_BUDGETS.json`; a second ceiling would be a second owner of the same fact | skipped |
 | a missing-localization / translation smell | the package ships English-only permanently (owner decision 2026-10-27, issue #232): a locale smell has no target here | skipped |
 
+The optional performance sweep is deliberately **not** one of the eight checks:
+`skills/performance-patterns` owns those detectors and their numbers, and it
+ships its own parity gate (issue #870). A second copy here would be the
+duplicate-owner defect (`IR11`), and a timing check could never run under the
+suite's wall-clock bound.
+
 ### Report and next step
 
 `bun scripts/skill-lint.mjs` (the node fallback is the same argv) prints the

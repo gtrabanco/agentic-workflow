@@ -75,3 +75,35 @@ export function scrubGitEnv(env = process.env) {
   for (const name of GIT_TRACE_VARS) delete clean[name];
   return clean;
 }
+
+/**
+ * The ambient service profile: the doc-index embed base URL, model and key are
+ * a locator for a remote provider — the owning contract's branch reads exactly
+ * these variables (`src/doc/embeddings.mjs` `resolveEmbedConfig`) — so an
+ * authoring session that exports its own profile hands every suite a live
+ * provider where the offline contract says "none configured" (issue #872,
+ * reproduced as the `doc.query` / `doc.hybrid` A/B).
+ */
+export const SERVICE_ENV_PREFIXES = Object.freeze(["AGENTIC_WORKFLOW_DOC_EMBEDDINGS_"]);
+
+/**
+ * The exact names the same contract falls back to. `NAN_API_KEY` is the
+ * provider key a session exports for the embed profile, and no suite of this
+ * tree declares a dependency on the ambient value (a suite that needs a key
+ * sets its own); a test that needs one sets it for itself, never inherits it.
+ */
+export const SERVICE_ENV_EXACT = Object.freeze(["NAN_API_KEY"]);
+
+/**
+ * A copy of `env` with every ambient service-profile variable removed.
+ * @param {NodeJS.ProcessEnv | Record<string, string | undefined>} [env]
+ * @returns {Record<string, string | undefined>}
+ */
+export function scrubServiceEnv(env = process.env) {
+  const clean = { ...env };
+  for (const name of Object.keys(clean)) {
+    if (SERVICE_ENV_PREFIXES.some((prefix) => name.startsWith(prefix))) delete clean[name];
+  }
+  for (const name of SERVICE_ENV_EXACT) delete clean[name];
+  return clean;
+}
