@@ -52,11 +52,11 @@ export declare const EXTENSION_DESCRIPTOR_FILE: string;
 export declare function readConsent(root: string): ExtensionConsent;
 
 /** Load the project's extensions once per process and answer the session. */
-export declare function loadExtensions(options?: { root?: string; force?: boolean }): Promise<ExtensionSession>;
+export declare function loadExtensions(options?: { root?: string }): Promise<ExtensionSession>;
 
-/** The dispatch context one session contributes — a registration's second argument. */
+/** The session-level summary a host renders: the loaded owner (null when none) and the degradations. */
 export declare function extensionsContext(session: object): {
-  extension: { name: string; kind: string };
+  extension: { name: string | null; kind: string | null };
   degradations: object[];
 };
 
@@ -64,7 +64,7 @@ export declare function extensionsContext(session: object): {
 export declare function extensionsNotice(session: object): string | null;
 
 /** Register everything the project consented to, and answer the session. */
-export declare function registerProjectExtensions(options?: { root?: string; force?: boolean }): Promise<ExtensionSession>;
+export declare function registerProjectExtensions(options?: { root?: string }): Promise<ExtensionSession>;
 
 /** Forget the cached session and drop the registrations it recorded. */
 export declare function resetExtensionsCache(): void;

@@ -269,17 +269,27 @@ export function deferredToolSpecs() {
  * so without this arm `help <extension>` would run the command instead of
  * teaching it. A shipped command keeps its own help handling untouched.
  *
+ * A **registered** command's second argument also carries `extension`
+ * (`{ name, kind }`, the registering source), so an extension reads its own
+ * owner from the seam instead of closing over it; a shipped command's context
+ * is handed over untouched.
+ *
  * @param {string} name
  * @param {string[]} args
- * @param {{ feedback?: object }} [context]
+ * @param {{ feedback?: object, extension?: { name: string, kind: string } }} [context]
  * @returns {number | void | Promise<number | void>}
  */
 export function runRunnerCommand(name, args, context = {}) {
   const handler = resolveRunnerRegistry().commands[name];
   if (!handler) return undefined;
-  if (registrations.some((entry) => entry.name === name) && args.some((arg) => arg === "--help" || arg === "-h")) {
+  const registration = registrations.find((entry) => entry.name === name);
+  if (registration && args.some((arg) => arg === "--help" || arg === "-h")) {
     process.stdout.write(renderSubcommandHelp(name));
     return 0;
   }
-  return handler(args, context);
+  // A registered command learns which extension owns it from the seam, never by
+  // the caller passing it in: the registration already carries the source, and
+  // a shipped command's context stays the caller's own object untouched.
+  if (!registration) return handler(args, context);
+  return handler(args, { ...context, extension: { name: registration.source, kind: "project" } });
 }

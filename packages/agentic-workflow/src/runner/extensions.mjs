@@ -265,12 +265,18 @@ async function resolveExtension({ root, name, consent }) {
  * switch was on and something was examined), and `degradations` is what a
  * caller must declare — one line per extension that did not load cleanly.
  *
- * @param {{ root?: string, force?: boolean }} [options]
+ * The cache is the process's answer, and `resetExtensionsCache` is the only
+ * door that re-reads: a `force` flag was published for one release and could
+ * never work, because a session's registrations cannot be unregistered — a
+ * second walk without the reset collides with the first (F8). Deleted rather
+ * than repaired, so no caller can ask for a state the seam cannot give.
+ *
+ * @param {{ root?: string }} [options]
  * @returns {Promise<{ state: string, root: string, consentFile: string, reason: string|null, extensions: object[], degradations: object[] }>}
  */
-export async function loadExtensions({ root = process.cwd(), force = false } = {}) {
+export async function loadExtensions({ root = process.cwd() } = {}) {
   const projectRoot = resolve(root);
-  if (!force && cached !== null && cached.root === projectRoot) return cached.session;
+  if (cached !== null && cached.root === projectRoot) return cached.session;
 
   const consent = readConsent(projectRoot);
   const names = extensionDirectories(projectRoot);
@@ -305,12 +311,17 @@ export async function loadExtensions({ root = process.cwd(), force = false } = {
 }
 
 /**
- * The dispatch context one session contributes — `registerRunnerCommand`'s
- * second argument. A command that wants to know which extension it belongs to
- * reads `context.extension`; a shipped command ignores the whole object.
+ * The session-level summary a host renders — which extension this project
+ * loaded and what did not load. It is **not** a command's dispatch context:
+ * the seam supplies that itself (`runRunnerCommand` adds `extension` naming
+ * the registration's owner), because one session can load several extensions
+ * and a session-wide summary cannot name the one a command belongs to.
+ *
+ * `extension` is `{ name: null, kind: null }` when the session loaded none
+ * (F7). The degradations ride beside it so a host states both in one line.
  *
  * @param {object} session
- * @returns {{ extension: { name: string, kind: string }, degradations: object[] }}
+ * @returns {{ extension: { name: string|null, kind: string|null }, degradations: object[] }}
  */
 export function extensionsContext(session) {
   return {
@@ -341,7 +352,7 @@ export function extensionsNotice(session) {
  * bin's one call: it never throws, and a nothing-to-do project costs one config
  * read.
  *
- * @param {{ root?: string, force?: boolean }} [options]
+ * @param {{ root?: string }} [options]
  * @returns {Promise<object>} the session `loadExtensions` answered
  */
 export async function registerProjectExtensions(options = {}) {
