@@ -1,0 +1,6 @@
+## 2026-12-07T19:50:26Z — feat/871-advanced-typescript-patterns — narrative
+- **Commits:** 5 (`209dd031…68b32422`)
+- **Files:** 30 files
+- **Summary:** Applied issue #871 as the repo-internal TypeScript patterns skill the stack-agnostic rule allows: a metadata-internal reference with 24 compiled patterns, the erasability flags switched on in the three TypeScript packages, and the two measurements that contradicted the issue (the satisfies example widens; the recursion error needs the conditional shape).
+- **Decisions:** D1 the skill ships metadata-internal so no target project receives a language (AGENTS.md stack-agnostic rule); D2 review-code's TypeScript axis stays documented, never applied; D3 the benchmark is a suite case over tsc --extendedDiagnostics, not a scripts/ binary; D4 the erasability rows are compiler-enforced, not a bespoke scanner; D5 measured: satisfies widens property literals while as const satisfies keeps them; D6 measured: Recurse<T> raises TS2589 while a deep-indexed interface does not.
+- **Next:** Hand the diff to the owner as external verifier; the root suite is 153 PASS / 1 FAIL with corpus-delta-check's real-tree case base-reproduced as an environmental git-archive spawn failure.
