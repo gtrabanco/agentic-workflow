@@ -29,3 +29,11 @@ Verdict: NEEDS-DECISION (2)
 - ↳ triaged 2026-12-07: the two declared `as any` sites → **postpone** — the budget case is green (exactly `packages/agentic-workflow-schema/src/index.ts:2664` and `:2903`); re-trigger: a third site (suite red) or the owner funding the cleanup unit.
 
 Criteria provenance for all five: `workflow-generic` — `docs/workflow/VERIFICATION_CRITERIA.md` declares no row for ambient test isolation, gate-load timeouts, direct-invocation bounds, per-feature floors or a declared `as any` budget.
+
+2026-12-07 — `triage-issue` verdicts acted on (owner order: "arregla los fix-now"):
+
+- ↳ #872 (fix-now) **folded** — `b242120db` (red cases) → `b163af631` (implementation), red-first PASS. One rule, three entry points (owner: `scripts/git-env.mjs`): `SERVICE_ENV_PREFIXES = ["AGENTIC_WORKFLOW_DOC_EMBEDDINGS_"]` + `SERVICE_ENV_EXACT = ["NAN_API_KEY"]`, scrubbed by `suiteChildEnv` (the runner's children), by `test-preload.mjs` (per-file and per-package `bun test` through each bunfig) and therefore by the gate that spawns through the runner. No assertion weakened: the suites keep their AC13 obligation and now observe it under any ambient environment.
+  - Acceptance re-run on this head with the four ambient `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` variables and `NAN_API_KEY` **present**: `bun run --cwd packages/agentic-workflow test` → exit 0, 95 suites, 0 FAIL; `bun test test/doc.query.test.mjs` → 22/0; `bun test test/doc.hybrid.test.mjs` → 31/0 (previously 19/3 and 25/6 under the same environment).
+  - Siblings unaffected (measured, not assumed): `pi-agentic-workflow` 1280/0, `pi-nan-agentic-workflow` 93/0, `agentic-workflow-schema` 985/0 — the six pi failures recorded at E20 also depended on that ambient key and are green now.
+  - Disclosed: the first landing mixed the implementation commit and its case lines (red-first FINDING); nothing was published — the whole range was local (`origin` tip `c468bd335`) — so the commits were replayed in their correct order instead of grandfathering the slip.
+- ↳ A5, red-first direct-run, PE-014, the `as any` budget: verdicts recorded above (`postpone` / `wontfix` / `postpone` / `postpone`); nothing implemented for them by design.
