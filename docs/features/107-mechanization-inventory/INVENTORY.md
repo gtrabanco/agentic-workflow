@@ -299,7 +299,7 @@ F=2 (per failed review) · S=2 (59 commits/18 mo) · sections accounted for: 14 
 
 | heading | role |
 |---|---|
-| Turn contract | the 11 closing boxes |
+| Turn contract | the 12 closing boxes |
 | When to use | trigger |
 | Step 0 — Discover the project | carrier probe, queue, escalation, evidence-bound, anti-invention |
 | Progressive loading — fold queue | the two mandatory references |
@@ -307,7 +307,7 @@ F=2 (per failed review) · S=2 (59 commits/18 mo) · sections accounted for: 14 
 | Claim-evidence table | the table's published shape |
 | Closure status | `closure complete or open(n)` |
 | Report — return exactly this structure | per-finding verdict lines |
-| REPAIR-RECEIPT | the six-field receipt and its batch classes |
+| REPAIR-RECEIPT | the eight-field receipt and its batch classes |
 | Guardrails | no reclassification, scope is the ledger |
 | Portability | fallbacks |
 | Relationship to other skills | neighbours |
@@ -328,11 +328,11 @@ F=2 (per failed review) · S=2 (59 commits/18 mo) · sections accounted for: 14 
 | FF10 | Claim-evidence loop | Claim table with reproduced output, looping until green | mechanizable | partial | `scripts/promise-coherence.mjs` | 2 | 2 | 3 | reproduction is mechanical; enumeration is not |
 | FF11 | Closure status | Derive `closure complete or open(n)` from the queue | mechanizable | no | none | 2 | 2 | 2 | arithmetic over the ledger rows |
 | FF12 | Report | One `FOLDED / DISPUTED / BLOCKED / REPLAN` line per finding | mechanizable | no | none | 2 | 2 | 2 | closed verdict tokens with no emitter |
-| FF13 | REPAIR-RECEIPT | Six fields: repaired/refuted ids, gate exit at head, batch class, fold diff, branch | mechanizable | yes | `git rev-parse`, the gate run, `git diff --shortstat`, `unit-route.mjs` | 2 | 2 | 3 | every field is a command output |
-| FF14 | REPAIR-RECEIPT | Batch class derives only from taken frozen rows | mechanizable | yes | `scripts/unit-route.mjs` (`PRODUCT_ROUTE`, route) | 2 | 2 | 3 | a closed vocabulary plus an existing route regex |
-| FF15 | REPAIR-RECEIPT | Freeze-batch on replan/decision/product rows: nothing folds or commits | mechanizable | yes | `scripts/unit-route.mjs` route | 2 | 2 | 3 | a gate on the router's own answer |
+| FF13 | REPAIR-RECEIPT | Eight fields: repaired/refuted ids, gate exit at head, path guard verdict, batch class, closure, fold diff, branch | mechanizable | yes | `git rev-parse`, the gate run, `git diff --shortstat`, `unit-route.mjs` | 2 | 2 | 3 | every field is a command output |
+| FF14 | REPAIR-RECEIPT | Batch class derives from taken frozen rows and the checkpoint's verdict | mechanizable | yes | `scripts/unit-route.mjs` (`PRODUCT_ROUTE`, route) | 2 | 2 | 3 | a closed vocabulary plus an existing route regex |
+| FF15 | REPAIR-RECEIPT | Freeze-batch on replan/decision/product rows or a path-guard fail: nothing folds or commits | mechanizable | yes | `scripts/unit-route.mjs` route | 2 | 2 | 3 | a gate on the router's own answer |
 | FF16 | Closing-block decision branch | Map the receipt's `Branch` field to the `→ Next:` block | mechanizable | no | none | 2 | 2 | 2 | a mapping table with no emitter |
-| FF17 | Turn contract | The 11 boxes (per-finding line, gate+commit+push, ledger flip, no reclassify, tally, claim loop, escalation, evidence-bound, anti-invention, net narration, closure) | mechanizable | partial | `unit-route.mjs` + the gate scripts | 2 | 2 | 3 | the boxes are checks over commands; the tally is arithmetic |
+| FF17 | Turn contract | The 12 boxes (per-finding line, gate+commit+push, ledger flip, no reclassify, tally, claim loop, escalation, evidence-bound, anti-invention, net narration, closure, path-protection checkpoint) | mechanizable | partial | `unit-route.mjs` + the gate scripts | 2 | 2 | 3 | the boxes are checks over commands; the tally is arithmetic |
 | FF18 | Guardrails | Never reclassify severity/class; scope is the ledger; unlisted discoveries are proposals | judgment | no | none | 2 | 2 | 3 | prohibitions that keep the fixer honest |
 
 ### init-workspace
@@ -1054,7 +1054,7 @@ rank | id | step | F | S | E | score
 | 61 | PX03 | Bind stage artifacts and re-verify a digest | 2 | 2 | 3 | 12 |
 | 62 | BS08 | Offline is declared and the plan still prints | 2 | 3 | 2 | 12 |
 | 63 | AD13 | Lane-era: phase-lint PASS + phase labels valid | 2 | 2 | 3 | 12 |
-| 64 | FF14 | Batch class derives only from taken frozen rows | 2 | 2 | 3 | 12 |
+| 64 | FF14 | Batch class derives from taken frozen rows and the checkpoint's verdict | 2 | 2 | 3 | 12 |
 | 65 | AA10 | Fixed table, counts and `Decision: PASS or FAIL` | 2 | 3 | 2 | 12 |
 | 66 | OE03 | Parse the reply and keep source plus diagnostics | 2 | 2 | 3 | 12 |
 | 67 | PE08 | Fixed table including the measured-evidence cell | 2 | 3 | 2 | 12 |
@@ -1067,9 +1067,9 @@ rank | id | step | F | S | E | score
 | 74 | OE02 | Append `renderOutputInstruction(skill)` for a driven invocation | 2 | 2 | 3 | 12 |
 | 75 | OE04 | Re-invoke once with the fixed repair sentence on invalid output | 2 | 2 | 3 | 12 |
 | 76 | DE02 | Attribute the row to its recorded axis, never re-litigate ownership | 2 | 3 | 2 | 12 |
-| 77 | FF15 | Freeze-batch on replan/decision/product rows: nothing folds or commits | 2 | 2 | 3 | 12 |
+| 77 | FF15 | Freeze-batch on replan/decision/product rows or a path-guard fail: nothing folds or commits | 2 | 2 | 3 | 12 |
 | 78 | FF01 | Probe the findings carrier (`## Findings` versus `review-findings.md`), never both | 2 | 2 | 3 | 12 |
-| 79 | FF13 | Six fields: repaired/refuted ids, gate exit at head, batch class, fold diff, branch | 2 | 2 | 3 | 12 |
+| 79 | FF13 | Eight fields: repaired/refuted ids, gate exit at head, path guard verdict, batch class, closure, fold diff, branch | 2 | 2 | 3 | 12 |
 | 80 | FF02 | Validate rows against the carrier's own schema (legacy 7-col versus `findings-table@1`) | 2 | 2 | 3 | 12 |
 | 81 | BS02 | Read every envelope field (`batches`, `blocked`, `launched`, deltas, findings, degraded) | 2 | 3 | 2 | 12 |
 | 82 | AA02 | A label per input, an alt per image | 2 | 3 | 2 | 12 |
@@ -1093,7 +1093,7 @@ rank | id | step | F | S | E | score
 | 100 | FF07 | Anti-invention: new findings grounded in changed bytes or a mis-run check | 2 | 2 | 3 | 12 |
 | 101 | SO01 | Read the SEO doc first; n/a everything when the product has no public surface | 2 | 3 | 2 | 12 |
 | 102 | FF06 | Evidence-bound check: the cited `file:line` exists and the snippet matches verbatim | 2 | 2 | 3 | 12 |
-| 103 | FF17 | The 11 boxes (per-finding line, gate+commit+push, ledger flip, no reclassify, tally, claim loop, escalation, evidence-bound, anti-invention, net narration, closure) | 2 | 2 | 3 | 12 |
+| 103 | FF17 | The 12 boxes (per-finding line, gate+commit+push, ledger flip, no reclassify, tally, claim loop, escalation, evidence-bound, anti-invention, net narration, closure, path-protection checkpoint) | 2 | 2 | 3 | 12 |
 | 104 | AD07 | Every documentation-map referenced file exists | 2 | 2 | 3 | 12 |
 | 105 | BS04 | Report `cycle`/`orphaned-soft-dep`/`prose-native-mismatch`, never fix | 2 | 3 | 2 | 12 |
 | 106 | EP05 | Phase-lint on implement steps | 3 | 1 | 3 | 9 |
