@@ -601,7 +601,7 @@ test("check: a declared delta that the tree confirms passes, and the same tree w
   assert.match(declared.stdout, /verdict: PASS/);
 });
 
-test("check: the real tree passes at HEAD and its carrier is the declared one", { timeout: 250000 }, () => {
+test("check: the real tree passes at HEAD and its carrier is the declared one", { timeout: 30000 }, () => {
   const carrier = readCarrier(ROOT);
   assert.deepEqual(carrier.failures, [], "the committed carrier validates");
   assert.equal(carrier.base.contract, CORPUS_DELTA_CONTRACT);
@@ -614,8 +614,10 @@ test("check: the real tree passes at HEAD and its carrier is the declared one", 
   // it: the canonical bare `bun test` form stays green under concurrent load
   // (bun 1.4.6 honors the option, node 26.13.0 accepts the shape — E12). The
   // range is every landed unit, so the bound is re-measured with the row, never
-  // widened to taste: fix #863 measured 84.9s for 184 commits, the 859
-  // integration (24 commits from main beside 55 from the branch) 2m4s for 259.
+  // widened to taste: fix #863 measured 84.9s for 184 commits and the 859
+  // integration 2m4s for 259 — past the budget, which is the carrier README's
+  // compaction trigger, so this unit re-froze the base and the case is back to
+  // 3043ms over a one-commit sweep.
   const result = checkCorpusDeltas({ root: ROOT, base: carrier.base.sha });
   assert.deepEqual(result.failures, [], "the real tree verifies: every delta reproduces and the sum matches");
   assert.deepEqual(result.counts.expectations, expectationFrom(carrier.base.counts, carrier.deltas), "base + Σ deltas is the expectation the check derives");

@@ -1,9 +1,0 @@
-{
-  "contract": "corpus-delta@1",
-  "unit": "859-cli-extension-registry",
-  "event": "fold",
-  "before": "8fa113992",
-  "after": "6d6911bb2",
-  "counts": { "findings": -1, "reviewMarks": 0 },
-  "rationale": "F6 left the open carrier: the owner answered ask 951659df with approve-record, the justification and the human-owner approval rows landed in decisions.md (67e82be02), path-guard --phase P7 answers 'pass — approved', and the row became its '## Log' F6 line naming that record. A settled row leaves '## Findings' — this delta declares the removal the scanner measures between the review event and this commit"
-}
