@@ -458,6 +458,24 @@ test("--no-bail runs the whole selection and reports every red", () => {
  * are still never run here: these cases drive the exported scheduler with a
  * mock runner, so no suite, install or registry read happens. */
 
+test("--no-bail reaches the root suite's own pool, so one red cannot hide the rest", async () => {
+  // The table used to bake `--bail` into the root-suite step, so the gate's
+  // `--no-bail` stopped at the outer pool and the inner runner still bailed: the
+  // one place a `--no-bail` run exists to say "these four are red" reported the
+  // first red and killed the three suites in flight beside it. The flag is the
+  // gate's decision, taken at run time, never a table constant.
+  const { stepArgv } = await import("./local-gate.mjs");
+  const rootSuite = STEPS.find((step) => step.id === "root-suite");
+  assert.ok(rootSuite, "the root-suite step still exists");
+  assert.equal(rootSuite.argv.includes("--bail"), false, "the table never decides the pool's bail");
+  assert.deepEqual(stepArgv(rootSuite, { root: "/tmp/x", bail: true }).slice(-1), ["--bail"], "fail-fast carries into the pool");
+  assert.equal(stepArgv(rootSuite, { root: "/tmp/x", bail: false }).includes("--bail"), false, "--no-bail is the pool's too");
+  // A step that does not declare the flag never grows one: only the runner that
+  // owns a bail flag receives it.
+  const parity = STEPS.find((step) => step.id === "version-parity-content");
+  assert.equal(stepArgv(parity, { root: "/tmp/x", bail: true }).includes("--bail"), false);
+});
+
 test("the dependency map is closed over the step table, acyclic and self-free", () => {
   const ids = new Set(STEPS.map((step) => step.id));
   for (const [id, deps] of Object.entries(DEPS)) {

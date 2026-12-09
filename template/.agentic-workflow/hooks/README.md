@@ -110,15 +110,15 @@ tracked upstream remote counts" to the push half. The signing policy
 second machine and a sign-off workflow legal; the annex
 [`../../docs/workflow/GIT_IDENTITY_HARDENING.md`](../../docs/workflow/GIT_IDENTITY_HARDENING.md)
 owns both.
-Install it by consent, chained from an existing hook when there is one:
+Install it by consent, chained from an existing hook when there is one. The body
+is kept in one place — the annex §"Install the pre-commit hook"
+([`GIT_IDENTITY_HARDENING.md`](../../docs/workflow/GIT_IDENTITY_HARDENING.md)) —
+and what it adds over the shim is the store lookup: it asks git for the
+repository's common directory, so a commit made in a linked worktree, where this
+store does not exist, reaches the main checkout's shim instead of dying on a
+missing file (issue #894). Run the suite afterwards:
 
 ```sh
-cat > .git/hooks/pre-commit <<'SH'
-#!/usr/bin/env bash
-set -u
-.agentic-workflow/hooks/git-identity-check.sh || exit 1
-SH
-chmod +x .git/hooks/pre-commit
 bash .agentic-workflow/hooks/tests/test-git-identity-check.sh
 ```
 

@@ -242,7 +242,11 @@ export const STEPS = [
     id: "root-suite",
     title: "Root suites (scripts/*.test.mjs)",
     cwd: ".",
-    argv: [process.execPath, "scripts/run-root-suite.mjs", "--bail"],
+    argv: [process.execPath, "scripts/run-root-suite.mjs"],
+    // The pool's own fail-fast flag is the gate's run-time decision, never a
+    // table constant: a `--no-bail` run must report every red instead of the
+    // first one and the suites it killed beside it.
+    bailFlag: true,
     tests: true,
     mirrors: "root-suite job — Root suites",
   },
@@ -791,15 +795,27 @@ async function machineLedgerPrelude({ root }) {
   return outcome.status === "failed" ? 1 : 0;
 }
 
-async function runStepAsync(step, root, onSpawnOutput, { pushBase = null, remote = null } = {}) {
-  if (step.run) return step.run({ root });
+/**
+ * The argv a step is spawned with: the table's own tokens, then the flags the
+ * gate decides at run time.
+ *
+ * A range-bound step reads the same base the impact gate read, so the push hook
+ * verifies exactly the commits it is about to publish — and the same remote,
+ * because the scope a project declares is a fact about *which* remote receives
+ * the push (issue #546). A step carrying `bailFlag` inherits the gate's
+ * fail-fast decision (see the root-suite row).
+ */
+export function stepArgv(step, { root, pushBase = null, remote = null, bail = true } = {}) {
   const argv = step.argv.slice(1);
-  // A range-bound step reads the same base the impact gate read, so the push
-  // hook verifies exactly the commits it is about to publish — and the same
-  // remote, because the scope a project declares is a fact about *which* remote
-  // receives the push (issue #546).
   if (step.pushBase === true && pushBase) argv.push("--root", root, "--base", pushBase);
   if (step.pushBase === true && remote) argv.push("--remote", remote);
+  if (step.bailFlag === true && bail) argv.push("--bail");
+  return argv;
+}
+
+async function runStepAsync(step, root, onSpawnOutput, options = {}) {
+  if (step.run) return step.run({ root });
+  const argv = stepArgv(step, { ...options, root });
   return await new Promise((resolve) => {
     const child = spawn(step.argv[0], argv, {
       cwd: path.join(root, step.cwd ?? "."),
@@ -1265,7 +1281,7 @@ async function main(argv) {
     const exit = await runStepAsync(step, options.root, (target, stdout, stderr) => {
       if (stdout.length > 0) process.stdout.write(stdout);
       if (stderr.length > 0) process.stderr.write(stderr);
-    }, { pushBase: options.pushBase ?? null, remote: options.remote ?? null });
+    }, { pushBase: options.pushBase ?? null, remote: options.remote ?? null, bail: options.bail });
     process.stdout.write(`${step.id}: ${exit === 0 ? "exit 0" : `exit ${exit}`}\n`);
     if (exit !== 0 && options.bail) {
       process.stderr.write(`\nlocal-gate: FAILED at ${step.id} (${step.mirrors})\n`);
@@ -1300,7 +1316,7 @@ async function main(argv) {
       // The counter numbers the pool's own dispatch: preludes are reported
       // before it, so they never shift the numerator (issue #727 F8).
       process.stdout.write(`\n[${dispatched}/${total}] ${step.id} — ${step.title}${step.resolved ? ` · runner ${step.resolved.source}` : ""}\n`);
-      const exit = await runStepAsync(step, options.root, onSpawnOutput, { pushBase: options.pushBase ?? null, remote: options.remote ?? null });
+      const exit = await runStepAsync(step, options.root, onSpawnOutput, { pushBase: options.pushBase ?? null, remote: options.remote ?? null, bail: options.bail });
       exits.set(step.id, exit);
       durations.set(step.id, Date.now() - stepStarted);
       const verdict = exit === 0 ? "exit 0" : `exit ${exit}`;
