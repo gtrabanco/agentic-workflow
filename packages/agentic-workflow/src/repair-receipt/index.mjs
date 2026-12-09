@@ -43,6 +43,7 @@ import {
   mergeBase,
 } from "../scope-manifest/index.mjs";
 import { GATE_RECEIPT_PATH, judgeGateReceipt } from "../gate-receipt/index.mjs";
+import { foldFreezes, foldPhaseFor, runPathGuard, uncheckedPathGuard } from "../path-guard.mjs";
 import { acceptanceState } from "../runner/sensors/scaffold-contract.mjs";
 import { readCarrier } from "../runner/findings-carrier.mjs";
 
@@ -59,6 +60,7 @@ export const REPAIR_ROUTES = Object.freeze([
   "RE-REVIEW-REQUIRED",
   "REPLAN-ROUTE",
   "PRODUCT-ROUTE",
+  "PATH-PROTECTION-ROUTE",
 ]);
 
 /** The routes that grant merge currency. Everything else fails closed. */
@@ -123,10 +125,20 @@ const ROUTE_OWNER = Object.freeze({
   "RE-REVIEW-REQUIRED": "the delta is not provably ceremony-only — re-review in delta mode",
   "REPLAN-ROUTE": "a replan-class row is open — route to the planner",
   "PRODUCT-ROUTE": "a product-owned row is open — route to the lane",
+  "PATH-PROTECTION-ROUTE": "the batch touched a protected path without its records — route to the owner who can author the approval row",
 });
 
+/** The quoted checkpoint line, in the one shape both readers print. */
+export function renderPathGuardLine(pathGuard) {
+  if (!pathGuard || pathGuard.verdict === "n/a") {
+    const why = pathGuard?.detail ?? "the unit doc declares no phase to check at";
+    return `- Path guard: n/a — ${why}`;
+  }
+  return `- Path guard: \`PATH-GUARD ${pathGuard.verdict} — ${pathGuard.reason}\` at \`${pathGuard.phase}\` · freeze-after \`${pathGuard.freezeAfter}\``;
+}
+
 /** The fixed receipt body. */
-export function renderRepairBody({ sha, unit, reviewed, scope, classKind, route, ac, gate, open, repairs = [] }) {
+export function renderRepairBody({ sha, unit, reviewed, scope, classKind, route, ac, gate, open, repairs = [], pathGuard = null }) {
   if (!new RegExp(`^${HEX40}$`, "u").test(String(sha ?? ""))) throw new Error("sha must be a 40-hex commit");
   if (!new RegExp(`^${HEX40}$`, "u").test(String(reviewed ?? ""))) throw new Error("reviewed must be a 40-hex commit");
   if (!new RegExp(`^${HEX64}$`, "u").test(String(scope ?? ""))) throw new Error("scope must be a 64-hex digest");
@@ -148,6 +160,7 @@ export function renderRepairBody({ sha, unit, reviewed, scope, classKind, route,
     `- Scope digest: \`sha256:${scope}\``,
     `- Acceptance: \`sha256:${ac}\``,
     `- Gate evidence: \`sha256:${gate}\``,
+    renderPathGuardLine(pathGuard),
     `- Open BLOCKER/CRITICAL rows: ${openCount}`,
     `- Repaired: ${repaired}`,
     `- Route: ${route} — ${ROUTE_OWNER[route]}`,
@@ -172,13 +185,15 @@ export function classifyDelta(paths) {
 }
 
 /**
- * The route the facts support. Freeze routes win (a replan/product row means
- * the fold already declared a different continuation), then every currency
- * gate, then the class's own default.
+ * The route the facts support. Freeze routes win (a replan/product row or a
+ * path-protection fail means the fold already declared a different
+ * continuation, or never reached the repair at all), then every currency gate,
+ * then the class's own default.
  */
 export function deriveRoute({ classKind, openBlocking = 0, freeze = null, acMatch = false, gateOk = false } = {}) {
   if (freeze === "replan") return "REPLAN-ROUTE";
   if (freeze === "product") return "PRODUCT-ROUTE";
+  if (freeze === "path-guard") return "PATH-PROTECTION-ROUTE";
   if (classKind === null || !REPAIR_CLASSES.includes(classKind)) return "RE-REVIEW-REQUIRED";
   if (Number(openBlocking) > 0 || !acMatch || !gateOk) return "RE-REVIEW-REQUIRED";
   return classKind === "docs-only" ? "RE-REVIEW-OPTIONAL" : "RE-REVIEW-SKIPPED";
@@ -308,6 +323,37 @@ export async function gateFacts(root) {
 }
 
 /**
+ * The path-protection checkpoint's facts: the guard run over the batch's own
+ * range, at the phase the fold's contract declares (the unit doc's last declared
+ * phase), mapped to what the receipt carries.
+ *
+ * A unit that declares no phase has nothing to check (`n/a`), and a git refusal
+ * degrades by name instead of blocking the receipt — the same disclose-and-degrade
+ * rule the preflight applies when the crate is unavailable. A `fail` outside the
+ * degraded set freezes the batch (`foldFreezes`), which is what turns a
+ * protected edit into `PATH-PROTECTION-ROUTE`.
+ */
+export function pathGuardFacts({ root, unitDir, reviewed, docText }) {
+  const phase = foldPhaseFor(docText);
+  if (phase === null) return uncheckedPathGuard();
+  let result;
+  try {
+    result = runPathGuard({ root, unit: unitDir, phase, base: reviewed });
+  } catch (error) {
+    return uncheckedPathGuard(`the checkpoint could not run — ${error instanceof Error ? error.message : String(error)}`);
+  }
+  return {
+    verdict: result.verdict,
+    reason: result.reason,
+    phase: result.phase,
+    freezeAfter: result.freezeAfter,
+    freeze: foldFreezes(result),
+    offenders: result.offenders,
+    checked: result.checked,
+  };
+}
+
+/**
  * Re-derive every fact the marker claims, at `head`. Throws only on a
  * repository fact it cannot read (an unresolvable head, a missing unit); a
  * fact that is merely false is a `false` in the returned object.
@@ -325,12 +371,15 @@ export async function collectRepairFacts({ root = process.cwd(), unit, reviewed,
   const { openBlocking, freeze, docText } = findingsFacts(root, unit);
   const acceptance = acceptanceState(docText);
   const gate = await gateFacts(root);
+  const located = unitDocAt(root, unit);
+  const pathGuard = pathGuardFacts({ root, unitDir: located.dir, reviewed, docText });
   const derived = {
     unit,
     classKind,
     paths,
     openBlocking,
-    freeze,
+    freeze: freeze ?? (pathGuard.freeze ? "path-guard" : null),
+    pathGuard,
     acMatch: acceptance.state === "match",
     acHash: acceptance.declared ?? sha256HexSync(docText),
     gateOk: gate.gateOk,
@@ -442,6 +491,7 @@ async function dispatch(argv, options) {
       gate: derived.gateDigest,
       open: derived.openBlocking,
       repairs,
+      pathGuard: derived.pathGuard,
     });
     if (opts.dryRun) {
       process.stdout.write(body);
@@ -508,6 +558,7 @@ async function dispatch(argv, options) {
     gate: { status: facts.gate.status, stalePaths: facts.gate.stalePaths },
     acceptance: { state: facts.acceptance.state, declared: facts.acceptance.declared, computed: facts.acceptance.computed },
     openBlocking: facts.derived.openBlocking,
+    pathGuard: facts.derived.pathGuard,
     paths: facts.paths,
     mergeBase: mergeBase(gitAt(root), marker.reviewed, head),
   };

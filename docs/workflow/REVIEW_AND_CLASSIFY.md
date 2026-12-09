@@ -101,8 +101,10 @@ A fold turn ends in a **REPAIR-RECEIPT** (repaired ids + `finding-mark@1` refs,
 refuted/open, gate exit codes at head, batch class, fold-diff shortstat) whose
 branch a consumer can act on mechanically — `RE-REVIEW-REQUIRED (delta)` for
 behavioral/high batches, `RE-REVIEW-OPTIONAL`/`RE-REVIEW-SKIPPED` for docs-only
-batches (orchestrator/human decides; no decision defaults to re-review), and
-`REPLAN-ROUTE` for a freeze-batch. The post-fold re-review then defaults to
+batches (orchestrator/human decides; no decision defaults to re-review),
+`REPLAN-ROUTE` for a freeze-batch, and `PATH-PROTECTION-ROUTE` when the fold's
+path checkpoint froze the batch (issue #880) — and the receipt quotes that
+checkpoint's verdict on its own `Path guard:` line. The post-fold re-review then defaults to
 **delta mode**: `review-change` re-verifies every folded row at its cited
 `file:line`, reviews the fold diff only, requires the gate green at the
 reviewed head + the exact `ACCEPTANCE.md` blob, and admits a candidate only

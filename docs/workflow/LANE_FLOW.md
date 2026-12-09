@@ -190,7 +190,12 @@ Three guards enforce unit boundaries:
    against the effective policy and returns a reason from the closed set:
    `clean`, `justified`, `approved`, `protected-modification`, `approval-required`,
    `undeclared-test`, `unmatched-record`, `malformed-declaration`,
-   `missing-config`, `malformed-config`.
+   `missing-config`, `malformed-config`. Two callers run it: `execute-phase`'s
+   preflight over the just-closed phase, and the fold over its batch
+   (`fold-path-checkpoint@1`, owner:
+   [`skills/fold-findings/references/FOLD_PROCESS.md`](../../skills/fold-findings/references/FOLD_PROCESS.md)),
+   which is why the freeze holds where an agent is most likely to edit a test —
+   a review-mandated repair after the acceptance freeze.
 
 ## Review — what the evidence step checks
 
