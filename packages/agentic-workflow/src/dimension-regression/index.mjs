@@ -44,8 +44,8 @@
  * run without a base is `not-applicable` too: the repository's own frozen set is
  * asserted by the sibling suite on every push.
  *
- * The one tree read left is the evidence leg's (issue #886): it reports three
- * states, never two — `committed` (a `## Log` line in a unit doc the range
+ * The filesystem reads left are the evidence leg's (issue #886): it reports
+ * three states, never two — `committed` (a `## Log` line in a unit doc the range
  * carries, which is the only one that answers `clean`), `uncommitted` (the line
  * exists in the working tree only — the receipt exists but the push would not
  * publish it, and the refusal names the commit step), and `none` (nothing

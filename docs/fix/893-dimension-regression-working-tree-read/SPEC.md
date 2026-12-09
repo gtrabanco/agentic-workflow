@@ -167,7 +167,7 @@ restriction's meaning, the report's block shape and the exit contract.
 | security-by-default | the two git reads | covered — the reads pass a fixed path literal through `spawnSync` argv, never a shell string; no new input surface |
 | error states | an unresolvable revision, a tree with no carrier | covered — `resolveCommit` still refuses exit 2, and a head commit that carries no carrier still answers `carrier-missing` (O5) |
 | observability | the report block | covered — the carrier line and the head count now describe one tree; no line is added or removed |
-| performance | the run | covered — one `git cat-file` probe replaces one `fs.existsSync`, and the head table is one `git show` instead of one file read (`PE-004`) |
+| performance | the run | covered — one `git show` answers the carrier's bytes and its presence from the same exit status, replacing `fs.existsSync`, and the head table is one `git show` instead of one file read (the probe `PE-004` proposed, `git cat-file -e`, needs no second spawn: `git show`'s status already answers existence) |
 | a11y, i18n-and-copy | n/a — no user-facing surface | n/a |
 
 ## Retirements
@@ -176,9 +176,10 @@ Strictly additive to the module's surfaces; two reads retire, each replaced in
 the same change:
 
 - `readTree(root, DIMENSIONS_REL)` for the head-side table — replaced by the
-  committed-head read. Evidence: no call site remains;
+  committed-head read. Evidence: no call site on the table remains;
   `rg -c 'readTree\(' packages/agentic-workflow/src/dimension-regression/index.mjs`
-  matches 1, the unit-doc read the `#886` leg keeps.
+  matches 2 — the helper's definition line and the single call left, the unit-doc
+  read the `#886` leg keeps.
 - `fs.existsSync(path.join(root, DIMENSIONS_REL))` for `carrierPresent` —
   replaced by the same probe that answers the head text. Evidence:
   `rg -c 'existsSync' packages/agentic-workflow/src/dimension-regression/index.mjs`
@@ -207,10 +208,12 @@ none
 
 ## Future cost
 
-- `inspectRange` now has exactly one tree read left (`readTree` for the unit-doc
-  working side) and one reason for it. It binds whoever adds the next read:
-  state which tree the read describes, and the evidence leg stays the only leg
-  whose answer is allowed to depend on the working tree.
+- `inspectRange` now has exactly one file-content read left (`readTree` for the
+  unit-doc working side) beside the evidence leg's untracked-directory
+  enumeration (`unitDocsUnder`'s `readdirSync`) — both the evidence leg's, and
+  one reason for them. It binds whoever adds the next read: state which tree the
+  read describes, and the evidence leg stays the only leg whose answer is
+  allowed to depend on the working tree.
 
 ## Applicable tests
 
