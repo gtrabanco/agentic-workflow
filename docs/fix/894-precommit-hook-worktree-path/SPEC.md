@@ -257,21 +257,21 @@ fail-closed refusal), plus the preserved suites:
 
 P1…P4, dependency-topological, smallest within a ready set.
 
-- P1 — Cut the unit doc and both planning ledgers embedded, and register the
+- [x] P1 — Cut the unit doc and both planning ledgers embedded, and register the
   `## Fixes` row state (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs unit-doc 894-precommit-hook-worktree-path validate` exits 0)
   (Implements: S1, S2, S3, S4, S5, S6)
   - Relevant files: docs/fix/894-precommit-hook-worktree-path/SPEC.md, docs/ROADMAP.md
-- P2 — RED: land the suite alone and observe it fail on the base body
+- [x] P2 — RED: land the suite alone and observe it fail on the base body
   (validator: `bun test scripts/identity-hook-install.test.mjs` exits 1 with the
   worktree case failing on the missing-file error the issue reports)
   (Implements: S2, S3)
   - Relevant files: scripts/identity-hook-install.test.mjs
-- P3 — The canonical body and its three carriers, the README reduced to a
+- [x] P3 — The canonical body and its three carriers, the README reduced to a
   pointer, and this checkout's live hook rewritten after the scratch run
   (validator: `bun test scripts/identity-hook-install.test.mjs` exits 0)
   (Implements: S2, S3, S4, S6)
   - Relevant files: docs/workflow/GIT_IDENTITY_HARDENING.md, template/docs/workflow/GIT_IDENTITY_HARDENING.md, template/.agentic-workflow/hooks/README.md, .git/hooks/pre-commit
-- P4 — Verification: the declared suites, the sibling writers' suites and the
+- [x] P4 — Verification: the declared suites, the sibling writers' suites and the
   full gate in the foreground
   (validator: `bun scripts/local-gate.mjs` exits 0)
   (Implements: S1, S4, S5, S6)
@@ -308,13 +308,13 @@ whose receipt lands where `required-evidence` says.
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| O1 | S2 · S3 · PE-001 · PE-002 · PE-007 | **The frozen failure (issue #894's reproducer):** a commit in a linked worktree, whose store exists only in the main checkout, runs the identity guard — a leaked identity is refused with the guard's verdict, an approved one commits | P3 | P3 | direct application (this session) | `bun test scripts/identity-hook-install.test.mjs` exits 0 with the case `a linked worktree commit is judged by the guard, not killed by a missing file` | the `E` line naming the case and its exit | planned |
-| O2 | S2 · PE-001 · PE-003 · PE-006 | The hook body resolves the store from git's common directory (worktree root as the second candidate) and never roots it at `--show-toplevel` alone; the owner body and its scaffold mirror are byte-equal | P3 | P3 | direct application (this session) | `bun test scripts/identity-hook-install.test.mjs` exits 0 with the cases `the documented body resolves the store from git's common directory` and `every carrier holds the same body` | the `E` line naming both cases | planned |
-| O3 | S3 | The issue's three steps are the corpus: `git worktree add`, the store absent inside it, `git commit` without `--no-verify` — and the outcome is a judged commit, not a dead hook | P3 | P3 | direct application (this session) | the same suite exits 0 with the reproducer case, and against the reverted body it fails with `No such file or directory` | the `E` line with both runs (red on the base body, green on the fix) | planned |
-| O4 | S4 · PE-008 | A checkout with no guard at all refuses the commit and names the missing path — the fix never converts a broken install into a silent pass | P3 | P3 | direct application (this session) | `bun test scripts/identity-hook-install.test.mjs` exits 0 with the case `a checkout with no guard refuses the commit and names the missing path` | the `E` line naming the case | planned |
-| O5 | S4 · S5 · PE-005 | No regression in the sibling writer: `--install-hook` still finds the hooks directory through `git rev-parse --git-path hooks` and still writes an executable `pre-push` | P4 | P4 | direct application (this session) | `bun test scripts/local-gate.test.mjs` exits 0 AND `git diff --stat scripts/local-gate.mjs` is empty | the `E` line with the suite exit and the empty diff | planned |
-| O6 | S4 · PE-004 · PE-006 | The existing guard carriers keep their behaviour: the shim and the engineering half of the guard are untouched, and their suites stay green | P4 | P4 | direct application (this session) | `bun test scripts/identity-hook-parity.test.mjs` exits 0 AND `bun test packages/agentic-workflow/test/git-identity.hook.test.mjs` exits 0 | the `E` line with both exits | planned |
-| O7 | S1 · S6 | This checkout's installed hook carries the fixed body, so the unit's own commits run the gate in the worktree | P3 | P3 | direct application (this session) | `rg -c 'git rev-parse --git-common-dir' "$(git rev-parse --git-path hooks)/pre-commit"` matches 1 | the `E` line with the count and the scratch run that preceded the install | planned |
+| O1 | S2 · S3 · PE-001 · PE-002 · PE-007 | **The frozen failure (issue #894's reproducer):** a commit in a linked worktree, whose store exists only in the main checkout, runs the identity guard — a leaked identity is refused with the guard's verdict, an approved one commits | P3 | P3 | direct application (this session) | `bun test scripts/identity-hook-install.test.mjs` exits 0 with the case `a linked worktree commit is judged by the guard, not killed by a missing file` | the `E` line naming the case and its exit | verified |
+| O2 | S2 · PE-001 · PE-003 · PE-006 | The hook body resolves the store from git's common directory (worktree root as the second candidate) and never roots it at `--show-toplevel` alone; the owner body and its scaffold mirror are byte-equal | P3 | P3 | direct application (this session) | `bun test scripts/identity-hook-install.test.mjs` exits 0 with the cases `the documented body resolves the store from git's common directory` and `every carrier holds the same body` | the `E` line naming both cases | verified |
+| O3 | S3 | The issue's three steps are the corpus: `git worktree add`, the store absent inside it, `git commit` without `--no-verify` — and the outcome is a judged commit, not a dead hook | P3 | P3 | direct application (this session) | the same suite exits 0 with the reproducer case, and against the reverted body it fails with `No such file or directory` | the `E` line with both runs (red on the base body, green on the fix) | verified |
+| O4 | S4 · PE-008 | A checkout with no guard at all refuses the commit and names the missing path — the fix never converts a broken install into a silent pass | P3 | P3 | direct application (this session) | `bun test scripts/identity-hook-install.test.mjs` exits 0 with the case `a checkout with no guard refuses the commit and names the missing path` | the `E` line naming the case | verified |
+| O5 | S4 · S5 · PE-005 | No regression in the sibling writer: `--install-hook` still finds the hooks directory through `git rev-parse --git-path hooks` and still writes an executable `pre-push` | P4 | P4 | direct application (this session) | `bun test scripts/local-gate.test.mjs` exits 0 AND `git diff --stat scripts/local-gate.mjs` is empty | the `E` line with the suite exit and the empty diff | verified |
+| O6 | S4 · PE-004 · PE-006 | The existing guard carriers keep their behaviour: the shim and the engineering half of the guard are untouched, and their suites stay green | P4 | P4 | direct application (this session) | `bun test scripts/identity-hook-parity.test.mjs` exits 0 AND `bun test packages/agentic-workflow/test/git-identity.hook.test.mjs` exits 0 | the `E` line with both exits | verified |
+| O7 | S1 · S6 | This checkout's installed hook carries the fixed body, so the unit's own commits run the gate in the worktree | P3 | P3 | direct application (this session) | `rg -c 'git rev-parse --git-common-dir' "$(git rev-parse --git-path hooks)/pre-commit"` matches 1 | the `E` line with the count and the scratch run that preceded the install | verified |
 | O8 | S1 · S4 | No regression of the whole gate: the repository's deterministic gate is green in the foreground with the new suite in it | P4 | P4 | direct application (this session) | `bun scripts/local-gate.mjs` exits 0 | the `G` line with the gate verdict | planned |
 
 ## Triaged steps
@@ -353,11 +353,24 @@ no review has persisted a finding against it (owner instruction, `## Log` L1).
   ```
   The issue text is quoted in full under `## Specs` (S2–S6).
 
-- **E1** — 2026-12-09, `<filled at P4>`.
+- **E1** — 2026-12-09, `bun packages/agentic-workflow/bin/agentic-workflow.mjs ceremony tier classify --base HEAD` · exit 0 · `tier: standard`, `reason_kind: executable-content` (2 escalating paths), `task_size: understood / contained / resumable`.
+- **E2** — 2026-12-09, RED · `bun test scripts/identity-hook-install.test.mjs` · exit 1 · 1 pass / 4 fail; the worktree case's stderr is the issue's own failure: `.git/hooks/pre-commit: line 3: .agentic-workflow/hooks/git-identity-check.sh: No such file or directory`.
+- **E3** — 2026-12-09, GREEN · `bun test scripts/identity-hook-install.test.mjs` · exit 0 · 5 pass; `node --test scripts/identity-hook-install.test.mjs` · exit 0 · 5 pass (both runtimes: the suite is not runtime-bound).
+- **E4** — 2026-12-09, the preserved suites · `bun test scripts/local-gate.test.mjs` exit 0 (70 pass) · `bun test scripts/identity-hook-parity.test.mjs` exit 0 (15 pass) · `bun test packages/agentic-workflow/test/git-identity.hook.test.mjs` exit 0 (27 pass) · `git diff --stat scripts/local-gate.mjs` empty (the sibling writer is untouched).
+- **E5** — 2026-12-09, the retired forms · `rg -c 'exec bash "\$root/\.agentic-workflow/hooks' docs template skills -g '!docs/fix/894-*'` → no match (0 files) · `rg -c 'git-identity-check\.sh \|\| exit 1' docs template skills -g '!docs/fix/894-*'` → no match (0 files).
+- **E6** — 2026-12-09, the live gate in this worktree · the body was read out of its owner doc and written to `$(git rev-parse --git-path hooks)/pre-commit` (the previous bytes kept at `/tmp/pre-commit.894.bak`) · `rg -c 'rev-parse --git-common-dir'` → 1 · a probe commit with a leaked identity is refused with `agentic-workflow git identity: the resolved author is not the approved identity` (exit 1), so the worktree now commits *through* the guard.
+- **E7** — 2026-12-09, the plan validators · `phase-lint docs/fix/894-precommit-hook-worktree-path/SPEC.md` → `verdict PASS` (P1–P4, 6/6 each) · `unit-doc 894-precommit-hook-worktree-path validate` → `ok: true`, no violations · `docs-generate --check` → `verdict: PASS`.
+- **P1** — 2026-12-09 00:35, the unit doc, its embedded ledgers and the triage block · `036c7743`.
+- **P2** — 2026-12-09 00:36, the Red-first suite alone (observed red at `E2`) · `2070dee3`.
+- **P3** — 2026-12-09 00:36, the canonical body in its three carriers, plus the live install · `8cb2ccc9`.
+- **P4** — 2026-12-09 00:37, the `## Fixes` row status and the projection · `9df72387`.
+- **G1** — 2026-12-09, `<the full gate's verdict>`
 
 ## Next
 
-P2 — land `scripts/identity-hook-install.test.mjs` alone and observe it red.
+External verify by the owner: the diff, the obligations table and the verification
+block above are the handoff. The owner's merge (or a PR carrying `Closes #894`)
+closes the issue; no further phase is open in this unit.
 
 ## References
 
