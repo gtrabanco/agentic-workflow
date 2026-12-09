@@ -294,6 +294,15 @@ scripts/skill-lint.mjs` answers `TEST IMPACT — targeted`, 1 suite,
   made with `--no-verify`, so the identity and command guards did not run per
   commit — the same gate work is covered by the end-of-unit runs (E11, G1) and by
   the determinism of the diffs themselves. Disclosed, never hidden.
+- **The remote gate's runner has no `ripgrep` on the child's PATH** —
+  `packages/agentic-workflow/test/runner.exports.test.mjs`'s `EXP-6` asserts
+  `spawnSync("rg", …)` exits 0, and the remote run reports
+  `the sweep could not run (rg): undefined` with the same file green locally
+  (`9 pass / 0 fail`). **Does not affect** this unit: no path in this change
+  touches that suite, its subject or its shell-out, and the gate step before it
+  (`root-suite`) passed remotely (G7). It is issue #885's family — the gate fails
+  for environment reasons, never content — recorded for the owner rather than
+  repaired here.
 
 ## Tasks
 
@@ -439,19 +448,23 @@ No OPEN row: this unit runs the owner's local inline apply workflow (no
 - **D2** — 2026-12-09, scope: `scripts/skill-lint.mjs` only. The same exit shape exists at 105 call sites, but the census measured no other command above the pipe buffer (E4b), so sweeping them would change commands this unit cannot verify. The slice is stated to the owner in the hand-off rather than deferred to an issue.
 - **D3** — 2026-12-09, O10 is recorded `n/a` rather than `verified` or `deferred`: the gate was run, it printed `VERDICT: FAILED`, every red is reproduced without this unit's commits (E13, E14, G3), and `deferred` would need a SPEC amendment the owner has not given. The row carries that evidence instead of a green it cannot show.
 - **P4** — 2026-12-09, the branch pushed and the PR opened against `main` (7 commits verified against the approved identity by the push-range check, `PUSH IDENTITY — ok: 7 commit(s)`) · the push used the hook's documented hatch `AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1` for G4's base-identical red, and the PR records why · the PR's number is plain text here, never its URL: `roadmap-settle`'s `pr-url-unsettled` rule reads a `/pull/<n>` URL inside `## Log` or `## Next` as merge evidence (E11's settle run).
+- **G7** — 2026-12-09, the remote gate dispatched on this branch (`gh workflow run root-suite.yml --ref fix/895-skill-lint-node-bun-divergence`, run `48210325153`) · **`root-suite: exit 0 in 184s`** with **`PASS scripts/skill-lint.test.mjs (2.2s)`** — the suite issue #895 says can never pass under `node` passes in the node-based workflow it names · the run then failed at `crate-suite-bun` on `packages/agentic-workflow/test/runner.exports.test.mjs` `EXP-6`, whose `spawnSync("rg", …)` finds no ripgrep on the runner (`9 pass / 0 fail` locally) — issue #885's family, untouched by this unit.
+- **P5** — 2026-12-09, G7 recorded in this document and the branch pushed again with the same documented hatch, the reason stated in the PR.
 
 ## Next
 
 The owner is the external verifier: the diff is the open PR against `main`
-(#900, `MERGEABLE`, `Closes #895`, 6 files / +586 −12 — the link lives in the
-row's summary cell until the merge, because this section may not carry it). The
-reproducer is red at the base CLI and green at the head on both runtimes, and the
-gate's red set is documented as base-identical. The session journal fragment was
-written before the last gate runs and records the earlier five-red snapshot;
-G4–G6 below are the closed receipts and supersede it.
+(#900, 6 files / +586 −12 — the link lives in the row's summary cell until the
+merge, because this section may not carry it). **The remote gate's root-suite
+passed** (G7: `exit 0 in 184s`, `PASS scripts/skill-lint.test.mjs`), which is the
+outcome #895 said was impossible; the run's only red is a missing `rg` on the
+runner, in a crate suite this unit never touches. The local gate's red set is
+documented as base-identical (G1–G6). The session journal fragment was written
+before the last gate runs and records the earlier five-red snapshot; G4–G7 are
+the closed receipts and supersede it.
 
 Two owner actions are queued: a verdict on the PR, and `git fetch --unshallow`
-in this clone if the corpus gate is to be trusted here. The roadmap row stays
+in this clone if the corpus gate is to be trusted locally. The roadmap row stays
 `in-progress` until the merge; `ceremony roadmap settle` promotes it then.
 
 ## References
