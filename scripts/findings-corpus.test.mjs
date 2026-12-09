@@ -188,6 +188,24 @@ test("reader reconciliation: a settled carrier keeps its one-line marks and open
   assert.deepEqual(corpus.unparsable, []);
 });
 
+test("contract: the reader accepts its bytes instead of the disk — a file set names the corpus", () => {
+  const root = tempTree();
+  write(path.join(root, "docs", "features", "3-z", "SPEC.md"), SETTLED);
+  const onDisk = buildCorpus(root, { resolveFold: () => null });
+  const fromBytes = buildCorpus(root, {
+    resolveFold: () => null,
+    files: new Map([
+      [
+        "docs/features/3-z/SPEC.md",
+        "---\ntype: feature\n---\n\n# 3-z\n\n## Findings\n\n| id | S# / file:line | axis | severity | impact | class | route |\n|---|---|---|---|---|---|---|\n| F1 | S1 (x) | code | high | fix-now | fold | fix |\n\n## Log\n\n- **R1** — 2026-12-03, review cycle 1 · PASS.\n- **R2** — 2026-12-03, review cycle 2 · PASS.\n",
+      ],
+    ]),
+  });
+  assert.equal(onDisk.findings.length, 0, "the settled carrier on disk opens no row");
+  assert.equal(fromBytes.findings.length, 1, "the bytes the caller supplies are the corpus, never the disk");
+  assert.equal(fromBytes.reviewMarks, 2, "a mark the disk does not carry is read from the file set");
+});
+
 test("harvest: the real tree matches the carrier's computed expectation", () => {
   const corpus = buildCorpus(ROOT, { resolveFold: () => null });
   // The pinned counters are COMPUTED (issue #799): `.agentic-workflow/corpus-deltas/`

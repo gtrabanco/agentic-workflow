@@ -561,6 +561,36 @@ test("journal write --supersedes scopes the shared chain to the fragment's own b
   assert.equal(JSON.parse(run.stdout).supersedes, mine, "the slash branch matches its own slug, and another branch never blocks it");
 });
 
+test("journal write --supersedes refuses a shared-slug target while the conversation's own slot holds a fragment", () => {
+  const repo = newRepo("errata-shared-own-slot");
+  const shared = JSON.parse(
+    runCli(["journal", "write", "--kind", "narrative", "--summary", "The stale shared entry.", "--timestamp", PINNED], repo).stdout,
+  ).name;
+  const own = JSON.parse(
+    runCli(
+      ["journal", "write", "--kind", "narrative", "--summary", "This conversation's entry.", "--session", "s1", "--timestamp", "2026-11-08T13:00:00Z"],
+      repo,
+    ).stdout,
+  ).name;
+  // The carrier lint reads a slot as a correction chain: every fragment but the
+  // oldest names the one immediately older than it, and a shared-slug target is
+  // legal only for the slot's OLDEST fragment. A conversation that already holds
+  // an entry can therefore not correct a shared one — the writer accepted it
+  // once and the carrier refused every push for a slot that was not a chain
+  // (measured 2026-12-09: three refusals on this repository's `origin/main`).
+  const run = runCli(
+    [
+      "journal", "write", "--kind", "narrative", "--summary", "A correction of the shared entry.", "--session", "s1",
+      "--supersedes", shared, "--timestamp", "2026-11-08T13:30:00Z",
+    ],
+    repo,
+  );
+  assert.equal(run.status, 2, run.stdout);
+  assert.match(run.stderr, /already holds/u, "the refusal names the conversation's own entry");
+  assert.match(run.stderr, new RegExp(own.replace(/[.]/gu, "\\."), "u"), "and names the fragment it may correct instead");
+  assert.deepEqual(names(repo), [own, shared].sort(), "no byte written");
+});
+
 test("journal write --supersedes refuses a correction older than the fragment it corrects", () => {
   const repo = newRepo("errata-older");
   const stale = staleEntry(repo);
