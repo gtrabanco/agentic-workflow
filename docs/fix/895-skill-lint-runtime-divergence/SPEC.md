@@ -304,13 +304,17 @@ scripts/skill-lint.mjs` answers `TEST IMPACT — targeted`, 1 suite,
   reproduced at `main` or passes alone (`phase-lint` 169/0, `config-cli` 24/0 in
   both runtimes, `doc.structure` 19/0), and none of them touches
   `scripts/skill-lint.*` (E12, E13, E14, G2).
-- **The pre-commit hook cannot run from a worktree** (issue #894, pending): it
+- **The pre-commit hook cannot run from a worktree** (issue #894, still open): it
   executes `.agentic-workflow/hooks/git-identity-check.sh` relative to
   `git rev-parse --show-toplevel`, which in a worktree is the worktree root where
-  that directory does not exist. **Affects** this unit: every commit here was
-  made with `--no-verify`, so the identity and command guards did not run per
-  commit — the same gate work is covered by the end-of-unit runs (E11, G1) and by
-  the determinism of the diffs themselves. Disclosed, never hidden.
+  that directory does not exist. **Affects** this unit: every commit made before
+  the 2026-12-09 correction batch was pushed with `--no-verify`, so the identity
+  and command guards did not run per commit — that batch's commits from
+  `32289b370` on did run them, because the installed hook now
+  resolves the store from git's common directory (amended 2026-12-09: the guard
+  is live in this checkout while #894 stays open). The earlier gap is covered by
+  the end-of-unit runs (E11, G1) and by the determinism of the diffs themselves.
+  Disclosed, never hidden.
 - **The remote gate's runner has no `ripgrep` on the child's PATH** —
   `packages/agentic-workflow/test/runner.exports.test.mjs`'s `EXP-6` asserts
   `spawnSync("rg", …)` exits 0, and the remote run reports
