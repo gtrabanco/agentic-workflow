@@ -204,7 +204,8 @@ none
    scripts/corpus-delta-check.mjs --check` → PASS in 2m25s, `swept: 65 commit(s)`)
    and the suite kills it at 30000 ms. **affects:** the whole gate, which stops on
    it. **does-not-affect** this change's correctness or its own suites: the same
-   case fails identically at the branch base commit `3370b7650` (E8), and the
+   case fails under gate load at the branch base commit `3370b7650` (E8;
+   idle-green at both ends per E12), and the
    carrier's documented remedy is a base compaction, which rewrites
    `.agentic-workflow/corpus-deltas/base.json` — an owner decision outside this
    unit's non-goals, adjacent to open issue
@@ -280,11 +281,11 @@ whose receipt lands where `required-evidence` says.
 | O5 | S5 · PE-004 | Both consumers inherit the one reader with no call-site change: the CLI's block and the receipt's `PATH-GUARD` facts read the same record set | P3 | P3 | direct application (this session) | `bun test scripts/path-protection.test.mjs` exits 0 AND `bun test scripts/repair-receipt.test.mjs` exits 0 | the `E` lines with both suites' results | verified |
 | O6 | S5 · PE-001 | The single-block reader is retired, not kept beside its successor: no `extractFencedBlock` occurrence survives in the crate or its suites | P3 | P3 | direct application (this session) | `rg -c 'extractFencedBlock\b' packages/agentic-workflow/src packages/agentic-workflow/test` matches 0 AND `rg -c 'lines.findIndex' packages/agentic-workflow/src/path-policy.mjs` matches 0 | the `E` line with both counts | verified |
 | O7 | S2 · S3 · PE-006 | No unrequested verdict change: over every unit in this tree that carries a records block, the guard's answer at base and at head is identical except for the two-block case the issue names — the union widens the record set, and only the `unmatched-record` precedence can differ, which the differential reports row by row | P5 | P5 | direct application (this session) | the `mktemp -d` differential of the CLI: `git stash`-free base copy vs head, one run per `docs/**/decisions.md` carrying the marker, comparing `stdout` and exit | the `E` line with the per-unit comparison and the empty difference set | verified |
-| O8 | S1 · S2 · PE-007 | The walk stays one linear pass: no second read of the file, no re-parse per block, no bound added for a document the config bound does not cover | P3 | P3 | direct application (this session) | `rg -c 'readFileSync' packages/agentic-workflow/src/path-guard.mjs` matches 1 on the decisions read AND the suites' timing stays inside the shared per-test budget | the `E` line with the count and the suites' run time | verified |
+| O8 | S1 · S2 · PE-007 | The walk stays one linear pass: no second read of the file, no re-parse per block, no bound added for a document the config bound does not cover | P3 | P3 | direct application (this session) | `rg -c 'readFileSync\(decisionsFile' packages/agentic-workflow/src/path-guard.mjs` matches 1 — the single decisions read (`rg -c 'readFileSync'` over the same file matches 5: the import line plus the policy, plan, spec and decisions reads) — AND the suites' timing stays inside the shared per-test budget | the `E` line with the count and the suites' run time | verified |
 | O9 | S2 · PE-008 | The superseded prose leaves the tree and its pin carries the corrected claim: `FOLD_PROCESS` step 5 no longer states that the guard reads the first block, and the root suite pins the union instead | P4 | P4 | direct application (this session) | `bun test scripts/review-loop-discipline.test.mjs` exits 0 AND `rg -c 'the guard reads the first' skills/fold-findings/references/FOLD_PROCESS.md` matches 0 | the `E` line with the suite result and the count | verified |
-| O10 | S5 · PE-009 | The touched package's release intent is declared: a changeset names `@gtrabanco/agentic-workflow` at `patch`, so the version-parity gate's content half passes without a hand bump | P5 | P5 | direct application (this session) | `bun scripts/lint-changeset.mjs .changeset/896-path-policy-first-records-block.md` exits 0 AND `bun scripts/version-parity-gate.mjs` exits 0 | the `E` lines with both verdicts | verified |
+| O10 | S5 · PE-009 | The touched package's release intent is declared: a changeset names `@gtrabanco/agentic-workflow` at `patch`, so the version-parity gate's content half passes without a hand bump | P5 | P5 | direct application (this session) | `bun scripts/lint-changeset.mjs .changeset/896-path-policy-first-records-block.md` exits 0 AND `bun scripts/version-parity-gate.mjs --content --base origin/main` exits 0 | the `E` lines with both verdicts | verified |
 | O11 | PE-010 | The projection is emitted, never hand-written: the new unit appears in `docs/generated/` and the check mode reports no drift | P5 | P5 | direct application (this session) | `bun packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate --check` exits 0 after the emitter ran | the `E` line with the check verdict | verified |
-| O12 | PE-012 | No regression and no hidden red: the whole gate runs in the foreground and every failure it reports is named as either this change's or a recorded pre-existing issue | P6 | P6 | direct application (this session) | `bun scripts/local-gate.mjs` exits 0 | the `G` line with the gate verdict and the full step tally | n/a: the gate ran in the foreground at the code head and its single red is the pre-existing corpus-suite budget, reproduced identically at 3370b7650 (E8) while every other step carries its own receipt (E9) |
+| O12 | PE-012 | No regression and no hidden red: the whole gate runs in the foreground and every failure it reports is named as either this change's or a recorded pre-existing issue | P6 | P6 | direct application (this session) | `bun scripts/local-gate.mjs` exits 0 | the `G` line with the gate verdict and the full step tally | n/a: the gate ran in the foreground at the code head and its single red is the pre-existing corpus-suite budget, reproduced under gate load at 3370b7650 (E8; idle-green at both ends per E12) while every other step carries its own receipt (E9) |
 
 ## Triaged steps
 
@@ -490,11 +491,73 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   pre-existing corpus case (44.4s), steps behind it covered by E9. The same
   suite set minus that one file, at the default worker count and on this exact
   tree: 154 of 154 PASS, exit 0, 5m50s.
+- **L2** — 2026-12-09, the owner's correction request, verbatim: "Apply to
+  this repository: triage and fix those that deserve to fix but understand the
+  context before fix and check you haven't broke another different thing, if
+  you have done, start the loop again until you fixed full symbol/related
+  stuff" — routed by the local workflow's §0 to this unit's latest
+  `EXTERNAL VERIFY` block (`external-verify.md`: blockers B1–B2, advisories
+  A1–A2); one correction batch under the correction bounds, scope in D5.
+- **D5** — 2026-12-09, batch scope and the ledger amendment: B1 and B2 are
+  repaired by amending the O8 and O10 validator cells **in place** (the cut
+  freeze excepted) because a blocker naming a non-reproducing validator can
+  only close when the written command reproduces — appending a correction
+  beside a still-red cell would reopen the same blocker at the next verify;
+  A1 is repaired by E12's qualification of E8 (the Log is append-only, so E8
+  itself is not edited); A2 is triaged no-action — pre-existing issue #885's
+  ambient-environment trigger, `git diff origin/main...HEAD --
+  packages/pi-agentic-workflow` → 0 lines, recorded in E9. Authority: the
+  owner's request (L2) over the receipt's own smallest actions; both cells'
+  row substance was already verified — only the commands were misstated.
+  A1's closure also rewrites the two surviving mentions of E8's unqualified
+  claim (the O12 `n/a` cell and Known issue #3) to name E12; the journal
+  fragment is aggregator-owned, so the new fragment qualifies it instead of
+  an edit.
+- **E10** — 2026-12-09, O8's validator, foreground. RED at the pre-amendment
+  cell: `rg -c 'readFileSync' packages/agentic-workflow/src/path-guard.mjs` ·
+  exit 0 · `5` against the cell's stated `matches 1` (receipt B1). Amended:
+  `rg -c 'readFileSync\(decisionsFile' packages/agentic-workflow/src/path-guard.mjs`
+  · exit 0 · `1` — the single decisions read; the file's other four
+  `readFileSync` lines are the import and the policy, plan and spec reads.
+  Suites: `bun test packages/agentic-workflow/test/path-guard.engine.test.mjs`
+  · exit 0 · 21 pass / 0 fail · 358 ms; `bun test
+  packages/agentic-workflow/test/path-guard.run.test.mjs` · exit 0 · 12 pass /
+  0 fail · 880 ms — every test far inside the shared 10 s per-test budget.
+- **E11** — 2026-12-09, O10's validator, foreground. RED at the pre-amendment
+  cell: bare `bun scripts/version-parity-gate.mjs` · exit 2 (usage) against
+  the cell's stated `exits 0` (receipt B2). Amended:
+  `bun scripts/lint-changeset.mjs .changeset/896-path-policy-first-records-block.md`
+  · exit 0 · `ok 896-path-policy-first-records-block.md`; `bun
+  scripts/version-parity-gate.mjs --content --base origin/main` · exit 0 ·
+  `VERDICT: PASS` — the same two runs E6 records, now named by the cell.
+- **E12** — 2026-12-09, A1 of `external-verify.md`: E8 qualified by
+  measurement — `bun test scripts/corpus-delta-check.test.mjs` · exit 0 ·
+  31 pass / 0 fail (suite 23.6 s) at the branch base `3370b7650` in a
+  `mktemp -d` clone, and · exit 0 · 31 pass / 0 fail (suite 25.2 s) at head in
+  this tree; the real-tree case E8 names passed within its 30 s budget in both
+  runs, so the G1/G2 red is wall-clock conditioned on the gate's worker load:
+  E8's "reproduced at base" holds under gate load, not on an idle box. Scratch
+  clone removed after.
+- **G3** — 2026-12-09, the gate after this correction batch (ambient #885 keys
+  cleared for the run, disclosed — with them set the pi leg reds exactly as E9
+  records): `bun scripts/local-gate.mjs` · exit 1 · steps 1–17 all exit 0
+  (projection, lineage *obligations declared (12)*, budgets *35 skills*,
+  journal carrier, log immutability, identity, advisories) and root-suite red
+  **only** on `scripts/corpus-delta-check.test.mjs` (35.0 s — its 30 s case
+  under the 4-worker pool, E12's load-conditioned class, idle-green at both
+  ends in this batch); fail-fast left steps 18–22 to two follow-ups:
+  `bun scripts/run-root-suite.mjs <every suite except corpus-delta-check>` ·
+  exit 0 · 154 PASS / 0 FAIL, and `bun scripts/local-gate.mjs --only
+  crate-suite-bun,crate-suite-node,schema-node-compat,pi-node-compat,pi-compat-guard`
+  · exit 0 · `PASS — 5 step(s) in 336s`. No red beyond the known corpus
+  budget case.
 
 ## Next
 
-P6's receipt is written; the next action is the owner's external verify over
-`fd0b8a359…HEAD`. No correction batch runs until it reports its blockers.
+The external verify ran — `external-verify.md`, 2026-12-09, NEEDS-DECISION
+(B1, B2) — and this batch repaired B1, B2 and A1, with A2 triaged no-action
+(D5). Next: the blocker-limited recheck (B1/B2's reproducers re-run against
+the amended cells, E10/E11), then the owner's verdict on this batch's head.
 
 ## References
 
