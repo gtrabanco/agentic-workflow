@@ -7,3 +7,4 @@ Applied the owner's order to triage the external-verify findings and fix what de
 
 **Decisions:**
 Owner rejected opening issues and ordered all repairs into this PR. Journal --supersedes: B (correction may name shared-slug, scoped to branch/kind) over A (forbid narrative under local). Two self-inflicted bugs discovered mid-session and fixed before committing: shared chain was global (one unit's entry blocked another's correction), branch key used raw text not slug (fix/895- ≠ fix-895-). Both measured, then pinned by new tests.
+- **Supersedes:** 20261209T050913Z-fix-895-skill-lint-node-bun-divergence-narrative-01a2589b-7e29-73b0-a965-b53c3f8d50e6.md
