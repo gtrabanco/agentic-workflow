@@ -443,9 +443,13 @@ No OPEN row: this unit runs the owner's local inline apply workflow (no
 ## Next
 
 The owner is the external verifier. The diff (`7d961d6d8`, `5a83d4b18`,
-`f97bdb2e0`) is ready for the verdict: the reproducer is red at the base CLI and
-green at the head on both runtimes, and the gate's red set is documented as
-base-identical. Two owner actions are queued: a verdict on the diff, and
+`f97bdb2e0`, plus the ledger commits) is ready for the verdict: the reproducer is
+red at the base CLI and green at the head on both runtimes, and the gate's red
+set is documented as base-identical. The session journal fragment was written
+before the last two gate runs and records the earlier five-red snapshot; G4–G6
+below are the closed receipts and supersede it.
+
+Two owner actions are queued: a verdict on the diff, and
 `git fetch --unshallow` in this clone if the corpus gate is to be trusted here.
 
 ## References
