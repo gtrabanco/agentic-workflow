@@ -247,6 +247,12 @@ none
 - P6 — Verification: the suite, the pre-existing cases unchanged, a clean tree after a real run, and the repository gate (validator: `bun scripts/local-gate.mjs` exits 0)
   (Implements: S1, S2, S3, S4)
   - Relevant files: scripts/corpus-delta-check.test.mjs, scripts/corpus-delta-check.mjs
+- P7 — Bound the claim takeover: a claim entry that exists, is stale and cannot be removed is taken over once or measured around, never recursed into (validator: `bun test scripts/corpus-delta-check.test.mjs` exits 0 with `failure-path: a claim entry the filesystem refuses never stalls the sweep` named)
+  (Implements: S3)
+  - Relevant files: scripts/corpus-delta-check.mjs, .agentic-workflow/corpus-deltas/README.md
+- P8 — Documentation currency for the budget row and the case's own comment: the row's `reason` cell names the measurement the shipped check performs, and the comment keeps the re-measure-not-widen rule (validator: `bun test scripts/corpus-delta-check.test.mjs` exits 0 with `contract: the budget row's reason cell names the measurement the check performs` named, and `rg -q "never widened to taste" scripts/corpus-delta-check.test.mjs` exits 0)
+  (Implements: S4)
+  - Relevant files: scripts/test-timeout-allowlist.json, scripts/corpus-delta-check.test.mjs
 
 ### Planning evidence
 
@@ -278,6 +284,9 @@ whose receipt lands where `required-evidence` says.
 | O4 | S3 · S4 · PE-005 | The real-tree case holds its declared budget inside the gate's pool under the documented failing condition, and the two carriers that declare that budget agree (the case's `timeout` and the allowlist row's `timeoutMs`) | P4 | P4 | direct application (this session) | `bun test scripts/corpus-delta-check.test.mjs` exits 0 under six concurrent runs, and `bun test scripts/run-root-suite.test.mjs` exits 0 | the `E` lines: the six concurrent runs' per-case times and the row-agreement assertion | verified |
 | O5 | S1 · S4 | **No assertion is weakened:** every pre-existing case keeps its assertions and its expectations, and the check's verdicts on a clean tree and on each existing refusal are the ones they answered before | P1 | P1 | direct application (this session) | `git diff origin/main -- scripts/corpus-delta-check.test.mjs` touches no pre-existing case, and `bun test scripts/corpus-delta-check.test.mjs` exits 0 with 32 pre-existing cases still named | the `E` line with the case count and the diff's added-only hunks | verified |
 | O6 | S1 · PE-003 | A check run is inert on the tree it judges: the cache lands in ignored state, so the pre-push hook never turns a clean checkout dirty | P2 | P2 | direct application (this session) | `bun scripts/corpus-delta-check.mjs --check` exits 0 and `git status --porcelain` prints nothing afterwards | the `E` line with both commands and exit 0 | verified |
+| O7 | external-verify A2 · S3 | **Bounded claim takeover:** a claim entry that exists, is stale and cannot be removed (a stray file where the directory belongs) never stalls or crashes the check — the run answers, because coordination is an optimization and never a gate failure | P7 | P7 | direct application (this session) | `bun test scripts/corpus-delta-check.test.mjs` exits 0 with `failure-path: a claim entry the filesystem refuses never stalls the sweep` named | the `E` lines: the RED run (exit 1, the case killed at its 20000 ms spawn timeout) and the GREEN run (the case under 1 s) | verified |
+| O8 | external-verify A1 · S4 | The budget row's `reason` cell describes the measurement the shipped check performs — no retired `git archive`-per-tree claim survives beside this unit's README, which says the opposite | P8 | P8 | direct application (this session) | `bun test scripts/corpus-delta-check.test.mjs` exits 0 with `contract: the budget row's reason cell names the measurement the check performs` named | the `E` line with the RED and the GREEN run | verified |
+| O9 | external-verify A3 · S4 | The real-tree case's comment keeps the budget rule's qualifiers — the bound is re-measured with the row, never widened to taste, over the range every landed unit holds | P8 | P8 | direct application (this session) | `rg -q "never widened to taste" scripts/corpus-delta-check.test.mjs` exits 0 | the `E` line with both exit codes | verified |
 
 ## Triaged steps
 
@@ -457,13 +466,71 @@ token from `log-kind@1`.
   597s` — the suites this change touches and their readers, with the corpus
   suite inside the same 4-worker pool that failed before this unit.
 
+- **E16** — 2026-12-09, the correction batch's RED corpus, observed in a
+  `mktemp -d` clone of this branch (removed afterwards): `bun test
+  scripts/corpus-delta-check.test.mjs` · exit 1 · `35 pass · 2 fail` — the new
+  `failure-path: a claim entry the filesystem refuses never stalls the sweep`
+  case killed its child at the 20000 ms spawn timeout (the shipped `claim()`
+  hung behind a stale file at the claim path) and `contract: the budget row's
+  reason cell names the measurement the check performs` failed on the
+  `git archive` match; `rg -q "never widened to taste"
+  scripts/corpus-delta-check.test.mjs` · exit 1 — A3's reproducer.
+- **E17** — 2026-12-09, the GREEN run in the same scratch after the batch:
+  `bun test scripts/corpus-delta-check.test.mjs` · exit 0 · `37 pass · 0 fail`,
+  the claim case at `307ms`.
+- **E18** — 2026-12-09, the differential and the shared readers in scratch:
+  `bun scripts/corpus-delta-check.mjs --check --json` on one fixture against
+  head and against a `git archive c8dac7aa5` copy · exit 0 both · identical key
+  sets and no differing values; `bun test scripts/run-root-suite.test.mjs` ·
+  `60 pass · 0 fail`; `bun test scripts/local-gate.test.mjs` · `71 pass · 0
+  fail`; `bun test scripts/invocation-drift.test.mjs` · `13 pass · 0 fail`.
+- **F1** — 2026-12-09, external-verify A1 folded in `b627c99da`: the row's
+  `reason` cell now names the `ls-tree` + `cat-file` measurement instead of the
+  retired `git archive`-per-tree mechanism, and the new case pins it (the
+  `measured` cell keeps its dated history; the corpus row's `reason` answers 0
+  `git archive` matches).
+- **F2** — 2026-12-09, external-verify A2 folded in `b627c99da`: `claim()`'s
+  takeover is one bounded attempt — take over a stale claim once, and measure
+  around an entry the filesystem will not hand over — instead of an unbounded
+  recursion, so a stray file at the claim path can no longer hang the run under
+  bun or overflow the stack under node; the carrier README's Claim bullet states
+  the bounded takeover.
+- **F3** — 2026-12-09, external-verify A3 folded in `b627c99da`: the real-tree
+  case's comment carries the qualifiers again — "the range is every landed unit"
+  and "re-measured with the row, never widened to taste" — beside the #882
+  measurements.
+- **D4** — 2026-12-09, external-verify A4 dispositioned `wontfix` here (the
+  receipt's own authority): `packages/agentic-workflow/test/cli.help.test.mjs:153`
+  is pre-existing — standalone `18 pass · 0 fail` at head, and a `git archive
+  c8dac7aa5` copy fails the same class under the same loaded condition (four
+  concurrent suite runs beside two CPU hogs: base `15-16 pass / 2-3 fail`, head
+  the same, overlapping case names), so it is the crate suite's load class on
+  this box, not this unit's corpus; route = its own unit if the owner wants it.
+- **E19** — 2026-12-09, the batch's foreground verification in the worktree:
+  `bun test scripts/corpus-delta-check.test.mjs` · exit 0 · `37 pass · 0 fail`;
+  `bun scripts/corpus-delta-check.mjs --check` · exit 0 · `verdict: PASS` at
+  `7b99be6..b627c99` (111 commits swept); `bun test
+  scripts/run-root-suite.test.mjs` · `60 pass · 0 fail`; `bun test
+  scripts/local-gate.test.mjs` · `71 pass · 0 fail`; `bun test
+  scripts/invocation-drift.test.mjs` · `13 pass · 0 fail`; `rg -q "never widened
+  to taste" scripts/corpus-delta-check.test.mjs` · exit 0; `bun
+  packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate --check` ·
+  exit 0 · `verdict: PASS` (the suite's real-tree case publishes the clone's
+  ignored cache, the pre-existing behaviour O6 pins).
+- **G3** — 2026-12-09, `bun scripts/local-gate.mjs --only
+  root-suite,corpus-delta-check,docs-generated-projection,unit-lineage,dimension-regression,skill-context-budgets,journal-carrier-check,log-immutability,secret-scan,temp-hygiene,tmp-gc,worktree-guard,version-parity-content,push-identity,identity-resolved,machine-ledger-commit,rigidity-review`
+  · exit 0 · `root-suite: exit 0 in 657s`, `local-gate: PASS — 13 step(s) in
+  657s`, and `unit-lineage` re-read the unit doc as `obligations declared (9)` —
+  the suites this change touches and their readers, after the correction batch.
+
 ## Next
 
-Awaiting the owner's review on
-[#903](https://github.com/gtrabanco/agentic-workflow/pull/903): the branch is
-pushed and the PR closes #882, with G2 green on the suites this change touches
-and G1's single red the pre-existing `doc.structure` suite bound on this box's
-load.
+The correction batch on the 2026-12-09 EXTERNAL VERIFY — A1-A3 folded, A4
+dispositioned by D4 — landed in `eb67eb738` + `b627c99da` and awaits the owner's
+**delta re-verify** on [#903](https://github.com/gtrabanco/agentic-workflow/pull/903):
+re-run the receipt's advisories and the delta diff, then the spot check. G1's
+single red stays the pre-existing `doc.structure` suite bound on this box's load,
+and A4's crate red is the same class (D4).
 
 ## References
 
