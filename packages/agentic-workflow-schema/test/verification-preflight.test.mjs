@@ -32,18 +32,16 @@ import {
 
 const SECRET = "PREFLIGHT-BOOM-secret";
 /** The bound F99 names: a cardinality-illegal payload is refused by bounded
- *  work, so the cost cannot scale with attacker-supplied size. The number is a
- *  re-measured wall-clock ceiling for the min-of-3 entry measurement, not the
- *  contract itself: idle the refusal measures 5–17 ms under bun and 10–31 ms
- *  under node (both runtimes, 2026-12-09), and under this box's concurrent
- *  gates at load ~14 the same min-of-3 measured 61–84 ms — the 50 ms the fold
- *  originally pinned answered a quiet dev box and reddened pushes whose bytes
- *  it does not judge. 250 ms is 5× the original bound and ~3× the worst loaded
- *  observation; the payload-independence contract stays pinned by the cases
- *  below, which require the 200,000-command and 10,000-command refusals to
- *  answer inside this one bound (a cost that scaled with the payload could not
- *  hold it for both sizes at once). */
-const REFUSAL_BOUND_MS = 250;
+ *  work, so the cost cannot scale with attacker-supplied size. The entry's own
+ *  refusal work settles at 3–4 ms idle (both runtimes, measured 2026-12-09
+ *  after the timed helper gained its settle pass); the 61–84 ms minima the
+ *  loaded 2026-12-09 pushes measured were the 200,000-object fixture build's
+ *  GC tax landing on the timed samples, which the settle pass now keeps
+ *  outside the measurement. The payload-independence contract is pinned by the
+ *  cases below: the 200,000-command and 10,000-command refusals must answer
+ *  inside this one bound — a cost that scaled with the payload could not hold
+ *  it for both sizes at once. */
+const REFUSAL_BOUND_MS = 50;
 
 function command(overrides = {}) {
   return {
@@ -96,19 +94,24 @@ await validateVerificationReceiptAgainstPlan(receiptOf(4), planOf(4));
 
 /**
  * Timed entry call — the fixture build stays outside the measurement, and the
- * reported time is the MINIMUM of three runs: a 200,000-object fixture build
- * hands its GC bill to whichever sample follows it, and the quantity F99 bounds
- * is the entry's own work, not the allocator's.
+ * reported time is the MINIMUM of five runs. One untimed settle pass runs
+ * first, against the same payload: a 200,000-object fixture build hands its
+ * GC bill to whichever sample follows it, and the measured 61–84 ms minima of
+ * the loaded 2026-12-09 pushes were that tax, not the entry's work — the same
+ * call settles at 3–4 ms idle and 4–8 ms under load once the allocator is
+ * quiet. The quantity F99 bounds is the entry's own work, so the settle pass
+ * keeps the measurement on that quantity instead of on the allocator's.
  */
 async function timed(label, run) {
   let result;
+  await run();
   let elapsed = Number.POSITIVE_INFINITY;
-  for (let attempt = 0; attempt < 3; attempt += 1) {
+  for (let attempt = 0; attempt < 5; attempt += 1) {
     const started = performance.now();
     result = await run();
     elapsed = Math.min(elapsed, performance.now() - started);
   }
-  process.stdout.write(`  ${label}: ${elapsed.toFixed(2)} ms (min of 3)\n`);
+  process.stdout.write(`  ${label}: ${elapsed.toFixed(2)} ms (min of 5)\n`);
   return { result, elapsed };
 }
 
