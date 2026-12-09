@@ -642,7 +642,7 @@ test("check: a declared delta that the tree confirms passes, and the same tree w
   assert.match(declared.stdout, /verdict: PASS/);
 });
 
-test("check: the real tree passes at HEAD and its carrier is the declared one", { timeout: 10000 }, async () => {
+test("check: the real tree passes at HEAD and its carrier is the declared one", { timeout: 30000 }, async () => {
   const carrier = readCarrier(ROOT);
   assert.deepEqual(carrier.failures, [], "the committed carrier validates");
   assert.equal(carrier.base.contract, CORPUS_DELTA_CONTRACT);
@@ -652,13 +652,14 @@ test("check: the real tree passes at HEAD and its carrier is the declared one", 
   // Since the per-commit sweep (issue #818) the case also sweeps every commit of
   // the verification range — one corpus measurement per distinct `docs` tree — so
   // it declares the same budget scripts/test-timeout-allowlist.json carries for
-  // it. What keeps that budget on a shared host is the measurement cache: one
-  // file per clone, shared by every worktree and namespaced by the reader's own
-  // source digest (issue #882). Re-measured on this 6-CPU box at load 8-16 with
-  // other sessions' gates in flight, the case costs 5388/8084/7452ms before that
-  // sharing and 3786/3604/2926ms after it, so the declared 10s is 2.6x the worst
-  // loaded measure and it is unchanged — the row's `measured` cell carries the
-  // conditions, and a future crossing is the carrier README's compaction trigger.
+  // it, and the row's `measured` cell records the conditions. Issue #882: the
+  // measurement is now one file per clone, namespaced by the reader's own source
+  // digest and claimed by one session at a time, so the sibling worktrees of a
+  // clone no longer measure the same history beside each other. Re-measured on
+  // this 6-CPU box: 2.0-2.6s cold beside five CPU hogs, and 8.8-9.4s in the worst
+  // condition the issue records (six concurrent suite runs of this file); the
+  // declared 30s is 3x that, and the sweep's cost still falls to a compaction
+  // when the carrier README's trigger fires.
   const result = await checkCorpusDeltas({ root: ROOT, base: carrier.base.sha });
   assert.deepEqual(result.failures, [], "the real tree verifies: every delta reproduces and the sum matches");
   assert.deepEqual(result.counts.expectations, expectationFrom(carrier.base.counts, carrier.deltas), "base + Σ deltas is the expectation the check derives");

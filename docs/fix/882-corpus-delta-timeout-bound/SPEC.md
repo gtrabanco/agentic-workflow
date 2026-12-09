@@ -114,8 +114,8 @@ One criterion per requirement, each naming the check that proves it.
 ## Impact
 
 - `scripts/corpus-delta-check.mjs` — `resolveCommit`, the measurement cache
-  (`loadCache`/`saveCache` become one namespaced, merge-on-write pair), and the
-  measurer that owns them.
+  (`loadCache`/`saveCache` become one namespaced, merge-on-write pair claimed by
+  one session at a time), and the measurer that owns them.
 - `scripts/corpus-delta-check.test.mjs` — three new cases plus the real-tree
   case's declared `timeout`; no existing case is touched.
 - `scripts/test-timeout-allowlist.json` — the corpus row's `timeoutMs` and
@@ -253,7 +253,7 @@ citation.
 | PE-002 | sampled | `git rev-parse --path-format=absolute --git-common-dir` answers the clone's common `.git` from a linked worktree, so one path serves every worktree | `git 2.47.3` in this worktree, 2026-12-09 → `/home/agent/projects/agentic-workflow/.git` | fresh | O1 |
 | PE-003 | sampled | `.agentic-workflow/` ignores every entry but the negated ones, so a `cache/` subdirectory never dirties a checkout | `git check-ignore -v .agentic-workflow/cache/corpus-measurements.json` → `.agentic-workflow/.gitignore:14:/*` | fresh | O6 |
 | PE-004 | source-read | the corpus counters are a pure function of the file set the reader parses, which is why a measurement keyed by content (the pair of `docs` trees) may be reused across commits and checkouts | `packages/agentic-workflow/src/findings-corpus/index.mjs:586` (`buildCorpus`) and the module's own tree-keyed cache, `scripts/corpus-delta-check.mjs:743` | fresh | O1, O2 |
-| PE-005 | sampled | the real-tree case costs 704ms quiet, 4.45–4.9s at four concurrent suite runs and 7.3–8.2s at six concurrent runs beside two CPU hogs, against the 10000 ms bound at `c8dac7aa5` | this session, 2026-12-09: six `bun test scripts/corpus-delta-check.test.mjs` runs in parallel, real-tree case timed per run | fresh | O4 |
+| PE-005 | sampled | at `c8dac7aa5` the real-tree case costs 704ms quiet and 7.3-8.2s at six concurrent suite runs beside two CPU hogs (load 2.7) against the 10000 ms bound, and six concurrent cold `--check` runs complete in 13.7-14.9s — the case is a function of how many sessions measure the same history at once | this session, 2026-12-09: six parallel `bun test scripts/corpus-delta-check.test.mjs` runs in this worktree and in a `mktemp` worktree at `origin/main`, real-tree case timed per run | fresh | O4 |
 | PE-006 | source-read | the sweep resolves one commit per graph node through `resolveCommit`, and a `null` there aborts the whole leg with `the sweep failed: <sha> does not resolve to a commit` | `scripts/corpus-delta-check.mjs:1006` (`sweepRange.compare` → `measure.commit`) and `:144` (`resolveCommit`) | fresh | O3 |
 | PE-007 | sampled | the cache is read before any measurement, keyed by the pair of directory trees the reader walks, so a second run over the same history scans nothing | `scripts/corpus-delta-check.mjs:766`–`:800` (`measurer.hit`/`remember`) and a warm `--check` run: 1.68 s against 1.80 s cold on a 99-commit range | fresh | O1 |
 
@@ -353,21 +353,27 @@ token from `log-kind@1`.
   (`verdict: PASS` under the shim). The 32 pre-existing cases are untouched
   (`git diff origin/main -- scripts/corpus-delta-check.test.mjs` shows added
   hunks only).
-- **E5** — 2026-12-09, the loaded re-measure on this 6-CPU box at load 8-16 with
-  other sessions' gates in flight, cold cache, real-tree case timed per run,
-  alternating `origin/main` (`c8dac7aa5`, in a `mktemp` worktree) and this
-  branch: base `5388ms`, `8084ms`, `7452ms`; head `3786ms`, `3604ms`, `2926ms`
-  — the same case, the same box, the same window.
+- **E5** — 2026-12-09, the loaded re-measure, cold and alternating `origin/main`
+  (`c8dac7aa5`, in a `mktemp` worktree) against this branch in the same window
+  at load 8-16, real-tree case timed per run: base `5388ms`, `8084ms`, `7452ms`;
+  branch `3786ms`, `3604ms`, `2926ms` once a sibling had measured — and no
+  measurable cold win when six sessions start together (shipped `--check`: base
+  `13731-14869ms`, branch `14330-15915ms`). The issue's cost is redundancy plus
+  contention, so the sharing alone is not enough.
 - **E6** — 2026-12-09, the differential of the shipped check's machine payload,
   base versus head: `bun scripts/corpus-delta-check.mjs --json` on both sides ·
   exit 0 · `contract`, `ok`, `base`, `counts`, `files`, `failures` and the scan
   tallies identical; only `range.to` and `swept.to` moved, because this
   branch's own commits extend the range. No unrequested difference.
-- **E7** — 2026-12-09, the issue's expected behaviour, six concurrent suite runs
-  beside two CPU hogs (load 9.7): every run `exit 0`, `35 pass · 0 fail`, the
-  real-tree case at `3131ms`, `3271ms`, `3281ms`, `3368ms`, `3525ms`, `3551ms`
-  against its declared `10000ms`.
-- **E8** — 2026-12-09, the cold-clone leg: cache removed, five CPU hogs
+- **E7** — 2026-12-09, the issue's failing condition, six concurrent suite runs
+  beside two CPU hogs with the clone's cache cleared first: before the claim,
+  every run was killed at exactly the `10000ms` bound (`10000.17`, `10001.18`,
+  `10002.66`, `10007.17`, `10009.19`, `10011.76` — six failures); with the claim
+  (one session measures, the rest wait for the entries it publishes) the same
+  protocol lands at `8809ms`, `9180ms`, `9299ms`, `9396ms`, `9449ms` — and no
+  kill. Redundancy is gone; the winner's own cold sweep under six-way
+  contention is what is left.
+- **E8** — 2026-12-09, the cold-clone leg: shared cache removed, five CPU hogs
   (load 9.5-12), single run ×3 → `2588ms`, `1976ms`, `2112ms`, `35 pass · 0
   fail` each time.
 - **E9** — 2026-12-09, the budget readers: `bun test
@@ -382,10 +388,26 @@ token from `log-kind@1`.
   Notes cell is the emitter's: `runner docs-generate` rewrote it from
   `roadmap_summary:` and the projection gained this unit's row; the re-run of
   `--check` answered `PASS`.
+- **E12** — 2026-12-09, the bound re-measured under E7's protocol (load 13.8,
+  shared cache cleared, two CPU hogs, six concurrent runs): the real-tree case
+  at `9798ms`, `10000ms`, `10050ms`, `10689ms`, `10923ms`, `11003ms`, every run
+  `35 pass · 0 fail`, the suite `35.1s` inside its shared 120s wall. The
+  declared bound moves to `30000ms` in both carriers — 2.7x the worst measure,
+  the family standard for the spawn-per-case suites — and no assertion changed.
+- **E13** — 2026-12-09, after the budget change: `bun test
+  scripts/corpus-delta-check.test.mjs` · exit 0 · `35 pass · 0 fail`, suite
+  `8.06s`; `bun test scripts/run-root-suite.test.mjs` · exit 0 · `60 pass`;
+  `bun test scripts/local-gate.test.mjs` · exit 0 · `71 pass`.
+- **E14** — 2026-12-09, the run's own footprint: the clone's cache directory
+  holds `corpus-measurements.json` and nothing else (the claim is released), and
+  this worktree carries no `.agentic-workflow/cache/` — the cache is the clone's,
+  and neither checkout is dirtied by it.
 - **P2** — 2026-12-09, the clone-wide, reader-namespaced, atomic cache and the
-  `resolveCommit` repair landed in `4688fe3c3`.
-- **P4** — 2026-12-09, the budget was re-measured and left at `10000ms` in both
-  carriers with the loaded conditions in the row's `measured` cell (`3b1f1bee8`).
+  `resolveCommit` repair landed in `4688fe3c3`; the claim that serializes six
+  simultaneous sessions onto one measurement landed beside them.
+- **P4** — 2026-12-09, the budget re-measured and declared at `30000ms` in both
+  carriers (the case's `timeout` and the allowlist row's `timeoutMs`), with the
+  loaded conditions in the row's `measured` cell.
 
 ## Next
 
