@@ -214,11 +214,18 @@ none
   object-store rewrite — **affects** this unit: it is S2, and O3 is its repair.
 - The carrier's base drifts with every landed unit, so the swept range grows
   again after each compaction — **does not affect** this unit's verdict: the
-  cost is answered by sharing and namespacing a measurement, not by making the
-  sweep cheaper per tree, and a future re-crossing is the carrier README's own
-  compaction trigger, not a regression of this fix.
+  cost is answered by one clone-wide measurement claimed by one session, not by
+  making the sweep cheaper per tree, and a future re-crossing is the carrier
+  README's own compaction trigger, not a regression of this fix.
+- `packages/agentic-workflow/test/doc.structure.test.mjs` crosses its declared
+  `suiteTimeoutMs` (360000) on a box at load 14-19, with every assertion inside
+  passing — **does not affect** this unit: the suite reads the doc index and the
+  phase contract, neither of which this change touches, and it passes standalone
+  on the same box in 368.7s (`G1`). It is the class that row already records
+  ("the bound rides the box"), and widening another suite's bound is its own
+  unit's decision, never this one's.
 - `docs-generate` appends no fix row — **does not affect** this unit: the row is
-  hand-written by design, which the issue's own `## Surfaces` survives.
+  hand-registered by design and the generator owns its Notes cell.
 
 ## Tasks
 
@@ -270,7 +277,7 @@ whose receipt lands where `required-evidence` says.
 | O3 | S2 · PE-001 · PE-006 | **The frozen failure's transient-read leg:** a commit whose `rev-parse --verify --quiet` answers nothing but whose object store answers `commit` by name resolves, so the sweep runs instead of failing `the sweep failed: <sha> does not resolve to a commit` | P3 | P3 | direct application (this session) | `bun test scripts/corpus-delta-check.test.mjs` exits 0 with `failure-path: a rev-parse that answers nothing for a present commit never reads as absent` | the `E` line naming the case and the passing verdict under the shim | verified |
 | O4 | S3 · S4 · PE-005 | The real-tree case holds its declared budget inside the gate's pool under the documented failing condition, and the two carriers that declare that budget agree (the case's `timeout` and the allowlist row's `timeoutMs`) | P4 | P4 | direct application (this session) | `bun test scripts/corpus-delta-check.test.mjs` exits 0 under six concurrent runs, and `bun test scripts/run-root-suite.test.mjs` exits 0 | the `E` lines: the six concurrent runs' per-case times and the row-agreement assertion | verified |
 | O5 | S1 · S4 | **No assertion is weakened:** every pre-existing case keeps its assertions and its expectations, and the check's verdicts on a clean tree and on each existing refusal are the ones they answered before | P1 | P1 | direct application (this session) | `git diff origin/main -- scripts/corpus-delta-check.test.mjs` touches no pre-existing case, and `bun test scripts/corpus-delta-check.test.mjs` exits 0 with 32 pre-existing cases still named | the `E` line with the case count and the diff's added-only hunks | verified |
-| O6 | S1 · PE-003 | A check run is inert on the tree it judges: the cache lands in ignored state, so the pre-push hook never turns a clean checkout dirty | P2 | P2 | direct application (this session) | `bun scripts/corpus-delta-check.mjs --check` exits 0 and `git status --porcelain` prints nothing afterwards | the `E` line with both commands and exit 0 | planned |
+| O6 | S1 · PE-003 | A check run is inert on the tree it judges: the cache lands in ignored state, so the pre-push hook never turns a clean checkout dirty | P2 | P2 | direct application (this session) | `bun scripts/corpus-delta-check.mjs --check` exits 0 and `git status --porcelain` prints nothing afterwards | the `E` line with both commands and exit 0 | verified |
 
 ## Triaged steps
 
@@ -402,17 +409,45 @@ token from `log-kind@1`.
   holds `corpus-measurements.json` and nothing else (the claim is released), and
   this worktree carries no `.agentic-workflow/cache/` — the cache is the clone's,
   and neither checkout is dirtied by it.
+- **E15** — 2026-12-09, the inertness receipt on a committed tree: `rm -rf
+  <clone>/.agentic-workflow/cache` then `bun scripts/corpus-delta-check.mjs
+  --check` · exit 0 · `verdict: PASS` at `7b99be6..4d0aae2` (105 commits), then
+  `git status --porcelain` printed nothing and the cache directory held
+  `corpus-measurements.json` alone — the claim released, no checkout dirtied.
 - **P2** — 2026-12-09, the clone-wide, reader-namespaced, atomic cache and the
   `resolveCommit` repair landed in `4688fe3c3`; the claim that serializes six
-  simultaneous sessions onto one measurement landed beside them.
+  simultaneous sessions onto one measurement landed in `8f9fbc2f8`.
+- **D2** — 2026-12-09, the red-first case-line rule counted the edited `test(…)`
+  declaration (the budget moved from 10000 to 30000) as an added case line in a
+  commit that also touched the implementation, so the pair failed. The commit was
+  re-cut locally, before any push, into the implementation (`8f9fbc2f8`) and the
+  budget declaration beside its suite (`fb09e4e67`) — the split the rule asks
+  for; `bun scripts/red-first.mjs` answers `0 finding(s)` on the new history. The
+  rewritten commits were never published (§IR2 governs published history, and
+  nothing here left this worktree).
 - **P4** — 2026-12-09, the budget re-measured and declared at `30000ms` in both
   carriers (the case's `timeout` and the allowlist row's `timeoutMs`), with the
-  loaded conditions in the row's `measured` cell.
+  loaded conditions in the row's `measured` cell (`fb09e4e67`).
+- **G1** — 2026-12-09, `bun scripts/local-gate.mjs` · exit 1 · FAILED at
+  `crate-suite-bun`: `packages/agentic-workflow/test/doc.structure.test.mjs`
+  `SUITE TIMEOUT` at its own declared `360000ms` suite bound (360.5s) with every
+  assertion inside passing — the row's own recorded class ("the bound rides the
+  box", re-measured on the 2026-12-04/05 loaded box past 240s twice). Measured on
+  the same box: the suite standalone in this worktree 368.7s at load 18.6 (`19
+  pass · 0 fail`), and the same suite at `origin/main` in a `mktemp` worktree
+  291.6s at load 13 (`19 pass · 0 fail`, exit 0) — it is the load, and this unit
+  touches nothing the suite reads.
+- **G2** — 2026-12-09, `bun scripts/local-gate.mjs --only
+  root-suite,corpus-delta-check,docs-generated-projection,unit-lineage,dimension-regression,skill-context-budgets,journal-carrier-check,log-immutability,secret-scan,temp-hygiene,tmp-gc,worktree-guard,version-parity-content,push-identity,identity-resolved,machine-ledger-commit,rigidity-review`
+  · exit 0 · `root-suite: exit 0 in 597s`, `local-gate: PASS — 13 step(s) in
+  597s` — the suites this change touches and their readers, with the corpus
+  suite inside the same 4-worker pool that failed before this unit.
 
 ## Next
 
-P1 — freeze the three RED cases and observe them fail against the unchanged
-module.
+Hand the diff to the owner as the external verifier: G2 is green on the suites
+this change touches, and G1's single red is the pre-existing `doc.structure`
+suite bound on this box's load, recorded above.
 
 ## References
 
