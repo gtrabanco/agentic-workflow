@@ -113,16 +113,18 @@ correction | **S<n><letter> — <title>.** | an appended amendment to requiremen
 - `docs/ROADMAP.md` `## Fixes` row via the writer, `docs/generated/**` via
   `runner docs-generate`, `.agentic-workflow/journal/` fragment via
   `runner journal write`.
-- **The class, measured and not swept.** The same exit shape
-  (`process.exit()` after a stdout write) exists at 105 call sites under
-  `scripts/` and across the crate's modules. It is live only where a command's
+- **The class, measured and not swept.** The same call form
+  (`process.exit(`) exists at 188 lines under `scripts/` and the crate's
+  `src/` at this head — 189 at the branch base, this unit's three removed call
+  sites less its two prose mentions — measured by `rg -c 'process\.exit\(' scripts
+  packages/agentic-workflow/src -g '*.mjs'`. It is live only where a command's
   stdout exceeds the pipe buffer, and the census measured one such command on
   this tree: `scripts/skill-lint.mjs`. `runner skill-context` (1903 B),
   `runner skill-context --documents` (693 B), `runner test-obligation-tags`
   (70 B) and `runner docs-generate --check` (160 B) sit two orders of magnitude
   below the buffer on both runtimes. The rest of the class is recorded under
-  Known pre-existing issues as a latent defect — repairing 105 sites is not what
-  S1–S7 ask, and a sweep of that size would change commands this unit cannot
+  Known pre-existing issues as a latent defect — repairing all 188 lines is not
+  what S1–S7 ask, and a sweep of that size would change commands this unit cannot
   verify. The slice boundary this raises is stated to the owner in the hand-off.
 
 ## Surfaces
@@ -154,12 +156,16 @@ None — strictly additive. No token, flag, finding code, grammar id or exit cod
 is removed: `SL-01`…`SL-09` keep their ids, the `FINDING`/`REPORT` line shapes and
 the `--root`/`--skill`/`--json` argv are untouched, and `process.exit` was a
 mechanism, never a published surface.
-`rg -c 'process.exit\(' scripts/skill-lint.mjs` → 0 after this unit (it was 3);
-that is a deleted mechanism with no consumer, not a retired surface.
+`rg -c 'process\.exit\(' scripts/skill-lint.mjs` → 1 after this unit (it was 3):
+the one remaining line is this header's own sentence naming the mechanism, and
+`rg -c '^[[:space:]]*process\.exit\(' scripts/skill-lint.mjs` prints nothing
+(exit 1) — no call site survives, so it is still a deleted mechanism with no
+consumer, not a retired surface. Amended 2026-12-09: the earlier `→ 0` was
+falsified by the P4 header sentence (external-verify advisory A1).
 
 ## Non-goals
 
-- **The 105-site exit class.** See `## Impact`; the measurement is recorded and the
+- **The `process.exit(`-after-write exit class.** See `## Impact`; the measurement is recorded and the
   slice is stated to the owner. S7 asks for skill-lint's suite, not a repo-wide
   rewrite of every `process.exit()`.
 - **`SL-09`'s volume.** 988 `REPORT` lines on the shipped tree is what makes the
@@ -212,7 +218,7 @@ Computed by the crate's own classifier over this unit's declared paths at cut:
 
 ## Future
 
-none — nothing was deferred. The 105-site exit class is not deferred to a
+none — nothing was deferred. The exit class is not deferred to a
 follow-up issue: it is measured, recorded under Known pre-existing issues with a
 `does-not-affect` verdict for this unit, and stated to the owner in the hand-off.
 
@@ -239,9 +245,11 @@ scripts/skill-lint.mjs` answers `TEST IMPACT — targeted`, 1 suite,
 
 ## Known pre-existing issues
 
-- **The `process.exit()`-after-a-write class is latent at 105 call sites** —
-  `rg -c 'process\.exit\(' scripts/*.mjs packages/agentic-workflow/src/**/*.mjs`
-  measures it, and any site whose stdout crosses the 64 KiB pipe buffer truncates
+- **The `process.exit()`-after-a-write class is latent at 188 lines** —
+  `rg -c 'process\.exit\(' scripts packages/agentic-workflow/src -g '*.mjs'`
+  measures it (188 at this head, 189 at the branch base; the count moves with
+  the tree like the REPORT count), and any site whose stdout crosses the 64 KiB
+  pipe buffer truncates
   identically under `node`. **Does not affect** this unit: the census measured
   the four heaviest read-only reporters (`runner skill-context` 1903 B,
   `--documents` 693 B, `runner test-obligation-tags` 70 B, `runner docs-generate
@@ -266,15 +274,24 @@ scripts/skill-lint.mjs` answers `TEST IMPACT — targeted`, 1 suite,
   unit's obligations (the row is written by `ceremony roadmap row-upsert` and
   reconciled by `roadmap-settle`); it is issue #843's family, not repaired here.
   Re-measured at this head (E11).
-- **This checkout is a shallow clone, so the corpus gate cannot pass here** —
-  `.git/shallow` names `bed877383…` as the boundary, and
-  `scripts/corpus-delta-check.test.mjs`'s real-tree case resolves carrier and
-  fold commits that sit outside the fetched history, fails to resolve one, and
-  then times out at its 30 s in-test bound (`30 pass / 1 fail`). **Does not
-  affect** this unit: reproduced identically in a clean clone at this unit's base
-  commit and in the main checkout, which carries none of this unit's commits
-  (E13, E14). The repair is an owner action — `git fetch --unshallow` — not a
-  code change, and it is outside this unit's scope.
+- **The corpus gate's real-tree case rides a 30 s per-test bound, not the clone's
+  history** — `scripts/corpus-delta-check.test.mjs`'s real-tree case declares
+  `timeout: 30000`, and what it pays is the sweep over the carrier's whole range
+  (`bun scripts/corpus-delta-check.mjs --check` sweeps that range and prints
+  `verdict: PASS`, so every commit in it resolves). The sweep's cost is the
+  variable: 21 s and 61 s measured on this box on the same day at load ≈ 5–6, so
+  the case passes when the box has room (31 pass / 0 fail, observed twice after
+  the 2026-12-09 amendment) and dies at the bound when it does not — reporting
+  `git archive <sha> failed (null)` for a sha that varies run to run, a child
+  that never returned a status rather than an unresolvable commit (amended
+  2026-12-09: the earlier draft blamed commits outside the fetched history and
+  prescribed `git fetch --unshallow`; neither reproduces — external-verify
+  blocker 2, folded in F2). **Does not affect** this unit: the suite, the carrier
+  and the range are untouched by this diff, and the case answers the same way
+  with and without this unit's commits (E12, E13, E14). The remedies — a
+  re-measured bound in `scripts/test-timeout-allowlist.json` or the carrier
+  README's own base re-freeze — are owner actions outside this unit's declared
+  paths, never a code change here.
 - **Several suites in this repository are bound by their own spawn timeouts and
   cannot pass on this box under load** — `scripts/roadmap-settle.test.mjs`
   (`status: null` at the 5 s/10 s bound), `scripts/setup-env.test.mjs` (two cases
@@ -357,7 +374,7 @@ link | (Implements: S<n>, S<m>, …) | the requirements this task delivers; meta
 | O8 | S3 | the frozen reproducer is honoured: the same new case is red on the base commit's CLI and green on this one, under the same runtime, in the same `mktemp -d` copy | P1 | P2 | execute-phase | the base copy of `scripts/skill-lint.mjs` (`git show main:scripts/skill-lint.mjs`) under the new case exits 1, and the head CLI exits 0 | both runs in an E line (E7, E8) | verified |
 | O9 | S5, S7 | the change is local to the two declared script paths, the unit folder, the roadmap row, the generated projection and the journal fragment | P1 | P5 | execute-phase | `git diff --name-only main...HEAD` lists only those paths | the path list in an E line (E9) | verified |
 | O10 | S4 | the deterministic gate reports no red this unit introduces — every red it prints on this box is reproduced without the unit's commits | P1 | P5 | execute-phase | `bun scripts/local-gate.mjs` prints `PASS`; failing that, `bun scripts/run-root-suite.mjs` at this head and the same suites at `main` (`75d0a026a`, which carries none of this unit's commits) fail identically, and the load-bound suites pass alone | the gate's verdict with its red set, and the base-identity runs in E lines (E12, E13, E14, G1–G4) — **observed `VERDICT: FAILED` on this box**, so the row reads `n/a` with this evidence rather than `verified` (D3) | n/a |
-| O11 | S4, D2 | the class is reported, never swept or hidden: the census and the slice decision are written in this document and stated in the hand-off | P1 | P5 | execute-phase | `rg -n '105 call sites' docs/fix/895-skill-lint-runtime-divergence/SPEC.md` matches at least 2, and the hand-off names the slice | the matched lines and the hand-off text in an E line (E12) | verified |
+| O11 | S4, D2 | the class is reported, never swept or hidden: the census and the slice decision are written in this document and stated in the hand-off | P1 | P5 | execute-phase | `rg -n 'exit class\|after-a-write class' docs/fix/895-skill-lint-runtime-divergence/SPEC.md` matches at least 4 AND `awk '/^## Next/,/^## References/' docs/fix/895-skill-lint-runtime-divergence/SPEC.md \| rg -c 'exit class'` matches 1 (the hand-off names the slice) | the matched lines and the hand-off text in an E line (E16) | verified |
 
 ## Triaged steps
 
@@ -450,6 +467,26 @@ No OPEN row: this unit runs the owner's local inline apply workflow (no
 - **P4** — 2026-12-09, the branch pushed and the PR opened against `main` (7 commits verified against the approved identity by the push-range check, `PUSH IDENTITY — ok: 7 commit(s)`) · the push used the hook's documented hatch `AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1` for G4's base-identical red, and the PR records why · the PR's number is plain text here, never its URL: `roadmap-settle`'s `pr-url-unsettled` rule reads a `/pull/<n>` URL inside `## Log` or `## Next` as merge evidence (E11's settle run).
 - **G7** — 2026-12-09, the remote gate dispatched on this branch (`gh workflow run root-suite.yml --ref fix/895-skill-lint-node-bun-divergence`, run `48210325153`) · **`root-suite: exit 0 in 184s`** with **`PASS scripts/skill-lint.test.mjs (2.2s)`** — the suite issue #895 says can never pass under `node` passes in the node-based workflow it names · the run then failed at `crate-suite-bun` on `packages/agentic-workflow/test/runner.exports.test.mjs` `EXP-6`, whose `spawnSync("rg", …)` finds no ripgrep on the runner (`9 pass / 0 fail` locally) — issue #885's family, untouched by this unit.
 - **P5** — 2026-12-09, G7 recorded in this document and the branch pushed again with the same documented hatch, the reason stated in the PR.
+- **E15** — 2026-12-09, `HEAD ee37c34e1` · the external verifier's full run, receipt
+  `docs/fix/895-skill-lint-runtime-divergence/external-verify.md` · verdict
+  `NEEDS-DECISION (2 open blockers)` with 3 advisories · no gate exit of its own
+  (read-only run; the `bun scripts/local-gate.mjs --jobs 4` it ran · exit 1 ·
+  `FAILED at root-suite` on E12's base-identical corpus red). Recorded as an `E`
+  line, not an `R` one: this unit runs no review cycle, and an `R` mark moves the
+  findings corpus (measured in D5).
+- **L2** — 2026-12-09, the correction request, verbatim:
+
+  > triage and fix those that deserve to fix but understand the context before fix
+  > and check you haven't broke another different thing, if you have done, start
+  > the loop again until you fixed full symbol/related stuf
+
+- **E16** — 2026-12-09, the correction batch's foreground runs · `rg -c 'process\.exit\(' scripts/skill-lint.mjs` · exit 0 · `1` (the P4 header sentence) · `rg -c '^[[:space:]]*process\.exit\(' scripts/skill-lint.mjs` · exit 1 · no output · `rg -c 'process\.exit\(' scripts packages/agentic-workflow/src -g '*.mjs'` summed · `188` at this head, `189` at the branch base (`git archive 3370b7650 scripts packages/agentic-workflow/src` in `mktemp -d`, removed after) · `bun scripts/corpus-delta-check.mjs --check` · exit 0 · `verdict: PASS`, whole carrier range swept, so every commit in it resolves · `bun packages/agentic-workflow/bin/agentic-workflow.mjs red-first` · exit 2 · `EDIT REFUSAL — Unknown service: red-first` · `bun scripts/red-first.mjs` · exit 0 · `43 pair(s) · 0 finding(s)` · `verdict: PASS` · `node --test scripts/skill-lint.test.mjs` and `bun test scripts/skill-lint.test.mjs` · exit 0 · `27 pass / 0 fail` each (the external-verify blocker-1 reproducer, E15) · O11's new validator · `rg -n 'exit class\|after-a-write class' …` → `4` matches · `awk '/^## Next/,/^## References/' … \| rg -c 'exit class'` → `1` — the matched lines are the Impact, Non-goals, Future and Known-pre-existing mentions and the hand-off text is the `## Next` sentence naming the slice.
+- **F1** — 2026-12-09, external-verify blocker 1 folded: `docs/fix/880-fold-path-guard/SPEC.md`'s standing known-issue now carries a dated `superseded by fix #895 (PR #900)` amendment naming the observed `27 pass / 0 fail` on both runtimes; 880's dated `## Log` G5 receipt untouched · verified by the two-runtime runs in E16 and `rg -n 'superseded by fix #895' docs/fix/880-fold-path-guard/SPEC.md` → `1`.
+- **F2** — 2026-12-09, external-verify blocker 2 folded: the corpus known-issue now states the measured cause (the case's `timeout: 30000` against a sweep measured at 21 s and 61 s on this box — the bound, not history; `--check` sweeps the range and passes; the failing sha varies run to run) and `## Next` drops `git fetch --unshallow` for the carrier README's own remedy · E12's `(shallow clone)` label and the superseded diagnosis stay as written (append-only) and are corrected here · verified by E16's `--check` run.
+- **F3** — 2026-12-09, advisory A1 folded: the Retirements line now records the observed `→ 1` (the P4 header sentence) beside the call-site-only `→ exit 1`, with the earlier `→ 0` amended · verified in E16.
+- **F4** — 2026-12-09, advisory A2 folded: the census is re-measured at `188` lines at this head / `189` at the branch base under the shell-independent `rg -c 'process\.exit\(' scripts packages/agentic-workflow/src -g '*.mjs'` (the old shell-glob pattern read `182`/`184` and `105` never reproduced) · `D2`'s `105 call sites` stays as written (append-only) and is superseded by this line; the slice decision itself stands · verified in E16.
+- **F5** — 2026-12-09, advisory A3 folded: E11's `runner red-first` clause is superseded — no such service exists (`EDIT REFUSAL`, exit 2) and its numbers reproduce on `bun scripts/red-first.mjs` → `43 pair(s) · 0 finding(s) · verdict: PASS`; E11's other five citations were re-run green by the external verifier (receipt, E15) · verified in E16.
+- **D5** — 2026-12-09, dispositions recorded by the batch: the session fragment `.agentic-workflow/journal/20261209T012934Z-fix-895-skill-lint-node-bun-divergence-narrative-local.md` keeps `105-site` as an append-only receipt (frozen, not amended), and the census number moves with the tree like the REPORT count, so the next touch re-measures it under O11's validator (authority: external-verify A2, this batch's F4). The same run measured why this batch records no `R` line: an `R` mark in `## Log` moves the findings corpus's `reviewMarks` counter — the first draft of this batch's `R1` line moved it 228 → 229 and `bun scripts/corpus-delta-check.mjs --check` answered `CORPUS DELTA REJECTION … a corpus change with no declared delta`, so the verify run is `E15` and no delta file is written for a line this unit does not need.
 
 ## Next
 
@@ -463,8 +500,14 @@ documented as base-identical (G1–G6). The session journal fragment was written
 before the last gate runs and records the earlier five-red snapshot; G4–G7 are
 the closed receipts and supersede it.
 
-Two owner actions are queued: a verdict on the PR, and `git fetch --unshallow`
-in this clone if the corpus gate is to be trusted locally. The roadmap row stays
+Two owner actions are queued: a verdict on the PR, and the corpus gate's own
+remedy — a carrier base re-freeze (the carrier README's compaction) or a
+re-measured bound in `scripts/test-timeout-allowlist.json`; `git fetch --unshallow`
+is withdrawn by the 2026-12-09 amendment (F2), because it addresses a cause that
+does not reproduce. The slice this unit deliberately did not take is named here
+for the owner: the `process.exit(`-after-write exit class — 188 lines at this
+head — stays measured and recorded under Known pre-existing issues, never
+swept, and becomes its own unit on the owner's word. The roadmap row stays
 `in-progress` until the merge; `ceremony roadmap settle` promotes it then.
 
 ## References

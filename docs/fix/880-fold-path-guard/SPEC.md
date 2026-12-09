@@ -315,6 +315,12 @@ The derived set from `runner test-impact --base` is recorded at P6 with its
   only the remote gate, which runs `node scripts/local-gate.mjs`; **does-not-affect**
   the deliverable (every local run is bun-first per `AGENTS.md`, and the root
   suite is green under it). Recorded for the owner, not repaired here.
+  **Amended 2026-12-09 — superseded by fix #895 (PR #900):** the divergence is
+  repaired, so this bullet records the 2026-12-08 state only — at that head
+  `node --test scripts/skill-lint.test.mjs` and `bun test
+  scripts/skill-lint.test.mjs` both answer **27 pass / 0 fail**, and the node leg
+  of the remote root-suite passed (`docs/fix/895-skill-lint-runtime-divergence/SPEC.md`
+  ## Log G7). `## Log` G5 below stays a dated receipt, untouched.
 - **`.serena/cache` and the dogfooding vehicle are absent in this worktree**
   (`runner setup-env --check` reports both). **affects** the session's tooling
   only: every command is run through the crate entry
