@@ -30,6 +30,7 @@ your domains.
 | New feature / planning / sequencing | `docs/ROADMAP.md` (§ Features), `docs/features/_TEMPLATE/SPEC.md` |
 | Feature design — capability & integration closure | `docs/CAPABILITIES.md` *(the capability inventory: roles + cross-cutting subsystems; extended whenever a feature introduces one)* |
 | A fix | `docs/fix/_TEMPLATE/SPEC.md`, `docs/ROADMAP.md` (§ Fixes) |
+| A small change without the full workflow — the minimal route | `docs/workflow/LOCAL_MODE.md` *(optional: the fast path for a one-file fix or a docs repair, and when the lane is still the right tool)* |
 | Integrating an external provider | `docs/providers/<provider>.md` |
 | SEO / metadata / structured data | `docs/frontend/SEO.md` *(optional)* |
 | i18n / translations / locales | `docs/frontend/I18N.md` *(optional)* |
