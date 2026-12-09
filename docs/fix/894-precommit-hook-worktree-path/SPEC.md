@@ -527,3 +527,16 @@ none
 - **The guard's decision is untouched.** `bun test packages/agentic-workflow/test/git-identity.hook.test.mjs` exits 0.
 - **The push-range checker and its corpus are untouched.** `bun test scripts/identity-hook-parity.test.mjs` exits 0.
 - **The pre-push writer is untouched.** `bun test scripts/local-gate.test.mjs` exits 0.
+
+- **E14** — 2026-12-09, the pool's own receipts at the batch head · the same
+  gate command `E13` made honest · `bun scripts/local-gate.mjs --no-bail`
+  (TMPDIR `/tmp/gate-nobail.out`) · **exit 1** · 23 steps, fail-fast off, 17
+  dispatched, `root-suite` **exit 1 in 213s** — and, unlike `G1`/`G2`, the
+  runner did not bail: it reported **156 suites, 155 PASS / 1 FAIL**
+  (`scripts/corpus-delta-check.test.mjs`, its real-tree case at 30194 ms against
+  the 30 s bound — issue #882's row, `## Known pre-existing issues`). The
+  `roadmap-settle`, `setup-env` and `skill-lint` reds the earlier runs carried
+  are gone at this head (the first was this unit's own unsettled row, repaired
+  above; the other two are runtime/load conditions, and `skill-lint`'s is #895's
+  open unit). The 5 dependents behind `root-suite` stay skipped by the gate's
+  own graph; `E11` runs them directly.
