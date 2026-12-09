@@ -70,7 +70,7 @@ const GIT_MAX_BUFFER = 64 * 1024 * 1024;
 const NAME_SHAPE = /^(\d{8})-(.+)-(persist|fold|review)-(\d+)\.json$/;
 const FULL_SHA = /^[0-9a-f]{40}$/;
 
-const USAGE = `usage: corpus-delta-check [--check] [--base <rev>] [--root <dir>] [--remote <name>] [--json] [--fast] [--refreeze]
+const USAGE = `usage: corpus-delta-check [--check] [--base <rev>] [--root <dir>] [--remote <name>] [--json] [--ci] [--refreeze]
 
   --check       verify the carrier against the tree (the only mode; kept for the
                 gate registry's uniform shape)
@@ -85,7 +85,7 @@ const USAGE = `usage: corpus-delta-check [--check] [--base <rev>] [--root <dir>]
                 step); the corpus pin is remote-agnostic, so the name is
                 parsed and unused
   --json        one JSON object instead of the verdict block
-  --fast        skip the per-commit sweep; verify only the endpoints (base and
+  --ci          skip the per-commit sweep; verify only the endpoints (base and
                 HEAD). Use in CI where speed matters more than completeness.
   --refreeze    re-freeze the carrier base at HEAD with current counts, removing
                 all deltas. Use when the sweep becomes too slow.
@@ -737,9 +737,9 @@ export async function sweepRange({ root, from, to, baseCounts, deltas, measure }
  * `base..HEAD` that no delta declared is refused. The carrier is read from the
  * working tree, so the check judges what the push would publish.
  * 
- * When `fast` is true, skips the per-commit sweep and verifies only endpoints.
+ * When `ci` is true, skips the per-commit sweep and verifies only endpoints.
  */
-export async function checkCorpusDeltas({ root = process.cwd(), base, measure, fast = false } = {}) {
+export async function checkCorpusDeltas({ root = process.cwd(), base, measure, ci = false } = {}) {
   const carrier = readCarrier(root);
   const failures = [...carrier.failures];
   const scan = measure ?? measurer(root);
@@ -787,8 +787,8 @@ export async function checkCorpusDeltas({ root = process.cwd(), base, measure, f
   // The per-commit leg (issue #818). The range starts at the later of the push
   // base and the carrier's own base: a commit the frozen base already counts is
   // the base's own history, never an event this push owes a declaration for.
-  // Skipped in fast mode (--fast flag) for CI speed.
-  if (!fast && carrier.base !== null && baseSha !== null && rangeStart !== null && rangeEnd !== null) {
+  // Skipped in CI mode (--ci flag) for speed.
+  if (!ci && carrier.base !== null && baseSha !== null && rangeStart !== null && rangeEnd !== null) {
     const from = isAncestor(root, baseSha, rangeStart) ? rangeStart : baseSha;
     try {
       const sweep = await sweepRange({ root, from, to: rangeEnd, baseCounts: carrier.base.counts, deltas: carrier.deltas, measure: scan });
@@ -814,12 +814,12 @@ export async function checkCorpusDeltas({ root = process.cwd(), base, measure, f
 }
 
 function parseArgs(argv) {
-  const opts = { check: false, base: undefined, root: process.cwd(), json: false, fast: false, refreeze: false };
+  const opts = { check: false, base: undefined, root: process.cwd(), json: false, ci: false, refreeze: false };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--check") opts.check = true;
     else if (arg === "--json") opts.json = true;
-    else if (arg === "--fast") opts.fast = true;
+    else if (arg === "--ci") opts.ci = true;
     else if (arg === "--refreeze") opts.refreeze = true;
     else if (arg === "--base") {
       const value = argv[++i];
@@ -908,7 +908,7 @@ async function main() {
     return;
   }
   
-  const payload = await checkCorpusDeltas({ root: opts.root, base: opts.base, fast: opts.fast });
+  const payload = await checkCorpusDeltas({ root: opts.root, base: opts.base, ci: opts.ci });
   process.stdout.write(opts.json ? `${JSON.stringify(payload, null, 2)}\n` : printBlock(payload));
   process.exitCode = payload.ok ? 0 : 1;
 }
