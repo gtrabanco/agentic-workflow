@@ -738,6 +738,40 @@ test("failure-path: a rev-parse that answers nothing for a present commit never 
   assert.doesNotMatch(run.stdout, /does not resolve to a commit/);
 });
 
+test("failure-path: a claim entry the filesystem refuses never stalls the sweep", { timeout: 30000 }, () => {
+  // External verify A2 (2026-12-09) on issue #882: the claim is coordination,
+  // and the measurer's own contract says a claim the filesystem refuses is no
+  // claim at all, so the caller measures — never a gate failure. A claim path
+  // that exists, is stale and cannot be removed (a file where the code wants a
+  // directory) made `claim()` recurse without a bound: the run hung under bun
+  // and overflowed the stack under node, so the push behind it never answered.
+  const root = fixture();
+  const base = readCarrier(root).base.sha;
+  const claim = `${measurementCachePath(root)}.claim`;
+  fs.mkdirSync(path.dirname(claim), { recursive: true });
+  fs.writeFileSync(claim, "");
+  const past = new Date(Date.now() - 10 * 60 * 1000);
+  fs.utimesSync(claim, past, past);
+  const run = spawnSync(process.execPath, [script, "--check", "--root", root, "--base", base], {
+    encoding: "utf8",
+    timeout: 20000,
+  });
+  assert.equal(run.status, 0, `an un-removable claim never stalls the sweep: ${run.stdout}${run.stderr}`);
+  assert.match(run.stdout, /verdict: PASS/);
+  assert.doesNotMatch(run.stdout, /Maximum call stack size exceeded/);
+});
+
+test("contract: the budget row's reason cell names the measurement the check performs", () => {
+  // External verify A1 (2026-12-09): the row's `reason` cell narrated the
+  // retired `git archive | tar` mechanism while the shipped check reads the
+  // two directory trees straight out of git — a sibling surface asserting the
+  // old truth beside this unit's own README, which says the opposite.
+  const rows = JSON.parse(fs.readFileSync(path.join(ROOT, "scripts", "test-timeout-allowlist.json"), "utf8"));
+  const row = rows.find((entry) => entry.path === "scripts/corpus-delta-check.test.mjs");
+  assert.ok(row, "the suite's own allowlist row exists");
+  assert.doesNotMatch(row.reason, /git archive/, "the reason cell describes the measurement the shipped check performs");
+});
+
 function run(root, args) {
   return spawnSync(process.execPath, [script, ...args], { cwd: root, encoding: "utf8" });
 }
