@@ -88,7 +88,10 @@ const SCOPED_ROOTS = Object.freeze([
   "packages/pi-agentic-workflow/",
   "scripts/contributor-route.test.mjs",
   ".changeset/",
-  ".agentic-workflow/journal/",
+  // The repository's own workflow state, never a product root: the session
+  // entries the mode's §7 mandates and the corpus-delta declarations the
+  // pre-push pin mandates both land here.
+  ".agentic-workflow/",
 ]);
 
 /** Every changed path the issue's in-scope list does not cover. */

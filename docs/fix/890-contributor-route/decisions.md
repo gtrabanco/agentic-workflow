@@ -59,3 +59,14 @@ No `normative-surfaces@1` row is added. The new pages carry no `block:` or
 suite against the manifest that declares it (`pi.prompts`), which is that
 contract's machine — not a drift-gate grammar. `S6`'s “no new normative surface
 beyond the documented commands themselves” therefore holds.
+
+## Path protection records
+
+Append-only escape records (owner: `skills/orchestration-envelope/references/TURN_CONTRACT.md`
+§ block:path-protection@1 — this block cites that contract, it never restates it).
+
+```text
+path-protection-records@1
+kind | paths | phase | date | authority | justification
+justification | scripts/contributor-route.test.mjs | P6 | 2026-12-09 | execute-phase | The pre-push corpus pin (issue #799) mandates a delta file under .agentic-workflow/corpus-deltas/ whenever a batch records a review mark, so the S5 touched-set scope must admit the repository's own workflow-state root (.agentic-workflow/) beside the journal entries it already admits; every product root stays refused, the non-vacuity case is untouched, and no assertion is relaxed — the root generalizes the carrier class, not the input.
+```
