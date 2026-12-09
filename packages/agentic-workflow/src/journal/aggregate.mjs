@@ -131,6 +131,10 @@ function chainReason({ identity, fragment, declared, expected }) {
  */
 function identityFaults(fragments) {
   const slots = new Map();
+  // A shared-slug fragment anchors a chain: a conversation's entry may declare
+  // it as the entry it corrects, so its name is a legitimate link target even
+  // though the shared identity is never grouped into a slot of its own.
+  const shared = new Set(fragments.filter((fragment) => !isConversationSession(fragment.sessionId)).map((fragment) => fragment.name));
   for (const fragment of fragments) {
     if (!isConversationSession(fragment.sessionId)) continue;
     const slot = entrySlot(fragment);
@@ -146,7 +150,7 @@ function identityFaults(fragments) {
     // lone declared link dangles or points outside the slot (D2/D7).
     if (group.length < 2) {
       const only = ordered[0];
-      if (only.supersedes !== null) {
+      if (only.supersedes !== null && !shared.has(only.supersedes)) {
         refusals.push({
           name: names[0],
           names,
@@ -157,7 +161,7 @@ function identityFaults(fragments) {
     }
     for (const [index, fragment] of ordered.entries()) {
       const expected = index + 1 < ordered.length ? ordered[index + 1].name : null;
-      if (fragment.supersedes === expected) continue;
+      if (fragment.supersedes === expected || (expected === null && shared.has(fragment.supersedes))) continue;
       refusals.push({
         name: names[0],
         names,
@@ -182,7 +186,7 @@ function loadFragment(dir, name) {
   // contradiction is the write path's, the lint's and the close's refusal.
   const fault = fragmentFault(name, content, { identity: false });
   if (!fault.ok) throw new JournalAggregateError(fault.reason);
-  return { name, ...fault.parsed, content };
+  return { name, ...fault.parsed, supersedes: fault.supersedes, content };
 }
 
 /**
@@ -282,9 +286,17 @@ export function aggregateJournal(options) {
   const kept = [];
   const superseded = [];
   const winners = new Map();
+  // Every declared link, whichever identity declares it: a shared-slug fragment
+  // is corrected by a conversation's entry, so it leaves the carrier by the same
+  // rule a conversation's stale entry does instead of appending as current text.
+  const corrected = new Map(
+    fragments.filter((fragment) => fragment.supersedes != null).map((fragment) => [fragment.supersedes, fragment.name]),
+  );
   for (const fragment of fragments) {
     if (!isConversationSession(fragment.sessionId)) {
-      kept.push(fragment);
+      const corrector = corrected.get(fragment.name);
+      if (corrector !== undefined) superseded.push({ name: fragment.name, supersededBy: corrector });
+      else kept.push(fragment);
       continue;
     }
     const slot = entrySlot(fragment);
