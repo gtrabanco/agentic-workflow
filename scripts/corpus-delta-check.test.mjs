@@ -52,11 +52,15 @@ import {
   measureAt,
   measureCommitAt,
   measureWorktree,
+  measurementCachePath,
   ordinalFault,
   rangeFault,
   readCarrier,
+  readMeasurements,
+  scannerDigest,
   validateDelta,
   verifyDelta,
+  writeMeasurements,
 } from "./corpus-delta-check.mjs";
 
 const script = path.join(path.dirname(fileURLToPath(import.meta.url)), "corpus-delta-check.mjs");
@@ -155,6 +159,20 @@ function fixture() {
   fs.mkdirSync(path.join(root, CARRIER, "deltas"), { recursive: true });
   commit(root, "chore: the base");
   return root;
+}
+
+/** A fixture whose range carries one declared corpus event, so a sweep has two
+ *  corpora to measure instead of one: `base → event → declaration`. Returns the
+ *  root and the event's `before` commit (the carrier's base stays the fixture's
+ *  own first commit, as `writeBase` froze it). */
+function movingFixture() {
+  const root = fixture();
+  const base = git(root, ["rev-parse", "HEAD"]);
+  write(root, "docs/features/801-fixture/SPEC.md", unitDoc({ unit: "801-fixture", rows: 3, marks: 2 }));
+  const event = commit(root, "feat: the corpus moves");
+  writeDelta(root, "20261209-801-fixture-persist-1.json", delta({ unit: "801-fixture", before: base, after: event, findings: 1, reviewMarks: 1 }));
+  commit(root, "chore: declare the event");
+  return { root, base, event };
 }
 
 test("contract: the carrier, the event vocabulary and the counter set are the closed ones", () => {
@@ -624,7 +642,7 @@ test("check: a declared delta that the tree confirms passes, and the same tree w
   assert.match(declared.stdout, /verdict: PASS/);
 });
 
-test("check: the real tree passes at HEAD and its carrier is the declared one", { timeout: 10000 }, async () => {
+test("check: the real tree passes at HEAD and its carrier is the declared one", { timeout: 30000 }, async () => {
   const carrier = readCarrier(ROOT);
   assert.deepEqual(carrier.failures, [], "the committed carrier validates");
   assert.equal(carrier.base.contract, CORPUS_DELTA_CONTRACT);
@@ -632,20 +650,128 @@ test("check: the real tree passes at HEAD and its carrier is the declared one", 
   // of re-deriving it through a second subprocess, so a green tree cannot die on
   // the clock (the case measured 5011-5020ms against bun's 5s default before).
   // Since the per-commit sweep (issue #818) the case also sweeps every commit of
-  // the verification range — one corpus measurement per distinct `docs` tree — so
-  // it declares the same budget scripts/test-timeout-allowlist.json carries for
-  // it: the canonical bare `bun test` form stays green under concurrent load
-  // (bun 1.4.6 honors the option, node 26.13.0 accepts the shape — E12). The
-  // range is every landed unit, so the bound is re-measured with the row, never
-  // widened to taste: fix #863 measured 84.9s for 184 commits and the 859
-  // integration 2m4s for 259 — past the budget, which is the carrier README's
-  // compaction trigger, so this unit re-froze the base and the case is back to
-  // 3043ms over a one-commit sweep.
+  // the verification range — one corpus measurement per distinct `docs` tree, so
+  // the range is every landed unit — and it declares the same budget
+  // scripts/test-timeout-allowlist.json carries for it: the bound is re-measured
+  // with the row, never widened to taste, and the row's `measured` cell records
+  // the conditions (bun 1.4.6 honors the option, node 26.13.0 accepts the shape).
+  // Issue #882: the measurement is now one file per clone, namespaced by the
+  // reader's own source digest and claimed by one session at a time, so the
+  // sibling worktrees of a clone no longer measure the same history beside each
+  // other. Re-measured on this 6-CPU box: 2.0-2.6s cold beside five CPU hogs, and
+  // 8.8-9.4s in the worst condition the issue records (six concurrent suite runs
+  // of this file); the declared 30s is 3x that, and the sweep's cost still falls
+  // to a compaction when the carrier README's trigger fires.
   const result = await checkCorpusDeltas({ root: ROOT, base: carrier.base.sha });
   assert.deepEqual(result.failures, [], "the real tree verifies: every delta reproduces and the sum matches");
   assert.deepEqual(result.counts.expectations, expectationFrom(carrier.base.counts, carrier.deltas), "base + Σ deltas is the expectation the check derives");
   assert.deepEqual(result.counts.expectations, result.counts.measured, "base + Σ deltas equals the measurement");
   assert.equal(result.ok, true, "the check's own verdict, not a re-implementation of it");
+});
+
+test("contract: a measurement made in one worktree answers the repository's sibling checkout", { timeout: 120000 }, async () => {
+  // Issue #882's cost: the documented failing host runs two to five other gates
+  // from sibling worktrees, and each of them re-measured the same history. The
+  // measurement is a function of the corpus alone (PE-004), so one worktree's
+  // answer is every worktree's answer — asserted through the measurer's own tally
+  // (`scans`), never through the cache file, which may legitimately be absent.
+  const { root, base } = movingFixture();
+  const checkout = path.join(tempTree(), "worktree");
+  git(root, ["worktree", "add", "--quiet", checkout, "-b", "sibling"]);
+
+  const sibling = await checkCorpusDeltas({ root: checkout, base });
+  assert.deepEqual(sibling.failures, [], "the shipped check passes in the sibling worktree");
+  assert.ok(sibling.scans.length > 0, "the sibling worktree measured the corpora it swept (cold cache)");
+
+  const own = await checkCorpusDeltas({ root, base });
+  assert.deepEqual(own.failures, [], "the shipped check passes in the repository's own checkout");
+  assert.deepEqual(own.scans, [], "the sibling's measurements answer this checkout — no corpus is measured twice for one clone");
+});
+
+test("contract: measurements from another reader digest are discarded, never trusted", () => {
+  // The cache is shared by every worktree of a clone, including worktrees of a
+  // branch that moves the reader itself. A number another reader produced is not
+  // evidence about this reader's grammar, so it is kept on disk for its own runs
+  // and never read here (S4: nothing is confirmed from numbers nobody re-derived).
+  const root = fixture();
+  const file = measurementCachePath(root);
+  assert.equal(path.dirname(file), path.join(path.resolve(root), ".agentic-workflow", "cache"), "a repository's own checkout holds the cache its worktrees share");
+  const other = "a".repeat(64);
+  writeMeasurements(file, [["dirs:aa:bb", { findings: 9, reviewMarks: 9 }]], other);
+  assert.equal(readMeasurements(file, scannerDigest()).size, 0, "another reader's numbers are not this reader's");
+  assert.deepEqual(readMeasurements(file, other).get("dirs:aa:bb"), { findings: 9, reviewMarks: 9 }, "the writer's own namespace still answers it");
+
+  writeMeasurements(file, [["dirs:cc:dd", { findings: 1, reviewMarks: 2 }]]);
+  assert.equal(readMeasurements(file, other).size, 1, "a write from this reader leaves the sibling namespace intact");
+  assert.deepEqual(readMeasurements(file).get("dirs:cc:dd"), { findings: 1, reviewMarks: 2 }, "this reader reads back what it wrote");
+  assert.match(scannerDigest(), /^[0-9a-f]{64}$/, "the reader's digest is a full sha-256");
+});
+
+test("failure-path: a rev-parse that answers nothing for a present commit never reads as absent", { timeout: 60000 }, () => {
+  // Issue #882's secondary symptom, reproduced exactly: the object is present,
+  // `git cat-file -t` answers `commit` on demand, and `git rev-parse --verify
+  // --quiet <sha>^{commit}` answers nothing because a concurrent session is
+  // rewriting the shared object store. The sweep must not report that commit
+  // absent — a transient read is not evidence of absence.
+  const { root, base } = movingFixture();
+  const head = git(root, ["rev-parse", "HEAD"]);
+  assert.equal(git(root, ["cat-file", "-t", head]), "commit", "the object the shim hides is present");
+  const shim = tempTree();
+  const gitBinary = spawnSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).stdout.trim();
+  fs.writeFileSync(
+    path.join(shim, "git"),
+    [
+      "#!/bin/sh",
+      "# Issue #882's secondary symptom: one object read answers nothing for an object that is present.",
+      'case " $* " in',
+      '  *" rev-parse "*" $SHIM_FAIL^{commit} "*) exit 1 ;;',
+      "esac",
+      'exec "$SHIM_REAL_GIT" "$@"',
+      "",
+    ].join("\n"),
+    { mode: 0o755 },
+  );
+  const run = spawnSync(process.execPath, [script, "--check", "--root", root, "--base", base], {
+    encoding: "utf8",
+    env: { ...process.env, PATH: `${shim}${path.delimiter}${process.env.PATH}`, SHIM_REAL_GIT: gitBinary, SHIM_FAIL: head },
+  });
+  assert.equal(run.status, 0, `a present commit is never reported absent: ${run.stdout}${run.stderr}`);
+  assert.match(run.stdout, /verdict: PASS/);
+  assert.doesNotMatch(run.stdout, /does not resolve to a commit/);
+});
+
+test("failure-path: a claim entry the filesystem refuses never stalls the sweep", { timeout: 30000 }, () => {
+  // External verify A2 (2026-12-09) on issue #882: the claim is coordination,
+  // and the measurer's own contract says a claim the filesystem refuses is no
+  // claim at all, so the caller measures — never a gate failure. A claim path
+  // that exists, is stale and cannot be removed (a file where the code wants a
+  // directory) made `claim()` recurse without a bound: the run hung under bun
+  // and overflowed the stack under node, so the push behind it never answered.
+  const root = fixture();
+  const base = readCarrier(root).base.sha;
+  const claim = `${measurementCachePath(root)}.claim`;
+  fs.mkdirSync(path.dirname(claim), { recursive: true });
+  fs.writeFileSync(claim, "");
+  const past = new Date(Date.now() - 10 * 60 * 1000);
+  fs.utimesSync(claim, past, past);
+  const run = spawnSync(process.execPath, [script, "--check", "--root", root, "--base", base], {
+    encoding: "utf8",
+    timeout: 20000,
+  });
+  assert.equal(run.status, 0, `an un-removable claim never stalls the sweep: ${run.stdout}${run.stderr}`);
+  assert.match(run.stdout, /verdict: PASS/);
+  assert.doesNotMatch(run.stdout, /Maximum call stack size exceeded/);
+});
+
+test("contract: the budget row's reason cell names the measurement the check performs", () => {
+  // External verify A1 (2026-12-09): the row's `reason` cell narrated the
+  // retired `git archive | tar` mechanism while the shipped check reads the
+  // two directory trees straight out of git — a sibling surface asserting the
+  // old truth beside this unit's own README, which says the opposite.
+  const rows = JSON.parse(fs.readFileSync(path.join(ROOT, "scripts", "test-timeout-allowlist.json"), "utf8"));
+  const row = rows.find((entry) => entry.path === "scripts/corpus-delta-check.test.mjs");
+  assert.ok(row, "the suite's own allowlist row exists");
+  assert.doesNotMatch(row.reason, /git archive/, "the reason cell describes the measurement the shipped check performs");
 });
 
 function run(root, args) {
