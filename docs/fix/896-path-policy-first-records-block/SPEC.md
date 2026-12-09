@@ -480,6 +480,16 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   roadmap summary (E6, E7), with the differential behind it (E5) · `fd0b8a359`.
 - **P6** — 2026-12-09, the whole gate in the foreground over the `fd0b8a359` code
   head (G1, E8, E9); this doc-only commit carries the receipts.
+- **G2** — 2026-12-09, the same gate re-run at the final doc head `6033babbe` ·
+  exit 1 · identical: prelude plus steps 1–17 (workspace install, secret scan,
+  temp hygiene, tmp gc, worktree guard — one pre-existing `OUTSIDE` report for
+  another session's `/tmp/aw894-base2-*` scratch and 0 findings —, rigidity
+  review, dependency pins, schema build, version-parity content, the projection,
+  unit lineage *obligations declared (12)* at the `plan` stage, skill budgets,
+  journal carrier, log immutability) all green; root-suite red on the same
+  pre-existing corpus case (44.4s), steps behind it covered by E9. The same
+  suite set minus that one file, at the default worker count and on this exact
+  tree: 154 of 154 PASS, exit 0, 5m50s.
 
 ## Next
 
