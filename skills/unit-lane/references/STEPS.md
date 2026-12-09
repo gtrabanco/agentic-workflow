@@ -18,6 +18,15 @@ The 9 closed steps. Each step is defined by its reference file in
 **Execution order:** research → design → plan → implement → tests → evidence →
 review → docs → release. The catalog returns a filtered, ordered subset.
 
+**The `review` step's session topology** is not this table's question and is not
+restated here: the review's session count follows the unit's recorded risk tier,
+and the one owner of what each mode means is `review-topology@1` in
+[`skills/review-change/SKILL.md`](../../review-change/SKILL.md) §Session topology
+(per-tier values: `packages/agentic-workflow/src/runner/catalog.json`
+`reviewTopology`; reader: `runner ceremony review topology <unit>`). A `standard`
+tier fuses the finder axes into one session; `high` keeps one per pass; the
+`--adversarial N` route is isolated at every tier.
+
 **When a step is skippable:** a step is skipped when its `skipped_when` rule is
 true per the catalog. A skipped step is recorded in the Evidence section as
 `n/a: <reason>`, not omitted entirely.

@@ -13,6 +13,15 @@ no message (today's default). `--adversarial` passed **without** a valid N
 needs an integer N≥2 and fall back to the single-reviewer path — never
 silently run 1. `advance`'s hard floor always passes `N=2`.
 
+**This route is isolated at every tier, and the flag overrides the tier's mode.**
+The unit's `review-topology@1` receipt (`SKILL.md` §Session topology) declares
+the session topology a tier owes; `adversarial_mode: isolated` on every receipt
+is the declaration that this mode never composes with it. `--adversarial N`
+replaces the finder stage with N independent reviewers at `high` exactly as it
+does at `standard` — the fused inline default does not reach this route, and a
+run that fused adversarial reviewers into one session reviewed nothing
+independently. The receipt is read; its tier row is not applied to this mode.
+
 **Why N reviewers.** A single adversarial, context-clean reviewer (see the
 turn-contract box) decorrelates some blind spots; running N independent
 reviewers — ideally across **different model families** (a preference, not a

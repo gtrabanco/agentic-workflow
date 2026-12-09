@@ -1,14 +1,17 @@
 ## Portability (agents other than Claude Code)
 
 - **No slash-command menu** — the universal fallback is the portability
-  owner's (`skills/orchestration-envelope/references/PORTABILITY.md`); "Compose in-turn" means the opposite: run that step
-  within this same conversation, as part of this review.
-  "Compose in-turn" means the opposite: run that step within this same
-  conversation, as part of this review.
-- **Default-pass isolation** — the *Isolation rule* uses the same three spawn
-  tiers as `--adversarial N` (subagents / headless / fresh conversations); an
-  agent with none of them runs the documented inline fallback: sequential
-  in-turn passes, each reduced to its findings table before the next starts.
+  owner's (`skills/orchestration-envelope/references/PORTABILITY.md`); "Compose
+  in-turn" means the opposite: run that step within this same conversation, as
+  part of this review.
+- **Default-pass topology** — the *Session topology* rule composes the sessions a
+  review owes: the finder sessions a tier declares, the axes a fused tier holds
+  out (`isolated_axes`), and the non-finder stages (the step-6 verification, the
+  step-8 classifier, the step-9 debt transform), which the topology never moves.
+  Every one of them uses the same three spawn tiers as
+  `--adversarial N` (subagents / headless / fresh conversations); an agent with
+  none of them runs the documented inline fallback: sequential in-turn passes,
+  each reduced to its findings table before the next starts.
 - **No per-skill `model:`/`effort:`** — no skill pins a tier; pick tiers yourself:
   this review needs your **strongest** model. Never review a change with a
   model weaker than the one that wrote it — and prefer a different model family
