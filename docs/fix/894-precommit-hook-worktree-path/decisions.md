@@ -75,3 +75,30 @@ amend the validator to the differential this unit can prove, or accept the
 recorded environment reds. The no-regression invariant the row encodes is
 evidenced by `E8` (the red set is identical before and after the change) and by
 `O1`–`O7`.
+
+## D6 — the correction batch re-pins the frozen cells under owner authority
+
+Owner instruction 2026-12-09 (`## Log` L2): triage and fix the external-verify
+blockers. For B2 the freeze offers two discharges — make the frozen validator
+literally true, or an owner SPEC amendment. AC6's command cannot be made
+literally true by any change to the shipped body: its `<(...)` spelling expands
+to `/dev/fd/63/pre-commit` and `rg` exits 2 (`Not a directory`) before it reads
+anything, so the amendment is the only discharge. The batch therefore re-pins
+three quoted fragments to the form the shipped body and `## Log` E6 actually
+carry — AC2's assertion quote, AC6's command (also `$(...)` instead of `<(...)`)
+and O7's validator cell, all to `rev-parse --git-common-dir` — and re-derives
+`ac-hash` with `acceptanceState`, the reader `ac-hash` is defined over
+(`scaffold-contract authoring` answers `ACCEPTANCE MATCH`).
+
+The hook body, its three carriers and every executable byte are untouched: the
+batch is prose and comment only, and the shim's edit is its header comment —
+the file O6's invariant calls "untouched" — with both of O6's validators re-run
+green (`E10`); the main checkout's gitignored store copy was synced to match
+(local state, disclosed like `D4`'s live hook).
+
+B1/O8 is deliberately NOT touched: narrowing O8's validator or flipping it `n/a`
+would be a self-granted exception on a gate the owner never waived, so the row
+stays `planned` and `D5`'s question goes back to the owner. B3 ships as the shim
+header's Install block pointing at the annex instead of carrying the retired
+forms; B4 ships as the dated repair note on unit 880's known issue plus
+PE-012's freshness `current` → `stale`.

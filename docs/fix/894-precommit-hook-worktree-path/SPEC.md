@@ -2,7 +2,7 @@
 type: fix
 scope: small
 roadmap_summary: Issue [#894](https://github.com/gtrabanco/agentic-workflow/issues/894) (S): the pre-commit identity gate resolves the project store from git's common directory, so a linked worktree — where `.agentic-workflow/hooks/` does not exist — commits *through* the guard instead of dying on a missing file and falling back to `--no-verify`; one hook body, three carriers parity-pinned, and the guard's absence still refuses the commit.
-ac-hash: 6231cb640ff764c528bd90bbc7a536f9f23fae5e01ef07ec263fa835041169f1
+ac-hash: 776d1e004ddd90c861ff9a3626c5ab9b4f52dc14301fd20e6e3aec25c9acb302
 ---
 
 # fix/894-precommit-hook-worktree-path
@@ -112,7 +112,7 @@ One criterion per requirement, each naming the check that proves it.
 2. **(S2) The store is derived from git's common directory.**
    The same suite's case `the documented body resolves the store from git's
    common directory` reads the body out of its owner and asserts it asks
-   `git rev-parse --git-common-dir` and nowhere roots the store at
+   `rev-parse --git-common-dir` and nowhere roots the store at
    `--show-toplevel` alone; the body's three carriers are asserted byte-equal,
    so no carrier can drift back to the root-relative form.
 3. **(S3) The documented reproducer is the corpus, and it is red on the base.**
@@ -130,7 +130,7 @@ One criterion per requirement, each naming the check that proves it.
    the hooks directory with `git rev-parse --git-path hooks` in a worktree, so
    the pre-push half keeps the behaviour it shipped with.
 6. **(S1, S6) This checkout's installed hook is the fixed body, live.**
-   `rg -c 'git rev-parse --git-common-dir' <(git rev-parse --git-path hooks)/pre-commit`
+   `rg -c 'rev-parse --git-common-dir' "$(git rev-parse --git-path hooks)/pre-commit"`
    matches 1 and a `git commit` in this worktree runs the guard (the unit's own
    commits are the receipt; the body was verified in scratch first).
 
@@ -333,7 +333,7 @@ whose receipt lands where `required-evidence` says.
 | O4 | S4 · PE-008 | A checkout with no guard at all refuses the commit and names the missing path — the fix never converts a broken install into a silent pass | P3 | P3 | direct application (this session) | `bun test scripts/identity-hook-install.test.mjs` exits 0 with the case `a checkout with no guard refuses the commit and names the missing path` | the `E` line naming the case | verified |
 | O5 | S4 · S5 · PE-005 | No regression in the sibling writer: `--install-hook` still finds the hooks directory through `git rev-parse --git-path hooks` and still writes an executable `pre-push` | P4 | P4 | direct application (this session) | `bun test scripts/local-gate.test.mjs` exits 0 AND `git diff --stat scripts/local-gate.mjs` is empty | the `E` line with the suite exit and the empty diff | verified |
 | O6 | S4 · PE-004 · PE-006 | The existing guard carriers keep their behaviour: the shim and the engineering half of the guard are untouched, and their suites stay green | P4 | P4 | direct application (this session) | `bun test scripts/identity-hook-parity.test.mjs` exits 0 AND `bun test packages/agentic-workflow/test/git-identity.hook.test.mjs` exits 0 | the `E` line with both exits | verified |
-| O7 | S1 · S6 | This checkout's installed hook carries the fixed body, so the unit's own commits run the gate in the worktree | P3 | P3 | direct application (this session) | `rg -c 'git rev-parse --git-common-dir' "$(git rev-parse --git-path hooks)/pre-commit"` matches 1 | the `E` line with the count and the scratch run that preceded the install | verified |
+| O7 | S1 · S6 | This checkout's installed hook carries the fixed body, so the unit's own commits run the gate in the worktree | P3 | P3 | direct application (this session) | `rg -c 'rev-parse --git-common-dir' "$(git rev-parse --git-path hooks)/pre-commit"` matches 1 | the `E` line with the count and the scratch run that preceded the install | verified |
 | O8 | S1 · S4 | No regression of the whole gate: the repository's deterministic gate is green in the foreground with the new suite in it | P4 | P4 | direct application (this session) | `bun scripts/local-gate.mjs` exits 0 | the `G` line with the gate verdict | planned |
 
 ## Triaged steps
@@ -358,8 +358,11 @@ change is applied inline, no packet is created, and no leg dispatches.
 
 ## Findings
 
-No OPEN row: this change is applied inline under the owner's local workflow, so
-no review has persisted a finding against it (owner instruction, `## Log` L1).
+No OPEN row: this change is applied inline under the owner's local workflow
+(owner instruction, `## Log` L1), so no `review-change`/`audit-pr` cycle runs on
+it. The 2026-12-09 external verify's four blockers live in `external-verify.md`:
+B2–B4 were fixed by the owner-ordered correction batch (`## Log` L2, E10), and
+B1 stays open as obligation O8 pending the owner's decision (`decisions.md` D5).
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
@@ -387,6 +390,30 @@ no review has persisted a finding against it (owner instruction, `## Log` L1).
 - **E9** — 2026-12-09, the same four suites standalone on this branch · `corpus-delta-check` FAIL (pre-existing) · `setup-env` FAIL (two 5 s cases, pre-existing) · `pre-execution-sensor` exit 0 (25 pass, 31.6 s) · `roadmap-settle` exit 0 (10 pass, 6.0 s).
 - **G1** — 2026-12-09, `bun scripts/local-gate.mjs --no-bail` · exit 1 · 22 of 23 steps green (`workspace-install`, `schema-build`, `version-parity-content`, `docs-generated-projection`, `corpus-delta-check`, `unit-lineage`, `skill-context-budgets`, `journal-carrier-check`, `log-immutability`, `push-identity`, `identity-resolved`, `secret-scan`, `temp-hygiene`, `tmp-gc`, `worktree-guard`, `rigidity-review`, `dimension-regression`, `dependency-pin-gate`, `machine-ledger-commit`, `dependency-advisories`); `root-suite` red on the four pre-existing/load-bound suites recorded under `## Known pre-existing issues` (`E8`, `E9`) — the new suite is green inside that same run — and 5 dependent steps skipped by the no-bail graph (`crate-suite-bun`, `crate-suite-node`, `schema-node-compat`, `pi-node-compat`, `pi-compat-guard`).
 - **P5** — 2026-12-09, PR [#898](https://github.com/gtrabanco/agentic-workflow/pull/898) opened against `main` with `Closes #894` (6 commits at open, `MERGEABLE`); the push-range identity check passed and the offline pre-push gate was stood down by `AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1` for `G1`'s pre-existing `root-suite` red · the commit that carries this line.
+
+- **L2** — 2026-12-09, the owner's correction instruction (the authority for the
+  `external-verify.md` batch; `decisions.md` D6), verbatim:
+  ```
+  Apply to this repository: triage and fix those that deserve to fix but understand the context before fix and check you haven't broke another different thing, if you have done, start the loop again until you fixed full symbol/related stuff
+  ```
+
+- **E10** — 2026-12-09, the correction batch's recheck (blockers B2–B4 of
+  `external-verify.md`; RED before the batch: O7's cell `rg` exit 1 · AC6's
+  literal `<(…)` form `rg` exit 2 · the shim's retired forms matched at `:16,:18`
+  · unit 880's old-truth claim matched at `:294,:297` with PE-012 `current`) —
+  GREEN after: `rg -c 'rev-parse --git-common-dir' "$(git rev-parse --git-path hooks)/pre-commit"` → exit 0, `1` (both the AC6 command and O7's cell) ·
+  `rg --hidden -n 'git-identity-check\.sh \|\| exit 1|ln -s \.\./\.\./\.agentic-workflow/hooks/git-identity-check\.sh' docs template skills -g '!docs/fix/894-*'` → exit 1, no
+  match · `rg -n 'Repaired by #894 \(2026-12-09\)' docs/fix/880-fold-path-guard/SPEC.md`
+  → exit 0, `:301`, PE-012 freshness `current` → `stale` · suites: install 5
+  pass exit 0 · parity 15 pass exit 0 · local-gate 70 pass exit 0 · hook-shims 19
+  pass exit 0 plus the shell corpus `bash
+  template/.agentic-workflow/hooks/tests/test-hook-shims.sh` 23 cases 0 failures
+  exit 0 · git-identity.hook 27 pass exit 0 · `unit-doc 894-… validate` ok ·
+  `scaffold-contract authoring 894-…` → `ACCEPTANCE MATCH` (`ac-hash` re-derived
+  with the same reader, `776d1e00…`) · `phase-lint` PASS · `docs-generate --check`
+  PASS. The batch is prose and comment only — `git diff` carries no executable
+  byte, and the shim edit is the one file O6's invariant calls "untouched"
+  (comment block only; both of O6's validators re-ran green above).
 
 ## Next
 
