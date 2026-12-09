@@ -1,9 +1,0 @@
-{
-  "contract": "corpus-delta@1",
-  "unit": "890-contributor-route",
-  "event": "review",
-  "before": "38990cbea6894cc1915a2be9d468239947523fd8",
-  "after": "4d44f1b9dc3959bd9e27c1664698a6915b0227db",
-  "counts": { "findings": 0, "reviewMarks": 1 },
-  "rationale": "890-contributor-route: the external-verify review run is recorded as the ## Log R1 line (log-kind@1's review-run token) in docs/fix/890-contributor-route/SPEC.md by the correction-batch commit 4d44f1b9d; reviewMarks +1 for that line, findings unchanged — the external-verify.md receipt and the journal fragment carry no counted rows."
-}
