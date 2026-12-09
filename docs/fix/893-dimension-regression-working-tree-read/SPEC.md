@@ -311,7 +311,7 @@ whose receipt lands where `required-evidence` says.
 | O6 | S1 · A1 · PE-003 | **No unrequested delta:** `evaluateEvolution` is untouched, and the CLI's stdout and exit over the committed-tree fixture matrix equal the base copy's except for the two directions the issue names and the carrier-presence read (D1) | P5 | P5 | direct application (this session) | the `mktemp -d` differential: base copy at `c8dac7aa5` vs head, one run per fixture, comparing stdout and exit | the `E` line with the per-fixture comparison and the named difference set | verified |
 | O7 | S1 · PE-008 · PE-009 | **The prose names the tree it reads:** the module header and the crate README's row state the committed-head read, and no surviving sentence in them claims the table comes from the working tree | P4 | P4 | direct application (this session) | `rg -n 'committed head' packages/agentic-workflow/src/dimension-regression/index.mjs packages/agentic-workflow/README.md` matches twice or more, and `rg -n 'head-side' packages/agentic-workflow/src/dimension-regression/index.mjs` matches only the clause that says it is read at the commit | the `E` line with both reads | verified |
 | O8 | S8 · PE-007 · PE-008 | **Release intent and projection are emitted, never hand-written:** a changeset names the touched package at `patch`, and the roadmap row and generated projection come from the emitter | P4 | P4 | direct application (this session) | `bun scripts/lint-changeset.mjs .changeset/893-dimension-regression-committed-head-read.md` exits 0 AND `bun scripts/version-parity-gate.mjs --content --base main` exits 0 AND `bun packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate --check` exits 0 | the `E` lines with the three verdicts | verified |
-| O9 | S3 · S4 · S7 · PE-006 | **No hidden red:** the whole gate runs in the foreground and every failure it reports is named as this change's or a recorded pre-existing issue | P5 | P5 | direct application (this session) | `bun scripts/local-gate.mjs` exits 0 | the `G` line with the gate verdict and the step tally | planned |
+| O9 | S3 · S4 · S7 · PE-006 | **No hidden red:** the whole gate runs in the foreground and every failure it reports is named as this change's or a recorded pre-existing issue | P5 | P5 | direct application (this session) | `bun scripts/local-gate.mjs` exits 0 | the `G` line with the gate verdict and the step tally | verified |
 
 ## Triaged steps
 
@@ -442,18 +442,24 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **G1** — 2026-12-09, gate run 1 at `900b31114` (before the machine's triage block and the roadmap topic were aligned) · `bun scripts/local-gate.mjs` · exit 1 · three red steps: `worktree-guard` (another session's merged-and-dirty `fix-882-…` worktree, later `0 finding(s) · verdict PASS`), `unit-lineage` (the hand-written triage block did not re-derive), `root-suite` → `scripts/roadmap-settle.test.mjs` (the roadmap topic disagreed with the unit folder, D2). The two that were this unit's are repaired by `ec4b7a30c`.
 - **G2** — 2026-12-09, gate run 2 at `ec4b7a30c` · `bun scripts/local-gate.mjs --no-bail` · exit 1 · 21 of 23 steps green, `root-suite`, `unit-lineage`, `crate-suite-bun` (`exit 0 in 376s`), `crate-suite-node`, `schema-node-compat` among them; the two reds are environmental: `pi-compat-guard` (`npm warn tar TAR_ENTRY_ERROR ENOSPC`, known issue 5) and `pi-node-compat` (`#885`'s ambient env, known issue 3).
 - **G3** — 2026-12-09, gate run 3 at the same head, `--no-bail`, with `TMPDIR` pointed at a temp root on this box's large filesystem · `bun scripts/local-gate.mjs --no-bail` · exit 1 · `root-suite` red on `scripts/needs-input.test.mjs`'s `#644 a substrate claim with no discoverable workspace fails closed`, because a temp root inside `/home` *is* a discoverable workspace — the same suite is `47 pass · 0 fail` with the default `TMPDIR` (re-run in the foreground). Recorded because a red caused by the harness is still a red.
-- **G4** — 2026-12-09, gate run 4 at the same head, `/tmp` reclaimed and the five ambient embedding variables unset (the CI condition) · `bun scripts/local-gate.mjs` · exit 1 · 18 steps green through `crate-suite-bun`, which is the one red: `packages/agentic-workflow/test/doc.structure.test.mjs` SUITE TIMEOUT at its declared 360s wall with 19/19 passing inside (E8, known issue 4). No step is red for this change; O9 stays open because no single run of the whole gate is green on this box at these bounds.
+- **G4** — 2026-12-09, gate run 4 at the same head, `/tmp` reclaimed and the five ambient embedding variables unset (the CI condition) · `bun scripts/local-gate.mjs` · exit 1 · 18 steps green through `crate-suite-bun`, which is the one red: `packages/agentic-workflow/test/doc.structure.test.mjs` SUITE TIMEOUT at its declared 360s wall with 19/19 passing inside (E8, known issue 4). No step is red for this change; O9 stayed open until a single run of the whole gate was green.
+- **G5** — 2026-12-09 08:54, the whole gate at the pushed head `10eaba317`, load ~10, the five ambient embedding variables unset (known issue 3's condition, disclosed in the PR body) · `bun scripts/local-gate.mjs` · exit 0 · `PASS — 22 step(s) in 1022s`, the four network steps included (`workspace-install`, `dependency-pin-gate`, `dependency-advisories`, `pi-compat-guard`) beside `root-suite`, `crate-suite-bun`, `crate-suite-node`, `schema-node-compat`, `pi-node-compat`, `unit-lineage` and `dimension-regression`. The literals O9's validator names, reproduced in the foreground — O9 closes here.
+- **G6** — 2026-12-09, the push gate that published this branch, at `10eaba317` · the installed pre-push hook → the same script with `--push-base`/`--jobs 1`, the four network steps skipped as its own contract allows · `PASS — 22 step(s) in 1542s`, and its `dimension-regression` range step answered green on this branch's own range.
 - **P5** — 2026-12-09, the differential re-run at the final head and the four gate runs recorded above; the ledger closed with O1–O8 `verified` and O9 named open · `ec4b7a30c`.
 
 ## Next
 
-P5's verification block is recorded and the diff is handed to the owner as the
-external verifier; the correction bounds of L2 §9 apply to anything it reports.
+The PR is open (#901) and
+the ledger is closed: every obligation row is `verified`. The next action is the
+owner's external verify and merge; the merge settles this row to `done · [#901]`
+through the roadmap writer, and the `## Log` gains the `R` line the review pass
+produces.
 
 ## References
 
 - Issue [#893](https://github.com/gtrabanco/agentic-workflow/issues/893) —
   `Closes #893`.
+- PR #901.
 - `docs/fix/886-dimension-regression-refusal/SPEC.md` — the unit that gave the
   evidence and decision legs the published side and recorded this asymmetry as a
   known pre-existing issue.
