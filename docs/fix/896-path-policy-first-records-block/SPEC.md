@@ -2,7 +2,7 @@
 type: fix
 scope: small
 roadmap_summary: Issue [#896](https://github.com/gtrabanco/agentic-workflow/issues/896) triaged fix-now 2026-12-09 (low-medium severity, latent fail-closed) — `parseRecords` read only the **first** `path-protection-records@1` fence in `decisions.md`, so a fold that appended its own block wrote rows the checkpoint never saw and the batch looped on `approval-required`; the reader now unions every block carrying the marker, each block keeping its own header, and a second plan declaration refuses instead of being silently ignored.
-ac-hash: 74f7ec2a92b3bea8f016caea7434cb2413583baf84ca15a6c465c21dbd18356e
+ac-hash: d1c5a4f4132f7a7d49ceffb37ef750d33ad4fefd8317735919dfe22b73e9afac
 ---
 
 # fix/896-path-policy-first-records-block
@@ -54,6 +54,32 @@ the requested end state as *the two-block configuration reaches step 4's
 verdict* (`PATH-GUARD pass — approved`, exit 0), and the merged configuration
 keeps it byte-identically.
 
+**S6 — F-a: the over-subscription red is closed by a declared budget, never by a
+weakened assertion.**
+> "Arregla F-a y F-b en esta PR"
+
+`F-a` is the id the 2026-12-09 triage report gave the finding *"presupuesto de
+`pre-execution-sensor` bajo sobresuscripción"*: `scripts/pre-execution-sensor.test.mjs`
+crosses the shared 10 s per-test budget while the box runs concurrent gates, so
+`scripts/local-gate.mjs` reports a **false** red at `root-suite` and every push
+on a shared box blocks. The fix is the carrier the allowlist already owns —
+`scripts/test-timeout-allowlist.json`'s annotated row, re-measured under the
+condition that kills the case — never a relaxed, skipped or narrowed assertion
+(`IR3`) and never a widened default for every suite.
+
+**S7 — F-b: a validator cell names a command that reproduces at the head.**
+> "Arregla F-a y F-b en esta PR"
+
+`F-b` is the id the same report gave the finding *"celdas de obligaciones con la
+forma *bare* de `version-parity-gate` en 394 y 319"*: two settled units' executed
+validator cells state an outcome their own command cannot produce today —
+`bun scripts/version-parity-gate.mjs` exits 2 (usage) where the cell says
+`exits 0`, 319's `node scripts/version-parity-gate.mjs` carries both that defect
+and the refused runtime form, and 319's third command names
+`bun scripts/check-skill-context.mjs`, retired into `runner skill-context`. A row
+whose written command cannot reproduce cannot be verified; the cell names the
+invocation that does.
+
 ```text
 spec-requirement@1
 kind | shape | what it orders
@@ -97,6 +123,17 @@ One criterion per requirement, each naming the check that proves it.
    claim pinned, and `rg -c 'the guard reads the first' skills/fold-findings/references/FOLD_PROCESS.md`
    matches 0 — the fold's contract no longer explains itself with a limitation
    this unit removes.
+6. **(S6) The over-subscription red is closed by the allowlist's own carrier.**
+   `bun scripts/run-root-suite.mjs scripts/pre-execution-sensor.test.mjs` exits 0
+   under the condition that kills it at the shared 10 s default (four concurrent
+   four-worker root-gate runs on this six-core box), its allowlist row resolves
+   `timeoutMs` and `suiteTimeoutMs`, and the suite's assertion set is untouched
+   (`git diff` names no `.test.mjs` line of that file).
+7. **(S7) The two settled units' executed cells reproduce as written.**
+   `bun scripts/version-parity-gate.mjs --content --base main` exits 0,
+   `bun packages/agentic-workflow/bin/agentic-workflow.mjs skill-context` exits 0,
+   and `rg -c "until feature 41's" docs/LOGS.md` exits 1 — the three commands the
+   amended cells name, in the cells' own wording.
 
 ## Impact
 
@@ -113,6 +150,7 @@ the fix #60 `VF-4` precedent).
 
 - `packages/agentic-workflow`
 - `skills`
+- `scripts` (the per-test budget carrier — S6)
 - `docs`
 
 ## Integration surfaces
@@ -183,6 +221,8 @@ none
 - `bun test scripts/path-protection.test.mjs`
 - `bun test scripts/repair-receipt.test.mjs`
 - `bun test scripts/review-loop-discipline.test.mjs`
+- `bun scripts/run-root-suite.mjs scripts/pre-execution-sensor.test.mjs` — the
+  suite whose declared budget S6 adds, run under the condition that kills it
 
 ## Known pre-existing issues
 
@@ -210,15 +250,18 @@ none
    `.agentic-workflow/corpus-deltas/base.json` — an owner decision outside this
    unit's non-goals, adjacent to open issue
    [#884](https://github.com/gtrabanco/agentic-workflow/issues/884).
-4. **Two suites cross their budgets when the gate is over-subscribed** — a
-   diagnostic `--jobs 8` run on this six-core box failed
-   `scripts/pre-execution-sensor.test.mjs` (a per-test 10s budget) and
-   `scripts/phase-lint.test.mjs` (its own suite wall). **does-not-affect:** both
-   pass standalone and pass inside the default gate; the box, not the change.
+4. **`phase-lint`'s suite crosses its budget when the gate is over-subscribed** — a
+   diagnostic `--jobs 8` run on this six-core box failed `scripts/phase-lint.test.mjs`
+   (its own suite wall). **does-not-affect:** it passes standalone and inside the
+   default gate; the box, not the change. The sibling half of that observation —
+   `scripts/pre-execution-sensor.test.mjs` crossing the shared 10 s per-test
+   budget under the same over-subscription — is **repaired by S6/P7**: the suite
+   carries a re-measured allowlist row (E13/E14), so this item now names only
+   phase-lint, whose row already declares 30 000 / 240 000.
 
 ## Tasks
 
-P1…P6, dependency-topological, smallest within a ready set.
+P1…P7, dependency-topological, smallest within a ready set.
 
 - P1 — Cut the unit doc with both planning ledgers embedded, the frozen acceptance criteria and the triage block (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs phase-lint docs/fix/896-path-policy-first-records-block/SPEC.md` prints `verdict PASS` AND `bun packages/agentic-workflow/bin/agentic-workflow.mjs roadmap check docs/fix/896-path-policy-first-records-block/SPEC.md` exits 0)
   (Implements: S1, S2, S3, S4, S5)
@@ -238,6 +281,9 @@ P1…P6, dependency-topological, smallest within a ready set.
 - P6 — Verification: the whole gate in the foreground (validator: `bun scripts/local-gate.mjs` exits 0)
   (Implements: S1, S2, S3, S4, S5)
   - Relevant files: scripts/local-gate.mjs
+- P7 — The batch this unit's owner ordered in the PR: the sensor suite's declared budget (S6) and the two settled units' executed cells naming reproducing commands (S7) (validator: `bun scripts/run-root-suite.mjs scripts/pre-execution-sensor.test.mjs` exits 0 under four concurrent four-worker gate runs AND `bun scripts/version-parity-gate.mjs --content --base main` exits 0 AND `rg -c "until feature 41's" docs/LOGS.md` exits 1)
+  (Implements: S6, S7)
+  - Relevant files: scripts/test-timeout-allowlist.json, docs/features/394-auto-log-session/planning-obligations.md, docs/features/394-auto-log-session/SPEC.md, docs/fix/319-location-index-consolidation/planning-obligations.md
 
 ```text
 task-spec-link@1
@@ -265,6 +311,8 @@ so the embedded table below **is** the ledger.
 | PE-010 | known (read this session) | a new unit doc enters the generated projection, and the gate runs `docs-generate --check` on every push, so the projection is regenerated by the emitter in this change, never hand-written | `AGENTS.md` § Docs site; `bun packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate --check`; read 2026-12-09 | current | O11 |
 | PE-011 | known (read this session) | the frozen failure reproduces at base exactly as the issue states: two blocks → `PATH-GUARD fail — approval-required` exit 1; the same rows merged → `PATH-GUARD pass — approved` exit 0 (scratch repo, removed after) | the reproduction run of `## Log` E1; read 2026-12-09 | current | S3, O1, O7 |
 | PE-012 | known (read this session) | `git commit` in this worktree fails on the pre-commit hook (issue #894, open), so this unit's commits run `--no-verify` and the gate runs separately in the foreground | `git commit` → the guard path is absent in the worktree; issue #894; read 2026-12-09 | current | O12 |
+| PE-013 | known (read this session) | the per-test budget's carrier is `scripts/test-timeout-allowlist.json` and nothing else: `readAllowlist` refuses an entry with no `reason` or no `measured` string, a path outside `scripts/*.test.mjs`, or a non-positive budget, and the runner hands the suite `timeoutMs` per test and `suiteTimeoutMs` as its wall — so a re-measured row is the sanctioned fix and a weakened assertion is not | `scripts/run-root-suite.mjs:367-432` (`readAllowlist`, `testBudgetFor`, `suiteBudgetFor`); `AGENTS.md` § Verification; read 2026-12-09 | current | S6, O13 |
+| PE-014 | known (measured this session) | the two cells F-b names were the only *executed* cells I could bind while triaging B2, but the class is systemic: a probe over every `docs/**/{planning-obligations,SPEC}.md` found 616 ledger/task cells across 496 documents naming a `scripts/*.mjs` path that no longer exists (2 839 mentions; 1 373 at file level across 986 docs) — the residue of the CLI retirement (units 553/858). Sweeping them is a 986-document rewrite, not a unit's batch: the census is recorded for `product-audit`, and this unit repairs only the three cells its own receipt named | the probe run of 2026-12-09 (`/tmp`, removed after) against `git ls-files docs`; `rg -l check-skill-context` → 640 files; read 2026-12-09 | current | S7, O14 |
 
 ### Obligations
 
@@ -286,6 +334,8 @@ whose receipt lands where `required-evidence` says.
 | O10 | S5 · PE-009 | The touched package's release intent is declared: a changeset names `@gtrabanco/agentic-workflow` at `patch`, so the version-parity gate's content half passes without a hand bump | P5 | P5 | direct application (this session) | `bun scripts/lint-changeset.mjs .changeset/896-path-policy-first-records-block.md` exits 0 AND `bun scripts/version-parity-gate.mjs --content --base origin/main` exits 0 | the `E` lines with both verdicts | verified |
 | O11 | PE-010 | The projection is emitted, never hand-written: the new unit appears in `docs/generated/` and the check mode reports no drift | P5 | P5 | direct application (this session) | `bun packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate --check` exits 0 after the emitter ran | the `E` line with the check verdict | verified |
 | O12 | PE-012 | No regression and no hidden red: the whole gate runs in the foreground and every failure it reports is named as either this change's or a recorded pre-existing issue | P6 | P6 | direct application (this session) | `bun scripts/local-gate.mjs` exits 0 | the `G` line with the gate verdict and the full step tally | n/a: the gate ran in the foreground at the code head and its single red is the pre-existing corpus-suite budget, reproduced under gate load at 3370b7650 (E8; idle-green at both ends per E12) while every other step carries its own receipt (E9) |
+| O13 | S6 · PE-013 | The over-subscription red is closed by the allowlist's own carrier: `scripts/pre-execution-sensor.test.mjs` carries a re-measured per-test budget and suite bound, and the suite still asserts exactly what it did — no case relaxed, skipped or narrowed | P7 | P7 | direct application (this session) | `bun scripts/run-root-suite.mjs scripts/pre-execution-sensor.test.mjs` exits 0 under four concurrent four-worker root-gate runs AND the allowlist reader resolves the row's `timeoutMs` 30000 / `suiteTimeoutMs` 240000 AND `git diff -- '*.test.mjs'` names no line of that suite | the `E` lines with the idle and loaded measurements and the two runs | verified |
+| O14 | S7 · PE-014 | The two settled units' executed validator cells name commands that reproduce at this head: 394's O18 and its P9 task line, and 319's O13 — the last one also dropping the retired `bun scripts/check-skill-context.mjs` for its successor | P7 | P7 | direct application (this session) | the amended cells' own commands: `bun scripts/version-parity-gate.mjs --content --base main` exits 0, `bun packages/agentic-workflow/bin/agentic-workflow.mjs skill-context` exits 0, `rg -c "until feature 41's" docs/LOGS.md` exits 1 | the `E` lines with each command and its observed exit | verified |
 
 ## Triaged steps
 
@@ -552,13 +602,87 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   crate-suite-bun,crate-suite-node,schema-node-compat,pi-node-compat,pi-compat-guard`
   · exit 0 · `PASS — 5 step(s) in 336s`. No red beyond the known corpus
   budget case.
+- **L3** — 2026-12-09, the owner's second request on this PR, verbatim:
+  "Arregla F-a y F-b en esta PR" — F-a and F-b are the ids the 2026-12-09 triage
+  report gave the two no-issue findings (the `pre-execution-sensor` per-test
+  budget under over-subscription, and the bare `version-parity-gate` cells in
+  394/319); both land on this branch and this unit's ledgers (D6).
+- **D6** — 2026-12-09, batch scope: S6 (F-a) is a carrier row in
+  `scripts/test-timeout-allowlist.json`, re-measured under the condition that
+  kills the case, because PE-013 shows the allowlist is the budget's only owner
+  and a weakened assertion is forbidden (`IR3`); S7 (F-b) amends **two settled
+  units' executed cells** — 394's O18 plus its P9 task line and 319's O13 — on
+  the owner's L3 authority, the same in-place amendment B1/B2 needed, and the
+  third half of 319's cell (`bun scripts/check-skill-context.mjs`, retired into
+  `runner skill-context`) rides with it because leaving one stale command in a
+  repaired cell would reopen the same blocker; the class's 616-cell census goes
+  to `product-audit`, never into this unit (PE-014).
+- **E13** — 2026-12-09, S6's frozen reproducer, foreground. Idle: `bun test
+  scripts/pre-execution-sensor.test.mjs` · exit 0 · 25 pass / 0 fail, suite
+  16.7 s, slowest case 1.56 s (`RS13: a plan receipt whose Product lineage moved
+  is attributed to the parent`). Under the gate's own over-subscription
+  condition — four concurrent four-worker root-gate runs on this six-core box,
+  load 11.0 before / 18.2 after — `bun scripts/run-root-suite.mjs
+  scripts/pre-execution-sensor.test.mjs` · exit 1 · `FAIL
+  scripts/pre-execution-sensor.test.mjs (111.1s)`, 24 pass / 1 fail, that same
+  case killed at **10045.14 ms** against the shared 10 s default: 6.4x its idle
+  cost, zero assertion failures inside. A lighter 8-worker run of the
+  spawn-heavy family measured 39.4 s, which is the inflation between the two.
+- **E14** — 2026-12-09, S6's GREEN, same condition and heavier (load 19.9
+  before / 26.6 after, four concurrent four-worker gate runs): with the
+  allowlist row in place, `bun scripts/run-root-suite.mjs
+  scripts/pre-execution-sensor.test.mjs` · exit 0 · `PASS
+  scripts/pre-execution-sensor.test.mjs (126.8s)` — the declared 30 s per-test
+  budget holds the case and the declared 240 s suite wall holds the 126.8 s
+  wall that the shared 120 s bound would have killed. `readAllowlist` resolves
+  the row to `timeoutMs: 30000` / `suiteTimeoutMs: 240000` (16 entries read) and
+  `git diff -- '*.test.mjs'` names no line of that suite: the assertion set is
+  untouched.
+- **E15** — 2026-12-09, S7's cells, run as the amended text now reads, at head
+  `bf28a29d9` plus this batch in the worktree: `bun
+  scripts/version-parity-gate.mjs --content --base main` · exit 0 ·
+  `VERDICT: PASS` (the same command on `origin/main` also exit 0; the pre-edit
+  bare form was exit 2); `bun packages/agentic-workflow/bin/agentic-workflow.mjs
+  skill-context` · exit 0 · `PASS context budgets: 35 skills` (the pre-edit
+  `bun scripts/check-skill-context.mjs` was `Module not found`); `rg -c "until
+  feature 41's" docs/LOGS.md` · exit 1 (no match, the cell's expected answer).
+- **E16** — 2026-12-09, the class behind S7, measured rather than assumed: a
+  read-only probe over every `docs/**/{planning-obligations,SPEC}.md` (`git
+  ls-files docs`, `/tmp` script, removed after) found **616** ledger and task
+  cells in **496** documents naming a `scripts/*.mjs` path that no longer exists
+  — 2 839 mentions at cell level, 1 373 at file level across 986 docs, and 640
+  files that still name the retired `bun scripts/check-skill-context.mjs`. Reported
+  for `product-audit`; this unit repaired only the three cells its receipt
+  named (D6).
+- **P7** — 2026-12-09, the owner-ordered batch: the sensor suite's declared
+  budget (E13/E14) and the three settled cells (E15), with the class's census
+  recorded (E16).
+- **G4** — 2026-12-09, the gate over this batch at head `bf28a29d9` with these
+  bytes in the worktree (ambient #885 keys cleared for the run, disclosed — with
+  them set the pi leg reds exactly as E9 records): `bun scripts/local-gate.mjs` ·
+  exit 1 · steps 1–17 all exit 0 (workspace install, version-parity content,
+  secret scan, temp hygiene, tmp gc, worktree guard, rigidity review, dependency
+  pins, schema build, the projection, unit lineage *obligations declared (14)*,
+  skill budgets, journal carrier, log immutability, identity, advisories) and
+  root-suite red **only** on `scripts/corpus-delta-check.test.mjs` (39.6 s — its
+  30 s case under the 4-worker pool, E12's load-conditioned class); fail-fast
+  left steps 18–22 to two follow-ups: `bun scripts/run-root-suite.mjs <every
+  suite except corpus-delta-check>` · exit 0 · **154 PASS / 0 FAIL** (`PASS
+  scripts/pre-execution-sensor.test.mjs (16.6s)` among them), and `bun
+  scripts/local-gate.mjs --only
+  crate-suite-bun,crate-suite-node,schema-node-compat,pi-node-compat,pi-compat-guard`
+  · exit 0 · `PASS — 5 step(s) in 567s`. No red beyond the known corpus budget
+  case.
 
 ## Next
 
 The external verify ran — `external-verify.md`, 2026-12-09, NEEDS-DECISION
-(B1, B2) — and this batch repaired B1, B2 and A1, with A2 triaged no-action
-(D5). Next: the blocker-limited recheck (B1/B2's reproducers re-run against
-the amended cells, E10/E11), then the owner's verdict on this batch's head.
+(B1, B2) — batch 1 repaired B1, B2 and A1 with A2 triaged no-action (D5), and
+the owner's second request (L3) ordered F-a and F-b onto this same branch:
+batch 2 closes them as S6/P7 (the sensor suite's re-measured budget, E13/E14)
+and S7/P7 (the three settled-unit cells, E15), with the 616-cell class routed to
+`product-audit` (E16). G4 is the gate over the batch; next: the owner's verdict
+on this batch's head.
 
 ## References
 
