@@ -447,8 +447,12 @@ function rowCells(line) {
   return parts.slice(1, -1).map((cell) => cell.trim());
 }
 
-/** The issue number a Fixes cell keys: `[#N](url)` inside it, or the bare number. */
-function issueKeyInCell(cell) {
+/**
+ * The issue number a Fixes cell keys: `[#N](url)` inside it, or the bare number.
+ * The one locator a reader of the `## Fixes` table keys by, so a `check` cannot
+ * answer `row-missing` for a row the writer finds.
+ */
+export function issueKeyInCell(cell) {
   const linked = /\[#(\d+)\]/.exec(cell);
   if (linked) return linked[1];
   const bare = /^(\d+)$/.exec(cell.trim());
