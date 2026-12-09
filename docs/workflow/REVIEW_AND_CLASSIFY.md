@@ -33,9 +33,11 @@ tests, build).
 ## How to invoke
 
 - `/review-change` — the orchestrator: runs the applicable axes for this platform
-  — each pass **isolated by default** (context-clean, returns only its findings
-  table; in-turn composition is the fallback for agents that can't spawn fresh
-  contexts) — and synthesizes one table + a manual-verification checklist. Use
+  — each pass context-clean, session-composed per the unit's recorded tier
+  (`review-topology@1`: one fused finder session for `standard`, one session per
+  pass for `high`; in-turn composition is the fallback for agents that can't
+  spawn fresh contexts) — and synthesizes one table + a manual-verification
+  checklist. Use
   this before a PR.
 - `/review-implementation` — just the engine; defaults to the **current branch diff
   vs `main`**.

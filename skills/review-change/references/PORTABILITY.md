@@ -5,8 +5,11 @@
   within this same conversation, as part of this review.
   "Compose in-turn" means the opposite: run that step within this same
   conversation, as part of this review.
-- **Default-pass topology** — the *Session topology* rule composes the finder
-  sessions a tier owes, and every one of them uses the same three spawn tiers as
+- **Default-pass topology** — the *Session topology* rule composes the sessions a
+  review owes: the finder sessions a tier declares, the axes a fused tier holds
+  out (`isolated_axes`), and the non-finder stages (the step-6 verification, the
+  step-8 classifier, the step-9 debt transform), which the topology never moves.
+  Every one of them uses the same three spawn tiers as
   `--adversarial N` (subagents / headless / fresh conversations); an agent with
   none of them runs the documented inline fallback: sequential in-turn passes,
   each reduced to its findings table before the next starts.

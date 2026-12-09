@@ -286,7 +286,9 @@ route to `SUGGESTION` severity with impact `report-only` and do not block.
 
 ## Portability
 
-Keep reviewer contexts isolated. Use [portability](references/PORTABILITY.md) for
+Keep every session context-clean, and let no pass read another's findings — the
+session composition is the `review-topology@1` receipt's, never a pass's choice.
+Use [portability](references/PORTABILITY.md) for
 sequential/headless fallbacks; never collapse independent adversarial passes.
 
 ## Relationship to other skills

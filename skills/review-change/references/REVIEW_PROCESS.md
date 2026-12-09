@@ -150,8 +150,9 @@
    in `--adversarial N` mode (omitted entirely in the default single-reviewer
    case).
 8. **Classify (once).** Run `review-implementation` over the synthesized table
-   the *Session topology* rule (step 1 read its receipt) — the single classification engine
-   (D5). It verifies axis coverage (every applicable axis represented; a
+   **isolated** — the classifier is not an axis finder: the *Session topology*
+   rule composes the finder stage only and never moves it — the single
+   classification engine (D5). It verifies axis coverage (every applicable axis represented; a
    missing axis is a `coverage` finding) and applies the current-unit contract:
    `ignore` first, then fix-now / replan-in-unit / decision-required for
    current-unit work, `proposal` for genuinely independent future capabilities
