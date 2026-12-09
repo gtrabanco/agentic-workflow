@@ -259,6 +259,11 @@ fail-closed refusal), plus the preserved suites:
   on the untouched base commit `3370b7650` in a throwaway worktree: same case,
   same 30 s timeout, 30 pass / 1 fail (`## Log` `E8`). Affects the gate's
   `root-suite` verdict, not this unit's code; recorded, never excused.
+  **Owner decision 2026-12-09 (`decisions.md` `D7`): this row is the carrier the
+  owner chose over amending O8.** The bound's repair belongs to its own unit —
+  issue [#882](https://github.com/gtrabanco/agentic-workflow/issues/882)
+  (`fix-now`, open) — so O8 stays `planned` until that unit lands and the literal
+  validator is green, and the frozen cell is never reworded to the differential.
 - **`scripts/setup-env.test.mjs` is red on this host** — the `.engram/`
   protection and the serena `--doctor` cases each exceed their 5 s bound on a
   real subprocess run at the repository root. Reproduced on the untouched base
@@ -331,10 +336,17 @@ whose receipt lands where `required-evidence` says.
 | O2 | S2 · PE-001 · PE-003 · PE-006 | The hook body resolves the store from git's common directory (worktree root as the second candidate) and never roots it at `--show-toplevel` alone; the owner body and its scaffold mirror are byte-equal | P3 | P3 | direct application (this session) | `bun test scripts/identity-hook-install.test.mjs` exits 0 with the cases `the documented body resolves the store from git's common directory` and `every carrier holds the same body` | the `E` line naming both cases | verified |
 | O3 | S3 | The issue's three steps are the corpus: `git worktree add`, the store absent inside it, `git commit` without `--no-verify` — and the outcome is a judged commit, not a dead hook | P3 | P3 | direct application (this session) | the same suite exits 0 with the reproducer case, and against the reverted body it fails with `No such file or directory` | the `E` line with both runs (red on the base body, green on the fix) | verified |
 | O4 | S4 · PE-008 | A checkout with no guard at all refuses the commit and names the missing path — the fix never converts a broken install into a silent pass | P3 | P3 | direct application (this session) | `bun test scripts/identity-hook-install.test.mjs` exits 0 with the case `a checkout with no guard refuses the commit and names the missing path` | the `E` line naming the case | verified |
-| O5 | S4 · S5 · PE-005 | No regression in the sibling writer: `--install-hook` still finds the hooks directory through `git rev-parse --git-path hooks` and still writes an executable `pre-push` | P4 | P4 | direct application (this session) | `bun test scripts/local-gate.test.mjs` exits 0 AND `git diff --stat scripts/local-gate.mjs` is empty | the `E` line with the suite exit and the empty diff | verified |
+| O5 | S4 · S5 · PE-005 | No regression in the sibling writer: `--install-hook` still finds the hooks directory through `git rev-parse --git-path hooks` and still writes an executable `pre-push` | P4 | P4 | direct application (this session) | `bun test scripts/local-gate.test.mjs` exits 0 with the cases `--install-hook writes an executable pre-push that runs the offline subset` and `--install-hook is idempotent` | the `E` line with the suite exit and both case names | verified |
 | O6 | S4 · PE-004 · PE-006 | The existing guard carriers keep their behaviour: the shim and the engineering half of the guard are untouched, and their suites stay green | P4 | P4 | direct application (this session) | `bun test scripts/identity-hook-parity.test.mjs` exits 0 AND `bun test packages/agentic-workflow/test/git-identity.hook.test.mjs` exits 0 | the `E` line with both exits | verified |
 | O7 | S1 · S6 | This checkout's installed hook carries the fixed body, so the unit's own commits run the gate in the worktree | P3 | P3 | direct application (this session) | `rg -c 'rev-parse --git-common-dir' "$(git rev-parse --git-path hooks)/pre-commit"` matches 1 | the `E` line with the count and the scratch run that preceded the install | verified |
 | O8 | S1 · S4 | No regression of the whole gate: the repository's deterministic gate is green in the foreground with the new suite in it | P4 | P4 | direct application (this session) | `bun scripts/local-gate.mjs` exits 0 | the `G` line with the gate verdict | planned |
+
+**O8 is deferred by the owner (2026-12-09, `decisions.md` `D7`).** Its validator's
+red is issue [#882](https://github.com/gtrabanco/agentic-workflow/issues/882)'s
+corpus-delta bound, tracked under `## Known pre-existing issues`; the owner chose
+to wait for that unit rather than amend the frozen cell, so the row stays
+`planned` and this unit does not claim a green full gate. It flips `verified`
+the day `bun scripts/local-gate.mjs` exits 0, with that `G` line as its receipt.
 
 ## Triaged steps
 
@@ -462,6 +474,26 @@ B1 stays open as obligation O8 pending the owner's decision (`decisions.md` D5).
   documented escape hatch `AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1`, recorded here
   as the hook asks (and as `P5` did for the same pre-existing red); attribution
   is not stood down — the push-range identity check ran first and approved.
+
+- **L3** — 2026-12-09, the owner's two answers to the triage batch of this
+  session (given in Spanish; recorded here in translation, `decisions.md` `D7`
+  and `D8`): on O8 — *option B: wait for #882, record it as a known issue for
+  now*; on the gate's `--bail` plumbing — *do it*, i.e. fix it inside this unit
+  rather than as its own unit.
+
+- **E13** — 2026-12-09, the `--bail` plumbing, red-first (`IR4`, `D8`) · the
+  red commit `cedea4f59` carries the case alone ·
+  `bun test scripts/local-gate.test.mjs` · **70 pass / 1 fail**, the failure the
+  new case (`--no-bail reaches the root suite's own pool, so one red cannot hide
+  the rest`: `stepArgv` did not exist yet) · the implementation commit adds
+  `stepArgv` and the `bailFlag` marker, and drops the table's baked `--bail` ·
+  the same command · **71 pass / 0 fail** · probe of the composed argv ·
+  `stepArgv(rootSuite, { bail: true })` →
+  `["scripts/run-root-suite.mjs","--bail"]`,
+  `stepArgv(rootSuite, { bail: false })` →
+  `["scripts/run-root-suite.mjs"]` · both step call sites now pass
+  `options.bail`, so the inner pool obeys the gate's own fail-fast decision
+  instead of a constant.
 
 ## Next
 

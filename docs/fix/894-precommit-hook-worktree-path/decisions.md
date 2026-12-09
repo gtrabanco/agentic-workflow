@@ -102,3 +102,52 @@ stays `planned` and `D5`'s question goes back to the owner. B3 ships as the shim
 header's Install block pointing at the annex instead of carrying the retired
 forms; B4 ships as the dated repair note on unit 880's known issue plus
 PE-012's freshness `current` → `stale`.
+
+## D7 — O8 waits for #882; the known-issue carrier is the owner's call
+
+Owner decision 2026-12-09, answering `D5`: **option B — wait for
+[#882](https://github.com/gtrabanco/agentic-workflow/issues/882), and record it
+as a known issue for now.** The `corpus-delta-check` bound is repaired by that
+open `fix-now` unit, not by this one, so O8's frozen validator
+(`bun scripts/local-gate.mjs` exits 0) stays literally unproven above this unit
+and the row stays `planned`. No differential rewording of the frozen cell is
+made and no `n/a` is claimed: the owner declined both discharges of `D5`, which
+keeps the unit's acceptance honest at the cost of merge readiness until #882
+lands.
+
+The record is `## Known pre-existing issues` — the corpus-delta row gains the
+dated owner decision and the issue it waits on — so a later reader sees the
+deferral where the red already lives instead of inferring it from a `planned`
+row. Consequence for the PR: #898 does not reach MERGE-READY on its own; it
+does so after #882's unit lands and the gate exits 0, at which point O8 flips
+`verified` with that `G` line and nothing else changes.
+
+## D8 — the gate's `--bail` plumbing is repaired inside this unit
+
+Owner instruction 2026-12-09 (`## Log` L3), after the triage asked whether the
+finding needed its own unit: it does not — the defect is one wrong token in the
+step table, so it lands here. `scripts/local-gate.mjs`'s `root-suite` row baked
+`--bail` into its own argv, so the module's documented `--no-bail` stopped only
+the *outer* pool while the inner runner still killed the dispatch at its first
+red: the one run that exists to report every red reported one red and the
+suites it killed beside it (observed three times this session as `E12`'s push
+blockade, and as `G1`/`G2`'s "one red per run").
+
+The repair is the flag's ownership, not its value: the table declares that a
+step *carries* the gate's fail-fast decision (`bailFlag: true`) and `stepArgv`
+appends `--bail` at run time when the gate runs fail-fast. Both step call sites
+— the prelude and the pool — pass `options.bail`, so no future step can be
+spawned with a decision the caller did not take. Red-first: the case landed
+alone in `cedea4f59` and was observed failing before the implementation
+(`## Log` E13).
+
+**The O5 amendment is the consequence, and it is owner-authorized.** O5's frozen
+validator was `bun test scripts/local-gate.test.mjs` exits 0 AND
+`git diff --stat scripts/local-gate.mjs` is empty — a cell that asserted this
+unit never touches the sibling file. The instruction makes that premise false,
+so the cell is re-pinned to the behaviour it was protecting: the sibling writer
+(`--install-hook`, `hooksDir()` through `git rev-parse --git-path hooks`) is
+untouched and its two cases stay green. The `git diff` clause is not silently
+relaxed: it is replaced by the case-level assertion, and this decision records
+why. `## Known pre-existing issues` and the `P4` relevant-file row already named
+`scripts/`, so no scope statement moves.
