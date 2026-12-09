@@ -33,11 +33,11 @@
  *                                    #717).
  *
  * The dimension table is compared between two **commits** — the base revision and
- * `HEAD` — never between a commit and the filesystem (issue #893): the push
- * publishes commits, so an uncommitted edit of the carrier (a restored row, a
- * removed one) moves no measured set and no verdict. The carrier's presence is
- * read from the same head commit, so the report never claims a carrier the head
- * does not carry nor hides one it does.
+ * the committed head (`HEAD`) — never between a commit and the filesystem (issue
+ * #893): the push publishes commits, so an uncommitted edit of the carrier (a
+ * restored row, a removed one) moves no measured set and no verdict. The
+ * carrier's presence is read at the committed head too, so the report never
+ * claims a carrier the head does not carry nor hides one it does.
  *
  * A range that touches no review surface is `not-applicable` — never a pass, and
  * never a failure. The step is a push-range gate (`--push-base`), so a full local
