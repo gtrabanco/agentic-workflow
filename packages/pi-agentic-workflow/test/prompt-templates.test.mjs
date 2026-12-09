@@ -20,6 +20,10 @@
  *     the templates' source of truth (the apply shape's ledger freeze and
  *     correction bounds; the review shape's read-only limits and its receipt),
  *     so a rewrite that drops them is a defect, not a wording preference.
+ *   - **the hint and the body agree.** The host substitutes only the
+ *     placeholders the body carries, so a slot the frontmatter declares and
+ *     the body never reads is an argument the caller passes and the prompt
+ *     drops silently — the hint is the command's interface, not decoration.
  */
 
 import { test } from "node:test";
@@ -103,5 +107,28 @@ test("S2: the review shape keeps its read-only limits and its receipt", () => {
     "Blocker** = a change-caused defect",
   ]) {
     assert.ok(text.includes(marker), `the review contract lost "${marker}"`);
+  }
+});
+
+test("S2: every slot the argument-hint declares is substituted by the body", () => {
+  // The independent obligation this pins is the host's substitution contract
+  // (docs/prompt-templates.md): `$N`/`${N:-…}` insert an argument, and nothing
+  // else carries one into the prompt. A slot the frontmatter declares and the
+  // body never reads is therefore an argument the caller passes and the
+  // expansion silently drops — the external-verify B1 class.
+  for (const name of EXPECTED) {
+    const text = read(name);
+    const hint = String(parseYaml(frontmatterOf(text))["argument-hint"]);
+    const slots = [...hint.matchAll(/<[^>]+>|\[[^\]]+\]/gu)].length;
+    const body = text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/u, "");
+    // `$ARGUMENTS`/`$@` insert every argument, so they cover every declared slot.
+    if (/\$(?:ARGUMENTS\b|@)/u.test(body)) continue;
+    for (let slot = 1; slot <= slots; slot += 1) {
+      assert.match(
+        body,
+        new RegExp(String.raw`\$\{${slot}[:-]|\$${slot}\b`, "u"),
+        `${name}: the hint declares slot ${slot} but the body never substitutes it — the caller's argument would be dropped silently`,
+      );
+    }
   }
 });
