@@ -1,0 +1,7 @@
+# Decisions — local-suite-wall-load-fragility
+
+```text
+path-protection-records@1
+kind | paths | phase | date | authority | justification
+justification | packages/agentic-workflow-schema/test/verification-preflight.test.mjs | P4 | 2026-12-09 | execute-phase | The F99 bound is re-measured (50 → 250 ms) with its provenance written in the constant's own comment: idle min-of-3 measures 5–17 ms (bun) and 10–31 ms (node), the loaded push gate measured 61–84 ms at box load ~14, so the 50 ms the fold pinned answered a quiet dev box and reddened pushes whose bytes it does not judge. The refusal contract is untouched — both payload sizes must still answer inside the one bound and every assertOnlyDiagnostic refusal check is byte-identical — only the wall-clock ceiling moves, re-measured rather than widened to taste.
+justification | packages/agentic-workflow-schema/test/verification-preflight.test.mjs | P4 | 2026-12-09 | execute-phase | Second pass (owner: "más tiempo no es la solución, salvo que el test no sea optimizable"): the measurement itself was the defect — every timed sample paid the 200,000-object fixture build's GC bill, so the loaded minima (61–84 ms) measured the allocator, not the entry. The timed helper now runs one untimed settle pass against the same payload before the min-of-5, and the bound returns to the original 50 ms: the entry's own work measures 3–6 ms idle and 10–39 ms under a synthetic 6-way load, with every refusal assertion byte-identical. The interim 250 ms re-measure is superseded by this same change.

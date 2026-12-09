@@ -278,7 +278,11 @@ repo-wide gate is E8.
 - **The head-side dimension table is read from the working tree** while the base
   side is read at the commit (`dimensionsOf(headText)` over `readTree`) — a
   pre-existing asymmetry from unit 590. **Does not affect** this unit (the
-  dimension set is unchanged and neither leg is touched).
+  dimension set is unchanged and neither leg is touched). **Superseded
+  2026-12-09 by issue #893** (fix/893-dimension-regression-working-tree-read):
+  the head side and the carrier's presence are read at the committed head, so
+  the asymmetry no longer exists — this bullet records what external verify
+  observed here on 2026-12-08, not the current code.
 - **`ceremony roadmap check --slug` answers `row-missing` for every `## Fixes`
   row** — the fixes table's key cell is a markdown link (`[#863](url)`), while the
   check compares its first cell against the bare number, so the check can only

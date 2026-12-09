@@ -453,3 +453,94 @@ test("S7: an absent carrier is named instead of compared", () => {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+// ── issue #893: the head side is the committed head, not the working tree ────
+//
+// `inspectRange` read the head-side dimension table from the filesystem while
+// the base side came from `git show <rev>:…`, so an uncommitted edit of the
+// carrier moved the measured head set: a range whose commits publish a drop
+// answered `clean` when the working tree restored the row, and a range that
+// publishes no drop refused when the working tree removed one. The push range is
+// the subject, in both directions — and the carrier's presence describes the
+// same tree the table does, or the report contradicts itself.
+
+const SEEDED_DOC = "docs/fix/900-x/SPEC.md";
+const REVIEW_SURFACE = "skills/review-x/SKILL.md";
+
+/** A committed fixture: carrier `A,B`, a unit doc, and a review surface. */
+const seededRepo = () => {
+  const dir = scratch();
+  const write = (rel, content) => {
+    const absolute = path.join(dir, rel);
+    fs.mkdirSync(path.dirname(absolute), { recursive: true });
+    fs.writeFileSync(absolute, content);
+  };
+  git(dir, ["init", "-q"]);
+  write(DIMENSIONS_REL, table(["A", "B"]));
+  write(SEEDED_DOC, unitDoc("- **P1** — cut"));
+  write(REVIEW_SURFACE, "# review-x\n");
+  git(dir, ["add", "-A"]);
+  git(dir, ["commit", "-q", "-m", "base"]);
+  const base = git(dir, ["rev-parse", "HEAD"]).stdout.trim();
+  const commit = (message) => {
+    git(dir, ["add", "-A"]);
+    git(dir, ["commit", "-q", "-m", message]);
+  };
+  return { dir, base, write, commit };
+};
+
+test("a published drop is not hidden by an uncommitted restore (issue #893)", () => {
+  const { dir, base, write, commit } = seededRepo();
+  try {
+    write(DIMENSIONS_REL, table(["A"]));
+    write(SEEDED_DOC, unitDoc("- **P1** — cut", EVIDENCE));
+    commit("drop B and record the run");
+    // The operator's editor restores the row and never commits it: the push
+    // still publishes the drop, so the verdict must see one dimension.
+    write(DIMENSIONS_REL, table(["A", "B"]));
+    const result = runCli(dir, ["--base", base]);
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stdout, /^head \| 1 dimensions/m);
+    assert.match(result.stdout, /^finding — dimension-dropped · B is gone/m);
+    assert.match(result.stdout, /^verdict \| refused$/m);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("an unpublished removal is no finding (issue #893, the mirror)", () => {
+  const { dir, base, write, commit } = seededRepo();
+  try {
+    write(REVIEW_SURFACE, "# review-x\n\nA changed review surface.\n");
+    write(SEEDED_DOC, unitDoc("- **P1** — cut", EVIDENCE));
+    commit("touch a review surface and record the run");
+    write(DIMENSIONS_REL, table(["A"]));
+    const result = runCli(dir, ["--base", base]);
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /^head \| 2 dimensions/m);
+    assert.doesNotMatch(result.stdout, /dimension-dropped/);
+    assert.match(result.stdout, /^verdict \| clean$/m);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("the carrier's presence is judged on the committed head too (issue #893)", () => {
+  const { dir, base, write, commit } = seededRepo();
+  try {
+    write(REVIEW_SURFACE, "# review-x\n\nA changed review surface.\n");
+    write(SEEDED_DOC, unitDoc("- **P1** — cut", EVIDENCE));
+    commit("touch a review surface and record the run");
+    // A working tree that deleted the carrier it publishes describes no tree at
+    // all: the report would claim it absent while the head count came from it.
+    fs.rmSync(path.join(dir, DIMENSIONS_REL));
+    const result = runCli(dir, ["--base", base]);
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, new RegExp(`^carrier \\| ${DIMENSIONS_REL} present$`, "m"));
+    assert.match(result.stdout, /^head \| 2 dimensions/m);
+    assert.doesNotMatch(result.stdout, /carrier-missing/);
+    assert.match(result.stdout, /^verdict \| clean$/m);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
