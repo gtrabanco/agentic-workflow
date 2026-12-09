@@ -329,11 +329,11 @@ assert.match(foldProcess, /PATH-GUARD fail`[\s\S]{0,600}?approval` row/, "the fr
 // 10f-quart/#880 EXTERNAL VERIFY (2026-12-08) A4/A5. The correction batch keeps
 // two qualifiers the checkpoint rewrite had dropped: the all-repair-in-place
 // cell still requires a fully-foldable queue beside the checkpoint's verdict
-// (base's own condition), and the fold's record instruction names the block
-// path-guard actually reads — parseRecords takes the FIRST
-// `path-protection-records@1` block in decisions.md, so rows written into a
-// second block never answer the checkpoint and the batch would loop on
-// approval-required.
+// (base's own condition), and the fold's record instruction names its append
+// target. Issue #896 then removed the limitation that instruction used to
+// explain itself with: the record reader takes every
+// `path-protection-records@1` block in decisions.md, so the append target is the
+// unit's one ledger rather than the one block a reader happened to open.
 assert.match(
   foldProcess,
   /\| all taken rows foldable, none replan-class, and the checkpoint answered `pass` or `fail — malformed-declaration` \(degraded\) \|/,
@@ -348,6 +348,20 @@ assert.match(
   foldProcess,
   /creating that block \(header row\s+included\) only when the unit has none/,
   "a unit with no records block gets the first one",
+);
+
+// #896. The reader now unions every `path-protection-records@1` block, so the
+// step-5 instruction keeps its append target but loses the limitation it used
+// to explain itself with: a row in a second block answers the checkpoint.
+assert.match(
+  foldProcess,
+  /unions every\s+`path-protection-records@1`\s+block/,
+  "the fold names the parser's all-block reader beside its append target",
+);
+assert.doesNotMatch(
+  foldProcess,
+  /the guard reads the first\s+block/,
+  "the fold no longer explains the append target with the removed first-block read",
 );
 
 // 10g/#293 A4. triage-issue can conclude a product-owned finding: the verdict

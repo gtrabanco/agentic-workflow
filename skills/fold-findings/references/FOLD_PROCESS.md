@@ -73,9 +73,10 @@
    `path-protection-records@1` row per protected path in the unit's
    `decisions.md`, appended to the unit's **existing**
    `path-protection-records@1` block — creating that block (header row
-   included) only when the unit has none, because the guard reads the first
-   block in the file and a row in a second block never answers the
-   checkpoint — with `authority` `execute-phase`, the grammar's only legal
+   included) only when the unit has none, because the record set is one ledger
+   and the guard's reader unions every `path-protection-records@1` block it
+   finds (issue #896; a row in a second block answers the checkpoint too) —
+   with `authority` `execute-phase`, the grammar's only legal
    value for that kind. It **never** writes an `approval` row: that authority is
    `human-owner` and the grammar validates it, so it asks instead of claiming
    (`IR10`). A `post-freeze` modification therefore answers

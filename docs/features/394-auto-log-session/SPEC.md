@@ -159,7 +159,7 @@ Computed, never chosen: `bun scripts/ceremony.mjs tier classify --base main` →
 - [x] P8 — Parity: the test that runs `template/.claude/hooks/log-session-end.sh` for real and diffs its appended bytes against the renderer's, plus the CLI-vs-extension pin over one payload (validator: `bun test packages/pi-agentic-workflow/test/auto-log-session-parity.test.mjs` exits 0)
   (Implements: S8)
   Relevant files: packages/pi-agentic-workflow/test/auto-log-session-parity.test.mjs
-- [x] P9 — Docs: the crate README's `log` row, the pi README's switch section, the `docs/LOGS.md` header correction, row 39's forward pointer and the changeset (validator: `bun scripts/version-parity-gate.mjs` exits 0 and `rg -c "until feature 41's" docs/LOGS.md` exits 1)
+- [x] P9 — Docs: the crate README's `log` row, the pi README's switch section, the `docs/LOGS.md` header correction, row 39's forward pointer and the changeset (validator: `bun scripts/version-parity-gate.mjs --content --base main` exits 0 and `rg -c "until feature 41's" docs/LOGS.md` exits 1)
   (Implements: S1, S2, S3)
   Relevant files: packages/agentic-workflow/README.md, packages/pi-agentic-workflow/README.md, docs/LOGS.md, docs/ROADMAP.md, .changeset/394-auto-log-session.md
 - [x] P10 — Verification: both package suites, the root suite and the context budgets in the foreground (validator: `bun scripts/run-root-suite.mjs` exits 0 and `bun run --cwd packages/pi-agentic-workflow test` exits 0)

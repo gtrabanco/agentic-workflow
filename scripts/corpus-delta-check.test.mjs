@@ -345,6 +345,29 @@ test("validation: the sweep memoizes by docs tree — an unchanged tree costs no
   assert.equal(outcome.scans.length, 1, "four commits, one documentation tree, one archive");
 });
 
+test("validation: the measurement's identity is the two trees the reader walks — a docs file it never opens costs no second scan", async () => {
+  const root = fixture();
+  const start = git(root, ["rev-parse", "HEAD"]);
+  // The reader opens a unit's `SPEC.md` and `review-findings.md` under
+  // `docs/features` and `docs/fix`, and nothing else — `isCorpusPath` owns that
+  // shape. A commit that moves the roadmap, the generated projection or a
+  // research note cannot move the corpus, so the sweep must not pay a second
+  // measurement for it: the cost the compaction threshold is set against is the
+  // number of distinct corpora a range holds, never the number of files.
+  for (const [leaf, text] of [
+    ["docs/ROADMAP.md", "# Roadmap\n\n## Features\n\n| NN | Slug | Status | Dependencies | Summary |\n|---|---|---|---|---|\n| 801 | `fixture` | done | — | x |\n\n## Fixes\n\n| Issue | Topic | Status |\n|---|---|---|\n"],
+    ["docs/generated/units.md", "# units\n"],
+    ["docs/research/note.md", "a note\n"],
+  ]) {
+    write(root, leaf, text);
+    commit(root, `docs: ${leaf}`);
+  }
+  const outcome = await checkCorpusDeltas({ root, base: start });
+  assert.equal(outcome.ok, true, JSON.stringify(outcome.failures));
+  assert.equal(outcome.swept.commits, 4, "every commit of the range is compared, the base state included");
+  assert.equal(outcome.scans.length, 1, "four commits, one corpus the reader can read, one measurement");
+});
+
 test("validation: the sweep measures the state the carrier accounts for at every commit of the range", async () => {
   const root = fixture();
   const carrier = readCarrier(root);

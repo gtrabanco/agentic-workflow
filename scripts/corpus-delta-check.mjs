@@ -51,11 +51,11 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { spawnSync, spawn } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { Worker } from "node:worker_threads";
 
-import { buildCorpus, digestOf } from "../packages/agentic-workflow/src/findings-corpus/index.mjs";
+import { buildCorpus, digestOf, isCorpusPath } from "../packages/agentic-workflow/src/findings-corpus/index.mjs";
 
 export const CORPUS_DELTA_CONTRACT = "corpus-delta@1";
 export const CARRIER = ".agentic-workflow/corpus-deltas";
@@ -69,6 +69,11 @@ const GIT_MAX_BUFFER = 64 * 1024 * 1024;
 /** `<YYYYMMDD>-<unit>-<event>-<n>.json`, where the unit may itself carry hyphens. */
 const NAME_SHAPE = /^(\d{8})-(.+)-(persist|fold|review)-(\d+)\.json$/;
 const FULL_SHA = /^[0-9a-f]{40}$/;
+/** The worker that measures one slice of trees, and how many run at once: the
+ *  measurement is CPU-bound parsing, so the pool is the root gate's own
+ *  four-wide default, never more than the box has cores. */
+const MEASURE_WORKER = new URL("./corpus-measure-worker.mjs", import.meta.url);
+const MEASURE_WORKERS = Math.max(1, Math.min(4, os.cpus().length));
 
 const USAGE = `usage: corpus-delta-check [--check] [--base <rev>] [--root <dir>] [--remote <name>] [--json] [--ci] [--refreeze]
 
@@ -367,59 +372,133 @@ export function measureRange(root, before, after) {
 /** Kept as the historical name: a range pair plus the working tree. */
 export const measureAt = measureRange;
 
-/** The scanner's counters over one commit's `docs` tree. */
+/** The scanner's counters over one commit, read from the commit instead of
+ * from a checkout: the two directories the reader walks are listed once, and
+ * every file its own predicate names is fetched in one `cat-file` batch. No
+ * temp directory, no `git archive`, no `tar` — the corpus that commit carries,
+ * at one process per tree instead of one per file. */
 export function measureCommitAt(root, rev) {
-  const resolved = resolveCommit(root, rev);
-  if (resolved === null) throw new Error(`${rev} does not resolve to a commit`);
-  // A commit that carries no `docs` tree reads as the empty corpus: the scanner
-  // walks `docs/**` only, so there is nothing to archive and nothing to parse.
-  // Reaching one is ordinary now that every commit of a range is measured.
-  if (docsTreeOf(root, resolved) === null) return { findings: 0, reviewMarks: 0 };
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "corpus-delta-archive-"));
-  try {
-    const archive = spawnSync("bash", ["-c", `git -C "$0" archive "$1" docs | tar -x -C "$2"`, root, resolved, dir], {
-      encoding: "utf8",
-      maxBuffer: GIT_MAX_BUFFER,
-    });
-    if (archive.status !== 0) {
-      throw new Error(`git archive ${resolved} failed (${archive.status}): ${(archive.stderr || archive.stdout || "").trim()}`);
-    }
-    return counters(buildCorpus(dir, { resolveFold: () => null }));
-  } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
+  return createMeasureSession(root).at(rev);
 }
 
-/** Parallel measurement: batch multiple commits through worker threads. */
-async function measureCommitsParallel(root, shas, concurrency = 4) {
-  const results = new Map();
-  const batches = [];
-  for (let i = 0; i < shas.length; i += concurrency) {
-    batches.push(shas.slice(i, i + concurrency));
+/**
+ * A measuring session: the per-tree work the sweep repeats, done once.
+ *
+ * A range holds few corpora and many versions of the same file, so both halves
+ * of a measurement are reused — the blob text by its object id, and each unit
+ * file's parse by a digest of its bytes (`buildCorpus`'s `memo`). A slice of a
+ * branch therefore pays for the files it added, never for the history behind
+ * them, and the counters stay the reader's own answer: the parsers are the same
+ * ones a clean checkout answers with.
+ */
+export function createMeasureSession(root) {
+  const blobs = new Map();
+  const parsed = new Map();
+  return {
+    at(rev) {
+      const resolved = resolveCommit(root, rev);
+      if (resolved === null) throw new Error(`${rev} does not resolve to a commit`);
+      const listing = readSetAt(root, resolved);
+      // A commit that carries neither directory reads as the empty corpus: the
+      // reader opens unit files under `docs/features` and `docs/fix` and nothing
+      // else, so there is nothing to read. Reaching one is ordinary now that
+      // every commit of a range is measured.
+      if (listing.length === 0) return { findings: 0, reviewMarks: 0 };
+      const files = new Map();
+      const missing = [];
+      for (const file of listing) {
+        const text = blobs.get(file.blob);
+        if (text === undefined) missing.push(file);
+        else files.set(file.path, text);
+      }
+      if (missing.length > 0) {
+        const fetched = readSetText(root, missing);
+        for (const file of missing) {
+          const text = fetched.get(file.path);
+          if (text === undefined) throw new Error(`git cat-file answered nothing for ${file.path}`);
+          blobs.set(file.blob, text);
+          files.set(file.path, text);
+        }
+      }
+      return counters(buildCorpus(root, { resolveFold: () => null, files, memo: parsed }));
+    },
+  };
+}
+
+/** The files the reader opens at one commit: `docs/features` and `docs/fix`
+ * listed once and filtered by the reader's own predicate, never a second copy
+ * of the shape. */
+export function readSetAt(root, resolved) {
+  const listing = gitOut(root, ["ls-tree", "-r", "-z", "--full-tree", resolved, "--", "docs/features", "docs/fix"]);
+  if (listing === null) return [];
+  const files = [];
+  for (const record of listing.split("\0")) {
+    if (record === "") continue;
+    const tab = record.indexOf("\t");
+    if (tab === -1) continue;
+    const [, type, blob] = record.slice(0, tab).split(" ");
+    const rel = record.slice(tab + 1);
+    if (type !== "blob" || !isCorpusPath(rel)) continue;
+    files.push({ blob, path: rel });
   }
-  
-  for (const batch of batches) {
-    const promises = batch.map(sha => 
-      new Promise((resolve, reject) => {
-        const worker = new Worker(new URL("./corpus-measure-worker.mjs", import.meta.url), {
-          workerData: { root, sha }
-        });
-        worker.once("message", (result) => {
-          worker.terminate();
-          resolve({ sha, result });
-        });
-        worker.once("error", (error) => {
-          worker.terminate();
-          reject(error);
-        });
-      })
-    );
-    const batchResults = await Promise.all(promises);
-    for (const { sha, result } of batchResults) {
-      results.set(sha, result);
-    }
+  return files;
+}
+
+/** Each file's bytes in one `cat-file` batch, keyed by the repo-relative path
+ * the reader looks units up by. */
+export function readSetText(root, files) {
+  const contents = new Map();
+  if (files.length === 0) return contents;
+  const answer = spawnSync("git", ["-C", root, "cat-file", "--batch"], {
+    input: `${files.map((file) => file.blob).join("\n")}\n`,
+    maxBuffer: GIT_MAX_BUFFER,
+  });
+  if (answer.status !== 0) {
+    throw new Error(`git cat-file --batch failed (${answer.status}): ${String(answer.stderr ?? "").trim()}`);
   }
-  return results;
+  let offset = 0;
+  for (const file of files) {
+    const newline = answer.stdout.indexOf(10, offset);
+    if (newline === -1) throw new Error(`git cat-file answered short for ${file.path}`);
+    const size = Number(answer.stdout.subarray(offset, newline).toString("utf8").split(" ")[2]);
+    const start = newline + 1;
+    contents.set(file.path, answer.stdout.subarray(start, start + size).toString("utf8"));
+    offset = start + size + 1;
+  }
+  return contents;
+}
+
+/** Measure a slice of trees in one worker thread: the worker imports this
+ *  module's own reader entry, so both legs answer with the same parser. */
+function measureSlice(root, tasks) {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(MEASURE_WORKER, { workerData: { root, tasks } });
+    const settle = (finish, value) => {
+      Promise.resolve(worker.terminate()).then(() => finish(value), () => finish(value));
+    };
+    worker.once("message", (message) => {
+      if (message !== null && typeof message === "object" && message.error !== undefined) settle(reject, new Error(message.error));
+      else settle(resolve, message.results);
+    });
+    worker.once("error", (error) => settle(reject, error));
+  });
+}
+
+/** Measure the whole set on `size` workers, one contiguous slice each: worker
+ *  startup is paid once per slice instead of once per measurement. A runtime
+ *  that cannot start a worker measures in this thread — same answer, only the
+ *  wall clock changes. */
+async function measureWithPool(root, tasks, size) {
+  const slices = Math.max(1, Math.min(size, tasks.length));
+  const perSlice = Math.ceil(tasks.length / slices);
+  const chunks = [];
+  for (let index = 0; index < tasks.length; index += perSlice) chunks.push(tasks.slice(index, index + perSlice));
+  try {
+    const answers = await Promise.all(chunks.map((chunk) => measureSlice(root, chunk)));
+    return answers.flat();
+  } catch {
+    return tasks.map((task) => ({ key: task.key, commit: task.commit, counts: measureCommitAt(root, task.commit) }));
+  }
 }
 
 /** The scanner's counters over the working tree. */
@@ -434,8 +513,51 @@ export function measureWorktree(root) {
  * `null` when git cannot answer, so the caller falls back to the sha instead of
  * collapsing unrelated commits onto one measurement.
  */
-function docsTreeOf(root, sha) {
-  return gitOut(root, ["rev-parse", `${sha}:docs`]);
+/**
+ * The identity of a commit's measurement: the pair of directory trees the
+ * reader walks, `docs/features` and `docs/fix`. Every file it opens lives under
+ * one of them, so two commits with the same pair measure the same corpus and the
+ * second costs no scan — while a commit that moves `docs/` elsewhere (the
+ * roadmap, the generated projection, a research note) is the same measurement
+ * and must not be paid twice. `null` when a commit carries neither tree: that is
+ * the empty corpus, never a read failure.
+ */
+function measurementKey(root, resolved) {
+  const features = gitOut(root, ["rev-parse", "--verify", "--quiet", `${resolved}:docs/features`]);
+  const fix = gitOut(root, ["rev-parse", "--verify", "--quiet", `${resolved}:docs/fix`]);
+  return features === null && fix === null ? null : `dirs:${features ?? "-"}:${fix ?? "-"}`;
+}
+
+/** The same keys for a whole range in one `cat-file --batch-check` instead of
+ *  two probes per commit; a repository it cannot answer for falls back to the
+ *  per-commit probe rather than losing its measurements. */
+function measurementKeys(root, commits) {
+  const keys = new Map();
+  if (commits.length === 0) return keys;
+  const answer = spawnSync("git", ["-C", root, "cat-file", "--batch-check"], {
+    input: `${commits.map((sha) => `${sha}:docs/features\n${sha}:docs/fix`).join("\n")}\n`,
+    encoding: "utf8",
+    maxBuffer: GIT_MAX_BUFFER,
+  });
+  if (answer.status !== 0) {
+    for (const sha of commits) keys.set(sha, measurementKey(root, sha));
+    return keys;
+  }
+  const lines = answer.stdout.split("\n");
+  commits.forEach((sha, index) => {
+    const features = treeOidAt(lines[index * 2]);
+    const fix = treeOidAt(lines[index * 2 + 1]);
+    keys.set(sha, features === null && fix === null ? null : `dirs:${features ?? "-"}:${fix ?? "-"}`);
+  });
+  return keys;
+}
+
+/** `<oid>` from a `cat-file --batch-check` line that answered with a tree: the
+ *  line reads `<oid> <type> <size>`, and a name git cannot resolve answers
+ *  `<input> missing` — the name, never an oid, so it is not a key. */
+function treeOidAt(line) {
+  const parts = String(line ?? "").trim().split(" ");
+  return parts.length === 3 && parts[1] === "tree" && FULL_SHA.test(parts[0]) ? parts[0] : null;
 }
 
 /** Persistent cache location: .agentic-workflow/cache/corpus-measurements.json */
@@ -467,83 +589,87 @@ function saveCache(root, cache) {
   }
 }
 
-/** The measurement seam: one measurement per distinct documentation tree, one
- *  per run of the working tree. A declared event the check re-measures on every
- *  push is the cost the compaction threshold is set against, so the count is
- *  explicit — and it is keyed by the `docs` tree, never by the sha, because a
- *  commit that leaves the documentation alone cannot move the corpus.
- *  
- *  Uses persistent cache across runs to avoid re-measuring unchanged trees. */
+/**
+ * The measurement seam: one measurement per distinct corpus a range holds, plus
+ * one for the working tree. A declared event the check re-measures on every push
+ * is the cost the compaction threshold is set against, so the count is explicit
+ * — and it is keyed by the pair of directory trees the reader walks, never by the
+ * sha, because a commit that moves a file the reader never opens cannot move the
+ * corpus. The persistent cache carries the same keys across runs, so a second
+ * push pays only the corpora it added.
+ */
 function measurer(root, options = {}) {
   const trees = new Map();
-  const pending = new Map(); // sha -> Promise for parallel measurements
+  const bySha = new Map();
+  const session = createMeasureSession(root);
+  // A sweep asks for the same commit through several legs — the batch, then the
+  // per-commit read the graph walk does — and a full sha is already its own
+  // answer: one `rev-parse` per distinct name, never one per question.
+  const resolved = new Map();
+  const resolve = (ref) => {
+    if (resolved.has(ref)) return resolved.get(ref);
+    const sha = resolveCommit(root, ref);
+    resolved.set(ref, sha);
+    if (sha !== null) resolved.set(sha, sha);
+    return sha;
+  };
   let worktree = null;
-  const useParallel = options.parallel === true; // default false, opt-in
-  const useCache = options.cache !== false; // default true
+  const useCache = options.cache !== false;
   const persistentCache = useCache ? loadCache(root) : new Map();
-  
+
+  const hit = (key) => {
+    if (trees.has(key)) return trees.get(key);
+    if (useCache && persistentCache.has(key)) {
+      trees.set(key, persistentCache.get(key));
+      return trees.get(key);
+    }
+    return undefined;
+  };
+  const remember = (key, counts) => {
+    trees.set(key, counts);
+    if (useCache) persistentCache.set(key, counts);
+  };
+
   return {
     commit(sha) {
-      const resolved = resolveCommit(root, sha);
-      if (resolved === null) throw new Error(`${sha} does not resolve to a commit`);
-      const tree = docsTreeOf(root, resolved);
-      const key = tree === null ? `sha:${resolved}` : `tree:${tree}`;
-      if (!trees.has(key)) {
-        // Check persistent cache first
-        if (useCache && persistentCache.has(key)) {
-          trees.set(key, persistentCache.get(key));
-        } else if (useParallel && !pending.has(resolved)) {
-          // For parallel mode, queue the measurement
-          pending.set(resolved, null);
-        } else {
-          trees.set(key, measureCommitAt(root, resolved));
-          this.scans.push(resolved);
-        }
+      const commitSha = resolve(sha);
+      if (commitSha === null) throw new Error(`${sha} does not resolve to a commit`);
+      let key = bySha.get(commitSha);
+      if (key === undefined) {
+        key = measurementKey(root, commitSha);
+        bySha.set(commitSha, key);
       }
-      return trees.get(key);
+      const cached = hit(key);
+      if (cached !== undefined) return cached;
+      const counts = session.at(commitSha);
+      remember(key, counts);
+      this.scans.push(commitSha);
+      return counts;
     },
-    
-    /** Batch-measure multiple commits in parallel. Returns a map of sha -> counts. */
-    async batchMeasure(shas, concurrency = 4) {
-      // Filter out already-cached commits
-      const uncached = [];
-      for (const sha of shas) {
-        const resolved = resolveCommit(root, sha);
-        if (resolved === null) continue;
-        const tree = docsTreeOf(root, resolved);
-        const key = tree === null ? `sha:${resolved}` : `tree:${tree}`;
-        if (!trees.has(key) && !(useCache && persistentCache.has(key))) {
-          uncached.push(sha);
-        }
+
+    /** Measure every corpus a batch of commits holds, on a worker pool. Returns
+     *  a map of commit → counters, one entry per commit asked for. */
+    async batchMeasure(shas, concurrency = MEASURE_WORKERS) {
+      const commits = [...new Set(shas.map((sha) => resolve(sha)).filter(Boolean))];
+      const keys = measurementKeys(root, commits);
+      const wanted = new Map();
+      for (const sha of commits) {
+        const key = keys.get(sha);
+        bySha.set(sha, key);
+        if (hit(key) !== undefined) continue;
+        if (!wanted.has(key)) wanted.set(key, sha);
       }
-      
-      if (uncached.length === 0) return new Map();
-      
-      const results = await measureCommitsParallel(root, uncached, concurrency);
-      for (const [sha, counts] of results) {
-        const resolved = resolveCommit(root, sha);
-        if (resolved === null) continue;
-        const tree = docsTreeOf(root, resolved);
-        const key = tree === null ? `sha:${resolved}` : `tree:${tree}`;
-        if (!trees.has(key)) {
-          trees.set(key, counts);
-          this.scans.push(resolved);
-          // Update persistent cache
-          if (useCache) {
-            persistentCache.set(key, counts);
-          }
-        }
-        pending.delete(resolved);
+      if (wanted.size === 0) return new Map();
+      const tasks = [...wanted.entries()].map(([key, commit]) => ({ key, commit }));
+      const measured = await measureWithPool(root, tasks, concurrency);
+      for (const { key, commit, counts } of measured) {
+        remember(key, counts);
+        this.scans.push(commit);
       }
-      
-      // Save cache after batch measurement
-      if (useCache) {
-        saveCache(root, persistentCache);
-      }
-      
-      return results;
+      if (useCache) saveCache(root, persistentCache);
+      return new Map(measured.map((entry) => [entry.commit, entry.counts]));
     },
-    
+
     worktree() {
       worktree ??= measureWorktree(root);
       return worktree;

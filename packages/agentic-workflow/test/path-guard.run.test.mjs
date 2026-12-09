@@ -204,6 +204,30 @@ test("the 859 F6 reproducer: a post-freeze test modification needs the recorded 
   assert.equal(foldFreezes(approved), false);
 });
 
+test("the 896 reproducer: a row in a second records block answers the checkpoint", () => {
+  const { dir, base, unitDir } = fixture("896", { tasks: ["P1", "P2", "P7", "P4"] });
+  const testFile = "packages/toy/test/case.test.mjs";
+  write(dir, testFile, "test('a', () => { strengthened; });\n");
+  const row = (kind, authority, why) => `${kind} | ${testFile} | P7 | 2026-12-09 | ${authority} | ${why}`;
+  const justificationRow = row("justification", "execute-phase", "the review's assertion is repaired in place");
+  const approvalRow = row("approval", "human-owner", "owner's answer to ask deadbeef: approve the fold");
+
+  // The fold's row lands in the block the unit already carries; the owner's
+  // answer arrives later, in a block of its own — the append the fold contract
+  // does not forbid and the parser used to ignore.
+  write(dir, `${UNIT}/decisions.md`, `${records([justificationRow])}\n${records([approvalRow])}`);
+  const split = runPathGuard({ root: dir, unit: unitDir, phase: "P7", base });
+  assert.equal(split.verdict, "pass");
+  assert.equal(split.reason, "approved", "the second block's approval row answers the checkpoint");
+  assert.equal(foldFreezes(split), false, "the batch is not frozen over a row that exists");
+
+  // The same two rows merged into the first block answer the identical block.
+  write(dir, `${UNIT}/decisions.md`, records([justificationRow, approvalRow]));
+  const merged = runPathGuard({ root: dir, unit: unitDir, phase: "P7", base });
+  assert.equal(merged.reason, "approved");
+  assert.equal(renderPathGuardBlock(split), renderPathGuardBlock(merged), "one record set, two block layouts, one answer");
+});
+
 test("a record answers only the phase label the run passes", () => {
   const { dir, base, unitDir } = fixture("phase-bound", { tasks: ["P1", "P7"] });
   const testFile = "packages/toy/test/case.test.mjs";

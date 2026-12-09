@@ -244,6 +244,18 @@ export function writeJournal(options) {
         `--supersedes ${JSON.stringify(correction)}: ${held} for session ${JSON.stringify(sessionSlug)}'s or the shared ${JSON.stringify(SHARED_SESSION_SLUG)} slug's ${kind} entry — a correction names a fragment of its own conversation, or a shared one, in the same kind and still in the carrier`,
       );
     }
+    // A correction of a shared entry is legal only for the slot's OLDEST
+    // fragment: that link is the entry a chain hangs from, and the carrier lint
+    // reads exactly that (`identityFaults`). A conversation that already holds
+    // an entry therefore corrects its own entry, never a shared one — accepting
+    // it wrote a slot the lint refuses, and the malformed carrier then blocked
+    // every push (measured 2026-12-09 on this repository: three refusals on
+    // `origin/main`, written by the commit that opened this door).
+    if (ownTarget === undefined && slot.length > 0) {
+      throw new JournalWriteError(
+        `--supersedes ${JSON.stringify(correction)}: session ${JSON.stringify(sessionSlug)}'s ${kind} entry already holds ${slot[0].name} — a shared ${JSON.stringify(SHARED_SESSION_SLUG)} entry can be corrected only by a conversation's oldest fragment, and this conversation already has one; re-run with --supersedes ${slot[0].name} to correct its own entry`,
+      );
+    }
     const chain = ownTarget === undefined ? shared : slot;
     if (chain[0].name !== target.name) {
       throw new JournalWriteError(
