@@ -76,7 +76,7 @@ correction appends its own id and never rewrites the line it corrects.
   the gate inventory names. Five new cases (the issue's two-line shape, the
   markdown shape the live corpus carries, the same receipt through the real CLI,
   the entry boundary a following entry must not cross, and the decision leg over
-  a wrapped `D` line); the twelve pre-existing cases stay untouched.
+  a wrapped `D` line); the twenty pre-existing cases stay untouched.
 - `packages/agentic-workflow/README.md` — the `dimension-regression` row states
   that the receipt is an entry, not a physical line.
 - `skills/runner-contract/references/RUNNER.md` — the runtime command row gains the
@@ -162,8 +162,8 @@ cut, copied verbatim, never written from memory.
   entry with no mention followed by a `P` entry that names the gate stays
   `evidenceState: "none"` and refuses (O3).
 - **AC4 (S2)** — every unwrapped form keeps its behaviour: the same command exits
-  0 with all twelve pre-existing cases passing, the suite's total reported
-  `17 pass / 0 fail` (O4).
+  0 with all twenty pre-existing cases passing, the suite's total reported
+  `25 pass / 0 fail` (O4).
 - **AC5 (S1, the shared reader)** — the decision leg reads the same entry: the
   same command exits 0 with `a wrapped decision still names the retirement`,
   asserting `dimension-dropped` is cleared by a `D` line whose named id sits on
@@ -203,7 +203,7 @@ suites that read the same surfaces (the crate's contract suites, the docs
 readers) run through the root gate.
 
 - `scripts/dimension-regression.test.mjs` — the gate's sibling suite: five new
-  cases for S1, and the twelve pre-existing cases are the S2 proof.
+  cases for S1, and the twenty pre-existing cases are the S2 proof.
 - `scripts/single-repo-leaks.test.mjs` — derived, not chosen: the census reads the
   crate's command surfaces, and the reader change is a surface of that module.
 - The unit-doc readers (`phase-lint`, `unit-lineage --stage plan`,
@@ -234,7 +234,7 @@ readers) run through the root gate.
   behaviour (validator: `bun test scripts/dimension-regression.test.mjs` exits 1 with the five new case names in the failure output)
   (Implements: S1)
 - P3 — Implement the entry reader and ship the prose currency in the same commit
-  (validator: `bun test scripts/dimension-regression.test.mjs` exits 0 with 17 pass / 0 fail)
+  (validator: `bun test scripts/dimension-regression.test.mjs` exits 0 with 25 pass / 0 fail)
   (Implements: S1, S2)
   - Relevant files: packages/agentic-workflow/src/dimension-regression/index.mjs, packages/agentic-workflow/README.md, skills/runner-contract/references/RUNNER.md
 - P4 — Write the release intent and regenerate the projections (validator:
@@ -265,7 +265,7 @@ readers) run through the root gate.
 | O1 | S1, PE-002 | a committed receipt whose `runner dimension-regression` mention sits on a continuation line answers `evidence` = the doc path and `verdict: "clean"` — in the issue's two-line shape and in the blank-line-separated loose-list shape | P1 | P3 | execute-phase | `bun test scripts/dimension-regression.test.mjs` exits 0 and the case `a wrapped receipt is read once committed` is reported passing | the case name and the assertion readout in an E line (E3) | verified |
 | O2 | S1 (reproduction steps 1–3), PE-006 | the issue's reproducer passes end to end through the real CLI: a fixture repo whose committed unit doc carries the wrapped receipt answers `^evidence \| docs/fix/z-evidence/SPEC.md$` and `^verdict \| clean$` with exit 0 | P1 | P3 | execute-phase | the same command exits 0 and the case `the CLI finds a committed receipt that wraps` is reported passing | the case name and the emitted block in an E line (E3) | verified |
 | O3 | S1, PE-004 | an entry's body never crosses the next entry: an `E` entry without a mention followed by a `P` entry that names the gate stays `evidenceState: "none"` and the range refuses | P1 | P3 | execute-phase | the same command exits 0 and the case `a wrapped entry never borrows the next entry's mention` is reported passing | the case name and its refused assertion in an E line (E3) | verified |
-| O4 | S2, regression scope | every unwrapped form keeps its behaviour: the twelve pre-existing cases pass unchanged and the suite reports no failure | P1 | P3 | execute-phase | `bun test scripts/dimension-regression.test.mjs` exits 0 with `17 pass / 0 fail` | the suite's pass/fail readout in an E line (E3) | verified |
+| O4 | S2, regression scope | every unwrapped form keeps its behaviour: the twenty pre-existing cases pass unchanged and the suite reports no failure | P1 | P3 | execute-phase | `bun test scripts/dimension-regression.test.mjs` exits 0 with `25 pass / 0 fail` | the suite's pass/fail readout in an E line (E3) | verified |
 | O5 | S1 (the shared reader) | the decision leg judges the same entry: a `D` line whose named dimension id sits on the continuation line still clears `dimension-dropped`, so the two predicates cannot disagree about what an entry says | P1 | P3 | execute-phase | the same command exits 0 and the case `a wrapped decision still names the retirement` is reported passing | the case name in an E line (E3) | verified |
 | O6 | repository indexes | the `## Fixes` row is written by its writer (topic `dimension-regression-wrapped-log`, status `in-progress`) and the projections regenerate from the tree | P1 | P1, P4 | execute-phase | `bun packages/agentic-workflow/bin/agentic-workflow.mjs roadmap-settle` prints `verdict PASS` and `bun packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate --check` exits 0 | both verdicts in an E line (E7) | verified |
 | O7 | release intent | a changeset declares the crate's patch and its body carries the why | P1 | P4 | execute-phase | `bun scripts/lint-changeset.mjs .changeset/892-dimension-regression-wrapped-log.md` exits 0 | the lint output in an E line (E7) | verified |
