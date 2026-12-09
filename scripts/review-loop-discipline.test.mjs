@@ -350,6 +350,20 @@ assert.match(
   "a unit with no records block gets the first one",
 );
 
+// #896. The reader now unions every `path-protection-records@1` block, so the
+// step-5 instruction keeps its append target but loses the limitation it used
+// to explain itself with: a row in a second block answers the checkpoint.
+assert.match(
+  foldProcess,
+  /unions every\s+`path-protection-records@1`\s+block/,
+  "the fold names the parser's all-block reader beside its append target",
+);
+assert.doesNotMatch(
+  foldProcess,
+  /the guard reads the first\s+block/,
+  "the fold no longer explains the append target with the removed first-block read",
+);
+
 // 10g/#293 A4. triage-issue can conclude a product-owned finding: the verdict
 // vocabulary carries `product-repair` and routes it through the router's
 // `route: product` line, never into the fold cycle.

@@ -269,6 +269,70 @@ test("a malformed declaration fails closed", () => {
   assert.equal(parsePlanDeclaration("path-protection-plan@1\nkind | path | justification\ncreated | x | y").ok, false);
 });
 
+/* ------------------------------------------------- records across blocks */
+
+const RECORDS_COLUMNS = "kind | paths | phase | date | authority | justification";
+
+function recordsBlock(rows) {
+  return ["```text", "path-protection-records@1", RECORDS_COLUMNS, ...rows, "```"].join("\n");
+}
+
+function planBlock(freezeAfter) {
+  return [
+    "```text",
+    "path-protection-plan@1",
+    `freeze-after: ${freezeAfter}`,
+    "kind | path | justification",
+    "created | tests/** | the declared test set",
+    "```",
+  ].join("\n");
+}
+
+test("every records block answers the guard, in file order (issue #896)", () => {
+  const text = [
+    "# decisions",
+    "",
+    recordsBlock(["justification | tests/a.mjs | P7 | 2026-12-09 | execute-phase | the fold's row"]),
+    "",
+    "A later fold appends a block of its own:",
+    "",
+    recordsBlock(["approval | tests/a.mjs | P7 | 2026-12-09 | human-owner | the owner's answer"]),
+    "",
+  ].join("\n");
+
+  const parsed = parseRecords(text);
+  assert.equal(parsed.ok, true);
+  assert.deepEqual(parsed.records.map((record) => record.kind), ["justification", "approval"]);
+  assert.deepEqual(parsed.records.map((record) => record.authority), ["execute-phase", "human-owner"]);
+  assert.deepEqual(parsed.records.map((record) => record.phase), ["P7", "P7"]);
+
+  // The frozen failure: the same two rows in one block always answered the
+  // checkpoint, and the split pair answers it identically.
+  const result = evaluate([{ path: "tests/a.mjs", operation: "modify" }], { phase: "P7", records: parsed.records });
+  assert.equal(result.verdict, "pass");
+  assert.equal(result.reason, "approved");
+});
+
+test("a later records block is read by the same grammar, header included (issue #896)", () => {
+  const first = recordsBlock(["justification | tests/a.mjs | P7 | 2026-12-09 | execute-phase | the fold's row"]);
+
+  // (a) A block with no header row is unreadable, never skipped.
+  const headerless = [first, "", ["```text", "path-protection-records@1", "approval | tests/a.mjs | P7 | 2026-12-09 | human-owner | owner", "```"].join("\n"), ""].join("\n");
+  assert.equal(parseRecords(headerless).ok, false, "a later block without its header row refuses");
+
+  // (b) A row in a later block breaks the grammar the same way the first block's row would.
+  const badRow = [first, "", recordsBlock(["approval | tests/b.mjs | P7 | 2026-12-09 | execute-phase | auto"]), ""].join("\n");
+  const parsed = parseRecords(badRow);
+  assert.equal(parsed.ok, false, "a later block's row is validated, never trusted");
+  assert.match(parsed.message, /human-owner/);
+});
+
+test("a plan declaration in a second block refuses instead of obeying the first (issue #896)", () => {
+  const parsed = parsePlanDeclaration([planBlock("P4"), "", planBlock("P7"), ""].join("\n"));
+  assert.equal(parsed.ok, false, "two declarations are a contradiction, not a first-wins reading");
+  assert.match(parsed.message, /exactly one|two blocks/);
+});
+
 test("records require the sanctioned authority per kind", () => {
   assert.equal(parseRecords("").ok, true);
   assert.equal(parseRecords("").records.length, 0);
