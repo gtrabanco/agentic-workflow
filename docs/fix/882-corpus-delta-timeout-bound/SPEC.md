@@ -522,15 +522,32 @@ token from `log-kind@1`.
   · exit 0 · `root-suite: exit 0 in 657s`, `local-gate: PASS — 13 step(s) in
   657s`, and `unit-lineage` re-read the unit doc as `obligations declared (9)` —
   the suites this change touches and their readers, after the correction batch.
+- **G4** — 2026-12-09, the delivered head pushed: five `git push` attempts
+  through the pre-push hook (box load 2–18, sibling sessions running their own
+  gates). Four attempts red on suites this diff does not touch —
+  `doc.structure.test.mjs` `SUITE TIMEOUT` at its own 360 s bound ×3,
+  `journal.write.test.mjs` node leg 120.5 s vs 120 s ×1,
+  `cli.help.test.mjs` ×1, `roadmap-settle.test.mjs` ×1 (the corpus step itself
+  green in every attempt once the quiet window came) — and the fifth, at load
+  ≤ 3 with `AGENTIC_WORKFLOW_GATE_JOBS=1` and the #885 env scrub, answered
+  `local-gate: PASS — 21 step(s) in 1113s` and landed
+  `9b9262850..53d41bb99`. Every red is base-identical and standalone-green;
+  the four are routed to #840's Constraint 2 (triage comments posted on #882,
+  #840 and #885, 2026-12-09).
+- **P9** — 2026-12-09, the push landed and the branch is current with its
+  remote: `9b9262850..53d41bb99  fix/882-corpus-delta-timeout-bound ->
+  fix/882-corpus-delta-timeout-bound`, fast-forward, linear, no rebase, no
+  merge commit; `origin/main` had not moved, so no integration was needed.
 
 ## Next
 
 The correction batch on the 2026-12-09 EXTERNAL VERIFY — A1-A3 folded, A4
-dispositioned by D4 — landed in `eb67eb738` + `b627c99da` and awaits the owner's
-**delta re-verify** on [#903](https://github.com/gtrabanco/agentic-workflow/pull/903):
-re-run the receipt's advisories and the delta diff, then the spot check. G1's
-single red stays the pre-existing `doc.structure` suite bound on this box's load,
-and A4's crate red is the same class (D4).
+dispositioned by D4 — landed in `eb67eb738` + `b627c99da` and is **pushed**
+(`53d41bb99`, G4/P9). It awaits the owner's
+**delta re-verify** on [#903](https://github.com/gtrabanco/agentic-workflow/pull/903).
+The four sibling-suite budget reds observed while pushing are triaged and
+cross-referenced: their home is #840's Constraint 2 (push-gate wall), not this
+unit; #885's ambient-env trigger was re-confirmed on this box the same day.
 
 ## References
 
