@@ -22,7 +22,9 @@
  */
 
 import { out, fail, block, onlyFlags, parseFlags, resolveUnit, unitDoc, appendSectionLine, sectionRows, writeSection, splitSections } from "../lib.mjs";
-import { PRE_EXECUTION_FINDING_CLASSES } from "@gtrabanco/agentic-workflow-schema";
+import fs from "node:fs";
+import { pathToFileURL } from "node:url";
+import { PRE_EXECUTION_FINDING_CLASSES, PASS_NAMES } from "@gtrabanco/agentic-workflow-schema";
 import { recordedTier } from "./tier.mjs";
 
 /** The published class/route vocabularies a classified finding must satisfy.
@@ -167,9 +169,188 @@ function reviewDue(argv) {
   out({ unit: slug, ...reviewDueVerdict({ ...parsed, ask: flags.ask === true }) });
 }
 
+/**
+ * `topology` (issue #823): the review's session topology as a function of the
+ * unit's recorded risk tier.
+ *
+ * The per-tier values are machine config — `catalog.json`'s `reviewTopology`
+ * declaration — and this op is their ONLY reader, so the review's session count
+ * can never be a judgement call made before a spawn. The tier itself is read by
+ * `recordedTier`, the same reader `review due` uses: two callers, one answer for
+ * one block.
+ *
+ * Degradation is named, never inferred (`#566` clause 2's doctrine, applied
+ * here):
+ * - a unit with no `## Risk tier` section, or a block that does not parse, keeps
+ *   TODAY'S topology (`isolated`) and reports the assessment state — a legacy
+ *   unit never silently gains, or loses, a fusion;
+ * - a catalog with no `reviewTopology` declaration keeps today's topology too;
+ * - a declaration that is present but malformed is a defect: it blocks with a
+ *   named receipt (exit 2) instead of degrading to a guess.
+ *
+ * The adversarial route is isolated at every tier and the receipt carries that
+ * as its own field, so no reader infers it from the tier.
+ */
+
+/** The topology receipt's fixed contract id, and the closed mode set. */
+export const REVIEW_TOPOLOGY_CONTRACT_ID = "review-topology@1";
+export const REVIEW_TOPOLOGY_MODES = Object.freeze(["none", "fused-inline", "isolated"]);
+
+/** The three published risk tiers, in the classifier's own order. */
+const REVIEW_TOPOLOGY_TIERS = Object.freeze(["passive", "standard", "high"]);
+
+/** The axis passes a tier may hold out of the fused session — the published pass
+ *  vocabulary's `review-*` members, imported rather than restated (`IR1`). */
+const REVIEW_AXIS_PASSES = Object.freeze(PASS_NAMES.filter((name) => name.startsWith("review-")));
+
+/** The catalog a topology read resolves against; `REVIEW_TOPOLOGY_CATALOG`
+ *  re-points it at a copy, so a suite proves the fail-closed cases without
+ *  writing into the tracked file the parallel root gate reads. */
+function topologyCatalogPath() {
+  return process.env.REVIEW_TOPOLOGY_CATALOG
+    ? pathToFileURL(process.env.REVIEW_TOPOLOGY_CATALOG)
+    : new URL("../catalog.json", import.meta.url);
+}
+
+/** One declared tier entry, or the reason it is malformed. */
+function topologyEntryProblem(tier, entry) {
+  if (typeof entry !== "object" || entry === null || Array.isArray(entry)) return `${tier}: the tier entry must be an object`;
+  if (!REVIEW_TOPOLOGY_MODES.includes(entry.mode)) return `${tier}: mode ${JSON.stringify(entry.mode)} is not one of ${REVIEW_TOPOLOGY_MODES.join(" | ")}`;
+  if (typeof entry.fused_session !== "boolean") return `${tier}: fused_session must be a boolean`;
+  if (entry.fused_session !== (entry.mode === "fused-inline")) return `${tier}: fused_session must agree with mode ${entry.mode}`;
+  if (!Array.isArray(entry.isolated_axes)) return `${tier}: isolated_axes must be a list`;
+  for (const axis of entry.isolated_axes) {
+    if (!REVIEW_AXIS_PASSES.includes(axis)) return `${tier}: isolated_axes carries ${JSON.stringify(axis)}, which is not a published review pass`;
+  }
+  if (!entry.fused_session && entry.isolated_axes.length > 0) return `${tier}: a non-fused tier isolates every axis, so isolated_axes must be empty`;
+  return null;
+}
+
+/**
+ * The declared topology, or `null` when the catalog declares none, or a
+ * `{ problem }` receipt when it declares one that cannot be read as one.
+ *
+ * @param {unknown} declared the catalog's `reviewTopology` value
+ */
+function readTopologyDeclaration(declared) {
+  if (declared === undefined) return null;
+  if (typeof declared !== "object" || declared === null || Array.isArray(declared)) {
+    return { problem: "reviewTopology must be an object" };
+  }
+  if (declared.schemaVersion !== 1) return { problem: `reviewTopology.schemaVersion must be 1, got ${JSON.stringify(declared.schemaVersion)}` };
+  if (declared.contract !== REVIEW_TOPOLOGY_CONTRACT_ID) {
+    return { problem: `reviewTopology.contract must be ${REVIEW_TOPOLOGY_CONTRACT_ID}, got ${JSON.stringify(declared.contract)}` };
+  }
+  if (declared.adversarial !== "isolated") {
+    return { problem: `reviewTopology.adversarial must be "isolated", got ${JSON.stringify(declared.adversarial)}` };
+  }
+  const tiers = declared.tiers;
+  if (typeof tiers !== "object" || tiers === null || Array.isArray(tiers)) return { problem: "reviewTopology.tiers must be an object" };
+  const named = Object.keys(tiers).sort();
+  if (JSON.stringify(named) !== JSON.stringify([...REVIEW_TOPOLOGY_TIERS].sort())) {
+    return { problem: `reviewTopology.tiers must declare exactly ${REVIEW_TOPOLOGY_TIERS.join(", ")}, got ${named.join(", ") || "none"}` };
+  }
+  for (const tier of REVIEW_TOPOLOGY_TIERS) {
+    const problem = topologyEntryProblem(tier, tiers[tier]);
+    if (problem !== null) return { problem };
+  }
+  return { tiers };
+}
+
+/**
+ * The topology verdict without the I/O, so the op and any later projection share
+ * one arithmetic.
+ *
+ * @param {{ text: string, declared: unknown }} input
+ * @returns {{ contract: string, tier: string|null, mode: string, fused_session: boolean,
+ *             isolated_axes: string[], adversarial_mode: string, reason: string,
+ *             assessment?: {input: string, state: string} } | { problem: string }}
+ */
+export function reviewTopologyVerdict({ text, declared }) {
+  const guard = readTopologyDeclaration(declared);
+  if (guard !== null && guard.problem !== undefined) return { problem: guard.problem };
+
+  // The tier: the unit's own recorded verdict, read by the one reader.
+  const { lines, sections } = splitSections(text);
+  const tierSection = sections.find((entry) => entry.level === 2 && entry.heading === "Risk tier");
+  let tier = null;
+  let assessment = null;
+  if (tierSection === undefined) assessment = { input: "risk-tier", state: "missing" };
+  else {
+    tier = recordedTier(lines.slice(tierSection.bodyStart, tierSection.end).join("\n"));
+    if (tier === null) assessment = { input: "risk-tier", state: "failed" };
+  }
+
+  // No declaration, or no tier to read: today's topology, and the receipt says
+  // which input was absent instead of implying a choice nobody made.
+  if (guard === null || assessment !== null) {
+    const reason = guard === null
+      ? "the catalog declares no reviewTopology, so today's isolated passes stand"
+      : assessment.state === "missing"
+        ? "the unit records no risk tier, so today's isolated passes stand"
+        : "the unit's risk tier block does not parse, so today's isolated passes stand";
+    return {
+      contract: REVIEW_TOPOLOGY_CONTRACT_ID,
+      tier,
+      mode: "isolated",
+      fused_session: false,
+      isolated_axes: [],
+      adversarial_mode: "isolated",
+      reason,
+      ...(assessment === null ? {} : { assessment }),
+    };
+  }
+
+  const entry = guard.tiers[tier];
+  const fused = entry.mode === "fused-inline";
+  return {
+    contract: REVIEW_TOPOLOGY_CONTRACT_ID,
+    tier,
+    mode: entry.mode,
+    fused_session: entry.fused_session,
+    isolated_axes: [...entry.isolated_axes],
+    adversarial_mode: "isolated",
+    reason: fused
+      ? `the recorded ${tier} tier runs its applicable finder axes as one session, with ${entry.isolated_axes.join(", ") || "nothing"} outside it`
+      : entry.mode === "none"
+        ? `the recorded ${tier} tier owes no review session at all`
+        : `the recorded ${tier} tier keeps one context-clean session per applicable pass`,
+  };
+}
+
+/**
+ * `topology <unit>`: print the topology receipt for one unit.
+ *
+ * Reads two files and writes none. A malformed declaration blocks (exit 2) with
+ * a named receipt; a missing unit, an unknown slug or an unknown flag is the
+ * usage class (exit 1).
+ */
+function reviewTopology(argv) {
+  const flags = parseFlags(argv, ["slug"], []);
+  onlyFlags(flags, []);
+  if (flags._.length > 1) fail("usage", { usage: "agentic-workflow ceremony review topology <unit>", received: flags._.length });
+  const slug = flags._[0] ?? flags.slug;
+  if (typeof slug !== "string" || slug === "") fail("missing-unit", { usage: "agentic-workflow ceremony review topology <unit>" });
+  if (flags.slug !== undefined && flags.slug !== slug) fail("conflicting-unit", { positional: slug, slug: flags.slug });
+  const unit = resolveUnit(slug);
+  let catalog;
+  try {
+    catalog = JSON.parse(fs.readFileSync(topologyCatalogPath(), "utf8"));
+  } catch {
+    block({ error: "review-topology-catalog-unreadable", source: "catalog.json" });
+  }
+  const verdict = reviewTopologyVerdict({ text: unitDoc(unit).text, declared: catalog.reviewTopology });
+  if (verdict.problem !== undefined) block({ error: "review-topology-catalog-malformed", problem: verdict.problem });
+  out({ unit: slug, ...verdict });
+}
+
 export function review(op, argv) {
   if (op === "due") {
     reviewDue(argv);
+    return;
+  }
+  if (op === "topology") {
+    reviewTopology(argv);
     return;
   }
   switch (op) {
@@ -353,7 +534,7 @@ export function review(op, argv) {
       fail("unknown-op", {
         object: "review",
         op,
-        ops: ["create", "read", "due", "append-axis", "synthesize", "classify", "transform-debt", "set-verdict", "append-manual-checks", "append-proposals", "read-summary", "delete"],
+        ops: ["create", "read", "due", "topology", "append-axis", "synthesize", "classify", "transform-debt", "set-verdict", "append-manual-checks", "append-proposals", "read-summary", "delete"],
       });
   }
 }

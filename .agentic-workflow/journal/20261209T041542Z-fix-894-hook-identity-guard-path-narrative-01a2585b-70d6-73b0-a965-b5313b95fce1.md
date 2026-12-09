@@ -1,0 +1,6 @@
+## 2026-12-09T04:15:42Z — fix/894-hook-identity-guard-path — narrative
+- **Commits:** 21 (`036c7743…acf56cd8`)
+- **Files:** 17 files
+- **Summary:** Applied the owner's external-verify correction batch for issue 894 (pre-commit identity gate), triaged the findings from a separate batch session (#882, #885, skill-lint #895, gate --bail plumbing), repaired one gate plumbing defect inside this unit, and settled the unit's roadmap row.
+- **Decisions:** O8 deferred to issue #882 (option B — wait for the corpus-delta bound unit); the gate's --bail plumbing fixed inside this unit (one-shot, owner authorized via D8) where baked --bail hid every red behind the first under --no-bail; O5's frozen validator re-pinned to the behaviour it protected (sibling writer untouched) with the decision recorded; unit 880's known issue got the dated repair note from the earlier external-verify batch; roadmap row settled to done with PR 898 via roadmap fixrow.
+- **Next:** When the owner merges PR #898, the unit closes on the merge and O8 is the last open row — wait for issue #882 to land and the gate exits 0 to flip O8 verified. The next batch: triage and fix #882 (corpus-delta bound), then #885 (embed env leak). PR #900 for #895 (skill-lint) is still under owner verification.

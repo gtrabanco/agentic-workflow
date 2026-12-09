@@ -254,6 +254,38 @@ test("two branches carrying fragments merge with zero conflicts and zero lost or
   assert.deepEqual(fs.readdirSync(path.join(repo, JOURNAL_DIR)), [], "consumed fragments are deleted");
 });
 
+// ── The shared-slug correction (the errata path's missing door) ──────────
+//
+// `local` is not a conversation, so the aggregator kept every shared fragment
+// unconditionally: each one appended to `docs/LOGS.md` as a current entry, and
+// #676's chain never reached them. A conversation's correction may now name one.
+
+test("aggregate: a conversation's correction supersedes a shared-slug fragment", () => {
+  const repo = newRepo("supersede-local");
+  fs.mkdirSync(path.join(repo, JOURNAL_DIR), { recursive: true });
+  const stale = "20261105T100000Z-feat-405-x-narrative-local.md";
+  const correction = "20261105T103000Z-feat-405-x-narrative-s1.md";
+  fs.writeFileSync(
+    path.join(repo, JOURNAL_DIR, stale),
+    "## 2026-11-05T10:00:00Z — feat/405-x — narrative\n- **Summary:** the stale shared entry\n- **Next:** x\n",
+  );
+  fs.writeFileSync(
+    path.join(repo, JOURNAL_DIR, correction),
+    `## 2026-11-05T10:30:00Z — feat/405-x — narrative\n- **Summary:** the corrected shared entry\n- **Supersedes:** ${stale}\n- **Next:** x\n`,
+  );
+
+  const lint = checkJournal({ root: repo });
+  assert.equal(lint.ok, true, JSON.stringify(lint.refusals));
+
+  const receipt = aggregateJournal({ root: repo });
+  assert.equal(receipt.ok, true, receipt.reason);
+  assert.equal(receipt.appended.length, 1, "the correction is the entry — the shared fragment is not a second one");
+  const log = fs.readFileSync(path.join(repo, "docs/LOGS.md"), "utf8");
+  assert.ok(!log.includes("the stale shared entry"), "a superseded shared entry never lands as current text");
+  assert.ok(log.includes("the corrected shared entry"));
+  assert.deepEqual(fs.readdirSync(path.join(repo, JOURNAL_DIR)), [], "both fragments are consumed");
+});
+
 // ── Determinism, idempotency, ordering (AC3) ─────────────────────────────
 
 test("the same fragment set always yields byte-identical docs/LOGS.md (declared tie-break)", () => {

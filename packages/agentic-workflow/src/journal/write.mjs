@@ -222,16 +222,32 @@ export function writeJournal(options) {
         "--supersedes applies to a narrative entry — a mechanical fragment's bytes are log render's, so it cannot carry the correction link",
       );
     }
-    const target = slot.find((entry) => entry.name === correction);
+    // A correction names a fragment of this conversation's chain or one of the
+    // shared slug's entries: `local` is not a conversation, so it can never
+    // correct anything, but it is exactly the identity whose stale entries had
+    // no door at all (measured 2026-12-09: both refusals fired for the same
+    // fragment, so such an entry could never be marked and appended as current
+    // text forever). The chain rule is the same on both sides — a correction
+    // names the newest fragment still uncorrected.
+    // The shared slug spans every branch, so its chain is scoped per branch and
+    // kind — the composed log's own unit: without the bound, a stale entry on one
+    // branch could not be corrected while any newer shared entry existed anywhere.
+    const shared = slotFragments(root, carrier, SHARED_SESSION_SLUG, kind).filter((entry) => entry.parsed.branch === slug(branch));
+    const ownTarget = slot.find((entry) => entry.name === correction);
+    const sharedTarget = shared.find((entry) => entry.name === correction);
+    const target = ownTarget ?? sharedTarget;
     if (target === undefined) {
-      const held = slot.length === 0 ? "the carrier holds no fragment" : `the carrier holds ${slot.map((entry) => entry.name).join(", ")}`;
+      const held = [...slot, ...shared].length === 0
+        ? "the carrier holds no fragment"
+        : `the carrier holds ${[...slot, ...shared].map((entry) => entry.name).join(", ")}`;
       throw new JournalWriteError(
-        `--supersedes ${JSON.stringify(correction)}: ${held} for session ${JSON.stringify(sessionSlug)}'s ${kind} entry — a correction names a fragment of its own conversation and kind that is still in the carrier`,
+        `--supersedes ${JSON.stringify(correction)}: ${held} for session ${JSON.stringify(sessionSlug)}'s or the shared ${JSON.stringify(SHARED_SESSION_SLUG)} slug's ${kind} entry — a correction names a fragment of its own conversation, or a shared one, in the same kind and still in the carrier`,
       );
     }
-    if (slot[0].name !== target.name) {
+    const chain = ownTarget === undefined ? shared : slot;
+    if (chain[0].name !== target.name) {
       throw new JournalWriteError(
-        `--supersedes must name the entry slot's newest fragment — ${slot[0].name}; ${target.name} is already corrected, so a correction of it would be a second entry in the chain`,
+        `--supersedes must name the entry slot's newest fragment — ${chain[0].name}; ${target.name} is already corrected, so a correction of it would be a second entry in the chain`,
       );
     }
     const second = isoSecond(timestamp).replace(/[-:]/gu, "");

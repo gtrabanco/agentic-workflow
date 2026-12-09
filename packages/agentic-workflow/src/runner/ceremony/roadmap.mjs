@@ -15,7 +15,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { gitRoot } from "../root.mjs";
 import { out, fail, block, onlyFlags, parseFlags, resolveUnit, listUnits, git } from "../lib.mjs";
-import { rowUpsert, fixRowUpsert } from "../../edit/Roadmap.mjs";
+import { rowUpsert, fixRowUpsert, issueKeyInCell } from "../../edit/Roadmap.mjs";
 import { ROADMAP_DOCUMENT, ROADMAP_FEATURES_HEADING, ROADMAP_FIXES_HEADING, roadmapSection, roadmapTableRows } from "../../index-document.mjs";
 
 /** The closed status vocabulary a row's cell opens with. */
@@ -112,7 +112,11 @@ export function roadmap(op, argv) {
       const nn = /^(\d+)/u.exec(flags.slug)?.[1];
       const { features, fixes } = table();
       const rows = unit.type === "fix" ? fixes : features;
-      const row = rows.find((entry) => String(entry.nn ?? entry[1]) === nn);
+      // The key is the row's first cell — `[#895](url)` in `## Fixes`, the bare NN in
+      // `## Features` — and it goes through the fixes writer's own locator, so a
+      // read and a write can never disagree about which row an issue names.
+      const keyOf = (entry) => issueKeyInCell(String(entry.nn ?? entry[0] ?? ""));
+      const row = rows.find((entry) => keyOf(entry) === nn);
       if (row === undefined) block({ check: "row-missing", slug: flags.slug, nn });
       out({ slug: flags.slug, nn, row });
     }

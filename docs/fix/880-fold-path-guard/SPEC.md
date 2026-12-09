@@ -298,7 +298,9 @@ The derived set from `runner test-impact --base` is recorded at P6 with its
   **does-not-affect** the deliverable — the unit's commits use `--no-verify` for
   this reason, and `bun scripts/local-gate.mjs` runs the real checks. It
   **affects** any worktree-based session in this repository; recorded for the
-  owner, deliberately not repaired here.
+  owner, deliberately not repaired here. **Repaired by #894 (2026-12-09):**
+  the installed hook now resolves the store from git's common directory, so a
+  linked worktree commit runs the guard; the failure above is historical.
 - **`normative-drift`'s freeze-batch pin reads the first `freeze-batch` row of
   each table.** Its `rows.find(...)` selects whichever freeze row is written
   first, so a new freeze class placed above the replan/product rows silently
@@ -315,6 +317,12 @@ The derived set from `runner test-impact --base` is recorded at P6 with its
   only the remote gate, which runs `node scripts/local-gate.mjs`; **does-not-affect**
   the deliverable (every local run is bun-first per `AGENTS.md`, and the root
   suite is green under it). Recorded for the owner, not repaired here.
+  **Amended 2026-12-09 — superseded by fix #895 (PR #900):** the divergence is
+  repaired, so this bullet records the 2026-12-08 state only — at that head
+  `node --test scripts/skill-lint.test.mjs` and `bun test
+  scripts/skill-lint.test.mjs` both answer **27 pass / 0 fail**, and the node leg
+  of the remote root-suite passed (`docs/fix/895-skill-lint-runtime-divergence/SPEC.md`
+  ## Log G7). `## Log` G5 below stays a dated receipt, untouched.
 - **`.serena/cache` and the dogfooding vehicle are absent in this worktree**
   (`runner setup-env --check` reports both). **affects** the session's tooling
   only: every command is run through the crate entry
@@ -372,7 +380,7 @@ so the embedded table below **is** the ledger.
 | PE-009 | known (read this session) | the preflight owns `execute-phase`'s label (`--phase P<n-1>` over the closed phase's range) and the guard's contract block lives in `TURN_CONTRACT.md`, so the fold's meaning is a second caller's declaration, cited from there | `skills/execute-phase/references/PREFLIGHT.md:199-219`; `skills/orchestration-envelope/references/TURN_CONTRACT.md:184-236`; read 2026-12-08 | current | S1, O1, O11 |
 | PE-010 | known (read this session) | the budgets manifest resolves a skill's reference ceiling as `{...defaults, ...skills[skill]}`, so a per-skill `referenceEstimateMax` is the declared way to raise one reference without raising every other; `machineLines` is an exact pin | `packages/agentic-workflow/src/skill-context/index.mjs:319,364-368`; `docs/workflow/SKILL_CONTEXT_BUDGETS.json` (`defaults.referenceEstimateMax`, `documents.files.AGENTS.md`); read 2026-12-08 | current | O14, O15 |
 | PE-011 | known (read this session) | the fold skill's receipt, clamp table and `→ Next:` block are pinned verbatim by `review-loop-discipline`, and the decision table is read through the sensor's `markdownTable`, which selects the first row whose first cell contains `freeze-batch` | `scripts/review-loop-discipline.test.mjs:220-320`; `scripts/normative-drift.test.mjs:1380-1420`; read 2026-12-08 | current | O1, O12, O13 |
-| PE-012 | known (read this session) | a worktree commit fails on the repository's pre-commit hook, which execs the identity guard by a root-relative path the worktree does not carry, so commits in this session run `--no-verify` and the gate is run separately | `git commit` → `No such file or directory` on the guard path; the hooks directory is absent in this worktree (`ls` → no such directory); read 2026-12-08 | current | O16, known pre-existing issue 1 |
+| PE-012 | known (read this session) | a worktree commit fails on the repository's pre-commit hook, which execs the identity guard by a root-relative path the worktree does not carry, so commits in this session run `--no-verify` and the gate is run separately | `git commit` → `No such file or directory` on the guard path; the hooks directory is absent in this worktree (`ls` → no such directory); read 2026-12-08 | stale | O16, known pre-existing issue 1 |
 
 ### Obligations
 

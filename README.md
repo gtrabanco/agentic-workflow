@@ -229,7 +229,9 @@ fast; sanity-check against a current leaderboard before pinning):
 The skills are hardened for small executor models (modest context windows, no
 prompt caching): frozen acceptance, fixed checklists instead of judgment calls,
 Phase-lint and Spec-lint gates, compact phase receipts, bounded repair loops,
-and reviews isolated per axis returning findings tables only. On a fleet with no
+and reviews composed per the unit's recorded tier — one fused finder session for
+`standard`, one isolated session per pass for `high` (`review-topology@1`) —
+returning findings tables only. On a fleet with no
 frontier-class model at all:
 
 - **Execution** (`execute-phase`, `log-session`, doc bookkeeping) is designed
