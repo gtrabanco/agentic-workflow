@@ -102,3 +102,21 @@ Evidence for the two repairs is the unit doc's E17 (both red runs, one per new
 case, each committed before its implementation) and E18 (both green runs on both
 runtimes, the live `check --slug` answer, the piped byte count equal to the file
 capture, and the crate suite at `101` suites / exit 0).
+
+## Addendum 2 — 2026-12-09, the `--supersedes` decision (S10)
+
+The owner answered **B**: a correction may name a fragment written under the
+shared `local` slug. That finding was the one left open in the addendum above,
+and it is now repaired in this PR too (P8):
+
+| before | after |
+|---|---|
+| `--supersedes` refused a `local` fragment twice over — the explicit-`--session` rule and the conversation rule — while unflagged writes under that slug were accepted, so a stale shared entry had no door and appended to `docs/LOGS.md` as current text forever | a correction (still a conversation's act; the shared slug never corrects anything) may name a shared entry, scoped to its own branch and kind; the aggregator consumes the superseded fragment instead of appending it, and the carrier lint accepts the link instead of calling it dangling |
+
+The proof is not a synthetic fixture: this session's own stale shared entry
+(`20261209T034508Z-…-narrative-local.md`, whose "105 call sites" and "No push"
+lines were both false) was refused twice earlier today and accepted on the first
+attempt after P8 — it now carries a correction that supersedes it. Two design
+points were measured, not assumed: the shared chain is per branch (a concurrent
+unit's newer entry blocked the first attempt) and its key is the filename's slug
+(`fix/895-…` never equals `fix-895-…`). Evidence: the unit doc's E19 and D7.

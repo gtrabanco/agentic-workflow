@@ -94,6 +94,11 @@ correction appends its own id and never rewrites the line it corrects.
 **S9 — where the repair lands.**
 > (translated from the requester's own Spanish) But I want you to fix it in this PR and not in a different worktree.
 
+**S10 — the owner's answer on the journal writer's dead end, after the explanation.**
+> B
+>
+> B was stated as: the writer lets a correction name a fragment written under the shared `local` slug (the alternative, A, forbade narrative writes under that slug). The same order carries it, with S9, into this PR.
+
 ```text
 spec-requirement@1
 kind | shape | what it orders
@@ -232,6 +237,11 @@ Computed by the crate's own classifier over this unit's declared paths at cut:
 - **AC11 (S9)** — nothing else breaks: `bun run test` in
   `packages/agentic-workflow` exits 0 across its 101 suites, and the two touched
   suites keep every pre-existing assertion (O14).
+- **AC12 (S10)** — a correction can name a shared-slug fragment: the writer
+  accepts it, scopes the chain to its own branch and kind, and still refuses a
+  correction made in the shared slug's own name (O15).
+- **AC13 (S10)** — the aggregator drops a superseded shared fragment instead of
+  appending it, and `bun scripts/log-immutability.mjs` stays `PASS` (O16).
 
 ## Future
 
@@ -248,6 +258,13 @@ that stays in Known pre-existing issues rather than a follow-up unit. The
 journal writer's `--supersedes` dead-end for a fragment written under the shared
 `local` slug is **not** scope here: it needs an owner decision (forbid the write,
 or let a correction name it) that neither S8 nor S9 supplies.
+
+Amended again 2026-12-09 (S10, P8): the owner answered **B**, so the door is now
+part of this PR — a correction may name a shared-slug fragment, scoped to its
+branch and kind, and the aggregator consumes it instead of appending it as
+current text. The stale shared entry this session could not repair earlier today
+was corrected through the new door in the same run (E19), which is the proof the
+door is the one that was missing rather than a second way to write prose.
 
 ## Future cost
 
@@ -382,6 +399,9 @@ scripts/skill-lint.mjs` answers `TEST IMPACT — targeted`, 1 suite,
 - P6 — The `## Fixes` key: land the ceremony case alone and observe it red, then key the row through the fixes writer's own locator (validator: `bun test packages/agentic-workflow/test/runner.ceremony-p1p2.test.mjs` and `node --test` the same file both exit 0)
   (Implements: S8, S9)
   - Relevant files: packages/agentic-workflow/test/runner.ceremony-p1p2.test.mjs, packages/agentic-workflow/src/edit/Roadmap.mjs, packages/agentic-workflow/src/runner/ceremony/roadmap.mjs, .changeset/roadmap-check-fixes-key.md
+- P8 — The shared-slug errata door: land the three cases alone and observe the branch-scoping one red, then let a correction name a shared entry and have the aggregator consume it (validator: `bun test packages/agentic-workflow/test/journal.write.test.mjs packages/agentic-workflow/test/journal.test.mjs` exits 0)
+  (Implements: S10)
+  - Relevant files: packages/agentic-workflow/src/journal/write.mjs, packages/agentic-workflow/src/journal/aggregate.mjs, packages/agentic-workflow/test/journal.write.test.mjs, packages/agentic-workflow/test/journal.test.mjs, .changeset/journal-shared-slug-errata.md
 - P7 — The exit seam: land the pipe case alone and observe it red on both runtimes, then make the bin's stdout synchronous so no emitter can truncate (validator: `bun test packages/agentic-workflow/test/runner.exit-drain.test.mjs` and `node --test` the same file both exit 0, and the piped byte count of `ceremony roadmap read` equals the file's)
   (Implements: S8, S9)
   - Relevant files: packages/agentic-workflow/test/runner.exit-drain.test.mjs, packages/agentic-workflow/bin/agentic-workflow.mjs, .changeset/runner-stdout-drain.md
@@ -425,6 +445,8 @@ link | (Implements: S<n>, S<m>, …) | the requirements this task delivers; meta
 | O12 | S8, S9 | `ceremony roadmap check --slug` resolves a `## Fixes` row keyed by its issue link, and an absent row still blocks | P6 | P6 | execute-phase | `bun test packages/agentic-workflow/test/runner.ceremony-p1p2.test.mjs` and `node --test` the same file both exit 0 with the new case passing, and `bun packages/agentic-workflow/bin/agentic-workflow.mjs ceremony roadmap check --slug 895-skill-lint-runtime-divergence` exits 0 carrying `nn: 895` | the two runtimes' readout and the live answer in E lines (E17, E18) | verified |
 | O13 | S8, S9 | an answer larger than the 64 KiB pipe buffer reaches the reader whole on both runtimes, through the one seam every command writes with | P7 | P7 | execute-phase | `bun test packages/agentic-workflow/test/runner.exit-drain.test.mjs` and `node --test` the same file both exit 0, and `node <bin> ceremony roadmap read \| wc -c` equals the byte count the same command writes to a file | the readout and the byte-for-byte comparison in E lines (E17, E18) | verified |
 | O14 | S9, AC9–AC11 | nothing else breaks: the crate's whole suite stays green and no pre-existing case is weakened by the two repairs | P6 | P7 | execute-phase | `bun run test` in `packages/agentic-workflow` exits 0 across its 101 suites, and `git diff` of the two touched suites removes no assertion of a pre-existing case | the suite's exit and suite count in an E line (E18) | verified |
+| O15 | S10 | a correction may name a fragment written under the shared `local` slug, scoped to its own branch and kind, while the shared slug itself still corrects nothing | P8 | P8 | execute-phase | `bun test packages/agentic-workflow/test/journal.write.test.mjs` exits 0 with the three new cases passing, and the live carrier accepted the correction of `20261209T034508Z-…-narrative-local.md` | the suite readout and the live receipt in an E line (E19) | verified |
+| O16 | S10 | the aggregator consumes a superseded shared fragment instead of appending it as current text, and the carrier lint accepts the link | P8 | P8 | execute-phase | `bun test packages/agentic-workflow/test/journal.test.mjs` exits 0 with the aggregation case passing, and `bun scripts/log-immutability.mjs` prints `PASS` | the suite readout and the gate's verdict in an E line (E19) | verified |
 
 ## Triaged steps
 
@@ -542,6 +564,9 @@ No OPEN row: this unit runs the owner's local inline apply workflow (no
 - **E18** — 2026-12-09, P6/P7 green and the crate suite · `bun test packages/agentic-workflow/test/runner.ceremony-p1p2.test.mjs` · exit 0 · `15 pass / 0 fail` · `node --test` · `15 / 0` · `bun test packages/agentic-workflow/test/runner.exit-drain.test.mjs` · `2 / 0` · `node --test` · `2 / 0` · live `ceremony roadmap check --slug 895-skill-lint-runtime-divergence` · exit 0 · `{"slug":"895-skill-lint-runtime-divergence","nn":"895","row":[…]}` (it answered `row-missing` before this phase) and a feature slug still resolves · `ceremony roadmap read | wc -c` · `219982` on `node` 3/3 and on `bun` 3/3, equal to the same command's file capture (before the seam: `65536` under `node` and repeated `65536` under `bun`) · `bun run test` in `packages/agentic-workflow` · exit 0 · `101` suites, no FAIL line.
 - **D6** — 2026-12-09, P7's design decision: the repair is one seam in the bin, not twenty-five per-module edits — `process.stdout.write` answers synchronously (a bounded `fs.writeSync(1, …)` loop) so `process.exit()` can never discard a queued chunk. The first attempt drained *asynchronously* inside `lib.mjs`'s three emitters and was discarded: `out()` is terminal only because `process.exit()` stops the enclosing `switch`, so the async exit let `case "read"` fall through into `case "row-upsert"` and crash with `ERR_INVALID_ARG_TYPE` on `resolveUnit(undefined)`. Measured before choosing: `fs.writeSync` delivered `240011` bytes through a pipe on both runtimes with zero `EAGAIN` spins, so the retry branch is a guard, not the path.
 
+- **E19** — 2026-12-09, P8 red-first and green · `bun test packages/agentic-workflow/test/journal.write.test.mjs` before the door · `34 pass / 2 fail` · `bun test packages/agentic-workflow/test/journal.test.mjs` · `43 / 1` · after the two refinements the branch-scoping case alone was red (`36 pass / 1 fail`, reverting the `slug(branch)` bound) · both suites green after · `81 pass / 0 fail` under `bun test`, `80 / 0` under `node --test` · the live carrier · `journal write --session 01a2589b… --supersedes 20261209T034508Z-fix-895-skill-lint-node-bun-divergence-narrative-local.md` · exit 0 · `20261209T050913Z-fix-895-skill-lint-node-bun-divergence-narrative-01a2589b….md` (the same call was refused twice before this phase) · `bun scripts/log-immutability.mjs` · `PASS`, 0 violations · base `755965b33`, range 2 commits.
+- **D7** — 2026-12-09, P8's two design points, both measured rather than assumed. (1) The shared chain is scoped **per branch and kind**, not globally: the first implementation grouped every `local` fragment into one chain, and the live correction was then refused because a concurrent unit's newer shared entry (`fix-894-…`) sat in front of it — the composed log is per branch, so the chain is too. (2) The branch key is the **slug**, not the branch text: `fix/895-…` never equals the `fix-895-…` the filename carries, so the filter compared two different alphabets and the target read as absent. Both are pinned by the new branch-scoping case.
+
 ## Next
 
 The owner is the external verifier: the diff is the open PR against `main`
@@ -578,6 +603,12 @@ and recorded the correction as a new entry instead). The decision is whether to
 forbid narrative writes under `local`, or to let a correction name one; the
 explanation and its blast radius (10 of 56 fragments on this tree) go to the
 owner with this hand-off, not into a silent default.
+
+Amended 2026-12-09 (S10): the owner answered **B**, and P8 landed in this PR — a
+correction may now name a shared-slug fragment of its own branch, the aggregator
+drops it instead of appending it as current text, and the stale entry from
+earlier today was corrected through that door (E19). Nothing is left waiting on
+a decision: the remaining work is the owner's recheck and the merge.
 
 ## References
 
