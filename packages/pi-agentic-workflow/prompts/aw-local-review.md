@@ -6,7 +6,7 @@ Verify the change on this repository. **This command is strictly read-only — i
 
 ## 0. Bind the state, resolve the target
 
-Do not start from free text. Bind, in order: the unit dir the change belongs to (the branch's unit doc and its ledgers), the base ref (default `origin/main`), and the **latest `EXTERNAL VERIFY` block or review verdict already recorded** for that unit.
+Do not start from free text. First argument, when given, is the target — a unit dir or PR: `${1:-not given; state binds}`. Bind, in order: the unit dir the change belongs to (the branch's unit doc and its ledgers), the base ref (default `origin/main`), and the **latest `EXTERNAL VERIFY` block or review verdict already recorded** for that unit.
 
 - Corrections have landed since the last receipt → **delta verdict**: re-verify those blockers and the delta diff only, then the spot check. No corrections since → full verdict, once.
 - Free-text intent (${2:-the work on this branch}) is an owner **override** of the target — it selects *what* is verified, never waives any check below.
