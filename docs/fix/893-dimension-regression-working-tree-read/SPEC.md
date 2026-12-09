@@ -228,6 +228,27 @@ none
 2. **`scripts/local-gate.mjs` runs its range-bound steps only on a push.**
    **does-not-affect:** this unit's verification names the suite directly
    (O1–O5) and the gate for the rest (O9).
+3. **`pi-node-compat` fails under an ambient embedding environment** — roadmap
+   item [#885](https://github.com/gtrabanco/agentic-workflow/issues/885), open.
+   With `NAN_API_KEY` and `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` exported, the
+   package's node leg fails (`embed-profile-default-on` and its siblings answer
+   as if a provider were configured); with those five variables unset the step's
+   own command passes (`bun run test:node` → `fail 0`, E7). **does-not-affect:**
+   this unit touches no file under `packages/pi-agentic-workflow/` or `skills/`.
+4. **`packages/agentic-workflow/test/doc.structure.test.mjs` crosses its declared
+   360 s suite wall under this box's ambient load.** Standalone on 2026-12-09 at
+   load ~14 it measured 411 s with 19/19 passing (E8), and its own allowlist row
+   records the same inflation at an earlier bound (240.2 s at its 240 s wall,
+   19/19 inside, 120.2 s standalone at load 9). **does-not-affect:** this unit
+   adds one tracked document to the ~1602 the suite's parity case scans (its own
+   per-document cost is ~0.2 s) and touches no code the suite reads; the same
+   step was `exit 0 in 376 s` at this head forty minutes earlier (G2).
+5. **`pi-compat-guard` fails on a full `/tmp`** — its `npm install` packs into
+   `os.tmpdir()`, and the shared `/tmp` was at 99 % (231 dead
+   `corpus-delta-archive-*` trees from other sessions' sweeps). With a temp root
+   that has space the step is green (E7). **does-not-affect:** nothing this unit
+   ships is on that path; the sweep `bun scripts/tmp-gc.mjs --max-age 120`
+   reclaimed it (1227 entries).
 
 ## Tasks
 
@@ -416,6 +437,13 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **P4** — 2026-12-09, the crate README row, the changeset, the emitter's roadmap row and projection, and the header prose · `26e9257e3`.
 - **E5** — 2026-12-09, the differential over ten committed-tree fixtures (base module copied from `c8dac7aa5` into `mktemp -d`, removed after; one run per fixture against the fixture's base revision, stdout+stderr+exit compared) · 7 `SAME` — committed drop + evidence (exit 1), committed drop + `D` line (0), dimension added + evidence (0), no review surface (0), head commits no carrier (1), `#886` uncommitted evidence line (1), `#886` untracked unit dir receipt (1) · 3 `DIFF`, all named: committed drop with the row restored in the working tree (base 0 → head 1, `head | 2 → 1 dimensions`, finding appears), no published drop with the row removed in the working tree (base 1 → head 0, `head | 1 → 2 dimensions`, finding gone), working tree deleting the committed carrier (base 1 with `carrier | … absent` + `carrier-missing` → head 0 with `carrier | … present`, D1) — justifies: nothing the issue did not name moved, and the three that moved are the two directions plus the presence read it owes (O6).
 - **E6** — 2026-12-09, the release intent and the projection · `bun scripts/lint-changeset.mjs .changeset/893-dimension-regression-committed-head-read.md` · exit 0 · `ok 893-dimension-regression-committed-head-read.md`; `bun scripts/version-parity-gate.mjs --content --base main` · exit 0 · `VERDICT: PASS` (`@gtrabanco/agentic-workflow` declared `patch`, the other three `no-triggered-change`); `bun packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate --check` · exit 0 · `3 checked · 0 missing · 0 stale · 0 orphaned`, roadmap `unchanged` — justifies: the emitter, never a hand edit, owns the roadmap row and the projection (O8).
+- **E7** — 2026-12-09, the two pi steps isolated · `TMPDIR=<a temp root with space> bun scripts/local-gate.mjs --only pi-compat-guard` · exit 0 · `tsc --noEmit clean` on both the peer-floor and `latest` legs; `env -u NAN_API_KEY -u AGENTIC_WORKFLOW_DOC_EMBEDDINGS_{API_KEY,BASE_URL,MODEL,MAX_REQUEST_CHARS} bun run test:node` in `packages/pi-agentic-workflow` · exit 0 · `fail 0` (1279 pass), and the same file fails 5/27 with those variables exported — justifies: both pi reds are the environment's and #885's, not this change's (O9).
+- **E8** — 2026-12-09, the one wall that stayed red · `bun test --test-timeout 30 test/doc.structure.test.mjs` in `packages/agentic-workflow` at load ~14 · 19 pass · 0 fail in 411s of wall against the suite's declared 360s bound; the parity case that scans every tracked document costs ~0.2s per document and this unit adds one of the 1602 — justifies: the remaining gate red is this box's ambient load, documented in the suite's own allowlist row, not the change (O9).
+- **G1** — 2026-12-09, gate run 1 at `900b31114` (before the machine's triage block and the roadmap topic were aligned) · `bun scripts/local-gate.mjs` · exit 1 · three red steps: `worktree-guard` (another session's merged-and-dirty `fix-882-…` worktree, later `0 finding(s) · verdict PASS`), `unit-lineage` (the hand-written triage block did not re-derive), `root-suite` → `scripts/roadmap-settle.test.mjs` (the roadmap topic disagreed with the unit folder, D2). The two that were this unit's are repaired by `ec4b7a30c`.
+- **G2** — 2026-12-09, gate run 2 at `ec4b7a30c` · `bun scripts/local-gate.mjs --no-bail` · exit 1 · 21 of 23 steps green, `root-suite`, `unit-lineage`, `crate-suite-bun` (`exit 0 in 376s`), `crate-suite-node`, `schema-node-compat` among them; the two reds are environmental: `pi-compat-guard` (`npm warn tar TAR_ENTRY_ERROR ENOSPC`, known issue 5) and `pi-node-compat` (`#885`'s ambient env, known issue 3).
+- **G3** — 2026-12-09, gate run 3 at the same head, `--no-bail`, with `TMPDIR` pointed at a temp root on this box's large filesystem · `bun scripts/local-gate.mjs --no-bail` · exit 1 · `root-suite` red on `scripts/needs-input.test.mjs`'s `#644 a substrate claim with no discoverable workspace fails closed`, because a temp root inside `/home` *is* a discoverable workspace — the same suite is `47 pass · 0 fail` with the default `TMPDIR` (re-run in the foreground). Recorded because a red caused by the harness is still a red.
+- **G4** — 2026-12-09, gate run 4 at the same head, `/tmp` reclaimed and the five ambient embedding variables unset (the CI condition) · `bun scripts/local-gate.mjs` · exit 1 · 18 steps green through `crate-suite-bun`, which is the one red: `packages/agentic-workflow/test/doc.structure.test.mjs` SUITE TIMEOUT at its declared 360s wall with 19/19 passing inside (E8, known issue 4). No step is red for this change; O9 stays open because no single run of the whole gate is green on this box at these bounds.
+- **P5** — 2026-12-09, the differential re-run at the final head and the four gate runs recorded above; the ledger closed with O1–O8 `verified` and O9 named open · `ec4b7a30c`.
 
 ## Next
 
