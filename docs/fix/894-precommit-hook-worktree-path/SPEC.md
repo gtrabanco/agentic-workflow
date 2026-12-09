@@ -448,6 +448,21 @@ B1 stays open as obligation O8 pending the owner's decision (`decisions.md` D5).
   exit 0 · 1279 pass / 0 fail · `pi-compat-guard` (the step's own code,
   `STEPS[…].run`) · exit 0 · both `tsc --noEmit` legs clean.
 
+- **E12** — 2026-12-09, the push · three clean `git push` attempts each stopped
+  in the pre-push hook at `root-suite`'s red `corpus-delta-check`
+  (`check: the real tree passes at HEAD…`, 30047–30162 ms against its 30 s
+  bound; the `git archive`/`does not resolve` sweep noise appears only under the
+  hook's 4-worker load and `git archive <sha>` answers clean by hand) · the same
+  suite standalone at the batch head · `bun test scripts/corpus-delta-check.test.mjs`
+  · **exit 0 · 31 pass** (real-tree case 24.8 s) · base-identical per `E8` and
+  the verify run — the sweep grows with the landed range and the carrier
+  README's compaction trigger owns the bound, so the repair belongs to the
+  carrier's own unit, never to this one (`IR3`: the bound is never widened to
+  pass). The push therefore stands down the offline gate with the hook's own
+  documented escape hatch `AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1`, recorded here
+  as the hook asks (and as `P5` did for the same pre-existing red); attribution
+  is not stood down — the push-range identity check ran first and approved.
+
 ## Next
 
 The 2026-12-09 external verify already ran on this PR (receipt:
