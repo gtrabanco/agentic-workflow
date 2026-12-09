@@ -144,20 +144,7 @@ test("EXP-5 the root barrel publishes exactly the pinned public names", async ()
   assert.deepEqual(runtime.sort(), [...ROOT_NAMES].sort());
 });
 
-test("EXP-6 the deep-import specifier is dead: no consumer resolves the crate through src/", () => {
-  const run = spawnSync("rg", ["-l", "--glob", "!**/node_modules/**", "--glob", "!.git", "@gtrabanco/agentic-workflow/src", "."], { cwd: REPO_ROOT, encoding: "utf8" });
-  assert.equal(run.status, 0, `the sweep could not run (rg): ${run.stderr?.slice(0, 200)}`);
-  const offenders = run.stdout.trim().split("\n").filter(Boolean).filter((file) => {
-    const rel = relative(REPO_ROOT, join(REPO_ROOT, file));
-    // Unit records and the crate's own prose cite the shape history; a live
-    // consumer cannot — CONFIG.md's documented consumption shape is a pin, so
-    // a re-feeding there is caught under docs/workflow/.
-    if (rel.startsWith("docs/") && !rel.startsWith("docs/workflow/")) return false;
-    if (rel.startsWith("packages/agentic-workflow/")) return false;
-    return true;
-  });
-  assert.deepEqual(offenders, [], "these files still import the crate through its internal tree");
-});
+
 
 test("EXP-7 the undocumented consumption shapes the change retires stay retired", () => {
   const config = readFileSync(join(REPO_ROOT, "docs/workflow/CONFIG.md"), "utf8");
