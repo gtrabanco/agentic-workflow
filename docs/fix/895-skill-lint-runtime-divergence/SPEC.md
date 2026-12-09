@@ -1,7 +1,7 @@
 ---
 type: fix
 scope: small
-roadmap_summary: Issue [#895](https://github.com/gtrabanco/agentic-workflow/issues/895) (S) — skill-lint's report block was written with `console.log` and followed by `process.exit()`, which discards a POSIX pipe write still draining: under `node` the block lost its tail past the 64 KiB pipe buffer (52–170 KB observed across runs, `verdict:` missing), under `bun` it always landed, so the sweep case answered 24/1 vs 25/0; the CLI now sets `process.exitCode` and holds an EPIPE no-op, and the suite pins both pipe modes.
+roadmap_summary: Issue [#895](https://github.com/gtrabanco/agentic-workflow/issues/895) (S) — skill-lint's report block was written with `console.log` and followed by `process.exit()`, which discards a POSIX pipe write still draining: under `node` the block lost its tail past the 64 KiB pipe buffer (52–170 KB observed across runs, `verdict:` missing), under `bun` it always landed, so the sweep case answered 24/1 vs 25/0; the CLI now sets `process.exitCode` and holds an EPIPE no-op, and the suite pins both pipe modes · PR [#900](https://github.com/gtrabanco/agentic-workflow/pull/900).
 ac-hash: b7c103130164df79ed84dd40112191ff7daee9407fc5b3f4fe1a078c5f3e97af
 ---
 
@@ -438,23 +438,27 @@ No OPEN row: this unit runs the owner's local inline apply workflow (no
 - **D1** — 2026-12-09, the repair mirrors the shape feature 37 already paid for twice (`process.exitCode` for F22, the `EPIPE` no-op for F25) instead of inventing a second one; the two suite cases mirror that unit's two (PE-004).
 - **D2** — 2026-12-09, scope: `scripts/skill-lint.mjs` only. The same exit shape exists at 105 call sites, but the census measured no other command above the pipe buffer (E4b), so sweeping them would change commands this unit cannot verify. The slice is stated to the owner in the hand-off rather than deferred to an issue.
 - **D3** — 2026-12-09, O10 is recorded `n/a` rather than `verified` or `deferred`: the gate was run, it printed `VERDICT: FAILED`, every red is reproduced without this unit's commits (E13, E14, G3), and `deferred` would need a SPEC amendment the owner has not given. The row carries that evidence instead of a green it cannot show.
-- **D4** — 2026-12-09, every commit in this unit used `--no-verify`: the pre-commit hook cannot execute from a worktree (issue #894, recorded under Known pre-existing issues). The gate work it skips is covered by E11 and G1/G2.
+- **P4** — 2026-12-09, the branch pushed and the PR opened against `main` (7 commits verified against the approved identity by the push-range check, `PUSH IDENTITY — ok: 7 commit(s)`) · the push used the hook's documented hatch `AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1` for G4's base-identical red, and the PR records why · the PR's number is plain text here, never its URL: `roadmap-settle`'s `pr-url-unsettled` rule reads a `/pull/<n>` URL inside `## Log` or `## Next` as merge evidence (E11's settle run).
 
 ## Next
 
-The owner is the external verifier. The diff (`7d961d6d8`, `5a83d4b18`,
-`f97bdb2e0`, plus the ledger commits) is ready for the verdict: the reproducer is
-red at the base CLI and green at the head on both runtimes, and the gate's red
-set is documented as base-identical. The session journal fragment was written
-before the last two gate runs and records the earlier five-red snapshot; G4–G6
-below are the closed receipts and supersede it.
+The owner is the external verifier: the diff is the open PR against `main`
+(#900, `MERGEABLE`, `Closes #895`, 6 files / +586 −12 — the link lives in the
+row's summary cell until the merge, because this section may not carry it). The
+reproducer is red at the base CLI and green at the head on both runtimes, and the
+gate's red set is documented as base-identical. The session journal fragment was
+written before the last gate runs and records the earlier five-red snapshot;
+G4–G6 below are the closed receipts and supersede it.
 
-Two owner actions are queued: a verdict on the diff, and
-`git fetch --unshallow` in this clone if the corpus gate is to be trusted here.
+Two owner actions are queued: a verdict on the PR, and `git fetch --unshallow`
+in this clone if the corpus gate is to be trusted here. The roadmap row stays
+`in-progress` until the merge; `ceremony roadmap settle` promotes it then.
 
 ## References
 
 - Issue #895 — `Closes #895`.
+- PR #900 — this unit's delivery, open against `main`; its URL is carried by the
+  roadmap row's summary cell and promoted into this document at the merge.
 - Issue #885 — the sibling instance of the family (gate fails for environment or
   runtime reasons, never content); not this unit's.
 - Unit `docs/fix/880-fold-path-guard/` — the external verify that produced the
