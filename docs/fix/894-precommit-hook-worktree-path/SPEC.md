@@ -432,6 +432,22 @@ B1 stays open as obligation O8 pending the owner's decision (`decisions.md` D5).
   and `docs-generate` all PASS. O8's validator therefore still exits 1: the row
   stays `planned` for the owner (D5/D6).
 
+- **E11** — 2026-12-09, the five steps `root-suite`'s red skips, run directly ·
+  `bun run test` (packages/agentic-workflow) · exit 0 · 100 pass / 0 fail ·
+  `bun run test:node` (same package) · exit 0 · 100 pass / 0 fail ·
+  `bun run test:node` (packages/agentic-workflow-schema) · exit 0 ·
+  `bun run test:node` (packages/pi-agentic-workflow) · exit 1 under this box's
+  ambient env (6 `embed-profile`/#719 failures) — pre-existing and documented
+  (`docs/LOGS.md`: "red on main (6 fail, 719 provider tests), byte-identical on
+  this branch", and the ambient `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*`
+  contradiction), with `git diff --stat 3370b7650..HEAD -- packages/` empty —
+  then the documented CI shape `env -u AGENTIC_WORKFLOW_DOC_EMBEDDINGS_BASE_URL
+  -u AGENTIC_WORKFLOW_DOC_EMBEDDINGS_MAX_REQUEST_CHARS -u
+  AGENTIC_WORKFLOW_DOC_EMBEDDINGS_API_KEY -u
+  AGENTIC_WORKFLOW_DOC_EMBEDDINGS_MODEL -u NAN_API_KEY bun run test:node` ·
+  exit 0 · 1279 pass / 0 fail · `pi-compat-guard` (the step's own code,
+  `STEPS[…].run`) · exit 0 · both `tsc --noEmit` legs clean.
+
 ## Next
 
 The 2026-12-09 external verify already ran on this PR (receipt:
