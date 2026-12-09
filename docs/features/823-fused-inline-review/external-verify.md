@@ -67,3 +67,50 @@ Verdict: NEEDS-DECISION (4 blockers — all documentation-text; no machine defec
 ```
 
 Next receipt on this unit is a delta verdict: re-verify these four blockers and the delta diff only.
+
+---
+
+```
+EXTERNAL VERIFY (delta) — 2026-12-09 — base: ead7f1a1d (the last receipt's head) · head: 0ae9f8456
+Blockers: 0 — the four previous blockers re-verified at this head, each now closed:
+  B1 REVIEW_PROCESS.md:152-155 — "**isolated** — the classifier is not an axis finder: the *Session
+     topology* rule composes the finder stage only and never moves it" — qualifier restored, grammar
+     repaired (was: an ungrammatical clause with the isolation qualifier dropped).
+  B2 README.md:232-234 — "reviews composed per the unit's recorded tier — one fused finder session for
+     `standard`, one isolated session per pass for `high` (`review-topology@1`)". The unconditional
+     per-axis claim is gone.
+  B3 docs/workflow/REVIEW_AND_CLASSIFY.md:36-40 — same tier-deferred phrasing; "each pass **isolated by
+     default**" no longer appears anywhere in the tree's living surfaces (broader sweep: 0 hits).
+  B4 SPEC.md — AC-S6's validator cell cites the `'skills/review-*'` glob (which also matches files
+     inside `references/`, unlike the frozen cell's pathspec) and AC-S11's cell names the closed
+     delivered set; `ac-hash` re-derives: `scaffold-contract authoring` → ACCEPTANCE MATCH,
+     `verify` → ok:true, violations [].
+Advisories: 1 new (F5-adjacent), 3 carried
+  A1 CLOSED — SKILL.md:290 now names the receipt as the composition owner.
+  A2 CLOSED — PORTABILITY.md's Default-pass topology bullet covers the held-out axes and the step-6/8/9
+     stages the topology never moves.
+  A3 CLOSED — AC-S6's glob corrected in the frozen cell.
+  A4 CLOSED — the origin/main integration landed (24599966e) and this receipt verifies the merged tree.
+  A5 new, advisory — the integration commit (24599966e) dropped one branch edit in a shared file: the
+     `normative-surface-grammar` row in docs/workflow/GATE_INVENTORY.md took main's `fold-path-checkpoint`
+     member and lost this branch's `review-topology` member. Caught by the gate it feeds
+     (`prose-gate-inventory` → FAIL `uncited-surface — review-topology is declared by
+     AGENTS.md#normative-surfaces@1 and no row claims it`, exit 1) and repaired in 521bc5761, whose same
+     commit re-pinned the merged guide's AGENTS.md ceilings to the union of both lineages
+     (822 lines / 255 machine / 18,312 est) by the #859-merge precedent. Advisory rather than blocker
+     because it was caught and repaired inside the delta before this receipt, not because it was harmless.
+Sibling sweep: clean — the post-fix sweep over living surfaces answers 0 hits for "isolated per axis",
+  "isolated by default" and the per-pass phrasing outside the tier-deferred wording; the surviving
+  mentions are frozen historical records (audits, settled unit logs, CHANGELOG).
+Completeness: S1–S13 → P1–P6 with validators re-run green here; O1–O11 all `verified`, O7's validator
+  cell now cites the runnable glob. Acceptance re-derives (ACCEPTANCE MATCH).
+Spot check: `runner ceremony review topology 823-fused-inline-review` → tier standard · mode
+  fused-inline · fused_session true · isolated_axes ["review-verify"] — matches the reported receipt.
+Delta diff reviewed: 40010384b (the correction batch), 521bc5761 (the merge-resolution completion),
+  0ae9f8456 (this batch's F5 fix) plus the two integration merges; main's landed units (861, 880, 886)
+  arrive through the merge and carry their own receipts — not re-verified here.
+Gates at this head: review-topology suites 25/0 · normative-drift 24/0 · skill-lint PASS ·
+  skill-context --routes/--documents/--skill PASS · prose-gate-inventory exit 0 · docs-generate --check
+  PASS · red-first PASS · scaffold-contract ACCEPTANCE MATCH · verify ok:true.
+Verdict: VERIFIED
+```
