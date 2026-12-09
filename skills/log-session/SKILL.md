@@ -148,7 +148,9 @@ the HEAD sha and start time at session open.
      `--supersedes <the fragment it corrects>`: it lands the correction as a
      NEW fragment whose block names the one it corrects, the lint reads the
      pair as one entry plus its correction, and the aggregator lands the
-     correction once. The `already registered` refusal names that flag when you
+     correction once. A shared-slug (`local`) entry has no conversation of its
+     own, so it can be named only while the slot holds no entry yet: once you
+     have written one, you correct that one. The `already registered` refusal names that flag when you
      forget it. Once the entry is already in `docs/LOGS.md` there is no
      fragment left to name — a new entry is the append the journal allows.
 
