@@ -654,6 +654,13 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   files that still name the retired `bun scripts/check-skill-context.mjs`. Reported
   for `product-audit`; this unit repaired only the three cells its receipt
   named (D6).
+- **E17** — 2026-12-09, `runner dimension-regression --base efd6131` · exit 0,
+  the delivery having carried a review-surface change: `dimension-regression@1`
+  — base `efd6131` (22 dimensions), head 22 dimensions, 1 changed review surface
+  (`packages/agentic-workflow/src/findings-corpus/index.mjs`, the reader's
+  file-set seam the corpus sweep now uses), carrier present. No dimension is
+  added or retired, so the run itself is the receipt this leg asks for; G5
+  records the same command from the gate.
 - **P7** — 2026-12-09, the owner-ordered batch: the sensor suite's declared
   budget (E13/E14) and the three settled cells (E15), with the class's census
   recorded (E16).
@@ -666,6 +673,15 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   skill budgets, journal carrier, log immutability, identity, advisories) and
   root-suite red **only** on `scripts/corpus-delta-check.test.mjs` (39.6 s — its
   30 s case under the 4-worker pool, E12's load-conditioned class); fail-fast
+- **P8** — 2026-12-09, the push-gate repair this batch carries: the journal
+  carrier's correction chain (repaired forge-side at `efd61313`, two superseded
+  fragments of one slot removed so the surviving correction is the slot's
+  oldest), the writer rule that produced the fault (`--supersedes` naming a
+  shared-slug fragment is refused while the conversation's own slot holds a
+  fragment) and the corpus sweep's measurement (the reader accepts its bytes,
+  the check keys a measurement by the two directory trees the reader walks and
+  reuses what it already read). E17 is the review-surface receipt; G5 is the
+  gate.
   left steps 18–22 to two follow-ups: `bun scripts/run-root-suite.mjs <every
   suite except corpus-delta-check>` · exit 0 · **154 PASS / 0 FAIL** (`PASS
   scripts/pre-execution-sensor.test.mjs (16.6s)` among them), and `bun
