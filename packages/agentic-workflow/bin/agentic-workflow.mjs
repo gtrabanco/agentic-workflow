@@ -152,7 +152,7 @@
  */
 
 import { fileURLToPath } from "node:url";
-import { readFileSync, existsSync, writeFileSync, renameSync, readdirSync } from "node:fs";
+import { readFileSync, existsSync, writeFileSync, renameSync, readdirSync, writeSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join, resolve, basename, dirname, relative, isAbsolute } from "node:path";
 
@@ -707,6 +707,46 @@ function configRefusal(message, issues, json) {
   process.stderr.write(`${helpPointer("config")}\n`);
   process.exit(2);
 }
+
+/**
+ * stdout answers synchronously, so no command loses its tail to `process.exit`.
+ *
+ * `process.exit()` discards a write a pipe is still draining, so every answer past
+ * the 64 KiB pipe buffer arrived truncated: `ceremony roadmap read` gave 65536
+ * bytes under `node` against 239084 to a file, and the same short answer under
+ * `bun` on some runs. That is the class skill-lint's report block carried (issue
+ * #895), and it sits in every command that answers through `out`, `fail`,
+ * `block` or its own `process.stdout.write` + `process.exit` pair — one seam,
+ * not twenty-five. A closed read end answers `EPIPE`: that chunk is already
+ * lost, so it ends the write instead of escaping as an uncaught throw.
+ */
+process.stdout.write = (chunk, encoding, callback) => {
+  const onWritten = typeof encoding === "function" ? encoding : callback;
+  const bytes = Buffer.isBuffer(chunk)
+    ? chunk
+    : ArrayBuffer.isView(chunk)
+      ? Buffer.from(chunk.buffer, chunk.byteOffset, chunk.byteLength)
+      : Buffer.from(String(chunk), typeof encoding === "string" ? encoding : "utf8");
+  const deadline = Date.now() + 30000;
+  let offset = 0;
+  while (offset < bytes.length) {
+    try {
+      offset += writeSync(1, bytes, offset, bytes.length - offset);
+    } catch (error) {
+      if (error && error.code === "EPIPE") break;
+      if (error && (error.code === "EAGAIN" || error.code === "EWOULDBLOCK")) {
+        // A full pipe with a non-blocking descriptor: wait for the reader, then
+        // retry. The bound keeps a reader that never drains from hanging the run.
+        if (Date.now() > deadline) throw error;
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1);
+        continue;
+      }
+      throw error;
+    }
+  }
+  if (onWritten) onWritten();
+  return true;
+};
 
 // The tier flags are consumed before any command's grammar runs (issue #424):
 // every grammar downstream is closed, so `doc` would call `--debug` an unknown
