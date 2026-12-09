@@ -47,3 +47,31 @@ passes against the extracted body in a throwaway fixture, and the unit's own
 commit in this worktree is the end-to-end receipt (the hook judges it). Had the
 live run failed, the file would have been restored from its captured bytes and
 the failure reported — a live-tree side effect is disclosed, never hidden.
+
+The body it replaced, kept verbatim here because the file is local state and a
+future reader may want the exact previous text:
+
+```sh
+#!/usr/bin/env bash
+# Git identity gate (pre-commit) — installed additively by init-workspace
+# (upgrade mode, 2026-11-25) after explicit consent. The approved identity and
+# its scope live in .pi/agentic-workflow.jsonc § gitIdentity; the annex:
+# docs/workflow/GIT_IDENTITY_HARDENING.md.
+set -u
+root="$(git rev-parse --show-toplevel)" || exit 1
+export AGENTIC_WORKFLOW_BIN="${AGENTIC_WORKFLOW_BIN:-$root/packages/agentic-workflow/bin/agentic-workflow.mjs}"
+exec bash "$root/.agentic-workflow/hooks/git-identity-check.sh"
+```
+
+## D5 — O8 stays open: the full gate cannot be green on this base
+
+O8's validator is `bun scripts/local-gate.mjs` exits 0. It exits 1 here, and the
+red is outside this unit: two of the four failing suites are red on the untouched
+base commit `3370b7650` (reproduced in a throwaway worktree, `## Log` `E8`), and
+the other two pass standalone on both trees (`E9`). Narrowing the row's validator
+after the freeze — or flipping it `n/a` — would be a self-granted exception on a
+gate the owner never waived, so the row stays `planned` and the owner decides:
+amend the validator to the differential this unit can prove, or accept the
+recorded environment reds. The no-regression invariant the row encodes is
+evidenced by `E8` (the red set is identical before and after the change) and by
+`O1`–`O7`.

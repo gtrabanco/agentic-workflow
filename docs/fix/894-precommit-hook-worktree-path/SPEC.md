@@ -252,6 +252,25 @@ fail-closed refusal), plus the preserved suites:
   `template/`), so a target project has the guard in every worktree. Does not
   affect the fix; the fallback order (main first, then the worktree root) keeps
   both layouts correct.
+- **`scripts/corpus-delta-check.test.mjs` is red on this base** — the case
+  `check: the real tree passes at HEAD and its carrier is the declared one`
+  sweeps the carrier's range (64 commits; the carrier's base `39ac3095` is 59
+  commits behind `origin/main`) and times out at its own 30 s bound. Reproduced
+  on the untouched base commit `3370b7650` in a throwaway worktree: same case,
+  same 30 s timeout, 30 pass / 1 fail (`## Log` `E8`). Affects the gate's
+  `root-suite` verdict, not this unit's code; recorded, never excused.
+- **`scripts/setup-env.test.mjs` is red on this host** — the `.engram/`
+  protection and the serena `--doctor` cases each exceed their 5 s bound on a
+  real subprocess run at the repository root. Reproduced on the untouched base
+  commit `3370b7650` (`## Log` `E8`). Affects the gate's `root-suite` verdict;
+  recorded, never excused.
+- **Two suites are load-flaky under the 4-worker pool** —
+  `scripts/pre-execution-sensor.test.mjs` (`RS13: a plan receipt whose Product
+  lineage moved…`) and `scripts/roadmap-settle.test.mjs` (`the live tree is
+  green…`) hit their 10 s per-test clock in the pooled run and pass standalone
+  on this branch (25 pass / 31.6 s; 10 pass / 6.0 s) and on the base commit
+  (`## Log` `E9`). No relation to this change: neither suite reads the hook body,
+  the annex or the store README.
 
 ## Tasks
 
@@ -358,19 +377,24 @@ no review has persisted a finding against it (owner instruction, `## Log` L1).
 - **E3** — 2026-12-09, GREEN · `bun test scripts/identity-hook-install.test.mjs` · exit 0 · 5 pass; `node --test scripts/identity-hook-install.test.mjs` · exit 0 · 5 pass (both runtimes: the suite is not runtime-bound).
 - **E4** — 2026-12-09, the preserved suites · `bun test scripts/local-gate.test.mjs` exit 0 (70 pass) · `bun test scripts/identity-hook-parity.test.mjs` exit 0 (15 pass) · `bun test packages/agentic-workflow/test/git-identity.hook.test.mjs` exit 0 (27 pass) · `git diff --stat scripts/local-gate.mjs` empty (the sibling writer is untouched).
 - **E5** — 2026-12-09, the retired forms · `rg -c 'exec bash "\$root/\.agentic-workflow/hooks' docs template skills -g '!docs/fix/894-*'` → no match (0 files) · `rg -c 'git-identity-check\.sh \|\| exit 1' docs template skills -g '!docs/fix/894-*'` → no match (0 files).
-- **E6** — 2026-12-09, the live gate in this worktree · the body was read out of its owner doc and written to `$(git rev-parse --git-path hooks)/pre-commit` (the previous bytes kept at `/tmp/pre-commit.894.bak`) · `rg -c 'rev-parse --git-common-dir'` → 1 · a probe commit with a leaked identity is refused with `agentic-workflow git identity: the resolved author is not the approved identity` (exit 1), so the worktree now commits *through* the guard.
+- **E6** — 2026-12-09, the live gate in this worktree · the body was read out of its owner doc and written to `$(git rev-parse --git-path hooks)/pre-commit` (the previous body is recorded verbatim in `decisions.md` `D4`) · `rg -c 'rev-parse --git-common-dir'` → 1 · a probe commit with a leaked identity is refused with `agentic-workflow git identity: the resolved author is not the approved identity` (exit 1), so the worktree now commits *through* the guard.
 - **E7** — 2026-12-09, the plan validators · `phase-lint docs/fix/894-precommit-hook-worktree-path/SPEC.md` → `verdict PASS` (P1–P4, 6/6 each) · `unit-doc 894-precommit-hook-worktree-path validate` → `ok: true`, no violations · `docs-generate --check` → `verdict: PASS`.
 - **P1** — 2026-12-09 00:35, the unit doc, its embedded ledgers and the triage block · `036c7743`.
 - **P2** — 2026-12-09 00:36, the Red-first suite alone (observed red at `E2`) · `2070dee3`.
 - **P3** — 2026-12-09 00:36, the canonical body in its three carriers, plus the live install · `8cb2ccc9`.
 - **P4** — 2026-12-09 00:37, the `## Fixes` row status and the projection · `9df72387`.
-- **G1** — 2026-12-09, `<the full gate's verdict>`
+- **E8** — 2026-12-09, the base differential (`/tmp` worktree at `3370b7650`, removed after) · `bun test scripts/corpus-delta-check.test.mjs` FAIL (30 pass / 1 fail, the same 30 s timeout) · `bun test scripts/setup-env.test.mjs` FAIL (the same two 5 s cases) · `bun test scripts/pre-execution-sensor.test.mjs` PASS · `bun test scripts/roadmap-settle.test.mjs` PASS.
+- **E9** — 2026-12-09, the same four suites standalone on this branch · `corpus-delta-check` FAIL (pre-existing) · `setup-env` FAIL (two 5 s cases, pre-existing) · `pre-execution-sensor` exit 0 (25 pass, 31.6 s) · `roadmap-settle` exit 0 (10 pass, 6.0 s).
+- **G1** — 2026-12-09, `bun scripts/local-gate.mjs --no-bail` · exit 1 · 22 of 23 steps green (`workspace-install`, `schema-build`, `version-parity-content`, `docs-generated-projection`, `corpus-delta-check`, `unit-lineage`, `skill-context-budgets`, `journal-carrier-check`, `log-immutability`, `push-identity`, `identity-resolved`, `secret-scan`, `temp-hygiene`, `tmp-gc`, `worktree-guard`, `rigidity-review`, `dimension-regression`, `dependency-pin-gate`, `machine-ledger-commit`, `dependency-advisories`); `root-suite` red on the four pre-existing/load-bound suites recorded under `## Known pre-existing issues` (`E8`, `E9`) — the new suite is green inside that same run — and 5 dependent steps skipped by the no-bail graph (`crate-suite-bun`, `crate-suite-node`, `schema-node-compat`, `pi-node-compat`, `pi-compat-guard`).
 
 ## Next
 
 External verify by the owner: the diff, the obligations table and the verification
-block above are the handoff. The owner's merge (or a PR carrying `Closes #894`)
-closes the issue; no further phase is open in this unit.
+block above are the handoff. **O8 is the one open row** (`decisions.md` `D5`):
+the full gate is red on four suites that are red on the untouched base or pass
+standalone — the owner decides whether the row's validator is amended to the
+differential or the recorded environment reds are accepted. Nothing else in the
+unit is open; the owner's merge (or a PR carrying `Closes #894`) closes the issue.
 
 ## References
 
