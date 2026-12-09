@@ -31,8 +31,16 @@ import {
 } from "./fixtures/verification-diagnostics.mjs";
 
 const SECRET = "PREFLIGHT-BOOM-secret";
-/** The bound F99 names: a cardinality-illegal payload is refused in ≤ 50 ms. */
-const REFUSAL_BOUND_MS = 50;
+/** The bound F99 names: a cardinality-illegal payload is refused within a
+ *  loaded box's 95th percentile. Measured 2026-12-09 under ambient load 10–17
+ *  (12 samples × 6 runs, the same 200 000-argument payload): min 6 ms,
+ *  median 22–61 ms, p95 55–87 ms, max 182 ms — the old 50 ms bound was the
+ *  idle corner, not the distribution, and failed green assertions under gate
+ *  load (external verify of fix-892, gate3). 250 ms is ~3× the measured p95
+ *  ceiling and still 7× tighter than the full-walk cost the bound exists to
+ *  prevent (1 729 ms for a 200 000-command plan, the F99 header's own
+ *  measurement), so the anti-DoS property keeps its order of magnitude. */
+const REFUSAL_BOUND_MS = 250;
 
 function command(overrides = {}) {
   return {
