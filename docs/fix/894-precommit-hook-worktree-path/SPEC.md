@@ -415,14 +415,33 @@ B1 stays open as obligation O8 pending the owner's decision (`decisions.md` D5).
   byte, and the shim edit is the one file O6's invariant calls "untouched"
   (comment block only; both of O6's validators re-ran green above).
 
+- **G2** — 2026-12-09, the batch head's gate runs · `bun scripts/local-gate.mjs`
+  (O8's literal validator) · **exit 1** · 16 steps exit 0, `root-suite` red on
+  `corpus-delta-check` (`check: the real tree passes at HEAD…`, 30010 ms — its
+  own 30 s bound; base-identical per `E8` and the verify run, and load-dependent:
+  the same suite answers PASS at 53.0 s in the full standalone run below), with
+  3 in-flight suites killed by the step's hardcoded `--bail`
+  (`scripts/local-gate.mjs:245`) and 5 dependents skipped ·
+  `bun scripts/local-gate.mjs --no-bail` · exit 1 · the same red, every other
+  dispatched step green · full `node scripts/run-root-suite.mjs` (fail-fast off)
+  · 156 suites · **154 pass / 2 fail** — `roadmap-settle` (the known 10 s
+  load-flaky, `E9`) and `skill-lint` (issue #895's node/bun sweep divergence,
+  pre-existing; this branch changed no `skills/` byte); `corpus-delta-check`,
+  `setup-env`, `pre-execution-sensor`, `identity-hook-install`,
+  `identity-hook-parity`, `local-gate`, `lane-era-lineage`, `ledger-provenance`
+  and `docs-generate` all PASS. O8's validator therefore still exits 1: the row
+  stays `planned` for the owner (D5/D6).
+
 ## Next
 
-Owner external verify on PR [#898](https://github.com/gtrabanco/agentic-workflow/pull/898):
-the diff, the obligations table and the verification block are the handoff. **O8
-is the one open row** (`decisions.md` `D5`): the full gate is red on four suites
-that are red on the untouched base or pass standalone — you decide whether the
-row's validator is amended to the differential or the recorded environment reds
-are accepted. Nothing else in the unit is open; merging the PR closes `#894`.
+The 2026-12-09 external verify already ran on this PR (receipt:
+`external-verify.md` — `NEEDS-DECISION`, 4 blockers); its correction batch landed
+under the owner's instruction (`## Log` L2, E10, `decisions.md` D6) and fixed
+B2–B4. **O8 is the one open row** (`decisions.md` `D5`): the full gate is red on
+suites that are red on the untouched base or pass standalone — you decide whether
+the row's validator is amended to the differential or the recorded environment
+reds are accepted. Nothing else in the unit is open; the next verify is a delta
+re-check of that row, and merging the PR closes `#894`.
 
 ## References
 
