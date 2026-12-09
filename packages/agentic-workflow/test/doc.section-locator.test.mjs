@@ -25,6 +25,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
+import { performance } from "node:perf_hooks";
 
 import {
   SECTION_ERROR_CODES,
@@ -310,5 +311,65 @@ describe("package contract (C9, S5, S6, S11)", () => {
     const declared = [...projection.matchAll(/^export declare (?:function|const|class) (\w+)/gm)].map((match) => match[1]);
     const runtime = ["SECTION_ERROR_CODES", "SectionLocatorError", "listSections", "locate", "remove", "replace", "splice"];
     assert.deepEqual(declared.sort(), runtime.slice().sort());
+  });
+});
+
+describe("same-source parse reuse (issue #882's class: the suite wall vs the box)", () => {
+  const DOC = [
+    "---", "title: x", "---", "",
+    "# One", "", "body one", "",
+    "## Two", "", "body two", "",
+  ].join("\n");
+
+  it("repeats listSections over one source in the same process without re-parsing it — the result stays independent (no shared mutable state)", () => {
+    const first = listSections(DOC);
+    const second = listSections(DOC);
+    // Both calls answer identically: same headings, same spans, same lines.
+    assert.deepEqual(
+      second.map((s) => [s.title, s.depth, s.lines, s.start, s.end]),
+      first.map((s) => [s.title, s.depth, s.lines, s.start, s.end]),
+    );
+    // Not the same array: a caller may mutate its own answer (sectionsWithIds
+    // writes `.id` onto the descriptors it receives), so the cache may only
+    // hold the parse, never the descriptors built from it.
+    assert.notEqual(first, second);
+    // Mutating one answer does not poison the next one.
+    first[0].title = "MUTATED";
+    const third = listSections(DOC);
+    assert.equal(third[0].title, "One");
+  });
+
+  it("different sources never share a parse", () => {
+    const a = listSections(`${DOC}\n`);
+    const b = listSections(`${DOC}\n\n`);
+    assert.notDeepEqual(
+      b.map((s) => s.lines),
+      a.map((s) => s.lines),
+      "a different source answers its own line numbers",
+    );
+  });
+
+  it("a second listSections over one source costs the extraction only, not the parse (the reuse the suite wall needs)", { timeout: 240_000 }, () => {
+    // A within-process ratio, immune to the box's absolute load: the SAME
+    // parse work is measured twice — once on a cold source, once on a source
+    // the same process has already parsed. Sharing the parse means the second
+    // pass pays extraction only; a fresh parse every call pins the ratio near 1.
+    const big = ["# h", "", "paragraph text ".repeat(400), ""].join("\n").repeat(60);
+    // JIT warm-up on a different source so the first timed pass is steady.
+    for (let i = 0; i < 3; i++) listSections(`${big}${i}`);
+    const fresh = `${big}fresh`;
+    let t0 = performance.now();
+    listSections(fresh);
+    const coldMs = performance.now() - t0;
+    t0 = performance.now();
+    listSections(fresh);
+    const warmMs = performance.now() - t0;
+    // A repeat call must cost clearly less than the cold one; extraction is
+    // linear pointer work, the parse is the payload. Bound: 25% of cold, with
+    // a floor so a sub-millisecond cold measure cannot flake the ratio.
+    assert.ok(
+      warmMs <= Math.max(coldMs * 0.25, 1),
+      `second pass over one source took ${warmMs.toFixed(1)} ms vs ${coldMs.toFixed(1)} ms cold — the parse was not reused`,
+    );
   });
 });
