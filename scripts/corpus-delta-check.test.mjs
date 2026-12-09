@@ -650,16 +650,18 @@ test("check: the real tree passes at HEAD and its carrier is the declared one", 
   // of re-deriving it through a second subprocess, so a green tree cannot die on
   // the clock (the case measured 5011-5020ms against bun's 5s default before).
   // Since the per-commit sweep (issue #818) the case also sweeps every commit of
-  // the verification range — one corpus measurement per distinct `docs` tree — so
-  // it declares the same budget scripts/test-timeout-allowlist.json carries for
-  // it, and the row's `measured` cell records the conditions. Issue #882: the
-  // measurement is now one file per clone, namespaced by the reader's own source
-  // digest and claimed by one session at a time, so the sibling worktrees of a
-  // clone no longer measure the same history beside each other. Re-measured on
-  // this 6-CPU box: 2.0-2.6s cold beside five CPU hogs, and 8.8-9.4s in the worst
-  // condition the issue records (six concurrent suite runs of this file); the
-  // declared 30s is 3x that, and the sweep's cost still falls to a compaction
-  // when the carrier README's trigger fires.
+  // the verification range — one corpus measurement per distinct `docs` tree, so
+  // the range is every landed unit — and it declares the same budget
+  // scripts/test-timeout-allowlist.json carries for it: the bound is re-measured
+  // with the row, never widened to taste, and the row's `measured` cell records
+  // the conditions (bun 1.4.6 honors the option, node 26.13.0 accepts the shape).
+  // Issue #882: the measurement is now one file per clone, namespaced by the
+  // reader's own source digest and claimed by one session at a time, so the
+  // sibling worktrees of a clone no longer measure the same history beside each
+  // other. Re-measured on this 6-CPU box: 2.0-2.6s cold beside five CPU hogs, and
+  // 8.8-9.4s in the worst condition the issue records (six concurrent suite runs
+  // of this file); the declared 30s is 3x that, and the sweep's cost still falls
+  // to a compaction when the carrier README's trigger fires.
   const result = await checkCorpusDeltas({ root: ROOT, base: carrier.base.sha });
   assert.deepEqual(result.failures, [], "the real tree verifies: every delta reproduces and the sum matches");
   assert.deepEqual(result.counts.expectations, expectationFrom(carrier.base.counts, carrier.deltas), "base + Σ deltas is the expectation the check derives");

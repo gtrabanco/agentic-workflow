@@ -156,7 +156,9 @@ atomic directory) before it measures: the first session measures and publishes,
 the rest wait for the entries instead of repeating the sweep. A claim older than
 five minutes belongs to a session that died and is taken over, and a wait longer
 than 45 seconds measures anyway — coordination is an optimization, never a
-refusal.
+refusal. The takeover itself is bounded: a claim entry the filesystem will not
+hand over — a stray file where the directory belongs — is measured around rather
+than waited on, so a claim can never stall a run.
 
 The cache is disposable — deleting it costs the next run one sweep and changes no
 verdict.

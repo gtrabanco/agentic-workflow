@@ -774,24 +774,36 @@ function measurer(root, options = {}) {
    * measures — coordination is an optimization and never becomes a gate failure.
    */
   const claimPath = cacheFile === null ? null : `${cacheFile}.claim`;
+  /** One takeover attempt, never a recursion: a stale claim is removed and the
+   *  claim retried once, and anything the filesystem will not hand over — a
+   *  stray file where the directory belongs, an entry this process cannot stat
+   *  or remove — falls through to `true`, so the caller measures. The unbounded
+   *  takeover behind a stray entry broke the contract above (external verify
+   *  A2: it hung the run under bun and overflowed the stack under node). */
   const claim = () => {
     if (claimPath === null) return true;
-    try {
-      fs.mkdirSync(path.dirname(claimPath), { recursive: true });
-      fs.mkdirSync(claimPath);
-      return true;
-    } catch (error) {
-      if (error.code !== "EEXIST") return true;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
       try {
-        if (Date.now() - fs.statSync(claimPath).mtimeMs > CLAIM_STALE_MS) {
-          fs.rmdirSync(claimPath);
-          return claim();
+        fs.mkdirSync(path.dirname(claimPath), { recursive: true });
+        fs.mkdirSync(claimPath);
+        return true;
+      } catch (error) {
+        if (error.code !== "EEXIST") return true;
+        let stale = false;
+        try {
+          stale = Date.now() - fs.statSync(claimPath).mtimeMs > CLAIM_STALE_MS;
+        } catch {
+          return true;
         }
-      } catch {
-        return claim();
+        if (!stale) return false;
+        try {
+          fs.rmdirSync(claimPath);
+        } catch {
+          return true;
+        }
       }
-      return false;
     }
+    return false;
   };
   const release = () => {
     if (claimPath === null) return;
