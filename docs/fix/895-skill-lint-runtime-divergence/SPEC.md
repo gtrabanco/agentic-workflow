@@ -86,6 +86,14 @@ correction appends its own id and never rewrites the line it corrects.
 >
 > — `docs/ROADMAP.md` `## Fixes`, row `[#895] skill-lint-runtime-divergence`, cell `pending` (written by the fold that triaged the issue, 2026-12-09).
 
+**S8 — the triage the owner ordered, and the two findings it says deserve repair now.**
+> (translated from the requester's own Spanish) Apply triage-issue to those findings and tell me which are worth fixing now, and which need an issue and have none merged or open.
+>
+> Verdict, measured against the tree: `ceremony roadmap check --slug` answers `row-missing` for **every** `## Fixes` row (the check reads a row's second cell, while a fix keys its issue in the first) and the report-past-the-pipe-buffer class is the crate's, not only `scripts/`'. Both deserve repair; neither had an open or merged issue (#843 closed covers `index-document`, a different surface). The remaining findings are covered by open issues (#882, #894, #885, #840) or are wontfix by design.
+
+**S9 — where the repair lands.**
+> (translated from the requester's own Spanish) But I want you to fix it in this PR and not in a different worktree.
+
 ```text
 spec-requirement@1
 kind | shape | what it orders
@@ -215,12 +223,31 @@ Computed by the crate's own classifier over this unit's declared paths at cut:
 - **AC8 (S7, S2)** — the exit contract holds and the new exit path is not a
   regression: `0`/`1`/`2` are unchanged, and an early-closing pipe consumer
   (`| head -1`) keeps the intended exit code with no stack trace (O4, O6).
+- **AC9 (S8)** — `ceremony roadmap check --slug` finds a `## Fixes` row: the new
+  ceremony case passes on both runtimes and the live row for this unit answers
+  exit 0 with its issue number (O12).
+- **AC10 (S8)** — a report past the pipe buffer arrives whole on both runtimes:
+  the new drain suite passes under `bun test` and `node --test`, and the piped
+  byte count equals the same command's file capture (O13).
+- **AC11 (S9)** — nothing else breaks: `bun run test` in
+  `packages/agentic-workflow` exits 0 across its 101 suites, and the two touched
+  suites keep every pre-existing assertion (O14).
 
 ## Future
 
 none — nothing was deferred. The exit class is not deferred to a
 follow-up issue: it is measured, recorded under Known pre-existing issues with a
 `does-not-affect` verdict for this unit, and stated to the owner in the hand-off.
+
+Amended 2026-12-09 (P7, S8): the class is now repaired where it lives. The
+crate's half is one seam — the bin writes stdout synchronously before any exit —
+so `out`, `fail`, `block` and the twenty-five modules that write their own
+report all deliver a whole answer. What remains uncovered is `scripts/`, whose
+CLIs never pass through the bin (104 lines in 45 files, 10 of them suites), and
+that stays in Known pre-existing issues rather than a follow-up unit. The
+journal writer's `--supersedes` dead-end for a fragment written under the shared
+`local` slug is **not** scope here: it needs an owner decision (forbid the write,
+or let a correction name it) that neither S8 nor S9 supplies.
 
 ## Future cost
 
@@ -242,6 +269,13 @@ scripts/skill-lint.mjs` answers `TEST IMPACT — targeted`, 1 suite,
   `packages/agentic-workflow/src/skills/screen.mjs`, which this unit does not
   change, and no other path in the tree names `scripts/skill-lint.mjs`
   (`rg -l 'skill-lint\.mjs' scripts packages --glob '*.test.mjs'` → 1).
+- `packages/agentic-workflow/test/runner.ceremony-p1p2.test.mjs` — P6's suite
+  (amended 2026-12-09, S8): it already owned `roadmap`'s ceremony operations
+  against a throwaway repository, so the fix-row case joins the fixture that
+  carries a `## Fixes` link key.
+- `packages/agentic-workflow/test/runner.exit-drain.test.mjs` — P7's suite
+  (amended 2026-12-09, S8): new, because the property spans the write/exit
+  boundary and no in-process assertion can observe it.
 
 ## Known pre-existing issues
 
@@ -255,7 +289,10 @@ scripts/skill-lint.mjs` answers `TEST IMPACT — targeted`, 1 suite,
   `--documents` 693 B, `runner test-obligation-tags` 70 B, `runner docs-generate
   --check` 160 B) and none approaches the buffer; `scripts/skill-lint.mjs` is the
   one live instance on this tree and is repaired here. Recorded for the owner as
-  a slice decision, not hidden and not deferred to an issue.
+  a slice decision, not hidden and not deferred to an issue. **Amended
+  2026-12-09 (P7, S8):** the crate's half is repaired at the seam every command
+  writes through, so the remaining exposure is `scripts/` (104 lines in 45
+  files, 10 of them suites) and the 188 census line stays as measured.
 - **Feature 37 owns this defect's precedent** — `scripts/phase-lint.mjs`
   (now `packages/agentic-workflow/src/runner/sensors/phase-lint.mjs`) took the
   identical finding twice: F22 (`process.exit` before the async pipe drains,
@@ -342,6 +379,12 @@ scripts/skill-lint.mjs` answers `TEST IMPACT — targeted`, 1 suite,
 - P5 — Verify and settle: the base/head differential, the gate, the projections, the roadmap status and the journal fragment (validator: `bun scripts/local-gate.mjs` prints `PASS`)
   (Implements: S4, S5, S6)
   - Relevant files: docs/ROADMAP.md, docs/generated/units.md, .agentic-workflow/journal/
+- P6 — The `## Fixes` key: land the ceremony case alone and observe it red, then key the row through the fixes writer's own locator (validator: `bun test packages/agentic-workflow/test/runner.ceremony-p1p2.test.mjs` and `node --test` the same file both exit 0)
+  (Implements: S8, S9)
+  - Relevant files: packages/agentic-workflow/test/runner.ceremony-p1p2.test.mjs, packages/agentic-workflow/src/edit/Roadmap.mjs, packages/agentic-workflow/src/runner/ceremony/roadmap.mjs, .changeset/roadmap-check-fixes-key.md
+- P7 — The exit seam: land the pipe case alone and observe it red on both runtimes, then make the bin's stdout synchronous so no emitter can truncate (validator: `bun test packages/agentic-workflow/test/runner.exit-drain.test.mjs` and `node --test` the same file both exit 0, and the piped byte count of `ceremony roadmap read` equals the file's)
+  (Implements: S8, S9)
+  - Relevant files: packages/agentic-workflow/test/runner.exit-drain.test.mjs, packages/agentic-workflow/bin/agentic-workflow.mjs, .changeset/runner-stdout-drain.md
 
 ```text
 task-spec-link@1
@@ -379,6 +422,9 @@ link | (Implements: S<n>, S<m>, …) | the requirements this task delivers; meta
 | O9 | S5, S7 | the change is local to the two declared script paths, the unit folder, the roadmap row, the generated projection and the journal fragment | P1 | P5 | execute-phase | `git diff --name-only main...HEAD` lists only those paths | the path list in an E line (E9) | verified |
 | O10 | S4 | the deterministic gate reports no red this unit introduces — every red it prints on this box is reproduced without the unit's commits | P1 | P5 | execute-phase | `bun scripts/local-gate.mjs` prints `PASS`; failing that, `bun scripts/run-root-suite.mjs` at this head and the same suites at `main` (`75d0a026a`, which carries none of this unit's commits) fail identically, and the load-bound suites pass alone | the gate's verdict with its red set, and the base-identity runs in E lines (E12, E13, E14, G1–G4) — **observed `VERDICT: FAILED` on this box**, so the row reads `n/a` with this evidence rather than `verified` (D3) | n/a |
 | O11 | S4, D2 | the class is reported, never swept or hidden: the census and the slice decision are written in this document and stated in the hand-off | P1 | P5 | execute-phase | `rg -n 'exit class\|after-a-write class' docs/fix/895-skill-lint-runtime-divergence/SPEC.md` matches at least 4 AND `awk '/^## Next/,/^## References/' docs/fix/895-skill-lint-runtime-divergence/SPEC.md \| rg -c 'exit class'` matches 1 (the hand-off names the slice) | the matched lines and the hand-off text in an E line (E16) | verified |
+| O12 | S8, S9 | `ceremony roadmap check --slug` resolves a `## Fixes` row keyed by its issue link, and an absent row still blocks | P6 | P6 | execute-phase | `bun test packages/agentic-workflow/test/runner.ceremony-p1p2.test.mjs` and `node --test` the same file both exit 0 with the new case passing, and `bun packages/agentic-workflow/bin/agentic-workflow.mjs ceremony roadmap check --slug 895-skill-lint-runtime-divergence` exits 0 carrying `nn: 895` | the two runtimes' readout and the live answer in E lines (E17, E18) | verified |
+| O13 | S8, S9 | an answer larger than the 64 KiB pipe buffer reaches the reader whole on both runtimes, through the one seam every command writes with | P7 | P7 | execute-phase | `bun test packages/agentic-workflow/test/runner.exit-drain.test.mjs` and `node --test` the same file both exit 0, and `node <bin> ceremony roadmap read \| wc -c` equals the byte count the same command writes to a file | the readout and the byte-for-byte comparison in E lines (E17, E18) | verified |
+| O14 | S9, AC9–AC11 | nothing else breaks: the crate's whole suite stays green and no pre-existing case is weakened by the two repairs | P6 | P7 | execute-phase | `bun run test` in `packages/agentic-workflow` exits 0 across its 101 suites, and `git diff` of the two touched suites removes no assertion of a pre-existing case | the suite's exit and suite count in an E line (E18) | verified |
 
 ## Triaged steps
 
@@ -492,6 +538,10 @@ No OPEN row: this unit runs the owner's local inline apply workflow (no
 - **F5** — 2026-12-09, advisory A3 folded: E11's `runner red-first` clause is superseded — no such service exists (`EDIT REFUSAL`, exit 2) and its numbers reproduce on `bun scripts/red-first.mjs` → `43 pair(s) · 0 finding(s) · verdict: PASS`; E11's other five citations were re-run green by the external verifier (receipt, E15) · verified in E16.
 - **D5** — 2026-12-09, dispositions recorded by the batch: the session fragment `.agentic-workflow/journal/20261209T012934Z-fix-895-skill-lint-node-bun-divergence-narrative-local.md` keeps `105-site` as an append-only receipt (frozen, not amended), and the census number moves with the tree like the REPORT count, so the next touch re-measures it under O11's validator (authority: external-verify A2, this batch's F4). The same run measured why this batch records no `R` line: an `R` mark in `## Log` moves the findings corpus's `reviewMarks` counter — the first draft of this batch's `R1` line moved it 228 → 229 and `bun scripts/corpus-delta-check.mjs --check` answered `CORPUS DELTA REJECTION … a corpus change with no declared delta`, so the verify run is `E15` and no delta file is written for a line this unit does not need.
 
+- **E17** — 2026-12-09, P6/P7 red-first, both runtimes, each case committed alone before its implementation · `bun test packages/agentic-workflow/test/runner.ceremony-p1p2.test.mjs` · `14 pass / 1 fail` (the new `roadmap: check --slug finds a fix row…` case) · `node --test` the same file · `14 / 1` · `bun test packages/agentic-workflow/test/runner.exit-drain.test.mjs` · `1 / 1` · `node --test` the same file · `1 / 1` with `SyntaxError: Unterminated string in JSON at position 145992` — the pipe answer, cut mid-document, which is exactly the property under repair.
+- **E18** — 2026-12-09, P6/P7 green and the crate suite · `bun test packages/agentic-workflow/test/runner.ceremony-p1p2.test.mjs` · exit 0 · `15 pass / 0 fail` · `node --test` · `15 / 0` · `bun test packages/agentic-workflow/test/runner.exit-drain.test.mjs` · `2 / 0` · `node --test` · `2 / 0` · live `ceremony roadmap check --slug 895-skill-lint-runtime-divergence` · exit 0 · `{"slug":"895-skill-lint-runtime-divergence","nn":"895","row":[…]}` (it answered `row-missing` before this phase) and a feature slug still resolves · `ceremony roadmap read | wc -c` · `219982` on `node` 3/3 and on `bun` 3/3, equal to the same command's file capture (before the seam: `65536` under `node` and repeated `65536` under `bun`) · `bun run test` in `packages/agentic-workflow` · exit 0 · `101` suites, no FAIL line.
+- **D6** — 2026-12-09, P7's design decision: the repair is one seam in the bin, not twenty-five per-module edits — `process.stdout.write` answers synchronously (a bounded `fs.writeSync(1, …)` loop) so `process.exit()` can never discard a queued chunk. The first attempt drained *asynchronously* inside `lib.mjs`'s three emitters and was discarded: `out()` is terminal only because `process.exit()` stops the enclosing `switch`, so the async exit let `case "read"` fall through into `case "row-upsert"` and crash with `ERR_INVALID_ARG_TYPE` on `resolveUnit(undefined)`. Measured before choosing: `fs.writeSync` delivered `240011` bytes through a pipe on both runtimes with zero `EAGAIN` spins, so the retry branch is a guard, not the path.
+
 ## Next
 
 The owner is the external verifier: the diff is the open PR against `main`
@@ -513,6 +563,21 @@ for the owner: the `process.exit(`-after-write exit class — 188 lines at this
 head — stays measured and recorded under Known pre-existing issues, never
 swept, and becomes its own unit on the owner's word. The roadmap row stays
 `in-progress` until the merge; `ceremony roadmap settle` promotes it then.
+
+Amended 2026-12-09 (S8, S9): the owner ordered the slice taken here instead of a
+separate branch, so this PR now carries two more repairs — P6 (`ceremony roadmap
+check --slug` keys a fix row by its issue link, through the fixes writer's own
+locator) and P7 (the bin writes stdout synchronously, so no command can truncate
+an answer at the pipe buffer; the crate's emitters and the twenty-five modules
+that write their own report all pass through it). Both landed test-first with the
+red runs recorded in E17. One finding is deliberately **not** in this diff and
+needs the owner's answer before anyone writes code: the journal writer refuses a
+correction for a fragment written under the shared `local` slug — both sanctioned
+routes reject it, so such an entry can never be marked stale (this session hit it
+and recorded the correction as a new entry instead). The decision is whether to
+forbid narrative writes under `local`, or to let a correction name one; the
+explanation and its blast radius (10 of 56 fragments on this tree) go to the
+owner with this hand-off, not into a silent default.
 
 ## References
 

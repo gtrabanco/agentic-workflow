@@ -76,3 +76,29 @@ base-identical corpus red (standalone `31/0` twice, in-pool `30/1` at its 30 s
 bound) — the same red O10 records as `n/a`.
 
 The verdict block above stands until the owner's blockers-only recheck.
+
+---
+
+## Addendum — 2026-12-09, scope extension after the external verdict
+
+The verdict above is untouched. The owner ordered the triage of this receipt's
+findings and then ordered that whatever deserves repair lands **in this PR**, not
+in a separate worktree or branch (S8, S9). Of the nine findings, two were
+repaired here and seven were not:
+
+| finding | disposition |
+|---|---|
+| `ceremony roadmap check --slug` answers `row-missing` for every `## Fixes` row (A-side, found in this run's spot check) | **repaired** (P6): the check read a row's second cell; the key is the first, read through `issueKeyInCell` — the fixes writer's own locator |
+| the `process.exit(`-after-write class (D2) | **repaired at the seam** (P7): the bin writes stdout synchronously before any exit, so the crate's three shared emitters and the twenty-five modules that write their own report all deliver a whole answer. The `scripts/` half (104 lines in 45 files, 10 suites) stays recorded in Known pre-existing issues |
+| the corpus case's load-dependent bound | not repaired — issue #882 owns it |
+| the pre-commit hook's relative path (#894) | not repaired — issue #894 owns it |
+| `EXP-6` with no `rg` on the remote runner | not repaired — issue #885 owns it |
+| suite bounds under load / the allowlist | not repaired — issue #840 owns it |
+| `gh pr edit` refuses on the Projects-classic deprecation | wontfix — a forge CLI defect, not this repository's |
+| the append-only frozen lines | wontfix by design — `log-immutability` is green *because* they stay |
+| `--supersedes` cannot correct a `local`-slugged fragment | **not repaired on purpose**: it is a contract decision (forbid the write, or let a correction name it), explained to the owner and recorded in the unit doc's `## Future`. Its blast radius measured here: 10 of 56 fragments on this tree |
+
+Evidence for the two repairs is the unit doc's E17 (both red runs, one per new
+case, each committed before its implementation) and E18 (both green runs on both
+runtimes, the live `check --slug` answer, the piped byte count equal to the file
+capture, and the crate suite at `101` suites / exit 0).
