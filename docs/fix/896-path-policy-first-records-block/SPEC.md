@@ -538,7 +538,8 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   runs, so the G1/G2 red is wall-clock conditioned on the gate's worker load:
   E8's "reproduced at base" holds under gate load, not on an idle box. Scratch
   clone removed after.
-- **G3** — 2026-12-09, the gate after this correction batch (ambient #885 keys
+- **G3** — 2026-12-09, the gate after this correction batch at head
+  `a76de8891` with this batch's SPEC edits in the worktree (ambient #885 keys
   cleared for the run, disclosed — with them set the pi leg reds exactly as E9
   records): `bun scripts/local-gate.mjs` · exit 1 · steps 1–17 all exit 0
   (projection, lineage *obligations declared (12)*, budgets *35 skills*,
