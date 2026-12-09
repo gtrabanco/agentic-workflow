@@ -111,7 +111,7 @@ root guide; the sweep below is the blast radius, not a guess:
 | `packages/pi-agentic-workflow/test/prompt-templates.test.mjs` (new) | the frozen-failure half is the reader contract: a flow-sequence `argument-hint` silently disables a template (issue #726's class) | it reads the package's own files and the host reader's YAML path; no host process is started |
 | `CONTRIBUTING.md` (new) | the external route the issue says does not exist | it cites its owners (`AGENTS.md`, `docs/workflow/WORKTREES.md`, `docs/workflow/LOCAL_MODE.md`) and restates no rule (`IR11`) |
 | `docs/workflow/LOCAL_MODE.md` (new), `docs/workflow/README.md` | the tutorial's reference page for the mode | the index stays an exact cover of the directory — no phantom row, no unindexed page |
-| `AGENTS.md` | the dogfooding paragraph cites the sanctioned non-dogfooding route, and the documentation map gains its row | the guide's pinned machine regions and its document budget still pass; the citation points at the page, it never copies the contract |
+| `AGENTS.md` | the dogfooding paragraph cites the sanctioned non-dogfooding route, and the `## Deep references` index gains its row | the guide's pinned machine regions, the nine-row documentation map (`guide-split.test.mjs`) and its document budget still pass; the citation points at the page, it never copies the contract |
 | `template/docs/workflow/LOCAL_MODE.md` (new), `template/AGENTS.md` | the fast path a target project copies | no source-repository citation enters the copy (`IR7`'s machine core); the scaffold guide stays one H1, undated, vendor-neutral and tombstone-free |
 | `scripts/contributor-route.test.mjs` (new) | the repo-doc half of the requested rules | it rides the existing root suite — no `local-gate` step and no command is added (`S6`) |
 | `docs/ROADMAP.md` § Fixes + the Features row, `.changeset/`, the journal fragment | the unit's registration, release intent and session entry | the fix row is written by `runner ceremony roadmap row-upsert` and the session entry through `journal write`; the Features status cell is owner-written (`D1`) |
@@ -250,7 +250,7 @@ P3, P4 and P5 are independent of each other and ordered by size.
   - Relevant files: packages/pi-agentic-workflow/prompts/aw-local-apply.md, packages/pi-agentic-workflow/prompts/aw-local-review.md, packages/pi-agentic-workflow/package.json, packages/pi-agentic-workflow/README.md, .changeset/890-contributor-route.md
 - P4 — write the repository's contributor route: `CONTRIBUTING.md`, the reference page, its index row and the guide's citation. (validator: `bun test scripts/contributor-route.test.mjs` exits 0 and `bun test scripts/workflow-docs-index.test.mjs` exits 0)
   (Implements: S1, S2, S4)
-  - Relevant files: CONTRIBUTING.md, docs/workflow/LOCAL_MODE.md, docs/workflow/README.md, AGENTS.md
+  - Relevant files: CONTRIBUTING.md, docs/workflow/LOCAL_MODE.md, docs/workflow/README.md, AGENTS.md, docs/workflow/SKILL_CONTEXT_BUDGETS.json
 - P5 — ship the contributor fast path in the template with its documentation-map row. (validator: `bun test scripts/contributor-route.test.mjs` and `bun test scripts/domain-separation.test.mjs` exit 0)
   (Implements: S3)
   - Relevant files: template/docs/workflow/LOCAL_MODE.md, template/AGENTS.md
