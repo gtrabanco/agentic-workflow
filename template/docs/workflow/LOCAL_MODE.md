@@ -60,7 +60,8 @@ contract, not a suggestion.
    follow-up. A generated surface is written by its generator, never by hand.
 8. **Hand off; do not self-approve.** Run the project's gate in the foreground,
    then stop and present the diff, the ledger state, and every failed, skipped or
-   pending check. A passing suite is not a verdict.
+   pending check. A passing suite is not a verdict: the owner — or any reader
+   who did not write the diff — is the external verifier.
 
 Keep the corrections bounded too: after the review, one batch fixing every
 reported blocker, one recheck limited to those blockers, a second pass only if
@@ -88,7 +89,7 @@ Then the receipt, dated and kept beside the change, so a later run is a delta
 verdict instead of a full one:
 
 ```text
-VERIFY — base: <sha> · head: <sha>
+EXTERNAL VERIFY — base: <sha> · head: <sha>
 Blockers: <n> — file:line, reproducer, base-vs-head evidence
 Advisories: <n> — file:line, why advisory
 Sibling sweep: <clean | list>

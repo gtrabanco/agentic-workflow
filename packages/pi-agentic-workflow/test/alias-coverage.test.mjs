@@ -357,8 +357,9 @@ test("AC15: the README command table is the catalogue", () => {
   const catalogue = readCatalogue(bundleSkills).commands.map((command) => command.name).sort();
   // The four native code doors are documented in the README beside the catalogue
   // (issue #443 correction batch, 2026-11-09) and are not catalogue entries — the
-  // pin keeps asserting the exact documented surface, catalogue plus doors,
-  // nothing invented (an expansion of the pin, never a relaxation).
+  // pin keeps asserting the exact documented surface — catalogue plus doors
+  // plus the prompt templates below, nothing invented (an expansion of the
+  // pin, never a relaxation).
   const doors = [ADVANCE_COMMAND, AW_INDEX_COMMAND, FLOW_COMMAND, DRAFT_COMMAND].sort();
   // Issue #890 adds the third documented surface: the two prompt templates the
   // manifest ships are `/` commands in every installing session, so they join
