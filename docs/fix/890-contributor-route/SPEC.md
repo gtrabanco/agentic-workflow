@@ -274,6 +274,17 @@ P3, P4 and P5 are independent of each other and ordered by size.
   (Implements: S1, S2, S3, S4, S5, S6)
   - Relevant files: docs/fix/890-contributor-route/SPEC.md, docs/fix/890-contributor-route/planning-obligations.md, docs/generated/, .agentic-workflow/journal/
 
+The protected set this unit authored (owner: `skills/orchestration-envelope/references/TURN_CONTRACT.md` § path-protection@1 — this block cites that contract, never restates it). `freeze-after: none`: the unit ran through the local route, whose correction batch legitimately touches the suites it pinned after every review (the §9 bounds), so no phase boundary freezes the set; every protected operation pairs with a `path-protection-records@1` row in `decisions.md` where the shipped policy demands one.
+
+```text
+path-protection-plan@1
+freeze-after: none
+kind | path | justification
+created | packages/pi-agentic-workflow/test/prompt-templates.test.mjs | the unit's own red-first pin for S2: the reader contract, the manifest declaration and the frozen template halves, landed red at P2 (d893b98cf's class) before any surface existed
+created | scripts/contributor-route.test.mjs | the repo-doc half of the requested rules (S1, S3, S4, S5): the boundary tokens, the dogfooding citation, the template fast path and the touched-set scope, landed red at P2
+not-created | (none) | the unit adds exactly two test suites; alias-coverage and runner-prose are modifies of pre-existing suites, declared created only where the file is new
+```
+
 ### Planning evidence
 
 The ledger lives in [`planning-evidence.md`](planning-evidence.md) — this unit is
@@ -408,6 +419,8 @@ relay-next: create .agentic-workflow/relays/890-contributor-route/ (charter → 
   Outcome `empty` under §0: the batch's blockers re-verified green at the pushed head and §9 grants a second pass only when the same blocker still fails — no un-repaired row remains in the unit's latest verdict, so nothing is run beyond the recheck receipt (E22, G5) and this record.
 - **E22** — 2026-12-09, the blockers-only recheck re-run at `35f8ec174`, all exit 0: `prompt-templates` 9 pass / 0 fail plus the `substituteArgs` probe (slot 1 survives, slot 2 renders `#902`, the no-args default reads `not given; state binds`) for B1; `git ls-tree -r c8dac7aa5 --name-only -- 'packages/pi-agentic-workflow/prompts/'` → 0 files for B2; `alias-coverage` 17 pass / 0 fail and `contributor-route` 8 pass / 0 fail as the touched obligation rows' validators.
 - **G5** — 2026-12-09, `bun scripts/local-gate.mjs` at the pushed head, post-push · exit 0 · `local-gate: PASS — 22 step(s) in 633s` (the four `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` variables unset per E16's condition) — same bytes, same 22 steps as G2, so the earlier push-cycle reds stay load/environment-conditioned, exactly as the `## Known pre-existing issues` section records.
+- **D10** — 2026-12-09, the owner orders the E21 finding's repair ("arregla el path-guard"): the unit declares its `path-protection-plan@1` (freeze-after none — the local route's §9 correction batch legitimately touches the suites it pinned after every review) with `created` rows for the two suites this unit cut red-first, and the escape records re-label their phase cells to `P6`, the unit's last declared phase, per `fold-path-checkpoint@1`'s own convention ("that is the label a record written here carries"); the fixture-validated pair (plan + record → `pass — justified` in a `mktemp` toy repo) preceded the real edit.
+- **E23** — 2026-12-09, the checkpoint the finding demanded, in the canonical shape: `bun packages/agentic-workflow/bin/path-guard.mjs --unit docs/fix/890-contributor-route --phase P6 --base origin/main` · exit 0 · `PATH-GUARD pass — justified · offenders: none · checked: 31` with the `missing-config` DEGRADED the contract classifies pass-quoted (no repo override exists); validators: `phase-lint` verdict PASS (fingerprint unchanged), `unit-doc validate` ok, `roadmap check` violations 0, `authoring` SCAFFOLD OK (the ac-hash is unchanged — the plan block sits in `## Tasks`, not the hashed section), `test-obligation-tags` 158 suites · 0 findings.
 - **G3** — 2026-12-09, first push attempt (the pre-push offline subset, `--push-base d0874716f`) · exit 1 · `corpus-delta-check` refused the undeclared review-mark movement: `reviewMarks` declares 228 but the scanner measures 229 at `4d44f1b9d` — this batch's own `R1` line; the declaration `20261209-890-contributor-route-review-1.json` (event `review`, before `38990cbea…`, after `4d44f1b9d…`, `{findings: 0, reviewMarks: 1}`) lands at `7fa484e` and the check answers PASS (8 commits swept, expectation = measured).
 - **G4** — 2026-12-09, second push attempt · exit 1 · `root-suite` red at `scripts/contributor-route.test.mjs` (S5): the mandated delta file under `.agentic-workflow/corpus-deltas/` sat outside the case's `.agentic-workflow/journal/` root.
 - **F3** — 2026-12-09, folded at `bab07b32e`: the S5 root generalizes to `.agentic-workflow/` (the repository's own workflow state, never a product root — the non-vacuity case and every product-root refusal untouched), the protected edit unlocked by a `path-protection-records@1` justification row (`P6`, `execute-phase`) in `decisions.md`, AC5's enumeration follows, ac-hash re-pinned `0a3b80a89122…` → `30877bc4e60f…` (`acceptanceState` → `match`).
