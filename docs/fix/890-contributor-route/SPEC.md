@@ -231,6 +231,22 @@ Standing obligations this fix imposes on future work:
   (`D1`) — **affects** this unit: the cell is edited by hand and disclosed,
   because the roadmap document declares status owner-written and no emitter
   writes it for a fix-lane carrier.
+- Issue [#885](https://github.com/gtrabanco/agentic-workflow/issues/885) — the
+  Pi package's `test/embed-profile-e2e.test.mjs` fails under the node runtime
+  when the ambient shell exports `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*`; the roadmap
+  records it as blocking `pi-node-compat` and the push gate. **Affects** this
+  unit's gate run only, never its behaviour: reproduced at the base commit
+  (`git archive origin/main` in scratch, `node --test test/embed-profile-e2e.test.mjs`
+  with the ambient env → the same `the profile resolved by default` failure; with
+  those four variables unset → 3 pass / 0 fail), and green at the head under the
+  same unset. The gate was run with them unset, and the condition is reported in
+  the handoff rather than hidden.
+- `packages/agentic-workflow/test/doc.structure.test.mjs` rides the box load: its
+  `owner parity` case scans every tracked document and measures 64 s idle
+  (`scripts/test-timeout-allowlist.json`'s own row) but 357 s at load 17.8, so the
+  first gate attempt killed it at its declared 360 s bound with every case inside
+  passing. **Does-not-affect** this unit: the suite is green standalone and in the
+  reported gate run. Recorded because a red run is never excused by silence.
 
 ## Tasks
 
@@ -337,6 +353,40 @@ relay-next: create .agentic-workflow/relays/890-contributor-route/ (charter → 
 - **D8** — 2026-12-09, `## Triaged steps` is the router's own block, pasted
   verbatim from `runner unit-route --triage 890-contributor-route` (6 steps + 1
   coherence review = the 7 legs it declares), never re-derived here.
+- **P1** — 2026-12-09, the ledgers, the acceptance criteria, the decisions and the
+  unit's registration (the `## Fixes` row through the writer, the Features cell
+  by hand per `D1`) · `23878abf3`.
+- **P2** — 2026-12-09, the three requested-rule suites landed RED, observed
+  before any surface existed: the package's prompt-template pin 0 pass / 9 fail,
+  the root contributor-route pin 2 pass / 6 fail (the two non-vacuity cases), the
+  README command pin 15 pass / 2 fail · `c0af7f76a`.
+- **P3** — 2026-12-09, the two templates ship verbatim with `pi.prompts`, the
+  `files` entry, the release intent and the package README section (E1, E2, E13,
+  E15 green) · `4a32f32e0`.
+- **P4** — 2026-12-09, `CONTRIBUTING.md`, the reference page, its index row, the
+  guide's citation in `## Deep references`, and the two ceiling re-pins (E3–E5,
+  E11 green) · `1fa320b54`.
+- **P5** — 2026-12-09, the template's fast path plus its documentation-map row
+  (E3, E5 green) · `72d69e2da`.
+- **P6** — 2026-12-09, the projection regenerated and the unit's generated row
+  registered (E10 green) · `845d70976`.
+- **E1** — 2026-12-09, `bun test packages/pi-agentic-workflow/test/prompt-templates.test.mjs` · exit 0 · 8 pass / 0 fail (the reader, the manifest, the `files` entry, the two contract halves, argument consumption).
+- **E2** — 2026-12-09, `bun test packages/pi-agentic-workflow/test/alias-coverage.test.mjs` · exit 0 · 17 pass / 0 fail, the extended AC15 pin plus its undocumented-template counter-case.
+- **E3** — 2026-12-09, `bun test scripts/contributor-route.test.mjs` · exit 0 · 8 pass / 0 fail (the four doc cases, the three non-vacuity cases, the touched-set case).
+- **E4** — 2026-12-09, `bun test scripts/workflow-docs-index.test.mjs` · exit 0 · 5 pass / 0 fail — the directory is covered exactly with the new page.
+- **E5** — 2026-12-09, `bun test scripts/domain-separation.test.mjs` · exit 0 · 6 pass / 0 fail — the copied page carries no source-repository citation.
+- **E6** — 2026-12-09, `bun scripts/local-gate.mjs --list` · exit 0 · 26 step ids, byte-identical to the same command in a `git archive origin/main` export in `mktemp -d` scratch; `git diff --name-only origin/main...HEAD -- packages/agentic-workflow/src` matches 0, `-- skills` matches 0.
+- **E7** — 2026-12-09, `runner residual-classify --inventory --base origin/main` · exit 0 · every added symbol is `used / live-consumer`; the two new test files report `half-built / unmet-task`, which is the classifier reading a task's evidence line before this one landed — no added *shipped* surface is orphan or andamio.
+- **E8** — 2026-12-09, `bun scripts/lint-changeset.mjs` · exit 0 (every intent file valid, `890-contributor-route.md` included) and `bun scripts/version-parity-gate.mjs --content --base origin/main` · exit 0 · `VERDICT: PASS` with the changeset route named for the pi package.
+- **E9** — 2026-12-09, `runner roadmap check docs/fix/890-contributor-route/SPEC.md` · exit 0 · `verdict: PASS · violations: 0`, and `runner phase-lint …` · exit 0 · `P1..P6 PASS (6/6) · verdict PASS`.
+- **E10** — 2026-12-09, `runner docs-generate --check` · exit 0 · `3 checked · 0 missing · 0 stale · 0 orphaned · verdict: PASS` after the writer regenerated `docs/generated/units.md` with this unit's row.
+- **E11** — 2026-12-09, `runner skill-context --documents` · exit 0 · `PASS context documents: 8 budgeted documents` with the two re-based ceilings (AGENTS.md 827/572/18,457; pi README estimate 22,010).
+- **E12** — 2026-12-09, `runner unit-lineage --unit 890-contributor-route --stage plan` · exit 0 · `LINEAGE OK — lane-era (triage block re-derives) · obligations declared (17) · stage plan`; the `--branch` mode's N/A is disclosed in `D7`.
+- **E13** — 2026-12-09, `bun test test/argument-hint-frontmatter.test.mjs` · 11 pass / 0 fail, `… runner-prose.test.mjs` · 4 pass / 0 fail (its file list now covers `prompts/`), `… bundle-lifecycle.test.mjs` · 3 pass / 0 fail.
+- **E14** — 2026-12-09, differential: `bun run test` in the package at the head · 1,289 pass / 0 fail across 105 files; the same script in a `git archive origin/main` export in `mktemp -d` scratch · 1,275 pass / 5 fail across 104 files, and all five are archive artifacts (four path-escape cases that need a real repository root, and `lifecycle: the staged copy is gitignored and untracked`, which needs `.git`) — every one of them passes at the head. The +1 file and +14 tests are this unit's new suite (8), its two AC15 cases and the runner-prose extension.
+- **E15** — 2026-12-09, `npm pack --dry-run` in a `mktemp -d` copy of the head · exit 0 · `prompts/aw-local-apply.md` (10.2 kB) and `prompts/aw-local-review.md` (6.0 kB) are in the tarball contents, so the resource root is shipped, not declared-only.
+- **E16** — 2026-12-09, `bun scripts/local-gate.mjs` · exit 0 · `local-gate: PASS — 22 step(s) in 1574s` at the head, both runtimes (the four `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` variables unset for the run — issue #885's pre-existing environment defect, proved at the base commit and recorded in `## Known pre-existing issues`). The 22 of the 26 listed steps are the ones this invocation owes: the range-bound steps and `push-identity` need a push range and answer `-- ` without one.
+- **E17** — 2026-12-09, the first `bun scripts/local-gate.mjs` attempt · exit 1 · `root-suite` bailed on `scripts/reading-coverage.test.mjs` (two unrowed in-scope files: the two new pages — the ledger this unit had to extend) and `doc.structure.test.mjs` hit its 360 s bound at box load 17.8 with 19/19 passing inside; the ledger rows were added and the second run is E16.
 
 ## Next
 
