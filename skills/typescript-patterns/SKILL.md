@@ -1,7 +1,7 @@
 ---
 name: typescript-patterns
 user-invocable: false
-version: 5.0.1
+version: 5.1.0-canary.20261209.1
 metadata:
   internal: true
 author: "Gabriel Trabanco <1969593+gtrabanco@users.noreply.github.com>"
