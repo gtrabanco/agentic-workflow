@@ -123,9 +123,13 @@ One criterion per requirement, each naming the check that proves it.
 - `.agentic-workflow/corpus-deltas/README.md` — the cache's location, its
   sharing across worktrees and its reader-digest namespace.
 - `docs/ROADMAP.md` — the `## Fixes` row for this unit. The `docs-generate`
-  emitter derives feature rows only ("Fix rows are never appended —
-  `packages/agentic-workflow/src/docs-generate/index.mjs:409`"), so this row is a
-  hand edit by design and the docs step records it.
+  emitter appends no fix row (`packages/agentic-workflow/src/docs-generate/index.mjs:409`
+  — "Fix rows are never appended — the Fixes lifecycle removes a row after its
+  merge"), so the row's key and status are registered by hand and the emitter
+  owns its Notes cell from this document's `roadmap_summary:`; `runner
+  docs-generate` regenerated it and `--check` passes afterwards.
+- `docs/generated/units.md` — the projection, written only by
+  `runner docs-generate`.
 - Consumers of both: the pre-push hook's range-bound step
   (`bun scripts/corpus-delta-check.mjs --check --base <rev> --remote <name>`),
   the gate registry entry, and every suite that imports the measurer's exports.
@@ -261,11 +265,11 @@ whose receipt lands where `required-evidence` says.
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| O1 | S1 · PE-002 · PE-004 · PE-007 | **The frozen failure's shared-cost leg:** a corpus measured in one worktree is the measurement every sibling worktree of the same clone reuses — the documented failing host runs two to five other gates from sibling worktrees | P2 | P2 | direct application (this session) | `bun test scripts/corpus-delta-check.test.mjs` exits 0 with `contract: a measurement made in one worktree answers the repository's sibling checkout` | the `E` line naming the case, the worktree run's scan tally and the sibling's `scans: []` | planned |
-| O2 | S1 · S4 · PE-004 | A measurement recorded under a different corpus-reader digest is discarded, never trusted: the cache is shared by worktrees of *different branches*, so a branch that moves the reader's code must not confirm or refuse a delta from the sibling branch's numbers | P2 | P2 | direct application (this session) | `bun test scripts/corpus-delta-check.test.mjs` exits 0 with `contract: measurements from another reader digest are discarded, never trusted` | the `E` line naming the case and the loaded entry count (0) | planned |
-| O3 | S2 · PE-001 · PE-006 | **The frozen failure's transient-read leg:** a commit whose `rev-parse --verify --quiet` answers nothing but whose object store answers `commit` by name resolves, so the sweep runs instead of failing `the sweep failed: <sha> does not resolve to a commit` | P3 | P3 | direct application (this session) | `bun test scripts/corpus-delta-check.test.mjs` exits 0 with `failure-path: a rev-parse that answers nothing for a present commit never reads as absent` | the `E` line naming the case and the passing verdict under the shim | planned |
-| O4 | S3 · S4 · PE-005 | The real-tree case holds its declared budget inside the gate's pool under the documented failing condition, and the two carriers that declare that budget agree (the case's `timeout` and the allowlist row's `timeoutMs`) | P4 | P4 | direct application (this session) | `bun test scripts/corpus-delta-check.test.mjs` exits 0 under six concurrent runs, and `bun test scripts/run-root-suite.test.mjs` exits 0 | the `E` lines: the six concurrent runs' per-case times and the row-agreement assertion | planned |
-| O5 | S1 · S4 | **No assertion is weakened:** every pre-existing case keeps its assertions and its expectations, and the check's verdicts on a clean tree and on each existing refusal are the ones they answered before | P1 | P1 | direct application (this session) | `git diff origin/main -- scripts/corpus-delta-check.test.mjs` touches no pre-existing case, and `bun test scripts/corpus-delta-check.test.mjs` exits 0 with 32 pre-existing cases still named | the `E` line with the case count and the diff's added-only hunks | planned |
+| O1 | S1 · PE-002 · PE-004 · PE-007 | **The frozen failure's shared-cost leg:** a corpus measured in one worktree is the measurement every sibling worktree of the same clone reuses — the documented failing host runs two to five other gates from sibling worktrees | P2 | P2 | direct application (this session) | `bun test scripts/corpus-delta-check.test.mjs` exits 0 with `contract: a measurement made in one worktree answers the repository's sibling checkout` | the `E` line naming the case, the worktree run's scan tally and the sibling's `scans: []` | verified |
+| O2 | S1 · S4 · PE-004 | A measurement recorded under a different corpus-reader digest is discarded, never trusted: the cache is shared by worktrees of *different branches*, so a branch that moves the reader's code must not confirm or refuse a delta from the sibling branch's numbers | P2 | P2 | direct application (this session) | `bun test scripts/corpus-delta-check.test.mjs` exits 0 with `contract: measurements from another reader digest are discarded, never trusted` | the `E` line naming the case and the loaded entry count (0) | verified |
+| O3 | S2 · PE-001 · PE-006 | **The frozen failure's transient-read leg:** a commit whose `rev-parse --verify --quiet` answers nothing but whose object store answers `commit` by name resolves, so the sweep runs instead of failing `the sweep failed: <sha> does not resolve to a commit` | P3 | P3 | direct application (this session) | `bun test scripts/corpus-delta-check.test.mjs` exits 0 with `failure-path: a rev-parse that answers nothing for a present commit never reads as absent` | the `E` line naming the case and the passing verdict under the shim | verified |
+| O4 | S3 · S4 · PE-005 | The real-tree case holds its declared budget inside the gate's pool under the documented failing condition, and the two carriers that declare that budget agree (the case's `timeout` and the allowlist row's `timeoutMs`) | P4 | P4 | direct application (this session) | `bun test scripts/corpus-delta-check.test.mjs` exits 0 under six concurrent runs, and `bun test scripts/run-root-suite.test.mjs` exits 0 | the `E` lines: the six concurrent runs' per-case times and the row-agreement assertion | verified |
+| O5 | S1 · S4 | **No assertion is weakened:** every pre-existing case keeps its assertions and its expectations, and the check's verdicts on a clean tree and on each existing refusal are the ones they answered before | P1 | P1 | direct application (this session) | `git diff origin/main -- scripts/corpus-delta-check.test.mjs` touches no pre-existing case, and `bun test scripts/corpus-delta-check.test.mjs` exits 0 with 32 pre-existing cases still named | the `E` line with the case count and the diff's added-only hunks | verified |
 | O6 | S1 · PE-003 | A check run is inert on the tree it judges: the cache lands in ignored state, so the pre-push hook never turns a clean checkout dirty | P2 | P2 | direct application (this session) | `bun scripts/corpus-delta-check.mjs --check` exits 0 and `git status --porcelain` prints nothing afterwards | the `E` line with both commands and exit 0 | planned |
 
 ## Triaged steps
@@ -318,6 +322,70 @@ token from `log-kind@1`.
   work inline (no `review-change`/`audit-pr`/fold cycle), fixtures before the
   real tree, RED before implementation, docs in the same change, and hand the
   diff back to the owner as the external verifier.
+- **D1** — 2026-12-09, the owner's own instruction: this change is local and
+  unpublished, so no relay packet is bootstrapped and the lane runs inline —
+  `relay-seam: inline`, and the phases run directly in this session.
+- **P1** — 2026-12-09, the unit was cut in `012a9927c` with the planning
+  ledgers frozen (six obligations, seven evidence rows, five acceptance
+  criteria), and the three reproducers were added alone in `c13547b1c`.
+- **E1** — 2026-12-09, the RED run at `c13547b1c`: `bun test
+  scripts/corpus-delta-check.test.mjs` · exit 1 · `0 pass`, `1 fail`, `1 error`
+  — `SyntaxError: Export named 'measurementCachePath' not found`. The suite
+  landed before the implementation it judges (IR4).
+- **E2** — 2026-12-09, the frozen failure's shared-cost leg reproduced on the
+  unchanged module (`c8dac7aa5`, in a `mktemp -d` scratch tree that was removed
+  afterwards): the shipped check run in a linked worktree and then in the
+  fixture's own checkout reported `worktree-scans=2 own-scans=2` and
+  `cache-in-worktree=false` — the sibling re-measured the whole history, and the
+  cache landed in the worktree, so no other checkout could ever reuse it.
+- **E3** — 2026-12-09, the transient-read leg reproduced on the same module and
+  the same kind of scratch tree, with a `git` shim answering nothing for exactly
+  `rev-parse --verify --quiet <sha>^{commit}`: `bun scripts/corpus-delta-check.mjs
+  --check --root <fixture> --base <rev>` · exit 1 ·
+  `the sweep failed: ddc09cf… does not resolve to a commit` while
+  `git cat-file -t ddc09cf…` answered `commit` — the issue's own symptom (S2).
+- **E4** — 2026-12-09, `bun test scripts/corpus-delta-check.test.mjs` · exit 0 ·
+  `35 pass · 0 fail`; the three new cases report
+  `contract: a measurement made in one worktree answers the repository's sibling checkout`
+  (own run: `scans: []`), `contract: measurements from another reader digest
+  are discarded, never trusted` (loaded entries: 0) and `failure-path: a
+  rev-parse that answers nothing for a present commit never reads as absent`
+  (`verdict: PASS` under the shim). The 32 pre-existing cases are untouched
+  (`git diff origin/main -- scripts/corpus-delta-check.test.mjs` shows added
+  hunks only).
+- **E5** — 2026-12-09, the loaded re-measure on this 6-CPU box at load 8-16 with
+  other sessions' gates in flight, cold cache, real-tree case timed per run,
+  alternating `origin/main` (`c8dac7aa5`, in a `mktemp` worktree) and this
+  branch: base `5388ms`, `8084ms`, `7452ms`; head `3786ms`, `3604ms`, `2926ms`
+  — the same case, the same box, the same window.
+- **E6** — 2026-12-09, the differential of the shipped check's machine payload,
+  base versus head: `bun scripts/corpus-delta-check.mjs --json` on both sides ·
+  exit 0 · `contract`, `ok`, `base`, `counts`, `files`, `failures` and the scan
+  tallies identical; only `range.to` and `swept.to` moved, because this
+  branch's own commits extend the range. No unrequested difference.
+- **E7** — 2026-12-09, the issue's expected behaviour, six concurrent suite runs
+  beside two CPU hogs (load 9.7): every run `exit 0`, `35 pass · 0 fail`, the
+  real-tree case at `3131ms`, `3271ms`, `3281ms`, `3368ms`, `3525ms`, `3551ms`
+  against its declared `10000ms`.
+- **E8** — 2026-12-09, the cold-clone leg: cache removed, five CPU hogs
+  (load 9.5-12), single run ×3 → `2588ms`, `1976ms`, `2112ms`, `35 pass · 0
+  fail` each time.
+- **E9** — 2026-12-09, the budget readers: `bun test
+  scripts/run-root-suite.test.mjs` · exit 0 · `60 pass · 0 fail`;
+  `bun test scripts/local-gate.test.mjs` · exit 0 · `71 pass · 0 fail`.
+- **E10** — 2026-12-09, `bun scripts/corpus-delta-check.mjs --check` · exit 0 ·
+  `verdict: PASS` at `7b99be6..c13547b` (101 commits swept), `findings 1205 ·
+  reviewMarks 228` both measured and expected.
+- **E11** — 2026-12-09, `bun packages/agentic-workflow/bin/agentic-workflow.mjs
+  docs-generate --check` · exit 0 · `verdict: DRIFT` (`docs/ROADMAP.md: stale`,
+  `docs/generated/units.md: stale`) because the hand-registered Fixes row's
+  Notes cell is the emitter's: `runner docs-generate` rewrote it from
+  `roadmap_summary:` and the projection gained this unit's row; the re-run of
+  `--check` answered `PASS`.
+- **P2** — 2026-12-09, the clone-wide, reader-namespaced, atomic cache and the
+  `resolveCommit` repair landed in `4688fe3c3`.
+- **P4** — 2026-12-09, the budget was re-measured and left at `10000ms` in both
+  carriers with the loaded conditions in the row's `measured` cell (`3b1f1bee8`).
 
 ## Next
 
