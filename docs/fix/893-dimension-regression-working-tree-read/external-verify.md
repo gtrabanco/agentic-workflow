@@ -90,3 +90,27 @@ not hidden: one earlier attempt at the same head reded only on
 with three other sessions' gates running on this box); the identical suite
 re-run standalone in the foreground on the same bytes was `19 pass · 0 fail`
 in 242.5 s, and the full run passed at load ~8.
+
+## Search receipt — 2026-12-09, second `fix findings` request (outcome: `empty`)
+
+Verbatim (S1): "Apply to this repository: triage and fix those that deserve to
+fix but understand the context before fix and check you haven't broke another
+different thing, if you have done, start the loop again until you fixed full
+symbol/related stuff".
+
+**State read before acting.** The `EXTERNAL VERIFY` block above (base
+`c8dac7aa5` · head `67fae9752`) is the latest verdict this unit has: its
+blockers B1 and B2 are recorded `fixed at a5bba0ff0` in the correction
+addendum, A1–A3 are dispositioned there, no newer `EXTERNAL VERIFY` block
+exists in the unit dir, and PR #901 carries no comment and no review since
+that batch (checked with `gh pr view 901` → `comments: []`, `reviews: []`).
+
+**Search — foreground, read-only:**
+
+- B1 · `rg -c 'readTree\(' packages/agentic-workflow/src/dimension-regression/index.mjs` → `2`; the receipt at `SPEC.md:181` claims `2` — command and claim agree.
+- B2 · `rg -n 'head-side dimension table is read from the working tree|dimensionsOf\(headText\) over readTree' -g '!docs/fix/893-*' -g '!docs/fix/886-*' .` → exit 1 (no unqualified assertion left anywhere), and `docs/fix/886-dimension-regression-refusal/SPEC.md:281` carries the dated `Superseded` note.
+- Ledger · 9 rows `verified`; `rg -n '\| planned \||\| in-progress \||\| deferred \|'` on the unit doc → no match.
+
+**Outcome: `empty`** — zero matching rows, so no correction batch ran and no
+file other than this receipt changed. The verdict line above stays as issued;
+the owner's re-verdict on this receipt remains the next step.
