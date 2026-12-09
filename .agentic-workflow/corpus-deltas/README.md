@@ -89,13 +89,14 @@ one.
 
 ### How verification works
 
-For each delta the check measures the scanner at both of its commits
-(`git archive <sha> docs` into a temp tree → `buildCorpus`) and requires the
-measured difference to equal the declared counts — a declared `+3` where the
-scanner measures `+2` is refused naming the counter, the delta file and both
-numbers. It then requires `base + Σ deltas` to equal the measured tree at `HEAD`:
-a counted corpus change with no declared delta is refused the same way, which
-keeps the exact-equal property the frozen block held, now computed.
+For each delta the check measures the scanner at both of its commits — the two
+directories the reader walks are listed once and every file it opens is fetched
+in one `cat-file` batch, so no temp tree and no `git archive` are involved — and
+requires the measured difference to equal the declared counts — a declared `+3`
+where the scanner measures `+2` is refused naming the counter, the delta file and
+both numbers. It then requires `base + Σ deltas` to equal the measured tree at
+`HEAD`: a counted corpus change with no declared delta is refused the same way,
+which keeps the exact-equal property the frozen block held, now computed.
 
 Two endpoints are not enough, so the check also
 sweeps every commit of its verification range (issue #818). At each commit it
@@ -127,6 +128,31 @@ base therefore costs the same or less than the compaction threshold it feeds.
 A delta commits and pushes in the same breath as the event it declares: a delta
 whose `before` commit your branch left out is refused, because the scanner
 cannot reproduce an event whose history the push does not carry.
+
+## The measurement cache
+
+A push re-measures the same history every time, and the reader's answer is a
+function of the files it parsed, so the measurements are cached — one file per
+clone, not per worktree (issue #882: the failing host ran two to five other gates
+from sibling worktrees, and each of them paid the same sweep cold).
+
+- **Location.** The clone's own checkout, never the worktree's: the common
+directory git reports (`git rev-parse --path-format=absolute --git-common-dir`),
+with `.agentic-workflow/cache/corpus-measurements.json` beside it. That directory
+is ignored (`.agentic-workflow/.gitignore`), so a run is inert on the tree it
+judges and a linked worktree answers from what a sibling already measured.
+- **Namespace.** Every entry is keyed by the corpus reader's own source digest —
+its relative import closure under `packages/agentic-workflow/src`. A worktree on
+a branch that moves the reader's grammar therefore keeps its own numbers, never
+answering another branch's measurement; a namespace this reader did not produce
+is left on disk for its own runs and never read.
+- **Write.** The writer re-reads what is on disk, adds its own entries and renames
+the file into place, so concurrent sessions neither discard each other's entries
+nor read a torn file. A cache that cannot be read or written is a cold cache,
+never a gate failure: the measurement is the truth, the cache is the shortcut.
+
+The cache is disposable — deleting it costs the next run one sweep and changes no
+verdict.
 
 ## Base compaction
 

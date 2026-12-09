@@ -52,6 +52,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { Worker } from "node:worker_threads";
 
@@ -109,11 +110,40 @@ function gitOut(root, args) {
   return result.status === 0 ? result.stdout.replace(/\n$/, "") : null;
 }
 
-/** The full sha a reference names, or `null` when the history cannot resolve it. */
+/** The full sha a reference names, or `null` when the history cannot resolve it.
+ *
+ *  A concurrent writer can make one read answer nothing for an object that is
+ *  present: `git rev-parse --verify --quiet` answers empty while another session
+ *  rewrites the shared object store (issue #882). A transient read is not
+ *  evidence of absence, so a failed `rev-parse` asks the object store by name and
+ *  then retries once before this answers `null` — the same answer `rev-parse`
+ *  would have given, only not from one contended read. */
 function resolveCommit(root, ref) {
   if (typeof ref !== "string" || ref === "") return null;
+  const direct = revParseCommit(root, ref);
+  if (direct !== null) return direct;
+  return peelCommit(root, ref) ?? revParseCommit(root, ref);
+}
+
+function revParseCommit(root, ref) {
   const out = gitOut(root, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]);
-  return out && FULL_SHA.test(out) ? out : null;
+  return out !== null && FULL_SHA.test(out) ? out : null;
+}
+
+/** `git cat-file --batch-check` peels the same spec `rev-parse --verify` does:
+ *  `<ref>^{commit}` answers `<oid> commit <size>` for a commit or an annotated
+ *  tag that points at one, and `<ref>^{commit} missing` for anything else. One
+ *  object read, no revision walk — so it succeeds where a contended `rev-parse`
+ *  answered nothing, and it still never resolves a non-commit. */
+function peelCommit(root, ref) {
+  const answer = spawnSync("git", ["-C", root, "cat-file", "--batch-check"], {
+    input: `${ref}^{commit}\n`,
+    encoding: "utf8",
+    maxBuffer: GIT_MAX_BUFFER,
+  });
+  if (answer.status !== 0) return null;
+  const [oid, type] = String(answer.stdout ?? "").trim().split(" ");
+  return type === "commit" && FULL_SHA.test(oid) ? oid : null;
 }
 
 function isObject(value) {
@@ -354,9 +384,10 @@ function readJson(file) {
 }
 
 /**
- * The corpus counters measured at one commit. `git archive <sha> docs` writes
- * that commit's documentation tree to a temp dir and the real scanner reads it,
- * so a historical measurement is the scanner's own answer, never a re-derivation.
+ * The corpus counters measured at one commit. A historical measurement is the
+ * scanner's own answer over that commit's files, never a re-derivation: the two
+ * directories the reader walks are listed once and every file it opens is
+ * fetched in one `cat-file` batch (see `measureCommitAt`).
  * `now` (the working tree) is measured in place, which is what the pin asserts.
  */
 export function measureRange(root, before, after) {
@@ -560,32 +591,131 @@ function treeOidAt(line) {
   return parts.length === 3 && parts[1] === "tree" && FULL_SHA.test(parts[0]) ? parts[0] : null;
 }
 
-/** Persistent cache location: .agentic-workflow/cache/corpus-measurements.json */
+/** Persistent measurement cache: one file per clone, in the repository's own
+ *  ignored cache directory, shared by every worktree of it. A measurement is a
+ *  function of the file set the reader parses alone — the key is the pair of
+ *  directory trees the reader walks — so a checkout's answer is every worktree's
+ *  answer. The host issue #882 records runs two to five other gates from sibling
+ *  worktrees; each of them used to re-measure the same history cold. */
 const CACHE_DIR = ".agentic-workflow/cache";
 const CACHE_FILE = "corpus-measurements.json";
+const MEASURE_CACHE_CONTRACT = "corpus-measurements@1";
+/** The corpus reader's own source: every number in the cache is this code's
+ *  answer, so a reader this code is not retires them (see `scannerDigest`). */
+const READER_SOURCE_ROOT = "../packages/agentic-workflow/src";
+const READER_ENTRY = "../packages/agentic-workflow/src/findings-corpus/index.mjs";
+let readerDigest = null;
 
-/** Load the persistent cache from disk. Returns a Map of tree_id -> counts. */
-function loadCache(root) {
-  const cachePath = path.join(root, CACHE_DIR, CACHE_FILE);
-  try {
-    if (!fs.existsSync(cachePath)) return new Map();
-    const data = JSON.parse(fs.readFileSync(cachePath, "utf8"));
-    return new Map(Object.entries(data));
-  } catch {
-    return new Map();
+/**
+ * The corpus reader's own source closure, hashed. The cache is shared by
+ * worktrees of *different branches*, so a number a reader with another grammar
+ * produced must never answer a measurement here: an entry is namespaced by the
+ * code that derived it, and a namespace this process did not produce is left on
+ * disk for its own runs and never read.
+ *
+ * The closure is walked statically over the package's own relative imports. It
+ * is a cache namespace, never a build graph: a bare or `node:` specifier cannot
+ * carry the corpus grammar, so it is skipped rather than resolved.
+ */
+export function scannerDigest() {
+  if (readerDigest !== null) return readerDigest;
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const sourceRoot = path.resolve(here, READER_SOURCE_ROOT);
+  const rows = [];
+  const seen = new Set();
+  const queue = [path.resolve(here, READER_ENTRY)];
+  while (queue.length > 0) {
+    const file = queue.pop();
+    if (seen.has(file) || !file.startsWith(`${sourceRoot}${path.sep}`)) continue;
+    seen.add(file);
+    let text;
+    try {
+      text = fs.readFileSync(file, "utf8");
+    } catch {
+      continue;
+    }
+    rows.push(`${path.relative(sourceRoot, file).split(path.sep).join("/")}\u0000${createHash("sha256").update(text).digest("hex")}`);
+    for (const match of text.matchAll(/from\s+"(\.[^"]*)"/gu)) queue.push(path.resolve(path.dirname(file), match[1]));
   }
+  rows.sort();
+  readerDigest = createHash("sha256").update(rows.join("\n")).digest("hex");
+  return readerDigest;
 }
 
-/** Save the persistent cache to disk. */
-function saveCache(root, cache) {
-  const cacheDir = path.join(root, CACHE_DIR);
-  const cachePath = path.join(cacheDir, CACHE_FILE);
+/** The directory the clone's measurements live in: git's own answer for the
+ *  common dir, so a linked worktree resolves the checkout it was created from
+ *  and never a second cache. A root outside a repository falls back to the
+ *  checkout it was given. */
+export function measurementCacheDir(root) {
+  const common = gitOut(root, ["rev-parse", "--path-format=absolute", "--git-common-dir"]);
+  let dir = common;
+  if (dir === null) {
+    // git < 2.31 has no --path-format; the common dir is then relative to `root`.
+    const relative = gitOut(root, ["rev-parse", "--git-common-dir"]);
+    dir = relative === null ? null : path.resolve(root, relative);
+  }
+  const shared = dir === null ? root : path.dirname(dir);
+  return path.join(shared, CACHE_DIR);
+}
+
+export function measurementCachePath(root) {
+  return path.join(measurementCacheDir(root), CACHE_FILE);
+}
+
+/** Every namespace the file holds, `namespaced key → counters`, or an empty map
+ *  when the file is absent, unreadable or not this contract's shape — the cache
+ *  is an optimization, so a file it cannot parse is a cold cache, never a
+ *  failure. */
+function readCache(file) {
+  const entries = new Map();
+  let payload;
   try {
-    fs.mkdirSync(cacheDir, { recursive: true });
-    const data = Object.fromEntries(cache);
-    fs.writeFileSync(cachePath, JSON.stringify(data, null, 2));
+    payload = JSON.parse(fs.readFileSync(file, "utf8"));
   } catch {
-    // Cache write failure is non-fatal
+    return entries;
+  }
+  if (!isObject(payload) || payload.contract !== MEASURE_CACHE_CONTRACT || !isObject(payload.measurements)) return entries;
+  for (const [key, counts] of Object.entries(payload.measurements)) {
+    if (!isObject(counts)) continue;
+    if (!COUNTERS.every((counter) => Number.isInteger(counts[counter]))) continue;
+    entries.set(key, counts);
+  }
+  return entries;
+}
+
+/** The measurements this reader may trust, `key → counters`. Entries another
+ *  reader recorded stay on disk for its own runs and are never read here. */
+export function readMeasurements(file, scanner = scannerDigest()) {
+  const prefix = `${scanner}\u0000`;
+  const mine = new Map();
+  for (const [key, counts] of readCache(file)) {
+    if (key.startsWith(prefix)) mine.set(key.slice(prefix.length), counts);
+  }
+  return mine;
+}
+
+/** Merge this run's measurements into the clone's cache and publish it with one
+ *  rename: a concurrent reader sees the old file or the new one, never a torn
+ *  read, and publishing re-reads what is on disk so a sibling's namespace
+ *  survives this write. A write that cannot land is swallowed — the measurement
+ *  it carries was already used. */
+export function writeMeasurements(file, entries, scanner = scannerDigest()) {
+  const prefix = `${scanner}\u0000`;
+  const measurements = {};
+  for (const [key, counts] of readCache(file)) measurements[key] = counts;
+  for (const [key, counts] of entries) measurements[`${prefix}${key}`] = counts;
+  const temp = `${file}.${process.pid}.tmp`;
+  try {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(temp, JSON.stringify({ contract: MEASURE_CACHE_CONTRACT, measurements }));
+    fs.renameSync(temp, file);
+  } catch {
+    // Cache write failure is non-fatal.
+    try {
+      fs.rmSync(temp, { force: true });
+    } catch {
+      // best effort
+    }
   }
 }
 
@@ -615,19 +745,24 @@ function measurer(root, options = {}) {
   };
   let worktree = null;
   const useCache = options.cache !== false;
-  const persistentCache = useCache ? loadCache(root) : new Map();
+  const cacheFile = useCache ? measurementCachePath(root) : null;
+  const scanner = useCache ? scannerDigest() : null;
+  const persistentCache = useCache ? readMeasurements(cacheFile, scanner) : new Map();
+  const pending = new Map();
 
   const hit = (key) => {
-    if (trees.has(key)) return trees.get(key);
-    if (useCache && persistentCache.has(key)) {
-      trees.set(key, persistentCache.get(key));
-      return trees.get(key);
+    const name = String(key);
+    if (trees.has(name)) return trees.get(name);
+    if (persistentCache.has(name)) {
+      trees.set(name, persistentCache.get(name));
+      return trees.get(name);
     }
     return undefined;
   };
   const remember = (key, counts) => {
-    trees.set(key, counts);
-    if (useCache) persistentCache.set(key, counts);
+    const name = String(key);
+    trees.set(name, counts);
+    if (useCache) pending.set(name, counts);
   };
 
   return {
@@ -659,15 +794,27 @@ function measurer(root, options = {}) {
         if (hit(key) !== undefined) continue;
         if (!wanted.has(key)) wanted.set(key, sha);
       }
-      if (wanted.size === 0) return new Map();
+      if (wanted.size === 0) {
+        this.flush();
+        return new Map();
+      }
       const tasks = [...wanted.entries()].map(([key, commit]) => ({ key, commit }));
       const measured = await measureWithPool(root, tasks, concurrency);
       for (const { key, commit, counts } of measured) {
         remember(key, counts);
         this.scans.push(commit);
       }
-      if (useCache) saveCache(root, persistentCache);
+      this.flush();
       return new Map(measured.map((entry) => [entry.commit, entry.counts]));
+    },
+
+    /** Publish what this run measured, once per sweep: merged into the clone's
+     *  cache and renamed into place. A delta leg that already measured a commit
+     *  leaves it pending here, so the flush covers those entries too. */
+    flush() {
+      if (cacheFile === null || pending.size === 0) return;
+      writeMeasurements(cacheFile, pending, scanner);
+      pending.clear();
     },
 
     worktree() {
