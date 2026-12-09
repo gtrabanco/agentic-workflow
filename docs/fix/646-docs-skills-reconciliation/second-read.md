@@ -215,6 +215,7 @@ docs/workflow/ISSUE_WORKFLOW.md | 2-rarely | scanned | structural scan: headings
 docs/workflow/LANE_FLOW.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/workflow/LIFECYCLE.md | 1-on-demand | full | written and read end-to-end by unit 669 (this page is that unit's own deliverable, so the read is the author's)
 docs/workflow/LOADING.md | 1-on-demand | full | read end-to-end this session
+docs/workflow/LOCAL_MODE.md | 1-on-demand | full | written and read end-to-end by unit 890: the mode's contract page, its tutorial index row and the guide's reference-index citation
 docs/workflow/MIGRATION.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/workflow/ORCHESTRATION.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/workflow/PACKAGES.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
@@ -421,6 +422,7 @@ template/docs/providers/_TEMPLATE.md | 2-rarely | scanned | structural scan: hea
 template/docs/workflow/BOUNDARY_ENFORCEMENT.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 template/docs/workflow/FEATURE_MAP.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 template/docs/workflow/GIT_IDENTITY_HARDENING.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
+template/docs/workflow/LOCAL_MODE.md | 2-rarely | full | written and read end-to-end by unit 890: the copied fast path and its documentation-map row
 template/docs/workflow/REPOSITORY_STATE.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 template/docs/workflow/VERIFICATION_CRITERIA.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 ```

@@ -82,6 +82,29 @@ makes. See [The `/log-session` code door](#the-log-session-code-door-issued-429)
 `/aw-index` has no skill at all; see
 [The `/aw-index` command](#the-aw-index-command-issue-443).
 
+Two **prompt templates** ship beside the skills — the minimal authoring mode, for
+a change whose blast radius you can hold in one head (issue #890). They carry no
+`SKILL.md`, no catalogue entry, no handler and no argument forwarding: they are
+Markdown the host expands, so their contract is the text itself.
+
+| Command | Use it for |
+| --- | --- |
+| `/aw-local-apply` | Apply a fix or feature directly, without the lane: the intent quoted verbatim, the planning ledgers frozen before the first line of code, fixtures before the real tree, red-first slices, and the owner as the external verifier. |
+| `/aw-local-review` | The read-only external verdict: blocker-versus-baseline, the sibling sweep, the spot check and a SHA-bound `EXTERNAL VERIFY` receipt. It writes nothing — no commit, no push, no edit. |
+
+The pair exists because a workflow that judges its own surgery pays for the loop
+instead of the change: unit fix-258 spent twelve review→fold cycles on its own
+diff, while the minimal mode measured 0.57M tokens in one session against 7.1M
+across sixteen through the lane (the owner's measurement, issue #890). Use the
+lane for a unit that needs the substrate — a spec, phases, cross-cutting wiring,
+a scaffold write; use this pair for the one-file fix, the prose repair, the
+module you can verify by hand. Neither relaxes a gate: the deterministic gate
+runs in both, and the review template's verdict is not a substitute for it.
+
+The templates are installed with the package and are readable in the repository
+under `prompts/`, so a fresh clone and a contributor see the bytes the command
+expands.
+
 ## The `/aw-index` command (issue #443)
 
 `/aw-index` is the docs retrieval index's write path, reachable in one press. It
