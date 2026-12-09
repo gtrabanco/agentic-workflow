@@ -80,3 +80,13 @@ fixed full symbol/related stuff".
 Obligation ledger: untouched — O1–O9 stay `verified`, no validator's outcome
 moved. The verdict line above stays as issued: this batch does not
 self-approve, the owner re-verdicts.
+
+**Full gate after the batch (§8, S7)** — `bun scripts/local-gate.mjs` at
+`c198b0b31`, five ambient embedding variables unset → **exit 0 ·
+`local-gate: PASS — 22 step(s) in 1240s`**, all 22 steps `exit 0`. Disclosed,
+not hidden: one earlier attempt at the same head reded only on
+`crate-suite-bun` → `doc.structure.test.mjs` `SUITE TIMEOUT` at its declared
+360 s wall with 19/19 passing inside (the unit's known pre-existing issue 4,
+with three other sessions' gates running on this box); the identical suite
+re-run standalone in the foreground on the same bytes was `19 pass · 0 fail`
+in 242.5 s, and the full run passed at load ~8.
