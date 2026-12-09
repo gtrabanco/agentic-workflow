@@ -24,7 +24,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -346,4 +346,64 @@ test("the shipped skills tree passes the sweep (S12, O11)", () => {
   const scanned = /^skill-lint — (\d+) file\(s\)/.exec(result.stdout);
   assert.ok(scanned, `the report never names the scan scope:\n${output}`);
   assert.ok(Number(scanned[1]) >= 88, `the scan covered ${scanned[1]} files — every shipped skill file must be scanned`);
+});
+
+// ── The block survives the pipe it is written to (issue #895) ───────────────
+
+/**
+ * A skill whose report is larger than a POSIX pipe buffer (64 KiB): `SL-09` is
+ * line-based and uncapped (owner: `packages/agentic-workflow/src/skills/screen.mjs`),
+ * so one anchorless rule sentence per line yields one `REPORT` line each. The
+ * shipped tree already crosses that size; a fixture makes it a fixed, offline
+ * measurement instead of a number that moves with every skill edit.
+ */
+const oversizedSkill = (lines = 900) =>
+  `${CLEAN_SKILL}\n## Rules\n\n${Array.from({ length: lines }, () => "A malformed read set is reported, never dropped.").join("\n")}\n`;
+
+/** The tail every reader of the block depends on, absent when a write is lost. */
+const assertBlockTail = (result, lines) => {
+  const last = JSON.stringify(result.stdout.slice(-120));
+  assert.match(result.stdout, /^skill-lint — 1 file\(s\) · 9 check\(s\) · root /m, `the header line is missing; tail: ${last}`);
+  assert.match(result.stdout, new RegExp(`^warnings: ${lines} \\(report-only — they never fail the verdict\\)$`, "m"), `the warnings tally is missing; tail: ${last}`);
+  assert.match(result.stdout, /^skill-lint: 0 finding\(s\) in 0 file\(s\)$/m, `the findings tally is missing; tail: ${last}`);
+  assert.match(result.stdout, /^verdict: PASS$/m, `the verdict line is missing; tail: ${last}`);
+};
+
+// Issue #895: `process.exit()` fired before the async pipe write drained, so the
+// block lost its tail past the pipe buffer — under `node` only (bun's writes are
+// synchronous), which is what made the sweep case above answer 24/1 vs 25/0.
+test("a report larger than the pipe buffer reaches the reader (issue #895)", () => {
+  withFixture({ "many-smells": oversizedSkill() }, (root) => {
+    const result = scan(root);
+    const bytes = Buffer.byteLength(result.stdout);
+    assert.ok(bytes > 64 * 1024, `the fixture must exceed the 64 KiB POSIX pipe buffer to reproduce #895; measured ${bytes} bytes`);
+    assert.equal(result.status, 0, `the verdict stays PASS; exit ${result.status}`);
+    assertBlockTail(result, 900);
+  });
+});
+
+// The same repair opens the early-close mode: `| head -1` and `| grep -m1` close
+// the read end while the block is still being written, so a drained writer must
+// swallow the resulting EPIPE instead of crashing with the intended exit code
+// intact (feature 37's F25 finding, the same shape in `phase-lint`).
+test("an early-closing pipe consumer keeps the exit code (issue #895)", async () => {
+  const root = fixture({ "many-smells": oversizedSkill() });
+  try {
+    const child = spawn(process.execPath, [SCANNER, "--root", root], { stdio: ["ignore", "pipe", "pipe"] });
+    let stderr = "";
+    child.stderr.setEncoding("utf8");
+    child.stderr.on("data", (chunk) => {
+      stderr += chunk;
+    });
+    await new Promise((resolve) => child.stdout.once("data", resolve));
+    child.stdout.destroy();
+    const code = await new Promise((resolve, reject) => {
+      child.once("close", resolve);
+      child.once("error", reject);
+    });
+    assert.equal(code, 0, `the intended exit 0 must survive an early close; stderr: ${stderr.slice(0, 400)}`);
+    assert.equal(stderr, "", "a closed pipe is not an error: the writer reports nothing on stderr");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });
