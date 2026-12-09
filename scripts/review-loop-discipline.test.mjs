@@ -16,6 +16,8 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { REPAIR_ROUTES } from "../packages/agentic-workflow/src/repair-receipt/index.mjs";
+
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (relative) => fs.readFileSync(path.join(root, relative), "utf8");
 // P8b: safeRead returns null for deleted skills so the test doesn't crash.
@@ -225,9 +227,9 @@ assert.match(foldSkill, /## REPAIR-RECEIPT/);
 assert.match(foldSkill, /- Repaired: <F-ids with \(VF-<n>\) refs, joined ` \+ `, or `none`>/);
 assert.match(foldSkill, /- Refuted\/open: <F-ids joined ` \+ `, or `none`>/);
 assert.match(foldSkill, /- Gate: <command> .*exit <n> at head <40-hex sha>/);
-assert.match(foldSkill, /- Batch class: <all-repair-in-place \| frozen \(replan present\) \| frozen \(product owner present\) \| none>/);
+assert.match(foldSkill, /- Batch class: <all-repair-in-place \| frozen \(replan present\) \| frozen \(product owner present\) \| frozen \(path guard fail\) \| none>/);
 assert.match(foldSkill, /- Fold diff: <shortstat from a real `git diff` run>/);
-assert.match(foldSkill, /- Branch: <RE-REVIEW-REQUIRED \(delta\) \| RE-REVIEW-OPTIONAL \| RE-REVIEW-SKIPPED \| REPLAN-ROUTE \| PRODUCT-ROUTE>/);
+assert.match(foldSkill, /- Branch: <RE-REVIEW-REQUIRED \(delta\) \| RE-REVIEW-OPTIONAL \| RE-REVIEW-SKIPPED \| REPLAN-ROUTE \| PRODUCT-ROUTE \| PATH-PROTECTION-ROUTE>/);
 
 // 10b. The receipt is immutable once printed and emitted after the tally as
 // the ABSOLUTE-last output together with the branching block.
@@ -271,6 +273,82 @@ assert.match(foldProcess, /frozen \(product owner present\)/);
 assert.match(foldProcess, /PRODUCT-ROUTE/);
 assert.match(foldProcess, /product owner[\s\S]{0,400}freeze-batch/);
 assert.match(foldSkill, /frozen \(product owner present\)/);
+
+// 10f-bis/#880. The fold composes the Tier 1 path-protection checkpoint. The
+// frozen failure: unit 859's leg 9 repaired a `**/*.test.*` file after the
+// plan's `freeze-after` and no step of the fold's list ran the guard, so the
+// batch left no record and the defect surfaced only when somebody ran the gate
+// by hand. The contract now names it as its own step, the receipt quotes the
+// verdict, and the fail outside the degraded rows freezes the batch under its
+// own class and route.
+assert.match(foldSkill, /^- Path guard: .*PATH-GUARD .*$/m, "the receipt quotes the gate's verdict line");
+assert.match(
+  foldSkill,
+  /- Path guard: [\s\S]{0,120}?at <P<n>> · freeze-after <P<m>\|none\|n\/a>/,
+  "the field carries the phase label and the freeze boundary the verdict was read at",
+);
+assert.match(foldSkill, /\*\*Freeze-batch \(path guard fail\)\.\*\*/);
+assert.match(
+  foldSkill,
+  /Freeze-batch \(path guard fail\)[\s\S]{0,900}?`justification` rows[\s\S]{0,200}?never writing one itself/,
+  "the fold writes justification rows and asks for the approval one",
+);
+assert.match(foldSkill, /malformed-declaration`? is the one degraded verdict|`malformed-declaration` is the one degraded/);
+assert.match(foldProcess, /frozen \(path guard fail\)/);
+assert.match(foldProcess, /PATH-PROTECTION-ROUTE/);
+assert.match(foldProcess, /PATH-GUARD fail`[\s\S]{0,600}?approval` row/, "the freeze row names the human consumer");
+
+// 10f-ter/#880. The route vocabulary is the receipt's own closed set: every
+// value the crate publishes is a branch the closing-block table can select, and
+// the table selects nothing the crate does not publish. Without this pin, adding
+// a route to the emitter and forgetting the fold's table (or the reverse) leaves
+// the suite green.
+{
+  const section = foldSkill.slice(foldSkill.indexOf("## Closing-block decision branch"));
+  const branches = new Set();
+  for (const line of section.split("\n")) {
+    if (!line.startsWith("|")) continue;
+    const cell = line.split("|")[2]?.trim() ?? "";
+    const named = /^`([A-Z][A-Z-]+)(?: \(delta\))?`$/u.exec(cell);
+    if (named) branches.add(named[1]);
+  }
+  assert.deepEqual(
+    [...branches].sort(),
+    [...REPAIR_ROUTES].sort(),
+    "the closing-block table selects exactly the receipt's published routes",
+  );
+  assert.match(foldSkill, /exactly one of six outcomes/, "the stated outcome count follows the table");
+  const emitted = foldProcess.match(
+    /a freeze-batch selects `([^`]+)` for a `frozen \(replan present\)` batch[\s\S]{0,300}?and\s+`([^`]+)`\s+for a `frozen \(path guard fail\)` batch/,
+  );
+  assert.ok(emitted, "FOLD_PROCESS states the emitted branch for every freeze class");
+  assert.equal(emitted[1], "REPLAN-ROUTE");
+  assert.equal(emitted[2], "PATH-PROTECTION-ROUTE");
+}
+
+// 10f-quart/#880 EXTERNAL VERIFY (2026-12-08) A4/A5. The correction batch keeps
+// two qualifiers the checkpoint rewrite had dropped: the all-repair-in-place
+// cell still requires a fully-foldable queue beside the checkpoint's verdict
+// (base's own condition), and the fold's record instruction names the block
+// path-guard actually reads — parseRecords takes the FIRST
+// `path-protection-records@1` block in decisions.md, so rows written into a
+// second block never answer the checkpoint and the batch would loop on
+// approval-required.
+assert.match(
+  foldProcess,
+  /\| all taken rows foldable, none replan-class, and the checkpoint answered `pass` or `fail — malformed-declaration` \(degraded\) \|/,
+  "the all-repair-in-place cell keeps the foldable qualifier beside the checkpoint verdict",
+);
+assert.match(
+  foldProcess,
+  /appended to the unit's \*\*existing\*\*\s+`path-protection-records@1`\s+block/,
+  "the fold appends to the block the guard reads",
+);
+assert.match(
+  foldProcess,
+  /creating that block \(header row\s+included\) only when the unit has none/,
+  "a unit with no records block gets the first one",
+);
 
 // 10g/#293 A4. triage-issue can conclude a product-owned finding: the verdict
 // vocabulary carries `product-repair` and routes it through the router's

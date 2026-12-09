@@ -25,8 +25,68 @@
    `LEDGERS.md` §gate-ran@1). Red →
    continue repairing only this group. Same failure with no diff twice →
    `BLOCKED NO-PROGRESS`; never commit red or weaken a check.
-5. **Persist atomically.** Flip every group row `folded: no → yes`; stage the
-   group diff + ledger. The commit that closes the batch is step 7's, once the
+5. **Path-protection checkpoint.** Before a single row is flipped or committed,
+   run the Tier 1 gate over the batch: the group's working tree plus the batch's
+   committed range. It is the fold's own step — nothing else in the fold's list
+   reads the protected matrix — and it has exactly one phase meaning. The
+   executable spelling is the preflight's (`bun packages/agentic-workflow/bin/path-guard.mjs`,
+   owner: [`PREFLIGHT.md`](../../execute-phase/references/PREFLIGHT.md)); the
+   grammar it takes is this block:
+
+   ```text
+   fold-path-checkpoint@1
+   # checkpoint: path-guard --unit <unit-dir> --phase <P<n>> --base <batch base>
+   # phase: <P<n>> is the unit doc's last declared phase — the highest P<n> its Tasks section declares
+   # degraded: malformed-declaration
+   reason | batch
+   clean | pass
+   justified | pass
+   approved | pass
+   missing-config | pass · the DEGRADED line is quoted
+   malformed-config | pass · the DEGRADED line is quoted
+   protected-modification | frozen (path guard fail) → PATH-PROTECTION-ROUTE
+   approval-required | frozen (path guard fail) → PATH-PROTECTION-ROUTE
+   undeclared-test | frozen (path guard fail) → PATH-PROTECTION-ROUTE
+   unmatched-record | frozen (path guard fail) → PATH-PROTECTION-ROUTE
+   malformed-declaration | degraded — the verdict is quoted and the fold proceeds
+   ```
+
+   `<batch base>` is the head the review judged — the ref
+   `runner repair-receipt emit --reviewed` takes — never the group's own first
+   commit, so the checkpoint reads the whole batch. `<P<n>>` is the **unit doc's
+   last declared phase**: a fold repairs a plan that already declared its steps,
+   so the batch belongs to the plan's last phase, that is the label a record
+   written here carries, and `emit` re-derives the same one.
+
+   A `pass` proceeds. A `fail` on any row but the degraded one **stops the group
+   before its flip** — the clamp table's `frozen (path guard fail)` class — and
+   prints:
+
+   ```text
+   GATE REJECTION — path-protection
+   Reason: <the gate's `PATH-GUARD fail — <reason>` line>
+   Return route: the batch's records — a `justification` row per protected path,
+     and for an `approval` requirement the human owner's row, never the fold's
+   ```
+
+   The fold writes the `justification` rows itself: one append-only
+   `path-protection-records@1` row per protected path in the unit's
+   `decisions.md`, appended to the unit's **existing**
+   `path-protection-records@1` block — creating that block (header row
+   included) only when the unit has none, because the guard reads the first
+   block in the file and a row in a second block never answers the
+   checkpoint — with `authority` `execute-phase`, the grammar's only legal
+   value for that kind. It **never** writes an `approval` row: that authority is
+   `human-owner` and the grammar validates it, so it asks instead of claiming
+   (`IR10`). A `post-freeze` modification therefore answers
+   `protected-modification` until the fold's row exists, then
+   `approval-required` until the owner answers — and a repair that only
+   *strengthens* an assertion needs the same record, because the fold judges no
+   intent. `malformed-declaration` is the one degraded row: the fold did not
+   write the plan and cannot author the declaration a freeze needs, so the
+   verdict and the missing declaration are quoted and the fold proceeds.
+6. **Persist atomically.** Flip every group row `folded: no → yes`; stage the
+   group diff + ledger. The commit that closes the batch is step 8's, once the
    producer has run over these exact staged bytes:
 
    ```text
@@ -42,26 +102,27 @@
    `references/FOLDING.md`) recomputes every token a `**F<n>**` line broadcasts,
    and a claim the machine cannot recompute fails closed by name instead of
    passing (S3).
-6. **Continue groups.** A blocked/disputed group does not prevent independent
+7. **Continue groups.** A blocked/disputed group does not prevent independent
    groups from folding. Leave its rows `no` and emit individual outcomes.
    **Failed gate:** if the group's gate is red, do not fold the group — the
    receipt records the observed gate exit codes and nothing is folded for it;
    never silence the receipt and never commit red.
-7. **Produce, then commit.** The group's gate run is the receipt's run, and it is
+8. **Produce, then commit.** The group's gate run is the receipt's run, and it is
    the batch's **last signed-byte write**: run it as `runner gate-receipt run`
-   over step 5's staged bytes, then commit those same bytes unchanged — staging
+   over step 6's staged bytes, then commit those same bytes unchanged — staging
    nothing after the run (owner: `LEDGERS.md` §The producer, `gate-producer@1`,
    `ordering`). A receipt produced earlier — as fix-288 shipped — is stale at
    once. A project with no handshake gate runs its declared gate command directly
    and records the declared absence instead (owner block's `absent` field).
-8. **Batch classification.** The batch class derives from the taken queue's
-   frozen rows only, and the fold never reclassifies:
+9. **Batch classification.** The batch class derives from the taken queue's
+   frozen rows and the checkpoint's verdict, and the fold never reclassifies:
 
    | Condition over the taken batch | Batch class | Fold behavior |
    |---|---|---|
    | ≥ 1 row with frozen class `replan-in-unit` or `decision-required` | `frozen (replan present)` | **freeze-batch** — nothing folds, no `folded: yes` flips, no commits; the receipt records the REPLAN-ROUTE and every retained (unfolded) row id; the loop stops; the consumer is the conclusion printed by `runner unit-route <unit>` (discovery step the fold already ran), where `<unit>` is the bare folder number or the full slug (both resolve): on `route: replan` the planner command the router printed — `/unit-lane <slug>` (feature) or `/unit-lane --fix <n>` (fix) — the lane appends the phases and its `review` step gates, then `/execute-phase` on this unit; on `route: decision` stop and surface the decision to the user, never a planner |
    | ≥ 1 row with frozen class `fix-now` whose `Route` cell begins `product owner`, `product-owned` or `owned by product` (head-anchored, identical to `runner unit-route`'s `PRODUCT_ROUTE` regex: `/^(?:product[- ]owner\|product[- ]owned\|owned by product)\b/i`, per `#293`) | `frozen (product owner present)` | **freeze-batch** — nothing folds, no `folded: yes` flips, no commits; the receipt records the PRODUCT-ROUTE and every retained (unfolded) row id; the loop stops; the consumer is the conclusion printed by `runner unit-route <unit>`: `route: product` and the lane hand-off — `/unit-lane <slug>` (feature) or `/unit-lane --fix <n>` (fix) — the lane repairs the half, its `review` step re-judges it, then `/execute-phase` on this unit |
-   | all taken rows foldable, none replan-class | `all-repair-in-place` | fold as today (group → fix → gate → flip → produce → commit) |
+   | the checkpoint answered `PATH-GUARD fail` on a reason outside the degraded row (`protected-modification`, `approval-required`, `undeclared-test`, `unmatched-record`) | `frozen (path guard fail)` | **freeze-batch** — nothing folds, no `folded: yes` flips, no commits; the receipt quotes the `PATH-GUARD` block and records the PATH-PROTECTION-ROUTE plus every retained row id; the loop stops; the consumer is the human who can author the `approval` row (or the plan's missing declaration) — the fold writes the `justification` rows and asks for the rest |
+   | all taken rows foldable, none replan-class, and the checkpoint answered `pass` or `fail — malformed-declaration` (degraded) | `all-repair-in-place` | fold as today (group → fix → gate → checkpoint → flip → produce → commit); the degraded verdict is quoted in the receipt |
    | empty queue (zero findings taken) | `none` | receipt only |
 
    The batch-class vocabulary references only `review-implementation`'s closed
@@ -69,13 +130,14 @@
 
    The emitted branch follows the closing-block decision inputs in the skill:
    a freeze-batch selects `REPLAN-ROUTE` for a `frozen (replan present)` batch
-   and `PRODUCT-ROUTE` for a `frozen (product owner present)` batch; otherwise
+   and `PRODUCT-ROUTE` for a `frozen (product owner present)` batch, and `PATH-PROTECTION-ROUTE`
+   for a `frozen (path guard fail)` batch; otherwise
    the docs-only file-set test (E-D3) and the frozen-severity-`high` override (E-D2) select
    `RE-REVIEW-OPTIONAL` vs `RE-REVIEW-REQUIRED (delta)`.
-9. **Disputes.** Non-reproducible/already-fixed/wrong findings become
+10. **Disputes.** Non-reproducible/already-fixed/wrong findings become
    `DISPUTED <evidence → user decision>`; never edit classification or create an
    issue.
-10. **Replan.** If the smallest correct group exceeds a reviewable correction,
+11. **Replan.** If the smallest correct group exceeds a reviewable correction,
    run `runner unit-route <unit>` — its `route: replan` line prints the
    planner command (`/unit-lane <slug>` for a feature, `/unit-lane --fix <n>` for
    a fix) that appends the proposed
@@ -92,7 +154,7 @@ hard-wrapped across several lines, never joined into one prose line.
 ## REPAIR-RECEIPT — fixed printed block (verbatim copy)
 
 Printed after the per-finding table and tally, as part of the ABSOLUTE-last
-output together with the branching `→ Next:` block. Seven fields, always
+output together with the branching `→ Next:` block. Eight fields, always
 present:
 
 ```text
@@ -100,10 +162,11 @@ present:
 - Repaired: <F-ids with (VF-<n>) refs, joined ` + `, or `none`>
 - Refuted/open: <F-ids joined ` + `, or `none`>
 - Gate: <command> → exit <n> at head <40-hex sha> · n/a when nothing was folded
-- Batch class: <all-repair-in-place | frozen (replan present) | frozen (product owner present) | none>
+- Path guard: <the gate's `PATH-GUARD <pass|fail> — <reason>` line, quoted> at <P<n>> · freeze-after <P<m>|none|n/a> · n/a when the unit declares no phase
+- Batch class: <all-repair-in-place | frozen (replan present) | frozen (product owner present) | frozen (path guard fail) | none>
 - Closure: <complete | open(n)> · open names the blocker ids
 - Fold diff: <shortstat from a real `git diff` run> · none when nothing was folded
-- Branch: <RE-REVIEW-REQUIRED (delta) | RE-REVIEW-OPTIONAL | RE-REVIEW-SKIPPED | REPLAN-ROUTE | PRODUCT-ROUTE>
+- Branch: <RE-REVIEW-REQUIRED (delta) | RE-REVIEW-OPTIONAL | RE-REVIEW-SKIPPED | REPLAN-ROUTE | PRODUCT-ROUTE | PATH-PROTECTION-ROUTE>
 ```
 
 The claim-evidence table the fold prints before this block (§ Claim-evidence

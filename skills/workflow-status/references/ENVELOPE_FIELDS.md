@@ -100,8 +100,8 @@ explicitly cited alternative). The observation is content-free (see
 `next.recommended`, `tier`, `reason`, `candidate_count`, `suggested` and
 `continuation` are byte-identical with or without the signal — and a failed
 forge observation degrades by name in `detail.degradations` while emitting
-nothing. `RE-REVIEW-REQUIRED`, `REPLAN-ROUTE` and `PRODUCT-ROUTE` receipts
-add no continuation.
+nothing. `RE-REVIEW-REQUIRED`, `REPLAN-ROUTE`, `PRODUCT-ROUTE` and
+`PATH-PROTECTION-ROUTE` receipts add no continuation.
 
 ## The `--compact` projection
 
