@@ -1,8 +1,8 @@
 ---
 type: fix
 scope: small
-roadmap_summary: Issue [#896](https://github.com/gtrabanco/agentic-workflow/issues/896) (S): `parseRecords` read only the **first** `path-protection-records@1` fence in `decisions.md`, so a fold that appended its own block wrote rows the checkpoint never saw and the batch looped on `approval-required`; the reader now unions every block carrying the marker, each block keeping its own header, and a second plan declaration refuses instead of being silently ignored.
-ac-hash: 564d7c6412afee12ace4601c5aba5a7b5e36f759f113d7c389433033d637929c
+roadmap_summary: Issue [#896](https://github.com/gtrabanco/agentic-workflow/issues/896) triaged fix-now 2026-12-09 (low-medium severity, latent fail-closed) — `parseRecords` read only the **first** `path-protection-records@1` fence in `decisions.md`, so a fold that appended its own block wrote rows the checkpoint never saw and the batch looped on `approval-required`; the reader now unions every block carrying the marker, each block keeping its own header, and a second plan declaration refuses instead of being silently ignored.
+ac-hash: 74f7ec2a92b3bea8f016caea7434cb2413583baf84ca15a6c465c21dbd18356e
 ---
 
 # fix/896-path-policy-first-records-block
@@ -90,7 +90,7 @@ One criterion per requirement, each naming the check that proves it.
    `bun test scripts/path-protection.test.mjs` and
    `bun test scripts/repair-receipt.test.mjs` exit 0 unchanged (the CLI and the
    receipt read through `runPathGuard`), and
-   `rg -c 'extractFencedBlock' packages/agentic-workflow/src packages/agentic-workflow/test`
+   `rg -c 'extractFencedBlock\b' packages/agentic-workflow/src packages/agentic-workflow/test`
    matches 0 — the helper is replaced, never kept beside its successor.
 5. **(docs, §7 of the local workflow) The superseded prose leaves the tree.**
    `bun test scripts/review-loop-discipline.test.mjs` exits 0 with the corrected
@@ -139,7 +139,7 @@ Strictly additive at the grammar level; two surfaces retire, each with its
 evidence that no consumer remains:
 
 - `extractFencedBlock` (single-block reader) — replaced by `extractFencedBlocks`.
-  Evidence: `rg -c 'extractFencedBlock' packages/agentic-workflow/src packages/agentic-workflow/test`
+  Evidence: `rg -c 'extractFencedBlock\b' packages/agentic-workflow/src packages/agentic-workflow/test`
   → 0 (it was exported for tests but never imported: `rg` at cut found three
   occurrences, all inside `path-policy.mjs`).
 - the `FOLD_PROCESS` step-5 clause "because the guard reads the first block in
@@ -261,7 +261,7 @@ whose receipt lands where `required-evidence` says.
 | O3 | S4 · PE-002 | Fail-closed is preserved per block: a later block whose rows violate the grammar (or that carries no header row) makes the record set unreadable, never silently skipped | P3 | P3 | direct application (this session) | `bun test packages/agentic-workflow/test/path-guard.engine.test.mjs` exits 0 with the headerless-second-block and bad-later-row cases | the `E` line naming both cases | planned |
 | O4 | S4 · PE-003 | One declaration, refuse the second: a `path-protection-plan@1` appearing in two blocks answers `malformed-declaration` instead of obeying the first in silence — the disposition that differs from the append-only ledger's | P4 | P4 | direct application (this session) | `bun test packages/agentic-workflow/test/path-guard.engine.test.mjs` exits 0 with the two-declaration refusal case | the `E` line naming the case and the refusal message | planned |
 | O5 | S5 · PE-004 | Both consumers inherit the one reader with no call-site change: the CLI's block and the receipt's `PATH-GUARD` facts read the same record set | P3 | P3 | direct application (this session) | `bun test scripts/path-protection.test.mjs` exits 0 AND `bun test scripts/repair-receipt.test.mjs` exits 0 | the `E` lines with both suites' results | planned |
-| O6 | S5 · PE-001 | The single-block reader is retired, not kept beside its successor: no `extractFencedBlock` occurrence survives in the crate or its suites | P3 | P3 | direct application (this session) | `rg -c 'extractFencedBlock' packages/agentic-workflow/src packages/agentic-workflow/test` matches 0 AND `rg -c 'lines.findIndex' packages/agentic-workflow/src/path-policy.mjs` matches 0 | the `E` line with both counts | planned |
+| O6 | S5 · PE-001 | The single-block reader is retired, not kept beside its successor: no `extractFencedBlock` occurrence survives in the crate or its suites | P3 | P3 | direct application (this session) | `rg -c 'extractFencedBlock\b' packages/agentic-workflow/src packages/agentic-workflow/test` matches 0 AND `rg -c 'lines.findIndex' packages/agentic-workflow/src/path-policy.mjs` matches 0 | the `E` line with both counts | planned |
 | O7 | S2 · S3 · PE-006 | No unrequested verdict change: over every unit in this tree that carries a records block, the guard's answer at base and at head is identical except for the two-block case the issue names — the union widens the record set, and only the `unmatched-record` precedence can differ, which the differential reports row by row | P5 | P5 | direct application (this session) | the `mktemp -d` differential of the CLI: `git stash`-free base copy vs head, one run per `docs/**/decisions.md` carrying the marker, comparing `stdout` and exit | the `E` line with the per-unit comparison and the empty difference set | planned |
 | O8 | S1 · S2 · PE-007 | The walk stays one linear pass: no second read of the file, no re-parse per block, no bound added for a document the config bound does not cover | P3 | P3 | direct application (this session) | `rg -c 'readFileSync' packages/agentic-workflow/src/path-guard.mjs` matches 1 on the decisions read AND the suites' timing stays inside the shared per-test budget | the `E` line with the count and the suites' run time | planned |
 | O9 | S2 · PE-008 | The superseded prose leaves the tree and its pin carries the corrected claim: `FOLD_PROCESS` step 5 no longer states that the guard reads the first block, and the root suite pins the union instead | P4 | P4 | direct application (this session) | `bun test scripts/review-loop-discipline.test.mjs` exits 0 AND `rg -c 'the guard reads the first' skills/fold-findings/references/FOLD_PROCESS.md` matches 0 | the `E` line with the suite result and the count | planned |
