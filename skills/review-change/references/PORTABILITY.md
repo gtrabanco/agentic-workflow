@@ -1,10 +1,9 @@
 ## Portability (agents other than Claude Code)
 
 - **No slash-command menu** — the universal fallback is the portability
-  owner's (`skills/orchestration-envelope/references/PORTABILITY.md`); "Compose in-turn" means the opposite: run that step
-  within this same conversation, as part of this review.
-  "Compose in-turn" means the opposite: run that step within this same
-  conversation, as part of this review.
+  owner's (`skills/orchestration-envelope/references/PORTABILITY.md`); "Compose
+  in-turn" means the opposite: run that step within this same conversation, as
+  part of this review.
 - **Default-pass topology** — the *Session topology* rule composes the sessions a
   review owes: the finder sessions a tier declares, the axes a fused tier holds
   out (`isolated_axes`), and the non-finder stages (the step-6 verification, the
