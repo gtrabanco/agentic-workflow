@@ -22,7 +22,9 @@
  *                                    entry naming `runner dimension-regression`);
  *                                    an entry is its whole text, not one physical
  *                                    line, so a receipt that wraps onto continuation
- *                                    lines is read (issue #892);
+ *                                    lines is read, and a fenced quote is never an
+ *                                    entry, so a quoted sample is never a run
+ *                                    (issue #892);
  *                                    the verdict judges the **committed** tree,
  *                                    because that is what the push publishes, so a
  *                                    receipt that exists only in the working tree is
@@ -92,6 +94,12 @@ const LOG_LINE = /^\s*-\s*\*\*([EDG]\d+)\*\*/;
 const ENTRY_LINE = /^\s*[-*+]\s+\*\*[A-Z]+\d+[a-z]?\*\*/;
 /** A heading ends an entry's body: the next section is not this entry's. */
 const HEADING_LINE = /^\s*#{1,6}[ \t]/;
+/** A fenced block's delimiters, the shape the repository's own log reader tracks
+ *  (`unit-doc-phases.mjs` `FENCE_OPEN`/`FENCE_CLOSE`): a quote lives inside one, so
+ *  its content is never an entry. An opener may carry an info string; its closer
+ *  may not, and must be at least as long. */
+const FENCE_OPEN = /^(`{3,}|~{3,})/;
+const FENCE_CLOSE = /^(`{3,}|~{3,})\s*$/;
 /** An indented line continues the entry above it, which is also what keeps a
  *  loose list item (a blank line, then an indented line) in its item. */
 const INDENTED_CONTINUATION = /^[ \t]{2,}\S/;
@@ -121,6 +129,31 @@ export function dimensionsOf(text) {
   return ids;
 }
 
+/** The lines that may carry an entry: a fenced block is a quote's home, never an
+ *  entry's, so its delimiters and its content are dropped before the read — the
+ *  rule the repository's other log reader already applies to the same section
+ *  (`unit-doc-phases.mjs#parseLog`, fence-aware), and the one that keeps a
+ *  quoted sample of a receipt from being read as a receipt. */
+function unfenced(text) {
+  const kept = [];
+  let fence = null;
+  for (const line of String(text ?? "").split("\n")) {
+    const trimmed = line.trim();
+    if (fence !== null) {
+      const closer = FENCE_CLOSE.exec(trimmed);
+      if (closer !== null && closer[1][0] === fence[0] && closer[1].length >= fence.length) fence = null;
+      continue;
+    }
+    const opener = FENCE_OPEN.exec(trimmed);
+    if (opener !== null) {
+      fence = opener[1];
+      continue;
+    }
+    kept.push(line);
+  }
+  return kept;
+}
+
 /** The `## Log` entries of a unit doc, as `{ id, body }` — `body` being the
  *  entry's whole text.
  *
@@ -133,7 +166,7 @@ export function dimensionsOf(text) {
  *  through; a blank line continues it only when an indented line follows, which is
  *  the loose-list shape markdown keeps in the same item. */
 function logEntries(text) {
-  const lines = String(text ?? "").split("\n");
+  const lines = unfenced(text);
   const entries = [];
   for (let index = 0; index < lines.length; index += 1) {
     const head = LOG_LINE.exec(lines[index]);

@@ -19,16 +19,21 @@ blank line continues it only when an indented line follows, which is the
 loose-list form markdown keeps in the same item. Both predicates read that body,
 so a wrapped `E`/`G` receipt counts and a wrapped `D` decision still names the
 dimension it retires, and the two can no longer disagree about what one entry
-says. An entry never borrows the next one's text.
+says. An entry never borrows the next one's text, and a fenced block is dropped
+before the read — the rule the repository's other log reader already applies —
+so a quoted sample of a receipt is never a receipt.
 
-Behaviour delta, measured by a 13-state differential over the base reader and
+Behaviour delta, measured by a 15-state differential over the base reader and
 the change: the three wrapped receipt shapes (the reported two-line form, the
 loose-list form, a command split mid-token) go from `evidence | none` /
 `refused` to `evidence | <path>` / `clean`; an uncommitted wrapped receipt is
 now the `uncommitted` state issue #886 named instead of collapsing into `none`;
-and a wrapped `D` line now clears `dimension-dropped`. Every other state — the
-unwrapped receipt, the missing receipt, the boundary entry, a mention inside an
-`L` quote, an unwrapped decision, a decisionless drop, `not-applicable`, the
-absent carrier — is byte-identical to the base output.
+a wrapped `D` line now clears `dimension-dropped`; and a receipt-shaped sample
+quoted inside a fenced block stops counting, which is the base reader's own
+false positive closed (a document that quotes a run nobody made answered
+`clean`). Every other state — the unwrapped receipt, the missing receipt, the
+boundary entry, a plain mention inside an `L` quote, an unwrapped decision, a
+decisionless drop, `not-applicable`, the absent carrier — is byte-identical to
+the base output.
 
 Closes #892
