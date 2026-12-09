@@ -170,7 +170,9 @@ spelling to retire.
   only; a `D` line written and not committed keeps counting only once committed.
 - The wrapped-`## Log` line. `recordsRun` reads one physical line, so a receipt
   split across lines stays invisible (recorded under Known pre-existing issues,
-  not repaired here).
+  not repaired here; since repaired by #892 — PR
+  [#904](https://github.com/gtrabanco/agentic-workflow/pull/904), 2026-12-09:
+  the reader now judges the whole entry, so this shape is read).
 - Any second gate, vocabulary, flag or exit code. No `--json` is added and the
   usage block is unchanged.
 
@@ -274,7 +276,12 @@ repo-wide gate is E8.
   shape (an operator who wraps the line keeps seeing `evidence | none` even
   after committing); **does not affect** this unit's deliverable, which names
   the state for a line the predicate can read. Recorded for the owner — a
-  repair would change the reader's grammar, which S1–S10 do not ask for.
+  repair would change the reader's grammar, which S1–S10 do not ask for. This
+  defect was repaired by #892 — PR
+  [#904](https://github.com/gtrabanco/agentic-workflow/pull/904), 2026-12-09:
+  the reader judges the whole entry (a fenced quote still never counts as a
+  receipt), so a wrapped receipt is read; this bullet stays as the record of
+  what this unit saw.
 - **The head-side dimension table is read from the working tree** while the base
   side is read at the commit (`dimensionsOf(headText)` over `readTree`) — a
   pre-existing asymmetry from unit 590. **Does not affect** this unit (the
