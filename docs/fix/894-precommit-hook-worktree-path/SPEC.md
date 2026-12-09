@@ -386,15 +386,16 @@ no review has persisted a finding against it (owner instruction, `## Log` L1).
 - **E8** — 2026-12-09, the base differential (`/tmp` worktree at `3370b7650`, removed after) · `bun test scripts/corpus-delta-check.test.mjs` FAIL (30 pass / 1 fail, the same 30 s timeout) · `bun test scripts/setup-env.test.mjs` FAIL (the same two 5 s cases) · `bun test scripts/pre-execution-sensor.test.mjs` PASS · `bun test scripts/roadmap-settle.test.mjs` PASS.
 - **E9** — 2026-12-09, the same four suites standalone on this branch · `corpus-delta-check` FAIL (pre-existing) · `setup-env` FAIL (two 5 s cases, pre-existing) · `pre-execution-sensor` exit 0 (25 pass, 31.6 s) · `roadmap-settle` exit 0 (10 pass, 6.0 s).
 - **G1** — 2026-12-09, `bun scripts/local-gate.mjs --no-bail` · exit 1 · 22 of 23 steps green (`workspace-install`, `schema-build`, `version-parity-content`, `docs-generated-projection`, `corpus-delta-check`, `unit-lineage`, `skill-context-budgets`, `journal-carrier-check`, `log-immutability`, `push-identity`, `identity-resolved`, `secret-scan`, `temp-hygiene`, `tmp-gc`, `worktree-guard`, `rigidity-review`, `dimension-regression`, `dependency-pin-gate`, `machine-ledger-commit`, `dependency-advisories`); `root-suite` red on the four pre-existing/load-bound suites recorded under `## Known pre-existing issues` (`E8`, `E9`) — the new suite is green inside that same run — and 5 dependent steps skipped by the no-bail graph (`crate-suite-bun`, `crate-suite-node`, `schema-node-compat`, `pi-node-compat`, `pi-compat-guard`).
+- **P5** — 2026-12-09, PR [#898](https://github.com/gtrabanco/agentic-workflow/pull/898) opened against `main` with `Closes #894` (6 commits at open, `MERGEABLE`); the push-range identity check passed and the offline pre-push gate was stood down by `AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1` for `G1`'s pre-existing `root-suite` red · the commit that carries this line.
 
 ## Next
 
-External verify by the owner: the diff, the obligations table and the verification
-block above are the handoff. **O8 is the one open row** (`decisions.md` `D5`):
-the full gate is red on four suites that are red on the untouched base or pass
-standalone — the owner decides whether the row's validator is amended to the
-differential or the recorded environment reds are accepted. Nothing else in the
-unit is open; the owner's merge (or a PR carrying `Closes #894`) closes the issue.
+Owner external verify on PR [#898](https://github.com/gtrabanco/agentic-workflow/pull/898):
+the diff, the obligations table and the verification block are the handoff. **O8
+is the one open row** (`decisions.md` `D5`): the full gate is red on four suites
+that are red on the untouched base or pass standalone — you decide whether the
+row's validator is amended to the differential or the recorded environment reds
+are accepted. Nothing else in the unit is open; merging the PR closes `#894`.
 
 ## References
 
