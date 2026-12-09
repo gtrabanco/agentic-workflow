@@ -720,6 +720,20 @@ export function writeMeasurements(file, entries, scanner = scannerDigest()) {
 }
 
 /**
+ * How long a claim may outlive its session before another session takes it over,
+ * and how long a waiting session waits for a claim holder's entries before
+ * measuring itself. Both bound the coordination, never the truth: a session that
+ * outlives them measures, which is the answer the cache only accelerates.
+ */
+const CLAIM_STALE_MS = 5 * 60 * 1000;
+const CLAIM_WAIT_MS = 45000;
+const CLAIM_POLL_MS = 250;
+
+function sleep(ms) {
+  return new Promise((settle) => setTimeout(settle, ms));
+}
+
+/**
  * The measurement seam: one measurement per distinct corpus a range holds, plus
  * one for the working tree. A declared event the check re-measures on every push
  * is the cost the compaction threshold is set against, so the count is explicit
@@ -749,6 +763,51 @@ function measurer(root, options = {}) {
   const scanner = useCache ? scannerDigest() : null;
   const persistentCache = useCache ? readMeasurements(cacheFile, scanner) : new Map();
   const pending = new Map();
+
+  /**
+   * The claim on this clone's measurements: a directory beside the cache, whose
+   * creation is atomic on every filesystem this runs on. It exists so the
+   * sessions sharing a clone measure a corpus once instead of once each — the
+   * first to claim it measures, the rest wait for the entries it publishes. A
+   * claim older than `CLAIM_STALE_MS` belongs to a session that died and is taken
+   * over; a claim the filesystem refuses is no claim at all, so the caller
+   * measures — coordination is an optimization and never becomes a gate failure.
+   */
+  const claimPath = cacheFile === null ? null : `${cacheFile}.claim`;
+  const claim = () => {
+    if (claimPath === null) return true;
+    try {
+      fs.mkdirSync(path.dirname(claimPath), { recursive: true });
+      fs.mkdirSync(claimPath);
+      return true;
+    } catch (error) {
+      if (error.code !== "EEXIST") return true;
+      try {
+        if (Date.now() - fs.statSync(claimPath).mtimeMs > CLAIM_STALE_MS) {
+          fs.rmdirSync(claimPath);
+          return claim();
+        }
+      } catch {
+        return claim();
+      }
+      return false;
+    }
+  };
+  const release = () => {
+    if (claimPath === null) return;
+    try {
+      fs.rmdirSync(claimPath);
+    } catch {
+      // A claim another session already took over is not this one's to remove.
+    }
+  };
+  /** Pick up whatever a claim holder published while this session waited. */
+  const absorb = () => {
+    if (cacheFile === null) return;
+    for (const [key, counts] of readMeasurements(cacheFile, scanner)) {
+      if (!trees.has(key)) trees.set(key, counts);
+    }
+  };
 
   const hit = (key) => {
     const name = String(key);
@@ -792,20 +851,41 @@ function measurer(root, options = {}) {
         const key = keys.get(sha);
         bySha.set(sha, key);
         if (hit(key) !== undefined) continue;
-        if (!wanted.has(key)) wanted.set(key, sha);
+        if (!wanted.has(String(key))) wanted.set(String(key), { key, commit: sha });
       }
       if (wanted.size === 0) {
         this.flush();
         return new Map();
       }
-      const tasks = [...wanted.entries()].map(([key, commit]) => ({ key, commit }));
-      const measured = await measureWithPool(root, tasks, concurrency);
-      for (const { key, commit, counts } of measured) {
-        remember(key, counts);
-        this.scans.push(commit);
+
+      // Wait for the claim when another session holds it: its entries are this
+      // session's measurements, and paying the same sweep beside it is the cost
+      // issue #882 records.
+      let held = claim();
+      const deadline = Date.now() + CLAIM_WAIT_MS;
+      while (!held && Date.now() < deadline) {
+        await sleep(CLAIM_POLL_MS);
+        absorb();
+        for (const [name, task] of [...wanted]) if (hit(task.key) !== undefined) wanted.delete(name);
+        if (wanted.size === 0) break;
+        held = claim();
       }
-      this.flush();
-      return new Map(measured.map((entry) => [entry.commit, entry.counts]));
+      try {
+        if (wanted.size === 0) {
+          this.flush();
+          return new Map();
+        }
+        const tasks = [...wanted.values()];
+        const measured = await measureWithPool(root, tasks, concurrency);
+        for (const { key, commit, counts } of measured) {
+          remember(key, counts);
+          this.scans.push(commit);
+        }
+        this.flush();
+        return new Map(measured.map((entry) => [entry.commit, entry.counts]));
+      } finally {
+        if (held) release();
+      }
     },
 
     /** Publish what this run measured, once per sweep: merged into the clone's

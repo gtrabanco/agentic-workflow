@@ -150,6 +150,13 @@ is left on disk for its own runs and never read.
 the file into place, so concurrent sessions neither discard each other's entries
 nor read a torn file. A cache that cannot be read or written is a cold cache,
 never a gate failure: the measurement is the truth, the cache is the shortcut.
+- **Claim.** Sessions that start together would still measure the same trees
+beside each other, so a sweep takes a claim (`corpus-measurements.json.claim`, an
+atomic directory) before it measures: the first session measures and publishes,
+the rest wait for the entries instead of repeating the sweep. A claim older than
+five minutes belongs to a session that died and is taken over, and a wait longer
+than 45 seconds measures anyway — coordination is an optimization, never a
+refusal.
 
 The cache is disposable — deleting it costs the next run one sweep and changes no
 verdict.
