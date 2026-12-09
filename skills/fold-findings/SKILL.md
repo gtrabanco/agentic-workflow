@@ -56,6 +56,10 @@ Load and verify the **canonical** [Turn contract](../orchestration-envelope/refe
      provably-changed bytes (git-computed) or a mis-run cited check. (S10)
 ✓ 10. Net narration diff ≤ 0 per fold: lines deleted, not moved. (S10)
 ✓ 11. Closure status printed: `closure: complete | open(n)`. (S4)
+✓ 12. The path-protection checkpoint ran over the batch before any flip
+     (`fold-path-checkpoint@1`, owner: FOLD_PROCESS.md step 5): a `PATH-GUARD fail`
+     outside the degraded set froze the batch, the receipt quotes the verdict, the
+     fold wrote its `justification` rows and no `approval` row. (issue #880)
 ```
 
 Missing reference → STOP. Any unchecked box means the turn is not done.
@@ -221,16 +225,18 @@ Omit `· Replan: r` when `r = 0` (preserves the existing three-field format).
 Then print the REPAIR-RECEIPT as the ABSOLUTE-last output, together with the
 branching `→ Next:` block below. The receipt is immutable once printed; a
 later fold prints a new receipt (append-only output history — no ledger row,
-no schema field). Six fields, always present:
+no schema field). Eight fields, always present:
 
 ```
 ## REPAIR-RECEIPT
 - Repaired: <F-ids with (VF-<n>) refs, joined ` + `, or `none`>
 - Refuted/open: <F-ids joined ` + `, or `none`>
 - Gate: <command> → exit <n> at head <40-hex sha> · n/a when nothing was folded
-- Batch class: <all-repair-in-place | frozen (replan present) | frozen (product owner present) | none>
+- Path guard: <the gate's `PATH-GUARD <pass|fail> — <reason>` line, quoted> at <P<n>> · freeze-after <P<m>|none|n/a> · n/a when the unit declares no phase
+- Batch class: <all-repair-in-place | frozen (replan present) | frozen (product owner present) | frozen (path guard fail) | none>
+- Closure: <complete | open(n)> · open names the blocker ids
 - Fold diff: <shortstat from a real `git diff` run> · none when nothing was folded
-- Branch: <RE-REVIEW-REQUIRED (delta) | RE-REVIEW-OPTIONAL | RE-REVIEW-SKIPPED | REPLAN-ROUTE | PRODUCT-ROUTE>
+- Branch: <RE-REVIEW-REQUIRED (delta) | RE-REVIEW-OPTIONAL | RE-REVIEW-SKIPPED | REPLAN-ROUTE | PRODUCT-ROUTE | PATH-PROTECTION-ROUTE>
 ```
 
 - The `Gate` line carries the actual exit codes observed at the head the gate
@@ -242,11 +248,13 @@ no schema field). Six fields, always present:
   bookkeeping commits and the gate run, emit the machine receipt:
   `runner repair-receipt emit --pr <N> --unit <NN-slug> --reviewed <the reviewed head>`.
   It re-derives the delta class, the scope digest, the acceptance hash, the gate
-  evidence and the open `BLOCKER`/`CRITICAL` count, and prints/posts the typed
+  evidence, the path checkpoint at the unit doc's last declared phase and the
+  open `BLOCKER`/`CRITICAL` count, and prints/posts the typed
   `fold-findings:repair` marker with the route the facts support.
-  `Branch:` above prints that route verbatim. `RE-REVIEW-SKIPPED` and
-  `RE-REVIEW-OPTIONAL` are merge currency; the other three grant nothing and
-  keep their existing continuation (issue #698 S4/S9).
+  `Branch:` above prints that route verbatim — never the hand-picked value.
+  `RE-REVIEW-SKIPPED` and `RE-REVIEW-OPTIONAL` are merge currency; the other
+  four grant nothing and keep their existing continuation (issue #698 S4/S9,
+  issue #880).
 - **Emission order (issue #698 S6):** bookkeeping commits first and the repair
   receipt last, and the gate evidence it reads is the producer's own run: by
   `gate-producer@1`'s `ordering` (issue #728) that run signs the closing
@@ -261,9 +269,10 @@ no schema field). Six fields, always present:
   `report-only`, never a taken queue row, so it earns no correction round.
 - The `Fold diff` shortstat comes from a real `git diff` run over the batch's
   commits.
-- The `Batch class` derives from the taken queue's frozen rows only — the fold
-  never reclassifies (`all-repair-in-place`, `frozen (replan present)`,
-  `frozen (product owner present)`, or `none` for an empty queue); the
+- The `Batch class` derives from the taken queue's frozen rows and the
+  checkpoint's verdict — the fold never reclassifies (`all-repair-in-place`,
+  `frozen (replan present)`, `frozen (product owner present)`,
+  `frozen (path guard fail)`, or `none` for an empty queue); the
   vocabulary comes from `review-implementation`'s closed class set.
 
 **Freeze-batch (replan present).** When the taken queue contains any row whose
@@ -286,6 +295,18 @@ never authority (`pre-execution-review` POLICY §4, `#293`). The receipt records
 the `PRODUCT-ROUTE` branch and the retained row ids; the consumer is the
 router's printed `route: product` lane hand-off. Full condition and hand-off
 table: [`FOLD_PROCESS.md`](references/FOLD_PROCESS.md) §Batch classification.
+
+**Freeze-batch (path guard fail).** The path-protection checkpoint
+([`FOLD_PROCESS.md`](references/FOLD_PROCESS.md) step 5) runs over the batch
+before any flip. A `PATH-GUARD fail` outside the degraded rows
+(`protected-modification`, `approval-required`, `undeclared-test`,
+`unmatched-record`) freezes the batch: nothing folds, no flips, no commits, and
+the receipt quotes the verdict and records the `PATH-PROTECTION-ROUTE` with the
+retained row ids. The consumer is the human who can author the `approval` row —
+the fold writes `justification` rows (authority `execute-phase`, the grammar's
+only value for that kind) and stops for the owner's, never writing one itself.
+`malformed-declaration` is the one degraded verdict: quoted, and the fold
+proceeds.
 
 ## Guardrails
 
@@ -426,6 +447,7 @@ or touched outside the queue.
   · any REPLAN (<F1> + <F2> + …) → /unit-lane <slug> or /unit-lane --fix <n> — the lane re-runs its plan step, appends the phases to the unit's SPEC; its review step gates before /execute-phase on this unit
   · any DECISION (<F1> + <F2> + …) → stop and surface the decision to the user — a `route: decision` conclusion names no planner, so the unit waits on the user before any plan or code change
   · any PRODUCT (<F1> + <F2> + …) → /unit-lane <slug> or /unit-lane --fix <n> — the lane repairs the half, its review step re-judges it
+  · any PATH-PROTECTED (<F1> + <F2> + …) → the owner's decision — the batch is frozen until the human owner authors the `approval` row (or the plan's missing declaration) the checkpoint asked for, then re-run /fold-findings
 ```
 
 Every `· ` sub-bullet is exactly one physical line — never hard-wrapped across
@@ -438,7 +460,7 @@ carry `<slug>` or `<n>` into a live hand-off.
 
 ## Closing-block decision branch (choose one, at emission)
 
-The closing block picks exactly one of five outcomes. The **no-decision →
+The closing block picks exactly one of six outcomes. The **no-decision →
 re-review default** holds whenever the turn carries no recorded prior consumer
 decision to skip.
 
@@ -446,6 +468,7 @@ decision to skip.
 |---|---|---|
 | freeze-batch (≥ 1 product-owned row) | `PRODUCT-ROUTE` | `/unit-lane <slug>` (feature) or `/unit-lane --fix <n>` (fix) when the router concludes `product` — the lane repairs the half through its `design` step, its `review` step re-judges it; the conclusion printed by `runner unit-route <unit>` (discovery step the fold already ran) |
 | freeze-batch (≥ 1 replan-class row) | `REPLAN-ROUTE` | `/unit-lane <slug>` (feature) or `/unit-lane --fix <n>` (fix) when the router concludes `replan` — user confirms, the lane's `plan` step appends the phases and its `review` step gates, then `/execute-phase` on this unit; on `route: decision` stop and surface the decision to the user — the conclusion printed by `runner unit-route <unit>` (discovery step the fold already ran) |
+| freeze-batch (checkpoint `fail` outside the degraded rows) | `PATH-PROTECTION-ROUTE` | the human owner — the frozen rows wait for the `approval` row the checkpoint asked for (authority `human-owner`), or for the plan's missing `path-protection-plan@1`, never for the fold to author either |
 | `all-repair-in-place` + docs-only + green sweep declaration + no folded row severity `BLOCKER` or `CRITICAL` | `RE-REVIEW-SKIPPED` | skip — green sweep (#315) + docs-only ⇒ skip is default (S9); re-review requires recorded justification — if a consumer still picks a continuation, both are valid and /review-change is named first, /audit-pr the cited alternative |
 | `all-repair-in-place` + docs-only + no sweep declaration + no folded row severity `BLOCKER` or `CRITICAL` + prior consumer skip decision | `RE-REVIEW-SKIPPED` | skip — consumer has explicitly decided to skip the re-review — if the consumer still picks a continuation, both are valid and /review-change is named first, /audit-pr the cited alternative |
 | `all-repair-in-place` + docs-only + no sweep declaration + no folded row severity `BLOCKER` or `CRITICAL` | `RE-REVIEW-OPTIONAL` | `/review-change` (default, delta mode) — `/audit-pr` the cited alternative continuation — or the consumer's recorded skip decision |

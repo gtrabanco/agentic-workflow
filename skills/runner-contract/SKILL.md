@@ -40,6 +40,11 @@ a version re-opens the per-release manual edit this contract exists to remove,
 and `scripts/normative-drift.test.mjs` fails closed on a pin that drifts from
 the crate's own version.
 
+When a reader outside pi must turn that form into a command, the contract's
+[The two-step resolution](references/RUNNER.md) section owns the route — resolve
+once, then run the answered `argv`. This page points at it and never restates
+it.
+
 ## What it covers
 
 Every runtime command a skill cites: the sensors (`workflow-status`,

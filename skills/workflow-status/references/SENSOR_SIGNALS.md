@@ -172,4 +172,4 @@ mechanized.*
     fold-path defect the merge gate's own re-derivation (`judgeRepair`,
     `audit-pr`'s step 1) rejects; the signal publishes an advisory
     alternative, never a verdict. `RE-REVIEW-REQUIRED` / `REPLAN-ROUTE` /
-    `PRODUCT-ROUTE` never join the alternatives.
+    `PRODUCT-ROUTE` / `PATH-PROTECTION-ROUTE` never join the alternatives.
