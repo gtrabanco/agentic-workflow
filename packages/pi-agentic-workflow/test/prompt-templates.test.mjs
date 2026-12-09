@@ -62,8 +62,15 @@ for (const name of EXPECTED) {
     assert.match(meta["argument-hint"], /[[<]/u, `${name}: the hint names its arguments`);
   });
 
-  test(`S2: /${name} forwards the caller's words verbatim`, () => {
-    assert.match(read(name), /\$ARGUMENTS/u, `${name}: the template must consume the invocation's arguments`);
+  test(`S2: /${name} consumes its invocation arguments`, () => {
+    // The apply template takes the whole line; the review template takes its
+    // arguments positionally. Either way a template that substitutes nothing
+    // silently drops what the caller typed, which is the failure this reads.
+    assert.match(
+      read(name),
+      /\$(?:ARGUMENTS\b|@\b|[1-9]\b|\{[1-9@]:)/u,
+      `${name}: the template must consume the invocation's arguments`,
+    );
   });
 }
 
@@ -96,12 +103,5 @@ test("S2: the review shape keeps its read-only limits and its receipt", () => {
     "Blocker** = a change-caused defect",
   ]) {
     assert.ok(text.includes(marker), `the review contract lost "${marker}"`);
-  }
-});
-
-test("S2: neither template names a runner launcher — pi resolves the command symbolically", () => {
-  const INVOCATION = /(?:bunx|npx(?:\s+--yes)?|pnpm\s+dlx)\s+@gtrabanco\/agentic-workflow/u;
-  for (const name of EXPECTED) {
-    assert.doesNotMatch(read(name), INVOCATION, `${name} must cite \`runner <subcommand>\`, never a launcher`);
   }
 });

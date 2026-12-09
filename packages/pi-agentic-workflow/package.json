@@ -27,11 +27,15 @@
     ],
     "skills": [
       "./skills"
+    ],
+    "prompts": [
+      "./prompts/*.md"
     ]
   },
   "files": [
     "dist",
     "skills",
+    "prompts",
     "package.json",
     "README.md",
     "CHANGELOG.md",

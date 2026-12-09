@@ -362,8 +362,10 @@ test("AC15: the README command table is the catalogue", () => {
   const doors = [ADVANCE_COMMAND, AW_INDEX_COMMAND, FLOW_COMMAND, DRAFT_COMMAND].sort();
   // Issue #890 adds the third documented surface: the two prompt templates the
   // manifest ships are `/` commands in every installing session, so they join
-  // the exact set instead of being exempt from it.
-  const templates = promptTemplateCommands();
+  // the exact set instead of being exempt from it. The README set is stored
+  // slash-less because the catalogue and the doors are, so the templates come
+  // through the same reader.
+  const templates = promptTemplateCommands().map((name) => name.slice(1));
 
   assert.deepEqual(
     documentedCommands("../README.md"),
@@ -384,7 +386,7 @@ test("AC15: an undocumented prompt template fails the pin", () => {
     assert.deepEqual(shipped, ["/aw-local-apply", "/undocumented"]);
     const documented = documentedCommands("../README.md");
     assert.deepEqual(
-      shipped.filter((name) => !documented.includes(name)),
+      shipped.filter((name) => !documented.includes(name.slice(1))),
       ["/undocumented"],
       "a shipped template with no README row is the defect the pin exists for",
     );
