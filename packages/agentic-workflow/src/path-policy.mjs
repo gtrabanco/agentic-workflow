@@ -362,7 +362,9 @@ export function resolvePathPolicy(shipped = SHIPPED_PATH_POLICY, override = null
  *
  * Two block dispositions sit on this one reader, and they are not the same:
  * an append-only ledger (the records) unions every block, because a fold may
- * append a block of its own (issue #896).
+ * append a block of its own (issue #896); a declaration (the plan) is a single
+ * mutable statement, so a second block contradicts the first rather than
+ * extending it, and its parser refuses it.
  */
 export function extractFencedBlocks(text, marker) {
   const lines = String(text).split(/\r?\n/);
@@ -392,8 +394,12 @@ function splitRow(line) {
  * justification. Anything malformed fails closed with `malformed-declaration`.
  */
 export function parsePlanDeclaration(text) {
-  const [body] = extractFencedBlocks(text, PLAN_DECLARATION_SCHEMA);
-  if (body === undefined) return failDeclaration("the plan declaration block is missing");
+  const blocks = extractFencedBlocks(text, PLAN_DECLARATION_SCHEMA);
+  if (blocks.length === 0) return failDeclaration("the plan declaration block is missing");
+  if (blocks.length > 1) {
+    return failDeclaration(`the plan declaration appears in ${blocks.length} blocks; exactly one is legal`);
+  }
+  const body = blocks[0];
 
   let freezeAfter;
   let headerSeen = false;
