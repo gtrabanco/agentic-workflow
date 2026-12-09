@@ -296,6 +296,41 @@ test("a wrapped entry never borrows the next entry's mention", () => {
   assert.deepEqual(result.findings.map((row) => row.code), ["missing-reverification-evidence"]);
 });
 
+test("a receipt quoted inside a fenced block is not a receipt", () => {
+  // An `L` entry quotes the request verbatim, and a request that reports this
+  // very defect carries an entry-shaped sample of it. A sample is not a run: the
+  // fence is where a quote lives, so nothing inside one opens an entry — the
+  // rule the repository's other log reader already applies (`parseLog` skips
+  // fenced content).
+  const quoted = [
+    "- **L1** — 2026-12-08, the issue, verbatim:",
+    "  ````md",
+    "  ```md",
+    "  - **E1** — 2026-12-08,",
+    "    `runner dimension-regression --base x` · exit 0 · clean",
+    "  ```",
+    "  ````",
+  ].join("\n");
+  const result = wrapsAs(quoted);
+  assert.equal(result.verdict, "refused", "a quoted sample never earns a clean verdict");
+  assert.equal(result.evidenceState, "none");
+});
+
+test("a fenced sample never opens an entry and never borrows its fence's neighbor", () => {
+  // The narrow shape the corpus carries: a real receipt above, a quoted sample
+  // below. The quote must neither become a second entry nor extend the first.
+  const doc = [
+    "- **E1** — 2026-12-08, `bun scripts/run-root-suite.mjs` · exit 0",
+    "- **L2** — the operator, verbatim:",
+    "  ```",
+    "  runner dimension-regression --base x · exit 0",
+    "  ```",
+  ].join("\n");
+  const result = wrapsAs(doc);
+  assert.equal(result.verdict, "refused");
+  assert.equal(result.evidenceState, "none");
+});
+
 test("a wrapped decision still names the retirement", () => {
   // Both predicates read the same entry, so the decision leg sees the wrapped
   // shape for free — a reader that fixed only the evidence leg would leave the
