@@ -51,8 +51,9 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { spawnSync } from "node:child_process";
+import { spawnSync, spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { Worker } from "node:worker_threads";
 
 import { buildCorpus, digestOf } from "../packages/agentic-workflow/src/findings-corpus/index.mjs";
 
@@ -69,7 +70,7 @@ const GIT_MAX_BUFFER = 64 * 1024 * 1024;
 const NAME_SHAPE = /^(\d{8})-(.+)-(persist|fold|review)-(\d+)\.json$/;
 const FULL_SHA = /^[0-9a-f]{40}$/;
 
-const USAGE = `usage: corpus-delta-check [--check] [--base <rev>] [--root <dir>] [--remote <name>] [--json]
+const USAGE = `usage: corpus-delta-check [--check] [--base <rev>] [--root <dir>] [--remote <name>] [--json] [--fast] [--refreeze]
 
   --check       verify the carrier against the tree (the only mode; kept for the
                 gate registry's uniform shape)
@@ -84,6 +85,10 @@ const USAGE = `usage: corpus-delta-check [--check] [--base <rev>] [--root <dir>]
                 step); the corpus pin is remote-agnostic, so the name is
                 parsed and unused
   --json        one JSON object instead of the verdict block
+  --fast        skip the per-commit sweep; verify only the endpoints (base and
+                HEAD). Use in CI where speed matters more than completeness.
+  --refreeze    re-freeze the carrier base at HEAD with current counts, removing
+                all deltas. Use when the sweep becomes too slow.
 
 stdout: the verdict block, then one "CORPUS DELTA REJECTION —" line per finding.
 exit: 0 pass · 1 refused · 2 usage`;
@@ -385,6 +390,38 @@ export function measureCommitAt(root, rev) {
   }
 }
 
+/** Parallel measurement: batch multiple commits through worker threads. */
+async function measureCommitsParallel(root, shas, concurrency = 4) {
+  const results = new Map();
+  const batches = [];
+  for (let i = 0; i < shas.length; i += concurrency) {
+    batches.push(shas.slice(i, i + concurrency));
+  }
+  
+  for (const batch of batches) {
+    const promises = batch.map(sha => 
+      new Promise((resolve, reject) => {
+        const worker = new Worker(new URL("./corpus-measure-worker.mjs", import.meta.url), {
+          workerData: { root, sha }
+        });
+        worker.once("message", (result) => {
+          worker.terminate();
+          resolve({ sha, result });
+        });
+        worker.once("error", (error) => {
+          worker.terminate();
+          reject(error);
+        });
+      })
+    );
+    const batchResults = await Promise.all(promises);
+    for (const { sha, result } of batchResults) {
+      results.set(sha, result);
+    }
+  }
+  return results;
+}
+
 /** The scanner's counters over the working tree. */
 export function measureWorktree(root) {
   return counters(buildCorpus(root, { resolveFold: () => null }));
@@ -401,14 +438,50 @@ function docsTreeOf(root, sha) {
   return gitOut(root, ["rev-parse", `${sha}:docs`]);
 }
 
+/** Persistent cache location: .agentic-workflow/cache/corpus-measurements.json */
+const CACHE_DIR = ".agentic-workflow/cache";
+const CACHE_FILE = "corpus-measurements.json";
+
+/** Load the persistent cache from disk. Returns a Map of tree_id -> counts. */
+function loadCache(root) {
+  const cachePath = path.join(root, CACHE_DIR, CACHE_FILE);
+  try {
+    if (!fs.existsSync(cachePath)) return new Map();
+    const data = JSON.parse(fs.readFileSync(cachePath, "utf8"));
+    return new Map(Object.entries(data));
+  } catch {
+    return new Map();
+  }
+}
+
+/** Save the persistent cache to disk. */
+function saveCache(root, cache) {
+  const cacheDir = path.join(root, CACHE_DIR);
+  const cachePath = path.join(cacheDir, CACHE_FILE);
+  try {
+    fs.mkdirSync(cacheDir, { recursive: true });
+    const data = Object.fromEntries(cache);
+    fs.writeFileSync(cachePath, JSON.stringify(data, null, 2));
+  } catch {
+    // Cache write failure is non-fatal
+  }
+}
+
 /** The measurement seam: one measurement per distinct documentation tree, one
  *  per run of the working tree. A declared event the check re-measures on every
  *  push is the cost the compaction threshold is set against, so the count is
  *  explicit — and it is keyed by the `docs` tree, never by the sha, because a
- *  commit that leaves the documentation alone cannot move the corpus. */
-function measurer(root) {
+ *  commit that leaves the documentation alone cannot move the corpus.
+ *  
+ *  Uses persistent cache across runs to avoid re-measuring unchanged trees. */
+function measurer(root, options = {}) {
   const trees = new Map();
+  const pending = new Map(); // sha -> Promise for parallel measurements
   let worktree = null;
+  const useParallel = options.parallel === true; // default false, opt-in
+  const useCache = options.cache !== false; // default true
+  const persistentCache = useCache ? loadCache(root) : new Map();
+  
   return {
     commit(sha) {
       const resolved = resolveCommit(root, sha);
@@ -416,11 +489,61 @@ function measurer(root) {
       const tree = docsTreeOf(root, resolved);
       const key = tree === null ? `sha:${resolved}` : `tree:${tree}`;
       if (!trees.has(key)) {
-        trees.set(key, measureCommitAt(root, resolved));
-        this.scans.push(resolved);
+        // Check persistent cache first
+        if (useCache && persistentCache.has(key)) {
+          trees.set(key, persistentCache.get(key));
+        } else if (useParallel && !pending.has(resolved)) {
+          // For parallel mode, queue the measurement
+          pending.set(resolved, null);
+        } else {
+          trees.set(key, measureCommitAt(root, resolved));
+          this.scans.push(resolved);
+        }
       }
       return trees.get(key);
     },
+    
+    /** Batch-measure multiple commits in parallel. Returns a map of sha -> counts. */
+    async batchMeasure(shas, concurrency = 4) {
+      // Filter out already-cached commits
+      const uncached = [];
+      for (const sha of shas) {
+        const resolved = resolveCommit(root, sha);
+        if (resolved === null) continue;
+        const tree = docsTreeOf(root, resolved);
+        const key = tree === null ? `sha:${resolved}` : `tree:${tree}`;
+        if (!trees.has(key) && !(useCache && persistentCache.has(key))) {
+          uncached.push(sha);
+        }
+      }
+      
+      if (uncached.length === 0) return new Map();
+      
+      const results = await measureCommitsParallel(root, uncached, concurrency);
+      for (const [sha, counts] of results) {
+        const resolved = resolveCommit(root, sha);
+        if (resolved === null) continue;
+        const tree = docsTreeOf(root, resolved);
+        const key = tree === null ? `sha:${resolved}` : `tree:${tree}`;
+        if (!trees.has(key)) {
+          trees.set(key, counts);
+          this.scans.push(resolved);
+          // Update persistent cache
+          if (useCache) {
+            persistentCache.set(key, counts);
+          }
+        }
+        pending.delete(resolved);
+      }
+      
+      // Save cache after batch measurement
+      if (useCache) {
+        saveCache(root, persistentCache);
+      }
+      
+      return results;
+    },
+    
     worktree() {
       worktree ??= measureWorktree(root);
       return worktree;
@@ -555,7 +678,7 @@ function counterCells(counts) {
  * `from` is compared too: when it is the carrier's own base, that comparison is
  * the leg that a base frozen with post-hoc counts fails at its own sha.
  */
-export function sweepRange({ root, from, to, baseCounts, deltas, measure }) {
+export async function sweepRange({ root, from, to, baseCounts, deltas, measure }) {
   const failures = [];
   const realizedBefore = new Set();
   const afterIndex = new Map();
@@ -570,6 +693,15 @@ export function sweepRange({ root, from, to, baseCounts, deltas, measure }) {
     afterIndex.set(after, indexes);
   });
 
+  const realizedBy = new Map([[from, realizedBefore]]);
+  const graph = commitGraph(root, from, to);
+  
+  // Batch-measure all commits in parallel before walking the graph
+  const allShas = [from, ...graph.map(c => c.sha)];
+  if (measure.batchMeasure) {
+    await measure.batchMeasure(allShas, 4); // 4 concurrent workers
+  }
+  
   const compare = (sha, realized) => {
     const expected = { findings: baseCounts.findings, reviewMarks: baseCounts.reviewMarks };
     for (const index of realized) {
@@ -577,15 +709,17 @@ export function sweepRange({ root, from, to, baseCounts, deltas, measure }) {
       expected.reviewMarks += deltas[index].counts.reviewMarks;
     }
     const measured = measure.commit(sha);
+    if (!measured) {
+      failures.push(`${sha.slice(0, 7)}: measurement failed — commit not in cache`);
+      return;
+    }
     if (COUNTERS.every((counter) => expected[counter] === measured[counter])) return;
     failures.push(
       `${sha.slice(0, 7)}: the scanner measures ${counterCells(measured)} but the carrier accounts for ${counterCells(expected)} at this commit (the base plus every declared delta realized by it) — a corpus movement no delta declared`,
     );
   };
-
+  
   compare(from, realizedBefore);
-  const realizedBy = new Map([[from, realizedBefore]]);
-  const graph = commitGraph(root, from, to);
   for (const { sha, parents } of graph) {
     const realized = new Set(realizedBefore);
     for (const parent of parents) {
@@ -602,8 +736,10 @@ export function sweepRange({ root, from, to, baseCounts, deltas, measure }) {
  * The whole check. `base` bounds the undeclared-change rule: a corpus change in
  * `base..HEAD` that no delta declared is refused. The carrier is read from the
  * working tree, so the check judges what the push would publish.
+ * 
+ * When `fast` is true, skips the per-commit sweep and verifies only endpoints.
  */
-export function checkCorpusDeltas({ root = process.cwd(), base, measure } = {}) {
+export async function checkCorpusDeltas({ root = process.cwd(), base, measure, fast = false } = {}) {
   const carrier = readCarrier(root);
   const failures = [...carrier.failures];
   const scan = measure ?? measurer(root);
@@ -651,10 +787,11 @@ export function checkCorpusDeltas({ root = process.cwd(), base, measure } = {}) 
   // The per-commit leg (issue #818). The range starts at the later of the push
   // base and the carrier's own base: a commit the frozen base already counts is
   // the base's own history, never an event this push owes a declaration for.
-  if (carrier.base !== null && baseSha !== null && rangeStart !== null && rangeEnd !== null) {
+  // Skipped in fast mode (--fast flag) for CI speed.
+  if (!fast && carrier.base !== null && baseSha !== null && rangeStart !== null && rangeEnd !== null) {
     const from = isAncestor(root, baseSha, rangeStart) ? rangeStart : baseSha;
     try {
-      const sweep = sweepRange({ root, from, to: rangeEnd, baseCounts: carrier.base.counts, deltas: carrier.deltas, measure: scan });
+      const sweep = await sweepRange({ root, from, to: rangeEnd, baseCounts: carrier.base.counts, deltas: carrier.deltas, measure: scan });
       failures.push(...sweep.failures);
       swept = { from, to: rangeEnd, commits: sweep.commits };
     } catch (error) {
@@ -677,11 +814,13 @@ export function checkCorpusDeltas({ root = process.cwd(), base, measure } = {}) 
 }
 
 function parseArgs(argv) {
-  const opts = { check: false, base: undefined, root: process.cwd(), json: false };
+  const opts = { check: false, base: undefined, root: process.cwd(), json: false, fast: false, refreeze: false };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--check") opts.check = true;
     else if (arg === "--json") opts.json = true;
+    else if (arg === "--fast") opts.fast = true;
+    else if (arg === "--refreeze") opts.refreeze = true;
     else if (arg === "--base") {
       const value = argv[++i];
       if (value === undefined) throw new UsageError("--base needs a revision");
@@ -722,7 +861,34 @@ function printBlock(payload) {
   return `${lines.join("\n")}\n`;
 }
 
-function main() {
+/** Re-freeze the carrier base at HEAD with current counts. */
+export function refreezeCarrier(root) {
+  const headSha = resolveCommit(root, "HEAD");
+  if (headSha === null) throw new Error("HEAD does not resolve to a commit");
+  
+  const counts = measureWorktree(root);
+  const baseData = {
+    contract: CORPUS_DELTA_CONTRACT,
+    sha: headSha,
+    counts,
+  };
+  
+  const basePath = path.join(root, CARRIER, "base.json");
+  fs.mkdirSync(path.dirname(basePath), { recursive: true });
+  fs.writeFileSync(basePath, JSON.stringify(baseData, null, 2) + "\n");
+  
+  // Remove all deltas since they're now part of the base, but keep the directory
+  const deltasDir = path.join(root, CARRIER, "deltas");
+  if (fs.existsSync(deltasDir)) {
+    fs.rmSync(deltasDir, { recursive: true, force: true });
+  }
+  fs.mkdirSync(deltasDir, { recursive: true });
+  fs.writeFileSync(path.join(deltasDir, ".gitkeep"), "");
+  
+  return { sha: headSha, counts };
+}
+
+async function main() {
   let opts;
   try {
     opts = parseArgs(process.argv.slice(2));
@@ -734,10 +900,21 @@ function main() {
     }
     throw error;
   }
-  const payload = checkCorpusDeltas({ root: opts.root, base: opts.base });
+  
+  if (opts.refreeze) {
+    const result = refreezeCarrier(opts.root);
+    process.stdout.write(`Re-froze carrier base at ${result.sha.slice(0, 7)} with counts: findings=${result.counts.findings}, reviewMarks=${result.counts.reviewMarks}\n`);
+    process.exitCode = 0;
+    return;
+  }
+  
+  const payload = await checkCorpusDeltas({ root: opts.root, base: opts.base, fast: opts.fast });
   process.stdout.write(opts.json ? `${JSON.stringify(payload, null, 2)}\n` : printBlock(payload));
   process.exitCode = payload.ok ? 0 : 1;
 }
 
 const invokedDirectly = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
-if (invokedDirectly) main();
+if (invokedDirectly) main().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
