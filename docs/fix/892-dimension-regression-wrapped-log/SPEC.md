@@ -63,6 +63,17 @@ correction appends its own id and never rewrites the line it corrects.
 **S2 — every unwrapped form keeps the behaviour it has today.**
 > The unwrapped forms keep their behaviour: the suite's existing cases stay green.
 
+**S3 — fix the three triaged findings in this same PR (owner ask, 2026-12-09).**
+> "Arregla 1,3 y 5 en esta misma PR" — findings 1, 3 and 5 of the correction
+> turn's triage table, which resolved to: (1) the schema suite's 50 ms F99
+> refusal bound flakes under ambient load (observed 53.41 ms at base, 71.76 ms
+> and 61.03 ms at head over byte-identical dist); (3) `scripts/unit-route.test.mjs`
+> F6 pins an empty stderr, which the feedback contract legitimately fills when
+> the run passes `FEEDBACK_START_AFTER_MS`; (5) `Verify.mjs`'s receipt head check
+> never reads an entry's continuation lines — a `G`/`R` receipt whose HEAD sha
+> wraps is never resolved, and a truncated sha without `…` passes silently,
+> voiding the 2026-09-24 fabricated-mark rule this check declares to enforce.
+
 ## Impact
 
 - `packages/agentic-workflow/src/dimension-regression/index.mjs` — the log reader
@@ -184,6 +195,24 @@ cut, copied verbatim, never written from memory.
   sample is never a receipt: the same command exits 0 with `a receipt quoted
   inside a fenced block is not a receipt` and `a fenced sample never opens an
   entry and never borrows its fence's neighbor` (O9).
+- **AC10 (S3, the F99 bound)** — the measured wall-clock assertion in
+  `packages/agentic-workflow-schema/test/verification-preflight.test.mjs` holds
+  a bound that reproduces at the 95th percentile of a loaded box, not a corner:
+  `cd packages/agentic-workflow-schema && node --test test/verification-preflight.test.mjs`
+  exits 0 across repeated runs under ambient load, and the bound's `reason`
+  cell in the same file cites its measurement (O10).
+- **AC11 (S3, the F6 threshold)** — `scripts/unit-route.test.mjs`'s F6 case no
+  longer assumes the run is faster than the feedback threshold: the same case
+  (or its environment setup) makes the threshold immaterial, and
+  `bun test scripts/unit-route.test.mjs` exits 0 with the case green under a
+  deliberately slowed run (O11).
+- **AC12 (S3, the Verify receipt head)** — `verify` reads an `R`/`G` receipt's
+  whole entry: a receipt whose `HEAD <40-hex>` sits on a continuation line is
+  resolved against the repo (no `receipt-malformed-head`), a truncated sha on
+  either line is refused, and the entry-boundary rule matches the
+  dimension-regression reader — `bun test packages/agentic-workflow/test/verify.test.mjs`
+  exits 0 with the new cases green and the pre-existing ones untouched (O12,
+  O13).
 - **AC8 (documentation currency, S1)** — the three prose surfaces that state the
   rule name the wrapped read in the same change: the module header, the crate
   README row and the runner-contract row — `rg -n 'wrap' <the three files>` matches
@@ -253,6 +282,20 @@ readers) run through the root gate.
   revision, the obligation validators, the repo gate (validator: `bun scripts/local-gate.mjs` prints `PASS`)
   (Implements: S1, S2)
   - Relevant files: docs/fix/892-dimension-regression-wrapped-log/SPEC.md, docs/ROADMAP.md
+- P6 — Re-measure the F99 refusal bound from loaded-box data and re-state it with
+  its reason in the suite (validator: `cd packages/agentic-workflow-schema && node --test test/verification-preflight.test.mjs` exits 0 across repeated runs under ambient load)
+  (Implements: S3)
+  - Relevant files: packages/agentic-workflow-schema/test/verification-preflight.test.mjs
+- P7 — Make the F6 stderr pin threshold-immaterial without weakening its stdout
+  and exit assertions (validator: `bun test scripts/unit-route.test.mjs` exits 0 with F6 green under a deliberately slowed run)
+  (Implements: S3)
+  - Relevant files: scripts/unit-route.test.mjs
+- P8 — Teach `Verify.mjs`'s receipt checks the whole-entry read (the same entry
+  rule the dimension-regression reader implements): wrapped shas resolved,
+  truncated shas refused on any line, entry boundary respected (validator:
+  `bun test packages/agentic-workflow/test/verify.test.mjs` exits 0 with the new cases green and every pre-existing case unchanged)
+  (Implements: S3)
+  - Relevant files: packages/agentic-workflow/src/verify/Verify.mjs, packages/agentic-workflow/test/verify.test.mjs
 
 ### Planning evidence
 
@@ -268,6 +311,10 @@ readers) run through the root gate.
 | PE-008 | environment | the worktree runs bun `1.4.6` with the workspace installed, so the suite runs bun-first with the node fallback the gate pins | `bun install --frozen-lockfile` · 169 packages installed; `bun --version` · `1.4.6` (E1) | current | O4, P5 |
 | PE-009 | repository | the repository's own `## Log` reader is fence-aware: `parseLog` skips a fenced block's delimiters and content before it looks for an entry, so "text inside a fence is not a log line" is the house rule this reader was the only one to break | `packages/agentic-workflow/src/runner/unit-doc-phases.mjs` (`FENCE_OPEN`, `closesFence`, `parseLog`) | current | O9, D4 |
 | PE-010 | repository | without the fence rule the body read over-matches: a probe of this unit's own document — whose `L1` quotes the issue verbatim, and that quote carries an entry-shaped sample of the receipt — answers `evidenceState: committed` / `clean` on the interim reader (the body rule alone) while the same document answers `none` / `refused` on the fence-aware reader and on the base reader, so the fence rule is what keeps a quoted sample from standing in for a run | the probe in E10: `git show d98fdb8c4:packages/agentic-workflow/src/dimension-regression/index.mjs` + this document's text | current | O9, AC9, D4 |
+| PE-011 | measurement | the F99 50 ms bound is a corner, not a distribution: the same refusal measured 53.41 ms (base clone), 71.76 ms and 61.03 ms (head), 92.24 ms under deeper load — always with `dist/` byte-identical across trees | the correction turn's repeated runs, recorded in the external-verify addendum and E13 | current | O10, AC10 |
+| PE-012 | repository | the feedback contract prints `feedback: start/done` lines to stderr once a run crosses `FEEDBACK_START_AFTER_MS` = 250 ms (`packages/agentic-workflow/src/feedback/index.mjs:54`), and `unit-route --help` wall time crossed it under load (294 ms in the failed gate run; 531–1555 ms in the correction turn's probes) — the stderr contract is legitimate behavior, not noise | `packages/agentic-workflow/src/feedback/index.mjs` (the threshold and the stderr rule); the probes in E13 | current | O11, AC11 |
+| PE-013 | repository | `Verify.mjs`'s receipt checks (`extractLogLines` + `checkReceipts`, lines 180–224) iterate the Log's **physical lines**, and a 15-entry corpus scan found the head sha on a continuation line in 15 wrapped `G` entries (`docs/features/591-skill-discovery/SPEC.md` G4, `docs/features/728-gate-receipt-producer/SPEC.md` G1/G2 among them) — those shas are never collected nor resolved; the truncated-sha guard (`/[0-9a-f]{4,39}…/u`) fires only on the `…` shape, so a 9-hex prefix without `…` (`HEAD 9addb0bc9`) never reaches `SHA_40` and passes silently | the scan in E14; `git show 728-gate-receipt-producer/SPEC.md` G1 line reading `HEAD 9addb0bc9` | current | O12, O13, AC12 |
+| PE-014 | repository | the entry-boundary rule this unit's own reader already implements (`logEntries`: stop at the next entry bullet, a heading, or a blank line without a following indented line) is the grammar the log actually declares (`log-kind@1` token, per PE-004) — `Verify.mjs` should read the same entries, not its own second grammar | `packages/agentic-workflow/src/dimension-regression/index.mjs` (`logEntries`), `packages/agentic-workflow/src/runner/unit-doc-phases.mjs` (`parseLog`) | current | O12, O13 |
 
 ### Obligations
 
@@ -282,6 +329,10 @@ readers) run through the root gate.
 | O7 | release intent | a changeset declares the crate's patch and its body carries the why | P1 | P4 | execute-phase | `bun scripts/lint-changeset.mjs .changeset/892-dimension-regression-wrapped-log.md` exits 0 | the lint output in an E line (E7) | verified |
 | O8 | S1, documentation currency | the three prose surfaces that state the rule name the wrapped read in the same change: the module header, the crate README row and the runner-contract row | P1 | P3 | execute-phase | `rg -n 'wrap' packages/agentic-workflow/README.md skills/runner-contract/references/RUNNER.md packages/agentic-workflow/src/dimension-regression/index.mjs` matches all three files and `bun packages/agentic-workflow/bin/agentic-workflow.mjs skill-context` prints `PASS` | the matches and the budget verdict in an E line (E5) | verified |
 | O9 | S1, PE-009, PE-010 | a fenced block is a quote's home, never an entry's: a receipt-shaped sample inside one is not a receipt, and it neither opens an entry nor extends the entry above it | P1 | P3 | execute-phase | `bun test scripts/dimension-regression.test.mjs` exits 0 and the cases `a receipt quoted inside a fenced block is not a receipt` and `a fenced sample never opens an entry and never borrows its fence's neighbor` are reported passing | both case names in an E line (E10) | verified |
+| O10 | S3 | the F99 wall-clock assertion holds a bound a loaded box reproduces: the bound is re-measured and its suite runs green repeatedly under ambient load, the assertion itself never weakened | P6 | P6 | execute-phase | `cd packages/agentic-workflow-schema && node --test test/verification-preflight.test.mjs` exits 0 across repeated runs under ambient load | the green runs in an E line (E14) | planned |
+| O11 | S3 | the F6 case no longer assumes the run is faster than the feedback threshold: the threshold is made immaterial to the case (the feedback contract legitimately fills stderr on a slow run) without weakening the stdout/exit-code assertions | P6 | P7 | execute-phase | `bun test scripts/unit-route.test.mjs` exits 0 with F6 green under a deliberately slowed run | the case name and the slowed run in an E line (E14) | planned |
+| O12 | S3 | `verify` reads an `R`/`G` receipt's whole entry: a wrapped `HEAD <40-hex>` is resolved against the repo, no `receipt-malformed-head` for it | P6 | P8 | execute-phase | `bun test packages/agentic-workflow/test/verify.test.mjs` exits 0 with the wrapped-sha case green | the case name in an E line (E15) | planned |
+| O13 | S3 | a truncated sha on a receipt line is refused whether it sits on the head line or a continuation line, and the entry-boundary rule matches the dimension-regression reader (a later entry's text is never this receipt's) | P6 | P8 | execute-phase | the same suite exits 0 with the truncated-sha and boundary cases green and every pre-existing case unchanged | the case names in an E line (E15) | planned |
 
 ## Triaged steps
 
