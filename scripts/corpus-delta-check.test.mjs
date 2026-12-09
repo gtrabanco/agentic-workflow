@@ -52,11 +52,15 @@ import {
   measureAt,
   measureCommitAt,
   measureWorktree,
+  measurementCachePath,
   ordinalFault,
   rangeFault,
   readCarrier,
+  readMeasurements,
+  scannerDigest,
   validateDelta,
   verifyDelta,
+  writeMeasurements,
 } from "./corpus-delta-check.mjs";
 
 const script = path.join(path.dirname(fileURLToPath(import.meta.url)), "corpus-delta-check.mjs");
@@ -155,6 +159,20 @@ function fixture() {
   fs.mkdirSync(path.join(root, CARRIER, "deltas"), { recursive: true });
   commit(root, "chore: the base");
   return root;
+}
+
+/** A fixture whose range carries one declared corpus event, so a sweep has two
+ *  corpora to measure instead of one: `base → event → declaration`. Returns the
+ *  root and the event's `before` commit (the carrier's base stays the fixture's
+ *  own first commit, as `writeBase` froze it). */
+function movingFixture() {
+  const root = fixture();
+  const base = git(root, ["rev-parse", "HEAD"]);
+  write(root, "docs/features/801-fixture/SPEC.md", unitDoc({ unit: "801-fixture", rows: 3, marks: 2 }));
+  const event = commit(root, "feat: the corpus moves");
+  writeDelta(root, "20261209-801-fixture-persist-1.json", delta({ unit: "801-fixture", before: base, after: event, findings: 1, reviewMarks: 1 }));
+  commit(root, "chore: declare the event");
+  return { root, base, event };
 }
 
 test("contract: the carrier, the event vocabulary and the counter set are the closed ones", () => {
@@ -646,6 +664,77 @@ test("check: the real tree passes at HEAD and its carrier is the declared one", 
   assert.deepEqual(result.counts.expectations, expectationFrom(carrier.base.counts, carrier.deltas), "base + Σ deltas is the expectation the check derives");
   assert.deepEqual(result.counts.expectations, result.counts.measured, "base + Σ deltas equals the measurement");
   assert.equal(result.ok, true, "the check's own verdict, not a re-implementation of it");
+});
+
+test("contract: a measurement made in one worktree answers the repository's sibling checkout", { timeout: 120000 }, async () => {
+  // Issue #882's cost: the documented failing host runs two to five other gates
+  // from sibling worktrees, and each of them re-measured the same history. The
+  // measurement is a function of the corpus alone (PE-004), so one worktree's
+  // answer is every worktree's answer — asserted through the measurer's own tally
+  // (`scans`), never through the cache file, which may legitimately be absent.
+  const { root, base } = movingFixture();
+  const checkout = path.join(tempTree(), "worktree");
+  git(root, ["worktree", "add", "--quiet", checkout, "-b", "sibling"]);
+
+  const sibling = await checkCorpusDeltas({ root: checkout, base });
+  assert.deepEqual(sibling.failures, [], "the shipped check passes in the sibling worktree");
+  assert.ok(sibling.scans.length > 0, "the sibling worktree measured the corpora it swept (cold cache)");
+
+  const own = await checkCorpusDeltas({ root, base });
+  assert.deepEqual(own.failures, [], "the shipped check passes in the repository's own checkout");
+  assert.deepEqual(own.scans, [], "the sibling's measurements answer this checkout — no corpus is measured twice for one clone");
+});
+
+test("contract: measurements from another reader digest are discarded, never trusted", () => {
+  // The cache is shared by every worktree of a clone, including worktrees of a
+  // branch that moves the reader itself. A number another reader produced is not
+  // evidence about this reader's grammar, so it is kept on disk for its own runs
+  // and never read here (S4: nothing is confirmed from numbers nobody re-derived).
+  const root = fixture();
+  const file = measurementCachePath(root);
+  assert.equal(path.dirname(file), path.join(path.resolve(root), ".agentic-workflow", "cache"), "a repository's own checkout holds the cache its worktrees share");
+  const other = "a".repeat(64);
+  writeMeasurements(file, [["dirs:aa:bb", { findings: 9, reviewMarks: 9 }]], other);
+  assert.equal(readMeasurements(file, scannerDigest()).size, 0, "another reader's numbers are not this reader's");
+  assert.deepEqual(readMeasurements(file, other).get("dirs:aa:bb"), { findings: 9, reviewMarks: 9 }, "the writer's own namespace still answers it");
+
+  writeMeasurements(file, [["dirs:cc:dd", { findings: 1, reviewMarks: 2 }]]);
+  assert.equal(readMeasurements(file, other).size, 1, "a write from this reader leaves the sibling namespace intact");
+  assert.deepEqual(readMeasurements(file).get("dirs:cc:dd"), { findings: 1, reviewMarks: 2 }, "this reader reads back what it wrote");
+  assert.match(scannerDigest(), /^[0-9a-f]{64}$/, "the reader's digest is a full sha-256");
+});
+
+test("failure-path: a rev-parse that answers nothing for a present commit never reads as absent", { timeout: 60000 }, () => {
+  // Issue #882's secondary symptom, reproduced exactly: the object is present,
+  // `git cat-file -t` answers `commit` on demand, and `git rev-parse --verify
+  // --quiet <sha>^{commit}` answers nothing because a concurrent session is
+  // rewriting the shared object store. The sweep must not report that commit
+  // absent — a transient read is not evidence of absence.
+  const { root, base } = movingFixture();
+  const head = git(root, ["rev-parse", "HEAD"]);
+  assert.equal(git(root, ["cat-file", "-t", head]), "commit", "the object the shim hides is present");
+  const shim = tempTree();
+  const gitBinary = spawnSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).stdout.trim();
+  fs.writeFileSync(
+    path.join(shim, "git"),
+    [
+      "#!/bin/sh",
+      "# Issue #882's secondary symptom: one object read answers nothing for an object that is present.",
+      'case " $* " in',
+      '  *" rev-parse "*" $SHIM_FAIL^{commit} "*) exit 1 ;;',
+      "esac",
+      'exec "$SHIM_REAL_GIT" "$@"',
+      "",
+    ].join("\n"),
+    { mode: 0o755 },
+  );
+  const run = spawnSync(process.execPath, [script, "--check", "--root", root, "--base", base], {
+    encoding: "utf8",
+    env: { ...process.env, PATH: `${shim}${path.delimiter}${process.env.PATH}`, SHIM_REAL_GIT: gitBinary, SHIM_FAIL: head },
+  });
+  assert.equal(run.status, 0, `a present commit is never reported absent: ${run.stdout}${run.stderr}`);
+  assert.match(run.stdout, /verdict: PASS/);
+  assert.doesNotMatch(run.stdout, /does not resolve to a commit/);
 });
 
 function run(root, args) {
