@@ -414,6 +414,20 @@ token from `log-kind@1`.
   --check` · exit 0 · `verdict: PASS` at `7b99be6..4d0aae2` (105 commits), then
   `git status --porcelain` printed nothing and the cache directory held
   `corpus-measurements.json` alone — the claim released, no checkout dirtied.
+- **P5** — 2026-12-09, `git push -u origin fix/882-corpus-delta-timeout-bound`
+  rejected by the pre-push hook at `pi-node-compat`:
+  `packages/pi-agentic-workflow/test/embed-profile-e2e.test.mjs` failed under
+  the node leg because this shell exports `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*`
+  and `NAN_API_KEY` — open issue #885's own defect (the suite passes `3 pass ·
+  0 fail` with those five variables unset under `node --test`). Re-pushed with
+  them removed so the gate's verdict is a function of the change, never of the
+  host: the offline gate answered `PASS — 21 step(s) in 1505s` and the branch
+  landed. The ambient-environment defect is #885's, recorded here so it is not
+  rediscovered.
+- **D3** — 2026-12-09, the PR was opened as
+  [#903](https://github.com/gtrabanco/agentic-workflow/pull/903) with
+  `Closes #882`; the roadmap row moves to `done · #903` (the merge gate and the
+  row's removal stay the owner's).
 - **P2** — 2026-12-09, the clone-wide, reader-namespaced, atomic cache and the
   `resolveCommit` repair landed in `4688fe3c3`; the claim that serializes six
   simultaneous sessions onto one measurement landed in `8f9fbc2f8`.
@@ -445,9 +459,11 @@ token from `log-kind@1`.
 
 ## Next
 
-Hand the diff to the owner as the external verifier: G2 is green on the suites
-this change touches, and G1's single red is the pre-existing `doc.structure`
-suite bound on this box's load, recorded above.
+Awaiting the owner's review on
+[#903](https://github.com/gtrabanco/agentic-workflow/pull/903): the branch is
+pushed and the PR closes #882, with G2 green on the suites this change touches
+and G1's single red the pre-existing `doc.structure` suite bound on this box's
+load.
 
 ## References
 
