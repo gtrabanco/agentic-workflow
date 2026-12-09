@@ -294,17 +294,22 @@ whose receipt lands where `required-evidence` says.
 
 ## Triaged steps
 
-> Written at the cut from the owner's local-workflow instruction (L2): no relay
-> packet, no `review-change`/`audit-pr` cycle — the lane runs these phases
-> directly and hands the diff back for the owner's external verify.
+> Pasted verbatim from `runner unit-route --triage
+> 893-dimension-regression-working-tree-read` after the unit doc existed; the
+> machine's block is authoritative and the lane never re-derives it. The
+> `relay-seam` question the block leaves open is answered by the owner's own
+> instruction for this change (L2): local, inline, no relay packet — the lane
+> runs the phases directly and hands the diff back.
 
 ```text
 TRIAGE — 893-dimension-regression-working-tree-read (fix)
-Steps: plan, implement, tests, evidence, docs
-Tiers: plan: cheap, implement: strong, tests: strong, evidence: strong, docs: cheap
-Skipped: research: trivial scope, design: trivial scope, review: owner is the external verifier (L2), release: not a feature
-Budget: standard
-relay: local-inline — no packet (L2)
+Steps: plan, implement, tests, evidence, review, docs
+Tiers: plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: research: trivial scope, design: trivial scope, release: not a feature
+Budget: strong
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/893-dimension-regression-working-tree-read
+relay-seam: ask (relay.seam; absent = ask) — the question stays open
+relay-next: create .agentic-workflow/relays/893-dimension-regression-working-tree-read/ (charter → docs/fix/893-dimension-regression-working-tree-read/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 893-dimension-regression-working-tree-read P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/893-dimension-regression-working-tree-read/status.md then dispatch_relay(packet: ".agentic-workflow/relays/893-dimension-regression-working-tree-read", leg: "1") as the final action · legs: 6 = 5 phases + 1 coherence review
 ```
 
 ## Findings
@@ -400,6 +405,7 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   This is a **local, unpublished** workflow for changing agentic-workflow itself. ... Work inline — never run this repo's own machinery on its own surgery. No `review-change`, no `audit-pr`, no fold cycle, no self-granted gate exceptions on this change. Direct application: the §5 ledger freeze **is** the plan; implement against it, hand the diff to me. The one exception is the repo's deterministic gates (tests, lints) — run those always.
   ```
 - **D1** — 2026-12-09, the carrier's existence read moves with the table (A1): the head-side dimension table and `carrierPresent` are answered by one committed-head read, because a filesystem `existsSync` beside a committed head count is the same incoherence this unit removes, half-fixed. Behaviour delta it carries, and the only one: a working tree that deletes the carrier its head commit carries no longer answers `carrier-missing`, it answers present and reports the head's own dimension count.
+- **D2** — 2026-12-09, the fix index row's topic cell follows the unit folder (`dimension-regression-head-side-table` → `dimension-regression-working-tree-read`): the row was written by the 2026-12-08 triage before this unit's branch and folder existed, `roadmap-settle` refuses the disagreement, and the established direction is the row following the folder (the `batch-scheduler-plan-fix` → `batch-scheduler-verification` precedent in `docs/LOGS.md`). The cell is hand-owned — `docs-generate` passed it through untouched while rewriting only the summary cell — so it is edited directly, and the summary cell stays the emitter's.
 - **E1** — 2026-12-09, the frozen failure at the branch base `c8dac7aa5` (scratch repo, removed after) · `bun packages/agentic-workflow/bin/agentic-workflow.mjs dimension-regression --root <fixture> --base <base>` · committed drop `A,B → A` with the run recorded → head 1 dimension, `finding — dimension-dropped · B is gone …`, `verdict | refused`, exit 1; the same head with `B` restored in the working tree only → head 2 dimensions, no finding, `verdict | clean`, exit 0.
 - **P1** — 2026-12-09, the unit doc cut with both planning ledgers embedded, the frozen acceptance criteria and the issue quote · `8f4086b29`.
 - **E2** — 2026-12-09, RED at `6553fbd01` (the three `#893` case lines alone, module unchanged) · `bun test scripts/dimension-regression.test.mjs` · exit 1 · `20 pass · 3 fail`: the committed-drop case answered exit 0 where 1 is the contract (the published drop was hidden), the mirror and carrier-presence cases answered exit 1 where 0 is — justifies: a range's verdict is the push's, so a published drop must refuse and an unpublished edit must not (O1, O2, O4).
