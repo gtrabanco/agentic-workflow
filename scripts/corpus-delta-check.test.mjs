@@ -652,13 +652,13 @@ test("check: the real tree passes at HEAD and its carrier is the declared one", 
   // Since the per-commit sweep (issue #818) the case also sweeps every commit of
   // the verification range — one corpus measurement per distinct `docs` tree — so
   // it declares the same budget scripts/test-timeout-allowlist.json carries for
-  // it: the canonical bare `bun test` form stays green under concurrent load
-  // (bun 1.4.6 honors the option, node 26.13.0 accepts the shape — E12). The
-  // range is every landed unit, so the bound is re-measured with the row, never
-  // widened to taste: fix #863 measured 84.9s for 184 commits and the 859
-  // integration 2m4s for 259 — past the budget, which is the carrier README's
-  // compaction trigger, so this unit re-froze the base and the case is back to
-  // 3043ms over a one-commit sweep.
+  // it. What keeps that budget on a shared host is the measurement cache: one
+  // file per clone, shared by every worktree and namespaced by the reader's own
+  // source digest (issue #882). Re-measured on this 6-CPU box at load 8-16 with
+  // other sessions' gates in flight, the case costs 5388/8084/7452ms before that
+  // sharing and 3786/3604/2926ms after it, so the declared 10s is 2.6x the worst
+  // loaded measure and it is unchanged — the row's `measured` cell carries the
+  // conditions, and a future crossing is the carrier README's compaction trigger.
   const result = await checkCorpusDeltas({ root: ROOT, base: carrier.base.sha });
   assert.deepEqual(result.failures, [], "the real tree verifies: every delta reproduces and the sum matches");
   assert.deepEqual(result.counts.expectations, expectationFrom(carrier.base.counts, carrier.deltas), "base + Σ deltas is the expectation the check derives");
