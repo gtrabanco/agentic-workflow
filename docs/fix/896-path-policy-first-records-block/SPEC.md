@@ -197,6 +197,23 @@ none
    open). **does-not-affect:** this unit touches no skill body and no skill-lint
    case; if the gate is red on that suite it is that issue, not this change, and
    the differential shows the same red at base.
+3. **`scripts/corpus-delta-check.test.mjs`'s real-tree case is over its own 30 s
+   per-test budget on this box** — the carrier's base (`39ac3095`, the same sha
+   `origin/main` carries) is 59–65 commits behind the sweep's head, so the case
+   pays the per-commit `git archive` walk (measured: `bun
+   scripts/corpus-delta-check.mjs --check` → PASS in 2m25s, `swept: 65 commit(s)`)
+   and the suite kills it at 30000 ms. **affects:** the whole gate, which stops on
+   it. **does-not-affect** this change's correctness or its own suites: the same
+   case fails identically at the branch base commit `3370b7650` (E8), and the
+   carrier's documented remedy is a base compaction, which rewrites
+   `.agentic-workflow/corpus-deltas/base.json` — an owner decision outside this
+   unit's non-goals, adjacent to open issue
+   [#884](https://github.com/gtrabanco/agentic-workflow/issues/884).
+4. **Two suites cross their budgets when the gate is over-subscribed** — a
+   diagnostic `--jobs 8` run on this six-core box failed
+   `scripts/pre-execution-sensor.test.mjs` (a per-test 10s budget) and
+   `scripts/phase-lint.test.mjs` (its own suite wall). **does-not-affect:** both
+   pass standalone and pass inside the default gate; the box, not the change.
 
 ## Tasks
 
@@ -256,18 +273,18 @@ whose receipt lands where `required-evidence` says.
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| O1 | S1 · S2 · S3 · A1 · PE-001 · PE-005 · PE-011 | **The frozen failure (issue #896's reproduction, PE-011):** the fold's `justification` row in one `path-protection-records@1` block and the owner's `approval` row in a second answer the checkpoint exactly as the same two rows merged into one block | P3 | P3 | direct application (this session) | `bun test packages/agentic-workflow/test/path-guard.run.test.mjs` exits 0 with the `#896` case | the `E` line naming the case, both verdicts and the rendered block equality | planned |
-| O2 | S1 · S2 · PE-001 · PE-005 | Every block carrying the marker is read, in file order: the record set is the union, never the first block's rows | P3 | P3 | direct application (this session) | `bun test packages/agentic-workflow/test/path-guard.engine.test.mjs` exits 0 with the two-block union case | the `E` line naming the case and the rows it read | planned |
-| O3 | S4 · PE-002 | Fail-closed is preserved per block: a later block whose rows violate the grammar (or that carries no header row) makes the record set unreadable, never silently skipped | P3 | P3 | direct application (this session) | `bun test packages/agentic-workflow/test/path-guard.engine.test.mjs` exits 0 with the headerless-second-block and bad-later-row cases | the `E` line naming both cases | planned |
-| O4 | S4 · PE-003 | One declaration, refuse the second: a `path-protection-plan@1` appearing in two blocks answers `malformed-declaration` instead of obeying the first in silence — the disposition that differs from the append-only ledger's | P4 | P4 | direct application (this session) | `bun test packages/agentic-workflow/test/path-guard.engine.test.mjs` exits 0 with the two-declaration refusal case | the `E` line naming the case and the refusal message | planned |
-| O5 | S5 · PE-004 | Both consumers inherit the one reader with no call-site change: the CLI's block and the receipt's `PATH-GUARD` facts read the same record set | P3 | P3 | direct application (this session) | `bun test scripts/path-protection.test.mjs` exits 0 AND `bun test scripts/repair-receipt.test.mjs` exits 0 | the `E` lines with both suites' results | planned |
-| O6 | S5 · PE-001 | The single-block reader is retired, not kept beside its successor: no `extractFencedBlock` occurrence survives in the crate or its suites | P3 | P3 | direct application (this session) | `rg -c 'extractFencedBlock\b' packages/agentic-workflow/src packages/agentic-workflow/test` matches 0 AND `rg -c 'lines.findIndex' packages/agentic-workflow/src/path-policy.mjs` matches 0 | the `E` line with both counts | planned |
-| O7 | S2 · S3 · PE-006 | No unrequested verdict change: over every unit in this tree that carries a records block, the guard's answer at base and at head is identical except for the two-block case the issue names — the union widens the record set, and only the `unmatched-record` precedence can differ, which the differential reports row by row | P5 | P5 | direct application (this session) | the `mktemp -d` differential of the CLI: `git stash`-free base copy vs head, one run per `docs/**/decisions.md` carrying the marker, comparing `stdout` and exit | the `E` line with the per-unit comparison and the empty difference set | planned |
-| O8 | S1 · S2 · PE-007 | The walk stays one linear pass: no second read of the file, no re-parse per block, no bound added for a document the config bound does not cover | P3 | P3 | direct application (this session) | `rg -c 'readFileSync' packages/agentic-workflow/src/path-guard.mjs` matches 1 on the decisions read AND the suites' timing stays inside the shared per-test budget | the `E` line with the count and the suites' run time | planned |
-| O9 | S2 · PE-008 | The superseded prose leaves the tree and its pin carries the corrected claim: `FOLD_PROCESS` step 5 no longer states that the guard reads the first block, and the root suite pins the union instead | P4 | P4 | direct application (this session) | `bun test scripts/review-loop-discipline.test.mjs` exits 0 AND `rg -c 'the guard reads the first' skills/fold-findings/references/FOLD_PROCESS.md` matches 0 | the `E` line with the suite result and the count | planned |
-| O10 | S5 · PE-009 | The touched package's release intent is declared: a changeset names `@gtrabanco/agentic-workflow` at `patch`, so the version-parity gate's content half passes without a hand bump | P5 | P5 | direct application (this session) | `bun scripts/lint-changeset.mjs .changeset/896-path-policy-first-records-block.md` exits 0 AND `bun scripts/version-parity-gate.mjs` exits 0 | the `E` lines with both verdicts | planned |
-| O11 | PE-010 | The projection is emitted, never hand-written: the new unit appears in `docs/generated/` and the check mode reports no drift | P5 | P5 | direct application (this session) | `bun packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate --check` exits 0 after the emitter ran | the `E` line with the check verdict | planned |
-| O12 | PE-012 | No regression and no hidden red: the whole gate runs in the foreground and every failure it reports is named as either this change's or a recorded pre-existing issue | P6 | P6 | direct application (this session) | `bun scripts/local-gate.mjs` exits 0 | the `G` line with the gate verdict and the full step tally | planned |
+| O1 | S1 · S2 · S3 · A1 · PE-001 · PE-005 · PE-011 | **The frozen failure (issue #896's reproduction, PE-011):** the fold's `justification` row in one `path-protection-records@1` block and the owner's `approval` row in a second answer the checkpoint exactly as the same two rows merged into one block | P3 | P3 | direct application (this session) | `bun test packages/agentic-workflow/test/path-guard.run.test.mjs` exits 0 with the `#896` case | the `E` line naming the case, both verdicts and the rendered block equality | verified |
+| O2 | S1 · S2 · PE-001 · PE-005 | Every block carrying the marker is read, in file order: the record set is the union, never the first block's rows | P3 | P3 | direct application (this session) | `bun test packages/agentic-workflow/test/path-guard.engine.test.mjs` exits 0 with the two-block union case | the `E` line naming the case and the rows it read | verified |
+| O3 | S4 · PE-002 | Fail-closed is preserved per block: a later block whose rows violate the grammar (or that carries no header row) makes the record set unreadable, never silently skipped | P3 | P3 | direct application (this session) | `bun test packages/agentic-workflow/test/path-guard.engine.test.mjs` exits 0 with the headerless-second-block and bad-later-row cases | the `E` line naming both cases | verified |
+| O4 | S4 · PE-003 | One declaration, refuse the second: a `path-protection-plan@1` appearing in two blocks answers `malformed-declaration` instead of obeying the first in silence — the disposition that differs from the append-only ledger's | P4 | P4 | direct application (this session) | `bun test packages/agentic-workflow/test/path-guard.engine.test.mjs` exits 0 with the two-declaration refusal case | the `E` line naming the case and the refusal message | verified |
+| O5 | S5 · PE-004 | Both consumers inherit the one reader with no call-site change: the CLI's block and the receipt's `PATH-GUARD` facts read the same record set | P3 | P3 | direct application (this session) | `bun test scripts/path-protection.test.mjs` exits 0 AND `bun test scripts/repair-receipt.test.mjs` exits 0 | the `E` lines with both suites' results | verified |
+| O6 | S5 · PE-001 | The single-block reader is retired, not kept beside its successor: no `extractFencedBlock` occurrence survives in the crate or its suites | P3 | P3 | direct application (this session) | `rg -c 'extractFencedBlock\b' packages/agentic-workflow/src packages/agentic-workflow/test` matches 0 AND `rg -c 'lines.findIndex' packages/agentic-workflow/src/path-policy.mjs` matches 0 | the `E` line with both counts | verified |
+| O7 | S2 · S3 · PE-006 | No unrequested verdict change: over every unit in this tree that carries a records block, the guard's answer at base and at head is identical except for the two-block case the issue names — the union widens the record set, and only the `unmatched-record` precedence can differ, which the differential reports row by row | P5 | P5 | direct application (this session) | the `mktemp -d` differential of the CLI: `git stash`-free base copy vs head, one run per `docs/**/decisions.md` carrying the marker, comparing `stdout` and exit | the `E` line with the per-unit comparison and the empty difference set | verified |
+| O8 | S1 · S2 · PE-007 | The walk stays one linear pass: no second read of the file, no re-parse per block, no bound added for a document the config bound does not cover | P3 | P3 | direct application (this session) | `rg -c 'readFileSync' packages/agentic-workflow/src/path-guard.mjs` matches 1 on the decisions read AND the suites' timing stays inside the shared per-test budget | the `E` line with the count and the suites' run time | verified |
+| O9 | S2 · PE-008 | The superseded prose leaves the tree and its pin carries the corrected claim: `FOLD_PROCESS` step 5 no longer states that the guard reads the first block, and the root suite pins the union instead | P4 | P4 | direct application (this session) | `bun test scripts/review-loop-discipline.test.mjs` exits 0 AND `rg -c 'the guard reads the first' skills/fold-findings/references/FOLD_PROCESS.md` matches 0 | the `E` line with the suite result and the count | verified |
+| O10 | S5 · PE-009 | The touched package's release intent is declared: a changeset names `@gtrabanco/agentic-workflow` at `patch`, so the version-parity gate's content half passes without a hand bump | P5 | P5 | direct application (this session) | `bun scripts/lint-changeset.mjs .changeset/896-path-policy-first-records-block.md` exits 0 AND `bun scripts/version-parity-gate.mjs` exits 0 | the `E` lines with both verdicts | verified |
+| O11 | PE-010 | The projection is emitted, never hand-written: the new unit appears in `docs/generated/` and the check mode reports no drift | P5 | P5 | direct application (this session) | `bun packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate --check` exits 0 after the emitter ran | the `E` line with the check verdict | verified |
+| O12 | PE-012 | No regression and no hidden red: the whole gate runs in the foreground and every failure it reports is named as either this change's or a recorded pre-existing issue | P6 | P6 | direct application (this session) | `bun scripts/local-gate.mjs` exits 0 | the `G` line with the gate verdict and the full step tally | n/a: the gate ran in the foreground at the code head and its single red is the pre-existing corpus-suite budget, reproduced identically at 3370b7650 (E8) while every other step carries its own receipt (E9) |
 
 ## Triaged steps
 
@@ -347,10 +364,127 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 
   low-medium (latent — no live path writes a second block today, and the failure is fail-closed; the trigger is event-shaped, so without this issue it rots)
   ```
+- **D1** — 2026-12-09, the relay seam the triage block leaves open is answered
+  inline by the owner's instruction for this change (L1): local, no packet, no
+  `review-change`/`audit-pr`/fold cycle, the deterministic gate only.
+- **D2** — 2026-12-09, two block dispositions on one reader, never one:
+  `parseRecords` **unions** every `path-protection-records@1` block because that
+  ledger is append-only (S1, S2); `parsePlanDeclaration` **refuses** a second
+  `path-protection-plan@1` block because a declaration is one mutable statement
+  and obeying the first in silence is fail-open — a re-cut `freeze-after`
+  written as a second block would be invisible while the guard obeys the stale
+  one. Ground: PE-003 (no file in this tree carries two declarations, so the
+  refusal costs nothing today) and S4's fail-closed posture.
+- **D3** — 2026-12-09, each block keeps its **own** header row, and a block
+  without one leaves the set unreadable. Ground: the published shape is one
+  table per block (`TURN_CONTRACT.md`), the tree's census is 130 files / 133
+  blocks and every block that a multi-block file carries has its own header; the
+  single headerless block in the tree (`docs/features/816-doc-index-keyword-only/decisions.md:63`)
+  already answers `malformed-declaration` today, so the rule changes nothing
+  live.
+- **D4** — 2026-12-09, O7's parenthetical is corrected by measurement: it said
+  only the `unmatched-record` precedence could differ, and the differential
+  (E5) shows a second block's matching `justification` row also changes
+  `protected-modification` → `approval-required` at that phase
+  (`docs/fix/384-capability-risk-detection/decisions.md`, its four blocks, at
+  P2 and P5). That is S2's fix observed on a real ledger, not a regression: the
+  exit code stays 1, the verdict stays fail, and nothing the run already
+  reported disappears. The row's substance — *no unrequested verdict change* —
+  holds; only its over-narrow example does not.
+- **E1** — 2026-12-09, the frozen failure in `mktemp -d` scratch (removed after),
+  the issue's own steps: `bun packages/agentic-workflow/bin/path-guard.mjs --unit
+  docs/fix/896-toy --phase P7 --base <cut>` · exit 1 · `PATH-GUARD fail —
+  approval-required` over two records blocks; the same two rows merged into one
+  block · exit 0 · `PATH-GUARD pass — approved`. Reproduced at base before any
+  code changed (PE-011).
+- **E2** — 2026-12-09, RED at `866c6f11f`, the case lines alone on the unchanged
+  parser: `bun test packages/agentic-workflow/test/path-guard.engine.test.mjs` ·
+  exit 1 · 18 pass / 3 fail (`every records block answers the guard…`, `a later
+  records block is read by the same grammar…`, `a plan declaration in a second
+  block refuses…`); `bun test packages/agentic-workflow/test/path-guard.run.test.mjs`
+  · exit 1 · 11 pass / 1 fail (`the 896 reproducer…`); `bun test
+  scripts/review-loop-discipline.test.mjs` · exit 1 · the all-block pin fails.
+- **E3** — 2026-12-09, GREEN at `356ad8aa3`: `bun test packages/agentic-workflow/test/path-guard.engine.test.mjs`
+  · exit 0 · 20 pass / 1 fail (the two records cases green, the declaration case
+  still red — its disposition is P4's) and `bun test
+  packages/agentic-workflow/test/path-guard.run.test.mjs` · exit 0 · 12 pass / 0
+  fail (the #896 reproducer answers `approved` and the split and merged layouts
+  print the identical block). Guard consumers unchanged and green on the same
+  tree: `bun test scripts/path-protection.test.mjs` · exit 0 · 24 pass / 0 fail;
+  `bun test scripts/repair-receipt.test.mjs` · exit 0 · 16 pass / 0 fail.
+- **E4** — 2026-12-09, P4 at `ce16dcf1e`: engine · exit 0 · 21 pass / 0 fail; run
+  suite · exit 0 · 12 pass / 0 fail; `bun test scripts/review-loop-discipline.test.mjs`
+  · exit 0 · PASS; `rg -c 'the guard reads the first'
+  skills/fold-findings/references/FOLD_PROCESS.md` matches 0; `rg -c
+  'extractFencedBlock\b' packages/agentic-workflow/src packages/agentic-workflow/test`
+  matches 0; `rg -c 'lines.findIndex' packages/agentic-workflow/src/path-policy.mjs`
+  matches 0. Budgets after the prose grew a line: `… skill-context` · exit 0 ·
+  35 skills; `… skill-context --documents` · exit 0 · 8 documents; `…
+  skill-context --routes` · exit 0 · 14 routes; `bun test
+  scripts/normative-drift.test.mjs` · exit 0 · 24 pass / 0 fail.
+- **E5** — 2026-12-09, the differential, one crate copy per module version and
+  nothing else different. **Leg 1** (the live tree, `--base HEAD`, every
+  records-carrying unit at each phase its own rows name): 130 units · 290 runs ·
+  290 identical (`stdout` and exit). **Leg 2** (scratch repos, the unit doc plus
+  its recorded paths committed at base then modified, 27 units declaring a plan
+  and carrying non-glob paths): 73 runs · 73 identical. **Leg 3** (the one
+  multi-block ledger, `docs/fix/384-capability-risk-detection`, 4 blocks, a
+  declaration injected in scratch because the historical unit has none): P1 and
+  P3 identical, P2 and P5 differ as D4 records — `protected-modification` →
+  `approval-required`, exit 1 in both. Cleanup: every scratch repo removed.
+- **E6** — 2026-12-09, the release intent: `bun scripts/lint-changeset.mjs
+  .changeset/896-path-policy-first-records-block.md` · exit 0 · `ok
+  896-path-policy-first-records-block.md`; `bun scripts/version-parity-gate.mjs
+  --content --base origin/main` · exit 0 · `VERDICT: PASS` (it rejected the first
+  cut, which declared the crate alone — `skills/` is the pi package's content
+  source, so the pi package and the `fold-findings` skill ride the same intent).
+- **E7** — 2026-12-09, the projection: `bun packages/agentic-workflow/bin/agentic-workflow.mjs
+  docs-generate` · exit 0 · `1 written · 2 unchanged`, `Roadmap: docs/ROADMAP.md
+  — updated`; `… docs-generate --check` · exit 0 · `0 missing · 0 stale · 0
+  orphaned`, `verdict: PASS`. The Fixes row's summary cell comes from the unit
+  doc's `roadmap_summary:` (the triage provenance kept), never hand-edited.
+- **E8** — 2026-12-09, the gate's only red is pre-existing: in a detached
+  worktree at the branch base `3370b7650` (removed after), `bun test
+  scripts/corpus-delta-check.test.mjs` · exit 1 · 30 pass / 1 fail — the same
+  case, the same `this test timed out after 30000ms`, exactly as at head. The
+  shipped check itself passes on this tree: `bun scripts/corpus-delta-check.mjs
+  --check` · exit 0 · `expectation: findings 1205 · reviewMarks 228` / `measured:
+  findings 1205 · reviewMarks 228` / `swept: 65 commit(s)`, 2m25s.
+- **E9** — 2026-12-09, the five steps the gate skips behind its root-suite red,
+  run by hand at the same head: `bun run test` in `packages/agentic-workflow` ·
+  exit 0; `bun run test:node` there · exit 0; `bun run test:node` in
+  `packages/agentic-workflow-schema` · exit 0; `bun run test:node` in
+  `packages/pi-agentic-workflow` · exit 1 · 1273 pass / 6 fail, then exit 0 ·
+  1279 pass / 0 fail with `NAN_API_KEY` and the `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*`
+  exports cleared — issue #885's ambient-environment trigger, untouched by this
+  diff; `pi-compat-guard` (the gate's own step, invoked directly) · exit 0 ·
+  `floor` and `latest` legs `tsc --noEmit clean`.
+- **G1** — 2026-12-09, `bun scripts/local-gate.mjs` at the code head `fd0b8a359` ·
+  exit 1 · `local-gate: FAILED root-suite` on `scripts/corpus-delta-check.test.mjs`
+  (E8's pre-existing red, and the shipped corpus step itself passes); every
+  other root suite green — the same suite set run without that one file at the
+  default worker count reports 154 suites with no `FAIL` line in 10m24s — and
+  the five steps behind it green by E9. Content half of the parity gate, the
+  projection and the unit-lineage step pass inside the same run.
+- **P1** — 2026-12-09, the unit doc cut with both planning ledgers embedded, the
+  frozen acceptance criteria and the machine's triage block · `04c7ffef8`.
+- **P2** — 2026-12-09, the case lines alone, observed failing on the unchanged
+  parser (E2) · `866c6f11f`.
+- **P3** — 2026-12-09, `extractFencedBlocks` walks every block and `parseRecords`
+  unions their rows, each block keeping its header; the single-block reader is
+  gone (E3) · `356ad8aa3`.
+- **P4** — 2026-12-09, the second plan declaration refuses and `FOLD_PROCESS`'s
+  step-5 caveat is replaced by the reader's actual contract, with its pin
+  re-cut (E4) · `ce16dcf1e`.
+- **P5** — 2026-12-09, the release intent, the emitted projection and the unit's
+  roadmap summary (E6, E7), with the differential behind it (E5) · `fd0b8a359`.
+- **P6** — 2026-12-09, the whole gate in the foreground over the `fd0b8a359` code
+  head (G1, E8, E9); this doc-only commit carries the receipts.
 
 ## Next
 
-P6: the whole gate in the foreground, then the owner's external verify.
+P6's receipt is written; the next action is the owner's external verify over
+`fd0b8a359…HEAD`. No correction batch runs until it reports its blockers.
 
 ## References
 
