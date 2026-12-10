@@ -274,7 +274,7 @@ paths.
 | PE-005 | source-read | the six re-freeze commits and their bounded verification, the reason the shape kept returning | `git log --grep=re-freeze` (`f4e9909ad`, `e6de7e2bf`, `4d46f49cd` bodies) | current | S2 |
 | PE-006 | source-read | a `scripts/`-only change needs no changeset: the content triggers are `skills/` and `packages/pi-agentic-workflow/` | `scripts/version-parity-gate.mjs:88-97` (`contentTriggerPrefixes`, `PACKAGE_DIR`) | current | AC6 |
 | PE-007 | source-read | the check's envelope has no published schema, so a key inside `swept` needs no mirror in the schema package | `rg -rn "swept" packages/agentic-workflow-schema/src/` → no match | current | O4 |
-| PE-008 | sampled | the unresolvable-divergence branch is reachable in a sandbox: `git 2.47.3` honors `.git/info/grafts`, so grafting the side root parentless makes `git merge-base <base> <side-sha>` exit 1 with empty stdout while `rev-list <base>..<head>` still reaches the side commit — the exact input the O2 error-states claim covers | scratch fixture `mktemp -d` (removed): `merge-base --is-ancestor` exit 1, `merge-base` stdout empty, rev-list count 3 | fresh (2026-12-10) | O8 |
+| PE-008 | sampled | the unresolvable-divergence branch is reachable in a sandbox: `git 2.47.3` honors `.git/info/grafts`, so grafting the side tip parentless makes `git merge-base <base> <side-sha>` exit 1 with empty stdout while `rev-list <base>..<head>` still reaches the side commit — the exact input the O2 error-states claim covers | scratch fixture `mktemp -d` (removed): `merge-base --is-ancestor` exit 1, `merge-base` stdout empty, rev-list count 3 | fresh (2026-12-10) | O8 |
 
 ### Obligations
 
@@ -394,6 +394,17 @@ token from `log-kind@1`.
   unit's list) is an assertion weakened to fit, which IR3 forbids. The deeper
   question — whether a frozen list is the right scope source at all — is left to
   that unit's owner, and recorded here as the reason this one touched it.
+- **E8** — 2026-12-10, the correction batch (D5) closed O8. The severed-lineage
+  case landed alone at `7eaa65b15`, observed against both trees: **base**
+  (`23fc065a2`, the same fixture run against the base implementation in a
+  scratch worktree) · **exit 1** · the severed side commit refused with the
+  false cause — `the scanner measures findings 2 · reviewMarks 0 but the carrier
+  accounts for findings 2 · reviewMarks 1 … a corpus movement no delta
+  declared` (exactly the claim the advisory could not run); **head** ·
+  `bun test scripts/corpus-delta-check.test.mjs` · **exit 0** · `42 pass ·
+  0 fail` — the severed commit counted in `swept.offLineage` and skipped (O8,
+  AC9). The production paths are untouched: the pin is test-only, `sweepRange`
+  already held the behavior the clause claimed.
 - **D5** — 2026-12-10, the owner's correction directive after the external verify
   (`triage and fix those that deserve to fix`) was resolved against the three
   advisories of `external-verify.md`: A1 is `wontfix` (no in-walk throw leaves a
