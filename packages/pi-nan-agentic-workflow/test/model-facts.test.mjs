@@ -30,6 +30,7 @@ import {
   renderArtifact,
   toolHarnessOf,
 } from "../scripts/derive-model-facts.mjs";
+import * as deriveModule from "../scripts/derive-model-facts.mjs";
 
 const PACKAGE_ROOT = new URL("../", import.meta.url);
 
@@ -150,6 +151,36 @@ test("render: the artifact opens with the provenance block the vendored-data rul
   assert.ok(text.includes("1.6.1"), "the exact version copied is named");
   assert.ok(text.includes("catalog/nan-catalog-2026-11.jsonc"), "the credit tariff the posture comparison reads is named");
   assert.ok(text.includes("GENERATED"), "the file announces that it is written, not edited");
+});
+
+// ── The provenance block's source cell ───────────────────────────────────
+
+test("render: the source cell names the provider's own generation input, qualified by its repository", () => {
+  const { sourceCell } = deriveModule;
+  assert.equal(typeof sourceCell, "function", "the generator composes the source cell instead of hard-coding one");
+  const cell = sourceCell("scripts/manual-overrides.ts");
+  assert.ok(cell.startsWith("scripts/manual-overrides.ts"), "the provider's own input comes first, verbatim");
+  assert.ok(
+    cell.includes("https://github.com/gtrabanco/pi-nan-provider"),
+    "the vendored-data rule's URL survives a provider that states its input as a path",
+  );
+  assert.match(cell, /NAN_MODEL_FACTS/u, "the exported surface the cells came from is named");
+});
+
+test("render: a provider that states no input falls back to the repository source, never a retired one", () => {
+  const { sourceCell } = deriveModule;
+  for (const absent of [undefined, null, ""]) {
+    const cell = sourceCell(absent);
+    assert.ok(cell.includes("https://github.com/gtrabanco/pi-nan-provider"), "the repository URL is always named");
+    assert.doesNotMatch(cell, /models\.dev/u, "a retired upstream is never claimed");
+  }
+});
+
+test("render: the artifact's Source line is the cell the composer answers, not a second copy", () => {
+  const { sourceCell } = deriveModule;
+  const source = sourceCell("scripts/manual-overrides.ts");
+  const text = renderArtifact({ pin: "1.8.3", cells: derive().cells, source });
+  assert.ok(text.includes(`//   Source:      ${source}`), "the header line renders the composed cell verbatim");
 });
 
 // ── Materiality ──────────────────────────────────────────────────────────
