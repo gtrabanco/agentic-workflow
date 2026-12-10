@@ -166,3 +166,15 @@ test("S5: the branch touches nothing outside the issue's in-scope roots", () => 
 function ownlyGapsOf(text) {
   return OWNER_ONLY.map(([, token]) => token).filter((token) => !text.includes(token));
 }
+
+test("S5: the touched-set case judges its own unit's branch and reports no subject for a stranger's", () => {
+  const stranger = ["scripts/corpus-delta-check.mjs", "scripts/corpus-delta-check.test.mjs", "docs/fix/910-x/SPEC.md"];
+  assert.equal(unitSubject(stranger), null, "a branch touching none of this unit's files carries no subject");
+  const verdict = touchedSetVerdict(stranger);
+  assert.equal(verdict.subject, null, "the verdict says so instead of refusing a legitimate path");
+  assert.deepEqual(verdict.outside, [], "and it judges nothing else");
+
+  const own = [...UNIT_FILES, "docs/workflow/LOCAL_MODE.md"];
+  assert.deepEqual(touchedSetVerdict(own).outside, [], "this unit's own branch stays inside its roots");
+  assert.deepEqual(touchedSetVerdict([...own, "skills/review-change/SKILL.md"]).outside, ["skills/review-change/SKILL.md"], "the case is still strong on the branch it belongs to");
+});
