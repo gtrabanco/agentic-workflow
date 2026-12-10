@@ -383,3 +383,64 @@ n/a — the owner's local workflow replaces the triage step list for this unit
 - **P1** — 2026-12-10, this unit doc, the two planning ledgers and the decision
   record are frozen; every obligation row is `planned`, and the frozen-failure
   corpus is named in the log before any source file moves.
+- **P2** — 2026-12-10, the reproducers land red (`146d1b1bc`): the 14-model tier
+  map, `freeChain()` order, the pure-unlimited no-credits posture, the economy
+  orders, the December snapshot shape, the derived record at the new pin, the
+  seam's new first rung and the relay materialization are asserted before the
+  data exists.
+- **P3** — 2026-12-10, the December snapshot replaces the November one and the
+  tier map, `freeChain()` and the four ladders are re-cut against it
+  (`db7eee8d0`). The snapshot's name states its capture month, the old file is
+  deleted, and every live reference moved with it.
+- **P4** — 2026-12-10, the provider pin moves `1.7.2 → 1.8.3` — the published
+  release whose exported facts carry the December fleet — and
+  `derive:model-facts` regenerates the capability record: three new rows,
+  `hy4`/`qwen3.8-flash` contexts corrected to 1,000,000, pin `1.8.3`.
+- **P5** — 2026-12-10, `/nan-command-routes` ships (`aec6b86d3`): plan, per-key
+  precedence across both scopes, a backup before the write, refusals for an
+  untrusted project / an unparseable file / a malformed `commands` map, and the
+  crate's own resolver reading the result.
+- **E1** — 2026-12-10, the red run at `146d1b1bc`:
+  `bun test packages/pi-nan-agentic-workflow/test/{tier-routing,catalog-parity,model-facts,registration,command-routes}.test.mjs`
+  · exit 1 · `12 failed / 38 passed`, 2 errors (`catalog/nan-catalog-2026-12.jsonc`
+  ENOENT; `dist/command-routes.js` missing).
+- **E2** — 2026-12-10, `bun run --cwd packages/pi-nan-agentic-workflow test` at
+  `aec6b86d3` · exit 0 · `109 pass · 0 fail` across 9 files, and
+  `derive-model-facts: identical — src/model-capabilities.generated.ts matches
+  @gtrabanco/pi-nan-provider@1.8.3.`
+- **E3** — 2026-12-10, `bun run --cwd packages/pi-nan-agentic-workflow check:model-facts`
+  · exit 0 · `derive-model-facts: identical … @1.8.3` (14 rows).
+- **E4** — 2026-12-10, **differential** on the exported route table (base
+  `fcee2dec3`'s `src/preset.ts` versus head's, both imported with bun, output
+  diffed): every difference is a declared one — the three `free`/`quota`→`paid`
+  rows plus the new model, `freeChain` gaining `qwen4-35b-a3b` first, the
+  no-credits posture's unlimited-only chains, the economy execution/planning
+  order, the mechanical chain on every profile, `hy4-flash` in balanced
+  execution — and no unrequested route moved. `qwen4-max` appears in no ladder.
+- **E5** — 2026-12-10, `rg -c '"quota"' packages/pi-nan-agentic-workflow/src`
+  → exit 1 (no match); `rg -c 'qwen4-max'
+  packages/pi-nan-agentic-workflow/src/preset.ts` → 1 (the tier map only);
+  `rg -c '6\.5 billion|free allowances reset|7,000 credits/month'
+  packages/pi-nan-agentic-workflow/README.md` → exit 1 (the stale billing prose
+  is retired).
+- **E6** — 2026-12-10, the boundary: `git diff --stat fcee2dec3..HEAD --
+  packages/agentic-workflow packages/pi-agentic-workflow` prints nothing — the
+  crate and the main pi package are byte-identical (S9).
+- **E7** — 2026-12-10, the freeze: `rg -c '^\| O[0-9]+ \|'
+  docs/fix/873-nan-fleet-billing-recut/planning-obligations.md` → 15 and
+  `git show c3aa3ab70:docs/fix/873-nan-fleet-billing-recut/planning-obligations.md
+  | rg -c '\| planned \|$'` → 15 (the cut commit carried every row planned).
+- **E8** — 2026-12-10, `bun test packages/pi-nan-agentic-workflow/test/command-routes.test.mjs`
+  · exit 0 · `10 pass · 0 fail` — the plan/apply, precedence (per key, project
+  and global), idempotence, the three refusals, the handler's decline/accept,
+  and `resolveTierReference` reading the written file (`cheap` →
+  `nan/deepseek-v4-flash`, `strong` → `nan/glm5.3-flash` at thinking high).
+- **E9** — 2026-12-10, `bun run --cwd packages/agentic-workflow test` · exit 0 ·
+  `102` suite files PASS, none FAIL (the crate is byte-identical, so this is the
+  untouched-baseline receipt S9 asks for).
+- **E10** — 2026-12-10, `bun scripts/lint-changeset.mjs` · exit 0 ·
+  `ok 873-nan-fleet-billing-recut.md`; `bun
+  packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate` ·
+  `verdict: PASS`, `1 written · 0 deleted · 2 unchanged`, roadmap
+  `updated` — the fix row's summary cell and the units projection were
+  re-rendered by the emitter, never hand-written.
