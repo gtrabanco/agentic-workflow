@@ -1120,6 +1120,7 @@ export async function sweepRange({ root, from, to, baseCounts, deltas, measure }
 
   const realizedBy = new Map([[from, realizedBefore]]);
   const graph = commitGraph(root, from, to);
+  const offLineage = [];
   
   // Batch-measure all commits in parallel before walking the graph
   const allShas = [from, ...graph.map(c => c.sha)];
@@ -1160,9 +1161,39 @@ export async function sweepRange({ root, from, to, baseCounts, deltas, measure }
     }
     for (const index of afterIndex.get(sha) ?? []) realized.add(index);
     realizedBy.set(sha, realized);
+    // Issue #910: who owes the frozen base's arithmetic. A commit that does not
+    // descend from `from` entered this range through a merge from a lineage cut
+    // before the base was frozen, so it never saw those counts and the
+    // comparison is meaningless for it — the refusal would name a corpus
+    // movement that never happened. The propagation above stays whole, so a
+    // delta realized on that side branch still counts at the merge that brings
+    // it in; only the judgment is lineage-bound. The branch is judged against
+    // **its own** expectation — the corpus at the point it diverged — which
+    // keeps #818's leg: a real movement inside the merged branch, including a
+    // cancelling pair, still refuses. An unresolvable divergence point reports
+    // nothing rather than refusing on a guess.
+    if (!isAncestor(root, from, sha)) {
+      offLineage.push(sha);
+      const common = gitOut(root, ["merge-base", from, sha]);
+      const baseline = common === null ? null : measure.commit(common);
+      if (baseline !== null) {
+        const expectedOff = { findings: baseline.findings, reviewMarks: baseline.reviewMarks };
+        for (const index of realized) {
+          expectedOff.findings += deltas[index].counts.findings;
+          expectedOff.reviewMarks += deltas[index].counts.reviewMarks;
+        }
+        const measuredOff = measure.commit(sha);
+        if (measuredOff !== null && !COUNTERS.every((counter) => expectedOff[counter] === measuredOff[counter])) {
+          failures.push(
+            `${sha.slice(0, 7)}: the scanner measures ${counterCells(measuredOff)} but the branch's divergence point ${String(common).slice(0, 7)} accounts for ${counterCells(expectedOff)} — a corpus movement inside the merged branch that no delta declared`,
+          );
+        }
+      }
+      continue;
+    }
     compare(sha, realized);
   }
-  return { failures, commits: graph.length + 1 };
+  return { failures, commits: graph.length + 1, offLineage };
 }
 
 /**
@@ -1226,7 +1257,7 @@ export async function checkCorpusDeltas({ root = process.cwd(), base, measure, c
     try {
       const sweep = await sweepRange({ root, from, to: rangeEnd, baseCounts: carrier.base.counts, deltas: carrier.deltas, measure: scan });
       failures.push(...sweep.failures);
-      swept = { from, to: rangeEnd, commits: sweep.commits };
+      swept = { from, to: rangeEnd, commits: sweep.commits, offLineage: sweep.offLineage.length };
     } catch (error) {
       failures.push(`the sweep failed: ${error.message}`);
     }
@@ -1288,6 +1319,9 @@ function printBlock(payload) {
         ? null
         : `${payload.swept.commits} commit(s) ${payload.swept.from.slice(0, 7)}..${payload.swept.to.slice(0, 7)}`,
     ),
+    ...(payload.swept !== null && payload.swept.offLineage > 0
+      ? [line("off-lineage", `${payload.swept.offLineage} commit(s) joined the range from a cut older than the base — measured, not judged`)]
+      : []),
   ];
   for (const failure of payload.failures) lines.push(`${REJECTION} ${failure}`);
   lines.push(`verdict: ${payload.ok ? "PASS" : "FAIL"}`);

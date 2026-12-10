@@ -1,0 +1,6 @@
+## 2026-12-10T20:16:46Z — fix/910-corpus-sweep-lineage — narrative
+- **Commits:** 12 (`2695e8e2…7eaa65b1`)
+- **Files:** 10 files
+- **Summary:** The external verify's three advisories were triaged under the owner's correction directive. A1 (a sweep-throw hides the offLineage key) and A2 (two baselines in one sweep) are wontfix with recorded reasons: the only throws fire before a tally exists and a mid-walk throw already aborts loudly, and the two-baseline asymmetry is the shipped rule S3 and the carrier README own. A3 became the batch: the O2 error-states claim (an unresolvable git merge-base never refuses on a guess) had no fixture ever driving it, so the severed-lineage pin landed test-first — a graft fixture severs the side tip, and the same fixture refuses at base with the false claim while head counts and skips (42 pass / 0 fail at 7eaa65b15). Production code untouched; the pin is evidence.
+- **Decisions:** D5: A1 wontfix — no in-walk throw can leave a tally unpublished mid-leg; A2 wontfix — the asymmetry is the owned rule, a second statement would duplicate it (IR11); A3 fixed — the unverified error-state branch is now machine-pinned.
+- **Next:** Owner verdict on the correction batch: read the two commits (0a1b60783 ledger freeze, 7eaa65b15 pin) against the verification block.

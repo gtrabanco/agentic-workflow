@@ -825,3 +825,86 @@ function counting(root) {
     },
   };
 }
+
+/** A repository whose range carries a merge from a branch cut **before** the
+ *  frozen base — the shape issue #910 reports. The side branch is cut at `cut`
+ *  and never sees the review mark the base counts, so its commits measure a
+ *  corpus the freeze never saw. `mode` says what the side branch does to the
+ *  corpus: `none` touches nothing under `docs/`, `move` lands one new row that
+ *  survives the merge, `dip` drops a row and re-lands it (net zero). */
+function mergedFixture(mode) {
+  const root = tempTree();
+  git(root, ["init", "--quiet", "--initial-branch=main"]);
+  write(root, "docs/features/801-fixture/SPEC.md", unitDoc({ unit: "801-fixture", rows: 1, marks: 0 }));
+  write(root, "docs/features/802-side/SPEC.md", unitDoc({ unit: "802-side", rows: 1, marks: 0 }));
+  const cut = commit(root, "feat: two unit docs, cut before the freeze");
+  write(root, "docs/features/801-fixture/SPEC.md", unitDoc({ unit: "801-fixture", rows: 1, marks: 1 }));
+  const marked = commit(root, "review: a mark lands on main");
+  writeBase(root, { findings: 2, reviewMarks: 1 }, marked);
+  fs.mkdirSync(path.join(root, CARRIER, "deltas"), { recursive: true });
+  commit(root, "chore: the base");
+
+  git(root, ["checkout", "--quiet", "-b", "side", cut]);
+  let sideTip = null;
+  if (mode === "none" || mode === "graft") {
+    write(root, "notes/SIDE.md", mode === "graft" ? "no corpus movement here, severed\n" : "no corpus movement here\n");
+    sideTip = commit(root, "docs: the side branch, no corpus movement");
+  } else if (mode === "move") {
+    write(root, "docs/features/803-side/SPEC.md", unitDoc({ unit: "803-side", rows: 1, marks: 0 }));
+    sideTip = commit(root, "feat: the side branch lands a row");
+  } else {
+    fs.rmSync(path.join(root, "docs/features/802-side/SPEC.md"));
+    commit(root, "feat: the side branch drops a row");
+    write(root, "docs/features/802-side/SPEC.md", unitDoc({ unit: "802-side", rows: 1, marks: 0 }));
+    sideTip = commit(root, "feat: the side branch re-lands it");
+  }
+  git(root, ["checkout", "--quiet", "main"]);
+  git(root, ["merge", "--quiet", "--no-ff", "side", "-m", "merge: the side branch into main"]);
+  if (mode === "graft") {
+    // The severance: the side tip loses its parent, so the commit the side
+    // branch carried shares no ancestor with main — `git merge-base <base>
+    // <side-sha>` answers nothing for it. Real git honors `.git/info/grafts`;
+    // the check's `merge-base` probes hit the same objects.
+    fs.mkdirSync(path.join(root, ".git", "info"), { recursive: true });
+    fs.writeFileSync(path.join(root, ".git", "info", "grafts"), `${sideTip}\n`);
+  }
+  return { root, base: marked, cut };
+}
+
+test("lineage: a branch merged in from a cut older than the base is reported, never refused", async () => {
+  const { root, base } = mergedFixture("none");
+  const outcome = await checkCorpusDeltas({ root, base });
+  const text = outcome.failures.join("\n");
+  assert.equal(outcome.ok, true, `a branch that moved no corpus must not refuse: ${text}`);
+  assert.doesNotMatch(text, /no delta declared/, "the false cause is not printed for an off-lineage commit");
+  assert.ok(outcome.swept.offLineage >= 1, "the off-lineage commits are counted, never silently dropped");
+});
+
+test("lineage: a net movement on the merged branch still refuses, naming the divergence point", async () => {
+  const { root, base } = mergedFixture("move");
+  const outcome = await checkCorpusDeltas({ root, base });
+  const text = outcome.failures.join("\n");
+  assert.equal(outcome.ok, false, "a row the merge carries with no declared delta is a real movement");
+  assert.match(text, /the branch's divergence point/, "the refusal names the expectation the branch owed");
+  assert.match(text, /accounts for findings 2/, "the branch's own baseline is its divergence point, not the frozen base");
+});
+
+test("lineage: a −1/+1 pair inside the merged branch still refuses at the dip", async () => {
+  const { root, base } = mergedFixture("dip");
+  const outcome = await checkCorpusDeltas({ root, base });
+  const text = outcome.failures.join("\n");
+  assert.equal(outcome.ok, false, "the cancelling pair is #818's case and must not be traded for the lineage rule");
+  assert.match(text, /measures findings 1/, "the dip is named by what the scanner measures there");
+  assert.match(text, /the branch's divergence point/, "and by the baseline that branch owed");
+  assert.match(text, /no delta declared/, "the cause is the missing declaration, not the lineage");
+});
+
+test("lineage: a merge-base that answers nothing is skipped and counted, never judged against a guess", async () => {
+  // — justifies: the sweep's error-state claim — an unresolvable divergence probe reports instead of refusing (O8) — the branch the fix shipped but no fixture ever drove.
+  const { root, base } = mergedFixture("graft");
+  const outcome = await checkCorpusDeltas({ root, base });
+  const text = outcome.failures.join("\n");
+  assert.equal(outcome.ok, true, `a severed lineage carries no judgment the branch could owe: ${text}`);
+  assert.doesNotMatch(text, /no delta declared/, "the unresolvable probe never refuses on a guess");
+  assert.ok(outcome.swept.offLineage >= 1, "the severed commits stay counted, never silently dropped");
+});
