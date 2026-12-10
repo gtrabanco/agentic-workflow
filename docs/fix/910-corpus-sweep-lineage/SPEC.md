@@ -2,7 +2,7 @@
 type: fix
 scope: small
 roadmap_summary: Issue [#910](https://github.com/gtrabanco/agentic-workflow/issues/910) — the per-commit corpus sweep judges every commit of `base..HEAD` against the frozen base's arithmetic, so a commit merged in from a lineage cut *before* the base refuses for counts it never carried; `main` is red on the step and on the sibling suite, and the re-freeze workaround has been applied six times without fixing the shape. The fix separates lineages with the ancestor test already in the file and judges an off-lineage commit against its own divergence point, keeping #818's net-zero leg.
-ac-hash: 74e86a0129ad2bccaefe3904a37b31002b205be62b68843a4bd21761b1b91476
+ac-hash: d18093b3bd19c9c80b989299a7edf135bf672b7e62cc8f2d6534140fc0920d5e
 ---
 
 # fix/910-corpus-sweep-lineage
@@ -81,6 +81,12 @@ Requirements, numbered `S#`, quoting the issue's own words verbatim.
 
 **S8 — the push blocker this unit hit, and its subject.**
 > The pre-push gate refused this branch on `scripts/contributor-route.test.mjs`'s `S5` case, which reads the branch's diff and refuses any path outside a frozen root list that belongs to one unit's delivery: `+ [ 'scripts/corpus-delta-check.mjs', 'scripts/corpus-delta-check.test.mjs' ] - []`. Its own history shows the same landmine met once before and answered by widening the list (`bab07b32e fix(890): admit the workflow-state root into the S5 touched set`). A case may only judge a branch that is its own unit's, so the subject is now derived from the unit's own files and a stranger's branch is reported as having no subject — the assertion keeps its full strength on the branch it belongs to.
+
+**S9 — the owner's correction directive after the external verify (2026-12-10), verbatim.**
+> Apply to this repository: triage and fix those that deserve to fix but understand the context before fix and check you haven't broke another different thing, if you have done, start the loop again until you fixed full symbol/related stuff
+
+The objects in scope are the three advisories of `external-verify.md` (A1, A2,
+A3 — the only open findings this unit carries); the disposition is D5.
 
 ## Impact
 
@@ -176,6 +182,8 @@ loses its cause. The refusal **text** loses one claim it was never entitled to
 
 - **AC8 (S8)** — the touched-set case reports **no subject** for a branch touching none of its unit's files and keeps refusing an out-of-scope path on the branch it does belong to: `bun test scripts/contributor-route.test.mjs` exits 0 with 9 pass (today on this branch before the fix: `7 pass · 2 fail`) (O7).
 
+- **AC9 (S9)** — the O2 error-states row's claim is machine-pinned: a severance fixture (the side root grafted parentless, so `git merge-base` against the base answers nothing) sweeps with `ok: true`, no `no delta declared` refusal, and the severed commit counted in `swept.offLineage` — the same fixture at base `23fc065a2` refuses with the false claim (O8).
+
 ## Future
 
 none — nothing is deferred out of this unit. The `--ci` skip and the endpoint
@@ -248,6 +256,12 @@ paths.
   exits 0)
   (Implements: S1, S3, S5)
   - Relevant files: scripts/corpus-delta-check.mjs, scripts/corpus-delta-check.test.mjs
+- P7 — Pin the unresolvable-divergence branch: the severance fixture case in the
+  sibling suite, red against the base tree's refusal in the differential and
+  green at head (validator: `bun test scripts/corpus-delta-check.test.mjs`
+  exits 0 with the severed-lineage case passing)
+  (Implements: S9)
+  - Relevant files: scripts/corpus-delta-check.test.mjs
 
 ### Planning evidence
 
@@ -260,6 +274,7 @@ paths.
 | PE-005 | source-read | the six re-freeze commits and their bounded verification, the reason the shape kept returning | `git log --grep=re-freeze` (`f4e9909ad`, `e6de7e2bf`, `4d46f49cd` bodies) | current | S2 |
 | PE-006 | source-read | a `scripts/`-only change needs no changeset: the content triggers are `skills/` and `packages/pi-agentic-workflow/` | `scripts/version-parity-gate.mjs:88-97` (`contentTriggerPrefixes`, `PACKAGE_DIR`) | current | AC6 |
 | PE-007 | source-read | the check's envelope has no published schema, so a key inside `swept` needs no mirror in the schema package | `rg -rn "swept" packages/agentic-workflow-schema/src/` → no match | current | O4 |
+| PE-008 | sampled | the unresolvable-divergence branch is reachable in a sandbox: `git 2.47.3` honors `.git/info/grafts`, so grafting the side root parentless makes `git merge-base <base> <side-sha>` exit 1 with empty stdout while `rev-list <base>..<head>` still reaches the side commit — the exact input the O2 error-states claim covers | scratch fixture `mktemp -d` (removed): `merge-base --is-ancestor` exit 1, `merge-base` stdout empty, rev-list count 3 | fresh (2026-12-10) | O8 |
 
 ### Obligations
 
@@ -273,6 +288,7 @@ paths.
 | O6 | repository indexes · PE-006 | The indexes are written by their writers and no changeset is needed for a `scripts/`-only change | P5 | P5 | direct application (this session) | `ceremony roadmap row-upsert` prints `"upserted": true`; `runner docs-generate --check` exits 0 | the `E` line with both results | verified |
 
 | O7 | S8 | The touched-set case has a subject only on its own unit's branch: a stranger's branch is reported as subjectless and judged by nothing, and the unit's own branch keeps the full refusal | P3 | P3 | direct application (this session) | `bun test scripts/contributor-route.test.mjs` exits 0 with 9 pass, and `touchedSetVerdict([...own, "skills/review-change/SKILL.md"]).outside` still names the path | the `E` line with the counters and the case names | verified |
+| O8 | S9 · external-verify A3 | The unresolvable-divergence branch is pinned: a side commit whose `git merge-base` against the range start answers nothing is counted in `swept.offLineage` and skipped — measured, never refused, never judged against a guess | P7 | P7 | direct application (correction batch, owner-directed) | `bun test scripts/corpus-delta-check.test.mjs` exits 0 with the severed-lineage case passing, and the same fixture at base `23fc065a2` refuses with the false claim (the differential the advisory could not run) | the `E` line with both runs' counters | verified |
 
 ## Triaged steps
 
@@ -378,6 +394,17 @@ token from `log-kind@1`.
   unit's list) is an assertion weakened to fit, which IR3 forbids. The deeper
   question — whether a frozen list is the right scope source at all — is left to
   that unit's owner, and recorded here as the reason this one touched it.
+- **D5** — 2026-12-10, the owner's correction directive after the external verify
+  (`triage and fix those that deserve to fix`) was resolved against the three
+  advisories of `external-verify.md`: A1 is `wontfix` (no in-walk throw leaves a
+  tally unpublished mid-leg — the only throws fire before any commit is visited,
+  and a mid-walk measurer throw already aborts loudly on both output shapes),
+  A2 is `wontfix` (the two-baseline asymmetry is the shipped rule: S3's own
+  words and the carrier README paragraph D1 registered own it — a second
+  statement would duplicate an owned rule, `IR11`), A3 is **fixed here**: the
+  O2 error-states claim was unverified, and the graft fixture (PE-008) pins it.
+  The disposition evidence is `external-verify.md` (the receipt this batch
+  reads) plus this batch's own differential runs (`E8`).
 
 ## Next
 
