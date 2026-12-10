@@ -222,6 +222,22 @@ over the three test paths, `task_size: understood / contained / resumable`
 - **AC9 (S6 locality)** — the delivered tree is the declared set: the two
   suites, the new fixture module, the changeset, this unit folder, the generated
   projection and this session's journal fragment — nothing else (O9).
+- **AC10 (correction batch, F1)** — the `## Fixes` row #885 reads `done` with
+  its emitter-owned summary intact, and the projection agrees:
+  `ceremony roadmap check --slug 885-embed-e2e-env-isolation` reports the row
+  with `status: done`, and `runner docs-generate --check` answers `verdict:
+  PASS` (O10).
+- **AC11 (correction batch, F2)** — the Active `## Fixes` table carries exactly
+  one `#873` row (`rg -c '\| \[#873\]' docs/ROADMAP.md` → `1`), and every
+  row-consuming gate stays green: `runner roadmap-settle --json` answers
+  `ok: true`, `docs-generate --check` answers `verdict: PASS` (O11).
+- **AC12 (correction batch, F3)** — the unit doc's `## Next`/`## Branch` state
+  the merge and the verdict (no "unpushed by design" / "awaiting" prose),
+  `sed -n '/^## Next/,/^## References/p' docs/fix/885-embed-e2e-env-isolation/SPEC.md | rg -c "unpushed by design|Awaiting"`
+  exits 1 (the Findings/O12 rows quoting the phrases are descriptions, not live
+  prose), and
+  `phase-lint docs/fix/885-embed-e2e-env-isolation/SPEC.md` still answers
+  `verdict PASS` (O12).
 
 ## Future
 
@@ -347,6 +363,9 @@ enumerates.
 | O7 | S2 · PE-005 · PE-006 · PE-009 | **The frozen failure's carrier:** the `pi-node-compat` invocation passes on this box with the five names exported, which is the blocked push S2 describes | P6 | P6 | direct application (this session) | `bun run test:node` in `packages/pi-agentic-workflow` exits 0 while all five names are exported, and `bun scripts/runner-subcommands.mjs --check` (its last step) exits 0 | the `E` line with the command, exit and the node counters | verified |
 | O8 | repository indexes · PE-008 | The release intent and the two indexes are written by their writers: a valid changeset intent, the `## Fixes` row upserted for this unit, and the generated projection current | P5 | P5 | direct application (this session) | `bun scripts/lint-changeset.mjs .changeset/885-embed-e2e-env-isolation.md` exits 0; `ceremony roadmap row-upsert --slug 885-embed-e2e-env-isolation --status in-progress` prints `"upserted": true`; `bun packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate --check` exits 0 | the `E` line with all three results | verified |
 | O9 | S6 · AC9 | **Locality:** the delivered tree is the declared set — the two suites, the new fixture module, the changeset, this unit folder, the generated projection and this session's journal fragment — and no shipped byte moves | P6 | P6 | direct application (this session) | `git diff --name-only origin/main...HEAD` lists only the declared paths and no `packages/pi-agentic-workflow/src/` path | the `E` line with the path list | verified |
+| O10 | F1 · AC10 | The `## Fixes` row #885 states the unit's real lifecycle state (`done`) with the emitter-owned summary preserved, and the generated projection agrees | P7 | P7 | direct application (this session) | `bun packages/agentic-workflow/bin/agentic-workflow.mjs ceremony roadmap check --slug 885-embed-e2e-env-isolation` reports the row with `status: done`; `runner docs-generate --check` exits 0 with `verdict: PASS` | the `E` line with the row receipt and the check verdict | verified |
+| O11 | F2 · AC11 | The Active `## Fixes` table carries exactly one `#873` row, and every gate that reads the table stays green | P7 | P7 | direct application (this session) | `rg -c '\| \[#873\]' docs/ROADMAP.md` prints `1`; `bun packages/agentic-workflow/bin/agentic-workflow.mjs roadmap-settle --json` answers `"ok": true`; `runner docs-generate --check` answers `verdict: PASS` | the `E` line with the count and both verdicts | verified |
+| O12 | F3 · AC12 | The unit doc's handoff prose states the merge and the verdict — no "unpushed by design" / "awaiting" sentence survives in the `## Next`/`## Branch` sections — and the doc's own grammar gate still passes | P7 | P7 | direct application (this session) | `sed -n '/^## Next/,/^## References/p' docs/fix/885-embed-e2e-env-isolation/SPEC.md \| rg -c "unpushed by design\|Awaiting"` exits 1 (no match); `phase-lint docs/fix/885-embed-e2e-env-isolation/SPEC.md` exits 0 with `verdict PASS` | the `E` line with the search receipt and the lint verdict | verified |
 
 ## Triaged steps
 
@@ -377,6 +396,9 @@ it reports comes back as one correction batch.
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
+| F1 | docs/ROADMAP.md:295 (## Fixes row #885) + docs/generated/units.md | sibling-sweep (index drift) | low | the row read `pending` after the unit merged — a false state of a shipped unit (F51/F53 class); introduced by PR #914's conflict resolution, not by this change | surviving-mention | fixed in the correction batch (row-upsert `done`) |
+| F2 | docs/ROADMAP.md:320 (duplicate #873 row) | sibling-sweep (index drift) | low | a byte-identical duplicate of the row at :301, shipped by the same #914 merge; no writer can express a row deletion | surviving-mention | fixed in the correction batch (one-line hand splice, disclosed — no deletion writer exists; a writer for row removal is upstream scope, not this batch) |
+| F3 | docs/fix/885-embed-e2e-env-isolation/SPEC.md (## Next / ## Branch) | handoff currency | low | the handoff said "unpushed by design" / "awaiting external verify" after the branch had merged and the verdict landed | stale handoff prose | fixed in the correction batch (dated note) |
 
 ## Log
 
@@ -558,12 +580,89 @@ token from `log-kind@1`.
   seven files; the change that ships it is one commit and one file larger — the
   render-then-commit lag the grammar produces, recorded here so the ledger is not
   read as stale.
+- **E20** — 2026-12-10, O10's validators, foreground: `ceremony roadmap
+  check --slug 885-embed-e2e-env-isolation` · exit 0 · the row reports
+  `["[#885](…)", "embed-e2e-env-isolation", "done", <the emitter-owned summary
+  verbatim>]`; `runner docs-generate --check` · exit 0 · `Files: 3 checked · 0
+  missing · 0 stale · 0 orphaned`, `Roadmap: unchanged`, `verdict: PASS` (the
+  projection was re-rendered first: `Files: 1 written`, flipping 885 to `done`).
+- **E21** — 2026-12-10, O11's validators, foreground: `rg -c '\| \[#873\]'
+  docs/ROADMAP.md` · `1` (was `2`); `roadmap-settle --json` · exit 0 ·
+  `{"checked":347,"ok":true,"violations":[]}`; `docs-generate --check` ·
+  `verdict: PASS`. The splice's differential: `git diff --stat` answers `1
+  file changed, 1 insertion(+), 2 deletions(-)` — the one replaced #885 line
+  and the one deleted duplicate #873 line, nothing else.
+- **E22** — 2026-12-10, O12's validators, foreground: the section-scoped probe
+  (`sed -n '/^## Next/,/^## References/p' … | rg -c …`) · exit 1 · no match —
+  the stale handoff prose survives nowhere outside the Findings/O12 rows that
+  quote it as a description; `phase-lint docs/fix/885-embed-e2e-env-isolation/SPEC.md`
+  · exit 0 · `verdict PASS`, all seven phases `PASS (6/6)`; the refused shape
+  during authoring (a 10-cell obligations row — the unescaped `\|` inside the
+  validator cell) was repaired by escaping, and `unit-doc 885-embed-e2e-env-isolation
+  validate` · exit 0 · `{"ok":true,"violations":[]}`.
+- **V2** — 2026-12-10, the correction batch's own loop (the owner's "start the
+  loop again until you fixed full symbol/related stuff"): after C1/P7 the
+  sibling sweep re-ran — `rg '\| \[#885\]' docs/ROADMAP.md` → one row `done`;
+  `rg "unpushed by design|Awaiting the owner's external verify"` over the whole
+  tree → only the Findings/O12 quote rows; `rg -c '\| \[#873\]'` → `1`; the
+  duplicate-row class has no third instance (`rg -o '\| \[#\d+\]\(' docs/ROADMAP.md
+  | sort | uniq -d` → empty). Loop closed: no surviving mention of any fixed
+  symbol remains.
+- **V1** — 2026-12-10, the owner's external verify ran at the worktree and
+  returned **VERIFIED** — 0 blockers, 2 advisories (the roadmap row and this
+  doc's handoff prose), sibling sweep otherwise clean, all S1–S7 and O1–O9
+  re-validated first-hand (the base failure reproduced in scratch at
+  `9281884b3`, `bun run test:node` 1291 pass with the five names exported). The
+  receipt is `external-verify.md` beside this SPEC; the verify session's own
+  journal fragment is
+  `.agentic-workflow/journal/20261210T224246Z-fix-885-embedding-e2e-ambient-shell-narrative-01a26211-07d3-724b-bccc-0af75563bdaa.md`.
+- **F1** — 2026-12-10, the verify's advisory 1: `docs/ROADMAP.md` `## Fixes`
+  row #885 read `pending` after the merge (`ab08cb490`) — the 910 branch cut
+  its ROADMAP edits from a pre-885 base, its merge `c58121749` resolved the
+  row conflict to its own stale side, and squash `8e43e353a` shipped the
+  revert; `a91802bb6` synced `docs/generated/units.md` to match. Not this
+  change's defect — a sibling's conflict resolution asserting the old truth.
+- **F2** — 2026-12-10, the verify's sibling-sweep extra: a byte-identical
+  duplicate of the #873 row at `docs/ROADMAP.md:320`, shipped by the same
+  `8e43e353a` merge.
+- **L2** — 2026-12-10, the owner's instruction, verbatim:
+
+  ```
+  Apply to this repository: triage and fix those that deserve to fix but
+  understand the context before fix and check you haven't broke another
+  different thing, if you have done, start the loop again until you fixed full
+  symbol/related stuff
+  ```
+
+  — the correction-batch verb against the verify block's findings (§9 bounds:
+  one batch, reported rows only).
+- **D3** — 2026-12-10, the row's end state: the retention eligibility predicate
+  (`docs/workflow/RETENTION.md` § Eligibility) requires the lifecycle row to
+  read `done` before a unit can settle, and every sibling merged unit (884,
+  873, 910) reads `done`, so the correction sets `done` through the writer
+  (`ceremony roadmap row-upsert`) — not a row removal, which the retention
+  flow owns later.
+- **D4** — 2026-12-10, the duplicate #873 row: no writer in the edit surface
+  (`packages/agentic-workflow/src/edit/Roadmap.mjs`) can express a row
+  deletion, so the one-line splice of the byte-identical artifact is a
+  disclosed hand edit — the smallest action that removes the lie — and a row-removal
+  writer stays upstream scope, not this batch.
+- **P7** — 2026-12-10, the correction batch: F1 via
+  `ceremony roadmap row-upsert --slug 885-embed-e2e-env-isolation --status done
+  --summary <frontmatter roadmap_summary verbatim>` (`upserted: true`; the
+  fixture rehearsal first proved the no-summary call clobbers the notes cell —
+  `/tmp/aw885-correction-XJp7`, removed), F2 via the one-line splice (D4), F3
+  via the dated `## Next`/`## Branch` notes above; `docs-generate` re-rendered
+  the projection (`Files: 1 written`), finding the row and this doc's own
+  grammar states.
 
 ## Next
 
-Awaiting the owner's external verify: the diff, the obligations ledger and the
-verification block are below/above and the branch is **unpushed** by design
-(`D1`).
+Delivered: merged to `main` by the owner at `ab08cb490` (2026-12-10, no forge
+PR — the owner-merge path), externally verified the same day (see
+`external-verify.md` — VERIFIED, 0 blockers, 2 index advisories) and the
+correction batch below applied. Nothing awaits this unit except the owner
+closing forge issue #885 (no PR merged, so `Closes #885` never fired).
 
 ## References
 
@@ -578,7 +677,9 @@ verification block are below/above and the branch is **unpushed** by design
 
 ## Branch
 
-`fix/885-embedding-e2e-ambient-shell`
+`fix/885-embedding-e2e-ambient-shell` — merged to `main` at `ab08cb490`
+(2026-12-10); the branch advanced to main's tip afterwards, so its delta is
+zero and the unit range is read at `9281884b3..5e4616151`.
 
 ## Depends on
 
