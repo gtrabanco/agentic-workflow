@@ -229,7 +229,7 @@ test("handler: an untrusted project and a broken config are refused through the 
     const brokenUi = ui();
     const handler = createCommandRoutesHandler({ agentDir: broken.agentDir, loadConfig: () => loaded() });
     await handler("", { cwd: broken.cwd, isProjectTrusted: () => true, ui: brokenUi });
-    assert.ok(brokenUi.lines.some((line) => /not valid|refus|unparse/u.test(line)), "the parse refusal is reported");
+    assert.ok(brokenUi.lines.some((line) => /not a valid config|refus|unparse/u.test(line)), "the parse refusal is reported");
     assert.equal(readFileSync(projectPath(broken.cwd), "utf8"), "{ nope\n", "the file is byte-identical");
   } finally {
     broken.cleanup();
