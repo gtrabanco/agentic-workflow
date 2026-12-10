@@ -2,7 +2,7 @@
 type: fix
 scope: small
 roadmap_summary: Issue [#885](https://github.com/gtrabanco/agentic-workflow/issues/885) triaged fix-now 2026-12-08 (medium severity) — the Pi package's embedding suites read the host shell, so a developer whose session exports `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` / `NAN_API_KEY` gets a red `pi-node-compat` and a blocked push; the decision window moves into one fixture module beside the suite that clears the complete name set, restores it verbatim, and leaves a case proving a genuinely foreign variable still withholds `operator-environment`.
-ac-hash: 848e2f365c7410c155a26244bf75d9ae189df570a1e3fca90fec493d38aecdbd
+ac-hash: 167d03f174e36702c7f4b5f55a397e046650f368f77277fa6baa6b90ea62bdec
 ---
 
 # fix/885-embed-e2e-env-isolation
@@ -171,7 +171,10 @@ read from the product's own constants.
 - **Signals** — `[]` (test-only paths under a package's `test/`)
 - **Named high-risk item** — none — not a high-tier unit
 
-`bun packages/agentic-workflow/bin/agentic-workflow.mjs ceremony tier classify 885-embed-e2e-env-isolation --base origin/main` is recorded in `## Log` (`E9`).
+`bun packages/agentic-workflow/bin/agentic-workflow.mjs ceremony tier classify 885-embed-e2e-env-isolation --base origin/main`
+answers `risk-tier-verdict@1 tier: standard`, `reason_kind: executable-content`
+over the three test paths, `task_size: understood / contained / resumable`
+(`E9`).
 
 ## Acceptance criteria
 
@@ -217,8 +220,8 @@ read from the product's own constants.
   the two new cases), and `bun test` on the same two files stays green (O1's
   second half, `E0c`/`E1`).
 - **AC9 (S6 locality)** — the delivered tree is the declared set: the two
-  suites, the new fixture module, the changeset, this unit folder and the
-  generated projection — nothing else (O9).
+  suites, the new fixture module, the changeset, this unit folder, the generated
+  projection and this session's journal fragment — nothing else (O9).
 
 ## Future
 
@@ -237,9 +240,11 @@ window, and that is what ships.
 ## Applicable tests
 
 The set is derived, never guessed: `runner test-impact --base origin/main` over
-this change's paths answers `targeted` with the two suites named beneath
-`packages/pi-agentic-workflow/test/` and no root suite (the paths sit outside the
-root suite set the gate enumerates); the run is recorded as `E8`.
+this change's paths answers `TEST IMPACT — targeted`, `changed: 7`,
+`executable: 3`, three suites — the two suites plus the fixture module it loads —
+and `symbols: EMBED_ENV_NAMES, sandboxEmbedEnv, sources: symbol` (`E8`). No root
+suite is in the set: the paths sit outside the root suite set the gate
+enumerates.
 
 - `packages/pi-agentic-workflow/test/embed-profile-default-on.test.mjs` — the
   resolver's decision suite: gains the two isolation cases (O2, O4) and the
@@ -333,15 +338,15 @@ root suite set the gate enumerates); the run is recorded as `E8`.
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| O1 | S1 · S3 · PE-002 · PE-003 | **The frozen failure itself:** both suites pass on the node leg with the shell exporting `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_{BASE_URL,MODEL,API_KEY,MAX_REQUEST_CHARS}` and `NAN_API_KEY` — no manual stripping, no `env -u` | P6 | P6 | direct application (this session) | `node --test --test-timeout=10000 test/embed-profile-e2e.test.mjs test/embed-profile-default-on.test.mjs` in `packages/pi-agentic-workflow` exits 0 with `32 pass · 0 fail` while all five names are exported | the `E` line carrying the export check and the run's counters | planned |
-| O2 | S4 · S7 · PE-001 · PE-007 | The fixture clears the **complete** set — the three `EMBED_DIRECT_ENV` names, the request-budget name and the provider key — for the decision window, leaves a name outside its declared set untouched, and restores the host's exports verbatim (an absent name comes back absent) | P3 | P3 | direct application (this session) | the suite case `isolation: the fixture clears the complete set and restores it verbatim` passes | the `E` line naming the case and the restored-record assertion | planned |
-| O3 | S1 · S3 · S4 · PE-004 | The e2e `#719 AC6` case's decision window is the fixture's: the six-name save list that cleared nothing is replaced, so the case's verdict is a function of the fixture | P4 | P4 | direct application (this session) | `node --test --test-timeout=10000 test/embed-profile-e2e.test.mjs` exits 0 with `3 pass · 0 fail` while the five names are exported | the `E` line with the counters and the `#719 AC6` case named passing | planned |
-| O4 | S5 | **The guard the isolation must not weaken:** with the fixture's window open and a genuinely foreign value planted inside it, `applyEmbedDefaultOn` still answers `applied: false` / `reason: "operator-environment"` and leaves the operator's value untouched | P3 | P3 | direct application (this session) | the suite case `isolation: a foreign variable the fixture did not plant still withholds the default` passes | the `E` line naming the case and the reason it asserted | planned |
-| O5 | S6 · IR3 | **No assertion weakened:** every pre-existing case keeps its assertion, expectation and name; the suite total grows by exactly the two new cases, and the only pre-existing edits are the `processEnv` seam argument and the save list becoming the window | P4 | P4 | direct application (this session) | `git diff origin/main -- packages/pi-agentic-workflow/test/embed-profile-default-on.test.mjs packages/pi-agentic-workflow/test/embed-profile-e2e.test.mjs` shows no removed assertion line, and `node --test` on both files answers `32 pass · 0 fail` | the `E` line with the diff's added/removed counts and the run's counters | planned |
-| O6 | S7 · PE-001 | The request-budget name is inside the window, so the `tuning:` case's `36000` is derived from the profile's measured pair, never read from the shell's export | P3 | P3 | direct application (this session) | `node --test --test-timeout=10000 test/embed-profile-default-on.test.mjs` exits 0 with `tuning: the default-on path exports the preset's measured pair as the request budget` passing while `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_MAX_REQUEST_CHARS=1` is exported | the `E` line with the exported value, the case name and the `36000` assertion passing | planned |
-| O7 | S2 · PE-005 · PE-006 · PE-009 | **The frozen failure's carrier:** the `pi-node-compat` invocation passes on this box with the five names exported, which is the blocked push S2 describes | P6 | P6 | direct application (this session) | `bun run test:node` in `packages/pi-agentic-workflow` exits 0 while all five names are exported, and `bun scripts/runner-subcommands.mjs --check` (its last step) exits 0 | the `E` line with the command, exit and the node counters | planned |
-| O8 | repository indexes · PE-008 | The release intent and the two indexes are written by their writers: a valid changeset intent, the `## Fixes` row upserted for this unit, and the generated projection current | P5 | P5 | direct application (this session) | `bun scripts/lint-changeset.mjs .changeset/885-embed-e2e-env-isolation.md` exits 0; `ceremony roadmap row-upsert --slug 885-embed-e2e-env-isolation --status in-progress` prints `"upserted": true`; `bun packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate --check` exits 0 | the `E` line with all three results | planned |
-| O9 | S6 · AC9 | **Locality:** the delivered tree is the declared set — the two suites, the new fixture module, the changeset, this unit folder and the generated projection — and no shipped byte moves | P6 | P6 | direct application (this session) | `git diff --name-only origin/main...HEAD` lists only the declared paths and no `packages/pi-agentic-workflow/src/` path | the `E` line with the path list | planned |
+| O1 | S1 · S3 · PE-002 · PE-003 | **The frozen failure itself:** both suites pass on the node leg with the shell exporting `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_{BASE_URL,MODEL,API_KEY,MAX_REQUEST_CHARS}` and `NAN_API_KEY` — no manual stripping, no `env -u` | P6 | P6 | direct application (this session) | `node --test --test-timeout=10000 test/embed-profile-e2e.test.mjs test/embed-profile-default-on.test.mjs` in `packages/pi-agentic-workflow` exits 0 with `32 pass · 0 fail` while all five names are exported | the `E` line carrying the export check and the run's counters | verified |
+| O2 | S4 · S7 · PE-001 · PE-007 | The fixture clears the **complete** set — the three `EMBED_DIRECT_ENV` names, the request-budget name and the provider key — for the decision window, leaves a name outside its declared set untouched, and restores the host's exports verbatim (an absent name comes back absent) | P3 | P3 | direct application (this session) | the suite case `isolation: the fixture clears the complete set and restores it verbatim` passes | the `E` line naming the case and the restored-record assertion | verified |
+| O3 | S1 · S3 · S4 · PE-004 | The e2e `#719 AC6` case's decision window is the fixture's: the six-name save list that cleared nothing is replaced, so the case's verdict is a function of the fixture | P4 | P4 | direct application (this session) | `node --test --test-timeout=10000 test/embed-profile-e2e.test.mjs` exits 0 with `3 pass · 0 fail` while the five names are exported | the `E` line with the counters and the `#719 AC6` case named passing | verified |
+| O4 | S5 | **The guard the isolation must not weaken:** with the fixture's window open and a genuinely foreign value planted inside it, `applyEmbedDefaultOn` still answers `applied: false` / `reason: "operator-environment"` and leaves the operator's value untouched | P3 | P3 | direct application (this session) | the suite case `isolation: a foreign variable the fixture did not plant still withholds the default` passes | the `E` line naming the case and the reason it asserted | verified |
+| O5 | S6 · IR3 | **No assertion weakened:** every pre-existing case keeps its assertion, expectation and name; the suite total grows by exactly the two new cases, and the only pre-existing edits are the `processEnv` seam argument and the save list becoming the window | P4 | P4 | direct application (this session) | `git diff origin/main -- packages/pi-agentic-workflow/test/embed-profile-default-on.test.mjs packages/pi-agentic-workflow/test/embed-profile-e2e.test.mjs` shows no removed assertion line, and `node --test` on both files answers `32 pass · 0 fail` | the `E` line with the diff's added/removed counts and the run's counters | verified |
+| O6 | S7 · PE-001 | The request-budget name is inside the window, so the `tuning:` case's `36000` is derived from the profile's measured pair, never read from the shell's export | P3 | P3 | direct application (this session) | `node --test --test-timeout=10000 test/embed-profile-default-on.test.mjs` exits 0 with `tuning: the default-on path exports the preset's measured pair as the request budget` passing while `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_MAX_REQUEST_CHARS=1` is exported | the `E` line with the exported value, the case name and the `36000` assertion passing | verified |
+| O7 | S2 · PE-005 · PE-006 · PE-009 | **The frozen failure's carrier:** the `pi-node-compat` invocation passes on this box with the five names exported, which is the blocked push S2 describes | P6 | P6 | direct application (this session) | `bun run test:node` in `packages/pi-agentic-workflow` exits 0 while all five names are exported, and `bun scripts/runner-subcommands.mjs --check` (its last step) exits 0 | the `E` line with the command, exit and the node counters | verified |
+| O8 | repository indexes · PE-008 | The release intent and the two indexes are written by their writers: a valid changeset intent, the `## Fixes` row upserted for this unit, and the generated projection current | P5 | P5 | direct application (this session) | `bun scripts/lint-changeset.mjs .changeset/885-embed-e2e-env-isolation.md` exits 0; `ceremony roadmap row-upsert --slug 885-embed-e2e-env-isolation --status in-progress` prints `"upserted": true`; `bun packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate --check` exits 0 | the `E` line with all three results | verified |
+| O9 | S6 · AC9 | **Locality:** the delivered tree is the declared set — the two suites, the new fixture module, the changeset, this unit folder, the generated projection and this session's journal fragment — and no shipped byte moves | P6 | P6 | direct application (this session) | `git diff --name-only origin/main...HEAD` lists only the declared paths and no `packages/pi-agentic-workflow/src/` path | the `E` line with the path list | verified |
 
 ## Triaged steps
 
@@ -398,12 +403,153 @@ token from `log-kind@1`.
 - **P1** — 2026-12-10, this document was cut with nine obligations, nine
   evidence rows and nine acceptance criteria frozen at cut; the branch was at
   `9281884b3` (`origin/main`) with no commits and no unit dir, so the resolved
-  intent was `proceed`.
+  intent was `proceed`. `phase-lint` answered `PASS (6/6)` for all six phases,
+  `scaffold-contract authoring` answered `ACCEPTANCE MATCH · SCAFFOLD OK` and the
+  frontmatter's `ac-hash` re-derives from the section it names.
+- **E0** — 2026-12-10, the frozen failure reproduced on the **unchanged** tree at
+  `9281884b3`: `env | rg -c '^(AGENTIC_WORKFLOW_DOC_EMBEDDINGS|NAN_API)'` → `5`
+  (all five names exported in this shell); `node --test
+  --test-timeout=10000 test/embed-profile-e2e.test.mjs
+  test/embed-profile-default-on.test.mjs` in `packages/pi-agentic-workflow` ·
+  **exit 1** · `30 tests · 24 pass · 6 fail` — `default-on: an absent provider
+  block with the key present…`, `default-on: an index.json carrying no
+  \`provider\` key…`, `withhold: without the key variable…`, `withhold: an empty
+  key variable…`, `tuning: …` (`NaN !== 36000`, the issue's own line) and
+  `#719 AC6 …` (`the profile resolved by default · false !== true`). The same
+  command with `env -u` on the five names · exit 0 · `30 pass` (S1, S3).
+- **E0b** — 2026-12-10, the same two files through `bun test` in the same shell ·
+  exit 0 · `30 pass`: the bun leg was already scrubbed by #872's
+  `scripts/test-preload.mjs` (declared by every `bunfig.toml`), so the leak is
+  **node-leg-only** (PE-005).
+- **E0c** — 2026-12-10, `node --test --import ../../scripts/test-preload.mjs` on
+  the same two files with the five names exported · exit 0 · `30 pass`. The
+  preload would have hidden the fixtures' dependence; that is why the window is
+  a suite-side contract and the runner flag stays a Non-goal.
+- **E0d** — 2026-12-10, the base **e2e** file alone: `git show
+  origin/main:packages/pi-agentic-workflow/test/embed-profile-e2e.test.mjs` copied
+  to `test/zz-base-e2e-probe.test.mjs`, run, then removed (no committed probe) ·
+  `node --test` · exit 1 · `3 tests · 2 pass · 1 fail` — `#719 AC6`, the case
+  AC3 names (PE-004).
+- **E0e** — 2026-12-10, no other suite is a victim: `node --test
+  doc.embeddings.test.mjs doc.store.test.mjs` in `packages/agentic-workflow` with
+  the five names exported · exit 0 · `72 pass · 0 fail` (PE-009).
+- **E1** — 2026-12-10, the RED run at `b0fa243e7` (the two cases alone):
+  `node --test test/embed-profile-default-on.test.mjs` · **exit 1** · `1 test ·
+  0 pass · 1 fail` — `Cannot find module
+  …/packages/pi-agentic-workflow/test/embed-sandbox.mjs`. The cases landed before
+  the module they judge.
+- **P2/P3/P4** — 2026-12-10, the slices: `c1c28b01f` (this document, the
+  changeset, the roadmap row and the projection), `b0fa243e7` (the two
+  isolation cases alone), `6e7b8559d` (the fixture module + the default-on suite's
+  wiring: `74+/8-`), `4573a837a` (the e2e case's save list → the window,
+  `8+/14-`).
+- **E2** — 2026-12-10, the GREEN default-on run at `6e7b8559d` with the five
+  names exported · exit 0 · `29 tests · 29 pass`; with
+  `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_MAX_REQUEST_CHARS=1` exported as well · exit 0 ·
+  `29 pass`, `✔ tuning: the default-on path exports the preset's measured pair as
+  the request budget` — the `36000` is the profile's, never the shell's (O6);
+  with the five names unset · exit 0 · `29 pass`.
+- **E3** — 2026-12-10, the GREEN e2e run at `4573a837a` with the five names
+  exported · exit 0 · `3 tests · 3 pass`, including `✔ #719 AC6: a query through
+  the tool seam resolves the default provider (no degradation) (3005ms)`; both
+  suites in one invocation · exit 0 · `32 tests · 32 pass` (O1, O3).
+- **E4** — 2026-12-10, the head's clean-environment differential: both suites
+  with the five names unset · exit 0 · `32 pass` (base was `30`; the delta is
+  exactly the two new cases).
+- **E5** — 2026-12-10, the bun leg at head with the five names exported ·
+  `bun test test/embed-profile-e2e.test.mjs test/embed-profile-default-on.test.mjs`
+  · exit 0 · `32 pass · 0 fail`.
+- **E6** — 2026-12-10, the two cases the ledgers name, observed passing:
+  `✔ isolation: the fixture clears the complete set and restores it verbatim
+  (0.58ms)` and `✔ isolation: a foreign variable the fixture did not plant still
+  withholds the default (0.63ms)` (O2, O4).
+- **E7** — 2026-12-10, the differential, base `9281884b3` against head `4573a837a`
+  in the same polluted shell: `24 pass · 6 fail` → `32 pass · 0 fail`; and no
+  assertion was weakened — `git diff origin/main...HEAD --
+  packages/pi-agentic-workflow/test/ | rg -c '^-\s*assert'` → no match, the only
+  removed lines being the obligation-tag lines, the five `planEmbedDefaultOn(`
+  calls that gained their seam, and the e2e save list (`74+/8-` default-on,
+  `8+/14-` e2e, `62+/0-` the new module) (O5).
+- **E8** — 2026-12-10, `runner test-impact --base origin/main` · `TEST IMPACT —
+  targeted` · `changed: 7`, `executable: 3`, `suites (3)`: the two suites and
+  `packages/pi-agentic-workflow/test/embed-sandbox.mjs`; `symbols: EMBED_ENV_NAMES,
+  sandboxEmbedEnv`; `sources: symbol`.
+- **E9** — 2026-12-10, the doc-side readers: `phase-lint` · `PASS (6/6)` for
+  P1–P6, `verdict PASS`; `scaffold-contract authoring` · `ACCEPTANCE MATCH`,
+  `verdict SCAFFOLD OK`; `ceremony tier classify 885-embed-e2e-env-isolation
+  --base origin/main` · `risk-tier-verdict@1 tier: standard`,
+  `reason_kind: executable-content`, `task_size` understood / contained /
+  resumable.
+- **E10** — 2026-12-10, `unit-route --triage 885-embed-e2e-env-isolation`, pasted
+  verbatim into `## Triaged steps` above.
+- **E11** — 2026-12-10, the state writers: `bun scripts/lint-changeset.mjs
+  .changeset/885-embed-e2e-env-isolation.md` · exit 0 · `ok
+  885-embed-e2e-env-isolation.md`; `ceremony roadmap row-upsert --slug
+  885-embed-e2e-env-isolation --status in-progress --issue 885` →
+  `"upserted": true`; `runner docs-generate` · `Files: 1 written · 0 deleted · 2
+  unchanged`, `Roadmap: docs/ROADMAP.md — updated`, `verdict: PASS`; the re-run
+  `docs-generate --check` · `verdict: PASS`, `Roadmap: unchanged` (O8).
+- **E12** — 2026-12-10, the repository gate on this box with the five names still
+  exported: `bun scripts/local-gate.mjs --skip-network --jobs 2 --no-bail` ·
+  **exit 1** · `local-gate: 19 step(s)`, 4 network steps skipped by the flag; 158
+  root suites `PASS` and one red, `FAIL scripts/corpus-delta-check.test.mjs
+  (11.0s)`; every other step that ran answered exit 0 — `schema-build`,
+  `version-parity-content`, `secret-scan`, `docs-generated-projection`,
+  `unit-lineage`, `skill-context-budgets`, `journal-carrier-check`,
+  `log-immutability`, `identity-resolved`, `temp-hygiene`, `tmp-gc`,
+  `worktree-guard`, `rigidity-review`, `machine-ledger-commit` — and
+  `root-suite`'s four dependents (`crate-suite-bun`, `crate-suite-node`,
+  `schema-node-compat`, `pi-node-compat`) were skipped by the bail logic. The two
+  **range-bound** steps (`corpus-delta-check`, `dimension-regression`) drop out of
+  a run with no proven push base, so they were run directly (E13, E16).
+- **E13** — 2026-12-10, that red is **base-identical and not this unit's**: a
+  detached checkout of `origin/main` (`9281884b3`) at `/tmp/wt-main-885`
+  (`bun install` + the schema build, removed afterwards) answers the same
+  `bun test scripts/corpus-delta-check.test.mjs` · **exit 1** · `37 pass · 1
+  fail`, the same eleven commits (`df12aaa…773edd0`) each reporting `findings
+  1205 · reviewMarks 228` measured against `1205 · 229` accounted — a carrier
+  movement on that range, no path this unit touches. The shipped step answers the
+  same: `node scripts/corpus-delta-check.mjs --check` · exit 1 · `verdict: FAIL`,
+  the same eleven rejections.
+- **E15** — 2026-12-10, the frozen failure's own carrier, run in the foreground
+  with the five names exported: `bun run test:node` in
+  `packages/pi-agentic-workflow` · **exit 0** · `1292 tests · 1291 pass · 0 fail ·
+  1 skipped` in `151.9s`, `tsc` clean and `runner-subcommands --check` clean (O7).
+  The two embed suites inside it are the `32 pass` of E3/E5.
+- **E14** — 2026-12-10, the gate's transient `worktree-guard` finding in the
+  first `--only` sweep (`.worktrees/tmp-hook-probe` — `DETACHED: a detached
+  worktree is a leftover`) belonged to a sibling session; the standalone re-run
+  answered `5 worktree(s)`, `0 finding(s)`, `verdict: PASS`, and the full gate
+  above scored it `exit 0`.
+
+- **E16** — 2026-12-10, the other range-bound step:
+  `runner dimension-regression --base origin/main` · `verdict |
+  not-applicable`, `changed review surfaces 0`, `carrier | … present` — this unit
+  moves no review-surface dimension, so the leg has nothing to judge.
+- **E17** — 2026-12-10, the crate's node leg on this box, so the handoff states it
+  instead of hiding it: `bun scripts/local-gate.mjs --skip-network --only
+  crate-suite-bun,crate-suite-node,schema-node-compat,pi-node-compat --jobs 1` ·
+  `crate-suite-bun: exit 0 in 218s`, then **`crate-suite-node: exit 1 in 501s`**
+  — `FAIL packages/agentic-workflow/test/journal.write.test.mjs (120.7s) — SUITE
+  TIMEOUT` and `FAIL packages/agentic-workflow/test/runner.ceremony-p1p2.test.mjs
+  (120.6s) — SUITE TIMEOUT`, the gate's 120s wall under the sibling sessions
+  running their own gates on this box, not an assertion. Standalone, same tree,
+  same shell: `node --test --test-timeout=60000 test/journal.write.test.mjs
+  test/runner.ceremony-p1p2.test.mjs` in `packages/agentic-workflow` · exit 0 ·
+  `53 tests · 53 pass · 0 fail` in `68.7s`. This unit touches no crate file
+  (`test-impact`: three pi suites), and the bail then skipped
+  `schema-node-compat`/`pi-node-compat` in that wrapper — `pi-node-compat`'s own
+  argv is E15.
+- **E18** — 2026-12-10, the working tree is clean at the delivered head
+  (`git status --porcelain` prints nothing once the session's guard file is
+  removed) and `ceremony tier classify 885-embed-e2e-env-isolation --base
+  origin/main` re-reads `standard` over the three committed test paths.
 
 ## Next
 
-P2: land the two isolation cases alone and observe them RED against the missing
-fixture module.
+Awaiting the owner's external verify: the diff, the obligations ledger and the
+verification block are below/above and the branch is **unpushed** by design
+(`D1`).
 
 ## References
 
