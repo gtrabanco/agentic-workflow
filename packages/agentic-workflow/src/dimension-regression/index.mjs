@@ -19,7 +19,12 @@
  *                                    it (issue #886);
  *   missing-reverification-evidence  the range touches a review surface and no unit
  *                                    doc in it records a run of this gate (an `E`/`G`
- *                                    line naming `runner dimension-regression`);
+ *                                    entry naming `runner dimension-regression`);
+ *                                    an entry is its whole text, not one physical
+ *                                    line, so a receipt that wraps onto continuation
+ *                                    lines is read, and a fenced quote is never an
+ *                                    entry, so a quoted sample is never a run
+ *                                    (issue #892);
  *                                    the verdict judges the **committed** tree,
  *                                    because that is what the push publishes, so a
  *                                    receipt that exists only in the working tree is
@@ -90,6 +95,22 @@ export const DIMENSION_SURFACES = Object.freeze([
 ]);
 
 const LOG_LINE = /^\s*-\s*\*\*([EDG]\d+)\*\*/;
+/** The bullet shape that opens *any* `## Log` entry — the closed `log-kind@1`
+ *  vocabulary's token, spelled the way the repository's own reader spells it
+ *  (`runner/unit-doc-phases.mjs` `LOG_LINE`). It is the entry terminator, so a
+ *  later entry's text never answers for an earlier one. */
+const ENTRY_LINE = /^\s*[-*+]\s+\*\*[A-Z]+\d+[a-z]?\*\*/;
+/** A heading ends an entry's body: the next section is not this entry's. */
+const HEADING_LINE = /^\s*#{1,6}[ \t]/;
+/** A fenced block's delimiters, the shape the repository's own log reader tracks
+ *  (`unit-doc-phases.mjs` `FENCE_OPEN`/`FENCE_CLOSE`): a quote lives inside one, so
+ *  its content is never an entry. An opener may carry an info string; its closer
+ *  may not, and must be at least as long. */
+const FENCE_OPEN = /^(`{3,}|~{3,})/;
+const FENCE_CLOSE = /^(`{3,}|~{3,})\s*$/;
+/** An indented line continues the entry above it, which is also what keeps a
+ *  loose list item (a blank line, then an indented line) in its item. */
+const INDENTED_CONTINUATION = /^[ \t]{2,}\S/;
 /** The unit documents the evidence leg reads: one `SPEC.md` per unit folder. */
 const UNIT_DOC = /^docs\/(?:features|fix)\/[^/]+\/SPEC\.md$/;
 /** The three answers the evidence leg can give (issue #886). */
@@ -116,22 +137,74 @@ export function dimensionsOf(text) {
   return ids;
 }
 
-/** The `## Log` lines of a unit doc, as `{ id, body }`. */
-function logLines(text) {
-  return String(text ?? "")
-    .split("\n")
-    .map((line) => {
-      const match = LOG_LINE.exec(line);
-      return match === null ? null : { id: match[1], body: line };
-    })
-    .filter(Boolean);
+/** The lines that may carry an entry: a fenced block is a quote's home, never an
+ *  entry's, so its delimiters and its content are dropped before the read — the
+ *  rule the repository's other log reader already applies to the same section
+ *  (`unit-doc-phases.mjs#parseLog`, fence-aware), and the one that keeps a
+ *  quoted sample of a receipt from being read as a receipt. */
+function unfenced(text) {
+  const kept = [];
+  let fence = null;
+  for (const line of String(text ?? "").split("\n")) {
+    const trimmed = line.trim();
+    if (fence !== null) {
+      const closer = FENCE_CLOSE.exec(trimmed);
+      if (closer !== null && closer[1][0] === fence[0] && closer[1].length >= fence.length) fence = null;
+      continue;
+    }
+    const opener = FENCE_OPEN.exec(trimmed);
+    if (opener !== null) {
+      fence = opener[1];
+      continue;
+    }
+    kept.push(line);
+  }
+  return kept;
+}
+
+/** The `## Log` entries of a unit doc, as `{ id, body }` — `body` being the
+ *  entry's whole text.
+ *
+ *  An entry is not a physical line: the grammar's own examples put an `L` quote on
+ *  a fenced block below its line, and a receipt that outgrows one line continues on
+ *  the next. Reading one line per entry made a wrapped `runner dimension-regression`
+ *  mention invisible to both predicates — the id on one line, the mention on the
+ *  other (issue #892). So an entry opens on a `LOG_LINE` bullet and runs until the
+ *  next entry bullet, the next heading, or a blank line the entry cannot continue
+ *  through; a blank line continues it only when an indented line follows, which is
+ *  the loose-list shape markdown keeps in the same item. */
+function logEntries(text) {
+  const lines = unfenced(text);
+  const entries = [];
+  for (let index = 0; index < lines.length; index += 1) {
+    const head = LOG_LINE.exec(lines[index]);
+    if (head === null) continue;
+    const body = [lines[index]];
+    let cursor = index + 1;
+    while (cursor < lines.length) {
+      const line = lines[cursor];
+      if (ENTRY_LINE.test(line) || HEADING_LINE.test(line)) break;
+      if (line.trim() === "") {
+        const next = lines[cursor + 1];
+        if (next === undefined || !INDENTED_CONTINUATION.test(next)) break;
+        body.push("");
+        cursor += 1;
+        continue;
+      }
+      body.push(line);
+      cursor += 1;
+    }
+    entries.push({ id: head[1], body: body.join("\n") });
+    index = cursor - 1;
+  }
+  return entries;
 }
 
 const recordsRun = (text) =>
-  logLines(text).some(
-    (line) => /^[EG]/.test(line.id) && /(?:runner dimension-regression|scripts\/dimension-regression\.mjs)/.test(line.body),
+  logEntries(text).some(
+    (entry) => /^[EG]/.test(entry.id) && /(?:runner dimension-regression|scripts\/dimension-regression\.mjs)/.test(entry.body),
   );
-const decisionNames = (text, id) => logLines(text).some((line) => line.id.startsWith("D") && line.body.includes(id));
+const decisionNames = (text, id) => logEntries(text).some((entry) => entry.id.startsWith("D") && entry.body.includes(id));
 
 /**
  * The rule, pure in its inputs: a fixture and a real push range take the same
