@@ -159,11 +159,12 @@ import { join, resolve, basename, dirname, relative, isAbsolute } from "node:pat
 // Import SDK modules
 import { create, setSection, evidence_addRow, progress_logEntry, validate } from "../src/edit/UnitDoc.mjs";
 import { obligationsVerdict, planOutputsPresent } from "../src/unit-lineage/index.mjs";
-import { rowUpsert, annotate as roadmapAnnotate, checkUnitDoc, findRow, fixRowUpsert, ROADMAP_CHECK_CODES } from "../src/edit/Roadmap.mjs";
+import { rowUpsert, annotate as roadmapAnnotate, checkUnitDoc, checkIndexTable, findRow, fixRowUpsert, ROADMAP_CHECK_CODES } from "../src/edit/Roadmap.mjs";
 import { readShared } from "../src/writer/driver.mjs";
 import {
   FIX_INDEX_DOCUMENT,
   ROADMAP_DOCUMENT,
+  ROADMAP_FEATURES_HEADING,
   ROADMAP_FIXES_HEADING,
   RoadmapMovedError,
   resolveRoadmapSource,
@@ -1944,8 +1945,9 @@ switch (command) {
     } else if (rawArgs[0] === "check" || (rawArgs[0] && rawArgs[1] === "check")) {
       // roadmap check <unit-doc-path> [--roadmap <file>] [--index <file>] [--json]
       //   Cross-document check (issue #316): the unit doc's own facts (NN,
-      //   slug, PR URL) against its index row. Exit contract: 0 consistent,
-      //   1 violations (named codes), 2 usage.
+      //   slug, PR URL) against its index row, plus the table-wide refusals of
+      //   issue #916 (a filler row, a duplicate feature slug, a short row).
+      //   Exit contract: 0 consistent, 1 violations (named codes), 2 usage.
       const docArg = rawArgs[1] === "check" ? rawArgs[2] : rawArgs[1];
       if (!docArg) {
         process.stderr.write("usage: agentic-workflow roadmap check <unit-doc-path> [--roadmap <file>] [--index <file>] [--json]\n");
@@ -1989,12 +1991,13 @@ switch (command) {
         // it exactly as the sensor, router, settle validator and ceremony CLI
         // do — never a feature row read as a fix row, never a vacuous pass.
         const indexText = readFileSync(indexPath, "utf8");
-        const fixIndexText = isFix && !indexArg && roadmapSection(indexText, ROADMAP_FIXES_HEADING) === null
+        const standaloneFixIndex = isFix && !indexArg && roadmapSection(indexText, ROADMAP_FIXES_HEADING) === null
           ? (() => {
             const standalone = findUpIndex(docPath, relativeToDocs(FIX_INDEX_DOCUMENT));
-            return standalone === null ? null : readFileSync(standalone, "utf8");
+            return standalone === null ? null : { path: standalone, text: readFileSync(standalone, "utf8") };
           })()
           : null;
+        const fixIndexText = standaloneFixIndex === null ? null : standaloneFixIndex.text;
         const result = checkUnitDoc({
           nn,
           slug,
@@ -2002,22 +2005,43 @@ switch (command) {
           docText,
           indexText: fixIndexText ?? indexText,
         });
+        // The table-wide refusals (issue #916): a filler row belongs to no unit's
+        // row, so the doc↔row comparison above can never see it. Each table is
+        // judged once, and a violation names the index file it sits in — the
+        // feature table is skipped for a fix doc whose index is a standalone fix
+        // table (it carries no feature rows to judge).
+        const featureTable = isFix && roadmapSection(indexText, ROADMAP_FEATURES_HEADING) === null
+          ? null
+          : { path: indexPath, text: indexText };
+        const fixTable = standaloneFixIndex ?? (roadmapSection(indexText, ROADMAP_FIXES_HEADING) === null
+          ? null
+          : { path: indexPath, text: indexText });
+        const violations = [];
+        for (const [table, tableKind] of [[featureTable, "feature"], [fixTable, "fix"]]) {
+          if (table === null) continue;
+          for (const violation of checkIndexTable({ indexText: table.text, kind: tableKind }).violations) {
+            violations.push({ ...violation, path: table.path });
+          }
+        }
+        violations.push(...result.violations);
+        violations.sort((left, right) => left.line - right.line);
+        const ok = violations.length === 0;
         if (parsed.json) {
           console.log(
             JSON.stringify(
-              { service: "roadmap", op: "check", path: docPath, schema: "roadmap-table@1", codes: ROADMAP_CHECK_CODES, ok: result.ok, violations: result.violations },
+              { service: "roadmap", op: "check", path: docPath, schema: "roadmap-table@1", codes: ROADMAP_CHECK_CODES, ok, violations },
               null,
               2,
             ),
           );
         } else {
-          for (const v of result.violations) {
-            console.log(`roadmap-check: ${docPath}:${v.line} ${v.code} — ${v.detail}`);
+          for (const v of violations) {
+            console.log(`roadmap-check: ${v.path ?? docPath}:${v.line} ${v.code} — ${v.detail}`);
           }
-          console.log(`verdict: ${result.ok ? "PASS" : "FAIL"}`);
-          console.log(`violations: ${result.violations.length}`);
+          console.log(`verdict: ${ok ? "PASS" : "FAIL"}`);
+          console.log(`violations: ${violations.length}`);
         }
-        process.exit(result.ok ? 0 : 1);
+        process.exit(ok ? 0 : 1);
       } catch (e) {
         refuse(e.message);
       }
