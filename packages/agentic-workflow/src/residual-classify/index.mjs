@@ -73,6 +73,7 @@ import {
 // dying on the module resolution instead of classifying anything.
 import { parseTasks } from "../runner/lib.mjs";
 import { sectionBounds } from "../runner/unit-doc-phases.mjs";
+import { readFencedBlocks } from "../edit/Fences.mjs";
 
 /** The document's contract id. */
 export const CONTRACT_ID = "residual-classify@1";
@@ -338,55 +339,44 @@ function unitConsult(units, index, target, root) {
  * whose contract line or header is wrong, and a row that does not carry four
  * cells, are quarantined — the refusal input — never silently dropped. Line
  * numbers are absolute in the document, so a receipt cites the real line.
+ *
+ * The pairing is the shared strict read (`../edit/Fences.mjs`, issue #917): a
+ * fence toggle on any fence-run line closed a record at a nested opener, so the
+ * rows after it were dropped or bound to the block that followed. A fence defect
+ * on a promise block is a quarantine row like any other — the channel the
+ * planned-consumer cell already refuses through — and never a silent drop.
  */
 export function parsePromises(text) {
   const rows = [];
   const quarantined = [];
-  const lines = text.split("\n");
-  let fence = null;
-  let block = null;
-  for (let index = 0; index < lines.length; index += 1) {
-    const line = lines[index];
-    const run = /^\s*(`{3,}|~{3,})/.exec(line);
-    if (run !== null) {
-      if (fence === null) {
-        fence = run[1][0];
-        block = { lines: [], numbers: [] };
-        continue;
-      }
-      fence = null;
-      if (block !== null) {
-        const content = block.lines.map((entry, position) => ({ entry, number: block.numbers[position] }));
-        if (content.length > 0 && content[0].entry.trim() === PROMISE_CONTRACT_ID) {
-          const header = content[1];
-          const expected = ["surface", "consumer", "date", "owner"].join("|");
-          if (header === undefined || header.entry.split("|").map((cell) => cell.trim()).join("|") !== expected) {
-            quarantined.push({ line: content[0].number, reason: "malformed-header" });
-          } else {
-            for (const { entry, number } of content.slice(2)) {
-              if (entry.trim() === "") continue;
-              const cells = entry.split("|").map((cell) => cell.trim());
-              if (cells.length !== 4) {
-                quarantined.push({ line: number, reason: "malformed-row" });
-                continue;
-              }
-              rows.push({
-                line: number,
-                surface: stripTicks(cells[0]),
-                consumer: cells[1],
-                date: cells[2],
-                owner: cells[3],
-              });
-            }
-          }
-        }
-      }
-      block = null;
+  const { blocks, violations } = readFencedBlocks(text);
+  for (const violation of violations) {
+    if (violation.contract !== PROMISE_CONTRACT_ID) continue;
+    quarantined.push({ line: violation.line, reason: violation.code });
+  }
+  for (const block of blocks) {
+    if (block.contract !== PROMISE_CONTRACT_ID) continue;
+    const content = block.content;
+    const header = content[1];
+    const expected = ["surface", "consumer", "date", "owner"].join("|");
+    if (header === undefined || header.text.split("|").map((cell) => cell.trim()).join("|") !== expected) {
+      quarantined.push({ line: content[0].line, reason: "malformed-header" });
       continue;
     }
-    if (fence !== null && block !== null) {
-      block.lines.push(line);
-      block.numbers.push(index + 1);
+    for (const entry of content.slice(2)) {
+      if (entry.text.trim() === "") continue;
+      const cells = entry.text.split("|").map((cell) => cell.trim());
+      if (cells.length !== 4) {
+        quarantined.push({ line: entry.line, reason: "malformed-row" });
+        continue;
+      }
+      rows.push({
+        line: entry.line,
+        surface: stripTicks(cells[0]),
+        consumer: cells[1],
+        date: cells[2],
+        owner: cells[3],
+      });
     }
   }
   return { rows, quarantined };

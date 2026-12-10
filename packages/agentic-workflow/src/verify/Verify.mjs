@@ -12,6 +12,10 @@
  *                      half-migration) via `UnitDoc.validate`; the
  *                      obligations ledger (embedded `### Obligations` table
  *                      or the sibling `planning-obligations.md`) closed;
+ *                      the consumed fences (`src/edit/Fences.mjs`) — a record
+ *                      whose opener never closes, or a second opener inside
+ *                      one, is `unbalanced-fence` / `nested-opener` naming the
+ *                      file and the offending opener's line;
  *                      the provenance stamp well-formed, published and in
  *                      parity with the carrier (issue #462) — an absent stamp
  *                      is a degradation, never a violation;
@@ -33,7 +37,8 @@
  * itself as skipped rather than passing silently.
  *
  * Read-only: verify writes nothing. Refusals carry a closed violation-code
- * vocabulary — new checks append codes, never rename them.
+ * vocabulary — new checks append codes, never rename them (`consumed-fences`
+ * appends `unbalanced-fence` and `nested-opener`, issue #917).
  *
  * Tree cross-checks (issue #227, injected `pathExists`/`rootHasDir`/`gateKnown`):
  * the 2026-11-03 re-scope's residual half — "referenced paths exist, cited
@@ -64,6 +69,7 @@ import { LOG_KIND_TOKENS } from "@gtrabanco/agentic-workflow-schema";
 
 import { validate as validateShape } from "../edit/UnitDoc.mjs";
 import { resolveUnitDocShape, EVIDENCE_COLUMNS, PROGRESS_ENTRY_REGEX } from "../edit/schema.mjs";
+import { consumedFenceViolations, formatFenceViolation, unitFenceViolations } from "../edit/Fences.mjs";
 import { DOC_FORMAT_GRAMMARS, deriveFormat, parseProvenance, readProvenance, validateProvenance } from "../edit/Provenance.mjs";
 
 /** The receipt's fixed contract id (same `<name>@<n>` shape as the other crate receipts). */
@@ -134,6 +140,28 @@ function checkObligations(docText, siblingText, out) {
     if (!CLOSED_STATUS.test(status)) {
       out.push(violation("obligations-open", `obligations row ${id} is not closed (status: ${status || "blank"})`));
     }
+  }
+}
+
+/**
+ * The consumed fences (issue #917).
+ *
+ * A fenced block whose first content line is a contract id is a **record**, and a
+ * record's fences must pair unambiguously: an opener that never closes, or a
+ * second opener before the record closes, is a violation naming the file and the
+ * offending opener's line. `siblings` is the injected rest of the unit folder (the
+ * CLI reads it, the same shape `headExists`/`pathExists` use) — a caller with no
+ * tree passes nothing and the check judges the document alone, which is exactly
+ * what a doc-scoped read can honestly answer.
+ */
+function checkConsumedFences(text, path, siblings, out) {
+  const docs = [{ path: path ?? null, text }];
+  for (const doc of siblings ?? []) {
+    if (path !== null && doc.path === path) continue;
+    docs.push(doc);
+  }
+  for (const entry of unitFenceViolations(docs)) {
+    out.push(violation(entry.code, formatFenceViolation(entry, entry.path ?? null)));
   }
 }
 
@@ -458,11 +486,13 @@ function checkCitations(text, { pathExists, rootHasDir, gateKnown }, out) {
 
 /**
  * verifyUnitDoc({ text, path, headExists?, now?, siblingDir?, pathExists?,
- * rootHasDir?, gateKnown? }) — the verifier's whole read. Returns `{ contract,
- * path, shape, checks, ok, violations }`; `ok` is false exactly when
- * `violations` is non-empty. Writes nothing.
+ * rootHasDir?, gateKnown?, siblings? }) — the verifier's whole read. Returns
+ * `{ contract, path, shape, checks, ok, violations }`; `ok` is false exactly when
+ * `violations` is non-empty. Writes nothing. `siblings` is the unit folder's other
+ * markdown documents (`{ path, text }[]`, injected by the CLI); absent, the
+ * consumed-fence check reads the document under verification alone.
  */
-export function verifyUnitDoc({ text, path, headExists = null, now = null, siblingDir = null, pathExists = null, rootHasDir = null, gateKnown = null }) {
+export function verifyUnitDoc({ text, path, headExists = null, now = null, siblingDir = null, pathExists = null, rootHasDir = null, gateKnown = null, siblings = null }) {
   const violations = [];
   if (typeof text !== "string" || text.trim() === "") {
     return { contract: VERIFY_CONTRACT_ID, path, shape: null, checks: [], ok: false, violations: [violation("empty-document", "the document is empty")] };
@@ -500,6 +530,7 @@ export function verifyUnitDoc({ text, path, headExists = null, now = null, sibli
   }
 
   checkObligations(text, siblingText, violations);
+  checkConsumedFences(text, path ?? null, siblings, violations);
   checkProvenance(text, headings, violations);
   checkReceipts(text, { headExists, nowMs }, violations);
   checkLogKinds(text, shape, violations);
@@ -509,6 +540,7 @@ export function verifyUnitDoc({ text, path, headExists = null, now = null, sibli
   const checks = [
     "sections",
     "obligations-closure",
+    "consumed-fences",
     "provenance-stamp",
     "receipt-marks",
     shape === "spec-by-reference" ? "log-kinds" : "evidence-columns+progress-entries",
