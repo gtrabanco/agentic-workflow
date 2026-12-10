@@ -1,5 +1,6 @@
 import { resolveProfileChain, effectiveProfileOrder } from "../config/profiles.js";
 import type { ProfileCandidate } from "../config/types.js";
+import { describeConfigProblem } from "../config/health.js";
 import { parseModelReference } from "../config/schema.js";
 import type { LoadedConfig } from "../config/load.js";
 import type { SettlePolicy, ThinkingLevel } from "../config/types.js";
@@ -228,9 +229,7 @@ export function createRouter<M extends ModelRef = ModelRef>({
 
       const loaded = loadConfig(ctx);
       if (!loaded.ok) {
-        const detail = loaded.problems
-          .map((problem) => `${problem.scope} config, ${problem.path}: ${problem.message}`)
-          .join(" | ");
+        const detail = loaded.problems.map(describeConfigProblem).join(" | ");
         return refuse(
           ctx,
           "invalid-config",
