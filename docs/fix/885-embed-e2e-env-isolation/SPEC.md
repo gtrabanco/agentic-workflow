@@ -555,8 +555,9 @@ token from `log-kind@1`.
   and `bun scripts/log-immutability.mjs` · exit 0 · `0 violations · base
   9281884b3 · range 5 commits · verdict: PASS`. The fragment's own `Commits:` and
   `Files:` cells were rendered before its commit, so they name five commits and
-  seven files: the delivered head is `8714daaa9` (six commits, eight files), the
-  one-commit lag the fragment grammar's render-then-commit order produces.
+  seven files; the change that ships it is one commit and one file larger — the
+  render-then-commit lag the grammar produces, recorded here so the ledger is not
+  read as stale.
 
 ## Next
 
