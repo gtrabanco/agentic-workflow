@@ -8,7 +8,7 @@
 // key's request cap tolerates — and nowhere else.
 //
 // The values derive from the recorded catalog snapshot
-// (`catalog/nan-catalog-2026-11.jsonc`, provenance in its header):
+// (`catalog/nan-catalog-2026-12.jsonc`, provenance in its header):
 //
 //   baseUrl           ← `base_url`                      https://api.nan.builders/v1
 //   model             ← the `embedding` model's `slug`  qwen3-embedding

@@ -57,3 +57,14 @@ decision lands in exactly one permanent owner doc and this file cites it; a
   `free_quota` + `credits_when_exceeded` split. The parity suite derives the
   tier from `billing`, so the snapshot stays the arbiter and the preset's tier
   map cannot drift from it.
+
+```text
+path-protection-records@1
+kind | paths | phase | date | authority | justification
+justification | packages/pi-nan-agentic-workflow/test/tier-routing.test.mjs | P3 | 2026-12-10 | execute-phase | S2–S7: the tier map, the free chain and the four ladders are the data this suite judges; its expectations are re-cut with the evidence, never narrowed to pass
+justification | packages/pi-nan-agentic-workflow/test/catalog-parity.test.mjs | P3 | 2026-12-10 | execute-phase | S3: the parity walk reads the December snapshot's new shape (billing + one rate block) and the one-pool README prose
+justification | packages/pi-nan-agentic-workflow/test/model-facts.test.mjs | P4 | 2026-12-10 | execute-phase | S7: the derived record moves to the provider release that exports the December fleet, so its pin, harness set and README-table cases follow it
+justification | packages/pi-nan-agentic-workflow/test/registration.test.mjs | P3 | 2026-12-10 | execute-phase | S4: the zero-credit chain's first rung is qwen4-35b-a3b, which the seam-resolution case asserts
+justification | packages/pi-nan-agentic-workflow/test/command-routes.test.mjs | P5 | 2026-12-10 | execute-phase | S8: the new materialization surface's plan/apply, per-key precedence, refusal, idempotence and relay-resolution cases
+justification | packages/pi-nan-agentic-workflow/test/phase-batching.test.mjs | P4 | 2026-12-10 | execute-phase | S7: the capability record gains the three December rows, so the policy's per-model cases cover them
+```
