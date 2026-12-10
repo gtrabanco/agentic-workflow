@@ -359,15 +359,20 @@ relay-next: inline `/execute-phase 915-config-validation-fail-fast P1` — the o
 
 ## Next
 
-Hand off to the owner as the external verifier: the diff summary, the obligation
-ledger (10 verified, `O11` evidenced `n/a` on the pre-existing `main` red), the
-verification block and the one-line repair the `#873` duplicate needs before any
-branch's gate can be green.
+Verification hand-off to the owner in pull request
+[#923](https://github.com/gtrabanco/agentic-workflow/pull/923): the diff summary,
+the obligation ledger (10 verified, `O11` evidenced `n/a` on the pre-existing
+`main` red), the verification block and the one-line repair the `#873` duplicate
+needs before any branch's gate can be green.
 
 ## References
 
 - Issue [#915](https://github.com/gtrabanco/agentic-workflow/issues/915) — the
   tracked unit; its 2026-12-10 triage comment carries `S4`.
+- Pull request [#923](https://github.com/gtrabanco/agentic-workflow/pull/923) —
+  `Closes #915`; pushed with the pre-push hook's documented hatch because the
+  duplicate `#873` row reds `root-suite` on `main` (`G1`, §Known pre-existing
+  issues).
 - `docs/workflow/CONFIG.md` — the unified config's human guide (owner of the
   CLI/API contract).
 - `packages/agentic-workflow/README.md` § `tool-inventory@1` — the `config-files`
