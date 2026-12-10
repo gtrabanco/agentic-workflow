@@ -377,14 +377,17 @@ No OPEN row: this unit runs the owner's local inline apply workflow (no
 - **E12** — 2026-12-10, the four steps the gate skipped on its `root-suite` red, run alone: `bun run test` (E5) and `bun run test:node` (E6) in `packages/agentic-workflow`; `bun run test:node` in `packages/agentic-workflow-schema` · exit 0; `bun run test:node` in `packages/pi-agentic-workflow` · exit 0.
 - **G1** — 2026-12-10, `bun scripts/local-gate.mjs --no-bail --skip-network --jobs 4` · exit 1 at `root-suite`; the single failing suite is `scripts/index-document.test.mjs` (E9's pre-existing red), 14 steps green, `root-suite`'s 4 dependents skipped and run by hand (E12), and the 4 network steps skipped by the documented `--skip-network` subset (`workspace-install` already run at E0; `version-parity-gate --pins` and `--content` · exit 0 · `VERDICT: PASS`).
 
+- **P5** — 2026-12-10, the branch was pushed (the documented `AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1` hatch for the base red E9 records) and PR [#922](https://github.com/gtrabanco/agentic-workflow/pull/922) opened against `main`; the `## Fixes` row settled to `done · [#922](…)` through `roadmap fixrow` (CAS, before/after `0739faa9` → `6f48a78b`), no merge and no self-approval.
+
 ## Next
 
-Owner external verification of the branch (no merge, no self-approval).
+Owner external verification of PR [#922](https://github.com/gtrabanco/agentic-workflow/pull/922) (no merge, no self-approval).
 
 ## References
 
 - Issue [#916](https://github.com/gtrabanco/agentic-workflow/issues/916) — `Closes #916`.
-- Tracked row: `docs/ROADMAP.md` `## Fixes`, `[#916] roadmap-check-malformed-rows`.
+- Tracked row: `docs/ROADMAP.md` `## Fixes`, `[#916] roadmap-check-malformed-rows` — settled to `done · [#922](https://github.com/gtrabanco/agentic-workflow/pull/922)` through the fixes writer.
+- PR [#922](https://github.com/gtrabanco/agentic-workflow/pull/922) — the branch, the verification block and the base-red disclosure.
 - Precedent: issue #316 (`roadmap check` + the closed code set) and its SPEC's rule that a new code lands in the constant and its mirror together.
 
 ## Branch
