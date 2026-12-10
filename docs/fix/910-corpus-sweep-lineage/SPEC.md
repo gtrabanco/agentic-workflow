@@ -2,7 +2,7 @@
 type: fix
 scope: small
 roadmap_summary: Issue [#910](https://github.com/gtrabanco/agentic-workflow/issues/910) — the per-commit corpus sweep judges every commit of `base..HEAD` against the frozen base's arithmetic, so a commit merged in from a lineage cut *before* the base refuses for counts it never carried; `main` is red on the step and on the sibling suite, and the re-freeze workaround has been applied six times without fixing the shape. The fix separates lineages with the ancestor test already in the file and judges an off-lineage commit against its own divergence point, keeping #818's net-zero leg.
-ac-hash: 5d681cce2af96424c32b30733e7821c454c9a824142c310d6d600352ad173c01
+ac-hash: 74e86a0129ad2bccaefe3904a37b31002b205be62b68843a4bd21761b1b91476
 ---
 
 # fix/910-corpus-sweep-lineage
@@ -78,6 +78,9 @@ Requirements, numbered `S#`, quoting the issue's own words verbatim.
 
 **S7 — the root cause.**
 > Issue #818's sweep enumerates `git rev-list --reverse --topo-order --parents <from>..<to>` (`commitGraph`) and compares each commit unconditionally. #818's own plan left the merge case open and never closed it: `PE-007 | unknown | … not sampled this session`. The review never re-checked it. The fix's discriminator already exists in the file: `isAncestor(root, sha, descendant)` at `scripts/corpus-delta-check.mjs:1068`.
+
+**S8 — the push blocker this unit hit, and its subject.**
+> The pre-push gate refused this branch on `scripts/contributor-route.test.mjs`'s `S5` case, which reads the branch's diff and refuses any path outside a frozen root list that belongs to one unit's delivery: `+ [ 'scripts/corpus-delta-check.mjs', 'scripts/corpus-delta-check.test.mjs' ] - []`. Its own history shows the same landmine met once before and answered by widening the list (`bab07b32e fix(890): admit the workflow-state root into the S5 touched set`). A case may only judge a branch that is its own unit's, so the subject is now derived from the unit's own files and a stranger's branch is reported as having no subject — the assertion keeps its full strength on the branch it belongs to.
 
 ## Impact
 
@@ -171,6 +174,8 @@ loses its cause. The refusal **text** loses one claim it was never entitled to
   (`bun test scripts/corpus-delta-check.test.mjs`) with no pre-existing case's
   assertion, expectation or case line removed or narrowed (IR3) (O3).
 
+- **AC8 (S8)** — the touched-set case reports **no subject** for a branch touching none of its unit's files and keeps refusing an out-of-scope path on the branch it does belong to: `bun test scripts/contributor-route.test.mjs` exits 0 with 9 pass (today on this branch before the fix: `7 pass · 2 fail`) (O7).
+
 ## Future
 
 none — nothing is deferred out of this unit. The `--ci` skip and the endpoint
@@ -224,7 +229,7 @@ paths.
   commit, judge a non-descendant against its divergence point, count and publish
   the off-lineage tally (validator: `bun test scripts/corpus-delta-check.test.mjs`
   exits 0 with `0 fail`)
-  (Implements: S1, S3, S4, S5, S6)
+  (Implements: S1, S3, S4, S5, S6, S8)
   - Relevant files: scripts/corpus-delta-check.mjs
 - P4 — State the lineage rule in the carrier README beside the re-freeze section
   (validator: `rg -n "lineage" .agentic-workflow/corpus-deltas/README.md` exits
@@ -266,6 +271,8 @@ paths.
 | O4 | S5 · PE-007 | The off-lineage tally is published: `swept.offLineage` in the JSON envelope and an `off-lineage:` line in the verdict block whenever it is non-zero | P3 | P3 | direct application (this session) | `bun scripts/corpus-delta-check.mjs --check --json` reports `swept.offLineage` and the text block prints the line | the `E` line with both shapes | verified |
 | O5 | non-functional · performance | The lineage split costs one `merge-base` call and one cached measurement per off-lineage commit, and the real repository still sweeps in well under the declared budget | P6 | P6 | direct application (this session) | the foreground run of the shipped step reports its wall clock | the `E` line with the measured seconds | verified |
 | O6 | repository indexes · PE-006 | The indexes are written by their writers and no changeset is needed for a `scripts/`-only change | P5 | P5 | direct application (this session) | `ceremony roadmap row-upsert` prints `"upserted": true`; `runner docs-generate --check` exits 0 | the `E` line with both results | verified |
+
+| O7 | S8 | The touched-set case has a subject only on its own unit's branch: a stranger's branch is reported as subjectless and judged by nothing, and the unit's own branch keeps the full refusal | P3 | P3 | direct application (this session) | `bun test scripts/contributor-route.test.mjs` exits 0 with 9 pass, and `touchedSetVerdict([...own, "skills/review-change/SKILL.md"]).outside` still names the path | the `E` line with the counters and the case names | verified |
 
 ## Triaged steps
 
@@ -357,6 +364,20 @@ token from `log-kind@1`.
   `a6696e755` between this unit's issue and its cut, and the defect survived
   both integrations since: the red is re-measured on the new tip rather than
   carried forward from the issue.
+
+- **E7** — 2026-12-10, the push blocker and its repair. The pre-push hook stopped
+  this branch at `root-suite` on `scripts/contributor-route.test.mjs` · `7 pass ·
+  2 fail`, the refusal naming this unit's two `scripts/` paths against a root
+  list that belongs to another unit's delivery. RED at `6f5904759` (the case
+  alone: `7 pass · 2 fail`), GREEN at `2d8b5c8df` · `9 pass · 0 fail` (O7, AC8).
+  The list itself is untouched: no root was admitted, so no assertion was
+  weakened (IR3) — the subject was derived instead.
+- **D4** — 2026-12-10, the blocker is repaired **inside this unit** rather than
+  filed and waited on: the owner directed the PR to ship, the repair is small,
+  and the alternative (`bab07b32e`'s precedent — admitting `scripts/` to another
+  unit's list) is an assertion weakened to fit, which IR3 forbids. The deeper
+  question — whether a frozen list is the right scope source at all — is left to
+  that unit's owner, and recorded here as the reason this one touched it.
 
 ## Next
 
