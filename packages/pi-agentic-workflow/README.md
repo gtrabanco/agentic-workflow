@@ -442,7 +442,10 @@ machine contract: `@gtrabanco/agentic-workflow-schema`). The schema package's
 `parseJsonc` is the acceptance boundary on both runtimes: JSON5 with a strict
 end-of-input check, so a file means the same under bun and node. A file that
 parses but no longer matches the schema degrades at load; only a parse failure
-refuses. The `/settings` console edits the file in place, keeping your comments.
+refuses, and the refusal names the file and the offset. The session reports a
+broken file once at `session_start`, and `runner doctor --check config-files`
+reads the same file offline. The `/settings` console edits the file in place,
+keeping your comments.
 
 | Scope | Path (`json → jsonc → json5`, first existing wins; a write stays) | Read when |
 | --- | --- | --- |
