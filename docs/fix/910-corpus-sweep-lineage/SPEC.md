@@ -260,12 +260,12 @@ paths.
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| O1 | S1 · S3 · PE-001 · PE-002 | **The frozen failure itself:** the shipped step passes on this repository's own history, and no refusal on this range names an off-lineage commit as an undeclared movement | P6 | P3 | direct application (this session) | `bun scripts/corpus-delta-check.mjs --check` exits 0 with `verdict: PASS` and the off-lineage count printed | the `E` line with the exit, the verdict line and the count | planned |
-| O2 | S3 · S4 · PE-004 | The merge-shape fixture and its three cases: no-movement branch green, net `+1` refused, `−1`/`+1` refused **at the dip commit** naming the divergence point | P2 · P3 | P3 | direct application (this session) | `bun test scripts/corpus-delta-check.test.mjs` exits 0 with the three case names passing | the `E` line naming the three cases | planned |
-| O3 | AC7 · IR3 | **No assertion weakened:** every pre-existing case keeps its assertion, expectation and name; the suite total grows by exactly the new cases | P3 | P3 | direct application (this session) | `git diff origin/main -- scripts/corpus-delta-check.test.mjs` removes no assertion line, and the suite answers `0 fail` | the `E` line with the diff's counts and the run's counters | planned |
-| O4 | S5 · PE-007 | The off-lineage tally is published: `swept.offLineage` in the JSON envelope and an `off-lineage:` line in the verdict block whenever it is non-zero | P3 | P3 | direct application (this session) | `bun scripts/corpus-delta-check.mjs --check --json` reports `swept.offLineage` and the text block prints the line | the `E` line with both shapes | planned |
-| O5 | non-functional · performance | The lineage split costs one `merge-base` call and one cached measurement per off-lineage commit, and the real repository still sweeps in well under the declared budget | P6 | P6 | direct application (this session) | the foreground run of the shipped step reports its wall clock | the `E` line with the measured seconds | planned |
-| O6 | repository indexes · PE-006 | The indexes are written by their writers and no changeset is needed for a `scripts/`-only change | P5 | P5 | direct application (this session) | `ceremony roadmap row-upsert` prints `"upserted": true`; `runner docs-generate --check` exits 0 | the `E` line with both results | planned |
+| O1 | S1 · S3 · PE-001 · PE-002 | **The frozen failure itself:** the shipped step passes on this repository's own history, and no refusal on this range names an off-lineage commit as an undeclared movement | P6 | P3 | direct application (this session) | `bun scripts/corpus-delta-check.mjs --check` exits 0 with `verdict: PASS` and the off-lineage count printed | the `E` line with the exit, the verdict line and the count | verified |
+| O2 | S3 · S4 · PE-004 | The merge-shape fixture and its three cases: no-movement branch green, net `+1` refused, `−1`/`+1` refused **at the dip commit** naming the divergence point | P2 · P3 | P3 | direct application (this session) | `bun test scripts/corpus-delta-check.test.mjs` exits 0 with the three case names passing | the `E` line naming the three cases | verified |
+| O3 | AC7 · IR3 | **No assertion weakened:** every pre-existing case keeps its assertion, expectation and name; the suite total grows by exactly the new cases | P3 | P3 | direct application (this session) | `git diff origin/main -- scripts/corpus-delta-check.test.mjs` removes no assertion line, and the suite answers `0 fail` | the `E` line with the diff's counts and the run's counters | verified |
+| O4 | S5 · PE-007 | The off-lineage tally is published: `swept.offLineage` in the JSON envelope and an `off-lineage:` line in the verdict block whenever it is non-zero | P3 | P3 | direct application (this session) | `bun scripts/corpus-delta-check.mjs --check --json` reports `swept.offLineage` and the text block prints the line | the `E` line with both shapes | verified |
+| O5 | non-functional · performance | The lineage split costs one `merge-base` call and one cached measurement per off-lineage commit, and the real repository still sweeps in well under the declared budget | P6 | P6 | direct application (this session) | the foreground run of the shipped step reports its wall clock | the `E` line with the measured seconds | verified |
+| O6 | repository indexes · PE-006 | The indexes are written by their writers and no changeset is needed for a `scripts/`-only change | P5 | P5 | direct application (this session) | `ceremony roadmap row-upsert` prints `"upserted": true`; `runner docs-generate --check` exits 0 | the `E` line with both results | verified |
 
 ## Triaged steps
 
@@ -316,6 +316,47 @@ token from `log-kind@1`.
 - **P1** — 2026-12-10, this document was cut with six obligations, seven
   evidence rows and seven acceptance criteria frozen at cut; the branch was cut
   from `origin/main` `a6696e755` with no commits and no unit dir.
+
+
+- **E0** — 2026-12-10, the frozen failure measured on `origin/main` `a6696e755`
+  in a fresh worktree: `bun scripts/corpus-delta-check.mjs --check` · **exit 1** ·
+  `verdict: FAIL` with 11 rejections over `swept: 21 commit(s) 1dfd872..a6696e7`,
+  and `git merge-base --is-ancestor <base> <sha>` answers non-zero for **exactly
+  those 11** commits in the range (PE-001): the lineage test explains the whole
+  red, and not one rejection is a movement.
+- **E1** — 2026-12-10, the RED run at `3857ec809` (the fixture and its three
+  cases alone): `bun test scripts/corpus-delta-check.test.mjs` · **exit 1** ·
+  `37 pass · 4 fail` — `lineage: a branch merged in from a cut older than the
+  base is reported, never refused`, `lineage: a net movement on the merged branch
+  still refuses, naming the divergence point`, `lineage: a −1/+1 pair inside the
+  merged branch still refuses at the dip`, plus the real-tree case that is red on
+  `main` today. The cases landed before the behaviour they judge.
+- **E2** — 2026-12-10, the GREEN suite at `14507a985`: the same invocation ·
+  **exit 0** · `41 pass · 0 fail` in 24.2 s — the three lineage cases pass and
+  the real-tree case goes green with them (O2, O3).
+- **E3** — 2026-12-10, the shipped step on this repository's own history at the
+  implemented head: `bun scripts/corpus-delta-check.mjs --check` · **exit 0** ·
+  `swept: 23 commit(s) 1dfd872..3857ec8`, `off-lineage: 11 commit(s) joined the
+  range from a cut older than the base — measured, not judged`, `verdict: PASS`
+  in **2.9 s** — the same eleven commits E0 refused, now reported instead
+  (O1, O4, O5).
+- **E4** — 2026-12-10, the published shape: `--check --json` reports
+  `swept: {"from":"1dfd872…","to":"14507a9…","commits":24,"offLineage":11}` and
+  `ok: true` — the tally is machine-readable, not only prose (O4).
+- **E5** — 2026-12-10, the doc-side readers: `phase-lint` · `verdict PASS`
+  (P1–P6, 6/6); `scaffold-contract authoring` · `ACCEPTANCE MATCH`, `verdict
+  SCAFFOLD OK`; the frontmatter `ac-hash` re-derives from the section it names.
+- **E6** — 2026-12-10, the state writers: `ceremony roadmap row-upsert --slug
+  910-corpus-sweep-lineage --status in-progress --issue 910` · `"upserted":
+  true`; `runner docs-generate` · `Files: 1 written · 0 deleted · 2 unchanged`,
+  `Roadmap: docs/ROADMAP.md — updated`, `verdict: PASS`; the re-run
+  `docs-generate --check` · `0 missing · 0 stale · 0 orphaned`, `verdict:
+  PASS`. No changeset ships: the content triggers are `skills/` and
+  `packages/pi-agentic-workflow/` and this unit touches neither (PE-006, O6).
+- **D3** — 2026-12-10, the base `origin/main` moved from `9281884b3` to
+  `a6696e755` between this unit's issue and its cut, and the defect survived
+  both integrations since: the red is re-measured on the new tip rather than
+  carried forward from the issue.
 
 ## Next
 

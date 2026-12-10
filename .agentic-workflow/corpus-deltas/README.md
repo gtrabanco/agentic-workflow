@@ -32,6 +32,15 @@ or a compaction (below). Both rewrite `sha` to a commit whose counts the scanner
 measured and record the why beside the change; the deltas' own `before`s must
 stay inside the base for the range rule to accept them.
 
+A merge does not re-freeze it. A commit that entered the range from a lineage cut
+**before** the frozen sha never saw those counts, so the sweep judges it against
+the corpus at its own **divergence point** (`git merge-base`) rather than against
+the base, and counts it in `swept.offLineage` — measured and reported, never
+refused for a movement it could not have made. A real movement inside that branch
+still refuses, against that same baseline, cancelling pair included. What still
+requires a re-freeze is exactly the sanctioned pair above: a declared event whose
+range precedes the frozen sha, or a compaction.
+
 ```json
 { "contract": "corpus-delta@1", "sha": "<full commit sha>", "counts": { "findings": 1197, "reviewMarks": 209 } }
 ```
