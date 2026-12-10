@@ -28,6 +28,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { tempRoot } from "./temp-root.mjs";
+import { parsePromises } from "../packages/agentic-workflow/src/residual-classify/index.mjs";
 
 /** The crate's entry and the subcommand this suite judges (issue #858): the
  *  `scripts/` forwarder the suite used to spawn is retired. */
@@ -560,4 +561,67 @@ test("X3 — the CLI exit contract: 0 classified, 1 ambiguous, 2 usage", () => {
   assert.equal(run(["orphanSurface"], ambiguous).code, 1);
   assert.equal(run([], root).code, 2, "no target is a usage error");
   assert.equal(run(["--nope", "orphanSurface"], root).code, 2, "an unknown flag is a usage error");
+});
+
+// ── PF: a record's fences pair strictly (issue #917 S5) ─────────────────────
+//
+// The tolerant reader toggled on **any** line that starts with a fence run, so an
+// opener carrying an info string (` ```text `) inside a record *closed* it: the
+// record before it closed early and the record after it was bound to the wrong
+// pair — the corruption "cascades into whatever block-follows reads next,
+// silently rebinding grammars" (issue #917's actual behaviour). Strict pairing
+// closes a block only on a bare fence of the same character at equal-or-greater
+// length, so a nested opener is a defect of the record it sits in and the next
+// record is still its own.
+
+/** The issue's corruption followed by a second, well-formed record. */
+const CASCADED_LEDGER = [
+  "# Decisions",
+  "",
+  "```text",
+  "residual-promise@1",
+  "surface | consumer | date | owner",
+  "`cascadeSurface` | unit:docs/features/11-planned-unit | 2026-12-10 | owner",
+  "",
+  "### Assumptions",
+  "",
+  "- nested prose, then a second opener",
+  "",
+  "```text",
+  "`note` | row:1 | 2026-12-10 | owner",
+  "```",
+  "",
+  "```text",
+  "residual-promise@1",
+  "surface | consumer | date | owner",
+  "`afterSurface` | unit:docs/features/11-planned-unit | 2026-12-10 | owner",
+  "```",
+  "",
+].join("\n");
+
+test("PF1 — a nested opener never rebinds the block that follows", () => {
+  const root = base({
+    "docs/features/11-planned-unit/SPEC.md": UNIT({ slug: "11-planned-unit", tasks: "" }),
+    "docs/features/12-promising-unit/decisions.md": CASCADED_LEDGER,
+  });
+  const after = run(["afterSurface"], root);
+  assert.equal(after.code, 0, after.stderr);
+  assert.equal(after.json.state, "andamio", "the record after the corrupt one is still its own");
+  const promised = after.json.consulted.find((sit) => sit.surface === "forward-promises");
+  assert.equal(promised.result, "claim");
+  assert.match(promised.evidence[0], /^docs\/features\/12-promising-unit\/decisions\.md:\d+$/);
+});
+
+test("PF2 — a fence defect on a promise block is quarantined, never dropped", () => {
+  const lines = CASCADED_LEDGER.split("\n");
+  const nestedLine = lines.findIndex((line, index) => index > 8 && line === "```text") + 1;
+  const parsed = parsePromises(CASCADED_LEDGER);
+  const fence = parsed.quarantined.filter((row) => row.reason === "nested-opener" || row.reason === "unbalanced-fence");
+  assert.equal(fence.length, 1, JSON.stringify(parsed.quarantined));
+  assert.equal(fence[0].line, nestedLine, "the quarantine names the nested opener's line");
+  assert.deepEqual(
+    parsed.rows.map((row) => row.surface),
+    ["cascadeSurface", "note", "afterSurface"],
+    "no row is dropped: the corrupt record's tail and the next record are both read",
+  );
 });
