@@ -1,7 +1,7 @@
 ---
 type: fix
 scope: medium
-roadmap_summary: Issue [#873](https://github.com/gtrabanco/agentic-workflow/issues/873): the NaN preset's December re-cut — three new chat models (`qwen4-35b-a3b`, `qwen4-max`, `hy4-flash`), the one-shared-pool billing model replacing the stale per-model allowances, a snapshot-first catalog re-capture, ladders re-cut on measured traffic and role fit, and the consented `commands.execute-phase` / `commands.review-change` materialization that gives a preset-only install a concrete relay tier reference. Applied through the owner's local workflow (ledgers frozen at cut); the status stays `in-progress` until the owner's review — the external verifier of this workflow is the owner. SPEC: [SPEC](fix/873-nan-fleet-billing-recut/SPEC.md)
+roadmap_summary: Issue [#873](https://github.com/gtrabanco/agentic-workflow/issues/873): the NaN preset's December re-cut — three new chat models (`qwen4-35b-a3b`, `qwen4-max`, `hy4-flash`), the one-shared-pool billing model replacing the stale per-model allowances, a snapshot-first catalog re-capture, ladders re-cut on measured traffic and role fit, and the consented `commands.execute-phase` / `commands.review-change` materialization that gives a preset-only install a concrete relay tier reference. Applied through the owner's local workflow (ledgers frozen at cut); the owner is the external verifier. SPEC: [SPEC](fix/873-nan-fleet-billing-recut/SPEC.md)
 ---
 
 # fix/873-nan-fleet-billing-recut
@@ -535,3 +535,11 @@ are out of scope by construction (S9, E6).
   `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` and `NAN_API_KEY` — the known #885
   env-isolation defect, on bytes this diff never touches (E6). `pi-compat-guard`
   (a network type-check of the untouched main package) was not run.
+- **P6** — 2026-12-10, the branch is pushed and the PR opened:
+  [pull/907](https://github.com/gtrabanco/agentic-workflow/pull/907)
+  (`Closes #873`). The push used the hook's documented hatch
+  (`AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1`) for the one reason the PR states — the
+  pre-existing branch-scoped #890 suite is the root suite's only red, and the
+  full gate was run before the push. The fix's `## Fixes` row is settled through
+  the writer to `done · [#907](https://github.com/gtrabanco/agentic-workflow/pull/907)`
+  and the generated projection re-emitted over it, never hand-written.
