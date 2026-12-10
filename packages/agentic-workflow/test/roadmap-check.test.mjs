@@ -115,6 +115,42 @@ describe("checkUnitDoc — the frozen-failure corpus (issue #316)", () => {
   });
 });
 
+describe("roadmap check — the malformed rows reach the CLI (issue #916)", () => {
+  it("S4: the junk row makes the command exit 1, naming the index line and the codes", () => {
+    const docDir = join(tmpDir, "docs", "features", "02-days-off");
+    mkdirSync(docDir, { recursive: true });
+    writeFileSync(join(docDir, "SPEC.md"), "# 02 — days-off\n## Tasks\n\n- P1 — work\n", "utf8");
+    const table = write(
+      "cli-repro/ROADMAP.md",
+      roadmapTable([
+        "| 02 | days-off | defined | — | the real row |",
+        "| undefined | days-off | defined | |",
+      ]),
+    );
+
+    const failing = spawnSync(process.execPath, [CLI, "roadmap", "check", join(docDir, "SPEC.md"), "--roadmap", table], { encoding: "utf8" });
+    strictEqual(failing.status, 1, failing.stdout + failing.stderr);
+    ok(failing.stdout.includes(`${table}:8 row-short`), failing.stdout);
+    ok(failing.stdout.includes("slug-duplicate"), failing.stdout);
+    ok(failing.stdout.includes("verdict: FAIL"), failing.stdout);
+
+    const json = spawnSync(
+      process.execPath,
+      [CLI, "roadmap", "check", join(docDir, "SPEC.md"), "--roadmap", table, "--json"],
+      { encoding: "utf8" },
+    );
+    strictEqual(json.status, 1, json.stderr);
+    const envelope = JSON.parse(json.stdout);
+    strictEqual(envelope.ok, false);
+    ok(envelope.violations.every((violation) => ROADMAP_CHECK_CODES.includes(violation.code)));
+    deepStrictEqual(
+      [...new Set(envelope.violations.map((violation) => violation.code))].sort(),
+      ["row-short", "slug-duplicate"],
+    );
+    ok(envelope.violations.every((violation) => violation.path === table), JSON.stringify(envelope.violations));
+  });
+});
+
 describe("checkUnitDoc — no false positives on cross-references and conventions", () => {
   it("a doc citing another unit's settled PR passes (fix 272 → #276 shape)", () => {
     // Verbatim shape of docs/fix/272-…/SPEC.md:347: it cites PR #276, which the
