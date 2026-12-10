@@ -193,8 +193,16 @@ The issue's reproduction, frozen as the corpus the change must turn green
 - The `config-files` doctor row's broken-file branch had no test before this
   unit (`rg -n "not valid" packages/agentic-workflow/test/doctor.checks.test.mjs`
   → no match). **Affects** this unit: the new cases are its first pins.
+- **`main` is red before this change.** `docs/ROADMAP.md` carries two
+  `| [#873](…) | nan-fleet-billing-recut |` rows (`git show
+  main:docs/ROADMAP.md | rg -c '^\| \[#873\]'` → 2; reproduced in the `main`
+  checkout: `bun test scripts/index-document.test.mjs` → `1 fail`). The gate's
+  `root-suite` step therefore fails at that suite for every branch, and this
+  unit's whole-gate receipt (`G1`) inherits it. **Affects** the gate receipt
+  only: no path this unit touches. The repair is a one-row delete through the
+  index's owner, never a third unit's hand edit here.
 - Landed classes #921 (`## Fixes` status vocabulary) and #920
-  (`contributor-route` S5) are red/known on `main` and unrelated to this unit.
+  (`contributor-route` S5) are known-red on `main` and unrelated to this unit.
   **Does not affect** it: neither file is touched here.
 
 ## Tasks
@@ -248,17 +256,17 @@ The issue's reproduction, frozen as the corpus the change must turn green
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| O1 | S1 | a malformed `pi-agentic-workflow.json` yields `ok:false` and a problem carrying the resolved file path beside `line:column` | P1 | P1 | execute-phase | `bun test packages/pi-agentic-workflow/test/config-health.test.mjs` exits 0 with the named-file case | `E` line naming the case | planned |
-| O2 | S1 | the dispatch refusal names the file and the offset, and still dispatches nothing (no model, no skill, no thinking change) | P2 | P2 | execute-phase | `bun test packages/pi-agentic-workflow/test/dispatch-refusals.test.mjs` exits 0 | `E` line with the suite result | planned |
-| O3 | S1 | `session_start` reports the broken file once, as an error naming file + offset, and says nothing for a clean config | P2 | P2 | execute-phase | `bun test packages/pi-agentic-workflow/test/shipped-adapter.test.mjs` exits 0 with the session-start case | `E` line with the case name and the notification text | planned |
-| O4 | S1 | a present-but-unreadable file keeps refusing **and** names the file (the F7 rule, now with the path) | P1 | P1 | execute-phase | `bun test packages/pi-agentic-workflow/test/config-health.test.mjs` exits 0 with the unreadable case | `E` line naming the case | planned |
-| O5 | S2 | `doctor --check config-files` reports a project config that exists but does not parse as `mismatch`, naming the file and `line:column` | P3 | P3 | execute-phase | `bun test packages/agentic-workflow/test/doctor.checks.test.mjs` exits 0 with the broken-file case | `E` line with the row status and advisory | planned |
-| O6 | S2 | a project config that exists but cannot be read is `mismatch`, never `not-applicable` | P3 | P3 | execute-phase | `bun test packages/agentic-workflow/test/doctor.checks.test.mjs` exits 0 with the unreadable case | `E` line with the row status | planned |
-| O7 | S3 | the crate's config writer refuses a text that does not parse and leaves the existing file bytes untouched | P3 | P3 | execute-phase | `bun test packages/agentic-workflow/test/config-writer-guard.test.mjs` exits 0 | `E` line with the refusal message and the unchanged bytes | planned |
-| O8 | S3 | the pi console's writer refuses a text that does not parse before `writeFileSync` | P2 | P2 | execute-phase | `bun test packages/pi-agentic-workflow/test/config-health.test.mjs` exits 0 with the console-writer case | `E` line naming the case | planned |
-| O9 | S3 | the scaffold's config write routes through the validated CLI, and the step no longer instructs a hand-written JSON | P5 | P5 | execute-phase | `rg -n "runner config set" skills/init-workspace/references/BOOTSTRAP_WRITE.md` exits 0 and prints step 12's write line | `E` line with the printed line | planned |
-| O10 | S1, S2 | documentation currency: the package README, `docs/workflow/CONFIG.md` and the doctor inventory row state the named-file refusal, the session-start report and the writer check | P6 | P6 | execute-phase | `rg -n "names the file" docs/workflow/CONFIG.md` exits 0 and `rg -n "session_start" packages/pi-agentic-workflow/README.md` exits 0 | `E` lines with both printed lines | planned |
-| O11 | S1, S2, S3 | no touched command regresses: the differential sweep against the base commit shows only the declared differences | P7 | P7 | execute-phase | `bun scripts/local-gate.mjs` exits 0 | `G` line with the gate result | planned |
+| O1 | S1 | a malformed `pi-agentic-workflow.json` yields `ok:false` and a problem carrying the resolved file path beside `line:column` | P1 | P1 | execute-phase | `bun test packages/pi-agentic-workflow/test/config-health.test.mjs` exits 0 with the named-file case | `E` line naming the case | verified |
+| O2 | S1 | the dispatch refusal names the file and the offset, and still dispatches nothing (no model, no skill, no thinking change) | P2 | P2 | execute-phase | `bun test packages/pi-agentic-workflow/test/dispatch-refusals.test.mjs` exits 0 | `E` line with the suite result | verified |
+| O3 | S1 | `session_start` reports the broken file once, as an error naming file + offset, and says nothing for a clean config | P2 | P2 | execute-phase | `bun test packages/pi-agentic-workflow/test/shipped-adapter.test.mjs` exits 0 with the session-start case | `E` line with the case name and the notification text | verified |
+| O4 | S1 | a present-but-unreadable file keeps refusing **and** names the file (the F7 rule, now with the path) | P1 | P1 | execute-phase | `bun test packages/pi-agentic-workflow/test/config-health.test.mjs` exits 0 with the unreadable case | `E` line naming the case | verified |
+| O5 | S2 | `doctor --check config-files` reports a project config that exists but does not parse as `mismatch`, naming the file and `line:column` | P3 | P3 | execute-phase | `bun test packages/agentic-workflow/test/doctor.checks.test.mjs` exits 0 with the broken-file case | `E` line with the row status and advisory | verified |
+| O6 | S2 | a project config that exists but cannot be read is `mismatch`, never `not-applicable` | P3 | P3 | execute-phase | `bun test packages/agentic-workflow/test/doctor.checks.test.mjs` exits 0 with the unreadable case | `E` line with the row status | verified |
+| O7 | S3 | the crate's config writer refuses a text that does not parse and leaves the existing file bytes untouched | P3 | P3 | execute-phase | `bun test packages/agentic-workflow/test/config-writer-guard.test.mjs` exits 0 | `E` line with the refusal message and the unchanged bytes | verified |
+| O8 | S3 | the pi console's writer refuses a text that does not parse before `writeFileSync` | P2 | P2 | execute-phase | `bun test packages/pi-agentic-workflow/test/config-health.test.mjs` exits 0 with the console-writer case | `E` line naming the case | verified |
+| O9 | S3 | the scaffold's config write routes through the validated CLI, and the step no longer instructs a hand-written JSON | P5 | P5 | execute-phase | `rg -n "runner config set" skills/init-workspace/references/BOOTSTRAP_WRITE.md` exits 0 and prints step 12's write line | `E` line with the printed line | verified |
+| O10 | S1, S2 | documentation currency: the package README, `docs/workflow/CONFIG.md` and the doctor inventory row state the named-file refusal, the session-start report and the writer check | P6 | P6 | execute-phase | `rg -n "names the file" docs/workflow/CONFIG.md` exits 0 and `rg -n "session_start" packages/pi-agentic-workflow/README.md` exits 0 | `E` lines with both printed lines | verified |
+| O11 | S1, S2, S3 | no touched command regresses: the differential sweep against the base commit shows only the declared differences | P7 | P7 | execute-phase | `bun scripts/local-gate.mjs` exits 0 — n/a: red before this change on `main` (§Known pre-existing issues, `G1`) | `G` line with the gate result | n/a |
 
 ## Acceptance criteria
 
@@ -290,6 +298,22 @@ The issue's reproduction, frozen as the corpus the change must turn green
   `test/settings-console*.test.mjs`, `bun test packages/agentic-workflow/test/config-*.test.mjs`
   and `bun test packages/agentic-workflow/test/doctor.*.test.mjs` exit 0 (O11).
 
+## Triaged steps
+
+The block `runner unit-route --triage 915-config-validation-fail-fast` printed at
+the cut, pasted verbatim. This local run executes it inline (no relay packet),
+per the owner's instruction that the ledgers are the plan.
+
+```text
+Steps: plan, implement, tests, evidence, review, docs
+Tiers: plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: research: trivial scope, design: trivial scope, release: not a feature
+Budget: strong
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/915-config-validation-fail-fast
+relay-seam: ask (relay.seam; absent = ask) — the question stays open
+relay-next: inline `/execute-phase 915-config-validation-fail-fast P1` — the owner's local workflow keeps this unit in one session
+```
+
 ## Findings
 
 | id | S# / file:line | axis | severity | impact | class | route |
@@ -308,11 +332,35 @@ The issue's reproduction, frozen as the corpus the change must turn green
   owner is the external verifier. The tracked unit is issue `#915`, triaged
   `fix-now` in its own comment.
 - **P1** — 2026-12-10, unit doc and planning ledgers cut; risk tier `standard`
-  read from `ceremony tier classify` over the planned paths.
+  read from `ceremony tier classify` over the planned paths · `9ecc1c13d`.
+- **E1** — 2026-12-10, `bun test packages/pi-agentic-workflow/test/config-health.test.mjs` (before the implementation) · exit 1 · `6 fail · 1 pass` — the file name, the notice and the writer guard were absent.
+- **E2** — 2026-12-10, `bun test packages/pi-agentic-workflow/test/shipped-adapter.test.mjs` (before the implementation) · exit 1 · `1 fail` — `session_start` reported the Engram consequence and never the file.
+- **P2** — 2026-12-10, the pi package names the resolved file on every problem, renders it once (`config/health.ts`), reports it at `session_start` (one config load instead of two) and the console writer refuses unparseable text · `af614d111`.
+- **E3** — 2026-12-10, `bun test test/config-health.test.mjs` · exit 0 · `7 pass · 0 fail`.
+- **E4** — 2026-12-10, `bun test test/shipped-adapter.test.mjs` · exit 0 · `33 pass · 0 fail` (the two `#915` cases included).
+- **E5** — 2026-12-10, `bun test test/dispatch-refusals.test.mjs` · exit 0 · `7 pass · 0 fail` — the scope/path refusal contract still holds.
+- **P3** — 2026-12-10, the crate's RED corpus landed and observed failing · `b1e819442`.
+- **E6** — 2026-12-10, `bun test packages/agentic-workflow/test/config-writer-guard.test.mjs test/doctor.checks.test.mjs` (before the implementation) · exit 1 · `2 fail · 27 pass` — the writer wrote unparseable bytes and the doctor read an unreadable file as `not-applicable`; the broken-file row already reported correctly and had no pin.
+- **P4** — 2026-12-10, the config writer refuses bytes that do not parse (`errors.mjs`, `assertConfigRender`, the materialize planning check) and `config-files` asks `exists` before it reads · `719415a23`.
+- **E7** — 2026-12-10, `bun test test/config-writer-guard.test.mjs test/doctor.checks.test.mjs` · exit 0 · `29 pass · 0 fail`.
+- **E8** — 2026-12-10, `bun test test/config-*.test.mjs test/doctor.*.test.mjs` (crate) · exit 0 · `115 pass · 0 fail` (9 files).
+- **E9** — 2026-12-10, `bun test test/runner.exports.test.mjs` · exit 0 · `8 pass · 0 fail` — the `ConfigError` move keeps the published API's names.
+- **P5** — 2026-12-10, the scaffold's config step writes through `runner config set`, and the reference states the health-check route.
+- **P6** — 2026-12-10, README, `docs/workflow/CONFIG.md`, the `config-files` inventory row and the changeset state the three guarantees.
+- **E10** — 2026-12-10, `bun scripts/lint-changeset.mjs` · exit 0 · `ok 915-config-validation-fail-fast.md`; `bun packages/agentic-workflow/bin/agentic-workflow.mjs skill-context` → `PASS context budgets: 35 skills`; `skill-context --documents` → `PASS context documents: 8 budgeted documents` (the pi README's `estimateMax` re-pinned 22,010 → 22,054 with its growth source); `bun scripts/skill-lint.mjs` → `verdict: PASS`.
+- **E11** — 2026-12-10, `bun packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate` · exit 0 · `1 written · 0 deleted · 2 unchanged`, roadmap unchanged; `docs-generate --check` answers `verdict: PASS`.
+- **E12** — 2026-12-10, differential sweep against `git archive main` in `/tmp/r915`: `config validate --scope both`, `config show`, `config init`, `config set` (two values) and `config default` are byte-identical (stdout, stderr without the `feedback:` timing lines, exit codes, and the resulting `.json5` files). `doctor --check config-files` differs only by this unit's declared claims: `is not valid JSON5` → `cannot be used` on a broken file, and `N/A · VERDICT: PASS` → `MISMATCH · ATTENTION` on a file that exists but cannot be read.
+- **E13** — 2026-12-10, `bun packages/agentic-workflow/bin/agentic-workflow.mjs unit-lineage --unit 915-config-validation-fail-fast --stage plan` · exit 0 · `LINEAGE OK — lane-era · obligations declared (11) · stage plan`.
+- **E14** — 2026-12-10, package suites green end to end: pi `bun run test` → `1301 pass · 0 fail` (106 files); crate `bun run test` and `bun run test:node` → exit 0; schema `bun run test:node` → exit 0; pi `bun run test:node` → exit 0.
+- **G1** — 2026-12-10, `bun scripts/local-gate.mjs --jobs auto --no-bail` · root-suite red on `scripts/index-document.test.mjs` (`duplicate Fixes rows (issue keys): 873`), the pre-existing `main` defect in §Known pre-existing issues; every other executed step PASS · `unit-lineage` blocked at that run for the missing `## Triaged steps` block, fixed at `E13`.
+- **G2** — 2026-12-10, the five root-suite dependents, run individually after the bail: `crate-suite-bun`, `crate-suite-node`, `schema-node-compat`, `pi-node-compat` and `pi-compat-guard` · exit 0 each (the guard: `pi leg latest: tsc --noEmit clean`).
 
 ## Next
 
-P1 — land the pi package's RED corpus.
+Hand off to the owner as the external verifier: the diff summary, the obligation
+ledger (10 verified, `O11` evidenced `n/a` on the pre-existing `main` red), the
+verification block and the one-line repair the `#873` duplicate needs before any
+branch's gate can be green.
 
 ## References
 
