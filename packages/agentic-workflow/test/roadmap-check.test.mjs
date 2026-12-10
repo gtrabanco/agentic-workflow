@@ -22,7 +22,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { checkUnitDoc, findRow, ROADMAP_CHECK_CODES, rowUpsert } from "../src/edit/Roadmap.mjs";
+import { checkIndexTable, checkUnitDoc, findRow, ROADMAP_CHECK_CODES, rowUpsert } from "../src/edit/Roadmap.mjs";
 import { ROADMAP_DOCUMENT, roadmapTableRows } from "../src/index-document.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -175,10 +175,17 @@ describe("checkUnitDoc — row identity", () => {
   });
 
   it("ROADMAP_CHECK_CODES is the closed vocabulary and nothing else is emitted", () => {
-    ok(ROADMAP_CHECK_CODES.includes("row-missing"));
-    ok(ROADMAP_CHECK_CODES.includes("slug-mismatch"));
-    ok(ROADMAP_CHECK_CODES.includes("pr-url-unsettled"));
-    strictEqual(ROADMAP_CHECK_CODES.length, 3);
+    // Re-pinned by issue #916: the set grew by the three malformed-row refusals,
+    // so the pin is the exact set (stronger than the three `includes` it replaces)
+    // and a code added anywhere else still fails here.
+    deepStrictEqual([...ROADMAP_CHECK_CODES], [
+      "row-missing",
+      "slug-mismatch",
+      "pr-url-unsettled",
+      "slug-placeholder",
+      "slug-duplicate",
+      "row-short",
+    ]);
   });
 });
 
@@ -515,5 +522,110 @@ describe("findRow — the ## Fixes fallback", () => {
     const receipt = JSON.parse(read.stdout);
     ok(receipt.row, "the row answers instead of null");
     strictEqual(receipt.row.slug, "config-json5-stem");
+  });
+});
+
+// ── the malformed-row refusals (issue #916) ─────────────────────────────────
+
+describe("checkIndexTable — a row that cannot be a real unit is refused (issue #916)", () => {
+  it("REPRODUCER S4: the junk row a docs commit injected is refused — verbatim shape", () => {
+    // Verbatim row from montra-hr's `## Features` table (issue #916): a template
+    // literal interpolated an unset variable into the number cell, the status
+    // cell reads `defined`, the summary is empty and the trailing pipe closes a
+    // 4-cell row in a 5-column table.
+    const indexText = roadmapTable([
+      "| 02 | 02-days-off-request | defined | — | the real unit row |",
+      "| undefined | 02-days-off-request | defined | |",
+    ]);
+    const result = checkIndexTable({ indexText, kind: "feature" });
+    strictEqual(result.ok, false);
+    const codes = result.violations.map((violation) => violation.code);
+    ok(codes.includes("row-short"), JSON.stringify(result.violations));
+    ok(codes.includes("slug-duplicate"), JSON.stringify(result.violations));
+    // The junk row is the second data row: header 5, separator 6, rows 7 and 8.
+    strictEqual(result.violations.find((violation) => violation.code === "row-short").line, 8);
+  });
+
+  it("S1: a slug cell reading `undefined`, `null` or empty is refused while a status cell is present", () => {
+    for (const slug of ["undefined", "null", ""]) {
+      const indexText = roadmapTable([`| 02 | ${slug} | defined | — | work |`]);
+      const result = checkIndexTable({ indexText, kind: "feature" });
+      strictEqual(result.ok, false, `slug '${slug}' must be refused`);
+      strictEqual(result.violations[0].code, "slug-placeholder", JSON.stringify(result.violations));
+      strictEqual(result.violations[0].line, 7);
+    }
+  });
+
+  it("S1: the refusal is bounded by the status cell — an empty slug with no status is not a violation", () => {
+    const indexText = roadmapTable(["| 02 |  |  | — | work |"]);
+    strictEqual(checkIndexTable({ indexText, kind: "feature" }).ok, true);
+  });
+
+  it("S1: the slug column is located by the header, so a table that puts it first is judged too", () => {
+    const indexText = [
+      "# Roadmap",
+      "",
+      "## Features",
+      "",
+      "| Slug | NN | Status | Depends on | Summary |",
+      REAL_SEPARATOR,
+      "| undefined | 02 | defined | — | work |",
+      "",
+    ].join("\n");
+    const result = checkIndexTable({ indexText, kind: "feature" });
+    strictEqual(result.ok, false);
+    strictEqual(result.violations[0].code, "slug-placeholder");
+  });
+
+  it("S3: a row with fewer cells than the header is refused, naming both counts", () => {
+    const indexText = roadmapTable(["| 03 | short-row | defined |"]);
+    const result = checkIndexTable({ indexText, kind: "feature" });
+    strictEqual(result.ok, false);
+    strictEqual(result.violations[0].code, "row-short");
+    ok(result.violations[0].detail.includes("3"), result.violations[0].detail);
+    ok(result.violations[0].detail.includes("5"), result.violations[0].detail);
+  });
+
+  it("S3: a row with MORE cells stays legal — the live table's summary cells carry unescaped pipes", () => {
+    // Nine live `## Features` rows carry a raw `|` inside the summary
+    // (`GATE-RAN|HEAD <sha>|cmds|exit 0`); they render, they are not filler, and
+    // the rule must never rewrite a document this repository already ships.
+    const indexText = roadmapTable(["| 04 | pipes | defined | — | GATE-RAN | HEAD | cmds | exit 0 |"]);
+    strictEqual(checkIndexTable({ indexText, kind: "feature" }).ok, true);
+  });
+
+  it("S2: a duplicate slug is refused when a colliding row carries no unit number", () => {
+    const indexText = roadmapTable([
+      "| 02 | days-off | defined | — | the real row |",
+      "| n/a | days-off | defined | — | a well-formed filler row |",
+    ]);
+    const result = checkIndexTable({ indexText, kind: "feature" });
+    strictEqual(result.ok, false);
+    strictEqual(result.violations[0].code, "slug-duplicate");
+    strictEqual(result.violations[0].line, 8);
+  });
+
+  it("S2: a shared stem across two distinct numbered units is legal (the 758/766 shape)", () => {
+    // The merged `.changeset/790-docs-generate-slug-collision.md` records the
+    // shared stem as the workflow's own design: a decision unit and the
+    // implementation it spawns share one. Refusing it would fail this
+    // repository's own index closed.
+    const indexText = roadmapTable([
+      "| 758 | `flow-loop-semantics` | done · [#767](https://x/pull/767) | — | the decision |",
+      "| 766 | `flow-loop-semantics` | done · [#793](https://x/pull/793) | — | its implementation |",
+    ]);
+    strictEqual(checkIndexTable({ indexText, kind: "feature" }).ok, true);
+  });
+
+  it("a clean table answers no violation, and the three pre-existing codes keep their own meaning", () => {
+    const indexText = roadmapTable(["| 02 | 02-days-off-request | defined | — | work |"]);
+    strictEqual(checkIndexTable({ indexText, kind: "feature" }).ok, true);
+    // A `## Fixes` table is judged for width and placeholder slugs too — its
+    // `Topic` column, not `Slug` — while the duplicate rule stays features-only.
+    const fixText = fixIndexTable([
+      "| [#02](https://x/issues/2) | days-off | `defined` | notes |",
+      "| [#03](https://x/issues/3) | days-off | `defined` | notes |",
+    ]);
+    strictEqual(checkIndexTable({ indexText: fixText, kind: "fix" }).ok, true);
   });
 });
