@@ -502,3 +502,4 @@ none — independent.
 | The release train still reads the preset's intent | `bun scripts/release.mjs plan` lists the new changeset and resolves (O4) |
 | The preset's catalog snapshot and the generated record agree on every routed window | `bun test test/catalog-parity.test.mjs` — the window-parity case (O11) |
 | The wired watch and the scheduled watch still agree | `bun scripts/pin-watch.mjs --check` prints no preset/provider drift line; the two pi-host peer-floor lines stay, out of scope (O1) |
+- **E28** — 2026-12-10, `git diff --stat origin/main...HEAD` at the final head `434364206` · exit 0 · **12 files** — E18's ten plus this unit's two session fragments (`.agentic-workflow/journal/…-narrative-local.md`), the only paths the second hop and the evidence batch added (O3).
