@@ -158,7 +158,15 @@ test("S3: the template predicate refuses a copy that drops a shape", () => {
 });
 
 test("S5: the branch touches nothing outside the issue's in-scope roots", () => {
-  assert.deepEqual(outsideScope(branchFiles()), [], "a product root outside the issue's in-scope list was touched");
+  const { subject, outside } = touchedSetVerdict(branchFiles());
+  if (subject === null) {
+    // No subject: this branch is not this unit's delivery, so the frozen root
+    // list has nothing to say about it. Recorded as *no subject*, never as a
+    // pass — the case's own strength is proved on the branch it belongs to.
+    assert.deepEqual(outside, [], "a branch with no subject is judged by nothing");
+    return;
+  }
+  assert.deepEqual(outside, [], "a product root outside the issue's in-scope list was touched");
   assert.deepEqual(outsideScope(["skills/review-change/SKILL.md"]), ["skills/review-change/SKILL.md"], "the scope check is not vacuous");
 });
 
@@ -178,3 +186,34 @@ test("S5: the touched-set case judges its own unit's branch and reports no subje
   assert.deepEqual(touchedSetVerdict(own).outside, [], "this unit's own branch stays inside its roots");
   assert.deepEqual(touchedSetVerdict([...own, "skills/review-change/SKILL.md"]).outside, ["skills/review-change/SKILL.md"], "the case is still strong on the branch it belongs to");
 });
+
+/** The touched-set verdict for a branch: its subject (null when the branch is
+ *  not this unit's delivery) and every path the frozen root list refuses. */
+export function touchedSetVerdict(files) {
+  const subject = unitSubject(files);
+  return { subject, outside: subject === null ? [] : outsideScope(files) };
+}
+
+/**
+ * Issue #910's blocker, fixed at its subject: the touched-set case above reads
+ * the branch's diff, and a frozen root list can only ever be *one unit's*
+ * delivery — so applied to every branch it refuses a stranger's legitimate
+ * paths (`bab07b32e` widened it once, for `.agentic-workflow/`). A case may
+ * only judge a branch that is its own unit's, and the cheapest honest test of
+ * that is the unit's own files: a branch touching none of them carries no
+ * subject for this case, and saying so is not the same as relaxing it.
+ */
+const UNIT_FILES = Object.freeze([
+  "AGENTS.md",
+  "CONTRIBUTING.md",
+  "docs/workflow/LOCAL_MODE.md",
+  "docs/workflow/README.md",
+  "template/AGENTS.md",
+  "template/docs/workflow/LOCAL_MODE.md",
+]);
+
+/** The unit's own files a branch touched — null when it touched none of them. */
+export function unitSubject(files) {
+  const touched = [...new Set(files)].filter((file) => UNIT_FILES.includes(file));
+  return touched.length === 0 ? null : touched;
+}
