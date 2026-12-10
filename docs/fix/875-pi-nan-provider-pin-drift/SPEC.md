@@ -283,6 +283,15 @@ allowed (E7 vs E16).
   gap is issue [#881](https://github.com/gtrabanco/agentic-workflow/issues/881);
   this dev-scope instance is recorded for the owner there and deliberately not
   repaired here (S3: the unit's own scope is the pin).
+- **The corpus carrier's `reviewMarks` count is one ahead of the scanner on
+  `main`'s own commits.** `scripts/corpus-delta-check.test.mjs`'s real-tree case
+  refuses `main`'s history with `the scanner measures findings 1205 · reviewMarks
+  228 but the carrier accounts for findings 1205 · reviewMarks 229`. **does-not-affect**
+  this unit's deliverable — the same case, with the same numbers, fails in the
+  repository's own `main` checkout at its own commits (E27), and this branch
+  declares no finding rows at all (its `## Findings` table is empty). It is
+  `main`'s state, in the `#884`/`#906` corpus-delta territory, recorded for the
+  owner and deliberately not repaired here.
 - **The host peer-floor drift.** `pin-watch` also reports
   `@earendil-works/pi-coding-agent 1.8.0 → 1.9.0` for both pi packages at the
   cut. **does-not-affect** this unit — a different manifest, a different
@@ -447,6 +456,7 @@ this unit owns.
 - **E24** — 2026-12-10, `bun install --frozen-lockfile` at the root · exit 0; `rg -c '@gtrabanco/pi-nan-provider@1\.9\.2' bun.lock` → 1; `rg -c '"@gtrabanco/pi-nan-provider": "1.9.2"' packages/pi-nan-agentic-workflow/package.json` → 1 (O2, AC5).
 - **E25** — 2026-12-10, the preset suite at the final pin: `bun run test` · exit 0 · **96 pass / 0 fail** — unchanged from E12, because the second hop moves no recorded cell (O7, O10).
 - **E26** — 2026-12-10, `bun scripts/pin-watch.mjs --check` at the new head · exit 1 · **no `drift: @gtrabanco/pi-nan-agentic-workflow · @gtrabanco/pi-nan-provider` line**; the remaining five lines belong to other units (`typebox` #874, `@types/node` #777, the two `pi-coding-agent` peer floors) (O1, AC1).
+- **E27** — 2026-12-10, the root suite at the final head `04e39a885`: `bun scripts/run-root-suite.mjs --jobs 4 <157 suites>` · exit 1 · **156 PASS / 1 FAIL** — `scripts/corpus-delta-check.test.mjs`'s `check: the real tree passes at HEAD and its carrier is the declared one`, refusing seven of `main`'s own commits (`2848116`, `920494e`, `dd31b28`, `50aafac`, `9227cda`, `0c9c301`, `773edd0`) with `findings 1205 · reviewMarks 228` vs the carrier's `reviewMarks 229`. The same case with the same numbers fails in the repository's own checkout (`main@a6696e755`, naming that head's own commits) — `main`'s red, not this branch's; G2's 157 PASS walked a shorter range. The other 156 suites are green.
 - **D3** — 2026-12-10, the moving target, recorded rather than re-cut: the registry published `1.9.2` after this branch's first full verification, so the unit took a second hop (E21) inside the same scope. One decision, not a second unit, for two reasons that both had to hold: the drift rule is about lag, never about a particular number, and the hop is **immaterial** to the record (E22) — the artifact keeps `1.8.3` because that is the release that first asserted the cells. AC1/AC5/AC7's literals, O2/O6's evidence cells, the roadmap summary and the changeset window were re-pointed to `1.9.2` in the same batch, and `ac-hash` was recomputed for the amended acceptance section.
 - **P7** — 2026-12-10, the second hop: pin and lock to `1.9.2`, the changeset window extended with 1.9.0–1.9.2, and the acceptance/obligation literals re-pointed.
 
