@@ -54,7 +54,7 @@ test("AC3: with the preset registered, routing resolves without any user config 
     assert.equal(candidates[0].profile, defaultEntry);
     assert.equal(candidates[0].builtIn, true);
     // tier routing on by default: the mechanical pass rides the zero-credit chain
-    assert.equal(candidates[0].route.model[0], `${PROVIDER}/qwen3.6`);
+    assert.equal(candidates[0].route.model[0], `${PROVIDER}/qwen4-35b-a3b`);
   } finally {
     clearProviderPresets();
   }
