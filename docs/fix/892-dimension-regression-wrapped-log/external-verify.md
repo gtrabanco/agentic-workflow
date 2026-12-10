@@ -91,3 +91,24 @@ scripts/dimension-regression.test.mjs` · **27 pass / 0 fail**,
 (9)**, `skill-context` · **PASS 35 skills**, `journal aggregate --check` ·
 **ok**. O1–O9 stay `verified` — no row reopened, no new finding in the batch.
 Next: the owner's verdict on this batch.
+
+**2026-12-10 — delta verdict (append-only addendum).** Corrections (B1, A3)
+and commits `0c578e920` (P6), `8c62b9d51` (P7) landed since the last receipt,
+plus the uncommitted P8 work (`packages/agentic-workflow/src/verify/Verify.mjs`,
+`packages/agentic-workflow/test/verify.test.mjs` in the working tree). Re-verified:
+those findings and the delta diff only. Read-only run: no commit, no push, no
+branch, no forge mutation, no file edits; all reproducers ran in-process against
+`verifyUnitDoc` and the suites (no mutation path exists in the delta); temp
+probe files removed after.
+
+```
+EXTERNAL VERIFY — base: c8dac7aa5 · head: 8c62b9d51 (delta diff: 8c62b9d51 + uncommitted P8 Verify.mjs/verify.test.mjs)
+Blockers: 0
+Advisories: 2 —
+  A4: docs/fix/892-dimension-regression-wrapped-log/SPEC.md:332–335 (Obligations O10–O13) — all four rows still read `status=planned`, but their validators re-run green here (`node --test test/verification-preflight.test.mjs` 8/0; `bun test scripts/unit-route.test.mjs` 65/0 with the new F6 threshold case; `bun test packages/agentic-workflow/test/verify.test.mjs` 24/0 with the wrapped/truncated/boundary cases) — the implementation outran the ledger; a status flip to `verified` with the E14/E15 receipts is the smallest action (implementer owns it). Advisory only: the validators themselves are green, so the obligations hold in substance.
+  A5: packages/agentic-workflow/src/verify/Verify.mjs — the new quoted-citation path (40-hex in backticks beside prose "head", no `HEAD` token) accepts `HEAD`-less receipts it previously refused; probed `head ⁠`<40-hex>`` → collected and resolved, not refused. Matches the code's own documented intent and the gate-ran@1 grammar's sha requirement, and the quoted sha is still verified against the repo (`receipt-unknown-head` when it does not exist) — recorded as an owner-visible semantics note, not a defect.
+Sibling sweep: clean — the P8 rationale itself expected `Verify.mjs` to keep a one-line read (Known pre-existing issue at SPEC.md:138/257), so those two sentences are now the stale ones; they sit beside PE-013/PE-014 (which describe the old shape in the past-finding tense) and the reader contract row names the whole-entry rule; no validator, manifest or template asserts a one-line receipt read (`rg logLines` → local only). 886's B1 resolution note re-confirmed: `rg -c 'repaired by #892'` → 2.
+Completeness: S1–S3 resolved — S1/S2 (P1–P5) verified in the prior receipt, no regression re-run contradicts them; S3/P6 validator `cd packages/agentic-workflow-schema && node --test test/verification-preflight.test.mjs` → exit 0 (8 pass, bound 250 ms, reason cell cites the measurement); S3/P7 validator `bun test scripts/unit-route.test.mjs` → exit 0 65/0 including `F6: the universal tier flags beside --help still answer help`; S3/P8 validator `bun test packages/agentic-workflow/test/verify.test.mjs` → exit 0 24/0 with all three new cases green. Open ids: none — but O10–O13 ledger rows must flip to `verified` (A4) before close.
+Spot check: bun packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate --check → match (PASS · 3 checked · 0 stale — E7/E12 verbatim)
+Verdict: VERIFIED
+```
