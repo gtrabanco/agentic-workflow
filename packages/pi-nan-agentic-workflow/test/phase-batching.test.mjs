@@ -64,10 +64,10 @@ test("capability record: the declared thresholds are the published ceiling and t
   assert.ok(NAN_PHASE_THRESHOLDS.smallContextWindow < NAN_PHASE_THRESHOLDS.largeContextWindow);
 });
 
-test("capability record: only the models that document the executor harness batch, and they reach four", () => {
-  // Re-cut by issue #695: the provider documents OpenAI `tools` for the four
-  // paid entries too, so the derived record states nine native harnesses where
-  // the retired hand transcription stated five (D5, O6).
+test("capability record: only the models that document the executor harness batch, and the 1M ones reach four", () => {
+  // Re-cut by issue #695 and fix #873: the provider documents OpenAI `tools`
+  // for every non-XML entry, so the derived record states ten native harnesses
+  // and only qwen4-35b-a3b's 262K window keeps it at two phases.
   const batching = Object.entries(NAN_MODEL_CAPABILITIES).filter(([, record]) => record.max_phases_per_context > 1);
   assert.deepEqual(
     batching.map(([slug]) => slug).sort(),
@@ -77,13 +77,29 @@ test("capability record: only the models that document the executor harness batc
       "glm5.3",
       "glm5.3-flash",
       "hy4",
+      "hy4-flash",
       "kimi-k3.1-pro",
       "mimo-v2.6-flash",
       "qwen3.8-max",
-    ],
+      "qwen4-35b-a3b",
+      "qwen4-max",
+    ].sort(),
   );
-  for (const [, record] of batching) assert.equal(record.max_phases_per_context, 4);
-  assert.equal(batching.length, 8, "the record's native harnesses are the batching ones and nothing else");
+  for (const [slug, record] of batching) {
+    assert.equal(
+      record.max_phases_per_context,
+      record.context_window >= NAN_PHASE_THRESHOLDS.largeContextWindow
+        ? NAN_PHASE_THRESHOLDS.phasesOnLargeWindow
+        : NAN_PHASE_THRESHOLDS.phasesOnSmallWindow,
+      `${slug}: the phase count is the declared threshold applied to its window`,
+    );
+  }
+  assert.deepEqual(
+    batching.filter(([, record]) => record.max_phases_per_context === NAN_PHASE_THRESHOLDS.phasesOnSmallWindow).map(([slug]) => slug),
+    ["qwen4-35b-a3b"],
+    "the December small-window native model is the only two-phase entry",
+  );
+  assert.equal(batching.length, 11, "the record's native harnesses are the batching ones and nothing else");
 });
 
 test("capability record: a model is looked up by its exact `provider/modelId` reference", () => {

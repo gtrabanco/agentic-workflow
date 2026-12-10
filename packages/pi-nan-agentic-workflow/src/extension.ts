@@ -20,6 +20,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { PROVIDER, PROFILES, DEFAULT_PROFILE, resolvePresetProfile } from "./preset.js";
 import { NAN_EMBED_PROFILE } from "./embed-profile.js";
 import { PHASE_BATCHING_COMMAND, phaseBatchingCommand } from "./phase-batching-command.js";
+import { COMMAND_ROUTES_COMMAND, createCommandRoutesHandler } from "./command-routes.js";
 
 function register(): void {
   registerProviderPreset({
@@ -142,6 +143,22 @@ function registerPhaseBatchingCommand(pi?: ExtensionAPI): void {
   });
 }
 
+/**
+ * Fix #873 S8: `/nan-command-routes` materializes the Relay's two tier routes
+ * (`commands.execute-phase` for the cheap tier, `commands.review-change` for
+ * the strong one) from the selected posture's ladder, after an explicit
+ * confirmation and only for the keys neither config scope declares. Nothing
+ * runs at load: the write is this handler's alone.
+ */
+function registerCommandRoutesCommand(pi?: ExtensionAPI): void {
+  if (!pi || typeof pi.registerCommand !== "function") return;
+  pi.registerCommand(COMMAND_ROUTES_COMMAND, {
+    description:
+      "Fill the Relay's tier routes (commands.execute-phase / commands.review-change) from the selected NaN posture, keeping values you already wrote and asking before any write.",
+    handler: createCommandRoutesHandler(),
+  });
+}
+
 register();
 applyEmbedDefault();
 
@@ -153,4 +170,5 @@ export default function extension(pi?: ExtensionAPI): void {
   register();
   applyEmbedDefault();
   registerPhaseBatchingCommand(pi);
+  registerCommandRoutesCommand(pi);
 }

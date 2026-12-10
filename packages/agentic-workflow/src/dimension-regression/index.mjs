@@ -37,19 +37,27 @@
  *                                    of compared against zero dimensions (issue
  *                                    #717).
  *
+ * The dimension table is compared between two **commits** — the base revision and
+ * the committed head (`HEAD`) — never between a commit and the filesystem (issue
+ * #893): the push publishes commits, so an uncommitted edit of the carrier (a
+ * restored row, a removed one) moves no measured set and no verdict. The
+ * carrier's presence is read at the committed head too, so the report never
+ * claims a carrier the head does not carry nor hides one it does.
+ *
  * A range that touches no review surface is `not-applicable` — never a pass, and
  * never a failure. The step is a push-range gate (`--push-base`), so a full local
  * run without a base is `not-applicable` too: the repository's own frozen set is
  * asserted by the sibling suite on every push.
  *
- * The evidence leg reports three states, never two (issue #886): `committed` (a
- * `## Log` line in a unit doc the range carries, which is the only one that
- * answers `clean`), `uncommitted` (the line exists in the working tree only —
- * the receipt exists but the push would not publish it, and the refusal names
- * the commit step), and `none` (nothing anywhere, and the refusal names the
- * recording step). The unit-doc set is read from the range *and* the working
- * tree, so a receipt written into a unit doc whose last commit predates the base
- * is found and named instead of collapsing into "no receipt".
+ * The filesystem reads left are the evidence leg's (issue #886): it reports
+ * three states, never two — `committed` (a `## Log` line in a unit doc the range
+ * carries, which is the only one that answers `clean`), `uncommitted` (the line
+ * exists in the working tree only — the receipt exists but the push would not
+ * publish it, and the refusal names the commit step), and `none` (nothing
+ * anywhere, and the refusal names the recording step). The unit-doc set is read
+ * from the range *and* the working tree, so a receipt written into a unit doc
+ * whose last commit predates the base is found and named instead of collapsing
+ * into "no receipt".
  *
  * Usage
  *   dimension-regression [--root <dir>] [--base <rev>]
@@ -268,14 +276,26 @@ const gitOut = (root, args) => {
   return result.status === 0 ? result.stdout : "";
 };
 
-/** Read a unit doc from the working tree, or `""` when it is gone. */
+/**
+ * A file at a commit: its text, or `null` when the commit does not carry it.
+ * One spawn answers both questions the gate asks of a path — its bytes and its
+ * existence — so a caller cannot read the text at a commit and the presence of a
+ * different tree (issue #893).
+ */
+function readAtCommit(root, rev, rel) {
+  const result = spawnSync("git", ["-C", root, "show", `${rev}:${rel}`], { encoding: "utf8" });
+  return result.status === 0 ? result.stdout : null;
+}
+
+/** Read a unit doc from the working tree, or `""` when it is gone — the evidence
+ *  leg's working side, the only read whose answer may depend on the tree. */
 function readTree(root, rel) {
   const absolute = path.join(root, rel);
   return fs.existsSync(absolute) ? fs.readFileSync(absolute, "utf8") : "";
 }
 
 /** Read a unit doc at HEAD, or `""` when the commit does not carry it. */
-const readCommit = (root, rel) => gitOut(root, ["show", `HEAD:${rel}`]);
+const readCommit = (root, rel) => readAtCommit(root, "HEAD", rel) ?? "";
 
 /**
  * The unit docs the working tree touches, committed or not: a `## Log` line is
@@ -318,8 +338,12 @@ export function inspectRange(root, rev) {
   if (commit === null) return { error: `${rev} does not resolve to a commit` };
 
   const changedPaths = gitOut(root, ["diff", "--name-only", `${commit}..HEAD`]).split("\n").map((line) => line.trim()).filter(Boolean);
-  const baseText = gitOut(root, ["show", `${commit}:${DIMENSIONS_REL}`]);
-  const headText = readTree(root, DIMENSIONS_REL);
+  // Both sides are the committed tree, and so is the carrier's presence: an
+  // uncommitted edit of the carrier — a restored row, a removed one, the file
+  // deleted — changes no measured set and no verdict (issue #893).
+  const baseText = readAtCommit(root, commit, DIMENSIONS_REL) ?? "";
+  const headCarrier = readAtCommit(root, "HEAD", DIMENSIONS_REL);
+  const headText = headCarrier ?? "";
   const unitDocs = [...new Set([...changedPaths.filter((rel) => UNIT_DOC.test(rel)), ...workingUnitDocs(root)])].map((rel) => ({
     path: rel,
     text: readTree(root, rel),
@@ -331,7 +355,7 @@ export function inspectRange(root, rev) {
     headDimensions: dimensionsOf(headText),
     changedPaths,
     unitDocs,
-    carrierPresent: fs.existsSync(path.join(root, DIMENSIONS_REL)),
+    carrierPresent: headCarrier !== null,
   });
   return {
     ...evaluated,

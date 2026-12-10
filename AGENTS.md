@@ -48,7 +48,11 @@ installed release (Pi package / installed plugin), not from the working copy; th
 committed layout carries no working-copy activation surface. Authoring sessions
 opt in by creating a local, gitignored mount (`ln -sfn ../skills .claude/skills`)
 or by exercising a single working-copy skill via per-session flags (e.g.
-`pi --no-skills --skill skills/<name>/SKILL.md`). **One home:** the rationale and
+`pi --no-skills --skill skills/<name>/SKILL.md`). Changes that do not need the
+lane are sanctioned by the minimal mode — `/aw-local-apply` and
+`/aw-local-review`, shipped as prompt templates with the pi package — whose
+contract is [`docs/workflow/LOCAL_MODE.md`](docs/workflow/LOCAL_MODE.md) and
+whose on-ramp is [`CONTRIBUTING.md`](CONTRIBUTING.md). **One home:** the rationale and
 the export path are [`README.md`](README.md#whats-inside).
 
 ## Documentation map
@@ -78,6 +82,7 @@ while doing one kind of work is one hop away and read on demand:
 |---|---|
 | [`docs/workflow/SKILL_AUTHORING.md`](docs/workflow/SKILL_AUTHORING.md) | authoring or editing a skill: frontmatter contract, body sections, the closing `→ Next:` block, hand-off vs compose across a model/effort boundary, and the guide shape a target project's scaffold must follow |
 | [`docs/workflow/WORKTREES.md`](docs/workflow/WORKTREES.md) | creating, naming, recovering or removing a worktree: the namespace law's procedure and its failure modes |
+| [`docs/workflow/LOCAL_MODE.md`](docs/workflow/LOCAL_MODE.md) | applying a change directly instead of through the lane — `/aw-local-apply` / `/aw-local-review`, their contracts, and which changes the lane is still for (the on-ramp is [`CONTRIBUTING.md`](CONTRIBUTING.md)) |
 | [`packages/pi-agentic-workflow/README.md`](packages/pi-agentic-workflow/README.md) | installing or configuring the package, or asking what the plugin's commands and config keys are |
 | [`docs/workflow/PACKAGES.md`](docs/workflow/PACKAGES.md) | touching `packages/`: the bun workspace, the single lockfile, pin rules, the version-parity gate, changesets, publish channels |
 | [`docs/workflow/GOLDEN_FIXTURE.md`](docs/workflow/GOLDEN_FIXTURE.md) | smoke-testing a wording change to an executor-path skill |

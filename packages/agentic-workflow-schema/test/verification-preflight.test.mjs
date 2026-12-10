@@ -93,19 +93,24 @@ await validateVerificationReceiptAgainstPlan(receiptOf(4), planOf(4));
 
 /**
  * Timed entry call — the fixture build stays outside the measurement, and the
- * reported time is the MINIMUM of three runs: a 200,000-object fixture build
- * hands its GC bill to whichever sample follows it, and the quantity F99 bounds
- * is the entry's own work, not the allocator's.
+ * reported time is the MINIMUM of five runs. One untimed settle pass runs
+ * first, against the same payload: a 200,000-object fixture build hands its
+ * GC bill to whichever sample follows it, and the measured 61–84 ms minima of
+ * the loaded 2026-12-09 pushes were that tax, not the entry's work — the same
+ * call settles at 3–4 ms idle and 4–8 ms under load once the allocator is
+ * quiet. The quantity F99 bounds is the entry's own work, so the settle pass
+ * keeps the measurement on that quantity instead of on the allocator's.
  */
 async function timed(label, run) {
   let result;
+  await run();
   let elapsed = Number.POSITIVE_INFINITY;
-  for (let attempt = 0; attempt < 3; attempt += 1) {
+  for (let attempt = 0; attempt < 5; attempt += 1) {
     const started = performance.now();
     result = await run();
     elapsed = Math.min(elapsed, performance.now() - started);
   }
-  process.stdout.write(`  ${label}: ${elapsed.toFixed(2)} ms (min of 3)\n`);
+  process.stdout.write(`  ${label}: ${elapsed.toFixed(2)} ms (min of 5)\n`);
   return { result, elapsed };
 }
 

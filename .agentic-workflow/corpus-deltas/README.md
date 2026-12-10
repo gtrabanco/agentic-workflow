@@ -89,13 +89,14 @@ one.
 
 ### How verification works
 
-For each delta the check measures the scanner at both of its commits
-(`git archive <sha> docs` into a temp tree → `buildCorpus`) and requires the
-measured difference to equal the declared counts — a declared `+3` where the
-scanner measures `+2` is refused naming the counter, the delta file and both
-numbers. It then requires `base + Σ deltas` to equal the measured tree at `HEAD`:
-a counted corpus change with no declared delta is refused the same way, which
-keeps the exact-equal property the frozen block held, now computed.
+For each delta the check measures the scanner at both of its commits — the two
+directories the reader walks are listed once and every file it opens is fetched
+in one `cat-file` batch, so no temp tree and no `git archive` are involved — and
+requires the measured difference to equal the declared counts — a declared `+3`
+where the scanner measures `+2` is refused naming the counter, the delta file and
+both numbers. It then requires `base + Σ deltas` to equal the measured tree at
+`HEAD`: a counted corpus change with no declared delta is refused the same way,
+which keeps the exact-equal property the frozen block held, now computed.
 
 Two endpoints are not enough, so the check also
 sweeps every commit of its verification range (issue #818). At each commit it
@@ -118,6 +119,24 @@ value the pre-push hook hands every range-bound step) and the carrier's own
 `base.sha`: a commit the frozen base already counts is the base's own history,
 never an event a later push owes.
 
+A refusal also names the **authoring path** (issue #884). Beside the commit and
+the two counters, a refused commit's line lists the carrier file(s) whose
+open-finding count moved between that commit and its parent, and how many rows
+each gained or lost:
+
+```text
+1bf5a74: the scanner measures findings 5 · reviewMarks 1 but the carrier
+accounts for findings 2 · reviewMarks 1 at this commit (…) — a corpus movement
+no delta declared; the authoring path: docs/features/801-fixture/SPEC.md +3
+(open finding rows at this commit vs its parent)
+```
+
+so the refusal points at the `## Findings` table that owes the declaration
+instead of leaving the unit to guess which edit caused it. The attribution is
+best-effort and additive: a movement it cannot attribute — an unresolvable
+parent, or a review-marks-only move — keeps the plain text, and the pass path
+(emitting no refusal) prints nothing new.
+
 The sweep costs one scanner run per **distinct `docs` tree**, never per commit:
 the tree id (`git rev-parse <sha>:docs`) is the whole input the scanner reads, so
 a commit that leaves the documentation alone — or a merge that lands on a tree
@@ -127,6 +146,40 @@ base therefore costs the same or less than the compaction threshold it feeds.
 A delta commits and pushes in the same breath as the event it declares: a delta
 whose `before` commit your branch left out is refused, because the scanner
 cannot reproduce an event whose history the push does not carry.
+
+## The measurement cache
+
+A push re-measures the same history every time, and the reader's answer is a
+function of the files it parsed, so the measurements are cached — one file per
+clone, not per worktree (issue #882: the failing host ran two to five other gates
+from sibling worktrees, and each of them paid the same sweep cold).
+
+- **Location.** The clone's own checkout, never the worktree's: the common
+directory git reports (`git rev-parse --path-format=absolute --git-common-dir`),
+with `.agentic-workflow/cache/corpus-measurements.json` beside it. That directory
+is ignored (`.agentic-workflow/.gitignore`), so a run is inert on the tree it
+judges and a linked worktree answers from what a sibling already measured.
+- **Namespace.** Every entry is keyed by the corpus reader's own source digest —
+its relative import closure under `packages/agentic-workflow/src`. A worktree on
+a branch that moves the reader's grammar therefore keeps its own numbers, never
+answering another branch's measurement; a namespace this reader did not produce
+is left on disk for its own runs and never read.
+- **Write.** The writer re-reads what is on disk, adds its own entries and renames
+the file into place, so concurrent sessions neither discard each other's entries
+nor read a torn file. A cache that cannot be read or written is a cold cache,
+never a gate failure: the measurement is the truth, the cache is the shortcut.
+- **Claim.** Sessions that start together would still measure the same trees
+beside each other, so a sweep takes a claim (`corpus-measurements.json.claim`, an
+atomic directory) before it measures: the first session measures and publishes,
+the rest wait for the entries instead of repeating the sweep. A claim older than
+five minutes belongs to a session that died and is taken over, and a wait longer
+than 45 seconds measures anyway — coordination is an optimization, never a
+refusal. The takeover itself is bounded: a claim entry the filesystem will not
+hand over — a stray file where the directory belongs — is measured around rather
+than waited on, so a claim can never stall a run.
+
+The cache is disposable — deleting it costs the next run one sweep and changes no
+verdict.
 
 ## Base compaction
 

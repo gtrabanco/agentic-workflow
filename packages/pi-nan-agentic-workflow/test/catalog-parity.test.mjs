@@ -1,7 +1,8 @@
 // catalog-parity.test.mjs — the recorded catalog snapshot cannot drift from
-// the code or the prose that restate it (issue #388 amendment 2).
+// the code or the prose that restate it (issue #388 amendment 2; re-captured
+// for the one-pool billing model and the December fleet by fix #873).
 //
-// `catalog/nan-catalog-2026-11.jsonc` is the captured NaN tariff/catalog
+// `catalog/nan-catalog-2026-12.jsonc` is the captured NaN tariff/catalog
 // record (provenance in its header). The runtime's source of truth stays
 // `src/preset.ts`; this suite pins the three against each other so a provider
 // change becomes a mechanical walk: update the snapshot, then fix what the
@@ -12,7 +13,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const packageRoot = new URL("../", import.meta.url);
+const CATALOG_PATH = "../catalog/nan-catalog-2026-12.jsonc";
 const readme = () => readFileSync(new URL("../README.md", import.meta.url), "utf8");
+const rawCatalog = () => readFileSync(new URL(CATALOG_PATH, import.meta.url), "utf8");
 
 /** Strings-aware JSONC cleaner — comments removed, `//` inside string values
  *  (URLs) untouched, bare object keys quoted (the recorded snapshot carries
@@ -52,22 +55,20 @@ function parseJsoncText(text) {
   return JSON.parse(out);
 }
 
-const catalog = parseJsoncText(readFileSync(new URL("../catalog/nan-catalog-2026-11.jsonc", import.meta.url), "utf8"));
-
+const catalog = parseJsoncText(rawCatalog());
 const CHAT_MODELS = catalog.models.filter((m) => m.type === "chat");
+const CREDIT_MODELS = CHAT_MODELS.filter((m) => m.billing === "credits");
+const UNLIMITED_MODELS = CHAT_MODELS.filter((m) => m.billing === "unlimited");
 
-/** The tier the snapshot itself implies for a chat model. Free quota absent
- *  and token-cost zero → the unlimited cluster pair; a monthly allowance →
- *  quota; billed from token one → paid. */
+/** The tier the snapshot itself states: no counter → free, credits → paid. */
 function impliedTier(model) {
-  if (typeof model.cost === "string") return "paid";
-  if (model.free_quota === undefined) return "free";
-  return "quota";
+  return model.billing === "unlimited" ? "free" : "paid";
 }
 
 test("catalog snapshot: every chat model maps onto the preset's billing tier data", async () => {
   const { NAN_MODELS } = await import("../dist/preset.js");
   const slugs = CHAT_MODELS.map((m) => m.slug);
+  assert.equal(slugs.length, 14, "the December fleet is 14 chat models");
   assert.equal(new Set(slugs).size, slugs.length, "the snapshot names each chat model once");
   for (const model of CHAT_MODELS) {
     assert.equal(
@@ -79,46 +80,40 @@ test("catalog snapshot: every chat model maps onto the preset's billing tier dat
   for (const slug of Object.keys(NAN_MODELS)) {
     assert.ok(slugs.includes(slug), `the tier map names ${slug}, which the snapshot does not carry`);
   }
+  assert.deepEqual(UNLIMITED_MODELS.map((m) => m.slug), ["qwen4-35b-a3b", "qwen3.6", "gemma4"], "the no-counter set");
+  assert.equal(CREDIT_MODELS.length, 11, "the portal prices exactly 11 chat models");
 });
 
-test("catalog snapshot: the README quotes each free allowance and premium gate, humanized", () => {
-  const doc = readme();
-  const short = (tokens) => {
-    if (tokens >= 1_000_000_000) return `${tokens / 1_000_000_000}B`;
-    if (tokens >= 1_000_000) return `${tokens / 1_000_000}M`;
-    return String(tokens);
-  };
+test("catalog snapshot: the one-pool model replaced every per-model allowance", () => {
   for (const model of CHAT_MODELS) {
-    if (impliedTier(model) !== "quota") continue;
-    assert.ok(
-      doc.includes(`${short(model.free_quota)} free/mo`),
-      `the README does not quote ${model.slug}'s ${short(model.free_quota)} monthly allowance`,
-    );
+    assert.equal(model.free_quota, undefined, `${model.slug}: a per-model allowance no longer exists`);
+    assert.equal(model.credits_when_exceeded, undefined, `${model.slug}: overflow rates are gone with the allowance`);
+    if (model.billing === "credits") {
+      assert.ok(model.rates, `${model.slug}: a credit model carries its per-token rates`);
+      assert.equal(typeof model.rates.input.credits_per_1m, "number", `${model.slug}: input rate`);
+      assert.equal(typeof model.rates.cached.credits_per_1m, "number", `${model.slug}: cached rate`);
+      assert.equal(typeof model.rates.output.credits_per_1m, "number", `${model.slug}: output rate`);
+    } else {
+      assert.equal(model.rates, undefined, `${model.slug}: an unlimited model bills no credits, so it states no rate`);
+    }
   }
-  const premium = CHAT_MODELS.find((m) => m.premium_required);
-  assert.ok(premium, "the snapshot records the premium-required model");
-  assert.ok(doc.includes("premium plan required"), "the README flags the premium gate");
-  const rolling = premium.rolling_4h_limit;
-  assert.ok(
-    doc.includes(`${short(rolling)}/4h`) || doc.includes(`${short(rolling)} per rolling 4`),
-    "the README quotes the rolling-4h window",
-  );
+  assert.match(rawCatalog(), /one (shared )?pool/iu, "the snapshot states the shared pool in its header");
 });
 
-test("catalog snapshot: the README's tariff columns match the recorded credits-per-1M rates", () => {
+test("catalog snapshot: the README quotes each credit model's tariff trio", () => {
   const doc = readme();
   const trim = (n) => String(n).replace(/\.0+$/, "").replace(/(\.\d*[1-9])0+$/, "$1");
-  for (const model of CHAT_MODELS) {
-    // free-tier-overflow models carry `credits_when_exceeded`, the paid four carry `rates`.
-    const source = model.credits_when_exceeded ?? model.rates;
-    if (!source) continue;
-    const trio = `${trim(source.input.credits_per_1m)} / ${trim(source.cached.credits_per_1m)} / ${trim(source.output.credits_per_1m)}`;
+  for (const model of CREDIT_MODELS) {
+    const trio = `${trim(model.rates.input.credits_per_1m)} / ${trim(model.rates.cached.credits_per_1m)} / ${trim(model.rates.output.credits_per_1m)}`;
     assert.ok(doc.includes(trio), `the README's tariff table does not quote ${model.slug}'s "${trio}" columns`);
   }
 });
 
-test("catalog snapshot: the README quotes the plan and pack economics", () => {
+test("catalog snapshot: the README states the one-pool arithmetic and the verified plan sizes", () => {
   const doc = readme();
+  assert.ok(!/free allowances reset/iu.test(doc), "the allowances-first prose is retired");
+  assert.ok(!doc.includes("6.5 billion"), "the stale 6.5-billion figure is retired");
+  assert.match(doc, /one pool/iu, "the README names the shared pool");
   const withCommas = (n) => n.toLocaleString("en-US");
   for (const plan of catalog.subscriptions) {
     assert.ok(
@@ -126,18 +121,37 @@ test("catalog snapshot: the README quotes the plan and pack economics", () => {
       `the README does not quote the €${plan.price_eur} → ${withCommas(plan.credits_per_month)} credits plan`,
     );
   }
+  const premium = catalog.subscriptions.find((plan) => plan.price_eur === 200);
+  assert.equal(premium.verification, "homepage-sourced, unverified against the portal", "the premium size carries its evidence class");
+  assert.match(doc, /homepage-sourced/iu, "and the README repeats that class instead of claiming the portal");
   for (const pack of catalog.credit_packs) {
-    assert.ok(
-      doc.includes(`€${pack.price_eur}`),
-      `the README does not quote the ${withCommas(pack.amount)}-credit pack at €${pack.price_eur}`,
-    );
+    assert.ok(doc.includes(`€${pack.price_eur}`), `the README does not quote the ${withCommas(pack.amount)}-credit pack at €${pack.price_eur}`);
   }
   assert.ok(doc.includes(String(catalog.rate_limits.requests_per_minute)), "the README quotes the rpm cap");
 });
 
-test("catalog snapshot: the file carries its provenance header", () => {
-  const raw = readFileSync(new URL("../catalog/nan-catalog-2026-11.jsonc", import.meta.url), "utf8");
-  for (const marker of ["PROVENANCE", "https://nan.builders/docs/models", "2026-11-10", "Helmcode S.L."]) {
+test("catalog snapshot: the premium gate survives the re-cut", () => {
+  const premium = CHAT_MODELS.find((m) => m.premium_required);
+  assert.ok(premium, "the snapshot records the premium-required model");
+  assert.equal(premium.slug, "glm5.3");
+  assert.ok(readme().includes("premium plan required"), "the README flags the premium gate");
+  const rolling = premium.rolling_4h_limit;
+  assert.ok(
+    readme().includes(`${Math.round(rolling / 1_000_000)}M/4h`),
+    "the README quotes the rolling-4h window",
+  );
+});
+
+test("catalog snapshot: the file carries its December provenance header", () => {
+  const raw = rawCatalog();
+  for (const marker of [
+    "PROVENANCE",
+    "https://nan.builders/docs/models",
+    "https://cloud.nan.builders",
+    "2026-12-07",
+    "2026-12-09",
+    "Helmcode S.L.",
+  ]) {
     assert.ok(raw.includes(marker), `the provenance header is missing "${marker}"`);
   }
 });
@@ -194,7 +208,7 @@ function impliedHarness(model) {
 /** The cache posture the snapshot's own rate pair implies — never `flat` by
  *  default: a model that publishes no pair has stated no economics at all. */
 function impliedCachePosture(model) {
-  const source = model.credits_when_exceeded ?? model.rates;
+  const source = model.rates;
   const input = source?.input?.credits_per_1m;
   const cached = source?.cached?.credits_per_1m;
   if (typeof input !== "number" || typeof cached !== "number") return "unmeasured";

@@ -62,6 +62,10 @@ test("the package's own files carry no runner invocation", () => {
     join(PKG_DIR, "README.md"),
     ...walk(join(PKG_DIR, "src")),
     ...walk(join(PKG_DIR, "scripts")),
+    // Issue #890 ships the minimal authoring mode as prompt templates; they are
+    // package files like any other, and a shipped prompt that teaches a
+    // launcher would be the same defect this scan exists for.
+    ...walk(join(PKG_DIR, "prompts")),
   ];
   assert.deepEqual(offenders(files), [], "pi documents what it does, never how to download the crate");
 });
