@@ -444,3 +444,7 @@ n/a — the owner's local workflow replaces the triage step list for this unit
   `verdict: PASS`, `1 written · 0 deleted · 2 unchanged`, roadmap
   `updated` — the fix row's summary cell and the units projection were
   re-rendered by the emitter, never hand-written.
+- **E11** — 2026-12-10, the state writers: `roadmap read docs/ROADMAP.md --nn
+  873 --json` → `ok: true`, row `nan-fleet-billing-recut`; `journal aggregate
+  --check` → `{"ok":true,"checked":94,"refusals":[]}`; `docs-generate --check` →
+  `3 checked · 0 missing · 0 stale · 0 orphaned`, `verdict: PASS`.
