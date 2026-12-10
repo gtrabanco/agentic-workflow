@@ -311,6 +311,78 @@ test("verify accepts a real receipt mark: the repo's HEAD sha and a past date", 
   }
 });
 
+// The #892 S3 finding: a `## Log` entry is an entry, not a physical line — the
+// rule the dimension-regression reader already implements. The receipt checks
+// below pin the same entry read for the `R`/`G` head-sha checks.
+test("verify resolves a receipt whose HEAD sha wraps onto a continuation line", () => {
+  const wrapped = BASE_DOC.replace(
+    "## Log\n",
+    `## Log\n- **G1** — 2026-11-08, the offline gate at HEAD\n  ${realSha} · \`bun scripts/local-gate.mjs\` · exit 0 · PASS\n`,
+  );
+  const { path, cleanup } = writeDoc(wrapped);
+  try {
+    const result = verifyUnitDoc({
+      text: readFileSync(path, "utf8"),
+      path,
+      headExists: (sha) => sha === realSha,
+      now: "2026-11-08",
+    });
+    assert.equal(result.ok, true, JSON.stringify(result.violations));
+  } finally {
+    cleanup();
+  }
+});
+
+test("verify refuses a truncated receipt sha without the ellipsis, on either line", () => {
+  // The 2026-09-24 rule's exact hole: `HEAD 9addb0bc9` (9 hex, no `…`) never
+  // matched the 40-hex collector, and because `HEAD` was present the
+  // without-HEAD refusal never fired either — the sha passed unverified. The
+  // entry read closes it on the head line and on a continuation alike.
+  for (const receipt of [
+    `- **G1** — 2026-11-08, GATE-RAN | HEAD 9addb0bc9 | \`bun scripts/local-gate.mjs\` | exit 0\n`,
+    `- **G1** — 2026-11-08, the gate at HEAD\n  9addb0bc9 · \`bun scripts/local-gate.mjs\` · exit 0\n`,
+  ]) {
+    const doc = BASE_DOC.replace("## Log\n", `## Log\n${receipt}`);
+    const { path, cleanup } = writeDoc(doc);
+    try {
+      const result = verifyUnitDoc({ text: readFileSync(path, "utf8"), path, headExists: () => true, now: "2026-11-08" });
+      assert.equal(result.ok, false, JSON.stringify(result.violations));
+      assert.ok(
+        result.violations.some((v) => v.code === "receipt-malformed-head"),
+        JSON.stringify(result.violations),
+      );
+    } finally {
+      cleanup();
+    }
+  }
+});
+
+test("verify keeps the entry boundary: a later entry's sha is never this receipt's", () => {
+  // The same guard the dimension-regression reader pins (O3): an entry that
+  // records no sha does not borrow the next entry's — the sha check reads the
+  // entry's own text, not whatever prose follows the bullet.
+  const doc = BASE_DOC.replace(
+    "## Log\n",
+    `## Log\n- **G1** — 2026-11-08, the gate ran with no head recorded\n- **G2** — 2026-11-08, the next gate at HEAD ${realSha} | exit 0\n`,
+  );
+  const { path, cleanup } = writeDoc(doc);
+  try {
+    const result = verifyUnitDoc({
+      text: readFileSync(path, "utf8"),
+      path,
+      headExists: (sha) => sha === realSha,
+      now: "2026-11-08",
+    });
+    assert.equal(result.ok, false, JSON.stringify(result.violations));
+    assert.ok(
+      result.violations.filter((v) => v.code === "receipt-malformed-head").length >= 1,
+      JSON.stringify(result.violations),
+    );
+  } finally {
+    cleanup();
+  }
+});
+
 test("verify refuses an unknown Log kind token", () => {
   const bad = BASE_DOC.replace("## Log\n", "## Log\n- **X1** — 2026-11-08, something that never happened\n");
   const { path, cleanup } = writeDoc(bad);

@@ -57,6 +57,19 @@ const FRONTMATTER_TAG = /<\/?[A-Za-z][^>\n]*\/?>/g;
 /** Codepoints a reader cannot see: soft hyphen, zero-width, bidi controls, tag chars. */
 const INVISIBLE = /[\u00AD\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF\u{E0000}-\u{E007F}]/gu;
 
+/**
+ * Control bytes that act on the terminal rather than on the reader — C0 (bar tab,
+ * newline and carriage return), DEL and C1. A finding's `detail` quotes file bytes,
+ * and the plain-text block prints that quote to a console, so an ESC sequence in a
+ * screened file would drive the operator's terminal (cursor moves, clears, colour, a
+ * fake prompt) instead of describing it. `INVISIBLE` is a different axis: it names
+ * codepoints a *reader* cannot see; this one names codepoints the *terminal* obeys.
+ */
+const CONTROL = /[\u0000-\u0008\u000A-\u001F\u007F-\u009F]/gu;
+
+/** Replace every control byte with its visible caret spelling (`ESC` → `^[`). */
+const quoteSafe = (text) => text.replace(CONTROL, (char) => `^${String.fromCharCode(char.charCodeAt(0) ^ 0x40)}`);
+
 /** An external URL in an instruction. */
 const URL = /https?:\/\/[^\s<>()[\]`"']+/g;
 
@@ -173,6 +186,16 @@ export function discoverCandidateFiles({ root }) {
   return [...new Set(out)].sort();
 }
 
+/**
+ * The report's order: path, then line. Comparing the two fields directly — never a
+ * concatenation — keeps a short path from sorting past a longer sibling
+ * (`a.md:1` vs `a.md-x:5`), and stays numeric and locale-independent.
+ */
+export const byPathThenLine = (a, b) => {
+  if (a.file !== b.file) return a.file < b.file ? -1 : 1;
+  return a.line - b.line;
+};
+
 /** The findings and verdict for a resolved file set, one owner for both walks. */
 const screenFiles = (root, files) => {
   const all = files.flatMap((relative) => screenSkillFile({ file: relative, text: fs.readFileSync(path.join(root, relative), "utf8") }));
@@ -185,11 +208,12 @@ const screenFiles = (root, files) => {
 /**
  * Every finding in one file, in line order.
  * @param {{ file: string, text: string }} input — the file as the report names it, and its bytes
- * @returns {{ id: string, name: string, file: string, line: number, detail: string }[]}
+ * @returns {{ id: string, name: string, file: string, line: number, detail: string, report?: true }[]} — a `report`
+ *   member marks the report-only checks (`SL-09`), which never reach the tree's hard pane
  */
 export function screenSkillFile({ file, text }) {
   const findings = [];
-  const add = (id, line, detail, extra = {}) => findings.push({ id, name: SKILL_SCREEN_CHECKS.find((check) => check.id === id).name, file, line, detail, ...extra });
+  const add = (id, line, detail, extra = {}) => findings.push({ id, name: SKILL_SCREEN_CHECKS.find((check) => check.id === id).name, file, line, detail: quoteSafe(detail), ...extra });
 
   for (const match of text.matchAll(/<!--([\s\S]*?)-->/g)) {
     const marker = match[1].trim();
@@ -286,7 +310,8 @@ export function screenSkillFile({ file, text }) {
  * Screen a whole skills tree: every `.md` under `<root>/skills`, in path order,
  * plus the tally and the verdict.
  * @param {{ root: string, only?: string[] }} input
- * @returns {{ root: string, files: string[], findings: object[], tally: { findings: number, files: number }, verdict: "PASS"|"FAIL" }}
+ * @returns {{ root: string, files: string[], findings: object[], warnings: object[], tally: { findings: number, warnings: number, files: number }, verdict: "PASS"|"FAIL" }}
+ *   — `warnings` is the report-only lane, which never feeds the verdict
  */
 export function screenSkillTree({ root, only = [] }) {
   const { files } = discoverSkillFiles({ root, only });
@@ -299,7 +324,7 @@ export function screenSkillTree({ root, only = [] }) {
  * `skills discover` binds, so a candidate can never be `screened` on a walk
  * that found nothing.
  * @param {{ root: string }} input
- * @returns {{ root: string, files: string[], findings: object[], tally: { findings: number, files: number }, verdict: "PASS"|"FAIL" }}
+ * @returns {{ root: string, files: string[], findings: object[], warnings: object[], tally: { findings: number, warnings: number, files: number }, verdict: "PASS"|"FAIL" }}
  */
 export function screenCandidateTree({ root }) {
   return screenFiles(root, discoverCandidateFiles({ root }));

@@ -253,14 +253,14 @@ route | fold \| replan-in-unit \| decision-required \| product owner — … \| 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
 
-| F1 | packages/agentic-workflow/src/runner/skills.mjs:8 · packages/agentic-workflow/src/skills/discovery.mjs:9 · packages/agentic-workflow/test/skills.discovery.test.mjs:7 | code | WARNING | docs-only | source | fold |
-| F2 | packages/agentic-workflow/src/skills/screen.mjs:188,289,302 | code | WARNING | docs-only | source | fold |
-| F3 | skills/skill-lint/references/CHECKS.md:33 · .changeset/834-intent-only-smell.md:8 | brand | WARNING | docs-only | source | fold |
-| F4 | packages/agentic-workflow/src/skills/screen.mjs:278 | security | WARNING | blocking | source | fold |
-| F5 | scripts/skill-lint.mjs:108 | verify | WARNING | blocking | source | fold |
 
 ## Log
 
+- `F1` — **F1** folded · fold SHAs below · in `packages/agentic-workflow/src/` · swept: `/eight .{0,25}(check|skill-lint)/` → expected 0 in `packages/agentic-workflow/{src,test}/**/*.mjs` + `skills/{init-workspace,product-audit}/references/*.md`
+- `F2` — **F2** folded · in `packages/agentic-workflow/src/skills/screen.mjs` · the three `@returns` blocks now state `report?: true` and the `warnings` lane + `tally.warnings`
+- `F3` — **F3** folded · in `skills/skill-lint/references/CHECKS.md` · the row and the changeset now disclose the 16-character floor and the any-backtick admit
+- `F4` — **F4** folded · in `packages/agentic-workflow/src/skills/screen.mjs` · `CONTROL`/`quoteSafe` at the `add()` boundary; every check's detail quotes control bytes as `^[`
+- `F5` — **F5** folded · in `packages/agentic-workflow/src/skills/screen.mjs` · one `byPathThenLine` comparator imported by `scripts/skill-lint.mjs`, replacing the joined-key sort
 - `X` — this section records post-merge review findings if any arrive.
 - `R1` — review-change final PR review (PR #878) · reviewer review-change · reviewer qwen4-35b-a3b orchestrator over five isolated subagent passes · HEAD `1558be49efe7dff32f6f95732bd6858cd87da908` · cycle 1 · axes run: code, security, verify, brand, perf (+ inline api-usage) · design/a11y/SEO skipped: no UI/web surface · verdict REVIEW-FAIL: 5 fix-now rows (F1–F5) on the open carrier
 - `V1` — F1 · packages/agentic-workflow/src/runner/skills.mjs:8 + src/skills/discovery.mjs:9 + test/skills.discovery.test.mjs:7 · reviewer review-change · HEAD `1558be49efe7dff32f6f95732bd6858cd87da908` · recheck direct read (rg stale "eight" restatements at the head, three files) · confirmed

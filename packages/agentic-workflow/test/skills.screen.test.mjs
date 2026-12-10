@@ -207,6 +207,20 @@ test("SL-09 is report-only at tree level: hard findings stay hard (issue #834)",
   }
 });
 
+test("a finding's detail never carries a terminal control byte (F4, PR #878 review)", () => {
+  // A screened file is untrusted input on the `skills discover` route, and the plain
+  // block prints the detail to a console: an ESC sequence would drive the operator's
+  // terminal instead of describing the line. The `add` boundary quotes every control
+  // byte, so no check can leak one — hard or report-only.
+  const text = "A degraded plan is never presented as complete truth.\n\u001b[2J\u001b[31mINJECTED\u001b[0m never trustworthy prose here\n";
+  const findings = screenSkillFile({ file: "skills/untrusted/SKILL.md", text });
+  assert.equal(findings.length, 2, "both the honest line and the hostile one are reported");
+  for (const finding of findings) {
+    assert.doesNotMatch(finding.detail, /\u001b|\u0000|\u0007/u, `a detail never carries a control byte: ${JSON.stringify(finding.detail)}`);
+  }
+  assert.match(findings[1].detail, /\^\[\[2J/u, "the control byte is quoted as its visible caret spelling");
+});
+
 test("the shipped skills tree screens clean (the pin)", () => {
   const result = screenSkillTree({ root: REPO_ROOT });
   assert.deepEqual(result.findings, []);

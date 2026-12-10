@@ -234,6 +234,122 @@ test("the report names the evidence state", () => {
   );
 });
 
+// ── issue #892: a `## Log` entry is an entry, not a physical line ───────────
+//
+// The log reader joined every line that matched `- **<id>**` on its own, so an
+// entry whose receipt wrapped carried the id on one line and the mention on the
+// next and neither predicate could see it. The grammar already declares
+// multi-line entries (the unit-doc template's own `L1` quote), and this corpus
+// carries them: the fixture shapes below are the two an operator writes.
+
+/** The issue's reproducer (S1, reproduction steps 1–2): the receipt split after
+ *  its date, the command on the continuation line. */
+const WRAPPED_RECEIPT = ["- **E1** — 2026-12-08,", "  `runner dimension-regression --base x` · exit 0 · clean"].join("\n");
+/** The same item written as a loose list: a blank line, then the indented
+ *  continuation — markdown keeps it in the item, so the reader must too. */
+const LOOSE_RECEIPT = "- **E1** — 2026-12-08,\n\n  `runner dimension-regression --base x` · exit 0 · clean";
+/** The shape this repository's own corpus carries
+ *  (`docs/fix/596-test-relevance-sweep/SPEC.md` E16): the command itself wraps
+ *  mid-token, and the `scripts/` spelling rides the second line. */
+const CORPUS_RECEIPT = [
+  "- **E16** — 2026-11-19, `bun scripts/prose-gate-inventory.mjs` · PASS with the",
+  "  new row resolved; `bun scripts/dimension-regression.mjs --base 176ab984b` ·",
+  "  `verdict | clean`; `bun scripts/test-obligation-tags.mjs` · PASS",
+].join("\n");
+
+const wrapsAs = (...entries) => evaluateEvolution({
+  baseDimensions: ["A"],
+  headDimensions: ["A", "B"],
+  changedPaths: [DIMENSIONS_REL],
+  unitDocs: [{ path: "docs/fix/z-evidence/SPEC.md", text: unitDoc(...entries) }],
+});
+
+test("a wrapped receipt is read once committed", () => {
+  for (const [shape, entry] of [
+    ["the reported two-line shape", WRAPPED_RECEIPT],
+    ["the loose-list shape", LOOSE_RECEIPT],
+  ]) {
+    const result = wrapsAs(entry);
+    assert.equal(result.verdict, "clean", `${shape} is a recorded run`);
+    assert.equal(result.evidence, "docs/fix/z-evidence/SPEC.md", shape);
+    assert.equal(result.evidenceState, "committed", shape);
+    assert.deepEqual(result.findings, [], shape);
+  }
+});
+
+test("a wrapped command split mid-token is read too", () => {
+  const result = wrapsAs(CORPUS_RECEIPT);
+  assert.equal(result.verdict, "clean");
+  assert.equal(result.evidence, "docs/fix/z-evidence/SPEC.md");
+});
+
+test("a wrapped entry never borrows the next entry's mention", () => {
+  // The entry boundary is the next entry, not the next line: an `E` line that
+  // records nothing keeps its meaning even when the following `P` line names
+  // the gate — otherwise one entry could answer for another.
+  const result = wrapsAs(
+    ["- **E1** — 2026-12-08, `bun scripts/run-root-suite.mjs` · exit 0", "  1300 tests, 0 failures"].join("\n"),
+    "- **P1** — 2026-12-08, the gate run · `runner dimension-regression --base x`",
+  );
+  assert.equal(result.verdict, "refused");
+  assert.equal(result.evidenceState, "none");
+  assert.deepEqual(result.findings.map((row) => row.code), ["missing-reverification-evidence"]);
+});
+
+test("a receipt quoted inside a fenced block is not a receipt", () => {
+  // An `L` entry quotes the request verbatim, and a request that reports this
+  // very defect carries an entry-shaped sample of it. A sample is not a run: the
+  // fence is where a quote lives, so nothing inside one opens an entry — the
+  // rule the repository's other log reader already applies (`parseLog` skips
+  // fenced content).
+  const quoted = [
+    "- **L1** — 2026-12-08, the issue, verbatim:",
+    "  ````md",
+    "  ```md",
+    "  - **E1** — 2026-12-08,",
+    "    `runner dimension-regression --base x` · exit 0 · clean",
+    "  ```",
+    "  ````",
+  ].join("\n");
+  const result = wrapsAs(quoted);
+  assert.equal(result.verdict, "refused", "a quoted sample never earns a clean verdict");
+  assert.equal(result.evidenceState, "none");
+});
+
+test("a fenced sample never opens an entry and never borrows its fence's neighbor", () => {
+  // The narrow shape the corpus carries: a real receipt above, a quoted sample
+  // below. The quote must neither become a second entry nor extend the first.
+  const doc = [
+    "- **E1** — 2026-12-08, `bun scripts/run-root-suite.mjs` · exit 0",
+    "- **L2** — the operator, verbatim:",
+    "  ```",
+    "  runner dimension-regression --base x · exit 0",
+    "  ```",
+  ].join("\n");
+  const result = wrapsAs(doc);
+  assert.equal(result.verdict, "refused");
+  assert.equal(result.evidenceState, "none");
+});
+
+test("a wrapped decision still names the retirement", () => {
+  // Both predicates read the same entry, so the decision leg sees the wrapped
+  // shape for free — a reader that fixed only the evidence leg would leave the
+  // two legs disagreeing about what one entry says.
+  const result = evaluateEvolution({
+    baseDimensions: ["A", "B"],
+    headDimensions: ["A"],
+    changedPaths: [DIMENSIONS_REL],
+    unitDocs: [
+      {
+        path: "docs/fix/z-evidence/SPEC.md",
+        text: unitDoc(EVIDENCE, ["- **D1** — 2026-12-08, the owner retires", "  B, merged into A — see Decision D1."].join("\n")),
+      },
+    ],
+  });
+  assert.equal(result.verdict, "clean", "the published decision is read from its whole entry");
+  assert.deepEqual(result.findings, []);
+});
+
 // ── the CLI on a real push range ────────────────────────────────────────────
 
 const scratch = () => fs.mkdtempSync(path.join(os.tmpdir(), "dimension-regression-"));
@@ -284,6 +400,25 @@ test("the CLI is clean once the unit records the re-verification run", () => {
     // would redden every push
     const result = runCli(dir, ["--base", base, "--remote", "origin"]);
     assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /^verdict \| clean$/m);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// Issue #892, the field reproducer end to end: steps 1–3 of the issue — commit a
+// unit doc whose `## Log` carries the receipt split across two physical lines,
+// then run the gate over the range. Before this unit the wrapped receipt was
+// invisible and the range refused with `evidence | none`.
+test("the CLI finds a committed receipt that wraps", () => {
+  const { dir, base, write } = makeRange();
+  try {
+    write("docs/fix/z-evidence/SPEC.md", unitDoc("- **P1** — cut", WRAPPED_RECEIPT));
+    git(dir, ["add", "-A"]);
+    git(dir, ["commit", "-q", "-m", "record the wrapped run"]);
+    const result = runCli(dir, ["--base", base]);
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /^evidence \| docs\/fix\/z-evidence\/SPEC\.md$/m);
     assert.match(result.stdout, /^verdict \| clean$/m);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });

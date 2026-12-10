@@ -11,11 +11,11 @@
 // without rewriting the committed file.
 //
 // Obligation tag:
-//   test-obligation@1 surface=packages/pi-agentic-workflow/src/config/embed-profile #719
-//   kinds=behavioral,contract,negative,integration
+//   test-obligation@1 surface=packages/pi-agentic-workflow/src/config/embed-profile #719 #885
+//   kinds=behavioral,contract,negative,integration,fixture-support
 //   obligations=default-on-injection,withhold-on-explicit-block,withhold-without-key,
 //               byte-identity,idempotent-wiring,tuning-parity,unreadable-config-refusal,
-//               self-injection-withdrawal
+//               self-injection-withdrawal,ambient-isolation,foreign-variable-guard
 //
 // Justification lines name the independent obligation each case covers, never
 // the implementation under test.
@@ -28,6 +28,7 @@ import { join } from "node:path";
 
 import { EMBED_DIRECT_ENV, applyEmbedDefaultOn, planEmbedDefaultOn, resetSelfExported } from "../dist/config/embed-profile.js";
 import { MAX_REQUEST_CHARS_ENV } from "@gtrabanco/agentic-workflow/doc/config";
+import { EMBED_ENV_NAMES, sandboxEmbedEnv } from "./embed-sandbox.mjs";
 
 /** The NaN profile's shape, as the companion package donates it (issue #541 S3). */
 const NAN_PROFILE = {
@@ -74,10 +75,17 @@ const entry = { provider: "nan", profile: NAN_PROFILE };
 // ---------------------------------------------------------------------------
 // Default-on: the absent-block + present-key case (S1, AC1)
 // ---------------------------------------------------------------------------
+//
+// Every case in this file that means "a process nobody chose anything in"
+// passes the resolver's own `processEnv` seam explicitly. That seam is the
+// surface the `operator-environment` withhold reads, so taking it is what makes
+// a verdict a function of the fixture rather than of the operator's shell — the
+// #885 S1 failure, where an exported `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_MODEL`
+// turned `default-on` into `operator-environment`.
 
 test("default-on: an absent provider block with the key present exports the profile verbatim", () => {
   const root = projectWith(null);
-  const plan = planEmbedDefaultOn({ root, entry, env: { NAN_API_KEY: "sk-nan" }, readFile: readFileOrNull });
+  const plan = planEmbedDefaultOn({ root, entry, env: { NAN_API_KEY: "sk-nan" }, processEnv: {}, readFile: readFileOrNull });
 
   assert.equal(plan.inject, true, "the default applies");
   assert.equal(plan.reason, "default-on", "the reason names the branch that decided");
@@ -91,7 +99,7 @@ test("default-on: an absent provider block with the key present exports the prof
 
 test("default-on: an index.json carrying no `provider` key at all is the same absent block", () => {
   const root = projectWith({ version: 1, index: { excludes: ["vendor/"] } });
-  const plan = planEmbedDefaultOn({ root, entry, env: { NAN_API_KEY: "sk-nan" }, readFile: readFileOrNull });
+  const plan = planEmbedDefaultOn({ root, entry, env: { NAN_API_KEY: "sk-nan" }, processEnv: {}, readFile: readFileOrNull });
 
   assert.equal(plan.inject, true, "a config file without a provider block leaves the provider unset");
   assert.equal(plan.env[EMBED_DIRECT_ENV.model], NAN_PROFILE.model);
@@ -151,7 +159,7 @@ test("byte-identity: the default-on path writes no file either", () => {
 
 test("withhold: without the key variable nothing is injected and the store stays keyword-only", () => {
   const root = projectWith(null);
-  const plan = planEmbedDefaultOn({ root, entry, env: {}, readFile: readFileOrNull });
+  const plan = planEmbedDefaultOn({ root, entry, env: {}, processEnv: {}, readFile: readFileOrNull });
 
   assert.equal(plan.inject, false);
   assert.equal(plan.reason, "no-provider-key");
@@ -160,7 +168,7 @@ test("withhold: without the key variable nothing is injected and the store stays
 
 test("withhold: an empty key variable is an absent key, never a credential", () => {
   const root = projectWith(null);
-  const plan = planEmbedDefaultOn({ root, entry, env: { NAN_API_KEY: "   " }, readFile: readFileOrNull });
+  const plan = planEmbedDefaultOn({ root, entry, env: { NAN_API_KEY: "   " }, processEnv: {}, readFile: readFileOrNull });
 
   assert.equal(plan.inject, false);
   assert.equal(plan.reason, "no-provider-key");
@@ -172,7 +180,7 @@ test("withhold: an empty key variable is an absent key, never a credential", () 
 
 test("tuning: the default-on path exports the preset's measured pair as the request budget", () => {
   const root = projectWith(null);
-  const plan = planEmbedDefaultOn({ root, entry, env: { NAN_API_KEY: "sk-nan" }, readFile: readFileOrNull });
+  const plan = planEmbedDefaultOn({ root, entry, env: { NAN_API_KEY: "sk-nan" }, processEnv: {}, readFile: readFileOrNull });
 
   // 6000-char chunks × 6 texts per request is the pair the preset measured; the
   // crate adopts the request budget as the chunk limit when no explicit
@@ -379,6 +387,64 @@ test("self-injection: a hand-picked trio keeps its credential even with no prese
   assert.equal(result.abstained, false, "an operator's trio is never withdrawn");
   assert.equal(result.plan.reason, "operator-environment", "it is read as the choice it is");
   assert.deepEqual(processEnv, handPicked);
+});
+
+// ---------------------------------------------------------------------------
+// The decision window the fixture owns, not the host (issue #885 S4, S5)
+// ---------------------------------------------------------------------------
+//
+// Every case above that means "a clean process" says so through the resolver's
+// own `processEnv` seam. These two cases judge the other half: the window a
+// suite needs when it must touch the real process surface — the ambient export
+// is cleared for the decision and restored afterwards (S4), and planting a
+// foreign value inside that window still withholds the default (S5), so the
+// isolation cannot have widened the guard it isolates.
+
+test("isolation: the fixture clears the complete set and restores it verbatim", () => {
+  // A stand-in host record, so the assertion does not depend on what this box's
+  // shell happens to export.
+  const host = {
+    [EMBED_DIRECT_ENV.baseUrl]: "https://host.example/v1",
+    [EMBED_DIRECT_ENV.model]: "host-model",
+    [EMBED_DIRECT_ENV.apiKey]: "sk-host",
+    [MAX_REQUEST_CHARS_ENV]: "1",
+    NAN_API_KEY: "sk-host-key",
+    UNRELATED: "kept",
+  };
+  const before = { ...host };
+
+  const restore = sandboxEmbedEnv({ env: host, extraNames: ["NAN_API_KEY"] });
+
+  assert.deepEqual(
+    host,
+    { UNRELATED: "kept" },
+    "the three direct names, the request budget and the provider key are all outside the window, and nothing else moved",
+  );
+  for (const name of EMBED_ENV_NAMES) assert.equal(host[name], undefined, `${name} is declared by the fixture`);
+
+  restore();
+  assert.deepEqual(host, before, "the host's exports come back verbatim — the fixture borrows the process, it does not own it");
+});
+
+test("isolation: a foreign variable the fixture did not plant still withholds the default", () => {
+  const root = projectWith(null);
+  const restore = sandboxEmbedEnv();
+  try {
+    // The window is clean before this case plants anything: whatever the host
+    // exported is gone, which is what makes the guard below judge the plant.
+    for (const name of EMBED_ENV_NAMES) assert.equal(process.env[name], undefined, `${name} did not survive the fixture's window`);
+
+    // An operator's own export — made inside the window, so the fixture cannot
+    // have planted it — is still a choice this resolver must not displace.
+    process.env[EMBED_DIRECT_ENV.model] = "hand-picked-model";
+    const result = applyEmbedDefaultOn({ root, entry, env: { NAN_API_KEY: "sk-nan" } });
+
+    assert.equal(result.applied, false, "the default does not displace a hand-written export");
+    assert.equal(result.plan.reason, "operator-environment", "and the reason still names the choice it read");
+    assert.equal(process.env[EMBED_DIRECT_ENV.model], "hand-picked-model", "while the operator's value is left exactly as found");
+  } finally {
+    restore();
+  }
 });
 
 // ---------------------------------------------------------------------------

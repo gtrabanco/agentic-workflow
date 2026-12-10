@@ -238,8 +238,39 @@ test("F6: --help and -h print the usage contract on stdout and exit 0", () => {
     assert.match(result.stdout, /^usage: agentic-workflow unit-route/m, flag);
     assert.match(result.stdout, /Exit codes/i, `${flag}: the exit-code contract is named`);
     assert.match(result.stdout, /replan/, `${flag}: the closed route table is named`);
-    assert.equal(result.stderr, "", `${flag}: help is not an error`);
+    // The stderr pin holds the FEEDBACK contract, not wall-clock: the
+    // `feedback: start/done` lines legitimately fill stderr once a run passes
+    // FEEDBACK_START_AFTER_MS (250 ms — measured 294 ms under gate load), so
+    // the pin tolerates those lines and still refuses everything else. The
+    // line's own content, the exit code and stdout stay pinned exactly.
+    const stderrLines = result.stderr.split("\n").filter((line) => line !== "");
+    assert.deepEqual(
+      stderrLines.filter((line) => !/^feedback: (start|done) agentic-workflow unit-route/.test(line)),
+      [],
+      `${flag}: stderr carries only the feedback lines, nothing else: ${JSON.stringify(stderrLines)}`,
+    );
     assert.equal(routeLine(result.stdout), null, `${flag}: help prints no route`);
+  }
+});
+
+test("F6: the universal tier flags beside --help still answer help (the #892 S3 threshold finding)", () => {
+  // `--quiet`/`--debug`/`--profile` are the bin's universal feedback flags
+  // (issue #424's one-strip rule): the bin strips the diagnostic tiers before
+  // dispatch but hands `--quiet` through untouched, and this module used to
+  // count it into its argument shape — `unit-route --quiet --help` fell into
+  // `expected exactly one argument, got 2` (exit 1) instead of answering the
+  // contract. The flags shape stderr verbosity; they are not arguments to the
+  // question help answers, on either side of the dispatch seam.
+  for (const args of [["--quiet", "--help"], ["--help", "--quiet"], ["--quiet", "-h"], ["--debug", "--help"], ["--quiet", "12-decision-unit"]]) {
+    const result = run(args);
+    const expectsHelp = args.includes("--help") || args.includes("-h");
+    assert.equal(result.status, 0, `${JSON.stringify(args)}: ${result.stderr}`);
+    if (expectsHelp) {
+      assert.match(result.stdout, /^usage: agentic-workflow unit-route/m, JSON.stringify(args));
+    } else {
+      assert.match(result.stdout, /^UNIT ROUTE — /m, JSON.stringify(args));
+      assert.equal(routeLine(result.stdout) !== null, true, JSON.stringify(args));
+    }
   }
 });
 

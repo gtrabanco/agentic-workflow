@@ -1184,24 +1184,33 @@ export function runTriage(token, { json = false } = {}) {
 
 function main(argv) {
   const args = argv.slice(2).filter((arg) => arg !== "");
-  if (args.length === 1 && (args[0] === "--help" || args[0] === "-h")) {
+  // The universal tier flags are the bin's, not this router's: the bin strips
+  // `--debug`/`--profile` before dispatch but hands the rest through untouched
+  // (they are this module's args here), so `--quiet`/`--debug` beside `--help`
+  // still answer help instead of falling into the argument-count refusals —
+  // help is a question about the contract, and the flags that shape stderr
+  // verbosity do not change the answer (issue #424's one-strip rule, honored
+  // on both sides of the dispatch seam).
+  const meaningful = args.filter((arg) => arg !== "--quiet" && arg !== "--debug" && arg !== "--profile");
+  if (meaningful.length === 1 && (meaningful[0] === "--help" || meaningful[0] === "-h")) {
     process.stdout.write(USAGE);
     return;
   }
-  if (args[0] === "--triage") {
-    if (args.length < 2 || args.length > 3 || (args.length === 3 && args[2] !== "--json")) {
+  if (meaningful[0] === "--triage") {
+    const triageArgs = meaningful.slice(1);
+    if (triageArgs.length < 1 || triageArgs.length > 2 || (triageArgs.length === 2 && triageArgs[1] !== "--json")) {
       fail(1, "usage: agentic-workflow unit-route --triage <unit> [--json]");
     }
-    const result = runTriage(args[1], { json: args[2] === "--json" });
-    if (args[2] === "--json") {
+    const result = runTriage(triageArgs[0], { json: triageArgs[1] === "--json" });
+    if (triageArgs[1] === "--json") {
       process.stdout.write(JSON.stringify(result) + "\n");
     }
     return;
   }
-  if (args.length === 0) fail(1, "usage: agentic-workflow unit-route <unit|issue>");
-  if (args.length > 1) fail(1, `usage: agentic-workflow unit-route <unit|issue> — expected exactly one argument, got ${args.length}`);
+  if (meaningful.length === 0) fail(1, "usage: agentic-workflow unit-route <unit|issue>");
+  if (meaningful.length > 1) fail(1, `usage: agentic-workflow unit-route <unit|issue> — expected exactly one argument, got ${meaningful.length}`);
 
-  print(computeRoute(args[0]));
+  print(computeRoute(meaningful[0]));
 }
 
 /**
