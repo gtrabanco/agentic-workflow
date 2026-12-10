@@ -47,6 +47,15 @@
 //                `capabilities` cell the same docs publish (function calling).
 //                No rate, allowance or limit was touched, and qwen3.8-max's
 //                window stays the provider's own 1,000,000.
+//   Transcription (2026-12-10, issue #875): the provider's 1.8.3 release
+//                re-measured the gateway and now exports the endpoint's own
+//                1,000,000 for the two non-`max` entries whose cards say "1M" —
+//                qwen3.8-flash and hy4 — so their `context` moves from
+//                1,048,576 to 1,000,000 and the 2026-11-23 count above
+//                ("eight routed models at 1,048,576, the two `max` entries at
+//                1,000,000") becomes six at 1,048,576 and three at 1,000,000
+//                (qwen3.8-max, qwen3.8-flash, hy4). No rate, allowance or
+//                limit was touched.
 //
 // This file is NOT machine-consumed by the runtime: the source of truth for
 // route data stays `src/preset.ts` (NAN_MODELS + PROFILE_LADDERS) and the
@@ -173,7 +182,7 @@
       "slug": "qwen3.8-flash",
       "type": "chat",
       "size": "125B MoE (6B active)",
-      "context": 1048576,
+      "context": 1000000,
       "max_output": 131072,
       "modalities": { "input": ["text", "image"], "output": ["text"] },
       "free_quota": 500000000,
@@ -292,7 +301,7 @@
       "name": "Hy4",
       "slug": "hy4",
       "type": "chat",
-      "context": 1048576,
+      "context": 1000000,
       "provider": "Tencent (Hunyuan 4)",
       "tags": ["ZDR", "External provider"],
       "description": "Hunyuan 4 agents & long docs, 1M context",
