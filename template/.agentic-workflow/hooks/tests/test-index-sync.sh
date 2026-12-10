@@ -159,6 +159,53 @@ expect_recorded "the PATH entry ran when the pin's launcher is gone" "doc --sync
 rm -rf "$fallback_root"
 rm -f "$fallback_record"
 
+# 5. The sync is bounded (issue #908): a sync that never exits must not hang
+#    the git operation. The hook bounds every invocation; a killed sync still
+#    exits the hook 0 (stale index + the grep fallback is the declared
+#    degradation, AC21). The invocation is wrapped in an outer watchdog so the
+#    suite itself stays bounded when the hook under test is the unbounded
+#    variant (that watchdog trip IS the observed red).
+bound_root=$(mktemp -d)
+mkdir -p "$bound_root/.agentic-workflow/hooks"
+hang_bin=$(mktemp)
+cat > "$hang_bin" <<'EOF'
+#!/usr/bin/env bash
+sleep 600
+EOF
+chmod +x "$hang_bin"
+
+hang_record=$(mktemp)
+bound_started=$(date +%s)
+if ( cd "$bound_root" && AGENTIC_WORKFLOW_BIN="$hang_bin" timeout 30 "$hook" post-merge ) >/dev/null 2>&1; then
+  : # expected: the hung sync was bounded away and the hook still exited 0
+else
+  printf 'FAIL unbounded sync: the hung sync leaked through the hook (issue #908)\n' >&2
+  failures=$((failures + 1))
+fi
+bound_elapsed=$(( $(date +%s) - bound_started ))
+if [ "$bound_elapsed" -ge 40 ]; then
+  printf 'FAIL sync bound exceeded: %ss (issue #908)\n' "$bound_elapsed" >&2
+  failures=$((failures + 1))
+fi
+
+hang_pin_record=$(mktemp)
+printf '%s\n' "$hang_bin" doc --sync --quiet > "$bound_root/.agentic-workflow/hooks/runner.local"
+bound_started=$(date +%s)
+if ( cd "$bound_root" && env -u AGENTIC_WORKFLOW_BIN PATH="${test_dir}/nowhere:/usr/bin:/bin" timeout 30 "$hook" post-rewrite ) >/dev/null 2>&1; then
+  : # expected: the pinned hung sync was bounded too
+else
+  printf 'FAIL unbounded pinned sync: leak through the hook (issue #908)\n' >&2
+  failures=$((failures + 1))
+fi
+bound_elapsed=$(( $(date +%s) - bound_started ))
+if [ "$bound_elapsed" -ge 40 ]; then
+  printf 'FAIL pinned sync bound exceeded: %ss (issue #908)\n' "$bound_elapsed" >&2
+  failures=$((failures + 1))
+fi
+
+rm -rf "$bound_root"
+rm -f "$hang_bin" "$hang_record" "$hang_pin_record"
+
 if [ "$failures" -gt 0 ]; then
   printf 'INDEX-SYNC-HOOK-TESTS fail (%d)\n' "$failures"
   exit 1

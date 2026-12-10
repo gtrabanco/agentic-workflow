@@ -21,7 +21,7 @@ a skill or a CI job spawns.
 | `turn-contract.sh` | `turn-contract` | the five boxes of the canonical turn contract, box4 asked of the checked remote's forge |
 | `git-identity-check.sh` | `git-identity-check` | the resolved author/committer against `gitIdentity`, and the signing policy |
 | `fullauto-merge.sh` | `fullauto-merge` | every precondition of the automated merge, then the merge itself |
-| `index-sync.sh` | `doc --sync --quiet` | the documentation index refresh (unit 65's fast path; runs the runner argv the install resolved) |
+| `index-sync.sh` | `doc --sync --quiet` | the documentation index refresh (unit 65's fast path; runs the runner argv the install resolved), bounded at 15s (#908) — a hung sync is killed and the git operation never waits |
 | `adapters/pre-tool-guard.sh` | `guard-command --payload --format plain` | the decision, answered in plain text on stderr |
 | `adapters/copilot-guard.sh` | `guard-command --payload --format copilot` | the decision, answered as Copilot's `{continue, stopReason}` |
 | `adapters/normalize-hook-payload.sh` | `guard-command --payload --format json` | the payload normalized to `[command, path]` for an adapter that formats its own answer |
