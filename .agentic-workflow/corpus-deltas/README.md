@@ -119,6 +119,24 @@ value the pre-push hook hands every range-bound step) and the carrier's own
 `base.sha`: a commit the frozen base already counts is the base's own history,
 never an event a later push owes.
 
+A refusal also names the **authoring path** (issue #884). Beside the commit and
+the two counters, a refused commit's line lists the carrier file(s) whose
+open-finding count moved between that commit and its parent, and how many rows
+each gained or lost:
+
+```text
+1bf5a74: the scanner measures findings 5 · reviewMarks 1 but the carrier
+accounts for findings 2 · reviewMarks 1 at this commit (…) — a corpus movement
+no delta declared; the authoring path: docs/features/801-fixture/SPEC.md +3
+(open finding rows at this commit vs its parent)
+```
+
+so the refusal points at the `## Findings` table that owes the declaration
+instead of leaving the unit to guess which edit caused it. The attribution is
+best-effort and additive: a movement it cannot attribute — an unresolvable
+parent, or a review-marks-only move — keeps the plain text, and the pass path
+(emitting no refusal) prints nothing new.
+
 The sweep costs one scanner run per **distinct `docs` tree**, never per commit:
 the tree id (`git rev-parse <sha>:docs`) is the whole input the scanner reads, so
 a commit that leaves the documentation alone — or a merge that lands on a tree

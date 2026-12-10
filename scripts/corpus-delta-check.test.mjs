@@ -422,6 +422,27 @@ test("failure-path: a net-zero undeclared pair between the endpoints is refused,
   assert.doesNotMatch(text, new RegExp(fold.slice(0, 7)), "the re-landing commit is back at the accounted state, so it is never named");
 });
 
+test("failure-path: a Findings table that grows at one commit with no declared delta is refused, naming the commit and the file", async () => {
+  const root = fixture();
+  const start = git(root, ["rev-parse", "HEAD"]);
+  // The shape of unit 870 (issue #884): the unit doc's Findings table grows by
+  // three rows in one commit and no delta file declares it. The sweep must
+  // refuse the growth at the commit that made it — and name the authoring path,
+  // the carrier file and the rows it gained, so the refusal points at the table
+  // that owes the declaration instead of leaving the unit to guess which edit it
+  // was. This is the issue's AC2 second option: the sweep already refuses; this
+  // names where the refusal came from.
+  write(root, "docs/features/801-fixture/SPEC.md", unitDoc({ unit: "801-fixture", rows: 5, marks: 1 }));
+  const grown = commit(root, "docs: persist three finding rows, no delta declared");
+  const outcome = await checkCorpusDeltas({ root, base: start });
+  const text = outcome.failures.join("\n");
+  assert.equal(outcome.ok, false, "an undeclared growth is refused");
+  assert.match(text, new RegExp(grown.slice(0, 7)), "the refusal names the commit that grew the table");
+  assert.match(text, /no delta declared/, "the refusal names the missing declaration");
+  assert.match(text, /docs\/features\/801-fixture\/SPEC\.md/, "the refusal names the authoring path — the file that grew");
+  assert.match(text, /\+3/, "the refusal names how many finding rows the file gained");
+});
+
 test("validation: the same net-zero pair declared by two deltas passes, and the re-landing commit is never named", async () => {
   const root = fixture();
   const start = git(root, ["rev-parse", "HEAD"]);
