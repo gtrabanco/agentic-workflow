@@ -148,7 +148,7 @@ test("render: the artifact opens with the provenance block the vendored-data rul
   }
   assert.ok(text.includes("@gtrabanco/pi-nan-provider"), "the provider package is named");
   assert.ok(text.includes("1.6.1"), "the exact version copied is named");
-  assert.ok(text.includes("catalog/nan-catalog-2026-11.jsonc"), "the credit tariff the posture comparison reads is named");
+  assert.ok(text.includes("catalog/nan-catalog-2026-12.jsonc"), "the credit tariff the posture comparison reads is named");
   assert.ok(text.includes("GENERATED"), "the file announces that it is written, not edited");
 });
 
@@ -242,9 +242,9 @@ test("record: the shipped capability record is the generated artifact, cell for 
   }
 });
 
-test("record: the tool-harness residue closes by fact — the four paid entries carry the provider's harness", async () => {
+test("record: the tool-harness residue closes by fact — every OpenAI-tools entry carries the provider's harness", async () => {
   const { NAN_MODEL_CAPABILITIES } = await import("../dist/phase-batching.js");
-  for (const slug of ["kimi-k3.1-pro", "qwen3.8-max", "deepseek-v4-pro", "hy4"]) {
+  for (const slug of ["kimi-k3.1-pro", "qwen3.8-max", "deepseek-v4-pro", "hy4", "hy4-flash", "qwen4-35b-a3b", "qwen4-max"]) {
     assert.equal(
       NAN_MODEL_CAPABILITIES[slug].tool_harness,
       "native",
@@ -255,6 +255,17 @@ test("record: the tool-harness residue closes by fact — the four paid entries 
   for (const slug of ["qwen3.6", "gemma4", "qwen3.8-flash"]) {
     assert.equal(NAN_MODEL_CAPABILITIES[slug].tool_harness, "xml", `${slug}: the XML-only trio stays XML`);
   }
+});
+
+test("record: the December fleet is recorded at the pin that first asserted it", async () => {
+  const { NAN_MODEL_CAPABILITIES } = await import("../dist/phase-batching.js");
+  const { MODEL_CAPABILITY_PROVENANCE } = await import("../dist/model-capabilities.generated.js");
+  for (const slug of ["qwen4-35b-a3b", "qwen4-max", "hy4-flash"]) {
+    assert.ok(NAN_MODEL_CAPABILITIES[slug], `${slug}: the new model has a capability row`);
+  }
+  assert.equal(NAN_MODEL_CAPABILITIES["qwen4-35b-a3b"].context_window, 262_144, "the S7 model keeps NaN's served window");
+  assert.equal(NAN_MODEL_CAPABILITIES["qwen4-max"].cache_posture, "discounted", "its published pair is cheaper cached");
+  assert.equal(MODEL_CAPABILITY_PROVENANCE.version, "1.8.3", "the pin names the release that first asserted these facts");
 });
 
 test("record: the phase count is this preset's policy, applied to the recorded facts", async () => {

@@ -1,11 +1,14 @@
 // tier-routing.test.mjs — the NaN preset's tier policy and its profile
-// catalog (issue #388 amendments 1 + 2).
+// catalog (issue #388 amendments 1 + 2, re-cut by fix #873).
 //
 // Billing facts are data (`NAN_MODELS`); a profile's ladders are data too
-// (`PROFILE_LADDERS`). Tier routing (on by default) demotes only the mechanical
-// one-way passes to the zero-credit chain; everything else — judgment slots
-// included — keeps its profile's published ladder. `tierRouting: false`
-// restores the selected profile's ladder byte-for-byte.
+// (`PROFILE_LADDERS`). Since fix #873 the provider bills from one shared credit
+// pool: a model either costs nothing ever (`free`, the no-counter cluster) or
+// draws from that pool (`paid`). There is no per-model allowance, so no `quota`
+// tier exists. Tier routing (on by default) demotes only the mechanical one-way
+// passes to the zero-credit chain; everything else — judgment slots included —
+// keeps its profile's published ladder. `tierRouting: false` restores the
+// selected profile's ladder byte-for-byte.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -28,31 +31,39 @@ import {
 } from "../dist/preset.js";
 
 const ref = (id) => `${PROVIDER}/${id}`;
+const idOf = (modelRef) => modelRef.split("/")[1];
 
-test("billing facts: every model the preset routes declares a tier", () => {
-  for (const id of [
-    "qwen3.6",
-    "gemma4",
-    "deepseek-v4-flash",
-    "glm5.3-flash",
-    "qwen3.8-flash",
-    "mimo-v2.6-flash",
-    "glm5.3",
-    "kimi-k3.1-pro",
-    "qwen3.8-max",
-    "deepseek-v4-pro",
-    "hy4",
-  ]) {
-    assert.ok(["free", "quota", "paid"].includes(NAN_MODELS[id]), `${id} declares a billing tier`);
+/** The three unlimited no-counter models, in catalog order. */
+const UNLIMITED = ["qwen4-35b-a3b", "qwen3.6", "gemma4"];
+
+/** The 11 models the provider's rate table prices, i.e. the credit pool's drawers. */
+const CREDIT = [
+  "deepseek-v4-flash",
+  "glm5.3-flash",
+  "qwen3.8-flash",
+  "mimo-v2.6-flash",
+  "glm5.3",
+  "kimi-k3.1-pro",
+  "qwen3.8-max",
+  "qwen4-max",
+  "deepseek-v4-pro",
+  "hy4",
+  "hy4-flash",
+];
+
+const EXECUTION = ["execute-phase", "fold-findings", "discover-repository-state", "resolve-repository-state"];
+const PLANNING = ["review-change", "triage-issue", "init-workspace", "advance"];
+const JUDGMENT = ["audit-pr", "product-audit", "unit-lane", "review-change"];
+
+test("billing facts: every chat model the provider serves declares a tier", () => {
+  assert.deepEqual(Object.keys(NAN_MODELS).sort(), [...UNLIMITED, ...CREDIT].sort(), "the tier map is the 14-model fleet");
+  for (const id of UNLIMITED) {
+    assert.equal(NAN_MODELS[id], "free", `${id} has no counter and costs no credits, ever`);
   }
-  assert.equal(NAN_MODELS["qwen3.6"], "free", "qwen3.6 costs no credits, ever");
-  assert.equal(NAN_MODELS["gemma4"], "free");
-  for (const id of ["deepseek-v4-flash", "glm5.3-flash", "qwen3.8-flash", "mimo-v2.6-flash", "glm5.3"]) {
-    assert.equal(NAN_MODELS[id], "quota", `${id} carries a monthly free allowance`);
+  for (const id of CREDIT) {
+    assert.equal(NAN_MODELS[id], "paid", `${id} draws from the one shared credit pool`);
   }
-  for (const id of ["kimi-k3.1-pro", "qwen3.8-max", "deepseek-v4-pro", "hy4"]) {
-    assert.equal(NAN_MODELS[id], "paid", `${id} burns credits from token one`);
-  }
+  assert.ok(!Object.values(NAN_MODELS).includes("quota"), "the per-model allowance tier is gone with the pool model");
 });
 
 test("the zero-credit chain is derived from the billed tier map, in catalog order", () => {
@@ -60,7 +71,7 @@ test("the zero-credit chain is derived from the billed tier map, in catalog orde
     .filter(([, t]) => t === "free")
     .map(([m]) => ref(m));
   assert.deepEqual(freeChain(), expected);
-  assert.equal(freeChain()[0], ref("qwen3.6"));
+  assert.deepEqual(freeChain(), UNLIMITED.map(ref), "qwen4-35b-a3b leads the no-counter chain");
 });
 
 test("profile catalog: the four approved postures are declared, economy is the default", () => {
@@ -77,18 +88,88 @@ test("every profile publishes a ladder for every routed command", () => {
       assert.ok(route.model.length >= 1 && route.model.length <= 4, `${name}/${skill} carries a 1-4 chain`);
       for (const modelRef of route.model) {
         assert.ok(modelRef.startsWith(`${PROVIDER}/`), `${name}/${skill} routes only ${PROVIDER} models`);
-        const id = modelRef.split("/")[1];
-        assert.ok(NAN_MODELS[id] !== undefined, `${name}/${skill} rung ${id} is a published catalog model`);
+        assert.ok(NAN_MODELS[idOf(modelRef)] !== undefined, `${name}/${skill} rung ${idOf(modelRef)} is a published catalog model`);
       }
     }
   }
+});
+
+test("the no-credits posture is a pure unlimited chain on every row", () => {
+  const ladder = PROFILE_LADDERS["no-credits-continue-working"];
+  const expected = UNLIMITED.map(ref);
+  for (const [skill, route] of Object.entries(ladder.commands)) {
+    assert.deepEqual(route.model, expected, `${skill}: a credit-drawing model would 402 with the same pool`);
+  }
+  assert.deepEqual(ladder.default.model, expected, "and the unclassified route holds no credit rung either");
+  for (const skill of JUDGMENT) {
+    assert.equal(ladder.commands[skill].thinking, "high", `${skill} keeps its judgment thinking level`);
+  }
+});
+
+test("the economy order is the measured one: execution deepseek-first, planning glm-first", () => {
+  const ladder = PROFILE_LADDERS.economy;
+  for (const skill of [...EXECUTION, "default"]) {
+    const route = skill === "default" ? ladder.default : ladder.commands[skill];
+    assert.equal(idOf(route.model[0]), "deepseek-v4-flash", `${skill}: the measured implementer leads`);
+    assert.deepEqual(route.model.slice(1).map(idOf), ["glm5.3-flash", "mimo-v2.6-flash", "qwen4-35b-a3b"], `${skill}: escapes follow the blend`);
+  }
+  for (const skill of PLANNING) {
+    const route = ladder.commands[skill];
+    assert.equal(idOf(route.model[0]), "glm5.3-flash", `${skill}: the owner's planner leads the planning rows`);
+    assert.equal(idOf(route.model[1]), "deepseek-v4-flash", `${skill}: the measured implementer is the first escape`);
+  }
+});
+
+test("mechanical rows publish the zero-credit chain, and gemma4 stays last", () => {
+  for (const name of PROFILES) {
+    for (const skill of ROUTING_DEMOTE_COMMANDS) {
+      assert.deepEqual(
+        PROFILE_LADDERS[name].commands[skill].model,
+        freeChain(),
+        `${name}/${skill}: the published row is the unlimited chain`,
+      );
+    }
+  }
+  for (const name of PROFILES) {
+    for (const skill of ROUTING_DEMOTE_COMMANDS) {
+      assert.equal(idOf(PROFILE_LADDERS[name].commands[skill].model.at(-1)), "gemma4", `${name}/${skill}: the prose model closes the unlimited chain`);
+    }
+    // Outside the no-credits posture — which is unlimited-only by design — the
+    // prose model never appears on an implementation or judgment row.
+    if (name === "no-credits-continue-working") continue;
+    const nonMechanical = [
+      PROFILE_LADDERS[name].default,
+      ...ROUTED_COMMANDS.filter((skill) => !ROUTING_DEMOTE_COMMANDS.includes(skill)).map((skill) => PROFILE_LADDERS[name].commands[skill]),
+    ];
+    for (const route of nonMechanical) {
+      assert.ok(!route.model.map(idOf).includes("gemma4"), `${name}: gemma4 is never an implementation or judgment rung`);
+    }
+  }
+  for (const name of PROFILES) {
+    for (const route of [PROFILE_LADDERS[name].default, ...Object.values(PROFILE_LADDERS[name].commands)]) {
+      assert.notEqual(idOf(route.model[0]), "gemma4", `${name}: gemma4 never leads a chain`);
+    }
+  }
+});
+
+test("the evidence-thin newcomer and the free flagship are routed only where the evidence supports them", () => {
+  const routed = Object.values(PROFILE_LADDERS).flatMap((ladder) =>
+    [ladder.default, ...Object.values(ladder.commands)].flatMap((route) => route.model.map(idOf)),
+  );
+  assert.ok(!routed.includes("qwen4-max"), "qwen4-max has no independent benchmark score, so it takes no rung");
+  assert.ok(routed.includes("hy4-flash"), "hy4-flash is a capacity alternate at an identical tariff");
+  assert.deepEqual(
+    PROFILE_LADDERS.balanced.commands["execute-phase"].model.map(idOf),
+    ["deepseek-v4-flash", "hy4-flash", "glm5.3-flash", "mimo-v2.6-flash"],
+    "the capacity alternate sits right behind the identical-tariff first rung",
+  );
 });
 
 test("low-stakes routes (routing on) never name a paid model", () => {
   for (const name of PROFILES) {
     for (const skill of ROUTING_DEMOTE_COMMANDS) {
       for (const modelRef of deriveCommandRoute(skill, { tierRouting: true, profile: name }).model) {
-        assert.equal(NAN_MODELS[modelRef.split("/")[1]], "free", `${name}/${skill}: ${modelRef} is free-tier only`);
+        assert.equal(NAN_MODELS[idOf(modelRef)], "free", `${name}/${skill}: ${modelRef} is free-tier only`);
       }
     }
   }

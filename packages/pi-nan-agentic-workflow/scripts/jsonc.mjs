@@ -1,6 +1,6 @@
 // jsonc.mjs — the one JSONC reader this package's data files need.
 //
-// `catalog/nan-catalog-2026-11.jsonc` is a recorded third-party document: it
+// `catalog/nan-catalog-2026-12.jsonc` is a recorded third-party document: it
 // carries comments (provenance notes) and bare `base_url:`-style keys exactly as
 // the provider's panel and docs publish them, so it is read as JSONC and never
 // rewritten into JSON. Two consumers read it — the parity suite and the
