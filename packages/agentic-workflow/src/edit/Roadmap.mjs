@@ -20,7 +20,7 @@
 
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { roadmapTableRows, ROADMAP_FIXES_HEADING } from "../index-document.mjs";
+import { roadmapTableRows, roadmapTableRowsWithLines, ROADMAP_FIXES_HEADING } from "../index-document.mjs";
 import { writeShared, WriterError } from "../writer/driver.mjs";
 
 /**
@@ -257,8 +257,19 @@ function findFixRow(content, nn) {
 /**
  * The closed vocabulary of `roadmap check`. Adding a code is a change to this
  * constant and its tests, never a new string somewhere else.
+ *
+ * `row-missing`, `slug-mismatch` and `pr-url-unsettled` are the doc↔row
+ * comparison (`checkUnitDoc`); `slug-placeholder`, `slug-duplicate` and
+ * `row-short` are the table-wide refusals of issue #916 (`checkIndexTable`).
  */
-export const ROADMAP_CHECK_CODES = Object.freeze(["row-missing", "slug-mismatch", "pr-url-unsettled"]);
+export const ROADMAP_CHECK_CODES = Object.freeze([
+  "row-missing",
+  "slug-mismatch",
+  "pr-url-unsettled",
+  "slug-placeholder",
+  "slug-duplicate",
+  "row-short",
+]);
 
 /** First cell's unit number: roadmap rows carry it bare, fix-index rows link it. */
 function rowNumber(cell) {
@@ -353,6 +364,116 @@ export function checkUnitDoc({ nn, slug, kind, docText, indexText }) {
       detail: `doc carries its PR URL (${where}); row status is '${row.status}' — expected 'done · [#${pr}](${url})'`,
     });
   }
+  return { ok: violations.length === 0, violations };
+}
+
+/** Header words that name the slug-like column — the feature table's `Slug`,
+ *  the fix table's `Topic`/`Summary`/`Title` (the same column `fixrow` writes). */
+const SLUG_HEADERS = Object.freeze(["slug", "topic", "summary", "title"]);
+
+/** Header words that name the column carrying the unit's key (`NN`, `Issue`, `#`). */
+const KEY_HEADERS = Object.freeze(["nn", "issue", "issues", "#"]);
+
+/** The three strings a template literal writes when the variable it interpolates
+ *  is unset — a slug cell carrying one is never a unit's name. */
+const SLUG_PLACEHOLDERS = Object.freeze(["undefined", "null", ""]);
+
+/**
+ * checkIndexTable({ indexText, kind }) — the table-wide refusals of issue #916:
+ * a row cannot be filler and still pass the gate.
+ *
+ * Three rules, each its own code:
+ *
+ *   row-short         a row with fewer cells than the table header — silent
+ *                     cell padding. A row with **more** cells stays legal: an
+ *                     unescaped pipe inside a summary is content a renderer
+ *                     keeps, and this repository's own table ships nine such
+ *                     rows.
+ *   slug-placeholder  the slug cell is the literal `undefined`, `null` or empty
+ *                     while the row carries a status cell — what a template
+ *                     literal writes when the variable it interpolates is unset.
+ *   slug-duplicate    a `## Features` slug repeats and a colliding row carries
+ *                     no unit number, so it cannot own the name it copies.
+ *                     Two distinct numbered units may share a stem: the merged
+ *                     `.changeset/790-docs-generate-slug-collision.md` records
+ *                     that shape as the workflow's own design (#758/#766), so
+ *                     the rule refuses a filler copy, never a shared stem.
+ *
+ * The columns are located by the table's own header (`Slug`/`Topic`, `Status`,
+ * `NN`/`Issue`), never by a fixed position, and the rows come from the one
+ * fence/heading grammar every table reader shares (`roadmapTableRowsWithLines`).
+ * A table whose header names no slug column checks only its widths: a cell the
+ * reader cannot locate is never guessed at.
+ *
+ * Returns { ok, violations } where every violation carries a code from
+ * ROADMAP_CHECK_CODES, the index document's line and a detail naming the row.
+ */
+export function checkIndexTable({ indexText, kind }) {
+  const violations = [];
+  const rows = roadmapTableRowsWithLines(indexText, kind === "fix" ? "fix" : "feature");
+  if (rows.length < 2) return { ok: true, violations };
+
+  const header = rows[0];
+  const width = header.cells.length;
+  const words = header.cells.map(headerWord);
+  const keyIdx = words.findIndex((word) => KEY_HEADERS.includes(word));
+  const slugIdx = words.findIndex((word) => SLUG_HEADERS.includes(word));
+  const statusIdx = words.findIndex((word) => word === "status");
+  const dataRows = rows.slice(1);
+  const clean = (cell) => String(cell ?? "").replace(/`/g, "").trim();
+  const keyOf = (cells) => rowNumber(cells[keyIdx === -1 ? 0 : keyIdx] ?? "");
+  const describe = (row) => {
+    const key = keyOf(row.cells);
+    return key === null ? `the row at line ${row.line}` : `row ${key}`;
+  };
+
+  for (const row of dataRows) {
+    if (row.cells.length >= width) continue;
+    violations.push({
+      code: "row-short",
+      line: row.line,
+      detail: `${describe(row)} has ${row.cells.length} cells, the header has ${width}`,
+    });
+  }
+
+  if (slugIdx !== -1) {
+    for (const row of dataRows) {
+      const slug = clean(row.cells[slugIdx]);
+      const status = statusIdx === -1 ? "" : clean(row.cells[statusIdx]);
+      // The bound S1 states: a placeholder is a defect only where the row also
+      // claims a status — an empty cell in a stub or header-shaped row is not.
+      if (status === "" || !SLUG_PLACEHOLDERS.includes(slug)) continue;
+      violations.push({
+        code: "slug-placeholder",
+        line: row.line,
+        detail: `${describe(row)} carries ${slug === "" ? "an empty" : `'${slug}'`} slug cell while its status reads '${status}'`,
+      });
+    }
+  }
+
+  if (slugIdx !== -1 && kind === "feature") {
+    const bySlug = new Map();
+    for (const row of dataRows) {
+      const slug = clean(row.cells[slugIdx]);
+      if (SLUG_PLACEHOLDERS.includes(slug)) continue;
+      const entries = bySlug.get(slug) ?? [];
+      entries.push({ line: row.line, key: keyOf(row.cells) });
+      bySlug.set(slug, entries);
+    }
+    for (const [slug, entries] of bySlug) {
+      if (entries.length < 2) continue;
+      const filler = entries.find((entry) => entry.key === null);
+      // Every colliding row is a numbered unit: a shared stem, not a filler copy.
+      if (filler === undefined) continue;
+      violations.push({
+        code: "slug-duplicate",
+        line: filler.line,
+        detail: `slug '${slug}' repeats on ${entries.map((entry) => (entry.key === null ? `the row at line ${entry.line}` : `row ${entry.key}`)).join(", ")} — the row at line ${filler.line} carries no unit number, so it cannot own the slug`,
+      });
+    }
+  }
+
+  violations.sort((left, right) => left.line - right.line);
   return { ok: violations.length === 0, violations };
 }
 
