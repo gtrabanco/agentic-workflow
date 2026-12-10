@@ -2,20 +2,27 @@
 "@gtrabanco/pi-nan-agentic-workflow": patch
 ---
 
-fix(deps): NaN provider 1.7.2 → 1.8.3 (issue #875)
+fix(deps): NaN provider 1.7.2 → 1.9.2 (issue #875)
 
 The scheduled pin watch's drift, landed as one deliberate `fix(deps)` unit: the
-preset's `@gtrabanco/pi-nan-provider` `devDependencies` pin moves `1.7.2` →
-`1.8.3` (the registry's latest), the workspace lock rides the same commit, and
-the generated capability record is re-derived from the new facts instead of
-being carried over.
+preset's `@gtrabanco/pi-nan-provider` `devDependencies` pin moves to the
+registry's latest, the workspace lock rides the same commit, and the generated
+capability record is re-derived from the new facts instead of being carried
+over.
+
+The registry published twice inside this unit's window, so the move has two
+hops and they are not the same kind of change. **`1.8.3` is the release that
+moved this preset's recorded cells** — the artifact names it, because the
+materiality rule records the release that first asserted them. **`1.9.0`–`1.9.2`
+move nothing this preset records** — `bun run check:model-facts` answers
+`immaterial` at `1.9.2`, so the pin advances and the record does not.
 
 ## The window (S4) — what changed, and what reaches this preset
 
 **Upstream publishes no GitHub release objects for this window** — the `releases`
-API answers `[]` (tags `v1.8.0`…`v1.8.3` exist without release entries) — so the
+API answers `[]` (tags `v1.8.0`…`v1.9.2` exist without release entries) — so the
 window is read from the provider's committed `CHANGELOG.md` plus the facts its
-tarball exports. Four releases, `2026-12-03` → `2026-12-09`.
+tarball exports. Seven releases, `2026-12-03` → `2026-12-10`.
 
 - **1.8.0** — baseline realign to pi 1.8.0 / pi-ai 1.8.0; no `src/` change, the
   catalog's provider-consumed fields identical (13 ids, capability fields and the
@@ -54,6 +61,20 @@ tarball exports. Four releases, `2026-12-03` → `2026-12-09`.
     this package observes), the reasoning ladder (`thinkingLevelMap`, not a
     recorded cell), the `/v1/models` live overlay (a runtime read, not a
     recorded fact) and the unreleased `qwen4-*` entries.
+- **1.9.0** — baseline realign to pi 1.9.0 / pi-ai 1.9.0, measured on the real
+  tarballs: every runtime file the package touches is byte-identical, no `src/`
+  change, the catalog's provider-consumed fields unchanged. **Does not reach this
+  preset.**
+- **1.9.1** — a correction batch (the token-estimate memo's cache validation, the
+  Google-allowance guard suite, unit ledgers tracked by default). **Does not
+  reach this preset**: no catalog or facts change.
+- **1.9.2** — native media tools registered through the host (`nan_tts`,
+  `nan_stt`, `nan_embed`, `nan_rerank`, `nan_voices`) replace the community
+  `nan-mcp-server` bridge, which is removed with its weekly pin check. **Does
+  not reach this preset**: an extension-surface change with no catalog or facts
+  move — verified rather than assumed: the generator's `--check` answers
+  `immaterial` at `1.9.2` and the record is byte-identical, so the pin advances
+  while the record keeps `1.8.3` as the release that first asserted its cells.
 
 The preset's shipped dependency surface is untouched: the provider is a
 `devDependency` reached only by `bun run derive:model-facts`, and no `src/` file

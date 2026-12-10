@@ -1,8 +1,8 @@
 ---
 type: fix
 scope: xs
-roadmap_summary: Issue [#875](https://github.com/gtrabanco/agentic-workflow/issues/875) (XS): the NaN preset's `@gtrabanco/pi-nan-provider` `devDependencies` pin moves `1.7.2` → `1.8.3` as one deliberate `fix(deps)` unit; the capability record is re-derived and five recorded cells move (three context-window provenance ids `models.dev` → `override`, `hy4`/`qwen3.8-flash` `1048576` → `1000000`, no phase count changes at the `1_000_000` band floor), and the generator's vendored-data source cell is composed from the provider's own meta because 1.8.3 removed models.dev from its catalog chain.
-ac-hash: 3af4d5edbe3d0110339986481d3d74e13b681327671ebde65eee20615d435488
+roadmap_summary: Issue [#875](https://github.com/gtrabanco/agentic-workflow/issues/875) (XS): the NaN preset's `@gtrabanco/pi-nan-provider` `devDependencies` pin moves `1.7.2` → `1.9.2` as one deliberate `fix(deps)` unit; the capability record is re-derived and five recorded cells move (three context-window provenance ids `models.dev` → `override`, `hy4`/`qwen3.8-flash` `1048576` → `1000000`, no phase count changes at the `1_000_000` band floor), and the generator's vendored-data source cell is composed from the provider's own meta because 1.8.3 removed models.dev from its catalog chain.
+ac-hash: 7a439d3bef478d0c4bf3d98f9806aead95354c9932e38249f39d438acf583934
 ---
 
 # fix/875-pi-nan-provider-pin-drift
@@ -58,23 +58,29 @@ created_by: {"tool":"pi","model":{"name":"deepseek-v4-flash","version":"deepseek
 > "Resolve by closing this issue from that PR (a `Closes` footer keeps the trace).
 > Repository: gtrabanco/agentic-workflow"
 
-**The registry's latest moved between the filing and this cut (not a spec
-change — a state fact, D1).** S1 names `1.8.2`; the registry published `1.8.3`
-on `2026-12-09T05:41:35Z`, after the issue was filed. A bump to `1.8.2` would
-re-fail the same watch line the issue exists to clear, so this unit pins
-`1.8.3` — the version `npm view @gtrabanco/pi-nan-provider version` answers at
-the cut (PE-001), and the drift reproducer is defined against whatever the
-registry publishes as `latest`, not against the number the first report
-happened to name.
+**The registry's latest moved twice around this unit (not a spec change — a
+state fact, D1 and D3).** S1 names `1.8.2`; the registry published `1.8.3` on
+`2026-12-09T05:41:35Z`, after the issue was filed, and `1.9.2` on
+`2026-12-10T16:55:26Z`, while the unit was being verified. A bump to the
+number the first report named would re-fail the same watch line the issue
+exists to clear, so the pin targets what `npm view
+@gtrabanco/pi-nan-provider version` answers at the head of the branch — `1.9.2`
+(PE-001, E21) — and the drift reproducer is defined against `latest`, never
+against a number a report happened to name. The two hops are kept honest and
+separate: `1.8.3` is the release that **moved this preset's recorded cells**
+(the artifact still names it, because the materiality rule records the release
+that first asserted them), and `1.9.0`–`1.9.2` are **immaterial** to the record
+(E22) — a pin move with no data move.
 
 ## Impact
 
 - `packages/pi-nan-agentic-workflow/package.json` — the `devDependencies` pin
-  `1.7.2` → `1.8.3`. No other field, no dependency added or removed, no manual
+  `1.7.2` → `1.9.2` (via `1.8.3`, the release that moved the record). No other
+  field, no dependency added or removed, no manual
   `version:` bump (D-40-14 keeps one train version; the release train stamps it
   from the changeset — PE-008).
 - `bun.lock` (root, the workspace's one lockfile) — the importer line and the
-  resolved `@gtrabanco/pi-nan-provider@1.8.3` entry with its integrity ride the
+  resolved `@gtrabanco/pi-nan-provider@1.9.2` entry with its integrity ride the
   same commit, so `bun install --frozen-lockfile` stays installable. Measured
   as a two-line diff in a `mktemp -d` fixture before the live tree was touched
   (E3).
@@ -85,9 +91,11 @@ happened to name.
   `mimo-v2.6-flash`) and two context windows `1048576 → 1000000` (`hy4`,
   `qwen3.8-flash`). The generator is the only writer of that file; it is
   re-derived, never hand-edited. The recorded provider version in the header
-  and in `MODEL_CAPABILITY_PROVENANCE.version` advances with it (`1.6.1` →
-  `1.8.3`: the materiality rule records the release that first asserted the
-  cells, and this one does).
+  and in `MODEL_CAPABILITY_PROVENANCE.version` advances to `1.8.3` — `1.6.1` →
+  `1.8.3`, the release the materiality rule records because it is the one that
+  first asserted these cells. The later `1.9.0`–`1.9.2` releases move none of
+  them, so the record keeps `1.8.3` and a provider release that moves no recorded
+  cell lights nothing (E22).
 - `packages/pi-nan-agentic-workflow/catalog/nan-catalog-2026-11.jsonc` — the
   preset's own recorded catalog carries the same two windows, so
   `test/catalog-parity.test.mjs`'s window-parity case turned red on the bump
@@ -185,10 +193,10 @@ cut, copied verbatim, never written from memory.
   `bun scripts/pin-watch.mjs --check` prints no `drift:
   @gtrabanco/pi-nan-agentic-workflow · @gtrabanco/pi-nan-provider` line (it
   printed `1.7.2 → 1.8.3` at the cut, E1), and
-  `rg -c '"@gtrabanco/pi-nan-provider": "1\.8\.3"'
+  `rg -c '"@gtrabanco/pi-nan-provider": "1\.9\.2"'
   packages/pi-nan-agentic-workflow/package.json` matches 1. The target version
-  is `1.8.3`, not S1's `1.8.2` — recorded with its registry evidence under
-  `## Specs` and D1.
+  is `1.9.2`, not S1's `1.8.2` — recorded with its registry evidence under
+  `## Specs` and D1/D3.
 - **AC2 (S2)** — the two detectors the issue names are run at both ends and
   their verdicts recorded rather than assumed: `pin-watch` is the detector that
   fired (E1) and answers clean at head (E12); `version-parity-gate --pins
@@ -203,14 +211,14 @@ cut, copied verbatim, never written from memory.
   its suite, the changeset and this unit's docs — nothing else (E14).
 - **AC4 (S4)** — the window is read and its record separates what matters from
   what does not: the changeset body names each release of the window
-  (`rg -c '1\.8\.[0-3]' .changeset/875-pi-nan-provider-pin-bump.md` matches at
-  least 4) and states, per group, whether it reaches this package — the five
-  recorded cells and the models.dev retirement do, the perf work, the catalog
-  additions and the reasoning ladder do not.
+  (`rg -c '1\.(8\.[0-3]|9\.[0-2])' .changeset/875-pi-nan-provider-pin-bump.md`
+  matches at least 7) and states, per group, whether it reaches this package —
+  the five recorded cells and the models.dev retirement do (1.8.3), the perf
+  work, the catalog additions, the reasoning ladder and the 1.9.x line do not.
 - **AC5 (S5)** — the bumped manifest is the preset's and the lock agrees with
-  it: `rg -c '"@gtrabanco/pi-nan-provider": "1\.8\.3"'
+  it: `rg -c '"@gtrabanco/pi-nan-provider": "1\.9\.2"'
   packages/pi-nan-agentic-workflow/package.json` matches 1,
-  `rg -c '@gtrabanco/pi-nan-provider@1\.8\.3' bun.lock` matches 1, and
+  `rg -c '@gtrabanco/pi-nan-provider@1\.9\.2' bun.lock` matches 1, and
   `bun install --frozen-lockfile` exits 0.
 - **AC6 (S6)** — the trace exists: `git log -1 --format=%B | rg -c 'Closes
   #875'` matches 1 on the implementation commit.
@@ -218,7 +226,7 @@ cut, copied verbatim, never written from memory.
   the provider's real generation input instead of the retired models.dev URL:
   `cd packages/pi-nan-agentic-workflow && bun run check:model-facts` exits 0
   printing `immaterial — src/model-capabilities.generated.ts matches
-  @gtrabanco/pi-nan-provider@1.8.3`, and the committed artifact's `Source:` line
+  @gtrabanco/pi-nan-provider@1.9.2`, and the committed artifact's `Source:` line
   carries both `<provider>/scripts/manual-overrides.ts` and
   `https://github.com/gtrabanco/pi-nan-provider` (E5, E10).
 
@@ -326,11 +334,11 @@ required failure state (shape owned by
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
 | O1 | S1 | the preset's `@gtrabanco/pi-nan-provider` pin never lags the registry's latest release | P1 | P3 | execute-phase | `bun scripts/pin-watch.mjs --check` prints no `drift: @gtrabanco/pi-nan-agentic-workflow · @gtrabanco/pi-nan-provider` line | the E line quoting the run, replacing E1's drift line | verified |
-| O2 | S5 | the workspace lock resolves exactly the pinned artifact and stays installable frozen | P1 | P3 | execute-phase | `bun install --frozen-lockfile` exits 0 and `rg -c '@gtrabanco/pi-nan-provider@1\.8\.3' bun.lock` matches 1 | the E line with both results | verified |
+| O2 | S5 | the workspace lock resolves exactly the pinned artifact and stays installable frozen | P1 | P3 | execute-phase | `bun install --frozen-lockfile` exits 0 and `rg -c '@gtrabanco/pi-nan-provider@1\.9\.2' bun.lock` matches 1 | the E line with both results | verified |
 | O3 | S3 | the bump arrives only as this unit's deliberate work — no schedule, hook or unrelated commit touches a pin | P1 | P3 | execute-phase | `git diff --stat origin/main...HEAD` names only the pin, `bun.lock`, the re-derived record, the generator, its suite, the catalog snapshot, the changeset, this unit's two index surfaces and its own doc | the stat recorded at E14 | verified |
 | O4 | S2, S3 | the release intent declares `@gtrabanco/pi-nan-agentic-workflow`, and the version-parity content half accepts it without a manual version bump | P1 | P4 | execute-phase | `bun scripts/lint-changeset.mjs .changeset/875-pi-nan-provider-pin-bump.md` exits 0 and `bun scripts/version-parity-gate.mjs --content --base origin/main` exits 0 | the E line with both verdicts | verified |
 | O5 | S4 | the window is read and its record separates what reaches this package from what does not | P1 | P4 | execute-phase | `rg -c '1\.8\.[0-3]' .changeset/875-pi-nan-provider-pin-bump.md` matches at least 4 | the E line with the count and the body | verified |
-| O6 | S1 | the materiality rule is honoured: the re-derived record is what the pinned provider's facts derive, and every moved cell is the provider's own, never a hand edit | P1 | P3 | execute-phase | `cd packages/pi-nan-agentic-workflow && bun run check:model-facts` exits 0 printing `immaterial — src/model-capabilities.generated.ts matches @gtrabanco/pi-nan-provider@1.8.3` | the E line quoting the verdict | verified |
+| O6 | S1 | the materiality rule is honoured: the re-derived record is what the pinned provider's facts derive, and every moved cell is the provider's own, never a hand edit | P1 | P3 | execute-phase | `cd packages/pi-nan-agentic-workflow && bun run `bun run check:model-facts` exits 0 printing `immaterial — src/model-capabilities.generated.ts matches @gtrabanco/pi-nan-provider@1.9.2` | the E line quoting the verdict | verified |
 | O7 | S1 | the policy behaviour is unchanged by the two moved context windows: every routed model keeps its phase count, because the band floor is `1_000_000` | P1 | P5 | execute-phase | `bun test test/phase-batching.test.mjs` in `packages/pi-nan-agentic-workflow` exits 0 with 0 fail | the E line with the pass count | verified |
 | O8 | S1 | the record's provenance names the provider's real generation input, so the vendored-data header never states a source the provider dropped | P1 | P3 | execute-phase | `bun test test/model-facts.test.mjs` in `packages/pi-nan-agentic-workflow` exits 0, the two new cases included | the E line with the pass count (and P2's RED run beside it) | verified |
 | O9 | S6 | the tracked issue is closed by the landing commit (a `Closes` footer keeps the trace) | P1 | P3 | execute-phase | `git log -1 --format=%B \| rg -c 'Closes #875'` matches 1 | the footer quoted at E15 | verified |
@@ -433,6 +441,14 @@ this unit owns.
 - **D1** — 2026-12-10, the target version: the registry published `1.8.3` at `2026-12-09T05:41:35Z`, five days after the issue was filed against `1.8.2`; pinning `1.8.2` would re-fail the watch line S1 exists to clear, so the bump targets the version `latest` answers at the cut (E1). The drift rule is about lag, not about the number the first report happened to name.
 - **D2** — 2026-12-10, the ledger amendment this unit made after the cut, recorded rather than silent: `O11` + `PE-010` are **added** (nothing removed) because the P5 differential surfaced a red suite inside the bump's own blast radius — `test/catalog-parity.test.mjs`'s window-parity case, which the revive-don't-hand-edit rule makes the snapshot's job (E11 → E12); `O3`'s validator now also names the snapshot and the two index surfaces, because those are what the branch actually carries (E18). No frozen row was replaced and `## Acceptance criteria` (and its `ac-hash`) is untouched.
 - **P6** — 2026-12-10, the evidence block, the obligation statuses and the session fragment.
+- **E21** — 2026-12-10, the registry moved while this unit was being verified: `npm view @gtrabanco/pi-nan-provider version` → `1.9.2` (published `2026-12-10T16:55:26Z`) and `bun scripts/pin-watch.mjs --check` named `drift: @gtrabanco/pi-nan-agentic-workflow · @gtrabanco/pi-nan-provider 1.8.3 → 1.9.2` — the O1/AC1 validator failed at a head this unit had already verified, so the pin took a second hop inside the same scope (D3).
+- **E22** — 2026-12-10, the second hop is **immaterial**: in the `1.9.2` fixture and then live, `bun run check:model-facts` · exit 0 · `immaterial — src/model-capabilities.generated.ts matches @gtrabanco/pi-nan-provider@1.9.2`, and the artifact is byte-identical — the record keeps `1.8.3` as the release that first asserted its cells, exactly as the materiality rule says it must (O6, AC7).
+- **E23** — 2026-12-10, the 1.9.x window read from the provider's committed `CHANGELOG.md` (the `releases` API still answers `[]`): 1.9.0 realigns the pi 1.9.0 baseline with no `src/` change, 1.9.1 is a correction batch, 1.9.2 swaps the media MCP bridge for native media tools — **no catalog or facts move**, which is why the record does not advance (PE-004, AC4).
+- **E24** — 2026-12-10, `bun install --frozen-lockfile` at the root · exit 0; `rg -c '@gtrabanco/pi-nan-provider@1\.9\.2' bun.lock` → 1; `rg -c '"@gtrabanco/pi-nan-provider": "1.9.2"' packages/pi-nan-agentic-workflow/package.json` → 1 (O2, AC5).
+- **E25** — 2026-12-10, the preset suite at the final pin: `bun run test` · exit 0 · **96 pass / 0 fail** — unchanged from E12, because the second hop moves no recorded cell (O7, O10).
+- **E26** — 2026-12-10, `bun scripts/pin-watch.mjs --check` at the new head · exit 1 · **no `drift: @gtrabanco/pi-nan-agentic-workflow · @gtrabanco/pi-nan-provider` line**; the remaining five lines belong to other units (`typebox` #874, `@types/node` #777, the two `pi-coding-agent` peer floors) (O1, AC1).
+- **D3** — 2026-12-10, the moving target, recorded rather than re-cut: the registry published `1.9.2` after this branch's first full verification, so the unit took a second hop (E21) inside the same scope. One decision, not a second unit, for two reasons that both had to hold: the drift rule is about lag, never about a particular number, and the hop is **immaterial** to the record (E22) — the artifact keeps `1.8.3` because that is the release that first asserted the cells. AC1/AC5/AC7's literals, O2/O6's evidence cells, the roadmap summary and the changeset window were re-pointed to `1.9.2` in the same batch, and `ac-hash` was recomputed for the amended acceptance section.
+- **P7** — 2026-12-10, the second hop: pin and lock to `1.9.2`, the changeset window extended with 1.9.0–1.9.2, and the acceptance/obligation literals re-pointed.
 
 ## Next
 
