@@ -544,6 +544,19 @@ token from `log-kind@1`.
   (`git status --porcelain` prints nothing once the session's guard file is
   removed) and `ceremony tier classify 885-embed-e2e-env-isolation --base
   origin/main` re-reads `standard` over the three committed test paths.
+- **E18** — 2026-12-10, the working tree is clean at the delivered head
+  (`git status --porcelain` prints nothing once the session's guard file is
+  removed) and `ceremony tier classify 885-embed-e2e-env-isolation --base
+  origin/main` re-reads `standard` over the three committed test paths.
+- **E19** — 2026-12-10, the session fragment landed through its writer
+  (`journal write --kind narrative`) as
+  `.agentic-workflow/journal/20261210T173809Z-fix-885-embedding-e2e-ambient-shell-narrative-local.md`;
+  `journal aggregate --check` · exit 0 · `{"ok":true,"checked":96,"refusals":[]}`
+  and `bun scripts/log-immutability.mjs` · exit 0 · `0 violations · base
+  9281884b3 · range 5 commits · verdict: PASS`. The fragment's own `Commits:` and
+  `Files:` cells were rendered before its commit, so they name five commits and
+  seven files: the delivered head is `8714daaa9` (six commits, eight files), the
+  one-commit lag the fragment grammar's render-then-commit order produces.
 
 ## Next
 
