@@ -75,10 +75,17 @@ const entry = { provider: "nan", profile: NAN_PROFILE };
 // ---------------------------------------------------------------------------
 // Default-on: the absent-block + present-key case (S1, AC1)
 // ---------------------------------------------------------------------------
+//
+// Every case in this file that means "a process nobody chose anything in"
+// passes the resolver's own `processEnv` seam explicitly. That seam is the
+// surface the `operator-environment` withhold reads, so taking it is what makes
+// a verdict a function of the fixture rather than of the operator's shell — the
+// #885 S1 failure, where an exported `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_MODEL`
+// turned `default-on` into `operator-environment`.
 
 test("default-on: an absent provider block with the key present exports the profile verbatim", () => {
   const root = projectWith(null);
-  const plan = planEmbedDefaultOn({ root, entry, env: { NAN_API_KEY: "sk-nan" }, readFile: readFileOrNull });
+  const plan = planEmbedDefaultOn({ root, entry, env: { NAN_API_KEY: "sk-nan" }, processEnv: {}, readFile: readFileOrNull });
 
   assert.equal(plan.inject, true, "the default applies");
   assert.equal(plan.reason, "default-on", "the reason names the branch that decided");
@@ -92,7 +99,7 @@ test("default-on: an absent provider block with the key present exports the prof
 
 test("default-on: an index.json carrying no `provider` key at all is the same absent block", () => {
   const root = projectWith({ version: 1, index: { excludes: ["vendor/"] } });
-  const plan = planEmbedDefaultOn({ root, entry, env: { NAN_API_KEY: "sk-nan" }, readFile: readFileOrNull });
+  const plan = planEmbedDefaultOn({ root, entry, env: { NAN_API_KEY: "sk-nan" }, processEnv: {}, readFile: readFileOrNull });
 
   assert.equal(plan.inject, true, "a config file without a provider block leaves the provider unset");
   assert.equal(plan.env[EMBED_DIRECT_ENV.model], NAN_PROFILE.model);
@@ -152,7 +159,7 @@ test("byte-identity: the default-on path writes no file either", () => {
 
 test("withhold: without the key variable nothing is injected and the store stays keyword-only", () => {
   const root = projectWith(null);
-  const plan = planEmbedDefaultOn({ root, entry, env: {}, readFile: readFileOrNull });
+  const plan = planEmbedDefaultOn({ root, entry, env: {}, processEnv: {}, readFile: readFileOrNull });
 
   assert.equal(plan.inject, false);
   assert.equal(plan.reason, "no-provider-key");
@@ -161,7 +168,7 @@ test("withhold: without the key variable nothing is injected and the store stays
 
 test("withhold: an empty key variable is an absent key, never a credential", () => {
   const root = projectWith(null);
-  const plan = planEmbedDefaultOn({ root, entry, env: { NAN_API_KEY: "   " }, readFile: readFileOrNull });
+  const plan = planEmbedDefaultOn({ root, entry, env: { NAN_API_KEY: "   " }, processEnv: {}, readFile: readFileOrNull });
 
   assert.equal(plan.inject, false);
   assert.equal(plan.reason, "no-provider-key");
@@ -173,7 +180,7 @@ test("withhold: an empty key variable is an absent key, never a credential", () 
 
 test("tuning: the default-on path exports the preset's measured pair as the request budget", () => {
   const root = projectWith(null);
-  const plan = planEmbedDefaultOn({ root, entry, env: { NAN_API_KEY: "sk-nan" }, readFile: readFileOrNull });
+  const plan = planEmbedDefaultOn({ root, entry, env: { NAN_API_KEY: "sk-nan" }, processEnv: {}, readFile: readFileOrNull });
 
   // 6000-char chunks × 6 texts per request is the pair the preset measured; the
   // crate adopts the request budget as the chunk limit when no explicit
