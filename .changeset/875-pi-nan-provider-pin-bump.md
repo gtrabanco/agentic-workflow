@@ -34,8 +34,12 @@ tarball exports. Seven releases, `2026-12-03` → `2026-12-10`.
   the release's own provenance change lands on the `compat` cell, which is not
   one of the three recorded cells.
 - **1.8.2** — `qwen4-35b-a3b` added to the catalog. **Does not reach this
-  preset**: a provider model this preset does not route is not recorded, which
-  is what keeps an immaterial release from lighting a package.
+  preset at the cut**: the drift this unit clears was measured against the
+  eleven-model fleet the package routed then, and `qwen4-35b-a3b` was not one
+  of them — a provider model the preset does not route is not recorded, which
+  is what keeps an immaterial release from lighting a package. (It entered the
+  preset afterwards, through #907's December re-cut merged into this branch —
+  the external verification caught the earlier wording claiming otherwise.)
 - **1.8.3** — the performance release (per-turn serialization tax, `/nan-debug`
   indexing, the bounded sidecar writer, the served-set read path), the
   reasoning-only breaker, native base64 for image edits, and two catalog
@@ -60,7 +64,8 @@ tarball exports. Seven releases, `2026-12-03` → `2026-12-10`.
   - **What does not reach this preset**: the transport optimizations (nothing
     this package observes), the reasoning ladder (`thinkingLevelMap`, not a
     recorded cell), the `/v1/models` live overlay (a runtime read, not a
-    recorded fact) and the unreleased `qwen4-*` entries.
+    recorded fact). The `qwen4-*` entries reached the preset through #907's
+    December re-capture merged into this branch, not through this window.
 - **1.9.0** — baseline realign to pi 1.9.0 / pi-ai 1.9.0, measured on the real
   tarballs: every runtime file the package touches is byte-identical, no `src/`
   change, the catalog's provider-consumed fields unchanged. **Does not reach this
