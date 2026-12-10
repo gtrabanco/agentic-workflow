@@ -425,33 +425,54 @@ export function measureCommitAt(root, rev) {
 export function createMeasureSession(root) {
   const blobs = new Map();
   const parsed = new Map();
+  /** The full corpus a commit carries — rows and marks — read from the commit's
+   *  own git objects. `at` reduces it to the two pinned counters;
+   *  `findingsByFile` groups its rows by the carrier file they parse from.
+   *  Both share the blob and parse caches below, so a second question about the
+   *  same tree costs a map lookup, never a re-fetch. */
+  const corpusAt = (rev) => {
+    const resolved = resolveCommit(root, rev);
+    if (resolved === null) throw new Error(`${rev} does not resolve to a commit`);
+    const listing = readSetAt(root, resolved);
+    // A commit that carries neither directory reads as the empty corpus: the
+    // reader opens unit files under `docs/features` and `docs/fix` and nothing
+    // else, so there is nothing to read. Reaching one is ordinary now that
+    // every commit of a range is measured.
+    if (listing.length === 0) return { findings: [], reviewMarks: 0 };
+    const files = new Map();
+    const missing = [];
+    for (const file of listing) {
+      const text = blobs.get(file.blob);
+      if (text === undefined) missing.push(file);
+      else files.set(file.path, text);
+    }
+    if (missing.length > 0) {
+      const fetched = readSetText(root, missing);
+      for (const file of missing) {
+        const text = fetched.get(file.path);
+        if (text === undefined) throw new Error(`git cat-file answered nothing for ${file.path}`);
+        blobs.set(file.blob, text);
+        files.set(file.path, text);
+      }
+    }
+    return buildCorpus(root, { resolveFold: () => null, files, memo: parsed });
+  };
   return {
+    corpusAt,
     at(rev) {
-      const resolved = resolveCommit(root, rev);
-      if (resolved === null) throw new Error(`${rev} does not resolve to a commit`);
-      const listing = readSetAt(root, resolved);
-      // A commit that carries neither directory reads as the empty corpus: the
-      // reader opens unit files under `docs/features` and `docs/fix` and nothing
-      // else, so there is nothing to read. Reaching one is ordinary now that
-      // every commit of a range is measured.
-      if (listing.length === 0) return { findings: 0, reviewMarks: 0 };
-      const files = new Map();
-      const missing = [];
-      for (const file of listing) {
-        const text = blobs.get(file.blob);
-        if (text === undefined) missing.push(file);
-        else files.set(file.path, text);
+      return counters(corpusAt(rev));
+    },
+    /** Open-finding counts per carrier file at one commit — the attribution the
+     *  sweep's refusal names (issue #884). Grouped from the reader's own rows by
+     *  the file part of each row's `file:line` provenance, so one grammar answers
+     *  and no second parser can disagree with the counters. */
+    findingsByFile(rev) {
+      const counts = new Map();
+      for (const row of corpusAt(rev).findings) {
+        const file = row.provenance.slice(0, row.provenance.lastIndexOf(":"));
+        counts.set(file, (counts.get(file) ?? 0) + 1);
       }
-      if (missing.length > 0) {
-        const fetched = readSetText(root, missing);
-        for (const file of missing) {
-          const text = fetched.get(file.path);
-          if (text === undefined) throw new Error(`git cat-file answered nothing for ${file.path}`);
-          blobs.set(file.blob, text);
-          files.set(file.path, text);
-        }
-      }
-      return counters(buildCorpus(root, { resolveFold: () => null, files, memo: parsed }));
+      return counts;
     },
   };
 }
@@ -853,6 +874,13 @@ function measurer(root, options = {}) {
       return counts;
     },
 
+    /** The attribution leg's per-file reader, over the run's own session so a
+     *  refused commit's blob and parse caches are reused, never re-fetched
+     *  (issue #884). Only the failure path calls it. */
+    findingsByFile(rev) {
+      return session.findingsByFile(rev);
+    },
+
     /** Measure every corpus a batch of commits holds, on a worker pool. Returns
      *  a map of commit → counters, one entry per commit asked for. */
     async batchMeasure(shas, concurrency = MEASURE_WORKERS) {
@@ -946,6 +974,38 @@ function counters(corpus) {
     findings: corpus.findings.length,
     reviewMarks: corpus.reviewMarks,
   };
+}
+
+/**
+ * Issue #884's attribution leg: the carrier file(s) whose open-finding count
+ * moved between a refused commit and its first parent — the authoring path the
+ * unit grew without declaring a delta. `findingsByFile` is the measurer's (or a
+ * measure session's) per-file reader, so the attribution reuses the run's blob
+ * and parse caches instead of re-fetching. Returns the moved files sorted by
+ * path, each `{ file, delta }` with the signed change in its open-finding count.
+ *
+ * `[]` when nothing can be attributed — the parent does not resolve, the commit
+ * is a root, or the movement was not in finding rows (a review-marks-only move
+ * attributes to nothing). The refusal stands either way: this is additive prose
+ * on the existing line, never a second verdict and never a way to turn a refusal
+ * into a pass.
+ */
+export function attributeMovement(root, sha, findingsByFile) {
+  try {
+    const parent = resolveCommit(root, `${sha}^`);
+    const child = findingsByFile(sha);
+    const before = parent === null ? new Map() : findingsByFile(parent);
+    const files = new Set([...child.keys(), ...before.keys()]);
+    const moved = [];
+    for (const file of files) {
+      const delta = (child.get(file) ?? 0) - (before.get(file) ?? 0);
+      if (delta !== 0) moved.push({ file, delta });
+    }
+    moved.sort((a, b) => a.file.localeCompare(b.file));
+    return moved;
+  } catch {
+    return [];
+  }
 }
 
 /** The `file:line` a carrier row parses from — the digest's own text. */
@@ -1079,8 +1139,16 @@ export async function sweepRange({ root, from, to, baseCounts, deltas, measure }
       return;
     }
     if (COUNTERS.every((counter) => expected[counter] === measured[counter])) return;
+    // Issue #884: name the authoring path — the carrier file(s) whose open-finding
+    // count moved at this commit — so the refusal points at the table that owes the
+    // declaration. Additive: an unattributable movement keeps the current text.
+    const moved = attributeMovement(root, sha, (rev) => measure.findingsByFile(rev));
+    const attribution =
+      moved.length === 0
+        ? ""
+        : `; the authoring path: ${moved.map((row) => `${row.file} ${row.delta > 0 ? "+" : ""}${row.delta}`).join(", ")} (open finding rows at this commit vs its parent)`;
     failures.push(
-      `${sha.slice(0, 7)}: the scanner measures ${counterCells(measured)} but the carrier accounts for ${counterCells(expected)} at this commit (the base plus every declared delta realized by it) — a corpus movement no delta declared`,
+      `${sha.slice(0, 7)}: the scanner measures ${counterCells(measured)} but the carrier accounts for ${counterCells(expected)} at this commit (the base plus every declared delta realized by it) — a corpus movement no delta declared${attribution}`,
     );
   };
   
