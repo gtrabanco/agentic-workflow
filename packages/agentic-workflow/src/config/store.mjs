@@ -17,6 +17,8 @@ import {
   stringifyJsoncValue,
 } from "@gtrabanco/agentic-workflow-schema";
 
+import { ConfigError } from "./errors.mjs";
+
 const PROJECT_CONFIG_DIR = ".pi";
 
 /** The two scope directories, resolved once. */
@@ -76,8 +78,24 @@ export function readScopeDocuments(dir, sections) {
   return { dir, documents, paths, issues };
 }
 
+/**
+ * The writer's own promise (issue #915 S3): the bytes never reach the disk unless
+ * they parse back. A renderer that emits an unbalanced document — the shape a
+ * hand-written scaffold produced three aborted sessions from — is refused here,
+ * typed, and the file keeps its previous bytes instead of leaving every later
+ * read refusing a file this tool wrote itself. `materialize` calls it while
+ * planning, so its all-or-nothing promise survives a hypothetical render bug.
+ */
+export function assertConfigRender(path, text) {
+  const parsed = parseJsonc(text);
+  if (parsed.ok) return;
+  const message = `line ${parsed.error.line}:${parsed.error.column}: ${parsed.error.message}`;
+  throw new ConfigError("RENDER", `refusing to write ${path}: the text does not parse (${message})`, [{ path, message }]);
+}
+
 /** Atomic write: a crash never leaves a half-written config an operator must repair. */
 function writeAtomic(path, text) {
+  assertConfigRender(path, text);
   mkdirSync(dirname(path), { recursive: true });
   const temporary = `${path}.${process.pid}.${Date.now()}.tmp`;
   writeFileSync(temporary, text, "utf8");
