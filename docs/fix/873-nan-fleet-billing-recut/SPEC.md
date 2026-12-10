@@ -272,6 +272,12 @@ none
   above, a single unrelated line in this package. It is a unit-local scope check
   committed to the shared suite, not a repository law; repairing it belongs to
   #890's unit, and this unit neither edits the test nor widens scope (IR3).
+- **The node legs carry two known environmental defects.** The pi package's
+  `embed-default-on` cases fail when the ambient shell exports
+  `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` / `NAN_API_KEY` (issue #885), and a
+  node suite that asserts a wall-clock bound can trip under three concurrent
+  suites (issue #882's class; the same suite passes alone). Neither surface is
+  touched by this diff (E6), and neither was edited (IR3).
 - The historical unit docs that cite `catalog/nan-catalog-2026-11.jsonc` are
   immutable capture records; only live surfaces move.
 
@@ -519,3 +525,13 @@ seam's registration and the Relay tier resolution over the written config. The
 economy and no-credits ladders change by design (S4–S7); every other route
 change is listed in the differential (E4). The crate and the main pi package
 are out of scope by construction (S9, E6).
+- **E13** — 2026-12-10, the five steps `--no-bail` skipped behind the red
+  `root-suite` were re-run by hand: `bun run --cwd
+  packages/agentic-workflow-schema test:node` → exit 0; the crate's node leg
+  ran one red suite (`doc.section-locator`'s "a second listSections costs the
+  extraction only") under three concurrent suites, and that suite alone → `PASS
+  … (0.8s)` (the #882 wall-vs-load class, not this diff); the pi package's node
+  leg ran red on `embed-default-on` while the ambient shell exports
+  `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` and `NAN_API_KEY` — the known #885
+  env-isolation defect, on bytes this diff never touches (E6). `pi-compat-guard`
+  (a network type-check of the untouched main package) was not run.
