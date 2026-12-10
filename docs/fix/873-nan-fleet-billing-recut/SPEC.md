@@ -265,6 +265,13 @@ none
   vocabularies have different jobs. Not this unit's to reconcile.
 - `qwen3.8-max` remains unrouted (no task class it wins, per the README) — the
   fleet refresh does not change that.
+- **`scripts/contributor-route.test.mjs` is branch-scoped (unit #890 S5).** Its
+  `branchFiles()` reads `origin/main...HEAD` and compares every changed path
+  against #890's own in-scope list, so it fails on **any** branch that touches a
+  product root outside that list — including this unit and, by the reproduction
+  above, a single unrelated line in this package. It is a unit-local scope check
+  committed to the shared suite, not a repository law; repairing it belongs to
+  #890's unit, and this unit neither edits the test nor widens scope (IR3).
 - The historical unit docs that cite `catalog/nan-catalog-2026-11.jsonc` are
   immutable capture records; only live surfaces move.
 
@@ -365,9 +372,16 @@ none
 
 ## Triaged steps
 
-n/a — the owner's local workflow replaces the triage step list for this unit
-(`/unit-lane` is not run; §5's ledger freeze is the plan). The audit trail is
-`## Log` `P` lines plus the `## Obligations` phases.
+The lane's triage derivation for this unit, machine-derived at cut by `runner
+unit-route 873-nan-fleet-billing-recut --triage`; the owner's local workflow
+replaces the lane run, and `## Tasks` above is the authoritative step list.
+
+```text
+Steps: plan, implement, evidence, review, docs
+Tiers: plan: cheap, implement: cheap, evidence: strong, review: strong, docs: cheap
+Skipped: research: trivial scope, design: trivial scope, tests: tests n/a, release: not a feature
+Budget: strong
+```
 
 ## Findings
 
@@ -448,3 +462,60 @@ n/a — the owner's local workflow replaces the triage step list for this unit
   873 --json` → `ok: true`, row `nan-fleet-billing-recut`; `journal aggregate
   --check` → `{"ok":true,"checked":94,"refusals":[]}`; `docs-generate --check` →
   `3 checked · 0 missing · 0 stale · 0 orphaned`, `verdict: PASS`.
+- **E12** — 2026-12-10, `bun scripts/local-gate.mjs --jobs 3` · exit 1 ·
+  `local-gate: FAILED` after `root-suite` went red on one pre-existing suite:
+  `scripts/contributor-route.test.mjs` `S5: the branch touches nothing outside
+  the issue's in-scope roots` reports every path this unit changed outside
+  #890's own list (`bun.lock`, this package's README/catalog/src/test files).
+  Reproducer on a clean clone of the base `fcee2dec3`: one unrelated appended
+  line in `packages/pi-nan-agentic-workflow/README.md` (no other change) makes
+  the same case fail with exactly that path, exit 1 — the suite is
+  branch-scoped, so it fails on any branch that touches a product root outside
+  its own list. `bun scripts/run-root-suite.mjs` alone: 157 PASS · 1 FAIL (this
+  suite only). Every other gate step re-ran green standalone: `bun install
+  --frozen-lockfile` (exit 0, `no changes`), `version-parity-gate --content`
+  (PASS), `--pins` (PASS), `docs-generate --check` (PASS), `journal aggregate
+  --check` (`ok, checked 94`), `lint-changeset` (ok), `secret-scan` (PASS,
+  0 findings). The defect is recorded under `## Known pre-existing issues`; no
+  test was edited and no scope was widened (IR3, the unit's non-goals).
+
+## Next
+
+Owner review (`/aw-local-review` on this head) as the external verifier. The
+unit's own verification is green (E1–E11); the aggregate gate is red on a
+pre-existing branch-scoped suite (#890 S5), reproduced above and recorded
+under `## Known pre-existing issues` — that is the one decision this handoff
+asks for, and no test was edited to get past it.
+
+## References
+
+- Issue [#873](https://github.com/gtrabanco/agentic-workflow/issues/873) — the
+  request and its four evidence rounds.
+- `packages/pi-nan-agentic-workflow/src/preset.ts`,
+  `src/command-routes.ts`, `catalog/nan-catalog-2026-12.jsonc`.
+- `docs/fix/873-nan-fleet-billing-recut/planning-evidence.md`,
+  `planning-obligations.md`, `decisions.md`.
+- The crate's tier resolver:
+  `packages/agentic-workflow/src/passes/resolve.mjs` (`TIER_COMMANDS`,
+  `resolveTierReference`).
+- The preset's path/JSONC readers it reuses:
+  `packages/pi-agentic-workflow/src/config/load.ts`,
+  `packages/agentic-workflow-schema/src/config-jsonc.ts`.
+
+## Branch
+
+`fix/873-nan-fleet-billing-recut` (the worktree
+`.worktrees/fix-873-nan-fleet-billing-recut`).
+
+## Depends on
+
+none — #695's derivation chain reads the provider's exported facts, and the
+release that exports the December fleet (1.8.3) is published (PE-001).
+
+## Regression scope
+
+The preset's four postures, its tier map, the derived capability record, the
+seam's registration and the Relay tier resolution over the written config. The
+economy and no-credits ladders change by design (S4–S7); every other route
+change is listed in the differential (E4). The crate and the main pi package
+are out of scope by construction (S9, E6).
