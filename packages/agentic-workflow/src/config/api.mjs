@@ -18,15 +18,12 @@ import {
 
 import { existsSync } from "node:fs";
 
+import { ConfigError } from "./errors.mjs";
 import { scopeDirectories, readScopeDocuments, writeConfigDocument, writeConfigText, configPathFor } from "./store.mjs";
 
-export class ConfigError extends Error {
-  constructor(code, message, issues = []) {
-    super(message);
-    this.code = code;
-    this.issues = issues;
-  }
-}
+// The API's published surface keeps the name it always had; the class's home is
+// `errors.mjs` so the writer can raise the same refusal without a cycle.
+export { ConfigError };
 
 const SCOPES = new Set(["global", "project"]);
 
