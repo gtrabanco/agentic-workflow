@@ -110,7 +110,7 @@ test("S2: the apply shape writes state through the runners that own it", () => {
     "roadmap row-upsert",
     "roadmap fixrow",
     "--expect",
-    "key cell",
+    "key-cell rule",
     "no writer",
     "journal write --supersedes",
     "unit-doc validate",
