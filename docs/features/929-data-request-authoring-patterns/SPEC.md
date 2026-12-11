@@ -426,6 +426,16 @@ token from `log-kind@1`.
 - **E9** — 2026-12-11, `ceremony tier classify
   929-data-request-authoring-patterns --base main` · the verdict pasted in `##
   Risk tier`.
+- **E10** — 2026-12-11, the external verify receipt (`EXTERNAL VERIFY — base:
+  4d8209dba · head: 69ee3a29a`, verdict `NEEDS-DECISION (B1)`) persisted as
+  `external-verify.md` beside this document, and its one blocker corrected in
+  the same session (correction batch 1): the roadmap row 929 settled through the
+  writer (`roadmap rowUpsert` CAS read `af07aa97` → write `a98a3cc8`, receipt
+  pass), the projection re-rendered (`docs-generate` · 1 written · verdict
+  PASS), and the blockers-only recheck re-ran green:`roadmap-settle` · verdict
+  PASS · violations 0; `roadmap check` · PASS · 0; `docs-generate --check` ·
+  PASS; `bun test scripts/roadmap-settle.test.mjs` · 10 pass / 0 fail. Committed
+  `21a90b496`.
 
 ## Next
 
