@@ -149,6 +149,70 @@ describe("roadmap check — the malformed rows reach the CLI (issue #916)", () =
     );
     ok(envelope.violations.every((violation) => violation.path === table), JSON.stringify(envelope.violations));
   });
+
+  it("the merged receipt is a total order — at one line the doc↔row comparison is printed before the table refusals", () => {
+    // issue #916's correction batch (external-verify 2026-12-11, advisory 2):
+    // the merged list is sorted by line only, so two violations on one line
+    // kept append order. The determinism NFR owns the receipt: for a given
+    // index, the printed block and the --json envelope are byte-stable, which
+    // needs a total order — the doc↔row comparison wins a same-line tie.
+    const docDir = join(tmpDir, "docs", "features", "02-tie-order");
+    mkdirSync(docDir, { recursive: true });
+    // The doc's own PR URL must sit on the SAME document line the junk row sits
+    // on in the index (line 8), so the doc↔row `pr-url-unsettled` and a table
+    // refusal tie on one line number in the merged receipt.
+    writeFileSync(
+      join(docDir, "SPEC.md"),
+      [
+        "# 02 — tie-order",
+        "## Tasks",
+        "",
+        "- P1 — work",
+        "",
+        "## Log",
+        "",
+        `- L2 — opened ${OWNER}/pull/9002`,
+        "",
+      ].join("\n"),
+      "utf8",
+    );
+    const table = write(
+      "tie-order/ROADMAP.md",
+      roadmapTable([
+        // line 7: the real row, its status left unsettled so the doc's own PR
+        // URL (doc line 8) answers pr-url-unsettled at that line
+        "| 02 | tie-order | defined | — | the real row |",
+        // line 8: the junk row — row-short AND slug-duplicate on that one line
+        "| undefined | tie-order | defined | |",
+      ]),
+    );
+
+    const failing = spawnSync(process.execPath, [CLI, "roadmap", "check", join(docDir, "SPEC.md"), "--roadmap", table], { encoding: "utf8" });
+    strictEqual(failing.status, 1, failing.stdout + failing.stderr);
+    const lines = failing.stdout.split("\n").filter((line) => line.includes("roadmap-check:"));
+    strictEqual(lines.length, 3, failing.stdout);
+    // All three violations tie on line 8: the doc↔row `pr-url-unsettled` (the
+    // doc's URL line) and the junk row's `row-short` + `slug-duplicate`. The
+    // total order pins the doc↔row comparison before the table refusals.
+    ok(lines[0].includes(":8 pr-url-unsettled"), lines.join("\n"));
+    const tableLines = lines.filter((line) => line.includes("row-short") || line.includes("slug-duplicate"));
+    strictEqual(tableLines.length, 2, failing.stdout);
+    ok(lines.indexOf(tableLines[0]) > lines.indexOf(lines[0]), failing.stdout);
+
+    const json = spawnSync(
+      process.execPath,
+      [CLI, "roadmap", "check", join(docDir, "SPEC.md"), "--roadmap", table, "--json"],
+      { encoding: "utf8" },
+    );
+    strictEqual(json.status, 1, json.stderr);
+    const envelope = JSON.parse(json.stdout);
+    const printed = lines.map((line) => line.replace(/^roadmap-check: /, "").replace(/ — .*$/, ""));
+    const jsoned = envelope.violations.map((violation) => `${violation.path ?? envelope.path}:${violation.line} ${violation.code}`);
+    deepStrictEqual(printed, jsoned, "the printed receipt and the envelope carry the same total order");
+    // And the envelope itself carries the pin: the doc↔row violation first at
+    // the tie.
+    strictEqual(envelope.violations[0].code, "pr-url-unsettled");
+  });
 });
 
 describe("checkUnitDoc — no false positives on cross-references and conventions", () => {
