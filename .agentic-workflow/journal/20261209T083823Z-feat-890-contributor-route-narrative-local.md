@@ -1,6 +1,0 @@
-## 2026-12-09T08:38:23Z — feat/890-contributor-route — Contributor route and the minimal mode as shipped surfaces
-- **Commits:** 6 (`23878abf…845d7097`)
-- **Files:** 22 files
-- **Summary:** Applied issue #890 through the local route: CONTRIBUTING.md at the root, the minimal authoring mode shipped verbatim as two prompt templates in the pi package (pi.prompts + files + release intent), docs/workflow/LOCAL_MODE.md as the contract's one home with its tutorial index row and the guide's reference-index citation, and template/docs/workflow/LOCAL_MODE.md as the fast path a bootstrapped project copies. Unit: docs/fix/890-contributor-route/ with its two planning ledgers and six decisions.
-- **Decisions:** Carrier stays docs/fix under the feat/ branch (unit 727's shape); the templates ship verbatim (the issue says current content is the source) and the README command pin is extended to the third documented command surface with a counter-case; the §2 frozen-failure corpus answers empty (a new-feature ask); no normative-surfaces row is added.
-- **Next:** Owner verifies the diff (the local route makes the human the external verifier); on a blocker, one correction batch then one blockers-only recheck, then Needs your decision. PR body closes #890.

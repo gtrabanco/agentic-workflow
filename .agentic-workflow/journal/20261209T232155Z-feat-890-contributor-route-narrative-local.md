@@ -1,6 +1,0 @@
-## 2026-12-09T23:21:55Z — feat/890-contributor-route — fold-path-checkpoint approved, PR #902 cleaned
-- **Commits:** 23 (`23878abf…28ffb492`)
-- **Files:** 30 files
-- **Summary:** Ordered by the owner, the path-guard malformed-declaration was fixed: the unit's SPEC declares `path-protection-plan@1` with `freeze-after: none` (the local route's correction batch legitimately touches the suites it pinned after every review), created rows for the two red-first suites, and escape records re-label their phase cells to P6 per `fold-path-checkpoint@1`'s convention. The canonical checkpoint — path-guard — answers PASS justified, offenders none, checked 31. Fixture-validated in mktemp first: plan + record → pass — justified. The cosmetic A5 finding (PR body says "checked 77", actual is 90) was not fixed — out of scope, no mechanical impact.
-- **Decisions:** D11: the plan declares `freeze-after: none` because the local route's correction batch legitimately re-touches its pinned suites after every review; justification rows carry the checkpoint's phase label (P6), not the edit's origin phase. The ac-hash in the SPEC was not touched because the plan block sits in ## Tasks, not the hashed section — no re-pin needed.
-- **Status:** PR #902 is now CLEAN / MERGEABLE, CI green. Owner's final review and merge decision pending. A5 still open (cosmetic, no mechanical impact).
