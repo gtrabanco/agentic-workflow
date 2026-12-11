@@ -367,11 +367,14 @@ test("an unparseable fragment name is a refusal, before anything is written", ()
   assert.equal(fs.readdirSync(path.join(repo, JOURNAL_DIR)).length, 1, "the ambiguous fragment is not consumed");
 });
 
-test("a fragment that is not a newline-terminated entry block is a refusal", () => {
+test("a fragment that is not a newline-terminated entry block is quarantined (issue #927 supersede: the pre-#927 version of this case pinned a refusal)", () => {
   const repo = newRepo("refusal-content");
   fs.mkdirSync(path.join(repo, JOURNAL_DIR), { recursive: true });
   fs.writeFileSync(path.join(repo, JOURNAL_DIR, "20261105T100000Z-main-mechanical-s1.md"), "half an entry");
-  assert.throws(() => aggregateJournal({ root: repo }), JournalAggregateError);
+  const receipt = aggregateJournal({ root: repo });
+  assert.equal(receipt.ok, true);
+  assert.equal(receipt.appended.length, 0, "the bytes never append");
+  assert.equal(receipt.quarantined.length, 1, "the fault is named and the file moved");
 });
 
 test("a missing journal file is a refusal — the aggregator never creates docs/LOGS.md", () => {
