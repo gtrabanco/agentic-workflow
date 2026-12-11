@@ -479,9 +479,16 @@ export const CHECK_PROBES = Object.freeze([
         const candidates = configFileCandidates(stem);
         const name = candidates.find((candidate) => ops.exists(at(ops, ".pi", candidate))) ?? candidates[candidates.length - 1];
         const path = at(ops, ".pi", name);
-        const text = ops.readText(path);
+        // `exists` is asked first: a file that is there and cannot be read is not
+        // "no config here" (issue #915 S2), and the loader refuses on the same
+        // distinction. Only an absent file degrades to `not-applicable`.
+        const exists = ops.exists(path);
+        const text = exists ? ops.readText(path) : null;
         const fileSections = selected.sections.filter((section) => section.file === stem);
-        if (text === null) return { file: name, path, exists: false, missing: [], removed: [], converged: true };
+        if (!exists) return { file: name, path, exists: false, missing: [], removed: [], converged: true };
+        if (text === null) {
+          return { file: name, path, exists: true, error: "the file exists but could not be read", missing: [], removed: [], converged: false };
+        }
         return { file: name, path, ...divergenceForText(fileSections, text) };
       });
       return { files, extensions: discovered.extensions.length };
@@ -498,7 +505,7 @@ export const CHECK_PROBES = Object.freeze([
         const removed = diverged.reduce((total, file) => total + file.removed.length, 0);
         parts.push(`${diverged.map((file) => file.file).join(", ")}: ${missing} new options available, ${removed} removed keys — run config default`);
       }
-      for (const file of broken) parts.push(`${file.file} is not valid JSON5 (${file.error}) — fix it by hand; config default refuses to rewrite it`);
+      for (const file of broken) parts.push(`${file.file} cannot be used (${file.error}) — fix it by hand; config default refuses to rewrite it`);
       return {
         status: "mismatch",
         advisory: parts.join("; "),

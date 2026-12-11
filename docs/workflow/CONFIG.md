@@ -493,7 +493,14 @@ runner config schema
 
 `--project <dir>` points at the project root (default: cwd); `--global-dir <dir>`
 overrides `$PI_CODING_AGENT_DIR` / `~/.pi/agent`. A refusal exits 2 with
-`CONFIG REFUSAL — <reason>` and leaves the file untouched.
+`CONFIG REFUSAL — <reason>` and leaves the file untouched. The writer re-parses
+the bytes it is about to write before the atomic rename, so a render that would
+not parse is refused the same way and the file keeps its previous bytes (issue
+#915 S3). A file that is present but broken is named by `config validate` with
+its path and `line:column`; the pi package's own refusal names the file the same
+way at `session_start`, so the bytes an operator has to open are in the message.
+`runner doctor --check config-files` reports the same file as a mismatch — as it
+does a file that exists but cannot be read, never as an absent file.
 
 ## Programmatic API
 

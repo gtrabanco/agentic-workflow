@@ -437,6 +437,9 @@ export interface EffectiveConfig {
 
 export interface ConfigProblem {
   scope: "global" | "project";
+  /** The resolved file the problem belongs to (`json → jsonc → json5` picked it),
+   *  so a refusal names a path an operator can open instead of only a scope. */
+  file: string;
   path: string;
   message: string;
 }
