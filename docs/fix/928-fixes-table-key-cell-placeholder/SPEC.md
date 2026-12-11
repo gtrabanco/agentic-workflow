@@ -239,6 +239,7 @@ No OPEN row: this unit runs the owner's local inline apply workflow (no
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
+| ADV-1 | S# external-verify advisory 1 · `packages/agentic-workflow/src/roadmap-settle/index.mjs:26-37` | sibling sweep | low | the `Codes (closed set…)` docblock named six of the seven codes — prose-only, the machine surfaces agreed; resolved in the same correction batch | documentation | folded: yes |
 
 ## Log
 
@@ -273,6 +274,7 @@ No OPEN row: this unit runs the owner's local inline apply workflow (no
 - **E7** — 2026-12-11, O6's runtimes: `bun run --cwd packages/agentic-workflow test` · exit 0 · 102 suites PASS; `bun run --cwd packages/agentic-workflow test:node` · exit 0 · 102 suites PASS (one earlier attempt tripped `runner.ceremony-p1p2` at the shared 120s suite bound under box load 18 — base measured 115.1s and 70.9s on the same box, head 81.8s on rerun, so the trip is load, recorded not hidden).
 - **E8** — 2026-12-11, the S2 reproducer from both entry points (fixture in `mktemp -d`, removed after): `roadmap-settle --root` · exit 1 · `docs/ROADMAP.md:14 key-placeholder`; `roadmap check <doc>` · exit 1 · the same code and line. Live tree: `roadmap-settle` · exit 0 · `verdict: PASS`; `docs-generate --check` · exit 0 · PASS after the emitter's re-render; `phase-lint` on this SPEC · `verdict PASS`; `scaffold-contract authoring` · `ACCEPTANCE MATCH`; `bun scripts/red-first.mjs` · `verdict: PASS` · 0 findings.
 - **G1** — 2026-12-11, `bun scripts/local-gate.mjs --skip-network --jobs 4` · exit 0 · `local-gate: PASS — 18 step(s) in 1487s` — every step green on the loaded box (load 15–18): the earlier attempt tripped only `scripts/setup-env.test.mjs`'s 20s subprocess budget under load (base reproduces the same case's budget trips standalone; the gate runner's rerun passed at 25.3s wall), and the `unit-lineage` step demanded the pasted `## Triaged steps` block this line's P1 had deferred — both closed before this run.
+- **E9** — 2026-12-11, the external verify's correction batch (advisory 1, the only finding): `packages/agentic-workflow/src/roadmap-settle/index.mjs` docblock gains the `key-placeholder` line; `bun test packages/agentic-workflow/test/roadmap-check.test.mjs` · exit 0 · 42/0; `roadmap-settle` on this tree · exit 0 — justifies: the prose list agrees with the closed set (sibling sweep, ADV-1 folded).
 
 ## Next
 
