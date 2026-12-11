@@ -193,6 +193,10 @@ memory reference, `../unit-lane/references/MEMORY.md`.
 - **Never use an expensive model for this.** It's summarization; the cheapest
   available model (reasoning off where the provider allows → zero thinking
   tokens) is the ceiling, and the hooks do the free mechanical version.
+- **Never paste a literal credential — describe the command, not the value.**
+  The writers redact what the push-time `secret-scan` enforces (`PASSWORD=…`,
+  `TOKEN=…`, provider prefixes, JWTs, connection-string passwords, keys) and the
+  receipt names each one; that is a backstop, never a licence.
 - **Don't invent facts.** Decisions and next steps come from the actual session
   (your context + git), not plausible-sounding filler. If a section has nothing
   real, omit its line rather than padding.

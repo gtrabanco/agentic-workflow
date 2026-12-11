@@ -41,7 +41,7 @@ import { fileURLToPath } from "node:url";
 import { JOURNAL_DIR, assertFragment, writeFragment } from "../src/journal/fragment.mjs";
 import { renderEntryBlock, renderEntryBlockReceipt } from "../src/journal/block.mjs";
 import { writeJournal } from "../src/journal/write.mjs";
-import { JOURNAL_REDACTION_KINDS, redactJournalText } from "../src/journal/redact.mjs";
+import { CREDENTIAL_SHAPE_KINDS, redactCredentials } from "../src/credential-shapes/index.mjs";
 import { renderEntry } from "../src/log/render.mjs";
 import { RULES, scanText } from "../../../template/.agentic-workflow/hooks/secret-scan.mjs";
 import { git, sandboxGitEnv } from "./fixtures.mjs";
@@ -263,7 +263,7 @@ const BENIGN = [
 
 for (const shape of SHAPES) {
   test(`redact shape: ${shape.label}`, () => {
-    const result = redactJournalText(shape.input);
+    const result = redactCredentials(shape.input);
     assert.equal(result.text, shape.marked);
     assert.deepEqual(kindsOf(result.redactions), [...shape.kinds].sort());
     assert.equal(totalOf(result.redactions), 1);
@@ -272,7 +272,7 @@ for (const shape of SHAPES) {
 
 test("redact: benign prose and documented placeholders are byte-identical", () => {
   for (const line of BENIGN) {
-    const result = redactJournalText(line);
+    const result = redactCredentials(line);
     assert.equal(result.text, line, `unchanged: ${line}`);
     assert.deepEqual(result.redactions, [], `nothing counted: ${line}`);
   }
@@ -280,15 +280,15 @@ test("redact: benign prose and documented placeholders are byte-identical", () =
 
 test("redact: the transform is idempotent", () => {
   for (const shape of SHAPES) {
-    const once = redactJournalText(shape.input);
-    const twice = redactJournalText(once.text);
+    const once = redactCredentials(shape.input);
+    const twice = redactCredentials(once.text);
     assert.equal(twice.text, once.text, `stable: ${shape.label}`);
     assert.deepEqual(twice.redactions, [], `no second count: ${shape.label}`);
   }
 });
 
 test("redact: the kind set is the shipped scanner's rule set, never a second vocabulary", () => {
-  assert.deepEqual([...JOURNAL_REDACTION_KINDS].sort(), [...RULES].sort());
+  assert.deepEqual([...CREDENTIAL_SHAPE_KINDS].sort(), [...RULES].sort());
 });
 
 test("parity: everything the push gate flags is clean after the write path's pass", () => {
@@ -296,7 +296,7 @@ test("parity: everything the push gate flags is clean after the write path's pas
   // The corpus must stay worth running: most shapes are the scanner's own.
   assert.ok(flagged.length >= 12, `the scanner flags ${flagged.length} of ${SHAPES.length} shapes`);
   for (const shape of flagged) {
-    const { text } = redactJournalText(shape.input);
+    const { text } = redactCredentials(shape.input);
     assert.deepEqual(scanText(text), [], `clean after redaction: ${shape.label}`);
   }
 });
@@ -309,7 +309,7 @@ test("parity: the writer is stricter than the gate on a short real value", () =>
   assert.equal(short.length, 3);
   for (const shape of short) {
     assert.deepEqual(scanText(shape.input), [], `the gate tolerates ${shape.input}`);
-    assert.equal(redactJournalText(shape.input).text, shape.marked, `the journal does not`);
+    assert.equal(redactCredentials(shape.input).text, shape.marked, `the journal does not`);
   }
 });
 
@@ -415,7 +415,7 @@ test("writeFragment: the mechanical entry's bytes are the renderer's, untouched"
     timestamp: "2026-12-11T09:30Z",
     branch: "main",
     reason: "exit",
-    commits: { count: 1, range: null },
+    commits: { count: 1, range: "abcdef0…1234567" },
     files: ["docs/a.md"],
   };
   const receipt = writeFragment({ root: repo, kind: "mechanical", facts, sessionId: "s9", timestamp: PINNED });
