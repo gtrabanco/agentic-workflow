@@ -504,7 +504,7 @@ async function openAScope(
     } else {
       const text = deps.readFile(path);
       if (text === null) return { scope, path, original: {}, text: null };
-      const parsed = parseFile(text, scope);
+      const parsed = parseFile(text, scope, path);
       if (parsed.problems.length === 0) return { scope, path, original: parsed.file, text };
       deps.ui.notify(
         [`Nothing can be saved over an invalid ${scope} file (${path}):`, ...describe(parsed.problems)].join("\n"),
@@ -810,7 +810,7 @@ async function saveScope(
     file.recommendedModels = merged.config.recommendedModels;
   }
   const text = applyConfigEdits(original, file);
-  const problems = problemsFor(file, scope);
+  const problems = problemsFor(file, scope, path);
   if (problems.length > 0) {
     deps.ui.notify(["Nothing saved — the draft is invalid:", ...describe(problems)].join("\n"), "error");
     return false;
@@ -1013,14 +1013,14 @@ async function editEmbedProfile(deps: SettingsDeps): Promise<void> {
   }
 }
 
-function problemsFor(file: ConfigFile, scope: "global" | "project"): ConfigProblem[] {
+function problemsFor(file: ConfigFile, scope: "global" | "project", path: string): ConfigProblem[] {
   // The draft is judged exactly as the file it would become — one validator, no
   // second opinion that could disagree with the loader (P2).
-  return parseFile(JSON.stringify(file), scope).problems;
+  return parseFile(JSON.stringify(file), scope, path).problems;
 }
 
-function withScope(issue: { path: string; message: string }, scope: "global" | "project"): ConfigProblem {
-  return { scope, path: issue.path, message: issue.message };
+function withScope(issue: { path: string; message: string }, scope: "global" | "project", file: string): ConfigProblem {
+  return { scope, file, path: issue.path, message: issue.message };
 }
 
 /** The line the save confirmation repeats back, so the operator signs what they see. */
@@ -1118,11 +1118,11 @@ function clean(draft: ConfigFile): ConfigFile {
   return file as ConfigFile;
 }
 
-function parseFile(text: string, scope: "global" | "project"): { file: ConfigFile; problems: ConfigProblem[] } {
+function parseFile(text: string, scope: "global" | "project", path: string): { file: ConfigFile; problems: ConfigProblem[] } {
   const result = parseConfigFile(text);
   return result.ok
     ? { file: result.config, problems: [] }
-    : { file: {}, problems: result.issues.map((issue) => withScope(issue, scope)) };
+    : { file: {}, problems: result.issues.map((issue) => withScope(issue, scope, path)) };
 }
 
 function describe(problems: readonly ConfigProblem[]): string[] {
