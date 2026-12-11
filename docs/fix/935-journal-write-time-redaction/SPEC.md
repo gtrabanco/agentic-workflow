@@ -517,6 +517,16 @@ No OPEN row: this unit runs the owner's local inline apply workflow (no
   scripts/version-parity-gate.mjs --content` · `VERDICT: PASS` — justifies: the
   release intent matches the content the unit ships (O10).
 
+- **E11** — 2026-12-11, the branch published and the pull request opened: the
+  pre-push gate ran the offline subset over the push range (`TEST IMPACT —
+  targeted`) and answered `local-gate: PASS — 21 step(s) in 585s`; the push
+  landed `fix/935-journal-write-time-redaction` and PR **#936** was created
+  against `main`. The `## Fixes` row is deliberately left `in-progress`: the
+  owner is the external verifier, so the `done` flip (`done · [#936](…)`, the
+  legend's own "PR open, awaiting merge") and the row's removal after the merge
+  are the owner's acts, not this session's — justifies: the published state is
+  recorded without a self-approval (O11).
+
 ## Next
 
 Owner external verification of this unit's PR (no merge, no self-approval).
