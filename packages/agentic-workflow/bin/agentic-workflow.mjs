@@ -206,6 +206,7 @@ import { detectHost, ResourcesError, RESOURCES_DETECT_CONTRACT_ID } from "../src
 import { admitTrial, ADMIT_CONTRACT_ID } from "../src/resources/admit.mjs";
 import { checkTrial, boundLine, parseDuration, CheckError, readPidLive } from "../src/resources/check.mjs";
 import { verifyUnitDoc, VERIFY_CONTRACT_ID } from "../src/verify/Verify.mjs";
+import { formatFenceViolation, readUnitDocs, unitFenceViolations } from "../src/edit/Fences.mjs";
 import { run as runCharter } from "../src/charter/interview.mjs";
 import { run as runElicitation } from "../src/elicitation/prespec.mjs";
 import { createFeedback, parseFeedbackArgs } from "../src/feedback/index.mjs";
@@ -1043,7 +1044,7 @@ switch (command) {
       rootHasDir = (seg) => tree.has(seg);
       gateKnown = publishedGates(root);
     }
-    const result = verifyUnitDoc({ text, path: docPath, headExists, now: null, pathExists, rootHasDir, gateKnown });
+    const result = verifyUnitDoc({ text, path: docPath, headExists, now: null, pathExists, rootHasDir, gateKnown, siblings: readUnitDocs(dirname(docPath)) });
     if (!result.ok) {
       process.stderr.write(
         `VERIFY REFUSAL — ${result.violations.length} violation(s)\n` +
@@ -1797,6 +1798,13 @@ switch (command) {
       const content = readFileSync(target, "utf8");
       const shape = validate(content);
       const violations = [...shape.violations];
+      // Consumed fences (issue #917 S4): a record whose fences do not pair
+      // unambiguously is not a document this op can call ready, and the sweep
+      // reads the unit folder the plan owns — `decisions.md` is a consumed ledger
+      // and used to be read by nothing here at all.
+      for (const entry of unitFenceViolations(readUnitDocs(dirname(target)))) {
+        violations.push(`consumed-fence ${entry.code}: ${formatFenceViolation(entry, relative(rootDir, entry.path))}`);
+      }
       if (planOutputsPresent(content)) {
         const separatePath = join(dirname(target), "planning-obligations.md");
         const separateLedgerText = existsSync(separatePath) ? readFileSync(separatePath, "utf8") : null;

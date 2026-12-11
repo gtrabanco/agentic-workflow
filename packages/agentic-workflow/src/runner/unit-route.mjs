@@ -892,7 +892,14 @@ function unitFacts(doc, unitDir) {
     }
   }
   const testsBody = sectionBody(doc, "Applicable tests") || "";
-  const tests = /n\/a/i.test(testsBody) ? "n/a" : "declared";
+  // The detector reads LINES, never the whole body as one string: the body
+  // test matched the character run "n/a" inside `bin/agentic-workflow.mjs`
+  // ("bi**n/a**gentic..."), triaging a tests-declared unit as `tests n/a` and
+  // skipping the tests step — the shape every fix unit of this repo carries.
+  // A line whose own text is the n/a mark (optionally behind a dash) is the
+  // only n/a reading; anything else is declared.
+  const testsLineIsNa = (line) => /^\s*(?:-\s*)?n\/a\b/i.test(line);
+  const tests = testsBody.split("\n").some(testsLineIsNa) ? "n/a" : "declared";
   // Issue #434: the fused design/plan pass is conditioned on the tier the unit
   // doc recorded, read by the tier module's single reader — never a second
   // parser. `null` keeps the separated (pre-fusion) behaviour.
