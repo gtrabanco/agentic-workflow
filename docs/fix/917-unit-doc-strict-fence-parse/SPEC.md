@@ -443,12 +443,16 @@ owner; this unit does not edit the router.
 - **E8** — 2026-12-10, the gate re-run on the final head (after the README row and this evidence landed): `bun scripts/local-gate.mjs` · **FAILED at `root-suite`** again, with **16 of 23 steps green** and **one** failing suite instead of five — `scripts/index-document.test.mjs` (`duplicate Fixes rows (issue keys): 873`, identical on the base checkout; the row pair is the one issue #843's class records) — so fail-fast stopped the dispatch before its range-bound and crate/pi steps. The five-suite red E7 reports is the earlier head under a heavier box; the surviving red is that one pre-existing suite.
 - **E9** — 2026-12-10, the steps E8's fail-fast never reached, run explicitly and in the foreground: `bun scripts/local-gate.mjs --only crate-suite-bun,crate-suite-node,dimension-regression,schema-node-compat,pi-node-compat,pi-compat-guard,corpus-delta-check,push-identity` · **PASS — 5 step(s) in 1147s** (`crate-suite-bun` 354 s, `crate-suite-node` 593 s, `schema-node-compat` 37 s, `pi-compat-guard` 149 s, `pi-node-compat` 162 s; the three range-bound steps were dropped with no `--push-base`, exactly as the hook drops them). `runner dimension-regression --base a91802bb6` · `verdict | not-applicable` (0 changed review surfaces). So every step this change can reach is green, and the one red is a roadmap row pair neither this unit's writer nor its reader touches.
 
+- **L2** — 2026-12-10, the owner's follow-up ask, verbatim: "Create the PR".
+- **E10** — 2026-12-10, the push and the pull request: `git push -u origin HEAD` refused twice on the push-time hook at `scripts/index-document.test.mjs` (`duplicate Fixes rows (issue keys): 873`) — reproduced on the clean base checkout, so it is the pre-existing red the #843/#921 units own and not this change's; every step this change reaches is green (E4, E6, E9), so the push used the hook's own documented hatch (`AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1`, which requires recording why in the PR) after `PUSH IDENTITY — ok: 6 commit(s) verified`. Branch pushed; **PR #924** opened against `main` with `Closes #917`, the gate disclosure and the per-criterion evidence table. The row stays `in-progress` while the PR is open — `roadmap-settle`'s `pr-url-unsettled` rule is why this document names the PR by number, not by URL.
 
 ## Next
 
-The owner's verdict on the applied change. Nothing in this unit is
-self-approved: the obligation rows are flipped only on foreground validators,
-and the external verification is the owner's.
+The owner's verdict on the applied change, on PR #924. Nothing in this unit is
+self-approved: the obligation rows are flipped only on foreground validators, and
+the external verification is the owner's. The PR body carries the gate
+disclosure (`index-document`'s pre-existing duplicate `#873` rows blocked the
+push-time hook) and the per-criterion evidence table.
 
 ## References
 
