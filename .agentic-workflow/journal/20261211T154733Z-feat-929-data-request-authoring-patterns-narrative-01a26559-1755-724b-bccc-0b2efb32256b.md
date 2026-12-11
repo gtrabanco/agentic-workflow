@@ -1,0 +1,6 @@
+## 2026-12-11T15:47:33Z — feat/929-data-request-authoring-patterns — narrative
+- **Commits:** 16 (`402cfaf1…99fb89c4`)
+- **Files:** 13 files
+- **Summary:** Sesión completa del PR #932 (feat/929): verificador externo (aw-local-review) halló B1 — roadmap row 929 no asentada tras añadir PR URL a Next; batch corrección con writer CAS (af07aa97→a98a3cc8), proyección re-renderizada, recibo EXTERNAL VERIFY persistido. El owner dirigió fix ride-along para bug #930 de corpus-delta-check (off-lineage sweep phantom-count): red-first fixture (b1a4fd615) observa rechazo fantasma, green (bc10efe9f) — sweep cuenta solo deltas del lado propio de la rama. Suite 43/43, real-repo sweep PASS, pre-push hook corrió sin hatch (local-gate PASS 21 steps, 1510s). Todo push al PR #932 que cierra #929 y #930.
+- **Decisions:** Verificador externo es el camino (modo local, no /review-change ni /audit-pr). Fix #930 ride-along en misma PR sin worktree ni issue nueva (#930 ya existente). gh pr edit fallaba silenciosamente por deprecación GraphQL Projects; se usó gh api REST para editar body (añadir Closes #930).
+- **Next:** Owner merge PR #932 (cierra #929 y #930). Post-merge: flip fila roadmap a done · [#932] vía ceremony roadmap row-upsert.

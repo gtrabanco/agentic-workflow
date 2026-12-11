@@ -272,6 +272,25 @@ where a comparable option exists. Own code for a solved problem carries a
 decision row) stating why no comparable community option fits. Owner-cited
 precedent: the substrate-reuse approach of pi-extensible-workflows.
 
+### Data-bearing requests (#929)
+
+When the request shows a **data-bearing surface** — a dashboard, CRUD over
+records, a report — three patterns bind the `## Specs` cut, and never bind by
+default: a request with no such surface owes none of them.
+
+- **Anti-fake metrics.** Visible metrics and numbers are computed from real
+  records, never hardcoded, and nothing visible ships as a stub, a mock or a
+  TODO. Where the real scope cannot deliver one, the unit doc declares the
+  boundary and its validator proves what the declared boundary delivers.
+- **Seed classes.** A requirement naming seed data distinguishes **test/demo
+  seed** (dev-only; when the project ships to production, the design step asks
+  which production seed the project needs — never a silent assumption) from
+  **provisioning seed** (an initial admin, base catalogs — exactly what
+  production needs, an explicit ask, credentials never in the tree).
+- **Quantified test data.** When the request asks for test data, the volume,
+  realism and reset story are recorded as their own `S#` with a number, never
+  as "example data".
+
 ### The all-stages no-assumption rule (`ask-dont-infer@1`, #340)
 
 This block is the **single normative owner** of the no-assumption rule for
@@ -452,6 +471,7 @@ rewrites `ac-hash:` — review never edits either side.
 - [ ] Every integration contract other future units must follow is carried by the decide stage's emission rule: the target-authored skill draft is written, or `## Future` records the owner-deferred draft's named `internal` APIs — no prose promise instead
 - [ ] Retirements stated: each retired surface carries its replacement or no-consumer evidence, or the answer says why nothing can be removed
 - [ ] Third-party before homemade (#340): a solved problem prefers a widely community-supported library; own code for a solved problem carries a recorded justification in the design output
+- [ ] Data-bearing requests (#929): a request with a data-bearing surface answers the three patterns (anti-fake metrics, seed classes, quantified test data) in its `## Specs` cut — or records why none binds
 - [ ] Deferrals landed in `## Future`, not in scope
 
 ## Forbidden

@@ -166,6 +166,37 @@ test("a malformed feature row is refused by the gate, not left to prose review (
   }
 });
 
+test("a junk row in the Fixes key cell is refused by the gate too (issue #928)", () => {
+  const root = malformedTree();
+  try {
+    // The Fixes table gains the row the issue reports: undefined in the key
+    // cell, width-clean, topic-real — nothing else about the tree changed.
+    const table = path.join(root, "docs", "ROADMAP.md");
+    fs.writeFileSync(
+      table,
+      fs
+        .readFileSync(table, "utf8")
+        .replace(
+          "## Fixes",
+          [
+            "## Fixes",
+            "",
+            "| Issue | Topic | Status | Notes |",
+            "|---|---|---|---|",
+            "| undefined | days-off-request | defined | filler |",
+          ].join("\n"),
+        ),
+      "utf8",
+    );
+    const r = run(["--root", root]);
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /key-placeholder/);
+    assert.match(r.stdout, /verdict: FAIL/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("the same tree passes once the junk row is gone (issue #916)", () => {
   const root = malformedTree();
   try {

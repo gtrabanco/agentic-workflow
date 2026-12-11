@@ -1178,9 +1178,21 @@ export async function sweepRange({ root, from, to, baseCounts, deltas, measure }
       const baseline = common === null ? null : measure.commit(common);
       if (baseline !== null) {
         const expectedOff = { findings: baseline.findings, reviewMarks: baseline.reviewMarks };
+        // Issue #930: the off-lineage branch owes only what its own lineage
+        // moved. `realized` is seeded with `realizedBefore` — the deltas the
+        // base lineage already realized — and `baseline` is the corpus at the
+        // divergence point, which already carries every delta realized there:
+        // adding the seed again phantom-counts a movement the branch never
+        // made (and double-counts a seed whose `after` predates the divergence
+        // point). A delta counts here only when its `after` sits inside the
+        // branch's side of the cut — an ancestor of `sha` that is NOT an
+        // ancestor of `common` (an in-range delta always qualifies).
         for (const index of realized) {
-          expectedOff.findings += deltas[index].counts.findings;
-          expectedOff.reviewMarks += deltas[index].counts.reviewMarks;
+          const after = resolveCommit(root, deltas[index].after);
+          if (after !== null && isAncestor(root, after, sha) && !isAncestor(root, after, common)) {
+            expectedOff.findings += deltas[index].counts.findings;
+            expectedOff.reviewMarks += deltas[index].counts.reviewMarks;
+          }
         }
         const measuredOff = measure.commit(sha);
         if (measuredOff !== null && !COUNTERS.every((counter) => expectedOff[counter] === measuredOff[counter])) {
