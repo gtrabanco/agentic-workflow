@@ -34,7 +34,8 @@ import {
   slug,
   writeFragment,
 } from "./fragment.mjs";
-import { currentBranch, isoSecond, readSessionFacts, renderEntryBlock, resolveBase, supersedesOf } from "./block.mjs";
+import { currentBranch, isoSecond, readSessionFacts, renderEntryBlockReceipt, resolveBase, supersedesOf } from "./block.mjs";
+import { mergeRedactions } from "../credential-shapes/index.mjs";
 import { LogFactsError } from "../log/render.mjs";
 
 /** A refused write. The CLI maps this to exit 2, "JOURNAL REFUSAL — <reason>". */
@@ -276,6 +277,7 @@ export function writeJournal(options) {
   }
 
   let content;
+  let composed = [];
   if (kind === "narrative") {
     if (options?.content !== undefined && (options?.summary !== undefined || options?.decisions !== undefined || options?.next !== undefined)) {
       throw new JournalWriteError("give --content or the prose fields, never both — one entry, one body");
@@ -286,7 +288,10 @@ export function writeJournal(options) {
       throw new JournalWriteError("a narrative write needs --summary (or --content <block|->): the prose is the only thing a model supplies");
     } else {
       const facts = readSessionFacts(root, resolveBase(root, options?.base));
-      content = renderEntryBlock({
+      // The composer redacts the prose cells, so the block below is already
+      // clean; its count is carried into the receipt beside the byte owner's
+      // own pass (which finds nothing left to do on this route).
+      const rendered = renderEntryBlockReceipt({
         timestamp: isoSecond(timestamp),
         branch,
         label: options?.title ?? "narrative",
@@ -296,6 +301,8 @@ export function writeJournal(options) {
         next: options?.next,
         supersedes: correction,
       });
+      content = rendered.block;
+      composed = rendered.redactions;
     }
     // A supplied block cannot silently disagree with the flag: the link the lint
     // reads must be the one the caller declared.
@@ -327,5 +334,12 @@ export function writeJournal(options) {
     sessionId: session,
     timestamp,
   });
-  return { ...receipt, kind, branch, session, ...(correction === undefined ? {} : { supersedes: correction }) };
+  return {
+    ...receipt,
+    kind,
+    branch,
+    session,
+    redactions: mergeRedactions(composed, receipt.redactions),
+    ...(correction === undefined ? {} : { supersedes: correction }),
+  };
 }

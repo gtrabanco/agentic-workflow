@@ -168,6 +168,15 @@ corrects (`journal-fragment-grammar@1`'s `errata` row) — the lint accepts the
 two as one entry plus its correction and the aggregator lands the correction
 once. An existing target is refused, never overwritten;
 the narrative rules (append-only, git-facts, refusal) hold at fragment level.
+A fragment never carries a credential value: the writers redact the shapes the
+push-time secret scan enforces (an assignment keeps its key name, a provider
+token becomes `[redacted:<kind>]`), the write receipt counts every one, and the
+redaction is a backstop — describe the command a session ran, never the value
+(fix #935). One deliberate divergence from the scanner's own grammar (AV1/AV2,
+external-verify receipt 2026-12-11): the redaction's payload run carries the
+value through `;` instead of stopping there, and the bare `key` name follows
+the writer's 3-character floor with a letter+digit guard instead of the
+scanner's 8-character entropy bar — a journal quotes a command, not a repo line.
 
 ## Where this slots into the pluggable journal contract
 

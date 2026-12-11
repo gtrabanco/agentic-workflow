@@ -356,9 +356,11 @@
     "log-session": {
       "descriptionEstimateMax": 230,
       "mainEstimateMax": 3452,
+      "mainLinesMax": 269,
       "mainSources": {
         "feature 33 / issue #173 (single-owner turn contract, 2026-11-08)": "the skill's Turn contract loads the canonical TURN_CONTRACT.md (P9 migration); the loader line pushed the measured estimate over the flat default. Measured at the change by `runner skill-context`: 2810 est / 221 lines; ceiling re-based to ceil(2810 x 1.10) = 3091 (lines stay under the flat default), reason declared (single-owner migration).",
-        "issue #676 (journal errata path, 2026-11-21)": "the skill documents the sanctioned stale-entry recipe: the Turn contract's `No past entry was edited` box becomes the correction box (`--supersedes`, never edit or delete, an already-aggregated entry is a new append) and the fragment step gains the paragraph that names the flag, the block link and the aggregator's single landing. Measured at the change by `runner skill-context`: 3138 est / 238 lines; ceiling re-based by the manifest's arithmetic to ceil(3138 x 1.10) = 3452 (lines stay under the flat 240 default)."
+        "issue #676 (journal errata path, 2026-11-21)": "the skill documents the sanctioned stale-entry recipe: the Turn contract's `No past entry was edited` box becomes the correction box (`--supersedes`, never edit or delete, an already-aggregated entry is a new append) and the fragment step gains the paragraph that names the flag, the block link and the aggregator's single landing. Measured at the change by `runner skill-context`: 3138 est / 238 lines; ceiling re-based by the manifest's arithmetic to ceil(3138 x 1.10) = 3452 (lines stay under the flat 240 default).",
+        "issue #935 (journal credential redaction, 2026-12-11)": "the guardrails gain the rule the issue's S3 names — describe the command, never the value: the writers redact the shapes the push-time scanner enforces and the receipt names each one, as a backstop rather than a licence. Measured at the change with `runner skill-context`: 3252 est / 244 lines, inside the unchanged `mainEstimateMax` (3452), so only the line ceiling moves, by the manifest's own arithmetic: `mainLinesMax` = ceil(244 x 1.10) = 269. Recorded hand edit: the `skills` section has no emitter."
       }
     },
     "batch-scheduler": {

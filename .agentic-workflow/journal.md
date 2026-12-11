@@ -13,6 +13,18 @@ here as one fragment file, and the merge-to-main aggregation workflow
   in `@gtrabanco/agentic-workflow`'s README (`packages/agentic-workflow/README.md`).
   Writers compute the name: `node packages/agentic-workflow/bin/agentic-workflow.mjs
   journal name --kind <mechanical|narrative>`. Never hand-roll it.
+- **A fragment never carries a credential value.** The write path (`journal
+  write`, the headless writer, `session-close render`) redacts the credential
+  shapes the push-time secret scan enforces before a byte lands — an assignment
+  keeps its key name (`PASSWORD=[redacted]`), a provider token becomes
+  `[redacted:<kind>]` — and the writer's receipt counts each one. A redaction is
+  a backstop: describe the command a session ran, never the value. A fragment
+  that slipped a real value through is corrected with `--supersedes`, never
+  edited (fix #935). The redaction follows one deliberate divergence from the
+  scanner's grammar (AV1/AV2, external-verify receipt 2026-12-11): the payload
+  run carries the value through `;` and the bare `key` name uses the writer's
+  3-character floor with a letter+digit guard — a journal quotes a command,
+  not a repo line.
 - **Mechanical entries** are written by the pi extension when
   `logSession` is enabled (`true`) in `.pi/agentic-workflow.json` (the base
   config file the unified config owns, issue #427); `.pi/pi-agentic-workflow.json`

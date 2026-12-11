@@ -36,7 +36,8 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { JOURNAL_DIR, fragmentName, parseFragmentName } from "./fragment.mjs";
-import { currentBranch, isoSecond, readSessionFacts, renderEntryBlock, resolveBase } from "./block.mjs";
+import { currentBranch, isoSecond, readSessionFacts, renderEntryBlockReceipt, resolveBase } from "./block.mjs";
+import { mergeRedactions } from "../credential-shapes/index.mjs";
 import { createdByError, serializeCreatedBy } from "../edit/Provenance.mjs";
 import { DEFAULT_LOG } from "./aggregate.mjs";
 import { writeJournal } from "./write.mjs";
@@ -354,6 +355,7 @@ export function writeHeadlessJournal(options) {
     (cell) => declaration[cell] !== undefined && String(declaration[cell]).trim() !== "",
   );
   let content;
+  let composed = [];
   if (declaration.block !== undefined) {
     if (hasProse) {
       throw new JournalHeadlessError("give --block or the prose fields, never both — one entry, one body");
@@ -370,7 +372,9 @@ export function writeHeadlessJournal(options) {
     }
     const branch = currentBranch(root);
     const facts = readSessionFacts(root, resolveBase(root, options?.base));
-    content = renderEntryBlock({
+    // The composer redacts the declaration's cells before the block exists, and
+    // the receipt below names what it changed (issue #935).
+    const rendered = renderEntryBlockReceipt({
       timestamp: isoSecond(timestamp),
       branch,
       label: identity.label,
@@ -380,6 +384,8 @@ export function writeHeadlessJournal(options) {
       decisions: flatten(declaration.decisions, 4000),
       next: flatten(declaration.next, 4000),
     });
+    content = rendered.block;
+    composed = rendered.redactions;
   }
 
   const receipt = writeJournal({
@@ -399,5 +405,6 @@ export function writeHeadlessJournal(options) {
     session: identity.session,
     label: identity.label,
     createdBy: identity.createdBy,
+    redactions: mergeRedactions(composed, receipt.redactions),
   };
 }
