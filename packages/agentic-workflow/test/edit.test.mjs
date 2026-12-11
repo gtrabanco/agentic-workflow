@@ -951,8 +951,14 @@ describe("Roadmap on the writer driver (issue #498)", () => {
     }
   });
 
-  it("fixRowUpsert: an update whose url disagrees with the row's own key link refuses closed (issue #928)", () => {
-    const cliPath = join(tmpdir(), "aw-fixrow-keymoved-" + process.pid + ".md");
+  it("fixRowUpsert: a notes-only update preserves the row's own key link — the bare issue never replaces it (issue #928)", () => {
+    // D1 (replanned at the first crate-suite red): the observable bug is the
+    // LOST link — an update with no url composed the key cell as a bare
+    // number and silently destroyed the row's `[#N](issues/N)` identity. On
+    // update the key cell the caller did not speak about is preserved; an
+    // explicit url is the caller declaring the key (the ceremony's
+    // consumer-table normalization, issue #684's extension, keeps working).
+    const cliPath = join(tmpdir(), "aw-fixrow-keypreserve-" + process.pid + ".md");
     writeFileSync(
       cliPath,
       [
@@ -962,27 +968,18 @@ describe("Roadmap on the writer driver (issue #498)", () => {
       ].join("\n"),
       "utf8",
     );
-    throws(
-      () =>
-        fixRowUpsert(cliPath, {
-          issue: 499,
-          url: "https://github.com/x/y/pull/900",
-          topic: "next-fix",
-          status: "done",
-          notes: "second note",
-        }),
-      (error) => {
-        strictEqual(error.name, "WriterError");
-        strictEqual(error.reason, "key-moved");
-        return true;
-      },
-    );
-    // The row is untouched: the refusal happens before any edit lands.
-    ok(readFileSync(cliPath, "utf8").includes("| [#499](https://github.com/x/y/issues/499) | next-fix | pending | first note |"));
+    const receipt = fixRowUpsert(cliPath, {
+      issue: 499,
+      topic: "next-fix",
+      status: "done",
+      notes: "second note",
+    });
+    strictEqual(receipt.ok, true);
+    ok(readFileSync(cliPath, "utf8").includes("| [#499](https://github.com/x/y/issues/499) | next-fix | done | second note |"), readFileSync(cliPath, "utf8"));
     rmSync(cliPath, { force: true });
   });
 
-  it("fixRowUpsert: an update whose url matches the row's key link writes, and a create still composes (issue #928)", () => {
+  it("fixRowUpsert: an explicit url is the caller declaring the key, and a create still composes (issue #928)", () => {
     const cliPath = join(tmpdir(), "aw-fixrow-keymatch-" + process.pid + ".md");
     writeFileSync(
       cliPath,

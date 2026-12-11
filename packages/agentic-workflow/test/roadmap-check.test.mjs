@@ -290,7 +290,6 @@ describe("checkUnitDoc — row identity", () => {
       "slug-duplicate",
       "row-short",
       "key-placeholder",
-      "key-moved",
     ]);
   });
 });

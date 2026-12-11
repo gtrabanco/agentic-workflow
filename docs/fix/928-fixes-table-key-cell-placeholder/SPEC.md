@@ -1,7 +1,7 @@
 ---
 type: fix
 scope: xs
-ac-hash: 8888b2cf959c7a1616b6e976fed9060b485ef9a399405b7449d62cf1ec321948
+ac-hash: e5f1ac3db36b3ee76338fdd80378086b7213491e3c0e20385c89c26785f824f2
 roadmap_summary: a junk row whose `undefined` sits in the `## Fixes` key cell passes both entry points — the placeholder rule reads only the slug-like column.
 ---
 
@@ -80,13 +80,15 @@ research.md | kept
 - **AC3 (S2)** — the reported reproducer is refused from both entry points: the
   verbatim `| undefined | real | done | filler |` row makes `roadmap check <doc>`
   exit 1 and `roadmap-settle --root <tree>` exit 1 naming `key-placeholder`.
-- **AC4 (S1)** — the closed vocabulary is the eight codes: the constant, the
+- **AC4 (S1)** — the closed vocabulary is the seven codes: the constant, the
   README list and the sibling suite's pin agree in the same change (the
   closed-vocabulary rule fix #916 landed).
-- **AC5 (S4)** — a `fixrow` update with a URL that disagrees with the row's own
-  existing key link refuses closed (`key-moved`) naming both, while an update
-  whose URL matches (or a create) writes as today; the writer never invents a
-  link (the README's own wording) and never silently moves one.
+- **AC5 (S4, D1)** — a `fixrow` update whose payload names **no `url`**
+  preserves the row's own key cell: a notes- or status-only update never turns
+  the row's `[#N](issues/N)` link into a bare number. An update with an
+  explicit `url` is the caller declaring the key and writes as today — the
+  ceremony's consumer-table normalization (issue #684's extension) keeps
+  working. D1 records why the first cut's refusal was superseded.
 - **AC6** — the live index stays green through the widened checker and the
   writer's new guard: `roadmap-settle` on this tree exits 0 and the crate's
   suites stay green on both runtimes.
@@ -95,10 +97,8 @@ research.md | kept
 
 - `packages/agentic-workflow/src/edit/Roadmap.mjs` — `checkIndexTable` gains the
   key-cell refusal over the located key column; `ROADMAP_CHECK_CODES` grows by
-  `key-placeholder` (the checker half) and `key-moved` (the writer guard's
-  refusal, surfaced through `fixRowUpsertEdits`' fail-closed path); the update
-  arm of `fixRowUpsertEdits` compares the caller's `url` against the existing
-  key cell and refuses on disagreement.
+  `key-placeholder`; the update arm of `fixRowUpsertEdits` preserves the row's
+  own key cell when the caller names no `url` (D1).
 - `packages/agentic-workflow/README.md` — the code list and the `roadmap`/`roadmap-settle` rows stop being true without the new codes.
 - `.changeset/` — the patch intent for the shipped package.
 - No skill, no schema package, no generated projection changes: the vocabulary
@@ -116,7 +116,7 @@ research.md | kept
 | `roadmap check` CLI | the key-cell refusal runs beside the other table refusals | `checkIndexTable` |
 | `roadmap-settle` gate | the same refusal runs once per table | `src/roadmap-settle/index.mjs` (no change — it calls `checkIndexTable`) |
 | the crate's published code vocabulary | `ROADMAP_CHECK_CODES` carries the two new codes; README lists them | `src/edit/Roadmap.mjs`, `README.md` |
-| `roadmap fixrow` (the writer) | an update whose `url` disagrees with the row's key link refuses closed | `fixRowUpsertEdits` |
+| `roadmap fixrow` (the writer) | an update with no `url` preserves the row's own key cell | `fixRowUpsertEdits` |
 
 ## Non-functional requirements
 
@@ -160,7 +160,7 @@ the sibling suite in the same change — the closed-vocabulary rule.
 - `packages/agentic-workflow/test/roadmap-check.test.mjs` — the checker suite
   (the key-cell cases + the closed-vocabulary pin).
 - `packages/agentic-workflow/test/edit.test.mjs` — the writer suite (the
-  `key-moved` guard).
+  key-preserve guard).
 - `scripts/roadmap-settle.test.mjs` — the gate over a fixture tree and the live
   tree.
 
@@ -180,7 +180,7 @@ the sibling suite in the same change — the closed-vocabulary rule.
 - P3 — Implement the key-cell refusal (the code, the codes constant) (validator: `bun test packages/agentic-workflow/test/roadmap-check.test.mjs` exits 0)
   (Implements: S1, S2, S3)
   - Relevant files: packages/agentic-workflow/src/edit/Roadmap.mjs
-- P4 — Land the writer guard red-then-green: the `key-moved` refusal cases observed red, then the update-arm comparison (validator: `bun test packages/agentic-workflow/test/edit.test.mjs` exits 0 with the guard cases)
+- P4 — Land the writer guard red-then-green: the key-preserve cases observed red, then the update-arm preserve (validator: `bun test packages/agentic-workflow/test/edit.test.mjs` exits 0 with the guard cases)
   (Implements: S4)
   - Relevant files: packages/agentic-workflow/src/edit/Roadmap.mjs, packages/agentic-workflow/test/edit.test.mjs
 - P5 — Ship the published currency: README code list, changeset (validator: `rg -c 'key-placeholder' packages/agentic-workflow/README.md` matches 2 and `bun scripts/lint-changeset.mjs .changeset/fixes-table-key-cell-placeholder.md` exits 0)
@@ -213,8 +213,8 @@ link | (Implements: S<n>, S<m>, …) | the requirements this task delivers; meta
 | O1 | S1, S3 | a key cell reading `undefined`, `null` or empty beside a status cell is refused as `key-placeholder`, on any layout whose header names a key column | P3 | P3 | execute-phase | `bun test packages/agentic-workflow/test/roadmap-check.test.mjs` exits 0 with the key-placeholder cases passing | the suite readout in an E line | planned |
 | O2 | AC2 | the bound carries over: a placeholder key cell with no status cell is not refused | P3 | P3 | execute-phase | `bun test packages/agentic-workflow/test/roadmap-check.test.mjs` exits 0 with the no-status control passing | the control case in an E line | planned |
 | O3 | S2 | the reported reproducer is refused from both entry points naming `key-placeholder` | P4 | P4 | execute-phase | `bun test scripts/roadmap-settle.test.mjs` exits 0 with the key fixture case; the CLI case passes in the crate suite | both readouts in E lines | planned |
-| O4 | AC4 | `ROADMAP_CHECK_CODES` holds eight codes; the README list and the suite's pin agree | P5 | P5 | execute-phase | `bun test packages/agentic-workflow/test/roadmap-check.test.mjs` exits 0 with the eight-code pin; `rg -c 'key-placeholder' packages/agentic-workflow/README.md` matches 2 | the pin and the README match in E lines | planned |
-| O5 | S4 | a `fixrow` update whose `url` disagrees with the row's existing key link refuses closed (`key-moved`) naming both; a matching update and a create write as today | P4 | P4 | execute-phase | `bun test packages/agentic-workflow/test/edit.test.mjs` exits 0 with the guard cases (red observed first) | the red and green readouts in E lines | planned |
+| O4 | AC4 | `ROADMAP_CHECK_CODES` holds seven codes; the README list and the suite's pin agree | P5 | P5 | execute-phase | `bun test packages/agentic-workflow/test/roadmap-check.test.mjs` exits 0 with the seven-code pin; `rg -c 'key-placeholder' packages/agentic-workflow/README.md` matches 2 | the pin and the README match in E lines | planned |
+| O5 | S4 | a `fixrow` update with no `url` preserves the row's own key cell — the bare issue never replaces the link; an explicit `url` and a fresh create compose as today (D1) | P4 | P4 | execute-phase | `bun test packages/agentic-workflow/test/edit.test.mjs` exits 0 with the guard cases (red observed first) | the red and green readouts in E lines | planned |
 | O6 | AC6 | the live index stays green: `roadmap-settle` on this tree exits 0, the crate suites stay green on both runtimes | P6 | P6 | execute-phase | `bun packages/agentic-workflow/bin/agentic-workflow.mjs roadmap-settle` exits 0; `bun run test` and `test:node` in the crate exit 0 | the readouts in E lines | planned |
 
 ## Triaged steps
@@ -251,6 +251,7 @@ No OPEN row: this unit runs the owner's local inline apply workflow (no
 
   A key cell carrying the literal `undefined`, `null` or empty is refused — the same writer-bug class issue #916 owns (a template literal interpolating an unset variable), one column to the left of the surface that fix landed.
   ```
+- **D1** — 2026-12-11, replan at the first crate-suite red (the same move fix #916's D2 made): the writer guard's first cut refused a `fixrow` update whose `url` disagreed with the row's key link (`key-moved`) — and that refusal broke the consumer-shaped-table contract `runner.ceremony-p1p2` pins for issue #684's extension, where the ceremony's `row-upsert` settle path deliberately normalizes a consumer's key link to the project's forge. The observable bug the issue names is the **lost link** (a payload with no `url` composed the key cell as a bare number), so the guard is refocused: on update, a payload naming no `url` preserves the row's own key cell; an explicit `url` is the caller declaring the key. `key-moved` leaves the vocabulary (it was never published beyond the working tree) and the red cases are re-pinned to the contract that survives both suites. The preserve case's red state is the same commit (`c0067b834`) observed `Missing expected exception` before the guard, because the pre-D1 writer composed the bare number exactly as the case asserts it must not.
 
 ## Next
 
