@@ -20,6 +20,12 @@
     "measured": "10083ms under a 4-worker root-suite run at 199e769d, 2026-11-14; ~1.8s standalone at the same head"
   },
   {
+    "path": "scripts/roadmap-settle.test.mjs",
+    "timeoutMs": 30000,
+    "reason": "every case spawns the shipped roadmap-settle CLI and the live-tree case walks this repository's full 348-unit docs tree — the spawn-plus-walk cost is the behavior under test (the live case keeps the real drift red in the suite), never waste. The 2026-12-11 external verify of fix 916 caught the bun leg's standalone 5s default racing the live case at 5.0-5.4s under load (the node leg needed 21-23s at the same wall); the gate's 10s default held, but only while the box stayed quiet. 30s covers the live walk at ~6x its idle cost and matches the sensor suites' bound",
+    "measured": "5093/5406/5288ms standalone under load, 4040ms idle, 2026-12-11 at 5ee6e2548 (bun); the node leg 21.0-23.1s whole-suite, and the base a91802bb6 CLI alone 8.1-9.8s on the same box — the per-test budget must survive a loaded host"
+  },
+  {
     "path": "scripts/setup-env.test.mjs",
     "timeoutMs": 20000,
     "reason": "the file's two subprocess cases spawn the real provisioner: the .engram/ byte-identity case runs the crate entry's `setup-env --check`, whose probes include `serena --version` (seconds on a cold interpreter), and the --doctor carrier runs the crate's 14-surface checker. Both are behaviour under test, not waste — the budget covers the two spawns when the root gate runs four suites wide. Measured: 13.4s for the whole file standalone, and the .engram case crossed the 10s per-test budget at 10.3s under gate load",
