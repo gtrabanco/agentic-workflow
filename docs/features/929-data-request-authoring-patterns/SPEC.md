@@ -429,17 +429,19 @@ token from `log-kind@1`.
 
 ## Next
 
-Delivered to the owner for external verify (`/aw-local-review`): the branch is
-`feat/929-data-request-authoring-patterns`, unpushed by design (the local
-protocol's owner-merge path, fix-885's precedent) — the owner verifies, merges,
-closes forge issue #929, and flips the roadmap row to `done` through
-`ceremony roadmap row-upsert`.
+Delivered: PR [#932](https://github.com/gtrabanco/agentic-workflow/pull/932)
+open against `main` (branch `feat/929-data-request-authoring-patterns`, pushed
+with the owner's instruction) — it closes forge issue #929 on merge. The owner
+verifies (`/aw-local-review`), merges, and flips the roadmap row to `done`
+through `ceremony roadmap row-upsert`.
 
 ## References
 
 - Issue [#929](https://github.com/gtrabanco/agentic-workflow/issues/929) — the
   request this unit closes; its body carries the full analysis and the verbatim
   benchmark prompt.
+- PR [#932](https://github.com/gtrabanco/agentic-workflow/pull/932) — the
+  delivery PR; its body carries the evidence pack.
 - `docs/workflow/SKILL_AUTHORING.md` — the authoring contract this unit's
   change follows (budgets, changeset, no golden fixture for a reference edit).
 - `docs/fix/885-embed-e2e-env-isolation/SPEC.md` — the local-mode unit shape
