@@ -12,9 +12,9 @@ issue #514 D10), so the collapsed state is the one-row table.
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| C1 | external-verify.md 2026-12-10, follow-up (a) | `docs/ROADMAP.md` carries exactly one `## Fixes` row keyed `#873`; `scripts/index-document.test.mjs` answers 10 pass / 0 fail at this branch's head | P1 | P1 | execute-phase | `bun test scripts/index-document.test.mjs` exits 0 | `E` line with the tally | verified |
-| C2 | IR6-adjacent prose rule (no stale sibling) | no other doc or prose asserts two `#873` rows exist or that the table is otherwise fine | P1 | P1 | execute-phase | `rg -n 'nan-fleet-billing-recut' docs/ROADMAP.md` matches 1 line | `E` line with the single match | verified |
-| C3 | correction-bounds (§9) | nothing outside `docs/ROADMAP.md` changed: the batch touches only the duplicated row line | P1 | P1 | execute-phase | `git show --stat HEAD` lists one file, `_1_ file changed` with 1 deletion | `E` line with the stat | verified |
+| C1 | external-verify.md 2026-12-10, follow-up (a) | `docs/ROADMAP.md` carries exactly one `## Fixes` row keyed `#873`; `scripts/index-document.test.mjs` answers 10 pass / 0 fail at this branch's head | P1 | P1 | execute-phase | `bun test scripts/index-document.test.mjs` exits 0 | E1: `bun test scripts/index-document.test.mjs` → 10 pass / 0 fail | verified |
+| C2 | IR6-adjacent prose rule (no stale sibling) | no other doc or prose asserts two `#873` rows exist or that the table is otherwise fine | P1 | P1 | execute-phase | `rg -n 'nan-fleet-billing-recut' docs/ROADMAP.md` matches 1 line | E2: `rg -n "nan-fleet-billing-recut" docs/ROADMAP.md` → 1 line | verified |
+| C3 | correction-bounds (§9) | nothing outside `docs/ROADMAP.md` changed: the batch touches only the duplicated row line | P1 | P1 | execute-phase | `git show --stat HEAD` lists one file, `_1_ file changed` with 1 deletion | E3: commit `dbe220e54` — `1 file changed, 1 deletion(-)` | verified |
 
 ## Planning evidence
 
