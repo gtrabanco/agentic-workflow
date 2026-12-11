@@ -105,6 +105,13 @@
     "measured": "idle: 16.7s suite, slowest case 1.56s (RS13: a plan receipt whose Product lineage moved is attributed to the parent); 39.4s suite in an 8-worker run of the spawn-heavy family; RED at the shared 10s default under the gate's own over-subscription condition (4 concurrent 4-worker root-gate runs on this 6-core box, load 11.0 before / 18.2 after): FAIL scripts/pre-execution-sensor.test.mjs (111.1s), 24 pass / 1 fail, RS13 killed at 10045.14ms — 6.4x its idle cost, zero assertion failures inside; the same case green at the declared 30s within the same condition"
   },
   {
+    "path": "scripts/check-skill-context.test.mjs",
+    "timeoutMs": 120000,
+    "suiteTimeoutMs": 300000,
+    "reason": "the single case walks every skill and guide document through `skill-context --documents --json` - the budget ceilings are the behavior under test, so splitting or mocking it would untest the budget it asserts; the walk grows with every landed skill and unit the repository carries.",
+    "measured": "35.7s standalone (bun leg) at f4bfecb4 2026-12-11 under load 2-4; 68.0s standalone the same day under a busier box; twice killed at the shared 120s suite bound in push-gate root pools (121.1s, 120.9s) with zero assertion failures inside - the same load shape workflow-status-sensor's suiteTimeoutMs row records."
+  },
+  {
     "path": "scripts/run-root-suite.test.mjs",
     "timeoutMs": 30000,
     "reason": "the end-to-end SUITE MEMORY CAP case spawns the real runner over a fixture suite, so its cost is the spawn; idle it sits under bun's 5s default, but under the gate's 4-worker pool with concurrent agent sessions it crossed that default at 5047ms with no assertion failure inside (b9a30ae37, 2026-12-10). Spawn-per-case family standard: the row declares 30000, the value the family's other spawn suites carry; no assertion touched",

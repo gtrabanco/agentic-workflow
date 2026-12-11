@@ -1,0 +1,14 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "885-embed-e2e-env-isolation",
+  "event": "persist",
+  "before": "25833fe09d27b5edc90398401f04688d872447a3",
+  "after": "efe56e3a8b3cae13de8d4ce3d3cc6cc217b3c180",
+  "counts": { "findings": 3, "reviewMarks": 0 },
+  "rowDigests": [
+    { "file": "docs/fix/885-embed-e2e-env-isolation/SPEC.md", "digest": "1c0e580aabbd" },
+    { "file": "docs/fix/885-embed-e2e-env-isolation/SPEC.md", "digest": "b423b8a17a20" },
+    { "file": "docs/fix/885-embed-e2e-env-isolation/SPEC.md", "digest": "b1e814c19631" }
+  ],
+  "rationale": "The external-verify correction batch on 885-embed-e2e-env-isolation persisted its three reported findings (F1 roadmap row state, F2 duplicate #873 row, F3 stale handoff prose) into the unit doc's Findings table as the batch's own record; the verify receipt beside them carries the disposition. The commit carrying the event is efe56e3a8 (the amended batch commit)."
+}
