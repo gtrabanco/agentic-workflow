@@ -1,6 +1,0 @@
-## 2026-12-07T19:07:20Z — fix/863-relay-leg-dispatch-reference — external-verify correction batch (fix/863)
-- **Commits:** 15 (`3dc73ce8…54cf1b85`)
-- **Files:** 26 files
-- **Summary:** Applied the local correction batch the unit dir's EXTERNAL VERIFY receipt asked for (verdict NEEDS-DECISION, one blocker): re-pinned O3's validator cell and the Retirements pin of docs/fix/863-relay-leg-dispatch-reference/SPEC.md from the pre-D9 budget_tier count-0 assertion to the leg-mapping alternation the shipped one-owner case asserts (the router's #291-AC4 step-tier budget_tier reads stay), and re-pointed the two validator cells that named the nonexistent bun scripts/docs-generate.mjs at the crate's own docs-generate --check. Advisories A2-A4 triaged wontfix, dated, with reasons (D13).
-- **Decisions:** B1 and A1 corrected in one batch (commit 54cf1b85a, plus the external-verify receipt committed for auditability); A2 stays — the seam second-guesses nothing an operator typed and pi-web's schema owns rejecting a bad string; A3/A4 stay — both are #798's surfaces talking its fail-closed vocabulary elsewhere.
-- **Next:** Owner verdict on the correction batch; then /aw-local-review on the corrected head for the delta verdict, and the merge stays the owner's.

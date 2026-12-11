@@ -14,6 +14,7 @@ import type {
 import type { SelectListTheme } from "@earendil-works/pi-tui";
 
 import { loadConfig } from "../config/load.js";
+import { configHealthNotice } from "../config/health.js";
 import { evaluateToolCall, isProtectedPath, isScratchPath, normalizeTarget } from "../config/path-policy.js";
 import { applyGitIdentityGuard, findGitConfigWrites, guardOptions, scratchDirs } from "../guards/git-identity.js";
 import { parseRunnerCitation, readRunnerMapping, runnerCitationRefusal } from "./runner-citation.js";
@@ -600,6 +601,17 @@ export default function extension(pi: ExtensionAPI): void {
   // is never read as one: its consent is unknown, and the refusal says so
   // instead of telling an opted-in operator to opt in.
   pi.on("session_start", (_event, ctx) => {
+    // Issue #915 — the first read of the session. A config file that does not
+    // parse used to be discovered by whichever routed command touched it, and
+    // the field report is three sessions lost before anyone saw the file name.
+    // One load here answers both the health report and every switch below, so a
+    // broken file is named (file + `line:column`) before a command can run, and
+    // the handler reads the config once instead of three times.
+    const projectTrusted = ctx.isProjectTrusted();
+    const loaded = loadConfig({ agentDir, cwd: ctx.cwd, projectTrusted });
+    const health = configHealthNotice(loaded);
+    if (health.notice) ctx.ui.notify(health.message, health.notice);
+
     const message = serenaReadiness.check(ctx.cwd);
     if (message) ctx.ui.notify(message, "warning");
 
@@ -613,13 +625,11 @@ export default function extension(pi: ExtensionAPI): void {
     // an absent package or a session with no id is a stated skip, once, and never
     // a silent no-op. The call is cheap when nothing is declared.
     void startGuardPlugins({
-      config: loadConfig({ agentDir, cwd: ctx.cwd, projectTrusted: ctx.isProjectTrusted() }).config.guardPlugins,
+      config: loaded.config.guardPlugins,
       sessionId: sessionIdOf(ctx),
       notify: (message, kind) => ctx.ui.notify(message, kind),
     });
 
-    const projectTrusted = ctx.isProjectTrusted();
-    const loaded = loadConfig({ agentDir, cwd: ctx.cwd, projectTrusted });
     if (loaded.config.telemetry?.enabled === true && telemetry === null) {
       // The id is read once, here: pi invalidates a captured context after the
       // session is replaced, and one extension instance serves one session.

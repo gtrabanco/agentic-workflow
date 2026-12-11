@@ -6,6 +6,21 @@ Apply to this repository: $ARGUMENTS
 
 This is a **local, unpublished** workflow for changing agentic-workflow itself. The failure it prevents: the workflow judging its own surgery (unit fix-258 burned 12 review→fold cycles that way). Follow this order, every step:
 
+## The one invocation route — the resolved universal CLI
+
+Every command this template names (`runner …`, `ceremony …`) is reached through the resolved universal CLI, in two steps (owner: `skills/runner-contract/references/RUNNER.md`):
+
+1. **Resolve once per session** (or after the pin, the shell or the override changes — re-resolve then, never cache the answer across that boundary):
+
+   ```text
+   bunx @gtrabanco/agentic-workflow@canary runner resolve --json
+   ```
+
+   The answer's `argv` names the launcher and the **exact pin**. From it, every command is `bunx @gtrabanco/agentic-workflow@<pin> <subcommand> [args...]` — run at the exact pin the resolve answered, never a version spelled by hand, never `latest`, never the scope-less bare name (it resolves to a `0.0.0` placeholder), and never a local worktree bin (that is the authoring checkout's override, not this command's route).
+2. **Run the answered form.** Every `runner <subcommand> [args...]` below reads "the resolved CLI + this subcommand and args".
+
+If the resolve refuses (`RUNNER REFUSAL —`), the repair is in its message — install the candidate it names or set the override; do not fall back to another spelling.
+
 ## 0. Resolve the intent from state before acting
 
 Print the resolution **before** any action — the state decides the sequence, the words only pick the verb:
@@ -74,7 +89,7 @@ review nothing to dismantle per criterion and reports fewer findings than the
 same change developed through `unit-lane` — fewer findings that mean less
 declared surface, not a better change.
 
-The ledgers freeze at cut except `status`. Phase labels are `P1, P2, …`. Task order is **dependency-topological first, smallest within a ready set** — a prerequisite task precedes its dependants even when larger.
+The ledgers freeze at cut except `status`. Phase labels are `P1, P2, …`. Task order is **dependency-topological first, smallest within a ready set** — a prerequisite task precedes its dependants even when larger. Cut also records the **computed risk tier** — `ceremony tier classify --paths <the planned set>` pasted into the unit doc's `## Risk tier` (owner: `skills/execute-phase/references/risk-tiers.md`) — computed, never chosen; it is the verdict the external verifier reads to know what the change owes.
 
 ## 6. Implement test-first, differential, in slices
 
@@ -85,11 +100,12 @@ The ledgers freeze at cut except `status`. Phase labels are `P1, P2, …`. Task 
 
 ## 7. Documentation and state are part of the change, written via surfaces
 
-Ship the docs **in the same change** — never deferred:
-- Unit doc: evidence rows appended in the declared shapes; obligations statuses flipped **only** on foreground-run validators (§8); `## Log` lines for events;
-- Repository indexes: roadmap row, fix-index row — updated via the deterministic emitters/CLI where one exists, never hand-edited prose; a hand edit is a defect — report it instead;
-- `docs/LOGS.md`: the session entry is written through `journal write` as a fragment when `.agentic-workflow/journal/` exists; never hand-append it;
-- The declared docs surface the change touches: README currency, guides, generated projections — run the renderer, never hand-write a projection.
+Ship the docs **in the same change** — never deferred. Every state write goes through the runner that owns the surface, with the guards that runner already carries — a hand edit or a hand deletion is a defect, report it instead:
+
+- Unit doc: evidence rows appended in the declared shapes; obligations statuses flipped **only** on foreground-run validators (§8); `## Log` lines for events. After writing or amending any consumed `@1`-stamped block (ledgers, decisions, receipt blocks), run `runner unit-doc validate <doc>` — the strict fence reader (issue #917) refuses an unbalanced or re-opened record at write time instead of letting a corrupt ledger survive to the next reader;
+- Repository indexes — the `## Features` and `## Fixes` rows move only through the `ceremony roadmap` writers: `ceremony roadmap row-upsert` for a Features row, `ceremony roadmap fixrow` for a Fixes row (the writer the resolved pin may not carry yet — an `EDIT REFUSAL — Unknown service` names that; the repair is the refusal's own: a canary that carries the writer, or the override — never another spelling, and never a hand edit; route the write to me if neither is available). Every row write carries the CAS expectation (`--expect <sha>` from a fresh read) and the writer's key-cell rule: a payload with no url preserves the row's own `[#N](…)` key, and an explicit url is the caller declaring the key (issue #928). A row **removal** has no writer (issue #926): when the change's truth needs a row gone, route it to me or to a filed issue — never hand-delete it and never leave it stale silently;
+- `docs/LOGS.md` / the journal: the session entry is written through `runner journal write` as a fragment when `.agentic-workflow/journal/` exists; correcting an entry already written goes through `runner journal write --supersedes <fragment>`, never a hand edit — the carrier lint refuses one;
+- The declared docs surface the change touches: README currency, guides, generated projections — run the renderer (`runner docs-generate`), never hand-write a projection.
 
 ## 8. Verify like a writer, hand off like one
 

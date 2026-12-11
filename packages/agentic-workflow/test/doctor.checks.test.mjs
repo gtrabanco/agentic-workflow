@@ -500,3 +500,36 @@ test("a diverged config file names the new options and the removed keys (issue #
   assert.equal(file.missing.includes("logSession.publisher"), true);
   assert.equal(file.removed.includes("guards"), true);
 });
+
+// ── config-files names a file it cannot use (issue #915 S2) ─────────────────
+
+test("config-files reports a project file that does not parse as a mismatch naming it (issue #915 S2)", async () => {
+  const base = healthyOps();
+  const file = `${ROOT}/.pi/agentic-workflow.json`;
+  const ops = {
+    ...base,
+    readText: (path) => (path === file ? '{\n  "logSession": { "enabled": true }\n' : base.readText(path)),
+    exists: (path) => path === file || base.exists(path),
+  };
+  const row = check(await runDoctor({ ops, inventoryText: README }), "config-files");
+
+  assert.equal(row.status, "mismatch", JSON.stringify(row.evidence));
+  assert.match(row.advisory, /agentic-workflow\.json/u, "the advisory names the file");
+  assert.match(row.advisory, /line 3:1/u, "and the parse offset, so the operator opens the right line");
+  assert.equal(row.instruction, null, "a file that does not parse is fixed by hand; no command rewrites it");
+});
+
+test("config-files reads an existing file it cannot read as a mismatch, never absent (issue #915 S2)", async () => {
+  const base = healthyOps();
+  const file = `${ROOT}/.pi/agentic-workflow.json`;
+  const ops = {
+    ...base,
+    readText: (path) => (path === file ? null : base.readText(path)),
+    exists: (path) => path === file || base.exists(path),
+  };
+  const row = check(await runDoctor({ ops, inventoryText: README }), "config-files");
+
+  assert.equal(row.status, "mismatch", `unreadable is not "no config here": ${JSON.stringify(row.evidence)}`);
+  assert.match(row.advisory, /agentic-workflow\.json/u);
+  assert.match(row.advisory, /read/u);
+});

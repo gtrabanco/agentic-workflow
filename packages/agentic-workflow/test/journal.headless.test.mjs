@@ -48,7 +48,7 @@ import { aggregateJournal } from "../src/journal/aggregate.mjs";
 const PACKAGE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const REPO_ROOT = path.resolve(PACKAGE_ROOT, "..", "..");
 const BIN = path.join(PACKAGE_ROOT, "bin", "agentic-workflow.mjs");
-const ACTION_DIR = path.join(REPO_ROOT, "journal");
+const ACTION_DIR = path.join(REPO_ROOT, "actions", "journal");
 const ADAPTER = path.join(ACTION_DIR, "headless.mjs");
 
 const CONTEXT = Object.freeze({ workflow: "ci", runId: "42", actor: "bot" });
@@ -121,12 +121,12 @@ test("S14 --files overrides the git-derived cell", (t) => {
   const root = makeRepo(t);
   const receipt = writeHeadlessJournal({
     root,
-    declaration: { ...DECLARATION, files: "journal/action.yml, journal/headless.mjs" },
+    declaration: { ...DECLARATION, files: "actions/action.yml, actions/headless.mjs" },
     context: CONTEXT,
     timestamp: TIMESTAMP,
   });
   const content = readFragment(path.join(root, JOURNAL_DIR), receipt.name).content;
-  assert.match(content, /- \*\*Files:\*\* journal\/action\.yml, journal\/headless\.mjs/u);
+  assert.match(content, /- \*\*Files:\*\* actions\/action\.yml, actions\/headless\.mjs/u);
 });
 
 test("S14 a rendered block on stdin is validated and lands unchanged", (t) => {

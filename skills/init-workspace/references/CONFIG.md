@@ -47,6 +47,14 @@ runner config set pi.model.default provider/model-id --scope project
 (Replace `model.default` with the path `config list` prints; the pi package
 publishes its own section.)
 
+Before the lane starts, read the config's health instead of discovering it at
+triage: `runner config validate --scope both` names every problem by file and
+`line:column`, and `runner doctor --check config-files` reports the same file as
+a `mismatch` — including a file that exists but cannot be read, which is never
+reported as absent. Both are read-only, and the pi package's `session_start`
+states the same problems once, so a skipped check costs a message instead of a
+session.
+
 ## Materializing the explicit defaults (one consented question)
 
 The bank's `CFG-01` row owns why this is asked; this section owns how it runs.

@@ -34,6 +34,9 @@ import type { ConfigFile, ConfigPaths, ConfigProblem, EffectiveConfig } from "./
  *  - a MISSING file resolves to the shipped default;
  *  - a file is located by stem across `.json`, `.jsonc` and `.json5` (#740 S2);
  *  - a PRESENT-but-unparsable file is a problem — never a silent `inherit`;
+ *    the problem names the resolved file beside the JSON path and the parse
+ *    offset, so `session_start`, the dispatch refusal and the console all point
+ *    at bytes an operator can open (issue #915);
  *  - a key the schema no longer declares, or a value that no longer validates,
  *    is dropped silently and the shipped default fills in (#740 S6): only a
  *    parse failure refuses, and `config validate`/the doctor report the drops;
@@ -104,7 +107,7 @@ function readText(
     return readFile(path);
   } catch (error) {
     const code = (error as NodeJS.ErrnoException).code ?? "read error";
-    problems.push({ scope, path: "$", message: `the file could not be read (${code})` });
+    problems.push({ scope, file: path, path: "$", message: `the file could not be read (${code})` });
     return null;
   }
 }
@@ -119,7 +122,7 @@ function loadScope(
   if (text === null) return {};
   const parsed = parseJsonc(text);
   if (!parsed.ok) {
-    problems.push({ scope, path: "$", message: `invalid JSON: line ${parsed.error.line}:${parsed.error.column}: ${parsed.error.message}` });
+    problems.push({ scope, file: path, path: "$", message: `invalid JSON: line ${parsed.error.line}:${parsed.error.column}: ${parsed.error.message}` });
     return {};
   }
   // Parse-only refusal (#740 S6): everything the schema no longer accepts is
@@ -138,7 +141,7 @@ function loadBaseScope(
   if (text === null) return {};
   const parsed = parseJsonc(text);
   if (!parsed.ok) {
-    problems.push({ scope, path: "$", message: `invalid JSON: line ${parsed.error.line}:${parsed.error.column}: ${parsed.error.message}` });
+    problems.push({ scope, file: path, path: "$", message: `invalid JSON: line ${parsed.error.line}:${parsed.error.column}: ${parsed.error.message}` });
     return {};
   }
   // One section at a time (#740 S6): an unknown section and a value that no

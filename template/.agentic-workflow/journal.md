@@ -107,7 +107,7 @@ writer every other writer uses; it is an adapter, not a second journal:
 ```yaml
 # In the job that already checked the repository out, AFTER the run's work.
 - name: Journal this run
-  uses: gtrabanco/agentic-workflow/journal@<tag>   # the train tag: the same version runner-pin@1 names
+  uses: gtrabanco/agentic-workflow/actions/journal@<tag>   # the train tag: the same version runner-pin@1 names
   with:
     issue: "471"
     summary: "What this run did."

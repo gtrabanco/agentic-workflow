@@ -1,6 +1,0 @@
-## 2026-12-10T21:49:45Z — fix/910-corpus-sweep-lineage — narrative
-- **Commits:** 16 (`2695e8e2…c27c1afc`)
-- **Files:** 11 files
-- **Summary:** The fix/910-corpus-sweep-lineage unit was fully executed through /aw-local-apply: the unit was cut, implemented (the sweepRange divergence-point fix + the touched-set branch-scoped assertion), verified with a local gate (21/22 steps PASS after stale topic cells for #884/#893 were corrected), integrated with origin/main via merge, and pushed as PR #914. An external verify then triaged 5 advisories against the forge: found #885 OPEN (known agentic-workflow bug, fix already on unpushed branch), #920 OPEN (fix-in-unit 910), and filed NEW #921 (the fixes-table 'pending' vocabulary drift — fix-now, medium).
-- **Decisions:** A3 was fixed as a test-only pin (graft fixture) rather than production code because sweepRange already behaved per contract — the pin is characterization, proven RED→GREEN by differential run. Integration used git merge (not rebase) for linear history. Push required env -u to bypass ambient AGENTIC_WORKFLOW_DOC_EMBEDDINGS_* leakage (#885). gh 2.46.0 pr edit silently failed on this repo due to Projects-classic GraphQL deprecation — REST gh api PATCH was required instead.
-- **Next:** Owner manual merge of PR #914 to origin/main. Then /unit-lane --fix 921 to close the new vocabulary drift.

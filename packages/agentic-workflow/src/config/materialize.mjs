@@ -25,9 +25,10 @@ import {
   validateSectionValue,
 } from "@gtrabanco/agentic-workflow-schema";
 
-import { ConfigError, schemaTypeName } from "./api.mjs";
+import { ConfigError } from "./errors.mjs";
+import { schemaTypeName } from "./api.mjs";
 import { discoverConfigExtensions } from "./discovery.mjs";
-import { readScopeDocuments, scopeDirectories, sectionFiles, writeConfigText } from "./store.mjs";
+import { assertConfigRender, readScopeDocuments, scopeDirectories, sectionFiles, writeConfigText } from "./store.mjs";
 
 /** The receipt's fixed contract id. */
 export const MATERIALIZE_CONTRACT_ID = "config-materialize@1";
@@ -304,6 +305,10 @@ export function materializeConfig({
       const { value, materialized, removed } = planFile(fileSections, read.documents[file]);
       validateFile(fileSections, value);
       const text = renderConfigFile(fileSections, value);
+      // Issue #915 S3: the whole run is still refused before the first byte — a
+      // render that would not parse is caught while planning, not after the
+      // previous file of the run was already written.
+      assertConfigRender(path, text);
       planned.push({ scope: current, file, path, existed, before, text, materialized, removed });
     }
   }
