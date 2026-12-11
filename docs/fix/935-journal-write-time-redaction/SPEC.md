@@ -389,6 +389,18 @@ No OPEN row: this unit runs the owner's local inline apply workflow (no
 
 ## Log
 
+- **E12** — 2026-12-11, the external-verify correction batch (AV1+AV2, owner-directed, applied through the local
+  inline workflow): the two advisories the verification receipt recorded — a payload trailing past `;` left clear
+  text in `password=z;w` (AV1), and the bare `key` name kept the scanner's 8-char + entropy bar so `key=abc123`
+  stayed in clear text (AV2) — are repaired in the CLI's one redaction owner. Red-first in two commits: the
+  corpus pins the failures (commit `58e5e10a3`, observed 34 pass / 3 fail), the repair lands the grammar fix
+  (commit `eb7d92fb9`, observed 37 pass / 0 fail). The shape table is now a documented **divergence** from the
+  scanner for both repaired behaviors (payload-through-`;`, bare-key mixed floor), declared in the module header, the
+  README's `redaction` rows and both carrier documents, with the parity case still green because the divergences
+  only widen the redaction (never let a flagged fixture stay flagged). Validators re-run at `eb7d92fb9`:
+  `journal.redact.test.mjs` 37/0; the five journal regression suites 158/0; the crate suite 104 suite PASS;
+  `bun scripts/local-gate.mjs --skip-network --jobs 2` · exit 0 · `local-gate: PASS — 18 step(s) in 518s`.
+
 - **L1** — 2026-12-11, the issue, verbatim (one marked elision: the issue quotes
   the live administrator password value, and a public repository must not
   reproduce it — the reproducer composes the shape at runtime instead):

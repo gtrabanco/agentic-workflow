@@ -477,7 +477,7 @@ test("AV2: the bare key name obeys the writer's 3-character floor, not the scann
   for (const input of ["key=abc123", "key=Kd83jR2mX0pQz7", 'key="Aa1Bb2"', "key: Aa1Bb2"]) {
     const result = redactCredentials(input);
     assert.equal(avCount(result.redactions), 1, `one redaction counted: ${input}`);
-    assert.match(result.text, /^key[:=]"?\[redacted\]"?$/u, input);
+    assert.match(result.text, /^key\s*[:=]\s*"?\[redacted\]"?$/u, input);
   }
 });
 
