@@ -507,6 +507,16 @@ No OPEN row: this unit runs the owner's local inline apply workflow (no
   — justifies: every obligation's validator reproduces at the head its ledger
   claims (O1–O11).
 
+- **E10** — 2026-12-11, the push-time gate's first refusal, repaired and
+  disclosed: `version-parity-content` answered `GATE REJECTION —
+  shipped-content-version` for `@gtrabanco/pi-agentic-workflow` — the
+  `/log-session` skill is that package's content source, so a skills-only change
+  owes its patch in the changeset the release reads. The unit's changeset now
+  declares both packages; `bun scripts/lint-changeset.mjs
+  .changeset/935-journal-credential-redaction.md` · exit 0 · `ok`; `bun
+  scripts/version-parity-gate.mjs --content` · `VERDICT: PASS` — justifies: the
+  release intent matches the content the unit ships (O10).
+
 ## Next
 
 Owner external verification of this unit's PR (no merge, no self-approval).

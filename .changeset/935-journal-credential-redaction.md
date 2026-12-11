@@ -1,5 +1,6 @@
 ---
 "@gtrabanco/agentic-workflow": patch
+"@gtrabanco/pi-agentic-workflow": patch
 ---
 
 fix(935): the journal write path redacts credential shapes before a byte lands
@@ -26,3 +27,7 @@ the count on stderr, so an edited entry is never silent. The `/log-session`
 skill, this package's two journal grammars and both carrier documents state the
 policy: redaction is a backstop, and a session describes the command it ran, not
 the value.
+
+The pi package carries the same `/log-session` skill and the scaffolded carrier
+document as its content source, so its patch is declared here too — a
+skills-only merge without the declaration publishes nothing to npm.
