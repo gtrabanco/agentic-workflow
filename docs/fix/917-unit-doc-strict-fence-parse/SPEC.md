@@ -393,6 +393,12 @@ application (tests first, §6 of the local workflow) therefore governs the tasks
 and the tasks below keep the tests step. The detector is an observation for the
 owner; this unit does not edit the router.
 
+**Resolved 2026-12-11 (the owner's second correction wave, `## Log` P7/E12):**
+the owner directed the detector's repair onto this same PR, and the red-first
+pair (`3f15bb079` → `6a3970da1`) landed it — the detector now reads lines, never
+the whole body, and this unit's live triage carries the tests step (E12). The
+block above stays as the dated record of what the detector answered at the cut;
+
 ## Findings
 
 | id | S# / file:line | axis | severity | impact | class | route |
@@ -445,6 +451,13 @@ owner; this unit does not edit the router.
 
 - **L2** — 2026-12-10, the owner's follow-up ask, verbatim: "Create the PR".
 - **E10** — 2026-12-10, the push and the pull request: `git push -u origin HEAD` refused twice on the push-time hook at `scripts/index-document.test.mjs` (`duplicate Fixes rows (issue keys): 873`) — reproduced on the clean base checkout, so it is the pre-existing red the #843/#921 units own and not this change's; every step this change reaches is green (E4, E6, E9), so the push used the hook's own documented hatch (`AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1`, which requires recording why in the PR) after `PUSH IDENTITY — ok: 6 commit(s) verified`. Branch pushed; **PR #924** opened against `main` with `Closes #917`, the gate disclosure and the per-criterion evidence table. The row stays `in-progress` while the PR is open — `roadmap-settle`'s `pr-url-unsettled` rule is why this document names the PR by number, not by URL.
+
+- **L3** — 2026-12-11, the owner's second correction wave (the findings the 2026-12-11 external verify named and no issue carried): two `fix-in-unit` rows landed on this branch, both red-first.
+- **P6** — 2026-12-11, `extractFencedBlocks` pairs strictly: the records/plan reader rides `src/edit/Fences.mjs` (`UnreadableRecord` carries the `unbalanced-fence` / `nested-opener` code and the opener's line; the parsers map it to their own `malformed-declaration`); the fenceless legacy shape (the engine suite's bare-body calls) keeps working, and #896's dispositions hold — the declaration is one block, the records union every balanced block · red `7f17a0bbe`, green `548cc2f10`.
+- **E11** — 2026-12-11, the pairing validators in the foreground: `bun test packages/agentic-workflow/test/path-policy.strict-pairing.test.mjs` · **exit 0 · 5 pass / 0 fail**; `bun test packages/agentic-workflow/test/path-guard.engine.test.mjs` · **exit 0 · 21 pass / 0 fail**; the crate suite (`bun run test`) · 103 suites PASS; `test:node` · 103 suites PASS; the real-CLI differential (scratch, removed after): an unterminated `path-protection-records@1` block answers `PATH-GUARD pass — approved` at base and `PATH-GUARD fail — malformed-declaration` at head — the corruption is named, never silently complete (the row the #896 comment records).
+- **P7** — 2026-12-11, the triage detector reads lines, never the whole body: `/n\/a/i` over the whole `## Applicable tests` section matched the character run `n/a` inside `bin/agentic-workflow.mjs` ("bi**n/a**gentic..."), triaging a tests-declared unit as `tests: tests n/a` and skipping the tests step; a line whose own text is the mark is the only n/a reading now · red `3f15bb079` (fixture 57 keeps the field shape pinned), green `6a3970da1`.
+- **E12** — 2026-12-11, the detector validators in the foreground: `bun test scripts/unit-route.test.mjs` · **exit 0 · 66 pass / 0 fail**; the live triage of this very unit answers `Steps: plan, implement, tests, evidence, review, docs` — the tests step this document declares is present, and the pasted triage block above is now the dated record of what the detector answered at the cut.
+- **P8** — 2026-12-11, the crate README and this unit's indexes re-checked through their own writers: `roadmap-settle` · `verdict PASS`; `docs-generate --check` · PASS (the projection regenerates from the tree).
 
 ## Next
 
