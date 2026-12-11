@@ -2,7 +2,7 @@
 type: feature
 scope: small
 roadmap_summary: Issue [#929](https://github.com/gtrabanco/agentic-workflow/issues/929) (S) — one authoring-patterns block in `skills/unit-lane/references/DESIGN.md`: three patterns adopted from a benchmark-style one-shot build prompt (anti-fake metrics, seed classes, quantified test data), binding only when the request shows a data-bearing surface; everything else in the prompt discarded with recorded reasons (deployment is the charter's, setup is documentation-currency's, no interview row, no catalogue row). Prose-only: no test impact, no new gate, no vocabulary.
-ac-hash: 5b2e5c22b1bcfce3e522ef7be77fa91b226e0cc4e0d60a0cc92537acb71b0809
+ac-hash: 4e574b8defee65a577c6261cf639740ff74ffd34bc814d92d099d12489f76f94
 ---
 
 # 929 — data-request-authoring-patterns
@@ -195,8 +195,9 @@ verbatim in `## Log` (`E9`); the tier below states the measured result.
   unit-lane` exits 0 with `PASS context budgets`, and the manifest's
   `referenceSources` row names issue #929 with the measured numbers (O7).
 - **AC8 (the shipped gates, prose-only)** — the change moves no executable path
-  and every document gate stays green: `runner test-impact --base main` answers
-  `TEST IMPACT — empty`, `runner phase-lint
+  it owns and every document gate stays green: `runner test-impact --base main`
+  answers `TEST IMPACT — targeted` (the six reader suites the touched paths
+  cite) with every one green at the head, `runner phase-lint
   docs/features/929-data-request-authoring-patterns/SPEC.md` answers `verdict
   PASS`, `runner scaffold-contract authoring
   docs/features/929-data-request-authoring-patterns/SPEC.md` answers `SCAFFOLD
@@ -223,12 +224,15 @@ review of a different defect.
 
 ## Applicable tests
 
-Prose-only change: `runner test-impact --base main` answers `TEST IMPACT —
-empty` over the touched paths (one skill reference, the budgets manifest, the
-unit folder, the roadmap) — no executable path changes, so no suite is in the
-set and the ceremony is skipped (`E8`). The document gates (`phase-lint`,
-`scaffold-contract authoring`, `unit-doc validate`, `skill-context`,
-`docs-generate --check`) and the repository gate are the verification.
+The set is derived, never guessed: `runner test-impact --base main` answers
+`TEST IMPACT — targeted` over the touched paths — one executable path (the
+skill reference), six reader suites (`skill-parity`, `check-skill-context`,
+`guide-split`, `promise-coherence`, `shared-doc-merge`, the tool-choice
+corpus) — and all six run green at the head (`E8b`; `skill-parity` first red
+against its stale staged copy, green after the bundle's own re-stage). No root
+suite is in the set. The document gates (`phase-lint`, `scaffold-contract
+authoring`, `unit-doc validate`, `skill-context`, `docs-generate --check`) and
+the repository gate are the remaining verification.
 
 ## Known pre-existing issues
 
@@ -369,8 +373,11 @@ token from `log-kind@1`.
   --summary <frontmatter roadmap_summary verbatim>` · `upserted: true`;
   `runner docs-generate` re-rendered the projection; the re-run
   `docs-generate --check` · `verdict: PASS` (O9).
-- **E7** — 2026-12-11, `runner test-impact --base main` · `TEST IMPACT — empty`
-  over the touched paths (O8's first half).
+- **E7** — 2026-12-11, `runner test-impact --base main` · `TEST IMPACT — targeted`
+  · `changed: 7, executable: 1, suites: 6` — the six reader suites the touched
+  paths cite (O8's first half). The unit doc's pre-execution guess (`empty`) was
+  corrected to the sensor's own verdict — the sensor wins, the prose was the
+  defect.
 - **E8** — 2026-12-11, the repository gate:
   `bun scripts/local-gate.mjs --skip-network` · exit 0 (O10).
 - **E9** — 2026-12-11, `ceremony tier classify
