@@ -1,0 +1,453 @@
+---
+type: fix
+scope: small
+roadmap_summary: the journal writer redacts credential shapes before any byte lands — the reported `ADMIN_PASSWORD=` leak never reaches disk, and the policy is documented.
+---
+
+# fix/935-journal-write-time-redaction
+
+> One-line: the journal write path composed whatever prose it was handed, so the
+> reported fragment carried a live password value that only the push-time
+> secret-scan caught. Both block seams the writers share — the narrative
+> composer (`renderEntryBlock`) and the fragment byte owner (`writeFragment`) —
+> now redact the credential shapes the push gate enforces (plus the shorter
+> values its floors tolerate) before a byte lands, the receipt names every
+> redaction, and the `/log-session` skill and both carrier documents state the
+> policy. A public repository never quotes the live value the issue carries.
+
+```text
+doc-provenance@1
+written_by: agentic-workflow@5.0.1
+schema: @gtrabanco/agentic-workflow-schema@5.0.1
+format: unit-doc@2
+grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+created_by: {"tool":"pi","model":{"name":"deepseek-v4-flash","version":"deepseek-v4-flash"},"reasoning_effort":"medium"}
+```
+
+```text
+retention-declaration@1
+path | disposition
+TASKS.md | trimmable · legacy carrier
+PLAN.md | trimmable
+progress.md | trimmable · legacy carrier
+ACCEPTANCE.md | trimmable · legacy carrier
+testing.md | trimmable
+CHECKLIST.md | trimmable
+BRIEF.md | trimmable
+pr-body.md | trimmable
+external-verify.md | trimmable
+review-findings.md | trimmable
+planning-findings.md | trimmable
+SPEC.md | kept
+decisions.md | kept
+known-issues.md | kept
+planning-obligations.md | kept
+planning-evidence.md | kept
+architecture-notes.md | kept
+sources.md | kept
+research.md | kept
+```
+
+## Issue
+
+`#935` — tracked issue in the project's forge, label `bug`, triaged `fix-now`
+(medium) 2026-12-11 by the owner's local inline apply workflow. The PR closes it
+via `Closes #935`.
+
+## Specs
+
+**S1 — the journal write path cannot record a literal credential.**
+> The `/log-session` narrative writer (and the journal fragment carrier) can record literal credential values in session logs. In this project, a journal fragment captured `ADMIN_PASSWORD=<elided: a live value>` in its Summary field, which the pre-push secret-scan correctly flagged as a `credential-assignment` finding and blocked the push.
+
+**S2 — the write path has no filter.**
+> **No redaction at write time.** The `/log-session` skill (or the pi extension's `logSession: mechanical` mode) writes whatever the agent puts in the Summary/Decisions fields. There is no filter that strips or redacts `PASSWORD=value`, `TOKEN=value`, `SECRET=value` patterns before the fragment is written.
+
+**S3 — the documentation gives no guidance.**
+> **No guidance against it.** Neither `.agentic-workflow/journal.md` nor the `/log-session` skill documentation warns agents not to include literal credential values in journal entries. An agent reconstructing a debug session naturally quotes the commands it ran — including ones with inline env vars.
+
+**S4 — write-time redaction (option A).**
+> **Option A (write-time redaction):** The fragment writer applies a regex pass over Summary/Decisions/Next fields before writing, replacing `(?i)(password|token|secret|key)\s*=\s*\S+` with `$1=[redacted]`. The original value never touches disk.
+
+**S5 — trigger, template and refusal (option B's lint is the shipped push gate).**
+> **Option B (documentation + lint):** Add a warning to the journal carrier docs and `/log-session` skill; add a post-write lint that scans the fragment for credential shapes and refuses/warns.
+
+**S6 — the manual repair is the defect.**
+> The secret-scan caught it (good), but the fix was manual: amend the commit, edit the fragment by hand. The write path should prevent this class of leak.
+
+**S7 — reproduction is ordinary usage.**
+> Any session that runs `/log-session` after executing a command with an inline credential (`FOO=bar command`) will capture the literal value if the agent includes the command in its narrative. No special conditions needed.
+
+**S8 — the recommendation is both halves.**
+> **Option C (both):** Redaction at write time as defense-in-depth, plus documentation so agents know the policy.
+
+## Acceptance criteria
+
+- **AC1 (S1, S4)** — a narrative entry whose Summary, Decisions or Next cell
+  carries a credential-shaped value lands **without** that value: the redacted
+  bytes carry `[redacted]` (an assignment keeps its key name) or
+  `[redacted:<kind>]` (a provider-shaped token), and the value never reaches
+  disk. Proven by the suite's shape corpus over both seams.
+- **AC2 (S4, S6, S7)** — the reported reproducer is closed end to end: a
+  `journal write --kind narrative --summary "<…> ADMIN_PASSWORD=<value> …"`
+  exits 0, lands one conforming fragment, and neither the fragment's bytes nor
+  the receipt echoes the value; the receipt names the redaction. Proven by the
+  suite's incident case (`journal write` → read the fragment back).
+- **AC3 (S4)** — every byte-producing route is covered, not only the field
+  renderer: a supplied `--content` block (the long-prose stdin route and the
+  headless `--block` route) is redacted by the same byte owner, and the
+  no-carrier `session-close render` route (which prints the block for the
+  sanctioned writer to append) is redacted by the same composer.
+- **AC4 (S2, S4)** — the write path is at least as strict as the push gate it
+  backs up: for every fixture the shipped `secret-scan` flags as
+  `credential-assignment`, `connection-string`, a provider token or a
+  private-key header, the redacted text is clean under `scanLine`. The suite
+  imports the shipped scanner and asserts it, so the transposition cannot drift
+  into a gap.
+- **AC5 (S2, S7)** — the floors are the writer's own, not the scanner's: a
+  short value the scanner's 12-character floor tolerates (`PASSWORD=hunter2`,
+  `SECRET=abc123`) is still redacted, while a documented placeholder, an
+  interpolation and a benign `key=value` pair stay byte-identical. Proven by
+  the benign-control case.
+- **AC6 (S3, S5, S8)** — the policy is documented where an agent reads it: the
+  writer's contract (`journal-write-grammar@1`) and the fragment grammar
+  (`journal-fragment-grammar@1`) carry a `redaction` row, the `/log-session`
+  skill's guardrails warn against pasting a literal credential, and **both**
+  carrier documents (`.agentic-workflow/journal.md` here and
+  `template/.agentic-workflow/journal.md` for target projects) state it.
+- **AC7 (S5)** — S5's "post-write lint" is already the shipped pre-push
+  `secret-scan` (the issue says so: "The secret-scan caught it (good)"); no
+  second scanner is added, because a second credential vocabulary is the
+  divergence the one-owner rule forbids. The write path is the new barrier and
+  the scanner stays the post-write one. Recorded as D2.
+
+## Impact
+
+- `packages/agentic-workflow/src/journal/redact.mjs` — **new**: the one owner
+  of the journal write path's credential shapes (`redactJournalText`,
+  `JOURNAL_REDACTION_KINDS`). A transposition of the shipped scanner's shapes,
+  not an import (the crate ships no scanner — the same fact
+  `src/workflow-doctor/redact.mjs` records as its `PE-012`), pinned to it by
+  AC4's parity case.
+- `packages/agentic-workflow/src/journal/block.mjs` — `renderEntryBlock`
+  redacts the label and the three prose cells; `renderEntryBlockReceipt`
+  returns `{ block, redactions }` so a caller with a receipt can name them.
+  Every composed narrative block (session-close's render, the markdown driver,
+  `journal write`'s field route, the headless declaration) goes through it.
+- `packages/agentic-workflow/src/journal/fragment.mjs` — `writeFragment`
+  redacts a narrative `content` **before** the shape and identity predicates
+  run, so a redaction that broke the block is refused rather than written; the
+  receipt gains `redactions`. The mechanical kind is untouched (its bytes are
+  `renderEntry`'s and its facts carry no free prose).
+- `packages/agentic-workflow/src/journal/write.mjs` — the field route renders
+  through the receipt composer and merges both count sets into the write's
+  receipt.
+- `packages/agentic-workflow/src/journal/headless.mjs` — the declaration route
+  reports the composer's redactions in its receipt.
+- `packages/agentic-workflow/src/session-close/index.mjs` — `render` prints the
+  redaction note on **stderr** (the block stays the machine answer; IR12).
+- `packages/agentic-workflow/src/journal/fragment.d.mts` — the receipt type
+  gains `redactions`.
+- `packages/agentic-workflow/README.md` — a `redaction` row in
+  `journal-write-grammar@1` and one in `journal-fragment-grammar@1`.
+- `skills/log-session/SKILL.md` — the guardrail and step 4's writer note.
+- `.agentic-workflow/journal.md`, `template/.agentic-workflow/journal.md` —
+  the policy where the carrier is documented (this repo and the shipped
+  scaffold).
+- `.changeset/935-journal-credential-redaction.md` — the patch intent.
+- Consumers that must not drift: the mechanical entry (`log/render.mjs`,
+  `log/publish.mjs`) keeps its bytes; the carrier lint
+  (`fragmentFault`/`assertFragment`) keeps accepting what the writer lands; the
+  aggregator keeps reading the same block shape.
+
+## Surfaces
+
+- packages/agentic-workflow
+- skills
+- template
+- docs
+
+## Integration surfaces
+
+| Surface or consumer | Wiring this unit delivers | Status |
+|---------------------|--------------------------|--------|
+| `journal write` (narrative fields) | the block is composed by the redacting composer; the receipt names the redactions | `src/journal/write.mjs` → `block.mjs` |
+| `journal write --content` (long prose / stdin) | the byte owner redacts the supplied block before the shape predicate | `src/journal/fragment.mjs` |
+| `journal headless --summary/--block` | the declaration route redacts; its receipt carries the count | `src/journal/headless.mjs` |
+| the pi extension's `logSession: mechanical` | unchanged bytes (its facts carry no prose) but its fragment write shares the byte owner | `src/journal/fragment.mjs` via `log/publish.mjs` |
+| `session-close render` (the no-carrier `/log-session` route) | the printed block is redacted; a stderr note names the count | `src/session-close/index.mjs` |
+| the markdown store driver (`append`, `render`) | composed blocks are redacted through the one composer | `src/journal/block.mjs` |
+| the push-time `secret-scan` | stays the post-write barrier; the suite pins that the writer never lands what the scanner would flag | `template/.agentic-workflow/hooks/secret-scan.mjs` (imported by the suite only) |
+
+## Non-functional requirements
+
+| Requirement | Applies to | Status |
+|-------------|-----------|--------|
+| security-by-default | the write path | covered — a credential-shaped value cannot reach the fragment bytes through any shipped writer |
+| error states | the redaction itself | covered — the transform never throws; a refusal still comes from the unchanged shape/identity predicates after redaction |
+| observability | the receipts | covered — `redactions` rides the writer's receipt; the no-carrier render prints a stderr note |
+| a11y, i18n-and-copy | — | `n/a` — no user-facing surface, committed artifacts stay English |
+
+## Retirements
+
+Nothing is retired: the change is additive (one new module, two seams, one
+receipt field, documentation). No surface gains a second credential vocabulary:
+the shapes are a documented transposition pinned by a parity case (D2).
+
+## Non-goals
+
+- No second credential scanner and no `journal aggregate --check` extension:
+  the shipped pre-push `secret-scan` stays the post-write barrier (D2).
+- No retrofit of fragments already committed: the journal is append-only, so a
+  stale fragment is corrected with `--supersedes`, never edited.
+- No redaction of the *mechanical* entry: its bytes are `renderEntry`'s and its
+  frozen `log-facts@1` payload carries no prose.
+- No secret *detection* beyond the shapes: an unbiased `FOO=bar` env prefix is
+  not a credential and is not redacted (the issue's own S7 names the shape the
+  key names carry).
+
+## Risk tier
+
+```json
+{
+  "contract": "risk-tier-verdict@1",
+  "tier": "standard",
+  "reason": "7 path(s) carry executable content: packages/agentic-workflow/src/journal/block.mjs, packages/agentic-workflow/src/journal/fragment.mjs, packages/agentic-workflow/src/journal/headless.mjs, …",
+  "reason_kind": "executable-content",
+  "task_size": {
+    "understood": true,
+    "contained_risk": "contained",
+    "resumable_from_diff": true,
+    "ceremony": "unit-doc",
+    "verification": "gates"
+  },
+  "signals": [],
+  "paths": {
+    "changed": [
+      "packages/agentic-workflow/src/journal/redact.mjs",
+      "packages/agentic-workflow/src/journal/block.mjs",
+      "packages/agentic-workflow/src/journal/fragment.mjs",
+      "packages/agentic-workflow/src/journal/write.mjs",
+      "packages/agentic-workflow/src/journal/headless.mjs",
+      "packages/agentic-workflow/src/session-close/index.mjs",
+      "packages/agentic-workflow/test/journal.redact.test.mjs",
+      "packages/agentic-workflow/README.md",
+      "skills/log-session/SKILL.md",
+      ".agentic-workflow/journal.md",
+      "template/.agentic-workflow/journal.md",
+      ".changeset/935-journal-credential-redaction.md",
+      "docs/fix/935-journal-write-time-redaction/SPEC.md",
+      "docs/ROADMAP.md"
+    ],
+    "escalating": [
+      "packages/agentic-workflow/src/journal/block.mjs",
+      "packages/agentic-workflow/src/journal/fragment.mjs",
+      "packages/agentic-workflow/src/journal/headless.mjs",
+      "packages/agentic-workflow/src/journal/redact.mjs",
+      "packages/agentic-workflow/src/journal/write.mjs",
+      "packages/agentic-workflow/src/session-close/index.mjs",
+      "packages/agentic-workflow/test/journal.redact.test.mjs"
+    ],
+    "inert": [
+      ".agentic-workflow/journal.md",
+      ".changeset/935-journal-credential-redaction.md",
+      "docs/ROADMAP.md",
+      "docs/fix/935-journal-write-time-redaction/SPEC.md",
+      "packages/agentic-workflow/README.md",
+      "skills/log-session/SKILL.md",
+      "template/.agentic-workflow/journal.md"
+    ]
+  }
+}
+```
+
+- **Tier** — `standard` · **Task Size** — `contained`
+- **Named high-risk item** — none — not a high-tier unit.
+
+## Future
+
+none
+
+## Future cost
+
+A caller that adds a writer composing narrative blocks must route the prose
+through `renderEntryBlock` (or hand the block to `writeFragment`), never write
+fragment bytes itself; a new credential shape belongs in the shipped scanner
+**and** the journal transposition, with a parity fixture in the same change.
+
+## Applicable tests
+
+- `packages/agentic-workflow/test/journal.redact.test.mjs` — **new**: the shape
+  corpus, the benign controls, the parity leg against the shipped scanner, the
+  incident reproducer through `journal write`, the `--content` and
+  `session-close render` routes, and the receipt's `redactions` row.
+- `packages/agentic-workflow/test/journal.write.test.mjs`,
+  `journal.headless.test.mjs`, `journal.test.mjs`,
+  `journal.surfaces.test.mjs` — the regression legs: existing bytes, refusals
+  and receipts still hold.
+- `scripts/secret-scan.test.mjs` — untouched; the suite that owns the scanner
+  stays the authority the parity leg cites.
+- `bun scripts/local-gate.mjs --skip-network` — the repository gate.
+
+## Known pre-existing issues
+
+- The push-time scan's `credential-assignment` floor (12 chars, entropy) is
+  looser in the other direction: `PASSWORD=hunter2` passes it. That is why this
+  unit's writer floors are its own (`≥3` non-placeholder characters) and AC5
+  pins the difference — `affects` this unit by design.
+- `scripts/journal-carrier-ci.test.mjs` and the crate's `journal.*` suites read
+  rendered bytes; the redaction must keep every existing fixture byte-identical
+  or the suites answer the drift loudly — `does-not-affect` (verified by the
+  existing fixtures carrying no credential shape).
+
+## Tasks
+
+- P1 — Cut this unit doc with the frozen ledgers and register the `## Fixes` row (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs unit-doc 935-journal-write-time-redaction validate` answers `"ok": true`, and `phase-lint` prints `verdict PASS`)
+  (Implements: S1, S2, S3, S4, S5, S6, S7, S8)
+  - Relevant files: docs/fix/935-journal-write-time-redaction/SPEC.md, docs/ROADMAP.md
+- P2 — Land the frozen-failure corpus red: the shape parity against the shipped scanner, the incident reproducer, the benign controls and the two non-field routes, observed failing before the module exists (validator: `bun test packages/agentic-workflow/test/journal.redact.test.mjs` exits non-zero naming the missing redaction)
+  (Implements: S1, S2, S4, S6, S7)
+  - Relevant files: packages/agentic-workflow/test/journal.redact.test.mjs
+- P3 — Implement the one redaction owner and wire both seams: `renderEntryBlock`/`renderEntryBlockReceipt`, `writeFragment` before the predicates, the `write`/`headless` receipts, the `session-close render` stderr note (validator: `bun test packages/agentic-workflow/test/journal.redact.test.mjs` exits 0)
+  (Implements: S1, S2, S4, S6, S7)
+  - Relevant files: packages/agentic-workflow/src/journal/redact.mjs, packages/agentic-workflow/src/journal/block.mjs, packages/agentic-workflow/src/journal/fragment.mjs, packages/agentic-workflow/src/journal/write.mjs, packages/agentic-workflow/src/journal/headless.mjs, packages/agentic-workflow/src/session-close/index.mjs
+- P4 — Ship the documentation and the release intent: the two grammar rows, the skill guardrail, both carrier documents, the changeset (validator: `rg -c 'redaction' packages/agentic-workflow/README.md` matches 2, `rg -c 'redact' skills/log-session/SKILL.md` matches ≥1, `rg -c 'redact' .agentic-workflow/journal.md template/.agentic-workflow/journal.md` matches ≥1 each, and `bun scripts/lint-changeset.mjs .changeset/935-journal-credential-redaction.md` exits 0)
+  (Implements: S3, S5, S8)
+  - Relevant files: packages/agentic-workflow/README.md, skills/log-session/SKILL.md, .agentic-workflow/journal.md, template/.agentic-workflow/journal.md, .changeset/935-journal-credential-redaction.md
+- P5 — Verify at the head: the crate's suites on both runtimes, the touched journal suites and the repository gate (validator: `bun scripts/local-gate.mjs --skip-network` prints `PASS`)
+  (Implements: S1, S4, S8)
+  - Relevant files: packages/agentic-workflow/test/journal.redact.test.mjs, docs/fix/935-journal-write-time-redaction/SPEC.md
+
+```text
+task-spec-link@1
+kind | shape | what it orders
+link | (Implements: S<n>, S<m>, …) | the requirements this task delivers; metadata, never task text
+```
+
+### Planning evidence
+
+| id | authority-kind | claim | source | freshness | affected-decision-or-obligation |
+|---|---|---|---|---|---|
+| PE-001 | repository | `writeFragment` is the one byte owner of a fragment: the mechanical kind's bytes are `renderEntry(facts)`, the narrative kind's are the caller's block after the shape/identity predicates — so a redaction that lands before those predicates cannot be bypassed by a fragment writer | `packages/agentic-workflow/src/journal/fragment.mjs:250-300` | current | O1, O3 |
+| PE-002 | repository | `renderEntryBlock` is the one composer of the narrative prose cells; every composed route (`journal write` fields, headless declaration, `session-close render`, the store drivers) reaches it, while `--content` bypasses it | `packages/agentic-workflow/src/journal/block.mjs:37-56`; callers at `write.mjs:296`, `headless.mjs:374`, `session-close/index.mjs:66`, `drivers/markdown.mjs:184` | current | O1, O4, O5 |
+| PE-003 | repository | the crate ships no secret scanner: the shipped scan is `template/.agentic-workflow/hooks/secret-scan.mjs` (repository-and-scaffold only), so the journal redaction is a transposition and needs a parity test to stay aligned | `template/.agentic-workflow/hooks/secret-scan.mjs:1-90`; `packages/agentic-workflow/src/workflow-doctor/redact.mjs:17-20` | current | O6 |
+| PE-004 | measurement | the scanner's `credential-assignment` floor tolerates a short real value: `scanLine("PASSWORD=hunter2")`, `"secret=abc123"` and `"token=abc"` answer no finding, while `"ADMIN_PASSWORD=<the reported value>"` answers `credential-assignment` (probe run 2026-12-11 over the shipped module) | probe against `template/.agentic-workflow/hooks/secret-scan.mjs` | current | O2, O7 |
+| PE-005 | repository | the mechanical entry carries no free prose: its frozen payload is the closed `log-facts@1` key set (`timestamp`, `branch`, `reason`, `commits`, `files`), so the leak surface is the narrative prose cells only | `packages/agentic-workflow/src/log/render.mjs:35-199` | current | O8 |
+| PE-006 | repository | the block's own predicates run on the composed text (`fragmentFault` → `checkedContent` → `checkedIdentity`), so redacting before them keeps the refusal surface intact instead of writing a broken block | `packages/agentic-workflow/src/journal/fragment.mjs:145-180,250-300` | current | O1 |
+| PE-007 | unknown | whether a host model reliably avoids pasting a credential it just used — treated as `unknown`, owner: the write-time filter, never the model's discipline | `docs/fix/935-journal-write-time-redaction/SPEC.md` S2/S7 | unknown | O1 |
+
+### Obligations
+
+| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
+|---|---|---|---|---|---|---|---|---|
+| O1 | S1, S4, AC1 | a narrative fragment's prose cells never carry a credential-shaped value: an assignment keeps its key name and yields `[redacted]`, a provider token yields `[redacted:<kind>]`, and the value is absent from the bytes | P3 | P3 | execute-phase | `bun test packages/agentic-workflow/test/journal.redact.test.mjs` exits 0 with the shape corpus | the suite readout in an E line | verified |
+| O2 | S4, S6, S7, AC2 | the reported reproducer is closed: `journal write --kind narrative --summary "<…>ADMIN_PASSWORD=<value>…"` exits 0, lands one conforming fragment, and neither the bytes nor the receipt echo the value | P3 | P3 | execute-phase | `bun test packages/agentic-workflow/test/journal.redact.test.mjs` exits 0 with the incident case | the suite readout in an E line | verified |
+| O3 | S4, AC3 | the supplied-block route is covered by the same byte owner: `--content` (long prose / stdin) and `headless --block` are redacted before the shape and identity predicates | P3 | P3 | execute-phase | `bun test packages/agentic-workflow/test/journal.redact.test.mjs` exits 0 with the content-block cases | the suite readout in an E line | verified |
+| O4 | S1, AC3 | the no-carrier route is covered: `session-close render` prints a redacted block and names the count on stderr (the block stays stdout) | P3 | P3 | execute-phase | `bun test packages/agentic-workflow/test/journal.redact.test.mjs` exits 0 with the render case | the suite readout in an E line | verified |
+| O5 | S2, S4, AC4 | the writer is at least as strict as the gate: every fixture the shipped scanner flags is clean after redaction (parity re-derived by importing the scanner, never restated) | P2 | P2 | execute-phase | `bun test packages/agentic-workflow/test/journal.redact.test.mjs` exits 0 with the parity case | the suite readout in an E line | verified |
+| O6 | S6, AC2 | the redaction is disclosed, never silent: the write's receipt carries a `redactions` row naming each kind and count | P3 | P3 | execute-phase | `bun test packages/agentic-workflow/test/journal.redact.test.mjs` exits 0 with the receipt case | the suite readout in an E line | verified |
+| O7 | S2, S7, AC5 | the write path's own floor is at least the short-value class: `PASSWORD=hunter2`, `SECRET=abc123`, `TOKEN=abc` are redacted while a documented placeholder, an interpolation and the benign `key=value` pair stay byte-identical | P2 | P2 | execute-phase | `bun test packages/agentic-workflow/test/journal.redact.test.mjs` exits 0 with the benign-control case | the suite readout in an E line | verified |
+| O8 | S5, PE-005, AC7 | the mechanical entry's bytes are untouched: the frozen `log-facts@1` payload carries no prose, so no redaction can alter it | P3 | P3 | execute-phase | `bun test packages/agentic-workflow/test/journal.write.test.mjs` exits 0 (the mechanical cases) | the suite readout in an E line | verified |
+| O9 | S3, S5, S8, AC6 | the policy is documented where an agent reads it: `journal-write-grammar@1` and `journal-fragment-grammar@1` carry a `redaction` row, `/log-session` warns, both carrier documents state it | P4 | P4 | execute-phase | `rg -c 'redaction' packages/agentic-workflow/README.md` matches 2; `rg -c 'redact' skills/log-session/SKILL.md` matches ≥1; `rg -c 'redact' .agentic-workflow/journal.md template/.agentic-workflow/journal.md` matches ≥1 each | the command readouts in an E line | verified |
+| O10 | AC7, D2 | no second credential vocabulary enters the tree: the shipped scanner stays the post-write barrier and no new scan step is added | P4 | P4 | execute-phase | `rg -c 'secret-scan' scripts/local-gate.mjs` matches 1 and `git diff --stat -- template/.agentic-workflow/hooks/secret-scan.mjs` is empty | the diff readout in an E line | verified |
+| O11 | regression | existing journal behaviour is byte-identical for credential-free prose and for every refusal: the crate's journal suites keep their counts | P5 | P5 | execute-phase | `bun test packages/agentic-workflow/test/journal.write.test.mjs packages/agentic-workflow/test/journal.headless.test.mjs packages/agentic-workflow/test/journal.test.mjs` exits 0 | the suite readout in an E line | verified |
+
+## Triaged steps
+
+> Verbatim from `bunx @gtrabanco/agentic-workflow@<pin> unit-route --triage 935-journal-write-time-redaction` after the doc was cut:
+
+```text
+TRIAGE — 935-journal-write-time-redaction (fix)
+Steps: plan, implement, tests, evidence, review, docs
+Tiers: plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: research: trivial scope, design: trivial scope, release: not a feature
+Budget: strong
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/935-journal-write-time-redaction
+relay-seam: ask (relay.seam; absent = ask) — the question stays open
+relay-next: create .agentic-workflow/relays/935-journal-write-time-redaction/ (charter → docs/fix/935-journal-write-time-redaction/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 935-journal-write-time-redaction P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/935-journal-write-time-redaction/status.md then dispatch_relay(packet: ".agentic-workflow/relays/935-journal-write-time-redaction", leg: "1") as the final action · legs: 6 = 5 phases + 1 coherence review
+```
+
+> The owner runs this unit through the local inline apply workflow (no relay,
+> no `/execute-phase` hand-off): the relay line above is the sensor's standing
+> answer, recorded verbatim, not the route this session takes.
+
+## Findings
+
+No OPEN row: this unit runs the owner's local inline apply workflow (no
+`review-change`, no `audit-pr`); the owner is the external verifier.
+
+| id | S# / file:line | axis | severity | impact | class | route |
+|---|---|---|---|---|---|---|
+
+## Log
+
+- **L1** — 2026-12-11, the issue, verbatim (one marked elision: the issue quotes
+  the live administrator password value, and a public repository must not
+  reproduce it — the reproducer composes the shape at runtime instead):
+  ```
+  ## Summary
+
+  The `/log-session` narrative writer (and the journal fragment carrier) can record literal credential values in session logs. In this project, a journal fragment captured `ADMIN_PASSWORD=<elided: a live value>` in its Summary field, which the pre-push secret-scan correctly flagged as a `credential-assignment` finding and blocked the push.
+
+  ## What happened
+
+  1. A session ran `/log-session` to record debugging work on a D1 SQLITE_CANTOPEN error.
+  2. The narrative included the literal command used: `ADMIN_PASSWORD=<elided: a live value>` (the actual admin password value).
+  3. The fragment was committed under `.agentic-workflow/journal/`.
+  4. `git push` triggered the pre-push hook → `secret-scan.mjs` → verdict FAIL, push refused.
+
+  ## Why this is a defect (not just user error)
+
+  The journal fragment carrier's purpose is to record *what was done and why* — decisions, discoveries, next steps. It should never carry literal secrets. Two gaps:
+
+  1. **No redaction at write time.** The `/log-session` skill (or the pi extension's `logSession: mechanical` mode) writes whatever the agent puts in the Summary/Decisions fields. There is no filter that strips or redacts `PASSWORD=value`, `TOKEN=value`, `SECRET=value` patterns before the fragment is written.
+
+  2. **No guidance against it.** Neither `.agentic-workflow/journal.md` nor the `/log-session` skill documentation warns agents not to include literal credential values in journal entries. An agent reconstructing a debug session naturally quotes the commands it ran — including ones with inline env vars.
+
+  The secret-scan caught it (good), but the fix was manual: amend the commit, edit the fragment by hand. The write path should prevent this class of leak.
+
+  ## Suggested fix
+
+  - **Option A (write-time redaction):** The fragment writer applies a regex pass over Summary/Decisions/Next fields before writing, replacing `(?i)(password|token|secret|key)\s*=\s*\S+` with `$1=[redacted]`. The original value never touches disk.
+  - **Option B (documentation + lint):** Add a warning to the journal carrier docs and `/log-session` skill; add a post-write lint that scans the fragment for credential shapes and refuses/warns.
+  - **Option C (both):** Redaction at write time as defense-in-depth, plus documentation so agents know the policy.
+
+  ## Environment
+
+  - Project: montra-hr (private/internal HR system)
+  - Workflow version: agentic-workflow scaffold installed 2026-12-09
+  - Host: pi (PI WEB)
+  - Journal carrier: opted in (`.agentic-workflow/journal/` present)
+  - Secret-scan: `.agentic-workflow/hooks/secret-scan.mjs` (issue #552 runner)
+
+  ## Reproduction
+
+  Any session that runs `/log-session` after executing a command with an inline credential (`FOO=bar command`) will capture the literal value if the agent includes the command in its narrative. No special conditions needed.
+  ```
+
+## Next
+
+Owner external verification of this unit's PR (no merge, no self-approval).
+
+## References
+
+- Issue [#935](https://github.com/gtrabanco/agentic-workflow/issues/935) — `Closes #935`.
+- The shipped scanner this unit is pinned to: `template/.agentic-workflow/hooks/secret-scan.mjs` (issue [#487](https://github.com/gtrabanco/agentic-workflow/issues/487), moved to the template by issue [#552](https://github.com/gtrabanco/agentic-workflow/issues/552)).
+- The fragment writer and its grammar: `journal-fragment-grammar@1` / `journal-write-grammar@1` in `packages/agentic-workflow/README.md` (issues [#405](https://github.com/gtrabanco/agentic-workflow/issues/405), [#452](https://github.com/gtrabanco/agentic-workflow/issues/452)).
+- The transposition precedent: `packages/agentic-workflow/src/workflow-doctor/redact.mjs` (issue [#703](https://github.com/gtrabanco/agentic-workflow/issues/703), its `PE-012`).
+
+## Branch
+
+`fix/935-journal-write-time-redaction`
+
+## Depends on
+
+none
+
+## Regression scope
+
+| Scenario | Verifying command |
+|---|---|
+| a credential-free narrative entry renders and lands byte-identically | `bun test packages/agentic-workflow/test/journal.write.test.mjs packages/agentic-workflow/test/journal.headless.test.mjs` exits 0 |
+| the mechanical entry's bytes are untouched | `bun test packages/agentic-workflow/test/journal.write.test.mjs` exits 0 |
+| every existing writer refusal still fires (collision, already-registered, errata, carrier-absent) | `bun test packages/agentic-workflow/test/journal.write.test.mjs packages/agentic-workflow/test/journal.headless.test.mjs` exits 0 |
+| the carrier lint and the aggregator keep accepting a landed fragment | `bun test packages/agentic-workflow/test/journal.test.mjs` exits 0; `bun scripts/journal-carrier-ci.test.mjs` exits 0 |
