@@ -369,9 +369,9 @@ packages/agentic-workflow/bin/agentic-workflow.mjs` answers the suites below.
 
 ```text
 TRIAGE — 917-unit-doc-strict-fence-parse (fix)
-Steps: plan, implement, evidence, review, docs
-Tiers: plan: cheap, implement: cheap, evidence: strong, review: strong, docs: cheap
-Skipped: research: trivial scope, design: trivial scope, tests: tests n/a, release: not a feature
+Steps: plan, implement, tests, evidence, review, docs
+Tiers: plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: research: trivial scope, design: trivial scope, release: not a feature
 Budget: strong
 relay: bootstrap-needed — no packet at .agentic-workflow/relays/917-unit-doc-strict-fence-parse
 relay-seam: ask (relay.seam; absent = ask) — the question stays open
