@@ -80,11 +80,9 @@ const SENDGRID = compose("SG.", `${seg(22)}.${seg(43)}`);
 const JWT = `${compose("eyJ", "hbGciOiJIUzI1NiJ9")}.${compose("eyJ", "zdWIiOiIxMjM0NTY3ODkwIn0")}.${compose("c2ln", seg(20))}`;
 const CONNECTION_PASSWORD = seg(12);
 const PRIVATE_KEY_BODY = seg(32);
-const PRIVATE_KEY = [
-  "-----BEGIN RSA PRIVATE KEY-----",
-  PRIVATE_KEY_BODY,
-  "-----END RSA PRIVATE KEY-----",
-].join("\n");
+/** A PEM marker, composed so the file itself never carries a scannable header. */
+const pemMarker = (kind, edge = "BEGIN") => ["-----", edge, " ", kind, " PRIVATE KEY-----"].join("");
+const PRIVATE_KEY = [pemMarker("RSA"), PRIVATE_KEY_BODY, pemMarker("RSA", "END")].join("\n");
 
 /** One written fragment's bytes, read back from a fixture carrier. */
 function fragmentBytes(root, name) {
@@ -237,7 +235,7 @@ const SHAPES = [
   },
   {
     label: "a lone private-key header",
-    input: "-----BEGIN OPENSSH PRIVATE KEY-----",
+    input: pemMarker("OPENSSH"),
     marked: "[redacted:private-key]",
     kinds: ["private-key"],
   },
