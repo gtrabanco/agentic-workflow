@@ -195,6 +195,37 @@ test("S2: the review verdict filters what the record already owns", () => {
   }
 });
 
+test("S2: the portable prompts name their source of truth (owner decision 2026-12-11)", () => {
+  // The independent obligation this pins is the second-copy rule (IR11): the
+  // templates are the portable, ceremony-free projection of a contract whose
+  // owner lives in the repository's own skills tree, and a session in another
+  // repository cannot reach that owner. A second copy is allowed exactly
+  // there — where the consumer cannot reach the owner — and it must say whose
+  // it is: the source, the owning skill file, and the projection's scope (the
+  // routing targets exist only in the owner repository).
+  for (const name of EXPECTED) {
+    const text = read(name);
+    assert.match(
+      text,
+      new RegExp(
+        "Source of truth: gtrabanco/agentic-workflow · `skills/" + name + "/SKILL.md`",
+        "u",
+      ),
+      `${name}: the source-of-truth citation is missing`,
+    );
+    assert.match(
+      text,
+      /portable, ceremony-free projection/u,
+      `${name}: the projection scope is missing`,
+    );
+    assert.match(
+      text,
+      /executes locally only/u,
+      `${name}: the local-only routing statement is missing`,
+    );
+  }
+});
+
 test("S2: every slot the argument-hint declares is substituted by the body", () => {
   // The independent obligation this pins is the host's substitution contract
   // (docs/prompt-templates.md): `$N`/`${N:-…}` insert an argument, and nothing
