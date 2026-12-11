@@ -24,9 +24,17 @@ test("an unterminated records block is unreadable, never silently complete", () 
   assert.match(parsed.message, /unbalanced-fence/);
 });
 
-test("a nested opener inside a records block closes it early in the tolerant read — strictly, it is a defect of that block", () => {
+test("a nested opener inside a still-open records block refuses (nested-opener)", () => {
+  // The corruption this reader must name: the second opener sits BETWEEN the
+  // record's open and its close, so the tolerant read of #896 shipped a
+  // "sequence of blocks by accident" and the rows after the nested line were
+  // dropped or bound to the block that followed. Strict pairing: one defect,
+  // the record it sits in.
   const corrupt = [
-    recordsBlock(["justification | tests/a.mjs | P7 | 2026-12-10 | execute-phase | the ledger itself"]),
+    "```text",
+    "path-protection-records@1",
+    RECORDS_COLUMNS,
+    "justification | tests/a.mjs | P7 | 2026-12-10 | execute-phase | the ledger itself",
     "",
     "### Assumptions",
     "",
@@ -42,11 +50,19 @@ test("a nested opener inside a records block closes it early in the tolerant rea
   assert.match(parsed.message, /nested-opener/);
 });
 
-test("an unterminated plan declaration refuses with the same strictness", () => {
-  const open = ["path-protection-plan@1", "freeze-after: P4", "kind | path | justification", "created | ** | the declared set"].join("\n");
+
+test("a fence-carried unterminated plan declaration refuses; the fenceless legacy shape keeps working", () => {
+  // The strictness rides the fences: a document that opens the declaration in
+  // a fenced block and never closes it cannot be read unambiguously. A bare
+  // body whose first line is the marker (the engine suite's legacy shape, no
+  // fences at all) is not a fence imbalance — it keeps working.
+  const open = ["```text", "path-protection-plan@1", "freeze-after: P4", "kind | path | justification", "created | ** | the declared set"].join("\n");
   const parsed = parsePlanDeclaration(open);
-  assert.equal(parsed.ok, false, "an unterminated declaration block refuses");
+  assert.equal(parsed.ok, false, "an unterminated fenced declaration refuses");
   assert.match(parsed.message, /unbalanced-fence/);
+
+  const bare = ["path-protection-plan@1", "freeze-after: P4", "kind | path | justification", "created | ** | the declared set"].join("\n");
+  assert.equal(parsePlanDeclaration(bare).ok, true, "the fenceless legacy shape keeps working");
 });
 
 test("a nested fence-run line inside the plan declaration refuses (nested-opener)", () => {
