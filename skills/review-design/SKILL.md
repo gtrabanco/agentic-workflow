@@ -1,7 +1,7 @@
 ---
 name: review-design
 user-invocable: false
-version: 5.0.1
+version: 5.1.0-canary.20261211.1
 author: "Gabriel Trabanco <1969593+gtrabanco@users.noreply.github.com>"
 license: MIT
 description: >

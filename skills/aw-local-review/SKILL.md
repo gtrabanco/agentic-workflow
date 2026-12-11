@@ -1,7 +1,7 @@
 ---
 name: aw-local-review
 user-invocable: false
-version: 5.0.1
+version: 5.1.0-canary.20261211.1
 description: >
   External verification pass for an agentic-workflow change someone else
   implemented (repo-internal, never distributed): a read-only verdict bound

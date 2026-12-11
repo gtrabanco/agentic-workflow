@@ -1,7 +1,7 @@
 ---
 name: log-session
 user-invocable: true
-version: 5.0.1
+version: 5.1.0-canary.20261211.1
 argument-hint: "[note to prepend to the entry]"
 author: "Gabriel Trabanco <1969593+gtrabanco@users.noreply.github.com>"
 license: MIT
