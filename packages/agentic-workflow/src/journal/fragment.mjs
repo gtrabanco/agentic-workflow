@@ -30,6 +30,7 @@ import path from "node:path";
 
 import { renderEntry } from "../log/render.mjs";
 import { errataLinks } from "./block.mjs";
+import { redactCredentials } from "../credential-shapes/index.mjs";
 
 /** The fragment root, relative to the project root — the owner decision of 2026-11-05. */
 export const JOURNAL_DIR = ".agentic-workflow/journal";
@@ -258,10 +259,14 @@ export function assertFragment(name, content) {
  * `FragmentError` — a refusal is never a partial write.
  *
  *  - `kind: "mechanical"` requires `facts` (`log-facts@1`); the bytes are
- *    `renderEntry(facts)` and nothing else.
+ *    `renderEntry(facts)` and nothing else — its frozen payload carries no
+ *    prose, so there is nothing for the redaction to touch.
  *  - `kind: "narrative"` requires `content` (the entry block the writer
  *    rendered) plus the `branch` the name records; the block's own heading must
- *    name that same branch.
+ *    name that same branch. The credential shapes the push gate enforces are
+ *    redacted **before** the shape and identity predicates run (issue #935), so
+ *    a redaction that broke the block is refused rather than written, and the
+ *    receipt names what it changed (`redactions`).
  *  - `timestamp` defaults to `options.now()` (write-time clock, second
  *    precision); passing it pins the name in tests.
  *  - A target that already exists is refused, never overwritten (S10).
@@ -273,8 +278,9 @@ export function writeFragment(options) {
   if (!FRAGMENT_KINDS.includes(kind)) {
     throw new FragmentError(`writeFragment: kind must be one of ${FRAGMENT_KINDS.join(", ")}, got ${JSON.stringify(kind)}`);
   }
-  const content =
-    kind === "mechanical" ? renderEntry(options?.facts) : checkedContent(options?.content);
+  const sealed = kind === "mechanical" ? null : redactCredentials(options?.content);
+  const content = kind === "mechanical" ? renderEntry(options?.facts) : checkedContent(sealed.text);
+  const redactions = sealed === null ? [] : sealed.redactions;
   const now = options?.now ?? (() => Date.now());
   const timestamp = options?.timestamp ?? now();
   const name = fragmentName({
@@ -299,7 +305,7 @@ export function writeFragment(options) {
     }
     throw error;
   }
-  return { ok: true, name, path: target, bytes: Buffer.byteLength(content, "utf8") };
+  return { ok: true, name, path: target, bytes: Buffer.byteLength(content, "utf8"), redactions };
 }
 
 /** The identity back out of a fragment's bytes and name, in one call. */

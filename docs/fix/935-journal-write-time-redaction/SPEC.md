@@ -122,12 +122,14 @@ via `Closes #935`.
 
 ## Impact
 
-- `packages/agentic-workflow/src/journal/redact.mjs` — **new**: the one owner
-  of the journal write path's credential shapes (`redactJournalText`,
-  `JOURNAL_REDACTION_KINDS`). A transposition of the shipped scanner's shapes,
+- `packages/agentic-workflow/src/credential-shapes/index.mjs` — **new**: the
+  one owner of the write path's credential shapes (`redactCredentials`,
+  `CREDENTIAL_SHAPE_KINDS`). A transposition of the shipped scanner's shapes,
   not an import (the crate ships no scanner — the same fact
   `src/workflow-doctor/redact.mjs` records as its `PE-012`), pinned to it by
-  AC4's parity case.
+  AC4's parity case. It sits outside `src/journal/` because the journal is
+  forge-free by contract — a suite pins that no journal module names a provider
+  — and a credential shape *is* a provider prefix (D1).
 - `packages/agentic-workflow/src/journal/block.mjs` — `renderEntryBlock`
   redacts the label and the three prose cells; `renderEntryBlockReceipt`
   returns `{ block, redactions }` so a caller with a receipt can name them.
@@ -210,24 +212,30 @@ the shapes are a documented transposition pinned by a parity case (D2).
 ```json
 {
   "contract": "risk-tier-verdict@1",
-  "tier": "standard",
-  "reason": "7 path(s) carry executable content: packages/agentic-workflow/src/journal/block.mjs, packages/agentic-workflow/src/journal/fragment.mjs, packages/agentic-workflow/src/journal/headless.mjs, …",
-  "reason_kind": "executable-content",
+  "tier": "high",
+  "reason": "1 path(s) touch a named high-risk surface: auth (packages/agentic-workflow/src/credential-shapes/index.mjs)",
+  "reason_kind": "named-high-risk",
   "task_size": {
     "understood": true,
-    "contained_risk": "contained",
+    "contained_risk": "named",
     "resumable_from_diff": true,
-    "ceremony": "unit-doc",
-    "verification": "gates"
+    "ceremony": "unit-doc+review-change",
+    "verification": "review-change"
   },
-  "signals": [],
+  "signals": [
+    {
+      "path": "packages/agentic-workflow/src/credential-shapes/index.mjs",
+      "signal": "auth"
+    }
+  ],
   "paths": {
     "changed": [
-      "packages/agentic-workflow/src/journal/redact.mjs",
+      "packages/agentic-workflow/src/credential-shapes/index.mjs",
       "packages/agentic-workflow/src/journal/block.mjs",
       "packages/agentic-workflow/src/journal/fragment.mjs",
       "packages/agentic-workflow/src/journal/write.mjs",
       "packages/agentic-workflow/src/journal/headless.mjs",
+      "packages/agentic-workflow/src/journal/fragment.d.mts",
       "packages/agentic-workflow/src/session-close/index.mjs",
       "packages/agentic-workflow/test/journal.redact.test.mjs",
       "packages/agentic-workflow/README.md",
@@ -239,13 +247,7 @@ the shapes are a documented transposition pinned by a parity case (D2).
       "docs/ROADMAP.md"
     ],
     "escalating": [
-      "packages/agentic-workflow/src/journal/block.mjs",
-      "packages/agentic-workflow/src/journal/fragment.mjs",
-      "packages/agentic-workflow/src/journal/headless.mjs",
-      "packages/agentic-workflow/src/journal/redact.mjs",
-      "packages/agentic-workflow/src/journal/write.mjs",
-      "packages/agentic-workflow/src/session-close/index.mjs",
-      "packages/agentic-workflow/test/journal.redact.test.mjs"
+      "packages/agentic-workflow/src/credential-shapes/index.mjs"
     ],
     "inert": [
       ".agentic-workflow/journal.md",
@@ -260,8 +262,15 @@ the shapes are a documented transposition pinned by a parity case (D2).
 }
 ```
 
-- **Tier** — `standard` · **Task Size** — `contained`
-- **Named high-risk item** — none — not a high-tier unit.
+- **Tier** — `high` · **Task Size** — `named`
+- **Named high-risk item** — `packages/agentic-workflow/src/credential-shapes/index.mjs`
+  carries the `auth` signal (`/credentials?/` in the path): this unit changes
+  how credential values are handled, so the classifier's escalation is the
+  honest one.
+- **The review leg this tier owes** — the owner runs this unit through the local
+  inline apply workflow, which substitutes the `review-change` leg with the
+  owner's own external verification (D1). The tier stays as computed: the
+  owner, not the agent, is the reviewer here.
 
 ## Future
 
@@ -309,7 +318,7 @@ fragment bytes itself; a new credential shape belongs in the shipped scanner
   - Relevant files: packages/agentic-workflow/test/journal.redact.test.mjs
 - P3 — Implement the one redaction owner and wire both seams: `renderEntryBlock`/`renderEntryBlockReceipt`, `writeFragment` before the predicates, the `write`/`headless` receipts, the `session-close render` stderr note (validator: `bun test packages/agentic-workflow/test/journal.redact.test.mjs` exits 0)
   (Implements: S1, S2, S4, S6, S7)
-  - Relevant files: packages/agentic-workflow/src/journal/redact.mjs, packages/agentic-workflow/src/journal/block.mjs, packages/agentic-workflow/src/journal/fragment.mjs, packages/agentic-workflow/src/journal/write.mjs, packages/agentic-workflow/src/journal/headless.mjs, packages/agentic-workflow/src/session-close/index.mjs
+  - Relevant files: packages/agentic-workflow/src/credential-shapes/index.mjs, packages/agentic-workflow/src/journal/block.mjs, packages/agentic-workflow/src/journal/fragment.mjs, packages/agentic-workflow/src/journal/write.mjs, packages/agentic-workflow/src/journal/headless.mjs, packages/agentic-workflow/src/session-close/index.mjs
 - P4 — Ship the documentation and the release intent: the two grammar rows, the skill guardrail, both carrier documents, the changeset (validator: `rg -c 'redaction' packages/agentic-workflow/README.md` matches 2, `rg -c 'redact' skills/log-session/SKILL.md` matches ≥1, `rg -c 'redact' .agentic-workflow/journal.md template/.agentic-workflow/journal.md` matches ≥1 each, and `bun scripts/lint-changeset.mjs .changeset/935-journal-credential-redaction.md` exits 0)
   (Implements: S3, S5, S8)
   - Relevant files: packages/agentic-workflow/README.md, skills/log-session/SKILL.md, .agentic-workflow/journal.md, template/.agentic-workflow/journal.md, .changeset/935-journal-credential-redaction.md
@@ -423,6 +432,29 @@ No OPEN row: this unit runs the owner's local inline apply workflow (no
 
   Any session that runs `/log-session` after executing a command with an inline credential (`FOO=bar command`) will capture the literal value if the agent includes the command in its narrative. No special conditions needed.
   ```
+
+
+- **D1** — 2026-12-11, the redaction module's home, re-cut at the first crate-suite
+  red: the first cut put the shape table at `src/journal/redact.mjs`, and
+  `journal.surfaces.test.mjs` refused it — "the crate module never names a
+  forge" (`/github|gitlab|forge/iu` over every `.mjs` under `src/journal/`), a
+  case the journal has carried since feature 405 because the journal is a file
+  and CI concept, never a forge client. Mirroring the push gate's provider
+  shapes *requires* their provider prefixes, so the honest repair is the
+  module's home, not the case's text: the shape table moved to
+  `src/credential-shapes/index.mjs` (it mirrors a scanner, it is not a journal
+  concept) and the journal imports the transform only, naming no provider. The
+  case is unchanged and still reads every journal module. The move escalated the
+  computed risk tier `standard` → `high` — `/credentials?/` in the new path
+  carries the classifier's `auth` signal — and that verdict is kept as computed:
+  the unit does change how credential values are handled. The owner's local
+  inline workflow substitutes the tier's `review-change` leg with the owner's
+  own external verification, so the reviewer is the owner and the agent does not
+  self-approve.
+- **E1** — 2026-12-11, the P2 red run · commit `7614572fa` · `bun test packages/agentic-workflow/test/journal.redact.test.mjs` · exit 1 · `Cannot find module '../src/journal/redact.mjs'` (0 pass / 1 fail) — justifies: the corpus is the frozen failure and it was observed red before the implementation (S1, S4).
+- **E2** — 2026-12-11, the P3 green run · `bun test packages/agentic-workflow/test/journal.redact.test.mjs` · exit 0 · 32 pass / 0 fail (19 shapes, 10 benign controls, idempotence, the kind-set pin, both parity legs, the composer, the four routes) — justifies: the value never touches disk through any shipped writer (S1, S2, S4, S6, S7).
+- **E3** — 2026-12-11, the regression legs at the head: `bun test packages/agentic-workflow/test/journal.write.test.mjs` · 38/0; `journal.headless.test.mjs` · 34/0; `journal.test.mjs` · 48/0; `journal.driver.test.mjs` · 24/0; `journal.surfaces.test.mjs` · 14/0 (the forge-free case included, unchanged) — justifies: existing bytes, refusals and carrier predicates still hold (O11).
+- **E4** — 2026-12-11, the crate suite: `bun run --cwd packages/agentic-workflow test` · exit 0 · 104 suites PASS — justifies: the seam change is inert for every consumer the crate ships.
 
 ## Next
 

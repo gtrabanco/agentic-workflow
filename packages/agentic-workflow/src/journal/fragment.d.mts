@@ -30,8 +30,10 @@ export declare function parseFragmentName(name: string): { timestamp: string; br
 
 /**
  * Write one fragment under `<root>/<dir?>`. `kind: "mechanical"` renders
- * `facts` through `renderEntry`; `kind: "narrative"` validates `content` as one
- * entry block. An existing target is refused, never overwritten.
+ * `facts` through `renderEntry`; `kind: "narrative"` redacts the credential
+ * shapes out of `content` (issue #935) and then validates it as one entry
+ * block. An existing target is refused, never overwritten. `redactions` is the
+ * `[{ kind, count }]` row set the write applied — empty when nothing matched.
  */
 export declare function writeFragment(options: {
   root: string;
@@ -43,7 +45,7 @@ export declare function writeFragment(options: {
   sessionId?: string;
   now?: () => number;
   timestamp?: Date | number | string;
-}): { ok: true; name: string; path: string; bytes: number };
+}): { ok: true; name: string; path: string; bytes: number; redactions: { kind: string; count: number }[] };
 
 /** The identity and bytes back out of a fragment, or null when it is not readable. */
 export declare function readFragment(

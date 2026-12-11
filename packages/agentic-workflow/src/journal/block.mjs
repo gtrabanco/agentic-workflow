@@ -21,6 +21,8 @@ import { spawnSync } from "node:child_process";
 
 import { JOURNAL_ERRATA_MARKERS } from "@gtrabanco/agentic-workflow-schema";
 
+import { mergeRedactions, redactCredentials } from "../credential-shapes/index.mjs";
+
 /** `YYYY-MM-DDTHH:MM:SSZ` — the entry heading's second precision, UTC. */
 export function isoSecond(timestamp) {
   const date = timestamp instanceof Date ? timestamp : new Date(timestamp);
@@ -29,17 +31,29 @@ export function isoSecond(timestamp) {
 }
 
 /**
- * One entry block. `prose` is the difference between the two writers the same
- * shape serves: the mechanical/auto entry carries only the facts lines, while a
- * narrative entry carries Summary (always, so the cell is never silently
- * dropped) and Decisions/Next only when they hold something real — an empty
+ * One entry block, with the credential shapes redacted out of its prose
+ * (issue #935).
+ *
+ * `prose` is the difference between the two writers the same shape serves: the
+ * mechanical/auto entry carries only the facts lines, while a narrative entry
+ * carries Summary (always, so the cell is never silently dropped) and
+ * Decisions/Next only when they hold something real — an empty
  * `**Decisions:**` line reads as a decision that was never made.
  *
  * `supersedes` is the errata link (issue #676): a correcting entry names the
  * fragment it corrects, in the one cell the vocabulary publishes, so the
- * carrier lint can read the slot's chain from the bytes instead of guessing.
+ * carrier lint can read the slot's chain from the bytes instead of guessing. It
+ * is the one cell the redaction never touches: it is a fragment name the writer
+ * already validated, and the grammar reads it byte-exactly.
+ *
+ * The redaction rides this composer because every narrative block the crate
+ * writes is composed here (the fragment writer's fields, the headless
+ * declaration, `session-close render`, the store drivers), so a route cannot
+ * compose prose that skips it. A caller with a receipt (`journal write`, the
+ * headless writer, the session-close renderer) reads `redactions` from the
+ * receipt form below and reports it.
  */
-export function renderEntryBlock({
+export function renderEntryBlockReceipt({
   timestamp,
   branch,
   label = "manual",
@@ -51,16 +65,29 @@ export function renderEntryBlock({
   supersedes,
   prose = true,
 }) {
-  const lines = [`## ${timestamp} — ${branch} — ${label}`];
+  const collected = [];
+  const pass = (value) => {
+    const result = redactCredentials(String(value ?? "").trim());
+    collected.push(result.redactions);
+    return result.text;
+  };
+  const lines = [`## ${timestamp} — ${branch} — ${pass(label)}`];
   lines.push(`- **Commits:** ${commits?.count ?? 0}${commits?.range ? ` (\`${commits.range}\`)` : ""}`);
   lines.push(`- **Files:** ${files ?? "—"}`);
   if (prose) {
-    lines.push(`- **Summary:** ${String(summary ?? "").trim()}`);
-    if (String(decisions ?? "").trim()) lines.push(`- **Decisions:** ${String(decisions).trim()}`);
-    if (String(next ?? "").trim()) lines.push(`- **Next:** ${String(next).trim()}`);
+    lines.push(`- **Summary:** ${pass(summary)}`);
+    const decided = pass(decisions);
+    if (decided) lines.push(`- **Decisions:** ${decided}`);
+    const following = pass(next);
+    if (following) lines.push(`- **Next:** ${following}`);
   }
   if (String(supersedes ?? "").trim()) lines.push(`- **${JOURNAL_ERRATA_MARKERS[0]}:** ${String(supersedes).trim()}`);
-  return `${lines.join("\n")}\n`;
+  return { block: `${lines.join("\n")}\n`, redactions: mergeRedactions(...collected) };
+}
+
+/** The block alone — the byte contract every caller that has no receipt shares. */
+export function renderEntryBlock(options) {
+  return renderEntryBlockReceipt(options).block;
 }
 
 /**
