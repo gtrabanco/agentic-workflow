@@ -145,7 +145,10 @@ describe("roadmap check — the malformed rows reach the CLI (issue #916)", () =
     ok(envelope.violations.every((violation) => ROADMAP_CHECK_CODES.includes(violation.code)));
     deepStrictEqual(
       [...new Set(envelope.violations.map((violation) => violation.code))].sort(),
-      ["row-short", "slug-duplicate"],
+      // issue #928: the junk row's `undefined` sits in the NN column — a key
+      // column — so `key-placeholder` joins the pair #916 pinned. Strengthened,
+      // never weakened: the same row, one more code.
+      ["key-placeholder", "row-short", "slug-duplicate"],
     );
     ok(envelope.violations.every((violation) => violation.path === table), JSON.stringify(envelope.violations));
   });
@@ -190,13 +193,14 @@ describe("roadmap check — the malformed rows reach the CLI (issue #916)", () =
     const failing = spawnSync(process.execPath, [CLI, "roadmap", "check", join(docDir, "SPEC.md"), "--roadmap", table], { encoding: "utf8" });
     strictEqual(failing.status, 1, failing.stdout + failing.stderr);
     const lines = failing.stdout.split("\n").filter((line) => line.includes("roadmap-check:"));
-    strictEqual(lines.length, 3, failing.stdout);
-    // All three violations tie on line 8: the doc↔row `pr-url-unsettled` (the
-    // doc's URL line) and the junk row's `row-short` + `slug-duplicate`. The
-    // total order pins the doc↔row comparison before the table refusals.
+    strictEqual(lines.length, 4, failing.stdout);
+    // All four violations tie on line 8: the doc↔row `pr-url-unsettled` (the
+    // doc's URL line) and the junk row's `row-short` + `key-placeholder` +
+    // `slug-duplicate` (the key column face is issue #928's). The total order
+    // pins the doc↔row comparison before the table refusals.
     ok(lines[0].includes(":8 pr-url-unsettled"), lines.join("\n"));
-    const tableLines = lines.filter((line) => line.includes("row-short") || line.includes("slug-duplicate"));
-    strictEqual(tableLines.length, 2, failing.stdout);
+    const tableLines = lines.filter((line) => line.includes("row-short") || line.includes("slug-duplicate") || line.includes("key-placeholder"));
+    strictEqual(tableLines.length, 3, failing.stdout);
     ok(lines.indexOf(tableLines[0]) > lines.indexOf(lines[0]), failing.stdout);
 
     const json = spawnSync(
@@ -285,6 +289,7 @@ describe("checkUnitDoc — row identity", () => {
       "slug-placeholder",
       "slug-duplicate",
       "row-short",
+      "key-placeholder",
     ]);
   });
 });
@@ -727,5 +732,61 @@ describe("checkIndexTable — a row that cannot be a real unit is refused (issue
       "| [#03](https://x/issues/3) | days-off | `defined` | notes |",
     ]);
     strictEqual(checkIndexTable({ indexText: fixText, kind: "fix" }).ok, true);
+  });
+
+  it("S1: a KEY cell reading `undefined` or `null` is refused while a status cell is present (issue #928)", () => {
+    for (const key of ["undefined", "null"]) {
+      const indexText = fixIndexTable([`| ${key} | days-off | defined | work |`]);
+      const result = checkIndexTable({ indexText, kind: "fix" });
+      strictEqual(result.ok, false, `key '${key}' must be refused`);
+      const codes = result.violations.map((v) => v.code);
+      ok(codes.includes("key-placeholder"), JSON.stringify(result.violations));
+    }
+  });
+
+  it("S1: an EMPTY key cell is refused when it is interior to the row (issue #928)", () => {
+    // The reader drops edge-empty cells, so an empty first cell reads as a
+    // short row, not as an empty key: the empty-key face is judged where the
+    // key column is not the row's first visible cell.
+    const indexText = [
+      "# Active fixes",
+      "",
+      "| Topic | Status | Issue | Notes |",
+      "|---|---|---|---|",
+      "| days-off | defined |  | work |",
+      "",
+    ].join("\n");
+    const result = checkIndexTable({ indexText, kind: "fix" });
+    strictEqual(result.ok, false);
+    strictEqual(result.violations[0].code, "key-placeholder");
+  });
+
+  it("S1: the bound carries over \u2014 a placeholder key with no status cell is a stub, not filler (issue #928)", () => {
+    const indexText = fixIndexTable(["|  | days-off |  | work |"]);
+    strictEqual(checkIndexTable({ indexText, kind: "fix" }).ok, true);
+  });
+
+  it("S3: the key column is located by the header, so a table naming it last is judged too (issue #928)", () => {
+    const indexText = [
+      "# Active fixes",
+      "",
+      "| Topic | Status | Issue | Notes |",
+      "|---|---|---|---|",
+      "| days-off | defined | undefined | work |",
+      "",
+    ].join("\n");
+    const result = checkIndexTable({ indexText, kind: "fix" });
+    strictEqual(result.ok, false);
+    strictEqual(result.violations[0].code, "key-placeholder");
+  });
+
+  it("S2: the reported junk row in the Fixes key cell is refused (issue #928)", () => {
+    const indexText = fixIndexTable([
+      "| [#02](https://x/issues/2) | real | done | ok |",
+      "| undefined | real | done | filler |",
+    ]);
+    const result = checkIndexTable({ indexText, kind: "fix" });
+    strictEqual(result.ok, false);
+    ok(result.violations.some((v) => v.code === "key-placeholder"), JSON.stringify(result.violations));
   });
 });

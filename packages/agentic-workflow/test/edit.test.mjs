@@ -951,6 +951,70 @@ describe("Roadmap on the writer driver (issue #498)", () => {
     }
   });
 
+  it("fixRowUpsert: a notes-only update preserves the row's own key link — the bare issue never replaces it (issue #928)", () => {
+    // D1 (replanned at the first crate-suite red): the observable bug is the
+    // LOST link — an update with no url composed the key cell as a bare
+    // number and silently destroyed the row's `[#N](issues/N)` identity. On
+    // update the key cell the caller did not speak about is preserved; an
+    // explicit url is the caller declaring the key (the ceremony's
+    // consumer-table normalization, issue #684's extension, keeps working).
+    const cliPath = join(tmpdir(), "aw-fixrow-keypreserve-" + process.pid + ".md");
+    writeFileSync(
+      cliPath,
+      [
+        "# Index", "", "## Fixes", "",
+        "| Issue | Topic | Status | Notes |", "|---|---|---|---|",
+        "| [#499](https://github.com/x/y/issues/499) | next-fix | pending | first note |",
+      ].join("\n"),
+      "utf8",
+    );
+    const receipt = fixRowUpsert(cliPath, {
+      issue: 499,
+      topic: "next-fix",
+      status: "done",
+      notes: "second note",
+    });
+    strictEqual(receipt.ok, true);
+    ok(readFileSync(cliPath, "utf8").includes("| [#499](https://github.com/x/y/issues/499) | next-fix | done | second note |"), readFileSync(cliPath, "utf8"));
+    rmSync(cliPath, { force: true });
+  });
+
+  it("fixRowUpsert: an explicit url is the caller declaring the key, and a create still composes (issue #928)", () => {
+    const cliPath = join(tmpdir(), "aw-fixrow-keymatch-" + process.pid + ".md");
+    writeFileSync(
+      cliPath,
+      [
+        "# Index", "", "## Fixes", "",
+        "| Issue | Topic | Status | Notes |", "|---|---|---|---|",
+        "| [#499](https://github.com/x/y/issues/499) | next-fix | pending | first note |",
+      ].join("\n"),
+      "utf8",
+    );
+    const receipt = fixRowUpsert(cliPath, {
+      issue: 499,
+      url: "https://github.com/x/y/issues/499",
+      topic: "next-fix",
+      status: "done",
+      notes: "second note",
+    });
+    strictEqual(receipt.ok, true);
+    ok(readFileSync(cliPath, "utf8").includes("| [#499](https://github.com/x/y/issues/499) | next-fix | done | second note |"));
+    // A create on a fresh table still composes the key cell from the payload.
+    const fresh = join(tmpdir(), "aw-fixrow-keycreate-" + process.pid + ".md");
+    writeFileSync(fresh, ["# Index", "", "## Fixes", "", "| Issue | Topic | Status | Notes |", "|---|---|---|---|", ""].join("\n"), "utf8");
+    const created = fixRowUpsert(fresh, {
+      issue: 500,
+      url: "https://github.com/x/y/issues/500",
+      topic: "new-fix",
+      status: "pending",
+      notes: "n",
+    });
+    strictEqual(created.ok, true);
+    ok(readFileSync(fresh, "utf8").includes("| [#500](https://github.com/x/y/issues/500) | new-fix | pending | n |"));
+    rmSync(cliPath, { force: true });
+    rmSync(fresh, { force: true });
+  });
+
   it("CLI: roadmap fixrow writes a Fixes row — no hand edit", (t, done) => {
     const cliDir = mkdtempSync(join(tmpdir(), "aw-fixrow-cli-"));
     const cliPath = join(cliDir, "ROADMAP.md");

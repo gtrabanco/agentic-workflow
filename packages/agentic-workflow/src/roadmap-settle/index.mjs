@@ -37,6 +37,8 @@
  *   slug-duplicate     a `## Features` slug repeats and a colliding row carries
  *                      no unit number (issue #916)
  *   row-short          a table row carries fewer cells than its header (#916)
+ *   key-placeholder    a table row's key cell reads `undefined`, `null` or
+ *                      empty beside a status cell (issue #928)
  *
  * The table-wide codes are judged once per table, not once per doc: a filler row
  * belongs to no unit's row, so a doc-shaped read can never see it.

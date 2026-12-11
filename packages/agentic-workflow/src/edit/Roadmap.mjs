@@ -260,7 +260,9 @@ function findFixRow(content, nn) {
  *
  * `row-missing`, `slug-mismatch` and `pr-url-unsettled` are the doc↔row
  * comparison (`checkUnitDoc`); `slug-placeholder`, `slug-duplicate` and
- * `row-short` are the table-wide refusals of issue #916 (`checkIndexTable`).
+ * `row-short` are the table-wide refusals of issue #916 (`checkIndexTable`);
+ * and `key-placeholder` is issue #928's key-cell refusal (same table-wide
+ * read).
  */
 export const ROADMAP_CHECK_CODES = Object.freeze([
   "row-missing",
@@ -269,6 +271,7 @@ export const ROADMAP_CHECK_CODES = Object.freeze([
   "slug-placeholder",
   "slug-duplicate",
   "row-short",
+  "key-placeholder",
 ]);
 
 /** First cell's unit number: roadmap rows carry it bare, fix-index rows link it. */
@@ -447,6 +450,21 @@ export function checkIndexTable({ indexText, kind }) {
         code: "slug-placeholder",
         line: row.line,
         detail: `${describe(row)} carries ${slug === "" ? "an empty" : `'${slug}'`} slug cell while its status reads '${status}'`,
+      });
+    }
+  }
+
+  if (keyIdx !== -1) {
+    for (const row of dataRows) {
+      const key = clean(row.cells[keyIdx]);
+      const status = statusIdx === -1 ? "" : clean(row.cells[statusIdx]);
+      // The slug rule's bound carries over (issue #928): a placeholder key with
+      // no status cell is a stub or header-shaped row, never filler.
+      if (status === "" || !SLUG_PLACEHOLDERS.includes(key)) continue;
+      violations.push({
+        code: "key-placeholder",
+        line: row.line,
+        detail: `${describe(row)} carries ${key === "" ? "an empty" : `'${key}'`} key cell while its status reads '${status}'`,
       });
     }
   }
@@ -647,11 +665,19 @@ function fixRowUpsertEdits(content, { issue, url, topic, status, notes }) {
   if (!shape.ok) return shape;
   const { lines, offsets, total, end, sepIdx, columns, keyColumn } = shape;
   const values = { topic, status, notes };
-  const issueCell = url ? `[#${issue}](${url})` : String(issue);
-  const rowLine = (existing) =>
+  // The row's key link is its identity (issue #928): when the caller supplies
+  // no url — a notes- or status-only update — the composed cell would be a
+  // bare number and the row's `[#N](issues/N)` link would be silently lost.
+  // On an update the row's own key cell is the value the caller did not speak
+  // about, so it is preserved; an explicit url is the caller declaring the
+  // key (the README's "the link passed in explicitly" contract — and the
+  // consumer-shaped-table normalization the ceremony's settle path owns,
+  // issue #684's extension).
+  const explicitKey = url !== undefined;
+  const rowLine = (existing, existingKeyCell) =>
     `| ${columns
       .map((cell, i) => {
-        if (i === keyColumn) return issueCell;
+        if (i === keyColumn) return explicitKey ? `[#${issue}](${url})` : existingKeyCell ?? existing[i] ?? "";
         const bound = FIX_COLUMN_VALUES[headerWord(cell)];
         return bound === undefined ? existing[i] ?? "" : values[bound] ?? "";
       })
@@ -660,10 +686,12 @@ function fixRowUpsertEdits(content, { issue, url, topic, status, notes }) {
   for (let i = sepIdx + 1; i < end && /^\s*\|/.test(lines[i]); i += 1) {
     const cells = rowCells(lines[i]);
     if (issueKeyInCell(cells[keyColumn] ?? "") === String(issue)) {
-      return { ok: true, edits: [{ start: offsets[i], end: offsets[i] + lines[i].length, replacement: rowLine(cells) }] };
+      return { ok: true, edits: [{ start: offsets[i], end: offsets[i] + lines[i].length, replacement: rowLine(cells, cells[keyColumn]) }] };
     }
   }
-  return { ok: true, edits: [insertAfterLineEdit(lines, offsets, total, sepIdx, rowLine([]))] };
+  // A create has no row to preserve: the caller's url (or the bare issue) composes.
+  const issueCell = url ? `[#${issue}](${url})` : String(issue);
+  return { ok: true, edits: [insertAfterLineEdit(lines, offsets, total, sepIdx, rowLine([], issueCell))] };
 }
 
 /**
