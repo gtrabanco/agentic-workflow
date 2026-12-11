@@ -291,7 +291,7 @@ default: a request with no such surface owes none of them.
   realism and reset story are recorded as their own `S#` with a number, never
   as "example data".
 
-The all-stages no-assumption rule (`ask-dont-infer@1`, #340)
+### The all-stages no-assumption rule (`ask-dont-infer@1`, #340)
 
 This block is the **single normative owner** of the no-assumption rule for
 every stage — development, modification, deletion, planning, design, review,
