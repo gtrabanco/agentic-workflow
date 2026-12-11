@@ -8,7 +8,11 @@
 //    projection of `skills/`, and the projection pointerises the contract's
 //    invocation section; no bundled file may name a launcher for this crate.
 //  - **The package's own files carry none.** The README, `src/` and `scripts/`
-//    describe what pi does, never how to download the runner.
+//    describe what pi does, never how to download the runner. The two
+//    `/aw-local-*` prompt templates are the exception by owner decision
+//    (2026-12-11): they are the commands that order the resolved invocation,
+//    so they carry it — the dedicated test below pins that exemption to
+//    exactly those two files.
 //  - **What replaces it exists.** The generic runner door is registered (a
 //    bundled skill's symbolic `runner <subcommand>` citation stays executable in
 //    a pi session) and documented where the tool table lives.
@@ -62,12 +66,30 @@ test("the package's own files carry no runner invocation", () => {
     join(PKG_DIR, "README.md"),
     ...walk(join(PKG_DIR, "src")),
     ...walk(join(PKG_DIR, "scripts")),
-    // Issue #890 ships the minimal authoring mode as prompt templates; they are
-    // package files like any other, and a shipped prompt that teaches a
-    // launcher would be the same defect this scan exists for.
-    ...walk(join(PKG_DIR, "prompts")),
   ];
   assert.deepEqual(offenders(files), [], "pi documents what it does, never how to download the crate");
+});
+
+test("the minimal-mode prompt templates are the one invocation-citing surface, by owner decision", () => {
+  // The two `/aw-local-*` templates are the commands themselves: the owner
+  // decision of 2026-12-11 orders them to reach the universal CLI through the
+  // resolved invocation (`bunx @gtrabanco/agentic-workflow@canary runner
+  // resolve` → the answered exact pin), so their spelled launcher is the
+  // contract they deliver, not the download-prose defect #555 retired. The
+  // exclusion is exactly those two files — any other prompt file, and any
+  // other launcher citation anywhere else in the package, stays banned.
+  const templates = walk(join(PKG_DIR, "prompts"));
+  assert.deepEqual(
+    templates.map((file) => relative(PKG_DIR, file)).sort(),
+    ["prompts/aw-local-apply.md", "prompts/aw-local-review.md"],
+    "the exemption is exactly the two minimal-mode templates",
+  );
+  const others = [
+    join(PKG_DIR, "README.md"),
+    ...walk(join(PKG_DIR, "src")),
+    ...walk(join(PKG_DIR, "scripts")),
+  ];
+  assert.deepEqual(offenders(others), [], "no other package file teaches a launcher");
 });
 
 test("the projected contract keeps the pi route and drops the invocation", () => {
