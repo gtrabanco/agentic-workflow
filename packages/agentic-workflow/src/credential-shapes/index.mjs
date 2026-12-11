@@ -92,21 +92,28 @@ const PRIVATE_KEY_MARKER = /-----(?:BEGIN|END) (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLO
 
 /**
  * `<key name>[:=]<payload>` — the scanner's own assignment grammar (the key name
- * may be the tail of a longer identifier, the quote is optional, the bare
- * branch stops at whitespace and statement punctuation). Its payload floor is
- * this module's, not the scanner's.
+ * may be the tail of a longer identifier, the quote is optional). One
+ * deliberate divergence from the scanner (AV1, external-verify receipt
+ * 2026-12-11): the payload run does NOT stop at `;` — a journal sentence
+ * quoting a command (`password=z;w`) carries the value through the
+ * semicolon, and a stop there left the tail in clear text after the marker or
+ * skipped the assignment when each `;`-side fell under the floor. Payloads
+ * still stop at whitespace, quotes and the other prose punctuation.
  */
 const ASSIGNMENT =
-  /(?:^|[^A-Za-z0-9])(api[_-]?key|apikey|api[_-]?token|secret[_-]?key|secret|token|access[_-]?token|auth[_-]?token|password|passwd|pwd|client[_-]?secret|private[_-]?key|credential)["']?\s*[:=]\s*(?:(["'`])([^"'`\s]{3,})\2|([^\s"'`;,\)\]}]{3,}))/giu;
+  /(?:^|[^A-Za-z0-9])(api[_-]?key|apikey|api[_-]?token|secret[_-]?key|secret|token|access[_-]?token|auth[_-]?token|password|passwd|pwd|client[_-]?secret|private[_-]?key|credential)["']?\s*[:=]\s*(?:(["'`])([^"'`\s]{3,})\2|([^\s"'`,\)\]}]{3,}))/giu;
 
 /**
  * The bare `key` name, which the scanner leaves out because `key=value` is
- * ordinary prose. It is redacted only when the payload clears the scanner's
- * full credential floor, which is what the issue's `(?i)…|key` half asks for
- * without turning every documentation example into `[redacted]`.
+ * ordinary prose. It joins the writer's 3-character floor with one prose guard
+ * (AV2, external-verify receipt 2026-12-11): a payload mixing letters and
+ * digits is the credential shape the issue's `(?i)…|key` half names and is
+ * redacted from three characters on, while an unmixed run keeps the scanner's
+ * high-entropy bar — so `key=abc123` is redacted and `key=value`, a
+ * placeholder, an interpolation and the benign pairs stay byte-identical.
  */
 const BARE_KEY_ASSIGNMENT =
-  /(?:^|[^A-Za-z0-9])(key)\s*[:=]\s*(?:(["'`])([^"'`\s]{8,})\2|([^\s"'`;,\)\]}]{8,}))/giu;
+  /(?:^|[^A-Za-z0-9])(key)\s*[:=]\s*(?:(["'`])([^"'`\s]{3,})\2|([^\s"'`,\)\]}]{3,}))/giu;
 
 /** `<scheme>://<user>:<payload>@<host>` — no key name, so the shape is the rule. */
 const CONNECTION = /\b[a-z][a-z0-9+.-]*:\/\/[^/\s:@]+:([^/\s@]{3,})@/giu;
@@ -114,8 +121,7 @@ const CONNECTION = /\b[a-z][a-z0-9+.-]*:\/\/[^/\s:@]+:([^/\s@]{3,})@/giu;
 /** The writer's payload floor: not a word, not a reference, not filler. */
 const PAYLOAD_MIN_LENGTH = 3;
 
-/** The scanner's credential floor, for the one name it deliberately omits. */
-const PAYLOAD_MIN_ENTROPY = 3.0;
+/** The scanner's unmixed-entropy bar, kept for the bare `key`'s unmixed run. */
 const UNMIXED_MIN_ENTROPY = 4.2;
 
 /**
@@ -196,18 +202,19 @@ export function payloadFault(value) {
 }
 
 /**
- * The scanner's floor — length, reference, placeholder and entropy. Used only
- * for the bare `key` name: the shape the scanner leaves out must clear the bar
- * the scanner applies to the shapes it keeps.
+ * Why a bare-`key` payload is not a credential, or `null` when it is. The
+ * writer's floor plus one prose guard (AV2): a letter+digit mix is the
+ * credential shape, judged on the shape alone from the 3-character floor; an
+ * unmixed run must still clear the scanner's high-entropy bar, which is what
+ * keeps `key=value`, `key=is` and documentation prose out of the wall.
  */
 function credentialFloorFault(value) {
   const base = payloadFault(value);
   if (base !== null) return base;
   const text = String(value);
-  const measured = entropy(text);
   const mixed = /[A-Za-z]/u.test(text) && /\d/u.test(text);
-  if (!mixed && measured < UNMIXED_MIN_ENTROPY) return "no credential shape";
-  if (measured < PAYLOAD_MIN_ENTROPY) return "entropy below the credential floor";
+  if (mixed) return null;
+  if (entropy(text) < UNMIXED_MIN_ENTROPY) return "no credential shape";
   return null;
 }
 
@@ -225,7 +232,6 @@ function counter() {
     },
   };
 }
-
 /**
  * Replace one matched payload inside its own match, keeping everything the
  * shape carried around it (the key name, the separator, the quotes, the leading
