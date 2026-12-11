@@ -98,6 +98,68 @@ test("S2: the apply shape keeps its frozen ledger and its correction bounds", ()
   }
 });
 
+test("S2: the apply shape writes state through the runners that own it", () => {
+  // The independent obligation this pins is the state-write rule the delivered
+  // units exercised (the 916/928/929 corrections): a roadmap row moves through
+  // the writers with their own guards (CAS expectation, key-preserve), a row
+  // removal has no writer at all and is routed, a journal correction goes
+  // through --supersedes, and a consumed ledger is validated by the strict
+  // reader the moment it is written — never hand-edited prose anywhere.
+  const text = read("aw-local-apply");
+  for (const marker of [
+    "roadmap row-upsert",
+    "roadmap fixrow",
+    "--expect",
+    "key cell",
+    "no writer",
+    "journal write --supersedes",
+    "unit-doc validate",
+    "ceremony tier classify",
+  ]) {
+    assert.ok(text.includes(marker), `the apply contract lost the state-write marker "${marker}"`);
+  }
+});
+
+test("S2: both commands reach the CLI through the resolved pin, never a spelled launcher", () => {
+  // The independent obligation this pins is the invocation route (owner:
+  // skills/runner-contract/references/RUNNER.md): the commands bootstrap the
+  // universal CLI through `runner resolve` run at the canary tag, run every
+  // command at the exact pin the answer carries, and re-resolve when the pin,
+  // the shell or the override changes. A template that spells a bare launcher,
+  // a hard-coded version or `latest` re-opens the drift the runner contract
+  // exists to remove; a template that spells a local worktree bin only works
+  // in the authoring checkout.
+  for (const name of EXPECTED) {
+    const text = read(name);
+    assert.match(
+      text,
+      /bunx @gtrabanco\/agentic-workflow@canary runner resolve --json/u,
+      `${name}: the bootstrap resolve is missing`,
+    );
+    assert.match(
+      text,
+      /exact pin the (?:answer|resolve) (?:carries|answered)/u,
+      `${name}: the run-at-the-answered-pin rule is missing`,
+    );
+    assert.match(
+      text,
+      /re-resolve/u,
+      `${name}: the re-resolve rule is missing`,
+    );
+    for (const banned of [
+      /`agentic-workflow `/u,
+      /@latest\b/u,
+      /packages\/agentic-workflow\/bin\//u,
+    ]) {
+      assert.doesNotMatch(
+        text.replace(/^---[\s\S]*?---\n/u, ""),
+        banned,
+        `${name}: the template spells a launcher the runner contract retired`,
+      );
+    }
+  }
+});
+
 test("S2: the review shape keeps its read-only limits and its receipt", () => {
   const text = read("aw-local-review");
   for (const marker of [
@@ -107,6 +169,29 @@ test("S2: the review shape keeps its read-only limits and its receipt", () => {
     "Blocker** = a change-caused defect",
   ]) {
     assert.ok(text.includes(marker), `the review contract lost "${marker}"`);
+  }
+});
+
+test("S2: the review verdict filters what the record already owns", () => {
+  // The independent obligation this pins is the noise rule the delivered
+  // units paid for: the duplicate Fixes row was re-reported as an advisory by
+  // three consecutive receipts, and lane-only or owner-state gaps kept
+  // surfacing as ceremony findings on a mode that never runs the lane. A
+  // defect the unit's own record already carries (a prior receipt, the fix
+  // index, known-issues, the timeout allowlist, or the issues those records
+  // name) is counted once on a Known: line and never re-reported; the
+  // verdict judges the mode's own contract, never what only the lane
+  // produces; and a recorded count is validated by the claim it carries,
+  // never recomputed with another denominator.
+  const text = read("aw-local-review");
+  for (const marker of [
+    "already recorded",
+    "Known:",
+    "worsened",
+    "the mode's own contract",
+    "never recomputed",
+  ]) {
+    assert.ok(text.includes(marker), `the review contract lost the noise-rule marker "${marker}"`);
   }
 });
 
