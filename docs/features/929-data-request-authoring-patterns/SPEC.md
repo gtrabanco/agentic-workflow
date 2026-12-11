@@ -269,21 +269,64 @@ the repository gate are the remaining verification.
   `bun scripts/changeset-create.mjs` prints the derived file and
   `bun scripts/lint-changeset.mjs <file>` exits 0)
   (Implements: S1, S5)
-  - Relevant files: .changeset/
-- P4 — Verification: the document gates, the empty test-impact verdict and the
+  - Relevant files: .changeset/, docs/features/929-data-request-authoring-patterns/SPEC.md
+- P4 — Verification: the document gates, the test-impact suite set and the
   repository gate in the foreground (validator:
   `bun scripts/local-gate.mjs --skip-network` exits 0)
   (Implements: S1, S2, S3, S4, S5)
 
+### Planning evidence
+
+| id | authority-kind | claim | source | freshness | affected-decision-or-obligation |
+|---|---|---|---|---|---|
+| PE-001 | source-read | the design step's file owns requirement authoring: it cuts the `## Specs`, owns `ask-dont-infer@1` as its single normative owner, and its checklist is the pass condition the step reads | `skills/unit-lane/references/DESIGN.md` (§ Purpose, § The all-stages no-assumption rule, § Checklist) | current | O1 |
+| PE-002 | source-read | the interview bank admits a question only with two answers that change workflow behaviour and the condition that asks it — the bar a test-data-volume question does not meet | `skills/init-workspace/references/ENGINEERING_INTERVIEW.md` (the layer-3 rule the charter section cites) | current | O5 |
+| PE-003 | measured | DESIGN.md sits at 99.7% of its estimate ceiling before this unit (7,101 est / 477 lines against 7,120 / 489), so the annotation requires the manifest re-base, the house arithmetic being ceil(measured × 1.10) | `docs/workflow/SKILL_CONTEXT_BUDGETS.json` (`skills.unit-lane.reference*` + the `referenceSources` row practice) | fresh (2026-12-11, E4) | O7 |
+| PE-004 | source-read | any change under `skills/` triggers the version-parity content gate, so the unit needs a `.changeset/*.md` intent | `scripts/version-parity-gate.mjs` (`contentTriggerPrefixes`) | current | O8 |
+| PE-005 | sampled | no open issue owns requirement-authoring anti-fake patterns; the nearest neighbours (#918, #919, #333) are other classes | `gh issue list --state open` surveyed 2026-12-11 (E1) | fresh (2026-12-11) | O2 |
+| PE-006 | source-read | the verification-criteria catalogue is per-project and owner-filled; the workflow ships only the template and the row shapes, never generic content | `template/docs/workflow/VERIFICATION_CRITERIA.md` (the fill rule and the provenance table) | current | O5 |
+| PE-007 | source-read | montra-hr unit 01 provisions its production admin through `migrations/seed_admin.sql` + `bun run seed:admin` with the credential via env — the provisioning-seed class the block names | `/home/agent/projects/montra-hr/docs/features/01-foundation-auth/SPEC.md` (E20, E21, P2 rows) | fresh (2026-12-11) | O4 |
+| PE-008 | sampled | the scope interview does not ask test-data volume: the greps over the interview bank, the elicitation layer and the design step answer only different-sense hits | `E3` (the greps run) | fresh (2026-12-11) | O5 |
+
+### Obligations
+
+| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
+|---|---|---|---|---|---|---|---|---|
+| O1 | S1 · S2 · PE-001 | the annotation lives in the design step's own file, between the third-party rule and the no-assumption rule, plus its checklist line | P2 | P2 | direct application (this session) | `rg -c "Data-bearing requests" skills/unit-lane/references/DESIGN.md` answers `1` | the E line with the count and the placement | verified |
+| O2 | S2 · PE-005 | the trace exists: issue #929 open with the analysis, and the roadmap row names it | P1 | P1 | direct application (this session) | `rg -c '\[#929\]' docs/ROADMAP.md` answers `1`; the issue URL resolves | the E line with the count and the issue | verified |
+| O3 | S2 | the anti-fake pattern is present with its escape hatch (declare-and-validate) | P2 | P2 | direct application (this session) | the block's text names computed-from-real-records, the stub/mock/TODO ban and the declared boundary | the E line quoting the block | verified |
+| O4 | S3 · PE-007 | the seed-classes pattern is present with the production-seed question and the no-credentials rule | P2 | P2 | direct application (this session) | the block's text names both classes and the production question | the E line quoting the block | verified |
+| O5 | S3 · S4 · PE-002 · PE-006 · PE-008 | nothing was added to the interview, the bank or the catalogue; the catalogue file is byte-identical | P2 | P2 | direct application (this session) | `git diff main -- docs/workflow/VERIFICATION_CRITERIA.md` prints nothing and the bank/interview diffs name no new row | the E line with the diffs | verified |
+| O6 | S1 | the conditioning is explicit: binds only on a data-bearing request, never by default | P2 | P2 | direct application (this session) | the block's opening sentence states the condition and the non-binding default | the E line quoting it | verified |
+| O7 | PE-003 | the budgets gate stays green with the re-based ceilings carrying their measured source row | P2 | P2 | direct application (this session) | `bun packages/agentic-workflow/bin/agentic-workflow.mjs skill-context --skill unit-lane` exits 0 with `PASS context budgets` | the E line with the verdict | verified |
+| O8 | PE-004 | the test-impact set runs green and the document gates pass | P4 | P4 | direct application (this session) | the six suites from `runner test-impact --base main` all green; `phase-lint`, `scaffold-contract authoring`, `lint-changeset` pass | the E lines with the counters | verified |
+| O9 | repository indexes | the roadmap row and the generated projection agree | P1 | P1 | direct application (this session) | `runner docs-generate --check` answers `verdict: PASS` | the E line with the verdict | verified |
+| O10 | the declared gate | the repository gate is green on this tree | P4 | P4 | direct application (this session) | `bun scripts/local-gate.mjs --skip-network` exits 0 | the E line with the gate result | planned |
+
 ## Triaged steps
 
-> The owner's instruction routes this unit through the local protocol (`## Log`
-> L5, option B): inline phases, no relay packet, no `/unit-lane` triage run —
-> the local mode's contract (docs/workflow/LOCAL_MODE.md) governs, and the
-> machine's authoritative step list for an equivalent lane run would be
-> `plan, implement, tests, evidence, review, docs` at this scope. Recorded here
-> instead of pasted, because no `unit-route --triage` was run; the owner is the
-> external verifier and the diff comes back to them.
+> Verbatim from `bun packages/agentic-workflow/bin/agentic-workflow.mjs
+> unit-route --triage 929-data-request-authoring-patterns` after the doc was cut
+> (`E9b`); the machine's block is authoritative and the lane never re-derives
+> it.
+
+```text
+TRIAGE — 929-data-request-authoring-patterns (feature)
+Steps: research, design, plan, implement, tests, evidence, review, docs
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: release: small scope
+Budget: strong
+Fused: design + plan — one investigate→orient→ask→decide pass, carriers separated (activity-fusion@1)
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/929-data-request-authoring-patterns
+relay-seam: ask (relay.seam; absent = ask) — the question stays open
+relay-next: create .agentic-workflow/relays/929-data-request-authoring-patterns/ (charter → docs/features/929-data-request-authoring-patterns/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 929-data-request-authoring-patterns P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/929-data-request-authoring-patterns/status.md then dispatch_relay(packet: ".agentic-workflow/relays/929-data-request-authoring-patterns", leg: "1") as the final action · legs: 5 = 4 phases + 1 coherence review
+```
+
+The `relay-seam` question the block leaves open is answered by the owner's own
+instruction for this change (`L4`/`L5`): local, inline, no relay packet — the
+lane runs the phases directly and hands the diff back (`D2`). The `review`
+step's tier is read as the local protocol's external verifier, not an inline
+`review-change` cycle (owner instruction, same decision).
 
 ## Findings
 
