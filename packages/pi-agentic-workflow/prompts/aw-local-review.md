@@ -4,6 +4,8 @@ argument-hint: "[unit dir or PR] [what to verify — free text is an override, s
 ---
 Verify the change on this repository. **This command is strictly read-only — it produces a verdict, never an edit, a commit, a branch, or a forge mutation.**
 
+> Source of truth: gtrabanco/agentic-workflow · `skills/aw-local-review/SKILL.md` (train 5.0.1) — this file is the portable, ceremony-free projection for repositories without that workflow. It carries no routing of its own: the routing targets (`one-shot`, `/unit-lane`) exist only in the owner repository, so outside it this copy executes locally only — and in the agentic-workflow repository itself the owner skill is reachable and takes precedence: a session there follows `skills/aw-local-review/SKILL.md` (including its routing) instead of this projection.
+
 ## The one invocation route — the resolved universal CLI
 
 Every command this template names (`runner …`, `ceremony …`) is reached through the resolved universal CLI, in two steps (owner: `skills/runner-contract/references/RUNNER.md`):

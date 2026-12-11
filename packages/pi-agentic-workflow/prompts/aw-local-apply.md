@@ -4,6 +4,8 @@ argument-hint: "<intent> [issue #] — plain language or a verb: continue / fix 
 ---
 Apply to this repository: $ARGUMENTS
 
+> Source of truth: gtrabanco/agentic-workflow · `skills/aw-local-apply/SKILL.md` (train 5.0.1) — this file is the portable, ceremony-free projection for repositories without that workflow. It carries no routing of its own: the routing targets (`one-shot`, `/unit-lane`) exist only in the owner repository, so outside it this copy executes locally only — and in the agentic-workflow repository itself the owner skill is reachable and takes precedence: a session there follows `skills/aw-local-apply/SKILL.md` (including its routing) instead of this projection.
+
 This is a **local, unpublished** workflow for changing agentic-workflow itself. The failure it prevents: the workflow judging its own surgery (unit fix-258 burned 12 review→fold cycles that way). Follow this order, every step:
 
 ## The one invocation route — the resolved universal CLI
