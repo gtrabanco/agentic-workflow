@@ -18,7 +18,7 @@
  *    naming the variable, because an entry with no run context cannot be told
  *    apart from an operator's.
  *  - **One train, one pin.** The crate version is read from the action's own
- *    tagged tree (`../packages/agentic-workflow/package.json`), never restated
+ *    tagged tree (`../../packages/agentic-workflow/package.json`), never restated
  *    here, so the action and the crate it runs cannot drift.
  *  - **The choice is the crate's resolver.** `AGENTIC_WORKFLOW_RUNNER` wins
  *    (the contract's documented override, which is how this repository's suites
@@ -40,7 +40,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
-import { RunnerResolutionError, resolveRunner } from "../packages/agentic-workflow/src/runner/resolve.mjs";
+import { RunnerResolutionError, resolveRunner } from "../../packages/agentic-workflow/src/runner/resolve.mjs";
 
 /** The one refusal shape, so a headless job fails with the same line every time. */
 function refuse(reason) {

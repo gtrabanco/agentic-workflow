@@ -135,7 +135,7 @@ AGENTIC_WORKFLOW_RUNNER="bun /absolute/path/to/packages/agentic-workflow/bin/age
 
 - The value is one command, tokenised on whitespace, so the spaced form above is
   the legal form — and every consumer honours it: the crate's resolver, the
-  distributable action in `journal/`, and the pi package. An empty value is the
+  distributable action in `actions/journal/`, and the pi package. An empty value is the
   unset spelling.
 - A skill or a test that finds `AGENTIC_WORKFLOW_RUNNER` set runs **that**
   command instead of the closed set, and says so in its output.
