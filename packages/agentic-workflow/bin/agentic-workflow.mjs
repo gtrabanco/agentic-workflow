@@ -2009,21 +2009,23 @@ switch (command) {
         // row, so the doc↔row comparison above can never see it. Each table is
         // judged once, and a violation names the index file it sits in — the
         // feature table is skipped for a fix doc whose index is a standalone fix
-        // table (it carries no feature rows to judge).
+        // table (it carries no feature rows to judge). The doc↔row violations
+        // are appended FIRST and the tables after, so the line sort's equal-line
+        // groups keep the doc's own contradictions before the table's (the
+        // receipt's total order, external-verify 2026-12-11 advisory 2).
         const featureTable = isFix && roadmapSection(indexText, ROADMAP_FEATURES_HEADING) === null
           ? null
           : { path: indexPath, text: indexText };
         const fixTable = standaloneFixIndex ?? (roadmapSection(indexText, ROADMAP_FIXES_HEADING) === null
           ? null
           : { path: indexPath, text: indexText });
-        const violations = [];
+        const violations = [...result.violations];
         for (const [table, tableKind] of [[featureTable, "feature"], [fixTable, "fix"]]) {
           if (table === null) continue;
           for (const violation of checkIndexTable({ indexText: table.text, kind: tableKind }).violations) {
             violations.push({ ...violation, path: table.path });
           }
         }
-        violations.push(...result.violations);
         violations.sort((left, right) => left.line - right.line);
         const ok = violations.length === 0;
         if (parsed.json) {
