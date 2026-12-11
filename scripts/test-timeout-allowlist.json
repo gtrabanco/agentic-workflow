@@ -21,9 +21,9 @@
   },
   {
     "path": "scripts/setup-env.test.mjs",
-    "timeoutMs": 20000,
+    "timeoutMs": 30000,
     "reason": "the file's two subprocess cases spawn the real provisioner: the .engram/ byte-identity case runs the crate entry's `setup-env --check`, whose probes include `serena --version` (seconds on a cold interpreter), and the --doctor carrier runs the crate's 14-surface checker. Both are behaviour under test, not waste — the budget covers the two spawns when the root gate runs four suites wide. Measured: 13.4s for the whole file standalone, and the .engram case crossed the 10s per-test budget at 10.3s under gate load",
-    "measured": "10.3s (.engram byte-identity case, gate load 4-wide) and 13.4s (whole file, standalone) under the bun leg, 2026-11-14"
+    "measured": "10.3s (.engram byte-identity case, gate load 4-wide) and 13.4s (whole file, standalone) under the bun leg, 2026-11-14; exceeded the previous 20000ms budget at 20066ms in a 4-worker root-suite run at b9a30ae37 2026-12-10 with other sessions' gates on the box, and 30.5s for the whole file standalone the same day — raised to 30000 with the same reason"
   },
   {
     "path": "scripts/ceremony-passive.test.mjs",
@@ -103,5 +103,11 @@
     "suiteTimeoutMs": 240000,
     "reason": "the suite drives the shipped pre-execution-snapshot CLI end to end — every case spawns the bin against a scratch git fixture and pays a fixture init plus one or more `git archive`-backed builds — so the spawn cost is the behaviour under test, not waste; under the root pool with concurrent agent gates on the box the per-test wall-clock inflates past the shared 10s default; the suite joins the declared suite bound for the same reason the spawn-per-case family carries it, since the loaded wall alone reaches 111s of the shared 120s",
     "measured": "idle: 16.7s suite, slowest case 1.56s (RS13: a plan receipt whose Product lineage moved is attributed to the parent); 39.4s suite in an 8-worker run of the spawn-heavy family; RED at the shared 10s default under the gate's own over-subscription condition (4 concurrent 4-worker root-gate runs on this 6-core box, load 11.0 before / 18.2 after): FAIL scripts/pre-execution-sensor.test.mjs (111.1s), 24 pass / 1 fail, RS13 killed at 10045.14ms — 6.4x its idle cost, zero assertion failures inside; the same case green at the declared 30s within the same condition"
+  },
+  {
+    "path": "scripts/run-root-suite.test.mjs",
+    "timeoutMs": 30000,
+    "reason": "the end-to-end SUITE MEMORY CAP case spawns the real runner over a fixture suite, so its cost is the spawn; idle it sits under bun's 5s default, but under the gate's 4-worker pool with concurrent agent sessions it crossed that default at 5047ms with no assertion failure inside (b9a30ae37, 2026-12-10). Spawn-per-case family standard: the row declares 30000, the value the family's other spawn suites carry; no assertion touched",
+    "measured": "5047ms killed at bun's fixed 5000ms default under a 4-worker gate with concurrent sessions on the box, 2026-12-10; 60/60 green standalone the same day with an explicit timeout"
   }
 ]
