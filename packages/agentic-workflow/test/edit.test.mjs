@@ -951,6 +951,73 @@ describe("Roadmap on the writer driver (issue #498)", () => {
     }
   });
 
+  it("fixRowUpsert: an update whose url disagrees with the row's own key link refuses closed (issue #928)", () => {
+    const cliPath = join(tmpdir(), "aw-fixrow-keymoved-" + process.pid + ".md");
+    writeFileSync(
+      cliPath,
+      [
+        "# Index", "", "## Fixes", "",
+        "| Issue | Topic | Status | Notes |", "|---|---|---|---|",
+        "| [#499](https://github.com/x/y/issues/499) | next-fix | pending | first note |",
+      ].join("\n"),
+      "utf8",
+    );
+    throws(
+      () =>
+        fixRowUpsert(cliPath, {
+          issue: 499,
+          url: "https://github.com/x/y/pull/900",
+          topic: "next-fix",
+          status: "done",
+          notes: "second note",
+        }),
+      (error) => {
+        strictEqual(error.name, "WriterError");
+        strictEqual(error.reason, "key-moved");
+        return true;
+      },
+    );
+    // The row is untouched: the refusal happens before any edit lands.
+    ok(readFileSync(cliPath, "utf8").includes("| [#499](https://github.com/x/y/issues/499) | next-fix | pending | first note |"));
+    rmSync(cliPath, { force: true });
+  });
+
+  it("fixRowUpsert: an update whose url matches the row's key link writes, and a create still composes (issue #928)", () => {
+    const cliPath = join(tmpdir(), "aw-fixrow-keymatch-" + process.pid + ".md");
+    writeFileSync(
+      cliPath,
+      [
+        "# Index", "", "## Fixes", "",
+        "| Issue | Topic | Status | Notes |", "|---|---|---|---|",
+        "| [#499](https://github.com/x/y/issues/499) | next-fix | pending | first note |",
+      ].join("\n"),
+      "utf8",
+    );
+    const receipt = fixRowUpsert(cliPath, {
+      issue: 499,
+      url: "https://github.com/x/y/issues/499",
+      topic: "next-fix",
+      status: "done",
+      notes: "second note",
+    });
+    strictEqual(receipt.ok, true);
+    ok(readFileSync(cliPath, "utf8").includes("| [#499](https://github.com/x/y/issues/499) | next-fix | done | second note |"));
+    // A create on a fresh table still composes the key cell from the payload.
+    const fresh = join(tmpdir(), "aw-fixrow-keycreate-" + process.pid + ".md");
+    writeFileSync(fresh, ["# Index", "", "## Fixes", "", "| Issue | Topic | Status | Notes |", "|---|---|---|---|", ""].join("\n"), "utf8");
+    const created = fixRowUpsert(fresh, {
+      issue: 500,
+      url: "https://github.com/x/y/issues/500",
+      topic: "new-fix",
+      status: "pending",
+      notes: "n",
+    });
+    strictEqual(created.ok, true);
+    ok(readFileSync(fresh, "utf8").includes("| [#500](https://github.com/x/y/issues/500) | new-fix | pending | n |"));
+    rmSync(cliPath, { force: true });
+    rmSync(fresh, { force: true });
+  });
+
   it("CLI: roadmap fixrow writes a Fixes row — no hand edit", (t, done) => {
     const cliDir = mkdtempSync(join(tmpdir(), "aw-fixrow-cli-"));
     const cliPath = join(cliDir, "ROADMAP.md");
