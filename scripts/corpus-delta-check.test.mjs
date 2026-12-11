@@ -899,6 +899,30 @@ test("lineage: a −1/+1 pair inside the merged branch still refuses at the dip"
   assert.match(text, /no delta declared/, "the cause is the missing declaration, not the lineage");
 });
 
+test("lineage: a delta realized on main before the divergence point never joins an off-lineage branch's expectation (issue #930)", async () => {
+  const { root, base, cut } = mergedFixture("none");
+  // One review mark lands on main AFTER the base freeze (a +1 delta declared on
+  // main's lineage); the side branch cut before it lands one no-op commit. The
+  // branch is off-lineage and its expectation must stay its own divergence
+  // baseline: the main lineage's delta belongs to main, never phantom-added to
+  // the side branch's debt (the #930 count).
+  write(root, "docs/features/801-fixture/SPEC.md", unitDoc({ unit: "801-fixture", rows: 1, marks: 2 }));
+  const event = commit(root, "review: a second mark lands on main");
+  writeDelta(root, "20261209-801-fixture-review-1.json", delta({ unit: "801-fixture", event: "review", before: base, after: event, findings: 0, reviewMarks: 1 }));
+  commit(root, "chore: the declared delta");
+  git(root, ["checkout", "--quiet", "-b", "late-side", cut]);
+  write(root, "notes/LATE.md", "no corpus movement here either\n");
+  commit(root, "docs: the late side branch, still no corpus movement");
+  git(root, ["checkout", "--quiet", "main"]);
+  git(root, ["merge", "--quiet", "--no-ff", "late-side", "-m", "merge: the late side branch into main"]);
+  // Push shape: range base newer than the side branch's cut.
+  const outcome = await checkCorpusDeltas({ root, base: event });
+  const text = outcome.failures.join("\n");
+  assert.equal(outcome.ok, true, `a branch that moved no corpus must not refuse even with a base lineage delta: ${text}`);
+  assert.doesNotMatch(text, /no delta declared/, "the phantom expectation never prints");
+  assert.ok(outcome.swept.offLineage >= 1, "the off-lineage commits stay counted");
+});
+
 test("lineage: a merge-base that answers nothing is skipped and counted, never judged against a guess", async () => {
   // — justifies: the sweep's error-state claim — an unresolvable divergence probe reports instead of refusing (O8) — the branch the fix shipped but no fixture ever drove.
   const { root, base } = mergedFixture("graft");
