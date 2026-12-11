@@ -301,7 +301,7 @@ the repository gate are the remaining verification.
 | O7 | PE-003 | the budgets gate stays green with the re-based ceilings carrying their measured source row | P2 | P2 | direct application (this session) | `bun packages/agentic-workflow/bin/agentic-workflow.mjs skill-context --skill unit-lane` exits 0 with `PASS context budgets` | the E line with the verdict | verified |
 | O8 | PE-004 | the test-impact set runs green and the document gates pass | P4 | P4 | direct application (this session) | the six suites from `runner test-impact --base main` all green; `phase-lint`, `scaffold-contract authoring`, `lint-changeset` pass | the E lines with the counters | verified |
 | O9 | repository indexes | the roadmap row and the generated projection agree | P1 | P1 | direct application (this session) | `runner docs-generate --check` answers `verdict: PASS` | the E line with the verdict | verified |
-| O10 | the declared gate | the repository gate is green on this tree | P4 | P4 | direct application (this session) | `bun scripts/local-gate.mjs --skip-network` exits 0 | the E line with the gate result | planned |
+| O10 | the declared gate | the repository gate is green on this tree | P4 | P4 | direct application (this session) | `bun scripts/local-gate.mjs --skip-network` exits 0 | the E line with the gate result | verified |
 
 ## Triaged steps
 
