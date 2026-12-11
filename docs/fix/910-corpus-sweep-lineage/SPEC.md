@@ -419,7 +419,13 @@ token from `log-kind@1`.
 
 ## Next
 
-Awaiting the owner's external verify.
+Delivered: merged to `main` through PR #914 (2026-12-10, squash `8e43e353a`)
+and externally verified (`external-verify.md` — VERIFIED, 0 blockers, 3
+advisories recorded). Nothing awaits this unit; the row reads `done` in the
+roadmap and forge issue #910 follows the PR's own close convention. (The PR
+link is named without its URL on purpose: `roadmap-settle`'s `pr-url-unsettled`
+rule composes the row cell from a doc's PR URL, and this unit's row is plain
+`done` — the composed spelling belongs to the settle flow, not to this batch.)
 
 ## References
 
