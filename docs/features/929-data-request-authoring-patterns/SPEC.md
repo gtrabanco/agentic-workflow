@@ -436,6 +436,13 @@ token from `log-kind@1`.
   PASS · violations 0; `roadmap check` · PASS · 0; `docs-generate --check` ·
   PASS; `bun test scripts/roadmap-settle.test.mjs` · 10 pass / 0 fail. Committed
   `21a90b496`.
+- **E11** — 2026-12-11, the follow-up ride-along fix the owner directed inside
+  this PR: issue #930's off-lineage corpus-sweep phantom (known aw bug, open)
+  — red commit `b1a4fd615` (the new fixture alone, observed refusing a
+  branch that moved nothing), green `bc10efe9f` (the sweep's off-lineage arm
+  counts only deltas realized on the branch's own side of the cut); suite
+  43/43, real-repo sweep `--base 4d8209dba` PASS, and the pre-push hook ran
+  unskipped (`local-gate: PASS — 21 step(s) in 1510s`).
 
 ## Next
 
