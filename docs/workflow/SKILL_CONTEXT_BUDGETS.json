@@ -586,6 +586,18 @@
       "referenceSources": {
         "issue #871 (first declaration)": "the largest of the three references at the cut is ANTI_PATTERNS.md (2149 est / 198 lines, carrying the rule table, the compile-time rules and the three migrations); TYPE_LEVEL.md measures 1252 est / 122 lines and MODERN_TS.md 1105 est / 103 lines. The ceilings are the checker's arithmetic over the largest: ceil(2149 x 1.10) = 2364 and ceil(198 x 1.10) = 218, because the manifest holds one reference ceiling per skill."
       }
+    },
+    "aw-local-apply": {
+      "mainEstimateMax": 3097,
+      "mainSources": {
+        "the aw-local internal skills (owner decision 2026-12-11, unit A)": "the local minimal mode's apply arm becomes a repo-internal skill carrying the routing block (one-shot first, the computed tier, the local-minimal residual, the lane derivation) plus the full apply contract the prompt template projected. Measured at the change by `runner skill-context`: 2815 est / 211 lines; ceiling re-based to ceil(2815 x 1.10) = 3097 (lines stay under the flat default), reason declared (aw-local skills conversion)"
+      }
+    },
+    "aw-local-review": {
+      "mainEstimateMax": 3335,
+      "mainSources": {
+        "the aw-local internal skills (owner decision 2026-12-11, unit A)": "the review arm's skill carries the three noise rules (already-recorded filter, ceremony scope, recorded-claim rule), the anti-self-verify check and the full read-only verdict contract. Measured at the change by `runner skill-context`: 3031 est / 220 lines; ceiling re-based to ceil(3031 x 1.10) = 3335 (lines stay under the flat default), reason declared (aw-local skills conversion)"
+      }
     }
   },
   "routes": {
