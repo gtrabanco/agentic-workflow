@@ -116,5 +116,11 @@
     "timeoutMs": 30000,
     "reason": "the end-to-end SUITE MEMORY CAP case spawns the real runner over a fixture suite, so its cost is the spawn; idle it sits under bun's 5s default, but under the gate's 4-worker pool with concurrent agent sessions it crossed that default at 5047ms with no assertion failure inside (b9a30ae37, 2026-12-10). Spawn-per-case family standard: the row declares 30000, the value the family's other spawn suites carry; no assertion touched",
     "measured": "5047ms killed at bun's fixed 5000ms default under a 4-worker gate with concurrent sessions on the box, 2026-12-10; 60/60 green standalone the same day with an explicit timeout"
+  },
+  {
+    "path": "scripts/roadmap-settle.test.mjs",
+    "timeoutMs": 30000,
+    "reason": "the live-tree case spawns the real runner over this repository's own unit docs (348 of them) — the walk is the behaviour under test (the suite keeps the real drift red); idle it sits far under the shared 10s, but under the root-gate's 4-worker pool with concurrent agent sessions it crossed it at 10088ms with verdict PASS on a standalone re-run the same day. Spawn-per-case family standard: the row declares 30000; no assertion touched",
+    "measured": "10088ms killed at the 10s default in a 4-worker root-suite run at 79c264312 2026-12-11 with concurrent sessions on the box; 10/10 green standalone the same day, and green in the push-gate run minutes later"
   }
 ]
