@@ -636,3 +636,175 @@ test("CLI: verify on the published 201 unit doc exits 0", () => {
   assert.equal(run.status, 0, run.stdout + run.stderr);
   assert.match(run.stdout, /VERIFY PASS/u);
 });
+
+// ── consumed fences (issue #917) ────────────────────────────────────────────
+//
+// A fenced block whose first content line is a contract id is a **record**: a
+// grammar a command consumes, never prose. The readers that consumed one paired
+// its fences by toggling on any line that starts with a fence run, so a second
+// opener inside a record closed it early and a corrupt ledger read as
+// `violations: []` (issue #917's field data: a `residual-promise@1` block
+// survived two relay legs that way). These cases pin the strict pairing: the two
+// appended codes, the location in the message, and the carve-out that keeps a
+// code sample or a highlight out of the refusal.
+
+/** Append a fenced body to the doc's last section, so the record sits in prose. */
+const withBlock = (...lines) => BASE_DOC.replace("## References\nnone\n", `## References\n\n${[...lines, ""].join("\n")}`);
+
+/** The record shape every unit doc carries, one row. */
+const RECORD = (rows = "SPEC.md | kept") => ["```text", "retention-declaration@1", "path | disposition", rows, "```"];
+
+test("verify refuses a consumed block whose opener never closes", () => {
+  const body = withBlock(
+    "`residual-promise@1` example follows:",
+    "",
+    "```text",
+    "residual-promise@1",
+    "surface | consumer | date | owner",
+    "`theThing` | unit:docs/fix/999-example | 2026-12-01 | owner",
+  );
+  const { path, cleanup } = writeDoc(body);
+  try {
+    const openerLine = body.split("\n").findIndex((line) => line === "```text") + 1;
+    const result = verifyUnitDoc({ text: body, path, headExists: () => true, now: "2026-12-01" });
+    const fences = result.violations.filter((v) => v.code === "unbalanced-fence");
+    assert.equal(fences.length, 1, JSON.stringify(result.violations));
+    assert.equal(result.ok, false);
+    assert.match(fences[0].message, new RegExp(`unbalanced-fence|residual-promise@1`, "u"));
+    assert.ok(fences[0].message.includes(`${path}:${openerLine}`), `the message names the file and opener line: ${fences[0].message}`);
+    assert.ok(fences[0].message.includes("residual-promise@1"), `the message names the record: ${fences[0].message}`);
+  } finally {
+    cleanup();
+  }
+});
+
+test("verify refuses a second opener inside a consumed block", () => {
+  const body = withBlock(
+    "```text",
+    "residual-promise@1",
+    "surface | consumer | date | owner",
+    "`theThing` | unit:docs/fix/999-example | 2026-12-01 | owner",
+    "",
+    "### Assumptions",
+    "",
+    "- this prose and its opener are nested inside the record",
+    "",
+    "```text",
+    "`other` | row:999 | 2026-12-01 | owner",
+    "```",
+  );
+  const { path, cleanup } = writeDoc(body);
+  try {
+    const lines = body.split("\n");
+    const recordLine = lines.findIndex((line) => line === "residual-promise@1") + 1;
+    const nestedLine = lines.findIndex((line, index) => index > recordLine && line === "```text") + 1;
+    const result = verifyUnitDoc({ text: body, path, headExists: () => true, now: "2026-12-01" });
+    const nested = result.violations.filter((v) => v.code === "nested-opener");
+    assert.equal(nested.length, 1, JSON.stringify(result.violations));
+    assert.equal(result.ok, false);
+    assert.ok(nested[0].message.includes(`${path}:${nestedLine}`), `the message names the nested opener: ${nested[0].message}`);
+    assert.ok(nested[0].message.includes("residual-promise@1"), `the message names the record it sits in: ${nested[0].message}`);
+    assert.ok(result.checks.includes("consumed-fences"), JSON.stringify(result.checks));
+  } finally {
+    cleanup();
+  }
+});
+
+test("verify tolerates an unbalanced prose fence", () => {
+  // A code sample is not a record: an unclosed highlight in the document's tail
+  // is the shape a quoted snippet leaves behind, and it is never a refusal.
+  const body = withBlock("```js", "const sample = 1; // no closing fence, deliberately");
+  const { path, cleanup } = writeDoc(body);
+  try {
+    const result = verifyUnitDoc({ text: body, path, headExists: () => true, now: "2026-12-01" });
+    assert.equal(result.ok, true, JSON.stringify(result.violations));
+    assert.equal(result.violations.filter((v) => v.code === "unbalanced-fence" || v.code === "nested-opener").length, 0);
+  } finally {
+    cleanup();
+  }
+});
+
+test("verify refuses a record opener swallowed by a tolerated fence", () => {
+  // The carve-out is not a hole: a prose fence that swallows a record is exactly
+  // the corruption the field report names (a stray opener above the record), and
+  // the record is named rather than excused as prose.
+  const body = withBlock(
+    "```js",
+    "// a sample that quotes a record",
+    "```text",
+    "residual-promise@1",
+    "surface | consumer | date | owner",
+    "`theThing` | unit:docs/fix/999-example | 2026-12-01 | owner",
+    "```",
+  );
+  const { path, cleanup } = writeDoc(body);
+  try {
+    const lines = body.split("\n");
+    const swallowedLine = lines.findIndex((line) => line.startsWith("// a sample")) + 2;
+    const result = verifyUnitDoc({ text: body, path, headExists: () => true, now: "2026-12-01" });
+    const nested = result.violations.filter((v) => v.code === "nested-opener");
+    assert.equal(nested.length, 1, JSON.stringify(result.violations));
+    assert.ok(nested[0].message.includes(`${path}:${swallowedLine}`), `the message names the swallowed opener: ${nested[0].message}`);
+    assert.ok(nested[0].message.includes("residual-promise@1"), `the message names the record: ${nested[0].message}`);
+  } finally {
+    cleanup();
+  }
+});
+
+test("verify keeps a balanced document green and never renames an existing code", () => {
+  // The regression control: every record the templates ship is balanced, and the
+  // appended codes sit beside the closed set rather than substituting for it.
+  const body = withBlock(...RECORD());
+  const { path, cleanup } = writeDoc(body);
+  try {
+    const result = verifyUnitDoc({ text: body, path, headExists: () => true, now: "2026-12-01" });
+    assert.equal(result.ok, true, JSON.stringify(result.violations));
+    assert.ok(result.checks.includes("consumed-fences"));
+    const source = readFileSync(fileURLToPath(new URL("../src/verify/Verify.mjs", import.meta.url)), "utf8");
+    for (const code of [
+      "empty-document", "section-missing", "section-duplicate", "section-misordered", "section-shape",
+      "obligations-open", "provenance-invalid", "provenance-unpublished", "provenance-newer-than-reader",
+      "provenance-format-mismatch", "provenance-grammar-mismatch", "receipt-malformed-head",
+      "receipt-unknown-head", "receipt-future-date", "evidence-columns", "progress-entry", "log-kind",
+      "cited-path-missing", "cited-gate-unknown",
+    ]) {
+      assert.ok(source.includes(`"${code}"`), `the pre-existing code ${code} keeps its name`);
+    }
+  } finally {
+    cleanup();
+  }
+});
+
+test("CLI: verify sweeps the unit folder's sibling records, naming the corrupt ledger", () => {
+  const dir = mkdtempSync(join(tmpdir(), "aw-verify-fences-"));
+  try {
+    const path = join(dir, "SPEC.md");
+    writeFileSync(path, BASE_DOC);
+    // The issue's corruption, in the ledger the field report names.
+    writeFileSync(
+      join(dir, "decisions.md"),
+      [
+        "# decisions",
+        "",
+        "```text",
+        "residual-promise@1",
+        "surface | consumer | date | owner",
+        "`theThing` | unit:docs/fix/999-example | 2026-12-01 | owner",
+        "",
+        "### Assumptions",
+        "",
+        "```text",
+        "`other` | row:999 | 2026-12-01 | owner",
+        "```",
+        "",
+      ].join("\n"),
+    );
+    const run = spawnSync("bun", [BIN, "verify", path], { encoding: "utf8" });
+    assert.equal(run.status, 2, run.stdout + run.stderr);
+    assert.match(run.stderr, /nested-opener: /u);
+    assert.match(run.stderr, /decisions\.md:\d+/u);
+    assert.match(run.stdout + run.stderr, /residual-promise@1/u);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

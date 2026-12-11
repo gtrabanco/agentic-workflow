@@ -1,0 +1,26 @@
+# External verify — fix/917-unit-doc-strict-fence-parse
+
+```text
+EXTERNAL VERIFY — base: a91802bb6 · head: c312351f6
+Blockers: 0
+Advisories: 3 —
+  1. scripts/index-document.test.mjs:198 — "the Fixes table names each issue exactly once (live index)" fails: duplicate `[#873]` rows at docs/ROADMAP.md:302 and docs/ROADMAP.md:321. Reproduced identically on the base checkout (bun test scripts/index-document.test.mjs → 9 pass / 1 fail on both head c312351f6 and base a91802bb6; `local-gate --only root-suite` fails at the same suite on both). Pre-existing, the #843/#921 class — not change-caused; the push-time hook red E10 disclosed used the documented hatch. Smallest action: drop the stale intake row (the dedup exists as dbe220e54 on another branch, not on origin/main).
+  2. docs/fix/917-unit-doc-strict-fence-parse/SPEC.md (## Log, E5) — the differential is stated over "350 unit folders"; this run measures 352 folders with a SPEC.md (351 at base + this unit's own). The claim the number carries (0 exit-status and 0 violation-set deltas outside the declared consumed-fence additions) reproduced independently over all 352, so the drift is prose-only.
+  3. docs/workflow/LANE_FLOW.md:299 and docs/workflow/GATE_INVENTORY.md:93 describe `runner unit-doc validate` without the new consumed-fence sweep — neither asserts the old behavior, so not a sibling-sweep blocker; the crate README row (packages/agentic-workflow/README.md:61,85) is the complete statement.
+Sibling sweep: clean
+Completeness: S1–S5 resolved (P1–P5, every validator re-run green here); Obligations O1–O11 verified, every stated outcome reproduced here
+Spot check: bun test packages/agentic-workflow/test/verify.test.mjs → match (30 pass / 0 fail, as E4 reports)
+Verdict: VERIFIED
+```
+
+Evidence behind the verdict (2026-12-11, this verification's own runs):
+
+- Declared commands re-run: `bun test packages/agentic-workflow/test/verify.test.mjs` → 30 pass / 0 fail; `bun test scripts/obligations-invocation.test.mjs` → 10 pass / 0 fail; `bun test scripts/residual-classify.test.mjs` → 27 pass / 0 fail; `bun test packages/agentic-workflow/test/` → 1828 pass / 0 fail; `unit-doc 917-unit-doc-strict-fence-parse validate` → `{ok:true,violations:[]}` exit 0; `roadmap-settle` → `verdict: PASS` (348 unit docs); `docs-generate --check` → PASS; `lint-changeset` → ok; `rg -c 'unbalanced-fence|nested-opener' packages/agentic-workflow/README.md` → 2; `rg -c 'receipt-malformed-head|obligations-open|cited-path-missing' src/verify/Verify.mjs` → 8; `skill-context` → PASS (35 skills) and `--routes` → PASS (14 routes); `phase-lint docs/fix/917-.../SPEC.md` → PASS; `verify <SPEC>` → receipt `ok:true` with `consumed-fences` in `checks`.
+- Independent reproducer (not the shipped tests): a scratch unit whose `decisions.md` carries the issue's corruption (nested ```` ```text ```` opener inside a `residual-promise@1` record, a stray opener after the pair, an unclosed record) answers `{ok:true,violations:[]}` exit 0 on the base bin and refuses on this head with `consumed-fence nested-opener: …:12` + `consumed-fence unbalanced-fence: …:16` exit 1; the balanced twin stays green on both. Reproduces only on the corrupt input — the stability check holds.
+- Independent differential re-derived (not E5's harness; folder count decomposed 2026-12-11 by the correction batch: 350 non-template unit folders at the cut — 348 digit-prefixed + 2 `local-*` — and 351 at this head, the sweep's 352 including the two `_TEMPLATE` folders, which are not unit folders): both revisions' own bin over the unit corpus in tree copies — 0 exit/ok/violation-set deltas outside `consumed-fence` lines; exactly 3 folders newly refused (332-agents-md-split, 871-advanced-typescript-patterns, 67-serena-provisioning — each an unterminated `path-protection-records@1` opener verified real at the named line, the folders `## Known pre-existing issues` declares) and 4 already-red folders gaining exactly one violation.
+- Independent classifier probe: the corrupt-ledger cascade — on the base bin a `residual-promise@1` row after a corrupt record answers `none/orphan` (silently dropped); on this head the same row classifies `andamio` from its own line and the row inside the corrupt region answers `unreadable/unresolved-consumer` instead of a guessed state (S5's cascade closed, through the real CLI).
+- Pairing-rule probes beyond the shipped tests: tilde openers, longer-run closers, shorter runs cannot close, closers with info strings, indented (≤3-space) fences, CRLF, quoted records and 4-space indented blocks all pair per CommonMark 0.31.2 with no false positives.
+- Gate: `local-gate --only root-suite` fails only at the pre-existing `index-document` duplicate (advisory 1, base-identical); the pre-existing red at `scripts/index-document.test.mjs` is the sole root-suite failure on both revisions under `--no-bail`.
+- Read-only compliance: no commit, no push, no branch, no `gh` mutation, no source edit; every changed command is a read-only reader (verified by inspection and by run); scratch probes ran under `/tmp` with a throwaway git init inside the scratch only, removed after.
+
+Verified 2026-12-11 · external verification of PR #924 · corrections, if any, route to `/aw-local-apply`.

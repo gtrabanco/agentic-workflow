@@ -12,6 +12,8 @@
 
 import { PATH_GUARD_REASONS } from "@gtrabanco/agentic-workflow-schema";
 
+import { readFencedBlocks } from "./edit/Fences.mjs";
+
 export const PATH_POLICY_SCHEMA = "path-protection-policy@1";
 export const PLAN_DECLARATION_SCHEMA = "path-protection-plan@1";
 export const RECORDS_SCHEMA = "path-protection-records@1";
@@ -358,7 +360,13 @@ export function resolvePathPolicy(shipped = SHIPPED_PATH_POLICY, override = null
 /**
  * The lines of every fenced block carrying `marker`, in file order, each
  * without the marker line and without blank lines. `[]` when the marker is
- * absent.
+ * absent. Throws a `TypeError`-shaped refusal when a matching block cannot be
+ * read unambiguously — the pairing is the shared strict read
+ * (`src/edit/Fences.mjs`, issue #917): a nested fence-run line closed a record
+ * early and an unterminated block ran to EOF in the tolerant read #896 kept,
+ * so a corrupt `decisions.md` answered `PATH-GUARD pass` where the verifier
+ * refuses. The fence defects ride a typed shape the callers rethrow as their
+ * own `malformed-declaration`.
  *
  * Two block dispositions sit on this one reader, and they are not the same:
  * an append-only ledger (the records) unions every block, because a fold may
@@ -366,20 +374,34 @@ export function resolvePathPolicy(shipped = SHIPPED_PATH_POLICY, override = null
  * mutable statement, so a second block contradicts the first rather than
  * extending it, and its parser refuses it.
  */
-export function extractFencedBlocks(text, marker) {
-  const lines = String(text).split(/\r?\n/);
-  const blocks = [];
-  for (let index = 0; index < lines.length; index += 1) {
-    if (lines[index].trim() !== marker) continue;
-    const body = [];
-    for (index += 1; index < lines.length; index += 1) {
-      const trimmed = lines[index].trim();
-      if (trimmed.startsWith("```")) break;
-      if (trimmed !== "") body.push(trimmed);
-    }
-    blocks.push(body);
+export class UnreadableRecord extends Error {
+  constructor(code, message) {
+    super(message);
+    this.name = "UnreadableRecord";
+    this.code = code;
   }
-  return blocks;
+}
+
+export function extractFencedBlocks(text, marker) {
+  const { blocks, violations } = readFencedBlocks(text);
+  const matching = blocks.filter((block) => block.contract === marker);
+  // A fence defect on the marker-carrying block (or on a tolerated fence that
+  // swallowed one) is a refusal naming the opener's line — never the rows it
+  // swallowed answering the checkpoint anyway. But a document with no fenced
+  // block at all keeps the shape the engine suite passes: a bare body whose
+  // first line is the marker (no fences → nothing to pair → nothing to refuse).
+  if (matching.length === 0 && violations.length === 0 && blocks.length === 0) {
+    const lines = String(text).split(/\r?\n/);
+    const start = lines.findIndex((line) => line.trim() === marker);
+    if (start === -1) return [];
+    return [lines.slice(start + 1).map((line) => line.trim()).filter((line) => line !== "")];
+  }
+  for (const entry of violations) {
+    if (entry.contract === marker) {
+      throw new UnreadableRecord(entry.code, `the fenced block \`${marker}\` does not pair unambiguously (${entry.code} at line ${entry.line})`);
+    }
+  }
+  return matching.map((block) => block.content.map((entry) => entry.text.trim()).filter((line) => line !== ""));
 }
 
 function splitRow(line) {
@@ -394,7 +416,13 @@ function splitRow(line) {
  * justification. Anything malformed fails closed with `malformed-declaration`.
  */
 export function parsePlanDeclaration(text) {
-  const blocks = extractFencedBlocks(text, PLAN_DECLARATION_SCHEMA);
+  let blocks;
+  try {
+    blocks = extractFencedBlocks(text, PLAN_DECLARATION_SCHEMA);
+  } catch (error) {
+    if (error instanceof UnreadableRecord) return failDeclaration(error.message);
+    throw error;
+  }
   if (blocks.length === 0) return failDeclaration("the plan declaration block is missing");
   if (blocks.length > 1) {
     return failDeclaration(`the plan declaration appears in ${blocks.length} blocks; exactly one is legal`);
@@ -443,7 +471,13 @@ export function parsePlanDeclaration(text) {
  * written.
  */
 export function parseRecords(text) {
-  const blocks = extractFencedBlocks(text, RECORDS_SCHEMA);
+  let blocks;
+  try {
+    blocks = extractFencedBlocks(text, RECORDS_SCHEMA);
+  } catch (error) {
+    if (error instanceof UnreadableRecord) return failDeclaration(error.message);
+    throw error;
+  }
   if (blocks.length === 0) return { ok: true, records: [] };
 
   const records = [];
