@@ -443,3 +443,57 @@ test("journal write: a credential-free summary is byte-identical to the renderer
   assert.match(bytes, /- \*\*Summary:\*\* Same prose\./u);
   assert.doesNotMatch(bytes, /\[redacted/u);
 });
+
+// ---------------------------------------------------------------------------
+// AV1 / AV2 — the two EXTERNAL VERIFY advisories (receipt 2026-12-11), each
+// observed red at head a33f740e8 before the repair commit.
+// ---------------------------------------------------------------------------
+
+const avCount = (rows) => rows.reduce((sum, row) => sum + row.count, 0);
+
+test("AV1: a payload trailing past statement punctuation is redacted whole", () => {
+  // The bare branch stopped at `;`, leaving the tail of the value in clear
+  // text after the marker — a truncated redaction is the worse half of the
+  // trade. The run up to the next whitespace is one payload.
+  for (const input of ["password=z;w", "secret=z;w", "TOKEN=aa;bb"]) {
+    const result = redactCredentials(input);
+    assert.equal(avCount(result.redactions), 1, `one redaction counted: ${input}`);
+    assert.ok(result.text.endsWith("[redacted]"), `the whole payload is covered: ${input} -> ${result.text}`);
+  }
+});
+
+test("AV1: statement punctuation still ends a payload that genuine prose follows", () => {
+  // The boundary is a stop at real prose, not a license to swallow a sentence:
+  // a payload followed by ordinary words keeps the words untouched.
+  const { text, redactions } = redactCredentials("password=z;w and more prose after");
+  assert.equal(avCount(redactions), 1);
+  assert.ok(text.startsWith("password=[redacted] and more prose after"), text);
+});
+
+test("AV2: the bare key name obeys the writer's 3-character floor, not the scanner's entropy bar", () => {
+  // The issue's own grammar is (?i)(password|token|secret|key)\s*=\s*\S+ with
+  // the writer's short floor; the 8-char + entropy leg left key=abc123 and
+  // key="Aa1Bb2" in clear text.
+  for (const input of ["key=abc123", "key=Kd83jR2mX0pQz7", 'key="Aa1Bb2"', "key: Aa1Bb2"]) {
+    const result = redactCredentials(input);
+    assert.equal(avCount(result.redactions), 1, `one redaction counted: ${input}`);
+    assert.match(result.text, /^key[:=]"?\[redacted\]"?$/u, input);
+  }
+});
+
+test("AV2: benign prose with key= stays byte-identical", () => {
+  for (const input of ["key=value", "the key=value pair", "key=changeme", "key=${REF}", "key=<your-key-here>"]) {
+    const result = redactCredentials(input);
+    assert.equal(result.text, input, `unchanged: ${input}`);
+    assert.deepEqual(result.redactions, []);
+  }
+});
+
+test("AV1+AV2: the repaired shapes stay idempotent", () => {
+  for (const input of ["password=z;w", "key=abc123", "key=Kd83jR2mX0pQz7"]) {
+    const once = redactCredentials(input);
+    const twice = redactCredentials(once.text);
+    assert.equal(twice.text, once.text, `stable: ${input}`);
+    assert.deepEqual(twice.redactions, [], `no second count: ${input}`);
+  }
+});
