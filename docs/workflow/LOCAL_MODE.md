@@ -33,6 +33,15 @@ bytes are `packages/pi-agentic-workflow/prompts/aw-local-apply.md` and
 its own prompt directory — a prompt template is Markdown the host expands, so
 there is nothing to build.
 
+Both commands reach every workflow command through the **resolved universal
+CLI** (owner: [`skills/runner-contract/references/RUNNER.md`](../skills/runner-contract/references/RUNNER.md)):
+bootstrap once per session with `bunx
+@gtrabanco/agentic-workflow@canary runner resolve --json`, read the launcher
+and the exact pin from the answer's `argv`, and run every later command at
+that answered form — re-resolving when the pin, the shell or the override
+changes. Neither command spells a version, `latest`, or the scope-less bare
+name; a refusal names its own repair.
+
 ### `/aw-local-apply` — apply the change
 
 The contract, in the order the template states it:
@@ -44,9 +53,9 @@ The contract, in the order the template states it:
 | 2 | Extract the frozen-failure corpus first: every known failure's reproducer becomes a failing check before anything is implemented; a change that repairs no known failure answers `empty`, and nothing is padded in |
 | 3 | Validate a new mechanic on a throwaway copy before the real tree, and remove the scratch after |
 | 4 | Work inline: this route never runs the workflow's review machinery on the change it is applying; the deterministic gate always runs |
-| 5 | Freeze the planning ledgers — obligations, planning evidence, acceptance criteria — before the first line of code |
+| 5 | Freeze the planning ledgers — obligations, planning evidence, acceptance criteria — before the first line of code, and paste the **computed risk tier** (`ceremony tier classify --paths …`) into the unit doc |
 | 6 | Implement test-first and differentially, in slices; a claim carried from model memory is `inferred` until it is checked against the version the project pins |
-| 7 | Ship the documentation and the state in the same change, through the writers that own them |
+| 7 | Ship the documentation and the state in the same change, through the writers that own them: roadmap rows only via `ceremony roadmap row-upsert`/`fixrow` with the CAS expectation and the key-cell rule; a row removal has no writer and is routed; the journal through `journal write` (corrections via `--supersedes`); `unit-doc validate` after every consumed-ledger write; the renderer for projections — never a hand edit or a hand deletion |
 | 8 | Close the ledger, run the declared validators in the foreground, then stop and hand the diff to the external verifier |
 | 9 | Bound the corrections: one batch, one blockers-only recheck, a second pass only if the same blocker persists, then `Needs your decision` |
 
@@ -64,20 +73,36 @@ Two rules in it are load-bearing and easy to lose when the text is copied:
 ### `/aw-local-review` — the external verdict
 
 Strictly read-only by mechanics: no commit, no push, no branch, no forge
-mutation, no file edit. It produces one verdict from four products:
+mutation, no file edit. It produces one verdict from six products:
 
 1. **Blockers versus the baseline.** A blocker is a change-caused defect that
    reproduces with realistic input and **did not** reproduce at the base commit
    — proved by materializing the base revision in scratch when needed, never
    asserted.
 2. **Advisories.** A defect already present at base, or an out-of-domain input,
-   is an advisory. It is reported, never as a blocker.
-3. **The sibling sweep.** Every mention of what the change removed or rewrote —
+   is an advisory. It is reported, never as a blocker — and only a **new**
+   finding is recounted here.
+3. **The already-recorded filter.** A defect the record already owns — a prior
+   receipt, the fix index, `known-issues.md`, the timeout allowlist, or the
+   forge issues those records name — is counted once on the receipt's `Known:`
+   line with its pointer and blocks nothing; it becomes a blocker only when
+   this change worsened it, and then only the delta is the blocker.
+4. **The ceremony scope.** The verdict judges the mode's own contract (the
+   verbatim specs, the frozen ledgers, their validators, the declared commands,
+   the base-vs-head diff, the sweep, the spot check) plus the delivery surfaces
+   the apply shape promises. It never demands what only the lane produces or
+   what only the owner decides — the review pack, adversarial runs, phase-lint
+   over untouched docs, the roadmap row's lifecycle, the changeset train — and
+   a sibling page that is merely silent is not a finding.
+5. **The sibling sweep.** Every mention of what the change removed or rewrote —
    comments, prose, declared validators, sibling sections — is grepped; a
    surviving mention that asserts the old truth is a blocker.
-4. **The spot check.** One reported verification command is re-run end to end and
+6. **The spot check.** One reported verification command is re-run end to end and
    compared with the reported output; a disagreement invalidates everything
-   reported.
+   reported. A count or enumeration the prose records is validated by the claim
+   it carries, never recomputed with another denominator — a number measured
+   over a different input set is a note, not a finding, when the claim itself
+   reproduces.
 
 Then the receipt, dated and verbatim, appended to the unit's evidence carrier so
 the next run is a delta verdict instead of a full one:
@@ -85,7 +110,8 @@ the next run is a delta verdict instead of a full one:
 ```text
 EXTERNAL VERIFY — base: <sha> · head: <sha>
 Blockers: <n> — each: file:line, reproducer, base-vs-head evidence
-Advisories: <n> — each: file:line, why advisory
+Advisories: <n> — each: file:line, why advisory (new findings only)
+Known: <n> — each: file:line → the pointer that already owns it
 Sibling sweep: <clean | list>
 Completeness: <S#s resolved | open ids>
 Spot check: <command> → <match | mismatch>
