@@ -2,7 +2,7 @@
 type: feature
 scope: small
 roadmap_summary: Issue [#929](https://github.com/gtrabanco/agentic-workflow/issues/929) (S) — one authoring-patterns block in `skills/unit-lane/references/DESIGN.md`: three patterns adopted from a benchmark-style one-shot build prompt (anti-fake metrics, seed classes, quantified test data), binding only when the request shows a data-bearing surface; everything else in the prompt discarded with recorded reasons (deployment is the charter's, setup is documentation-currency's, no interview row, no catalogue row). Prose-only: no test impact, no new gate, no vocabulary.
-ac-hash: 4e574b8defee65a577c6261cf639740ff74ffd34bc814d92d099d12489f76f94
+ac-hash: 740074d89fe2d48e3a0d64d976d605c9e7a94c28f66ee47e90cb6ff65ba961e9
 ---
 
 # 929 — data-request-authoring-patterns
@@ -167,8 +167,8 @@ verbatim in `## Log` (`E9`); the tier below states the measured result.
 
 - **AC1 (S1, S2)** — the annotation exists in the design step's own file, not in
   a new reference, not in `ELICITATION.md`, not in the guide: `rg -c
-  "Data-bearing requests" skills/unit-lane/references/DESIGN.md` answers `1`,
-  and the block sits between the `Third-party before homemade` section and the
+  "^### Data-bearing requests" skills/unit-lane/references/DESIGN.md` answers
+  `1`, and the block sits between the `Third-party before homemade` section and the
   all-stages no-assumption rule (O1).
 - **AC2 (S2, S5)** — the trace exists: forge issue #929 is open with the
   adoption-and-discard analysis as its body, and the roadmap row names it (`rg
