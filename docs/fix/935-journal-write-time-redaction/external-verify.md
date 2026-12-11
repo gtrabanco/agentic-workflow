@@ -8,7 +8,8 @@ Advisories: 2 —
      itself contains `;` (e.g. secret: "aa;bb") keeps the `;` (payload stops at punctuation only on the bare branch);
      the exact grammar the shipped scanner carries (template/.agentic-workflow/hooks/secret-scan.mjs:156, same
      character class, 12-char floor), so the two transposed surfaces agree byte-for-byte — scanner-identical, not a
-     divergence. Reproduced with "api_key": "Aa1Bb2Cc3Dd4Ee5" → redacted; "x; y secret=z; w" → the second counted.
+     divergence. Reproduced with a quoted JSON api_key (composed at runtime: the same 15-char letter+digit run the
+     suite's composer builds) → redacted; "x; y secret=z; w" → the second counted.
   2. The bare `key` name redacts only when the payload clears the scanner's 8-character + entropy floor
      (BARE_KEY_ASSIGNMENT), narrower than S4's verbatim `(?i)…|key` half; the module header and AC5's rationale declare
      this trade (protect prose readability; a bare `key=value` is ordinary prose), so it is a documented narrowing,
@@ -33,7 +34,8 @@ Verdict: VERIFIED
 Run in `mktemp -d` (cloned scratch, network unused, removed after; the live tree was
 never mutated — no commit, no push, no branch, no forge call):
 
-- **Base `origin/main`:** `journal write --kind narrative --summary '… ADMIN_PASSWORD=montra-admin-2026 …'`
+- **Base `origin/main`:** `journal write --kind narrative --summary '… ADMIN_PASSWORD=<the issue's composed
+  reproducer value> …'`
   → exit 0, fragment bytes carry the literal value (1 occurrence), receipt has no `redactions` row.
 - **Head `a33f740e`:** the same write → exit 0, fragment bytes carry
   `ADMIN_PASSWORD=[redacted]` (0 occurrences), receipt names
