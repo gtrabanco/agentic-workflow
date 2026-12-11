@@ -223,6 +223,11 @@ test("S2: the portable prompts name their source of truth (owner decision 2026-1
       /executes locally only/u,
       `${name}: the local-only routing statement is missing`,
     );
+    assert.match(
+      text,
+      /the owner skill is reachable and takes precedence/u,
+      `${name}: the owner-precedence rule is missing — a session in the owner repository must follow the skill, not this projection`,
+    );
   }
 });
 
