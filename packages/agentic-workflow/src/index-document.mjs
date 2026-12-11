@@ -160,21 +160,24 @@ export function isLiveTableRow(line, open) {
 }
 
 /**
- * The body of one `## <heading>` section, or `null` when the document has no
- * such heading. Fenced code blocks are respected: a `##` line inside a fence is
- * document text, not a heading.
+ * One `## <heading>` section's lines, each with its 0-based index in the
+ * document — the map a caller needs to report the line a violation sits on
+ * without re-deriving the heading and fence grammar. `null` when the document
+ * has no such heading.
  *
  * @param {string} text
  * @param {string} heading
- * @returns {string | null}
+ * @returns {Array<{ text: string, index: number }> | null}
  */
-export function roadmapSection(text, heading) {
+function sectionLines(text, heading) {
   if (typeof text !== "string") return null;
   const wanted = heading.trim().toLowerCase();
   const out = [];
   let fence = null;
   let level = 0;
-  for (const line of text.split("\n")) {
+  const lines = text.split("\n");
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index];
     fence = fenceRun(line, fence);
     const match = fence === null ? /^(#{1,6})\s+(.*)$/.exec(line) : null;
     if (match) {
@@ -185,9 +188,23 @@ export function roadmapSection(text, heading) {
       }
       if (level === 0) continue;
     }
-    if (level !== 0) out.push(line);
+    if (level !== 0) out.push({ text: line, index });
   }
-  return level === 0 ? null : out.join("\n");
+  return level === 0 ? null : out;
+}
+
+/**
+ * The body of one `## <heading>` section, or `null` when the document has no
+ * such heading. Fenced code blocks are respected: a `##` line inside a fence is
+ * document text, not a heading.
+ *
+ * @param {string} text
+ * @param {string} heading
+ * @returns {string | null}
+ */
+export function roadmapSection(text, heading) {
+  const section = sectionLines(text, heading);
+  return section === null ? null : section.map((line) => line.text).join("\n");
 }
 
 /**
@@ -233,6 +250,37 @@ function declaresTablesByHeading(text) {
 }
 
 /**
+ * The data rows of the table that belongs to `kind`, each with the 1-based
+ * document line it sits on. The row set, its order and its scoping are exactly
+ * `roadmapTableRows`' — this is the line-carrying half a violation report needs,
+ * and the plain reader is its projection, so no consumer tracks a second
+ * heading/fence grammar (issue #916).
+ *
+ * @param {string} text
+ * @param {"feature"|"fix"} kind
+ * @returns {Array<{ cells: string[], line: number }>}
+ */
+export function roadmapTableRowsWithLines(text, kind) {
+  if (typeof text !== "string") return [];
+  const heading = kind === "fix" ? ROADMAP_FIXES_HEADING : ROADMAP_FEATURES_HEADING;
+  const section = sectionLines(text, heading);
+  const emptyFixTable = section === null && kind === "fix" && declaresTablesByHeading(text);
+  const body = emptyFixTable
+    ? []
+    : (section ?? text.split("\n").map((line, index) => ({ text: line, index })));
+  const rows = [];
+  let fence = null;
+  for (const { text: line, index } of body) {
+    if (isLiveTableRow(line, fence)) {
+      const cells = tableCells(line);
+      if (cells.length > 0 && !isSeparatorRow(cells)) rows.push({ cells, line: index + 1 });
+    }
+    fence = fenceRun(line, fence);
+  }
+  return rows;
+}
+
+/**
  * The data rows of the table that belongs to `kind` — `"feature"` reads
  * `## Features`, `"fix"` reads `## Fixes`.
  *
@@ -261,21 +309,7 @@ function declaresTablesByHeading(text) {
  * @returns {string[][]}
  */
 export function roadmapTableRows(text, kind) {
-  if (typeof text !== "string") return [];
-  const heading = kind === "fix" ? ROADMAP_FIXES_HEADING : ROADMAP_FEATURES_HEADING;
-  const section = roadmapSection(text, heading);
-  const emptyFixTable = section === null && kind === "fix" && declaresTablesByHeading(text);
-  const body = emptyFixTable ? "" : (section ?? text);
-  const rows = [];
-  let fence = null;
-  for (const line of body.split("\n")) {
-    if (isLiveTableRow(line, fence)) {
-      const cells = tableCells(line);
-      if (cells.length > 0 && !isSeparatorRow(cells)) rows.push(cells);
-    }
-    fence = fenceRun(line, fence);
-  }
-  return rows;
+  return roadmapTableRowsWithLines(text, kind).map((row) => row.cells);
 }
 
 /**

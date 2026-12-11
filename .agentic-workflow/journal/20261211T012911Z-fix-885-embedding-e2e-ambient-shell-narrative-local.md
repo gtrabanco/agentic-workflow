@@ -1,4 +1,0 @@
-## 2026-12-11T01:29:11Z — fix/885-embedding-e2e-ambient-shell — narrative
-- **Commits:** 0
-- **Files:** —
-- **Summary:** Pushed fix/885's correction batch to main linearly (a91802bb6..542b98e92, fast-forward, no rebase): the docs batch, the declared persist delta (+3 findings, the sweep's own authoring-path refusal demanded it), and a test-timeout-allowlist row for check-skill-context (twice killed at the shared 120s suite bound in push-gate pools with zero assertion failures inside). Push-gate reds were load flakes (sibling gates on the box) — each reproduced green standalone before the next push. Filed and triaged fix-now: #925 (row-upsert clobbers Notes on status-only update, reproducer at HEAD), #926 (no row-removal writer; the pr-url-unsettled composed cell is unreachable by row-upsert), routed the crate-node timeout instances to #840. Forge #885 closed by the owner.

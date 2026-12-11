@@ -118,3 +118,100 @@ test("usage — --root with no value is a usage error, never a crash (review F5,
   assert.match(r.stderr, /usage: agentic-workflow roadmap-settle/);
   assert.doesNotMatch(r.stderr, /ERR_INVALID_ARG_TYPE/);
 });
+
+// ── the malformed-row refusals (issue #916) ─────────────────────────────────
+
+/**
+ * A tree whose `## Features` table carries the row a docs commit injected in
+ * montra-hr: a template literal written with an unset variable — `undefined` in
+ * the number cell, the real slug beside it, a status cell and no summary. The
+ * unit doc itself is clean, so every violation here is the table's.
+ */
+const malformedTree = () => {
+  const root = fs.mkdtempSync(path.join(fs.tmpdir?.() ?? "/tmp", "roadmap-settle-916-"));
+  fs.mkdirSync(path.join(root, "docs", "features", "02-days-off-request"), { recursive: true });
+  fs.writeFileSync(
+    path.join(root, "docs", "features", "02-days-off-request", "SPEC.md"),
+    "# 02 — days-off-request\n## Tasks\n\n- P1 — the real unit\n",
+    "utf8",
+  );
+  fs.writeFileSync(
+    path.join(root, "docs", "ROADMAP.md"),
+    [
+      "# Roadmap",
+      "",
+      "## Features",
+      "",
+      "| NN | Slug | Status | Depends on | Summary |",
+      "|----|------|--------|------------|---------|",
+      "| 02 | days-off-request | defined | — | the real unit row |",
+      "| undefined | days-off-request | defined | |",
+      "",
+    ].join("\n"),
+    "utf8",
+  );
+  return root;
+};
+
+test("a malformed feature row is refused by the gate, not left to prose review (issue #916)", () => {
+  const root = malformedTree();
+  try {
+    const r = run(["--root", root]);
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /docs\/ROADMAP\.md:\d+ row-short/);
+    assert.match(r.stdout, /slug-duplicate/);
+    assert.match(r.stdout, /verdict: FAIL/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a junk row in the Fixes key cell is refused by the gate too (issue #928)", () => {
+  const root = malformedTree();
+  try {
+    // The Fixes table gains the row the issue reports: undefined in the key
+    // cell, width-clean, topic-real — nothing else about the tree changed.
+    const table = path.join(root, "docs", "ROADMAP.md");
+    fs.writeFileSync(
+      table,
+      fs
+        .readFileSync(table, "utf8")
+        .replace(
+          "## Fixes",
+          [
+            "## Fixes",
+            "",
+            "| Issue | Topic | Status | Notes |",
+            "|---|---|---|---|",
+            "| undefined | days-off-request | defined | filler |",
+          ].join("\n"),
+        ),
+      "utf8",
+    );
+    const r = run(["--root", root]);
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /key-placeholder/);
+    assert.match(r.stdout, /verdict: FAIL/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("the same tree passes once the junk row is gone (issue #916)", () => {
+  const root = malformedTree();
+  try {
+    const table = path.join(root, "docs", "ROADMAP.md");
+    fs.writeFileSync(
+      table,
+      fs
+        .readFileSync(table, "utf8")
+        .replace("| undefined | days-off-request | defined | |\n", ""),
+      "utf8",
+    );
+    const r = run(["--root", root]);
+    assert.equal(r.status, 0, r.stdout);
+    assert.match(r.stdout, /verdict: PASS/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

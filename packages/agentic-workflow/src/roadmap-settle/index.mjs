@@ -32,6 +32,16 @@
  *   slug-mismatch      the doc folder's slug disagrees with the row's
  *   pr-url-unsettled   the doc carries its PR URL and the row is not
  *                      `done · [#N](<same url>)`
+ *   slug-placeholder   a table row's slug cell reads `undefined`, `null` or
+ *                      empty beside a status cell (issue #916)
+ *   slug-duplicate     a `## Features` slug repeats and a colliding row carries
+ *                      no unit number (issue #916)
+ *   row-short          a table row carries fewer cells than its header (#916)
+ *   key-placeholder    a table row's key cell reads `undefined`, `null` or
+ *                      empty beside a status cell (issue #928)
+ *
+ * The table-wide codes are judged once per table, not once per doc: a filler row
+ * belongs to no unit's row, so a doc-shaped read can never see it.
  *
  * Scope (issue #316, deliberately narrow): the row composer is #227, the
  * schema-wide unit-doc verifier is #260, the repair-receipt receiver is #301.
@@ -40,7 +50,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { checkUnitDoc, ROADMAP_CHECK_CODES } from "../edit/Roadmap.mjs";
+import { checkIndexTable, checkUnitDoc, ROADMAP_CHECK_CODES } from "../edit/Roadmap.mjs";
 import { ROADMAP_DOCUMENT, readFixIndexTable, readRoadmapIndex } from "../index-document.mjs";
 
 const USAGE = `usage: agentic-workflow roadmap-settle [--root <dir>] [--json]`;
@@ -134,6 +144,22 @@ export function settle(rootDir) {
         continue;
       }
       for (const v of result.violations) violations.push({ doc: rel(spec), ...v });
+    }
+  }
+
+  // The table-wide refusals (issue #916): a filler row belongs to no unit's row,
+  // so the per-doc comparison above can never see it — the corruption a docs
+  // commit injected sits beside the real row and survives every doc-shaped read.
+  // Each table is judged once, over the document text the reader opened, so a
+  // violation names the line inside its own file.
+  const tables = [
+    { path: index.path, text: roadmapText, kind: "feature" },
+    { path: index.path, text: roadmapText, kind: "fix" },
+  ];
+  if (fixIndex !== null && fixIndex.path !== index.path) tables.push({ path: fixIndex.path, text: fixIndex.text, kind: "fix" });
+  for (const table of tables) {
+    for (const violation of checkIndexTable({ indexText: table.text, kind: table.kind }).violations) {
+      violations.push({ doc: table.path, ...violation });
     }
   }
 
