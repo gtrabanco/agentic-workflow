@@ -2,7 +2,8 @@
 // The settings console's display half (AC10, SPEC S4): what is in effect right
 // now, and which files the values came from.
 
-import type { ConfigProblem, EffectiveConfig, Route } from "../config/types.js";
+import type { EffectiveConfig, Route } from "../config/types.js";
+import { describeConfigProblem } from "../config/health.js";
 import { effectiveProfileOrder } from "../config/profiles.js";
 import { getProviderPresets } from "../config/presets.js";
 import type { LoadedConfig } from "../config/load.js";
@@ -75,10 +76,10 @@ function route(value: Route): string {
   return `${model} / ${value.thinking}`;
 }
 
-function problems(list: readonly ConfigProblem[]): string[] {
+function problems(list: LoadedConfig["problems"]): string[] {
   if (list.length === 0) return [];
   return [
     "  files with problems — the values above fall back to the shipped defaults:",
-    ...list.map((issue) => `    ${issue.scope} config, ${issue.path}: ${issue.message}`),
+    ...list.map((issue) => `    ${describeConfigProblem(issue)}`),
   ];
 }

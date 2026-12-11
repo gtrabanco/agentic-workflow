@@ -1029,3 +1029,40 @@ test("#174 through the adapter: an aborted settle still clears the package-owned
     entry.cleanup();
   }
 });
+
+test("#915 through the adapter: session_start reports a broken config before any command runs", async () => {
+  // The field failure the issue records: the file was hand-edited after the
+  // scaffold, and the operator learned it from a mid-triage crash. The listener
+  // now reads the config once and announces the break — naming the file and the
+  // parse offset — before any routed command can be reached.
+  const entry = await shippedEntry({});
+  try {
+    mkdirSync(join(entry.cwd, ".pi"), { recursive: true });
+    const broken = join(entry.cwd, ".pi", "pi-agentic-workflow.json");
+    writeFileSync(broken, '{\n  "onSettle": "restore"\n');
+
+    withEngramEnv({}, () => entry.handlers.get("session_start")({}, entry.context()));
+
+    const reported = entry.calls.notify.filter(([message]) => /configuration is invalid/u.test(message));
+    assert.equal(reported.length, 1, `one config-health report: ${JSON.stringify(entry.calls.notify)}`);
+    assert.equal(reported[0][1], "error");
+    assert.ok(reported[0][0].includes(broken), reported[0][0]);
+    assert.match(reported[0][0], /line 3:1/u);
+  } finally {
+    entry.cleanup();
+  }
+});
+
+test("#915 through the adapter: a clean session start says nothing about config health", async () => {
+  const entry = await shippedEntry({ projectConfig: { onSettle: "restore" } });
+  try {
+    withEngramEnv({}, () => entry.handlers.get("session_start")({}, entry.context()));
+    assert.deepEqual(
+      entry.calls.notify.filter(([message]) => /configuration is invalid/u.test(message)),
+      [],
+      "nothing to report, nothing reported",
+    );
+  } finally {
+    entry.cleanup();
+  }
+});
