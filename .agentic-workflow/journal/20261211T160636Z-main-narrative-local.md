@@ -1,0 +1,4 @@
+## 2026-12-11T16:06:36Z — main — narrative
+- **Commits:** 6 (`25833a5b…3c041237`)
+- **Files:** 16 files
+- **Summary:** Owner-directed inline batch on main: moved the distributable journal action from ./journal/ to actions/journal/ (actions/README.md states the directory contract, new uses line gtrabanco/agentic-workflow/actions/journal at tag); live references updated (skills/init-workspace, skills/runner-contract, docs/CAPABILITIES.md, crate README + bin comment, journal.headless.test paths); headless.mjs adapter import adjusted one level; changeset declares the move for the version-parity gate. Frozen receipts keep their recorded paths. Touched: actions/ (rename + README), skills/init-workspace/SKILL.md, skills/runner-contract/references/RUNNER.md, docs/CAPABILITIES.md, packages/agentic-workflow/README.md, bin comment, journal.headless.test.mjs, .changeset/journal-action-to-actions-dir.md.
