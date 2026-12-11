@@ -27,7 +27,10 @@ routes are not stages of each other.
 ## The apply shape
 
 The shape the `aw-local-apply` prompt carries. Run it in order; the order is the
-contract, not a suggestion.
+contract, not a suggestion. Every workflow command it names is reached through
+the resolved universal CLI — resolve once per session (`<cli> runner resolve`
+with the project's own pinned form), run every command at the answered form,
+re-resolve when the pin, the shell or the override changes.
 
 1. **Resolve the intent from the state first.** Read what the repository already
    says before you act — the unit folder, the issue, the last verdict — and name
@@ -57,7 +60,10 @@ contract, not a suggestion.
    the behaviour.
 7. **Ship the documentation and the state with it.** The README the change
    invalidates, the index row, the changelog note — same change, never a
-   follow-up. A generated surface is written by its generator, never by hand.
+   follow-up. A generated surface is written by its generator, never by hand;
+   an index row is written by its writer with the guards it carries, never by
+   hand, and a state change no writer owns is routed to the owner, not
+   hand-deleted.
 8. **Hand off; do not self-approve.** Run the project's gate in the foreground,
    then stop and present the diff, the ledger state, and every failed, skipped or
    pending check. A passing suite is not a verdict: the owner — or any reader
@@ -72,18 +78,32 @@ A new finding never earns another cycle; it goes to the owner.
 
 The shape the `aw-local-review` prompt carries: **read-only by mechanics** — no
 commit, no push, no branch, no forge mutation, no file edit. It produces one
-verdict from four products:
+verdict from six products:
 
 - **Blockers versus the baseline.** A blocker is a defect the change caused: it
   reproduces with realistic input at the head and did not reproduce at the base.
   Prove the base side on a copy, never by assertion.
 - **Advisories.** A defect already present at base, or an out-of-domain input, is
-  an advisory. Report it; never count it as a blocker.
+  an advisory. Report it; never count it as a blocker — and only a new finding is
+  recounted here.
+- **The already-recorded filter.** A defect the record already owns — a prior
+  receipt, the fix index, known issues, the timeout allowlist, or the issues
+  those records name — is counted once on the receipt's `Known:` line with its
+  pointer and blocks nothing; it becomes a blocker only when this change
+  worsened it, and then only the delta is the blocker.
+- **The ceremony scope.** The verdict judges the mode's own contract (the
+  verbatim specs, the frozen ledger, their checks, the declared commands, the
+  base-vs-head diff, the sweep, the spot check) plus the delivery surfaces the
+  apply shape promises. It never demands what only the workflow's full lane
+  produces or what only the owner decides, and a sibling page that is merely
+  silent is not a finding.
 - **The sibling sweep.** Grep every mention of what the change removed or
   rewrote. A surviving mention that asserts the old truth is a blocker — the fix
   landed in one surface and its siblings kept lying.
 - **The spot check.** Re-run one reported verification command end to end and
-  compare it with what was reported. A disagreement invalidates the report.
+  compare it with what was reported. A disagreement invalidates the report. A
+  count or enumeration the prose records is validated by the claim it carries,
+  never recomputed with another denominator.
 
 Then the receipt, dated and kept beside the change, so a later run is a delta
 verdict instead of a full one:
@@ -91,7 +111,8 @@ verdict instead of a full one:
 ```text
 EXTERNAL VERIFY — base: <sha> · head: <sha>
 Blockers: <n> — file:line, reproducer, base-vs-head evidence
-Advisories: <n> — file:line, why advisory
+Advisories: <n> — file:line, why advisory (new findings only)
+Known: <n> — file:line → the pointer that already owns it
 Sibling sweep: <clean | list>
 Completeness: <S#s resolved | open ids>
 Spot check: <command> → <match | mismatch>
