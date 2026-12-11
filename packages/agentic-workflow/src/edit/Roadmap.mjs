@@ -679,6 +679,18 @@ function fixRowUpsertEdits(content, { issue, url, topic, status, notes }) {
   for (let i = sepIdx + 1; i < end && /^\s*\|/.test(lines[i]); i += 1) {
     const cells = rowCells(lines[i]);
     if (issueKeyInCell(cells[keyColumn] ?? "") === String(issue)) {
+      // The row's key link is its identity (issue #928): on update a caller
+      // url that disagrees with it is a conflict to refuse — CAS-style, never
+      // a silent move. A create composes the cell; the README's "the link
+      // passed in explicitly — the writer never invents one" now carries the
+      // never-moves-one half too.
+      if (cells[keyColumn] !== undefined && cells[keyColumn] !== "" && cells[keyColumn] !== issueCell) {
+        return {
+          ok: false,
+          reason: "key-moved",
+          detail: `the row keyed ${String(issue)} carries key cell '${cells[keyColumn]}' — the update's url composes '${issueCell}'; pass the row's own link or write a fresh row`,
+        };
+      }
       return { ok: true, edits: [{ start: offsets[i], end: offsets[i] + lines[i].length, replacement: rowLine(cells) }] };
     }
   }
