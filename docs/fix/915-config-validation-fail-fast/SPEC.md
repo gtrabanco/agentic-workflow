@@ -357,6 +357,8 @@ relay-next: inline `/execute-phase 915-config-validation-fail-fast P1` — the o
 - **P7** — 2026-12-10, unit doc, projection and indexes current: `unit-doc validate` → `ok: true`, `unit-lineage --stage plan` and the close stage → `LINEAGE OK · obligations declared (11)` / `closed (11)`, `phase-lint` → `verdict PASS`, `promise-coherence` → `verdict PASS` (52 claims checked), `docs-generate --check` → `verdict: PASS`. The session entry is the journal fragment `20261210T232444Z-fix-915-config-validation-fail-fast-narrative-01a26205-….md`, written through `journal write` (never hand-appended to `docs/LOGS.md`).
 - **G3** — 2026-12-10, `bun scripts/local-gate.mjs --jobs 4 --no-bail` after the docs phase · `157` root suites PASS, the one red is `scripts/index-document.test.mjs` on the pre-existing `#873` duplicate (`G1`); every other step PASS, and the five dependents are `G2`.
 
+- **C1** — 2026-12-11, in-unit correction on the verify's only unreported fixable finding (the journal-consume deadlock, filed then folded as [#927]): red corpus first (`3f8711722`, 3 new + 1 superseded case observed failing), then the quarantine contract at the consume side (`79c264312`) — `readFragment` returns a mechanical byte fault, `aggregateJournal` moves the fragment untouched into the carrier's `quarantine/` dir and names it in the receipt's `quarantined` rows; identity and ambiguity faults still refuse; `--check` keeps refusing pre-merge. Crate suites green (bun + node legs), `log-immutability` 25/0, `journal aggregate --check` on this tree 130 fragments / 0 refusals · issue #927 closed fixed-by-PR.
+
 ## Next
 
 Verification hand-off to the owner in pull request
