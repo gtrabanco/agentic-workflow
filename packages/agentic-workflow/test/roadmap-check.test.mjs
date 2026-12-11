@@ -285,6 +285,8 @@ describe("checkUnitDoc — row identity", () => {
       "slug-placeholder",
       "slug-duplicate",
       "row-short",
+      "key-placeholder",
+      "key-moved",
     ]);
   });
 });
@@ -727,5 +729,44 @@ describe("checkIndexTable — a row that cannot be a real unit is refused (issue
       "| [#03](https://x/issues/3) | days-off | `defined` | notes |",
     ]);
     strictEqual(checkIndexTable({ indexText: fixText, kind: "fix" }).ok, true);
+  });
+
+  it("S1: a KEY cell reading `undefined`, `null` or empty is refused while a status cell is present (issue #928)", () => {
+    for (const key of ["undefined", "null", ""]) {
+      const cell = key === "" ? "|" : key;
+      const indexText = fixIndexTable([`| ${cell} | days-off | defined | work |`]);
+      const result = checkIndexTable({ indexText, kind: "fix" });
+      strictEqual(result.ok, false, `key '${key}' must be refused`);
+      strictEqual(result.violations[0].code, "key-placeholder", JSON.stringify(result.violations));
+    }
+  });
+
+  it("S1: the bound carries over \u2014 a placeholder key with no status cell is a stub, not filler (issue #928)", () => {
+    const indexText = fixIndexTable(["|  | days-off |  | work |"]);
+    strictEqual(checkIndexTable({ indexText, kind: "fix" }).ok, true);
+  });
+
+  it("S3: the key column is located by the header, so a table naming it last is judged too (issue #928)", () => {
+    const indexText = [
+      "# Active fixes",
+      "",
+      "| Topic | Status | Issue | Notes |",
+      "|---|---|---|---|",
+      "| days-off | defined | undefined | work |",
+      "",
+    ].join("\n");
+    const result = checkIndexTable({ indexText, kind: "fix" });
+    strictEqual(result.ok, false);
+    strictEqual(result.violations[0].code, "key-placeholder");
+  });
+
+  it("S2: the reported junk row in the Fixes key cell is refused (issue #928)", () => {
+    const indexText = fixIndexTable([
+      "| [#02](https://x/issues/2) | real | done | ok |",
+      "| undefined | real | done | filler |",
+    ]);
+    const result = checkIndexTable({ indexText, kind: "fix" });
+    strictEqual(result.ok, false);
+    ok(result.violations.some((v) => v.code === "key-placeholder"), JSON.stringify(result.violations));
   });
 });
