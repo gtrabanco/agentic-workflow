@@ -1,6 +1,0 @@
-## 2026-12-07T23:25:38Z — feat/859-extensible-command-surface — narrative
-- **Commits:** 40 (`83929ea7…7656ad1c`)
-- **Files:** 100 files
-- **Summary:** Continued Relay leg 859 (P7 fold): ran the relay's final review (R1) over the whole relay result at HEAD cc7516648 and did NOT approve — five findings persisted, all routed to fold (F1: hardcoded consent path .json vs resolved .jsonc/.json5; F2: root README still has hand-maintained command prefix instead of generated index; F3: loaded reachable with zero registrations; F4: global extensions config authorizes project code; F5: stray log lines outside ## Log). The owner then folded the five findings (2a2a452e: 6 files, readConsent project-scope, resolved consent path, degraded zero-registration, README generated index, log lines moved). Updated roadmap row to in-review. The unit needs a second review attempt (of 3) to judge the corrections.
-- **Decisions:** Review checked the whole relay result independently, not just the last slice. All five findings were valid citations that failed — none were taste calls. Two SUGGESTION-level notes not persisted (reset doors are one contract; barrel exposes HELP_NAMES without note).
-- **Next:** Leg 8 (the fold, 2a2a452e) is done. The roadmap is updated to in-review. Next step is a second review attempt (of 3) that judges only corrections and changed evidence.
