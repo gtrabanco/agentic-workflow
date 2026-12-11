@@ -260,7 +260,9 @@ function findFixRow(content, nn) {
  *
  * `row-missing`, `slug-mismatch` and `pr-url-unsettled` are the doc↔row
  * comparison (`checkUnitDoc`); `slug-placeholder`, `slug-duplicate` and
- * `row-short` are the table-wide refusals of issue #916 (`checkIndexTable`).
+ * `row-short` are the table-wide refusals of issue #916 (`checkIndexTable`);
+ * `key-placeholder` is issue #928's key-cell refusal (same table-wide read)
+ * and `key-moved` is the writer guard's refusal (`fixRowUpsertEdits`).
  */
 export const ROADMAP_CHECK_CODES = Object.freeze([
   "row-missing",
@@ -269,6 +271,8 @@ export const ROADMAP_CHECK_CODES = Object.freeze([
   "slug-placeholder",
   "slug-duplicate",
   "row-short",
+  "key-placeholder",
+  "key-moved",
 ]);
 
 /** First cell's unit number: roadmap rows carry it bare, fix-index rows link it. */
@@ -447,6 +451,21 @@ export function checkIndexTable({ indexText, kind }) {
         code: "slug-placeholder",
         line: row.line,
         detail: `${describe(row)} carries ${slug === "" ? "an empty" : `'${slug}'`} slug cell while its status reads '${status}'`,
+      });
+    }
+  }
+
+  if (keyIdx !== -1) {
+    for (const row of dataRows) {
+      const key = clean(row.cells[keyIdx]);
+      const status = statusIdx === -1 ? "" : clean(row.cells[statusIdx]);
+      // The slug rule's bound carries over (issue #928): a placeholder key with
+      // no status cell is a stub or header-shaped row, never filler.
+      if (status === "" || !SLUG_PLACEHOLDERS.includes(key)) continue;
+      violations.push({
+        code: "key-placeholder",
+        line: row.line,
+        detail: `${describe(row)} carries ${key === "" ? "an empty" : `'${key}'`} key cell while its status reads '${status}'`,
       });
     }
   }
