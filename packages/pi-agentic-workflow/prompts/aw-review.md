@@ -4,7 +4,7 @@ argument-hint: "[unit dir or PR] [what to verify — free text is an override, s
 ---
 Verify the change on this repository. **This command is strictly read-only — it produces a verdict, never an edit, a commit, a branch, or a forge mutation.**
 
-> Source of truth: gtrabanco/agentic-workflow · `skills/aw-local-review/SKILL.md` (train 5.0.1) — this file is the portable, ceremony-free projection for repositories without that workflow. It carries no routing of its own: the routing targets (`one-shot`, `/unit-lane`) exist only in the owner repository, so outside it this copy executes locally only — and in the agentic-workflow repository itself the owner skill is reachable and takes precedence: a session there follows `skills/aw-local-review/SKILL.md` (including its routing) instead of this projection.
+> Source of truth: gtrabanco/agentic-workflow · `skills/aw-review/SKILL.md` (train 5.0.1) — this file is the portable, ceremony-free projection for repositories without that workflow. It carries no routing of its own: the routing targets (`one-shot`, `/unit-lane`) exist only in the owner repository, so outside it this copy executes locally only — and in the agentic-workflow repository itself the owner skill is reachable and takes precedence: a session there follows `skills/aw-review/SKILL.md` (including its routing) instead of this projection.
 
 ## The one invocation route — the resolved universal CLI
 
@@ -29,7 +29,7 @@ Do not start from free text. First argument, when given, is the target — a uni
 - Free-text intent (${2:-the work on this branch}) is an owner **override** of the target — it selects *what* is verified, never waives any check below.
 - State cannot bind (several candidate units, no ledger, contradictory heads) → that is a `mismatch`: report state + evidence, ask me one question, stop.
 
-**Read-only hard limits (mechanics, not manners):** no `git commit`, no `git push`, no branch creation, no `gh pr create/edit/comment`, no file edits. Findings you believe need code: name file:line and the smallest action, route them back to `/aw-local-apply` — the implementer owns every correction. You found a real blocker and nobody applied it? Your verdict says so; another session applies it.
+**Read-only hard limits (mechanics, not manners):** no `git commit`, no `git push`, no branch creation, no `gh pr create/edit/comment`, no file edits. Findings you believe need code: name file:line and the smallest action, route them back to `/aw-apply` — the implementer owns every correction. You found a real blocker and nobody applied it? Your verdict says so; another session applies it.
 
 **Unproven mutation paths are never executed against the live tree or shared worktree** — commands introduced or modified by the change under review that can write/mutate (flags, modes, hooks, emitters) run only in `mktemp -d` scratch with network access cut at your discretion. Executing one against the live tree — even accidentally — is a blocker on the verification itself: disclose it, clean it, name in it the verdict.
 
@@ -70,4 +70,4 @@ Spot check: <command> → <match | mismatch>
 Verdict: VERIFIED | NEEDS-DECISION (<open blockers>)
 ```
 
-Then append this block, verbatim and dated, to the unit dir's evidence carrier (the unit doc's evidence section or an `external-verify.md` beside it) — the receipt is what makes the next run a delta verdict, and what keeps your verdict auditable after compaction. No fix suggestions beyond naming the blocker and the smallest action — corrections belong to `/aw-local-apply` under its own correction bounds (one batch → one blockers-only recheck → a second only if the same blocker persists → `Needs your decision`).
+Then append this block, verbatim and dated, to the unit dir's evidence carrier (the unit doc's evidence section or an `external-verify.md` beside it) — the receipt is what makes the next run a delta verdict, and what keeps your verdict auditable after compaction. No fix suggestions beyond naming the blocker and the smallest action — corrections belong to `/aw-apply` under its own correction bounds (one batch → one blockers-only recheck → a second only if the same blocker persists → `Needs your decision`).

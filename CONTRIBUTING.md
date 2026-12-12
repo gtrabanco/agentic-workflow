@@ -90,8 +90,8 @@ The branch naming table, the ordered steps and the failure modes are owned by
 Two ways to make a change here, and the choice is about who verifies it:
 
 1. **The minimal mode** — for a one-file fix, a prose repair, an evidenced small
-   change: `/aw-local-apply` applies it directly with the planning ledgers
-   frozen first and the tests red before the code, and `/aw-local-review` returns
+   change: `/aw-apply` applies it directly with the planning ledgers
+   frozen first and the tests red before the code, and `/aw-review` returns
    the external verdict. Both commands ship with the pi package; the contract is
    [`docs/workflow/LOCAL_MODE.md`](docs/workflow/LOCAL_MODE.md).
 2. **The lane** — for anything that needs a spec, phases, cross-cutting wiring or
@@ -100,6 +100,22 @@ Two ways to make a change here, and the choice is about who verifies it:
 
 A contributing session is welcome to either. What neither route permits is
 letting the workflow review its own diff: the reviewer must not be the writer.
+
+### The two commands inside this repository
+
+`/aw-apply` and `/aw-review` are **repo-internal skills**, not distributed
+surfaces: `npx skills add` / `bunx skills add` never install them (both
+frontmatters carry `metadata.internal: true`), and the pi package's
+`prompts/aw-apply.md` / `aw-review.md` are the portable projection for other
+repositories, not the copy this repository runs. Inside a clone of this
+repository the two skills load through the committed project settings:
+`.pi/settings.json` names the two canonical files (`../skills/aw-apply/SKILL.md`,
+`../skills/aw-review/SKILL.md`, resolved relative to `.pi/`), so a fresh clone
+exposes `/aw-apply` and `/aw-review` to the agent session with no install step —
+the only contract is the one under `skills/`. If your host does not read the
+committed settings, invoking by reference works identically: read
+[`skills/aw-apply/SKILL.md`](skills/aw-apply/SKILL.md) or
+[`skills/aw-review/SKILL.md`](skills/aw-review/SKILL.md) and follow it.
 
 ## Write the change
 

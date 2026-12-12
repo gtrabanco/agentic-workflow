@@ -9,7 +9,7 @@
 //    invocation section; no bundled file may name a launcher for this crate.
 //  - **The package's own files carry none.** The README, `src/` and `scripts/`
 //    describe what pi does, never how to download the runner. The two
-//    `/aw-local-*` prompt templates are the exception by owner decision
+//    `/aw-*` prompt templates are the exception by owner decision
 //    (2026-12-11): they are the commands that order the resolved invocation,
 //    so they carry it — the dedicated test below pins that exemption to
 //    exactly those two files.
@@ -71,7 +71,7 @@ test("the package's own files carry no runner invocation", () => {
 });
 
 test("the minimal-mode prompt templates are the one invocation-citing surface, by owner decision", () => {
-  // The two `/aw-local-*` templates are the commands themselves: the owner
+  // The two `/aw-*` templates are the commands themselves: the owner
   // decision of 2026-12-11 orders them to reach the universal CLI through the
   // resolved invocation (`bunx @gtrabanco/agentic-workflow@canary runner
   // resolve` → the answered exact pin), so their spelled launcher is the
@@ -81,7 +81,7 @@ test("the minimal-mode prompt templates are the one invocation-citing surface, b
   const templates = walk(join(PKG_DIR, "prompts"));
   assert.deepEqual(
     templates.map((file) => relative(PKG_DIR, file)).sort(),
-    ["prompts/aw-local-apply.md", "prompts/aw-local-review.md"],
+    ["prompts/aw-apply.md", "prompts/aw-review.md"],
     "the exemption is exactly the two minimal-mode templates",
   );
   const others = [
