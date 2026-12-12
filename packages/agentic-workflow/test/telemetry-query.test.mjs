@@ -193,6 +193,16 @@ test("the filters intersect: PR, unit, model, phase and a day range narrow toget
   const byPhase = json(["query", "--root", root, "--phase", "execute-phase"], root);
   assert.deepEqual(byPhase.rows.map((row) => row.source).sort(), ["pi:session=1", "pi:session=3"],
     "a phase filter narrows to the phase it names, not to the last criterion");
+
+  // Every fixture row rides issue 855 (the corpus was built for this unit), so
+  // the issue filter keeps all of it — and one row does not carry the value, so
+  // narrowing by absence splits the corpus instead.
+  const byIssue = json(["query", "--root", root, "--issue", "855"], root);
+  assert.equal(byIssue.samples, 4, "an issue filter keeps the samples the issue rode");
+
+  const byAbsentIssue = json(["query", "--root", root, "--issue", "999"], root);
+  assert.deepEqual(byAbsentIssue.rows.map((row) => row.source), [],
+    "an issue no sample rode keeps nothing — the filters intersect, not default");
 });
 
 test("a refusal names what it rejected, on stderr, with exit 2", () => {
