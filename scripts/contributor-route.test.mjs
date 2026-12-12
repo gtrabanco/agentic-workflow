@@ -50,7 +50,7 @@ export function dogfoodingParagraph(guide) {
 /** What the guide's authoring paragraph must cite, and what it currently cites. */
 export function dogfoodingGaps(guide) {
   const paragraph = dogfoodingParagraph(guide);
-  return ["/aw-local-apply", "/aw-local-review", "docs/workflow/LOCAL_MODE.md"].filter((token) => !paragraph.includes(token));
+  return ["/aw-apply", "/aw-review", "docs/workflow/LOCAL_MODE.md"].filter((token) => !paragraph.includes(token));
 }
 
 /** The owner-only surfaces the issue lists, each with the owner token the row must name. */
@@ -76,7 +76,7 @@ export function contributingGaps(text) {
 
 /** The two shapes the template copy must name, plus the statement that it is not the lane. */
 export function templateFastPathGaps(text) {
-  const required = ["aw-local-apply", "aw-local-review", "not the lane"];
+  const required = ["aw-apply", "aw-review", "not the lane"];
   return required.filter((token) => !text.includes(token));
 }
 
@@ -128,8 +128,8 @@ test("S1: the boundary check is not a whole-file substring search", () => {
 
 test("S2/S4: the tutorial ships the reference page and indexes it", () => {
   const page = read("docs/workflow/LOCAL_MODE.md");
-  assert.ok(page.includes("/aw-local-apply"), "the reference page names the apply command");
-  assert.ok(page.includes("/aw-local-review"), "the reference page names the review command");
+  assert.ok(page.includes("/aw-apply"), "the reference page names the apply command");
+  assert.ok(page.includes("/aw-review"), "the reference page names the review command");
   assert.ok(page.includes("EXTERNAL VERIFY"), "the page carries the review receipt's shape");
   const index = read("docs/workflow/README.md");
   assert.ok(index.includes("(LOCAL_MODE.md)"), "docs/workflow/README.md indexes the page");
@@ -140,8 +140,8 @@ test("S2: the guide's dogfooding paragraph cites the sanctioned authoring route"
 });
 
 test("S2: a citation outside the authoring paragraph does not satisfy it", () => {
-  const guide = "# Guide\n\n**Dogfooding model (authoring):** the skills mount.\n\nElsewhere: `/aw-local-apply` and `/aw-local-review` and docs/workflow/LOCAL_MODE.md.\n";
-  assert.deepEqual(dogfoodingGaps(guide), ["/aw-local-apply", "/aw-local-review", "docs/workflow/LOCAL_MODE.md"]);
+  const guide = "# Guide\n\n**Dogfooding model (authoring):** the skills mount.\n\nElsewhere: `/aw-apply` and `/aw-review` and docs/workflow/LOCAL_MODE.md.\n";
+  assert.deepEqual(dogfoodingGaps(guide), ["/aw-apply", "/aw-review", "docs/workflow/LOCAL_MODE.md"]);
 });
 
 test("S3: the template ships the fast path, explicitly not the lane", () => {
@@ -153,8 +153,8 @@ test("S3: the template ships the fast path, explicitly not the lane", () => {
 });
 
 test("S3: the template predicate refuses a copy that drops a shape", () => {
-  const mutated = read("template/docs/workflow/LOCAL_MODE.md").replace(/aw-local-review/gu, "review");
-  assert.deepEqual(templateFastPathGaps(mutated), ["aw-local-review"]);
+  const mutated = read("template/docs/workflow/LOCAL_MODE.md").replace(/aw-review/gu, "review");
+  assert.deepEqual(templateFastPathGaps(mutated), ["aw-review"]);
 });
 
 test("S5: the branch touches nothing outside the issue's in-scope roots", () => {

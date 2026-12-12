@@ -36,8 +36,8 @@ const PKG_DIR = resolve(import.meta.dirname, "..");
 const PROMPTS = join(PKG_DIR, "prompts");
 const MANIFEST = JSON.parse(readFileSync(join(PKG_DIR, "package.json"), "utf8"));
 
-/** The two commands the issue promotes, in the order it names them. */
-const EXPECTED = ["aw-local-apply", "aw-local-review"];
+/** The two renamed commands the owner decision promotes, in the order it names them. */
+const EXPECTED = ["aw-apply", "aw-review"];
 
 /** The host's own extraction: strip a BOM, normalize newlines, take the first fence. */
 export function frontmatterOf(text) {
@@ -87,7 +87,7 @@ test("S2: the manifest declares the resource root and the tarball carries it", (
 });
 
 test("S2: the apply shape keeps its frozen ledger and its correction bounds", () => {
-  const text = read("aw-local-apply");
+  const text = read("aw-apply");
   for (const heading of [
     "## 5. Freeze the planning ledgers before the first line of code",
     "## 6. Implement test-first, differential, in slices",
@@ -105,7 +105,7 @@ test("S2: the apply shape writes state through the runners that own it", () => {
   // removal has no writer at all and is routed, a journal correction goes
   // through --supersedes, and a consumed ledger is validated by the strict
   // reader the moment it is written — never hand-edited prose anywhere.
-  const text = read("aw-local-apply");
+  const text = read("aw-apply");
   for (const marker of [
     "roadmap row-upsert",
     "roadmap fixrow",
@@ -161,7 +161,7 @@ test("S2: both commands reach the CLI through the resolved pin, never a spelled 
 });
 
 test("S2: the review shape keeps its read-only limits and its receipt", () => {
-  const text = read("aw-local-review");
+  const text = read("aw-review");
   for (const marker of [
     "strictly read-only",
     "no `git commit`, no `git push`",
@@ -183,7 +183,7 @@ test("S2: the review verdict filters what the record already owns", () => {
   // verdict judges the mode's own contract, never what only the lane
   // produces; and a recorded count is validated by the claim it carries,
   // never recomputed with another denominator.
-  const text = read("aw-local-review");
+  const text = read("aw-review");
   for (const marker of [
     "already recorded",
     "Known:",
