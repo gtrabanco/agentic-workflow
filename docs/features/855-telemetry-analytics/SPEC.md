@@ -317,8 +317,9 @@ REVIEW-VERDICT: PASS (cycle 1, whole-unit diff at 9d9a80a23, fused-inline + isol
 - Closes #855
 - PR: https://github.com/gtrabanco/agentic-workflow/pull/950
 - Branch: feat/855-telemetry-analytics
-- Commit: 0ed72b7cdcb56e1ed7f1dd61bd93674a84dc7ea8
+- Commit: HEAD (a29c87f58, this carrier's settle)
 
+- Issue [#855](https://github.com/gtrabanco/agentic-workflow/issues/855) — the tracked issue; roadmap row `855 | telemetry-analytics` (`docs/ROADMAP.md` § Features).
 - Issue [#504](https://github.com/gtrabanco/agentic-workflow/issues/504) — the base schema and its invariants (I1–I5), plus the Future rows mined above.
 - Issue [#624](https://github.com/gtrabanco/agentic-workflow/issues/624) — the reconstruction CLI and its empty-ledger S3 (the never-landed half).
 - Unit [494-telemetry-by-turn](../494-telemetry-by-turn/SPEC.md) — the telemetry accumulator's unit; its `## Future` is read at design for open rows.
