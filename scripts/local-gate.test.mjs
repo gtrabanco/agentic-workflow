@@ -20,7 +20,7 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { DEPS, GATE_RESULT_SCHEMA, OUTPUT_TAIL_BYTES, PRE_PUSH_BUDGET_SECONDS, STEPS, composeRunnerSteps, gateResultDocument, hookBody, parseImpactVerdict, peerFloor, piCompatInstalls, prepareRunnerSteps, scheduleSteps, stepEnv, workspacePackageDirs } from "./local-gate.mjs";
+import { DEPS, GATE_RESULT_SCHEMA, OUTPUT_TAIL_BYTES, PRE_PUSH_BUDGET_SECONDS, STEPS, TREE_STATE_SUITES, composeRunnerSteps, gateResultDocument, hookBody, parseImpactVerdict, peerFloor, piCompatInstalls, prepareRunnerSteps, scheduleSteps, stepArgv, stepEnv, workspacePackageDirs } from "./local-gate.mjs";
 import { RUNNER_COMMANDS } from "../packages/agentic-workflow/src/runner/cli.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -170,6 +170,7 @@ test("every former remote check survives as a step, and the ids are unique", () 
     "crate-suite-bun",
     "crate-suite-node",
     "root-suite",
+    "tree-state-readers",
     "version-parity-content",
     "docs-generated-projection",
     "corpus-delta-check",
@@ -391,8 +392,13 @@ test("--dry-run plans every step when no filter is given", () => {
   assert.equal(result.status, 0, result.stderr);
   const planned = [...result.stdout.matchAll(/^plan: (\S+)/gm)].map((match) => match[1]);
   // A range-bound step has nothing to verify without a push range: the full run
-  // drops it rather than failing on an absent base (issue #514 S4).
-  assert.deepEqual(planned, STEPS.filter((step) => !step.pushBase).map((step) => step.id));
+  // drops it rather than failing on an absent base (issue #514 S4). The
+  // tree-state readers are the empty-impact arm's substitute for `root-suite`,
+  // which this run already plans (issue #940).
+  assert.deepEqual(
+    planned,
+    STEPS.filter((step) => !step.pushBase && !step.onlyWhenImpactEmpty).map((step) => step.id),
+  );
 });
 
 test("an unknown step id is a usage error that names the flag", () => {
@@ -830,6 +836,31 @@ test("the test-bearing steps are exactly the suites and the build their suites r
   }
 });
 
+/** The live-tree readers the empty verdict may never stand down (issue #940). */
+test("the tree-state class is declared, exists, and carries the issue's reproducer", () => {
+  assert.equal(TREE_STATE_SUITES.length > 0, true, "an empty class is the silent skip issue #940 reports");
+  for (const suite of TREE_STATE_SUITES) {
+    assert.match(suite, /^scripts\/[a-z0-9-]+\.test\.mjs$/u, `${suite} names a root suite`);
+    assert.equal(fs.existsSync(path.join(ROOT, suite)), true, `${suite} exists — a renamed suite must not leave the class silently`);
+  }
+  assert.equal(new Set(TREE_STATE_SUITES).size, TREE_STATE_SUITES.length, "one entry per suite");
+  assert.ok(
+    TREE_STATE_SUITES.includes("scripts/roadmap-settle.test.mjs"),
+    "issue #940's reproducer suite — the one a docs-only commit reddens — is in the class",
+  );
+});
+
+test("the tree-state step runs exactly the declared class and never carries the tests marker", () => {
+  const step = STEPS.find((candidate) => candidate.id === "tree-state-readers");
+  assert.ok(step, "the step is in the table");
+  assert.equal(step.tests, false, "the empty verdict skips `tests: true`, so this row must not carry the marker");
+  assert.deepEqual(
+    stepArgv(step, { root: ROOT }),
+    ["scripts/run-root-suite.mjs", ...TREE_STATE_SUITES, "--bail"],
+    "the step hands the declared suites to the root-suite runner, fail-fast like its sibling",
+  );
+});
+
 test("parseImpactVerdict reads the fixed TEST IMPACT block and nothing else", () => {
   assert.equal(
     parseImpactVerdict([
@@ -876,6 +907,7 @@ test("--push-base with an empty verdict plans the gate without the test steps", 
     ]);
     assert.equal(result.status, 0, result.stderr);
     assert.deepEqual(plannedSteps(result.stdout), [
+      "tree-state-readers",
       "version-parity-content",
       "docs-generated-projection",
       "corpus-delta-check",
@@ -892,7 +924,7 @@ test("--push-base with an empty verdict plans the gate without the test steps", 
       "rigidity-review",
       "dimension-regression",
       "machine-ledger-commit",
-    ], "only the offline non-test steps survive an empty impact set");
+    ], "only the offline non-test steps survive an empty impact set — plus the live-tree readers, which the empty verdict may not stand down");
     assert.match(result.stdout, /skipping .*test step/, "the skip names what it skipped and why");
     assert.match(result.stdout, /test-impact/);
   } finally {
@@ -901,13 +933,17 @@ test("--push-base with an empty verdict plans the gate without the test steps", 
 });
 
 test("--push-base with a targeted verdict (or any non-empty answer) runs every step", () => {
-  const offlineIds = STEPS.filter((step) => !step.network).map((step) => step.id);
+  const offlineIds = STEPS.filter((step) => !step.network && !step.onlyWhenImpactEmpty).map((step) => step.id);
   for (const verdict of ["targeted", "something-else"]) {
     const dir = impactSandbox(`process.stdout.write('verdict: ${verdict}\\n');\n`);
     try {
       const result = gate(["--repo", dir, "--push-base", "HEAD", "--dry-run", "--skip-network"]);
       assert.equal(result.status, 0, result.stderr);
       assert.deepEqual(plannedSteps(result.stdout), offlineIds);
+      assert.ok(
+        !plannedSteps(result.stdout).includes("tree-state-readers"),
+        "root-suite runs on this arm and contains the class — the step would run the same suites twice",
+      );
       assert.match(result.stdout, /test step/);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
@@ -922,7 +958,7 @@ test("a refusing test-impact (non-zero exit) degrades to the full gate — never
     assert.equal(result.status, 0, result.stderr);
     assert.deepEqual(
       plannedSteps(result.stdout),
-      STEPS.filter((step) => !step.network).map((step) => step.id),
+      STEPS.filter((step) => !step.network && !step.onlyWhenImpactEmpty).map((step) => step.id),
     );
     assert.match(result.stdout, /could not be proven empty/, "the degrade says why the full gate ran");
   } finally {
@@ -937,12 +973,22 @@ test("a checkout with no crate entry at all degrades to the full gate", () => {
     assert.equal(result.status, 0, result.stderr);
     assert.deepEqual(
       plannedSteps(result.stdout),
-      STEPS.filter((step) => !step.network).map((step) => step.id),
+      STEPS.filter((step) => !step.network && !step.onlyWhenImpactEmpty).map((step) => step.id),
     );
     assert.match(result.stdout, /could not be proven empty/);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("--only names the tree-state step explicitly and is not the impact arm's to drop", () => {
+  const result = gate(["--only", "tree-state-readers", "--dry-run", "--skip-network"]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(
+    plannedSteps(result.stdout),
+    ["tree-state-readers"],
+    "an operator who selects the step by id means it — the empty arm decides only what the arm itself selects",
+  );
 });
 
 test("without --push-base no impact check runs and every offline step is planned", () => {
@@ -952,8 +998,12 @@ test("without --push-base no impact check runs and every offline step is planned
     assert.equal(result.status, 0, result.stderr);
     assert.deepEqual(
       plannedSteps(result.stdout),
-      STEPS.filter((step) => !step.network && !step.pushBase).map((step) => step.id),
+      STEPS.filter((step) => !step.network && !step.pushBase && !step.onlyWhenImpactEmpty).map((step) => step.id),
       "the optimization only exists when a base proves it; a range-bound step has no range here",
+    );
+    assert.ok(
+      !plannedSteps(result.stdout).includes("tree-state-readers"),
+      "without an impact verdict there is no empty arm, and root-suite already carries the class",
     );
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
