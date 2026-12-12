@@ -224,7 +224,8 @@ test("catalog snapshot: the file carries its December provenance header", () => 
   ]) {
     assert.ok(raw.includes(marker), `the provenance header is missing "${marker}"`);
   }
-  assert.match(raw, /routing[^\n]*verdicts?/iu, "the header separates the verdict cells from the provider facts it records");
+  assert.ok(raw.includes("`routing` and `routing_reason`"), "the header names the two verdict cells the walk distinguishes");
+  assert.ok(raw.includes("NOT provider facts"), "and declares them this repository's verdicts, never provider facts");
 });
 
 // ── The doc-index embedding profile (issue #541) ─────────────────────────
