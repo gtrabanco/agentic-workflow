@@ -695,6 +695,18 @@ Fused: design + plan — one investigate→orient→ask→decide pass, carriers 
   `nan-catalog-2026-12.jsonc`'s 14 `"ZDR"` tag cells against the 18-member
   routed fleet's 14 ZDR rows; `bun run --cwd packages/pi-nan-agentic-workflow
   test` · exit 0 · `121 pass / 0 fail`, derive identical at 1.10.1.
+- **E24** — 2026-12-12, the gate's content half caught the ordering the rule
+  exists to prevent (the F-926 fix ships `packages/agentic-workflow/` bytes
+  while the train stayed 5.0.1): the bump, the companion row, the Pi package's
+  sibling pin and its intent half land together (`0fbb0f240`);
+  `version-parity-gate --content` PASS, `lint-changeset` ok, the projection
+  re-emitted. The root suite then exposed a second pre-existing red — the
+  pi README's 1,599-line file vs the 1,577/22,113 budget, a pair #950's merge
+  shipped (its own `check-skill-context` leg was never green; `bun test
+  scripts/check-skill-context.test.mjs` fails at `origin/main` too) — re-based
+  here by the manifest own arithmetic (`ceil(1599 × 1.10) = 1,759` /
+  `ceil(22707 × 1.10) = 24,978`) with the growth row recorded; the documents
+  section has no emitter, so the edit is declared in the row itself.
 - **E19** — 2026-12-12, errata on E17: the standalone run
   (`bun test packages/pi-nan-agentic-workflow/test/tier-routing.test.mjs`)
   prints `26 pass / 0 fail`, not the 24 the first line recorded; the assertion
