@@ -86,7 +86,7 @@ none
 
 - `packages/pi-agentic-workflow/test/verified-baseline.test.mjs` — exactly-one dated entry, at/above floor (runs in the crate suite)
 - `bun scripts/skill-lint.mjs` and `bun scripts/local-gate.mjs` — the skill's authoring and the root gate
-- Read-backs recorded in §Log (two-leg tsc, event re-count, `check:model-facts`) — none is a new suite: no test-bearing surface changes (test-impact: empty)
+- Read-backs recorded in §Log (two-leg tsc, event re-count, `check:model-facts`) — none is a new suite: no test-bearing surface changes. The machine's impact verdict over the branch range is `targeted` (one executable path: the budgets manifest JSON the classifier counts non-inert), naming six suites — all green at the correction batch (E9); no suite is invented
 
 ## Known pre-existing issues
 
@@ -96,7 +96,7 @@ none
 ## Tasks
 
 - P1 — Cut the pre-spec and the route: tier computed (`passive`), one-shot evaluated and disqualified on the multi-surface count, local-minimal adopted (validator:
-  `rg -n "^questions: none" docs/pre-spec/2026-12-12-905-pi-host-delta-skill.md` exits 0)
+  `rg -n "^- questions: none" docs/pre-spec/2026-12-12-905-pi-host-delta-skill.md` exits 0)
   (Implements: S1, S2)
   - Relevant files: docs/pre-spec/2026-12-12-905-pi-host-delta-skill.md, docs/features/905-pi-host-delta-skill/SPEC.md
 - P2 — Investigate the 1.8.0→1.10.0 delta: read the installed CHANGELOG entries, build the adopt/dismiss/route table one row per entry, run the read-only evidence (two-leg `tsc`, the event re-count, `check:model-facts`) (validator:
@@ -115,6 +115,10 @@ none
   `bun scripts/local-gate.mjs` exits 0 with `local-gate: PASS`)
   (Implements: S1, S2)
   - Relevant files: docs/workflow/SKILL_CONTEXT_BUDGETS.json, docs/generated/units.md, docs/generated/code.md, docs/features/905-pi-host-delta-skill/SPEC.md
+- P6 — Correction batch 1 on the external-verify receipt: B1 (the PR URL leaves Log/Next and lands in References), A1 (the P1 validator cell re-pinned to the list form), A2 (the impact verdict sentence re-pinned to the machine's `targeted` answer), A3 (the commit count corrected to 9) — fixtures first, then the blockers-only recheck (validator:
+  `bunx @gtrabanco/agentic-workflow@5.1.0-canary.20261211.1 roadmap-settle` exits with `verdict: PASS`, `violations: 0`)
+  (Implements: S1)
+  - Relevant files: docs/features/905-pi-host-delta-skill/SPEC.md
 
 ### Planning evidence
 
@@ -125,6 +129,9 @@ none
 | PE-003 | the registered event set is unchanged: 41 distinct `pi.on(` events counted from the installed `dist/core/extensions/types.d.ts`, same as the 1.8.0 citation | stage-5 re-count command (2026-12-12) | 2026-12-12 | local run |
 | PE-004 | NaN catalog facts derive identical against the installed provider peer (pi-nan-provider 1.8.3 in-tree): `check:model-facts` → `identical` | `bun run check:model-facts` exit 0 (2026-12-12) | 2026-12-12 | local run |
 | PE-005 | provider package (`pi-nan-provider@1.8.3`) does not set `label`/`rank` on its models today; adopting them per #905's route is a provider-package change (its own issue), not a `pi-agentic-workflow` byte | `rg -n "label|rank" packages/pi-nan-agentic-workflow/node_modules/@gtrabanco/pi-nan-provider/src/*.ts` → no model-label hit | 2026-12-12 | local run |
+| PE-006 | `checkUnitDoc`'s own-PR-URL scope is Log/Evidence/Next plus the `- PR:` bullet shape anywhere (`ownPrUrls`, `packages/agentic-workflow/src/edit/Roadmap.mjs:319`); a References prose bullet that does not start `- PR:` is exempt — the settled docs (396, 174) carry their links there post-settle, an in-progress doc may not carry them in the lifecycle sections | source read 2026-12-12; scratch fixture: `ownPrUrls` over the fixed shape → `[]`; scratch-clone `roadmap-settle` → `PASS, violations: 0` | 2026-12-12 | local run |
+| PE-007 | the machine's impact verdict over the branch range is `targeted`, not `empty`: `.json` is not in `INERT_EXTENSIONS` (`packages/agentic-workflow/src/test-impact/index.mjs:56`), so the budgets manifest is the one executable path; the six named suites all pass | `runner test-impact --base origin/main` (2026-12-12, correction batch); suites re-run green same session | 2026-12-12 | local run |
+| PE-008 | PR #939 carries 9 commits at the correction batch (c7f752fc0 landed after E8's first draft); the E8 count was true when written and stale at review | `gh pr view 939 --json commits` → 9 (2026-12-12) | 2026-12-12 | forge read |
 
 ### Obligations
 
@@ -135,6 +142,9 @@ none
 | OB3 | docs/workflow/SKILL_AUTHORING.md | the new skill is authoring-clean (name match, budget, no runner drift, internal-only) | P3 | P3, P5 | session | `bun scripts/skill-lint.mjs` exits 0 | G-line in §Log | verified |
 | OB4 | AGENTS.md verbatim request S2 | the skill encodes the per-package order and cites PI_DELTA.md as the method owner (never restates its stages) | P3 | P3 | session | read-back: the skill's method pointer names PI_DELTA.md | §Log E-line | verified |
 | OB5 | AGENTS.md IR9 | committed artifacts English-only | P3, P4 | P3, P4 | session | `ceremony docs check-docs-language` exits 0 · `bun test scripts/doc-discipline.test.mjs` (the gate-inventory `docs-language` carrier) exits 0 | G-line in §Log | verified |
+| OB6 | external-verify.md B1 (correction batch 1) | roadmap-settle is green at the head: no `pr-url-unsettled` on the tree while the row is `in-progress` | P6 | P6 | session | `bunx @gtrabanco/agentic-workflow@5.1.0-canary.20261211.1 roadmap-settle` exits with `verdict: PASS`, `violations: 0` | §Log E-line | verified |
+| OB7 | external-verify.md A1 (correction batch 1) | the P1 validator's declared command exits 0 as spelled against the bytes it names | P6 | P6 | session | `rg -n "^- questions: none" docs/pre-spec/2026-12-12-905-pi-host-delta-skill.md` exits 0 | §Log E-line | verified |
+| OB8 | external-verify.md A2+A3 (correction batch 1) | the Applicable-tests sentence and E8 carry the machine's actual verdict and the PR's actual commit count | P6 | P6 | session | `bunx @gtrabanco/agentic-workflow@5.1.0-canary.20261211.1 test-impact --base origin/main` answers `verdict: targeted` and `gh pr view 939 --json commits --jq '.commits\|length'` answers 9 — both match the doc's claim | §Log E-line | verified |
 
 ## Triaged steps
 
@@ -235,17 +245,26 @@ either Pi package; the full table is the plan's input and the review's evidence
 
 - **E7** — 2026-12-12, HEAD 73e8e341d (`main` moved the in-tree provider pin to `1.9.2` through #875's merge after E4), `bun run --cwd packages/pi-nan-agentic-workflow check:model-facts` · exit 0 · `derive-model-facts: immaterial — src/model-capabilities.generated.ts matches @gtrabanco/pi-nan-provider@1.9.2` — E4's verdict holds against the newer pin: no catalog rate moved, so no row of the delta table changes.
 
-- **E8** — 2026-12-12, PR [#939](https://github.com/gtrabanco/agentic-workflow/pull/939) opened against `main` (8 commits, `MERGEABLE`, no remote checks — the remote gate is manual-only and the full gate ran locally; every push re-ran the gate's offline subset, the docs-only push answering the `empty` impact verdict with 15 steps in 4s).
+- **E8** — 2026-12-12, PR #939 opened against `main` (9 commits, `MERGEABLE`, no remote checks — the remote gate is manual-only and the full gate ran locally; the pushes re-ran the gate's offline subset, the docs-only pushes answering the `empty` impact verdict with 15 steps in 4s — the PR link lives in §References: the settle check reads Log/Next/Evidence, and an in-progress doc may not carry its own PR URL there).
+- **E9** — 2026-12-12, correction batch 1 on the external-verify receipt (NEEDS-DECISION, 1 blocker + 3 advisories), every validator foreground-run:
+  `bunx @gtrabanco/agentic-workflow@5.1.0-canary.20261211.1 roadmap-settle` · exit with `verdict: PASS` · `violations: 0` (B1 folded: the PR link left Log/Next for §References — fixture-validated in scratch before the real bytes moved; PE-006)
+  `rg -n "^- questions: none" docs/pre-spec/2026-12-12-905-pi-host-delta-skill.md` · exit 0 (A1 folded: the P1 validator cell re-pinned to the list form the file carries — D4's precedent)
+  `bunx @gtrabanco/agentic-workflow@5.1.0-canary.20261211.1 test-impact --base origin/main` · `verdict: targeted`, `executable: 1` (A2 folded: the Applicable-tests sentence now records the machine's actual answer and the six named suites, all green)
+  `gh pr view 939 --json commits --jq '.commits|length'` · `9` (A3 folded: E8's count corrected)
+  `bun test scripts/roadmap-settle.test.mjs` · `13 pass / 0 fail` — the red live-tree case this batch opened is green again
+  OB6–OB8 flipped `verified` on these runs; no new suite was invented (the batch changes prose only).
+- **G9** — 2026-12-12, correction batch 1's close: `bun scripts/local-gate.mjs --jobs 4` · exit 0 · `local-gate: PASS — 22 step(s) in 538s` at the batch's first cut 3e60eb8dc, then the decisive validators re-run at the batch's final tree (the commit this line lands in; the first cut was amended in place — never pushed, identical tree content — to fold the log lines into the same commit): `roadmap-settle` PASS/0, the live-tree suite `13 pass / 0 fail`, `unit-doc validate` ok — the full gate G1/G8 claimed is green again, root-suite included (the blocker's own reproducer).
 
 ## Next
 
-The owner's verdict on PR [#939](https://github.com/gtrabanco/agentic-workflow/pull/939) as the external verifier (local-minimal arm §Process 8): the diff, the obligation ledger (`5 rows × verified`) and G1–G8. The roadmap row stays `in-progress` until the merge settles it, and the PR closes #905 on merge.
+The owner's verdict on PR #939 as the external verifier (local-minimal arm §Process 8): the diff, the obligation ledger (`5 rows × verified`) and G1–G8. The roadmap row stays `in-progress` until the merge settles it, and the PR closes #905 on merge (the PR link lives in §References).
 
 ## References
 
 - Issue [#905](https://github.com/gtrabanco/agentic-workflow/issues/905) — the delta this unit closes (the PR closes it via `Closes #905`).
 - Precedents: [fix 694](../../docs/fix/694-pi-delta-migration/SPEC.md), [fix 800](../../docs/fix/800-pi-1.8.0-delta-method/SPEC.md).
 - Method owner: [docs/workflow/PI_DELTA.md](../../docs/workflow/PI_DELTA.md).
+- Handoff PR #939: [PR #939](https://github.com/gtrabanco/agentic-workflow/pull/939) — the delivery PR this unit's verdict reads; the link sits here (References prose), not in Log/Next, until the merge settles the row.
 
 ## Post-script — the pi-nan-provider 1.10.0 pass (owner addendum, 2026-12-12)
 
