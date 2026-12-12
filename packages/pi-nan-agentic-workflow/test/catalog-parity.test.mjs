@@ -1,12 +1,19 @@
 // catalog-parity.test.mjs — the recorded catalog snapshot cannot drift from
 // the code or the prose that restate it (issue #388 amendment 2; re-captured
-// for the one-pool billing model and the December fleet by fix #873).
+// for the one-pool billing model and the December fleet by fix #873; re-cut for
+// the 2026-12.2 catalog and the routed-vs-catalog split by feature #942).
 //
 // `catalog/nan-catalog-2026-12.jsonc` is the captured NaN tariff/catalog
 // record (provenance in its header). The runtime's source of truth stays
 // `src/preset.ts`; this suite pins the three against each other so a provider
 // change becomes a mechanical walk: update the snapshot, then fix what the
 // failures name — the billing tier map, and the README rows that quote it.
+//
+// Two populations, and the difference is the point (feature #942): the
+// **catalog** is every chat model the provider's facts pin publishes, and the
+// **routed fleet** is the subset `NAN_MODELS` bills. A catalog model the preset
+// does not route states `routing: "catalog-only"` and a one-line reason, so a
+// new row can never land as an unlabelled hold.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -60,28 +67,91 @@ const CHAT_MODELS = catalog.models.filter((m) => m.type === "chat");
 const CREDIT_MODELS = CHAT_MODELS.filter((m) => m.billing === "credits");
 const UNLIMITED_MODELS = CHAT_MODELS.filter((m) => m.billing === "unlimited");
 
+/** The seven December candidates this capture evaluated (feature #942). */
+const DECEMBER_CANDIDATES = [
+  "glm5.4",
+  "claude-haiku-5-5",
+  "claude-sonnet-5-5",
+  "claude-opus-5-5",
+  "gpt-6.1-sol",
+  "gpt-6.1-terra",
+  "gpt-6-astra",
+];
+
 /** The tier the snapshot itself states: no counter → free, credits → paid. */
 function impliedTier(model) {
   return model.billing === "unlimited" ? "free" : "paid";
 }
 
-test("catalog snapshot: every chat model maps onto the preset's billing tier data", async () => {
+/** The catalog's chat rows a profile can route: the one population the
+ *  capability record and the tier map bind. */
+const routedChatModels = (modelTiers) => CHAT_MODELS.filter((m) => Object.hasOwn(modelTiers, m.slug));
+
+test("catalog snapshot: the 1.10.0 catalog carries every chat model, and the routed fleet binds its tier", async () => {
   const { NAN_MODELS } = await import("../dist/preset.js");
   const slugs = CHAT_MODELS.map((m) => m.slug);
-  assert.equal(slugs.length, 14, "the December fleet is 14 chat models");
+  assert.equal(slugs.length, 21, "the catalog at the provider 1.10.0 facts pin is 21 chat models");
   assert.equal(new Set(slugs).size, slugs.length, "the snapshot names each chat model once");
-  for (const model of CHAT_MODELS) {
+  const routed = Object.keys(NAN_MODELS);
+  assert.equal(routed.length, 14, "the routed fleet is the 14 models the tier map bills");
+  for (const slug of routed) {
+    const model = CHAT_MODELS.find((m) => m.slug === slug);
+    assert.ok(model, `the tier map routes ${slug}, which the snapshot does not carry`);
     assert.equal(
-      NAN_MODELS[model.slug],
+      NAN_MODELS[slug],
       impliedTier(model),
-      `${model.slug}: the tier map and the snapshot disagree (${NAN_MODELS[model.slug]} vs ${impliedTier(model)})`,
+      `${slug}: the tier map and the snapshot disagree (${NAN_MODELS[slug]} vs ${impliedTier(model)})`,
     );
   }
-  for (const slug of Object.keys(NAN_MODELS)) {
-    assert.ok(slugs.includes(slug), `the tier map names ${slug}, which the snapshot does not carry`);
-  }
   assert.deepEqual(UNLIMITED_MODELS.map((m) => m.slug), ["qwen4-35b-a3b", "qwen3.6", "gemma4"], "the no-counter set");
-  assert.equal(CREDIT_MODELS.length, 11, "the portal prices exactly 11 chat models");
+  assert.equal(CREDIT_MODELS.length, 18, "the catalog prices 18 chat models in credits: 11 routed + the 7 December candidates");
+  assert.equal(CREDIT_MODELS.filter((m) => routed.includes(m.slug)).length, 11, "the routed fleet draws on exactly 11 credit models");
+});
+
+test("catalog snapshot: a chat model without a rung states its verdict and its reason, and a routed one carries neither", async () => {
+  const { NAN_MODELS } = await import("../dist/preset.js");
+  const catalogOnly = CHAT_MODELS.filter((m) => !Object.hasOwn(NAN_MODELS, m.slug));
+  assert.deepEqual(
+    catalogOnly.map((m) => m.slug).sort(),
+    [...DECEMBER_CANDIDATES].sort(),
+    "the catalog-only set is exactly the seven December candidates this capture evaluated",
+  );
+  for (const model of catalogOnly) {
+    assert.equal(model.routing, "catalog-only", `${model.slug}: a row without a rung declares routing: "catalog-only"`);
+    assert.equal(typeof model.routing_reason, "string", `${model.slug}: the verdict carries its one-line reason`);
+    assert.ok(
+      model.routing_reason.trim().length >= 40,
+      `${model.slug}: "${model.routing_reason}" is a label, not a reason — state the evidence that held it`,
+    );
+  }
+  for (const model of routedChatModels(NAN_MODELS)) {
+    assert.equal(
+      model.routing,
+      undefined,
+      `${model.slug}: a routed model is expressed by the tier map, never by a second routing cell`,
+    );
+    assert.equal(model.routing_reason, undefined, `${model.slug}: and it carries no hold reason`);
+  }
+});
+
+test("catalog snapshot: the December rows record the tool protocol and cache mode their verdicts read", () => {
+  const bySlug = Object.fromEntries(CHAT_MODELS.map((m) => [m.slug, m]));
+  for (const slug of DECEMBER_CANDIDATES) assert.ok(bySlug[slug], `the snapshot is missing ${slug}`);
+  const protocolOf = (id) => bySlug[id]?.tool_calling;
+  assert.deepEqual(
+    DECEMBER_CANDIDATES.filter((id) => protocolOf(id) === "responses-only").sort(),
+    ["gpt-6-astra", "gpt-6.1-sol"],
+    "function tools on /v1/responses only — the pair that cannot be driven by the executor path",
+  );
+  assert.equal(protocolOf("gpt-6.1-terra"), "openai-tools-reasoning-only", "terra calls tools on chat/completions with reasoning off only");
+  assert.deepEqual(
+    DECEMBER_CANDIDATES.filter((id) => bySlug[id].cache_mode === "opt-in").sort(),
+    ["claude-haiku-5-5", "claude-opus-5-5", "claude-sonnet-5-5"],
+    "the Claude trio's cache needs a cache_control block the executor path never sends",
+  );
+  for (const slug of ["glm5.4", "gpt-6.1-sol", "gpt-6.1-terra", "gpt-6-astra"]) {
+    assert.equal(bySlug[slug].cache_mode, "automatic", `${slug}: the provider records an automatic cache`);
+  }
 });
 
 test("catalog snapshot: the one-pool model replaced every per-model allowance", () => {
@@ -148,12 +218,13 @@ test("catalog snapshot: the file carries its December provenance header", () => 
     "PROVENANCE",
     "https://nan.builders/docs/models",
     "https://cloud.nan.builders",
-    "2026-12-07",
-    "2026-12-09",
+    "2026-12-12",
+    "@gtrabanco/pi-nan-provider@1.10.0",
     "Helmcode S.L.",
   ]) {
     assert.ok(raw.includes(marker), `the provenance header is missing "${marker}"`);
   }
+  assert.match(raw, /routing[^\n]*verdicts?/iu, "the header separates the verdict cells from the provider facts it records");
 });
 
 // ── The doc-index embedding profile (issue #541) ─────────────────────────
@@ -217,9 +288,10 @@ function impliedCachePosture(model) {
 
 test("catalog snapshot: the capability record mirrors the context window the snapshot records", async () => {
   const { NAN_MODEL_CAPABILITIES } = await import("../dist/phase-batching.js");
-  for (const model of CHAT_MODELS) {
+  const { NAN_MODELS } = await import("../dist/preset.js");
+  for (const model of routedChatModels(NAN_MODELS)) {
     const capability = NAN_MODEL_CAPABILITIES[model.slug];
-    assert.ok(capability, `${model.slug}: the record carries every chat model`);
+    assert.ok(capability, `${model.slug}: the record carries every routed model`);
     assert.equal(
       capability.context_window,
       model.context,
@@ -230,7 +302,8 @@ test("catalog snapshot: the capability record mirrors the context window the sna
 
 test("catalog snapshot: the capability record mirrors the tool harness the snapshot documents", async () => {
   const { NAN_MODEL_CAPABILITIES } = await import("../dist/phase-batching.js");
-  for (const model of CHAT_MODELS) {
+  const { NAN_MODELS } = await import("../dist/preset.js");
+  for (const model of routedChatModels(NAN_MODELS)) {
     assert.equal(
       NAN_MODEL_CAPABILITIES[model.slug].tool_harness,
       impliedHarness(model),
@@ -241,7 +314,8 @@ test("catalog snapshot: the capability record mirrors the tool harness the snaps
 
 test("catalog snapshot: the capability record mirrors the cache posture its rate pair implies", async () => {
   const { NAN_MODEL_CAPABILITIES } = await import("../dist/phase-batching.js");
-  for (const model of CHAT_MODELS) {
+  const { NAN_MODELS } = await import("../dist/preset.js");
+  for (const model of routedChatModels(NAN_MODELS)) {
     assert.equal(
       NAN_MODEL_CAPABILITIES[model.slug].cache_posture,
       impliedCachePosture(model),
