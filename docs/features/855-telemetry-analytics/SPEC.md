@@ -295,6 +295,8 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **P5** — 2026-12-12, P4 executed as a merged slice — the accumulator measures the widened corpus: provider, session window/duration, subcommand/skill/tool/MCP counters, field opt-out (red 8c44b8197 → green 936721085) — next: P5.
 - **P6** — 2026-12-12, P5 executed as a merged slice — offline PR/unit identity resolution, the `execFile` external writer post-opt-out, the once-only empty-ledger auto-reconstruct through the #624 merge (red 2dd811cb1 → green 14c6eb52b) — next: P6.
 - **P7** — 2026-12-12, P6 executed — the docs pair (TIER_COST three generations, CONFIG.md, pi README rewrite, AGENTS.md normative row, changeset, roadmap row, budgets re-pin: 49f600002, a2cb37739), the origin/main integration (merge 0d47f69b4, seven conflicts resolved), the gate repairs (E16), and the carrier reconciliation (this Log's E5–E17 lines) — next: review step.
+- **G1** — 2026-12-12, review's producer gate run — `runner gate-receipt run` (bun scripts/local-gate.mjs, 22 checks) · exit 0 · verdict pass · HEAD 9d9a80a23bbee6e3b0f36d2f1e175a49ba11f9e5 · manifest 66e72c129ef7…
+- **R1** — 2026-12-12, review at HEAD 9d9a80a23bbee6e3b0f36d2f1e175a49ba11f9e5 · verdict REVIEW-PASS · cycle 1 · gate exit 0
 
 ## Next
 
