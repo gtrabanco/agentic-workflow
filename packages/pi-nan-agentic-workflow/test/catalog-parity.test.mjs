@@ -68,7 +68,7 @@ function impliedTier(model) {
 test("catalog snapshot: every chat model maps onto the preset's billing tier data", async () => {
   const { NAN_MODELS } = await import("../dist/preset.js");
   const slugs = CHAT_MODELS.map((m) => m.slug);
-  assert.equal(slugs.length, 14, "the December fleet is 14 chat models");
+  assert.equal(slugs.length, 18, "the December-12 fleet is 18 chat models");
   assert.equal(new Set(slugs).size, slugs.length, "the snapshot names each chat model once");
   for (const model of CHAT_MODELS) {
     assert.equal(
@@ -81,7 +81,7 @@ test("catalog snapshot: every chat model maps onto the preset's billing tier dat
     assert.ok(slugs.includes(slug), `the tier map names ${slug}, which the snapshot does not carry`);
   }
   assert.deepEqual(UNLIMITED_MODELS.map((m) => m.slug), ["qwen4-35b-a3b", "qwen3.6", "gemma4"], "the no-counter set");
-  assert.equal(CREDIT_MODELS.length, 11, "the portal prices exactly 11 chat models");
+  assert.equal(CREDIT_MODELS.length, 15, "the portal prices exactly 15 chat models");
 });
 
 test("catalog snapshot: the one-pool model replaced every per-model allowance", () => {
@@ -205,9 +205,18 @@ function impliedHarness(model) {
   return "unmeasured";
 }
 
-/** The cache posture the snapshot's own rate pair implies — never `flat` by
- *  default: a model that publishes no pair has stated no economics at all. */
+/** The cache posture the snapshot's own facts imply — never `flat` by
+ *  default: a model that publishes no pair has stated no economics at all.
+ *
+ *  Two facts decide it, and the mode comes first: the provider's `cacheMode` is
+ *  the engagement fact (an `opt-in` cache never engages on the executor path,
+ *  which sends no cache key, so a prefix re-read bills the input rate whatever
+ *  the pair says), and the recorded credit pair answers the rest. Rows captured
+ *  before the mode was recorded fall back to the pair — every one of them is an
+ *  `automatic` or `unmeasured` route, where the two agree. */
 function impliedCachePosture(model) {
+  if (model.cache_mode === "opt-in" || model.cache_mode === "unsupported") return "flat";
+  if (model.cache_mode === "unmeasured") return "unmeasured";
   const source = model.rates;
   const input = source?.input?.credits_per_1m;
   const cached = source?.cached?.credits_per_1m;
@@ -236,6 +245,23 @@ test("catalog snapshot: the capability record mirrors the tool harness the snaps
       impliedHarness(model),
       `${model.slug}: the snapshot documents ${impliedHarness(model)} tool calling`,
     );
+  }
+});
+
+test("catalog snapshot: the re-cut rows record the provider's cache mode, which decides the posture", () => {
+  // A row whose rate pair claims a discount but whose cache never engages on
+  // the executor path must say so: the mode is the fact, the pair is the
+  // economics of a cache that does engage.
+  for (const slug of ["glm5.4", "claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"]) {
+    const model = CHAT_MODELS.find((m) => m.slug === slug);
+    assert.ok(model, `${slug}: the re-cut row exists in the snapshot`);
+    assert.ok(
+      ["automatic", "opt-in", "unsupported", "unmeasured"].includes(model.cache_mode),
+      `${slug}: the row records the provider's cacheMode`,
+    );
+  }
+  for (const slug of ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"]) {
+    assert.equal(CHAT_MODELS.find((m) => m.slug === slug).cache_mode, "opt-in", `${slug}: the Anthropic trio caches on request`);
   }
 });
 

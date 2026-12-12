@@ -74,7 +74,7 @@ function healthyOps(overrides = {}) {
     bun: "1.4.4",
     rg: "15.2.0",
     git: "2.47.3",
-    gh: "2.46.0",
+    gh: "2.73.0",
     serena: "2.1.0",
     engram: "3.7.1",
     pi: "1.5.2",
@@ -349,6 +349,22 @@ test("the gh row distinguishes absence from an unauthenticated CLI", async () =>
   const unauthenticated = check(await runDoctor({ ops: healthyOps({ ghAuth: { authenticated: false, detail: "not logged in" } }), inventoryText: README }), "gh");
   assert.equal(unauthenticated.status, "unreachable");
   assert.match(unauthenticated.advisory, /gh auth login/u);
+});
+
+test("a gh below the pr-edit floor is a mismatch naming the Projects-classic break and the REST repair (905b)", async () => {
+  // The obligation this case covers: `gh pr edit` dies on the Projects-classic
+  // `projectCards` GraphQL field before applying any edit (measured boundary:
+  // 2.72.0 broken, 2.73.0 fixed — unit 905b PE-002), so a host carrying a
+  // lower gh must be named by the doctor instead of failing live mid-session.
+  const broken = check(await runDoctor({ ops: healthyOps({ versions: { bun: "1.4.4", rg: "15.2.0", git: "2.47.3", gh: "2.46.0", serena: "2.1.0", engram: "3.7.1", pi: "1.5.2" } }), inventoryText: README }), "gh");
+  assert.equal(broken.status, "mismatch");
+  assert.match(broken.advisory, /gh pr edit/u);
+  assert.match(broken.advisory, /gh api/u, "the advisory names the REST repair, not a retry of the failing form");
+  assert.match(broken.instruction, /gh/u, "the instruction names the upgrade move");
+
+  const fixed = check(await runDoctor({ ops: healthyOps({ versions: { bun: "1.4.4", rg: "15.2.0", git: "2.47.3", gh: "2.73.0", serena: "2.1.0", engram: "3.7.1", pi: "1.5.2" } }), inventoryText: README }), "gh");
+  assert.equal(fixed.status, "ok");
+  assert.equal(fixed.advisory, null);
 });
 
 test("ENGRAM_BIN is honoured and the evidence names its source", async () => {

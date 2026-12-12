@@ -28,7 +28,9 @@
  * block a push over a fact no commit changed. A full run before a merge keeps
  * them.
  *
- * A step marked `tests: true` runs a test suite (or the build the suites
+ * A step marked `treeState: true` reads the checkout's current state — the
+ * bytes the push publishes — so the empty-impact skip (unit 100) never stands
+ * it down (issue #940). A step marked `tests: true` runs a test suite (or the build the suites
  * resolve). The pre-push hook passes `--push-base <rev>`: the gate then asks the
  * runner for `test-impact` against the push range and, when the verdict is
  * `empty` (no executable path changed — prose and assets only), skips exactly
@@ -263,6 +265,8 @@ export const STEPS = [
     title: "Generated docs projection is current (offline)",
     cwd: ".",
     runner: { command: "docs-generate", args: ["--check"] },
+    // treeState (issue #940): the projection it checks is the checkout's, not the range's — an empty impact verdict cannot stand it down.
+    treeState: true,
     tests: false,
     mirrors: "no former remote job — the projection staleness has no remote twin",
   },
@@ -280,6 +284,8 @@ export const STEPS = [
     // every commit of the range it hands over must carry the state the carrier
     // accounts for, so a dip an opposing rise cancels is refused where it
     // happened instead of vanishing between two endpoints.
+    // treeState (issue #940): the sweep reads every commit's tree, but the check runs against the checkout — an empty impact verdict cannot stand it down.
+    treeState: true,
     tests: false,
     // Range-bound like push-identity: the undeclared-change rule covers the
     // interval the push publishes, so the hook hands it the same base the
@@ -299,6 +305,8 @@ export const STEPS = [
     // `plan` stage: the due piece at push is "the ledger exists and the triage
     // block re-derives", not "the unit is done" — the close stage belongs to the
     // merge gate, and refusing every WIP push is not a gate, it is a wall.
+    // treeState (issue #940): the ledger it re-derives is the checkout's, not the range's — an empty impact verdict cannot stand it down.
+    treeState: true,
     tests: false,
     mirrors: "no former remote job — the plan-close obligations verdict had no push-time caller (issue #842)",
   },
@@ -321,6 +329,8 @@ export const STEPS = [
     // Not a `tests:` step on purpose: the pre-push hook skips test-bearing steps
     // on an empty test-impact verdict, and a prose-only push is exactly the push
     // that can carry a malformed fragment into `main` (issue #452 S3).
+    // treeState (issue #940): the carrier it lints is the checkout's, not the range's — an empty impact verdict cannot stand it down.
+    treeState: true,
     tests: false,
     mirrors: "no former remote job — the carrier lint rides the pre-push offline subset and CI",
   },
@@ -1010,8 +1020,12 @@ export function hookBody() {
 # block a push over a fact no commit changed. Run the full gate before merging.
 #
 # The push range is also checked with the runner's test-impact command: when no
-# executable path changed (prose and assets only), the test steps are skipped —
-# anything unprovable runs the full gate. Unit 100.
+# executable path changed (prose and assets only), the test suites are skipped —
+# anything unprovable runs the full gate. Unit 100. The skip never stands down
+# a tree-state check (corpus deltas, unit lineage, the journal carrier, the
+# generated projection): those read the checkout's current state — the bytes
+# this push publishes — so a docs-only range that breaks one of them is refused
+# here, not published (issue #940).
 #
 # Escape hatch (record why in the PR): AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1
 #
@@ -1206,11 +1220,34 @@ async function main(argv) {
   // The impact gate (unit 100): a proven-empty push range skips the test
   // steps; every other answer — targeted, a refusal, an unresolvable runner —
   // runs the full selection.
+  //
+  // The skip's scope is the test suites and only them (issue #940): the
+  // tree-state steps (`corpus-delta-check`, `unit-lineage`,
+  // `journal-carrier-check`, the projection check) read the checkout's current
+  // state — the very bytes the push publishes — so the same range that
+  // classifies `empty` cannot stand them down. A docs-only commit that breaks
+  // a live-tree invariant published through exactly this gap (observed live
+  // 2026-12-12 on `feat/905-pi-host-delta-skill`: the PR handoff commit left
+  // `roadmap-settle` red while the push answered `empty`). A genuinely inert
+  // range keeps its skip: the `tests: true` steps are the only ones whose
+  // input the range provably does not move.
   const skippedByImpact = [];
   if (options.pushBase) {
     const impact = checkImpact(options.root, options.pushBase);
     if (impact.verdict === "empty") {
-      skippedByImpact.push(...selected.filter((step) => step.tests));
+      const tests = selected.filter((step) => step.tests);
+      const treeState = selected.filter((step) => step.treeState);
+      if (treeState.some((step) => tests.includes(step))) {
+        // A tree-state step that also runs a suite is a table contradiction:
+        // its input is the checkout, so an empty verdict can never prove it
+        // inert. Fail closed here rather than silently choosing a scope.
+        process.stderr.write(
+          `local-gate: refusal — a tree-state step cannot also be a test step: ` +
+            `${treeState.filter((step) => tests.includes(step)).map((step) => step.id).join(", ")} (issue #940)\n`,
+        );
+        process.exit(1);
+      }
+      skippedByImpact.push(...tests);
       process.stdout.write(
         `local-gate: skipping ${skippedByImpact.length} test step(s) — test-impact: empty since ${options.pushBase}` +
           `: ${skippedByImpact.map((step) => step.id).join(", ")}\n`,

@@ -501,7 +501,15 @@ function syncTable(lines, bounds, units, kind) {
     return nn === "" ? null : nn;
   };
 
-  const byNn = new Map(units.filter((unit) => unit.kind === kind).map((unit) => [unit.nn, unit]));
+  // Units that derive the same NN are ambiguous: the row belongs to none of
+  // them (unit 905b's `905b-…` id derives `905` — the annex shape unit 905b
+  // defines). Handing the row to the Map's last writer silently rewrote the
+  // first unit's summary (observed live 2026-12-12), so an ambiguous NN is
+  // disclosed on stderr and left verbatim, and it derives no missing row.
+  const byNn = new Map();
+  for (const unit of units.filter((unit) => unit.kind === kind)) {
+    byNn.set(unit.nn, [...(byNn.get(unit.nn) ?? []), unit]);
+  }
   const seen = new Set();
   const rebuilt = regionLines.map((line, index) => {
     if (index === pipeIndexes[0] || index === separatorAt) return line;
@@ -509,16 +517,23 @@ function syncTable(lines, bounds, units, kind) {
     const nn = nnOfRow(line);
     if (nn === null) return line;
     seen.add(nn);
-    const unit = byNn.get(nn);
+    const holding = byNn.get(nn) ?? [];
     const cells = tableCells(line);
-    if (unit === undefined || unit.roadmapSummary === "" || cells.length !== columns) return line;
-    cells[columns - 1] = mdCell(unit.roadmapSummary);
+    if (holding.length !== 1 || holding[0].roadmapSummary === "" || cells.length !== columns) return line;
+    cells[columns - 1] = mdCell(holding[0].roadmapSummary);
     return `| ${cells.join(" | ")} |`;
   });
 
+  const ambiguous = [...byNn.entries()].filter(([, holding]) => holding.length > 1);
+  for (const [nn, holding] of ambiguous) {
+    process.stderr.write(
+      `docs-generate: NN ${nn} is ambiguous — ${holding.map((unit) => unit.id).join(", ")} all derive it; the row stays verbatim and no row is derived\n`,
+    );
+  }
+
   if (kind === "feature") {
     const missing = units
-      .filter((unit) => unit.kind === "feature" && !seen.has(unit.nn))
+      .filter((unit) => unit.kind === "feature" && byNn.get(unit.nn)?.length === 1 && !seen.has(unit.nn))
       .sort((a, b) => (parseInt(a.id, 10) || 0) - (parseInt(b.id, 10) || 0) || (a.id < b.id ? -1 : 1));
     rebuilt.push(...missing.map(featureRow));
   }

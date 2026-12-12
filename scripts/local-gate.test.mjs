@@ -572,6 +572,16 @@ test("S9: the gate accepts --jobs auto as a bounded worker count", () => {
   assert.equal(result.status, 0, `--jobs auto is a legal value (status ${result.status}: ${result.stderr})`);
 });
 
+test("940/S1: the hook body's skip contract names the tree-state invariant it must keep", () => {
+  // The obligation this case covers: the hook's comment block is the prose the
+  // next editor reads before touching the skip's scope, so it must say what
+  // the empty-verdict skip is for and what it must never stand down (issue
+  // #940 — the incident the suite pins).
+  const body = hookBody();
+  assert.match(body, /prose and assets only/, "the hook states what an empty impact verdict means");
+  assert.match(body, /never stands down\n# a tree-state check/, "the hook names the invariant the skip must keep");
+});
+
 test("S9: the push hook passes an explicit, overridable jobs budget on every exec line", () => {
   const body = hookBody();
   assert.match(body, /jobs_flag="--jobs \$\{AGENTIC_WORKFLOW_GATE_JOBS:-auto\}"/, "the hook sizes itself from the load, overridable per machine");
@@ -895,6 +905,33 @@ test("--push-base with an empty verdict plans the gate without the test steps", 
     ], "only the offline non-test steps survive an empty impact set");
     assert.match(result.stdout, /skipping .*test step/, "the skip names what it skipped and why");
     assert.match(result.stdout, /test-impact/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("940/S1: an empty impact verdict never skips the tree-state steps — they read the checkout, not the range", () => {
+  // The obligation this case covers: a docs-only push range answers
+  // `test-impact: empty`, but the tree-state steps (corpus-delta-check,
+  // unit-lineage, journal-carrier-check) read the checkout's current state —
+  // the very bytes the push publishes — so the same range that classifies
+  // empty cannot stand them down (issue #940: a docs-only commit broke
+  // roadmap-settle's live-tree case and the hook published it). The skip keeps
+  // its old scope: only `tests: true` steps are stood down.
+  const dir = impactSandbox("process.stdout.write('TEST IMPACT — empty\\nverdict: empty\\n');\n");
+  try {
+    const result = gate([
+      "--repo", dir, "--push-base", "HEAD", "--dry-run", "--skip-network",
+    ]);
+    assert.equal(result.status, 0, result.stderr);
+    const planned = plannedSteps(result.stdout);
+    for (const treeStep of ["corpus-delta-check", "unit-lineage", "journal-carrier-check"]) {
+      assert.ok(planned.includes(treeStep), `${treeStep} is planned on an empty-verdict docs-only push (it reads the tree, not the range)`);
+    }
+    for (const testStep of ["root-suite", "crate-suite-bun", "crate-suite-node", "schema-node-compat"]) {
+      assert.ok(!planned.includes(testStep), `${testStep} stays skipped — an inert range is still inert for test suites`);
+    }
+    assert.match(result.stdout, /skipping .*test step/, "the skip still names what it skipped and why");
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

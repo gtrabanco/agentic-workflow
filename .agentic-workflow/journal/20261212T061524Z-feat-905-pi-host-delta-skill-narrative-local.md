@@ -1,0 +1,5 @@
+## 2026-12-12T06:15:24Z — feat/905-pi-host-delta-skill — narrative
+- **Commits:** 37 (`3906f4bc…109e05f5`)
+- **Files:** 46 files
+- **Summary:** Owner-directed correction batch on the 2026-12-12 external-verify delta receipt (VERIFIED, 0 blockers, 2 advisories): 905b's obligations ledger OB1-OB7 flipped planned->verified with every validator re-run in the foreground at the batch head (doctor.checks 27/0, live doctor gh ok at 2.107.0, the SETUP/forge 2.73.0 floor lines, docs-generate 36/0, settle 14/0 plus live roadmap-settle PASS 0 violations with no 905b line, and the NN-905 ambiguity disclosure observed on stderr with zero bytes written), and 905b's stale Next (a P4 never declared) reworded to the delivered state. Both unit docs validate clean, docs-generate --check PASS, 59 roadmap-check/settle cases green. The known red-first standalone 5s timeout sits on the allowlist row; nothing else moved.
+- **Next:** The owner's verdict on PR #939 as external verifier, then the merge (row 905 settles, the PR closes #905); the #942 ladder re-cut and the pi-nan-provider label/rank issue remain the owner's open debts.

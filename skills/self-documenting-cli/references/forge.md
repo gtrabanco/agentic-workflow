@@ -24,7 +24,13 @@ the forge is not an empty answer.
 `gh pr edit` has been observed failing against the Projects-classic deprecation
 warning rather than editing. **The sanctioned fallback is the REST PATCH through
 `gh api`**, not a retry of the failing form. Reach for it deliberately; do not
-rediscover it.
+rediscover it. The measured boundary (2026-12-12, release binaries bisected):
+2.72.0 still fails, **2.73.0 is the first release where the edit lands** (its
+changelog carries the "Feature detect v1 projects on pr view / pr create"
+batch, cli/cli #10821, #10909, #10911, #10915); the failing field is
+`repository.pullRequest.projectCards`, and it aborts `--title`, `--body` and
+`--add-label` alike. The doctor's `gh` row answers `mismatch` below the
+2.73.0 floor (`GH_PR_EDIT_FLOOR`), naming this repair.
 
 ### 2. `-f` and `-F` are not interchangeable
 
