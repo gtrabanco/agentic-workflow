@@ -413,6 +413,7 @@ No OPEN row: the owner's local inline workflow runs no `review-change` and no
 > ## Depends on
 >
 > none
+- **E1** — 2026-12-12, the P2 red run · commit `<HEAD>` · `bun test packages/agentic-workflow/test/runner.ceremony-p1p2.test.mjs` · exit 1 · 15 pass / 5 fail — the new vocabulary, bucket and preserve cases (a `bad-status` refusal was observed with `allowed` lacking `pending`) · `bun test packages/agentic-workflow/test/edit.test.mjs -t status-only` · exit 1 · 0 pass / 2 fail — `bun test scripts/workflow-status-sensor.test.mjs -t 921` · exit 1 · 1 pass / 1 fail (`'idea' !== 'pending'`) · `bun test scripts/batch-scheduler.test.mjs -t 921` · exit 1 · 1 pass / 1 fail (`below planned` detail) · `bun test scripts/unit-route.test.mjs -t 921` · exit 1 · 1 pass / 1 fail (`execute` instead of `plan-from-issue`) — justifies: every requested behavior is red before any implementation (contract, failure-path).
 - **D1** — 2026-12-12, owner decision at cut (S6/A1): `pending` joins the
   closed vocabulary as *registered, not triaged*; `planned` is *registered
   and triaged*. `pending` stays untriaged in the scheduler because that is
@@ -421,7 +422,7 @@ No OPEN row: the owner's local inline workflow runs no `review-change` and no
 
 ## Next
 
-P1 — the RED corpus, observed failing per behavior.
+P2 — the implementation (P3/P4 slices).
 
 ## References
 
