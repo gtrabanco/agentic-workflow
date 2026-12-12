@@ -317,7 +317,7 @@ REVIEW-VERDICT: PASS (cycle 1, whole-unit diff at 9d9a80a23, fused-inline + isol
 - Closes #855
 - PR: https://github.com/gtrabanco/agentic-workflow/pull/950
 - Branch: feat/855-telemetry-analytics
-- Commit: HEAD (a29c87f58, this carrier's settle)
+- Commit: 4a3fad4a20f02bee9e7a36be5cf361e45841db6606343472fee4058ee5fa2df6bfe1315
 
 - Issue [#855](https://github.com/gtrabanco/agentic-workflow/issues/855) — the tracked issue; roadmap row `855 | telemetry-analytics` (`docs/ROADMAP.md` § Features).
 - Issue [#504](https://github.com/gtrabanco/agentic-workflow/issues/504) — the base schema and its invariants (I1–I5), plus the Future rows mined above.
