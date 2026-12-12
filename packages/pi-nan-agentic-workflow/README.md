@@ -558,10 +558,10 @@ boundaries to know:
   not EU-only there. That route is not reachable by either knob above. If
   EU-only spawned planning matters for you, it is a real gap: say so and it
   becomes a unit.
-- **ZDR is not residency.** All ten models document zero data retention, which
-  bounds what is kept — it says nothing about where the GPUs processing your
-  prompts sit. The two claims live in different sections of the catalog on
-  purpose.
+- **ZDR is not residency.** The fourteen ZDR-tagged models document zero data
+  retention, which bounds what is kept — it says nothing about where the GPUs
+  processing your prompts sit. The two claims live in different sections of
+  the catalog on purpose.
 
 ## The preferred ladders
 

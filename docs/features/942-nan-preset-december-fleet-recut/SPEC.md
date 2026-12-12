@@ -75,7 +75,7 @@ and lands the ladder-design half, which is why its own tree carries no pin move
 **S7 — README fleet/cost narrative re-cut beside the data.**
 > 5. **README fleet/cost narrative** re-cut beside the data (the #873 amendment pattern): models added/demoted with their one-line why.
 
-**S8 — Out of scope: the pin bump, the host delta, and every provider-owned behaviour.**
+**S8 — Out of scope: the pin bump, the host delta, and every provider-owned behaviour.** (skip: out of scope by decision — #905 owns the pin bump and the host delta; no phase implements it here, D4 records the boundary.)
 > - PI host delta, the provider pin bump itself, the MCP check — **#905** owns them (this unit starts from its route/hold verdicts).
 > - The provider package's `label`/`rank`, sampling, media API — pi-nan-provider#105/#107; the slots they open are adoption units (#941 and follow-ups).
 > - Rerank/embed retrieval — #911/#941.
@@ -87,7 +87,7 @@ and lands the ladder-design half, which is why its own tree carries no pin move
 > 3. **Cost measured in this workflow's units** — cached-read rate dominates at ~96% hit rate; input:output mix per role (implement vs review vs mechanical passes).
 > 4. **Capability fit for the rung's role** — tool calling on `/v1/chat/completions` (gpt-6-astra is responses-only, function tools 400 on chat/completions — disqualified from every ladder as-is), reasoning-control shape, context/output ceilings.
 
-**S10 — The recorded rates the verdicts price against (provider 1.10.0 catalog).**
+**S10 — The recorded rates the verdicts price against (provider 1.10.0 catalog).** (skip: recorded source, not an implementation surface — the snapshot carries the rates; no phase builds them.)
 > | Model | input | cached | output | Notes for the verdict |
 > |---|---|---|---|---|
 > | claude-haiku-5-5 | 5 | 0.5 | 25 | cheaper input than glm5.3-flash (5.25/1.05/17.5); vendor Terminal-Bench 4.0 39.2% — subagent/bulk role, candidate for the nonladder/rungeconomy floor |
@@ -100,7 +100,7 @@ and lands the ladder-design half, which is why its own tree carries no pin move
 > | gpt-6.1-sol | 100 | 5 | 500 | $-parity sonnet; OpenAI claims near-Astra agentic at 1/5 price; tools on chat/completions OK |
 > | gpt-6-astra | 500 | 50 | 2500 | responses-only tools — **not ladderable**; catalog-only |
 
-**S11 — The sources rule stays the snapshot's: vendor numbers never decide a rung alone.**
+**S11 — The sources rule stays the snapshot's: vendor numbers never decide a rung alone.** (skip: a rule the verdicts obey, not a build step — it binds how S9's criteria are applied, recorded in the snapshot's provenance.)
 > Sources rule stays the snapshot's: Artificial Analysis ([sonnet vs opus decision data](https://www.morphllm.com/comparisons/claude-haiku-vs-sonnet-vs-opus), [vendor-vs-harness deltas](https://emergent.sh/learn/claude-sonnet-5-5-benchmarks)), OpenRouter per-benchmark tables, Vals AI for any independent run — vendor numbers never in a ladder decision without an independent label.
 
 **S2a — Owner correction (2026-12-12): the price answer is a posture, not a rung.**
@@ -143,6 +143,10 @@ Every route declares `off`, `medium` or `high`, chosen so no model in its chain
 clamps it (the per-model ladder is the provider's exported fact).
 
 **S6a — Owner decision: the fleet record and the rungs are different sets.**
+> La corrección del lote 2 de #905 aterrizó antes y dejó registrada la flota;
+> este keep-both es la decisión de esta unidad: el registro y las rungs son
+> conjuntos distintos.
+
 Issue #905's correction batch 2 landed first and recorded the four December
 billed members in `NAN_MODELS` (18), deferring every rung to this unit. The
 merge keeps both: `NAN_MODELS` is the recorded fleet (the capability record
@@ -427,6 +431,14 @@ in an existing family, which the classifier treats as contained.
 
 ## Tasks
 
+- P12 — Repair the correction batch's findings in place: the merge driver's
+  poisoned-base false positive (F-926 corpus red→green in `merges.mjs`), the
+  unit doc's phase-lint blockers (validator outcome anchor, relevant-files
+  paths, the reasoned skips, S6a's quote) and the README's ZDR count.
+  (validator: `bun test packages/agentic-workflow/test/writer.merge.test.mjs`
+  exits 0 with the F-926 corpus green, and `phase-lint` answers `verdict PASS`)
+  (Implements: S6a, S9)
+  - Relevant files: packages/agentic-workflow/src/writer/merges.mjs, packages/agentic-workflow/test/writer.merge.test.mjs, packages/pi-nan-agentic-workflow/README.md, docs/features/942-nan-preset-december-fleet-recut/SPEC.md
 - P1 — Cut this unit doc, the two planning ledgers and the decision record; every
   obligation row `planned` at freeze. (validator: `rg -c '^\| O[0-9]+ \|'
   docs/features/942-nan-preset-december-fleet-recut/planning-obligations.md` →
@@ -455,7 +467,8 @@ in an existing family, which the classifier treats as contained.
   - Relevant files: packages/pi-nan-agentic-workflow/README.md
 - P5 — Verify: the package suite, the differential on the exported route table,
   the 1.10.0 derive in scratch, the unchanged pin, and the root gate.
-  (validator: `bun scripts/local-gate.mjs` reported with its observed exit)
+  (validator: `bun scripts/local-gate.mjs` — exits 0 with every step green,
+  the observed exit reported in the unit doc's Log)
   (Implements: S5, S6)
   - Relevant files: docs/features/942-nan-preset-december-fleet-recut/planning-obligations.md
 - P6 — Close the state: changeset, roadmap row through the writer, journal
@@ -475,12 +488,12 @@ in an existing family, which the classifier treats as contained.
   re-cut the README. (validator: `bun run --cwd packages/pi-nan-agentic-workflow
   test` exits 0)
   (Implements: S2a, S4a, S5a, S5b, S5c, S6a, S8a)
-  - Relevant files: packages/pi-nan-agentic-workflow/src/preset.ts, src/model-capabilities.generated.ts, package.json, bun.lock, catalog/nan-catalog-2026-12.jsonc, README.md
+  - Relevant files: packages/pi-nan-agentic-workflow/src/preset.ts, src/model-capabilities.generated.ts, package.json, packages/pi-nan-agentic-workflow/bun.lock, catalog/nan-catalog-2026-12.jsonc, README.md
 - P9 — Integrate `origin/main` (#939's fleet record and host-delta skill) and
   reconcile the two halves. (validator: `bun run --cwd
   packages/pi-nan-agentic-workflow test` exits 0 at the merge head)
   (Implements: S6a)
-  - Relevant files: bun.lock, packages/pi-nan-agentic-workflow/src/preset.ts, catalog/nan-catalog-2026-12.jsonc, test/catalog-parity.test.mjs, test/phase-batching.test.mjs
+  - Relevant files: packages/pi-nan-agentic-workflow/bun.lock, packages/pi-nan-agentic-workflow/src/preset.ts, catalog/nan-catalog-2026-12.jsonc, test/catalog-parity.test.mjs, test/phase-batching.test.mjs, packages/pi-nan-agentic-workflow/test/docs-parity.test.mjs
 
 ### Planning evidence
 
@@ -511,6 +524,11 @@ Fused: design + plan — one investigate→orient→ask→decide pass, carriers 
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
+| F6 | S6a · packages/pi-nan-agentic-workflow/README.md:561 | docs-currency | major | the ZDR paragraph claims "All ten models" but the December catalog carries 14 ZDR-tagged members — a reader auditing residency against the catalog reads a false count | product | fix-now (this unit, owner-directed) |
+| F7 | S6a · packages/pi-nan-agentic-workflow/README.md:561 | docs-currency | minor | "All ten" was true at the #873 re-cut (the 10 unrouted members then); the December fleet grew to 14 and the sentence did not follow | product | fix-now (same edit as F6) |
+| F8 | S3 · docs/features/942-nan-preset-december-fleet-recut/SPEC.md:329,458,396 | docs-currency | minor | phase-lint reads `(validator: …)` for an outcome anchor (`exits 0`, `pass`, `zero`); P5's validator prose carries no anchor, so phase P5 BLOCKS on re-run | workflow | fix-now (this unit) |
+| F9 | S6a · docs/features/942-nan-preset-december-fleet-recut/SPEC.md:478,483 | docs-currency | minor | `bun.lock` is not a path-or-glob to phase-lint's `isPathOrGlob` (no `/`, no known extension); P8/P9 BLOCK on re-run | workflow | fix-now (this unit) |
+| F10 | S8 · docs/features/942-nan-preset-december-fleet-recut/SPEC.md:78–84 | docs-currency | minor | S8's out-of-scope list cites the #905 boundary; S6a's quote-adjacent prose duplicates it — no second copy is the rule (IR11); the list is the owner, the prose citation is trimmed | plan | fix-now (this unit) |
 
 ## Log
 
@@ -655,6 +673,28 @@ Fused: design + plan — one investigate→orient→ask→decide pass, carriers 
   example on `balanced`'s `audit-verdict`/`planning` rows (O26). The package
   suite re-ran green in the same run: `121 pass / 0 fail`, derive identical
   @1.10.1.
+- **E20** — 2026-12-12, the F-926 corpus lands red first (`135cb4bfe`):
+  `bun test packages/agentic-workflow/test/writer.merge.test.mjs` · exit 1 ·
+  `20 pass / 3 fail`, all three with the incident's own detail — `base:
+  duplicate table header ""`. A scratch criss-cross merge (both sides merging
+  main at different points, driver armed on a throwaway repo) reproduced the
+  healthy path — the driver unioned both row inserts, exit 0 — so the refusal
+  needed no criss-cross: the poison is the stage-1 base entry a failed first
+  merge leaves behind, which the repaired sides no longer carry.
+- **E21** — 2026-12-12, the poison demoted to data (`faa733713`): the same
+  suite answers `23 pass / 0 fail`, and the disagreeing-sides probe answers
+  `reason: "conflict"` — the real conflict the poison came from still
+  surfaces. The package suite stays 0-fail and the schema package answers
+  `994 pass / 0 fail`.
+- **E22** — 2026-12-12, the unit doc's own phase-lint repaired: the validator
+  outcome anchor re-pinned (P5), `bun.lock` entries routed through the
+  package's path (P8/P9), reasoned `(skip: …)` markers on S8/S10/S11 and S6a's
+  quote restored — `phase-lint` answers `verdict PASS` (9/9 phases).
+- **E23** — 2026-12-12, the README's ZDR paragraph re-cut to the catalog's
+  real count (fourteen ZDR-tagged members of 27): the count read by hand from
+  `nan-catalog-2026-12.jsonc`'s 14 `"ZDR"` tag cells against the 18-member
+  routed fleet's 14 ZDR rows; `bun run --cwd packages/pi-nan-agentic-workflow
+  test` · exit 0 · `121 pass / 0 fail`, derive identical at 1.10.1.
 - **E19** — 2026-12-12, errata on E17: the standalone run
   (`bun test packages/pi-nan-agentic-workflow/test/tier-routing.test.mjs`)
   prints `26 pass / 0 fail`, not the 24 the first line recorded; the assertion
