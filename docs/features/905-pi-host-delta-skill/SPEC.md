@@ -235,9 +235,11 @@ either Pi package; the full table is the plan's input and the review's evidence
 
 - **E7** — 2026-12-12, HEAD 73e8e341d (`main` moved the in-tree provider pin to `1.9.2` through #875's merge after E4), `bun run --cwd packages/pi-nan-agentic-workflow check:model-facts` · exit 0 · `derive-model-facts: immaterial — src/model-capabilities.generated.ts matches @gtrabanco/pi-nan-provider@1.9.2` — E4's verdict holds against the newer pin: no catalog rate moved, so no row of the delta table changes.
 
+- **E8** — 2026-12-12, PR [#939](https://github.com/gtrabanco/agentic-workflow/pull/939) opened against `main` (8 commits, `MERGEABLE`, no remote checks — the remote gate is manual-only and the full gate ran locally; every push re-ran the gate's offline subset, the docs-only push answering the `empty` impact verdict with 15 steps in 4s).
+
 ## Next
 
-Handoff to the owner as the external verifier (local-minimal arm §Process 8): the diff, the obligation ledger (`5 rows × verified`), G1–G7, and the open items — no PR is opened by this apply. The roadmap row stays `in-progress` until the owner's verdict and the PR's merge.
+The owner's verdict on PR [#939](https://github.com/gtrabanco/agentic-workflow/pull/939) as the external verifier (local-minimal arm §Process 8): the diff, the obligation ledger (`5 rows × verified`) and G1–G8. The roadmap row stays `in-progress` until the merge settles it, and the PR closes #905 on merge.
 
 ## References
 
