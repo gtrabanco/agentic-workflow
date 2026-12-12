@@ -51,3 +51,20 @@ export {
   renderSubcommandHelp,
   renderHelpIndex,
 } from "./runner/help.mjs";
+
+// The telemetry analytics library (issue #855): the root entry re-exports the
+// implementation, never a wrapper — one contract wearing one name.
+export {
+  DEFAULT_JSONL,
+  EXPORT_FORMATS,
+  GROUP_KEYS,
+  SUM_FIELDS,
+  TELEMETRY_EXPORT_CONTRACT_ID,
+  TELEMETRY_QUERY_CONTRACT_ID,
+  TelemetryRefusal,
+  aggregateBy,
+  csvOf,
+  filterSamples,
+  jsonOf,
+  readTelemetry,
+} from "./telemetry/index.mjs";

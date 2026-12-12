@@ -15,7 +15,9 @@
  *    Pi wrote; the module reads no git history and attributes no unit (S5), so
  *    it can answer by project, session, date and model only.
  *  - **A field the transcript cannot answer is `null`, never a zero.** `unit`,
- *    `phase`, `version`, `changed_paths` and `tool_ms` stay null in the record.
+ *    `phase`, `version`, `changed_paths`, `tool_ms` and #855's window/corpus
+ *    tail stay null in the record; `provider` is answerable (an assistant
+ *    message names it) and the model's majority rule decides it.
  *    The ledger's integer cells cannot hold a null, so its row is a documented
  *    projection (D2) and is visibly unattributed.
  *  - **The merge is idempotent across both source prefixes.** A session already
@@ -34,7 +36,7 @@ import path from "node:path";
 import { TELEMETRY_SAMPLE_FIELDS } from "@gtrabanco/agentic-workflow-schema";
 
 import { commitMachineLedgers } from "../machine-ledger/index.mjs";
-import { LEDGER_PATH, appendJsonlSample, appendLedgerSample, orderedSample, parseLedger, prepareLedgerAppend, sessionKeyOf } from "./ledger.mjs";
+import { LEDGER_PATH, TIER_COST_V3_CONTRACT_ID, appendJsonlSample, appendLedgerSample, orderedSample, parseLedger, prepareLedgerAppend, sessionKeyOf } from "./ledger.mjs";
 import { armTelemetryMerge } from "./merge-install.mjs";
 
 /** The contract id of the answer this command prints. */
@@ -295,8 +297,10 @@ export function reconstructRecord(transcriptPath) {
   let sessionId = null;
   let firstTimestamp = null;
   let lastModelChange = null;
+  let lastChangeProvider = null;
   let malformed = null;
   const modelTurns = new Map();
+  const providerTurns = new Map();
 
   for (const line of String(text).split("\n")) {
     if (line.trim() === "") continue;
@@ -316,6 +320,7 @@ export function reconstructRecord(transcriptPath) {
     }
     if (entry.type === "model_change") {
       if (typeof entry.modelId === "string" && entry.modelId !== "") lastModelChange = entry.modelId;
+      if (typeof entry.provider === "string" && entry.provider !== "") lastChangeProvider = entry.provider;
       continue;
     }
     if (entry.type !== "message") continue;
@@ -325,6 +330,12 @@ export function reconstructRecord(transcriptPath) {
     if (typeof message.durationMs === "number") modelMs += Math.max(0, message.durationMs);
     if (typeof message.model === "string" && message.model !== "") {
       modelTurns.set(message.model, (modelTurns.get(message.model) ?? 0) + 1);
+    }
+    // The provider that served an assistant turn is in the transcript; nothing
+    // else in #855's tail is (a transcript has no branch, no PR, no tool
+    // durations and no command log), so those stay absent.
+    if (typeof message.provider === "string" && message.provider !== "") {
+      providerTurns.set(message.provider, (providerTurns.get(message.provider) ?? 0) + 1);
     }
     const usage = message.usage ?? {};
     tokens += tokensOf(usage);
@@ -355,6 +366,17 @@ export function reconstructRecord(transcriptPath) {
     tool_ms: null,
     observed,
     source: `${RECONSTRUCT_SOURCE_PREFIX}${sessionId}`,
+    provider: majorityModel(providerTurns) ?? lastChangeProvider,
+    pr: null,
+    issue: null,
+    title: null,
+    started_at: null,
+    ended_at: null,
+    duration_ms: null,
+    subcommands: null,
+    skills: null,
+    tools: null,
+    mcps: null,
   };
   return { record, ordered: orderedSample(record) };
 }
@@ -454,14 +476,21 @@ function readJsonlStore(file) {
   return rows;
 }
 
-/** The record as a `tier-cost@N` row: nulls stay null, integer cells project to 0 (D2). */
-function ledgerRowOf(record) {
+/**
+ * The record as a `tier-cost@N` row.
+ *
+ * A `@1`/`@2` grammar's count cells are digits only, so the two a
+ * reconstruction cannot answer project to `0` (D2) and the row's `null` unit
+ * marks it unattributed — the tier report skips it instead of scoring a zero.
+ * The current grammar can say "absent" itself, so the row keeps the nulls
+ * (#855 S14/AC16) and a consumer reads the absence it actually is.
+ */
+function ledgerRowOf(record, contract) {
   const row = orderedSample(record);
-  // The grammar's count cells are digits only, and a reconstruction cannot know
-  // them: the projection carries 0 and the row's `null` unit marks it as
-  // unattributed, so the tier report skips it instead of scoring a zero.
-  if (row.changed_paths === null) row.changed_paths = 0;
-  if (row.tool_ms === null) row.tool_ms = 0;
+  if (contract !== TIER_COST_V3_CONTRACT_ID) {
+    if (row.changed_paths === null) row.changed_paths = 0;
+    if (row.tool_ms === null) row.tool_ms = 0;
+  }
   return row;
 }
 
@@ -481,7 +510,7 @@ export function mergeIntoLedger({ path: file, records }) {
   }
   const known = new Set(parsed.rows.map((row) => sessionKeyOf(row.source)));
   const added = records.filter((record) => !known.has(sessionKeyOf(record.source)));
-  for (const record of added) appendLedgerSample({ ledgerPath: file, sample: ledgerRowOf(record) });
+  for (const record of added) appendLedgerSample({ ledgerPath: file, sample: ledgerRowOf(record, parsed.contract) });
   return { added: added.length, skipped: records.length - added.length };
 }
 
@@ -549,12 +578,14 @@ function write(flags, { cwd, env }) {
   const ledgerExists = fs.existsSync(ledger);
   if (!ledgerExists && flags.ledger !== undefined) throw new ReconstructRefusal(`ledger not found: ${ledger}`);
   let ledgerRows = [];
+  let ledgerContract = null;
   if (ledgerExists) {
     const parsed = parseLedger(fs.readFileSync(ledger, "utf8"));
     if (parsed.error !== undefined) {
       throw new ReconstructRefusal(`${ledger}: ${parsed.error} (${parsed.detail ?? "no detail"})`);
     }
     ledgerRows = parsed.rows;
+    ledgerContract = parsed.contract;
   }
 
   const jsonlKnown = new Set(jsonlRows.map((row) => sessionKeyOf(row.source)));
@@ -563,7 +594,7 @@ function write(flags, { cwd, env }) {
   // An absent default ledger is a status, never an append: nothing to plan and
   // nothing created (the usage's own "reported as absent, never created").
   const ledgerAdded = ledgerExists ? records.filter((record) => !ledgerKnown.has(sessionKeyOf(record.source))) : [];
-  const ledgerPlans = ledgerAdded.map((record) => prepareLedgerAppend({ ledgerPath: ledger, sample: ledgerRowOf(record) }));
+  const ledgerPlans = ledgerAdded.map((record) => prepareLedgerAppend({ ledgerPath: ledger, sample: ledgerRowOf(record, ledgerContract) }));
 
   // Issue #630 S4 — a reconciliation is frequently the first telemetry a project
   // ever writes, so it arms the telemetry merge driver on its way. The arming is
