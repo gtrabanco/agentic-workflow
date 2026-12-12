@@ -265,16 +265,17 @@ paths.inert: the README, this unit doc, the changeset
 
 ## Known pre-existing issues
 
-- **`scripts/contributor-route.test.mjs` is branch-scoped (unit #890 S5).** Its
-  `branchFiles()` reads `origin/main...HEAD` against #890's own in-scope list, so
-  it fails on any branch touching a product root outside that list — this unit's
-  package included; #873 reproduced the same failure with one appended README
-  line. It is a unit-local scope check committed to the shared suite, not a
-  repository law. Affects: the root gate's `root-suite` step only; repair belongs
-  to #890's unit, and this unit neither edits the test nor widens scope (IR3).
+- **`scripts/contributor-route.test.mjs` (unit #890 S5) was expected to fail here
+  and did not.** Its `branchFiles()` reads `origin/main...HEAD` against #890's own
+  in-scope list, so at the time fix #873 landed it failed any branch touching a
+  product root; at this head the root suite ran **green**
+  (`root-suite: exit 0`, 159 suites dispatched, E12), so the expectation did not
+  reproduce and nothing was skipped on its account. Recorded rather than deleted:
+  a later branch that breaks it is a regression in that suite, not this one's.
 - **The `embed-default-on` node leg is environment-sensitive** (issue #885: an
   ambient `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` / `NAN_API_KEY` makes it fail).
-  Does not affect this unit: its bytes are untouched, and the bun leg runs green.
+  Does not affect this unit: its bytes are untouched, and the bun leg runs green
+  (E7).
 - Historical unit docs that quote the 14-model fleet (fix #873 and earlier) are
   immutable capture records; only live surfaces move.
 
@@ -380,15 +381,16 @@ with every row `planned`.
 
 ## Triaged steps
 
-The lane's derivation does not run for this unit (the owner's local workflow
-replaces it, §Process); the step list is `## Tasks` above, cut by hand at the
-dependency order the plan needs. Recorded for the readers that expect the block:
+The machine's authoritative step list, derived by `runner unit-route --triage` at
+this unit's cut. This unit is applied through the owner's local workflow, so the
+steps below order the work and `## Tasks` names the concrete carriers.
 
 ```text
-Steps: implement, evidence, docs
-Tiers: implement: cheap, evidence: strong, docs: cheap
-Skipped: research: the issue carries the evidence, design: preset data unit, tests: covered by the package suites, review: owner is the external verifier, release: changeset only
+Steps: research, design, plan, implement, tests, evidence, review, docs, release
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap, release: strong
+Skipped: none
 Budget: strong
+Fused: design + plan — one investigate→orient→ask→decide pass, carriers separated (activity-fusion@1)
 ```
 
 ## Findings
@@ -405,14 +407,87 @@ Budget: strong
 - **P1** — 2026-12-12, this unit doc, the two planning ledgers and the decision
   record are frozen; every obligation row is `planned`, and the risk tier is the
   classifier's `standard` / medium verdict over the planned path set.
+  · `2f6ef0d47`
+- **E1** — 2026-12-12, the baseline before this unit:
+  `bun run --cwd packages/pi-nan-agentic-workflow test` at the cut head
+  `888f0493b` · exit 0 · `112 pass / 0 fail` across 9 files, and
+  `derive-model-facts: immaterial … @1.9.2`.
+- **E2** — 2026-12-12, the provider's recorded facts at the December pin, read in
+  `mktemp -d` scratch (never installed into this tree):
+  `@gtrabanco/pi-nan-provider@1.10.0` exports **21** chat facts against 1.9.2's 14,
+  and the seven new rows carry `claude-*` = `openai-tools` / `cacheMode: opt-in`,
+  `glm5.4` = `openai-tools` / `automatic`, `gpt-6-astra` and `gpt-6.1-sol` =
+  `responses-only` / `automatic`, `gpt-6.1-terra` =
+  `openai-tools-reasoning-only` / `automatic`. Its per-model notes are the only
+  rate surface (the catalog's `cost` cells stay 0 by the credit-pool decision).
+- **E3** — 2026-12-12, the red run at `1a82a9eba`:
+  `bun test packages/pi-nan-agentic-workflow/test/catalog-parity.test.mjs` ·
+  exit 1 · `11 pass / 4 fail` — the 21-model catalog case, the verdict+reason
+  case, the recorded-protocol case and the provenance case, each on data the
+  snapshot did not carry yet.
+- **P2** — 2026-12-12, the re-cut parity suite lands red (`1a82a9eba`), and its
+  provenance assertion is repaired to name the two literal sentences it means
+  (`5af28b72d`) — a regex spanning a comment's wrapped lines could never match.
+- **P3/P4** — 2026-12-12, the catalog is re-captured in place and the README
+  re-cut beside it (`795f242a6`); `src/preset.ts` and the capability record are
+  untouched by construction.
+- **E4** — 2026-12-12, the capability record at the settled pin, in scratch: the
+  package copied to `mktemp -d` with `@gtrabanco/pi-nan-provider@1.10.0` linked in
+  → `bun scripts/derive-model-facts.mjs --check` · exit 0 ·
+  `derive-model-facts: immaterial — src/model-capabilities.generated.ts matches
+  @gtrabanco/pi-nan-provider@1.10.0` (no cell moved; the recorded pin stays
+  `1.8.3`).
+  At the tree's own pin: `bun run --cwd packages/pi-nan-agentic-workflow
+  check:model-facts` · exit 0 · `immaterial … @1.9.2`.
+- **E5** — 2026-12-12, **differential** on the exported route table: the base
+  commit's `src/preset.ts` and the head's, both imported through bun, serialized
+  (tier map, `freeChain()`, the four ladders, five resolved profiles including
+  `undefined`, `tierRouting: false`, and every task class) and string-compared →
+  `IDENTICAL` — no unrequested route moved.
+- **E6** — 2026-12-12, the boundaries:
+  `git diff --stat origin/main..HEAD -- packages/pi-nan-agentic-workflow/src`
+  prints nothing; the same command over `package.json bun.lock` prints nothing.
+- **E7** — 2026-12-12, the package suite at `795f242a6`:
+  `bun run --cwd packages/pi-nan-agentic-workflow test` · exit 0 ·
+  `114 pass / 0 fail` across 9 files, `derive-model-facts: immaterial … @1.9.2`.
+  `test/catalog-parity.test.mjs` alone: `15 pass / 0 fail`.
+- **E8** — 2026-12-12, `rg -c "fleet's only cache-write fee"
+  packages/pi-nan-agentic-workflow/README.md` · exit 1 (0 matches) — the retired
+  claim is gone; `rg -c 'glm5.4|claude-sonnet-5-5|gpt-6-astra'` over the same file
+  → 10 matches, the catalog-only block.
+- **E9** — 2026-12-12, the state writers: `ceremony roadmap row-upsert --slug
+  942-nan-preset-december-fleet-recut --status in-progress` →
+  `{"upserted":true,…,"sha":"8248a56d6…"}` and the row reads `in-progress` with
+  its summary re-cut; `docs-generate` → `verdict: PASS`, `1 written · 0 deleted ·
+  2 unchanged`; `docs-generate --check` → `3 checked · 0 missing · 0 stale ·
+  0 orphaned`, `verdict: PASS`; `journal aggregate --check` →
+  `{"ok":true,"checked":31,"refusals":[]}`; `journal write --kind narrative` →
+  fragment `20261212T164849Z-feat-942-pi-nan-preset-recut-narrative-local.md`;
+  `bun scripts/lint-changeset.mjs` · exit 0 · `ok 942-nan-preset-december-fleet-recut.md`.
+- **E10** — 2026-12-12, `rg -c '^\| O[0-9]+ \|'
+  docs/features/942-nan-preset-december-fleet-recut/planning-obligations.md` →
+  `14` rows, and the freeze commit carried all of them `planned`.
+- **E11** — 2026-12-12, the commit order (IR4): `git log --oneline
+  origin/main..HEAD` lists the two suite commits (`1a82a9eba`, `5af28b72d`)
+  before the data+prose commit (`795f242a6`).
+- **E12** — 2026-12-12, `bun scripts/local-gate.mjs --jobs 2` at `78e0ffae5`:
+  steps 1–11 green (`root-suite: exit 0` in 729s, 159 suites dispatched;
+  `docs-generated-projection: exit 0`; `secret-scan: exit 0`;
+  `dependency-pin-gate: exit 0`) and `unit-lineage: exit 1` on the *first* run —
+  the hand-written `## Triaged steps` block did not re-derive (`Steps:`, `Skipped:`
+  differed). Repaired by pasting the machine's own derivation; the plan-stage
+  verdict now reads `LINEAGE OK — lane-era (triage block re-derives) ·
+  obligations declared (14) · stage plan`.
+- **P6** — 2026-12-12, the unit's state lands through its writers (`78e0ffae5`).
 
 ## Next
 
-Owner review (`/aw-review` on this head) as the external verifier: the snapshot
-re-capture, the verdicts and the untouched ladders are all in the diff; the
-package suite and the differential are green (see `## Log`), and the root gate's
-one pre-existing red is reproduced and named under `## Known pre-existing
-issues`.
+Owner review (`/aw-review docs/features/942-nan-preset-december-fleet-recut`) as
+the external verifier. Everything the change owes is green in this session: the
+package suite (E7), the differential (E5), the 1.10.0 derive (E4), the boundaries
+(E6) and the writers (E9); the root gate re-runs below in E13 after its one
+lineage repair. The PR — and the `in-progress → done` row move it owns — stay
+with the owner.
 
 ## References
 
