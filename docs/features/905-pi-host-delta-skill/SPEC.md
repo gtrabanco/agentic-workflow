@@ -90,8 +90,8 @@ none
 
 ## Known pre-existing issues
 
-- Duplicate `## Fixes` rows for #873 in `docs/ROADMAP.md` (recorded in fix-915's log; owner action) — does-not-affect this unit (no roadmap edit is in its path set; the local gate's roadmap readers tolerate the duplicate at triage time).
-- `gh pr edit` fails on this repo (Projects-classic GraphQL deprecation; use `gh api repos/.../pulls/N -X PATCH`) — does-not-affect (no PR body edit planned in the apply).
+- Duplicate `## Fixes` rows for #928/#915 in `docs/ROADMAP.md` (merge-integration artifact) — repaired by this branch itself (d0bd23030, both rows once each at the head); the #873 duplicate the fix-915 log recorded does not exist at this branch's merge-base or head (one row at both). Nothing outstanding here.
+- `gh pr edit` fails on this repo (Projects-classic GraphQL deprecation; use `gh api repos/.../pulls/N -X PATCH`) — still true, forge-side, does-not-affect (no PR body edit planned in the apply).
 
 ## Tasks
 
