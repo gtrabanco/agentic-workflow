@@ -1,0 +1,449 @@
+---
+type: feature
+scope: medium
+roadmap_summary: Issue [#942](https://github.com/gtrabanco/agentic-workflow/issues/942) (L) — the NaN preset's 2026-12.2 fleet re-cut: `catalog/nan-catalog-2026-12.jsonc` re-captured against the `@gtrabanco/pi-nan-provider@1.10.0` facts and the provider's December rates (21 chat models, the seven December entries included, with their tool protocols, cache modes and credit trios), each carrying its route/hold verdict and one-line reason; **all seven held catalog-only** on measured spend at this workflow's ~96 % cache-hit shape — the Claude trio's opt-in cache never engages on this route (`pi` sends no `cache_control` to `api.nan.builders`), `gpt-6.1-sol`/`gpt-6-astra` are function-tools-on-`/v1/responses` only, `gpt-6.1-terra` needs reasoning off to call tools, `claude-haiku-5-5` bills 6.5× and `glm5.4` 20.4× the measured implementer — so every ladder and the routed tier map derive byte-identically, and the capability record re-derives `immaterial` at the 1.10.0 pin with `src/preset.ts` untouched.
+---
+
+# 942 — nan-preset-december-fleet-recut
+
+> One-line: the NaN preset's December 2026.2 fleet re-cut — a snapshot re-captured
+> at the provider's 1.10.0 catalog, seven candidate models evaluated on recorded
+> spend against this workflow's traffic shape, and the ladder verdicts that keep
+> the preset byte-identical where the evidence does not move a rung.
+
+Applied through the owner's local unpublished workflow (`skills/aw-apply/SKILL.md`,
+§Process 5 substitutes for the lane's plan step); no repo review/fold machinery
+runs on this change. M sizing: the two planning ledgers are sibling files, never
+embedded here.
+
+```text
+doc-provenance@1
+written_by: agentic-workflow@5.0.1
+schema: @gtrabanco/agentic-workflow-schema@5.0.1
+format: unit-doc@2
+grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+```
+
+```text
+retention-declaration@1
+path | disposition
+external-verify.md | trimmable
+review-findings.md | trimmable
+SPEC.md | kept
+decisions.md | kept
+known-issues.md | kept
+planning-obligations.md | kept
+planning-evidence.md | kept
+```
+
+## Issue
+
+`#942` — "NEW FEATURE: pi-nan preset 2026-12.2 fleet re-cut — seven December
+models evaluated on benchmarks + experience + measured cost, profile ladders
+re-cut, snapshot re-captured" (labels `feature`, `promoted`; L). The PR closes it
+via `Closes #942`.
+
+Carrier: this feature's own folder. The issue's `## Dependencies` section names
+**no hard blocker** and two soft relations (#905, #941). #905 owns the
+`pi-nan-provider` `1.9.2 → 1.10.0` pin bump itself (its PR #939, still open);
+this unit reads the 1.10.0 facts and the 1.10.0 rates **as the recorded source**
+and lands the ladder-design half, which is why its own tree carries no pin move
+(S8's own boundary, D4).
+
+## Specs
+
+**S1 — Apply the issue through the owner's local workflow.**
+> Apply to this repository: issue #942
+
+**S2 — The goal, verbatim: seven December models evaluated before any enters a ladder.**
+> Re-cut the NaN preset's fleet and profile ladders with the seven December catalog models `pi-nan-provider` 1.9.3–1.10.0 added (`glm5.4`, `claude-haiku-5-5`, `claude-sonnet-5-5`, `claude-opus-5-5`, `gpt-6.1-sol`, `gpt-6.1-terra`, `gpt-6-astra`) and the explicit per-token credit rates the provider's catalog now publishes — evaluating each candidate model on **independent benchmark evidence, reported real-world experience and measured cost against this workflow's traffic shape** before deciding whether it enters a ladder (`quality`/`balanced`/`economy`/`no-credits-continue-working`), stays catalog-only, or replaces an existing rung. Style: the closed precedent #873 (the December fleet + one-pool re-cut), a preset data unit.
+>
+> Route/hold verdicts land first as #905's fleet re-cut (batch 2 on PR #939 — pin to 1.10.0); **this unit owns the ladder-design half**: which models route, at which ladder positions, and the snapshot re-capture that keeps `test/catalog-parity.test.mjs` honest.
+
+**S3 — Snapshot re-capture, in place, with the December sources.**
+> 1. **Snapshot re-capture** (`catalog/nan-catalog-2026-12.jsonc` → the pin-matching catalog): the seven new chat models as rows (slug, context/output ceilings, modalities, capabilities, explicit rates, provenance note), the corrected/confirmed rates for routed models, the sources section extended with the December sources list. Provenance header updated in place (never a second file).
+
+**S4 — Route/hold → ladder placement per model, with the evidence row.**
+> 2. **Route/hold → ladder placement per model** with the three-column evidence row above: tier from the explicit rates, ladder position beside its peers (or catalog-only with the reason).
+
+**S5 — Ladder re-cut per profile, minimum security: nothing moves unless a rung is deliberately moved.**
+> 3. **Ladder re-cut per profile** where the evidence moves a rung — minimum security: every existing behavior (routing off, tier routing, per-command ladders, `no-credits-continue-working`) derives identically until a row is deliberately moved; `test/catalog-parity.test.mjs` + `test/model-facts.test.mjs` + the preset suite stay the green gate.
+
+**S6 — The capability record re-derive at the settled pin, by the materiality rule.**
+> 4. **The capability record re-derive** at the settled pin (material re-cut when ladder rows move; the recorded fleet grows only for routed models — stated, not assumed, per `derive-model-facts` materiality rule).
+
+**S7 — README fleet/cost narrative re-cut beside the data.**
+> 5. **README fleet/cost narrative** re-cut beside the data (the #873 amendment pattern): models added/demoted with their one-line why.
+
+**S8 — Out of scope: the pin bump, the host delta, and every provider-owned behaviour.**
+> - PI host delta, the provider pin bump itself, the MCP check — **#905** owns them (this unit starts from its route/hold verdicts).
+> - The provider package's `label`/`rank`, sampling, media API — pi-nan-provider#105/#107; the slots they open are adoption units (#941 and follow-ups).
+> - Rerank/embed retrieval — #911/#941.
+> - Any NaN-gateway behavior change (compat overrides, mid-convo system flags) — provider-owned.
+
+**S9 — The evaluation criteria a rung decision must answer, in order.**
+> 1. **Independent benchmarks** (Artificial Analysis Intelligence Index / Terminal-Bench 4.0 / GDPval-AA; Vals AI where it has a run; never vendor-only numbers in a ladder decision, per the snapshot's sources rule).
+> 2. **Reported experience from other agentic-coding projects** (Claude Code default-model history, harness-difference caveats — vendor vs AA runs labeled separately).
+> 3. **Cost measured in this workflow's units** — cached-read rate dominates at ~96% hit rate; input:output mix per role (implement vs review vs mechanical passes).
+> 4. **Capability fit for the rung's role** — tool calling on `/v1/chat/completions` (gpt-6-astra is responses-only, function tools 400 on chat/completions — disqualified from every ladder as-is), reasoning-control shape, context/output ceilings.
+
+**S10 — The recorded rates the verdicts price against (provider 1.10.0 catalog).**
+> | Model | input | cached | output | Notes for the verdict |
+> |---|---|---|---|---|
+> | claude-haiku-5-5 | 5 | 0.5 | 25 | cheaper input than glm5.3-flash (5.25/1.05/17.5); vendor Terminal-Bench 4.0 39.2% — subagent/bulk role, candidate for the nonladder/rungeconomy floor |
+> | glm5.3 (routed today) | 49 | 1.05 | 154 | current `quality` #2 |
+> | glm5.4 | 70 | 13 | 220 | successor, vision, always-reasons; **more expensive than glm5.3 on every line — 12× on cached-read**, the dominant cell at this workflow's hit rate |
+> | claude-sonnet-5-5 | 100 | 5 | 500 | same head price as kimi-k3.1-pro (100/10/500), strictly better cached-read; AA II 56 (#2 of 216), Terminal-Bench 4.0 vendor 70.6 / AA 64 — level-or-better vs Opus 5.5 on terminal work at half price |
+> | claude-opus-5-5 | 200 | 10 | 1000 | AA II 58 (#1); SWE-bench Pro vendor 89.9; candidate for `quality` head only if its 2× sonnet price buys the long-horizon gap (ProgramBench +11.5) that review passes actually exercise |
+> | kimi-k3.1-pro (routed today) | 100 | 10 | 500 | current `quality` #1 — the direct sonnet-5-5 comparison |
+> | gpt-6.1-terra | 50 | 2.5 | 250 | mid rung candidate, AA-not-yet-in-index |
+> | gpt-6.1-sol | 100 | 5 | 500 | $-parity sonnet; OpenAI claims near-Astra agentic at 1/5 price; tools on chat/completions OK |
+> | gpt-6-astra | 500 | 50 | 2500 | responses-only tools — **not ladderable**; catalog-only |
+
+**S11 — The sources rule stays the snapshot's: vendor numbers never decide a rung alone.**
+> Sources rule stays the snapshot's: Artificial Analysis ([sonnet vs opus decision data](https://www.morphllm.com/comparisons/claude-haiku-vs-sonnet-vs-opus), [vendor-vs-harness deltas](https://emergent.sh/learn/claude-sonnet-5-5-benchmarks)), OpenRouter per-benchmark tables, Vals AI for any independent run — vendor numbers never in a ladder decision without an independent label.
+
+## Impact
+
+- `packages/pi-nan-agentic-workflow/catalog/nan-catalog-2026-12.jsonc` — the
+  recorded snapshot grows from 14 to 21 chat models: the seven December rows
+  with their ceilings, modalities, capabilities, **tool protocol**, **cache
+  mode**, credit trio and their **route/hold verdict**; the provenance header is
+  re-cut in place (1.10.0 facts pin, 2026-12-12 capture, the December sources
+  list). No second file and no rename: `test/catalog-parity.test.mjs`,
+  `scripts/derive-model-facts.mjs` (`PROVIDER_PROVENANCE.credit_tariff`) and the
+  README all address this path.
+- `packages/pi-nan-agentic-workflow/test/catalog-parity.test.mjs` — the snapshot
+  to code/prose walk is re-cut around the **routed fleet vs the catalog**: the
+  tier map still binds the 14 routed models, and a model the snapshot carries
+  without a rung now has to **state its verdict and its reason**, so a future
+  addition cannot land as an unlabelled row. The capability-record cases iterate
+  the routed fleet (never the catalog), which is what keeps
+  `derive-model-facts`'s one-row-per-routed-model contract truthful.
+- `packages/pi-nan-agentic-workflow/README.md` — "The fleet" gains the
+  catalog-only block (the seven trios plus each one-line why), the tool-protocol
+  paragraph learns the two new restrictions, the spend arithmetic that produced
+  the verdicts is stated once, and the sources section gains the December
+  entries. One stale claim retires: `kimi-k3.1-pro` is "the fleet's only
+  cache-write fee" — the Claude trio publishes one too.
+- **Consumers this unit does NOT move:** `src/preset.ts` (the tier map, the four
+  ladders, `freeChain()`), `src/phase-batching.ts`, `src/model-capabilities.generated.ts`,
+  `src/command-routes.ts` and every other package. The routed fleet is unchanged,
+  so `derive-model-facts` stays `immaterial` at the settled pin (E4, D5) and the
+  consumers of `NAN_MODELS` — the extension's registration, `resolvePresetProfile`,
+  `resolveTaskRoute`, `deriveCommandRoute`, `phase-batching`'s record lookup —
+  read the same data byte for byte (differential, E5).
+- What stops being true: the README's "14 chat models" framing and the
+  cache-write-fee sentence; the snapshot's provenance header claiming a 1.9-era
+  facts pin as its newest source. Nothing else in the tree restates the fleet
+  size (`rg -n '14 chat|fourteen'` over the package → the suite's own case line,
+  re-cut here).
+
+## Surfaces
+
+- `packages/pi-nan-agentic-workflow`
+- `docs/features/942-nan-preset-december-fleet-recut`
+- `docs/ROADMAP.md`
+- `.changeset/`
+
+## Integration surfaces
+
+| Surface or consumer | Wiring this unit delivers | Status |
+|---------------------|--------------------------|--------|
+| `test/catalog-parity.test.mjs` (the snapshot ↔ tier map ↔ README walk) | the routed-fleet/catalog split plus the verdict+reason rule every catalog-only row must satisfy | delivered |
+| `scripts/derive-model-facts.mjs` (one record row per routed model) | reads the same `NAN_MODELS` (14 keys) and the same tariff trio cells from the re-captured snapshot | unchanged — `immaterial` at 1.10.0 (E4) |
+| `test/docs-parity.test.mjs` (every routed model documented) | the README still documents every model any ladder routes to; the catalog-only block documents the seven | delivered |
+| README "Sources" table (the reading rule's home) | the December entries with their evidence classes (independent / vendor / aggregator) | delivered |
+| Roadmap `## Features` row | written through `ceremony roadmap row-upsert`, never by hand | delivered at close |
+
+## Non-functional requirements
+
+| Requirement | Applies to | Status |
+|-------------|-----------|--------|
+| Error states | the re-cut parity suite | a catalog row without a verdict refuses by name (`routing must be "catalog-only"`), and a verdict without a reason refuses as well — the failure names the slug |
+| Security-by-default | the whole unit | no runtime path, no credential, no write outside the package: the change is recorded data plus its readers |
+| Observability | n/a | no runtime surface is added; the suites and the derive receipt are the observable output |
+| a11y / i18n-and-copy | the README and the snapshot header | English-only committed artifacts; the verbatim `S#` quotes keep their provenance marking |
+| Standing requirements | n/a | the charter declares no standing list beyond the above |
+
+## Retirements
+
+- The README's "the fleet's only cache-write fee" claim about `kimi-k3.1-pro`
+  retires: the Claude trio publishes a cache-write rate (125 credits per 1M at
+  5 minutes, 200 at 1 hour for `claude-sonnet-5-5`). Replaced by the sentence
+  naming kimi as the only *routed* model with one. Evidence:
+  `rg -c "fleet's only cache-write fee" packages/pi-nan-agentic-workflow/README.md` → 0.
+- The snapshot's "the December chat fleet (14 models)" header line retires: the
+  catalog at the 1.10.0 pin carries 21. Evidence:
+  `rg -c "the December chat fleet \(14 models\)" packages/pi-nan-agentic-workflow/catalog` → 0.
+- The S10 `gpt-6.1-sol` cell "tools on chat/completions OK" does not survive the
+  provider's own recorded facts (`toolCalling: "responses-only"`); the record
+  wins over the issue's prose and the divergence is recorded in `decisions.md`
+  D2. Nothing else is retired: the routed tier map, the four ladders and
+  `freeChain()` are untouched by construction.
+
+## Non-goals
+
+- No pin bump: `packages/pi-nan-agentic-workflow/package.json` and `bun.lock`
+  stay at `@gtrabanco/pi-nan-provider@1.9.2` — #905 owns that move (S8, D4).
+  `git diff --stat -- packages/pi-nan-agentic-workflow/package.json bun.lock`
+  prints nothing.
+- No rung moves on this evidence: `src/preset.ts` is byte-identical
+  (`git diff --stat -- packages/pi-nan-agentic-workflow/src` prints nothing).
+- No capability-record cell moves and no artifact rewrite: the 1.10.0 derive is
+  `immaterial` (E4).
+- No mapping-matrix extension for the two new provider tool protocols
+  (`responses-only`, `openai-tools-reasoning-only`): no routed model carries
+  them, so the matrix stays total over the routed fleet (D3 records the
+  re-trigger for when one does).
+- No gateway, sampling, media, rerank or embedding work (S8).
+- No hand-written roadmap row, projection or journal entry.
+
+## Risk tier
+
+- **Tier** — `standard` · **Task Size** — medium
+- **Named high-risk item** — none — not a high-tier unit
+
+Computed, not chosen (`ceremony tier classify --paths` over the planned set):
+
+```text
+risk-tier-verdict@1
+tier: standard
+reason: 2 path(s) carry executable content: packages/pi-nan-agentic-workflow/catalog/nan-catalog-2026-12.jsonc, packages/pi-nan-agentic-workflow/test/catalog-parity.test.mjs
+reason_kind: executable-content
+task_size: understood · contained · resumable-from-diff · ceremony unit-doc · verification gates
+signals: none
+paths.escalating: the catalog snapshot, its parity suite
+paths.inert: the README, this unit doc, the changeset
+```
+
+## Future
+
+- **Owner, from the issue, deferred by this unit:** promoting premium/Qwen-class
+  models once an independent score exists for them. Status: `open` — the same
+  re-trigger `qwen4-max` already carries.
+
+## Future cost
+
+- **The snapshot now holds two kinds of cell.** Provider facts (ceilings,
+  modalities, rate trios, `tool_calling`, `cache_mode`) and this repository's
+  verdicts (`routing`, `routing_reason`). A future capture must refresh the first
+  kind and may only append to the second for models it adds; rewriting a verdict
+  is a deliberate ladder decision and belongs in a unit, never in a capture. The
+  header states the split, and the parity suite refuses a row that states neither.
+- **Two provider tool protocols are recorded but unmapped.** Routing a
+  `responses-only` or `openai-tools-reasoning-only` model into `NAN_MODELS`
+  makes `bun run check:model-facts` throw `unsupported toolCalling` by design
+  (reproduced at `decisions.md` D3). The extension is one row in
+  `TOOL_HARNESS_BY_PROTOCOL` plus the schema's harness vocabulary, and it is a
+  separate unit.
+- **The Claude trio is one cache fact away from being priceable.** If the
+  executor path ever sends `cache_control` to `api.nan.builders` (or the gateway
+  marks these models `automatic`), `claude-sonnet-5-5` lands at parity with
+  `kimi-k3.1-pro` and `claude-haiku-5-5` enters the flash band; the re-cut that
+  follows is a ladder unit, and it must re-run this unit's spend table rather
+  than trust its conclusion.
+
+## Applicable tests
+
+- `packages/pi-nan-agentic-workflow/test/catalog-parity.test.mjs` — the routed
+  fleet and the catalog, the verdict+reason rule, the recorded tool protocol and
+  cache mode, the tariff trios in the README, the capability record over the
+  routed fleet, the window thresholds, the provenance header.
+- `packages/pi-nan-agentic-workflow/test/tier-routing.test.mjs` — the 14-model
+  tier map, `freeChain()`, the four postures; **unchanged and green** (the
+  invariant this unit must not break).
+- `packages/pi-nan-agentic-workflow/test/docs-parity.test.mjs` — every routed
+  model documented, rung 1 per posture; unchanged and green.
+- `packages/pi-nan-agentic-workflow/test/model-facts.test.mjs` — the derivation
+  contract (fixtures) plus the committed artifact; unchanged and green.
+- Regression: `test/registration.test.mjs`, `test/phase-batching.test.mjs`,
+  `test/embed-profile.test.mjs`, `test/embed-default-on.test.mjs`,
+  `test/command-routes.test.mjs` — the package's remaining consumers of the
+  unchanged data.
+- Root: `bun scripts/local-gate.mjs`.
+
+## Known pre-existing issues
+
+- **`scripts/contributor-route.test.mjs` is branch-scoped (unit #890 S5).** Its
+  `branchFiles()` reads `origin/main...HEAD` against #890's own in-scope list, so
+  it fails on any branch touching a product root outside that list — this unit's
+  package included; #873 reproduced the same failure with one appended README
+  line. It is a unit-local scope check committed to the shared suite, not a
+  repository law. Affects: the root gate's `root-suite` step only; repair belongs
+  to #890's unit, and this unit neither edits the test nor widens scope (IR3).
+- **The `embed-default-on` node leg is environment-sensitive** (issue #885: an
+  ambient `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` / `NAN_API_KEY` makes it fail).
+  Does not affect this unit: its bytes are untouched, and the bun leg runs green.
+- Historical unit docs that quote the 14-model fleet (fix #873 and earlier) are
+  immutable capture records; only live surfaces move.
+
+## Acceptance criteria
+
+- **AC-S1** — The unit is applied through the owner's local workflow: the two
+  planning ledgers are frozen in this folder before the implementation landed,
+  the risk tier is the computed verdict, and the work arrives as conventional
+  commits. Check: `ls docs/features/942-nan-preset-december-fleet-recut/` lists
+  `SPEC.md`, `planning-evidence.md`, `planning-obligations.md` and
+  `decisions.md`, and the freeze commit carries every obligation `planned`.
+- **AC-S2** — The snapshot carries the seven December models with their explicit
+  rates and their one-line reason. Check: `test/catalog-parity.test.mjs` exits 0
+  with the 21-model catalog case and the verdict+reason case.
+- **AC-S3** — The seven rows record the provider's own tool protocol and cache
+  mode. Check: `bun test packages/pi-nan-agentic-workflow/test/catalog-parity.test.mjs`
+  exits 0 on the case asserting `responses-only` for `gpt-6.1-sol` and
+  `gpt-6-astra`, `openai-tools-reasoning-only` for `gpt-6.1-terra`, and `opt-in`
+  for the Claude trio.
+- **AC-S4** — Every catalog-only model states `catalog-only` and a non-empty
+  reason, and none of them is in the tier map. Check: the same suite's verdict
+  case exits 0 and `rg -c '"claude-sonnet-5-5": ' packages/pi-nan-agentic-workflow/src/preset.ts`
+  → 0.
+- **AC-S5** — Every ladder and the routed tier map derive identically to the base
+  commit. Check: the differential (E5) diffs the exported route table of
+  `src/preset.ts` at the base and at the head, both imported through bun, and
+  prints no difference; `test/tier-routing.test.mjs` exits 0.
+- **AC-S6** — The capability record re-derives immaterial at the 1.10.0 pin.
+  Check: `derive-model-facts --check` in a scratch copy pinned to
+  `@gtrabanco/pi-nan-provider@1.10.0` prints `immaterial … @1.10.0` and exits 0
+  (E4), and `bun run --cwd packages/pi-nan-agentic-workflow check:model-facts`
+  exits 0 at the shipped pin.
+- **AC-S7** — The README documents the seven trios, each one-line why, the two
+  new tool restrictions, the spend arithmetic and the December sources. Check:
+  `test/catalog-parity.test.mjs` exits 0 (it iterates every credit model's trio
+  over the 21-row catalog) and
+  `rg -c "fleet's only cache-write fee" packages/pi-nan-agentic-workflow/README.md`
+  → 0 (rg exit 1).
+- **AC-S8** — The provenance header carries the 1.10.0 facts pin, the 2026-12-12
+  capture date and the December sources. Check: the same suite's provenance case
+  exits 0.
+- **AC-S9** — No previous behaviour regresses: the preset package's suites stay
+  green and the root gate runs. Check: `bun run --cwd packages/pi-nan-agentic-workflow test`
+  exits 0 and `bun scripts/local-gate.mjs` is reported with its observed exit.
+- **AC-S10** — Documentation and state ship in the same change: the roadmap row
+  moves through the writer, the session journal is a fragment, the changeset is
+  valid and the projection is re-emitted by the emitter. Check:
+  `ceremony roadmap read docs/ROADMAP.md --nn 942 --json` answers the row,
+  `bun packages/agentic-workflow/bin/agentic-workflow.mjs journal aggregate --check`
+  exits 0, `bun scripts/lint-changeset.mjs` exits 0, `docs-generate --check`
+  prints `verdict: PASS`.
+
+## Tasks
+
+- P1 — Cut this unit doc, the two planning ledgers and the decision record; every
+  obligation row `planned` at freeze. (validator: `rg -c '^\| O[0-9]+ \|'
+  docs/features/942-nan-preset-december-fleet-recut/planning-obligations.md` →
+  14)
+  (Implements: S1)
+  - Relevant files: docs/features/942-nan-preset-december-fleet-recut/SPEC.md, planning-evidence.md, planning-obligations.md, decisions.md
+- P2 — Land the re-cut parity suite red: the 21-model catalog, the
+  verdict+reason rule, the recorded tool protocol and cache mode, the routed
+  fleet over the record and the README's December trios are asserted before the
+  snapshot carries them. (validator: `bun test
+  packages/pi-nan-agentic-workflow/test/catalog-parity.test.mjs` exits 1 on the
+  new cases at the red commit)
+  (Implements: S3, S4, S5)
+  - Relevant files: packages/pi-nan-agentic-workflow/test/catalog-parity.test.mjs
+- P3 — Re-capture the snapshot in place: the seven rows with ceilings,
+  modalities, capabilities, `tool_calling`, `cache_mode`, credit trio, verdict
+  and reason, and the re-cut provenance header. (validator: `bun test
+  packages/pi-nan-agentic-workflow/test/catalog-parity.test.mjs` exits 0)
+  (Implements: S3, S4)
+  - Relevant files: packages/pi-nan-agentic-workflow/catalog/nan-catalog-2026-12.jsonc
+- P4 — Re-cut the README fleet narrative: the catalog-only block, the tool
+  restrictions, the spend arithmetic, the retired cache-write sentence and the
+  December sources. (validator: `bun run --cwd packages/pi-nan-agentic-workflow
+  test` exits 0)
+  (Implements: S2, S6, S7, S9)
+  - Relevant files: packages/pi-nan-agentic-workflow/README.md
+- P5 — Verify: the package suite, the differential on the exported route table,
+  the 1.10.0 derive in scratch, the unchanged pin, and the root gate.
+  (validator: `bun scripts/local-gate.mjs` reported with its observed exit)
+  (Implements: S5, S6)
+  - Relevant files: docs/features/942-nan-preset-december-fleet-recut/planning-obligations.md
+- P6 — Close the state: changeset, roadmap row through the writer, journal
+  fragment, projection re-emitted. (validator: `bun scripts/lint-changeset.mjs`
+  exits 0 and `ceremony roadmap read docs/ROADMAP.md --nn 942 --json` answers the
+  row)
+  (Implements: S1, S7)
+  - Relevant files: .changeset/942-nan-preset-december-fleet-recut.md, docs/ROADMAP.md
+
+### Planning evidence
+
+The ledger is [`planning-evidence.md`](planning-evidence.md) — `PE-001` … one own
+row per engineering claim this change rests on, frozen at cut.
+
+### Obligations
+
+The ledger is [`planning-obligations.md`](planning-obligations.md) — the 9-column
+shape owned by `skills/pre-execution-review/references/LEDGERS.md`, frozen at cut
+with every row `planned`.
+
+## Triaged steps
+
+The lane's derivation does not run for this unit (the owner's local workflow
+replaces it, §Process); the step list is `## Tasks` above, cut by hand at the
+dependency order the plan needs. Recorded for the readers that expect the block:
+
+```text
+Steps: implement, evidence, docs
+Tiers: implement: cheap, evidence: strong, docs: cheap
+Skipped: research: the issue carries the evidence, design: preset data unit, tests: covered by the package suites, review: owner is the external verifier, release: changeset only
+Budget: strong
+```
+
+## Findings
+
+| id | S# / file:line | axis | severity | impact | class | route |
+|---|---|---|---|---|---|---|
+
+## Log
+
+- **L1** — 2026-12-12, the request, verbatim:
+  ```
+  Apply to this repository: issue #942
+  ```
+- **P1** — 2026-12-12, this unit doc, the two planning ledgers and the decision
+  record are frozen; every obligation row is `planned`, and the risk tier is the
+  classifier's `standard` / medium verdict over the planned path set.
+
+## Next
+
+Owner review (`/aw-review` on this head) as the external verifier: the snapshot
+re-capture, the verdicts and the untouched ladders are all in the diff; the
+package suite and the differential are green (see `## Log`), and the root gate's
+one pre-existing red is reproduced and named under `## Known pre-existing
+issues`.
+
+## References
+
+- Issue [#942](https://github.com/gtrabanco/agentic-workflow/issues/942) — the
+  request, the rate table and the evaluation criteria.
+- Fix [#873](../fix/873-nan-fleet-billing-recut/SPEC.md) — the closed precedent:
+  the December fleet, the one-pool tariff and the measured traffic shape this
+  unit's arithmetic reuses.
+- `packages/pi-nan-agentic-workflow/src/preset.ts` (untouched),
+  `catalog/nan-catalog-2026-12.jsonc` (re-captured),
+  `scripts/derive-model-facts.mjs` (the materiality rule),
+  `test/catalog-parity.test.mjs` (the walk).
+- `@gtrabanco/pi-nan-provider@1.10.0` — the facts pin whose `NAN_MODEL_FACTS` and
+  `scripts/models.generated.ts` notes are the recorded source (read in scratch,
+  never installed into this tree: the pin bump is #905's).
+
+## Branch
+
+`feat/942-pi-nan-preset-recut` (the worktree
+`.worktrees/feat-942-pi-nan-preset-recut`).
+
+## Depends on
+
+none — the 1.10.0 facts and rates are read as a recorded source in scratch; the
+tree's pin stays 1.9.2 until #905 lands its own bump (D4).
+
+## Regression scope
+
+The snapshot's consumers (the parity suite, the README table walk, the
+derive-model-facts tariff reader) and every reader of `NAN_MODELS` /
+`PROFILE_LADDERS` — which this unit leaves byte-identical, proven by the
+differential on the exported route table (E5). The routed tier map, the four
+postures and `freeChain()` are the invariant; the catalog's row count and its
+per-row verdicts are what moves.
