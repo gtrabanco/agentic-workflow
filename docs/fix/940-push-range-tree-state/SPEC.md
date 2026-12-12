@@ -226,9 +226,9 @@ none
   (Implements: S1, S2, S3, S4, S5)
   - Relevant files: docs/fix/940-push-range-tree-state/SPEC.md
 - P6 — correction batch (external-verify 2026-12-12): root-cause and clear the
-  stale-base duplicate-rows Known (integrate main; the branch resolves the
-  shared-file conflicts and hands back — the owner merges), and re-pin the
-  Retirement count claim. Validator: `bun test scripts/index-document.test.mjs`
+  stale-base duplicate-rows Known (integrate main — the branch carries the
+  shared-file conflict resolution, the merge committed on the branch), and
+  re-pin the Retirement count claim. Validator: `bun test scripts/index-document.test.mjs`
   exits 0 and the doc validates
   (Implements: A1, A2)
   - Relevant files: docs/ROADMAP.md, docs/fix/940-push-range-tree-state/SPEC.md, docs/workflow/SKILL_CONTEXT_BUDGETS.json, AGENTS.md
@@ -262,9 +262,9 @@ none
 | O7 | S1, S2, PE-007 | the guide states both arms and its own measured ceiling still passes | P4 | P4 | execute-phase | `runner skill-context --documents` exits 0 | the command readout in an E line | verified |
 | O8 | S1, S2, PE-008 | the class run's only red is the pre-existing `index-document` defect, disclosed rather than excused | P5 | P5 | execute-phase | `bun scripts/run-root-suite.mjs scripts/index-document.test.mjs` exits 1 naming the duplicate `#928`/`#915` keys at both the base and this change | the command readout in an E line | verified |
 | O9 | regression, AC2 | the step table's readers keep their contracts: `--list`, `--dry-run`, `--only` and the machine result document read the new row without changing the others | P2 | P2 | execute-phase | `bun test scripts/local-gate.test.mjs scripts/release-workflows.test.mjs` exits 0 | the suite readout in an E line | verified |
-| O10 | A2 (external-verify 2026-12-12, Known) | the duplicate `#928`/`#915` Fixes rows are gone from the branch — by integrating main (removal `935571483`), never by hand-deleting a row (issue #926) | P6 | P6 | aw-local-apply (correction batch) | `bun test scripts/index-document.test.mjs` exits 0 | the suite readout in an E line | planned |
-| O11 | A1 (external-verify 2026-12-12, advisory) | the frozen doc's Retirement claim states the true count (3) with the two referencing lines named, and the strict fence reader accepts the amended doc | P6 | P6 | aw-local-apply (correction batch) | `bun packages/agentic-workflow/bin/agentic-workflow.mjs unit-doc validate docs/fix/940-push-range-tree-state/SPEC.md` exits 0 | the command readout in an E line | planned |
-| O12 | S3 of the apply instruction (no collateral break) | the integration and the doc amendment break nothing: the touched suites, the class run and the budgeted documents all stay green | P6 | P6 | aw-local-apply (correction batch) | `bun test scripts/local-gate.test.mjs scripts/contributor-route.test.mjs` exits 0 and `runner skill-context --documents` exits 0 | the command readouts in E lines | planned |
+| O10 | A2 (external-verify 2026-12-12, Known) | the duplicate `#928`/`#915` Fixes rows are gone from the branch — by integrating main (removal `935571483`), never by hand-deleting a row (issue #926) | P6 | P6 | aw-local-apply (correction batch) | `bun test scripts/index-document.test.mjs` exits 0 | the suite readout in an E line | verified |
+| O11 | A1 (external-verify 2026-12-12, advisory) | the frozen doc's Retirement claim states the true count (3) with the two referencing lines named, and the strict fence reader accepts the amended doc | P6 | P6 | aw-local-apply (correction batch) | `bun packages/agentic-workflow/bin/agentic-workflow.mjs unit-doc validate docs/fix/940-push-range-tree-state/SPEC.md` exits 0 | the command readout in an E line | verified |
+| O12 | S3 of the apply instruction (no collateral break) | the integration and the doc amendment break nothing: the touched suites, the class run and the budgeted documents all stay green | P6 | P6 | aw-local-apply (correction batch) | `bun test scripts/local-gate.test.mjs scripts/contributor-route.test.mjs` exits 0 and `runner skill-context --documents` exits 0 | the command readouts in E lines | verified |
 
 ## Triaged steps
 
@@ -374,14 +374,20 @@ This unit runs the `implement`, `tests`, `evidence` and `docs` steps inline
 - **E14** — 2026-12-12, `bun packages/agentic-workflow/bin/agentic-workflow.mjs
   unit-doc validate docs/fix/940-push-range-tree-state/SPEC.md` · exit 0 · the
   amended doc validates.
-- **E15** — 2026-12-12, the main integration merged into this branch; `bun test
+- **E15** — 2026-12-12, the main integration merged into this branch (`fe4d1eb87`:
+  ROADMAP resolved to main's deduped table with the #940 row re-written through
+  `ceremony roadmap row-upsert`; budgets json re-pinned to the union's measured
+  18,554 via a merge-union source row); `bun test
   scripts/index-document.test.mjs` · exit 0 · 10 pass, 0 fail (O10) — the Known
   red is closed on this branch too. `bun test scripts/local-gate.test.mjs
-  scripts/contributor-route.test.mjs` · exit 0 (O12). `runner skill-context
-  --documents` · exit 0. `bun scripts/local-gate.mjs --skip-network --push-base
-  HEAD~1 --no-bail` (docs-only range, empty verdict) · the class ran and the
-  gate is green end-to-end — the original S1–S5 contract re-verified on the
-  integrated head.
+  scripts/release-workflows.test.mjs scripts/contributor-route.test.mjs` · exit
+  0 · 116 pass (O12). `runner skill-context --documents` · exit 0 (O12).
+  `bun scripts/run-root-suite.mjs <the six class suites>` · 6 PASS / 0 FAIL —
+  the class is fully green on the integrated head, `index-document` included
+  (the pre-existing red was base-stale, never this unit's).
+- **P7** — 2026-12-12, `bun packages/agentic-workflow/bin/agentic-workflow.mjs
+  unit-doc 940-push-range-tree-state validate` · exit 0 · `violations: []` after
+  the O10–O12 flips (E14 + this run: two validate passes, both green).
 
 ## Next
 
