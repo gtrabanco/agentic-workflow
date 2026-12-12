@@ -1,7 +1,7 @@
 ---
 type: feature
 scope: small
-roadmap_summary: Issue [#905](https://github.com/gtrabanco/agentic-workflow/issues/905) (M): close the Pi host delta 1.8.0→1.10.0 for both Pi packages (1.9.0 + 1.9.1 + 1.10.0 read together, installed-host CHANGELOG as authority) — no breaking hit to either package's used API surface, both `tsc` legs clean, dated baseline replaced, event citation re-pinned with the 41-event set re-derived — and codify the delta+package-update method as the repo-internal `pi-host-delta` skill so every future release train updates pi-agentic-workflow and pi-nan-agentic-workflow in the provider-first order without re-deriving the method.
+roadmap_summary: Issue [#905](https://github.com/gtrabanco/agentic-workflow/issues/905) (M): close the Pi host delta 1.8.0→1.10.0 for both Pi packages (1.9.0 + 1.9.1 + 1.10.0 read together, installed-host CHANGELOG as authority) — no breaking hit to either package's used API surface, both `tsc` legs clean, dated baseline replaced, event citation re-pinned with the 41-event set re-derived — codify the delta+package-update method as the repo-internal `pi-host-delta` skill so every future release train updates pi-agentic-workflow and pi-nan-agentic-workflow in the provider-first order without re-deriving the method, and carry the dependency half: the provider pin moves `1.9.2`→`1.10.0`, both packages get a re-scan verdict (MCP check included), and the seven new catalog models get one route/hold verdict each — four enter the fleet (14→18, record re-derived materially at the new pin), three stay catalog-only with the reason recorded; no ladder byte moves (issue #942 owns the rungs).
 ---
 
 # 905 — pi-host-delta skill and the 1.8.0→1.10.0 delta
@@ -49,29 +49,40 @@ research.md | kept
 **S2 — an internal skill carrying the package-update method.**
 > "Creo que necesitamos una skill interna que tenga todas las instrucciones para estos casos de actualización de un paquete, especialmente con pi que es todo nuestro core y cada vez que hay una actualización hay que actualizar pi-agentic-workflow y pi-nan-agentic-workflow como mínimo"
 
+**S3 — the provider dependency half (issue #905 In scope 2, redefined 2026-12-12).**
+> "**Provider dependency bump in `pi-nan-agentic-workflow`** (the remaining half of the original "provider FIRST" item; the provider itself is done upstream): the `@gtrabanco/pi-nan-provider` pin moves to the registry's latest (`1.10.0`), the workspace lock rides the same commit, and the generated capability record's re-derive verdict is **recorded, stated not assumed** — `bun run check:model-facts` answers at the new pin."
+
+**S4 — the post-bump re-scan, both Pi packages (issue #905 In scope 3).**
+> "**Re-scan both Pi packages** for provider-side changes that now also improve `pi-agentic-workflow` (the re-scan is the point), with an explicit verdict per candidate. The scan includes the **MCP-dependency check**: the provider retired its own media MCP bridge upstream (pi-nan-provider#85, native `pi.registerTool()` tools since 1.9.2) and this repo never depended on `nan-mcp-server`; the only MCP surfaces here are Engram's session-scoped fallback registration (`src/extension/engram.ts`) and the optional Serena opt-in, neither removable by this delta — the verdict records that, no code."
+
+**S5 — the fleet re-cut verdict per new catalog model (issue #905 In scope 7).**
+> "**Fleet re-cut verdict for the new catalog models** (added in-scope 2026-12-12 — the only new-capability item without an open owner issue): pi-nan-provider 1.9.3–1.10.0 add seven catalog models — `glm5.4`, `claude-haiku-5-5`, `claude-sonnet-5-5`, `claude-opus-5-5`, `gpt-6.1-sol`, `gpt-6.1-terra`, `gpt-6-astra` — plus explicit per-token credit rates for the pool. One route/hold verdict per model, against the preset's routed ladder (`NAN_MODELS` in `src/preset.ts`, 14 models) and the explicit rates, per the closed precedent issue #873's fleet re-cut. Models the verdict routes land in the preset's routing data this unit (tier from the explicit rates, ladder position beside their profile peers), and the capability record re-derives at the new pin (a material re-cut when a routed row changes); models held stay catalog-only with the reason recorded. The provider-side capability adoptions (`label`/`rank`, sampling) stay on the out-of-scope list below."
+
 ## Impact
 
 - The host delta 1.8.0→1.10.0 is investigated: adopt/dismiss/route verdicts in §Log, the method's re-pins landed.
 - `skills/pi-host-delta/SKILL.md` exists, repo-internal, and encodes the per-release update order.
-- No shipped skill, package manifest or peer floor changes (tier `passive`).
+- Correction batch 2 (2026-12-12): the provider devDep pin moves `1.9.2` → `1.10.0`, both Pi packages carry a re-scan verdict, and the seven new catalog models get one route/hold verdict each — four routed into the preset's fleet (with the tariff snapshot, the capability record and the README tables), three held catalog-only.
+- No peer floor changes, no ladder re-cut (issue #942 owns the ladders).
 
 ## Surfaces
 
 - skills/pi-host-delta
 - docs
 - packages/pi-agentic-workflow (README Notes baseline only)
-- packages/pi-nan-agentic-workflow (facts re-verified, no bytes changed)
+- packages/pi-nan-agentic-workflow (correction batch 2: the provider pin, the tariff snapshot, `NAN_MODELS`, the capability record, the README fleet/capability tables, the two data-pin suites)
 
 ## Non-goals
 
-- No peer-floor bump, no provider dependency bump (pi-nan-provider 1.8.3 is already in-tree and derives identical), no package CHANGELOG hand edit (`release.mjs apply` writes them at cut).
+- No peer-floor bump, no package CHANGELOG hand edit (`release.mjs apply` writes them at cut).
 - The provider-side adoptions (`label`/`rank`, `samplingParamsByThinkingLevel`) are routed to pi-nan-provider's own issue list, never implemented here.
-- No changeset intent beyond the train's ordinary stamping: the skill is repo-internal (excluded from the pi-package bundle), so no distributed surface moves.
+- **No ladder re-cut** (`PROFILE_LADDERS` keeps its bytes): the owner's recorded decision (session 2026-12-12T045912Z, decision 5) split the fleet work — binary route/hold verdicts here, the benchmark-driven ladder redesign in issue #942. A routed model therefore lands as a recorded fleet member; the rung it earns is #942's answer, exactly as `qwen3.8-max` and `qwen4-max` already are.
+- No changeset intent beyond the train's ordinary stamping: the skill is repo-internal (excluded from the pi-package bundle), so no distributed surface moves; the provider pin and the fleet growth carry their own package changeset.
 
 ## Risk tier
 
-- **Mode** — local-minimal via `aw-local-apply` (owner a or accept the lane; D2 has the owner consent record)
-- **Reported** — `passive` / `no-executable-effect` — computed never chosen — 2026-12-12 UTC
+- **Mode** — local-minimal via `aw-local-apply` (owner a or accept the lane; D2 has the owner consent record). The tier below was **recomputed** for correction batch 2's planned set; its class moved from `passive` to `standard` because the batch touches executable content (the preset data, the generator's output and two data-pin suites).
+- **Reported** — `standard` / `executable-content` — computed never chosen — 2026-12-12 UTC (`ceremony tier classify --paths` over batch 2's planned set: `bun.lock`, `package.json`, `src/preset.ts`, `src/model-capabilities.generated.ts`, `catalog/nan-catalog-2026-12.jsonc` and the two suites escalating; the README, the changeset and the unit doc inert). The pre-batch verdict was `passive` / `no-executable-effect` (prose-only set).
 - **Named high-risk item** — `none — not a high-tier unit`
 
 ## Future
@@ -85,6 +96,7 @@ none
 ## Applicable tests
 
 - `packages/pi-agentic-workflow/test/verified-baseline.test.mjs` — exactly-one dated entry, at/above floor (runs in the crate suite)
+- `packages/pi-nan-agentic-workflow/test/{tier-routing,catalog-parity,model-facts,docs-parity}.test.mjs` — the fleet re-cut's data pins (tier map, snapshot, capability record, README tables); the pin bump also rides this package's own `bun run test` (`tsc` + suite + `check:model-facts`)
 - `bun scripts/skill-lint.mjs` and `bun scripts/local-gate.mjs` — the skill's authoring and the root gate
 - Read-backs recorded in §Log (two-leg tsc, event re-count, `check:model-facts`) — none is a new suite: no test-bearing surface changes. The machine's impact verdict over the branch range is `targeted` (one executable path: the budgets manifest JSON the classifier counts non-inert), naming six suites — all green at the correction batch (E9); no suite is invented
 
@@ -119,6 +131,14 @@ none
   `bunx @gtrabanco/agentic-workflow@5.1.0-canary.20261211.1 roadmap-settle` exits with `verdict: PASS`, `violations: 0`)
   (Implements: S1)
   - Relevant files: docs/features/905-pi-host-delta-skill/SPEC.md
+- P7 — Correction batch 2, the provider half: the devDep pin `@gtrabanco/pi-nan-provider` `1.9.2` → `1.10.0`, the workspace lock rides the same commit, `check:model-facts` answers at the new pin, and both Pi packages carry a re-scan verdict (the MCP-dependency check included) (validator:
+  `rg -c '"@gtrabanco/pi-nan-provider": "1.10.0"' packages/pi-nan-agentic-workflow/package.json` answers 1 and `bun run --cwd packages/pi-nan-agentic-workflow check:model-facts` exits 0 naming `@gtrabanco/pi-nan-provider@1.10.0`)
+  (Implements: S3, S4)
+  - Relevant files: packages/pi-nan-agentic-workflow/package.json, ./bun.lock, docs/features/905-pi-host-delta-skill/SPEC.md
+- P8 — Correction batch 2, the fleet re-cut: one route/hold verdict per new catalog model, the routed four entering `NAN_MODELS` + the tariff snapshot + the capability record + the README tables, the held three recorded with their reason, and the record re-deriving at the new pin as a material re-cut (validator:
+  `bun test packages/pi-nan-agentic-workflow/test/tier-routing.test.mjs packages/pi-nan-agentic-workflow/test/catalog-parity.test.mjs packages/pi-nan-agentic-workflow/test/model-facts.test.mjs` exits 0 and `bun scripts/local-gate.mjs` exits 0)
+  (Implements: S5)
+  - Relevant files: packages/pi-nan-agentic-workflow/src/preset.ts, packages/pi-nan-agentic-workflow/src/model-capabilities.generated.ts, packages/pi-nan-agentic-workflow/catalog/nan-catalog-2026-12.jsonc, packages/pi-nan-agentic-workflow/README.md, packages/pi-nan-agentic-workflow/test/tier-routing.test.mjs, packages/pi-nan-agentic-workflow/test/catalog-parity.test.mjs, packages/pi-nan-agentic-workflow/test/model-facts.test.mjs, .changeset/905b-nan-provider-1-10-0-and-fleet-recut.md, skills/pi-host-delta/SKILL.md
 
 ### Planning evidence
 
@@ -132,6 +152,11 @@ none
 | PE-006 | `checkUnitDoc`'s own-PR-URL scope is Log/Evidence/Next plus the `- PR:` bullet shape anywhere (`ownPrUrls`, `packages/agentic-workflow/src/edit/Roadmap.mjs:319`); a References prose bullet that does not start `- PR:` is exempt — the settled docs (396, 174) carry their links there post-settle, an in-progress doc may not carry them in the lifecycle sections | source read 2026-12-12; scratch fixture: `ownPrUrls` over the fixed shape → `[]`; scratch-clone `roadmap-settle` → `PASS, violations: 0` | 2026-12-12 | local run |
 | PE-007 | the machine's impact verdict over the branch range is `targeted`, not `empty`: `.json` is not in `INERT_EXTENSIONS` (`packages/agentic-workflow/src/test-impact/index.mjs:56`), so the budgets manifest is the one executable path; the six named suites all pass | `runner test-impact --base origin/main` (2026-12-12, correction batch); suites re-run green same session | 2026-12-12 | local run |
 | PE-008 | PR #939 carries 9 commits at the correction batch (c7f752fc0 landed after E8's first draft); the E8 count was true when written and stale at review | `gh pr view 939 --json commits` → 9 (2026-12-12) | 2026-12-12 | forge read |
+| PE-009 | `@gtrabanco/pi-nan-provider@1.10.0` is the registry's latest and exports the seven new chat models with their own documented per-token credit rates | `npm view @gtrabanco/pi-nan-provider version` → `1.10.0`; the tarball's `scripts/models.generated.ts` detail notes carry each model's rate trio (glm5.4 70/13/220, haiku 5/0.5/25, sonnet 100/5/500, opus 200/10/1000, sol 100/5/500, terra 50/2.5/250, astra 500/50/2500) | 2026-12-12 | local run |
+| PE-010 | the generator's protocol union has no value for the GPT trio (`responses-only`, `openai-tools-reasoning-only`), so routing any of them throws `unsupported toolCalling`; pi speaks only `/v1/chat/completions`, where sol and astra answer 400 to client function tools and terra needs reasoning off | `rg -n "TOOL_HARNESS_BY_PROTOCOL" -A5 packages/pi-nan-agentic-workflow/scripts/derive-model-facts.mjs`; the provider 1.10.0 detail notes for the three entries | 2026-12-12 | local run |
+| PE-011 | `opt-in` caching is `flat` by policy — the executor path sends no cache key — so the Claude trio's snapshot rows must record the provider's `cacheMode`, or the snapshot's rate-pair formula would claim a discount the executor never earns | `cachePostureOf` source + the `opt-in` matrix case in `test/model-facts.test.mjs` | 2026-12-12 | local run |
+| PE-012 | a routed fleet that grows changes the record's row set, so the generator answers `material` and the artifact's pin moves to the installed release (the one that first asserted the new rows) | the materiality rule in `scripts/derive-model-facts.mjs` (`status = changes.length > 0 ? "material"`) | 2026-12-12 | local run |
+| PE-013 | the ladder re-cut is issue #942's, not this unit's: the owner's recorded decision split binary route/hold verdicts (here) from the benchmark-driven ladder redesign (#942) | issue #942 body; the session journal of 2026-12-12T04:59:12Z, decision 5 | 2026-12-12 | forge read |
 
 ### Obligations
 
@@ -145,6 +170,12 @@ none
 | OB6 | external-verify.md B1 (correction batch 1) | roadmap-settle is green at the head: no `pr-url-unsettled` on the tree while the row is `in-progress` | P6 | P6 | session | `bunx @gtrabanco/agentic-workflow@5.1.0-canary.20261211.1 roadmap-settle` exits with `verdict: PASS`, `violations: 0` | §Log E-line | verified |
 | OB7 | external-verify.md A1 (correction batch 1) | the P1 validator's declared command exits 0 as spelled against the bytes it names | P6 | P6 | session | `rg -n "^- questions: none" docs/pre-spec/2026-12-12-905-pi-host-delta-skill.md` exits 0 | §Log E-line | verified |
 | OB8 | external-verify.md A2+A3 (correction batch 1) | the Applicable-tests sentence and E8 carry the machine's actual verdict and the PR's actual commit count | P6 | P6 | session | `bunx @gtrabanco/agentic-workflow@5.1.0-canary.20261211.1 test-impact --base origin/main` answers `verdict: targeted` and `gh pr view 939 --json commits --jq '.commits\|length'` answers 9 — both match the doc's claim | §Log E-line | verified |
+| OB9 | issue #905 In scope 2 (S3) | the preset's provider devDep pin is the registry's latest and the workspace lock rides the same commit | P7 | P7 | session | `rg -c '"@gtrabanco/pi-nan-provider": "1.10.0"' packages/pi-nan-agentic-workflow/package.json` answers 1 · `rg -c '@gtrabanco/pi-nan-provider@1.10.0' bun.lock` answers ≥1 · `bun install --frozen-lockfile` exits 0 | §Log E-line | planned |
+| OB10 | issue #905 In scope 2 (S3) | the capability record's re-derive verdict at the new pin is stated, never assumed | P7 | P7 | session | `bun run --cwd packages/pi-nan-agentic-workflow check:model-facts` exits 0 and names `@gtrabanco/pi-nan-provider@1.10.0` with its verdict token | §Log E-line | planned |
+| OB11 | issue #905 In scope 3 (S4) | both Pi packages carry an explicit re-scan verdict and the MCP-dependency check is answered, not skipped | P7 | P7 | session | read-back: the unit doc's re-scan section names `pi-nan-agentic-workflow` and `pi-agentic-workflow` with a verdict each, and `rg -n 'nan-mcp-server' packages/ --glob '!node_modules'` answers 0 hits | §Log E-line | planned |
+| OB12 | issue #905 In scope 7 (S5) | one route/hold verdict per new catalog model; a routed model enters the preset's routing data and the record re-derives; a held one stays catalog-only with its reason recorded | P8 | P8 | session | `bun test packages/pi-nan-agentic-workflow/test/tier-routing.test.mjs packages/pi-nan-agentic-workflow/test/catalog-parity.test.mjs packages/pi-nan-agentic-workflow/test/model-facts.test.mjs` exits 0 with 0 fail | §Log E-line | planned |
+| OB13 | issue #905 In scope 7 (S5) + docs currency | the README (the human source of truth) documents every routed model, its tariff trio and its capability row, and the snapshot keeps its provenance header current | P8 | P8 | session | `bun test packages/pi-nan-agentic-workflow/test/docs-parity.test.mjs` exits 0 with 0 fail · `bun scripts/skill-context.mjs` (or the gate's `skill-context-budgets` step) exits 0 | §Log E-line | planned |
+| OB14 | AGENTS.md verbatim request S2 (the method's own increment) | the `pi-host-delta` skill's step 2 states the per-release fleet verdict rule (route/hold per new catalog model; rung placement is a separate product decision) | P8 | P8 | session | read-back: `rg -n 'route/hold' skills/pi-host-delta/SKILL.md` exits 0 · `bun scripts/skill-lint.mjs` exits 0 with `verdict: PASS` | §Log E-line | planned |
 
 ## Triaged steps
 
@@ -254,10 +285,52 @@ either Pi package; the full table is the plan's input and the review's evidence
   `bun test scripts/roadmap-settle.test.mjs` · `13 pass / 0 fail` — the red live-tree case this batch opened is green again
   OB6–OB8 flipped `verified` on these runs; no new suite was invented (the batch changes prose only).
 - **G9** — 2026-12-12, correction batch 1's close: `bun scripts/local-gate.mjs --jobs 4` · exit 0 · `local-gate: PASS — 22 step(s) in 538s` at the batch's first cut 3e60eb8dc, then the decisive validators re-run at the batch's final tree (the commit this line lands in; the first cut was amended in place — never pushed, identical tree content — to fold the log lines into the same commit): `roadmap-settle` PASS/0, the live-tree suite `13 pass / 0 fail`, `unit-doc validate` ok — the full gate G1/G8 claimed is green again, root-suite included (the blocker's own reproducer).
+- **D5** — 2026-12-12, correction batch 2 opened on the owner's "Apply to this repository: issue #905" and the issue's own 2026-12-12 redefinition (In scope 2, 3, 7), which the delivered unit had excluded as non-goals. The batch splits the fleet work exactly as the owner's recorded decision 5 did (session 2026-12-12T04:59:12Z): **binary route/hold verdicts here, the benchmark-driven ladder redesign in #942** (`PROFILE_LADDERS` keeps its bytes). The recomputed risk tier for the batch's planned set is `standard`/`executable-content` (the earlier `passive` verdict covered the prose-only set).
+
+### The fleet re-cut verdicts (correction batch 2)
+
+One verdict per new catalog model (pi-nan-provider 1.9.3–1.10.0, facts and
+rates read first-hand from the published tarball, PE-009). **Route** = the
+model enters the preset's recorded fleet (`NAN_MODELS` + the tariff snapshot +
+the capability record + the README tables) and so becomes available to a
+ladder; **hold** = catalog-only, with the reason. No ladder byte moves: the
+rung each routed model earns is #942's answer (PE-013), which is how
+`qwen3.8-max` and `qwen4-max` already sit in the fleet.
+
+| Model | Context | Tools (provider fact) | Cache | Credits per 1M in/cached/out | Verdict | Reason |
+|---|---|---|---|---|---|---|
+| `glm5.4` | 1,048,576 | OpenAI `tools` | automatic | 70 / 13 / 220 | **route** | GLM 5.3's successor with the executor harness and a 1M+ window, so it is a legitimate candidate for the coding rows; its cached read is 12.4× `glm5.3`'s (13 vs 1.05) at this workflow's ~96% hit rate, which is exactly the trade-off the ladder re-cut must weigh — fleet member now, rung at #942 |
+| `claude-haiku-5-5` | 1,000,000 | OpenAI `tools` | opt-in | 5 / 0.5 / 25 (cache write 6.25) | **route** | the cheapest paid input in the fleet and a flash-class output rate with a 1M window; `opt-in` caching bills the input rate on the executor path (no cache key), so its record posture is `flat` — a measured fact the ladder decision reads, not a disqualifier |
+| `claude-sonnet-5-5` | 1,000,000 | OpenAI `tools` | opt-in | 100 / 5 / 500 (cache write 125) | **route** | an agent/coding frontier model with the executor harness; `flat` posture on this path; fleet member, rung at #942 |
+| `claude-opus-5-5` | 1,000,000 | OpenAI `tools` | opt-in | 200 / 10 / 1,000 (cache write 250) | **route** | the documented fleet's most capable (and most expensive) reasoning option; the harness fits, the cost is #942's to weigh |
+| `gpt-6.1-sol` | 1,050,000 | `responses-only` | automatic | 100 / 5 / 500 | **hold** | pi speaks only `/v1/chat/completions`, where this model answers 400 to client function tools — no workflow row can run without tools, and the generator's protocol union has no harness value for it (PE-010) |
+| `gpt-6.1-terra` | 1,050,000 | `openai-tools-reasoning-only` | automatic | 50 / 2.5 / 250 | **hold** | function tools on `/v1/chat/completions` require `reasoning_effort: none`, and the preset's rows set a thinking level per row; a protocol the generator cannot map (`openai-tools-reasoning-only`) would be a guessed harness, so it stays catalog-only |
+| `gpt-6-astra` | 1,050,000 | `responses-only` | automatic | 500 / 50 / 2,500 | **hold** | same `/v1/responses`-only restriction as `gpt-6.1-sol`, at the fleet's highest rate — no tool path in pi, so no workflow row |
+
+Result: the fleet grows 14 → 18 chat models, four of them new fleet members
+without a rung, three held catalog-only. The capability record therefore
+re-derives **materially** (four new rows) and its provenance pin moves `1.8.3`
+→ `1.10.0` — the release that first asserted the new rows (PE-012), stated in
+the changeset rather than assumed.
+
+### The post-bump re-scan (correction batch 2)
+
+One verdict per package, and the MCP-dependency check answered explicitly
+(S4). No code changes outside the preset package's data.
+
+| Package | Candidate (provider side, 1.9.3–1.10.0) | Verdict |
+|---|---|---|
+| `pi-nan-agentic-workflow` | the seven new catalog models + their rates | adopted into the fleet as above (four routed, three held) |
+| `pi-nan-agentic-workflow` | the provider's native media tools (`nan_tts`/`nan_stt`/`nan_embed`/`nan_rerank`/`nan_voices`) | no change: they are conversation tools registered by the provider; the preset's `embed-profile` is the doc-index write path (a runner-process consumer with its own pacing/budget), and the preset registers no tools by design |
+| `pi-nan-agentic-workflow` | the provider's typed media API (`nanEmbedRaw`/`nanRerankRaw`) | routed to issue #941 (the crate's write path), never a preset byte |
+| `pi-agentic-workflow` | host-side gains in the range (`outputSchema` on `getAllTools`, `searchTools` ranking, codemode prompt shrink) | no code: already recorded as no-code wins in the unit's delta table; nothing new in 1.9.3–1.10.0 reaches this package |
+| `pi-agentic-workflow` | MCP-dependency check (the provider retired its media MCP bridge in 1.9.2) | clean: `rg -n 'nan-mcp-server' packages/` answers no hit, so nothing was ever depended on here; the only MCP surfaces are Engram's session-scoped fallback registration and the optional Serena opt-in, neither removable by this delta |
+| both | the provider's workarounds/transport fixes | unchanged ownership: they answer NaN-gateway behavior, not pi — re-verified, never deleted from here |
+
 
 ## Next
 
-The owner's verdict on PR #939 as the external verifier (local-minimal arm §Process 8): the diff, the obligation ledger (`5 rows × verified`) and G1–G8. The roadmap row stays `in-progress` until the merge settles it, and the PR closes #905 on merge (the PR link lives in §References).
+The owner's verdict on PR #939 as the external verifier (local-minimal arm §Process 8): the diff, the obligation ledger (`14 rows × verified`) and G1–G9 plus batch 2's E/G lines. The roadmap row stays `in-progress` until the merge settles it, and the PR closes #905 on merge (the PR link lives in §References).
 
 ## References
 
