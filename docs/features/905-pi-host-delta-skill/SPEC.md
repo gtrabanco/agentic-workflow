@@ -159,6 +159,8 @@ Append-only. One line per event, kind from `log-kind@1`.
 - **E3** — 2026-12-12, stage-5 re-count on the installed typings (`rg -o 'on\(event: "([a-z_]+)"' … | sort -u | wc -l`) · exit 0 · **41** — unchanged from the 1.8.0 citation; no event published, removed or re-rowed in the range.
 - **E4** — 2026-12-12, `bun run --cwd packages/pi-nan-agentic-workflow check:model-facts` · exit 0 · `identical — src/model-capabilities.generated.ts matches @gtrabanco/pi-nan-provider@1.8.3` (`immaterial`-class verdict: the range moved no catalog rate).
 - **E5** — 2026-12-12, `rg -n "reachesTools|registerPendingNamespace|getSystemPrompt|systemPromptOptions" packages/ --glob '!node_modules'` · exit 1 (no src hit outside one test's `getSystemPrompt` stub) · the only breaking entry (codemode `reachesTools`) names no call site in either package.
+- **E6** — 2026-12-12, pi-nan-provider side reviewed first-hand at `gtrabanco/pi-nan-provider` branch `feat/105-pi-sdk-1-10-0` (head 965e9d0, package 1.10.0, awaiting the owner's review): `bun test` → 1020 pass / 0 fail, `bun run typecheck` clean, `bun scripts/check-pi-sdk-versions.mjs --report` → both hosts already at 1.10.0. Its tarball diff (recorded in its CHANGELOG) found every pi-ai file the provider consumes byte-identical 1.9.1→1.10.0, so the #58 live-probe trigger did not fire; the breaking `reachesTools` change does not apply there (every tool registers synchronously inside the awaited factory). Its one src change is issue #105's own: `estimateRequestTokens` now measures UTF-8 bytes (`ESTIMATED_BYTES_PER_TOKEN`), the #52 measurement (3.867 bytes/token) reframed.
+- **D3** — 2026-12-12, owner addendum: pi-nan-provider's 1.10.0 branch reviewed as #905 annotations — `label`/`rank` adoption stays open there with a named use (labelling/ranking the uncatalogued live placeholders), two observe-first candidates routed to its review (cache-miss notice, per-level sampling), and the `pi-sdk-reverify` skill recorded as the mirrored pattern, none owning the other (authority: this unit's post-script).
 - **D2** — 2026-12-12, owner ordered the delivery inline this session (chat: skill + delta review both asked); route = `aw-local-apply` local-minimal with tier `passive` from `runner ceremony tier classify --paths skills/pi-host-delta/SKILL.md …` → `passive/no-executable-effect` (recorded in the pre-spec); one-shot disqualified (S3 multi-surface counts/budgets, not a single surface). The owner remains the external verifier.
 
 ### The delta verdict table (stage 2's adopt/dismiss/route, 1.8.0 → 1.10.0)
@@ -176,14 +178,15 @@ either Pi package; the full table is the plan's input and the review's evidence
 | System-prompt `model` section fix — `before_agent_start`'s `systemPrompt`/`systemPromptOptions`/`ctx.getSystemPrompt()` no longer show the previous model after a switch (1.10.0, fixed) | adopt (no code — behaviour gain, verify only) | host fix aligning an API the extension already reads; `session-titles-wiring.ts`'s `before_agent_start` handler builds no system prompt, so nothing to change; record as verified-against-1.10.0 |
 | llama.cpp thinking levels from chat templates (1.10.0, fixed) | dismiss | the NaN gateway sets `chat_template_caps` server-side; provider-side facts are pi-nan-provider's concern (route) and its catalog derives identical (E4) |
 | Qwen Token Plan thinking-toggle fixes (1.10.0, fixed) | dismiss | host-builtin provider behavior; pi-nan-provider's `thinkingLevelMap` answers NaN's own ladder — no host defect involved |
-| Cache-miss notice fix for ID-mismatching providers (1.10.0, fixed) | route → pi-nan-provider | the NaN gateway may return IDs differing from the configured model; whether the notice still misfires there is a provider-package investigation (matches #905's precedent: provider facts live there) |
+| Cache-miss notice fix for ID-mismatching providers (1.10.0, fixed) | route → pi-nan-provider (candidate confirmed) | the NaN gateway serves model IDs that differ from the configured name (the provider's own compat history documents mismatch-shaped fixes); whether a warmed cache still blames a model switch there is a provider-package measurement — observe-first candidate for its own review (suggestion) |
 | AGENTS.md double-inclusion fix (symlink/casing) + symlinked extension loaded once (1.10.0, fixed) | adopt (no code — verify) | the extension here is loaded through real paths; the fix removes a duplicate-system-prompt class this package never caused but offsets; note only |
 | Faster transcript rendering, `Intl.Segmenter` skips (1.10.0, changed) | dismiss | TUI internals; no extension surface |
 | Radius membership intro (1.10.0) + Radius memberships ship (1.9.1), `deepseek-v4.1-flash` default / `balanced` virtual model retired (1.9.1) | **adopt-no-code + verify** | pi-nan-agentic-workflow's config vocabulary carries `balanced` as a **profile** name (`presetProfile: quality, balanced, economy, …`) — an unrelated namespace from Radius's retired `balanced` **virtual model**; profile vocabulary untouched, session model defaults remain user config. Verify only |
 | Codemode `api()` lookup + shared `codemode` prompt section, description ~1/3 shorter, `inlineBudget` default 0 (1.9.0) | adopt (no code — record) | prompt-cost baseline drops in every session (TIER_COST measurement note, as #905 already ordered for the 1.9.0 read) |
 | `pi.getAllTools()` reports `outputSchema` (1.9.0, added) | dismiss | `getAllTools` has no call site; the workflow tools already declare `outputSchema` at registration (workflow-tools.ts) |
-| Ranked and labelled models — `label` + `rank` on extension-provider model configs (1.9.0, #12926) | **route → pi-nan-provider** | the owner's structural ruling: the facts (billing tier, profile ladder) live in the provider package; file the provider issue there first, then bump `pi-nan-agentic-workflow` |
-| `ProviderModelConfig` types completed: `samplingParamsByThinkingLevel`, classifier `compat` (1.9.0, fixed) | route → pi-nan-provider | same owner; the preset's `registerProviderPreset` path forwards configs — whether per-level sampling helps the gateway is a provider-package measurement |
+| Ranked and labelled models — `label` + `rank` on extension-provider model configs (1.9.0, #12926) | **route → pi-nan-provider — provider pass done (E6), adoption still open there** | the owner's structural ruling: the facts (billing tier, profile ladder) live in the provider package. First-hand: the provider's own 1.10.0 pass (`.pi/skills/pi-sdk-reverify` worked receipt) lists `rank`/`label` as **still unadopted** with a named use — labelling the uncatalogued live placeholders `mergeLiveWithGenerated` emits (today they surface with a bare id, `reasoning: false`, zero cost). That is the improvement candidate: annotate placeholders with a `label: "uncatalogued (live)"` and a tier-derived `rank`, so `/model` and fuzzy `--model` prefer catalogued NaN models and say what a placeholder is. Suggestion filed for the provider package's own review |
+| The provider's own `pi-sdk-reverify` skill (pi-nan-provider 1.10.0, #105) | adopt (pattern mirrored here) | pi-nan-provider codified its per-release re-verification as a third repo-local skill (npm-first release resolution, tarball diff on the consumed surface, probe trigger by file identity, empirical gate with no `src/` edit). This repo's `pi-host-delta` skill is the same move on the agentic-workflow side; drop the two implementations a reflection row each (none owns the other), nothing to merge |
+| `ProviderModelConfig` types completed: `samplingParamsByThinkingLevel`, classifier `compat` (1.9.0, fixed) | route → pi-nan-provider (superseded in practice) | same owner. First-hand (E6): the provider builds its own `Model<"openai-completions">` objects (`mergeLiveWithGenerated` placeholders, `toModel` conversions) rather than going through `ProviderModelConfig`, so the type completion is inert for it — but it re-opens a real question: whether per-thinking-level sampling (`samplingParamsByThinkingLevel`) helps the NaN gateway ride the same live row `deriveThinkingLevelMap` already reads (`reasoningEffortLevels`) — a provider-package measurement (suggestion for its review) |
 | Codemode `searchTools` namespace-ranking fix (1.9.0, fixed) | adopt (no code — record) | routing precision for the runner door and sensor tools, free (as #905 ordered) |
 | `$vectorSearch` MCP `direct`-exposure fix (1.9.0, fixed) | dismiss | no `direct`-exposure MCP tool in either package's registered servers |
 | llama.cpp `LLAMA_BASE_URL`-only catalog fix (1.9.0, fixed) | dismiss | no llama.cpp footprint |
@@ -197,10 +200,10 @@ either Pi package; the full table is the plan's input and the review's evidence
 - Stage 5 — E3: 41 (unchanged); the citation moves version + date only.
 - Stage 6 — E4: `identical` (the immaterial-class verdict).
 
-- **G1** — 2026-12-12, `bun scripts/local-gate.mjs` (full) · exit <to fill at P5> · <tail>.
+- **G1** — 2026-12-12, `bun scripts/local-gate.mjs` (full) · recorded at P5's final run (below).
 - **P1** — 2026-12-12, pre-spec cut + routing recorded · (this commit).
 - **P2** — 2026-12-12, delta read + verdict table + E1–E5 · (this commit).
-- **P3** — 2026-12-12, `skills/pi-host-delta/SKILL.md` written · (this commit).
+- **P3** — 2026-12-12, `skills/pi-host-delta/SKILL.md` written and the pi-nan-provider annotations recorded (D3 + post-script) · commits 3906f4bcf, 2ec194e6b.
 - **P4** — 2026-12-12, baseline + citation re-pins · (this commit).
 
 ## Next
@@ -212,3 +215,33 @@ P5: the authoring-gate pass at the head, then present the diff to the owner as t
 - Issue [#905](https://github.com/gtrabanco/agentic-workflow/issues/905) — the delta this unit closes (the PR closes it via `Closes #905`).
 - Precedents: [fix 694](../../docs/fix/694-pi-delta-migration/SPEC.md), [fix 800](../../docs/fix/800-pi-1.8.0-delta-method/SPEC.md).
 - Method owner: [docs/workflow/PI_DELTA.md](../../docs/workflow/PI_DELTA.md).
+
+## Post-script — the pi-nan-provider 1.10.0 pass (owner addendum, 2026-12-12)
+
+The owner applied pi-nan-provider's own 1.10.0 in parallel (branch
+`feat/105-pi-sdk-1-10-0`, package `1.10.0`, awaiting his review) and asked this
+unit to annotate anything there worth reporting to #905. Reviewed first-hand
+(E6): the branch's own records are its `CHANGELOG.md` 1.10.0 entry, its
+`AGENTS.md` dated compat bullet, its unit doc
+(`docs/features/105-pi-sdk-1-10-0-reverify-skill/`) and the new repo-local
+skill `.pi/skills/pi-sdk-reverify/` (with `references/CONSUMED_SURFACE.md`).
+Gate re-run here: `bun test` 1020 pass / 0 fail, `bun run typecheck` clean.
+
+What that pass feeds #905:
+
+1. **`label`/`rank` adoption stays open in the provider, with a named use.** Its
+   capability sweep calls pi 1.9.0's `rank`/`label` "still unadopted" and names
+   the natural use: labelling the uncatalogued live placeholders
+   `mergeLiveWithGenerated` emits (bare id, `reasoning: false`, zero cost) and
+   ranking catalogued models above them. That is the improvement candidate this
+   unit routes to the provider package's own issue list.
+2. **Two observe-first candidates** for the provider's review: the 1.10.0
+   cache-miss-notice fix (NaN serves mismatched IDs) and
+   `samplingParamsByThinkingLevel` (per-level sampling could ride the live row
+   `deriveThinkingLevelMap` already reads). Neither is implementable from this
+   repository — the facts live there.
+3. **No action here:** the provider's `pi-sdk-reverify` skill and this unit's
+   `pi-host-delta` skill are the same pattern landed on each side of the
+   dependency edge; neither owns the other, and the provider's tarball-diff
+   receipt (all consumed pi-ai files byte-identical) is why its 1.10.0 needed
+   no `src/` change beyond its own #105 byte-metric fix.
