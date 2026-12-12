@@ -175,6 +175,13 @@ Append-only. One line per event, kind from `log-kind@1`.
 - **D1** — 2026-12-12, owner consent chain: route = local-minimal inline ("selected local-minimal", this turn's ask); ledger home = `docs/features/905b-gh-pr-edit-doctor-check/` ("selected ride-905"), dispensing the NN=issue convention — the dispensation is this decision, dated and owner-granted. Host gh upgraded by the owner out-of-band ("Ya lo actualicé yo").
 - **D2** — 2026-12-12, owner scope decision ("selected fix-emitter"): the emitter collision is repaired inside this unit — the annex-unit convention lands in both `docs-generate` and `roadmap-settle` (S4), keeping the ride-905 ledger home the owner chose in D1; the scope grew from one evaluate branch to two readers, tier stays `standard`.
 
+- E1 — 2026-12-12 · P1 · OB1 · red-first: `00f4f8ae9` adds the 2.46.0→mismatch / 2.73.0→ok cases, observed 1 fail / 26 pass before any implementation (`E`, red commit)
+- E2 — 2026-12-12 · P2 · OB1/OB2/OB3 · green: `a6590c398` implements `GH_PR_EDIT_FLOOR = "2.73.0"` in the gh check's evaluate; `bun test packages/agentic-workflow/test/doctor.checks.test.mjs` 27 pass / 0 fail; the working-tree bin's `doctor --check gh` answers `ok` for gh 2.107.0 (`E`)
+- E3 — 2026-12-12 · P3 · OB4 · docs: `5e05f5b46` + `03fc01023` land the SETUP.md gh row (floor + pointer to forge.md friction 1) and the friction-1 measured boundary; `rg -n "2\.73\.0" docs/workflow/SETUP.md skills/self-documenting-cli/references/forge.md` exits 0 with 3 matching lines; `forge-read-drift` 9 pass / 0 fail after the row was reworded to cite the owner instead of restating the transport (`E`)
+- E4 — 2026-12-12 · P5 · OB6/OB7 · red-then-green, the annex convention: emitter red `742f0c05f` (2 fail / 43 pass: row 905 rewritten, annex row derived), green `c0a1db29a` (45 pass / 0 fail); settle red `4b16a6ffd` (4 fail incl. the counting and live-tree cases recovering unedited later), green `9ca272ffe` (14 pass / 0 fail); live `docs-generate` leaves `docs/ROADMAP.md` unchanged, discloses `NN 905 is ambiguous` on stderr, and `roadmap-settle` reports 0 violations with the annex row on the units page (`E`)
+- E5 — 2026-12-12 · P6 · OB5 · `bun scripts/local-gate.mjs --jobs 4` exits 0 — `local-gate: PASS — 22 step(s) in 531s` at head `03fc01023` (`E`)
+- G1 — 2026-12-12 · local-gate PASS · prior head `369fd7bc2` (origin tip; this unit's work sits on top) · 22 steps (`G`)
+
 ## Next
 
 Implement P1→P4 in order on this branch; the diff is handed to the owner as the external verifier (the PR carries it beside 905's).
