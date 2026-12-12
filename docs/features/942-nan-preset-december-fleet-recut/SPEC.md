@@ -1,7 +1,7 @@
 ---
 type: feature
 scope: medium
-roadmap_summary: Issue [#942](https://github.com/gtrabanco/agentic-workflow/issues/942) (L) — the NaN preset's 2026-12.2 fleet re-cut: `catalog/nan-catalog-2026-12.jsonc` re-captured against the `@gtrabanco/pi-nan-provider@1.10.0` facts and the provider's December rates (21 chat models, the seven December entries included, with their tool protocols, cache modes and credit trios), each carrying its route/hold verdict and one-line reason; **all seven held catalog-only** on measured spend at this workflow's ~96 % cache-hit shape — the Claude trio's opt-in cache never engages on this route (`pi` sends no `cache_control` to `api.nan.builders`), `gpt-6.1-sol`/`gpt-6-astra` are function-tools-on-`/v1/responses` only, `gpt-6.1-terra` needs reasoning off to call tools, `claude-haiku-5-5` bills 6.5× and `glm5.4` 20.4× the measured implementer — so every ladder and the routed tier map derive byte-identically, and the capability record re-derives `immaterial` at the 1.10.0 pin with `src/preset.ts` untouched.
+roadmap_summary: Issue [#942](https://github.com/gtrabanco/agentic-workflow/issues/942) (L) — the NaN preset's 2026-12.2 re-cut, on the owner's correction round: five postures with `balanced` as the default, a new cost-no-object `max` (opus executes; its reviews stay in other families), explicit thinking on every route (high/medium/off, never `inherit`), **every chain ending on a no-counter model** (which retired `deepseek-v4-pro` from the ladders), the cheap rows and the unclassified route on `qwen4-35b-a3b` alone, `glm5.4` as the successor planning/judgment rung, the task-class catalog resolving real command rows, the portal's corrected `glm5.3` cached cell (9.1) and `gpt-6.1-terra`'s cache-write, and the provider pin at `1.10.1` with the capability record regenerated (18 recorded members).
 ---
 
 # 942 — nan-preset-december-fleet-recut
@@ -102,6 +102,58 @@ and lands the ladder-design half, which is why its own tree carries no pin move
 
 **S11 — The sources rule stays the snapshot's: vendor numbers never decide a rung alone.**
 > Sources rule stays the snapshot's: Artificial Analysis ([sonnet vs opus decision data](https://www.morphllm.com/comparisons/claude-haiku-vs-sonnet-vs-opus), [vendor-vs-harness deltas](https://emergent.sh/learn/claude-sonnet-5-5-benchmarks)), OpenRouter per-benchmark tables, Vals AI for any independent run — vendor numbers never in a ladder decision without an independent label.
+
+**S2a — Owner correction (2026-12-12): the price answer is a posture, not a rung.**
+> En quality nos da igual el precio … Estoy pensando si tiene sentido tener un perfil "max" con los nuevos modelos Opus y demás... Porque son muy caros hasta para el perfil "best"
+
+A new `max` posture carries the cost-no-object rung; `quality` stays the
+best *sustainable* posture. Measured: `max` is ~13,260 credits a unit against
+`quality`'s ~1,030, so the contract is named instead of implied.
+
+**S4a — Owner correction: the family rule binds the rungs.**
+> Has tenido en cuenta que el modelo para planificar no puede ser el mismo que para implementar y el de jucio/review no puede ser el mismo que implementó?
+
+The ladders now satisfy both rules by construction (`ELICITATION.md`
+§Cross-family elicitation and `ADVERSARIAL_SETUP.md`): `max` executes on
+Anthropic and reviews on Moonshot/GLM, with opus only ever the *last* rung of a
+review chain; `quality` executes on Moonshot and plans/reviews on GLM; the
+DeepSeek postures plan/review on GLM (economy's merge gate on Xiaomi).
+
+**S5a — Owner correction: an alternative is only an alternative if it is unlimited.**
+> solo tiene sentido ofrecer una alternativa si es ilimitada
+
+Every chain ends on a no-counter model; `deepseek-v4-pro` takes no rung at all
+(a dearer paid fallback 402s with the pool it was meant to escape).
+
+**S5b — Owner correction: the merge gate and the breadth rows split, and the cheap rows are free.**
+> mimo … como audit-pr y como unit-lane es un fallo o es a proposito? … Yo dejaría mimo en audit-pr y pondría glm 5.3 flash en unit lane y product-audit
+> triage-issue tiene más sentido que sea qwen4-35b-a3b en todos los modelos
+> No veo nada asignado para batch-scheduler, asignale qwen4-35b-a3b
+> En sin clasificar metemos modelos ilimitados … dejamos solo ese
+
+`audit-pr` keeps economy's independent Xiaomi reviewer; `product-audit` and
+`unit-lane` lead the GLM planner. `triage-issue`, `batch-scheduler`, the three
+mechanical rows and the unclassified route run `qwen4-35b-a3b` alone with
+`thinking: off`; a spawned strength-sensitive class resolves its command row.
+
+**S5c — Owner correction: thinking is data.**
+> Hay que definir el thinking también, no puede ser inherit
+
+Every route declares `off`, `medium` or `high`, chosen so no model in its chain
+clamps it (the per-model ladder is the provider's exported fact).
+
+**S6a — Owner decision: the fleet record and the rungs are different sets.**
+Issue #905's correction batch 2 landed first and recorded the four December
+billed members in `NAN_MODELS` (18), deferring every rung to this unit. The
+merge keeps both: `NAN_MODELS` is the recorded fleet (the capability record
+answers for every billed member), and the ladders plus the snapshot's
+`routing` cells are this unit's decision.
+
+**S8a — Owner decision: the pin moves here, to the latest release.**
+> actualiza el pin a la última versión que creo que es 1.10.1 y ya el cambio más profundo se hará en 939 (tools y cualquier otro cambio) aquí solo el pin
+
+`@gtrabanco/pi-nan-provider` 1.9.2 → **1.10.1** in the manifest and the
+lockfile; the capability record regenerates at that pin.
 
 ## Impact
 
@@ -204,7 +256,10 @@ and lands the ladder-design half, which is why its own tree carries no pin move
 - **Tier** — `standard` · **Task Size** — medium
 - **Named high-risk item** — none — not a high-tier unit
 
-Computed, not chosen (`ceremony tier classify --paths` over the planned set):
+Computed, not chosen (`ceremony tier classify --paths` over the planned set),
+re-run for the correction round's wider path set (the preset source, the
+generated record, the manifest and the lockfile join the snapshot and its
+suites):
 
 ```text
 risk-tier-verdict@1
@@ -216,6 +271,11 @@ signals: none
 paths.escalating: the catalog snapshot, its parity suite
 paths.inert: the README, this unit doc, the changeset
 ```
+
+The correction round's verdict re-runs `standard` over
+`src/preset.ts`, `src/model-capabilities.generated.ts`, the catalog, the three
+suites, the README, the manifest and `bun.lock` — the dependency move is a pin
+in an existing family, which the classifier treats as contained.
 
 ## Future
 
@@ -237,6 +297,11 @@ paths.inert: the README, this unit doc, the changeset
   (reproduced at `decisions.md` D3). The extension is one row in
   `TOOL_HARNESS_BY_PROTOCOL` plus the schema's harness vocabulary, and it is a
   separate unit.
+- **The no-clamp property is evidence, not a gate.** The thinking levels were
+  checked against the provider's per-model ladders by hand; the capability
+  record does not carry them, so a release that narrows a model's ladder would
+  let a row silently clamp. A future unit can derive a `thinking_levels` cell
+  into the record and turn this into a gate.
 - **The Claude trio is one cache fact away from being priceable.** If the
   executor path ever sends `cache_control` to `api.nan.builders` (or the gateway
   marks these models `automatic`), `claude-sonnet-5-5` lands at parity with
@@ -328,6 +393,27 @@ paths.inert: the README, this unit doc, the changeset
   exits 0, `bun scripts/lint-changeset.mjs` exits 0, `docs-generate --check`
   prints `verdict: PASS`.
 
+- **AC-S2a** — Five postures ship and `balanced` is the default. Check:
+  `test/tier-routing.test.mjs` exits 0 on the profile-catalog case, and
+  `node -e 'import("./packages/pi-nan-agentic-workflow/dist/preset.js").then(m
+  => console.log(m.DEFAULT_PROFILE)'` prints `balanced`.
+- **AC-S5a** — Every chain ends on a no-counter model. Check: the
+  `every published chain ends on a no-counter model` case exits 0, and
+  `rg -c 'deepseek-v4-pro' packages/pi-nan-agentic-workflow/src/preset.ts` → 1
+  (the tier map only, no rung).
+- **AC-S5b** — The cheap rows and the unclassified route are `qwen4-35b-a3b`
+  alone. Check: the `cheap rows are one no-counter model` case exits 0.
+- **AC-S5c** — Thinking is declared on every route and `inherit` appears in no
+  ladder. Check: the `thinking is declared` case exits 0, and
+  `rg -c 'inherit' packages/pi-nan-agentic-workflow/src/preset.ts` → 0.
+- **AC-S6a** — The fleet record and the rungs are separate sets, and every
+  unrouted member states its verdict. Check: `test/catalog-parity.test.mjs`
+  exits 0 on the verdict case (10 held models) and `NAN_MODELS` carries 18.
+- **AC-S8a** — The provider pin is `1.10.1` and the record derives at it.
+  Check: `bun run --cwd packages/pi-nan-agentic-workflow check:model-facts`
+  exits 0 naming `1.10.1`, and `rg -c '"@gtrabanco/pi-nan-provider": "1.10.1"'
+  packages/pi-nan-agentic-workflow/package.json` → 1.
+
 ## Tasks
 
 - P1 — Cut this unit doc, the two planning ledgers and the decision record; every
@@ -367,6 +453,23 @@ paths.inert: the README, this unit doc, the changeset
   row)
   (Implements: S1, S7)
   - Relevant files: .changeset/942-nan-preset-december-fleet-recut.md, docs/ROADMAP.md
+
+- P7 — Re-cut the suites red for the five postures, the explicit thinking and
+  the unlimited tail. (validator: `bun test
+  packages/pi-nan-agentic-workflow/test/tier-routing.test.mjs` exits 1 at the
+  red commit)
+  (Implements: S2a, S4a, S5a, S5b, S5c)
+  - Relevant files: packages/pi-nan-agentic-workflow/test/tier-routing.test.mjs, test/docs-parity.test.mjs, test/catalog-parity.test.mjs
+- P8 — Implement the ladders, the pin bump and the regenerated record, and
+  re-cut the README. (validator: `bun run --cwd packages/pi-nan-agentic-workflow
+  test` exits 0)
+  (Implements: S2a, S4a, S5a, S5b, S5c, S6a, S8a)
+  - Relevant files: packages/pi-nan-agentic-workflow/src/preset.ts, src/model-capabilities.generated.ts, package.json, bun.lock, catalog/nan-catalog-2026-12.jsonc, README.md
+- P9 — Integrate `origin/main` (#939's fleet record and host-delta skill) and
+  reconcile the two halves. (validator: `bun run --cwd
+  packages/pi-nan-agentic-workflow test` exits 0 at the merge head)
+  (Implements: S6a)
+  - Relevant files: bun.lock, packages/pi-nan-agentic-workflow/src/preset.ts, catalog/nan-catalog-2026-12.jsonc, test/catalog-parity.test.mjs, test/phase-batching.test.mjs
 
 ### Planning evidence
 
@@ -487,6 +590,24 @@ Fused: design + plan — one investigate→orient→ask→decide pass, carriers 
   `skill-context-budgets: exit 0`. This E line is the docs-only commit that
   records the run.
 - **P6** — 2026-12-12, the unit's state lands through its writers (`78e0ffae5`).
+- **D1** — 2026-12-12, the owner's correction round: five postures with
+  `balanced` default, `max` added, explicit thinking, the unlimited-tail rule,
+  the cheap/unclassified rows on `qwen4-35b-a3b`, `glm5.4` routed in
+  `quality`/`max`, and the pin to `1.10.1`. Recorded as S2a–S8a.
+- **P7** — 2026-12-12, the re-cut suites land red (`cc31dfe7b`): 22 passed,
+  23 failed across tier-routing, docs-parity and catalog-parity.
+- **P8** — 2026-12-12, the preset, the snapshot's corrections, the regenerated
+  record and the README re-cut (`be6df25cf`); the package suite is green at
+  `121 pass / 0 fail` and `check:model-facts` answers identical at `1.10.1`.
+- **P9** — 2026-12-12, `origin/main` integrated (`7ee32c0d8`): #939's fleet
+  record (18 members) and its pi-host-delta skill, reconciled with this unit's
+  rung decision; the verdict rule now covers every unrouted member.
+- **E14** — 2026-12-12, the differential against the base: every route
+  difference is declared (the five postures, the free tails, the explicit
+  levels, the split gates); no unrequested behaviour moved.
+- **E15** — 2026-12-12, `bun run --cwd packages/pi-nan-agentic-workflow test` ·
+  exit 0 · `121 pass / 0 fail` across 9 files; `check:model-facts` →
+  `identical … @1.10.1`; `bun install --frozen-lockfile` → `no changes`.
 
 ## Next
 

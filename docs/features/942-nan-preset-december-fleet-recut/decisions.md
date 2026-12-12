@@ -129,3 +129,82 @@ it asks for the decision and its evidence, not for a promotion. A rung moved to
 satisfy the title would be the failure the criteria exist to prevent.
 
 **Scope.** `unit-only`.
+
+## D8 — The corrected cells are corrections, not a new tariff
+
+**Decision.** `glm5.3` cached goes 1.05 → **9.10** and `gpt-6.1-terra` gains
+`cache_write: 62.50`, both from the owner's 2026-12-12 portal capture. Every
+other row re-checks identical, and the snapshot headers the change as a
+correction with its own date.
+
+**Why.** The portal is the capture source and it now reads 9.10; the earlier
+number was a transcription of the same table. The correction rescales this
+workflow's own arithmetic: `glm5.3` blends **11.3** cr/1M (not 3.5) and its gap
+to `glm5.4` collapses from 4.5× to the **1.43×** the cells actually encode.
+
+**Scope.** `unit-only`.
+
+## D9 — Thinking is data, chosen so no rung clamps
+
+**Decision.** Every route declares `off`, `medium` or `high`; `inherit` is gone
+from the data and `ladder()` makes the level a required argument. The levels
+were picked per row class — `high` for judgment/repair, `medium` for
+implementation and setup, `off` for lookups — and each chain's models all
+accept its level, so nothing silently clamps.
+
+**Why.** `clampThinkingLevel` rounds **up**: a `medium` row that falls back to
+`glm5.4` (low/high/max only) would silently run `high`. Leaving the level to the
+session (`inherit`) makes the same row cost differently per operator, which is
+the opposite of a measured posture.
+
+**Scope.** `unit-only`. The no-clamp property is hand-verified evidence
+(PE-017), not a gate — the record does not carry the ladders yet.
+
+## D10 — A fallback must be unlimited, so the paid escalation rung retires
+
+**Decision.** Every chain ends on a no-counter model, and `deepseek-v4-pro`
+takes no rung at all.
+
+**Why.** A chain is a fallback order, not an escalation one (PE-018): the only
+reason to reach a later rung is that the earlier ones are unavailable, and
+under the one-pool model a drained pool fails every paid model together. A
+dearer paid rung therefore adds nothing the cheaper ones do not already fail
+with; the free tail is the only alternative that keeps working.
+
+**Scope.** `unit-only`.
+
+## D11 — The two postures, split by the family rules
+
+**Decision.** `max` executes on `claude-opus-5-5` and reviews on
+Moonshot/GLM with opus only as the last rung of a review chain; `quality`
+executes on `kimi-k3.1-pro` and plans/reviews on GLM (`glm5.4` →
+`glm5.3`); `balanced`/`economy` execute on `deepseek-v4-flash` with GLM
+planning (economy's merge gate keeps `mimo-v2.6-flash`). `triage-issue`,
+`batch-scheduler`, the mechanical rows and the unclassified route are
+`qwen4-35b-a3b` alone; a spawned strength-sensitive class resolves its command
+row.
+
+**Why.** The family rules are codified (PE-019), and the four measured points
+are: `max` ≈ 13,260 credits a unit against `quality`'s ≈ 1,030; opus is
+AA-II #1 with a real long-horizon edge and a flat cache on this route; kimi
+holds the best independent terminal benchmark in the fleet; and `glm5.4` is the
+successor planner at exactly +43 % of `glm5.3`.
+
+**Scope.** `unit-only`.
+
+## D12 — The fleet record and the rungs are different sets
+
+**Decision.** `NAN_MODELS` is the **recorded fleet** (18 billed members,
+including `claude-haiku-5-5` and `claude-sonnet-5-5`, which take no rung), so
+the capability record can answer for any model a user profile routes. Which
+model a ladder names is the routing decision, and the snapshot's `routing`
+cells state it for every member no ladder names.
+
+**Why.** #939's batch 2 landed first and recorded the fleet while explicitly
+deferring the rungs to this unit; the merge keeps both halves instead of
+deleting a recorded member to make a rule read cleanly. The rule itself became
+stronger: **every** unrouted member (10 today) states its verdict, so "in the
+catalog but not in a ladder" is never an oversight.
+
+**Scope.** `unit-only`, and it supersedes this unit's earlier O2/O7/O8/O9 rows
+(recorded as `n/a` with this row as the evidence).

@@ -1,36 +1,42 @@
 ---
-"@gtrabanco/pi-nan-agentic-workflow": patch
+"@gtrabanco/pi-nan-agentic-workflow": minor
 ---
 
-feat(942): the 2026-12.2 catalog re-capture, and the seven December models held
+feat(942): five postures, explicit thinking, the unlimited tail and the 1.10.1 pin
 
-`catalog/nan-catalog-2026-12.jsonc` is re-captured in place against
-`@gtrabanco/pi-nan-provider@1.10.0`: 21 chat models instead of 14, the seven
-December entries (`glm5.4`, `claude-haiku-5-5`, `claude-sonnet-5-5`,
-`claude-opus-5-5`, `gpt-6.1-sol`, `gpt-6.1-terra`, `gpt-6-astra`) with their
-ceilings, modalities, capabilities, credit trios, the provider's own tool
-protocol and cache mode, and each one's route/hold verdict and reason. The
-provenance header names the 1.10.0 facts pin, the 2026-12-12 capture, the
-December sources, and the split between provider facts and verdict cells.
+The preset ships five cost postures and **`balanced` is the new default**
+(owner decision 2026-12-12, replacing `economy`). A new **`max`** posture is the
+cost-no-object one: `claude-opus-5-5` executes, and its review chains stay in
+other families — opus is only ever their *last* rung, so an opus-authored diff is
+never reviewed on Anthropic. Measured against this workflow's own token counts,
+one average unit costs ~13,260 credits under `max` (one member period) against
+`quality`'s ~1,030, which is why the contract is named instead of implied.
 
-**No rung moves.** All seven stay catalog-only, priced at this workflow's
-measured traffic mix (3.6 % uncached input / 95.9 % cache-read / 0.5 % output)
-against `deepseek-v4-flash`'s measured 0.79 blended cr/1M:
+- **`quality`**: `kimi-k3.1-pro` executes (the best independently measured
+  terminal model in the fleet), GLM plans and reviews, and `glm5.4` — the
+  successor planner at exactly +43 % of `glm5.3` — takes the judgment rungs.
+- **`balanced` / `economy`**: the measured `deepseek-v4-flash` implementer, GLM
+  planning, and an independent reviewer — economy's merge gate keeps
+  `mimo-v2.6-flash`, while `product-audit` and `unit-lane` lead the planner.
+- **Cheap rows and the unclassified route** (`triage-issue`, `batch-scheduler`,
+  the three mechanical rows, `/advance` and any spawned low-stakes task) run
+  `qwen4-35b-a3b` alone with `thinking: off`. A spawned strength-sensitive class
+  (`review-axis`, `audit-verdict`, `planning`) resolves its command row.
 
-- `glm5.4` blends 16.1 — dearer than `glm5.3` on every line, 12× on the cached
-  cell that dominates here — and carries no independent score at capture.
-- The Claude trio's cache is opt-in (`cache_control` blocks), which the executor
-  path never sends on this route, so their published cached rates are
-  unreachable: `claude-haiku-5-5` 5.1, `claude-sonnet-5-5` 102.5,
-  `claude-opus-5-5` 205. Capability does not close a 6.5–13× spend gap the
-  quality head has no use for.
-- `gpt-6.1-terra` calls tools on `/v1/chat/completions` only with reasoning off,
-  which a single-thinking-level chain cannot promise; `gpt-6.1-sol` and
-  `gpt-6-astra` are `/v1/responses`-only for function tools (400 on
-  chat/completions), so they are plain-chat models in pi.
+Three data rules now bind every ladder, each pinned by `test/tier-routing`:
 
-`src/preset.ts`, the four postures, `freeChain()` and the generated capability
-record are untouched: the record re-derives `immaterial` at the 1.10.0 pin, and
-the tree's dependency pin stays `1.9.2` until the provider bump lands on its own
-unit. The parity suite now walks the catalog and the routed fleet as two
-populations and refuses a row that states neither a rung nor a verdict.
+1. **Every chain ends on a no-counter model.** An alternative that is itself
+   paid 402s with the pool it was meant to escape, so `deepseek-v4-pro` takes no
+   rung at all.
+2. **Thinking is declared, never inherited** — `high` for judgment and repair,
+   `medium` for implementation and setup, `off` for lookups — and every chain's
+   models accept its level, so no rung silently clamps.
+3. **The reviewer never shares the executor's family, and the planner never the
+   implementer's.**
+
+The snapshot records the portal's corrected cells (`glm5.3` cached **9.10**
+instead of 1.05, `gpt-6.1-terra`'s 62.50 cache-write) and states a verdict for
+**every** chat model no ladder names. `NAN_MODELS` becomes the recorded fleet
+(18 billed members, `claude-haiku-5-5` and `claude-sonnet-5-5` included without a
+rung) so the capability record answers for any model a user profile routes. The
+provider pin moves `1.9.2 → 1.10.1` and the generated record follows it.
