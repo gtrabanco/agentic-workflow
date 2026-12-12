@@ -18,7 +18,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { schemaRuntimePath } from "./schema-runtime.mjs";
-import { CLAIM_KINDS, REASON_CODES } from "./promise-coherence.mjs";
+import { CLAIM_KINDS, REASON_CODES } from "../packages/agentic-workflow/src/promise-coherence/index.mjs";
 import { LOG_KINDS } from "../packages/agentic-workflow/src/runner/unit-doc-phases.mjs";
 import {
   ARTIFACT_KINDS as ARTIFACT_KINDS_MJS,

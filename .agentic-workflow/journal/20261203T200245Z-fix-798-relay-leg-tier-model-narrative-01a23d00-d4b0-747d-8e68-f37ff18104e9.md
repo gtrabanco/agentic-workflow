@@ -1,6 +1,0 @@
-## 2026-12-03T20:02:23Z — fix/798-relay-leg-tier-model — manual
-- **Commits:** 28 (`c1a277c5…e8c59190`)
-- **Files:** 25 files
-- **Summary:** Delivered unit 798 (relay-leg-tier-model) through relay legs: relay legs now resolve their tier to a concrete model reference at dispatch time instead of silently inheriting the conductor's model. P1 red suite through P5 full gate (PASS 21 steps), review attempt 1 blocked on two docs-currency folds, folds closed with a third gate green and corpus re-pin, review attempt 2 approves folds, review attempt 3 approves integrated head, PR #801 open, roadmap row settled done.
-- **Decisions:** D1 resolve.mjs is the chain's one owner; D2 absent model -> RELAY REFUSAL exit 2; D5 relay tiers takes --global/--project; D6 owner chose relay legs; D7 path-protection freeze-after P1; D8 tiers block shape and PassesError translation; D9 diff-guard exception. F2 fold: README row + help-registry relay flags same defect, repaired together. F3 fold: R2 approves folds, corpus re-pin 204->205. F4 fold: R3 approves integrated head, PR #801 open.
-- **Next:** Owner merges PR #801 (Closes #798); release train handles changelog/pin for @gtrabanco/agentic-workflow (minor) and unit-lane (minor).

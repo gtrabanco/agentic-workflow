@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/residual-classify.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/residual-classify/index.mjs obligations=contract,failure-path
 
 /**
  * residual-classify.test.mjs — the red-first sibling suite of
- * `scripts/residual-classify.mjs` (issue #438).
+ * `runner residual-classify` (issue #438).
  *
  * One case per requested rule of the issue's expected behaviour:
  *
@@ -28,9 +28,15 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { tempRoot } from "./temp-root.mjs";
+import { parsePromises } from "../packages/agentic-workflow/src/residual-classify/index.mjs";
+
+/** The crate's entry and the subcommand this suite judges (issue #858): the
+ *  `scripts/` forwarder the suite used to spawn is retired. */
+const CRATE_CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const CRATE_COMMAND = "residual-classify";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const CLI = path.join(ROOT, "scripts", "residual-classify.mjs");
+const CLI = CRATE_CLI;
 
 /** Write one throwaway tree; `tempRoot` removes it even when a case fails. */
 function tree(files) {
@@ -85,7 +91,7 @@ const base = (files = {}) =>
   });
 
 const run = (args, cwd) => {
-  const result = spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: "utf8" });
+  const result = spawnSync(process.execPath, [CLI, CRATE_COMMAND, ...args], { cwd, encoding: "utf8" });
   let json = null;
   try {
     json = JSON.parse(result.stdout);
@@ -133,9 +139,9 @@ test("F1 — every touched command agrees with base but for the classifier", { t
     assert.equal(onHead, 0, `${rel}: green at head`);
   }
   for (const args of [
-    ["scripts/check-skill-context.mjs"],
-    ["scripts/docs-generate.mjs", "--check"],
-    ["scripts/roadmap-settle.mjs"],
+    ["packages/agentic-workflow/src/skill-context/index.mjs"],
+    ["packages/agentic-workflow/src/docs-generate/index.mjs", "--check"],
+    ["packages/agentic-workflow/src/roadmap-settle/index.mjs"],
   ]) {
     const onBase = runIn(script(...args), base).status;
     const onHead = runIn(script(...args), ROOT).status;
@@ -145,9 +151,9 @@ test("F1 — every touched command agrees with base but for the classifier", { t
 
   const atBase = runIn(suite("scripts/residual-classify.test.mjs"), base);
   assert.notEqual(atBase.status, 0, "at base the sibling suite must fail — the module is absent");
-  const probe = spawnSync(process.execPath, ["-e", "import('./scripts/residual-classify.mjs')"], { cwd: base, encoding: "utf8" });
+  const probe = spawnSync(process.execPath, ["-e", "import('./packages/agentic-workflow/src/residual-classify/index.mjs')"], { cwd: base, encoding: "utf8" });
   assert.notEqual(probe.status, 0, "at base the module does not resolve");
-  assert.ok(existsSync(path.join(ROOT, "scripts", "residual-classify.mjs")), "at head it does");
+  assert.ok(existsSync(CRATE_CLI), "at head it does");
 });
 
 // ── C: the four states come from the plan ───────────────────────────────────
@@ -555,4 +561,67 @@ test("X3 — the CLI exit contract: 0 classified, 1 ambiguous, 2 usage", () => {
   assert.equal(run(["orphanSurface"], ambiguous).code, 1);
   assert.equal(run([], root).code, 2, "no target is a usage error");
   assert.equal(run(["--nope", "orphanSurface"], root).code, 2, "an unknown flag is a usage error");
+});
+
+// ── PF: a record's fences pair strictly (issue #917 S5) ─────────────────────
+//
+// The tolerant reader toggled on **any** line that starts with a fence run, so an
+// opener carrying an info string (` ```text `) inside a record *closed* it: the
+// record before it closed early and the record after it was bound to the wrong
+// pair — the corruption "cascades into whatever block-follows reads next,
+// silently rebinding grammars" (issue #917's actual behaviour). Strict pairing
+// closes a block only on a bare fence of the same character at equal-or-greater
+// length, so a nested opener is a defect of the record it sits in and the next
+// record is still its own.
+
+/** The issue's corruption followed by a second, well-formed record. */
+const CASCADED_LEDGER = [
+  "# Decisions",
+  "",
+  "```text",
+  "residual-promise@1",
+  "surface | consumer | date | owner",
+  "`cascadeSurface` | unit:docs/features/11-planned-unit | 2026-12-10 | owner",
+  "",
+  "### Assumptions",
+  "",
+  "- nested prose, then a second opener",
+  "",
+  "```text",
+  "`note` | row:1 | 2026-12-10 | owner",
+  "```",
+  "",
+  "```text",
+  "residual-promise@1",
+  "surface | consumer | date | owner",
+  "`afterSurface` | unit:docs/features/11-planned-unit | 2026-12-10 | owner",
+  "```",
+  "",
+].join("\n");
+
+test("PF1 — a nested opener never rebinds the block that follows", () => {
+  const root = base({
+    "docs/features/11-planned-unit/SPEC.md": UNIT({ slug: "11-planned-unit", tasks: "" }),
+    "docs/features/12-promising-unit/decisions.md": CASCADED_LEDGER,
+  });
+  const after = run(["afterSurface"], root);
+  assert.equal(after.code, 0, after.stderr);
+  assert.equal(after.json.state, "andamio", "the record after the corrupt one is still its own");
+  const promised = after.json.consulted.find((sit) => sit.surface === "forward-promises");
+  assert.equal(promised.result, "claim");
+  assert.match(promised.evidence[0], /^docs\/features\/12-promising-unit\/decisions\.md:\d+$/);
+});
+
+test("PF2 — a fence defect on a promise block is quarantined, never dropped", () => {
+  const lines = CASCADED_LEDGER.split("\n");
+  const nestedLine = lines.findIndex((line, index) => index > 8 && line === "```text") + 1;
+  const parsed = parsePromises(CASCADED_LEDGER);
+  const fence = parsed.quarantined.filter((row) => row.reason === "nested-opener" || row.reason === "unbalanced-fence");
+  assert.equal(fence.length, 1, JSON.stringify(parsed.quarantined));
+  assert.equal(fence[0].line, nestedLine, "the quarantine names the nested opener's line");
+  assert.deepEqual(
+    parsed.rows.map((row) => row.surface),
+    ["cascadeSurface", "note", "afterSurface"],
+    "no row is dropped: the corrupt record's tail and the next record are both read",
+  );
 });

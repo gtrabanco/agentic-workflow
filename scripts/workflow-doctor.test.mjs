@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/workflow-doctor.mjs obligations=contract,failure-path,boundary
+// test-obligation: protects=packages/agentic-workflow/src/workflow-doctor/index.mjs obligations=contract,failure-path,boundary
 
 /**
  * workflow-doctor.test.mjs — the ceremony-failure doctor's sibling suite (issue #703).

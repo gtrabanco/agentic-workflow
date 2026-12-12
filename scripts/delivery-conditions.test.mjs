@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/delivery-conditions/index.mjs,scripts/delivery-conditions.mjs obligations=contract,failure-path,boundary
+// test-obligation: protects=packages/agentic-workflow/src/delivery-conditions/index.mjs obligations=contract,failure-path,boundary
 
 /**
  * delivery-conditions.test.mjs — a delivery condition is re-checked by a machine

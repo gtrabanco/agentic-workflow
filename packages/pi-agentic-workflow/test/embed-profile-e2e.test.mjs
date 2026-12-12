@@ -16,9 +16,10 @@ import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { createServer } from "node:http";
 
-import { runDocOp } from "@gtrabanco/agentic-workflow/src/doc/retrieval.mjs";
+import { runDocOp } from "@gtrabanco/agentic-workflow/doc/retrieval";
 import { applyEmbedProfile, planEmbedProfile } from "../dist/config/embed-profile.js";
 import { sandboxGitEnv } from "./git-sandbox.mjs";
+import { sandboxEmbedEnv } from "./embed-sandbox.mjs";
 
 const PKG_ROOT = join(import.meta.dirname, "..");
 
@@ -144,26 +145,19 @@ test("S9 AC1: the second sync is a warm run — zero provider calls, still nothi
 // a fixture project with no provider block, the profile applied by the load seam,
 // then `doc_search` spawning the real runner bin in that project's process —
 // and the answer must be a hybrid one, not the keyword-only degradation.
+//
+// The case must touch the real process surface (it asserts what the load wrote
+// there, and the child inherits it), so it opens the fixture's window first:
+// the operator's own exports are cleared for the decision and restored after.
+// A save list that never cleared — what this case carried before #885 — left
+// the decision reading the host and answered `operator-environment`.
 
 test("#719 AC6: a query through the tool seam resolves the default provider (no degradation)", async () => {
   const { applyEmbedDefaultOn } = await import("../dist/config/embed-profile.js");
   const { createWorkflowTools } = await import("../dist/extension/workflow-tools.js");
 
   const root = mkdtempSync(join(tmpdir(), "embed-default-on-e2e-"));
-  const saved = Object.fromEntries([
-    "AGENTIC_WORKFLOW_DOC_EMBEDDINGS_BASE_URL",
-    "AGENTIC_WORKFLOW_DOC_EMBEDDINGS_MODEL",
-    "AGENTIC_WORKFLOW_DOC_EMBEDDINGS_API_KEY",
-    "AGENTIC_WORKFLOW_DOC_EMBEDDINGS_MAX_REQUEST_CHARS",
-    "ACME_API_KEY",
-    "AGENTIC_WORKFLOW_RUNNER",
-  ].map((name) => [name, process.env[name]]));
-  const restore = () => {
-    for (const [name, value] of Object.entries(saved)) {
-      if (value === undefined) delete process.env[name];
-      else process.env[name] = value;
-    }
-  };
+  const restore = sandboxEmbedEnv({ extraNames: ["ACME_API_KEY", "AGENTIC_WORKFLOW_RUNNER"] });
   try {
     mkdirSync(join(root, ".agentic-workflow"), { recursive: true });
     git(root, ["init", "-q"]);

@@ -80,21 +80,73 @@ ignored — declare the key path in `signingKey` instead.
 
 ## Install the pre-commit hook (opt-in, by consent)
 
+The gate is a hook **body**, never a relative path. A git hook runs in the
+checkout that made the commit, while the store it execs
+(`.agentic-workflow/hooks/`) belongs to the checkout that installed it — and a
+linked worktree has no store of its own. The body therefore asks git for the
+repository's **common directory** and reaches the main checkout's shim, keeping
+the worktree root as the second candidate (a project that tracks its store has it
+in every worktree). Rooting the store at `git rev-parse --show-toplevel` was the
+defect: it answered the *worktree*, so every worktree commit died on a missing
+file before the guard could run (issue #894).
+
 ```sh
-# the hook ships in the scaffold
+# the guard ships in the scaffold store
 ls .agentic-workflow/hooks/git-identity-check.sh
 # it is a shim: the decision and the profile rule live in the universal CLI, so the
 # host needs `agentic-workflow` on PATH or `AGENTIC_WORKFLOW_BIN` pointing at it
 runner git-identity-check --help
 
-# chain it from your pre-commit hook (the safe route when you already have one)
-cat > .git/hooks/pre-commit <<'SH'
+# write the gate beside this checkout's hooks — asked of git, which answers with
+# the MAIN checkout's directory from a linked worktree
+hooks="$(git rev-parse --git-path hooks)"
+cat > "$hooks/git-identity-gate" <<'SH'
 #!/usr/bin/env bash
+# Git identity gate (pre-commit) — installed by consent, never by default.
+#
+# The guard is the project store's shim (`.agentic-workflow/hooks/`), and a store
+# belongs to the checkout that installed it: a linked worktree has none of its
+# own, so the main checkout is resolved from git's common directory. Rooting the
+# store at `git rev-parse --show-toplevel` answered the *worktree* and killed
+# every worktree commit on a missing file before the guard could run (issue #894).
 set -u
-.agentic-workflow/hooks/git-identity-check.sh || exit 1
+
+top="$(git rev-parse --show-toplevel)" || exit 1
+common="$(git -C "$top" rev-parse --git-common-dir)" || exit 1
+case "$common" in
+  /*) main="$(dirname "$common")" ;;
+  *) main="$(dirname "$top/$common")" ;;
+esac
+
+guard="$main/.agentic-workflow/hooks/git-identity-check.sh"
+[ -f "$guard" ] || guard="$top/.agentic-workflow/hooks/git-identity-check.sh"
+if [ ! -f "$guard" ]; then
+  printf 'git identity: no guard at %s; the identity cannot be verified, so the commit is refused (install the identity hook, or commit with --no-verify and record why)\n' \
+    "$main/.agentic-workflow/hooks/git-identity-check.sh" >&2
+  exit 1
+fi
+
+# A source checkout resolves its own CLI; a project install leaves the variable
+# alone and the shim resolves the CLI from PATH.
+bin="$main/packages/agentic-workflow/bin/agentic-workflow.mjs"
+if [ -z "${AGENTIC_WORKFLOW_BIN:-}" ] && [ -f "$bin" ]; then
+  AGENTIC_WORKFLOW_BIN="$bin"
+  export AGENTIC_WORKFLOW_BIN
+fi
+
+exec bash "$guard" "$@"
 SH
-chmod +x .git/hooks/pre-commit
+chmod +x "$hooks/git-identity-gate"
+
+# no existing hook: the gate is the pre-commit hook
+ln -s git-identity-gate "$hooks/pre-commit"
+
+# an existing pre-commit hook: chain one line at its top instead
+#   "$(git rev-parse --git-path hooks)/git-identity-gate" || exit 1
 ```
+
+A checkout with no guard anywhere refuses the commit by name: an install that
+lost its shim is never read as an identity the project approved.
 
 The hook reads the *resolved* identity (`git var GIT_AUTHOR_IDENT` /
 `GIT_COMMITTER_IDENT`), so every layer that git already supports keeps working:

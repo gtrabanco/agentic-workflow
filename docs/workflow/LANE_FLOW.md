@@ -49,7 +49,7 @@ idea → pre-spec → unit doc → triage → catalog steps → evidence → rev
 6. **review** — the review pack composes axes (code, security, perf, …);
    findings are classified (fix-now / replan-in-unit / decision-required).
    At close-out the receipt stage verifies the PR's `review-change:pass`
-   receipt (`review-receipt.mjs verify --pr <N>`): current → `/audit-pr`; else
+   receipt (`runner review-receipt verify --pr <N>`): current → `/audit-pr`; else
    the lane hands off to `/review-change` before the gate is ever named.
 7. **merge** — `audit-pr` on the final PR (the terminal stage; a current
    review receipt is its precondition); `workflow-status` reports the lane.
@@ -190,7 +190,12 @@ Three guards enforce unit boundaries:
    against the effective policy and returns a reason from the closed set:
    `clean`, `justified`, `approved`, `protected-modification`, `approval-required`,
    `undeclared-test`, `unmatched-record`, `malformed-declaration`,
-   `missing-config`, `malformed-config`.
+   `missing-config`, `malformed-config`. Two callers run it: `execute-phase`'s
+   preflight over the just-closed phase, and the fold over its batch
+   (`fold-path-checkpoint@1`, owner:
+   [`skills/fold-findings/references/FOLD_PROCESS.md`](../../skills/fold-findings/references/FOLD_PROCESS.md)),
+   which is why the freeze holds where an agent is most likely to edit a test —
+   a review-mandated repair after the acceptance freeze.
 
 ## Review — what the evidence step checks
 
@@ -291,7 +296,7 @@ The sensor also emits `next.candidate_count` (candidates at that priority level)
 | `runner unit-doc setSection` | Replace a section (SDK) |
 | `runner unit-doc evidence_addRow` | Append evidence row (SDK) |
 | `runner unit-doc progress_logEntry` | Add progress entry (SDK) |
-| `runner unit-doc validate` | Validate the doc schema, and on a plan-done document answer the plan-close obligations verdict (exit 1 with the repair route when no ledger home resolves — issue #842) |
+| `runner unit-doc validate` | Validate the doc schema, sweep the unit folder's `*.md` for a consumed record whose fences do not pair unambiguously (`unbalanced-fence` / `nested-opener`, naming `<file>:<line>` — issue #917), and on a plan-done document answer the plan-close obligations verdict (exit 1 with the repair route when no ledger home resolves — issue #842) |
 | `runner roadmap rowUpsert` | Upsert a roadmap row (SDK) |
 | `runner roadmap check` | Cross-document settle check: a unit doc that carries a PR URL must have its row `done · [#N](<same url>)` — named codes, exit 1 fail-closed (issue #316) |
 | `runner changelog rowAdd` | Add a changelog row (SDK) |

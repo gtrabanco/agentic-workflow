@@ -1,0 +1,502 @@
+// nan-catalog-2026-12.jsonc — the recorded NaN catalog/tariff snapshot the
+// preset's facts derive from (issue #388 amendment 2; re-captured by fix #873).
+//
+// PROVENANCE (repo rule: third-party content carries source, author, version,
+// license):
+//   What:        billing model, plan sizes, credit packs, per-model credit
+//                rates, rate limits, and the catalog/capability descriptors of
+//                the December chat fleet (14 models).
+//   Source:      https://nan.builders/docs/models (catalog & capabilities,
+//                checked 2026-12-07)
+//                https://nan.builders/es/model-guide (community guide by
+//                @ntizar, published by NaN — cost comparisons only)
+//                https://cloud.nan.builders (the signed-in Credit packs page)
+//                and https://nan.builders/ (homepage: the one-pool rule and the
+//                premium plan's 40,000 credits)
+//                the owner's signed-in Credit packs page (per-model rates,
+//                the member balance header 11,375.7 / 14,000, pack prices),
+//                captured 2026-12-07
+//                the live GET https://api.nan.builders/v1/models, checked
+//                2026-12-07
+//                the provider's exported model facts,
+//                @gtrabanco/pi-nan-provider@1.8.3 (context/max-output/harness),
+//                fetched 2026-12-09
+//   Author:      NaN / Helmcode S.L. (operator); guide section by @ntizar;
+//                owner-supplied captures transcribed as received.
+//   As of:       2026-12-07 (tariffs and plans) · 2026-12-09 (model facts pin).
+//   License:     factual tariff/catalog data published by the provider's own
+//                surfaces; the guide text is © Helmcode — this file quotes
+//                facts, not creative prose.
+//   Evidence:    the benchmark half lives outside this file — the independent
+//                evaluators (Artificial Analysis, Vals AI, NIST CAISI) and the
+//                vendor-run tables this README cites are listed with URLs in
+//                the README's "Sources — where these numbers come from"
+//                section.
+//   Winner rule: where this snapshot and the provider's docs/models page
+//                disagree, docs/models wins unless the owner directs
+//                otherwise.
+//   Re-capture (2026-12-10, fix #873): the November snapshot's per-model free
+//                allowances are retired — the provider bills ONE shared credit
+//                pool ("On the cluster models, no counter. The rest are paid
+//                from credits… one pool shared by every model"), and a drained
+//                pool 402s every credit model together, so no per-model
+//                allowance can be kept. The nine November rate rows were
+//                re-verified cell by cell against the portal's rates table and
+//                keep their exact numbers; `qwen4-max` and `hy4-flash` are new
+//                rows from that same table. Plan sizes: the member 14,000 is
+//                portal-verified (balance header), the premium 40,000 is
+//                homepage-sourced and recorded UNVERIFIED against the portal.
+//                The fleet gains the three December chat models
+//                (`qwen4-35b-a3b`, `qwen4-max`, `hy4-flash`); `minimax-h3` is
+//                video generation and stays out. The `context` cells follow the
+//                provider's exported facts (1,000,000 for the five entries the
+//                provider states that way; 1,048,576 for its 2^20 entries).
+//
+// This file is NOT machine-consumed by the runtime: the source of truth for
+// route data stays `src/preset.ts` (NAN_MODELS + PROFILE_LADDERS) and the
+// prose source of truth stays the package README. `test/catalog-parity.test.mjs`
+// pins the snapshot to both of them, so a provider change becomes: update THIS
+// snapshot (edit in place, keep the provenance header current), then follow
+// the test failures to the tier map, ladders and README rows.
+
+{
+  "billing_model": {
+    "pool": "one shared credit pool for every credit model — requests draw credits by the model's price per token",
+    "no_counter": "models absent from the rates table carry no counter: they cost no credits, ever",
+    "reset": "credits reset each billing period",
+    "credits_validity_months": 6,
+    "auto_recharge": "off by default",
+    "subscriber_discount": "5% already applied in the pack prices below"
+  },
+
+  "rate_limits": {
+    "requests_per_minute": 60,
+    "concurrent": { "base_plan": 7, "premium_plan": 10 },
+    "per_model": {
+      "glm5.3":         { "base": 7,  "premium": 10 },
+      "glm5.3-flash":   { "base": 7,  "premium": 10 },
+      "deepseek-v4-flash": { "base": 7, "premium": 10 },
+      "qwen3.8-flash":  { "base": 7,  "premium": 10 },
+      "mimo-v2.6-flash": { "base": 5,  "premium": 5  },
+      "qwen3.6":        { "base": 5,  "premium": 5  },
+      "gemma4":         { "base": 5,  "premium": 5  }
+    },
+    "audio_embedding_rerank": "Sin límite de concurrencia",
+    "tokens_per_minute": {
+      "deepseek-v4-flash": 1500000,
+      "mimo-v2.6-flash":   1500000,
+      "qwen3.6":           1500000,
+      "gemma4":            1500000
+    },
+    "rerank_rpm": 1000
+  },
+
+  // Suscripciones — se renuevan cada billing period
+  "subscriptions": [
+    { "price_eur": 70, "credits_per_month": 14000, "verification": "portal 2026-12-07 (balance header 11,375.7 / 14,000)" },
+    { "price_eur": 200, "credits_per_month": 40000, "verification": "homepage-sourced, unverified against the portal" }
+  ],
+
+  // Credit packs — compra ÚNICA, no se renuevan, se consumen tras agotar el período
+  "credit_packs": [
+    { "amount": 1000, "price_eur": 24.70, "note": "5% discount ya aplicado" },
+    { "amount": 5000, "price_eur": 116.85, "note": "5% discount ya aplicado" },
+    { "amount": 25000, "price_eur": 550.05, "note": "5% discount ya aplicado" }
+  ],
+  "custom_pack": { "min_eur": 5, "max_eur": 1000 },
+
+  base_url: "https://api.nan.builders/v1",
+  helmcode_url: "https://api.helmcode.com/v1",
+
+  // ============================================================
+  // MODELOS — chat: "billing" dice si el modelo consume créditos.
+  //   unlimited -> sin contador, coste 0
+  //   credits   -> se paga del pool único con las "rates" del modelo
+  // ============================================================
+  "models": [
+    // ——— CHAT SIN CONTADOR ———
+    {
+      "name": "Qwen4 35B A3B",
+      "slug": "qwen4-35b-a3b",
+      "type": "chat",
+      "size": "35B MoE (3B active)",
+      "context": 262144,
+      "max_output": 65536,
+      "modalities": { "input": ["text", "image"], "output": ["text"] },
+      "billing": "unlimited",
+      "cost": 0,
+      "residency": "EU cluster (owner-declared 2026-12-07)",
+      "capabilities": ["Tool calling", "Reasoning control", "Vision", "Streaming"],
+      "rate_limits": { "concurrent": { "base": 5, "premium": 5 }, "tpm": 1500000 },
+      "note": "No counter — the Qwen 4 small MoE renews the unlimited rungs. AA Intelligence Index 25; no same-index qwen3.6 head-to-head found."
+    },
+    {
+      "name": "Qwen 3.6",
+      "slug": "qwen3.6",
+      "type": "chat",
+      "size": "35B MoE (3B active)",
+      "context": 262144,
+      "max_output": 65536,
+      "modalities": { "input": ["text", "image"], "output": ["text"] },
+      "billing": "unlimited",
+      "cost": 0,
+      "capabilities": ["Tool calling (XML)", "Reasoning control", "Vision", "Streaming", "Speculative decoding"],
+      "rate_limits": { "concurrent": { "base": 5, "premium": 5 }, "tpm": 1500000 },
+      "note": "Generación anterior — deepseek-v4-flash recomendado como punto de partida"
+    },
+    {
+      "name": "Gemma 4",
+      "slug": "gemma4",
+      "type": "chat",
+      "size": "26B MoE (4B active)",
+      "context": 262144,
+      "max_output": 32768,
+      "modalities": { "input": ["text", "image"], "output": ["text"] },
+      "billing": "unlimited",
+      "cost": 0,
+      "capabilities": ["Tool calling (XML)", "Reasoning control", "Vision", "Streaming"],
+      "rate_limits": { "concurrent": { "base": 5, "premium": 5 }, "tpm": 1500000 },
+      "note": "Unusable for coding (owner, 2026-12-07); a prose model, last in every chain"
+    },
+
+    // ——— CHAT CON CRÉDITOS — un solo pool compartido ———
+    {
+      "name": "DeepSeek V4-Flash",
+      "slug": "deepseek-v4-flash",
+      "type": "chat",
+      "size": "305B MoE (Vision-Exp)",
+      "context": 1048576,
+      "max_output": 393216,
+      "modalities": { "input": ["text", "image"], "output": ["text"] },
+      "billing": "credits",
+      "cost": 0,
+      "rates": {
+        "input":  { "credits_per_1m": 10.50 },
+        "cached": { "credits_per_1m": 0.21 },
+        "output": { "credits_per_1m": 42.00 }
+      },
+      "typical_credits_per_1m": 1.1,
+      "tokens_per_1000_credits": 930000000,
+      "tags": ["ZDR"],
+      "capabilities": ["Tool calling", "Reasoning control", "Vision", "JSON mode", "json_schema"],
+      "rate_limits": { "concurrent": { "base": 7, "premium": 10 }, "tpm": 1500000 },
+      "note": "The measured implementer: 0.79 blended cr/1M at a 96.4% cache hit in this workflow's December traffic. reasoning tokens cuentan dentro del output budget"
+    },
+    {
+      "name": "GLM 5.3 Flash",
+      "slug": "glm5.3-flash",
+      "type": "chat",
+      "size": "320B MoE (18B active)",
+      "context": 1048576,
+      "max_output": 131072,
+      "modalities": { "input": ["text", "image"], "output": ["text"] },
+      "billing": "credits",
+      "cost": 0,
+      "rates": {
+        "input":  { "credits_per_1m": 5.25 },
+        "cached": { "credits_per_1m": 1.05 },
+        "output": { "credits_per_1m": 17.50 }
+      },
+      "typical_credits_per_1m": 1.4,
+      "tokens_per_1000_credits": 706000000,
+      "tags": ["ZDR"],
+      "license": "MIT",
+      "capabilities": ["Tool calling", "Reasoning (always on)", "Vision", "Streaming"],
+      "rate_limits": { "concurrent": { "base": 7, "premium": 10 }, "tpm": 1500000 },
+      "note": "The owner's planner: leads the planning rows; 1.97 blended cr/1M at an 81.4% cache hit in the measured traffic"
+    },
+    {
+      "name": "Qwen 3.8 Flash",
+      "slug": "qwen3.8-flash",
+      "type": "chat",
+      "size": "125B MoE (6B active)",
+      "context": 1000000,
+      "max_output": 131072,
+      "modalities": { "input": ["text", "image"], "output": ["text"] },
+      "billing": "credits",
+      "cost": 0,
+      "rates": {
+        "input":  { "credits_per_1m": 7.50 },
+        "cached": { "credits_per_1m": 0.80 },
+        "output": { "credits_per_1m": 23.50 }
+      },
+      "typical_credits_per_1m": 1.9,
+      "tokens_per_1000_credits": 514000000,
+      "tags": ["ZDR"],
+      "license": "qwen-community-1.0",
+      "capabilities": ["Tool calling (XML)", "Reasoning on by default", "Vision", "Streaming"],
+      "rate_limits": { "concurrent": { "base": 7, "premium": 10 }, "tpm": 1500000 },
+      "note": "Razonamiento on por defecto — apagar con `none`"
+    },
+    {
+      "name": "MiMo V2.6 Flash",
+      "slug": "mimo-v2.6-flash",
+      "type": "chat",
+      "description": "Xiaomi omni-modal",
+      "context": 1048576,
+      "max_output": 131072,
+      "modalities": { "input": ["text", "image", "audio"], "output": ["text"] },
+      "billing": "credits",
+      "cost": 0,
+      "rates": {
+        "input":  { "credits_per_1m": 7.00 },
+        "cached": { "credits_per_1m": 0.14 },
+        "output": { "credits_per_1m": 14.00 }
+      },
+      "typical_credits_per_1m": 0.6,
+      "tokens_per_1000_credits": 1666000000,
+      "tags": ["ZDR", "External provider"],
+      "capabilities": ["Tool calling", "Reasoning control", "Vision", "Audio", "Streaming"],
+      "rate_limits": { "concurrent": { "base": 5, "premium": 5 }, "tpm": 1500000 }
+    },
+    {
+      "name": "GLM 5.3 (full)",
+      "slug": "glm5.3",
+      "type": "chat",
+      "size": "~753B MoE",
+      "context": 1048576,
+      "max_output": 131072,
+      "modalities": { "input": ["text", "image", "audio", "video"], "output": ["text"] },
+      "premium_required": true,
+      "rolling_4h_limit": 400000000,
+      "billing": "credits",
+      "cost": 0,
+      "rates": {
+        "input":  { "credits_per_1m": 49.00 },
+        "cached": { "credits_per_1m": 1.05 },
+        "output": { "credits_per_1m": 154.00 }
+      },
+      "typical_credits_per_1m": 11.5,
+      "tags": ["ZDR"],
+      "capabilities": ["Tool calling", "Reasoning (always on)", "Vision", "Audio", "Video", "Streaming"],
+      "note": "Premium REQUIRED. Tope 400M/4h rolling. GLM siempre razona — `none` → minimal.",
+      "rate_limits": { "concurrent": { "premium": 10 } }
+    },
+    {
+      "name": "Kimi K3.1 Pro",
+      "slug": "kimi-k3.1-pro",
+      "type": "chat",
+      "context": 1048576,
+      "max_output": 1048576,
+      "provider": "Moonshot",
+      "tags": ["ZDR", "External provider"],
+      "description": "Moonshot frontier reasoning model, 1M context",
+      "capabilities": ["Tool calling"],
+      "billing": "credits",
+      "cost": 0,
+      "rates": {
+        "input":       { "credits_per_1m": 100.00 },
+        "cached":      { "credits_per_1m": 10.00 },
+        "output":      { "credits_per_1m": 500.00 },
+        "cache_write": { "credits_per_1m": 100.00 }
+      },
+      "typical_credits_per_1m": 19.9,
+      "tokens_per_1000_credits": 50300000
+    },
+    {
+      "name": "Qwen3.8 Max",
+      "slug": "qwen3.8-max",
+      "type": "chat",
+      "context": 1000000,
+      "max_output": 131072,
+      "provider": "External",
+      "tags": ["ZDR", "External provider"],
+      "description": "Largest Qwen 3.8, hard reasoning & agents, 1M context",
+      "capabilities": ["Tool calling"],
+      "billing": "credits",
+      "cost": 0,
+      "rates": {
+        "input":  { "credits_per_1m": 100.00 },
+        "cached": { "credits_per_1m": 12.50 },
+        "output": { "credits_per_1m": 300.00 }
+      },
+      "typical_credits_per_1m": 20.2,
+      "tokens_per_1000_credits": 49500000
+    },
+    {
+      "name": "Qwen4 Max",
+      "slug": "qwen4-max",
+      "type": "chat",
+      "context": 1000000,
+      "max_output": 131000,
+      "provider": "External",
+      "tags": ["ZDR", "External provider"],
+      "description": "Alibaba's Qwen 4 flagship, 1M context",
+      "capabilities": ["Tool calling", "Reasoning control", "Vision", "Streaming"],
+      "billing": "credits",
+      "cost": 0,
+      "rates": {
+        "input":  { "credits_per_1m": 70.65 },
+        "cached": { "credits_per_1m": 3.55 },
+        "output": { "credits_per_1m": 212.00 }
+      },
+      "typical_credits_per_1m": 14.3,
+      "tokens_per_1000_credits": 69900000,
+      "note": "Cheaper than Kimi on a balanced blend, but no published independent benchmark score as of 2026-12-07 — a fleet member, not a routed rung"
+    },
+    {
+      "name": "DeepSeek V4-Pro",
+      "slug": "deepseek-v4-pro",
+      "type": "chat",
+      "context": 1048576,
+      "max_output": 393216,
+      "provider": "External",
+      "tags": ["ZDR", "External provider"],
+      "description": "DeepSeek large reasoning & coding, 1M context",
+      "capabilities": ["Tool calling"],
+      "billing": "credits",
+      "cost": 0,
+      "rates": {
+        "input":  { "credits_per_1m": 66.00 },
+        "cached": { "credits_per_1m": 2.20 },
+        "output": { "credits_per_1m": 198.00 }
+      },
+      "typical_credits_per_1m": 7.7,
+      "tokens_per_1000_credits": 130000000
+    },
+    {
+      "name": "Hy4",
+      "slug": "hy4",
+      "type": "chat",
+      "context": 1000000,
+      "max_output": 64000,
+      "provider": "Tencent (Hunyuan 4)",
+      "tags": ["ZDR", "External provider"],
+      "description": "Hunyuan 4 agents & long docs, 1M context",
+      "capabilities": ["Tool calling"],
+      "billing": "credits",
+      "cost": 0,
+      "rates": {
+        "input":  { "credits_per_1m": 41.70 },
+        "cached": { "credits_per_1m": 2.10 },
+        "output": { "credits_per_1m": 125.05 }
+      },
+      "typical_credits_per_1m": 5.5,
+      "tokens_per_1000_credits": 181000000
+    },
+    {
+      "name": "Hy4 Flash",
+      "slug": "hy4-flash",
+      "type": "chat",
+      "context": 1000000,
+      "max_output": 64000,
+      "provider": "Tencent (Hunyuan 4)",
+      "tags": ["ZDR", "External provider"],
+      "description": "Tencent's fast Hunyuan 4, 1M context",
+      "capabilities": ["Tool calling", "Reasoning control", "Vision", "Streaming"],
+      "billing": "credits",
+      "cost": 0,
+      "rates": {
+        "input":  { "credits_per_1m": 10.50 },
+        "cached": { "credits_per_1m": 0.21 },
+        "output": { "credits_per_1m": 42.00 }
+      },
+      "typical_credits_per_1m": 1.1,
+      "tokens_per_1000_credits": 930000000,
+      "note": "Tariff-identical to deepseek-v4-flash and with no qualitative differentiator found — an availability rung, never a price claim"
+    },
+
+    // ——— EMBEDDING — ilimitado ———
+    {
+      "name": "Qwen3-Embedding",
+      "slug": "qwen3-embedding",
+      "type": "embedding",
+      "cost": 0,
+      "dimensions": 4096,
+      "max_input": 32768,
+      "precision": "BF16",
+      "mteb_score": 70.58,
+      "languages": "100+ (español, code)",
+      "use_cases": ["Semantic search", "RAG", "Classification", "Cross-lingual similarity"]
+    },
+
+    // ——— RERANK — ilimitado ———
+    {
+      "name": "Rerank",
+      "slug": "rerank",
+      "type": "rerank",
+      "cost": 0,
+      "model": "Qwen3-Reranker-8B",
+      "precision": "BF16",
+      "languages": "100+ (español, code, cross-lingual)",
+      "endpoints": ["/v1/rerank", "/v2/rerank"],
+      "use_cases": ["RAG pipelines", "Cross-lingual search", "Code retrieval", "Relevance scoring"],
+      "rate_limits": { "rpm": 1000 }
+    },
+
+    // ——— TTS — ilimitado ———
+    {
+      "name": "Kokoro",
+      "slug": "kokoro",
+      "type": "tts",
+      "cost": 0,
+      "version": "v1.0",
+      "parameters": "82M",
+      "voices": 67,
+      "latency": "<1s",
+      "available_voices": [
+        { "id": "af_heart", "language": "English", "gender": "female" },
+        { "id": "ef_dora",  "language": "Spanish",  "gender": "female" },
+        { "id": "em_alex",  "language": "Spanish",  "gender": "male" }
+      ]
+    },
+
+    // ——— STT — ilimitado ———
+    {
+      "name": "Whisper",
+      "slug": "whisper",
+      "type": "stt",
+      "cost": 0,
+      "model": "large-v3",
+      "languages": 99,
+      "wer_es": "3.2%",
+      "max_file_size_mb": 25,
+      "timeout_seconds": 180,
+      "recommended_formats": ["OGG/Opus", "MP3"],
+      "note": "Formatos comprimidos aprovechan mejor el límite de 25MB"
+    },
+
+    // ——— IMAGE GENERATION — 100 imágenes/mes, NO cuenta en credits ———
+    {
+      "name": "FLUX 2 Klein",
+      "slug": "flux-2-klein",
+      "type": "image",
+      "cost": 0,
+      "modalities": ["text→image", "image→image"],
+      "resolution_range": [256, 1536],
+      "images_per_request": [1, 4],
+      "monthly_limit": 100,
+      "shared_with": ["qwen-image-2.1"]
+    },
+    {
+      "name": "Qwen Image 2.1",
+      "slug": "qwen-image-2.1",
+      "type": "image",
+      "cost": 0,
+      "modalities": ["text→image"],
+      "resolution_range": [512, 1280],
+      "images_per_request": [1, 4],
+      "monthly_limit": 100,
+      "shared_with": ["flux-2-klein"]
+    }
+  ],
+
+  // ============================================================
+  // GLOSARIO
+  // ============================================================
+  "glossary": {
+    "ZDR": "Zero Data Retention — prompts y completions NO se almacenan",
+    "External provider": "Modelo servido por proveedor tercero, no GPUs de NaN",
+    "billing": "credits = se paga del pool único con las rates del modelo · unlimited = sin contador, coste 0",
+    "rates": "Créditos por 1M de tokens (input / cached / output) tras el cambio a pool único",
+    "typical_credits_per_1m": "Promedio de créditos/1M tokens en uso real combinado",
+    "tokens_per_1000_credits": "Tokens aproximados por cada 1.000 créditos, mezcla típica",
+    "subscriber_discount": "5% ya aplicado en precios de packs mostrados",
+    "credit_packs": "Compra única, NO se renuevan — se consumen del pool compartido",
+    "credits_validity_months": 6,
+    "auto_recharge": "Compra automática de pack cuando se agote el balance (por defecto OFF)",
+    "reasoning_effort_values": ["none", "minimal", "low", "medium", "high", "xhigh", "max"],
+    "reasoning_effort_none": "Apaga razonamiento — NO funciona en GLM 5.3 (always on, `none` → minimal)",
+    "inference_tier": "Tier necesario para acceder a FLUX y Qwen Image"
+  }
+}

@@ -27,7 +27,7 @@
  *                    and the entry's declared ceiling must be a number its own
  *                    narration derives
  *   measure          a budget narration's last `measured <A> est / <B> lines`
- *                    re-measured (`scripts/check-skill-context.mjs` owns the
+ *                    re-measured (`runner skill-context` owns the
  *                    metric; this script never carries a second copy of it)
  *   surface          a backticked path in a narration must exist
  *   removed-phrase   a backticked phrase a narration claims is gone must be
@@ -183,28 +183,31 @@ const READERS = new Set(["grep", "rg", "wc", "ls", "cat", "head", "tail", "test"
  * else — a suite runner, a package runner, `gh`, a script that writes — stays a
  * disclosed skip, refused by name. Unit 77's boundary stands: this pass never
  * runs the suite.
+ *
+ * The product commands among them are cited in the shipped `runner <command>`
+ * form (issue #553) and listed in `REPORT_COMMANDS` below; what stays in the
+ * `scripts/` allowlist is this repository's own project tooling, because the
+ * product forwarders those rows used to name are retired (issue #858).
  */
 const REPORT_VALIDATORS = new Set([
-  "scripts/check-skill-context.mjs",
-  "scripts/roadmap-settle.mjs",
   "scripts/vocabulary-probe.mjs",
   "scripts/structural-sibling-pins.mjs",
-  // #294: the packet checker's five modes are read-only verdicts over the unit
-  // and its packet — no shell, no forge, no writes — so an obligation row that
-  // names one is re-run instead of skipped.
-  "scripts/relay-packet.mjs",
 ]);
 const VALIDATOR_SCRIPT = /^scripts\/[A-Za-z0-9._/-]+\.mjs$/;
 /**
  * The same allowlist in the shipped citation form (issue #553): a migrated
  * command is the one a unit states now, so `runner <command>` is re-run exactly
- * like the `scripts/` path it replaced. A name outside this set stays a skip.
+ * like the `scripts/` path it replaced. A name outside this set stays a skip —
+ * including this gate's own command, which is why it is absent: a claim that
+ * ran `runner promise-coherence` would re-enter the pass that runs the claim.
+ * `relay` is here because the packet checker's five modes are read-only verdicts
+ * over the unit and its packet — no shell, no forge, no writes (issue #294).
  */
 const REPORT_COMMANDS = new Set(["skill-context", "roadmap-settle", "relay"]);
+/** This gate's own command: a claim that runs it would re-enter the pass. */
+const SELF_COMMAND = "promise-coherence";
 /** Never a test file: executing the suite from inside the suite recurses. */
 const SUITE_SCRIPT = /\.test\.mjs$/;
-/** The gate's own file — a claim that runs it would run this claim again. */
-const SELF = "scripts/promise-coherence.mjs";
 /**
  * Shell composition that turns a reader into something else — the raw
  * pre-check, conservative even inside quoted spans (the historical skip
@@ -242,8 +245,10 @@ const REMOVAL = /\b(?:gone|removed|deleted|dropped|retired|no longer|replaced)\b
 const LENGTH_RANGE = /(\d+)\s*[–-]\s*(\d+)\s+lines?\b/;
 /** A Non-goals denial of scripts. */
 const DENIES_SCRIPTS = /\bno\s+(?:new\s+)?(?:runtime\s+)?(?:script|runtime)\b/i;
-/** A created path under `scripts/`. */
-const CREATED_SCRIPT = /\bscripts\/[A-Za-z0-9_.-]+\.mjs\b/;
+/** A created runtime path: a `scripts/` script, or the crate module a product
+ *  command ships as since the `scripts/` forwarder class was retired (issue
+ *  #858) — the boundary that denies "a new runtime script" must see both. */
+const CREATED_SCRIPT = /\b(?:scripts\/[A-Za-z0-9_.-]+\.mjs|packages\/[A-Za-z0-9_.\/-]+\/index\.mjs)\b/;
 /** A Turn-contract box invoking a script. */
 const SCRIPT_INVOCATION = /\b(?:node|bun)\s+scripts\/([A-Za-z0-9_.-]+\.mjs)([^\n`]*)/g;
 /**
@@ -447,6 +452,9 @@ function runnerCommand(command) {
   }
   if (tokens[0] === "runner") {
     const name = tokens[1] ?? "";
+    if (name === SELF_COMMAND) {
+      return { argv: null, why: "this gate itself — the claim would re-enter the pass that runs it" };
+    }
     if (!REPORT_COMMANDS.has(name)) return null;
     const args = tokens.slice(2);
     for (const token of args) {
@@ -460,9 +468,6 @@ function runnerCommand(command) {
   }
   if (!(tokens[0] === "node" || tokens[0] === "bun")) return null;
   const target = tokens[1] ?? "";
-  if (target === SELF) {
-    return { argv: null, why: "this gate itself — the claim would re-enter the pass that runs it" };
-  }
   // The allowlist is the criterion enforced: a report validator, not any
   // committed file a document happens to name.
   if (!VALIDATOR_SCRIPT.test(target) || SUITE_SCRIPT.test(target) || !REPORT_VALIDATORS.has(target)) {
@@ -762,8 +767,8 @@ function sectionsOf(doc) {
 /** A sweep declaration: `swept: /<pattern>/<flags> → expected <n> in <glob>`. */
 const SWEEP_LINE = /^\s*(?:[-*+]\s+)?swept:\s*(.+)$/;
 const SWEEP_DECLARATION = /^(\/(?:(?:[^/\\]|\\.)*)\/([a-z]*))\s*→\s*expected\s+(\d+)\s+in\s+(\S+)\s*$/;
-/** Directories the sweep never walks. */
-const SWEEP_SKIP_DIRS = new Set([".git", "node_modules", "dist"]);
+/** Directories the sweep never walks. `dist` entries never survive in source; `node_modules` is never a documented surface; `.git` and `.worktrees` are workspace state beyond the committing repo — the per-lane checkouts are 19,506 entries of separate runs' trees (measured 2026-12-07), not the declaring corpus this walk reads. */
+const SWEEP_SKIP_DIRS = new Set([".git", "node_modules", "dist", ".worktrees"]);
 /** A text file the sweep may read; anything else is never a survivor surface. */
 const SWEEP_TEXT = /\.(?:md|mjs|js|cjs|json|ts|tsx|yml|yaml|txt|sh)$/;
 /** A per-file read ceiling: a survivor surface is a document, not a data set. */
@@ -1296,7 +1301,7 @@ function manifestClaims(doc, claims) {
 
     // measure: a `measured … est / … lines` claim is the basis a ceiling rests
     // on. Only one that says *at the head* is checkable — and then it must equal
-    // the current measurement (`check-skill-context.mjs` owns the metric). Every
+    // the current measurement (`runner skill-context` owns the metric). Every
     // other basis is history, never a silent one: each prints a `skip:` line
     // naming the basis and the date it carries, so a stale narration is visible
     // without this pass pretending to re-derive the past (owner decision D1,

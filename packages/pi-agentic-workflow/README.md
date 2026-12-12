@@ -82,6 +82,29 @@ makes. See [The `/log-session` code door](#the-log-session-code-door-issued-429)
 `/aw-index` has no skill at all; see
 [The `/aw-index` command](#the-aw-index-command-issue-443).
 
+Two **prompt templates** ship beside the skills — the minimal authoring mode, for
+a change whose blast radius you can hold in one head (issue #890). They carry no
+`SKILL.md`, no catalogue entry, no handler and no argument forwarding: they are
+Markdown the host expands, so their contract is the text itself.
+
+| Command | Use it for |
+| --- | --- |
+| `/aw-apply` | Apply a fix or feature directly, without the lane: the intent quoted verbatim, the planning ledgers frozen before the first line of code, fixtures before the real tree, red-first slices, and the owner as the external verifier. |
+| `/aw-review` | The read-only external verdict: blocker-versus-baseline, the sibling sweep, the spot check and a SHA-bound `EXTERNAL VERIFY` receipt. It writes nothing — no commit, no push, no edit. |
+
+The pair exists because a workflow that judges its own surgery pays for the loop
+instead of the change: unit fix-258 spent twelve review→fold cycles on its own
+diff, while the minimal mode measured 0.57M tokens in one session against 7.1M
+across sixteen through the lane (the owner's measurement, issue #890). Use the
+lane for a unit that needs the substrate — a spec, phases, cross-cutting wiring,
+a scaffold write; use this pair for the one-file fix, the prose repair, the
+module you can verify by hand. Neither relaxes a gate: the deterministic gate
+runs in both, and the review template's verdict is not a substitute for it.
+
+The templates are installed with the package and are readable in the repository
+under `prompts/`, so a fresh clone and a contributor see the bytes the command
+expands.
+
 ## The `/aw-index` command (issue #443)
 
 `/aw-index` is the docs retrieval index's write path, reachable in one press. It
@@ -296,7 +319,7 @@ find and activate them, and codemode scripts can call them by name at any time.
 | `agentic_workflow_status` | `agentic-workflow workflow-status --json-only` | The validated Envelope v2 (the schema package's published `envelope.schema.json`, reused verbatim) |
 | `agentic_workflow_diff_guard` | `agentic-workflow diff-guard --json` | Measured lines/files/additions/deletions against the budget |
 | `agentic_workflow_phase_lint` | `agentic-workflow phase-lint` | `{ verdict, fingerprint, phases[], docFindings[] }` parsed from the byte-stable block |
-| `agentic_workflow_audit_pr_gate` | `scripts/audit-pr-gate.mjs evaluate` | The merge verdict report (`verdict`, `action`, `actionReason`, head/pr) |
+| `agentic_workflow_audit_pr_gate` | `runner audit-pr-gate evaluate` | The merge verdict report (`verdict`, `action`, `actionReason`, head/pr) |
 | `agentic_workflow_snapshot_verify` | `agentic-workflow pre-execution-snapshot verify` | The freshness report (`current`, `digestMatches`, `structural`) |
 | `doc_search` | `agentic-workflow doc --query <term> [--mode …] --json-only` | The crate's query envelope: `{ ok, command, results[], degradations[], store }` with `{ path, section, lines, score, meta }` rows. Prose retrieval — `rg` stays the tool for exact strings and LSP for symbols; an absent `mode` is resolved by the crate itself |
 | `agentic_workflow_run` | any other runner subcommand (`unit-route`, `needs-input`, `ceremony`, …) | `{ subcommand, stdout, stderr, exitCode }` — the command's own output, and a non-zero exit arrives as `isError` carrying it |
@@ -309,7 +332,7 @@ Two properties hold for every tool:
   `agentic_workflow_run` was given) with the session's cwd as the project
   root — the pin decides the behaviour and the project's tree supplies the
   data; `audit-pr-gate` still runs the project's own
-  `scripts/audit-pr-gate.mjs`. The command itself is composed by the crate's
+  `runner audit-pr-gate`. The command itself is composed by the crate's
   own resolver: the installed dependency first, its closed runner set only when
   that dependency is missing. The receipts are the same ones the skills'
   symbolic `runner <subcommand>` wording produces.
@@ -377,7 +400,7 @@ What the handler does before the skill reaches the model:
   to, and the baseline an entry is measured against. Nothing scans for it and no
   session reads another's record; a run that recorded nothing claims no
   invocation.
-- **asks the project's own writer** for the facts — `scripts/session-close.mjs
+- **asks the runner's writer** for the facts — `runner session-close
   render --kind auto`, through the runtime that launched pi — and carries its
   answer **byte for byte** into the directive. The package renders no journal
   entry of its own: feature 66's two-writer split holds, so where a project
@@ -419,7 +442,10 @@ machine contract: `@gtrabanco/agentic-workflow-schema`). The schema package's
 `parseJsonc` is the acceptance boundary on both runtimes: JSON5 with a strict
 end-of-input check, so a file means the same under bun and node. A file that
 parses but no longer matches the schema degrades at load; only a parse failure
-refuses. The `/settings` console edits the file in place, keeping your comments.
+refuses, and the refusal names the file and the offset. The session reports a
+broken file once at `session_start`, and `runner doctor --check config-files`
+reads the same file offline. The `/settings` console edits the file in place,
+keeping your comments.
 
 | Scope | Path (`json → jsonc → json5`, first existing wins; a write stays) | Read when |
 | --- | --- | --- |
@@ -865,6 +891,42 @@ notification. `requirements` is keyed by phase state (`pre-freeze`, `post-freeze
 matching `path-protection-records@1` `justification` row in the unit's
 `decisions.md`.
 
+## Relay leg dispatch (issue #863)
+
+A Relay leg must never run on the conductor's own model. Copying the reference
+out of `relay tiers`' block by hand is not a mechanism — two legs of the 859
+relay resolved their tier correctly and still dispatched on `glm5.3-flash`,
+because nobody carried the line into the call. This package closes it at the tool
+call: a `tool_call` handler runs before `dispatch_relay` (pi-web's own tool, any
+extension's), reads the packet's `status.md`, and fills `model` — plus
+`thinkingLevel` when the tier names one — from the catalog's tier through the
+same fail-closed route chain `relay tiers` uses
+(`packages/agentic-workflow/src/relay/dispatch.mjs` is the one owner of it).
+
+The contract, in five lines:
+
+- **The pending leg is the baton's.** `Phase: P<n>` is an execution leg,
+  `Phase: done` is the coherence review; `Complete`, `Needs help` or an
+  unreadable cursor owes no leg, so nothing is filled.
+- **The operator wins, per field.** A `model` the human named is never
+  overwritten, and an omitted `thinkingLevel` still comes from the tier.
+- **A workflow packet with no reference is refused.** An absent route, an
+  `inherit` model or a malformed reference blocks the call with the JSON path and
+  the repair, because the alternative is the inheritance this exists to remove.
+  Passing `model`/`thinkingLevel` yourself is the escape hatch.
+- **A foreign Relay is untouched.** A packet outside
+  `.agentic-workflow/relays/<slug>/` dispatches exactly as composed.
+- **pi-web's consent gate is never touched.** The seam fills two fields and
+  decides nothing about approval, and a project the session does not trust
+  contributes no project config.
+
+Nothing to configure: the two routing files it reads are the ones the host
+already resolves (`.pi/pi-agentic-workflow.json` in the project, the same stem in
+the agent directory), exactly the pair `relay tiers --global/--project` takes.
+The contract itself — including the pi-relay wording this supersedes — is
+[`skills/unit-lane/references/RELAY.md`](../../skills/unit-lane/references/RELAY.md)
+§ Model routing.
+
 ## Shell-tool choice, enforced at the tool call (issue #610)
 
 The repository's convention — search with `rg` before `grep`, run scripts with
@@ -891,16 +953,17 @@ resolver — one answer, no second `PATH` probe. The reason names the rule's own
 rather than restating it, so the carrier cannot become a second prose home.
 
 **A repair hint is a claim about the session's project** (issue #696). The
-incident sessions ran `node scripts/batch-scheduler.mjs` in a consumer project
-that has no `scripts/` tree, and the guard's repair pointed at
-`bun scripts/batch-scheduler.mjs` — a second command that cannot run either,
-which is how one session ended up executing an authoring checkout's working copy
-against that project. The classifier now takes an injected existence answer (it
-reads no disk itself) and answers three ways: the file resolves, and today's
-`bun` advice stands; it does not, and the violation stops being rewritable while
-the reason names no path and points at `agentic_workflow_run` (or the runner
-contract outside a session); or the caller supplies no answer, and the wording
-is the pre-change one byte for byte.
+incident: sessions ran the authoring checkout's own `scripts/` forwarder for a
+product command in a consumer project that has no `scripts/` tree, and the
+guard's repair pointed at the `bun` spelling of the same missing file — a second
+command that cannot run either, which is how one session ended up executing an
+authoring checkout's working copy against that project. That forwarder class is
+retired (issue #858), and the rule it taught stands. The classifier now takes
+an injected existence answer (it reads no disk itself) and answers three ways:
+the file resolves, and today's `bun` advice stands; it does not, and the
+violation stops being rewritable while the reason names no path and points at
+`agentic_workflow_run` (or the runner contract outside a session); or the
+caller supplies no answer, and the wording is the pre-change one byte for byte.
 
 ```json
 {
@@ -1207,6 +1270,43 @@ Regenerate an entry without a session (a CI job, a test, a byte diff): feed the
 frozen facts to the crate's `log render` subcommand — the crate is this
 package's dependency, and its README's Commands table names the invocation —
 with `--facts -`, then diff the printed entry.
+
+## Session titles (issue #857)
+
+A workflow command starts its session with the whole skill document as the
+first user message — `<skill name="batch-scheduler" location="…">…</skill>` —
+and Pi shows that first message as the session name when nothing named the
+session. The extension now names it, programmatically, from the command that
+started the run. No model is called, no token is spent, and no configuration
+key is involved: the wiring is registered with the extension and feature-detects
+Pi's display-name API (`pi.setSessionName` / `pi.getSessionName`) on load, so an
+older host keeps today's behaviour.
+
+| What ran | The session name |
+|---|---|
+| any skill with no lane context | `Skill: <name>` (e.g. `Skill: batch-scheduler`) |
+| `unit-lane <NN-slug>`, first entry | `unit-lane <NN-slug>: starting` |
+| `unit-lane <NN-slug>`, re-entry | `unit-lane <NN-slug>: plan` |
+| `execute-phase <NN-slug> P<k>` | `unit-lane <NN-slug>: implementing phase <k>` |
+| `execute-phase <NN-slug>` | `unit-lane <NN-slug>: implementing` |
+| `review-change`, `audit-pr` | `unit-lane <NN-slug>: review` |
+| `fold-findings` | `unit-lane <NN-slug>: implementing` |
+
+The unit is sticky for the session: once a lane opened on `857-session-titles`,
+the review and fold skills report against it. `--from-issue <N>` and
+`--fix <N>` name the unit `#<N>`, and a resumed session reads its own title
+back, so the lane survives `/resume`.
+
+**Precedence.** A name you set with `/name`, or one another namer set, is never
+overwritten. Two exceptions: a session this wiring already named keeps being
+refreshed as the lane moves (a later `/name` holds until the next skill step),
+and a name that *is* the raw `<skill …>` XML — the defect this exists to remove
+— is repaired whoever wrote it: back to the title this wiring already composed
+when it owns the current name, otherwise to `Skill: <name>`. The lane's inline
+steps (design, plan, evidence inside one `/unit-lane` turn) are not guessed: the
+title reports what the session demonstrably ran. Skill names are clipped to 60
+characters; a lane title keeps its `unit-lane <unit>: <step>` grammar whole even
+past that width, so a resume always reads the unit back.
 
 ## State Flow (optional — issue #174)
 

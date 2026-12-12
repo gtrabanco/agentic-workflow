@@ -12,6 +12,7 @@ This is the versioned, in-repo copy.
 |---|---|
 | [LANE_FLOW.md](LANE_FLOW.md) | How a unit flows through the adaptive lane: lifecycle, triage rules, guards, evidence, review, deterministic next-step, command cheat-sheet, and programmatic contract |
 | [LIFECYCLE.md](LIFECYCLE.md) | The three entries and the one program behind them: `/draft` (plan, then always stop), `/flow` (drive the unit to done) and `/unit-lane` (the portable conductor) — the driver's sense/decide/hand-off, the post-plan stop rules and their seam, the approval block, the derived session mode, the feature and issue lifecycles, the review ladder to `MERGE-READY`, and the command decision tree |
+| [LOCAL_MODE.md](LOCAL_MODE.md) | The minimal authoring mode: when a change is applied directly instead of through the lane — `/aw-apply`'s ledger freeze, fixtures-first, live-tree guard and correction bounds, and `/aw-review`'s read-only blocker-versus-baseline verdict with its SHA-bound receipt |
 | [FEATURE_WORKFLOW.md](FEATURE_WORKFLOW.md) | Idea/issue → SPEC + artifacts → phase execution → hardening → review → audit → PR |
 | [FEATURE_MAP.md](FEATURE_MAP.md) | The user-facing flows each surface carries and what demonstrates each one — seeded by `/init-workspace`, maintained by the lane's docs step; the column contract is `materialization@1` in the runner crate's README |
 | [VERIFICATION_CRITERIA.md](VERIFICATION_CRITERIA.md) | The project's criteria catalogue: which acceptance criteria, review passes and captures "done" carries per surface type, with one provenance value per row (workflow-generic, project-declared, stamped assumption) |
@@ -22,7 +23,7 @@ This is the versioned, in-repo copy.
 | [RECOMMENDED_SKILLS.md](RECOMMENDED_SKILLS.md) | Agnostic software-quality & architecture skills for good agentic programming — universal vs. conditional-by-project-nature; stack/infra skills out of scope |
 | [REPLICATE.md](REPLICATE.md) | `npx skills` install — replicate the skill system in another project |
 | [PORTABLE_PROMPT.md](PORTABLE_PROMPT.md) | The self-contained prompt that regenerates the whole system inside a target repository, adapted to that project's stack — the bootstrap `REPLICATE.md` points at |
-| [SETUP.md](SETUP.md) | Provisioning **this repo's** own authoring toolchain: `node scripts/setup-env.mjs`, the `--check` verification, committed vs local state, the worktree resetup, and the Windows-via-WSL note |
+| [SETUP.md](SETUP.md) | Provisioning **this repo's** own authoring toolchain: `runner setup-env`, the `--check` verification, committed vs local state, the worktree resetup, and the Windows-via-WSL note |
 | [MIGRATION.md](MIGRATION.md) | Upgrading an existing install from the previous skill set — what was renamed, what to delete |
 | [SEAM_HOOKS.md](SEAM_HOOKS.md) | Workflow seam hooks for target projects (issue #413): consent-gated, opt-in per seam, hooks.json-compatible declarations executed deterministically at the workflow's lifecycle points — the workflow-level view; the machine contract lives in the pi package README |
 | [ORCHESTRATION.md](ORCHESTRATION.md) | Programmatic orchestration: the machine envelope and `workflow-status` result an external driver reads at the invocation boundary, and how it composes with the repository documents |

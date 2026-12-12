@@ -56,11 +56,11 @@ import {
   type GitIdentityAgentMode,
   type GitIdentityApproved,
   type GitIdentityConfig,
-} from "@gtrabanco/agentic-workflow/src/guard/git-identity.mjs";
+} from "@gtrabanco/agentic-workflow/guard/git-identity";
 
 export type { GitIdentityAgentGuard, GitIdentityAgentMode, GitIdentityApproved, GitIdentityConfig };
-export type { GitIdentityEnforce } from "@gtrabanco/agentic-workflow/src/guard/git-identity.mjs";
-export { COMMIT_ENFORCING, DEFAULT_AGENT_MODE, ENFORCE_VALUES, normalizeGitIdentity } from "@gtrabanco/agentic-workflow/src/guard/git-identity.mjs";
+export type { GitIdentityEnforce } from "@gtrabanco/agentic-workflow/guard/git-identity";
+export { COMMIT_ENFORCING, DEFAULT_AGENT_MODE, ENFORCE_VALUES, normalizeGitIdentity } from "@gtrabanco/agentic-workflow/guard/git-identity";
 
 export type GitConfigScope = "local" | "global" | "system" | "worktree" | "file";
 

@@ -12,6 +12,8 @@
 
 import { PATH_GUARD_REASONS } from "@gtrabanco/agentic-workflow-schema";
 
+import { readFencedBlocks } from "./edit/Fences.mjs";
+
 export const PATH_POLICY_SCHEMA = "path-protection-policy@1";
 export const PLAN_DECLARATION_SCHEMA = "path-protection-plan@1";
 export const RECORDS_SCHEMA = "path-protection-records@1";
@@ -356,20 +358,50 @@ export function resolvePathPolicy(shipped = SHIPPED_PATH_POLICY, override = null
 /* -------------------------------------------------------- block extraction */
 
 /**
- * The lines of the first fenced block carrying `marker`, without the marker
- * line and without blank lines. `null` when the marker is absent.
+ * The lines of every fenced block carrying `marker`, in file order, each
+ * without the marker line and without blank lines. `[]` when the marker is
+ * absent. Throws a `TypeError`-shaped refusal when a matching block cannot be
+ * read unambiguously — the pairing is the shared strict read
+ * (`src/edit/Fences.mjs`, issue #917): a nested fence-run line closed a record
+ * early and an unterminated block ran to EOF in the tolerant read #896 kept,
+ * so a corrupt `decisions.md` answered `PATH-GUARD pass` where the verifier
+ * refuses. The fence defects ride a typed shape the callers rethrow as their
+ * own `malformed-declaration`.
+ *
+ * Two block dispositions sit on this one reader, and they are not the same:
+ * an append-only ledger (the records) unions every block, because a fold may
+ * append a block of its own (issue #896); a declaration (the plan) is a single
+ * mutable statement, so a second block contradicts the first rather than
+ * extending it, and its parser refuses it.
  */
-export function extractFencedBlock(text, marker) {
-  const lines = String(text).split(/\r?\n/);
-  const start = lines.findIndex((line) => line.trim() === marker);
-  if (start === -1) return null;
-  const body = [];
-  for (let index = start + 1; index < lines.length; index += 1) {
-    const trimmed = lines[index].trim();
-    if (trimmed.startsWith("```")) break;
-    if (trimmed !== "") body.push(trimmed);
+export class UnreadableRecord extends Error {
+  constructor(code, message) {
+    super(message);
+    this.name = "UnreadableRecord";
+    this.code = code;
   }
-  return body;
+}
+
+export function extractFencedBlocks(text, marker) {
+  const { blocks, violations } = readFencedBlocks(text);
+  const matching = blocks.filter((block) => block.contract === marker);
+  // A fence defect on the marker-carrying block (or on a tolerated fence that
+  // swallowed one) is a refusal naming the opener's line — never the rows it
+  // swallowed answering the checkpoint anyway. But a document with no fenced
+  // block at all keeps the shape the engine suite passes: a bare body whose
+  // first line is the marker (no fences → nothing to pair → nothing to refuse).
+  if (matching.length === 0 && violations.length === 0 && blocks.length === 0) {
+    const lines = String(text).split(/\r?\n/);
+    const start = lines.findIndex((line) => line.trim() === marker);
+    if (start === -1) return [];
+    return [lines.slice(start + 1).map((line) => line.trim()).filter((line) => line !== "")];
+  }
+  for (const entry of violations) {
+    if (entry.contract === marker) {
+      throw new UnreadableRecord(entry.code, `the fenced block \`${marker}\` does not pair unambiguously (${entry.code} at line ${entry.line})`);
+    }
+  }
+  return matching.map((block) => block.content.map((entry) => entry.text.trim()).filter((line) => line !== ""));
 }
 
 function splitRow(line) {
@@ -384,8 +416,18 @@ function splitRow(line) {
  * justification. Anything malformed fails closed with `malformed-declaration`.
  */
 export function parsePlanDeclaration(text) {
-  const body = extractFencedBlock(text, PLAN_DECLARATION_SCHEMA);
-  if (body === null) return failDeclaration("the plan declaration block is missing");
+  let blocks;
+  try {
+    blocks = extractFencedBlocks(text, PLAN_DECLARATION_SCHEMA);
+  } catch (error) {
+    if (error instanceof UnreadableRecord) return failDeclaration(error.message);
+    throw error;
+  }
+  if (blocks.length === 0) return failDeclaration("the plan declaration block is missing");
+  if (blocks.length > 1) {
+    return failDeclaration(`the plan declaration appears in ${blocks.length} blocks; exactly one is legal`);
+  }
+  const body = blocks[0];
 
   let freezeAfter;
   let headerSeen = false;
@@ -421,37 +463,47 @@ export function parsePlanDeclaration(text) {
 /* ----------------------------------------------------------- escape records */
 
 /**
- * Parse the `path-protection-records@1` block: append-only `justification` /
- * `approval` rows. Authority is validated against the kind, so no auto-approval
- * authority can be written.
+ * Parse every `path-protection-records@1` block — append-only `justification`
+ * / `approval` rows, in the order the blocks appear — as one record set. Each
+ * block carries its own header row, the same grammar the published block shape
+ * shows, and any row that breaks the grammar makes the whole set unreadable.
+ * Authority is validated against the kind, so no auto-approval authority can be
+ * written.
  */
 export function parseRecords(text) {
-  const body = extractFencedBlock(text, RECORDS_SCHEMA);
-  if (body === null) return { ok: true, records: [] };
-
-  let headerSeen = false;
-  const records = [];
-  for (const line of body) {
-    if (line === RECORDS_HEADER.join(" | ")) {
-      headerSeen = true;
-      continue;
-    }
-    if (!headerSeen) continue;
-    const cells = splitRow(line);
-    if (cells.length !== 6) return failDeclaration(`record row needs 6 cells, got ${cells.length}`);
-    const [kind, pathsCell, phase, date, authority, justification] = cells;
-    if (!RECORD_KINDS.includes(kind)) return failDeclaration(`unknown record kind "${kind}"`);
-    const paths = pathsCell.split(",").map((entry) => entry.trim()).filter((entry) => entry !== "");
-    if (paths.length === 0) return failDeclaration("record row has no paths");
-    if (!PHASE_RE.test(phase)) return failDeclaration(`record phase must be P<n>, got "${phase}"`);
-    if (!DATE_RE.test(date)) return failDeclaration(`record date must be YYYY-MM-DD, got "${date}"`);
-    const expected = kind === "justification" ? "execute-phase" : "human-owner";
-    if (authority !== expected) return failDeclaration(`a "${kind}" row must have authority "${expected}", got "${authority}"`);
-    if (justification === "") return failDeclaration("record row has an empty justification");
-    records.push({ kind, paths, phase, date, authority, justification });
+  let blocks;
+  try {
+    blocks = extractFencedBlocks(text, RECORDS_SCHEMA);
+  } catch (error) {
+    if (error instanceof UnreadableRecord) return failDeclaration(error.message);
+    throw error;
   }
+  if (blocks.length === 0) return { ok: true, records: [] };
 
-  if (!headerSeen) return failDeclaration("the record block is missing its header row");
+  const records = [];
+  for (const body of blocks) {
+    let headerSeen = false;
+    for (const line of body) {
+      if (line === RECORDS_HEADER.join(" | ")) {
+        headerSeen = true;
+        continue;
+      }
+      if (!headerSeen) continue;
+      const cells = splitRow(line);
+      if (cells.length !== 6) return failDeclaration(`record row needs 6 cells, got ${cells.length}`);
+      const [kind, pathsCell, phase, date, authority, justification] = cells;
+      if (!RECORD_KINDS.includes(kind)) return failDeclaration(`unknown record kind "${kind}"`);
+      const paths = pathsCell.split(",").map((entry) => entry.trim()).filter((entry) => entry !== "");
+      if (paths.length === 0) return failDeclaration("record row has no paths");
+      if (!PHASE_RE.test(phase)) return failDeclaration(`record phase must be P<n>, got "${phase}"`);
+      if (!DATE_RE.test(date)) return failDeclaration(`record date must be YYYY-MM-DD, got "${date}"`);
+      const expected = kind === "justification" ? "execute-phase" : "human-owner";
+      if (authority !== expected) return failDeclaration(`a "${kind}" row must have authority "${expected}", got "${authority}"`);
+      if (justification === "") return failDeclaration("record row has an empty justification");
+      records.push({ kind, paths, phase, date, authority, justification });
+    }
+    if (!headerSeen) return failDeclaration("the record block is missing its header row");
+  }
   return { ok: true, records };
 }
 

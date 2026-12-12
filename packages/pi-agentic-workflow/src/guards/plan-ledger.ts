@@ -20,7 +20,7 @@
  * refuse — a `tool_call` has no question path, so `ask` answers as `deny`.
  */
 
-import { obligationsVerdict, planOutputsPresent } from "@gtrabanco/agentic-workflow/src/unit-lineage/index.mjs";
+import { obligationsVerdict, planOutputsPresent } from "@gtrabanco/agentic-workflow/unit-lineage";
 
 /** The narrow slice of a Pi `tool_call` this guard reads. */
 export interface PlanLedgerWrite {

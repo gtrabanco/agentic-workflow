@@ -184,8 +184,11 @@ so the halt needs no new envelope field.
 
 The Tier 1 path gate is versioned so the checkpoint invocation, the closed
 reason vocabulary, and the two record blocks cannot drift from the crate module
-that produces them. The preflight runs the checkpoint over the just-closed
-phase's committed range (`execute-phase`'s preflight owns the step text):
+that produces them. Two callers run it, each declaring what its own phase label
+means: the preflight over the just-closed phase's committed range
+(`execute-phase`'s preflight owns the step text), and the fold over its batch
+(owner: [`FOLD_PROCESS.md`](../../fold-findings/references/FOLD_PROCESS.md)
+`fold-path-checkpoint@1`, whose label is the unit doc's last declared phase):
 
 ```text
 path-protection@1

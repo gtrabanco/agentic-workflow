@@ -35,7 +35,7 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { parseSemver, semverGt } from "@gtrabanco/agentic-workflow/src/dependency/versions.mjs";
+import { parseSemver, semverGt } from "@gtrabanco/agentic-workflow/dependency/versions";
 
 /** The package that ships the durable-subagents extension. */
 export const SUBAGENTS_PACKAGE = "pi-extensible-workflows";

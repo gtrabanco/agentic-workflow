@@ -1,6 +1,6 @@
 {
   "name": "agentic-workflow",
-  "description": "Stack-agnostic agent skills for a disciplined, doc-driven feature/issue workflow: design, plan, execute by phases, review, audit, and ship \u2014 with a full internal review pack and merge gates.",
+  "description": "Stack-agnostic agent skills for a disciplined, doc-driven feature/issue workflow: design, plan, execute by phases, review, audit, and ship — with a full internal review pack and merge gates.",
   "version": "1.0.0",
   "author": {
     "name": "Gabriel Trabanco",
@@ -29,6 +29,7 @@
     "./skills/init-workspace",
     "./skills/log-session",
     "./skills/orchestration-envelope",
+    "./skills/performance-patterns",
     "./skills/phase-contract",
     "./skills/pre-execution-review",
     "./skills/product-audit",
@@ -47,6 +48,7 @@
     "./skills/runner-contract",
     "./skills/self-documenting-cli",
     "./skills/triage-issue",
+    "./skills/typescript-patterns",
     "./skills/unit-lane",
     "./skills/verification-contract",
     "./skills/workflow-status"

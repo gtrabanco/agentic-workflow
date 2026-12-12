@@ -173,6 +173,7 @@ docs/pre-spec/2026-12-03-794-runner-mapping-discovery.md | 2-rarely | full | rea
 docs/pre-spec/2026-12-03-798-relay-leg-tier-model.md | 2-rarely | full | read end-to-end this session (unit 798's own pre-spec; the reading-coverage gate named it unrowed at the unit's P5 gate repair — same repair as the 757, 766 and 747 rows above)
 docs/pre-spec/2026-12-03-799-declared-delta-corpus-pins.md | 2-rarely | full | read end-to-end this session (unit 801's own pre-spec, authored and read at its unit-lane cut; the reading-coverage gate named it unrowed at the unit's P9 whole-unit gate repair — same repair as the 757, 766, 747 and 798 rows above)
 docs/pre-spec/2026-12-04-819-fold-ledger-lines-recompute.md | 2-rarely | full | read end-to-end this session (unit 819's own pre-spec; the reading-coverage gate named it unrowed at the unit's P4 gate repair — same repair as the 757, 766, 747, 794 and 798 rows above)
+docs/pre-spec/2026-12-07-859-cli-extension-registry.md | 2-rarely | full | read end-to-end this session (unit 859's own pre-spec, read at the leg-1 gate run; the reading-coverage gate named it unrowed — the same repair as the 757, 766, 747, 794, 798, 801 and 819 rows above)
 docs/pre-spec/2026-12-04-fold-audit-pr-continuation.md | 2-rarely | full | unit 822's own pre-spec, read end-to-end at the unit's plan step (leg 1 cut the SPEC's Specs/Non-goals from it); the reading-coverage gate named it unrowed at the unit's P2/P3 gate repair — same repair as the 757, 766, 747, 794 and 798 rows above
 docs/pre-spec/2026-12-04-808-machine-region-retirement.md | 2-rarely | full | read end-to-end this session (unit 808's own pre-spec; the reading-coverage gate named it unrowed at the unit's P5 gate repair — same repair as the 757, 766, 747 and 798 rows above)
 docs/pre-spec/2026-12-06-855-telemetry-analytics.md | 2-rarely | full | read end-to-end at the unit's plan step (unit 855's own pre-spec, whose ask list the SPEC's `## Specs` quotes); the reading-coverage gate named it unrowed at the unit's P6 gate run — same repair as the rows above
@@ -215,6 +216,7 @@ docs/workflow/ISSUE_WORKFLOW.md | 2-rarely | scanned | structural scan: headings
 docs/workflow/LANE_FLOW.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/workflow/LIFECYCLE.md | 1-on-demand | full | written and read end-to-end by unit 669 (this page is that unit's own deliverable, so the read is the author's)
 docs/workflow/LOADING.md | 1-on-demand | full | read end-to-end this session
+docs/workflow/LOCAL_MODE.md | 1-on-demand | full | written and read end-to-end by unit 890: the mode's contract page, its tutorial index row and the guide's reference-index citation
 docs/workflow/MIGRATION.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/workflow/ORCHESTRATION.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/workflow/PACKAGES.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
@@ -246,6 +248,8 @@ skills/audit-pr/references/03_AUDIT_PROCESS.md | 2-rarely | scanned | structural
 skills/audit-pr/references/04_VERDICT.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 skills/audit-pr/references/05_ROUTING_AND_GUARDRAILS.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 skills/audit-pr/references/PORTABILITY.md | 1-on-demand | full | read end-to-end this session
+skills/aw-apply/SKILL.md | 1-on-demand | full | written and read end-to-end this session (owner decision 2026-12-11, unit A; renamed from skills/aw-local-apply/SKILL.md 2026-12-12): the routing block — the computed tier, triage-issue's one-shot quoted first, the local-minimal residual and the lane derivation — plus the apply contract and the closing hand-off
+skills/aw-review/SKILL.md | 1-on-demand | full | written and read end-to-end this session (owner decision 2026-12-11, unit A; renamed from skills/aw-local-review/SKILL.md 2026-12-12): the anti-self-verify check, the three noise rules, the read-only verdict contract and the SHA-bound receipt
 skills/aw-doctor/SKILL.md | 1-on-demand | full | read end-to-end (issue #703): the short-name pointer, which orders nothing of its own
 skills/batch-scheduler/SKILL.md | 1-on-demand | full | read end-to-end this session
 skills/batch-scheduler/references/PLAN.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
@@ -255,6 +259,7 @@ skills/execute-phase/references/DESCOPE.md | 2-rarely | scanned | structural sca
 skills/execute-phase/references/EXECUTION_CONTRACT.md | 1-on-demand | full | read end-to-end this session
 skills/execute-phase/references/FOLDING.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 skills/execute-phase/references/FORGE_BODY.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
+skills/execute-phase/references/PERFORMANCE.md | 1-on-demand | full | read end-to-end (issue #870): the hot-path checks, the five decisions, the folklore the measurement retired and the TypeScript mode table
 skills/execute-phase/references/PREFLIGHT.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 skills/execute-phase/references/PRE_EXECUTION_GATE.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 skills/execute-phase/references/TEST_IMPACT.md | 1-on-demand | full | read end-to-end this session
@@ -278,6 +283,9 @@ skills/log-session/SKILL.md | 2-rarely | scanned | structural scan: headings, ow
 skills/orchestration-envelope/SKILL.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 skills/orchestration-envelope/references/PORTABILITY.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 skills/orchestration-envelope/references/TURN_CONTRACT.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
+skills/performance-patterns/SKILL.md | 1-on-demand | full | read end-to-end (issue #870): the repo-only rationale, the measure-first process, the probed runtime facts, the guardrails and the closing hand-off
+skills/performance-patterns/references/PATTERNS.md | 1-on-demand | full | read end-to-end (issue #870): the sixteen pattern rows, the measured per-runtime table, the folklore corrections, the support matrix and the TypeScript mode table
+skills/performance-patterns/references/RULES.md | 1-on-demand | full | read end-to-end (issue #870): the six detectors, the three rules that stay review-judged, and the sweep's contract
 skills/phase-contract/SKILL.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 skills/pre-execution-review/SKILL.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 skills/pre-execution-review/references/LEDGERS.md | 1-on-demand | full | read end-to-end this session
@@ -328,6 +336,10 @@ skills/triage-issue/references/ISSUE_PROCESS.md | 2-rarely | scanned | structura
 skills/triage-issue/references/LABELS.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 skills/triage-issue/references/RECEIPTS.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 skills/triage-issue/references/REVIEW_FINDING_PROCESS.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
+skills/typescript-patterns/SKILL.md | 2-rarely | full | authored end-to-end in unit 871, then re-read against the authoring contract (skill-lint PASS, skill-context PASS)
+skills/typescript-patterns/references/ANTI_PATTERNS.md | 2-rarely | full | authored end-to-end in unit 871; its two machine blocks are read by scripts/typescript-patterns.test.mjs
+skills/typescript-patterns/references/MODERN_TS.md | 2-rarely | full | authored end-to-end in unit 871; every feature floor is asserted by scripts/typescript-patterns.test.mjs
+skills/typescript-patterns/references/TYPE_LEVEL.md | 2-rarely | full | authored end-to-end in unit 871; each pattern block is compiled by the fixture corpus
 skills/unit-lane/SKILL.md | 1-on-demand | full | read end-to-end this session
 skills/unit-lane/references/DESIGN.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 skills/unit-lane/references/DOCS.md | 1-on-demand | full | read end-to-end this session
@@ -413,6 +425,7 @@ template/docs/providers/_TEMPLATE.md | 2-rarely | scanned | structural scan: hea
 template/docs/workflow/BOUNDARY_ENFORCEMENT.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 template/docs/workflow/FEATURE_MAP.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 template/docs/workflow/GIT_IDENTITY_HARDENING.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
+template/docs/workflow/LOCAL_MODE.md | 2-rarely | full | written and read end-to-end by unit 890: the copied fast path and its documentation-map row
 template/docs/workflow/REPOSITORY_STATE.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 template/docs/workflow/VERIFICATION_CRITERIA.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 ```

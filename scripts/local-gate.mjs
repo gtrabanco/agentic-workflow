@@ -29,12 +29,21 @@
  * them.
  *
  * A step marked `tests: true` runs a test suite (or the build the suites
- * resolve). The pre-push hook passes `--push-base <rev>`: the gate then runs
- * `scripts/test-impact.mjs` against the push range and, when the verdict is
+ * resolve). The pre-push hook passes `--push-base <rev>`: the gate then asks the
+ * runner for `test-impact` against the push range and, when the verdict is
  * `empty` (no executable path changed — prose and assets only), skips exactly
- * those steps. A `targeted` verdict, a refusal, or an absent test-impact
- * script all run the full gate — a skip is never inferred from a failed look
- * (unit 100).
+ * those steps. A `targeted` verdict, a refusal, or an unresolvable runner all
+ * run the full gate — a skip is never inferred from a failed look (unit 100).
+ *
+ * **Product steps cite the runner, never a path** (issue #858). A step that runs
+ * a command the crate ships declares `runner: { command, args }` instead of a
+ * literal argv; the table is composed through the crate's own resolver
+ * (`src/runner/resolve.mjs`), so `AGENTIC_WORKFLOW_RUNNER` wins, then the
+ * checkout's own bin, then the closed launcher set at the crate's pin — never a
+ * hard-coded launcher, and never one of the retired `scripts/<name>.mjs`
+ * forwarders. `--dry-run` prints the candidate each shaped step resolved to; a
+ * real run refuses before the first step when one cannot be composed, because a
+ * step the gate cannot run is a check that silently did not happen.
  *
  * Usage
  *   bun scripts/local-gate.mjs                   # every step, fail-fast
@@ -65,10 +74,13 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 
 import { scrubGitEnv } from "./git-env.mjs";
+import { resolveRunner } from "../packages/agentic-workflow/src/runner/resolve.mjs";
 
 const SCRIPT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const BUN = process.env.AGENTIC_WORKFLOW_BUN ?? "bun";
 const NODE = process.env.AGENTIC_WORKFLOW_NODE ?? "node";
+/** The crate's entry, root-relative: the one program a product step spawns. */
+export const CRATE_ENTRY = path.join("packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
 /** The header sentence that marks a hook as this gate's own. It is
  *  interpolated into the body, so a marker that no longer matches the body it
  *  generates cannot happen (issue #580). */
@@ -157,9 +169,9 @@ export function workspacePackageDirs(root) {
  * directories.
  *
  * Both halves are load-bearing. Without the peers there is no floor to test;
- * without the dependencies every `@gtrabanco/agentic-workflow/src/…` import in
- * `src/` resolves to nothing and `tsc` reports the guard's own blind spot as
- * five TS2307 — the failure this function exists to remove (issue #429). They
+ * without the dependencies every mapped `@gtrabanco/agentic-workflow/…`
+ * import in `src/` resolves to nothing and `tsc` reports the guard's own blind
+ * spot as five TS2307 — the failure this function exists to remove (issue #429). They
  * are linked from the folder rather than installed from the registry because
  * the source under test is this checkout, whose sibling packages may not be
  * published yet: a published pin would fail for a version skew the guard is not
@@ -230,7 +242,11 @@ export const STEPS = [
     id: "root-suite",
     title: "Root suites (scripts/*.test.mjs)",
     cwd: ".",
-    argv: [process.execPath, "scripts/run-root-suite.mjs", "--bail"],
+    argv: [process.execPath, "scripts/run-root-suite.mjs"],
+    // The pool's own fail-fast flag is the gate's run-time decision, never a
+    // table constant: a `--no-bail` run must report every red instead of the
+    // first one and the suites it killed beside it.
+    bailFlag: true,
     tests: true,
     mirrors: "root-suite job — Root suites",
   },
@@ -246,7 +262,7 @@ export const STEPS = [
     id: "docs-generated-projection",
     title: "Generated docs projection is current (offline)",
     cwd: ".",
-    argv: [NODE, "scripts/docs-generate.mjs", "--check"],
+    runner: { command: "docs-generate", args: ["--check"] },
     tests: false,
     mirrors: "no former remote job — the projection staleness has no remote twin",
   },
@@ -275,7 +291,7 @@ export const STEPS = [
     id: "unit-lineage",
     title: "The branch's unit lineage is current when the ceremony piece is due (offline)",
     cwd: ".",
-    argv: [NODE, "scripts/unit-lineage.mjs", "--branch", "--stage", "plan"],
+    runner: { command: "unit-lineage", args: ["--branch", "--stage", "plan"] },
     // Not a `tests:` step on purpose: a prose-only push is exactly the push that
     // moves a ledger row or a triage block, and the hook skips test-bearing steps
     // on an empty impact verdict — so the defect would reach the merge gate as an
@@ -290,7 +306,7 @@ export const STEPS = [
     id: "skill-context-budgets",
     title: "Skill context budgets (offline)",
     cwd: ".",
-    argv: [NODE, "packages/agentic-workflow/bin/agentic-workflow.mjs", "skill-context"],
+    runner: { command: "skill-context", args: [] },
     // Not a `tests:` step on purpose: the budget sweep is prose-shaped, and a
     // prose-only push is exactly the push that outgrows a skill's ceiling. It
     // had no caller at all before unit 553 — a red budget could merge green.
@@ -399,7 +415,7 @@ export const STEPS = [
     id: "dimension-regression",
     title: "Review-dimension evolution regression over the push range (offline)",
     cwd: ".",
-    argv: [NODE, "scripts/dimension-regression.mjs"],
+    runner: { command: "dimension-regression", args: [] },
     // A range-bound step: the hook passes `--push-base`, and a full local run
     // without a range is `not-applicable` rather than a failure. Not `tests:` —
     // a prose-only push is exactly the push that can drop a review dimension.
@@ -456,12 +472,71 @@ export const STEPS = [
     id: "dependency-advisories",
     title: "Dependency advisories (OSV — report-only, never fails the gate)",
     cwd: ".",
-    // The step calls the command, not the repository shim (issue #553).
-    argv: [NODE, "packages/agentic-workflow/bin/agentic-workflow.mjs", "dependency-advisory-pass"],
+    runner: { command: "dependency-advisory-pass", args: [] },
     network: true,
     mirrors: "dependency-pin-gate job",
   },
 ];
+
+/**
+ * Compose one `runner:` step through the crate's own resolver: the
+ * `AGENTIC_WORKFLOW_RUNNER` override first, then the checkout's own bin (which
+ * makes the step offline and judges the working copy), then the closed launcher
+ * set at the crate's pin. The script token is rendered root-relative when it
+ * lives inside the checkout, so `--dry-run`, the hook body and the receipt name
+ * the same stable path a reader can follow.
+ *
+ * @param {object} step a `runner: { command, args }` step
+ * @param {{root?: string, env?: object, installed?: {program: string, script: string}|null, probe?: object|null}} [options]
+ * @returns {object} the step with `argv` and `resolved: { source, attempts }`
+ * @throws {Error} the resolver's refusal (`no runner resolved: …`)
+ */
+export function composeRunnerStep(step, { root = SCRIPT_ROOT, env = process.env, installed, probe = null } = {}) {
+  const entry = path.join(root, CRATE_ENTRY);
+  const answer = resolveRunner({
+    args: [step.runner.command, ...(step.runner.args ?? [])],
+    env,
+    installed: installed === undefined ? { program: NODE, script: entry } : installed,
+    ...(probe === null ? {} : { probe }),
+  });
+  const argv = [...answer.argv];
+  if (argv.length > 1 && path.isAbsolute(argv[1]) && (argv[1] === entry || argv[1].startsWith(root + path.sep))) {
+    argv[1] = path.relative(root, argv[1]).split(path.sep).join("/");
+  }
+  return { ...step, argv, resolved: { source: answer.source, attempts: answer.attempts } };
+}
+
+/**
+ * Compose every `runner:` step of a selection, leaving the others untouched.
+ * Throws on the first step the resolver cannot compose — the caller decides
+ * whether that is a refusal or a report.
+ */
+export function composeRunnerSteps(steps, options = {}) {
+  return steps.map((step) => (step.runner === undefined ? step : composeRunnerStep(step, options)));
+}
+
+/**
+ * The report-shaped half: never throws, names every step it could not compose
+ * with the resolver's own reason, so `--dry-run` can plan the gate on a checkout
+ * that cannot run it yet and a real run can refuse before the first step.
+ */
+export function prepareRunnerSteps(steps, options = {}) {
+  const composed = [];
+  const unresolved = [];
+  for (const step of steps) {
+    if (step.runner === undefined) {
+      composed.push(step);
+      continue;
+    }
+    try {
+      composed.push(composeRunnerStep(step, options));
+    } catch (error) {
+      composed.push(step);
+      unresolved.push({ id: step.id, program: step.runner.command, reason: error instanceof Error ? error.message : String(error) });
+    }
+  }
+  return { steps: composed, unresolved };
+}
 
 /**
  * The prerequisite ids per step id. The gate runs its steps in a bounded worker
@@ -561,15 +636,15 @@ export function autoJobs(
 }
 
 /** The per-step output tail the machine result keeps: enough for a bounded
- *  failing fragment, never the whole log (`scripts/gate-receipt.mjs` owns the
+ *  failing fragment, never the whole log (`runner gate-receipt` owns the
  *  full log and the receipt). */
 export const OUTPUT_TAIL_BYTES = 16 * 1024;
 
-/** The machine result document's schema token (consumed by `gate-receipt.mjs`). */
+/** The machine result document's schema token (consumed by `runner gate-receipt`). */
 export const GATE_RESULT_SCHEMA = "local-gate-result@1";
 
 /**
- * The machine result of one gate run — the handshake `scripts/gate-receipt.mjs`
+ * The machine result of one gate run — the handshake `runner gate-receipt`
  * turns into a `gate-receipt@1` envelope. It carries facts only: the step table's
  * ids, each step's terminal status, its exit code and duration, and a bounded
  * output tail per stream. Steps whose prerequisites failed under `--no-bail`, or
@@ -720,15 +795,27 @@ async function machineLedgerPrelude({ root }) {
   return outcome.status === "failed" ? 1 : 0;
 }
 
-async function runStepAsync(step, root, onSpawnOutput, { pushBase = null, remote = null } = {}) {
-  if (step.run) return step.run({ root });
+/**
+ * The argv a step is spawned with: the table's own tokens, then the flags the
+ * gate decides at run time.
+ *
+ * A range-bound step reads the same base the impact gate read, so the push hook
+ * verifies exactly the commits it is about to publish — and the same remote,
+ * because the scope a project declares is a fact about *which* remote receives
+ * the push (issue #546). A step carrying `bailFlag` inherits the gate's
+ * fail-fast decision (see the root-suite row).
+ */
+export function stepArgv(step, { root, pushBase = null, remote = null, bail = true } = {}) {
   const argv = step.argv.slice(1);
-  // A range-bound step reads the same base the impact gate read, so the push
-  // hook verifies exactly the commits it is about to publish — and the same
-  // remote, because the scope a project declares is a fact about *which* remote
-  // receives the push (issue #546).
   if (step.pushBase === true && pushBase) argv.push("--root", root, "--base", pushBase);
   if (step.pushBase === true && remote) argv.push("--remote", remote);
+  if (step.bailFlag === true && bail) argv.push("--bail");
+  return argv;
+}
+
+async function runStepAsync(step, root, onSpawnOutput, options = {}) {
+  if (step.run) return step.run({ root });
+  const argv = stepArgv(step, { ...options, root });
   return await new Promise((resolve) => {
     const child = spawn(step.argv[0], argv, {
       cwd: path.join(root, step.cwd ?? "."),
@@ -881,9 +968,9 @@ function piCompatGuard({ root }) {
 }
 
 /**
- * The `verdict:` line of the fixed `TEST IMPACT —` block `scripts/test-impact.mjs`
- * prints. Anything else — no block, an empty value — is not a verdict, and no
- * verdict never means skip.
+ * The `verdict:` line of the fixed `TEST IMPACT —` block the runner's
+ * `test-impact` command prints. Anything else — no block, an empty value — is
+ * not a verdict, and no verdict never means skip.
  */
 export function parseImpactVerdict(stdout) {
   const match = /^verdict:\s*(\S.*?)\s*$/m.exec(String(stdout ?? ""));
@@ -891,24 +978,26 @@ export function parseImpactVerdict(stdout) {
 }
 
 /**
- * The impact half of `--push-base`: run the gated checkout's own test-impact
- * script against the base and read its verdict. A missing script, a non-zero
- * exit or an unreadable block all answer `null` — the caller then runs the
- * full gate, because a skip is only ever earned by a proven `empty`.
+ * The impact half of `--push-base`: ask the gated checkout's runner for
+ * `test-impact` against the base and read its verdict. An unresolvable runner, a
+ * non-zero exit or an unreadable block all answer `null` — the caller then runs
+ * the full gate, because a skip is only ever earned by a proven `empty`.
  */
 function checkImpact(root, base) {
-  const script = path.join(root, "scripts", "test-impact.mjs");
-  if (!fs.existsSync(script)) {
-    return { verdict: null, detail: `scripts/test-impact.mjs is absent from ${root}` };
+  let answer;
+  try {
+    answer = resolveRunner({ args: ["test-impact", "--base", base], installed: { program: NODE, script: path.join(root, CRATE_ENTRY) } });
+  } catch (error) {
+    return { verdict: null, detail: `no runner resolved: ${error instanceof Error ? error.message : String(error)}` };
   }
-  const result = spawnSync(process.execPath, [script, "--base", base], {
+  const result = spawnSync(answer.program, answer.argv.slice(1), {
     cwd: root,
     encoding: "utf8",
     env: stepEnv(),
   });
   const verdict = result.status === 0 ? parseImpactVerdict(result.stdout) : null;
   const firstLine = (result.stdout || result.stderr || "").split("\n").find((line) => line.trim()) ?? "";
-  return { verdict, detail: result.status === 0 ? firstLine : `${script} exited ${result.status ?? "?"}: ${firstLine}` };
+  return { verdict, detail: result.status === 0 ? firstLine : `runner test-impact (${answer.source}) exited ${result.status ?? "?"}: ${firstLine}` };
 }
 
 /** The hook body: banner, escape hatch, then the offline subset of this gate. */
@@ -920,7 +1009,7 @@ export function hookBody() {
 # Runs the offline subset: a registry that happens to be unreachable must not
 # block a push over a fact no commit changed. Run the full gate before merging.
 #
-# The push range is also checked with scripts/test-impact.mjs: when no
+# The push range is also checked with the runner's test-impact command: when no
 # executable path changed (prose and assets only), the test steps are skipped —
 # anything unprovable runs the full gate. Unit 100.
 #
@@ -1115,8 +1204,8 @@ async function main(argv) {
   const selected = selectSteps(options).filter((step) => !(step.pushBase === true && !options.pushBase));
 
   // The impact gate (unit 100): a proven-empty push range skips the test
-  // steps; every other answer — targeted, a refusal, an absent script — runs
-  // the full selection.
+  // steps; every other answer — targeted, a refusal, an unresolvable runner —
+  // runs the full selection.
   const skippedByImpact = [];
   if (options.pushBase) {
     const impact = checkImpact(options.root, options.pushBase);
@@ -1144,6 +1233,13 @@ async function main(argv) {
     return 0;
   }
 
+  // Product steps cite the runner, so they are composed before anything runs
+  // (issue #858): the preview never throws (a `--dry-run` must plan a checkout
+  // that cannot run yet), and a real run refuses the whole selection when one
+  // step cannot be composed — a skipped step is a green gate that checked
+  // nothing.
+  const prepared = prepareRunnerSteps(runnable, { root: options.root });
+
   process.stdout.write(
     `local-gate: ${runnable.length} step(s) · jobs ${options.jobs ?? defaultJobs()} · fail-fast ${options.bail ? "on" : "off"}\n`,
   );
@@ -1152,22 +1248,40 @@ async function main(argv) {
   }
 
   if (options.dryRun) {
-    for (const step of runnable) process.stdout.write(`plan: ${step.id} — ${step.title}\n`);
+    const unresolved = new Map(prepared.unresolved.map((row) => [row.id, row.reason]));
+    for (const step of prepared.steps) {
+      process.stdout.write(`plan: ${step.id} — ${step.title}\n`);
+      if (step.runner === undefined) continue;
+      process.stdout.write(
+        step.argv === undefined
+          ? `  runner: unresolved — ${unresolved.get(step.id)}\n`
+          : `  runner: ${step.resolved.source} · ${step.argv.join(" ")}\n`,
+      );
+    }
     return 0;
   }
+
+  if (prepared.unresolved.length > 0) {
+    for (const row of prepared.unresolved) {
+      process.stderr.write(`local-gate: REFUSAL — ${row.id} cannot compose \`runner ${row.program}\`: ${row.reason}\n`);
+    }
+    process.stderr.write("local-gate: no step ran; install bun or node, set AGENTIC_WORKFLOW_RUNNER, or check out the crate's bin\n");
+    return 1;
+  }
+  const composed = prepared.steps;
 
   // The gate's preludes run sequentially, before the pool is dispatched: a step
   // that commits must not overlap the suites reading the same bytes (issue #727
   // S1c). They are still selected, skipped by the impact gate and planned by
   // `--dry-run` like every other step.
-  const preludes = runnable.filter((step) => step.prelude === true);
-  const pooled = runnable.filter((step) => step.prelude !== true);
+  const preludes = composed.filter((step) => step.prelude === true);
+  const pooled = composed.filter((step) => step.prelude !== true);
   for (const step of preludes) {
     process.stdout.write(`\n[prelude] ${step.id} — ${step.title}\n`);
     const exit = await runStepAsync(step, options.root, (target, stdout, stderr) => {
       if (stdout.length > 0) process.stdout.write(stdout);
       if (stderr.length > 0) process.stderr.write(stderr);
-    }, { pushBase: options.pushBase ?? null, remote: options.remote ?? null });
+    }, { pushBase: options.pushBase ?? null, remote: options.remote ?? null, bail: options.bail });
     process.stdout.write(`${step.id}: ${exit === 0 ? "exit 0" : `exit ${exit}`}\n`);
     if (exit !== 0 && options.bail) {
       process.stderr.write(`\nlocal-gate: FAILED at ${step.id} (${step.mirrors})\n`);
@@ -1201,8 +1315,8 @@ async function main(argv) {
       const stepStarted = Date.now();
       // The counter numbers the pool's own dispatch: preludes are reported
       // before it, so they never shift the numerator (issue #727 F8).
-      process.stdout.write(`\n[${dispatched}/${total}] ${step.id} — ${step.title}\n`);
-      const exit = await runStepAsync(step, options.root, onSpawnOutput, { pushBase: options.pushBase ?? null, remote: options.remote ?? null });
+      process.stdout.write(`\n[${dispatched}/${total}] ${step.id} — ${step.title}${step.resolved ? ` · runner ${step.resolved.source}` : ""}\n`);
+      const exit = await runStepAsync(step, options.root, onSpawnOutput, { pushBase: options.pushBase ?? null, remote: options.remote ?? null, bail: options.bail });
       exits.set(step.id, exit);
       durations.set(step.id, Date.now() - stepStarted);
       const verdict = exit === 0 ? "exit 0" : `exit ${exit}`;
@@ -1252,7 +1366,7 @@ async function main(argv) {
     return 1;
   }
   if (dispatched < total) {
-    process.stderr.write(`local-gate: not run: ${runnable.filter((step) => !result.statuses.has(step.id)).map((step) => step.id).join(", ")}\n`);
+    process.stderr.write(`local-gate: not run: ${composed.filter((step) => !result.statuses.has(step.id)).map((step) => step.id).join(", ")}\n`);
     return 1;
   }
   process.stdout.write(`\nlocal-gate: PASS — ${total} step(s) in ${seconds}s\n`);

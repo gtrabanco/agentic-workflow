@@ -21,8 +21,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { buildFacts, createMarker, markerPath } from "../dist/auto-log-session.js";
-import { isRenderedEntry, renderEntry } from "@gtrabanco/agentic-workflow/src/log/render.mjs";
-import { parseFragmentName } from "@gtrabanco/agentic-workflow/src/journal/fragment.mjs";
+import { isRenderedEntry, renderEntry } from "@gtrabanco/agentic-workflow/log/render";
+import { parseFragmentName } from "@gtrabanco/agentic-workflow/journal/fragment";
 
 import { sandboxGitEnv } from "./git-sandbox.mjs";
 

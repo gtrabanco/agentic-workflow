@@ -45,10 +45,19 @@ README.md                project overview
 
 **Dogfooding model (authoring):** repo sessions consume the workflow from the
 installed release (Pi package / installed plugin), not from the working copy; the
-committed layout carries no working-copy activation surface. Authoring sessions
-opt in by creating a local, gitignored mount (`ln -sfn ../skills .claude/skills`)
-or by exercising a single working-copy skill via per-session flags (e.g.
-`pi --no-skills --skill skills/<name>/SKILL.md`). **One home:** the rationale and
+committed layout carries no working-copy activation surface for the **lane**
+skills themselves (they install through the pi package, not this tree).
+Authoring sessions opt in by creating a local, gitignored mount
+(`ln -sfn ../skills .claude/skills`) or by exercising a single working-copy
+skill via per-session flags (e.g. `pi --no-skills --skill
+skills/<name>/SKILL.md`). Changes that do not need the lane are sanctioned by
+the minimal mode — `/aw-apply` and `/aw-review`, two **repo-internal skills**
+(`metadata.internal: true`, never distributed by the skills CLI) that load in
+every clone through the committed `.pi/settings.json` project settings — whose
+contract is [`docs/workflow/LOCAL_MODE.md`](docs/workflow/LOCAL_MODE.md) and
+whose on-ramp is [`CONTRIBUTING.md`](CONTRIBUTING.md). The pi package's
+`prompts/aw-apply.md` / `aw-review.md` stay the portable, ceremony-free
+projection for repositories without this workflow. **One home:** the rationale and
 the export path are [`README.md`](README.md#whats-inside).
 
 ## Documentation map
@@ -78,6 +87,7 @@ while doing one kind of work is one hop away and read on demand:
 |---|---|
 | [`docs/workflow/SKILL_AUTHORING.md`](docs/workflow/SKILL_AUTHORING.md) | authoring or editing a skill: frontmatter contract, body sections, the closing `→ Next:` block, hand-off vs compose across a model/effort boundary, and the guide shape a target project's scaffold must follow |
 | [`docs/workflow/WORKTREES.md`](docs/workflow/WORKTREES.md) | creating, naming, recovering or removing a worktree: the namespace law's procedure and its failure modes |
+| [`docs/workflow/LOCAL_MODE.md`](docs/workflow/LOCAL_MODE.md) | applying a change directly instead of through the lane — `/aw-apply` / `/aw-review`, their contracts, and which changes the lane is still for (the on-ramp is [`CONTRIBUTING.md`](CONTRIBUTING.md)) |
 | [`packages/pi-agentic-workflow/README.md`](packages/pi-agentic-workflow/README.md) | installing or configuring the package, or asking what the plugin's commands and config keys are |
 | [`docs/workflow/PACKAGES.md`](docs/workflow/PACKAGES.md) | touching `packages/`: the bun workspace, the single lockfile, pin rules, the version-parity gate, changesets, publish channels |
 | [`docs/workflow/GOLDEN_FIXTURE.md`](docs/workflow/GOLDEN_FIXTURE.md) | smoke-testing a wording change to an executor-path skill |
@@ -140,10 +150,10 @@ item is recorded as a **dated assumption** (`assumed <YYYY-MM-DD> — <value>;
 surfaced and re-confirmed by the first unit that needs it`), never re-asked at
 every bootstrap, never a silent default:
 
-- **Tests & gate policy:** a green `bun scripts/local-gate.mjs` before every merge; a push runs the offline subset (the pre-push hook); suites run bun-first with the node fallback; skill and docs budgets via `bun scripts/check-skill-context.mjs`
+- **Tests & gate policy:** a green `bun scripts/local-gate.mjs` before every merge; a push runs the offline subset (the pre-push hook); suites run bun-first with the node fallback; skill and docs budgets via `runner skill-context`
 - **Dependency policy:** exact pins in one bun-workspace lockfile; vendored code keeps a provenance header (source, author, version, license); no backward-compat support — a superseded surface is deleted in the change that supersedes it
-- **Documentation policy:** docs drive the work; generated surfaces (`docs/generated/`, the roadmap tables) are written only by `scripts/docs-generate.mjs`; committed docs are English-only (permanent); documentation currency ships with the unit
-- **Required tooling:** bun-first with the node fallback (`AGENTIC_WORKFLOW_RUNTIME` override), `rg` over `grep`, the `gh` CLI — availability is checked every session via `node scripts/setup-env.mjs --check`, never assumed
+- **Documentation policy:** docs drive the work; generated surfaces (`docs/generated/`, the roadmap tables) are written only by `runner docs-generate`; committed docs are English-only (permanent); documentation currency ships with the unit
+- **Required tooling:** bun-first with the node fallback (`AGENTIC_WORKFLOW_RUNTIME` override), `rg` over `grep`, the `gh` CLI — availability is checked every session via `runner setup-env --check`, never assumed
 - **Data / PII:** none — the repo processes no personal or production data; the doctor bundles ship anonymized
 - **Config posture:** every declared option is materialized explicitly; a new tunable answers the four config-policy questions before it enters the unified config
 - **i18n:** none — committed artifacts are English-only; bilingualism is a web-layer rendering concern, never a committed artifact (owner decision 2026-10-27, #232)
@@ -289,7 +299,7 @@ IR14-tool-choice | the preferred tool is re-checked every turn and the documente
 - **Commit format:** conventional commits, e.g. `feat(skills): add execute-phase`,
   `docs(workflow): clarify replicate steps`, `chore(template): add brand stub`.
 - **Tests first for a non-empty test impact set.** A change derives the tests
-  it can affect instead of guessing them — `bun scripts/test-impact.mjs --base
+  it can affect instead of guessing them — `runner test-impact --base
   <rev>` answers the set from the touched symbols, the paths its tests name, the
   suite beside each change and any LSP-resolved references — and runs that set
   plus the project gate. A prose-only change answers `empty`: the verdict is
@@ -315,7 +325,7 @@ IR14-tool-choice | the preferred tool is re-checked every turn and the documente
   its reason recorded. A suite also declares its **obligation tag** at its head —
   the surface it protects and the obligations it asserts there (owner:
   [`skills/unit-lane/references/TESTS.md`](skills/unit-lane/references/TESTS.md)
-  § Obligation tags; gate: `bun scripts/test-obligation-tags.mjs`). A test is
+  § Obligation tags; gate: `runner test-obligation-tags`). A test is
   deleted only through the authority that same file states (§ Deletion
   authority): a scheduled task or a `fix-now (delete)` row, each citing its
   ground — never as a repair to a red suite (`IR3`).
@@ -345,13 +355,21 @@ IR14-tool-choice | the preferred tool is re-checked every turn and the documente
   `template/docs/architecture/ARCHITECTURE.md` § Promoting a decision (product
   surface) applied to this repository's own docs; `product-audit`'s `Decision
   promotion` dimension reports a cross-unit decision that names no owner doc
-  (`bun scripts/decision-promotion.mjs .`).
+  (`runner decision-promotion .`).
 - **Every repetition names its owner.** Before a rule, contract or vocabulary
   enters this guide — or any doc — find the surface that owns it and link it.
   A second copy is allowed only where a consumer cannot reach the owner, and it
   must say whose it is (`IR11`). The detector that exists today covers one rule:
   `scripts/residue-dimensions.test.mjs` refuses a restatement of the no-assumption
   rule outside its owner; the general sweep is #646's.
+- **The runner is the only invocation route — `scripts/` is gate-only.** A
+  product command is reached as `runner <subcommand>` (owner:
+  [`skills/runner-contract/references/RUNNER.md`](skills/runner-contract/references/RUNNER.md));
+  a `scripts/<name>.mjs` file is this repository's own tooling — a gate step, an
+  emitter, a suite — and never a skill's invocation route. The forwarder class
+  that used to sit between the two was retired (issue [#858](https://github.com/gtrabanco/agentic-workflow/issues/858)):
+  `scripts/cli-coverage.test.mjs` fails on a `// cli-command:` marker, so the
+  ambiguity cannot come back one file at a time.
 
 ## Verification
 
@@ -359,7 +377,7 @@ This repo has no application build. "Green" means:
 
 - The `skills` CLI discovers every skill: `npx skills add . --list` lists them all.
 - Markdown is well-formed; cross-references between docs resolve.
-- Context budgets pass: `bun scripts/check-skill-context.mjs` (every skill's
+- Context budgets pass: `runner skill-context` (every skill's
   `SKILL.md`) and its `--documents` mode (this guide plus the `docs/workflow/`
   references it indexes) are within the ceilings the same manifest declares.
 - No stack/real-project references leaked into the skills or shared docs.
@@ -455,7 +473,7 @@ pins this paragraph's facts.
 Manual invocation runs `bun` before `node` and search runs `rg` before `grep`;
 both stay legitimate as the documented fallback when the preferred tool is
 absent — check availability once per session with
-`node scripts/setup-env.mjs --check` (`docs/workflow/SETUP.md`), never assume it.
+`runner setup-env --check` (`docs/workflow/SETUP.md`), never assume it.
 The `rg`-first *search feature* stays #269's; this rule owns the tool choice only.
 Retrieval routes by content type (issue #816): prose questions — paraphrases,
 "what do the docs say" — go to the doc index (`doc --query`, hybrid-resolved;
@@ -474,7 +492,7 @@ owned by [`docs/workflow/FEEDBACK.md`](docs/workflow/FEEDBACK.md).
 
 The generated documentation projection (`docs/generated/**` — the reverse edge of
 "docs drive the work", issue #396) is plain markdown, rendered only by the
-repository's own emitter (`bun scripts/docs-generate.mjs`), never hand-written.
+repository's own emitter (`runner docs-generate`), never hand-written.
 The same emitter syncs the two roadmap tables (fix #507): a feature folder without
 a row gains one, every hand-owned cell passes through untouched, and a unit doc's
 `roadmap_summary:` overrides its row's summary cell — edit the unit doc, never the
@@ -563,7 +581,7 @@ generate-verification-schemas.mjs | generator (writes the verification schema pr
 generate-pre-execution-schemas.mjs --check | check-only (drift report, `bun run check:pre-execution-schemas`) | after
 generate-verification-schemas.mjs --check | check-only (drift report, `bun run check:verification-schemas`) | after
 pre-execution-snapshot.mjs verify | check-only (re-derives a bound digest, writes nothing) | after
-bun scripts/check-skill-context.mjs (--routes) | check-only (budget report, writes nothing) | after
+runner skill-context (--routes) | check-only (budget report, writes nothing) | after
 probe-sha256-paths.mjs (packages/agentic-workflow-schema) | check-only (SHA-256 path and cost probe, `bun run probe:sha256-paths`, prints digests/timings, writes nothing) | after
 formatter | none declared — this repository has no Prettier, Biome or EditorConfig configuration, so the formatter category is empty here | n/a
 ```
@@ -664,9 +682,11 @@ claim-staleness-grammar | packages/agentic-workflow/README.md | block:claim-stal
 ask-dont-infer-rule | skills/unit-lane/references/DESIGN.md | block:ask-dont-infer@1 | n/a | no
 evidence-staleness-rule | skills/unit-lane/references/DESIGN.md | block:evidence-staleness@1 | n/a | no
 activity-fusion | skills/unit-lane/references/PLAN.md | block:activity-fusion@1 | n/a | no
+review-topology | skills/review-change/SKILL.md | block:review-topology@1 | n/a | no
 residual-promise-grammar | skills/unit-lane/references/DESIGN.md | block:residual-promise@1 | n/a | no
 relay-status-grammar | skills/unit-lane/references/RELAY.md | block:relay-status@1 | n/a | no
 relay-closeout-grammar | skills/unit-lane/references/RELAY.md | block:relay-closeout@1 | n/a | no
+relay-dispatch-grammar | skills/unit-lane/references/RELAY.md | block:relay-dispatch@1 | n/a | no
 journal-fragment-grammar | packages/agentic-workflow/README.md | block:journal-fragment-grammar@1 | n/a | no
 journal-write-grammar | packages/agentic-workflow/README.md | block:journal-write-grammar@1 | n/a | no
 journal-headless-grammar | packages/agentic-workflow/README.md | block:journal-headless-grammar@1 | n/a | no
@@ -686,6 +706,7 @@ needs-input-route-vocabulary | packages/agentic-workflow-schema/src/vocabularies
 substrate-class-vocabulary | packages/agentic-workflow-schema/src/vocabularies.ts | schema-export:SUBSTRATE_CLASSES | substrate-class | no
 substrate-coverage-block | packages/agentic-workflow/README.md | block:substrate-coverage@1 | substrate-class | no
 path-protection-contract | skills/orchestration-envelope/references/TURN_CONTRACT.md | block:path-protection@1 | path-protection-reason | no
+fold-path-checkpoint | skills/fold-findings/references/FOLD_PROCESS.md | block:fold-path-checkpoint@1 | path-protection-reason | no
 spec-requirement-ids | docs/features/_TEMPLATE/SPEC.md + docs/fix/_TEMPLATE/SPEC.md + template/docs/features/_TEMPLATE/SPEC.md + template/docs/fix/_TEMPLATE/SPEC.md | block:spec-requirement@1 | n/a | no
 task-spec-links | docs/features/_TEMPLATE/SPEC.md + docs/fix/_TEMPLATE/SPEC.md + template/docs/features/_TEMPLATE/SPEC.md + template/docs/fix/_TEMPLATE/SPEC.md | block:task-spec-link@1 | n/a | no
 citation-closure | docs/features/_TEMPLATE/SPEC.md + docs/fix/_TEMPLATE/SPEC.md + template/docs/features/_TEMPLATE/SPEC.md + template/docs/fix/_TEMPLATE/SPEC.md | block:citation-closure@1 | n/a | no
@@ -761,6 +782,8 @@ flow-step-references | docs/workflow/LIFECYCLE.md | block:flow-step-references@1
 flow-stop-rules | docs/workflow/LIFECYCLE.md | block:flow-stop-rules@1 | n/a | no
 flow-approval | docs/workflow/LIFECYCLE.md | block:flow-approval@1 | n/a | no
 flow-session-modes | docs/workflow/LIFECYCLE.md | block:flow-session-modes@1 | n/a | no
+extension-contract-states | packages/agentic-workflow-schema/src/vocabularies.ts | schema-export:EXTENSION_STATES | extension-state | no
+extension-contract | packages/agentic-workflow/README.md | block:extension-contract@1 | n/a | no
 ```
 
 ### Rendered facts (prose that restates a machine value)

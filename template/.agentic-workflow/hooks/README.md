@@ -21,7 +21,7 @@ a skill or a CI job spawns.
 | `turn-contract.sh` | `turn-contract` | the five boxes of the canonical turn contract, box4 asked of the checked remote's forge |
 | `git-identity-check.sh` | `git-identity-check` | the resolved author/committer against `gitIdentity`, and the signing policy |
 | `fullauto-merge.sh` | `fullauto-merge` | every precondition of the automated merge, then the merge itself |
-| `index-sync.sh` | `doc --sync --quiet` | the documentation index refresh (unit 65's fast path; runs the runner argv the install resolved) |
+| `index-sync.sh` | `doc --sync --quiet` | the documentation index refresh (unit 65's fast path; runs the runner argv the install resolved), bounded at 15s (#908) — a hung sync is killed and the git operation never waits |
 | `adapters/pre-tool-guard.sh` | `guard-command --payload --format plain` | the decision, answered in plain text on stderr |
 | `adapters/copilot-guard.sh` | `guard-command --payload --format copilot` | the decision, answered as Copilot's `{continue, stopReason}` |
 | `adapters/normalize-hook-payload.sh` | `guard-command --payload --format json` | the payload normalized to `[command, path]` for an adapter that formats its own answer |
@@ -110,15 +110,15 @@ tracked upstream remote counts" to the push half. The signing policy
 second machine and a sign-off workflow legal; the annex
 [`../../docs/workflow/GIT_IDENTITY_HARDENING.md`](../../docs/workflow/GIT_IDENTITY_HARDENING.md)
 owns both.
-Install it by consent, chained from an existing hook when there is one:
+Install it by consent, chained from an existing hook when there is one. The body
+is kept in one place — the annex §"Install the pre-commit hook"
+([`GIT_IDENTITY_HARDENING.md`](../../docs/workflow/GIT_IDENTITY_HARDENING.md)) —
+and what it adds over the shim is the store lookup: it asks git for the
+repository's common directory, so a commit made in a linked worktree, where this
+store does not exist, reaches the main checkout's shim instead of dying on a
+missing file (issue #894). Run the suite afterwards:
 
 ```sh
-cat > .git/hooks/pre-commit <<'SH'
-#!/usr/bin/env bash
-set -u
-.agentic-workflow/hooks/git-identity-check.sh || exit 1
-SH
-chmod +x .git/hooks/pre-commit
 bash .agentic-workflow/hooks/tests/test-git-identity-check.sh
 ```
 

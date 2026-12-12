@@ -10,15 +10,150 @@
     "directory": "packages/agentic-workflow"
   },
   "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.mts",
+      "import": "./src/index.mjs",
+      "require": "./src/index.mjs"
+    },
+    "./bin/agentic-workflow.mjs": "./bin/agentic-workflow.mjs",
+    "./config/api": {
+      "types": "./src/config/api.d.mts",
+      "import": "./src/config/api.mjs",
+      "require": "./src/config/api.mjs"
+    },
+    "./config/materialize": {
+      "types": "./src/config/materialize.d.mts",
+      "import": "./src/config/materialize.mjs",
+      "require": "./src/config/materialize.mjs"
+    },
+    "./dependency/versions": {
+      "types": "./src/dependency/versions.d.mts",
+      "import": "./src/dependency/versions.mjs",
+      "require": "./src/dependency/versions.mjs"
+    },
+    "./doc/config": {
+      "types": "./src/doc/config.d.mts",
+      "import": "./src/doc/config.mjs",
+      "require": "./src/doc/config.mjs"
+    },
+    "./doc/embeddings": {
+      "types": "./src/doc/embeddings.d.mts",
+      "import": "./src/doc/embeddings.mjs",
+      "require": "./src/doc/embeddings.mjs"
+    },
+    "./doc/retrieval": {
+      "types": "./src/doc/retrieval.d.mts",
+      "import": "./src/doc/retrieval.mjs",
+      "require": "./src/doc/retrieval.mjs"
+    },
+    "./doc/section-locator": {
+      "types": "./src/doc/section-locator.d.mts",
+      "import": "./src/doc/section-locator.mjs",
+      "require": "./src/doc/section-locator.mjs"
+    },
+    "./extensions/contract": {
+      "types": "./src/extensions/contract.d.mts",
+      "import": "./src/extensions/contract.mjs",
+      "require": "./src/extensions/contract.mjs"
+    },
+    "./guard/git-identity": {
+      "types": "./src/guard/git-identity.d.mts",
+      "import": "./src/guard/git-identity.mjs",
+      "require": "./src/guard/git-identity.mjs"
+    },
+    "./journal/fragment": {
+      "types": "./src/journal/fragment.d.mts",
+      "import": "./src/journal/fragment.mjs",
+      "require": "./src/journal/fragment.mjs"
+    },
+    "./log/publish": {
+      "types": "./src/log/publish.d.mts",
+      "import": "./src/log/publish.mjs",
+      "require": "./src/log/publish.mjs"
+    },
+    "./log/render": {
+      "types": "./src/log/render.d.mts",
+      "import": "./src/log/render.mjs",
+      "require": "./src/log/render.mjs"
+    },
+    "./machine-ledger": {
+      "types": "./src/machine-ledger/index.d.mts",
+      "import": "./src/machine-ledger/index.mjs",
+      "require": "./src/machine-ledger/index.mjs"
+    },
+    "./package.json": "./package.json",
+    "./relay/dispatch": {
+      "types": "./src/relay/dispatch.d.mts",
+      "import": "./src/relay/dispatch.mjs",
+      "require": "./src/relay/dispatch.mjs"
+    },
+    "./runner/catalog.json": "./src/runner/catalog.json",
+    "./runner/extensions": {
+      "types": "./src/runner/extensions.d.mts",
+      "import": "./src/runner/extensions.mjs",
+      "require": "./src/runner/extensions.mjs"
+    },
+    "./runner/help": {
+      "types": "./src/runner/help.d.mts",
+      "import": "./src/runner/help.mjs",
+      "require": "./src/runner/help.mjs"
+    },
+    "./runner/registry": {
+      "types": "./src/runner/registry.d.mts",
+      "import": "./src/runner/registry.mjs",
+      "require": "./src/runner/registry.mjs"
+    },
+    "./runner/resolve": {
+      "types": "./src/runner/resolve.d.mts",
+      "import": "./src/runner/resolve.mjs",
+      "require": "./src/runner/resolve.mjs"
+    },
+    "./telemetry/ledger": {
+      "types": "./src/telemetry/ledger.d.mts",
+      "import": "./src/telemetry/ledger.mjs",
+      "require": "./src/telemetry/ledger.mjs"
+    },
+    "./telemetry/query": {
+      "types": "./src/telemetry/query.d.mts",
+      "import": "./src/telemetry/query.mjs",
+      "require": "./src/telemetry/query.mjs"
+    },
+    "./telemetry/export": {
+      "types": "./src/telemetry/export.d.mts",
+      "import": "./src/telemetry/export.mjs",
+      "require": "./src/telemetry/export.mjs"
+    },
+    "./telemetry/reconstruct": {
+      "types": "./src/telemetry/reconstruct.d.mts",
+      "import": "./src/telemetry/reconstruct.mjs",
+      "require": "./src/telemetry/reconstruct.mjs"
+    },
+    "./telemetry/index": {
+      "types": "./src/telemetry/index.d.mts",
+      "import": "./src/telemetry/index.mjs",
+      "require": "./src/telemetry/index.mjs"
+    },
+    "./tool-choice/availability": {
+      "types": "./src/tool-choice/availability.d.mts",
+      "import": "./src/tool-choice/availability.mjs",
+      "require": "./src/tool-choice/availability.mjs"
+    },
+    "./tool-choice/policy": {
+      "types": "./src/tool-choice/policy.d.mts",
+      "import": "./src/tool-choice/policy.mjs",
+      "require": "./src/tool-choice/policy.mjs"
+    },
+    "./unit-lineage": {
+      "types": "./src/unit-lineage/index.d.mts",
+      "import": "./src/unit-lineage/index.mjs",
+      "require": "./src/unit-lineage/index.mjs"
+    }
+  },
+  "types": "./src/index.d.mts",
+  "main": "./src/index.mjs",
   "bin": {
     "agentic-workflow": "./bin/agentic-workflow.mjs"
-  },
-  "main": "./src/telemetry/index.mjs",
-  "exports": {
-    ".": "./src/telemetry/index.mjs",
-    "./src/*": "./src/*",
-    "./bin/*": "./bin/*",
-    "./package.json": "./package.json"
   },
   "engines": {
     "node": ">=24",
@@ -31,11 +166,12 @@
   "files": [
     "bin",
     "src",
+    "examples",
     "README.md"
   ],
   "dependencies": {
     "@gtrabanco/agentic-workflow-schema": "5.0.1",
     "mdast-util-from-markdown": "2.1.0",
-    "typebox": "1.4.7"
+    "typebox": "1.4.8"
   }
 }

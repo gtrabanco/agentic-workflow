@@ -72,6 +72,47 @@ spelling in **The invocation** (above) stays legal.
 this contract exists to remove, and `scripts/normative-drift.test.mjs` fails
 closed on a pin that drifts from the crate's own version.
 
+## The two-step resolution
+
+`runner` above is symbolic: no executable carries that name. Outside pi, a
+session or a person resolves the invocation once, then runs what the resolver
+answered.
+
+**1. Resolve.** Append `runner resolve` and then the subcommand and arguments the
+skill names — the answer carries them, so nothing is appended by hand:
+
+```text
+bunx @gtrabanco/agentic-workflow@<pin> runner resolve <subcommand> [args...]
+```
+
+**2. Run the answered `argv`.** The text form is the same fact on two lines — the
+candidate that answered, and the command to spawn:
+
+```text
+RUNNER RESOLVED — bunx
+argv: bunx @gtrabanco/agentic-workflow@<pin> <subcommand> [args...]
+```
+
+A script reads the same answer as one object — `runner resolve --json` with the
+same trailing subcommand and arguments — which prints `source`, `program`,
+`argv` and every candidate it tried.
+
+`source` names where the answer came from, in the resolver's own order:
+`AGENTIC_WORKFLOW_RUNNER` when it is set, the caller's already-installed crate (a
+pi session's dependency), then the closed set in **The invocation** — `bunx`,
+`npx --yes`, `pnpm dlx` — the first candidate at or above its floor. A canary or
+a local build is that override, never a floating tag on this line;
+**The local and canary override** owns that spelling. Resolve again when the pin,
+the shell or the override changes: the answer is deterministic for one
+environment at one pin, and a cached copy of it is a claim about a tree that may
+no longer be there.
+
+A tree where nothing resolves is answered, never guessed: exit `2` with
+`RUNNER REFUSAL —` naming every candidate it tried and why each was ineligible,
+so the repair — install a candidate, or set the override — is the message. A
+skill still cites the symbolic form and never this line: resolving is the
+reader's step, and the ban above is absolute for an instruction.
+
 ## What the pin buys: one download, then a cache hit
 
 The first run of a candidate downloads `@gtrabanco/agentic-workflow@<pin>`; every
@@ -94,14 +135,14 @@ AGENTIC_WORKFLOW_RUNNER="bun /absolute/path/to/packages/agentic-workflow/bin/age
 
 - The value is one command, tokenised on whitespace, so the spaced form above is
   the legal form — and every consumer honours it: the crate's resolver, the
-  distributable action in `journal/`, and the pi package. An empty value is the
+  distributable action in `actions/journal/`, and the pi package. An empty value is the
   unset spelling.
 - A skill or a test that finds `AGENTIC_WORKFLOW_RUNNER` set runs **that**
   command instead of the closed set, and says so in its output.
 - Unset, the closed set decides. The repository's own suite sets it to the
   working tree's bin, which is how the crate is dogfooded before a cut.
 - **This repository's authoring checkout arms the override by default**:
-  `scripts/setup-env.mjs` writes a gitignored `.pi/vehicle.env` naming this
+  `runner setup-env` writes a gitignored `.pi/vehicle.env` naming this
   checkout's bin, and the tool doctor's `dogfooding-vehicle` row reports the state
   (owner: `docs/workflow/SETUP.md` § The vehicle). This file stays the only home
   of the value's shape and of what honours it.
@@ -201,7 +242,7 @@ shell fallback.
 | `prose-gate-inventory [--root <dir>] [--json]` | the gate-inventory reader — the carriers, reasons, tiers and priorities the audit joins over (issue #441) |
 | `coverage-gap [--root <dir>] [--json]` | the forward-looking coverage join — criterion, class and detector gaps as one typed receipt (issue #590) |
 | `decision-promotion [--root <dir>] [--json]` | the decision-promotion sweep — a cross-unit decision that names no owner doc is a finding (issue #650) |
-| `dimension-regression [--base <ref>] [--root <dir>] [--json]` | the dimension-regression gate — a review surface touched without a recorded run (issue #590) |
+| `dimension-regression [--base <ref>] [--root <dir>] [--remote <name>]` | the dimension-regression gate — a review surface touched without a recorded run, where the receipt must be committed: the report names `none`, `uncommitted` or the carrying unit doc, and the receipt is its `## Log` entry's whole text, so a wrapped line counts and a fenced quote never does (issue #590, #886, #892) |
 | `journal-corpus [--root <dir>] [--json]` | the journal corpus reader — the session journal joined into the audit's corpus (issue #616) |
 | `repository-state [--root <dir>] [--json]` | the Normalized Repository State reader — what is frozen and what a contradiction is (feature 18) |
 | `residual-classify <surface> [--inventory --base <rev>] [--root <dir>] [--json]` | the residual classifier — consumed, promised, orphan or half-built, with the consuming line named (issue #340) |
@@ -211,7 +252,7 @@ shell fallback.
 | `test-obligation-tags [--root <dir>] [--sweep] [--json]` | the test-obligation tag gate — every suite declares what it protects and what it proves (issue #596) |
 | `retention-debt [--root <dir>] [--json]` | the retention debt sensor — proved-merged units still carrying the full carrier (issue #651) |
 | `machine-region-retirement [--root <dir>] [--json]` | the machine-region retirement report — which always-loaded `normative-surfaces@1`/`rendered-facts@1` row lost its last live consumer, with the evidence, as a recommendation the owner decides on (feature 808) |
-| `setup-env [--check] [--root <dir>]` | the authoring toolchain check and its consent-gated install (the bootstrap form stays `scripts/setup-env.mjs`: it provisions bun, so it cannot require the CLI) |
+| `setup-env [--check] [--root <dir>]` | the authoring toolchain check and its consent-gated install. It provisions bun, so it is the one command that cannot be launched by bun; its bootstrap form is the launcher at the pin, whose spelling and order this contract owns (§ What a skill cites) and whose route `docs/workflow/SETUP.md` documents — never a `scripts/` forwarder (issue #858 retired that class) |
 | `ceremony <object> <op> [flags...]` | the closed ceremony CLI — `workspace`, `docs`, `findings`, `ledger`, `unit`, `plan`, `tier`, `passive`, `review`, `acceptance`, `refutation`, `fusion`, `delta`, `progress`, `evidence`, `commit`, `roadmap`, `pr` (see the crate README's ceremony row for the live object set) |
 | `unit-doc`, `roadmap`, `changelog`, `budgets`, `manifest`, `config` (including `config default`, the materialization the console and `init-workspace` run — issue #600), `doc`, `section`, `relay`, `memory`, `log`, `journal`, `resolve-passes`, `verify`, `resources`, `provision` | the typed file services and the other guards (see the crate README) |
 

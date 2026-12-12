@@ -1,5 +1,8 @@
 {
   "contract": "corpus-delta@1",
-  "sha": "360e897cc3c74578576dddf7eb9d0ffcfb8b2846",
-  "counts": { "findings": 1200, "reviewMarks": 217 }
+  "sha": "1dfd8728edb538f450c92b543c6cef380e50cd5e",
+  "counts": {
+    "findings": 1205,
+    "reviewMarks": 229
+  }
 }

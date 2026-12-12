@@ -1,4 +1,4 @@
-// test-obligation: protects=scripts/findings-corpus.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/findings-corpus/index.mjs obligations=contract,failure-path
 
 /**
  * findings-corpus.test.mjs — the reader's contract (issue #437, S2/S3/S4/S6/S10).
@@ -40,11 +40,16 @@ import {
   parseMigratedCarrier,
   phaseOfAxis,
   severityBandOf,
-} from "./findings-corpus.mjs";
+} from "../packages/agentic-workflow/src/findings-corpus/index.mjs";
 import { COUNTERS, expectationFrom, readCarrier } from "./corpus-delta-check.mjs";
 
+/** The crate's entry and the subcommand this suite judges (issue #858): the
+ *  `scripts/` forwarder the suite used to spawn is retired. */
+const CRATE_CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const CRATE_COMMAND = "findings-corpus";
+
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const CLI = path.join(ROOT, "scripts", "findings-corpus.mjs");
+const CLI = CRATE_CLI;
 
 const cleanupDirs = [];
 
@@ -71,7 +76,7 @@ function write(file, text) {
 }
 
 function run(args, opts = {}) {
-  return spawnSync(process.execPath, [CLI, ...args], {
+  return spawnSync(process.execPath, [CLI, CRATE_COMMAND, ...args], {
     cwd: opts.cwd || ROOT,
     encoding: "utf8",
     env: { ...process.env, ...(opts.env || {}) },
@@ -181,6 +186,24 @@ test("reader reconciliation: a settled carrier keeps its one-line marks and open
   assert.equal(corpus.reviewMarks, 1);
   assert.equal(corpus.findings.length, 0);
   assert.deepEqual(corpus.unparsable, []);
+});
+
+test("contract: the reader accepts its bytes instead of the disk — a file set names the corpus", () => {
+  const root = tempTree();
+  write(path.join(root, "docs", "features", "3-z", "SPEC.md"), SETTLED);
+  const onDisk = buildCorpus(root, { resolveFold: () => null });
+  const fromBytes = buildCorpus(root, {
+    resolveFold: () => null,
+    files: new Map([
+      [
+        "docs/features/3-z/SPEC.md",
+        "---\ntype: feature\n---\n\n# 3-z\n\n## Findings\n\n| id | S# / file:line | axis | severity | impact | class | route |\n|---|---|---|---|---|---|---|\n| F1 | S1 (x) | code | high | fix-now | fold | fix |\n\n## Log\n\n- **R1** — 2026-12-03, review cycle 1 · PASS.\n- **R2** — 2026-12-03, review cycle 2 · PASS.\n",
+      ],
+    ]),
+  });
+  assert.equal(onDisk.findings.length, 0, "the settled carrier on disk opens no row");
+  assert.equal(fromBytes.findings.length, 1, "the bytes the caller supplies are the corpus, never the disk");
+  assert.equal(fromBytes.reviewMarks, 2, "a mark the disk does not carry is read from the file set");
 });
 
 test("harvest: the real tree matches the carrier's computed expectation", () => {

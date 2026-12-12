@@ -58,4 +58,4 @@ REVIEW-VERDICT: PASS | FAIL
 - Never skip an axis the catalog demands
 - Never reuse a finding from a previous cycle without re-evaluating it
 - Never treat the in-doc verdict as the merge gate's receipt — the close-out
-  ladder verifies `review-receipt.mjs` before any `/audit-pr` mention
+  ladder verifies `runner review-receipt` before any `/audit-pr` mention

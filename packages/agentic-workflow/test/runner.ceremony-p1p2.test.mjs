@@ -487,3 +487,26 @@ test("pr: the degradation contract — a missing gh and an unauthenticated gh ar
   assert.equal(broken.code, 1);
   assert.equal(broken.json.error, "gh-error");
 });
+
+/**
+ * The `## Fixes` table keys its row by the issue link, never by a bare number
+ * (`| [#77](url) |`), so a key comparison that reads the cell verbatim can only
+ * ever match a feature row: `check --slug` answered `row-missing` for every fix
+ * on the live roadmap (#895, #863, #819 measured), while `check <doc>` on the
+ * same row answered PASS. The key is the fixes writer's own locator, so a read
+ * and a write can never disagree about which row an issue names (#740 B2).
+ */
+test("roadmap: check --slug finds a fix row keyed by its issue link, and still blocks an absent row", (t) => {
+  const { root, write } = makeRepo(t);
+  const found = ceremony(root, "roadmap", "check", "--slug", "77-toy");
+  assert.equal(found.code, 0, found.stdout + found.stderr);
+  assert.equal(found.json.nn, "77");
+  assert.equal(found.json.slug, "77-toy");
+
+  // A unit doc with no row stays a block: the fix narrows the key, not the check.
+  write("docs/fix/78-ghost/SPEC.md", "# fix/78-ghost\n\n## Acceptance criteria\n\n- AC1 — x.\n");
+  const absent = ceremony(root, "roadmap", "check", "--slug", "78-ghost");
+  assert.notEqual(absent.code, 0, "an absent row must block");
+  assert.equal(absent.json.check, "row-missing");
+  assert.equal(absent.json.blocked, true);
+});

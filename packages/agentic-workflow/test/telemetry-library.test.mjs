@@ -75,21 +75,21 @@ test("the three functions import from the package root", async () => {
   }
 });
 
-test("the deep src specifiers the packages and the docs use keep resolving", async () => {
+test("the mapped telemetry specifiers the packages and the docs use keep resolving", async () => {
   for (const specifier of [
-    "@gtrabanco/agentic-workflow/src/telemetry/ledger.mjs",
-    "@gtrabanco/agentic-workflow/src/telemetry/reconstruct.mjs",
-    "@gtrabanco/agentic-workflow/src/telemetry/query.mjs",
-    "@gtrabanco/agentic-workflow/src/telemetry/index.mjs",
-    "@gtrabanco/agentic-workflow/src/journal/fragment.mjs",
-    "@gtrabanco/agentic-workflow/src/machine-ledger/index.mjs",
+    "@gtrabanco/agentic-workflow/telemetry/ledger",
+    "@gtrabanco/agentic-workflow/telemetry/reconstruct",
+    "@gtrabanco/agentic-workflow/telemetry/query",
+    "@gtrabanco/agentic-workflow/telemetry/index",
+    "@gtrabanco/agentic-workflow/journal/fragment",
+    "@gtrabanco/agentic-workflow/machine-ledger",
   ]) {
     const module = await import(specifier);
     assert.equal(typeof module, "object", `${specifier} resolves`);
   }
   const manifest = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   assert.ok(manifest.exports["."], "the root entry is declared, not inferred");
-  assert.equal(manifest.exports["./src/*"], "./src/*", "the deep tree stays reachable");
+  assert.equal(manifest.exports["./src/*"], undefined, "the map is closed — no wildcard re-entry; each surface is enumerated");
 });
 
 test("readTelemetry answers the stores, filterSamples narrows them, aggregateBy groups them", async () => {

@@ -42,6 +42,8 @@ export interface IndexConfig {
 export const CONFIG_VERSION: number;
 export const DEFAULT_MAX_REQUEST_CHARS: number;
 export const MAX_REQUEST_CHARS_ENV: string;
+/** The closed `keyword_only` default list (`index.keyword_only`'s shipped value). */
+export const DEFAULT_KEYWORD_ONLY: readonly string[];
 export const DEFAULT_PACING: Readonly<Required<PacingConfig>>;
 export const DEFAULT_CONFIG: Readonly<IndexConfig>;
 

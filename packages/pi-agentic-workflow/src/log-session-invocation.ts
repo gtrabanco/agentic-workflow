@@ -4,7 +4,7 @@
  *
  * A skill invocation in pi is a context injection: nothing behind the slash
  * executes, so a model can read `/log-session` and *narrate* it. The mechanical
- * half of that skill was already code (`session-close.mjs`, the crate's
+ * half of that skill was already code (`runner session-close`, the crate's
  * `journal name`, `logSession`); this module anchors the remaining three
  * things a claim used to cover:
  *
@@ -16,13 +16,13 @@
  *  - **whether anything landed at all** — `reconcileInvocation` answers `landed`
  *    / `missing` / `unreadable` / `none` from the record's own baseline.
  *
- * **What it deliberately does not own.** The entry's bytes. `scripts/session-close.mjs`
- * renders them and `skills/log-session/SKILL.md` states the procedure; feature
- * 66's two-writer split and the ownership map's one-writer rule both hold, so
- * the handler runs the writer, records its answer verbatim and asks for the
- * prose cells — it never re-formats a line and never writes the journal. Where
- * the project ships no writer script, the absence is stated rather than
- * improvised around (O11).
+ * **What it deliberately does not own.** The entry's bytes. The crate's
+ * `session-close` command renders them and `skills/log-session/SKILL.md` states
+ * the procedure; feature 66's two-writer split and the ownership map's
+ * one-writer rule both hold, so the handler runs the writer, records its answer
+ * verbatim and asks for the prose cells — it never re-formats a line and never
+ * writes the journal. Where the crate's entry cannot be resolved, the absence is
+ * stated rather than improvised around (O11).
  *
  * Pi-free on purpose, like `auto-log-session.ts`: git, the filesystem and an
  * injected spawn are the only inputs, so every branch here is a unit test with
@@ -33,7 +33,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 
-import { fragmentName, JOURNAL_DIR } from "@gtrabanco/agentic-workflow/src/journal/fragment.mjs";
+import { fragmentName, JOURNAL_DIR } from "@gtrabanco/agentic-workflow/journal/fragment";
 
 import { FRAGMENT_DIR, JOURNAL_PATH, MARKER_DIR, sandboxGitEnv } from "./auto-log-session.js";
 import { runtimeBin, runtimeEnv } from "./runtime.js";
@@ -44,14 +44,11 @@ import type { GitReader } from "./auto-log-session.js";
 export const LOG_SESSION_INVOCATION_CONTRACT = "log-session-invocation@1";
 
 /**
- * The project's own writer, relative to its root. Resolved **first** so an
- * authoring checkout keeps judging its own copy, and never the only route: the
- * scaffold ships no `scripts/` tree, so a target project answers through the
- * crate's `session-close` command instead (issue #553 S5).
+ * The crate subcommand that renders the facts. One route for every tree: the
+ * `scripts/` forwarder an authoring checkout used to carry is retired (issue
+ * #858), and the package's own entry is what a target project already resolves
+ * (issue #553 S5).
  */
-export const WRITER_SCRIPT = "scripts/session-close.mjs";
-
-/** The crate subcommand that replaces the script in a project without one. */
 export const WRITER_COMMAND = "session-close";
 
 /** The key the record falls back to when the host named no session id (O12). */
@@ -63,9 +60,8 @@ export const WRITER_TIMEOUT_MS = 5000;
 /** The record's own suffix, beside #394's `.start` marker in the same directory. */
 const RECORD_SUFFIX = ".log-session";
 
-/** The shape the writer answered with: which route ran, and its bytes. */
+/** The shape the writer answered with: whether the crate route ran, and its bytes. */
 export type WriterAnswer =
-  | { writer: "script"; facts: string }
   | { writer: "cli"; facts: string }
   | { writer: "absent"; facts: null; reason: string };
 
@@ -86,7 +82,7 @@ export interface InvocationRecord extends InvocationTarget {
   readonly session: string;
   /** UTC second of the invocation (`YYYY-MM-DDTHH:MM:SSZ`). */
   readonly invokedAt: string;
-  readonly writer: "script" | "cli" | "absent";
+  readonly writer: "cli" | "absent";
   /** The writer's own stdout, byte for byte — `null` when it is not there. */
   readonly facts: string | null;
   readonly reason?: string;
@@ -186,7 +182,7 @@ function journalBytes(root: string, journal: string): number | null {
 
 /**
  * Where this session's entry must go (S3, AC3). The carrier outranks the
- * journal, exactly as `#394`'s publisher and `session-close.mjs close` treat
+ * journal, exactly as `#394`'s publisher and `runner session-close close` treat
  * it, and the name comes from the grammar's one owner — `fragmentName`, the
  * same function the crate's `journal name` CLI prints. Nothing here is created:
  * a resolver that made the carrier real would be an opt-in nobody consented to.
@@ -233,10 +229,9 @@ export function readWriterFacts(options: {
   const run = options.run ?? defaultSpawn;
   const bin = options.bin ?? runtimeBin();
   const timeoutMs = options.timeoutMs ?? WRITER_TIMEOUT_MS;
-  const script = path.join(root, WRITER_SCRIPT);
 
-  const spawnWriter = (route: "script" | "cli", program: string, argv: string[]): WriterAnswer => {
-    const label = route === "cli" ? `runner ${WRITER_COMMAND}` : WRITER_SCRIPT;
+  const spawnWriter = (program: string, argv: string[]): WriterAnswer => {
+    const label = `runner ${WRITER_COMMAND}`;
     const result = run(program, argv, {
       cwd: root,
       encoding: "utf8",
@@ -250,22 +245,18 @@ export function readWriterFacts(options: {
       const detail = String(result.stderr ?? "").trim() || String(result.stdout ?? "").trim();
       return { writer: "absent", facts: null, reason: `${label} exited ${result.status}${detail ? `: ${detail}` : ""}` };
     }
-    return { writer: route, facts: String(result.stdout ?? "") };
+    return { writer: "cli", facts: String(result.stdout ?? "") };
   };
-
-  // The project's own writer wins where it exists, so an authoring checkout
-  // keeps judging its own copy — byte for byte, the answer it always gave.
-  if (fs.existsSync(script)) return spawnWriter("script", bin, [script, "render", "--kind", "auto"]);
 
   const crateBin = options.crateBin === undefined ? runnerBin() : options.crateBin;
   if (crateBin === null) {
     return {
       writer: "absent",
       facts: null,
-      reason: `no writer at ${WRITER_SCRIPT} and the runner crate is not resolvable`,
+      reason: `the runner crate is not resolvable, so \`runner ${WRITER_COMMAND}\` cannot run here`,
     };
   }
-  return spawnWriter("cli", bin, [crateBin, WRITER_COMMAND, "render", "--kind", "auto"]);
+  return spawnWriter(bin, [crateBin, WRITER_COMMAND, "render", "--kind", "auto"]);
 }
 
 function defaultSpawn(
@@ -388,11 +379,10 @@ export function composeDirective(record: InvocationRecord): string {
   }
   lines.push("");
   if (record.writer !== "absent" && record.facts !== null) {
-    const label = record.writer === "cli" ? `runner ${WRITER_COMMAND}` : WRITER_SCRIPT;
-    lines.push("Session facts, from the project's own writer at invocation (`" + label + " render --kind auto`):");
+    lines.push(`Session facts, from \`runner ${WRITER_COMMAND} render --kind auto\` at invocation:`);
     lines.push(record.facts.trimEnd());
     lines.push("");
-    const close = record.writer === "cli" ? `agentic_workflow_run { "subcommand": "${WRITER_COMMAND}", "args": ["close"] }` : `${WRITER_SCRIPT} close`;
+    const close = `agentic_workflow_run { "subcommand": "${WRITER_COMMAND}", "args": ["close"] }`;
     lines.push(
       fragment
         ? `Run the skill's Process steps 3 and 5 with these values: write the entry with your Summary, Decisions and Next through the call above, then run \`${close}\`.`
@@ -400,7 +390,7 @@ export function composeDirective(record: InvocationRecord): string {
     );
   } else {
     lines.push(
-      `Writer: neither \`${WRITER_SCRIPT}\` nor the crate's \`${WRITER_COMMAND}\` command could run here${record.reason ? ` (${record.reason})` : ""}, so its facts were not computed here.`,
+      `Writer: the crate's \`${WRITER_COMMAND}\` command could not run here${record.reason ? ` (${record.reason})` : ""}, so its facts were not computed here.`,
     );
     lines.push(
       fragment

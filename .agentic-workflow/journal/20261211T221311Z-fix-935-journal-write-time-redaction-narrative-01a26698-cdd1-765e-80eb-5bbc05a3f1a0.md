@@ -1,0 +1,6 @@
+## 2026-12-11T22:13:11Z — fix/935-journal-write-time-redaction — narrative
+- **Commits:** 14 (`301496bb…b8bd0df8`)
+- **Files:** 19 files
+- **Summary:** Completé la verificación externa del fix #935 (redacción de credenciales en journal write-time): encontré y corregí dos advisories AV1 y AV2 en el scanner de shapes de credenciales, actualicé tests, documentación y carriers. Luego creé issue #937 para una nueva feature declarativa (sección Secrets en .gitignore, pregunta init-workspace, config key extraRules) en lugar de mezclarlo con PR #936 que estaba quedando muy grande.
+- **Decisions:** PR #936 no se aterriza por exceso de scope; se separa en issue propio #937 para no mezclar hotfix de redacción con nueva feature declarativa. Se verificó y resolvió la superficie-unknown del batch-scheduler para #937: el content guard (#470) descartaba el issue por autor desconocido — se declaró ## Author en el cuerpo y la segunda pasada resolvió las 5 superficies. Se corrigió .pi/agentic-workflow.jsonc que se había dañado por una llamada previa a config set — se restauró el commit original.
+- **Next:** Cuando quieras: /unit-lane --from-issue 937 para implementar la feature declarativa (sección Secrets en .gitignore, init-workspace pregunta de consentimiento, config key extraRules). El PR #936 (fix #935) queda listo para aterrizarse cuando el owner lo decida.

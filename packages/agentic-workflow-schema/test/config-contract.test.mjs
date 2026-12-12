@@ -47,6 +47,7 @@ test("the base registry carries the feature sections the issue names", () => {
     "contentGuard",
     "docRetention",
     "batchScheduler",
+    "extensions",
     "relay",
   ]);
   for (const entry of BASE_CONFIG_SECTIONS) {

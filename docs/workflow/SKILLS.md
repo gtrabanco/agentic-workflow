@@ -9,18 +9,25 @@ ownership, ledger-only after feature 61), the `review-change` findings engine
 `verification-contract` acceptance guard, and the workflow's own internal
 review pack: `review-code`, `review-security`, `review-verify`,
 `review-debt`, `review-design`, `review-a11y`, `review-brand`, `review-perf`,
-`review-seo`. Additionally, **1 metadata-internal** contract not discoverable
-by the `skills` CLI (`skill-lint`; it carries `metadata.internal: true`
-which the CLI respects to exclude from `npx skills add` discovery). The 16
-user-facing skills cover setup, repository-state discovery/resolution, the
+`review-seo`. Additionally, **5 metadata-internal** contracts not discoverable
+by the `skills` CLI (`skill-lint`, `performance-patterns`, `typescript-patterns`,
+`aw-apply` and `aw-review`; each carries
+`metadata.internal: true`, which the CLI respects to exclude from `npx skills
+add` discovery). The 16 user-facing skills cover setup, repository-state discovery/resolution, the
 adaptive unit lane, execution, review, audit, finding folds, docs generation,
 issue triage, session logging, workflow status, the batch scheduler and the
 ceremony-failure doctor. The former fixed pipeline
 (`design-feature` → `review-spec` → `plan-feature` → `review-plan`) and the
 autopilot role (`ship-roadmap`) are retired (feature 61): their work lives in
 `unit-lane`'s catalog steps and the companion pi package's deterministic
-`advance` conductor. **skill-lint** is a repo-only maintenance tool (not a
-workflow skill) and is excluded from the workflow skill index entirely.
+`advance` conductor. **skill-lint** and **typescript-patterns** is a repo-only maintenance tool (not a
+workflow skill) and is excluded from the workflow skill index entirely;
+**performance-patterns** is repo-only for the same reason — its catalogue names
+one language and one runtime, so it is never offered to a target project.
+**aw-apply** and **aw-review** are repo-only because they drive this
+repository's own development — the local minimal mode (owner: [`LOCAL_MODE.md`](LOCAL_MODE.md));
+their portable ceremony-free projections ship as the pi package's two `/aw-*`
+prompt commands, which name the skills as their source of truth.
 
 ## Which command drives what
 
@@ -145,7 +152,7 @@ roadmap registration are the lane's `plan` catalog step, reached from
 
 | Skill | Scope | Role | Hands off to |
 |---|---|---|---|
-| `review-change` | the **change** | Run applicable isolated reviews, verify the frozen acceptance blob against the current code receipt, map criteria to diff evidence, classify once, and persist one SHA-bound verdict. **Mandatory before merge** | manual `fold-findings` → re-run `review-change` (recommended on failure) |
+| `review-change` | the **change** | Run the applicable reviews — one fused inline session for a `standard` tier, one session per pass for `high`, isolated always for `--adversarial N` (`review-topology@1`) — verify the frozen acceptance blob against the current code receipt, map criteria to diff evidence, classify once, and persist one SHA-bound verdict. **Mandatory before merge** | manual `fold-findings` → re-run `review-change` (recommended on failure) |
 | `fold-findings` | the **findings ledger** | Repair the selected queue in compatible atomic batches. Every finding retains an individual ledger verdict and evidence; batching is allowed only when members share a correction rule, validator, and rollback boundary | re-run `review-change` / surface a real dispute for user decision |
 | `audit-pr` | the **PR** | Read-first merge gate that **consumes the current `review-change` `REVIEW-PASS` receipt** (absent/stale with no current repair receipt → blocker routed to `/review-change`, never re-reviewed) → SHA-bound verdict receipt (`merge-ready`/`blocked`) or evidenced blockers; never edits or merges | `execute-phase` / `unit-lane` / `triage-issue` |
 | `product-audit` | the **product** | Measured-trigger full-spectrum health check (`audit-trigger@1`: drift signal, threshold debt, or explicit owner request — under-threshold invocation returns `insufficient-corpus`); every dimension starts at its deterministic producer's receipt, only the non-mechanizable remainder is model-swept; dimensions the project's ceremony profile does not declare are `n/a` (#436, consumption-side); mines feature docs → proposes issues + roadmap add/remove (never auto-fixes); findings typed 1:1 with review's vocabulary, route cells are resolver hand-offs (`finding-route@1`); scope-export recurrence (≥ 2 consecutive units exporting scope → planning-quality finding routed to #64) | `triage-issue` / `unit-lane` |
@@ -175,7 +182,11 @@ roadmap registration are the lane's `plan` catalog step, reached from
 
 | Skill | Role |
 |---|---|
+| `typescript-patterns` | The repo-internal advanced-TypeScript reference for this repository's own `.ts` sources: 24 patterns across type-level programming, the modern compiler features with their version floors and measured behaviour, and the anti-pattern table enforced by the pinned compiler's `erasableSyntaxOnly`/`verbatimModuleSyntax` or pinned by `scripts/typescript-patterns.test.mjs`. Repo-only — advises this tree, never a target project |
 | `skill-lint` | After editing a SKILL.md or a reference beside one: runs the content checks (`bun scripts/skill-lint.mjs` — hidden comments, frontmatter tags, invisible codepoints, unpinned URLs, credential/exfiltration shapes, backslash paths, time-sensitive claims, frontmatter flow scalars; rules in `references/CHECKS.md`) and lints the authoring + machine-surface registration rules. Repo-only — reports, never repairs; the train version is stamped by `scripts/release.mjs apply` (D-40-14) |
+| `performance-patterns` | Before "optimising" a hot path, or when `review-perf` needs a measured number: the sixteen-pattern catalogue with the ratios this repository measured per runtime (`references/PATTERNS.md`), the six mechanical detectors (`references/RULES.md`), the `scripts/perf-benchmarks.mjs` measurer and its `--check` parity gate. Repo-only — it names one language and one runtime, which the stack-agnostic rule forbids a shipped skill from doing (issue #870 D1) |
+| `aw-apply` | The local minimal mode's apply arm for work on this repository itself (owner: `LOCAL_MODE.md`): routes through the computed tier and triage-issue's `one-shot` verdict first, otherwise applies inline — verbatim `S1..Sn`, ledgers frozen at cut, red-first tests, state through the writers — owner as external verifier. Repo-only; portable projection = the pi package's `/aw-apply` prompt |
+| `aw-review` | The local minimal mode's external verification arm: read-only by mechanics, the anti-self-verify check, blockers proved against the base commit, the already-recorded filter (`Known:` line), the ceremony scope, sibling sweep, spot check and the SHA-bound `EXTERNAL VERIFY` receipt. Repo-only; portable projection = the pi package's `/aw-review` prompt |
 
 ## Invocation & arguments reference
 

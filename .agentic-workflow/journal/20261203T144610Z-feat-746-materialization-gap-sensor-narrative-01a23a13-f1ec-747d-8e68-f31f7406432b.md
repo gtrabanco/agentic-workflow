@@ -1,6 +1,0 @@
-## 2026-12-03T14:46:10Z — feat/746-materialization-gap-sensor — narrative
-- **Commits:** 34 (`314cd7a8…5831da5f`)
-- **Files:** 33 files
-- **Summary:** Unit 746 materialization-gap-sensor lane start: seeded from issue --from-issue #746, tier classify (standard), pre-spec (questions: none), fused design/plan pass closed (owner decisions D3 schema vocabulary + D4 dry-run-demonstration + D5 relay legs), 3 commits — the lane dispatched leg 1 and the relay completed all 9 legs in subsequent sessions delivering PR #795.
-- **Decisions:** D3 (form chat): the dimension's candidate classes as a closed schema export (MATERIALIZATION_CANDIDATE_KINDS vocabularies.ts, AGENTS.md normative row, version bump + changeset on the one train) rather than prose classes or README-block-only — one grammar, one owner (IR11). D4 (form chat): AC1's 'on a real target run' demonstrated by the in-tree dry-run (P7) plus the owner's post-merge target run as external check — avoids an owner-gated close-out but preserves the AC's real-target wording. D5 (form chat): execution as relay legs (9 legs, one phase per leg, coherence review last) over inline execute-phase — the fresh-context coherence read (AC-5) is the reason.
-- **Next:** PR #795 review and merge (forge state: OPEN); the unit doc evidence table and all triaged steps complete; the lane's close-out ladder is audit-pr before merge

@@ -17,8 +17,8 @@
  * reachable only through a matched, committed glob naming suites that exist.
  *
  * Usage
- *   node scripts/test-route.mjs --check <path>   # the route for one path
- *   node scripts/test-route.mjs --list          # every route the map declares
+ *   runner test-route --check <path>   # the route for one path
+ *   runner test-route --list          # every route the map declares
  *
  * Exit: 0 a plan was printed; 1 a usage error or an unknown argument. This
  * planner writes nothing.

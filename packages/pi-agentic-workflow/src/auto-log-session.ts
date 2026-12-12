@@ -4,7 +4,7 @@
  * Pi-free on purpose: this module knows git and the filesystem, and nothing
  * about events, sessions or the host. The wiring
  * (`extension/auto-log-session-wiring.ts`) is the only place that knows Pi
- * exists, and the renderer (`@gtrabanco/agentic-workflow/src/log/render.mjs`)
+ * exists, and the renderer (`@gtrabanco/agentic-workflow/log/render`)
  * is where the entry's bytes come from — one owner for the shape, imported, not
  * copied.
  *
@@ -29,8 +29,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 
-import type { LogFacts } from "@gtrabanco/agentic-workflow/src/log/render.mjs";
-import { isMachineLedgerExempt } from "@gtrabanco/agentic-workflow/src/machine-ledger/index.mjs";
+import type { LogFacts } from "@gtrabanco/agentic-workflow/log/render";
+import { isMachineLedgerExempt } from "@gtrabanco/agentic-workflow/machine-ledger";
 
 /** The project journal, relative to the project root (the template's default). */
 export const JOURNAL_PATH = "docs/LOGS.md";

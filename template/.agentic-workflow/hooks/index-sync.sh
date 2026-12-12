@@ -19,8 +19,23 @@
 #
 # usage (as any of the three hooks): index-sync.sh <hook-name...>
 # always exits 0.
+#
+# The sync is bounded (issue #908): the sync child has been observed hanging
+# forever when git spawns the hook (node event loop never drains), which
+# blocked the git operation indefinitely. A clean sync takes 3-4.5s, so a
+# clean run is never clipped; a hung one is killed and the hook still exits 0
+# — stale index + the grep fallback is the declared degradation (AC21).
 
 set -u
+
+AGENTIC_WORKFLOW_HOOK_SYNC_TIMEOUT_S=15
+
+# Run a command under the sync bound. `timeout` owns the wait object; shell
+# return codes stay the sole success signal, so a timed-out (exit 124) sync is
+# swallowed exactly like a failing one — never a git failure.
+run_sync_bounded() {
+  timeout "${AGENTIC_WORKFLOW_HOOK_SYNC_TIMEOUT_S}" "$@" >/dev/null 2>&1 || true
+}
 
 # Run the pinned argv verbatim (it already carries `doc --sync --quiet`).
 # Returns 1 when there is no pin, when the pin names no launcher this host can
@@ -39,7 +54,7 @@ run_pinned_argv() {
     */*) [ -x "${argv[0]}" ] || return 1 ;;
     *) command -v "${argv[0]}" >/dev/null 2>&1 || return 1 ;;
   esac
-  "${argv[@]}" >/dev/null 2>&1 || true
+  run_sync_bounded "${argv[@]}"
   return 0
 }
 
@@ -55,5 +70,5 @@ if [ -z "${bin}" ]; then
   exit 0
 fi
 
-"$bin" doc --sync --quiet >/dev/null 2>&1 || true
+run_sync_bounded "$bin" doc --sync --quiet
 exit 0

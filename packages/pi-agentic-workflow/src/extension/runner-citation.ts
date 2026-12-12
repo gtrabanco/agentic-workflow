@@ -26,7 +26,7 @@
 
 import { readFileSync } from "node:fs";
 
-import { segmentTokens, splitCommandSegments } from "@gtrabanco/agentic-workflow/src/tool-choice/policy.mjs";
+import { segmentTokens, splitCommandSegments } from "@gtrabanco/agentic-workflow/tool-choice/policy";
 
 /** The symbol a pi session resolves to the tool surface, never to a shell call. */
 export const RUNNER_CITATION_HEAD = "runner";

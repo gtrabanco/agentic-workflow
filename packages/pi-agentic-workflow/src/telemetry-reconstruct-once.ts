@@ -25,13 +25,13 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { LEDGER_PATH, parseLedger } from "@gtrabanco/agentic-workflow/src/telemetry/ledger.mjs";
+import { LEDGER_PATH, parseLedger } from "@gtrabanco/agentic-workflow/telemetry/ledger";
 import {
   mergeIntoJsonl,
   mergeIntoLedger,
   piAgentDir,
   reconstructProject,
-} from "@gtrabanco/agentic-workflow/src/telemetry/reconstruct.mjs";
+} from "@gtrabanco/agentic-workflow/telemetry/reconstruct";
 
 export interface AutoReconstructOptions {
   /** The project the transcripts belong to and the ledger lives in. */

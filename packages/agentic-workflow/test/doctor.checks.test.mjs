@@ -18,7 +18,7 @@ import { fileURLToPath } from "node:url";
 import { BASE_CONFIG_SECTIONS } from "@gtrabanco/agentic-workflow-schema";
 
 import { DoctorRefusal, renderDoctor, runDoctor } from "../src/doctor/doctor.mjs";
-import { CHECK_PROBES } from "../src/doctor/checks.mjs";
+import { CHECK_PROBES, MERGE_INSTALLER_BIN } from "../src/doctor/checks.mjs";
 import {
   COMPANION_PAIRINGS,
   DOCTOR_CHECK_STATUSES,
@@ -85,8 +85,7 @@ function healthyOps(overrides = {}) {
     [`${ROOT}/.serena/project.local.yml`]: "language_servers:\n  - typescript\n",
     [`${ROOT}/.gitattributes`]: "docs/ROADMAP.md merge=agentic-shared-roadmap\ndocs/generated/** merge=docs-generated\n",
     [`${ROOT}/scripts/local-gate.mjs`]: "// the project's gate installer\n",
-    [`${ROOT}/scripts/shared-doc-merge.mjs`]: "// the project's driver installer\n",
-    [`${ROOT}/scripts/docs-generated-merge.mjs`]: "// the project's projection driver installer\n",
+    [MERGE_INSTALLER_BIN]: "// the crate's merge-driver installer\n",
     [`${AGENT_DIR}/settings.json`]: JSON.stringify({ packages: ["npm:gentle-engram@latest", "npm:pi-clear"] }),
     [`${AGENT_DIR}/npm/node_modules/gentle-engram/package.json`]: JSON.stringify({ version: "0.8.0" }),
     [`${ROOT}/.mcp.json`]: JSON.stringify({ mcpServers: {} }),
@@ -102,7 +101,7 @@ function healthyOps(overrides = {}) {
     bins,
     versions,
     files,
-    dirs: { [`${ROOT}/.git/hooks`]: ["pre-push"], [`${ROOT}/.serena`]: ["project.yml", "project.local.yml"], [`${ROOT}/scripts`]: ["local-gate.mjs", "shared-doc-merge.mjs", "docs-generated-merge.mjs"] },
+    dirs: { [`${ROOT}/.git/hooks`]: ["pre-push"], [`${ROOT}/.serena`]: ["project.yml", "project.local.yml"], [`${ROOT}/scripts`]: ["local-gate.mjs"] },
     git,
     http,
     ghAuth: { authenticated: true, detail: "Logged in to github.com as operator" },
@@ -258,9 +257,10 @@ test("a declared but un-armed merge driver is `unarmed` naming the driver (gap 3
   const row = check(envelope, "merge-drivers");
   assert.equal(row.status, "unarmed");
   assert.deepEqual(row.evidence.unarmed.sort(), ["agentic-shared-roadmap", "docs-generated"]);
-  assert.equal(row.move, "ask-consent-write", "the project's own installer repairs it");
+  assert.equal(row.move, "ask-consent-write", "the crate's installer repairs it");
   assert.ok(row.action && row.action.program && Array.isArray(row.action.args), "the action is a runnable command");
-  assert.match(row.action.display, /shared-doc-merge\.mjs --install/u);
+  assert.match(row.action.display, /^runner shared-merge --install$/u, "the repair names the runner form, never a retired script path");
+  assert.deepEqual(row.action.args.slice(0, 2), [MERGE_INSTALLER_BIN, "shared-merge"], "the action runs the crate's entry with its subcommand");
 });
 
 test("a project that declares no merge driver is `not-applicable` with no advisory", async () => {
@@ -499,4 +499,37 @@ test("a diverged config file names the new options and the removed keys (issue #
   const file = row.evidence.files.find((entry) => entry.file === "agentic-workflow.json");
   assert.equal(file.missing.includes("logSession.publisher"), true);
   assert.equal(file.removed.includes("guards"), true);
+});
+
+// ── config-files names a file it cannot use (issue #915 S2) ─────────────────
+
+test("config-files reports a project file that does not parse as a mismatch naming it (issue #915 S2)", async () => {
+  const base = healthyOps();
+  const file = `${ROOT}/.pi/agentic-workflow.json`;
+  const ops = {
+    ...base,
+    readText: (path) => (path === file ? '{\n  "logSession": { "enabled": true }\n' : base.readText(path)),
+    exists: (path) => path === file || base.exists(path),
+  };
+  const row = check(await runDoctor({ ops, inventoryText: README }), "config-files");
+
+  assert.equal(row.status, "mismatch", JSON.stringify(row.evidence));
+  assert.match(row.advisory, /agentic-workflow\.json/u, "the advisory names the file");
+  assert.match(row.advisory, /line 3:1/u, "and the parse offset, so the operator opens the right line");
+  assert.equal(row.instruction, null, "a file that does not parse is fixed by hand; no command rewrites it");
+});
+
+test("config-files reads an existing file it cannot read as a mismatch, never absent (issue #915 S2)", async () => {
+  const base = healthyOps();
+  const file = `${ROOT}/.pi/agentic-workflow.json`;
+  const ops = {
+    ...base,
+    readText: (path) => (path === file ? null : base.readText(path)),
+    exists: (path) => path === file || base.exists(path),
+  };
+  const row = check(await runDoctor({ ops, inventoryText: README }), "config-files");
+
+  assert.equal(row.status, "mismatch", `unreadable is not "no config here": ${JSON.stringify(row.evidence)}`);
+  assert.match(row.advisory, /agentic-workflow\.json/u);
+  assert.match(row.advisory, /read/u);
 });

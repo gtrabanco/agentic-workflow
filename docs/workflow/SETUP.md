@@ -12,8 +12,15 @@ bun run setup:env:check      # verify only — installs nothing, writes nothing
 bun run setup:env:doctor     # the tool doctor's evidence, per surface (JSON envelope)
 ```
 
-The root `package.json` scripts forward to `node scripts/setup-env.mjs`; the direct
-forms are the same:
+The root `package.json` scripts forward to this checkout's crate entry
+(`node packages/agentic-workflow/bin/agentic-workflow.mjs setup-env`); the
+direct forms are the same, and the bootstrap form is the launcher at the pin,
+because the one command that must run before bun exists cannot be launched by
+bun (`npx --yes @gtrabanco/agentic-workflow@<pin> setup-env` — the pin is
+[RUNNER.md's](../../skills/runner-contract/references/RUNNER.md), never restated
+here). The command's own flags are `--check` (verify only) and `--doctor
+[--json]` (the tool doctor's envelope), so `runner setup-env --check` is the
+read-only half.
 
 All three run with `node`; bun runs them too. The first two are this repository's
 provisioner; `--doctor` is the deterministic **checker** (feature 537,
@@ -45,16 +52,16 @@ target: run everything inside WSL (the scripts refuse `win32` with this note).
 |---|---|---|
 | `node` | runs the repo's scripts and suites; you need it anyway to install the `pi` CLI (`npm install -g @earendil-works/pi-coding-agent` requires npm) | you — the scripts neither verify nor install node (S11) |
 | `git` | the repo itself | you |
-| `pi` CLI | the agent this workflow ships for; hosts the `gentle-engram` pi package | you — `npm install -g @earendil-works/pi-coding-agent`; `setup-env.mjs` fails with a clear message when it is absent, it never installs pi |
+| `pi` CLI | the agent this workflow ships for; hosts the `gentle-engram` pi package | you — `npm install -g @earendil-works/pi-coding-agent`; `runner setup-env` fails with a clear message when it is absent, it never installs pi |
 
 `.node-version` records the Node major the repo's own CI suites run (`v24` at
-the time of writing); it is read by CI, not by `setup-env.mjs`. A newer major
+the time of writing); it is read by CI, not by `runner setup-env`. A newer major
 on your machine is fine — node is your prerequisite, not the script's concern
 (S11).
 
 ## The doctor — what the state actually is
 
-`runner doctor` (`node scripts/setup-env.mjs --doctor` here) is one
+`runner doctor` (`runner setup-env --doctor` is the same envelope's installer half) is one
 read-only pass over the **documented** tool inventory — the `tool-inventory@1`
 block of [`packages/agentic-workflow/README.md`](../../packages/agentic-workflow/README.md) —
 and it is the single declaration of what the workflow depends on: each row says
@@ -88,12 +95,12 @@ owns its value shape and every consumer); this page owns only how this
 repository's checkout is **armed** with it.
 
 ```sh
-node scripts/setup-env.mjs           # arms it: writes .pi/vehicle.env (gitignored)
-. .pi/vehicle.env                    # source it in the shell that launches your session
-node scripts/setup-env.mjs --check   # verifies it, read-only: the row names the observed source
+runner setup-env           # arms it: writes .pi/vehicle.env (gitignored)
+. .pi/vehicle.env           # source it in the shell that launches your session
+runner setup-env --check   # verifies it, read-only: the row names the observed source
 ```
 
-`setup-env.mjs` writes the override pointing at this checkout's
+`runner setup-env` writes the override pointing at this checkout's
 `packages/agentic-workflow/bin/agentic-workflow.mjs` (`bun` when it is installed,
 `node` otherwise). The file is local and per-checkout by construction — its value
 is an absolute path — so a fresh worktree re-runs the provisioner instead of
@@ -107,7 +114,7 @@ in the check output and nothing is written. An empty value is the unset spelling
 When a merged unit touched `skills/` or `packages/`, the next session's installed
 release is behind the tree **by construction** — that is the normal state, not a
 defect. The tool doctor's `dogfooding-vehicle` row is what makes it visible:
-`bun scripts/setup-env.mjs --doctor` prints it with the installed version, the
+`runner setup-env --doctor` prints it with the installed version, the
 newest canary tag and the resolved target. Two moves, and only two:
 
 - **arm the override** for a session that must see the tree right now (the
@@ -124,7 +131,7 @@ instead of filing a defect (owner:
 
 ## The toolchain, per tool
 
-`node scripts/setup-env.mjs` is **progressive** (S8): every pass probes the
+`runner setup-env` is **progressive** (S8): every pass probes the
 machine and runs one layer of fixes — tools first, then config — so a step is
 installed before the next one runs. A failed step stops the pipeline naming
 the tool; the loop re-verifies (max 3 passes) until everything checks out or
@@ -168,7 +175,7 @@ local state — which is exactly what the config layer rebuilds. If serena (or
 the root suites) misbehave in a new worktree, run the same command there:
 
 ```sh
-cd /path/to/worktree && node scripts/setup-env.mjs
+cd /path/to/worktree && runner setup-env
 ```
 
 It converges to exit 0 once the local state exists, so a worktree resetup is
@@ -207,7 +214,7 @@ Committed shared state — the scripts verify it, they never rewrite it:
 - `.node-version` — the Node major the repo's CI suites run (the setup script neither verifies nor installs node — S11).
 - `.bun-version` — the minimum bun version (1.4.0, the version CI pins), used when you opt into bun; the script repairs an install that is behind the pin.
 - `.serena/project.yml` — the Serena project config (verified present and
-  non-empty in every `setup-env.mjs` mode).
+  non-empty in every `setup-env` mode).
 - `.serena/memories/` — Serena's project memories.
 - `.engram/` — Engram's project config and store (`config.json`,
   `manifest.json`, `chunks/`). **Byte-identical after any script run** — the

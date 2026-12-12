@@ -17,6 +17,7 @@
 
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { BASE_CONFIG_SECTIONS, configFileCandidates, effectiveSections } from "@gtrabanco/agentic-workflow-schema";
 
@@ -59,19 +60,25 @@ function companionPin(ops, dir) {
   return null;
 }
 
-/** The installers a project may ship for its own declared merge drivers. */
+/** The crate's own entry — the installer every checkout has, since the
+ *  `scripts/` forwarders are retired (issue #858): git executes a file, and a
+ *  driver is armed by a file, never by a subcommand of one. */
+export const MERGE_INSTALLER_BIN = fileURLToPath(new URL("../../bin/agentic-workflow.mjs", import.meta.url));
+
+/** The installers for the declared merge drivers: the crate's entry, one command
+ *  per driver family it can arm. */
 function mergeInstaller(ops, drivers) {
   const groups = [];
-  if (drivers.some((driver) => driver.startsWith("agentic-shared-"))) groups.push(["scripts/shared-doc-merge.mjs", "--install", "the shared-document drivers"]);
-  if (drivers.includes("docs-generated")) groups.push(["scripts/docs-generated-merge.mjs", "--install", "the generated-projection driver"]);
-  for (const [script, flag, label] of groups) {
-    if (ops.exists(at(ops, script))) {
+  if (drivers.some((driver) => driver.startsWith("agentic-shared-"))) groups.push(["shared-merge", "the shared-document drivers"]);
+  if (drivers.includes("docs-generated")) groups.push(["docs-generated-merge", "the generated-projection driver"]);
+  for (const [command, label] of groups) {
+    if (ops.exists(MERGE_INSTALLER_BIN)) {
       return {
         id: "merge-drivers",
         program: ops.runtime ?? process.execPath,
-        args: [at(ops, script), flag],
+        args: [MERGE_INSTALLER_BIN, command, "--install"],
         cwd: ops.root,
-        display: `${script} ${flag}`,
+        display: `runner ${command} --install`,
         label,
       };
     }
@@ -472,9 +479,16 @@ export const CHECK_PROBES = Object.freeze([
         const candidates = configFileCandidates(stem);
         const name = candidates.find((candidate) => ops.exists(at(ops, ".pi", candidate))) ?? candidates[candidates.length - 1];
         const path = at(ops, ".pi", name);
-        const text = ops.readText(path);
+        // `exists` is asked first: a file that is there and cannot be read is not
+        // "no config here" (issue #915 S2), and the loader refuses on the same
+        // distinction. Only an absent file degrades to `not-applicable`.
+        const exists = ops.exists(path);
+        const text = exists ? ops.readText(path) : null;
         const fileSections = selected.sections.filter((section) => section.file === stem);
-        if (text === null) return { file: name, path, exists: false, missing: [], removed: [], converged: true };
+        if (!exists) return { file: name, path, exists: false, missing: [], removed: [], converged: true };
+        if (text === null) {
+          return { file: name, path, exists: true, error: "the file exists but could not be read", missing: [], removed: [], converged: false };
+        }
         return { file: name, path, ...divergenceForText(fileSections, text) };
       });
       return { files, extensions: discovered.extensions.length };
@@ -491,7 +505,7 @@ export const CHECK_PROBES = Object.freeze([
         const removed = diverged.reduce((total, file) => total + file.removed.length, 0);
         parts.push(`${diverged.map((file) => file.file).join(", ")}: ${missing} new options available, ${removed} removed keys — run config default`);
       }
-      for (const file of broken) parts.push(`${file.file} is not valid JSON5 (${file.error}) — fix it by hand; config default refuses to rewrite it`);
+      for (const file of broken) parts.push(`${file.file} cannot be used (${file.error}) — fix it by hand; config default refuses to rewrite it`);
       return {
         status: "mismatch",
         advisory: parts.join("; "),

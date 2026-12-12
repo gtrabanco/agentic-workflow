@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/repair-receipt.mjs,packages/agentic-workflow/src/repair-receipt/index.mjs obligations=contract,failure-path,boundary
+// test-obligation: protects=packages/agentic-workflow/src/repair-receipt/index.mjs,packages/agentic-workflow/src/repair-receipt/index.mjs obligations=contract,failure-path,boundary
 /**
  * repair-receipt.test.mjs — issue #698: the fold's REPAIR-RECEIPT becomes a
  * machine-consumable currency, and every failing condition fails closed.
@@ -38,17 +38,19 @@ import {
   deriveRoute,
   judgeRepair,
   repairScopeDigest,
-} from "./repair-receipt.mjs";
+} from "../packages/agentic-workflow/src/repair-receipt/index.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
-const SCRIPT = fileURLToPath(new URL("./repair-receipt.mjs", import.meta.url));
+/** The crate's entry and the subcommand this suite judges (issue #858). */
+const SCRIPT = fileURLToPath(new URL("../packages/agentic-workflow/bin/agentic-workflow.mjs", import.meta.url));
+const COMMAND = "repair-receipt";
 const SHA_A = "a".repeat(40);
 const SHA_B = "b".repeat(40);
 const SHA_C = "c".repeat(40);
 const DIGEST = "d".repeat(64);
 
 function run(cwd, ...args) {
-  const result = spawnSync(process.execPath, [SCRIPT, ...args], { cwd, encoding: "utf8" });
+  const result = spawnSync(process.execPath, [SCRIPT, COMMAND, ...args], { cwd, encoding: "utf8" });
   return { code: result.status ?? 1, stdout: result.stdout ?? "", stderr: result.stderr ?? "" };
 }
 
@@ -116,7 +118,7 @@ test("the marker encodes the route and every piece of evidence it checked", () =
     assert.equal(parseRepairReceipt(broken), null);
   }
   assert.deepEqual([...REPAIR_CLASSES], ["ceremony", "docs-only"]);
-  assert.deepEqual([...REPAIR_ROUTES], ["RE-REVIEW-SKIPPED", "RE-REVIEW-OPTIONAL", "RE-REVIEW-REQUIRED", "REPLAN-ROUTE", "PRODUCT-ROUTE"]);
+  assert.deepEqual([...REPAIR_ROUTES], ["RE-REVIEW-SKIPPED", "RE-REVIEW-OPTIONAL", "RE-REVIEW-REQUIRED", "REPLAN-ROUTE", "PRODUCT-ROUTE", "PATH-PROTECTION-ROUTE"]);
   assert.match(body, REPAIR_MARKER_RE);
 });
 
@@ -182,6 +184,64 @@ test("a stale gate receipt staled only by ceremony bookkeeping stays gate curren
   // A docs-only path in a stale gate delta is not gated evidence: no currency.
   const notGated = derivedOf({ gateStalePaths: ["docs/workflow/SETUP.md"], gateOk: false });
   assert.equal(judgeRepair({ marker: parseRepairReceipt(body), headSha: SHA_B, derived: { ...notGated, scope: derived.scope } }).currency, false);
+});
+
+test("a path-guard fail freezes the batch and the receipt quotes the verdict", () => {
+  // Issue #880: the fold's checkpoint is a gate the facts carry, so a batch that
+  // touches a protected path without its records derives the freeze route — the
+  // fold never hand-picks it, and a marker that claims currency is not current.
+  const pathGuard = { verdict: "fail", reason: "approval-required", phase: "P7", freezeAfter: "P4", freeze: true };
+  const derived = derivedOf({ freeze: "path-guard", pathGuard });
+  assert.equal(deriveRoute(derived), "PATH-PROTECTION-ROUTE");
+
+  const body = renderRepairBody({
+    sha: SHA_B, unit: "698-toy-unit", reviewed: SHA_A, scope: derived.scope,
+    classKind: derived.classKind, route: "PATH-PROTECTION-ROUTE", ac: derived.acHash,
+    gate: derived.gateDigest, open: 0, pathGuard,
+  });
+  assert.match(body, /^- Path guard: `PATH-GUARD fail — approval-required` at `P7` · freeze-after `P4`$/m);
+  const judged = judgeRepair({ marker: parseRepairReceipt(body), headSha: SHA_B, derived });
+  assert.equal(judged.current, true, judged.reason);
+  assert.equal(judged.currency, false, "a path-protection freeze grants nothing");
+  assert.equal(judged.route, "PATH-PROTECTION-ROUTE");
+
+  // Fail-closed in the other direction: a marker claiming merge currency over a
+  // batch the facts freeze is not current, and the reason names the route.
+  const currencyBody = renderRepairBody({
+    sha: SHA_B, unit: "698-toy-unit", reviewed: SHA_A, scope: derived.scope,
+    classKind: derived.classKind, route: "RE-REVIEW-SKIPPED", ac: derived.acHash,
+    gate: derived.gateDigest, open: 0, pathGuard,
+  });
+  const lying = judgeRepair({ marker: parseRepairReceipt(currencyBody), headSha: SHA_B, derived });
+  assert.equal(lying.current, false);
+  assert.match(lying.reason, /PATH-PROTECTION-ROUTE/);
+});
+
+test("a degraded checkpoint is quoted and never freezes", () => {
+  // A unit with no `path-protection-plan@1` to enforce: the fold cannot author a
+  // declaration a freeze would need, so the verdict is quoted and the batch
+  // keeps its own route.
+  const pathGuard = { verdict: "fail", reason: "malformed-declaration", phase: "P1", freezeAfter: "n/a", freeze: false };
+  const derived = derivedOf({ pathGuard });
+  assert.equal(deriveRoute(derived), "RE-REVIEW-SKIPPED");
+  const body = renderRepairBody({
+    sha: SHA_B, unit: "698-toy-unit", reviewed: SHA_A, scope: derived.scope,
+    classKind: derived.classKind, route: "RE-REVIEW-SKIPPED", ac: derived.acHash,
+    gate: derived.gateDigest, open: 0, pathGuard,
+  });
+  assert.match(body, /^- Path guard: `PATH-GUARD fail — malformed-declaration` at `P1` · freeze-after `n\/a`$/m);
+  assert.equal(judgeRepair({ marker: parseRepairReceipt(body), headSha: SHA_B, derived }).currency, true);
+});
+
+test("an unchecked checkpoint is stated as n/a, never as a silent pass", () => {
+  const derived = derivedOf({ pathGuard: { verdict: "n/a", reason: null, phase: null, freezeAfter: "n/a", freeze: false } });
+  const body = renderRepairBody({
+    sha: SHA_B, unit: "698-toy-unit", reviewed: SHA_A, scope: derived.scope,
+    classKind: derived.classKind, route: "RE-REVIEW-SKIPPED", ac: derived.acHash,
+    gate: derived.gateDigest, open: 0, pathGuard: derived.pathGuard,
+  });
+  assert.match(body, /^- Path guard: n\/a — .+$/m);
+  assert.equal(judgeRepair({ marker: parseRepairReceipt(body), headSha: SHA_B, derived }).currency, true);
 });
 
 test("the newest marker wins and an absent one judges nothing", () => {
@@ -349,6 +409,97 @@ test("the facts re-derive end to end: ceremony repair is currency, a source delt
     const sourceFacts = await collectRepairFacts({ root: cwd, unit: "698-toy-unit", reviewed: base, head: sourceHead });
     assert.equal(sourceFacts.derived.classKind, null);
     assert.equal(deriveRoute(sourceFacts.derived), "RE-REVIEW-REQUIRED");
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+test("the facts derive the path checkpoint at the unit's last declared phase (issue #880)", async () => {
+  const { collectRepairFacts } = await import("../packages/agentic-workflow/src/repair-receipt/index.mjs");
+  const { sectionText } = await import("../packages/agentic-workflow/src/runner/unit-doc-phases.mjs");
+  const { buildManifest, assembleReceipt, GATE_RECEIPT_PATH } = await import("../packages/agentic-workflow/src/gate-receipt/index.mjs");
+  const crypto = await import("node:crypto");
+
+  const cwd = mkdtempSync(join(tmpdir(), "repair-guard-"));
+  try {
+    const git = (...args) => spawnSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.test", "-c", "commit.gpgsign=false", ...args], { cwd, encoding: "utf8" });
+    const commit = (message) => {
+      git("add", "-A", "--", ".");
+      const done = git("commit", "-qm", message);
+      assert.equal(done.status, 0, done.stderr);
+      return git("rev-parse", "HEAD").stdout.trim();
+    };
+    git("init", "-q", "-b", "main");
+    mkdirSync(join(cwd, "docs/fix/880-toy-unit"), { recursive: true });
+    const specPath = join(cwd, "docs/fix/880-toy-unit/SPEC.md");
+    writeFileSync(specPath, [
+      "---",
+      "ac-hash: placeholder",
+      "---",
+      "",
+      "# 880 — toy",
+      "",
+      "## Acceptance criteria",
+      "",
+      "1. the toy answers.",
+      "",
+      "## Tasks",
+      "",
+      "- P1 — one step",
+      "  (Implements: S1)",
+      "- P7 — the last step",
+      "  (Implements: S1)",
+      "",
+      "```text",
+      "path-protection-plan@1",
+      "freeze-after: P4",
+      "kind | path | justification",
+      "created | packages/toy/test/*.test.mjs | the unit's own suite",
+      "```",
+      "",
+      "## Findings",
+      "",
+      "| id | S# / file:line | axis | severity | impact | class | route |",
+      "|---|---|---|---|---|---|---|",
+      "",
+      "## Log",
+      "",
+    ].join("\n"));
+    const acceptanceHash = crypto.createHash("sha256").update(sectionText(readFileSync(specPath, "utf8"), "Acceptance criteria")).digest("hex");
+    writeFileSync(specPath, readFileSync(specPath, "utf8").replace("ac-hash: placeholder", `ac-hash: ${acceptanceHash}`));
+    mkdirSync(join(cwd, "packages/toy/test"), { recursive: true });
+    writeFileSync(join(cwd, "packages/toy/test/case.test.mjs"), "test('a', () => {});\n");
+    const reviewed = commit("cut the toy unit");
+
+    // The group's repair touches the protected suite, and the fold commits it.
+    writeFileSync(join(cwd, "packages/toy/test/case.test.mjs"), "test('a', () => { assert; });\n");
+    const head = commit("test: fold the review's assertion");
+
+    const facts = await collectRepairFacts({ root: cwd, unit: "880-toy-unit", reviewed, head });
+    assert.equal(facts.derived.pathGuard.phase, "P7", "the guard runs at the unit doc's last declared phase");
+    assert.equal(facts.derived.pathGuard.verdict, "fail");
+    assert.equal(facts.derived.pathGuard.reason, "protected-modification", "neither the fold's row nor the owner's exists yet");
+    assert.equal(facts.derived.pathGuard.freeze, true);
+    assert.equal(facts.derived.freeze, "path-guard");
+    assert.equal(deriveRoute(facts.derived), "PATH-PROTECTION-ROUTE");
+
+    // The fold's own justification row lifts it to the owner's decision, and only
+    // the owner's `approval` row passes — the fold never authored one.
+    writeFileSync(join(cwd, "docs/fix/880-toy-unit/decisions.md"), [
+      "```text",
+      "path-protection-records@1",
+      "kind | paths | phase | date | authority | justification",
+      "justification | packages/toy/test/case.test.mjs | P7 | 2026-12-08 | execute-phase | the review's assertion is repaired in place",
+      "approval | packages/toy/test/case.test.mjs | P7 | 2026-12-08 | human-owner | owner's answer to ask deadbeef: approve the fold",
+      "```",
+      "",
+    ].join("\n"));
+    const approvedHead = commit("docs: record the batch's protected edit");
+    const approved = await collectRepairFacts({ root: cwd, unit: "880-toy-unit", reviewed, head: approvedHead });
+    assert.equal(approved.derived.pathGuard.verdict, "pass");
+    assert.equal(approved.derived.pathGuard.reason, "approved");
+    assert.equal(approved.derived.pathGuard.freeze, false);
+    assert.equal(approved.derived.freeze, null);
   } finally {
     rmSync(cwd, { recursive: true, force: true });
   }

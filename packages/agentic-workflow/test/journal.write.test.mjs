@@ -39,7 +39,7 @@ import { tempRoot } from "../../../scripts/temp-root.mjs";
 
 const binPath = new URL("../bin/agentic-workflow.mjs", import.meta.url).pathname;
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
-const sessionClose = path.join(repoRoot, "scripts", "session-close.mjs");
+const sessionClose = path.join(repoRoot, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
 
 /** A pinned write-time second: the CLI's `--timestamp` keeps names stable. */
 const PINNED = "2026-11-08T12:30:00Z";
@@ -118,7 +118,7 @@ test("journal write: the block equals the session-close renderer for the same fa
   const repo = newRepo("parity");
   git(repo, "commit", "-q", "--allow-empty", "-m", "second");
   const cells = ["--summary", "Same prose.", "--decisions", "Same choice.", "--next", "Same next."];
-  const writer = spawnSync(process.execPath, [sessionClose, "render", ...cells], {
+  const writer = spawnSync(process.execPath, [sessionClose, "session-close", "render", ...cells], {
     encoding: "utf8",
     cwd: repo,
     env: sandboxGitEnv(),
@@ -475,6 +475,120 @@ test("journal write --supersedes needs an explicit conversation session", () => 
   assert.equal(run.status, 2, run.stdout);
   assert.match(run.stderr, /--supersedes needs an explicit --session/u);
   assert.deepEqual(names(repo), [stale], "no byte written");
+});
+
+// A fragment written with no `--session` lands under the shared `local` slug,
+// and its entry has no conversation to belong to. The errata path refused it
+// twice over (measured 2026-12-09 on this repository: a stale shared entry
+// could not be marked), so every such entry appended to `docs/LOGS.md` as
+// current text beside the entry that corrected it. A correction is still a
+// conversation's act — the shared slug never corrects anything — but it may
+// name a shared entry.
+test("journal write --supersedes corrects a fragment written under the shared local slug", () => {
+  const repo = newRepo("errata-shared");
+  const shared = runCli(
+    ["journal", "write", "--kind", "narrative", "--summary", "The stale shared entry.", "--timestamp", PINNED],
+    repo,
+  );
+  assert.equal(shared.status, 0, shared.stderr);
+  const target = JSON.parse(shared.stdout).name;
+  assert.match(target, /-local[.]md$/u, "an unflagged write lands under the shared slug");
+  const staleBytes = fs.readFileSync(path.join(repo, JOURNAL_DIR, target), "utf8");
+
+  const run = runCli(
+    [
+      "journal", "write", "--kind", "narrative", "--summary", "The corrected shared entry.", "--session", "s1",
+      "--supersedes", target, "--timestamp", "2026-11-08T13:30:00Z",
+    ],
+    repo,
+  );
+  assert.equal(run.status, 0, run.stderr);
+  const receipt = JSON.parse(run.stdout);
+  assert.equal(receipt.supersedes, target, "the receipt names the shared fragment it corrects");
+  assert.equal(
+    fs.readFileSync(path.join(repo, JOURNAL_DIR, target), "utf8"),
+    staleBytes,
+    "the shared fragment's bytes are never rewritten — the correction is a new entry",
+  );
+  const body = fs.readFileSync(path.join(repo, JOURNAL_DIR, receipt.name), "utf8");
+  assert.match(body, new RegExp(`^- \\*\\*Supersedes:\\*\\* ${target}$`, "mu"), "the block declares the shared fragment it corrects");
+});
+
+test("journal write --supersedes names the newest shared fragment, never an already-corrected one", () => {
+  const repo = newRepo("errata-shared-chain");
+  const older = JSON.parse(
+    runCli(["journal", "write", "--kind", "narrative", "--summary", "The older shared entry.", "--timestamp", PINNED], repo).stdout,
+  ).name;
+  const newer = JSON.parse(
+    runCli(["journal", "write", "--kind", "narrative", "--summary", "The newer shared entry.", "--timestamp", "2026-11-08T13:00:00Z"], repo).stdout,
+  ).name;
+  assert.notEqual(older, newer);
+  const run = runCli(
+    [
+      "journal", "write", "--kind", "narrative", "--summary", "A correction of the older shared entry.", "--session", "s1",
+      "--supersedes", older, "--timestamp", "2026-11-08T13:30:00Z",
+    ],
+    repo,
+  );
+  assert.equal(run.status, 2, run.stdout);
+  assert.match(run.stderr, new RegExp(`must name the entry slot's newest fragment — ${newer.replace(/[.]/gu, "\\.")}`, "u"));
+});
+
+// The shared slug spans every branch, so its chain is per branch *and* keyed by
+// the same slug the filename carries: measured in this repository, a slash
+// branch (`fix/895-…`) never matched its own `fix-895-…` fragment, so the
+// target read as absent — and, un-bounded, unit 894's entry blocked unit 895's.
+test("journal write --supersedes scopes the shared chain to the fragment's own branch", () => {
+  const repo = newRepo("errata-shared-branch");
+  git(repo, "checkout", "-qb", "feat/toy");
+  fs.mkdirSync(path.join(repo, JOURNAL_DIR), { recursive: true });
+  const mine = "20261105T100000Z-feat-toy-narrative-local.md";
+  const other = "20261105T110000Z-other-branch-narrative-local.md";
+  for (const [name, summary] of [[mine, "the stale shared entry of this branch"], [other, "another branch's shared entry"]]) {
+    fs.writeFileSync(
+      path.join(repo, JOURNAL_DIR, name),
+      `## 2026-11-05T10:00:00Z — x — narrative\n- **Summary:** ${summary}\n- **Next:** x\n`,
+    );
+  }
+  const run = runCli(
+    [
+      "journal", "write", "--kind", "narrative", "--summary", "The corrected shared entry of this branch.", "--session", "s1",
+      "--supersedes", mine, "--timestamp", "2026-11-08T13:30:00Z",
+    ],
+    repo,
+  );
+  assert.equal(run.status, 0, run.stderr);
+  assert.equal(JSON.parse(run.stdout).supersedes, mine, "the slash branch matches its own slug, and another branch never blocks it");
+});
+
+test("journal write --supersedes refuses a shared-slug target while the conversation's own slot holds a fragment", () => {
+  const repo = newRepo("errata-shared-own-slot");
+  const shared = JSON.parse(
+    runCli(["journal", "write", "--kind", "narrative", "--summary", "The stale shared entry.", "--timestamp", PINNED], repo).stdout,
+  ).name;
+  const own = JSON.parse(
+    runCli(
+      ["journal", "write", "--kind", "narrative", "--summary", "This conversation's entry.", "--session", "s1", "--timestamp", "2026-11-08T13:00:00Z"],
+      repo,
+    ).stdout,
+  ).name;
+  // The carrier lint reads a slot as a correction chain: every fragment but the
+  // oldest names the one immediately older than it, and a shared-slug target is
+  // legal only for the slot's OLDEST fragment. A conversation that already holds
+  // an entry can therefore not correct a shared one — the writer accepted it
+  // once and the carrier refused every push for a slot that was not a chain
+  // (measured 2026-12-09: three refusals on this repository's `origin/main`).
+  const run = runCli(
+    [
+      "journal", "write", "--kind", "narrative", "--summary", "A correction of the shared entry.", "--session", "s1",
+      "--supersedes", shared, "--timestamp", "2026-11-08T13:30:00Z",
+    ],
+    repo,
+  );
+  assert.equal(run.status, 2, run.stdout);
+  assert.match(run.stderr, /already holds/u, "the refusal names the conversation's own entry");
+  assert.match(run.stderr, new RegExp(own.replace(/[.]/gu, "\\."), "u"), "and names the fragment it may correct instead");
+  assert.deepEqual(names(repo), [own, shared].sort(), "no byte written");
 });
 
 test("journal write --supersedes refuses a correction older than the fragment it corrects", () => {

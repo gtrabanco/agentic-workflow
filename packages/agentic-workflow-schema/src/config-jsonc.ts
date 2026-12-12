@@ -48,12 +48,17 @@ const HEX_DIGIT = /[0-9a-fA-F]/u;
 const DECIMAL_DIGIT = /[0-9]/u;
 
 class Reader {
+  /* `text` is a declared field rather than a constructor parameter property:
+   * a parameter property is not erasable, so `erasableSyntaxOnly` refuses it. */
+  private readonly text: string;
   private index = 0;
   private line = 1;
   private column = 1;
   private previous = "";
 
-  constructor(private readonly text: string) {}
+  constructor(text: string) {
+    this.text = text;
+  }
 
   get done(): boolean {
     return this.index >= this.text.length;

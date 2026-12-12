@@ -265,7 +265,7 @@ surfaces at emission; run it before the unit doc's first commit.
   no config — and the project keeps today's direct-append journal. The same
   question names the headless half (issue #471): an opted-in project whose CI
   agents land pull requests can add the distributable action's step
-  (`gtrabanco/agentic-workflow/journal@<tag>`) to its run, and the carrier
+  (`gtrabanco/agentic-workflow/actions/journal@<tag>`) to its run, and the carrier
   document it already received explains that step — installing it is editing
   the project's own workflow, so it is offered as text, never written for it.
   The naming grammar has one owner (`journal-fragment-grammar@1` in

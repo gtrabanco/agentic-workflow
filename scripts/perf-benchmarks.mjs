@@ -1,0 +1,667 @@
+#!/usr/bin/env node
+/**
+ * perf-benchmarks.mjs — the measurer behind `skills/performance-patterns`
+ * (issue #870 S2/S5/S6).
+ *
+ * Why this file exists: a published performance multiple is evidence or it is
+ * noise. The issue that asked for the skill carried `16x`, `7.7x` and `2x` with
+ * no source; the owner resolved that with "measure them here". This program is
+ * the measurement, so the catalogue can cite a number the repository produced.
+ *
+ * Three jobs, one contract each:
+ *
+ *   run (default)        measure every case on this host and print a fixed table
+ *                        (or `--json`). The exit code is always 0: a root suite
+ *                        cannot assert wall-clock time without being flaky, so
+ *                        the numbers are reported, never gated
+ *                        (owner: AGENTS.md §Working rules, anti-flakiness).
+ *   --check              the deterministic gate: the catalogue's pattern rows and
+ *                        this file's cases must name each other, the catalogue
+ *                        carries at least MIN_PATTERNS rows, and every detector
+ *                        the rules file publishes compiles. Exit 1 on drift.
+ *   --scan <paths…>      apply the rules file's detectors to source files and
+ *                        print one advisory line per hit. Exit 0 always: the
+ *                        issue's own recommendation is "advisory warnings first".
+ *
+ * Usage
+ *   bun scripts/perf-benchmarks.mjs [--json] [--smoke] [--case <id>]
+ *                                   [--samples <n>] [--warmup <n>] [--scale <n>]
+ *   bun scripts/perf-benchmarks.mjs --list
+ *   bun scripts/perf-benchmarks.mjs --check [--catalogue <path>] [--rules <path>]
+ *   bun scripts/perf-benchmarks.mjs --scan <path>…
+ *
+ * exit: 0 ok (run, list, scan) · 1 drift (check) · 2 usage error.
+ *
+ * Read-only: it reads the catalogue, the rules file and the paths `--scan` is
+ * given. It writes nothing, calls no network, and holds no state between runs.
+ * Sibling suite: `scripts/perf-benchmarks.test.mjs` — which is why the cases
+ * carry stable ids: the catalogue cites them.
+ */
+
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import path from "node:path";
+import process from "node:process";
+import { performance } from "node:perf_hooks";
+import { fileURLToPath } from "node:url";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const CATALOGUE = path.join(ROOT, "skills", "performance-patterns", "references", "PATTERNS.md");
+const RULES = path.join(ROOT, "skills", "performance-patterns", "references", "RULES.md");
+/** The floor S8's "at least 15 documented patterns" names; the check refuses below it. */
+const MIN_PATTERNS = 15;
+/** A delta inside this band is noise, never a win (the issue's 10ms threshold, in ratio form). */
+const NOISE_BAND = 0.05;
+const DEFAULT_SAMPLES = 7;
+const DEFAULT_WARMUP = 2;
+const SMOKE_SCALE = 0.02;
+/** The wall-clock budget of one sample, in milliseconds (see calibratedReps). */
+const TARGET_SAMPLE_MS = 50;
+/** The sample the file-read case measures: a file this repository already ships. */
+const SAMPLE_FILE = path.join(ROOT, "packages", "agentic-workflow-schema", "src", "vocabularies.ts");
+const SCAN_EXTENSIONS = new Set([".mjs", ".js", ".cjs", ".mts", ".ts"]);
+const SCAN_SKIP = new Set(["node_modules", ".git", "dist", "coverage"]);
+
+/** Deterministic pseudo-randomness: the same input every run, so a delta is the code's. */
+function seeded(seed) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const WORDS = Array.from({ length: 4096 }, (_, index) => `word-${index.toString(36)}`);
+
+/**
+ * One case: `make(scale)` builds the input once, then `baseline(input)` and
+ * `candidate(input)` do the same work two ways. `ratio` is baseline ÷ candidate,
+ * so a value above 1 means the candidate is faster.
+ */
+const CASES = [
+  {
+    id: "array-lookup",
+    title: "membership: Array.includes vs Set.has",
+    baselineLabel: "Array.includes",
+    candidateLabel: "Set.has",
+    make(scale) {
+      const size = Math.max(16, Math.round(20_000 * scale));
+      const list = Array.from({ length: size }, (_, index) => `id-${index}`);
+      const set = new Set(list);
+      return { list, set, target: "id-absent" };
+    },
+    baseline(input) {
+      return input.list.includes(input.target);
+    },
+    candidate(input) {
+      return input.set.has(input.target);
+    },
+  },
+  {
+    id: "indexed-loop",
+    title: "sum: forEach vs indexed for",
+    baselineLabel: "Array.forEach",
+    candidateLabel: "indexed for",
+    make(scale) {
+      const size = Math.max(32, Math.round(200_000 * scale));
+      const values = Array.from({ length: size }, (_, index) => index % 97);
+      return { values };
+    },
+    baseline(input) {
+      let total = 0;
+      input.values.forEach((value) => {
+        total += value;
+      });
+      return total;
+    },
+    candidate(input) {
+      let total = 0;
+      const { values } = input;
+      for (let index = 0; index < values.length; index += 1) total += values[index];
+      return total;
+    },
+  },
+  {
+    id: "string-build",
+    title: "string assembly: += in the loop vs push + join",
+    baselineLabel: "+= per chunk",
+    candidateLabel: "push + join",
+    make(scale) {
+      const size = Math.max(16, Math.round(20_000 * scale));
+      return { chunks: Array.from({ length: size }, (_, index) => WORDS[index % WORDS.length]) };
+    },
+    baseline(input) {
+      let text = "";
+      for (const chunk of input.chunks) text += chunk;
+      return text;
+    },
+    candidate(input) {
+      const parts = [];
+      for (const chunk of input.chunks) parts.push(chunk);
+      return parts.join("");
+    },
+  },
+  {
+    id: "memoize",
+    title: "pure call: recomputed vs memoized",
+    baselineLabel: "recompute",
+    candidateLabel: "memoized",
+    make() {
+      const memo = new Map();
+      const fib = (n) => (n < 2 ? n : fib(n - 1) + fib(n - 2));
+      const memoFib = (n) => {
+        if (memo.has(n)) return memo.get(n);
+        const value = n < 2 ? n : memoFib(n - 1) + memoFib(n - 2);
+        memo.set(n, value);
+        return value;
+      };
+      return { fib, memoFib, n: 18 };
+    },
+    baseline(input) {
+      return input.fib(input.n);
+    },
+    candidate(input) {
+      return input.memoFib(input.n);
+    },
+  },
+  {
+    id: "object-shape",
+    title: "object creation: properties added after the literal vs one literal shape",
+    baselineLabel: "added after",
+    candidateLabel: "literal shape",
+    make(scale) {
+      return { count: Math.max(16, Math.round(40_000 * scale)) };
+    },
+    baseline(input) {
+      let total = 0;
+      for (let index = 0; index < input.count; index += 1) {
+        const shape = { a: index };
+        shape.b = index + 1;
+        shape.c = index + 2;
+        total += shape.a + shape.b + shape.c;
+      }
+      return total;
+    },
+    candidate(input) {
+      let total = 0;
+      for (let index = 0; index < input.count; index += 1) {
+        const shape = { a: index, b: index + 1, c: index + 2 };
+        total += shape.a + shape.b + shape.c;
+      }
+      return total;
+    },
+  },
+  {
+    id: "property-hoist",
+    title: "hot loop: nested property read vs a hoisted local",
+    baselineLabel: "obj.prop per iteration",
+    candidateLabel: "hoisted local",
+    make(scale) {
+      return { count: Math.max(64, Math.round(1_000_000 * scale)), box: { value: 3 } };
+    },
+    baseline(input) {
+      let total = 0;
+      for (let index = 0; index < input.count; index += 1) total += input.box.value;
+      return total;
+    },
+    candidate(input) {
+      let total = 0;
+      const { value } = input.box;
+      for (let index = 0; index < input.count; index += 1) total += value;
+      return total;
+    },
+  },
+  {
+    id: "typed-array",
+    title: "numeric sum: plain Array vs Float64Array",
+    baselineLabel: "Array",
+    candidateLabel: "Float64Array",
+    make(scale) {
+      const size = Math.max(64, Math.round(500_000 * scale));
+      const plain = Array.from({ length: size }, (_, index) => ((index * 37) % 1000) / 7);
+      return { plain, typed: Float64Array.from(plain) };
+    },
+    baseline(input) {
+      let total = 0;
+      const { plain } = input;
+      for (let index = 0; index < plain.length; index += 1) total += plain[index];
+      return total;
+    },
+    candidate(input) {
+      let total = 0;
+      const { typed } = input;
+      for (let index = 0; index < typed.length; index += 1) total += typed[index];
+      return total;
+    },
+  },
+  {
+    id: "group-by",
+    title: "grouping: manual reduce vs Object.groupBy",
+    baselineLabel: "reduce into an object",
+    candidateLabel: "Object.groupBy",
+    make(scale) {
+      const size = Math.max(32, Math.round(20_000 * scale));
+      const random = seeded(7);
+      const kinds = ["alpha", "beta", "gamma", "delta"];
+      const records = Array.from({ length: size }, (_, index) => ({
+        id: index,
+        kind: kinds[Math.floor(random() * kinds.length)],
+      }));
+      return { records };
+    },
+    baseline(input) {
+      return input.records.reduce((groups, record) => {
+        (groups[record.kind] ??= []).push(record);
+        return groups;
+      }, {});
+    },
+    candidate(input) {
+      return Object.groupBy(input.records, (record) => record.kind);
+    },
+  },
+  {
+    id: "iterator-helper",
+    title: "pipeline: eager map+filter+slice vs lazy iterator + take",
+    baselineLabel: "eager map + filter + slice",
+    candidateLabel: "iterator map + filter + take",
+    make(scale) {
+      const size = Math.max(64, Math.round(200_000 * scale));
+      return { values: Array.from({ length: size }, (_, index) => index) };
+    },
+    baseline(input) {
+      return input.values.map((value) => value * 2).filter((value) => value % 3 === 0).slice(0, 10);
+    },
+    candidate(input) {
+      return input.values
+        .values()
+        .map((value) => value * 2)
+        .filter((value) => value % 3 === 0)
+        .take(10)
+        .toArray();
+    },
+  },
+  {
+    id: "file-read",
+    title: "file read: readFileSync(path, 'utf8') vs the Buffer form",
+    baselineLabel: "readFileSync(path, 'utf8')",
+    candidateLabel: "readFileSync(path).toString('utf8')",
+    make() {
+      const bytes = statSync(SAMPLE_FILE).size;
+      return { file: SAMPLE_FILE, bytes };
+    },
+    baseline(input) {
+      return readFileSync(input.file, "utf8").length;
+    },
+    candidate(input) {
+      return readFileSync(input.file).toString("utf8").length;
+    },
+  },
+];
+
+const CASE_IDS = CASES.map((entry) => entry.id);
+
+const USAGE = `usage: bun scripts/perf-benchmarks.mjs [--json] [--smoke] [--case <id>] [--samples <n>] [--warmup <n>] [--scale <n>]
+       bun scripts/perf-benchmarks.mjs --list
+       bun scripts/perf-benchmarks.mjs --check [--catalogue <path>] [--rules <path>]
+       bun scripts/perf-benchmarks.mjs --scan <path>…
+
+  --list        print every case id, sorted
+  --check       refuse a catalogue and bench that name different things; exit 1 on drift
+  --scan        apply the rules file's detectors to the given paths (advisory, exit 0)
+  --json        the run as machine data
+  --smoke       a tiny workload with one sample (a shape check, never a measurement)
+`;
+
+/**
+ * The flags each mode declares. A flag outside this set is a usage error, never
+ * a silent drop: `--check --json` used to exit 0 and print no JSON, which is the
+ * "accepted and ignored" defect the feedback contract refuses (external verify B3).
+ * `--debug`/`--profile` are accepted everywhere — every runner subcommand takes
+ * them and this program has no tiers.
+ */
+const MODE_FLAGS = Object.freeze({
+  run: ["--json", "--smoke", "--case", "--samples", "--warmup", "--scale"],
+  list: ["--list"],
+  check: ["--check", "--catalogue", "--rules"],
+  scan: ["--scan"],
+});
+const MODE_LABEL = Object.freeze({ run: "the run", list: "--list", check: "--check", scan: "--scan" });
+
+/** A usage error: one line on stderr, the usage block, exit 2. */
+function usage(message) {
+  process.stderr.write(`perf-benchmarks: ${message}\n\n${USAGE}`);
+  process.exit(2);
+}
+
+function parseArgs(argv) {
+  const options = {
+    mode: "run",
+    json: false,
+    smoke: false,
+    case: null,
+    samples: DEFAULT_SAMPLES,
+    warmup: DEFAULT_WARMUP,
+    scale: 1,
+    catalogue: CATALOGUE,
+    rules: RULES,
+    scan: [],
+  };
+  const seen = [];
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index];
+    seen.push(arg);
+    if (arg === "--help" || arg === "-h") {
+      process.stdout.write(USAGE);
+      process.exit(0);
+    } else if (arg === "--list") {
+      options.mode = "list";
+    } else if (arg === "--check") {
+      options.mode = "check";
+    } else if (arg === "--json") {
+      options.json = true;
+    } else if (arg === "--smoke") {
+      options.smoke = true;
+    } else if (arg === "--case") {
+      options.case = argv[++index] ?? usage("--case needs an id");
+      if (!CASE_IDS.includes(options.case)) usage(`unknown case ${options.case}`);
+    } else if (arg === "--samples" || arg === "--warmup" || arg === "--scale") {
+      const value = Number(argv[++index]);
+      if (!Number.isFinite(value) || value < 0) usage(`${arg} expects a non-negative number`);
+      options[arg.slice(2)] = value;
+    } else if (arg === "--catalogue") {
+      options.catalogue = path.resolve(argv[++index] ?? usage("--catalogue needs a path"));
+    } else if (arg === "--rules") {
+      options.rules = path.resolve(argv[++index] ?? usage("--rules needs a path"));
+    } else if (arg === "--scan") {
+      options.mode = "scan";
+      index += 1;
+      while (index < argv.length && !argv[index].startsWith("--")) {
+        options.scan.push(path.resolve(argv[index]));
+        index += 1;
+      }
+      index -= 1;
+      if (options.scan.length === 0) usage("--scan needs at least one path");
+    } else if (arg === "--debug" || arg === "--profile") {
+      // Accepted by every subcommand of the runner; this program has no tiers.
+    } else {
+      usage(`unknown flag ${arg}`);
+    }
+  }
+  const allowed = new Set([...MODE_FLAGS[options.mode], "--debug", "--profile"]);
+  for (const flag of seen) {
+    if (!allowed.has(flag)) usage(`${flag} does not apply to ${MODE_LABEL[options.mode]}`);
+  }
+  if (options.smoke) {
+    options.scale = options.samples === DEFAULT_SAMPLES ? SMOKE_SCALE : options.scale;
+    options.samples = 1;
+    options.warmup = 0;
+  }
+  return options;
+}
+
+/** The fastest sample: the least scheduler-contaminated estimate of the engine's own cost. */
+function fastest(values) {
+  return Math.min(...values);
+}
+
+/** Milliseconds per operation: `reps` calls, averaged. */
+function measureOnce(run, reps) {
+  const start = performance.now();
+  for (let index = 0; index < reps; index += 1) run();
+  return (performance.now() - start) / reps;
+}
+
+/**
+ * Repetitions that make one sample cost about TARGET_SAMPLE_MS, calibrated per
+ * side: a baseline and a candidate rarely cost the same per call, and equal
+ * *time* per sample is what makes the two medians comparable. A timer that sees
+ * 0.0002 ms of work is measuring the clock, not the code — the empirical reason
+ * the first cut of this file reported ratios that moved 3x between runs.
+ */
+function calibratedReps(run, options) {
+  if (options.smoke) return 1;
+  const perOp = measureOnce(run, 1);
+  return Math.max(1, Math.min(2_000_000, Math.round(TARGET_SAMPLE_MS / Math.max(perOp, 1e-7))));
+}
+
+/** Warm up, then sample both sides of one case and answer its row. */
+function measureCase(entry, options) {
+  const row = {
+    id: entry.id,
+    title: entry.title,
+    baseline: entry.baselineLabel,
+    candidate: entry.candidateLabel,
+    baselineMs: null,
+    candidateMs: null,
+    ratio: null,
+    verdict: "skipped",
+    samples: options.samples,
+  };
+  let input;
+  try {
+    input = entry.make(options.scale);
+  } catch (error) {
+    row.skipped = `input unavailable: ${error.message}`;
+    return row;
+  }
+  const baselineRun = () => entry.baseline(input);
+  const candidateRun = () => entry.candidate(input);
+  const baselineSamples = [];
+  const candidateSamples = [];
+  try {
+    const baselineReps = calibratedReps(baselineRun, options);
+    const candidateReps = calibratedReps(candidateRun, options);
+    for (let index = 0; index < options.warmup; index += 1) {
+      measureOnce(baselineRun, baselineReps);
+      measureOnce(candidateRun, candidateReps);
+    }
+    for (let index = 0; index < options.samples; index += 1) {
+      baselineSamples.push(measureOnce(baselineRun, baselineReps));
+      candidateSamples.push(measureOnce(candidateRun, candidateReps));
+    }
+  } catch (error) {
+    row.skipped = `case unavailable on this runtime: ${error.message}`;
+    return row;
+  }
+  row.baselineMs = fastest(baselineSamples);
+  row.candidateMs = fastest(candidateSamples);
+  row.ratio = row.candidateMs === 0 ? Number.POSITIVE_INFINITY : row.baselineMs / row.candidateMs;
+  row.verdict =
+    row.ratio > 1 + NOISE_BAND
+      ? "candidate-faster"
+      : row.ratio < 1 - NOISE_BAND
+        ? "baseline-faster"
+        : "within-noise";
+  return row;
+}
+
+/** The fixed table: one header, one line per case, a skipped case saying why. */
+function renderTable(rows, options) {
+  const width = Math.max(...rows.map((row) => row.id.length), 4);
+  const lines = [
+    `perf-benchmarks — ${rows.length} cases · ${process.versions.bun ? `bun ${process.versions.bun}` : `node ${process.versions.node}`} · ${options.samples} samples · scale ${options.scale}`,
+    `${"case".padEnd(width)}  ${"baseline".padEnd(26)}  ${"candidate".padEnd(28)}  ${"base ms".padStart(9)}  ${"cand ms".padStart(9)}  ${"ratio".padStart(7)}  verdict`,
+  ];
+  for (const row of rows) {
+    if (row.skipped !== undefined) {
+      lines.push(`${row.id.padEnd(width)}  ${row.skipped}`);
+      continue;
+    }
+    lines.push(
+      `${row.id.padEnd(width)}  ${row.baseline.slice(0, 26).padEnd(26)}  ${row.candidate.slice(0, 28).padEnd(28)}  ${row.baselineMs.toFixed(4).padStart(9)}  ${row.candidateMs.toFixed(4).padStart(9)}  ${row.ratio.toFixed(2).padStart(6)}x  ${row.verdict}`,
+    );
+  }
+  lines.push(`noise band: ±${Math.round(NOISE_BAND * 100)}% — anything inside it is reported as within-noise, never as a win`);
+  return `${lines.join("\n")}\n`;
+}
+
+/** The catalogue's pattern rows: id plus the evidence cell that must name a case or a probe. */
+function parseCatalogue(text) {
+  const rows = [];
+  for (const line of text.split("\n")) {
+    if (!/^\|\s*\*{0,2}P\d+\*{0,2}\s*\|/u.test(line)) continue;
+    const cells = line.split("|").slice(1, -1).map((cell) => cell.trim());
+    rows.push({ id: cells[0].replace(/\*/gu, ""), evidence: cells[2] ?? "" });
+  }
+  return rows;
+}
+
+/** The rules file's detector rows: id, the backticked `/pattern/flags`, the severity. */
+function parseRules(text) {
+  const rows = [];
+  for (const line of text.split("\n")) {
+    if (!/^\|\s*R\d+\s*\|/u.test(line)) continue;
+    const cells = line.split("|").slice(1, -1).map((cell) => cell.trim());
+    const idiom = /`([^`]+)`/u.exec(cells[1] ?? "");
+    rows.push({ id: cells[0], source: idiom === null ? "" : idiom[1], severity: cells[2] ?? "" });
+  }
+  return rows;
+}
+
+/** A detector's `/pattern/flags` text → a RegExp, or null when it does not compile. */
+function compileDetector(source) {
+  if (!source.startsWith("/")) return null;
+  const last = source.lastIndexOf("/");
+  if (last <= 0) return null;
+  try {
+    return new RegExp(source.slice(1, last), source.slice(last + 1));
+  } catch {
+    return null;
+  }
+}
+
+/** The deterministic gate. One printed line per finding, then the verdict. */
+function check(options) {
+  const findings = [];
+  let catalogueText = "";
+  let rulesText = "";
+  try {
+    catalogueText = readFileSync(options.catalogue, "utf8");
+  } catch {
+    findings.push(`no-catalogue ${path.relative(ROOT, options.catalogue)}`);
+  }
+  try {
+    rulesText = readFileSync(options.rules, "utf8");
+  } catch {
+    findings.push(`no-rules ${path.relative(ROOT, options.rules)}`);
+  }
+  const rows = catalogueText === "" ? [] : parseCatalogue(catalogueText);
+  const rules = rulesText === "" ? [] : parseRules(rulesText);
+
+  if (catalogueText !== "" && rows.length < MIN_PATTERNS) findings.push(`too-few-rows ${rows.length}`);
+  const cited = new Set();
+  for (const row of rows) {
+    const token = row.evidence.split(/\s+/u)[0] ?? "";
+    const match = /^(bench|probe):([a-z0-9][a-z0-9-]*)$/u.exec(token);
+    if (match === null) {
+      findings.push(`missing-evidence ${row.id}`);
+      continue;
+    }
+    if (match[1] === "bench") {
+      if (!CASE_IDS.includes(match[2])) findings.push(`unknown-case ${match[2]}`);
+      else cited.add(match[2]);
+    }
+  }
+  for (const id of CASE_IDS) if (!cited.has(id)) findings.push(`uncited-case ${id}`);
+  for (const rule of rules) {
+    if (compileDetector(rule.source) === null) findings.push(`bad-detector ${rule.id}`);
+  }
+
+  for (const finding of findings) process.stdout.write(`${finding}\n`);
+  process.stdout.write(`catalogue: ${rows.length} rows · bench: ${CASE_IDS.length} cases · rules: ${rules.length}\n`);
+  if (findings.length > 0) {
+    process.stdout.write("verdict: FAIL\n");
+    return 1;
+  }
+  process.stdout.write("verdict: PASS\n");
+  return 0;
+}
+
+/** Every source file under the given paths, sorted, skipping the vendored trees. */
+function collectFiles(targets, out = []) {
+  for (const target of targets) {
+    let info;
+    try {
+      info = statSync(target);
+    } catch {
+      continue;
+    }
+    if (info.isDirectory()) {
+      for (const entry of readdirSync(target, { withFileTypes: true }).sort((left, right) => left.name.localeCompare(right.name))) {
+        if (entry.isDirectory()) {
+          if (!SCAN_SKIP.has(entry.name)) collectFiles([path.join(target, entry.name)], out);
+        } else if (SCAN_EXTENSIONS.has(path.extname(entry.name))) {
+          out.push(path.join(target, entry.name));
+        }
+      }
+    } else if (SCAN_EXTENSIONS.has(path.extname(target))) {
+      out.push(target);
+    }
+  }
+  return out;
+}
+
+/** Apply every detector to every file; advisory only, so the exit is always 0. */
+function scan(options) {
+  const rules = parseRules(readFileSync(options.rules, "utf8"))
+    .map((rule) => ({ ...rule, regex: compileDetector(rule.source) }))
+    .filter((rule) => rule.regex !== null);
+  const files = collectFiles(options.scan);
+  let hits = 0;
+  for (const file of files) {
+    let text;
+    try {
+      text = readFileSync(file, "utf8");
+    } catch {
+      continue;
+    }
+    const relative = path.relative(ROOT, file) || file;
+    const lines = text.split("\n");
+    const reported = new Set();
+    for (const rule of rules) {
+      rule.regex.lastIndex = 0;
+      for (const match of text.matchAll(new RegExp(rule.regex.source, rule.regex.flags.includes("g") ? rule.regex.flags : `${rule.regex.flags}g`))) {
+        const line = text.slice(0, match.index).split("\n").length;
+        const key = `${rule.id}:${line}`;
+        if (reported.has(key)) continue;
+        reported.add(key);
+        hits += 1;
+        process.stdout.write(`${rule.severity} ${rule.id} ${relative}:${line} — ${lines[line - 1]?.trim().slice(0, 100) ?? ""}\n`);
+      }
+    }
+  }
+  process.stdout.write(`scan: ${files.length} files · ${hits} hits\n`);
+  return 0;
+}
+
+const options = parseArgs(process.argv.slice(2));
+
+if (options.mode === "list") {
+  process.stdout.write(`${[...CASE_IDS].sort().join("\n")}\n`);
+  process.exit(0);
+}
+if (options.mode === "check") process.exit(check(options));
+if (options.mode === "scan") process.exit(scan(options));
+
+const selected = options.case === null ? CASES : CASES.filter((entry) => entry.id === options.case);
+const rows = selected.map((entry) => measureCase(entry, options));
+if (options.json) {
+  process.stdout.write(
+    `${JSON.stringify(
+      {
+        schema: "perf-benchmarks@1",
+        runtime: process.versions.bun ? `bun ${process.versions.bun}` : `node ${process.versions.node}`,
+        samples: options.samples,
+        scale: options.scale,
+        cases: rows,
+      },
+      null,
+      2,
+    )}\n`,
+  );
+} else {
+  process.stdout.write(renderTable(rows, options));
+}
+process.exit(0);

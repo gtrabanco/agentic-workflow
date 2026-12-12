@@ -148,9 +148,9 @@ the HEAD sha and start time at session open.
      `--supersedes <the fragment it corrects>`: it lands the correction as a
      NEW fragment whose block names the one it corrects, the lint reads the
      pair as one entry plus its correction, and the aggregator lands the
-     correction once. The `already registered` refusal names that flag when you
-     forget it. Once the entry is already in `docs/LOGS.md` there is no
-     fragment left to name — a new entry is the append the journal allows.
+     correction once; a shared-slug (`local`) entry can be named only while the
+     slot is empty, so once you hold one you correct that one. An entry already
+     in `docs/LOGS.md` has no fragment left to name: append a new one.
 
    Omit `--decisions` / `--next` when there is nothing real to record — the script drops the line
    rather than emitting an empty one. A user-supplied note is prepended to the
@@ -193,6 +193,10 @@ memory reference, `../unit-lane/references/MEMORY.md`.
 - **Never use an expensive model for this.** It's summarization; the cheapest
   available model (reasoning off where the provider allows → zero thinking
   tokens) is the ceiling, and the hooks do the free mechanical version.
+- **Never paste a literal credential — describe the command, not the value.**
+  The writers redact what the push-time `secret-scan` enforces (`PASSWORD=…`,
+  `TOKEN=…`, provider prefixes, JWTs, connection-string passwords, keys) and the
+  receipt names each one; that is a backstop, never a licence.
 - **Don't invent facts.** Decisions and next steps come from the actual session
   (your context + git), not plausible-sounding filler. If a section has nothing
   real, omit its line rather than padding.

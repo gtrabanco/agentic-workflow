@@ -1,8 +1,8 @@
 /**
  * reconstruct.d.mts — the type projection of `reconstruct.mjs` (#624, #855).
  *
- * A projection of what an importing package uses, compared against the module by
- * its consumer suites, never a second contract.
+ * A projection of the module's published names, compared against the module by
+ * the exports gate, never a second contract.
  */
 
 /** The contract id of the answer this command prints. */
@@ -10,6 +10,27 @@ export declare const RECONSTRUCT_CONTRACT_ID: string;
 
 /** The per-session JSONL store the live sink writes, relative to a project root. */
 export declare const DEFAULT_JSONL: string;
+
+/** The provenance prefix a reconstructed record carries (owned by the ledger writer). */
+export declare const RECONSTRUCT_SOURCE_PREFIX: string;
+
+/** The provenance prefix the live sink writes (owned by the ledger writer). */
+export declare const LIVE_SOURCE_PREFIX: string;
+
+/** The session identity a provenance string names (owned by the ledger writer). */
+export { sessionKeyOf } from "./ledger.mjs";
+
+/** A refusal: the command answers `RECONSTRUCT REFUSAL — <message>` and exits 2. */
+export declare class ReconstructRefusal extends Error {}
+
+/** The Pi agent directory: `$PI_CODING_AGENT_DIR`, else `~/.pi/agent`. */
+export declare function piAgentDir(env?: NodeJS.ProcessEnv, home?: string): string;
+
+/** Every transcript a project owns, in either store layout, with each one's project key. */
+export declare function listTranscripts(options?: {
+  agentDir?: string;
+  project?: string | null;
+}): { path: string; project: string | null }[];
 
 /** One record a transcript answered, in the published field order. */
 export type ReconstructedRecord = Record<string, string | number | null>;
@@ -27,8 +48,17 @@ export declare function reconstructProject(options?: {
   project?: string | null;
 }): { transcripts: unknown[]; records: ReconstructedRecord[]; skipped: { path: string; reason: string }[] };
 
-/** The Pi agent directory: `$PI_CODING_AGENT_DIR`, else `~/.pi/agent`. */
-export declare function piAgentDir(env?: NodeJS.ProcessEnv, home?: string): string;
+/** The aggregation the `stats` answer prints; a group sums only what was measured. */
+export declare function statsOf(options: {
+  project: unknown;
+  records: ReconstructedRecord[];
+  skipped?: unknown[];
+  byModel?: boolean;
+  byDate?: boolean;
+}): unknown;
+
+/** One JSON object per record, in the published field order. */
+export declare function recordsText(records: ReconstructedRecord[]): string;
 
 /** Append to the JSONL store only the sessions it does not already carry. */
 export declare function mergeIntoJsonl(options: { path: string; records: ReconstructedRecord[] }): {
@@ -41,3 +71,14 @@ export declare function mergeIntoLedger(options: { path: string; records: Recons
   added: number;
   skipped: number;
 };
+
+/** The command entry: `stats|samples|write` plus flags — exit 0 answered, 2 refused. */
+export declare function main(
+  argv: string[],
+  options?: {
+    cwd?: string;
+    env?: NodeJS.ProcessEnv;
+    stdout?: (text: string) => void;
+    stderr?: (text: string) => void;
+  },
+): number;

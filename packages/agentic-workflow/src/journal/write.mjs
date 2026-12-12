@@ -34,7 +34,8 @@ import {
   slug,
   writeFragment,
 } from "./fragment.mjs";
-import { currentBranch, isoSecond, readSessionFacts, renderEntryBlock, resolveBase, supersedesOf } from "./block.mjs";
+import { currentBranch, isoSecond, readSessionFacts, renderEntryBlockReceipt, resolveBase, supersedesOf } from "./block.mjs";
+import { mergeRedactions } from "../credential-shapes/index.mjs";
 import { LogFactsError } from "../log/render.mjs";
 
 /** A refused write. The CLI maps this to exit 2, "JOURNAL REFUSAL — <reason>". */
@@ -222,16 +223,44 @@ export function writeJournal(options) {
         "--supersedes applies to a narrative entry — a mechanical fragment's bytes are log render's, so it cannot carry the correction link",
       );
     }
-    const target = slot.find((entry) => entry.name === correction);
+    // A correction names a fragment of this conversation's chain or one of the
+    // shared slug's entries: `local` is not a conversation, so it can never
+    // correct anything, but it is exactly the identity whose stale entries had
+    // no door at all (measured 2026-12-09: both refusals fired for the same
+    // fragment, so such an entry could never be marked and appended as current
+    // text forever). The chain rule is the same on both sides — a correction
+    // names the newest fragment still uncorrected.
+    // The shared slug spans every branch, so its chain is scoped per branch and
+    // kind — the composed log's own unit: without the bound, a stale entry on one
+    // branch could not be corrected while any newer shared entry existed anywhere.
+    const shared = slotFragments(root, carrier, SHARED_SESSION_SLUG, kind).filter((entry) => entry.parsed.branch === slug(branch));
+    const ownTarget = slot.find((entry) => entry.name === correction);
+    const sharedTarget = shared.find((entry) => entry.name === correction);
+    const target = ownTarget ?? sharedTarget;
     if (target === undefined) {
-      const held = slot.length === 0 ? "the carrier holds no fragment" : `the carrier holds ${slot.map((entry) => entry.name).join(", ")}`;
+      const held = [...slot, ...shared].length === 0
+        ? "the carrier holds no fragment"
+        : `the carrier holds ${[...slot, ...shared].map((entry) => entry.name).join(", ")}`;
       throw new JournalWriteError(
-        `--supersedes ${JSON.stringify(correction)}: ${held} for session ${JSON.stringify(sessionSlug)}'s ${kind} entry — a correction names a fragment of its own conversation and kind that is still in the carrier`,
+        `--supersedes ${JSON.stringify(correction)}: ${held} for session ${JSON.stringify(sessionSlug)}'s or the shared ${JSON.stringify(SHARED_SESSION_SLUG)} slug's ${kind} entry — a correction names a fragment of its own conversation, or a shared one, in the same kind and still in the carrier`,
       );
     }
-    if (slot[0].name !== target.name) {
+    // A correction of a shared entry is legal only for the slot's OLDEST
+    // fragment: that link is the entry a chain hangs from, and the carrier lint
+    // reads exactly that (`identityFaults`). A conversation that already holds
+    // an entry therefore corrects its own entry, never a shared one — accepting
+    // it wrote a slot the lint refuses, and the malformed carrier then blocked
+    // every push (measured 2026-12-09 on this repository: three refusals on
+    // `origin/main`, written by the commit that opened this door).
+    if (ownTarget === undefined && slot.length > 0) {
       throw new JournalWriteError(
-        `--supersedes must name the entry slot's newest fragment — ${slot[0].name}; ${target.name} is already corrected, so a correction of it would be a second entry in the chain`,
+        `--supersedes ${JSON.stringify(correction)}: session ${JSON.stringify(sessionSlug)}'s ${kind} entry already holds ${slot[0].name} — a shared ${JSON.stringify(SHARED_SESSION_SLUG)} entry can be corrected only by a conversation's oldest fragment, and this conversation already has one; re-run with --supersedes ${slot[0].name} to correct its own entry`,
+      );
+    }
+    const chain = ownTarget === undefined ? shared : slot;
+    if (chain[0].name !== target.name) {
+      throw new JournalWriteError(
+        `--supersedes must name the entry slot's newest fragment — ${chain[0].name}; ${target.name} is already corrected, so a correction of it would be a second entry in the chain`,
       );
     }
     const second = isoSecond(timestamp).replace(/[-:]/gu, "");
@@ -248,6 +277,7 @@ export function writeJournal(options) {
   }
 
   let content;
+  let composed = [];
   if (kind === "narrative") {
     if (options?.content !== undefined && (options?.summary !== undefined || options?.decisions !== undefined || options?.next !== undefined)) {
       throw new JournalWriteError("give --content or the prose fields, never both — one entry, one body");
@@ -258,7 +288,10 @@ export function writeJournal(options) {
       throw new JournalWriteError("a narrative write needs --summary (or --content <block|->): the prose is the only thing a model supplies");
     } else {
       const facts = readSessionFacts(root, resolveBase(root, options?.base));
-      content = renderEntryBlock({
+      // The composer redacts the prose cells, so the block below is already
+      // clean; its count is carried into the receipt beside the byte owner's
+      // own pass (which finds nothing left to do on this route).
+      const rendered = renderEntryBlockReceipt({
         timestamp: isoSecond(timestamp),
         branch,
         label: options?.title ?? "narrative",
@@ -268,6 +301,8 @@ export function writeJournal(options) {
         next: options?.next,
         supersedes: correction,
       });
+      content = rendered.block;
+      composed = rendered.redactions;
     }
     // A supplied block cannot silently disagree with the flag: the link the lint
     // reads must be the one the caller declared.
@@ -299,5 +334,12 @@ export function writeJournal(options) {
     sessionId: session,
     timestamp,
   });
-  return { ...receipt, kind, branch, session, ...(correction === undefined ? {} : { supersedes: correction }) };
+  return {
+    ...receipt,
+    kind,
+    branch,
+    session,
+    redactions: mergeRedactions(composed, receipt.redactions),
+    ...(correction === undefined ? {} : { supersedes: correction }),
+  };
 }

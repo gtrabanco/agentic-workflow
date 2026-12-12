@@ -2,7 +2,7 @@
  * render.d.mts — the type projection of `render.mjs`.
  *
  * The pi package compiles with `strict` and imports this module at runtime
- * (`@gtrabanco/agentic-workflow/src/log/render.mjs`), so the shape it sees is
+ * (`@gtrabanco/agentic-workflow/log/render`), so the shape it sees is
  * declared once here. It is a projection, never a second contract: the names in
  * this file and the exports of `render.mjs` are compared by
  * `test/log.render.test.mjs`, so a new export cannot appear in one and not the

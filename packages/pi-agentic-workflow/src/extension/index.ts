@@ -14,13 +14,14 @@ import type {
 import type { SelectListTheme } from "@earendil-works/pi-tui";
 
 import { loadConfig } from "../config/load.js";
+import { configHealthNotice } from "../config/health.js";
 import { evaluateToolCall, isProtectedPath, isScratchPath, normalizeTarget } from "../config/path-policy.js";
 import { applyGitIdentityGuard, findGitConfigWrites, guardOptions, scratchDirs } from "../guards/git-identity.js";
 import { parseRunnerCitation, readRunnerMapping, runnerCitationRefusal } from "./runner-citation.js";
 import { startGuardPlugins } from "../guards/plugin-core.js";
 import { enforceToolChoice } from "../guards/tool-choice.js";
 import type { ToolChoiceAvailability, ToolChoiceDecision } from "../guards/tool-choice.js";
-import { resolveToolChoiceAvailability } from "@gtrabanco/agentic-workflow/src/tool-choice/availability.mjs";
+import { resolveToolChoiceAvailability } from "@gtrabanco/agentic-workflow/tool-choice/availability";
 import { createGitIdentityConsentStore, gitIdentityConsentPath } from "../guards/git-identity-consent.js";
 import { DEFAULT_TOOL_CHOICE, THINKING_LEVELS } from "../config/types.js";
 import type { EffectiveConfig, GuardMode } from "../config/types.js";
@@ -37,7 +38,9 @@ import { resolveIdentity } from "../telemetry-identity.js";
 import { runAutoReconstruct } from "../telemetry-reconstruct-once.js";
 import { execFileSync } from "node:child_process";
 import { createAutoLogSessionWiring, type AutoLogSessionWiring } from "./auto-log-session-wiring.js";
+import { registerSessionTitles } from "./session-titles-wiring.js";
 import { createStateFlowLifecycle, type StateFlowBackend, type StateFlowLifecycle } from "../stateflow/lifecycle.js";
+import { createRelayDispatchWiring } from "./relay-dispatch-wiring.js";
 import { createHooksWiring } from "./hooks-wiring.js";
 import type { HooksContext } from "./hooks-wiring.js";
 import { createInvocationWatch } from "./log-session-command.js";
@@ -517,6 +520,10 @@ export default function extension(pi: ExtensionAPI): void {
   // by default, so the wiring itself is inert until init-workspace consent and
   // a declared `enabled` group both exist. The narrow context is built per
   // call: the dispatcher never holds a session-bound object.
+  // Issue #863 — the Relay dispatch seam: a leg never dispatches on the
+  // dispatcher's own model, so the pending leg's tier reference is filled into
+  // the call at the moment it is made (owner: `routing/relay-dispatch.ts`).
+  const relayDispatch = createRelayDispatchWiring({ agentDir });
   const hooksWiring = createHooksWiring({ agentDir });
   // Issue #514 — the git identity guard's persisted approvals: one file of its
   // own beside the config, never inside it (writing state must not rewrite
@@ -531,6 +538,14 @@ export default function extension(pi: ExtensionAPI): void {
   // Issue #174: one lifecycle per session — its ownership flag must not leak
   // across sessions, so it is built where the session-bound `pi` is in scope.
   const stateFlow: StateFlowLifecycle = createStateFlowLifecycle(createStateFlowBackend(pi));
+
+  // Issue #857 — the session display name follows the skill and the lane step.
+  // A workflow command's first user message is the whole skill document wrapped
+  // in `<skill …>`, so a session named by that message shows the XML; this
+  // wiring names it instead, through Pi's own display-name API (feature-detected,
+  // so an older peer host registers nothing). Registered at load, before any
+  // run can start.
+  registerSessionTitles(pi);
 
   const { router, guards } = createExtension<PiModel>({
     registrar: toRegistrar(pi, noteCommand),
@@ -589,6 +604,17 @@ export default function extension(pi: ExtensionAPI): void {
   // is never read as one: its consent is unknown, and the refusal says so
   // instead of telling an opted-in operator to opt in.
   pi.on("session_start", (_event, ctx) => {
+    // Issue #915 — the first read of the session. A config file that does not
+    // parse used to be discovered by whichever routed command touched it, and
+    // the field report is three sessions lost before anyone saw the file name.
+    // One load here answers both the health report and every switch below, so a
+    // broken file is named (file + `line:column`) before a command can run, and
+    // the handler reads the config once instead of three times.
+    const projectTrusted = ctx.isProjectTrusted();
+    const loaded = loadConfig({ agentDir, cwd: ctx.cwd, projectTrusted });
+    const health = configHealthNotice(loaded);
+    if (health.notice) ctx.ui.notify(health.message, health.notice);
+
     const message = serenaReadiness.check(ctx.cwd);
     if (message) ctx.ui.notify(message, "warning");
 
@@ -602,13 +628,11 @@ export default function extension(pi: ExtensionAPI): void {
     // an absent package or a session with no id is a stated skip, once, and never
     // a silent no-op. The call is cheap when nothing is declared.
     void startGuardPlugins({
-      config: loadConfig({ agentDir, cwd: ctx.cwd, projectTrusted: ctx.isProjectTrusted() }).config.guardPlugins,
+      config: loaded.config.guardPlugins,
       sessionId: sessionIdOf(ctx),
       notify: (message, kind) => ctx.ui.notify(message, kind),
     });
 
-    const projectTrusted = ctx.isProjectTrusted();
-    const loaded = loadConfig({ agentDir, cwd: ctx.cwd, projectTrusted });
     if (loaded.config.telemetry?.enabled === true && telemetry === null) {
       // The id is read once, here: pi invalidates a captured context after the
       // session is replaced, and one extension instance serves one session.
@@ -716,6 +740,26 @@ export default function extension(pi: ExtensionAPI): void {
   // itself filters to `bash`, so every tool call is checked — nesting it under
   // one tool name would make the block unreachable for the calls it exists for.
   pi.on("tool_call", async (event, ctx) => {
+    // Issue #863 — the Relay dispatch seam, before every other guard: pi fires
+    // `tool_call` before the tool runs and `event.input` is mutable here, which
+    // is the whole mechanism. The seam decides and the wiring resolves; pi
+    // re-validates nothing after this handler, so only the two fields the caller
+    // omitted are ever written, from the crate's one owner of the resolution.
+    if (event.toolName === "dispatch_relay") {
+      const input = event.input as unknown as Record<string, unknown>;
+      const decision = relayDispatch.onToolCall({
+        toolName: event.toolName,
+        input,
+        cwd: ctx.cwd,
+        projectTrusted: ctx.isProjectTrusted(),
+      });
+      if (decision.kind === "block") return { block: true, reason: decision.reason };
+      if (decision.kind === "fill") {
+        if (decision.patch.model !== undefined) input.model = decision.patch.model;
+        if (decision.patch.thinkingLevel !== undefined) input.thinkingLevel = decision.patch.thinkingLevel;
+      }
+      return undefined;
+    }
     let command = "command" in event.input && typeof event.input.command === "string" ? event.input.command : undefined;
     // Issue #696 — the symbolic runner citation is never a shell command. The
     // mapping usually reaches the session with the skill itself (the bundle

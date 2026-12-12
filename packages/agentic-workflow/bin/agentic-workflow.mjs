@@ -50,7 +50,7 @@
  * closed, and `closeout`
  * runs the lane's close-out ladder (the receipt verdict plus the `→ Next:` block,
  * issue #680). It is the
- * same module `scripts/relay-packet.mjs` runs, so a project that carries only
+ * same module `runner relay` runs, so a project that carries only
  * the crate gets the identical block. Read-only: it writes nothing.
  *
  * `charter` (unit 556) is the engineering interview's deterministic half: `state`
@@ -144,25 +144,27 @@
  * has (`--workflow`, `--run-id`, `--actor`), and the fragment's session slot
  * carries `gha-<run id>` so a re-run of the same run answers `already-present`
  * instead of duplicating the entry. The distributable GitHub Action in
- * `journal/` calls exactly this operation.
+ * `actions/journal/` calls exactly this operation.
  * The example GitHub workflow and the documented `post-receive` hook both call
  * `journal aggregate` — the workflow in the runner's `CI`, the hook with a
  * `CI=true` prefix; a non-CI run is refused before the first byte moves
  * (issue #706).
  */
 
-import { readFileSync, existsSync, writeFileSync, renameSync, readdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { readFileSync, existsSync, writeFileSync, renameSync, readdirSync, writeSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { join, resolve, basename, dirname, relative } from "node:path";
+import { join, resolve, basename, dirname, relative, isAbsolute } from "node:path";
 
 // Import SDK modules
 import { create, setSection, evidence_addRow, progress_logEntry, validate } from "../src/edit/UnitDoc.mjs";
 import { obligationsVerdict, planOutputsPresent } from "../src/unit-lineage/index.mjs";
-import { rowUpsert, annotate as roadmapAnnotate, checkUnitDoc, findRow, fixRowUpsert, ROADMAP_CHECK_CODES } from "../src/edit/Roadmap.mjs";
+import { rowUpsert, annotate as roadmapAnnotate, checkUnitDoc, checkIndexTable, findRow, fixRowUpsert, ROADMAP_CHECK_CODES } from "../src/edit/Roadmap.mjs";
 import { readShared } from "../src/writer/driver.mjs";
 import {
   FIX_INDEX_DOCUMENT,
   ROADMAP_DOCUMENT,
+  ROADMAP_FEATURES_HEADING,
   ROADMAP_FIXES_HEADING,
   RoadmapMovedError,
   resolveRoadmapSource,
@@ -184,7 +186,8 @@ import {
 } from "../src/doc/section-locator.mjs";
 import { runProbe } from "../src/memory/probe.mjs";
 import { isRunnerCommand, runRunnerCommand } from "../src/runner/cli.mjs";
-import { renderHelpIndex, renderSubcommandHelp, helpEnvelope, suggestSubcommands, helpPointer, ownsItsHelp, HELP_REGISTRY } from "../src/runner/help.mjs";
+import { registerProjectExtensions } from "../src/runner/extensions.mjs";
+import { renderHelpIndex, renderSubcommandHelp, helpEnvelope, suggestSubcommands, helpPointer, ownsItsHelp, helpRow, HELP_REGISTRY, composedHelpNames } from "../src/runner/help.mjs";
 import { run as runRunnerService } from "../src/runner/runner.mjs";
 import { renderReceipt } from "../src/log/render.mjs";
 import { JournalAggregateError, aggregateJournal, checkJournal, isCiRun } from "../src/journal/aggregate.mjs";
@@ -203,11 +206,19 @@ import { detectHost, ResourcesError, RESOURCES_DETECT_CONTRACT_ID } from "../src
 import { admitTrial, ADMIT_CONTRACT_ID } from "../src/resources/admit.mjs";
 import { checkTrial, boundLine, parseDuration, CheckError, readPidLive } from "../src/resources/check.mjs";
 import { verifyUnitDoc, VERIFY_CONTRACT_ID } from "../src/verify/Verify.mjs";
+import { formatFenceViolation, readUnitDocs, unitFenceViolations } from "../src/edit/Fences.mjs";
 import { run as runCharter } from "../src/charter/interview.mjs";
 import { run as runElicitation } from "../src/elicitation/prespec.mjs";
 import { createFeedback, parseFeedbackArgs } from "../src/feedback/index.mjs";
 
 // ── Helpers ──────────────────────────────────────────────────────────────
+
+/** A path as the block should show it: root-relative when it lives inside the
+ *  checkout, absolute otherwise (a manifest re-pointed outside the tree). */
+function displayRel(root, target) {
+  const shown = relative(root, target);
+  return shown === "" || shown.startsWith("..") || isAbsolute(shown) ? target : shown;
+}
 
 function printReceipt(receipt) {
   console.log("");
@@ -303,7 +314,7 @@ function digest(text) {
 }
 
 /** The block marker a gate inventory declares its rows under (owner:
- *  `scripts/prose-gate-inventory.mjs`, which parses the same block). */
+ *  `runner prose-gate-inventory`, which parses the same block). */
 const INVENTORY_MARKER = "prose-gate-inventory@1";
 /**
  * Every real file and directory under `root`, as root-relative paths — the
@@ -340,7 +351,7 @@ function collectTree(root) {
 /**
  * The `gate-id`s a gate inventory declares. Rows are `id | statement | …`
  * lines inside the `prose-gate-inventory@1` fence — the shape
- * `scripts/prose-gate-inventory.mjs` owns — and a project spelling the same
+ * `runner prose-gate-inventory` owns — and a project spelling the same
  * rows as a markdown table (`| id | … |`) resolves the same way. The header
  * cell, the `#` directives and every other table contribute nothing.
  */
@@ -376,7 +387,9 @@ function inventoryGateIds(text) {
  * publishes. Four sources, read fresh from the tree, never hard-coded here:
  *   1. the gate inventory's `gate-id` column (docs/workflow/GATE_INVENTORY.md,
  *      the `INVENTORY_MARKER` block — every gate the workflow runs);
- *   2. audit-pr's `GATE_NAMES` (scripts/audit-pr-gate.mjs, the receipt gates);
+ *   2. audit-pr's `GATE_NAMES` (the crate's `src/audit-pr-gate/index.mjs`, the
+ *      receipt gates — the crate publishes them, so the answer never depends on
+ *      the judged project shipping a copy);
  *   3. existing skills (a doc may cite a skill's gate colloquially);
  *   4. existing script stems (scripts/<name>.mjs / <name>.test.mjs).
  * A repo carrying none of a source simply contributes nothing; in a target
@@ -390,7 +403,11 @@ function publishedGates(root) {
     }
   } catch {}
   try {
-    const block = readFileSync(join(root, "scripts", "audit-pr-gate.mjs"), "utf8").match(
+    // The crate's own module, read as committed source: `GATE_NAMES` is what the
+    // package publishes, so a project that carries no `scripts/` tree still
+    // resolves the receipt gates (issue #858 — this used to read the project's
+    // retired forwarder, and answered nothing anywhere else).
+    const block = readFileSync(fileURLToPath(new URL("../src/audit-pr-gate/index.mjs", import.meta.url)), "utf8").match(
       /export const GATE_NAMES = Object\.freeze\(\[([^\]]*)\]/su,
     );
     if (block) for (const m of block[1].matchAll(/"([^"]+)"/gu)) names.add(m[1]);
@@ -423,7 +440,8 @@ function logRefuse(reason, receipt) {
 
 const RELAY_USAGE = `usage: agentic-workflow relay <check|budget|tiers|obligations|closeout> <unit> [--repo <dir>] [--packet <dir>] [--global <file>] [--project <file>]
   check        validate the packet: documents, charter pointer, baton grammar, verdict grammar,
-               and—on a Complete verdict—the review-receipt boundary
+               and—on a Complete verdict—the review-receipt boundary; prints the pending
+               leg's dispatch: reference (unresolved — <reason> when its route holds none)
   budget       measure the leg handover (charter + baton) against the declared ceiling
   tiers        resolve each leg's model reference: the tier comes from the bundled catalog
                (src/runner/catalog.json), the reference through the fail-closed chain
@@ -432,10 +450,10 @@ const RELAY_USAGE = `usage: agentic-workflow relay <check|budget|tiers|obligatio
   <unit>       an NN-slug unit token, or a unit directory path
   --repo       read the workspace from this directory (default: this project)
   --packet     read the packet from this directory instead of .agentic-workflow/relays/<slug>
-  --global     tiers: read the global routing config from this file — the same file the
-               pi host resolves as <agentDir>/pi-agentic-workflow.json5 (a missing route
+  --global     tiers, check: read the global routing config from this file — the same file
+               the pi host resolves as <agentDir>/pi-agentic-workflow.json5 (a missing route
                is a refusal, never an inherited model)
-  --project    tiers: read the project routing config from this file
+  --project    tiers, check: read the project routing config from this file
                (.pi/pi-agentic-workflow.json5 beside the project)
 `;
 
@@ -692,55 +710,52 @@ function configRefusal(message, issues, json) {
   process.exit(2);
 }
 
+/**
+ * stdout answers synchronously, so no command loses its tail to `process.exit`.
+ *
+ * `process.exit()` discards a write a pipe is still draining, so every answer past
+ * the 64 KiB pipe buffer arrived truncated: `ceremony roadmap read` gave 65536
+ * bytes under `node` against 239084 to a file, and the same short answer under
+ * `bun` on some runs. That is the class skill-lint's report block carried (issue
+ * #895), and it sits in every command that answers through `out`, `fail`,
+ * `block` or its own `process.stdout.write` + `process.exit` pair — one seam,
+ * not twenty-five. A closed read end answers `EPIPE`: that chunk is already
+ * lost, so it ends the write instead of escaping as an uncaught throw.
+ */
+process.stdout.write = (chunk, encoding, callback) => {
+  const onWritten = typeof encoding === "function" ? encoding : callback;
+  const bytes = Buffer.isBuffer(chunk)
+    ? chunk
+    : ArrayBuffer.isView(chunk)
+      ? Buffer.from(chunk.buffer, chunk.byteOffset, chunk.byteLength)
+      : Buffer.from(String(chunk), typeof encoding === "string" ? encoding : "utf8");
+  const deadline = Date.now() + 30000;
+  let offset = 0;
+  while (offset < bytes.length) {
+    try {
+      offset += writeSync(1, bytes, offset, bytes.length - offset);
+    } catch (error) {
+      if (error && error.code === "EPIPE") break;
+      if (error && (error.code === "EAGAIN" || error.code === "EWOULDBLOCK")) {
+        // A full pipe with a non-blocking descriptor: wait for the reader, then
+        // retry. The bound keeps a reader that never drains from hanging the run.
+        if (Date.now() > deadline) throw error;
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1);
+        continue;
+      }
+      throw error;
+    }
+  }
+  if (onWritten) onWritten();
+  return true;
+};
+
 // The tier flags are consumed before any command's grammar runs (issue #424):
 // every grammar downstream is closed, so `doc` would call `--debug` an unknown
 // flag. One strip here makes the tiers universal.
 const { tier: feedbackTier, args: argv } = parseFeedbackArgs(process.argv.slice(2));
 let command = argv[0];
-if (!command) {
-  console.error(
-    "usage: bunx @gtrabanco/agentic-workflow@<pin> <unit-doc|roadmap|changelog|budgets|manifest|config|doc|section|relay|memory|log|journal|resolve-passes|runner|verify|charter|materialize|resources|provision|doctor|setup|unit-route|flow|phase-lint|diff-guard|workflow-status|pre-execution-snapshot|needs-input|substrate|ledger-provenance|quality-metrics|forge-read|ceremony|skills|setup-env|test-route|prose-gate-inventory|retention-debt|test-obligation-tags|decision-promotion|dimension-regression|journal-corpus|coverage-gap|repository-state|residual-classify|restatement-sweep|batch-scheduler|delivery-conditions|promise-coherence|skill-context|dependency-advisory-pass|unit-lineage|audit-pr-gate|adversarial-verdict|gate-receipt|review-receipt|repair-receipt|scope-manifest|review-state|differential-baseline|correction-budget|findings-corpus|session-close|test-impact|shared-merge|docs-generated-merge|docs-generate|roadmap-settle|relevant-files|machine-region-retirement|help|scaffold-contract|elicitation|guard-command|turn-contract|git-identity-check|fullauto-merge|telemetry|workflow-doctor|single-repo-leaks> [--debug|--profile] ...\n" +
-      "       (bin: agentic-workflow · pin: the `runner-contract` skill's references/RUNNER.md · the scope-less `npx agentic-workflow` is a 0.0.0 placeholder, never this package)",
-  );
-  console.error(helpPointer());
-  process.exit(1);
-}
-
 let restArgs = argv.slice(1);
-
-// `help` is the CLI's own grammar (issue #603): it answers from one registry the
-// dispatch tables and the refusal below both read, so the surface never has to
-// be re-learned from the crate README. `--help`/`-h` at the top level are the
-// same door — a person who types them is asking the identical question. The
-// three subcommands that own a richer hand-written block keep it through every
-// door: `help <sub>` re-dispatches to their own `--help`, so the bytes never
-// diverge (receipt B2), and `--json` always answers machine data (receipt B8).
-if (command === "help" || command === "--help" || command === "-h") {
-  const target = restArgs.find((arg) => !arg.startsWith("-"));
-  const wantsJson = restArgs.includes("--json");
-  const selfDoor = !wantsJson && restArgs.some((arg) => arg === "--help" || arg === "-h");
-  const door = target ?? (selfDoor ? "help" : undefined);
-  if (door && !HELP_REGISTRY[door]) {
-    const candidates = suggestSubcommands(door);
-    process.stderr.write(`Unknown subcommand: ${door}${candidates.length ? ` — did you mean ${candidates.join(" or ")}?` : ""}\n`);
-    process.stderr.write(`${helpPointer()}\n`);
-    process.exit(1);
-  }
-  if (wantsJson) {
-    process.stdout.write(`${JSON.stringify(helpEnvelope(door), null, 2)}\n`);
-    process.exit(0);
-  }
-  if (door && ownsItsHelp(door)) {
-    command = door;
-    restArgs = ["--help"];
-  } else if (door) {
-    process.stdout.write(renderSubcommandHelp(door));
-    process.exit(0);
-  } else {
-    process.stdout.write(renderHelpIndex());
-    process.exit(0);
-  }
-}
 
 // `--help`/`-h` on any declared subcommand prints that subcommand's block and
 // exits 0 — help is a question, never a failure. This arm runs before the
@@ -750,6 +765,23 @@ if (restArgs.length === 1 && (restArgs[0] === "--help" || restArgs[0] === "-h") 
   process.stdout.write(renderSubcommandHelp(command));
   process.exit(0);
 }
+/**
+ * The usage line, printed when no subcommand is named. It is generated from the
+ * registry's composed name set (issue #859 AC7): the subcommand list is
+ * enumerated where it dispatches, never hand-listed — the bin's usage literal
+ * was the one hand-maintained copy and this line supersedes it. A registered
+ * extension's name reaches the line the day it registers, because the
+ * enumeration is the seam's own answer; that is why this prints after the
+ * loader rather than before it.
+ */
+function printUsageLine() {
+  console.error(
+    `usage: bunx @gtrabanco/agentic-workflow@<pin> <${composedHelpNames().join("|")}> [--debug|--profile] ...\n` +
+      "       (bin: agentic-workflow · pin: the `runner-contract` skill's references/RUNNER.md · the scope-less `npx agentic-workflow` is a 0.0.0 placeholder, never this package)",
+  );
+  console.error(helpPointer());
+}
+
 /**
  * The process-wide feedback channel: one attachment covers every subcommand
  * (the editor services below and the runner family through `RUNNER_COMMANDS`).
@@ -762,6 +794,55 @@ const feedback = createFeedback({
   quiet: restArgs.includes("--quiet"),
 });
 feedback.attach();
+/**
+ * Load the project's consented extensions before dispatch (issue #859 P2). The
+ * loader never throws: a project that never opted in pays one config read and
+ * the shipped surface answers byte-identically. What it found is a diagnostic,
+ * so it lands on stderr through the feedback channel (IR12) — stdout stays the
+ * machine receipt either way.
+ */
+const extensionSession = await registerProjectExtensions();
+if (extensionSession.notice) feedback.detail(extensionSession.notice);
+if (!command) {
+  printUsageLine();
+  process.exit(1);
+}
+// The help grammar runs after the loader: a consented extension registers its
+// row into the same namespace, and `help` must answer for it the day it loads.
+// A row the seam owns but this file does not fall through to dispatch, because
+// the extension is the only owner of its own grammar.
+if (command === "help" || command === "--help" || command === "-h") {
+  const target = restArgs.find((arg) => !arg.startsWith("-"));
+  const wantsJson = restArgs.includes("--json");
+  const selfDoor = !wantsJson && restArgs.some((arg) => arg === "--help" || arg === "-h");
+  const door = target ?? (selfDoor ? "help" : undefined);
+  if (door && helpRow(door) === undefined) {
+    const candidates = suggestSubcommands(door);
+    process.stderr.write(`Unknown subcommand: ${door}${candidates.length ? ` — did you mean ${candidates.join(" or ")}?` : ""}\n`);
+    process.stderr.write(`${helpPointer()}\n`);
+    process.exit(1);
+  }
+  if (wantsJson) {
+    process.stdout.write(`${JSON.stringify(helpEnvelope(door), null, 2)}\n`);
+    process.exit(0);
+  }
+  if (door && ownsItsHelp(door)) {
+    command = door;
+    restArgs = ["--help"];
+  } else if (door && HELP_REGISTRY[door]) {
+    process.stdout.write(renderSubcommandHelp(door));
+    process.exit(0);
+  } else if (!door) {
+    process.stdout.write(renderHelpIndex());
+    process.exit(0);
+  } else {
+    // A registered extension's row: the subject is the extension, which is the
+    // only owner of its own grammar. `help <extension>` asks it for `--help`
+    // exactly as `help <shipped> --help` does.
+    command = door;
+    restArgs = ["--help"];
+  }
+}
 const parsed = parseArgs(restArgs);
 const rawArgs = parsed.args;
 switch (command) {
@@ -828,7 +909,19 @@ switch (command) {
 
   // ── relay — the lane's offline half of pi-web's packet contract ──────
   case "relay": {
-    const rootDir = resolve(process.cwd());
+    // The workspace and the two manifests are re-pointable, because a packet
+    // validator has to run over a throwaway copy instead of the tracked tree
+    // (the retired `scripts/` forwarder's documented escape hatch, moved here
+    // with the command — issue #858). `--repo` still wins over the environment.
+    const rootDir = process.env.RELAY_PACKET_REPO ? resolve(process.env.RELAY_PACKET_REPO) : resolve(process.cwd());
+    const DEFAULT_CATALOG = fileURLToPath(new URL("../src/runner/catalog.json", import.meta.url));
+    const DEFAULT_BUDGETS = join(rootDir, "docs", "workflow", "SKILL_CONTEXT_BUDGETS.json");
+    const catalogPath = process.env.RELAY_PACKET_CATALOG ? resolve(process.env.RELAY_PACKET_CATALOG) : DEFAULT_CATALOG;
+    const budgetsPath = process.env.RELAY_PACKET_BUDGETS ? resolve(process.env.RELAY_PACKET_BUDGETS) : DEFAULT_BUDGETS;
+    // A re-pointed manifest is named by where it actually is; the shipped
+    // defaults keep the published labels, so a default run prints the same block
+    // it always printed.
+    const labelFor = (envValue, path_, fallback) => (envValue ? displayRel(process.cwd(), path_) : fallback);
     let argv;
     try {
       argv = parseRelayArgs(restArgs, { defaultWorkspace: rootDir });
@@ -860,10 +953,10 @@ switch (command) {
         // The catalog ships with the runner (feature 91): a project that installed
         // the package has no `scripts/` tree, and the tiers the relay names are the
         // ones this bin reads.
-        catalogPath: new URL("../src/runner/catalog.json", import.meta.url),
-        catalogLabel: "packages/agentic-workflow/src/runner/catalog.json",
-        budgetsPath: join(rootDir, "docs", "workflow", "SKILL_CONTEXT_BUDGETS.json"),
-        budgetsLabel: "docs/workflow/SKILL_CONTEXT_BUDGETS.json",
+        catalogPath,
+        catalogLabel: labelFor(process.env.RELAY_PACKET_CATALOG, catalogPath, "packages/agentic-workflow/src/runner/catalog.json"),
+        budgetsPath,
+        budgetsLabel: labelFor(process.env.RELAY_PACKET_BUDGETS, budgetsPath, "docs/workflow/SKILL_CONTEXT_BUDGETS.json"),
       });
     } catch (e) {
       if (!(e instanceof RelayUsageError)) throw e;
@@ -958,7 +1051,7 @@ switch (command) {
       rootHasDir = (seg) => tree.has(seg);
       gateKnown = publishedGates(root);
     }
-    const result = verifyUnitDoc({ text, path: docPath, headExists, now: null, pathExists, rootHasDir, gateKnown });
+    const result = verifyUnitDoc({ text, path: docPath, headExists, now: null, pathExists, rootHasDir, gateKnown, siblings: readUnitDocs(dirname(docPath)) });
     if (!result.ok) {
       process.stderr.write(
         `VERIFY REFUSAL — ${result.violations.length} violation(s)\n` +
@@ -1712,6 +1805,13 @@ switch (command) {
       const content = readFileSync(target, "utf8");
       const shape = validate(content);
       const violations = [...shape.violations];
+      // Consumed fences (issue #917 S4): a record whose fences do not pair
+      // unambiguously is not a document this op can call ready, and the sweep
+      // reads the unit folder the plan owns — `decisions.md` is a consumed ledger
+      // and used to be read by nothing here at all.
+      for (const entry of unitFenceViolations(readUnitDocs(dirname(target)))) {
+        violations.push(`consumed-fence ${entry.code}: ${formatFenceViolation(entry, relative(rootDir, entry.path))}`);
+      }
       if (planOutputsPresent(content)) {
         const separatePath = join(dirname(target), "planning-obligations.md");
         const separateLedgerText = existsSync(separatePath) ? readFileSync(separatePath, "utf8") : null;
@@ -1860,8 +1960,9 @@ switch (command) {
     } else if (rawArgs[0] === "check" || (rawArgs[0] && rawArgs[1] === "check")) {
       // roadmap check <unit-doc-path> [--roadmap <file>] [--index <file>] [--json]
       //   Cross-document check (issue #316): the unit doc's own facts (NN,
-      //   slug, PR URL) against its index row. Exit contract: 0 consistent,
-      //   1 violations (named codes), 2 usage.
+      //   slug, PR URL) against its index row, plus the table-wide refusals of
+      //   issue #916 (a filler row, a duplicate feature slug, a short row).
+      //   Exit contract: 0 consistent, 1 violations (named codes), 2 usage.
       const docArg = rawArgs[1] === "check" ? rawArgs[2] : rawArgs[1];
       if (!docArg) {
         process.stderr.write("usage: agentic-workflow roadmap check <unit-doc-path> [--roadmap <file>] [--index <file>] [--json]\n");
@@ -1905,12 +2006,13 @@ switch (command) {
         // it exactly as the sensor, router, settle validator and ceremony CLI
         // do — never a feature row read as a fix row, never a vacuous pass.
         const indexText = readFileSync(indexPath, "utf8");
-        const fixIndexText = isFix && !indexArg && roadmapSection(indexText, ROADMAP_FIXES_HEADING) === null
+        const standaloneFixIndex = isFix && !indexArg && roadmapSection(indexText, ROADMAP_FIXES_HEADING) === null
           ? (() => {
             const standalone = findUpIndex(docPath, relativeToDocs(FIX_INDEX_DOCUMENT));
-            return standalone === null ? null : readFileSync(standalone, "utf8");
+            return standalone === null ? null : { path: standalone, text: readFileSync(standalone, "utf8") };
           })()
           : null;
+        const fixIndexText = standaloneFixIndex === null ? null : standaloneFixIndex.text;
         const result = checkUnitDoc({
           nn,
           slug,
@@ -1918,22 +2020,45 @@ switch (command) {
           docText,
           indexText: fixIndexText ?? indexText,
         });
+        // The table-wide refusals (issue #916): a filler row belongs to no unit's
+        // row, so the doc↔row comparison above can never see it. Each table is
+        // judged once, and a violation names the index file it sits in — the
+        // feature table is skipped for a fix doc whose index is a standalone fix
+        // table (it carries no feature rows to judge). The doc↔row violations
+        // are appended FIRST and the tables after, so the line sort's equal-line
+        // groups keep the doc's own contradictions before the table's (the
+        // receipt's total order, external-verify 2026-12-11 advisory 2).
+        const featureTable = isFix && roadmapSection(indexText, ROADMAP_FEATURES_HEADING) === null
+          ? null
+          : { path: indexPath, text: indexText };
+        const fixTable = standaloneFixIndex ?? (roadmapSection(indexText, ROADMAP_FIXES_HEADING) === null
+          ? null
+          : { path: indexPath, text: indexText });
+        const violations = [...result.violations];
+        for (const [table, tableKind] of [[featureTable, "feature"], [fixTable, "fix"]]) {
+          if (table === null) continue;
+          for (const violation of checkIndexTable({ indexText: table.text, kind: tableKind }).violations) {
+            violations.push({ ...violation, path: table.path });
+          }
+        }
+        violations.sort((left, right) => left.line - right.line);
+        const ok = violations.length === 0;
         if (parsed.json) {
           console.log(
             JSON.stringify(
-              { service: "roadmap", op: "check", path: docPath, schema: "roadmap-table@1", codes: ROADMAP_CHECK_CODES, ok: result.ok, violations: result.violations },
+              { service: "roadmap", op: "check", path: docPath, schema: "roadmap-table@1", codes: ROADMAP_CHECK_CODES, ok, violations },
               null,
               2,
             ),
           );
         } else {
-          for (const v of result.violations) {
-            console.log(`roadmap-check: ${docPath}:${v.line} ${v.code} — ${v.detail}`);
+          for (const v of violations) {
+            console.log(`roadmap-check: ${v.path ?? docPath}:${v.line} ${v.code} — ${v.detail}`);
           }
-          console.log(`verdict: ${result.ok ? "PASS" : "FAIL"}`);
-          console.log(`violations: ${result.violations.length}`);
+          console.log(`verdict: ${ok ? "PASS" : "FAIL"}`);
+          console.log(`violations: ${violations.length}`);
         }
-        process.exit(result.ok ? 0 : 1);
+        process.exit(ok ? 0 : 1);
       } catch (e) {
         refuse(e.message);
       }

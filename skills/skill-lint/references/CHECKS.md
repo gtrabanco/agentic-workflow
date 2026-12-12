@@ -1,6 +1,6 @@
 ## Skill content checks — smells and the supply chain
 
-`scripts/skill-lint.mjs` runs the eight checks below. This file owns what
+`scripts/skill-lint.mjs` runs the nine checks below. This file owns what
 each check *means*, the shapes each one admits, and the smells this repository
 deliberately does not adopt; the patterns live in the crate's engine
 (`packages/agentic-workflow/src/skills/screen.mjs`) — the same code the
@@ -18,7 +18,7 @@ hidden instruction in a reference is the same attack as one in the `SKILL.md`.
 A changed skill is scanned alone (`--skill <name>`); the default scan is the
 whole tree.
 
-### The eight checks
+### The nine checks
 
 | id | flags | admitted |
 |---|---|---|
@@ -30,6 +30,7 @@ whole tree.
 | `SL-06` backslash-path | a drive-qualified path, or a relative path whose segments are joined with a backslash instead of `/` — agents navigate a skill directory as a POSIX path | a POSIX path; a regex escape (`\d`) and a table escape (`\|`) are not paths |
 | `SL-07` time-sensitive-claim | a dated currency claim (`as of <date>`, `the latest … <date>`) or an expiry (`expires`, `valid until`, `deadline`, …) | a provenance date written next to what it proves (`verified <date>`, `decision <date>`): a record that cannot rot |
 | `SL-08` frontmatter-flow-scalar | an `argument-hint:` value that opens unquoted with `[` or `{` — a broken flow collection (pi rejects the whole file and the skill loses its `skill:*` command) or a silently wrong type (it parses as an array where the host expects a string) | a quoted value (`argument-hint: "[--x]"`), a placeholder-led value (`[<slug> …]`), or a plain scalar; `allowed-tools`' array is a legitimate field and is never screened |
+| `SL-09` intent-only-smell | a behavioural rule sentence (`must`/`may`/`never`/`always`) whose own line carries no anchor — no backticked command, path or grammar id; not a heading, a table row or a fenced code line; no machine owner named in the same line; not a sentence-leading modal (`"Never — …"` is the narration shape here); and at least 16 characters long, so a fragment cannot report as a rule | a line the machine already owns by name (a gate, table, suite or `IR` reference on it), any line carrying a backtick (an anchor or not — the detector does not judge whether the backtick anchors), headings/tables/code fences, sentence-leading narration, a line under 16 characters — and **the check is report-only**: its findings print as `REPORT` lines and carry `report: true`, never flip the verdict or the exit, and the fold routes them as `fix-now (delete)` candidates (issue #834) |
 
 Each finding prints `FINDING <id> <name> <path>:<line> — <detail>`; the verdict is
 `PASS` only with zero findings and the exit code follows it (`0`/`1`). The lint
@@ -46,6 +47,12 @@ decision, never an oversight.
 | a per-skill `version:` that must be bumped with the change | unified train versioning (D-40-14): `scripts/release.mjs apply` stamps every skill from the accumulated changesets, and a hand bump is a second writer | skipped |
 | a SKILL.md length / progressive-disclosure smell | context budgets are owned by `runner skill-context` and `docs/workflow/SKILL_CONTEXT_BUDGETS.json`; a second ceiling would be a second owner of the same fact | skipped |
 | a missing-localization / translation smell | the package ships English-only permanently (owner decision 2026-10-27, issue #232): a locale smell has no target here | skipped |
+
+The optional performance sweep is deliberately **not** one of the eight checks:
+`skills/performance-patterns` owns those detectors and their numbers, and it
+ships its own parity gate (issue #870). A second copy here would be the
+duplicate-owner defect (`IR11`), and a timing check could never run under the
+suite's wall-clock bound.
 
 ### Report and next step
 

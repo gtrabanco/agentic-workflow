@@ -8,7 +8,7 @@
  * issue #555 removes from prose.
  *
  * When the installed copy is missing, the choice is still not prose: the crate's
- * own resolver (`@gtrabanco/agentic-workflow/src/runner/resolve.mjs`) answers the
+ * own resolver (`@gtrabanco/agentic-workflow/runner/resolve`) answers the
  * closed set `bunx` → `npx --yes` → `pnpm dlx` at the crate's exact pin, gated
  * by the crate's own `engines`. That module ships with the crate, so a tree that
  * cannot resolve the bin cannot resolve the resolver either — and the honest
@@ -93,7 +93,7 @@ let resolver: Promise<ResolverModule> | null = null;
 function loadResolver(): Promise<ResolverModule> {
   resolver ??= (async () => {
     try {
-      const path = require.resolve(`${CRATE}/src/runner/resolve.mjs`);
+      const path = require.resolve(`${CRATE}/runner/resolve`);
       return (await import(pathToFileURL(path).href)) as ResolverModule;
     } catch (error) {
       throw new RunnerUnavailableError(

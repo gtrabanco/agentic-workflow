@@ -47,8 +47,8 @@ export const WORKFLOW_TOOLS_NAMESPACE = {
   instructions:
     "Each tool spawns the pinned package's runner bin (agentic-workflow " +
     "<subcommand>) with the session's cwd as the project root — the pin " +
-    "decides the behaviour, never the project's checkout; audit-pr-gate " +
-    "still runs the project's own scripts/audit-pr-gate.mjs. A skill's " +
+    "decides the behaviour, never the project's checkout, and no tool runs " +
+    "a project script path (issue #858). A skill's " +
     "`runner <subcommand> [args…]` citation runs through `agentic_workflow_run`, " +
     "which composes the command itself (installed bin first, the crate's closed " +
     "runner set only when that dependency is missing) and returns the " +
@@ -614,7 +614,10 @@ function auditPrGateSpec(deps: WorkflowToolsDeps): WorkflowToolSpec {
             if (pr !== undefined) args.push("--pr", pr);
             const head = optionalString(p, "head");
             if (head !== undefined) args.push("--head", head);
-            return { cwd, program: bin, argv: ["scripts/audit-pr-gate.mjs", ...args] };
+            // The runner owns the command (issue #858): the project's own
+            // `scripts/` forwarder is retired, so the crate entry is the only
+            // route — the same one every sibling tool on this surface uses.
+            return launchRequest(cwd, ["audit-pr-gate", ...args], bin);
           },
         },
         deps,

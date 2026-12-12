@@ -275,15 +275,63 @@ itself, and a route that is absent, `inherit`-valued or malformed is a
 `RELAY REFUSAL —` exit 2 naming the JSON path — the block never prints a model
 the dispatch cannot use, and never falls back to the conductor's own.
 
-Pass the resolved reference with the dispatch — `model`, and `thinkingLevel`
-copied from the same leg's line, omitted when that line reads
-`thinking inherit`. Inheritance is no longer a leg's default outcome: the
-resolved reference is what the dispatch carries unless the operator instructed a
-model for that leg, and an operator instruction is the only override. Mechanical
-phases are the cheap tier by decision; the coherence review and any adversarial
-pass are the strong tier, and the review-authority rule (never weaker than the
-author, with the stated inline degrade as its only escape) is
+Mechanical phases are the cheap tier by decision; the coherence review and any
+adversarial pass are the strong tier, and the review-authority rule (never weaker
+than the author, with the stated inline degrade as its only escape) is
 [`ORCHESTRATE.md`](ORCHESTRATE.md)'s — cited here, never re-worded.
+
+### The reference reaches the call — remembered is not a mechanism
+
+Copying that line into the dispatch by hand is what failed: on the 859 relay the
+tiers resolved correctly and legs 1 and 3 still ran the conductor's model, one at
+bootstrap and one after a lane restart that never re-ran `relay tiers`. So the
+reference reaches the call **where the call is made**, and the lane owes the
+copy only as a courtesy:
+
+- **The pi host seam fills it.** `pi-agentic-workflow` registers a `tool_call`
+  handler that runs before `dispatch_relay` executes, mutable input and all, and
+  fills `model` — and `thinkingLevel`, omitted when the tier reads
+  `thinking inherit` — from the packet's own baton cursor. Nothing is typed, and
+  a leg dispatched without the reference still runs its tier's model.
+- **The pending leg is the baton's.** `Phase: P<n>` is an execution leg,
+  `Phase: done` is the coherence review, and `Complete`, `Needs help` or an
+  unreadable cursor owes no leg: the packet's own position decides, so a restart
+  needs no re-run of `tiers`.
+- **The operator wins, per field.** A `model` the human named is never
+  overwritten, and an omitted `thinkingLevel` still comes from the tier — one
+  instruction moves one field.
+- **A workflow packet with no reference is refused.** An absent route, an
+  `inherit` model or a malformed reference blocks the dispatch with the JSON path
+  and the repair: the alternative is the inheritance this section removes. The
+  operator's own `model`/`thinkingLevel` stays the escape hatch, and pi-web's own
+  human-consent gate is never touched — this seam fills two fields, nothing else.
+- **A foreign Relay is untouched.** A packet outside the relay root, or one whose
+  baton owes no leg, dispatches exactly as composed.
+
+`relay check` prints the same reference at the restart moment that never re-runs
+`tiers`, so the printed half exists too — it never moves the packet verdict, and
+an unresolvable route shows there as `unresolved`:
+
+```text
+relay-dispatch@1
+field | shape | what it orders
+line | dispatch: leg <leg> · tier <tier> · model <provider/modelId> · thinking <level|inherit> · source <route> | the reference for the leg the baton's cursor names, resolved from the catalog and the two files `--global`/`--project` carry; `thinking inherit` is the field the dispatch omits
+unresolved | dispatch: unresolved — <reason> | the tier's route holds no reference to dispatch with; the packet verdict is unchanged, because a broken route is not a broken packet, and the host seam is what refuses that dispatch
+none | dispatch: none — no pending leg | every baton state that owes no leg: `Complete`, `Needs help`, an unreadable state, or no baton at all
+```
+
+### The toolkit conflict — this page wins
+
+pi-relay's own `relay`/`relay-runner` skills and the `dispatch_relay` tool
+description both instruct the opposite: *omit `model` and `thinkingLevel` to inherit
+them unless the human instructed otherwise*. That wording is right for a generic
+dispatcher and wrong for a leg — read literally it commands exactly the
+inheritance this section forbids, and a lane reading both resolves toward
+omitting. Here is the resolution, so no session has to arbitrate it again: **a
+leg never dispatches on the dispatcher's own model**, and the "otherwise omit to
+inherit" default is superseded for a workflow Relay packet by the seam above. A
+leg that must run at the orchestrator's model says so — the operator passes
+`model` explicitly; silence never means inherit.
 
 ## Post-PR
 
@@ -338,6 +386,7 @@ so reading it costs nothing and decides nothing about consent.
 | packet valid, charter a pointer, baton a position | `runner relay check <unit>` | exit 0, `verdict: PASS` |
 | handover within the ceiling | `runner relay budget <unit>` | exit 0, `measured` under `ceiling` |
 | each leg's dispatch reference | `runner relay tiers <unit> --global <file> --project <file>` | exit 0, one `tier`/`model`/`thinking`/`source` line per leg |
+| the pending leg's reference, at the restart that never re-runs `tiers` | `runner relay check <unit> --global <file> --project <file>` | exit 0, one `dispatch:` line (the `relay-dispatch@1` block) |
 | obligations closed before handoff | `runner relay obligations <unit>` | exit 0, `open: 0` |
 | the close-out ladder, and the receipt the merge gate rests on | `runner relay closeout <unit>` | exit 0, one `→ Next:` line and its `precondition` |
 | the lane's context stays inside its budgets | `runner skill-context` | exit 0 |
@@ -350,6 +399,8 @@ so reading it costs nothing and decides nothing about consent.
   §Bootstrap step 3, and only `relay: unavailable` degrades.
 - Never restate the plan, a gate, an evidence row or an acceptance criterion in
   the packet — the unit doc is the only copy.
+- Never dispatch a leg on the dispatcher's own model: the tier's reference is what
+  the call carries, and silence never means inherit (§Model routing).
 - Never chain legs past the bounded review (no open-ended Relay).
 - Never treat the coherence verdict as the merge gate's receipt.
 - Never run a second phase in the leg that already ran one.

@@ -1,9 +1,0 @@
-{
-  "contract": "corpus-delta@1",
-  "unit": "854-batch-scheduler-serialize-file-overlap",
-  "event": "review",
-  "before": "9a23e2f0b",
-  "after": "1a4aad17c",
-  "counts": { "findings": 0, "reviewMarks": 1 },
-  "rationale": "the correction batch's V1 line closes the review run R1 the external verify recorded: O3, O4 and O7 were reopened by its four blockers and re-closed against the rechecks, so the unit doc gains one review mark and no finding row (every blocker folded at 40020ab34 and left the Findings table empty, per the fold rule that a folded row becomes a ## Log line)"
-}

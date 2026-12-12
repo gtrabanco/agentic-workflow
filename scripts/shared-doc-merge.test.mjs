@@ -1,4 +1,4 @@
-// test-obligation: protects=scripts/shared-doc-merge.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/shared-merge/index.mjs obligations=contract,failure-path
 
 /**
  * shared-doc-merge.test.mjs — issue #498 (layer 2): the file-class git merge
@@ -30,12 +30,14 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-import { SHARED_MERGE_CLASSES, classForPath } from "./shared-doc-merge.mjs";
+import { SHARED_MERGE_CLASSES, classForPath } from "../packages/agentic-workflow/src/shared-merge/index.mjs";
 import { V2_COLUMNS as COLUMNS, parseLedger } from "../packages/agentic-workflow/src/telemetry/ledger.mjs";
 
-const SCRIPT = fileURLToPath(new URL("./shared-doc-merge.mjs", import.meta.url));
+/** The crate's entry and the subcommand this suite judges (issue #858). */
+const SCRIPT = fileURLToPath(new URL("../packages/agentic-workflow/bin/agentic-workflow.mjs", import.meta.url));
+const COMMAND = "shared-merge";
 const RUNTIME = process.env.AGENTIC_WORKFLOW_RUNTIME === "node" ? "node" : "bun";
-const run = (args, cwd) => spawnSync(RUNTIME, [SCRIPT, ...args], { cwd, encoding: "utf8" });
+const run = (args, cwd) => spawnSync(RUNTIME, [SCRIPT, COMMAND, ...args], { cwd, encoding: "utf8" });
 
 const ROADMAP_BASE = [
   "# Roadmap",
@@ -173,7 +175,7 @@ test("--install arms every declared file class in a fixture checkout, idempotent
     for (const cls of SHARED_MERGE_CLASSES) {
       const driver = spawnSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", "config", "--local", "--get", `merge.agentic-shared-${cls}.driver`], { cwd: repo.dir, encoding: "utf8" });
       assert.equal(driver.status, 0, `merge.agentic-shared-${cls}.driver armed`);
-      assert.ok(driver.stdout.includes(`shared-doc-merge.mjs ${cls}`));
+      assert.ok(driver.stdout.includes(`bin/shared-merge.mjs ${cls}`));
     }
     // Re-install is a no-op verdict, not a rewrite.
     const second = run(["--install", "--repo", repo.dir], repo.dir);

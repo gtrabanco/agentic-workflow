@@ -35,6 +35,35 @@
 
 import { fromMarkdown } from "mdast-util-from-markdown";
 
+/**
+ * The same-source parse memo (the suite-wall class issue #882 records on the
+ * corpus suites): `fromMarkdown` is the dominant cost of every heading pass,
+ * and the hot callers parse one document's source two and three times in a
+ * single run (`sectionsWithIds` and `scanChunks` on the same bytes, then
+ * `buildDocIndex` again in the next case). The memo holds a small bounded ring
+ * of `{source, ast}` pairs keyed by the source string's value, so a repeated
+ * pass over the same document reuses the parse and pays extraction only. It is
+ * semantically neutral: the AST is never mutated and the descriptors
+ * `listSections` builds are fresh objects per call, so a caller that mutates
+ * its answer (like `sectionsWithIds` writing `.id`) cannot poison another
+ * caller's.
+ */
+const PARSE_MEMO_LIMIT = 2048;
+const parseMemo = [];
+
+function parseSource(source) {
+  const hit = parseMemo.findIndex((entry) => entry.source === source);
+  if (hit !== -1) {
+    const [entry] = parseMemo.splice(hit, 1);
+    parseMemo.unshift(entry);
+    return entry.ast;
+  }
+  const ast = fromMarkdown(source);
+  parseMemo.unshift({ source, ast });
+  if (parseMemo.length > PARSE_MEMO_LIMIT) parseMemo.pop();
+  return ast;
+}
+
 /** The closed set of selector-resolution failures. */
 export const SECTION_ERROR_CODES = Object.freeze(["NO_MATCH", "AMBIGUOUS_MATCH", "BAD_SELECTOR"]);
 
@@ -199,7 +228,7 @@ export function listSections(markdown) {
   const source = assertSource(markdown);
   const starts = lineStarts(source);
   const headings = [];
-  for (const node of fromMarkdown(source).children) {
+  for (const node of parseSource(source).children) {
     if (node.type !== "heading" || !node.position) continue;
     const start = node.position.start.offset;
     if (!ATX_HEADING.test(source.slice(start, start + ATX_PREFIX_WIDTH))) continue;

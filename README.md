@@ -26,9 +26,9 @@ reads skills — Claude Code, Cursor, Codex, OpenCode, Cline, and
 ## What's inside
 
 ```
-skills/                  33 source skills (16 user-facing + 16 workflow internals + 1 metadata-internal; 32 discoverable — skill-lint is repo-only)
+skills/                  37 source skills (16 user-facing + 16 workflow internals + 5 metadata-internal; 32 discoverable — skill-lint, performance-patterns, typescript-patterns, aw-apply and aw-review are repo-only)
 packages/                four companion npm packages: @gtrabanco/agentic-workflow (the runner crate —
-                         `agentic-workflow <unit-doc|roadmap|changelog|budgets|manifest|doc|section|relay|memory|log>`, typed file
+                         its command surface is the generated index `agentic-workflow help`; typed file
                          services, guards and the `doc` retrieval index), @gtrabanco/agentic-workflow-schema
                          (machine contracts), @gtrabanco/pi-agentic-workflow (one-command install for Pi —
                          see Install) and @gtrabanco/pi-nan-agentic-workflow (the optional NaN.builders
@@ -90,7 +90,7 @@ for you: the lane's triage-driven step selection (`unit-lane`), the executor
 `review-verify`, `review-debt`, `review-design`, `review-a11y`, `review-brand`,
 `review-perf`, `review-seo`), the workflow's own pre-execution evidence owner
 (`pre-execution-review`), the `orchestration-envelope` contract, and the repo-only
-`skill-lint` maintenance helper (excluded from installation) — so **no external
+`skill-lint` and `typescript-patterns` helpers (excluded from installation) — so **no external
 review skill is ever required**, on any agent, with any model. One disciplined
 path: **triage → catalog steps (design, implement, tests, evidence, review) →
 review the change → audit → merge.**
@@ -101,7 +101,7 @@ review the change → audit → merge.**
 
 ### Setup
 
-> Provisioning this repo's own authoring toolchain (bun, uv + serena-agent, engram, the `gentle-engram` pi package)? Run `node scripts/setup-env.mjs` — the full guide is [`docs/workflow/SETUP.md`](docs/workflow/SETUP.md). To see what the state actually *is* first, run `node scripts/setup-env.mjs --doctor` (the crate's `agentic-workflow doctor`): one row per documented tool with its real evidence, its version pair and its move. The documented inventory every row comes from is [`packages/agentic-workflow/README.md`](packages/agentic-workflow/README.md#doctor--the-tool-doctor-and-the-documented-inventory-issue-537).
+> Provisioning this repo's own authoring toolchain (bun, uv + serena-agent, engram, the `gentle-engram` pi package)? Run `runner setup-env` — the full guide is [`docs/workflow/SETUP.md`](docs/workflow/SETUP.md). To see what the state actually *is* first, run `runner doctor` (the crate's `agentic-workflow doctor`): one row per documented tool with its real evidence, its version pair and its move. The documented inventory every row comes from is [`packages/agentic-workflow/README.md`](packages/agentic-workflow/README.md#doctor--the-tool-doctor-and-the-documented-inventory-issue-537).
 
 | Skill            | What it does                                                                                                                                                                                          |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -169,7 +169,10 @@ Projects that do not declare the document remain compatible.
 
 | Skill        | What it does                                                                                                                                                                                                                                                                                                                                                                        |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `typescript-patterns` | A repo-internal advanced-TypeScript reference for this repository's own `.ts` sources: 24 patterns across type-level programming (conditional, mapped, recursive, utility composition), the modern compiler features (`satisfies`, `as const satisfies`, `const` type parameters, inferred type predicates, `using`) each with its version floor and its measured behaviour on the pinned compiler, and the anti-pattern table whose rows are enforced by `erasableSyntaxOnly`/`verbatimModuleSyntax` or pinned by a suite. The three migrations (enum → `as const`, assertion → `satisfies` plus a guard, deep recursion → a bounded transform) and the compile-time rules come with their measurement. Every documented pattern is compiled by `scripts/typescript-patterns.test.mjs`; repo-only, excluded from installation. |
 | `skill-lint` | After editing a SKILL.md or a reference beside one in this repo: runs the content checks (`bun scripts/skill-lint.mjs` — hidden comments, frontmatter tags, invisible codepoints, unpinned URLs, credential/exfiltration shapes, backslash paths, time-sensitive claims; rules in `references/CHECKS.md`), lints the authoring rules (every skill closes with a `→ Next:` block; phases are `P1, P2, …`, never `S1`/"Steps") and the machine-surface registration rules (every `user-invocable: true` skill has a matching alphabetical entry in `.claude-plugin/plugin.json`; internal skills carry `metadata.internal: true` to stay out of `npx skills add` discovery). Reports, never repairs — skills carry the unified train version, stamped by `scripts/release.mjs apply` at cut time (D-40-14), and a skill change ships via a `.changeset/` intent file. Was `bump-skill` (its per-skill bump ledger retired). Run before every commit that touches a skill. |
+| `aw-apply` | The local minimal mode's apply arm for work on this repository itself: routes the request through the computed tier (`ceremony tier classify`) and triage-issue's `one-shot` verdict first, and otherwise applies inline — verbatim `S1..Sn`, audit-compatible planning ledgers frozen at cut, fixtures first, red-first tests, state through the writers — with the owner as the external verifier. Repo-only (`metadata.internal: true`): the portable ceremony-free projection ships as the pi package's `/aw-apply` prompt; the reference page is [`docs/workflow/LOCAL_MODE.md`](docs/workflow/LOCAL_MODE.md). |
+| `aw-review` | The local minimal mode's external verification arm — read-only by mechanics, an anti-self-verify check (it refuses to verify a change this same conversation applied), blockers proved against the base commit, the already-recorded filter (`Known:` receipt line), the ceremony scope that never demands what only the lane produces, a sibling sweep, a spot check and a SHA-bound `EXTERNAL VERIFY` receipt. Repo-only (`metadata.internal: true`); the portable projection ships as the pi package's `/aw-review` prompt. |
 
 The review axes are **self-contained**: the bundled internal review pack covers
 code, security, verify, debt, design, a11y, brand, perf and SEO on any agent.
@@ -228,7 +231,9 @@ fast; sanity-check against a current leaderboard before pinning):
 The skills are hardened for small executor models (modest context windows, no
 prompt caching): frozen acceptance, fixed checklists instead of judgment calls,
 Phase-lint and Spec-lint gates, compact phase receipts, bounded repair loops,
-and reviews isolated per axis returning findings tables only. On a fleet with no
+and reviews composed per the unit's recorded tier — one fused finder session for
+`standard`, one isolated session per pass for `high` (`review-topology@1`) —
+returning findings tables only. On a fleet with no
 frontier-class model at all:
 
 - **Execution** (`execute-phase`, `log-session`, doc bookkeeping) is designed
@@ -474,7 +479,7 @@ without selecting skills interactively, pass all published skill names to one
 
 ```sh
 npx skills remove --yes \
-  audit-docs audit-pr skill-lint discover-repository-state \
+  audit-docs audit-pr skill-lint typescript-patterns discover-repository-state \
   execute-phase fold-findings init-workspace log-session \
   orchestration-envelope phase-contract product-audit \
   resolve-repository-state review-a11y review-brand review-change review-code \

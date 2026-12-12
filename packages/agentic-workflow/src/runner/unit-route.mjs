@@ -36,6 +36,7 @@ import { findingsSectionBody, parseCarrierBody } from "./findings-carrier.mjs";
 import { readCeremonyProfile, charterSectionOf, CEREMONY_PROFILE_CONTRACT_ID, CEREMONY_REVIEW_SURFACES } from "./ceremony-profile.mjs";
 import { recordedTier } from "./ceremony/tier.mjs";
 import { batonOf } from "../relay/Packet.mjs";
+import { RELAY_PACKET_ROOT, legTiersOf } from "../relay/dispatch.mjs";
 import { RELAY_BRIDGE, piWebPresent } from "./pi-web.mjs";
 import { gitRoot } from "./root.mjs";
 import {
@@ -567,7 +568,7 @@ script writes nothing, and UNIT_ROUTE_REPO re-points it at a fixture tree.
  * host integration names only what is its own (`pi-web.mjs`: the session marker
  * and the daemon endpoint), so a project without a host carries the same relay
  * packets at the same path (issue #799 S7). */
-export const RELAY_ROOT = ".agentic-workflow/relays";
+export const RELAY_ROOT = RELAY_PACKET_ROOT;
 /**
  * The coherence-review leg the lane always owes; legs = phases + this one.
  */
@@ -605,16 +606,18 @@ function relaySeamDefault(root = PROJECT) {
   }
 }
 
-/** The leg tiers, read from the catalog's `budget_tier` rows — one source, no copy. */
+/**
+ * The leg tiers, read from the catalog's `budget_tier` rows through the one
+ * owner of that mapping (`relay/dispatch.mjs`, issue #863). The router is a
+ * read-only hint, so a malformed catalog degrades the hint to `null` rather than
+ * failing the route the conductor is reading.
+ */
 function relayTiers(catalog) {
-  const legs = catalog.relay?.legs;
-  const tiers = { execute: null, "coherence-review": null };
-  for (const leg of Object.keys(tiers)) {
-    const step = legs?.[leg]?.step;
-    const tier = typeof step === "string" ? catalog.catalog?.[step]?.budget_tier : null;
-    if (tier === "cheap" || tier === "strong") tiers[leg] = tier;
+  try {
+    return legTiersOf(catalog);
+  } catch {
+    return null;
   }
-  return tiers.execute === null || tiers["coherence-review"] === null ? null : tiers;
 }
 
 /**
@@ -889,7 +892,14 @@ function unitFacts(doc, unitDir) {
     }
   }
   const testsBody = sectionBody(doc, "Applicable tests") || "";
-  const tests = /n\/a/i.test(testsBody) ? "n/a" : "declared";
+  // The detector reads LINES, never the whole body as one string: the body
+  // test matched the character run "n/a" inside `bin/agentic-workflow.mjs`
+  // ("bi**n/a**gentic..."), triaging a tests-declared unit as `tests n/a` and
+  // skipping the tests step — the shape every fix unit of this repo carries.
+  // A line whose own text is the n/a mark (optionally behind a dash) is the
+  // only n/a reading; anything else is declared.
+  const testsLineIsNa = (line) => /^\s*(?:-\s*)?n\/a\b/i.test(line);
+  const tests = testsBody.split("\n").some(testsLineIsNa) ? "n/a" : "declared";
   // Issue #434: the fused design/plan pass is conditioned on the tier the unit
   // doc recorded, read by the tier module's single reader — never a second
   // parser. `null` keeps the separated (pre-fusion) behaviour.
@@ -1181,24 +1191,33 @@ export function runTriage(token, { json = false } = {}) {
 
 function main(argv) {
   const args = argv.slice(2).filter((arg) => arg !== "");
-  if (args.length === 1 && (args[0] === "--help" || args[0] === "-h")) {
+  // The universal tier flags are the bin's, not this router's: the bin strips
+  // `--debug`/`--profile` before dispatch but hands the rest through untouched
+  // (they are this module's args here), so `--quiet`/`--debug` beside `--help`
+  // still answer help instead of falling into the argument-count refusals —
+  // help is a question about the contract, and the flags that shape stderr
+  // verbosity do not change the answer (issue #424's one-strip rule, honored
+  // on both sides of the dispatch seam).
+  const meaningful = args.filter((arg) => arg !== "--quiet" && arg !== "--debug" && arg !== "--profile");
+  if (meaningful.length === 1 && (meaningful[0] === "--help" || meaningful[0] === "-h")) {
     process.stdout.write(USAGE);
     return;
   }
-  if (args[0] === "--triage") {
-    if (args.length < 2 || args.length > 3 || (args.length === 3 && args[2] !== "--json")) {
+  if (meaningful[0] === "--triage") {
+    const triageArgs = meaningful.slice(1);
+    if (triageArgs.length < 1 || triageArgs.length > 2 || (triageArgs.length === 2 && triageArgs[1] !== "--json")) {
       fail(1, "usage: agentic-workflow unit-route --triage <unit> [--json]");
     }
-    const result = runTriage(args[1], { json: args[2] === "--json" });
-    if (args[2] === "--json") {
+    const result = runTriage(triageArgs[0], { json: triageArgs[1] === "--json" });
+    if (triageArgs[1] === "--json") {
       process.stdout.write(JSON.stringify(result) + "\n");
     }
     return;
   }
-  if (args.length === 0) fail(1, "usage: agentic-workflow unit-route <unit|issue>");
-  if (args.length > 1) fail(1, `usage: agentic-workflow unit-route <unit|issue> — expected exactly one argument, got ${args.length}`);
+  if (meaningful.length === 0) fail(1, "usage: agentic-workflow unit-route <unit|issue>");
+  if (meaningful.length > 1) fail(1, `usage: agentic-workflow unit-route <unit|issue> — expected exactly one argument, got ${meaningful.length}`);
 
-  print(computeRoute(args[0]));
+  print(computeRoute(meaningful[0]));
 }
 
 /**

@@ -13,7 +13,7 @@
  * a closed registry, the ops/flags it accepts. It also declares the root the
  * subcommand resolves a path against — `project`, `product` or `host` — because
  * a repo-relative path read against the wrong root is the defect class issue
- * #717 censuses: `scripts/single-repo-leaks.mjs` refuses a missing or unknown
+ * #717 censuses: `runner single-repo-leaks` refuses a missing or unknown
  * cell, so a new subcommand cannot ship without answering the question. `help` renders from it, the
  * failure path suggests from it, and `cli.surface.test.mjs` pins it against the
  * crate README in both directions — so a new subcommand cannot ship without a
@@ -629,6 +629,74 @@ export function ownsItsHelp(name) {
 export const HELP_NAMES = Object.freeze(Object.keys(HELP_REGISTRY).sort());
 
 /**
+ * The extension rows the dispatch seam registered (`registry.mjs` is the one
+ * caller): the overlay the composed surfaces read. Shipped rows never move —
+ * they stay frozen in `HELP_REGISTRY` and `HELP_NAMES` so the published
+ * consumers (the pi package's build-time projection and the README-pinned
+ * parity suites) keep their exact contract.
+ *
+ * @type {Map<string, object>}
+ */
+const extensionRows = new Map();
+
+/**
+ * Record one extension help row. The dispatch seam validates the registration
+ * and owns the collision refusal; this is the rendering store's own defensive
+ * contract beside it.
+ *
+ * @param {string} name
+ * @param {object} entry a `HelpEntry` shape
+ * @returns {void}
+ */
+export function registerHelpEntry(name, entry) {
+  if (!NAME_SHAPE_TEST.test(name) || typeof entry !== "object" || entry === null) {
+    throw new Error(`REGISTRY REFUSAL — help-row registration: "${String(name)}" is not a kebab-case subcommand with a row`);
+  }
+  if (HELP_REGISTRY[name] || extensionRows.has(name)) {
+    throw new Error(`REGISTRY REFUSAL — help-row collision: "${name}" already has a help row; the shipped registry and a registration never carry the same name twice`);
+  }
+  extensionRows.set(name, entry);
+}
+
+/**
+ * One subcommand's help row — the shipped registry's or an extension's.
+ *
+ * @param {string} name
+ * @returns {object | undefined}
+ */
+export function helpRow(name) {
+  return HELP_REGISTRY[name] ?? extensionRows.get(name);
+}
+
+/**
+ * The composed subcommand names (shipped rows first in their sorted order,
+ * then the extension rows), sorted — the order the generated enumerations
+ * print. Without registrations this is exactly `HELP_NAMES`, so the
+ * no-extension surface answers byte-identically to the pre-extension one.
+ *
+ * @returns {string[]}
+ */
+export function composedHelpNames() {
+  return [...HELP_NAMES, ...extensionRows.keys()].sort();
+}
+
+/** The name shape a subcommand may carry — shared with the dispatch seam. */
+const NAME_SHAPE_TEST = /^[a-z][a-z0-9-]*$/;
+
+/**
+ * Drop every extension row (issue #859 P2). The loader caches one session per
+ * process, so a caller that knows it is re-reading a project — the extension
+ * loader asked for a different root, a suite driving two trees — starts from an
+ * empty overlay instead of colliding with the rows it registered a moment ago.
+ * Shipped rows are frozen and never move.
+ *
+ * @returns {void}
+ */
+export function resetExtensionHelpRows() {
+  extensionRows.clear();
+}
+
+/**
  * Render one subcommand's help block.
  *
  * The block is the same bytes whichever door it came through — `help <sub>`,
@@ -640,7 +708,7 @@ export const HELP_NAMES = Object.freeze(Object.keys(HELP_REGISTRY).sort());
  * @returns {string}
  */
 export function renderSubcommandHelp(name) {
-  const entry = HELP_REGISTRY[name];
+  const entry = helpRow(name);
   if (!entry) return "";
   const lines = [];
   lines.push(`agentic-workflow ${name} — ${entry.summary}`);
@@ -674,19 +742,23 @@ export function renderSubcommandHelp(name) {
  * @returns {string}
  */
 export function renderHelpIndex() {
+  const names = composedHelpNames();
   const lines = [];
   lines.push("agentic-workflow — the universal CLI's own grammar");
   lines.push("");
   lines.push("Every subcommand answers `--help` (or `-h`, or `help <sub>`) with its usage,");
   lines.push("its closed ops and its flags. Nothing below is a substitute for that block.");
   lines.push("");
-  const width = Math.max(...HELP_NAMES.map((name) => name.length));
+  const width = Math.max(...names.map((name) => name.length));
   for (const [family, description] of Object.entries(HELP_FAMILIES)) {
-    const members = HELP_NAMES.filter((name) => HELP_REGISTRY[name].family === family);
+    const members = names.filter((name) => helpRow(name).family === family);
     if (members.length === 0) continue;
     lines.push(`${family} — ${description}`);
     for (const name of members) {
-      lines.push(`  ${name.padEnd(width)}  ${HELP_REGISTRY[name].summary}`);
+      // The composed row, never the shipped table's: an extension's row lives
+      // in the overlay (issue #859), and reading `HELP_REGISTRY` directly here
+      // crashed the whole index the day an extension loaded.
+      lines.push(`  ${name.padEnd(width)}  ${helpRow(name).summary}`);
     }
     lines.push("");
   }
@@ -709,10 +781,10 @@ export function renderHelpIndex() {
  * @returns {{ subcommands: Array<{name: string, family: string, summary: string, ops: string[]|null, flags: string[]|null, usage: string|null}> }}
  */
 export function helpEnvelope(name) {
-  const names = name === undefined ? HELP_NAMES : [name];
+  const names = name === undefined ? composedHelpNames() : [name];
   return {
     subcommands: names.map((entryName) => {
-      const entry = HELP_REGISTRY[entryName];
+      const entry = helpRow(entryName);
       return {
         name: entryName,
         family: entry.family,
@@ -739,7 +811,7 @@ export function helpEnvelope(name) {
  */
 export function suggestSubcommands(token, limit = 3) {
   if (!token) return [];
-  const scored = HELP_NAMES.map((name) => ({ name, score: similarity(token.toLowerCase(), name.toLowerCase()) }))
+  const scored = composedHelpNames().map((name) => ({ name, score: similarity(token.toLowerCase(), name.toLowerCase()) }))
     .filter((row) => row.score > 0.4)
     .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
   return scored.slice(0, limit).map((row) => row.name);

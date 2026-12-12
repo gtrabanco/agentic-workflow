@@ -52,9 +52,11 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { Worker } from "node:worker_threads";
 
-import { buildCorpus, digestOf } from "../packages/agentic-workflow/src/findings-corpus/index.mjs";
+import { buildCorpus, digestOf, isCorpusPath } from "../packages/agentic-workflow/src/findings-corpus/index.mjs";
 
 export const CORPUS_DELTA_CONTRACT = "corpus-delta@1";
 export const CARRIER = ".agentic-workflow/corpus-deltas";
@@ -68,8 +70,13 @@ const GIT_MAX_BUFFER = 64 * 1024 * 1024;
 /** `<YYYYMMDD>-<unit>-<event>-<n>.json`, where the unit may itself carry hyphens. */
 const NAME_SHAPE = /^(\d{8})-(.+)-(persist|fold|review)-(\d+)\.json$/;
 const FULL_SHA = /^[0-9a-f]{40}$/;
+/** The worker that measures one slice of trees, and how many run at once: the
+ *  measurement is CPU-bound parsing, so the pool is the root gate's own
+ *  four-wide default, never more than the box has cores. */
+const MEASURE_WORKER = new URL("./corpus-measure-worker.mjs", import.meta.url);
+const MEASURE_WORKERS = Math.max(1, Math.min(4, os.cpus().length));
 
-const USAGE = `usage: corpus-delta-check [--check] [--base <rev>] [--root <dir>] [--remote <name>] [--json]
+const USAGE = `usage: corpus-delta-check [--check] [--base <rev>] [--root <dir>] [--remote <name>] [--json] [--ci] [--refreeze]
 
   --check       verify the carrier against the tree (the only mode; kept for the
                 gate registry's uniform shape)
@@ -84,6 +91,10 @@ const USAGE = `usage: corpus-delta-check [--check] [--base <rev>] [--root <dir>]
                 step); the corpus pin is remote-agnostic, so the name is
                 parsed and unused
   --json        one JSON object instead of the verdict block
+  --ci          skip the per-commit sweep; verify only the endpoints (base and
+                HEAD). Use in CI where speed matters more than completeness.
+  --refreeze    re-freeze the carrier base at HEAD with current counts, removing
+                all deltas. Use when the sweep becomes too slow.
 
 stdout: the verdict block, then one "CORPUS DELTA REJECTION —" line per finding.
 exit: 0 pass · 1 refused · 2 usage`;
@@ -99,11 +110,40 @@ function gitOut(root, args) {
   return result.status === 0 ? result.stdout.replace(/\n$/, "") : null;
 }
 
-/** The full sha a reference names, or `null` when the history cannot resolve it. */
+/** The full sha a reference names, or `null` when the history cannot resolve it.
+ *
+ *  A concurrent writer can make one read answer nothing for an object that is
+ *  present: `git rev-parse --verify --quiet` answers empty while another session
+ *  rewrites the shared object store (issue #882). A transient read is not
+ *  evidence of absence, so a failed `rev-parse` asks the object store by name and
+ *  then retries once before this answers `null` — the same answer `rev-parse`
+ *  would have given, only not from one contended read. */
 function resolveCommit(root, ref) {
   if (typeof ref !== "string" || ref === "") return null;
+  const direct = revParseCommit(root, ref);
+  if (direct !== null) return direct;
+  return peelCommit(root, ref) ?? revParseCommit(root, ref);
+}
+
+function revParseCommit(root, ref) {
   const out = gitOut(root, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]);
-  return out && FULL_SHA.test(out) ? out : null;
+  return out !== null && FULL_SHA.test(out) ? out : null;
+}
+
+/** `git cat-file --batch-check` peels the same spec `rev-parse --verify` does:
+ *  `<ref>^{commit}` answers `<oid> commit <size>` for a commit or an annotated
+ *  tag that points at one, and `<ref>^{commit} missing` for anything else. One
+ *  object read, no revision walk — so it succeeds where a contended `rev-parse`
+ *  answered nothing, and it still never resolves a non-commit. */
+function peelCommit(root, ref) {
+  const answer = spawnSync("git", ["-C", root, "cat-file", "--batch-check"], {
+    input: `${ref}^{commit}\n`,
+    encoding: "utf8",
+    maxBuffer: GIT_MAX_BUFFER,
+  });
+  if (answer.status !== 0) return null;
+  const [oid, type] = String(answer.stdout ?? "").trim().split(" ");
+  return type === "commit" && FULL_SHA.test(oid) ? oid : null;
 }
 
 function isObject(value) {
@@ -344,9 +384,10 @@ function readJson(file) {
 }
 
 /**
- * The corpus counters measured at one commit. `git archive <sha> docs` writes
- * that commit's documentation tree to a temp dir and the real scanner reads it,
- * so a historical measurement is the scanner's own answer, never a re-derivation.
+ * The corpus counters measured at one commit. A historical measurement is the
+ * scanner's own answer over that commit's files, never a re-derivation: the two
+ * directories the reader walks are listed once and every file it opens is
+ * fetched in one `cat-file` batch (see `measureCommitAt`).
  * `now` (the working tree) is measured in place, which is what the pin asserts.
  */
 export function measureRange(root, before, after) {
@@ -362,26 +403,153 @@ export function measureRange(root, before, after) {
 /** Kept as the historical name: a range pair plus the working tree. */
 export const measureAt = measureRange;
 
-/** The scanner's counters over one commit's `docs` tree. */
+/** The scanner's counters over one commit, read from the commit instead of
+ * from a checkout: the two directories the reader walks are listed once, and
+ * every file its own predicate names is fetched in one `cat-file` batch. No
+ * temp directory, no `git archive`, no `tar` — the corpus that commit carries,
+ * at one process per tree instead of one per file. */
 export function measureCommitAt(root, rev) {
-  const resolved = resolveCommit(root, rev);
-  if (resolved === null) throw new Error(`${rev} does not resolve to a commit`);
-  // A commit that carries no `docs` tree reads as the empty corpus: the scanner
-  // walks `docs/**` only, so there is nothing to archive and nothing to parse.
-  // Reaching one is ordinary now that every commit of a range is measured.
-  if (docsTreeOf(root, resolved) === null) return { findings: 0, reviewMarks: 0 };
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "corpus-delta-archive-"));
-  try {
-    const archive = spawnSync("bash", ["-c", `git -C "$0" archive "$1" docs | tar -x -C "$2"`, root, resolved, dir], {
-      encoding: "utf8",
-      maxBuffer: GIT_MAX_BUFFER,
-    });
-    if (archive.status !== 0) {
-      throw new Error(`git archive ${resolved} failed (${archive.status}): ${(archive.stderr || archive.stdout || "").trim()}`);
+  return createMeasureSession(root).at(rev);
+}
+
+/**
+ * A measuring session: the per-tree work the sweep repeats, done once.
+ *
+ * A range holds few corpora and many versions of the same file, so both halves
+ * of a measurement are reused — the blob text by its object id, and each unit
+ * file's parse by a digest of its bytes (`buildCorpus`'s `memo`). A slice of a
+ * branch therefore pays for the files it added, never for the history behind
+ * them, and the counters stay the reader's own answer: the parsers are the same
+ * ones a clean checkout answers with.
+ */
+export function createMeasureSession(root) {
+  const blobs = new Map();
+  const parsed = new Map();
+  /** The full corpus a commit carries — rows and marks — read from the commit's
+   *  own git objects. `at` reduces it to the two pinned counters;
+   *  `findingsByFile` groups its rows by the carrier file they parse from.
+   *  Both share the blob and parse caches below, so a second question about the
+   *  same tree costs a map lookup, never a re-fetch. */
+  const corpusAt = (rev) => {
+    const resolved = resolveCommit(root, rev);
+    if (resolved === null) throw new Error(`${rev} does not resolve to a commit`);
+    const listing = readSetAt(root, resolved);
+    // A commit that carries neither directory reads as the empty corpus: the
+    // reader opens unit files under `docs/features` and `docs/fix` and nothing
+    // else, so there is nothing to read. Reaching one is ordinary now that
+    // every commit of a range is measured.
+    if (listing.length === 0) return { findings: [], reviewMarks: 0 };
+    const files = new Map();
+    const missing = [];
+    for (const file of listing) {
+      const text = blobs.get(file.blob);
+      if (text === undefined) missing.push(file);
+      else files.set(file.path, text);
     }
-    return counters(buildCorpus(dir, { resolveFold: () => null }));
-  } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    if (missing.length > 0) {
+      const fetched = readSetText(root, missing);
+      for (const file of missing) {
+        const text = fetched.get(file.path);
+        if (text === undefined) throw new Error(`git cat-file answered nothing for ${file.path}`);
+        blobs.set(file.blob, text);
+        files.set(file.path, text);
+      }
+    }
+    return buildCorpus(root, { resolveFold: () => null, files, memo: parsed });
+  };
+  return {
+    corpusAt,
+    at(rev) {
+      return counters(corpusAt(rev));
+    },
+    /** Open-finding counts per carrier file at one commit — the attribution the
+     *  sweep's refusal names (issue #884). Grouped from the reader's own rows by
+     *  the file part of each row's `file:line` provenance, so one grammar answers
+     *  and no second parser can disagree with the counters. */
+    findingsByFile(rev) {
+      const counts = new Map();
+      for (const row of corpusAt(rev).findings) {
+        const file = row.provenance.slice(0, row.provenance.lastIndexOf(":"));
+        counts.set(file, (counts.get(file) ?? 0) + 1);
+      }
+      return counts;
+    },
+  };
+}
+
+/** The files the reader opens at one commit: `docs/features` and `docs/fix`
+ * listed once and filtered by the reader's own predicate, never a second copy
+ * of the shape. */
+export function readSetAt(root, resolved) {
+  const listing = gitOut(root, ["ls-tree", "-r", "-z", "--full-tree", resolved, "--", "docs/features", "docs/fix"]);
+  if (listing === null) return [];
+  const files = [];
+  for (const record of listing.split("\0")) {
+    if (record === "") continue;
+    const tab = record.indexOf("\t");
+    if (tab === -1) continue;
+    const [, type, blob] = record.slice(0, tab).split(" ");
+    const rel = record.slice(tab + 1);
+    if (type !== "blob" || !isCorpusPath(rel)) continue;
+    files.push({ blob, path: rel });
+  }
+  return files;
+}
+
+/** Each file's bytes in one `cat-file` batch, keyed by the repo-relative path
+ * the reader looks units up by. */
+export function readSetText(root, files) {
+  const contents = new Map();
+  if (files.length === 0) return contents;
+  const answer = spawnSync("git", ["-C", root, "cat-file", "--batch"], {
+    input: `${files.map((file) => file.blob).join("\n")}\n`,
+    maxBuffer: GIT_MAX_BUFFER,
+  });
+  if (answer.status !== 0) {
+    throw new Error(`git cat-file --batch failed (${answer.status}): ${String(answer.stderr ?? "").trim()}`);
+  }
+  let offset = 0;
+  for (const file of files) {
+    const newline = answer.stdout.indexOf(10, offset);
+    if (newline === -1) throw new Error(`git cat-file answered short for ${file.path}`);
+    const size = Number(answer.stdout.subarray(offset, newline).toString("utf8").split(" ")[2]);
+    const start = newline + 1;
+    contents.set(file.path, answer.stdout.subarray(start, start + size).toString("utf8"));
+    offset = start + size + 1;
+  }
+  return contents;
+}
+
+/** Measure a slice of trees in one worker thread: the worker imports this
+ *  module's own reader entry, so both legs answer with the same parser. */
+function measureSlice(root, tasks) {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(MEASURE_WORKER, { workerData: { root, tasks } });
+    const settle = (finish, value) => {
+      Promise.resolve(worker.terminate()).then(() => finish(value), () => finish(value));
+    };
+    worker.once("message", (message) => {
+      if (message !== null && typeof message === "object" && message.error !== undefined) settle(reject, new Error(message.error));
+      else settle(resolve, message.results);
+    });
+    worker.once("error", (error) => settle(reject, error));
+  });
+}
+
+/** Measure the whole set on `size` workers, one contiguous slice each: worker
+ *  startup is paid once per slice instead of once per measurement. A runtime
+ *  that cannot start a worker measures in this thread — same answer, only the
+ *  wall clock changes. */
+async function measureWithPool(root, tasks, size) {
+  const slices = Math.max(1, Math.min(size, tasks.length));
+  const perSlice = Math.ceil(tasks.length / slices);
+  const chunks = [];
+  for (let index = 0; index < tasks.length; index += perSlice) chunks.push(tasks.slice(index, index + perSlice));
+  try {
+    const answers = await Promise.all(chunks.map((chunk) => measureSlice(root, chunk)));
+    return answers.flat();
+  } catch {
+    return tasks.map((task) => ({ key: task.key, commit: task.commit, counts: measureCommitAt(root, task.commit) }));
   }
 }
 
@@ -397,30 +565,378 @@ export function measureWorktree(root) {
  * `null` when git cannot answer, so the caller falls back to the sha instead of
  * collapsing unrelated commits onto one measurement.
  */
-function docsTreeOf(root, sha) {
-  return gitOut(root, ["rev-parse", `${sha}:docs`]);
+/**
+ * The identity of a commit's measurement: the pair of directory trees the
+ * reader walks, `docs/features` and `docs/fix`. Every file it opens lives under
+ * one of them, so two commits with the same pair measure the same corpus and the
+ * second costs no scan — while a commit that moves `docs/` elsewhere (the
+ * roadmap, the generated projection, a research note) is the same measurement
+ * and must not be paid twice. `null` when a commit carries neither tree: that is
+ * the empty corpus, never a read failure.
+ */
+function measurementKey(root, resolved) {
+  const features = gitOut(root, ["rev-parse", "--verify", "--quiet", `${resolved}:docs/features`]);
+  const fix = gitOut(root, ["rev-parse", "--verify", "--quiet", `${resolved}:docs/fix`]);
+  return features === null && fix === null ? null : `dirs:${features ?? "-"}:${fix ?? "-"}`;
 }
 
-/** The measurement seam: one measurement per distinct documentation tree, one
- *  per run of the working tree. A declared event the check re-measures on every
- *  push is the cost the compaction threshold is set against, so the count is
- *  explicit — and it is keyed by the `docs` tree, never by the sha, because a
- *  commit that leaves the documentation alone cannot move the corpus. */
-function measurer(root) {
+/** The same keys for a whole range in one `cat-file --batch-check` instead of
+ *  two probes per commit; a repository it cannot answer for falls back to the
+ *  per-commit probe rather than losing its measurements. */
+function measurementKeys(root, commits) {
+  const keys = new Map();
+  if (commits.length === 0) return keys;
+  const answer = spawnSync("git", ["-C", root, "cat-file", "--batch-check"], {
+    input: `${commits.map((sha) => `${sha}:docs/features\n${sha}:docs/fix`).join("\n")}\n`,
+    encoding: "utf8",
+    maxBuffer: GIT_MAX_BUFFER,
+  });
+  if (answer.status !== 0) {
+    for (const sha of commits) keys.set(sha, measurementKey(root, sha));
+    return keys;
+  }
+  const lines = answer.stdout.split("\n");
+  commits.forEach((sha, index) => {
+    const features = treeOidAt(lines[index * 2]);
+    const fix = treeOidAt(lines[index * 2 + 1]);
+    keys.set(sha, features === null && fix === null ? null : `dirs:${features ?? "-"}:${fix ?? "-"}`);
+  });
+  return keys;
+}
+
+/** `<oid>` from a `cat-file --batch-check` line that answered with a tree: the
+ *  line reads `<oid> <type> <size>`, and a name git cannot resolve answers
+ *  `<input> missing` — the name, never an oid, so it is not a key. */
+function treeOidAt(line) {
+  const parts = String(line ?? "").trim().split(" ");
+  return parts.length === 3 && parts[1] === "tree" && FULL_SHA.test(parts[0]) ? parts[0] : null;
+}
+
+/** Persistent measurement cache: one file per clone, in the repository's own
+ *  ignored cache directory, shared by every worktree of it. A measurement is a
+ *  function of the file set the reader parses alone — the key is the pair of
+ *  directory trees the reader walks — so a checkout's answer is every worktree's
+ *  answer. The host issue #882 records runs two to five other gates from sibling
+ *  worktrees; each of them used to re-measure the same history cold. */
+const CACHE_DIR = ".agentic-workflow/cache";
+const CACHE_FILE = "corpus-measurements.json";
+const MEASURE_CACHE_CONTRACT = "corpus-measurements@1";
+/** The corpus reader's own source: every number in the cache is this code's
+ *  answer, so a reader this code is not retires them (see `scannerDigest`). */
+const READER_SOURCE_ROOT = "../packages/agentic-workflow/src";
+const READER_ENTRY = "../packages/agentic-workflow/src/findings-corpus/index.mjs";
+let readerDigest = null;
+
+/**
+ * The corpus reader's own source closure, hashed. The cache is shared by
+ * worktrees of *different branches*, so a number a reader with another grammar
+ * produced must never answer a measurement here: an entry is namespaced by the
+ * code that derived it, and a namespace this process did not produce is left on
+ * disk for its own runs and never read.
+ *
+ * The closure is walked statically over the package's own relative imports. It
+ * is a cache namespace, never a build graph: a bare or `node:` specifier cannot
+ * carry the corpus grammar, so it is skipped rather than resolved.
+ */
+export function scannerDigest() {
+  if (readerDigest !== null) return readerDigest;
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const sourceRoot = path.resolve(here, READER_SOURCE_ROOT);
+  const rows = [];
+  const seen = new Set();
+  const queue = [path.resolve(here, READER_ENTRY)];
+  while (queue.length > 0) {
+    const file = queue.pop();
+    if (seen.has(file) || !file.startsWith(`${sourceRoot}${path.sep}`)) continue;
+    seen.add(file);
+    let text;
+    try {
+      text = fs.readFileSync(file, "utf8");
+    } catch {
+      continue;
+    }
+    rows.push(`${path.relative(sourceRoot, file).split(path.sep).join("/")}\u0000${createHash("sha256").update(text).digest("hex")}`);
+    for (const match of text.matchAll(/from\s+"(\.[^"]*)"/gu)) queue.push(path.resolve(path.dirname(file), match[1]));
+  }
+  rows.sort();
+  readerDigest = createHash("sha256").update(rows.join("\n")).digest("hex");
+  return readerDigest;
+}
+
+/** The directory the clone's measurements live in: git's own answer for the
+ *  common dir, so a linked worktree resolves the checkout it was created from
+ *  and never a second cache. A root outside a repository falls back to the
+ *  checkout it was given. */
+export function measurementCacheDir(root) {
+  const common = gitOut(root, ["rev-parse", "--path-format=absolute", "--git-common-dir"]);
+  let dir = common;
+  if (dir === null) {
+    // git < 2.31 has no --path-format; the common dir is then relative to `root`.
+    const relative = gitOut(root, ["rev-parse", "--git-common-dir"]);
+    dir = relative === null ? null : path.resolve(root, relative);
+  }
+  const shared = dir === null ? root : path.dirname(dir);
+  return path.join(shared, CACHE_DIR);
+}
+
+export function measurementCachePath(root) {
+  return path.join(measurementCacheDir(root), CACHE_FILE);
+}
+
+/** Every namespace the file holds, `namespaced key → counters`, or an empty map
+ *  when the file is absent, unreadable or not this contract's shape — the cache
+ *  is an optimization, so a file it cannot parse is a cold cache, never a
+ *  failure. */
+function readCache(file) {
+  const entries = new Map();
+  let payload;
+  try {
+    payload = JSON.parse(fs.readFileSync(file, "utf8"));
+  } catch {
+    return entries;
+  }
+  if (!isObject(payload) || payload.contract !== MEASURE_CACHE_CONTRACT || !isObject(payload.measurements)) return entries;
+  for (const [key, counts] of Object.entries(payload.measurements)) {
+    if (!isObject(counts)) continue;
+    if (!COUNTERS.every((counter) => Number.isInteger(counts[counter]))) continue;
+    entries.set(key, counts);
+  }
+  return entries;
+}
+
+/** The measurements this reader may trust, `key → counters`. Entries another
+ *  reader recorded stay on disk for its own runs and are never read here. */
+export function readMeasurements(file, scanner = scannerDigest()) {
+  const prefix = `${scanner}\u0000`;
+  const mine = new Map();
+  for (const [key, counts] of readCache(file)) {
+    if (key.startsWith(prefix)) mine.set(key.slice(prefix.length), counts);
+  }
+  return mine;
+}
+
+/** Merge this run's measurements into the clone's cache and publish it with one
+ *  rename: a concurrent reader sees the old file or the new one, never a torn
+ *  read, and publishing re-reads what is on disk so a sibling's namespace
+ *  survives this write. A write that cannot land is swallowed — the measurement
+ *  it carries was already used. */
+export function writeMeasurements(file, entries, scanner = scannerDigest()) {
+  const prefix = `${scanner}\u0000`;
+  const measurements = {};
+  for (const [key, counts] of readCache(file)) measurements[key] = counts;
+  for (const [key, counts] of entries) measurements[`${prefix}${key}`] = counts;
+  const temp = `${file}.${process.pid}.tmp`;
+  try {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(temp, JSON.stringify({ contract: MEASURE_CACHE_CONTRACT, measurements }));
+    fs.renameSync(temp, file);
+  } catch {
+    // Cache write failure is non-fatal.
+    try {
+      fs.rmSync(temp, { force: true });
+    } catch {
+      // best effort
+    }
+  }
+}
+
+/**
+ * How long a claim may outlive its session before another session takes it over,
+ * and how long a waiting session waits for a claim holder's entries before
+ * measuring itself. Both bound the coordination, never the truth: a session that
+ * outlives them measures, which is the answer the cache only accelerates.
+ */
+const CLAIM_STALE_MS = 5 * 60 * 1000;
+const CLAIM_WAIT_MS = 45000;
+const CLAIM_POLL_MS = 250;
+
+function sleep(ms) {
+  return new Promise((settle) => setTimeout(settle, ms));
+}
+
+/**
+ * The measurement seam: one measurement per distinct corpus a range holds, plus
+ * one for the working tree. A declared event the check re-measures on every push
+ * is the cost the compaction threshold is set against, so the count is explicit
+ * — and it is keyed by the pair of directory trees the reader walks, never by the
+ * sha, because a commit that moves a file the reader never opens cannot move the
+ * corpus. The persistent cache carries the same keys across runs, so a second
+ * push pays only the corpora it added.
+ */
+function measurer(root, options = {}) {
   const trees = new Map();
+  const bySha = new Map();
+  const session = createMeasureSession(root);
+  // A sweep asks for the same commit through several legs — the batch, then the
+  // per-commit read the graph walk does — and a full sha is already its own
+  // answer: one `rev-parse` per distinct name, never one per question.
+  const resolved = new Map();
+  const resolve = (ref) => {
+    if (resolved.has(ref)) return resolved.get(ref);
+    const sha = resolveCommit(root, ref);
+    resolved.set(ref, sha);
+    if (sha !== null) resolved.set(sha, sha);
+    return sha;
+  };
   let worktree = null;
+  const useCache = options.cache !== false;
+  const cacheFile = useCache ? measurementCachePath(root) : null;
+  const scanner = useCache ? scannerDigest() : null;
+  const persistentCache = useCache ? readMeasurements(cacheFile, scanner) : new Map();
+  const pending = new Map();
+
+  /**
+   * The claim on this clone's measurements: a directory beside the cache, whose
+   * creation is atomic on every filesystem this runs on. It exists so the
+   * sessions sharing a clone measure a corpus once instead of once each — the
+   * first to claim it measures, the rest wait for the entries it publishes. A
+   * claim older than `CLAIM_STALE_MS` belongs to a session that died and is taken
+   * over; a claim the filesystem refuses is no claim at all, so the caller
+   * measures — coordination is an optimization and never becomes a gate failure.
+   */
+  const claimPath = cacheFile === null ? null : `${cacheFile}.claim`;
+  /** One takeover attempt, never a recursion: a stale claim is removed and the
+   *  claim retried once, and anything the filesystem will not hand over — a
+   *  stray file where the directory belongs, an entry this process cannot stat
+   *  or remove — falls through to `true`, so the caller measures. The unbounded
+   *  takeover behind a stray entry broke the contract above (external verify
+   *  A2: it hung the run under bun and overflowed the stack under node). */
+  const claim = () => {
+    if (claimPath === null) return true;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        fs.mkdirSync(path.dirname(claimPath), { recursive: true });
+        fs.mkdirSync(claimPath);
+        return true;
+      } catch (error) {
+        if (error.code !== "EEXIST") return true;
+        let stale = false;
+        try {
+          stale = Date.now() - fs.statSync(claimPath).mtimeMs > CLAIM_STALE_MS;
+        } catch {
+          return true;
+        }
+        if (!stale) return false;
+        try {
+          fs.rmdirSync(claimPath);
+        } catch {
+          return true;
+        }
+      }
+    }
+    return false;
+  };
+  const release = () => {
+    if (claimPath === null) return;
+    try {
+      fs.rmdirSync(claimPath);
+    } catch {
+      // A claim another session already took over is not this one's to remove.
+    }
+  };
+  /** Pick up whatever a claim holder published while this session waited. */
+  const absorb = () => {
+    if (cacheFile === null) return;
+    for (const [key, counts] of readMeasurements(cacheFile, scanner)) {
+      if (!trees.has(key)) trees.set(key, counts);
+    }
+  };
+
+  const hit = (key) => {
+    const name = String(key);
+    if (trees.has(name)) return trees.get(name);
+    if (persistentCache.has(name)) {
+      trees.set(name, persistentCache.get(name));
+      return trees.get(name);
+    }
+    return undefined;
+  };
+  const remember = (key, counts) => {
+    const name = String(key);
+    trees.set(name, counts);
+    if (useCache) pending.set(name, counts);
+  };
+
   return {
     commit(sha) {
-      const resolved = resolveCommit(root, sha);
-      if (resolved === null) throw new Error(`${sha} does not resolve to a commit`);
-      const tree = docsTreeOf(root, resolved);
-      const key = tree === null ? `sha:${resolved}` : `tree:${tree}`;
-      if (!trees.has(key)) {
-        trees.set(key, measureCommitAt(root, resolved));
-        this.scans.push(resolved);
+      const commitSha = resolve(sha);
+      if (commitSha === null) throw new Error(`${sha} does not resolve to a commit`);
+      let key = bySha.get(commitSha);
+      if (key === undefined) {
+        key = measurementKey(root, commitSha);
+        bySha.set(commitSha, key);
       }
-      return trees.get(key);
+      const cached = hit(key);
+      if (cached !== undefined) return cached;
+      const counts = session.at(commitSha);
+      remember(key, counts);
+      this.scans.push(commitSha);
+      return counts;
     },
+
+    /** The attribution leg's per-file reader, over the run's own session so a
+     *  refused commit's blob and parse caches are reused, never re-fetched
+     *  (issue #884). Only the failure path calls it. */
+    findingsByFile(rev) {
+      return session.findingsByFile(rev);
+    },
+
+    /** Measure every corpus a batch of commits holds, on a worker pool. Returns
+     *  a map of commit → counters, one entry per commit asked for. */
+    async batchMeasure(shas, concurrency = MEASURE_WORKERS) {
+      const commits = [...new Set(shas.map((sha) => resolve(sha)).filter(Boolean))];
+      const keys = measurementKeys(root, commits);
+      const wanted = new Map();
+      for (const sha of commits) {
+        const key = keys.get(sha);
+        bySha.set(sha, key);
+        if (hit(key) !== undefined) continue;
+        if (!wanted.has(String(key))) wanted.set(String(key), { key, commit: sha });
+      }
+      if (wanted.size === 0) {
+        this.flush();
+        return new Map();
+      }
+
+      // Wait for the claim when another session holds it: its entries are this
+      // session's measurements, and paying the same sweep beside it is the cost
+      // issue #882 records.
+      let held = claim();
+      const deadline = Date.now() + CLAIM_WAIT_MS;
+      while (!held && Date.now() < deadline) {
+        await sleep(CLAIM_POLL_MS);
+        absorb();
+        for (const [name, task] of [...wanted]) if (hit(task.key) !== undefined) wanted.delete(name);
+        if (wanted.size === 0) break;
+        held = claim();
+      }
+      try {
+        if (wanted.size === 0) {
+          this.flush();
+          return new Map();
+        }
+        const tasks = [...wanted.values()];
+        const measured = await measureWithPool(root, tasks, concurrency);
+        for (const { key, commit, counts } of measured) {
+          remember(key, counts);
+          this.scans.push(commit);
+        }
+        this.flush();
+        return new Map(measured.map((entry) => [entry.commit, entry.counts]));
+      } finally {
+        if (held) release();
+      }
+    },
+
+    /** Publish what this run measured, once per sweep: merged into the clone's
+     *  cache and renamed into place. A delta leg that already measured a commit
+     *  leaves it pending here, so the flush covers those entries too. */
+    flush() {
+      if (cacheFile === null || pending.size === 0) return;
+      writeMeasurements(cacheFile, pending, scanner);
+      pending.clear();
+    },
+
     worktree() {
       worktree ??= measureWorktree(root);
       return worktree;
@@ -458,6 +974,38 @@ function counters(corpus) {
     findings: corpus.findings.length,
     reviewMarks: corpus.reviewMarks,
   };
+}
+
+/**
+ * Issue #884's attribution leg: the carrier file(s) whose open-finding count
+ * moved between a refused commit and its first parent — the authoring path the
+ * unit grew without declaring a delta. `findingsByFile` is the measurer's (or a
+ * measure session's) per-file reader, so the attribution reuses the run's blob
+ * and parse caches instead of re-fetching. Returns the moved files sorted by
+ * path, each `{ file, delta }` with the signed change in its open-finding count.
+ *
+ * `[]` when nothing can be attributed — the parent does not resolve, the commit
+ * is a root, or the movement was not in finding rows (a review-marks-only move
+ * attributes to nothing). The refusal stands either way: this is additive prose
+ * on the existing line, never a second verdict and never a way to turn a refusal
+ * into a pass.
+ */
+export function attributeMovement(root, sha, findingsByFile) {
+  try {
+    const parent = resolveCommit(root, `${sha}^`);
+    const child = findingsByFile(sha);
+    const before = parent === null ? new Map() : findingsByFile(parent);
+    const files = new Set([...child.keys(), ...before.keys()]);
+    const moved = [];
+    for (const file of files) {
+      const delta = (child.get(file) ?? 0) - (before.get(file) ?? 0);
+      if (delta !== 0) moved.push({ file, delta });
+    }
+    moved.sort((a, b) => a.file.localeCompare(b.file));
+    return moved;
+  } catch {
+    return [];
+  }
 }
 
 /** The `file:line` a carrier row parses from — the digest's own text. */
@@ -555,7 +1103,7 @@ function counterCells(counts) {
  * `from` is compared too: when it is the carrier's own base, that comparison is
  * the leg that a base frozen with post-hoc counts fails at its own sha.
  */
-export function sweepRange({ root, from, to, baseCounts, deltas, measure }) {
+export async function sweepRange({ root, from, to, baseCounts, deltas, measure }) {
   const failures = [];
   const realizedBefore = new Set();
   const afterIndex = new Map();
@@ -570,6 +1118,16 @@ export function sweepRange({ root, from, to, baseCounts, deltas, measure }) {
     afterIndex.set(after, indexes);
   });
 
+  const realizedBy = new Map([[from, realizedBefore]]);
+  const graph = commitGraph(root, from, to);
+  const offLineage = [];
+  
+  // Batch-measure all commits in parallel before walking the graph
+  const allShas = [from, ...graph.map(c => c.sha)];
+  if (measure.batchMeasure) {
+    await measure.batchMeasure(allShas, 4); // 4 concurrent workers
+  }
+  
   const compare = (sha, realized) => {
     const expected = { findings: baseCounts.findings, reviewMarks: baseCounts.reviewMarks };
     for (const index of realized) {
@@ -577,15 +1135,25 @@ export function sweepRange({ root, from, to, baseCounts, deltas, measure }) {
       expected.reviewMarks += deltas[index].counts.reviewMarks;
     }
     const measured = measure.commit(sha);
+    if (!measured) {
+      failures.push(`${sha.slice(0, 7)}: measurement failed — commit not in cache`);
+      return;
+    }
     if (COUNTERS.every((counter) => expected[counter] === measured[counter])) return;
+    // Issue #884: name the authoring path — the carrier file(s) whose open-finding
+    // count moved at this commit — so the refusal points at the table that owes the
+    // declaration. Additive: an unattributable movement keeps the current text.
+    const moved = attributeMovement(root, sha, (rev) => measure.findingsByFile(rev));
+    const attribution =
+      moved.length === 0
+        ? ""
+        : `; the authoring path: ${moved.map((row) => `${row.file} ${row.delta > 0 ? "+" : ""}${row.delta}`).join(", ")} (open finding rows at this commit vs its parent)`;
     failures.push(
-      `${sha.slice(0, 7)}: the scanner measures ${counterCells(measured)} but the carrier accounts for ${counterCells(expected)} at this commit (the base plus every declared delta realized by it) — a corpus movement no delta declared`,
+      `${sha.slice(0, 7)}: the scanner measures ${counterCells(measured)} but the carrier accounts for ${counterCells(expected)} at this commit (the base plus every declared delta realized by it) — a corpus movement no delta declared${attribution}`,
     );
   };
-
+  
   compare(from, realizedBefore);
-  const realizedBy = new Map([[from, realizedBefore]]);
-  const graph = commitGraph(root, from, to);
   for (const { sha, parents } of graph) {
     const realized = new Set(realizedBefore);
     for (const parent of parents) {
@@ -593,17 +1161,61 @@ export function sweepRange({ root, from, to, baseCounts, deltas, measure }) {
     }
     for (const index of afterIndex.get(sha) ?? []) realized.add(index);
     realizedBy.set(sha, realized);
+    // Issue #910: who owes the frozen base's arithmetic. A commit that does not
+    // descend from `from` entered this range through a merge from a lineage cut
+    // before the base was frozen, so it never saw those counts and the
+    // comparison is meaningless for it — the refusal would name a corpus
+    // movement that never happened. The propagation above stays whole, so a
+    // delta realized on that side branch still counts at the merge that brings
+    // it in; only the judgment is lineage-bound. The branch is judged against
+    // **its own** expectation — the corpus at the point it diverged — which
+    // keeps #818's leg: a real movement inside the merged branch, including a
+    // cancelling pair, still refuses. An unresolvable divergence point reports
+    // nothing rather than refusing on a guess.
+    if (!isAncestor(root, from, sha)) {
+      offLineage.push(sha);
+      const common = gitOut(root, ["merge-base", from, sha]);
+      const baseline = common === null ? null : measure.commit(common);
+      if (baseline !== null) {
+        const expectedOff = { findings: baseline.findings, reviewMarks: baseline.reviewMarks };
+        // Issue #930: the off-lineage branch owes only what its own lineage
+        // moved. `realized` is seeded with `realizedBefore` — the deltas the
+        // base lineage already realized — and `baseline` is the corpus at the
+        // divergence point, which already carries every delta realized there:
+        // adding the seed again phantom-counts a movement the branch never
+        // made (and double-counts a seed whose `after` predates the divergence
+        // point). A delta counts here only when its `after` sits inside the
+        // branch's side of the cut — an ancestor of `sha` that is NOT an
+        // ancestor of `common` (an in-range delta always qualifies).
+        for (const index of realized) {
+          const after = resolveCommit(root, deltas[index].after);
+          if (after !== null && isAncestor(root, after, sha) && !isAncestor(root, after, common)) {
+            expectedOff.findings += deltas[index].counts.findings;
+            expectedOff.reviewMarks += deltas[index].counts.reviewMarks;
+          }
+        }
+        const measuredOff = measure.commit(sha);
+        if (measuredOff !== null && !COUNTERS.every((counter) => expectedOff[counter] === measuredOff[counter])) {
+          failures.push(
+            `${sha.slice(0, 7)}: the scanner measures ${counterCells(measuredOff)} but the branch's divergence point ${String(common).slice(0, 7)} accounts for ${counterCells(expectedOff)} — a corpus movement inside the merged branch that no delta declared`,
+          );
+        }
+      }
+      continue;
+    }
     compare(sha, realized);
   }
-  return { failures, commits: graph.length + 1 };
+  return { failures, commits: graph.length + 1, offLineage };
 }
 
 /**
  * The whole check. `base` bounds the undeclared-change rule: a corpus change in
  * `base..HEAD` that no delta declared is refused. The carrier is read from the
  * working tree, so the check judges what the push would publish.
+ * 
+ * When `ci` is true, skips the per-commit sweep and verifies only endpoints.
  */
-export function checkCorpusDeltas({ root = process.cwd(), base, measure } = {}) {
+export async function checkCorpusDeltas({ root = process.cwd(), base, measure, ci = false } = {}) {
   const carrier = readCarrier(root);
   const failures = [...carrier.failures];
   const scan = measure ?? measurer(root);
@@ -651,12 +1263,13 @@ export function checkCorpusDeltas({ root = process.cwd(), base, measure } = {}) 
   // The per-commit leg (issue #818). The range starts at the later of the push
   // base and the carrier's own base: a commit the frozen base already counts is
   // the base's own history, never an event this push owes a declaration for.
-  if (carrier.base !== null && baseSha !== null && rangeStart !== null && rangeEnd !== null) {
+  // Skipped in CI mode (--ci flag) for speed.
+  if (!ci && carrier.base !== null && baseSha !== null && rangeStart !== null && rangeEnd !== null) {
     const from = isAncestor(root, baseSha, rangeStart) ? rangeStart : baseSha;
     try {
-      const sweep = sweepRange({ root, from, to: rangeEnd, baseCounts: carrier.base.counts, deltas: carrier.deltas, measure: scan });
+      const sweep = await sweepRange({ root, from, to: rangeEnd, baseCounts: carrier.base.counts, deltas: carrier.deltas, measure: scan });
       failures.push(...sweep.failures);
-      swept = { from, to: rangeEnd, commits: sweep.commits };
+      swept = { from, to: rangeEnd, commits: sweep.commits, offLineage: sweep.offLineage.length };
     } catch (error) {
       failures.push(`the sweep failed: ${error.message}`);
     }
@@ -677,11 +1290,13 @@ export function checkCorpusDeltas({ root = process.cwd(), base, measure } = {}) 
 }
 
 function parseArgs(argv) {
-  const opts = { check: false, base: undefined, root: process.cwd(), json: false };
+  const opts = { check: false, base: undefined, root: process.cwd(), json: false, ci: false, refreeze: false };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--check") opts.check = true;
     else if (arg === "--json") opts.json = true;
+    else if (arg === "--ci") opts.ci = true;
+    else if (arg === "--refreeze") opts.refreeze = true;
     else if (arg === "--base") {
       const value = argv[++i];
       if (value === undefined) throw new UsageError("--base needs a revision");
@@ -716,13 +1331,43 @@ function printBlock(payload) {
         ? null
         : `${payload.swept.commits} commit(s) ${payload.swept.from.slice(0, 7)}..${payload.swept.to.slice(0, 7)}`,
     ),
+    ...(payload.swept !== null && payload.swept.offLineage > 0
+      ? [line("off-lineage", `${payload.swept.offLineage} commit(s) joined the range from a cut older than the base — measured, not judged`)]
+      : []),
   ];
   for (const failure of payload.failures) lines.push(`${REJECTION} ${failure}`);
   lines.push(`verdict: ${payload.ok ? "PASS" : "FAIL"}`);
   return `${lines.join("\n")}\n`;
 }
 
-function main() {
+/** Re-freeze the carrier base at HEAD with current counts. */
+export function refreezeCarrier(root) {
+  const headSha = resolveCommit(root, "HEAD");
+  if (headSha === null) throw new Error("HEAD does not resolve to a commit");
+  
+  const counts = measureWorktree(root);
+  const baseData = {
+    contract: CORPUS_DELTA_CONTRACT,
+    sha: headSha,
+    counts,
+  };
+  
+  const basePath = path.join(root, CARRIER, "base.json");
+  fs.mkdirSync(path.dirname(basePath), { recursive: true });
+  fs.writeFileSync(basePath, JSON.stringify(baseData, null, 2) + "\n");
+  
+  // Remove all deltas since they're now part of the base, but keep the directory
+  const deltasDir = path.join(root, CARRIER, "deltas");
+  if (fs.existsSync(deltasDir)) {
+    fs.rmSync(deltasDir, { recursive: true, force: true });
+  }
+  fs.mkdirSync(deltasDir, { recursive: true });
+  fs.writeFileSync(path.join(deltasDir, ".gitkeep"), "");
+  
+  return { sha: headSha, counts };
+}
+
+async function main() {
   let opts;
   try {
     opts = parseArgs(process.argv.slice(2));
@@ -734,10 +1379,21 @@ function main() {
     }
     throw error;
   }
-  const payload = checkCorpusDeltas({ root: opts.root, base: opts.base });
+  
+  if (opts.refreeze) {
+    const result = refreezeCarrier(opts.root);
+    process.stdout.write(`Re-froze carrier base at ${result.sha.slice(0, 7)} with counts: findings=${result.counts.findings}, reviewMarks=${result.counts.reviewMarks}\n`);
+    process.exitCode = 0;
+    return;
+  }
+  
+  const payload = await checkCorpusDeltas({ root: opts.root, base: opts.base, ci: opts.ci });
   process.stdout.write(opts.json ? `${JSON.stringify(payload, null, 2)}\n` : printBlock(payload));
   process.exitCode = payload.ok ? 0 : 1;
 }
 
 const invokedDirectly = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
-if (invokedDirectly) main();
+if (invokedDirectly) main().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});

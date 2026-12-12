@@ -29,7 +29,6 @@ import { fileURLToPath } from "node:url";
 import {
   LOG_SESSION_INVOCATION_CONTRACT,
   NO_SESSION_ID,
-  WRITER_SCRIPT,
   composeDirective,
   invocationMarkerPath,
   planInvocation,
@@ -41,7 +40,7 @@ import {
 } from "../dist/log-session-invocation.js";
 
 import { sandboxGitEnv } from "./git-sandbox.mjs";
-import { JOURNAL_DIR, parseFragmentName } from "@gtrabanco/agentic-workflow/src/journal/fragment.mjs";
+import { JOURNAL_DIR, parseFragmentName } from "@gtrabanco/agentic-workflow/journal/fragment";
 
 const PKG_DIR = path.resolve(fileURLToPath(new URL(".", import.meta.url)), "..");
 const CLI = path.resolve(PKG_DIR, "..", "agentic-workflow", "bin", "agentic-workflow.mjs");
@@ -280,13 +279,13 @@ test("O12: with no session id the fallback path is named, not left anonymous", (
 // O11 — a project that ships no writer script
 // ---------------------------------------------------------------------------
 
-test("O11: with neither writer route the absence is named, never papered over", () => {
+test("O11: with no resolvable crate entry the absence is named, never papered over", () => {
   const { root } = project({ journal: true });
   try {
     const { record, directive } = planInvocation({ root, sessionId: SESSION, now: NOW, crateBin: null });
     assert.equal(record.writer, "absent");
     assert.equal(record.facts, null, "no facts are claimed for a writer that is not there");
-    assert.match(directive, new RegExp(WRITER_SCRIPT.replace(".mjs", "\\.mjs")), "the missing script is named by path");
+    assert.match(directive, /runner session-close/, "the route that could not run is named");
     assert.match(directive, /Process step 2|Process step 2/, "and the prose door's own step is pointed at");
     assert.match(directive, /not computed/, "never a silent gap in the entry's facts");
   } finally {
@@ -395,10 +394,13 @@ test("S7: a crate-route close is handed to the same tool, never composed as a sh
   }
 });
 
-test("S5: a project that ships its own writer script keeps using it", () => {
+test("S5: the crate entry is the only writer route, so a stale project script is never executed", () => {
+  // Issue #858 retired the `scripts/` forwarder class: a checkout that still
+  // carries the old path must not win a route the runner owns, or the same
+  // command has two implementations again.
   const { root } = project({ journal: true });
   fs.mkdirSync(path.join(root, "scripts"), { recursive: true });
-  fs.writeFileSync(path.join(root, WRITER_SCRIPT), "// fixture writer\n");
+  fs.writeFileSync(path.join(root, "scripts", "session-close.mjs"), "// stale forwarder\n");
   const calls = [];
   try {
     const { record } = planInvocation({
@@ -411,8 +413,8 @@ test("S5: a project that ships its own writer script keeps using it", () => {
         return { status: 0, stdout: "## facts\n", stderr: "" };
       },
     });
-    assert.equal(record.writer, "script");
-    assert.equal(calls[0][0], path.join(root, WRITER_SCRIPT), "the project's own copy is the first route, byte for byte");
+    assert.equal(record.writer, "cli");
+    assert.equal(calls[0][0], "/opt/crate/bin/agentic-workflow.mjs", "the crate entry runs, never the stale path");
   } finally {
     cleanup(root);
   }

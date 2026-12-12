@@ -1,8 +1,0 @@
-## 2026-12-04T04:41:43Z — feat/799-declared-delta-corpus-pins — narrative
-
-- **Commits:** 44 (`ec2ecf1c…49c7d931`)
-- **Files:** 50 files
-- **Supersedes:** 20261204T025341Z-feat-799-declared-delta-corpus-pins-narrative-01a23dc9-2f73-711b-baac-e675c3f55879.md
-- **Summary:** Folded the relay's open findings for unit 801-delta-corpus-pins (issue #799): F1-F11 + F13 repaired in place (the parked F6-F9 carrier walk, the signed fold-counter grammar - a fold removes its rows, so the delta reads the scanner's backward movement, the F10 packet-path sweep over three citation shapes, the carrier rebase + README teaching its own per-namespace ordinal), F12 blocked on the owner. Two push-gate defects found and repaired red-first: the pushBase step refusing the gate's --remote flag, and the shim leg binding to the push range instead of the carrier's own base. PR #805 opened (Closes #799), roadmap row 801 settled done, gate receipt pass 21/0/0 at 49c7d9317.
-- **Decisions:** The relay's attempt-3 hand-off (A: repair in place / B: revert and open a follow-up unit) taken as A in the lane resume - the findings are defects in this unit's own deliverable, and B would ship a checker that refuses to read its own grammar. F12 (red-first ordering unproven for two in-file-added cases) is BLOCKED on the owner: a re-cut of ef18cdd40's in-file additions needs IR2 consent while the branch was unpushed, or the ceremony defect (red-first.mjs cannot see in-file additions) is filed upstream.
-- **Next:** /review-change 801-delta-corpus-pins posts the SHA-bound review receipt at the PR head (absent - verify returned missing-review-receipt), then /audit-pr is the terminal merge gate. F12's disposition waits on the owner.

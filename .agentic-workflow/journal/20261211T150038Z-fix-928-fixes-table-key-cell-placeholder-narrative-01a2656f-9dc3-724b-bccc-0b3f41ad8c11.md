@@ -1,0 +1,6 @@
+## 2026-12-11T15:00:38Z — fix/928-fixes-table-key-cell-placeholder — narrative
+- **Commits:** 11 (`bfe79f4b…f894dd18`)
+- **Files:** 13 files
+- **Summary:** External verification of fix/928-fixes-table-key-cell-placeholder (PR #931): full verdict VERIFIED, 0 blockers, 1 advisory (docblock codes list 6/7 in src/roadmap-settle/index.mjs). Correction batch applied: added the key-placeholder line, updated unit doc with E9 + ADV-1 folded, journal fragment written. Push executed (pre-push gate: PASS — 21 steps, 1438s). Branch ahead 1 commit at push time, landed cleanly.
+- **Decisions:** External verify ran delta verdict over base 4d8209dba..head c3dea63e6 (six 928 commits). Base scratch confirmed the defect: | undefined | in Fixes key cell passed both entry points; head scratch confirmed the fix: refused as key-placeholder from both roadmap-settle and roadmap check. Writer guard (S4/AC5) proven in scratch: base lost [#77](issues/77) → bare 77 on notes-only fixrow; head preserved it. Advisory 1 was prose-only (the docblock list of ROADMAP_CHECK_CODES members was 6 of 7), no code defect. Correction batch kept minimal: 2 lines in index.mjs, unit doc updated, one journal fragment — no new findings.
+- **Next:** Owner external verification of the correction batch (commit f894dd187, delta: src/roadmap-settle/index.mjs +2 lines). PR #931 open on forge, awaiting merge.

@@ -1,6 +1,6 @@
 
 /**
- * test-impact.mjs — which tests can THIS change affect? (issue #356, S4)
+ * test-impact — which tests can THIS change affect? (issue #356, S4)
  *
  * The rule "do tests before implementation" prescribes a procedure without
  * context: TDD instructions with no impact map measured a *worse* test-level

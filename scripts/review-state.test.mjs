@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/review-state.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/review-state/index.mjs obligations=contract,failure-path
 
 /**
  * #318 S16 — per-file review state is script-written, so a review cannot claim
@@ -25,8 +25,13 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
+/** The crate's entry and the subcommand this suite judges (issue #858): the
+ *  `scripts/` forwarder the suite used to spawn is retired. */
+const CRATE_CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const CRATE_COMMAND = "review-state";
+
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const SCRIPT = path.join(repoRoot, "scripts", "review-state.mjs");
+const SCRIPT = CRATE_CLI;
 
 const git = (root, ...args) => execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", ...args], { cwd: root, encoding: "utf8" }).trim();
 
@@ -46,7 +51,7 @@ function fixture() {
   return root;
 }
 
-const run = (root, ...args) => spawnSync(process.execPath, [SCRIPT, ...args], {
+const run = (root, ...args) => spawnSync(process.execPath, [SCRIPT, CRATE_COMMAND, ...args], {
   cwd: root,
   encoding: "utf8",
   env: { ...process.env, REVIEW_STATE_REPO: root },

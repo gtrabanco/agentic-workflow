@@ -359,28 +359,67 @@ export function parseMigratedCarrier(text, { file, unit }) {
 }
 
 /** The unit directories that carry bytes this reader understands. */
-export function discoverUnits(root) {
+/** The file shapes the reader opens inside a unit directory. Everything the
+ *  corpus reads is one of them, so this set *is* the reader's input: a caller
+ *  that measures a commit straight out of git selects its blobs with
+ *  `isCorpusPath` instead of copying the shape
+ *  (`scripts/corpus-delta-check.mjs`), and a file the reader never opens can
+ *  never be mistaken for a corpus movement. */
+export const CORPUS_UNIT_FILES = Object.freeze(["SPEC.md", "review-findings.md"]);
+
+/** `docs/features/<unit>/<one of CORPUS_UNIT_FILES>`, the same under `docs/fix`. */
+export function isCorpusPath(relPath) {
+  const parts = String(relPath ?? "").split("/");
+  return (
+    parts.length === 4 &&
+    parts[0] === "docs" &&
+    (parts[1] === "features" || parts[1] === "fix") &&
+    CORPUS_UNIT_FILES.includes(parts[3])
+  );
+}
+
+/** One unit's carrier paths, from where the unit lives. */
+function unitEntry(root, kind, unit) {
+  const dir = path.join(root, "docs", kind, unit);
+  return {
+    unit,
+    kind: kind === "features" ? "feature" : "fix",
+    dir,
+    spec: path.join(dir, "SPEC.md"),
+    legacy: path.join(dir, "review-findings.md"),
+  };
+}
+
+/**
+ * The units the carrier holds. `files` — a `Map` of repo-relative path to bytes
+ * — answers the same question without a checkout, so a caller can measure a
+ * commit it read out of git objects. The predicate is `isCorpusPath` on both
+ * sides: one owner for the shape, never a second copy of it.
+ */
+export function discoverUnits(root, files) {
+  if (files !== undefined) {
+    const found = new Map();
+    for (const rel of [...files.keys()].sort()) {
+      if (!isCorpusPath(rel)) continue;
+      const [, kind, unit, name] = rel.split("/");
+      const entry = found.get(`${kind}/${unit}`) ?? { ...unitEntry(root, kind, unit), hasSpec: false, hasLedger: false };
+      if (name === "SPEC.md") entry.hasSpec = true;
+      else entry.hasLedger = true;
+      found.set(`${kind}/${unit}`, entry);
+    }
+    return [...found.values()];
+  }
   const units = [];
   for (const kind of ["features", "fix"]) {
     const dir = path.join(root, "docs", kind);
     if (!fs.existsSync(dir)) continue;
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       if (!entry.isDirectory()) continue;
-      const unitDir = path.join(dir, entry.name);
-      const spec = path.join(unitDir, "SPEC.md");
-      const legacy = path.join(unitDir, "review-findings.md");
-      const hasSpec = fs.existsSync(spec);
-      const hasLedger = fs.existsSync(legacy);
-      if (!hasSpec && !hasLedger) continue;
-      units.push({
-        unit: entry.name,
-        kind: kind === "features" ? "feature" : "fix",
-        dir: unitDir,
-        spec,
-        legacy,
-        hasSpec,
-        hasLedger,
-      });
+      const unit = unitEntry(root, kind, entry.name);
+      unit.hasSpec = fs.existsSync(unit.spec);
+      unit.hasLedger = fs.existsSync(unit.legacy);
+      if (!unit.hasSpec && !unit.hasLedger) continue;
+      units.push(unit);
     }
   }
   return units;
@@ -544,8 +583,35 @@ function round2(value) {
  * Read the whole tree and return the corpus plus every reading the CLI prints.
  * Pure apart from `resolveFold` and the file reads; writes nothing.
  */
-export function buildCorpus(root, { resolveFold = () => null, minRecurrence = DEFAULT_MIN_RECURRENCE, threshold = DEFAULT_THRESHOLD } = {}) {
-  const units = discoverUnits(root);
+export function buildCorpus(root, { resolveFold = () => null, minRecurrence = DEFAULT_MIN_RECURRENCE, threshold = DEFAULT_THRESHOLD, files, memo } = {}) {
+  const units = discoverUnits(root, files);
+  // `files` hands the reader the bytes it would otherwise open: the same
+  // parsers, the same answers, no checkout behind them. Nothing outside
+  // `docs/features` and `docs/fix`'s unit files is ever read, which is why a
+  // caller can measure a commit from git objects and get the corpus that commit
+  // carries.
+  const readText = (file) =>
+    files === undefined ? fs.readFileSync(file, "utf8") : files.get(path.relative(root, file).split(path.sep).join("/")) ?? "";
+  // One unit file's parse is a pure function of its bytes, so a caller that
+  // measures many versions of one corpus — a sweep over a branch — hands a
+  // `memo` and pays for each version of each file once. The key is the bytes
+  // themselves, scoped by what they are: a checkout reuses the same string for a
+  // file that did not move, so a hit costs one map lookup and no digest. Nothing
+  // downstream mutates a parse result (`admit` copies every row it annotates),
+  // so the memo is safe to share between measurements.
+  const reuse = (kind, rel, text, produce) => {
+    if (memo === undefined) return produce();
+    const scope = `${kind}\u0000${rel}`;
+    let seen = memo.get(scope);
+    if (seen === undefined) {
+      seen = new Map();
+      memo.set(scope, seen);
+    }
+    if (seen.has(text)) return seen.get(text);
+    const value = produce();
+    seen.set(text, value);
+    return value;
+  };
   const findings = [];
   const unparsable = [];
   const defects = [];
@@ -557,10 +623,9 @@ export function buildCorpus(root, { resolveFold = () => null, minRecurrence = DE
   for (const entry of units) {
     if (entry.hasLedger) {
       legacyLedgers += 1;
-      const parsed = parseLegacyLedger(fs.readFileSync(entry.legacy, "utf8"), {
-        file: path.relative(root, entry.legacy),
-        unit: entry.unit,
-      });
+      const rel = path.relative(root, entry.legacy);
+      const text = readText(entry.legacy);
+      const parsed = reuse("legacy", rel, text, () => parseLegacyLedger(text, { file: rel, unit: entry.unit }));
       findings.push(...parsed.findings);
       reviewMarks += parsed.reviewMarks;
       marksByUnit.set(entry.unit, (marksByUnit.get(entry.unit) || 0) + parsed.reviewMarks);
@@ -568,15 +633,23 @@ export function buildCorpus(root, { resolveFold = () => null, minRecurrence = DE
       defects.push(...(parsed.defects ?? []));
     }
     if (entry.hasSpec) {
-      const text = fs.readFileSync(entry.spec, "utf8");
+      const rel = path.relative(root, entry.spec);
+      const text = readText(entry.spec);
       // Either accepted receipt carrier counts: the migrated `## Findings` table,
       // or the settled carrier — which has no table by construction and is
       // recognized by its stamp, never by "has a Log" (a Log without a Findings
       // table is not a carrier this reader knows). A shipped unit keeps
-      // contributing its marks either way (#651 S10).
-      if (sectionBounds(text, "Findings") !== null || readProvenance(text).stamp?.format === "unit-doc@3") {
+      // contributing its marks either way (#651 S10). The predicate is a pure
+      // function of the bytes, so a sweep reuses the answer with the parse.
+      const isCarrier = reuse(
+        "carrier",
+        rel,
+        text,
+        () => sectionBounds(text, "Findings") !== null || readProvenance(text).stamp?.format === "unit-doc@3",
+      );
+      if (isCarrier) {
         migratedCarriers += 1;
-        const parsed = parseMigratedCarrier(text, { file: path.relative(root, entry.spec), unit: entry.unit });
+        const parsed = reuse("spec", rel, text, () => parseMigratedCarrier(text, { file: rel, unit: entry.unit }));
         findings.push(...parsed.findings);
         reviewMarks += parsed.reviewMarks;
         marksByUnit.set(entry.unit, (marksByUnit.get(entry.unit) || 0) + parsed.reviewMarks);

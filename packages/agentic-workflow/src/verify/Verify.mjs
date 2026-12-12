@@ -12,6 +12,10 @@
  *                      half-migration) via `UnitDoc.validate`; the
  *                      obligations ledger (embedded `### Obligations` table
  *                      or the sibling `planning-obligations.md`) closed;
+ *                      the consumed fences (`src/edit/Fences.mjs`) — a record
+ *                      whose opener never closes, or a second opener inside
+ *                      one, is `unbalanced-fence` / `nested-opener` naming the
+ *                      file and the offending opener's line;
  *                      the provenance stamp well-formed, published and in
  *                      parity with the carrier (issue #462) — an absent stamp
  *                      is a degradation, never a violation;
@@ -33,7 +37,8 @@
  * itself as skipped rather than passing silently.
  *
  * Read-only: verify writes nothing. Refusals carry a closed violation-code
- * vocabulary — new checks append codes, never rename them.
+ * vocabulary — new checks append codes, never rename them (`consumed-fences`
+ * appends `unbalanced-fence` and `nested-opener`, issue #917).
  *
  * Tree cross-checks (issue #227, injected `pathExists`/`rootHasDir`/`gateKnown`):
  * the 2026-11-03 re-scope's residual half — "referenced paths exist, cited
@@ -64,6 +69,7 @@ import { LOG_KIND_TOKENS } from "@gtrabanco/agentic-workflow-schema";
 
 import { validate as validateShape } from "../edit/UnitDoc.mjs";
 import { resolveUnitDocShape, EVIDENCE_COLUMNS, PROGRESS_ENTRY_REGEX } from "../edit/schema.mjs";
+import { consumedFenceViolations, formatFenceViolation, unitFenceViolations } from "../edit/Fences.mjs";
 import { DOC_FORMAT_GRAMMARS, deriveFormat, parseProvenance, readProvenance, validateProvenance } from "../edit/Provenance.mjs";
 
 /** The receipt's fixed contract id (same `<name>@<n>` shape as the other crate receipts). */
@@ -82,7 +88,20 @@ const CLOSED_STATUS = /^(?:verified\b|n\/a:)/u;
 const SHA_40 = /^[0-9a-f]{40}$/u;
 const DATE_PREFIX = /^- \*\*(?:[A-Z]\d+|L\d+[a-z]?)\*\* — (\d{4}-\d{2}-\d{2})/;
 const LOG_LINE = /^- \*\*([A-Z])(\d+[a-z]?)\*\* —/;
-const RECEIPT_HEAD = /\bHEAD[ \t]+([0-9a-f]{6,64}[0-9a-f…]*|\b)/giu;
+/** The bullet shape that opens *any* `## Log` entry — the closed `log-kind@1`
+ *  token, the same terminator the dimension-regression reader implements
+ *  (issue #892): an entry's body runs to the next entry bullet, the next
+ *  heading, or a blank line an indented line does not continue. A receipt's
+ *  head sha is read from that whole entry, never from one physical line. */
+const ENTRY_LINE = /^\s*[-*+]\s+\*\*[A-Z]+\d+[a-z]?\*\*/;
+const HEADING_LINE = /^\s*#{1,6}[ \t]/;
+const FENCE_OPEN = /^(`{3,}|~{3,})/;
+const FENCE_CLOSE = /^(`{3,}|~{3,})\s*$/;
+const INDENTED_CONTINUATION = /^[ \t]{2,}\S/;
+/** A receipt line: `R`/`G` entries — the marks the anti-fabrication checks
+ *  judge (2026-09-24). Judged over the entry's whole text since the wrapped
+ *  sha fix (#892 S3). */
+const RECEIPT_ENTRY = /^- \*\*[RG]\d+[a-z]?\*\*/;
 
 /** Tree cross-checks (issue #227): the closed path-claim and gate-claim shapes. */
 const PATH_EXTENSIONS = new Set([
@@ -121,6 +140,28 @@ function checkObligations(docText, siblingText, out) {
     if (!CLOSED_STATUS.test(status)) {
       out.push(violation("obligations-open", `obligations row ${id} is not closed (status: ${status || "blank"})`));
     }
+  }
+}
+
+/**
+ * The consumed fences (issue #917).
+ *
+ * A fenced block whose first content line is a contract id is a **record**, and a
+ * record's fences must pair unambiguously: an opener that never closes, or a
+ * second opener before the record closes, is a violation naming the file and the
+ * offending opener's line. `siblings` is the injected rest of the unit folder (the
+ * CLI reads it, the same shape `headExists`/`pathExists` use) — a caller with no
+ * tree passes nothing and the check judges the document alone, which is exactly
+ * what a doc-scoped read can honestly answer.
+ */
+function checkConsumedFences(text, path, siblings, out) {
+  const docs = [{ path: path ?? null, text }];
+  for (const doc of siblings ?? []) {
+    if (path !== null && doc.path === path) continue;
+    docs.push(doc);
+  }
+  for (const entry of unitFenceViolations(docs)) {
+    out.push(violation(entry.code, formatFenceViolation(entry, entry.path ?? null)));
   }
 }
 
@@ -187,10 +228,70 @@ function extractLogLines(text) {
   return lines;
 }
 
+/** A fenced block is a quote's home, never an entry's: its delimiters and
+ *  content are dropped before the entry read, the rule the repository's other
+ *  log readers apply (`unit-doc-phases.mjs#parseLog`, the dimension-regression
+ *  reader). An unclosed fence ends the readable text — its tail is quote
+ *  content by declaration, so no entry opens inside it. */
+function unfenced(lines) {
+  const kept = [];
+  let fence = null;
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (fence !== null) {
+      const closer = FENCE_CLOSE.exec(trimmed);
+      if (closer !== null && closer[1][0] === fence[0] && closer[1].length >= fence.length) fence = null;
+      continue;
+    }
+    const opener = FENCE_OPEN.exec(trimmed);
+    if (opener !== null) {
+      fence = opener[1];
+      continue;
+    }
+    kept.push(line);
+  }
+  return kept;
+}
+
+/** The `## Log` entries as `{ id, body }` — `body` the entry's whole text.
+ *  The entry rule #892's reader implements: a bullet opens an entry and the
+ *  body runs to the next entry bullet, the next heading, or a blank line the
+ *  entry cannot continue through (a blank line continues it only when an
+ *  indented line follows — the loose-list shape markdown keeps in the item).
+ *  A receipt whose sha wraps onto a continuation line is read whole, and one
+ *  entry's text never answers for another. */
+function logEntriesOf(text) {
+  const lines = unfenced(extractLogLines(text));
+  const entries = [];
+  for (let index = 0; index < lines.length; index += 1) {
+    const head = LOG_LINE.exec(lines[index]);
+    if (head === null) continue;
+    const body = [lines[index]];
+    let cursor = index + 1;
+    while (cursor < lines.length) {
+      const line = lines[cursor];
+      if (ENTRY_LINE.test(line) || HEADING_LINE.test(line)) break;
+      if (line.trim() === "") {
+        const next = lines[cursor + 1];
+        if (next === undefined || !INDENTED_CONTINUATION.test(next)) break;
+        body.push("");
+        cursor += 1;
+        continue;
+      }
+      body.push(line);
+      cursor += 1;
+    }
+    entries.push({ id: `${head[1]}${head[2]}`, body: body.join("\n") });
+    index = cursor - 1;
+  }
+  return entries;
+}
+
 function checkReceipts(text, { headExists, nowMs }, out) {
-  const log = extractLogLines(text);
   const shas = new Set();
-  for (const line of log) {
+  const entries = logEntriesOf(text);
+  for (const entry of entries) {
+    const line = entry.body;
     // Future-dated stamp on any log entry (a fabricated mark got its date
     // from imagination — the 2026-09-24 incident's `2025-01-15` tell is the
     // past-date cousin; both are caught by comparing against the caller's now).
@@ -201,24 +302,45 @@ function checkReceipts(text, { headExists, nowMs }, out) {
         out.push(violation("receipt-future-date", `log entry is dated in the future (${date})`));
       }
     }
-    // HEAD sha citations: R (review) and G (gate) lines must carry a sha;
+    // HEAD sha citations: R (review) and G (gate) entries must carry a sha;
     // every 40-hex sha must resolve in the repo.
-    // Receipt lines (R/G log lines and REVIEW-RAN/GATE-RAN comment marks) must
-    // carry a resolvable full 40-hex sha: a mark attests a reviewed/gated state,
-    // and a state cited by an elided prefix can never be pinned to a revision —
-    // the fabricated mark's exact shape (2026-09-24). Ordinary prose sha
-    // prefixes elsewhere in the Log are normal git citations and stay valid.
-    const isReceiptLine = /^- \*\*[RG]\d+[a-z]?\*\* —/u.test(line);
-    if (isReceiptLine) {
-      if (/[0-9a-f]{4,39}…/iu.test(line)) {
-        out.push(violation("receipt-malformed-head", `receipt line carries a truncated sha: ${line.trim().slice(0, 80)}`));
+    // Receipt entries (R/G log entries and REVIEW-RAN/GATE-RAN comment marks)
+    // must carry a resolvable full 40-hex sha: a mark attests a reviewed/gated
+    // state, and a state cited by an elided prefix can never be pinned to a
+    // revision — the fabricated mark's exact shape (2026-09-24). The check
+    // reads the entry's whole text (#892 S3): a sha that wraps onto a
+    // continuation line is still this receipt's, a later entry's sha never is,
+    // and a truncated citation without the ellipsis is malformed on either
+    // line — never a silent pass. Ordinary prose sha prefixes elsewhere in the
+    // Log stay valid git citations.
+    if (RECEIPT_ENTRY.test(line)) {
+      const truncated = /\b[0-9a-f]{4,39}…/iu.exec(line);
+      if (truncated !== null) {
+        out.push(violation("receipt-malformed-head", `receipt entry carries a truncated sha: ${line.trim().slice(0, 80)}`));
       }
-      const headMatch = line.match(/HEAD[ \t]+([0-9a-f]{40})/iu);
-      if (headMatch) shas.add(headMatch[1].toLowerCase());
-      else if (!/\bHEAD\b/iu.test(line)) {
-        // Legacy R/G lines may cite a run without a HEAD; the gate-ran@1
-        // grammar requires the sha — a receipt line without one is malformed.
-        out.push(violation("receipt-malformed-head", `receipt line without a HEAD sha: ${line.trim().slice(0, 80)}`));
+      const shortHead = /\bHEAD(?:[ \t]+|\n[ \t]*)([0-9a-f]{1,39})\b/iu.exec(line);
+      const fullHead = /\bHEAD(?:[ \t]+|\n[ \t]*)([0-9a-f]{40})/iu.exec(line);
+      if (fullHead !== null) {
+        shas.add(fullHead[1].toLowerCase());
+      } else if (shortHead !== null) {
+        // A `HEAD <fewer than 40 hex>` citation is the truncated mark the
+        // anti-fabrication rule refuses, ellipsis or not, quoted or not: it
+        // names a state no revision can pin.
+        out.push(violation("receipt-malformed-head", `receipt entry carries a truncated sha: ${line.trim().slice(0, 80)}`));
+      } else {
+        // No literal `HEAD` token: either the entry cites no sha at all (the
+        // gate-ran@1 grammar requires one — malformed), or it cites a full
+        // 40-hex sha in a backtick span beside a prose "head"/"at" word (the
+        // citation shape some recorded receipts carry — resolvable, so the
+        // sha is collected and verified rather than refused). Prose "head"
+        // never satisfies the check by itself; the sha must be whole and
+        // quoted to count through this path.
+        const quotedFull = /`([0-9a-f]{40})`/u.exec(line);
+        if (quotedFull !== null) {
+          shas.add(quotedFull[1].toLowerCase());
+        } else if (!/\bHEAD\b/u.test(line)) {
+          out.push(violation("receipt-malformed-head", `receipt entry without a HEAD sha: ${line.trim().slice(0, 80)}`));
+        }
       }
     }
     // Review-mark comments (the legacy ledger carrier): <!-- REVIEW-RAN:date:head=sha:cycle=n -->
@@ -364,11 +486,13 @@ function checkCitations(text, { pathExists, rootHasDir, gateKnown }, out) {
 
 /**
  * verifyUnitDoc({ text, path, headExists?, now?, siblingDir?, pathExists?,
- * rootHasDir?, gateKnown? }) — the verifier's whole read. Returns `{ contract,
- * path, shape, checks, ok, violations }`; `ok` is false exactly when
- * `violations` is non-empty. Writes nothing.
+ * rootHasDir?, gateKnown?, siblings? }) — the verifier's whole read. Returns
+ * `{ contract, path, shape, checks, ok, violations }`; `ok` is false exactly when
+ * `violations` is non-empty. Writes nothing. `siblings` is the unit folder's other
+ * markdown documents (`{ path, text }[]`, injected by the CLI); absent, the
+ * consumed-fence check reads the document under verification alone.
  */
-export function verifyUnitDoc({ text, path, headExists = null, now = null, siblingDir = null, pathExists = null, rootHasDir = null, gateKnown = null }) {
+export function verifyUnitDoc({ text, path, headExists = null, now = null, siblingDir = null, pathExists = null, rootHasDir = null, gateKnown = null, siblings = null }) {
   const violations = [];
   if (typeof text !== "string" || text.trim() === "") {
     return { contract: VERIFY_CONTRACT_ID, path, shape: null, checks: [], ok: false, violations: [violation("empty-document", "the document is empty")] };
@@ -406,6 +530,7 @@ export function verifyUnitDoc({ text, path, headExists = null, now = null, sibli
   }
 
   checkObligations(text, siblingText, violations);
+  checkConsumedFences(text, path ?? null, siblings, violations);
   checkProvenance(text, headings, violations);
   checkReceipts(text, { headExists, nowMs }, violations);
   checkLogKinds(text, shape, violations);
@@ -415,6 +540,7 @@ export function verifyUnitDoc({ text, path, headExists = null, now = null, sibli
   const checks = [
     "sections",
     "obligations-closure",
+    "consumed-fences",
     "provenance-stamp",
     "receipt-marks",
     shape === "spec-by-reference" ? "log-kinds" : "evidence-columns+progress-entries",

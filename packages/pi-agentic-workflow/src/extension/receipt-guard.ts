@@ -6,8 +6,8 @@
  * heredoc: a model assembled the marker inline, ran `gh pr comment --body "…"`,
  * re-read the thread and retried. Nothing proved the receipt landed, so a review
  * could print `REVIEW-PASS` while the PR had no current marker. Two scripts now
- * own that mechanically — `scripts/review-receipt.mjs emit` and
- * `scripts/audit-pr-gate.mjs comment` — each posting the body from standard input,
+ * own that mechanically — `runner review-receipt emit` and
+ * `runner audit-pr-gate comment` — each posting the body from standard input,
  * re-reading the PR and exiting 0 only when the marker names the reviewed head.
  * This guard blocks the inline path before it runs, so the unverifiable route is
  * impossible rather than discouraged.
@@ -18,7 +18,7 @@
 
 import { spawnSync } from "node:child_process";
 
-import { foreignPorcelainLines } from "@gtrabanco/agentic-workflow/src/machine-ledger/index.mjs";
+import { foreignPorcelainLines } from "@gtrabanco/agentic-workflow/machine-ledger";
 
 /** The narrow slice of a Pi `tool_call` the guard reads. */
 export interface ToolCallLike {
@@ -40,11 +40,11 @@ const BODY_FILE_FLAG = "--body-file";
 
 const REVIEW_REASON =
   "`gh pr comment` with an inline `review-change:pass` body is blocked: inline receipt bodies are unverifiable, so nothing proves the marker landed on the PR. " +
-  "Use `bun scripts/review-receipt.mjs emit --pr <N> --head <40-hex> …` instead — it posts the receipt, re-reads the PR, and exits 0 only when the marker names the reviewed head.";
+  "Use `agentic_workflow_run { \"subcommand\": \"review-receipt\", \"args\": [\"emit\", \"--pr\", \"<N>\", \"--head\", \"<40-hex>\"] }` instead — it posts the receipt, re-reads the PR, and exits 0 only when the marker names the reviewed head.";
 
 const AUDIT_REASON =
   "`gh pr comment` with an inline `audit-pr:merge-ready` body is blocked: inline receipt bodies are unverifiable, so nothing proves the marker landed on the PR. " +
-  "Use `bun scripts/audit-pr-gate.mjs comment --pr <N> --head <40-hex> …` instead — it posts the comment idempotently and confirms the marker names the audited head.";
+  "Use `agentic_workflow_run { \"subcommand\": \"audit-pr-gate\", \"args\": [\"comment\", \"--pr\", \"<N>\", \"--head\", \"<40-hex>\"] }` instead — it posts the comment idempotently and confirms the marker names the audited head.";
 
 /**
  * The `tool_call` gate. Blocks exactly one shape: a bash command that invokes

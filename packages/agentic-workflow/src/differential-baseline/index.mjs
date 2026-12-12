@@ -12,7 +12,7 @@
  * It also answers the review-staleness question the issue relocated from #363.
  * Owner decision D1 selected **two layers**:
  *
- *   mechanism   the affecting-path scope digest `scripts/scope-manifest.mjs`
+ *   mechanism   the affecting-path scope digest `runner scope-manifest`
  *               already publishes (fix/286) — imported, never copied;
  *   policy      the declared trivial-path list below, one class per entry with
  *               its reason and its test. A `chore(...)`/`docs(...)` commit
@@ -145,7 +145,7 @@ function readValidators(file) {
 function policyBlock() {
   const lines = [
     BASELINE_CONTRACT,
-    "mechanism — scope-digest · scripts/scope-manifest.mjs",
+    "mechanism — scope-digest · runner scope-manifest",
     ...TRIVIAL_PATH_CLASSES.map((entry) => `class — ${entry.name} · ${entry.patterns.join(", ")} · ${entry.reason}`),
     ...EXCLUDED_CLASSES.map((entry) => `excluded — ${entry.name} · ${entry.reason}`),
   ];
@@ -154,7 +154,7 @@ function policyBlock() {
 
 const USAGE =
   "usage: agentic-workflow differential-baseline --base <ref> --validators <file> [--head <ref>] [--repo <dir>] [--reviewed <ref>] [--json]\n" +
-  "       differential-baseline.mjs --policy";
+  "       agentic-workflow differential-baseline --policy";
 
 function parseArgs(argv) {
   const opts = { base: null, head: "HEAD", validators: null, repo: null, reviewed: null, policy: false, json: false };

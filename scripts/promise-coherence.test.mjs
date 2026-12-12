@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/promise-coherence.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/promise-coherence/index.mjs obligations=contract,failure-path
 
 /**
  * promise-coherence.test.mjs — the guard's suite, and the frozen-failure corpus.
@@ -23,9 +23,11 @@ import path from "node:path";
 import process from "node:process";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { CLAIM_KINDS, REASON_CODES, coherence, main, sweepFiles } from "./promise-coherence.mjs";
+import { CLAIM_KINDS, REASON_CODES, coherence, main, sweepFiles } from "../packages/agentic-workflow/src/promise-coherence/index.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+/** The crate's entry: the runner is the only invocation route (issue #858). */
+const CLI = path.join(ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
 const FIXTURES = "scripts/fixtures/promise-coherence";
 const fixture = (name) => `${FIXTURES}/${name}`;
 
@@ -156,7 +158,7 @@ test("#305 F56: Non-goals denying a new script while the tasks name one fails cl
   assert.equal(result.verdict, "BLOCKED: contradicts-plan");
   const contradiction = failuresOf(result).find((claim) => claim.kind === "contradiction");
   assert.equal(contradiction.line, 10);
-  assert.match(contradiction.observed, /scripts\/review-receipt\.mjs/);
+  assert.match(contradiction.observed, /packages\/agentic-workflow\/src\/review-receipt\/index\.mjs/);
 });
 
 test("#305 F56: the same Non-goals bullet naming the script itself is a stated boundary, not a contradiction", () => {
@@ -167,7 +169,7 @@ test("#305 F56: the same Non-goals bullet naming the script itself is a stated b
     const scoped = readFileSync(path.join(ROOT, fixture("unit-doc-contradiction.md")), "utf8")
       .replace(
         "- No new runtime script or machine gate for interactive input.",
-        "- No new runtime script besides `scripts/review-receipt.mjs`, the dispatcher AC8 requires.",
+        "- No new runtime script besides `packages/agentic-workflow/src/review-receipt/index.mjs`, the dispatcher AC8 requires,",
       );
     const file = join(directory, "unit-doc-contradiction-scoped.md");
     writeFileSync(file, scoped);
@@ -416,7 +418,7 @@ test("#315 F12: a report-validator claim is re-run instead of skipped, and each 
   assert.equal(checked?.observed, "exit 1", "the report validator's real verdict is what the claim promised");
 
   assert.match(byCommand("node --test")?.skip, /suite runner — this pass never executes the suite/);
-  assert.match(byCommand("promise-coherence.mjs")?.skip, /this gate itself/);
+  assert.match(byCommand("runner promise-coherence")?.skip, /this gate itself/);
   assert.equal(byCommand("unit-route.mjs")?.skip, "command outside the reader allowlist", "not every committed script is a report validator");
   assert.match(result.lines.at(-1), /^claims: 1 checked · 3 skipped$/, "the tally counts what was actually run");
 });
@@ -458,7 +460,7 @@ test("F14/F17: a piped interpreter, an expansion, and an escaping validator root
 });
 
 test("#305 the CLI prints the block and exits 1 on a failure, 0 on the head", () => {
-  const failing = spawnSync(process.execPath, [path.join(ROOT, "scripts/promise-coherence.mjs"), fixture("unit-doc-count.md")], {
+  const failing = spawnSync(process.execPath, [CLI, "promise-coherence", fixture("unit-doc-count.md")], {
     cwd: ROOT,
     encoding: "utf8",
   });
@@ -466,7 +468,7 @@ test("#305 the CLI prints the block and exits 1 on a failure, 0 on the head", ()
   assert.match(failing.stdout, /^Promise-coherence: validator /m);
   assert.match(failing.stdout, /^verdict BLOCKED: validator-mismatch$/m);
 
-  const head = spawnSync(process.execPath, [path.join(ROOT, "scripts/promise-coherence.mjs")], { cwd: ROOT, encoding: "utf8" });
+  const head = spawnSync(process.execPath, [CLI, "promise-coherence"], { cwd: ROOT, encoding: "utf8" });
   assert.equal(head.status, 0, head.stdout);
   assert.match(head.stdout, /^verdict PASS$/m);
 });
@@ -515,7 +517,7 @@ test("F20: the in-flight corpus rule lives in one owner, not two copies", () => 
   // may name an index path, and the one owner must read both tables through the
   // constant rather than restating either.
   const legacyPath = ["docs", "features", "ROADMAP.md"].join("/");
-  for (const file of ["scripts/promise-coherence.mjs", "scripts/vocabulary-probe.mjs"]) {
+  for (const file of ["packages/agentic-workflow/src/promise-coherence/index.mjs", "scripts/vocabulary-probe.mjs"]) {
     const text = readFileSync(path.join(ROOT, file), "utf8");
     assert.ok(
       !text.includes(legacyPath),

@@ -100,7 +100,7 @@ export type RiskTierReason = (typeof RISK_TIER_REASONS)[number];
  *  `skills/review-change/references/ADVERSARIAL_SETUP.md`): a candidate is
  *  either disproved (`kill`, with falsifying evidence) or survives the disproof
  *  attempt (`confirm`, with supporting evidence). There is no third answer, and
- *  a kill with no disproof attempt is refused by `scripts/adversarial-verdict.mjs`
+ *  a kill with no disproof attempt is refused by `runner adversarial-verdict`
  *  — precision is the mandate's whole point. */
 export const ADVERSARIAL_VERDICTS = Object.freeze(["kill", "confirm"]);
 export type AdversarialVerdict = (typeof ADVERSARIAL_VERDICTS)[number];
@@ -461,12 +461,16 @@ export const SKILL_EXTRA_STATES = Object.freeze(["ok", "unpinned", "stale", "inc
 export type SkillExtraState = (typeof SKILL_EXTRA_STATES)[number];
 
 /** The scripts sanctioned to run under `node` (`node-sanctioned-script`, issue
- *  #329/#331): the bootstrap pair that must run before bun exists, plus the
- *  root suite runner. One declaration, two readers — the tool-choice policy and
- *  the invocation-drift gate — so a script added here is sanctioned on both
- *  layers. Owner: `AGENTS.md` §Runtime convention. */
+ *  #329/#331): the node-run tooling updater, plus the root suite runner. One
+ *  declaration, two readers — the tool-choice policy and the invocation-drift
+ *  gate — so a script added here is sanctioned on both layers. Owner:
+ *  `AGENTS.md` §Runtime convention.
+ *
+ *  `setup-env`'s row left with its `scripts/` forwarder (issue #858): the
+ *  provisioner is a runner command, and the launch that must run before bun
+ *  exists cites the launcher at the crate pin — no `node scripts/…` literal, so
+ *  no sanction is owed. */
 export const NODE_SANCTIONED_SCRIPTS = Object.freeze([
-  "scripts/setup-env.mjs",
   "scripts/update-tools.mjs",
   "scripts/run-root-suite.mjs",
 ]);
@@ -622,3 +626,16 @@ export const REVIEW_DUE_REASONS = Object.freeze([
   "user_ask",
 ]);
 export type ReviewDueReason = (typeof REVIEW_DUE_REASONS)[number];
+
+/** The lifecycle state of one project-declared extension
+ *  (`extension-contract-states`, issue #859). `loaded` is the only running one;
+ *  the other four are the ways an extension does not run, told apart because
+ *  their repairs differ: `inert` is a consent state (it names the config file
+ *  to edit), `degraded` a descriptor defect, `refused` a registration the seam
+ *  declined, and `failed` the extension's own runtime error. The crate imports
+ *  and re-exports this set under its historical name (`EXTENSION_STATES`) and
+ *  renders it in the `extension-contract@1` block; the set is declared here,
+ *  never restated — `vocabulary-residency@1`
+ *  (`docs/architecture/ARCHITECTURAL_INVARIANTS.md`). */
+export const EXTENSION_STATES = Object.freeze(["loaded", "inert", "degraded", "refused", "failed"]);
+export type ExtensionState = (typeof EXTENSION_STATES)[number];

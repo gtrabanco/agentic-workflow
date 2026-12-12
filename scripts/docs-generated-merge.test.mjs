@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/docs-generated-merge.mjs obligations=contract,failure-path,boundary
+// test-obligation: protects=packages/agentic-workflow/src/docs-generated-merge/index.mjs obligations=contract,failure-path,boundary
 
 /**
  * docs-generated-merge.test.mjs — the sibling suite of the projection's merge
@@ -33,12 +33,17 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { parseDocsSiteBlock, projectionDir } from "./docs-generate.mjs";
-import { coveredPrefix, driverCommand } from "./docs-generated-merge.mjs";
+import { parseDocsSiteBlock, projectionDir } from "../packages/agentic-workflow/src/docs-generate/index.mjs";
+import { coveredPrefix, driverCommand } from "../packages/agentic-workflow/src/docs-generated-merge/index.mjs";
 import { attributeLines } from "../packages/agentic-workflow/src/writer/shared-merge.mjs";
 
+/** The crate's entry and the subcommand this suite judges (issue #858): the
+ *  `scripts/` forwarder the suite used to spawn is retired. */
+const CRATE_CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const CRATE_COMMAND = "docs-generated-merge";
+
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const SCRIPT = path.join(REPO, "scripts", "docs-generated-merge.mjs");
+const SCRIPT = CRATE_CLI;
 const DRIVER = "docs-generated";
 const PREFIX = "docs/generated";
 
@@ -52,7 +57,7 @@ const GIT_ENV = {
 
 /** Run the driver under the runtime running this suite. */
 function driver(args, cwd) {
-  const result = spawnSync(process.execPath, [SCRIPT, ...args], { cwd, encoding: "utf8" });
+  const result = spawnSync(process.execPath, [SCRIPT, CRATE_COMMAND, ...args], { cwd, encoding: "utf8" });
   return { status: result.status, stdout: result.stdout ?? "", stderr: result.stderr ?? "" };
 }
 
@@ -250,11 +255,15 @@ test("--install refuses a directory that is not a git checkout", () => {
 test("the armed line is relocatable inside the checkout it arms", () => {
   assert.match(
     driverCommand(REPO),
-    /scripts\/docs-generated-merge\.mjs %O %A %B %L "%P"/,
-    "a checkout arms itself with the path it carries, never an absolute one",
+    /packages\/agentic-workflow\/bin\/docs-generated-merge\.mjs %O %A %B %L "%P"/,
+    "a checkout arms itself with the crate entry it carries, never an absolute one (issue #858: the retired forwarder this line used to name)",
   );
   const outside = driverCommand(path.join(REPO, "..", "elsewhere"));
-  assert.match(outside, new RegExp(SCRIPT.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), "outside the checkout the absolute path is the only honest one");
+  assert.match(
+    outside,
+    /\/packages\/agentic-workflow\/bin\/docs-generated-merge\.mjs %O %A %B %L "%P"; else node \/.*bin\/docs-generated-merge\.mjs %O %A %B %L "%P"; fi$/u,
+    "outside the checkout the absolute path is the only honest one",
+  );
 });
 
 /* ------------------------------------------------------------ real merges */
@@ -331,14 +340,14 @@ test("a real merge loses its roadmap conflict once the driver is armed, and the 
     assert.match(merged, /\| 101 \| `incoming` /, "the incoming side's row is the resolution");
     // The driver's note names the regeneration: it re-derives the local branch's
     // row from the unit folder the merge already carried.
-    const generate = spawnSync(process.execPath, [path.join(REPO, "scripts", "docs-generate.mjs"), "--root", repo.dir], {
+    const generate = spawnSync(process.execPath, [CRATE_CLI, "docs-generate", "--root", repo.dir], {
       encoding: "utf8",
     });
     assert.equal(generate.status, 0, generate.stderr + generate.stdout);
     const regenerated = repo.read("docs/ROADMAP.md");
     assert.match(regenerated, /\| 101 \| `incoming` /);
     assert.match(regenerated, /\| 102 \| `local` /, "the local unit's row comes back from its folder");
-    const check = spawnSync(process.execPath, [path.join(REPO, "scripts", "docs-generate.mjs"), "--check", "--root", repo.dir], {
+    const check = spawnSync(process.execPath, [CRATE_CLI, "docs-generate", "--check", "--root", repo.dir], {
       encoding: "utf8",
     });
     assert.equal(check.status, 0, "the merged tree is in sync — the gate's docs-generated-projection step passes");

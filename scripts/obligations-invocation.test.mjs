@@ -175,3 +175,67 @@ test("the section contract still refuses on its own — the plan-close check add
   const report = JSON.parse(result.stdout);
   assert.ok(report.violations.some((v) => /Missing section: Next/.test(v)), `the shape violation survives: ${report.violations.join(" | ")}`);
 });
+
+// ── consumed fences (issue #917) ────────────────────────────────────────────
+//
+// The op is the plan-close chokepoint, so it is also where a unit's ledgers are
+// consumed. Issue #917's field data: a corrupted `residual-promise@1` block in
+// `decisions.md` (assumptions prose nested inside the record plus a stray second
+// opener) survived two relay legs while this op answered `violations: []`,
+// because it never opened the file at all. A record that cannot be read
+// unambiguously now refuses here, naming the file and the offending opener.
+
+/** The issue's corruption, verbatim in shape: prose nested, then a second opener. */
+const CORRUPT_LEDGER = [
+  "# decisions",
+  "",
+  "```text",
+  "residual-promise@1",
+  "surface | consumer | date | owner",
+  "`theThing` | unit:docs/fix/2999-plan-close | 2026-12-10 | owner",
+  "",
+  "### Assumptions",
+  "",
+  "- this prose belongs to the unit, not to the record",
+  "",
+  "```text",
+  "`other` | row:2999 | 2026-12-10 | owner",
+  "```",
+  "",
+].join("\n");
+
+const BALANCED_LEDGER = [
+  "# decisions",
+  "",
+  "```text",
+  "residual-promise@1",
+  "surface | consumer | date | owner",
+  "`theThing` | unit:docs/fix/2999-plan-close | 2026-12-10 | owner",
+  "```",
+  "",
+].join("\n");
+
+test("a corrupt consumed ledger refuses the plan-close op, naming the file and the opener line", (t) => {
+  const root = workspace(t, "fix");
+  unitDoc(root, "fix", { plan: "plan+separate" });
+  const ledger = path.join(root, "docs", "fix", SLUG, "decisions.md");
+  fs.writeFileSync(ledger, CORRUPT_LEDGER);
+  const result = validate(root);
+  assert.equal(result.status, 1, `a record nobody can read unambiguously must refuse: ${result.stdout}${result.stderr}`);
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.ok, false);
+  const fence = report.violations.filter((v) => /consumed-fence/.test(v));
+  assert.equal(fence.length, 1, `one fence violation expected: ${report.violations.join(" | ")}`);
+  assert.match(fence[0], /nested-opener/u);
+  assert.match(fence[0], /docs\/fix\/2999-plan-close\/decisions\.md:\d+/u, "the message names the file and the opener line");
+  assert.match(fence[0], /residual-promise@1/u);
+});
+
+test("a balanced consumed ledger keeps the plan-close op green", (t) => {
+  const root = workspace(t, "fix");
+  unitDoc(root, "fix", { plan: "plan+separate" });
+  fs.writeFileSync(path.join(root, "docs", "fix", SLUG, "decisions.md"), BALANCED_LEDGER);
+  const result = validate(root);
+  assert.equal(result.status, 0, `${result.stdout}${result.stderr}`);
+  assert.deepEqual(JSON.parse(result.stdout), { ok: true, violations: [] });
+});

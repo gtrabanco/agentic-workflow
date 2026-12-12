@@ -23,7 +23,8 @@ machine contract (section list, defaults, `config.schema.json`) is owned by
 
 - **Base file** — feature config every agentic-workflow install shares:
   `logSession`, `memory`, `telemetry`, `guard`, `gitIdentity`, `advance`,
-  `pathProtection`, `contentGuard`, `docRetention`, `batchScheduler`, `relay`.
+  `pathProtection`, `contentGuard`, `docRetention`, `batchScheduler`,
+  `extensions`, `relay`.
   It is cross-tool: the value means the same on Claude Code, Codex, OpenCode2
   and π; only the implementation of each feature differs.
 - **Extension file** — package-specific config. The `pi-agentic-workflow`
@@ -83,6 +84,7 @@ project can never silently drop a global glob or lower a requirement.
 | `contentGuard` | base | `{ "trustedRoles": ["OWNER", "MEMBER", "COLLABORATOR"], "allowLogins": [], "denyLogins": [] }` | `trustedRoles` = the author associations whose forge content may be ingested (any value `packages/agentic-workflow-schema/src/content-guard.ts` publishes); `allowLogins` admits a login regardless of association, `denyLogins` refuses one regardless of role. There is no `enabled` switch: the layer is always active and an unconfigured project runs the strictest policy. The merge between scopes tightens only — roles intersect, the login lists union — and a list that is not the declared shape (a wrong type, or an entry that is not a string) is never narrowed into an empty one: the section is refused whole, the caller gets the shipped strictest policy and the refusal is declared (`malformed-config`) |
 | `docRetention` | base | `{ "mode": "keep-all", "pendingTrimAfterDays": 0, "archiveDir": ".agentic-workflow/archive", "archiveRetentionDays": null, "seamHook": null }` | `mode` = `keep-all` (detection only — the shipped posture) or `archive` (the trim step may run); `pendingTrimAfterDays` is the window `workflow-status` waits before offering a merge, measured from the unit's last `## Log` entry; `archiveDir` is the repo-relative, gitignored archive (`doc archive` refuses a directory git does not ignore); `archiveRetentionDays` = `null` never prunes the archive, a number prunes it after that many days; `seamHook` is the project-declared offsite copy, run after the local archive is durable with `AGENTIC_WORKFLOW_UNIT` and `AGENTIC_WORKFLOW_ARCHIVE_DIR` in its environment. The section gates the trim step only — it never makes a document invalid (see [RETENTION.md](RETENTION.md)) |
 | `batchScheduler` | base | `{ "surfaces": [] }` | the project's lane trees for the batch scheduler, one project-relative directory per entry (`src/pages`, `apps/web`). Empty means *undeclared*: the shipped roots are recognized and the project's own top-level directories are discovered, so an unconfigured project still plans in parallel lanes. A non-empty list is authoritative for that project and a directory it omits resolves to nothing. A wildcard, an absolute path and a `<name>` metavariable are refused by path. Owner of the vocabulary's meaning: [PLAN.md](../../skills/batch-scheduler/references/PLAN.md) § The surface vocabulary (issue #716) |
+| `extensions` | base | `{ "enabled": false, "consent": [] }` | project-declared extensions (issue #859): `enabled` is the shipped-off master switch, `consent` names — one directory at a time — the extensions under `.agentic-workflow/extensions/<name>/` an operator agreed to run. Declaring an extension is never loading it: an extension the switch enables but the list omits stays inert and names this file. The gate reads the **project** scope only — a global `extensions` section grants nothing, because the code it would authorize is the project's. The descriptor's own shape, its contract version and its refusal states are the crate's published contract ([the crate README](../../packages/agentic-workflow/README.md) § Extension contract), never a second copy here |
 | `relay` | base | `{ "seam": "ask" }` | the owner's default answer at the lane's Relay seam: `ask` (the question stays open — the shipped default, and what an absent key means) or `inline` (the relay-or-inline question preselects the inline per-phase hand-off). It never skips the question and never bypasses pi-web's own `dispatch_relay` human-consent gate, so there is no `auto` value; see [The Relay seam](#the-relay-seam--relayseam). Owner of the seam's meaning: [RELAY.md](../../skills/unit-lane/references/RELAY.md) §The seam's default (issue #722) |
 | `pi` | extension | routing defaults | `default`, `commands`, `onUnavailableRoute`, `onSettle`, `recommendedModels`, `profiles`, `profileOrder`, `profileFallback`, `passes`, `subagents`, `stateFlow`, `toolChoice` (`enabled: true`, `mode: "block"` — the command-time `rg`/`bun` carrier; `mode: "rewrite"` forwards instead of refusing), `phaseBatching` (`enabled: false` — the model-aware phase-batching switch; see [Phase batching](#phase-batching)), `guardPlugins` (`enabled: true`, `guards: {}` — the project's own guards, declared as data; see [Guard plugins](#guard-plugins)) |
 
@@ -345,7 +347,7 @@ node it publishes and its shipped default.
 
 ## Pi event reliability
 
-The extension registers ten of Pi's events, and they do not all fire in every
+The extension registers 12 of Pi's events, and they do not all fire in every
 host. The ones a session cannot count on are exactly the ones a *session
 lifecycle* event suggests: `session_shutdown` tears a runtime down, and a host
 whose sessions stay alive between prompts never tears one down. So every
@@ -374,6 +376,8 @@ cells | fires | not-fire | conditional
 reliability-vocabulary | reliable | unreliable | host-dependent
 | event | listeners | fires | tui | web | headless | reliability | effect | gap |
 | session_start | index.ts (readiness notice, hooks session:start seam, wiring registration, guard-plugin registration), telemetry-wiring.ts (session id, accumulator, phase reset), auto-log-session-wiring.ts (marker, stale sweep) | a session runtime starts: startup, /new, /resume, /fork, reload | fires | fires | fires | reliable | the session's marker, its accumulator, and a cleared AG_WF_PHASE | — |
+| session_info_changed | session-titles-wiring.ts (repairs a name that already is the raw skill XML) | the session display name is set: /name, RPC, or pi.setSessionName() | fires | fires | fires | reliable | a raw `<skill …>` name is replaced with `Skill: <name>` (or the lane title already composed) | a host that never sets a name never fires it, and nothing is lost because nothing was named |
+| before_agent_start | session-titles-wiring.ts (the session name follows the skill invocation) | a run starts from a submitted prompt, an RPC prompt, or pi.sendUserMessage() | fires | fires | fires | reliable | the session display name becomes `Skill: <name>` or `unit-lane <unit>: <step>` before the run's first turn | a run that never starts reports no title, so the session keeps whatever name it had — the first message when nothing named it |
 | agent_settled | index.ts (router and stateflow settle, terminal and /log-session notices), telemetry-wiring.ts (per-run sample), auto-log-session-wiring.ts (the session's journal entry) | a run settles: after retries, compaction and queued follow-ups | fires | fires | fires | reliable | the cost sample reaches its sinks and the journal entry lands, with no teardown involved | — |
 | turn_start | telemetry-wiring.ts (the turn window opens) | each turn begins | fires | fires | fires | reliable | — | — |
 | turn_end | telemetry-wiring.ts (tokens, model, turn count) | each turn ends | fires | fires | fires | reliable | the sample's token, model and turn fields | — |
@@ -489,14 +493,21 @@ runner config schema
 
 `--project <dir>` points at the project root (default: cwd); `--global-dir <dir>`
 overrides `$PI_CODING_AGENT_DIR` / `~/.pi/agent`. A refusal exits 2 with
-`CONFIG REFUSAL — <reason>` and leaves the file untouched.
+`CONFIG REFUSAL — <reason>` and leaves the file untouched. The writer re-parses
+the bytes it is about to write before the atomic rename, so a render that would
+not parse is refused the same way and the file keeps its previous bytes (issue
+#915 S3). A file that is present but broken is named by `config validate` with
+its path and `line:column`; the pi package's own refusal names the file the same
+way at `session_start`, so the bytes an operator has to open are in the message.
+`runner doctor --check config-files` reports the same file as a mismatch — as it
+does a file that exists but cannot be read, never as an absent file.
 
 ## Programmatic API
 
 `@gtrabanco/agentic-workflow` exports the same operations as a library:
 
 ```js
-import { createConfigApi } from "@gtrabanco/agentic-workflow/src/config/api.mjs";
+import { createConfigApi } from "@gtrabanco/agentic-workflow/config/api";
 
 const config = createConfigApi({ projectDir, globalDir, extensions });
 config.get("resolved", ["logSession"]);
@@ -510,7 +521,7 @@ The materialization engine is exported beside the API, because it is not a
 single-path operation — it reconciles every file of a scope:
 
 ```js
-import { configDivergence, materializeConfig } from "@gtrabanco/agentic-workflow/src/config/materialize.mjs";
+import { configDivergence, materializeConfig } from "@gtrabanco/agentic-workflow/config/materialize";
 
 const receipt = materializeConfig({ projectDir, globalDir, scope: "both", backup: true });
 const divergence = configDivergence({ projectDir, globalDir, scope: "project" });
@@ -555,11 +566,57 @@ claimed once; a duplicate or a descriptor that redefines a base section is
 reported, never silently overwritten. This is the same strategy the
 `pi-agentic-workflow` package uses for its `pi` section.
 
+A **command** extension is the other half of the same idea, and a different
+surface: it may execute code, so it is opt-in twice and its consent is the
+`extensions` section above. The descriptor's shape, the contract version and the
+refusal states belong to the crate that loads it —
+[the crate README](../../packages/agentic-workflow/README.md) § Extension
+contract. This page owns only the consent keys.
+
+The `extensions` key's own four answers, recorded so the next reader does not
+re-derive them (the questions themselves are §Adding a config key to a feature, below):
+
+1. **Configurable** — consent is a project's policy decision, never derivable
+   from the tree: a directory on disk is a declaration, not an agreement to run
+   its code.
+2. **Base section** — `extensions`, because the consent posture is cross-tool;
+   the descriptor's own shape is the crate's, not this page's.
+3. **Schema first** — `EXTENSIONS_CONSENT_SCHEMA` in
+   `packages/agentic-workflow-schema/src/config.ts` is the one declaration (the
+   off-by-default switch and the per-extension consent list, both optional,
+   unknown keys refused), and `config.schema.json` is generated from it.
+4. **Docs, init, changeset, roadmap** — the `extensions` row in §Sections above
+   is the human entry, `skills/init-workspace/references/CONFIG.md` names the
+   section for the install offer, `.changeset/859-extension-registry.md` carries
+   the release intent, and the roadmap row is issue #859's.
+
 ## Adding a config key to a feature
 
-The process (triage, scope, schema, defaults, docs, `init-workspace` offer,
-changeset, roadmap) is owned by the repository's `AGENTS.md`; read the target
-project's guide before adding a section.
+Before a new key enters the unified config, these four questions are answered in
+order. The guide's `## Config policy for new features` points here for them and
+does not restate them. A section's shipped defaults are read from that section's
+owner, so this page documents them and never becomes their second definition.
+
+1. **Is it really configurable?** A flag, a derived default or a value inferred
+   from context is not config. Only an intentionally user-tunable setting is.
+2. **Which section?** Cross-tool behaviour goes in a base feature section
+   (`agentic-workflow.<json|jsonc|json5>`, the stem is the identity); behaviour
+   that only makes sense inside one package goes in that package's extension
+   section (`pi-agentic-workflow.<json|jsonc|json5>`). The two never overlap.
+3. **Schema first.** Define the type, the JSON Schema fragment and the shipped
+   default together in the section owner (the base sections' is
+   `packages/agentic-workflow-schema/src/config.ts`; a package's is its
+   `config-extension@1` descriptor), then regenerate `config.schema.json` with
+   `bun run generate:config-schema` — never by hand. New keys are optional, no
+   coercion, and unknown keys are refused rather than merged.
+4. **Docs, init, changeset, roadmap.** Add the section's row to §Sections above
+   (its file, shipped default and meaning), offer the value in `init-workspace`
+   when it has a meaningful default, add a `.changeset/` entry (`feat` for a new
+   key), and record the section in the roadmap when it ships.
+
+A key no runtime reads is not shipped: publish the consumer or keep the key out.
+The runtime reads a section's defaults from its owner, so the CLI and the
+extension cannot disagree about "absent".
 
 ## Migration from the pre-unified files
 

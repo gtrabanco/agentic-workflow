@@ -39,6 +39,13 @@
  *  - **The journal is never created.** A missing `docs/LOGS.md` is a refusal:
  *    the project creates its journal once (from the template's shape), the
  *    aggregator never invents one.
+ *  - **A mechanical byte fault is quarantined, never a deadlock** (issue #927):
+ *    a fragment whose only fault is a mechanical byte fault (missing trailing
+ *    newline, wrong heading level, CR, empty) is moved untouched into the
+ *    carrier's `quarantine/` dir and named in the receipt's `quarantined` rows,
+ *    because the lint refuses the push and `log-immutability` refuses a
+ *    session repair — a refusing aggregator left a human as the only writer.
+ *    Identity and ambiguity faults keep refusing: those are judgment calls.
  */
 
 import fs from "node:fs";
@@ -131,6 +138,10 @@ function chainReason({ identity, fragment, declared, expected }) {
  */
 function identityFaults(fragments) {
   const slots = new Map();
+  // A shared-slug fragment anchors a chain: a conversation's entry may declare
+  // it as the entry it corrects, so its name is a legitimate link target even
+  // though the shared identity is never grouped into a slot of its own.
+  const shared = new Set(fragments.filter((fragment) => !isConversationSession(fragment.sessionId)).map((fragment) => fragment.name));
   for (const fragment of fragments) {
     if (!isConversationSession(fragment.sessionId)) continue;
     const slot = entrySlot(fragment);
@@ -146,7 +157,7 @@ function identityFaults(fragments) {
     // lone declared link dangles or points outside the slot (D2/D7).
     if (group.length < 2) {
       const only = ordered[0];
-      if (only.supersedes !== null) {
+      if (only.supersedes !== null && !shared.has(only.supersedes)) {
         refusals.push({
           name: names[0],
           names,
@@ -157,7 +168,7 @@ function identityFaults(fragments) {
     }
     for (const [index, fragment] of ordered.entries()) {
       const expected = index + 1 < ordered.length ? ordered[index + 1].name : null;
-      if (fragment.supersedes === expected) continue;
+      if (fragment.supersedes === expected || (expected === null && shared.has(fragment.supersedes))) continue;
       refusals.push({
         name: names[0],
         names,
@@ -169,7 +180,14 @@ function identityFaults(fragments) {
   return refusals;
 }
 
-/** One pending fragment: parsed identity + bytes, validated by the one predicate. */
+/**
+ * One pending fragment: parsed identity + bytes, validated by the one predicate.
+ * A fragment failing only a mechanical byte fault returns `byteFault` instead of
+ * throwing — the aggregator's consume is the one door that can clear such bytes
+ * (issue #927: the lint refuses the push, `log-immutability` refuses the session
+ * repair, so a refusing aggregator left a human as the only writer). Identity
+ * faults stay a throw: those are judgment calls, never byte repairs.
+ */
 function loadFragment(dir, name) {
   let content;
   try {
@@ -177,12 +195,11 @@ function loadFragment(dir, name) {
   } catch {
     throw new JournalAggregateError(`fragment "${name}" is not readable`);
   }
-  // The aggregator validates the name's grammar and the body's shape, then
-  // trusts the name — its documented contract (S6). The heading/name
-  // contradiction is the write path's, the lint's and the close's refusal.
   const fault = fragmentFault(name, content, { identity: false });
-  if (!fault.ok) throw new JournalAggregateError(fault.reason);
-  return { name, ...fault.parsed, content };
+  if (!fault.ok && fault.reason.startsWith("unparseable fragment name")) {
+    throw new JournalAggregateError(fault.reason);
+  }
+  return { name, ...fault.parsed, supersedes: fault.supersedes, content, byteFault: fault.ok ? null : fault.reason };
 }
 
 /**
@@ -247,7 +264,7 @@ export function aggregateJournal(options) {
   const logPath = path.join(root, options?.logPath ?? DEFAULT_LOG);
 
   if (!fs.existsSync(dir)) {
-    return { ok: true, appended: [], alreadyPresent: [], removed: [], log: options?.logPath ?? DEFAULT_LOG, fragments: 0 };
+    return { ok: true, appended: [], alreadyPresent: [], removed: [], quarantined: [], log: options?.logPath ?? DEFAULT_LOG, fragments: 0 };
   }
   if (!fs.statSync(dir).isDirectory()) {
     throw new JournalAggregateError(`${options?.journalDir ?? JOURNAL_DIR} is not a directory`);
@@ -267,13 +284,30 @@ export function aggregateJournal(options) {
   // still refused (issue #374's differential found the gap, D13).
   const pending = names.filter((name) => name !== ".gitkeep");
   if (pending.length === 0) {
-    return { ok: true, appended: [], alreadyPresent: [], removed: [], log: options?.logPath ?? DEFAULT_LOG, fragments: 0 };
+    return { ok: true, appended: [], alreadyPresent: [], removed: [], quarantined: [], log: options?.logPath ?? DEFAULT_LOG, fragments: 0 };
   }
 
-  // Validate everything before the first byte moves.
-  const fragments = pending
-    .map((name) => loadFragment(dir, name))
-    .sort(newestFirst);
+  // Validate everything before the first byte moves. A fragment whose only
+  // fault is a mechanical byte fault is quarantined — moved into the carrier's
+  // quarantine dir untouched and named in the receipt — instead of refusing an
+  // aggregation no other writer could ever clear (issue #927). Its slot plays
+  // no part in the consume: its bytes never append and its identity never wins
+  // a slot, so a quarantine cannot shadow a conforming correction.
+  const loaded = pending.map((name) => loadFragment(dir, name));
+  const quarantined = [];
+  const fragments = [];
+  for (const fragment of loaded) {
+    if (fragment.byteFault !== null) quarantined.push({ name: fragment.name, reason: fragment.byteFault });
+    else fragments.push(fragment);
+  }
+  fragments.sort(newestFirst);
+  if (quarantined.length > 0) {
+    const quarantineDir = path.join(dir, "quarantine");
+    fs.mkdirSync(quarantineDir, { recursive: true });
+    for (const entry of quarantined) {
+      fs.renameSync(path.join(dir, entry.name), path.join(quarantineDir, entry.name));
+    }
+  }
 
   // Issue #675: one entry per conversation per kind. The sorted set is
   // newest-first, so the first fragment of a slot is the entry and the rest are
@@ -282,9 +316,17 @@ export function aggregateJournal(options) {
   const kept = [];
   const superseded = [];
   const winners = new Map();
+  // Every declared link, whichever identity declares it: a shared-slug fragment
+  // is corrected by a conversation's entry, so it leaves the carrier by the same
+  // rule a conversation's stale entry does instead of appending as current text.
+  const corrected = new Map(
+    fragments.filter((fragment) => fragment.supersedes != null).map((fragment) => [fragment.supersedes, fragment.name]),
+  );
   for (const fragment of fragments) {
     if (!isConversationSession(fragment.sessionId)) {
-      kept.push(fragment);
+      const corrector = corrected.get(fragment.name);
+      if (corrector !== undefined) superseded.push({ name: fragment.name, supersededBy: corrector });
+      else kept.push(fragment);
       continue;
     }
     const slot = entrySlot(fragment);
@@ -318,6 +360,7 @@ export function aggregateJournal(options) {
     appended,
     alreadyPresent,
     superseded,
+    quarantined,
     removed: fragments.map((fragment) => fragment.name),
     log: options?.logPath ?? DEFAULT_LOG,
     fragments: fragments.length,

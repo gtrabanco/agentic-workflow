@@ -341,25 +341,59 @@ test("AC3: the shipped entry registers the full alias set against a Pi-shaped AP
   }
 });
 
+/** The commands the README documents: one row per command name, duplicates collapsed. */
+const documentedCommands = (file) => {
+  const text = readFileSync(new URL(file, import.meta.url), "utf8");
+  // /log-session is legitimately listed twice (catalogue row + code-door row);
+  // the surface is the set of names, so duplicates collapse before the compare.
+  return [...new Set([...text.matchAll(/^\| `(\/[^`]+)` /gmu)].map(([, name]) => name.slice(1)))].sort();
+};
+
+/** One `/` command per prompt template the package ships (issue #890 S2). */
+export const promptTemplateCommands = (dir = join(PKG_DIR, "prompts")) =>
+  readdirSync(dir).filter((name) => name.endsWith(".md")).map((name) => `/${name.slice(0, -3)}`).sort();
+
 test("AC15: the README command table is the catalogue", () => {
   const catalogue = readCatalogue(bundleSkills).commands.map((command) => command.name).sort();
-  // The two native code doors are documented in the README beside the catalogue
+  // The four native code doors are documented in the README beside the catalogue
   // (issue #443 correction batch, 2026-11-09) and are not catalogue entries — the
-  // pin keeps asserting the exact documented surface, catalogue plus doors,
-  // nothing invented (an expansion of the pin, never a relaxation).
+  // pin keeps asserting the exact documented surface — catalogue plus doors
+  // plus the prompt templates below, nothing invented (an expansion of the
+  // pin, never a relaxation).
   const doors = [ADVANCE_COMMAND, AW_INDEX_COMMAND, FLOW_COMMAND, DRAFT_COMMAND].sort();
-  const readme = (file) => {
-    const text = readFileSync(new URL(file, import.meta.url), "utf8");
-    // /log-session is legitimately listed twice (catalogue row + code-door row);
-    // the surface is the set of names, so duplicates collapse before the compare.
-    return [...new Set([...text.matchAll(/^\| `(\/[^`]+)` /gmu)].map(([, name]) => name.slice(1)))].sort();
-  };
+  // Issue #890 adds the third documented surface: the two prompt templates the
+  // manifest ships are `/` commands in every installing session, so they join
+  // the exact set instead of being exempt from it. The README set is stored
+  // slash-less because the catalogue and the doors are, so the templates come
+  // through the same reader.
+  const templates = promptTemplateCommands().map((name) => name.slice(1));
 
   assert.deepEqual(
-    readme("../README.md"),
-    [...catalogue, ...doors].sort(),
-    "README.md lists exactly the commands that exist — every catalogue command plus the native code doors",
+    documentedCommands("../README.md"),
+    [...catalogue, ...doors, ...templates].sort(),
+    "README.md lists exactly the commands that exist — every catalogue command, the native code doors and the prompt templates",
   );
+});
+
+test("AC15: an undocumented prompt template fails the pin", () => {
+  // The pin's meaning is "the README shows what ships", so a template the README
+  // omits must be reported rather than tolerated — otherwise the extension above
+  // would be a relaxation wearing an expansion's clothes.
+  const root = mkdtempSync(join(tmpdir(), "prompt-pin-"));
+  try {
+    writeFileSync(join(root, "aw-apply.md"), "---\ndescription: x\n---\n");
+    writeFileSync(join(root, "undocumented.md"), "---\ndescription: x\n---\n");
+    const shipped = promptTemplateCommands(root);
+    assert.deepEqual(shipped, ["/aw-apply", "/undocumented"]);
+    const documented = documentedCommands("../README.md");
+    assert.deepEqual(
+      shipped.filter((name) => !documented.includes(name.slice(1))),
+      ["/undocumented"],
+      "a shipped template with no README row is the defect the pin exists for",
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test("AC15: the troubleshooting table quotes messages the code actually emits", () => {

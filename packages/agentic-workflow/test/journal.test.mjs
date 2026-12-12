@@ -254,6 +254,38 @@ test("two branches carrying fragments merge with zero conflicts and zero lost or
   assert.deepEqual(fs.readdirSync(path.join(repo, JOURNAL_DIR)), [], "consumed fragments are deleted");
 });
 
+// ── The shared-slug correction (the errata path's missing door) ──────────
+//
+// `local` is not a conversation, so the aggregator kept every shared fragment
+// unconditionally: each one appended to `docs/LOGS.md` as a current entry, and
+// #676's chain never reached them. A conversation's correction may now name one.
+
+test("aggregate: a conversation's correction supersedes a shared-slug fragment", () => {
+  const repo = newRepo("supersede-local");
+  fs.mkdirSync(path.join(repo, JOURNAL_DIR), { recursive: true });
+  const stale = "20261105T100000Z-feat-405-x-narrative-local.md";
+  const correction = "20261105T103000Z-feat-405-x-narrative-s1.md";
+  fs.writeFileSync(
+    path.join(repo, JOURNAL_DIR, stale),
+    "## 2026-11-05T10:00:00Z — feat/405-x — narrative\n- **Summary:** the stale shared entry\n- **Next:** x\n",
+  );
+  fs.writeFileSync(
+    path.join(repo, JOURNAL_DIR, correction),
+    `## 2026-11-05T10:30:00Z — feat/405-x — narrative\n- **Summary:** the corrected shared entry\n- **Supersedes:** ${stale}\n- **Next:** x\n`,
+  );
+
+  const lint = checkJournal({ root: repo });
+  assert.equal(lint.ok, true, JSON.stringify(lint.refusals));
+
+  const receipt = aggregateJournal({ root: repo });
+  assert.equal(receipt.ok, true, receipt.reason);
+  assert.equal(receipt.appended.length, 1, "the correction is the entry — the shared fragment is not a second one");
+  const log = fs.readFileSync(path.join(repo, "docs/LOGS.md"), "utf8");
+  assert.ok(!log.includes("the stale shared entry"), "a superseded shared entry never lands as current text");
+  assert.ok(log.includes("the corrected shared entry"));
+  assert.deepEqual(fs.readdirSync(path.join(repo, JOURNAL_DIR)), [], "both fragments are consumed");
+});
+
 // ── Determinism, idempotency, ordering (AC3) ─────────────────────────────
 
 test("the same fragment set always yields byte-identical docs/LOGS.md (declared tie-break)", () => {
@@ -335,11 +367,14 @@ test("an unparseable fragment name is a refusal, before anything is written", ()
   assert.equal(fs.readdirSync(path.join(repo, JOURNAL_DIR)).length, 1, "the ambiguous fragment is not consumed");
 });
 
-test("a fragment that is not a newline-terminated entry block is a refusal", () => {
+test("a fragment that is not a newline-terminated entry block is quarantined (issue #927 supersede: the pre-#927 version of this case pinned a refusal)", () => {
   const repo = newRepo("refusal-content");
   fs.mkdirSync(path.join(repo, JOURNAL_DIR), { recursive: true });
   fs.writeFileSync(path.join(repo, JOURNAL_DIR, "20261105T100000Z-main-mechanical-s1.md"), "half an entry");
-  assert.throws(() => aggregateJournal({ root: repo }), JournalAggregateError);
+  const receipt = aggregateJournal({ root: repo });
+  assert.equal(receipt.ok, true);
+  assert.equal(receipt.appended.length, 0, "the bytes never append");
+  assert.equal(receipt.quarantined.length, 1, "the fault is named and the file moved");
 });
 
 test("a missing journal file is a refusal — the aggregator never creates docs/LOGS.md", () => {
@@ -833,4 +868,68 @@ test("journal aggregate: a colliding pair appends one entry, consumes both and n
   assert.deepEqual(receipt.superseded, [{ name: older.name, supersededBy: newest.name }]);
   const log = fs.readFileSync(path.join(repo, "docs/LOGS.md"), "utf8");
   assert.equal(log.split(newest.content.trim()).length - 1, 1, "one copy, never two");
+});
+// ── The quarantine path (issue #927) ─────────────────────────────────────
+// A malformed fragment that reached a published carrier had no door: the
+// carrier lint refused the push, log-immutability refused the session repair,
+// and the aggregator itself refused the consume — three writers each deferring
+// to the other. A mechanical byte fault (newline, heading, cr, empty) is not
+// ambiguous: the aggregator now quarantines it (moves it out of the carrier,
+// names it in the receipt) instead of refusing, while identity/ambiguity
+// faults keep refusing — those are judgment calls, not byte repairs.
+
+test("aggregate: a fragment with a mechanical byte fault is quarantined, not appended, and named in the receipt", () => {
+  const repo = newRepo("quarantine-mechanical");
+  const good = narrative(repo, { branch: "feat/a", sessionId: "session-a", at: NOW });
+  const broken = {
+    name: "20261105T100200Z-feat-a-narrative-badsession.md",
+    content: "# a one-level heading and no trailing newline",
+  };
+  fs.writeFileSync(path.join(repo, JOURNAL_DIR, broken.name), broken.content);
+
+  const receipt = aggregateJournal({ root: repo });
+  assert.equal(receipt.ok, true);
+  assert.ok(!receipt.appended.includes(broken.name), "the malformed fragment is never appended");
+  assert.ok(receipt.quarantined.some((entry) => entry.name === broken.name), `the receipt names the quarantine: ${JSON.stringify(receipt.quarantined)}`);
+  assert.match(receipt.quarantined.find((entry) => entry.name === broken.name).reason, /newline/u);
+  const quarantinedPath = path.join(repo, JOURNAL_DIR, "quarantine", broken.name);
+  assert.ok(fs.existsSync(quarantinedPath), "the bytes move to the carrier's quarantine dir, untouched");
+  assert.equal(fs.readFileSync(quarantinedPath, "utf8"), broken.content);
+  assert.ok(!fs.existsSync(path.join(repo, JOURNAL_DIR, broken.name)), "it leaves the pending set");
+  fs.rmSync(repo, { recursive: true, force: true });
+});
+
+test("aggregate: an identity fault still refuses — quarantine is for byte repairs, never judgment calls", () => {
+  const repo = newRepo("quarantine-identity");
+  const badName = "not-a-fragment-name.md";
+  fs.mkdirSync(path.join(repo, JOURNAL_DIR), { recursive: true });
+  fs.writeFileSync(path.join(repo, JOURNAL_DIR, badName), "## an entry\n- **Summary:** x\n");
+  assert.throws(() => aggregateJournal({ root: repo }), (error) => error instanceof JournalAggregateError && /unparseable fragment name/u.test(error.message));
+  assert.ok(fs.existsSync(path.join(repo, JOURNAL_DIR, badName)), "a refusing fragment is never moved");
+  fs.rmSync(repo, { recursive: true, force: true });
+});
+
+test("the lint still refuses a malformed fragment — quarantine is the aggregator's consume-time door only", () => {
+  const repo = newRepo("lint-still-refuses");
+  fs.mkdirSync(path.join(repo, JOURNAL_DIR), { recursive: true });
+  fs.writeFileSync(path.join(repo, JOURNAL_DIR, "20261105T100200Z-feat-a-narrative-badsession.md"), "# broken\n");
+  const lint = checkJournal({ root: repo });
+  assert.equal(lint.ok, false);
+  assert.match(lint.refusals[0].reason, /entry heading/u);
+  assert.equal(fs.readdirSync(path.join(repo, JOURNAL_DIR)).length, 1, "the lint moves no byte");
+  fs.rmSync(repo, { recursive: true, force: true });
+});
+
+test("a quarantined fragment does not re-enter the pending set on a re-run", () => {
+  const repo = newRepo("quarantine-rerun");
+  fs.mkdirSync(path.join(repo, JOURNAL_DIR, "quarantine"), { recursive: true });
+  fs.writeFileSync(path.join(repo, JOURNAL_DIR, "quarantine", "old-bad.md"), "still bad\n");
+  fs.writeFileSync(path.join(repo, JOURNAL_DIR, "20261105T100200Z-feat-a-narrative-aaa.md"), "# broken");
+  const first = aggregateJournal({ root: repo });
+  assert.equal(first.ok, true);
+  assert.equal(first.quarantined.length, 1);
+  const second = aggregateJournal({ root: repo });
+  assert.equal(second.ok, true);
+  assert.deepEqual(second.quarantined, [], "the quarantine dir is not re-read as a fragment");
+  fs.rmSync(repo, { recursive: true, force: true });
 });

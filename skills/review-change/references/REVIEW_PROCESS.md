@@ -2,10 +2,17 @@
 
 1. **Route selection.** No flag → the default single-reviewer review. With
    `--adversarial N` → run the **adversarial multi-reviewer mode** below
-   instead (N reviewers FIND, per the *Isolation rule*). With `--synthesize` →
-   skip straight to that mode's fusion step (N findings tables pasted in, per
-   the synthesis contract). Either way, everything from step 2 onward runs
-   once, over the fused table.
+   instead (N reviewers FIND, per the *Session topology* rule — the adversarial
+   route is isolated at every tier, whatever the topology receipt says). With
+   `--synthesize` → skip straight to that mode's fusion step (N findings tables
+   pasted in, per the synthesis contract). Either way, everything from step 2
+   onward runs once, over the fused table.
+   **Read the session topology before the finder stage.** When the change
+   belongs to a unit, `runner ceremony review topology <unit>` answers the
+   `review-topology@1` receipt the *Session topology* rule owns: `mode`,
+   `fused_session`, `isolated_axes` and `adversarial_mode`. Step 4 runs the
+   finders in whatever that receipt declares. A change with no unit carries no
+   tier, so no receipt — and today's isolated passes stand.
    **Freeze the reviewed commit before any pass:** after the clean/remote-current
    check, run `git rev-parse HEAD` once and retain its 40-hex output as the
    **reviewed head SHA**. The final PR receipt may be written only for that exact
@@ -103,10 +110,17 @@
 4. **Applicable pack passes (the finders).** For each axis the matrix +
    footprint mark as relevant, run the workflow's own internal skill for it
    (`review-code`, `review-security`, `review-verify`, `review-design`,
-   `review-a11y`, `review-brand`, `review-perf`, `review-seo`) — **isolated,
-   per the *Isolation rule* above**, each returning ONLY its fixed-format
-   findings table + `PASS|FAIL`. **Skip the rest** and say which you skipped and
-   why. The pack ships with the workflow, so an applicable pass can never be
+   `review-a11y`, `review-brand`, `review-perf`, `review-seo`) — **context-clean
+   and session-composed per the `review-topology@1` receipt read in step 1**,
+   each returning ONLY its fixed-format findings table + `PASS|FAIL`.
+   Concretely: `fused_session: false` spawns one session per pass (`mode:
+   isolated`, today's behaviour); `fused_session: true` runs the applicable pass
+   list **sequentially in one session** — each pass still emits its own separate
+   table and never reads another pass's output — while every pass named in
+   `isolated_axes` takes its own session beside it. `mode: none` runs no finder
+   at all and says so. The fusion changes which sessions exist, never what a
+   pass checks or what it returns. **Skip the rest** and say which you skipped
+   and why. The pack ships with the workflow, so an applicable pass can never be
    "missing". Passes **FIND** only — none of them classifies.
 5. **Optional extras.** If the project recorded additional platform review skills
    (stack-specific linters, framework skills) and they are installed, run them
@@ -136,8 +150,9 @@
    in `--adversarial N` mode (omitted entirely in the default single-reviewer
    case).
 8. **Classify (once).** Run `review-implementation` over the synthesized table
-   (isolated, per the *Isolation rule*) — the single classification engine
-   (D5). It verifies axis coverage (every applicable axis represented; a
+   **isolated** — the classifier is not an axis finder: the *Session topology*
+   rule composes the finder stage only and never moves it — the single
+   classification engine (D5). It verifies axis coverage (every applicable axis represented; a
    missing axis is a `coverage` finding) and applies the current-unit contract:
    `ignore` first, then fix-now / replan-in-unit / decision-required for
    current-unit work, `proposal` for genuinely independent future capabilities

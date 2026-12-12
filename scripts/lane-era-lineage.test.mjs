@@ -23,7 +23,7 @@
  *     `unit-lane`'s plan step instructs cutting them per LEDGERS.md (AC4).
  *
  * Cycle-4 fold (findings F9–F13) adds the machine surface those findings
- * demanded: `scripts/unit-lineage.mjs` is the runtime of `audit-pr` gate 1, and
+ * demanded: `runner unit-lineage` is the runtime of `audit-pr` gate 1, and
  * the tests below drive it over fixture repos instead of pinning its prose:
  *   · a lane-era unit whose triage block re-derives and whose obligation ledger
  *     is closed passes (F12 — behavioral re-derivation, not substring pins);
@@ -195,8 +195,8 @@ function makeRepo(t, { acceptance = false, obligations = null } = {}) {
   write(`${UNIT_DIR}/SPEC.md`, fixSpecText({ obligations }));
   if (acceptance) write(`${UNIT_DIR}/ACCEPTANCE.md`, "# Acceptance\n\n- A1 the toy works.\n");
   write("AGENTS.md", GUIDE);
-  // The lineage gate's machine surface plus the router it re-derives the triage
-  // block with, copied into the sandbox so the CLI runs against fixture bytes.
+  // The runner the gate and the router live in is spawned from the checkout's
+  // own bin (issue #858), so the sandbox carries no script copy at all.
   // phase-lint.mjs, unit-doc-phases.mjs and relay-packet.mjs are the router's
   // import graph (#291 AC3: the shared parser serves both the linter and the
   // router; #294 adds the baton reader the relay hint shares with the checker).
@@ -205,11 +205,6 @@ function makeRepo(t, { acceptance = false, obligations = null } = {}) {
   // module's single reader, so the sandbox mirrors that import too.
   // ceremony-profile.mjs joins the graph with issue #436: the router reads the
   // charter's ceremony profile through it before emitting a hand-off.
-  // Only the lineage gate is still a repository script; it spawns the router
-  // through the crate's bin, so the sandbox needs no other copy.
-  const lineageDest = path.join(root, "scripts", "unit-lineage.mjs");
-  fs.mkdirSync(path.dirname(lineageDest), { recursive: true });
-  fs.copyFileSync(path.join(repoRoot, "scripts", "unit-lineage.mjs"), lineageDest);
   git(root, "init", "-q", "-b", "main");
   // every fixture commit predates the receipt's recorded finish (2026-08-31), so
   // the verifier's impossible-timeline guard never mis-flags a legacy receipt
@@ -321,7 +316,7 @@ test("the repository caller resolves this checkout's root from anywhere (issue #
   const here = path.join(repoRoot, "docs");
   const result = spawnSync(
     process.execPath,
-    [path.join(repoRoot, "scripts", "unit-lineage.mjs"), "--unit", "553-universal-cli-coverage"],
+    [BIN, "unit-lineage", "--unit", "553-universal-cli-coverage", "--root", repoRoot],
     { cwd: here, encoding: "utf8", timeout: 120_000 },
   );
   // The contract is resolution, not the verdict: a BLOCKED unit is the gate
@@ -334,7 +329,7 @@ test("the repository caller resolves this checkout's root from anywhere (issue #
 // ── unit-lineage: the machine surface of audit-pr gate 1 (fold F9–F13) ──────
 
 /** Run the lineage check over a fixture repo. */
-const lineage = (root, ...args) => spawnSync(process.execPath, ["scripts/unit-lineage.mjs", "--unit", "2999-lane-era", "--root", root, ...args], {
+const lineage = (root, ...args) => spawnSync(process.execPath, [BIN, "unit-lineage", "--unit", "2999-lane-era", "--root", root, ...args], {
   cwd: root, encoding: "utf8", timeout: 120000,
 });
 
@@ -552,7 +547,7 @@ test("audit-pr gate 1 routes through the machine surface and retracts the phanto
 // the branch resolver the push-time gate step runs.
 
 /** The lineage verdict for the fixture's branch, resolved from `HEAD`. */
-const lineageBranch = (root, ...args) => spawnSync(process.execPath, ["scripts/unit-lineage.mjs", "--branch", "--root", root, ...args], {
+const lineageBranch = (root, ...args) => spawnSync(process.execPath, [BIN, "unit-lineage", "--branch", "--root", root, ...args], {
   cwd: root, encoding: "utf8", timeout: 120000,
 });
 
@@ -697,7 +692,7 @@ test("the type projection declares exactly the module's exports (issue #842)", a
 
 test("the planLedger guard reads this module instead of a second obligations reader (issue #842 IR1)", () => {
   const guard = read("packages/pi-agentic-workflow/src/guards/plan-ledger.ts");
-  assert.match(guard, /agentic-workflow\/src\/unit-lineage\/index\.mjs/, "the one implementation is imported");
+  assert.match(guard, /"@gtrabanco\/agentic-workflow\/unit-lineage"/, "the one implementation is imported");
   assert.match(guard, /obligationsVerdict/, "the verdict function is what it calls");
   assert.match(guard, /planOutputsPresent/, "the due-condition is the module's too");
   assert.ok(!/obligation-id\s*\|/.test(guard), "no second copy of the ledger grammar survives in the guard");

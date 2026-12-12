@@ -78,14 +78,11 @@ export declare const TIER_COST_V3_CONTRACT_ID: string;
 /** The `tier-cost@2` row, in order. */
 export declare const V2_COLUMNS: readonly string[];
 
-/** The provenance prefix a reconstructed record carries. */
+/** The source prefix for one reconstructed session sample (source column shared with reconstruct.mjs). */
 export declare const RECONSTRUCT_SOURCE_PREFIX: string;
 
-/** The provenance prefix the live sink writes. */
+/** The source prefix for one live session sample. */
 export declare const LIVE_SOURCE_PREFIX: string;
 
-/** The session identity a provenance string names, whichever producer wrote it. */
-export declare function sessionKeyOf(source: unknown): string;
-
-/** Append one sample to the per-session JSONL store, in the published order. */
-export declare function appendJsonlSample(options: { path: string; sample: object }): void;
+/** The session identity a source cell resolves to — the prefix plus the session key. */
+export declare function sessionKeyOf(source: string): string;

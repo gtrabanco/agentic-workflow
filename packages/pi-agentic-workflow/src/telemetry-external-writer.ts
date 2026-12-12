@@ -21,7 +21,7 @@
 
 import { execFileSync } from "node:child_process";
 
-import { orderedSample } from "@gtrabanco/agentic-workflow/src/telemetry/ledger.mjs";
+import { orderedSample } from "@gtrabanco/agentic-workflow/telemetry/ledger";
 
 import type { TelemetrySample, TelemetrySink } from "./session-telemetry.js";
 

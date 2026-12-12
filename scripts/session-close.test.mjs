@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=scripts/session-close.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/session-close/index.mjs obligations=contract,failure-path
 
 /**
  * session-close.test.mjs — the mechanical session close, tested against the
@@ -30,9 +30,14 @@ import {
   renderEntry,
   summaries,
   unsupportedFileClaims,
-} from "./session-close.mjs";
+} from "../packages/agentic-workflow/src/session-close/index.mjs";
 
-const script = path.join(path.dirname(fileURLToPath(import.meta.url)), "session-close.mjs");
+/** The crate's entry and the subcommand this suite judges (issue #858): the
+ *  `scripts/` forwarder the suite used to spawn is retired. */
+const CRATE_CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
+const CRATE_COMMAND = "session-close";
+
+const script = CRATE_CLI;
 
 // ---------------------------------------------------------------------------
 // Pure
@@ -126,7 +131,7 @@ const makeRepo = () => {
   return { dir, git, log: path.join(dir, "docs/LOGS.md") };
 };
 
-const run = (dir, args) => spawnSync(process.execPath, [script, ...args], { cwd: dir, encoding: "utf8" });
+const run = (dir, args) => spawnSync(process.execPath, [script, CRATE_COMMAND, ...args], { cwd: dir, encoding: "utf8" });
 
 test("end to end: an appended entry is committed alone and the tree ends clean", () => {
   const { dir, git, log } = makeRepo();
@@ -269,7 +274,7 @@ test("#318: a path called present while it is missing is a contradiction", () =>
 });
 
 test("#318: prose the tree supports passes untouched", () => {
-  assert.deepEqual(unsupportedFileClaims("landed in `scripts/session-close.mjs`", repoRoot), []);
+  assert.deepEqual(unsupportedFileClaims("landed in `packages/agentic-workflow/src/session-close/index.mjs`", repoRoot), []);
   assert.deepEqual(unsupportedFileClaims("no design opinion was recorded", repoRoot), [],
     "a sentence with no path is an opinion, not a claim");
 });
@@ -277,7 +282,7 @@ test("#318: prose the tree supports passes untouched", () => {
 test("#318: the render refuses a contradicted narrative, and prints why", () => {
   const result = spawnSync(
     process.execPath,
-    [script, "render", "--summary", "Skipped S3: no `.github/PULL_REQUEST_TEMPLATE.md` exists"],
+    [script, CRATE_COMMAND, "render", "--summary", "Skipped S3: no `.github/PULL_REQUEST_TEMPLATE.md` exists"],
     { cwd: repoRoot, encoding: "utf8" },
   );
   assert.notEqual(result.status, 0, "a false claim must not reach the log");

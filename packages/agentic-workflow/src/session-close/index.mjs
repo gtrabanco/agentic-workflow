@@ -41,7 +41,7 @@ import path from "node:path";
 import process from "node:process";
 
 import { assertFragment } from "../journal/fragment.mjs";
-import { currentBranch, readSessionFacts, renderEntryBlock, resolveBase } from "../journal/block.mjs";
+import { currentBranch, readSessionFacts, renderEntryBlockReceipt, resolveBase } from "../journal/block.mjs";
 import { commitMachineLedgers } from "../machine-ledger/index.mjs";
 
 /** The documented default; a project's documentation map may point elsewhere. */
@@ -62,8 +62,8 @@ export function parsePorcelain(output) {
  * `journal write` cannot drift; `kind` selects the prose cells, exactly as it
  * always has.
  */
-export function renderEntry({ timestamp, branch, kind = "manual", commits, files, summary, decisions, next }) {
-  return renderEntryBlock({
+export function renderEntryReceipt({ timestamp, branch, kind = "manual", commits, files, summary, decisions, next }) {
+  return renderEntryBlockReceipt({
     timestamp,
     branch,
     label: kind,
@@ -74,6 +74,11 @@ export function renderEntry({ timestamp, branch, kind = "manual", commits, files
     next,
     prose: kind === "manual",
   });
+}
+
+/** The block alone — the shape the sanctioned writer appends. */
+export function renderEntry(cells) {
+  return renderEntryReceipt(cells).block;
 }
 
 /**
@@ -401,18 +406,27 @@ function run(argv) {
     }
     const facts = readSessionFacts(process.cwd(), baseOf(opts.base));
     const branch = currentBranch(process.cwd());
-    process.stdout.write(
-      renderEntry({
-        timestamp: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
-        branch,
-        kind,
-        commits: facts.commits,
-        files: facts.files,
-        summary,
-        decisions: opts.decisions,
-        next: opts.next,
-      }),
-    );
+    // The composer redacts the credential shapes out of the prose (issue #935),
+    // and the count goes to stderr: the block is the machine answer this command
+    // prints, while the warning is progress — the writer's own receipt channel.
+    const passage = renderEntryReceipt({
+      timestamp: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
+      branch,
+      kind,
+      commits: facts.commits,
+      files: facts.files,
+      summary,
+      decisions: opts.decisions,
+      next: opts.next,
+    });
+    process.stdout.write(passage.block);
+    if (passage.redactions.length > 0) {
+      const total = passage.redactions.reduce((sum, row) => sum + row.count, 0);
+      const counted = passage.redactions.map((row) => `${row.kind} ×${row.count}`).join(", ");
+      process.stderr.write(
+        `session-close: redacted ${total} credential shape${total === 1 ? "" : "s"} in the entry — ${counted}. The block above is what the journal takes; the values never reach it.\n`,
+      );
+    }
     return;
   }
 
