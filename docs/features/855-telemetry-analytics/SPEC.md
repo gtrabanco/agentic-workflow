@@ -298,6 +298,16 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **G1** — 2026-12-12, review's producer gate run — `runner gate-receipt run` (bun scripts/local-gate.mjs, 22 checks) · exit 0 · verdict pass · HEAD 9d9a80a23bbee6e3b0f36d2f1e175a49ba11f9e5 · manifest 66e72c129ef7…
 - **R1** — 2026-12-12, review at HEAD 9d9a80a23bbee6e3b0f36d2f1e175a49ba11f9e5 · verdict REVIEW-PASS · cycle 1 · gate exit 0
 
+## Review verdict
+
+```text
+REVIEW-VERDICT: PASS (cycle 1, whole-unit diff at 9d9a80a23, fused-inline + isolated review-verify)
+- Findings: 0 material, 0 report-notes — one candidate (--issue filter untested) verified against the corpus fixture itself: every sample() row rides issue 855, so the filter's all-rows answer is the fixture's property, not a defect; the case line landed as a test commit instead (9d9a80a23)
+- Evidence reproduced: yes — the 12 telemetry suites re-run at the review head (183 pass · 0 fail), the producer receipt consumed (66e72c12, gate-receipt.json), unit-lineage OK, phase-lint PASS, promise-coherence PASS
+- AC integrity: unchanged from the plan-freeze commit a19e604e0 (## Acceptance criteria byte-identical; no ac-hash frontmatter was recorded at triage — the section itself is the compared bytes)
+- Skipped axes: design / a11y / SEO / brand — no UI surface, no public web surface; API ergonomics covered inline (USAGE text + d.mts projections read)
+```
+
 ## Next
 
 <!-- The closing `→ Next:` block prints when the lane ends its turn at a hand-off. -->
