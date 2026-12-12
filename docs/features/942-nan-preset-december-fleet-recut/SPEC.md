@@ -337,6 +337,15 @@ in an existing family, which the classifier treats as contained.
   (`root-suite: exit 0`, 159 suites dispatched, E12), so the expectation did not
   reproduce and nothing was skipped on its account. Recorded rather than deleted:
   a later branch that breaks it is a regression in that suite, not this one's.
+- **`ceremony roadmap settle` cannot promote a feature row (found 2026-12-12).**
+  `packages/agentic-workflow/src/runner/ceremony/roadmap.mjs` reads
+  `row.status ?? row[3]` and `row.summary ?? row[4]`, but `roadmapTableRows`
+  returns positional arrays (`[nn, slug, status, dependsOn, summary]`), so the
+  status it tests is the `Depends on` cell and the entry never matches. The
+  writer that WOULD add the `done · [#PR](url)` link therefore cannot run; this
+  unit set `done` through `row-upsert` instead and records the defect here rather
+  than hand-editing the cell. Affects: every unit whose PR-open step relies on
+  `settle`; repair is its own fix unit.
 - **The `embed-default-on` node leg is environment-sensitive** (issue #885: an
   ambient `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` / `NAN_API_KEY` makes it fail).
   Does not affect this unit: its bytes are untouched, and the bun leg runs green
@@ -605,6 +614,15 @@ Fused: design + plan — one investigate→orient→ask→decide pass, carriers 
 - **E14** — 2026-12-12, the differential against the base: every route
   difference is declared (the five postures, the free tails, the explicit
   levels, the split gates); no unrequested behaviour moved.
+- **P10** — 2026-12-12, the branch is pushed and
+  [pull/951](https://github.com/gtrabanco/agentic-workflow/pull/951) opened
+  (`Closes #942`); the feature row moves `in-progress → done` through
+  `ceremony roadmap row-upsert`, and the projection is re-emitted over it.
+  Found on the way: `ceremony roadmap settle` cannot promote a feature row — it
+  reads the status from `row[3]` (the `Depends on` cell of an array row), so a
+  row whose status is `in-progress` never matches. Recorded under
+  `## Known pre-existing issues`; the link the settle writer would have added
+  is therefore absent from the status cell.
 - **E16** — 2026-12-12, `bun scripts/local-gate.mjs --jobs 2` at `3d2b4ca81` ·
   **exit 0** · `local-gate: PASS — 22 step(s) in 1060s`, root suite, both crate
   legs, both node legs, `unit-lineage`, the projection and the journal carrier
