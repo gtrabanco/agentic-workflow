@@ -111,9 +111,16 @@ export function settle(rootDir) {
   let fixRowless = 0;
   const rel = (p) => path.relative(rootDir, p);
 
+  // The annex-unit convention (unit 905b S4): a dir id shaped `905b-…` derives
+  // its parent's NN and carries a slug of its own — it has no row of its own,
+  // so the doc↔row comparison never reads it against one. Its validation is the
+  // unit-doc schema and phase-lint, both of which run on it as on any doc.
+  const annexOf = (dirName) => /^(\d+)[a-z]+-/.test(dirName);
+
   for (const { spec } of unitDocs(featuresDir)) {
     checked += 1;
     const dirName = path.basename(path.dirname(spec));
+    if (annexOf(dirName)) continue;
     const nn = /^(\d+)/.exec(dirName)?.[1] ?? "";
     const result = checkUnitDoc({
       nn,
@@ -129,6 +136,7 @@ export function settle(rootDir) {
     for (const { spec } of unitDocs(fixDir)) {
       checked += 1;
       const dirName = path.basename(path.dirname(spec));
+      if (annexOf(dirName)) continue;
       const nn = /^(\d+)/.exec(dirName)?.[1] ?? "";
       const result = checkUnitDoc({
         nn,
