@@ -1297,7 +1297,9 @@ async function main(argv) {
     (step) =>
       !(options.skipNetwork && step.network) &&
       !skippedByImpact.includes(step) &&
-      (!step.onlyWhenImpactEmpty || emptyImpact),
+      // `onlyWhenImpactEmpty` reads the arm, and `--only` is not the arm: an
+      // operator who selects the step by id means it (issue #940).
+      (!step.onlyWhenImpactEmpty || emptyImpact || (options.only ?? []).includes(step.id)),
   );
 
   if (runnable.length === 0) {
