@@ -655,6 +655,11 @@ Fused: design + plan — one investigate→orient→ask→decide pass, carriers 
   example on `balanced`'s `audit-verdict`/`planning` rows (O26). The package
   suite re-ran green in the same run: `121 pass / 0 fail`, derive identical
   @1.10.1.
+- **E19** — 2026-12-12, errata on E17: the standalone run
+  (`bun test packages/pi-nan-agentic-workflow/test/tier-routing.test.mjs`)
+  prints `26 pass / 0 fail`, not the 24 the first line recorded; the assertion
+  E17 cites and its exit 0 are unaffected. O25's evidence stands on the
+  observed run.
 
 ## Next
 
