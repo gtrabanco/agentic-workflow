@@ -1,6 +1,7 @@
 // src/preset.ts
 // The NaN preset's data and its derivation (issue #388, amendments 1 + 2; the
-// December fleet and one-pool tariff re-cut by fix #873).
+// December fleet and one-pool tariff re-cut by fix #873; the provider-1.10.0
+// fleet re-cut by issue #905's correction batch 2).
 //
 // Everything vendor-specific lives here as data: the provider id, the billing
 // class per model, the four approved cost-posture profiles and each one's
@@ -58,18 +59,26 @@ export const NAN_MODELS: Readonly<Record<string, BillingTier>> = {
   "qwen4-35b-a3b": "free",
   "qwen3.6": "free",
   "gemma4": "free",
-  // One shared credit pool — the 11 models the portal prices.
+  // One shared credit pool — the 15 models the portal prices.
   "deepseek-v4-flash": "paid",
   "glm5.3-flash": "paid",
   "qwen3.8-flash": "paid",
   "mimo-v2.6-flash": "paid",
   "glm5.3": "paid",
+  "glm5.4": "paid",
   "kimi-k3.1-pro": "paid",
   "qwen3.8-max": "paid",
   "qwen4-max": "paid",
   "deepseek-v4-pro": "paid",
   "hy4": "paid",
   "hy4-flash": "paid",
+  // The December-12 re-cut (issue #905 correction batch 2): the three Anthropic
+  // entries carry the executor harness and stay members without a rung — their
+  // `opt-in` cache bills the input rate on the executor path (no cache key), so
+  // what rung each earns is issue #942's ladder decision, not this capture's.
+  "claude-haiku-5-5": "paid",
+  "claude-sonnet-5-5": "paid",
+  "claude-opus-5-5": "paid",
 };
 
 const ladder = (models: string[], thinking: RouteFile["thinking"] = "inherit"): RouteFile => ({

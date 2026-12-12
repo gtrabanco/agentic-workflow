@@ -63,7 +63,14 @@ and a provider-side fact never lands in a wrapper package:
 2. **`pi-nan-agentic-workflow` next.** Bump its `@gtrabanco/pi-nan-provider`
    dependency once the provider published, re-derive the catalog facts
    (`bun run --cwd packages/pi-nan-agentic-workflow check:model-facts`), and
-   re-scan for provider-side changes that now improve it.
+   re-scan for provider-side changes that now improve it. A catalog model the
+   release added gets **one route/hold verdict** of its own (issue #905):
+   *route* = it enters the preset's recorded fleet (`NAN_MODELS` + the tariff
+   snapshot + the capability record + the README tables); *hold* = catalog-only
+   with the reason recorded. Rung placement is **not** part of that verdict —
+   a routed model is a documented fleet member without a rung until a ladder
+   re-cut places it, which keeps a route verdict from moving every profile's
+   economics on an unmeasured benchmark.
 3. **`pi-agentic-workflow` last.** Re-scan for host-side gains worth using,
    re-pin the surfaces the method owns (stages 3–5) and run the gate.
 
