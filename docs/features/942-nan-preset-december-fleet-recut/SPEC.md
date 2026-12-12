@@ -414,7 +414,9 @@ in an existing family, which the classifier treats as contained.
   alone. Check: the `cheap rows are one no-counter model` case exits 0.
 - **AC-S5c** — Thinking is declared on every route and `inherit` appears in no
   ladder. Check: the `thinking is declared` case exits 0, and
-  `rg -c 'inherit' packages/pi-nan-agentic-workflow/src/preset.ts` → 0.
+  `rg -n ':\s*"inherit"' packages/pi-nan-agentic-workflow/src/preset.ts` → 0
+  matches (the value-shaped pattern; the bare-word grep's three matches are the
+  retirement prose in comments — re-pinned by the correction batch, L2).
 - **AC-S6a** — The fleet record and the rungs are separate sets, and every
   unrouted member states its verdict. Check: `test/catalog-parity.test.mjs`
   exits 0 on the verdict case (10 held models) and `NAN_MODELS` carries 18.
@@ -611,9 +613,14 @@ Fused: design + plan — one investigate→orient→ask→decide pass, carriers 
 - **P9** — 2026-12-12, `origin/main` integrated (`7ee32c0d8`): #939's fleet
   record (18 members) and its pi-host-delta skill, reconciled with this unit's
   rung decision; the verdict rule now covers every unrouted member.
+- **P11** — 2026-12-12, the correction batch on the external verify's blockers
+  lands: D13 declares the `advance` re-route and E14's enumeration names it
+  (O25), and the README's data-residency bullet is re-cut to the command-row
+  mechanism the change shipped (O26).
 - **E14** — 2026-12-12, the differential against the base: every route
   difference is declared (the five postures, the free tails, the explicit
-  levels, the split gates); no unrequested behaviour moved.
+  levels, the split gates — and, enumerated by the correction batch's E17, the
+  `advance` re-route, D13); no unrequested behaviour moved.
 - **P10** — 2026-12-12, the branch is pushed and
   [pull/951](https://github.com/gtrabanco/agentic-workflow/pull/951) opened
   (`Closes #942`); the feature row moves `in-progress → done` through
@@ -630,6 +637,24 @@ Fused: design + plan — one investigate→orient→ask→decide pass, carriers 
 - **E15** — 2026-12-12, `bun run --cwd packages/pi-nan-agentic-workflow test` ·
   exit 0 · `121 pass / 0 fail` across 9 files; `check:model-facts` →
   `identical … @1.10.1`; `bun install --frozen-lockfile` → `no changes`.
+- **L2** — 2026-12-12, the correction request, verbatim:
+  ```
+  Apply to this repository: fix findings
+  ```
+  One batch on the external verify's two blockers (B1 the undeclared `advance`
+  re-route → D13; B2 the stale default-ladder bullet → the README re-cut), plus
+  A1's smallest action (the O18 validator re-pinned to the value-shaped
+  pattern). A2 stays with the release train, out of this unit's domain.
+- **E17** — 2026-12-12, `bun test
+  packages/pi-nan-agentic-workflow/test/tier-routing.test.mjs` · exit 0 ·
+  `24 pass / 0 fail`; the `!ROUTED_COMMANDS.includes("advance")` assertion
+  holds and the differential's fifth category is now D13-owned (O25).
+- **E18** — 2026-12-12, `rg -n "default ladder"
+  packages/pi-nan-agentic-workflow/README.md` · exit 1, 0 matches; the
+  residency bullet names the command-row mechanism and the `mimo-v2.6-flash`
+  example on `balanced`'s `audit-verdict`/`planning` rows (O26). The package
+  suite re-ran green in the same run: `121 pass / 0 fail`, derive identical
+  @1.10.1.
 
 ## Next
 

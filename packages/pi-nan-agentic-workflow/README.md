@@ -550,11 +550,14 @@ boundaries to know:
   (`summarization`, `triage`, `mechanical-logging`, `catalog-step`,
   `conduction`) already resolves to the zero-credit EU chain under tier routing
   — EU-safe on every posture. A strength-sensitive class (`review-axis`,
-  `audit-verdict`, `planning`) resolves from the selected posture's published
-  default ladder, which still contains external-provider rungs in `quality`
-  and `balanced` (the `mimo-v2.6-flash` design rung) — that route is not
-  reachable by either knob above. If EU-only spawned planning matters for you,
-  it is a real gap: say so and it becomes a unit.
+  `audit-verdict`, `planning`) resolves the row of the command its class names
+  — `review-change`, `audit-pr`, `unit-lane` respectively — not a posture-wide
+  fallback, and those rows still carry rungs outside the zero-credit EU chain
+  on every posture that spends (for example `mimo-v2.6-flash` on `balanced`'s
+  `audit-verdict` and `planning` rows) — so spawned review and planning are
+  not EU-only there. That route is not reachable by either knob above. If
+  EU-only spawned planning matters for you, it is a real gap: say so and it
+  becomes a unit.
 - **ZDR is not residency.** All ten models document zero data retention, which
   bounds what is kept — it says nothing about where the GPUs processing your
   prompts sit. The two claims live in different sections of the catalog on

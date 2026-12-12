@@ -208,3 +208,25 @@ catalog but not in a ladder" is never an oversight.
 
 **Scope.** `unit-only`, and it supersedes this unit's earlier O2/O7/O8/O9 rows
 (recorded as `n/a` with this row as the evidence).
+
+## D13 — `/advance` rides the unclassified route; the dead `advance` row retires
+
+**Decision.** No ladder carries an `advance` command row and `ROUTED_COMMANDS`
+no longer names `"advance"`: the native `/advance` conductor command resolves
+the unclassified route — `qwen4-35b-a3b` alone, `thinking: off`, the row the
+README's tier table already prints under "Unclassified".
+
+**Why.** `/advance` is a native conductor command
+(`packages/pi-agentic-workflow/src/extension/conductor-command.ts`, feature
+62), not a skill verb: it dispatches chosen verbs and never dispatches itself,
+so a preset route keyed `advance` was reachable by no dispatch path — dead
+configuration that still carried paid GLM planner chains. Keeping it would
+have contradicted D9 (its `thinking: "inherit"` cell is a contract violation
+under the required-level rule) and D10 (the paid escalation rung is retired
+from every ladder). `test/tier-routing` pins the retirement
+(`!ROUTED_COMMANDS.includes("advance")`); the changeset and the README's
+Unclassified row state the new truth. The external verify caught that no
+ledger row owned the move; this row is that owner, and the correction batch's
+log line records E14's enumeration being completed with the fifth category.
+
+**Scope.** `unit-only`.
