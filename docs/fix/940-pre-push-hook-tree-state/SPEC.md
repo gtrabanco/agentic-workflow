@@ -323,7 +323,7 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 
 ## Next
 
-Implement P1–P5 on this branch (`feat/905-pi-host-delta-skill`, owner directive D1 — the fix rides the unit's PR); the diff is handed to the owner as the external verifier.
+Delivered on this branch (`feat/905-pi-host-delta-skill`, owner directive D1): P1–P5 landed red-first (commits `3fca45554`/`230c51a19` for the hook's skip contract, `e7472520e`/`ef0219882` for the emitter's live read, `e55b942b0` for the shim correction), the full gate PASSED at the head (G1), and the six obligations verify — the diff is handed to the owner as the external verifier.
 
 ## References
 
