@@ -51,6 +51,26 @@ live rediscovery — `docs/workflow/SETUP.md`'s toolchain section names the
 measured boundary and the exact failing field (read-back:
 `rg -n "2\.73\.0" docs/workflow/SETUP.md skills/self-documenting-cli/references/forge.md` exits 0 with ≥2 matching lines).
 
+**S4 — the annex-unit convention (the owner's scope decision when the ride-905 collision surfaced).**
+> "selected fix-emitter"
+
+The docs-generate emitter derives a unit's NN from the leading digit run of the
+directory id (`nnOf`), so an annex dir `905b-…` collapses onto row 905 and any
+regeneration silently rewrites row 905's summary with 905b's (observed live and
+reverted). `roadmap-settle` misreads the same dir the same way (`slug-mismatch`
+against the parent's row). Define the **annex-unit convention** in both readers:
+an id matching `^(\d+)[a-z]+-(.+)$` carries the parent's NN with its own slug;
+the emitter syncs a row only when exactly one unit holds the NN (an ambiguous NN
+is disclosed on stderr and left verbatim, and annex units never derive a
+missing row); `roadmap-settle` exempts annex dirs from the doc↔row comparison
+(their receipts ride the parent's PR; the unit-doc schema and phase-lint still
+validate them). Criteria: (a) RED cases in both suites observed failing first —
+`docs-generate` rewriting row 905's summary in the presence of an annex dir,
+and settle's `slug-mismatch` on the annex dir; (b) GREEN: the emitter leaves
+row 905 verbatim with both units present, appends no 905b row, and settle
+reports no violation for the annex dir while row 905 still binds unit 905; (c)
+the emitter discloses the ambiguity (stderr, exit unchanged).
+
 ## Impact
 
 - The `gh` row of every `runner doctor` run names a broken-for-`pr edit` gh
@@ -112,10 +132,14 @@ measured boundary and the exact failing field (read-back:
   `rg -n "2\.73\.0" docs/workflow/SETUP.md skills/self-documenting-cli/references/forge.md` exits 0 with ≥2 matching lines)
   (Implements: S1, S2)
   - Relevant files: docs/workflow/SETUP.md, skills/self-documenting-cli/references/forge.md
-- P4 — the full gate at the head (validator:
+- P5 — RED then GREEN, the annex-unit convention: the two suites' new cases land red-first (one commit), then the emitter's ambiguity rule + settle's annex exemption (validator:
+  `bun test packages/agentic-workflow/test/docs-generate.test.mjs` exits 0 and `bun test scripts/roadmap-settle.test.mjs` exits 0)
+  (Implements: S4)
+  - Relevant files: packages/agentic-workflow/src/docs-generate/index.mjs, packages/agentic-workflow/src/roadmap-settle/index.mjs, packages/agentic-workflow/test/docs-generate.test.mjs, scripts/roadmap-settle.test.mjs
+- P6 — the full gate at the head (validator:
   `bun scripts/local-gate.mjs --jobs 4` exits 0 with `local-gate: PASS`)
-  (Implements: S1)
-  - Relevant files: packages/agentic-workflow/src/doctor/checks.mjs
+  (Implements: S1, S4)
+  - Relevant files: packages/agentic-workflow/src/doctor/checks.mjs, packages/agentic-workflow/src/docs-generate/index.mjs
 
 ### Obligations
 
@@ -125,7 +149,9 @@ measured boundary and the exact failing field (read-back:
 | OB2 | S1 (b) | no existing doctor case regressed by the floor re-pin | P2 | P2 | session | `bun test packages/agentic-workflow/test/doctor.checks.test.mjs` exits 0 | §Log E-line | planned |
 | OB3 | S1 (c) | the live host answers `ok` on the `gh` row | P2 | P2 | session | the doctor CLI prints the `gh` row `ok` on this host | §Log E-line | planned |
 | OB4 | S2 | the docs carry the measured floor and the fallback | P3 | P3 | session | `rg -n "2\.73\.0" docs/workflow/SETUP.md skills/self-documenting-cli/references/forge.md` exits 0 with ≥2 matching lines | §Log E-line | planned |
-| OB5 | S1 (d) | the full gate is green at the head | P4 | P4 | session | `bun scripts/local-gate.mjs --jobs 4` exits 0 with `local-gate: PASS` | §Log G-line | planned |
+| OB5 | S1 (d) | the full gate is green at the head | P6 | P6 | session | `bun scripts/local-gate.mjs --jobs 4` exits 0 with `local-gate: PASS` | §Log G-line | planned |
+| OB6 | S4 (a,b) | the emitter leaves an ambiguous NN's row verbatim and derives no annex row; settle exempts the annex dir | P5 | P5 | session | `bun test packages/agentic-workflow/test/docs-generate.test.mjs` exits 0 · `bun test scripts/roadmap-settle.test.mjs` exits 0 · `runner roadmap-settle` reports no `905b` violation | §Log E-line | planned |
+| OB7 | S4 (c) | the emitter discloses an ambiguous NN on stderr without failing | P5 | P5 | session | the docs-generate run prints the disclosure line for `905` (read-back in §Log) | §Log E-line | planned |
 
 ### Planning evidence
 
@@ -147,6 +173,7 @@ measured boundary and the exact failing field (read-back:
 Append-only. One line per event, kind from `log-kind@1`.
 
 - **D1** — 2026-12-12, owner consent chain: route = local-minimal inline ("selected local-minimal", this turn's ask); ledger home = `docs/features/905b-gh-pr-edit-doctor-check/` ("selected ride-905"), dispensing the NN=issue convention — the dispensation is this decision, dated and owner-granted. Host gh upgraded by the owner out-of-band ("Ya lo actualicé yo").
+- **D2** — 2026-12-12, owner scope decision ("selected fix-emitter"): the emitter collision is repaired inside this unit — the annex-unit convention lands in both `docs-generate` and `roadmap-settle` (S4), keeping the ride-905 ledger home the owner chose in D1; the scope grew from one evaluate branch to two readers, tier stays `standard`.
 
 ## Next
 
