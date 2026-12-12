@@ -130,7 +130,11 @@ that bites here is the push's own latency, answered by AC3's measured receipt
 
 Strictly additive: one step row and one exported class. No surface, token or
 contract is retired, and `rg -c 'tree-state-readers' scripts/local-gate.mjs`
-answers 1 (the step) after the change — nothing else names it.
+answers 3 after the change — the step row (line 298), the module-head prose
+that names its arm contract (line 43), and the DEPS edge it holds (line 629);
+nothing outside this file names it. (Corrected 2026-12-12: the cut copy claimed
+1; the two extra mentions are the references the step needs, not a duplicated
+step — advisory A1.)
 
 ## Non-goals
 
@@ -221,6 +225,13 @@ none
   exits 0 modulo the pre-existing `index-document` red named above)
   (Implements: S1, S2, S3, S4, S5)
   - Relevant files: docs/fix/940-push-range-tree-state/SPEC.md
+- P6 — correction batch (external-verify 2026-12-12): root-cause and clear the
+  stale-base duplicate-rows Known (integrate main; the branch resolves the
+  shared-file conflicts and hands back — the owner merges), and re-pin the
+  Retirement count claim. Validator: `bun test scripts/index-document.test.mjs`
+  exits 0 and the doc validates
+  (Implements: A1, A2)
+  - Relevant files: docs/ROADMAP.md, docs/fix/940-push-range-tree-state/SPEC.md, docs/workflow/SKILL_CONTEXT_BUDGETS.json, AGENTS.md
 
 ### Planning evidence
 
@@ -234,6 +245,9 @@ none
 | PE-006 | measurement | the declared class costs ~15 s wall at load 12 / `--jobs 4` (`roadmap-settle` 14.6 s dominant); adding `check-skill-context` would make it ~39 s | `bun scripts/run-root-suite.mjs --jobs 4 <the six suites>` in this worktree | measured 2026-12-12 | O5, D2 |
 | PE-007 | measurement | `AGENTS.md`'s document ceiling has no slack: estimate 18,457 == `estimateMax`, so any net addition re-bases the manifest row | `check-skill-context` readout `estimate 18480 > 18457` after a one-line addition to the guide | measured 2026-12-12 | O7 |
 | PE-008 | measurement | `scripts/index-document.test.mjs` is red at this branch's base (duplicate `#928`/`#915` Fixes rows) | `bun test scripts/index-document.test.mjs` at HEAD `22272dfb` | measured 2026-12-12 | O8 (the class run's known red) |
+| PE-009 | git-history | main removed the duplicate `#928`/`#915` Fixes rows at `935571483` (2026-12-12 07:05, "merge-integration artifact"); main is green since | `git show 935571483`, `git show origin/main:docs/ROADMAP.md` (1 row per issue) | read this session | O10 |
+| PE-010 | git-history | this branch's base `22272dfb` (2026-12-11 23:14) predates that removal, so the branch carries the stale duplicates — the Known red is a stale-base artifact, not independent corruption | `git log -1 --format=%ci 22272dfb`, `git show 22272dfb:docs/ROADMAP.md` (2 rows) | read this session | O10 |
+| PE-011 | code | merging main into the branch touches four shared files (`AGENTS.md`, `docs/ROADMAP.md`, `docs/workflow/SKILL_CONTEXT_BUDGETS.json`, `scripts/contributor-route.test.mjs`); the budgets json has both sides' estimate edits marked — AGENTS.md must be re-measured after the merge | `git merge-tree 22272dfb HEAD origin/main` (semantic-conflict readout) | read this session | O12 |
 
 ### Obligations
 
@@ -248,6 +262,9 @@ none
 | O7 | S1, S2, PE-007 | the guide states both arms and its own measured ceiling still passes | P4 | P4 | execute-phase | `runner skill-context --documents` exits 0 | the command readout in an E line | verified |
 | O8 | S1, S2, PE-008 | the class run's only red is the pre-existing `index-document` defect, disclosed rather than excused | P5 | P5 | execute-phase | `bun scripts/run-root-suite.mjs scripts/index-document.test.mjs` exits 1 naming the duplicate `#928`/`#915` keys at both the base and this change | the command readout in an E line | verified |
 | O9 | regression, AC2 | the step table's readers keep their contracts: `--list`, `--dry-run`, `--only` and the machine result document read the new row without changing the others | P2 | P2 | execute-phase | `bun test scripts/local-gate.test.mjs scripts/release-workflows.test.mjs` exits 0 | the suite readout in an E line | verified |
+| O10 | A2 (external-verify 2026-12-12, Known) | the duplicate `#928`/`#915` Fixes rows are gone from the branch — by integrating main (removal `935571483`), never by hand-deleting a row (issue #926) | P6 | P6 | aw-local-apply (correction batch) | `bun test scripts/index-document.test.mjs` exits 0 | the suite readout in an E line | planned |
+| O11 | A1 (external-verify 2026-12-12, advisory) | the frozen doc's Retirement claim states the true count (3) with the two referencing lines named, and the strict fence reader accepts the amended doc | P6 | P6 | aw-local-apply (correction batch) | `bun packages/agentic-workflow/bin/agentic-workflow.mjs unit-doc validate docs/fix/940-push-range-tree-state/SPEC.md` exits 0 | the command readout in an E line | planned |
+| O12 | S3 of the apply instruction (no collateral break) | the integration and the doc amendment break nothing: the touched suites, the class run and the budgeted documents all stay green | P6 | P6 | aw-local-apply (correction batch) | `bun test scripts/local-gate.test.mjs scripts/contributor-route.test.mjs` exits 0 and `runner skill-context --documents` exits 0 | the command readouts in E lines | planned |
 
 ## Triaged steps
 
@@ -269,6 +286,8 @@ This unit runs the `implement`, `tests`, `evidence` and `docs` steps inline
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
+| A1 | docs/fix/940-push-range-tree-state/SPEC.md:132 (Retirements) | prose-accuracy | low | the frozen doc claims `rg -c 'tree-state-readers' scripts/local-gate.mjs` answers 1; the tree answers 3 — the step row plus the module-head prose (line 43) and the DEPS edge (line 629) that reference it | advisory | fix-now (correction batch, 2026-12-12) |
+| A2 | docs/ROADMAP.md:292,326 / docs/fix/940-push-range-tree-state/SPEC.md (Known row) | tree-state | high | the duplicate `#928`/`#915` Fixes rows this unit disclosed are a *stale-base artifact*: the branch's base `22272dfb` (2026-12-11 23:14) predates main's removal `935571483` (2026-12-12 07:05, merge-integration artifact). Main is already green. | known → root-caused 2026-12-12 | fix-now (integrate main into the branch; never hand-delete a row) |
 
 ## Log
 
@@ -348,6 +367,21 @@ This unit runs the `implement`, `tests`, `evidence` and `docs` steps inline
 - **E13** — 2026-12-12, `bun test scripts/local-gate.test.mjs` · exit 0 · 74 pass, 0 fail;
   `bun scripts/local-gate.mjs --only tree-state-readers --dry-run --skip-network` ·
   exit 0 · `plan: tree-state-readers`; `bun scripts/red-first.mjs` · exit 0 · 0 findings.
+- **P6** — 2026-12-12, correction batch (external-verify 2026-12-12's advisory + Known):
+  A1 — the Retirement claim re-pinned to the true count (3) with the referencing
+  lines named; A2 — root-caused to the stale base (PE-010) and fixed by
+  integrating main (`935571483`'s removal), never by hand-deleting a row.
+- **E14** — 2026-12-12, `bun packages/agentic-workflow/bin/agentic-workflow.mjs
+  unit-doc validate docs/fix/940-push-range-tree-state/SPEC.md` · exit 0 · the
+  amended doc validates.
+- **E15** — 2026-12-12, the main integration merged into this branch; `bun test
+  scripts/index-document.test.mjs` · exit 0 · 10 pass, 0 fail (O10) — the Known
+  red is closed on this branch too. `bun test scripts/local-gate.test.mjs
+  scripts/contributor-route.test.mjs` · exit 0 (O12). `runner skill-context
+  --documents` · exit 0. `bun scripts/local-gate.mjs --skip-network --push-base
+  HEAD~1 --no-bail` (docs-only range, empty verdict) · the class ran and the
+  gate is green end-to-end — the original S1–S5 contract re-verified on the
+  integrated head.
 
 ## Next
 
