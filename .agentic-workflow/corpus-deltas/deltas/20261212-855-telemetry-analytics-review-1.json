@@ -1,0 +1,13 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "855-telemetry-analytics",
+  "event": "review",
+  "before": "9d9a80a23bbee6e3b0f36d2f1e175a49ba11f9e5",
+  "after": "af03d7412c78ec3164bb5e14e4c4f2cf7978202a",
+  "counts": {
+    "findings": 0,
+    "reviewMarks": 1
+  },
+  "rowDigests": [],
+  "rationale": "The unit's review step (cycle 1, REVIEW-PASS at 9d9a80a23) appended its R1 review mark to the unit doc's ## Log; no findings row moved (the Findings table stays empty \u2014 the one candidate verified refuted and the case line landed as a test commit instead). The commit carrying the mark is af03d7412."
+}
