@@ -78,9 +78,31 @@ const DECEMBER_CANDIDATES = [
   "gpt-6-astra",
 ];
 
-/** The five the verdicts hold out of every ladder; `glm5.4` and
- *  `claude-opus-5-5` earned rungs, so they read as routed. */
-const HELD_CANDIDATES = DECEMBER_CANDIDATES.filter((slug) => !["glm5.4", "claude-opus-5-5"].includes(slug));
+/** Every chat model no ladder names, and therefore states a verdict: the two
+ *  December members held on cost, the three the executor path cannot drive, and
+ *  the five the earlier re-cuts left without a rung. Sorted list, edited
+ *  deliberately: gaining or losing a rung moves an entry here. */
+const HELD_MODELS = [
+  "claude-haiku-5-5",
+  "claude-sonnet-5-5",
+  "deepseek-v4-pro",
+  "gpt-6-astra",
+  "gpt-6.1-sol",
+  "gpt-6.1-terra",
+  "hy4",
+  "qwen3.8-flash",
+  "qwen3.8-max",
+  "qwen4-max",
+];
+
+/** Every model a ladder names, read from the preset at run time. */
+const rungModels = async () => {
+  const { PROFILE_LADDERS } = await import("../dist/preset.js");
+  const refs = Object.values(PROFILE_LADDERS).flatMap((ladder) =>
+    [ladder.default, ...Object.values(ladder.commands)].flatMap((route) => route.model),
+  );
+  return new Set(refs.map((modelRef) => modelRef.split("/")[1]));
+};
 
 /** The tier the snapshot itself states: no counter → free, credits → paid. */
 function impliedTier(model) {
@@ -97,7 +119,7 @@ test("catalog snapshot: the 1.10.0 catalog carries every chat model, and the rou
   assert.equal(slugs.length, 21, "the catalog at the provider 1.10.0 facts pin is 21 chat models");
   assert.equal(new Set(slugs).size, slugs.length, "the snapshot names each chat model once");
   const routed = Object.keys(NAN_MODELS);
-  assert.equal(routed.length, 16, "the routed fleet is the 16 models the tier map bills");
+  assert.equal(routed.length, 18, "the recorded fleet is the 18 models the tier map bills");
   for (const slug of routed) {
     const model = CHAT_MODELS.find((m) => m.slug === slug);
     assert.ok(model, `the tier map routes ${slug}, which the snapshot does not carry`);
@@ -108,19 +130,15 @@ test("catalog snapshot: the 1.10.0 catalog carries every chat model, and the rou
     );
   }
   assert.deepEqual(UNLIMITED_MODELS.map((m) => m.slug), ["qwen4-35b-a3b", "qwen3.6", "gemma4"], "the no-counter set");
-  assert.equal(CREDIT_MODELS.length, 18, "the catalog prices 18 chat models in credits: 13 routed + the 5 held December candidates");
-  assert.equal(CREDIT_MODELS.filter((m) => routed.includes(m.slug)).length, 13, "the routed fleet draws on exactly 13 credit models");
+  assert.equal(CREDIT_MODELS.length, 18, "the catalog prices 18 chat models in credits");
+  assert.equal(CREDIT_MODELS.filter((m) => routed.includes(m.slug)).length, 15, "the recorded fleet draws on exactly 15 credit models");
 });
 
-test("catalog snapshot: a chat model without a rung states its verdict and its reason, and a routed one carries neither", async () => {
-  const { NAN_MODELS } = await import("../dist/preset.js");
-  const catalogOnly = CHAT_MODELS.filter((m) => !Object.hasOwn(NAN_MODELS, m.slug));
-  assert.deepEqual(
-    catalogOnly.map((m) => m.slug).sort(),
-    [...HELD_CANDIDATES].sort(),
-    "the catalog-only set is exactly the December candidates the verdicts held",
-  );
-  for (const model of catalogOnly) {
+test("catalog snapshot: a chat model without a rung states its verdict and its reason, and a runged one carries neither", async () => {
+  const rungs = await rungModels();
+  const held = CHAT_MODELS.filter((m) => !rungs.has(m.slug));
+  assert.deepEqual(held.map((m) => m.slug).sort(), [...HELD_MODELS].sort(), "the held set is exactly the chat models no ladder names");
+  for (const model of held) {
     assert.equal(model.routing, "catalog-only", `${model.slug}: a row without a rung declares routing: "catalog-only"`);
     assert.equal(typeof model.routing_reason, "string", `${model.slug}: the verdict carries its one-line reason`);
     assert.ok(
@@ -128,13 +146,9 @@ test("catalog snapshot: a chat model without a rung states its verdict and its r
       `${model.slug}: "${model.routing_reason}" is a label, not a reason — state the evidence that held it`,
     );
   }
-  for (const model of routedChatModels(NAN_MODELS)) {
-    assert.equal(
-      model.routing,
-      undefined,
-      `${model.slug}: a routed model is expressed by the tier map, never by a second routing cell`,
-    );
-    assert.equal(model.routing_reason, undefined, `${model.slug}: and it carries no hold reason`);
+  for (const model of CHAT_MODELS.filter((m) => rungs.has(m.slug))) {
+    assert.equal(model.routing, undefined, `${model.slug}: a runged model carries no second routing cell`);
+    assert.equal(model.routing_reason, undefined, `${model.slug}: and no hold reason`);
   }
 });
 

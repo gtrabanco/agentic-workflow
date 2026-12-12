@@ -229,6 +229,8 @@ fetched 2026-12-09 — superseding the older "cannot be turned off" notes):
 |---|---|---|
 | **glm5.3** · **glm5.3-flash** | not possible — GLM always reasons; `none` applies as `minimal` | `minimal`–`max`; higher reasons longer |
 | **deepseek-v4-flash** | off, no reasoning tokens | `minimal`–`max` are hints, not caps; a lower effort usually reasons less |
+| **glm5.4** | not possible — GLM always reasons; `none` and `minimal` apply as `low` | `low` / `high` / `max` (the card's own ladder); `medium` applies as `high`, `xhigh` as `max` |
+| **claude-haiku-5-5** · **claude-sonnet-5-5** · **claude-opus-5-5** | off, no reasoning tokens | `low`–`max`; `minimal` applies as `low`, `xhigh` as `max` |
 | **qwen4-35b-a3b** · **qwen4-max** | off, no reasoning tokens | `minimal`–`max` steer depth |
 | **qwen3.8-flash** | off, no reasoning tokens (reasoning is on by default) | `minimal`–`max` steer depth (hints); a `thinking_budget` (1–32768) is a hard cap |
 | **mimo-v2.6-flash** | off, no reasoning tokens | `low`–`max`; `minimal` applies as `low` |
@@ -266,6 +268,8 @@ the recorded snapshot, so a provider change fails mechanically here first:
 | **mimo-v2.6-flash** | 1M | OpenAI `tools` | discounted | 4 |
 | **kimi-k3.1-pro** | 1M | OpenAI `tools` | discounted | 4 |
 | **claude-opus-5-5** | 1M | OpenAI `tools` | flat | 4 |
+| **claude-sonnet-5-5** | 1M | OpenAI `tools` | flat | 4 |
+| **claude-haiku-5-5** | 1M | OpenAI `tools` | flat | 4 |
 | **qwen3.8-max** | 1M | OpenAI `tools` | discounted | 4 |
 | **deepseek-v4-pro** | 1M | OpenAI `tools` | discounted | 4 |
 | **hy4** | 1M | OpenAI `tools` | discounted | 4 |
@@ -421,21 +425,26 @@ a sync: your committed config changes only when you answer yes.
 roof.** The chat models split in two, and the split is the one marked in the
 catalog:
 
-- **Runs on the EU cluster.** `glm5.3`, `glm5.3-flash`, `deepseek-v4-flash`,
-  `qwen3.8-flash`, `qwen3.6` and `gemma4` are served from the operator's own
+- **Runs on the EU cluster.** `glm5.3`, `glm5.3-flash`, `glm5.4`,
+  `deepseek-v4-flash`, `qwen3.8-flash`, `qwen3.6` and `gemma4` are served
+  from the operator's own
   infrastructure — Helmcode S.L., Spain (platform policy supervised by the
   Spanish DPA, the AEPD), all of them ZDR: prompts and completions are not
   stored. `qwen4-35b-a3b` also belongs here by owner decision (2026-12-07):
   the no-counter models are grouped on the provider's own infrastructure, and
   the owner declared its EU placement.
 - **External provider — do not assume EU processing.** `mimo-v2.6-flash`,
-  `kimi-k3.1-pro`, `qwen3.8-max`, `qwen4-max`, `deepseek-v4-pro`, `hy4` and
-  `hy4-flash` are served by third-party providers. The catalog documents zero
-  data retention for them, but it does not name the third parties or say where
-  their GPUs sit. If EU processing is crucial for you (a regulatory duty, a
-  data-processing agreement, a sector rule), treat these seven as **not
-  EU-compliant until you verify the serving route yourself** — and therefore
-  as rungs to strip out of the ladders.
+  `kimi-k3.1-pro`, `qwen3.8-max`, `qwen4-max`, `deepseek-v4-pro`, `hy4`,
+  `hy4-flash`, `claude-haiku-5-5`, `claude-sonnet-5-5` and
+  `claude-opus-5-5` are served by third-party providers. The catalog documents
+  zero data retention for them, but it does not name the third parties or say
+  where their GPUs sit. If EU processing is crucial for you (a regulatory duty,
+  a data-processing agreement, a sector rule), treat these ten as **not
+  EU-compliant until you verify the serving route yourself** — and therefore as
+  rungs to strip out of the ladders. That is the one place where `max` and
+  `quality` need a second look: their judgment rows stay EU-safe (`glm5.4`,
+  `glm5.3`, `kimi-k3.1-pro` — the Moonshot entry is in the external list),
+  while `max`'s executor (`claude-opus-5-5`) is not.
 
 The preset ships no separate EU profiles — the flexible way to get them is the
 mechanism that already exists: **a user-defined profile shadowing a preset

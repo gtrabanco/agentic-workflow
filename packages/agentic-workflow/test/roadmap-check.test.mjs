@@ -23,6 +23,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { checkIndexTable, checkUnitDoc, findRow, ROADMAP_CHECK_CODES, rowUpsert } from "../src/edit/Roadmap.mjs";
+import { syncRoadmapDocument } from "../src/docs-generate/index.mjs";
 import { ROADMAP_DOCUMENT, roadmapTableRows } from "../src/index-document.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -788,5 +789,48 @@ describe("checkIndexTable — a row that cannot be a real unit is refused (issue
     const result = checkIndexTable({ indexText, kind: "fix" });
     strictEqual(result.ok, false);
     ok(result.violations.some((v) => v.code === "key-placeholder"), JSON.stringify(result.violations));
+  });
+});
+
+describe("docs-generate — the annex-unit NN collision (unit 905b S4)", () => {
+  // 905b's dir id `905b-…` derives nn "905" through nnOf's leading digit run,
+  // so the byNn map silently replaced unit 905 with its annex: any regeneration
+  // rewrote row 905's summary with 905b's. Observed live 2026-12-12 and
+  // reverted; the convention below makes the annex a first-class shape.
+  const unit905 = {
+    id: "905-pi-host-delta-skill", slug: "pi-host-delta-skill", nn: "905", kind: "feature",
+    title: "905", oneLine: "the pi host delta skill", roadmapSummary: "the pi host delta skill (905's own summary)",
+    hasTasks: true, settled: false, goalFirst: "", dependsOn: "", status: "in-progress",
+  };
+  const unit905b = {
+    id: "905b-gh-pr-edit-doctor-check", slug: "gh-pr-edit-doctor-check", nn: "905", kind: "feature",
+    title: "905b", oneLine: "the gh pr-edit floor", roadmapSummary: "gh-pr-edit-doctor-check — the doctor's gh check evaluates a version floor",
+    hasTasks: true, settled: false, goalFirst: "", dependsOn: "", status: "in-progress",
+  };
+  const roadmap = [
+    "## Features",
+    "",
+    "| NN | Slug | Status | Depends on | Summary |",
+    "|---|---|---|---|---|",
+    "| 905 | `pi-host-delta-skill` | in-progress | — | 905's own hand summary |",
+    "",
+  ].join("\n");
+
+  it("RED: an ambiguous NN never hands its row to either unit — row 905 keeps its summary verbatim", () => {
+    const synced = syncRoadmapDocument(roadmap, [unit905, unit905b]);
+    ok(synced.text.includes("| 905 | `pi-host-delta-skill` | in-progress | — | 905's own hand summary |"),
+      `row 905 was rewritten: ${synced.text.split("\n").find((l) => l.startsWith("| 905 "))}`);
+  });
+
+  it("RED: the annex unit derives no missing row of its own", () => {
+    const synced = syncRoadmapDocument(roadmap, [unit905, unit905b]);
+    ok(!synced.text.includes("905b"), "the annex leaked into the features table");
+    ok(!synced.text.includes("gh-pr-edit-doctor-check"), "the annex slug leaked into the features table");
+  });
+
+  it("the unambiguous control still syncs (the convention does not mute the ordinary case)", () => {
+    const synced = syncRoadmapDocument(roadmap, [{ ...unit905, roadmapSummary: "905's regenerated summary" }]);
+    ok(synced.text.includes("| 905 | `pi-host-delta-skill` | in-progress | — | 905's regenerated summary |"),
+      "a lone unit holding its NN must still sync its row");
   });
 });

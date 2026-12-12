@@ -36,6 +36,17 @@ export { DOCTOR_CHECK_STATUSES, INSTALL_ROUTES, WIZARD_MOVES };
 export const NODE_ENGINE = ">=24";
 
 /**
+ * The gh release floor where `gh pr edit` stops dying on the Projects-classic
+ * deprecation (`repository.pullRequest.projectCards`) before applying any edit.
+ * Measured, not inferred (unit 905b PE-002): 2.72.0 fails, 2.73.0 is the first
+ * release where the edit lands; 2.73.0's changelog carries the
+ * "Feature detect v1 projects on pr view / pr create" batch (cli/cli #10821,
+ * #10909, #10911, #10915). The repair on an older gh is the REST PATCH through
+ * `gh api`, never a retry of the failing form (forge.md friction 1).
+ */
+export const GH_PR_EDIT_FLOOR = "2.73.0";
+
+/**
  * The curated companion↔core pairing (the spike's row 9). This is maintainer
  * knowledge, not a derivable fact: a Pi companion package is known to work with
  * a core release line, and nothing in either package files declares the pair.

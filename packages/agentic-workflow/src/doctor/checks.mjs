@@ -25,7 +25,7 @@ import { discoverConfigExtensions } from "../config/discovery.mjs";
 import { divergenceForText } from "../config/materialize.mjs";
 import { sectionFiles } from "../config/store.mjs";
 import { RUNNER_CANDIDATES, renderInvocation } from "../runner/resolve.mjs";
-import { COMPANION_PAIRINGS, NODE_ENGINE } from "./vocabulary.mjs";
+import { COMPANION_PAIRINGS, GH_PR_EDIT_FLOOR, NODE_ENGINE } from "./vocabulary.mjs";
 import { evaluateRelay, relayEvidence } from "./relay.mjs";
 import { evaluateVehicle, piAgentDir, vehicleEvidence } from "./vehicle.mjs";
 import { releaseLine, versionAtLeast } from "./probes.mjs";
@@ -225,6 +225,13 @@ export const CHECK_PROBES = Object.freeze([
           status: "unreachable",
           advisory: `gh is installed but not authenticated${evidence.auth?.detail ? ` (${evidence.auth.detail})` : ""} — the forge half of the workflow cannot answer`,
           instruction: "gh auth login",
+        };
+      }
+      if (evidence.version && !versionAtLeast(evidence.version, GH_PR_EDIT_FLOOR)) {
+        return {
+          status: "mismatch",
+          advisory: `gh ${evidence.version} is below the ${GH_PR_EDIT_FLOOR} floor where \`gh pr edit\` stops dying on the Projects-classic deprecation (the GraphQL projectCards field) before applying any edit — edit pull requests through the REST PATCH (\`gh api repos/<owner>/<repo>/pulls/<n> -X PATCH\`) instead of retrying the failing form`,
+          instruction: "upgrade gh (the official CLI release) to at least 2.73.0 — the version the pr-edit fix shipped in",
         };
       }
       return { status: "ok", advisory: null, instruction: null };

@@ -1539,12 +1539,13 @@ dialog.
   pre-telemetry surface was verified behaviourally at Pi 0.99.1 (2026-09-29)
   (`pi install`, package skills, friendly command registration, routed set/clear,
   settings console round-trip, `sendUserMessage` with prompt template expansion).
-  Also verified against Pi 1.8.0 (2026-12-05) with a two-leg `tsc --noEmit` run
-  (peer-floor 1.1.0 and `latest` 1.8.0 both clean), the 41-event catalogue
-  re-read at the installed typings (nothing published, removed or re-rowed in
-  the range), release notes from the installed package's own `CHANGELOG.md`
-  (the pi.dev changelog lags), and `pi.appendUsage()` probed against the
-  subagent-usage gap that still lives in the dependency. The `pi-compat-guard`
+  Also verified against Pi 1.10.0 (2026-12-12) with a two-leg `tsc --noEmit` run
+  (peer-floor 1.1.0 and `latest` 1.10.0 both clean) over the 1.8.0 → 1.10.0 range
+  (1.9.0, 1.9.1, 1.10.0 read together from the installed `CHANGELOG.md`; the
+  pi.dev changelog lags), the 41-event catalogue re-read at the installed
+  typings (nothing published, removed or re-rowed in the range), adopt/dismiss/route
+  verdicts recorded in the unit doc (#905), and `pi.appendUsage()` probed against
+  the subagent-usage gap that still lives in the dependency. The `pi-compat-guard`
   gate tracks `latest` continuously, never a pin.
 - The package declares Pi as a peer dependency; it bundles no copy of Pi.
 - Skills can instruct the model to run commands. Review them as you would any

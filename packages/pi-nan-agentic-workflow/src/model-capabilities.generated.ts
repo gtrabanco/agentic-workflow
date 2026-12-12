@@ -12,7 +12,7 @@
 //                cache_posture ← cacheMode × the credit pair (automatic + a cheaper cached
 //                rate is discounted; opt-in/unsupported bill the input rate; unmeasured states
 //                nothing) — each cell carrying the provider's own source id
-//   Fleet:       16 routed models, one row each; a provider model this preset does
+//   Fleet:       18 routed models, one row each; a provider model this preset does
 //                not route is not recorded, which is what keeps an immaterial release silent
 //
 // `max_phases_per_context` and the thresholds behind it are NOT here: policy
@@ -112,5 +112,13 @@ export const MODEL_CAPABILITY_FACTS: Readonly<Record<string, GeneratedCapability
   "hy4-flash": Object.freeze({
     context_window: 1000000, tool_harness: "native", cache_posture: "discounted",
     provenance: Object.freeze({ context_window: "override", tool_harness: "docs", cache_posture: "model-guide" }),
+  }),
+  "claude-haiku-5-5": Object.freeze({
+    context_window: 1000000, tool_harness: "native", cache_posture: "flat",
+    provenance: Object.freeze({ context_window: "override", tool_harness: "docs-99", cache_posture: "docs-99" }),
+  }),
+  "claude-sonnet-5-5": Object.freeze({
+    context_window: 1000000, tool_harness: "native", cache_posture: "flat",
+    provenance: Object.freeze({ context_window: "override", tool_harness: "docs-99", cache_posture: "docs-99" }),
   }),
 });

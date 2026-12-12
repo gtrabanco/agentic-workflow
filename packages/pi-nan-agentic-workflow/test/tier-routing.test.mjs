@@ -46,7 +46,7 @@ const ids = (route) => route.model.map(idOf);
 /** The three unlimited no-counter models, in catalog order. */
 const UNLIMITED = ["qwen4-35b-a3b", "qwen3.6", "gemma4"];
 
-/** The 13 models the provider's rate table prices and this preset routes. */
+/** The 15 models the provider's rate table prices and the fleet records. */
 const CREDIT = [
   "deepseek-v4-flash",
   "glm5.3-flash",
@@ -61,6 +61,8 @@ const CREDIT = [
   "deepseek-v4-pro",
   "hy4",
   "hy4-flash",
+  "claude-haiku-5-5",
+  "claude-sonnet-5-5",
 ];
 
 /** The one no-counter model every free route leads with (owner decision). */
@@ -73,9 +75,9 @@ const CHEAP = ["triage-issue", "batch-scheduler"];
 const everyRoute = (ladder) => [ladder.default, ...Object.values(ladder.commands)];
 const chainOf = (profile, skill) => PROFILE_LADDERS[profile].commands[skill];
 
-test("billing facts: every chat model the provider serves and this preset routes declares a tier", () => {
-  assert.deepEqual(Object.keys(NAN_MODELS).sort(), [...UNLIMITED, ...CREDIT].sort(), "the tier map is the routed fleet");
-  assert.equal(Object.keys(NAN_MODELS).length, 16, "16 routed models: the 3 no-counter plus the 13 priced ones");
+test("billing facts: every chat model the recorded fleet carries declares a tier", () => {
+  assert.deepEqual(Object.keys(NAN_MODELS).sort(), [...UNLIMITED, ...CREDIT].sort(), "the tier map is the recorded fleet");
+  assert.equal(Object.keys(NAN_MODELS).length, 18, "18 recorded members: the 3 no-counter plus the 15 priced ones");
   for (const id of UNLIMITED) assert.equal(NAN_MODELS[id], "free", `${id} has no counter and costs no credits, ever`);
   for (const id of CREDIT) assert.equal(NAN_MODELS[id], "paid", `${id} draws from the one shared credit pool`);
   assert.ok(!Object.values(NAN_MODELS).includes("quota"), "the per-model allowance tier is gone with the pool model");
@@ -216,6 +218,11 @@ test("the December models are routed exactly where the evidence supports them", 
   assert.ok(routed.includes("claude-opus-5-5"), "opus is max's executor, and only max's");
   for (const blocked of ["claude-sonnet-5-5", "claude-haiku-5-5", "gpt-6.1-sol", "gpt-6.1-terra", "gpt-6-astra"]) {
     assert.ok(!routed.includes(blocked), `${blocked}: held out of every ladder by the 2026-12.2 verdict`);
+  }
+  // Recorded members without a rung: the fleet answers for them, the ladders do not.
+  for (const member of ["claude-haiku-5-5", "claude-sonnet-5-5"]) {
+    assert.equal(NAN_MODELS[member], "paid", `${member} stays a billed member of the recorded fleet`);
+    assert.ok(!routed.includes(member), `${member} takes no rung`);
   }
   for (const unrouted of ["qwen4-max", "qwen3.8-max", "deepseek-v4-pro", "qwen3.8-flash", "hy4"]) {
     assert.ok(!routed.includes(unrouted), `${unrouted} stays a catalog member without a rung`);

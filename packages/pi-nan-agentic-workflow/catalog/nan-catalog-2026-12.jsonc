@@ -63,6 +63,19 @@
 //                video generation and stays out. The `context` cells follow the
 //                provider's exported facts (1,000,000 for the five entries the
 //                provider states that way; 1,048,576 for its 2^20 entries).
+//   Fleet record (2026-12-12, issue #905 correction batch 2): the provider's
+//                1.10.0 catalog carries seven new chat models. Issue #905
+//                recorded the four billed members into this fleet and its
+//                capability record (`glm5.4`, `claude-haiku-5-5`,
+//                `claude-sonnet-5-5`, `claude-opus-5-5`), leaving each one's
+//                rung to feature #942; the three `/v1/responses`-only or
+//                reasoning-off-only GPT entries stay catalog-only. Fleet 14 → 18
+//                recorded members.
+//   Rung decision (2026-12-12, feature #942): the snapshot states, per chat row,
+//                whether a ladder names it (no `routing` cell) or holds it
+//                (`routing: "catalog-only"` plus the reason). It is this
+//                repository's verdict, never a provider fact — the winner rule
+//                above says why docs/models cannot correct it.
 //   Correction (2026-12-12, feature #942): the owner's portal re-check reads
 //                `glm5.3` cached at **9.10** credits/1M (the 2026-12-07 capture
 //                had 1.05) and publishes `gpt-6.1-terra`'s cache-write cell
@@ -252,6 +265,8 @@
       "tokens_per_1000_credits": 514000000,
       "tags": ["ZDR"],
       "license": "qwen-community-1.0",
+      "routing": "catalog-only",
+      "routing_reason": "Held: XML tool calling (fine for single-shot text, not the executor path's OpenAI-tools harness) at 1.15 blended cr/1M, behind the OpenAI-tools flash rows it would have to outperform.",
       "capabilities": ["Tool calling (XML)", "Reasoning on by default", "Vision", "Streaming"],
       "rate_limits": { "concurrent": { "base": 7, "premium": 10 }, "tpm": 1500000 },
       "note": "Razonamiento on por defecto — apagar con `none`"
@@ -331,6 +346,8 @@
       "provider": "External",
       "tags": ["ZDR", "External provider"],
       "description": "Largest Qwen 3.8, hard reasoning & agents, 1M context",
+      "routing": "catalog-only",
+      "routing_reason": "Held: an elite exam-style reasoner that is not a top-tier coding agent (DeepSWE 56.6, mid-pack agentic rank) at 17.1 blended cr/1M — it wins no task class this workflow runs.",
       "capabilities": ["Tool calling"],
       "billing": "credits",
       "cost": 0,
@@ -351,6 +368,8 @@
       "provider": "External",
       "tags": ["ZDR", "External provider"],
       "description": "Alibaba's Qwen 4 flagship, 1M context",
+      "routing": "catalog-only",
+      "routing_reason": "Held: cheaper than kimi-k3.1-pro on a balanced blend (14.3 vs 19.9 typical) but with no published independent benchmark score at capture — the first independent score is its re-trigger.",
       "capabilities": ["Tool calling", "Reasoning control", "Vision", "Streaming"],
       "billing": "credits",
       "cost": 0,
@@ -372,6 +391,8 @@
       "provider": "External",
       "tags": ["ZDR", "External provider"],
       "description": "DeepSeek large reasoning & coding, 1M context",
+      "routing": "catalog-only",
+      "routing_reason": "Held: its vendor claims are the least independently replicated of the large tier (NIST measured 74.0 on SWE-bench Verified against the claimed 80.6) and a chain is a fallback order, not an escalation one — a dearer paid rung only 402s with the pool it was meant to escape.",
       "capabilities": ["Tool calling"],
       "billing": "credits",
       "cost": 0,
@@ -392,6 +413,8 @@
       "provider": "Tencent (Hunyuan 4)",
       "tags": ["ZDR", "External provider"],
       "description": "Hunyuan 4 agents & long docs, 1M context",
+      "routing": "catalog-only",
+      "routing_reason": "Held: vendor-run evidence only, a 64K output cap and 181M tokens per 1,000 credits — a long-document candidate with no rung in this workflow's task classes.",
       "capabilities": ["Tool calling"],
       "billing": "credits",
       "cost": 0,
@@ -425,9 +448,13 @@
       "note": "Tariff-identical to deepseek-v4-flash and with no qualitative differentiator found — an availability rung, never a price claim"
     },
 
-    // ——— 2026-12.2 CATALOG-ONLY — evaluated at the 1.10.0 facts pin, held by #942 ———
+    // ——— 2026-12.2 DECEMBER MODELS — the 1.10.0 facts pin, plus #942's rung decision ———
     // Every row below states its provider facts (context/max-output, tool
-    // protocol, cache mode, credit trio) and this repository's verdict. The
+    // protocol, cache mode, credit trio) and this repository's verdict: no
+    // `routing` cell means a ladder names it; `catalog-only` plus a reason means
+    // the verdicts held it. Feature #942 extended the cell to every unrouted
+    // member above (hy4, qwen3.8-flash, qwen3.8-max, qwen4-max, deepseek-v4-pro),
+    // so "in the catalog but not in a ladder" is never an oversight. The
     // measurements behind the reasons: this workflow's December mix is ~3.6 %
     // uncached input, ~95.9 % cache-read, ~0.5 % output, and `deepseek-v4-flash`
     // measured 0.79 blended credits per 1M tokens at a 96.4 % cache hit over 891
@@ -449,6 +476,7 @@
         "cached": { "credits_per_1m": 13.00 },
         "output": { "credits_per_1m": 220.00 }
       },
+      "description": "GLM 5.4 (full) — glm5.3's successor, always reasoning, 1M context",
       "capabilities": ["Tool calling", "Reasoning (always on)", "Vision", "JSON mode", "json_schema"],
       "note": "Always reasons (reasoning_effort low/high/max; none and minimal are applied as low). Vision input. Routed by feature #942 as the successor planner and judgment rung: 70 / 13 / 220 is exactly glm5.3's trio × 10/7 — +43 % on every cell, so it enters where the work is worth it (quality/max planning and judgment), never the cost-sensitive rows."
     },
@@ -469,6 +497,9 @@
         "output": { "credits_per_1m": 25.00 },
         "cache_write": { "credits_per_1m": 6.25 }
       },
+      "provider": "Anthropic (via NaN)",
+      "tags": ["ZDR", "External provider"],
+      "description": "Anthropic's fast Claude 5.5, flash-model credits, 1M context",
       "capabilities": ["Tool calling", "Reasoning control", "Vision", "json_schema"],
       "routing": "catalog-only",
       "routing_reason": "Held: billed at flash-model rates (5 / 0.5 / 25), but its cache is opt-in and the executor path sends no cache_control to this route, so the 0.5 cached cell is unreachable — 5.1 blended cr/1M, 6.5× the measured implementer it would have to replace.",
@@ -491,6 +522,9 @@
         "output": { "credits_per_1m": 500.00 },
         "cache_write": { "credits_per_1m": 125.00 }
       },
+      "provider": "Anthropic (via NaN)",
+      "tags": ["ZDR", "External provider"],
+      "description": "Anthropic's agent & coding Claude 5.5, 1M context",
       "capabilities": ["Tool calling", "Reasoning control", "Vision", "json_schema"],
       "routing": "catalog-only",
       "routing_reason": "Held: the same head price as kimi-k3.1-pro with no cache on this route — 102.5 vs 15.7 blended cr/1M, 6.5× the quality head it would replace — and its independent Terminal-Bench 4.0 (64) does not beat kimi's (67), so the swap buys nothing on the work review passes exercise.",
@@ -513,6 +547,9 @@
         "output": { "credits_per_1m": 1000.00 },
         "cache_write": { "credits_per_1m": 250.00 }
       },
+      "provider": "Anthropic (via NaN)",
+      "tags": ["ZDR", "External provider"],
+      "description": "Anthropic's most capable Claude 5.5, 1M context",
       "capabilities": ["Tool calling", "Reasoning control", "Vision", "json_schema"],
       "note": "Caching: cache_control content blocks, 5-minute default or ttl 1h; the write bills 250 cr/1M at 5 minutes, 400 at 1 hour. No long-prompt tier. Vendor SWE-bench Pro 89.9. Routed by feature #942 as the 'max' posture's executor only: its opt-in cache never engages on this route, so 204 blended cr/1M is one credit period per unit — a cost the quality posture does not buy and max does."
     },

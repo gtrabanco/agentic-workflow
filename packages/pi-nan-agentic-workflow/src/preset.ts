@@ -32,6 +32,12 @@
 //      review pack's adversarial routing). The two families are chosen per
 //      posture so this holds by construction.
 //
+// `NAN_MODELS` is the **recorded fleet** (every billed member the catalog
+// captures, so the capability record can answer for all of them); a **rung** is
+// this file's routing decision. The two are deliberately not the same set:
+// `claude-haiku-5-5` and `claude-sonnet-5-5` are billed members with no rung,
+// and the snapshot says why.
+//
 // Default posture (owner decision, 2026-12-12): no `presetProfile` selection
 // resolves `balanced` — the mainstream posture — replacing the 2026-11-10
 // `economy` default. The configuration is flexible (any profile name, an
@@ -76,7 +82,7 @@ export const NAN_MODELS: Readonly<Record<string, BillingTier>> = {
   "qwen4-35b-a3b": "free",
   "qwen3.6": "free",
   "gemma4": "free",
-  // One shared credit pool — the 13 credit models this preset routes.
+  // One shared credit pool — the 15 credit models the recorded fleet carries.
   "deepseek-v4-flash": "paid",
   "glm5.3-flash": "paid",
   "qwen3.8-flash": "paid",
@@ -90,6 +96,13 @@ export const NAN_MODELS: Readonly<Record<string, BillingTier>> = {
   "deepseek-v4-pro": "paid",
   "hy4": "paid",
   "hy4-flash": "paid",
+  // The fleet record issue #905's correction batch 2 landed: both are billed
+  // members whose rung decision belongs to feature #942, which holds them out
+  // of every ladder (see the catalog's `routing` cells). They stay here so the
+  // capability record answers for them — a user profile may route them, and its
+  // phase batching must read a real posture rather than `model-unknown`.
+  "claude-haiku-5-5": "paid",
+  "claude-sonnet-5-5": "paid",
 };
 
 /** The thinking levels the ladders declare (a subset of Pi's own). */
