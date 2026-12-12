@@ -26,7 +26,7 @@ import {
   telemetryRowKey,
   unionAppendOnly,
 } from "../src/writer/merges.mjs";
-import { COLUMNS, parseLedger } from "../src/telemetry/ledger.mjs";
+import { V2_COLUMNS, parseLedger } from "../src/telemetry/ledger.mjs";
 
 const BASE = [
   "# Index",
@@ -265,7 +265,8 @@ test("FF-5 — the real journal's heading shapes union clean: date-only, minute 
 //   F-630-5 — a side that edited a committed line is no longer an append and
 //             refuses closed.
 
-/** An empty `tier-cost@2` ledger, as the real one is shaped. */
+/** An empty `tier-cost@2` ledger, as a project on that generation is shaped: the
+ *  grammar this repository's own ledger declares (#855 keeps it readable). */
 function ledgerFixture(rows) {
   return [
     "# Ledger fixture",
@@ -273,11 +274,11 @@ function ledgerFixture(rows) {
     "```text",
     "tier-cost@2",
     "column | shape | what it holds",
-    ...COLUMNS.map((column) => `${column} | <value> | a column`),
+    ...V2_COLUMNS.map((column) => `${column} | <value> | a column`),
     "```",
     "",
-    `| ${COLUMNS.join(" | ")} |`,
-    `|${COLUMNS.map(() => "---").join("|")}|`,
+    `| ${V2_COLUMNS.join(" | ")} |`,
+    `|${V2_COLUMNS.map(() => "---").join("|")}|`,
     ...rows,
     "",
   ].join("\n");
@@ -291,7 +292,7 @@ function ledgerRow(source) {
     input_tokens: "4", output_tokens: "2", cache_read_tokens: "1", cache_write_tokens: "1", reasoning_tokens: "2",
     model_ms: "5", tool_ms: "0", observed: "2026-11-18", source,
   };
-  return `| ${COLUMNS.map((column) => values[column]).join(" | ")} |`;
+  return `| ${V2_COLUMNS.map((column) => values[column]).join(" | ")} |`;
 }
 
 test("F-630-1 — two sides appending a ledger row each merge to the union, readable by the ledger reader", () => {

@@ -603,8 +603,8 @@ export const HELP_REGISTRY = Object.freeze({
     family: "sensor",
     resolution: "project",
     probe: "",
-    summary: "the manual telemetry reconciliation, the machine-ledger commit and the merge driver's installation gate",
-    ops: ["reconstruct", "commit", "merge-install"],
+    summary: "the analytics read over the sample corpus, the manual reconciliation, the machine-ledger commit and the merge driver's installation gate",
+    ops: ["query", "export", "reconstruct", "commit", "merge-install"],
   },
 });
 

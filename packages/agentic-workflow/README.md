@@ -96,6 +96,8 @@ writing anything**.
 | `substrate check --workspace <dir> [--guide AGENTS.md] [--json]` | The **substrate coverage gate** (issue #644): one row per substrate class — `architecture`, `decision-records`, `api-posture`, `documentation-map` — each `present`, `declined` (a dated row in the guide's `substrate-declines@1` block, written only on an explicit yes) or `absent`, plus the summary and verdict. `init-workspace` runs it on both routes: an `absent` class is a refused install, or the recorded decline. Exit 0 nothing absent · 1 one or more absent · 2 refusal or usage. Read-only |
 | `ledger-provenance <ledger-or-unit-doc> [--json] [--check] [--annotate]` | The **fold-queue recount** (feature 91): reads a `## Findings` table (or a legacy `review-findings.md`) and proves each `folded: yes` row cites a commit that is reachable and whose subject claims that row. `--check` runs the same walk read-only and exits 1 on any row needing a repair, naming the rows by cause; `--annotate` is the one writer. Exit 0 clean · 1 repair needed · 2 usage |
 | `quality-metrics [--window <days>] [--until <instant>] [--repo <dir>] [--out <path>]` | The **project-quality sensor** (feature 558, issue #565): the DORA four keys plus the reversion ratio over a trailing window (default 90 days), printed as the `quality-metrics@1` document the schema package publishes — six metric rows, every row carrying a `measured`/`derived`/`unavailable` label, and a metric that cannot be computed naming its cause instead of reporting a zero. `--until` pins the window's end so a report is reproducible; `--out` is the only byte it may write. Read-only: every git and forge call is a read, the forge dimension is bounded, and an unreadable forge or a history that truncates the window degrades the affected rows in `degraded`. Exit 0 a validated document · 2 a refusal (bad flag or value, nothing measured) · 1 an unexpected failure. The metric definitions are `quality-metrics@1` below |
+| `telemetry query [flags]` | The **analytics read** over the sample corpus (issue #855): reads the per-session JSONL the live sink writes (`.pi/.telemetry/sessions.jsonl` by default) or the ledger the project declares — never both in one run — and answers `telemetry-query@1` on stdout. `--pr <n>`, `--issue <n>`, `--unit <u>`, `--model <m>`, `--phase <p>`, `--from <day>` and `--to <day>` **intersect**: every criterion named must pass, and `(unnamed)` replays a group's own key as a filter. `--by <pr\|unit\|model\|phase>` groups instead of listing, with each group's sums over the samples that measured the field, its `unmeasured` count (members whose core measurement is absent), and the `elapsed_ms` derived at read time from the members' own `started_at`→`ended_at` window — a stored rollup would be a second truth nothing recomputes. A `null` cell is an absent value (an operator's opt-out or a datum the session could not observe), summed as nothing and printed as `null`, never as `0`; the `null` spellings and the `@3` grammar are `TIER_COST.md`'s. Exit 0 answered · 2 refused (`TELEMETRY QUERY REFUSAL —` on stderr, a `{contract,error,detail}` receipt on stdout, nothing written) |
+| `telemetry export [--format json\|csv] [flags]` | The **structured export** of the same filtered corpus (issue #855): `--format json` (the default) prints `telemetry-export@1` with the rows in the published field order; `--format csv` prints the same corpus as a table whose header is `TELEMETRY_SAMPLE_FIELDS` in order, quoting a cell that holds a comma, a quote or a newline and printing an absent cell as empty — never as the text `null` and never as `0`. The filters are `query`'s own, so the two commands narrow identically. Exit 0 answered · 2 refused (`TELEMETRY EXPORT REFUSAL —`) |
 | `telemetry reconstruct <stats\|samples\|write> [flags]` | The **manual telemetry reconciliation** (issue #624): rebuilds the session records Pi's own transcripts preserve when `session_shutdown` never fired (pi-web keeps a session alive between prompts), and merges the missing ones into the stores the live sink writes. Discovery walks both store layouts — the flat `.jsonl` file beside the session directory and the old nested `<run>/session.jsonl` one (#638) — and excludes the spawned subagents in both (artifact file name, or the transcript's own `subagent-` `session_info` mark); the old layout never persisted an operator transcript, so its unmarked transcripts are the only ones it can contribute. `stats [--by-model] [--by-date] [--project <path>]` prints the `telemetry-reconstruct@1` totals plus the requested breakdowns; `samples [--jsonl <path>] [--project <path>]` prints one JSON line per record (or dumps them to the named file); `write [--jsonl <path>] [--ledger <path>]` appends only the sessions a destination does not already carry — keyed by the session id after `pi:session=`/`pi:reconstruct=`, so a forced second run adds nothing. The record keeps `unit`, `phase`, `version`, `changed_paths` and `tool_ms` null (a transcript cannot answer them, and the reconstruction never attributes a unit); the ledger row is the documented projection with `0` in its two count cells and is skipped by `scripts/tier-cost.mjs` rather than refusing the ledger. Manual only: no session event reads a transcript. Read-only toward anything it is not told to write; exit 0 answered · 2 refused (`RECONSTRUCT REFUSAL —`, nothing written) |
 
 | `forge-read <issue\|pr> <number> [--comments] [--reviews] [--json]` | The **guarded forge read** (issue #612): the one route that may return third-party forge text. It performs the read over REST (`gh api`, one transport for issues, PRs, comments and reviews), hands every field that can carry third-party text to the content guard, and prints the fenced delivery — one block per admitted field with its stripping declared beneath it, one line per exclusion, and the metadata the caller needs (state, labels, head sha, draft, merged, mergeable) on its own line. `--comments` adds the conversation thread, `--reviews` the PR's reviews and inline review comments, `--json` prints the `forge-read@1` envelope instead of the rendered form. An unreachable forge refuses by class (`unavailable-forge-missing-cli`, `-timeout`, `-auth`, `-no-network`) and prints no envelope: a read that could not reach the forge is not an empty answer. The guard's semantics are #470's (`contentGuard`, `CONTENT_GUARD_REASONS`) and are consumed as published · exit 0 read and delivered · 2 a refusal or a usage error |
@@ -158,6 +160,43 @@ Two sibling binaries ship in the same package and are invoked by the skills:
 | `bin/path-guard.mjs` | Tier 1 path-protection gate (feature 60): `path-guard --unit <unit-dir> --phase <P<n>> [--base <ref>]`, read-only and offline, printing `PATH-GUARD <pass\|fail> — <code>` · exit 0 pass, 1 fail, 2 usage |
 | `bin/turn-contract.mjs` | Verifies the canonical turn contract's mechanical boxes: prints `TURN-CONTRACT ok` or `TURN-CONTRACT fail box<N>: <code>`; `--finished` also requires the pushed branch with its open pull request |
 | `bin/shared-merge.mjs` | The shared-document merge driver's crate entry (issue #630), and the only one since the `scripts/` forwarder class was retired (issue #858): `<class> %O %A %B %L %P`, or `--install`. `.gitattributes`-armed checkouts use it when the project ships no `scripts/` tree |
+
+## The telemetry reading surface (issue #855)
+
+The three functions `telemetry query` is built on import from the package root —
+`readTelemetry()`, `filterSamples()` and `aggregateBy()` — so a dashboard or a
+script reads the same corpus the command does, with the same rules. The package's
+`exports` map publishes `"."` as that entry and keeps every
+`@gtrabanco/agentic-workflow/src/**` specifier reachable, which is what the
+sibling packages and the docs already import.
+
+```js
+import { readTelemetry, filterSamples, aggregateBy } from "@gtrabanco/agentic-workflow";
+
+// The project's own corpus: the live JSONL, else the ledger it declares.
+const { source, samples } = readTelemetry({ root: process.cwd() });
+
+// The filters intersect; every criterion named must pass.
+const mine = filterSamples(samples, { pr: 856, phase: "execute-phase", from: "2026-12-01" });
+
+// Groups carry their sums, their unmeasured count and the elapsed window.
+for (const group of aggregateBy(mine, "unit")) {
+  console.log(group.key, group.tokens_sum, group.unmeasured, group.elapsed_ms);
+}
+```
+
+A `null` cell is an absent value throughout — an operator's opt-out or a datum
+the session could not observe — so a sum never counts it and no field invents a
+zero. The grammar that spells the absence in the ledger is `tier-cost@3`:
+
+```text
+tier-cost@3
+# produced-by: the live sink (@gtrabanco/pi-agentic-workflow), `telemetry reconstruct write`, and this package's ledger appends
+# read-by:     `telemetry query`, `telemetry export`, the tier comparison, the report
+# columns:     the published `TELEMETRY_SAMPLE_FIELDS`, in that order (the @2 sixteen, then the #855 tail)
+# absent:      any cell may be the literal `null` — a disabled stat or one nobody observed; `0` is always a measured zero
+# older:       @1 and @2 stay readable and writable; a project's ledger keeps the grammar its block declares
+```
 
 ## `charter` — the interview's named-slot read (issue #743)
 

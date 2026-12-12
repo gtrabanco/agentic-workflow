@@ -31,7 +31,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 import { SHARED_MERGE_CLASSES, classForPath } from "../packages/agentic-workflow/src/shared-merge/index.mjs";
-import { COLUMNS, parseLedger } from "../packages/agentic-workflow/src/telemetry/ledger.mjs";
+import { V2_COLUMNS as COLUMNS, parseLedger } from "../packages/agentic-workflow/src/telemetry/ledger.mjs";
 
 /** The crate's entry and the subcommand this suite judges (issue #858). */
 const SCRIPT = fileURLToPath(new URL("../packages/agentic-workflow/bin/agentic-workflow.mjs", import.meta.url));

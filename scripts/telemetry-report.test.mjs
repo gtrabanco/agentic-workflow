@@ -20,11 +20,15 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { tempRoot } from "./temp-root.mjs";
+import { TELEMETRY_SAMPLE_FIELDS } from "../packages/agentic-workflow-schema/dist/index.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CLI = path.join(ROOT, "scripts/telemetry-report.mjs");
 
-const COLUMNS = [
+/** The `tier-cost@2` sixteen: the grammar the fixture ledger declares, kept at
+ *  the generation a project on it writes — a widening adds a generation, it
+ *  never renumbers this one. */
+const V2_COLUMNS = [
   "unit", "phase", "version", "model", "changed_paths", "tokens", "turns",
   "input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens", "reasoning_tokens",
   "model_ms", "tool_ms", "observed", "source",
@@ -37,8 +41,8 @@ function row(unit, { phase = "execute-phase", model = "glm5.3-flash", tokens = 1
 
 /** A ledger carrying the grammar block and the given rows. */
 function ledgerText(rows) {
-  const block = COLUMNS.map((column) => `${column} | \`x\` | what it holds`).join("\n");
-  const header = `| ${COLUMNS.join(" | ")} |\n|${COLUMNS.map(() => "---").join("|")}|`;
+  const block = V2_COLUMNS.map((column) => `${column} | \`x\` | what it holds`).join("\n");
+  const header = `| ${V2_COLUMNS.join(" | ")} |\n|${V2_COLUMNS.map(() => "---").join("|")}|`;
   const body = rows.map((cells) => `\n| ${cells.join(" | ")} |`).join("");
   return `# Measured acceptance\n\n\`\`\`text\ntier-cost@2\ncolumn | shape | what it holds\n${block}\n\`\`\`\n\n## Samples\n\n${header}${body}\n`;
 }
@@ -92,7 +96,7 @@ test("the default answer is JSON on stdout, and it names the samples it read", (
   assert.equal(report.contract, "telemetry-report@1");
   assert.equal(report.samples, 3);
   assert.equal(report.rows.length, 3);
-  assert.deepEqual(Object.keys(report.rows[0]), COLUMNS, "a row carries the published field set, in order");
+  assert.deepEqual(Object.keys(report.rows[0]), [...TELEMETRY_SAMPLE_FIELDS], "a row carries the published field set, in order: the widened sample, not the @2 projection the ledger declares");
   assert.equal(report.source.kind, "ledger");
   assert.equal(report.by, null, "no aggregation unless one is asked for");
 });

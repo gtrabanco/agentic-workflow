@@ -69,6 +69,15 @@ export declare function appendJsonlSample(options: {
   sample: object;
 }): void;
 
+/** The `tier-cost@2` contract id: the #504 generation, still read and written. */
+export declare const TIER_COST_V2_CONTRACT_ID: string;
+
+/** The `tier-cost@3` contract id: the current generation, any cell may be absent. */
+export declare const TIER_COST_V3_CONTRACT_ID: string;
+
+/** The `tier-cost@2` row, in order. */
+export declare const V2_COLUMNS: readonly string[];
+
 /** The source prefix for one reconstructed session sample (source column shared with reconstruct.mjs). */
 export declare const RECONSTRUCT_SOURCE_PREFIX: string;
 
