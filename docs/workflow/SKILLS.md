@@ -11,7 +11,7 @@ review pack: `review-code`, `review-security`, `review-verify`,
 `review-debt`, `review-design`, `review-a11y`, `review-brand`, `review-perf`,
 `review-seo`. Additionally, **6 metadata-internal** contracts not discoverable
 by the `skills` CLI (`skill-lint`, `performance-patterns`, `typescript-patterns`,
-`aw-local-apply`, `aw-local-review` and `pi-host-delta`; each carries
+`aw-apply`, `aw-review` and `pi-host-delta`; each carries
 `metadata.internal: true`, which the CLI respects to exclude from `npx skills
 add` discovery). The 16 user-facing skills cover setup, repository-state discovery/resolution, the
 adaptive unit lane, execution, review, audit, finding folds, docs generation,
@@ -24,9 +24,9 @@ autopilot role (`ship-roadmap`) are retired (feature 61): their work lives in
 workflow skill) and is excluded from the workflow skill index entirely;
 **performance-patterns** is repo-only for the same reason — its catalogue names
 one language and one runtime, so it is never offered to a target project.
-**aw-local-apply** and **aw-local-review** are repo-only because they drive this
+**aw-apply** and **aw-review** are repo-only because they drive this
 repository's own development — the local minimal mode (owner: [`LOCAL_MODE.md`](LOCAL_MODE.md));
-their portable ceremony-free projections ship as the pi package's two `/aw-local-*`
+their portable ceremony-free projections ship as the pi package's two `/aw-*`
 prompt commands, which name the skills as their source of truth.
 
 ## Which command drives what
@@ -185,8 +185,8 @@ roadmap registration are the lane's `plan` catalog step, reached from
 | `typescript-patterns` | The repo-internal advanced-TypeScript reference for this repository's own `.ts` sources: 24 patterns across type-level programming, the modern compiler features with their version floors and measured behaviour, and the anti-pattern table enforced by the pinned compiler's `erasableSyntaxOnly`/`verbatimModuleSyntax` or pinned by `scripts/typescript-patterns.test.mjs`. Repo-only — advises this tree, never a target project |
 | `skill-lint` | After editing a SKILL.md or a reference beside one: runs the content checks (`bun scripts/skill-lint.mjs` — hidden comments, frontmatter tags, invisible codepoints, unpinned URLs, credential/exfiltration shapes, backslash paths, time-sensitive claims, frontmatter flow scalars; rules in `references/CHECKS.md`) and lints the authoring + machine-surface registration rules. Repo-only — reports, never repairs; the train version is stamped by `scripts/release.mjs apply` (D-40-14) |
 | `performance-patterns` | Before "optimising" a hot path, or when `review-perf` needs a measured number: the sixteen-pattern catalogue with the ratios this repository measured per runtime (`references/PATTERNS.md`), the six mechanical detectors (`references/RULES.md`), the `scripts/perf-benchmarks.mjs` measurer and its `--check` parity gate. Repo-only — it names one language and one runtime, which the stack-agnostic rule forbids a shipped skill from doing (issue #870 D1) |
-| `aw-local-apply` | The local minimal mode's apply arm for work on this repository itself (owner: `LOCAL_MODE.md`): routes through the computed tier and triage-issue's `one-shot` verdict first, otherwise applies inline — verbatim `S1..Sn`, ledgers frozen at cut, red-first tests, state through the writers — owner as external verifier. Repo-only; portable projection = the pi package's `/aw-local-apply` prompt |
-| `aw-local-review` | The local minimal mode's external verification arm: read-only by mechanics, the anti-self-verify check, blockers proved against the base commit, the already-recorded filter (`Known:` line), the ceremony scope, sibling sweep, spot check and the SHA-bound `EXTERNAL VERIFY` receipt. Repo-only; portable projection = the pi package's `/aw-local-review` prompt |
+| `aw-apply` | The local minimal mode's apply arm for work on this repository itself (owner: `LOCAL_MODE.md`): routes through the computed tier and triage-issue's `one-shot` verdict first, otherwise applies inline — verbatim `S1..Sn`, ledgers frozen at cut, red-first tests, state through the writers — owner as external verifier. Repo-only; portable projection = the pi package's `/aw-apply` prompt |
+| `aw-review` | The local minimal mode's external verification arm: read-only by mechanics, the anti-self-verify check, blockers proved against the base commit, the already-recorded filter (`Known:` line), the ceremony scope, sibling sweep, spot check and the SHA-bound `EXTERNAL VERIFY` receipt. Repo-only; portable projection = the pi package's `/aw-review` prompt |
 
 ## Invocation & arguments reference
 

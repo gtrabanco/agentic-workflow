@@ -44,11 +44,11 @@ The installable set is **16 user-facing + 16 internal** (32 total):
   The repo-only helpers `skill-lint`, `typescript-patterns` helpers and 
   `performance-patterns` are excluded from the installable count: all carry
   `metadata.internal: true`, and `performance-patterns` names one language
-  and one runtime, which a shipped skill may not do. The `aw-local-apply`
-  and `aw-local-review` skills are repo-only for the same flag and a
+  and one runtime, which a shipped skill may not do. The `aw-apply`
+  and `aw-review` skills are repo-only for the same flag and a
   different reason: they drive this repository's own development (the local
   minimal mode), and their portable ceremony-free projections ship as the
-  pi package's `/aw-local-*` prompt commands. `pi-host-delta` is repo-only
+  pi package's `/aw-*` prompt commands. `pi-host-delta` is repo-only
   for the same flag and its own reason: it drives this repository's Pi host
   integration (a shipped skill may not name a host).
 

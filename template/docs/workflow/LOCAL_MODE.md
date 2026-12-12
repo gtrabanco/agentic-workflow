@@ -26,7 +26,7 @@ routes are not stages of each other.
 
 ## The apply shape
 
-The shape the `aw-local-apply` prompt carries. Run it in order; the order is the
+The shape the `aw-apply` prompt carries. Run it in order; the order is the
 contract, not a suggestion. Every workflow command it names is reached through
 the resolved universal CLI — resolve once per session (`<cli> runner resolve`
 with the project's own pinned form), run every command at the answered form,
@@ -76,7 +76,7 @@ A new finding never earns another cycle; it goes to the owner.
 
 ## The review shape
 
-The shape the `aw-local-review` prompt carries: **read-only by mechanics** — no
+The shape the `aw-review` prompt carries: **read-only by mechanics** — no
 commit, no push, no branch, no forge mutation, no file edit. It produces one
 verdict from six products:
 
@@ -131,7 +131,7 @@ own lane.
 
 If the workflow's host package is installed, both commands already exist — they
 ship as prompt templates. Otherwise copy the two Markdown files
-(`aw-local-apply`, `aw-local-review`) into your host's prompt directory: a prompt
+(`aw-apply`, `aw-review`) into your host's prompt directory: a prompt
 template is text the host expands into the conversation, so there is nothing to
 build and nothing to install.
 
