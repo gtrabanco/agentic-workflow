@@ -89,8 +89,8 @@ Markdown the host expands, so their contract is the text itself.
 
 | Command | Use it for |
 | --- | --- |
-| `/aw-local-apply` | Apply a fix or feature directly, without the lane: the intent quoted verbatim, the planning ledgers frozen before the first line of code, fixtures before the real tree, red-first slices, and the owner as the external verifier. |
-| `/aw-local-review` | The read-only external verdict: blocker-versus-baseline, the sibling sweep, the spot check and a SHA-bound `EXTERNAL VERIFY` receipt. It writes nothing — no commit, no push, no edit. |
+| `/aw-apply` | Apply a fix or feature directly, without the lane: the intent quoted verbatim, the planning ledgers frozen before the first line of code, fixtures before the real tree, red-first slices, and the owner as the external verifier. |
+| `/aw-review` | The read-only external verdict: blocker-versus-baseline, the sibling sweep, the spot check and a SHA-bound `EXTERNAL VERIFY` receipt. It writes nothing — no commit, no push, no edit. |
 
 The pair exists because a workflow that judges its own surgery pays for the loop
 instead of the change: unit fix-258 spent twelve review→fold cycles on its own

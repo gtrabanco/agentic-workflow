@@ -4,7 +4,7 @@ argument-hint: "<intent> [issue #] — plain language or a verb: continue / fix 
 ---
 Apply to this repository: $ARGUMENTS
 
-> Source of truth: gtrabanco/agentic-workflow · `skills/aw-local-apply/SKILL.md` (train 5.0.1) — this file is the portable, ceremony-free projection for repositories without that workflow. It carries no routing of its own: the routing targets (`one-shot`, `/unit-lane`) exist only in the owner repository, so outside it this copy executes locally only — and in the agentic-workflow repository itself the owner skill is reachable and takes precedence: a session there follows `skills/aw-local-apply/SKILL.md` (including its routing) instead of this projection.
+> Source of truth: gtrabanco/agentic-workflow · `skills/aw-apply/SKILL.md` (train 5.0.1) — this file is the portable, ceremony-free projection for repositories without that workflow. It carries no routing of its own: the routing targets (`one-shot`, `/unit-lane`) exist only in the owner repository, so outside it this copy executes locally only — and in the agentic-workflow repository itself the owner skill is reachable and takes precedence: a session there follows `skills/aw-apply/SKILL.md` (including its routing) instead of this projection.
 
 This is a **local, unpublished** workflow for changing agentic-workflow itself. The failure it prevents: the workflow judging its own surgery (unit fix-258 burned 12 review→fold cycles that way). Follow this order, every step:
 
@@ -29,7 +29,7 @@ Print the resolution **before** any action — the state decides the sequence, t
 
 - **continue** → the next incomplete phase from the unit doc (`P<n>` unticked);
 - **fix findings / repair** → read the unit dir's latest `EXTERNAL VERIFY` block (or last review verdict) and run one correction batch on its blockers, per correction history (§9);
-- **re-verify** → hand off to `/aw-local-review` on the current head;
+- **re-verify** → hand off to `/aw-review` on the current head;
 - plain prose → infer the closest of the three; state contradicts the intent → stop and report it with evidence.
 
 Outcome contract for any mismatch with reality — four outputs only, never an ad-hoc branch: `proceed` (state supports the intent), `empty` (intended action has zero matching rows — run nothing, record the search receipt, that counts as done), `ambiguous` (two continuations possible — ask **one** question), `mismatch` (state contradicts the intent — report state + evidence, ask). Never guess.

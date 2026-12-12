@@ -43,8 +43,8 @@ const SETTINGS = path.join(ROOT, ".pi", "settings.json");
 
 /** The two renamed skills the loader must name, in load order. */
 const LOADER_SKILLS = Object.freeze([
-  "skills/aw-apply/SKILL.md",
-  "skills/aw-review/SKILL.md",
+  "../skills/aw-apply/SKILL.md",
+  "../skills/aw-review/SKILL.md",
 ]);
 
 /** `.pi/settings.json`'s `skills` array, parsed, or `null` without one. */
@@ -85,7 +85,7 @@ test("loader: every declared entry resolves from .pi/ and stays relative", () =>
     assert.ok(entry.startsWith("../"), `entry ${entry} must resolve from .pi/ (relative), never from the repository root`);
     assert.ok(!path.isAbsolute(entry), `entry ${entry} must not be absolute — a clone-only carrier works on every machine`);
     assert.ok(
-      readFileSync(path.join(ROOT, ".pi", entry.slice(2)), "utf8").length > 0,
+      readFileSync(path.join(ROOT, ".pi", entry), "utf8").length > 0,
       `entry ${entry} names a file that does not exist — the host reports the path missing and starts without the skill`,
     );
   }
@@ -102,7 +102,7 @@ test("loader: the declared entries name the skill files, not copy directories", 
 
 test("distribution: both renamed skills keep metadata.internal: true", () => {
   assert.deepEqual(
-    internalFlagGaps([LOADER_SKILLS[0], LOADER_SKILLS[1]]),
+    internalFlagGaps(["skills/aw-apply/SKILL.md", "skills/aw-review/SKILL.md"]),
     [],
     "a dropped internal flag makes `npx skills add` / `bunx skills add` ship the repo-internal mode to target projects",
   );
@@ -110,8 +110,8 @@ test("distribution: both renamed skills keep metadata.internal: true", () => {
 
 test("the predicates are functions over text, not whole-file substring searches", () => {
   assert.deepEqual(
-    loaderGaps('{"skills": ["skills/aw-apply/SKILL.md"]}'),
-    ["skills/aw-review/SKILL.md"],
+    loaderGaps('{"skills": ["../skills/aw-apply/SKILL.md"]}'),
+    ["../skills/aw-review/SKILL.md"],
     "a lost loader entry must be reported, not tolerated",
   );
   const mutated = '---\nname: x\nmetadata:\n  internal: false\ndescription: y\n---\nbody';

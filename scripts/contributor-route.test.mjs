@@ -87,6 +87,11 @@ const SCOPED_ROOTS = Object.freeze([
   "template/",
   "packages/pi-agentic-workflow/",
   "scripts/contributor-route.test.mjs",
+  "scripts/internal-skills-loader.test.mjs",
+  "README.md",
+  "skills/aw-apply/",
+  "skills/aw-review/",
+  ".pi/",
   ".changeset/",
   // The repository's own workflow state, never a product root: the session
   // entries the mode's §7 mandates and the corpus-delta declarations the
