@@ -574,7 +574,7 @@ test("905b/S4: the emitter's live read ingests a trusted author's body (the unkn
     const bin = path.join(root, "bin");
     fs.mkdirSync(bin, { recursive: true });
     const gh = path.join(bin, "gh");
-    const declaredBody = "## Surfaces\\n\\n- scripts\\n- packages/agentic-workflow\\n";
+    const declaredBody = "## Surfaces\\\\n\\\\n- scripts\\\\n- packages/agentic-workflow\\\\n";
     fs.writeFileSync(
       gh,
       [
