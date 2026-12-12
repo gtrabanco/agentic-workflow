@@ -246,6 +246,7 @@ _This block is the machine's authoritative step list; the lane never re-derives 
 
 | id | eligible | route | owner | re-trigger | notes |
 |---|---|---|---|---|---|
+| F1 | yes | fold-findings | execute-phase (integrate `origin/main` into the branch) | re-run `/audit-pr` after the integration merge lands on the branch | [Mergeability] branch `feat/855-telemetry-analytics` @ `2a1ffa80a446b238bbedaa3229204241c49ed368` conflicts with `main` — forge `mergeable=CONFLICTING`, `mergeStateStatus=DIRTY`; `git merge-tree` names one semantic conflict: `docs/workflow/SKILL_CONTEXT_BUDGETS.json` (`shared-doc-merge` on `documents.files.packages/pi-agentic-workflow/README.md.estimateMax`, both sides' changes marked). Fix: integrate `origin/main`, resolve the budgets conflict taking main's re-based ceilings (E16 class), re-run `bun scripts/local-gate.mjs`, then post the fresh review receipt at the new head and re-audit. Never a force push (IR2). |
 
 ## Log
 
