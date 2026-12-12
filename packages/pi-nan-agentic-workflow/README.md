@@ -154,6 +154,36 @@ as an order of magnitude, not a quote.
 | **qwen3.6** | 35B (3B active) — previous generation | 262K | no counter — unlimited | 0 | 0 |
 | **gemma4** | 26B (4B active) — prose only | 262K | no counter — unlimited | 0 | 0 |
 
+**Catalog-only at this capture — the seven December models, each evaluated and
+held.** The provider's 1.10.0 catalog added them; none earns a rung on this
+workflow's traffic. Spend is quoted in this workflow's own units: credits per
+1M tokens at the measured December mix (~3.6 % uncached input, ~95.9 % cache
+read, ~0.5 % output), against `deepseek-v4-flash`'s measured **0.79** blended
+cr/1M — the anchor every multiple below is relative to.
+
+| Model | Size · context | In / cached / out credits per 1M | Blended here | Why no rung |
+|---|---|---|---|---|
+| **glm5.4** | glm5.3's successor · 1M | 70 / 13 / 220 | 16.1 (20×) | dearer than `glm5.3` on every line — 12× on the cached cell that dominates here — and no independent score at capture |
+| **claude-haiku-5-5** | Claude fast · 1M | 5 / 0.5 / 25 (+6.25 cache write) | 5.1 (6.5×) | its cache is opt-in and the executor path sends no `cache_control` on this route, so the 0.5 cached rate never applies |
+| **claude-sonnet-5-5** | Claude coding · 1M | 100 / 5 / 500 (+125 cache write) | 102.5 (130×) | kimi's head price with no cache here; its AA Terminal-Bench 4.0 (64) does not beat kimi's (67) |
+| **claude-opus-5-5** | Claude flagship · 1M | 200 / 10 / 1000 (+250 cache write) | 205 (260×) | AA Intelligence Index #1 and a real long-horizon edge, but 13× kimi's spend is not what a rung here needs to buy |
+| **gpt-6.1-terra** | GPT-6.1 light · 1.05M | 50 / 2.5 / 250 | 5.5 (6.9×) | tools on `/v1/chat/completions` only with reasoning off, and a chain carries one thinking level for every rung |
+| **gpt-6.1-sol** | GPT-6.1 · 1.05M | 100 / 5 / 500 | 10.9 (13.8×) | function tools are `/v1/responses`-only (400 on chat/completions) — a plain-chat model in pi |
+| **gpt-6-astra** | GPT-6 flagship · 1.05M | 500 / 50 / 2500 | 78.5 (99×) | responses-only tools at 99× the implementer: not ladderable as-is, whatever the reasoning scores say |
+
+**Why the December trio wins nothing here.** `claude-sonnet-5-5` and
+`claude-opus-5-5` publish cached reads five and ten times cheaper than
+`kimi-k3.1-pro`'s, and the issue that ordered this re-cut expected sonnet to
+take the quality head on exactly that. The cached rate only bills when the cache
+engages, and these three models' cache is **opt-in** (`cache_control` content
+blocks): `pi` attaches those only for OpenRouter-served Anthropic models, so
+against `api.nan.builders` a re-read bills at the input rate. At this
+workflow's 96 % cache-hit shape that makes sonnet 6.5× kimi's spend and opus
+13× — a different model, not a cheaper one. The same fact is what puts
+automatic-cache models like `deepseek-v4-flash` in the 0.8 band. Re-trigger:
+the executor path starts sending `cache_control` (or the gateway marks these
+models automatic) — re-run this table, do not trust this conclusion.
+
 **Tool calling is OpenAI-`tools`-native on `glm5.3`, `glm5.3-flash`,
 `deepseek-v4-flash`, `mimo-v2.6-flash`, `hy4-flash`, `qwen4-35b-a3b`,
 `qwen4-max` — and, per the provider's facts, on the four older external entries
@@ -163,6 +193,16 @@ single-shot text work, not for the executor path's OpenAI-tools harness unless
 the harness is XML-aware. Run the tool-calling smoke test in
 [`docs/workflow/GOLDEN_FIXTURE.md`](../../docs/workflow/GOLDEN_FIXTURE.md)
 before promoting any model into that path.
+
+The December additions split three ways, and only one of them is close:
+`claude-haiku-5-5` and the two larger Claude models take client-side function
+tools like the rest of the fleet; **`gpt-6.1-terra` calls tools on
+`/v1/chat/completions` only with reasoning off** (with reasoning on it wants
+`/v1/responses`); and **`gpt-6.1-sol` and `gpt-6-astra` answer 400 to function
+tools on `/v1/chat/completions`** — they are `/v1/responses`-only, which `pi`
+does not speak, so they are plain-chat models there. That is why neither
+appears in a ladder, and why terra's restriction is a rung-level blocker: a
+chain carries one thinking level for every model it holds.
 
 **Reasoning control per model** (per the provider's exported model facts,
 fetched 2026-12-09 — superseding the older "cannot be turned off" notes):
@@ -525,8 +565,17 @@ allowed to stretch.
   numbers in the fleet (67% Terminal-Bench 4.0 per Artificial Analysis;
   GDPval-AA 1,846 Elo, third overall) — which is why it leads the quality
   posture's executor row despite being the most expensive model here (500
-  credits/1M output, plus the fleet's only cache-write fee). Cost-no-object is
-  the posture's contract.
+  credits/1M output, plus a cache-write fee at 100 credits per 1M, the only one
+  any routed model carries). Cost-no-object is the posture's contract.
+- **The seven December models stay catalog-only, and the table above says why
+  per model.** The short version: `glm5.4` is dearer than `glm5.3` on every
+  line; the Claude trio's opt-in cache never engages on this route, so their
+  cheap cached rates are unreachable and their input rates are what actually
+  bills; and the GPT trio's tool protocols do not fit the executor path —
+  `gpt-6-astra` was disqualified on sight, `gpt-6.1-sol` on the same ground
+  (`/v1/responses`-only tools), and `gpt-6.1-terra` on the reasoning/tools
+  trade. None of that is a verdict about the models' quality: it is what they
+  cost and what they can drive here, today.
 - `glm5.3` remains the long-horizon specialist (open-source SOTA on
   Terminal-Bench 3.0, the fleet's best CyberGym score) and needs the premium
   plan; its always-on reasoning and 400M/4h rolling window make it a judgment
@@ -701,7 +750,7 @@ records what this page was built from and when.
 | Source | Where it lives | What goes here |
 |---|---|---|
 | Model catalog, capabilities, reasoning matrix, rate limits | [nan.builders/docs/models](https://nan.builders/docs/models) | sizes, contexts, tool-calling format, the reasoning-control table, per-model concurrency/tpm, the rolling-4h window |
-| Exported model facts (the capability record's source) | `@gtrabanco/pi-nan-provider@1.8.3`'s `NAN_MODEL_FACTS` ([gtrabanco/pi-nan-provider](https://github.com/gtrabanco/pi-nan-provider)), fetched 2026-12-09 | `contextWindow`, `toolCalling`, `cacheMode` and the reasoning ladder, with a provenance id per cell |
+| Exported model facts (the capability record's source) | `@gtrabanco/pi-nan-provider`'s `NAN_MODEL_FACTS` ([gtrabanco/pi-nan-provider](https://github.com/gtrabanco/pi-nan-provider)) — this capture reads the published `1.10.0` tarball, fetched 2026-12-12 (the installed pin stays `1.9.2` until #905 lands its bump, and the capability record is `immaterial` at either) | `contextWindow`, `toolCalling`, `cacheMode` and the reasoning ladder, with a provenance id per cell — and, since 1.10.0, the per-model catalog notes the December rates and long-prompt tiers were read from |
 | Current per-model prices | [cloud.nan.builders](https://cloud.nan.builders/r/7GK06FX8) — the signed-in **Credit packs** page's rates table | the credits-per-1M table the snapshot's December numbers were verified against, cell by cell |
 | Plans, packs, the pool balance | [cloud.nan.builders](https://cloud.nan.builders/r/7GK06FX8) (member panel) and the provider's [homepage](https://nan.builders/) | one shared pool, the member balance header (14,000 credits), pack pricing; the premium plan's 40,000 is homepage-sourced only |
 | Measured traffic (this workflow's own) | December 2026 session transcripts, aggregated per model and priced through the rates above | the cache-hit ratios and blended cr/1M behind the economy order (`deepseek-v4-flash` 0.79 vs `glm5.3-flash` 1.97) |
@@ -717,6 +766,7 @@ records what this page was built from and when.
 | Vals AI | [vals.ai](https://vals.ai) | the independent Terminal-Bench 2.1 run that put deepseek-v4-pro-0813 at 54.68 against the vendor's 87.9 |
 | NIST CAISI replication | [danilchenko.dev/deepseek-v4-pro-review](https://www.danilchenko.dev/posts/deepseek-v4-pro-review) (collects the NIST CAISI evaluation) | the 74.0 vs 80.6 SWE-bench Verified gap behind keeping deepseek-v4-pro out of leading rungs |
 | Provider-neutral trackers | [benchlm.ai](https://benchlm.ai), [benchable.ai](https://benchable.ai) | cross-model category tables with evidence-status labels; empty third-party sections are themselves signal |
+| Artificial Analysis — December fleet | [artificialanalysis.ai/models](https://artificialanalysis.ai/models) | the Intelligence Index and Terminal-Bench 4.0 figures behind the December verdicts (`claude-sonnet-5-5` AA II 56 · TB 64, `claude-opus-5-5` AA II 58, `kimi-k3.1-pro` TB 67), read against each other so a head price never stands in for capability |
 
 ### Vendor-run surfaces (cited only with that label)
 
@@ -727,6 +777,8 @@ records what this page was built from and when.
 | Xiaomi | [mimo.mi.com/docs/en-US/news](https://mimo.mi.com/docs/en-US/news), [huggingface.co/XiaomiMiMo/MiMo-V2.6-Flash-RL](https://huggingface.co/XiaomiMiMo/MiMo-V2.6-Flash-RL) | MiMo V2.6 launch tables |
 | Tencent | [github.com/Tencent-Hunyuan/Hy4-preview](https://github.com/Tencent-Hunyuan/Hy4-preview) | the Hy4 benchmark appendix (vendor-run; the `hy4` and `hy4-flash` caveats on this page) |
 | Qwen | [evolink.ai/blog/qwen3-8-benchmark](https://evolink.ai/blog/qwen3-8-benchmark), [zenmux.ai/blog/qwen38-max-benchmarks-specs-pricing-api](https://zenmux.ai/blog/qwen38-max-benchmarks-specs-pricing-api), [nan.builders/docs/models#qwen4-35b-a3b](https://nan.builders/docs/models#qwen4-35b-a3b) | qwen3.8-max official results and the vendor-vs-independent caveats; the Qwen4 model cards (no independent `qwen4-max` score existed at capture) |
+| Anthropic | [morphllm.com — haiku vs sonnet vs opus](https://www.morphllm.com/comparisons/claude-haiku-vs-sonnet-vs-opus), [emergent.sh — sonnet 5.5 benchmarks](https://emergent.sh/learn/claude-sonnet-5-5-benchmarks) | the vendor-side Terminal-Bench 4.0 numbers (`claude-sonnet-5-5` 70.6 against AA's 64; `claude-haiku-5-5` 39.2) and the harness-difference caveat — quoted with the label, never as the reason a rung moves |
+| OpenAI (GPT-6 family) | [nan.builders/docs/models](https://nan.builders/docs/models) | the `gpt-6-astra` / `gpt-6.1-sol` / `gpt-6.1-terra` cards as the provider restates them: the tool-protocol restriction and the long-prompt tiers |
 
 ### The reading rule
 
