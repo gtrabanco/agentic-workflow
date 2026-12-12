@@ -297,7 +297,7 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **P7** — 2026-12-12, P6 executed — the docs pair (TIER_COST three generations, CONFIG.md, pi README rewrite, AGENTS.md normative row, changeset, roadmap row, budgets re-pin: 49f600002, a2cb37739), the origin/main integration (merge 0d47f69b4, seven conflicts resolved), the gate repairs (E16), and the carrier reconciliation (this Log's E5–E17 lines) — next: review step.
 - **G1** — 2026-12-12, review's producer gate run — `runner gate-receipt run` (bun scripts/local-gate.mjs, 22 checks) · exit 0 · verdict pass · HEAD 9d9a80a23bbee6e3b0f36d2f1e175a49ba11f9e5 · manifest 66e72c129ef7…
 - **R1** — 2026-12-12, review at HEAD 9d9a80a23bbee6e3b0f36d2f1e175a49ba11f9e5 · verdict REVIEW-PASS · cycle 1 · gate exit 0
-- **G2** — 2026-12-12, close-out's producer gate run at the settle head — `runner gate-receipt run` (full local-gate, 22 checks, exit 0, verdict pass) · HEAD 48477c06d1b5aa06b409b25b69ba90953fabd8eb · manifest fb7b51057a98… — the receipt the merge gate audits (re-run after the carrier's last edit; `gate-receipt verify` answers `current`)
+- **G2** — 2026-12-12, close-out's producer gate run — `runner gate-receipt run` (full local-gate, 22 checks, exit 0, verdict pass) at this carrier's final tree — the receipt the merge gate audits; its `provenance.head_sha` and `manifest.digest` name the exact head and bytes it signed (`gate-receipt verify` answers `current` at the settle head)
 
 ## Review verdict
 
