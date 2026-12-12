@@ -337,6 +337,10 @@ This unit runs the `implement`, `tests`, `evidence` and `docs` steps inline
   exit 1 · `local-gate: FAILED root-suite`, 4 dependents skipped, every other
   step PASS; `bun scripts/run-root-suite.mjs --jobs 4` · 157 PASS / 1 FAIL
   (`scripts/index-document.test.mjs`).
+- **G2** — 2026-12-12, the same gate re-run at the final head (`5159d6594`):
+  `bun scripts/run-root-suite.mjs --jobs 4` · exit 1 · 157 PASS / 1 FAIL, the only
+  red `scripts/index-document.test.mjs` (the pre-existing duplicate rows);
+  wall 3 m 50 s at load 4.2.
 - **E12** — 2026-12-12, `runner docs-generate --check` · exit 0 · `verdict: PASS`.
 - **P4** — 2026-12-12 07:52, an explicit `--only tree-state-readers` kept its
   step instead of being dropped by the arm it does not belong to; the RED case
