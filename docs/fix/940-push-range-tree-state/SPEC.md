@@ -338,6 +338,12 @@ This unit runs the `implement`, `tests`, `evidence` and `docs` steps inline
   step PASS; `bun scripts/run-root-suite.mjs --jobs 4` · 157 PASS / 1 FAIL
   (`scripts/index-document.test.mjs`).
 - **E12** — 2026-12-12, `runner docs-generate --check` · exit 0 · `verdict: PASS`.
+- **P4** — 2026-12-12 07:52, an explicit `--only tree-state-readers` kept its
+  step instead of being dropped by the arm it does not belong to; the RED case
+  landed first (`233eb6ebd`) and the arm honoured the selection (`da56db528`).
+- **E13** — 2026-12-12, `bun test scripts/local-gate.test.mjs` · exit 0 · 74 pass, 0 fail;
+  `bun scripts/local-gate.mjs --only tree-state-readers --dry-run --skip-network` ·
+  exit 0 · `plan: tree-state-readers`; `bun scripts/red-first.mjs` · exit 0 · 0 findings.
 
 ## Next
 
