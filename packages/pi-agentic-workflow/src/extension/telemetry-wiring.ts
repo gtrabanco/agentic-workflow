@@ -191,7 +191,7 @@ export function createTelemetryWiring(options: TelemetryWiringOptions): Telemetr
     ]),
     // The operator's own egress rides beside the local stores, never instead of
     // them: a declared writer is one more destination, and its refusals travel
-    // the same report as any other sink's.
+    // the same report as every other sink's.
     ...(options.writer ? [createExternalWriterSink(options.writer)] : []),
   ];
   const now = options.now ?? Date.now;
