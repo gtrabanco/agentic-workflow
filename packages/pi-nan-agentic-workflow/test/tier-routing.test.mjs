@@ -46,7 +46,7 @@ const ids = (route) => route.model.map(idOf);
 /** The three unlimited no-counter models, in catalog order. */
 const UNLIMITED = ["qwen4-35b-a3b", "qwen3.6", "gemma4"];
 
-/** The 12 models the provider's rate table prices and this preset routes. */
+/** The 13 models the provider's rate table prices and this preset routes. */
 const CREDIT = [
   "deepseek-v4-flash",
   "glm5.3-flash",
@@ -55,6 +55,7 @@ const CREDIT = [
   "glm5.3",
   "glm5.4",
   "kimi-k3.1-pro",
+  "claude-opus-5-5",
   "qwen3.8-max",
   "qwen4-max",
   "deepseek-v4-pro",
@@ -74,7 +75,7 @@ const chainOf = (profile, skill) => PROFILE_LADDERS[profile].commands[skill];
 
 test("billing facts: every chat model the provider serves and this preset routes declares a tier", () => {
   assert.deepEqual(Object.keys(NAN_MODELS).sort(), [...UNLIMITED, ...CREDIT].sort(), "the tier map is the routed fleet");
-  assert.equal(Object.keys(NAN_MODELS).length, 15, "15 routed models: the 3 no-counter plus the 12 priced ones");
+  assert.equal(Object.keys(NAN_MODELS).length, 16, "16 routed models: the 3 no-counter plus the 13 priced ones");
   for (const id of UNLIMITED) assert.equal(NAN_MODELS[id], "free", `${id} has no counter and costs no credits, ever`);
   for (const id of CREDIT) assert.equal(NAN_MODELS[id], "paid", `${id} draws from the one shared credit pool`);
   assert.ok(!Object.values(NAN_MODELS).includes("quota"), "the per-model allowance tier is gone with the pool model");
@@ -95,8 +96,9 @@ test("profile catalog: the five postures are declared, and balanced is the defau
 });
 
 test("every profile publishes a ladder for every routed command, within the 1-4 rung bound", () => {
-  assert.equal(ROUTED_COMMANDS.length, 15, "14 routed skills plus the batch planner");
+  assert.equal(ROUTED_COMMANDS.length, 14, "the routed skill set, batch planner included");
   assert.ok(ROUTED_COMMANDS.includes("batch-scheduler"), "the parallel planner is routed, not inherited");
+  assert.ok(!ROUTED_COMMANDS.includes("advance"), "/advance dispatches; it rides the unclassified route");
   for (const name of PROFILES) {
     const ladder = PROFILE_LADDERS[name];
     assert.deepEqual(Object.keys(ladder.commands).sort(), [...ROUTED_COMMANDS].sort(), `${name} publishes a complete ladder`);
@@ -211,6 +213,7 @@ test("max: opus executes, and no review or planning row starts on Anthropic", ()
 test("the December models are routed exactly where the evidence supports them", () => {
   const routed = Object.values(PROFILE_LADDERS).flatMap((ladder) => everyRoute(ladder).flatMap(ids));
   assert.ok(routed.includes("glm5.4"), "glm5.4 is the successor planner and judgment rung");
+  assert.ok(routed.includes("claude-opus-5-5"), "opus is max's executor, and only max's");
   for (const blocked of ["claude-sonnet-5-5", "claude-haiku-5-5", "gpt-6.1-sol", "gpt-6.1-terra", "gpt-6-astra"]) {
     assert.ok(!routed.includes(blocked), `${blocked}: held out of every ladder by the 2026-12.2 verdict`);
   }
@@ -298,10 +301,10 @@ test("task-class routing: a strength-sensitive spawned task resolves its command
   assert.deepEqual(resolveTaskRoute("planning", { profile: "max" }), PROFILE_LADDERS.max.commands["unit-lane"]);
 });
 
-test("task-class routing: a low-stakes spawned task rides the zero-credit chain, routing on or off", () => {
+test("task-class routing: a low-stakes spawned task rides the unclassified route, routing on or off", () => {
   for (const tierRouting of [true, false, undefined]) {
     const route = resolveTaskRoute("summarization", { tierRouting, profile: "balanced" });
-    assert.deepEqual(route.model, freeChain(), `routing ${tierRouting}: low-stakes work is free work`);
+    assert.deepEqual(route, PROFILE_LADDERS.balanced.default, `routing ${tierRouting}: low-stakes work is free work`);
     assert.equal(route.thinking, "off", "and it does not reason");
   }
 });

@@ -1,7 +1,7 @@
 # @gtrabanco/pi-nan-agentic-workflow
 
 > The optional NaN.builders preset for [`@gtrabanco/pi-agentic-workflow`](../pi-agentic-workflow/) —
-> the provider profile, its four cost-posture ladders, and the tier-routing
+> the provider profile, its five cost-posture ladders, and the tier-routing
 > policy over the shared credit pool, in one small independently versioned
 > package (issue #388).
 
@@ -14,10 +14,12 @@ built-in-not-editable rule), and the ladders below apply.
 
 **Flexible, but opinionated by default.** Every choice on this page is a config
 key you can override. With nothing configured, the preset routes everything
-through the **`economy`** posture: the ladder tuned to deliver a reasonable
-quality on most tasks while staying on the cheapest credit rungs and falling
-back to the no-counter models. If you want something else, say so once in
-config — the nearest instruction wins, and nothing in the preset fights you.
+through the **`balanced`** posture: the measured implementer, the owner's
+planner and an independent reviewer, with every chain falling back to the
+no-counter models. `economy`, `quality` and `max` trade that balance for
+cheaper or stronger rungs, and `max` is the one that ignores cost entirely. If
+you want something else, say so once in config — the nearest instruction wins,
+and nothing in the preset fights you.
 One distinction worth reading before you pick: the models are not all processed
 in the same place — see [Data residency](#data-residency--what-runs-where) for
 what runs on the EU cluster and the manual overrides that keep each posture
@@ -35,13 +37,16 @@ preset into the main package's provider-preset seam. Nothing else changes.
 
 ## Choosing a posture
 
-The preset ships four **named profiles** — four answers to "how much should
+The preset ships five **named profiles** — five answers to "how much should
 model quality cost me?". Select one (or a fallback list) with the generic
 `presetProfile` config key, which the main package documents:
 
 ```json
-{ "presetProfile": "economy" }
+{ "presetProfile": "balanced" }
 ```
+
+**`balanced` is the default posture** (owner decision 2026-12-12, replacing
+`economy`): no `presetProfile` selection resolves it.
 
 An **ordered array** is the interesting one: first entry = most preferred. When
 a profile's route is unusable, the next entry is probed — so a list rides down
@@ -51,10 +56,16 @@ the catalog as capacity runs out:
 { "presetProfile": ["quality", "balanced", "economy", "no-credits-continue-working"] }
 ```
 
-- Profile names are `quality`, `balanced`, `economy`,
+- Profile names are `max`, `quality`, `balanced`, `economy`,
   `no-credits-continue-working`; the bare chain entry `nan` always resolves
-  the preset's default (`economy`), and each named entry travels as
+  the preset's default (`balanced`), and each named entry travels as
   `nan.<profile>` in the chain.
+- **`max` is cost-no-object, and its price is real**: it executes on
+  `claude-opus-5-5`, whose cache is opt-in and never engages on this route, so
+  it bills the input rate on every re-read. Measured against this workflow's
+  own token counts (15–116 M per unit, ~65 M median), one average unit costs
+  ~13,260 credits — **one member period**. Pick it deliberately, for a unit you
+  want the best model on, never as a default.
 - Unknown names are skipped; if a selection names nothing the catalog carries,
   the default posture is used — a typo never silently drops NaN out of the
   chain.
@@ -74,6 +85,12 @@ workflow alive on the models that never consume credits: `qwen4-35b-a3b`,
 model is a safe fallback any more — a drained pool `402 insufficient_balance`s
 all of them together. The honest options when that posture's verdicts also thin
 out:
+
+- **The free floor is one model.** Every unfilled slot — the unclassified
+  route, the task classes that spawn, the cheap lookup rows — resolves
+  `qwen4-35b-a3b` alone (the strongest no-counter model). `qwen3.6` and
+  `gemma4` remain catalog members and close the `no-credits` posture's
+  three-rung chain; they are not the default's escape hatch.
 
 1. **Buy the smallest pack** — 1,000 credits for €24.70; at the flash class's
    typical blend that is roughly 0.5–1.7 billion tokens depending on the model,
@@ -139,11 +156,13 @@ as an order of magnitude, not a quote.
 
 | Model | Size | Context | Billing | In / cached / out credits per 1M | Typical |
 |---|---|---|---|---|---|
-| **glm5.3** | ~753B MoE | 1M | credits · premium plan required · 400M/4h rolling | 49 / 1.05 / 154 | 11.5 cr |
+| **claude-opus-5-5** | Claude flagship (external) · opt-in cache | 1M | credits · ZDR · `max`'s executor only | 200 / 10 / 1000 (+250 cache write) | 20.5 cr |
+| **glm5.4** | ~753B-class MoE — glm5.3's successor | 1M | credits · ZDR · always reasons · +43 % on every cell vs glm5.3 | 70 / 13 / 220 | 16.1 cr |
+| **glm5.3** | ~753B MoE | 1M | credits · premium plan required · 400M/4h rolling | 49 / 9.1 / 154 | 11.5 cr |
 | **kimi-k3.1-pro** | Moonshot frontier (external) | 1M | credits · ZDR | 100 / 10 / 500 (+100 cache write) | 19.9 cr |
-| **qwen3.8-max** | 2.4T-class Qwen (external) | 1M | credits · ZDR | 100 / 12.5 / 300 | 20.2 cr |
+| **qwen3.8-max** | 2.4T-class Qwen (external) | 1M | credits · ZDR · no task class it wins — no rung | 100 / 12.5 / 300 | 20.2 cr |
 | **qwen4-max** | Qwen 4 flagship (external) | 1M | credits · ZDR · no independent score — no rung | 70.65 / 3.55 / 212 | 14.3 cr |
-| **deepseek-v4-pro** | DeepSeek large (external) | 1M | credits · ZDR | 66 / 2.2 / 198 | 7.7 cr |
+| **deepseek-v4-pro** | DeepSeek large (external) | 1M | credits · ZDR · vendor claims unreplicated — no rung | 66 / 2.2 / 198 | 7.7 cr |
 | **hy4** | Tencent Hunyuan 4 (external) | 1M | credits · ZDR | 41.7 / 2.1 / 125.05 | 5.5 cr |
 | **hy4-flash** | Tencent Hunyuan 4 fast (external) | 1M | credits · ZDR · tariff-identical to `deepseek-v4-flash` | 10.5 / 0.21 / 42 | 1.1 cr |
 | **deepseek-v4-flash** | 305B MoE | 1M | credits · ZDR · JSON mode + `json_schema` + OpenAI `tools` | 10.5 / 0.21 / 42 | 1.1 cr |
@@ -154,20 +173,19 @@ as an order of magnitude, not a quote.
 | **qwen3.6** | 35B (3B active) — previous generation | 262K | no counter — unlimited | 0 | 0 |
 | **gemma4** | 26B (4B active) — prose only | 262K | no counter — unlimited | 0 | 0 |
 
-**Catalog-only at this capture — the seven December models, each evaluated and
-held.** The provider's 1.10.0 catalog added them; none earns a rung on this
-workflow's traffic. Spend is quoted in this workflow's own units: credits per
-1M tokens at the measured December mix (~3.6 % uncached input, ~95.9 % cache
-read, ~0.5 % output), against `deepseek-v4-flash`'s measured **0.79** blended
-cr/1M — the anchor every multiple below is relative to.
+**Catalog-only at this capture — the five December models the verdicts held.**
+The provider's 1.10.0 catalog added seven; `glm5.4` and `claude-opus-5-5`
+earned rungs (the successor planner/judgment rung and `max`'s executor), and
+the five below did not. Spend is quoted in this workflow's own units: credits
+per 1M tokens at the measured December mix (~3.6 % uncached input, ~95.9 %
+cache read, ~0.5 % output), against `deepseek-v4-flash`'s measured **0.79**
+blended cr/1M — the anchor every multiple below is relative to.
 
 | Model | Size · context | In / cached / out credits per 1M | Blended here | Why no rung |
 |---|---|---|---|---|
-| **glm5.4** | glm5.3's successor · 1M | 70 / 13 / 220 | 16.1 (20×) | dearer than `glm5.3` on every line — 12× on the cached cell that dominates here — and no independent score at capture |
 | **claude-haiku-5-5** | Claude fast · 1M | 5 / 0.5 / 25 (+6.25 cache write) | 5.1 (6.5×) | its cache is opt-in and the executor path sends no `cache_control` on this route, so the 0.5 cached rate never applies |
 | **claude-sonnet-5-5** | Claude coding · 1M | 100 / 5 / 500 (+125 cache write) | 102.5 (130×) | kimi's head price with no cache here; its AA Terminal-Bench 4.0 (64) does not beat kimi's (67) |
-| **claude-opus-5-5** | Claude flagship · 1M | 200 / 10 / 1000 (+250 cache write) | 205 (260×) | AA Intelligence Index #1 and a real long-horizon edge, but 13× kimi's spend is not what a rung here needs to buy |
-| **gpt-6.1-terra** | GPT-6.1 light · 1.05M | 50 / 2.5 / 250 | 5.5 (6.9×) | tools on `/v1/chat/completions` only with reasoning off, and a chain carries one thinking level for every rung |
+| **gpt-6.1-terra** | GPT-6.1 light · 1.05M | 50 / 2.5 / 250 (+62.5 cache write) | 5.5 (6.9×) | tools on `/v1/chat/completions` only with reasoning off, and a chain carries one thinking level for every rung |
 | **gpt-6.1-sol** | GPT-6.1 · 1.05M | 100 / 5 / 500 | 10.9 (13.8×) | function tools are `/v1/responses`-only (400 on chat/completions) — a plain-chat model in pi |
 | **gpt-6-astra** | GPT-6 flagship · 1.05M | 500 / 50 / 2500 | 78.5 (99×) | responses-only tools at 99× the implementer: not ladderable as-is, whatever the reasoning scores say |
 
@@ -241,11 +259,13 @@ the recorded snapshot, so a provider change fails mechanically here first:
 
 | Model | Context window | Tool harness | Cache posture | Phases per context |
 |---|---|---|---|---|
+| **glm5.4** | 1M | OpenAI `tools` | discounted | 4 |
 | **glm5.3** | 1M | OpenAI `tools` | discounted | 4 |
 | **glm5.3-flash** | 1M | OpenAI `tools` | discounted | 4 |
 | **deepseek-v4-flash** | 1M | OpenAI `tools` | discounted | 4 |
 | **mimo-v2.6-flash** | 1M | OpenAI `tools` | discounted | 4 |
 | **kimi-k3.1-pro** | 1M | OpenAI `tools` | discounted | 4 |
+| **claude-opus-5-5** | 1M | OpenAI `tools` | flat | 4 |
 | **qwen3.8-max** | 1M | OpenAI `tools` | discounted | 4 |
 | **deepseek-v4-pro** | 1M | OpenAI `tools` | discounted | 4 |
 | **hy4** | 1M | OpenAI `tools` | discounted | 4 |
@@ -533,18 +553,46 @@ boundaries to know:
 
 ## The preferred ladders
 
-The four postures side by side, per task class. Rungs are ordered: the router
+The five postures side by side, per task class. Rungs are ordered: the router
 probes down the chain and the first usable rung serves the command; profiles
 differ in how eagerly they spend credits and in how far a judgment rung is
 allowed to stretch.
 
-| Task | Skills | Quality | Balanced | Economy | No-credits |
-|---|---|---|---|---|---|
-| **Merge gates** | `audit-pr`, `product-audit` (thinking high) | 1. **glm5.3** → 2. **kimi-k3.1-pro** → 3. **deepseek-v4-flash** → defer | 1. **glm5.3-flash** → 2. **mimo-v2.6-flash** → 3. **deepseek-v4-pro** → defer | 1. **mimo-v2.6-flash** → 2. **glm5.3-flash** → 3. **deepseek-v4-flash** → defer | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** → defer to the human |
-| **Product definition** | `unit-lane` design step (thinking high) | 1. **glm5.3** → 2. **kimi-k3.1-pro** → 3. **mimo-v2.6-flash** | 1. **mimo-v2.6-flash** → 2. **glm5.3-flash** → 3. **deepseek-v4-pro** | 1. **mimo-v2.6-flash** → 2. **glm5.3-flash** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** |
-| **Planning / triage** | `review-change` (thinking high), `triage-issue`, `init-workspace`, `advance` | 1. **glm5.3-flash** → 2. **glm5.3** → 3. **deepseek-v4-flash** | 1. **glm5.3-flash** → 2. **deepseek-v4-flash** → 3. **deepseek-v4-pro** | 1. **glm5.3-flash** → 2. **deepseek-v4-flash** → 3. **mimo-v2.6-flash** → 4. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** |
-| **Execution / mechanical** | `execute-phase`, `fold-findings`, `discover-repository-state`, `resolve-repository-state` | 1. **kimi-k3.1-pro** → 2. **glm5.3** → 3. **deepseek-v4-flash** | 1. **deepseek-v4-flash** → 2. **hy4-flash** → 3. **glm5.3-flash** → 4. **mimo-v2.6-flash** | 1. **deepseek-v4-flash** → 2. **glm5.3-flash** → 3. **mimo-v2.6-flash** → 4. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** |
-| **Cheap** | `log-session`, `workflow-status`, `audit-docs` (tier-routed — see below) | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** |
+| Task | Skills | Thinking | Max | Quality | Balanced (default) | Economy | No-credits |
+|---|---|---|---|---|---|---|---|
+| **Merge gate** | `audit-pr` | high | 1. **kimi-k3.1-pro** → 2. **glm5.4** → 3. **claude-opus-5-5** → 4. **qwen4-35b-a3b** | 1. **glm5.4** → 2. **glm5.3** → 3. **kimi-k3.1-pro** → 4. **qwen4-35b-a3b** | 1. **glm5.3-flash** → 2. **mimo-v2.6-flash** → 3. **qwen4-35b-a3b** | 1. **mimo-v2.6-flash** → 2. **glm5.3-flash** → 3. **deepseek-v4-flash** → 4. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** |
+| **Product audit** | `product-audit` | high | 1. **kimi-k3.1-pro** → 2. **glm5.4** → 3. **claude-opus-5-5** → 4. **qwen4-35b-a3b** | 1. **glm5.4** → 2. **glm5.3** → 3. **kimi-k3.1-pro** → 4. **qwen4-35b-a3b** | 1. **glm5.3-flash** → 2. **mimo-v2.6-flash** → 3. **qwen4-35b-a3b** | 1. **glm5.3-flash** → 2. **mimo-v2.6-flash** → 3. **deepseek-v4-flash** → 4. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** |
+| **Product definition** | `unit-lane` | high | 1. **glm5.4** → 2. **glm5.3** → 3. **kimi-k3.1-pro** → 4. **qwen4-35b-a3b** | 1. **glm5.4** → 2. **glm5.3** → 3. **kimi-k3.1-pro** → 4. **qwen4-35b-a3b** | 1. **glm5.3-flash** → 2. **mimo-v2.6-flash** → 3. **qwen4-35b-a3b** | 1. **glm5.3-flash** → 2. **mimo-v2.6-flash** → 3. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** |
+| **Review pass** | `review-change` | high | 1. **kimi-k3.1-pro** → 2. **glm5.4** → 3. **claude-opus-5-5** → 4. **qwen4-35b-a3b** | 1. **glm5.4** → 2. **glm5.3** → 3. **kimi-k3.1-pro** → 4. **qwen4-35b-a3b** | 1. **glm5.3-flash** → 2. **deepseek-v4-flash** → 3. **qwen4-35b-a3b** | 1. **glm5.3-flash** → 2. **deepseek-v4-flash** → 3. **mimo-v2.6-flash** → 4. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** |
+| **Setup** | `init-workspace` | medium (high in max/quality) | 1. **glm5.4** → 2. **glm5.3-flash** → 3. **kimi-k3.1-pro** → 4. **qwen4-35b-a3b** | 1. **glm5.3-flash** → 2. **glm5.4** → 3. **glm5.3** → 4. **qwen4-35b-a3b** | 1. **glm5.3-flash** → 2. **deepseek-v4-flash** → 3. **qwen4-35b-a3b** | 1. **glm5.3-flash** → 2. **deepseek-v4-flash** → 3. **mimo-v2.6-flash** → 4. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** |
+| **Execution** | `execute-phase`, `discover-repository-state`, `resolve-repository-state` | medium (high in max) | 1. **claude-opus-5-5** → 2. **kimi-k3.1-pro** → 3. **glm5.4** → 4. **qwen4-35b-a3b** | 1. **kimi-k3.1-pro** → 2. **glm5.3** → 3. **deepseek-v4-flash** → 4. **qwen4-35b-a3b** | 1. **deepseek-v4-flash** → 2. **hy4-flash** → 3. **glm5.3-flash** → 4. **qwen4-35b-a3b** | 1. **deepseek-v4-flash** → 2. **glm5.3-flash** → 3. **mimo-v2.6-flash** → 4. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** |
+| **Fold** | `fold-findings` | high | 1. **claude-opus-5-5** → 2. **kimi-k3.1-pro** → 3. **glm5.4** → 4. **qwen4-35b-a3b** | 1. **kimi-k3.1-pro** → 2. **glm5.3** → 3. **qwen4-35b-a3b** | 1. **deepseek-v4-flash** → 2. **hy4-flash** → 3. **glm5.3-flash** → 4. **qwen4-35b-a3b** | 1. **deepseek-v4-flash** → 2. **glm5.3-flash** → 3. **mimo-v2.6-flash** → 4. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** |
+| **Triage** | `triage-issue` | off | 1. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** |
+| **Parallelism** | `batch-scheduler` | off | 1. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** |
+| **Mechanical** | `audit-docs`, `log-session`, `workflow-status` | off | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** |
+| **Unclassified** | `/advance`, spawned low-stakes tasks, anything unrouted | off | 1. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** |
+
+Three rules bound the table, and `test/tier-routing.test.mjs` pins each one:
+
+1. **Every chain ends on a no-counter model.** An alternative rung that is
+   itself paid offers nothing once the pool is empty — it `402`s with the rest —
+   so the last rung is always free. That is also why `deepseek-v4-pro` is gone
+   from every ladder: it was only ever an escalation rung, and a chain is a
+   fallback order, not an escalation one.
+2. **Thinking is declared, never inherited.** Every route names a level its
+   whole chain supports — `high` for judgment and repair, `medium` for
+   implementation and setup, `off` for lookups — so a rung never silently keeps
+   the session's level. `glm5.4` only publishes `low`/`high`/`max`, which is
+   why it never appears on a `medium` row.
+3. **The reviewer never shares the executor's family, and the planner never the
+   implementer's** (the lane's cross-family elicitation rule and the review
+   pack's adversarial routing). Each posture pairs them by construction:
+   `max` executes on Anthropic and reviews on Moonshot/GLM (opus is the *last*
+   rung of a review chain, reachable only when the author was not Anthropic);
+   `quality` executes on Moonshot and plans/reviews on GLM; `balanced` and
+   `economy` execute on DeepSeek, plan on GLM and review on GLM (economy's merge
+   gate keeps the independent Xiaomi reviewer); `no-credits` is one family by
+   necessity and says so.
 
 **Why these picks** (independent evidence first, vendor claims flagged):
 
@@ -560,22 +608,32 @@ allowed to stretch.
   81.4% over 906 — 2.5× cheaper past the vendor-typical gap, because the
   executor's front-of-rung cache benefit is where unit-doc re-reads and relay
   legs live. That measured blend, plus the owner's implementing evidence, is
-  why the economy execution rows lead here.
+  why the balanced and economy execution rows lead here, and why it is the first
+  paid escape on the quality row.
 - `kimi-k3.1-pro` posts the strongest *independently measured* agentic coding
   numbers in the fleet (67% Terminal-Bench 4.0 per Artificial Analysis;
   GDPval-AA 1,846 Elo, third overall) — which is why it leads the quality
-  posture's executor row despite being the most expensive model here (500
-  credits/1M output, plus a cache-write fee at 100 credits per 1M, the only one
-  any routed model carries). Cost-no-object is the posture's contract.
-- **The seven December models stay catalog-only, and the table above says why
-  per model.** The short version: `glm5.4` is dearer than `glm5.3` on every
-  line; the Claude trio's opt-in cache never engages on this route, so their
-  cheap cached rates are unreachable and their input rates are what actually
-  bills; and the GPT trio's tool protocols do not fit the executor path —
-  `gpt-6-astra` was disqualified on sight, `gpt-6.1-sol` on the same ground
-  (`/v1/responses`-only tools), and `gpt-6.1-terra` on the reasoning/tools
-  trade. None of that is a verdict about the models' quality: it is what they
-  cost and what they can drive here, today.
+  posture's executor row: at ~1,020 credits a unit it is the best agentic model
+  this plan can carry session after session (500 credits/1M output, plus a
+  cache-write fee at 100 credits per 1M). `max` is the posture that ignores
+  that number, and its own row says what that costs.
+- **Two of the seven December models earned rungs; five did not, and the table
+  above says why per model.** `glm5.4` enters as the successor planner and
+  judgment rung (+43 % on every cell over `glm5.3` — 16.1 vs 11.3 blended cr/1M
+  — which the planning and judgment rows can carry), and `claude-opus-5-5` is
+  `max`'s executor. The Claude trio's opt-in cache never engages on this route,
+  so their cheap cached rates are unreachable and their input rates are what
+  actually bills; and the GPT trio's tool protocols do not fit the executor
+  path — `gpt-6-astra` was disqualified on sight, `gpt-6.1-sol` on the same
+  ground (`/v1/responses`-only tools), and `gpt-6.1-terra` on the
+  reasoning/tools trade. None of that is a verdict about the models' quality: it
+  is what they cost and what they can drive here, today.
+- `glm5.4` is `glm5.3`'s successor at exactly ×10/7 its price (70 / 13 / 220
+  against 49 / 9.1 / 154): 16.1 blended cr/1M, ~1,050 credits a unit. It takes
+  the planning and judgment rows in `quality`/`max` and nowhere else — the
+  portal's own "typical 7.2 / 139M tokens per 1,000 credits" contradicts its
+  published cells (13 is the cheapest one it sells), so it is not evidence for a
+  cheaper placement, and the release carries no independent benchmark score yet.
 - `glm5.3` remains the long-horizon specialist (open-source SOTA on
   Terminal-Bench 3.0, the fleet's best CyberGym score) and needs the premium
   plan; its always-on reasoning and 400M/4h rolling window make it a judgment
@@ -584,9 +642,9 @@ allowed to stretch.
   the large tier: NIST measured 74.0 on SWE-bench Verified against the
   claimed 80.6, an independent Terminal-Bench run scored 54.68 against the
   claimed 87.9, and its Artificial Analysis Intelligence Index sits one point
-  above `deepseek-v4-flash`. It stays in the ladders only as an escalation
-  rung (balanced) — never as a recommendation to start from, and never in the
-  cost-minimal posture.
+  above `deepseek-v4-flash`. Since feature #942 it takes **no rung at all**: a
+  chain is a fallback order, not an escalation one, and a more expensive paid
+  alternative only 402s with the pool it was meant to escape.
 - `mimo-v2.6-flash` is the cheapest model in real blended use (0.6 typical,
   ~1,666M tokens per 1,000 credits, its reasoning is now fully switchable)
   and a different model family from the executors, which is what makes it
@@ -617,13 +675,15 @@ allowed to stretch.
   (14.3 vs 19.9 typical), but **no published independent benchmark score**
   existed at capture. It stays a documented fleet member without a ladder
   rung; the first independent score is its re-trigger.
-- `qwen3.6` and `gemma4` cost no credits under any plan and never burn out —
-  with `qwen4-35b-a3b` they are the zero-credit floor. `gemma4` is the prose
-  model (unusable for coding, owner's call, 2026-12-07) and closes the
-  unlimited chain; `qwen3.6` is previous generation (the provider itself
-  recommends `deepseek-v4-flash` to start from) and never leads an
-  implementation row. Set reasoning off with `none` so a log line pays zero
-  thinking tokens.
+- `qwen3.6` and `gemma4` cost no credits under any plan and never burn out.
+  Since feature #942 they are **escape rungs only**: every unfilled slot — the
+  unclassified route, the cheap lookup rows, the spawned low-stakes tasks —
+  resolves `qwen4-35b-a3b` alone, and the other two close the
+  `no-credits-continue-working` chain. `gemma4` is the prose model (unusable for
+  coding, owner's call, 2026-12-07); `qwen3.6` is previous generation (the
+  provider itself recommends `deepseek-v4-flash` to start from) and never leads
+  an implementation row. The lookup rows declare `thinking: off`, so a log line
+  pays zero thinking tokens by data rather than by advice.
 
 **`unit-lane` spans two rows — pick by the strongest step its triage returns,**
 not by the skill's name. The lane runs its judgment steps (triage, design,
@@ -643,8 +703,8 @@ original code — otherwise the fix itself needs re-catching on re-review.
 
 **Adversarial review (`review-change --adversarial N` / `--synthesize`):**
 reviewers never weaker than the model that authored the diff, and never the
-author's own family. The fleet carries six families across the four postures
-(GLM, DeepSeek, Moonshot, Xiaomi, Qwen, Tencent), so decorrelated reviewer pairs
+author's own family. The fleet carries seven families across the five postures
+(GLM, DeepSeek, Moonshot, Xiaomi, Qwen, Tencent, Anthropic), so decorrelated reviewer pairs
 are a routing decision, not a purchase: e.g. under Balanced, a
 `deepseek-v4-flash`-authored change reviews on `mimo-v2.6-flash` +
 `glm5.3-flash`; under Quality, add `glm5.3` or `kimi-k3.1-pro` as a third.
@@ -657,20 +717,26 @@ quickly).
 The December billing model changed what "saving" means. Every credit model
 now draws from one shared pool, so a flash rung is not free — it is a cheaper
 per-token rate on the same balance — and the no-counter models are the only
-route that cannot `402`. The tier policy therefore demotes only the
-mechanical, one-way passes:
+route that cannot `402`. Feature #942 turned that into a data rule: **every
+chain already ends on a no-counter model**, so the tier policy's demotion is
+the guarantee that it stays true rather than the only place it holds:
 
 - **Demoted under routing-on (default): `log-session`, `workflow-status`,
-  `audit-docs`** — and spawned task classes classified non-strength-sensitive
-  (`summarization`, `triage`, `mechanical-logging`, `catalog-step`,
-  `conduction`). These ride the zero-credit chain: `nan/qwen4-35b-a3b`,
-  `nan/qwen3.6`, `nan/gemma4` — models that cost no credits under any plan and
-  never run out. Every profile publishes that same chain on those rows, so the
-  opt-out changes nothing for them.
+  `audit-docs`** — the mechanical, one-way passes — and the cheap rows
+  (`triage-issue`, `batch-scheduler`) are published that way in every posture
+  too. They run `nan/qwen4-35b-a3b` alone, the strongest model that costs no
+  credits under any plan, with `thinking: off`. Every profile publishes the
+  same row, so the opt-out changes nothing for them.
 - **Everything else runs its profile's ladder verbatim** — judgment slots
   (`audit-pr`, `product-audit`, `review-change`, `unit-lane`) and executor
-  phases included. Economy's execution rows lead on the measured
-  `deepseek-v4-flash` blend and its planning rows on `glm5.3-flash`.
+  phases included. `balanced` (the default) executes on the measured
+  `deepseek-v4-flash` blend and plans on `glm5.3-flash`.
+- **Spawned tasks follow the row their class names.** `review-axis` resolves
+  the review row, `audit-verdict` the merge gate, `planning` the product
+  definition row; every low-stakes class (`summarization`, `triage`,
+  `mechanical-logging`, `catalog-step`, `conduction`) — and any unknown
+  class — resolves the unclassified route, which is `qwen4-35b-a3b` alone. A
+  spawn that needs more says so in the catalog, never by inheriting a posture.
 - **Opt-out, two levels.** Global: `"tierRouting": false` (or
   `{"enabled": false}`). Per skill: `{"skills": {"log-session": false}}`. With
   the opt-out applied, the affected routes match the profile's published
@@ -696,7 +762,7 @@ this preset has no such entry, so `relay check` answers
 perfectly healthy install.
 
 **`/nan-command-routes` closes that gap with consent.** The command plans the
-two routes from the **selected posture's ladder** (economy by default; an
+two routes from the **selected posture's ladder** (balanced by default; an
 ordered `presetProfile` uses its first entry), shows the plan, and writes only
 after you confirm:
 
@@ -720,13 +786,13 @@ after you confirm:
 /nan-command-routes
 ```
 
-The result, under the default economy posture:
+The result, under the default balanced posture:
 
 ```jsonc
 {
   "commands": {
-    "execute-phase": { "model": ["nan/deepseek-v4-flash", "nan/glm5.3-flash", "nan/mimo-v2.6-flash", "nan/qwen4-35b-a3b"], "thinking": "inherit" },
-    "review-change": { "model": ["nan/glm5.3-flash", "nan/deepseek-v4-flash", "nan/mimo-v2.6-flash", "nan/qwen4-35b-a3b"], "thinking": "high" }
+    "execute-phase": { "model": ["nan/deepseek-v4-flash", "nan/hy4-flash", "nan/glm5.3-flash", "nan/qwen4-35b-a3b"], "thinking": "medium" },
+    "review-change": { "model": ["nan/glm5.3-flash", "nan/deepseek-v4-flash", "nan/qwen4-35b-a3b"], "thinking": "high" }
   }
 }
 ```
@@ -750,10 +816,10 @@ records what this page was built from and when.
 | Source | Where it lives | What goes here |
 |---|---|---|
 | Model catalog, capabilities, reasoning matrix, rate limits | [nan.builders/docs/models](https://nan.builders/docs/models) | sizes, contexts, tool-calling format, the reasoning-control table, per-model concurrency/tpm, the rolling-4h window |
-| Exported model facts (the capability record's source) | `@gtrabanco/pi-nan-provider`'s `NAN_MODEL_FACTS` ([gtrabanco/pi-nan-provider](https://github.com/gtrabanco/pi-nan-provider)) — this capture reads the published `1.10.0` tarball, fetched 2026-12-12 (the installed pin stays `1.9.2` until #905 lands its bump, and the capability record is `immaterial` at either) | `contextWindow`, `toolCalling`, `cacheMode` and the reasoning ladder, with a provenance id per cell — and, since 1.10.0, the per-model catalog notes the December rates and long-prompt tiers were read from |
+| Exported model facts (the capability record's source) | `@gtrabanco/pi-nan-provider@1.10.1`'s `NAN_MODEL_FACTS` ([gtrabanco/pi-nan-provider](https://github.com/gtrabanco/pi-nan-provider)), fetched 2026-12-12 — the pin this package installs | `contextWindow`, `toolCalling`, `cacheMode` and the reasoning ladder, with a provenance id per cell — and, since 1.10.0, the per-model catalog notes the December rates and long-prompt tiers were read from |
 | Current per-model prices | [cloud.nan.builders](https://cloud.nan.builders/r/7GK06FX8) — the signed-in **Credit packs** page's rates table | the credits-per-1M table the snapshot's December numbers were verified against, cell by cell |
 | Plans, packs, the pool balance | [cloud.nan.builders](https://cloud.nan.builders/r/7GK06FX8) (member panel) and the provider's [homepage](https://nan.builders/) | one shared pool, the member balance header (14,000 credits), pack pricing; the premium plan's 40,000 is homepage-sourced only |
-| Measured traffic (this workflow's own) | December 2026 session transcripts, aggregated per model and priced through the rates above | the cache-hit ratios and blended cr/1M behind the economy order (`deepseek-v4-flash` 0.79 vs `glm5.3-flash` 1.97) |
+| Measured traffic (this workflow's own) | December 2026 session transcripts, aggregated per model and priced through the rates above | the cache-hit ratios and blended cr/1M behind the execution order (`deepseek-v4-flash` 0.79 vs `glm5.3-flash` 1.97) |
 | Community cost guide (cost-only, by @ntizar) | [nan.builders/es/model-guide](https://nan.builders/es/model-guide) | the blended `typical credits per 1M` figures and the cached/equilibrated/output scenario math |
 | Operator identity & privacy | [nan.builders/privacy](https://nan.builders/privacy) | Helmcode S.L. (Spain), the AEPD-supervised policy behind the residency note |
 

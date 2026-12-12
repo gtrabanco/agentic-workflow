@@ -75,13 +75,16 @@ test("parity: the README's ladder header names the five postures in the preset's
   const doc = readme();
   const header = /^\| Task \| Skills \| Thinking \|.*$/mu.exec(doc);
   assert.ok(header, "the README's ladder table has no header row");
-  const names = header[0].split(" | ").slice(3).map((cell) => cell.replace(/\*\*/gu, "").trim().toLowerCase());
+  const names = header[0]
+    .split(" | ")
+    .slice(3)
+    .map((cell) => cell.replace(/\|\s*$/u, "").replace(/\*\*/gu, "").trim().toLowerCase());
   assert.deepEqual(names, ["max", "quality", "balanced (default)", "economy", "no-credits"]);
   assert.deepEqual([...PROFILES], ["max", "quality", "balanced", "economy", "no-credits-continue-working"]);
 });
 
 test("parity: the README states the default posture the preset resolves", () => {
   const doc = readme();
-  assert.match(doc, /`balanced`\*\* is the default|default posture is \*\*`balanced`\*\*/iu, "the README names balanced as the default");
+  assert.match(doc, /`balanced` is the default posture/iu, "the README names balanced as the default");
   assert.match(doc, /`max`/u, "and documents the max posture");
 });

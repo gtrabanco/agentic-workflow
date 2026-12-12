@@ -78,9 +78,9 @@ const DECEMBER_CANDIDATES = [
   "gpt-6-astra",
 ];
 
-/** The six the verdicts hold out of every ladder; `glm5.4` is the seventh
- *  candidate and the only one that earned rungs, so it reads as routed. */
-const HELD_CANDIDATES = DECEMBER_CANDIDATES.filter((slug) => slug !== "glm5.4");
+/** The five the verdicts hold out of every ladder; `glm5.4` and
+ *  `claude-opus-5-5` earned rungs, so they read as routed. */
+const HELD_CANDIDATES = DECEMBER_CANDIDATES.filter((slug) => !["glm5.4", "claude-opus-5-5"].includes(slug));
 
 /** The tier the snapshot itself states: no counter → free, credits → paid. */
 function impliedTier(model) {
@@ -97,7 +97,7 @@ test("catalog snapshot: the 1.10.0 catalog carries every chat model, and the rou
   assert.equal(slugs.length, 21, "the catalog at the provider 1.10.0 facts pin is 21 chat models");
   assert.equal(new Set(slugs).size, slugs.length, "the snapshot names each chat model once");
   const routed = Object.keys(NAN_MODELS);
-  assert.equal(routed.length, 15, "the routed fleet is the 15 models the tier map bills");
+  assert.equal(routed.length, 16, "the routed fleet is the 16 models the tier map bills");
   for (const slug of routed) {
     const model = CHAT_MODELS.find((m) => m.slug === slug);
     assert.ok(model, `the tier map routes ${slug}, which the snapshot does not carry`);
@@ -108,8 +108,8 @@ test("catalog snapshot: the 1.10.0 catalog carries every chat model, and the rou
     );
   }
   assert.deepEqual(UNLIMITED_MODELS.map((m) => m.slug), ["qwen4-35b-a3b", "qwen3.6", "gemma4"], "the no-counter set");
-  assert.equal(CREDIT_MODELS.length, 18, "the catalog prices 18 chat models in credits: 12 routed + the 6 held December candidates");
-  assert.equal(CREDIT_MODELS.filter((m) => routed.includes(m.slug)).length, 12, "the routed fleet draws on exactly 12 credit models");
+  assert.equal(CREDIT_MODELS.length, 18, "the catalog prices 18 chat models in credits: 13 routed + the 5 held December candidates");
+  assert.equal(CREDIT_MODELS.filter((m) => routed.includes(m.slug)).length, 13, "the routed fleet draws on exactly 13 credit models");
 });
 
 test("catalog snapshot: a chat model without a rung states its verdict and its reason, and a routed one carries neither", async () => {
@@ -281,9 +281,12 @@ function impliedHarness(model) {
   return "unmeasured";
 }
 
-/** The cache posture the snapshot's own rate pair implies — never `flat` by
- *  default: a model that publishes no pair has stated no economics at all. */
+/** The cache posture the snapshot's own facts imply — an opt-in cache never
+ *  engages on this route (the executor path sends no `cache_control`), so it is
+ *  `flat` whatever its rate pair says; otherwise the pair decides, and a model
+ *  that publishes none has stated no economics at all. */
 function impliedCachePosture(model) {
+  if (model.cache_mode === "opt-in") return "flat";
   const source = model.rates;
   const input = source?.input?.credits_per_1m;
   const cached = source?.cached?.credits_per_1m;

@@ -63,6 +63,11 @@
 //                video generation and stays out. The `context` cells follow the
 //                provider's exported facts (1,000,000 for the five entries the
 //                provider states that way; 1,048,576 for its 2^20 entries).
+//   Correction (2026-12-12, feature #942): the owner's portal re-check reads
+//                `glm5.3` cached at **9.10** credits/1M (the 2026-12-07 capture
+//                had 1.05) and publishes `gpt-6.1-terra`'s cache-write cell
+//                (62.50). Both are corrections of a stale cell, not a new rate
+//                table: every other row re-checks identical.
 //   Re-capture (2026-12-12, feature #942): the catalog is re-captured in place
 //                against @gtrabanco/pi-nan-provider@1.10.0 — the release whose
 //                exported facts first carry the seven 2026-12.2 chat models.
@@ -286,10 +291,11 @@
       "cost": 0,
       "rates": {
         "input":  { "credits_per_1m": 49.00 },
-        "cached": { "credits_per_1m": 1.05 },
+        "cached": { "credits_per_1m": 9.10 },
         "output": { "credits_per_1m": 154.00 }
       },
       "typical_credits_per_1m": 11.5,
+      "tokens_per_1000_credits": 87300000,
       "tags": ["ZDR"],
       "capabilities": ["Tool calling", "Reasoning (always on)", "Vision", "Audio", "Video", "Streaming"],
       "note": "Premium REQUIRED. Tope 400M/4h rolling. GLM siempre razona — `none` → minimal.",
@@ -444,9 +450,7 @@
         "output": { "credits_per_1m": 220.00 }
       },
       "capabilities": ["Tool calling", "Reasoning (always on)", "Vision", "JSON mode", "json_schema"],
-      "routing": "catalog-only",
-      "routing_reason": "Held: 70 / 13 / 220 is more expensive than glm5.3 on every line — 16.1 vs 3.5 blended cr/1M at this workflow's 96 % cache-hit mix, 12× on the cached cell that dominates here — and the release carries no independent benchmark score at this capture.",
-      "note": "Always reasons (reasoning_effort low/high/max; none and minimal are applied as low). Vision input. The card prices cache reads at 13 cr/1M, twelve times glm5.3's 1.05 — the cell this workflow actually bills."
+      "note": "Always reasons (reasoning_effort low/high/max; none and minimal are applied as low). Vision input. Routed by feature #942 as the successor planner and judgment rung: 70 / 13 / 220 is exactly glm5.3's trio × 10/7 — +43 % on every cell, so it enters where the work is worth it (quality/max planning and judgment), never the cost-sensitive rows."
     },
     {
       "name": "Claude Haiku 5.5",
@@ -510,9 +514,7 @@
         "cache_write": { "credits_per_1m": 250.00 }
       },
       "capabilities": ["Tool calling", "Reasoning control", "Vision", "json_schema"],
-      "routing": "catalog-only",
-      "routing_reason": "Held: the fleet's #1 AA Intelligence Index (58) and its long-horizon edge (ProgramBench +11.5) are real, but 205 blended cr/1M — 13× kimi's 15.7 with no cache path on this route — is a rung the quality posture's work does not need to buy.",
-      "note": "Caching: cache_control content blocks, 5-minute default or ttl 1h; the write bills 250 cr/1M at 5 minutes, 400 at 1 hour. No long-prompt tier. Vendor SWE-bench Pro 89.9."
+      "note": "Caching: cache_control content blocks, 5-minute default or ttl 1h; the write bills 250 cr/1M at 5 minutes, 400 at 1 hour. No long-prompt tier. Vendor SWE-bench Pro 89.9. Routed by feature #942 as the 'max' posture's executor only: its opt-in cache never engages on this route, so 204 blended cr/1M is one credit period per unit — a cost the quality posture does not buy and max does."
     },
     {
       "name": "GPT 6.1 Terra",
@@ -528,7 +530,8 @@
       "rates": {
         "input":  { "credits_per_1m": 50.00 },
         "cached": { "credits_per_1m": 2.50 },
-        "output": { "credits_per_1m": 250.00 }
+        "output": { "credits_per_1m": 250.00 },
+        "cache_write": { "credits_per_1m": 62.50 }
       },
       "capabilities": ["Tool calling (chat/completions with reasoning off only)", "Reasoning control", "Vision", "json_schema"],
       "routing": "catalog-only",

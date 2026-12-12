@@ -1,7 +1,7 @@
 // registration.test.mjs — the companion registers its preset into the main
 // package's seam (issue #388 AC3), now carrying its named profile catalog
 // (amendment 2): installing the companion restores model routing without user
-// config changes — under the default `economy` posture when nothing is
+// config changes — under the default `balanced` posture when nothing is
 // selected, and under the selected posture when `presetProfile` names one.
 
 import { test } from "node:test";
@@ -29,7 +29,7 @@ test("extension: importing and invoking the extension registers the preset with 
     const preset = findProviderPreset(PROVIDER);
     assert.ok(preset, "the preset is registered");
     assert.equal(preset.provider, PROVIDER);
-    assert.deepEqual([...preset.profiles], ["quality", "balanced", "economy", "no-credits-continue-working"]);
+    assert.deepEqual([...preset.profiles], ["max", "quality", "balanced", "economy", "no-credits-continue-working"]);
     assert.equal(preset.defaultProfile, DEFAULT_PROFILE);
   } finally {
     clearProviderPresets();
@@ -45,7 +45,7 @@ test("seam sharing: the registry the companion fills is the registry the main pa
   }
 });
 
-test("AC3: with the preset registered, routing resolves without any user config change — economy by default", () => {
+test("AC3: with the preset registered, routing resolves without any user config change — balanced by default", () => {
   try {
     extension({});
     const available = (p) => p === PROVIDER;
@@ -55,6 +55,7 @@ test("AC3: with the preset registered, routing resolves without any user config 
     assert.equal(candidates[0].builtIn, true);
     // tier routing on by default: the mechanical pass rides the zero-credit chain
     assert.equal(candidates[0].route.model[0], `${PROVIDER}/qwen4-35b-a3b`);
+    assert.equal(defaultEntry, `${PROVIDER}.balanced`, "the preset's own default is the entry the seam appends");
   } finally {
     clearProviderPresets();
   }
@@ -68,14 +69,14 @@ test("presetProfile selection travels through the merged config to the preset's 
     assert.deepEqual(effectiveProfileOrder(config, { providerAvailable: available }), [
       "default",
       "nan.quality",
-      defaultEntry,
+      "nan.economy",
     ]);
     const candidates = resolveProfileChain(config, "audit-pr", { providerAvailable: available });
     assert.equal(candidates[0].profile, "nan.quality");
     assert.deepEqual(candidates[0].route, PROFILE_LADDERS.quality.commands["audit-pr"]);
-    // the fallback entry is right behind it, under the same provider
-    assert.equal(candidates[1].profile, defaultEntry);
-    assert.deepEqual(candidates[1].route, resolvePresetProfile({ tierRouting: true }).commands["audit-pr"]);
+    // the listed fallback is right behind it, under the same provider
+    assert.equal(candidates[1].profile, "nan.economy");
+    assert.deepEqual(candidates[1].route, PROFILE_LADDERS.economy.commands["audit-pr"]);
   } finally {
     clearProviderPresets();
   }

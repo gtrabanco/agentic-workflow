@@ -291,12 +291,18 @@ test("record: the tool-harness residue closes by fact — every OpenAI-tools ent
 test("record: the December fleet is recorded at the pin that first asserted it", async () => {
   const { NAN_MODEL_CAPABILITIES } = await import("../dist/phase-batching.js");
   const { MODEL_CAPABILITY_PROVENANCE } = await import("../dist/model-capabilities.generated.js");
-  for (const slug of ["qwen4-35b-a3b", "qwen4-max", "hy4-flash"]) {
+  for (const slug of ["qwen4-35b-a3b", "qwen4-max", "hy4-flash", "glm5.4", "claude-opus-5-5"]) {
     assert.ok(NAN_MODEL_CAPABILITIES[slug], `${slug}: the new model has a capability row`);
   }
   assert.equal(NAN_MODEL_CAPABILITIES["qwen4-35b-a3b"].context_window, 262_144, "the S7 model keeps NaN's served window");
   assert.equal(NAN_MODEL_CAPABILITIES["qwen4-max"].cache_posture, "discounted", "its published pair is cheaper cached");
-  assert.equal(MODEL_CAPABILITY_PROVENANCE.version, "1.8.3", "the pin names the release that first asserted these facts");
+  assert.equal(NAN_MODEL_CAPABILITIES["glm5.4"].cache_posture, "discounted", "feature #942: glm5.4's automatic cache at 13 < 70");
+  assert.equal(
+    NAN_MODEL_CAPABILITIES["claude-opus-5-5"].cache_posture,
+    "flat",
+    "feature #942: an opt-in cache never engages on this route, so opus bills the input rate",
+  );
+  assert.equal(MODEL_CAPABILITY_PROVENANCE.version, "1.10.1", "the pin names the release that first asserted this record");
 });
 
 test("record: the phase count is this preset's policy, applied to the recorded facts", async () => {

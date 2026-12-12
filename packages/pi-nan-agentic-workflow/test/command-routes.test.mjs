@@ -43,7 +43,7 @@ test("the tier commands are the crate's own two routes", () => {
   assert.deepEqual({ ...RELAY_TIER_COMMANDS }, { cheap: "execute-phase", strong: "review-change" });
 });
 
-test("plan: an empty project gains both routes from the economy default", () => {
+test("plan: an empty project gains both routes from the balanced default", () => {
   const f = fixture();
   try {
     const plan = planCommandRouteMaterialization({ cwd: f.cwd, agentDir: f.agentDir, projectTrusted: true });
@@ -54,9 +54,9 @@ test("plan: an empty project gains both routes from the economy default", () => 
       assert.deepEqual(fill.keys, ["model", "thinking"], `${fill.command}: both keys are absent`);
     }
     const cheap = plan.fills.find((fill) => fill.command === "execute-phase");
-    assert.deepEqual(cheap.route.model, PROFILE_LADDERS.economy.commands["execute-phase"].model);
+    assert.deepEqual(cheap.route.model, PROFILE_LADDERS.balanced.commands["execute-phase"].model);
     const strong = plan.fills.find((fill) => fill.command === "review-change");
-    assert.deepEqual(strong.route.model, PROFILE_LADDERS.economy.commands["review-change"].model);
+    assert.deepEqual(strong.route.model, PROFILE_LADDERS.balanced.commands["review-change"].model);
   } finally {
     f.cleanup();
   }
@@ -69,8 +69,8 @@ test("apply: writes the plan, and a second plan has nothing left to fill", () =>
     assert.equal(receipt.written, true);
     assert.equal(receipt.backup, null, "a file that did not exist needs no backup");
     const written = JSON.parse(readFileSync(projectPath(f.cwd), "utf8"));
-    assert.deepEqual(written.commands["execute-phase"].model, PROFILE_LADDERS.economy.commands["execute-phase"].model);
-    assert.deepEqual(written.commands["review-change"].model, PROFILE_LADDERS.economy.commands["review-change"].model);
+    assert.deepEqual(written.commands["execute-phase"].model, PROFILE_LADDERS.balanced.commands["execute-phase"].model);
+    assert.deepEqual(written.commands["review-change"].model, PROFILE_LADDERS.balanced.commands["review-change"].model);
     const again = planCommandRouteMaterialization({ cwd: f.cwd, agentDir: f.agentDir, projectTrusted: true });
     assert.deepEqual(again.fills, [], "idempotent: every key is present after the first write");
   } finally {
@@ -96,7 +96,7 @@ test("precedence: a user-written key survives, per key, and its sibling still fi
     );
     const written = JSON.parse(readFileSync(projectPath(f.cwd), "utf8"));
     assert.equal(written.commands["execute-phase"].model, "nan/hy4", "the user value is never rewritten");
-    assert.deepEqual(written.commands["execute-phase"].thinking, PROFILE_LADDERS.economy.commands["execute-phase"].thinking);
+    assert.deepEqual(written.commands["execute-phase"].thinking, PROFILE_LADDERS.balanced.commands["execute-phase"].thinking);
   } finally {
     f.cleanup();
   }
@@ -257,12 +257,12 @@ test("relay: after the materialization the crate's resolver answers both tiers",
     applyCommandRouteMaterialization({ cwd: f.cwd, agentDir: f.agentDir, projectTrusted: true });
     const projectText = readFileSync(projectPath(f.cwd), "utf8");
     const cheap = resolveTierReference({ tier: "cheap", projectText });
-    assert.equal(cheap.model, PROFILE_LADDERS.economy.commands["execute-phase"].model[0]);
+    assert.equal(cheap.model, PROFILE_LADDERS.balanced.commands["execute-phase"].model[0]);
     assert.equal(cheap.source, "commands.execute-phase");
     const strong = resolveTierReference({ tier: "strong", projectText });
-    assert.equal(strong.model, PROFILE_LADDERS.economy.commands["review-change"].model[0]);
+    assert.equal(strong.model, PROFILE_LADDERS.balanced.commands["review-change"].model[0]);
     assert.equal(strong.source, "commands.review-change");
-    assert.equal(strong.thinking, PROFILE_LADDERS.economy.commands["review-change"].thinking, "the ladder's thinking level travels");
+    assert.equal(strong.thinking, PROFILE_LADDERS.balanced.commands["review-change"].thinking, "the ladder's thinking level travels");
   } finally {
     f.cleanup();
   }
