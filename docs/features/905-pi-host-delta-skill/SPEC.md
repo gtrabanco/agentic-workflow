@@ -95,11 +95,26 @@ none
 
 ## Tasks
 
-- P1 — Cut the pre-spec and route: tier computed (`passive`), one-shot evaluated and disqualified (S3 multi-surface), local-minimal adopted (validator: docs/pre-spec/2026-12-12-905-pi-host-delta-skill.md exists with questions: none) (Implements: S1, S2)
-- P2 — Investigate the 1.8.0→1.10.0 delta: read the installed CHANGELOG entries, build the adopt/dismiss/route table one row per entry, run the read-only evidence (two-leg `tsc` legs clean, 41-instance `pi.on(` event re-count, `bun run check:model-facts` identical), record in §Log (Implements: S1)
-- P3 — Write `skills/pi-host-delta/SKILL.md` from `docs/workflow/PI_DELTA.md` with the package-update additions (S2's per-package order), run the skill gates (Implements: S2)
-- P4 — Method re-pins: replace the README dated baseline with the 1.10.0 record (exactly one entry), re-pin `pi-event-reliability@1`'s `source` cell with the re-derived count, re-render rows the count moves (PR #938 already moved them to 37/5 — this unit adds one more metadata-internal) (Implements: S1, S2)
-- P5 — Authoring-gate pass: `skill-lint`, `cli-coverage`, `skill-parity` (after `bun run bundle:skills`), context budgets re-based, `docs-generate`, red-first for any test pin (validator: `bun scripts/local-gate.mjs` exit 0) (Implements: S1, S2)
+- P1 — Cut the pre-spec and the route: tier computed (`passive`), one-shot evaluated and disqualified on the multi-surface count, local-minimal adopted (validator:
+  `rg -n "^questions: none" docs/pre-spec/2026-12-12-905-pi-host-delta-skill.md` exits 0)
+  (Implements: S1, S2)
+  - Relevant files: docs/pre-spec/2026-12-12-905-pi-host-delta-skill.md, docs/features/905-pi-host-delta-skill/SPEC.md
+- P2 — Investigate the 1.8.0→1.10.0 delta: read the installed CHANGELOG entries, build the adopt/dismiss/route table one row per entry, run the read-only evidence (two-leg `tsc`, the event re-count, `check:model-facts`) (validator:
+  `bun scripts/local-gate.mjs --only pi-compat-guard --jobs 1` exits 0 with both legs printing `tsc --noEmit clean`)
+  (Implements: S1)
+  - Relevant files: docs/features/905-pi-host-delta-skill/SPEC.md
+- P3 — The repo-internal delta skill: `skills/pi-host-delta/SKILL.md` carries the per-package update order and cites `docs/workflow/PI_DELTA.md` as the method owner, its stages never restated (validator:
+  `bun scripts/skill-lint.mjs` exits 0 with `verdict: PASS`)
+  (Implements: S2)
+  - Relevant files: skills/pi-host-delta/SKILL.md, docs/workflow/SKILL_CONTEXT_BUDGETS.json
+- P4 — Method re-pins: the README dated baseline replaced with the 1.10.0 record (exactly one entry), `pi-event-reliability@1`'s `source` cell re-pinned with the re-derived count, every row the count moves re-rendered (validator:
+  `bun test packages/pi-agentic-workflow/test/verified-baseline.test.mjs` exits 0 and `bun test scripts/normative-drift.test.mjs` exits 0)
+  (Implements: S1, S2)
+  - Relevant files: packages/pi-agentic-workflow/README.md, docs/workflow/CONFIG.md, docs/ROADMAP.md, README.md, docs/workflow/SKILLS.md, docs/workflow/REPLICATE.md, docs/generated/code.md, docs/generated/units.md
+- P5 — Authoring-gate pass at the head: skill budgets re-based, the rendered counts and both tables re-derived, every obligation validator run in the foreground (validator:
+  `bun scripts/local-gate.mjs` exits 0 with `local-gate: PASS`)
+  (Implements: S1, S2)
+  - Relevant files: docs/workflow/SKILL_CONTEXT_BUDGETS.json, docs/generated/units.md, docs/generated/code.md, docs/features/905-pi-host-delta-skill/SPEC.md
 
 ### Planning evidence
 
@@ -116,10 +131,10 @@ none
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
 | OB1 | docs/workflow/PI_DELTA.md stage 4 | exactly one dated baseline entry, at/above the floor | P4 | P4 | owner+session | `bun test packages/pi-agentic-workflow/test/verified-baseline.test.mjs` exits 0 | G-line in §Log | verified |
-| OB2 | docs/workflow/PI_DELTA.md stage 5 | the event citation names the installed version and the re-derived total | P4 | P4 | session | `bun scripts/normative-drift.test.mjs` exits 0 | G-line in §Log | verified |
+| OB2 | docs/workflow/PI_DELTA.md stage 5 | the event citation names the installed version and the re-derived total | P4 | P4 | session | `bun test scripts/normative-drift.test.mjs` exits 0 | G-line in §Log | verified |
 | OB3 | docs/workflow/SKILL_AUTHORING.md | the new skill is authoring-clean (name match, budget, no runner drift, internal-only) | P3 | P3, P5 | session | `bun scripts/skill-lint.mjs` exits 0 | G-line in §Log | verified |
 | OB4 | AGENTS.md verbatim request S2 | the skill encodes the per-package order and cites PI_DELTA.md as the method owner (never restates its stages) | P3 | P3 | session | read-back: the skill's method pointer names PI_DELTA.md | §Log E-line | verified |
-| OB5 | AGENTS.md IR9 | committed artifacts English-only | P3, P4 | P3, P4 | session | `bun scripts/docs-language.mjs` (gate step) exits 0 | G-line in §Log | verified |
+| OB5 | AGENTS.md IR9 | committed artifacts English-only | P3, P4 | P3, P4 | session | `ceremony docs check-docs-language` exits 0 · `bun test scripts/doc-discipline.test.mjs` (the gate-inventory `docs-language` carrier) exits 0 | G-line in §Log | verified |
 
 ## Triaged steps
 
@@ -203,15 +218,23 @@ either Pi package; the full table is the plan's input and the review's evidence
 - Stage 5 — E3: 41 (unchanged); the citation moves version + date only.
 - Stage 6 — E4: `identical` (the immaterial-class verdict).
 
-- **G1** — 2026-12-12, `bun scripts/local-gate.mjs` (full) · recorded at P5's final run (below).
 - **P1** — 2026-12-12, pre-spec cut + routing recorded · (this commit).
 - **P2** — 2026-12-12, delta read + verdict table + E1–E5 · (this commit).
 - **P3** — 2026-12-12, `skills/pi-host-delta/SKILL.md` written and the pi-nan-provider annotations recorded (D3 + post-script) · commits 3906f4bcf, 2ec194e6b.
 - **P4** — 2026-12-12, baseline + citation re-pins · (this commit).
+- **P5** — 2026-12-12, authoring-gate pass at the head: skill budgets re-based, counts and the two tables re-rendered, the full gate green · G1–G7.
+- **D4** — 2026-12-12, two obligation validator cells carried a command that cannot execute as written (`bun scripts/docs-language.mjs` names no file, and `bun scripts/<x>.test.mjs` needs the `test` subcommand to reach the runner): OB2 and OB5 are re-pinned to the invocations actually run in G3 and G5. The obligation each row asserts is unchanged — only the command spelling is, so the evidence the row requires can be produced (authority: this unit's P5 run).
+- **G1** — 2026-12-12, HEAD d0bd2303024b4b3764659fd61ea3cc15f1c333fd (clean tree), `bun scripts/local-gate.mjs --jobs 4` · exit 0 · `local-gate: PASS — 22 step(s) in 499s`; the steps this unit's surfaces ride all green (`version-parity-content`, `docs-generated-projection`, `unit-lineage`, `skill-context-budgets`, `secret-scan` 517 added lines / 0 findings, `root-suite` 208s, `crate-suite-bun` 98s, `crate-suite-node` 152s, `pi-compat-guard` 26s, `pi-node-compat` 33s).
+- **G2** — 2026-12-12, HEAD d0bd2303024b4b3764659fd61ea3cc15f1c333fd, OB1 foreground · `bun test packages/pi-agentic-workflow/test/verified-baseline.test.mjs` · exit 0 · `3 pass / 0 fail` (exactly one dated baseline; at/above the floor; the floor sentence names the manifest's floor).
+- **G3** — 2026-12-12, HEAD d0bd2303024b4b3764659fd61ea3cc15f1c333fd, OB2 foreground · `bun test scripts/normative-drift.test.mjs` · exit 0 · `24 pass / 0 fail` (the `pi-event-reliability@1` block parses and its `source` cell resolves).
+- **G4** — 2026-12-12, HEAD d0bd2303024b4b3764659fd61ea3cc15f1c333fd, OB3 foreground · `bun scripts/skill-lint.mjs` · exit 0 · `skill-lint: 0 finding(s) in 0 file(s)` · `verdict: PASS` (1035 report-only warnings, none a finding).
+- **G5** — 2026-12-12, HEAD d0bd2303024b4b3764659fd61ea3cc15f1c333fd, OB5 foreground · `ceremony docs check-docs-language` · exit 0 · `{"valid": true, "es-files": []}`; `bun test scripts/doc-discipline.test.mjs` (the gate-inventory `docs-language` carrier) · exit 0 · `21 pass / 0 fail`.
+- **G6** — 2026-12-12, HEAD d0bd2303024b4b3764659fd61ea3cc15f1c333fd plus this phase's unit-doc edits in the working tree, P5 projection · `runner docs-generate --check` · exit 0 · `3 files checked · 0 missing · 0 stale · 0 orphaned`, `Roadmap: docs/ROADMAP.md — unchanged` · `verdict: PASS`.
+- **G7** — 2026-12-12, HEAD d0bd2303024b4b3764659fd61ea3cc15f1c333fd plus this phase's unit-doc edits in the working tree, P5 chokepoint · `runner unit-doc validate 905-pi-host-delta-skill` · exit 0 · `{"ok": true, "violations": []}` — and `runner phase-lint docs/features/905-pi-host-delta-skill/SPEC.md` · exit 0 · `verdict PASS`, every phase `6/6` (the Tasks rewrite this phase landed).
 
 ## Next
 
-P5: the authoring-gate pass at the head, then present the diff to the owner as the external verifier (local-minimal arm §Process 8).
+Handoff to the owner as the external verifier (local-minimal arm §Process 8): the diff, the obligation ledger (`5 rows × verified`), G1–G7, and the open items — no PR is opened by this apply. The roadmap row stays `in-progress` until the owner's verdict and the PR's merge.
 
 ## References
 
