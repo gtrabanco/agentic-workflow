@@ -231,6 +231,7 @@ either Pi package; the full table is the plan's input and the review's evidence
 - **G5** — 2026-12-12, HEAD d0bd2303024b4b3764659fd61ea3cc15f1c333fd, OB5 foreground · `ceremony docs check-docs-language` · exit 0 · `{"valid": true, "es-files": []}`; `bun test scripts/doc-discipline.test.mjs` (the gate-inventory `docs-language` carrier) · exit 0 · `21 pass / 0 fail`.
 - **G6** — 2026-12-12, HEAD d0bd2303024b4b3764659fd61ea3cc15f1c333fd plus this phase's unit-doc edits in the working tree, P5 projection · `runner docs-generate --check` · exit 0 · `3 files checked · 0 missing · 0 stale · 0 orphaned`, `Roadmap: docs/ROADMAP.md — unchanged` · `verdict: PASS`.
 - **G7** — 2026-12-12, HEAD d0bd2303024b4b3764659fd61ea3cc15f1c333fd plus this phase's unit-doc edits in the working tree, P5 chokepoint · `runner unit-doc validate 905-pi-host-delta-skill` · exit 0 · `{"ok": true, "violations": []}` — and `runner phase-lint docs/features/905-pi-host-delta-skill/SPEC.md` · exit 0 · `verdict PASS`, every phase `6/6` (the Tasks rewrite this phase landed).
+- **G8** — 2026-12-12, HEAD 6aaac8ffbcdbfc20b2e5284fe87bf5d79efece11, P5's final run · `bun scripts/local-gate.mjs --jobs 4` · exit 0 · `local-gate: PASS — 22 step(s) in 499s` (`secret-scan` 0 findings, `version-parity-content`, `unit-lineage`, `docs-generated-projection`, `skill-context-budgets`, `root-suite` 207s, `crate-suite-bun` 97s, `crate-suite-node` 152s, `pi-compat-guard` 27s, `pi-node-compat` 33s).
 
 ## Next
 
