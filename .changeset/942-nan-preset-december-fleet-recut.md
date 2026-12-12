@@ -1,8 +1,14 @@
 ---
 "@gtrabanco/pi-nan-agentic-workflow": minor
+"@gtrabanco/pi-agentic-workflow": patch
 ---
 
 feat(942): five postures, explicit thinking, the unlimited tail and the 1.10.1 pin
+
+The pi package's intent is the dependency-pin move this PR carries: its exact
+`@gtrabanco/agentic-workflow` pin rides the crate's own 5.0.2 fix in the same
+merge (the workspace resolves the sibling from the folder, so the pin names the
+version this merge ships).
 
 The preset ships five cost postures and **`balanced` is the new default**
 (owner decision 2026-12-12, replacing `economy`). A new **`max`** posture is the
