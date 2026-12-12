@@ -478,6 +478,14 @@ Fused: design + plan — one investigate→orient→ask→decide pass, carriers 
   differed). Repaired by pasting the machine's own derivation; the plan-stage
   verdict now reads `LINEAGE OK — lane-era (triage block re-derives) ·
   obligations declared (14) · stage plan`.
+- **E13** — 2026-12-12, `bun scripts/local-gate.mjs --jobs 2` at `ecec8a324` after the
+  lineage repair · **exit 0** · `local-gate: PASS — 22 step(s) in 867s`, with
+  `root-suite: exit 0` in 492s, `crate-suite-bun: exit 0`, `crate-suite-node:
+  exit 0`, `schema-node-compat: exit 0`, `pi-node-compat: exit 0`,
+  `pi-compat-guard: exit 0`, `unit-lineage: exit 0`, `docs-generated-projection:
+  exit 0`, `journal-carrier-check: exit 0`, `log-immutability: exit 0` and
+  `skill-context-budgets: exit 0`. This E line is the docs-only commit that
+  records the run.
 - **P6** — 2026-12-12, the unit's state lands through its writers (`78e0ffae5`).
 
 ## Next
