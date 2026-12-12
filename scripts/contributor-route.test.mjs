@@ -163,7 +163,7 @@ test("S3: the template predicate refuses a copy that drops a shape", () => {
 });
 
 test("S5: the branch touches nothing outside the issue's in-scope roots", () => {
-  const { subject, outside } = touchedSetVerdict(branchFiles());
+  const { subject, outside } = touchedSetVerdict(branchFiles(), branchUnit(currentBranch()));
   if (subject === null) {
     // No subject: this branch is not this unit's delivery, so the frozen root
     // list has nothing to say about it. Recorded as *no subject*, never as a
@@ -188,15 +188,55 @@ test("S5: the touched-set case judges its own unit's branch and reports no subje
   assert.deepEqual(verdict.outside, [], "and it judges nothing else");
 
   const own = [...UNIT_FILES, "docs/workflow/LOCAL_MODE.md"];
-  assert.deepEqual(touchedSetVerdict(own).outside, [], "this unit's own branch stays inside its roots");
-  assert.deepEqual(touchedSetVerdict([...own, "skills/review-change/SKILL.md"]).outside, ["skills/review-change/SKILL.md"], "the case is still strong on the branch it belongs to");
+  assert.deepEqual(touchedSetVerdict(own, UNIT_ID).outside, [], "this unit's own branch stays inside its roots");
+  assert.deepEqual(touchedSetVerdict([...own, "skills/review-change/SKILL.md"], UNIT_ID).outside, ["skills/review-change/SKILL.md"], "the case is still strong on the branch it belongs to");
+});
+
+test("S5: another unit's branch carries no subject even when it edits this unit's files", () => {
+  // The guide is the repository's most-edited file, so a file-based subject rule
+  // claimed every branch that touched `AGENTS.md` and then refused its
+  // legitimate `scripts/` paths (issue #940's branch was the first). The subject
+  // is the unit the branch name declares, never a shared file.
+  const guideEditingStranger = [...UNIT_FILES, "scripts/local-gate.mjs", "docs/fix/940-x/SPEC.md"];
+  assert.equal(branchUnit("fix/940-push-range-tree-state"), "940", "a unit branch names its own number");
+  assert.equal(branchUnit("fix/890-contributor-route"), UNIT_ID, "this unit's own branch resolves to it");
+  assert.equal(branchUnit("local-first-gate"), null, "a branch with no unit number declares no subject");
+  assert.equal(touchedSetVerdict(guideEditingStranger, branchUnit("fix/940-push-range-tree-state")).subject, null, "a stranger's branch is judged by nothing");
+  assert.notEqual(touchedSetVerdict(UNIT_FILES, branchUnit("fix/890-contributor-route")).subject, null, "this unit's own branch keeps its subject");
 });
 
 /** The touched-set verdict for a branch: its subject (null when the branch is
  *  not this unit's delivery) and every path the frozen root list refuses. */
-export function touchedSetVerdict(files) {
-  const subject = unitSubject(files);
+export function touchedSetVerdict(files, unit = null) {
+  const subject = unit === UNIT_ID ? unitSubject(files) : null;
   return { subject, outside: subject === null ? [] : outsideScope(files) };
+}
+
+/** This case's own unit — the branch name's number it judges (issue #940). */
+const UNIT_ID = "890";
+
+/**
+ * The unit a branch name declares: `fix/890-topic` → `890`, and a branch with no
+ * unit number → `null`.
+ *
+ * The delivery a frozen root list describes is one unit's, and a branch names
+ * that unit. Testing membership by the *files* a branch touched made every
+ * branch that edited a shared document (the guide, the tutorial's index) look
+ * like this unit's delivery — so the case refused another unit's legitimate
+ * paths. The branch name is the declaration; the file set never was one.
+ */
+export function branchUnit(name) {
+  const match = /^(?:fix|feat|feature|docs|chore)\/(\d+)-/u.exec(String(name ?? "").trim());
+  return match === null ? null : match[1];
+}
+
+/** The branch this checkout is on, or `""` when git cannot answer. */
+function currentBranch() {
+  try {
+    return execFileSync("git", ["rev-parse", "--abbrev-ref", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim();
+  } catch {
+    return "";
+  }
 }
 
 /**
