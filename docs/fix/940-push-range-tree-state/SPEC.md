@@ -179,10 +179,16 @@ none
 ## Known pre-existing issues
 
 - `scripts/index-document.test.mjs` is red on this branch's base (duplicate
-  `## Fixes` rows for issues #928 and #915 in `docs/ROADMAP.md`). **Affects
-  this unit**: it is a live-tree reader inside the declared class, so the
-  class run is red for a reason this unit did not cause. A row removal has no
-  writer (issue #926), so it is reported to the owner rather than hand-edited.
+  `## Fixes` rows for issues #928 and #915 in `docs/ROADMAP.md`, byte-identical
+  pairs). **Affects this unit**: it is a live-tree reader inside the declared
+  class, so the class run is red for a reason this unit did not cause — and with
+  the empty verdict no longer standing the class down, every docs-only push now
+  reports it instead of publishing over it. A row removal has no writer (issue
+  #926), so it is routed to the owner (D4), never hand-edited.
+- `scripts/contributor-route.test.mjs`'s S5 case claimed every branch that
+  edited `AGENTS.md` as its own subject and refused that branch's `scripts/`
+  paths. **Affected this unit** (this unit edits the guide); repaired at the
+  case's subject rule (F1), not by widening its roots.
 
 ## Tasks
 
@@ -233,15 +239,15 @@ none
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| O1 | S1, S2, S3, AC1 | a docs-only push range runs the live-tree readers: the empty verdict never drops the class | P2 | P2 | execute-phase | `bun test scripts/local-gate.test.mjs` exits 0 with the empty-plan case naming `tree-state-readers` | the suite readout in an E line | planned |
-| O2 | S2, AC1, PE-005 | the class is the declared live-tree readers and every entry is an existing root suite; the reproducer suite is in it | P2 | P2 | execute-phase | `bun test scripts/local-gate.test.mjs` exits 0 with the class case (existence, uniqueness, `roadmap-settle` membership) | the suite readout in an E line | planned |
-| O3 | S3, AC1, PE-004 | the reproducer is closed: the declared class run includes the suite that reddens on an unsettled PR URL | P5 | P5 | execute-phase | `bun scripts/run-root-suite.mjs scripts/roadmap-settle.test.mjs` exits 0 | the command readout in an E line | planned |
-| O4 | S4, AC2 | genuinely inert ranges keep their skip: the code-side test-bearing steps stay out of the empty plan, and every other step stays in it | P2 | P2 | execute-phase | `bun test scripts/local-gate.test.mjs` exits 0 with the plan expectations in both directions | the suite readout in an E line | planned |
-| O5 | S5, AC3, PE-006 | the hook budget holds for the ordinary docs-only push: the class is measured and the total stays under `PRE_PUSH_BUDGET_SECONDS` | P3 | P3 | execute-phase | `bun test scripts/local-gate.test.mjs` exits 0 (the budget receipt case) and the `docs-only` row's `after` is below 480 | the receipt row in an E line | planned |
-| O6 | S1, AC1 | no duplicate work: the class step never runs on an arm where `root-suite` runs (targeted verdict, refusal, or a full local run) | P2 | P2 | execute-phase | `bun test scripts/local-gate.test.mjs` exits 0 with the targeted and no-`--push-base` plans excluding `tree-state-readers` | the suite readout in an E line | planned |
-| O7 | S1, S2, PE-007 | the guide states both arms and its own measured ceiling still passes | P4 | P4 | execute-phase | `runner skill-context --documents` exits 0 | the command readout in an E line | planned |
-| O8 | S1, S2, PE-008 | the class run's only red is the pre-existing `index-document` defect, disclosed rather than excused | P5 | P5 | execute-phase | `bun scripts/run-root-suite.mjs scripts/index-document.test.mjs` exits 1 naming the duplicate `#928`/`#915` keys at both the base and this change | the command readout in an E line | planned |
-| O9 | regression, AC2 | the step table's readers keep their contracts: `--list`, `--dry-run`, `--only` and the machine result document read the new row without changing the others | P2 | P2 | execute-phase | `bun test scripts/local-gate.test.mjs scripts/release-workflows.test.mjs` exits 0 | the suite readout in an E line | planned |
+| O1 | S1, S2, S3, AC1 | a docs-only push range runs the live-tree readers: the empty verdict never drops the class | P2 | P2 | execute-phase | `bun test scripts/local-gate.test.mjs` exits 0 with the empty-plan case naming `tree-state-readers` | the suite readout in an E line | verified |
+| O2 | S2, AC1, PE-005 | the class is the declared live-tree readers and every entry is an existing root suite; the reproducer suite is in it | P2 | P2 | execute-phase | `bun test scripts/local-gate.test.mjs` exits 0 with the class case (existence, uniqueness, `roadmap-settle` membership) | the suite readout in an E line | verified |
+| O3 | S3, AC1, PE-004 | the reproducer is closed: the declared class run includes the suite that reddens on an unsettled PR URL | P5 | P5 | execute-phase | `bun scripts/run-root-suite.mjs scripts/roadmap-settle.test.mjs` exits 0 | the command readout in an E line | verified |
+| O4 | S4, AC2 | genuinely inert ranges keep their skip: the code-side test-bearing steps stay out of the empty plan, and every other step stays in it | P2 | P2 | execute-phase | `bun test scripts/local-gate.test.mjs` exits 0 with the plan expectations in both directions | the suite readout in an E line | verified |
+| O5 | S5, AC3, PE-006 | the hook budget holds for the ordinary docs-only push: the class is measured and the total stays under `PRE_PUSH_BUDGET_SECONDS` | P3 | P3 | execute-phase | `bun test scripts/local-gate.test.mjs` exits 0 (the budget receipt case) and the `docs-only` row's `after` is below 480 | the receipt row in an E line | verified |
+| O6 | S1, AC1 | no duplicate work: the class step never runs on an arm where `root-suite` runs (targeted verdict, refusal, or a full local run) | P2 | P2 | execute-phase | `bun test scripts/local-gate.test.mjs` exits 0 with the targeted and no-`--push-base` plans excluding `tree-state-readers` | the suite readout in an E line | verified |
+| O7 | S1, S2, PE-007 | the guide states both arms and its own measured ceiling still passes | P4 | P4 | execute-phase | `runner skill-context --documents` exits 0 | the command readout in an E line | verified |
+| O8 | S1, S2, PE-008 | the class run's only red is the pre-existing `index-document` defect, disclosed rather than excused | P5 | P5 | execute-phase | `bun scripts/run-root-suite.mjs scripts/index-document.test.mjs` exits 1 naming the duplicate `#928`/`#915` keys at both the base and this change | the command readout in an E line | verified |
+| O9 | regression, AC2 | the step table's readers keep their contracts: `--list`, `--dry-run`, `--only` and the machine result document read the new row without changing the others | P2 | P2 | execute-phase | `bun test scripts/local-gate.test.mjs scripts/release-workflows.test.mjs` exits 0 | the suite readout in an E line | verified |
 
 ## Triaged steps
 
@@ -285,11 +291,62 @@ This unit runs the `implement`, `tests`, `evidence` and `docs` steps inline
 - **D3** — 2026-12-12, owner: `docs/fix/940-push-range-tree-state/` cut from the
   fix template with the ledgers embedded (XS/S arm), the tier computed at
   `standard` (`ceremony tier classify --paths …`), not chosen.
+- **P1** — 2026-12-12 07:05, the ledgers cut and the Fixes row written through
+  `ceremony roadmap row-upsert --slug 940-push-range-tree-state --status
+  in-progress` (the pin carries no `fixrow` op; the refusal names no such
+  service, and this writer covers both tables) · `878ed0a1a`.
+- **E1** — 2026-12-12, `bun test scripts/local-gate.test.mjs` at the RED commit · exit 1 ·
+  `SyntaxError: Export named 'TREE_STATE_SUITES' not found`, and
+  `bun test scripts/release-workflows.test.mjs` failed the step-id pin.
+- **P2** — 2026-12-12 07:16, the RED pins landed alone · `f62b23d84`.
+- **P3** — 2026-12-12 07:20, the class, the step and the empty arm landed ·
+  `ee4ee4967`.
+- **E2** — 2026-12-12, the reproducer in a throwaway clone (`fix/940` + one
+  docs-only commit that leaves `roadmap-settle` red): the *base* gate
+  `bun scripts/local-gate.mjs --skip-network --push-base HEAD~1 --no-bail` ·
+  exit 0 · `local-gate: PASS — 15 step(s) in 4s`, while
+  `bun scripts/run-root-suite.mjs scripts/roadmap-settle.test.mjs` · exit 1 ·
+  `pr-url-unsettled … docs/fix/863-relay-leg-dispatch-reference/SPEC.md:404`.
+- **E3** — 2026-12-12, the same push with the fixed gate · exit 1 ·
+  `local-gate: FAILED at tree-state-readers` (the class ran, `roadmap-settle`
+  in flight behind the pre-existing red, the push refused).
+- **E4** — 2026-12-12, the class run, `bun scripts/run-root-suite.mjs <the six
+  suites>` · 5 PASS / 1 FAIL · the only red is `scripts/index-document.test.mjs`
+  (the pre-existing duplicate rows); wall 9.3–9.6 s at load 5.8–6.8.
+- **E5** — 2026-12-12, `bun scripts/run-root-suite.mjs scripts/roadmap-settle.test.mjs` · exit 0 · `PASS (4.7s)`.
+- **E6** — 2026-12-12, `bun scripts/run-root-suite.mjs scripts/index-document.test.mjs` · exit 1 · `actual: [ "928", "915" ]  expected: []`.
+- **E7** — 2026-12-12, `bun test scripts/local-gate.test.mjs` · exit 0 · 73 pass, 0 fail.
+- **E8** — 2026-12-12, `bun test scripts/release-workflows.test.mjs` · exit 0 · 32 pass, 0 fail.
+- **E9** — 2026-12-12, `runner skill-context --documents` · exit 0 · `PASS context documents: 8 budgeted documents`.
+- **E10** — 2026-12-12, `runner test-obligation-tags` · exit 0 · 158 suites, 0 findings.
+- **E11** — 2026-12-12, the differential over four arms (base gate vs this
+  change, same scratch tree): `--list` gains one id; `--dry-run` byte-identical;
+  `--dry-run --only root-suite,workspace-install --skip-network` byte-identical;
+  `--dry-run --push-base HEAD --skip-network` (empty verdict) gains exactly one
+  planned step and one count. No other byte moved.
+- **F1** — 2026-12-12, `scripts/contributor-route.test.mjs`'s S5 subject rule
+  repaired: the case claimed any branch that touched one of its files as its own
+  delivery (the guide is one of them), so this unit's legitimate `scripts/` paths
+  were refused. The subject is now the unit the branch name declares; the strong
+  half is unchanged and a new case pins the stranger's branch.
+  `3441529d1`.
+- **D4** — 2026-12-12, owner-routed: the duplicate `#928`/`#915` `## Fixes` rows
+  are a live-tree red with no row-removal writer (issue #926). Reported, never
+  hand-deleted; the class now surfaces it on every docs-only push.
+- **G1** — 2026-12-12, `bun scripts/local-gate.mjs --skip-network --no-bail` ·
+  exit 1 · `local-gate: FAILED root-suite`, 4 dependents skipped, every other
+  step PASS; `bun scripts/run-root-suite.mjs --jobs 4` · 157 PASS / 1 FAIL
+  (`scripts/index-document.test.mjs`).
+- **E12** — 2026-12-12, `runner docs-generate --check` · exit 0 · `verdict: PASS`.
 
 ## Next
 
 Owner verdict on the diff: the external verify is the owner's, no `review-change`
-/ `audit-pr` / fold cycle runs on this change, and the merge is theirs.
+/ `audit-pr` / fold cycle runs on this change, and the merge is theirs. One thing
+is theirs to decide beside it: `docs/ROADMAP.md` carries the `#928`/`#915`
+`## Fixes` rows twice (byte-identical pairs), `scripts/index-document.test.mjs`
+refuses it, and no writer removes a row (issue #926) — that red predates this
+unit and is now visible on every docs-only push.
 
 ## References
 
