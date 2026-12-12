@@ -74,6 +74,21 @@ research.md | kept
 **S3 — the hook's budget holds.**
 > "The hook's budget (`PRE_PUSH_BUDGET_SECONDS`) still holds for the ordinary docs-only push."
 
+**S4 — the emitter fix rides this branch (owner directive, 2026-12-12).**
+> "Arreglalo en esta misma pr & rama" (the emitter `--infer-surfaces` unknown-author bug found during this issue's triage)
+
+The emitter's live read (`readOneIssue`, the non-fixture branch) calls
+`normalizeIssues` with neither the policy nor the author associations, so
+`guardForgeContent` excludes the body as `unknown-author` and every live
+`--infer-surfaces` answer degrades to `surface-unknown` — observed live on
+issue #940 during this unit's triage (the body declares
+`scripts` + `packages/agentic-workflow`; the emitter answered unknown; the
+same body through the policy-carrying path resolves both keys). The fixture
+path carries associations but no policy — same class, second caller. The fix
+passes the project's guard policy and, on the fixture path, the same
+association map the plan's collection path passes; the live path reads the
+one issue's association from the same source `collectAssociations` reads.
+
 ## Impact
 
 - The pre-push hook runs the tree-state steps (`roadmap-settle`'s live-tree case, `unit-lineage`, the doc readers) on every publishable push, regardless of the range's `test-impact` verdict — the invariant the pushed bytes feed is never stood down by the pushed bytes' own classification.
@@ -167,7 +182,7 @@ review-time discovery.
 ## Risk tier
 
 - **Mode** — local-minimal via `aw-local-apply` (owner ordered the batch inline)
-- **Computed** — paste `runner ceremony tier classify --paths <the planned set>` verbatim at cut
+- **Computed** — `standard` / `executable-content` (`runner ceremony tier classify --paths packages/agentic-workflow/src/batch-scheduler/index.mjs scripts/batch-scheduler.test.mjs scripts/local-gate.mjs`, 2026-12-12 — the S4 amendment moved the set from the ledger-only list to the emitter's executable paths)
 - **Named high-risk item** — `none — not a high-tier unit`
 
 ## Future
@@ -209,6 +224,7 @@ none
 | PE-001 | the hook resolves base to the branch's prior remote tip on a second push, making the range one commit wide | issue #940's own reproduction steps + AGENTS.md § 'Where the gate runs' | 2026-12-12 | forge + tree |
 | PE-002 | the live-tree checks read the checkout's current state, not the range | `scripts/roadmap-settle.test.mjs`'s live-tree case reads the whole unit-docs tree | 2026-12-12 | tree read |
 | PE-003 | the defect reproduced live on this branch 2026-12-12: the `c7f752fc0` handoff commit published with `roadmap-settle` red (`pr-url-unsettled` ×2) | `docs/features/905-pi-host-delta-skill/external-verify.md` blocker 1 (folded 43974c9f6) | 2026-12-12 | unit receipt |
+| PE-004 | the emitter's live read excludes a trusted author's body: `readOneIssue` (:361) calls `normalizeIssues` with no policy and no associations; the same body through the policy-carrying path resolves `["scripts","packages/agentic-workflow"]` (probe, 2026-12-12) | probe run against issue #940's live body; `collectIssues` (:150) passes both and answers the declared keys | 2026-12-12 | local run |
 
 ### Obligations
 
@@ -218,7 +234,17 @@ none
 | O2 | S2 | the inert-range skip survives unchanged | P2 | P2 | session | the test-impact suite stays green | §Log E-line | planned |
 | O3 | S3 | the docs-only push's wall-clock stays within the recorded budget | P2 | P2 | session | the offline subset exits 0 | §Log E-line | planned |
 | O4 | S1, S2, S3 | the full gate is green at the head | P3 | P3 | session | `bun scripts/local-gate.mjs` exits 0 with `local-gate: PASS` | §Log G-line | planned |
+| O5 | S4 | the emitter's live read ingests a trusted body (no unknown-author exclusion) | P5 | P5 | session | `bun test scripts/batch-scheduler.test.mjs` exits 0 with the live-read case green | §Log E-line | planned |
+| O6 | S4 | the live `--infer-surfaces` answer carries the declared keys, never the silent unknown | P5 | P5 | session | the live emitter run prints the declared keys | §Log E-line | planned |
 
+- P4 — RED: the emitter's live read ingests a trusted author's body — the same body that answers `surface-unknown` today resolves its declared keys (validator:
+  `bun test scripts/batch-scheduler.test.mjs` answers 1 fail on the new live-read case and 111 pass on the rest)
+  (Implements: S4)
+  - Relevant files: packages/agentic-workflow/src/batch-scheduler/index.mjs, scripts/batch-scheduler.test.mjs
+- P5 — GREEN: `readOneIssue` passes the project's guard policy and the associations (fixture path: the fixture's map; live path: the one issue's `author_association` via the same source `collectAssociations` reads), the disclosure degradations stay declared (validator:
+  `bun test scripts/batch-scheduler.test.mjs` exits 0 and `bun packages/agentic-workflow/bin/agentic-workflow.mjs batch-scheduler --infer-surfaces 940` prints the declared keys, not `surface-unknown`)
+  (Implements: S4)
+  - Relevant files: packages/agentic-workflow/src/batch-scheduler/index.mjs
 ## Triaged steps
 
 > Paste the `## Triaged steps` block from `runner unit-route --triage <slug>`
@@ -282,12 +308,14 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   ```
   <the issue as it was written>
   ```
+
+- **D1** — 2026-12-12, owner directive (this turn): "Arreglalo en esta misma pr & rama" — the `--infer-surfaces` unknown-author bug found during this issue's triage lands on this same branch and PR (S4), no separate issue or unit; the scope grew from the hook's skip contract to two readers, tier recomputed `standard`/`executable-content` (D-line).
 - **E1** — <YYYY-MM-DD>, `<command>` · exit 0 · <output, ≤2 lines>.
 - **P1** — <YYYY-MM-DD HH:MM>, <what was done> · <commit sha>.
 
 ## Next
 
-Run the lane's implement step (`/unit-lane --fix 940`) on its own branch; this doc is the frozen request and the ledger home.
+Implement P1–P5 on this branch (`feat/905-pi-host-delta-skill`, owner directive D1 — the fix rides the unit's PR); the diff is handed to the owner as the external verifier.
 
 ## References
 
