@@ -35,6 +35,15 @@
  * those steps. A `targeted` verdict, a refusal, or an unresolvable runner all
  * run the full gate — a skip is never inferred from a failed look (unit 100).
  *
+ * **The empty verdict keeps only the code-side skip** (issue #940). The verdict
+ * reads the push *range*, and a root suite that asserts this checkout's own
+ * documents reads the *tree* the push publishes: a docs-only commit that left a
+ * unit doc's PR URL unsettled against an `in-progress` roadmap row answered
+ * `empty` while `roadmap-settle` was red, and the hook published it. So the
+ * `tree-state-readers` step — the declared `TREE_STATE_SUITES` class — runs on
+ * the empty arm instead of `root-suite`, which stays skipped, and is dropped on
+ * every arm where `root-suite` runs (it contains the class).
+ *
  * **Product steps cite the runner, never a path** (issue #858). A step that runs
  * a command the crate ships declares `runner: { command, args }` instead of a
  * literal argv; the table is composed through the crate's own resolver
@@ -201,6 +210,41 @@ export function piCompatInstalls(manifest, leg, workspaceDirByName) {
 }
 
 /**
+ * The live-tree readers: the root suites whose assertions read *this
+ * checkout's own documents* rather than their own fixtures (issue #940).
+ *
+ * The impact skip is a statement about the push range, and these suites' input
+ * is the tree the push publishes — an `empty` verdict says nothing about them.
+ * Membership is measured, never guessed: every suite below went red under a
+ * prose-only corruption of the documents it reads (a unit doc whose `## Next`
+ * carried a PR URL against an `in-progress` roadmap row; a bogus `AGENTS.md`
+ * normative-surface row; a phrase a reader asserts, dropped).
+ *
+ * `check-skill-context` is deliberately absent: its tree-state half — the
+ * budgets — already runs on every push as the `skill-context-budgets` step, its
+ * remaining assertions are documentation currency rather than tree state, and
+ * it is the class's cost outlier. A new root suite that asserts a live document
+ * joins this list in the change that lands it.
+ */
+export const TREE_STATE_SUITES = Object.freeze([
+  // The live roadmap rows settle against the live unit docs — issue #940's
+  // reproducer, and the case the skip let through.
+  "scripts/roadmap-settle.test.mjs",
+  // One row per issue and no duplicate key in the live index, whose sections
+  // the readers share.
+  "scripts/index-document.test.mjs",
+  // Every `AGENTS.md` normative-surface row resolves against the machine it
+  // names.
+  "scripts/normative-drift.test.mjs",
+  // Every `docs/workflow/GATE_INVENTORY.md` row resolves against its carrier.
+  "scripts/prose-gate-inventory.test.mjs",
+  // The contributor route's live documents, and the guide's citation of them.
+  "scripts/contributor-route.test.mjs",
+  // Every law row's `owner` and `state` resolve against the tree.
+  "scripts/inviolable-rules.test.mjs",
+]);
+
+/**
  * One row per check the remote gate carried before it became manual-only. The
  * `mirrors` field names the former job so a reader can trace a step back to the
  * workflow it replaced; `release-workflows.test.mjs` pins the id set.
@@ -249,6 +293,22 @@ export const STEPS = [
     bailFlag: true,
     tests: true,
     mirrors: "root-suite job — Root suites",
+  },
+  {
+    id: "tree-state-readers",
+    title: "Live-tree readers: the suites that assert this checkout's own documents (offline)",
+    cwd: ".",
+    argv: [process.execPath, "scripts/run-root-suite.mjs", ...TREE_STATE_SUITES],
+    // Same fail-fast rule as its sibling: the gate's run-time decision.
+    bailFlag: true,
+    // Not `tests:` on purpose (issue #940): the empty impact verdict reads the
+    // push range while these suites read the tree the push publishes, so the
+    // verdict may not stand them down. `root-suite` keeps its skip.
+    tests: false,
+    // And it runs only on that arm: every other arm runs `root-suite`, which
+    // contains these suites — running both would pay twice for one answer.
+    onlyWhenImpactEmpty: true,
+    mirrors: "no former remote job — the live-tree readers had no push-time caller of their own (issue #940)",
   },
   {
     id: "version-parity-content",
@@ -561,6 +621,12 @@ export const DEPS = {
   "crate-suite-bun": ["workspace-install", "schema-build", "root-suite"],
   "crate-suite-node": ["workspace-install", "schema-build", "crate-suite-bun"],
   "root-suite": ["workspace-install", "schema-build"],
+  // The live-tree readers spawn the same crate CLI `root-suite` does (their
+  // suites run it against this checkout), so they hold the same edges. On the
+  // arm they run, `schema-build` is skipped as a test step and the edge simply
+  // finds nothing to wait for — run-root-suite rebuilds a stale dist itself
+  // (issue #940).
+  "tree-state-readers": ["workspace-install", "schema-build"],
   "version-parity-content": [],
   // The projection check imports the crate's docs-generate module, whose
   // workspace import resolves the schema package and its dist — same edges as
@@ -1205,11 +1271,14 @@ async function main(argv) {
 
   // The impact gate (unit 100): a proven-empty push range skips the test
   // steps; every other answer — targeted, a refusal, an unresolvable runner —
-  // runs the full selection.
+  // runs the full selection. The live-tree readers are the empty arm's own
+  // substitute for `root-suite` (issue #940).
   const skippedByImpact = [];
+  let emptyImpact = false;
   if (options.pushBase) {
     const impact = checkImpact(options.root, options.pushBase);
     if (impact.verdict === "empty") {
+      emptyImpact = true;
       skippedByImpact.push(...selected.filter((step) => step.tests));
       process.stdout.write(
         `local-gate: skipping ${skippedByImpact.length} test step(s) — test-impact: empty since ${options.pushBase}` +
@@ -1225,7 +1294,10 @@ async function main(argv) {
 
   const skipped = selected.filter((step) => options.skipNetwork && step.network);
   const runnable = selected.filter(
-    (step) => !(options.skipNetwork && step.network) && !skippedByImpact.includes(step),
+    (step) =>
+      !(options.skipNetwork && step.network) &&
+      !skippedByImpact.includes(step) &&
+      (!step.onlyWhenImpactEmpty || emptyImpact),
   );
 
   if (runnable.length === 0) {

@@ -170,6 +170,7 @@ test("every former remote check survives as a step, and the ids are unique", () 
     "crate-suite-bun",
     "crate-suite-node",
     "root-suite",
+    "tree-state-readers",
     "version-parity-content",
     "docs-generated-projection",
     "corpus-delta-check",
