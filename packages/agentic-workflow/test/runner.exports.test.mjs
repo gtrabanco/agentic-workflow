@@ -66,6 +66,10 @@ const MAP = {
   "./runner/registry": { types: "src/runner/registry.d.mts", runtime: "src/runner/registry.mjs" },
   "./runner/resolve": { types: "src/runner/resolve.d.mts", runtime: "src/runner/resolve.mjs" },
   "./telemetry/ledger": { types: "src/telemetry/ledger.d.mts", runtime: "src/telemetry/ledger.mjs" },
+  "./telemetry/query": { types: "src/telemetry/query.d.mts", runtime: "src/telemetry/query.mjs" },
+  "./telemetry/export": { types: "src/telemetry/export.d.mts", runtime: "src/telemetry/export.mjs" },
+  "./telemetry/reconstruct": { types: "src/telemetry/reconstruct.d.mts", runtime: "src/telemetry/reconstruct.mjs" },
+  "./telemetry/index": { types: "src/telemetry/index.d.mts", runtime: "src/telemetry/index.mjs" },
   "./tool-choice/availability": { types: "src/tool-choice/availability.d.mts", runtime: "src/tool-choice/availability.mjs" },
   "./tool-choice/policy": { types: "src/tool-choice/policy.d.mts", runtime: "src/tool-choice/policy.mjs" },
   "./unit-lineage": { types: "src/unit-lineage/index.d.mts", runtime: "src/unit-lineage/index.mjs" },
@@ -84,6 +88,9 @@ const ROOT_NAMES = Object.freeze([
   "renderHelpIndex", "renderSubcommandHelp",
   "resetExtensionsCache", "resetRunnerRegistry", "resolveRunnerRegistry",
   "runRunnerCommand", "validateExtensionDescriptor",
+  "DEFAULT_JSONL", "EXPORT_FORMATS", "GROUP_KEYS", "SUM_FIELDS",
+  "TELEMETRY_EXPORT_CONTRACT_ID", "TELEMETRY_QUERY_CONTRACT_ID", "TelemetryRefusal",
+  "aggregateBy", "csvOf", "filterSamples", "jsonOf", "readTelemetry",
 ]);
 
 /** Read a target through the map the same way a resolver would. */

@@ -42,11 +42,30 @@ import { tableCells } from "../writer/merges.mjs";
 /** The earlier grammar: still read, and still what a project on it writes. */
 export const TIER_COST_LEGACY_CONTRACT_ID = "tier-cost@1";
 
-/** The contract id this module publishes (#504 S4, unchanged by #624). */
-export const TIER_COST_CONTRACT_ID = "tier-cost@2";
+/** The #504 grammar: the widened sample's first generation, with three nullable cells. */
+export const TIER_COST_V2_CONTRACT_ID = "tier-cost@2";
+
+/**
+ * The grammar this module publishes (#855): the #504 sixteen plus the analytics
+ * tail, with any cell allowed to be the literal `null`.
+ *
+ * A `null` cell is how the ledger says "this stat is absent" — an operator's
+ * opt-out (#855 S14) and a value nobody observed read the same way, and a `0`
+ * always means a measured zero. The earlier generations cannot express it, so a
+ * widened sample written into their table must carry a value; the writer says so
+ * rather than inventing one.
+ */
+export const TIER_COST_V3_CONTRACT_ID = "tier-cost@3";
+
+/** The contract id this module publishes as current. */
+export const TIER_COST_CONTRACT_ID = TIER_COST_V3_CONTRACT_ID;
 
 /** Every grammar this reader accepts, oldest first. */
-export const TIER_COST_CONTRACT_IDS = Object.freeze([TIER_COST_LEGACY_CONTRACT_ID, TIER_COST_CONTRACT_ID]);
+export const TIER_COST_CONTRACT_IDS = Object.freeze([
+  TIER_COST_LEGACY_CONTRACT_ID,
+  TIER_COST_V2_CONTRACT_ID,
+  TIER_COST_V3_CONTRACT_ID,
+]);
 
 /** The ledger's only carrier. */
 export const LEDGER_PATH = "docs/workflow/TIER_COST.md";
@@ -61,32 +80,51 @@ export const LEGACY_COLUMNS = Object.freeze([
 ]);
 
 /**
- * The current row, in order: the `@1` eight widened by the work's identity
+ * The `tier-cost@2` row, in order: the `@1` eight widened by the work's identity
  * (`phase`, `version`, `model`) and the provider's five token fields. `tokens`
  * stays the provider's own total; the five break it down so a cost regression
  * can be attributed to what actually grew.
  */
-export const COLUMNS = Object.freeze([
+export const V2_COLUMNS = Object.freeze([
   "unit", "phase", "version", "model", "changed_paths", "tokens", "turns",
   "input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens", "reasoning_tokens",
   "model_ms", "tool_ms", "observed", "source",
 ]);
 
+/**
+ * The current row, in order: the published sample's field list, which is the
+ * `@2` sixteen with the #855 analytics tail appended. Deriving it from
+ * `TELEMETRY_SAMPLE_FIELDS` is what keeps "the ledger's columns are the sample's
+ * fields" true by construction — the widening appends, so every earlier grammar
+ * stays a prefix.
+ */
+export const COLUMNS = Object.freeze([...TELEMETRY_SAMPLE_FIELDS]);
+
 /** Each grammar's published column list — the one authority the parse reads. */
 export const COLUMNS_BY_CONTRACT = Object.freeze({
   [TIER_COST_LEGACY_CONTRACT_ID]: LEGACY_COLUMNS,
-  [TIER_COST_CONTRACT_ID]: COLUMNS,
+  [TIER_COST_V2_CONTRACT_ID]: V2_COLUMNS,
+  [TIER_COST_V3_CONTRACT_ID]: COLUMNS,
 });
 
 /** The columns whose cell is a count: a non-negative integer, never a float. */
 export const INTEGER_COLUMNS = Object.freeze([
   "changed_paths", "tokens", "turns",
   "input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens", "reasoning_tokens",
-  "model_ms", "tool_ms",
+  "model_ms", "tool_ms", "pr", "issue", "duration_ms",
 ]);
 
-/** The columns a sample may leave unnamed; the row carries the literal `null`. */
+/** The columns `@1`/`@2` may leave unnamed; those generations carry no more. */
 export const NULLABLE_COLUMNS = Object.freeze(["phase", "version", "model"]);
+
+/** The two columns that name a UTC instant, in the current grammar only. */
+const INSTANT_COLUMNS = Object.freeze(["started_at", "ended_at"]);
+
+/** The day shape `observed` keeps in every grammar. */
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** The `nullable-in-any-cell` rule the current grammar adds. */
+const ABSENT = "null";
 
 /** The provenance prefix a reconstructed record carries (#624). */
 export const RECONSTRUCT_SOURCE_PREFIX = "pi:reconstruct=";
@@ -100,6 +138,9 @@ const cellsOf = tableCells;
 
 /** A line that declares a grammar: the contract id alone, fenced or not. */
 const CONTRACT_LINE = /^tier-cost@(\d+)$/;
+
+/** The UTC-instant shape the current grammar's window cells carry. */
+const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
 
 /**
  * The fenced block that declares the grammar, as `{ contract, columns, rest }`.
@@ -155,6 +196,10 @@ export function parseLedger(text) {
   if (headerAt === -1) return { error: "missing-table", contract: declared.contract, detail: `no sample table after the ${declared.contract} block` };
 
   const rows = [];
+  // The current grammar's one addition to the row shape: a cell may be the
+  // literal `null`, which is how a disabled or unobserved stat is written.
+  // The earlier generations keep their own rule — a count cell is digits only.
+  const anyCellMayBeAbsent = declared.contract === TIER_COST_V3_CONTRACT_ID;
   for (const line of lines.slice(headerAt + 2)) {
     if (!line.trim().startsWith("|")) break;
     const cells = cellsOf(line);
@@ -162,12 +207,29 @@ export function parseLedger(text) {
       return { error: "row-shape", contract: declared.contract, detail: `${cells.length} cells, expected ${published.length}: ${line.trim()}` };
     }
     const record = Object.fromEntries(published.map((column, index) => [column, cells[index]]));
+    if (anyCellMayBeAbsent) {
+      for (const column of published) if (record[column] === ABSENT) record[column] = null;
+    }
     for (const numeric of INTEGER_COLUMNS.filter((column) => published.includes(column))) {
-      if (!/^\d+$/.test(record[numeric])) return { error: "row-shape", contract: declared.contract, detail: `${record.unit}: ${numeric} is not a non-negative integer` };
-      record[numeric] = Number(record[numeric]);
+      const cell = record[numeric];
+      if (cell === null && anyCellMayBeAbsent) continue;
+      if (!/^\d+$/.test(cell)) return { error: "row-shape", contract: declared.contract, detail: `${record.unit}: ${numeric} is not a non-negative integer` };
+      record[numeric] = Number(cell);
     }
     for (const nullable of NULLABLE_COLUMNS.filter((column) => published.includes(column))) {
       if (record[nullable] === "null") record[nullable] = null;
+    }
+    if (anyCellMayBeAbsent) {
+      if (record.observed !== null && !DAY.test(record.observed)) {
+        return { error: "row-shape", contract: declared.contract, detail: `${record.unit}: observed is not a YYYY-MM-DD day` };
+      }
+      for (const instant of INSTANT_COLUMNS.filter((column) => published.includes(column))) {
+        const cell = record[instant];
+        if (cell === null) continue;
+        if (typeof cell !== "string" || !INSTANT.test(cell)) {
+          return { error: "row-shape", contract: declared.contract, detail: `${record.unit}: ${instant} is not a UTC ISO-8601 instant` };
+        }
+      }
     }
     rows.push(record);
   }
@@ -221,6 +283,7 @@ export function prepareLedgerAppend({ ledgerPath, sample }) {
   const marker = /^tier-cost@\d+$/;
   const markerAt = lines.findIndex((line) => marker.test(line.trim()));
   if (markerAt === -1) throw new Error(`${ledgerPath} carries no tier-cost@N block`);
+  const contract = lines[markerAt].trim();
 
   const fenceEnd = lines.findIndex((line, index) => index > markerAt && line.trim().startsWith("```"));
   if (fenceEnd === -1) throw new Error(`${ledgerPath}: the ${marker} block is not closed`);
@@ -241,6 +304,17 @@ export function prepareLedgerAppend({ ledgerPath, sample }) {
   if (unpublished.length > 0) throw new Error(`${ledgerPath} declares columns no sample carries: ${unpublished.join(", ")}`);
   const missing = declared.filter((column) => !(column in values));
   if (missing.length > 0) throw new Error(`the sample carries no value for: ${missing.join(", ")}`);
+  // A grammar older than `@3` cannot say "absent" in a count cell: its cells are
+  // digits only, so a null there would write a row its own reader refuses. The
+  // text cells keep the historical `null` literal — the spelling a reconstructed
+  // row's `unit`, `phase`, `version` and `model` have always carried. Refuse the
+  // count case here, by name, instead of writing it.
+  if (contract !== TIER_COST_V3_CONTRACT_ID) {
+    const absent = declared.filter((column) => values[column] === null && INTEGER_COLUMNS.includes(column));
+    if (absent.length > 0) {
+      throw new Error(`${ledgerPath} declares ${contract}, whose count cells cannot express absence: ${absent.join(", ")}`);
+    }
+  }
 
   const headerAt = lines.findIndex((line, index) => index > fenceEnd && line.trim().startsWith("|"));
   if (headerAt === -1) throw new Error(`${ledgerPath}: no sample table after the ${marker} block`);

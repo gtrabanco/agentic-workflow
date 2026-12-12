@@ -40,6 +40,8 @@ import {
   LEGACY_COLUMNS,
   TIER_COST_CONTRACT_ID,
   TIER_COST_LEGACY_CONTRACT_ID,
+  TIER_COST_V2_CONTRACT_ID,
+  V2_COLUMNS,
   parseLedger,
 } from "./tier-cost.mjs";
 
@@ -143,18 +145,22 @@ test("the committed JSON Schema is the programmatic one, byte for byte", () => {
 });
 
 test("the ledger's grammar is the published field list, in the published order", () => {
-  assert.deepEqual([...COLUMNS], [...TELEMETRY_SAMPLE_FIELDS], "the @2 columns are the sample's fields: one declaration, two projections");
+  assert.deepEqual([...COLUMNS], [...TELEMETRY_SAMPLE_FIELDS],
+    "the current columns ARE the sample's fields: one declaration, two projections");
+  const v2Sixteen = [...TELEMETRY_SAMPLE_FIELDS].slice(0, 16);
+  assert.deepEqual([...V2_COLUMNS], v2Sixteen, "the @2 sixteen are the sample's prefix: a widening appends");
   assert.deepEqual(
     [...LEGACY_COLUMNS],
-    [...TELEMETRY_SAMPLE_FIELDS].filter((field) => !["phase", "version", "model", ...TELEMETRY_TOKEN_FIELDS].includes(field)),
+    v2Sixteen.filter((field) => !["phase", "version", "model", ...TELEMETRY_TOKEN_FIELDS].includes(field)),
     "the @1 eight are the fields the earlier sample carried: the widening is additive",
   );
   const document = read("docs/workflow/TIER_COST.md");
   const parsed = parseLedger(document);
   assert.equal(parsed.error, undefined, `the ledger document does not satisfy its own grammar: ${parsed.detail ?? ""}`);
-  assert.equal(parsed.contract, TIER_COST_CONTRACT_ID, `this repository's ledger declares ${TIER_COST_CONTRACT_ID}`);
-  assert.deepEqual(parsed.columns, [...COLUMNS_BY_CONTRACT[TIER_COST_CONTRACT_ID]],
-    "the committed table's header is the published column list");
+  assert.equal(parsed.contract, TIER_COST_V2_CONTRACT_ID,
+    "this repository's ledger keeps the grammar it was written in: a project's ledger is never rewritten to follow a reader");
+  assert.deepEqual(parsed.columns, [...COLUMNS_BY_CONTRACT[TIER_COST_V2_CONTRACT_ID]],
+    "the committed table's header is that grammar's published column list");
   assert.ok(
     document.includes(TIER_COST_LEGACY_CONTRACT_ID),
     "the earlier grammar stays documented beside it: a project on it keeps its contract",
