@@ -381,10 +381,10 @@ test("AC15: an undocumented prompt template fails the pin", () => {
   // would be a relaxation wearing an expansion's clothes.
   const root = mkdtempSync(join(tmpdir(), "prompt-pin-"));
   try {
-    writeFileSync(join(root, "aw-local-apply.md"), "---\ndescription: x\n---\n");
+    writeFileSync(join(root, "aw-apply.md"), "---\ndescription: x\n---\n");
     writeFileSync(join(root, "undocumented.md"), "---\ndescription: x\n---\n");
     const shipped = promptTemplateCommands(root);
-    assert.deepEqual(shipped, ["/aw-local-apply", "/undocumented"]);
+    assert.deepEqual(shipped, ["/aw-apply", "/undocumented"]);
     const documented = documentedCommands("../README.md");
     assert.deepEqual(
       shipped.filter((name) => !documented.includes(name.slice(1))),

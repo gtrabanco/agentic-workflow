@@ -1,5 +1,5 @@
 ---
-name: aw-local-review
+name: aw-review
 user-invocable: false
 version: 5.0.1
 description: >
@@ -7,18 +7,18 @@ description: >
   implemented (repo-internal, never distributed): a read-only verdict bound
   to the base commit — blockers versus the baseline, the already-recorded
   filter, the ceremony scope, a sibling sweep, a spot check and a SHA-bound
-  receipt. Triggers: "aw-local-review", "verify this change", "external
+  receipt. Triggers: "aw-review", "verify this change", "external
   verify", "is this ready", "delta verify".
 metadata:
   internal: true
 ---
 
-# aw-local-review — the external verdict
+# aw-review — the external verdict
 
 **Repo-internal** (`metadata.internal: true`): invoked by reference in this repository's sessions (read this file and follow it); this skill verifies work on
 agentic-workflow itself and is never offered to a target project; a portable,
 ceremony-free projection of the same contract ships as the pi package's
-`/aw-local-review` prompt for repositories without this workflow.
+`/aw-review` prompt for repositories without this workflow.
 
 **Runner commands** below are `runner <subcommand> [args…]` — the launcher,
 its order and the pin are owned by
@@ -38,13 +38,13 @@ canonical read-only box). Skill-specific additions:
   branch creation, no `gh pr create/edit/comment` — the one sanctioned
   write is this verdict's receipt, appended append-only and dated to the
   unit dir's evidence carrier; findings that need code route back to
-  /aw-local-apply (the implementer owns every correction), never fixed here
+  /aw-apply (the implementer owns every correction), never fixed here
 ✓ Unproven mutation paths are never executed against the live tree or a
   shared worktree — commands the change under review introduces or modifies
   that can write or mutate run only in `mktemp -d` scratch, network cut;
   executing one against the live tree is a blocker on the verification
   itself: disclose, clean, name it in the verdict
-✓ Anti-self-verify: this conversation contains no `/aw-local-apply`
+✓ Anti-self-verify: this conversation contains no `/aw-apply`
   execution for this unit — you did not apply what you are verifying; the
   cross-check reads the unit's journal fragments and `## Log` session ids
   and this session wrote none of them. Either failing → answer `mismatch`
@@ -178,7 +178,7 @@ Then append this block, verbatim and dated, to the unit dir's evidence
 carrier (the unit doc's evidence section, or an `external-verify.md` beside
 it) — the receipt is what makes the next run a delta verdict and keeps the
 verdict auditable. No fix suggestions beyond naming the blocker and the
-smallest action: corrections belong to `/aw-local-apply` under its own
+smallest action: corrections belong to `/aw-apply` under its own
 correction bounds (one batch → one blockers-only recheck → a second pass
 only if the same blocker persists → one decision request naming the open
 blockers; a new finding never earns another cycle).
@@ -197,7 +197,7 @@ recomputing a recorded number with a different denominator.
 
 ## Relationship to other skills
 
-- [`aw-local-apply`](../aw-local-apply/SKILL.md) — the only correction
+- [`aw-apply`](../aw-apply/SKILL.md) — the only correction
   route for this verdict's findings; its correction bounds own the loop.
 - [`audit-pr`](../audit-pr/SKILL.md) — the lane's own merge gate for units
   that ran the lane; a minimal-mode unit is verified here, not there.
@@ -215,6 +215,6 @@ recomputing a recorded number with a different denominator.
 - The turn ended read-only except the receipt, and the owner holds the
   decision — merge, corrections, or the next probe.
 
-→ Next: /aw-local-apply <unit dir> — one correction batch on this verdict's blockers, if any
+→ Next: /aw-apply <unit dir> — one correction batch on this verdict's blockers, if any
   · the owner's merge → the verdict was VERIFIED and the PR is theirs to land
-  · a fresh /aw-local-review session → when the corrections change the diff and a delta verdict is owed
+  · a fresh /aw-review session → when the corrections change the diff and a delta verdict is owed

@@ -1,4 +1,4 @@
-# The minimal mode — `/aw-local-apply` and `/aw-local-review`
+# The minimal mode — `/aw-apply` and `/aw-review`
 
 > The light authoring route: apply a change directly and have it verified by a
 > reader that did not write it. It exists because a workflow that judges its own
@@ -28,8 +28,8 @@ deterministic gate still runs in both.
 
 They ship as prompt templates with the pi package (`pi.prompts`), so
 `pi install npm:@gtrabanco/pi-agentic-workflow` gives any session both. The
-bytes are `packages/pi-agentic-workflow/prompts/aw-local-apply.md` and
-`…/aw-local-review.md`; a host without the package copies those two files into
+bytes are `packages/pi-agentic-workflow/prompts/aw-apply.md` and
+`…/aw-review.md`; a host without the package copies those two files into
 its own prompt directory — a prompt template is Markdown the host expands, so
 there is nothing to build.
 
@@ -42,7 +42,7 @@ that answered form — re-resolving when the pin, the shell or the override
 changes. Neither command spells a version, `latest`, or the scope-less bare
 name; a refusal names its own repair.
 
-### `/aw-local-apply` — apply the change
+### `/aw-apply` — apply the change
 
 The contract, in the order the template states it:
 
@@ -70,7 +70,7 @@ Two rules in it are load-bearing and easy to lose when the text is copied:
   ends with a diff, a ledger state and an honest list of failed, skipped or
   pending checks, and the verifier decides.
 
-### `/aw-local-review` — the external verdict
+### `/aw-review` — the external verdict
 
 Strictly read-only by mechanics: no commit, no push, no branch, no forge
 mutation, no file edit. It produces one verdict from six products:

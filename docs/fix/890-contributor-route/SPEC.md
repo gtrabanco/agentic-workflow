@@ -1,7 +1,7 @@
 ---
 type: fix
 scope: medium
-roadmap_summary: Issue [#890](https://github.com/gtrabanco/agentic-workflow/issues/890) (M): the contributor route — `CONTRIBUTING.md` at the repository root, the minimal non-dogfooding work mode (`/aw-local-apply` / `/aw-local-review`) shipped as two installable prompt templates in the pi package, and the contributor fast path documented in the template so a one-file fix never bootstraps the full substrate.
+roadmap_summary: Issue [#890](https://github.com/gtrabanco/agentic-workflow/issues/890) (M): the contributor route — `CONTRIBUTING.md` at the repository root, the minimal non-dogfooding work mode (`/aw-local-apply` / `/aw-local-review`, renamed to `/aw-apply` / `/aw-review` 2026-12-12) shipped as two installable prompt templates in the pi package, and the contributor fast path documented in the template so a one-file fix never bootstraps the full substrate.
 ac-hash: 30877bc4e60f3f5372aabd9259b0f92be3c15d77d8bf466e6f3b85a02e12659d
 ---
 

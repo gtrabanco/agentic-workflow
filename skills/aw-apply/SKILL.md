@@ -1,5 +1,5 @@
 ---
-name: aw-local-apply
+name: aw-apply
 user-invocable: false
 version: 5.0.1
 description: >
@@ -8,18 +8,18 @@ description: >
   owns — the one-shot verdict when its six conditions hold — and otherwise
   applies inline without dogfooding: verbatim specs, audit-compatible
   planning ledgers, fixtures first, the owner is the external verifier.
-  Triggers: "aw-local-apply", "apply this locally", "fix the findings",
+  Triggers: "aw-apply", "apply this locally", "fix the findings",
   "continue the unit", "local apply".
 metadata:
   internal: true
 ---
 
-# aw-local-apply — the local minimal mode, applied
+# aw-apply — the local minimal mode, applied
 
 **Repo-internal** (`metadata.internal: true`): invoked by reference in this repository's sessions (read this file and follow it); this skill drives work on
 agentic-workflow itself and is never offered to a target project; a portable,
 ceremony-free projection of the same contract ships as the pi package's
-`/aw-local-apply` prompt for repositories without this workflow.
+`/aw-apply` prompt for repositories without this workflow.
 
 **Runner commands** below are `runner <subcommand> [args…]` — the launcher,
 its order and the pin are owned by
@@ -64,11 +64,11 @@ Load and verify the **canonical**
 - The owner asks for work on agentic-workflow itself without the full lane:
   a one-file fix, a wording repair, a docs correction, an evidenced small
   change, a correction batch on a reviewed diff.
-- A routed hand-off: `/aw-local-review` naming the smallest action for a
+- A routed hand-off: `/aw-review` naming the smallest action for a
   finding it may not fix itself.
 - The request names a verb — `continue` (next incomplete phase of a unit
   doc), `fix findings / repair` (one correction batch on the latest
-  `EXTERNAL VERIFY` blockers), `re-verify` (hand back to `/aw-local-review`).
+  `EXTERNAL VERIFY` blockers), `re-verify` (hand back to `/aw-review`).
 
 ## Step 0 — Discover the project (always first)
 
@@ -189,7 +189,7 @@ only door); padding the request with requirements nobody asked for.
 - [`unit-lane`](../unit-lane/SKILL.md) — the destination the routing
   recommends for design-heavy or cross-cutting work; the lane composes
   Relay legs and phase batching from the project's own config.
-- [`aw-local-review`](../aw-local-review/SKILL.md) — the external verifier
+- [`aw-review`](../aw-review/SKILL.md) — the external verifier
   this skill hands its diff to; its receipts are the correction batches'
   input.
 - [`workflow-status`](../workflow-status/SKILL.md) — the state sensor this
@@ -206,6 +206,6 @@ only door); padding the request with requirements nobody asked for.
 - The turn ends with the diff visible and the owner holding the verdict —
   nothing was self-approved.
 
-→ Next: /aw-local-review <unit dir> — the external verdict on the diff this route applied
+→ Next: /aw-review <unit dir> — the external verdict on the diff this route applied
   · /unit-lane <NN-slug or idea> → routing answered design-pending or cross-cutting
   · the owner's verdict → the correction bounds (§Process 8) start from it

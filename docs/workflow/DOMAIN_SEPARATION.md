@@ -12,7 +12,7 @@
 | Domain | What lives there | Examples from this repo |
 |---|---|---|
 | **agentic-workflow (the product)** | Everything the product can build deterministically with its own code and prose: the substrate (unit docs, work-state vocabulary, roadmap-as-worklist, phases, gates, findings, ceremony profiles, plan-time surface declarations, dependency relations). A product default is pushable exactly when the workflow can produce/verify it without knowing the host project. | unit doc shapes, `workflow-status` sensor pattern, `open-questions@1`, finding severity ladder |
-| **This project (dogfooding)** | Decisions this repo made about itself: where it publishes, what it labels, how it schedules its own work. | GitHub issues/labels/native `blocked-by` publication, papers sweeps + `ATTRIBUTION.md`, the batch plan of 2026-11-07, `aw-local-*` prompts, AW deletion-ratio measurements |
+| **This project (dogfooding)** | Decisions this repo made about itself: where it publishes, what it labels, how it schedules its own work. | GitHub issues/labels/native `blocked-by` publication, papers sweeps + `ATTRIBUTION.md`, the batch plan of 2026-11-07, the repo-internal `aw-apply` / `aw-review` skills (renamed from the `aw-local-*` prompts 2026-12-12), AW deletion-ratio measurements |
 
 ## The classification test
 

@@ -247,10 +247,8 @@ skills/audit-pr/references/03_AUDIT_PROCESS.md | 2-rarely | scanned | structural
 skills/audit-pr/references/04_VERDICT.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 skills/audit-pr/references/05_ROUTING_AND_GUARDRAILS.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 skills/audit-pr/references/PORTABILITY.md | 1-on-demand | full | read end-to-end this session
-skills/aw-local-apply/SKILL.md | 1-on-demand | full | written and read end-to-end this session (owner decision 2026-12-11, unit A): the routing block — the computed tier, triage-issue's one-shot quoted first, the local-minimal residual and the lane derivation — plus the apply contract and the closing hand-off
-skills/aw-local-review/SKILL.md | 1-on-demand | full | written and read end-to-end this session (owner decision 2026-12-11, unit A): the anti-self-verify check, the three noise rules, the read-only verdict contract and the SHA-bound receipt
-skills/aw-local-apply/SKILL.md | 1-on-demand | full | written and read end-to-end this session (owner decision 2026-12-11, unit A): the routing block — the computed tier, triage-issue's one-shot quoted first, the local-minimal residual and the lane derivation — plus the apply contract and the closing hand-off
-skills/aw-local-review/SKILL.md | 1-on-demand | full | written and read end-to-end this session (owner decision 2026-12-11, unit A): the anti-self-verify check, the three noise rules, the read-only verdict contract and the SHA-bound receipt
+skills/aw-apply/SKILL.md | 1-on-demand | full | written and read end-to-end this session (owner decision 2026-12-11, unit A; renamed from skills/aw-local-apply/SKILL.md 2026-12-12): the routing block — the computed tier, triage-issue's one-shot quoted first, the local-minimal residual and the lane derivation — plus the apply contract and the closing hand-off
+skills/aw-review/SKILL.md | 1-on-demand | full | written and read end-to-end this session (owner decision 2026-12-11, unit A; renamed from skills/aw-local-review/SKILL.md 2026-12-12): the anti-self-verify check, the three noise rules, the read-only verdict contract and the SHA-bound receipt
 skills/aw-doctor/SKILL.md | 1-on-demand | full | read end-to-end (issue #703): the short-name pointer, which orders nothing of its own
 skills/batch-scheduler/SKILL.md | 1-on-demand | full | read end-to-end this session
 skills/batch-scheduler/references/PLAN.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns

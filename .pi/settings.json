@@ -1,0 +1,7 @@
+{
+  "$schema": "https://pi.coding-agent.dev/schemas/settings-v0.json",
+  "skills": [
+    "../skills/aw-apply/SKILL.md",
+    "../skills/aw-review/SKILL.md"
+  ]
+}
