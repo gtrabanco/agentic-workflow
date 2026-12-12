@@ -233,6 +233,8 @@ either Pi package; the full table is the plan's input and the review's evidence
 - **G7** — 2026-12-12, HEAD d0bd2303024b4b3764659fd61ea3cc15f1c333fd plus this phase's unit-doc edits in the working tree, P5 chokepoint · `runner unit-doc validate 905-pi-host-delta-skill` · exit 0 · `{"ok": true, "violations": []}` — and `runner phase-lint docs/features/905-pi-host-delta-skill/SPEC.md` · exit 0 · `verdict PASS`, every phase `6/6` (the Tasks rewrite this phase landed).
 - **G8** — 2026-12-12, HEAD 6aaac8ffbcdbfc20b2e5284fe87bf5d79efece11, P5's final run · `bun scripts/local-gate.mjs --jobs 4` · exit 0 · `local-gate: PASS — 22 step(s) in 499s` (`secret-scan` 0 findings, `version-parity-content`, `unit-lineage`, `docs-generated-projection`, `skill-context-budgets`, `root-suite` 207s, `crate-suite-bun` 97s, `crate-suite-node` 152s, `pi-compat-guard` 27s, `pi-node-compat` 33s).
 
+- **E7** — 2026-12-12, HEAD 73e8e341d (`main` moved the in-tree provider pin to `1.9.2` through #875's merge after E4), `bun run --cwd packages/pi-nan-agentic-workflow check:model-facts` · exit 0 · `derive-model-facts: immaterial — src/model-capabilities.generated.ts matches @gtrabanco/pi-nan-provider@1.9.2` — E4's verdict holds against the newer pin: no catalog rate moved, so no row of the delta table changes.
+
 ## Next
 
 Handoff to the owner as the external verifier (local-minimal arm §Process 8): the diff, the obligation ledger (`5 rows × verified`), G1–G7, and the open items — no PR is opened by this apply. The roadmap row stays `in-progress` until the owner's verdict and the PR's merge.
