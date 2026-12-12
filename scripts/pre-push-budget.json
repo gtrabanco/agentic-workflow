@@ -5,11 +5,11 @@
   "command": "bun scripts/local-gate.mjs --skip-network --jobs auto --push-base <base>",
   "measurement": {
     "command": "bun scripts/local-gate.mjs --skip-network --jobs 4 --only schema-build,crate-suite-bun,crate-suite-node,root-suite,schema-node-compat,pi-node-compat",
-    "note": "the push's test-bearing set, measured at the base revision and at this change on the same host in back-to-back runs (load average 1.6-3.0 before, 0.4 during). The offline subset's other steps are unchanged by this unit and cost 1-3 s on both sides, so each class total adds them. Issue #842 added the offline `unit-lineage` step: measured in this checkout at 0.6-0.9 s, so no class row is re-measured and the receipt records the step instead of pretending the offline set did not grow."
+    "note": "the push's test-bearing set, measured at the base revision and at this change on the same host in back-to-back runs (load average 1.6-3.0 before, 0.4 during). The offline subset's other steps are unchanged by this unit and cost 1-3 s on both sides, so each class total adds them. Issue #842 added the offline `unit-lineage` step: measured in this checkout at 0.6-0.9 s, so no class row is re-measured and the receipt records the step instead of pretending the offline set did not grow. Issue #940 added the `tree-state-readers` step to the docs-only class only: measured at 9.3-9.6 s of wall at load average 5.8-6.8 (`bun scripts/run-root-suite.mjs <the six suites>`, 158-suite pool untouched), so the docs-only row's `after` is that measurement plus the 3 s offline set; an end-to-end docs-only push in a throwaway clone spent 6.3 s catching the reported red with bail on and 9.2 s over the class alone with bail off. Every other class row is unaffected — the step is dropped on any arm where `root-suite` runs."
   },
-  "measuredAt": "2026-11-20",
+  "measuredAt": "2026-12-12",
   "classes": [
-    { "class": "docs-only", "before": 3, "after": 1, "note": "test-impact answers empty, so the test-bearing steps are skipped on both sides; the offline steps are what a docs-only push spends" },
+    { "class": "docs-only", "before": 3, "after": 13, "note": "test-impact answers empty, so the code-side test-bearing steps are skipped on both sides; what a docs-only push spends is the offline steps plus the live-tree readers (issue #940), which the empty verdict may no longer stand down" },
     { "class": "script change", "before": 538, "after": 377, "note": "the test-bearing set plus the offline steps: crate-suite-bun 240 s -> 89 s is the delta, the rest is unchanged" },
     { "class": "package change", "before": 538, "after": 377, "note": "a package change dispatches the same test-bearing set as a script change, so the same two measurements are its own" }
   ]
