@@ -123,18 +123,21 @@ none
 
 ## Triaged steps
 
-> Pasted from `runner unit-route --triage 905-pi-host-delta-skill`; the machine's
-> block is authoritative and the lane never re-derives or reorders it (owner:
-> `skills/unit-lane/SKILL.md` §Turn contract).
+> Pasted verbatim from `runner unit-route --triage 905-pi-host-delta-skill`; the
+> machine's block is authoritative and the lane never re-derives or reorders it
+> (owner: `skills/unit-lane/SKILL.md` §Turn contract).
 
+```text
 TRIAGE — 905-pi-host-delta-skill (feature)
-
-- understood
-- Steps: research, design, plan, implement, tests, evidence, review, docs
-- Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
-- Skipped: release: small scope
-- Budget: strong
-- relay: bootstrap-needed — no packet at .agentic-workflow/relays/905-pi-host-delta-skill (local-minimal routing, D2: no relay is created; the owner is the external verifier)
+Steps: research, design, plan, implement, tests, evidence, review, docs
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: release: small scope
+Budget: strong
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/905-pi-host-delta-skill
+relay-seam: ask (relay.seam; absent = ask) — the question stays open
+relay-next: create .agentic-workflow/relays/905-pi-host-delta-skill/ (charter → docs/features/905-pi-host-delta-skill/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 905-pi-host-delta-skill P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/905-pi-host-delta-skill/status.md then dispatch_relay(packet: ".agentic-workflow/relays/905-pi-host-delta-skill", leg: "1") as the final action · legs: 6 = 5 phases + 1 coherence review
+routing-note: local-minimal via aw-local-apply (owner ordered inline delivery; tier passive; D2 — no relay is created, the owner is the external verifier)
+```
 
 ## Findings
 
