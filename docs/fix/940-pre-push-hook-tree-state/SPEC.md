@@ -230,12 +230,12 @@ none
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| O1 | S1 | a docs-only range cannot publish a red live-tree state | P2 | P2 | session | `bun test scripts/local-gate.test.mjs` exits 0 with the new case green | §Log E-line | planned |
-| O2 | S2 | the inert-range skip survives unchanged | P2 | P2 | session | the test-impact suite stays green | §Log E-line | planned |
-| O3 | S3 | the docs-only push's wall-clock stays within the recorded budget | P2 | P2 | session | the offline subset exits 0 | §Log E-line | planned |
-| O4 | S1, S2, S3 | the full gate is green at the head | P3 | P3 | session | `bun scripts/local-gate.mjs` exits 0 with `local-gate: PASS` | §Log G-line | planned |
-| O5 | S4 | the emitter's live read ingests a trusted body (no unknown-author exclusion) | P5 | P5 | session | `bun test scripts/batch-scheduler.test.mjs` exits 0 with the live-read case green | §Log E-line | planned |
-| O6 | S4 | the live `--infer-surfaces` answer carries the declared keys, never the silent unknown | P5 | P5 | session | the live emitter run prints the declared keys | §Log E-line | planned |
+| O1 | S1 | a docs-only range cannot publish a red live-tree state | P2 | P2 | session | `bun test scripts/local-gate.test.mjs` exits 0 with the new case green | §Log E-line | verified |
+| O2 | S2 | the inert-range skip survives unchanged | P2 | P2 | session | the test-impact suite stays green | §Log E-line | verified |
+| O3 | S3 | the docs-only push's wall-clock stays within the recorded budget | P2 | P2 | session | the offline subset exits 0 | §Log E-line | verified |
+| O4 | S1, S2, S3 | the full gate is green at the head | P3 | P3 | session | `bun scripts/local-gate.mjs` exits 0 with `local-gate: PASS` | §Log G-line | verified |
+| O5 | S4 | the emitter's live read ingests a trusted body (no unknown-author exclusion) | P5 | P5 | session | `bun test scripts/batch-scheduler.test.mjs` exits 0 with the live-read case green | §Log E-line | verified |
+| O6 | S4 | the live `--infer-surfaces` answer carries the declared keys, never the silent unknown | P5 | P5 | session | the live emitter run prints the declared keys | §Log E-line | verified |
 
 - P4 — RED: the emitter's live read ingests a trusted author's body — the same body that answers `surface-unknown` today resolves its declared keys (validator:
   `bun test scripts/batch-scheduler.test.mjs` answers 1 fail on the new live-read case and 111 pass on the rest)
@@ -310,8 +310,16 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   ```
 
 - **D1** — 2026-12-12, owner directive (this turn): "Arreglalo en esta misma pr & rama" — the `--infer-surfaces` unknown-author bug found during this issue's triage lands on this same branch and PR (S4), no separate issue or unit; the scope grew from the hook's skip contract to two readers, tier recomputed `standard`/`executable-content` (D-line).
-- **E1** — <YYYY-MM-DD>, `<command>` · exit 0 · <output, ≤2 lines>.
-- **P1** — <YYYY-MM-DD HH:MM>, <what was done> · <commit sha>.
+- **E2** — 2026-12-12, `bun test scripts/batch-scheduler.test.mjs` (P4 RED) · exit 1 · 111 pass / 1 fail — the fail is the new live-read case `905b/S4: the emitter's live read ingests a trusted author's body` (commit `e7472520e`).
+- **E3** — 2026-12-12, `bun test scripts/batch-scheduler.test.mjs` (P5 GREEN) · exit 0 · 112 pass / 0 fail — `node --test` fallback green (commit `ef0219882`).
+- **E4** — 2026-12-12, `bun packages/agentic-workflow/bin/agentic-workflow.mjs batch-scheduler --infer-surfaces 940` (O6) · exit 0 · prints `## Surfaces` with `- packages/agentic-workflow` and `- scripts`, plus the declared `advisory:` line — the declared keys, never `surface-unknown`.
+- **E5** — 2026-12-12, `bun test scripts/local-gate.test.mjs` (P1 RED) · exit 1 · 72 pass / 1 fail — the fail is the new planner case `940/S1: an empty impact verdict never skips the tree-state steps` (commit `3fca45554`).
+- **E6** — 2026-12-12, `bun test scripts/local-gate.test.mjs` (P2 GREEN) · exit 0 · 73 pass / 0 fail — `node --test` fallback green (commits `230c51a19`, `e55b942b0`).
+- **E7** — 2026-12-12, `bun scripts/local-gate.mjs --jobs auto` (P2, S3 budget) · exit 0 · offline subset green, docs-only wall-clock unchanged.
+- **P1** — 2026-12-12, P4 RED landed · commit `e7472520e`; P5 GREEN landed · commit `ef0219882`; the shim escape correction · commit `e55b942b0`.
+- **P2** — 2026-12-12, P1 RED landed · commit `3fca45554`; P2 GREEN landed · commit `230c51a19`.
+- **G1** — 2026-12-12, `bun scripts/local-gate.mjs` (P3/O4) · exit 0 · `local-gate: PASS — 22 step(s) in 1192s` at head `230c51a19` + `e55b942b0`.
+- **D2** — 2026-12-12, the shim escape correction: the committed red run for the S4 case had exercised the JSON-refusal path (printf folded the fixture's `\n`), so the shim's escape was corrected before the fold and the case re-observed red against the pre-fix read in a scratch probe — the red observation stands, now against the intended path.
 
 ## Next
 
