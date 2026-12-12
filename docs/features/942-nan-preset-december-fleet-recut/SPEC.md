@@ -605,6 +605,10 @@ Fused: design + plan — one investigate→orient→ask→decide pass, carriers 
 - **E14** — 2026-12-12, the differential against the base: every route
   difference is declared (the five postures, the free tails, the explicit
   levels, the split gates); no unrequested behaviour moved.
+- **E16** — 2026-12-12, `bun scripts/local-gate.mjs --jobs 2` at `3d2b4ca81` ·
+  **exit 0** · `local-gate: PASS — 22 step(s) in 1060s`, root suite, both crate
+  legs, both node legs, `unit-lineage`, the projection and the journal carrier
+  included.
 - **E15** — 2026-12-12, `bun run --cwd packages/pi-nan-agentic-workflow test` ·
   exit 0 · `121 pass / 0 fail` across 9 files; `check:model-facts` →
   `identical … @1.10.1`; `bun install --frozen-lockfile` → `no changes`.
