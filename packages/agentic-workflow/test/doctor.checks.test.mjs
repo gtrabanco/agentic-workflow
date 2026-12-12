@@ -74,7 +74,7 @@ function healthyOps(overrides = {}) {
     bun: "1.4.4",
     rg: "15.2.0",
     git: "2.47.3",
-    gh: "2.46.0",
+    gh: "2.73.0",
     serena: "2.1.0",
     engram: "3.7.1",
     pi: "1.5.2",
