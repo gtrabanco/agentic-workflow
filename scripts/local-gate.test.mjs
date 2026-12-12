@@ -981,6 +981,16 @@ test("a checkout with no crate entry at all degrades to the full gate", () => {
   }
 });
 
+test("--only names the tree-state step explicitly and is not the impact arm's to drop", () => {
+  const result = gate(["--only", "tree-state-readers", "--dry-run", "--skip-network"]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(
+    plannedSteps(result.stdout),
+    ["tree-state-readers"],
+    "an operator who selects the step by id means it — the empty arm decides only what the arm itself selects",
+  );
+});
+
 test("without --push-base no impact check runs and every offline step is planned", () => {
   const dir = impactSandbox("process.stdout.write('verdict: empty\\n');\n");
   try {
