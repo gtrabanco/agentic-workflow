@@ -598,6 +598,12 @@
       "mainSources": {
         "the aw-local internal skills (owner decision 2026-12-11, unit A)": "the review arm's skill carries the three noise rules (already-recorded filter, ceremony scope, recorded-claim rule), the anti-self-verify check and the full read-only verdict contract. Measured at the change by `runner skill-context`: 3031 est / 220 lines; ceiling re-based to ceil(3031 x 1.10) = 3335 (lines stay under the flat default), reason declared (aw-local skills conversion)"
       }
+    },
+    "pi-host-delta": {
+      "mainEstimateMax": 2148,
+      "mainSources": {
+        "issue #905 (the pi-host-delta skill, 2026-12-12)": "the package-delta executor becomes a repo-internal skill: Step 0 (installed-version resolution, the state sensor, the method owner), the per-package update order (pi-nan-provider first, pi-nan-agentic-workflow, pi-agentic-workflow), the six stages cited from PI_DELTA.md with their invocation routes, and the verdict-landing rules. Measured at the change by `runner skill-context`: 1952 est / 149 lines; ceiling re-based to ceil(1952 x 1.10) = 2148 (lines stay under the flat default), reason declared (issue #905)"
+      }
     }
   },
   "routes": {

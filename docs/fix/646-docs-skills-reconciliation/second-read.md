@@ -163,6 +163,7 @@ docs/pre-spec/2026-11-17-526-elicitation-layer.md | 2-rarely | scanned | structu
 docs/pre-spec/2026-11-24-719-nan-default-embed.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/pre-spec/2026-11-29-744-definition-templates.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/pre-spec/2026-11-30-lane-scope-guards.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns (unit 745's own pre-spec, read at its unit-lane cut)
+docs/pre-spec/2026-12-12-905-pi-host-delta-skill.md | 2-rarely | full | read end-to-end this session (issue #905's own pre-spec, written at its route cut)
 docs/pre-spec/2026-11-30-review-on-slices.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns (unit 753's own pre-spec, read during its P7 sweep)
 docs/pre-spec/2026-11-30-757-flow-bootstrap-from-issue.md | 2-rarely | full | read end-to-end this session (unit 757's own pre-spec; the reading-coverage gate named it unrowed at the unit's P5 gate repair)
 docs/pre-spec/2026-12-03-746-materialization-gap-sensor.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns (unit 746's own pre-spec, read at its unit-lane cut; the reading-coverage gate named it unrowed at the unit's P6 repair batch)
@@ -249,8 +250,7 @@ skills/audit-pr/references/05_ROUTING_AND_GUARDRAILS.md | 2-rarely | scanned | s
 skills/audit-pr/references/PORTABILITY.md | 1-on-demand | full | read end-to-end this session
 skills/aw-local-apply/SKILL.md | 1-on-demand | full | written and read end-to-end this session (owner decision 2026-12-11, unit A): the routing block — the computed tier, triage-issue's one-shot quoted first, the local-minimal residual and the lane derivation — plus the apply contract and the closing hand-off
 skills/aw-local-review/SKILL.md | 1-on-demand | full | written and read end-to-end this session (owner decision 2026-12-11, unit A): the anti-self-verify check, the three noise rules, the read-only verdict contract and the SHA-bound receipt
-skills/aw-local-apply/SKILL.md | 1-on-demand | full | written and read end-to-end this session (owner decision 2026-12-11, unit A): the routing block — the computed tier, triage-issue's one-shot quoted first, the local-minimal residual and the lane derivation — plus the apply contract and the closing hand-off
-skills/aw-local-review/SKILL.md | 1-on-demand | full | written and read end-to-end this session (owner decision 2026-12-11, unit A): the anti-self-verify check, the three noise rules, the read-only verdict contract and the SHA-bound receipt
+skills/pi-host-delta/SKILL.md | 1-on-demand | full | written and read end-to-end this session (issue #905, 2026-12-12): the package-delta executor — invocation routes, the per-package update order (pi-nan-provider first) and the six stages cited from PI_DELTA.md
 skills/aw-doctor/SKILL.md | 1-on-demand | full | read end-to-end (issue #703): the short-name pointer, which orders nothing of its own
 skills/batch-scheduler/SKILL.md | 1-on-demand | full | read end-to-end this session
 skills/batch-scheduler/references/PLAN.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns

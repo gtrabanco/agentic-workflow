@@ -48,7 +48,9 @@ The installable set is **16 user-facing + 16 internal** (32 total):
   and `aw-local-review` skills are repo-only for the same flag and a
   different reason: they drive this repository's own development (the local
   minimal mode), and their portable ceremony-free projections ship as the
-  pi package's `/aw-local-*` prompt commands.
+  pi package's `/aw-local-*` prompt commands. `pi-host-delta` is repo-only
+  for the same flag and its own reason: it drives this repository's Pi host
+  integration (a shipped skill may not name a host).
 
 > **Versioning.** Skills carry the ecosystem's unified train version in their
 > `version:` frontmatter, stamped by `scripts/release.mjs apply` when a release
