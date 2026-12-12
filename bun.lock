@@ -51,7 +51,7 @@
         "@gtrabanco/agentic-workflow-schema": "5.0.1",
       },
       "devDependencies": {
-        "@gtrabanco/pi-nan-provider": "1.9.2",
+        "@gtrabanco/pi-nan-provider": "1.10.0",
         "@types/node": "26.6.11",
         "typescript": "7",
       },
@@ -133,7 +133,7 @@
 
     "@gtrabanco/pi-nan-agentic-workflow": ["@gtrabanco/pi-nan-agentic-workflow@workspace:packages/pi-nan-agentic-workflow"],
 
-    "@gtrabanco/pi-nan-provider": ["@gtrabanco/pi-nan-provider@1.9.2", "", { "peerDependencies": { "@earendil-works/pi-ai": "^1.4.0", "@earendil-works/pi-coding-agent": "^1.4.0" } }, "sha512-aIDol5EeOJFgHt0ZXj2xUNbdY14R4XsEw87WcQXyJ+YxvQiaxHOSpFoiw/F6abiuL+ajeTYBTq8Oey0/5LrM4g=="],
+    "@gtrabanco/pi-nan-provider": ["@gtrabanco/pi-nan-provider@1.10.0", "", { "peerDependencies": { "@earendil-works/pi-ai": "^1.4.0", "@earendil-works/pi-coding-agent": "^1.4.0" } }, "sha512-rtRxftMUD7R4kPIubGQLue2lkOv4RbfIskSTdcphFrXFEkQktABdDAq+wFSKPiFZ8iD1wPADWWgD87G/r+4fTw=="],
 
     "@isaacs/nonrecursive-glob-match": ["@isaacs/nonrecursive-glob-match@1.1.0", "", {}, "sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw=="],
 

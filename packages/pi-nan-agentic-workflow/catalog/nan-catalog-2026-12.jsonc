@@ -5,7 +5,8 @@
 // license):
 //   What:        billing model, plan sizes, credit packs, per-model credit
 //                rates, rate limits, and the catalog/capability descriptors of
-//                the December chat fleet (14 models).
+//                the December chat fleet (14 models; 18 after the 2026-12-12
+//                re-cut).
 //   Source:      https://nan.builders/docs/models (catalog & capabilities,
 //                checked 2026-12-07)
 //                https://nan.builders/es/model-guide (community guide by
@@ -51,6 +52,21 @@
 //                video generation and stays out. The `context` cells follow the
 //                provider's exported facts (1,000,000 for the five entries the
 //                provider states that way; 1,048,576 for its 2^20 entries).
+//
+//   Re-capture (2026-12-12, issue #905 correction batch 2): the provider's
+//                1.10.0 catalog carries seven new chat models; four enter this
+//                recorded fleet (`glm5.4`, `claude-haiku-5-5`,
+//                `claude-sonnet-5-5`, `claude-opus-5-5`) and three stay
+//                catalog-only (`gpt-6.1-sol`, `gpt-6.1-terra`, `gpt-6-astra` —
+//                they speak `/v1/responses` or need reasoning off for tools,
+//                so no pi workflow row can drive them). Fleet 14 → 18. The
+//                four rows record the provider's `cache_mode` beside the rate
+//                pair, because an opt-in cache never engages on the executor
+//                path; their rates and cache mode come from the provider's own
+//                detail notes at `@gtrabanco/pi-nan-provider@1.10.0` (which
+//                quote https://nan.builders/docs/models, checked 2026-12-11).
+//                Typical blended figures and rate limits are not recorded for
+//                them: the provider publishes none at capture.
 //
 // This file is NOT machine-consumed by the runtime: the source of truth for
 // route data stays `src/preset.ts` (NAN_MODELS + PROFILE_LADDERS) and the
@@ -394,6 +410,94 @@
       "typical_credits_per_1m": 1.1,
       "tokens_per_1000_credits": 930000000,
       "note": "Tariff-identical to deepseek-v4-flash and with no qualitative differentiator found — an availability rung, never a price claim"
+    },
+
+    // ——— THE 2026-12-12 RE-CUT (pi-nan-provider 1.10.0 catalog) ———
+    // Four of the seven new chat models enter the recorded fleet (issue #905
+    // In scope 7). `cache_mode` is the provider's own engagement fact: the
+    // rate pair alone would claim a discount on the Anthropic trio that the
+    // executor path never earns, because an opt-in cache needs a cache key and
+    // the executor sends none. Rates are the provider's detail notes
+    // (`scripts/models.generated.ts` at 1.10.0, quoting
+    // https://nan.builders/docs/models checked 2026-12-11).
+    {
+      "name": "GLM 5.4",
+      "slug": "glm5.4",
+      "type": "chat",
+      "size": "GLM 5.4 (full)",
+      "context": 1048576,
+      "max_output": 131072,
+      "modalities": { "input": ["text", "image"], "output": ["text"] },
+      "capabilities": ["Tool calling", "Reasoning control", "Vision", "JSON mode", "json_schema", "Streaming"],
+      "billing": "credits",
+      "cost": 0,
+      "cache_mode": "automatic",
+      "rates": {
+        "input":  { "credits_per_1m": 70.00 },
+        "cached": { "credits_per_1m": 13.00 },
+        "output": { "credits_per_1m": 220.00 }
+      },
+      "note": "GLM 5.3's successor, always reasoning (low/high/max). Better but not cheaper: 12.4x glm5.3's cached read (13 vs 1.05) at this workflow's ~96% hit rate, so its rung is the ladder re-cut's decision (issue #942), not this capture's"
+    },
+    {
+      "name": "Claude Haiku 5.5",
+      "slug": "claude-haiku-5-5",
+      "type": "chat",
+      "context": 1000000,
+      "max_output": 128000,
+      "provider": "Anthropic (via NaN)",
+      "tags": ["External provider"],
+      "description": "Anthropic's fast Claude 5.5, flash-model credits, 1M context",
+      "capabilities": ["Tool calling", "Reasoning control", "Vision", "json_schema", "Streaming"],
+      "billing": "credits",
+      "cost": 0,
+      "cache_mode": "opt-in",
+      "rates": {
+        "input":  { "credits_per_1m": 5.00 },
+        "cached": { "credits_per_1m": 0.50 },
+        "output": { "credits_per_1m": 25.00 }
+      },
+      "note": "Credit-standard: the cheapest paid input in the fleet (5 cr/1M). Prompt caching is opt-in (cache_control blocks, 6.25 cr/1M written), so the executor path bills the input rate and the record's posture is flat"
+    },
+    {
+      "name": "Claude Sonnet 5.5",
+      "slug": "claude-sonnet-5-5",
+      "type": "chat",
+      "context": 1000000,
+      "max_output": 128000,
+      "provider": "Anthropic (via NaN)",
+      "tags": ["External provider"],
+      "description": "Anthropic's agent & coding Claude 5.5, 1M context",
+      "capabilities": ["Tool calling", "Reasoning control", "Vision", "json_schema", "Streaming"],
+      "billing": "credits",
+      "cost": 0,
+      "cache_mode": "opt-in",
+      "rates": {
+        "input":  { "credits_per_1m": 100.00 },
+        "cached": { "credits_per_1m": 5.00 },
+        "output": { "credits_per_1m": 500.00 }
+      },
+      "note": "Frontier agent/coding model with the OpenAI-tools harness; opt-in caching (125 cr/1M written), so flat on the executor path"
+    },
+    {
+      "name": "Claude Opus 5.5",
+      "slug": "claude-opus-5-5",
+      "type": "chat",
+      "context": 1000000,
+      "max_output": 128000,
+      "provider": "Anthropic (via NaN)",
+      "tags": ["External provider"],
+      "description": "Anthropic's most capable Claude 5.5, 1M context",
+      "capabilities": ["Tool calling", "Reasoning control", "Vision", "json_schema", "Streaming"],
+      "billing": "credits",
+      "cost": 0,
+      "cache_mode": "opt-in",
+      "rates": {
+        "input":  { "credits_per_1m": 200.00 },
+        "cached": { "credits_per_1m": 10.00 },
+        "output": { "credits_per_1m": 1000.00 }
+      },
+      "note": "The fleet's most capable and most expensive reasoner; opt-in caching (250 cr/1M written) bills the input rate on the executor path"
     },
 
     // ——— EMBEDDING — ilimitado ———

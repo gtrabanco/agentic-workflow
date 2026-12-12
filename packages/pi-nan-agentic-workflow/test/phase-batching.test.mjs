@@ -65,17 +65,23 @@ test("capability record: the declared thresholds are the published ceiling and t
 });
 
 test("capability record: only the models that document the executor harness batch, and the 1M ones reach four", () => {
-  // Re-cut by issue #695 and fix #873: the provider documents OpenAI `tools`
-  // for every non-XML entry, so the derived record states ten native harnesses
-  // and only qwen4-35b-a3b's 262K window keeps it at two phases.
+  // Re-cut by issue #695, fix #873 and issue #905's December-12 fleet re-cut:
+  // the provider documents OpenAI `tools` for every non-XML entry, so the
+  // derived record states fifteen native harnesses (the four routed on
+  // 2026-12-12 included) and only qwen4-35b-a3b's 262K window keeps it at two
+  // phases.
   const batching = Object.entries(NAN_MODEL_CAPABILITIES).filter(([, record]) => record.max_phases_per_context > 1);
   assert.deepEqual(
     batching.map(([slug]) => slug).sort(),
     [
+      "claude-haiku-5-5",
+      "claude-opus-5-5",
+      "claude-sonnet-5-5",
       "deepseek-v4-flash",
       "deepseek-v4-pro",
       "glm5.3",
       "glm5.3-flash",
+      "glm5.4",
       "hy4",
       "hy4-flash",
       "kimi-k3.1-pro",
@@ -99,7 +105,7 @@ test("capability record: only the models that document the executor harness batc
     ["qwen4-35b-a3b"],
     "the December small-window native model is the only two-phase entry",
   );
-  assert.equal(batching.length, 11, "the record's native harnesses are the batching ones and nothing else");
+  assert.equal(batching.length, 15, "the record's native harnesses are the batching ones and nothing else");
 });
 
 test("capability record: a model is looked up by its exact `provider/modelId` reference", () => {

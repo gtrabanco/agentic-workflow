@@ -33,22 +33,26 @@ import {
 const ref = (id) => `${PROVIDER}/${id}`;
 const idOf = (modelRef) => modelRef.split("/")[1];
 
-/** The three unlimited no-counter models, in catalog order. */
+/** The unlimited no-counter models, in catalog order. */
 const UNLIMITED = ["qwen4-35b-a3b", "qwen3.6", "gemma4"];
 
-/** The 11 models the provider's rate table prices, i.e. the credit pool's drawers. */
+/** The 15 models the provider's rate table prices, i.e. the credit pool's drawers. */
 const CREDIT = [
   "deepseek-v4-flash",
   "glm5.3-flash",
   "qwen3.8-flash",
   "mimo-v2.6-flash",
   "glm5.3",
+  "glm5.4",
   "kimi-k3.1-pro",
   "qwen3.8-max",
   "qwen4-max",
   "deepseek-v4-pro",
   "hy4",
   "hy4-flash",
+  "claude-haiku-5-5",
+  "claude-sonnet-5-5",
+  "claude-opus-5-5",
 ];
 
 const EXECUTION = ["execute-phase", "fold-findings", "discover-repository-state", "resolve-repository-state"];
@@ -56,7 +60,7 @@ const PLANNING = ["review-change", "triage-issue", "init-workspace", "advance"];
 const JUDGMENT = ["audit-pr", "product-audit", "unit-lane", "review-change"];
 
 test("billing facts: every chat model the provider serves declares a tier", () => {
-  assert.deepEqual(Object.keys(NAN_MODELS).sort(), [...UNLIMITED, ...CREDIT].sort(), "the tier map is the 14-model fleet");
+  assert.deepEqual(Object.keys(NAN_MODELS).sort(), [...UNLIMITED, ...CREDIT].sort(), "the tier map is the 18-model fleet");
   for (const id of UNLIMITED) {
     assert.equal(NAN_MODELS[id], "free", `${id} has no counter and costs no credits, ever`);
   }
@@ -64,6 +68,15 @@ test("billing facts: every chat model the provider serves declares a tier", () =
     assert.equal(NAN_MODELS[id], "paid", `${id} draws from the one shared credit pool`);
   }
   assert.ok(!Object.values(NAN_MODELS).includes("quota"), "the per-model allowance tier is gone with the pool model");
+});
+
+test("billing facts: the December-12 re-cut routes the four models whose tool path pi can drive", () => {
+  for (const id of ["glm5.4", "claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"]) {
+    assert.equal(NAN_MODELS[id], "paid", `${id}: the re-cut routes it from the shared pool`);
+  }
+  for (const id of ["gpt-6.1-sol", "gpt-6.1-terra", "gpt-6-astra"]) {
+    assert.equal(NAN_MODELS[id], undefined, `${id}: held catalog-only — pi cannot drive its tool path`);
+  }
 });
 
 test("the zero-credit chain is derived from the billed tier map, in catalog order", () => {

@@ -143,6 +143,10 @@ as an order of magnitude, not a quote.
 | **kimi-k3.1-pro** | Moonshot frontier (external) | 1M | credits · ZDR | 100 / 10 / 500 (+100 cache write) | 19.9 cr |
 | **qwen3.8-max** | 2.4T-class Qwen (external) | 1M | credits · ZDR | 100 / 12.5 / 300 | 20.2 cr |
 | **qwen4-max** | Qwen 4 flagship (external) | 1M | credits · ZDR · no independent score — no rung | 70.65 / 3.55 / 212 | 14.3 cr |
+| **glm5.4** | GLM 5.4 (full) | 1M | credits · always reasons · no rung yet (issue #942) | 70 / 13 / 220 | — |
+| **claude-sonnet-5-5** | Anthropic Claude 5.5 (external) | 1M | credits · `opt-in` caching · no rung yet (issue #942) | 100 / 5 / 500 (+125 cache write) | — |
+| **claude-opus-5-5** | Anthropic Claude 5.5 (external) | 1M | credits · `opt-in` caching · no rung yet (issue #942) | 200 / 10 / 1000 (+250 cache write) | — |
+| **claude-haiku-5-5** | Anthropic Claude 5.5 fast (external) | 1M | credits · flash-model credits · `opt-in` caching · no rung yet (issue #942) | 5 / 0.5 / 25 (+6.25 cache write) | — |
 | **deepseek-v4-pro** | DeepSeek large (external) | 1M | credits · ZDR | 66 / 2.2 / 198 | 7.7 cr |
 | **hy4** | Tencent Hunyuan 4 (external) | 1M | credits · ZDR | 41.7 / 2.1 / 125.05 | 5.5 cr |
 | **hy4-flash** | Tencent Hunyuan 4 fast (external) | 1M | credits · ZDR · tariff-identical to `deepseek-v4-flash` | 10.5 / 0.21 / 42 | 1.1 cr |
@@ -155,12 +159,16 @@ as an order of magnitude, not a quote.
 | **gemma4** | 26B (4B active) — prose only | 262K | no counter — unlimited | 0 | 0 |
 
 **Tool calling is OpenAI-`tools`-native on `glm5.3`, `glm5.3-flash`,
-`deepseek-v4-flash`, `mimo-v2.6-flash`, `hy4-flash`, `qwen4-35b-a3b`,
-`qwen4-max` — and, per the provider's facts, on the four older external entries
-`kimi-k3.1-pro`, `qwen3.8-max`, `deepseek-v4-pro` and `hy4`.** `qwen3.6`,
-`qwen3.8-flash` and `gemma4` document tool calling in XML format — fine for
-single-shot text work, not for the executor path's OpenAI-tools harness unless
-the harness is XML-aware. Run the tool-calling smoke test in
+`glm5.4`, `deepseek-v4-flash`, `mimo-v2.6-flash`, `hy4-flash`, `qwen4-35b-a3b`,
+`qwen4-max`, `claude-haiku-5-5`, `claude-sonnet-5-5`, `claude-opus-5-5` — and,
+per the provider's facts, on the four older external entries `kimi-k3.1-pro`,
+`qwen3.8-max`, `deepseek-v4-pro` and `hy4`.** `qwen3.6`, `qwen3.8-flash` and
+`gemma4` document tool calling in XML format — fine for single-shot text work,
+not for the executor path's OpenAI-tools harness unless the harness is
+XML-aware. The three `gpt-6*` entries the provider catalogued on 2026-12-11 are
+**not in this preset's fleet**: they answer tool calls only on `/v1/responses`
+(which pi does not speak) or need reasoning off on `/v1/chat/completions`, so no
+workflow row can drive them. Run the tool-calling smoke test in
 [`docs/workflow/GOLDEN_FIXTURE.md`](../../docs/workflow/GOLDEN_FIXTURE.md)
 before promoting any model into that path.
 
@@ -170,6 +178,8 @@ fetched 2026-12-09 — superseding the older "cannot be turned off" notes):
 | Model | Off switch (`none`) | Other values |
 |---|---|---|
 | **glm5.3** · **glm5.3-flash** | not possible — GLM always reasons; `none` applies as `minimal` | `minimal`–`max`; higher reasons longer |
+| **glm5.4** | not possible — GLM always reasons; `none` and `minimal` apply as `low` | `low` / `high` / `max` (the card's own ladder); `medium` applies as `high`, `xhigh` as `max` |
+| **claude-haiku-5-5** · **claude-sonnet-5-5** · **claude-opus-5-5** | off, no reasoning tokens | `low`–`max`; `minimal` applies as `low`, `xhigh` as `max` |
 | **deepseek-v4-flash** | off, no reasoning tokens | `minimal`–`max` are hints, not caps; a lower effort usually reasons less |
 | **qwen4-35b-a3b** · **qwen4-max** | off, no reasoning tokens | `minimal`–`max` steer depth |
 | **qwen3.8-flash** | off, no reasoning tokens (reasoning is on by default) | `minimal`–`max` steer depth (hints); a `thinking_budget` (1–32768) is a hard cap |
@@ -211,6 +221,10 @@ the recorded snapshot, so a provider change fails mechanically here first:
 | **hy4** | 1M | OpenAI `tools` | discounted | 4 |
 | **hy4-flash** | 1M | OpenAI `tools` | discounted | 4 |
 | **qwen4-max** | 1M | OpenAI `tools` | discounted | 4 |
+| **glm5.4** | 1M | OpenAI `tools` | discounted | 4 |
+| **claude-haiku-5-5** | 1M | OpenAI `tools` | flat | 4 |
+| **claude-sonnet-5-5** | 1M | OpenAI `tools` | flat | 4 |
+| **claude-opus-5-5** | 1M | OpenAI `tools` | flat | 4 |
 | **qwen4-35b-a3b** | 262K | OpenAI `tools` | not measured | 2 |
 | **qwen3.8-flash** | 1M | XML | discounted | 1 |
 | **qwen3.6** | 262K | XML | not measured | 1 |
@@ -361,19 +375,20 @@ a sync: your committed config changes only when you answer yes.
 roof.** The chat models split in two, and the split is the one marked in the
 catalog:
 
-- **Runs on the EU cluster.** `glm5.3`, `glm5.3-flash`, `deepseek-v4-flash`,
-  `qwen3.8-flash`, `qwen3.6` and `gemma4` are served from the operator's own
-  infrastructure — Helmcode S.L., Spain (platform policy supervised by the
-  Spanish DPA, the AEPD), all of them ZDR: prompts and completions are not
-  stored. `qwen4-35b-a3b` also belongs here by owner decision (2026-12-07):
-  the no-counter models are grouped on the provider's own infrastructure, and
-  the owner declared its EU placement.
+- **Runs on the EU cluster.** `glm5.3`, `glm5.3-flash`, `glm5.4`,
+  `deepseek-v4-flash`, `qwen3.8-flash`, `qwen3.6` and `gemma4` are served from
+  the operator's own infrastructure — Helmcode S.L., Spain (platform policy
+  supervised by the Spanish DPA, the AEPD), all of them ZDR: prompts and
+  completions are not stored. `qwen4-35b-a3b` also belongs here by owner
+  decision (2026-12-07): the no-counter models are grouped on the provider's
+  own infrastructure, and the owner declared its EU placement.
 - **External provider — do not assume EU processing.** `mimo-v2.6-flash`,
-  `kimi-k3.1-pro`, `qwen3.8-max`, `qwen4-max`, `deepseek-v4-pro`, `hy4` and
-  `hy4-flash` are served by third-party providers. The catalog documents zero
-  data retention for them, but it does not name the third parties or say where
+  `kimi-k3.1-pro`, `qwen3.8-max`, `qwen4-max`, `deepseek-v4-pro`, `hy4`,
+  `hy4-flash`, `claude-haiku-5-5`, `claude-sonnet-5-5` and `claude-opus-5-5`
+  are served by third-party providers. The catalog documents zero data
+  retention for them, but it does not name the third parties or say where
   their GPUs sit. If EU processing is crucial for you (a regulatory duty, a
-  data-processing agreement, a sector rule), treat these seven as **not
+  data-processing agreement, a sector rule), treat these ten as **not
   EU-compliant until you verify the serving route yourself** — and therefore
   as rungs to strip out of the ladders.
 
@@ -568,6 +583,14 @@ allowed to stretch.
   (14.3 vs 19.9 typical), but **no published independent benchmark score**
   existed at capture. It stays a documented fleet member without a ladder
   rung; the first independent score is its re-trigger.
+- `glm5.4` and the Anthropic trio (`claude-haiku-5-5`, `claude-sonnet-5-5`,
+  `claude-opus-5-5`) joined the recorded fleet on 2026-12-12 (provider 1.10.0,
+  issue #905): each carries the executor harness and a 1M+ window, so each one
+  is a legitimate candidate — but `glm5.4`'s cached read is 12.4× `glm5.3`'s
+  and the Anthropic trio caches `opt-in`, which bills the input rate on the
+  executor path. Which rung each earns is the ladder re-cut's decision (issue
+  #942) on measured benchmarks and cost, so **none of the four takes a rung
+  yet** — a documented member without one, exactly like `qwen4-max`.
 - `qwen3.6` and `gemma4` cost no credits under any plan and never burn out —
   with `qwen4-35b-a3b` they are the zero-credit floor. `gemma4` is the prose
   model (unusable for coding, owner's call, 2026-12-07) and closes the
@@ -594,8 +617,9 @@ original code — otherwise the fix itself needs re-catching on re-review.
 
 **Adversarial review (`review-change --adversarial N` / `--synthesize`):**
 reviewers never weaker than the model that authored the diff, and never the
-author's own family. The fleet carries six families across the four postures
-(GLM, DeepSeek, Moonshot, Xiaomi, Qwen, Tencent), so decorrelated reviewer pairs
+author's own family. The postures route six families (GLM, DeepSeek, Moonshot,
+Xiaomi, Qwen, Tencent) — the recorded fleet's Anthropic entries hold no rung
+until issue #942 places them — so decorrelated reviewer pairs
 are a routing decision, not a purchase: e.g. under Balanced, a
 `deepseek-v4-flash`-authored change reviews on `mimo-v2.6-flash` +
 `glm5.3-flash`; under Quality, add `glm5.3` or `kimi-k3.1-pro` as a third.

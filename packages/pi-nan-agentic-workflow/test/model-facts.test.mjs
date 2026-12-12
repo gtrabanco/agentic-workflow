@@ -296,7 +296,28 @@ test("record: the December fleet is recorded at the pin that first asserted it",
   }
   assert.equal(NAN_MODEL_CAPABILITIES["qwen4-35b-a3b"].context_window, 262_144, "the S7 model keeps NaN's served window");
   assert.equal(NAN_MODEL_CAPABILITIES["qwen4-max"].cache_posture, "discounted", "its published pair is cheaper cached");
-  assert.equal(MODEL_CAPABILITY_PROVENANCE.version, "1.8.3", "the pin names the release that first asserted these facts");
+  assert.equal(MODEL_CAPABILITY_PROVENANCE.version, "1.10.0", "the pin names the release that first asserted these facts");
+});
+
+test("record: the December-12 re-cut records the four routed models and leaves the held three out", async () => {
+  const { NAN_MODEL_CAPABILITIES } = await import("../dist/phase-batching.js");
+  const routed = {
+    "glm5.4": { context: 1_048_576, harness: "native", posture: "discounted", phases: 4 },
+    "claude-haiku-5-5": { context: 1_000_000, harness: "native", posture: "flat", phases: 4 },
+    "claude-sonnet-5-5": { context: 1_000_000, harness: "native", posture: "flat", phases: 4 },
+    "claude-opus-5-5": { context: 1_000_000, harness: "native", posture: "flat", phases: 4 },
+  };
+  for (const [slug, expected] of Object.entries(routed)) {
+    const capability = NAN_MODEL_CAPABILITIES[slug];
+    assert.ok(capability, `${slug}: the routed model carries a record row`);
+    assert.equal(capability.context_window, expected.context, `${slug}: the provider's served window`);
+    assert.equal(capability.tool_harness, expected.harness, `${slug}: the provider documents OpenAI tools`);
+    assert.equal(capability.cache_posture, expected.posture, `${slug}: the posture the facts imply, not the one the pair suggests`);
+    assert.equal(capability.max_phases_per_context, expected.phases, `${slug}: a 1M+ native window holds the most phases`);
+  }
+  for (const slug of ["gpt-6.1-sol", "gpt-6.1-terra", "gpt-6-astra"]) {
+    assert.equal(NAN_MODEL_CAPABILITIES[slug], undefined, `${slug}: held catalog-only, so no record row`);
+  }
 });
 
 test("record: the phase count is this preset's policy, applied to the recorded facts", async () => {
