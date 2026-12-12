@@ -145,13 +145,13 @@ the emitter discloses the ambiguity (stderr, exit unchanged).
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| OB1 | S1 (a) | the floor answer is pinned: 2.46.0 → `mismatch`, 2.73.0 → `ok` | P1 | P1 | session | `bun test packages/agentic-workflow/test/doctor.checks.test.mjs` exits 0 with the new case green | §Log E-line | planned |
-| OB2 | S1 (b) | no existing doctor case regressed by the floor re-pin | P2 | P2 | session | `bun test packages/agentic-workflow/test/doctor.checks.test.mjs` exits 0 | §Log E-line | planned |
-| OB3 | S1 (c) | the live host answers `ok` on the `gh` row | P2 | P2 | session | the doctor CLI prints the `gh` row `ok` on this host | §Log E-line | planned |
-| OB4 | S2 | the docs carry the measured floor and the fallback | P3 | P3 | session | `rg -n "2\.73\.0" docs/workflow/SETUP.md skills/self-documenting-cli/references/forge.md` exits 0 with ≥2 matching lines | §Log E-line | planned |
-| OB5 | S1 (d) | the full gate is green at the head | P6 | P6 | session | `bun scripts/local-gate.mjs --jobs 4` exits 0 with `local-gate: PASS` | §Log G-line | planned |
-| OB6 | S4 (a,b) | the emitter leaves an ambiguous NN's row verbatim and derives no annex row; settle exempts the annex dir | P5 | P5 | session | `bun test packages/agentic-workflow/test/docs-generate.test.mjs` exits 0 · `bun test scripts/roadmap-settle.test.mjs` exits 0 · `runner roadmap-settle` reports no `905b` violation | §Log E-line | planned |
-| OB7 | S4 (c) | the emitter discloses an ambiguous NN on stderr without failing | P5 | P5 | session | the docs-generate run prints the disclosure line for `905` (read-back in §Log) | §Log E-line | planned |
+| OB1 | S1 (a) | the floor answer is pinned: 2.46.0 → `mismatch`, 2.73.0 → `ok` | P1 | P1 | session | `bun test packages/agentic-workflow/test/doctor.checks.test.mjs` exits 0 with the new case green | §Log E-line | verified |
+| OB2 | S1 (b) | no existing doctor case regressed by the floor re-pin | P2 | P2 | session | `bun test packages/agentic-workflow/test/doctor.checks.test.mjs` exits 0 | §Log E-line | verified |
+| OB3 | S1 (c) | the live host answers `ok` on the `gh` row | P2 | P2 | session | the doctor CLI prints the `gh` row `ok` on this host | §Log E-line | verified |
+| OB4 | S2 | the docs carry the measured floor and the fallback | P3 | P3 | session | `rg -n "2\.73\.0" docs/workflow/SETUP.md skills/self-documenting-cli/references/forge.md` exits 0 with ≥2 matching lines | §Log E-line | verified |
+| OB5 | S1 (d) | the full gate is green at the head | P6 | P6 | session | `bun scripts/local-gate.mjs --jobs 4` exits 0 with `local-gate: PASS` | §Log G-line | verified |
+| OB6 | S4 (a,b) | the emitter leaves an ambiguous NN's row verbatim and derives no annex row; settle exempts the annex dir | P5 | P5 | session | `bun test packages/agentic-workflow/test/docs-generate.test.mjs` exits 0 · `bun test scripts/roadmap-settle.test.mjs` exits 0 · `runner roadmap-settle` reports no `905b` violation | §Log E-line | verified |
+| OB7 | S4 (c) | the emitter discloses an ambiguous NN on stderr without failing | P5 | P5 | session | the docs-generate run prints the disclosure line for `905` (read-back in §Log) | §Log E-line | verified |
 
 ### Planning evidence
 
@@ -181,10 +181,11 @@ Append-only. One line per event, kind from `log-kind@1`.
 - E4 — 2026-12-12 · P5 · OB6/OB7 · red-then-green, the annex convention: emitter red `742f0c05f` (2 fail / 43 pass: row 905 rewritten, annex row derived), green `c0a1db29a` (45 pass / 0 fail); settle red `4b16a6ffd` (4 fail incl. the counting and live-tree cases recovering unedited later), green `9ca272ffe` (14 pass / 0 fail); live `docs-generate` leaves `docs/ROADMAP.md` unchanged, discloses `NN 905 is ambiguous` on stderr, and `roadmap-settle` reports 0 violations with the annex row on the units page (`E`)
 - E5 — 2026-12-12 · P6 · OB5 · `bun scripts/local-gate.mjs --jobs 4` exits 0 — `local-gate: PASS — 22 step(s) in 531s` at head `03fc01023` (`E`)
 - G1 — 2026-12-12 · local-gate PASS · prior head `369fd7bc2` (origin tip; this unit's work sits on top) · 22 steps (`G`)
+- E6 — 2026-12-12, correction batch (owner's aw-local-apply order folding the verify receipt's two advisories): the obligations ledger OB1–OB7 flipped `planned` → `verified` with every validator re-run in the foreground at head `d6fdd79d0`+1 — doctor.checks 27 pass / 0 fail; live `doctor --check gh` → ok (2.107.0); `rg -n "2\.73\.0" SETUP.md forge.md` → 3 lines; docs-generate 36 pass / 0 fail; settle 14 pass / 0 fail + live `roadmap-settle` 0 violations with no `905b` line; `docs-generate` discloses `NN 905 is ambiguous` on stderr and writes nothing (0 written · 3 unchanged); §Next reworded from the stale "Implement P1→P4" (P4 was never declared) to the delivered state (`E`)
 
 ## Next
 
-Implement P1→P4 in order on this branch; the diff is handed to the owner as the external verifier (the PR carries it beside 905's).
+Delivered on this branch — P1→P6 with the ledgers closed (E1–E5, G1); the diff rides PR #939 beside 905's for the owner's external-verifier verdict.
 
 ## References
 
