@@ -46,14 +46,54 @@
  * branch worktree prints `SUGGEST git branch -D <branch>` instead. The
  * primary checkout is never a finding and never touched.
  *
+ * ## The audited scope (issue #913)
+ *
+ * The 2026-12-10 incident: the push gate ran this audit over the **whole box**,
+ * so another session's merged-and-clean worktree — legitimately `STALE`, its
+ * owner mid-rebase or about to land its verdict — failed an innocent unit's
+ * push five times in one PR. `--scope <ref|path>` (repeatable) narrows **what
+ * blocks**, never what is checked:
+ *
+ *   - a `ref` scope matches the worktree whose branch is that ref **and** the
+ *     flat-name path the repo law derives from it
+ *     (`fix/913-x` → `<repo>/.worktrees/fix-913-x`), so a worktree of the pushed
+ *     unit that lost its branch line mid-recreate is still judged;
+ *   - a `path` scope matches that worktree by absolute path (the gate scopes to
+ *     the pushing checkout this way);
+ *   - a signature **inside** the scope blocks exactly as it always did; one
+ *     outside it prints `REPORT <path> — <CODE>: … · foreign to the audited
+ *     scope` and never changes the verdict;
+ *   - with no `--scope` the whole repository is the audit's own — the manual
+ *     sweep keeps its mandate.
+ *
+ * `--prune` touches only what blocks: a foreign worktree is never removed by a
+ * scoped run, however stale it looks.
+ *
+ * ## Session attribution (issue #913, fix B)
+ *
+ * Git metadata cannot say whether a worktree is a leftover or in flight. The pi
+ * extension stamps the worktree it runs in
+ * (`<per-worktree git dir>/aw-session.json`, contract `worktree-session@1`, the
+ * shape its writer owns: `packages/pi-agentic-workflow/src/worktree-session.ts`),
+ * and this audit reads it. A stamped worktree whose recorded pid is alive on the
+ * recorded host, or whose stamp is younger than `--live-ttl` (default 900 s), is
+ * **live**: its signature becomes a `REPORT … — LIVE: <CODE>: … · session <id>`
+ * line, `--prune` answers `SKIP … — live session <id>` and leaves it alone, and
+ * the whole-repo sweep stops failing on a session that is still working. A stamp
+ * that does not parse, names another contract, or is stale is no attribution and
+ * changes nothing. An in-scope worktree is judged whatever its stamp: the pusher's
+ * own housekeeping is the pusher's.
+ *
  * stdout: a `worktree-guard —` header with the worktree count, one
  * `FINDING <path> — <CODE>: <detail>` line per finding in path order, the
- * REPAIRED/PRUNED/SKIP/SUGGEST lines when pruning, the remaining tally, then
- * the verdict. exit: 0 only when the verdict is `PASS`; 1 on findings; 2 on
- * usage. Its sibling suite is `scripts/worktree-guard.test.mjs`.
+ * REPAIRED/PRUNED/SKIP/SUGGEST lines when pruning, the `REPORT <path> — <CODE>:`
+ * lines (report-only: OUTSIDE, a foreign signature, a LIVE session), the
+ * remaining tally, then the verdict. exit: 0 only when the verdict is `PASS`;
+ * 1 on findings; 2 on usage. Its sibling suite is `scripts/worktree-guard.test.mjs`.
  */
 
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import process from "node:process";
 import { spawnSync } from "node:child_process";
@@ -62,17 +102,33 @@ import { fileURLToPath } from "node:url";
 const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PRUNE_GUARD = path.join(path.dirname(fileURLToPath(import.meta.url)), "worktree-prune-guard.mjs");
 
-const USAGE = `usage: worktree-guard [--repo <dir>] [--home <dir>] [--prune] [--json]
+/** The stamp contract this reader accepts — its writer owns the shape. */
+const SESSION_CONTRACT = "worktree-session@1";
+
+/** How old a stamp may be and still describe a live session: a session refreshes
+ *  it on every turn, so a stamp older than this belongs to a process nobody can
+ *  see (the pid half answers first when the session runs on this host). */
+const DEFAULT_LIVE_TTL_SECONDS = 900;
+
+const USAGE = `usage: worktree-guard [--repo <dir>] [--home <dir>] [--scope <ref|path>]... [--live-ttl <seconds>] [--prune] [--json]
 
   --repo <dir>  the repository to audit (default: this one)
   --home <dir>  the legal worktree home (default: <repo>/.worktrees)
+  --scope <ref|path>
+                audit this ref's worktree (its branch and its flat-name path)
+                or this path; repeatable. A signature inside the scope blocks,
+                one outside it is reported. Omit to audit the whole repository
+  --live-ttl <seconds>
+                how old a worktree-session@1 stamp may be and still count as a
+                live session (default: ${DEFAULT_LIVE_TTL_SECONDS}; 0 disables the age rule)
   --prune       fix what the audit flagged: repair corrupted links, prune
                 vanished entries, remove clean leftovers; dirty worktrees are
                 skipped, never forced
   --json        one JSON object instead of the fixed text block
 
-stdout: one "FINDING <path> — <CODE>" line per finding, the REPAIRED/PRUNED/
-SKIP/SUGGEST lines when pruning, the tally, the verdict.
+stdout: one "FINDING <path> — <CODE>" line per finding, the REPORT lines
+(report-only), the REPAIRED/PRUNED/SKIP/SUGGEST lines when pruning, the tally,
+the verdict.
 exit: 0 pass · 1 findings · 2 usage`;
 
 const IN_PROGRESS_MARKERS = ["rebase-merge", "rebase-apply", "MERGE_HEAD", "CHERRY_PICK_HEAD"];
@@ -88,6 +144,8 @@ export function parseArgs(argv) {
   let home = null;
   let prune = false;
   let json = false;
+  let liveTtl = DEFAULT_LIVE_TTL_SECONDS;
+  const scopes = [];
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === "--repo") {
@@ -100,11 +158,21 @@ export function parseArgs(argv) {
       if (value === undefined) usage("--home needs a directory");
       home = path.resolve(value);
       index += 1;
+    } else if (arg === "--scope") {
+      const value = argv[index + 1];
+      if (value === undefined || value === "") usage("--scope needs a ref or a path");
+      scopes.push(value);
+      index += 1;
+    } else if (arg === "--live-ttl") {
+      const value = argv[index + 1];
+      if (value === undefined || !/^\d+$/u.test(value)) usage("--live-ttl needs a whole number of seconds");
+      liveTtl = Number(value);
+      index += 1;
     } else if (arg === "--prune") prune = true;
     else if (arg === "--json") json = true;
     else usage(`unknown argument ${arg}`);
   }
-  return { repo: repo ?? DEFAULT_ROOT, home, prune, json };
+  return { repo: repo ?? DEFAULT_ROOT, home, prune, json, scopes, liveTtl };
 }
 
 function git(args, cwd) {
@@ -198,18 +266,115 @@ function isCorrupted(full) {
   return fs.existsSync(full) && !fs.existsSync(path.join(full, ".git"));
 }
 
-/** The main repository root behind the calling checkout (a linked worktree
- *  resolves to the common one): the legal-home default and the relative
- *  paths hang off it, never off the calling worktree. */
+/** The git common directory behind the calling checkout (a linked worktree
+ *  resolves to the shared one): the worktree-administration namespace, the
+ *  legal-home default and the relative paths all hang off it. */
+function commonDir(repo) {
+  return (git(["rev-parse", "--path-format=absolute", "--git-common-dir"], repo).stdout ?? "").trim();
+}
+
+/** The main repository root behind the calling checkout — the common dir's
+ *  parent — never the calling worktree. */
 function mainRepoRoot(repo) {
-  const common = (git(["rev-parse", "--path-format=absolute", "--git-common-dir"], repo).stdout ?? "").trim();
+  const common = commonDir(repo);
   return common ? path.dirname(common) : repo;
 }
 
-/** The audit itself: one finding per leftover signature, plus report-only
- *  lines for states that inform without blocking. */
-export function audit(repo, home) {
+/**
+ * The session stamps, keyed by the absolute worktree path they describe.
+ *
+ * Git keeps one admin dir per linked worktree under `<common>/worktrees/<name>`,
+ * and its `gitdir` file names the working tree's `.git` link — so the whole map
+ * is two small reads per worktree, no `spawnSync` per entry. A stamp that does
+ * not parse, or names another contract, maps to `null`: an unreadable stamp is
+ * no attribution, never an excuse (issue #913 B).
+ */
+function sessionStamps(common) {
+  const stamps = new Map();
+  if (!common) return stamps;
+  const adminRoot = path.join(common, "worktrees");
+  let names = [];
+  try {
+    names = fs.readdirSync(adminRoot);
+  } catch {
+    return stamps;
+  }
+  for (const name of names) {
+    const admin = path.join(adminRoot, name);
+    let worktree = null;
+    try {
+      worktree = path.resolve(fs.readFileSync(path.join(admin, "gitdir"), "utf8").trim().replace(/[/\\]\.git$/u, ""));
+    } catch {
+      continue;
+    }
+    let stamp = null;
+    try {
+      stamp = JSON.parse(fs.readFileSync(path.join(admin, "aw-session.json"), "utf8"));
+    } catch {
+      stamp = null;
+    }
+    stamps.set(worktree, stamp !== null && typeof stamp === "object" && stamp.contract === SESSION_CONTRACT ? stamp : null);
+  }
+  return stamps;
+}
+
+/** Whether a recorded pid is alive on this host (`EPERM` means it exists and is
+ *  another user's — alive either way). */
+function pidAlive(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return error?.code === "EPERM";
+  }
+}
+
+/** Whether `stamp` describes a session still working: its pid answers on the
+ *  host it recorded, or the stamp is younger than the ttl. */
+function isLiveStamp(stamp, now, liveTtl) {
+  if (stamp === null) return false;
+  if (stamp.host === os.hostname() && pidAlive(stamp.pid)) return true;
+  if (liveTtl > 0 && Number.isFinite(stamp.updated) && now - stamp.updated <= liveTtl * 1000) return true;
+  return false;
+}
+
+/**
+ * The `--scope` matchers, resolved against the audited root.
+ *
+ * A token that looks like or resolves to a path is a path scope; anything else is
+ * a ref, and a ref owns two entries: the worktree on that branch, and the flat-name
+ * path the repo law derives from it (`docs/workflow/WORKTREES.md` § Branch name and
+ * flat worktree name) — the second is what recognises a worktree that lost its
+ * branch line mid-recreate.
+ */
+function scopeMatchers(scopes, root) {
+  return scopes.map((token) => {
+    const looksLikePath = token.startsWith("/") || token.startsWith(".");
+    if (looksLikePath || fs.existsSync(path.resolve(root, token))) {
+      return { kind: "path", path: path.resolve(root, token) };
+    }
+    const branch = token.replace(/^refs\/heads\//u, "");
+    return { kind: "ref", branch: `refs/heads/${branch}`, flat: path.join(root, ".worktrees", branch.split("/").join("-")) };
+  });
+}
+
+/** Whether `entry` is inside the audited scope (every entry is, with no scope). */
+function inScope(entry, matchers) {
+  const full = path.resolve(entry.path);
+  return matchers.some((matcher) =>
+    matcher.kind === "path" ? full === matcher.path : entry.branch === matcher.branch || full === matcher.flat,
+  );
+}
+
+/** The audit itself: one finding per leftover signature that blocks, plus
+ *  report-only lines for states that inform without blocking. */
+export function audit(repo, home, options = {}) {
+  const scopes = options.scopes ?? [];
+  const liveTtl = options.liveTtl ?? DEFAULT_LIVE_TTL_SECONDS;
+  const now = options.now ?? Date.now();
   const root = mainRepoRoot(repo);
+  const common = commonDir(root);
   const entries = listWorktrees(root);
   const primary = entries[0];
   const legalHome = home ?? path.join(root, ".worktrees");
@@ -217,8 +382,51 @@ export function audit(repo, home) {
   const base = baseRef(root);
   const gitDir = (git(["rev-parse", "--absolute-git-dir"], root).stdout ?? "").trim();
   const inProgress = gitDir ? operationInProgress(root, gitDir) : false;
+  const stamps = sessionStamps(common);
+  const matchers = scopeMatchers(scopes, root);
   const findings = [];
   const reports = [];
+
+  /**
+   * The blocking decision (issue #913 D2): a signature inside the audited scope
+   * blocks, one outside it is a foreign report; a live stamp downgrades every
+   * signature the scope does not own. With no scope the whole repository is the
+   * audit's own, so only liveness can excuse a finding — the manual sweep keeps
+   * its mandate and stops failing on a session that is still working.
+   */
+  const emit = (entry, rel, finding) => {
+    const stamp = stamps.get(path.resolve(entry.path)) ?? null;
+    const live = isLiveStamp(stamp, now, liveTtl);
+    if (matchers.length === 0) {
+      if (live) {
+        reports.push({
+          path: rel,
+          code: "LIVE",
+          detail: `${finding.code}: ${finding.detail} · session ${stamp.session ?? "unknown"}`,
+          session: stamp.session ?? null,
+          live: true,
+        });
+        return;
+      }
+      findings.push(finding);
+      return;
+    }
+    if (inScope(entry, matchers)) {
+      findings.push(finding);
+      return;
+    }
+    if (live) {
+      reports.push({
+        path: rel,
+        code: "LIVE",
+        detail: `${finding.code}: ${finding.detail} · session ${stamp.session ?? "unknown"}`,
+        session: stamp.session ?? null,
+        live: true,
+      });
+      return;
+    }
+    reports.push({ path: rel, code: finding.code, detail: `${finding.detail} · foreign to the audited scope`, foreign: true });
+  };
   for (const entry of entries.slice(1)) {
     const rel = path.relative(root, entry.path) || entry.path;
     const dirExists = fs.existsSync(entry.path);
@@ -230,18 +438,18 @@ export function audit(repo, home) {
       // lost its link is recoverable, and a naive prune here destroys the
       // admin metadata the repair needs. Corruption wins the branch.
       if (dirExists && isCorrupted(entry.path)) {
-        findings.push({
+        emit(entry, rel, {
           path: rel,
           code: "CORRUPTED",
           detail: "the .git link file is gone — git administration bleeds into the working tree",
         });
       } else {
-        findings.push({ path: rel, code: "PRUNABLE", detail: entry.prunable ?? "the worktree directory is gone" });
+        emit(entry, rel, { path: rel, code: "PRUNABLE", detail: entry.prunable ?? "the worktree directory is gone" });
       }
       continue;
     }
     if (isCorrupted(entry.path)) {
-      findings.push({
+      emit(entry, rel, {
         path: rel,
         code: "CORRUPTED",
         detail: "the .git link file is gone — git administration bleeds into the working tree",
@@ -254,7 +462,7 @@ export function audit(repo, home) {
     // OUTSIDE report-only branch can certify the path as a location the
     // owner chose.
     if (entry.path === adminNamespace || entry.path.startsWith(adminNamespace + path.sep)) {
-      findings.push({
+      emit(entry, rel, {
         path: rel,
         code: "ADMIN_NAMESPACE",
         detail: "inside .git/worktrees — a `git worktree prune` deletes the container recursively, destroying the tree and its uncommitted work",
@@ -270,13 +478,13 @@ export function audit(repo, home) {
     }
     if (entry.detached) {
       if (inProgress) continue;
-      findings.push({ path: rel, code: "DETACHED", detail: "a detached worktree is a leftover, not a unit branch" });
+      emit(entry, rel, { path: rel, code: "DETACHED", detail: "a detached worktree is a leftover, not a unit branch" });
       continue;
     }
     if (entry.branch && base && entry.branch !== base.ref && isMerged(entry.branch, base, repo)) {
       const branch = entry.branch.replace(/^refs\/heads\//, "");
       const dirty = isDirty(entry.path) ? " · dirty" : "";
-      findings.push({
+      emit(entry, rel, {
         path: rel,
         code: "STALE",
         detail: `branch ${branch} is merged into ${base.name}${dirty}`,
@@ -289,8 +497,9 @@ export function audit(repo, home) {
 }
 
 function main(argv) {
-  const { repo, home, prune, json } = parseArgs(argv);
-  const first = audit(repo, home);
+  const { repo, home, prune, json, scopes, liveTtl } = parseArgs(argv);
+  const options = { scopes, liveTtl };
+  const first = audit(repo, home, options);
   const root = first.root;
   let repaired = [];
   let pruned = [];
@@ -340,6 +549,11 @@ function main(argv) {
       pruned.push(finding);
       if (finding.branch) suggestions.push(`SUGGEST git branch -D ${finding.branch}`);
     }
+    // A live session's worktree is in flight, not a leftover: the sweep says so
+    // and leaves it alone (issue #913 B), whoever's scope this run audits.
+    for (const report of first.reports) {
+      if (report.live === true) skipped.push({ path: report.path, detail: `live session ${report.session ?? "unknown"}` });
+    }
     if (first.findings.some((finding) => finding.code === "PRUNABLE")) {
       // Every prune this guard performs goes through the policy gate (issue
       // #693), so one `aw.worktreePrunePolicy` governs the workflow's own
@@ -359,16 +573,23 @@ function main(argv) {
     }
   }
 
-  const remaining = prune ? audit(repo, home).findings : first.findings;
-  const reports = prune ? audit(repo, home).reports : first.reports;
+  const after = prune ? audit(repo, home, options) : first;
+  const remaining = after.findings;
+  const reports = after.reports;
   const verdict = remaining.length === 0 ? "PASS" : "FAIL";
   if (json) {
     console.log(
       JSON.stringify({
         worktrees: first.entries.length,
         primary: path.relative(root, first.primary.path) || first.primary.path,
+        scopes: [...scopes],
         findings: remaining.map(({ path: findingPath, code, detail }) => ({ path: findingPath, code, detail })),
-        reports: reports.map(({ path: reportPath, code, detail }) => ({ path: reportPath, code, detail })),
+        reports: reports.map(({ path: reportPath, code, detail, session }) => ({
+          path: reportPath,
+          code,
+          detail,
+          ...(session === undefined ? {} : { session }),
+        })),
         repaired: repaired.map((finding) => finding.path),
         pruned: pruned.map((finding) => finding.path),
         skipped: skipped.map((finding) => finding.path),
