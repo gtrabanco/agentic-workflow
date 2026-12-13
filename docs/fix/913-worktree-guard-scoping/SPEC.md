@@ -267,7 +267,18 @@ none
    `scripts/`, so a range touching only the guard answers `not-applicable` on
    itself. **does-not-affect:** the sibling suites are the declared carriers and
    they run in the root suite.
-3. **`ceremony roadmap fixrow` does not exist in this pin** (`unknown-op`, ops:
+3. **`corpus-delta-check.test.mjs`'s real-tree case crosses its declared 30 s per-test
+   budget under a loaded box.** Two push attempts on 2026-12-06 (gate pools sized
+   `auto` then `2`) died at 30.4 s / 30.6 s on `check: the real tree passes at HEAD
+   and its carrier is the declared one` while the box carried load 13.9 on 6 CPUs;
+   the same case measures 12.3 s standalone at that load, and `local-gate: PASS` was
+   observed at `45bb6d051` minutes earlier. **affects** the push hook only: the push
+   used the hook's own recorded hatch (`AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1`) with the
+   reason carried to the PR, and the manual remote gate (`gh workflow run
+   root-suite.yml --ref fix/913-worktree-guard-scoping`) judges this branch. The
+   class is #882's (fixed there for the per-checkout cost) and the budget is a test
+   owner's, not this unit's: widening it to taste is exactly what its row forbids.
+4. **`ceremony roadmap fixrow` does not exist in this pin** (`unknown-op`, ops:
    `read, list, row-upsert, settle, check`). **does-not-affect:** `row-upsert` is
    the fix-row writer here (`fixRowUpsert`), so the row lands through it; the
    absence is recorded so the next reader does not look for the newer name.
@@ -477,6 +488,15 @@ line carries one kind token from the closed set in `log-kind@1`.
 - **G2** — 2026-12-06, the whole gate re-run at the final head `45bb6d051` (the
   session entry included): `bun scripts/local-gate.mjs` · exit 0 · `local-gate:
   PASS — 22 step(s) in 1150s`, `pi-node-compat: exit 0 in 92s`.
+
+- **G3** — 2026-12-06, two push attempts through the installed hook, each red on
+  the same pre-existing case: `bun scripts/local-gate.mjs --skip-network --jobs auto
+  --push-ref refs/heads/fix/913-worktree-guard-scoping --push-base a58c62542` ·
+  exit 1 · `check: the real tree passes at HEAD and its carrier is the declared one`
+  timed out at 30.4 s (attempt 1) and 30.6 s (attempt 2, `--jobs 2`), box load 13.9;
+  the same case · exit 0 · 12.3 s standalone. Recorded as known pre-existing issue 3;
+  the branch was pushed under the hook's recorded hatch and the remote gate was run
+  by hand.
 
 ## Next
 
