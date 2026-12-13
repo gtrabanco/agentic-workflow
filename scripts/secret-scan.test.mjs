@@ -689,7 +689,7 @@ test("a declared secret path found tracked is a typed fail-closed finding", () =
     git(t.root, ["commit", "-q", "-m", "feat: a forced add"]);
     const result = CLI(["--root", t.root, "--all"]);
     assert.equal(result.status, 1, `a tracked declared secret fails the scan: ${result.stdout}${result.stderr}`);
-    assert.match(result.stdout, /FINDING \.env:1 — secret-declared-path-tracked/u);
+    assert.match(result.stdout, /FINDING \.env — secret-declared-path-tracked/u);
     assert.match(result.stdout, /^verdict: FAIL$/m);
   } finally {
     fs.rmSync(t.root, { recursive: true, force: true });
@@ -721,14 +721,15 @@ test("the tracked declared-path finding is fail-closed in a range too, and the a
     git(t.root, ["commit", "-q", "-m", "feat: a forced add"]);
     const ranged = CLI(["--root", t.root, "--base", base]);
     assert.equal(ranged.status, 1, `a range that adds a declared secret is a finding: ${ranged.stdout}${ranged.stderr}`);
-    assert.match(ranged.stdout, /FINDING secrets\/store\.txt:\d+ — secret-declared-path-tracked/u);
+    assert.match(ranged.stdout, /FINDING secrets\/store\.txt — secret-declared-path-tracked/u);
     // A path the project declared as carrying secrets is not a shape a reason
-    // can excuse: the allowlist narrows a false positive, never a declaration
-    // the project itself made.
+    // can excuse: an allowlist entry naming this rule is refused at the
+    // boundary, so the declaration can only be answered by deleting the path
+    // from the section.
     t.allowlistFile([{ path: "secrets/**", rule: "secret-declared-path-tracked", reason: "not a credential" }]);
     const narrowed = CLI(["--root", t.root, "--base", base]);
-    assert.equal(narrowed.status, 1, `the allowlist cannot excuse a tracked declared path: ${narrowed.stdout}`);
-    assert.match(narrowed.stdout, /FINDING secrets\/store\.txt:\d+ — secret-declared-path-tracked/u);
+    assert.equal(narrowed.status, 2, `the allowlist refuses to excuse a declaration: ${narrowed.stdout}${narrowed.stderr}`);
+    assert.match(narrowed.stderr, /cannot be allowlisted/u, "the refusal names why, and the repair");
   } finally {
     fs.rmSync(t.root, { recursive: true, force: true });
   }
@@ -747,7 +748,7 @@ test("the tracked declared-path finding names the path, not a line: a declaratio
     const tracked = document.findings.find((finding) => finding.rule === "secret-declared-path-tracked");
     assert.equal(tracked.file, ".env");
     assert.equal(tracked.line, null, "the finding is about the file being tracked, not about a line in it");
-    assert.match(tracked.detail, /declared a secret holder/u);
+    assert.match(tracked.detail, /declared ".env" a secret holder/u);
   } finally {
     fs.rmSync(t.root, { recursive: true, force: true });
   }

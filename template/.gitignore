@@ -1,0 +1,18 @@
+# The scaffold's shipped ignore rules. A project appends its own below and never
+# rewrites these lines: the sections below are the ones the workflow reads.
+
+# START: Secrets
+# Every path listed inside this section is declared a secret holder: it stays out
+# of the tree by construction, so the push-range secret scan never reads it. The
+# inverse is a finding — a path declared here and found TRACKED (`git add -f`, or
+# this rule revoked) reports `secret-declared-path-tracked` and fails the scan,
+# because a path a project declared as carrying secrets cannot be in the tree.
+# One path or glob per line. Delete a line when the path stops holding secrets.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+# END: Secrets

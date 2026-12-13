@@ -125,6 +125,25 @@ export const RULES = Object.freeze([
 ]);
 
 /**
+ * The one rule that is a *file* fact rather than a line shape (issue #937 S2): a
+ * path the project declared a secret holder, found tracked anyway.
+ *
+ * It is declared apart from `RULES` on purpose. `RULES` is the closed provider
+ * vocabulary the journal's redactor mirrors one-for-one
+ * (`packages/agentic-workflow/src/credential-shapes/`), and this finding detects
+ * no credential shape at all — it reads the project's own declaration. Keeping
+ * it in `RULES` would make a vocabulary change on one side a suite failure on the
+ * other for no reason, and would tempt a second credentials vocabulary into
+ * existence (IR11).
+ */
+export const DECLARED_PATH_RULE = "secret-declared-path-tracked";
+
+/** The `.gitignore` markers a project writes to declare its secret holders. */
+export const SECRETS_SECTION_START = "# START: Secrets";
+export const SECRETS_SECTION_END = "# END: Secrets";
+export const GITIGNORE_REL = ".gitignore";
+
+/**
  * The prefix-anchored provider rules. A prefix is what makes a shape specific
  * enough to judge without a context window; the floors are detection floors
  * (long enough that prose cannot reach them), never a claim about a documented
@@ -389,6 +408,90 @@ export function trackedFiles(root) {
 }
 
 /**
+ * The paths a `.gitignore` declares between its markers — the section itself,
+ * nothing outside it.
+ *
+ * The markers bound the declaration, so a `.gitignore` without them declares
+ * nothing and an unterminated section declares nothing either: a half-written
+ * section would otherwise make every line below it a secret path. Comments and
+ * blank lines are prose, never paths. A negation (`!.env.example`) is kept
+ * verbatim and matched as a pattern, because that is what the project wrote.
+ */
+export function declaredSecretPaths(text) {
+  const lines = String(text ?? "").split("\n").map((line) => line.trim());
+  const start = lines.indexOf(SECRETS_SECTION_START);
+  if (start === -1) return [];
+  const end = lines.indexOf(SECRETS_SECTION_END, start + 1);
+  if (end === -1) return [];
+  return lines.slice(start + 1, end).filter((line) => line !== "" && !line.startsWith("#"));
+}
+
+/** The declarations of the root `.gitignore`, or `[]` when it has none. */
+export function readDeclaredSecretPaths(root) {
+  const file = path.join(root, GITIGNORE_REL);
+  if (!fs.existsSync(file)) return [];
+  try {
+    return declaredSecretPaths(fs.readFileSync(file, "utf8"));
+  } catch {
+    // An unreadable declaration is judged by the tree read below: the scanner
+    // never invents a finding it cannot support.
+    return [];
+  }
+}
+
+/**
+ * A few glob spellings a `.gitignore` uses that this scanner's own matcher
+ * (`globToRegExp`) does not: a trailing `/` means a directory and everything
+ * under it, a leading `**\/` matches at any depth, and `**` crosses separators.
+ * The comparison runs against tracked paths only, so a directory entry is judged
+ * by the files it contains.
+ */
+function declarationMatches(declaration, file) {
+  const negated = declaration.startsWith("!");
+  const pattern = negated ? declaration.slice(1) : declaration;
+  if (pattern === "") return false;
+  if (pattern.endsWith("/")) {
+    const directory = pattern.replace(/\/+$/u, "");
+    return file === directory || file.startsWith(`${directory}/`) || file.split("/").includes(directory);
+  }
+  if (pathMatches(pattern, file)) return true;
+  // A bare name matches at any depth, which is how `.gitignore` reads it.
+  if (!pattern.includes("/")) return file.split("/").includes(pattern);
+  return false;
+}
+
+/**
+ * The declared-secret paths that are tracked anyway (issue #937 S2).
+ *
+ * A path the project declared a secret holder is gitignored, so the ordinary
+ * scan never reads it — which is the point. The machine value is the inverse: a
+ * declared path that is **tracked** (`git add -f`, or the rule revoked) cannot be
+ * in the tree, and is fail-closed here like any other finding. A negation line
+ * (`!.env.example`) narrows its own declaration, exactly as `git` reads it.
+ *
+ * The finding is about the file, not a line in it: `line` is `null`, and the
+ * detail names the declaration the project wrote.
+ */
+export function declaredSecretFindings(declarations, files) {
+  if (declarations.length === 0) return [];
+  const negations = declarations.filter((declaration) => declaration.startsWith("!")).map((entry) => entry.slice(1));
+  const positive = declarations.filter((declaration) => !declaration.startsWith("!"));
+  const findings = [];
+  for (const file of files) {
+    const declaration = positive.find((entry) => declarationMatches(entry, file));
+    if (declaration === undefined) continue;
+    if (negations.some((entry) => declarationMatches(entry, file))) continue;
+    findings.push({
+      file: reportPath(file),
+      line: null,
+      rule: DECLARED_PATH_RULE,
+      detail: `the project declared "${declaration}" a secret holder in ${GITIGNORE_REL}, and this path is tracked`,
+    });
+  }
+  return findings;
+}
+
+/**
  * The whole-tree pass — the fallback when no range resolves, and the mode that
  * makes an allowlist entry provable. A binary container is skipped and counted.
  */
@@ -467,7 +570,11 @@ export function allowlistFault(value) {
     if (entry === null || typeof entry !== "object" || Array.isArray(entry)) return "carries an entry that is not an object";
     if (typeof entry.path !== "string" || entry.path.trim() === "") return "carries an entry with no path";
     if (typeof entry.rule !== "string" || entry.rule.trim() === "") return "carries an entry with no rule";
-    if (entry.rule !== "*" && !RULES.includes(entry.rule)) return `names "${entry.rule}", which is not a shipped rule`;
+    if (entry.rule !== "*" && !RULES.includes(entry.rule)) {
+      return entry.rule === DECLARED_PATH_RULE
+        ? `names "${DECLARED_PATH_RULE}", which is the project's own declaration and cannot be allowlisted — delete the path from the ${SECRETS_SECTION_START} section instead`
+        : `names "${entry.rule}", which is not a shipped rule`;
+    }
     if (typeof entry.reason !== "string" || entry.reason.trim() === "") return "carries an entry with no reason";
   }
   return null;
@@ -600,7 +707,8 @@ export function inspect({ root = resolveRoot(), base = null, all = false, allowl
   if (root === null || !fs.existsSync(root) || !fs.statSync(root).isDirectory()) {
     return { ok: false, reason: `${root ?? process.cwd()} is not a directory` };
   }
-  if (trackedFiles(root) === null) {
+  const tracked = trackedFiles(root);
+  if (tracked === null) {
     return { ok: false, reason: `${root} is not a git checkout, so no tracked file can be read` };
   }
   const allowlistFile = loadAllowlist(root, allowlist);
@@ -630,6 +738,9 @@ export function inspect({ root = resolveRoot(), base = null, all = false, allowl
 
   const added = range.mode === "tree" ? staleEntries(allowlistFile.entries, raw, allowlist) : [];
   const narrowed = applyAllowlist(raw, allowlistFile.entries);
+  // A declaration the project itself made is never a false positive a reason can
+  // excuse, so this finding is computed beside the allowlist, not through it.
+  const declared = declaredSecretFindings(readDeclaredSecretPaths(root), tracked);
   return {
     ok: true,
     mode: range.mode,
@@ -640,7 +751,7 @@ export function inspect({ root = resolveRoot(), base = null, all = false, allowl
     binary,
     unreadable,
     entries: allowlistFile.entries,
-    findings: [...narrowed.kept, ...added],
+    findings: [...narrowed.kept, ...added, ...declared],
     allowlisted: narrowed.allowlisted,
   };
 }
