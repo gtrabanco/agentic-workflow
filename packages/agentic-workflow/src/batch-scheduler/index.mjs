@@ -324,7 +324,7 @@ function normalizeIssues(raw, { associations = new Map(), policy, degradations =
  *
  * @returns {{issue: object} | {error: string}}
  */
-function readOneIssue(number, { issuesFile, remote = null, ghBin = "gh" } = {}) {
+function readOneIssue(number, { issuesFile, remote = null, ghBin = "gh", policy = undefined, degradations = [] } = {}) {
   if (issuesFile) {
     let raw;
     try {
@@ -345,7 +345,12 @@ function readOneIssue(number, { issuesFile, remote = null, ghBin = "gh" } = {}) 
         });
       }
     }
-    const found = normalizeIssues(raw, { associations }).find((issue) => issue.number === number);
+    // The plan's collection path passes both halves of the guard's decision
+    // (the policy and the author map); this emitter path must answer the same
+    // verdict for the same body — a live `--infer-surfaces` that excludes a
+    // trusted body as `unknown-author` degrades every triage to the silent
+    // unknown (observed live on issue #940, 2026-12-12).
+    const found = normalizeIssues(raw, { associations, policy, degradations }).find((issue) => issue.number === number);
     return found === undefined ? { error: "the issues fixture does not carry it" } : { issue: found };
   }
   const origin = remote ?? gitOriginUrl();
@@ -357,11 +362,50 @@ function readOneIssue(number, { issuesFile, remote = null, ghBin = "gh" } = {}) 
   });
   if (run.error) return { error: `gh is unavailable (${sanitizeCause(run.error)})` };
   if (run.status !== 0) return { error: `the forge refused the read (${sanitizeCause(run.stderr || "gh issue view failed")})` };
+  // The author data arrives the way the plan's list read fetches it: one REST
+  // lookup for the one issue (`collectAssociations` walks the same endpoint
+  // for the whole list). A failure degrades declared and leaves the map empty —
+  // the guard then excludes the body as `unknown-author`, the fail-closed
+  // answer, never an assumed trust.
+  const associations = parsed === null ? new Map() : readOneIssueAssociations({ ghBin, owner: parsed.owner, name: parsed.name, number, degradations });
   try {
-    return { issue: normalizeIssues([JSON.parse(run.stdout)])[0] ?? { error: "issue" } };
+    return { issue: normalizeIssues([JSON.parse(run.stdout)], { associations, policy, degradations })[0] ?? { error: "issue" } };
   } catch (cause) {
     return { error: `the forge answered with unreadable JSON (${sanitizeCause(cause)})` };
   }
+}
+
+/**
+ * The one issue's author association, from the same REST source
+ * `collectAssociations` paginates for the list read. A failure degrades
+ * declared and returns an empty map: the guard then excludes as
+ * `unknown-author`, the fail-closed answer.
+ */
+function readOneIssueAssociations({ ghBin, owner, name, number, degradations }) {
+  const associations = new Map();
+  if (typeof owner !== "string" || owner === "" || typeof name !== "string" || name === "") {
+    degradations.push("unavailable-forge-associations-no-remote");
+    return associations;
+  }
+  const run = spawnSync(
+    ghBin,
+    ["api", `repos/${owner}/${name}/issues/${number}`, "--jq", '.author_association + " " + (.user.login // "")'],
+    { encoding: "utf8", timeout: 30_000 },
+  );
+  if (run.error !== undefined && run.error !== null) {
+    degradations.push(`unavailable-forge-associations-${sanitizeCause(run.error)}`);
+    return associations;
+  }
+  if (run.status !== 0) {
+    const stderr = String(run.stderr ?? "");
+    degradations.push(`unavailable-forge-associations-${sanitizeCause(stderr.trim().split("\n")[0] ?? "error")}`);
+    return associations;
+  }
+  const [association, login] = String(run.stdout ?? "").trim().split(" ");
+  if (typeof association === "string" && association !== "") {
+    associations.set(number, { association, login: login ?? "", pullRequest: false });
+  }
+  return associations;
 }
 
 // ── launch evidence (issue #509, S3) ──────────────────────────────────────
@@ -1891,11 +1935,14 @@ export async function main(argv = process.argv.slice(2), options = {}) {
     // reason the emitter could only ever print `surface-unknown` on a foreign
     // tree, and triage's "never hand-typed" contract was unfulfillable there.
     const vocabulary = resolveSurfaceVocabulary({ root: args.root });
-    const issue = readOneIssue(args.inferSurfaces, { issuesFile: args.issuesFile, remote: args.remote });
+    const guard = loadGuardPolicy(args.root);
+    const degradations = [...guard.degradations];
+    const issue = readOneIssue(args.inferSurfaces, { issuesFile: args.issuesFile, remote: args.remote, policy: guard.policy, degradations });
     if (issue.error !== undefined) {
       process.stderr.write(`cannot read issue #${args.inferSurfaces}: ${issue.error}\n`);
       process.exit(1);
     }
+    for (const degradation of degradations) process.stderr.write(`degraded: ${degradation}\n`);
     const { surfaces } = resolveBodySurfaces(issue.issue.body ?? "", vocabulary);
     const keys = [...surfaces].sort((a, b) => a.localeCompare(b));
     const lines = keys.length === 0 ? [SURFACE_UNKNOWN_TOKEN] : keys;

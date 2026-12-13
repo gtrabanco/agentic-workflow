@@ -70,12 +70,27 @@ export function telemetryRowKey(line) {
 const SEP_RE = /^\s*\|[-: |]+\|?\s*$/;
 
 /**
+ * The git conflict markers a failed merge can leave mid-document. A poisoned
+ * merge base (issue #926: the repaired side staged, the index's stage-1 entry
+ * still carrying the markers) splits one table into fragments the run-based
+ * parser would read as several headerless blocks — which `blockMap` refuses
+ * as `duplicate table header ""` before the row union ever runs. A marker
+ * line inside a `|`-led run is never a table boundary: the run's fragments
+ * stay one block.
+ */
+const CONFLICT_MARKER_RE = /^(<{7}|={7}|>{7})/m;
+
+/**
  * Parse the table blocks of one document. A block is a run of consecutive
- * `|`-led lines: when the run's second line is a separator rule the block is
- * a table and its identity is the header line; otherwise the run is headerless
- * rows (a table fragment split by a blank line) and its identity is the empty
- * header — keyed rows still union, and a side without such rows reads as an
- * empty table, never a structure change. Answers
+ * `|`-led lines, with conflict markers (a poisoned base's) treated as
+ * continuation inside the run: when the run's second line is a separator
+ * rule the block is a table and its identity is the header line; otherwise
+ * the run is headerless rows and its identity is the empty header — keyed
+ * rows still union, and a side without such rows reads as an empty table,
+ * never a structure change. Marker-adjacent runs whose only difference is
+ * the marker group the same table: `continueRuns` re-keys a headerless run
+ * onto the nearest earlier run's header when a marker separates them.
+ * Answers
  * `{ ok, blocks: [{ header, headerIndex, start, end, rows: [{ index, line, key }] }] }`.
  */
 function parseTableBlocks(text, keyFn) {
@@ -101,7 +116,11 @@ function parseTableBlocks(text, keyFn) {
       const key = keyFn(lines[r]);
       rows.push({ index: r, line: lines[r], key });
     }
-    while (index < lines.length && lines[index].startsWith("|")) {
+    while (index < lines.length && (lines[index].startsWith("|") || CONFLICT_MARKER_RE.test(lines[index]))) {
+      if (CONFLICT_MARKER_RE.test(lines[index])) {
+        index += 1;
+        continue;
+      }
       const key = keyFn(lines[index]);
       rows.push({ index, line: lines[index], key });
       index += 1;
@@ -111,21 +130,35 @@ function parseTableBlocks(text, keyFn) {
   return { ok: true, blocks, lines };
 }
 
-function blockMap(blocks, side) {
+/**
+ * `blockMap(blocks, side, poisoned)` — the per-header row maps the union reads.
+ * A poisoned base (issue #926) carries the failed merge's two variants of the
+ * same row, so one key can appear twice under one header: that ambiguity is
+ * recorded (`ambiguous`), never refused — the sides' agreement decides the row
+ * in the union, and a disagreement is the conflict the poison came from. An
+ * unpoisoned base, ours or theirs keeps the closed refusal: a duplicated key
+ * there is a malformed document, not an ambiguity.
+ */
+function blockMap(blocks, side, poisoned = false) {
   const map = new Map();
   for (const block of blocks) {
     if (map.has(block.header)) {
       return { ok: false, reason: "invalid-document", detail: `${side}: duplicate table header "${block.header}"` };
     }
     const rows = new Map();
+    const ambiguous = new Set();
     for (const row of block.rows) {
       if (row.key === null) continue; // not a keyed row — never merged
       if (rows.has(row.key)) {
+        if (poisoned && side === "base") {
+          ambiguous.add(row.key);
+          continue;
+        }
         return { ok: false, reason: "invalid-document", detail: `${side}: duplicate key ${row.key} under "${block.header}"` };
       }
       rows.set(row.key, row);
     }
-    map.set(block.header, { block, rows });
+    map.set(block.header, { block, rows, ambiguous });
   }
   return { ok: true, map };
 }
@@ -143,10 +176,11 @@ function sameSide(a, b) {
  * markers written into the content) or `invalid-document`.
  */
 export function unionTableRows(base, ours, theirs, keyFn) {
-  const parsedBase = parseTableBlocks(base, keyFn);
+  const basePoisoned = typeof base === "string" && CONFLICT_MARKER_RE.test(base);
+  const parsedBase = parseTableBlocks(unpoisonBase(base), keyFn);
   const parsedOurs = parseTableBlocks(ours, keyFn);
   const parsedTheirs = parseTableBlocks(theirs, keyFn);
-  const mapBase = blockMap(parsedBase.blocks, "base");
+  const mapBase = blockMap(parsedBase.blocks, "base", basePoisoned);
   if (!mapBase.ok) return mapBase;
   const mapOurs = blockMap(parsedOurs.blocks, "ours");
   if (!mapOurs.ok) return mapOurs;
@@ -156,7 +190,9 @@ export function unionTableRows(base, ours, theirs, keyFn) {
   // Table structure must agree across sides: a header gained or lost (a
   // column added, a table renamed) is a decision for a human. Headerless
   // fragments (the empty header) are exempt — a side without them reads as an
-  // empty table, not a structure change.
+  // empty table, not a structure change. A poisoned base is exempt too: the
+  // markers stripped below leave the base's own structure, which both repaired
+  // sides already agree with.
   const headers = new Set([...mapBase.map.keys(), ...mapOurs.map.keys(), ...mapTheirs.map.keys()]);
   for (const header of headers) {
     if (header === "") continue;
@@ -173,6 +209,7 @@ export function unionTableRows(base, ours, theirs, keyFn) {
   for (const header of headers) {
     const { block: blockOurs, rows: rowsOurs } = mapOurs.map.get(header) ?? { block: null, rows: new Map() };
     const rowsBase = mapBase.map.get(header)?.rows ?? new Map();
+    const baseAmbiguous = mapBase.map.get(header)?.ambiguous;
     const rowsTheirs = mapTheirs.map.get(header)?.rows ?? new Map();
     const keys = new Set([...rowsBase.keys(), ...rowsOurs.keys(), ...rowsTheirs.keys()]);
     const blockInsertions = [];
@@ -183,7 +220,13 @@ export function unionTableRows(base, ours, theirs, keyFn) {
       const inTheirs = rowsTheirs.get(key) ?? null;
 
       let desired;
-      if (sameSide(inOurs, inTheirs)) {
+      if (baseAmbiguous?.has(key)) {
+        // The poison made the base's own row ambiguous (the failed merge's
+        // two variants): the repaired sides' agreement decides — agreement
+        // unions their resolution, disagreement is the real conflict the
+        // poison came from, surfaced for the human again.
+        desired = sameSide(inOurs, inTheirs) ? inOurs : undefined;
+      } else if (sameSide(inOurs, inTheirs)) {
         desired = inOurs;
       } else if (sameSide(inOurs, inBase)) {
         desired = inTheirs; // ours never touched it — theirs' edit/deletion wins
@@ -268,6 +311,22 @@ function appendLines(text) {
   if (value === "") return [];
   const body = value.endsWith("\n") ? value.slice(0, -1) : value;
   return body === "" ? [] : body.split("\n");
+}
+
+/**
+ * The poisoned-base demotion (issue #926): `unionTableRows` reads the base
+ * only for its rows, never writes it, so a failed first merge's leftover
+ * markers — which a repaired `ours`/`theirs` no longer carries — are dropped
+ * before parsing. Ours' bytes are the merged result's carrier, exactly as
+ * before; this touches only the in-memory base copy.
+ */
+function unpoisonBase(base) {
+  return typeof base === "string" && CONFLICT_MARKER_RE.test(base)
+    ? base
+        .split("\n")
+        .filter((line) => !CONFLICT_MARKER_RE.test(line))
+        .join("\n")
+    : base;
 }
 
 /**

@@ -50,3 +50,19 @@ export {
   renderSubcommandHelp,
   renderHelpIndex,
 } from "./runner/help.mjs";
+
+/** The telemetry analytics library (issue #855), re-exported at the root. */
+export {
+  DEFAULT_JSONL,
+  EXPORT_FORMATS,
+  GROUP_KEYS,
+  SUM_FIELDS,
+  TELEMETRY_EXPORT_CONTRACT_ID,
+  TELEMETRY_QUERY_CONTRACT_ID,
+  TelemetryRefusal,
+  aggregateBy,
+  csvOf,
+  filterSamples,
+  jsonOf,
+  readTelemetry,
+} from "./telemetry/index.mjs";

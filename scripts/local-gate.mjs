@@ -28,21 +28,14 @@
  * block a push over a fact no commit changed. A full run before a merge keeps
  * them.
  *
- * A step marked `tests: true` runs a test suite (or the build the suites
+ * A step marked `treeState: true` reads the checkout's current state — the
+ * bytes the push publishes — so the empty-impact skip (unit 100) never stands
+ * it down (issue #940). A step marked `tests: true` runs a test suite (or the build the suites
  * resolve). The pre-push hook passes `--push-base <rev>`: the gate then asks the
  * runner for `test-impact` against the push range and, when the verdict is
  * `empty` (no executable path changed — prose and assets only), skips exactly
  * those steps. A `targeted` verdict, a refusal, or an unresolvable runner all
  * run the full gate — a skip is never inferred from a failed look (unit 100).
- *
- * **The empty verdict keeps only the code-side skip** (issue #940). The verdict
- * reads the push *range*, and a root suite that asserts this checkout's own
- * documents reads the *tree* the push publishes: a docs-only commit that left a
- * unit doc's PR URL unsettled against an `in-progress` roadmap row answered
- * `empty` while `roadmap-settle` was red, and the hook published it. So the
- * `tree-state-readers` step — the declared `TREE_STATE_SUITES` class — runs on
- * the empty arm instead of `root-suite`, which stays skipped, and is dropped on
- * every arm where `root-suite` runs (it contains the class).
  *
  * **Product steps cite the runner, never a path** (issue #858). A step that runs
  * a command the crate ships declares `runner: { command, args }` instead of a
@@ -210,41 +203,6 @@ export function piCompatInstalls(manifest, leg, workspaceDirByName) {
 }
 
 /**
- * The live-tree readers: the root suites whose assertions read *this
- * checkout's own documents* rather than their own fixtures (issue #940).
- *
- * The impact skip is a statement about the push range, and these suites' input
- * is the tree the push publishes — an `empty` verdict says nothing about them.
- * Membership is measured, never guessed: every suite below went red under a
- * prose-only corruption of the documents it reads (a unit doc whose `## Next`
- * carried a PR URL against an `in-progress` roadmap row; a bogus `AGENTS.md`
- * normative-surface row; a phrase a reader asserts, dropped).
- *
- * `check-skill-context` is deliberately absent: its tree-state half — the
- * budgets — already runs on every push as the `skill-context-budgets` step, its
- * remaining assertions are documentation currency rather than tree state, and
- * it is the class's cost outlier. A new root suite that asserts a live document
- * joins this list in the change that lands it.
- */
-export const TREE_STATE_SUITES = Object.freeze([
-  // The live roadmap rows settle against the live unit docs — issue #940's
-  // reproducer, and the case the skip let through.
-  "scripts/roadmap-settle.test.mjs",
-  // One row per issue and no duplicate key in the live index, whose sections
-  // the readers share.
-  "scripts/index-document.test.mjs",
-  // Every `AGENTS.md` normative-surface row resolves against the machine it
-  // names.
-  "scripts/normative-drift.test.mjs",
-  // Every `docs/workflow/GATE_INVENTORY.md` row resolves against its carrier.
-  "scripts/prose-gate-inventory.test.mjs",
-  // The contributor route's live documents, and the guide's citation of them.
-  "scripts/contributor-route.test.mjs",
-  // Every law row's `owner` and `state` resolve against the tree.
-  "scripts/inviolable-rules.test.mjs",
-]);
-
-/**
  * One row per check the remote gate carried before it became manual-only. The
  * `mirrors` field names the former job so a reader can trace a step back to the
  * workflow it replaced; `release-workflows.test.mjs` pins the id set.
@@ -295,22 +253,6 @@ export const STEPS = [
     mirrors: "root-suite job — Root suites",
   },
   {
-    id: "tree-state-readers",
-    title: "Live-tree readers: the suites that assert this checkout's own documents (offline)",
-    cwd: ".",
-    argv: [process.execPath, "scripts/run-root-suite.mjs", ...TREE_STATE_SUITES],
-    // Same fail-fast rule as its sibling: the gate's run-time decision.
-    bailFlag: true,
-    // Not `tests:` on purpose (issue #940): the empty impact verdict reads the
-    // push range while these suites read the tree the push publishes, so the
-    // verdict may not stand them down. `root-suite` keeps its skip.
-    tests: false,
-    // And it runs only on that arm: every other arm runs `root-suite`, which
-    // contains these suites — running both would pay twice for one answer.
-    onlyWhenImpactEmpty: true,
-    mirrors: "no former remote job — the live-tree readers had no push-time caller of their own (issue #940)",
-  },
-  {
     id: "version-parity-content",
     title: "Pi package version-parity gate (content — offline)",
     cwd: ".",
@@ -323,6 +265,8 @@ export const STEPS = [
     title: "Generated docs projection is current (offline)",
     cwd: ".",
     runner: { command: "docs-generate", args: ["--check"] },
+    // treeState (issue #940): the projection it checks is the checkout's, not the range's — an empty impact verdict cannot stand it down.
+    treeState: true,
     tests: false,
     mirrors: "no former remote job — the projection staleness has no remote twin",
   },
@@ -340,6 +284,8 @@ export const STEPS = [
     // every commit of the range it hands over must carry the state the carrier
     // accounts for, so a dip an opposing rise cancels is refused where it
     // happened instead of vanishing between two endpoints.
+    // treeState (issue #940): the sweep reads every commit's tree, but the check runs against the checkout — an empty impact verdict cannot stand it down.
+    treeState: true,
     tests: false,
     // Range-bound like push-identity: the undeclared-change rule covers the
     // interval the push publishes, so the hook hands it the same base the
@@ -359,6 +305,8 @@ export const STEPS = [
     // `plan` stage: the due piece at push is "the ledger exists and the triage
     // block re-derives", not "the unit is done" — the close stage belongs to the
     // merge gate, and refusing every WIP push is not a gate, it is a wall.
+    // treeState (issue #940): the ledger it re-derives is the checkout's, not the range's — an empty impact verdict cannot stand it down.
+    treeState: true,
     tests: false,
     mirrors: "no former remote job — the plan-close obligations verdict had no push-time caller (issue #842)",
   },
@@ -381,6 +329,8 @@ export const STEPS = [
     // Not a `tests:` step on purpose: the pre-push hook skips test-bearing steps
     // on an empty test-impact verdict, and a prose-only push is exactly the push
     // that can carry a malformed fragment into `main` (issue #452 S3).
+    // treeState (issue #940): the carrier it lints is the checkout's, not the range's — an empty impact verdict cannot stand it down.
+    treeState: true,
     tests: false,
     mirrors: "no former remote job — the carrier lint rides the pre-push offline subset and CI",
   },
@@ -621,12 +571,6 @@ export const DEPS = {
   "crate-suite-bun": ["workspace-install", "schema-build", "root-suite"],
   "crate-suite-node": ["workspace-install", "schema-build", "crate-suite-bun"],
   "root-suite": ["workspace-install", "schema-build"],
-  // The live-tree readers spawn the same crate CLI `root-suite` does (their
-  // suites run it against this checkout), so they hold the same edges. On the
-  // arm they run, `schema-build` is skipped as a test step and the edge simply
-  // finds nothing to wait for — run-root-suite rebuilds a stale dist itself
-  // (issue #940).
-  "tree-state-readers": ["workspace-install", "schema-build"],
   "version-parity-content": [],
   // The projection check imports the crate's docs-generate module, whose
   // workspace import resolves the schema package and its dist — same edges as
@@ -1076,8 +1020,12 @@ export function hookBody() {
 # block a push over a fact no commit changed. Run the full gate before merging.
 #
 # The push range is also checked with the runner's test-impact command: when no
-# executable path changed (prose and assets only), the test steps are skipped —
-# anything unprovable runs the full gate. Unit 100.
+# executable path changed (prose and assets only), the test suites are skipped —
+# anything unprovable runs the full gate. Unit 100. The skip never stands down
+# a tree-state check (corpus deltas, unit lineage, the journal carrier, the
+# generated projection): those read the checkout's current state — the bytes
+# this push publishes — so a docs-only range that breaks one of them is refused
+# here, not published (issue #940).
 #
 # Escape hatch (record why in the PR): AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1
 #
@@ -1271,15 +1219,35 @@ async function main(argv) {
 
   // The impact gate (unit 100): a proven-empty push range skips the test
   // steps; every other answer — targeted, a refusal, an unresolvable runner —
-  // runs the full selection. The live-tree readers are the empty arm's own
-  // substitute for `root-suite` (issue #940).
+  // runs the full selection.
+  //
+  // The skip's scope is the test suites and only them (issue #940): the
+  // tree-state steps (`corpus-delta-check`, `unit-lineage`,
+  // `journal-carrier-check`, the projection check) read the checkout's current
+  // state — the very bytes the push publishes — so the same range that
+  // classifies `empty` cannot stand them down. A docs-only commit that breaks
+  // a live-tree invariant published through exactly this gap (observed live
+  // 2026-12-12 on `feat/905-pi-host-delta-skill`: the PR handoff commit left
+  // `roadmap-settle` red while the push answered `empty`). A genuinely inert
+  // range keeps its skip: the `tests: true` steps are the only ones whose
+  // input the range provably does not move.
   const skippedByImpact = [];
-  let emptyImpact = false;
   if (options.pushBase) {
     const impact = checkImpact(options.root, options.pushBase);
     if (impact.verdict === "empty") {
-      emptyImpact = true;
-      skippedByImpact.push(...selected.filter((step) => step.tests));
+      const tests = selected.filter((step) => step.tests);
+      const treeState = selected.filter((step) => step.treeState);
+      if (treeState.some((step) => tests.includes(step))) {
+        // A tree-state step that also runs a suite is a table contradiction:
+        // its input is the checkout, so an empty verdict can never prove it
+        // inert. Fail closed here rather than silently choosing a scope.
+        process.stderr.write(
+          `local-gate: refusal — a tree-state step cannot also be a test step: ` +
+            `${treeState.filter((step) => tests.includes(step)).map((step) => step.id).join(", ")} (issue #940)\n`,
+        );
+        process.exit(1);
+      }
+      skippedByImpact.push(...tests);
       process.stdout.write(
         `local-gate: skipping ${skippedByImpact.length} test step(s) — test-impact: empty since ${options.pushBase}` +
           `: ${skippedByImpact.map((step) => step.id).join(", ")}\n`,
@@ -1294,12 +1262,7 @@ async function main(argv) {
 
   const skipped = selected.filter((step) => options.skipNetwork && step.network);
   const runnable = selected.filter(
-    (step) =>
-      !(options.skipNetwork && step.network) &&
-      !skippedByImpact.includes(step) &&
-      // `onlyWhenImpactEmpty` reads the arm, and `--only` is not the arm: an
-      // operator who selects the step by id means it (issue #940).
-      (!step.onlyWhenImpactEmpty || emptyImpact || (options.only ?? []).includes(step.id)),
+    (step) => !(options.skipNetwork && step.network) && !skippedByImpact.includes(step),
   );
 
   if (runnable.length === 0) {

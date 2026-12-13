@@ -1,11 +1,14 @@
 // nan-catalog-2026-12.jsonc — the recorded NaN catalog/tariff snapshot the
-// preset's facts derive from (issue #388 amendment 2; re-captured by fix #873).
+// preset's facts derive from (issue #388 amendment 2; re-captured by fix #873;
+// re-captured in place at the provider's 1.10.0 facts by feature #942).
 //
 // PROVENANCE (repo rule: third-party content carries source, author, version,
 // license):
 //   What:        billing model, plan sizes, credit packs, per-model credit
 //                rates, rate limits, and the catalog/capability descriptors of
-//                the December chat fleet (14 models).
+//                the December chat fleet — 21 models at the 1.10.0 facts pin:
+//                the 14 this preset routes plus the seven 2026-12.2 candidates
+//                it evaluated and holds.
 //   Source:      https://nan.builders/docs/models (catalog & capabilities,
 //                checked 2026-12-07)
 //                https://nan.builders/es/model-guide (community guide by
@@ -18,12 +21,19 @@
 //                captured 2026-12-07
 //                the live GET https://api.nan.builders/v1/models, checked
 //                2026-12-07
-//                the provider's exported model facts,
-//                @gtrabanco/pi-nan-provider@1.8.3 (context/max-output/harness),
-//                fetched 2026-12-09
+//                the provider's exported model facts and its own per-model
+//                catalog notes, @gtrabanco/pi-nan-provider@1.10.0 (context/
+//                max-output ceilings, tool protocol, cache mode, the seven
+//                December rate rows and their long-prompt tiers), fetched
+//                2026-12-12
+//                the December benchmark sources the verdicts cite — Artificial
+//                Analysis per-model pages, the two vendor cards, and the two
+//                aggregator links — verified 2026-12-12 and listed with URLs
+//                in the README's "Sources — where these numbers come from"
 //   Author:      NaN / Helmcode S.L. (operator); guide section by @ntizar;
 //                owner-supplied captures transcribed as received.
-//   As of:       2026-12-07 (tariffs and plans) · 2026-12-09 (model facts pin).
+//   As of:       2026-12-07 (tariffs and plans) · 2026-12-12 (model facts pin
+//                1.10.0, the seven December rows, the benchmark-sourced verdicts).
 //   License:     factual tariff/catalog data published by the provider's own
 //                surfaces; the guide text is © Helmcode — this file quotes
 //                facts, not creative prose.
@@ -32,9 +42,11 @@
 //                vendor-run tables this README cites are listed with URLs in
 //                the README's "Sources — where these numbers come from"
 //                section.
-//   Winner rule: where this snapshot and the provider's docs/models page
-//                disagree, docs/models wins unless the owner directs
-//                otherwise.
+//   Winner rule: where this snapshot's provider-fact cells and the provider's
+//                docs/models page disagree, docs/models wins unless the owner
+//                directs otherwise. The `routing` and `routing_reason` cells are
+//                NOT provider facts: they are this repository's ladder verdicts
+//                at this capture, and no docs page overrides them.
 //   Re-capture (2026-12-10, fix #873): the November snapshot's per-model free
 //                allowances are retired — the provider bills ONE shared credit
 //                pool ("On the cluster models, no counter. The rest are paid
@@ -51,6 +63,35 @@
 //                video generation and stays out. The `context` cells follow the
 //                provider's exported facts (1,000,000 for the five entries the
 //                provider states that way; 1,048,576 for its 2^20 entries).
+//   Fleet record (2026-12-12, issue #905 correction batch 2): the provider's
+//                1.10.0 catalog carries seven new chat models. Issue #905
+//                recorded the four billed members into this fleet and its
+//                capability record (`glm5.4`, `claude-haiku-5-5`,
+//                `claude-sonnet-5-5`, `claude-opus-5-5`), leaving each one's
+//                rung to feature #942; the three `/v1/responses`-only or
+//                reasoning-off-only GPT entries stay catalog-only. Fleet 14 → 18
+//                recorded members.
+//   Rung decision (2026-12-12, feature #942): the snapshot states, per chat row,
+//                whether a ladder names it (no `routing` cell) or holds it
+//                (`routing: "catalog-only"` plus the reason). It is this
+//                repository's verdict, never a provider fact — the winner rule
+//                above says why docs/models cannot correct it.
+//   Correction (2026-12-12, feature #942): the owner's portal re-check reads
+//                `glm5.3` cached at **9.10** credits/1M (the 2026-12-07 capture
+//                had 1.05) and publishes `gpt-6.1-terra`'s cache-write cell
+//                (62.50). Both are corrections of a stale cell, not a new rate
+//                table: every other row re-checks identical.
+//   Re-capture (2026-12-12, feature #942): the catalog is re-captured in place
+//                against @gtrabanco/pi-nan-provider@1.10.0 — the release whose
+//                exported facts first carry the seven 2026-12.2 chat models.
+//                Each new row records the provider's own `tool_calling` and
+//                `cache_mode` (the two cells the verdicts read) plus its credit
+//                trio, and states its route/hold verdict with the reason. The
+//                1.10.0 catalog restates per-token rates only for the entries
+//                added since the last capture, so the 11 routed rows keep the
+//                portal-captured numbers unchanged. **No rung moved:**
+//                `src/preset.ts` is byte-identical, and this suite walks the
+//                routed fleet and the catalog as two populations.
 //
 // This file is NOT machine-consumed by the runtime: the source of truth for
 // route data stays `src/preset.ts` (NAN_MODELS + PROFILE_LADDERS) and the
@@ -224,6 +265,8 @@
       "tokens_per_1000_credits": 514000000,
       "tags": ["ZDR"],
       "license": "qwen-community-1.0",
+      "routing": "catalog-only",
+      "routing_reason": "Held: XML tool calling (fine for single-shot text, not the executor path's OpenAI-tools harness) at 1.15 blended cr/1M, behind the OpenAI-tools flash rows it would have to outperform.",
       "capabilities": ["Tool calling (XML)", "Reasoning on by default", "Vision", "Streaming"],
       "rate_limits": { "concurrent": { "base": 7, "premium": 10 }, "tpm": 1500000 },
       "note": "Razonamiento on por defecto — apagar con `none`"
@@ -263,10 +306,11 @@
       "cost": 0,
       "rates": {
         "input":  { "credits_per_1m": 49.00 },
-        "cached": { "credits_per_1m": 1.05 },
+        "cached": { "credits_per_1m": 9.10 },
         "output": { "credits_per_1m": 154.00 }
       },
       "typical_credits_per_1m": 11.5,
+      "tokens_per_1000_credits": 87300000,
       "tags": ["ZDR"],
       "capabilities": ["Tool calling", "Reasoning (always on)", "Vision", "Audio", "Video", "Streaming"],
       "note": "Premium REQUIRED. Tope 400M/4h rolling. GLM siempre razona — `none` → minimal.",
@@ -302,6 +346,8 @@
       "provider": "External",
       "tags": ["ZDR", "External provider"],
       "description": "Largest Qwen 3.8, hard reasoning & agents, 1M context",
+      "routing": "catalog-only",
+      "routing_reason": "Held: an elite exam-style reasoner that is not a top-tier coding agent (DeepSWE 56.6, mid-pack agentic rank) at 17.1 blended cr/1M — it wins no task class this workflow runs.",
       "capabilities": ["Tool calling"],
       "billing": "credits",
       "cost": 0,
@@ -322,6 +368,8 @@
       "provider": "External",
       "tags": ["ZDR", "External provider"],
       "description": "Alibaba's Qwen 4 flagship, 1M context",
+      "routing": "catalog-only",
+      "routing_reason": "Held: cheaper than kimi-k3.1-pro on a balanced blend (14.3 vs 19.9 typical) but with no published independent benchmark score at capture — the first independent score is its re-trigger.",
       "capabilities": ["Tool calling", "Reasoning control", "Vision", "Streaming"],
       "billing": "credits",
       "cost": 0,
@@ -343,6 +391,8 @@
       "provider": "External",
       "tags": ["ZDR", "External provider"],
       "description": "DeepSeek large reasoning & coding, 1M context",
+      "routing": "catalog-only",
+      "routing_reason": "Held: its vendor claims are the least independently replicated of the large tier (NIST measured 74.0 on SWE-bench Verified against the claimed 80.6) and a chain is a fallback order, not an escalation one — a dearer paid rung only 402s with the pool it was meant to escape.",
       "capabilities": ["Tool calling"],
       "billing": "credits",
       "cost": 0,
@@ -363,6 +413,8 @@
       "provider": "Tencent (Hunyuan 4)",
       "tags": ["ZDR", "External provider"],
       "description": "Hunyuan 4 agents & long docs, 1M context",
+      "routing": "catalog-only",
+      "routing_reason": "Held: vendor-run evidence only, a 64K output cap and 181M tokens per 1,000 credits — a long-document candidate with no rung in this workflow's task classes.",
       "capabilities": ["Tool calling"],
       "billing": "credits",
       "cost": 0,
@@ -394,6 +446,176 @@
       "typical_credits_per_1m": 1.1,
       "tokens_per_1000_credits": 930000000,
       "note": "Tariff-identical to deepseek-v4-flash and with no qualitative differentiator found — an availability rung, never a price claim"
+    },
+
+    // ——— 2026-12.2 DECEMBER MODELS — the 1.10.0 facts pin, plus #942's rung decision ———
+    // Every row below states its provider facts (context/max-output, tool
+    // protocol, cache mode, credit trio) and this repository's verdict: no
+    // `routing` cell means a ladder names it; `catalog-only` plus a reason means
+    // the verdicts held it. Feature #942 extended the cell to every unrouted
+    // member above (hy4, qwen3.8-flash, qwen3.8-max, qwen4-max, deepseek-v4-pro),
+    // so "in the catalog but not in a ladder" is never an oversight. The
+    // measurements behind the reasons: this workflow's December mix is ~3.6 %
+    // uncached input, ~95.9 % cache-read, ~0.5 % output, and `deepseek-v4-flash`
+    // measured 0.79 blended credits per 1M tokens at a 96.4 % cache hit over 891
+    // requests — the anchor every "blended cr/1M" figure below is relative to.
+    {
+      "name": "GLM 5.4 (full)",
+      "slug": "glm5.4",
+      "type": "chat",
+      "size": "~753B-class MoE — glm5.3's successor",
+      "context": 1048576,
+      "max_output": 131072,
+      "modalities": { "input": ["text", "image"], "output": ["text"] },
+      "billing": "credits",
+      "cost": 0,
+      "tool_calling": "openai-tools",
+      "cache_mode": "automatic",
+      "rates": {
+        "input":  { "credits_per_1m": 70.00 },
+        "cached": { "credits_per_1m": 13.00 },
+        "output": { "credits_per_1m": 220.00 }
+      },
+      "description": "GLM 5.4 (full) — glm5.3's successor, always reasoning, 1M context",
+      "capabilities": ["Tool calling", "Reasoning (always on)", "Vision", "JSON mode", "json_schema"],
+      "note": "Always reasons (reasoning_effort low/high/max; none and minimal are applied as low). Vision input. Routed by feature #942 as the successor planner and judgment rung: 70 / 13 / 220 is exactly glm5.3's trio × 10/7 — +43 % on every cell, so it enters where the work is worth it (quality/max planning and judgment), never the cost-sensitive rows."
+    },
+    {
+      "name": "Claude Haiku 5.5",
+      "slug": "claude-haiku-5-5",
+      "type": "chat",
+      "context": 1000000,
+      "max_output": 128000,
+      "modalities": { "input": ["text", "image"], "output": ["text"] },
+      "billing": "credits",
+      "cost": 0,
+      "tool_calling": "openai-tools",
+      "cache_mode": "opt-in",
+      "rates": {
+        "input":  { "credits_per_1m": 5.00 },
+        "cached": { "credits_per_1m": 0.50 },
+        "output": { "credits_per_1m": 25.00 },
+        "cache_write": { "credits_per_1m": 6.25 }
+      },
+      "provider": "Anthropic (via NaN)",
+      "tags": ["ZDR", "External provider"],
+      "description": "Anthropic's fast Claude 5.5, flash-model credits, 1M context",
+      "capabilities": ["Tool calling", "Reasoning control", "Vision", "json_schema"],
+      "routing": "catalog-only",
+      "routing_reason": "Held: billed at flash-model rates (5 / 0.5 / 25), but its cache is opt-in and the executor path sends no cache_control to this route, so the 0.5 cached cell is unreachable — 5.1 blended cr/1M, 6.5× the measured implementer it would have to replace.",
+      "note": "Caching: cache_control content blocks, 5-minute default or ttl 1h; the write bills 6.25 cr/1M at 5 minutes, 10 at 1 hour. A prompt over 100,000 tokens bills the whole request at 5× (25 / 2.5 / 125)."
+    },
+    {
+      "name": "Claude Sonnet 5.5",
+      "slug": "claude-sonnet-5-5",
+      "type": "chat",
+      "context": 1000000,
+      "max_output": 128000,
+      "modalities": { "input": ["text", "image"], "output": ["text"] },
+      "billing": "credits",
+      "cost": 0,
+      "tool_calling": "openai-tools",
+      "cache_mode": "opt-in",
+      "rates": {
+        "input":  { "credits_per_1m": 100.00 },
+        "cached": { "credits_per_1m": 5.00 },
+        "output": { "credits_per_1m": 500.00 },
+        "cache_write": { "credits_per_1m": 125.00 }
+      },
+      "provider": "Anthropic (via NaN)",
+      "tags": ["ZDR", "External provider"],
+      "description": "Anthropic's agent & coding Claude 5.5, 1M context",
+      "capabilities": ["Tool calling", "Reasoning control", "Vision", "json_schema"],
+      "routing": "catalog-only",
+      "routing_reason": "Held: the same head price as kimi-k3.1-pro with no cache on this route — 102.5 vs 15.7 blended cr/1M, 6.5× the quality head it would replace — and its independent Terminal-Bench 4.0 (64) does not beat kimi's (67), so the swap buys nothing on the work review passes exercise.",
+      "note": "Caching: cache_control content blocks, 5-minute default or ttl 1h; the write bills 125 cr/1M at 5 minutes, 200 at 1 hour. No long-prompt tier. Independent AA Intelligence Index 56 (#2 of 216) at capture; vendor Terminal-Bench 4.0 70.6 against AA's 64."
+    },
+    {
+      "name": "Claude Opus 5.5",
+      "slug": "claude-opus-5-5",
+      "type": "chat",
+      "context": 1000000,
+      "max_output": 128000,
+      "modalities": { "input": ["text", "image"], "output": ["text"] },
+      "billing": "credits",
+      "cost": 0,
+      "tool_calling": "openai-tools",
+      "cache_mode": "opt-in",
+      "rates": {
+        "input":  { "credits_per_1m": 200.00 },
+        "cached": { "credits_per_1m": 10.00 },
+        "output": { "credits_per_1m": 1000.00 },
+        "cache_write": { "credits_per_1m": 250.00 }
+      },
+      "provider": "Anthropic (via NaN)",
+      "tags": ["ZDR", "External provider"],
+      "description": "Anthropic's most capable Claude 5.5, 1M context",
+      "capabilities": ["Tool calling", "Reasoning control", "Vision", "json_schema"],
+      "note": "Caching: cache_control content blocks, 5-minute default or ttl 1h; the write bills 250 cr/1M at 5 minutes, 400 at 1 hour. No long-prompt tier. Vendor SWE-bench Pro 89.9. Routed by feature #942 as the 'max' posture's executor only: its opt-in cache never engages on this route, so 204 blended cr/1M is one credit period per unit — a cost the quality posture does not buy and max does."
+    },
+    {
+      "name": "GPT 6.1 Terra",
+      "slug": "gpt-6.1-terra",
+      "type": "chat",
+      "context": 1050000,
+      "max_output": 128000,
+      "modalities": { "input": ["text", "image"], "output": ["text"] },
+      "billing": "credits",
+      "cost": 0,
+      "tool_calling": "openai-tools-reasoning-only",
+      "cache_mode": "automatic",
+      "rates": {
+        "input":  { "credits_per_1m": 50.00 },
+        "cached": { "credits_per_1m": 2.50 },
+        "output": { "credits_per_1m": 250.00 },
+        "cache_write": { "credits_per_1m": 62.50 }
+      },
+      "capabilities": ["Tool calling (chat/completions with reasoning off only)", "Reasoning control", "Vision", "json_schema"],
+      "routing": "catalog-only",
+      "routing_reason": "Held: function tools on /v1/chat/completions work only with reasoning off, and a chain carries one thinking level for every rung it holds — a high-thinking row would 400 on its first tool call; at 5.5 blended cr/1M it is 6.9× the measured implementer anyway.",
+      "note": "Reasoning control: none really stops it (off → none). A prompt over 272,000 tokens bills the whole request at the long-prompt tier (2×: 100 / 5 / 500)."
+    },
+    {
+      "name": "GPT 6.1 Sol",
+      "slug": "gpt-6.1-sol",
+      "type": "chat",
+      "context": 1050000,
+      "max_output": 128000,
+      "modalities": { "input": ["text", "image"], "output": ["text"] },
+      "billing": "credits",
+      "cost": 0,
+      "tool_calling": "responses-only",
+      "cache_mode": "automatic",
+      "rates": {
+        "input":  { "credits_per_1m": 100.00 },
+        "cached": { "credits_per_1m": 5.00 },
+        "output": { "credits_per_1m": 500.00 }
+      },
+      "capabilities": ["Function tools on /v1/responses only", "Reasoning (always on)", "Vision", "json_schema"],
+      "routing": "catalog-only",
+      "routing_reason": "Held: function tools are responses-only — /v1/chat/completions with function tools answers 400 — so in pi it is a plain-chat model, and 10.9 blended cr/1M without the one capability every ladder row needs is not a rung.",
+      "note": "Always reasons (low–xhigh; none and minimal are applied as low, max as xhigh). A prompt over 272,000 tokens bills the whole request at 200 / 10 / 750."
+    },
+    {
+      "name": "GPT 6 Astra",
+      "slug": "gpt-6-astra",
+      "type": "chat",
+      "context": 1050000,
+      "max_output": 128000,
+      "modalities": { "input": ["text", "image"], "output": ["text"] },
+      "billing": "credits",
+      "cost": 0,
+      "tool_calling": "responses-only",
+      "cache_mode": "automatic",
+      "rates": {
+        "input":  { "credits_per_1m": 500.00 },
+        "cached": { "credits_per_1m": 50.00 },
+        "output": { "credits_per_1m": 2500.00 }
+      },
+      "capabilities": ["Function tools on /v1/responses only", "Reasoning (always on)", "Vision", "json_schema"],
+      "routing": "catalog-only",
+      "routing_reason": "Held: responses-only tools (400 on /v1/chat/completions) — the disqualification the issue predicted — at 78.5 blended cr/1M, 99× the measured implementer; it is not ladderable as-is whatever its reasoning scores say.",
+      "note": "Always reasons (low–xhigh; none and minimal are applied as low, max as xhigh). A prompt over 272,000 tokens bills the whole request at 1,000 / 100 / 3,750. The most expensive per-token model on the catalog."
     },
 
     // ——— EMBEDDING — ilimitado ———

@@ -51,6 +51,11 @@ test("the settled control, the no-PR unit and the cross-reference pass — and t
   assert.match(r.stdout, /units? docs? checked/);
 });
 
+test("the annex-shaped dir (`905b-…`) is skipped, never read against a row (905b S4)", () => {
+  const r = run(["--root", FIXTURES]);
+  assert.doesNotMatch(r.stdout, /905b-annex-repro/, `the annex dir was judged: ${r.stdout}`);
+});
+
 test("settling the rows turns the same fixture tree green", () => {
   const tmp = fs.mkdtempSync(path.join(fs.tmpdir?.() ?? "/tmp", "roadmap-settle-"));
   fs.cpSync(FIXTURES, tmp, { recursive: true });

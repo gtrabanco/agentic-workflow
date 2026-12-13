@@ -637,6 +637,7 @@ gate-producer-grammar | skills/pre-execution-review/references/LEDGERS.md | bloc
 machine-ledger-commit-policy | skills/pre-execution-review/references/LEDGERS.md | block:machine-ledger-commit@1 | n/a | no
 tier-cost-ledger | docs/workflow/TIER_COST.md | block:tier-cost@2 | n/a | no
 tier-cost-comparison | docs/workflow/TIER_COST.md | block:tier-cost-compare@1 | n/a | no
+tier-cost-grammar-v3 | packages/agentic-workflow/README.md | block:tier-cost@3 | n/a | no
 sensor-envelope-fields | skills/workflow-status/references/SENSOR_CORE.md | block:sensor-fields@1 | envelope-field | no
 batch-plan-fields | skills/batch-scheduler/references/PLAN.md | table:batch-fields@1 | n/a | no
 batch-reason-kind-vocabulary | packages/agentic-workflow-schema/src/batch-plan.ts | schema-export:BATCH_REASON_KINDS | batch-reason-kind | no
@@ -819,7 +820,7 @@ docs/workflow/REPLICATE.md | pattern:user-facing \+ (\d+) internal\*\* | count:w
 docs/workflow/REPLICATE.md | pattern:internal\*\* \((\d+) total\) | count:discoverable | equals
 docs/workflow/REPLICATE.md | pattern:\*\*User-facing \((\d+)\) | count:user-facing | equals
 docs/workflow/REPLICATE.md | pattern:\*\*Internal \((\d+)\) | count:workflow-internals | equals
-skills/runner-contract/references/RUNNER.md | literal:bunx @gtrabanco/agentic-workflow@5.0.1 | package:version | equals
+skills/runner-contract/references/RUNNER.md | literal:bunx @gtrabanco/agentic-workflow@5.0.2 | package:version | equals
 CHANGELOG.md | package-versions | package:version | equals-each
 skills/pre-execution-review/references/POLICY.md | restates:gate-rejection-vocabulary@1:gate-rejection-type | const:GATE_REJECTION_TYPES | equals-set
 docs/workflow/README.md | pattern:The (\d+) companion npm packages | count:packages | equals

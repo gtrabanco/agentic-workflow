@@ -34,6 +34,17 @@ const SAMPLE = {
   tool_ms: 600,
   observed: "2026-11-17",
   source: "pi:session=abc",
+  provider: "anthropic",
+  pr: 856,
+  issue: 855,
+  title: "telemetry analytics",
+  started_at: "2026-11-17T09:00:00Z",
+  ended_at: "2026-11-17T10:00:00Z",
+  duration_ms: 3_600_000,
+  subcommands: "execute-phase",
+  skills: "execute-phase",
+  tools: "bash,edit",
+  mcps: "serena",
 };
 
 /** A throwaway project root. */

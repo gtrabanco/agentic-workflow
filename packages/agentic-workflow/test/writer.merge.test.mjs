@@ -26,7 +26,7 @@ import {
   telemetryRowKey,
   unionAppendOnly,
 } from "../src/writer/merges.mjs";
-import { COLUMNS, parseLedger } from "../src/telemetry/ledger.mjs";
+import { V2_COLUMNS, parseLedger } from "../src/telemetry/ledger.mjs";
 
 const BASE = [
   "# Index",
@@ -265,7 +265,8 @@ test("FF-5 — the real journal's heading shapes union clean: date-only, minute 
 //   F-630-5 — a side that edited a committed line is no longer an append and
 //             refuses closed.
 
-/** An empty `tier-cost@2` ledger, as the real one is shaped. */
+/** An empty `tier-cost@2` ledger, as a project on that generation is shaped: the
+ *  grammar this repository's own ledger declares (#855 keeps it readable). */
 function ledgerFixture(rows) {
   return [
     "# Ledger fixture",
@@ -273,11 +274,11 @@ function ledgerFixture(rows) {
     "```text",
     "tier-cost@2",
     "column | shape | what it holds",
-    ...COLUMNS.map((column) => `${column} | <value> | a column`),
+    ...V2_COLUMNS.map((column) => `${column} | <value> | a column`),
     "```",
     "",
-    `| ${COLUMNS.join(" | ")} |`,
-    `|${COLUMNS.map(() => "---").join("|")}|`,
+    `| ${V2_COLUMNS.join(" | ")} |`,
+    `|${V2_COLUMNS.map(() => "---").join("|")}|`,
     ...rows,
     "",
   ].join("\n");
@@ -291,7 +292,7 @@ function ledgerRow(source) {
     input_tokens: "4", output_tokens: "2", cache_read_tokens: "1", cache_write_tokens: "1", reasoning_tokens: "2",
     model_ms: "5", tool_ms: "0", observed: "2026-11-18", source,
   };
-  return `| ${COLUMNS.map((column) => values[column]).join(" | ")} |`;
+  return `| ${V2_COLUMNS.map((column) => values[column]).join(" | ")} |`;
 }
 
 test("F-630-1 — two sides appending a ledger row each merge to the union, readable by the ledger reader", () => {
@@ -369,4 +370,83 @@ test("F-630-5 — a side that edited a committed line is not an append and refus
   const result = unionAppendOnly(base, ours, theirs, (line) => line);
   assert.equal(result.ok, false);
   assert.equal(result.reason, "not-append-only");
+});
+
+// ── F-926 corpus — the poisoned-merge-base fragments (issue #926) ─────────
+// A failed first merge leaves conflict markers in the shared document; the
+// human repairs the working file but `git add`-s the repaired side while the
+// index's stage-1 base entry still carries those markers. On the retry the
+// driver's %O is that poisoned base. A fragment is every `|`-led line after
+// the break: the first line reads as a header and the rest as headerless rows
+// keyed under the empty header — both sides key rows identically there, so
+// the merge must be the row union it always was, not a refusal.
+
+/** The poison: one failed FF-4-style flip left its markers mid-table. */
+const POISONED_BASE = [
+  "# Index",
+  "",
+  "intro prose",
+  "",
+  "| NN | slug | status | notes |",
+  "|---|---|---|---|",
+  "<<<<<<< ours",
+  "| 1 | alpha | done | first |",
+  "=======",
+  "| 1 | alpha | in-progress | first |",
+  ">>>>>>> theirs",
+  "| 2 | beta | idea | second |",
+  "",
+  "closing prose",
+].join("\n");
+
+/** A repaired side: the markers resolved to one row's truth. */
+const repairedSide = (row1) =>
+  [
+    "# Index",
+    "",
+    "intro prose",
+    "",
+    "| NN | slug | status | notes |",
+    "|---|---|---|---|",
+    row1,
+    "| 2 | beta | idea | second |",
+    "",
+    "closing prose",
+  ].join("\n");
+
+test("F-926-1 — a poisoned base's table fragments still union; the empty-header blocks never collide", () => {
+  // Both repaired sides keep row 2 untouched and resolve row 1 the same way.
+  const ours = repairedSide("| 1 | alpha | done | first |");
+  const theirs = repairedSide("| 1 | alpha | done | first |");
+  const result = unionTableRows(POISONED_BASE, ours, theirs, numericRowKey);
+  assert.equal(result.ok, true, `detail: ${result.detail ?? result.reason}`);
+  assert.ok(!result.content.includes("<<<<<<<"), "the poison never reaches the merged output");
+  assert.ok(result.content.includes("| 1 | alpha | done | first |"));
+  assert.ok(result.content.includes("| 2 | beta | idea | second |"));
+});
+
+test("F-926-2 — the two sides' row inserts still union through the fragment blocks", () => {
+  const ours = repairedSide("| 1 | alpha | done | first |").replace(
+    "closing prose",
+    "| 7 | gamma | idea | ours |\nclosing prose",
+  );
+  const theirs = repairedSide("| 1 | alpha | done | first |").replace(
+    "closing prose",
+    "| 8 | delta | idea | theirs |\nclosing prose",
+  );
+  const result = unionTableRows(POISONED_BASE, ours, theirs, numericRowKey);
+  assert.equal(result.ok, true, `detail: ${result.detail ?? result.reason}`);
+  assert.ok(result.content.includes("| 7 | gamma | idea | ours |"));
+  assert.ok(result.content.includes("| 8 | delta | idea | theirs |"));
+});
+
+test("F-926-3 — the real row conflict the poison came from still surfaces as a conflict", () => {
+  const ours = repairedSide("| 1 | alpha | done | first |");
+  const theirs = repairedSide("| 1 | alpha | in-progress | first |");
+  const result = unionTableRows(POISONED_BASE, ours, theirs, numericRowKey);
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, "conflict", `detail: ${result.detail}`);
+  assert.equal(result.conflicts.length, 1);
+  assert.equal(result.conflicts[0].key, "1");
+  assert.ok(result.content.includes("<<<<<<<"));
 });

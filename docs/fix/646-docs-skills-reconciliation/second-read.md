@@ -163,6 +163,7 @@ docs/pre-spec/2026-11-17-526-elicitation-layer.md | 2-rarely | scanned | structu
 docs/pre-spec/2026-11-24-719-nan-default-embed.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/pre-spec/2026-11-29-744-definition-templates.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/pre-spec/2026-11-30-lane-scope-guards.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns (unit 745's own pre-spec, read at its unit-lane cut)
+docs/pre-spec/2026-12-12-905-pi-host-delta-skill.md | 2-rarely | full | read end-to-end this session (issue #905's own pre-spec, written at its route cut)
 docs/pre-spec/2026-11-30-review-on-slices.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns (unit 753's own pre-spec, read during its P7 sweep)
 docs/pre-spec/2026-11-30-757-flow-bootstrap-from-issue.md | 2-rarely | full | read end-to-end this session (unit 757's own pre-spec; the reading-coverage gate named it unrowed at the unit's P5 gate repair)
 docs/pre-spec/2026-12-03-746-materialization-gap-sensor.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns (unit 746's own pre-spec, read at its unit-lane cut; the reading-coverage gate named it unrowed at the unit's P6 repair batch)
@@ -176,6 +177,7 @@ docs/pre-spec/2026-12-04-819-fold-ledger-lines-recompute.md | 2-rarely | full | 
 docs/pre-spec/2026-12-07-859-cli-extension-registry.md | 2-rarely | full | read end-to-end this session (unit 859's own pre-spec, read at the leg-1 gate run; the reading-coverage gate named it unrowed — the same repair as the 757, 766, 747, 794, 798, 801 and 819 rows above)
 docs/pre-spec/2026-12-04-fold-audit-pr-continuation.md | 2-rarely | full | unit 822's own pre-spec, read end-to-end at the unit's plan step (leg 1 cut the SPEC's Specs/Non-goals from it); the reading-coverage gate named it unrowed at the unit's P2/P3 gate repair — same repair as the 757, 766, 747, 794 and 798 rows above
 docs/pre-spec/2026-12-04-808-machine-region-retirement.md | 2-rarely | full | read end-to-end this session (unit 808's own pre-spec; the reading-coverage gate named it unrowed at the unit's P5 gate repair — same repair as the 757, 766, 747 and 798 rows above)
+docs/pre-spec/2026-12-06-855-telemetry-analytics.md | 2-rarely | full | read end-to-end at the unit's plan step (unit 855's own pre-spec, whose ask list the SPEC's `## Specs` quotes); the reading-coverage gate named it unrowed at the unit's P6 gate run — same repair as the rows above
 docs/research/2026-11-12-input-quality-and-editing/README.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/research/2026-11-12-input-quality-and-editing/papers-sweep.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/research/2026-11-13-tool-doctor-inventory.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
@@ -249,6 +251,7 @@ skills/audit-pr/references/05_ROUTING_AND_GUARDRAILS.md | 2-rarely | scanned | s
 skills/audit-pr/references/PORTABILITY.md | 1-on-demand | full | read end-to-end this session
 skills/aw-apply/SKILL.md | 1-on-demand | full | written and read end-to-end this session (owner decision 2026-12-11, unit A; renamed from skills/aw-local-apply/SKILL.md 2026-12-12): the routing block — the computed tier, triage-issue's one-shot quoted first, the local-minimal residual and the lane derivation — plus the apply contract and the closing hand-off
 skills/aw-review/SKILL.md | 1-on-demand | full | written and read end-to-end this session (owner decision 2026-12-11, unit A; renamed from skills/aw-local-review/SKILL.md 2026-12-12): the anti-self-verify check, the three noise rules, the read-only verdict contract and the SHA-bound receipt
+skills/pi-host-delta/SKILL.md | 1-on-demand | full | written and read end-to-end this session (issue #905, 2026-12-12): the package-delta executor — invocation routes, the per-package update order (pi-nan-provider first) and the six stages cited from PI_DELTA.md
 skills/aw-doctor/SKILL.md | 1-on-demand | full | read end-to-end (issue #703): the short-name pointer, which orders nothing of its own
 skills/batch-scheduler/SKILL.md | 1-on-demand | full | read end-to-end this session
 skills/batch-scheduler/references/PLAN.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns

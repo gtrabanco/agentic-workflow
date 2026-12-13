@@ -1,0 +1,7 @@
+## 2026-12-12T17:18:15Z — feat/905-pi-host-delta-skill — narrative
+- **Commits:** 54 (`3906f4bc…da34eae7`)
+- **Files:** 61 files
+- **Summary:** Repaired the red gate after the origin/main integration and pushed the branch: the merge resolution of SKILL_CONTEXT_BUDGETS.json had lost this branch's two rows (the pi-host-delta skill ceiling 2148 and the README documents re-pin 22054->22113) and kept the stale aw-local-* nulls main's rename superseded, so skill-context failed closed on 'Budget override has no skill entrypoint: aw-local-apply'. Restored both rows verbatim, dropped the nulls, recorded the source-note typo fix; local-gate PASS (22 steps), push completed with the pre-push gate green (root-suite exit 0). Branch tip da34eae71 is on origin; PR #939 open, not merged.
+- **Decisions:** The worktree-guard STALE finding on .worktrees/feat-942-pi-nan-preset-recut was NOT acted on by removing anything: a live sibling session confirmed its branch carries unpushed commits (mid-unit on #942), so the finding cleared once those commits landed — another session's worktree is never pruned without its owner's confirmation. The budgets repair rides as its own commit (da34eae71) rather than amending the merge, keeping history linear and the loss traceable in the message.
+- **Next:** PR #939 awaits review/merge on the forge; nothing else open from this session.
+- **Supersedes:** 20261212T160847Z-feat-905-pi-host-delta-skill-narrative-01a26aff-4c71-7515-a9d3-b9491f153c81.md

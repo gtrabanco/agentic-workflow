@@ -1,6 +1,6 @@
 {
   "name": "@gtrabanco/agentic-workflow",
-  "version": "5.0.1",
+  "version": "5.0.2",
   "description": "Deterministic runner for the agentic-workflow lane: file services (agwo edit), sensors, guards and receipts. Pinned pure-JS dependencies, no native deps, no build step.",
   "license": "MIT",
   "author": "Gabriel Trabanco <1969593+gtrabanco@users.noreply.github.com>",
@@ -114,6 +114,26 @@
       "import": "./src/telemetry/ledger.mjs",
       "require": "./src/telemetry/ledger.mjs"
     },
+    "./telemetry/query": {
+      "types": "./src/telemetry/query.d.mts",
+      "import": "./src/telemetry/query.mjs",
+      "require": "./src/telemetry/query.mjs"
+    },
+    "./telemetry/export": {
+      "types": "./src/telemetry/export.d.mts",
+      "import": "./src/telemetry/export.mjs",
+      "require": "./src/telemetry/export.mjs"
+    },
+    "./telemetry/reconstruct": {
+      "types": "./src/telemetry/reconstruct.d.mts",
+      "import": "./src/telemetry/reconstruct.mjs",
+      "require": "./src/telemetry/reconstruct.mjs"
+    },
+    "./telemetry/index": {
+      "types": "./src/telemetry/index.d.mts",
+      "import": "./src/telemetry/index.mjs",
+      "require": "./src/telemetry/index.mjs"
+    },
     "./tool-choice/availability": {
       "types": "./src/tool-choice/availability.d.mts",
       "import": "./src/tool-choice/availability.mjs",
@@ -150,7 +170,7 @@
     "README.md"
   ],
   "dependencies": {
-    "@gtrabanco/agentic-workflow-schema": "5.0.1",
+    "@gtrabanco/agentic-workflow-schema": "5.0.2",
     "mdast-util-from-markdown": "2.1.0",
     "typebox": "1.4.8"
   }

@@ -369,6 +369,12 @@ export type { GitIdentityConfig, GitIdentityApproved, GitIdentityAgentGuard } fr
 export interface TelemetryConfig {
   enabled: boolean;
   jsonFile: string;
+  /** #855 S14: the collected params the operator switched off — each one absent. */
+  disabledStats?: readonly string[];
+  /** #855 S14: the operator's declared egress, spawned without a shell. */
+  writer?: { readonly command: string; readonly args?: readonly string[] } | null;
+  /** #855 S11: fill an empty ledger from Pi's transcripts at session start. */
+  autoReconstruct?: boolean;
 }
 
 export interface ConfigIssue {

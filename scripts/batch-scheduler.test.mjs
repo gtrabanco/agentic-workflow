@@ -558,6 +558,49 @@ test("F7: `--infer-surfaces` prints the block triage pastes, or the honest unkno
   }
 });
 
+test("905b/S4: the emitter's live read ingests a trusted author's body (the unknown-author exclusion is a live-path defect)", () => {
+  // The obligation this case covers: the emitter's `--infer-surfaces` is
+  // triage's only paste-block source, so a live read that excludes the body as
+  // `unknown-author` degrades every real triage to `surface-unknown` —
+  // observed live on issue #940 (its body declares `scripts` +
+  // `packages/agentic-workflow`; the emitter answered unknown; the same body
+  // through the policy-carrying path resolves both keys). The live path is
+  // driven through a `gh` shim on PATH answering the two calls the fixed
+  // design makes: the issue view and the REST author lookup.
+  const root = scratchRoot();
+  try {
+    fs.mkdirSync(path.join(root, "docs"), { recursive: true });
+    fs.writeFileSync(path.join(root, "docs", "ROADMAP.md"), roadmapDoc());
+    const bin = path.join(root, "bin");
+    fs.mkdirSync(bin, { recursive: true });
+    const gh = path.join(bin, "gh");
+    const declaredBody = "## Surfaces\\\\n\\\\n- scripts\\\\n- packages/agentic-workflow\\\\n";
+    fs.writeFileSync(
+      gh,
+      [
+        "#!/bin/sh",
+        'if [ "$1" = "issue" ] && [ "$2" = "view" ]; then',
+        `  printf '{"number":940,"title":"T","body":"${declaredBody}"}'`,
+        'elif [ "$1" = "api" ]; then',
+        "  printf 'OWNER gtrabanco'",
+        "else",
+        "  exit 5",
+        "fi",
+        "",
+      ].join("\n"),
+    );
+    fs.chmodSync(gh, 0o755);
+    const run = spawnSync(process.execPath, [ENTRY, COMMAND, "--root", root, "--infer-surfaces", "940"], {
+      encoding: "utf8",
+      env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` },
+    });
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(run.stdout, surfacesBlock(["packages/agentic-workflow", "scripts"]), "a trusted body's declared keys are the paste block");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("F8: a `## Surfaces` declaration never narrows file claims — the prose beside it keeps claiming its files", () => {
   const surfacesOnly = ["## Surfaces", "", "`docs`", "", "## Problem", "Fix `scripts/shared-clean.mjs` please."].join("\n");
   assert.deepEqual(
