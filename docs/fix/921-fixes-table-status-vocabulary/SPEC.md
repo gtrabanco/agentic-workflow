@@ -425,6 +425,8 @@ No OPEN row: the owner's local inline workflow runs no `review-change` and no
 
 - **E8** — 2026-12-13, `bun scripts/local-gate.mjs --skip-network` · `local-gate: PASS — 18 step(s) in 571s` · the four network steps skipped (`workspace-install`, `pi-compat-guard`, `dependency-pin-gate`, `dependency-advisories`); `root-suite` exit 0 in 215s over the root suite, `crate-suite-bun` exit 0 in 129s, `crate-suite-node` and `pi-node-compat` exit 0, and `docs-generated-projection`, `unit-lineage`, `skill-context-budgets`, `journal-carrier-check`, `log-immutability`, `identity-resolved`, `secret-scan` all exit 0 — justifies: P6's validator, the whole-tree gate (contract, boundary).
 
+- **E9** — 2026-12-13, the handoff re-run: `bun test packages/agentic-workflow/test/edit.test.mjs` · 44 pass / 0 fail (E4's three CLI-case failures did not reproduce at this tree — the environment interception cleared, and the gate's `crate-suite-bun` agrees at 0 fail); `ceremony roadmap list` · `{idea:53, defined:0, planned:1, pending:9, in-progress:10, done:206, declined:3}` with all nine remaining `pending` fixes in the `pending` bucket and the only fix-table slug in `idea` being feature row 880's own stale `fold-path-guard` cell (E5's disclosure, unchanged); `ROADMAP_STATUSES` · `idea,defined,planned,pending,in-progress,done,declined`; the legend's three semantics lines at `docs/ROADMAP.md:283,288,293` — justifies: the AC1/AC2/AC4 receipts re-read after the gate, nothing typed from memory (contract, boundary).
+
 - **D1** — 2026-12-12, owner decision at cut (S6/A1): `pending` joins the
   closed vocabulary as *registered, not triaged*; `planned` is *registered
   and triaged*. `pending` stays untriaged in the scheduler because that is
