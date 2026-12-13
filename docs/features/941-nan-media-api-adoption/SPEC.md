@@ -177,21 +177,24 @@ Added by this unit's design (the refusal's scope boundary): the crate's embeddin
 
 ## Tasks
 
-- P1 — Re-check the registry at implementation start and record the pin verdict (drive-to-latest, S5) (validator: `npm view @gtrabanco/pi-nan-provider version` output recorded in Evidence; pin file unchanged at `1.10.1` or bumped to the newer latest with lock re-derived)
+- P1 — Re-check the registry at implementation start and record the pin verdict (drive-to-latest, S5) (validator: `npm view @gtrabanco/pi-nan-provider version` exits 0 and its output matches the pin in `packages/pi-nan-agentic-workflow/package.json`)
   (Implements: S1, S5)
-  - Relevant files: packages/pi-nan-agentic-workflow/package.json, bun.lock
+  - Relevant files: packages/pi-nan-agentic-workflow/package.json
 - P2 — RED-first: the `rerankProfile` slot tests (seam shape, registration validation, `getRerankProfiles` reader) observed failing on the current tree, in their own commit (validator: `bun test packages/pi-agentic-workflow/test/provider-presets.test.mjs` exits 1 pre-implementation, 0 after)
   (Implements: S3)
   - Relevant files: packages/pi-agentic-workflow/test/provider-presets.test.mjs
 - P3 — Implement the `rerankProfile` slot (interface + registration validation + `getRerankProfiles()`), then the NaN rerank profile data + registration, observed green (validator: `bun test packages/pi-agentic-workflow/test/provider-presets.test.mjs packages/pi-nan-agentic-workflow/test/embed-profile.test.mjs packages/pi-nan-agentic-workflow/test/registration.test.mjs` exit 0)
   (Implements: S3)
-  - Relevant files: packages/pi-agentic-workflow/src/config/presets.ts, packages/pi-nan-agentic-workflow/src/embed-profile.ts (or a sibling `rerank-profile.ts`), packages/pi-nan-agentic-workflow/src/extension.ts
+  - Relevant files: packages/pi-agentic-workflow/src/config/presets.ts, packages/pi-nan-agentic-workflow/src/rerank-profile.ts, packages/pi-nan-agentic-workflow/src/extension.ts
 - P4 — The capability-record materiality verdict at the settled pin: derive against 1.10.1's release surface (media exports add no routed-model row), record quiet-pin vs re-cut with the reason (validator: `bun run check:model-facts` exits 0 in `packages/pi-nan-agentic-workflow`)
   (Implements: S4, S1)
   - Relevant files: packages/pi-nan-agentic-workflow/src/model-capabilities.generated.ts, packages/pi-nan-agentic-workflow/scripts/derive-model-facts.mjs
-- P5 — Docs currency: the two packages' READMEs state the rerank-profile slot where they describe the embed profile; #911's donor contract named where the donor is declared (validator: cross-references resolve; the prose names the owner, never restates it)
+- P5 — Docs currency: the two packages' READMEs state the rerank-profile slot where they describe the embed profile; #911's donor contract named where the donor is declared (validator: `runner skill-context --documents` exits 0 and the README cross-references resolve)
   (Implements: S3)
   - Relevant files: packages/pi-nan-agentic-workflow/README.md, packages/pi-agentic-workflow/README.md
+- P6 — The S2 redirect record: the promoted seam feature filed and linked (issue #953, blocked-by edges declared twice — the forge relationship and the `## Dependencies` comment), the SPEC citing it as S2's resolution (validator: `gh issue view 953 --json number,state` exits 0 with state open)
+  (Implements: S2)
+  - Relevant files: docs/features/941-nan-media-api-adoption/SPEC.md
 
 ### Planning evidence
 
@@ -216,7 +219,19 @@ Added by this unit's design (the refusal's scope boundary): the crate's embeddin
 
 ## Triaged steps
 
-> Paste of `runner unit-route --triage 941-nan-media-api-adoption` lands here verbatim at triage time (post-Q1).
+> Paste of `runner unit-route --triage 941-nan-media-api-adoption` (2026-12-13, exit 0, post-D1 scope) — verbatim:
+
+```text
+TRIAGE — 941-nan-media-api-adoption (feature)
+Steps: research, design, plan, implement, tests, evidence, review, docs
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: release: small scope
+Budget: strong
+Fused: design + plan — one investigate→orient→ask→decide pass, carriers separated (activity-fusion@1)
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/941-nan-media-api-adoption
+relay-seam: ask (relay.seam; absent = ask) — the question stays open
+relay-next: create .agentic-workflow/relays/941-nan-media-api-adoption/ (charter → docs/features/941-nan-media-api-adoption/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 941-nan-media-api-adoption P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/941-nan-media-api-adoption/status.md then dispatch_relay(packet: ".agentic-workflow/relays/941-nan-media-api-adoption", leg: "1") as the final action · legs: 7 = 6 phases + 1 coherence review
+```
 
 ## Findings
 
@@ -237,7 +252,7 @@ Added by this unit's design (the refusal's scope boundary): the crate's embeddin
 
 ## Next
 
-Triage re-runs on the resolved scope (`runner unit-route --triage 941-nan-media-api-adoption`) and its block is pasted verbatim below; then the plan phase and the implementation hand-off.
+The fused design+plan pass is recorded (this document + `sources.md` + `decisions.md` are its carriers); the lane asks the relay-seam question and stops for the answer: relay legs, or inline `/execute-phase 941-nan-media-api-adoption P1`.
 
 ## References
 
