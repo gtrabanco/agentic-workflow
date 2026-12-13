@@ -423,6 +423,8 @@ No OPEN row: the owner's local inline workflow runs no `review-change` and no
 - **E6** — 2026-12-12, `runner roadmap-settle` on this tree · exit 0 · 357 unit docs checked · `verdict: PASS` (10.6s) — no new exemption or allowlist entry: the suite's live case is already allowlisted at 30s for exactly this full-tree walk, and the bare `bun test` 5s default trips it identically at base (measured with the change stashed).
 - **E7** — 2026-12-12, the currency checks: `bun scripts/lint-changeset.mjs .changeset/fix-921-fixes-table-status-vocabulary.md` · `ok`; `bun test scripts/vocabulary-parity.test.mjs` · 38 pass / 0 fail; `runner docs-generate --check` · `verdict: PASS` after the emitter rewrote the two projections; `runner skill-context` · `PASS context budgets: 38 skills`; `runner skill-context --documents` · `PASS context documents: 8 budgeted documents`.
 
+- **E8** — 2026-12-13, `bun scripts/local-gate.mjs --skip-network` · `local-gate: PASS — 18 step(s) in 571s` · the four network steps skipped (`workspace-install`, `pi-compat-guard`, `dependency-pin-gate`, `dependency-advisories`); `root-suite` exit 0 in 215s over the root suite, `crate-suite-bun` exit 0 in 129s, `crate-suite-node` and `pi-node-compat` exit 0, and `docs-generated-projection`, `unit-lineage`, `skill-context-budgets`, `journal-carrier-check`, `log-immutability`, `identity-resolved`, `secret-scan` all exit 0 — justifies: P6's validator, the whole-tree gate (contract, boundary).
+
 - **D1** — 2026-12-12, owner decision at cut (S6/A1): `pending` joins the
   closed vocabulary as *registered, not triaged*; `planned` is *registered
   and triaged*. `pending` stays untriaged in the scheduler because that is
@@ -431,7 +433,13 @@ No OPEN row: the owner's local inline workflow runs no `review-change` and no
 
 ## Next
 
-P6 — the root gate (`bun scripts/local-gate.mjs --skip-network`), then the PR.
+P1–P6 closed: the ledgers are frozen and `verified`, the root gate is green on
+this tree (`E8`). Nothing is done until the owner's verdict — `aw-apply` §8:
+the owner is the external verifier and self-approval grants nothing.
+
+Next: the PR (`Closes #921`), then the owner's review. A reported blocker earns
+one correction batch against it and one recheck of the touched rows (§9); a new
+finding goes back to the owner and ends the turn.
 
 ## References
 
