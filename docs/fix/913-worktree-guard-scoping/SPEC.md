@@ -339,31 +339,38 @@ whose receipt lands where `required-evidence` says.
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| O1 | S1 · S5 · S7 · PE-001 · PE-006 | **The frozen failure (S7's step 2):** a foreign merged-and-clean worktree no longer fails the push of the unit that owns a different worktree — it prints a foreign report and the verdict is `PASS`, exit 0 | P3 | P2, P3 | direct application (this session) | `bun test scripts/worktree-guard.test.mjs` exits 0 with the `#913` foreign-STALE case | the `E` line naming the case, the foreign report line and the verdict | planned |
-| O2 | S5 · PE-005 | **All six signatures stay enforced inside the scope:** the scoped worktree's own `STALE` still blocks, exit 1 — the scope narrows *what blocks*, never *what is checked* | P3 | P2, P3 | direct application (this session) | `bun test scripts/worktree-guard.test.mjs` exits 0 with the in-scope STALE case | the `E` line naming the case and the `FINDING` line | planned |
-| O3 | S5 · PE-005 | **The branch ↔ flat-name law is the mapping:** a scope naming a ref also names `.worktrees/<flat>` for that ref, so a worktree of the pushed unit that lost its branch line (detached mid-recreate) is judged in scope, not excused as foreign | P3 | P2, P3 | direct application (this session) | `bun test scripts/worktree-guard.test.mjs` exits 0 with the detached-flat-name case | the `E` line naming the case and the `DETACHED` finding | planned |
-| O4 | S5 · PE-001 | **A scope may name a path:** `--scope <path>` puts that worktree in scope and leaves the rest report-only, so the gate can scope to the pushing checkout without inventing a ref | P3 | P2, P3 | direct application (this session) | `bun test scripts/worktree-guard.test.mjs` exits 0 with the path-scope case | the `E` line naming the case | planned |
-| O5 | S1 · S3 · S5 · PE-002 · PE-003 · PE-004 · PE-011 | **The push gate hands the scope down:** the hook passes every publishable ref as `--push-ref`, and `stepArgv` composes `--scope <ref>` plus `--scope <root>` for the `worktree-guard` step alone | P5 | P4, P5 | direct application (this session) | `bun test scripts/local-gate.test.mjs` exits 0 with the hook-argv and step-argv cases | the `E` line with both cases and the recorded argv | planned |
-| O6 | S5 · PE-003 | **No ref is lost on the hook's path:** a deletion-only push and a push that sends nothing keep their existing outcomes, and the ref list is passed only for publishable lines | P5 | P4, P5 | direct application (this session) | `bun test scripts/local-gate.test.mjs` exits 0 with its `#580` cases unchanged | the `E` line with the suite tally | planned |
-| O7 | S5 · PE-001 | **The unscoped audit keeps its whole-repo mandate:** with no `--scope`, every signature blocks exactly as before (the manual sweep), and `--prune` fixes only what it may | P3 | P2, P3 | direct application (this session) | `bun test scripts/worktree-guard.test.mjs` exits 0 with its pre-existing cases unchanged | the `E` line with the suite tally | planned |
-| O8 | S2 · S4 · S6 · D1 · PE-007 · PE-008 | **A live stamp is never push-blocking and never pruned:** a worktree stamped `worktree-session@1` for the current pid is a `REPORT … — LIVE` line (verdict `PASS`, exit 0) and `--prune` answers `SKIP … — live session`, leaving the directory | P3 | P2, P3 | direct application (this session) | `bun test scripts/worktree-guard.test.mjs` exits 0 with the live-stamp case | the `E` line naming the case, the LIVE report and the SKIP line | planned |
-| O9 | S4 · S6 · D1 · PE-009 · PE-010 | **A dead or absent stamp changes nothing:** an unparsable stamp, an absent pid with an old `updated`, or no file at all leaves today's finding in place (exit 1 for a stale worktree, removed by `--prune`) | P3, P7 | P2, P3, P6, P7 | direct application (this session) | `bun test scripts/worktree-guard.test.mjs` exits 0 with the dead-stamp case AND `bun run test` in `packages/pi-agentic-workflow` exits 0 | the `E` lines with both suites' tallies | planned |
-| O10 | S6 · PE-009 · PE-010 | **The extension writes the stamp the guard reads:** a linked worktree gains `<git-dir>/aw-session.json` with `contract`, `session`, `pid`, `host`, `updated`; a refresh moves `updated`; the primary checkout gets none; a non-repository answers `written: false` with its reason | P7 | P6, P7 | direct application (this session) | `bun run test` in `packages/pi-agentic-workflow` exits 0 with `test/worktree-session.test.mjs` | the `E` line naming the case and the file's keys | planned |
-| O11 | S3 · S8 · PE-011 | **No unrequested delta:** the unscoped guard's stdout and exit over the fixture matrix equal the base commit's copy; the six codes, the block shape, `--json`'s fields and the exit contract are untouched | P9 | P9 | direct application (this session) | the `mktemp -d` differential: base copy vs head over the same fixtures, comparing stdout and exit | the `E` line with the per-fixture comparison and the named difference set | planned |
-| O12 | S8 · PE-012 | **Docs and state through their writers:** the worktrees guide names the two audit modes, a changeset names the touched package at `patch`, the fix row lands through `ceremony roadmap row-upsert`, the projection is emitted, and the session entry goes through `runner journal write` | P8 | P8 | direct application (this session) | `bun scripts/lint-changeset.mjs .changeset/913-worktree-guard-scoping.md` exits 0 AND `bun packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate --check` exits 0 AND `bun scripts/version-parity-gate.mjs --content --base main` exits 0 | the `E` lines with the three verdicts and the row's receipt | planned |
-| O13 | S3 · S8 | **No hidden red:** the whole gate runs in the foreground and every failure it reports is named as this change's or a recorded pre-existing issue | P9 | P9 | direct application (this session) | `bun scripts/local-gate.mjs` exits 0 | the `G` line with the gate verdict and the step tally | planned |
+| O1 | S1 · S5 · S7 · PE-001 · PE-006 | **The frozen failure (S7's step 2):** a foreign merged-and-clean worktree no longer fails the push of the unit that owns a different worktree — it prints a foreign report and the verdict is `PASS`, exit 0 | P3 | P2, P3 | direct application (this session) | `bun test scripts/worktree-guard.test.mjs` exits 0 with the `#913` foreign-STALE case | the `E` line naming the case, the foreign report line and the verdict | verified |
+| O2 | S5 · PE-005 | **All six signatures stay enforced inside the scope:** the scoped worktree's own `STALE` still blocks, exit 1 — the scope narrows *what blocks*, never *what is checked* | P3 | P2, P3 | direct application (this session) | `bun test scripts/worktree-guard.test.mjs` exits 0 with the in-scope STALE case | the `E` line naming the case and the `FINDING` line | verified |
+| O3 | S5 · PE-005 | **The branch ↔ flat-name law is the mapping:** a scope naming a ref also names `.worktrees/<flat>` for that ref, so a worktree of the pushed unit that lost its branch line (detached mid-recreate) is judged in scope, not excused as foreign | P3 | P2, P3 | direct application (this session) | `bun test scripts/worktree-guard.test.mjs` exits 0 with the detached-flat-name case | the `E` line naming the case and the `DETACHED` finding | verified |
+| O4 | S5 · PE-001 | **A scope may name a path:** `--scope <path>` puts that worktree in scope and leaves the rest report-only, so the gate can scope to the pushing checkout without inventing a ref | P3 | P2, P3 | direct application (this session) | `bun test scripts/worktree-guard.test.mjs` exits 0 with the path-scope case | the `E` line naming the case | verified |
+| O5 | S1 · S3 · S5 · PE-002 · PE-003 · PE-004 · PE-011 | **The push gate hands the scope down:** the hook passes every publishable ref as `--push-ref`, and `stepArgv` composes `--scope <ref>` plus `--scope <root>` for the `worktree-guard` step alone | P5 | P4, P5 | direct application (this session) | `bun test scripts/local-gate.test.mjs` exits 0 with the hook-argv and step-argv cases | the `E` line with both cases and the recorded argv | verified |
+| O6 | S5 · PE-003 | **No ref is lost on the hook's path:** a deletion-only push and a push that sends nothing keep their existing outcomes, and the ref list is passed only for publishable lines | P5 | P4, P5 | direct application (this session) | `bun test scripts/local-gate.test.mjs` exits 0 with its `#580` cases unchanged | the `E` line with the suite tally | verified |
+| O7 | S5 · PE-001 | **The unscoped audit keeps its whole-repo mandate:** with no `--scope`, every signature blocks exactly as before (the manual sweep), and `--prune` fixes only what it may | P3 | P2, P3 | direct application (this session) | `bun test scripts/worktree-guard.test.mjs` exits 0 with its pre-existing cases unchanged | the `E` line with the suite tally | verified |
+| O8 | S2 · S4 · S6 · D1 · PE-007 · PE-008 | **A live stamp is never push-blocking and never pruned:** a worktree stamped `worktree-session@1` for the current pid is a `REPORT … — LIVE` line (verdict `PASS`, exit 0) and `--prune` answers `SKIP … — live session`, leaving the directory | P3 | P2, P3 | direct application (this session) | `bun test scripts/worktree-guard.test.mjs` exits 0 with the live-stamp case | the `E` line naming the case, the LIVE report and the SKIP line | verified |
+| O9 | S4 · S6 · D1 · PE-009 · PE-010 | **A dead or absent stamp changes nothing:** an unparsable stamp, an absent pid with an old `updated`, or no file at all leaves today's finding in place (exit 1 for a stale worktree, removed by `--prune`) | P3, P7 | P2, P3, P6, P7 | direct application (this session) | `bun test scripts/worktree-guard.test.mjs` exits 0 with the dead-stamp case AND `bun run test` in `packages/pi-agentic-workflow` exits 0 | the `E` lines with both suites' tallies | verified |
+| O10 | S6 · PE-009 · PE-010 | **The extension writes the stamp the guard reads:** a linked worktree gains `<git-dir>/aw-session.json` with `contract`, `session`, `pid`, `host`, `updated`; a refresh moves `updated`; the primary checkout gets none; a non-repository answers `written: false` with its reason | P7 | P6, P7 | direct application (this session) | `bun run test` in `packages/pi-agentic-workflow` exits 0 with `test/worktree-session.test.mjs` | the `E` line naming the case and the file's keys | verified |
+| O11 | S3 · S8 · PE-011 | **No unrequested delta:** the unscoped guard's stdout and exit over the fixture matrix equal the base commit's copy; the six codes, the block shape, `--json`'s fields and the exit contract are untouched | P9 | P9 | direct application (this session) | the `mktemp -d` differential: base copy vs head over the same fixtures, comparing stdout and exit | the `E` line with the per-fixture comparison and the named difference set | verified |
+| O12 | S8 · PE-012 | **Docs and state through their writers:** the worktrees guide names the two audit modes, a changeset names the touched package at `patch`, the fix row lands through `ceremony roadmap row-upsert`, the projection is emitted, and the session entry goes through `runner journal write` | P8 | P8 | direct application (this session) | `bun scripts/lint-changeset.mjs .changeset/913-worktree-guard-scoping.md` exits 0 AND `bun packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate --check` exits 0 AND `bun scripts/version-parity-gate.mjs --content --base main` exits 0 | the `E` lines with the three verdicts and the row's receipt | verified |
+| O13 | S3 · S8 | **No hidden red:** the whole gate runs in the foreground and every failure it reports is named as this change's or a recorded pre-existing issue | P9 | P9 | direct application (this session) | `bun scripts/local-gate.mjs` exits 0 | the `G` line with the gate verdict and the step tally | verified |
 
 ## Triaged steps
 
-> The local inline workflow (§`docs/workflow/LOCAL_MODE.md`) substitutes its own
-> step order for `runner unit-route --triage`: plan (this document), implement
-> test-first in two slices, evidence, docs, review-by-the-owner. The lane's
-> `relay-seam` question is answered by the owner's own instruction (`## Log` L2):
-> local, inline, no relay packet.
+> Pasted verbatim from `runner unit-route --triage
+> 913-worktree-guard-scoping` after the unit doc existed; the machine's block is
+> authoritative and the lane never re-derives it. The `relay-seam` question the
+> block leaves open is answered by the owner's own instruction for this change
+> (L2): local, inline, no relay packet — the phases run directly and the diff is
+> handed back.
 
 ```text
 TRIAGE — 913-worktree-guard-scoping (fix)
-Steps: plan, implement, tests, evidence, docs
+Steps: plan, implement, tests, evidence, review, docs
+Tiers: plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: research: trivial scope, design: trivial scope, release: not a feature
+Budget: strong
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/913-worktree-guard-scoping
+relay-seam: ask (relay.seam; absent = ask) — the question stays open
+relay-next: create .agentic-workflow/relays/913-worktree-guard-scoping/ (charter → docs/fix/913-worktree-guard-scoping/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 913-worktree-guard-scoping P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/913-worktree-guard-scoping/status.md then dispatch_relay(packet: ".agentic-workflow/relays/913-worktree-guard-scoping", leg: "1") as the final action · legs: 10 = 9 phases + 1 coherence review
 ```
 
 ## Findings
@@ -423,6 +430,49 @@ line carries one kind token from the closed set in `log-kind@1`.
   **plus the pushing checkout's own path**, so a full local run (no `--push-base`,
   no refs) still judges the checkout it runs in and never another session's
   housekeeping; the whole-repo sweep stays the manual `--prune` run.
+
+- **D3** — 2026-12-06, decided at implementation: AC8's "`--json`'s fields … unchanged"
+  is read as *no pre-existing field changed*, and the scope run adds one field
+  (`scopes`) that names what was audited. Nothing in the tree parses the guard's
+  `--json` (`rg` over `scripts/`, `skills/` and the crate finds no consumer), so the
+  addition breaks no reader; the frozen criteria are not rewritten.
+- **P1** — 2026-12-06, the unit doc cut: `31a83735b`.
+- **E6** — 2026-12-06, the differential (AC8/O11), base copy at `main` vs head, in
+  `mktemp -d`: eight unscoped fixtures (healthy, foreign+own, detached, outside,
+  dirty-stale, `ADMIN_NAMESPACE`, corrupted link, vanished directory) · stdout,
+  stderr and exit **identical** in all eight; `--prune` on two identical fixture
+  copies · stdout identical after path normalization, stderr identical, and the
+  resulting `git worktree list` identical. The named difference set is empty.
+- **P2** — 2026-12-06, the guard cases landed alone and failed on the unchanged
+  guard: `71fe377dc` (19 pass, 8 fail).
+- **P3** — 2026-12-06, the scoped audit and the stamp reader: `d2bae6750`;
+  `bun test scripts/worktree-guard.test.mjs` · exit 0 · 27 pass.
+- **P4** — 2026-12-06, the gate-wiring cases landed alone and failed: `fefaa3b94`
+  (73 pass, 3 fail).
+- **P5** — 2026-12-06, `--push-ref`, the `worktreeScope` step flag and the hook
+  body: `c9c69d7af`; `bun test scripts/local-gate.test.mjs` · exit 0 · 76 pass.
+- **P6** — 2026-12-06, the pi suite landed alone and failed on the missing module:
+  `10a8c4531` (0 pass, 1 error).
+- **P7** — 2026-12-06, the stamp writer and its two listeners: `459bc5191` and the
+  suite correction `bc4933f35`; `bun run test` in `packages/pi-agentic-workflow` ·
+  exit 0 · 1339 pass, `RUNNER-SUBCOMMANDS — pass: 80 names`.
+- **E7** — 2026-12-06, the three suites in the foreground: `bun test
+  scripts/worktree-guard.test.mjs` · exit 0 · 27 pass; `bun test
+  scripts/local-gate.test.mjs` · exit 0 · 76 pass; `(cd packages/pi-agentic-workflow
+  && bun run test)` · exit 0 · 1339 pass / 1 skipped.
+- **P8** — 2026-12-06, docs and state: `50c750b37` — `docs/workflow/WORKTREES.md`,
+  the `worktree-audit` inventory row, the changeset, the roadmap fix row through
+  `ceremony roadmap row-upsert` and the emitted projection; the `WORKTREES.md`
+  budget re-pinned to the measured 171 lines / 2,034 est with its recorded source
+  line (the fix #571 exact-pin precedent). `bun scripts/lint-changeset.mjs
+  .changeset/913-worktree-guard-scoping.md` · exit 0 · `ok 913-worktree-guard-scoping.md`;
+  `runner docs-generate --check` · exit 0 · `PASS`.
+- **G1** — 2026-12-06, the whole gate in the foreground: `bun scripts/local-gate.mjs`
+  · exit 0 · `local-gate: PASS — 22 step(s) in 1111s`, `pi-node-compat: exit 0 in 86s`
+  and the pi suite's 1339/1339 inside it. One red preceded it and was this change's
+  own: `check-skill-context` refused `docs/workflow/WORKTREES.md` at 171 lines
+  against its 159-line ceiling — fixed by the recorded budget re-pin above, never by
+  trimming the new contract.
 
 ## Next
 

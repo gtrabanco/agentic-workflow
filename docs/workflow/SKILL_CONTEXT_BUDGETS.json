@@ -26,9 +26,10 @@
     ],
     "files": {
       "docs/workflow/WORKTREES.md": {
-        "linesMax": 159,
-        "estimateMax": 1758,
+        "linesMax": 171,
+        "estimateMax": 2034,
         "sources": {
+          "issue #913 (the audited scope and the session stamp, 2026-12-06)": "the page gains `## The audit: what blocks a push, and what is only reported` — the two runs' table (the push gate judges the pushed scope, the manual sweep the whole repository), the scope-never-narrows-the-signatures rule, the `--prune`-under-a-scope rule and the `worktree-session@1` live-sweep paragraph — so the page measures 171 lines / 2,034 est with `runner skill-context --documents`. Both ceilings are re-pinned to the exact measurement (the fix #571 precedent), not to `ceil(measured x 1.10)`, which would grant 18 lines nobody asked for. The `documents` section has no emitter, so this row is a recorded hand edit, never a silent one.",
           "issue #693 (worktree prune policy correction, 2026-11-23)": "the prune-policy section states the corrected contract (the S6/S7 verbatim texts, list-before-decision, refuse-never-hang, the NO-OP verdict) and the ⚠️ block restores the measured destruction inside `.git/worktrees/` that the first cut deleted (external verify B1), with the failure-modes bullet and its recovery note reconciled to the same mechanism. Measured at the change with `runner skill-context --documents`: 144 lines / 1,598 est, so both ceilings re-base by this row's own arithmetic: ceil(144 x 1.10) = 159 and ceil(1598 x 1.10) = 1,758. The `documents` section has no emitter, so this row is a recorded hand edit, never a silent one.",
           "issue #645 (guide minimalism, 2026-11-19)": "the worktree procedure moved out of the always-loaded guide, verbatim, so the guide keeps the law (`IR8`) and this page keeps the six steps, the naming tables, the failure modes and the removal order. Measured at the move: 126 lines / 1,311 est; ceilings set to ceil(measured x 1.10) = 139 / 1,443, the same arithmetic every other guide-layer document uses."
         }
