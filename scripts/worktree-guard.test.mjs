@@ -27,6 +27,15 @@
  * shipped tree is never scanned from this suite; the local-gate step
  * (`worktree-guard`) does that on every push.
  *
+ * Issue #913 adds the audited scope: `--scope <ref|path>` (repeatable) narrows
+ * *what blocks*, never what is checked — every signature stays enforced on a
+ * worktree inside the scope, while a foreign one is a `REPORT … · foreign to the
+ * audited scope` line. The scope's ref half follows the branch↔flat-name law
+ * (`fix/913-x` owns `.worktrees/fix-913-x`), so a mid-recreate worktree of the
+ * pushed unit is still judged. Beside it, `worktree-session@1` stamps let the
+ * guard tell a live session's in-flight worktree (`REPORT … — LIVE`, never
+ * pruned) from an orphan (the finding as before).
+ *
  * Usage
  *   bun test scripts/worktree-guard.test.mjs     (the per-file bun-first rule)
  *   node --test scripts/worktree-guard.test.mjs  (the guaranteed fallback)
@@ -278,6 +287,195 @@ test("the default legal home is <repo>/.worktrees and other locations stay repor
     assert.equal(result.status, 0, `the shipped home never blocks (stdout: ${result.stdout})`);
     assert.doesNotMatch(result.stdout, /REPORT \.worktrees\/fix-493-x/, "the .worktrees tree is inside the legal home");
     assert.match(result.stdout, /REPORT elsewhere-wt — OUTSIDE/, "a location the owner chose is still report-only");
+  });
+});
+
+/* ---------------------------------- issue #913 — the audited scope and attribution */
+
+/** Write the pi extension's session stamp into `name`'s git admin dir, in the
+ *  `worktree-session@1` shape its writer owns
+ *  (`packages/pi-agentic-workflow/src/worktree-session.ts`). The guard reads the
+ *  file, never the writer, so the fixture spells it exactly as the reader does. */
+function stampSession(root, name, fields) {
+  const dir = path.join(root, ".git", "worktrees", name);
+  fs.writeFileSync(path.join(dir, "aw-session.json"), `${JSON.stringify({ contract: "worktree-session@1", ...fields })}\n`);
+  return path.join(dir, "aw-session.json");
+}
+
+test("#913 a foreign merged-and-clean worktree reports instead of bouncing another unit's push", () => {
+  withRepo(({ root, git }) => {
+    // The incident (issue #913 S7): unit X's finished worktree is legitimately
+    // STALE — merged, clean, its owner has not removed it yet — and unit Y's
+    // push died on it. With the scope, X is a report line and Y's push passes.
+    const foreign = addWorktree(git, root, "foreign", ["-b", "feat/foreign"]);
+    git(["-C", foreign, "commit", "--allow-empty", "-m", "foreign work"]);
+    git(["merge", "-q", "--ff-only", "feat/foreign"]);
+    const own = addWorktree(git, root, "own", ["-b", "feat/own"]);
+    git(["-C", own, "commit", "--allow-empty", "-m", "own work"]);
+
+    const scoped = guard(root, ["--scope", "feat/own"]);
+    assert.equal(scoped.status, 0, `the pushed unit's scope is clean (stdout: ${scoped.stdout})`);
+    assert.match(scoped.stdout, /REPORT wts\/foreign — STALE: branch feat\/foreign is merged into main · foreign to the audited scope/);
+    assert.doesNotMatch(scoped.stdout, /FINDING/, "a foreign leftover never blocks");
+    assert.match(scoped.stdout, /verdict: PASS/);
+  });
+});
+
+test("#913 every signature stays enforced inside the audited scope", () => {
+  withRepo(({ root, git }) => {
+    const foreign = addWorktree(git, root, "foreign", ["-b", "feat/foreign"]);
+    git(["-C", foreign, "commit", "--allow-empty", "-m", "foreign work"]);
+    git(["merge", "-q", "--ff-only", "feat/foreign"]);
+    const own = addWorktree(git, root, "own", ["-b", "feat/own"]);
+    git(["-C", own, "commit", "--allow-empty", "-m", "own work"]);
+    git(["merge", "-q", "--ff-only", "feat/own"]);
+
+    const scoped = guard(root, ["--scope", "feat/own"]);
+    assert.equal(scoped.status, 1, `the scope's own leftover still blocks (stdout: ${scoped.stdout})`);
+    assert.match(scoped.stdout, /FINDING wts\/own — STALE: branch feat\/own is merged into main/);
+    assert.match(scoped.stdout, /REPORT wts\/foreign — STALE/);
+    assert.match(scoped.stdout, /verdict: FAIL/);
+  });
+});
+
+test("#913 the branch-to-flat-name law puts the pushed ref's own worktree in scope", () => {
+  withRepo(({ root, git }) => {
+    // A worktree of the pushed unit mid-recreate has no branch line, so only the
+    // flat-name mapping (fix/913-x → .worktrees/fix-913-x) can recognise it. The
+    // other detached worktree must stay foreign, which is what proves the
+    // mapping did the work.
+    const flat = path.join(root, ".worktrees", "fix-913-own");
+    git(["worktree", "add", "--detach", flat]);
+    const other = path.join(root, ".worktrees", "other-detached");
+    git(["worktree", "add", "--detach", other]);
+
+    const scoped = guardDefault(root, ["--scope", "fix/913-own"]);
+    assert.equal(scoped.status, 1, `the flat-named worktree blocks (stdout: ${scoped.stdout})`);
+    assert.match(scoped.stdout, /FINDING \.worktrees\/fix-913-own — DETACHED/);
+    assert.match(scoped.stdout, /REPORT \.worktrees\/other-detached — DETACHED: .*foreign to the audited scope/);
+  });
+});
+
+test("#913 a scope may name a path, so the gate can scope to the pushing checkout", () => {
+  withRepo(({ root, git }) => {
+    const own = addWorktree(git, root, "own", ["-b", "feat/own"]);
+    git(["-C", own, "commit", "--allow-empty", "-m", "own work"]);
+    git(["merge", "-q", "--ff-only", "feat/own"]);
+    const foreign = addWorktree(git, root, "foreign", ["-b", "feat/foreign"]);
+    git(["-C", foreign, "commit", "--allow-empty", "-m", "foreign work"]);
+    git(["merge", "-q", "--ff-only", "feat/foreign"]);
+
+    const scoped = guard(root, ["--scope", own]);
+    assert.equal(scoped.status, 1, `the named path blocks (stdout: ${scoped.stdout})`);
+    assert.match(scoped.stdout, /FINDING wts\/own — STALE/);
+    assert.match(scoped.stdout, /REPORT wts\/foreign — STALE/);
+  });
+});
+
+test("#913 --prune under a scope removes only what the scope owns", () => {
+  withRepo(({ root, git }) => {
+    const own = addWorktree(git, root, "own", ["-b", "feat/own"]);
+    git(["-C", own, "commit", "--allow-empty", "-m", "own work"]);
+    git(["merge", "-q", "--ff-only", "feat/own"]);
+    const foreign = addWorktree(git, root, "foreign", ["-b", "feat/foreign"]);
+    git(["-C", foreign, "commit", "--allow-empty", "-m", "foreign work"]);
+    git(["merge", "-q", "--ff-only", "feat/foreign"]);
+
+    const pruned = guard(root, ["--scope", "feat/own", "--prune"]);
+    assert.equal(pruned.status, 0, `the scope's own leftover is removed (stdout: ${pruned.stdout})`);
+    assert.equal(fs.existsSync(own), false, "the scoped leftover is gone");
+    assert.equal(fs.existsSync(foreign), true, "another session's worktree is never removed by this scope");
+    assert.match(pruned.stdout, /REPORT wts\/foreign — STALE/);
+    assert.match(pruned.stdout, /verdict: PASS/);
+  });
+});
+
+test("#913 a live session stamp is a report line the sweep never removes", () => {
+  withRepo(({ root, git }) => {
+    const target = addWorktree(git, root, "live", ["-b", "feat/live"]);
+    git(["-C", target, "commit", "--allow-empty", "-m", "in flight"]);
+    git(["merge", "-q", "--ff-only", "feat/live"]);
+    // A live owner: this process's own pid on this host — the attribute the
+    // extension writes, whatever the stamp's age (§ D1: pid alive OR fresh).
+    stampSession(root, "live", { session: "session-live", pid: process.pid, host: os.hostname(), updated: 0 });
+
+    const result = guard(root);
+    assert.equal(result.status, 0, `a live session's worktree never blocks (stdout: ${result.stdout})`);
+    assert.match(result.stdout, /REPORT wts\/live — LIVE: STALE: branch feat\/live is merged into main · session session-live/);
+    assert.doesNotMatch(result.stdout, /FINDING/);
+    assert.match(result.stdout, /verdict: PASS/);
+
+    const pruned = guard(root, ["--prune"]);
+    assert.equal(pruned.status, 0, `the sweep leaves it alone (stdout: ${pruned.stdout})`);
+    assert.match(pruned.stdout, /SKIP wts\/live — live session session-live/);
+    assert.equal(fs.existsSync(target), true, "an in-flight worktree survives --prune");
+  });
+});
+
+test("#913 a fresh stamp from another host is live for its ttl, and --live-ttl 0 disables that half", () => {
+  withRepo(({ root, git }) => {
+    const target = addWorktree(git, root, "fresh", ["-b", "feat/fresh"]);
+    git(["-C", target, "commit", "--allow-empty", "-m", "in flight"]);
+    git(["merge", "-q", "--ff-only", "feat/fresh"]);
+    // Another host, an unattributable pid: only the stamp's age can answer.
+    stampSession(root, "fresh", { session: "session-fresh", pid: 4242, host: "another-host.invalid", updated: Date.now() });
+
+    const result = guard(root);
+    assert.equal(result.status, 0, `a fresh stamp is live (stdout: ${result.stdout})`);
+    assert.match(result.stdout, /REPORT wts\/fresh — LIVE: .*session session-fresh/);
+
+    const expired = guard(root, ["--live-ttl", "0"]);
+    assert.equal(expired.status, 1, `--live-ttl 0 keeps the age rule out of the answer (stdout: ${expired.stdout})`);
+    assert.match(expired.stdout, /FINDING wts\/fresh — STALE/);
+  });
+});
+
+test("#913 a dead stamp never launders the finding, and the sweep reclaims it", () => {
+  withRepo(({ root, git }) => {
+    const target = addWorktree(git, root, "dead", ["-b", "feat/dead"]);
+    git(["-C", target, "commit", "--allow-empty", "-m", "finished long ago"]);
+    git(["merge", "-q", "--ff-only", "feat/dead"]);
+    stampSession(root, "dead", { session: "session-gone", pid: 4242, host: "another-host.invalid", updated: Date.now() - 10 * 60 * 60 * 1000 });
+
+    const result = guard(root);
+    assert.equal(result.status, 1, `an orphaned worktree still blocks (stdout: ${result.stdout})`);
+    assert.match(result.stdout, /FINDING wts\/dead — STALE: branch feat\/dead is merged into main/);
+
+    const pruned = guard(root, ["--prune"]);
+    assert.equal(pruned.status, 0, `the orphan is reclaimed (stdout: ${pruned.stdout})`);
+    assert.equal(fs.existsSync(target), false, "a dead stamp does not protect the directory");
+  });
+});
+
+test("#913 an unreadable stamp is no attribution, never an excuse", () => {
+  withRepo(({ root, git }) => {
+    const target = addWorktree(git, root, "broken", ["-b", "feat/broken"]);
+    git(["-C", target, "commit", "--allow-empty", "-m", "finished"]);
+    git(["merge", "-q", "--ff-only", "feat/broken"]);
+    fs.writeFileSync(path.join(root, ".git", "worktrees", "broken", "aw-session.json"), "{ not json");
+
+    const result = guard(root);
+    assert.equal(result.status, 1, `a broken stamp answers today's finding (stdout: ${result.stdout})`);
+    assert.match(result.stdout, /FINDING wts\/broken — STALE/);
+  });
+});
+
+test("#913 --json carries the audited scopes beside the findings and reports", () => {
+  withRepo(({ root, git }) => {
+    const foreign = addWorktree(git, root, "foreign", ["-b", "feat/foreign"]);
+    git(["-C", foreign, "commit", "--allow-empty", "-m", "foreign work"]);
+    git(["merge", "-q", "--ff-only", "feat/foreign"]);
+    const own = addWorktree(git, root, "own", ["-b", "feat/own"]);
+    git(["-C", own, "commit", "--allow-empty", "-m", "own work"]);
+
+    const result = guard(root, ["--scope", "feat/own", "--json"]);
+    assert.equal(result.status, 0, `the scope is clean (stdout: ${result.stdout})`);
+    const parsed = JSON.parse(result.stdout);
+    assert.deepEqual(parsed.scopes, ["feat/own"], "the answer names what it audited");
+    assert.equal(parsed.findings.length, 0);
+    assert.equal(parsed.reports.length, 1);
+    assert.equal(parsed.reports[0].code, "STALE");
+    assert.equal(parsed.verdict, "PASS");
   });
 });
 
