@@ -240,6 +240,7 @@ relay-next: create .agentic-workflow/relays/941-nan-media-api-adoption/ (charter
 
 ## Log
 
+- **D2** — 2026-12-13, decision — relay-seam — the owner selected **inline**: the phases run in this session, one `/execute-phase` hand-off per turn; no relay packet (see `decisions.md` D2).
 - **L1** — 2026-12-13, the request, verbatim:
   ```
   /unit-lane --from-issue #941  (issue: NEW FEATURE: adopt pi-nan-provider's typed media API (nanEmbedRaw/nanRerankRaw) for the doc-index write path and #911's rerank donor)
@@ -252,7 +253,7 @@ relay-next: create .agentic-workflow/relays/941-nan-media-api-adoption/ (charter
 
 ## Next
 
-The fused design+plan pass is recorded (this document + `sources.md` + `decisions.md` are its carriers); the lane asks the relay-seam question and stops for the answer: relay legs, or inline `/execute-phase 941-nan-media-api-adoption P1`.
+`/execute-phase 941-nan-media-api-adoption P1` — run phase P1 (the registry recheck + pin verdict, tier cheap); the lane resumes after the last phase.
 
 ## References
 
