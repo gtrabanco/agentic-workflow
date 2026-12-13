@@ -5,6 +5,10 @@ at cut time — the same step that writes the repository's companion row — nev
 The whole train's history, including the other packages, is in the repository's
 [`CHANGELOG.md`](../../CHANGELOG.md).
 
+## [5.0.2] - 2026-12-12
+
+Unified train bump — the #926 shared-merge fix lands in the crate this train carries; no @gtrabanco/pi-nan-agentic-workflow-specific change declared
+
 ## [5.0.1] - 2026-12-01
 
 Unified train bump — no @gtrabanco/pi-nan-agentic-workflow-specific change declared
