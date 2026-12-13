@@ -1,0 +1,14 @@
+open-questions@1
+id | date | type | question | blocks | search-receipt | options | route
+Q1 | 2026-12-13 | open-question | The issue's S2 (swap the crate's embeddings POST/parse for `nanEmbedRaw`) is refused by this unit's design evidence: the crate's `makeOpenAIProvider` is the vendor-neutral GENERIC OpenAI-compatible client (feature 388's product — zero vendor literals, a locked-in gate), a literal swap would (a) put a vendor name into the crate, (b) add a TS-source-only dependency (the provider ships TS source only, no dist) to the no-build pure-JS crate, and (c) silently drop the machine-readable error contract (`status`, `retryAfter`, injectable `fetchTimeoutMs`) the crate's retry ladder and rejection containment (fix #540, #718) branch on — `nanRequest` throws plain `Error`s. Does the owner accept the refusal (keep the generic client; adopt the typed API only where it fits — the rerank donor S3) or order the swap anyway? | Nothing proceeds without it: the unit's largest task (the crate-side swap) exists or does not exist based on this answer; scope and tasks re-derive after it | sources.md INV-008/009/010/011/012/013 (each with path:line + tarball receipts); greps `rg -ln "makeOpenAIProvider"`, `rg -n "pi-nan" packages/agentic-workflow/package.json`, `rg -in "\bnan\b" packages/agentic-workflow/src/`; read 388 SPEC.md S1/AC1, embeddings.mjs error contract, nan-tools.ts:137-189, aw-index-command.ts (spawn boundary) | Accept the refusal — adopt the typed API only where it fits: the rerank donor (S3), the pin/capability verdicts (S1/S4/S5), and the crate's client stays the generic OpenAI-compatible implementation it is (recommended: preserves 388's recorded invariant, the error contract, and IR11's one-owner rule — the provider now owns the NaN-shaped surface, the crate the generic one) \| Order the swap anyway — the crate gains a NaN-specific transport path behind a provider-name gate, accepting (a)(b)(c) above; needs an owner-recorded exception to 388's gate and a redesign of the error contract before any task lands \| Decide for me \| Explain the options | design
+
+# Assumptions
+
+- 2026-12-13 — S1's "bump" resolves as a *verify-current* step: the pin is already 1.10.1 (landed by unit #942, still npm latest at the 2026-12-13 recheck). The issue was written before #942 moved the pin; the drive-to-latest duty is satisfied by verifying rather than by a second bump. Correctable by the owner.
+- 2026-12-13 — The rerank profile's `top_n ≤ pool` and per-query request cap are declared as profile data (the preset's pattern), with the numeric defaults read from the catalog facts (pool size and `rerank_rpm: 1000`); #911 owns the actual runtime enforcement at its seam. Correctable by the owner.
+
+```text
+residual-promise@1
+surface | consumer | date | owner
+rerankProfile slot (ProviderPreset) | unit:docs/features/911-doc-index-rerank (the crate-side seam + console row) | 2026-12-13 | 941-nan-media-api-adoption
+```

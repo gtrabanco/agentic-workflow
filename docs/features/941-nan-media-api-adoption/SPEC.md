@@ -1,0 +1,239 @@
+---
+# type/scope pending triage's verdict — this doc was born from issue #941.
+# type: feature
+# scope: standard
+---
+
+# 941 — nan-media-api-adoption
+
+> One-line: adopt `@gtrabanco/pi-nan-provider`'s typed programmatic media API (`nanEmbedRaw`/`nanRerankRaw`) where the preset's surfaces can genuinely consume it — the rerank donation profile — while keeping the crate's vendor-neutral embeddings client intact; the issue's transport-swap mechanism is refused by this unit's design evidence and routed to the owner.
+
+```text
+doc-provenance@1
+written_by: agentic-workflow@5.0.2
+schema: @gtrabanco/agentic-workflow-schema@5.0.2
+format: unit-doc@2
+grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+created_by: {"tool":"pi","model":{"name":"GLM","version":"5.3 Flash"},"reasoning_effort":"max"}
+```
+
+```text
+retention-declaration@1
+path | disposition
+TASKS.md | trimmable · legacy carrier
+PLAN.md | trimmable
+progress.md | trimmable · legacy carrier
+ACCEPTANCE.md | trimmable · legacy carrier
+testing.md | trimmable
+CHECKLIST.md | trimmable
+BRIEF.md | trimmable
+pr-body.md | trimmable
+external-verify.md | trimmable
+review-findings.md | trimmable
+planning-findings.md | trimmable
+SPEC.md | kept
+decisions.md | kept
+known-issues.md | kept
+planning-obligations.md | kept
+planning-evidence.md | kept
+architecture-notes.md | kept
+sources.md | kept
+research.md | kept
+```
+
+## Issue
+
+Issue [#941](https://github.com/gtrabanco/agentic-workflow/issues/941) (M, triaged promote) — the typed-media-API adoption. Blocked-by upstream [pi-nan-provider#107](https://github.com/gtrabanco/pi-nan-provider/issues/107), **CLOSED** and verified shipped (tarball read, 2026-12-13).
+
+## Specs
+
+Requirements quoted verbatim from the issue's own words.
+
+**S1 — Bump the provider dep to the release shipping the typed exports.**
+> **Bump the provider dep** to the release that ships `nanEmbedRaw`/`nanRerankRaw` (pin + lock + re-derive verdict at the new pin, per this repo's `fix(deps)` precedent #875).
+
+**S2 — Embeddings write-path swap.**
+> the crate's embeddings client keeps owning batch/pacing/backoff/store; its POST+parse against `/embeddings` is replaced by the provider's `nanEmbedRaw` (keep `fetchImpl` injection for tests at both ends; byte-identical request shape so the catalog-parity and sync tests stay honest). The duplicate transport logic is deleted (IR6: the provider surface it duplicated now exists).
+
+**S3 — Rerank adoption seam #911-side.**
+> with the preset riding the new pin, register the NaN rerank donation beside the embed profile (model `rerank`, `top_n ≤ pool`, per-query request cap) so #911's crate-side seam has a donor to consume — #911 itself owns the query-funnel seam; this unit only ships the preset-side profile/export.
+
+**S4 — The capability record re-derive at the new pin.**
+> **The capability record re-derive** at the new pin (materiality rule decides quiet-pin vs re-cut, stated not assumed).
+
+**S5 — Version recheck at implementation start (drive-to-latest, source-of-truth first).**
+> When work starts — and again if the upstream PR has moved since the last look — query the registry (`npm view @gtrabanco/pi-nan-provider version` / its `time` map) and adopt **the registry's current latest**, re-reading the release window since the last pinned hop (CHANGELOG + tarball facts) re-derived from the published artifact, never from a remembered state. If new releases landed after #107's ship, fold their surfaces into this unit's adoption scope … rather than deferring them to a third unit. The pin, the re-derive verdict and any capability adoption all name the same version.
+
+## Impact
+
+**What consumes this unit's deliverables**
+
+- **#911 (the doc-index rerank opt-in)** consumes S3's donor: a registered rerank profile it can read through the provider-preset seam and a `nanRerankRaw` primitive already published upstream. Without S3, #911 has no donor; with S3 alone, #911's query-funnel seam has nothing wired yet — by design.
+- **The capability record consumers** (`phase-batching.ts` reading `model-capabilities.generated.ts`) consume S4's verdict: at a quiet-pin, no byte moves; the 18 routed models' cells stay as generated at 1.10.1.
+
+**What this unit consumes from others**
+
+- **Upstream 1.10.1** (pi-nan-provider#107, closed): the two typed exports, verified from the published tarball — `nanEmbedRaw` (`src/nan-tools.ts:473`, returns the parsed `{data:[{embedding}], usage}` payload with `fetchImpl`/`signal` passthrough) and `nanRerankRaw` (`src/nan-tools.ts:542`, returns typed `NanRerankRow[]`), re-exported from `src/index.ts:169-171`.
+- **The existing provider pin** — already `1.10.1` via unit #942 (`packages/pi-nan-agentic-workflow/package.json:56`), so S1 resolves as "verify current, not bump": the registry recheck (2026-12-13) shows `1.10.1` still latest.
+
+**What stops being true when the change lands**
+
+- S3 adds a second profile shape to the preset registration — the `embedProfile`-only shape of `ProviderPreset` (pi-agentic-workflow `src/config/presets.ts`) gains a sibling the settings console does not render yet (the console row is #911's surface, not this unit's).
+- Nothing else stops being true: S1 is a no-op at the current pin, S4 is a quiet-pin verdict, and the issue's S2 transport swap is **refused by this unit's design** (see Q1) — the crate's client, its tests, and its vendor-neutral gate all stay as they are.
+
+**What must be asked before touching something live on the other side**
+
+- Nothing: no live surface is consumed from the other side. The refused S2 would have touched the crate's live embeddings client — that refusal is the ask itself (Q1).
+
+## Surfaces
+
+- packages/pi-nan-agentic-workflow
+- packages/pi-agentic-workflow
+- docs
+
+## Integration surfaces
+
+| Surface or consumer | Wiring this unit delivers | Status |
+|---------------------|---------------------------|--------|
+| `ProviderPreset` (pi-agentic-workflow `src/config/presets.ts`) | adds the `rerankProfile` slot to the preset interface + registration validation (additive, optional) | planned (P2) |
+| The NaN preset registration (`packages/pi-nan-agentic-workflow/src/extension.ts`) | registers `rerankProfile: NAN_RERANK_PROFILE` beside `embedProfile: NAN_EMBED_PROFILE` | planned (P3) |
+| `getEmbedProfiles()` analogue — `getRerankProfiles()` | exported alongside for the future consumer (#911's seam) | planned (P2) |
+| #911's crate-side query-funnel seam | **n/a this unit** — the donor is registered; the consumer is #911's | n/a (by scope) |
+| Settings console embed-profile action | **n/a this unit** — the rerank console row is #911's surface | n/a (by scope) |
+| `nanEmbedRaw`/`nanRerankRaw` consumption in the crate | **n/a this unit** — refused by design (Q1) | n/a (refused) |
+
+## Non-functional requirements
+
+The charter carries no `Standing requirements` slot (`runner charter state` → both slots absent, 2026-12-13), so this section answers from the request alone:
+
+| Requirement | Applies to | Status |
+|-------------|-----------|--------|
+| security-by-default | the rerank profile rides the existing key/base-URL resolution (NAN_API_KEY, NAN_BASE_URL validated upstream) | covered — no new credential surface, no new transport |
+| error states | profile validation fails registration loudly (mirrors `embedProfile`'s `registerProviderPreset` refusal) | covered — P2 validator |
+| observability | n/a — no new runtime surface ships | n/a |
+| a11y / i18n-and-copy | n/a — no UI ships | n/a |
+
+## Retirements
+
+**Nothing is retired.** The unit is strictly additive: the only transport logic the issue called a duplicate (`makeOpenAIProvider`) is this repo's *generic* client — vendor-neutral by feature 388's recorded extraction, consumed by every OpenAI-compatible provider, and not a NaN copy (evidence: Q1's sources). The preset's `NAN_EMBED_PROFILE` stays; no surface, token or narrative is removed. `runner residual-classify --inventory --base main` will report the added surface (the `rerankProfile` slot) with its planned consumer (#911) recorded in `decisions.md` `residual-promise@1`.
+
+## Non-goals
+
+From the issue, binding:
+
+- The crate's query-funnel rerank seam and its config key — **#911** owns it; this unit only makes the donor available.
+- Batching/pacing inside pi-nan-provider — consumed as-is (#107's contract).
+- Freezing the pin at the exact release that answered #107 — the recheck (S5) runs at implementation start; 1.10.1 is still latest as of 2026-12-13.
+- `label`/`rank` model annotation — provider-package follow-up, wrong owner here (IR11).
+- Any change to the tool summaries/discarding behavior — #107's scope.
+
+Added by this unit's design (the refusal's scope boundary): the crate's embeddings client, its error contract, and its vendor-neutrality are **not** touched — that is Q1's resolution.
+
+## Risk tier
+
+- **Tier** — `standard` · **Task Size** — `understood · contained · resumable`
+- **Named high-risk item** — none — not a high-tier unit
+
+(Verdict: `runner ceremony tier classify` → standard, empty-change fail-closed on the pre-implementation tree; the real change is contained code in two packages with no escalating path. Pasted verbatim in Evidence at triage paste time.)
+
+## Future
+
+- **2026-12-13 — open** — When #911 lands its query-funnel seam, the settings console's "Doc index embedding profile" action may gain a rerank-profile sibling (mirror the #541 S4/S7 action). Deferred there; this unit ships only the registration.
+- **2026-12-13 — open** — If the owner accepts routing a transport swap differently (Q1's outcome), a follow-up could propose an upstream `nanEmbedRaw` change (machine-readable error contract) as a pi-nan-provider issue. Not filed by this unit.
+
+## Future cost
+
+| Rule | Binds |
+|------|-------|
+| The `rerankProfile` slot shape is additive — a preset omitting it keeps the pre-#941 behaviour | every future `ProviderPreset` implementation and its tests |
+| The rerank profile's values must be re-derived from the provider catalog when the catalog refreshes (the `derive:model-facts` discipline) | future catalog-refresh units touching `packages/pi-nan-agentic-workflow` |
+| #911 owns the crate-side seam — a unit touching `packages/agentic-workflow/src/doc/query.mjs` for rerank must reconcile with the donor shape registered here | the unit that lands #911 |
+
+## Applicable tests
+
+- `packages/pi-agentic-workflow/test/provider-presets.test.mjs` — the seam's shape tests, extended for the rerank slot (P2)
+- `packages/pi-nan-agentic-workflow/test/embed-profile.test.mjs` — the profile-shape pattern, mirrored for the rerank profile (P3)
+- `packages/pi-nan-agentic-workflow/test/registration.test.mjs` — the registration path with the new slot (P3)
+- `packages/pi-nan-agentic-workflow/test/model-facts.test.mjs` + `check:model-facts` — the capability record verdict at the pin (P4)
+
+## Known pre-existing issues
+
+- `runner memory probe` reports `session-ambiguity` degraded (20 findings, doctor-error) — **does-not-affect**: recorded at unit start; memory writes proceed per MEMORY.md.
+- The worktree's doc-index store is empty (`0 files/0 chunks`) — **does-not-affect**: no test or task consumes the live store; suites use fixtures.
+
+## Acceptance criteria
+
+- **AC-S1** — The provider pin is the registry's current latest at implementation start, named identically in the pin, the re-derive verdict and any adoption. Check: `npm view @gtrabanco/pi-nan-provider version` output recorded in Evidence, and `packages/pi-nan-agentic-workflow/package.json`'s devDependency matches it (`1.10.1` unless a newer release landed).
+- **AC-S2** — *(rewritten by design — see Q1/D1: the transport swap is refused; the AC becomes the refusal's own evidence)* The crate's embeddings client keeps its OpenAI-compatible shape, its machine-readable error contract and its vendor neutrality after this unit. Check: `bun test packages/agentic-workflow/test/doc.embeddings.test.mjs` exits 0 unchanged, and `rg -in "\bnan\b" packages/agentic-workflow/src/` adds no hit.
+- **AC-S3** — The NaN rerank donation is registered beside the embed profile: a `rerankProfile` slot on `ProviderPreset` (optional, validated at registration like `embedProfile`), the NaN preset registering it with model `rerank`, `top_n ≤ pool`, and a per-query request cap, and a `getRerankProfiles()` reader for the #911 consumer. Check: `bun test packages/pi-agentic-workflow/test/provider-presets.test.mjs` and `bun test packages/pi-nan-agentic-workflow/test/` exit 0 with the new cases.
+- **AC-S4** — The capability record verdict at the settled pin is derived, not assumed: the materiality rule runs against 1.10.1's release surface, and the verdict (quiet-pin) is stated in Evidence with its reason. Check: `bun run check:model-facts` (in `packages/pi-nan-agentic-workflow`) exits 0 and the Evidence row names the verdict.
+- **AC-S5** — The pre-spec precedes every verdict and the triage block is pasted verbatim. Check: this folder carries `pre-spec.md` dated 2026-12-13 and the `## Triaged steps` section carries the runner's block.
+
+## Tasks
+
+- P1 — Re-check the registry at implementation start and record the pin verdict (drive-to-latest, S5) (validator: `npm view @gtrabanco/pi-nan-provider version` output recorded in Evidence; pin file unchanged at `1.10.1` or bumped to the newer latest with lock re-derived)
+  (Implements: S1, S5)
+  - Relevant files: packages/pi-nan-agentic-workflow/package.json, bun.lock
+- P2 — RED-first: the `rerankProfile` slot tests (seam shape, registration validation, `getRerankProfiles` reader) observed failing on the current tree, in their own commit (validator: `bun test packages/pi-agentic-workflow/test/provider-presets.test.mjs` exits 1 pre-implementation, 0 after)
+  (Implements: S3)
+  - Relevant files: packages/pi-agentic-workflow/test/provider-presets.test.mjs
+- P3 — Implement the `rerankProfile` slot (interface + registration validation + `getRerankProfiles()`), then the NaN rerank profile data + registration, observed green (validator: `bun test packages/pi-agentic-workflow/test/provider-presets.test.mjs packages/pi-nan-agentic-workflow/test/embed-profile.test.mjs packages/pi-nan-agentic-workflow/test/registration.test.mjs` exit 0)
+  (Implements: S3)
+  - Relevant files: packages/pi-agentic-workflow/src/config/presets.ts, packages/pi-nan-agentic-workflow/src/embed-profile.ts (or a sibling `rerank-profile.ts`), packages/pi-nan-agentic-workflow/src/extension.ts
+- P4 — The capability-record materiality verdict at the settled pin: derive against 1.10.1's release surface (media exports add no routed-model row), record quiet-pin vs re-cut with the reason (validator: `bun run check:model-facts` exits 0 in `packages/pi-nan-agentic-workflow`)
+  (Implements: S4, S1)
+  - Relevant files: packages/pi-nan-agentic-workflow/src/model-capabilities.generated.ts, packages/pi-nan-agentic-workflow/scripts/derive-model-facts.mjs
+- P5 — Docs currency: the two packages' READMEs state the rerank-profile slot where they describe the embed profile; #911's donor contract named where the donor is declared (validator: cross-references resolve; the prose names the owner, never restates it)
+  (Implements: S3)
+  - Relevant files: packages/pi-nan-agentic-workflow/README.md, packages/pi-agentic-workflow/README.md
+
+### Planning evidence
+
+| id | claim | evidence | confidence | effect if wrong |
+|---|---|---|---|---|
+| PE-01 | The provider pin is 1.10.1 and still registry latest | INV-005 + INV-006 (package.json:56; `npm view` 2026-12-13) | high | S1 becomes a real bump: re-derive lock + verdict at the newer pin — same tasks, different version number |
+| PE-02 | A rerank-profile slot on `ProviderPreset` is additive and compiles without touching the crate | INV-014 (presets.ts shape; optional field + a getter beside `getEmbedProfiles`) | high | The slot lands as a breaking interface change — replan the seam change into its own phase |
+| PE-03 | The rerank profile's values derive from the committed catalog (model `rerank`, rpm 1000, no concurrency cap) | INV-015 (catalog jsonc:113-132, 636-645) | high | The profile numbers are wrong against the provider's real limits — re-derive from a fresh catalog snapshot |
+| PE-04 | The capability record is quiet at 1.10.1: the media exports add no routed-model row | INV-007 (18 routed rows at 1.10.1; the exports are primitives, not models) | high | A row must be added/edited — the re-cut task replaces the verdict row |
+| PE-05 | `nanRequest`'s errors carry no `status`/`retryAfter`, so any crate-side adoption would break the ladder | INV-010 + INV-011 (tarball error path vs the crate's `isRetryable`/`isRejected`) | high | Q1's refusal reasoning weakens — re-open the swap decision with the owner |
+
+### Obligations
+
+| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
+|---|---|---|---|---|---|---|---|---|
+| OB-01 | #388 AC1 (vendor-neutral lock-in) | the crate keeps zero vendor literals after this unit | P3 | P2, P3 | pi-agentic-workflow | `bun test packages/pi-agentic-workflow/test/vendor-neutral.test.mjs` exits 0 | the gate run in Evidence | planned |
+| OB-02 | fix #540 + #718 (error contract) | the embed pass's machine-readable errors (`status`, `retryAfter`, timeout) stay intact | P3 | — (no crate change lands) | agentic-workflow (unchanged) | `bun test packages/agentic-workflow/test/doc.embed-rejection.test.mjs` exits 0 unchanged | the gate run in Evidence | planned |
+| OB-03 | #541 S4/S7 (registration validation) | a preset with an invalid `rerankProfile` is refused at registration, loudly | P2, P3 | P2, P3 | pi-agentic-workflow + preset | the new provider-presets cases (invalid profile → TypeError) exit 0 | the suite run in Evidence | planned |
+| OB-04 | #911 donor contract (AC5) | the vendor-neutral gate stays green with the donor registered; the donor carries no crate-side wiring | P3 | P3 | pi-nan-agentic-workflow | `bun test packages/pi-agentic-workflow/test/vendor-neutral.test.mjs` exits 0 | the gate run in Evidence | planned |
+| OB-05 | IR4 (red-first) | every new test case lands before its implementation, observed | P2 | P2 | lane | the red commit precedes the green commit in the branch history | git log order in Evidence | planned |
+| OB-06 | #941 S5 (drive-to-latest) | pin, re-derive verdict and adoption name the same version | P1 | P1 | lane | the Evidence row naming one version across all three | the recorded version | planned |
+
+## Triaged steps
+
+> Paste of `runner unit-route --triage 941-nan-media-api-adoption` lands here verbatim at triage time (post-Q1).
+
+## Findings
+
+| id | S# / file:line | axis | severity | impact | class | route |
+|---|---|---|---|---|---|---|
+
+## Log
+
+- **L1** — 2026-12-13, the request, verbatim:
+  ```
+  /unit-lane --from-issue #941  (issue: NEW FEATURE: adopt pi-nan-provider's typed media API (nanEmbedRaw/nanRerankRaw) for the doc-index write path and #911's rerank donor)
+  ```
+- **D1** — 2026-12-13, decision — Q1 — *(pending owner answer; see `decisions.md` open-questions@1)*
+
+## Next
+
+The owner answers Q1 (the batched ask in `decisions.md`); the lane then re-triages with the resolved scope and pastes the triage block.
+
+## References
+
+- Issue [#941](https://github.com/gtrabanco/agentic-workflow/issues/941) — the request
+- Upstream [pi-nan-provider#107](https://github.com/gtrabanco/pi-nan-provider/issues/107) — the typed API (CLOSED; shipped 1.10.x, verified from the tarball)
+- [#911](https://github.com/gtrabanco/agentic-workflow/issues/911) — the rerank consumer (owns the crate-side seam)
+- Feature [388](docs/features/388-extract-nan-vendor-coupling/SPEC.md) — the vendor-neutrality extraction the refused swap would have crossed
+- Fix [875](docs/fix/875-pi-nan-provider-pin-drift/SPEC.md) — the `fix(deps)` pin precedent S1 cites
+- Pre-spec: [pre-spec.md](./pre-spec.md) (2026-12-13)
