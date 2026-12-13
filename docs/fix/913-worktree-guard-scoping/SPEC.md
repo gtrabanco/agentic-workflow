@@ -474,6 +474,10 @@ line carries one kind token from the closed set in `log-kind@1`.
   against its 159-line ceiling — fixed by the recorded budget re-pin above, never by
   trimming the new contract.
 
+- **G2** — 2026-12-06, the whole gate re-run at the final head `45bb6d051` (the
+  session entry included): `bun scripts/local-gate.mjs` · exit 0 · `local-gate:
+  PASS — 22 step(s) in 1150s`, `pi-node-compat: exit 0 in 92s`.
+
 ## Next
 
 P1's receipt: `scaffold-contract authoring` on this document, then the RED slice.
