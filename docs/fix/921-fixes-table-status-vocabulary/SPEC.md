@@ -270,9 +270,9 @@ none — nothing deferred by the requester.
 - P4 — Sensor + scheduler + router semantics (validator: `bun test scripts/workflow-status-sensor.test.mjs scripts/batch-scheduler.test.mjs scripts/unit-route.test.mjs` exits 0)
   (Implements: S3, S6)
   - Relevant files: packages/agentic-workflow/src/runner/sensors/workflow-status.mjs, packages/agentic-workflow/src/batch-scheduler/index.mjs, packages/agentic-workflow/src/runner/unit-route.mjs
-- P5 — Docs currency + changeset (validator: `rg -c 'pending' docs/ROADMAP.md` matches 11 and `bun scripts/lint-changeset.mjs .changeset/fix-921-roadmap-status-vocabulary.md` exits 0)
+- P5 — Docs currency + changeset (validator: `rg -c 'pending' docs/ROADMAP.md` matches 11 and `bun scripts/lint-changeset.mjs .changeset/fix-921-fixes-table-status-vocabulary.md` exits 0)
   (Implements: S1, S4)
-  - Relevant files: docs/ROADMAP.md, skills/batch-scheduler/references/PLAN.md, skills/batch-scheduler/SKILL.md, skills/workflow-status/references/SENSOR_CORE.md, packages/agentic-workflow/README.md, .changeset/fix-921-roadmap-status-vocabulary.md
+  - Relevant files: docs/ROADMAP.md, skills/batch-scheduler/references/PLAN.md, skills/batch-scheduler/SKILL.md, skills/workflow-status/references/SENSOR_CORE.md, packages/agentic-workflow/README.md, .changeset/fix-921-fixes-table-status-vocabulary.md
 - P6 — Verify, projection, row settle (validator: `bun scripts/local-gate.mjs --skip-network` prints PASS)
   (Implements: S5)
   - Relevant files: docs/ROADMAP.md, docs/generated/units.md
@@ -313,7 +313,7 @@ requirement-skip-marker | (skip: <reason>) | a criterion served by no task recor
 | O4 | S4 | `row-upsert --status pending` writes only the status cell (fix and feature arms, no `--summary`); a bad status still refuses and writes nothing | P3 | P3 | execute-phase | `bun test packages/agentic-workflow/test/runner.ceremony-p1p2.test.mjs packages/agentic-workflow/test/edit.test.mjs` exits 0 with the preserve cases | the case names in an E line | verified |
 | O5 | S3, S6 | `unit-route` sends a `pending` fix with a unit doc to `/unit-lane --fix <n>`, never to `execute-phase`; `planned`/`in-progress` keep execute | P4 | P4 | execute-phase | `bun test scripts/unit-route.test.mjs` exits 0 with the pending-routes-to-lane case | the case name in an E line | verified |
 | O6 | S5 | no new `roadmap-settle` exemption/allowlist; the live index stays green after the row flip and the docs projection is current | P6 | P6 | execute-phase | `bun test scripts/roadmap-settle.test.mjs` exits 0 and `bun packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate --check` exits 0 | both readouts in E lines | verified |
-| O7 | S4, AC7 | docs and release intent ship in the change: PLAN.md, SKILL.md, SENSOR_CORE.md, README and the changeset name the new semantics | P5 | P5 | execute-phase | `bun scripts/lint-changeset.mjs .changeset/fix-921-roadmap-status-vocabulary.md` exits 0 and `bun test scripts/vocabulary-parity.test.mjs` exits 0 | the lint and parity readouts in an E line | verified |
+| O7 | S4, AC7 | docs and release intent ship in the change: PLAN.md, SKILL.md, SENSOR_CORE.md, README and the changeset name the new semantics | P5 | P5 | execute-phase | `bun scripts/lint-changeset.mjs .changeset/fix-921-fixes-table-status-vocabulary.md` exits 0 and `bun test scripts/vocabulary-parity.test.mjs` exits 0 | the lint and parity readouts in an E line | verified |
 
 ## Triaged steps
 
@@ -428,6 +428,15 @@ No OPEN row: the owner's local inline workflow runs no `review-change` and no
 - **E9** — 2026-12-13, the handoff re-run: `bun test packages/agentic-workflow/test/edit.test.mjs` · 44 pass / 0 fail (E4's three CLI-case failures did not reproduce at this tree — the environment interception cleared, and the gate's `crate-suite-bun` agrees at 0 fail); `ceremony roadmap list` · `{idea:53, defined:0, planned:1, pending:9, in-progress:10, done:206, declined:3}` with all nine remaining `pending` fixes in the `pending` bucket and the only fix-table slug in `idea` being feature row 880's own stale `fold-path-guard` cell (E5's disclosure, unchanged); `ROADMAP_STATUSES` · `idea,defined,planned,pending,in-progress,done,declined`; the legend's three semantics lines at `docs/ROADMAP.md:283,288,293` — justifies: the AC1/AC2/AC4 receipts re-read after the gate, nothing typed from memory (contract, boundary).
 
 - **E10** — 2026-12-13, delivery: the branch is pushed (six commits, every push gate green — the full gate `PASS` at `571s`, the docs-only pushes `PASS` at 15 steps because `test-impact` answered `empty`), PR [#955](https://github.com/gtrabanco/agentic-workflow/pull/955) is open against `main`, and the `## Fixes` row settled to `done · [#955](…)` through the fixes writer (`roadmap docs/ROADMAP.md fixrow`, CAS `--expect 17fb01a1…`, `before 17fb01a1` → `after 593a09fa`, one cell moved, key link and notes byte-identical — proven on a scratch copy first); `roadmap-settle` · 357 unit docs, `verdict: PASS`, 0 violations — justifies: the delivery receipt, no hand edit and no self-approval (contract, boundary).
+
+- **E11** — 2026-12-13, the external-verify A2 correction (owner-ordered inline
+  batch): the three changeset paths in P5's validator, P5's Relevant files and
+  O7's validator read `.changeset/fix-921-fixes-table-status-vocabulary.md` —
+  the delivered file's name — instead of the stale
+  `…-roadmap-status-vocabulary.md`; `unit-doc validate` → `{ok: true}`,
+  `phase-lint` P1–P6 PASS, `lint-changeset` → `ok`, `docs-generate --check` →
+  PASS — justifies: the recorded validator command now runs as written
+  (contract, boundary).
 
 - **D1** — 2026-12-12, owner decision at cut (S6/A1): `pending` joins the
   closed vocabulary as *registered, not triaged*; `planned` is *registered
