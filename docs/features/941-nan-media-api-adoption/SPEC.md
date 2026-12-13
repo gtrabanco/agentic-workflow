@@ -240,7 +240,6 @@ relay-next: create .agentic-workflow/relays/941-nan-media-api-adoption/ (charter
 
 ## Log
 
-- **D2** — 2026-12-13, decision — relay-seam — the owner selected **inline**: the phases run in this session, one `/execute-phase` hand-off per turn; no relay packet (see `decisions.md` D2).
 - **L1** — 2026-12-13, the request, verbatim:
   ```
   /unit-lane --from-issue #941  (issue: NEW FEATURE: adopt pi-nan-provider's typed media API (nanEmbedRaw/nanRerankRaw) for the doc-index write path and #911's rerank donor)
@@ -249,6 +248,7 @@ relay-next: create .agentic-workflow/relays/941-nan-media-api-adoption/ (charter
 - **E2** — 2026-12-13, `npm view @gtrabanco/pi-nan-provider version` · exit 0 · `1.10.1` (still registry latest; time map read — releases 1.9.3→1.10.1 landed 2026-12-11/12).
 - **E3** — 2026-12-13, feasibility imports (bun 1.4.6, node 26.13.0) · bun resolves the TS-source package only inside its own install tree (`PIENV-NODE OK function` under `/home/agent/.pi/agent/npm/node_modules/`); node 26.13.0 refuses TS stripping under `node_modules` (`ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING`) — receipts for INV-004/INV-012's verdicts.
 - **E4** — 2026-12-13, `runner needs-input docs/features/941-nan-media-api-adoption` · exit 0 after the ledger fix · Q1 printed with options, Decision: open.
+- **D2** — 2026-12-13, decision — relay-seam — the owner selected **inline**: the phases run in this session, one `/execute-phase` hand-off per turn; no relay packet (see `decisions.md` D2).
 - **D1** — 2026-12-13, decision — Q1 — the owner redirected the swap's home to the preset and asked whether it is possible today; the lane's feasibility findings answer: the preset-side rerank donor is (INV-014), the preset-side embeddings write-path is not (INV-012 — the write path runs in the spawned runner process and needs a crate-side embedder-injection seam, filed as its own feature), and the native-tools half already exists (provider 1.9.2+). Scope: rerank donor + pin/capability verdicts here; the embeddings redirect promoted to its own issue; scope `cross-unit`.
 
 ## Next
