@@ -215,6 +215,28 @@
     `bash .agentic-workflow/hooks/tests/test-secret-scan.sh`. A no installs
     nothing and records the residual, leaving the hooks README's manual
     invocation as the documented route; the hook never installs itself.
+
+    Then ask (issue #937 S3): **"where does this project store its secrets?"** —
+    a dotenv kept out of the tree, an external secret manager, or a vault. Record
+    the answer in `AGENTS.md` §Secrets; it is a project fact, never a credential.
+    A **yes** to seeding appends the block below to `.gitignore` — additive and
+    idempotent (skip when `# START: Secrets` is present), never rewriting an
+    owner-written line. A **no** installs nowhere and writes no config: nothing is
+    declared, so the finding judges nothing. The block is a **declaration**, not a
+    scan rule — the paths stay out of the tree, so a declared path found
+    **tracked** (`git add -f`) is the fail-closed `secret-declared-path-tracked`
+    finding; shapes beyond the closed table go through `secretsScan.extraRules`.
+    ```text
+    # START: Secrets
+    .env
+    .env.*
+    !.env.example
+    *.pem
+    *.key
+    *.p12
+    *.pfx
+    # END: Secrets
+    ```
 14. **Offer the workflow skills.** Propose installing them:
    `npx skills add gtrabanco/agentic-workflow` (note the SSH/local-path variant if
    the source is private). Don't install without a yes.
