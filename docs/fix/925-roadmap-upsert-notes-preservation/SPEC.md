@@ -385,6 +385,7 @@ No OPEN row: this unit runs the owner's local inline apply workflow (no
 - **E7** — 2026-12-11, the two crate legs: `bun run --cwd packages/agentic-workflow test` exit 0 · 108 suites PASS; `bun run --cwd packages/agentic-workflow test:node` exit 0 · 108 suites PASS — justifies: the re-pinned expectations and the new cases hold on both runtimes (contract).
 - **G1** — 2026-12-11, `bun scripts/local-gate.mjs --skip-network --jobs 2` · exit 0 · `local-gate: PASS — 18 step(s) in 1082s`, and the push hook's own offline subset on this branch (`pre-push` with the branch's range, `AGENTIC_WORKFLOW_GATE_JOBS=2`) · exit 0 · `local-gate: PASS — 21 step(s) in 1143s` (4 network steps declared skipped). Two attempts before them tripped load, both on the same class and neither on a change of this unit: the `--jobs 4` gate and the push hook's first `--jobs auto` run killed spawn-heavy suites at their own bounds under load average 13.65 on this 6-CPU box (the `corpus-delta-check` real-tree case green standalone in 32.4s the same minute; see `## Known pre-existing issues`).
 - **E8** — 2026-12-11, the live status-only update (the issue's own reproducer, run against this repository): `ceremony roadmap row-upsert --slug 925-roadmap-upsert-notes-preservation --status done` → `upserted: true`, the row's `Notes` cell unchanged byte for byte (the `roadmap_summary` stays) and its key link still `[#925](https://github.com/gtrabanco/agentic-workflow/issues/925)`; `docs-generate --check` exit 0 · `verdict: PASS` — justifies: the reported data-loss path is closed on the live tree, not only in fixtures (failure-path).
+- **E9** — 2026-12-11, the row's settle after the PR opened: `roadmap fixrow` (the crate writer that owns the `## Fixes` table) wrote the status cell `done · [#958](…/pull/958)` with the row's own issue url and no notes — `ok: true`, the `Notes` cell and the key link byte-identical again; `roadmap fixrow` was the route because `ceremony roadmap settle` composes that same cell through the features writer, a pre-existing defect this unit records rather than repairs. `roadmap-settle` exit 0 · `violations: 0`; `docs-generate` re-rendered and `--check` exit 0 · `verdict: PASS`.
 
 ## Next
 
@@ -394,6 +395,7 @@ self-approval).
 ## References
 
 - Issue [#925](https://github.com/gtrabanco/agentic-workflow/issues/925) — `Closes #925`.
+  PR [#958](https://github.com/gtrabanco/agentic-workflow/pull/958) carries this unit.
 - Related: [#921](https://github.com/gtrabanco/agentic-workflow/pull/955) (the
   bound-column class, delivered at `197d78dd2`), [#928](https://github.com/gtrabanco/agentic-workflow/pull/931)
   (the key column's checker refusal + the writer's preserve arm),
