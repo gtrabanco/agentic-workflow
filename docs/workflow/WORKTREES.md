@@ -38,6 +38,33 @@ hook exists — so the policy binds the prunes that go through the guard, and
 `git worktree lock` prevents `git gc`'s automatic prune of a registration.
 See the guard's own header.
 
+## The audit: what blocks a push, and what is only reported
+
+`scripts/worktree-guard.mjs` runs in every push's `local-gate`
+(`worktree-guard` step) **and** as the manual sweep. The two runs answer
+different questions, and `--scope` is the difference (issue #913):
+
+| Run | What it judges | What it does with a foreign worktree |
+|---|---|---|
+| Push gate (`local-gate`'s step) | the pushed refs' worktrees — the branch and its flat-name path — plus the checkout the gate runs in | `REPORT … · foreign to the audited scope`: reported, never a bounce |
+| Manual sweep (`bun scripts/worktree-guard.mjs --prune`) | the whole repository | a finding, fixed or skipped exactly as before |
+
+The six signatures (corrupted link, vanished directory, `ADMIN_NAMESPACE`,
+detached, merged-branch stale, and the outside-the-home location that only ever
+reports) are enforced **inside** the audited scope without exception — a scoped
+run narrows *what blocks*, never *what is checked*. `--prune` under a scope
+touches only what the scope owns.
+
+**A live session's worktree is never a push-blocking finding and never pruned.**
+The pi extension stamps the worktree it runs in — `<per-worktree git dir>/
+aw-session.json`, contract `worktree-session@1`, refreshed on every turn — and the
+audit reads it: a stamp whose recorded pid answers on this host, or that is
+younger than `--live-ttl` (default 900 s), makes that worktree's signature a
+`REPORT … — LIVE` line and a `SKIP … — live session` on `--prune`. A stamp that
+does not parse, names another contract, or is stale is no attribution, so a
+leftover still blocks and is still reclaimed. Sessions on a host without that
+extension keep the pre-#913 behaviour: no stamp, no attribution.
+
 ## Branch name and flat worktree name
 
 Branch names follow the unit kind:
