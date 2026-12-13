@@ -45,6 +45,7 @@ import {
   RULES,
   allowlistFault,
   applyAllowlist,
+  declaredSecretPaths,
   entropy,
   inspect,
   loadAllowlist,
@@ -653,6 +654,100 @@ test("--json prints one machine object and no prose", () => {
     assert.equal(document.mode, "range");
     assert.equal(document.findings.length, 1);
     assert.equal(document.findings[0].file, "leak.md");
+  } finally {
+    fs.rmSync(t.root, { recursive: true, force: true });
+  }
+});
+
+/* ------------------------------------------------ declared secret section */
+
+test("the declared secrets section is read from the root .gitignore between its markers", () => {
+  const entries = declaredSecretPaths("# START: Secrets\n.env\nsecrets/\n# END: Secrets\n");
+  assert.deepEqual(entries, [".env", "secrets/"], "the section's own lines, nothing outside it");
+  assert.deepEqual(declaredSecretPaths("node_modules/\n"), [], "a .gitignore without the section declares nothing");
+  assert.deepEqual(
+    declaredSecretPaths("# START: Secrets\n.env\n"),
+    [],
+    "an unterminated section declares nothing: the markers bound the declaration",
+  );
+});
+
+test("a comment and a blank line inside the section declare no path", () => {
+  const entries = declaredSecretPaths("# START: Secrets\n# a note\n\n.env\n# END: Secrets\n");
+  assert.deepEqual(entries, [".env"], "a comment is prose, never a declared path");
+});
+
+test("a declared secret path found tracked is a typed fail-closed finding", () => {
+  const t = fixtureRepo();
+  try {
+    t.write(".gitignore", "# START: Secrets\n.env\n# END: Secrets\n");
+    t.commit("chore: declare the secrets section");
+    // `git add -f` is the path the issue names: the ignore rule is real and the
+    // file rides into the tree anyway.
+    t.write(".env", "NOT_A_CREDENTIAL_SHAPE=just-a-value\n");
+    git(t.root, ["add", "-f", ".env"]);
+    git(t.root, ["commit", "-q", "-m", "feat: a forced add"]);
+    const result = CLI(["--root", t.root, "--all"]);
+    assert.equal(result.status, 1, `a tracked declared secret fails the scan: ${result.stdout}${result.stderr}`);
+    assert.match(result.stdout, /FINDING \.env:1 — secret-declared-path-tracked/u);
+    assert.match(result.stdout, /^verdict: FAIL$/m);
+  } finally {
+    fs.rmSync(t.root, { recursive: true, force: true });
+  }
+});
+
+test("a declared secret path that stays ignored is never a finding", () => {
+  const t = fixtureRepo();
+  try {
+    t.write(".gitignore", "# START: Secrets\n.env\n# END: Secrets\n");
+    t.commit("chore: declare the secrets section");
+    // Written but never added: the ignore rule does its job.
+    t.write(".env", "NOT_A_CREDENTIAL_SHAPE=just-a-value\n");
+    const result = CLI(["--root", t.root, "--all"]);
+    assert.equal(result.status, 0, `${result.stdout}${result.stderr}`);
+    assert.doesNotMatch(result.stdout, /secret-declared-path-tracked/u);
+  } finally {
+    fs.rmSync(t.root, { recursive: true, force: true });
+  }
+});
+
+test("the tracked declared-path finding is fail-closed in a range too, and the allowlist cannot silence it", () => {
+  const t = fixtureRepo();
+  try {
+    t.write(".gitignore", "# START: Secrets\nsecrets/\n# END: Secrets\n");
+    const base = t.commit("chore: declare the secrets section");
+    t.write("secrets/store.txt", "NOT_A_CREDENTIAL_SHAPE=just-a-value\n");
+    git(t.root, ["add", "-f", "secrets/store.txt"]);
+    git(t.root, ["commit", "-q", "-m", "feat: a forced add"]);
+    const ranged = CLI(["--root", t.root, "--base", base]);
+    assert.equal(ranged.status, 1, `a range that adds a declared secret is a finding: ${ranged.stdout}${ranged.stderr}`);
+    assert.match(ranged.stdout, /FINDING secrets\/store\.txt:\d+ — secret-declared-path-tracked/u);
+    // A path the project declared as carrying secrets is not a shape a reason
+    // can excuse: the allowlist narrows a false positive, never a declaration
+    // the project itself made.
+    t.allowlistFile([{ path: "secrets/**", rule: "secret-declared-path-tracked", reason: "not a credential" }]);
+    const narrowed = CLI(["--root", t.root, "--base", base]);
+    assert.equal(narrowed.status, 1, `the allowlist cannot excuse a tracked declared path: ${narrowed.stdout}`);
+    assert.match(narrowed.stdout, /FINDING secrets\/store\.txt:\d+ — secret-declared-path-tracked/u);
+  } finally {
+    fs.rmSync(t.root, { recursive: true, force: true });
+  }
+});
+
+test("the tracked declared-path finding names the path, not a line: a declaration is a file fact", () => {
+  const t = fixtureRepo();
+  try {
+    t.write(".gitignore", "# START: Secrets\n.env\n# END: Secrets\n");
+    t.commit("chore: declare the secrets section");
+    t.write(".env", "x\n");
+    git(t.root, ["add", "-f", ".env"]);
+    git(t.root, ["commit", "-q", "-m", "feat: a forced add"]);
+    const result = CLI(["--root", t.root, "--all", "--json"]);
+    const document = JSON.parse(result.stdout);
+    const tracked = document.findings.find((finding) => finding.rule === "secret-declared-path-tracked");
+    assert.equal(tracked.file, ".env");
+    assert.equal(tracked.line, null, "the finding is about the file being tracked, not about a line in it");
+    assert.match(tracked.detail, /declared a secret holder/u);
   } finally {
     fs.rmSync(t.root, { recursive: true, force: true });
   }
