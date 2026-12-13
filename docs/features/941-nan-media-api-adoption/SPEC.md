@@ -2,6 +2,7 @@
 # type/scope pending triage's verdict — this doc was born from issue #941.
 # type: feature
 # scope: standard
+ac-hash: 7594b05cbce311600d9beb921c212582f6eb229d0a7c28344137e7a9dd5625f7
 ---
 
 # 941 — nan-media-api-adoption
@@ -248,12 +249,13 @@ relay-next: create .agentic-workflow/relays/941-nan-media-api-adoption/ (charter
 - **E2** — 2026-12-13, `npm view @gtrabanco/pi-nan-provider version` · exit 0 · `1.10.1` (still registry latest; time map read — releases 1.9.3→1.10.1 landed 2026-12-11/12).
 - **E3** — 2026-12-13, feasibility imports (bun 1.4.6, node 26.13.0) · bun resolves the TS-source package only inside its own install tree (`PIENV-NODE OK function` under `/home/agent/.pi/agent/npm/node_modules/`); node 26.13.0 refuses TS stripping under `node_modules` (`ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING`) — receipts for INV-004/INV-012's verdicts.
 - **E4** — 2026-12-13, `runner needs-input docs/features/941-nan-media-api-adoption` · exit 0 after the ledger fix · Q1 printed with options, Decision: open.
-- **D2** — 2026-12-13, decision — relay-seam — the owner selected **inline**: the phases run in this session, one `/execute-phase` hand-off per turn; no relay packet (see `decisions.md` D2).
+- **D2** — 2026-12-13, decision — relay-seam — the owner selected **inline** and then superseded it in the next turn with **relay legs**: the phases run as Relay legs from `.agentic-workflow/relays/941-nan-media-api-adoption/` (see `decisions.md` D2, updated); no inline hand-off.
+- **E5** — 2026-12-13, `bunx agentic-workflow relay check/budget/tiers/obligations 941-nan-media-api-adoption` · check exit 0 (verdict: PASS, fingerprint f40470a19212f747, dispatch: leg 1 · tier cheap · model nan/deepseek-v4-flash · thinking off); budget exit 0 (measured 394 est / 19 lines vs ceilings 1200/120); tiers exit 0 (execute → cheap/deepseek-v4-flash/off; coherence-review → strong/glm-5.3-flash/high); obligations exit 1 at stage `close` — open: 6 (OB-01..OB-06 `planned`), the pre-execution state the legs close row by row.
 - **D1** — 2026-12-13, decision — Q1 — the owner redirected the swap's home to the preset and asked whether it is possible today; the lane's feasibility findings answer: the preset-side rerank donor is (INV-014), the preset-side embeddings write-path is not (INV-012 — the write path runs in the spawned runner process and needs a crate-side embedder-injection seam, filed as its own feature), and the native-tools half already exists (provider 1.9.2+). Scope: rerank donor + pin/capability verdicts here; the embeddings redirect promoted to its own issue; scope `cross-unit`.
 
 ## Next
 
-`/execute-phase 941-nan-media-api-adoption P1` — run phase P1 (the registry recheck + pin verdict, tier cheap); the lane resumes after the last phase.
+Dispatched as Relay legs (D2, superseding the earlier inline note): leg 1 = phase P1 (the registry recheck + pin verdict); the packet lives at `.agentic-workflow/relays/941-nan-media-api-adoption/`.
 
 ## References
 
