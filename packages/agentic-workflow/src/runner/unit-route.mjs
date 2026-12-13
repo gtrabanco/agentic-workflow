@@ -1313,6 +1313,14 @@ export function computeRoute(token) {
     route = "historical";
     selected = [];
     command = "nothing to do — the unit is archived: its status source is gone (merge state lives in the forge)";
+  } else if (status === "pending") {
+    // The fixes legend's `pending` is *registered, not triaged* (issue #921): a
+    // unit doc may already exist, but nothing is planned yet. Routing it to the
+    // executor would run a phase the triage never cut, so the lane — which
+    // re-triages and cuts the SPEC — owns the next step.
+    route = "plan-from-issue";
+    selected = [];
+    command = unit.kind === "fix" ? `/unit-lane --fix ${unit.number}` : `/unit-lane ${unit.slug}`;
   } else {
     route = "execute";
     selected = [];

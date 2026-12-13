@@ -41,12 +41,16 @@ live evidence against a frozen ledger remains a contradiction candidate.
 4. **Location index.** Parse the `## Features` and `## Fixes` tables of
    `docs/ROADMAP.md` — two tables, one document, never mixed: id, slug, status —
    the five-state machine `idea / defined / planned / in-progress / done` (see
-   that document's Status legend) — depends-on, linked PR. A
+   that document's Status legend) — depends-on, linked PR. The `## Fixes`
+   table carries its own legend beside the five states: `pending` (registered,
+   not triaged), `planned` (registered and triaged), `in-progress`, `done` —
+   `pending` is read as itself, a first-class fix status and never an unknown
+   token, and it is still not actionable work. A
    legacy row reading a plain `planned` with no five-state history: check its
    `SPEC.md` product half; complete (`## Design status: designed`) → treat as
    `defined`+`planned` (no redirect, per `docs/workflow/MIGRATION.md`);
    otherwise treat as `idea`. **Unknown status.** A row whose status is **not**
-   one of the five states above (e.g. a non-standard `scheduled`) maps to the
+   one of the states above (e.g. a non-standard `scheduled`) maps to the
    **nearest** five-state value, **defaulting to `idea`** when no nearer value
    is evident — so it safely routes to `/unit-lane` rather than skipping
    design. Worked example: `scheduled → idea` (cross-reference `#51`, which

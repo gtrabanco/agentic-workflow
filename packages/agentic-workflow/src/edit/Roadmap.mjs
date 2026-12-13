@@ -121,7 +121,16 @@ function rowUpsertEdits(content, { nn, slug, status, dependsOn, description }) {
   // (refused above when absent), so the walk stops at the table's end.
   const matches = nnRowIndexes(lines, nn, headerIdx);
 
-  const newRow = `| ${nn} | ${slug || ""} | ${status || ""} | ${dependsOn || ""} | ${description || ""} |`;
+  /**
+   * The composed row. On an update every cell the caller did not pass keeps
+   * the row's own value: a status-only write moves the status and nothing else
+   * (issue #921 — the same data-loss class #925 reported for the fixes table).
+   * A create has no row to preserve, so an absent argument stays empty.
+   */
+  const composeRow = (existing = []) => {
+    const cell = (value, index) => (value === undefined ? existing[index] ?? "" : value || "");
+    return `| ${cell(nn, 0)} | ${cell(slug, 1)} | ${cell(status, 2)} | ${cell(dependsOn, 3)} | ${cell(description, 4)} |`;
+  };
 
   if (matches.length > 1) {
     // Duplicate NN rows: every reader keeps the last (a Map keyed by NN is
@@ -135,17 +144,17 @@ function rowUpsertEdits(content, { nn, slug, status, dependsOn, description }) {
       end: Math.min(offsets[i] + lines[i].length + 1, total),
       replacement: "",
     }));
-    edits.push({ start: offsets[keeper], end: offsets[keeper] + lines[keeper].length, replacement: newRow });
+    edits.push({ start: offsets[keeper], end: offsets[keeper] + lines[keeper].length, replacement: composeRow(rowCells(lines[keeper])) });
     return { ok: true, edits };
   }
   if (matches.length === 1) {
     const existingRowIdx = matches[0];
     return {
       ok: true,
-      edits: [{ start: offsets[existingRowIdx], end: offsets[existingRowIdx] + lines[existingRowIdx].length, replacement: newRow }],
+      edits: [{ start: offsets[existingRowIdx], end: offsets[existingRowIdx] + lines[existingRowIdx].length, replacement: composeRow(rowCells(lines[existingRowIdx])) }],
     };
   }
-  return { ok: true, edits: [insertAfterLineEdit(lines, offsets, total, sepIdx, newRow)] };
+  return { ok: true, edits: [insertAfterLineEdit(lines, offsets, total, sepIdx, composeRow())] };
 }
 
 // ── Public API ───────────────────────────────────────────────────────────
@@ -679,7 +688,11 @@ function fixRowUpsertEdits(content, { issue, url, topic, status, notes }) {
       .map((cell, i) => {
         if (i === keyColumn) return explicitKey ? `[#${issue}](${url})` : existingKeyCell ?? existing[i] ?? "";
         const bound = FIX_COLUMN_VALUES[headerWord(cell)];
-        return bound === undefined ? existing[i] ?? "" : values[bound] ?? "";
+        if (bound === undefined) return existing[i] ?? "";
+        // A cell the caller did not speak about keeps the row's own value: a
+        // status-only update moves the status and nothing else (issue #921,
+        // the same class #925 reported). An explicit empty string still clears.
+        return values[bound] === undefined ? existing[i] ?? "" : values[bound];
       })
       .join(" | ")} |`;
 

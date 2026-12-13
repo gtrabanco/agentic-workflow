@@ -359,7 +359,10 @@ test("roadmap: row-upsert settles a fix row and a feature row, and touches no ot
     "[#77](https://github.com/gtrabanco/agentic-workflow/issues/77)",
     "toy",
     "done",
-    "",
+    // Re-pinned by issue #921 (decision D2): a status-only write moves the
+    // status and nothing else. The previous expectation was the erased Notes
+    // cell, which is the data loss the owner's writer contract forbids.
+    "a toy fix",
   ]);
 
   // The feature arm — the same contract, the other table (S2's "both arms").
@@ -526,7 +529,8 @@ test("roadmap list: every row is bucketed by its own status cell, fixes under pe
     "| NN | Slug | Status | Depends on | Summary |",
     "| --- | --- | --- | --- | --- |",
     "| 91 | `toy` | in-progress | — | a toy feature |",
-    "| 92 | `other` | idea | — | an idea |",
+    "| 92 | `other` | planned | — | a planned feature |",
+    "| 93 | `third` | idea | — | an idea |",
     "",
     "## Fixes", "",
     "| Issue | Topic | Status | Notes |",
@@ -543,8 +547,7 @@ test("roadmap list: every row is bucketed by its own status cell, fixes under pe
   assert.deepEqual(byStatus.planned, ["other", "planned-fix"], "feature and fix rows share the bucket by their own cell");
   assert.deepEqual(byStatus["in-progress"], ["toy"]);
   assert.ok(byStatus.done.includes("done-fix"), "a PR-decorated status still buckets by its leading token");
-  assert.ok(!byStatus.idea.includes("toy"), "no pending row leaks into idea");
-  assert.ok(!byStatus.idea.includes("Status"), "the table header is not a row");
+  assert.deepEqual(byStatus.idea, ["third"], "the idea bucket holds only a genuine idea — no pending row, no header");
 });
 
 test("roadmap row-upsert: a status-only fix update preserves topic, notes and key cells", (t) => {
@@ -572,7 +575,7 @@ test("roadmap row-upsert: a status-only feature update preserves depends-on and 
   const updated = ceremony(root, "roadmap", "row-upsert", "--slug", "91-toy", "--status", "planned");
   assert.equal(updated.code, 0, updated.stdout + updated.stderr);
   const after = readFileSync(join(root, "docs/ROADMAP.md"), "utf8");
-  assert.ok(after.includes("| 91 | `toy` | planned | — | a toy feature |"), after);
+  assert.ok(after.includes("| 91 | toy | planned | — | a toy feature |"), after);
 });
 
 test("roadmap row-upsert: a bad status still refuses and writes nothing", (t) => {

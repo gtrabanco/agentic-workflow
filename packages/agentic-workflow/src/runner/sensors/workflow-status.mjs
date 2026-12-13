@@ -105,6 +105,12 @@ export const FATAL_EXIT_CODE = 1;
  */
 
 const FIVE_STATES = ["idea", "defined", "planned", "in-progress", "done"];
+/** The fixes table's own legend (issue #921): `pending` is registered, not
+ *  triaged. It is a first-class fix status — read as itself, never mapped to
+ *  `idea` and never treated as actionable work. The feature machine keeps its
+ *  five states; a feature row carrying `pending` is still unknown there. */
+const FIX_ONLY_STATES = ["pending"];
+const FIX_STATES = [...FIVE_STATES, ...FIX_ONLY_STATES];
 const OPEN_STATES = new Set(["defined", "planned", "in-progress"]);
 
 const TIER_MAP = new Map([
@@ -497,12 +503,12 @@ const cellsOf = (line) => line
   .map((cell) => cell.replace(/\u0000/g, "|").trim());
 
 /** Parse one status cell into `{status, raw, unknown, pr}`. */
-function parseStatus(cell) {
+function parseStatus(cell, allowed = FIVE_STATES) {
   const raw = cell.replace(/`/g, "").trim();
   const prMatch = raw.match(/\[(?:PR )?#(\d+)(?: open)?\]\((https?:\/\/[^)]+)\)/) ?? raw.match(/\[PR #(\d+) open\]/);
   const token = raw.match(/^([a-z][a-z-]*)/i)?.[1]?.toLowerCase() ?? raw.toLowerCase();
   const pr = prMatch ? { number: Number(prMatch[1]), url: prMatch[2] ?? null } : null;
-  if (FIVE_STATES.includes(token)) return { status: token, raw, unknown: false, pr };
+  if (allowed.includes(token)) return { status: token, raw, unknown: false, pr };
   return { status: "idea", raw, unknown: true, pr };
 }
 
@@ -545,7 +551,7 @@ function parseFixIndex(text) {
     if (!issueNumber) continue;
     const topic = topicCell.replace(/`/g, "").trim();
     if (!topic || /^topic$/i.test(topic)) continue;
-    const parsed = parseStatus(statusCell);
+    const parsed = parseStatus(statusCell, FIX_STATES);
     units.push({
       kind: "fix",
       issue: Number(issueNumber),

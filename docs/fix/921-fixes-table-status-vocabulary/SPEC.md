@@ -414,6 +414,15 @@ No OPEN row: the owner's local inline workflow runs no `review-change` and no
 >
 > none
 - **E1** — 2026-12-12, the P2 red run · commit `<HEAD>` · `bun test packages/agentic-workflow/test/runner.ceremony-p1p2.test.mjs` · exit 1 · 15 pass / 5 fail — the new vocabulary, bucket and preserve cases (a `bad-status` refusal was observed with `allowed` lacking `pending`) · `bun test packages/agentic-workflow/test/edit.test.mjs -t status-only` · exit 1 · 0 pass / 2 fail — `bun test scripts/workflow-status-sensor.test.mjs -t 921` · exit 1 · 1 pass / 1 fail (`'idea' !== 'pending'`) · `bun test scripts/batch-scheduler.test.mjs -t 921` · exit 1 · 1 pass / 1 fail (`below planned` detail) · `bun test scripts/unit-route.test.mjs -t 921` · exit 1 · 1 pass / 1 fail (`execute` instead of `plan-from-issue`) — justifies: every requested behavior is red before any implementation (contract, failure-path).
+- **D2** — 2026-12-12, one pinned expectation re-cut, recorded: `runner.ceremony-p1p2`'s `roadmap: row-upsert settles a fix row and a feature row` asserted that a `--status done` write with no `--summary` leaves the Notes cell `""` — the erase the owner's contract forbids (AC4/S4). The expectation now reads `"a toy fix"`, the row's own value; the case still splices exactly one line, and the new #921 cases prove the fix and feature arms preserve every cell the caller did not pass. This is a contract change ordered by the issue, not a weakened assertion (`IR3`): the assertion got stricter — it now forbids the data loss.
+
+- **E2** — 2026-12-12, `bun test packages/agentic-workflow/test/runner.ceremony-p1p2.test.mjs` · exit 0 · 20 pass / 0 fail — the closed set carries `pending`, `roadmap list` buckets every row by its own header-located cells (fixes under `pending`, the `idea` bucket holding only a genuine idea), and both `row-upsert` arms preserve the cells they were not asked to change — justifies: the vocabulary and the writer contract (contract, boundary).
+- **E3** — 2026-12-12, `bun test scripts/workflow-status-sensor.test.mjs scripts/batch-scheduler.test.mjs scripts/unit-route.test.mjs` · exit 0 · 88 + 114 + 68 pass / 0 fail — a `pending` fix reads as `pending` with no `statusUnknown`, no design candidate and not startable; the unknown-token fallback (`scheduled → idea`) still names the raw token; the scheduler keeps `triaged: false` for `pending` with the legend's own reason and `planned` stays triaged; a `pending` fix with a unit doc routes to `/unit-lane --fix <n>` while `planned` keeps the execute route — justifies: the readers and the router (contract, failure-path).
+- **E4** — 2026-12-12, `bun test packages/agentic-workflow/test/edit.test.mjs` · 41 pass / 3 fail — the two new status-only preserve cases pass (`rowUpsert` keeps slug/depends-on/description, `fixRowUpsert` keeps topic/notes/key link); the three failures are the suite's CLI cases that spawn `node`, reproduced identically with the change stashed (base) in this session — an environment interception, not this unit's regression; `--test-name-pattern "fixrow writes a Fixes row"` alone answers pass (1.97s).
+- **E5** — 2026-12-12, live index after the flip: `ceremony roadmap list` · exit 0 · `{idea:53, defined:0, planned:1, pending:9, in-progress:10, done:206, declined:3}` — the nine remaining `pending` fixes bucket under `pending`, #921 itself under `in-progress`, and no fix row sits in `idea` (the one slug shared with the fixes table — `fold-path-guard` — is feature row 880's own stale `idea` cell, whose fix row reads `done`).
+- **E6** — 2026-12-12, `runner roadmap-settle` on this tree · exit 0 · 357 unit docs checked · `verdict: PASS` (10.6s) — no new exemption or allowlist entry: the suite's live case is already allowlisted at 30s for exactly this full-tree walk, and the bare `bun test` 5s default trips it identically at base (measured with the change stashed).
+- **E7** — 2026-12-12, the currency checks: `bun scripts/lint-changeset.mjs .changeset/fix-921-fixes-table-status-vocabulary.md` · `ok`; `bun test scripts/vocabulary-parity.test.mjs` · 38 pass / 0 fail; `runner docs-generate --check` · `verdict: PASS` after the emitter rewrote the two projections; `runner skill-context` · `PASS context budgets: 38 skills`; `runner skill-context --documents` · `PASS context documents: 8 budgeted documents`.
+
 - **D1** — 2026-12-12, owner decision at cut (S6/A1): `pending` joins the
   closed vocabulary as *registered, not triaged*; `planned` is *registered
   and triaged*. `pending` stays untriaged in the scheduler because that is
@@ -422,7 +431,7 @@ No OPEN row: the owner's local inline workflow runs no `review-change` and no
 
 ## Next
 
-P2 — the implementation (P3/P4 slices).
+P6 — the root gate (`bun scripts/local-gate.mjs --skip-network`), then the PR.
 
 ## References
 
