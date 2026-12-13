@@ -158,7 +158,7 @@ Added by this unit's design (the refusal's scope boundary): the crate's embeddin
 
 ## Applicable tests
 
-- `packages/pi-agentic-workflow/test/provider-presets.test.mjs` — the seam's shape tests, extended for the rerank slot (P2)
+- `packages/pi-agentic-workflow/test/provider-presets.test.mjs` — the seam's shape tests, extended for the rerank slot (P2); the ten `rerankProfile` cases live here since fold F1 (the file AC-S3 names)
 - `packages/pi-nan-agentic-workflow/test/embed-profile.test.mjs` — the profile-shape pattern, mirrored for the rerank profile (P3)
 - `packages/pi-nan-agentic-workflow/test/registration.test.mjs` — the registration path with the new slot (P3)
 - `packages/pi-nan-agentic-workflow/test/model-facts.test.mjs` + `check:model-facts` — the capability record verdict at the pin (P4)
@@ -241,7 +241,6 @@ relay-next: create .agentic-workflow/relays/941-nan-media-api-adoption/ (charter
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
-| F1 | S3 · docs/features/941-nan-media-api-adoption/SPEC.md:175 | spec-drift | WARNING | docs-only | source | fold |
 
 ## Log
 
@@ -280,6 +279,7 @@ relay-next: create .agentic-workflow/relays/941-nan-media-api-adoption/ (charter
 - **R1** — 2026-12-13, REVIEW-RAN · HEAD 87de1edce4c4157558f6fb150593d3fc4a54cfb7 · review-change cycle 1 — the lane's own delivery receipt for PR #956 (leg 3's relay coherence review was a separate, earlier review; this one is the review-receipt emitter's). Axes RUN: review-code, review-security, review-perf, API/usage-docs in ONE fused session (review-topology@1: tier standard, mode fused-inline) plus review-verify in its own isolated session. Axes SKIPPED: design, a11y, brand, SEO — a two-package library/CLI change with no UI, web or user-facing copy surface. Verdict REVIEW-FAIL: 1 fix-now (F1 spec-drift, docs-only) + 4 report-notes. Evidence: 141 suite cases green across 6 suites, check:model-facts identical @1.10.1, registry latest 1.10.1, gate receipt consumed current+pass, AC-section ac-hash re-derived 7594b05c…
 - **G1** — 2026-12-13, GATE-RAN · HEAD 87de1edce4c4157558f6fb150593d3fc4a54cfb7 · the review consumed the identical-head green receipt instead of re-running · GATE-RAN | HEAD 87de1edce4c4157558f6fb150593d3fc4a54cfb7 | bun packages/agentic-workflow/bin/agentic-workflow.mjs gate-receipt run | exit 0 | manifest ef428fcbe5bdd9c15f80ec6056f27882ae00459010549c2c0bf4e9a6522db3be · 22 passed / 0 failed / 0 skipped (leg 4's producer run; gate-receipt verify → current + pass at this head before the ledger append)
 - **V1** — 2026-12-13, V · HEAD 87de1edce4c4157558f6fb150593d3fc4a54cfb7 · VF-1 | S3 · docs/features/941-nan-media-api-adoption/SPEC.md:175 · reviewer review-change (the isolated review-verify pass raised it; confirmed here against the reviewed head's bytes) · recheck: direct read + git diff --stat + rg — AC-S3's cited check names packages/pi-agentic-workflow/test/provider-presets.test.mjs, which this branch does not modify (git diff main...HEAD --stat -- that path → empty) and which carries 0 'rerank' hits, while the 10 seam cases live in the new test/rerank-profile.test.mjs; a probe that removes top_n ≤ pool from presets.ts fails one of those cases, so the cases assert and the citation is what fails
+- **F1** — 2026-12-13 · fold `a2d99e612` in `packages/pi-agentic-workflow/test/provider-presets.test.mjs` — the ten `rerankProfile` seam cases land in the file AC-S3's check names, moved verbatim from the deleted `test/rerank-profile.test.mjs` (assertions unchanged, names adapted to the host file's vocabulary: `FIXTURE_RERANK`→`RERANK_FIXTURE`, `presetWith`→`presetWithRerank`, `assertRefused`→`assertRerankRefused`, the `PROVIDER` const risen to the host); the merged suite answers 24 pass / 0 fail, and `bun test packages/pi-agentic-workflow/test/provider-presets.test.mjs` — the AC's own check command — is now the check AC-S3 names. `bun test packages/pi-nan-agentic-workflow/test/` green (4 rerank cases of its own). Repaired: F1. swept: /test\/rerank-profile\.test\.mjs/ → expected 0 in packages/pi-agentic-workflow/{src,test}/** (the deleted file's path survives only in this unit doc's historical log lines, which record where the cases were flighted) · fold-diff: 2 files, +127/−143 (net narration ≤ 0).
 
 ## Next
 
