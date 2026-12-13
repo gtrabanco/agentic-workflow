@@ -1,7 +1,7 @@
 ---
 name: audit-docs
 user-invocable: true
-version: 5.0.1
+version: 5.0.2
 argument-hint: "[--fix]"
 author: "Gabriel Trabanco <1969593+gtrabanco@users.noreply.github.com>"
 license: MIT

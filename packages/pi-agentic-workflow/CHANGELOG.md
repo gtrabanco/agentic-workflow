@@ -5,6 +5,10 @@ at cut time — the same step that writes the repository's companion row — nev
 The whole train's history, including the other packages, is in the repository's
 [`CHANGELOG.md`](../../CHANGELOG.md).
 
+## [5.0.2] - 2026-12-12
+
+Unified train bump — re-bundles the runner-contract skill at the 5.0.2 pin; the #926 crate fix rides the moved dependency pin
+
 ## [5.0.1] - 2026-12-01
 
 feat(lane): two definition-stage scope guards — objective alignment and closed task citation (issue #745) (skills: unit-lane) · feat(757): /flow and /draft bootstrap from a tracked issue number · fix(pi-package): the shipped-changelog peer check reads the row inside the package's own companion table

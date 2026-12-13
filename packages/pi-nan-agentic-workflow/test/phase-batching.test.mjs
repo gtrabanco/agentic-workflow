@@ -65,11 +65,12 @@ test("capability record: the declared thresholds are the published ceiling and t
 });
 
 test("capability record: only the models that document the executor harness batch, and the 1M ones reach four", () => {
-  // Re-cut by issue #695, fix #873 and issue #905's December-12 fleet re-cut:
-  // the provider documents OpenAI `tools` for every non-XML entry, so the
-  // derived record states fifteen native harnesses (the four routed on
-  // 2026-12-12 included) and only qwen4-35b-a3b's 262K window keeps it at two
-  // phases.
+  // Re-cut by issue #695, fix #873 and feature #942: the provider documents
+  // OpenAI `tools` for every non-XML entry, so the derived record states
+  // fourteen native harnesses and only qwen4-35b-a3b's 262K window keeps it at
+  // two phases.
+  // A flat cache posture (claude-opus-5-5) still records its ceiling here: the
+  // posture is the policy's gate at decision time, not a phase ceiling.
   const batching = Object.entries(NAN_MODEL_CAPABILITIES).filter(([, record]) => record.max_phases_per_context > 1);
   assert.deepEqual(
     batching.map(([slug]) => slug).sort(),
