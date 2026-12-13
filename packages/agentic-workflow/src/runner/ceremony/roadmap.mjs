@@ -108,7 +108,12 @@ export function roadmap(op, argv) {
       const receipt = unit.type === "fix"
         ? fixRowUpsert(roadmapPath(), {
           issue: flags.issue ?? nn,
-          url: `https://github.com/gtrabanco/agentic-workflow/issues/${flags.issue ?? nn}`,
+          // The row's key link is its identity (issue #925): a url this route
+          // derives from the unit's own number is a declaration the operator
+          // never made, and handing it to the writer on an update is what
+          // silently repointed an existing row. The route therefore declares
+          // the create's base only — an update keeps the row's own cell.
+          keyLinkBase: "https://github.com/gtrabanco/agentic-workflow/issues",
           topic: flags.slug.replace(/^\d+-/u, ""),
           status: String(flags.status),
           notes: flags.summary,

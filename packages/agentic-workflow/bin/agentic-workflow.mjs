@@ -1914,7 +1914,9 @@ switch (command) {
     // issue-keyed column (`Issue`, `Issues` or `#`, in any position) as a
     // `[#N](url)` link or a bare number, the link is passed in explicitly,
     // and the row is written as one splice — a Fixes row is never a hand edit
-    // again.
+    // again. An update keeps the row's own key cell and refuses a `url` that
+    // composes a different one (`key-moved`, issue #925); `keyLinkBase`
+    // composes a create's link from the unit number.
     if (rawArgs[0] === "fixrow" || (rawArgs[0] && rawArgs[1] === "fixrow")) {
       const filePath = rawArgs[0] === "fixrow" ? resolve(rawArgs[1] ?? join(process.cwd(), "ROADMAP.md")) : resolve(rawArgs[0]);
       const data = JSON.parse(rawArgs[2] || "{}");
