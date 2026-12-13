@@ -16,7 +16,11 @@ import {
   clearProviderPresets,
   getProviderPresets,
   findProviderPreset,
+  getRerankProfiles,
 } from "../dist/config/presets.js";
+
+/** The fixture provider id the seam cases register under. */
+const PROVIDER = "acme";
 
 /** A two-command fixture ladder standing in for a companion's data. */
 const FIXTURE_PROFILE = {
@@ -200,4 +204,127 @@ test("seam: registry read/clear helpers", () => {
   assert.equal(findProviderPreset("acme")?.provider, "acme");
   unregisterProviderPreset("acme");
   assert.deepEqual(getProviderPresets(), []);
+});
+
+// --- the rerankProfile slot (issue #941 S3, AC-S3's named checks; originally
+// --- flighted in its own suite file, relocated here so this file — the one
+// --- AC-S3's check command names — carries the seam's shape tests).
+// --- The donor is #911's crate-side query-funnel seam. The seam carries the
+// --- profile as data, exactly as it carries the embed profile (#541): the
+// --- main package never learns a provider name, and the profile is refused
+// --- at registration when its shape is not one a consumer can act on. The
+// --- fixture provider is deliberately fake (S5 of #541 keeps the package
+// --- provider-neutral).
+
+/** A rerank profile standing in for a companion's data. */
+const RERANK_FIXTURE = {
+  model: "acme-rerank-1",
+  path: "/rerank",
+  top_n: 20,
+  pool: 100,
+  pacing: { requestsPerMinute: 1000 },
+};
+
+/** A minimal preset carrying one rerank profile (and nothing else new). */
+const presetWithRerank = (rerankProfile) => ({
+  provider: PROVIDER,
+  rerankProfile,
+  resolveProfile: () => ({ default: { model: ["acme/big"], thinking: "inherit" }, commands: {} }),
+});
+
+/** Register one preset and assert the expected TypeError message fragment. */
+function assertRerankRefused(rerankProfile, fragment) {
+  clearProviderPresets();
+  assert.throws(
+    () => registerProviderPreset(presetWithRerank(rerankProfile)),
+    (error) => {
+      assert.ok(error instanceof TypeError, `expected a TypeError, got ${error?.constructor?.name}`);
+      assert.match(error.message, /registerProviderPreset/);
+      assert.match(error.message, new RegExp(PROVIDER), "the refusal names the provider");
+      assert.match(error.message, new RegExp(fragment), `the refusal names the offending value — got: ${error.message}`);
+      return true;
+    },
+  );
+  assert.equal(findProviderPreset(PROVIDER), undefined, "a refused preset never enters the registry");
+}
+
+test("rerank: a preset carrying no rerank profile contributes nothing (additive slot)", () => {
+  clearProviderPresets();
+  try {
+    registerProviderPreset(presetWithRerank(undefined));
+    assert.deepEqual(getRerankProfiles(), [], "the reader is empty, never a phantom entry");
+    assert.equal(findProviderPreset(PROVIDER)?.rerankProfile, undefined);
+  } finally {
+    clearProviderPresets();
+  }
+});
+
+test("rerank: the seam exposes the registered profile through getRerankProfiles", () => {
+  clearProviderPresets();
+  try {
+    registerProviderPreset(presetWithRerank(RERANK_FIXTURE));
+    const profiles = getRerankProfiles();
+    assert.equal(profiles.length, 1);
+    assert.equal(profiles[0].provider, PROVIDER);
+    assert.deepEqual(profiles[0].profile, RERANK_FIXTURE);
+  } finally {
+    clearProviderPresets();
+  }
+});
+
+test("rerank: registration refuses a non-object profile", () => {
+  assertRerankRefused("acme-rerank-1", "must be an object");
+});
+
+test("rerank: registration refuses a missing or empty model", () => {
+  assertRerankRefused({ ...RERANK_FIXTURE, model: "" }, "model must be a non-empty string");
+  const { model: _omitted, ...withoutModel } = RERANK_FIXTURE;
+  assertRerankRefused(withoutModel, "model must be a non-empty string");
+});
+
+test("rerank: registration refuses a missing or empty path", () => {
+  assertRerankRefused({ ...RERANK_FIXTURE, path: "" }, "path must be a non-empty string");
+  const { path: _omitted, ...withoutPath } = RERANK_FIXTURE;
+  assertRerankRefused(withoutPath, "path must be a non-empty string");
+});
+
+test("rerank: registration refuses a top_n that is not a positive integer", () => {
+  assertRerankRefused({ ...RERANK_FIXTURE, top_n: 0 }, "top_n must be a positive integer");
+  assertRerankRefused({ ...RERANK_FIXTURE, top_n: 1.5 }, "top_n must be a positive integer");
+  assertRerankRefused({ ...RERANK_FIXTURE, top_n: "20" }, "top_n must be a positive integer");
+});
+
+test("rerank: registration refuses a top_n above the pool it ranks", () => {
+  assertRerankRefused({ ...RERANK_FIXTURE, top_n: 101, pool: 100 }, "top_n \\(101\\) must not exceed the pool it ranks \\(100\\)");
+});
+
+test("rerank: registration refuses a pool that is not a positive integer", () => {
+  assertRerankRefused({ ...RERANK_FIXTURE, pool: 0 }, "pool must be a positive integer");
+  assertRerankRefused({ ...RERANK_FIXTURE, pool: 2.5 }, "pool must be a positive integer");
+});
+
+test("rerank: registration refuses a pacing block without a positive request cap", () => {
+  assertRerankRefused({ ...RERANK_FIXTURE, pacing: {} }, "pacing.requestsPerMinute must be a positive integer");
+  assertRerankRefused({ ...RERANK_FIXTURE, pacing: { requestsPerMinute: 0 } }, "pacing.requestsPerMinute must be a positive integer");
+  const { pacing: _omitted, ...withoutPacing } = RERANK_FIXTURE;
+  assertRerankRefused(withoutPacing, "pacing must be an object");
+});
+
+test("rerank: the slot is independent of the embed profile (both ride one registration)", () => {
+  clearProviderPresets();
+  try {
+    registerProviderPreset({
+      ...presetWithRerank(RERANK_FIXTURE),
+      embedProfile: {
+        baseUrl: "https://acme.example/v1",
+        model: "acme-embed-1",
+        envVar: "ACME_API_KEY",
+      },
+    });
+    const preset = findProviderPreset(PROVIDER);
+    assert.deepEqual(preset?.rerankProfile, RERANK_FIXTURE, "the rerank slot survives beside the embed profile");
+    assert.equal(preset?.embedProfile?.model, "acme-embed-1");
+  } finally {
+    clearProviderPresets();
+  }
 });
