@@ -712,6 +712,12 @@ Fused: design + plan — one investigate→orient→ask→decide pass, carriers 
   prints `26 pass / 0 fail`, not the 24 the first line recorded; the assertion
   E17 cites and its exit 0 are unaffected. O25's evidence stands on the
   observed run.
+- **E25** — 2026-12-13, `runner dimension-regression --base 0a00d7e` at head
+  · exit 0 · `verdict: clean` — the push range touches 12 review surfaces
+  (`RUNNER.md`'s pin stamp, `AGENTS.md`'s rendered-facts row, the normative
+  surfaces the train stamp moved); 22 dimensions base and head, no dropped
+  vocabulary. This line is the reverification evidence the evolution-regression
+  gate reads.
 
 ## Next
 
