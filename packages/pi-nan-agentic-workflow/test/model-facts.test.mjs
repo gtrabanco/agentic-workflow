@@ -228,6 +228,39 @@ test("materiality: a credit-rate move that does not cross the discount compariso
   assert.deepEqual(crossed.verdict.changes, ["alpha.cache_posture: discounted → flat"]);
 });
 
+test("materiality: a recorded pin the cells never asserted is named as drift, not as an immaterial match", () => {
+  // The cells decide the pin, not the other way round. A record claiming a
+  // release whose cells differ from what that release exports is a provenance
+  // defect the BYTE comparison cannot see: the cells match, so `immaterial`
+  // would bless a wrong attribution. It happened when #942 recorded `1.10.1`
+  // over rows 1.10.1 never exported, and the merge kept that pin while the
+  // rows came from `1.10.0` (feature 941, P4).
+  const golden = derive().cells; // what 9.9.9 exports, verbatim
+  const claimed = derive({
+    facts: FACTS,
+    recorded: golden,
+    recordedPin: "9.9.9",
+    recordedCellsByRelease: { "9.9.9": golden, "9.9.8": { alpha: golden.alpha } },
+    pin: "9.9.9",
+  });
+  assert.equal(claimed.verdict.status, "identical", "the claimed release exports exactly what is recorded");
+
+  const drifted = derive({
+    facts: FACTS,
+    recorded: golden,
+    recordedPin: "9.9.9",
+    recordedCellsByRelease: { "9.9.9": { alpha: golden.alpha } },
+    pin: "9.9.9",
+  });
+  assert.equal(drifted.verdict.status, "pin-drift", "a pin the recorded cells never asserted is a defect, not a match");
+  assert.deepEqual(
+    drifted.verdict.changes,
+    ["recorded pin: 9.9.9 → 9.9.9 (the recorded cells are the ones 9.9.9 exports)"],
+    "the verdict names the pin the cells actually come from",
+  );
+  assert.equal(drifted.pin, "9.9.9");
+});
+
 test("materiality: a moved cell is named, and the pin advances with it", () => {
   const recorded = derive().cells;
   const moved = derive({
