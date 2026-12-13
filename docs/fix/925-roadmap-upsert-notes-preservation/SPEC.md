@@ -1,21 +1,20 @@
 ---
 type: fix
 scope: xs
-ac-hash: 1efd30c375d1991b743397e7efa3236de426efe29e1ef966a18bd13de1bc8933
+ac-hash: e6425e5e3a4a940a05df98554968c9e908fb964ea875108836d8a916d6ce8940
 roadmap_summary: a status-only `row-upsert` update composes the cells the caller never spoke about — the Notes cell half landed with #921, the row's own key link still moved; the update arm now preserves it and refuses a differing caller url, while a create composes it.
 ---
 
 # fix/925-roadmap-upsert-notes-preservation
 
-> One-line: the two roadmap writers composes every writer-bound column from the
-> caller's arguments and writes it on an update too, so a status-only write
+> One-line: the two roadmap writers compose every writer-bound column from the
+> caller's arguments and write it on an update too, so a status-only write
 > destroys a cell its caller never spoke about. The bound `Notes` cell was
-> repaired by the class fix #921 landed (`197d78dd2`); what stays broken at HEAD
-> is the **key** column — the ceremony route derives an issue url on every call
-> and the writer accepts it as a declaration, so an existing row's own link is
-> silently repointed. The route stops deriving a declaration (a create composes
-> its link from a declared base), and the writer refuses an update whose caller
-> url disagrees with the row's identity.
+> repaired by the class fix #921 landed (`197d78dd2`); what stayed broken at HEAD
+> was the **key** column — the ceremony route derived an issue url on every call
+> and the writer accepted it as a declaration, so an existing row's own link was
+> silently repointed. The route now declares a base for the create arm only, and
+> the writer refuses an update whose caller url disagrees with the row's identity.
 
 ```text
 doc-provenance@1
@@ -100,11 +99,11 @@ D1).
   own key cell for every shape the writer keys by: the canonical
   `[#N](…/issues/N)` link, a foreign link, and a bare issue number. The bare
   case never gains a link, and the foreign case never gains this project's.
-- **AC3 (S2, S4)** — an update whose explicit `url` composes a key cell that
-  differs from the row's own refuses with the published reason `key-moved`
-  naming both cells, exits non-zero through the CLI, and leaves the document
-  byte-identical; an update whose `url` composes the row's own cell writes as
-  today.
+- **AC3 (S2, S4, D3)** — an update whose explicit `url` composes a key cell that
+  differs from the row's own refuses as `key-moved` (the `WriterError`'s
+  published `reason`), names both cells in its message and on the CLI's stderr,
+  exits non-zero through the CLI, and leaves the document byte-identical; an
+  update whose `url` composes the row's own cell writes as today.
 - **AC4 (S4)** — a create still composes `[#N](<base>/N)`: the ceremony route
   declares the base (`keyLinkBase`) for the insert arm and never hands the
   writer a url it derived, so a real fix row added through
@@ -241,6 +240,12 @@ none
 
 ## Known pre-existing issues
 
+- The root gate's `scripts/corpus-delta-check.test.mjs` real-tree case is
+  load-fragile at its own 30000ms bound: the first `--jobs 4` run on this box
+  (load average 13.65 beside other sessions) killed it there while the suite
+  went green standalone in 32.4s the same minute. **Does not affect this
+  unit**: the same gate passes at `--jobs 2` (G1), no assertion failed, and
+  the allowlist row's own `measured` cell records the class.
 - `src/runner/ceremony/roadmap.mjs:111` composes the insert link from the
   literal `https://github.com/gtrabanco/agentic-workflow/issues` — a
   project-specific constant in a distributable crate. **Does not affect this
@@ -296,13 +301,13 @@ link | (Implements: S<n>, S<m>, …) | the requirements this task delivers; meta
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| O1 | S1, S3 | a status-only update keeps a non-empty `Notes` cell verbatim, and an empty one stays empty | P6 | P6 | execute-phase | `bun test packages/agentic-workflow/test/runner.ceremony-p1p2.test.mjs` exits 0 with the ceremony Notes case and its empty-cell control | the suite readout in an E line | planned |
-| O2 | S2, S4 | an update naming no `url` preserves the row's key cell for the canonical, foreign and bare shapes; a bare key never gains a link | P4 | P4 | execute-phase | `bun test packages/agentic-workflow/test/runner.ceremony-p1p2.test.mjs` exits 0 with the three preserve cases | the readout in an E line | planned |
-| O3 | S2, S4 | an update whose explicit `url` composes a different key cell refuses `key-moved` naming both, before any byte moves; a matching `url` writes | P3 | P3 | execute-phase | `bun test packages/agentic-workflow/test/edit.test.mjs` exits 0 with the refusal case and the byte-identical assertion | the readout in an E line | planned |
-| O4 | S4, AC4 | a create composes `[#N](<base>/N)` from the declared `keyLinkBase`, an explicit `url` wins over it, and the ceremony route registers a new fix row with its link | P4 | P4 | execute-phase | `bun test packages/agentic-workflow/test/edit.test.mjs packages/agentic-workflow/test/runner.ceremony-p1p2.test.mjs` exits 0 with the create cases | the readout in an E line | planned |
-| O5 | S2, AC5 | `WRITER_REFUSAL_REASONS` holds five members including `key-moved`, the crate README's `writer-driver-contract@1` vocabulary row lists it, and the writer suite pins it | P5 | P5 | execute-phase | `bun test packages/agentic-workflow/test/writer.driver.test.mjs` exits 0 with the five-member pin and `rg -c 'key-moved' packages/agentic-workflow/README.md` matches 2 | the pin, the README match and the changeset lint in an E line | planned |
-| O6 | AC6 | the live index and the projection stay green through the change | P6 | P6 | execute-phase | `bun packages/agentic-workflow/bin/agentic-workflow.mjs roadmap-settle` exits 0 and `... docs-generate --check` exits 0 after the re-render | both readouts in an E line | planned |
-| O7 | AC6 | both crate runtimes stay green with the re-pinned expectations | P6 | P6 | execute-phase | `bun run --cwd packages/agentic-workflow test` and `bun run --cwd packages/agentic-workflow test:node` exit 0 | the two readouts in an E line | planned |
+| O1 | S1, S3 | a status-only update keeps a non-empty `Notes` cell verbatim, and an empty one stays empty | P6 | P6 | execute-phase | `bun test packages/agentic-workflow/test/runner.ceremony-p1p2.test.mjs` exits 0 with the ceremony Notes case and its empty-cell control | the suite readout in an E line | verified |
+| O2 | S2, S4 | an update naming no `url` preserves the row's key cell for the canonical, foreign and bare shapes; a bare key never gains a link | P4 | P4 | execute-phase | `bun test packages/agentic-workflow/test/runner.ceremony-p1p2.test.mjs` exits 0 with the three preserve cases | the readout in an E line | verified |
+| O3 | S2, S4 | an update whose explicit `url` composes a different key cell refuses `key-moved` naming both, before any byte moves; a matching `url` writes | P3 | P3 | execute-phase | `bun test packages/agentic-workflow/test/edit.test.mjs` exits 0 with the refusal case and the byte-identical assertion | the readout in an E line | verified |
+| O4 | S4, AC4 | a create composes `[#N](<base>/N)` from the declared `keyLinkBase`, an explicit `url` wins over it, and the ceremony route registers a new fix row with its link | P4 | P4 | execute-phase | `bun test packages/agentic-workflow/test/edit.test.mjs packages/agentic-workflow/test/runner.ceremony-p1p2.test.mjs` exits 0 with the create cases | the readout in an E line | verified |
+| O5 | S2, AC5 | `WRITER_REFUSAL_REASONS` holds five members including `key-moved`, the crate README's `writer-driver-contract@1` vocabulary row lists it, and the writer suite pins it | P5 | P5 | execute-phase | `bun test packages/agentic-workflow/test/writer.driver.test.mjs` exits 0 with the five-member pin and `rg -c 'key-moved' packages/agentic-workflow/README.md` matches 2 | the pin, the README match and the changeset lint in an E line | verified |
+| O6 | AC6 | the live index and the projection stay green through the change | P6 | P6 | execute-phase | `bun packages/agentic-workflow/bin/agentic-workflow.mjs roadmap-settle` exits 0 and `... docs-generate --check` exits 0 after the re-render | both readouts in an E line | verified |
+| O7 | AC6 | both crate runtimes stay green with the re-pinned expectations | P6 | P6 | execute-phase | `bun run --cwd packages/agentic-workflow test` and `bun run --cwd packages/agentic-workflow test:node` exit 0 | the two readouts in an E line | verified |
 
 ## Triaged steps
 
@@ -369,6 +374,17 @@ No OPEN row: this unit runs the owner's local inline apply workflow (no
 - **D1** — 2026-12-11, supersedes #928's D1 (`docs/fix/928-fixes-table-key-cell-placeholder/SPEC.md` Log D1): that decision kept an explicit caller `url` as "the caller declaring the key" so the ceremony's consumer-table normalization could keep rewriting a foreign key link. #925's second comment names that same rewrite the defect ("silently replaces the row's existing `[#N](issues/N)` key link with whatever URL the caller carried") and orders the CAS-style refusal instead. Both halves now hold at once because the two faces are different callers: the **ceremony route** derives its url and therefore declares nothing (it passes `keyLinkBase` for the create arm), while a **direct writer/CLI caller** that carries a url for an existing row is declaring the key — a disagreement refuses `key-moved`, never a silent move. The consequence is accepted deliberately: `runner.ceremony-p1p2`'s consumer case pins a rewrite no caller asks for, and its expectation is re-pinned to the preserve (test line, with this decision id).
 - **D2** — 2026-12-11, `key-moved` enters the published `WRITER_REFUSAL_REASONS` rather than staying an applier string (#928's first cut shipped it unpublished and then dropped it). The driver's contract publishes a closed refusal set and passes an applier's `reason` through unvalidated (`src/writer/driver.mjs:128`), so an unpublished reason escapes the one owner the closed-vocabulary rule names. Cost: one schema-package member + the README block's list, both in this change.
 - **E1** — 2026-12-11, the pre-cut probe (scratch `/tmp/aw925-probe`, removed) against `HEAD 3f7bf4335`: `fixRowUpsert` on a fixture row keyed `[#916](…/pull/922)` with `{issue: 916, url: '…/issues/916', status: 'done'}` → `ok: true`, row rewritten to `[#916](…/issues/916)`, `checkIndexTable` → `{ok: true, violations: []}`; the same call on a bare `916` key → `[#916](…/issues/916)`; the `Notes` cell survived in both (the #921 half). Exit 0.
+- **D3** — 2026-12-11, AC3 re-pinned to the crate's refusal convention (found while closing O3): `throwRefusal` sets the message to the applier's `detail` and keeps the reason on `WriterError.reason`, so the CLI prints `EDIT REFUSAL — <detail>` — the code is the machine field, not the human line. AC3 now states exactly what the suite proves: `.reason === "key-moved"` (the published member), both cells named in the message and the CLI stderr, exit 2, no byte written. No behaviour changed — the criterion stopped claiming a line shape the crate never emits.
+- **P1** — 2026-12-11, the unit doc cut, the ledgers frozen, the risk tier computed, the row registered through `ceremony roadmap row-upsert` · `dba70c979`.
+- **P2** — 2026-12-11, the red cases landed alone · `5a575e7c4` · `bun test packages/agentic-workflow/test/edit.test.mjs` exit 1 (45 pass / 2 fail — the missing `key-moved` refusal and the ignored `keyLinkBase`), `runner.ceremony-p1p2.test.mjs` exit 1 (the re-pinned consumer expectation and the bare-key preserve), `writer.driver.test.mjs` exit 1 (the fifth reason) — justifies: an update must not move the row's key link, a create must compose it, and the set is closed (contract, failure-path).
+- **E2** — 2026-12-11, the green run after P3/P4 · `85eb6028f` · `bun test packages/agentic-workflow/test/edit.test.mjs packages/agentic-workflow/test/writer.driver.test.mjs` exit 0 · 60 pass / 0 fail; `bun test packages/agentic-workflow/test/runner.ceremony-p1p2.test.mjs` exit 0 · 23 pass / 0 fail (the three new ceremony cases and the O20 flag contract included) — justifies: preserve, refuse and compose all hold with the earlier contracts intact (contract).
+- **E3** — 2026-12-11, the differential against the base commit (`git archive 3f7bf4335` plus the working tree in `mktemp -d`, both bins over identical fixture repos, removed after): `canonical`, `create`, `feature` and `fixrowmatch` answer byte-identical stdout, stderr and roadmap bytes; `foreign` and `bare` differ only in the preserved key cell; `fixrowdiff` answers exit 2 with no byte written where the base rewrote the row to the PR link — justifies: no unrequested behaviour moved (difference-confined).
+- **E4** — 2026-12-11, `bun run --cwd packages/agentic-workflow-schema test` exit 0 · 994 pass / 0 fail across 58 files — justifies: the published vocabulary's own suite accepts the fifth member (contract).
+- **E5** — 2026-12-11, the live index and the projection: `roadmap-settle` exit 0 · `359 unit docs checked · verdict: PASS · violations: 0`; `docs-generate` wrote the projection (`1 written · 0 deleted · 2 unchanged`) and `docs-generate --check` exit 0 · `verdict: PASS` — justifies: registering the row kept the index and the generated surface truthful (contract).
+- **E6** — 2026-12-11, the published currency: `rg -c 'key-moved' packages/agentic-workflow/README.md` → 2; `bun scripts/lint-changeset.mjs .changeset/roadmap-upsert-key-cell-preservation.md` exit 0 · `ok` — justifies: the closed vocabulary's consumers agree with the constant (distribution-contract).
+- **E7** — 2026-12-11, the two crate legs: `bun run --cwd packages/agentic-workflow test` exit 0 · 108 suites PASS; `bun run --cwd packages/agentic-workflow test:node` exit 0 · 108 suites PASS — justifies: the re-pinned expectations and the new cases hold on both runtimes (contract).
+- **G1** — 2026-12-11, `bun scripts/local-gate.mjs --skip-network --jobs 2` · exit 0 · `local-gate: PASS — 18 step(s) in 1082s`. The first attempt at `--jobs 4` failed one step only: `scripts/corpus-delta-check.test.mjs`'s real-tree case was killed at its own 30000ms bound (load average 13.65 on this 6-CPU box beside other sessions), the suite green standalone in 32.4s the same minute — the load-fragility its allowlist row's `measured` cell records; re-run at `--jobs 2`, every step green.
+- **E8** — 2026-12-11, the live status-only update (the issue's own reproducer, run against this repository): `ceremony roadmap row-upsert --slug 925-roadmap-upsert-notes-preservation --status done` → `upserted: true`, the row's `Notes` cell unchanged byte for byte (the `roadmap_summary` stays) and its key link still `[#925](https://github.com/gtrabanco/agentic-workflow/issues/925)`; `docs-generate --check` exit 0 · `verdict: PASS` — justifies: the reported data-loss path is closed on the live tree, not only in fixtures (failure-path).
 
 ## Next
 
