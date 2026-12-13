@@ -427,6 +427,8 @@ No OPEN row: the owner's local inline workflow runs no `review-change` and no
 
 - **E9** — 2026-12-13, the handoff re-run: `bun test packages/agentic-workflow/test/edit.test.mjs` · 44 pass / 0 fail (E4's three CLI-case failures did not reproduce at this tree — the environment interception cleared, and the gate's `crate-suite-bun` agrees at 0 fail); `ceremony roadmap list` · `{idea:53, defined:0, planned:1, pending:9, in-progress:10, done:206, declined:3}` with all nine remaining `pending` fixes in the `pending` bucket and the only fix-table slug in `idea` being feature row 880's own stale `fold-path-guard` cell (E5's disclosure, unchanged); `ROADMAP_STATUSES` · `idea,defined,planned,pending,in-progress,done,declined`; the legend's three semantics lines at `docs/ROADMAP.md:283,288,293` — justifies: the AC1/AC2/AC4 receipts re-read after the gate, nothing typed from memory (contract, boundary).
 
+- **E10** — 2026-12-13, delivery: the branch is pushed (six commits, every push gate green — the full gate `PASS` at `571s`, the docs-only pushes `PASS` at 15 steps because `test-impact` answered `empty`), PR [#955](https://github.com/gtrabanco/agentic-workflow/pull/955) is open against `main`, and the `## Fixes` row settled to `done · [#955](…)` through the fixes writer (`roadmap docs/ROADMAP.md fixrow`, CAS `--expect 17fb01a1…`, `before 17fb01a1` → `after 593a09fa`, one cell moved, key link and notes byte-identical — proven on a scratch copy first); `roadmap-settle` · 357 unit docs, `verdict: PASS`, 0 violations — justifies: the delivery receipt, no hand edit and no self-approval (contract, boundary).
+
 - **D1** — 2026-12-12, owner decision at cut (S6/A1): `pending` joins the
   closed vocabulary as *registered, not triaged*; `planned` is *registered
   and triaged*. `pending` stays untriaged in the scheduler because that is
@@ -436,16 +438,19 @@ No OPEN row: the owner's local inline workflow runs no `review-change` and no
 ## Next
 
 P1–P6 closed: the ledgers are frozen and `verified`, the root gate is green on
-this tree (`E8`). Nothing is done until the owner's verdict — `aw-apply` §8:
-the owner is the external verifier and self-approval grants nothing.
+this tree (`E8`), the branch is pushed and PR [#955](https://github.com/gtrabanco/agentic-workflow/pull/955)
+is open with the row settled to `done` (`E10`). Nothing is merged and nothing is
+done until the owner's verdict — `aw-apply` §8: the owner is the external
+verifier and self-approval grants nothing.
 
-Next: the PR (`Closes #921`), then the owner's review. A reported blocker earns
-one correction batch against it and one recheck of the touched rows (§9); a new
-finding goes back to the owner and ends the turn.
+Next: the owner's verdict on PR #955. A reported blocker earns one correction
+batch against it and one recheck of the touched rows (§9); a new finding goes
+back to the owner and ends the turn.
 
 ## References
 
 - Issue: https://github.com/gtrabanco/agentic-workflow/issues/921
+- PR: https://github.com/gtrabanco/agentic-workflow/pull/955
 - Roadmap row: `docs/ROADMAP.md` § Fixes
 - #925 — the update-destroys-existing writer class (cell preservation,
   AC4's required coupling)
