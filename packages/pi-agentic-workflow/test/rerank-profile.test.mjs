@@ -108,7 +108,7 @@ test("rerank: registration refuses a top_n that is not a positive integer", () =
 });
 
 test("rerank: registration refuses a top_n above the pool it ranks", () => {
-  assertRefused({ ...FIXTURE_RERANK, top_n: 101, pool: 100 }, "top_n (101) must not exceed pool (100)");
+  assertRefused({ ...FIXTURE_RERANK, top_n: 101, pool: 100 }, "top_n \\(101\\) must not exceed the pool it ranks \\(100\\)");
 });
 
 test("rerank: registration refuses a pool that is not a positive integer", () => {
@@ -120,7 +120,7 @@ test("rerank: registration refuses a pacing block without a positive request cap
   assertRefused({ ...FIXTURE_RERANK, pacing: {} }, "pacing.requestsPerMinute must be a positive integer");
   assertRefused({ ...FIXTURE_RERANK, pacing: { requestsPerMinute: 0 } }, "pacing.requestsPerMinute must be a positive integer");
   const { pacing: _omitted, ...withoutPacing } = FIXTURE_RERANK;
-  assertRefused(withoutPacing, "pacing.requestsPerMinute must be a positive integer");
+  assertRefused(withoutPacing, "pacing must be an object");
 });
 
 test("rerank: the slot is independent of the embed profile (both ride one registration)", () => {
