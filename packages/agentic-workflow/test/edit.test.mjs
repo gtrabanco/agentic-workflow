@@ -1015,6 +1015,93 @@ describe("Roadmap on the writer driver (issue #498)", () => {
     rmSync(fresh, { force: true });
   });
 
+  it("fixRowUpsert: an update whose url disagrees with the row's key link refuses key-moved and writes no byte (issue #925, D1)", () => {
+    // S2's observed mangle: a payload carrying a PR url flipped a row keyed
+    // `issues/916` to `pull/922` and the row still passed the checker. The
+    // row's key cell is its identity on update — a caller url that composes a
+    // different cell is a conflict (CAS-style), never a silent overwrite.
+    const cliPath = join(tmpdir(), "aw-fixrow-keymoved-" + process.pid + ".md");
+    const doc = [
+      "# Index", "", "## Fixes", "",
+      "| Issue | Topic | Status | Notes |", "|---|---|---|---|",
+      "| [#916](https://github.com/x/y/issues/916) | next-fix | in-progress | first note |",
+    ].join("\n");
+    writeFileSync(cliPath, doc, "utf8");
+    throws(
+      () => fixRowUpsert(cliPath, {
+        issue: 916,
+        url: "https://github.com/x/y/pull/922",
+        topic: "next-fix",
+        status: "done",
+        notes: undefined,
+      }),
+      (error) => {
+        strictEqual(error.name, "WriterError");
+        strictEqual(error.reason, "key-moved");
+        ok(error.message.includes("[#916](https://github.com/x/y/issues/916)"), `the refusal names the row's own cell: ${error.message}`);
+        ok(error.message.includes("[#916](https://github.com/x/y/pull/922)"), `the refusal names the caller's cell: ${error.message}`);
+        return true;
+      },
+    );
+    strictEqual(readFileSync(cliPath, "utf8"), doc, "a refusal writes no byte");
+    rmSync(cliPath, { force: true });
+  });
+
+  it("fixRowUpsert: keyLinkBase composes the key link a create writes, and an update never composes (issue #925)", () => {
+    const base = "https://tracker.invalid/issues";
+    const fresh = join(tmpdir(), "aw-fixrow-keylinkbase-create-" + process.pid + ".md");
+    writeFileSync(fresh, ["# Index", "", "## Fixes", "", "| Issue | Topic | Status | Notes |", "|---|---|---|---|", ""].join("\n"), "utf8");
+    const created = fixRowUpsert(fresh, {
+      issue: 501,
+      keyLinkBase: base,
+      topic: "new-fix",
+      status: "pending",
+      notes: "n",
+    });
+    strictEqual(created.ok, true);
+    ok(
+      readFileSync(fresh, "utf8").includes("| [#501](https://tracker.invalid/issues/501) | new-fix | pending | n |"),
+      readFileSync(fresh, "utf8"),
+    );
+    // The same payload against an existing row preserves that row's own cell:
+    // a base is an insert-time composition, never an update declaration.
+    const existing = join(tmpdir(), "aw-fixrow-keylinkbase-update-" + process.pid + ".md");
+    writeFileSync(
+      existing,
+      [
+        "# Index", "", "## Fixes", "",
+        "| Issue | Topic | Status | Notes |", "|---|---|---|---|",
+        "| [#501](https://elsewhere.invalid/issues/501) | new-fix | pending | first |",
+      ].join("\n"),
+      "utf8",
+    );
+    const updated = fixRowUpsert(existing, { issue: 501, keyLinkBase: base, topic: "new-fix", status: "done" });
+    strictEqual(updated.ok, true);
+    ok(
+      readFileSync(existing, "utf8").includes("| [#501](https://elsewhere.invalid/issues/501) | new-fix | done | first |"),
+      readFileSync(existing, "utf8"),
+    );
+    rmSync(fresh, { force: true });
+    rmSync(existing, { force: true });
+  });
+
+  it("fixRowUpsert: a status-only update keeps an empty Notes cell empty and a bare key bare (issue #925 boundary)", () => {
+    const cliPath = join(tmpdir(), "aw-fixrow-emptyboundary-" + process.pid + ".md");
+    writeFileSync(
+      cliPath,
+      [
+        "# Index", "", "## Fixes", "",
+        "| Issue | Topic | Status | Notes |", "|---|---|---|---|",
+        "| 502 | next-fix | pending |  |",
+      ].join("\n"),
+      "utf8",
+    );
+    const receipt = fixRowUpsert(cliPath, { issue: 502, topic: "next-fix", status: "done" });
+    strictEqual(receipt.ok, true);
+    ok(readFileSync(cliPath, "utf8").includes("| 502 | next-fix | done |  |"), readFileSync(cliPath, "utf8"));
+    rmSync(cliPath, { force: true });
+  });
+
   it("CLI: roadmap fixrow writes a Fixes row — no hand edit", (t, done) => {
     const cliDir = mkdtempSync(join(tmpdir(), "aw-fixrow-cli-"));
     const cliPath = join(cliDir, "ROADMAP.md");
