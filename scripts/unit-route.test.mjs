@@ -1116,3 +1116,50 @@ test("#917 follow-up: a tests-declared unit naming the crate's bin keeps its tes
   const triage = triageOf("57-tests-declared-binpath");
   assert.ok(triage.steps.includes("tests"), `the tests step survives a bin path in the section: ${triage.steps.join(", ")} / skipped: ${JSON.stringify(triage.skipped ?? [])}`);
 });
+
+test("AC1/fix #921: a pending fix with a unit doc routes to the lane, never the executor", () => {
+  const fixture = path.join(os.tmpdir(), `unit-route-921-pending-${process.pid}`);
+  fs.cpSync(FIXTURE, fixture, { recursive: true });
+  try {
+    const roadmapPath = path.join(fixture, ROADMAP_DOCUMENT);
+    const roadmap = fs.readFileSync(roadmapPath, "utf8");
+    fs.writeFileSync(roadmapPath, roadmap.replace(
+      "| [#22](https://example.invalid/issues/22) | execute-fix | `in-progress` |",
+      "| [#22](https://example.invalid/issues/22) | execute-fix | `pending` |",
+    ));
+    const result = spawnSync(
+      process.execPath,
+      [BIN, "unit-route", "22-execute-fix"],
+      { cwd: repoRoot, encoding: "utf8", env: { ...process.env, UNIT_ROUTE_REPO: fixture } },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(routeLine(result.stdout), "plan-from-issue", "a pending row never executes");
+    assert.match(nextLine(result.stdout), /\/unit-lane --fix 22/, "the next command is the lane hand-off");
+    assert.equal(statusLine(result.stdout), "pending");
+  } finally {
+    fs.rmSync(fixture, { recursive: true, force: true });
+  }
+});
+
+test("AC1/fix #921: a planned fix with a unit doc still routes to execute", () => {
+  const fixture = path.join(os.tmpdir(), `unit-route-921-planned-${process.pid}`);
+  fs.cpSync(FIXTURE, fixture, { recursive: true });
+  try {
+    const roadmapPath = path.join(fixture, ROADMAP_DOCUMENT);
+    const roadmap = fs.readFileSync(roadmapPath, "utf8");
+    fs.writeFileSync(roadmapPath, roadmap.replace(
+      "| [#22](https://example.invalid/issues/22) | execute-fix | `in-progress` |",
+      "| [#22](https://example.invalid/issues/22) | execute-fix | `planned` |",
+    ));
+    const result = spawnSync(
+      process.execPath,
+      [BIN, "unit-route", "22-execute-fix"],
+      { cwd: repoRoot, encoding: "utf8", env: { ...process.env, UNIT_ROUTE_REPO: fixture } },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(routeLine(result.stdout), "execute");
+    assert.match(nextLine(result.stdout), /\/execute-phase --fix 22 P2/);
+  } finally {
+    fs.rmSync(fixture, { recursive: true, force: true });
+  }
+});

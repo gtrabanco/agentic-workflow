@@ -359,7 +359,10 @@ test("roadmap: row-upsert settles a fix row and a feature row, and touches no ot
     "[#77](https://github.com/gtrabanco/agentic-workflow/issues/77)",
     "toy",
     "done",
-    "",
+    // Re-pinned by issue #921 (decision D2): a status-only write moves the
+    // status and nothing else. The previous expectation was the erased Notes
+    // cell, which is the data loss the owner's writer contract forbids.
+    "a toy fix",
   ]);
 
   // The feature arm — the same contract, the other table (S2's "both arms").
@@ -509,4 +512,78 @@ test("roadmap: check --slug finds a fix row keyed by its issue link, and still b
   assert.notEqual(absent.code, 0, "an absent row must block");
   assert.equal(absent.json.check, "row-missing");
   assert.equal(absent.json.blocked, true);
+});
+
+// ── issue #921 — the fixes-table status vocabulary ──────────────────────────
+
+test("roadmap: the closed status vocabulary carries the fixes legend's pending", async () => {
+  const { ROADMAP_STATUSES } = await import("../src/runner/ceremony/roadmap.mjs");
+  assert.ok(ROADMAP_STATUSES.includes("pending"), `pending must be expressible: ${ROADMAP_STATUSES.join(", ")}`);
+});
+
+test("roadmap list: every row is bucketed by its own status cell, fixes under pending", (t) => {
+  const { root, write } = makeRepo(t);
+  write("docs/ROADMAP.md", [
+    "# Roadmap", "",
+    "## Features", "",
+    "| NN | Slug | Status | Depends on | Summary |",
+    "| --- | --- | --- | --- | --- |",
+    "| 91 | `toy` | in-progress | — | a toy feature |",
+    "| 92 | `other` | planned | — | a planned feature |",
+    "| 93 | `third` | idea | — | an idea |",
+    "",
+    "## Fixes", "",
+    "| Issue | Topic | Status | Notes |",
+    "| --- | --- | --- | --- |",
+    "| [#77](https://github.com/x/y/issues/77) | toy | pending | waiting |",
+    "| [#78](https://github.com/x/y/issues/78) | planned-fix | planned | triaged |",
+    "| [#79](https://github.com/x/y/issues/79) | done-fix | done · [#5](https://github.com/x/y/pull/5) | shipped |",
+    "",
+  ].join("\n"));
+  const list = ceremony(root, "roadmap", "list");
+  assert.equal(list.code, 0, list.stdout + list.stderr);
+  const byStatus = list.json["by-status"];
+  assert.deepEqual(byStatus.pending, ["toy"], "the fix row lands in pending, not in idea");
+  assert.deepEqual(byStatus.planned, ["other", "planned-fix"], "feature and fix rows share the bucket by their own cell");
+  assert.deepEqual(byStatus["in-progress"], ["toy"]);
+  assert.ok(byStatus.done.includes("done-fix"), "a PR-decorated status still buckets by its leading token");
+  assert.deepEqual(byStatus.idea, ["third"], "the idea bucket holds only a genuine idea — no pending row, no header");
+});
+
+test("roadmap row-upsert: a status-only fix update preserves topic, notes and key cells", (t) => {
+  const { root } = makeRepo(t);
+  const before = readFileSync(join(root, "docs/ROADMAP.md"), "utf8");
+  const row = before.split("\n").find((line) => line.includes("[#77]"));
+  const cells = row.split("|").slice(1, -1).map((cell) => cell.trim());
+  const updated = ceremony(root, "roadmap", "row-upsert", "--slug", "77-toy", "--status", "pending");
+  assert.equal(updated.code, 0, updated.stdout + updated.stderr);
+  const after = readFileSync(join(root, "docs/ROADMAP.md"), "utf8");
+  const next = after.split("\n").find((line) => line.includes("[#77]"));
+  const nextCells = next.split("|").slice(1, -1).map((cell) => cell.trim());
+  assert.equal(nextCells[2], "pending");
+  assert.deepEqual(
+    nextCells.map((cell, i) => (i === 2 ? null : cell)),
+    cells.map((cell, i) => (i === 2 ? null : cell)),
+    `only the status cell may move:\n${row}\n${next}`,
+  );
+  assert.equal(next.includes("[#77]("), true, "the key cell keeps its link");
+});
+
+test("roadmap row-upsert: a status-only feature update preserves depends-on and description", (t) => {
+  const { root, write } = makeRepo(t);
+  write("docs/features/91-toy/SPEC.md", "# feature/91-toy\n\n## Log\n\n");
+  const updated = ceremony(root, "roadmap", "row-upsert", "--slug", "91-toy", "--status", "planned");
+  assert.equal(updated.code, 0, updated.stdout + updated.stderr);
+  const after = readFileSync(join(root, "docs/ROADMAP.md"), "utf8");
+  assert.ok(after.includes("| 91 | toy | planned | — | a toy feature |"), after);
+});
+
+test("roadmap row-upsert: a bad status still refuses and writes nothing", (t) => {
+  const { root } = makeRepo(t);
+  const before = readFileSync(join(root, "docs/ROADMAP.md"), "utf8");
+  const refused = ceremony(root, "roadmap", "row-upsert", "--slug", "77-toy", "--status", "bogus");
+  assert.notEqual(refused.code, 0);
+  assert.equal(refused.json.error, "bad-status");
+  assert.deepEqual(refused.json.allowed.includes("pending"), true);
+  assert.equal(readFileSync(join(root, "docs/ROADMAP.md"), "utf8"), before);
 });

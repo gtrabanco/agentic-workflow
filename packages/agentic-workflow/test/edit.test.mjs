@@ -1091,3 +1091,32 @@ describe("Roadmap on the writer driver (issue #498)", () => {
 function strictNotEqual(a, b) {
   if (a === b) throw new Error(`Expected ${a} !== ${b}`);
 }
+
+describe("Roadmap update preserves cells the caller did not speak about (issue #921)", () => {
+  it("rowUpsert: a status-only update keeps slug, depends-on and description", () => {
+    const path = join(tmpDir, "status-only-feature.md");
+    writeFileSync(path, [
+      "# Roadmap", "",
+      "| NN | Slug | Status | Depends on | Summary |",
+      "|---|---|---|---|---|",
+      "| 12 | `alpha` | in-progress | 11 | the real summary |",
+      "",
+    ].join("\n"), "utf8");
+    const receipt = rowUpsert(path, { nn: "12", slug: "alpha", status: "planned" });
+    strictEqual(receipt.ok, true);
+    ok(readFileSync(path, "utf8").includes("| 12 | alpha | planned | 11 | the real summary |"), readFileSync(path, "utf8"));
+  });
+
+  it("fixRowUpsert: a status-only update keeps topic, notes and the key link", () => {
+    const path = join(tmpDir, "status-only-fix.md");
+    writeFileSync(path, [
+      "# Index", "", "## Fixes", "",
+      "| Issue | Topic | Status | Notes |", "|---|---|---|---|",
+      "| [#499](https://github.com/x/y/issues/499) | next-fix | in-progress | first note |",
+      "",
+    ].join("\n"), "utf8");
+    const receipt = fixRowUpsert(path, { issue: 499, status: "pending" });
+    strictEqual(receipt.ok, true);
+    ok(readFileSync(path, "utf8").includes("| [#499](https://github.com/x/y/issues/499) | next-fix | pending | first note |"), readFileSync(path, "utf8"));
+  });
+});

@@ -84,7 +84,7 @@ move.
 | `issue.title` | the guarded title. **Empty** — and only ever empty — when the guard excluded the issue's text: the plan carries no title rather than a placeholder it invented, and `degraded[]` names that issue, the source and the role. |
 | `issue.command` | `/unit-lane --from-issue <N>` |
 | `issue.reason.kind` | `satisfied-inputs` · `surface-conflict` (after the previous occupant) · `soft-ordered` · `untriaged` (no triage anywhere; provisional) · `soft-deps-open` (soft deps not delivered strictly first: other lane, later in the lane, unbatched, or `state unknown`) · `file-overlap` (the row waits a batch because its file claims intersect an earlier lane's; the detail names the partner and the paths) |
-| `issue.triaged` | `false` when the roadmap row is below `planned` **and** the body carries no verdict (`fix-now`, `postponed`, `promoted`, `wontfix`) |
+| `issue.triaged` | `false` when the roadmap fix row reads `pending` or `idea` — *registered, not triaged*, the meaning `docs/ROADMAP.md` § Fix status legend owns — **and** the body carries no verdict (`fix-now`, `postponed`, `promoted`, `wontfix`). `planned`+ is triaged, and a body verdict outranks the row |
 | `issue.size_hint` | `light` / `mixed` / `heavy` — the declared `(S)`/`(M)`/`(L)`/`(XL)` token, else the distinct-surface count (1, 2, ≥3). A parenthesised letter outside that set — a body's `[A(X) U(Y) M(Z) D(W)]` git status codes — is prose, so the count decides |
 | `lane.size_hint` | the max of its issues' hints — a fact, never a lane-count policy |
 | `issue.claimed` | `true` only for a **live** claim on this exact `(issue, lane)` pair: another lane's claim never marks it, an expired one never does |

@@ -1916,3 +1916,28 @@ test("#308 F45 a `## Findings` heading quoted inside a fence does not make a leg
   assert.equal(unit.review_pending, false,
     `the ledger's current REVIEW-RAN still counts: ${JSON.stringify(unit)}`);
 });
+test("P1/fix #921: a fix row at pending is read with its own status, not mapped to idea", () => {
+  const { run } = makeFixture({
+    fixRows: ["| [#91](https://example.invalid/issues/91) | `alpha` | pending | registered, not triaged |"],
+  });
+  const result = run();
+  assert.equal(result.status, 0, result.stderr);
+  const envelope = parseEnvelope(result.stdout);
+  const fix = envelope.detail.fixes.find((entry) => entry.id === "fix-91");
+  assert.ok(fix, `the fix must be projected: ${JSON.stringify(envelope.detail.fixes)}`);
+  assert.equal(fix.status, "pending");
+  assert.equal(envelope.detail.workflow_observations.join("\n").includes("nearest five-state"), false);
+  assert.equal(envelope.detail.design_candidates.some((c) => c.id === "fix-91"), false);
+  assert.equal(envelope.detail.startable_now.includes("fix-91"), false);
+});
+
+test("P1/fix #921: the unknown-status fallback still names the raw token", () => {
+  const { run } = makeFixture({
+    fixRows: ["| [#92](https://example.invalid/issues/92) | `beta` | scheduled | weird |"],
+  });
+  const result = run();
+  assert.equal(result.status, 0, result.stderr);
+  const envelope = parseEnvelope(result.stdout);
+  assert.equal(envelope.detail.fixes.find((entry) => entry.id === "fix-92").status, "idea");
+  assert.match(envelope.detail.workflow_observations.join("\n"), /scheduled/);
+});
