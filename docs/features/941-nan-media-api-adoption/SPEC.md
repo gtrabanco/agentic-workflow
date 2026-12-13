@@ -55,6 +55,11 @@ Requirements quoted verbatim from the issue's own words.
 **S2 — Embeddings write-path swap.**
 > the crate's embeddings client keeps owning batch/pacing/backoff/store; its POST+parse against `/embeddings` is replaced by the provider's `nanEmbedRaw` (keep `fetchImpl` injection for tests at both ends; byte-identical request shape so the catalog-parity and sync tests stay honest). The duplicate transport logic is deleted (IR6: the provider surface it duplicated now exists).
 
+**S2a — the owner's redirect (correction, 2026-12-13).**
+> "Pero no sería reemplazar la parte de embeddings en @gtrabanco/agentic-workflow sino en @gtrabanco/pi-nan-agentic-workflow para que lo use como tools de forma nativa porque entiendo que es mejor opción. … No sé si es posible a día de hoy, si sería mejor hacer esto tras otra feature/issue o habría que modificar la implementación de los embeddings y algo en agentic-workflow."
+
+Resolves per D1: the swap's home is the **preset**; the lane's feasibility findings decide what lands here — the preset-side write path is not reachable today (INV-012), so the crate-side seam is promoted to its own feature ([#953](https://github.com/gtrabanco/agentic-workflow/issues/953), owner option (b)), and **this unit delivers only the S3 rerank donor + the S1/S4/S5 verdicts**. The native-tools half needs nothing: the provider has registered `nan_embed`/`nan_rerank` as pi tools since 1.9.2.
+
 **S3 — Rerank adoption seam #911-side.**
 > with the preset riding the new pin, register the NaN rerank donation beside the embed profile (model `rerank`, `top_n ≤ pool`, per-query request cap) so #911's crate-side seam has a donor to consume — #911 itself owns the query-funnel seam; this unit only ships the preset-side profile/export.
 
@@ -79,7 +84,7 @@ Requirements quoted verbatim from the issue's own words.
 **What stops being true when the change lands**
 
 - S3 adds a second profile shape to the preset registration — the `embedProfile`-only shape of `ProviderPreset` (pi-agentic-workflow `src/config/presets.ts`) gains a sibling the settings console does not render yet (the console row is #911's surface, not this unit's).
-- Nothing else stops being true: S1 is a no-op at the current pin, S4 is a quiet-pin verdict, and the issue's S2 transport swap is **refused by this unit's design** (see Q1) — the crate's client, its tests, and its vendor-neutral gate all stay as they are.
+- Nothing else stops being true: S1 is a no-op at the current pin, S4 is a quiet-pin verdict, and the issue's S2 transport swap is redirected, not landed — the crate-side swap is refused (INV-008..013), the preset-side one is not reachable today (INV-012), and the seam that would enable it is promoted to [#953](https://github.com/gtrabanco/agentic-workflow/issues/953). The crate's client, its tests, and its vendor-neutral gate all stay as they are.
 
 **What must be asked before touching something live on the other side**
 
@@ -99,6 +104,7 @@ Requirements quoted verbatim from the issue's own words.
 | The NaN preset registration (`packages/pi-nan-agentic-workflow/src/extension.ts`) | registers `rerankProfile: NAN_RERANK_PROFILE` beside `embedProfile: NAN_EMBED_PROFILE` | planned (P3) |
 | `getEmbedProfiles()` analogue — `getRerankProfiles()` | exported alongside for the future consumer (#911's seam) | planned (P2) |
 | #911's crate-side query-funnel seam | **n/a this unit** — the donor is registered; the consumer is #911's | n/a (by scope) |
+| The owner's embeddings-via-preset redirect (#953, the promoted feature) | **n/a this unit** — not reachable today (INV-012: the write path runs in the spawned runner process); filed as [#953](https://github.com/gtrabanco/agentic-workflow/issues/953) with this unit's receipts | n/a (promoted to #953) |
 | Settings console embed-profile action | **n/a this unit** — the rerank console row is #911's surface | n/a (by scope) |
 | `nanEmbedRaw`/`nanRerankRaw` consumption in the crate | **n/a this unit** — refused by design (Q1) | n/a (refused) |
 
@@ -223,17 +229,22 @@ Added by this unit's design (the refusal's scope boundary): the crate's embeddin
   ```
   /unit-lane --from-issue #941  (issue: NEW FEATURE: adopt pi-nan-provider's typed media API (nanEmbedRaw/nanRerankRaw) for the doc-index write path and #911's rerank donor)
   ```
-- **D1** — 2026-12-13, decision — Q1 — *(pending owner answer; see `decisions.md` open-questions@1)*
+- **E1** — 2026-12-13, `npm pack @gtrabanco/pi-nan-provider@1.10.1` + tarball read · exit 0 · `nanEmbedRaw`/`nanRerankRaw` exported (src/index.ts:169-171); `nanRequest` errors carry no status/retryAfter (src/nan-tools.ts:137-189).
+- **E2** — 2026-12-13, `npm view @gtrabanco/pi-nan-provider version` · exit 0 · `1.10.1` (still registry latest; time map read — releases 1.9.3→1.10.1 landed 2026-12-11/12).
+- **E3** — 2026-12-13, feasibility imports (bun 1.4.6, node 26.13.0) · bun resolves the TS-source package only inside its own install tree (`PIENV-NODE OK function` under `/home/agent/.pi/agent/npm/node_modules/`); node 26.13.0 refuses TS stripping under `node_modules` (`ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING`) — receipts for INV-004/INV-012's verdicts.
+- **E4** — 2026-12-13, `runner needs-input docs/features/941-nan-media-api-adoption` · exit 0 after the ledger fix · Q1 printed with options, Decision: open.
+- **D1** — 2026-12-13, decision — Q1 — the owner redirected the swap's home to the preset and asked whether it is possible today; the lane's feasibility findings answer: the preset-side rerank donor is (INV-014), the preset-side embeddings write-path is not (INV-012 — the write path runs in the spawned runner process and needs a crate-side embedder-injection seam, filed as its own feature), and the native-tools half already exists (provider 1.9.2+). Scope: rerank donor + pin/capability verdicts here; the embeddings redirect promoted to its own issue; scope `cross-unit`.
 
 ## Next
 
-The owner answers Q1 (the batched ask in `decisions.md`); the lane then re-triages with the resolved scope and pastes the triage block.
+Triage re-runs on the resolved scope (`runner unit-route --triage 941-nan-media-api-adoption`) and its block is pasted verbatim below; then the plan phase and the implementation hand-off.
 
 ## References
 
 - Issue [#941](https://github.com/gtrabanco/agentic-workflow/issues/941) — the request
 - Upstream [pi-nan-provider#107](https://github.com/gtrabanco/pi-nan-provider/issues/107) — the typed API (CLOSED; shipped 1.10.x, verified from the tarball)
 - [#911](https://github.com/gtrabanco/agentic-workflow/issues/911) — the rerank consumer (owns the crate-side seam)
+- [#953](https://github.com/gtrabanco/agentic-workflow/issues/953) — the promoted embedder-injection seam feature (this unit's D1 redirect, owner option (b)); blocked-by #941
 - Feature [388](docs/features/388-extract-nan-vendor-coupling/SPEC.md) — the vendor-neutrality extraction the refused swap would have crossed
 - Fix [875](docs/fix/875-pi-nan-provider-pin-drift/SPEC.md) — the `fix(deps)` pin precedent S1 cites
 - Pre-spec: [pre-spec.md](./pre-spec.md) (2026-12-13)
