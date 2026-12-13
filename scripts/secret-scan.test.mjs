@@ -754,6 +754,73 @@ test("the tracked declared-path finding names the path, not a line: a declaratio
   }
 });
 
+/* -------------------------------------------- the extraRules extension    */
+
+test("a project's declared extra rule is matched beside the shipped table", () => {
+  const t = fixtureRepo();
+  try {
+    t.write(
+      path.join(".pi", "agentic-workflow.json"),
+      `${JSON.stringify({ secretsScan: { extraRules: [{ name: "acme-token", pattern: "\\bacme_[A-Za-z0-9]{24}\\b", description: "Acme's service token" }] } }, null, 2)}\n`,
+    );
+    const base = t.commit("chore: declare an extra rule");
+    t.write("app.txt", `token acme_${"A1b2C3d4E5f6G7h8I9j0K1l2"}\n`);
+    t.commit("feat: a house-format token");
+    const result = CLI(["--root", t.root, "--base", base]);
+    assert.equal(result.status, 1, `the declared shape is a finding: ${result.stdout}${result.stderr}`);
+    assert.match(result.stdout, /FINDING app\.txt:1 — acme-token/u, "the finding prints the project's own rule name");
+  } finally {
+    fs.rmSync(t.root, { recursive: true, force: true });
+  }
+});
+
+test("an absent secretsScan section adds no shape: the shipped table alone decides", () => {
+  const t = fixtureRepo();
+  try {
+    const base = t.commit("chore: nothing declared");
+    t.write("app.txt", `token acme_${"A1b2C3d4E5f6G7h8I9j0K1l2"}\n`);
+    t.commit("feat: a house-format token with no declaration");
+    const result = CLI(["--root", t.root, "--base", base]);
+    assert.equal(result.status, 0, `undeclared means the shape is not judged: ${result.stdout}${result.stderr}`);
+  } finally {
+    fs.rmSync(t.root, { recursive: true, force: true });
+  }
+});
+
+test("an extra rule that shadows a shipped rule is refused by name, never silently added", () => {
+  const t = fixtureRepo();
+  try {
+    t.write(
+      path.join(".pi", "agentic-workflow.json"),
+      `${JSON.stringify({ secretsScan: { extraRules: [{ name: "github-token", pattern: "\\bghp_[A-Za-z0-9]{36}\\b", description: "a shadow" }] } })}\n`,
+    );
+    t.commit("chore: a shadowing rule");
+    const result = CLI(["--root", t.root, "--all"]);
+    assert.equal(result.status, 2, `a shadowing name is a usage error: ${result.stdout}${result.stderr}`);
+    assert.match(result.stderr, /github-token/u);
+    assert.match(result.stderr, /shipped rule/u, "the refusal names what the name collides with");
+  } finally {
+    fs.rmSync(t.root, { recursive: true, force: true });
+  }
+});
+
+test("a malformed extra rule refuses the scan instead of being skipped", () => {
+  const t = fixtureRepo();
+  try {
+    t.write(
+      path.join(".pi", "agentic-workflow.json"),
+      `${JSON.stringify({ secretsScan: { extraRules: [{ name: "acme-token", pattern: "(", description: "broken" }] } })}\n`,
+    );
+    t.commit("chore: a broken pattern");
+    const result = CLI(["--root", t.root, "--all"]);
+    assert.equal(result.status, 2, `an uncompilable pattern is a usage error: ${result.stdout}${result.stderr}`);
+    assert.match(result.stderr, /acme-token/u);
+    assert.match(result.stderr, /regular expression/u);
+  } finally {
+    fs.rmSync(t.root, { recursive: true, force: true });
+  }
+});
+
 /* A repo-local fixture that keeps the helper above free of duplicated `finally`
  * blocks: the range cases use it, and every caller removes the tree. */
 function fixtureRepo() {
