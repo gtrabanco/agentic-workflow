@@ -64,7 +64,6 @@ test("a linked worktree gains the session stamp in its own admin dir, never the 
     // D1: the git-config spelling would have stamped the whole repository.
     const shared = fs.readFileSync(path.join(root, ".git", "config"), "utf8");
     assert.equal(shared.includes("session"), false, "the shared config is untouched");
-    assert.equal(git(["config", "--local", "--get", "aw.session"], root).length >= 0, true);
   });
 });
 
