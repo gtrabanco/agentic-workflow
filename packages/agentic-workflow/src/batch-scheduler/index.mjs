@@ -955,6 +955,19 @@ function isTriaged(status, body = "") {
   return ["planned", "in-progress", "done"].includes(token);
 }
 
+/**
+ * The roadmap state a lane row's `untriaged` note names (issue #921). The old
+ * note said "below planned", which misread the fixes legend's own token:
+ * `pending` is *registered, not triaged*, not a row that fell short of a
+ * threshold. The note names what the row actually says.
+ */
+function triageState(status) {
+  const token = String(status ?? "").split("·")[0].trim();
+  if (token === "pending") return "roadmap status 'pending' (registered, not triaged)";
+  if (token === "") return "no roadmap row";
+  return `roadmap status '${token}' (untriaged)`;
+}
+
 function slugify(title) {
   return title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48).replace(/-+$/, "") || "unit";
 }
@@ -1163,6 +1176,7 @@ export function buildBatchPlan({
       softAll: prose.soft,
       proseHard: prose.proseHard,
       size: sizeHint(issue, surfaceSet),
+      roadmapStatus: fixStatusByNumber.get(issue.number),
       triaged: isTriaged(fixStatusByNumber.get(issue.number), issue.body),
     });
   }
@@ -1605,7 +1619,7 @@ function buildLanes(
         );
       }
       if (!row.triaged) {
-        parts.push("no triage yet (roadmap status below planned) — scope undetermined; co-scheduling provisional until the lane's triage runs");
+        parts.push(`no triage yet (${triageState(row.roadmapStatus)}) — scope undetermined; co-scheduling provisional until the lane's triage runs`);
       }
       if (undelivered.length > 0) parts.push(`open soft deps: ${undelivered.join(", ")}`);
       // A row the overlap pass moved says so (issue #854): the plan never

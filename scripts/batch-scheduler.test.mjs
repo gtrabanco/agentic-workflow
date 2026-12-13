@@ -3045,3 +3045,37 @@ test("S10: the shipped vocabulary has one owner and no second copy", () => {
     "and the owner's list is the shipped one, in order",
   );
 });
+
+// ── issue #921 — the fix legend's pending is registered, not triaged ────────
+
+test("T2/#921: a pending fix row is untriaged because the legend says so", () => {
+  const root = scratchRoot();
+  try {
+    fs.mkdirSync(path.join(root, "docs"), { recursive: true });
+    fs.writeFileSync(path.join(root, "docs", "ROADMAP.md"), roadmapDocWithFixes([[41, "registered-fix", "pending", "registered, not triaged"]]));
+    const issues = [issue(41, "Registered fix", whereSection(["skills/alpha/SKILL.md"]))];
+    const plan = buildBatchPlan(baseInput(issues, root));
+    const row = plan.batches[0].lanes[0].issues[0];
+    assert.equal(row.triaged, false, "pending is below triage by definition");
+    assert.equal(row.reason.kind, "untriaged");
+    assert.doesNotMatch(row.reason.detail, /below planned/u, "the reason names the state, not a comparison that misreads the token");
+    assert.match(row.reason.detail, /pending/u);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("T2/#921: a planned fix row is triaged and stays satisfied-inputs", () => {
+  const root = scratchRoot();
+  try {
+    fs.mkdirSync(path.join(root, "docs"), { recursive: true });
+    fs.writeFileSync(path.join(root, "docs", "ROADMAP.md"), roadmapDocWithFixes([[42, "triaged-fix", "planned", "Tasks produced"]]));
+    const issues = [issue(42, "Triaged fix", whereSection(["skills/beta/SKILL.md"]))];
+    const plan = buildBatchPlan(baseInput(issues, root));
+    const row = plan.batches[0].lanes[0].issues[0];
+    assert.equal(row.triaged, undefined);
+    assert.equal(row.reason.kind, "satisfied-inputs");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

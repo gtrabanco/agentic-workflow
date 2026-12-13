@@ -18,8 +18,39 @@ import { out, fail, block, onlyFlags, parseFlags, resolveUnit, listUnits, git } 
 import { rowUpsert, fixRowUpsert, issueKeyInCell } from "../../edit/Roadmap.mjs";
 import { ROADMAP_DOCUMENT, ROADMAP_FEATURES_HEADING, ROADMAP_FIXES_HEADING, roadmapSection, roadmapTableRows } from "../../index-document.mjs";
 
-/** The closed status vocabulary a row's cell opens with. */
-export const ROADMAP_STATUSES = Object.freeze(["idea", "defined", "planned", "in-progress", "done", "declined"]);
+/** The closed status vocabulary a row's cell opens with. The fixes table's
+ * legend owns the meaning of `pending`: registered, not triaged; `planned` is
+ * registered and triaged (the legend cites this closed set — IR11). */
+export const ROADMAP_STATUSES = Object.freeze(["idea", "defined", "planned", "pending", "in-progress", "done", "declined"]);
+
+/** A header cell folded for comparison (emphasis and case dropped). */
+const headerWord = (cell) => String(cell ?? "").replace(/[`*_]/gu, "").trim().toLowerCase();
+
+/**
+ * The data rows of one roadmap table, normalized to `{ slug, status }`.
+ *
+ * `roadmapTableRows` answers arrays (not objects) and keeps the header row.
+ * The old reader used `row.status ?? row[3]`, which is always `undefined` on an
+ * array — every row was bucketed under the `?? "idea"` fallback (issue #921).
+ * Read the column positions from the table's own header, so a consumer-shaped
+ * table keeps its own layout; fall back to the canonical positions when no
+ * header is present.
+ */
+function statusRows(rows, kind) {
+  const first = rows[0] ?? [];
+  const statusAt = first.findIndex((cell) => headerWord(cell) === "status");
+  const slugAt = first.findIndex((cell) => (kind === "fix"
+    ? ["topic", "summary", "title", "slug"]
+    : ["slug", "topic", "summary", "title"]).includes(headerWord(cell)));
+  const keyed = statusAt !== -1 && slugAt !== -1;
+  const header = keyed && (kind === "fix"
+    ? ["issue", "issues", "#"].includes(headerWord(first[0]))
+    : headerWord(first[0]) === "nn");
+  return rows.slice(header ? 1 : 0).map((row) => ({
+    slug: String(row[keyed ? slugAt : 1] ?? row[2] ?? "").replace(/[`*]/gu, "").trim(),
+    status: row[keyed ? statusAt : 2] ?? "",
+  }));
+}
 
 /** The project's index: the worktree enclosing the caller, never the crate's own. */
 const roadmapPath = () => join(gitRoot(process.cwd()), ROADMAP_DOCUMENT);
@@ -45,10 +76,14 @@ export function roadmap(op, argv) {
       onlyFlags(flags, []);
       const { features, fixes } = table();
       const byStatus = Object.fromEntries(ROADMAP_STATUSES.map((status) => [status, []]));
-      for (const row of [...features, ...fixes]) {
-        const cell = String(row.status ?? row[3] ?? "").trim();
+      const rows = [
+        ...statusRows(features, "feature"),
+        ...statusRows(fixes, "fix"),
+      ];
+      for (const row of rows) {
+        const cell = String(row.status ?? "").trim();
         const status = ROADMAP_STATUSES.find((value) => cell.startsWith(value)) ?? "idea";
-        byStatus[status].push(row.slug ?? row[2]);
+        byStatus[status].push(row.slug);
       }
       out({ "by-status": byStatus });
     }
@@ -76,14 +111,14 @@ export function roadmap(op, argv) {
           url: `https://github.com/gtrabanco/agentic-workflow/issues/${flags.issue ?? nn}`,
           topic: flags.slug.replace(/^\d+-/u, ""),
           status: String(flags.status),
-          notes: flags.summary ?? "",
+          notes: flags.summary,
         })
         : rowUpsert(roadmapPath(), {
           nn,
           slug: flags.slug.replace(/^\d+-/u, ""),
           status: String(flags.status),
-          dependsOn: flags["depends-on"] ?? "—",
-          description: flags.summary ?? "",
+          dependsOn: flags["depends-on"],
+          description: flags.summary,
         });
       out({ upserted: receipt.ok, slug: flags.slug, status: flags.status, sha: git(["hash-object", roadmapPath()]) });
     }
