@@ -16,9 +16,13 @@
  * The cases assert the obligations, not the implementation:
  *
  *   O2 — the contract is validated, never trusted: a module whose factory does
- *        not answer `{model, embed}` is refused at construction, and a transport
- *        whose failure carries no machine-readable `status` is refused by the
- *        probe before the pass starts;
+ *        not answer `{model, embed}` is refused at construction (the shape is
+ *        checked up front); a runtime failure's `status`/`retryAfter` drive the
+ *        same ladder the built-in client's do, and a status-less transient
+ *        failure degrades like the pass's own ladder (F2);
+ *   O2/F1 — resolving the seam bills nothing: the validated contract is the
+ *        shape plus the machine-readable failure at the point of failure, never
+ *        a probe request at construction;
  *   O6 — absence is unobservable: with no variable set the resolved transport IS
  *        the generic client's product;
  *   O7 — the crate's resolved `fetchTimeoutMs` reaches the factory, so the
@@ -168,24 +172,27 @@ describe("resolveTransport — the injected transport is validated, never truste
     }
   });
 
-  it("refuses a transport whose failure carries no machine-readable status, at construction", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "seam-noStatus-"));
+  it("resolves without billing a request: a transport that would fail is not called by the seam (F1)", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "seam-nobill-"));
     try {
       const file = transportModule(
         dir,
         "transport.mjs",
-        `export default function createEmbedTransport() { return { model: "donated", async embed() { throw new Error("plain failure, no status"); } }; }\n`,
+        `export let calls = 0;
+         export default function createEmbedTransport() { return { model: "donated", async embed() { calls += 1; return []; } }; }
+         export function callCount() { return calls; }
+        `,
       );
-      await rejects(
-        () => resolveTransport({ embedCfg: CONFIGURED, env: { [TRANSPORT_ENV]: file }, pacing: resolvePacing({ env: {} }) }),
-        /status/,
-      );
+      const transport = await resolveTransport({ embedCfg: CONFIGURED, env: { [TRANSPORT_ENV]: file }, pacing: resolvePacing({ env: {} }) });
+      strictEqual(transport.model, "donated");
+      const module = await import(file);
+      strictEqual(module.callCount(), 0);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
   });
 
-  it("accepts a transport whose failure carries a numeric status", async () => {
+  it("accepts a transport whose runtime failure carries a numeric status, and resolves before it is called (F2)", async () => {
     const dir = mkdtempSync(join(tmpdir(), "seam-status-"));
     try {
       const file = transportModule(
@@ -196,6 +203,30 @@ describe("resolveTransport — the injected transport is validated, never truste
       const transport = await resolveTransport({ embedCfg: CONFIGURED, env: { [TRANSPORT_ENV]: file }, pacing: resolvePacing({ env: {} }) });
       strictEqual(transport.model, "donated");
     } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("treats a status-less transient failure as the pass's ladder does, never as a seam refusal (F2)", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "seam-transient-"));
+    const root = fixture({ "a.md": "# A\nalpha body\n" });
+    try {
+      const file = transportModule(
+        dir,
+        "transport.mjs",
+        `export default function createEmbedTransport() {
+           return { model: "donated", async embed() { throw new TypeError("fetch failed"); } };
+         }
+        `,
+      );
+      const env = { [TRANSPORT_ENV]: file };
+      const embedCfg = resolveEmbedConfig({ config: {}, env: { ...env, AGENTIC_WORKFLOW_DOC_EMBEDDINGS_BASE_URL: "https://x/v1", AGENTIC_WORKFLOW_DOC_EMBEDDINGS_MODEL: "m", AGENTIC_WORKFLOW_DOC_EMBEDDINGS_API_KEY: "k" } });
+      const pacing = resolvePacing({ env: {}, cli: { requestsPerMinute: 60000, maxAttempts: 1, baseDelayMs: 1, maxDelayMs: 2 } });
+      const transport = await resolveTransport({ embedCfg, env, pacing });
+      strictEqual(transport.model, "donated");
+      await rejects(() => embedPendingChunks(root, transport, { pacing, sleep: async () => {} }), /fetch failed/);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
       rmSync(dir, { recursive: true, force: true });
     }
   });
