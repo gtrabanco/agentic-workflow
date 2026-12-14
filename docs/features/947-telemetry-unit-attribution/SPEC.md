@@ -3,7 +3,7 @@
 # (type) and to the requirement count (scope).
 type: feature
 scope: medium
-# ac-hash: <sha256 of the ## Acceptance criteria section — the design step writes it>
+# ac-hash: 637e1a1add2839d7ee8fd811bc6f2d208fc8e4ba61e1b3ccefb3c31c1475463b
 roadmap_summary: unit attribution for reconstructed telemetry samples from git history — the design pass decides the attribution source and its honesty bar; absence stays `unit: null`
 ---
 
@@ -99,6 +99,15 @@ Strictly additive over the reconstruction: no surface, token or contract is remo
 - Usage-corpus backfill (`subcommands`/`skills`/`tools`/`mcps`) — #948's; this unit may share the design pass without stacking PRs.
 - Rewriting already-written rows in place; a re-derivation goes through the documented re-reconstruction path (`telemetry reconstruct write`).
 - Any attribution the evidence cannot honestly support — the #624 S5 refusal is the floor.
+
+## Acceptance criteria
+
+Induced from the issue's scenarios (owner answers, issue #947 §Acceptance criteria — the request's own cut, each command-verified):
+
+- **AC1** — the design pass records the attribution rule, its evidence source, and its honesty bar (what it refuses to guess), with the decision in the unit doc (`decisions.md` D1 + `sources.md`).
+- **AC2** — a reconstructed sample whose evidence names a unit carries that unit; one whose evidence does not carries `unit: null` (reconstruction suite, red-first).
+- **AC3** — `telemetry query --by unit` on a reconstructed-and-attributed corpus answers attributed groups without inventing a rollup store.
+- **AC4** — all existing suites pass; `bun scripts/local-gate.mjs` exits 0 at close.
 
 ## Risk tier
 
