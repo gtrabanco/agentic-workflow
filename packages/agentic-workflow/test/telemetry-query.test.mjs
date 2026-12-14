@@ -454,3 +454,54 @@ test("a per-phase row exports per-phase: the CSV carries one line per row with i
   assert.deepEqual(rows.map((cells) => cells[phaseAt]), ["execute-phase", "execute-phase"]);
   assert.deepEqual(rows.map((cells) => Number(cells[tokensAt])).sort((a, b) => a - b), [50, 250]);
 });
+
+// ── P7 / #949 slice 3: the elapsed rollup, read at answer time (D3) ────────
+//
+// The owner's D3 chose the read-time shrink: the aggregate is a first-class
+// named query answer (`--rollup unit|pr`), it carries its own provenance
+// (window earliest start → latest end, member count, sample set), nothing is
+// persisted, and a group whose samples carry no window answers absent — never
+// a zero duration.
+
+test("rollup: --rollup unit answers the elapsed aggregate per unit with its provenance, and agrees with --by", () => {
+  const { root } = project({ samples: CORPUS, ledger: false });
+  const rollup = json(["query", "--root", root, "--rollup", "unit"], root);
+  assert.equal(rollup.rollup, "unit");
+  assert.equal(rollup.by, "unit");
+  const unit = rollup.groups.find((group) => group.key === "855-telemetry-analytics");
+  assert.equal(unit.members, 3, "the member count is the group's own row count");
+  assert.deepEqual(unit.sample_set, ["pi:session=1", "pi:session=2", "pi:session=4"], "the sample set the aggregate was computed from");
+  assert.equal(unit.window.started_at, "2026-12-07T09:00:00Z");
+  assert.equal(unit.window.ended_at, "2026-12-08T11:30:00Z");
+  assert.equal(unit.window.elapsed_ms, Date.parse("2026-12-08T11:30:00Z") - Date.parse("2026-12-07T09:00:00Z"));
+
+  const by = json(["query", "--root", root, "--by", "unit"], root);
+  const same = by.groups.find((group) => group.key === "855-telemetry-analytics");
+  assert.equal(unit.window.elapsed_ms, same.elapsed_ms, "the named aggregate agrees with the read-time derivation");
+  assert.equal(unit.members, same.samples);
+});
+
+test("rollup: an absent window rolls up absent — never a zero duration", () => {
+  const { root } = project({ samples: CORPUS, ledger: false });
+  const rollup = json(["query", "--root", root, "--rollup", "pr"], root);
+  const unnamed = rollup.groups.find((group) => group.key === "(unnamed)");
+  assert.equal(unnamed.window, null, "a group whose samples carry no window answers no window");
+  assert.equal(unnamed.elapsed_ms, null);
+  const pr = rollup.groups.find((group) => group.key === "900");
+  assert.equal(pr.window.elapsed_ms, 600_000, "a group with a window answers its elapsed time");
+});
+
+test("rollup: the answer persists nothing — no rollup store is created", () => {
+  const { root } = project({ samples: CORPUS, ledger: false });
+  const rollup = json(["query", "--root", root, "--rollup", "unit"], root);
+  assert.equal(rollup.contract, "telemetry-query@1");
+  const created = fs.readdirSync(path.join(root, ".pi/.telemetry"));
+  assert.deepEqual(created, ["sessions.jsonl"], "the read creates no store beside the corpus it read");
+});
+
+test("rollup: an unknown key is a refusal that names the vocabulary", () => {
+  const { root } = project({ samples: CORPUS, ledger: false });
+  const bad = run(["query", "--root", root, "--rollup", "cost"], root);
+  assert.equal(bad.code, 2);
+  assert.match(bad.stderr, /--rollup accepts unit, pr/);
+});
