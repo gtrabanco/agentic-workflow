@@ -11,8 +11,12 @@ into vectors. Resolution order: an injected transport named on
 `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_TRANSPORT` (a module whose default export is
 `createEmbedTransport({baseUrl, model, apiKey, pacing}) -> {model, embed}`) >
 the configured generic OpenAI-compatible client > keyword-only. The injected
-transport is validated at construction (non-empty `model`, callable `embed`,
-numeric `status` on its failures) and `pacing.fetchTimeoutMs` reaches the
+transport's shape is validated at resolution (non-empty `model`, callable
+`embed`) and resolution bills nothing — the error contract (numeric `status`,
+optional `retryAfter` and bounded `body`) is read at the point of failure, so a
+numeric-status failure drives the same retry/rejection ladder the built-in
+client's does and a status-less failure degrades the pass to keyword-only; and
+`pacing.fetchTimeoutMs` reaches the
 factory; with the variable unset the answer is `pacedProvider`'s product
 byte-for-byte. `retrieval.mjs`'s `embedPass` resolves through the seam once
 before the scan.

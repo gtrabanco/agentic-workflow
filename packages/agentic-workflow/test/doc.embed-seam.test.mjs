@@ -10,8 +10,9 @@
  * `resolveTransport` is that hole: `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_TRANSPORT`
  * names a module default-exporting a factory
  * `createEmbedTransport({baseUrl, model, apiKey, pacing}) -> {model, embed}`;
- * the crate validates the product before the pass spends anything, and the
- * environment's absence resolves to `pacedProvider`'s product byte-identically.
+ * the crate validates the product's shape at resolution and bills nothing, and
+ * the environment's absence resolves to `pacedProvider`'s product
+ * byte-identically.
  *
  * The cases assert the obligations, not the implementation:
  *

@@ -92,8 +92,11 @@ export interface EmbedTransport {
 /**
  * The embedder-injection seam (feature 953, S1): the injected transport from
  * `TRANSPORT_ENV`, else `pacedProvider`'s product, else `null` (keyword-only).
- * The product is validated — shape and machine-readable error contract — before
- * the pass spends anything, and a refusal throws naming the module.
+ * The product's shape is validated — non-empty `model`, callable `embed` — and
+ * resolution bills nothing: the machine-readable error contract is read at the
+ * point of failure, where a numeric `status` drives the retry/rejection ladder
+ * and a status-less failure degrades the pass to keyword-only. A shape refusal
+ * throws naming the module.
  */
 export declare function resolveTransport(inputs?: {
   embedCfg?: ResolvedEmbedConfig | null;
