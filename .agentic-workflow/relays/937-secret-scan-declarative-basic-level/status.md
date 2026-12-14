@@ -3,7 +3,7 @@
 State: Active
 Legs: 4 → 5
 Phase: review-pass (audit-pr pending)
-Location: branch `feat/937-secret-scan-basic-level` @ f74126fce (pushed; PR #962
+Location: branch `feat/937-secret-scan-basic-level` @ e7b7e1632 (pushed; PR #962
 open — https://github.com/gtrabanco/agentic-workflow/pull/962, Closes #937).
 Progress: leg 4 ran the fold cycle to completion and closed the review ladder.
 - **Fold executed** (cycle 2's three fix-now rows): red regression commit
