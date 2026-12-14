@@ -1,38 +1,29 @@
 # decisions — feature/919-ac-discriminated-at
 
-Append-only per the open-questions@1 ledger grammar (owner:
-`template/AGENTS.md` question protocol; the block's grammar:
-`skills/orchestration-envelope/references/TURN_CONTRACT.md` §Open questions).
+The question ledger is the fenced-free block below — the marker row is its own
+header (owner grammar: `template/AGENTS.md` question protocol; the block's
+grammar: `skills/orchestration-envelope/references/TURN_CONTRACT.md` §Open
+questions). The readable restatement of every row lives in `## Notes`.
 
-## Open questions
-
-| id | date | question | status | resolution |
-|---|---|---|---|---|
-| Q1 | 2026-12-14 | Where does the discriminated-at record live, and what is its exact grammar? | closed by design | Merged into Q3 — the design pass produced one owner-facing question. |
-| Q2 | 2026-12-14 | Which carrier does the machine check take — a `runner` gate-extension per #833's graduation table, or a new GATE_INVENTORY row? | closed by design | The GATE_INVENTORY row is the carrier registration and the scripts/ check is the carrier itself (the row's `cli` tier); a runner subcommand is deferred until the census sustains it — recorded as D4. |
-| Q3 | 2026-12-14 | Ratify the record grammar: `discriminated-at: <red-sha>, restored green at <green-sha>` as one inline annotation on the Evidence row / E line / obligation validator column? | open | Asked 2026-12-14; options below. |
-| Q4 | 2026-12-14 | Does this unit serve the charter's active objective? | open | Asked 2026-12-14 per the project headlight rule (issue #743); the recommended answer is below. |
-
-```text
 open-questions@1
 id | date | type | question | blocks | search-receipt | options | route
 Q3 | 2026-12-14 | open-question | Ratify the record grammar: `discriminated-at: <red-sha>, restored green at <green-sha>` as one inline annotation on the Evidence row / E line / obligation validator column, absent → the row caps at advisory? | the whole contract's shape freezes on it — every carrier (S5 text, template grammar, check) encodes this one shape | `docs/features/556-engineering-interview/SPEC.md:180,207,208` (the lane's existing sha-citing shape); census greps in sources.md INV-005; `docs/workflow/GATE_INVENTORY.md` row shapes | A: this inline grammar — matches what the lane already writes (556's E-lines), zero new carriers, machine-readable (recommended) \| B: a separate `discrimination.md` file per unit folder — cleaner separation, but the census shows the practice is too thin to keep a second file current \| Decide for me \| Explain the options | design
 Q4 | 2026-12-14 | open-question | Does this unit serve the charter's active objective (evolve the workflow from a skills standard into a custom pi runner that applies everything in order)? | the objective-alignment question is the owner's, never inferred (issue #743) | `runner charter state --guide AGENTS.md --slots "Active objective"` (read this run) | A: yes — verification integrity is the objective's ceremony-hardening arm; the discriminated-at rule is exactly the gate-checkable contract class the runner vision consumes (recommended) \| B: no — record the misalignment and the reason \| Decide for me \| Explain the options | design
-```
+D4 | 2026-12-14 | decision | Q2 | decide-for-me (design authority; the issue's Shape sentence offers both) | A — `scripts/discriminated-at.mjs` + its red-first suite, registered in `docs/workflow/GATE_INVENTORY.md` as a `cli` row (`judgment-needed`); a `runner` subcommand is deferred until the findings census sustains the recurrence (the row's re-trigger: a second E2/E3-shaped false green in the corpus) | B — the runner subcommand now: discarded — it widens the shipped command surface while the corpus evidence is one repo's ad-hoc practice | cross-unit — promoted to `docs/workflow/GATE_INVENTORY.md` in this unit's P4
+D5 | 2026-12-14 | decision | Q3 | human-owner | ask 504f3f43-7a49-4337-9214-9220a33b009d (owner's browser answer, 2026-12-14) | A — the inline grammar is ratified: `discriminated-at: <red-sha>, restored green at <green-sha>` on the Evidence row / E line / obligation validator column; absent → the row caps at advisory | B — a separate `discrimination.md` per unit folder: discarded — the census receipt shows the practice is too thin to keep a second file current | cross-unit — promoted to `skills/verification-contract/SKILL.md` in this unit's P2
+D6 | 2026-12-14 | decision | Q4 | human-owner | ask 504f3f43-7a49-4337-9214-9220a33b009d (owner's browser answer, 2026-12-14) | A — the unit serves the active objective (verification integrity is the ceremony-hardening arm the runner vision consumes) | nothing discarded — unopposed | unit-only
 
-## Decisions
+## Notes (readable restatement — the block above is the ledger)
 
-| id | date | decision | authority | notes |
-|---|---|---|---|---|
-| D4 | 2026-12-14 | The machine check lands as `scripts/discriminated-at.mjs` + its red-first suite, registered in `docs/workflow/GATE_INVENTORY.md` as a `cli` row with `judgment-needed`; a `runner` subcommand is deferred until the findings census sustains the recurrence (the row's re-trigger: a second E2/E3-shaped false green in the corpus). | design (Decide-for-me authority: the issue's Shape sentence offers both; the choice between them is recorded here with the receipts) | Discarded: the runner subcommand now — it widens the shipped command surface while the corpus evidence is one repo's ad-hoc practice; the graduation table re-decides when the census speaks. Scope: unit-only. |
-
-## Decisions (earlier rows)
-
-| id | date | decision | authority | notes |
-|---|---|---|---|---|
-| D1 | 2026-12-14 | The unit runs the standard lane (tier `standard`), from issue #919 as a feature unit. | lane (unit-route `plan-from-issue`) | Tier verdict recorded in SPEC `## Risk tier`; no high-tier signal. |
-| D2 | 2026-12-14 | The two rules land as one unit, one carrier set (verification-contract + unit-doc grammar + gate row) — not two issues. | owner decision recorded in the issue's Shape section ("The unit doc's Evidence/task validator grammar gains a discriminated-at-class annotation… The machine check: either as… or a new row") | The issue states both rules together with converging carriers. |
-| D3 | 2026-12-14 | The sensor's NEEDS_INPUT on this branch names feat/855-telemetry-analytics's interrupted ledger — a foreign branch's state. Not this unit's question; recorded, never answered here. | owner attribute (the block names the other branch) | Does-not-affect row in SPEC `## Known pre-existing issues`. |
+| id | date | what |
+|---|---|---|
+| Q1/Q2 | 2026-12-14 | The design pass's two draft questions — merged into Q3 and answered by D4. |
+| D1 | 2026-12-14 | The unit runs the standard lane (tier `standard`), from issue #919 as a feature unit — lane authority (`plan-from-issue`). |
+| D2 | 2026-12-14 | The two rules land as one unit, one carrier set — owner decision recorded in the issue's Shape section. |
+| D3 | 2026-12-14 | The sensor's NEEDS_INPUT names feat/855's interrupted ledger — a foreign branch's state; recorded, never answered here. |
+| D4 | 2026-12-14 | The machine check: scripts/ + GATE_INVENTORY `cli` row; runner subcommand deferred (re-trigger recorded). Decide-for-me, design authority. |
+| D5 | 2026-12-14 | The owner ratified the inline grammar (ask 504f3f43, 2026-12-14). |
+| D6 | 2026-12-14 | The owner confirmed the objective alignment (ask 504f3f43, 2026-12-14). |
 
 ## Assumptions
 
