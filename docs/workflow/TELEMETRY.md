@@ -1,0 +1,75 @@
+# Telemetry — the session sample, its stores and the unit attribution rule
+
+> Every settled session leaves one `telemetry-sample@2` row in
+> `.pi/.telemetry/sessions.jsonl` and a cost projection in
+> `docs/workflow/TIER_COST.md`. The live sink writes the row; a session that
+> died before its sink fired is rebuilt from Pi's own transcript by
+> `telemetry reconstruct`. This page owns the one attribution rule that
+> reconstruction applies — it binds every future writer of reconstructed rows —
+> and the surface the receipt prints it through.
+
+## The sample's `unit` is a spine field
+
+`unit` is the first of the three identity fields
+(`TELEMETRY_SPINE_FIELDS = ["unit", "observed", "source"]`, owner:
+`packages/agentic-workflow-schema/src/telemetry.ts`): a `null` unit is an
+**unattributable** row, never a disabled stat, and `source` keeps the
+`pi:reconstruct=<id>` or `pi:session=<id>` prefix that says which writer wrote
+it. Attribution fills `unit` only — it never rewrites `source`, never turns a
+reconstructed row into a live-looking one.
+
+## The attribution rule (D1, issue #947)
+
+A reconstructed sample's `unit` is decided from the transcript's **own
+evidence** — the tool calls the session actually made — resolved against the
+target checkout's **real unit census** (the `docs/features/<NN-slug>` and
+`docs/fix/<NN-slug>` directories that checkout holds):
+
+- **worktree evidence (strongest).** A `.worktrees/<name>` path a session's own
+  `bash` command names settles the unit: the directory name carries the slug
+  (`feat-424-foo` → the census row `424-foo`, `fix-808-bar` → `808-bar`).
+- **unit-doc WRITE.** A `docs/(features|fix)/<NN-slug>` path counts **only**
+  when the transcript shows the session wrote there — a `write` or `edit` tool
+  call whose path falls under that directory. A `read`, a `grep`/`rg` mention
+  or any other prose reference never attributes.
+- **the honesty bar — what it refuses to guess.** The union of the named unit
+  slugs must resolve to **exactly one** unit that exists in the target tree's
+  census. Otherwise the answer is `unit: null`, with a named reason:
+  - `none` — no worktree path and no unit-doc write: no evidence, no unit;
+  - `ambiguous` — the session names more than one unit (a session that touched
+    two branches is not either unit's session);
+  - `unresolved` — the one unit the evidence names is not in the target tree's
+    census (an older checkout's worktree, a renamed unit): the answer never
+    leaves the local tree's real census.
+
+A rule is single-homed: the executable rule is
+`packages/agentic-workflow/src/telemetry/reconstruct.mjs` (`unitCensus`,
+`attributionOf`, and the one `collectAttributionEvidence` that reads a tool
+call). This page states the rule; the code is its owner, and no second module
+re-derives attribution.
+
+## Where the answer is observable
+
+The `telemetry reconstruct write` receipt (`telemetry-reconstruct@1`) reports
+the answers it applied:
+
+```text
+attribution | attributed — rows that carry a unit | unattributed — rows left `unit: null` | by_source — counts keyed by `worktree` | `unit-doc-write` | `none` | `ambiguous` | `unresolved`
+```
+
+`telemetry query --by unit` groups the corpus on the same `unit` key the live
+rows carry, so an attributed reconstructed row forms its unit group and an
+unattributed one stays `(unnamed)` — no rollup store is invented to answer.
+
+## Reading order
+
+- `packages/agentic-workflow/src/telemetry/reconstruct.mjs` — the rule and its
+  receipt (the executable owner).
+- `packages/agentic-workflow/test/telemetry-reconstruct.test.mjs` — the
+  attribution suite (worktree evidence, unit-doc write, read-only refusal,
+  multi-unit refusal, evidence-less refusal, unknown-unit refusal, receipt,
+  prefix preservation).
+- `packages/agentic-workflow/test/telemetry-query.test.mjs` — what an
+  attributed reconstructed corpus answers under `--by unit`.
+- `docs/workflow/TIER_COST.md` — the `tier-cost@2` row grammar the ledger
+  projection feeds.

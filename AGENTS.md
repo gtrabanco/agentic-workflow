@@ -101,6 +101,7 @@ while doing one kind of work is one hop away and read on demand:
 | [`docs/workflow/DOMAIN_SEPARATION.md`](docs/workflow/DOMAIN_SEPARATION.md) | running product-audit here (the domain-drift sweep's method), or when unsure which domain a decision belongs to |
 | [`docs/workflow/FEEDBACK.md`](docs/workflow/FEEDBACK.md) | writing or changing a CLI command, script or engine: the three feedback flags, the stderr-only invariant, and what a command must report |
 | [`docs/workflow/RETENTION.md`](docs/workflow/RETENTION.md) | trimming, settling or restoring a merged unit, or changing the trim matrix: the settled carrier, the eligibility predicate, the archive manifest, the trim declaration and the reader contract |
+| [`docs/workflow/TELEMETRY.md`](docs/workflow/TELEMETRY.md) | attributing a reconstructed telemetry sample's `unit` (D1, issue #947) or touching the attribution rule: the evidence the transcript must carry, the honesty bar that refuses to `unit: null`, the rule's single executable owner, and the receipt/query surfaces that expose the answer |
 
 ## Instruction precedence
 
@@ -190,7 +191,7 @@ layer's **Dependency policy** slot above — one home, never a second slot.
   it; it never ships a driver. With no driver declared, a criterion naming
   `artifact: screenshot|video|state-snapshot` fails closed with a `manual:` label
   instead of passing on prose (`skills/verification-contract/SKILL.md`).
-- **Decision records:** unit-level decisions live in the unit's decisions.md; a cross-unit decision is promoted into exactly ONE permanent owner doc (the Inviolable rules for a law, ARCHITECTURE.md for structure, ARCHITECTURAL_INVARIANTS.md for a checkable property) and the unit cites it, never copies it — a record lands before the irreversible work it governs
+- **Decision records:** unit-level decisions live in the unit's decisions.md; a cross-unit decision is promoted into exactly ONE permanent owner doc (the Inviolable rules for a law, ARCHITECTURE.md for structure, ARCHITECTURAL_INVARIANTS.md for a checkable property) and the unit cites it, never copies it — a record lands before the irreversible work it governs; `docs/workflow/TELEMETRY.md` is the decision home for the telemetry attribution rule (#947 D1)
 
   A `cross-unit` decision is promoted by the procedure in
   `docs/architecture/ARCHITECTURE.md` § Promoting a decision; the value above

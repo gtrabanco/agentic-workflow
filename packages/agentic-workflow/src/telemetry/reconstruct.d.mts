@@ -32,6 +32,24 @@ export declare function listTranscripts(options?: {
   project?: string | null;
 }): { path: string; project: string | null }[];
 
+/** The unit slugs the target checkout's real unit census holds (#947). */
+export declare function unitCensus(project: string): Set<string>;
+
+/** One transcript's attribution evidence: worktree names and unit-doc write paths. */
+export interface AttributionEvidence {
+  worktree?: string[];
+  unitDocWrites?: string[];
+}
+
+/** The attribution verdict: the unit (or null) and the evidence that answered. */
+export interface AttributionVerdict {
+  unit: string | null;
+  source: "none" | "ambiguous" | "unresolved" | "worktree" | "unit-doc-write";
+}
+
+/** The attribution rule: the A+ verdict for one transcript's evidence against a census. */
+export declare function attributionOf(evidence?: AttributionEvidence, census?: Set<string>): AttributionVerdict;
+
 /** One record a transcript answered, in the published field order. */
 export type ReconstructedRecord = Record<string, string | number | null>;
 
@@ -46,7 +64,12 @@ export declare function reconstructRecord(transcriptPath: string): {
 export declare function reconstructProject(options?: {
   agentDir?: string;
   project?: string | null;
-}): { transcripts: unknown[]; records: ReconstructedRecord[]; skipped: { path: string; reason: string }[] };
+}): {
+  transcripts: unknown[];
+  records: ReconstructedRecord[];
+  skipped: { path: string; reason: string }[];
+  attribution: AttributionVerdict[];
+};
 
 /** The aggregation the `stats` answer prints; a group sums only what was measured. */
 export declare function statsOf(options: {

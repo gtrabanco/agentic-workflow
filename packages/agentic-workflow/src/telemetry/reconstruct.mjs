@@ -12,12 +12,16 @@
  * Four rules, each a case in `test/telemetry-reconstruct.test.mjs`:
  *
  *  - **The transcript is the only source.** A record is derived from the files
- *    Pi wrote; the module reads no git history and attributes no unit (S5), so
- *    it can answer by project, session, date and model only.
- *  - **A field the transcript cannot answer is `null`, never a zero.** `unit`,
- *    `phase`, `version`, `changed_paths`, `tool_ms` and #855's window/corpus
- *    tail stay null in the record; `provider` is answerable (an assistant
- *    message names it) and the model's majority rule decides it.
+ *    Pi wrote; the module reads no git history, and its one attribution rule is
+ *    the transcript's own evidence (D1, #947): the worktree path a session's own
+ *    commands name, or a write to a unit doc, resolved against the target tree's
+ *    real unit census — absence or ambiguity refuses to `unit: null`. No
+ *    evidence, no unit: the module never guesses one.
+ *  - **A field the transcript cannot answer is `null`, never a zero.** `unit`
+ *    (when the evidence refuses it), `phase`, `version`, `changed_paths`,
+ *    `tool_ms` and #855's window/corpus tail stay null in the record; `provider`
+ *    is answerable (an assistant message names it) and the model's majority rule
+ *    decides it.
  *    The ledger's integer cells cannot hold a null, so its row is a documented
  *    projection (D2) and is visibly unattributed.
  *  - **The merge is idempotent across both source prefixes.** A session already
@@ -275,6 +279,82 @@ function majorityModel(modelTurns) {
 }
 
 /**
+ * The attribution rule (issue #947, D1 — the owner's A+ rule).
+ *
+ * A reconstructed sample's `unit` is decided from the transcript's own worktree
+ * evidence, or from a unit-doc WRITE, resolved against the target tree's real
+ * unit census:
+ *
+ *  - a `.worktrees/<name>` path a session's own bash command names is the
+ *    strong evidence — the name is the unit's slug (`feat-424-foo` → the unit
+ *    census row `424-foo`);
+ *  - a `docs/(features|fix)/<NN-slug>` path counts only when the transcript
+ *    shows the session WROTE there (a write/edit tool call on a path under that
+ *    directory), never from a read/grep mention;
+ *  - the union of the named unit slugs must be exactly one and must exist in the
+ *    target tree's census; anything else — no evidence, several units, a name
+ *    the census does not hold — refuses to `unit: null`.
+ */
+const WORKTREE_TOKEN = /\.worktrees\/([A-Za-z0-9._-]+)/g;
+const UNIT_DOC_PATH = /(?:^|[\\/])docs[\\/](?:features|fix)[\\/](\d+-[a-z0-9-]+)/g;
+const UNIT_SLUG = /^(?:feat|fix)-(\d+-[a-z0-9-]+)$/;
+
+/** The unit slug a worktree directory name names (`feat-424-foo` → `424-foo`). */
+function unitSlugOfWorktree(name) {
+  const match = UNIT_SLUG.exec(name);
+  return match !== null ? match[1] : null;
+}
+
+/**
+ * The target tree's real unit census: the `docs/features/<NN-slug>` and
+ * `docs/fix/<NN-slug>` directories a checkout holds. A missing docs tree
+ * answers an empty census, never a guess.
+ */
+export function unitCensus(project) {
+  const census = new Set();
+  for (const kind of ["features", "fix"]) {
+    const dir = path.join(project, "docs", kind);
+    let names;
+    try {
+      names = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      continue;
+    }
+    for (const entry of names) {
+      if (entry.isDirectory() && /^\d+-[a-z0-9-]+$/.test(entry.name)) census.add(entry.name);
+    }
+  }
+  return census;
+}
+
+/** The distinct unit slugs a transcript's own tool calls name, split by source. */
+function namedUnits(worktreeNamed, docWrites) {
+  const worktree = new Set();
+  for (const name of worktreeNamed) {
+    const slug = unitSlugOfWorktree(name);
+    if (slug !== null) worktree.add(slug);
+  }
+  return { worktree, written: new Set(docWrites) };
+}
+
+/**
+ * The attribution verdict for one transcript's evidence against a census.
+ *
+ * Returns `{ unit, source }` where `source` names the evidence that answered
+ * (`worktree`, `unit-doc-write`, or the refusal: `none`, `ambiguous`,
+ * `unresolved`) — the receipt prints it, so the answer is observable per row.
+ */
+export function attributionOf({ worktree = [], unitDocWrites = [] } = {}, census = new Set()) {
+  const named = namedUnits(worktree, unitDocWrites);
+  const all = new Set([...named.worktree, ...named.written]);
+  if (all.size === 0) return { unit: null, source: "none" };
+  if (all.size > 1) return { unit: null, source: "ambiguous" };
+  const [only] = all;
+  if (!census.has(only)) return { unit: null, source: "unresolved" };
+  return { unit: only, source: named.worktree.has(only) ? "worktree" : "unit-doc-write" };
+}
+
+/**
  * One transcript as a record, or the reason it was skipped.
  *
  * Only assistant messages are counted, and `model_ms` sums their `durationMs`:
@@ -301,6 +381,8 @@ export function reconstructRecord(transcriptPath) {
   let malformed = null;
   const modelTurns = new Map();
   const providerTurns = new Map();
+  const worktreeNamed = new Set();
+  const unitDocWrites = new Set();
 
   for (const line of String(text).split("\n")) {
     if (line.trim() === "") continue;
@@ -327,6 +409,10 @@ export function reconstructRecord(transcriptPath) {
     const message = entry.message ?? {};
     if (message.role !== "assistant") continue;
     turns += 1;
+    for (const call of Array.isArray(message.content) ? message.content : []) {
+      if (call?.type !== "toolCall") continue;
+      collectAttributionEvidence(call, worktreeNamed, unitDocWrites);
+    }
     if (typeof message.durationMs === "number") modelMs += Math.max(0, message.durationMs);
     if (typeof message.model === "string" && message.model !== "") {
       modelTurns.set(message.model, (modelTurns.get(message.model) ?? 0) + 1);
@@ -378,7 +464,30 @@ export function reconstructRecord(transcriptPath) {
     tools: null,
     mcps: null,
   };
-  return { record, ordered: orderedSample(record) };
+  return { record, ordered: orderedSample(record), evidence: { worktree: [...worktreeNamed], unitDocWrites: [...unitDocWrites] } };
+}
+
+/** The one place a tool call's attribution evidence is read. */
+function collectAttributionEvidence(call, worktreeNamed, unitDocWrites) {
+  const args = typeof call.arguments === "string" ? safeJson(call.arguments) : call.arguments ?? {};
+  if (call.name === "bash") {
+    const command = String(args.command ?? "");
+    for (const match of command.matchAll(WORKTREE_TOKEN)) worktreeNamed.add(match[1]);
+    return;
+  }
+  if (call.name === "write" || call.name === "edit") {
+    const written = String(args.path ?? "");
+    for (const match of written.matchAll(UNIT_DOC_PATH)) unitDocWrites.add(match[1]);
+  }
+}
+
+/** The arguments object a tool call carries, or an empty one when unreadable. */
+function safeJson(text) {
+  try {
+    return JSON.parse(text) ?? {};
+  } catch {
+    return {};
+  }
 }
 
 /** Every transcript the project owns, split into records and named skips. */
@@ -386,12 +495,20 @@ export function reconstructProject({ agentDir = piAgentDir(), project = null } =
   const transcripts = listTranscripts({ agentDir, project });
   const records = [];
   const skipped = [];
+  const attribution = [];
+  const census = unitCensus(project);
   for (const transcript of transcripts) {
     const result = reconstructRecord(transcript.path);
-    if (result.record !== undefined) records.push(result.record);
-    else skipped.push({ path: transcript.path, reason: result.skip });
+    if (result.record === undefined) {
+      skipped.push({ path: transcript.path, reason: result.skip });
+      continue;
+    }
+    const verdict = attributionOf(result.evidence, census);
+    result.record.unit = verdict.unit;
+    records.push(result.record);
+    attribution.push({ source: verdict.source, unit: verdict.unit });
   }
-  return { transcripts, records, skipped };
+  return { transcripts, records, skipped, attribution };
 }
 
 /** The fields a stats group sums, in the order the envelope prints them. */
@@ -562,13 +679,21 @@ function projectDir(value, cwd) {
   return resolved;
 }
 
+/** The `attribution` receipt summary: what answered, how many rows it left null. */
+function attributionSummary(attribution) {
+  const bySource = {};
+  for (const entry of attribution) bySource[entry.source] = (bySource[entry.source] ?? 0) + 1;
+  const attributed = attribution.filter((entry) => entry.unit !== null).length;
+  return { attributed, unattributed: attribution.length - attributed, by_source: bySource };
+}
+
 /** The write half: plan every append, then apply it — a refusal writes nothing. */
 function write(flags, { cwd, env }) {
   const project = projectDir(undefined, cwd);
   const jsonl = path.resolve(cwd, flags.jsonl ?? DEFAULT_JSONL);
   const ledgerDefault = path.resolve(cwd, LEDGER_PATH);
   const ledger = flags.ledger === undefined ? ledgerDefault : path.resolve(cwd, flags.ledger);
-  const { records, skipped } = reconstructProject({ agentDir: piAgentDir(env), project });
+  const { records, skipped, attribution } = reconstructProject({ agentDir: piAgentDir(env), project });
 
   // Read every destination first: a malformed store or an explicitly named
   // missing ledger refuses before a single row is appended — and the ledger
@@ -621,6 +746,7 @@ function write(flags, { cwd, env }) {
     reconstructed: records.length,
     skipped: skipped.length,
     skipped_transcripts: skipped,
+    attribution: attributionSummary(attribution),
     jsonl: { path: jsonl, status: "merged", added: jsonlAdded.length, skipped: records.length - jsonlAdded.length },
     ledger: {
       path: ledger,
