@@ -417,6 +417,7 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **P1** — 2026-12-13, phases P1–P6 executed: `ac1d8b2d4` (P1/P2 declared level), `197c9aca5` (P3/P4 the section and the finding), `6d46337c2` (P5 the consent question), `dc8361193` (P6 the config key).
 - **G1** — 2026-12-13, `bun scripts/local-gate.mjs` · exit 0 · `local-gate: PASS — 22 step(s) in 1009s` (P7 validator, O5).
 - **E14** — 2026-12-13, `runner unit-lineage --unit 937-secret-scan-declarative-basic-level --stage close` · exit 0 · LINEAGE OK, obligations closed (5), stage close.
+- **R1** — 2026-12-14, HEAD `d9149adde` — REVIEW PASS — relay final review of the whole unit against S1–S4 + P7: every AC re-derived against the tree (S1 subsection + the `template/AGENTS.md` owner pointer; S2's section, tree- and range-mode fail-closed findings, a safely-ignored path no finding, the allowlist refusal; S3's BOOTSTRAP_WRITE ask + additive seed + `UPGRADE.md` counterpart; S4's schema section + regenerated `config.schema.json` + the scanner's real consumption + the end-to-end CLI→scan case; journal-redaction parity green, IR11), suites re-run green (secret-scan 45, schema 995, pi package 1333, template entry 21), `runner scaffold-contract authoring` SCAFFOLD OK / ACCEPTANCE MATCH; gate G1 exit 0 at these bytes; no in-scope blocker remains — relay complete.
 
 ## Next
 
