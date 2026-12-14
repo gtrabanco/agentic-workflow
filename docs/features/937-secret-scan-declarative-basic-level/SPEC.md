@@ -437,8 +437,9 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 
 ## Next
 
-/review-change — implementation and its evidence are complete; the review ladder
-to MERGE-READY runs next, then `/audit-pr` against the opened PR.
+/audit-pr 962 — the review ladder is closed (R1 pass, R2 fail → fold, R3 pass;
+the REVIEW-PASS receipt is current at the pushed head `428049367fca7fc1d`, 0
+open findings); the merge gate runs next.
 
 ## References
 
