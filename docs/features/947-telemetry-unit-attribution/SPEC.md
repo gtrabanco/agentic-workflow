@@ -126,8 +126,17 @@ Strictly additive over the reconstruction: no surface, token or contract is remo
 
 ## Tasks
 
-- P1 — <task> (validator: `<command>` exits 0)
-  (Implements: S1)
+- P1 — the red-first suite: attribution cases in `packages/agentic-workflow/test/telemetry-reconstruct.test.mjs` — a session whose evidence names one worktree carries that unit; a unit-doc WRITE session carries its unit; a read-only mention attributes nothing; a multi-unit session stays `null`; an evidence-less session stays `null`; `source` keeps the `pi:reconstruct=` prefix on an attributed row (validator: `bun test packages/agentic-workflow/test/telemetry-reconstruct.test.mjs` exits 1 red on the missing rule)
+  (Implements: S1, S3, S4)
+  - Relevant files: packages/agentic-workflow/test/telemetry-reconstruct.test.mjs, packages/agentic-workflow/test/fixtures/telemetry-reconstruct/sessions
+- P2 — implement the attribution rule in `reconstruct.mjs` at write time: read the transcript's own tool calls, collect worktree evidence and unit-doc write evidence, resolve against the target tree's real unit census, ambiguity → `null`; record the provenance of the answer in the receipt (validator: `bun test packages/agentic-workflow/test/telemetry-reconstruct.test.mjs` exits 0 green, red cases now pass)
+  (Implements: S1, S2, S3)
+  - Relevant files: packages/agentic-workflow/src/telemetry/reconstruct.mjs
+- P3 — verification: the full local gate (validator: `bun scripts/local-gate.mjs` exits 0)
+  (Implements: S4)
+- P4 — release settle: after the PR exists, settle the roadmap row via the crate's writer (`runner roadmap rowUpsert`, status `done · [#N](<pr-url>)`, every other cell preserved) (validator: `runner roadmap-settle` exits 0)
+  (Planned consumer: docs/ROADMAP.md § Features row 947)
+  - Relevant files: docs/ROADMAP.md
 
 ## Triaged steps
 
@@ -147,10 +156,14 @@ Paste record: block pasted verbatim from `runner unit-route --triage 947-telemet
 
 ### Planning evidence
 
-Ledger embedded (S unit-sized): the design claims land in the unit folder's `sources.md` after the fused pass; this table carries the claims a task consumes.
+Ledger embedded (S unit-sized): the design claims land in the unit folder's `sources.md` (INV-001…014) and stay there; this table carries only the plan's delta claims.
 
 | id | claim | source | provenance | certainty |
 |---|---|---|---|---|
+| PE-001 | The suite's fixture harness writes transcripts with a `<PROJECT>` placeholder joined to a throwaway root — new attribution fixtures follow the same pattern | `packages/agentic-workflow/test/telemetry-reconstruct.test.mjs:42-58` | repository | confirmed |
+| PE-002 | `reconstructRecord(transcriptPath)` is the pure mapping a new attribution helper composes with — the unit field is assigned at the single site `reconstruct.mjs:353` | `packages/agentic-workflow/src/telemetry/reconstruct.mjs:285,353` | repository | confirmed |
+| PE-003 | The `telemetry-reconstruct@1` write receipt is the provenance surface the issue's S3 names — attribution answers extend that receipt, not a new one | `packages/agentic-workflow/src/telemetry/reconstruct.mjs:619-641` | repository | confirmed |
+| PE-004 | The transcript tool-call shape to read: assistant `message.content[].type=="toolCall"` with `name`/`arguments` — the same store the module already reads line by line | probe of a live transcript (2026-12-14, INV-006) | version-pinned doc | confirmed |
 
 ### Obligations
 

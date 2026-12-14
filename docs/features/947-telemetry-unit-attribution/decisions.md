@@ -12,3 +12,9 @@ See the `decision` rows appended above (D1 recorded 2026-12-14 — the A+ attrib
 ## Assumptions
 
 - 2026-12-14 — assumed: the project root the reconstruction runs against is the same checkout whose `.worktrees/` the sessions name (the reconstruction's `--project` default is cwd; a transcript naming a worktree of another checkout attributes against the local tree's census, which stays honest because the resolved unit must EXIST in the target tree).
+
+```text
+residual-promise@1
+surface | consumer | date | owner
+`docs/ROADMAP.md § Features row 947` | unit:docs/features/947-telemetry-unit-attribution | 2026-12-14 | unit-lane plan P4 (release settle)
+```
