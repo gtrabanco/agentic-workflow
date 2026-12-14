@@ -1,0 +1,306 @@
+---
+# type/scope pending triage's verdict — this doc was born from issue #953.
+# type: feature
+# scope: medium
+roadmap_summary: Issue [#953](https://github.com/gtrabanco/agentic-workflow/issues/953) (M) — the crate-side embedder-injection seam from #941's D1 redirect: the doc-index write path's transport becomes an explicit, validated hole in `packages/agentic-workflow/src/doc/embeddings.mjs` (the generic OpenAI-compatible client stays the default and every existing suite passes byte-identically), the NaN preset supplies the `nanEmbedRaw`-backed transport through it, batch/pacing/backoff/store stay in the crate, and the vendor-neutral gate plus the machine-readable error contract (`status`/`retryAfter`/`fetchTimeoutMs`) hold unchanged.
+---
+
+# 953 — preset-doc-index-embedder-seam
+
+> One-line: a crate-side embedder-injection seam — the doc-index write path's
+> transport becomes an explicit, validated hole with the shipped generic
+> OpenAI-compatible client as its unchanged default, and the NaN preset supplies
+> the `nanEmbedRaw`-backed transport through it; batch/pacing/backoff/store stay
+> in the crate, the vendor-neutral gate stays green, and the machine-readable
+> error contract (`status`/`retryAfter`/`fetchTimeoutMs`) survives the seam.
+
+```text
+doc-provenance@1
+written_by: agentic-workflow@5.0.2
+schema: @gtrabanco/agentic-workflow-schema@5.0.2
+format: unit-doc@2
+grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+created_by: {"tool":"pi","model":{"name":"GLM","version":"5.3 Flash"},"reasoning_effort":"max"}
+```
+
+```text
+retention-declaration@1
+path | disposition
+TASKS.md | trimmable · legacy carrier
+PLAN.md | trimmable
+progress.md | trimmable · legacy carrier
+ACCEPTANCE.md | trimmable · legacy carrier
+testing.md | trimmable
+CHECKLIST.md | trimmable
+BRIEF.md | trimmable
+pr-body.md | trimmable
+external-verify.md | trimmable
+review-findings.md | trimmable
+planning-findings.md | trimmable
+SPEC.md | kept
+decisions.md | kept
+known-issues.md | kept
+planning-obligations.md | kept
+planning-evidence.md | kept
+architecture-notes.md | kept
+sources.md | kept
+research.md | kept
+```
+
+## Issue
+
+Issue [#953](https://github.com/gtrabanco/agentic-workflow/issues/953) (M,
+triaged postpone 2026-12-14) — promoted from #941's D1 redirect. Blocked-by
+#941 — **CLOSED** (PR #956 MERGED, 2026-12-13); the donor surface is shipped.
+Soft order: #911 (the read-funnel seam) — still OPEN; its shape is a design
+input this contract stays compatible with, never a merge blocker.
+
+## Specs
+
+Requirements quoted verbatim from the issue's own words.
+
+**S1 — The crate-side embedder-injection seam.**
+> "A **crate-side embedder-injection seam** — an explicit, documented hole in
+> `packages/agentic-workflow/src/doc/embeddings.mjs` where the transport is
+> supplied, with the shipped generic OpenAI-compatible client as its default so
+> no existing behaviour moves."
+
+**S2 — The preset side that fills it.**
+> "The **preset side** that fills it: `@gtrabanco/pi-nan-agentic-workflow`
+> supplying the `nanEmbedRaw`-backed transport through that seam, keeping
+> batch/pacing/backoff/store in the crate (where they already are)."
+
+**S3 — The vendor-neutral gate stays green.**
+> "The vendor-neutral gate stays green: the crate names no vendor, and the
+> preset owns every NaN-shaped detail."
+
+**S4 — No TS-source-only dependency in the crate.**
+> "**No TS-source-only dependency in the crate.** The provider ships TS source
+> and no `dist`; the crate is pure JS with no build. Any adoption must keep
+> that."
+
+**S5 — No loss of the machine-readable error contract.**
+> "**No loss of the machine-readable error contract.** `status`, `retryAfter`
+> and `fetchTimeoutMs` drive the crate's retry ladder and rejection containment
+> (fix #540, #718). `nanRequest` throws plain `Error`s, so the seam's contract
+> is part of the design, not an afterthought."
+
+## Impact
+
+- **What consumes this unit's deliverables:** the doc-index embed pass
+  (`sync`/`rebuild` through `runDocOp`) gains its transport through the seam;
+  the NaN preset's `extension.ts` gains the donation; the existing provider
+  resolution chain (`resolveEmbedConfig` → `pacedProvider`) stays as the
+  default producer of that transport.
+- **What this unit consumes:** #941's shipped donor surface (the
+  provider-preset seam — `ProviderPreset.rerankProfile` pattern); the preset's
+  existing registration flow (INV-014); #911's funnel-seam shape as a
+  compatibility input (soft order).
+- **What stops being true:** nothing observable by default — the shipped
+  generic client stays the default transport, so every existing envelope,
+  fixture and suite is byte-identical in its absence (the seam's absence is
+  unobservable). The old claim "the write path's transport is constructed only
+  inside `pacedProvider` and cannot be replaced" is retired by this unit.
+- **What must be asked before touching something live on the other side:**
+  nothing — no live surface on the other side; the seam is additive and
+  opt-in-by-construction.
+
+## Surfaces
+
+- packages/agentic-workflow
+- packages/pi-nan-agentic-workflow
+- packages/pi-agentic-workflow
+- docs
+
+## Integration surfaces
+
+| Surface or consumer | Wiring this unit delivers | Status |
+|---------------------|--------------------------|--------|
+| `packages/agentic-workflow` — the embed pass | the transport hole: a named, validated seam whose default resolves exactly today's `pacedProvider` behaviour | planned (P1–P2) |
+| `@gtrabanco/pi-nan-agentic-workflow` — the NaN preset | the donation: a `nanEmbedRaw`-backed transport supplied through the seam at registration | planned (P3) |
+| `packages/pi-agentic-workflow` — the extension host | the path the preset's donation reaches the runner child through (the design step decides the channel: config-named, export-named, or both) | planned (P2–P3) |
+| `docs/workflow/` + package READMEs | the seam's documentation (the "explicit, documented hole") | planned (P4) |
+
+## Non-functional requirements
+
+The charter's standing-requirements slot is **absent** (INV-019 in #941's
+sources; re-verified 2026-12-14) — the section degrades to the recorded
+`manual:` obligation below, and each row answers from the request alone or `n/a`.
+
+| Requirement | Applies to | Status |
+|-------------|-----------|--------|
+| (manual: the charter names no standing list) | — | recorded |
+| error states | the embed pass and the seam's contract surface | covered — S5's machine-readable contract is the requirement itself; validated at the seam, not trusted |
+| observability | the embed pass's envelope | covered — rejections and degradations keep their declared shape (`embeddings-request-rejected`, `unavailable-embeddings-*`); nothing new is invented |
+| security-by-default | the crate | covered — no vendor name, no new credential surface (the key variable the preset already owns stays the only one) |
+| a11y / i18n-and-copy | — | n/a — no user-facing UI surface; committed artifacts are English-only (IR9) |
+
+## Retirements
+
+Strictly additive: the unit adds a seam and a donation, and retires one
+narrative — the claim that the write path's transport cannot be replaced
+without editing the crate. `runner residual-classify --inventory --base <rev>`
+at plan time is the computed inventory receipt. Nothing can be *removed*: the
+shipped generic client is the seam's default and stays.
+
+## Non-goals
+
+- **No vendor literal in the crate.** `vendor-neutral.test.mjs` keeps failing
+  any `nan` spelling that creeps in (S3).
+- **No TS-source-only dependency in the crate.** The crate stays pure JS with
+  no build (S4).
+- **No loss of the machine-readable error contract** (S5) — the seam's
+  contract is validated, not trusted.
+- **No read-path (query funnel) change.** The query side's provider
+  resolution (`realProviderOrNull`, `query.mjs:378-385`) is #911's surface;
+  this unit touches the write path only.
+- **No change to batch/pacing/backoff/store** — they stay in the crate where
+  they already are (S2's own words).
+- **No provider package change** (`@gtrabanco/pi-nan-provider`) — its surface
+  is consumed as published at the pinned 1.10.1.
+
+## Risk tier
+
+- **Tier** — `standard` · **Task Size** — `{understood: true, contained_risk:
+  "contained", resumable_from_diff: true, ceremony: "unit-doc", verification:
+  "gates"}`
+- **Named high-risk item** — none — not a high-tier unit
+- Verdict: `runner ceremony tier classify` (2026-12-14, fail-closed empty-change
+  before paths existed): `standard`, no signals, `reason_kind:
+  empty-change`. Re-run at the first implement phase with `--paths`.
+
+## Future
+
+none — nothing was deferred by the requester; #911's read-funnel seam is its
+own tracked issue, not a deferred row of this unit.
+
+## Future cost
+
+- Every future transport a preset donates must satisfy the seam's validated
+  contract (the machine-readable error shape) — binds preset authors and the
+  crate's seam maintainer.
+- The vendor-neutral gate's sweep scope grows to include the seam's default
+  resolution path — binds whoever extends the crate's doc surface next.
+
+## Applicable tests
+
+`doc.embeddings.test.mjs`, `doc.embed-lease.test.mjs`,
+`doc.embed-rejection.test.mjs` (crate — must pass unchanged), the new crate
+seam suite, the new preset donation suite, `vendor-neutral.test.mjs`,
+`packages/pi-nan-agentic-workflow/test/embed-profile.test.mjs`,
+`registration.test.mjs`, `embed-default-on.test.mjs` (preset — regression
+surface), plus `bunx tsc` in both TS packages.
+
+## Known pre-existing issues
+
+- The telemetry findings F1–F5 in the sensor output (reopened provenance rows
+  on unit 20's carrier) — **does-not-affect** this unit (a different unit's
+  fold marker; not this branch's surface).
+- The memory layer is degraded this session (`session-ambiguity`) —
+  **does-not-affect** the unit; recorded in Evidence.
+
+## Tasks
+
+- P1 — Derive and write the seam's contract: the injected transport's shape
+  (an object exposing `embed(texts)`), the machine-readable error contract it
+  must carry on failure (`status`/`retryAfter`/body excerpt — validated, not
+  trusted), and the default resolution order (injected > config-resolved
+  generic client), recorded in the unit's `sources.md` and `decisions.md`
+  before any code (validator: the design decisions exist and cite path:line
+  receipts; the pre-spec's F-rows are its seed)
+  (Implements: S1, S5)
+  - Relevant files: packages/agentic-workflow/src/doc/embeddings.mjs,
+    packages/agentic-workflow/src/doc/retrieval.mjs,
+    packages/pi-nan-agentic-workflow/node_modules/@gtrabanco/pi-nan-provider/src/nan-tools.ts
+- P2 — Implement the crate-side seam in `embeddings.mjs` (the red-first suite
+  lands first as its own commit): the hole where the transport is supplied, the
+  contract validation, the unchanged default, and the write-path wiring through
+  `retrieval.mjs`'s `embedPass`; every existing suite passes byte-identically
+  (validator: `bun test packages/agentic-workflow/test/doc.embeddings.test.mjs
+  packages/agentic-workflow/test/doc.embed-lease.test.mjs
+  packages/agentic-workflow/test/doc.embed-rejection.test.mjs` exits 0, plus
+  the new seam suite)
+  (Implements: S1, S4, S5)
+  - Relevant files: packages/agentic-workflow/src/doc/embeddings.mjs,
+    packages/agentic-workflow/src/doc/retrieval.mjs,
+    packages/agentic-workflow/test/doc.embeddings.test.mjs
+- P3 — Implement the preset side: the `nanEmbedRaw`-backed transport in
+  `@gtrabanco/pi-nan-agentic-workflow` satisfying the crate's validated
+  contract (the `fetchImpl` that throws the machine-readable shape for non-ok
+  responses, the timeout passed through), supplied through the seam's declared
+  channel; the vendor-neutral gate stays green (validator:
+  `bun test packages/pi-nan-agentic-workflow/test/` exits 0 and
+  `bun test packages/pi-agentic-workflow/test/vendor-neutral.test.mjs` exits 0)
+  (Implements: S2, S3, S4, S5)
+  - Relevant files: packages/pi-nan-agentic-workflow/src/,
+    packages/pi-nan-agentic-workflow/test/,
+    packages/pi-agentic-workflow/test/vendor-neutral.test.mjs
+- P4 — Document the seam: the "explicit, documented hole" prose in the crate's
+  doc surface and the package READMEs (the crate-side doc names the hole and
+  its contract; the preset README names the donation); the roadmap row and the
+  units projection follow the unit's settle (validator: the docs-language and
+  doc-currency checks in the gate exit 0)
+  (Implements: S1, S2)
+  - Relevant files: packages/agentic-workflow/README.md,
+    packages/pi-nan-agentic-workflow/README.md, docs/workflow/
+- P5 — Verification: the whole gate green on the branch (`bun
+  scripts/local-gate.mjs --jobs 4` PASS), every named suite green, the
+  vendor-neutral gate green, `bunx tsc` clean in both TS packages (validator:
+  `bun scripts/local-gate.mjs --jobs 4` exits 0)
+  (Implements: S1, S2, S3, S4, S5)
+
+### Planning evidence
+
+M scope — the ledger lives in this unit folder's `planning-evidence.md`; this
+section names it and stays empty here.
+
+### Obligations
+
+M scope — the ledger lives in this unit folder's `planning-obligations.md`;
+this section names it and stays empty here.
+
+## Findings
+
+| id | S# / file:line | axis | severity | impact | class | route |
+|---|---|---|---|---|---|---|
+
+## Log
+
+- **L1** — 2026-12-14, the request, verbatim:
+  ```
+  **Promoted from #941's D1 redirect (owner, 2026-12-13).** The owner asked
+  whether the doc-index embedding write path can be swapped to
+  `@gtrabanco/pi-nan-provider`'s typed API *in the preset package* rather than
+  in `@gtrabanco/agentic-workflow`. Unit #941 answered what is reachable today;
+  this issue is the half that is not.
+  ```
+- **E1** — 2026-12-14, `runner setup-env --check` (after provisioning) · exit 0
+  · `VERDICT: PASS` — 13 checks ok.
+- **E2** — 2026-12-14, `runner memory probe` · exit 0 · `MEMORY PROBE —
+  degraded` (session-ambiguity failed; recorded, keep working).
+- **E3** — 2026-12-14, `runner ceremony tier classify` · exit 0 · `standard` /
+  `empty-change` (fail-closed upward, no paths named yet).
+- **E4** — 2026-12-14, `runner unit-route 953` · exit 0 · `route:
+  plan-from-issue`, `next: /unit-lane --from-issue 953`, read-set
+  `docs/ROADMAP.md`, fingerprint `2ebb0d08…`.
+- **E5** — 2026-12-14, `gh issue view 941` · exit 0 · `CLOSED`; `gh pr view
+  956` · exit 0 · `MERGED` — the blocked-by dependency is met.
+- **E6** — 2026-12-14, `gh issue view 911` · exit 0 · `OPEN` — the soft-order
+  relation is unmet; recorded as a design input, not a blocker.
+
+## Next
+
+`runner unit-route --triage 953` — the authoritative step list, pasted into
+`## Triaged steps` below.
+
+## References
+
+- Issue [#953](https://github.com/gtrabanco/agentic-workflow/issues/953) — the
+  request (Closes #953 at merge).
+- Pre-spec: `docs/pre-spec/2026-12-14-953-embedder-injection-seam.md`.
+- #941's unit folder: `docs/features/941-nan-media-api-adoption/` — D1 (the
+  redirect), `sources.md` (INV-003/004/008/009/010/011/012/013/014), PR #956
+  (the donor surface, MERGED).
+- #911 — the read-funnel seam (soft order; its shape is a design input).
+- fix #540, #718 — the machine-readable error contract's owners.
+- Feature 388 — the vendor-neutral invariant and its gate.
