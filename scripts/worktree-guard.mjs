@@ -367,6 +367,23 @@ function inScope(entry, matchers) {
   );
 }
 
+/** Which scope tokens matched no entry at all — the tokens an operator handed
+ *  the guard that audited nothing. One `REPORT … — SCOPE` line per token keeps
+ *  the answer sheet honest (external-verify 2026-12-14, advisory 1): a scope
+ *  that names nothing must say so instead of silently passing. */
+function unmatchedScopes(matchers, entries) {
+  const matched = new Set();
+  for (const entry of entries) {
+    const full = path.resolve(entry.path);
+    for (const matcher of matchers) {
+      if (matcher.kind === "path" ? full === matcher.path : entry.branch === matcher.branch || full === matcher.flat) {
+        matched.add(matcher);
+      }
+    }
+  }
+  return matchers.filter((matcher) => !matched.has(matcher));
+}
+
 /** The audit itself: one finding per leftover signature that blocks, plus
  *  report-only lines for states that inform without blocking. */
 export function audit(repo, home, options = {}) {
@@ -393,8 +410,14 @@ export function audit(repo, home, options = {}) {
    * signature the scope does not own. With no scope the whole repository is the
    * audit's own, so only liveness can excuse a finding — the manual sweep keeps
    * its mandate and stops failing on a session that is still working.
+   *
+   * `reportOnly` marks a signature that informs without blocking whatever the
+   * scope says (today: `OUTSIDE` — the legal home is a convention the owner may
+   * decline). It rides the same scope/liveness seam: a foreign one carries the
+   * foreign suffix and a live stamp is seen, but it never becomes a finding
+   * (external-verify 2026-12-14, G-A).
    */
-  const emit = (entry, rel, finding) => {
+  const emit = (entry, rel, finding, { reportOnly = false } = {}) => {
     const stamp = stamps.get(path.resolve(entry.path)) ?? null;
     const live = isLiveStamp(stamp, now, liveTtl);
     if (matchers.length === 0) {
@@ -408,11 +431,23 @@ export function audit(repo, home, options = {}) {
         });
         return;
       }
+      if (reportOnly) {
+        reports.push({ path: rel, code: finding.code, detail: finding.detail });
+        return;
+      }
       findings.push(finding);
       return;
     }
-    if (inScope(entry, matchers)) {
-      findings.push(finding);
+    const scoped = inScope(entry, matchers);
+    if (live && !scoped) {
+      reports.push({
+        path: rel,
+        code: "LIVE",
+        detail: `${finding.code}: ${finding.detail} · session ${stamp.session ?? "unknown"} · foreign to the audited scope`,
+        session: stamp.session ?? null,
+        live: true,
+        foreign: true,
+      });
       return;
     }
     if (live) {
@@ -423,6 +458,14 @@ export function audit(repo, home, options = {}) {
         session: stamp.session ?? null,
         live: true,
       });
+      return;
+    }
+    if (scoped) {
+      if (reportOnly) {
+        reports.push({ path: rel, code: finding.code, detail: finding.detail });
+        return;
+      }
+      findings.push(finding);
       return;
     }
     reports.push({ path: rel, code: finding.code, detail: `${finding.detail} · foreign to the audited scope`, foreign: true });
@@ -471,9 +514,12 @@ export function audit(repo, home, options = {}) {
     }
     // Report-only: the legal home is a convention, and the owner may keep
     // live unit worktrees elsewhere — what blocks is a leftover signature,
-    // never a location the owner chose.
+    // never a location the owner chose. The report rides the same scope/
+    // liveness seam as every signature (external-verify 2026-12-14, G-A):
+    // a foreign one carries the suffix, a live stamp is seen, and it never
+    // blocks either way.
     if (!entry.path.startsWith(legalHome + path.sep) && entry.path !== legalHome) {
-      reports.push({ path: rel, code: "OUTSIDE", detail: `outside the legal home ${legalHome}` });
+      emit(entry, rel, { path: rel, code: "OUTSIDE", detail: `outside the legal home ${legalHome}` }, { reportOnly: true });
       continue;
     }
     if (entry.detached) {
@@ -492,6 +538,10 @@ export function audit(repo, home, options = {}) {
         dirty: dirty.length > 0,
       });
     }
+  }
+  for (const matcher of unmatchedScopes(matchers, entries)) {
+    const token = matcher.kind === "path" ? matcher.path : matcher.branch.replace(/^refs\/heads\//u, "");
+    reports.push({ path: token, code: "SCOPE", detail: "matched no worktree" });
   }
   return { entries, primary, root, findings, reports };
 }
@@ -550,9 +600,14 @@ function main(argv) {
       if (finding.branch) suggestions.push(`SUGGEST git branch -D ${finding.branch}`);
     }
     // A live session's worktree is in flight, not a leftover: the sweep says so
-    // and leaves it alone (issue #913 B), whoever's scope this run audits.
+    // and leaves it alone (issue #913 B) — but only where the worktree is
+    // actually at risk: the run's own scope, or every worktree on an unscoped
+    // sweep. A foreign live worktree was never going to be pruned, so naming
+    // it in the SKIP lines said nothing (external-verify 2026-12-14, G-B).
     for (const report of first.reports) {
-      if (report.live === true) skipped.push({ path: report.path, detail: `live session ${report.session ?? "unknown"}` });
+      if (report.live !== true) continue;
+      if (options.scopes.length > 0 && report.foreign === true) continue;
+      skipped.push({ path: report.path, detail: `live session ${report.session ?? "unknown"}` });
     }
     if (first.findings.some((finding) => finding.code === "PRUNABLE")) {
       // Every prune this guard performs goes through the policy gate (issue
