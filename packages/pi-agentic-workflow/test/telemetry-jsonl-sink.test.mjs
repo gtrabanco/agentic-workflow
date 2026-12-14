@@ -157,7 +157,7 @@ test("the shipped wiring writes the ledger and the JSONL from one sample", () =>
   assert.equal(record.model, "glm5.3-flash");
   assert.equal(record.input_tokens, 10);
   assert.equal(record.output_tokens, 5);
-  assert.equal(record.source, "pi:session=sess-504");
+  assert.equal(record.source, "pi:session=sess-504#execute-phase", "the row's identity carries the phase discriminator (#946)");
 
   const ledger = fs.readFileSync(ledgerPath, "utf8");
   assert.match(ledger, /\| 494-telemetry-by-turn \|/, "the same sample reached the markdown ledger");
@@ -173,7 +173,7 @@ test("one line per settled run: a session that never shuts down still streams it
   const records = lines(jsonlPath);
   assert.deepEqual(records.map((record) => record.tokens), [100, 350], "each settled run appends its cumulative sample: 100, then 100 + 250");
   assert.deepEqual(records.map((record) => record.turns), [1, 2]);
-  assert.equal(records.every((record) => record.source === "pi:session=sess-504"), true, "both lines belong to the one session");
+  assert.equal(records.every((record) => record.source === "pi:session=sess-504#execute-phase"), true, "both lines belong to the one session and its one phase");
 
   const ledgerRows = fs.readFileSync(ledgerPath, "utf8").split("\n").filter((line) => line.startsWith("| 494-telemetry-by-turn"));
   assert.equal(ledgerRows.length, 1, "the ledger keeps one row for the session, upserted to the latest totals");

@@ -536,7 +536,7 @@ test("a session that ran two phases emits two rows, each carrying only its own p
   assert.equal(written.length, 2, "the phase transition is its own emission boundary: two phases, two rows");
   assert.equal(written[1].phase, "execute-phase");
   assert.equal(written[1].tokens, 250, "the second row carries its own phase's counts, not the session's total");
-  assert.equal(written[1].subcommands, "execute-phase", "the corpus is sliced at the boundary like the counters");
+  assert.equal(written[1].subcommands, "execute-phase,unit-lane", "the usage corpus is the session's own record, not a per-phase count: it survives the slice");
 
   telemetry.flush();
   assert.equal(written.length, 2, "the final flush adds no third copy");
