@@ -497,7 +497,7 @@ line carries one kind token from the closed set in `log-kind@1`.
   the same case · exit 0 · 12.3 s standalone. Recorded as known pre-existing issue 3;
   the branch was pushed under the hook's recorded hatch and the remote gate was run
   by hand.
-- **EC1** — 2026-12-14, the correction batch on this unit's EXTERNAL VERIFY (0
+- **E8** — 2026-12-14, the correction batch on this unit's EXTERNAL VERIFY (0
   blockers, 3 advisories; owner direction: triage and fix what deserves it,
   check nothing else broke, loop until the related surface is covered):
   `docs/fix/913-worktree-guard-scoping/planning-correction-913-verify-advisories.md`
@@ -516,14 +516,14 @@ line carries one kind token from the closed set in `log-kind@1`.
   unchanged guard (27 pass / 3 fail). GREEN: `68e977344` — the disclosure, the
   OUTSIDE seam and the skip filter; `bun test scripts/worktree-guard.test.mjs`
   · exit 0 · 30 pass / 0 fail.
-- **EC2** — 2026-12-14, the differential (C4/C5, in `mktemp -d`, removed
+- **E9** — 2026-12-14, the differential (C4/C5, in `mktemp -d`, removed
   after): base copy `a58c62542` vs corrected head over the eight-fixture
   matrix — unscoped stdout, stderr and exit identical; `--prune` stdout
   identical; and on matched scopes the pre-correction head `772d14647` vs the
   corrected head differ only in the intended `OUTSIDE` suffix (every other
   line byte-identical, same exits). The no-scope/no-stamp audit is unchanged
   byte-for-byte.
-- **EC3** — 2026-12-14, the sibling readouts (C2/C3/C7): `bun test
+- **E10** — 2026-12-14, the sibling readouts (C2/C3/C7): `bun test
   scripts/local-gate.test.mjs` · exit 0 · 76 pass (the `#580` and `#693`
   classes untouched); `bun run test` in `packages/pi-agentic-workflow` · exit
   0 · 1339 pass (no package change — the stamp contract is untouched);
@@ -531,7 +531,7 @@ line carries one kind token from the closed set in `log-kind@1`.
   --check` · exit 0 · PASS; `skill-context --documents` and `skill-context` ·
   exit 0 · PASS (the `WORKTREES.md` ceilings re-pinned to the exact measured
   175 / 2,110 with their recorded source row).
-- **EC4** — 2026-12-14, the batch's own expectation correction `9e0d3aa1c`
+- **E11** — 2026-12-14, the batch's own expectation correction `9e0d3aa1c`
   (test-only, the red-first case rule honoured): two of the batch's RED cases
   asserted more than the real contract — the scoped OUTSIDE fixture's unstamped
   stray keeps today's plain report (only the *foreign* one gains the suffix,
@@ -542,7 +542,7 @@ line carries one kind token from the closed set in `log-kind@1`.
   Neither change loosens an obligation: C2's `OUTSIDE` never blocks and C3's
   scoped-prune skip filter are asserted unchanged; the suite stays 30 pass /
   0 fail.
-- **EC5** — 2026-12-14, the disclosed write detour inside the batch: the first
+- **E12** — 2026-12-14, the disclosed write detour inside the batch: the first
   `journal write` carried the `**Summary:**` label inside the `--summary` prose
   (a duplicated prefix in the rendered cell), and the writer refuses
   `--supersedes` on the shared `local` identity at this pin, so the malformed
@@ -550,7 +550,7 @@ line carries one kind token from the closed set in `log-kind@1`.
   and re-written with clean field text (`20261214T005444Z…`); no committed byte
   ever carried the malformed cell, and `journal aggregate --check` answers
   `ok` (63 fragments, 0 refusals) after both writes.
-- **EC6** — 2026-12-14, the push gate's `dimension-regression` step caught the
+- **E13** — 2026-12-14, the push gate's `dimension-regression` step caught the
   correction batch's `docs/workflow/GATE_INVENTORY.md` edit (a review surface):
   the first push answered `missing-reverification-evidence`. The run the gate
   names, recorded here so the committed tree carries it: `runner dimension-regression --base a58c6254`
