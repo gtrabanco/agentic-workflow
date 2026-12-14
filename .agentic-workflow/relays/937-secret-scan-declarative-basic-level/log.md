@@ -195,3 +195,12 @@
   receipt) → merge → relay close-out. Watch-out: the repair receipt's recorded
   reviewed sha (819b6b77c) is superseded by the R3 pass at the newer head — if
   audit-pr objects, re-emit it at the current head.
+
+- **Re-bound receipts (end of leg 4).** The baton commit moved the head past
+  the REVIEW-PASS receipt, so the receipt was re-emitted at the pushed head
+  (`3744c4d78`) with the scope naming the baton bookkeeping explicitly; the
+  full gate ran once more at that head — verdict pass 22/22 in 17m52s, the gate
+  receipt current. Both receipts verify current at the pushed head; the branch
+  tip is `3744c4d78`, PR #962's head matches. Leg 4 ends with the ladder
+  closed, the corpus arithmetic green (164-commit sweep), and nothing left but
+  /audit-pr 962 → merge → close-out.
