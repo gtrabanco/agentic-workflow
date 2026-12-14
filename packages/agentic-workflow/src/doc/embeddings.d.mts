@@ -70,6 +70,41 @@ export declare function makeOpenAIProvider(options: {
 export declare function pacedProvider(embedCfg: ResolvedEmbedConfig | null | undefined, pacing: ResolvedPacing): ReturnType<typeof makeOpenAIProvider> | null;
 
 /**
+ * The environment variable naming an injected transport module (feature 953,
+ * D1). Generic by construction: the crate names no provider.
+ */
+export declare const TRANSPORT_ENV: string;
+
+/** What an injected transport's factory receives: the resolved provider config and the resolved pacing. */
+export interface EmbedTransportFactoryArgs {
+  baseUrl: string | null;
+  model: string | null;
+  apiKey: string | null;
+  pacing: ResolvedPacing;
+}
+
+/** What an injected transport must be: a model id and the texts→vectors call. */
+export interface EmbedTransport {
+  model: string;
+  embed: (texts: string[]) => Promise<number[][]>;
+}
+
+/**
+ * The embedder-injection seam (feature 953, S1): the injected transport from
+ * `TRANSPORT_ENV`, else `pacedProvider`'s product, else `null` (keyword-only).
+ * The product's shape is validated — non-empty `model`, callable `embed` — and
+ * resolution bills nothing: the machine-readable error contract is read at the
+ * point of failure, where a numeric `status` drives the retry/rejection ladder
+ * and a status-less failure degrades the pass to keyword-only. A shape refusal
+ * throws naming the module.
+ */
+export declare function resolveTransport(inputs?: {
+  embedCfg?: ResolvedEmbedConfig | null;
+  env?: Record<string, string | undefined>;
+  pacing?: ResolvedPacing;
+}): Promise<EmbedTransport | null>;
+
+/**
  * A pass that no longer owns the store's `doc_lease` row (issue #718 S5): it
  * must stop writing and spending, answered with the pass' declared cause.
  */

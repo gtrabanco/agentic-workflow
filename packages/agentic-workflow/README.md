@@ -531,6 +531,39 @@ excludes | index.json index.excludes (array of path prefixes, or null) · defaul
 keyword-only | index.json index.keyword_only (array of path prefixes, or null) · default `docs/LOGS.md` (#816) | chunks under a keyword-only prefix **stay in the corpus** (FTS search, the query filters and the log-entry metadata keep answering from them) while the embed pass never sends them to the provider: every reported pending count is the billable one (the shared `pendingWhere` predicate — the sync envelope, `--status`' `/aw-index` cap input and the embed pass' scan answer identically), so a synced store reads `pending: 0` again. Validation mirrors `excludes` (array-or-null, named refusal); an explicit array replaces the default entirely, `[]` disables, and keyword-only paths keep whatever vectors an earlier pass already stored (`--rebuild` drops them with everything else)
 ```
 
+**The transport is an explicit, documented hole (issue #953).** The write path
+resolves the thing that turns texts into vectors in exactly one place —
+`resolveTransport` in `src/doc/embeddings.mjs`, beside the shipped generic
+OpenAI-compatible client it defaults to. Resolution order: an injected transport
+named on `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_TRANSPORT` > the configured generic
+client > keyword-only. The default is the shipped client byte-for-byte, so an
+unset variable changes nothing (AC1) and it stays out of the crate's dependency
+set and build step (AC5): the crate names no provider (AC4).
+
+The variable is a **path to a JS module** — the one place a caller (a preset
+occupying the host process, or an operator) names its own transport. The module
+default-exports a factory:
+
+```text
+createEmbedTransport({baseUrl, model, apiKey, pacing}) -> {model, embed(texts) -> Promise<number[][]>}
+```
+
+`pacing.fetchTimeoutMs` is the crate's resolved request bound and reaches the
+factory, so the transport applies its own timeout (AC6). A returned transport
+must carry a non-empty `model` string and a callable `embed(texts)`; its failures
+must carry a numeric `status` (and optionally `retryAfter` seconds and a bounded
+`body`) — the machine-readable shape the retry ladder and rejection containment
+branch on (`isRetryable`/`isRejected`). The crate validates the transport's
+**shape** at resolution — the non-empty `model` and the callable `embed` — and
+resolution bills nothing: no probe request is sent. The error contract is read at
+the point of failure, so a transport that throws a numeric-status failure is
+retried/refused exactly like the built-in client, and one that throws a
+status-less failure degrades the pass to keyword-only
+(`unavailable-embeddings-provider-down`) instead of refusing the seam. Batch,
+pacing, backoff and the store stay here; a transport only turns texts into
+vectors or throws. The seam is `resolveTransport` exported beside
+`pacedProvider`; its transports are shape-validated here, never trusted.
+
 **A query never pays write cost.** Vectors catch up on the next explicit sync —
 a freshness hook, `/aw-index`, or `doc --sync` — and until then the hybrid pass
 ranks over the chunks that do have vectors while keyword answers the rest.
