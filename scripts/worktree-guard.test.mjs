@@ -504,9 +504,9 @@ test("#913a a foreign OUTSIDE report carries the scope suffix and a live stamp i
     assert.match(scoped.stdout, /REPORT outside-stray — OUTSIDE: outside the legal home .*$/m, "the in-scope report stays plain");
 
     const unscoped = guard(root);
-    assert.equal(unscoped.status, 0, `both are live on the sweep (stdout: ${unscoped.stdout}`);
+    assert.equal(unscoped.status, 0, `a live stamp never blocks on the sweep (stdout: ${unscoped.stdout}`);
     assert.match(unscoped.stdout, /REPORT outside-live — LIVE: OUTSIDE/);
-    assert.match(unscoped.stdout, /REPORT outside-stray — LIVE: OUTSIDE/);
+    assert.match(unscoped.stdout, /REPORT outside-stray — OUTSIDE: outside the legal home/, "the unstamped stray keeps today's report");
   });
 });
 
@@ -526,7 +526,7 @@ test("#913a --prune under a scope skips only the live worktrees its scope owns",
     const scoped = guard(root, ["--scope", "feat/own-live", "--prune"]);
     assert.equal(scoped.status, 0, `the scoped run passes (stdout: ${scoped.stdout}`);
     assert.match(scoped.stdout, /SKIP wts\/own-live — live session session-own/);
-    assert.doesNotMatch(scoped.stdout, /session-foreign/, "a foreign live worktree is never at risk, so it is never skipped");
+    assert.doesNotMatch(scoped.stdout, /SKIP .*session-foreign/, "a foreign live worktree is never at risk, so it is never skipped");
     assert.equal(fs.existsSync(foreign), true);
 
     const swept = guard(root, ["--prune"]);
