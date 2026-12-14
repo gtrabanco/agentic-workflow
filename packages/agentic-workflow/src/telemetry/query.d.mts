@@ -11,6 +11,9 @@ export declare const DEFAULT_JSONL: string;
 /** The one aggregation vocabulary. */
 export declare const GROUP_KEYS: readonly string[];
 
+/** The keys the elapsed rollup answers for (`--rollup`, #949 D3). */
+export declare const ROLLUP_KEYS: readonly string[];
+
 /** The fields a group sums. */
 export declare const SUM_FIELDS: readonly string[];
 
@@ -70,6 +73,20 @@ export interface TelemetryGroup {
 
 /** Group the samples by one published key, most expensive first. */
 export declare function aggregateBy(samples: readonly Record<string, unknown>[], key: string): TelemetryGroup[];
+
+/** One group's elapsed rollup: its window, member count and the sample set it was computed from. */
+export interface TelemetryRollupGroup {
+  key: string;
+  members: number;
+  sample_set: (string | null)[];
+  window: { started_at: string; ended_at: string; elapsed_ms: number } | null;
+  elapsed_ms: number | null;
+  tokens_sum: number | null;
+  turns_sum: number | null;
+}
+
+/** The elapsed rollup per group, derived at read time — nothing is stored. */
+export declare function rollupBy(samples: readonly Record<string, unknown>[], key: string): TelemetryRollupGroup[];
 
 /** The `telemetry query` answer. */
 export declare function runQuery(flags: Record<string, unknown>, cwd?: string): Record<string, unknown>;

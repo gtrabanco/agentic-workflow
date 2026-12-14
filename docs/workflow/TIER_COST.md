@@ -57,7 +57,14 @@ the command rebuilds the session from Pi's own transcript and appends it here. T
 row is visibly not a unit sample: `unit`, `phase` and `version` are the literal
 `null` (a transcript cannot attribute any of them), `changed_paths` and `tool_ms`
 are `0` (the grammar's cells are digits only and the transcript cannot answer
-them), and `source` is `pi:reconstruct=<session id>`. `scripts/tier-cost.mjs`
+them), and `source` is `pi:reconstruct=<session id>`. The reconstructed record's
+usage corpus derives per cell from the transcript (#948): `tools` from the
+executed `toolCall`/`toolResult` names, `subcommands` from the
+`agentic_workflow_run` call's `subcommand` argument, `skills` from the first
+user message's `<skill name>` tag, and `mcps` stays `null` — a catalog mention is
+an offer, never an observation. A row already reconstructed has its null corpus
+cells filled in place on the next `reconstruct write`, idempotently; a live row
+is never touched and a second run is a no-op. `scripts/tier-cost.mjs`
 skips an unattributed row instead of refusing the ledger, so a reconstruction
 never enters a tier or size comparison; a *named* unit that resolves to no carrier
 is still refused. The grammar itself is unchanged: its one reader and writer live
@@ -78,10 +85,17 @@ written over. The session half of `source` is what separates them, and the
 writer's duplicate guard compares a whole row — an identical row is a repeated
 emission, a different one is always a new sample.
 
-**One sample per session, so `phase` names the command that started the measured
-work** — the first unit-scoped command, the same rule `unit` follows. A session
-that runs several phases is one row labelled by the first of them; splitting it
-per phase needs a second accumulator and is a future widening, not a column.
+**One row per (session, phase): `phase` names the command that started the
+measured work.** Since #946 a settled run that ends in a different phase than the
+last written row emits its own row, and the session's `source` identity carries
+the phase discriminator — `pi:session=<id>#<phase>` — so the sink's
+one-row-per-session guard never collapses two phases of one session. The phase
+column equals the suffix; a session that ran one phase still emits exactly one
+row, byte-identical in shape to before. The phase is carried by the spine
+`source`, never by the nullable `phase` column, so a disabled `phase` stat keeps
+its identity. What stays session-wide across a phase slice is the usage corpus
+(`subcommands`, `skills`, `tools`, `mcps`) — "which commands did this session
+run" is a property of the session, not of one phase (D5).
 
 ```text
 tier-cost@2
