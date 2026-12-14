@@ -157,7 +157,13 @@ test("timeout (AC6): the crate's resolved fetchTimeoutMs bounds the transport's 
   let seenSignal = null;
   const fetchImpl = (url, init) => {
     seenSignal = init?.signal ?? null;
-    return new Promise(() => {});
+    // A real fetch rejects when its signal aborts; a stub that never answers
+    // models the stalled socket AC6 names.
+    return new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener("abort", () => {
+        reject(Object.assign(new Error("aborted"), { name: "AbortError" }));
+      });
+    });
   };
   const transport = createEmbedTransport({ model: "donated", pacing: { fetchTimeoutMs: 40 }, fetchImpl });
   await withEnv({ NAN_API_KEY: "sk-test" }, async () => {

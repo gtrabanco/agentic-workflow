@@ -11,7 +11,10 @@
     "noUnusedParameters": true,
     "verbatimModuleSyntax": true,
     "erasableSyntaxOnly": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "paths": {
+      "@gtrabanco/pi-nan-provider": ["./src/pi-nan-provider.d.ts"]
+    }
   },
   "include": ["src"]
 }
