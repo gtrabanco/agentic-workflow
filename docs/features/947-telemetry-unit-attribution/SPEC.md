@@ -204,10 +204,12 @@ Ledger embedded (S unit-sized): the design claims land in the unit folder's `sou
 - **E9** — 2026-12-14, `bun test packages/agentic-workflow/test/runner.exports.test.mjs` · exit 0 · 8 pass / 0 fail — the `.d.mts` twin projects the two new exports (`unitCensus`, `attributionOf`) and the `attribution` field of `reconstructProject`
 - **E10** — 2026-12-14, `runner diff-guard --base e18a41efb --unit 947` · exit 1 · `DIFF-GUARD BREACH — 947` / `Lines: 664 > 400 · Files: 18 > 8` — the range is the whole unit lane (design docs + packet + the two phase commits); exception recorded in `decisions.md` D2, nothing shrunk, `--max-lines` never raised
 - **E11** — 2026-12-14, `bun scripts/local-gate.mjs --only crate-suite-bun,crate-suite-node` · exit 0 · 2 steps in 527s — the crate suite is green on bun and node (reconstruct, query, exports and every sibling suite)
+- **E12** — 2026-12-14, docs step (leg 2) — `docs/workflow/TELEMETRY.md` created as D1's cross-unit promotion home (the attribution rule, its honesty bar, its single executable owner, the receipt/query surfaces); indexed in `docs/workflow/README.md` and `AGENTS.md`'s deep references; declared in the `**Decision records:**` slot (`runner decision-promotion .` → `verdict | clean`, D1 now `cross-unit`); `docs/workflow/SKILL_CONTEXT_BUDGETS.json` re-pinned (TELEMETRY.md 83 / 1,106; AGENTS.md 834 / 18,687 after the two index rows) — `runner skill-context --documents` → `ok: true`; the reading-coverage ledger rowed both new files (`bun test scripts/reading-coverage.test.mjs` 6/0); `packages/agentic-workflow/README.md`'s `telemetry reconstruct` paragraph now names the attribution rule (the old "never attributes a unit" sentence deleted); `.changeset/947-telemetry-unit-attribution.md` added so the version-parity content gate passes
+- **E13** — 2026-12-14, `bun scripts/local-gate.mjs` (leg 2) · exit 0 · every step green (root-suite, schema-build, crate-suite-bun, crate-suite-node, version-parity-content, docs-generated-projection and the rest) — AC4 met at close
 
 ## Next
 
-P3 (the full local gate, AC4) and the remaining judgment steps — evidence rows for AC1–AC4, the docs step (the D1 promotion to `docs/workflow/TELEMETRY.md` plus the README's `reconstruct` paragraph), review, release settle (P4, after the PR exists) — belong to the next leg; leg 1 shipped P1 (red) and P2 (green) only.
+Review step (relay final review, attempt 1) and P4 release settle (roadmap row 947 via `runner roadmap rowUpsert` after the PR exists, `runner roadmap-settle` exit 0). AC1–AC4 verified above.
 
 ## References
 
