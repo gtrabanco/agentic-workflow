@@ -446,6 +446,11 @@ bun -e 'const {sectionText} = await import("./packages/agentic-workflow/src/runn
 
 An AC change after the freeze is a plan repair: this step recomputes and
 rewrites `ac-hash:` — review never edits either side.
+
+Before freezing, apply the two admission rules the contract owns:
+`skills/verification-contract/SKILL.md` § surface-first and § discriminated-at —
+the rules, their record grammar and the advisory cap live there; freeze against
+that owner, never a restatement.
 <!-- acceptance:end -->
 
 ## Checklist (pass only if)
