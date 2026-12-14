@@ -28,6 +28,7 @@ import {
   mergeIntoLedger,
   piAgentDir,
   reconstructProject,
+  corpusHonesty,
   reconstructRecord,
   sessionKeyOf,
   statsOf,
