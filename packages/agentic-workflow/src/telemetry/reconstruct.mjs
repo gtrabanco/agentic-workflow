@@ -19,15 +19,22 @@
  *    evidence, no unit: the module never guesses one.
  *  - **A field the transcript cannot answer is `null`, never a zero.** `unit`
  *    (when the evidence refuses it), `phase`, `version`, `changed_paths`,
- *    `tool_ms` and #855's window/corpus tail stay null in the record; `provider`
+ *    `tool_ms`, `mcps` and #855's window tail stay null in the record; `provider`
  *    is answerable (an assistant message names it) and the model's majority rule
- *    decides it.
+ *    decides it. The usage corpus answers per cell (census INV-009, #948):
+ *    `tools` from the executed `toolCall`/`toolResult` names, `subcommands` from
+ *    the runner door's `subcommand` argument, `skills` from the first user
+ *    message's `<skill name>` tag — each a partial set (what the transcript
+ *    persisted) and `null` when it observed none.
  *    The ledger's integer cells cannot hold a null, so its row is a documented
  *    projection (D2) and is visibly unattributed.
  *  - **The merge is idempotent across both source prefixes.** A session already
  *    recorded live (`pi:session=<id>`) or by a previous run
  *    (`pi:reconstruct=<id>`) is not written again to the destination that holds
- *    it, so a forced reconciliation never double-counts.
+ *    it, so a forced reconciliation never double-counts. A reconstructed row that
+ *    is already in the JSONL store has its *null corpus cells* filled in place
+ *    (D2, #948) — a live row, and any cell a prior run already filled, is never
+ *    touched.
  *  - **Manual only.** Nothing here runs from a session lifecycle event (S3a):
  *    the command is the only entry, and a run reads the store the operator asked
  *    it to read.
@@ -247,6 +254,41 @@ export function listTranscripts({ agentDir = piAgentDir(), project = null } = {}
   return found.sort((left, right) => left.path.localeCompare(right.path));
 }
 
+/**
+ * The per-cell honesty verdicts of the transcript as a usage-corpus source
+ * (issue #948; census INV-009, 373 transcripts, 2026-12-14).
+ *
+ * Each cell is the transcript's own evidence, never an inference: `tools` is the
+ * executed name the runtime recorded (`toolCall`/`toolResult`), `subcommands` is
+ * the runner door's `subcommand` argument (`agentic_workflow_run`), `skills` is
+ * the first user message's `<skill name>` tag. `mcps` is refused: an
+ * `mcp__<server>__<tool>` mention in a transcript is a tool-catalog offer, and a
+ * catalog is what the harness *could* call — never an observation that it did.
+ * The three derived cells are partial sets (only what the transcript persisted),
+ * and a cell the transcript observed nothing for stays `null`.
+ */
+export function corpusHonesty() {
+  return Object.freeze({
+    tools: Object.freeze({ status: "honest", source: "executed toolCall/toolResult names" }),
+    subcommands: Object.freeze({ status: "partial", source: "agentic_workflow_run subcommand arguments" }),
+    skills: Object.freeze({ status: "partial", source: "first user message's skill tag" }),
+    mcps: Object.freeze({ status: "refused", reason: "an mcp mention is a catalog offer, not an observation" }),
+  });
+}
+
+/** The skills a transcript's first user message tags (`<skill name="x">`). */
+const SKILL_TAG = /<skill\s+name=\s*["']([^"']+)["']/g;
+
+/** The runner door's tool name: the one call whose arguments carry a subcommand. */
+const RUNNER_DOOR = "agentic_workflow_run";
+
+/** One text block's message content, or an empty string. */
+function textOf(content) {
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) return "";
+  return content.filter((part) => part?.type === "text" && typeof part.text === "string").map((part) => part.text).join("\n");
+}
+
 /** One provider field as a non-negative integer; an absent field is a zero. */
 function countOf(value) {
   return typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.trunc(value)) : 0;
@@ -383,6 +425,10 @@ export function reconstructRecord(transcriptPath) {
   const providerTurns = new Map();
   const worktreeNamed = new Set();
   const unitDocWrites = new Set();
+  const toolNames = new Set();
+  const subcommands = new Set();
+  const skills = new Set();
+  let sawUserMessage = false;
 
   for (const line of String(text).split("\n")) {
     if (line.trim() === "") continue;
@@ -407,10 +453,30 @@ export function reconstructRecord(transcriptPath) {
     }
     if (entry.type !== "message") continue;
     const message = entry.message ?? {};
+    if (message.role === "user") {
+      // Census INV-009: a skill dispatch is persisted only as the first user
+      // message's `<skill name="x">` tag; later user turns carry none.
+      if (!sawUserMessage) {
+        sawUserMessage = true;
+        for (const match of textOf(message.content).matchAll(SKILL_TAG)) skills.add(match[1]);
+      }
+      continue;
+    }
+    if (message.role === "toolResult") {
+      // The executed name the runtime recorded: the same evidence as the call,
+      // read where a call's name was dropped.
+      if (typeof message.toolName === "string" && message.toolName !== "") toolNames.add(message.toolName);
+      continue;
+    }
     if (message.role !== "assistant") continue;
     turns += 1;
     for (const call of Array.isArray(message.content) ? message.content : []) {
       if (call?.type !== "toolCall") continue;
+      if (typeof call.name === "string" && call.name !== "") toolNames.add(call.name);
+      if (call.name === RUNNER_DOOR) {
+        const args = typeof call.arguments === "string" ? safeJson(call.arguments) : call.arguments ?? {};
+        if (typeof args.subcommand === "string" && args.subcommand !== "") subcommands.add(args.subcommand);
+      }
       collectAttributionEvidence(call, worktreeNamed, unitDocWrites);
     }
     if (typeof message.durationMs === "number") modelMs += Math.max(0, message.durationMs);
@@ -459,12 +525,19 @@ export function reconstructRecord(transcriptPath) {
     started_at: null,
     ended_at: null,
     duration_ms: null,
-    subcommands: null,
-    skills: null,
-    tools: null,
+    subcommands: listOf(subcommands),
+    skills: listOf(skills),
+    tools: listOf(toolNames),
+    // Census INV-009: `mcp__` is never an executed name in a transcript — the
+    // mentions are tool-catalog offers, so the honest answer is absence.
     mcps: null,
   };
   return { record, ordered: orderedSample(record), evidence: { worktree: [...worktreeNamed], unitDocWrites: [...unitDocWrites] } };
+}
+
+/** A sorted, comma-joined corpus, or `null` when nothing was observed. */
+function listOf(names) {
+  return names.size === 0 ? null : [...names].sort().join(",");
 }
 
 /** The one place a tool call's attribution evidence is read. */
@@ -609,6 +682,65 @@ function ledgerRowOf(record, contract) {
     if (row.tool_ms === null) row.tool_ms = 0;
   }
   return row;
+}
+
+/** The corpus cells a backfill may fill into an existing reconstructed row (D2). */
+const CORPUS_CELLS = Object.freeze(["tools", "subcommands", "skills", "mcps"]);
+
+/**
+ * The corpus fill for one existing store row: the null corpus cells of a
+ * *reconstructed* row get the value its transcript derives (D2, #948).
+ *
+ * Only a row whose source is a reconstruction's (`pi:reconstruct=<id>`) is
+ * touched — a live row the session wrote is never rewritten, its own corpus is
+ * the live sink's answer. A cell a prior run already filled stands: the fill is
+ * `null` → value only, so a second run derives the same cells and writes
+ * nothing (the no-op case). `mcps` is always derived as `null` (census
+ * INV-009), so absence stays absence.
+ */
+function corpusFill(existing, record) {
+  if (!String(existing.source ?? "").startsWith(RECONSTRUCT_SOURCE_PREFIX)) return null;
+  let filled = false;
+  const next = { ...existing };
+  for (const cell of CORPUS_CELLS) {
+    if (next[cell] !== null && next[cell] !== undefined) continue;
+    if (record[cell] === null || record[cell] === undefined) continue;
+    next[cell] = record[cell];
+    filled = true;
+  }
+  return filled ? next : null;
+}
+
+/**
+ * Apply the corpus fill to the JSONL store: every reconstructed row the store
+ * already holds whose transcript now derives a cell its row left `null`.
+ *
+ * The store is rewritten through a staged file and an atomic rename, so a reader
+ * never sees a half-written store; a store with nothing to fill is not written
+ * at all (the no-op run). Returns the sessions it filled.
+ */
+export function fillJsonlCorpus({ path: file, records }) {
+  const rows = readStoreIfPresent(file);
+  if (rows.length === 0) return { filled: 0, sessions: [] };
+  const bySession = new Map(records.map((record) => [sessionKeyOf(record.source), record]));
+  const sessions = [];
+  const rewritten = rows.map((row) => {
+    const record = bySession.get(sessionKeyOf(row.source));
+    if (record === undefined) return row;
+    const filled = corpusFill(row, record);
+    if (filled === null) return row;
+    sessions.push(sessionKeyOf(row.source));
+    return filled;
+  });
+  if (sessions.length === 0) return { filled: 0, sessions: [] };
+  const staged = `${file}.${process.pid}.tmp`;
+  try {
+    fs.writeFileSync(staged, rewritten.map((row) => `${JSON.stringify(row)}\n`).join(""));
+    fs.renameSync(staged, file);
+  } finally {
+    fs.rmSync(staged, { force: true });
+  }
+  return { filled: sessions.length, sessions };
 }
 
 /** Append to the JSONL store only the sessions it does not already carry. */
@@ -773,6 +905,7 @@ function write(flags, { cwd, env }) {
   const mergeDriver = armTelemetryMerge({ root: project });
 
   for (const record of jsonlAdded) appendJsonlSample({ path: jsonl, sample: record });
+  const jsonlFilled = fillJsonlCorpus({ path: jsonl, records });
   for (const apply of ledgerPlans) apply();
 
   // Issue #727 S1b: a reconstruction is usually the *only* writer a
@@ -796,6 +929,7 @@ function write(flags, { cwd, env }) {
       status: "merged",
       added: jsonlAdded.length,
       skipped: records.length - jsonlAdded.length,
+      filled: jsonlFilled.filled,
     },
     ledger: {
       path: ledger,

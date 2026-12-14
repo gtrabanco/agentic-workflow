@@ -173,7 +173,7 @@ test("record: a transcript maps to the published sample fields, in the published
     duration_ms: null,
     subcommands: null,
     skills: null,
-    tools: null,
+    tools: "bash",
     mcps: null,
   });
   assert.equal(record.model_ms, 2000, "model_ms sums assistant durations only; the toolResult's 700ms is not model time");
@@ -183,7 +183,7 @@ test("record: the widened field list never forces a reconstruction to invent a v
   const { record } = reconstructRecord(path.join(FIXTURES, "session-full.jsonl"));
   const invented = [
     "pr", "issue", "title", "started_at", "ended_at", "duration_ms",
-    "subcommands", "skills", "tools", "mcps",
+    "mcps",
   ];
   for (const field of invented) {
     assert.equal(record[field], null, `${field} is null: a transcript answers none of them, and #855's absence is null`);
@@ -375,7 +375,7 @@ test("merge: write adds only the sessions a destination does not already carry, 
 
   const second = run(["reconstruct", "write", "--jsonl", jsonl, "--ledger", ledger], { cwd: root, env: { PI_CODING_AGENT_DIR: agent } });
   assert.equal(second.code, 0);
-  assert.deepEqual(JSON.parse(second.stdout).jsonl, { path: jsonl, status: "merged", added: 0, skipped: 2 });
+  assert.deepEqual(JSON.parse(second.stdout).jsonl, { path: jsonl, status: "merged", added: 0, skipped: 2, filled: 0 });
   assert.deepEqual(JSON.parse(second.stdout).ledger, {
     path: ledger,
     status: "merged",
@@ -692,4 +692,31 @@ test("a store with no differing spelling of the session answers an empty source_
   assert.equal(written.code, 0, written.stderr);
   const receipt = JSON.parse(written.stdout);
   assert.deepEqual(receipt.source_disagreements, []);
+});
+
+test("merge: a reconstructed row already in the store gets its null corpus cells filled in place, from the transcript", () => {
+  const root = project();
+  const agent = agentStore(root, { "session-corpus.jsonl": fixture("session-corpus.jsonl") });
+  const jsonl = path.join(root, DEFAULT_JSONL);
+  fs.mkdirSync(path.dirname(jsonl), { recursive: true });
+  const stale = liveRecord("pi:reconstruct=sess-corpus", { tools: null, subcommands: null, skills: null, mcps: null, tokens: 951 });
+  fs.writeFileSync(jsonl, `${JSON.stringify(stale)}\n`);
+  const written = run(["reconstruct", "write", "--jsonl", jsonl, "--ledger", path.join(root, "docs/workflow/TIER_COST.md")], {
+    cwd: root,
+    env: { PI_CODING_AGENT_DIR: agent },
+  });
+  assert.equal(written.code, 0, written.stderr);
+  const rows = fs.readFileSync(jsonl, "utf8").trim().split("\n").map((line) => JSON.parse(line));
+  assert.equal(rows.length, 1, "the fill is in place: no second row for the session");
+  assert.equal(rows[0].tools, "agentic_workflow_run,bash,edit");
+  assert.equal(rows[0].subcommands, "diff-guard,phase-lint");
+  assert.equal(rows[0].skills, "unit-lane");
+  assert.equal(rows[0].mcps, null, "absence stays absence: the transcript cannot observe mcps");
+  assert.equal(rows[0].tokens, 951, "only the null corpus cells are filled; every measured cell of the row stands");
+  const second = run(["reconstruct", "write", "--jsonl", jsonl, "--ledger", path.join(root, "docs/workflow/TIER_COST.md")], {
+    cwd: root,
+    env: { PI_CODING_AGENT_DIR: agent },
+  });
+  assert.equal(second.code, 0, second.stderr);
+  assert.equal(fs.readFileSync(jsonl, "utf8").trim().split("\n").length, 1, "a second run adds nothing");
 });
