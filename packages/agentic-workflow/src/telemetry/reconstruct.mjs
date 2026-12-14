@@ -37,7 +37,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { TELEMETRY_SAMPLE_FIELDS } from "@gtrabanco/agentic-workflow-schema";
+import { TELEMETRY_PHASE_SOURCE_DISCRIMINATOR, TELEMETRY_SAMPLE_FIELDS } from "@gtrabanco/agentic-workflow-schema";
 
 import { commitMachineLedgers } from "../machine-ledger/index.mjs";
 import { LEDGER_PATH, TIER_COST_V3_CONTRACT_ID, appendJsonlSample, appendLedgerSample, orderedSample, parseLedger, prepareLedgerAppend, sessionKeyOf } from "./ledger.mjs";
@@ -635,6 +635,43 @@ function readStoreIfPresent(file) {
   return fs.existsSync(file) ? readJsonlStore(file) : [];
 }
 
+/** The session id a source names, whichever spelling a writer gave it (#946 D1). */
+function sessionIdOf(source) {
+  return sessionKeyOf(source).split(TELEMETRY_PHASE_SOURCE_DISCRIMINATOR, 1)[0];
+}
+
+/**
+ * The rows the store already carries for a session an incoming record names, with
+ * a different source spelling than the record's own.
+ *
+ * `sessionKeyOf` keys the ledger's one-row-per-session guard on the source after
+ * its producer prefix, so a live per-phase row (`pi:session=<id>#<phase>`) and a
+ * reconstruction of the same session (`pi:reconstruct=<id>`) are different keys:
+ * the merge appends beside the live row instead of replacing it. That is honest —
+ * the reconstruction carries the session's whole-window totals, not the phase's —
+ * and the operator reads the disagreement here before merging.
+ */
+function sourceDisagreementsOf(rows, records) {
+  const bySession = new Map();
+  for (const row of rows) {
+    const source = typeof row.source === "string" && row.source !== "" ? row.source : null;
+    if (source === null) continue;
+    const id = sessionIdOf(source);
+    if (!bySession.has(id)) bySession.set(id, new Set());
+    bySession.get(id).add(source);
+  }
+  const found = [];
+  for (const record of records) {
+    const id = sessionIdOf(record.source);
+    const spelled = bySession.get(id);
+    if (spelled === undefined) continue;
+    for (const existing of spelled) {
+      if (existing !== record.source) found.push({ session: id, existing, incoming: record.source });
+    }
+  }
+  return [...found].sort((left, right) => left.session.localeCompare(right.session) || left.existing.localeCompare(right.existing));
+}
+
 /** The flag grammar each operation accepts; anything else is a refusal. */
 const OPERATIONS = Object.freeze({
   stats: { booleans: ["by-model", "by-date", "help"], values: ["project"] },
@@ -715,11 +752,18 @@ function write(flags, { cwd, env }) {
 
   const jsonlKnown = new Set(jsonlRows.map((row) => sessionKeyOf(row.source)));
   const jsonlAdded = records.filter((record) => !jsonlKnown.has(sessionKeyOf(record.source)));
+  // The live sink names a per-phase row `pi:session=<id>#<phase>` (#946 D1) while
+  // a reconstruction names the session id alone (`pi:reconstruct=<id>`), so the
+  // two spellings are different ledger keys: the merge appends beside the live
+  // row instead of replacing it. The receipt names that disagreement for the
+  // operator: the rows are one session, spelled two ways.
+  const jsonlDisagreements = sourceDisagreementsOf(jsonlRows, records);
   const ledgerKnown = new Set(ledgerRows.map((row) => sessionKeyOf(row.source)));
   // An absent default ledger is a status, never an append: nothing to plan and
   // nothing created (the usage's own "reported as absent, never created").
   const ledgerAdded = ledgerExists ? records.filter((record) => !ledgerKnown.has(sessionKeyOf(record.source))) : [];
   const ledgerPlans = ledgerAdded.map((record) => prepareLedgerAppend({ ledgerPath: ledger, sample: ledgerRowOf(record, ledgerContract) }));
+  const ledgerDisagreements = ledgerExists && ledgerPlans.length > 0 ? sourceDisagreementsOf(ledgerRows, records) : [];
 
   // Issue #630 S4 — a reconciliation is frequently the first telemetry a project
   // ever writes, so it arms the telemetry merge driver on its way. The arming is
@@ -747,7 +791,12 @@ function write(flags, { cwd, env }) {
     skipped: skipped.length,
     skipped_transcripts: skipped,
     attribution: attributionSummary(attribution),
-    jsonl: { path: jsonl, status: "merged", added: jsonlAdded.length, skipped: records.length - jsonlAdded.length },
+    jsonl: {
+      path: jsonl,
+      status: "merged",
+      added: jsonlAdded.length,
+      skipped: records.length - jsonlAdded.length,
+    },
     ledger: {
       path: ledger,
       status: ledgerExists ? "merged" : "absent",
@@ -755,6 +804,12 @@ function write(flags, { cwd, env }) {
       skipped: ledgerExists ? records.length - ledgerAdded.length : 0,
       commit: { status: ledgerCommit.status, sha: ledgerCommit.sha, paths: ledgerCommit.paths },
     },
+    // A source spelling that names the same session a destination already holds
+    // under another writer's grammar: the live sink's per-phase row spells
+    // `pi:session=<id>#<phase>` (#946 D1), a reconstruction declares
+    // `pi:reconstruct=<id>`, and the ledger's identity rule reads them as two
+    // keys (#623 S6 / #638). Named here so the operator sees it before merging.
+    source_disagreements: [...jsonlDisagreements, ...ledgerDisagreements],
     merge_driver: mergeDriver,
   };
 }
