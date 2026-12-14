@@ -553,13 +553,16 @@ factory, so the transport applies its own timeout (AC6). A returned transport
 must carry a non-empty `model` string and a callable `embed(texts)`; its failures
 must carry a numeric `status` (and optionally `retryAfter` seconds and a bounded
 `body`) — the machine-readable shape the retry ladder and rejection containment
-branch on (`isRetryable`/`isRejected`). The crate validates both the shape and
-the error contract at construction, by a probe that calls `embed([])` once — a
-transport whose failure carries no numeric status is refused before the pass
-spends anything, never discovered mid-pass. Batch, pacing, backoff and the store
-stay here; a transport only turns texts into vectors or throws. The seam is
-`resolveTransport` exported beside `pacedProvider`; its transports are validated
-here, never trusted.
+branch on (`isRetryable`/`isRejected`). The crate validates the transport's
+**shape** at resolution — the non-empty `model` and the callable `embed` — and
+resolution bills nothing: no probe request is sent. The error contract is read at
+the point of failure, so a transport that throws a numeric-status failure is
+retried/refused exactly like the built-in client, and one that throws a
+status-less failure degrades the pass to keyword-only
+(`unavailable-embeddings-provider-down`) instead of refusing the seam. Batch,
+pacing, backoff and the store stay here; a transport only turns texts into
+vectors or throws. The seam is `resolveTransport` exported beside
+`pacedProvider`; its transports are shape-validated here, never trusted.
 
 **A query never pays write cost.** Vectors catch up on the next explicit sync —
 a freshness hook, `/aw-index`, or `doc --sync` — and until then the hybrid pass
