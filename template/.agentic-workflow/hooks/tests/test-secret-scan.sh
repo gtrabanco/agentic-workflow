@@ -125,6 +125,23 @@ fi
 rm -rf "$project/secrets"
 base=$(git_ rev-parse HEAD)
 
+# ── 3d. a project's declared extra rule is matched beside the shipped table ─
+mkdir -p "$project/.pi"
+printf '{"secretsScan":{"extraRules":[{"name":"acme-token","pattern":"\\\\bacme_[A-Za-z0-9]{24}\\\\b","description":"a service token"}]}}\n' >"$project/.pi/agentic-workflow.json"
+git_ add -A
+git_ commit -q -m 'chore: declare an extra rule'
+base=$(git_ rev-parse HEAD)
+printf 'token acme_A1b2C3d4E5f6G7h8I9j0K1l2\n' >"$project/app.txt"
+git_ add -A
+git_ commit -q -m 'feat: a house-format token'
+out=$(run_scan); status=$?
+check "$status" 1 "a declared extra rule is a finding"
+contains "$out" "FINDING app.txt:1 — acme-token" "the finding prints the project's own rule name"
+rm -f "$project/.pi/agentic-workflow.json"
+git_ add -A
+git_ commit -q -m 'chore: drop the declaration'
+base=$(git_ rev-parse HEAD)
+
 # ── 4. a malformed allowlist refuses instead of allowing everything ───────
 printf '{"path": "app.env"}\n' >"$project/.agentic-workflow/hooks/secret-scan-allowlist.json"
 out=$("$bash_bin" "$runner" --root "$project" --base "$base" 2>&1); status=$?

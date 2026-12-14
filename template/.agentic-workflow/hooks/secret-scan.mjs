@@ -143,6 +143,13 @@ export const SECRETS_SECTION_START = "# START: Secrets";
 export const SECRETS_SECTION_END = "# END: Secrets";
 export const GITIGNORE_REL = ".gitignore";
 
+/** Where the unified config lives in a project, per stem and extension. Resolved
+ *  here instead of imported from the crate: a scaffolded project installs the
+ *  hooks alone and has no crate to import, and this file is the whole scanner. */
+export const PROJECT_CONFIG_DIR = ".pi";
+export const CONFIG_STEM = "agentic-workflow";
+export const CONFIG_EXTENSIONS = Object.freeze([".json", ".jsonc", ".json5"]);
+
 /**
  * The prefix-anchored provider rules. A prefix is what makes a shape specific
  * enough to judge without a context window; the floors are detection floors
@@ -309,8 +316,10 @@ export function payloadFault(value) {
   return null;
 }
 
-/** One line, every rule, at most one finding per rule. */
-export function scanLine(line) {
+/** One line, every rule, at most one finding per rule. `extraRules` are the
+ *  project's own declared shapes (issue #937 S4), matched before the shipped
+ *  provider patterns so a house format reports under its declared name. */
+export function scanLine(line, extraRules = []) {
   const text = String(line ?? "");
   const hits = [];
   const seen = new Set();
@@ -319,6 +328,10 @@ export function scanLine(line) {
     seen.add(rule);
     hits.push({ rule, detail });
   };
+  for (const rule of extraRules) {
+    const match = rule.pattern.exec(text);
+    if (match) add(rule.name, `value "${redact(match[0])}"`);
+  }
   if (PRIVATE_KEY.test(text)) add("private-key", "a private-key header");
   for (const [rule, pattern] of PROVIDER_PATTERNS) {
     const match = pattern.exec(text);
@@ -336,12 +349,12 @@ export function scanLine(line) {
 }
 
 /** A whole file's worth of lines, with their new-side line numbers. */
-export function scanText(text) {
+export function scanText(text, extraRules = []) {
   const findings = [];
   String(text ?? "")
     .split("\n")
     .forEach((line, at) => {
-      for (const hit of scanLine(line)) findings.push({ line: at + 1, rule: hit.rule, detail: hit.detail });
+      for (const hit of scanLine(line, extraRules)) findings.push({ line: at + 1, rule: hit.rule, detail: hit.detail });
     });
   return findings;
 }
@@ -390,10 +403,10 @@ export function addedLines(diffText) {
 }
 
 /** The findings of a unified diff, one per finding per line. */
-export function scanDiff(diffText) {
+export function scanDiff(diffText, extraRules = []) {
   const findings = [];
   for (const entry of addedLines(diffText)) {
-    for (const hit of scanLine(entry.text)) {
+    for (const hit of scanLine(entry.text, extraRules)) {
       findings.push({ file: entry.file, line: entry.line, rule: hit.rule, detail: hit.detail });
     }
   }
@@ -461,6 +474,86 @@ function declarationMatches(declaration, file) {
 }
 
 /**
+ * The project's declared extra rule shapes (issue #937 S4) — the extension point
+ * the closed `RULES` table owns, never a second credentials vocabulary.
+ *
+ * Reads `${root}/.pi/agentic-workflow.<json|jsonc|json5>` directly rather than
+ * importing the unified config: a scaffolded project installs the hooks alone,
+ * so the scanner may not depend on the crate. The section's schema is the
+ * schema package's (`SECRETS_SCAN_SCHEMA`), and this reader accepts exactly
+ * what it accepts: an absent section adds no shape, a malformed one is a usage
+ * error (a shape the config refuses must never be silently skipped here), and a
+ * name that shadows a shipped rule is refused because the closed table is this
+ * module's own (IR11).
+ *
+ * `.jsonc`/`.json5` are read with comment and trailing-comma stripping, which
+ * is the subset a hand-written config actually uses; anything the strip cannot
+ * make parse is the same usage error as invalid JSON.
+ */
+export function loadExtraRules(root) {
+  const directory = path.join(root, PROJECT_CONFIG_DIR);
+  for (const extension of CONFIG_EXTENSIONS) {
+    const file = path.join(directory, `${CONFIG_STEM}${extension}`);
+    if (!fs.existsSync(file)) continue;
+    const named = reportPath(path.relative(root, file));
+    let parsed;
+    try {
+      parsed = JSON.parse(stripJsonc(fs.readFileSync(file, "utf8")));
+    } catch (error) {
+      return { rules: [], errors: [`${named} is not valid JSON: ${error.message}`] };
+    }
+    const raw = parsed?.secretsScan?.extraRules;
+    if (raw === undefined) return { rules: [], errors: [] };
+    const fault = extraRulesFault(raw);
+    if (fault !== null) return { rules: [], errors: [`${named} secretsScan.extraRules ${fault}`] };
+    const rules = [];
+    for (const entry of raw) {
+      const shadowed = RULES.includes(entry.name) ? `"${entry.name}" is a shipped rule; rename the project's own shape` : null;
+      if (shadowed !== null) return { rules: [], errors: [`${named} secretsScan.extraRules ${shadowed}`] };
+      try {
+        rules.push({ name: entry.name, pattern: new RegExp(entry.pattern, "u") });
+      } catch (error) {
+        return { rules: [], errors: [`${named} secretsScan.extraRules "${entry.name}" has a pattern that is not a valid regular expression: ${error.message}`] };
+      }
+    }
+    return { rules, errors: [] };
+  }
+  return { rules: [], errors: [] };
+}
+
+/** Comments and trailing commas, out of a config a human wrote. */
+function stripJsonc(text) {
+  return String(text)
+    .replace(/^\s*\/\/.*$/gm, "")
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/,\s*([}\]])/g, "$1");
+}
+
+/** The `extraRules` shape, as a reason or `null` — the same rules the schema
+ *  package publishes, restated here because this file may not import it. */
+export function extraRulesFault(value) {
+  if (!Array.isArray(value)) return "must be an array of shapes";
+  if (value.length > 64) return `declares ${value.length} shapes; at most 64 are supported`;
+  for (const entry of value) {
+    if (entry === null || typeof entry !== "object" || Array.isArray(entry)) return "carries an entry that is not an object";
+    if (typeof entry.name !== "string" || !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/u.test(entry.name)) {
+      return `carries an entry whose name is not a lower-case slug (got ${JSON.stringify(entry.name)})`;
+    }
+    if (typeof entry.pattern !== "string" || entry.pattern === "") return `carries the shape "${entry.name}" with no pattern`;
+    if (entry.pattern.length > 512) return `carries the shape "${entry.name}" with a pattern over 512 characters`;
+    if (typeof entry.description !== "string" || entry.description.trim() === "") {
+      return `carries the shape "${entry.name}" with no description`;
+    }
+    for (const key of Object.keys(entry)) {
+      if (!["name", "pattern", "description"].includes(key)) {
+        return `carries the shape "${entry.name}" with an unknown key "${key}"`;
+      }
+    }
+  }
+  return null;
+}
+
+/**
  * The declared-secret paths that are tracked anyway (issue #937 S2).
  *
  * A path the project declared a secret holder is gitignored, so the ordinary
@@ -495,8 +588,7 @@ export function declaredSecretFindings(declarations, files) {
  * The whole-tree pass — the fallback when no range resolves, and the mode that
  * makes an allowlist entry provable. A binary container is skipped and counted.
  */
-export function scanTree(root) {
-  const files = trackedFiles(root);
+export function scanTree(root, extraRules = [], files = trackedFiles(root)) {
   if (files === null) return { ok: false, reason: `${root} is not a git checkout, so no tracked file can be read` };
   const findings = [];
   let binary = 0;
@@ -517,7 +609,7 @@ export function scanTree(root) {
       binary += 1;
       continue;
     }
-    for (const hit of scanText(bytes.toString("utf8"))) findings.push({ file, ...hit });
+    for (const hit of scanText(bytes.toString("utf8"), extraRules)) findings.push({ file, ...hit });
   }
   return { ok: true, scanned: files.length, skipped: binary + unreadable, binary, unreadable, findings };
 }
@@ -713,6 +805,8 @@ export function inspect({ root = resolveRoot(), base = null, all = false, allowl
   }
   const allowlistFile = loadAllowlist(root, allowlist);
   if (allowlistFile.errors.length > 0) return { ok: false, reason: allowlistFile.errors.join("; ") };
+  const extra = loadExtraRules(root);
+  if (extra.errors.length > 0) return { ok: false, reason: extra.errors.join("; ") };
 
   const range = all ? { mode: "tree", base: null, head: "HEAD" } : resolveRange({ root, explicit: base ?? undefined });
   let raw = [];
@@ -725,9 +819,9 @@ export function inspect({ root = resolveRoot(), base = null, all = false, allowl
     if (diff === null) return { ok: false, reason: `--base ${range.base} does not resolve to a diff range in ${root}` };
     const lines = addedLines(diff);
     scanned = lines.length;
-    raw = scanDiff(diff);
+    raw = scanDiff(diff, extra.rules);
   } else {
-    const tree = scanTree(root);
+    const tree = scanTree(root, extra.rules, tracked);
     if (!tree.ok) return { ok: false, reason: tree.reason };
     scanned = tree.scanned;
     skipped = tree.skipped;

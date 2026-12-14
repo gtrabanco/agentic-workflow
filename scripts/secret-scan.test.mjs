@@ -777,7 +777,7 @@ test("a project's declared extra rule is matched beside the shipped table", () =
 test("an absent secretsScan section adds no shape: the shipped table alone decides", () => {
   const t = fixtureRepo();
   try {
-    const base = t.commit("chore: nothing declared");
+    const base = t.base;
     t.write("app.txt", `token acme_${"A1b2C3d4E5f6G7h8I9j0K1l2"}\n`);
     t.commit("feat: a house-format token with no declaration");
     const result = CLI(["--root", t.root, "--base", base]);

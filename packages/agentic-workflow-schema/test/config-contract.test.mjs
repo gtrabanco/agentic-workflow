@@ -484,10 +484,11 @@ test("#937: secretsScan is the extension point the scanner's closed rule table o
   const rule = { name: "acme-service-token", pattern: "\\bacme_[A-Za-z0-9]{32}\\b", description: "Acme's service token" };
   assert.deepEqual(validateSectionValue(entry, { extraRules: [rule] }), []);
 
-  // The name is a slug the finding report can print, and it may not shadow a
-  // shipped rule: the closed table keeps its ownership (IR11).
+  // The name is a slug the finding report can print. The closed rule table is
+  // the scanner's owner, so this section refuses a malformed name and leaves
+  // the shadowing case to the scanner, which owns RULES (IR11).
   assert.ok(validateSectionValue(entry, { extraRules: [{ ...rule, name: "Not A Slug" }] }).length > 0);
-  assert.ok(validateSectionValue(entry, { extraRules: [{ ...rule, name: "github-token" }] }).length > 0);
+  assert.ok(validateSectionValue(entry, { extraRules: [{ ...rule, name: "" }] }).length > 0);
 
   // A pattern that is not a valid regular expression is refused at the config
   // boundary, never discovered at scan time.
