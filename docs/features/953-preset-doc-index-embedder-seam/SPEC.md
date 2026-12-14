@@ -379,3 +379,7 @@ relay-next: create .agentic-workflow/relays/953-preset-doc-index-embedder-seam/ 
 
 The relay-seam question (triage: `relay: bootstrap-needed`) — ask the owner:
 relay legs, or inline `/execute-phase 953-preset-doc-index-embedder-seam P1`.
+- **P2** — 2026-12-14 03:05, relay leg 1 dispatched (session 01a274ef-0562-76f8,
+  model nan/deepseek-v4-flash per the tier routing) — phase P1 is the leg's
+  work; the packet went `Draft — awaiting approval` → `Active` on the owner's
+  relay answer before dispatch.
