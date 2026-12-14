@@ -95,7 +95,7 @@ export function roadmap(op, argv) {
       // settle form is the one decorated cell the checker demands and the writer
       // must therefore express (issue #926, IR11).
       if (!ROADMAP_STATUSES.includes(statusCell) && !isComposedDoneStatus(statusCell)) {
-        fail("bad-status", { status: flags.status, allowed: ROADMAP_STATUSES, composed: "done · [#N](<url>)" });
+        fail("bad-status", { status: flags.status, allowed: ROADMAP_STATUSES });
       }
       const unit = resolveUnit(flags.slug);
       const nn = /^(\d+)/u.exec(flags.slug)?.[1];
