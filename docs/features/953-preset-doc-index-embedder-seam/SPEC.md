@@ -1,7 +1,7 @@
 ---
-# type/scope pending triage's verdict — this doc was born from issue #953.
 # type: feature
 # scope: medium
+ac-hash: e28cc678a3d6cec14ed0385e85dde3e85b7f7cc72472a62857af727cbd2fae9d
 roadmap_summary: Issue [#953](https://github.com/gtrabanco/agentic-workflow/issues/953) (M) — the crate-side embedder-injection seam from #941's D1 redirect: the doc-index write path's transport becomes an explicit, validated hole in `packages/agentic-workflow/src/doc/embeddings.mjs` (the generic OpenAI-compatible client stays the default and every existing suite passes byte-identically), the NaN preset supplies the `nanEmbedRaw`-backed transport through it, batch/pacing/backoff/store stay in the crate, and the vendor-neutral gate plus the machine-readable error contract (`status`/`retryAfter`/`fetchTimeoutMs`) hold unchanged.
 ---
 
@@ -169,6 +169,46 @@ shipped generic client is the seam's default and stays.
   before paths existed): `standard`, no signals, `reason_kind:
   empty-change`. Re-run at the first implement phase with `--paths`.
 
+## Acceptance criteria
+
+Induced from the operator scenario (the actor: an operator whose project has
+the NaN preset installed; the observation: the embed pass runs over the
+donated transport with the vendor gate green). Each cites what induced it.
+
+- **AC1 — Absence is unobservable.** With no transport injected (the env var
+  unset), every envelope, fixture and suite output is byte-identical to
+today's: the three existing embeddings suites pass unchanged and the default
+  resolution is exactly `pacedProvider`'s product. (Induced from S1's own
+  words — "no existing behaviour moves"; scenario: the operator who never
+  opts in.)
+- **AC2 — Injection works end-to-end.** With
+  `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_TRANSPORT` pointing at the preset's
+  compiled transport module, the crate's seam loads it, validates it against
+  the contract, and the write path embeds through it — batch/pacing/backoff/store
+  behaviour unchanged. (Induced from S2; scenario: the operator with the
+  preset installed.)
+- **AC3 — The error contract survives.** An injected transport's non-ok
+  response produces the machine-readable error the ladder branches on
+  (`status`, `retryAfter` when named, bounded body excerpt), so the
+  retry/rejection behaviour (retryable 5xx/429/timeout retried; non-rate-limit
+  4xx ends that batch, chunks stay pending, the pass reports them) is
+  identical whether the transport was injected or built-in. (Induced from S5;
+  scenario: the operator whose provider refuses a request.)
+- **AC4 — Vendor neutrality holds.** After the change,
+  `rg -in '\bnan\b' packages/agentic-workflow/src/` adds no hit beyond the
+  pre-existing `NaN` literals, and
+  `bun test packages/pi-agentic-workflow/test/vendor-neutral.test.mjs` exits 0.
+  (Induced from S3; scenario: the maintainer of the vendor-neutral gate.)
+- **AC5 — The crate stays dependency-clean.**
+  `rg -n "pi-nan-provider" packages/agentic-workflow/package.json` → no match;
+  the crate's dependency set is unchanged and it stays pure JS with no build
+  step. (Induced from S4.)
+- **AC6 — Timeout bounded through the seam.** The injected transport's
+  requests are bounded by the crate's resolved `fetchTimeoutMs` pacing value —
+  a stalled socket aborts instead of holding the pass open. (Induced from S5
+  and #718 S3's standing contract; scenario: the operator whose provider
+  hangs.)
+
 ## Future
 
 none — nothing was deferred by the requester; #911's read-funnel seam is its
@@ -201,17 +241,13 @@ surface), plus `bunx tsc` in both TS packages.
 
 ## Tasks
 
-- P1 — Derive and write the seam's contract: the injected transport's shape
-  (an object exposing `embed(texts)`), the machine-readable error contract it
-  must carry on failure (`status`/`retryAfter`/body excerpt — validated, not
-  trusted), and the default resolution order (injected > config-resolved
-  generic client), recorded in the unit's `sources.md` and `decisions.md`
-  before any code (validator: the design decisions exist and cite path:line
-  receipts; the pre-spec's F-rows are its seed)
+- P1 — Settle the seam's contract in the unit's `sources.md` and
+  `decisions.md` before any code: the injected transport's shape, the
+  machine-readable error contract (validated, not trusted), and the resolution
+  order (injected > configured generic client > keyword-only) (validator:
+  `rg -c "D[0-9]" docs/features/953-preset-doc-index-embedder-seam/decisions.md` exits 0 with the contract rows present)
   (Implements: S1, S5)
-  - Relevant files: packages/agentic-workflow/src/doc/embeddings.mjs,
-    packages/agentic-workflow/src/doc/retrieval.mjs,
-    packages/pi-nan-agentic-workflow/node_modules/@gtrabanco/pi-nan-provider/src/nan-tools.ts
+  - Relevant files: docs/features/953-preset-doc-index-embedder-seam/
 - P2 — Implement the crate-side seam in `embeddings.mjs` (the red-first suite
   lands first as its own commit): the hole where the transport is supplied, the
   contract validation, the unchanged default, and the write-path wiring through
@@ -235,14 +271,13 @@ surface), plus `bunx tsc` in both TS packages.
   - Relevant files: packages/pi-nan-agentic-workflow/src/,
     packages/pi-nan-agentic-workflow/test/,
     packages/pi-agentic-workflow/test/vendor-neutral.test.mjs
-- P4 — Document the seam: the "explicit, documented hole" prose in the crate's
-  doc surface and the package READMEs (the crate-side doc names the hole and
-  its contract; the preset README names the donation); the roadmap row and the
-  units projection follow the unit's settle (validator: the docs-language and
-  doc-currency checks in the gate exit 0)
+- P4 — Document the seam: the "explicit, documented hole" prose in the
+  crate's README doc surface and the preset README's donation section (the
+  crate-side doc names the hole and its contract; the preset README names the
+  donation and its env var) (validator: `bun scripts/local-gate.mjs --jobs 4 --steps docs-language,doc-currency` exits 0)
   (Implements: S1, S2)
   - Relevant files: packages/agentic-workflow/README.md,
-    packages/pi-nan-agentic-workflow/README.md, docs/workflow/
+    packages/pi-nan-agentic-workflow/README.md
 - P5 — Verification: the whole gate green on the branch (`bun
   scripts/local-gate.mjs --jobs 4` PASS), every named suite green, the
   vendor-neutral gate green, `bunx tsc` clean in both TS packages (validator:
@@ -329,3 +364,13 @@ relay-next: create .agentic-workflow/relays/953-preset-doc-index-embedder-seam/ 
 - #911 — the read-funnel seam (soft order; its shape is a design input).
 - fix #540, #718 — the machine-readable error contract's owners.
 - Feature 388 — the vendor-neutral invariant and its gate.
+
+## Log (continued)
+
+- **D1** — 2026-12-14, the fused design+plan pass: decisions D1–D7 cut in
+  `decisions.md` (channel = env-named transport module; contract = factory
+  producing `{model, embed}`; seam = `resolveTransport` in `embeddings.mjs`;
+  preset donation = compiled dist module wrapping `nanEmbedRaw`; vendor
+  neutrality named per D5). AC section frozen with
+  `ac-hash: e28cc678…`. Phase-lint PASS (5/5 phases). Snapshots: spec
+  `f5f5355e…`, plan `1ed0b17f…`.
