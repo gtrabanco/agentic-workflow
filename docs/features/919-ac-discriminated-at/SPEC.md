@@ -2,6 +2,7 @@
 type: feature
 scope: medium
 roadmap_summary: Issue [#919](https://github.com/gtrabanco/agentic-workflow/issues/919) (M/L) — two verification-contract rules with field data: surface-first AC validators (an AC a command can settle is demonstrated through the user-visible surface; internal-layer validators complement, never substitute) and discriminated-at (a validator row counts as AC evidence only with a recorded mutation run — broken expression → red, restored → green — else its verdict caps at advisory); grammar beside the Evidence rows, machine check per the GATE_INVENTORY graduation table.
+ac-hash: d0dbfbda56595639a89e133adda115e8af54bbcc61143bb7333ff7dc504b322b
 ---
 
 # 919 — ac-discriminated-at
@@ -322,42 +323,49 @@ the gate inventory's validator via the root suite after editing
 
 ## Tasks
 
-- P1 — Write the pre-spec, decisions ledger and the unit doc's provenance-safe
-  creation (this file), and run the red-first suite commit for the machine
-  check before any implementation. (validator: `git log --oneline -1` shows the
-  red commit `test(scripts): <check> — the discriminated-at records the suite
-  refuses` with the suite failing on the missing module)
+- P1 — Land the red-first suite for the machine check as its own commit: write
+  `scripts/discriminated-at.test.mjs` against the grammar D5 froze (the record
+  annotation, its three states, the malformed-record findings), commit it
+  alone, and observe it failing on the missing module (`bun
+  scripts/discriminated-at.test.mjs` exits 1, `Cannot find module
+  '…/discriminated-at.mjs'`) — the implementation lands in P4, never here.
+  (validator: `bun scripts/discriminated-at.test.mjs` exits 1 with the
+  missing-module error at the red commit)
   (Implements: S1, S2)
-  - Relevant files: docs/pre-spec/2026-12-14-919-ac-discriminated-at.md, docs/features/919-ac-discriminated-at/decisions.md, docs/features/919-ac-discriminated-at/SPEC.md, scripts/discriminated-at.test.mjs
+  - Relevant files: scripts/discriminated-at.test.mjs
 - P2 — Extend `skills/verification-contract/SKILL.md` with the two rules:
   surface-first beside the "no command, no claim" admission rule (internal-layer
   validators complement, never substitute), discriminated-at beside the
-  freeze/receipt contract (the record, the advisory cap, the two-state
-  record's meaning). Keep budgets within `runner skill-context`'s ceiling.
-  (validator: `runner skill-context verification-contract` reports within budget)
+  freeze/receipt contract — the record grammar D5 ratified, the advisory cap,
+  the three states' meaning. Keep budgets within `runner skill-context`'s
+  ceiling. (validator: `runner skill-context verification-contract` exits 0
+  within budget)
   (Implements: S1, S2)
   - Relevant files: skills/verification-contract/SKILL.md
-- P3 — Name the record shape in the unit-doc grammar: the template's
-  Evidence/Log section (and the S5 carrier's freeze contract) carries the
-  `discriminated-at: <sha>` annotation beside an Evidence row or `E` line —
+- P3 — Name the record shape in the unit-doc grammar: both template mirrors'
+  Evidence/Log sections carry the `discriminated-at:` annotation beside an
+  Evidence row, beside an `E` line, and on an obligation validator column —
   one example, one negative (absent → advisory cap). No second ledger family.
-  (validator: `rg -c "discriminated-at" docs/features/_TEMPLATE/SPEC.md` matches ≥ 1)
+  (validator: `rg -c "discriminated-at" docs/features/_TEMPLATE/SPEC.md`
+  matches ≥ 1 plus `rg -c "discriminated-at"
+template/docs/features/_TEMPLATE/SPEC.md` matches ≥ 1)
   (Implements: S2)
   - Relevant files: docs/features/_TEMPLATE/SPEC.md, template/docs/features/_TEMPLATE/SPEC.md
-- P4 — The machine check: implement `scripts/discriminated-at.mjs` (green
-  commit after P1's red) — it reads a unit doc's Evidence rows/`E` lines and
-  obligation rows, classifies each AC-evidence row's discrimination state
-  (recorded → verified-eligible; absent → advisory cap; malformed record →
-  declared finding), and refuses per the rules. Register the gate row in
-  `docs/workflow/GATE_INVENTORY.md` at the carrier the graduation rule
-  computes (expected `cli` — a deterministic check whose inputs are per-run:
-  the unit doc path). Wire the consumers per AC5 (the lane references cite the
-  owner). (validator: `bun scripts/discriminated-at.test.mjs` exits 0 and `node scripts/run-root-suite.mjs` exits 0)
+- P4 — Implement `scripts/discriminated-at.mjs` (the green commit after P1's
+  red): it reads a unit doc's Evidence rows, `E` lines and obligation rows,
+  classifies each AC-evidence row's discrimination state (recorded:
+  verified-eligible; absent: advisory cap; malformed record: declared
+  finding), and refuses per the rules. Register the gate row in
+  `docs/workflow/GATE_INVENTORY.md` at the carrier D4 computed (`cli`,
+  `judgment-needed`). Wire the consumers per AC5 (the lane references cite
+  the owner, never restate).
+  (validator: `bun scripts/discriminated-at.test.mjs` exits 0)
   (Implements: S1, S2)
-  - Relevant files: scripts/discriminated-at.mjs, scripts/discriminated-at.test.mjs, docs/workflow/GATE_INVENTORY.md, skills/unit-lane/references/DESIGN.md, skills/unit-lane/references/PLAN.md, skills/execute-phase/references/EVIDENCE.md
-- P5 — Close-out: docs currency sweep (any README naming the evidence carrier
-  or the inventory gains the row), roadmap row status, the review pack, the
-  receipt stage. (validator: `node scripts/run-root-suite.mjs` exits 0)
+  - Relevant files: scripts/discriminated-at.mjs, docs/workflow/GATE_INVENTORY.md, skills/unit-lane/references/DESIGN.md, skills/unit-lane/references/PLAN.md, skills/execute-phase/references/EVIDENCE.md
+- P5 — Close-out: docs currency sweep (every README naming the evidence
+  carrier gains the inventory row), the roadmap row settle, the review pack,
+  the receipt stage.
+  (validator: `node scripts/run-root-suite.mjs` exits 0)
   (Implements: S1, S2)
   - Relevant files: docs/ROADMAP.md, README.md, docs/workflow/GATE_INVENTORY.md
 
@@ -404,6 +412,12 @@ hand-off and answered by the owner there.
   (session-ambiguity: two active runtime sessions) — recorded, saves accepted.
 - **E5** — 2026-12-14, `runner batch-scheduler --json-only` · exit 0 ·
   `surface-unknown-issue-919` (advisory); PRs #936/#941 on other surfaces.
+- **D7** — 2026-12-14, D5/D6 recorded from the owner's ask answers (decisions.md
+  block): the inline grammar ratified, the objective alignment confirmed.
+- **P1** — 2026-12-14, unit opened: pre-spec + unit doc + ledgers cut, triage
+  pasted, the fused design/plan pass run, AC hash frozen · `168a034d8`,
+  `298b3929e`, `1becd413f`, `3baf2c1f9` — next: the P1 red-first suite commit
+  via `/execute-phase`.
 - **L1** — 2026-12-14, the request (issue #919 title + body, verbatim from the
   forge via `runner forge-read issue 919`):
   ```
@@ -418,9 +432,10 @@ hand-off and answered by the owner there.
 
 ## Next
 
-The owner answers Q3/Q4 (decisions.md `open-questions@1` block): ratify the
-record grammar, confirm the objective alignment. Then the plan cut freezes the
-tasks/ledgers, phase-lint runs, and the first execution hand-off is printed.
+The plan is cut and frozen (AC hash recorded, ledgers bound, phase-lint and
+unit-doc validate green). The next turn hands off to execution:
+`/execute-phase 919-ac-discriminated-at P1` — the red-first suite commit for
+the machine check (the pi-web Relay seam is offered at that hand-off).
 
 ## References
 
