@@ -419,6 +419,39 @@ and taking a later preset change for a key you already have means deleting that
 key and applying again. Nothing is written at extension load, on a query, or by
 a sync: your committed config changes only when you answer yes.
 
+## The rerank profile
+
+NaN's rerank model is what a retrieval funnel uses to reorder its candidates,
+and this package registers the profile a consumer needs to address it (issue
+#941) — the donor [#911](https://github.com/gtrabanco/agentic-workflow/issues/911)'s
+crate-side query-funnel seam reads. It rides the same provider-preset
+registration as the embedding profile above, so installing this package makes it
+available; nothing is written to your project and nothing calls the API.
+
+```jsonc
+{
+  "model": "rerank",
+  "path": "/rerank",
+  "top_n": 20,
+  "pool": 100,
+  "pacing": { "requestsPerMinute": 1000 }
+}
+```
+
+| Value | Where it comes from |
+|---|---|
+| `model` | the catalog's rerank entry: **rerank** (Qwen3-Reranker-8B, `cost: 0` — reranking bills no credits) |
+| `path` | the same entry's published endpoint, relative to the base URL that already ends in `/v1` |
+| `top_n` | 20 rows per query — a page of the funnel's results |
+| `pool` | 100 candidate documents per query — the provider publishes no per-request ceiling, so this is a choice, kept small enough that one query's prompt stays short |
+| `pacing.requestsPerMinute` | the catalog's `rerank_rpm`: 1000, never above it |
+
+`top_n` never exceeds `pool`, and the seam refuses a profile where it would
+before the preset loads. The cap and the pool are **declared** here; the runtime
+that enforces them belongs to the consumer, not to this package. The profile
+carries no endpoint or key of its own: the rerank call rides the same
+`NAN_API_KEY` and base URL your chat traffic already resolves.
+
 ## Data residency — what runs where
 
 **Not every model in the tables above processes under the same legal

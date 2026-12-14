@@ -22,6 +22,68 @@ import { validateProviderConfig } from "@gtrabanco/agentic-workflow/doc/config";
  *  on the crate itself (issue #541). */
 export type { ProviderConfig } from "@gtrabanco/agentic-workflow/doc/config";
 
+/**
+ * Issue #941 S3: a provider's **rerank profile** — the data a query-funnel
+ * reranker needs to address the provider's rerank model and to stay inside the
+ * limits that provider states. It is shape only: this package never learns a
+ * provider name, and the consumer (#911's crate-side seam) owns the wiring.
+ *
+ * - `model`  — the catalog slug the request addresses (e.g. `rerank`).
+ * - `path`   — the request path, relative to the provider's base URL.
+ * - `top_n`  — how many rows one query asks back; never more than `pool`.
+ * - `pool`   — how many candidate documents the funnel may hand one query.
+ * - `pacing.requestsPerMinute` — the provider's per-key rerank request cap.
+ */
+export interface RerankProfile {
+  model: string;
+  path: string;
+  top_n: number;
+  pool: number;
+  pacing: { requestsPerMinute: number };
+}
+
+/** A positive integer, or the name of the field that is not one. */
+function requirePositiveInteger(value: unknown, field: string): void {
+  if (typeof value !== "number" || !Number.isInteger(value) || value <= 0) {
+    throw new TypeError(`${field} must be a positive integer (got ${JSON.stringify(value)})`);
+  }
+}
+
+/** A non-empty string, or the name of the field that is not one. */
+function requireNonEmptyString(value: unknown, field: string): void {
+  if (typeof value !== "string" || value.length === 0) {
+    throw new TypeError(`${field} must be a non-empty string (got ${JSON.stringify(value)})`);
+  }
+}
+
+/**
+ * The rerank profile's shape rule. It is this package's own (there is no crate
+ * schema for a rerank block yet — #911's seam owns the runtime), so it is spelled
+ * out once here and enforced at registration: a companion with an unusable
+ * profile fails loudly at extension-load time instead of staging a reranker that
+ * cannot run.
+ */
+function validateRerankProfile(profile: RerankProfile): void {
+  if (typeof profile !== "object" || profile === null || Array.isArray(profile)) {
+    throw new TypeError(`rerankProfile must be an object (got ${JSON.stringify(profile)})`);
+  }
+  requireNonEmptyString(profile.model, "rerankProfile.model");
+  requireNonEmptyString(profile.path, "rerankProfile.path");
+  requirePositiveInteger(profile.top_n, "rerankProfile.top_n");
+  requirePositiveInteger(profile.pool, "rerankProfile.pool");
+  const pacing: unknown = profile.pacing;
+  if (pacing === null || pacing === undefined) {
+    throw new TypeError(`rerankProfile.pacing must be an object (got ${JSON.stringify(pacing)})`);
+  }
+  if (typeof pacing !== "object" || Array.isArray(pacing)) {
+    throw new TypeError(`rerankProfile.pacing must be an object (got ${JSON.stringify(pacing)})`);
+  }
+  requirePositiveInteger((pacing as { requestsPerMinute?: unknown }).requestsPerMinute, "rerankProfile.pacing.requestsPerMinute");
+  if (profile.top_n > profile.pool) {
+    throw new TypeError(`rerankProfile.top_n (${profile.top_n}) must not exceed the pool it ranks (${profile.pool})`);
+  }
+}
+
 /** What a preset's resolver receives: the merged, validated config, plus —
  *  amendment 2 — the named profile the chain asked for. `profile` is present
  *  only when a catalog profile is addressed (a `<provider>.<profile>` chain
@@ -65,6 +127,16 @@ export interface ProviderPreset {
    * broken companion fails loudly instead of staging an unusable config later.
    */
   embedProfile?: ProviderConfig;
+  /**
+   * Issue #941 S3: the provider's **rerank profile** — the model, path and
+   * limits a query-funnel reranker addresses. Additive and optional: a preset
+   * without it keeps exactly the pre-#941 behaviour, so no existing companion
+   * is affected. The donor issue #911's crate-side seam consumes.
+   *
+   * A profile whose shape cannot run is refused **here**, at registration, the
+   * same way a bad `embedProfile` is.
+   */
+  rerankProfile?: RerankProfile;
   resolveProfile(input: PresetResolutionInput): RecommendedProfile;
 }
 
@@ -86,6 +158,17 @@ export function registerProviderPreset(preset: ProviderPreset): void {
     } catch (error) {
       throw new TypeError(
         `registerProviderPreset: ${preset.provider}'s embedProfile is not a valid index provider block — ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
+  }
+  if (preset.rerankProfile !== undefined) {
+    try {
+      validateRerankProfile(preset.rerankProfile);
+    } catch (error) {
+      throw new TypeError(
+        `registerProviderPreset: ${preset.provider}'s rerankProfile is not a usable rerank block — ${
           error instanceof Error ? error.message : String(error)
         }`,
       );
@@ -123,6 +206,18 @@ export function getEmbedProfiles(): readonly { provider: string; profile: Provid
   return [...registry.values()]
     .filter((preset): preset is ProviderPreset & { embedProfile: ProviderConfig } => preset.embedProfile !== undefined)
     .map((preset) => ({ provider: preset.provider, profile: preset.embedProfile }));
+}
+
+/**
+ * The rerank profiles the registered presets carry, in registration order (issue
+ * #941 S3) — the donor reader #911's crate-side query-funnel seam consumes. A
+ * preset without a profile contributes nothing, so every existing companion is
+ * unaffected.
+ */
+export function getRerankProfiles(): readonly { provider: string; profile: RerankProfile }[] {
+  return [...registry.values()]
+    .filter((preset): preset is ProviderPreset & { rerankProfile: RerankProfile } => preset.rerankProfile !== undefined)
+    .map((preset) => ({ provider: preset.provider, profile: preset.rerankProfile }));
 }
 
 /** The chain name one preset profile travels under: bare provider for the
