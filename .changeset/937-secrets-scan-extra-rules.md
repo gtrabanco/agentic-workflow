@@ -1,6 +1,7 @@
 ---
 "@gtrabanco/agentic-workflow-schema": minor
 "@gtrabanco/agentic-workflow": minor
+"@gtrabanco/pi-agentic-workflow": minor
 ---
 
 feat(config): `secretsScan.extraRules` — the secret scan's own extension point

@@ -1,19 +1,8 @@
 ---
 type: feature
 scope: standard
-ac-hash: <sha256 of the ## Acceptance criteria section — the design step writes it>
-roadmap_summary: >-
-  Issue [#937](https://github.com/gtrabanco/agentic-workflow/issues/937) (M, triaged
-  promote): the push-range secret scan is declared as a basic per-shape level — the
-  hooks README states what the scan is and what it is not (per-shape, floors,
-  added-lines-only, binaries skipped, no history), a `# START/END: Secrets`
-  `.gitignore` scaffold section makes a declared-secret path found **tracked** a
-  typed fail-closed finding (`secret-declared-path-tracked`), `init-workspace`'s
-  BOOTSTRAP_WRITE step 13 asks where the project stores its secrets and seeds the
-  section on consent, and the unified config gains the real-consumer
-  `secretsScan.extraRules` extension key — the config-policy #427 round answers its
-  four questions first, and the key is the extension point the closed `RULES` table
-  owns, never a second credentials vocabulary (IR11).
+ac-hash: 420f2e87f0eba1502e17f50da69418666d0f447b5eaee084a65b661615934b85
+roadmap_summary: Issue [#937](https://github.com/gtrabanco/agentic-workflow/issues/937) (M, triaged promote): the push-range secret scan is declared as a basic per-shape level — the hooks README states what the scan is and what it is not (per-shape, floors, added-lines-only, binaries skipped, no history), a `# START/END: Secrets` `.gitignore` scaffold section makes a declared-secret path found **tracked** a typed fail-closed finding (`secret-declared-path-tracked`), `init-workspace`'s BOOTSTRAP_WRITE step 13 asks where the project stores its secrets and seeds the section on consent, and the unified config gains the real-consumer `secretsScan.extraRules` extension key — the config-policy #427 round answers its four questions first, and the key is the extension point the closed `RULES` table owns, never a second credentials vocabulary (IR11).
 ---
 
 # 937 — secret-scan-declarative-basic-level
@@ -199,6 +188,38 @@ What this unit is NOT. Findings discovered during implementation never expand sc
   (chaining an external scanner in pre-push) is documented as today, not built.
 - No behavior change for a project that declines the consent question: a no
   installs the section nowhere and writes no config.
+## Acceptance criteria
+
+- **S1 — the declared level is stated once and cited.**
+  `template/.agentic-workflow/hooks/README.md` §Push-range secret scan carries a
+  subsection whose text contains `what this scan is`, and it names every real
+  limit: per-shape, floors, added-lines-only, binaries skipped, no history, and
+  the never-echo rule. `template/AGENTS.md`'s §Secrets row contains the same
+  phrase and points at that subsection as the owner.
+- **S2 — a declared-secret path found tracked is a typed fail-closed finding.**
+  `template/.gitignore` ships the `# START: Secrets` … `# END: Secrets` section;
+  the scanner parses it, and a path inside it that is tracked (`git add -f`)
+  produces `FINDING <file> — secret-declared-path-tracked` and exit 1 in both
+  the whole-tree and the range modes. A declared path that stays ignored is
+  never a finding, and an allowlist entry naming this rule is refused at the
+  boundary instead of silencing it.
+- **S3 — the consent question seeds the section and a no writes nothing.**
+  `skills/init-workspace/references/BOOTSTRAP_WRITE.md` step 13 asks where the
+  project stores its secrets, records the answer in `AGENTS.md` §Secrets, and
+  appends the section additively on a yes; a no installs the section nowhere and
+  writes no config. `UPGRADE.md` carries the additive counterpart for an
+  existing install.
+- **S4 — the config key has a real consumer.**
+  `secretsScan.extraRules` is a base config section (schema + shipped default
+  `[]` + `config.schema.json` regenerated), the scanner reads it from the
+  project config and matches the declared shapes beside the closed `RULES`
+  table, printing the project's own rule name; a name that shadows a shipped
+  rule and a pattern that does not compile are refused by name. The closed
+  `RULES` table and the journal redactor's kind set keep their parity — no
+  second credentials vocabulary (IR11).
+- **P7 — no regression.** `bun scripts/local-gate.mjs` exits 0 at the unit's
+  head.
+
 ## Risk tier
 
 The unit's ceremony is proportional to risk, and the tier is **computed, never
@@ -300,11 +321,13 @@ and this section names it — never both. Before the unit ships, every row is
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| O1 | S1 — the README declares the basic level with the module's real limits | the hooks README's §Push-range secret scan carries the "what this scan is — and what it is not" subsection naming per-shape, floors, added-lines-only, binaries skipped, no history | P1 | P1 | execute-phase | `rg -c "what this scan is" template/.agentic-workflow/hooks/README.md` matches 1 | E-row with the rg count | n/a: closes at P1 execution |
-| O2 | S2 — a declared-secret path found tracked is a typed fail-closed finding | the scanner exits 1 with `FINDING <file>:<line> — secret-declared-path-tracked` when a path inside the Secrets section is tracked | P4 | P4 | execute-phase | `bun test scripts/secret-scan.test.mjs` exits 0 | the suite's tracked-declared case recorded red-first | n/a: closes at P4 execution |
-| O3 | S3 — a no to the consent question writes nothing | BOOTSTRAP_WRITE step 13 records: a no installs neither the `.gitignore` section nor any config | P5 | P5 | execute-phase | `bun test packages/pi-agentic-workflow/test/` exits 0 | the consent-path cases in the package suite | n/a: closes at P5 execution |
-| O4 | S4 — the config key has a real consumer and its own grammar | `secretsScan.extraRules` shapes flow from schema vocabularies through the crate's config reader into the scanner's match set | P6 | P6 | execute-phase | `bun run --cwd packages/agentic-workflow-schema test` exits 0 | the schema + crate + scanner parity cases | n/a: closes at P6 execution |
-| O5 | S2/S3/S4 — no regression | the whole gate is green at the unit's head | P7 | P7 | execute-phase | `bun scripts/local-gate.mjs` exits 0 | the gate receipt line in this doc's Log | n/a: closes at P7 execution |
+| O1 | S1 — the README declares the basic level with the module's real limits | the hooks README's §Push-range secret scan carries the "what this scan is — and what it is not" subsection naming per-shape, floors, added-lines-only, binaries skipped, no history | P1 | P1 | execute-phase | `rg -c "what this scan is" template/.agentic-workflow/hooks/README.md` matches 1 | E-row with the rg count | verified |
+| O2 | S2 — a declared-secret path found tracked is a typed fail-closed finding | the scanner exits 1 with `FINDING <file>:<line> — secret-declared-path-tracked` when a path inside the Secrets section is tracked | P4 | P4 | execute-phase | `bun test scripts/secret-scan.test.mjs` exits 0 | the suite's tracked-declared case recorded red-first | verified |
+| O3 | S3 — a no to the consent question writes nothing | BOOTSTRAP_WRITE step 13 records: a no installs neither the `.gitignore` section nor any config | P5 | P5 | execute-phase | `bun test packages/pi-agentic-workflow/test/` exits 0 | the consent-path cases in the package suite | verified |
+| O4 | S4 — the config key has a real consumer and its own grammar | `secretsScan.extraRules` shapes flow from schema vocabularies through the crate's config reader into the scanner's match set | P6 | P6 | execute-phase | `bun run --cwd packages/agentic-workflow-schema test` exits 0 | the schema + crate + scanner parity cases | verified |
+| O5 | S2/S3/S4 — no regression | the whole gate is green at the unit's head | P7 | P7 | execute-phase | `bun scripts/local-gate.mjs` exits 0 | the gate receipt line in this doc's Log | verified |
+
+## Triaged steps
 
 > Paste the `## Triaged steps` block from `runner unit-route --triage <slug>`
 > here verbatim. This block is the machine's authoritative step list; the lane
@@ -384,11 +407,21 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **E4** — 2026-12-13, `runner verify docs/features/937-secret-scan-declarative-basic-level/SPEC.md` · exit 0 · VERIFY PASS, shape spec-by-reference, 0 violations.
 - **E5** — 2026-12-13, `runner phase-lint docs/features/937-secret-scan-declarative-basic-level/SPEC.md` · exit 0 · 7/7 phases PASS, verdict PASS.
 - **E6** — 2026-12-13, `runner scaffold-contract authoring <SPEC.md>` · exit 0 · SCAFFOLD OK, acceptance absent (template placeholder kept — the design step owns the first hash write).
+- **E7** — 2026-12-13, `rg -c "what this scan is" template/.agentic-workflow/hooks/README.md template/AGENTS.md` · exit 0 · 1 in each surface (P1/P2 validator, O1).
+- **E8** — 2026-12-13, `bun test scripts/secret-scan.test.mjs` at `1b7047ae3` · exit 1 · 4 new cases red on the missing `declaredSecretPaths` export — the red commit of P4's suite.
+- **E9** — 2026-12-13, `bun test scripts/secret-scan.test.mjs` at `197c9aca5` · exit 0 · 41 pass, 0 fail; `bash template/.agentic-workflow/hooks/tests/test-secret-scan.sh` · exit 0 · 21 case(s), 0 failure(s) (O2).
+- **E10** — 2026-12-13, `bun run test` in `packages/pi-agentic-workflow` · exit 0 · 1333 pass, 0 fail, `RUNNER-SUBCOMMANDS — pass: 80 names` (P5 validator, O3).
+- **E11** — 2026-12-13, `bun run test` in `packages/agentic-workflow-schema` · exit 0 · 995 pass, 0 fail, after `bun run generate:config-schema` wrote the new section into `config.schema.json` (P6 validator).
+- **E12** — 2026-12-13, `bun test test/config-cli.test.mjs -t O4` in `packages/agentic-workflow` · exit 0 · the end-to-end case: `config set secretsScan.extraRules` → the shipped scanner emits `FINDING app.txt:1 — acme-token` (O4, the real consumer).
+- **E13** — 2026-12-13, `bun test test/journal.redact.test.mjs` in `packages/agentic-workflow` · exit 0 · 37 pass — `CREDENTIAL_SHAPE_KINDS` still equals the scanner's `RULES` one for one; the new rule is declared beside it, never inside it (IR11).
+- **P1** — 2026-12-13, phases P1–P6 executed: `ac1d8b2d4` (P1/P2 declared level), `197c9aca5` (P3/P4 the section and the finding), `6d46337c2` (P5 the consent question), `dc8361193` (P6 the config key).
+- **G1** — 2026-12-13, `bun scripts/local-gate.mjs` · exit 0 · `local-gate: PASS — 22 step(s) in 1009s` (P7 validator, O5).
+- **E14** — 2026-12-13, `runner unit-lineage --unit 937-secret-scan-declarative-basic-level --stage close` · exit 0 · LINEAGE OK, obligations closed (5), stage close.
 
 ## Next
 
-/execute-phase 937-secret-scan-declarative-basic-level P1 (tier: cheap) — run
-phase P1; the lane resumes after the last phase.
+/review-change — implementation and its evidence are complete; the review ladder
+to MERGE-READY runs next, then `/audit-pr` against the opened PR.
 
 ## References
 
