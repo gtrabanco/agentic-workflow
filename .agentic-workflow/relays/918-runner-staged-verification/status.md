@@ -1,6 +1,6 @@
 # Relay status — 918 runner-staged-verification
 
-State: Draft — awaiting approval; not dispatched
+State: Active
 Legs: none → 1
 Phase: P1
 Location: branch `feat/918-runner-staged-verification` @ d38615644
