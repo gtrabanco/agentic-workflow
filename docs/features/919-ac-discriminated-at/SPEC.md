@@ -421,11 +421,11 @@ hand-off and answered by the owner there.
   `298b3929e`, `1becd413f`, `3baf2c1f9` — next: the P1 red-first suite commit
   via `/execute-phase`.
 - **E6** — 2026-12-14, `bun test scripts/discriminated-at.test.mjs` at the red
-  commit `551dd5095` · exit 1 · `Cannot find module './discriminated-at.mjs'`
+  commit `e87326a48` · exit 1 · `Cannot find module './discriminated-at.mjs'`
   (0 pass / 1 fail) — the suite landed alone, observed red on the missing
-  module, and the implementation followed in this leg's green commit.
+  module, and the implementation followed at `c1a6a5c08`.
 - **P2** — 2026-12-14, the red-first suite and the machine check: `spec`
-  grammar, three states, the malformed cases; committed red at `551dd5095`.
+  grammar, three states, the malformed cases; committed red at `e87326a48`.
 - **P3** — 2026-12-14, the S5 carrier extended — `surface-first` beside the
   admission rule (internal-layer validators complement, never substitute) and
   `discriminated-at` as its own section (the one-line record, its three states,
@@ -458,6 +458,20 @@ hand-off and answered by the owner there.
   token `surface-first` / `discriminated-at` the ACs and the inventory row
   spell, not the sentence-case heading form; the sections were renamed so a
   validator matches the token the rule is cited by.
+- **E9** — 2026-12-14, the whole unit's gate: `bun scripts/local-gate.mjs
+  --skip-network --jobs 4` · exit 0 · `local-gate: PASS — 18 step(s) in 531s`
+  (root suite green, crate bun 1343 pass / 0 fail, budgets and docs projection
+  green, `unit-lineage` LINEAGE OK with its 8 obligations declared).
+- **E10** — 2026-12-14, the check discriminating on a mixed fixture (AC4's own
+  shape): `bun scripts/discriminated-at.mjs <doc>` · exit 1 ·
+  `DISCRIMINATED-AT FAIL — 1 finding(s) · AC3:same-revision` — AC1's
+  `present-with-red` and AC2's absent cap classify clean, and AC3's
+  same-commit record is caught by name. The rule the unit ships is demonstrated
+  on the unit's own carrier, not only asserted. (The delivery row carries the
+  `discriminated-at:` annotation itself in `### Obligations` below.)
+- **E11** — 2026-12-14, the red commits' ordering: `bun scripts/red-first.mjs`
+  · exit 0 · 0 finding(s) over the shipped history (`e87326a48` precedes
+  `c1a6a5c08`, and the implementation commit adds no case line).
 - **L1** — 2026-12-14, the request (issue #919 title + body, verbatim from the
   forge via `runner forge-read issue 919`):
   ```
