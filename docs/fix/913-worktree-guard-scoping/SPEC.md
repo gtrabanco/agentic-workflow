@@ -531,6 +531,25 @@ line carries one kind token from the closed set in `log-kind@1`.
   --check` · exit 0 · PASS; `skill-context --documents` and `skill-context` ·
   exit 0 · PASS (the `WORKTREES.md` ceilings re-pinned to the exact measured
   175 / 2,110 with their recorded source row).
+- **EC4** — 2026-12-14, the batch's own expectation correction `9e0d3aa1c`
+  (test-only, the red-first case rule honoured): two of the batch's RED cases
+  asserted more than the real contract — the scoped OUTSIDE fixture's unstamped
+  stray keeps today's plain report (only the *foreign* one gains the suffix,
+  and a live stamp makes it `LIVE`, so the unscoped sweep's second line is the
+  plain `OUTSIDE` the unstamped worktree always printed), and the foreign-live
+  absence is pinned against a `SKIP` line rather than the session id anywhere
+  in the output (the foreign `LIVE` report legitimately names its session).
+  Neither change loosens an obligation: C2's `OUTSIDE` never blocks and C3's
+  scoped-prune skip filter are asserted unchanged; the suite stays 30 pass /
+  0 fail.
+- **EC5** — 2026-12-14, the disclosed write detour inside the batch: the first
+  `journal write` carried the `**Summary:**` label inside the `--summary` prose
+  (a duplicated prefix in the rendered cell), and the writer refuses
+  `--supersedes` on the shared `local` identity at this pin, so the malformed
+  fragment could not be corrected through the writer. It was deleted uncommitted
+  and re-written with clean field text (`20261214T005444Z…`); no committed byte
+  ever carried the malformed cell, and `journal aggregate --check` answers
+  `ok` (63 fragments, 0 refusals) after both writes.
 
 ## Next
 
