@@ -173,10 +173,13 @@ Ledger embedded (S unit-sized): the design claims land in the unit folder's `sou
   ```
 - **E1** — 2026-12-14, `runner ceremony tier classify` · exit 0 · `tier: standard`, reason `the change names no path, so nothing proves it inert — fail closed upward` (empty-change, pre-implementation read)
 - **E2** — 2026-12-14, `runner unit-route --triage 947-telemetry-unit-attribution` · exit 0 · 9 steps, none skipped, budget strong, design+plan fused; relay bootstrap-needed (packet absent) — block pasted verbatim into Triaged steps
+- **E3** — 2026-12-14, transcript census (one-time script over `~/.pi/agent/sessions/*.jsonl`, no content recorded) · exit 0 · 187 sessions: 96 with a `.worktrees/<name>` token, 142 with a `docs/(features|fix)/<NN-slug>` token, 36 with neither — receipts in sources.md INV-007/008/013
+- **E4** — 2026-12-14, `runner charter state --guide AGENTS.md --slots "Active objective,Standing requirements"` · exit 0 · both slots `slot absent` — degraded read recorded (INV-011), no objective invented
+- **E5** — 2026-12-14, `runner needs-input docs/features/947-telemetry-unit-attribution` · exit 0 · `Open questions: 0 · Pending: none` — Q1 closed by D1 (A+ rule)
 
 ## Next
 
-The fused research → design+plan pass in this conductor session, one commit per step; the relay-vs-inline hand-off question goes to the owner at the plan→execute boundary.
+The fused design+plan pass completes in this conductor session (tasks + validators), then the relay-vs-inline hand-off question goes to the owner at the plan→execute boundary.
 
 ## References
 
