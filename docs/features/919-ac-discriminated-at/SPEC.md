@@ -384,10 +384,12 @@ Pasted verbatim from `runner unit-route --triage 919` (2026-12-14, exit 0) —
 the machine's authoritative step list; the lane never re-derives or reorders it.
 
 ```text
-steps: research → design → plan → implement → tests → evidence → review → docs → release
-skipped: (none)
-tiers: research:cheap · design:strong · plan:cheap · implement:cheap · tests:strong · evidence:strong · review:strong · docs:cheap · release:strong
-budget: strong
+TRIAGE — 919 (feature)
+Steps: research, design, plan, implement, tests, evidence, review, docs, release
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap, release: strong
+Skipped: none
+Budget: strong
+relay: active (leg 1)
 ```
 
 The lane hands execution to `/execute-phase` one phase per turn (the conductor
