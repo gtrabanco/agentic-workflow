@@ -38,6 +38,7 @@ import { resolveIdentity } from "../telemetry-identity.js";
 import { runAutoReconstruct } from "../telemetry-reconstruct-once.js";
 import { execFileSync } from "node:child_process";
 import { createAutoLogSessionWiring, type AutoLogSessionWiring } from "./auto-log-session-wiring.js";
+import { stampWorktreeSession } from "../worktree-session.js";
 import { registerSessionTitles } from "./session-titles-wiring.js";
 import { createStateFlowLifecycle, type StateFlowBackend, type StateFlowLifecycle } from "../stateflow/lifecycle.js";
 import { createRelayDispatchWiring } from "./relay-dispatch-wiring.js";
@@ -223,6 +224,23 @@ function toInvocationContext(ctx: ExtensionContext): InvocationContext<PiModel> 
 function sessionIdOf(ctx: ExtensionContext): string | undefined {
   const id = (ctx.sessionManager as unknown as { getSessionId?: () => unknown } | undefined)?.getSessionId?.();
   return typeof id === "string" && id !== "" ? id : undefined;
+}
+
+/**
+ * Issue #913 B — record this session on the worktree it runs in.
+ *
+ * The push gate's worktree audit reads `<per-worktree git dir>/aw-session.json`
+ * (`scripts/worktree-guard.mjs`) and treats a worktree whose recorded owner is
+ * still alive as in flight: reported, never push-blocking, never pruned. Written
+ * on `session_start` and refreshed on every `turn_start`, so the stamp is as
+ * fresh as the work. The writer answers an outcome — a primary checkout, a path
+ * that is not a repository or a filesystem that refuses changes nothing here,
+ * and a session with no id writes nothing at all.
+ */
+function stampWorktreeSessionFor(ctx: ExtensionContext): void {
+  const session = sessionIdOf(ctx);
+  if (session === undefined) return;
+  stampWorktreeSession({ cwd: ctx.cwd, session });
 }
 
 /** Issue #174 — the backend's two mode commands, as 0.27.x registers them. */
@@ -604,6 +622,10 @@ export default function extension(pi: ExtensionAPI): void {
   // is never read as one: its consent is unknown, and the refusal says so
   // instead of telling an opted-in operator to opt in.
   pi.on("session_start", (_event, ctx) => {
+    // Issue #913 B — attribution before anything else: a concurrent push's
+    // worktree audit must not read this checkout as a leftover from its first
+    // minute. A stated no-op on the primary checkout.
+    stampWorktreeSessionFor(ctx);
     // Issue #915 — the first read of the session. A config file that does not
     // parse used to be discovered by whichever routed command touched it, and
     // the field report is three sessions lost before anyone saw the file name.
@@ -726,6 +748,10 @@ export default function extension(pi: ExtensionAPI): void {
     // the outcome is delivered); the adapter only renders it.
     if (report.notice !== "silent") ctx.ui.notify(report.message, report.notice);
   });
+  // Issue #913 B — the heartbeat: a turn start is the cheapest moment that
+  // proves this session is still working in this worktree, so the stamp never
+  // ages past the guard's ttl while the session is alive.
+  pi.on("turn_start", (_event, ctx) => stampWorktreeSessionFor(ctx));
   pi.on("model_select", (event) => router.noteModelSelect(event.model));
   pi.on("thinking_level_select", (event) => router.noteThinkingLevelSelect(event.level));
   // Issue #413 — the seam-hooks session:end seam, at the session shutdown the

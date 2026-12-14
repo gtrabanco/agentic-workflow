@@ -407,9 +407,15 @@ export const STEPS = [
   },
   {
     id: "worktree-guard",
-    title: "Worktree audit (offline)",
+    title: "Worktree audit for the pushed scope (offline)",
     cwd: ".",
     argv: [NODE, "scripts/worktree-guard.mjs"],
+    // Issue #913: the audit used to judge the whole box, so another session's
+    // merged-and-clean worktree failed an innocent unit's push. The step is
+    // scoped to what this push owns — the pushed refs and the checkout it runs
+    // in — and a foreign signature is a report line, never a bounce. The
+    // whole-repository sweep stays the manual `--prune` run.
+    worktreeScope: true,
     tests: false,
     mirrors: "no former remote job — CI never carries worktrees (issue #476)",
   },
@@ -815,10 +821,18 @@ async function machineLedgerPrelude({ root }) {
  * the push (issue #546). A step carrying `bailFlag` inherits the gate's
  * fail-fast decision (see the root-suite row).
  */
-export function stepArgv(step, { root, pushBase = null, remote = null, bail = true } = {}) {
+export function stepArgv(step, { root, pushBase = null, remote = null, bail = true, pushRefs = [] } = {}) {
   const argv = step.argv.slice(1);
   if (step.pushBase === true && pushBase) argv.push("--root", root, "--base", pushBase);
   if (step.pushBase === true && remote) argv.push("--remote", remote);
+  // Issue #913: a step that owns an audited scope receives the refs this push
+  // publishes, plus the checkout the gate runs in — a full local run has no
+  // refs, and still judges the tree it measures instead of another session's
+  // housekeeping.
+  if (step.worktreeScope === true) {
+    for (const ref of pushRefs) argv.push("--scope", ref);
+    argv.push("--scope", root);
+  }
   if (step.bailFlag === true && bail) argv.push("--bail");
   return argv;
 }
@@ -849,8 +863,8 @@ async function runStepAsync(step, root, onSpawnOutput, options = {}) {
 
 const USAGE = [
   "usage: bun scripts/local-gate.mjs [--list] [--only <id,id>] [--skip-network]",
-  "                                    [--push-base <rev>] [--no-bail] [--jobs <n|auto>] [--dry-run]",
-  "                                    [--json <path>]",
+  "                                    [--push-base <rev>] [--push-ref <ref>]... [--no-bail]",
+  "                                    [--jobs <n|auto>] [--dry-run] [--json <path>]",
   "                                    [--install-hook [--force]] [--repo <dir>]",
   "       (node fallback, same argv)",
 ].join("\n");
@@ -866,6 +880,7 @@ function parseArgs(argv) {
     only: null,
     skipNetwork: false,
     pushBase: null,
+    pushRefs: [],
     bail: true,
     jobs: null,
     dryRun: false,
@@ -891,6 +906,11 @@ function parseArgs(argv) {
       const value = argv[index + 1];
       if (!value) usage("--push-base needs a revision");
       options.pushBase = value;
+      index += 1;
+    } else if (arg === "--push-ref") {
+      const value = argv[index + 1];
+      if (!value) usage("--push-ref needs a ref");
+      options.pushRefs.push(value);
       index += 1;
     } else if (arg === "--remote") {
       const value = argv[index + 1];
@@ -1065,15 +1085,25 @@ jobs_flag="--jobs \${AGENTIC_WORKFLOW_GATE_JOBS:-auto}"
 # dropped.
 base=""
 publishable=0
-while read -r _local_ref local_sha _remote_ref remote_sha; do
+pushed_refs=""
+while read -r local_ref local_sha _remote_ref remote_sha; do
   # A deletion (local sha all zeros) publishes no commit.
   case "\$local_sha" in *[!0]*) ;; *) continue ;; esac
   publishable=\$((publishable + 1))
-  if [ "\$publishable" -gt 1 ]; then
+  # Every publishable ref is kept for the worktree step's audited scope
+  # (issue #913): it judges the worktrees this push owns, and a second ref makes
+  # the base unproven without making the refs unknowable.
+  pushed_refs="\$pushed_refs \$local_ref"
+  if [ "\$publishable" -eq 1 ]; then
+    case "\$remote_sha" in *[!0]*) base="\$remote_sha" ;; *) base="" ;; esac
+  else
     base=""
-    break
   fi
-  case "\$remote_sha" in *[!0]*) base="\$remote_sha" ;; *) base="" ;; esac
+done
+
+refs_flag=""
+for pushed_ref in \$pushed_refs; do
+  refs_flag="\$refs_flag --push-ref \$pushed_ref"
 done
 
 if [ "\$publishable" = 0 ]; then
@@ -1120,15 +1150,15 @@ fi
 
 if command -v bun >/dev/null 2>&1; then
   if [ -n "\$base" ]; then
-    exec bun "\$root/scripts/local-gate.mjs" --skip-network \$remote_flag \$jobs_flag --push-base "\$base"
+    exec bun "\$root/scripts/local-gate.mjs" --skip-network \$remote_flag \$jobs_flag \$refs_flag --push-base "\$base"
   fi
-  exec bun "\$root/scripts/local-gate.mjs" --skip-network \$remote_flag \$jobs_flag
+  exec bun "\$root/scripts/local-gate.mjs" --skip-network \$remote_flag \$jobs_flag \$refs_flag
 fi
 if command -v node >/dev/null 2>&1; then
   if [ -n "\$base" ]; then
-    exec node "\$root/scripts/local-gate.mjs" --skip-network \$remote_flag \$jobs_flag --push-base "\$base"
+    exec node "\$root/scripts/local-gate.mjs" --skip-network \$remote_flag \$jobs_flag \$refs_flag --push-base "\$base"
   fi
-  exec node "\$root/scripts/local-gate.mjs" --skip-network \$remote_flag \$jobs_flag
+  exec node "\$root/scripts/local-gate.mjs" --skip-network \$remote_flag \$jobs_flag \$refs_flag
 fi
 
 # Neither runtime is installed: the gate cannot run, so the push is refused with
@@ -1318,7 +1348,7 @@ async function main(argv) {
     const exit = await runStepAsync(step, options.root, (target, stdout, stderr) => {
       if (stdout.length > 0) process.stdout.write(stdout);
       if (stderr.length > 0) process.stderr.write(stderr);
-    }, { pushBase: options.pushBase ?? null, remote: options.remote ?? null, bail: options.bail });
+    }, { pushBase: options.pushBase ?? null, remote: options.remote ?? null, bail: options.bail, pushRefs: options.pushRefs });
     process.stdout.write(`${step.id}: ${exit === 0 ? "exit 0" : `exit ${exit}`}\n`);
     if (exit !== 0 && options.bail) {
       process.stderr.write(`\nlocal-gate: FAILED at ${step.id} (${step.mirrors})\n`);
@@ -1353,7 +1383,7 @@ async function main(argv) {
       // The counter numbers the pool's own dispatch: preludes are reported
       // before it, so they never shift the numerator (issue #727 F8).
       process.stdout.write(`\n[${dispatched}/${total}] ${step.id} — ${step.title}${step.resolved ? ` · runner ${step.resolved.source}` : ""}\n`);
-      const exit = await runStepAsync(step, options.root, onSpawnOutput, { pushBase: options.pushBase ?? null, remote: options.remote ?? null, bail: options.bail });
+      const exit = await runStepAsync(step, options.root, onSpawnOutput, { pushBase: options.pushBase ?? null, remote: options.remote ?? null, bail: options.bail, pushRefs: options.pushRefs });
       exits.set(step.id, exit);
       durations.set(step.id, Date.now() - stepStarted);
       const verdict = exit === 0 ? "exit 0" : `exit ${exit}`;
