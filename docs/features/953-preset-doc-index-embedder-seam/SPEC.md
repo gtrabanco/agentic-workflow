@@ -347,11 +347,42 @@ relay-next: create .agentic-workflow/relays/953-preset-doc-index-embedder-seam/ 
 - **P1** — 2026-12-14 02:50, pre-spec + unit doc created from the issue;
   ledgers cut (10 obligations, 13 evidence rows); triage pasted verbatim ·
   commit (this one).
+- **E9** — the relay leg 1 (2026-12-14), P1 settled: the seam's contract is
+  the frozen `decisions.md` D1–D7 (channel = env-named module, contract =
+  factory producing `{model, embed}` with the error shape probed at
+  construction, seam = `resolveTransport`). `rg -c "D[0-9]"
+  docs/features/953-preset-doc-index-embedder-seam/decisions.md` → 8 rows.
+- **E10** — P2 red commit `d37b9544a`,
+  `bun test packages/agentic-workflow/test/doc.embed-seam.test.mjs` · exit 1 ·
+  `SyntaxError: Export named 'resolveTransport' not found in module …
+  embeddings.mjs` (1 fail, 1 error) — the suite fails on the missing hole.
+- **E11** — P2 green commit `866da833b`,
+  `bun test doc.embed-seam.test.mjs doc.embeddings.test.mjs
+  doc.embed-lease.test.mjs doc.embed-rejection.test.mjs
+  runner.exports.test.mjs` (cwd `packages/agentic-workflow`) · exit 0 ·
+  `75 pass / 0 fail` — O1, O2, O6 and O7's contract cases green, the three
+  pre-existing embeddings suites unchanged and green.
+- **E12** — O5 receipts: `rg -n "pi-nan-provider"
+  packages/agentic-workflow/package.json` → no match (exit 1); the crate's
+  dependency set is unchanged and it stays pure JS with no build.
+- **E13** — AC4 receipt: `rg -in '\bnan\b' packages/agentic-workflow/src/`
+  filtered to non-`NaN` spellings → no hit, so the seam adds no vendor
+  literal. `bun test packages/agentic-workflow/test/doc.query.test.mjs
+  doc.sync.test.mjs doc.docops.test.mjs` · exit 0 · `70 pass / 0 fail`.
+- **E14** — `bun test packages/agentic-workflow/test/runner.exports.test.mjs`
+  · exit 0 · `8 pass / 0 fail` — the `embeddings.d.mts` twin projects the
+  three new exports (`TRANSPORT_ENV`, `EmbedTransport`, `resolveTransport`)
+  and EXP-4 reports no drift.
+- **E15** — O5's whole-suite receipt:
+  `bun ../../scripts/run-root-suite.mjs --dir packages/agentic-workflow/test
+  --cwd packages/agentic-workflow --test-timeout 30` (cwd
+  `packages/agentic-workflow`) · exit 0 · 109 PASS, 0 FAIL.
 
 ## Next
 
 `runner unit-route --triage 953` — the authoritative step list, pasted into
-`## Triaged steps` below.
+`## Triaged steps` above. The relay-seam question is answered (owner:
+relay legs); the plan is frozen and P2 is green.
 
 ## References
 
@@ -375,10 +406,14 @@ relay-next: create .agentic-workflow/relays/953-preset-doc-index-embedder-seam/ 
   `ac-hash: e28cc678…`. Phase-lint PASS (5/5 phases). Snapshots: spec
   `f5f5355e…`, plan `1ed0b17f…`.
 
-## Next
-
-The relay-seam question (triage: `relay: bootstrap-needed`) — ask the owner:
-relay legs, or inline `/execute-phase 953-preset-doc-index-embedder-seam P1`.
+- **P2 (relay leg 1)** — 2026-12-14, phase P2 landed: the seam
+  (`resolveTransport`, `TRANSPORT_ENV`) in `embeddings.mjs` with its red-first
+  suite (`doc.embed-seam.test.mjs`, 16 cases), wired through `retrieval.mjs`'s
+  `embedPass` (the transport resolves once before the scan, so a seam refusal
+  fails the run rather than reading as keyword-only), and the `embeddings.d.mts`
+  twin. Red `d37b9544a` → green `866da833b`. O1, O2, O5, O6, O7 met (E10–E15).
+  P1's validator (D rows in `decisions.md`) was already satisfied by the
+  frozen plan.
 - **P2** — 2026-12-14 03:05, relay leg 1 dispatched (session 01a274ef-0562-76f8,
   model nan/deepseek-v4-flash per the tier routing) — phase P1 is the leg's
   work; the packet went `Draft — awaiting approval` → `Active` on the owner's
