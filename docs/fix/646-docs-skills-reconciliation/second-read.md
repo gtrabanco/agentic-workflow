@@ -159,6 +159,7 @@ docs/passive/2026-11-09-declare-docs-site.md | 2-rarely | scanned | structural s
 docs/passive/2026-11-10-park-269-verify-findings.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/passive/2026-11-15-settle-odd-hybrid-direction.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/passive/2026-11-20-issue-663-skill-surface-diagnosis.md | 2-rarely | full | the ceremony CLI's own record of this session's passive unit; read back as written
+docs/passive/2026-12-14-952-init-workspace-consent-round-grammar.md | 2-rarely | full | read end-to-end this session: the #952 passive readback; the reading-coverage gate named it unrowed at unit 926's gate run — same repair as the rows above
 docs/pre-spec/2026-11-17-526-elicitation-layer.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/pre-spec/2026-11-24-719-nan-default-embed.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/pre-spec/2026-11-29-744-definition-templates.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
