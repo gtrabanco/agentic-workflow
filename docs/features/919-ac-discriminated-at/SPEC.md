@@ -267,8 +267,19 @@ unit), frozen at plan.
 
 ## Triaged steps
 
-> Pasted from `runner unit-route --triage 919` after the folder exists — the
-> machine's authoritative step list; the lane never re-derives or reorders it.
+Pasted verbatim from `runner unit-route --triage 919` (2026-12-14, exit 0) —
+the machine's authoritative step list; the lane never re-derives or reorders it.
+
+```text
+steps: research → design → plan → implement → tests → evidence → review → docs → release
+skipped: (none)
+tiers: research:cheap · design:strong · plan:cheap · implement:cheap · tests:strong · evidence:strong · review:strong · docs:cheap · release:strong
+budget: strong
+```
+
+The lane hands execution to `/execute-phase` one phase per turn (the conductor
+never runs an execution phase inline); the pi-web Relay seam is offered at that
+hand-off and answered by the owner there.
 
 ## Findings
 
@@ -277,6 +288,17 @@ unit), frozen at plan.
 
 ## Log
 
+- **E1** — 2026-12-14, `runner forge-read issue 919` · exit 0 · issue read
+  through the content guard (2 fields, 0 stripped, trusted-author).
+- **E2** — 2026-12-14, `runner ceremony tier classify` · exit 0 · tier
+  `standard` (empty-change → fail-closed upward), task size
+  understood/contained/resumable.
+- **E3** — 2026-12-14, `runner unit-route --triage 919` · exit 0 · 9 steps, 0
+  skipped, budget strong (block pasted in `## Triaged steps`).
+- **E4** — 2026-12-14, `runner memory probe` · exit 0 · `degraded`
+  (session-ambiguity: two active runtime sessions) — recorded, saves accepted.
+- **E5** — 2026-12-14, `runner batch-scheduler --json-only` · exit 0 ·
+  `surface-unknown-issue-919` (advisory); PRs #936/#941 on other surfaces.
 - **L1** — 2026-12-14, the request (issue #919 title + body, verbatim from the
   forge via `runner forge-read issue 919`):
   ```
@@ -291,8 +313,9 @@ unit), frozen at plan.
 
 ## Next
 
-Triage the unit (`runner unit-route --triage 919`), paste the block into
-`## Triaged steps`, then run the design step's batched ask (DESIGN.md).
+Research step (lane step 1 of the triage), then the design step's batched ask
+(DESIGN.md) — the two open questions in decisions.md (Q1 record grammar/home,
+Q2 machine-check carrier) are answered there before the plan freezes.
 
 ## References
 
