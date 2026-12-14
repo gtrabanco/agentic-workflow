@@ -460,6 +460,82 @@ test("#913 an unreadable stamp is no attribution, never an excuse", () => {
   });
 });
 
+test("#913a a scope token that matches nothing is reported, never silent", () => {
+  withRepo(({ root, git }) => {
+    // The correction batch (external-verify 2026-12-14, advisory 1): a scope
+    // naming no worktree used to degrade every signature to a foreign REPORT
+    // and answer PASS with no word about the token — the operator's only
+    // answer sheet said nothing about the scope it was handed. The unmatched
+    // token is now its own report line; nothing else changes (nothing the
+    // scope owns is broken, so the verdict is still PASS).
+    const foreign = addWorktree(git, root, "foreign", ["-b", "feat/foreign"]);
+    git(["-C", foreign, "commit", "--allow-empty", "-m", "foreign work"]);
+    git(["merge", "-q", "--ff-only", "feat/foreign"]);
+
+    const scoped = guard(root, ["--scope", "fix/never-created"]);
+    assert.equal(scoped.status, 0, `nothing the scope owns is broken (stdout: ${scoped.stdout}`);
+    assert.match(scoped.stdout, /REPORT fix\/never-created — SCOPE: matched no worktree/);
+    assert.match(scoped.stdout, /REPORT wts\/foreign — STALE: .*foreign to the audited scope/);
+    assert.match(scoped.stdout, /verdict: PASS/);
+
+    const json = guard(root, ["--scope", "fix/never-created", "--json"]);
+    assert.equal(json.status, 0);
+    const parsed = JSON.parse(json.stdout);
+    assert.equal(parsed.reports.some((report) => report.code === "SCOPE" && report.path === "fix/never-created"), true, `the json carries the unmatched scope (${json.stdout})`);
+  });
+});
+
+test("#913a a foreign OUTSIDE report carries the scope suffix and a live stamp is seen outside the legal home", () => {
+  withRepo(({ root, git }) => {
+    // G-A (the loop): OUTSIDE pushed its report directly, bypassing emit(), so
+    // a foreign one missed the suffix every other foreign signature carries
+    // and a live stamp on it was invisible. OUTSIDE itself never blocks, in
+    // or out of scope — only its report line changes.
+    const outside = addWorktree(git, root, "../outside-live", ["-b", "feat/outside"]);
+    git(["-C", outside, "commit", "--allow-empty", "-m", "work"]);
+    git(["merge", "-q", "--ff-only", "feat/outside"]);
+    stampSession(root, "outside-live", { session: "session-out", pid: process.pid, host: os.hostname(), updated: 0 });
+    const stray = addWorktree(git, root, "../outside-stray", ["-b", "feat/stray"]);
+    git(["-C", stray, "commit", "--allow-empty", "-m", "stray"]);
+
+    const scoped = guard(root, ["--scope", "feat/stray"]);
+    assert.equal(scoped.status, 0, `OUTSIDE never blocks (stdout: ${scoped.stdout}`);
+    assert.match(scoped.stdout, /REPORT outside-live — LIVE: OUTSIDE: .*session session-out · foreign to the audited scope/);
+    assert.match(scoped.stdout, /REPORT outside-stray — OUTSIDE: outside the legal home .*$/m, "the in-scope report stays plain");
+
+    const unscoped = guard(root);
+    assert.equal(unscoped.status, 0, `both are live on the sweep (stdout: ${unscoped.stdout}`);
+    assert.match(unscoped.stdout, /REPORT outside-live — LIVE: OUTSIDE/);
+    assert.match(unscoped.stdout, /REPORT outside-stray — LIVE: OUTSIDE/);
+  });
+});
+
+test("#913a --prune under a scope skips only the live worktrees its scope owns", () => {
+  withRepo(({ root, git }) => {
+    // G-B (the loop): the live-skip loop copied every LIVE report into the
+    // SKIP lines, including foreign ones a scoped prune would never touch.
+    const own = addWorktree(git, root, "own-live", ["-b", "feat/own-live"]);
+    git(["-C", own, "commit", "--allow-empty", "-m", "work"]);
+    git(["merge", "-q", "--ff-only", "feat/own-live"]);
+    stampSession(root, "own-live", { session: "session-own", pid: process.pid, host: os.hostname(), updated: 0 });
+    const foreign = addWorktree(git, root, "foreign-live", ["-b", "feat/foreign-live"]);
+    git(["-C", foreign, "commit", "--allow-empty", "-m", "work"]);
+    git(["merge", "-q", "--ff-only", "feat/foreign-live"]);
+    stampSession(root, "foreign-live", { session: "session-foreign", pid: process.pid, host: os.hostname(), updated: 0 });
+
+    const scoped = guard(root, ["--scope", "feat/own-live", "--prune"]);
+    assert.equal(scoped.status, 0, `the scoped run passes (stdout: ${scoped.stdout}`);
+    assert.match(scoped.stdout, /SKIP wts\/own-live — live session session-own/);
+    assert.doesNotMatch(scoped.stdout, /session-foreign/, "a foreign live worktree is never at risk, so it is never skipped");
+    assert.equal(fs.existsSync(foreign), true);
+
+    const swept = guard(root, ["--prune"]);
+    assert.equal(swept.status, 0, `the whole-repo sweep skips both (stdout: ${swept.stdout}`);
+    assert.match(swept.stdout, /SKIP wts\/own-live — live session session-own/);
+    assert.match(swept.stdout, /SKIP wts\/foreign-live — live session session-foreign/);
+  });
+});
+
 test("#913 --json carries the audited scopes beside the findings and reports", () => {
   withRepo(({ root, git }) => {
     const foreign = addWorktree(git, root, "foreign", ["-b", "feat/foreign"]);
