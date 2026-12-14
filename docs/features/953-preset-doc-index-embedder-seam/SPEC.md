@@ -465,15 +465,27 @@ relay-next: create .agentic-workflow/relays/953-preset-doc-index-embedder-seam/ 
   packages/pi-agentic-workflow/test/vendor-neutral.test.mjs` · exit 0 · 3/0.
   `bun scripts/red-first.mjs` · exit 0 · `red-first: 0 finding(s)` · verdict
   PASS.
+- **E29** — the coherence review at `8d04f2a20` had persisted F1/F2 without a
+  corpus delta, which reds the root suite's `findings-corpus` pin
+  (`CORPUS DELTA REJECTION` on all 7 commits from `8d04f2a20` on). Delta
+  `.agentic-workflow/corpus-deltas/deltas/20261215-953-preset-doc-index-embedder-seam-persist-1.json`
+  declared at `5d282bb1b` (findings +2, reviewMarks 0, both row digests);
+  `bun scripts/corpus-delta-check.mjs` · exit 0 · verdict PASS; `bun test
+  scripts/findings-corpus.test.mjs` · exit 0 · 18/0. Whole gate `bun
+  scripts/local-gate.mjs --jobs 2` · exit 0 · `local-gate: PASS — 22 step(s)
+  in 1268s` (the `--jobs 4` run hit the 120 s suite bound on three unrelated
+  suites — `flow`, `journal.write`, `runner.ceremony-p1p2` — from worker
+  contention; each passes alone under node and under bun, verified).
 
 ## Next
 
 Coherence review attempt 1 (relay leg 3) raised F1 and F2 against the seam's
 contract probe; both are folded in `43924882b` / `7f4f863cc` with the red suite
-`1523e7bad` (E28). AC1–AC6 hold at the branch head (crate embeddings 68/0, preset
-137/0, vendor-neutral 3/0, tsc 0, the crate 109/109 suites, O8 empty query diff,
-O9 pin 1.10.1). The post-correction review is attempt 2 of at most 3 — the
-remaining gate.
+`1523e7bad` (E28), and the review's corpus delta is declared (`5d282bb1b`, E29).
+AC1–AC6 hold at the branch head (crate embeddings 68/0, preset 137/0,
+vendor-neutral 3/0, tsc 0, the crate 109/109 suites, the whole gate PASS at
+`--jobs 2`, O8 empty query diff, O9 pin 1.10.1). The post-correction review is
+attempt 2 of at most 3 — the remaining gate.
 
 ## References
 
