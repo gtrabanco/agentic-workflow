@@ -220,6 +220,7 @@ describe("resolveTransport — the injected transport is validated, never truste
         `,
       );
       const env = { [TRANSPORT_ENV]: file };
+      await syncIndex(root, { maxChunkChars: 6000, exclusions: [], env });
       const embedCfg = resolveEmbedConfig({ config: {}, env: { ...env, AGENTIC_WORKFLOW_DOC_EMBEDDINGS_BASE_URL: "https://x/v1", AGENTIC_WORKFLOW_DOC_EMBEDDINGS_MODEL: "m", AGENTIC_WORKFLOW_DOC_EMBEDDINGS_API_KEY: "k" } });
       const pacing = resolvePacing({ env: {}, cli: { requestsPerMinute: 60000, maxAttempts: 1, baseDelayMs: 1, maxDelayMs: 2 } });
       const transport = await resolveTransport({ embedCfg, env, pacing });

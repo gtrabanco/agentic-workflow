@@ -238,33 +238,6 @@ function transportRefusal(modulePath, detail) {
 }
 
 /**
- * Prove the error contract before the pass spends anything (feature 953 D2,
- * S5): a transport whose failure carries no numeric `status` cannot drive the
- * retry ladder (`isRetryable` reads it, `isRejected` reads it), so it would
- * silently turn every provider refusal into a status-less transport error and
- * report the provider as down. Probing once at construction refuses that
- * transport up front instead of discovering it mid-pass with money spent.
- *
- * A transport whose probe *succeeds* is still a valid transport: the probe is
- * a refusal detector, never a smoke test — a provider with a healthy endpoint
- * answers vectors and the result is discarded.
- */
-async function probeTransportContract(transport, modulePath) {
-  try {
-    await transport.embed([]);
-    return;
-  } catch (error) {
-    if (typeof error?.status === "number" && Number.isFinite(error.status)) return;
-    throw transportRefusal(
-      modulePath,
-      `its transport threw a failure carrying no numeric status (got ${JSON.stringify(error?.status)}), ` +
-        `so the retry ladder and rejection containment cannot read it — throw an error with a numeric \`status\` ` +
-        `(and \`retryAfter\` when the provider names one)`,
-    );
-  }
-}
-
-/**
  * Validate one constructed transport against the seam's contract (feature 953
  * D2): a non-empty `model` string and a callable `embed(texts)` answering the
  * vectors, which is the whole shape `embedPendingChunks` reads.
@@ -292,8 +265,11 @@ function assertTransportShape(transport, modulePath) {
  * unobservable (AC1); with it set, the named module's factory is called with
  * the resolved provider config and the resolved pacing — `pacing.fetchTimeoutMs`
  * included, because the transport owns its own request timeout and must bound
- * it from the crate's single knob (AC6) — and its product is validated before
- * the pass sees it (AC3, O2).
+ * it from the crate's single knob (AC6) — and its product is validated by its
+ * shape before the pass sees it (AC3, O2). Resolution bills nothing: the seam
+ * never calls `embed` (review F1/F2), so a broken contract surfaces at the
+ * first request — a retryable status drives the ladder and a status-less
+ * failure degrades the pass exactly like the built-in client's (S5).
  *
  * Batch, pacing, backoff and the store stay here, in `embedPendingChunks`: a
  * transport only turns texts into vectors or throws (S2).
@@ -326,7 +302,6 @@ export async function resolveTransport({ embedCfg, env = {}, pacing } = {}) {
     throw transportRefusal(modulePath, `its factory threw (${error.message})`);
   }
   assertTransportShape(transport, modulePath);
-  await probeTransportContract(transport, modulePath);
   return transport;
 }
 
