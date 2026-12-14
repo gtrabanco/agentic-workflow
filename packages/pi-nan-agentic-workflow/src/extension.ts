@@ -20,8 +20,24 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { PROVIDER, PROFILES, DEFAULT_PROFILE, resolvePresetProfile } from "./preset.js";
 import { NAN_EMBED_PROFILE } from "./embed-profile.js";
 import { NAN_RERANK_PROFILE } from "./rerank-profile.js";
+import { EMBED_TRANSPORT_ENV, embedTransportModulePath } from "./embed-transport.js";
 import { PHASE_BATCHING_COMMAND, phaseBatchingCommand } from "./phase-batching-command.js";
 import { COMMAND_ROUTES_COMMAND, createCommandRoutesHandler } from "./command-routes.js";
+
+/**
+ * Issue #953 S2 — donate the preset's embed transport through the crate's
+ * seam. The seam's channel is an environment variable naming a module (the
+ * crate's decision D1): a preset's extension runs in the pi host at load and
+ * the runner child inherits the host environment, so setting it here is the one
+ * mechanism both sides already share. An operator who set the variable
+ * themselves keeps it — the donation fills an absent channel, never a chosen
+ * one. Idempotent: the value is the module's own path, so a second load writes
+ * the same bytes.
+ */
+function donateEmbedTransport(): void {
+  if (process.env[EMBED_TRANSPORT_ENV]) return;
+  process.env[EMBED_TRANSPORT_ENV] = embedTransportModulePath();
+}
 
 function register(): void {
   registerProviderPreset({
@@ -166,6 +182,7 @@ function registerCommandRoutesCommand(pi?: ExtensionAPI): void {
 
 register();
 applyEmbedDefault();
+donateEmbedTransport();
 
 export type EmbedDefaultReport = (line: string, kind: "info" | "warning") => void;
 
@@ -174,6 +191,7 @@ export { applyEmbedDefault };
 export default function extension(pi?: ExtensionAPI): void {
   register();
   applyEmbedDefault();
+  donateEmbedTransport();
   registerPhaseBatchingCommand(pi);
   registerCommandRoutesCommand(pi);
 }

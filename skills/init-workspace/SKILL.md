@@ -65,6 +65,21 @@ and runs the dispatcher against that. Grammar and exit codes:
 `orchestration-envelope`'s `references/TURN_CONTRACT.md` §Open questions.
 `[target-dir]` is optional — absent means the current directory, recorded.
 
+### Consent-round grammar — one item, one question
+
+Every consent item is its own yes/no question: one offer, one question, one
+explicit answer. A consent offer in `ask_user` is never bundled with another
+into one "which of these?" question: not a multi-select list, not options in one
+single-select question, and `multiple: true` is not a substitute for asking
+each item. Each independent item — each safety hook or its policy seed, each
+optional extra (the retrieval index and its hooks, the journal carrier, document
+retention), each overwrite or config write, the permission layer, identity
+hardening, the push-range secret scan, the inviolable-rules section and each
+substrate decline — is asked on its own and recorded as its own row, matching
+`open-questions@1`'s one-row-per-question shape. A section that owns an offer
+owns its wording (and any single named set one yes covers, as SERENA's
+provisioning question declares); this block owns the round's shape.
+
 Identity hardening (#514) — the pre-commit `git-identity-check.sh` hook and an
 empty `gitIdentity` block — is offered once; a no installs nothing.
 

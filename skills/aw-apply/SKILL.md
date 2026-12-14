@@ -46,9 +46,10 @@ Load and verify the **canonical**
   and every failed/skipped/pending check named honestly — the owner is the
   external verifier; a checkbox or a passing suite grants nothing
 ✓ State moved only through the writers that own it: `ceremony roadmap
-  row-upsert` / `ceremony roadmap fixrow` with the CAS expectation
-  (`--expect <sha>`) and the key-cell rule; a row removal routes (no
-  writer); the journal through `runner journal write` (corrections via
+  row-upsert` / `row-remove` with the CAS expectation (`--expect <sha>`) and
+  the key-cell rule (`row-upsert` accepts the composed `done · [#N](url)`
+  settle cell the checker demands; `row-remove` removes the row(s) keyed to
+  the unit); the journal through `runner journal write` (corrections via
   `--supersedes`); `runner unit-doc validate` after every consumed-ledger
   write — never a hand edit, never a hand deletion
 ✓ When routing chose `one-shot`: the record is exactly

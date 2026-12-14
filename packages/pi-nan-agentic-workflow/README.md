@@ -419,6 +419,24 @@ and taking a later preset change for a key you already have means deleting that
 key and applying again. Nothing is written at extension load, on a query, or by
 a sync: your committed config changes only when you answer yes.
 
+## The embed transport donation (issue #953)
+
+The doc index's write path resolves what turns texts into vectors through an
+explicit hole — `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_TRANSPORT`, an env-named
+module — and this package fills it with a `nanEmbedRaw`-backed transport
+(section [The doc-index embedding profile](#the-doc-index-embedding-profile)
+above describes the profile block this rides beside). Loading the extension
+sets that variable to this package's compiled transport module, so the runner
+child the host spawns inherits it; an explicit value you set yourself is never
+overwritten, and nothing is written into your project.
+
+The transport delegates the POST to the provider's `nanEmbedRaw` (endpoint,
+model and key stay the provider's own env-only `NAN_API_KEY`), applies the
+crate's resolved `fetchTimeoutMs` as its request bound, and throws the
+machine-readable error shape the crate's retry ladder branches on. Batch,
+pacing, backoff and the store stay in the crate — the transport only turns
+texts into vectors or throws.
+
 ## The rerank profile
 
 NaN's rerank model is what a retrieval funnel uses to reorder its candidates,
