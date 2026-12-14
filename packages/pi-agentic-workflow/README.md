@@ -170,6 +170,23 @@ and the preset is refused at registration if the runner crate's schema would
 refuse it, so a broken companion fails loudly instead of staging an unusable
 config. `getEmbedProfiles()` is the read surface.
 
+**The rerank profile (issue #941).** `ProviderPreset.rerankProfile` is the
+sibling of `embedProfile` for a provider's **rerank model** — the donor a
+query-funnel reranker consumes. It is not an index block, because nothing is
+written to a project file; it is the four facts a consumer needs to address the
+model and stay inside the provider's limits — `model` (the catalog slug),
+`path` (relative to the provider's base URL), `top_n` (rows one query asks
+back), `pool` (candidate documents one query may rank) and
+`pacing.requestsPerMinute`. The slot is additive and optional: a preset without
+it behaves exactly as before, and the shape is refused at registration — loudly,
+by provider — when `top_n` exceeds `pool`, a field is not a positive integer, or
+`pacing` is absent, so a broken companion fails at extension load instead of
+staging a reranker that cannot run. `getRerankProfiles()` is the read surface.
+
+This package ships shape only: it names no provider, and the runtime that
+enforces the cap and the pool is the consumer's ([#911](https://github.com/gtrabanco/agentic-workflow/issues/911)'s
+crate-side query-funnel seam).
+
 **The surface.** `/agentic-workflow-settings` → `Doc index embedding profile`
 shows, per key, whether the value in force came from the preset, from you, or
 from the crate's shipped default:
@@ -666,7 +683,8 @@ set of routes, and you can define as many as you like under `profiles`:
   (`false`, or `{ "enabled": false }` global / `{ "skills": { … } }` per
   skill) — the cost policy the names stand for lives in the companion, never
   here. A preset may also carry the provider's **doc-index embedding profile**
-  (`embedProfile`) — see [Doc-index embedding profile](#doc-index-embedding-profile--a-presets-indexjson-issue-541).
+  (`embedProfile`) — see [Doc-index embedding profile](#doc-index-embedding-profile--a-presets-indexjson-issue-541)
+  — and its **rerank profile** (`rerankProfile`, issue #941) beside it.
 - **`profileFallback`** — what happens when the preferred profile's model is
   unusable:
   - `applyTo`: `"flow"` (default) records the switch so later commands keep using the

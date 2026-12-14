@@ -1,0 +1,6 @@
+## 2026-12-13T22:30:20Z — feat/941-nan-typed-media-api — narrative
+- **Commits:** 21 (`48279a0f…62995ff0`)
+- **Files:** 20 files
+- **Summary:** Relay 941-nan-media-api-adoption legs 3 and 4 on branch feat/941-nan-typed-media-api. Leg 3 ran the whole-unit coherence review (attempt 1 of 3) in a fresh context: re-executed every AC check directly - AC-S1 pin 1.10.1 = registry latest, AC-S2 crate untouched (41 pass, 0 vendor hits), AC-S3 rerank seam suites green (44+125 pass, tsc 0/0 both packages), AC-S4 quiet-pin verdict holds, AC-S5 pre-spec + triage block present - verdict APPROVE with no blockers. Leg 4 then landed the close-out ladder: gate receipt recorded in the unit doc, PR #956 opened against main, review cycle 1 persisted (one finding F1, spec-drift, docs-only), corpus delta chain compacted.
+- **Decisions:** Review bound to branch HEAD 6b279f5b5; no corrections required so no re-review armed (attempt 1 of 3 consumed). Discovered during review that no PR existed yet - became leg 4's first item. Leg 4's review cycle 1 classified its one finding as docs-only spec-drift (F1), not a code blocker; the R1/G1/V1 marks persist it in the unit doc.
+- **Next:** Unit 941 close-out continues: resolve F1 (docs-only), run /audit-pr on PR #956 (open, awaiting merge), owner merge completes the unit.
