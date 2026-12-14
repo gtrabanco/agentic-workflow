@@ -30,7 +30,7 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { TELEMETRY_SAMPLE_FIELDS } from "@gtrabanco/agentic-workflow-schema";
+import { TELEMETRY_PHASE_SOURCE_DISCRIMINATOR, TELEMETRY_SAMPLE_FIELDS } from "@gtrabanco/agentic-workflow-schema";
 
 import { tempRoot } from "../../../scripts/temp-root.mjs";
 
@@ -381,4 +381,76 @@ test("a reconstructed-and-attributed corpus answers --by unit without a rollup s
   const unnamed = byUnit.groups.find((group) => group.key === "(unnamed)");
   assert.equal(unnamed.samples, 1);
   assert.equal(fs.existsSync(path.join(root, ".pi/.telemetry/units.jsonl")), false, "no rollup store is invented — the groups derive from the corpus");
+});
+
+// ── AC3 (#946): per-phase rows answer per-phase, sums count only the phase ──
+//
+// A settled run that ends in a new phase emits its own row (D1): the source
+// spelling carries the phase discriminator (`pi:session=<id>#<phase>`) and the
+// phase column equals the suffix. `telemetry query` answers those rows without a
+// schema change — the filters, the sums and the export already name `phase` —
+// and a reconstructed row's un-suffixed source stays its own row (the ledger
+// identity is the suffix, never a second wildcard).
+
+const PER_PHASE_CORPUS = [
+  sample({ source: `pi:session=s1${TELEMETRY_PHASE_SOURCE_DISCRIMINATOR}unit-lane`, phase: "unit-lane", tokens: 100, turns: 1, model_ms: 100, tool_ms: 10 }),
+  sample({ source: `pi:session=s1${TELEMETRY_PHASE_SOURCE_DISCRIMINATOR}execute-phase`, phase: "execute-phase", tokens: 250, turns: 2, model_ms: 200, tool_ms: 20 }),
+  sample({ source: `pi:session=s2${TELEMETRY_PHASE_SOURCE_DISCRIMINATOR}execute-phase`, phase: "execute-phase", tokens: 50, turns: 1, model_ms: 40, tool_ms: 5 }),
+  sample({ source: "pi:reconstruct=r1", phase: null, tokens: 500, turns: 4, model_ms: 400, tool_ms: null }),
+];
+
+test("two phases of one session are two rows: --phase keeps only the phase it names, and the un-suffixed row is not that phase", () => {
+  const { root } = project({ samples: PER_PHASE_CORPUS, ledger: false });
+  const execute = json(["query", "--root", root, "--phase", "execute-phase"], root);
+  assert.deepEqual(execute.rows.map((row) => row.source).sort(), [
+    `pi:session=s1${TELEMETRY_PHASE_SOURCE_DISCRIMINATOR}execute-phase`,
+    `pi:session=s2${TELEMETRY_PHASE_SOURCE_DISCRIMINATOR}execute-phase`,
+  ], "the phase filter answers only that phase's rows — the session's other phase and the un-suffixed row are gone");
+  assert.equal(execute.samples, 2);
+  for (const row of execute.rows) {
+    assert.equal(row.phase, "execute-phase", "the phase column equals the source suffix the row carries");
+    assert.equal(row.source.split(TELEMETRY_PHASE_SOURCE_DISCRIMINATOR).at(-1), row.phase);
+  }
+
+  const unitLane = json(["query", "--root", root, "--phase", "unit-lane"], root);
+  assert.deepEqual(unitLane.rows.map((row) => row.source), [`pi:session=s1${TELEMETRY_PHASE_SOURCE_DISCRIMINATOR}unit-lane`]);
+  assert.equal(unitLane.rows[0].tokens, 100, "the row carries its own phase's counts, not the session's total");
+
+  const unnamed = json(["query", "--root", root, "--phase", "(unnamed)"], root);
+  assert.deepEqual(unnamed.rows.map((row) => row.source), ["pi:reconstruct=r1"],
+    "an un-suffixed reconstructed row is the unnamed phase, never folded into a phase it does not name");
+});
+
+test("a group's sum counts only what the phase's rows measured: --by phase sums one phase, not the session's other rows", () => {
+  const { root } = project({ samples: PER_PHASE_CORPUS, ledger: false });
+  const byPhase = json(["query", "--root", root, "--by", "phase"], root);
+  const execute = byPhase.groups.find((group) => group.key === "execute-phase");
+  assert.equal(execute.samples, 2, "two rows measured execute-phase");
+  assert.equal(execute.tokens_sum, 300, "only the execute-phase rows' tokens: 250 + 50, never the unit-lane row's 100");
+  assert.equal(execute.turns_sum, 3);
+  assert.equal(execute.tool_ms_sum, 25, "tool time sums only the rows that measured it (20 + 5)");
+
+  const unitLane = byPhase.groups.find((group) => group.key === "unit-lane");
+  assert.equal(unitLane.tokens_sum, 100, "the same session's other phase is its own group, counted once");
+
+  const unnamed = byPhase.groups.find((group) => group.key === "(unnamed)");
+  assert.equal(unnamed.samples, 1);
+  assert.equal(unnamed.tool_ms_sum, null, "a group whose one row never measured tool_ms sums to null, never zero");
+  assert.equal(unnamed.unmeasured, 1, "the un-suffixed row is unmeasured on a core field and says so");
+
+  const narrowed = json(["query", "--root", root, "--phase", "execute-phase", "--by", "unit"], root);
+  assert.equal(narrowed.groups.length, 1);
+  assert.equal(narrowed.groups[0].tokens_sum, 300, "filters intersect with the group: the sum is the filtered rows' own");
+});
+
+test("a per-phase row exports per-phase: the CSV carries one line per row with its own phase and counts", () => {
+  const { root } = project({ samples: PER_PHASE_CORPUS, ledger: false });
+  const csv = run(["export", "--root", root, "--format", "csv", "--phase", "execute-phase"], root);
+  assert.equal(csv.code, 0, csv.stderr);
+  const [header, ...rows] = csvRows(csv.stdout);
+  assert.equal(rows.length, 2, "two execute-phase rows, two CSV lines");
+  const phaseAt = header.indexOf("phase");
+  const tokensAt = header.indexOf("tokens");
+  assert.deepEqual(rows.map((cells) => cells[phaseAt]), ["execute-phase", "execute-phase"]);
+  assert.deepEqual(rows.map((cells) => Number(cells[tokensAt])).sort((a, b) => a - b), [50, 250]);
 });

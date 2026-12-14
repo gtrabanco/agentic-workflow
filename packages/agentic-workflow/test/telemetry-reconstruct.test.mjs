@@ -649,3 +649,45 @@ test("attribution: the write receipt reports the attribution source per row and 
   assert.equal(bySession["sess-read-only"].unit, null);
   assert.ok(rows.every((row) => row.source.startsWith("pi:reconstruct=")));
 });
+
+// ── #946 slice 1 × #948: the two writers' identity grammars disagree ──────
+//
+// `sessionKeyOf` (#623 S6 / #638) strips a producer prefix and keys the ledger's
+// one-row-per-session guard on what follows it: for a live per-phase row
+// (`pi:session=<id>#<phase>`, D1) that is `<id>#<phase>`. A reconstruction that
+// declared the session id alone (`pi:reconstruct=<id>`) therefore reads as a
+// different session from every per-phase row the live sink wrote for it, which is
+// what the receipt's `source_disagreements` names before the operator merges.
+
+test("the write receipt names a reconstructed row whose source a live per-phase row already shares, and still merges it", () => {
+  const root = project();
+  const agent = agentStore(root, { "session-worktree.jsonl": fixture("session-worktree.jsonl") });
+  const jsonl = path.join(root, DEFAULT_JSONL);
+  fs.mkdirSync(path.dirname(jsonl), { recursive: true });
+  fs.writeFileSync(jsonl, `${JSON.stringify(liveRecord("pi:session=sess-worktree#execute-phase", { tokens: 999 }))}\n`);
+  const written = run(["reconstruct", "write", "--jsonl", jsonl, "--ledger", path.join(root, "docs/workflow/TIER_COST.md")], {
+    cwd: root,
+    env: { PI_CODING_AGENT_DIR: agent },
+  });
+  assert.equal(written.code, 0, written.stderr);
+  const receipt = JSON.parse(written.stdout);
+  assert.equal(receipt.jsonl.added, 1, "the merge appends: the two sources are not equal keys, so nothing was overwritten");
+  assert.equal(receipt.jsonl.source_disagreements.length, 1, "the receipt says which session id the two writers spell differently");
+  assert.equal(receipt.jsonl.source_disagreements[0].session, "sess-worktree");
+  assert.equal(receipt.jsonl.source_disagreements[0].existing, "pi:session=sess-worktree#execute-phase");
+  assert.equal(receipt.jsonl.source_disagreements[0].incoming, "pi:reconstruct=sess-worktree");
+  assert.equal(fs.readFileSync(jsonl, "utf8").trim().split("\n").length, 2, "both rows stand in the store: the live row is never touched");
+});
+
+test("a store with no differing spelling of the session answers an empty source_disagreements list", () => {
+  const root = project();
+  const agent = agentStore(root, { "session-worktree.jsonl": fixture("session-worktree.jsonl") });
+  const jsonl = path.join(root, DEFAULT_JSONL);
+  const written = run(["reconstruct", "write", "--jsonl", jsonl, "--ledger", path.join(root, "docs/workflow/TIER_COST.md")], {
+    cwd: root,
+    env: { PI_CODING_AGENT_DIR: agent },
+  });
+  assert.equal(written.code, 0, written.stderr);
+  const receipt = JSON.parse(written.stdout);
+  assert.deepEqual(receipt.jsonl.source_disagreements, []);
+});
