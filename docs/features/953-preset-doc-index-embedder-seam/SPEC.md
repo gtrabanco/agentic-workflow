@@ -507,6 +507,10 @@ branch head, O1–O10 are closed, and the whole gate is green.
 
 ## References
 
+- Closes #953
+- PR: https://github.com/gtrabanco/agentic-workflow/pull/970
+- Branch: feat/953-embedder-injection-seam
+- Commit: 52bcca34d
 - Issue [#953](https://github.com/gtrabanco/agentic-workflow/issues/953) — the
   request (Closes #953 at merge).
 - Pre-spec: `docs/pre-spec/2026-12-14-953-embedder-injection-seam.md`.
