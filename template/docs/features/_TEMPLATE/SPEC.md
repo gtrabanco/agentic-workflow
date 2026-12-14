@@ -340,11 +340,27 @@ R | R<n> | a review run — `HEAD <sha>`, the verdict, the cycle and the gate ex
 V | V<n> | a finding's verification — the row it signs, the recheck and its result
 ```
 
+The record grammar below rides an `E` line whose run is cited as AC evidence.
+Owner: `skills/verification-contract/SKILL.md` § discriminated-at.
+
+```text
+discriminated-at@1
+kind | shape | what it orders
+record | discriminated-at: <red-sha>, restored green at <green-sha> | the literal the lane types on the row it already writes — an `## Evidence` row, an `E` line, or an obligation row's validator column
+red-evidence | · red: exit <n>, <x> pass / <y> fail | the mutated run's failure typed beside the record
+```
+
+The states those two shapes produce, and every malformed case the check
+refuses, are `skills/verification-contract/SKILL.md` § discriminated-at's —
+cited here so the lane types the record right, never restated.
+
 - **L1** — <YYYY-MM-DD>, the request, verbatim:
   ```
   <the request as it was made>
   ```
-- **E1** — <YYYY-MM-DD>, `<command>` · exit 0 · <output, ≤2 lines>.
+- **E1** — <YYYY-MM-DD>, `<command>` · exit 0 · <output, ≤2 lines> — an `E`
+  line cited as AC evidence carries the record:
+  `discriminated-at: <red-sha>, restored green at <green-sha> · red: exit 1, 1 pass / 1 fail`.
 - **P1** — <YYYY-MM-DD HH:MM>, <what was done> · <commit sha>.
 
 ## Next

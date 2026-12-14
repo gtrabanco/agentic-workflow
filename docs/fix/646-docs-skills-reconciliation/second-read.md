@@ -178,6 +178,8 @@ docs/pre-spec/2026-12-07-859-cli-extension-registry.md | 2-rarely | full | read 
 docs/pre-spec/2026-12-04-fold-audit-pr-continuation.md | 2-rarely | full | unit 822's own pre-spec, read end-to-end at the unit's plan step (leg 1 cut the SPEC's Specs/Non-goals from it); the reading-coverage gate named it unrowed at the unit's P2/P3 gate repair — same repair as the 757, 766, 747, 794 and 798 rows above
 docs/pre-spec/2026-12-04-808-machine-region-retirement.md | 2-rarely | full | read end-to-end this session (unit 808's own pre-spec; the reading-coverage gate named it unrowed at the unit's P5 gate repair — same repair as the 757, 766, 747 and 798 rows above)
 docs/pre-spec/2026-12-06-855-telemetry-analytics.md | 2-rarely | full | read end-to-end at the unit's plan step (unit 855's own pre-spec, whose ask list the SPEC's `## Specs` quotes); the reading-coverage gate named it unrowed at the unit's P6 gate run — same repair as the rows above
+docs/pre-spec/2026-12-14-919-ac-discriminated-at.md | 2-rarely | full | read end-to-end at the unit's plan step (unit 919's own pre-spec, whose ask list and record-surface survey the SPEC's `## Specs` and `## Design record` carry); the reading-coverage gate named it unrowed at the unit's P1 gate run — same repair as the rows above
+docs/pre-spec/2026-12-14-947-telemetry-unit-attribution.md | 2-rarely | full | read end-to-end at the unit's plan step (unit 947's own pre-spec, whose ask list and attestation the SPEC's `## Specs` and `decisions.md` D1 carry); the reading-coverage gate named it unrowed at leg 2's P3 gate run — same repair as the rows above
 docs/research/2026-11-12-input-quality-and-editing/README.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/research/2026-11-12-input-quality-and-editing/papers-sweep.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/research/2026-11-13-tool-doctor-inventory.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
@@ -234,6 +236,7 @@ docs/workflow/SETUP.md | 2-rarely | scanned | structural scan: headings, owner p
 docs/workflow/SKILLS.md | 1-on-demand | full | read end-to-end this session
 docs/workflow/SKILL_AUTHORING.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/workflow/SKILL_CONTEXT_BUDGETS.json | 1-on-demand | full | read end-to-end this session
+docs/workflow/TELEMETRY.md | 1-on-demand | full | written by unit 947 and read end-to-end (the page is the unit's own cross-unit promotion home, D1)
 docs/workflow/TIER_COST.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/workflow/VERIFICATION_CRITERIA.md | 2-rarely | full | written by this session's substrate upgrade and read end-to-end (the author's read)
 docs/workflow/WORKFLOW_INVARIANTS.md | 1-on-demand | full | read end-to-end this session

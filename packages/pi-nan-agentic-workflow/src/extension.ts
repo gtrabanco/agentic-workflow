@@ -19,6 +19,7 @@ import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { PROVIDER, PROFILES, DEFAULT_PROFILE, resolvePresetProfile } from "./preset.js";
 import { NAN_EMBED_PROFILE } from "./embed-profile.js";
+import { NAN_RERANK_PROFILE } from "./rerank-profile.js";
 import { PHASE_BATCHING_COMMAND, phaseBatchingCommand } from "./phase-batching-command.js";
 import { COMMAND_ROUTES_COMMAND, createCommandRoutesHandler } from "./command-routes.js";
 
@@ -31,6 +32,10 @@ function register(): void {
     // typed against the runner crate's provider block by the main package's
     // seam — this companion never depends on the crate itself.
     embedProfile: NAN_EMBED_PROFILE,
+    // Issue #941 S3: the rerank profile rides the same registration, so the
+    // donor #911's crate-side query-funnel seam consumes exists as soon as this
+    // package loads — no second fetch, no runtime derivation.
+    rerankProfile: NAN_RERANK_PROFILE,
     resolveProfile: ({ config, profile }) =>
       resolvePresetProfile({ tierRouting: config.tierRouting, profile }),
   });

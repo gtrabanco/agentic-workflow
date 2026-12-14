@@ -317,7 +317,9 @@ test("AC3: the shipped entry registers the full alias set against a Pi-shaped AP
       // degrades instead of throwing.
       // issue #413: session_shutdown/tool_result carry the seam-hooks wiring's
       // session:end and post:commit seams; tool_call carries pre:commit/pre:push.
-      ["agent_settled", "model_select", "session_shutdown", "session_start", "thinking_level_select", "tool_call", "tool_result"],
+      // issue #913: turn_start refreshes the worktree session stamp, so a
+      // concurrent push's worktree audit sees this session as alive.
+      ["agent_settled", "model_select", "session_shutdown", "session_start", "thinking_level_select", "tool_call", "tool_result", "turn_start"],
       "the entry subscribes to the lifecycle events routing, the receipt/hygiene guards, the Serena nudge, the Engram provisioning and the seam-hooks dispatcher depend on",
     );
 
