@@ -497,6 +497,40 @@ line carries one kind token from the closed set in `log-kind@1`.
   the same case · exit 0 · 12.3 s standalone. Recorded as known pre-existing issue 3;
   the branch was pushed under the hook's recorded hatch and the remote gate was run
   by hand.
+- **EC1** — 2026-12-14, the correction batch on this unit's EXTERNAL VERIFY (0
+  blockers, 3 advisories; owner direction: triage and fix what deserves it,
+  check nothing else broke, loop until the related surface is covered):
+  `docs/fix/913-worktree-guard-scoping/planning-correction-913-verify-advisories.md`
+  froze the batch. Advisory 1 (the silent-PASS scope) is fixed: an unmatched
+  `--scope` token now prints its own `REPORT <token> — SCOPE: matched no
+  worktree` line (`--json` carries it in `reports[]`). The loop (S3) found two
+  sibling gaps in the same emit() seam and fixed them: a foreign `OUTSIDE`
+  report now carries the `· foreign to the audited scope` suffix and a live
+  stamp on an `OUTSIDE` worktree is seen (`LIVE`), `OUTSIDE` never blocking
+  either way; and `--prune`'s `SKIP … — live session` names only worktrees the
+  run could actually touch (the run's own scope, or everything unscoped).
+  Advisory 2 is `n/a` on the provenance law (a re-cut preserves a carried
+  `created_by` value; the schema validates only a non-empty string); advisory
+  3 is `n/a` on the receipt's own differential (pre-existing shape, no base
+  aggravation). RED: `266facd26` — 3 new cases observed failing on the
+  unchanged guard (27 pass / 3 fail). GREEN: `68e977344` — the disclosure, the
+  OUTSIDE seam and the skip filter; `bun test scripts/worktree-guard.test.mjs`
+  · exit 0 · 30 pass / 0 fail.
+- **EC2** — 2026-12-14, the differential (C4/C5, in `mktemp -d`, removed
+  after): base copy `a58c62542` vs corrected head over the eight-fixture
+  matrix — unscoped stdout, stderr and exit identical; `--prune` stdout
+  identical; and on matched scopes the pre-correction head `772d14647` vs the
+  corrected head differ only in the intended `OUTSIDE` suffix (every other
+  line byte-identical, same exits). The no-scope/no-stamp audit is unchanged
+  byte-for-byte.
+- **EC3** — 2026-12-14, the sibling readouts (C2/C3/C7): `bun test
+  scripts/local-gate.test.mjs` · exit 0 · 76 pass (the `#580` and `#693`
+  classes untouched); `bun run test` in `packages/pi-agentic-workflow` · exit
+  0 · 1339 pass (no package change — the stamp contract is untouched);
+  `bun scripts/red-first.mjs` · exit 0 · 43 pairs, 0 findings; `docs-generate
+  --check` · exit 0 · PASS; `skill-context --documents` and `skill-context` ·
+  exit 0 · PASS (the `WORKTREES.md` ceilings re-pinned to the exact measured
+  175 / 2,110 with their recorded source row).
 
 ## Next
 

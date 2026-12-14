@@ -60,10 +60,14 @@ The pi extension stamps the worktree it runs in — `<per-worktree git dir>/
 aw-session.json`, contract `worktree-session@1`, refreshed on every turn — and the
 audit reads it: a stamp whose recorded pid answers on this host, or that is
 younger than `--live-ttl` (default 900 s), makes that worktree's signature a
-`REPORT … — LIVE` line and a `SKIP … — live session` on `--prune`. A stamp that
-does not parse, names another contract, or is stale is no attribution, so a
-leftover still blocks and is still reclaimed. Sessions on a host without that
-extension keep the pre-#913 behaviour: no stamp, no attribution.
+`REPORT … — LIVE` line and a `SKIP … — live session` on `--prune` — the skip
+only where the worktree is at risk: the run's own scope, or every worktree on
+an unscoped sweep. A stamp that does not parse, names another contract, or is
+stale is no attribution, so a leftover still blocks and is still reclaimed.
+Sessions on a host without that extension keep the pre-#913 behaviour: no
+stamp, no attribution. A `--scope` token that matched no worktree prints its
+own `REPORT <token> — SCOPE: matched no worktree` line, so a scope handed to
+the guard is never silently empty (correction batch 2026-12-14).
 
 ## Branch name and flat worktree name
 
