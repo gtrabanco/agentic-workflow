@@ -41,8 +41,10 @@ import { fileURLToPath } from "node:url";
 const RECORD = /discriminated-at:\s*([0-9a-f]{4,40})\s*,\s*restored green at\s*([0-9a-f]{4,40})/i;
 /** An annotation that opens the record but does not match its full shape. */
 const RECORD_HEAD = /discriminated-at:/i;
-/** The mutated run's failure recorded beside a record — an exit that is not 0. */
-const RED_EVIDENCE = /\bred:\s*exit\s*([1-9]\d*)(?:,\s*([^·|]*))?/i;
+/** The mutated run's failure recorded beside a record — a non-zero exit AND a
+ *  pass/fail count, so an exit code alone never stands in for an observed
+ *  failure (D10). */
+const RED_EVIDENCE = /\bred:\s*exit\s*([1-9]\d*)\s*,\s*([^·|]*\d+\s*(?:pass|fail)[^·|]*)/i;
 /** A red claim that recorded a green exit — the mutation never actually failed. */
 const RED_GREEN = /\bred:\s*(?:exit\s*)?0\b/i;
 
