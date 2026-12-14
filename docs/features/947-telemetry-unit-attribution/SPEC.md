@@ -178,9 +178,9 @@ Ledger embedded (S unit-sized): the design claims land in the unit folder's `sou
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| O1 | S3 (issue #947 §In scope: "Absence stays absence") | a session the evidence cannot attribute carries `unit: null`, never a guess | P1 | P1 | execute-phase | attribution suite row asserts the evidence-less sample stays `unit: null` — `bun test packages/agentic-workflow/test/telemetry-reconstruct.test.mjs` exits 0 | the suite's null-assertion line in the run output | planned |
-| O2 | S3 (issue #947 risk 2: provenance distinguishability) | a reconstructed row keeps `source: pi:reconstruct=<id>` regardless of attribution — never rewritten to look live | P1 | P1 | execute-phase | the reconstruct suite asserts `source` keeps the reconstruct prefix on an attributed row — same suite exit 0 | the suite's source-prefix assertion | planned |
-| O3 | S1 (issue #947 §In scope: honesty bar) | the rule refuses ambiguous evidence instead of attributing it — the refusal is observable behaviour, recorded in the design decision | P1 | P1 | execute-phase | the design's honesty bar names the ambiguous case and the suite or the receipt pins it — exit 0 | the honesty-bar decision row + its suite/receipt coverage | planned |
+| O1 | S3 (issue #947 §In scope: "Absence stays absence") | a session the evidence cannot attribute carries `unit: null`, never a guess | P1 | P1 | execute-phase | attribution suite row asserts the evidence-less sample stays `unit: null` — `bun test packages/agentic-workflow/test/telemetry-reconstruct.test.mjs` exits 0 | the suite's `attribution: an evidence-less session stays null` case (E7) | verified |
+| O2 | S3 (issue #947 risk 2: provenance distinguishability) | a reconstructed row keeps `source: pi:reconstruct=<id>` regardless of attribution — never rewritten to look live | P1 | P1 | execute-phase | the reconstruct suite asserts `source` keeps the reconstruct prefix on an attributed row — same suite exit 0 | the suite's `attribution: an attributed reconstructed row keeps its reconstruct prefix, and conflict refuses` case (E7) | verified |
+| O3 | S1 (issue #947 §In scope: honesty bar) | the rule refuses ambiguous evidence instead of attributing it — the refusal is observable behaviour, recorded in the design decision | P1 | P1 | execute-phase | the design's honesty bar names the ambiguous case and the suite or the receipt pins it — exit 0 | the suite's `attribution: a session naming more than one unit stays null` case (E7) + `decisions.md` D1's honesty bar | verified |
 
 ## Findings
 
@@ -198,10 +198,16 @@ Ledger embedded (S unit-sized): the design claims land in the unit folder's `sou
 - **E3** — 2026-12-14, transcript census (one-time script over `~/.pi/agent/sessions/*.jsonl`, no content recorded) · exit 0 · 187 sessions: 96 with a `.worktrees/<name>` token, 142 with a `docs/(features|fix)/<NN-slug>` token, 36 with neither — receipts in sources.md INV-007/008/013
 - **E4** — 2026-12-14, `runner charter state --guide AGENTS.md --slots "Active objective,Standing requirements"` · exit 0 · both slots `slot absent` — degraded read recorded (INV-011), no objective invented
 - **E5** — 2026-12-14, `runner needs-input docs/features/947-telemetry-unit-attribution` · exit 0 · `Open questions: 0 · Pending: none` — Q1 closed by D1 (A+ rule)
+- **E6** — 2026-12-14, P1 red-first commit `13cd3436b` — `bun test packages/agentic-workflow/test/telemetry-reconstruct.test.mjs` · exit 1 · 25 pass / 3 fail: `attribution: a session whose own commands name one worktree carries that unit`, `attribution: a unit-doc WRITE session carries its unit`, `attribution: the write receipt reports the attribution source per row and the unattributed count` (the rule did not exist yet); the refusal cases (read-only, multi-unit, evidence-less, unknown-unit) already passed because the absent rule attributes nothing
+- **E7** — 2026-12-14, P2 green commit `bc9d25f4a` — `bun test packages/agentic-workflow/test/telemetry-reconstruct.test.mjs` · exit 0 · 28 pass / 0 fail
+- **E8** — 2026-12-14, `bun test packages/agentic-workflow/test/telemetry-query.test.mjs` · exit 0 · 11 pass / 0 fail — AC3: `a reconstructed-and-attributed corpus answers --by unit without a rollup store` (the attributed reconstructed row forms `424-attribution-honesty`; the unattributed one stays `(unnamed)`; no rollup file invented)
+- **E9** — 2026-12-14, `bun test packages/agentic-workflow/test/runner.exports.test.mjs` · exit 0 · 8 pass / 0 fail — the `.d.mts` twin projects the two new exports (`unitCensus`, `attributionOf`) and the `attribution` field of `reconstructProject`
+- **E10** — 2026-12-14, `runner diff-guard --base e18a41efb --unit 947` · exit 1 · `DIFF-GUARD BREACH — 947` / `Lines: 664 > 400 · Files: 18 > 8` — the range is the whole unit lane (design docs + packet + the two phase commits); exception recorded in `decisions.md` D2, nothing shrunk, `--max-lines` never raised
+- **E11** — 2026-12-14, `bun scripts/local-gate.mjs --only crate-suite-bun,crate-suite-node` · exit 0 · 2 steps in 527s — the crate suite is green on bun and node (reconstruct, query, exports and every sibling suite)
 
 ## Next
 
-The fused design+plan pass completes in this conductor session (tasks + validators), then the relay-vs-inline hand-off question goes to the owner at the plan→execute boundary.
+P3 (the full local gate, AC4) and the remaining judgment steps — evidence rows for AC1–AC4, the docs step (the D1 promotion to `docs/workflow/TELEMETRY.md` plus the README's `reconstruct` paragraph), review, release settle (P4, after the PR exists) — belong to the next leg; leg 1 shipped P1 (red) and P2 (green) only.
 
 ## References
 
