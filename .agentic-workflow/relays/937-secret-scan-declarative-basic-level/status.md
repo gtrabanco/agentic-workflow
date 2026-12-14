@@ -3,7 +3,7 @@
 State: Active
 Legs: 4 → 5
 Phase: review-pass (audit-pr pending)
-Location: branch `feat/937-secret-scan-basic-level` @ ec7392f59 (pushed; PR #962
+Location: branch `feat/937-secret-scan-basic-level` @ f74126fce (pushed; PR #962
 open — https://github.com/gtrabanco/agentic-workflow/pull/962, Closes #937).
 Progress: leg 4 ran the fold cycle to completion and closed the review ladder.
 - **Fold executed** (cycle 2's three fix-now rows): red regression commit
@@ -58,7 +58,9 @@ under 5 s walls flake standalone (bun's own 5 s default; the gate's allowlist
 bounds hold); (c) merge order with sibling PRs touching the corpus (each
 declares its own delta; the check judges the union).
 Checks: `runner review-receipt verify --pr 962` → current (REVIEW-PASS at
-`ec7392f59`, scope naming the baton bookkeeping); `runner gate-receipt verify`
+`f74126fce`, scope naming the baton bookkeeping; NOTE the receipt emitter
+requires the FULL 40-hex head — a 9-hex short sha answers "could not resolve
+the delta"); `runner gate-receipt verify`
 → current, verdict pass (22/22 at 3744c4d78); unit-doc validate → 0 violations;
 corpus-delta-check → PASS.
 Review: cycle 3 of the review→fold ladder done — REVIEW-PASS, ladder closed.
