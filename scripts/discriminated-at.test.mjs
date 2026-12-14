@@ -188,6 +188,23 @@ test("a red claim with no recorded failure beside it is malformed", () => {
   );
 });
 
+test("a red claim with an exit but no pass/fail count is not recorded evidence", () => {
+  // Justification: D10 anchors the red claim to an exit AND a pass/fail count,
+  // so an exit code alone cannot stand in for an observed failure (contract:
+  // the state that earns `verified` names what the mutated run did).
+  const report = classifyUnitDoc(
+    unitDoc({
+      evidenceRows: [`| AC1 | \`bun scripts/x.test.mjs\` exits 0 | exit 0 | 3 pass / 0 fail · ${RECORD("a1b2c3d", "d4e5f60")} · red: exit 1 | model |`],
+    }),
+    { resolveSha: () => true },
+  );
+
+  const ac1 = report.rows.find((r) => r.id === "AC1");
+  assert.notEqual(ac1.state, "present-with-red", "an exit code alone never upgrades the state");
+  assert.equal(ac1.state, "present", "the record still holds; only the red claim is unproven");
+  assert.equal(ac1.redEvidence, null);
+});
+
 test("an unresolvable sha is a declared finding naming the row, never a silent pass", () => {
   const report = classifyUnitDoc(
     unitDoc({
