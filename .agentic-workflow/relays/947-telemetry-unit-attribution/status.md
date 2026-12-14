@@ -3,13 +3,13 @@
 State: Complete
 Legs: 2 → 3
 Phase: done
-Review: receipt current at d371515f449e9b77a1876b545cad7a0c0569b655
+Review: receipt current at 3e9ac74d82372950b90f6321a731974379701b12
 
 ## Goal
 Land unit attribution for reconstructed telemetry samples per the owner's A+ rule (D1): worktree evidence + unit-doc writes decide; incidental mentions never; absence or ambiguity stays `unit: null`; the rule lives in reconstruct.mjs at write time; AC1–AC4 verified, gate green, rule promoted to docs/workflow/TELEMETRY.md.
 
 ## Baton
-- Branch: feat/947-telemetry-unit-attribution (worktree .worktrees/feat-947-telemetry-unit-attribution). Head: **d371515f4** (pushed; `origin/feat/947-telemetry-unit-attribution` matches). Reviewed work: everything under `f3c7e8b99` (the implementation/evidence/docs/release surface) — the only commits after it are packet-only and the session-close journal fragment `d371515f4`. PR **#964** open against main: https://github.com/gtrabanco/agentic-workflow/pull/964 (`Closes #947`, MERGEABLE).
+- Branch: feat/947-telemetry-unit-attribution (worktree .worktrees/feat-947-telemetry-unit-attribution). Head: **3e9ac74d8** (pushed; `origin/feat/947-telemetry-unit-attribution` matches). Reviewed work: everything under `f3c7e8b99` (the implementation/evidence/docs/release surface) — the only commits after it are packet-only and the session-close journal fragment `d371515f4`. PR **#964** open against main: https://github.com/gtrabanco/agentic-workflow/pull/964 (`Closes #947`, MERGEABLE). Review receipt posted to the PR at `3e9ac74d8` (scope manifest 47c98111…, current).
 - Legs 1–2 (from the previous baton, unchanged): P1 red-first suite `13cd3436b`; P2 green `bc9d25f4a`; evidence `06c403029`; docs/promotion `154fd5853`; roadmap settle `e6cfda848`; units projection `f3c7e8b99`.
 
 ## Final review — attempt 1 of max 3, verdict PASS (no blockers)
