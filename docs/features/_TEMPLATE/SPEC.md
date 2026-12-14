@@ -362,8 +362,8 @@ cited here so the lane types the record right, never restated.
   <the request as it was made>
   ```
 - **E1** — <YYYY-MM-DD>, `<command>` · exit 0 · <output, ≤2 lines> — an `E`
-  line cited as AC evidence carries the record:
-  `discriminated-at: <red-sha>, restored green at <green-sha> · red: exit 1, 1 pass / 1 fail`.
+  line cited as AC evidence carries the record, typed from the grammar block
+  above on the row the run belongs to.
 - **P1** — <YYYY-MM-DD HH:MM>, <what was done> · <commit sha>.
 
 ## Next
