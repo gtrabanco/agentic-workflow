@@ -157,7 +157,7 @@ set, written from the planner's own discovery, and a file that is missing from
 it is never out of scope for the executor.
 
 A validator citing a user-visible surface rather than an internal one, and the
-`discriminated-at:` record that makes its row AC evidence, are
+record that makes its row AC evidence, are
 `skills/verification-contract/SKILL.md` § surface-first and § discriminated-at's —
 cited here, never restated.
 
