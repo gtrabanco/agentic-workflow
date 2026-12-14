@@ -369,6 +369,9 @@ route | fold \| replan-in-unit \| decision-required \| product owner — … \| 
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
+| F1 | S2 · template/.agentic-workflow/hooks/secret-scan.mjs:470 | review-code | CRITICAL | blocking | source | fold |
+| F2 | S4 · template/.agentic-workflow/hooks/secret-scan.mjs:454 | review-code | CRITICAL | blocking | source | fold |
+| F3 | S2 · template/.agentic-workflow/hooks/secret-scan.mjs:470 | review-perf | WARNING | blocking | source | fold |
 
 ## Log
 
@@ -418,6 +421,10 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **G1** — 2026-12-13, `bun scripts/local-gate.mjs` · exit 0 · `local-gate: PASS — 22 step(s) in 1009s` (P7 validator, O5).
 - **E14** — 2026-12-13, `runner unit-lineage --unit 937-secret-scan-declarative-basic-level --stage close` · exit 0 · LINEAGE OK, obligations closed (5), stage close.
 - **R1** — 2026-12-14, HEAD `d9149adde` — REVIEW PASS — relay final review of the whole unit against S1–S4 + P7: every AC re-derived against the tree (S1 subsection + the `template/AGENTS.md` owner pointer; S2's section, tree- and range-mode fail-closed findings, a safely-ignored path no finding, the allowlist refusal; S3's BOOTSTRAP_WRITE ask + additive seed + `UPGRADE.md` counterpart; S4's schema section + regenerated `config.schema.json` + the scanner's real consumption + the end-to-end CLI→scan case; journal-redaction parity green, IR11), suites re-run green (secret-scan 45, schema 995, pi package 1333, template entry 21), `runner scaffold-contract authoring` SCAFFOLD OK / ACCEPTANCE MATCH; gate G1 exit 0 at these bytes; no in-scope blocker remains — relay complete.
+- **R2** — 2026-12-14, review at HEAD `c0e84f89f` · verdict REVIEW-FAIL · cycle 2 · gate exit recorded on G2 — the post-relay review-change run on the opened PR (#962): topology `fused-inline` (review-code + review-security + review-perf fused, review-verify isolated), scope the branch diff vs `main`; three fix-now findings persisted (F1–F3 below), each confirmed; review-security clean and the SUGGESTION candidates stay report-only notes (never persisted).
+- **V1** — `template/.agentic-workflow/hooks/secret-scan.mjs:470` · reviewer review-change · HEAD `c0e84f89f` · recheck reproducer (red, run against unchanged code): a nested declared path `certs/server.key` under a `# START: Secrets` section carrying `*.key`, tracked via `git add -f` — `bun <scanner> --all` exits 0 with `verdict: PASS` instead of `secret-declared-path-tracked`; module probe `declaredSecretFindings(["*.key"], ["certs/server.key"])` → `[]` while `server.key` at the root → the full finding · confirmed
+- **V2** — `template/.agentic-workflow/hooks/secret-scan.mjs:454` · reviewer review-change · HEAD `c0e84f89f` · recheck reproducer (red, run against unchanged code): `loadExtraRules` over a plain `.pi/agentic-workflow.json` with pattern `aq_[A-Za-z0-9]{24,}` loads `source: aq_[A-Za-z0-9]{24}` — the trailing-comma strip rewrites the declared quantifier inside the string literal, silently narrowing the declared shape from `{24,}` to `{24}` · confirmed
+- **V3** — `template/.agentic-workflow/hooks/secret-scan.mjs:470` · reviewer review-change · HEAD `c0e84f89f` · recheck method: read of the cited call path — `declarationMatches` → `pathMatches` → `globToRegExp` compiles a fresh `^…$` RegExp per (declaration × tracked file) pair, run over all tracked files in both scan modes (e.g. a 20k-file repo with the scaffold's 7 declarations ≈ 140k compilations per push); no reproducer required for an allocation-path citation; the fix route is precompiling the invariant per-invocation matchers · confirmed
 
 ## Next
 
