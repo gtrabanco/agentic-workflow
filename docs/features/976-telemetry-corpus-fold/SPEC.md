@@ -1,0 +1,301 @@
+---
+type: feature
+scope: medium
+ac-hash: f836c93ba313997540b06029deadcc997fb95fb86a7cf00552853dcdb7572f44
+roadmap_summary: the telemetry corpus family folds into one shared design pass with three slices — telemetry-sample@3 per-phase attribution, usage-corpus backfill through the #624 merge, and the elapsed-time rollup carrier + retention decision
+---
+
+# 976 — telemetry-corpus-fold
+
+> One-line: the telemetry corpus family (#946/#948/#949) folds into one shared design pass with three slices landing in order — per-phase attribution, usage-corpus backfill, the elapsed-time rollup carrier.
+
+<!-- The fenced block below is the document provenance stamp. Its optional line
+     after `grammars:` is the thinking-provenance placeholder: the lane replaces
+     it with the host's own stamp when the unit doc is drafted (omit any key the
+     host did not report — an absent key degrades like an unset frontmatter
+     key). The field set and its shape are owned by
+     `packages/agentic-workflow-schema/src/doc-provenance.ts` (`doc-provenance@1`);
+     cite that owner, never restate the shape here. -->
+
+```text
+doc-provenance@1
+written_by: agentic-workflow@5.0.2
+schema: @gtrabanco/agentic-workflow-schema@5.0.2
+format: unit-doc@2
+grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+created_by: {"tool":"pi","model":{"name":"GLM","version":"5.3 Flash"},"reasoning_effort":"high"}
+```
+
+```text
+retention-declaration@1
+path | disposition
+TASKS.md | trimmable · legacy carrier
+PLAN.md | trimmable
+progress.md | trimmable · legacy carrier
+ACCEPTANCE.md | trimmable · legacy carrier
+testing.md | trimmable
+CHECKLIST.md | trimmable
+BRIEF.md | trimmable
+pr-body.md | trimmable
+external-verify.md | trimmable
+review-findings.md | trimmable
+planning-findings.md | trimmable
+SPEC.md | kept
+decisions.md | kept
+known-issues.md | kept
+planning-obligations.md | kept
+planning-evidence.md | kept
+architecture-notes.md | kept
+sources.md | kept
+research.md | kept
+```
+
+## Specs
+
+One requirement per slice clause, cut from the fold's landing order and quoting
+each slice issue's own in-scope statement verbatim (the umbrella #976 names the
+order and the shared pass; the slices name the work).
+
+**S1 — Per-phase attribution (slice 1, #946).**
+> The accumulator's emission boundary gains a phase transition: a settled run that ends in a different phase than the last written row emits its own row (the session's `source` identity carries the phase discriminator).
+
+**S2 — `telemetry-sample@3` additive widening (slice 1, #946).**
+> The `telemetry-sample` vocabulary widens in place (`telemetry-sample@3`), additive at the row level — every earlier ledger grammar stays a prefix.
+
+**S3 — Per-phase query answers (slice 1, #946).**
+> `telemetry query`/`export` answer per-phase rows without schema change (the filters already name `phase`).
+
+**S4 — Declared-column rule keeps holding (slice 1, #946).**
+> The `tier-cost@3` grammar's declared-column rule keeps refusing a sample that cannot fill every published column: a per-phase row fills the same columns with its own phase's values.
+
+**S5 — Per-cell transcript honesty (slice 2, #948).**
+> The design pass answers the evidence question per cell: `subcommands` and `skills` from the transcript's command records; `tools`/`mcps` from the tool-event names if the transcript preserves them (the `mcp__<server>__<tool>` parse rides the same rule).
+
+**S6 — Backfill through the #624 merge (slice 2, #948).**
+> The backfill lands through the #624 merge (dedup by session id), same as the reconstruction: a second run adds nothing, and a live row the session already wrote is never overwritten.
+
+**S7 — Absence stays absence (slice 2, #948).**
+> Absence stays absence: a cell the transcript cannot honestly yield stays `null` in the merged row.
+
+**S8 — Rollup carrier + retention decided before first write (slice 3, #949).**
+> The design pass decides the carrier (a derived projection under `docs/generated/`, a machine-ledger class, or a named view the query answers) and its retention policy before the first write lands.
+
+**S9 — The aggregate names its derivation (slice 3, #949).**
+> The aggregate names its derivation: the window (earliest start → latest end), the member count, and the sample set it was computed from — a consumer can re-derive and agree.
+
+**S10 — Never a second truth (slice 3, #949).**
+> The rollup never becomes a second truth: a sample change that moves the window re-derives the rollup on the next build (or the design chooses read-time-only and this unit shrinks to naming the aggregate).
+
+**S11 — Red-first suites beside each change (the family's shared clause).**
+> The suite set beside each change, red-first.
+
+## Acceptance criteria
+
+Induced from the four issues' own acceptance criteria (the request's cut, each command-verified):
+
+- **AC1** — the shared design pass records its three decisions with receipts: D1 the per-phase row discriminator, D2 the backfill's write policy, D3 the rollup carrier + retention (`decisions.md`).
+- **AC2** — a session that ran two unit-scoped commands in different phases emits two rows, each carrying its own phase's counts; a session that ran one emits exactly one row byte-identical in shape to today (accumulator suite, red-first — #946 AC1+AC2).
+- **AC3** — `telemetry query --phase <p>` on a per-phase corpus answers only that phase's rows; a group's sum counts only what that phase's rows measured (query suite, red-first — #946 AC3).
+- **AC4** — the backfill merges historical rows whose derivable cells carry values and whose non-derivable cells stay `null`; a second run is a no-op; a live session's row is never overwritten (reconstruction suite, red-first — #948 AC2+AC3, D2's idempotent fill).
+- **AC5** — the named elapsed aggregate is answerable for a unit/PR group and agrees with the read-time derivation within the same corpus, carrying its provenance (window, member count, sample set); absent windows roll up as absent, never zero (query suite, red-first — #949 AC2, D3 read-time).
+- **AC6** — `TELEMETRY_NULLABLE_FIELDS` and the config `disabledStats` vocabulary keep rejecting the three spine fields; no sample schema change from slice 3 (schema + grammar suites — #946 AC4, #949 AC3).
+- **AC7** — all existing suites pass; `bun scripts/local-gate.mjs` exits 0 at close (all four issues' final AC).
+
+## Impact
+
+- **Consumes**: #855's merged `telemetry-sample@2` sample, the #624 reconstruction merge (dedup by session id), the accumulator's `lastWritten` guard, the `AG_WF_PHASE`/`PHASE_LABELS` phase vocabulary, #947's landed attribution rule (rows already carry units).
+- **Produces for consumers**: per-phase rows a `telemetry query --phase` report reads; a backfilled usage corpus; the named elapsed aggregate (or the read-time shrink) a report cites; a re-pinned `docs/workflow/TIER_COST.md` (the repo's own ledger) whose grammar carries the per-phase contract.
+- **Stops being true**: "one row per session" as the sink's identity contract; "a reconstructed row's corpus cells are null" as an invariant; "elapsed is read-time-only" as the sole answer to the rollup ask.
+- **Ask-first surfaces**: the sink ledger's identity-key change touches existing `tier-cost@2` ledgers — the change is prefix-compatible by construction, but the repo's own `TIER_COST.md` re-pin must not be read as schema drift; the design pass records the ledger-identity decision before the emission code lands.
+
+## Surfaces
+
+- packages/pi-agentic-workflow
+- packages/agentic-workflow-schema
+- packages/agentic-workflow
+- docs
+
+## Integration surfaces
+
+| Surface or consumer | Wiring this unit delivers | Status |
+|---------------------|--------------------------|--------|
+| `telemetry query` / `telemetry export` consumers | the engine reads per-phase rows with no schema change (S3) — filters already name `phase`; sums count only the matched rows | planned (P3) |
+| `docs/workflow/TIER_COST.md` readers (the repo's own tier-cost ledger) | the ledger block re-pinned for the per-phase row contract and, if the design moves the sink identity key, the identity rule | planned (P7) |
+| `docs/generated/telemetry` schema projection | regenerated by `bun scripts/telemetry-report.mjs --schema` if the sample contract version moves (S2) — never hand-edited | planned (P6) |
+| reconstructed-row consumers (unit attribution reports) | backfilled corpus cells merge into reconstructed rows idempotently; live rows untouched (S6) | planned (P4/P5) |
+| `.agentic-workflow/journal/` + `docs/LOGS.md` | session journal records the design pass and the phases (log-session contract) | planned (per-phase) |
+
+## Non-functional requirements
+
+| Requirement | Applies to | Status |
+|-------------|-----------|--------|
+| security-by-default | the backfill reads local session transcripts only; no transcript content leaves the machine; no token content is recorded in receipts beyond what attribution already records | covered — same posture as #947's reconstruct path |
+| error states | a non-derivable corpus cell stays `null`; a refused per-phase split stays one row; the merge never crashes on a malformed transcript | covered — reconstruct module's existing refusal receipts extended |
+| observability | the emission boundary, the backfill and the named aggregate all print their attribution receipts (stderr) with stdout as the machine receipt | covered — FEEDBACK.md contract |
+| a11y, i18n-and-copy | n/a — no UI surface; committed artifacts English-only (IR9) | n/a |
+
+## Retirements
+
+Strictly additive at the row level: no surface, token or contract is removed. The one identity change (the sink dedup key, if the design moves it) supersedes the session-only key inside the same `ledger.mjs` writer — the old key is deleted in the same change that supersedes it (IR6), and `tier-cost@1`/`@2` ledgers keep appending because the writer reads the row's own source spelling, not a stored version. Planned added surfaces (functions in the telemetry modules, the aggregate name) get their inventory receipt from `runner residual-classify --inventory --base <rev>` at review time.
+
+## Non-goals
+
+- No Web UI over the data layer (#855's kept-deferred Future row; restated by all three slices).
+- No git-history attribution registration (separate soft follow-up per #976).
+- No historical backfill of per-phase rows from transcripts (per-phase backfill is outside all three slices; slice 2 owns corpus cells only).
+- No live-session corpus semantics change (the accumulator's corpus observation is slice 2's unchanged input).
+- No sample schema change from slice 3 (the rollup is an aggregate over rows, not a column).
+- Findings discovered during implementation never expand scope.
+
+## Risk tier
+
+The unit's ceremony is proportional to risk, and the tier is **computed, never
+chosen**: `runner ceremony tier classify` reads the change's paths and
+contents and emits `passive | standard | high` (owner:
+`skills/execute-phase/references/risk-tiers.md`, block `risk-tier-verdict@1`).
+Copy the verdict below verbatim; a tier written from memory is not a tier.
+
+- **`passive`** — documentation, images, comments, prose with no executable
+  effect. This unit doc is **not created at all**: the readback lives in
+  `docs/passive/<id>.md` (block `passive-record@1`: id, tier, paths, readback,
+  gate), and the project's deterministic gate is the whole verification.
+- **`standard`** — the ceremony this document describes.
+- **`high`** — this document **plus** the named high-risk item from the
+  verdict's `signals[]`, quoted in `## Impact`, plus the full review pass.
+
+**Task Size = Understood + Contained risk + Resumable-from-diff.** File counts
+never decide.
+
+- **Tier** — `standard` · **Task Size** — `understood` (verdict recorded in `## Log` E2; computed 2026-12-14 on the unit's planned paths and on the empty-diff baseline — both `standard`; the same verdict #947 recorded for the sibling telemetry unit)
+- **Named high-risk item** — `none — not a high-tier unit`
+
+## Future
+
+- 2026-12-14 · open — *Web UI over the telemetry data layer* — carried from #855's kept-deferred Future row; restated by #946/#948/#949 §Out of scope.
+- 2026-12-14 · open — *Per-phase backfill of historical rows from transcripts* — outside all three slices: #946 §Out of scope names it owned by the corpus backfill, and the corpus backfill owns cells, not rows (census finding INV-009).
+- 2026-12-14 · open — *Git-history attribution registration as its own unit* — #976 §Out of scope: "separate soft follow-up".
+
+## Future cost
+
+- The per-phase row contract binds every future telemetry writer: a new sink or export surface must fill every published column per row (the declared-column rule, S4) — binds the schema package's vocabulary owners.
+- The corpus-honesty verdicts bind future reconstruction work: a cell the transcript cannot honestly yield stays `null`; the honesty table in `decisions.md` is the standing answer — binds anyone touching `packages/agentic-workflow/src/telemetry/reconstruct.mjs`.
+- The rollup carrier decision binds its own future: whoever names or rebuilds the aggregate follows the recorded retention policy (D3: read-time, nothing retained) — binds the query module's maintainers.
+
+## Applicable tests
+
+- `packages/pi-agentic-workflow/test/session-telemetry.test.mjs` — the accumulator's emission boundary and per-phase counts (slice 1).
+- `packages/agentic-workflow-schema/test/telemetry-grammar.test.mjs` — the sample vocabulary and the per-phase row contract (slice 1).
+- `packages/agentic-workflow/test/telemetry-query.test.mjs` — per-phase filtering, sums, and the named aggregate (slices 1 and 3).
+- `packages/agentic-workflow/test/telemetry-reconstruct.test.mjs` — corpus backfill, merge idempotence, live-row preservation, absence stays null (slice 2).
+- `scripts/telemetry-coverage.test.mjs` — the generated schema projection stays in sync.
+- `bun scripts/local-gate.mjs` — the repo gate at close (all slices' ACs).
+
+## Known pre-existing issues
+
+- The 947 relay packet's budget check fails (`1907 > 1200` est) — pre-existing fault in `.agentic-workflow/relays/947-telemetry-unit-attribution/`; does-not-affect this unit (its packet, if created, is written within budget; 947's is read-only precedent).
+- `crate-suite-node` SUITE TIMEOUT under contention in `local-gate` runs — pre-existing flake, passes standalone; affects gate runs only (retry `--jobs 1` per the recorded workaround).
+- Reconstructed rows in the live store carry `unit: null`/corpus `null` from before #947/#948 — does-not-affect; this unit's backfill fills cells going forward per the merge policy (D2).
+
+## Tasks
+
+Landing order is the fold's: slice 1 (P1–P4) → slice 2 (P5–P6) → slice 3 (P7) → gate + release (P8–P9). Suites land red-first (`IR4`): each suite commit alone, observed failing, then its implementation observed green.
+
+- P1 — the red-first suite for slice 1: per-phase emission cases in `packages/pi-agentic-workflow/test/session-telemetry.test.mjs` — a session that ran two unit-scoped commands in different phases emits two rows each carrying its own phase's counts; a session that ran one emits exactly one row byte-identical in shape to today; the source spelling `pi:session=<id>#<phase>` is the row's identity (D1) and the phase column equals the suffix; the spine fields stay non-nullable and non-disableable in the widened `telemetry-sample@3` schema (validator: `bun test packages/pi-agentic-workflow/test/session-telemetry.test.mjs` exits 1 red on the missing boundary)
+  (Implements: S1, S2, S4, S11)
+  - Relevant files: packages/pi-agentic-workflow/test/session-telemetry.test.mjs, packages/agentic-workflow-schema/test/telemetry-grammar.test.mjs
+- P2 — implement the emission boundary: `session-telemetry.ts` slices its counters at the phase transition and `emit()` writes one row per phase, source-spelled `pi:session=<id>#<phase>`; `telemetry-wiring.ts` already carries the transitions (INV-004); the schema package's sample contract moves to `telemetry-sample@3` in place, additive at the row level, and `bun scripts/telemetry-report.mjs --schema` regenerates `docs/telemetry/schema.json` (validator: `bun test packages/pi-agentic-workflow/test/session-telemetry.test.mjs` exits 0 green; `bun test packages/agentic-workflow-schema/test/telemetry-grammar.test.mjs` exits 0)
+  (Implements: S1, S2, S4)
+  - Relevant files: packages/pi-agentic-workflow/src/session-telemetry.ts, packages/agentic-workflow-schema/src/telemetry.ts, docs/telemetry/schema.json
+- P3 — the red-first suite for per-phase query answers in `packages/agentic-workflow/test/telemetry-query.test.mjs` — `--phase <p>` on a per-phase corpus answers only that phase's rows; a group's sum counts only what that phase's rows measured; the declared-column rule still refuses a sample that cannot fill every published column (validator: `bun test packages/agentic-workflow/test/telemetry-query.test.mjs` exits 1 red on the missing answers)
+  (Implements: S3, S4)
+  - Relevant files: packages/agentic-workflow/test/telemetry-query.test.mjs
+- P4 — verify the query engine answers per-phase rows without schema change (the filters already name `phase` — INV-007's engine): any gap found lands in the same change set; the suite green (validator: `bun test packages/agentic-workflow/test/telemetry-query.test.mjs` exits 0 green)
+  (Implements: S3, S4)
+  - Relevant files: packages/agentic-workflow/src/telemetry/query.mjs
+- P5 — the red-first suite for slice 2's corpus backfill in `packages/agentic-workflow/test/telemetry-reconstruct.test.mjs` — per-cell honesty verdicts (tools derived from executed toolCall/toolResult names; mcps refuse — catalog mentions are offers, not observations; subcommands from persisted runner-door calls; skills from the first-message skill tag); the merge fills an existing reconstructed row's null corpus cells in place idempotently (D2), a live row is never touched, a second run is a no-op, absence stays `null`, a partial set never reads as complete (validator: `bun test packages/agentic-workflow/test/telemetry-reconstruct.test.mjs` exits 1 red on the missing derivation)
+  (Implements: S5, S6, S7, S11)
+  - Relevant files: packages/agentic-workflow/test/telemetry-reconstruct.test.mjs
+- P6 — implement the corpus derivation + merge fill in `reconstruct.mjs`: derive the honest cells at record build, fill only null cells of existing reconstructed rows (D2), keep the honesty table in the module's receipt; the honesty verdicts and the census evidence are the design record (validator: `bun test packages/agentic-workflow/test/telemetry-reconstruct.test.mjs` exits 0 green)
+  (Implements: S5, S6, S7)
+  - Relevant files: packages/agentic-workflow/src/telemetry/reconstruct.mjs
+- P7 — slice 3, read-time shrink (D3): name the elapsed aggregate as a first-class query answer in `query.mjs` — `telemetry query --rollup unit|pr` returns one row per group with its provenance (window: earliest start → latest end, member count, sample set); absent windows roll up as absent, never zero; the red-first case lands with P3's suite where possible, else its own commit (validator: `bun test packages/agentic-workflow/test/telemetry-query.test.mjs` exits 0 green; the named aggregate's value equals the read-time derivation within the same corpus)
+  (Implements: S8, S9, S10)
+  - Relevant files: packages/agentic-workflow/src/telemetry/query.mjs
+- P8 — verification: the full local gate (validator: `bun scripts/local-gate.mjs` exits 0)
+  (Implements: S11)
+- P9 — release settle: after the PR exists, settle the roadmap row via the crate's writer (`runner roadmap rowUpsert`, status `done · [#N](<pr-url>)`, every other cell preserved) and re-pin the doc carriers the unit touched (`docs/workflow/TIER_COST.md` re-measured if its columns changed, `packages/agentic-workflow/README.md`'s telemetry paragraphs, `.changeset/`) (validator: `runner roadmap-settle --root .` exits 0 with `violations: 0`)
+  (Planned consumer: docs/ROADMAP.md § Features row 976)
+  - Relevant files: docs/ROADMAP.md, docs/workflow/TIER_COST.md, packages/agentic-workflow/README.md
+
+## Triaged steps
+
+```text
+TRIAGE — 976-telemetry-corpus-fold (feature)
+Steps: research, design, plan, implement, tests, evidence, review, docs, release
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap, release: strong
+Skipped: none
+Budget: strong
+Fused: design + plan — one investigate→orient→ask→decide pass, carriers separated (activity-fusion@1)
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/976-telemetry-corpus-fold
+relay-seam: ask (relay.seam; absent = ask) — the question stays open
+relay-next: create .agentic-workflow/relays/976-telemetry-corpus-fold/ (charter → docs/features/976-telemetry-corpus-fold/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 976-telemetry-corpus-fold P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/976-telemetry-corpus-fold/status.md then dispatch_relay(packet: ".agentic-workflow/relays/976-telemetry-corpus-fold", leg: "1") as the final action · legs: 10 = 9 phases + 1 coherence review
+```
+
+Paste record: block pasted verbatim from `runner unit-route --triage 976-telemetry-corpus-fold` (2026-12-14, re-run after the unit doc was filled — the empty-template run had returned scope=trivial); the relay hand-off question routes to the owner at the plan→execute boundary.
+
+### Obligations
+
+Ledger embedded (S unit-sized shape; the closed column order is owned by `skills/pre-execution-review/references/LEDGERS.md`):
+
+| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
+|---|---|---|---|---|---|---|---|---|
+| O1 | S1 (issue #946 §In scope) | a settled run ending in a new phase emits that phase's own row; the row's counts are its phase's only | P2 | P2 | execute-phase | `bun test packages/pi-agentic-workflow/test/session-telemetry.test.mjs` exits 0 | the suite's two-phases-two-rows case (red-first E-line, discriminated-at) | planned |
+| O2 | S1 + D1 | the row's identity is its source spelling `pi:session=<id>#<phase>`; the sink dedup never collapses two phases; suffix == phase column | P2 | P2 | execute-phase | same suite exits 0 asserting suffix == column and distinct dedup keys | the suite's identity/suffix case | planned |
+| O3 | S2 (issue #946 §In scope) | `telemetry-sample@3` widens additively at the row level; every earlier ledger grammar stays a prefix; the 27 fields are unchanged | P2 | P2 | execute-phase | `bun test packages/agentic-workflow-schema/test/telemetry-grammar.test.mjs` exits 0 + `scripts/telemetry-coverage.test.mjs` exit 0 | the grammar suite's @3 row-level cases | planned |
+| O4 | S4 (issue #946 §In scope) | `TELEMETRY_NULLABLE_FIELDS` and `disabledStats` keep rejecting the three spine fields | P2 | P2 | execute-phase | `bun test packages/agentic-workflow-schema/test/telemetry-grammar.test.mjs` exits 0 | the spine-refusal cases | planned |
+| O5 | S3 (issue #946 §AC3) | `--phase <p>` answers only that phase's rows; a group's sum counts only that phase's rows | P4 | P4 | execute-phase | `bun test packages/agentic-workflow/test/telemetry-query.test.mjs` exits 0 | the per-phase filter/sum cases | planned |
+| O6 | S5 + census INV-009 (issue #948's honesty bar) | mcps stays `null` (catalog mentions are offers, not observations); tools derive from executed names; subcommands/skills derive where the evidence persists; a partial set never reads as complete | P6 | P6 | execute-phase | `bun test packages/agentic-workflow/test/telemetry-reconstruct.test.mjs` exits 0 | the per-cell honesty cases | planned |
+| O7 | S6 + D2 | the merge fills an existing reconstructed row's null corpus cells idempotently; a live row is never touched; a second run is a no-op | P6 | P6 | execute-phase | same suite exits 0 (second-run no-op case + live-row case) | the idempotence/live-row cases | planned |
+| O8 | S7 (issue #948 §In scope) | absence stays absence: a non-derivable cell stays `null` | P6 | P6 | execute-phase | same suite exits 0 | the absence-stays-null case | planned |
+| O9 | S8–S10 + D3 (issue #949) | the named aggregate answers per unit/PR with provenance (window, member count, sample set), agrees with the read-time derivation, absent windows roll up absent (never zero), nothing persists | P7 | P7 | execute-phase | `bun test packages/agentic-workflow/test/telemetry-query.test.mjs` exits 0 | the named-aggregate cases (agreement + absent-window) | planned |
+| O10 | S11 (`IR4`, the family's shared clause) | every suite lands red-first: the red commit alone, observed failing, then the green commit; the Log records both SHAs | P1–P7 | each | execute-phase | `bun scripts/red-first.mjs` (gate step) exit 0 | the gate's red-first-ordering step | planned |
+
+## Findings
+
+OPEN rows only, appended by `review-change` and `triage-issue` (`findings-table@1`); a folded row leaves for a `## Log` line.
+
+| id | S# / file:line | axis | severity | impact | class | route |
+|---|---|---|---|---|---|---|
+
+### Planning evidence
+
+Ledger embedded (S unit-sized): the design claims live in the unit folder's `sources.md` (INV-001…015); this table carries only the plan's delta claims.
+
+| id | claim | source | provenance | certainty |
+|---|---|---|---|---|
+| PE-001 | The emission boundary is a single site: `emit()` at the settled run with the `lastWritten` dedup guard — the phase slice composes there, not across the wiring | `packages/pi-agentic-workflow/src/session-telemetry.ts` (INV-003) | repository | confirmed |
+| PE-002 | The wiring already knows every transition (`AG_WF_PHASE`, `noteCommand` on `UNIT_COMMANDS`) — slice 1 adds no lifecycle event | `packages/pi-agentic-workflow/src/telemetry-wiring.ts` (INV-004) | repository | confirmed |
+| PE-003 | The corpus cells' null writers are two lines in the reconstruct record build — the backfill replaces exactly those, the rest of the module untouched | `packages/agentic-workflow/src/telemetry/reconstruct.mjs:462-465` (INV-008) | repository | confirmed |
+| PE-004 | The query engine's filters already name `phase` and derive `elapsed_ms` at read time — slice 1's query AC is a verification task, not a build; slice 3 is a naming task | `packages/agentic-workflow/src/telemetry/query.mjs` (INV-007) | repository | confirmed |
+
+## Log
+
+- **L1** — 2026-12-14, the request, verbatim:
+  ```
+  /unit-lane --from-issue 976 — telemetry corpus fold: one unit carrying the telemetry follow-up family (#855's registered follow-ups) as one shared design pass with three sub-slices (#946 per-phase attribution, #948 usage-corpus backfill, #949 elapsed-time rollup), landing order 946→948→949 (issue #976, read via gh issue view; slices' bodies via gh issue view 946/948/949)
+  ```
+- **E1** — 2026-12-14, `runner ceremony tier classify` · exit 0 · `tier: standard`, ceremony `unit-doc`, signals `[]` (run twice: on the empty diff and on the unit's three telemetry paths — both `standard`)
+- **E2** — 2026-12-14, `runner unit-route --triage 976-telemetry-corpus-fold` · exit 0 · 9 steps, none skipped, budget strong, design+plan fused; relay bootstrap-needed (packet absent) — block pasted verbatim into Triaged steps
+- **E3** — 2026-12-14, transcript census over `~/.pi/agent/sessions/*.jsonl` (onetime read, no token content recorded) · exit 0 · 373 transcripts: slash dispatches not persisted; `agentic_workflow_run` toolCalls carry subcommand+args (35 calls); toolCall/toolResult names derivable (bash 5912, read 570, edit 876, codemode 74/75, workflow_result 111); `mcp__` never an executed name — all 133 mentions in system-section catalogs; skill tag in first user message 13/373 (unit-lane 10) — receipts in sources.md INV-009/015
+- **E4** — 2026-12-14, `runner needs-input docs/features/976-telemetry-corpus-fold` (after decisions recorded) — Q1/D1, Q2/D2, Q3/D3 all closed (see the D rows)
+- **D1** — 2026-12-14, owner decision (chat, after the diagram explanation) — **Q1: A**, source spelling `pi:session=<id>#<phase>`; dedup guard untouched; suite pins suffix == phase column (authority: issue #946 §In scope + ask_user form 78993f45)
+- **D2** — 2026-12-14, owner decision (ask_user form 78993f45, "A_in_place_fill") — **Q2: A**, in-place idempotent fill of reconstructed rows' null corpus cells; live rows never touched; cell verdicts: tools honest · mcps `null` · subcommands/skills partial
+- **D3** — 2026-12-14, owner decision (chat, after the diagram explanation) — **Q3: A**, read-time shrink: the rollup is a named query answer with provenance; nothing persists; retention "nothing retained" (authority: issue #949's sanctioned shrink + ask_user form 78993f45)
+
+## Next
+
+Ask the owner the relay-or-inline question (the triage block's relay-next line: relay legs via a packet at `.agentic-workflow/relays/976-telemetry-corpus-fold/`, or inline `/execute-phase 976-telemetry-corpus-fold P1`) and stop for the answer.
+
+## References
+
+Issues, roadmap rows, related material. The PR closes absorbed issues via `Closes #N`. `none` if empty.
