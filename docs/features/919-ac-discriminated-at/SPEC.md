@@ -486,6 +486,16 @@ hand-off and answered by the owner there.
   · exit 0 · `DISCRIMINATED-AT PASS — 6 row(s) · 6 present-with-red`; the
   obligation ledger classifies its 8.
   discriminated-at: 52772e3ba, restored green at 42833f784 · red: exit 1, 14 pass / 2 fail
+- **E13** — 2026-12-14, the evolution-regression gate over the push range:
+  `runner dimension-regression --base 7650eff66` · exit 0 · `base | 7650eff · 22
+  dimensions`, `head | 22 dimensions · changed review surfaces 1` — the one
+  changed review surface is `skills/product-audit/references/AUDIT_DIMENSIONS.md`
+  (this unit's template-grammar citation), every one of the 22 dimension ids is
+  published before and after with none added or dropped, so this line is the
+  re-verification receipt the gate asks for. The same run before this line
+  existed answered `evidence | none` and `verdict | refused`.
+  discriminated-at: c70c55ff3c, restored green at 52b5b396f · red: exit 1, the
+  gate answered `missing-reverification-evidence`
 - **G5** — 2026-12-14, the whole gate at the repaired head:
   `bun scripts/local-gate.mjs --skip-network --jobs 4` · exit 0 ·
   `local-gate: PASS — 18 step(s) in 527s`; `bun scripts/red-first.mjs` · exit 0
