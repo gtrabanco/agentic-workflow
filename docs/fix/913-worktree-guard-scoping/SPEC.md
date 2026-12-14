@@ -259,29 +259,46 @@ none
 ## Known pre-existing issues
 
 1. **`pi-node-compat` fails under an ambient embedding environment** — roadmap
-   item [#885](https://github.com/gtrabanco/agentic-workflow/issues/885), open.
-   **affects** this unit: it touches `packages/pi-agentic-workflow`, so the node
-   leg runs; the failure is the ambient `NAN_API_KEY`/`AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*`
-   class and this unit's own suites pass under both runtimes (see `## Log`).
+   item [#885](https://github.com/gtrabanco/agentic-workflow/issues/885). **Resolved
+   2026-12-14** (was open at this row's 2026-12-06 writing): the decision-window
+   fixture landed on `main` (`6e7b8559d`, the issue closed, the roadmap row
+   `done`) and arrived here with the `c5cdb9164` integration — measured on this
+   branch's merged tree: `node --test --test-timeout=10000
+   test/embed-profile-e2e.test.mjs test/embed-profile-default-on.test.mjs`
+   under exported `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_BASE_URL/MODEL/API_KEY` and
+   `NAN_API_KEY` · 32 pass / 0 fail, and the whole node leg
+   (`bun run test:node` under the same hostile env) · 1348 pass / 0 fail. No
+   hatch needed; the row stays as the dated record.
 2. **The gate is not its own subject.** No `dimension-regression` surface names
    `scripts/`, so a range touching only the guard answers `not-applicable` on
    itself. **does-not-affect:** the sibling suites are the declared carriers and
    they run in the root suite.
-3. **`corpus-delta-check.test.mjs`'s real-tree case crosses its declared 30 s per-test
+3. **`corpus-delta-check.test.mjs`'s real-tree case crossed its declared 30 s per-test
    budget under a loaded box.** Two push attempts on 2026-12-06 (gate pools sized
    `auto` then `2`) died at 30.4 s / 30.6 s on `check: the real tree passes at HEAD
    and its carrier is the declared one` while the box carried load 13.9 on 6 CPUs;
    the same case measures 12.3 s standalone at that load, and `local-gate: PASS` was
-   observed at `45bb6d051` minutes earlier. **affects** the push hook only: the push
-   used the hook's own recorded hatch (`AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1`) with the
-   reason carried to the PR, and the manual remote gate (`gh workflow run
-   root-suite.yml --ref fix/913-worktree-guard-scoping`) judges this branch. The
-   class is #882's (fixed there for the per-checkout cost) and the budget is a test
-   owner's, not this unit's: widening it to taste is exactly what its row forbids.
+   observed at `45bb6d051` minutes earlier. The push used the hook's own recorded
+   hatch (`AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1`) with the reason carried to the PR.
+   **Resolved 2026-12-14 by the row's own re-measure discipline**: the allowlist
+   row `scripts/corpus-delta-check.test.mjs` re-pins the per-test bound to 90000 ms
+   — 3.0× the recorded worst measure (30.4 s), the family standard the row itself
+   names — with this session's fresh measurements recorded (case 3.6 s and suite
+   10.5 s through `scripts/run-root-suite.mjs` at load 12.7; the G3 reds were the
+   pool's five concurrent suites at load 13.9, exactly the 2026-12-06 30001 ms
+   precedent the row already carries). The case's own `timeout:` declaration moves
+   with the row, no assertion touched.
 4. **`ceremony roadmap fixrow` does not exist in this pin** (`unknown-op`, ops:
-   `read, list, row-upsert, settle, check`). **does-not-affect:** `row-upsert` is
-   the fix-row writer here (`fixRowUpsert`), so the row lands through it; the
-   absence is recorded so the next reader does not look for the newer name.
+   `read, list, row-upsert, settle, check`). **Superseded 2026-12-14** — the
+   2026-12-06 search stopped at the first surface: the same pin's file-scoped
+   writer `agentic-workflow roadmap <file> fixrow <json> --expect <revision>`
+   (issue #498, `bin/agentic-workflow.mjs:1912`) carries `fixRowUpsert` and is
+   the writer the #921 settle used (`a69f149ce`). It is what settled this row to
+   `done · [#957]` — CAS-proved on a scratch copy first, key cell preserved, no
+   `undefined` junk row (the bare no-payload invocation inserts one — that
+   invocation shape is never used). The `ceremony roadmap` object still lacks
+   the op in every published canary through `20261211.1`; `row-upsert` remains
+   the vocabulary-validated writer there.
 
 ## Tasks
 
@@ -577,6 +594,7 @@ P1's receipt: `scaffold-contract authoring` on this document, then the RED slice
 ## References
 
 - Issue [#913](https://github.com/gtrabanco/agentic-workflow/issues/913) — closed by `Closes #913`.
+- PR: https://github.com/gtrabanco/agentic-workflow/pull/957
 - Issue [#476](https://github.com/gtrabanco/agentic-workflow/issues/476) — the guard this unit scopes.
 - Issue [#693](https://github.com/gtrabanco/agentic-workflow/issues/693) — `aw.worktreePrunePolicy`, the gate `--prune`'s one prune goes through.
 - Issue [#505](https://github.com/gtrabanco/agentic-workflow/issues/505) — the `ADMIN_NAMESPACE` signature and the legal home.
