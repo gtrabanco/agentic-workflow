@@ -63,3 +63,9 @@ Checks: `runner review-receipt verify --pr 962` → current (REVIEW-PASS at
 corpus-delta-check → PASS.
 Review: cycle 3 of the review→fold ladder done — REVIEW-PASS, ladder closed.
 Blockers: none. Next leg: /audit-pr 962, then merge, then the relay close-out.
+NOTE: every relay-packet commit re-stales the REVIEW-PASS receipt by sha (the
+scope judge forgives relays-only deltas, but audit-pr reads currency at its own
+head) — leg 5 must run its bookkeeping commits FIRST, then emit the receipt at
+the final head (`review-receipt emit --pr 962 --head <head> --scope …
+--scope-base origin/main`, the leg-4 command recorded in the log), then run
+/audit-pr.
