@@ -1,0 +1,187 @@
+---
+# Uncomment and set the keys the unit needs; until type/scope are set, the readers fall back to the folder
+# (type) and to the requirement count (scope).
+type: feature
+scope: medium
+# ac-hash: <sha256 of the ## Acceptance criteria section — the design step writes it>
+roadmap_summary: unit attribution for reconstructed telemetry samples from git history — the design pass decides the attribution source and its honesty bar; absence stays `unit: null`
+---
+
+# 947 — telemetry-unit-attribution
+
+> One-line: attribute reconstructed historical telemetry samples to their unit from the evidence a past session honestly carries, where the evidence allows — never a guess.
+
+```text
+doc-provenance@1
+written_by: agentic-workflow@5.0.2
+schema: @gtrabanco/agentic-workflow-schema@5.0.2
+format: unit-doc@2
+grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+created_by: {"tool":"pi","model":{"name":"GLM","version":"5.3 Flash"},"reasoning_effort":"high"}
+```
+
+```text
+retention-declaration@1
+path | disposition
+TASKS.md | trimmable · legacy carrier
+PLAN.md | trimmable
+progress.md | trimmable · legacy carrier
+ACCEPTANCE.md | trimmable · legacy carrier
+testing.md | trimmable
+CHECKLIST.md | trimmable
+BRIEF.md | trimmable
+pr-body.md | trimmable
+external-verify.md | trimmable
+review-findings.md | trimmable
+planning-findings.md | trimmable
+SPEC.md | kept
+decisions.md | kept
+known-issues.md | kept
+planning-obligations.md | kept
+planning-evidence.md | kept
+architecture-notes.md | kept
+sources.md | kept
+research.md | kept
+```
+
+## Specs
+
+**S1 — Attribute reconstructed samples to their unit from honest evidence.**
+> Attribute reconstructed historical telemetry samples to their unit from git history. #624 S5 said "do NOT implement full unit attribution from git history (future work)"; #855 shipped the reconstruction that carries `unit: null` by the same reasoned absence, and registered this as its Future. This unit owns the design question the Future row names: whether the transcripts (or the checkout's git history) can honestly yield the unit a past session worked on, and if so, the attribution rule.
+
+**S2 — The rule lands where the design puts it, never a second truth.**
+> The attribution rule lands where the design puts it (reconstruct.mjs at write time, or query time as a derived view) — never stored as a second truth the sources contradict.
+
+**S3 — Absence stays absence, provenance says which source answered.**
+> Absence stays absence: a session the evidence cannot attribute carries `unit: null` (never a guess), and the row's provenance says which source answered.
+
+**S4 — The suite set beside each change, red-first.**
+> The suite set beside each change, red-first.
+
+## Impact
+
+- **Consumers of the deliverable:** `telemetry query --by unit` and `telemetry export` (packages/agentic-workflow/src/telemetry/query.mjs, export.mjs) read the corpus the reconstruction feeds; today the reconstructed rows group as `(unnamed)`. Attribution makes the group report honest without touching the query engine.
+- **What this unit consumes:** the reconstruction's transcript reader (packages/agentic-workflow/src/telemetry/reconstruct.mjs — the sole writer of reconstructed rows), the sample's spine fields (`unit`/`observed`/`source`, packages/agentic-workflow-schema/src/telemetry.ts) and the live writer's own unit-resolution precedent (`unitFromCommand`, packages/pi-agentic-workflow/src/session-telemetry.ts).
+- **What stops being true:** `reconstruct.mjs`'s header rule "the module reads no git history and attributes no unit (S5)" — lifted exactly where the design pass proves an honest evidence source; the header text and `test/telemetry-reconstruct.test.mjs`'s null-unit assertions are updated in the same change, never left contradicting the code.
+- **Provenance distinction (issue risk 2):** a reconstructed row keeps `source: pi:reconstruct=<id>` regardless of attribution — the distinction from a live `pi:session=<id>` row is never blurred; attribution fills `unit` only.
+- **Ask before touching live:** the live writer's unit vocabulary (`docs/features|fix/<NN-slug>` directory names) is the shared namespace the rule resolves against — the census source is a design decision recorded in this unit's `decisions.md`, and #948/#949 share the transcript-evidence question (soft-related, no PR stacking).
+
+## Surfaces
+
+- packages/agentic-workflow
+- docs
+
+## Integration surfaces
+
+| Surface or consumer | Wiring this unit delivers | Status |
+|---------------------|--------------------------|--------|
+| `telemetry reconstruct write` receipt | the receipt reports, per attributed row, which source answered (the provenance the row carries) | planned |
+| `telemetry query --by unit` | attributed reconstructed rows flow into the existing group key with no engine change | planned |
+| #948 usage-corpus backfill / #949 elapsed rollup | the shared design pass's transcript-evidence verdict is recorded in this unit's `decisions.md` for those units to cite | planned |
+
+## Non-functional requirements
+
+| Requirement | Applies to | Status |
+|-------------|-----------|--------|
+| error states | the attribution resolution refuses (or attributes nothing) on ambiguous evidence — never guesses | planned |
+| observability | the reconstruction receipt names the attribution source per row and the count left unattributed | planned |
+| security-by-default | no new data leaves the machine; the transcript evidence read is the local store the module already reads | planned |
+| i18n-and-copy | n/a — no user-facing copy surface | n/a |
+| a11y | n/a — no UI surface | n/a |
+
+## Retirements
+
+Strictly additive over the reconstruction: no surface, token or contract is removed. The one prose rule narrowed — `reconstruct.mjs`'s header "attributes no unit" — is replaced by the attribution rule's own statement in the same file, not deleted: the refusal survives narrowed to what the evidence cannot answer. The computed inventory receipt (`runner residual-classify --inventory --base <rev>`) is recorded at plan time.
+
+## Non-goals
+
+- Per-phase attribution inside a live session — its own registered follow-up (#946).
+- Usage-corpus backfill (`subcommands`/`skills`/`tools`/`mcps`) — #948's; this unit may share the design pass without stacking PRs.
+- Rewriting already-written rows in place; a re-derivation goes through the documented re-reconstruction path (`telemetry reconstruct write`).
+- Any attribution the evidence cannot honestly support — the #624 S5 refusal is the floor.
+
+## Risk tier
+
+- **Tier** — `standard` · **Task Size** — understood + contained risk + resumable from diff (verdict recorded in the unit's Log: `runner ceremony tier classify` on the empty branch diff, 2026-12-14)
+- **Named high-risk item** — none — not a high-tier unit
+
+## Future
+
+- 2026-12-14 · open — *Per-phase attribution inside a live session* — the issue names it "its own registered follow-up"; tracked as #946.
+- 2026-12-14 · open — *Usage-corpus backfill (subcommands/skills/tools/MCPs)* — the issue names it "its own registered follow-up"; tracked as #948; shares this unit's design pass if the transcript-evidence question overlaps.
+
+## Future cost
+
+- Every future writer of reconstructed rows must keep the attribution rule's single home (the design's decision) — a second writer re-deriving attribution differently is a second truth; who it binds: any unit touching `packages/agentic-workflow/src/telemetry/reconstruct.mjs`.
+- The `pi:reconstruct=<id>` vs `pi:session=<id>` provenance distinction must survive every future sample widening; who it binds: the schema package's telemetry module owners.
+
+## Applicable tests
+
+- `packages/agentic-workflow/test/telemetry-reconstruct.test.mjs` — extended red-first for the attribution rule (an evidenced sample carries its unit; an evidence-less one carries `unit: null`).
+- `packages/agentic-workflow/test/telemetry-query.test.mjs` — a reconstructed-and-attributed corpus answers `--by unit` groups (AC3's surface).
+
+## Known pre-existing issues
+
+- `session-ambiguity` degradation reported by `runner memory probe` (2026-12-14) — affects does-not-affect (memory bookkeeping only; recorded in Evidence per the probe's instruction).
+
+## Tasks
+
+- P1 — <task> (validator: `<command>` exits 0)
+  (Implements: S1)
+
+## Triaged steps
+
+```text
+TRIAGE — 947-telemetry-unit-attribution (feature)
+Steps: research, design, plan, implement, tests, evidence, review, docs, release
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap, release: strong
+Skipped: none
+Budget: strong
+Fused: design + plan — one investigate→orient→ask→decide pass, carriers separated (activity-fusion@1)
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/947-telemetry-unit-attribution
+relay-seam: ask (relay.seam; absent = ask) — the question stays open
+relay-next: create .agentic-workflow/relays/947-telemetry-unit-attribution/ (charter → docs/features/947-telemetry-unit-attribution/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 947-telemetry-unit-attribution P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/947-telemetry-unit-attribution/status.md then dispatch_relay(packet: ".agentic-workflow/relays/947-telemetry-unit-attribution", leg: "1") as the final action · legs: 2 = 1 phases + 1 coherence review
+```
+
+Paste record: block pasted verbatim from `runner unit-route --triage 947-telemetry-unit-attribution` (2026-12-14); the relay hand-off question routes to the owner at the plan→execute boundary.
+
+### Planning evidence
+
+Ledger embedded (S unit-sized): the design claims land in the unit folder's `sources.md` after the fused pass; this table carries the claims a task consumes.
+
+| id | claim | source | provenance | certainty |
+|---|---|---|---|---|
+
+### Obligations
+
+| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
+|---|---|---|---|---|---|---|---|---|
+| O1 | S3 (issue #947 §In scope: "Absence stays absence") | a session the evidence cannot attribute carries `unit: null`, never a guess | P1 | P1 | execute-phase | attribution suite row asserts the evidence-less sample stays `unit: null` — `bun test packages/agentic-workflow/test/telemetry-reconstruct.test.mjs` exits 0 | the suite's null-assertion line in the run output | planned |
+| O2 | S3 (issue #947 risk 2: provenance distinguishability) | a reconstructed row keeps `source: pi:reconstruct=<id>` regardless of attribution — never rewritten to look live | P1 | P1 | execute-phase | the reconstruct suite asserts `source` keeps the reconstruct prefix on an attributed row — same suite exit 0 | the suite's source-prefix assertion | planned |
+| O3 | S1 (issue #947 §In scope: honesty bar) | the rule refuses ambiguous evidence instead of attributing it — the refusal is observable behaviour, recorded in the design decision | P1 | P1 | execute-phase | the design's honesty bar names the ambiguous case and the suite or the receipt pins it — exit 0 | the honesty-bar decision row + its suite/receipt coverage | planned |
+
+## Findings
+
+| id | S# / file:line | axis | severity | impact | class | route |
+|---|---|---|---|---|---|---|
+
+## Log
+
+- **L1** — 2026-12-14, the request, verbatim:
+  ```
+  NEW FEATURE: unit attribution for reconstructed telemetry samples from git history — issue #947 (read via gh issue view; goal/why/in-scope/out-of-scope/AC as its body carries them)
+  ```
+- **E1** — 2026-12-14, `runner ceremony tier classify` · exit 0 · `tier: standard`, reason `the change names no path, so nothing proves it inert — fail closed upward` (empty-change, pre-implementation read)
+- **E2** — 2026-12-14, `runner unit-route --triage 947-telemetry-unit-attribution` · exit 0 · 9 steps, none skipped, budget strong, design+plan fused; relay bootstrap-needed (packet absent) — block pasted verbatim into Triaged steps
+
+## Next
+
+The fused research → design+plan pass in this conductor session, one commit per step; the relay-vs-inline hand-off question goes to the owner at the plan→execute boundary.
+
+## References
+
+- Issue [#947](https://github.com/gtrabanco/agentic-workflow/issues/947) (this unit; `Closes #947`)
+- Issue [#855](https://github.com/gtrabanco/agentic-workflow/issues/855) / PR [#950](https://github.com/gtrabanco/agentic-workflow/pull/950) — blocked-by, satisfied (closed 2026-12); the reconstruction and the query engine this unit feeds
+- Fix unit `docs/fix/624-reconstruct-telemetry-from-pi-transcripts/` — S5's recorded refusal, the floor this unit may only lift where evidence is honest
+- Roadmap rows #946/#948/#949 — the shared Future sweep (soft order, no PR stacking)
+- docs/workflow/WORKTREES.md — the worktree namespace law the attribution evidence may read
