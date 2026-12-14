@@ -109,8 +109,9 @@ and the behavior:
   (docs and state written through the writers that own them). It never
   demands what only the lane produces or what only the owner decides: the
   review pack and its adversarial runs, phase-lint over unit docs this
-  change does not touch, the roadmap row's lifecycle (a row removal has no
-  writer; the status legend's vocabulary is issue #921's), the changeset
+  change does not touch, the roadmap row's lifecycle (the removal writer is
+  `ceremony roadmap row-remove` since issue #926; the status legend's
+  vocabulary is issue #921's), the changeset
   train's state, or any ceremony-profile piece a tier would imply in the
   lane. A gap in those is the owner's queue, not this verdict's finding —
   at most one dated line in the receipt's prose naming the owning surface,
