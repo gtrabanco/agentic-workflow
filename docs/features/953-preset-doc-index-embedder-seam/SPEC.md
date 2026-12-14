@@ -415,14 +415,36 @@ relay-next: create .agentic-workflow/relays/953-preset-doc-index-embedder-seam/ 
   (`src/pi-nan-provider.d.ts`) and the tsconfig `paths` entry that keeps the
   provider's own TS sources out of this package's typecheck.
 
+- **E23** — P4 validators: `bun test scripts/doc-discipline.test.mjs` · exit 0
+  · `21 pass / 0 fail`; `bun test scripts/ceremony-docs.test.mjs` · exit 0 ·
+  `15 pass / 0 fail`; `bun test
+  packages/pi-nan-agentic-workflow/test/docs-parity.test.mjs
+  catalog-parity.test.mjs` · exit 0 · `19 pass / 0 fail`; `bun test
+  packages/pi-agentic-workflow/test/vendor-neutral.test.mjs` · exit 0 · `3
+  pass / 0 fail`; `bun packages/agentic-workflow/bin/agentic-workflow.mjs
+  docs-generate --check` → PASS (the roadmap summary cell + the units
+  projection row synced by the emitter).
+- **E24** — P5: `bun scripts/local-gate.mjs --jobs 4` · exit 0 ·
+  `local-gate: PASS — 22 step(s) in 1063s` — the whole gate, the vendor-neutral
+  gate and both TS packages' `tsc` (`packages/pi-nan-agentic-workflow` exit 0,
+  `packages/pi-agentic-workflow` exit 0) green on the branch head.
+- **E25** — O8 receipt: `git diff main...HEAD --
+  packages/agentic-workflow/src/doc/query.mjs` → 0 lines (empty — the read
+  path is untouched). O9 receipt: `rg -n "\"@gtrabanco/pi-nan-provider\""
+  packages/pi-nan-agentic-workflow/package.json` → `"@gtrabanco/pi-nan-provider":
+  "1.10.1"`.
+- **E26** — release intent: `bun scripts/version-parity-gate.mjs --content` ·
+  exit 0 · `VERDICT: PASS` (the changeset
+  `.changeset/953-preset-doc-index-embedder-seam.md` declares both touched
+  packages: `@gtrabanco/agentic-workflow` and
+  `@gtrabanco/pi-nan-agentic-workflow`).
+
 ## Next
 
-P3 landed (the preset donation + its suite). P4 (the seam's documentation:
-`packages/agentic-workflow/README.md`'s hole prose and
-`packages/pi-nan-agentic-workflow/README.md`'s donation section) and P5 (the
-whole gate, O8's empty query diff, O9's pin receipt, `bunx tsc` in both TS
-packages) remain. The seam's contract and the write-path wiring are frozen and
-green (P1–P3).
+All five phases (P1–P5) are landed and green at the branch head. The
+obligations ledger is closed (O1–O10 verified) and every AC (AC1–AC6) has its
+receipt in the Evidence rows above. The last relay leg is the coherence
+review.
 
 ## References
 
