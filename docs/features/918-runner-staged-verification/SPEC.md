@@ -400,12 +400,60 @@ touches it.
   data (feature 26's 11 review defects; montra-hr 02/03's unfileable product),
   the non-goals (no LLM verification, no schema change, no second gate
   inventory), and the Interfaces section (#825/#828/#829 composition).
+- **E1** — 2026-12-14, `runner forge-read issue 918` · exit 0 · issue read
+  through the content guard (the body's What/intent/field-data/non-goals/
+  Interfaces sections intact, trusted-author) — L1's record.
+- **E2** — 2026-12-14, `runner ceremony tier classify` · exit 0 · tier
+  `standard` (empty-change → fail-closed upward), task size
+  understood/contained/resumable.
+- **E3** — 2026-12-14, `runner unit-route --triage 918-runner-staged-verification`
+  · exit 0 · 9 steps, none skipped, budget strong, design+plan fused, relay
+  bootstrap-needed (packet absent; legs 8 = 7 phases + 1 coherence review) —
+  block pasted verbatim into Triaged steps.
+- **E4** — 2026-12-14, `runner memory probe` · exit 0 · `degraded`
+  (session-ambiguity: 1 ambiguous active runtime session + 1 closed sync
+  target space) — recorded per the probe's instruction, saves accepted.
+- **E5** — 2026-12-14, `runner batch-scheduler --json-only` · exit 0 ·
+  batch 1, lane `packages/agentic-workflow-schema`, reason `surface-conflict …
+  serializes after #866` — the open PR #962 (branch
+  `feat/937-secret-scan-basic-level`, 25 files: schema config + scripts +
+  init-workspace skills) occupies the lane; this unit's schema surface is
+  read-only (S4) and its own files are disjoint from #962's set.
+- **E6** — 2026-12-14, `runner needs-input docs/features/918-runner-staged-verification`
+  · exit 0 · `Open questions: 5 · Route back: design` — Q1–Q5 appended to
+  `decisions.md`, each with its search receipt and options.
+- **E7** — 2026-12-14, `runner charter state --guide AGENTS.md --slots "Active
+  objective,Standing requirements,Evidence driver"` · exit 1 · `filled 1 ·
+  placeholder 0 · absent 2` — Active objective and Standing requirements are
+  `slot absent` (the degraded read recorded, no objective invented);
+  `Evidence driver: filled · n/a — no UI captures …` (INV-013's zero-intent
+  instance).
+- **E8** — 2026-12-14, `gh pr view 962 --json files` · exit 0 · 25 files
+  (schema config surface + scripts/secret-scan pair + init-workspace skills +
+  docs) — none of this unit's planned touch set overlaps it; the schema
+  surface stays read-only here (S4).
+- **E9** — 2026-12-14, the owner's batched ask (`ask 55484a2b-1da3-4484-bfa4-5439b808d00e`)
+  · 6 of 6 answered — relay legs (8 = 7 phases + 1 coherence review) for the
+  seam question; Q1 → A (plan freezes at plan time under
+  `.agentic-workflow/verify/<unit>/plan.json`), Q2 → A (receipts beside it,
+  stable `latest-full.json`), Q3 → A (one fingerprint input per AC), Q4 → A
+  (zero intent commands record explicit skipped-with-reason rows; the full
+  verdict answers `fail`), Q5 → Decide for me → A (zero schema code, a gap
+  files a delta). Recorded as D2–D6; `runner needs-input` → `Open questions:
+  0 · Pending: none`.
+- **P1** — 2026-12-14, unit opened on its own worktree
+  (`.worktrees/feat-918-runner-staged-verification`, branch
+  `feat/918-runner-staged-verification` from `main` @ `af24561a7`): pre-spec
+  committed (`89ff9e6c2`), unit doc + sources.md + decisions.md +
+  planning-obligations.md written, the fused design/plan pass run
+  (INV-001…044 + CLAIM-001…009 journaled), the triage block pasted, the AC
+  hash frozen (`e96d7356…`), the roadmap row `planned` (`9e496faa6`) — then
+  the owner's answers landed (E9) — next: relay bootstrap + leg 1.
 
 ## Next
 
-The relay seam question: this unit's execution phases run as Relay legs or
-inline — the owner answers at the plan→execute boundary (the bootstrap ask,
-§Bootstrap step 3).
+Relay leg 1: the packet is bootstrapped and leg 1 (P1 — the red-first suite)
+dispatches as the turn's final action (the owner's relay answer, E9).
 
 ## References
 
