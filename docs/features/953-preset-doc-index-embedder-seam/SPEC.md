@@ -378,11 +378,51 @@ relay-next: create .agentic-workflow/relays/953-preset-doc-index-embedder-seam/ 
   --cwd packages/agentic-workflow --test-timeout 30` (cwd
   `packages/agentic-workflow`) · exit 0 · 109 PASS, 0 FAIL.
 
+- **E16** — P3 red commit `217285cc0`,
+  `bun test packages/pi-nan-agentic-workflow/test/embed-transport.test.mjs` ·
+  exit 1 · `Cannot find module '../dist/embed-transport.js'` (0 pass, 1 fail,
+  1 error) — the donation suite fails on the missing preset-side transport.
+- **E17** — P3 green,
+  `bun test packages/pi-nan-agentic-workflow/test/embed-transport.test.mjs` ·
+  exit 0 · `12 pass / 0 fail` — O3 (the factory answers `{model, embed}`, the
+  batch goes through `nanEmbedRaw`), O10 (the machine-readable error shape for
+  a non-ok response: `status`, `retryAfter`, bounded body; a status-less
+  failure keeps no invented status), AC6 (an injected `fetchTimeoutMs` bounds
+  the transport's own request), the extension's donation (sets the env var to
+  its compiled dist path; never overwrites an operator's own value), O9 (the
+  provider pin stays 1.10.1).
+- **E18** — O3's whole-suite receipt:
+  `bun test packages/pi-nan-agentic-workflow/test/` · exit 0 · `137 pass / 0
+  fail` across 11 files.
+- **E19** — O4 receipt: `bun test
+  packages/pi-agentic-workflow/test/vendor-neutral.test.mjs` · exit 0 · `3
+  pass / 0 fail`; `rg -in '\bnan\b' packages/agentic-workflow/src/` filtered to
+  non-`NaN` spellings → no hit.
+- **E20** — AC2 end-to-end: `resolveTransport({embedCfg, env: {
+  AGENTIC_WORKFLOW_DOC_EMBEDDINGS_TRANSPORT: <dist/embed-transport.js>},
+  pacing})` · ACCEPTED `qwen3-embedding`; then `embedPendingChunks` over a
+  loopback embeddings server · exit 0 · `embedded: 1, calls: 1, rejected: 0` —
+  the crate's seam loads, validates and embeds through the donated transport.
+- **E21** — AC1 receipt: `bun test doc.embed-seam.test.mjs
+  doc.embeddings.test.mjs doc.embed-lease.test.mjs
+  doc.embed-rejection.test.mjs` (cwd `packages/agentic-workflow`) · exit 0 ·
+  `67 pass / 0 fail` — the default resolution is unchanged; the three
+  pre-existing embeddings suites still pass unchanged.
+- **E22** — `bun scripts/derive-model-facts.mjs --check` (cwd
+  `packages/pi-nan-agentic-workflow`) · exit 0 · the generated facts still
+  match `@gtrabanco/pi-nan-provider@1.10.1`; `tsc` exit 0 in
+  `packages/pi-nan-agentic-workflow` with the provider declaration shim
+  (`src/pi-nan-provider.d.ts`) and the tsconfig `paths` entry that keeps the
+  provider's own TS sources out of this package's typecheck.
+
 ## Next
 
-`runner unit-route --triage 953` — the authoritative step list, pasted into
-`## Triaged steps` above. The relay-seam question is answered (owner:
-relay legs); the plan is frozen and P2 is green.
+P3 landed (the preset donation + its suite). P4 (the seam's documentation:
+`packages/agentic-workflow/README.md`'s hole prose and
+`packages/pi-nan-agentic-workflow/README.md`'s donation section) and P5 (the
+whole gate, O8's empty query diff, O9's pin receipt, `bunx tsc` in both TS
+packages) remain. The seam's contract and the write-path wiring are frozen and
+green (P1–P3).
 
 ## References
 
