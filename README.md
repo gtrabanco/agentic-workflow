@@ -26,7 +26,7 @@ reads skills — Claude Code, Cursor, Codex, OpenCode, Cline, and
 ## What's inside
 
 ```
-skills/                  38 source skills (16 user-facing + 16 workflow internals + 6 metadata-internal; 32 discoverable — skill-lint, performance-patterns, typescript-patterns, aw-apply, aw-review and pi-host-delta are repo-only)
+skills/                  39 source skills (16 user-facing + 16 workflow internals + 7 metadata-internal; 32 discoverable — skill-lint, performance-patterns, typescript-patterns, aw-apply, aw-review, issue-fold and pi-host-delta are repo-only)
 packages/                four companion npm packages: @gtrabanco/agentic-workflow (the runner crate —
                          its command surface is the generated index `agentic-workflow help`; typed file
                          services, guards and the `doc` retrieval index), @gtrabanco/agentic-workflow-schema
@@ -90,7 +90,7 @@ for you: the lane's triage-driven step selection (`unit-lane`), the executor
 `review-verify`, `review-debt`, `review-design`, `review-a11y`, `review-brand`,
 `review-perf`, `review-seo`), the workflow's own pre-execution evidence owner
 (`pre-execution-review`), the `orchestration-envelope` contract, and the repo-only
-`skill-lint` and `typescript-patterns` helpers (excluded from installation) — so **no external
+`skill-lint` and `typescript-patterns` helpers, plus the repo-internal `aw-apply` / `aw-review` / `issue-fold` surfaces (all excluded from installation) — so **no external
 review skill is ever required**, on any agent, with any model. One disciplined
 path: **triage → catalog steps (design, implement, tests, evidence, review) →
 review the change → audit → merge.**

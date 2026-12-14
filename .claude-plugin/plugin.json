@@ -27,6 +27,7 @@
     "./skills/execute-phase",
     "./skills/fold-findings",
     "./skills/init-workspace",
+    "./skills/issue-fold",
     "./skills/log-session",
     "./skills/orchestration-envelope",
     "./skills/performance-patterns",
