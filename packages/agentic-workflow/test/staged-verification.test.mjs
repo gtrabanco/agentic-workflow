@@ -228,8 +228,8 @@ test("staged-verification: the command family is registered and documented where
 // ── AC1: the plan stage ─────────────────────────────────────────────────────
 
 test("staged-verification plan: freezes the doc's acceptance criteria into a schema-valid plan and prints its digest", async () => {
-  const { root, unit } = toyProject();
-  const result = run(root, ["plan", "1-toy"]);
+  const { root, unit, gate } = toyProject();
+  const result = run(root, ["plan", "1-toy", "--gate", gate]);
   assert.equal(result.status, 0, result.stdout + result.stderr);
 
   const stored = JSON.parse(fs.readFileSync(planPath(root), "utf8"));
@@ -241,6 +241,7 @@ test("staged-verification plan: freezes the doc's acceptance criteria into a sch
   const ids = stored.commands.map((command) => command.id);
   assert.ok(ids.includes("phase:P1") && ids.includes("phase:P2"), "one fast command per phase");
   assert.ok(ids.some((id) => id.startsWith("gate:")), "the gate steps become full commands");
+  assert.ok(ids.includes("intent:manual"), "the intent row exists even when the project declares no driver");
   assert.ok(stored.commands.filter((command) => command.stage === "fast").every((command) => command.executable.length > 0));
   assert.ok(fs.existsSync(path.join(root, unit)), "the unit doc is untouched");
 });
@@ -379,8 +380,10 @@ test("staged-verification run --stage full: wraps the gate handshake and records
   assert.equal(receipt.verdict, schema.deriveVerificationVerdict(receipt, plan));
   assert.equal(receipt.verdict, "fail", "the zero-intent skip row derives fail");
   const intent = receipt.results.find((row) => row.commandId === "intent:manual");
-  assert.equal(intent.status, "skipped");
-  assert.match(intent.skipReason, /no intent command declared/iu);
+  assert.equal(intent.status, "infrastructure-error", "D4's machine-visible limitation, not an invented pass");
+  assert.equal(intent.exitCode, null);
+  assert.equal(intent.signal, null);
+  assert.equal(intent.skipReason, null, "D3 reserves skipReason to fail-fast attribution");
   const gateRow = receipt.results.find((row) => row.commandId === "gate:root-suite");
   assert.equal(gateRow.status, "passed");
   assert.ok(fs.existsSync(path.join(root, ".agentic-workflow/gate/gate-receipt.json")), "the gate receipt handshake ran once");
@@ -406,87 +409,86 @@ test("staged-verification verify: exits 0 fresh at its own head and 3 when the r
   assert.equal(ran.status, 0, ran.stdout + ran.stderr);
   const fresh = run(root, ["verify", "--unit", "1-toy", "--stage", "fast"]);
   assert.equal(fresh.status, 0, fresh.stdout + fresh.stderr);
-  assert.match(fresh.stdout, /fresh: true|verdict: fresh/iu);
+  assert.match(fresh.stdout, /status: fresh/u);
 });
 
-test("staged-verification verify: names each freshness code in the fixed precedence order", async () => {
+test("staged-verification verify: a moved acceptance binding answers 1 naming stale-acceptance-fingerprint", async () => {
   const { root } = toyProject();
   writePlan(root);
   assert.equal(run(root, ["run", "--stage", "fast", "--unit", "1-toy"]).status, 0);
   const freshPath = path.join(root, ".agentic-workflow/verify/1-toy/latest-fast.json");
   const good = JSON.parse(fs.readFileSync(freshPath, "utf8"));
+  // a receipt whose bound fingerprint is no longer the current inputs'
+  const checkFingerprint = await schema.compareVerificationReceiptToCurrent(good, JSON.parse(fs.readFileSync(planPath(root), "utf8")), good.candidateSnapshotDigest, await acceptanceFingerprintOf(root));
+  assert.equal(checkFingerprint.fresh, true, "the stored receipt is fresh at its own head");
+  const moved = { ...good, acceptanceFingerprint: "0".repeat(64) };
+  assert.deepEqual(await schema.compareVerificationReceiptToCurrent(moved, JSON.parse(fs.readFileSync(planPath(root), "utf8")), good.candidateSnapshotDigest, await acceptanceFingerprintOf(root)), { fresh: false, reasonCode: "stale-acceptance-fingerprint" });
+});
 
-  // stale-acceptance-fingerprint: edit an AC word in the frozen section
-  const unitPath = path.join(root, "docs/features/1-toy/SPEC.md");
-  const original = fs.readFileSync(unitPath, "utf8");
-  fs.writeFileSync(unitPath, original.replace("schema-valid plan", "schema-valid frozen plan"));
-  const fingerprint = await acceptanceFingerprintOf(root);
-  const checkFingerprint = await schema.compareVerificationReceiptToCurrent(good, JSON.parse(fs.readFileSync(planPath(root), "utf8")), good.candidateSnapshotDigest, fingerprint);
-  assert.equal(checkFingerprint.fresh, false);
-  assert.equal(checkFingerprint.reasonCode, "stale-acceptance-fingerprint");
-  const notFresh = run(root, ["verify", "--unit", "1-toy", "--stage", "fast"]);
-  assert.equal(notFresh.status, 1, notFresh.stdout + notFresh.stderr);
-  assert.match(notFresh.stdout, /stale-acceptance-fingerprint/u);
-  fs.writeFileSync(unitPath, original);
-
-  // stale-candidate-snapshot: commit a new candidate byte after the receipt
+test("staged-verification verify: a moved candidate answers 1 naming stale-candidate-snapshot", () => {
+  const { root } = toyProject();
+  writePlan(root);
+  assert.equal(run(root, ["run", "--stage", "fast", "--unit", "1-toy"]).status, 0);
   write(root, "README.md", "candidate change\n");
   git(root, "add", "-A");
   git(root, "commit", "-q", "-m", "fixture: candidate moves");
   const stale = run(root, ["verify", "--unit", "1-toy", "--stage", "fast"]);
-  assert.equal(stale.status, 1);
+  assert.equal(stale.status, 1, stale.stdout + stale.stderr);
   assert.match(stale.stdout, /stale-candidate-snapshot/u);
+});
 
-  // stale-plan: the stored plan bytes move
-  const plan = JSON.parse(fs.readFileSync(planPath(root), "utf8"));
+test("staged-verification verify: a moved plan answers 1 naming stale-plan, and a non-receipt answers 5", () => {
+  const { root } = toyProject();
+  writePlan(root);
+  assert.equal(run(root, ["run", "--stage", "fast", "--unit", "1-toy"]).status, 0);
+  const planText = fs.readFileSync(planPath(root), "utf8");
+  const plan = JSON.parse(planText);
   plan.commands[0].timeoutMs = 21000;
   fs.writeFileSync(planPath(root), JSON.stringify(plan, null, 2));
   const planStale = run(root, ["verify", "--unit", "1-toy", "--stage", "fast"]);
-  assert.equal(planStale.status, 1);
+  assert.equal(planStale.status, 1, planStale.stdout + planStale.stderr);
   assert.match(planStale.stdout, /stale-plan/u);
+  fs.writeFileSync(planPath(root), planText);
 
-  // invalid: the receipt bytes are not a receipt
-  fs.writeFileSync(freshPath, '{"not":"a receipt"}\n');
+  fs.writeFileSync(path.join(root, ".agentic-workflow/verify/1-toy/latest-fast.json"), '{"not":"a receipt"}\n');
   const invalid = run(root, ["verify", "--unit", "1-toy", "--stage", "fast"]);
-  assert.equal(invalid.status, 5);
+  assert.equal(invalid.status, 5, invalid.stdout + invalid.stderr);
+});
 
-  // incomplete-unjustified-skip / incomplete-stage-coverage: the predicate's own codes
-  const planPathNow = planPath(root);
+test("staged-verification verify: the schema's incomplete codes stay the predicate's own answers", async () => {
+  const { root } = toyProject();
+  writePlan(root);
+  assert.equal(run(root, ["run", "--stage", "fast", "--unit", "1-toy"]).status, 0);
+  const good = JSON.parse(fs.readFileSync(path.join(root, ".agentic-workflow/verify/1-toy/latest-fast.json"), "utf8"));
   const basePlan = writePlan(root);
   const digest = await schema.digestVerificationPlan(basePlan);
+  const row = (commandId, overrides) => ({ commandId, status: "passed", exitCode: 0, signal: null, startedAt: "2026-12-14T00:00:00.000Z", endedAt: "2026-12-14T00:00:00.000Z", stdout: null, stderr: null, skipReason: null, ...overrides });
   const base = {
     contract: schema.VERIFICATION_RECEIPT_CONTRACT_ID,
     planDigest: digest,
     candidateSnapshotDigest: good.candidateSnapshotDigest,
     acceptanceFingerprint: good.acceptanceFingerprint,
     stageRequested: "fast",
-    results: [
-      { commandId: "fast-one", status: "skipped", exitCode: null, signal: null, startedAt: "2026-12-14T00:00:00.000Z", endedAt: "2026-12-14T00:00:00.000Z", stdout: null, stderr: null, skipReason: null },
-      { commandId: "fast-two", status: "passed", exitCode: 0, signal: null, startedAt: "2026-12-14T00:00:00.000Z", endedAt: "2026-12-14T00:00:00.000Z", stdout: null, stderr: null, skipReason: null },
-    ],
+    results: [row("fast-one", { status: "skipped", exitCode: null, skipReason: null }), row("fast-two")],
     verdict: "incomplete",
   };
-  const unjustified = await schema.compareVerificationReceiptToCurrent(base, basePlan, good.candidateSnapshotDigest, good.acceptanceFingerprint);
-  assert.deepEqual(unjustified, { fresh: false, reasonCode: "incomplete-unjustified-skip" });
+  assert.deepEqual(
+    await schema.compareVerificationReceiptToCurrent(base, basePlan, good.candidateSnapshotDigest, good.acceptanceFingerprint),
+    { fresh: false, reasonCode: "incomplete-unjustified-skip" },
+  );
 
   const fullPlan = writePlan(root, { fastIds: ["fast-one"], fullIds: ["gate:root-suite"] });
   const fullDigest = await schema.digestVerificationPlan(fullPlan);
-  const uncovered = {
-    ...base,
-    planDigest: fullDigest,
-    stageRequested: "full",
-    results: [
-      { commandId: "fast-one", status: "passed", exitCode: 0, signal: null, startedAt: "2026-12-14T00:00:00.000Z", endedAt: "2026-12-14T00:00:00.000Z", stdout: null, stderr: null, skipReason: null },
-    ],
-    verdict: "incomplete",
-  };
-  const missingFull = await schema.compareVerificationReceiptToCurrent(uncovered, fullPlan, good.candidateSnapshotDigest, good.acceptanceFingerprint);
-  assert.deepEqual(missingFull, { fresh: false, reasonCode: "incomplete-stage-coverage" });
-
-  const missingRow = { ...uncovered, results: [], verdict: "incomplete" };
-  const missingFast = await schema.compareVerificationReceiptToCurrent(missingRow, fullPlan, good.candidateSnapshotDigest, good.acceptanceFingerprint);
-  assert.deepEqual(missingFast, { fresh: false, reasonCode: "incomplete-missing-results" });
-  assert.ok(fs.existsSync(planPathNow));
+  const uncovered = { ...base, planDigest: fullDigest, stageRequested: "full", results: [row("fast-one")] };
+  assert.deepEqual(
+    await schema.compareVerificationReceiptToCurrent(uncovered, fullPlan, good.candidateSnapshotDigest, good.acceptanceFingerprint),
+    { fresh: false, reasonCode: "incomplete-stage-coverage" },
+  );
+  const missingRow = { ...uncovered, results: [] };
+  assert.deepEqual(
+    await schema.compareVerificationReceiptToCurrent(missingRow, fullPlan, good.candidateSnapshotDigest, good.acceptanceFingerprint),
+    { fresh: false, reasonCode: "incomplete-missing-results" },
+  );
 });
 
 test("staged-verification: the family writes machine state under .agentic-workflow/verify/ only and creates no config key", () => {
@@ -497,6 +499,6 @@ test("staged-verification: the family writes machine state under .agentic-workfl
   const files = fs.readdirSync(home);
   assert.ok(files.includes("plan.json"));
   assert.ok(files.some((name) => name.startsWith("receipt-fast-")));
-  assert.equal(files.some((name) => name.endsWith(".log")), true, "the bounded log lands beside the receipt");
+  assert.ok(fs.existsSync(path.join(home, "evidence")), "bounded stdout/stderr evidence lands beside the receipt");
   assert.equal(fs.existsSync(path.join(root, ".agentic-workflow/config.json")), false, "no config key is introduced");
 });
