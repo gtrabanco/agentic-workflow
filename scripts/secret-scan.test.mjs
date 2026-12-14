@@ -45,10 +45,12 @@ import {
   RULES,
   allowlistFault,
   applyAllowlist,
+  declaredSecretFindings,
   declaredSecretPaths,
   entropy,
   inspect,
   loadAllowlist,
+  loadExtraRules,
   payloadFault,
   redact,
   resolveRange,
@@ -711,6 +713,47 @@ test("a declared secret path that stays ignored is never a finding", () => {
   }
 });
 
+test("a glob declaration matches a tracked path at any depth, as .gitignore reads it", () => {
+  // The scaffold ships `*.key`-shaped entries; `certs/server.key` is the shape
+  // they name. An anchored whole-path match would find only a root-level
+  // `server.key`, so the shipped default under-reports on day one — the
+  // declaration is read the way `git` reads it, not the way one regex anchors.
+  const files = ["certs/server.key", "server.key", "certs/store.pem", "docs/notes.md"];
+  const found = declaredSecretFindings(["*.key", "*.pem"], files).map((finding) => finding.file);
+  assert.deepEqual(found, ["certs/server.key", "server.key", "certs/store.pem"], "a glob matches at any depth; a literal path still matches exactly");
+  // The detail names the declaration the project wrote, as before.
+  assert.match(
+    declaredSecretFindings(["*.key"], ["certs/server.key"])[0].detail,
+    /declared "\*\.key" a secret holder/u,
+  );
+  // A negation still narrows its own declaration at any depth.
+  assert.deepEqual(
+    declaredSecretFindings(["*.pem", "!example.pem"], ["certs/a.pem", "example.pem"]).map((f) => f.file),
+    ["certs/a.pem"],
+  );
+  // A directory entry is still judged by the files it contains, and a deep
+  // glob still matches a deeper path.
+  assert.deepEqual(declaredSecretFindings(["secrets/"], ["secrets/store.txt"]).map((f) => f.file), ["secrets/store.txt"]);
+  assert.deepEqual(declaredSecretFindings(["certs/**/*.key"], ["certs/deep/server.key"]).map((f) => f.file), ["certs/deep/server.key"]);
+});
+
+test("the tracked declared-path finding stays fail-closed for a nested declared path", () => {
+  const t = fixtureRepo();
+  try {
+    t.write(".gitignore", "# START: Secrets\n*.key\n# END: Secrets\n");
+    t.commit("chore: declare the secrets section");
+    fs.mkdirSync(path.join(t.root, "certs"), { recursive: true });
+    t.write("certs/server.key", "NOT_A_CREDENTIAL_SHAPE=just-a-value\n");
+    git(t.root, ["add", "-f", "certs/server.key"]);
+    git(t.root, ["commit", "-q", "-m", "feat: a forced add under a directory"]);
+    const result = CLI(["--root", t.root, "--all"]);
+    assert.equal(result.status, 1, `a nested declared secret fails the scan: ${result.stdout}${result.stderr}`);
+    assert.match(result.stdout, /FINDING certs\/server\.key — secret-declared-path-tracked/u);
+  } finally {
+    fs.rmSync(t.root, { recursive: true, force: true });
+  }
+});
+
 test("the tracked declared-path finding is fail-closed in a range too, and the allowlist cannot silence it", () => {
   const t = fixtureRepo();
   try {
@@ -816,6 +859,47 @@ test("a malformed extra rule refuses the scan instead of being skipped", () => {
     assert.equal(result.status, 2, `an uncompilable pattern is a usage error: ${result.stdout}${result.stderr}`);
     assert.match(result.stderr, /acme-token/u);
     assert.match(result.stderr, /regular expression/u);
+  } finally {
+    fs.rmSync(t.root, { recursive: true, force: true });
+  }
+});
+
+test("a plain .json declaration is read as the declared pattern: no jsonc rewrite", () => {
+  // A trailing comma is jsonc's convenience, a quantifier `{24,}` is the
+  // declared shape — and the two must not meet: the strip rewrites only what
+  // jsonc actually wrote, and the extension the file carries is what decides.
+  const t = fixtureRepo();
+  try {
+    const pattern = "\\baq_[A-Za-z0-9]{24,}\\b";
+    t.write(
+      path.join(".pi", "agentic-workflow.json"),
+      `${JSON.stringify({ secretsScan: { extraRules: [{ name: "aq-token", pattern, description: "the declared shape" }] } }, null, 2)}\n`,
+    );
+    const base = t.commit("chore: declare the shape with a range quantifier");
+    const loaded = loadExtraRules(t.root);
+    assert.deepEqual(loaded.errors, [], `the declaration loads clean: ${loaded.errors.join("; ")}`);
+    assert.equal(loaded.rules[0].pattern.source, pattern, "the declared quantifier survives a plain .json read");
+    t.write("app.txt", `token aq_${"A1b2C3d4E5f6G7h8I9j0K1l2M3n4"}\n`);
+    t.commit("feat: a token past the floor");
+    const result = CLI(["--root", t.root, "--base", base]);
+    assert.equal(result.status, 1, `the declared shape matches as written: ${result.stdout}${result.stderr}`);
+    assert.match(result.stdout, /FINDING app\.txt:1 — aq-token/u);
+  } finally {
+    fs.rmSync(t.root, { recursive: true, force: true });
+  }
+});
+
+test("a .jsonc declaration still strips comments and trailing commas, and keeps the declared quantifier", () => {
+  const t = fixtureRepo();
+  try {
+    const pattern = "\\baq_[A-Za-z0-9]{24,}\\b";
+    t.write(
+      path.join(".pi", "agentic-workflow.jsonc"),
+      `// the project's own shapes\n{\n  "secretsScan": {\n    "extraRules": [\n      // a 24+-character token\n      { "name": "aq-token", "pattern": ${JSON.stringify(pattern)}, "description": "the declared shape", },\n    ],\n  },\n}\n`,
+    );
+    const loaded = loadExtraRules(t.root);
+    assert.deepEqual(loaded.errors, [], `the jsonc declaration loads clean: ${loaded.errors.join("; ")}`);
+    assert.equal(loaded.rules[0].pattern.source, pattern, "a trailing comma is stripped; the string literal is not rewritten");
   } finally {
     fs.rmSync(t.root, { recursive: true, force: true });
   }
