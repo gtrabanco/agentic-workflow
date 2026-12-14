@@ -100,18 +100,19 @@ test("S2: the apply shape keeps its frozen ledger and its correction bounds", ()
 
 test("S2: the apply shape writes state through the runners that own it", () => {
   // The independent obligation this pins is the state-write rule the delivered
-  // units exercised (the 916/928/929 corrections): a roadmap row moves through
-  // the writers with their own guards (CAS expectation, key-preserve), a row
-  // removal has no writer at all and is routed, a journal correction goes
-  // through --supersedes, and a consumed ledger is validated by the strict
-  // reader the moment it is written — never hand-edited prose anywhere.
+  // units exercised (the 916/928/929 corrections, the 926 row-remove writer): a
+  // roadmap row moves through the writers with their own guards (CAS
+  // expectation, key-preserve), a row removal goes through
+  // `ceremony roadmap row-remove`, a journal correction goes through
+  // --supersedes, and a consumed ledger is validated by the strict reader the
+  // moment it is written — never hand-edited prose anywhere.
   const text = read("aw-apply");
   for (const marker of [
     "roadmap row-upsert",
     "roadmap fixrow",
     "--expect",
     "key-cell rule",
-    "no writer",
+    "row-remove",
     "journal write --supersedes",
     "unit-doc validate",
     "ceremony tier classify",

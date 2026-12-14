@@ -15,7 +15,7 @@ import { spawn } from "node:child_process";
 
 // ── SDK imports ──────────────────────────────────────────────────────────
 import { create, setSection, evidence_addRow, progress_logEntry, validate } from "../src/edit/UnitDoc.mjs";
-import { rowUpsert, annotate, fixRowUpsert, findRow } from "../src/edit/Roadmap.mjs";
+import { rowUpsert, annotate, fixRowUpsert, rowRemove, fixRowRemove, findRow } from "../src/edit/Roadmap.mjs";
 import { readShared } from "../src/writer/driver.mjs";
 import { rowAdd } from "../src/edit/Changelog.mjs";
 import { ceilingRebase } from "../src/edit/Budgets.mjs";
@@ -282,6 +282,170 @@ describe("Roadmap", () => {
     ok(stale !== undefined && !stale.includes("annotated the reader's row"), `the note went to the stale first row: ${stale}`);
     const kept = rows.find((l) => l.includes("in-progress"));
     ok(kept !== undefined && kept.includes("annotated the reader's row"), kept);
+  });
+});
+
+// ── Roadmap removal writers (issue #926) ────────────────────────────────
+
+describe("Roadmap removal writers (issue #926)", () => {
+  let dir;
+  const featureDoc = [
+    "# Roadmap",
+    "",
+    "## Features",
+    "",
+    "| NN | Slug | Status | Depends on | Summary |",
+    "| --- | --- | --- | --- | --- |",
+    "| 91 | `toy` | in-progress | — | a toy feature |",
+    "| 92 | `keep` | planned | — | a sibling row |",
+    "",
+    "## Fixes",
+    "",
+    "| Issue | Topic | Status | Notes |",
+    "| --- | --- | --- | --- |",
+    "| [#77](https://github.com/gtrabanco/agentic-workflow/issues/77) | toy | in-progress | a toy fix |",
+    "",
+  ].join("\n");
+
+  before(() => {
+    dir = mkdtempSync(join(tmpdir(), "aw-roadmap-remove-"));
+  });
+
+  after(() => {
+    if (dir && existsSync(dir)) rmSync(dir, { recursive: true, force: true });
+  });
+
+  it("rowRemove deletes the keyed feature row and carries every other byte through", () => {
+    const path = join(dir, "REMOVE-FEATURE.md");
+    writeFileSync(path, featureDoc, "utf8");
+    const receipt = rowRemove(path, { nn: "91" });
+    strictEqual(receipt.ok, true);
+    strictEqual(receipt.service, "roadmap");
+    strictEqual(receipt.op, "rowRemove");
+    strictEqual(receipt.schema, "roadmap-table@1");
+    ok(/^[0-9a-f]{8}$/.test(receipt.before));
+    ok(/^[0-9a-f]{8}$/.test(receipt.after));
+    const expected = featureDoc.replace("| 91 | `toy` | in-progress | — | a toy feature |\n", "");
+    strictEqual(readFileSync(path, "utf8"), expected);
+  });
+
+  it("rowRemove removes every duplicate row keyed by the same NN", () => {
+    const path = join(dir, "REMOVE-DUPES.md");
+    const doc = [
+      "# Roadmap",
+      "",
+      "| NN | slug | status | depends-on | description |",
+      "|---|---|---|---|---|",
+      "| 99 | `dup-slug` | idea | — | first copy |",
+      "| 77 | `other-unit` | planned | — | untouched row |",
+      "| 99 | `dup-slug` | in-progress | — | second copy |",
+      "",
+    ].join("\n");
+    writeFileSync(path, doc, "utf8");
+    const receipt = rowRemove(path, { nn: "99" });
+    strictEqual(receipt.ok, true);
+    const after = readFileSync(path, "utf8");
+    strictEqual(after.includes("| 99 |"), false, "a duplicate survived the removal");
+    ok(after.includes("| 77 | `other-unit` | planned | — | untouched row |"), after);
+    strictEqual(after, doc.replace(/^\| 99 \|.*\n/gm, ""));
+  });
+
+  it("rowRemove refuses an absent NN as invalid-document and writes no byte", () => {
+    const path = join(dir, "REMOVE-ABSENT.md");
+    writeFileSync(path, featureDoc, "utf8");
+    throws(
+      () => rowRemove(path, { nn: "404" }),
+      (error) => {
+        strictEqual(error.name, "WriterError");
+        strictEqual(error.reason, "invalid-document");
+        ok(error.message.includes("404"), error.message);
+        return true;
+      },
+    );
+    strictEqual(readFileSync(path, "utf8"), featureDoc, "a refusal writes no byte");
+  });
+
+  it("rowRemove refuses a stale expected as stale-read before mutation and accepts the fresh revision", () => {
+    const path = join(dir, "REMOVE-CAS.md");
+    writeFileSync(path, featureDoc, "utf8");
+    const stale = readShared(path).revision;
+    // Another write moves the table before the stale removal runs.
+    annotate(path, "92", "a concurrent write");
+    const moved = readFileSync(path, "utf8");
+    throws(
+      () => rowRemove(path, { nn: "91", expected: stale }),
+      (error) => {
+        strictEqual(error.name, "WriterError");
+        strictEqual(error.reason, "stale-read");
+        strictEqual(error.details.expected, stale);
+        ok(/^[0-9a-f]{64}$/.test(error.details.actual));
+        return true;
+      },
+    );
+    strictEqual(readFileSync(path, "utf8"), moved, "the stale refusal wrote a byte");
+    const fresh = readShared(path).revision;
+    const receipt = rowRemove(path, { nn: "91", expected: fresh });
+    strictEqual(receipt.ok, true);
+    ok(readFileSync(path, "utf8").includes("— a concurrent write"));
+    strictEqual(readFileSync(path, "utf8").includes("| 91 |"), false);
+  });
+
+  it("fixRowRemove deletes the keyed fix row(s) and leaves the Features table and foreign rows untouched", () => {
+    const path = join(dir, "REMOVE-FIX.md");
+    const doc = [
+      "# Roadmap",
+      "",
+      "## Features",
+      "",
+      "| NN | Slug | Status | Depends on | Summary |",
+      "| --- | --- | --- | --- | --- |",
+      "| 91 | `toy` | in-progress | — | a toy feature |",
+      "",
+      "## Fixes",
+      "",
+      "| Issue | Topic | Status | Notes |",
+      "| --- | --- | --- | --- |",
+      "| [#77](https://github.com/gtrabanco/agentic-workflow/issues/77) | toy | done | first copy |",
+      "| [#78](https://github.com/gtrabanco/agentic-workflow/issues/78) | other | in-progress | keep me |",
+      "| [#77](https://github.com/gtrabanco/agentic-workflow/issues/77) | toy | done | duplicate copy |",
+      "",
+    ].join("\n");
+    writeFileSync(path, doc, "utf8");
+    const receipt = fixRowRemove(path, { issue: 77 });
+    strictEqual(receipt.ok, true);
+    strictEqual(receipt.op, "fixRowRemove");
+    const after = readFileSync(path, "utf8");
+    strictEqual(after.includes("[#77]"), false, "a duplicate fix row survived the removal");
+    ok(after.includes("[#78](https://github.com/gtrabanco/agentic-workflow/issues/78)"), after);
+    ok(after.includes("| 91 | `toy` | in-progress | — | a toy feature |"), after);
+    ok(after.includes("## Features"), after);
+  });
+
+  it("fixRowRemove refuses an absent issue and a document with no Fixes table without writing", () => {
+    const path = join(dir, "REMOVE-FIX-ABSENT.md");
+    writeFileSync(path, featureDoc, "utf8");
+    throws(
+      () => fixRowRemove(path, { issue: 404 }),
+      (error) => {
+        strictEqual(error.name, "WriterError");
+        strictEqual(error.reason, "invalid-document");
+        ok(error.message.includes("404"), error.message);
+        return true;
+      },
+    );
+    strictEqual(readFileSync(path, "utf8"), featureDoc);
+    const noFixes = join(dir, "REMOVE-NO-FIXES.md");
+    const featuresOnly = "# Roadmap\n\n## Features\n\n| NN | Slug | Status | Depends on | Summary |\n| --- | --- | --- | --- | --- |\n| 91 | `toy` | in-progress | — | a toy feature |\n";
+    writeFileSync(noFixes, featuresOnly, "utf8");
+    throws(
+      () => fixRowRemove(noFixes, { issue: 77 }),
+      (error) => {
+        strictEqual(error.name, "WriterError");
+        strictEqual(error.reason, "invalid-document");
+        return true;
+      },
+    );
+    strictEqual(readFileSync(noFixes, "utf8"), featuresOnly);
   });
 });
 
