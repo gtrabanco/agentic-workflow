@@ -1,0 +1,7 @@
+## 2026-12-14T19:59:16Z — fix/952-grouped-consent-single-select — narrative
+- **Commits:** 4 (`99200d71…ac01c3f0`)
+- **Files:** 7 files
+- **Summary:** Applied issue #952 through the local minimal path (aw-apply, passive tier): init-workspace now declares the consent-round grammar as one consent item per yes/no question, so independent offers are never grouped into one ask_user form question; bootstrap discovery and write point back to the owner grammar. PR #973 opened (Closes #952), roadmap row 952 settled through fixrow with CAS to done · PR #973, passive readback recorded as docs/passive/2026-12-14-952-init-workspace-consent-round-grammar.md, changeset declared, full local gate (22 steps) green.
+- **Decisions:** Option 1 (one consent item per yes/no question) over the grouped multi-select alternative, matching open-questions@1's one-row-per-question shape; the owner grammar lives in skills/init-workspace/SKILL.md § Consent — Consent-round grammar with discovery/write pointers only (IR11). Roadmap row 952's corrupted trailing cells were dropped by the same 4-column fixrow splice. A standalone ceremony-passive suite rerun hit its 5s timeouts under host load ~13; the same suite passed inside the full gate (ceremony-passive.test.mjs 13.7s).
+- **Next:** Owner review of PR #973 (https://github.com/gtrabanco/agentic-workflow/pull/973, open, awaiting human merge); merge closes #952.
+- **Supersedes:** 20261214T192408Z-fix-952-grouped-consent-single-select-narrative-01a275fd-27b3-7534-979f-a34e36ffc8f9.md
