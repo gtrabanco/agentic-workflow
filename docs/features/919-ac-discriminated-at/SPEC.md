@@ -125,6 +125,111 @@ wording the rules touch is edited in place, not superseded by a second
 document, and no `advisory`-capped row in a merged unit is re-judged
 retroactively (Non-goals).
 
+## Design record (steps 1–4, fused at standard tier)
+
+### The record lives in the row, not in a second ledger
+
+The census receipt drove this: the ad-hoc practice is real but thin (40 `E`
+lines across unit docs, only 4 discrimination-shaped), so a record that lived
+in a separate file would outrun its supply — nobody would keep it current. The
+record is therefore **one extra annotation on the row the unit doc already
+writes**, not a new carrier:
+
+- on an `## Evidence` table row (legacy shape) — a `discriminated-at:` cell;
+- on a `## Log` `E` line (the re-cut shape this repo's own units use) — the
+  same annotation inline, e.g.
+  `` `bun scripts/discriminated-at.test.mjs` · exit 1 · … · discriminated-at:
+  <red-commit-sha>, restored green at <green-commit-sha> ``;
+- on an obligation row's validator column, the same two shas inline.
+
+Three states the machine reads: **present** (the shas recorded),
+**present-with-red** (the mutated run's failure recorded beside it — the shape
+E1/E5/E6 of unit 556 already exemplify), and **absent** (no annotation — the
+row caps at advisory). A malformed record (a sha that resolves to nothing, a
+red claim with no recorded failure) is a declared finding, never silently
+dropped.
+
+### Machine check — decision and receipts
+
+**Carrier: `cli`** (decision D4, with receipts). The check is deterministic
+and its inputs are per-run (the unit doc path), exactly the carrier class the
+inventory's rule names — but its discriminative value depends on the
+single-repo-leak census finding (#717): two or more E2/E3-shaped false greens
+in the corpus prove the failure mode recurs in *this* project's own history,
+which is what moves the row's recurrence to the migrate tier. At one observed
+instance the row lands at `cli` with `judgment-needed` and the census's
+re-trigger recorded; the graduation table decides the rest when the census
+speaks. **Not a runner subcommand in this unit**: wiring a `main()` into
+`RUNNER_COMMANDS` + `help.mjs` is the pattern (observed at
+`packages/agentic-workflow/src/runner/runner-commands.mjs:101` for
+`test-obligation-tags`, implemented in
+`packages/agentic-workflow/src/test-obligation-tags/index.mjs` with `export
+function main(argv, context)`), but it widens the shipped command surface to a
+rule whose corpus evidence is one repo's ad-hoc practice — the graduation
+route starts at the scripts/ carrier the root suite runs, and a runner
+subcommand is the *next* unit's move if the census sustains it. (The issue's
+shape sentence offered either; this is the recorded choice between them.)
+
+**Verdict surface:** the check prints `DISCRIMINATED-AT <PASS|FAIL|DEGRADED>
+— <reason>` naming the row; exit 0 pass, 1 fail, 2 usage — the same shape
+`test-obligation-tags` emits (`process.exit(report.endsWith("verdict: PASS") ? 0
+: 1)`, observed at `packages/agentic-workflow/src/test-obligation-tags/index.mjs:719`).
+Every progress line goes to stderr (`docs/workflow/FEEDBACK.md`; IR12) —
+stdout and the exit code stay the machine receipt.
+
+### Stage 2 — orient (the claims, tiered)
+
+| Claim | Tier | Cost of being wrong | Verdict |
+|---|---|---|---|
+| CV1: S5's admission rule is extendable prose | 0 provenance | low | confirmed — `skills/verification-contract/SKILL.md` §Every criterion… (INV-004) |
+| CV2: the census proves the ad-hoc practice is thin | 0 provenance | low | confirmed — the grep receipt (INV-005) |
+| CV3: the machine check's carrier class | 1 research | low (reversible: a row moves between carriers by editing the inventory) | decided at `cli` with the census re-trigger (D4) — the graduation rule's own arithmetic re-decides it when the census moves |
+| CV4: the record's grammar | 0 provenance + owner ratification at the ask stage | medium (a frozen grammar is costly to re-cut) | proposed `discriminated-at: <red-sha>, restored green at <green-sha>`; asked below |
+| CV5: obligations interplay — a `verified` obligation row whose validator was never discriminated caps at advisory | 0 provenance | low | confirmed — the `verification-contract` Validation ladder + LEDGERS row contract read together (INV-007) |
+| CV6: consumers cite, never restate (IR11) | 0 provenance | low | confirmed — AGENTS.md Inviolable rules table (IR11 row) |
+
+No tier-2 claim remains outside the ask stage: CV4 is the one question that
+binds the contract's shape, and it goes to the owner below.
+
+### Boundary closure (design)
+
+- **Entities**: the unit doc (evidence carrier owner); the Evidence row / E
+  line (the row the annotation lands on); the discrimination record (the
+  annotation's value — two shas + red outcome); the validator (the command the
+  row cites); the check (the script that classifies rows). Each names its role
+  in the carrier it lives in.
+- **Actors**: the lane's planner (freezes criteria), the executor (records
+  runs), the reviewer (signs `verified`), the check (refuses), the owner
+  (ratifies the grammar). No new actor is coined.
+- **Accepted inputs**: an Evidence row or E line carrying the annotation with
+  two resolvable shas; a red outcome recorded on the mutated run. **Rejected**:
+  an annotation with one sha, an annotation whose red claim has no recorded
+  failure, an annotation on a row no validator cites — each a declared finding.
+- **Deferrals**: the #918 stage integration and the census-driven runner
+  subcommand — both already recorded in `## Future`.
+
+### The project headlight (issue #743)
+
+`runner charter state --guide AGENTS.md --slots "Active objective,Standing requirements"`
+answers `slot absent` for both slots — this guide's charter section predates
+the slot mechanism and names its answers under its own headings (Objectives
+layer, Verification-criteria catalogue) instead. Recorded as the degraded read
+the rule orders (`charter: active-objective slot-absent`, `charter:
+standing-requirements slot-absent`); the objective-alignment question is asked
+anyway as Q4 (the owner's answer, never inferred), and the standing-requirements
+duty is answered per-surface in `## Non-functional requirements` from the
+request alone. Neither slot blocks the scope.
+
+### Precondition closure
+
+| Prerequisite | Outcome |
+|---|---|
+| The S5 carrier exists and is editable | exists — `skills/verification-contract/SKILL.md` (read this run) |
+| The unit-doc template mirrors exist | exists — `docs/features/_TEMPLATE/SPEC.md`, `template/docs/features/_TEMPLATE/SPEC.md` |
+| The inventory accepts a new row at the computed carrier | exists — `docs/workflow/GATE_INVENTORY.md` + `packages/agentic-workflow/src/prose-gate-inventory/index.mjs` (row shape read) |
+| The single-repo-leak census exists to answer the recurrence question | exists — `runner single-repo-leaks` (subcommand table confirmed) |
+| A red-first suite can land before the check exists | exists — `scripts/red-first.mjs` (AGENTS.md Verification) |
+
 ## Non-goals
 
 - No mandate that *every* test carry a recorded mutation run — the rule scopes
@@ -313,9 +418,9 @@ hand-off and answered by the owner there.
 
 ## Next
 
-Research step (lane step 1 of the triage), then the design step's batched ask
-(DESIGN.md) — the two open questions in decisions.md (Q1 record grammar/home,
-Q2 machine-check carrier) are answered there before the plan freezes.
+The owner answers Q3/Q4 (decisions.md `open-questions@1` block): ratify the
+record grammar, confirm the objective alignment. Then the plan cut freezes the
+tasks/ledgers, phase-lint runs, and the first execution hand-off is printed.
 
 ## References
 
