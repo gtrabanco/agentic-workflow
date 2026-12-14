@@ -392,6 +392,18 @@ No OPEN row: this unit runs the owner's local inline apply workflow (no
 External verification by the owner of the PR this unit opens (no merge, no
 self-approval).
 
+```text
+EXTERNAL VERIFY — base: a58c625423d6164ff2d6ae59830ad9792ae4573c · head: 624a16eb450bcf45d8dea220400e222edee94f7d
+Blockers: 0
+Advisories: 0
+Known: 1 — docs/fix/925-roadmap-upsert-notes-preservation/SPEC.md:331 (## Known pre-existing issues, bullet 2) → the insert-arm literal forge base is recorded in the unit doc itself (owner-scope decision, out of #925); docs/LOGS.md 2026-12-13 22:06 fragment → `ceremony roadmap settle` reads fix rows with feature-column positions (settled 0 on every probed shape; recorded, not this unit's surface)
+Sibling sweep: clean — no surface asserts the retired caller-url-wins contract; the retired assertion survives only in a test comment naming its own retirement and in the #928/#916 records (historical, dated)
+Completeness: S1–S4 resolved — every task P1–P6 carries its (Implements: S#) and its validator re-ran green here; Obligations O1–O7 all verified, each validator reproduced in this session
+Spot check: bun test packages/agentic-workflow/test/edit.test.mjs → 47 pass / 0 fail, match (E2 recorded 60 pass across edit+driver; edit alone re-derived 47 — consistent)
+Verdict: VERIFIED
+Verified 2026-12-14 by an external aw-review session (no overlap with the apply session's ids; read-only throughout, scratch copies removed)
+```
+
 ## References
 
 - Issue [#925](https://github.com/gtrabanco/agentic-workflow/issues/925) — `Closes #925`.
