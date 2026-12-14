@@ -206,14 +206,16 @@ Ledger embedded (S unit-sized): the design claims land in the unit folder's `sou
 - **E11** — 2026-12-14, `bun scripts/local-gate.mjs --only crate-suite-bun,crate-suite-node` · exit 0 · 2 steps in 527s — the crate suite is green on bun and node (reconstruct, query, exports and every sibling suite)
 - **E12** — 2026-12-14, docs step (leg 2) — `docs/workflow/TELEMETRY.md` created as D1's cross-unit promotion home (the attribution rule, its honesty bar, its single executable owner, the receipt/query surfaces); indexed in `docs/workflow/README.md` and `AGENTS.md`'s deep references; declared in the `**Decision records:**` slot (`runner decision-promotion .` → `verdict | clean`, D1 now `cross-unit`); `docs/workflow/SKILL_CONTEXT_BUDGETS.json` re-pinned (TELEMETRY.md 83 / 1,106; AGENTS.md 834 / 18,687 after the two index rows) — `runner skill-context --documents` → `ok: true`; the reading-coverage ledger rowed both new files (`bun test scripts/reading-coverage.test.mjs` 6/0); `packages/agentic-workflow/README.md`'s `telemetry reconstruct` paragraph now names the attribution rule (the old "never attributes a unit" sentence deleted); `.changeset/947-telemetry-unit-attribution.md` added so the version-parity content gate passes
 - **E13** — 2026-12-14, `bun scripts/local-gate.mjs` (leg 2) · exit 0 · every step green (root-suite, schema-build, crate-suite-bun, crate-suite-node, version-parity-content, docs-generated-projection and the rest) — AC4 met at close
+- **E14** — 2026-12-14, P4 release: branch `feat/947-telemetry-unit-attribution` pushed (`154fd5853`, pre-push gate PASS), PR [#964](https://github.com/gtrabanco/agentic-workflow/pull/964) opened (`Closes #947`), `runner roadmap docs/ROADMAP.md rowUpsert` set row 947 `done · [#964](…)` (every other cell preserved), `runner roadmap-settle --root .` → `verdict: PASS`, `violations: 0`
 
 ## Next
 
-Review step (relay final review, attempt 1) and P4 release settle (roadmap row 947 via `runner roadmap rowUpsert` after the PR exists, `runner roadmap-settle` exit 0). AC1–AC4 verified above.
+Final review (relay attempt 1) is the remaining gate; implementation, evidence, docs and release are done. The PR #964 is open against main.
 
 ## References
 
 - Issue [#947](https://github.com/gtrabanco/agentic-workflow/issues/947) (this unit; `Closes #947`)
+- PR: [#964](https://github.com/gtrabanco/agentic-workflow/pull/964) · Branch: `feat/947-telemetry-unit-attribution` · Commit: `154fd5853` (the docs step; the phase commits `13cd3436b` red, `bc9d25f4a` green, `06c403029` evidence)
 - Issue [#855](https://github.com/gtrabanco/agentic-workflow/issues/855) / PR [#950](https://github.com/gtrabanco/agentic-workflow/pull/950) — blocked-by, satisfied (closed 2026-12); the reconstruction and the query engine this unit feeds
 - Fix unit `docs/fix/624-reconstruct-telemetry-from-pi-transcripts/` — S5's recorded refusal, the floor this unit may only lift where evidence is honest
 - Roadmap rows #946/#948/#949 — the shared Future sweep (soft order, no PR stacking)
