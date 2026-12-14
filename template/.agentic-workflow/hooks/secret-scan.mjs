@@ -474,17 +474,18 @@ function declarationMatches(declaration, file) {
  * One declaration against one tracked path, read the way `.gitignore` reads
  * it — not the way one anchored regex anchors.
  *
- * A declaration with no separator in it (`*.key`, `.env`) may match at any
- * depth, which is how `git` judges it — that is what makes the scaffold's
- * shipped defaults find `certs/server.key`, not only a root-level `server.key`.
- * A declaration that carries a separator (`certs/*`, `docs/examples/*.md`) is
- * anchored to the `.gitignore`'s own level, the root here, so it matches from
- * the first path segment on. A leading `**` (`**\/*.key`) says "any depth" in
- * its own words and is judged the same way a slash-less spelling is. Inside
- * one segment `*` and `?` stay below the separators and `**` between two
- * separators crosses them, so the compiled matcher reads the declaration the
- * same way the walk would — with the compilation paid once per spelling,
- * never once per (declaration × file) pair.
+ * A declaration with no separator in it (`*.key`, `.env`, a bare `secrets`)
+ * may match at any depth, which is how `git` judges it — that is what makes
+ * the scaffold's shipped defaults find `certs/server.key`, not only a
+ * root-level `server.key`. A declaration that carries a separator (`certs/*`,
+ * `docs/examples/*.md`) is anchored to the `.gitignore`'s own level, the root
+ * here, so it matches from the first path segment on. A leading `**` says
+ * "any depth" in its own words and is judged the same way a slash-less
+ * spelling is. Inside one segment `*` and `?` stay below the separators and a
+ * two-star segment between two separators crosses them, so the compiled
+ * matcher reads the declaration the same way the walk would — with the
+ * compilation paid once per spelling, never once per
+ * (declaration × file) pair.
  */
 function gitignorePathMatches(pattern, file) {
   return declarationRegExp(pattern).test(file);
@@ -505,7 +506,10 @@ function gitignorePathMatches(pattern, file) {
  * the root. A floating declaration (slash-less, or opening with the two-star
  * segment) compiles to a start-or-separator-anchored tail, so the one object
  * answers every depth the walk would have tried — including a root-level
- * path, where that anchor matches the start itself.
+ * path, where that anchor matches the start itself. A trailing two-star keeps
+ * the dot-star that swallows the rest of the path, which is how a bare
+ * directory name (`secrets`) comes to hold everything under it, the way `git`
+ * reads it.
  */
 const declarationRegExpCache = new Map();
 function declarationRegExp(pattern) {
@@ -515,23 +519,44 @@ function declarationRegExp(pattern) {
     let out = "";
     for (let index = 0; index < pattern.length; index += 1) {
       const char = pattern[index];
+      if (char === "\\" && index + 1 < pattern.length) {
+        // A backslash escapes the next character, which is how `.gitignore`
+        // writes a literal `*`, `?` or space: the pair lands in the pattern
+        // as the bare character, metacharacters quoted.
+        out += pattern[index + 1].replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        index += 1;
+        continue;
+      }
       if (char === "*") {
         if (pattern[index + 1] === "*") {
-          // `**` followed by a separator crosses directories, and the
-          // crossing is optional — zero directories count too; a trailing or
-          // interior `**` with no separator after it crosses everything.
+          // A two-star segment followed by a separator crosses directories
+          // (leading or middle `**/`), and the crossing is optional — zero
+          // directories count too. A `**` that starts a segment with no
+          // separator after it (a trailing `**`) crosses everything inside
+          // what it follows. Any other two-star — one glued inside a segment
+          // (`a**b`) — is `git`'s "regular asterisks": it stays inside one
+          // segment like `*` does.
           if (pattern[index + 2] === "/") {
             out += "(?:.*/)?";
             index += 2;
-          } else {
+          } else if (index === 0 || pattern[index - 1] === "/") {
             out += ".*";
+            index += 1;
+          } else {
+            out += "[^/]*";
             index += 1;
           }
         } else out += "[^/]*";
       } else if (char === "?") out += "[^/]";
       else out += char.replace(/[.+^${}()|[\]\\]/g, "\\$&");
     }
-    compiled = new RegExp(anchored ? `^${out}$` : `(?:^|/)${out}$`);
+    // `$` alone would make the declaration match only a whole file path. But
+    // `git` also ignores everything under a directory a declaration names, so
+    // a match that stops at a segment boundary pulls the rest of the path:
+    // `secrets` holds `secrets/x.txt`, `certs/*` holds `certs/sub/deep/c.txt`.
+    // The `(?:/.*)?$` tail is that pull — the same match, or the same match
+    // plus every file under what it named.
+    compiled = new RegExp(anchored ? `^${out}(?:/.*)?$` : `(?:^|/)${out}(?:/.*)?$`);
     declarationRegExpCache.set(pattern, compiled);
   }
   return compiled;

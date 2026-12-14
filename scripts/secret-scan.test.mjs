@@ -731,13 +731,19 @@ test("a glob declaration matches a tracked path at any depth, as .gitignore read
     declaredSecretFindings(["*.pem", "!example.pem"], ["certs/a.pem", "example.pem"]).map((f) => f.file),
     ["certs/a.pem"],
   );
-  // A directory entry is still judged by the files it contains, and a deep
-  // glob still matches a deeper path — and, as `git` reads `a/**/b` against
-  // `a/b`, zero directories between the stars' ends count too.
+  // A deep glob still matches a deeper path, zero directories between the
+  // stars' ends count too (`a/**/b` matches `a/b`, the way `git` reads it), a
+  // bare directory name holds everything under it, a two-star glued inside a
+  // segment stays inside that segment (`a**b` is `a*b`, git's "regular
+  // asterisks"), and a backslash-escaped mark is the literal character.
   assert.deepEqual(declaredSecretFindings(["secrets/"], ["secrets/store.txt"]).map((f) => f.file), ["secrets/store.txt"]);
   assert.deepEqual(declaredSecretFindings(["certs/**/*.key"], ["certs/deep/server.key"]).map((f) => f.file), ["certs/deep/server.key"]);
   assert.deepEqual(declaredSecretFindings(["certs/**/*.key"], ["certs/server.key"]).map((f) => f.file), ["certs/server.key"]);
   assert.deepEqual(declaredSecretFindings(["**/*.key"], ["server.key"]).map((f) => f.file), ["server.key"]);
+  assert.deepEqual(declaredSecretFindings(["secrets"], ["secrets/store.txt", "secretsy.txt", "a/secrets/b.txt"]).map((f) => f.file), ["secrets/store.txt", "a/secrets/b.txt"]);
+  assert.deepEqual(declaredSecretFindings(["certs/*"], ["certs/sub/b.txt", "certs/sub/deep/c.txt", "deep/certs/a.txt"]).map((f) => f.file), ["certs/sub/b.txt", "certs/sub/deep/c.txt"]);
+  assert.deepEqual(declaredSecretFindings(["a**b"], ["axxb", "ab", "a/b/x"]).map((f) => f.file), ["axxb", "ab"]);
+  assert.deepEqual(declaredSecretFindings(["\\*admin*"], ["*adminz.txt", "x*adminy.txt"]).map((f) => f.file), ["*adminz.txt"]);
 });
 
 test("the tracked declared-path finding stays fail-closed for a nested declared path", () => {
