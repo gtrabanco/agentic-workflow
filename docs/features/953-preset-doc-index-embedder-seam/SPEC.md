@@ -476,16 +476,34 @@ relay-next: create .agentic-workflow/relays/953-preset-doc-index-embedder-seam/ 
   in 1268s` (the `--jobs 4` run hit the 120 s suite bound on three unrelated
   suites — `flow`, `journal.write`, `runner.ceremony-p1p2` — from worker
   contention; each passes alone under node and under bun, verified).
+- **E30** — coherence review attempt 2 (relay leg 5), 2026-12-15, whole relay
+  result re-checked at branch head `89dc2eaa1`: the two folded findings
+  independently reproduced — F1's no-bill through the real write path
+  (`runDocOp sync` with the env var set, a counting donated transport: `1`
+  `embed` call, `embedded: 1`, where attempt 1 measured `2`), F2's degrade
+  (`TypeError: fetch failed` at the first request → `ok: true`, degradations
+  `["unavailable-embeddings-provider-down"]`, never a seam refusal). AC1–AC6
+  re-reproduced: crate embeddings 68/0, seam suite 17/0, preset 137/0,
+  vendor-neutral 3/0, `tsc --noEmit` exit 0, AC4 grep no hit, AC5 no
+  `pi-nan-provider` in `packages/agentic-workflow/package.json`, AC6 stall
+  abort bounded; O8 `git diff c7b348973..HEAD -- query.mjs` 0 lines, O9 pin
+  `1.10.1`; `red-first` PASS, `corpus-delta-check` PASS (1215/231),
+  `unit-doc validate` ok. Three stale prose sites still described the removed
+  probe — the shipped public type declaration's `resolveTransport` doc
+  (`embeddings.d.mts`), the seam suite's header comment, and the changeset's
+  "numeric `status` on its failures" phrase — corrected; a comment-only test
+  edit, `red-first` still PASS (0 case lines added). Whole gate `bun
+  scripts/local-gate.mjs --jobs 2` · exit 0 · PASS 22 step(s) in 1029 s. No
+  blocker: review attempt 2 of at most 3 approves the corrected result.
 
 ## Next
 
-Coherence review attempt 1 (relay leg 3) raised F1 and F2 against the seam's
-contract probe; both are folded in `43924882b` / `7f4f863cc` with the red suite
-`1523e7bad` (E28), and the review's corpus delta is declared (`5d282bb1b`, E29).
-AC1–AC6 hold at the branch head (crate embeddings 68/0, preset 137/0,
-vendor-neutral 3/0, tsc 0, the crate 109/109 suites, the whole gate PASS at
-`--jobs 2`, O8 empty query diff, O9 pin 1.10.1). The post-correction review is
-attempt 2 of at most 3 — the remaining gate.
+The relay result is complete: coherence review attempt 1 (relay leg 3) raised
+F1 and F2 against the seam's contract probe, both folded in `43924882b` /
+`7f4f863cc` with the red suite `1523e7bad` (E28), the review's corpus delta
+declared (`5d282bb1b`, E29), and the post-correction review attempt 2
+(E30) approves the corrected result with no blocker. AC1–AC6 hold at the
+branch head, O1–O10 are closed, and the whole gate is green.
 
 ## References
 
