@@ -35,3 +35,15 @@ D3 | 2026-12-14 | decision | Q3 | human-owner | ask_user form 78993f45-5890-4971
   the provider breakdown) and the model/provider majority slice per phase;
   the source identity carries the phase discriminator on the spine, never
   the nullable `phase` column (a disabled phase stat keeps its identity).
+- **D6 (2026-12-14, decided in P4)** — the identity collision between the two
+  writers is *named*, never merged away: `sessionKeyOf` keys the ledger's
+  one-row-per-session guard on the source after its producer prefix, so a
+  live per-phase row (`pi:session=<id>#<phase>`, D1) and a reconstruction of
+  the same session (`pi:reconstruct=<id>`) are two keys and the merge appends
+  beside the live row. The write receipt names that in a top-level
+  `source_disagreements` list (`{session, existing, incoming}`), sorted, so
+  the operator sees the same session spelled two ways before merging; the
+  per-destination `jsonl`/`ledger` blocks keep the shape their own cases pin
+  (`deepEqual`), and nothing is overwritten (D2 stands: a live row is never
+  touched). A per-phase reconstruction stays out of scope (the unit's Future
+  row), so a reconstruction keeps the session-id-only spelling.
