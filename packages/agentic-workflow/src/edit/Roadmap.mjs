@@ -668,25 +668,28 @@ function fixTableShape(content) {
  * rewritten from its arguments, the columns it does not know keep the row's own
  * cells (or stay empty on an insert) — a value the writer was never given is
  * never invented.
+ *
+ * The key cell obeys the same rule with one edge: it is the row's **identity**.
+ * On an update a caller `url` that composes a different cell is a conflict to
+ * refuse (`key-moved`, CAS-style) rather than a silent move; a caller that
+ * names no url keeps the row's own cell, and a caller that declares
+ * `keyLinkBase` is composing the cell for a **create** only.
  */
-function fixRowUpsertEdits(content, { issue, url, topic, status, notes }) {
+function fixRowUpsertEdits(content, { issue, url, keyLinkBase, topic, status, notes }) {
   const shape = fixTableShape(content);
   if (!shape.ok) return shape;
   const { lines, offsets, total, end, sepIdx, columns, keyColumn } = shape;
   const values = { topic, status, notes };
-  // The row's key link is its identity (issue #928): when the caller supplies
-  // no url — a notes- or status-only update — the composed cell would be a
-  // bare number and the row's `[#N](issues/N)` link would be silently lost.
-  // On an update the row's own key cell is the value the caller did not speak
-  // about, so it is preserved; an explicit url is the caller declaring the
-  // key (the README's "the link passed in explicitly" contract — and the
-  // consumer-shaped-table normalization the ceremony's settle path owns,
-  // issue #684's extension).
-  const explicitKey = url !== undefined;
+  // An explicit url is the caller declaring the key; a keyLinkBase composes one
+  // from the issue number when the row is created. Neither is a licence to
+  // repoint an existing row (issue #925 S4).
+  const declaredKey = url !== undefined ? `[#${issue}](${url})` : undefined;
+  const createdKey = declaredKey
+    ?? (keyLinkBase === undefined ? String(issue) : `[#${issue}](${String(keyLinkBase).replace(/\/+$/u, "")}/${issue})`);
   const rowLine = (existing, existingKeyCell) =>
     `| ${columns
       .map((cell, i) => {
-        if (i === keyColumn) return explicitKey ? `[#${issue}](${url})` : existingKeyCell ?? existing[i] ?? "";
+        if (i === keyColumn) return existingKeyCell ?? existing[i] ?? createdKey;
         const bound = FIX_COLUMN_VALUES[headerWord(cell)];
         if (bound === undefined) return existing[i] ?? "";
         // A cell the caller did not speak about keeps the row's own value: a
@@ -698,13 +701,22 @@ function fixRowUpsertEdits(content, { issue, url, topic, status, notes }) {
 
   for (let i = sepIdx + 1; i < end && /^\s*\|/.test(lines[i]); i += 1) {
     const cells = rowCells(lines[i]);
-    if (issueKeyInCell(cells[keyColumn] ?? "") === String(issue)) {
-      return { ok: true, edits: [{ start: offsets[i], end: offsets[i] + lines[i].length, replacement: rowLine(cells, cells[keyColumn]) }] };
+    if (issueKeyInCell(cells[keyColumn] ?? "") !== String(issue)) continue;
+    const ownKey = cells[keyColumn] ?? "";
+    // The row's key cell is its identity (issue #925's key column): a caller
+    // url that composes a different cell is a conflict, never a silent move.
+    if (declaredKey !== undefined && ownKey !== "" && ownKey !== declaredKey) {
+      return {
+        ok: false,
+        reason: "key-moved",
+        detail: `the row keyed ${String(issue)} carries key cell '${ownKey}' — the caller's url composes '${declaredKey}'; pass the row's own link or leave the url out`,
+      };
     }
+    return { ok: true, edits: [{ start: offsets[i], end: offsets[i] + lines[i].length, replacement: rowLine(cells, ownKey) }] };
   }
-  // A create has no row to preserve: the caller's url (or the bare issue) composes.
-  const issueCell = url ? `[#${issue}](${url})` : String(issue);
-  return { ok: true, edits: [insertAfterLineEdit(lines, offsets, total, sepIdx, rowLine([], issueCell))] };
+  // A create has no row to preserve: the caller's url, the declared base (or
+  // the bare issue) composes the cell.
+  return { ok: true, edits: [insertAfterLineEdit(lines, offsets, total, sepIdx, rowLine([], createdKey))] };
 }
 
 /**
@@ -715,16 +727,22 @@ function fixRowUpsertEdits(content, { issue, url, topic, status, notes }) {
  * key may sit in any column (a header word `Issue`, `Issues` or `#`), the row is
  * keyed by the issue number in that column's `[#N](url)` or bare numeric cell,
  * and the spliced row carries the table's column count. The link is passed in
- * explicitly — the writer never invents issue links, and an absent `url` leaves
- * the bare number. Upserts: an existing row is updated in place, a new one
- * inserts after the table's separator. The write is a one-line splice;
+ * explicitly — the writer never invents issue links, and neither argument leaves
+ * the bare number on a create. Upserts: an existing row is updated in place, a
+ * new one inserts after the table's separator. The write is a one-line splice;
  * `expected` closes the CAS loop.
+ *
+ * One cell is the row's identity rather than a value to set: an update keeps the
+ * row's own key cell — `url` omitted — and refuses (`key-moved`) a `url` that
+ * composes a different one (issue #925). `keyLinkBase` is the create's
+ * composition (`<base>/<issue>`) for a caller whose link it derives, so a
+ * derived url never becomes an update declaration.
  *
  * Returns a receipt. Throws a WriterError naming the exact constraint a missing
  * or malformed `## Fixes` table failed.
  */
-export function fixRowUpsert(table, { issue, url, topic, status, notes, expected }) {
-  const result = writeShared({ path: table, expected, apply: (content) => fixRowUpsertEdits(content, { issue, url, topic, status, notes }) });
+export function fixRowUpsert(table, { issue, url, keyLinkBase, topic, status, notes, expected }) {
+  const result = writeShared({ path: table, expected, apply: (content) => fixRowUpsertEdits(content, { issue, url, keyLinkBase, topic, status, notes }) });
   if (!result.ok) throwRefusal(result);
 
   // The post-state is judged by the same shape rule that wrote it: the row is

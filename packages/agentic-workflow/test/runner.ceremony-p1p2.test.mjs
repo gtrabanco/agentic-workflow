@@ -412,13 +412,81 @@ test("roadmap: a consumer-shaped Fixes table settles by its own issue column", (
   assert.equal(settled.json.upserted, true, "the receipt reports the write it made");
 
   const after = readFileSync(join(root, "docs/ROADMAP.md"), "utf8");
+  // Re-pinned by issue #925 (decision D1): a status-only write moves the status
+  // and nothing else. The previous expectation was the rewritten key cell — the
+  // ceremony's url, derived from the issue number, repointing a consumer's own
+  // link to this project's forge. The row's key cell is its identity; a create
+  // is where a composed link belongs.
   const expected = consumer.replace(
     "| 77-toy | toy | in-progress | — | [#77](https://example.invalid/issues/77) |",
-    "| 77-toy | toy | done | — | [#77](https://github.com/gtrabanco/agentic-workflow/issues/77) |",
+    "| 77-toy | toy | done | — | [#77](https://example.invalid/issues/77) |",
   );
-  assert.equal(after, expected, "the keyed row's status and issue cells move, every other byte is carried through");
+  assert.equal(after, expected, "the keyed row's status cell moves, every other byte is carried through");
   const row = after.split("\n").find((line) => line.includes("[#77]"));
   assert.equal(row.split("|").slice(1, -1).length, 5, "the spliced row carries the table's column count");
+});
+
+test("roadmap: a status-only row-upsert keeps a bare key cell bare — no link is invented (issue #925)", (t) => {
+  const { root, write } = makeRepo(t);
+  const bare = [
+    "# Roadmap",
+    "",
+    "## Features",
+    "",
+    "| NN | Slug | Status | Depends on | Summary |",
+    "| --- | --- | --- | --- | --- |",
+    "| 91 | `toy` | in-progress | — | a toy feature |",
+    "",
+    "## Fixes",
+    "",
+    "| Issue | Topic | Status | Notes |",
+    "| --- | --- | --- | --- |",
+    "| 77 | toy | in-progress | a toy fix |",
+    "",
+  ].join("\n");
+  write("docs/ROADMAP.md", bare);
+
+  const settled = ceremony(root, "roadmap", "row-upsert", "--slug", "77-toy", "--status", "done");
+  assert.equal(settled.code, 0, settled.stdout + settled.stderr);
+  assert.equal(readFileSync(join(root, "docs/ROADMAP.md"), "utf8").includes("| 77 | toy | done | a toy fix |"), true, "the bare key stays bare and the notes survive");
+});
+
+test("roadmap: row-upsert composes the key link only when it creates the row (issue #925)", (t) => {
+  const { root, write } = makeRepo(t);
+  write("docs/fix/78-toy/SPEC.md", "# fix/78-toy\n\n## Log\n\n");
+
+  const created = ceremony(root, "roadmap", "row-upsert", "--slug", "78-toy", "--status", "in-progress", "--summary", "a new toy fix");
+  assert.equal(created.code, 0, created.stdout + created.stderr);
+  assert.equal(created.json.upserted, true, "the receipt reports the write it made");
+  const row = readFileSync(join(root, "docs/ROADMAP.md"), "utf8")
+    .split("\n")
+    .find((line) => line.includes("[#78]"));
+  assert.equal(row, "| [#78](https://github.com/gtrabanco/agentic-workflow/issues/78) | toy | in-progress | a new toy fix |");
+});
+
+test("roadmap: a status-only row-upsert keeps an empty Notes cell empty (issue #925 boundary)", (t) => {
+  const { root, write } = makeRepo(t);
+  const emptyNotes = [
+    "# Roadmap",
+    "",
+    "## Features",
+    "",
+    "| NN | Slug | Status | Depends on | Summary |",
+    "| --- | --- | --- | --- | --- |",
+    "| 91 | `toy` | in-progress | — | a toy feature |",
+    "",
+    "## Fixes",
+    "",
+    "| Issue | Topic | Status | Notes |",
+    "| --- | --- | --- | --- |",
+    "| [#77](https://github.com/gtrabanco/agentic-workflow/issues/77) | toy | in-progress |  |",
+    "",
+  ].join("\n");
+  write("docs/ROADMAP.md", emptyNotes);
+
+  const settled = ceremony(root, "roadmap", "row-upsert", "--slug", "77-toy", "--status", "done");
+  assert.equal(settled.code, 0, settled.stdout + settled.stderr);
+  assert.equal(readFileSync(join(root, "docs/ROADMAP.md"), "utf8").includes("| [#77](https://github.com/gtrabanco/agentic-workflow/issues/77) | toy | done |  |"), true, "an empty cell is preserved empty, never filled");
 });
 
 // The flag contract (external-verify run 2, 2026-11-22, blocker B2, O20): the
