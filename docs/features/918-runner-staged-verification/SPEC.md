@@ -469,6 +469,16 @@ touches it.
 - **E14** — 2026-12-14, `runner single-repo-leaks --root . --json` · exit 0 · PASS
   (81 commands, the new row declares `resolution: project`, 0 findings).
 - **E15** — 2026-12-14, `runner skill-context` · exit 0 · PASS (39 skills within budget).
+- **E16** — 2026-12-14, `runner charter state --guide AGENTS.md --slots "Evidence driver"`
+  · exit 0 · `filled 1` after the slot text gained the intent-command sentence
+  (AGENTS.md + template/AGENTS.md, generic mechanism per S2).
+- **E17** — 2026-12-14, `runner materialize evidence --guide AGENTS.md --unit
+  docs/features/918-runner-staged-verification/SPEC.md` · exit 0 · `PASS` (driver none,
+  recorded 0, manual 0) — the AC5 validator's `evidence-driver-missing` fires only on a
+  criterion row naming `artifact: screenshot|video|state-snapshot`; this unit's AC rows name
+  none (the phrase appears only in the S2 quote). The behavior the AC protects is pinned by
+  the suite instead: a zero-intent full receipt carries the machine-visible limitation and
+  derives `fail` (E11). Recorded as a plan-time validator mismatch, not an AC rewrite.
 
 ## Next
 
