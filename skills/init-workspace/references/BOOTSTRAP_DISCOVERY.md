@@ -11,7 +11,9 @@
    a private repo — it fails, or in `--mode=git` silently leaves an empty dir; for
    a private source, `git clone` via SSH and copy the `template/` subtree instead.**
 3. **Interview to adapt** — small batched rounds, each with a recommended default
-   drawn from Step 0; skip whatever discovery already answers:
+   drawn from Step 0; skip whatever discovery already answers. Consent offers
+   are never batched: follow `SKILL.md` § Consent-round grammar — each item is
+   its own yes/no question:
    - **Project charter — the two-layer interrogation, before every round
      below.** The consent gates protect bytes; this round captures what the
      bytes are for. Two layers, one batched round each, every question offered
