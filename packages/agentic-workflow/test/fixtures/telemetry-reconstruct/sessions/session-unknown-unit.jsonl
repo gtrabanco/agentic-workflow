@@ -1,0 +1,6 @@
+{"type":"session","version":3,"id":"sess-unknown","timestamp":"2026-11-09T13:00:00.000Z","cwd":"<PROJECT>"}
+{"type":"model_change","id":"m1","parentId":null,"timestamp":"2026-11-09T13:00:01.000Z","provider":"nan","modelId":"qwen3.6"}
+{"type":"message","id":"u1","parentId":"m1","timestamp":"2026-11-09T13:00:02.000Z","message":{"role":"user","content":[{"type":"text","text":"an older checkout"}],"timestamp":"2026-11-09T13:00:02.000Z"}}
+{"type":"message","id":"a1","parentId":"u1","timestamp":"2026-11-09T13:00:03.000Z","message":{"role":"assistant","content":[{"type":"toolCall","id":"tc1","name":"bash","arguments":{"command":"cd <PROJECT>/.worktrees/feat-999-no-such-unit && ls"}}],"provider":"nan","model":"qwen3.6","usage":{"input":100,"output":10,"totalTokens":110},"durationMs":1000,"timestamp":"2026-11-09T13:00:03.000Z"}}
+{"type":"message","id":"t1","parentId":"a1","timestamp":"2026-11-09T13:00:04.000Z","message":{"role":"toolResult","toolName":"bash","durationMs":700,"isError":false,"timestamp":"2026-11-09T13:00:04.000Z"}}
+{"type":"message","id":"a2","parentId":"t1","timestamp":"2026-11-09T13:00:05.000Z","message":{"role":"assistant","content":[{"type":"text","text":"done"}],"provider":"nan","model":"qwen3.6","usage":{"input":100,"output":10,"totalTokens":110},"durationMs":1000,"timestamp":"2026-11-09T13:00:05.000Z"}}

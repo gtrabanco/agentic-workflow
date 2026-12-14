@@ -1,0 +1,9 @@
+# Relay charter — 947 telemetry-unit-attribution
+
+Goal: land unit attribution for reconstructed telemetry samples per the owner's A+ rule (D1 in the unit folder's decisions.md): a reconstructed sample's `unit` is decided from the transcript's own worktree evidence (strongest) or a unit-doc WRITE (never a read/grep mention), resolved against the target tree's real unit census, refusing to `unit: null` on absence or ambiguity — never a second truth, never an in-place rewrite.
+
+Definition of done: AC1–AC4 of docs/features/947-telemetry-unit-attribution/SPEC.md verified with evidence rows; the reconstruction suite extended red-first (P1) and green (P2); `telemetry query --by unit` answering attributed groups on a reconstructed corpus (AC3 surface already exists — covered by the corpus becoming honest); the full local gate green at close (AC4); the attribution rule promoted to `docs/workflow/TELEMETRY.md` (D1 is cross-unit); roadmap row settled after the PR exists (P4).
+
+Constraints: conventional commits; tests-first (red commit before green, IR4); never shrink a diff to pass the guard; `pi:reconstruct=<id>` source prefix never rewritten (O2); per-phase attribution (#946), usage backfill (#948) and in-place row rewrites are out of scope; the relay legs hand off one phase per leg (2 legs: 1 phase + coherence review).
+
+Files: docs/features/947-telemetry-unit-attribution/SPEC.md (the unit doc — Tasks P1–P4, Triaged steps, Evidence), docs/features/947-telemetry-unit-attribution/decisions.md (D1, assumptions), docs/features/947-telemetry-unit-attribution/sources.md (INV/PE claims), packages/agentic-workflow/src/telemetry/reconstruct.mjs (the rule's home), packages/agentic-workflow/test/telemetry-reconstruct.test.mjs (+ fixtures), docs/workflow/TELEMETRY.md (new promotion home for D1).

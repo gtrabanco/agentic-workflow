@@ -327,3 +327,58 @@ test("an unreadable source is a refusal, never an empty corpus", () => {
   assert.equal(answer.code, 2);
   assert.match(answer.stderr, /TELEMETRY QUERY REFUSAL — no JSONL store/);
 });
+
+// ── AC3: a reconstructed-and-attributed corpus groups by unit (issue #947) ──
+
+test("a reconstructed-and-attributed corpus answers --by unit without a rollup store", () => {
+  const root = tempRoot("telemetry-query-reconstructed-");
+  const census = path.join(root, "docs/features/424-attribution-honesty");
+  fs.mkdirSync(census, { recursive: true });
+  fs.mkdirSync(path.join(root, "docs/workflow"), { recursive: true });
+  fs.writeFileSync(
+    path.join(root, "docs/workflow/TIER_COST.md"),
+    ledgerFixture([sample({ source: "pi:session=live", unit: "855-telemetry-analytics", tokens: 5 })]),
+  );
+  const sessions = path.join(root, "agent", "sessions", "--project--");
+  fs.mkdirSync(sessions, { recursive: true });
+  const transcript = (id, stamp, calls) =>
+    [
+      JSON.stringify({ type: "session", version: 3, id, timestamp: stamp, cwd: root }),
+      JSON.stringify({ type: "model_change", id: "m1", parentId: null, timestamp: stamp, provider: "nan", modelId: "qwen3.6" }),
+      JSON.stringify({
+        type: "message", id: "a1", parentId: "m1", timestamp: stamp,
+        message: {
+          role: "assistant",
+          content: calls.map((call, index) => ({ type: "toolCall", id: `tc${index}`, name: call.name, arguments: call.arguments })),
+          provider: "nan", model: "qwen3.6", usage: { input: 100, output: 10, totalTokens: 110 }, durationMs: 1000, timestamp: stamp,
+        },
+      }),
+      "",
+    ].join("\n");
+  fs.writeFileSync(
+    path.join(sessions, "session-worktree.jsonl"),
+    transcript("sess-worktree", "2026-11-05T09:00:00.000Z", [{ name: "bash", arguments: { command: `cd ${root}/.worktrees/feat-424-attribution-honesty && ls` } }]),
+  );
+  fs.writeFileSync(
+    path.join(sessions, "session-read-only.jsonl"),
+    transcript("sess-read-only", "2026-11-06T09:00:00.000Z", [{ name: "read", arguments: { path: `${census}/SPEC.md` } }]),
+  );
+
+  const written = spawnSync(
+    process.execPath,
+    [BIN, "telemetry", "reconstruct", "write", "--jsonl", path.join(root, ".pi/.telemetry/sessions.jsonl"), "--ledger", path.join(root, "docs/workflow/TIER_COST.md")],
+    { cwd: root, encoding: "utf8", env: { ...process.env, PI_CODING_AGENT_DIR: path.join(root, "agent") } },
+  );
+  assert.equal(written.status, 0, written.stderr);
+  assert.equal(JSON.parse(written.stdout).attribution.attributed, 1, "the worktree session answered a unit; the read-only one did not");
+
+  const byUnit = json(["query", "--root", root, "--by", "unit"], root);
+  const keys = byUnit.groups.map((group) => group.key);
+  assert.ok(keys.includes("424-attribution-honesty"), "the attributed reconstructed row forms its own unit group");
+  assert.ok(keys.includes("(unnamed)"), "the unattributed reconstructed row stays unnamed, never guessed");
+  const attributed = byUnit.groups.find((group) => group.key === "424-attribution-honesty");
+  assert.equal(attributed.samples, 1);
+  const unnamed = byUnit.groups.find((group) => group.key === "(unnamed)");
+  assert.equal(unnamed.samples, 1);
+  assert.equal(fs.existsSync(path.join(root, ".pi/.telemetry/units.jsonl")), false, "no rollup store is invented — the groups derive from the corpus");
+});
