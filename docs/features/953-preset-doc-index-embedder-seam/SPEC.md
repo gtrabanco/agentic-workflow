@@ -374,3 +374,8 @@ relay-next: create .agentic-workflow/relays/953-preset-doc-index-embedder-seam/ 
   neutrality named per D5). AC section frozen with
   `ac-hash: e28cc678…`. Phase-lint PASS (5/5 phases). Snapshots: spec
   `f5f5355e…`, plan `1ed0b17f…`.
+
+## Next
+
+The relay-seam question (triage: `relay: bootstrap-needed`) — ask the owner:
+relay legs, or inline `/execute-phase 953-preset-doc-index-embedder-seam P1`.
