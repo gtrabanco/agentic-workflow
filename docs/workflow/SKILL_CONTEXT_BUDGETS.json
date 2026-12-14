@@ -614,6 +614,12 @@
       "mainSources": {
         "issue #905 (the pi-host-delta skill, 2026-12-12)": "the package-delta executor becomes a repo-internal skill: Step 0 (installed-version resolution, the state sensor, the method owner), the per-package update order (pi-nan-provider first, pi-nan-agentic-workflow, pi-agentic-workflow), the six stages cited from PI_DELTA.md with their invocation routes, and the verdict-landing rules. Measured at the change by `runner skill-context`: 1952 est / 149 lines; ceiling re-based to ceil(1952 x 1.10) = 2148 (lines stay under the flat default), reason declared (issue #905)"
       }
+    },
+    "issue-fold": {
+      "mainEstimateMax": 2470,
+      "mainSources": {
+        "the issue-fold internal skill (owner direction 2026-12-14)": "the forge issue-reduction pass carries the four-verdict classification, the fold-ruling checklist and the close/fold write steps. Measured at the change with `runner skill-context`: 2245 est / 170 lines; ceiling re-based ceil(2245 x 1.10) = 2470 (lines stay under the flat default), reason declared: new repo-internal skill, never distributed"
+      }
     }
   },
   "routes": {

@@ -9,9 +9,9 @@ ownership, ledger-only after feature 61), the `review-change` findings engine
 `verification-contract` acceptance guard, and the workflow's own internal
 review pack: `review-code`, `review-security`, `review-verify`,
 `review-debt`, `review-design`, `review-a11y`, `review-brand`, `review-perf`,
-`review-seo`. Additionally, **6 metadata-internal** contracts not discoverable
+`review-seo`. Additionally, **7 metadata-internal** contracts not discoverable
 by the `skills` CLI (`skill-lint`, `performance-patterns`, `typescript-patterns`,
-`aw-apply`, `aw-review` and `pi-host-delta`; each carries
+`aw-apply`, `aw-review`, `issue-fold` and `pi-host-delta`; each carries
 `metadata.internal: true`, which the CLI respects to exclude from `npx skills
 add` discovery). The 16 user-facing skills cover setup, repository-state discovery/resolution, the
 adaptive unit lane, execution, review, audit, finding folds, docs generation,
@@ -28,6 +28,10 @@ one language and one runtime, so it is never offered to a target project.
 repository's own development — the local minimal mode (owner: [`LOCAL_MODE.md`](LOCAL_MODE.md));
 their portable ceremony-free projections ship as the pi package's two `/aw-*`
 prompt commands, which name the skills as their source of truth.
+**issue-fold** is repo-only the same way: the forge's issue-reduction pass
+(fold families into umbrellas, close verified-fixed bugs, update the
+roadmap in the same change), invoked by the owner when the backlog needs
+reducing.
 
 ## Which command drives what
 
@@ -187,6 +191,7 @@ roadmap registration are the lane's `plan` catalog step, reached from
 | `performance-patterns` | Before "optimising" a hot path, or when `review-perf` needs a measured number: the sixteen-pattern catalogue with the ratios this repository measured per runtime (`references/PATTERNS.md`), the six mechanical detectors (`references/RULES.md`), the `scripts/perf-benchmarks.mjs` measurer and its `--check` parity gate. Repo-only — it names one language and one runtime, which the stack-agnostic rule forbids a shipped skill from doing (issue #870 D1) |
 | `aw-apply` | The local minimal mode's apply arm for work on this repository itself (owner: `LOCAL_MODE.md`): routes through the computed tier and triage-issue's `one-shot` verdict first, otherwise applies inline — verbatim `S1..Sn`, ledgers frozen at cut, red-first tests, state through the writers — owner as external verifier. Repo-only; portable projection = the pi package's `/aw-apply` prompt |
 | `aw-review` | The local minimal mode's external verification arm: read-only by mechanics, the anti-self-verify check, blockers proved against the base commit, the already-recorded filter (`Known:` line), the ceremony scope, sibling sweep, spot check and the SHA-bound `EXTERNAL VERIFY` receipt. Repo-only; portable projection = the pi package's `/aw-review` prompt |
+| `issue-fold` | The forge's issue-reduction pass: classifies every open issue into exactly one verdict (in-progress/excluded · blocked · fixed-on-tree · foldable), closes verified-fixed bugs with reproduction evidence, folds same-surface families into one umbrella issue whose slices quote each origin issue's ACs verbatim, and follows the roadmap in the same change. Repo-only — folds this forge, never a target project's |
 
 ## Invocation & arguments reference
 
