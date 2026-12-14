@@ -550,6 +550,22 @@ line carries one kind token from the closed set in `log-kind@1`.
   and re-written with clean field text (`20261214T005444Z…`); no committed byte
   ever carried the malformed cell, and `journal aggregate --check` answers
   `ok` (63 fragments, 0 refusals) after both writes.
+- **EC6** — 2026-12-14, the push gate's `dimension-regression` step caught the
+  correction batch's `docs/workflow/GATE_INVENTORY.md` edit (a review surface):
+  the first push answered `missing-reverification-evidence`, so the receipt is
+  recorded here and committed before the retry — `bunx
+  @gtrabanco/agentic-workflow@5.1.0-canary.20261211.1 dimension-regression
+  --base a58c6254` · exit 1 · base `22 dimensions` / head `22 dimensions ·
+  changed review surfaces 1`, `evidence | none`, carrier present, finding
+  `missing-reverification-evidence`, verdict `refused` — no dimension left the
+  published set (22 = 22), so the only gap was the unrecorded run itself; this
+  line is that record, and the next run of the same command is the
+  re-verification the gate reads.
+- **EC7** — 2026-12-14, the re-verification receipt, the same command after
+  this line committed: `dimension-regression@1` · exit 0 · base `22
+dimensions` / head `22 dimensions · changed review surfaces 1`, `evidence |`
+  `committed (this doc, EC6)`, `verdict | clean` — the review surface's
+  re-derivation holds and the gate's push refusal is answered.
 
 ## Next
 
