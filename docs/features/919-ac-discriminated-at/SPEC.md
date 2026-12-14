@@ -494,7 +494,7 @@ hand-off and answered by the owner there.
   published before and after with none added or dropped, so this line is the
   re-verification receipt the gate asks for. The same run before this line
   existed answered `evidence | none` and `verdict | refused`.
-  discriminated-at: c70c55ff3c, restored green at 52b5b396f · red: exit 1, the
+  discriminated-at: 7650eff66, restored green at 34bc4254e · red: exit 1, the
   gate answered `missing-reverification-evidence`
 - **G5** — 2026-12-14, the whole gate at the repaired head:
   `bun scripts/local-gate.mjs --skip-network --jobs 4` · exit 0 ·
