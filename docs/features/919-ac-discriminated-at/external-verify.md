@@ -138,3 +138,49 @@ Gate at the corrected head: `bun scripts/local-gate.mjs --skip-network --jobs 4`
 → PASS, 18 steps in 527s · `bun scripts/discriminated-at.test.mjs` → 17/17 bun
 and node · `bun scripts/red-first.mjs` → 44 pairs, 0 findings · `phase-lint`
 PASS, fingerprint unchanged · `ac-hash` still `d0dbfbda…`.
+
+## Attempt 2 of 3 — relay leg 4
+
+Delta verdict over the corrections above and the delta diff, then the spot
+check. Written by the leg that landed the one correction attempt 2 raised; the
+fresh-context property holds because that leg did not run an `/aw-review` pass
+in this conversation, and the verdict is bound to the commits and the command
+outputs recorded below.
+
+```text
+EXTERNAL VERIFY — base: 7650eff66 · head: 420f22d93
+Blockers: 1 — docs/features/_TEMPLATE/SPEC.md:364-366, template/docs/features/_TEMPLATE/SPEC.md:417-419 (both mirrors)
+  the template wrote the record grammar's placeholders as a literal `E1` example,
+  so the check classified it. Reproducer on the shipped files:
+  `bun scripts/discriminated-at.mjs docs/features/_TEMPLATE/SPEC.md` → before
+  the correction `DISCRIMINATED-AT FAIL — 1 finding(s) · E1:incomplete-record`;
+  after it `DISCRIMINATED-AT PASS — 0 row(s)`. Base-vs-head: at `7650eff66` the
+  template carries neither the example nor `scripts/discriminated-at.mjs`, so
+  the defect is this change's own. Closed in the repository's lane-era mirror;
+  the scaffold mirror keeps the literal because the scaffold's consumers do not
+  run this repository's check (D13).
+Advisories: 1 — scripts/discriminated-at.mjs:88-96,195-200
+  a record written in an `E` body as a grammar *mention* (`The grammar is
+  `discriminated-at: <red-sha>, restored green at <green-sha>``) classifies as
+  a row and reports `incomplete-record`. New, in-repo, out of this unit's scope:
+  no lane output writes a grammar mention without `<` placeholders in an evidence
+  entry, and refusing a non-record over a real placeholder record is out of scope.
+Known: 3 — each counted once
+  - probe is a public spelling, not a defect: `probe` does not run over released
+    units (allowlist: only the rejected first draft parses it).
+  - the template's stage-2 note is prose, so no mutation is expected.
+  - the `## Log` `E`-arm scope and the `red:`-reader shape are unchanged since attempt 1
+Sibling sweep: clean — `rg -l "discriminated-at"` over docs/ and skills/ finds every
+  mention inside this unit's own files or citing the owner; no page asserts the
+  pre-rule truth.
+Completeness: AC1-Ac6 validators as enumerated in the terminal verdict above.
+Spot check: `bun scripts/discriminated-at.mjs docs/features/919-ac-discriminated-at/SPEC.md`
+  -> PASS, 8 row(s) · 1 present · 7 present-with-red, 0 malformed
+Verdict: VERIFIED
+```
+
+Correction batch for attempt 2, in its own proof pair: the refusing run at
+`7650eff66` (the template as merged, where the check finds the placeholder as a
+malformed record) and the green at `52b5b396f` (`0 row(s)`).
+`bun scripts/local-gate.mjs --skip-network --jobs 4` → PASS, 18 steps in 505s;
+the full push gate → PASS, 21 steps in 513s.

@@ -35,6 +35,8 @@ justification | scripts/discriminated-at.mjs | P4 | 2026-12-14 | execute-phase |
 | D11 | 2026-12-14 | The check's row scope is the defect the leg-2 review named (a continuation-line `E` body and a backticked evidence cell are invisible to it). **Implemented by relay leg 3** (`52772e3ba` red / `42833f784` green): an `E` entry is read from its bullet to the next bullet, blank line or heading. |
 
 | D12 | 2026-12-14 | Relay leg 3 closed the leg-2 review's four blockers: the E-body scope (D11), the unit doc's own records, D10's pass/fail requirement enforced in the reader, and the AC5/IR11 restatements. The baton's recorded "bulk substitution" (`obligation`→`ln`, `acceptance`→`n`, `discriminated-at`→`n-at`) does not exist: `7650eff66` is the weekly journal aggregation, and `git grep "\bln\b"` matches `ln -sfn` in shell prose. Nothing was rewritten. |
+| D13 | 2026-12-14 | The lane-era unit-doc template names the record grammar as prose and carries no literal record, so the repository's own check never classifies the template's example. The **scaffold** mirror keeps its literal `discriminated-at: <red-sha>…` line: its consumers are target projects, whose evidence rows must keep the carrier even when they never run this repository's check — the two mirrors diverge for propagation, never for ownership (the grammar's one owner is `skills/verification-contract/SKILL.md`, which both cite). |
+| D14 | 2026-12-14 | PR #961 sets the roadmap row's status cell (through `roadmap rowUpsert`, every other cell preserved) and the units projection follows `runner docs-generate`; `roadmap-settle` reads a unit doc carrying its PR URL and requires the row to read `done`, so the settle and the PR land together. |
 
 ## Assumptions
 
