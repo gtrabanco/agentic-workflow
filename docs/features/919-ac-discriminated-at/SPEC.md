@@ -418,6 +418,44 @@ hand-off and answered by the owner there.
   pasted, the fused design/plan pass run, AC hash frozen · `168a034d8`,
   `298b3929e`, `1becd413f`, `3baf2c1f9` — next: the P1 red-first suite commit
   via `/execute-phase`.
+- **E6** — 2026-12-14, `bun test scripts/discriminated-at.test.mjs` at the red
+  commit `551dd5095` · exit 1 · `Cannot find module './discriminated-at.mjs'`
+  (0 pass / 1 fail) — the suite landed alone, observed red on the missing
+  module, and the implementation followed in this leg's green commit.
+- **P2** — 2026-12-14, the red-first suite and the machine check: `spec`
+  grammar, three states, the malformed cases; committed red at `551dd5095`.
+- **P3** — 2026-12-14, the S5 carrier extended — `surface-first` beside the
+  admission rule (internal-layer validators complement, never substitute) and
+  `discriminated-at` as its own section (the one-line record, its three states,
+  the advisory cap, the malformed findings) — plus the `discriminated-at@1`
+  record grammar in both unit-doc template mirrors and the owner-citing
+  pointers in the lane's design/plan and execute-phase's contract.
+- **P4** — 2026-12-14, `scripts/discriminated-at.mjs` implemented (the green
+  commit after P1's red) and registered in the gate inventory at carrier `cli`
+  (`judgment-needed`, `safety 2 × recurrence 2`, `checkability 2`).
+- **E7** — 2026-12-14, `bun test scripts/discriminated-at.test.mjs` · exit 0 ·
+  14 pass / 0 fail; `node --test` the same 14 pass / 0 fail.
+- **E8** — 2026-12-14, the AC validators: `rg -c "surface-first"
+  skills/verification-contract/SKILL.md` = 1; `rg -c "discriminated-at"` on the
+  same file = 4 (AC1/AC2); `rg -c "discriminated-at"` on each unit-doc template
+  mirror = 4 (AC3); `rg -l "discriminated-at" skills/` = 4 files, 3 citing the
+  owner (AC5).
+- **G1** — 2026-12-14, `bun test scripts/prose-gate-inventory.test.mjs` · exit 0
+  · 22 pass / 0 fail — the `discriminated-at` row resolves (file, token,
+  surface, tier arithmetic, `rederive` pointer).
+- **G2** — 2026-12-14, `runner skill-context` · exit 0 · `PASS context budgets:
+  38 skills` — `verification-contract` at 2675 / 2800 (the first cut exceeded
+  the ceiling by 44 and was tightened, never re-budgeted).
+- **G3** — 2026-12-14, `runner phase-lint docs/features/919-ac-discriminated-at/SPEC.md`
+  · exit 0 · `verdict PASS`, fingerprint
+  `e3db06841c5a9fc23f448c7f0d4776deb7f0f2fc300450b2145f4871e2d08123` unchanged;
+  `runner unit-doc 919-ac-discriminated-at validate` · `ok: true`.
+- **G4** — 2026-12-14, `bun scripts/skill-lint.mjs` · exit 0 · 0 finding(s);
+  `bun scripts/red-first.mjs` · exit 0 · 0 finding(s) (the pair is ordered).
+- **D8** — 2026-12-14, the record grammar's canonical spelling is the lowercase
+  token `surface-first` / `discriminated-at` the ACs and the inventory row
+  spell, not the sentence-case heading form; the sections were renamed so a
+  validator matches the token the rule is cited by.
 - **L1** — 2026-12-14, the request (issue #919 title + body, verbatim from the
   forge via `runner forge-read issue 919`):
   ```
@@ -432,10 +470,9 @@ hand-off and answered by the owner there.
 
 ## Next
 
-The plan is cut and frozen (AC hash recorded, ledgers bound, phase-lint and
-unit-doc validate green). The next turn hands off to execution:
-`/execute-phase 919-ac-discriminated-at P1` — the red-first suite commit for
-the machine check (the pi-web Relay seam is offered at that hand-off).
+The execution phases P1–P4 are landed and their validators green. P5 — the
+close-out: docs currency, the roadmap row's settle, the review pack and the
+receipt stage — remains, then the coherence review, then the PR.
 
 ## References
 

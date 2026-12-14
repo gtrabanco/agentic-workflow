@@ -66,6 +66,12 @@ re-cut one (#308) — that the unit doc is committed clean, and that the diff gu
 (if applicable) passed. The mark's shape, ownership, and reuse rule are
 declared in `LEDGERS.md` (§gate-ran@1).
 
+An `E` line cited as AC evidence carries the `discriminated-at:` record — the
+mutated run red and the restored green — or the row caps at advisory; the
+grammar, its states and the malformed cases it refuses are
+`skills/verification-contract/SKILL.md` §discriminated-at's, cited here and
+never restated.
+
 ```
 GATE-RAN | HEAD <40-hex sha> | <cmds> | exit <code>
 ```

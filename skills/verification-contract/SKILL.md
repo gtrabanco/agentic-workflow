@@ -51,6 +51,13 @@ keeps an explicit `manual:` label with the exact observation; a criterion with
 neither fails closed at review (the `no command, no claim` admission rule
 applied to the acceptance surface). **Artifact evidence (issue #564):** a criterion naming `artifact: screenshot|video|state-snapshot` records `digest: sha256:<hex>` and the charter's `Evidence driver` command, and with no driver declared it fails closed with `manual: <observation>` — `runner materialize evidence --guide AGENTS.md --unit <doc>` is the check.
 
+**surface-first (issue #919 S1).** A criterion a command can settle is
+demonstrated **through the user-visible surface** — the route the request
+reaches, the page that renders, the CLI a user types — never through an internal
+function its scenario never names. An internal validator **complements, never
+substitutes**: the row cites the surface one, or records why it is out of reach
+as an evidenced `n/a`.
+
 **Validator stability.** A validator must never gate on a surface other workflow
 actors mutate — the branch diff as a whole, the session log, progress entries,
 review ledgers, or forge state — because any out-of-unit commit (a session-log
@@ -69,6 +76,38 @@ frozen fixture, recorded input) or downgrade the row to `read-verified:`/
 a bounded `commands` row — deterministic, bounded runtime within the project's
 per-command timeout budgets. No new validator kind in `VerificationPlan
 v1` is needed: property/fuzz rides the existing `commands` class.
+
+## discriminated-at
+
+A validator row counts as AC evidence only with a **recorded discriminating
+run**: one execution where the tested expression is broken and the validator
+reports **red**, plus the **restored green**. A suite only ever green proves it
+ran, never that it can fail — the F2 shape, *179 pass / 0 fail with the pinned
+line never executed*.
+
+**The record** is one annotation on the row the unit doc already writes — an
+`## Evidence` row, a `## Log` `E` line, or an obligation row's validator column:
+
+```text
+discriminated-at: <red-sha>, restored green at <green-sha>
+```
+
+The mutated run's failure recorded beside it (`· red: exit 1, 2 pass / 1 fail`)
+separates the two recorded states:
+
+| State | Carries | Earns |
+|---|---|---|
+| `present` | the two resolvable shas | `verified`-eligible |
+| `present-with-red` | the shas plus the mutated run's failure | `verified`-eligible |
+| `absent` | no annotation | caps at **advisory**: `verified` is refused |
+
+A **malformed** record is a finding naming the row: an unresolvable or single
+sha, a red claim recording a green exit, the same commit twice, an annotation on
+a row citing no validator. Absence caps rather than refuses — the rule scopes
+forward and merged units are never re-judged.
+
+The gate row this rule's check carries is the inventory's `discriminated-at`
+entry; the discriminating runs themselves stay manual.
 
 ## Freeze and receipt
 

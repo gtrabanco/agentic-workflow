@@ -446,6 +446,12 @@ bun -e 'const {sectionText} = await import("./packages/agentic-workflow/src/runn
 
 An AC change after the freeze is a plan repair: this step recomputes and
 rewrites `ac-hash:` — review never edits either side.
+
+A criterion a command can settle names its **user-visible surface**, and a
+validator row counts as AC evidence only with a recorded discriminating run —
+both rules, their record grammar and the advisory cap belong to
+`skills/verification-contract/SKILL.md` (§surface-first, §discriminated-at);
+freeze against that owner, never a restatement.
 <!-- acceptance:end -->
 
 ## Checklist (pass only if)

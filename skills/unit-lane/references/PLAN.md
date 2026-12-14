@@ -156,6 +156,11 @@ backticked command **and** an expected outcome, e.g. `exits 0`), and the nested
 set, written from the planner's own discovery, and a file that is missing from
 it is never out of scope for the executor.
 
+A validator citing a user-visible surface rather than an internal one, and the
+`discriminated-at:` record that makes its row AC evidence, are
+`skills/verification-contract/SKILL.md` § surface-first and § discriminated-at's —
+cited here, never restated.
+
 The task→requirement citation set is **closed** — the plan-side gate's rule,
 enforced deterministically by the phase-lint sensor against the unit doc (no
 model call near it): every task bullet cites the requirement it delivers on its

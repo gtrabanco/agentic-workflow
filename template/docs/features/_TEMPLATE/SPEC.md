@@ -340,11 +340,26 @@ R | R<n> | a review run — `HEAD <sha>`, the verdict, the cycle and the gate ex
 V | V<n> | a finding's verification — the row it signs, the recheck and its result
 ```
 
+The record grammar below rides an `E` line whose run is cited as AC evidence.
+Owner: `skills/verification-contract/SKILL.md` § discriminated-at — restated
+nowhere else.
+
+```text
+discriminated-at@1
+kind | shape | what it orders
+record | discriminated-at: <red-sha>, restored green at <green-sha> | one inline annotation on the line the unit doc already writes — an `## Evidence` row, an `E` line, or an obligation row's validator column — naming the run where the tested expression was broken (red) and the run where it was restored (green)
+red-evidence | · red: exit <n>, <x> pass / <y> fail | the mutated run's failure recorded beside the record; its presence makes the state `present-with-red`, and a red claim recording exit 0 is malformed
+state | present · present-with-red · absent | `present`/`present-with-red` earn `verified`; `absent` caps the row at advisory — the validator may run and `verified` is refused
+malformed | — | an unresolvable sha, a single sha, the same commit twice, a red claim recording a green exit, or an annotation on a row citing no validator: a finding naming the row, never a silent pass
+```
+
 - **L1** — <YYYY-MM-DD>, the request, verbatim:
   ```
   <the request as it was made>
   ```
-- **E1** — <YYYY-MM-DD>, `<command>` · exit 0 · <output, ≤2 lines>.
+- **E1** — <YYYY-MM-DD>, `<command>` · exit 0 · <output, ≤2 lines> — an `E`
+  line cited as AC evidence carries the record:
+  `discriminated-at: <red-sha>, restored green at <green-sha> · red: exit 1, 1 pass / 1 fail`.
 - **P1** — <YYYY-MM-DD HH:MM>, <what was done> · <commit sha>.
 
 ## Next
