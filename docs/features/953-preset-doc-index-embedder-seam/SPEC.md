@@ -314,6 +314,8 @@ relay-next: create .agentic-workflow/relays/953-preset-doc-index-embedder-seam/ 
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
+| F1 | `packages/agentic-workflow/src/doc/embeddings.mjs:254` (`probeTransportContract`) | correctness / cost | medium | the seam's contract probe calls `transport.embed([])` — a real, billed HTTP request through the donated transport on every seam resolution (`runDocOp`), while `packages/agentic-workflow/README.md:557-559` tells the operator a refusal happens "before the pass spends anything". Measured: a donated transport's `embed([])` reaches the wire and returns vectors (`1 wire call`), and a repo-backed `sync` with the env var set fired `2` `embed()` calls (1 probe + 1 batch) where the batch alone is the work. The probe's cost contradicts the prose that justifies it. | fix-now | correct the probe so it exercises the contract without billing a request (or state its cost honestly in both the code comment and the README), and pin the behaviour in the seam suite |
+| F2 | `packages/agentic-workflow/src/doc/embeddings.mjs:252-266` | correctness | medium | the probe treats a status-less failure as a contract violation and refuses the transport, so a **transient** network failure at seam resolution (`TypeError: fetch failed`, DNS blip, connection reset) kills the whole run with a `TRANSPORT_ENV: … threw a failure carrying no numeric status (got undefined)` refusal — where the pass's own retry ladder would have retried the identical failure and degraded to keyword-only (`unavailable-embeddings-provider-down`). Measured: `resolveTransport` with a transport whose `embed` throws `TypeError` refuses. The probe cannot distinguish "this transport does not speak the contract" from "the provider is unreachable right now". | fix-now | refuse only a status-bearing failure that proves a broken contract; treat a status-less transport error as a pass-level failure, not a seam refusal |
 
 ## Log
 
@@ -438,13 +440,27 @@ relay-next: create .agentic-workflow/relays/953-preset-doc-index-embedder-seam/ 
   `.changeset/953-preset-doc-index-embedder-seam.md` declares both touched
   packages: `@gtrabanco/agentic-workflow` and
   `@gtrabanco/pi-nan-agentic-workflow`).
+- **E27** — coherence review attempt 1 (relay leg 3), 2026-12-15, whole relay
+  result re-checked at branch head `9d37f44e1`: AC receipts independently
+  reproduced (`bun test` crate embeddings 67/0, preset 137/0, vendor-neutral
+  3/0; `tsc --noEmit` exit 0 in `packages/pi-nan-agentic-workflow`; `git diff
+  c7b348973..HEAD -- packages/agentic-workflow/src/doc/query.mjs` 0 lines; the
+  provider pin 1.10.1). Two `fix-now` findings (F1, F2) recorded against the
+  seam's contract probe: the probe bills a real `embed([])` request per seam
+  resolution (F1 — contradicts `packages/agentic-workflow/README.md`'s "before
+  the pass spends anything") and refuses a transport on a status-less
+  *transient* failure (F2 — measured: `TypeError: fetch failed` refuses where
+  the ladder would retry and degrade). Review attempt 1 of at most 3;
+  corrections land in a fresh leg, then a post-correction review.
 
 ## Next
 
-All five phases (P1–P5) are landed and green at the branch head. The
-obligations ledger is closed (O1–O10 verified) and every AC (AC1–AC6) has its
-receipt in the Evidence rows above. The last relay leg is the coherence
-review.
+Coherence review attempt 1 (relay leg 3) found two `fix-now` findings (F1, F2)
+against the seam's contract probe; both are in the Findings table above. AC1–AC6
+are otherwise receipted at the branch head (independently reproduced: 67/0 crate
+embeddings, 137/0 preset, 3/0 vendor-neutral, tsc clean, O8 empty query diff,
+O9 pin 1.10.1). The corrections belong to a fresh leg — this review leg does not
+author its own corrections.
 
 ## References
 
