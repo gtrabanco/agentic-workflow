@@ -21,6 +21,13 @@
  * that stops part-way resumes from the store's own pending predicate instead of
  * re-embedding what already landed.
  *
+ * The transport is a hole (feature 953, S1): `resolveTransport` is the one
+ * place the write path decides what turns texts into vectors — an injected
+ * transport named by `TRANSPORT_ENV` (a preset's donation, validated against
+ * the contract below before the pass spends), else the configured generic
+ * OpenAI-compatible client, else keyword-only. Batch, pacing, backoff and the
+ * store never leave this module.
+ *
  * Bounded requests and rejection containment (fix #540 S2/S4/S5): a request
  * never carries more characters than the request budget, so a batch cannot
  * outgrow the provider's input window; and a provider that *rejects* a request
@@ -35,6 +42,7 @@
 export const VECTOR_TAG = "awkvec-f32le1";
 
 import { randomUUID } from "node:crypto";
+import { pathToFileURL } from "node:url";
 
 import { openDatabase } from "./sqlite.mjs";
 import { storePath } from "./store.mjs";
@@ -205,6 +213,121 @@ export function makeOpenAIProvider({ baseUrl, apiKey, model, fetchImpl, fetchTim
  */
 export function pacedProvider(embedCfg, pacing) {
   return embedCfg?.configured ? makeOpenAIProvider({ ...embedCfg, fetchTimeoutMs: pacing.fetchTimeoutMs }) : null;
+}
+
+/**
+ * The names the seam's transport module may publish its factory under. The
+ * default export is the contract; the named spelling is accepted because a
+ * module built from TypeScript (or emitted by a bundler that drops a lone
+ * default) still reads as a module to its author.
+ */
+const TRANSPORT_FACTORY_NAMES = Object.freeze(["default", "createEmbedTransport"]);
+
+/**
+ * The channel an injected transport arrives on (feature 953, decision D1):
+ * an environment variable naming the module, set by whatever preset occupies
+ * the host process. The spawned runner child inherits the host environment, so
+ * this is the one mechanism both sides already share — and it is generic by
+ * construction, so the crate names no provider (AC4).
+ */
+export const TRANSPORT_ENV = "AGENTIC_WORKFLOW_DOC_EMBEDDINGS_TRANSPORT";
+
+/** One refusal the seam states, naming the module and what the contract wants. */
+function transportRefusal(modulePath, detail) {
+  return new Error(`${TRANSPORT_ENV}: ${modulePath} — ${detail}`);
+}
+
+/**
+ * Prove the error contract before the pass spends anything (feature 953 D2,
+ * S5): a transport whose failure carries no numeric `status` cannot drive the
+ * retry ladder (`isRetryable` reads it, `isRejected` reads it), so it would
+ * silently turn every provider refusal into a status-less transport error and
+ * report the provider as down. Probing once at construction refuses that
+ * transport up front instead of discovering it mid-pass with money spent.
+ *
+ * A transport whose probe *succeeds* is still a valid transport: the probe is
+ * a refusal detector, never a smoke test — a provider with a healthy endpoint
+ * answers vectors and the result is discarded.
+ */
+async function probeTransportContract(transport, modulePath) {
+  try {
+    await transport.embed([]);
+    return;
+  } catch (error) {
+    if (typeof error?.status === "number" && Number.isFinite(error.status)) return;
+    throw transportRefusal(
+      modulePath,
+      `its transport threw a failure carrying no numeric status (got ${JSON.stringify(error?.status)}), ` +
+        `so the retry ladder and rejection containment cannot read it — throw an error with a numeric \`status\` ` +
+        `(and \`retryAfter\` when the provider names one)`,
+    );
+  }
+}
+
+/**
+ * Validate one constructed transport against the seam's contract (feature 953
+ * D2): a non-empty `model` string and a callable `embed(texts)` answering the
+ * vectors, which is the whole shape `embedPendingChunks` reads.
+ */
+function assertTransportShape(transport, modulePath) {
+  if (transport === null || typeof transport !== "object") {
+    throw transportRefusal(modulePath, "its factory answered no transport object");
+  }
+  if (typeof transport.model !== "string" || transport.model.trim() === "") {
+    throw transportRefusal(modulePath, "its transport carries no non-empty `model` string");
+  }
+  if (typeof transport.embed !== "function") {
+    throw transportRefusal(modulePath, "its transport carries no callable `embed(texts)`");
+  }
+}
+
+/**
+ * The embedder-injection seam (feature 953, S1): the one place the write path
+ * resolves the transport it will embed through, so the hole is explicit,
+ * documented and beside the default it replaces.
+ *
+ * Resolution order (D1): **the injected transport > the configured generic
+ * client > keyword-only**. With `TRANSPORT_ENV` unset the answer is
+ * `pacedProvider`'s product byte-for-byte, so the seam's absence is
+ * unobservable (AC1); with it set, the named module's factory is called with
+ * the resolved provider config and the resolved pacing — `pacing.fetchTimeoutMs`
+ * included, because the transport owns its own request timeout and must bound
+ * it from the crate's single knob (AC6) — and its product is validated before
+ * the pass sees it (AC3, O2).
+ *
+ * Batch, pacing, backoff and the store stay here, in `embedPendingChunks`: a
+ * transport only turns texts into vectors or throws (S2).
+ */
+export async function resolveTransport({ embedCfg, env = {}, pacing } = {}) {
+  const modulePath = env?.[TRANSPORT_ENV];
+  if (!modulePath) return pacedProvider(embedCfg, pacing);
+
+  let module;
+  try {
+    module = await import(pathToFileURL(modulePath).href);
+  } catch (error) {
+    throw transportRefusal(modulePath, `the module could not be loaded (${error.message})`);
+  }
+  const factoryName = TRANSPORT_FACTORY_NAMES.find((name) => typeof module[name] === "function");
+  if (factoryName === undefined) {
+    throw transportRefusal(modulePath, `the module publishes no factory (expected a default export or ${TRANSPORT_FACTORY_NAMES.join("/")})`);
+  }
+  const factory = module[factoryName];
+
+  let transport;
+  try {
+    transport = await factory({
+      baseUrl: embedCfg?.baseUrl ?? null,
+      model: embedCfg?.model ?? null,
+      apiKey: embedCfg?.apiKey ?? null,
+      pacing,
+    });
+  } catch (error) {
+    throw transportRefusal(modulePath, `its factory threw (${error.message})`);
+  }
+  assertTransportShape(transport, modulePath);
+  await probeTransportContract(transport, modulePath);
+  return transport;
 }
 
 /** The longest provider body excerpt an error message carries — a diagnosis, not a payload. */

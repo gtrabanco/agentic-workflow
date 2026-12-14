@@ -36,7 +36,7 @@ import { storePath } from "./store.mjs";
 import { syncIndex, rebuildIndex } from "./sync.mjs";
 import { queryIndex, statusIndex, storeValue } from "./query.mjs";
 import { loadConfig, effectiveChunkLimit } from "./config.mjs";
-import { resolveEmbedConfig, embedPendingChunks, embeddingStats, resolvePacing, openEmbedLease, pacedProvider, LeaseLostError } from "./embeddings.mjs";
+import { resolveEmbedConfig, embedPendingChunks, embeddingStats, resolvePacing, openEmbedLease, resolveTransport, LeaseLostError } from "./embeddings.mjs";
 import { NO_FEEDBACK } from "../feedback/index.mjs";
 
 /** How many failure shapes and chunk locators the envelope repeats before summarising. */
@@ -71,8 +71,9 @@ function rejectionRecord(rejected) {
 }
 
 /**
- * The embed half both chunking ops share: the resolved provider (or the injected
- * seam) embeds the pending chunks, and the result becomes the envelope's
+ * The embed half both chunking ops share: the resolved transport (through the
+ * seam — feature 953 S1) embeds the pending chunks, and the result becomes the
+ * envelope's
  * `embedded` count, its degradations and its rejection detail. A retryable
  * failure whose ladder is exhausted still answers
  * `unavailable-embeddings-provider-down` and keeps the run `ok: true` (AC17);
@@ -85,8 +86,8 @@ function rejectionRecord(rejected) {
  * scan (issue #718, the pre-scan fence), so this call heartbeats it and never
  * re-acquires or releases it.
  */
-async function embedPass(root, { embedCfg, embedder, declareKeywordOnly, onProgress, pacing, leaseOwner }) {
-  const provider = embedder !== undefined ? embedder : pacedProvider(embedCfg, pacing);
+async function embedPass(root, { transport, declareKeywordOnly, onProgress, pacing, leaseOwner }) {
+  const provider = transport;
   if (provider === null) {
     // AC17's root: keyword-only is a declared state, never a silent one. A
     // `--rebuild` is the documented escape hatch (a model or limit change), and a
@@ -136,13 +137,20 @@ export async function runDocOp(grammar, ctx = {}) {
     // D10: the provider decides whether a chunk limit is safe to leave unset,
     // and `ctx.embedder` counts as configured even without a config provider.
     const embedCfg = resolveEmbedConfig({ config: cfg, env: process.env });
-    const providerConfigured = ctx.embedder !== undefined || embedCfg.configured;
-    const maxChunkChars = effectiveChunkLimit({ config: cfg, providerConfigured, env: process.env });
-    const exclusions = cfg.index?.excludes;
     // The provider's request timeout is one of the pacing knobs, so the policy is
     // resolved once for the pass and handed to the provider it paces (issue #718
     // S3) — resolved before the scan because the lease's TTL derives from it.
     const pacing = resolvePacing({ config: cfg, env: process.env });
+    // Feature 953 S1: resolve the transport once, before the scan, through the
+    // seam — the in-process override first (`ctx.embedder`, the suites' owned
+    // seam), then an injected transport named on `TRANSPORT_ENV` (a preset's
+    // donation), then the configured generic client, then keyword-only. A seam
+    // refusal is a loud failure of the run, never a silent keyword-only pass:
+    // a project that named a transport expects its vectors.
+    const seamTransport = ctx.embedder !== undefined ? ctx.embedder : await resolveTransport({ embedCfg, env: process.env, pacing });
+    const providerConfigured = seamTransport !== null;
+    const maxChunkChars = effectiveChunkLimit({ config: cfg, providerConfigured, env: process.env });
+    const exclusions = cfg.index?.excludes;
     // Issue #718 S5 — the pre-scan fence (external-verify 2026-11-27, A4/A5): a
     // `--sync` pass owns the store from before the scan writes a byte. A pass
     // that finds a live lease performs no scan write — it cannot die contending
@@ -212,8 +220,7 @@ export async function runDocOp(grammar, ctx = {}) {
       const pendingBefore = providerConfigured ? 0 : (await embeddingStats(root)).pending;
       const pass = await feedback.stage("embed", () =>
         embedPass(root, {
-          embedCfg,
-          embedder: ctx.embedder,
+          transport: seamTransport,
           declareKeywordOnly: grammar.op === "rebuild" || pendingBefore > 0,
           pacing,
           leaseOwner: lease?.owner,
