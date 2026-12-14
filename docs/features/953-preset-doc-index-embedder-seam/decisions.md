@@ -30,6 +30,14 @@ id | date | type | question | blocks | search-receipt | options | route
 | D6 | 2026-12-14 | decision | #911 compatibility | INV-016 | The seam's contract is cut so a rerank transport can reuse it (a sibling env name `AGENTIC_WORKFLOW_DOC_RERANK_TRANSPORT` under the same module contract is the natural extension), but this unit wires only the embed side — #911 owns its own seam when it runs. Recorded as a design input for that unit, not a promise this unit delivers. | unit-only |
 | D7 | 2026-12-14 | decision | third-party before homemade (#340) | INV-003/004 | No new library: the seam is glue over two surfaces the workspace already owns (the crate's provider object shape; the provider's `nanEmbedRaw`). A transport-validation library would solve a problem the seam's 20-line validator closes; justification recorded here. | unit-only |
 
+## Path-protection records
+
+```text
+path-protection-records@1
+kind | paths | phase | date | authority | justification
+justification | packages/pi-nan-agentic-workflow/test/embed-transport.test.mjs | P3 | 2026-12-14 | execute-phase | P3 requires the preset donation suite (O3/O10) as a new test file; the suite lands red first and its implementation (src/embed-transport.ts + the extension donation) lands in the following commit
+```
+
 ## Residual promises
 
 ```text
