@@ -176,13 +176,23 @@ export function classifyUnitDoc(text, { resolveSha = defaultResolveSha } = {}) {
     continue;
   }
 
-  // `## Log` `E` lines carrying the record inline.
-  for (const line of lines) {
-    const entry = /^-\s*\*\*(E\d+)\*\*\s*—\s*(.*)$/.exec(line);
+  // `## Log` `E` lines carrying the record inline or on a continuation line.
+  // An entry's body runs until the next bullet or the next heading: the lane
+  // wraps its E bodies across lines, so a first-line-only reader classifies
+  // nothing on the doc the rule ships beside.
+  for (let i = 0; i < lines.length; i += 1) {
+    const entry = /^-\s*\*\*(E\d+)\*\*\s*—\s*(.*)$/.exec(lines[i]);
     if (!entry) continue;
-    const [, id, body] = entry;
-    if (!RECORD_HEAD.test(body)) continue;
-    push(classifyRow(id, "log", body, resolveSha));
+    const [, id, first] = entry;
+    const body = [first];
+    for (let j = i + 1; j < lines.length; j += 1) {
+      const next = lines[j];
+      if (/^\s*$/.test(next) || /^\s*[-*]\s/.test(next) || /^#/.test(next)) break;
+      body.push(next.trim());
+    }
+    const joined = body.join(" ");
+    if (!RECORD_HEAD.test(joined)) continue;
+    push(classifyRow(id, "log", joined, resolveSha));
   }
 
   const malformed = rows.filter((row) => row.state === "malformed");

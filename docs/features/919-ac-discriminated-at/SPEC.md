@@ -424,6 +424,7 @@ hand-off and answered by the owner there.
   commit `e87326a48` · exit 1 · `Cannot find module './discriminated-at.mjs'`
   (0 pass / 1 fail) — the suite landed alone, observed red on the missing
   module, and the implementation followed at `c1a6a5c08`.
+  discriminated-at: e87326a48, restored green at c1a6a5c08 · red: exit 1, 0 pass / 1 fail
 - **P2** — 2026-12-14, the red-first suite and the machine check: `spec`
   grammar, three states, the malformed cases; committed red at `e87326a48`.
 - **P3** — 2026-12-14, the S5 carrier extended — `surface-first` beside the
@@ -437,11 +438,13 @@ hand-off and answered by the owner there.
   (`judgment-needed`, `safety 2 × recurrence 2`, `checkability 2`).
 - **E7** — 2026-12-14, `bun test scripts/discriminated-at.test.mjs` · exit 0 ·
   14 pass / 0 fail; `node --test` the same 14 pass / 0 fail.
+  discriminated-at: e87326a48, restored green at c1a6a5c08 · red: exit 1, 0 pass / 1 fail
 - **E8** — 2026-12-14, the AC validators: `rg -c "surface-first"
   skills/verification-contract/SKILL.md` = 1; `rg -c "discriminated-at"` on the
   same file = 4 (AC1/AC2); `rg -c "discriminated-at"` on each unit-doc template
   mirror = 4 (AC3); `rg -l "discriminated-at" skills/` = 4 files, 3 citing the
   owner (AC5).
+  discriminated-at: e87326a48, restored green at c1a6a5c08 · red: exit 1, 0 pass / 1 fail
 - **G1** — 2026-12-14, `bun test scripts/prose-gate-inventory.test.mjs` · exit 0
   · 22 pass / 0 fail — the `discriminated-at` row resolves (file, token,
   surface, tier arithmetic, `rederive` pointer).
@@ -462,16 +465,18 @@ hand-off and answered by the owner there.
   --skip-network --jobs 4` · exit 0 · `local-gate: PASS — 18 step(s) in 531s`
   (root suite green, crate bun 1343 pass / 0 fail, budgets and docs projection
   green, `unit-lineage` LINEAGE OK with its 8 obligations declared).
+  discriminated-at: e87326a48, restored green at c1a6a5c08 · red: exit 1, 0 pass / 1 fail
 - **E10** — 2026-12-14, the check discriminating on a mixed fixture (AC4's own
   shape): `bun scripts/discriminated-at.mjs <doc>` · exit 1 ·
   `DISCRIMINATED-AT FAIL — 1 finding(s) · AC3:same-revision` — AC1's
   `present-with-red` and AC2's absent cap classify clean, and AC3's
   same-commit record is caught by name. The rule the unit ships is demonstrated
-  on the unit's own carrier, not only asserted. (The delivery row carries the
-  `discriminated-at:` annotation itself in `### Obligations` below.)
+  on the unit's own carrier, not only asserted.
+  discriminated-at: e87326a48, restored green at c1a6a5c08 · red: exit 1, 0 pass / 1 fail
 - **E11** — 2026-12-14, the red commits' ordering: `bun scripts/red-first.mjs`
   · exit 0 · 0 finding(s) over the shipped history (`e87326a48` precedes
   `c1a6a5c08`, and the implementation commit adds no case line).
+  discriminated-at: e87326a48, restored green at c1a6a5c08 · red: exit 1, 0 pass / 1 fail
 - **L1** — 2026-12-14, the request (issue #919 title + body, verbatim from the
   forge via `runner forge-read issue 919`):
   ```
