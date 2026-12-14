@@ -563,6 +563,12 @@ line carries one kind token from the closed set in `log-kind@1`.
   line is that record, and the re-run after it commits is the
   re-verification the gate reads (its receipt is the next `E` line, written
   only after the run answers).
+- **E14** — 2026-12-14, the re-verification receipt, `runner dimension-regression --base a58c6254`
+  re-run after E13 committed · exit 0 · `dimension-regression@1`, base `22
+  dimensions` / head `22 dimensions · changed review surfaces 1`, `evidence |
+  docs/fix/913-worktree-guard-scoping/SPEC.md`, carrier present, `verdict |
+  clean` — the review surface's re-derivation holds and the push refusal is
+  answered.
 
 ## Next
 
