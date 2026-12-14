@@ -13,6 +13,13 @@ D4 | 2026-12-14 | decision | Q2 | decide-for-me (design authority; the issue's S
 D5 | 2026-12-14 | decision | Q3 | human-owner | ask 504f3f43-7a49-4337-9214-9220a33b009d (owner's browser answer, 2026-12-14) | A — the inline grammar is ratified: `discriminated-at: <red-sha>, restored green at <green-sha>` on the Evidence row / E line / obligation validator column; absent → the row caps at advisory | B — a separate `discrimination.md` per unit folder: discarded — the census receipt shows the practice is too thin to keep a second file current | cross-unit — promoted to `skills/verification-contract/SKILL.md` in this unit's P2
 D6 | 2026-12-14 | decision | Q4 | human-owner | ask 504f3f43-7a49-4337-9214-9220a33b009d (owner's browser answer, 2026-12-14) | A — the unit serves the active objective (verification integrity is the ceremony-hardening arm the runner vision consumes) | nothing discarded — unopposed | unit-only
 
+```text
+path-protection-records@1
+kind | paths | phase | date | authority | justification
+justification | scripts/discriminated-at.test.mjs | P1 | 2026-12-14 | execute-phase | the red-first suite OB4 names — its commit lands alone, observed failing on the missing module, before the implementation P4 delivers
+justification | scripts/discriminated-at.mjs | P4 | 2026-12-14 | execute-phase | the machine check OB4 names — the green commit that follows P1's red suite
+```
+
 ## Notes (readable restatement — the block above is the ledger)
 
 | id | date | what |
