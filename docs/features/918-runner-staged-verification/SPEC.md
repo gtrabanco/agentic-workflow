@@ -449,11 +449,31 @@ touches it.
   (INV-001…044 + CLAIM-001…009 journaled), the triage block pasted, the AC
   hash frozen (`e96d7356…`), the roadmap row `planned` (`9e496faa6`) — then
   the owner's answers landed (E9) — next: relay bootstrap + leg 1.
+- **E10** — 2026-12-14, `bun test packages/agentic-workflow/test/staged-verification.test.mjs`
+  at the red commit `dab82a4c3` · exit 1 · the suite lands alone, observed red:
+  11 of 14 cases fail on the missing `packages/agentic-workflow/src/staged-verification/index.mjs`
+  module (the three pure schema assertions pass — the frozen contracts already exist).
+- **E11** — 2026-12-14, `bun test packages/agentic-workflow/test/staged-verification.test.mjs`
+  at the green commit `dd74213f2` · exit 0 · 17 cases green: plan freeze (schema-valid
+  plan, printed digest equals `digestVerificationPlan`, per-phase fast commands,
+  `gate:<step>` full commands, `intent:manual` row), fast stage (derived verdicts,
+  fail with stop-on-failure attribution, infrastructure-error / timed-out D4 matrix),
+  full stage (gate-receipt handshake, zero-intent row, derived fail), freshness
+  (`stale-plan`, `stale-candidate-snapshot`, `stale-acceptance-fingerprint`,
+  `incomplete-missing-results`, `incomplete-unjustified-skip`,
+  `incomplete-stage-coverage` — the last three through the schema predicate), and
+  the surface registration + docs rows.
+- **E12** — 2026-12-14, `bun scripts/red-first.mjs` · exit 0 · PASS (44 pairs, 0 findings).
+- **E13** — 2026-12-14, `bun test scripts/cli-coverage.test.mjs` · exit 0 · 11 cases green
+  (RUNNER.md + crate README rows carry `staged-verification`; module resolves).
+- **E14** — 2026-12-14, `runner single-repo-leaks --root . --json` · exit 0 · PASS
+  (81 commands, the new row declares `resolution: project`, 0 findings).
+- **E15** — 2026-12-14, `runner skill-context` · exit 0 · PASS (39 skills within budget).
 
 ## Next
 
-Relay leg 1: the packet is bootstrapped and leg 1 (P1 — the red-first suite)
-dispatches as the turn's final action (the owner's relay answer, E9).
+P3 — the intent-stage slot's `Evidence driver` slot text + read through the charter
+reader; then P4 consumer clauses, P5 docs/release, P6 gate, P7 settle + PR.
 
 ## References
 
