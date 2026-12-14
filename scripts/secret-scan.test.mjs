@@ -732,9 +732,12 @@ test("a glob declaration matches a tracked path at any depth, as .gitignore read
     ["certs/a.pem"],
   );
   // A directory entry is still judged by the files it contains, and a deep
-  // glob still matches a deeper path.
+  // glob still matches a deeper path — and, as `git` reads `a/**/b` against
+  // `a/b`, zero directories between the stars' ends count too.
   assert.deepEqual(declaredSecretFindings(["secrets/"], ["secrets/store.txt"]).map((f) => f.file), ["secrets/store.txt"]);
   assert.deepEqual(declaredSecretFindings(["certs/**/*.key"], ["certs/deep/server.key"]).map((f) => f.file), ["certs/deep/server.key"]);
+  assert.deepEqual(declaredSecretFindings(["certs/**/*.key"], ["certs/server.key"]).map((f) => f.file), ["certs/server.key"]);
+  assert.deepEqual(declaredSecretFindings(["**/*.key"], ["server.key"]).map((f) => f.file), ["server.key"]);
 });
 
 test("the tracked declared-path finding stays fail-closed for a nested declared path", () => {

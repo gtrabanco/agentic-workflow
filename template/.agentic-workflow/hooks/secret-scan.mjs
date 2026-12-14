@@ -467,10 +467,74 @@ function declarationMatches(declaration, file) {
     const directory = pattern.replace(/\/+$/u, "");
     return file === directory || file.startsWith(`${directory}/`) || file.split("/").includes(directory);
   }
-  if (pathMatches(pattern, file)) return true;
-  // A bare name matches at any depth, which is how `.gitignore` reads it.
-  if (!pattern.includes("/")) return file.split("/").includes(pattern);
-  return false;
+  return gitignorePathMatches(pattern, file);
+}
+
+/**
+ * One declaration against one tracked path, read the way `.gitignore` reads
+ * it — not the way one anchored regex anchors.
+ *
+ * A declaration with no separator in it (`*.key`, `.env`) may match at any
+ * depth, which is how `git` judges it — that is what makes the scaffold's
+ * shipped defaults find `certs/server.key`, not only a root-level `server.key`.
+ * A declaration that carries a separator (`certs/*`, `docs/examples/*.md`) is
+ * anchored to the `.gitignore`'s own level, the root here, so it matches from
+ * the first path segment on. A leading `**` (`**\/*.key`) says "any depth" in
+ * its own words and is judged the same way a slash-less spelling is. Inside
+ * one segment `*` and `?` stay below the separators and `**` between two
+ * separators crosses them, so the compiled matcher reads the declaration the
+ * same way the walk would — with the compilation paid once per spelling,
+ * never once per (declaration × file) pair.
+ */
+function gitignorePathMatches(pattern, file) {
+  return declarationRegExp(pattern).test(file);
+}
+
+/**
+ * The per-declaration matcher, compiled once per spelling and memoized: the
+ * declaration set is invariant for a whole scan, so the compilation happens
+ * once per declaration, never once per (declaration × file) pair — a 20k-file
+ * tree against a ten-entry section is a few dozen RegExp objects, not the
+ * hundreds of thousands the per-pair compile cost.
+ *
+ * The compiled form is the same walk as one RegExp: a two-star segment
+ * followed by a separator becomes the optional crossing — zero directories
+ * count too, which is how `git` reads `a/**<slash>b` against `a/b` — a bare
+ * two-star becomes the dot-star that crosses everything, `*` and `?` stay
+ * inside one segment, and a declaration with a fixed first segment anchors to
+ * the root. A floating declaration (slash-less, or opening with the two-star
+ * segment) compiles to a start-or-separator-anchored tail, so the one object
+ * answers every depth the walk would have tried — including a root-level
+ * path, where that anchor matches the start itself.
+ */
+const declarationRegExpCache = new Map();
+function declarationRegExp(pattern) {
+  let compiled = declarationRegExpCache.get(pattern);
+  if (compiled === undefined) {
+    const anchored = pattern.includes("/") && !pattern.startsWith("**/");
+    let out = "";
+    for (let index = 0; index < pattern.length; index += 1) {
+      const char = pattern[index];
+      if (char === "*") {
+        if (pattern[index + 1] === "*") {
+          // `**` followed by a separator crosses directories, and the
+          // crossing is optional — zero directories count too; a trailing or
+          // interior `**` with no separator after it crosses everything.
+          if (pattern[index + 2] === "/") {
+            out += "(?:.*/)?";
+            index += 2;
+          } else {
+            out += ".*";
+            index += 1;
+          }
+        } else out += "[^/]*";
+      } else if (char === "?") out += "[^/]";
+      else out += char.replace(/[.+^${}()|[\]\\]/g, "\\$&");
+    }
+    compiled = new RegExp(anchored ? `^${out}$` : `(?:^|/)${out}$`);
+    declarationRegExpCache.set(pattern, compiled);
+  }
+  return compiled;
 }
 
 /**
@@ -488,7 +552,11 @@ function declarationMatches(declaration, file) {
  *
  * `.jsonc`/`.json5` are read with comment and trailing-comma stripping, which
  * is the subset a hand-written config actually uses; anything the strip cannot
- * make parse is the same usage error as invalid JSON.
+ * make parse is the same usage error as invalid JSON. The strip never runs on
+ * a plain `.json` file: a trailing comma is jsonc's convenience, but a
+ * quantifier like `{24,}` is the declared shape, and the extension the file
+ * carries is the only fact that separates them (a plain-JSON read shows the
+ * project the pattern it wrote, byte for byte).
  */
 export function loadExtraRules(root) {
   const directory = path.join(root, PROJECT_CONFIG_DIR);
@@ -498,7 +566,8 @@ export function loadExtraRules(root) {
     const named = reportPath(path.relative(root, file));
     let parsed;
     try {
-      parsed = JSON.parse(stripJsonc(fs.readFileSync(file, "utf8")));
+      const text = fs.readFileSync(file, "utf8");
+      parsed = JSON.parse(extension === ".json" ? text : stripJsonc(text));
     } catch (error) {
       return { rules: [], errors: [`${named} is not valid JSON: ${error.message}`] };
     }
@@ -521,12 +590,82 @@ export function loadExtraRules(root) {
   return { rules: [], errors: [] };
 }
 
-/** Comments and trailing commas, out of a config a human wrote. */
+/**
+ * Comments and trailing commas, out of a jsonc config a human wrote.
+ *
+ * The trailing-comma strip is string- and comment-aware: a comma inside a
+ * string literal (`"desc": "x, y"`) and one inside a quantifier
+ * (`{24,}`) are content, never jsonc's separator, so the walk skips string
+ * literals (with their escapes) and comments and drops only a comma the next
+ * live character closes. The whole scan is one linear walk, so the cost stays
+ * one pass over the file's bytes.
+ */
 function stripJsonc(text) {
-  return String(text)
-    .replace(/^\s*\/\/.*$/gm, "")
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/,\s*([}\]])/g, "$1");
+  const source = String(text);
+  let out = "";
+  let index = 0;
+  const length = source.length;
+  let inString = false;
+  let quote = "";
+  while (index < length) {
+    const char = source[index];
+    if (inString) {
+      out += char;
+      if (char === "\\") {
+        out += source[index + 1] ?? "";
+        index += 2;
+        continue;
+      }
+      if (char === quote) inString = false;
+      index += 1;
+      continue;
+    }
+    if (char === '"' || char === "'") {
+      inString = true;
+      quote = char;
+      out += char;
+      index += 1;
+      continue;
+    }
+    if (char === "/" && source[index + 1] === "/") {
+      // The comment is dropped; the newline itself survives so line numbers stay.
+      while (index < length && source[index] !== "\n") index += 1;
+      continue;
+    }
+    if (char === "/" && source[index + 1] === "*") {
+      index += 2;
+      while (index < length && !(source[index] === "*" && source[index + 1] === "/")) index += 1;
+      index += 2;
+      continue;
+    }
+    if (char === "," && closesAfter(source, index + 1)) {
+      index += 1; // the comma is jsonc's separator; the next live char closes
+      continue;
+    }
+    out += char;
+    index += 1;
+  }
+  return out;
+}
+
+/** Is the next character after comments and whitespace a container closer? */
+function closesAfter(source, from) {
+  let index = from;
+  const length = source.length;
+  for (;;) {
+    while (index < length && /\s/u.test(source[index])) index += 1;
+    if (source[index] === "/" && source[index + 1] === "/") {
+      while (index < length && source[index] !== "\n") index += 1;
+      continue;
+    }
+    if (source[index] === "/" && source[index + 1] === "*") {
+      index += 2;
+      while (index < length && !(source[index] === "*" && source[index + 1] === "/")) index += 1;
+      index += 2;
+      continue;
+    }
+    return source[index] === "}" || source[index] === "]";
+  }
 }
 
 /** The `extraRules` shape, as a reason or `null` — the same rules the schema

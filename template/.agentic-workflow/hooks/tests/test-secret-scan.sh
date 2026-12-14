@@ -125,6 +125,27 @@ fi
 rm -rf "$project/secrets"
 base=$(git_ rev-parse HEAD)
 
+# ── 3c2. a glob declaration matches a nested tracked path as gitignore does ─
+# The scaffold ships `*.key`-shaped entries; `certs/server.key` is the shape
+# they name, so the declaration must match at any depth — the way `git` reads
+# a slash-less `.gitignore` line.
+printf '# START: Secrets\n*.key\n# END: Secrets\n' >"$project/.gitignore"
+git_ add -A
+git_ commit -q -m 'chore: declare the glob section'
+base=$(git_ rev-parse HEAD)
+mkdir -p "$project/certs"
+printf 'NOT_A_CREDENTIAL_SHAPE=just-a-value\n' >"$project/certs/server.key"
+git_ add -f certs/server.key
+git_ commit -q -m 'feat: a forced add under a directory'
+out=$(run_scan); status=$?
+check "$status" 1 "a nested declared secret fails the scan"
+contains "$out" "FINDING certs/server.key — secret-declared-path-tracked" "the nested finding names the path"
+git_ rm -q --cached certs/server.key
+git_ commit -q -m 'fix: drop the nested declared path'
+rm -rf "$project/certs"
+git_ clean -qfd
+base=$(git_ rev-parse HEAD)
+
 # ── 3d. a project's declared extra rule is matched beside the shipped table ─
 mkdir -p "$project/.pi"
 printf '{"secretsScan":{"extraRules":[{"name":"acme-token","pattern":"\\\\bacme_[A-Za-z0-9]{24}\\\\b","description":"a service token"}]}}\n' >"$project/.pi/agentic-workflow.json"
