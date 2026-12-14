@@ -1460,3 +1460,37 @@ reads the version and the state set
 instead of restating them. What a session found is a diagnostic: it prints on
 stderr through the feedback channel (`--debug`), never on stdout, and a shipped
 command's receipt is byte-identical with and without extensions loaded.
+
+## `staged-verification` — the runner's staged verification family (issue #918)
+
+The first runtime consumer of feature 26's frozen `VerificationPlan/Receipt v1`
+contracts. The schema package owns every validator, digest, verdict derivation
+and freshness predicate; this family only composes them, adds zero schema code
+(S4) and runs no model judgment (S3).
+
+| Op | What it does | Writes |
+|---|---|---|
+| `plan <NN-slug>` | reads the unit doc's `## Acceptance criteria`, its `## Tasks` phases and the project gate's declared steps; derives one `fast` command per phase (`phase:<P<n>>`), one `full` command per gate step (`gate:<step>`, via the gate's `--json` handshake), plus one `intent:manual` row read through the charter's `Evidence driver` slot; validates through `validateVerificationPlanV1` | `.agentic-workflow/verify/<unit>/plan.json` |
+| `run --stage fast\|full --unit <NN-slug>` | executes the stage's commands (`fast` = the fast rows; `full` = every declared row, wrapping the project gate through the `gate-receipt` handshake); maps each result per the schema's D4 exit/signal matrix; derives the verdict with `deriveVerificationVerdict` | `.agentic-workflow/verify/<unit>/receipt-<stage>-<planDigest-prefix>.json`, `latest-<stage>.json`, the bounded evidence files, `.agentic-workflow/gate/gate-receipt.json` |
+| `verify --unit <NN-slug> [--stage fast\|full]` | re-derives freshness through `compareVerificationReceiptToCurrent` against the stored plan, the candidate snapshot and the per-AC acceptance fingerprint, naming the one reason code | read-only |
+
+The receipt home is machine state under `.agentic-workflow/verify/` (D3): the
+per-run receipt beside a stable `latest-<stage>.json` pointer, never inside the
+unit folder and never hand-edited.
+
+The plan digest is the binding identity (D2); the receipt's
+`candidateSnapshotDigest` is the canonical `digestCandidateSnapshot` over the
+current candidate's git facts, never a git blob id (INV-026), and its
+`acceptanceFingerprint` is `computeAcceptanceFingerprint` over one `{id,
+blobSha256}` input per acceptance criterion (D4).
+
+Exit: `plan` 0 written · 2 refusal or usage. `run` 0 derived `pass` · 1 `fail`
+or `incomplete`. `verify` 0 fresh · 1 not-fresh (reason code printed) · 3
+missing · 5 invalid.
+
+A project declaring zero intent commands (this repository's own
+`Evidence driver: n/a`) still gets the `intent:manual` row: the executor records
+it as the schema's `infrastructure-error` status (no terminal process result,
+D4 — the schema's D3 rule reserves `skipReason` to fail-fast attribution), so
+the derived verdict is `fail` — a full receipt that could not run the product
+surface is not delivery evidence (D5).

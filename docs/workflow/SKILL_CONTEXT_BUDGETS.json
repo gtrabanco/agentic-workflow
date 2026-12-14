@@ -64,9 +64,9 @@
         }
       },
       "AGENTS.md": {
-        "linesMax": 834,
-        "proseLinesMax": 578,
-        "estimateMax": 18687,
+        "linesMax": 844,
+        "proseLinesMax": 588,
+        "estimateMax": 18847,
         "machineBlocks": [
           "normalizer-inventory@1",
           "normative-surfaces@1",
@@ -77,6 +77,7 @@
           "inviolable-rules@1": 18
         },
         "sources": {
+          "issue #918 (runner staged verification — the intent-stage slot, 2026-12-14)": "the charter's `Evidence driver` slot gains the generic intent-command sentence (project-declared, never inferred; zero intent commands legal; adding one is a normal unit) as the mechanism S2 names, beside the existing capture-driver paragraph. Measured at the change with `runner skill-context --documents`: 844 lines / 256 machine / 588 prose / 18,847 est; `linesMax` 834 -> 844, `proseLinesMax` 578 -> 588 and `estimateMax` 18,687 -> 18,847 re-pin to the exact boundary the paragraph spends (the fix #571 precedent), never the manifest's ceiling arithmetic. `machineLines` (256) is unchanged — no machine region moved. The `documents` section has no emitter, so this row is a recorded hand edit, never a silent one.",
           "merge of fix/940 (the branch's record) with main's #940 treeState variant (2026-12-13)": "the merge commit resolves the two parallel #940 lineages: the gate keeps main's `treeState` variant (this branch's `tree-state-readers` mechanism is superseded there) while the branch celebrates its own record — the SPEC moves to `docs/fix/940-pre-push-hook-tree-state/` and the `### Where the gate runs` paragraph keeps one renamed clause, so the merged guide measures 833 lines / 256 machine / 577 prose / 18,577 est with `runner skill-context --documents`; `linesMax` 832 -> 833, `machineLines` 255 -> 256 and `estimateMax` 18,563 -> 18,577 re-pin to the exact boundary the union spends (the fix #571 precedent, the #859-merge union precedent); `proseLinesMax` (577) and `blockLines` (`inviolable-rules@1`: 18) are unchanged — no prose line and no machine block moved. The `documents` section has no emitter, so this row is a recorded hand edit, never a silent one.",
           "merge of origin/main into fix/806-red-first-in-file-test-additions (2026-12-05, PR #853 integration)": "the integration unions main's documentation-map row (the `packages/` cell routes a host-version delta to `PI_DELTA.md`) with this branch's IR4 case-rule and qualifier edits: the merged guide measures 809 lines / 250 machine / 559 prose / 18,039 est with `runner skill-context --documents`, so `estimateMax` re-pins 17,986 -> 18,039 to the merged measurement (the fix #571 precedent); `linesMax` (809), `proseLinesMax` (559) and `machineLines` (250) are unchanged — main's row edit spends no line. The shared-doc driver kept this branch's entry on the semantic conflict, so main's own `issue #800` sources row is restored verbatim beside this one. The `documents` section has no emitter, so this row is a recorded hand edit, never a silent one.",
           "issue #800 (Pi 1.8.0 delta, 2026-12-05)": "the documentation map gains no tenth row: `guide-split.test.mjs` pins the map at 7-9 rows (feature 332 S10) and nothing about a host-version delta outranks that pin, so the routing folds into the row that already owns `packages/` — 'Anything under packages/ — including a new Pi host release' now names `docs/workflow/PI_DELTA.md` beside `PACKAGES.md`, with fix 694 and feature 752 cited there as precedents and never restated (IR11: one owner, the map is its registry entry). The guide measures 806 lines / 250 machine / 556 prose / 17,960 est with `runner skill-context --documents`; only `estimateMax` re-pins, 17,907 -> 17,960, to the exact boundary the longer cell spends (the fix #571 precedent). `linesMax` (806), `proseLinesMax` (556) and `machineLines` (250) are unchanged — the routing cost no line, which is the point of folding it. `PI_DELTA.md` itself is deliberately NOT added to the budgeted `files` map: like DOMAIN_SEPARATION.md, FEEDBACK.md and SETUP.md it is reached through the map, never loaded always, so it earns no ceiling here. No emitter owns the `documents` section, so this row is a recorded hand edit, never a silent one.",
@@ -628,9 +629,10 @@
         "audit-pr"
       ],
       "templates": [],
-      "routeEstimateMax": 12149,
-      "routeLinesMax": 727,
+      "routeEstimateMax": 12227,
+      "routeLinesMax": 731,
       "sources": {
+          "issue #918 (runner staged verification — the consumer clauses)": "issue #918 (runner staged verification — the consumer clauses): the review-verify, audit-pr and execute-phase skill files gain the staged-verification receipt clause (owner cited, never restated); measured with `runner skill-context --routes` and re-based to ceil(measured x 1.10).",
         "fix #182 (deterministic receipts + PR hygiene)": "three terminal-hygiene gates (tree-clean / branch-pushed / pr-ready) added to the merge contract, plus the receipt and gate runtimes named in the Turn contract and the process step; ceiling = ceil(measured x 1.10)",
         "fix 285 (lane-era lineage gate)": "02_CLOSURE_AND_SCOPE_GATES.md rewritten for the lane-era surfaces (triage-block currency + unit-doc obligations, legacy verify path retained); route measured estimate 9193, lines 574; ceiling = ceil(measured x 1.10)",
         "fix 285 (F4-F7 fold)": "non-author-controlled discriminator note, empty obligations BLOCKED verdict, frozen digest anchor text added to 02_CLOSURE_AND_SCOPE_GATES.md; route measured estimate 9575, lines 597; ceiling = ceil(measured x 1.10)",
@@ -662,9 +664,10 @@
         "audit-pr"
       ],
       "templates": [],
-      "routeEstimateMax": 12149,
-      "routeLinesMax": 727,
+      "routeEstimateMax": 12227,
+      "routeLinesMax": 731,
       "sources": {
+          "issue #918 (runner staged verification — the consumer clauses)": "issue #918 (runner staged verification — the consumer clauses): the review-verify, audit-pr and execute-phase skill files gain the staged-verification receipt clause (owner cited, never restated); measured with `runner skill-context --routes` and re-based to ceil(measured x 1.10).",
         "fix #182 (deterministic receipts + PR hygiene)": "three terminal-hygiene gates (tree-clean / branch-pushed / pr-ready) added to the merge contract, plus the receipt and gate runtimes named in the Turn contract and the process step; ceiling = ceil(measured x 1.10)",
         "fix 285 (lane-era lineage gate)": "02_CLOSURE_AND_SCOPE_GATES.md rewritten for the lane-era surfaces (triage-block currency + unit-doc obligations, legacy verify path retained); route measured estimate 9193, lines 574; ceiling = ceil(measured x 1.10)",
         "fix 285 (F4-F7 fold)": "non-author-controlled discriminator note, empty obligations BLOCKED verdict, frozen digest anchor text added to 02_CLOSURE_AND_SCOPE_GATES.md; route measured estimate 9575, lines 597; ceiling = ceil(measured x 1.10)",
@@ -705,9 +708,10 @@
         ]
       },
       "templates": [],
-      "routeEstimateMax": 18747,
-      "routeLinesMax": 1366,
+      "routeEstimateMax": 18819,
+      "routeLinesMax": 1370,
       "sources": {
+          "issue #918 (runner staged verification — the consumer clauses)": "issue #918 (runner staged verification — the consumer clauses): the review-verify, audit-pr and execute-phase skill files gain the staged-verification receipt clause (owner cited, never restated); measured with `runner skill-context --routes` and re-based to ceil(measured x 1.10).",
         "issue #717 (single-repo-leak census)": "phase-contract states the two grammars' scope: the unit-doc grammar is the supported consumer shape, and the plan grammar's target→layer prefix table is this repository's own legacy tree, so an unmappable target now fails closed as `layer-unknown` instead of a bare `unparseable` (issue #717). phase-contract is loaded by every execute-phase route, so each route is re-measured and its ceilings re-set to the checker's own arithmetic, ceil(measured x 1.10): the six-file routes answer 15263 est / 1123 lines, descope 15913 / 1168 and final-pr 15775 / 1147.",
         "issue #597 (test justification and deletion authority)": "the executor's fixed allowed/forbidden lists gain the plan-marked test deletion and the ground its evidence row cites, so EXECUTION_CONTRACT.md — loaded by every execute-phase route — grows seven lines and each route is re-measured: the six-file routes answer 14643 est / 1082 lines, descope 15293 / 1127 and final-pr 15155 / 1106. Ceilings are re-set to the checker's own arithmetic, ceil(14643 x 1.10) = 16108 / ceil(1082 x 1.10) = 1191 (descope ceil(15293 x 1.10) = 16823 / ceil(1127 x 1.10) = 1240; final-pr ceil(15155 x 1.10) = 16671 / ceil(1106 x 1.10) = 1217). Growth source: issue #597's plan-marked deletion authority.",
         "merge of main #269 with feat/436-ceremony-profile-1 (2026-11-11)": "main-into-branch integration (PR #506): both sides grew execute-phase/SKILL.md — main #269 context-targeting paragraphs and #436 the ceremony-profile receipt — so this route is re-measured on the merged tree and its ceilings re-set to the checker's ceil(measured × 1.10); both prior re-basis sources above stand",
@@ -764,9 +768,10 @@
         ]
       },
       "templates": [],
-      "routeEstimateMax": 18032,
-      "routeLinesMax": 1316,
+      "routeEstimateMax": 18104,
+      "routeLinesMax": 1320,
       "sources": {
+          "issue #918 (runner staged verification — the consumer clauses)": "issue #918 (runner staged verification — the consumer clauses): the review-verify, audit-pr and execute-phase skill files gain the staged-verification receipt clause (owner cited, never restated); measured with `runner skill-context --routes` and re-based to ceil(measured x 1.10).",
         "issue #717 (single-repo-leak census)": "phase-contract states the two grammars' scope: the unit-doc grammar is the supported consumer shape, and the plan grammar's target→layer prefix table is this repository's own legacy tree, so an unmappable target now fails closed as `layer-unknown` instead of a bare `unparseable` (issue #717). phase-contract is loaded by every execute-phase route, so each route is re-measured and its ceilings re-set to the checker's own arithmetic, ceil(measured x 1.10): the six-file routes answer 15263 est / 1123 lines, descope 15913 / 1168 and final-pr 15775 / 1147.",
         "issue #597 (test justification and deletion authority)": "the executor's fixed allowed/forbidden lists gain the plan-marked test deletion and the ground its evidence row cites, so EXECUTION_CONTRACT.md — loaded by every execute-phase route — grows seven lines and each route is re-measured: the six-file routes answer 14643 est / 1082 lines, descope 15293 / 1127 and final-pr 15155 / 1106. Ceilings are re-set to the checker's own arithmetic, ceil(14643 x 1.10) = 16108 / ceil(1082 x 1.10) = 1191 (descope ceil(15293 x 1.10) = 16823 / ceil(1127 x 1.10) = 1240; final-pr ceil(15155 x 1.10) = 16671 / ceil(1106 x 1.10) = 1217). Growth source: issue #597's plan-marked deletion authority.",
         "merge of main #269 with feat/436-ceremony-profile-1 (2026-11-11)": "main-into-branch integration (PR #506): both sides grew execute-phase/SKILL.md — main #269 context-targeting paragraphs and #436 the ceremony-profile receipt — so this route is re-measured on the merged tree and its ceilings re-set to the checker's ceil(measured × 1.10); both prior re-basis sources above stand",
@@ -822,9 +827,10 @@
         ]
       },
       "templates": [],
-      "routeEstimateMax": 18595,
-      "routeLinesMax": 1342,
+      "routeEstimateMax": 18667,
+      "routeLinesMax": 1347,
       "sources": {
+          "issue #918 (runner staged verification — the consumer clauses)": "issue #918 (runner staged verification — the consumer clauses): the review-verify, audit-pr and execute-phase skill files gain the staged-verification receipt clause (owner cited, never restated); measured with `runner skill-context --routes` and re-based to ceil(measured x 1.10).",
         "issue #717 (single-repo-leak census)": "phase-contract states the two grammars' scope: the unit-doc grammar is the supported consumer shape, and the plan grammar's target→layer prefix table is this repository's own legacy tree, so an unmappable target now fails closed as `layer-unknown` instead of a bare `unparseable` (issue #717). phase-contract is loaded by every execute-phase route, so each route is re-measured and its ceilings re-set to the checker's own arithmetic, ceil(measured x 1.10): the six-file routes answer 15263 est / 1123 lines, descope 15913 / 1168 and final-pr 15775 / 1147.",
         "issue #597 (test justification and deletion authority)": "the executor's fixed allowed/forbidden lists gain the plan-marked test deletion and the ground its evidence row cites, so EXECUTION_CONTRACT.md — loaded by every execute-phase route — grows seven lines and each route is re-measured: the six-file routes answer 14643 est / 1082 lines, descope 15293 / 1127 and final-pr 15155 / 1106. Ceilings are re-set to the checker's own arithmetic, ceil(14643 x 1.10) = 16108 / ceil(1082 x 1.10) = 1191 (descope ceil(15293 x 1.10) = 16823 / ceil(1127 x 1.10) = 1240; final-pr ceil(15155 x 1.10) = 16671 / ceil(1106 x 1.10) = 1217). Growth source: issue #597's plan-marked deletion authority.",
         "merge of main #269 with feat/436-ceremony-profile-1 (2026-11-11)": "main-into-branch integration (PR #506): both sides grew execute-phase/SKILL.md — main #269 context-targeting paragraphs and #436 the ceremony-profile receipt — so this route is re-measured on the merged tree and its ceilings re-set to the checker's ceil(measured × 1.10); both prior re-basis sources above stand",
@@ -880,9 +886,10 @@
         ]
       },
       "templates": [],
-      "routeEstimateMax": 18032,
-      "routeLinesMax": 1316,
+      "routeEstimateMax": 18104,
+      "routeLinesMax": 1320,
       "sources": {
+          "issue #918 (runner staged verification — the consumer clauses)": "issue #918 (runner staged verification — the consumer clauses): the review-verify, audit-pr and execute-phase skill files gain the staged-verification receipt clause (owner cited, never restated); measured with `runner skill-context --routes` and re-based to ceil(measured x 1.10).",
         "issue #717 (single-repo-leak census)": "phase-contract states the two grammars' scope: the unit-doc grammar is the supported consumer shape, and the plan grammar's target→layer prefix table is this repository's own legacy tree, so an unmappable target now fails closed as `layer-unknown` instead of a bare `unparseable` (issue #717). phase-contract is loaded by every execute-phase route, so each route is re-measured and its ceilings re-set to the checker's own arithmetic, ceil(measured x 1.10): the six-file routes answer 15263 est / 1123 lines, descope 15913 / 1168 and final-pr 15775 / 1147.",
         "issue #597 (test justification and deletion authority)": "the executor's fixed allowed/forbidden lists gain the plan-marked test deletion and the ground its evidence row cites, so EXECUTION_CONTRACT.md — loaded by every execute-phase route — grows seven lines and each route is re-measured: the six-file routes answer 14643 est / 1082 lines, descope 15293 / 1127 and final-pr 15155 / 1106. Ceilings are re-set to the checker's own arithmetic, ceil(14643 x 1.10) = 16108 / ceil(1082 x 1.10) = 1191 (descope ceil(15293 x 1.10) = 16823 / ceil(1127 x 1.10) = 1240; final-pr ceil(15155 x 1.10) = 16671 / ceil(1106 x 1.10) = 1217). Growth source: issue #597's plan-marked deletion authority.",
         "merge of main #269 with feat/436-ceremony-profile-1 (2026-11-11)": "main-into-branch integration (PR #506): both sides grew execute-phase/SKILL.md — main #269 context-targeting paragraphs and #436 the ceremony-profile receipt — so this route is re-measured on the merged tree and its ceilings re-set to the checker's ceil(measured × 1.10); both prior re-basis sources above stand",
@@ -936,9 +943,10 @@
         ]
       },
       "templates": [],
-      "routeEstimateMax": 18032,
-      "routeLinesMax": 1316,
+      "routeEstimateMax": 18104,
+      "routeLinesMax": 1320,
       "sources": {
+          "issue #918 (runner staged verification — the consumer clauses)": "issue #918 (runner staged verification — the consumer clauses): the review-verify, audit-pr and execute-phase skill files gain the staged-verification receipt clause (owner cited, never restated); measured with `runner skill-context --routes` and re-based to ceil(measured x 1.10).",
         "issue #717 (single-repo-leak census)": "phase-contract states the two grammars' scope: the unit-doc grammar is the supported consumer shape, and the plan grammar's target→layer prefix table is this repository's own legacy tree, so an unmappable target now fails closed as `layer-unknown` instead of a bare `unparseable` (issue #717). phase-contract is loaded by every execute-phase route, so each route is re-measured and its ceilings re-set to the checker's own arithmetic, ceil(measured x 1.10): the six-file routes answer 15263 est / 1123 lines, descope 15913 / 1168 and final-pr 15775 / 1147.",
         "issue #597 (test justification and deletion authority)": "the executor's fixed allowed/forbidden lists gain the plan-marked test deletion and the ground its evidence row cites, so EXECUTION_CONTRACT.md — loaded by every execute-phase route — grows seven lines and each route is re-measured: the six-file routes answer 14643 est / 1082 lines, descope 15293 / 1127 and final-pr 15155 / 1106. Ceilings are re-set to the checker's own arithmetic, ceil(14643 x 1.10) = 16108 / ceil(1082 x 1.10) = 1191 (descope ceil(15293 x 1.10) = 16823 / ceil(1127 x 1.10) = 1240; final-pr ceil(15155 x 1.10) = 16671 / ceil(1106 x 1.10) = 1217). Growth source: issue #597's plan-marked deletion authority.",
         "merge of main #269 with feat/436-ceremony-profile-1 (2026-11-11)": "main-into-branch integration (PR #506): both sides grew execute-phase/SKILL.md — main #269 context-targeting paragraphs and #436 the ceremony-profile receipt — so this route is re-measured on the merged tree and its ceilings re-set to the checker's ceil(measured × 1.10); both prior re-basis sources above stand",
@@ -992,9 +1000,10 @@
         ]
       },
       "templates": [],
-      "routeEstimateMax": 18032,
-      "routeLinesMax": 1316,
+      "routeEstimateMax": 18104,
+      "routeLinesMax": 1320,
       "sources": {
+          "issue #918 (runner staged verification — the consumer clauses)": "issue #918 (runner staged verification — the consumer clauses): the review-verify, audit-pr and execute-phase skill files gain the staged-verification receipt clause (owner cited, never restated); measured with `runner skill-context --routes` and re-based to ceil(measured x 1.10).",
         "issue #717 (single-repo-leak census)": "phase-contract states the two grammars' scope: the unit-doc grammar is the supported consumer shape, and the plan grammar's target→layer prefix table is this repository's own legacy tree, so an unmappable target now fails closed as `layer-unknown` instead of a bare `unparseable` (issue #717). phase-contract is loaded by every execute-phase route, so each route is re-measured and its ceilings re-set to the checker's own arithmetic, ceil(measured x 1.10): the six-file routes answer 15263 est / 1123 lines, descope 15913 / 1168 and final-pr 15775 / 1147.",
         "issue #597 (test justification and deletion authority)": "the executor's fixed allowed/forbidden lists gain the plan-marked test deletion and the ground its evidence row cites, so EXECUTION_CONTRACT.md — loaded by every execute-phase route — grows seven lines and each route is re-measured: the six-file routes answer 14643 est / 1082 lines, descope 15293 / 1127 and final-pr 15155 / 1106. Ceilings are re-set to the checker's own arithmetic, ceil(14643 x 1.10) = 16108 / ceil(1082 x 1.10) = 1191 (descope ceil(15293 x 1.10) = 16823 / ceil(1127 x 1.10) = 1240; final-pr ceil(15155 x 1.10) = 16671 / ceil(1106 x 1.10) = 1217). Growth source: issue #597's plan-marked deletion authority.",
         "merge of main #269 with feat/436-ceremony-profile-1 (2026-11-11)": "main-into-branch integration (PR #506): both sides grew execute-phase/SKILL.md — main #269 context-targeting paragraphs and #436 the ceremony-profile receipt — so this route is re-measured on the merged tree and its ceilings re-set to the checker's ceil(measured × 1.10); both prior re-basis sources above stand",
@@ -1048,9 +1057,10 @@
         ]
       },
       "templates": [],
-      "routeEstimateMax": 18032,
-      "routeLinesMax": 1316,
+      "routeEstimateMax": 18104,
+      "routeLinesMax": 1320,
       "sources": {
+          "issue #918 (runner staged verification — the consumer clauses)": "issue #918 (runner staged verification — the consumer clauses): the review-verify, audit-pr and execute-phase skill files gain the staged-verification receipt clause (owner cited, never restated); measured with `runner skill-context --routes` and re-based to ceil(measured x 1.10).",
         "issue #717 (single-repo-leak census)": "phase-contract states the two grammars' scope: the unit-doc grammar is the supported consumer shape, and the plan grammar's target→layer prefix table is this repository's own legacy tree, so an unmappable target now fails closed as `layer-unknown` instead of a bare `unparseable` (issue #717). phase-contract is loaded by every execute-phase route, so each route is re-measured and its ceilings re-set to the checker's own arithmetic, ceil(measured x 1.10): the six-file routes answer 15263 est / 1123 lines, descope 15913 / 1168 and final-pr 15775 / 1147.",
         "issue #597 (test justification and deletion authority)": "the executor's fixed allowed/forbidden lists gain the plan-marked test deletion and the ground its evidence row cites, so EXECUTION_CONTRACT.md — loaded by every execute-phase route — grows seven lines and each route is re-measured: the six-file routes answer 14643 est / 1082 lines, descope 15293 / 1127 and final-pr 15155 / 1106. Ceilings are re-set to the checker's own arithmetic, ceil(14643 x 1.10) = 16108 / ceil(1082 x 1.10) = 1191 (descope ceil(15293 x 1.10) = 16823 / ceil(1127 x 1.10) = 1240; final-pr ceil(15155 x 1.10) = 16671 / ceil(1106 x 1.10) = 1217). Growth source: issue #597's plan-marked deletion authority.",
         "merge of main #269 with feat/436-ceremony-profile-1 (2026-11-11)": "main-into-branch integration (PR #506): both sides grew execute-phase/SKILL.md — main #269 context-targeting paragraphs and #436 the ceremony-profile receipt — so this route is re-measured on the merged tree and its ceilings re-set to the checker's ceil(measured × 1.10); both prior re-basis sources above stand",
@@ -1105,9 +1115,10 @@
         ]
       },
       "templates": [],
-      "routeEstimateMax": 18032,
-      "routeLinesMax": 1316,
+      "routeEstimateMax": 18104,
+      "routeLinesMax": 1320,
       "sources": {
+          "issue #918 (runner staged verification — the consumer clauses)": "issue #918 (runner staged verification — the consumer clauses): the review-verify, audit-pr and execute-phase skill files gain the staged-verification receipt clause (owner cited, never restated); measured with `runner skill-context --routes` and re-based to ceil(measured x 1.10).",
         "issue #717 (single-repo-leak census)": "phase-contract states the two grammars' scope: the unit-doc grammar is the supported consumer shape, and the plan grammar's target→layer prefix table is this repository's own legacy tree, so an unmappable target now fails closed as `layer-unknown` instead of a bare `unparseable` (issue #717). phase-contract is loaded by every execute-phase route, so each route is re-measured and its ceilings re-set to the checker's own arithmetic, ceil(measured x 1.10): the six-file routes answer 15263 est / 1123 lines, descope 15913 / 1168 and final-pr 15775 / 1147.",
         "issue #597 (test justification and deletion authority)": "the executor's fixed allowed/forbidden lists gain the plan-marked test deletion and the ground its evidence row cites, so EXECUTION_CONTRACT.md — loaded by every execute-phase route — grows seven lines and each route is re-measured: the six-file routes answer 14643 est / 1082 lines, descope 15293 / 1127 and final-pr 15155 / 1106. Ceilings are re-set to the checker's own arithmetic, ceil(14643 x 1.10) = 16108 / ceil(1082 x 1.10) = 1191 (descope ceil(15293 x 1.10) = 16823 / ceil(1127 x 1.10) = 1240; final-pr ceil(15155 x 1.10) = 16671 / ceil(1106 x 1.10) = 1217). Growth source: issue #597's plan-marked deletion authority.",
         "merge of main #269 with feat/436-ceremony-profile-1 (2026-11-11)": "main-into-branch integration (PR #506): both sides grew execute-phase/SKILL.md — main #269 context-targeting paragraphs and #436 the ceremony-profile receipt — so this route is re-measured on the merged tree and its ceilings re-set to the checker's ceil(measured × 1.10); both prior re-basis sources above stand",
