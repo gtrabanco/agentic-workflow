@@ -562,3 +562,90 @@ test("write: a project that is not a checkout reports the driver unavailable and
   assert.equal(receipt.merge_driver.detail, "not a git checkout");
   assert.equal(receipt.jsonl.added, 1, "the write landed anyway");
 });
+
+// ── Attribution (issue #947, D1 — the A+ rule) ──────────────────────────
+//
+// D1: a reconstructed sample's `unit` is decided from the transcript's own
+// worktree evidence (the worktree path a session's own commands name) or a
+// unit-doc WRITE (a write/edit tool call on a path under
+// `docs/(features|fix)/<NN-slug>/`), never from a read/grep mention; the
+// answer is resolved against the target tree's real unit census; absence or
+// ambiguity refuses to `unit: null`. `source` keeps the reconstruct prefix.
+
+/** A throwaway project whose unit census holds two real unit directories. */
+function censusProject() {
+  const root = project();
+  fs.mkdirSync(path.join(root, "docs/features/424-attribution-honesty"), { recursive: true });
+  fs.mkdirSync(path.join(root, "docs/features/425-something-else"), { recursive: true });
+  return root;
+}
+
+/** The attribution verdict a reconstruction answers for one fixture. */
+function attributionOf(name) {
+  const root = censusProject();
+  const agent = agentStore(root, { [`${name}.jsonl`]: fixture(`${name}.jsonl`) });
+  const { records } = reconstructProject({ agentDir: agent, project: root });
+  assert.equal(records.length, 1, `${name} answers exactly one record`);
+  return records[0];
+}
+
+test("attribution: a session whose own commands name one worktree carries that unit", () => {
+  const record = attributionOf("session-worktree");
+  assert.equal(record.unit, "424-attribution-honesty", "the worktree evidence decides the unit");
+});
+
+test("attribution: a unit-doc WRITE session carries its unit", () => {
+  const record = attributionOf("session-unit-doc-write");
+  assert.equal(record.unit, "424-attribution-honesty", "the write to the unit doc decides the unit");
+});
+
+test("attribution: a read-only mention of a unit doc attributes nothing", () => {
+  const record = attributionOf("session-unit-read-only");
+  assert.equal(record.unit, null, "read/grep mentions never attribute");
+});
+
+test("attribution: a session naming more than one unit stays null", () => {
+  const record = attributionOf("session-multi-unit");
+  assert.equal(record.unit, null, "ambiguous evidence refuses to null");
+});
+
+test("attribution: an evidence-less session stays null", () => {
+  const record = attributionOf("session-full");
+  assert.equal(record.unit, null, "no evidence means no attribution");
+});
+
+test("attribution: worktree evidence the target census cannot resolve stays null", () => {
+  const record = attributionOf("session-unknown-unit");
+  assert.equal(record.unit, null, "the resolved unit must exist in the target tree's census");
+});
+
+test("attribution: an attributed reconstructed row keeps its reconstruct prefix, and conflict refuses", () => {
+  const record = attributionOf("session-worktree");
+  assert.ok(record.source.startsWith("pi:reconstruct="), "attribution fills unit only — the source prefix is never rewritten");
+  assert.equal(sessionKeyOf(record.source), "sess-worktree");
+  const conflict = attributionOf("session-unit-doc-write");
+  assert.equal(conflict.source, "pi:reconstruct=sess-unit-write");
+});
+
+test("attribution: the write receipt reports the attribution source per row and the unattributed count", () => {
+  const root = censusProject();
+  const agent = agentStore(root, {
+    "session-worktree.jsonl": fixture("session-worktree.jsonl"),
+    "session-unit-doc-write.jsonl": fixture("session-unit-doc-write.jsonl"),
+    "session-unit-read-only.jsonl": fixture("session-unit-read-only.jsonl"),
+  });
+  const jsonl = path.join(root, DEFAULT_JSONL);
+  const ledger = path.join(root, "docs/workflow/TIER_COST.md");
+  const written = run(["reconstruct", "write", "--jsonl", jsonl, "--ledger", ledger], { cwd: root, env: { PI_CODING_AGENT_DIR: agent } });
+  assert.equal(written.code, 0, written.stderr);
+  const receipt = JSON.parse(written.stdout);
+  assert.ok(receipt.attribution !== undefined, "the receipt names the attribution answers");
+  assert.equal(receipt.attribution.attributed, 2, "two rows answer a unit");
+  assert.equal(receipt.attribution.unattributed, 1, "the read-only session stays unattributed");
+  const rows = fs.readFileSync(jsonl, "utf8").trim().split("\n").map((line) => JSON.parse(line));
+  const bySession = Object.fromEntries(rows.map((row) => [sessionKeyOf(row.source), row]));
+  assert.equal(bySession["sess-worktree"].unit, "424-attribution-honesty");
+  assert.equal(bySession["sess-unit-write"].unit, "424-attribution-honesty");
+  assert.equal(bySession["sess-read-only"].unit, null);
+  assert.ok(rows.every((row) => row.source.startsWith("pi:reconstruct=")));
+});
