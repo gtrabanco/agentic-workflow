@@ -32,7 +32,9 @@ justification | scripts/discriminated-at.mjs | P4 | 2026-12-14 | execute-phase |
 | D5 | 2026-12-14 | The owner ratified the inline grammar (ask 504f3f43, 2026-12-14). |
 | D6 | 2026-12-14 | The owner confirmed the objective alignment (ask 504f3f43, 2026-12-14). |
 | D10 | 2026-12-14 | The red-evidence reader is anchored to a pass/fail phrase: a red claim counts as recorded only when it carries `exit <n>` **and** a `pass`/`fail` count; prose before the comma is never evidence, and `present-with-red` requires a recorded failure. Found by the leg-2 review: the template's own example reported `red-without-failure` because `.` swallowed the sentence and the pass count's `0` matched the green-exit probe. |
-| D11 | 2026-12-14 | The check's row scope is the defect the leg-2 review named (a continuation-line `E` body and a backticked evidence cell are invisible to it). Listed here as the decision's ground, not yet implemented — queued in the relay baton with its exact scope. |
+| D11 | 2026-12-14 | The check's row scope is the defect the leg-2 review named (a continuation-line `E` body and a backticked evidence cell are invisible to it). **Implemented by relay leg 3** (`52772e3ba` red / `42833f784` green): an `E` entry is read from its bullet to the next bullet, blank line or heading. |
+
+| D12 | 2026-12-14 | Relay leg 3 closed the leg-2 review's four blockers: the E-body scope (D11), the unit doc's own records, D10's pass/fail requirement enforced in the reader, and the AC5/IR11 restatements. The baton's recorded "bulk substitution" (`obligation`→`ln`, `acceptance`→`n`, `discriminated-at`→`n-at`) does not exist: `7650eff66` is the weekly journal aggregation, and `git grep "\bln\b"` matches `ln -sfn` in shell prose. Nothing was rewritten. |
 
 ## Assumptions
 

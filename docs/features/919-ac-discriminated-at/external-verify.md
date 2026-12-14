@@ -94,3 +94,47 @@ Verdict: NEEDS-DECISION (4 open blockers)
   until 1's scope is fixed, and the fix is a `scripts/` implementation line whose
   companion case must land on its own earlier commit (IR4 red-first ordering).
   Both are queued in `status.md` with the exact scope.
+
+## Corrections landed for attempt 2 (relay leg 3)
+
+Attempt 1's verdict stands as written; this section records what attempt 2
+re-checks, each closing one blocker against its own reproducer.
+
+- **Blocker 1 — closed (`52772e3ba` red, `42833f784` green).** The `## Log` `E`
+  arm now reads an entry's body from its bullet to the next bullet, blank line
+  or heading, so a record written on a continuation line is classified. The
+  review's reproducer now reports `6 row(s) · 6 present-with-red` instead of
+  `0 row(s)`. Two cases pin it: the continuation shape, and the boundary that
+  reading across lines stops at the next bullet instead of borrowing a
+  neighbour's record.
+- **Blocker 2 — closed (`42833f784`).** With the scope fixed, the unit doc's own
+  AC-evidence rows carry the discriminating run the ledger already described:
+  `e87326a48` red on the missing module (exit 1, 0 pass / 1 fail), restored
+  green at `c1a6a5c08`. E6–E11 each carry it; the check reports 7 rows on the
+  SPEC, 8 on `planning-obligations.md`, none malformed.
+- **Blocker 3 — closed (`72d52c6a8`).** D10 ratified the red claim as an exit
+  **and** a pass/fail count, but the reader accepted an exit alone. The stricter
+  reader keeps the template's own example at `present-with-red` and now leaves a
+  bare `red: exit 1` at `present` instead of upgrading it. Case first
+  (`652768295`), implementation second.
+- **Blocker 4 — closed (`747c8150f`).** The three lane consumers stated the rule
+  or its consequence beside the owner link, and the template's
+  `discriminated-at@1` block re-declared the state vocabulary and the
+  malformed-case list. Each now keeps only what its own job needs — the literal
+  a lane types — and cites `skills/verification-contract/SKILL.md` for the rest.
+  AC3/AC5's `rg` validators still hold (4 files, 3 owner-citing; both mirrors ≥ 1).
+- **Advisory 1 is not closed and is not a blocker.** The `## Evidence` table arm
+  fires only on the legacy shape; the lane-era carriers are `E` lines and
+  obligation rows, which is what blocker 1 was fixed to reach.
+- **Baton correction: there is no bulk substitution to run.** `status.md`
+  (§ Also queued) recorded a tree-wide token rewrite in `main`'s merged 960
+  (`obligation`→`ln`, `acceptance`→`n`, `discriminated-at`→`n-at`). Inspected:
+  `7650eff66` is the weekly journal aggregation — it deletes consumed journal
+  fragments and rewrites `docs/LOGS.md`; no token substitution exists or is
+  needed. `git grep "\bln\b"` matches `ln -sfn` in shell prose, never a renamed
+  vocabulary. Nothing was rewritten over this branch's files.
+
+Gate at the corrected head: `bun scripts/local-gate.mjs --skip-network --jobs 4`
+→ PASS, 18 steps in 527s · `bun scripts/discriminated-at.test.mjs` → 17/17 bun
+and node · `bun scripts/red-first.mjs` → 44 pairs, 0 findings · `phase-lint`
+PASS, fingerprint unchanged · `ac-hash` still `d0dbfbda…`.

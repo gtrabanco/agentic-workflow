@@ -477,6 +477,19 @@ hand-off and answered by the owner there.
   · exit 0 · 0 finding(s) over the shipped history (`e87326a48` precedes
   `c1a6a5c08`, and the implementation commit adds no case line).
   discriminated-at: e87326a48, restored green at c1a6a5c08 · red: exit 1, 0 pass / 1 fail
+- **E12** — 2026-12-14, the review's four blockers repaired (relay leg 3): the
+  `E`-entry arm reads an entry's whole body (`52772e3ba` red, `42833f784`
+  green), the unit doc's six AC-evidence rows carry the record, the D10
+  pass/fail requirement is enforced (`652768295` red, `72d52c6a8` green), and
+  the lane consumers cite the owner instead of restating it (`747c8150f`).
+  `bun scripts/discriminated-at.mjs docs/features/919-ac-discriminated-at/SPEC.md`
+  · exit 0 · `DISCRIMINATED-AT PASS — 6 row(s) · 6 present-with-red`; the
+  obligation ledger classifies its 8.
+  discriminated-at: 52772e3ba, restored green at 42833f784 · red: exit 1, 14 pass / 2 fail
+- **G5** — 2026-12-14, the whole gate at the repaired head:
+  `bun scripts/local-gate.mjs --skip-network --jobs 4` · exit 0 ·
+  `local-gate: PASS — 18 step(s) in 527s`; `bun scripts/red-first.mjs` · exit 0
+  · 44 pairs, 0 findings; `runner phase-lint` PASS, fingerprint unchanged.
 - **L1** — 2026-12-14, the request (issue #919 title + body, verbatim from the
   forge via `runner forge-read issue 919`):
   ```
