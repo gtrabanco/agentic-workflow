@@ -233,6 +233,48 @@ test("an E line carries the record inline and is classified like an Evidence row
   assert.equal(e1.state, "present-with-red");
 });
 
+test("an E entry whose record runs onto a continuation line is classified", () => {
+  // Justification: the lane's own unit doc wraps every E body across lines, so
+  // a reader anchored to the first line classifies nothing on the carrier the
+  // rule ships beside (obligation OB4, failure-path: the blind scope).
+  const report = classifyUnitDoc(
+    unitDoc({
+      logLines: [
+        "- **E1** — 2026-12-14, `bun scripts/x.test.mjs` · exit 1 · Cannot find module —",
+        `  ${RECORD("a1b2c3d", "d4e5f60")} · red: exit 1, 1 pass / 1 fail`,
+      ],
+    }),
+    { resolveSha: () => true },
+  );
+
+  assert.equal(report.verdict, "PASS");
+  const e1 = report.rows.find((r) => r.id === "E1");
+  assert.ok(e1, "an E entry is classified from its whole body, not its first line");
+  assert.equal(e1.carrier, "log");
+  assert.equal(e1.state, "present-with-red");
+});
+
+test("a continuation line never invents an entry for the next bullet", () => {
+  // Justification: reading across lines must stop at the next bullet, or one
+  // record would classify a neighbouring row that carries none (boundary).
+  const report = classifyUnitDoc(
+    unitDoc({
+      logLines: [
+        "- **E1** — 2026-12-14, `bun scripts/x.test.mjs` · exit 0 · green",
+        `  ${RECORD("a1b2c3d", "d4e5f60")}`,
+        "- **E2** — 2026-12-14, `bun scripts/y.test.mjs` · exit 0 · green",
+        "  with no record of any kind",
+      ],
+    }),
+    { resolveSha: () => true },
+  );
+
+  const e1 = report.rows.find((r) => r.id === "E1");
+  const e2 = report.rows.find((r) => r.id === "E2");
+  assert.equal(e1?.state, "present");
+  assert.equal(e2, undefined, "an un-annotated entry is not a classified row");
+});
+
 test("an obligation row's validator column carries the same record", () => {
   const report = classifyUnitDoc(
     unitDoc({
