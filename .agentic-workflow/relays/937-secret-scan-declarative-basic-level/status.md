@@ -3,7 +3,7 @@
 State: Active
 Legs: 4 → 5
 Phase: review-pass (audit-pr pending)
-Location: branch `feat/937-secret-scan-basic-level` @ cfcaa2c6b (pushed; PR #962
+Location: branch `feat/937-secret-scan-basic-level` @ ec7392f59 (pushed; PR #962
 open — https://github.com/gtrabanco/agentic-workflow/pull/962, Closes #937).
 Progress: leg 4 ran the fold cycle to completion and closed the review ladder.
 - **Fold executed** (cycle 2's three fix-now rows): red regression commit
@@ -37,7 +37,11 @@ Progress: leg 4 ran the fold cycle to completion and closed the review ladder.
   at the pushed head. 0 open findings. Unit doc validate: 0 violations.
 - Pushes used the documented hatch `AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1` (the
   root-suite pool's first red was the same contention wall; the push-range's
-  own steps verified green directly), why recorded in the PR comments.
+  own steps verified green directly), why recorded in the PR comments. After
+  the last log entry the receipt was re-bound once more (the log commit moved
+  the head again): REVIEW-PASS current at `ec7392f59`, and the full gate ran a
+  third time at `3744c4d78` — verdict pass 22/22 in 17m52s, the gate receipt
+  current at the pushed head (a one-log-line delta since, non-affecting).
 Evidence: SPEC.md `## Findings` (empty — all folded), `## Log` R1–R3 + V1–V3 +
 E15–E17 + G1–G5 + P2.1 + F1–F3 fold lines; PR #962 comments (the REPAIR-RECEIPT
 at 819b6b77c, the REVIEW-PASS receipt at 428049367f); gate receipt current.
@@ -54,7 +58,8 @@ under 5 s walls flake standalone (bun's own 5 s default; the gate's allowlist
 bounds hold); (c) merge order with sibling PRs touching the corpus (each
 declares its own delta; the check judges the union).
 Checks: `runner review-receipt verify --pr 962` → current (REVIEW-PASS at
-428049367f); `runner gate-receipt verify` → current, verdict pass; unit-doc
-validate → 0 violations; corpus-delta-check → PASS.
+`ec7392f59`, scope naming the baton bookkeeping); `runner gate-receipt verify`
+→ current, verdict pass (22/22 at 3744c4d78); unit-doc validate → 0 violations;
+corpus-delta-check → PASS.
 Review: cycle 3 of the review→fold ladder done — REVIEW-PASS, ladder closed.
 Blockers: none. Next leg: /audit-pr 962, then merge, then the relay close-out.
