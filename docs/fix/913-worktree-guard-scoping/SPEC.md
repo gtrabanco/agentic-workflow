@@ -553,10 +553,10 @@ line carries one kind token from the closed set in `log-kind@1`.
 - **EC6** — 2026-12-14, the push gate's `dimension-regression` step caught the
   correction batch's `docs/workflow/GATE_INVENTORY.md` edit (a review surface):
   the first push answered `missing-reverification-evidence`. The run the gate
-  names, recorded here so the committed tree carries it: `runner
-  dimension-regression --base a58c6254` (resolved to `bunx
-  @gtrabanco/agentic-workflow@5.1.0-canary.20261211.1 dimension-regression
-  --base a58c6254`) · exit 1 · base `22 dimensions` / head `22 dimensions ·
+  names, recorded here so the committed tree carries it: `runner dimension-regression --base a58c6254`
+  (resolved to `bunx @gtrabanco/agentic-workflow@5.1.0-canary.20261211.1
+  dimension-regression --base a58c6254`) · exit 1 · base `22 dimensions` /
+  head `22 dimensions ·
   changed review surfaces 1`, `evidence | none`, carrier present, finding
   `missing-reverification-evidence`, verdict `refused` — no dimension left the
   published set (22 = 22), so the only gap was the unrecorded run itself; this
