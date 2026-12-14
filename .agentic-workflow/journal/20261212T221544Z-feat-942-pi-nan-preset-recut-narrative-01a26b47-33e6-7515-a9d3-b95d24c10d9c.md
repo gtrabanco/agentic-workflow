@@ -1,5 +1,0 @@
-## 2026-12-12T22:15:44Z — feat/942-pi-nan-preset-recut — 942 correction batch: D13 owns the advance re-route, the residency bullet re-cut
-- **Commits:** 14 (`2f6ef0d4…329e9e5e`)
-- **Files:** 22 files
-- **Summary:** The external verify's two blockers landed as one correction batch: D13 records the advance re-route decision (the native /advance command rides the unclassified route; the dead preset row retired), E14's enumeration names it, O25/O26 freeze and verify, and the README's data-residency bullet now describes the command-row mechanism the change shipped (the mimo-v2.6-flash example kept on balanced's audit-verdict/planning rows). A1's smallest action landed too: the O18/AC-S5c validator re-pinned to the value-shaped inherit grep. Package suite 121/0, unit-doc validate ok, docs-generate --check PASS.
-- **Next:** Owner re-verdict on PR #951 (one recheck limited to the two blockers per the correction bounds); A2 (the runner 5.0.1 pin absent from the registry) stays with the release train.

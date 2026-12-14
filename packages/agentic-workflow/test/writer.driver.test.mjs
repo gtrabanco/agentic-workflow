@@ -69,6 +69,10 @@ const rowTwoEdit = (replacement) => (content) => {
 test("the refusal vocabulary is closed and frozen, with stale-read in it", () => {
   assert.ok(Object.isFrozen(WRITER_REFUSAL_REASONS));
   assert.ok(WRITER_REFUSAL_REASONS.includes("stale-read"));
+  // The closed set's membership is pinned here, not only its shape: a writer's
+  // applier-level refusal published in the crate README (issue #925's
+  // `key-moved`) is a member of the one owner, never a stray string.
+  assert.deepEqual([...WRITER_REFUSAL_REASONS], ["stale-read", "missing-file", "unreadable", "invalid-document", "key-moved"]);
 });
 
 test("readShared answers a revision receipt: full sha256 + bytes", () => {

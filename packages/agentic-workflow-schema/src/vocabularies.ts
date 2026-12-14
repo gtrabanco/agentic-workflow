@@ -371,6 +371,7 @@ export const WRITER_REFUSAL_REASONS = Object.freeze([
   "missing-file",
   "unreadable",
   "invalid-document",
+  "key-moved",
 ]);
 export type WriterRefusalReason = (typeof WRITER_REFUSAL_REASONS)[number];
 

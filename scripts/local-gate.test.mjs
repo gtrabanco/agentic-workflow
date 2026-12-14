@@ -1220,6 +1220,65 @@ test("the pre-push budget is declared once in code and its receipt records every
   }
 });
 
+/* ------------------------------------------- issue #913 — the audited scope */
+
+test("the worktree-guard step inherits the pushed refs and the checkout, and no other step grows a scope (issue #913)", async () => {
+  // The incident: the gate's worktree audit judged the whole box, so another
+  // session's merged-and-clean worktree failed this push. The step now declares
+  // `worktreeScope`, and `stepArgv` is the one place the run-time scope reaches
+  // it: the pushed refs first, then the checkout the gate runs in (so a local run
+  // with no range still judges the tree it measures).
+  const { stepArgv } = await import("./local-gate.mjs");
+  const worktree = STEPS.find((step) => step.id === "worktree-guard");
+  assert.ok(worktree, "the worktree-guard step still exists");
+  assert.equal(worktree.worktreeScope, true, "the step declares that it owns an audited scope");
+  assert.deepEqual(
+    stepArgv(worktree, { root: "/tmp/x", bail: true, pushRefs: ["refs/heads/fix/913-a"] }).slice(-4),
+    ["--scope", "refs/heads/fix/913-a", "--scope", "/tmp/x"],
+    "the pushed ref and the checkout are both named",
+  );
+  assert.deepEqual(
+    stepArgv(worktree, { root: "/tmp/x", bail: true }).slice(-2),
+    ["--scope", "/tmp/x"],
+    "a run with no range still scopes to its own checkout",
+  );
+  const parity = STEPS.find((step) => step.id === "version-parity-content");
+  assert.equal(stepArgv(parity, { root: "/tmp/x", bail: true, pushRefs: ["refs/heads/fix/913-a"] }).includes("--scope"), false);
+});
+
+test("the hook hands every publishable ref to the gate (issue #913)", () => {
+  const fixture = hookSandbox();
+  try {
+    const head = fixture.git(["rev-parse", "HEAD"]);
+    assert.equal(gate(["--install-hook", "--repo", fixture.dir]).status, 0);
+    const run = runHook(fixture, refLine("refs/heads/topic", head, "refs/heads/topic", SOME_SHA));
+    assert.equal(run.status, 0, run.stdout + run.stderr);
+    const argv = fs.readFileSync(fixture.recorded, "utf8");
+    assert.match(argv, /--push-ref refs\/heads\/topic/, "the pushed ref reaches the gate");
+  } finally {
+    fs.rmSync(fixture.parent, { recursive: true, force: true });
+  }
+});
+
+test("a push that publishes several refs keeps every ref even with its base unproven (issue #913)", () => {
+  const fixture = hookSandbox();
+  try {
+    const head = fixture.git(["rev-parse", "HEAD"]);
+    const mainline = fixture.git(["rev-parse", "HEAD"]);
+    fixture.git(["update-ref", "refs/remotes/origin/main", mainline]);
+    assert.equal(gate(["--install-hook", "--repo", fixture.dir]).status, 0);
+    const stdin = refLine("refs/heads/a", head, "refs/heads/a", SOME_SHA) + refLine("refs/heads/b", head, "refs/heads/b", SOME_SHA);
+    const run = runHook(fixture, stdin);
+    assert.equal(run.status, 0, run.stdout + run.stderr);
+    const argv = fs.readFileSync(fixture.recorded, "utf8");
+    assert.match(argv, /--push-ref refs\/heads\/a/, "the first ref is named");
+    assert.match(argv, /--push-ref refs\/heads\/b/, "and so is the second — one unproven base never truncates the list");
+    assert.equal(argv.includes("--push-base"), false, "the range stays dropped, as before");
+  } finally {
+    fs.rmSync(fixture.parent, { recursive: true, force: true });
+  }
+});
+
 test("the receipt measures the command the hook runs, so a hook flag change cannot leave it describing another run", () => {
   const receipt = JSON.parse(fs.readFileSync(path.join(ROOT, BUDGET_RECEIPT), "utf8"));
   for (const flag of ["--skip-network", "--jobs", "--push-base"]) {
