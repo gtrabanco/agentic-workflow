@@ -1,0 +1,6 @@
+## 2026-12-14T14:22:48Z — feat/919-ac-discriminated-at — narrative
+- **Commits:** 28 (`168a034d…ffabadee`)
+- **Files:** 28 files
+- **Summary:** Session ran the full relay chain for unit 919 (discriminated-at-ac-evidence): bootstrapped the packet, dispatched leg 1 (P1 red-first suite), and legs 2–5 landed P2–P5. Review attempt 2 returned VERIFIED; PR #961 is open awaiting owner merge. The packet's status.md still carries two faults (phase cursor and receipt boundary) that a follow-up must settle before the packet reads Complete.
+- **Decisions:** D5 ratified: inline annotation grammar on Evidence rows/E-lines, no second ledger family. D4: machine check as scripts/discriminated-at.mjs + red-first suite, GATE_INVENTORY cli row. Relay route chosen over inline per-phase hand-off (owner directive). Tier resolution verified end-to-end through the installed seam simulation — cheap tier routes to nan/deepseek-v4-flash thinking off, strong to qdiv0/unlimited:z.ai/glm-5.3-flash thinking high.
+- **Next:** Settle the packet's two relay-check faults (phase cursor → 'Phase: done', add 'Review: receipt current at <40-hex>' from the attempt-2 VERIFIED receipt), then close the packet. PR #961 awaits owner merge.
