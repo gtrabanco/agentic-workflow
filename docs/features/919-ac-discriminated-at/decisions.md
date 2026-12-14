@@ -31,6 +31,8 @@ justification | scripts/discriminated-at.mjs | P4 | 2026-12-14 | execute-phase |
 | D4 | 2026-12-14 | The machine check: scripts/ + GATE_INVENTORY `cli` row; runner subcommand deferred (re-trigger recorded). Decide-for-me, design authority. |
 | D5 | 2026-12-14 | The owner ratified the inline grammar (ask 504f3f43, 2026-12-14). |
 | D6 | 2026-12-14 | The owner confirmed the objective alignment (ask 504f3f43, 2026-12-14). |
+| D10 | 2026-12-14 | The red-evidence reader is anchored to a pass/fail phrase: a red claim counts as recorded only when it carries `exit <n>` **and** a `pass`/`fail` count; prose before the comma is never evidence, and `present-with-red` requires a recorded failure. Found by the leg-2 review: the template's own example reported `red-without-failure` because `.` swallowed the sentence and the pass count's `0` matched the green-exit probe. |
+| D11 | 2026-12-14 | The check's row scope is the defect the leg-2 review named (a continuation-line `E` body and a backticked evidence cell are invisible to it). Listed here as the decision's ground, not yet implemented — queued in the relay baton with its exact scope. |
 
 ## Assumptions
 
