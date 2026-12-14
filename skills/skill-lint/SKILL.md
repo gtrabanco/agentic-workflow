@@ -1,7 +1,7 @@
 ---
 name: skill-lint
 user-invocable: false
-version: 5.0.2
+version: 5.1.0-canary.20261214.1
 metadata:
   internal: true
 description: >
