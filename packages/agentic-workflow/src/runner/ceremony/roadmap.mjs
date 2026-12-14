@@ -15,7 +15,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { gitRoot } from "../root.mjs";
 import { out, fail, block, onlyFlags, parseFlags, resolveUnit, listUnits, git } from "../lib.mjs";
-import { rowUpsert, fixRowUpsert, issueKeyInCell } from "../../edit/Roadmap.mjs";
+import { rowUpsert, fixRowUpsert, rowRemove, fixRowRemove, issueKeyInCell, isComposedDoneStatus } from "../../edit/Roadmap.mjs";
 import { ROADMAP_DOCUMENT, ROADMAP_FEATURES_HEADING, ROADMAP_FIXES_HEADING, roadmapSection, roadmapTableRows } from "../../index-document.mjs";
 
 /** The closed status vocabulary a row's cell opens with. The fixes table's
@@ -88,9 +88,15 @@ export function roadmap(op, argv) {
       out({ "by-status": byStatus });
     }
     case "row-upsert": {
-      const flags = parseFlags(argv, ["slug", "status", "depends-on", "summary", "issue"], ["slug", "status"]);
-      onlyFlags(flags, ["status", "depends-on", "summary", "issue"]);
-      if (!ROADMAP_STATUSES.includes(String(flags.status))) fail("bad-status", { status: flags.status, allowed: ROADMAP_STATUSES });
+      const flags = parseFlags(argv, ["slug", "status", "depends-on", "summary", "issue", "expect"], ["slug", "status"]);
+      onlyFlags(flags, ["status", "depends-on", "summary", "issue", "expect"]);
+      const statusCell = String(flags.status);
+      // The bare closed token is the vocabulary; the composed `done · [#N](url)`
+      // settle form is the one decorated cell the checker demands and the writer
+      // must therefore express (issue #926, IR11).
+      if (!ROADMAP_STATUSES.includes(statusCell) && !isComposedDoneStatus(statusCell)) {
+        fail("bad-status", { status: flags.status, allowed: ROADMAP_STATUSES, composed: "done · [#N](<url>)" });
+      }
       const unit = resolveUnit(flags.slug);
       const nn = /^(\d+)/u.exec(flags.slug)?.[1];
       if (nn === undefined) fail("bad-slug", { slug: flags.slug, expected: "<nn>-<topic>" });
@@ -99,33 +105,65 @@ export function roadmap(op, argv) {
       // silently swallowed (`onlyFlags`, lib.mjs). The fix arm has no
       // depends-on semantics and the feature arm has no issue key
       // (external-verify run 2, B2).
-      onlyFlags(flags, unit.type === "fix" ? ["status", "summary", "issue"] : ["status", "depends-on", "summary"]);
+      onlyFlags(flags, unit.type === "fix" ? ["status", "summary", "issue", "expect"] : ["status", "depends-on", "summary", "expect"]);
+      if (flags.expect === true) fail("missing-flag", { flag: "--expect" });
+      const expected = flags.expect;
       // Both writers take the roadmap's *path* and write it themselves —
       // `writeShared` splices the one row and every other byte is carried through
       // — and re-read it to validate the row they left. Handing them the document
       // instead (issue #684) opened the whole body as a filename, and writing
       // their receipt back afterwards would have written a second time.
-      const receipt = unit.type === "fix"
-        ? fixRowUpsert(roadmapPath(), {
-          issue: flags.issue ?? nn,
-          // The row's key link is its identity (issue #925): a url this route
-          // derives from the unit's own number is a declaration the operator
-          // never made, and handing it to the writer on an update is what
-          // silently repointed an existing row. The route therefore declares
-          // the create's base only — an update keeps the row's own cell.
-          keyLinkBase: "https://github.com/gtrabanco/agentic-workflow/issues",
-          topic: flags.slug.replace(/^\d+-/u, ""),
-          status: String(flags.status),
-          notes: flags.summary,
-        })
-        : rowUpsert(roadmapPath(), {
-          nn,
-          slug: flags.slug.replace(/^\d+-/u, ""),
-          status: String(flags.status),
-          dependsOn: flags["depends-on"],
-          description: flags.summary,
-        });
+      let receipt;
+      try {
+        receipt = unit.type === "fix"
+          ? fixRowUpsert(roadmapPath(), {
+            issue: flags.issue ?? nn,
+            // The row's key link is its identity (issue #925): a url this route
+            // derives from the unit's own number is a declaration the operator
+            // never made, and handing it to the writer on an update is what
+            // silently repointed an existing row. The route therefore declares
+            // the create's base only — an update keeps the row's own cell.
+            keyLinkBase: "https://github.com/gtrabanco/agentic-workflow/issues",
+            topic: flags.slug.replace(/^\d+-/u, ""),
+            status: statusCell,
+            notes: flags.summary,
+            expected,
+          })
+          : rowUpsert(roadmapPath(), {
+            nn,
+            slug: flags.slug.replace(/^\d+-/u, ""),
+            status: statusCell,
+            dependsOn: flags["depends-on"],
+            description: flags.summary,
+            expected,
+          });
+      } catch (error) {
+        if (error?.name === "WriterError") block({ check: "row-upsert", reason: error.reason, detail: error.message });
+        throw error;
+      }
       out({ upserted: receipt.ok, slug: flags.slug, status: flags.status, sha: git(["hash-object", roadmapPath()]) });
+    }
+    case "row-remove": {
+      const flags = parseFlags(argv, ["slug", "issue", "expect"], ["slug"]);
+      onlyFlags(flags, ["issue", "expect"]);
+      const unit = resolveUnit(flags.slug);
+      const nn = /^(\d+)/u.exec(flags.slug)?.[1];
+      if (nn === undefined) fail("bad-slug", { slug: flags.slug, expected: "<nn>-<topic>" });
+      // The flag union is per-arm narrowed like row-upsert: a fix unit keys by
+      // its issue number and a feature unit by NN only.
+      onlyFlags(flags, unit.type === "fix" ? ["issue", "expect"] : ["expect"]);
+      if (flags.expect === true) fail("missing-flag", { flag: "--expect" });
+      const expected = flags.expect;
+      let receipt;
+      try {
+        receipt = unit.type === "fix"
+          ? fixRowRemove(roadmapPath(), { issue: flags.issue ?? nn, expected })
+          : rowRemove(roadmapPath(), { nn, expected });
+      } catch (error) {
+        if (error?.name === "WriterError") block({ check: "row-remove", reason: error.reason, detail: error.message });
+        throw error;
+      }
+      out({ removed: receipt.ok, slug: flags.slug, sha: git(["hash-object", roadmapPath()]) });
     }
     case "settle": {
       const flags = parseFlags(argv, [], []);
@@ -161,6 +199,6 @@ export function roadmap(op, argv) {
       out({ slug: flags.slug, nn, row });
     }
     default:
-      fail("unknown-op", { object: "roadmap", op, ops: ["read", "list", "row-upsert", "settle", "check"] });
+      fail("unknown-op", { object: "roadmap", op, ops: ["read", "list", "row-upsert", "row-remove", "settle", "check"] });
   }
 }
