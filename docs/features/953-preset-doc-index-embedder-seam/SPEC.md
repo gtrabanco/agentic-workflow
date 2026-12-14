@@ -505,6 +505,11 @@ declared (`5d282bb1b`, E29), and the post-correction review attempt 2
 (E30) approves the corrected result with no blocker. AC1–AC6 hold at the
 branch head, O1–O10 are closed, and the whole gate is green.
 
+Release: PR [#970](https://github.com/gtrabanco/agentic-workflow/pull/970)
+opened and the roadmap row settled to it. The lane's receipt stage follows:
+`runner gate-receipt run` binds this head, then `runner review-receipt verify
+--pr 970` decides the closing block.
+
 ## References
 
 - Closes #953
