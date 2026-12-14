@@ -249,15 +249,31 @@ surface), plus `bunx tsc` in both TS packages.
   `bun scripts/local-gate.mjs --jobs 4` exits 0)
   (Implements: S1, S2, S3, S4, S5)
 
-### Planning evidence
-
-M scope — the ledger lives in this unit folder's `planning-evidence.md`; this
-section names it and stays empty here.
-
 ### Obligations
 
-M scope — the ledger lives in this unit folder's `planning-obligations.md`;
-this section names it and stays empty here.
+M scope — the ledger lives in this unit folder's
+[`planning-obligations.md`](planning-obligations.md) (10 rows, O1–O10, all
+`planned` at cut time); this section names it and stays empty here.
+
+### Planning evidence
+
+M scope — the ledger lives in this unit folder's
+[`planning-evidence.md`](planning-evidence.md) (13 rows, PE1–PE13); this
+section names it and stays empty here.
+
+## Triaged steps
+
+```text
+TRIAGE — 953-preset-doc-index-embedder-seam (feature)
+Steps: research, design, plan, implement, tests, evidence, review, docs
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: release: small scope
+Budget: strong
+Fused: design + plan — one investigate→orient→ask→decide pass, carriers separated (activity-fusion@1)
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/953-preset-doc-index-embedder-seam
+relay-seam: ask (relay.seam; absent = ask) — the question stays open
+relay-next: create .agentic-workflow/relays/953-preset-doc-index-embedder-seam/ (charter → docs/features/953-preset-doc-index-embedder-seam/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 953-preset-doc-index-embedder-seam P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/953-preset-doc-index-embedder-seam/status.md then dispatch_relay(packet: ".agentic-workflow/relays/953-preset-doc-index-embedder-seam", leg: "1") as the final action · legs: 6 = 5 phases + 1 coherence review
+```
 
 ## Findings
 
@@ -287,6 +303,15 @@ this section names it and stays empty here.
   956` · exit 0 · `MERGED` — the blocked-by dependency is met.
 - **E6** — 2026-12-14, `gh issue view 911` · exit 0 · `OPEN` — the soft-order
   relation is unmet; recorded as a design input, not a blocker.
+- **E7** — 2026-12-14, `runner unit-doc 953-preset-doc-index-embedder-seam validate`
+  · exit 0 · `{"ok": true, "violations": []}`.
+- **E8** — 2026-12-14, `runner unit-route --triage 953-preset-doc-index-embedder-seam`
+  · exit 0 · Steps: research, design, plan, implement, tests, evidence, review,
+  docs · Fused: design + plan · relay: bootstrap-needed (legs 6 = 5 phases + 1
+  coherence review) — pasted verbatim above.
+- **P1** — 2026-12-14 02:50, pre-spec + unit doc created from the issue;
+  ledgers cut (10 obligations, 13 evidence rows); triage pasted verbatim ·
+  commit (this one).
 
 ## Next
 
