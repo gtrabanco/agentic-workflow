@@ -370,10 +370,19 @@ Ledger: `docs/features/918-runner-staged-verification/planning-obligations.md`
 
 ## Triaged steps
 
-> Paste the `## Triaged steps` block from `runner unit-route --triage
-> 918-runner-staged-verification` here verbatim. This block is the machine's
-> authoritative step list; the lane never re-derives or reorders it (owner:
-> `skills/unit-lane/SKILL.md` §Turn contract).
+Pasted verbatim from `runner unit-route --triage 918-runner-staged-verification`
+(2026-12-14, exit 0) — the machine's authoritative step list; the lane never
+re-derives or reorders it.
+
+```text
+TRIAGE — 918-runner-staged-verification (feature)
+Steps: research, design, plan, implement, tests, evidence, review, docs, release
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap, release: strong
+Skipped: none
+Budget: strong
+Fused: design + plan — one investigate→orient→ask→decide pass, carriers separated (activity-fusion@1)
+relay: active (leg 1)
+```
 
 ## Findings
 
