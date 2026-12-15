@@ -202,10 +202,11 @@ OPEN rows only, appended by `review-change` and `triage-issue` — none yet.
 - **E1** — 2026-12-15, `runner memory probe` · exit 0 · `MEMORY PROBE — degraded; session-ambiguity failed (ambiguous_active_runtime_sessions: 2 finding(s), sync_target_closed_space: 20 finding(s))` — the degradation is recorded, the unit keeps working (step 7's rule).
 - **E2** — 2026-12-15, `runner elicitation check --bank skills/unit-lane/references/ELICITATION.md --spec docs/pre-spec/2026-12-15-974-review-loop-bounds-fold.md` · exit 0 · `ELICITATION CHECK PASS — 5 row(s) · 0 question(s) · feature` (two intermediate receipt-shape findings repaired in place, re-run to pass).
 - **G1** — 2026-12-15, `runner ceremony tier classify` · exit 0 · tier `standard`, reason_kind `empty-change`, fail-closed upward on the empty pre-implementation branch.
+- **E3** — 2026-12-15, owner answers recorded (decisions.md Q1/Q2): execution runs as **relay legs**; the delta-review convergence cap's default is **2 review attempts**. `runner relay check 974-review-loop-bounds-fold` · exit 0 · `verdict: PASS` (fingerprint `14051282865d38e9`); `runner relay budget` · exit 0 · `measured: 647 est` / `ceiling: 1200 est` — `verdict: PASS`. The check's `dispatch:` line reports the cheap tier's route unresolved (`$.commands.execute-phase` unconfigured) — packet verdict unchanged per `relay-dispatch@1`; the host seam refuses a dispatch whose own route does not resolve.
 
 ## Next
 
-The Relay seam: relay legs or inline execution — the owner's answer, then P1 (the fused design+plan pass).
+Leg 1: P1, the fused design+plan pass (tier: strong), via Relay dispatch.
 
 ## References
 
