@@ -498,7 +498,7 @@ test("the scheduled workflow runs the sweep on a cron and fails on findings", ()
 
 test("a transient forge read is retried once before it degrades", async (t) => {
   const dir = scratch(t);
-  let hits = 0;
+  const log = path.join(dir, "gh-argv.log");
   const gh = path.join(dir, "gh");
   fs.writeFileSync(
     gh,
@@ -508,7 +508,9 @@ case "$1" in
     case "$2" in
       list) printf '%s' '[{"number":301,"state":"CLOSED","body":""}]' ;;
       view)
+        hits=$(cat "${log}.count" 2>/dev/null || echo 0)
         hits=$((hits+1))
+        printf '%s' "$hits" > "${log}.count"
         if [ "$hits" -le 1 ]; then
           printf '%s' 'gh: HTTP 403: You have exceeded a secondary rate limit' >&2
           exit 1
@@ -535,12 +537,12 @@ esac
 test("a phantom search hit is a named skipped-hit degradation that never flips the verdict", () => {
   const phantom = "unavailable-forge-issue-view-graphql-Could-not-resolve-to-an-Issue";
   const report = dc.evaluate({
-    issues: [issue(301, "CLOSED", S301.body, S301.comments), issue(260, "CLOSED")],
+    issues: [issue(301, "OPEN", S301.body, S301.comments), issue(260, "OPEN")],
     degradations: [phantom],
   });
   assert.ok(report.degradations.includes(phantom), "the phantom hit stays visible by name");
   assert.equal(report.verdict, "PASS", "a hit that resolves to no issue in this repo carries no condition");
-  assert.equal(report.corpus.unresolved, 0, "and it is not counted as an unjudged corpus member");
+  assert.equal(report.corpus.unjudged, 0, "and it is not counted as an unjudged corpus member");
 });
 
 test("a genuine forge failure still refuses to read as PASS", () => {

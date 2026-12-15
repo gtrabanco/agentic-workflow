@@ -71,9 +71,9 @@ export const CONTRACT_ID = "delivery-conditions@1";
 export const VERDICTS = Object.freeze(["PASS", "VIOLATION", "UNRESOLVED"]);
 
 /** How many issues one live read may scan; a hit at the limit is declared. */
-export const DEFAULT_LIMIT = 500;
+export const DEFAULT_LIMIT = 1500;
 /** How many comment-carrier hits the live read resolves per sweep. */
-export const DEFAULT_COMMENT_LIMIT = 50;
+export const DEFAULT_COMMENT_LIMIT = 200;
 
 /**
  * The recognisable phrasings, one row per (kind, language, phrase).
@@ -329,8 +329,21 @@ export function evaluate({ issues = [], roadmapRows = [], limit, truncated = fal
   };
 }
 
-/** Whether a degradation names an unreachable source rather than a data defect. */
-const isForgeFailure = (code) => /^unavailable-/u.test(code) || code === "corpus-missing-citing-issue" || code === "corpus-truncated-at-limit";
+/**
+ * Whether a degradation names an unreachable source rather than a data defect.
+ * A stable phantom search hit (`gh issue view` answers "Could not resolve" for
+ * a number the search returned — deleted or renumbered in this repo) is named
+ * but never fatal: a deleted issue's prose is unreachable by every reader, so
+ * it cannot carry a machine-checkable condition, and one zombie hit must not
+ * turn the scheduled sweep's red into weekly noise (issue #991, decision B).
+ * Every other forge failure stays fail-closed — a read that did not happen is
+ * never reported as a pass.
+ */
+const PHANTOM_HIT = /^unavailable-forge-issue-view-.*could-not-resolve/iu;
+const isForgeFailure = (code) =>
+  code === "corpus-missing-citing-issue" ||
+  code === "corpus-truncated-at-limit" ||
+  (/^unavailable-/u.test(code) && !PHANTOM_HIT.test(code));
 
 /* ----------------------------------------------------------------- the guard */
 
@@ -481,9 +494,36 @@ function normalizeEntry(raw) {
  * unreachable forge never reads as an empty corpus presented as truth.
  *
  * @param {{issuesFile?: string|null, ghBin?: string, repo?: string|null, limit?: number,
- *          commentLimit?: number, cwd?: string}} [options]
+ *          commentLimit?: number, cwd?: string, retryBackoffMs?: number}} [options]
  * @returns {{issues: Array<object>, degradations: string[], truncated: boolean}}
  */
+
+/**
+ * One forge read with one retry: a rate-limited or throttled call (HTTP 403/429,
+ * transient transport errors) is retried once after a short backoff, because a
+ * scheduled sweep that reds every week on GH's secondary rate limit is a broken
+ * notification rather than a finding (issue #991, decision B). Only transient
+ * causes retry; a stable failure keeps its degradation under the first
+ * attempt's name. Either way an unreachable forge degrades by name and never
+ * reads as an empty corpus presented as truth.
+ */
+const RETRYABLE = /(secondary rate|rate limit|HTTP 40[389]|HTTP 429|timed? ?out|ECONNRESET|ETIMEDOUT|EAI_AGAIN)/iu;
+const RETRY_BACKOFF_MS = 2000;
+
+async function runGh(ghBin, argv, { maxBuffer, timeout, cwd, backoffMs = RETRY_BACKOFF_MS } = {}) {
+  const run = () => spawnSync(ghBin, argv, { encoding: "utf8", maxBuffer, timeout, cwd });
+  let attempt = run();
+  if ((attempt.error || attempt.status !== 0) && RETRYABLE.test(String(attempt.error ?? attempt.stderr ?? ""))) {
+    await new Promise((resolve) => setTimeout(resolve, backoffMs));
+    attempt = run();
+  }
+  return {
+    error: Boolean(attempt.error || attempt.status !== 0),
+    stdout: attempt.stdout ?? "",
+    stderr: attempt.error ?? attempt.stderr ?? "",
+  };
+}
+
 export async function readCorpus({
   issuesFile = null,
   ghBin = "gh",
@@ -491,6 +531,7 @@ export async function readCorpus({
   limit = DEFAULT_LIMIT,
   commentLimit = DEFAULT_COMMENT_LIMIT,
   cwd = process.cwd(),
+  retryBackoffMs = RETRY_BACKOFF_MS,
 } = {}) {
   const degradations = [];
   if (issuesFile) {
@@ -507,13 +548,9 @@ export async function readCorpus({
   }
 
   const repoArgs = repo ? ["-R", repo] : [];
-  const list = spawnSync(
-    ghBin,
-    ["issue", "list", ...repoArgs, "--state", "all", "--limit", String(limit), "--json", "number,state,body"],
-    { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, timeout: 120000, cwd },
-  );
-  if (list.error || list.status !== 0) {
-    degradations.push(`unavailable-forge-issue-list-${sanitizeCause(list.error ?? list.stderr)}`);
+  const list = await runGh(ghBin, ["issue", "list", ...repoArgs, "--state", "all", "--limit", String(limit), "--json", "number,state,body"], { maxBuffer: 64 * 1024 * 1024, timeout: 120000, cwd, backoffMs: retryBackoffMs });
+  if (list.error) {
+    degradations.push(`unavailable-forge-issue-list-${sanitizeCause(list.stderr)}`);
     return { issues: [], degradations, truncated: false };
   }
   let listed = [];
@@ -532,13 +569,9 @@ export async function readCorpus({
   const stems = [...new Set(CONDITION_PATTERNS.map((row) => row.phrase.replace(/\s*#N$/u, "")))];
   const hits = new Set();
   for (const stem of stems) {
-    const search = spawnSync(
-      ghBin,
-      ["search", "issues", ...repoArgs, "--match", "comments", "--limit", String(commentLimit), "--json", "number", "--", stem],
-      { encoding: "utf8", maxBuffer: 8 * 1024 * 1024, timeout: 60000, cwd },
-    );
-    if (search.error || search.status !== 0) {
-      degradations.push(`unavailable-forge-comment-scan-${sanitizeCause(search.error ?? search.stderr)}`);
+    const search = await runGh(ghBin, ["search", "issues", ...repoArgs, "--match", "comments", "--limit", String(commentLimit), "--json", "number", "--", stem], { maxBuffer: 8 * 1024 * 1024, timeout: 60000, cwd, backoffMs: retryBackoffMs });
+    if (search.error) {
+      degradations.push(`unavailable-forge-comment-scan-${sanitizeCause(search.stderr)}`);
       continue;
     }
     let found = [];
@@ -552,13 +585,9 @@ export async function readCorpus({
   }
   const resolved = [...hits].sort((a, b) => a - b).slice(0, commentLimit);
   for (const number of resolved) {
-    const view = spawnSync(
-      ghBin,
-      ["issue", "view", String(number), ...repoArgs, "--json", "number,state,body,comments"],
-      { encoding: "utf8", maxBuffer: 8 * 1024 * 1024, timeout: 60000, cwd },
-    );
-    if (view.error || view.status !== 0) {
-      degradations.push(`unavailable-forge-issue-view-${sanitizeCause(view.error ?? view.stderr)}`);
+    const view = await runGh(ghBin, ["issue", "view", String(number), ...repoArgs, "--json", "number,state,body,comments"], { maxBuffer: 8 * 1024 * 1024, timeout: 60000, cwd, backoffMs: retryBackoffMs });
+    if (view.error) {
+      degradations.push(`unavailable-forge-issue-view-${sanitizeCause(view.stderr)}`);
       continue;
     }
     let entry = null;
