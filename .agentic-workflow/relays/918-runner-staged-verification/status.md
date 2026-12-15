@@ -1,12 +1,12 @@
 # Relay status — 918 runner-staged-verification
 
 State: Active
-Legs: none → 1
-Phase: P1
-Location: branch `feat/918-runner-staged-verification` @ d38615644
-Progress: plan phase done — pre-spec, unit doc (AC1–AC7 frozen, ac-hash e96d7356…), sources INV-001…044 + CLAIM-001…009, decisions D1–D6 (owner ask 55484a2b), obligations O1–O11 planned, triage pasted (9 steps, legs 8); owner chose relay.
-Evidence: `docs/features/918-runner-staged-verification/SPEC.md` · its `## Log` `E` lines, never copied here
-Gaps: P1 red-first suite → P2 family → P3 intent slot → P4 consumers → P5 docs/release → P6 gate → P7 settle + PR; then the coherence-review leg.
-Checks: `runner unit-doc 918-runner-staged-verification validate` · exit 0 · ok:true; `runner phase-lint` · exit 0 · PASS 7/7
-Review: pending
+Legs: 1 → 2
+Phase: P7
+Location: branch `feat/918-runner-staged-verification` @ 473115467
+Progress: P1–P6 landed on the branch — P1 red-first suite (`dab82a4c3`), P2 family green (`dd74213f2`), P3 intent slot (`b4cc03b99`), P4 consumers (`cd0771d70`), P5 docs/release (`3aa783531`), P6 gate repairs + whole-unit gate PASS 22 steps. Suite `packages/agentic-workflow/test/staged-verification.test.mjs` 17/17, `staged-verification-consumers.test.mjs` 4/4.
+Evidence: `docs/features/918-runner-staged-verification/SPEC.md` `## Log` E10–E21; obligations O1–O11 all `verified`
+Gaps: P7 release settle — push the branch, open the PR against `main` with `Closes #918`, settle the roadmap row (`runner roadmap-settle` exits 0), then the coherence-review leg.
+Checks: `bun scripts/local-gate.mjs --jobs 3` · exit 0 · PASS 22 step(s) in 1238s; `bun scripts/red-first.mjs` exit 0 PASS; obligations ledger 11/11 verified; ac-hash ACCEPTANCE MATCH
+Review: pending (coherence review leg)
 Blockers: none

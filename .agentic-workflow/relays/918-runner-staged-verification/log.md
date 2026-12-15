@@ -5,3 +5,13 @@
 ## Leg 1 (seeded)
 
 - 2026-12-14 — conductor seeded leg 1: execute phase P1 (the red-first staged-verification suite, its own commit observed failing on the missing module) then P2 (implement the family green); the executor reads the unit doc's Tasks + Triaged steps; diff-guard after each implement step; head at seed d38615644. The dispatch reference resolves at dispatch through the host seam (the routing config's commands routes).
+
+## Leg 1 — execution (P1–P6)
+
+- 2026-12-14 — P1: wrote `packages/agentic-workflow/test/staged-verification.test.mjs` (17 cases: plan freeze, fast/full stage D4 matrix, gate handshake, zero-intent row, freshness codes, surface registration), committed alone as `dab82a4c3`, observed RED (11/14 failing on the missing module; 3 pure-schema cases pass).
+- 2026-12-14 — P2: implemented `packages/agentic-workflow/src/staged-verification/index.mjs` (plan builder from the unit doc's AC + Tasks; fast/full executor with the schema's D4 matrix and D3 stop-on-failure attribution; gate wrapper through the gate-receipt handshake; receipt writer + freshness verify) and registered `staged-verification` in `RUNNER_COMMANDS` + `HELP_REGISTRY` (family lane, resolution project) + RUNNER.md + crate README rows; green `dd74213f2`. D5 plan-time mismatch found: the schema's D3 reserves `skipReason` to fail-fast attribution, so the zero-intent row is `infrastructure-error` (no terminal result) and the derived verdict is `fail`.
+- 2026-12-14 — P3: added the intent-command sentence to the charter's `Evidence driver` slot (AGENTS.md + template/AGENTS.md); charter state still `filled`; recorded the AC5 validator mismatch (materialize evidence only fires `evidence-driver-missing` on an `artifact:` criterion row). Commit `b4cc03b99`.
+- 2026-12-14 — P4: red-first consumer suite `staged-verification-consumers.test.mjs` (`a3ef6fb6b`), then the clauses in review-verify (in `## Scope` so the frozen checklist block stays byte-identical — `review-pack-preamble` red→green repair), audit-pr and execute-phase (`cd0771d70`).
+- 2026-12-14 — P5: crate README family section, FEATURE_MAP row, roadmap row 26 supersession, changeset (agents + pi package + 4 skills), AGENTS.md + route budget re-pins (`3aa783531`).
+- 2026-12-14 — P6: whole-unit gate repairs (triage block pasted verbatim, unit pre-spec rowed in reading-coverage, review-verify clause moved out of frozen checklist, pi runner-subcommands leaf regenerated) and `bun scripts/local-gate.mjs --jobs 3` → PASS 22 steps in 1238s (commit `b52fe04ea` evidence; O8 `473115467`).
+- 2026-12-14 — Leg 1 ends at P7 pending (release settle: push, PR, roadmap settle) then the coherence-review leg. Head at handoff: `473115467` + packet writes.
