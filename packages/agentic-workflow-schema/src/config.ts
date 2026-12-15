@@ -54,6 +54,13 @@ export interface ConfigSectionSpec {
   defaults: Record<string, unknown>;
   /** A section-specific project-over-global merge; absent means deep-merge. */
   merge?: (globalValue: unknown, projectValue: unknown) => unknown;
+  /**
+   * A refinement the JSON-Schema subset cannot express — a pattern that has to
+   * compile, a name that may not shadow a closed vocabulary. It runs after the
+   * schema and returns its own issues; every reader (`validateSectionValue`) sees
+   * it, so no consumer can accept a value another one refuses.
+   */
+  refine?: (value: unknown) => ConfigIssue[];
 }
 
 export interface ConfigIssue {
@@ -570,6 +577,85 @@ export const EXTENSIONS_CONSENT_SCHEMA: JsonSchema = publish({
   },
 });
 
+/**
+ * The secret scan's project-declared extension shapes (issue #937 S4).
+ *
+ * The closed provider rule table is the scanner's own (`RULES` in
+ * `template/.agentic-workflow/hooks/secret-scan.mjs`), and this section never
+ * restates it: a project that needs a shape the shipped table does not carry —
+ * an internal token prefix, a house-format key — declares it here, and the
+ * scanner matches it beside the shipped rules in the same pass.
+ *
+ * Why it is configurable: a house format is a fact about the project, never
+ * derivable from the tree, and the alternative — forking the scanner — is the
+ * bifurcation this key exists to prevent. Why the base file: the scan runs from
+ * the pre-push hook, which is cross-tool, so the key cannot live in a
+ * host-only extension file.
+ *
+ * `pattern` is compiled here rather than at scan time: a project that writes a
+ * bad regular expression learns it when it validates the config, not on the
+ * push it was trying to guard. `name` is a slug the finding report prints, so a
+ * declared shape is named like a shipped one; the scanner owns refusing a name
+ * that shadows its closed table (IR11), since that table is what it holds.
+ */
+const SECRETS_RULE_MAX_PATTERN = 512;
+
+export const SECRETS_SCAN_SCHEMA: JsonSchema = publish({
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    extraRules: {
+      type: "array",
+      maxItems: 64,
+      description:
+        "Project-declared secret shapes the scanner matches beside its shipped rule table. Empty means the shipped table alone.",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["name", "pattern", "description"],
+        properties: {
+          name: {
+            type: "string",
+            minLength: 1,
+            maxLength: 64,
+            pattern: "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+            description: "The rule id the finding prints, a lower-case slug (`acme-service-token`).",
+          },
+          pattern: {
+            type: "string",
+            minLength: 1,
+            maxLength: SECRETS_RULE_MAX_PATTERN,
+            description: "A JavaScript regular expression, matched against one added line.",
+          },
+          description: {
+            type: "string",
+            minLength: 1,
+            description: "What the shape is, in one sentence, for the project's own readers.",
+          },
+        },
+      },
+    },
+  },
+});
+
+/** A `pattern` has to compile, or the push guard discovers it at scan time. */
+export function secretsScanIssues(value: unknown): ConfigIssue[] {
+  if (!isRecord(value) || !Array.isArray(value.extraRules)) return [];
+  const issues: ConfigIssue[] = [];
+  value.extraRules.forEach((rule, index) => {
+    if (!isRecord(rule) || typeof rule.pattern !== "string") return;
+    try {
+      new RegExp(rule.pattern, "u");
+    } catch (error) {
+      issues.push({
+        path: `extraRules[${index}].pattern`,
+        message: `is not a valid regular expression: ${(error as Error).message}`,
+      });
+    }
+  });
+  return issues;
+}
+
 /** The feature sections every agentic-workflow install shares, tool-agnostic. */
 export const BASE_CONFIG_SECTIONS: readonly ConfigSectionSpec[] = [
   {
@@ -769,6 +855,17 @@ export const BASE_CONFIG_SECTIONS: readonly ConfigSectionSpec[] = [
     },
     defaults: { seam: RELAY_SEAM_DEFAULT },
   },
+  {
+    key: "secretsScan",
+    category: "feature",
+    file: BASE_CONFIG_STEM,
+    path: ["secretsScan"],
+    description:
+      "The secret scan's project-declared extension shapes: extra provider patterns matched beside the scanner's closed rule table, so a project adds its own without forking the scan (issue #937 S4).",
+    schema: SECRETS_SCAN_SCHEMA,
+    defaults: { extraRules: [] },
+    refine: secretsScanIssues,
+  },
 ];
 
 const BASE_KEYS = new Set(BASE_CONFIG_SECTIONS.map((section) => section.key));
@@ -886,7 +983,9 @@ export function validateJsonSchema(schema: JsonSchema, value: unknown, path: str
 }
 
 export function validateSectionValue(section: ConfigSectionSpec, value: unknown): ConfigIssue[] {
-  return validateJsonSchema(section.schema, value, section.key);
+  const issues = validateJsonSchema(section.schema, value, section.key);
+  if (issues.length > 0 || section.refine === undefined) return issues;
+  return section.refine(value).map((issue) => ({ path: keyPath(section.key, issue.path), message: issue.message }));
 }
 
 /**

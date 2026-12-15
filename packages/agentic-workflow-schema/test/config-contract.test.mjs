@@ -49,6 +49,7 @@ test("the base registry carries the feature sections the issue names", () => {
     "batchScheduler",
     "extensions",
     "relay",
+    "secretsScan",
   ]);
   for (const entry of BASE_CONFIG_SECTIONS) {
     assert.equal(entry.category, "feature");
@@ -471,4 +472,34 @@ test("the relay section records the owner's seam default and refuses an unknown 
 
   const composed = composeConfigSchema(BASE_CONFIG_SECTIONS);
   assert.deepEqual(composed.properties.relay, entry.schema);
+});
+
+test("#937: secretsScan is the extension point the scanner's closed rule table owns", () => {
+  const entry = section("secretsScan");
+  assert.ok(entry, "secretsScan is a base section");
+  assert.deepEqual(entry.defaults, { extraRules: [] }, "an unconfigured project adds no shape");
+
+  assert.deepEqual(validateSectionValue(entry, entry.defaults), []);
+
+  const rule = { name: "acme-service-token", pattern: "\\bacme_[A-Za-z0-9]{32}\\b", description: "Acme's service token" };
+  assert.deepEqual(validateSectionValue(entry, { extraRules: [rule] }), []);
+
+  // The name is a slug the finding report can print. The closed rule table is
+  // the scanner's owner, so this section refuses a malformed name and leaves
+  // the shadowing case to the scanner, which owns RULES (IR11).
+  assert.ok(validateSectionValue(entry, { extraRules: [{ ...rule, name: "Not A Slug" }] }).length > 0);
+  assert.ok(validateSectionValue(entry, { extraRules: [{ ...rule, name: "" }] }).length > 0);
+
+  // A pattern that is not a valid regular expression is refused at the config
+  // boundary, never discovered at scan time.
+  const brokenPattern = validateSectionValue(entry, { extraRules: [{ ...rule, pattern: "(" }] });
+  assert.equal(brokenPattern.length, 1, "an uncompilable pattern is refused by name");
+  assert.match(brokenPattern[0].path, /extraRules\[0\]\.pattern/u);
+
+  assert.ok(validateSectionValue(entry, { extraRules: [{ ...rule, description: "" }] }).length > 0);
+  assert.ok(validateSectionValue(entry, { extraRules: [{ ...rule, unexpected: true }] }).length > 0);
+  assert.ok(validateSectionValue(entry, { extra: [] }).length > 0, "an unknown key is refused by name");
+
+  const composed = composeConfigSchema(BASE_CONFIG_SECTIONS);
+  assert.deepEqual(composed.properties.secretsScan, entry.schema);
 });

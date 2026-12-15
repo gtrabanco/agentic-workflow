@@ -649,6 +649,46 @@
           "description": "The answer the lane's relay-or-inline question preselects: ask or inline; absent means ask, and inline never skips the question."
         }
       }
+    },
+    "secretsScan": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "extraRules": {
+          "type": "array",
+          "maxItems": 64,
+          "description": "Project-declared secret shapes the scanner matches beside its shipped rule table. Empty means the shipped table alone.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "pattern",
+              "description"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+                "description": "The rule id the finding prints, a lower-case slug (`acme-service-token`)."
+              },
+              "pattern": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "description": "A JavaScript regular expression, matched against one added line."
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "description": "What the shape is, in one sentence, for the project's own readers."
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

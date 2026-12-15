@@ -522,3 +522,36 @@ test("--sanitize refuses instead of writing a remaining non-finite value as null
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("#937 O4: secretsScan.extraRules is a real consumer's key, not an orphan", () => {
+  // The key exists for one reader: the push-range scan. This case writes it
+  // through the real CLI, then drives the shipped scanner over a real tree, so
+  // the chain (schema -> file -> scanner match) is proven end to end instead of
+  // assumed from two units that each pass alone.
+  const { root, global, project } = fixture();
+  try {
+    mkdirSync(join(project, ".agentic-workflow", "hooks"), { recursive: true });
+    mkdirSync(join(project, ".pi"), { recursive: true });
+    const rule = { name: "acme-token", pattern: "\\bacme_[A-Za-z0-9]{24}\\b", description: "a service token" };
+    const set = run(["set", "secretsScan.extraRules", JSON.stringify([rule]), "--scope", "project", "--project", project, "--global-dir", global]);
+    assert.equal(set.status, 0, set.stdout + set.stderr);
+    writeFileSync(join(project, "app.txt"), "token acme_A1b2C3d4E5f6G7h8I9j0K1l2\n");
+    for (const args of [
+      ["init", "-q", "-b", "main"],
+      ["-c", "user.name=Fixture Human", "-c", "user.email=fixture@example.com", "-c", "commit.gpgsign=false", "add", "-A"],
+      ["-c", "user.name=Fixture Human", "-c", "user.email=fixture@example.com", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "chore: declare a rule"],
+    ]) {
+      const step = spawnSync("git", ["-C", project, ...args], { encoding: "utf8" });
+      assert.equal(step.status, 0, `git ${args.join(" ")}: ${step.stderr}`);
+    }
+    const scan = spawnSync(
+      process.execPath,
+      [new URL("../../../template/.agentic-workflow/hooks/secret-scan.mjs", import.meta.url).pathname, "--root", project, "--all"],
+      { encoding: "utf8" },
+    );
+    assert.equal(scan.status, 1, `the declared shape is a finding: ${scan.stdout}${scan.stderr}`);
+    assert.match(scan.stdout, /FINDING app\.txt:1 — acme-token/u, "the finding prints the configured rule's name");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
