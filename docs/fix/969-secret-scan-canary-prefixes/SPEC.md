@@ -192,9 +192,14 @@ none
 
 ## Known pre-existing issues
 
-- none recorded at cut — the tree is green at the branch base
-  (`a5971f46c`); any red found during verification is reported honestly, never
-  excused.
+- `docs/audits/3-2026-12-15.md` (product audit 3, landed on main at
+  `8be0423cd`) carried no row in the
+  `docs/fix/646-docs-skills-reconciliation/second-read.md` `reading-coverage@1`
+  ledger, so `scripts/reading-coverage.test.mjs`'s live-tree case was red at
+  base `a5971f46c` — **affects** this unit: the repo gate's root suite bails on
+  it before any of this unit's cases; repaired mechanically by adding the
+  ledger row the same file prescribes (never by changing the test), the
+  precedent unit 926 D2 recorded (E10).
 
 ## Tasks
 
@@ -243,12 +248,12 @@ none
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| O1 | S1, S2 | with `secretsScan.canaries: ["FAKE_GITHUB_TOKEN_"]`, a tracked line carrying `FAKE_GITHUB_TOKEN_run-42` is a `secret-canary-match` finding naming the file:line and rule, never the value, exit 1 in both range and whole-tree modes through both the module/CLI suite and the template runner suite | P3 | P3 | execute-phase | `bun test scripts/secret-scan.test.mjs` exits 0 AND `bash template/.agentic-workflow/hooks/tests/test-secret-scan.sh` exits 0 | E lines with both suite readouts and the red run at the P2 commit | planned |
-| O2 | S1, AC2 | an absent `canaries` key is zero behavior change (undeclared canary-shaped lines pass) and a broken list shape (non-array, non-string, empty, overlong, whitespace) is a declared refusal — config validation issue naming `canaries[i]` and scanner usage exit 2, never silent | P3 | P3 | execute-phase | `bun test packages/agentic-workflow-schema/test/config-contract.test.mjs` exits 0 AND `bun test scripts/secret-scan.test.mjs` exits 0 | E lines with both suite readouts | planned |
-| O3 | S1, AC3 | no canary value enters config or tree: a declared entry that clears the scan's payload floors (looks like a full high-entropy token) is refused at the schema boundary (`canaries[i]`) and by the scanner loader (usage exit 2), while the prefix `FAKE_GITHUB_TOKEN_` is accepted | P3 | P3 | execute-phase | `bun test packages/agentic-workflow-schema/test/config-contract.test.mjs` exits 0 AND `bun test packages/agentic-workflow/test/config-cli.test.mjs` exits 0 | E lines with both suite readouts and the refused-`config set` receipt | planned |
-| O4 | S1, AC4, IR11 | `RULES` stays byte-identical and the canary rule is declared beside it (`secret-canary-match` not in `RULES`); the journal redactor's `CREDENTIAL_SHAPE_KINDS` parity suite stays green — no second credentials vocabulary | P3 | P3 | execute-phase | `bun test packages/agentic-workflow/test/journal.redact.test.mjs` exits 0 | E line with the parity suite readout | planned |
-| O5 | S1, AC4 | the unified config schema publishes `secretsScan.canaries` (default `[]` beside `extraRules`), `config.schema.json` is regenerated from the same descriptors, and the CLI→scanner chain proves the key has a real consumer | P3 | P3 | execute-phase | `bun run --cwd packages/agentic-workflow-schema check:config-schema` exits 0 AND `bun test packages/agentic-workflow/test/config-cli.test.mjs` exits 0 | E lines with the schema check and CLI suite readouts | planned |
-| O6 | S3, S4 | the hooks README's declared-level section carries the canary honesty line verbatim; init-workspace offers `secretsScan.canaries` only when the project declares canary use in its charter/config round (default off, no key on no); `docs/workflow/CONFIG.md` documents the key; the changeset lints clean | P4 | P4 | execute-phase | `rg -c 'canary matching is exact-prefix on declared shapes, not semantic secret detection' template/.agentic-workflow/hooks/README.md` matches 1 AND `bun scripts/lint-changeset.mjs .changeset/969-secret-scan-canary-prefixes.md` exits 0 | E line with the rg count, lint output and the init-workspace diff citations | planned |
+| O1 | S1, S2 | with `secretsScan.canaries: ["FAKE_GITHUB_TOKEN_"]`, a tracked line carrying `FAKE_GITHUB_TOKEN_run-42` is a `secret-canary-match` finding naming the file:line and rule, never the value, exit 1 in both range and whole-tree modes through both the module/CLI suite and the template runner suite | P3 | P3 | execute-phase | `bun test scripts/secret-scan.test.mjs` exits 0 AND `bash template/.agentic-workflow/hooks/tests/test-secret-scan.sh` exits 0 | E lines with both suite readouts and the red run at the P2 commit | verified |
+| O2 | S1, AC2 | an absent `canaries` key is zero behavior change (undeclared canary-shaped lines pass) and a broken list shape (non-array, non-string, empty, overlong, whitespace) is a declared refusal — config validation issue naming `canaries[i]` and scanner usage exit 2, never silent | P3 | P3 | execute-phase | `bun test packages/agentic-workflow-schema/test/config-contract.test.mjs` exits 0 AND `bun test scripts/secret-scan.test.mjs` exits 0 | E lines with both suite readouts | verified |
+| O3 | S1, AC3 | no canary value enters config or tree: a declared entry that clears the scan's payload floors (looks like a full high-entropy token) is refused at the schema boundary (`canaries[i]`) and by the scanner loader (usage exit 2), while the prefix `FAKE_GITHUB_TOKEN_` is accepted | P3 | P3 | execute-phase | `bun test packages/agentic-workflow-schema/test/config-contract.test.mjs` exits 0 AND `bun test packages/agentic-workflow/test/config-cli.test.mjs` exits 0 | E lines with both suite readouts and the refused-`config set` receipt | verified |
+| O4 | S1, AC4, IR11 | `RULES` stays byte-identical and the canary rule is declared beside it (`secret-canary-match` not in `RULES`); the journal redactor's `CREDENTIAL_SHAPE_KINDS` parity suite stays green — no second credentials vocabulary | P3 | P3 | execute-phase | `bun test packages/agentic-workflow/test/journal.redact.test.mjs` exits 0 | E line with the parity suite readout | verified |
+| O5 | S1, AC4 | the unified config schema publishes `secretsScan.canaries` (default `[]` beside `extraRules`), `config.schema.json` is regenerated from the same descriptors, and the CLI→scanner chain proves the key has a real consumer | P3 | P3 | execute-phase | `bun run --cwd packages/agentic-workflow-schema check:config-schema` exits 0 AND `bun test packages/agentic-workflow/test/config-cli.test.mjs` exits 0 | E lines with the schema check and CLI suite readouts | verified |
+| O6 | S3, S4 | the hooks README's declared-level section carries the canary honesty line verbatim; init-workspace offers `secretsScan.canaries` only when the project declares canary use in its charter/config round (default off, no key on no); `docs/workflow/CONFIG.md` documents the key; the changeset lints clean | P4 | P4 | execute-phase | `rg -c 'canary matching is exact-prefix on declared shapes, not semantic secret detection' template/.agentic-workflow/hooks/README.md` matches 1 AND `bun scripts/lint-changeset.mjs .changeset/969-secret-scan-canary-prefixes.md` exits 0 | E line with the rg count, lint output and the init-workspace diff citations | verified |
 | O7 | S1, S2, S3, S4, PE-007 | no regression: the existing scanner suite cases, config contract suite, crate config suite and both runtimes stay green; the index row is written through a roadmap writer and the generated projection is current; the repo gate passes | P5 | P5 | execute-phase | `bun scripts/local-gate.mjs --skip-network --jobs 2` prints `PASS` | G line with the gate result and E line with the differential table | planned |
 
 ## Acceptance criteria
@@ -350,12 +355,83 @@ No OPEN row: this unit runs the owner's local inline apply workflow (no
   boundary and the finding never echoes the matched value.
 - **P1** — 2026-12-15, unit doc cut with embedded planning ledgers, acceptance
   criteria and computed risk tier; triage block pasted after running
-  `unit-route --triage` · pending commit.
+  `unit-route --triage`; Fixes row written through `ceremony roadmap
+  row-upsert` (local-override writer, CAS `--expect`) · `98ba96dc6`.
 - **E1** — 2026-12-15, prefix floor probe: `bun -e` entropy probe ·
   exit 0 · `FAKE_GITHUB_TOKEN_` length 18 entropy 3.57 (allowed, unmixed below
   4.2) vs `FAKE_GITHUB_TOKEN_run-42` length 24 entropy 4.14 (mixed ≥ 3.0,
   refused) and `ghp_...` length 44 entropy 5.19 (refused) — the shared payload
   floors classify the prefix without a new threshold.
+- **E2** — 2026-12-15, P2 red run at `8c314e85b` (observed before
+  implementation): `bun test scripts/secret-scan.test.mjs` · exit 1 ·
+  `SyntaxError: Export named 'CANARY_RULE' not found`;
+  `bash template/.agentic-workflow/hooks/tests/test-secret-scan.sh` · exit 1 ·
+  28 cases, 4 failures (canary finding and broken-shape refusal);
+  `bun test packages/agentic-workflow-schema/test/config-contract.test.mjs` ·
+  exit 1 · 2 fail (#937 defaults, #969 prefix-only); `bun test
+  packages/agentic-workflow/test/config-cli.test.mjs -t '969'` · exit 1 —
+  justifies: every requested rule has a failing check before the code exists.
+- **E3** — 2026-12-15, P3 green: `bun test scripts/secret-scan.test.mjs` ·
+  exit 0 · 54 pass, 0 fail; `bash
+  template/.agentic-workflow/hooks/tests/test-secret-scan.sh` · exit 0 ·
+  28 case(s), 0 failure(s) — O1.
+- **E4** — 2026-12-15, schema suites: `bun test
+  packages/agentic-workflow-schema/test/config-contract.test.mjs` · exit 0 ·
+  33 pass, 0 fail; `bun run --cwd packages/agentic-workflow-schema test` ·
+  exit 0 · 1226 pass, 0 fail across 66 files — O2, O3.
+- **E5** — 2026-12-15, consumer and parity suites: `bun test
+  packages/agentic-workflow/test/config-cli.test.mjs` · exit 0 · 26 pass,
+  0 fail (the #969 case writes the key through the CLI, gets the scanner's
+  `secret-canary-match` and refuses a token-shaped declaration byte-unchanged);
+  `bun test packages/agentic-workflow/test/journal.redact.test.mjs` · exit 0 ·
+  37 pass, 0 fail — O3, O4, O5.
+- **E6** — 2026-12-15, documentation and release checks: `bun run --cwd
+  packages/agentic-workflow-schema check:config-schema` · exit 0 ·
+  `config.schema.json: current`; `bun scripts/lint-changeset.mjs
+  .changeset/969-secret-scan-canary-prefixes.md` · exit 0 · `ok
+  969-secret-scan-canary-prefixes.md`; `rg -c 'canary matching is
+  exact-prefix on declared shapes, not semantic secret detection'
+  template/.agentic-workflow/hooks/README.md` → 1 — O5, O6.
+- **E7** — 2026-12-15, differential against base `a5971f46c` in `mktemp -d`
+  scratch (removed after): the shipped scanner run over seven fixtures (clean
+  range, credential leak, extraRules house shape, declared-secrets tracked,
+  absent-canaries no-op, malformed extraRules, whole-tree stale allowlist) is
+  **7/7 byte-identical** in stdout/stderr/exit; the schema contract's validation
+  over unaffected sections + `secretsScan.extraRules` is **20/20 identical** with
+  the declared difference only `secretsScan.defaults` gaining `canaries: []` —
+  O7 (differential).
+- **E8** — 2026-12-15, state writers: `ceremony roadmap row-upsert` (local
+  working-tree override; the resolved canary lacks `--expect`/`fixrow`) wrote
+  the Fixes row `upserted: true · status planned`; `docs-generate` · exit 0 ·
+  `Files: 1 written · Roadmap: docs/ROADMAP.md — updated`; `docs-generate
+  --check` · exit 0 · `verdict: PASS`; `roadmap-settle` · exit 0 · 370 unit
+  docs checked, 0 violations — O7 (state).
+- **E9** — 2026-12-15, plan validators: `unit-doc 969-secret-scan-canary-prefixes
+  validate docs/fix/969-secret-scan-canary-prefixes/SPEC.md` · exit 0 ·
+  `{"ok": true, "violations": []}`; `phase-lint .../SPEC.md` · exit 0 · 5/5
+  phases PASS; `scaffold-contract authoring .../SPEC.md` · exit 0 ·
+  `ACCEPTANCE MATCH / SCAFFOLD OK`; `unit-lineage --unit
+  969-secret-scan-canary-prefixes --stage plan` · exit 0 · `LINEAGE OK —
+  lane-era (triage block re-derives) · obligations declared (7) · stage plan`.
+- **P2** — 2026-12-15, RED canary corpus landed alone and observed failing ·
+  `8c314e85b`; test path assertion aligned in its own commit · `6e682137e`.
+- **P3** — 2026-12-15, `secretsScan.canaries` + `secret-canary-match` in the
+  schema (refinement + regenerated `config.schema.json`) and the scanner
+  loader/matcher · `f81d1474b`.
+- **P4** — 2026-12-15, documentation currency: hooks README honesty line and
+  canary paragraph, `docs/workflow/CONFIG.md` row, init-workspace offer
+  (BOOTSTRAP_WRITE step 13, SKILL bullet, UPGRADE), changeset · `26e52c011`;
+  generated projection + fix row summary · `c00987e7c`.
+- **D3** — 2026-12-15, base-red repair: the first gate run failed on
+  `scripts/reading-coverage.test.mjs` because `docs/audits/3-2026-12-15.md`
+  landed on main unrowed; the ledger row was added at the full depth read this
+  session (unit 926 D2's precedent), never by editing the assertion,
+  and the init-workspace SKILL summary was trimmed to stay inside its 7895
+  context ceiling while keeping the canary offer named there.
+- **E10** — 2026-12-15, base-red repair checks: `bun test
+  scripts/reading-coverage.test.mjs` · exit 0 · 6 pass, 0 fail;
+  `bun packages/agentic-workflow/bin/agentic-workflow.mjs skill-context` ·
+  exit 0 · `PASS context budgets: 39 skills`.
 
 ## Next
 
