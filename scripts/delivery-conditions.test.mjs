@@ -477,3 +477,87 @@ test("the scheduled workflow runs the sweep on a cron and fails on findings", ()
   assert.doesNotMatch(workflow, /continue-on-error/u, "a findings exit is never swallowed");
   assert.doesNotMatch(workflow, /delivery-conditions --sweep[^\n]*\|\|\s*true/u, "and never masked with a shell fallback");
 });
+
+// ---------------------------------------------------------------------------
+// issue #991 — the exit contract the scheduled sweep runs under (decision B:
+// the weekly red must mean a real stall, never understood noise). Three
+// changes, each conservative in its own direction:
+//
+//   1. a TRANSIENT forge read (rate-limited, throttled) is retried once with a
+//      backoff before it degrades — a scheduled run that reds on GH's secondary
+//      rate limit every Monday is a broken notification, not a finding;
+//   2. a STABLE phantom search hit (gh returned a number, `gh issue view`
+//      answers "Could not resolve", i.e. the number is not a resolvable issue
+//      in this repo — deleted/renumbered) is a visible skipped-hit degradation
+//      that does not flip the verdict: a deleted issue's prose is unreachable
+//      by every reader, so it cannot carry a machine-checkable condition;
+//   3. the DEFAULT corpus scope rises above this repository's live size so
+//      truncation stops firing every run — while a corpus that genuinely hits
+//      its declared limit still refuses (unchanged, fail-closed).
+// ---------------------------------------------------------------------------
+
+test("a transient forge read is retried once before it degrades", async (t) => {
+  const dir = scratch(t);
+  let hits = 0;
+  const gh = path.join(dir, "gh");
+  fs.writeFileSync(
+    gh,
+    `#!/bin/sh
+case "$1" in
+  issue)
+    case "$2" in
+      list) printf '%s' '[{"number":301,"state":"CLOSED","body":""}]' ;;
+      view)
+        hits=$((hits+1))
+        if [ "$hits" -le 1 ]; then
+          printf '%s' 'gh: HTTP 403: You have exceeded a secondary rate limit' >&2
+          exit 1
+        fi
+        printf '%s' '{"number":301,"state":"CLOSED","body":"","comments":["Reabrir #301 cuando #260 lande"]}' ;;
+    esac ;;
+  search)
+    printf '%s' '[{"number":301}]' ;;
+esac
+`,
+    "utf8",
+  );
+  fs.chmodSync(gh, 0o755);
+
+  const response = await dc.readCorpus({ ghBin: gh, cwd: dir, retryBackoffMs: 1 });
+  assert.deepEqual(
+    response.degradations.filter((code) => code.startsWith("unavailable-forge-")),
+    [],
+    "the rate-limited view succeeds on retry — no degradation is recorded",
+  );
+  assert.ok(response.issues.some((row) => row.number === 301), "the retry's entry reaches the corpus");
+});
+
+test("a phantom search hit is a named skipped-hit degradation that never flips the verdict", () => {
+  const phantom = "unavailable-forge-issue-view-graphql-Could-not-resolve-to-an-Issue";
+  const report = dc.evaluate({
+    issues: [issue(301, "CLOSED", S301.body, S301.comments), issue(260, "CLOSED")],
+    degradations: [phantom],
+  });
+  assert.ok(report.degradations.includes(phantom), "the phantom hit stays visible by name");
+  assert.equal(report.verdict, "PASS", "a hit that resolves to no issue in this repo carries no condition");
+  assert.equal(report.corpus.unresolved, 0, "and it is not counted as an unjudged corpus member");
+});
+
+test("a genuine forge failure still refuses to read as PASS", () => {
+  const report = dc.evaluate({
+    issues: [issue(301, "CLOSED", S301.body, S301.comments)],
+    degradations: ["unavailable-forge-comment-scan-http-403-you-have-exceeded-a-secondary-rate-limit"],
+  });
+  assert.equal(report.verdict, "UNRESOLVED", "a rate limit that survived the retry is still a blind spot — red");
+});
+
+test("the declared corpus scope sits above this repository's live size", () => {
+  assert.ok(
+    dc.DEFAULT_LIMIT >= 1500,
+    `DEFAULT_LIMIT (${dc.DEFAULT_LIMIT}) must exceed the live issue count (~510) with headroom, so the weekly sweep never self-truncates`,
+  );
+  assert.ok(
+    dc.DEFAULT_COMMENT_LIMIT >= 200,
+    `DEFAULT_COMMENT_LIMIT (${dc.DEFAULT_COMMENT_LIMIT}) must cover the comment-scan hits in full`,
+  );
+});
