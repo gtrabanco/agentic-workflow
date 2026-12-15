@@ -1,0 +1,232 @@
+---
+# Uncomment and set the keys the unit needs; until type/scope are set, the readers fall back to the folder
+# (type) and to the requirement count (scope).
+type: feature
+scope: medium
+# ac-hash: <sha256 of the ## Acceptance criteria section — the design step writes it>
+roadmap_summary: owner constraints 2026-12-04/09/15 — test residency first (tests live where the code lives), then the per-surface LOC ladder as a direction with a per-unit added-LOC ceiling at review-change, and the 3-minute push-gate wall, landing as policy + a red-first `scripts/test-budget.mjs`
+---
+
+# 840 — test-economy-ladder
+
+> One-line: tests live where the code lives, the ladder is measured per real surface as a direction with a per-unit added-LOC ceiling, and the push gate finishes within its wall.
+
+```text
+doc-provenance@1
+written_by: agentic-workflow@5.0.2
+schema: @gtrabanco/agentic-workflow-schema@5.0.2
+format: unit-doc@2
+grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+created_by: {"tool":"pi","model":{"name":"GLM","version":"5.3 Flash"},"reasoning_effort":"high"}
+```
+
+```text
+retention-declaration@1
+path | disposition
+TASKS.md | trimmable · legacy carrier
+PLAN.md | trimmable
+progress.md | trimmable · legacy carrier
+ACCEPTANCE.md | trimmable · legacy carrier
+testing.md | trimmable
+CHECKLIST.md | trimmable
+BRIEF.md | trimmable
+pr-body.md | trimmable
+external-verify.md | trimmable
+review-findings.md | trimmable
+planning-findings.md | trimmable
+SPEC.md | kept
+decisions.md | kept
+known-issues.md | kept
+planning-obligations.md | kept
+planning-evidence.md | kept
+architecture-notes.md | kept
+sources.md | kept
+research.md | kept
+```
+
+## Specs
+
+Requirements cut from the issue body (owner words, 2026-12-04/09/15) with the 2026-12-15 reframe corrections appended as their own ids — the original lines stay untouched.
+
+**S1 — Test residency: suites live where the code lives.**
+> "All test suites that import from `packages/*/src/*` MUST live in `packages/*/test/`, not in `scripts/`." (AC1)
+
+**S2 — The migration is a move, not a deletion.**
+> "Every test that passes before migration passes after. No assertions weakened, no tests deleted. Migration is a move, not a deletion." (AC3)
+
+**S3 — The gate stays green after the migration.**
+> "`bun scripts/local-gate.mjs` exits 0 after migration. The 43 remaining gate/integration suites in `scripts/` continue to protect the repo's tooling." (AC4)
+
+**S4 — The residency rule is documented.**
+> "README or docs/workflow/ explains the test residency rule: 'tests live where the code lives — product code tests in `packages/*/test/`, gate/tooling tests in `scripts/`'." (AC5)
+
+**S5 — The unit-level test-LOC ladder, measured by a red-first script.**
+> "unit-level test-LOC ladder (maxima, never targets): at review-change, for the unit's diff, added test LOC as a share of added production LOC: ≤10% is the norm; ≤15% only exceptionally; ≤20% extremely and explicitly justified … Measured by a red-first `scripts/test-budget.mjs` against the unit's file set (reuses test-impact's set derivation for the paths). A unit over its ceiling is a fix-now review finding … never a silent pass; a unit under it triggers **no report row at all**" (Constraint 1)
+
+**S6 — The honest conflict settles as a recorded exception, both laws intact.**
+> "the ladder applies to **feature-delivery diffs (product code in the lane's units)**; **structural/gate scripts keep the sibling-suite rule as their recorded, dated exception** — they are the mechanism that enforces the ladder itself … Recorded as a decision record citing both laws; neither law is amended." (Constraint 1, the issue's own cut of the design question)
+
+**S7 — The 3-minute push-gate wall, cheats banned.**
+> "`bun scripts/local-gate.mjs` (the offline pre-push subset) completes in ≤180s wall-clock on the reference box … no splitting one logical suite into more files merely to parallelize around the wall, no skipping/tagging-out tests to fit, no allowlist inflation beyond measured necessity … The gate report names the slowest suites and their costs on stderr" (Constraint 2)
+
+**S5a — the reframe: the ladder is a direction, not a prune-to-number.**
+> "La escalera es una **dirección**, no una poda al número. El objetivo real: testear **~100% del comportamiento del código** con la cuota **10–20% de LOC** como asíntota que cada superficie aproxima lo máximo posible. Lo anómalo es el estado actual (392% / 140% / 106%), no la distancia al número." — and what the script measures: "**Eficiencia**: comportamiento cubierto por LOC de test — tendencia del ratio por superficie hacia el objetivo, no absoluto contra el número. Reporte por unidad en review-change: fila solo cuando la unidad *empeora* el ratio de su superficie o excede el techo de añadido (≤10/15/20% del LOC de producción añadido por la unidad); silencio cuando mejora (ceremony cero en éxito)." (comment 7722462732, 2026-12-15 — corrects the ladder's semantics inside S5, not its values)
+
+**S2a — the migration order and the honest AC2 correction.**
+> "El orden correcto es AC1 primero (migrar), luego medir la escalera por superficie real, o el corte se calculará dos veces con números distintos." (comment 7722354808) — and the reframe kills the hard ratio targets: "**Corrección al comentario anterior**: la tabla de 'cortes para llegar al 20%' no es el objetivo." (comment 7722462732) — AC2's `<1:1` global and `≤2:1 scripts/` numbers are trend markers, not pass/fail gates; the pass/fail surface is the per-unit added-LOC ceiling (S5/S5a) and the wall (S7).
+
+## Impact
+
+- **Consumers of the deliverable:** review-change's findings engine reads the ladder verdict (`scripts/test-budget.mjs` output) per unit; the pre-push hook (`local-gate.mjs --install-hook`) pays the wall on every push; every future unit's test suite placement answers the residency rule.
+- **What this unit consumes:** test-impact's set derivation (the ceiling measures the unit's own file set), `scripts/local-gate.mjs`'s step machinery and stderr feedback channel, `scripts/test-timeout-allowlist.json` (the only legitimate wall escape), and `scripts/structural-sibling-pins.test.mjs` (the pairing law the exception cites).
+- **What stops being true:** 111 `scripts/*.test.mjs` files import `packages/*/` paths today — after the migration only the documented CLI-integration suites remain in `scripts/`; `scripts/`' ratio narrative ("4:1, symptom of mislocated tests") is superseded by the per-surface measurement.
+- **Migration mechanics:** suites move via `git mv` with import-path fixes; `scripts/structural-sibling-pins.test.mjs` may need its sibling map updated for moved pairs; package `test/` directories gain suites whose imports decide their destination package.
+- **Ask before touching live:** the 8 documented "duplicate" pairs (capabilities, ceremony-profile, delivery-conditions, gate-receipt, path-protection, pre-execution-timeline, relay-packet, review-receipt) are NOT duplicates — integration stays in `scripts/`, unit/schema goes to `packages/*/test/` (issue §The 8 apparent duplicates); a suite testing both layers splits only with evidence its halves test different layers.
+
+## Surfaces
+
+- scripts
+- packages/agentic-workflow
+- packages/agentic-workflow-schema
+- packages/pi-agentic-workflow
+- docs
+
+## Integration surfaces
+
+| Surface or consumer | Wiring this unit delivers | Status |
+|---------------------|--------------------------|--------|
+| review-change's findings engine | reads `scripts/test-budget.mjs`'s verdict per unit diff at review — wired by the skill reference naming the script as the ladder's measuring owner | planned |
+| pre-push hook (offline gate subset) | the gate's wall report names slowest suites and costs on stderr (the feedback contract) — wired by the gate's existing stderr feedback, extended with the wall report | planned |
+| `docs/workflow/` + package READMEs | the residency rule documented where contributors place new tests | planned |
+| test-impact's set derivation | the ceiling reuses it for the unit's file set — wired by `test-budget.mjs` calling the same derivation | planned |
+
+## Non-functional requirements
+
+| Requirement | Applies to | Status |
+|-------------|-----------|--------|
+| feedback (stderr-only) | `test-budget.mjs` and the gate's wall report — progress on stderr, the machine receipt on stdout | covered — the report lines go to stderr per `docs/workflow/FEEDBACK.md`; the script's stdout stays the verdict |
+| english-only | the new script's comments, the docs pages, the suite | covered — committed artifacts English-only (IR9) |
+| red-first | the new suite lands in its own commit before `test-budget.mjs` (IR4) | covered — task P1/P2 ordering |
+| no-backward-compat | no shim for the old `scripts/` locations of moved suites (IR6) | covered — moves are complete; no re-export files |
+
+## Retirements
+
+- The `scripts/` residency of the migrated suites: each moved `scripts/<name>.test.mjs` retires that path — the move is complete in the same change (IR6: no shim, no forwarding stub), with `structural-sibling-pins` updated where it pins the old location.
+- Nothing else is retired: the ladder amends no law (S6's exception is a record, not a repeal), no suite is deleted (S2), and no gate step is removed (S3).
+
+## Non-goals
+
+- No test deletion or assertion weakening anywhere in this unit (S2 is a floor, not a license); surplus-test deletion is a separate `test-surplus@1` route (issue comment 7722269529) — out of scope here.
+- No new lane phase, no new ledger — enforcement reads the existing review-change findings engine.
+- No config keys for the ladder values — deferred until a consumer exists (CONFIG.md's four questions); the shipped default is the fixed ladder.
+- No allowlist inflation, no suite splitting for parallelism, no skip/tagging to fit the wall (S7's cheats ban).
+- No amendment to IR4 or the sibling-pairing law (S6 settles the conflict by scoping the ladder, not by editing laws).
+- The gate's structural optimization candidates (green-step cache, load-aware jobs, batch/NDJSON modes) are the issue's separate optimization list — this unit ships only the wall report the wall needs; performance work routes to its own unit.
+
+## Risk tier
+
+> Verdict pasted verbatim from `runner ceremony tier classify --paths scripts,packages/agentic-workflow,packages/agentic-workflow-schema,packages/pi-agentic-workflow,docs` (2026-12-15):
+
+```text
+risk-tier-verdict@1
+"contract": "risk-tier-verdict@1",
+"tier": "standard",
+"reason": "5 path(s) carry executable content: docs, packages/agentic-workflow, packages/agentic-workflow-schema, …",
+"reason_kind": "executable-content",
+"task_size": {
+  "understood": true,
+  "contained_risk": "contained",
+  "resumable_from_diff": true,
+  "ceremony": "unit-doc",
+  "verification": "gates"
+},
+"signals": []
+```
+
+- **Tier** — `standard` · **Task Size** — understood + contained + resumable (ceremony: unit-doc, verification: gates)
+- **Named high-risk item** — none — not a high-tier unit
+
+## Future
+
+- 2026-12-15 · open — *Owner's state-of-the-forge issue request* — after this unit's close-out the owner asked (2026-12-15, relay leg context) for a new forge issue carrying the in-flight features/fixes state (937, 945, 980/918, open PR wave); it is its own ask, not this unit's task.
+- 2026-12-15 · open — *Ladder values as config keys* — deferred until a consumer exists (CONFIG.md's four questions); recorded by the issue itself (§Alignment).
+
+## Future cost
+
+- Every future unit's tests must respect the residency rule — who it binds: any lane session placing a new test suite.
+- Every future unit at review-change carries its ladder row only when it worsens its surface's ratio or exceeds the added-LOC ceiling — who it binds: review-change's findings engine and the units it reviews.
+- `scripts/structural-sibling-pins.test.mjs`' sibling map must track future moves — who it binds: any unit moving a suite or its script.
+
+## Applicable tests
+
+- `scripts/test-budget.test.mjs` — the new red-first suite for the measuring script.
+- `scripts/structural-sibling-pins.test.mjs` — updated where the migration moves a pinned sibling pair.
+- The full local gate (`bun scripts/local-gate.mjs`) — S3's surface, exit 0 at close.
+
+## Known pre-existing issues
+
+- `session-ambiguity` degradation reported by `runner memory probe` (2026-12-15) — affects does-not-affect (memory bookkeeping only; recorded in Evidence per the probe's instruction).
+- The prior session's journal (`.agentic-workflow/journal/20261215T040723Z-…narrative-….md`) claimed SPEC/pre-spec/Engram-save it never committed — affects does-not-affect (this unit redid the bootstrap from the forge record; git history over the claimed paths is empty).
+
+## Tasks
+
+- P1 — derive the real migration set: for every `scripts/*.test.mjs`, classify by what it imports (`packages/*/src/*` vs gate/tooling-only), reconcile with the issue's claimed 64, and record the derived list in the unit doc's `decisions.md` with the split counts (validator: the derived list's counts reconcile with `ls scripts/*.test.mjs | wc -l` = 160)
+  (Implements: S1)
+  - Relevant files: docs/features/840-test-economy-ladder/decisions.md, scripts
+- P2 — the red-first suite for `scripts/test-budget.mjs` lands alone: the per-unit added test-LOC vs production-LOC ceiling verdict (≤10% norm / ≤15% exceptional / ≤20% justified → over-ceiling fix-now finding; under → no row), the per-surface trend measurement, and the ladder's scope rule (feature-delivery diffs; structural/gate scripts exempt) (validator: `bun test scripts/test-budget.test.mjs` exits 1 red on the missing module)
+  (Implements: S5, S5a, S6)
+  - Relevant files: scripts/test-budget.test.mjs
+- P3 — implement `scripts/test-budget.mjs` green: the set derivation reuses test-impact's machinery for the unit's paths, the ceiling verdict and the trend report, stderr feedback lines, exit 0 green on success with no row (validator: `bun test scripts/test-budget.test.mjs` exits 0 green)
+  (Implements: S5, S5a, S6)
+  - Relevant files: scripts/test-budget.mjs
+- P4 — migrate the derived set: `git mv` each product-code suite to its destination `packages/<pkg>/test/`, fix imports, run each moved suite green, update `structural-sibling-pins.test.mjs` where it pins a moved pair, and record the before/after counts in the unit doc (validator: `bun test scripts/structural-sibling-pins.test.mjs` exits 0 and every moved suite exits 0 at its new home)
+  (Implements: S1, S2, S3)
+  - Relevant files: scripts, packages/agentic-workflow/test, packages/agentic-workflow-schema/test, packages/pi-agentic-workflow/test, scripts/structural-sibling-pins.test.mjs
+- P5 — document the residency rule: `docs/workflow/` (the guide's testing policy area) + package READMEs state "tests live where the code lives — product code tests in `packages/*/test/`, gate/tooling tests in `scripts/`" and the dated exception for structural/gate scripts (validator: the doc pages exist and name the rule)
+  (Implements: S4, S6)
+  - Relevant files: docs/workflow/TESTING.md, packages/agentic-workflow/README.md
+- P6 — the wall report: `scripts/local-gate.mjs`'s report names the slowest suites and their costs on stderr (the feedback contract) with the ≤180s wall as the named budget line (validator: `bun scripts/local-gate.mjs` exits 0 and stderr carries the suite-cost report)
+  (Implements: S7)
+  - Relevant files: scripts/local-gate.mjs
+- P7 — verification: the full local gate green after everything (validator: `bun scripts/local-gate.mjs` exits 0)
+  (Implements: S2, S3, S7)
+  - Relevant files: scripts/local-gate.mjs
+
+### Planning evidence
+
+<!-- filled at the plan step — ledger embedded here or in planning-evidence.md per scope -->
+
+### Obligations
+
+<!-- filled at the plan step — ledger embedded here or in planning-obligations.md per scope -->
+
+## Triaged steps
+
+> Paste the `## Triaged steps` block from `runner unit-route --triage <slug>` here verbatim. This block is the machine's authoritative step list; the lane never re-derives or reorders it (owner: `skills/unit-lane/SKILL.md` §Turn contract).
+
+## Findings
+
+OPEN rows only: a row a review persisted as fix-now work and no fold has closed yet. A folded row leaves this table and becomes a `## Log` line. Rows are appended by `review-change` and `triage-issue` — the writers the `review-findings` truth class of the ownership map (`skills/pre-execution-review/references/LEDGERS.md`) declares; this section is that ledger's collapsed carrier, never a second ledger, and no other writer touches it.
+
+| id | S# / file:line | axis | severity | impact | class | route |
+|---|---|---|---|---|---|---|
+
+## Log
+
+- **L1** — 2026-12-15, the request, verbatim (issue #840 title):
+  ```
+  feat(tests): unit test-LOC ladder + 3-minute push-gate wall + test residency migration
+  ```
+- **P1** — 2026-12-15 05:20, bootstrap: pre-spec written (`questions: none` — the honest conflict is owner-settled in the issue body, the ladder semantics owner-settled by the 2026-12-15 reframe); SPEC created with S1–S7 + reframe corrections S5a/S2a, ACs induced from the issue's own cut, tier verdict pasted (standard, no signals); decisions.md opened with design Q1 (the trend report's home). Prior session's uncommitted bootstrap detected and redone — see Known pre-existing issues. → next: triage.
+
+## Next
+
+Paste the triage block, then execute the triaged steps in order.
+
+## References
+
+- Issue [#840](https://github.com/gtrabanco/agentic-workflow/issues/840) — the owner's constraints (2026-12-04, tightened 2026-12-09, reframe 2026-12-15) and the residency directive.
+- Roadmap row `840` in `docs/ROADMAP.md` § Features.
+- Pre-spec `docs/pre-spec/2026-12-15-840-test-economy-ladder.md`.
+- `docs/workflow/GATE_INVENTORY.md` — the Governance-Decay precedent the exception cites (2606.22528).
+- `skills/unit-lane/references/TESTS.md` — the justification line the ladder builds on.
