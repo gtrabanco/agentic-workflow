@@ -69,6 +69,7 @@ import { main as runRelevantFiles } from "../relevant-files/index.mjs";
 import { main as runMachineRegionRetirement } from "../machine-region-retirement/index.mjs";
 import { main as runWorkflowDoctor } from "../workflow-doctor/index.mjs";
 import { main as runSingleRepoLeaks } from "../single-repo-leaks/index.mjs";
+import { main as runStagedVerification } from "../staged-verification/index.mjs";
 import { run as runScaffoldContract } from "./sensors/scaffold-contract.mjs";
 
 /**
@@ -133,4 +134,5 @@ export const RUNNER_COMMANDS = Object.freeze({
   "delivery-conditions": runDeliveryConditions,
   "workflow-doctor": runWorkflowDoctor,
   "single-repo-leaks": runSingleRepoLeaks,
+  "staged-verification": runStagedVerification,
 });

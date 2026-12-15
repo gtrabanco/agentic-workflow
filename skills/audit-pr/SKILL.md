@@ -69,7 +69,11 @@ Load and verify the **canonical** [Turn contract](../orchestration-envelope/refe
   the re-cut shape). For each AC, verify it links a demonstration:
   a passing test with output, a UI capture, a reproduced command output.
   An AC without a demonstration is a **BLOCKER** — the PR's body must render
-  it. A PR whose ACs lack demonstrations never reaches the merge gate.
+  it. A PR whose ACs lack demonstrations never reaches the merge gate. A
+  current full verification receipt (`runner staged-verification verify --unit
+  <slug>`, fresh `stage full` + `verdict pass`, exit 0 — owner `runner
+  staged-verification`) is a demonstration artifact for the criteria its plan
+  covers; a not-fresh or zero-intent receipt is not.
 ✓ Closure integrity was evaluated and its result stated explicitly: pass /
   blocker / n-a (fix-governed PRs are always n-a; never skipped
   silently)

@@ -191,6 +191,16 @@ layer's **Dependency policy** slot above — one home, never a second slot.
   it; it never ships a driver. With no driver declared, a criterion naming
   `artifact: screenshot|video|state-snapshot` fails closed with a `manual:` label
   instead of passing on prose (`skills/verification-contract/SKILL.md`).
+
+  The same slot declares the project's **intent command** beside the capture
+  driver: the one product-surface command that exercises the user-facing
+  behaviour (`"n/a — no product surface"` when the project declares none). It is
+  project-declared, never inferred: a project may declare zero intent commands,
+  and the full verification stage then records the explicit limitation and
+  derives `fail` rather than an invented pass. Adding one over time is a normal
+  unit, not a config migration. The reader is the same slot (`readDriver`), and
+  the runner's `staged-verification` family consumes it; no runtime infers the
+  command.
 - **Decision records:** unit-level decisions live in the unit's decisions.md; a cross-unit decision is promoted into exactly ONE permanent owner doc (the Inviolable rules for a law, ARCHITECTURE.md for structure, ARCHITECTURAL_INVARIANTS.md for a checkable property) and the unit cites it, never copies it — a record lands before the irreversible work it governs; `docs/workflow/TELEMETRY.md` is the decision home for the telemetry attribution rule (#947 D1)
 
   A `cross-unit` decision is promoted by the procedure in

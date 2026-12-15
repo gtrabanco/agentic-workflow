@@ -34,6 +34,15 @@ Owned by `skills/review-implementation/references/FINDER_CONTRACT.md` (§Scope):
 read it before the checklist and apply it as written, stating the scope at the
 top of the returned table. Missing reference → STOP.
 
+**Verification receipt (owner: `runner staged-verification`).** Run
+`runner staged-verification verify --unit <slug>`: a fresh full receipt
+(`stage full`, `verdict pass`, exit 0) is consumed as the staged-verification
+evidence beside the gate receipt — cite its `planDigest` and `verdict`; a
+not-fresh answer names its reason code (exit 1) and a missing/invalid receipt
+(3/5) routes to `runner staged-verification run --stage full`, never a prompt
+to re-derive commands from unit-doc prose. A project declaring zero intent
+commands carries the machine-visible limitation in its full receipt (D5).
+
 ## Checklist
 
 The tally is `skills/review-implementation/references/FINDER_CONTRACT.md`
