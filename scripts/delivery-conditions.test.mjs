@@ -576,3 +576,64 @@ test("identical recorded copies collapse to one finding (issue #301: the weekly 
   assert.equal(findings.length, 1, "one identify stall, however many copies repeat it");
   assert.ok(report.findings.find((row) => row.code === "condition-stalled"), "the stall is named");
 });
+
+// ---------------------------------------------------------------------------
+// issue #991 directed correction — the unified exit semantics contract
+// (owner evidence comment 2026-12-15, issuecomment-7742597804). The five
+// fail-closed reading producers observed against a carrier-absent target must
+// answer the one table the crate README publishes, and the table must answer
+// without ambiguity whether a REFUSAL and an INSUFFICIENT-INPUT share an exit
+// code: they do — both exit 1, distinguished by the receipt's own verdict or
+// refusal line, never by the exit code.
+// ---------------------------------------------------------------------------
+
+/** The cells of one versioned block, as an array of trimmed cell arrays. */
+function blockRows(marker) {
+  const text = read("packages/agentic-workflow/README.md");
+  const opening = `\`\`\`text\n${marker}\n`;
+  const at = text.indexOf(opening);
+  assert.notEqual(at, -1, `${marker} is fenced and versioned in the crate README`);
+  const end = text.indexOf("\n```", at + opening.length);
+  assert.notEqual(end, -1, `${marker} is closed`);
+  return text
+    .slice(at + opening.length, end)
+    .split("\n")
+    .filter((line) => line.includes("|"))
+    .map((line) => line.split("|").map((cell) => cell.trim()));
+}
+
+test("exit-semantics@1 joins REFUSAL and INSUFFICIENT-INPUT on exit 1 and is a declared normative surface", () => {
+  const rows = blockRows("exit-semantics@1");
+  const [header, ...body] = rows;
+  assert.deepEqual(header, ["exit", "class", "rule"], "the block publishes its own columns");
+  const byExit = new Map(body.map((cells) => [cells[0], cells]));
+  for (const code of ["0", "1", "2"]) assert.ok(byExit.has(code), `exit ${code} is declared`);
+
+  const nonPass = byExit.get("1")[2].toLowerCase();
+  assert.match(nonPass, /refusal/u, "exit 1 names a refusal");
+  assert.match(nonPass, /insufficient-input/u, "exit 1 names insufficient-input");
+  assert.match(nonPass, /share/u, "exit 1 states the two classes share the code");
+  assert.match(nonPass, /distinguished by the receipt/u, "and names where the distinction lives instead");
+
+  assert.match(read("AGENTS.md"), /^\| exit-semantics \| packages\/agentic-workflow\/README\.md \| block:exit-semantics@1 \| n\/a \| no \|$/mu,
+    "the machine table is registered in normative-surfaces@1");
+  assert.match(read("skills/triage-issue/references/ISSUE_PROCESS.md"), /exit-semantics@1/u,
+    "the condition lifecycle cites the exit contract instead of keeping a second copy");
+});
+
+test("the five observed producers conform to exit-semantics@1 against a carrier-absent target", async (t) => {
+  const bare = scratch(t);
+  const observed = [
+    ["restatement-sweep", "../packages/agentic-workflow/src/restatement-sweep/index.mjs", ["--repo", bare], 1, "REFUSED"],
+    ["coverage-gap", "../packages/agentic-workflow/src/coverage-gap/index.mjs", ["--repo", bare], 1, "insufficient-input"],
+    ["journal-corpus", "../packages/agentic-workflow/src/journal-corpus/index.mjs", ["--repo", bare], 1, "insufficient-input"],
+    ["retention-debt", "../packages/agentic-workflow/src/retention-debt/index.mjs", ["--root", bare], 0, "PASS"],
+    ["decision-promotion", "../packages/agentic-workflow/src/decision-promotion/index.mjs", ["--root", bare], 0, "clean"],
+  ];
+  for (const [name, modulePath, argv, expected, verdict] of observed) {
+    const mod = await import(modulePath);
+    const run = await capture(() => mod.main(argv));
+    assert.equal(run.code, expected, `${name} exits ${expected} on the observed carrier-absent case`);
+    assert.match(run.stdout, new RegExp(`(?:verdict\\s*[:|]\\s*|verdict )${verdict}`, "u"), `${name} prints its own verdict (${verdict})`);
+  }
+});
