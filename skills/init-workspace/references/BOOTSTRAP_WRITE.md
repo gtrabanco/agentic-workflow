@@ -240,6 +240,20 @@ one item, one yes/no question — never a grouped multi-option question.
     *.pfx
     # END: Secrets
     ```
+
+    Then, only when the project declares canary use in its charter/config round
+    (issue #969 — e.g. Custodian run canaries), offer the
+    **`secretsScan.canaries`** key: a project-declared list of constant canary
+    *prefixes* (never full values — a token-shaped entry is refused at config
+    validation, so no canary value enters config or tree), matched literally so
+    a tracked line carrying one is the typed fail-closed `secret-canary-match`
+    finding. A **yes** writes the prefixes through the CLI, never by hand:
+    `runner config set secretsScan.canaries '<json array>' --scope project`, and
+    records the declared shapes in `AGENTS.md` §Secrets. A **no** — or a project
+    that never declares canary use — offers nothing and writes nothing: the
+    shipped default is `[]`, so no key means no canary rule (the #427 rule).
+    Seeding the canary *values* is the operator's or Custodian's job, never this
+    skill's.
 14. **Offer the workflow skills.** Propose installing them:
    `npx skills add gtrabanco/agentic-workflow` (note the SSH/local-path variant if
    the source is private). Don't install without a yes.
