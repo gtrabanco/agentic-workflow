@@ -149,6 +149,7 @@ docs/assets/nan-model-routing-cheatsheet.pdf | 2-rarely | scanned | structural s
 docs/assets/ship-roadmap.png | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/audits/1-2026-11-08.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/audits/2-2026-11-16.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
+docs/audits/3-2026-12-15.md | 2-rarely | scanned | structural scan: headings, F-findings and the proposal routes (added by 989's correction batch)
 docs/design/REDESIGN.md | 1-on-demand | full | read end-to-end this session
 docs/fix/646-docs-skills-reconciliation/SPEC.md | 1-on-demand | full | read end-to-end this session
 docs/fix/646-docs-skills-reconciliation/decisions.md | 1-on-demand | full | read end-to-end this session
