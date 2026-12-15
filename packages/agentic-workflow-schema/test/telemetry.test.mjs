@@ -26,8 +26,10 @@ import {
   PHASE_LABELS,
   TELEMETRY_DISABLEABLE_FIELDS,
   TELEMETRY_NULLABLE_FIELDS,
+  TELEMETRY_PHASE_SOURCE_DISCRIMINATOR,
   TELEMETRY_SAMPLE_FIELDS,
   TELEMETRY_TOKEN_FIELDS,
+  telemetryPhaseFromSource,
   telemetrySampleJsonSchema,
 } from "../dist/index.js";
 
@@ -299,5 +301,35 @@ test("the vocabulary is content-free: no field can carry a prompt, an output, a 
 });
 
 test("the schema id moves with the vocabulary: a widened sample is a new published document", () => {
-  assert.equal(telemetrySampleJsonSchema().$id, "telemetry-sample@2");
+  assert.equal(telemetrySampleJsonSchema().$id, "telemetry-sample@3");
+});
+
+// ── #946: the per-phase sample (telemetry-sample@3) ────────────────────────
+//
+// Slice 1 changes the row's identity, not the row's fields: a settled run that
+// ends in a second phase emits its own row, and the discriminator rides the
+// `source` string as `#<phase>`. These cases pin the widening's public half.
+
+test("telemetry-sample@3 keeps every earlier grammar a prefix and adds no field", () => {
+  assert.deepEqual([...TELEMETRY_SAMPLE_FIELDS], FIELDS, "@3 widens the row contract, never the field list: the 27 fields are unchanged");
+  assert.deepEqual([...TELEMETRY_SAMPLE_FIELDS].slice(0, 16), V2_FIELDS, "a @1/@2 ledger keeps reading its own prefix");
+});
+
+test("the phase discriminator is pinned once: the `#` suffix on the source spelling", () => {
+  assert.equal(TELEMETRY_PHASE_SOURCE_DISCRIMINATOR, "#", "the schema vocabulary pins the separator so a writer and a reader agree without a second spelling");
+  assert.equal(telemetryPhaseFromSource("pi:session=abc#execute-phase"), "execute-phase", "a per-phase row's phase IS its source suffix");
+  assert.equal(telemetryPhaseFromSource("pi:session=abc"), null, "a row written before @3 has no phase in its source: absent, never guessed");
+  assert.equal(telemetryPhaseFromSource("pi:reconstruct=abc"), null, "a reconstruction's source names no phase");
+  assert.equal(telemetryPhaseFromSource(null), null, "an absent source names no phase");
+});
+
+test("the spine keeps rejecting a null and the disable-able set stays the nullable set", () => {
+  const spine = [...TELEMETRY_NULLABLE_FIELDS].length;
+  assert.equal(spine, TELEMETRY_SAMPLE_FIELDS.length - 3, "the three spine fields are the only non-nullable ones");
+  for (const field of ["unit", "observed", "source"]) {
+    assert.equal(TELEMETRY_NULLABLE_FIELDS.includes(field), false, `${field} is the spine: a sample without it is unreadable`);
+    assert.equal(TELEMETRY_DISABLEABLE_FIELDS.includes(field), false, `${field} cannot be switched off by disabledStats`);
+    assert.equal(telemetrySampleJsonSchema().properties[field].type, "string", `${field} is a required string in the schema`);
+  }
+  assert.deepEqual([...TELEMETRY_NULLABLE_FIELDS], [...TELEMETRY_DISABLEABLE_FIELDS], "disabled and unobserved stay one absence, never the spine");
 });
