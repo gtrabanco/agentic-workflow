@@ -59,6 +59,24 @@ export declare const SHARED_SESSION_SLUG: string;
 /** Whether a session slug names one conversation — the shared slug never does (issue #468 S3, #675). */
 export declare function isConversationSession(sessionId: string): boolean;
 
+/** Newest-first order for two fragments of one slot: timestamp descending, then branch, kind, session, name ascending (issue #1000). */
+export declare function compareNewestFirst(
+  a: { timestamp: string; branch: string; kind: string; sessionId: string; name: string },
+  b: { timestamp: string; branch: string; kind: string; sessionId: string; name: string },
+): number;
+
+/** The shared-slug chain of one kind on one branch, newest first (issue #1000). */
+export declare function sharedChain<T extends { sessionId: string; kind: string; branch: string; timestamp: string; name: string }>(
+  fragments: T[],
+  options: { kind: string; branch: string },
+): T[];
+
+/** Whether a conversation's narrative correction legally anchors to the newest shared fragment of its branch and kind (issue #1000). */
+export declare function isSharedAnchor(
+  corrector: { supersedes: string | null; sessionId: string; kind: string; branch: string; timestamp: string },
+  fragments: Array<{ sessionId: string; kind: string; branch: string; timestamp: string; name: string }>,
+): boolean;
+
 /** The closed content fault code, or null for a conforming `## `-headed entry block. */
 export declare function contentFault(content: string): "empty" | "cr" | "newline" | "heading" | null;
 
