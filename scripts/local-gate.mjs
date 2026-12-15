@@ -115,11 +115,16 @@ const subsetFor = (pkgDir) => PORTABILITY_SUBSET.packages[pkgDir]?.suites ?? [];
 
 const TYPECHECK_PACKAGES = ["packages/agentic-workflow-schema", "packages/pi-agentic-workflow", "packages/pi-nan-agentic-workflow"];
 
-/** R8: type-check the three TS packages with bun check (faster than tsc). */
+/** R8: type-check the TS packages with `bun check --incremental` (faster than tsc; a
+ * cold run costs the full check once, then only what a change affects). The cache
+ * (`<pkg>/tsconfig.bun-check.tsbuildinfo`) is machine state, not a committed artifact,
+ * so the cache never decides a verdict the source cannot reproduce: the units that
+ * judge the tree rebuild it from clean where staleness matters (the schema package's
+ * generators run `tsc` unconditionally, not this step). */
 function typecheckPackages({ root }) {
   for (const rel of TYPECHECK_PACKAGES) {
-    process.stdout.write(`typecheck: bun check ${rel}\n`);
-    const result = spawnSync(BUN, ["check"], { cwd: path.join(root, rel), encoding: "utf8", env: stepEnv() });
+    process.stdout.write(`typecheck: bun check --incremental ${rel}\n`);
+    const result = spawnSync(BUN, ["check", "--incremental"], { cwd: path.join(root, rel), encoding: "utf8", env: stepEnv() });
     if (result.stdout) process.stdout.write(result.stdout);
     if (result.stderr) process.stderr.write(result.stderr);
     if (result.error || result.status !== 0) {
