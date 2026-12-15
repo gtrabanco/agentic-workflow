@@ -383,16 +383,13 @@ surfaces at emission; run it before the unit doc's first commit.
 - **The secrets-storage question and its section are consent-gated too (issue
   #937).** "Where does this project store its secrets?" is recorded in `AGENTS.md`
   §Secrets, and a yes seeds the scaffold's declarative `.gitignore` block —
-  additively, idempotently, and only with consent — after which a declared path
-  found tracked fails the scan. The block, the markers and the exact answer
-  vocabulary are owned by
+  additively and idempotently, with consent — after which a declared path
+  found tracked fails the scan. The block, markers and exact answer vocabulary
+  are owned by
   [BOOTSTRAP_WRITE](references/BOOTSTRAP_WRITE.md) step 13; the scan's declared
   level (what it is — and what it is not) is owned by
   `.agentic-workflow/hooks/README.md` §Push-range secret scan. This skill provides
-  neither a second copy. The `secretsScan.canaries` key (issue #969) is offered
-  only when the project declares canary use in its charter/config round —
-  prefixes, never values, written through `runner config set`; no declaration,
-  no key (the shipped default `[]`).
+  neither a second copy; `secretsScan.canaries` is offered on canary use (via `runner config set`).
 - **Unified config is offered, never hand-written (issue #427).** One consented
   question offers the project config; a yes runs
   `runner config init --scope project` (which refuses
