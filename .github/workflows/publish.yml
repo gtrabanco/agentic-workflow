@@ -451,6 +451,13 @@ jobs:
       - name: Re-stage the skill bundle at the staged train
         run: bun run --cwd packages/pi-agentic-workflow bundle:skills
 
+      # Issue #996: the crate tarball ships the `template/` scaffold its shipped
+      # `single-repo-leaks` census reads; it is pack-time build output and the
+      # publish below runs with --ignore-scripts, so stage it beside the skill
+      # bundle (the stable publish job's `prepack` hook stages the same copy).
+      - name: Re-stage the crate template scaffold
+        run: bun run --cwd packages/agentic-workflow bundle:template
+
       # Issue #679: the tag must record the tree this cut publishes. The stage
       # above wrote the canary pin into RUNNER.md (and rebound the projection
       # manifest beside it, issue #723); the restore below would throw them

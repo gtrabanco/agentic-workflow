@@ -1,7 +1,7 @@
 ---
 name: aw-review
 user-invocable: false
-version: 5.0.2
+version: 5.0.3
 description: >
   External verification pass for an agentic-workflow change someone else
   implemented (repo-internal, never distributed): a read-only verdict bound

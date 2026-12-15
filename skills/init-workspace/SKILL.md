@@ -1,7 +1,7 @@
 ---
 name: init-workspace
 user-invocable: true
-version: 5.0.2
+version: 5.0.3
 argument-hint: <target-dir>
 author: "Gabriel Trabanco <1969593+gtrabanco@users.noreply.github.com>"
 license: MIT
