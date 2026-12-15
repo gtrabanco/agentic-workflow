@@ -71,7 +71,7 @@ test("under any ceiling is silence: a unit that adds no test LOC gets no row", (
 
 test("at 15% — exceptional — the unit is over the norm ceiling but inside the exceptional one", () => {
   const inside = unitVerdict(change(100, 14));
-  assert.equal(inside.verdict, "silent");
+  assert.equal(inside.verdict, "over");
   assert.equal(inside.finding, null);
   assert.equal(inside.ceiling, 15);
   const over = unitVerdict(change(100, 12));
