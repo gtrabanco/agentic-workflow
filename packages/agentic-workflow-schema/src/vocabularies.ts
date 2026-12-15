@@ -609,20 +609,22 @@ export type DeliveryConditionRefusal = (typeof DELIVERY_CONDITION_REFUSALS)[numb
  *
  *  The `assessment_*` reasons are the clause-2 unavailability receipts —
  *  they name the missing or failed input instead of lowering the review. The
- *  remaining three name why the verdict fired while the assessment held:
- *  `budget_threshold` (the unit's own boundary accounting), `escalation_line`
- *  (review arrived through the tier's declared escalation, never through a
- *  boundary event alone) and `user_ask` (the explicit request clause 1 names —
- *  a reason on `due` only). The banned `under_budget`-pending arithmetic
- *  (B3-3) is never a member and never produces `due`; the ban is enforced by
- *  the AC4 suite this unit's task P2 adds, not by this set's wording. */
+ *  remaining two name why the verdict fired while the assessment held:
+ *  `escalation_line` (review arrived through the tier's declared escalation,
+ *  never through a boundary event alone) and `user_ask` (the explicit request
+ *  clause 1 names — a reason on `due` only). The retired `budget_threshold`
+ *  ground (unit 974 S2/#828, IR6): the standard tier no longer reviews per
+ *  slice — its one review is the close pass over the union diff — so the
+ *  boundary-accounting ground has no tier left to fire for. The banned
+ *  `under_budget`-pending arithmetic (B3-3) is never a member and never
+ *  produces `due`; the ban is enforced by the AC4 suite this unit's task P2
+ *  adds, not by this set's wording. */
 export const REVIEW_DUE_KINDS = Object.freeze(["due", "not_due"]);
 export type ReviewDueKind = (typeof REVIEW_DUE_KINDS)[number];
 
 export const REVIEW_DUE_REASONS = Object.freeze([
   "assessment_missing",
   "assessment_failed",
-  "budget_threshold",
   "escalation_line",
   "user_ask",
 ]);

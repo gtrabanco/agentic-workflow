@@ -134,16 +134,13 @@ answers:
 - **Task-boundary parity.** A boundary triggers the computation and nothing else:
   review starts only when the verdict is `due` or the user explicitly asks. A task
   boundary alone neither starts a review nor advances a reviewed boundary.
-- **Progressive by default.** For every non-`passive` tier, slice review is the
-  default: when the verdict fires, the pending slice — the tasks a phase completed
-  since the last review (or the branch base) — is brought to review,
-  review-on-slices, instead of waiting for one pass at close.
-- **The recorded downgrade exception.** A unit's plan may record "normal review is
-  enough" — one monolithic pass at close instead of the default — at plan time and
-  only where the reviewer can price it: a reviewer tier strong enough that slicing
-  is spend without priced return, or the unit's triage saying so. It is named in
-  the unit doc before execution and never applied the other way round: a plan may
-  not add slices where the verdict does not fire.
+- **Slice review is the `high` tier's cadence (unit 974 S2, #828).** The verdict
+  couples to the tier: a `high`-tier unit reviews each pending slice at its
+  boundary (`escalation_line`); a `standard`-tier unit runs **one** review, at
+  close, over the union diff — a boundary answers `not_due` with no ground. A
+  mid-lane high-risk signal re-raises the cadence (`## Rerank`), never lowers
+  it back. The standard tier's one review is the whole branch against its base,
+  never a single slice.
 - **Degradation is never a review.** When the assessment input is unavailable or
   fails to resolve, the verdict answers `not_due` with a named unavailability
   receipt: no review starts, the receipt is recorded in the unit's Evidence, and

@@ -124,8 +124,10 @@ test("detail.review_due projects the same verdict the ceremony op computes (pari
   const projected = envelope.detail.review_due;
   assert.ok(projected, "detail.review_due is present");
   assert.deepEqual(projected, { kind: ceremony.kind, reasons: ceremony.reasons });
-  assert.equal(ceremony.kind, "due");
-  assert.deepEqual(ceremony.reasons, ["budget_threshold"]);
+  // Unit 974 S2 (#828, D2): the standard tier's ground is retired — the parity
+  // holds on the new not_due / empty-reason set.
+  assert.equal(ceremony.kind, "not_due");
+  assert.deepEqual(ceremony.reasons, []);
 });
 
 test("detail.review_due stays the run's degraded receipt (AC2's projection)", (t) => {

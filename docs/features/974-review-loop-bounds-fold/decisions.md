@@ -66,3 +66,11 @@ The table is refined at P7/P8 against the real gate code (`audit-pr-gate`'s
 column is what the P7 suite asserts. Nothing in this column relaxes the machine
 gate — mechanizing adds a gate check, retiring a prose-only line removes a
 session-only judgement, and the machine gate's strictness is unchanged.
+
+```text
+path-protection-records@1
+kind | paths | phase | date | authority | justification
+justification | packages/agentic-workflow-schema/test/review-due.test.mjs | P6 | 2026-12-15 | execute-phase | the review-due vocabulary suite pins the closed reason set; S2 (D2, IR6) retires `budget_threshold` from `REVIEW_DUE_REASONS`, so the expected array drops the retired token (0 deleted cases, 1 updated set expectation) — the change that supersedes the surface deletes its expectation in the same commit
+justification | packages/agentic-workflow/test/ceremony-review-due.test.mjs | P6 | 2026-12-15 | execute-phase | the `due` op suite's computed-grounds case pins the standard tier's `budget_threshold` ground; S2 (D2) retires it, so standard answers `not_due` with an empty reason set while high keeps `escalation_line` (0 deleted cases, 1 updated expectation)
+justification | packages/agentic-workflow/test/workflow-status-review-due.test.mjs | P6 | 2026-12-15 | execute-phase | the sensor parity case pins the standard `budget_threshold` projection; S2 (D2) retires the ground, so the parity case asserts the new `not_due` / empty-reason set (0 deleted cases, 1 updated expectation)
+```
