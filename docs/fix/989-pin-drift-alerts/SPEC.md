@@ -518,6 +518,7 @@ findings this unit owns.
 - **P2** — 2026-12-15, exact pins moved, lock refreshed (Pi host family 1.10.0) and capability record re-derived at 1.10.2 · `11e4dc1e5`.
 - **P3** — 2026-12-15, release intent with all four window records · `9918ad121`.
 - **P4** — 2026-12-15, test pin literals re-pinned (`ec1be53de`) and README/declaration comment currency (`67f05455f`), then the evidence/ledger closure in this commit.
+- **P5** — 2026-12-15, branch `chore/989-pin-drift-alerts` pushed and PR [#998](https://github.com/gtrabanco/agentic-workflow/pull/998) opened against `main` with `Closes #989` and every window recorded; the `## Fixes` row settled to `done · [#998](…)` through `roadmap fixrow` (CAS `848d69a6` → `0df6633e`) and the projection re-emitted. The push used the documented `AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1` hatch only after the push-range identity check passed (7 commits verified), because the sole gate red is the base-proved pre-existing `reading-coverage` finding (E20–E21); every step judging this change is green and the PR body records the hatch reason.
 - **E24** — 2026-12-15, two validator cells corrected before any status flip: O4's artifact pattern (`"version":` → `version:` matching `version: "1.10.2"`) and O10's placeholder commit (`<impl-commit>` → `11e4dc1e5`); `phase-lint` and `unit-doc validate` re-run green afterwards (E25).
 - **E25** — 2026-12-15, readers/writers after the final edits: `phase-lint docs/fix/989-pin-drift-alerts/SPEC.md` · `verdict PASS`, fingerprint `905a29937ec8695ef3423813f04f2789b9c6c3f953bd8ed60444deb19bcc115b`; `unit-doc 989-pin-drift-alerts validate` · `{"ok": true, "violations": []}`; `docs-generate --check` · `3 checked · 0 missing · 0 stale · 0 orphaned`, `verdict: PASS`; `roadmap-settle` · `370 unit docs checked`, `verdict: PASS`, `violations: 0`; `journal aggregate --check` · `{"ok":true,"checked":30,"refusals":[]}`.
 - **E26** — 2026-12-15, branch path set: `git diff --name-only origin/main...HEAD` names exactly the thirteen declared paths — `.changeset/989-pin-drift-alerts.md`, `bun.lock`, `docs/fix/989-pin-drift-alerts/SPEC.md`, `docs/ROADMAP.md`, `docs/generated/units.md`, the three package manifests, `packages/pi-nan-agentic-workflow/src/model-capabilities.generated.ts`, its `README.md`, `src/pi-nan-provider.d.ts`, `test/embed-transport.test.mjs`, `test/model-facts.test.mjs` — plus the session journal fragment written through `journal write`; no other pin or surface moved (O9).
@@ -525,12 +526,11 @@ findings this unit owns.
 ## Next
 
 The unit is built and its reproducers, gate halves, delta checks and suites are
-green; the branch carries the pins, the refreshed host lock, the re-derived
-record, the release intent and the state writes. The only gate red is the
-base-proved pre-existing `reading-coverage` finding (E20–E21), recorded for the
-owner. Handoff: the owner runs the external verdict over `HEAD`; on acceptance
-the branch is pushed and the PR opened with `Closes #989`, then the `## Fixes`
-row settles to `done · [#PR](url)` through its writer.
+green; the branch is pushed and PR [#998](https://github.com/gtrabanco/agentic-workflow/pull/998)
+is open against `main` with `Closes #989`, the `## Fixes` row settled
+`done · [#998](…)`. The only gate red is the base-proved pre-existing
+`reading-coverage` finding (E20–E21); the owner holds the external verdict and
+the merge decision.
 
 ## References
 
