@@ -1,12 +1,12 @@
 # Relay status — 918 runner-staged-verification
 
 State: Active
-Legs: 1 → 2
-Phase: done
-Location: branch `feat/918-runner-staged-verification` @ bfce16847 (pushed; PR #980 open)
-Progress: P1–P7 complete. Family `runner staged-verification plan|run|verify` (packages/agentic-workflow/src/staged-verification/index.mjs), red-first suite 17/17 + consumers 4/4, intent-stage slot in AGENTS.md, the three consumer clauses, docs/changeset/roadmap settle, whole-unit gate PASS 22 steps, PR #980 open with `Closes #918`.
-Evidence: `docs/features/918-runner-staged-verification/SPEC.md` `## Log` E10–E24; obligations O1–O11 all `verified`; ac-hash ACCEPTANCE MATCH
-Gaps: the coherence-review leg (this skill's final review over the whole relay result) — nothing else in P1–P7 remains.
-Checks: `bun scripts/local-gate.mjs --jobs 3` exit 0 PASS 22 step(s); `bun scripts/red-first.mjs` exit 0 PASS; `runner roadmap-settle` exit 0; `runner docs-generate --check` PASS; `runner dimension-regression --base origin/main` clean
-Review: pending (coherence-review leg, attempt 1 of 3); review scope: the whole relay result — PR #980 on branch `feat/918-runner-staged-verification` (packet-only baton commits after the code head are record, not code)
+Legs: 2 → 3
+Phase: coherence review in progress (attempt 1 of 3)
+Location: branch `feat/918-runner-staged-verification` @ integration commit `4cd2f8630` + projection commit `e2420c602` (pushed after the gate settles; PR #980 open, was CONFLICTING before the integration)
+Progress: P1–P7 complete. Coherence-review leg ran the whole-result reads (unit SPEC E25): AC1–AC4 suites green (17/17 + 4/4), red-first PASS 44 pairs, consumer clauses in all three skills, intent-slot text present, inviolable-rules PASS, schema diff empty (O8), roadmap rows 26/918 + changeset + settle verified, leak scans clean. PR #980's merge conflict resolved: `main` (63 commits ahead) merged clean, units projection regenerated (E26).
+Evidence: unit SPEC `## Log` E10–E27; obligations O1–O11; schema diff empty at the integrated head; gate PASS 22 steps at `e2420c602`
+Gaps: push the branch (gate green at the integrated head) so PR #980 re-evaluates as mergeable for the owner's merge; the final review verdict (approve/blockers) is recorded by the fresh-context leg 3 per this skill's final-review gate
+Checks: AC1–AC4 suites exit 0; red-first exit 0; `runner roadmap-settle` exit 0; `runner docs-generate --check` exit 0 at integrated head; `runner skill-context` PASS; `bun scripts/local-gate.mjs --jobs 3` **PASS 22 step(s) in 843s** at `e2420c602`
+Review: attempt 1 of 3 in progress — evidence-gathering done (E25–E26), verdict pending on the gate result; review scope: the whole relay result — PR #980 on branch `feat/918-runner-staged-verification` (packet-only baton commits after the code head are record, not code; `issue-fold`/`second-read.md` arrive with the branch base, not this unit)
 Blockers: none

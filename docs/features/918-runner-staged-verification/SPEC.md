@@ -527,11 +527,41 @@ touches it.
   `runner roadmap rowUpsert` to `done · [#980](…)` and `runner roadmap-settle`
   exits 0 (violations 0); the docs projection regenerated after the settle
   (`runner docs-generate --check` PASS).
+- **E25** — 2026-12-15, coherence-review leg (relay leg 2, review attempt 1 of
+  3), whole-result reads — every check against the unit head at review time:
+  AC1–AC4 validators re-run green (`staged-verification.test.mjs` 17/17,
+  `staged-verification-consumers.test.mjs` 4/4, exit 0 — plan freeze, fast
+  fail/incomplete/timed-out paths, full handshake + zero-intent row, all six
+  freshness codes, exit contract 0/1/3/5) · `bun scripts/red-first.mjs` exit 0
+  PASS (44 pairs, both this unit's red-first pairs recorded) · consumer
+  clauses present in all three skills (`rg -c` ≥ 1 each) · charter `Evidence
+  driver` slot carries the intent-command sentence, project-declared, never
+  inferred · `bun scripts/inviolable-rules.mjs` PASS (14 rows, 1 home) ·
+  schema diff empty (O8 holds, `git diff origin/main...HEAD --
+  packages/agentic-workflow-schema` → no files) · roadmap row 918 `done ·
+  [#980](…)` + row 26 supersession note present, `runner roadmap-settle` exit
+  0 · changeset `918-runner-staged-verification.md` present · crate-surfaces
+  leak scan over the family module clean · single-repo leak receipt holds.
+- **E26** — 2026-12-15, same leg — `main` integration: `main` moved 63 commits
+  past the merge-base and PR #980 read `CONFLICTING` (the three shared-doc
+  classes: `SKILL_CONTEXT_BUDGETS.json`, `docs/generated/units.md`,
+  `ROADMAP.md`). Per the working rule (the agent resolves the conflicted
+  files, the owner runs the merge), `git merge origin/main --no-edit` landed
+  clean (textual union on the shared classes; the clone's custom drivers are
+  not armed), the units projection regenerated (`runner docs-generate` exit 0,
+  `--check` PASS) and committed (`e2420c602`). Two undeclared files in the
+  diff (`skills/issue-fold/SKILL.md`, `646-docs-skills-reconciliation/second
+  -read.md`) predate the unit — they arrived with the branch base
+  `af24561a7`, which carries sitewide-main work from cut time; `main`
+  re-landed `issue-fold` independently (`bf43a9bc2`), and the merge folded
+  the duplicate. The integration commit is `4cd2f8630`.
+- **E27** — 2026-12-15, same leg — gate at the integrated head: the full rerun returned **PASS — 22 step(s) in 843s** (the first run's `docs-generated-projection` bail was a dirty-tree transient; the step is green on a clean tree). AC7 holds at the integrated head; the branch is ready to push so PR #980 re-evaluates as mergeable.
 
 ## Next
 
-All phases P1–P7 are done and evidenced (E10–E24). Remaining: the coherence-review
-leg (the relay's final review) over the whole relay result.
+All phases P1–P7 are done and evidenced (E10–E24). The coherence-review leg
+has run its whole-result reads (E25–E26); remaining: the gate verdict at the
+integrated head, then a fresh-context leg to decide the final review verdict.
 
 ## References
 
