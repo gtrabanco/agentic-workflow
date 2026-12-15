@@ -2,7 +2,7 @@
 // The NaN preset's data and its derivation (issue #388, amendments 1 + 2; the
 // December fleet and one-pool tariff re-cut by fix #873; the 2026-12.2 fleet,
 // the `max` posture, the explicit thinking ladder and the unlimited tail by
-// feature #942).
+// feature #942; the 2026-12-15 fixture-validated re-cut by fix #1004).
 //
 // Everything vendor-specific lives here as data: the provider id, the billing
 // class per model, the five approved cost-posture profiles and each one's
@@ -127,57 +127,72 @@ const ladder = (models: string[], thinking: LadderThinking): RouteFile => ({
  *  - product definition — `unit-lane` (high): the planner's family
  *  - review pass        — `review-change` (high)
  *  - setup              — `init-workspace`
- *  - execution          — `execute-phase`, `fold-findings`,
- *                         `discover-repository-state`,
- *                         `resolve-repository-state`
+ *  - execution          — `execute-phase`, `fold-findings`
  *  - cheap              — `triage-issue`, `batch-scheduler` (a lookup: one
  *                         no-counter model, no reasoning)
- *  - mechanical         — `audit-docs`, `log-session`, `workflow-status`
+ *  - mechanical         — `audit-docs`, `log-session`, `workflow-status`,
+ *                         `discover-repository-state`,
+ *                         `resolve-repository-state` (the two repository-state
+ *                         rows read evidence and write one `repository-state@1`
+ *                         ledger a deterministic reader judges — no code edit,
+ *                         no design verdict — so they ride the no-counter chain
+ *                         like the rest of the class; fix #1004)
  *
- * `max` buys the strongest model everywhere it implements (opus) and keeps the
- * review in another family; `quality` keeps the measured best on execution
- * (kimi) and GLM on judgment; `balanced`/`economy` pair the measured implementer
- * (deepseek-v4-flash) with a GLM planner and, in economy's merge gate, the
- * independent Xiaomi reviewer. `no-credits-continue-working` is the free chain
- * on every row, because a credit rung 402s with the pool.
+ * `max` executes on `kimi-k3.1-pro` — the best independently measured agentic
+ * coder in the fleet — with GLM 5.4 second and opus demoted to the third
+ * execution rung (fix #1004: a frontier executor ingested 2.91M input tokens
+ * with zero cache hits and was 402-killed at 22 messages by a user credit cap);
+ * `quality` executes on the measured `deepseek-v4-flash` (the 1214 snapshot
+ * passed the executor fixture fully) with `kimi-k3.1-pro` as the escape rung
+ * and GLM 5.4 on judgment; `balanced`/`economy` pair the measured implementer
+ * with a GLM planner and reviewer — `economy`'s merge gate leads the
+ * smoke-validated `glm5.3-flash` with the independent Xiaomi reviewer right
+ * behind it. `no-credits-continue-working` is the free chain on every row,
+ * because a credit rung 402s with the pool. `glm5.3` names no rung anywhere: its
+ * successor is cheaper and its fast sibling covers the fast slots.
  */
 export const PROFILE_LADDERS: Readonly<Record<ProfileName, RecommendedProfile>> = {
   max: {
-    // Cost-no-object: the strongest executor, the judgment in another family.
+    // Cost-no-object: `kimi-k3.1-pro` executes (the strongest measured agentic
+    // coder), GLM 5.4 plans and judges on price evidence, and the review rows
+    // keep their three-family shape with opus only ever their last paid rung.
     default: ladder(["qwen4-35b-a3b"], "off"),
     commands: {
       "audit-pr": ladder(["kimi-k3.1-pro", "glm5.4", "claude-opus-5-5", "qwen4-35b-a3b"], "high"),
       "product-audit": ladder(["kimi-k3.1-pro", "glm5.4", "claude-opus-5-5", "qwen4-35b-a3b"], "high"),
-      "unit-lane": ladder(["glm5.4", "glm5.3", "kimi-k3.1-pro", "qwen4-35b-a3b"], "high"),
+      "unit-lane": ladder(["glm5.4", "kimi-k3.1-pro", "qwen4-35b-a3b"], "high"),
       "review-change": ladder(["kimi-k3.1-pro", "glm5.4", "claude-opus-5-5", "qwen4-35b-a3b"], "high"),
       "triage-issue": ladder(["qwen4-35b-a3b"], "off"),
       "batch-scheduler": ladder(["qwen4-35b-a3b"], "off"),
       "init-workspace": ladder(["glm5.4", "glm5.3-flash", "kimi-k3.1-pro", "qwen4-35b-a3b"], "high"),
-      "execute-phase": ladder(["claude-opus-5-5", "kimi-k3.1-pro", "glm5.4", "qwen4-35b-a3b"], "high"),
-      "fold-findings": ladder(["claude-opus-5-5", "kimi-k3.1-pro", "glm5.4", "qwen4-35b-a3b"], "high"),
-      "discover-repository-state": ladder(["claude-opus-5-5", "kimi-k3.1-pro", "glm5.4", "qwen4-35b-a3b"], "high"),
-      "resolve-repository-state": ladder(["claude-opus-5-5", "kimi-k3.1-pro", "glm5.4", "qwen4-35b-a3b"], "high"),
+      "execute-phase": ladder(["kimi-k3.1-pro", "glm5.4", "claude-opus-5-5", "qwen4-35b-a3b"], "high"),
+      "fold-findings": ladder(["kimi-k3.1-pro", "glm5.4", "claude-opus-5-5", "qwen4-35b-a3b"], "high"),
+      "discover-repository-state": ladder(["qwen4-35b-a3b", "qwen3.6", "gemma4"], "off"),
+      "resolve-repository-state": ladder(["qwen4-35b-a3b", "qwen3.6", "gemma4"], "off"),
       "audit-docs": ladder(["qwen4-35b-a3b", "qwen3.6", "gemma4"], "off"),
       "log-session": ladder(["qwen4-35b-a3b", "qwen3.6", "gemma4"], "off"),
       "workflow-status": ladder(["qwen4-35b-a3b", "qwen3.6", "gemma4"], "off"),
     },
   },
   quality: {
-    // The best *sustainable* posture: kimi executes (~1.0k credits a unit),
-    // GLM plans and reviews, deepseek-v4-flash is the cheap paid escape.
+    // The best *sustainable* posture (fix #1004): the measured executor
+    // (`deepseek-v4-flash`, the 1214 snapshot behind the same id) heads
+    // execution with `kimi-k3.1-pro` as the escape rung, GLM 5.4 plans and
+    // reviews on price evidence (7.2 typical cr against glm5.3's 11.5 and its
+    // capability claims still vendor-reported), and the GLM flash keeps setup.
     default: ladder(["qwen4-35b-a3b"], "off"),
     commands: {
-      "audit-pr": ladder(["glm5.4", "glm5.3", "kimi-k3.1-pro", "qwen4-35b-a3b"], "high"),
-      "product-audit": ladder(["glm5.4", "glm5.3", "kimi-k3.1-pro", "qwen4-35b-a3b"], "high"),
-      "unit-lane": ladder(["glm5.4", "glm5.3", "kimi-k3.1-pro", "qwen4-35b-a3b"], "high"),
-      "review-change": ladder(["glm5.4", "glm5.3", "kimi-k3.1-pro", "qwen4-35b-a3b"], "high"),
+      "audit-pr": ladder(["glm5.4", "kimi-k3.1-pro", "qwen4-35b-a3b"], "high"),
+      "product-audit": ladder(["glm5.4", "kimi-k3.1-pro", "qwen4-35b-a3b"], "high"),
+      "unit-lane": ladder(["glm5.4", "kimi-k3.1-pro", "qwen4-35b-a3b"], "high"),
+      "review-change": ladder(["glm5.4", "kimi-k3.1-pro", "qwen4-35b-a3b"], "high"),
       "triage-issue": ladder(["qwen4-35b-a3b"], "off"),
       "batch-scheduler": ladder(["qwen4-35b-a3b"], "off"),
-      "init-workspace": ladder(["glm5.3-flash", "glm5.4", "glm5.3", "qwen4-35b-a3b"], "high"),
-      "execute-phase": ladder(["kimi-k3.1-pro", "glm5.3", "deepseek-v4-flash", "qwen4-35b-a3b"], "medium"),
-      "fold-findings": ladder(["kimi-k3.1-pro", "glm5.3", "qwen4-35b-a3b"], "high"),
-      "discover-repository-state": ladder(["kimi-k3.1-pro", "glm5.3", "deepseek-v4-flash", "qwen4-35b-a3b"], "medium"),
-      "resolve-repository-state": ladder(["kimi-k3.1-pro", "glm5.3", "deepseek-v4-flash", "qwen4-35b-a3b"], "medium"),
+      "init-workspace": ladder(["glm5.3-flash", "glm5.4", "qwen4-35b-a3b"], "high"),
+      "execute-phase": ladder(["deepseek-v4-flash", "kimi-k3.1-pro", "glm5.4", "qwen4-35b-a3b"], "medium"),
+      "fold-findings": ladder(["deepseek-v4-flash", "kimi-k3.1-pro", "glm5.4", "qwen4-35b-a3b"], "high"),
+      "discover-repository-state": ladder(["qwen4-35b-a3b", "qwen3.6", "gemma4"], "off"),
+      "resolve-repository-state": ladder(["qwen4-35b-a3b", "qwen3.6", "gemma4"], "off"),
       "audit-docs": ladder(["qwen4-35b-a3b", "qwen3.6", "gemma4"], "off"),
       "log-session": ladder(["qwen4-35b-a3b", "qwen3.6", "gemma4"], "off"),
       "workflow-status": ladder(["qwen4-35b-a3b", "qwen3.6", "gemma4"], "off"),
@@ -186,6 +201,12 @@ export const PROFILE_LADDERS: Readonly<Record<ProfileName, RecommendedProfile>> 
   balanced: {
     // The default posture: the measured implementer, the owner's planner, an
     // independent reviewer, and hy4-flash as the identical-tariff capacity rung.
+    // same-family: review kept glm5.3-flash — cross-family candidates are weaker-than-executor; weaker-review rejected at the default posture
+    //
+    // (fix #1004 A4: the three-family ideal yields here — the only cross-family
+    // alternatives are weaker than the executor (haiku below the 1214 snapshot
+    // on TB/SWE-w; mimo unsmoked) and the review rule "never weaker than the
+    // writer" outranks family decorrelation at the default posture.)
     default: ladder(["qwen4-35b-a3b"], "off"),
     commands: {
       "audit-pr": ladder(["glm5.3-flash", "mimo-v2.6-flash", "qwen4-35b-a3b"], "high"),
@@ -197,20 +218,23 @@ export const PROFILE_LADDERS: Readonly<Record<ProfileName, RecommendedProfile>> 
       "init-workspace": ladder(["glm5.3-flash", "deepseek-v4-flash", "qwen4-35b-a3b"], "medium"),
       "execute-phase": ladder(["deepseek-v4-flash", "hy4-flash", "glm5.3-flash", "qwen4-35b-a3b"], "medium"),
       "fold-findings": ladder(["deepseek-v4-flash", "hy4-flash", "glm5.3-flash", "qwen4-35b-a3b"], "high"),
-      "discover-repository-state": ladder(["deepseek-v4-flash", "hy4-flash", "glm5.3-flash", "qwen4-35b-a3b"], "medium"),
-      "resolve-repository-state": ladder(["deepseek-v4-flash", "hy4-flash", "glm5.3-flash", "qwen4-35b-a3b"], "medium"),
+      "discover-repository-state": ladder(["qwen4-35b-a3b", "qwen3.6", "gemma4"], "off"),
+      "resolve-repository-state": ladder(["qwen4-35b-a3b", "qwen3.6", "gemma4"], "off"),
       "audit-docs": ladder(["qwen4-35b-a3b", "qwen3.6", "gemma4"], "off"),
       "log-session": ladder(["qwen4-35b-a3b", "qwen3.6", "gemma4"], "off"),
       "workflow-status": ladder(["qwen4-35b-a3b", "qwen3.6", "gemma4"], "off"),
     },
   },
   economy: {
-    // The cheapest sustainable posture. `audit-pr` keeps the independent
-    // Xiaomi reviewer; `product-audit` and `unit-lane` read the planner's GLM
-    // (a breadth analysis and a plan are not a diff review).
+    // The cheapest sustainable posture (fix #1004 A3): the executor head stays
+    // the measured `deepseek-v4-flash`, and every reviewer/planner row leads the
+    // smoke-validated GLM flash (the best audit of the 2026-12-15 fixture) —
+    // the independent Xiaomi rung sits right behind it on the merge gate,
+    // product audit and lane rows, and third on `review-change` (deepseek sits
+    // between) — mimo was never smoked, so it no longer leads a merge gate.
     default: ladder(["qwen4-35b-a3b"], "off"),
     commands: {
-      "audit-pr": ladder(["mimo-v2.6-flash", "glm5.3-flash", "deepseek-v4-flash", "qwen4-35b-a3b"], "high"),
+      "audit-pr": ladder(["glm5.3-flash", "mimo-v2.6-flash", "deepseek-v4-flash", "qwen4-35b-a3b"], "high"),
       "product-audit": ladder(["glm5.3-flash", "mimo-v2.6-flash", "deepseek-v4-flash", "qwen4-35b-a3b"], "high"),
       "unit-lane": ladder(["glm5.3-flash", "mimo-v2.6-flash", "qwen4-35b-a3b"], "high"),
       "review-change": ladder(["glm5.3-flash", "deepseek-v4-flash", "mimo-v2.6-flash", "qwen4-35b-a3b"], "high"),
@@ -219,8 +243,8 @@ export const PROFILE_LADDERS: Readonly<Record<ProfileName, RecommendedProfile>> 
       "init-workspace": ladder(["glm5.3-flash", "deepseek-v4-flash", "mimo-v2.6-flash", "qwen4-35b-a3b"], "medium"),
       "execute-phase": ladder(["deepseek-v4-flash", "glm5.3-flash", "mimo-v2.6-flash", "qwen4-35b-a3b"], "medium"),
       "fold-findings": ladder(["deepseek-v4-flash", "glm5.3-flash", "mimo-v2.6-flash", "qwen4-35b-a3b"], "high"),
-      "discover-repository-state": ladder(["deepseek-v4-flash", "glm5.3-flash", "mimo-v2.6-flash", "qwen4-35b-a3b"], "medium"),
-      "resolve-repository-state": ladder(["deepseek-v4-flash", "glm5.3-flash", "mimo-v2.6-flash", "qwen4-35b-a3b"], "medium"),
+      "discover-repository-state": ladder(["qwen4-35b-a3b", "qwen3.6", "gemma4"], "off"),
+      "resolve-repository-state": ladder(["qwen4-35b-a3b", "qwen3.6", "gemma4"], "off"),
       "audit-docs": ladder(["qwen4-35b-a3b", "qwen3.6", "gemma4"], "off"),
       "log-session": ladder(["qwen4-35b-a3b", "qwen3.6", "gemma4"], "off"),
       "workflow-status": ladder(["qwen4-35b-a3b", "qwen3.6", "gemma4"], "off"),
@@ -239,8 +263,8 @@ export const PROFILE_LADDERS: Readonly<Record<ProfileName, RecommendedProfile>> 
       "init-workspace": ladder(["qwen4-35b-a3b", "qwen3.6", "gemma4"], "medium"),
       "execute-phase": ladder(["qwen4-35b-a3b", "qwen3.6", "gemma4"], "medium"),
       "fold-findings": ladder(["qwen4-35b-a3b", "qwen3.6", "gemma4"], "high"),
-      "discover-repository-state": ladder(["qwen4-35b-a3b", "qwen3.6", "gemma4"], "medium"),
-      "resolve-repository-state": ladder(["qwen4-35b-a3b", "qwen3.6", "gemma4"], "medium"),
+      "discover-repository-state": ladder(["qwen4-35b-a3b", "qwen3.6", "gemma4"], "off"),
+      "resolve-repository-state": ladder(["qwen4-35b-a3b", "qwen3.6", "gemma4"], "off"),
       "audit-docs": ladder(["qwen4-35b-a3b", "qwen3.6", "gemma4"], "off"),
       "log-session": ladder(["qwen4-35b-a3b", "qwen3.6", "gemma4"], "off"),
       "workflow-status": ladder(["qwen4-35b-a3b", "qwen3.6", "gemma4"], "off"),
@@ -277,11 +301,20 @@ export const ROUTED_COMMANDS: readonly string[] = [
 /**
  * Under tier routing (on by default) only these mechanical, one-way passes —
  * whose output review re-checks or whose stakes are nil — demote to the
- * zero-credit chain. Every profile already publishes that chain on them, so
- * the demotion is a no-op for the shipped data and stays as the policy that
- * keeps it true for a user profile that overrides a row.
+ * zero-credit chain. The two repository-state rows are mechanical ledger passes
+ * (read evidence, write one `repository-state@1` snapshot a deterministic
+ * reader judges — no code edit, no design verdict), so they ride the free chain
+ * like the rest (fix #1004). Every profile already publishes that chain on
+ * them, so the demotion is a no-op for the shipped data and stays as the policy
+ * that keeps it true for a user profile that overrides a row.
  */
-export const ROUTING_DEMOTE_COMMANDS: readonly string[] = ["log-session", "workflow-status", "audit-docs"];
+export const ROUTING_DEMOTE_COMMANDS: readonly string[] = [
+  "log-session",
+  "workflow-status",
+  "audit-docs",
+  "discover-repository-state",
+  "resolve-repository-state",
+];
 
 /**
  * The task-class catalog for work skills spawn (subagents, child sessions,

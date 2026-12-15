@@ -78,14 +78,11 @@ const DECEMBER_CANDIDATES = [
   "gpt-6-astra",
 ];
 
-/** Every chat model no ladder names, and therefore states a verdict: the two
- *  December members held on cost, the three the executor path cannot drive, and
- *  the five the earlier re-cuts left without a rung. Sorted list, edited
- *  deliberately: gaining or losing a rung moves an entry here. */
 const HELD_MODELS = [
   "claude-haiku-5-5",
   "claude-sonnet-5-5",
   "deepseek-v4-pro",
+  "glm5.3", // fix #1004: held; its successor is cheaper and glm5.3-flash covers the fast slots
   "gpt-6-astra",
   "gpt-6.1-sol",
   "gpt-6.1-terra",

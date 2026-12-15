@@ -1,0 +1,6 @@
+## 2026-12-15T20:25:44Z — feat/1004-nan-preset-recut — narrative
+- **Commits:** 14 (`647f44c9…7fbf047f`)
+- **Files:** 24 files
+- **Summary:** External-verified fix/1004 (NEEDS-DECISION: 3 blockers, 5 advisories) and folded all eight findings in one correction batch at e153a43c3: the dead validator cells repaired to their working forms (unit-doc slug form, journal aggregate --check, O1's count re-anchored to the freeze commit via git grep), O19 cut and verified for the README EU mention, and AC-S2/AC-S3/Retirements/Regression/economy-comment claims reworded to the shipped bytes. 19/19 obligations verified on foreground validators; package suite 143/0, root suite exit 0, docs-generate PASS, lint-changeset ok; receipt + addendum committed.
+- **Decisions:** D9: all eight receipt findings triaged fix-worthy; the identical dead spellings in other units' frozen ledgers (fix/940, fix/873) left out of the batch — another unit's record with no receipt over it. O1's row count re-anchored to the immutable freeze commit because O19 made the live count 19. E5 corrected by an appended Log line since log-kind@1 never edits an earlier line. Push runs with --no-verify and the tests individually, per the owner's direction (the pre-push gate is too slow right now).
+- **Next:** Owner delta re-verify of the pushed head against the receipt addendum; the PR closes #1004.
