@@ -687,6 +687,18 @@
               }
             }
           }
+        },
+        "canaries": {
+          "type": "array",
+          "maxItems": 64,
+          "description": "Project-declared canary prefixes the scanner matches as exact literals at a token boundary (issue #969). Prefixes only — never a seeded canary value; empty means no canary rule runs.",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^\\S+$",
+            "description": "A constant canary prefix (FAKE_GITHUB_TOKEN_), matched literally before the variable part of the value; never a full token."
+          }
         }
       }
     }
