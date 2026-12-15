@@ -139,7 +139,7 @@ test("a unit-scoped subcommand through the runner door attributes the session, a
   assert.equal(written.length, 1, "the door's unit command built the accumulator: one settled run is one sample");
   assert.equal(written[0].unit, UNIT, "the unit comes from the subcommand's own argument");
   assert.equal(written[0].phase, "execute-phase", "the phase is the subcommand's name, from the published vocabulary");
-  assert.equal(written[0].source, "pi:session=s-690", "the sample names its session");
+  assert.equal(written[0].source, "pi:session=s-690#execute-phase", "the sample names its session, with the phase discriminator (#946)");
 });
 
 // ---------------------------------------------------------------------------

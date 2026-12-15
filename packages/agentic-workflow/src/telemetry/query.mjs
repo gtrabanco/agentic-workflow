@@ -41,6 +41,9 @@ export const DEFAULT_JSONL = ".pi/.telemetry/sessions.jsonl";
 /** The one aggregation vocabulary: a group key is a published sample field. */
 export const GROUP_KEYS = Object.freeze(["pr", "unit", "model", "phase"]);
 
+/** The keys the elapsed rollup answers for (`--rollup`, #949 D3). */
+export const ROLLUP_KEYS = Object.freeze(["unit", "pr"]);
+
 /** The fields a group sums, in the order the answer prints them. */
 export const SUM_FIELDS = Object.freeze([
   "tokens",
@@ -273,7 +276,7 @@ export function aggregateBy(samples, key) {
 
 /** The flags each operation accepts; anything else is a refusal. */
 const FLAGS = Object.freeze({
-  query: { booleans: ["help"], values: ["root", "jsonl", "ledger", "pr", "issue", "unit", "model", "phase", "from", "to", "by"] },
+  query: { booleans: ["help"], values: ["root", "jsonl", "ledger", "pr", "issue", "unit", "model", "phase", "from", "to", "by", "rollup"] },
   export: { booleans: ["help"], values: ["root", "jsonl", "ledger", "pr", "issue", "unit", "model", "phase", "from", "to", "format"] },
 });
 
@@ -335,12 +338,44 @@ function collect(flags, cwd) {
   return { source: read.source, filters, samples: filterSamples(read.samples, filters) };
 }
 
+/**
+ * The elapsed rollup (issue #949, D3 — the read-time shrink): one row per group
+ * carrying the window (earliest start → latest end), the member count and the
+ * sample set the aggregate was computed from, so a consumer can re-derive and
+ * agree. Nothing is stored: the aggregate is this answer, derived on every read.
+ *
+ * An absent window is absent: a group whose samples carry no window answers
+ * `window: null` and `elapsed_ms: null`, never a zero duration.
+ */
+export function rollupBy(samples, key) {
+  if (!ROLLUP_KEYS.includes(key)) {
+    throw new TelemetryRefusal("unknown-flag-value", `--rollup accepts ${ROLLUP_KEYS.join(", ")}, got ${String(key)}`);
+  }
+  return aggregateBy(samples, key).map((group) => {
+    const members = samples.filter((sample) => keyOf(sample, key) === group.key);
+    return {
+      key: group.key,
+      members: group.samples,
+      sample_set: members.map((sample) => (typeof sample.source === "string" ? sample.source : null)),
+      window:
+        group.started_at === null || group.ended_at === null
+          ? null
+          : { started_at: group.started_at, ended_at: group.ended_at, elapsed_ms: group.elapsed_ms },
+      elapsed_ms: group.elapsed_ms,
+      tokens_sum: group.tokens_sum,
+      turns_sum: group.turns_sum,
+    };
+  });
+}
+
 /** The `telemetry query` answer: rows, or the groups the run asked for. */
 export function runQuery(flags, cwd = process.cwd()) {
   const { source, filters, samples } = collect(flags, cwd);
-  const answer = { contract: TELEMETRY_QUERY_CONTRACT_ID, source, filters, samples: samples.length, by: flags.by ?? null };
-  if (flags.by === undefined) answer.rows = samples;
-  else answer.groups = aggregateBy(samples, flags.by);
+  const key = flags.rollup ?? flags.by;
+  const answer = { contract: TELEMETRY_QUERY_CONTRACT_ID, source, filters, samples: samples.length, by: key ?? null };
+  if (flags.rollup !== undefined) answer.rollup = flags.rollup;
+  if (key === undefined) answer.rows = samples;
+  else answer.groups = flags.rollup === undefined ? aggregateBy(samples, key) : rollupBy(samples, key);
   return answer;
 }
 
@@ -370,6 +405,8 @@ const USAGE = `usage: agentic-workflow telemetry <query|export> [flags]
 --from <day>   only samples observed on or after this YYYY-MM-DD day
 --to <day>     only samples observed on or before this YYYY-MM-DD day
 --by <key>     query: aggregate by one of ${GROUP_KEYS.join(", ")}
+--rollup <k>   query: the elapsed rollup per ${ROLLUP_KEYS.join(" or ")} — window, member count,
+               sample set; derived at read time, nothing is stored
 --format <f>   export: json or csv (default json)
 `;
 
