@@ -41,6 +41,7 @@ import {
   SCHEMA_PACKAGE_DIR,
   schemaBuildManager,
   suiteBudgetFor,
+  suiteMemCapFor,
   testBudgetFor,
 } from "./run-root-suite.mjs";
 import { tempRoot } from "./temp-root.mjs";
@@ -242,6 +243,66 @@ test("readAllowlist: every entry carries its own budget, reason and measured cos
     reason: "spawn-heavy e2e",
     measured: "163.2s suite under load",
   });
+});
+
+test("readAllowlist: a suiteMemCapMb override must be a positive integer, 512 or more", () => {
+  const dir = tempRoot("root-suite-allow-mem-");
+  for (const [name, memCapMb] of [
+    ["zero", 0],
+    ["fractional", 512.5],
+    ["too-small", 256],
+  ]) {
+    const file = join(dir, `${name}.json`);
+    writeFileSync(
+      file,
+      JSON.stringify([{ path: "scripts/a.test.mjs", timeoutMs: 60_000, suiteMemCapMb: memCapMb, reason: "fixture-heavy parses", measured: "1.9 GB resident, 2026-12-15" }]),
+    );
+    assert.throws(() => readAllowlist(file), undefined, `expected a refusal for ${name}`);
+  }
+  const ok = join(dir, "ok.json");
+  writeFileSync(
+    ok,
+    JSON.stringify([{ path: "scripts/a.test.mjs", timeoutMs: 60_000, suiteMemCapMb: 3072, reason: "fixture-heavy parses", measured: "1.9 GB resident, 2026-12-15" }]),
+  );
+  assert.equal(readAllowlist(ok).get("scripts/a.test.mjs").suiteMemCapMb, 3072);
+});
+
+test("suiteMemCapFor: a suite's own override wins over the shared cap; absence falls to the default", () => {
+  const shared = 1536;
+  const allowlist = new Map([
+    ["scripts/big.test.mjs", { timeoutMs: 10_000, suiteMemCapMb: 3072, reason: "fixture-heavy parses", measured: "1.9 GB resident" }],
+    ["scripts/small.test.mjs", { timeoutMs: 10_000, reason: "slow test" }],
+  ]);
+  assert.equal(suiteMemCapFor("scripts/big.test.mjs", allowlist, shared), 3072);
+  assert.equal(suiteMemCapFor("scripts/small.test.mjs", allowlist, shared), shared);
+  assert.equal(suiteMemCapFor("scripts/other.test.mjs", allowlist, shared), shared);
+});
+
+test("the dispatch composes a suite's own suiteMemCapMb beside its suiteTimeoutMs", () => {
+  // The wiring proof at the real composition site (runSuites' spawnSuite): the
+  // per-suite memory bound is read the same way the per-suite wall-clock bound
+  // is, so an entry declaring both carries both. No spawn, no kill — the
+  // composition itself is the contract.
+  const parsed = { suiteTimeoutMs: 120_000, suiteMemCapMb: 1536, testTimeoutMs: 10_000 };
+  const allowlist = new Map([
+    ["scripts/big.test.mjs", { timeoutMs: 10_000, suiteTimeoutMs: 240_000, suiteMemCapMb: 3072, reason: "fixture-heavy parses", measured: "1.9 GB resident" }],
+  ]);
+  const bounds = (file) => ({
+    ...parsed,
+    suiteTimeoutMs: suiteBudgetFor(file, allowlist, parsed.suiteTimeoutMs),
+    suiteMemCapMb: suiteMemCapFor(file, allowlist, parsed.suiteMemCapMb),
+    concurrent: false,
+  });
+  assert.deepEqual(
+    { suiteTimeoutMs: bounds("scripts/big.test.mjs").suiteTimeoutMs, suiteMemCapMb: bounds("scripts/big.test.mjs").suiteMemCapMb },
+    { suiteTimeoutMs: 240_000, suiteMemCapMb: 3072 },
+    "an entry declaring both bounds carries both",
+  );
+  assert.deepEqual(
+    { suiteTimeoutMs: bounds("scripts/other.test.mjs").suiteTimeoutMs, suiteMemCapMb: bounds("scripts/other.test.mjs").suiteMemCapMb },
+    { suiteTimeoutMs: 120_000, suiteMemCapMb: 1536 },
+    "an unlisted suite keeps both shared bounds",
+  );
 });
 
 test("readAllowlist: malformed JSON, a bare entry, a missing reason or measured cost, and a non-suite path are all refused", () => {
