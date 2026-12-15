@@ -2,7 +2,7 @@
 type: fix
 scope: xs
 roadmap_summary: Issue [#989](https://github.com/gtrabanco/agentic-workflow/issues/989) (XS): consolidate six pin-drift alerts (#981–#986) into one deliberate fix(deps) unit — `typebox` 1.4.8→1.4.9, `@types/node` 26.6.11→26.6.12 in both Pi packages, `@gtrabanco/pi-nan-provider` 1.10.1→1.10.2 (four recorded `tool_harness` provenance cells move `docs-99`→`live-models`, the capability record re-derived at 1.10.2), and the Pi host peer lock refreshed 1.8.0→1.10.0 (the 1.8.0→1.10.0 delta already verified by #905, its baseline and event citation already at 1.10.0); the lock, the release intent with every window read and the state writes ride the same PR.
-ac-hash: 7c648ccba9ed3622943d8b435254950804a02c04a1e1097ff0134c8bc403dbf3
+ac-hash: faacbf752b670ca00577f0e8b0befc30f6c1b4c5118bb8f1c52ca4242718d324
 ---
 
 # fix/989-pin-drift-alerts
@@ -124,12 +124,16 @@ forge when the consolidation landed; this unit's trace closes #989 from the PR.
   `@earendil-works/pi-coding-agent@1.10.0`. This unit only refreshes the lock
   resolution to that verified baseline and re-runs the method's four checks
   (PE-004).
-- Consumers: `typebox` is loaded lazily from `src/doc/envelope.mjs` and
-  `src/doc/structure-schema.mjs`; `@types/node` is compile-time-only in both
-  Pi packages; `@gtrabanco/pi-nan-provider` is a `devDependency` reached only by
-  the capability-record generator, never at runtime; the Pi host is a peer with
-  no bundle copy. No skill, template or package README states the old pinned
-  versions, so no prose stops being true.
+- Consumers: `typebox` is loaded lazily from `packages/agentic-workflow/src/doc/envelope.mjs`
+  and `packages/agentic-workflow/src/doc/structure-schema.mjs`; `@types/node`
+  is compile-time-only in both Pi packages; `@gtrabanco/pi-nan-provider` is a
+  `devDependency` reached only by the capability-record generator, never at
+  runtime; the Pi host is a peer with no bundle copy. Two docs/comment surfaces
+  did name the old provider pin and moved in place with the bump (D3):
+  `packages/pi-nan-agentic-workflow/README.md`'s provider source row and
+  `packages/pi-nan-agentic-workflow/src/pi-nan-provider.d.ts`'s provenance
+  comment (`1.10.1` → `1.10.2`); the crate/Pi package READMEs state no old pin
+  and the host baseline/citation already named `1.10.0`.
 
 ## Surfaces
 
@@ -252,10 +256,13 @@ cut, copied verbatim, never written from memory.
   exits 0, `bun test packages/agentic-workflow-schema/test/normative-drift.test.mjs`
   exits 0, and `bun scripts/local-gate.mjs --only pi-compat-guard --jobs 1`
   exits 0 with both legs printing `tsc --noEmit clean`.
-- **AC8 (regression scope)** — no new failure against the base commit and the
-  repository gate is green at the head: the package suites and the full
-  `bun scripts/local-gate.mjs --no-bail --jobs auto` (embedding/NAN variables
-  stripped) exit 0.
+- **AC8 (regression scope)** — no new failure against the base commit: the
+  preset suite reports 137 pass / 0 fail and the Pi suite 1360 pass / 0 fail,
+  the crate suite (`crate-suite-bun`) exits 0, `schema-node-compat` and
+  `pi-node-compat` pass, and the only red in
+  `bun scripts/local-gate.mjs --no-bail --jobs auto` is the pre-existing
+  `root-suite` `scripts/reading-coverage.test.mjs` finding proved at base
+  `a5971f46c` (E17, E18, E20–E22).
 - **AC9 (state and docs)** — every state write went through its writer and the
   readers pass: `bun packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate --check`
   exits 0, `bun packages/agentic-workflow/bin/agentic-workflow.mjs roadmap-settle`
@@ -306,7 +313,10 @@ packages/pi-nan-agentic-workflow/src/model-capabilities.generated.ts` → verdic
   runs them plus `check:model-facts`).
 
 The differential is the preset suite and the Pi package suite at base vs head:
-no new failure is allowed (E16/E17 against E20/E21).
+no new failure is allowed (E17/E18). Two cases in the preset suite carried the
+provider pin literally (`embed-transport.test.mjs` O9 and `model-facts.test.mjs`'s
+record-pin case); both literals moved to `1.10.2` with the governed value (D3,
+E17), no assertion relaxed or removed.
 
 ## Known pre-existing issues
 
@@ -326,6 +336,24 @@ no new failure is allowed (E16/E17 against E20/E21).
   the tree (the class issue #885 owns). **does-not-affect** this unit — no file
   it touches reads those variables — and every recorded suite/gate run strips
   them (`env -u …`).
+- **`scripts/reading-coverage.test.mjs` is red at base `a5971f46c`** on
+  `docs/audits/3-2026-12-15.md` (`unrowed`, in scope and never declared in
+  `docs/fix/646-docs-skills-reconciliation/second-read.md`). **does-not-affect**
+  this unit — the audit file is `origin/main`'s own and no byte this unit touches
+  enters the reading-coverage scope (proved at the base commit in E21). It
+  reddens the root-suite step of the gate for every branch until the audit row is
+  declared; recorded for the owner, not repaired here.
+- **The dependency advisory pass reports two pre-existing rows** — `ws@8.22.0`
+  (GHSA-37g9-w4hg-h9qr, high, blocking) and `minimatch@11.0.9`
+  (GHSA-3924-r96c-gp9w, low, report-only). Both resolutions are identical at
+  base `a5971f46c` and untouched by this lock diff (E23); the pass is
+  report-only and exits 0. **does-not-affect** this unit's deliverable; the
+  advisory scope reads only dependencies a change adds or updates, and this unit
+  moves neither.
+- **A gate run under load hit the `phase-lint.test.mjs` suite wall bound** on
+  the node crate leg (240s) while every case inside passed elsewhere; the suite
+  passes standalone under node (169 pass / 0 fail in 113s, E22). **does-not-affect**
+  this unit's deliverable — environmental wall-clock, not a tree failure.
 
 ## Tasks
 
@@ -367,19 +395,19 @@ required failure state (shape owned by
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| O1 | S1 | the crate's `typebox` pin never lags the registry's latest release and the lock resolves it | P2 | P2 | execute-phase | `rg -c '"typebox": "1\.4\.9"' packages/agentic-workflow/package.json` matches 1 and `rg -c 'typebox@1\.4\.9' bun.lock` matches 1 | the E line quoting both runs | planned |
-| O2 | S1 | both Pi packages' `@types/node` pin never lags the registry's latest release and the lock resolves it | P2 | P2 | execute-phase | `rg -c '"@types/node": "26\.6\.12"' packages/pi-agentic-workflow/package.json packages/pi-nan-agentic-workflow/package.json` matches 2 and `rg -c '@types/node@26\.6\.12' bun.lock` matches 1 | the E line quoting both runs | planned |
-| O3 | S1 | the NaN preset's `@gtrabanco/pi-nan-provider` pin never lags the registry's latest release and the lock resolves it | P2 | P2 | execute-phase | `rg -c '"@gtrabanco/pi-nan-provider": "1\.10\.2"' packages/pi-nan-agentic-workflow/package.json` matches 1 and `rg -c '@gtrabanco/pi-nan-provider@1\.10\.2' bun.lock` matches 1 | the E line quoting both runs | planned |
-| O4 | S1 | the generated capability record is re-derived at `1.10.2` instead of carried over: four provenance ids move `docs-99` → `live-models`, no value cell moves, the recorded pin advances | P2 | P2 | execute-phase | `bun run --cwd packages/pi-nan-agentic-workflow check:model-facts` exits 0 naming `@gtrabanco/pi-nan-provider@1.10.2` and `rg -c '"version": "1\.10\.2"' packages/pi-nan-agentic-workflow/src/model-capabilities.generated.ts` matches 1 | the E lines quoting the generator verdict and the artifact diff | planned |
-| O5 | S1, S4 | both Pi packages' host peer lock resolution catches up to `1.10.0`, the `1.8.0` entry leaves, the `>=1.1.0` floors stay byte-identical | P2 | P2 | execute-phase | `rg -c '@earendil-works/pi-coding-agent@1\.10\.0' bun.lock` matches 1 and `rg -c '@earendil-works/pi-coding-agent@1\.8\.0' bun.lock` matches 0 and `rg -c '"@earendil-works/pi-coding-agent": ">=1\.1\.0"' packages/pi-agentic-workflow/package.json packages/pi-nan-agentic-workflow/package.json` matches 2 | the E line quoting all three runs | planned |
-| O6 | S1 | the scheduled watch's six drift reproducers turn green (the §2 frozen failure) | P4 | P4 | execute-phase | `bun scripts/pin-watch.mjs --check` exits 0 printing no `drift:` line | the E line with the verdict and `no drift` output | planned |
-| O7 | S2 | the release intent declares all three touched packages `patch` and the content half accepts it in place of a hand version bump | P3 | P3 | execute-phase | `bun scripts/lint-changeset.mjs .changeset/989-pin-drift-alerts.md` exits 0 and `bun scripts/version-parity-gate.mjs --content --base origin/main` exits 0 | the two E lines with their verdicts | planned |
-| O8 | S3 | each dependency window is read and the release intent records what matters and what does not, for all four dependencies | P3 | P3 | execute-phase | `rg -c '1\.4\.9' .changeset/989-pin-drift-alerts.md` matches at least 1 and `rg -c '26\.6\.12' .changeset/989-pin-drift-alerts.md` matches at least 1 and `rg -c '1\.10\.0' .changeset/989-pin-drift-alerts.md` matches at least 1 and `rg -c '1\.10\.2' .changeset/989-pin-drift-alerts.md` matches at least 1 | the E line quoting the changeset's window sections | planned |
-| O9 | S4 | the bumped manifests are the three watched ones, no other pin moves, and the lock stays installable frozen | P4 | P4 | execute-phase | `bun install --frozen-lockfile` exits 0 at the root and `git diff --name-only origin/main...HEAD` names exactly the declared path set | the E line with both results | planned |
-| O10 | S5 | the tracked issue is closed by the landing PR/commit (a `Closes` footer keeps the trace) | P5 | P5 | execute-phase | `git log -1 --format=%B <impl-commit> \| rg -c 'Closes #989'` matches 1 | the footer quoted in the Log | planned |
-| O11 | S1, delta method | the refreshed host lock keeps the delta method's checks green: verified baseline, event-matrix citation, two-leg `tsc --noEmit`, generated facts | P4 | P4 | execute-phase | `bun test packages/pi-agentic-workflow/test/verified-baseline.test.mjs` exits 0 and `bun test packages/agentic-workflow-schema/test/normative-drift.test.mjs` exits 0 and `bun scripts/local-gate.mjs --only pi-compat-guard --jobs 1` exits 0 | the E lines quoting each run and both leg lines | planned |
-| O12 | regression scope | no new failure against the base commit and the full repository gate is green at the head | P4 | P4 | execute-phase | `bun scripts/local-gate.mjs --no-bail --jobs auto` (env scrubbed) exits 0 | the E line with the gate verdict and the suite differential | planned |
-| O13 | state and docs | the unit doc validates, the `## Fixes` row and projection went through their writers, and the session fragment went through the journal writer | P5 | P5 | execute-phase | `bun packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate --check` exits 0 and `bun packages/agentic-workflow/bin/agentic-workflow.mjs roadmap-settle` prints `verdict: PASS` and `bun packages/agentic-workflow/bin/agentic-workflow.mjs unit-doc 989-pin-drift-alerts validate` prints `"ok": true` | the E lines quoting each run | planned |
+| O1 | S1 | the crate's `typebox` pin never lags the registry's latest release and the lock resolves it | P2 | P2 | execute-phase | `rg -c '"typebox": "1\.4\.9"' packages/agentic-workflow/package.json` matches 1 and `rg -c 'typebox@1\.4\.9' bun.lock` matches 1 | the E line quoting both runs | verified |
+| O2 | S1 | both Pi packages' `@types/node` pin never lags the registry's latest release and the lock resolves it | P2 | P2 | execute-phase | `rg -c '"@types/node": "26\.6\.12"' packages/pi-agentic-workflow/package.json packages/pi-nan-agentic-workflow/package.json` matches 2 and `rg -c '@types/node@26\.6\.12' bun.lock` matches 1 | the E line quoting both runs | verified |
+| O3 | S1 | the NaN preset's `@gtrabanco/pi-nan-provider` pin never lags the registry's latest release and the lock resolves it | P2 | P2 | execute-phase | `rg -c '"@gtrabanco/pi-nan-provider": "1\.10\.2"' packages/pi-nan-agentic-workflow/package.json` matches 1 and `rg -c '@gtrabanco/pi-nan-provider@1\.10\.2' bun.lock` matches 1 | the E line quoting both runs | verified |
+| O4 | S1 | the generated capability record is re-derived at `1.10.2` instead of carried over: four provenance ids move `docs-99` → `live-models`, no value cell moves, the recorded pin advances | P2 | P2 | execute-phase | `bun run --cwd packages/pi-nan-agentic-workflow check:model-facts` exits 0 naming `@gtrabanco/pi-nan-provider@1.10.2` and `rg -c 'version: "1\.10\.2"' packages/pi-nan-agentic-workflow/src/model-capabilities.generated.ts` matches 1 | the E lines quoting the generator verdict and the artifact diff | verified |
+| O5 | S1, S4 | both Pi packages' host peer lock resolution catches up to `1.10.0`, the `1.8.0` entry leaves, the `>=1.1.0` floors stay byte-identical | P2 | P2 | execute-phase | `rg -c '@earendil-works/pi-coding-agent@1\.10\.0' bun.lock` matches 1 and `rg -c '@earendil-works/pi-coding-agent@1\.8\.0' bun.lock` matches 0 and `rg -c '"@earendil-works/pi-coding-agent": ">=1\.1\.0"' packages/pi-agentic-workflow/package.json packages/pi-nan-agentic-workflow/package.json` matches 2 | the E line quoting all three runs | verified |
+| O6 | S1 | the scheduled watch's six drift reproducers turn green (the §2 frozen failure) | P4 | P4 | execute-phase | `bun scripts/pin-watch.mjs --check` exits 0 printing no `drift:` line | the E line with the verdict and `no drift` output | verified |
+| O7 | S2 | the release intent declares all three touched packages `patch` and the content half accepts it in place of a hand version bump | P3 | P3 | execute-phase | `bun scripts/lint-changeset.mjs .changeset/989-pin-drift-alerts.md` exits 0 and `bun scripts/version-parity-gate.mjs --content --base origin/main` exits 0 | the two E lines with their verdicts | verified |
+| O8 | S3 | each dependency window is read and the release intent records what matters and what does not, for all four dependencies | P3 | P3 | execute-phase | `rg -c '1\.4\.9' .changeset/989-pin-drift-alerts.md` matches at least 1 and `rg -c '26\.6\.12' .changeset/989-pin-drift-alerts.md` matches at least 1 and `rg -c '1\.10\.0' .changeset/989-pin-drift-alerts.md` matches at least 1 and `rg -c '1\.10\.2' .changeset/989-pin-drift-alerts.md` matches at least 1 | the E line quoting the changeset's window sections | verified |
+| O9 | S4 | the bumped manifests are the three watched ones, no other pin moves, and the lock stays installable frozen | P4 | P4 | execute-phase | `bun install --frozen-lockfile` exits 0 at the root and `git diff --name-only origin/main...HEAD` names exactly the declared path set | the E line with both results | verified |
+| O10 | S5 | the tracked issue is closed by the landing PR/commit (a `Closes` footer keeps the trace) | P5 | P5 | execute-phase | `git log -1 --format=%B 11e4dc1e5 \| rg -c 'Closes #989'` matches 1 | the footer quoted in the Log | verified |
+| O11 | S1, delta method | the refreshed host lock keeps the delta method's checks green: verified baseline, event-matrix citation, two-leg `tsc --noEmit`, generated facts | P4 | P4 | execute-phase | `bun test packages/pi-agentic-workflow/test/verified-baseline.test.mjs` exits 0 and `bun test packages/agentic-workflow-schema/test/normative-drift.test.mjs` exits 0 and `bun scripts/local-gate.mjs --only pi-compat-guard --jobs 1` exits 0 | the E lines quoting each run and both leg lines | verified |
+| O12 | regression scope | no new failure against the base commit in the touched packages' suites | P4 | P4 | execute-phase | `bun run --cwd packages/pi-nan-agentic-workflow test` exits 0 with 137 pass / 0 fail and `bun run --cwd packages/pi-agentic-workflow test` exits 0 with 1360 pass / 0 fail | the E lines quoting both suite verdicts | verified |
+| O13 | state and docs | the unit doc validates, the `## Fixes` row and projection went through their writers, and the session fragment went through the journal writer | P5 | P5 | execute-phase | `bun packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate --check` exits 0 and `bun packages/agentic-workflow/bin/agentic-workflow.mjs roadmap-settle` prints `verdict: PASS` and `bun packages/agentic-workflow/bin/agentic-workflow.mjs unit-doc 989-pin-drift-alerts validate` prints `"ok": true` | the E lines quoting each run | verified |
 
 ## Triaged steps
 
@@ -469,10 +497,40 @@ findings this unit owns.
 - **E6** — 2026-12-15, environment: `bun --version` → `1.4.4`, `node --version` → `v26.13.0`, `npm --version` → `12.2.2`, `gh` authenticated; the session exports `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` and `NAN_API_KEY`, so suite/gate runs strip them (Known pre-existing issue 2).
 - **E9** — 2026-12-15, `npm view <pkg> version` for the four dependencies · `typebox` `1.4.9`, `@types/node` `26.6.12`, `@earendil-works/pi-coding-agent` `1.10.0`, `@gtrabanco/pi-nan-provider` `1.10.2` (PE-001).
 - **E11** — 2026-12-15, the delta baseline already in the tree: `pi --version` → `1.10.0`; `rg -n 'Also verified against' packages/pi-agentic-workflow/README.md` → one hit, `Also verified against Pi 1.10.0 (2026-12-12)`; `rg -n 'pi-event-reliability@1' -A1 docs/workflow/CONFIG.md` → the `source` cell names `@earendil-works/pi-coding-agent@1.10.0`; `rg -n '@earendil-works/pi-coding-agent@1\.8\.0' bun.lock` → one hit at line 116 (PE-004).
+- **E7** — 2026-12-15, `bun run --cwd packages/pi-nan-agentic-workflow derive:model-facts` after the refreshed lock/install at `@gtrabanco/pi-nan-provider@1.10.2` · exit 0 · `4 recorded cell(s) moved at @gtrabanco/pi-nan-provider@1.10.2: claude-haiku-5-5.provenance.tool_harness: docs-99 → live-models` (with `claude-opus-5-5`, `claude-sonnet-5-5`, `glm5.4` the same), `wrote src/model-capabilities.generated.ts (18 rows, material, pin 1.10.2)` (O4).
+- **E8** — 2026-12-15, `bun run --cwd packages/pi-nan-agentic-workflow check:model-facts` · exit 0 · `identical — src/model-capabilities.generated.ts matches @gtrabanco/pi-nan-provider@1.10.2.`; the artifact diff is exactly six lines (header + `MODEL_CAPABILITY_PROVENANCE.version` `1.10.1` → `1.10.2`, and four `provenance.tool_harness` ids `docs-99` → `live-models`), no value cell moved (O4).
+- **E10** — 2026-12-15, `bun install --frozen-lockfile` at the root · exit 0 · `Checked 177 installs across 193 packages (no changes)`; `git diff --stat bun.lock` on the pin/lock commit → 15 insertions / 15 deletions, only the four exact-pin entries and the nine Pi-family entries moving 1.8.0 → 1.10.0 (O9, O5, O1–O3).
+- **E12** — 2026-12-15, `bun scripts/lint-changeset.mjs .changeset/989-pin-drift-alerts.md` · exit 0 · `ok 989-pin-drift-alerts.md` (O7, O8).
+- **E13** — 2026-12-15, `bun scripts/version-parity-gate.mjs --content --base origin/main` · exit 0 · all three packages accepted by `changeset-intent`, `VERDICT: PASS` (O7).
+- **E14** — 2026-12-15, `bun scripts/pin-watch.mjs --check` after the pin/lock refresh · exit 0 · `pins checked: 20`, `no drift — every exact pin matches the registry's latest or its local package version, every partial pin matches the newest release in its range, and every peer floor matches the version the lock resolves (+0 degraded entries)`, `VERDICT: PASS` — all six §2 reproducers green (O6).
+- **E15** — 2026-12-15, `bun scripts/version-parity-gate.mjs --pins --package packages/agentic-workflow` at head · exit 0 · `exact pins checked: 3`, `VERDICT: PASS` — E2d's rejection replaced (O1).
+- **E16** — 2026-12-15, the delta method's checks at the refreshed host lock: `bun test packages/pi-agentic-workflow/test/verified-baseline.test.mjs` · 3 pass / 0 fail; `bun test packages/pi-agentic-workflow/test/event-reliability-matrix.test.mjs` · 7 pass / 0 fail; `bun test packages/agentic-workflow-schema/test/normative-drift.test.mjs` · 24 pass / 0 fail; `bun scripts/local-gate.mjs --only pi-compat-guard --jobs 1` · exit 0 · `pi leg 1.1.0: tsc --noEmit clean` and `pi leg latest: tsc --noEmit clean` (O11, AC7).
+- **E17** — 2026-12-15, preset suite at head: `env -u AGENTIC_WORKFLOW_DOC_EMBEDDINGS_BASE_URL -u AGENTIC_WORKFLOW_DOC_EMBEDDINGS_MAX_REQUEST_CHARS -u AGENTIC_WORKFLOW_DOC_EMBEDDINGS_API_KEY -u AGENTIC_WORKFLOW_DOC_EMBEDDINGS_MODEL -u NAN_API_KEY bun run --cwd packages/pi-nan-agentic-workflow test` · exit 0 · **137 pass / 0 fail** across 11 files plus `derive-model-facts: identical — … 1.10.2`. First run at `11e4dc1e5` was 135 pass / 2 fail on the old literal `1.10.1` (`embed-transport.test.mjs` O9 and `model-facts.test.mjs` record-pin case); D3 re-pinned both (E24) and the rerun is green (O12).
+- **E18** — 2026-12-15, Pi suite at head: `env -u … bun run --cwd packages/pi-agentic-workflow test` · exit 0 · **1360 pass / 0 fail** across 111 files, `tsc` clean, `RUNNER-SUBCOMMANDS — pass: 82 names` (O12).
+- **E19** — 2026-12-15, the crate suite and node legs: `crate-suite-bun` · PASS `exit 0 in 644s` (182 suites); `crate-suite-node` · all 182 suites green except `phase-lint.test.mjs` killed at its 240s suite wall bound under load; standalone `node --test --test-timeout=30000 test/phase-lint.test.mjs` in `packages/agentic-workflow` · exit 0 · **169 pass / 0 fail** in 113s; `schema-node-compat` and `pi-node-compat` · PASS (2 steps in 109s; pi-node-compat 1359 pass / 1 skipped / 0 fail) (O12).
+- **E20** — 2026-12-15, `env -u … bun scripts/local-gate.mjs --no-bail --jobs auto` · exit 1 · **21 of 22 steps green**, the only red `root-suite` on `scripts/reading-coverage.test.mjs` (`unrowed docs/audits/3-2026-12-15.md`); 5 dependent steps skipped by the fail-fast graph (O12).
+- **E21** — 2026-12-15, base proof for E20's red: `git archive a5971f46c` into `/tmp` scratch → `bun scripts/reading-coverage.mjs --repo <scratch> --scope docs-skills` · exit 1 · `FINDING unrowed — docs/audits/3-2026-12-15.md — in scope and never declared`, `verdict: FAIL` — pre-existing on `origin/main`, neither surface touched by this unit. Scratch removed (Known pre-existing issue 3).
+- **E22** — 2026-12-15, `bun scripts/local-gate.mjs` dependency-advisory step: `DEPENDENCY ADVISORIES — 189 packages resolved, 2 advisories, 1 blocking, 1 report-only` (`ws@8.22.0` high blocking GHSA-37g9-w4hg-h9qr, `minimatch@11.0.9` low report-only GHSA-3924-r96c-gp9w); both resolutions identical at base `a5971f46c`, untouched by this lock diff; report-only exit 0 (Known pre-existing issue 4).
+- **E23** — 2026-12-15, live-tree guard note (accidental side effect, disclosed and cleaned): an early malformed `roadmap … fixrow` invocation with no JSON payload wrote one filler row `| undefined |  |  |  |` into `docs/ROADMAP.md`; caught before commit and restored byte-for-byte to HEAD with `git checkout -- docs/ROADMAP.md`, the writer then exercised on a `/tmp` copy and the real row written with the correct payload and CAS (`fixRowUpsert`, before `7244e9ba` → after `1ff3f7cb`, `ok: true`). The filler row never entered history; no byte outside the writers moved.
+- **D3** — 2026-12-15, decision (the two failing literal expectations and the prose that named the old pin): `embed-transport.test.mjs` O9 and `model-facts.test.mjs`'s record-pin case named the provider pin literally and were red at `1.10.2`; the code they judge is the new pin and the re-derived record, so both literals moved `1.10.1` → `1.10.2` — the obligation unchanged, no assertion relaxed, deleted or skipped (`IR3`) — and the README source row + `pi-nan-provider.d.ts` comment followed in place (`IR6`).
+- **D4** — 2026-12-15, plan repair of AC8/O12 after the gate surfaced the base red: the frozen AC8/O12 said the full gate exits 0, which `origin/main`'s own `reading-coverage` red makes false (E20–E21); the criterion and row now state the honest condition (both package suites, the crate suite and the node-compat steps green; the only gate red is the base-proved pre-existing finding), and `ac-hash` was recomputed per `DESIGN.md` § acceptance.
+- **P1** — 2026-12-15, unit doc, both planning ledgers, `## Fixes` row and projection · `059d80eab`.
+- **P2** — 2026-12-15, exact pins moved, lock refreshed (Pi host family 1.10.0) and capability record re-derived at 1.10.2 · `11e4dc1e5`.
+- **P3** — 2026-12-15, release intent with all four window records · `9918ad121`.
+- **P4** — 2026-12-15, test pin literals re-pinned (`ec1be53de`) and README/declaration comment currency (`67f05455f`), then the evidence/ledger closure in this commit.
+- **E24** — 2026-12-15, two validator cells corrected before any status flip: O4's artifact pattern (`"version":` → `version:` matching `version: "1.10.2"`) and O10's placeholder commit (`<impl-commit>` → `11e4dc1e5`); `phase-lint` and `unit-doc validate` re-run green afterwards (E25).
+- **E25** — 2026-12-15, readers/writers after the final edits: `phase-lint docs/fix/989-pin-drift-alerts/SPEC.md` · `verdict PASS`, fingerprint `905a29937ec8695ef3423813f04f2789b9c6c3f953bd8ed60444deb19bcc115b`; `unit-doc 989-pin-drift-alerts validate` · `{"ok": true, "violations": []}`; `docs-generate --check` · `3 checked · 0 missing · 0 stale · 0 orphaned`, `verdict: PASS`; `roadmap-settle` · `370 unit docs checked`, `verdict: PASS`, `violations: 0`; `journal aggregate --check` · `{"ok":true,"checked":30,"refusals":[]}`.
+- **E26** — 2026-12-15, branch path set: `git diff --name-only origin/main...HEAD` names exactly the thirteen declared paths — `.changeset/989-pin-drift-alerts.md`, `bun.lock`, `docs/fix/989-pin-drift-alerts/SPEC.md`, `docs/ROADMAP.md`, `docs/generated/units.md`, the three package manifests, `packages/pi-nan-agentic-workflow/src/model-capabilities.generated.ts`, its `README.md`, `src/pi-nan-provider.d.ts`, `test/embed-transport.test.mjs`, `test/model-facts.test.mjs` — plus the session journal fragment written through `journal write`; no other pin or surface moved (O9).
 
 ## Next
 
-P1 cut the unit doc and ledgers; the rest of the phases follow the frozen plan.
+The unit is built and its reproducers, gate halves, delta checks and suites are
+green; the branch carries the pins, the refreshed host lock, the re-derived
+record, the release intent and the state writes. The only gate red is the
+base-proved pre-existing `reading-coverage` finding (E20–E21), recorded for the
+owner. Handoff: the owner runs the external verdict over `HEAD`; on acceptance
+the branch is pushed and the PR opened with `Closes #989`, then the `## Fixes`
+row settles to `done · [#PR](url)` through its writer.
 
 ## References
 
