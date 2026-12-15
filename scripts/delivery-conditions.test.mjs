@@ -563,3 +563,16 @@ test("the declared corpus scope sits above this repository's live size", () => {
     `DEFAULT_COMMENT_LIMIT (${dc.DEFAULT_COMMENT_LIMIT}) must cover the comment-scan hits in full`,
   );
 });
+
+test("identical recorded copies collapse to one finding (issue #301: the weekly re-post)", () => {
+  // The live corpus carries the phrase one hundred and eight times across #301's
+  // bot comments — one follow-up, re-posted every Monday by the sweep itself.
+  // The follow-up is singular; the finding is singular.
+  const comments = Array.from({ length: 108 }, () => "Reabrir #301 cuando #260 lande");
+  const report = dc.evaluate({
+    issues: [issue(301, "CLOSED", S301.body, comments), issue(260, "CLOSED")],
+  });
+  const findings = report.findings.filter((row) => row.issue === 301);
+  assert.equal(findings.length, 1, "one identify stall, however many copies repeat it");
+  assert.ok(report.findings.find((row) => row.code === "condition-stalled"), "the stall is named");
+});
