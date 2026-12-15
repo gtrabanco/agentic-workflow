@@ -254,7 +254,7 @@ none
 | O4 | S1, AC4, IR11 | `RULES` stays byte-identical and the canary rule is declared beside it (`secret-canary-match` not in `RULES`); the journal redactor's `CREDENTIAL_SHAPE_KINDS` parity suite stays green — no second credentials vocabulary | P3 | P3 | execute-phase | `bun test packages/agentic-workflow/test/journal.redact.test.mjs` exits 0 | E line with the parity suite readout | verified |
 | O5 | S1, AC4 | the unified config schema publishes `secretsScan.canaries` (default `[]` beside `extraRules`), `config.schema.json` is regenerated from the same descriptors, and the CLI→scanner chain proves the key has a real consumer | P3 | P3 | execute-phase | `bun run --cwd packages/agentic-workflow-schema check:config-schema` exits 0 AND `bun test packages/agentic-workflow/test/config-cli.test.mjs` exits 0 | E lines with the schema check and CLI suite readouts | verified |
 | O6 | S3, S4 | the hooks README's declared-level section carries the canary honesty line verbatim; init-workspace offers `secretsScan.canaries` only when the project declares canary use in its charter/config round (default off, no key on no); `docs/workflow/CONFIG.md` documents the key; the changeset lints clean | P4 | P4 | execute-phase | `rg -c 'canary matching is exact-prefix on declared shapes, not semantic secret detection' template/.agentic-workflow/hooks/README.md` matches 1 AND `bun scripts/lint-changeset.mjs .changeset/969-secret-scan-canary-prefixes.md` exits 0 | E line with the rg count, lint output and the init-workspace diff citations | verified |
-| O7 | S1, S2, S3, S4, PE-007 | no regression: the existing scanner suite cases, config contract suite, crate config suite and both runtimes stay green; the index row is written through a roadmap writer and the generated projection is current; the repo gate passes | P5 | P5 | execute-phase | `bun scripts/local-gate.mjs --skip-network --jobs 2` prints `PASS` | G line with the gate result and E line with the differential table | planned |
+| O7 | S1, S2, S3, S4, PE-007 | no regression: the existing scanner suite cases, config contract suite, crate config suite and both runtimes stay green; the index row is written through a roadmap writer and the generated projection is current; the repo gate passes | P5 | P5 | execute-phase | `bun scripts/local-gate.mjs --skip-network --jobs 2` prints `PASS` | G line with the gate result and E line with the differential table | verified |
 
 ## Acceptance criteria
 
@@ -432,10 +432,25 @@ No OPEN row: this unit runs the owner's local inline apply workflow (no
   scripts/reading-coverage.test.mjs` · exit 0 · 6 pass, 0 fail;
   `bun packages/agentic-workflow/bin/agentic-workflow.mjs skill-context` ·
   exit 0 · `PASS context budgets: 39 skills`.
+- **G1** — 2026-12-15, `bun scripts/local-gate.mjs --skip-network --jobs 2` ·
+  exit 1 · attempt 1 stopped at root-suite on the base red
+  `scripts/reading-coverage.test.mjs` (`docs/audits/3-2026-12-15.md` unrowed);
+  repaired at D3, no assertion changed.
+- **G2** — 2026-12-15, `bun scripts/local-gate.mjs --skip-network --jobs 2` ·
+  exit 1 · attempt 2 reached `crate-suite-node` (1021 s) and exited 1 under a
+  box load of ~12; the same leg re-run alone with
+  `bun run test:node -- --bail --jobs 4` in `packages/agentic-workflow` ·
+  exit 0 · every suite PASS (including `config-cli.test.mjs` and
+  `journal.redact.test.mjs` under node); no assertion failed.
+- **G3** — 2026-12-15, `bun scripts/local-gate.mjs --skip-network --jobs 2` ·
+  exit 0 · `local-gate: PASS — 18 step(s) in 857s` at the unit head (offline
+  subset; the 7 network steps are disclosed, never counted as run) — O7.
 
 ## Next
 
-P2 — land the RED canary corpus alone, then implement P3.
+Handed off to the owner as the external verifier — the implementation, the
+closed obligations ledger (O1–O7 verified) and the verification block are
+ready for the verdict; no self-approval.
 
 ## References
 
