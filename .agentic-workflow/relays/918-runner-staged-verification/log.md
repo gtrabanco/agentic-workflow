@@ -15,3 +15,9 @@
 - 2026-12-14 — P5: crate README family section, FEATURE_MAP row, roadmap row 26 supersession, changeset (agents + pi package + 4 skills), AGENTS.md + route budget re-pins (`3aa783531`).
 - 2026-12-14 — P6: whole-unit gate repairs (triage block pasted verbatim, unit pre-spec rowed in reading-coverage, review-verify clause moved out of frozen checklist, pi runner-subcommands leaf regenerated) and `bun scripts/local-gate.mjs --jobs 3` → PASS 22 steps in 1238s (commit `b52fe04ea` evidence; O8 `473115467`).
 - 2026-12-14 — Leg 1 ends at P7 pending (release settle: push, PR, roadmap settle) then the coherence-review leg. Head at handoff: `473115467` + packet writes.
+
+## Leg 1 — release settle (P7) and handoff
+
+- 2026-12-14 — P7: the branch pushed (`git push -u origin feat/918-runner-staged-verification`), PR [#980](https://github.com/gtrabanco/agentic-workflow/pull/980) opened against `main` with `Closes #918`; the roadmap row 918 settled via `runner roadmap rowUpsert` to `done · [#980](…)` and `runner roadmap-settle` exit 0; the docs projection regenerated after the settle (E24, `bfce16847`).
+- 2026-12-14 — pre-push repairs: the pre-push gate flagged `dimension-regression` over the review surface (`skills/review-verify/SKILL.md`) — the run receipt was recorded in the unit doc (E22 refusal, E23 clean) and committed (the gate reads the committed tree); the docs projection was regenerated after the roadmap settle.
+- 2026-12-14 — handoff to leg 2: implementation is complete and the final coherence review is **pending** — the whole relay result is now under review per the relay-runner final-review gate (at most three review attempts; this will be attempt 1).
