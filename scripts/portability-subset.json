@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "decision": "issue #1008 R6 — the preferred runtime (bun) keeps the full corpus; the fallback runtime (node) runs this explicit, declared portability subset. A subset addition is a deliberate decision, never a silent coverage change.",
+  "preferred": "bun",
+  "fallback": "node",
+  "packages": {
+    "packages/agentic-workflow": {
+      "dir": "packages/agentic-workflow",
+      "suites": [
+        "packages/agentic-workflow/test/runner.dispatch.test.mjs",
+        "packages/agentic-workflow/test/runner.exit-drain.test.mjs",
+        "packages/agentic-workflow/test/doc.envelope.test.mjs",
+        "packages/agentic-workflow/test/runner.resolve.test.mjs",
+        "packages/agentic-workflow/test/phase-lint.test.mjs"
+      ]
+    },
+    "packages/agentic-workflow-schema": {
+      "dir": "packages/agentic-workflow-schema",
+      "suites": [
+        "packages/agentic-workflow-schema/test/index.test.mjs",
+        "packages/agentic-workflow-schema/test/doc-provenance.test.mjs",
+        "packages/agentic-workflow-schema/test/machine-contract.test.mjs"
+      ]
+    },
+    "packages/pi-agentic-workflow": {
+      "dir": "packages/pi-agentic-workflow",
+      "suites": [
+        "packages/pi-agentic-workflow/test/runtime.test.mjs",
+        "packages/pi-agentic-workflow/test/hooks-runner.test.mjs",
+        "packages/pi-agentic-workflow/test/skill-parity.test.mjs"
+      ]
+    }
+  }
+}

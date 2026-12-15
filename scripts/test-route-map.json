@@ -108,8 +108,7 @@
     {
       "name": "pi-package",
       "globs": [
-        "packages/pi-agentic-workflow/**",
-        "packages/agentic-workflow/**"
+        "packages/pi-agentic-workflow/**"
       ],
       "suites": [
         "scripts/pin-watch.test.mjs",
@@ -244,6 +243,40 @@
       ],
       "suites": [
         "scripts/npm-availability-wait.test.mjs"
+      ]
+    },
+    {
+      "name": "local-gate",
+      "globs": [
+        "scripts/local-gate.mjs",
+        "scripts/local-gate.test.mjs",
+        "scripts/portability-subset.json",
+        "scripts/test-concurrency-allowlist.json"
+      ],
+      "suites": [
+        "scripts/local-gate.test.mjs"
+      ]
+    },
+    {
+      "name": "run-root-suite",
+      "globs": [
+        "scripts/run-root-suite.mjs",
+        "scripts/run-root-suite.test.mjs"
+      ],
+      "suites": [
+        "scripts/run-root-suite.test.mjs"
+      ]
+    },
+    {
+      "name": "test-economy",
+      "globs": [
+        "scripts/coverage-baseline.json",
+        "docs/workflow/TEST_ECONOMY.md"
+      ],
+      "suites": [
+        "scripts/local-gate.test.mjs",
+        "scripts/run-root-suite.test.mjs",
+        "packages/agentic-workflow/test/test-budget.test.mjs"
       ]
     }
   ]
