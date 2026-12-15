@@ -141,8 +141,8 @@ test("the machine gate's strictness is unchanged on the standard closeout: neith
     const comments = join(root, "comments.json");
     writeFileSync(comments, JSON.stringify([{ body: reviewBody(SHA) }]), "utf8");
     const gates = join(root, "gates.json");
-    writeFileSync(gates, JSON.stringify(allGates("pass")), "utf8");
-    const res = run(process.execPath, [BIN, "audit-pr-gate", "evaluate", "--comments-json", comments, "--head", SHA, "--gates-json", gates, "--receipt", "no-such-receipt.json"], root);
+    writeFileSync(gates, JSON.stringify({ ...allGates("pass"), "gate-receipt": { outcome: "fail", reason: "stale-manifest" } }), "utf8");
+    const res = run(process.execPath, [BIN, "audit-pr-gate", "evaluate", "--comments-json", comments, "--head", SHA, "--gates-json", gates], root);
     assert.equal(res.code, 2, "a non-passing gate still exits 2");
   } finally {
     rmSync(root, { recursive: true, force: true });
