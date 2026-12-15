@@ -24,6 +24,8 @@ import {
 
 import {
   ARTIFACT_PATH,
+  MEASURED_CELL_PROVENANCE,
+  MEASURED_PROVENANCE_SOURCES,
   RECORD_CELL_KEYS,
   cachePostureOf,
   deriveModelCapabilities,
@@ -248,6 +250,34 @@ test("materiality: a first cut records the whole fleet and reports it as materia
   assert.deepEqual(Object.keys(first.cells).sort(), [...FLEET].sort());
 });
 
+test("derive: a measured-live override replaces a cell's provider id, and an undeclared id or cell refuses", () => {
+  // fix #1004 (S7): the provider's source set is closed and carries no
+  // `measured-live` id, so a cell this repository measured live is declared by
+  // the generator's own local registry — and only a declared id is accepted.
+  const overridden = derive({ measuredProvenance: { alpha: { cache_posture: "measured-live" } } });
+  assert.equal(overridden.cells.alpha.provenance.cache_posture, "measured-live", "the override replaces the provider id");
+  assert.equal(overridden.cells.alpha.provenance.context_window, "override", "and leaves the other cells' ids alone");
+  assert.equal(overridden.cells.beta.provenance.cache_posture, "none", "an unmeasured row keeps the provider id");
+  assert.equal(overridden.cells.alpha.cache_posture, derive().cells.alpha.cache_posture, "the override moves provenance, never the recorded value");
+  assert.throws(
+    () => derive({ measuredProvenance: { alpha: { cache_posture: "made-up" } } }),
+    /made-up/u,
+    "an undeclared local source id is refused by name, never rendered",
+  );
+  assert.throws(
+    () => derive({ measuredProvenance: { alpha: { nope: "measured-live" } } }),
+    /nope/u,
+    "an unknown cell is refused by name",
+  );
+  const rendered = renderArtifact({ pin: "9.9.9", cells: overridden.cells });
+  assert.match(rendered, /measured_sources/u, "the artifact carries the local source table a reader resolves the id against");
+  for (const [id, citation] of Object.entries(MEASURED_PROVENANCE_SOURCES)) {
+    assert.ok(rendered.includes(JSON.stringify(id)), `the artifact renders the local source id ${id}`);
+    assert.ok(citation.length > 20, "every local source id carries a real citation, never a label");
+  }
+  assert.ok(Object.hasOwn(MEASURED_CELL_PROVENANCE, "claude-opus-5-5"), "opus's flat cache_posture is the measured-live cell");
+});
+
 // ── Determinism ──────────────────────────────────────────────────────────
 
 test("render: two derivations of the same facts produce byte-identical text", () => {
@@ -303,6 +333,23 @@ test("record: the December fleet is recorded at the pin that first asserted it",
     "feature #942: an opt-in cache never engages on this route, so opus bills the input rate",
   );
   assert.equal(MODEL_CAPABILITY_PROVENANCE.version, "1.10.2", "the pin names the release that first asserted this record");
+});
+
+test("record: opus's flat cache_posture names the local measured-live source, rendered in the artifact", async () => {
+  const { MODEL_CAPABILITY_FACTS, MODEL_CAPABILITY_PROVENANCE } = await import("../dist/model-capabilities.generated.js");
+  assert.equal(
+    MODEL_CAPABILITY_FACTS["claude-opus-5-5"].provenance.cache_posture,
+    "measured-live",
+    "fix #1004 (S7): the flat posture is measured live — 0 cache hits across both frontier runs",
+  );
+  assert.equal(MODEL_CAPABILITY_FACTS["claude-opus-5-5"].provenance.context_window, "override", "the other cells keep the provider ids");
+  assert.equal(MODEL_CAPABILITY_FACTS["claude-haiku-5-5"].provenance.cache_posture, "docs-99", "haiku's cell is still the provider's own id");
+  assert.equal(typeof MODEL_CAPABILITY_PROVENANCE.measured_sources["measured-live"], "string", "the artifact resolves the local id itself");
+  assert.match(
+    MODEL_CAPABILITY_PROVENANCE.measured_sources["measured-live"],
+    /2026-12-15-model-capability-fixture/u,
+    "the local source cites the committed evidence pack",
+  );
 });
 
 test("record: the phase count is this preset's policy, applied to the recorded facts", async () => {

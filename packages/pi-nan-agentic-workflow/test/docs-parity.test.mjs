@@ -83,6 +83,21 @@ test("parity: the README's ladder header names the five postures in the preset's
   assert.deepEqual([...PROFILES], ["max", "quality", "balanced", "economy", "no-credits-continue-working"]);
 });
 
+test("parity: the README's mechanical row names the five mechanical skills, the execution row only execute-phase", () => {
+  // fix #1004 (S15): the repository-state pair became mechanical rows and left
+  // the execution class, so the published table has to name them there.
+  const doc = readme();
+  const mechanical = /^\| \*\*Mechanical\*\* \|([^|]*)\|/mu.exec(doc);
+  assert.ok(mechanical, "the README has a Mechanical ladder row");
+  for (const skill of ["audit-docs", "log-session", "workflow-status", "discover-repository-state", "resolve-repository-state"]) {
+    assert.ok(mechanical[1].includes(`\`${skill}\``), `the README's mechanical row names ${skill}`);
+  }
+  const execution = /^\| \*\*Execution\*\* \|([^|]*)\|/mu.exec(doc);
+  assert.ok(execution, "the README has an Execution ladder row");
+  assert.ok(execution[1].includes("`execute-phase`"), "the execution row names execute-phase");
+  assert.ok(!execution[1].includes("discover-repository-state"), "and no longer lists the mechanical discovery pass");
+});
+
 test("parity: the README states the default posture the preset resolves", () => {
   const doc = readme();
   assert.match(doc, /`balanced` is the default posture/iu, "the README names balanced as the default");

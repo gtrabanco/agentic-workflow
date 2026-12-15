@@ -1,7 +1,8 @@
 // tier-routing.test.mjs — the NaN preset's tier policy and its profile
 // catalog (issue #388 amendments 1 + 2; re-cut by fix #873; re-cut again by
 // feature #942 for the 2026-12.2 fleet, the `max` posture, the explicit
-// thinking ladder and the unlimited tail).
+// thinking ladder and the unlimited tail; re-cut a third time by fix #1004 on
+// the 2026-12-15 model-capability golden-fixture evidence).
 //
 // Billing facts are data (`NAN_MODELS`); a profile's ladders are data too
 // (`PROFILE_LADDERS`). Since fix #873 the provider bills from one shared credit
@@ -68,9 +69,10 @@ const CREDIT = [
 /** The one no-counter model every free route leads with (owner decision). */
 const FREE_HEAD = "qwen4-35b-a3b";
 
-const EXECUTION = ["execute-phase", "discover-repository-state", "resolve-repository-state"];
+const EXECUTION = ["execute-phase"];
+const FOLD = ["fold-findings"];
 const JUDGMENT = ["audit-pr", "product-audit", "unit-lane", "review-change"];
-const MECHANICAL = ["audit-docs", "log-session", "workflow-status"];
+const MECHANICAL = ["audit-docs", "log-session", "workflow-status", "discover-repository-state", "resolve-repository-state"];
 const CHEAP = ["triage-issue", "batch-scheduler"];
 const everyRoute = (ladder) => [ladder.default, ...Object.values(ladder.commands)];
 const chainOf = (profile, skill) => PROFILE_LADDERS[profile].commands[skill];
@@ -165,6 +167,9 @@ test("the thinking scheme follows the row class", () => {
       const level = buysReasoning ? "high" : expected.execution;
       assert.equal(chainOf(name, skill).thinking, level, `${name}/${skill}: execution ${level}`);
     }
+    for (const skill of FOLD) {
+      assert.equal(chainOf(name, skill).thinking, expected.judgment, `${name}/${skill}: a repair reasons hard in every posture`);
+    }
     for (const skill of [...CHEAP, ...MECHANICAL]) {
       assert.equal(chainOf(name, skill).thinking, expected.cheap, `${name}/${skill}: a lookup reasons not at all`);
     }
@@ -177,50 +182,98 @@ test("the thinking scheme follows the row class", () => {
 
 // ── Rule 3: family decorrelation ─────────────────────────────────────────
 
-test("quality: the executor is Moonshot, the reviewers are GLM, and the planner is GLM", () => {
-  for (const skill of EXECUTION) assert.equal(idOf(chainOf("quality", skill).model[0]), "kimi-k3.1-pro", `${skill}: kimi executes`);
-  for (const skill of ["audit-pr", "product-audit", "unit-lane", "review-change"]) {
-    assert.equal(idOf(chainOf("quality", skill).model[0]), "glm5.4", `${skill}: the reviewer/planner is GLM, never the executor's family`);
+test("quality: deepseek-1214 executes, GLM plans and reviews, kimi is the escape executor", () => {
+  // fix #1004 (A2): the 1214 snapshot behind the deepseek-v4-flash id passed the
+  // executor fixture fully, so it heads `quality`'s execution rows; kimi is the
+  // second rung (the best independently measured terminal model), glm5.4 the
+  // planner/review head on price evidence, and glm5.3 takes no rung anywhere.
+  const QUALITY_EXECUTION = ["deepseek-v4-flash", "kimi-k3.1-pro", "glm5.4", "qwen4-35b-a3b"];
+  for (const skill of [...EXECUTION, ...FOLD]) {
+    assert.deepEqual(ids(chainOf("quality", skill)), QUALITY_EXECUTION, `${skill}: the measured executor leads, kimi is the escape rung`);
   }
-  assert.equal(idOf(chainOf("quality", "init-workspace").model[0]), "glm5.3-flash", "init-workspace plans on the GLM flash");
+  for (const skill of JUDGMENT) {
+    assert.deepEqual(
+      ids(chainOf("quality", skill)),
+      ["glm5.4", "kimi-k3.1-pro", "qwen4-35b-a3b"],
+      `${skill}: the reviewer/planner is GLM 5.4, never the executor's DeepSeek family`,
+    );
+  }
+  assert.deepEqual(
+    ids(chainOf("quality", "init-workspace")),
+    ["glm5.3-flash", "glm5.4", "qwen4-35b-a3b"],
+    "init-workspace keeps the GLM flash head and drops the retired glm5.3 rung",
+  );
+  assert.equal(chainOf("quality", "execute-phase").thinking, "medium", "implementation runs at the declared medium level");
+  assert.equal(chainOf("quality", "fold-findings").thinking, "high", "a repair reasons hard");
+});
+
+test("gm5.3 takes no rung in any posture, and its successor and flash sibling hold the slots", () => {
+  const glm53 = /^glm5\.3$/u;
+  for (const name of PROFILES) {
+    for (const route of everyRoute(PROFILE_LADDERS[name])) {
+      for (const modelRef of ids(route)) {
+        assert.ok(!glm53.test(modelRef), `${name}: glm5.3 was dominated on price and capability claims and lost every rung`);
+      }
+    }
+  }
+  const routed = Object.values(PROFILE_LADDERS).flatMap((ladder) => everyRoute(ladder).flatMap(ids));
+  assert.ok(routed.includes("glm5.4"), "glm5.4 is the price-led planner and judgment rung");
+  assert.ok(routed.includes("glm5.3-flash"), "glm5.3-flash keeps its fast-tier slots");
+  assert.equal(NAN_MODELS["glm5.3"], "paid", "glm5.3 stays a billed member of the recorded fleet");
 });
 
 test("balanced and economy: the executor is DeepSeek, the reviewer/planner is never DeepSeek", () => {
   for (const name of ["balanced", "economy"]) {
-    for (const skill of EXECUTION) {
+    for (const skill of [...EXECUTION, ...FOLD]) {
       assert.equal(idOf(chainOf(name, skill).model[0]), "deepseek-v4-flash", `${name}/${skill}: the measured implementer leads`);
     }
-    for (const skill of ["unit-lane", "init-workspace", "review-change", "product-audit"]) {
+    for (const skill of ["unit-lane", "init-workspace", "review-change", "product-audit", "audit-pr"]) {
       assert.equal(idOf(chainOf(name, skill).model[0]), "glm5.3-flash", `${name}/${skill}: the planning/review lead is GLM, a different family`);
     }
   }
-  assert.equal(idOf(chainOf("economy", "audit-pr").model[0]), "mimo-v2.6-flash", "economy's merge gate keeps the independent Xiaomi reviewer");
-  assert.equal(idOf(chainOf("balanced", "audit-pr").model[0]), "glm5.3-flash", "balanced's merge gate leads with the planner family");
+  assert.equal(
+    idOf(chainOf("balanced", "audit-pr").model[0]),
+    "glm5.3-flash",
+    "balanced's merge gate leads with the planner family (the declared same-family exception)",
+  );
+  // fix #1004 (A3): the smoke-validated glm5.3-flash leads economy's merge gate
+  // too; mimo-v2.6-flash stays second (it was never smoked).
+  assert.deepEqual(
+    ids(chainOf("economy", "audit-pr")),
+    ["glm5.3-flash", "mimo-v2.6-flash", "deepseek-v4-flash", "qwen4-35b-a3b"],
+    "economy's merge gate leads the measured reviewer and keeps the independent Xiaomi rung behind it",
+  );
 });
 
-test("max: opus executes, and no review or planning row starts on Anthropic", () => {
-  for (const skill of EXECUTION) assert.equal(idOf(chainOf("max", skill).model[0]), "claude-opus-5-5", `${skill}: the cost-no-object executor`);
-  assert.equal(idOf(chainOf("max", "fold-findings").model[0]), "claude-opus-5-5", "a repair is never weaker than the author");
+test("max: kimi executes, GLM plans, and opus is the third execution rung with its review rows intact", () => {
+  const MAX_EXECUTION = ["kimi-k3.1-pro", "glm5.4", "claude-opus-5-5", "qwen4-35b-a3b"];
+  for (const skill of [...EXECUTION, ...FOLD]) {
+    assert.deepEqual(ids(chainOf("max", skill)), MAX_EXECUTION, `${skill}: opus is demoted off the executor head`);
+    assert.equal(chainOf("max", skill).thinking, "high", `${skill}: max buys reasoning on execution`);
+  }
   for (const skill of ["audit-pr", "product-audit", "review-change"]) {
+    assert.deepEqual(
+      ids(chainOf("max", skill)),
+      ["kimi-k3.1-pro", "glm5.4", "claude-opus-5-5", "qwen4-35b-a3b"],
+      `${skill}: the review row is unchanged — opus stays reachable as its last paid rung`,
+    );
     assert.notEqual(idOf(chainOf("max", skill).model[0]), "claude-opus-5-5", `${skill}: the author's own model never reviews it`);
-    assert.ok(ids(chainOf("max", skill)).includes("claude-opus-5-5"), `${skill}: opus stays reachable as the last resort`);
   }
-  for (const skill of ["unit-lane", "init-workspace"]) {
-    assert.equal(idOf(chainOf("max", skill).model[0]), "glm5.4", `${skill}: planning is GLM, never the executor's family`);
-  }
+  assert.deepEqual(ids(chainOf("max", "unit-lane")), ["glm5.4", "kimi-k3.1-pro", "qwen4-35b-a3b"], "planning is GLM 5.4, never the executor's family");
+  assert.equal(idOf(chainOf("max", "init-workspace").model[0]), "glm5.4", "setup plans on GLM 5.4");
 });
 
 // ── The fleet's routing decisions ────────────────────────────────────────
 
 test("the December models are routed exactly where the evidence supports them", () => {
   const routed = Object.values(PROFILE_LADDERS).flatMap((ladder) => everyRoute(ladder).flatMap(ids));
-  assert.ok(routed.includes("glm5.4"), "glm5.4 is the successor planner and judgment rung");
-  assert.ok(routed.includes("claude-opus-5-5"), "opus is max's executor, and only max's");
+  assert.ok(routed.includes("glm5.4"), "glm5.4 is the price-led planner and judgment rung");
+  assert.ok(routed.includes("claude-opus-5-5"), "opus keeps its review rungs and the third execution rung in max");
   for (const blocked of ["claude-sonnet-5-5", "claude-haiku-5-5", "gpt-6.1-sol", "gpt-6.1-terra", "gpt-6-astra"]) {
     assert.ok(!routed.includes(blocked), `${blocked}: held out of every ladder by the 2026-12.2 verdict`);
   }
   // Recorded members without a rung: the fleet answers for them, the ladders do not.
-  for (const member of ["claude-haiku-5-5", "claude-sonnet-5-5"]) {
+  for (const member of ["claude-haiku-5-5", "claude-sonnet-5-5", "glm5.3"]) {
     assert.equal(NAN_MODELS[member], "paid", `${member} stays a billed member of the recorded fleet`);
     assert.ok(!routed.includes(member), `${member} takes no rung`);
   }
@@ -244,8 +297,31 @@ test("hy4-flash and mimo keep their capacity/reviewer roles", () => {
 
 // ── Derivation and resolution ────────────────────────────────────────────
 
-test("demotion set: only the mechanical one-way passes demote", () => {
-  assert.deepEqual([...ROUTING_DEMOTE_COMMANDS].sort(), ["audit-docs", "log-session", "workflow-status"]);
+test("demotion set: the mechanical one-way passes demote, the repository-state pair included", () => {
+  assert.deepEqual([...ROUTING_DEMOTE_COMMANDS].sort(), [
+    "audit-docs",
+    "discover-repository-state",
+    "log-session",
+    "resolve-repository-state",
+    "workflow-status",
+  ]);
+});
+
+test("the repository-state rows are mechanical: the unlimited chain, thinking off, in every posture", () => {
+  // fix #1004 (S15): both passes read evidence and write one contract-shaped
+  // ledger (repository-state@1) — judged by `runner repository-state`, never a
+  // code edit or a design verdict — so they ride the no-counter chain like the
+  // other mechanical rows.
+  for (const name of PROFILES) {
+    for (const skill of ["discover-repository-state", "resolve-repository-state"]) {
+      assert.deepEqual(chainOf(name, skill).model, freeChain(), `${name}/${skill}: the mechanical pass rides the no-counter chain`);
+      assert.equal(chainOf(name, skill).thinking, "off", `${name}/${skill}: and it does not reason`);
+    }
+  }
+  assert.ok(ROUTING_DEMOTE_COMMANDS.includes("discover-repository-state"), "routing-on demotes the discovery pass");
+  assert.ok(ROUTING_DEMOTE_COMMANDS.includes("resolve-repository-state"), "routing-on demotes the contradiction resolver");
+  assert.ok(!EXECUTION.includes("discover-repository-state"), "the discovery pass is not an execution row any more");
+  assert.ok(!EXECUTION.includes("resolve-repository-state"), "the resolver is not an execution row any more");
 });
 
 test("low-stakes routes (routing on) never name a paid model", () => {
