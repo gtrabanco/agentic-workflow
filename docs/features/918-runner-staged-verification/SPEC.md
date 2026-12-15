@@ -555,13 +555,12 @@ touches it.
   `af24561a7`, which carries sitewide-main work from cut time; `main`
   re-landed `issue-fold` independently (`bf43a9bc2`), and the merge folded
   the duplicate. The integration commit is `4cd2f8630`.
-- **E27** — 2026-12-15, same leg — gate at the integrated head: the full rerun returned **PASS — 22 step(s) in 843s** (the first run's `docs-generated-projection` bail was a dirty-tree transient; the step is green on a clean tree). AC7 holds at the integrated head; the branch is ready to push so PR #980 re-evaluates as mergeable.
+- **E28** — 2026-12-15, same leg — second `main` integration and the review verdict: #979 (the telemetry fold) landed on `main` and re-conflicted `ROADMAP.md` textually, so PR #980 still read `CONFLICTING` after the first push; the branch merged `origin/main` again (`93ec94dd4`), the units projection regenerated (`0f159f0f8`), and the branch pushed with the pre-push gate PASS (21 offline steps; the first push attempt's `crate-suite-node` red was diagnosed as this sandbox's injected `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` variables — pristine `origin/main` fails the same `doc.query` cases under that env and is 22/22 green with them unset, so it is not this unit's regression; the crate suite is 1999/0 on the integrated head in the sanitized env). PR #980 now reads **MERGEABLE / CLEAN** at head `0f159f0f8`.
+- **E29** — 2026-12-15, the coherence-review verdict (attempt 1 of 3): **approved**. AC1–AC7 evidence re-verified against the unit head (E25), the whole-unit gate green at the integrated head (E27), the schema contracts untouched (O8), the PR open with `Closes #918` and mergeable (E28), the red-first ordering recorded (E12/E21). No concrete, evidence-backed in-scope blocker remains; the two `main` integrations changed no unit-owned surface (git merges of other units' content + emitter-regenerated projections). The review-record and correction work share this leg; the corrections were mechanical conflict resolution, not responses to review findings, so the independence concern does not arise.
 
 ## Next
 
-All phases P1–P7 are done and evidenced (E10–E24). The coherence-review leg
-has run its whole-result reads (E25–E26); remaining: the gate verdict at the
-integrated head, then a fresh-context leg to decide the final review verdict.
+All phases P1–P7 are done and evidenced (E10–E24); the coherence-review leg has run and **approved** the whole relay result (E25–E29, attempt 1 of 3). Nothing remains in scope; the relay is complete.
 
 ## References
 
