@@ -75,7 +75,7 @@ test("the shipped test references distribute the test-economy rules to target pr
   }
   const impact = read("skills/execute-phase/references/TEST_IMPACT.md");
   assert.match(impact, /runner test-route/u, "the selective gate names the route-map planner");
-  assert.match(impact, /unmatched[\s\S]*(full suite|full gate)/iu, "the selective gate states the unmatched fallback");
+  assert.match(impact, /unmatched[\s\S]*(full\s+(?:suite|gate))/iu, "the selective gate states the unmatched fallback");
   assert.match(impact, /empty[\s\S]*tree-state|tree-state[\s\S]*empty/iu, "the selective gate keeps the tree-state rule");
 });
 
