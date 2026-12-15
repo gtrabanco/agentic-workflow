@@ -521,11 +521,17 @@ touches it.
   `head | 22 dimensions` against `base | 22 dimensions` — the set is unchanged,
   which is the reverification the gate asks for over the one review surface
   this unit touches (`skills/review-verify/SKILL.md`).
+- **E24** — 2026-12-14, P7 release settle: branch pushed
+  (`feat/918-runner-staged-verification`), PR [#980](https://github.com/gtrabanco/agentic-workflow/pull/980)
+  opened against `main` with `Closes #918`; the roadmap row 918 settled via
+  `runner roadmap rowUpsert` to `done · [#980](…)` and `runner roadmap-settle`
+  exits 0 (violations 0); the docs projection regenerated after the settle
+  (`runner docs-generate --check` PASS).
 
 ## Next
 
-P3 — the intent-stage slot's `Evidence driver` slot text + read through the charter
-reader; then P4 consumer clauses, P5 docs/release, P6 gate, P7 settle + PR.
+All phases P1–P7 are done and evidenced (E10–E24). Remaining: the coherence-review
+leg (the relay's final review) over the whole relay result.
 
 ## References
 
