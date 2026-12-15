@@ -660,6 +660,54 @@ export const OUTPUT_TAIL_BYTES = 16 * 1024;
 export const GATE_RESULT_SCHEMA = "local-gate-result@1";
 
 /**
+ * The push-gate wall (issue #840 S7): the offline pre-push subset must finish
+ * inside this many seconds on the reference box. A declaration, like the
+ * pre-push budget above, never a kill switch — a step is still never cut short
+ * to fit it; the completion path prints the wall line and the slowest suites so
+ * a run that approaches or crosses the wall is visible instead of inferred.
+ */
+export const WALL_BUDGET_SECONDS = 180;
+
+/** How many slowest suites the wall report names (`SQ`: the bounded tail). */
+export const WALL_REPORT_TOP = 10;
+
+/**
+ * The measured per-suite cost lines a suite runner prints: one `PASS <file>
+ * (N.Ns)` line per suite. The wall report reads exactly the gate's own cost
+ * lines — never a side timing channel.
+ */
+export function parseSuiteCosts(text) {
+  const costs = new Map();
+  for (const line of String(text).split("\n")) {
+    const match = /^(?:PASS|FAIL)\s+(\S+\.test\.mjs)\s+\((\d+(?:\.\d+)?)s\)/.exec(line.trim());
+    if (!match) continue;
+    const previous = costs.get(match[1]) ?? 0;
+    costs.set(match[1], Math.max(previous, Number(match[2])));
+  }
+  return costs;
+}
+
+/**
+ * The wall report the gate's completion path writes to stderr: the declared
+ * wall as its budget line and the slowest suites with their measured costs.
+ * Pure in its inputs — the suite tests it against a fixture cost map.
+ */
+export function wallReport({ costs, seconds, wallSeconds = WALL_BUDGET_SECONDS, top = WALL_REPORT_TOP } = {}) {
+  const rows = [...(costs ?? new Map()).entries()]
+    .map(([suite, cost]) => ({ suite, cost }))
+    .sort((left, right) => right.cost - left.cost || left.suite.localeCompare(right.suite))
+    .slice(0, top);
+  const lines = [`wall: budget ${wallSeconds}s — this run took ${seconds}s`];
+  if (rows.length === 0) {
+    lines.push("wall: no per-suite cost lines were measured in this run");
+  } else {
+    lines.push(`wall: slowest suites (top ${rows.length} of ${(costs ?? new Map()).size} measured)`);
+    for (const row of rows) lines.push(`  ${row.cost.toFixed(1)}s  ${row.suite}`);
+  }
+  return { lines, rows, over: typeof seconds === "number" && seconds > wallSeconds };
+}
+
+/**
  * The machine result of one gate run — the handshake `runner gate-receipt`
  * turns into a `gate-receipt@1` envelope. It carries facts only: the step table's
  * ids, each step's terminal status, its exit code and duration, and a bounded
@@ -1237,6 +1285,7 @@ export function stepEnv() {
 }
 
 async function main(argv) {
+  const startedAt = Date.now();
   const options = parseArgs(argv);
 
   if (options.list) {
@@ -1356,6 +1405,9 @@ async function main(argv) {
     }
   }
   if (pooled.length === 0) {
+    // The wall report is also a completion path (issue #840 AC6): a prelude-only
+    // run measures no suite, so the budget line states the wall and says so.
+    process.stderr.write(`${wallReport({ costs: new Map(), seconds: Math.round((Date.now() - startedAt) / 1000) }).lines.join("\n")}\n`);
     process.stdout.write("\nlocal-gate: PASS — prelude only\n");
     return 0;
   }
@@ -1366,9 +1418,15 @@ async function main(argv) {
   const exits = new Map();
   const durations = new Map();
   const outputs = new Map();
+  // Every measured suite cost the step runners printed (`PASS <file> (N.Ns)`),
+  // read from the full stream as it flows — the wall report's only source.
+  const suiteCosts = new Map();
   const onSpawnOutput = (step, stdout, stderr) => {
     if (stdout.length > 0) process.stdout.write(stdout);
     if (stderr.length > 0) process.stderr.write(stderr);
+    for (const [suite, cost] of parseSuiteCosts(stdout.toString("utf8"))) {
+      suiteCosts.set(suite, Math.max(suiteCosts.get(suite) ?? 0, cost));
+    }
     const previous = outputs.get(step.id) ?? { stdout: Buffer.alloc(0), stderr: Buffer.alloc(0) };
     outputs.set(step.id, {
       stdout: Buffer.concat([previous.stdout, stdout]).subarray(-OUTPUT_TAIL_BYTES),
@@ -1435,6 +1493,13 @@ async function main(argv) {
   if (dispatched < total) {
     process.stderr.write(`local-gate: not run: ${composed.filter((step) => !result.statuses.has(step.id)).map((step) => step.id).join(", ")}\n`);
     return 1;
+  }
+  // The wall report (issue #840 AC6): the declared wall and the slowest suites,
+  // on stderr — the feedback contract; stdout stays the machine receipt.
+  const report = wallReport({ costs: suiteCosts, seconds });
+  process.stderr.write(`${report.lines.join("\n")}\n`);
+  if (report.over) {
+    process.stderr.write(`local-gate: over the ${WALL_BUDGET_SECONDS}s wall this run (${seconds}s) — name the slowest suites above\n`);
   }
   process.stdout.write(`\nlocal-gate: PASS — ${total} step(s) in ${seconds}s\n`);
   return 0;
