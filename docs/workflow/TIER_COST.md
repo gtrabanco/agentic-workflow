@@ -57,7 +57,14 @@ the command rebuilds the session from Pi's own transcript and appends it here. T
 row is visibly not a unit sample: `unit`, `phase` and `version` are the literal
 `null` (a transcript cannot attribute any of them), `changed_paths` and `tool_ms`
 are `0` (the grammar's cells are digits only and the transcript cannot answer
-them), and `source` is `pi:reconstruct=<session id>`. `scripts/tier-cost.mjs`
+them), and `source` is `pi:reconstruct=<session id>`. The reconstructed record's
+usage corpus derives per cell from the transcript (#948): `tools` from the
+executed `toolCall`/`toolResult` names, `subcommands` from the
+`agentic_workflow_run` call's `subcommand` argument, `skills` from the first
+user message's `<skill name>` tag, and `mcps` stays `null` — a catalog mention is
+an offer, never an observation. A row already reconstructed has its null corpus
+cells filled in place on the next `reconstruct write`, idempotently; a live row
+is never touched and a second run is a no-op. `scripts/tier-cost.mjs`
 skips an unattributed row instead of refusing the ledger, so a reconstruction
 never enters a tier or size comparison; a *named* unit that resolves to no carrier
 is still refused. The grammar itself is unchanged: its one reader and writer live
@@ -78,10 +85,17 @@ written over. The session half of `source` is what separates them, and the
 writer's duplicate guard compares a whole row — an identical row is a repeated
 emission, a different one is always a new sample.
 
-**One sample per session, so `phase` names the command that started the measured
-work** — the first unit-scoped command, the same rule `unit` follows. A session
-that runs several phases is one row labelled by the first of them; splitting it
-per phase needs a second accumulator and is a future widening, not a column.
+**One row per (session, phase): `phase` names the command that started the
+measured work.** Since #946 a settled run that ends in a different phase than the
+last written row emits its own row, and the session's `source` identity carries
+the phase discriminator — `pi:session=<id>#<phase>` — so the sink's
+one-row-per-session guard never collapses two phases of one session. The phase
+column equals the suffix; a session that ran one phase still emits exactly one
+row, byte-identical in shape to before. The phase is carried by the spine
+`source`, never by the nullable `phase` column, so a disabled `phase` stat keeps
+its identity. What stays session-wide across a phase slice is the usage corpus
+(`subcommands`, `skills`, `tools`, `mcps`) — "which commands did this session
+run" is a property of the session, not of one phase (D5).
 
 ```text
 tier-cost@2
@@ -201,3 +215,10 @@ trailing prose would land outside it.
 | 719-nan-default-embed | execute-phase | 5.0.0-canary.20261125.1 | deepseek-v4-flash | 44 | 7847823 | 97 | 494059 | 17124 | 7336640 | 0 | 0 | 281685 | 2993867 | 2026-11-26 | pi:session=01a213bc-f698-708b-a681-cd7e3c2fa0c8 |
 | 753-review-on-slices | unit-lane | 5.0.0-canary.20261128.2 | glm5.3-flash | 30 | 14984033 | 71 | 421867 | 28534 | 14533632 | 0 | 15493 | 511033 | 1144022 | 2026-11-30 | pi:session=01a229d9-0e76-7755-ad77-4e066461cc8d |
 | null | null | null | qwen4-35b-a3b | 0 | 993892 | 19 | 233129 | 4027 | 756736 | 0 | 1490 | 82341 | 0 | 2026-12-06 | pi:reconstruct=01a248f2-4616-7391-93fa-a4bb87379177 |
+| null | null | null | qwen4-35b-a3b | 0 | 143912623 | 994 | 8673666 | 165773 | 135073184 | 0 | 32037 | 3790367 | 0 | 2026-12-06 | pi:reconstruct=01a24d90-f228-7391-93fa-a4d17b9d3765 |
+| null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 40586367 | 352 | 19159375 | 251936 | 21175056 | 0 | 286 | 2611770 | 0 | 2026-12-10 | pi:reconstruct=01a25d90-6385-7423-9d87-6c4179df8cbe |
+| null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 7326134 | 72 | 2236016 | 47814 | 5042304 | 0 | 0 | 654561 | 0 | 2026-12-11 | pi:reconstruct=01a2672a-3cbb-765e-80eb-5bea6eec3319 |
+| null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 7046569 | 77 | 1788434 | 11031 | 5247104 | 0 | 0 | 310789 | 0 | 2026-12-12 | pi:reconstruct=01a268f3-d74d-7515-a9d3-b9324beb74b1 |
+| null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 10865430 | 119 | 476496 | 36806 | 10352128 | 0 | 0 | 514499 | 0 | 2026-12-14 | pi:reconstruct=01a27240-d0ac-777e-8e21-266fd0e33164 |
+| null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 49131368 | 268 | 859520 | 44264 | 48227584 | 0 | 0 | 1073856 | 0 | 2026-12-14 | pi:reconstruct=01a275ed-7eef-7534-979f-a34c2c8325c5 |
+| null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 3871986 | 53 | 152569 | 25465 | 3693952 | 0 | 0 | 247931 | 0 | 2026-12-14 | pi:reconstruct=01a27635-6b29-70f1-a30e-5fb70d05b341 |

@@ -1,5 +1,8 @@
 ## Write and verify the bootstrap
 
+Every consent offer in this step follows `SKILL.md` § Consent-round grammar:
+one item, one yes/no question — never a grouped multi-option question.
+
 4. **Write the adapted scaffold.** Fill the `AGENTS.md` placeholders (commands,
    the documentation map rows, architecture, and the `Docs site` block when the
    interview answered it — `format`, `content-dir`, `build`, `map`, with

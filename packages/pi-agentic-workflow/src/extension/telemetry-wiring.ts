@@ -313,6 +313,12 @@ export function createTelemetryWiring(options: TelemetryWiringOptions): Telemetr
         // mid-session would attribute the tokens to the last thing typed.
         accumulator ??= build();
       }
+      // The phase transition (#946): a command that names a phase different from
+      // the one in flight slices the accumulator, so the next settled run emits
+      // that phase's own row (source spelled `#<phase>`) instead of growing the
+      // row already written. A command outside the vocabulary names no phase and
+      // leaves the boundary where it was.
+      if (resolvedPhase !== null) accumulator?.notePhase(resolvedPhase);
       // The corpus records every dispatched command, unit-scoped or not: which
       // commands a session ran is the question the usage corpus answers (#855 S13).
       noteCorpus(command);

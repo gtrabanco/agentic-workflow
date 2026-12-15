@@ -24,6 +24,12 @@
  *    the sinks already hold; `flush()` is the final, latched emission. That is
  *    what lets a session that never shuts down keep emitting without duplicating,
  *    and what keeps the shutdown from adding a second copy of the last run's row.
+ *  - **A phase transition is an emission boundary (#946).** A settled run that
+ *    ends in a different phase than the last written row emits *that phase's*
+ *    own row with its own counts, and the source string carries the phase
+ *    discriminator (`pi:session=<id>#<phase>`) so the ledger's session-only
+ *    dedup guard never collapses two phases of one session. A session that ran
+ *    one phase emits one row, identical to what it emitted before #946.
  *  - **Off means absent.** A disabled accumulator emits nothing and reports
  *    nothing; it never estimates the sample it did not take.
  *  - **A refusal is reported, never swallowed (#690 S3).** A sink that refuses
@@ -39,7 +45,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { PHASE_LABELS } from "@gtrabanco/agentic-workflow-schema";
+import { PHASE_LABELS, TELEMETRY_PHASE_SOURCE_DISCRIMINATOR } from "@gtrabanco/agentic-workflow-schema";
 
 /** The provider's usage record for one assistant message; every field optional. */
 export interface MessageUsage {
@@ -189,6 +195,14 @@ export interface SessionTelemetry {
   onToolEnd(event: { durationMs?: number; name?: string }): void;
   /** Note a dispatched command (and, when it is one, the skill it belongs to). */
   noteUsage(kind: TelemetryUsageKind, name: string): void;
+  /**
+   * Note the phase now in flight (#946). A phase different from the one the last
+   * written row carried slices the counters: the next emission carries only that
+   * phase's work, under its own source identity. A command that names no phase
+   * (or the one already in flight) leaves the accumulator whole — the boundary
+   * is a transition, never a notification.
+   */
+  notePhase(phase: string | null): void;
   /** The counters as a sample, without emitting it. */
   peek(): TelemetrySample | null;
   /**
@@ -303,6 +317,8 @@ export function createSessionTelemetry(options: SessionTelemetryOptions): Sessio
   let emitted = false;
   /** The identity of the last sample the sinks received, so a re-emission is dropped. */
   let lastWritten = "";
+  /** The phase in flight; the source suffix and the phase column read it (#946). */
+  let phase: string | null = options.phase ?? null;
   // The provider's own fields, accumulated beside the total they belong to.
   const tokenFields = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, reasoning: 0 };
   // Which model and provider served which turns. A session may switch both, and
@@ -337,6 +353,48 @@ export function createSessionTelemetry(options: SessionTelemetryOptions): Sessio
     return disabled.has(field) ? null : value;
   }
 
+  /**
+   * The session's provenance string as the identity of this phase's row (#946):
+   * the base source spelled with the phase discriminator, or the base alone when
+   * no phase is in flight. The discriminator rides the spine `source`, never the
+   * nullable `phase` column — a disabled phase stat keeps its identity.
+   */
+  function phaseSource(): string {
+    const base = typeof source === "function" ? source() : source;
+    if (phase === null) return base;
+    return `${base}${TELEMETRY_PHASE_SOURCE_DISCRIMINATOR}${phase}`;
+  }
+
+  /**
+   * Slice the session's counters at a phase transition (#946): what was
+   * measured before the boundary belongs to the row already written (or the one
+   * the sinks hold), and what comes next belongs to this phase's row alone.
+   *
+   * The *usage corpus* is the exception: `subcommands`, `skills`, `tools` and
+   * `mcps` answer "which commands did this session run" (#855 S13), a property
+   * of the session, not of one phase — slicing them would make a session's own
+   * first command invisible to its last row. Only the measured counters and the
+   * model/provider majority are per-phase.
+   */
+  function sliceCounters(nextPhase: string | null): void {
+    if (nextPhase === phase) return;
+    phase = nextPhase;
+    tokens = 0;
+    turns = 0;
+    modelMs = 0;
+    toolMs = 0;
+    windowStart = null;
+    windowToolMs = 0;
+    tokenFields.input = 0;
+    tokenFields.output = 0;
+    tokenFields.cacheRead = 0;
+    tokenFields.cacheWrite = 0;
+    tokenFields.reasoning = 0;
+    modelTurns.clear();
+    providerTurns.clear();
+    lastWritten = "";
+  }
+
   function sample(): TelemetrySample | null {
     if (!options.enabled) return null;
     const observed = date();
@@ -347,7 +405,7 @@ export function createSessionTelemetry(options: SessionTelemetryOptions): Sessio
     const endedAt = sessionStart === null ? null : now();
     return {
       unit: options.unit,
-      phase: options.phase ?? null,
+      phase: kept("phase", phase),
       version: options.version === undefined ? packageVersion() : options.version,
       model: modelOf(),
       changed_paths: kept("changed_paths", typeof changedPaths === "function" ? changedPaths() : changedPaths),
@@ -361,7 +419,7 @@ export function createSessionTelemetry(options: SessionTelemetryOptions): Sessio
       model_ms: kept("model_ms", Math.max(0, Math.round(modelMs))),
       tool_ms: kept("tool_ms", Math.max(0, Math.round(toolMs))),
       observed,
-      source: typeof source === "function" ? source() : source,
+      source: phaseSource(),
       provider: kept("provider", majorityOf(providerTurns)),
       pr: kept("pr", identity.pr ?? null),
       issue: kept("issue", identity.issue ?? null),
@@ -419,6 +477,11 @@ export function createSessionTelemetry(options: SessionTelemetryOptions): Sessio
       if (!options.enabled) return;
       const trimmed = String(name ?? "").trim();
       if (trimmed !== "") usage[kind].add(trimmed);
+    },
+
+    notePhase(next) {
+      if (!options.enabled) return;
+      sliceCounters(next === null || next === undefined ? null : String(next).trim() === "" ? null : String(next).trim());
     },
 
     onTurnStart(event) {
