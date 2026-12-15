@@ -1,0 +1,9 @@
+# npm falls back to .gitignore when this file is absent — and the package's
+# .gitignore lists `template/` (pack-time build output, staged by
+# `bundle:template` and removed again by the `postpack` hook). This file exists
+# so that fallback never applies: `template/` is named by the `files` whitelist
+# in package.json and must ship in the tarball.
+#
+# Keep in sync with .gitignore, minus `template/`.
+node_modules/
+package-lock.json
