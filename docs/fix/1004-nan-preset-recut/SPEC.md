@@ -490,6 +490,10 @@ planned path set, so one-shot was disqualified and no lane triage ran.
   model-facts 27/0, docs-parity 5/0 · full package suite exit 0 ·
   `143 pass / 0 fail` + `derive-model-facts: identical` ·
   `bun scripts/run-root-suite.mjs` · exit 0.
+- **P7** — 2026-12-15, correction batch on the external-verify receipt (L4):
+  B1–B3 and A1–A5 folded, O19 cut and verified, 19/19 obligations green on
+  foreground validators, root suite and package suite re-run green on the
+  final bytes · `e153a43c3`.
 
 ## Next
 
