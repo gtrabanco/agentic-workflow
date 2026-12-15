@@ -4587,8 +4587,10 @@ export {
   TELEMETRY_DISABLEABLE_FIELDS,
   TELEMETRY_INSTANT_PATTERN,
   TELEMETRY_NULLABLE_FIELDS,
+  TELEMETRY_PHASE_SOURCE_DISCRIMINATOR,
   TELEMETRY_SAMPLE_FIELDS,
   TELEMETRY_TOKEN_FIELDS,
+  telemetryPhaseFromSource,
   telemetrySampleJsonSchema,
 } from "./telemetry.js";
 export type { TelemetrySampleJsonSchema } from "./telemetry.js";

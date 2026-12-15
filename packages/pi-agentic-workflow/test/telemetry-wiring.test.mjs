@@ -95,7 +95,7 @@ test("the unit comes from the dispatched command, and one session emits one samp
   assert.equal(written[0].turns, 1);
   assert.equal(written[0].tool_ms, 200);
   assert.equal(written[0].changed_paths, 7, "the injected counter is used when the caller owns git");
-  assert.match(written[0].source, /^pi:session=instance-[0-9a-f-]{36}$/, "a caller that named no session gets a fresh identity, never a shared constant");
+  assert.match(written[0].source, /^pi:session=instance-[0-9a-f-]{36}#execute-phase$/, "a caller that named no session gets a fresh identity, never a shared constant, spelled with its phase discriminator (#946)");
   fire("session_shutdown");
   assert.equal(written.length, 1, "a second shutdown is not a second row");
 });
@@ -108,7 +108,7 @@ test("the sample names the session it measured, so two sessions are two rows", (
   fire("session_start", {}, { sessionManager: { getSessionId: () => "s-42" } });
   fire("turn_end", { message: { usage: { totalTokens: 10 } } });
   fire("session_shutdown");
-  assert.equal(written[0].source, "pi:session=s-42");
+  assert.equal(written[0].source, "pi:session=s-42#execute-phase", "the per-phase row's identity carries the phase discriminator (#946)");
 });
 
 test("the session id comes from the start context when the caller injected none", () => {
@@ -119,7 +119,7 @@ test("the session id comes from the start context when the caller injected none"
   fire("session_start", {}, { sessionManager: { getSessionId: () => "s-from-ctx" } });
   fire("turn_end", { message: { usage: { totalTokens: 10 } } });
   fire("session_shutdown");
-  assert.equal(written[0].source, "pi:session=s-from-ctx");
+  assert.equal(written[0].source, "pi:session=s-from-ctx#execute-phase", "the per-phase row's identity carries the phase discriminator (#946)");
 });
 
 test("the path count is the session's own work, measured when the sample is written", () => {

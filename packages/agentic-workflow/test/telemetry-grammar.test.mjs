@@ -29,7 +29,11 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 
-import { TELEMETRY_NULLABLE_FIELDS, TELEMETRY_SAMPLE_FIELDS } from "@gtrabanco/agentic-workflow-schema";
+import {
+  TELEMETRY_NULLABLE_FIELDS,
+  TELEMETRY_PHASE_SOURCE_DISCRIMINATOR,
+  TELEMETRY_SAMPLE_FIELDS,
+} from "@gtrabanco/agentic-workflow-schema";
 
 import {
   COLUMNS,
@@ -44,6 +48,7 @@ import {
   appendLedgerSample,
   parseLedger,
   prepareLedgerAppend,
+  sessionKeyOf,
 } from "../src/telemetry/ledger.mjs";
 import { tempRoot } from "../../../scripts/temp-root.mjs";
 
@@ -221,4 +226,37 @@ test("an append into a @2 ledger refuses a sample whose declared column it canno
   delete sample.tokens;
   assert.throws(() => prepareLedgerAppend({ ledgerPath: file, sample }), /carries no value for: tokens/);
   assert.equal(fs.readFileSync(file, "utf8").includes("| pi:session=abc |"), false, "a refusal writes nothing");
+});
+
+// ── #946: two phases of one session are two rows ─────────────────────────
+//
+// The per-phase discriminator rides the source spelling as `#<phase>` (D1), so
+// the ledger's session-only dedup guard works unchanged: the raw source string
+// differs per phase, which is what keeps a second phase's row from replacing the
+// first's. These cases pin that the identity survives the round trip.
+
+test("the session identity is the session plus its phase suffix: two phases never collide, one session still matches itself", () => {
+  const first = `pi:session=abc${TELEMETRY_PHASE_SOURCE_DISCRIMINATOR}unit-lane`;
+  const second = `pi:session=abc${TELEMETRY_PHASE_SOURCE_DISCRIMINATOR}execute-phase`;
+  assert.notEqual(sessionKeyOf(first), sessionKeyOf(second), "two phases of one session are two keys: the dedup guard cannot collapse them");
+  assert.equal(sessionKeyOf(first), sessionKeyOf(`pi:reconstruct=${sessionKeyOf(first)}`), "a reconstruction naming the same phase still dedups against it");
+  assert.equal(sessionKeyOf("pi:session=abc"), "abc", "an un-suffixed session keeps the identity it always had");
+});
+
+test("a second phase's row appends beside the first's, and the same phase's later emission replaces its own row", () => {
+  const { file } = projectWithLedger(ledgerText({ contract: TIER_COST_V3_CONTRACT_ID, columns: COLUMNS, rows: [] }));
+  const first = v3Sample({ source: `pi:session=abc${TELEMETRY_PHASE_SOURCE_DISCRIMINATOR}unit-lane`, tokens: 100 });
+  const second = v3Sample({ source: `pi:session=abc${TELEMETRY_PHASE_SOURCE_DISCRIMINATOR}execute-phase`, tokens: 250 });
+  appendLedgerSample({ ledgerPath: file, sample: first });
+  appendLedgerSample({ ledgerPath: file, sample: second });
+  const two = parseLedger(fs.readFileSync(file, "utf8"));
+  assert.equal(two.rows.length, 2, "two phases are two rows in one ledger");
+  assert.deepEqual(two.rows.map((row) => row.source), [first.source, second.source]);
+  assert.deepEqual(two.rows.map((row) => row.tokens), [100, 250], "each row keeps its own phase's counts");
+
+  appendLedgerSample({ ledgerPath: file, sample: { ...first, tokens: 150 } });
+  const replaced = parseLedger(fs.readFileSync(file, "utf8"));
+  assert.equal(replaced.rows.length, 2, "a later emission of the same phase replaces its own row, never appends a third");
+  assert.equal(replaced.rows[0].tokens, 150);
+  assert.equal(replaced.rows[1].tokens, 250, "and never touches the other phase's row");
 });

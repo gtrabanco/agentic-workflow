@@ -1,7 +1,8 @@
 /**
  * telemetry.ts — the session sample's published vocabulary (issue #504, unit
  * `docs/features/494-telemetry-by-turn/`; widened by #855, unit
- * `docs/features/855-telemetry-analytics/`).
+ * `docs/features/855-telemetry-analytics/`; row identity widened in place by
+ * #946, unit `docs/features/976-telemetry-corpus-fold/`).
  *
  * The accumulator in `@gtrabanco/pi-agentic-workflow` measures a session; this
  * module is the one home for *what a sample is*, so the projections that read
@@ -22,7 +23,13 @@
  *    carries, in the same order, so a reader that trusts one and a writer that
  *    trusts the other agree by construction. A widening appends; every earlier
  *    grammar stays a prefix, which is what lets a widened sample be written into
- *    an older ledger.
+ *    an older ledger. `telemetry-sample@3` (#946) widens the *row* contract in
+ *    place without adding a field: a settled run that ends in a new phase emits
+ *    its own row, whose `source` carries the phase discriminator `#<phase>`.
+ *  - **The spine is never absent.** `unit`, `observed` and `source` are
+ *    neither nullable nor disableable; `source` additionally carries the
+ *    phase discriminator the per-phase row's identity is spelled with, so
+ *    `telemetryPhaseFromSource` reads a row's phase back from its source.
  *  - **Absence is `null`, and `0` is a measured zero.** `TELEMETRY_NULLABLE_FIELDS`
  *    declares every field that may say "nobody measured this" — an operator's
  *    opt-out and a session that could not observe it are the same absence, and
@@ -131,6 +138,28 @@ export const TELEMETRY_SAMPLE_FIELDS = Object.freeze([
 export const TELEMETRY_SPINE_FIELDS = Object.freeze(["unit", "observed", "source"] as const);
 
 /**
+ * The phase discriminator a per-phase row's `source` carries (#946, D1): the
+ * live sink spells it `pi:session=<id>#<phase>` so the ledger's session-only
+ * dedup guard still sees two distinct identities for two phases of one
+ * session, and the row's `phase` column equals the suffix.
+ */
+export const TELEMETRY_PHASE_SOURCE_DISCRIMINATOR = "#";
+
+/**
+ * The phase a per-phase row's `source` names, or `null` for a source that
+ * carries no discriminator (a row written before `telemetry-sample@3`, a
+ * reconstruction, or no source at all). The last suffix wins, so a phase name
+ * that itself contains the separator is still the whole suffix.
+ */
+export function telemetryPhaseFromSource(source: string | null | undefined): string | null {
+  if (typeof source !== "string") return null;
+  const at = source.lastIndexOf(TELEMETRY_PHASE_SOURCE_DISCRIMINATOR);
+  if (at === -1) return null;
+  const phase = source.slice(at + TELEMETRY_PHASE_SOURCE_DISCRIMINATOR.length);
+  return phase === "" ? null : phase;
+}
+
+/**
  * The collected params an operator may disable (`telemetry.disabledStats`), in
  * the published order: every sample field except the three identity keys. The
  * spine is not a stat — disabling `unit`, `observed` or `source` would not
@@ -211,7 +240,7 @@ export function telemetrySampleJsonSchema(): TelemetrySampleJsonSchema {
   for (const field of TELEMETRY_SAMPLE_FIELDS) properties[field] = propertyFor(field);
   return {
     $schema: "http://json-schema.org/draft-07/schema#",
-    $id: "telemetry-sample@2",
+    $id: "telemetry-sample@3",
     type: "object",
     additionalProperties: false,
     required: [...TELEMETRY_SAMPLE_FIELDS],

@@ -89,6 +89,20 @@ export declare function mergeIntoJsonl(options: { path: string; records: Reconst
   skipped: number;
 };
 
+/** The per-cell honesty verdicts of the transcript as a usage-corpus source (#948). */
+export declare function corpusHonesty(): {
+  tools: { status: "honest"; source: string };
+  subcommands: { status: "partial"; source: string };
+  skills: { status: "partial"; source: string };
+  mcps: { status: "refused"; reason: string };
+};
+
+/** Fill an existing reconstructed row's null corpus cells in place (#948, D2). */
+export declare function fillJsonlCorpus(options: { path: string; records: ReconstructedRecord[] }): {
+  filled: number;
+  sessions: string[];
+};
+
 /** Append to the ledger only the sessions it does not already carry. */
 export declare function mergeIntoLedger(options: { path: string; records: ReconstructedRecord[] }): {
   added: number;

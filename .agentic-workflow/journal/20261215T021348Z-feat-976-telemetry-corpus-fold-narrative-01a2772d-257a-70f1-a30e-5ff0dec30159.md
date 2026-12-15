@@ -1,0 +1,6 @@
+## 2026-12-15T02:13:48Z — feat/976-telemetry-corpus-fold — narrative
+- **Commits:** 27 (`fad4737f…4be8262c`)
+- **Files:** 34 files
+- **Summary:** Relay leg 4 of unit 976 (telemetry-corpus-fold) executed P9, the release settle: pushed feat/976-telemetry-corpus-fold through the pre-push gate (local-gate PASS, 21 steps in 1055s), opened PR #979 against main (closes #976; slices #946/#948/#949 ride it), settled the roadmap row to done · [#979] through ceremony roadmap row-upsert, regenerated docs/generated/units.md (1ddff6f7d), and recorded P9/E10 evidence in the unit doc with the integration surfaces moved to landed (0aa505e34).
+- **Decisions:** The settle went through the writers that own each surface: rowUpsert for the roadmap cell, docs-generate for the projection, roadmap-settle verified PASS (0 violations); nothing hand-edited. The leg did not run the coherence review itself — per the relay contract the fresh-context review is the next leg's own job (count 0/3), so leg 4 handed off rather than reviewing its own work.
+- **Next:** Leg 5 (dispatched, session 01a27744): the fresh-context coherence review of the whole relay result against AC1-AC7, D1-D3, the re-pinned doc carriers and the sibling-doc sweep; on a clean verdict mark the relay Complete. Branch 0aa505e34 is pushed and current with origin; merge of PR #979 is the owner's.
