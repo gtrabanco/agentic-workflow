@@ -3,7 +3,7 @@
 # (type) and to the requirement count (scope).
 type: feature
 scope: medium
-# ac-hash: <sha256 of the ## Acceptance criteria section — the design step writes it>
+# ac-hash: 896e47bd43984c7cc166ec34c8ba719dbd010af09a28124320fae3f6a17e06ed
 roadmap_summary: owner constraints 2026-12-04/09/15 — test residency first (tests live where the code lives), then the per-surface LOC ladder as a direction with a per-unit added-LOC ceiling at review-change, and the 3-minute push-gate wall, landing as policy + a red-first `scripts/test-budget.mjs`
 ---
 
@@ -95,10 +95,10 @@ Requirements cut from the issue body (owner words, 2026-12-04/09/15) with the 20
 
 | Surface or consumer | Wiring this unit delivers | Status |
 |---------------------|--------------------------|--------|
-| review-change's findings engine | reads `scripts/test-budget.mjs`'s verdict per unit diff at review — wired by the skill reference naming the script as the ladder's measuring owner | planned |
+| review-change's findings engine | reads `runner test-budget`'s per-unit verdict at review — wired by the review reference naming the service as the ladder's measuring owner (D1) | planned |
 | pre-push hook (offline gate subset) | the gate's wall report names slowest suites and costs on stderr (the feedback contract) — wired by the gate's existing stderr feedback, extended with the wall report | planned |
-| `docs/workflow/` + package READMEs | the residency rule documented where contributors place new tests | planned |
-| test-impact's set derivation | the ceiling reuses it for the unit's file set — wired by `test-budget.mjs` calling the same derivation | planned |
+| the repo guide + `template/AGENTS.md` | the residency rule documented where contributors place new tests (and where target projects inherit it) | planned |
+| test-impact's set derivation | the ceiling reuses it for the unit's file set — wired by the test-budget module calling the same derivation | planned |
 
 ## Non-functional requirements
 
@@ -113,6 +113,18 @@ Requirements cut from the issue body (owner words, 2026-12-04/09/15) with the 20
 
 - The `scripts/` residency of the migrated suites: each moved `scripts/<name>.test.mjs` retires that path — the move is complete in the same change (IR6: no shim, no forwarding stub), with `structural-sibling-pins` updated where it pins the old location.
 - Nothing else is retired: the ladder amends no law (S6's exception is a record, not a repeal), no suite is deleted (S2), and no gate step is removed (S3).
+
+## Acceptance criteria
+
+Induced from the issue's scenarios (owner answers, issue #840 §Acceptance criteria — the request's own cut, each command-verified; AC2 and AC7 shaped by D1):
+
+- **AC1** — Test residency: every suite whose test-obligation tag protects `packages/*/src|dist/` code (or that from-imports it) lives in the owning `packages/<pkg>/test/`, except the documented CLI-integration suites (capabilities, ceremony-profile, delivery-conditions, gate-receipt, path-protection, pre-execution-timeline, relay-packet, review-receipt) and the gate-machinery suites whose own `protects=` is `scripts/` — verified by the derived census recorded in the unit folder (78 suites moved; counts before/after in the Log).
+- **AC2** — The ladder's measuring surface is the crate service `runner test-budget` (D1 option C): the per-unit added test-LOC vs production-LOC ceiling verdict (≤10% norm / ≤15% exceptional / ≤20% explicitly justified → over-ceiling is a fix-now finding; under → no row) plus the per-surface trend table on demand; its suite lives beside the module, red-first (the suite lands in its own commit before the module).
+- **AC3** — No test loss: every suite green before the migration is green after, assertion-for-assertion; each moved suite runs green at its new home.
+- **AC4** — The gate stays green after the migration: `bun scripts/local-gate.mjs` exits 0.
+- **AC5** — The residency rule is documented: the repo guide's verification area and `template/AGENTS.md`'s testing-strategy guidance state "tests live where the code lives — product code tests in `packages/*/test/`, gate/tooling tests in `scripts/`", with the dated structural/gate-scripts exception.
+- **AC6** — The wall report: the gate's completion path names the slowest suites and their costs on stderr (the feedback contract) with the ≤180s wall as the named budget line; no allowlist row is widened by this unit.
+- **AC7** — The runner surface is complete: `runner test-budget` appears in the crate's help, README Commands table and usage line (`cli.surface.test.mjs` parity green).
 
 ## Non-goals
 
@@ -170,27 +182,30 @@ risk-tier-verdict@1
 
 ## Tasks
 
-- P1 — derive the real migration set: for every `scripts/*.test.mjs`, classify by what it imports (`packages/*/src/*` vs gate/tooling-only), reconcile with the issue's claimed 64, and record the derived list in the unit doc's `decisions.md` with the split counts (validator: the derived list's counts reconcile with `ls scripts/*.test.mjs | wc -l` = 160)
+- P1 — the derived migration census: classify every `scripts/*.test.mjs` by what it reads (from-imports, test-obligation tag, crate-bin spawns), reconcile with the issue's claimed 64 (the tree answers 78), and record the derived list + the 8 documented integration suites + the 14 gate-machinery dual-layer suites in `migration-census.md` (validator: `bun docs/features/840-test-economy-ladder/census-recount.mjs` exits 0 printing counts summing to 160)
   (Implements: S1)
-  - Relevant files: docs/features/840-test-economy-ladder/decisions.md, scripts
-- P2 — the red-first suite for `scripts/test-budget.mjs` lands alone: the per-unit added test-LOC vs production-LOC ceiling verdict (≤10% norm / ≤15% exceptional / ≤20% justified → over-ceiling fix-now finding; under → no row), the per-surface trend measurement, and the ladder's scope rule (feature-delivery diffs; structural/gate scripts exempt) (validator: `bun test scripts/test-budget.test.mjs` exits 1 red on the missing module)
+  - Relevant files: docs/features/840-test-economy-ladder/migration-census.md
+- P2 — the red-first suite for the test-budget module lands alone, one obligation per case: the per-unit ceiling verdict cases (at 10 percent the norm, at 15 exceptional, at 20 justified, over the ceiling a fix-now finding, under any ceiling silence), the trend table cases, and the scope-rule cases (feature-delivery diffs measured; structural/gate scripts exempt) (validator: `bun test packages/agentic-workflow/test/test-budget.test.mjs` exits 1 red on the missing module)
   (Implements: S5, S5a, S6)
-  - Relevant files: scripts/test-budget.test.mjs
-- P3 — implement `scripts/test-budget.mjs` green: the set derivation reuses test-impact's machinery for the unit's paths, the ceiling verdict and the trend report, stderr feedback lines, exit 0 green on success with no row (validator: `bun test scripts/test-budget.test.mjs` exits 0 green)
-  (Implements: S5, S5a, S6)
-  - Relevant files: scripts/test-budget.mjs
-- P4 — migrate the derived set: `git mv` each product-code suite to its destination `packages/<pkg>/test/`, fix imports, run each moved suite green, update `structural-sibling-pins.test.mjs` where it pins a moved pair, and record the before/after counts in the unit doc (validator: `bun test scripts/structural-sibling-pins.test.mjs` exits 0 and every moved suite exits 0 at its new home)
+  - Relevant files: packages/agentic-workflow/test/test-budget.test.mjs
+- P3 — implement the test-budget module + the `runner test-budget` service green: the module reuses test-impact's set derivation for the unit's paths, the ceiling verdict and the trend report, stderr feedback lines, silence on success; the service registered in the runner's closed registry with its help entry, README Commands row and usage token (validator: `bun test packages/agentic-workflow/test/test-budget.test.mjs` exits 0 green and `bun test packages/agentic-workflow/test/cli.surface.test.mjs` exits 0)
+  (Implements: S5, S5a, S6, S2a)
+  - Relevant files: packages/agentic-workflow/src/test-budget/index.mjs, packages/agentic-workflow/src/runner/runner-commands.mjs, packages/agentic-workflow/src/runner/help.mjs, packages/agentic-workflow/README.md
+- P4 — migrate the derived set: `git mv` each product-code suite to its destination `packages/<pkg>/test/`, fix imports and ROOT-relative depths, run each moved suite green, update the allowlist rows and `test-route-map.json` routes that name moved paths, and update `structural-sibling-pins.test.mjs` where a pin breaks (validator: `bun test scripts/structural-sibling-pins.test.mjs` exits 0 and the moved suites run green at their new homes)
   (Implements: S1, S2, S3)
-  - Relevant files: scripts, packages/agentic-workflow/test, packages/agentic-workflow-schema/test, packages/pi-agentic-workflow/test, scripts/structural-sibling-pins.test.mjs
-- P5 — document the residency rule: `docs/workflow/` (the guide's testing policy area) + package READMEs state "tests live where the code lives — product code tests in `packages/*/test/`, gate/tooling tests in `scripts/`" and the dated exception for structural/gate scripts (validator: the doc pages exist and name the rule)
+  - Relevant files: scripts/*.test.mjs, packages/*/test/*.test.mjs, scripts/test-timeout-allowlist.json, scripts/test-route-map.json, scripts/structural-sibling-pins.test.mjs
+- P5 — document the residency rule: the repo guide's verification area + `template/AGENTS.md`'s testing-strategy guidance state the rule and the dated structural/gate-scripts exception (validator: `rg -c "tests live where the code lives" AGENTS.md template/AGENTS.md` matches 2)
   (Implements: S4, S6)
-  - Relevant files: docs/workflow/TESTING.md, packages/agentic-workflow/README.md
-- P6 — the wall report: `scripts/local-gate.mjs`'s report names the slowest suites and their costs on stderr (the feedback contract) with the ≤180s wall as the named budget line (validator: `bun scripts/local-gate.mjs` exits 0 and stderr carries the suite-cost report)
+  - Relevant files: AGENTS.md, template/AGENTS.md
+- P6 — the wall report: `scripts/local-gate.mjs`'s completion path names the slowest suites and their costs on stderr with the ≤180s wall as the named budget line (validator: `bun test scripts/local-gate.test.mjs` exits 0 with the wall-report cases green)
   (Implements: S7)
-  - Relevant files: scripts/local-gate.mjs
+  - Relevant files: scripts/local-gate.mjs, scripts/local-gate.test.mjs
 - P7 — verification: the full local gate green after everything (validator: `bun scripts/local-gate.mjs` exits 0)
   (Implements: S2, S3, S7)
   - Relevant files: scripts/local-gate.mjs
+- P8 — release settle: after the PR exists, settle the roadmap row via the crate's writer (`runner roadmap rowUpsert`, status `done · [#N](<pr-url>)`, every other cell preserved) (validator: `runner roadmap-settle` exits 0)
+  (Planned consumer: docs/ROADMAP.md § Features row 840)
+  - Relevant files: docs/ROADMAP.md
 
 ### Planning evidence
 
@@ -232,10 +247,11 @@ OPEN rows only: a row a review persisted as fix-now work and no fold has closed 
 - **P1** — 2026-12-15 05:20, bootstrap: pre-spec written (`questions: none` — the honest conflict is owner-settled in the issue body, the ladder semantics owner-settled by the 2026-12-15 reframe); SPEC created with S1–S7 + reframe corrections S5a/S2a, ACs induced from the issue's own cut, tier verdict pasted (standard, no signals); decisions.md opened with design Q1 (the trend report's home). Prior session's uncommitted bootstrap detected and redone — see Known pre-existing issues. → next: triage.
 - **P2** — 2026-12-15 05:30, triage block pasted verbatim (E1: `runner unit-route --triage 840-test-economy-ladder` exit 0, 9 steps, none skipped, fused design+plan); obligation ledger O1–O8 cut planned; relay hand-off question recorded for the plan→execute boundary. → next: research.
 - **P3** — 2026-12-15 05:35, research step: four repo-answered receipts recorded in `research.md` (the real migration count is 111, not the issue's 64; the wall report does not exist yet; the issue's counts drifted since 2026-12-09). → next: design (fused with plan).
+- **P4** — 2026-12-15 05:50, fused design+plan (tier standard, `Fused:` line): provenance searched first — 18 INV rows + 10 CLAIM rows in `sources.md`; charter headlight read degraded (`filled 0 · absent 2`, both slots absent — recorded, nothing invented); the derived census re-counted (78 product suites, not the issue's 64; 8 documented integration + 14 gate-machinery dual-layer stay). Q1 asked once (trend-report home) — first answer was a language clarification, re-asked in Spanish per the language rule; **D1 = C — both surfaces** (per-unit verdict in review-change + on-demand `runner test-budget`), scope `unit-only`; the design consequence routes the module into the crate (the issue's `scripts/test-budget.mjs` naming is superseded — forwarder class retired by #858, residency rule applies to the suite). ACs recut AC1–AC7, `ac-hash: 896e47bd…` frozen; Tasks P1–P8 cut (phase-lint PASS 8/8 after three lint repairs); ledgers O1–O9 + PE-001–009 cut; `runner needs-input` → `Open questions: 0`. → next: execute-phase P1.
 
 ## Next
 
-Paste the triage block, then execute the triaged steps in order.
+→ Next: /execute-phase 840-test-economy-ladder P1 (tier: cheap) — run phase P1 (the derived migration census); the lane resumes after the last phase
 
 ## References
 
