@@ -1,5 +1,6 @@
 ---
 "@gtrabanco/pi-nan-agentic-workflow": minor
+"@gtrabanco/agentic-workflow": patch
 ---
 
 feat(1004): the NaN preset's fixture-validated recut
@@ -34,3 +35,8 @@ December re-quote moved the ladders:
 
 No model id changed (`NAN_MODELS` stays the 18 recorded members) and
 `no-credits-continue-working` keeps its pure unlimited chain.
+
+The crate's `patch` is one type twin: `src/journal/fragment.d.mts` gains the
+three declarations `fragment.mjs` already exported (`compareNewestFirst`,
+`sharedChain`, `isSharedAnchor`, added by fix #1001), which turns the pre-existing
+`runner.exports.test.mjs` EXP-4 red at the base commit green.

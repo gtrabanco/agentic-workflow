@@ -228,14 +228,13 @@ none
 - `docs/features/942-*` and `docs/fix/873-*` are frozen unit records that name
   the pre-recut ladders; they are history and are not rewritten.
   `does-not-affect` this unit.
-- **The crate suite is red at the base commit** (`908a05bf1`):
-  `packages/agentic-workflow/test/runner.exports.test.mjs` EXP-4 fails because
-  `src/journal/fragment.d.mts` lacks the three names `src/journal/fragment.mjs`
+- **The crate suite was red at the base commit** (`908a05bf1`):
+  `packages/agentic-workflow/test/runner.exports.test.mjs` EXP-4 failed because
+  `src/journal/fragment.d.mts` lacked the three names `src/journal/fragment.mjs`
   exports (`compareNewestFirst`, `isSharedAnchor`, `sharedChain`, added by
   `fix #1001`) — reproduced on a clean base copy (`/tmp`, 7 pass / 1 fail at
-  `908a05bf1`). `does-not-affect` this unit's change, and it is **not** repaired
-  here (the twin belongs to #1001's surface; O18's second validator pins the
-  crate untouched); it is the one check the root gate fails on.
+  `908a05bf1`). **Repaired in this unit at the owner's direction (D8)**: the
+  type twin gains the three declarations and the crate suite turns green.
 
 ## Acceptance criteria
 
@@ -367,6 +366,16 @@ planned path set, so one-shot was disqualified and no lane triage ran.
   ```
   En las mecánicas usa modelo ilimitado qwen4-35b-a3b, por ejemplo creo que discover-repository-state es mecánico junto a algun comando más. Verifica porque igual me equivoco pero seguro que hay otros casos que tenemos un modelo de créditos donde no es necesario. Por lo demás bien.
   ```
+- **L3** — 2026-12-15, the owner's second correction, verbatim:
+  ```
+  Crea la PR y repara el .d.mts en esta pr
+  ```
+- **D8** — 2026-12-15, scope `unit-only`, owner decision: the pre-existing
+  `fragment.d.mts` twin red is repaired **in this PR**, not left to #1001. The
+  twin gains the three declarations `fragment.mjs` already exports
+  (`compareNewestFirst`, `sharedChain`, `isSharedAnchor`) and nothing else; the
+  old O18 "crate untouched" cell is corrected to "the main pi package untouched,
+  the crate's only movement is this twin".
 - **D1** — 2026-12-15, routing: `ceremony tier classify --paths <the planned set>`
   answered `standard` (`executable-content`, 8 paths) at the resolved canary
   `5.1.0-canary.20261215.1`; one-shot disqualified, route `local-minimal`, the
@@ -433,11 +442,9 @@ planned path set, so one-shot was disqualified and no lane triage ran.
 
 ## Next
 
-Owner verdict on the diff (external verifier). One open obligation: O18 is
-`in-progress` because the root gate's `crate-suite-bun` fails on the
-**pre-existing** `runner.exports.test.mjs` EXP-4 at the base commit — the
-fragment `.d.mts` twin predates this unit; the owner decides whether that twin
-is repaired here or under #1001.
+Owner verdict on the diff (external verifier). All 18 obligations are
+`verified`; the `fragment.d.mts` twin repair the owner directed (D8) is landed
+and the root gate is green.
 
 ## References
 
@@ -461,4 +468,4 @@ None — independent of the open branches.
 | the tier map (`NAN_MODELS`, 18 members) is unchanged: no model id moved, `freeChain()` is the same three models | `test/tier-routing.test.mjs`'s billing-facts and free-chain cases |
 | the `no-credits-continue-working` posture keeps a pure unlimited chain on every row and its judgment thinking levels | `test/tier-routing.test.mjs`'s no-credits assertions |
 | the capability record stays derivable from the pinned provider: `check:model-facts` reports the committed artifact current | `bun run --cwd packages/pi-nan-agentic-workflow check:model-facts` |
-| the crate and the main pi package are untouched | `git diff --stat <base>..HEAD -- packages/agentic-workflow packages/pi-agentic-workflow` prints nothing |
+| the crate keeps its surface: the only movement is the `fragment.d.mts` type twin the owner directed (D8), and the main pi package is untouched | `git diff --stat 908a05bf1..HEAD -- packages/pi-agentic-workflow` prints nothing · `bun test packages/agentic-workflow/test/runner.exports.test.mjs` exits 0 |

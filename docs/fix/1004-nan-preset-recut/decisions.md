@@ -64,3 +64,10 @@ decision lands in exactly one permanent owner doc and this file cites it; a
   this branch carries the two files byte-identical to commit `53da31f29` — the
   cross-link resolves in this tree and an identical blob merges clean if that
   branch lands first.
+- **D8** — 2026-12-15, scope `unit-only` (owner direction): the pre-existing
+  `fragment.d.mts` twin red at the base commit is repaired **in this PR**. The
+  twin gains the three declarations `fragment.mjs` already exports
+  (`compareNewestFirst`, `sharedChain`, `isSharedAnchor`) and nothing else;
+  O18's "crate untouched" cell becomes "the main pi package untouched, the
+  crate's only movement is this twin". The changeset carries the crate's `patch`
+  bump beside the preset's `minor`.

@@ -71,3 +71,39 @@ export declare function fragmentFault(
 
 /** `fragmentFault` as a thrower: refuse with `FragmentError` instead of branching. */
 export declare function assertFragment(name: string, content: string): { timestamp: string; branch: string; kind: string; sessionId: string };
+
+/** A fragment's identity as the chain readers order it: the name plus the four cells the name carries. */
+interface FragmentIdentity {
+  name: string;
+  timestamp: string;
+  branch: string;
+  kind: string;
+  sessionId: string;
+}
+
+/**
+ * The one newest-first order the writer, the carrier lint and the aggregator read
+ * (issue #1001): timestamp descending, then branch, kind, session and name
+ * ascending — one comparator, so the three cannot disagree about which fragment
+ * is newer.
+ */
+export declare function compareNewestFirst(a: FragmentIdentity, b: FragmentIdentity): number;
+
+/**
+ * The shared-slug chain of one kind on one branch, newest first (issue #1001) —
+ * the unit a shared-slug correction anchors to, scoped per branch and kind.
+ */
+export declare function sharedChain(
+  fragments: readonly FragmentIdentity[],
+  scope: { kind: string; branch: string | undefined },
+): FragmentIdentity[];
+
+/**
+ * Whether a correction legally anchors to the shared slug (issue #1001): a
+ * narrative conversation fragment naming the newest shared fragment of its own
+ * branch and kind, written strictly after it.
+ */
+export declare function isSharedAnchor(
+  corrector: FragmentIdentity & { supersedes: string | null },
+  fragments: readonly FragmentIdentity[],
+): boolean;
