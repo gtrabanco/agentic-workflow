@@ -228,9 +228,10 @@ export const PROFILE_LADDERS: Readonly<Record<ProfileName, RecommendedProfile>> 
   economy: {
     // The cheapest sustainable posture (fix #1004 A3): the executor head stays
     // the measured `deepseek-v4-flash`, and every reviewer/planner row leads the
-    // smoke-validated GLM flash (the best audit of the 2026-12-15 fixture) with
-    // the independent Xiaomi rung right behind it — mimo was never smoked, so
-    // it no longer leads a merge gate.
+    // smoke-validated GLM flash (the best audit of the 2026-12-15 fixture) —
+    // the independent Xiaomi rung sits right behind it on the merge gate,
+    // product audit and lane rows, and third on `review-change` (deepseek sits
+    // between) — mimo was never smoked, so it no longer leads a merge gate.
     default: ladder(["qwen4-35b-a3b"], "off"),
     commands: {
       "audit-pr": ladder(["glm5.3-flash", "mimo-v2.6-flash", "deepseek-v4-flash", "qwen4-35b-a3b"], "high"),

@@ -165,7 +165,7 @@ The project charter names no `Standing requirements` list; the rows below are an
 | Surface retired | Replacement | No-consumer evidence |
 |---|---|---|
 | `claude-opus-5-5` as `max`'s executor head | `kimi-k3.1-pro` (then `glm5.4`, opus itself the 3rd rung) | `rg -c '"claude-opus-5-5", "kimi-k3.1-pro"' packages/pi-nan-agentic-workflow/src/preset.ts` → 0 |
-| `glm5.3` as a ladder rung (every posture) | `glm5.4` (judgment) and `glm5.3-flash` (fast-tier slots) | `rg -c 'glm5\.3"' packages/pi-nan-agentic-workflow/src/preset.ts` → 0 (only `glm5.3-flash` and the tier map remain) |
+| `glm5.3` as a ladder rung (every posture) | `glm5.4` (judgment) and `glm5.3-flash` (fast-tier slots) | `rg -c 'glm5\.3"' packages/pi-nan-agentic-workflow/src/preset.ts` → 1 (the tier-map key at `src/preset.ts:90` alone — `glm5.3-flash` never matches the pattern and no ladder names the model) |
 | `glm5.3`'s hold-less catalog row | `routing: "catalog-only"` + reason | `rg -c 'catalog-only' packages/pi-nan-agentic-workflow/catalog/nan-catalog-2026-12.jsonc` rises with the new verdict row |
 | the README sentence naming opus `max`'s executor | the fleet note's measured-live warning | `rg -c "max's executor only" packages/pi-nan-agentic-workflow/README.md` → 0 |
 
@@ -244,15 +244,16 @@ none
   commit. Check: `ls docs/fix/1004-nan-preset-recut/` lists `SPEC.md`,
   `planning-evidence.md`, `planning-obligations.md`, `decisions.md`, and the
   freeze commit's ledger has 18 `planned` rows.
-- **AC-S2** — `max`'s four executor rows are
-  `["kimi-k3.1-pro", "glm5.4", "claude-opus-5-5", "qwen4-35b-a3b"]` and opus's
+- **AC-S2** — `max`'s two execution rows (`execute-phase`, `fold-findings`)
+  are `["kimi-k3.1-pro", "glm5.4", "claude-opus-5-5", "qwen4-35b-a3b"]`, the
+  mechanical pair S15 reclassified rides the free chain instead, and opus's
   review rows are unchanged. Check: `test/tier-routing.test.mjs` exits 0 with
   the `max` case naming kimi as head and opus as the 3rd execution rung.
 - **AC-S3** — `quality` executes `deepseek-v4-flash → kimi-k3.1-pro → glm5.4 →
   qwen4-35b-a3b`; its four planning/review rows are `glm5.4 → kimi-k3.1-pro →
   qwen4-35b-a3b`; `init-workspace` is `glm5.3-flash → glm5.4 → qwen4-35b-a3b`;
   and `glm5.3` names no rung in any posture. Check:
-  `test/tier-routing.test.mjs` exits 0 and `rg -c 'glm5\.3"' packages/pi-nan-agentic-workflow/src/preset.ts` exits 1.
+  `test/tier-routing.test.mjs` exits 0 and `rg -c '"glm5\.3": "paid"' packages/pi-nan-agentic-workflow/src/preset.ts` matches 1 (the tier-map key alone — no ladder names the model).
 - **AC-S4** — `economy`'s `audit-pr` leads with the smoke-validated
   `glm5.3-flash` (mimo second), the executor head stays `deepseek-v4-flash`, and
   the other economy rows are unchanged. Check:
@@ -312,7 +313,7 @@ none
 ## Tasks
 
 - P1 — Cut this unit doc, the two planning ledgers and the decision record; every
-  obligation row `planned` at freeze. (validator: `bunx @gtrabanco/agentic-workflow@5.1.0-canary.20261215.1 unit-doc validate docs/fix/1004-nan-preset-recut/SPEC.md` exits 0)
+  obligation row `planned` at freeze. (validator: `bunx @gtrabanco/agentic-workflow@5.1.0-canary.20261215.1 unit-doc 1004-nan-preset-recut validate` exits 0)
   (Implements: S1)
   - Relevant files: docs/fix/1004-nan-preset-recut/SPEC.md, planning-evidence.md, planning-obligations.md, decisions.md
 - P2 — Land the frozen-failure reproducers red: the new ladders, the mechanical
@@ -452,10 +453,47 @@ planned path set, so one-shot was disqualified and no lane triage ran.
   `schema-node-compat` 14s · `docs-generated-projection` ·
   `journal-carrier-check` · `version-parity-content` · `secret-scan` ·
   `skill-context-budgets`; one test skipped in the pi node leg).
+- **L4** — 2026-12-15, the owner's correction direction, verbatim:
+  ```
+  Apply to this repository: triage and fix those that deserve to fix but understand the context before fix and check you haven't broke another different thing, if you have done, start the loop again until you fixed full symbol/related stuff don't use git push, use git push --no-verify and pass the tests individually due git push is currently very slow
+  ```
+- **D9** — 2026-12-15, scope `unit-only`, owner direction (L4): all eight
+  findings of the 2026-12-15 external-verify receipt triaged fix-worthy and
+  folded in one batch — B1/B2's dead validator cells repaired to their working
+  forms (O1's row count re-anchored to the immutable freeze commit now that O19
+  exists), O19 cut and verified for the README EU mention, AC-S2/AC-S3/
+  Retirements/Regression claims reworded to the shipped bytes, E5 corrected by
+  an appended line (`log-kind@1` is append-only), and the README parenthetical
+  plus the economy profile comment corrected. The identical dead spellings in
+  other units' frozen ledgers (fix/940's `unit-doc validate <path>`,
+  fix/873's `journal --check`) stay out of this batch: another unit's record
+  with no receipt over it.
+- **E11** — 2026-12-15, B1/B2's repaired validators (foreground):
+  `bunx @gtrabanco/agentic-workflow@5.1.0-canary.20261215.1 unit-doc 1004-nan-preset-recut validate` · exit 0 · `{"ok": true, "violations": []}` ·
+  `… journal aggregate --check` · exit 0 · `{"ok":true,"checked":40,"refusals":[]}` ·
+  `git grep -cE '^\| O[0-9]+ \|' 647f44c96 -- docs/fix/1004-nan-preset-recut/planning-obligations.md` · exit 0 · `…:18` — the pre-fix forms exit 2
+  (external-verify B1/B2); the cells no longer claim them.
+- **E12** — 2026-12-15, O19 (external-verify B3), foreground: `rg -c 'glm5\.3., .kimi-k3\.1-pro' packages/pi-nan-agentic-workflow/README.md` · exit 1 ·
+  no match · `bun test packages/pi-nan-agentic-workflow/test/docs-parity.test.mjs` · exit 0 · `5 pass / 0 fail`.
+- **E13** — 2026-12-15, the differential re-run correcting E5 (external-verify
+  A4): head-vs-base import of `src/preset.ts` · exactly 21 rows moved, only
+  `balanced.discover-repository-state`/`balanced.resolve-repository-state`
+  among balanced · `resolvePresetProfile({}).default` byte-identical ·
+  `resolvePresetProfile({}).commands` not byte-identical (the mechanical pair)
+  — E5's "byte-identical" reads the `default` key.
+- **E14** — 2026-12-15, the claim-text corpus and the batch's tests
+  (A1/A2/A3/A5): `rg -c '"glm5\.3": "paid"' packages/pi-nan-agentic-workflow/src/preset.ts` · exit 0 · `1` (AC-S3/Retirements now declare exactly
+  this) · `rg -n 'four executor' docs/fix/1004-nan-preset-recut/SPEC.md` →
+  only the verbatim S2 quote · economy `review-change` probe ·
+  `glm5.3-flash → deepseek → mimo` (the comment now names the third place
+  honestly) · suites individually: tier-routing 28/0, catalog-parity 16/0,
+  model-facts 27/0, docs-parity 5/0 · full package suite exit 0 ·
+  `143 pass / 0 fail` + `derive-model-facts: identical` ·
+  `bun scripts/run-root-suite.mjs` · exit 0.
 
 ## Next
 
-Owner verdict on the diff (external verifier). All 18 obligations are
+Owner verdict on the diff (external verifier). All 19 obligations are
 `verified`; the `fragment.d.mts` twin repair the owner directed (D8) is landed
 and the root gate is green.
 
@@ -477,7 +515,7 @@ None — independent of the open branches.
 
 | Scenario | Verified by |
 |---|---|
-| `balanced` (the default posture) routes exactly as before — the owner's default config sees no change | `test/tier-routing.test.mjs`'s balanced/economy case and `PROFILE_LADDERS.balanced` byte-comparison |
+| `balanced` (the default posture) routes exactly as before except the two mechanical rows S15 moves to the free chain — no judgment or execution row changes | `test/tier-routing.test.mjs`'s balanced/economy case plus the head-vs-base row differential showing only `balanced.discover-repository-state`/`resolve-repository-state` moved |
 | the tier map (`NAN_MODELS`, 18 members) is unchanged: no model id moved, `freeChain()` is the same three models | `test/tier-routing.test.mjs`'s billing-facts and free-chain cases |
 | the `no-credits-continue-working` posture keeps a pure unlimited chain on every row and its judgment thinking levels | `test/tier-routing.test.mjs`'s no-credits assertions |
 | the capability record stays derivable from the pinned provider: `check:model-facts` reports the committed artifact current | `bun run --cwd packages/pi-nan-agentic-workflow check:model-facts` |

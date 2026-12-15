@@ -514,7 +514,7 @@ catalog:
   EU-compliant until you verify the serving route yourself** — and therefore as
   rungs to strip out of the ladders. That is the one place where `max` and
   `quality` need a second look: their judgment rows stay EU-safe (`glm5.4`,
-  `glm5.3`, `kimi-k3.1-pro` — the Moonshot entry is in the external list),
+  `kimi-k3.1-pro` — the Moonshot entry is in the external list),
   while `max`'s executor head (`kimi-k3.1-pro`) and its opus rungs are not.
 
 The preset ships no separate EU profiles — the flexible way to get them is the
