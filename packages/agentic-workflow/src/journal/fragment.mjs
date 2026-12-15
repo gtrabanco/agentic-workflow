@@ -54,6 +54,47 @@ export function isConversationSession(sessionId) {
   return sessionId !== SHARED_SESSION_SLUG;
 }
 
+/**
+ * The one newest-first order the writer, the carrier lint and the aggregator
+ * read: timestamp descending, then branch, kind, session and name ascending.
+ * One comparator, so the three cannot disagree about which fragment is newer.
+ */
+export function compareNewestFirst(a, b) {
+  if (a.timestamp !== b.timestamp) return a.timestamp < b.timestamp ? 1 : -1;
+  if (a.branch !== b.branch) return a.branch < b.branch ? -1 : 1;
+  if (a.kind !== b.kind) return a.kind < b.kind ? -1 : 1;
+  if (a.sessionId !== b.sessionId) return a.sessionId < b.sessionId ? -1 : 1;
+  return a.name < b.name ? -1 : 1;
+}
+
+/**
+ * The shared-slug chain of one kind on one branch, newest first. The shared
+ * identity spans every branch, so the chain is scoped per branch slug and kind
+ * — the composed log's own unit. The writer and the carrier lint read this one
+ * reader, so a correction the writer accepts is never refused by the lint.
+ */
+export function sharedChain(fragments, { kind, branch }) {
+  const branchSlug = slug(branch);
+  return fragments
+    .filter((fragment) => fragment.sessionId === SHARED_SESSION_SLUG && fragment.kind === kind && fragment.branch === branchSlug)
+    .sort(compareNewestFirst);
+}
+
+/**
+ * Whether one fragment's declared `Supersedes` cell legally anchors to the
+ * shared slug: a narrative conversation fragment naming the newest shared
+ * fragment of its own branch and kind, written strictly after it. The writer's
+ * `--supersedes` validation and the carrier lint both read this predicate, so
+ * the errata contract has one wording on both sides.
+ */
+export function isSharedAnchor(corrector, fragments) {
+  if (corrector.supersedes === null) return false;
+  if (!isConversationSession(corrector.sessionId) || corrector.kind !== "narrative") return false;
+  const chain = sharedChain(fragments, { kind: corrector.kind, branch: corrector.branch });
+  const newest = chain[0];
+  return newest !== undefined && newest.name === corrector.supersedes && corrector.timestamp > newest.timestamp;
+}
+
 /** A refused fragment write. Named so a caller can tell a refusal from a bug. */
 export class FragmentError extends Error {
   constructor(reason) {

@@ -53,7 +53,14 @@ import path from "node:path";
 
 import { JOURNAL_ERRATA_MARKERS } from "@gtrabanco/agentic-workflow-schema";
 
-import { JOURNAL_DIR, fragmentFault, isConversationSession } from "./fragment.mjs";
+import {
+  JOURNAL_DIR,
+  compareNewestFirst,
+  fragmentFault,
+  isConversationSession,
+  isSharedAnchor,
+  sharedChain,
+} from "./fragment.mjs";
 
 /** A refused aggregation. The CLI maps this to exit 2, "JOURNAL REFUSAL — <reason>". */
 export class JournalAggregateError extends Error {
@@ -98,20 +105,6 @@ function namedList(names) {
   return `${quoted.slice(0, -1).join(", ")} and ${quoted[quoted.length - 1]}`;
 }
 
-/**
- * The order a slot is read and consumed in: newest first, ties broken branch,
- * then kind, then session, then name, all ascending. One comparator for the
- * aggregator's batch order and the lint's chain, so the two cannot disagree
- * about which fragment is newer.
- */
-function newestFirst(a, b) {
-  if (a.timestamp !== b.timestamp) return a.timestamp < b.timestamp ? 1 : -1;
-  if (a.branch !== b.branch) return a.branch < b.branch ? -1 : 1;
-  if (a.kind !== b.kind) return a.kind < b.kind ? -1 : 1;
-  if (a.sessionId !== b.sessionId) return a.sessionId < b.sessionId ? -1 : 1;
-  return a.name < b.name ? -1 : 1;
-}
-
 /** What a slot's fragments have in common, in every chain refusal's wording. */
 function slotIdentity({ sessionId, kind, names }) {
   return `fragments ${namedList(names)} carry the same identity — session ${JSON.stringify(sessionId)}'s ${kind} entry; timestamps and branches do not distinguish an entry slot, and the grammar's unit is one entry per conversation per kind`;
@@ -130,49 +123,95 @@ function chainReason({ identity, fragment, declared, expected }) {
 }
 
 /**
+ * The lint's one line for one slot whose oldest fragment declares a shared-slug
+ * target the writer's shared-anchor rule refuses, naming the scope or order it
+ * broke instead of calling the target dangling.
+ */
+function sharedAnchorReason({ identity, fragment, declared, fragments }) {
+  const target = fragments.find((candidate) => candidate.name === declared && !isConversationSession(candidate.sessionId));
+  const prefix = `${slotIdentity(identity)}; "${fragment.name}" is the slot's oldest fragment and declares ${JOURNAL_ERRATA_MARKERS[0]} "${declared}"`;
+  if (target.kind !== fragment.kind) {
+    return `${prefix} — the correction is a ${fragment.kind} entry and the shared target is a ${target.kind} entry; the shared chain is scoped to the correction's own kind`;
+  }
+  if (target.branch !== fragment.branch) {
+    return `${prefix} — the correction is on branch ${JSON.stringify(fragment.branch)} and the shared target is on branch ${JSON.stringify(target.branch)}; the shared chain is scoped to the correction's own branch`;
+  }
+  const newest = sharedChain(fragments, { kind: fragment.kind, branch: fragment.branch })[0];
+  if (newest.name !== target.name) {
+    return `${prefix} — "${newest.name}" is the newest shared fragment on that branch and kind; a correction names the newest shared fragment, never an already-corrected one`;
+  }
+  return `${prefix} — the correction's second ${fragment.timestamp} is not newer than the shared target's ${target.timestamp}; a correction follows the shared fragment it corrects`;
+}
+
+/**
  * The lint's cross-fragment half (issues #675 and #676): group conforming
  * fragments by their entry slot and answer one refusal per slot that is not a
  * correction chain. The shared `local` slug is not a conversation, so it is
- * never grouped — the same predicate the writer reads, never a second copy of
- * the exemption.
+ * never grouped; a conversation fragment may anchor its chain to one shared
+ * entry only through the writer's own shared-anchor rule (`isSharedAnchor`).
  */
 function identityFaults(fragments) {
+  const refusals = [];
+  const invalid = new Set();
+  for (const fragment of fragments) {
+    if (fragment.supersedes === null) continue;
+    if (!isConversationSession(fragment.sessionId)) {
+      invalid.add(fragment.name);
+      refusals.push({
+        name: fragment.name,
+        names: [fragment.name],
+        reason: `fragment "${fragment.name}" carries the shared session slug ${JSON.stringify(fragment.sessionId)} and declares Supersedes "${fragment.supersedes}" — a correction is a conversation's act, and the shared slug never corrects anything (journal-write-grammar@1)`,
+      });
+    } else if (fragment.kind !== "narrative") {
+      invalid.add(fragment.name);
+      refusals.push({
+        name: fragment.name,
+        names: [fragment.name],
+        reason: `fragment "${fragment.name}" is a ${fragment.kind} entry and declares Supersedes "${fragment.supersedes}" — --supersedes applies to a narrative entry, so a mechanical fragment's bytes are log render's`,
+      });
+    }
+  }
   const slots = new Map();
-  // A shared-slug fragment anchors a chain: a conversation's entry may declare
-  // it as the entry it corrects, so its name is a legitimate link target even
-  // though the shared identity is never grouped into a slot of its own.
-  const shared = new Set(fragments.filter((fragment) => !isConversationSession(fragment.sessionId)).map((fragment) => fragment.name));
   for (const fragment of fragments) {
     if (!isConversationSession(fragment.sessionId)) continue;
+    if (invalid.has(fragment.name)) continue;
     const slot = entrySlot(fragment);
     if (!slots.has(slot)) slots.set(slot, []);
     slots.get(slot).push(fragment);
   }
-  const refusals = [];
   for (const group of slots.values()) {
-    const ordered = [...group].sort(newestFirst);
+    const ordered = [...group].sort(compareNewestFirst);
     const names = ordered.map((fragment) => fragment.name).sort();
     const identity = { sessionId: ordered[0].sessionId, kind: ordered[0].kind, names };
     // A lone fragment chains against nothing: the oldest names nothing, so a
-    // lone declared link dangles or points outside the slot (D2/D7).
+    // lone declared link dangles or points outside the slot (D2/D7) unless it
+    // is the one shared anchor the writer's rule accepts.
     if (group.length < 2) {
       const only = ordered[0];
-      if (only.supersedes !== null && !shared.has(only.supersedes)) {
+      if (only.supersedes !== null && !isSharedAnchor(only, fragments)) {
+        const sharedTarget = fragments.some((candidate) => candidate.name === only.supersedes && !isConversationSession(candidate.sessionId));
         refusals.push({
           name: names[0],
           names,
-          reason: chainReason({ identity, fragment: only.name, declared: only.supersedes, expected: null }),
+          reason: sharedTarget
+            ? sharedAnchorReason({ identity, fragment: only, declared: only.supersedes, fragments })
+            : chainReason({ identity, fragment: only.name, declared: only.supersedes, expected: null }),
         });
       }
       continue;
     }
     for (const [index, fragment] of ordered.entries()) {
       const expected = index + 1 < ordered.length ? ordered[index + 1].name : null;
-      if (fragment.supersedes === expected || (expected === null && shared.has(fragment.supersedes))) continue;
+      if (fragment.supersedes === expected) continue;
+      if (expected === null && isSharedAnchor(fragment, fragments)) continue;
+      const sharedTarget = expected === null && fragment.supersedes !== null
+        && fragments.some((candidate) => candidate.name === fragment.supersedes && !isConversationSession(candidate.sessionId));
       refusals.push({
         name: names[0],
         names,
-        reason: chainReason({ identity, fragment: fragment.name, declared: fragment.supersedes, expected }),
+        reason: sharedTarget
+          ? sharedAnchorReason({ identity, fragment, declared: fragment.supersedes, fragments })
+          : chainReason({ identity, fragment: fragment.name, declared: fragment.supersedes, expected }),
       });
       break;
     }
@@ -300,7 +339,7 @@ export function aggregateJournal(options) {
     if (fragment.byteFault !== null) quarantined.push({ name: fragment.name, reason: fragment.byteFault });
     else fragments.push(fragment);
   }
-  fragments.sort(newestFirst);
+  fragments.sort(compareNewestFirst);
   if (quarantined.length > 0) {
     const quarantineDir = path.join(dir, "quarantine");
     fs.mkdirSync(quarantineDir, { recursive: true });

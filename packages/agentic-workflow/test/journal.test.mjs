@@ -286,6 +286,204 @@ test("aggregate: a conversation's correction supersedes a shared-slug fragment",
   assert.deepEqual(fs.readdirSync(path.join(repo, JOURNAL_DIR)), [], "both fragments are consumed");
 });
 
+// The issue #1000 fixture is the real carrier pair: one shared-slug narrative
+// fragment and the conversation fragment the sanctioned `--supersedes` flag
+// produced. The lint must accept it (exit 0, no byte moved) and the aggregator
+// must report the shared fragment as superseded by the correction it names.
+test("journal aggregate: the shared-slug correction fixture passes --check and names the local fragment superseded", () => {
+  const repo = newRepo("issue-1000-shared-fixture");
+  const stale = "20261210T053451Z-feat-02-days-off-request-narrative-local.md";
+  const correction = "20261210T053507Z-feat-02-days-off-request-narrative-01a25d1e-b963-7432-b67d-ed9a1ee51f63.md";
+  carrier(repo, [
+    {
+      name: stale,
+      content:
+        "## 2026-12-10T05:34:51Z — feat/02-days-off-request — narrative\n" +
+        "- **Summary:** the stale shared entry\n" +
+        "- **Next:** x\n",
+    },
+    {
+      name: correction,
+      content:
+        "## 2026-12-10T05:35:07Z — feat/02-days-off-request — narrative\n" +
+        "- **Summary:** the corrected shared entry\n" +
+        `- **Supersedes:** ${stale}\n` +
+        "- **Next:** x\n",
+    },
+  ]);
+  const before = carrierBytes(repo);
+
+  const check = runLocalCli(["journal", "aggregate", "--check", "--dir", repo]);
+  assert.equal(check.status, 0, check.stderr);
+  assert.equal(JSON.parse(check.stdout).ok, true);
+  assert.deepEqual(carrierBytes(repo), before, "validate-only: nothing consumed or rewritten");
+
+  const receipt = aggregateJournal({ root: repo });
+  assert.equal(receipt.ok, true, receipt.reason);
+  assert.deepEqual(receipt.appended, [correction], "the correction is the entry that lands");
+  assert.deepEqual(receipt.superseded, [{ name: stale, supersededBy: correction }], "the shared fragment is named superseded by its corrector");
+  const log = fs.readFileSync(path.join(repo, "docs/LOGS.md"), "utf8");
+  assert.equal(log.includes("the stale shared entry"), false);
+  assert.equal(log.includes("the corrected shared entry"), true);
+  assert.deepEqual(fs.readdirSync(path.join(repo, JOURNAL_DIR)), [], "both fragments are consumed");
+});
+
+test("checkJournal accepts a shared-slug anchor continued by the conversation's own correction chain", () => {
+  const repo = newRepo("shared-anchor-chain");
+  const stale = "20261105T100000Z-feat-x-narrative-local.md";
+  const first = "20261105T100500Z-feat-x-narrative-s1.md";
+  const second = "20261105T101000Z-feat-x-narrative-s1.md";
+  carrier(repo, [
+    {
+      name: stale,
+      content: "## 2026-11-05T10:00:00Z — feat/x — narrative\n- **Summary:** the shared entry\n",
+    },
+    {
+      name: first,
+      content: `## 2026-11-05T10:05:00Z — feat/x — narrative\n- **Summary:** first\n- **Supersedes:** ${stale}\n`,
+    },
+    {
+      name: second,
+      content: `## 2026-11-05T10:10:00Z — feat/x — narrative\n- **Summary:** second\n- **Supersedes:** ${first}\n`,
+    },
+  ]);
+
+  const receipt = checkJournal({ root: repo });
+  assert.equal(receipt.ok, true, JSON.stringify(receipt.refusals));
+});
+
+test("checkJournal refuses a shared-slug correction from another branch", () => {
+  const repo = newRepo("shared-anchor-branch");
+  const shared = "20261105T100000Z-feat-a-narrative-local.md";
+  const correction = "20261105T100500Z-feat-b-narrative-s1.md";
+  carrier(repo, [
+    {
+      name: shared,
+      content: "## 2026-11-05T10:00:00Z — feat/a — narrative\n- **Summary:** the shared entry\n",
+    },
+    {
+      name: correction,
+      content: `## 2026-11-05T10:05:00Z — feat/b — narrative\n- **Summary:** another branch's correction\n- **Supersedes:** ${shared}\n`,
+    },
+  ]);
+  const before = carrierBytes(repo);
+
+  const receipt = checkJournal({ root: repo });
+  assert.equal(receipt.ok, false, "the writer scopes the shared chain to the conversation's own branch");
+  assert.equal(receipt.refusals.length, 1);
+  assert.match(receipt.refusals[0].reason, new RegExp(literal(correction)));
+  assert.match(receipt.refusals[0].reason, /shared|same branch/u);
+  assert.deepEqual(carrierBytes(repo), before, "no byte moved");
+});
+
+test("checkJournal refuses a shared-slug correction naming an older shared fragment", () => {
+  const repo = newRepo("shared-anchor-older");
+  const older = "20261105T100000Z-feat-x-narrative-local.md";
+  const newer = "20261105T101000Z-feat-x-narrative-local.md";
+  const correction = "20261105T101500Z-feat-x-narrative-s1.md";
+  carrier(repo, [
+    {
+      name: older,
+      content: "## 2026-11-05T10:00:00Z — feat/x — narrative\n- **Summary:** the older shared entry\n",
+    },
+    {
+      name: newer,
+      content: "## 2026-11-05T10:10:00Z — feat/x — narrative\n- **Summary:** the newer shared entry\n",
+    },
+    {
+      name: correction,
+      content: `## 2026-11-05T10:15:00Z — feat/x — narrative\n- **Summary:** stale target\n- **Supersedes:** ${older}\n`,
+    },
+  ]);
+
+  const receipt = checkJournal({ root: repo });
+  assert.equal(receipt.ok, false, "only the newest shared fragment on that branch and kind may be corrected");
+  assert.equal(receipt.refusals.length, 1);
+  assert.match(receipt.refusals[0].reason, new RegExp(literal(correction)));
+  assert.match(receipt.refusals[0].reason, new RegExp(literal(newer)));
+});
+
+test("checkJournal refuses a shared-slug correction not strictly newer than the shared fragment", () => {
+  const repo = newRepo("shared-anchor-timestamp");
+  const shared = "20261105T101000Z-feat-x-narrative-local.md";
+  const correction = "20261105T100500Z-feat-x-narrative-s1.md";
+  carrier(repo, [
+    {
+      name: shared,
+      content: "## 2026-11-05T10:10:00Z — feat/x — narrative\n- **Summary:** the shared entry\n",
+    },
+    {
+      name: correction,
+      content: `## 2026-11-05T10:05:00Z — feat/x — narrative\n- **Summary:** written before the entry it corrects\n- **Supersedes:** ${shared}\n`,
+    },
+  ]);
+
+  const receipt = checkJournal({ root: repo });
+  assert.equal(receipt.ok, false, "a correction follows the fragment it corrects");
+  assert.equal(receipt.refusals.length, 1);
+  assert.match(receipt.refusals[0].reason, new RegExp(literal(correction)));
+});
+
+test("checkJournal refuses a shared-slug correction of another kind", () => {
+  const repo = newRepo("shared-anchor-kind");
+  const shared = "20261105T100000Z-feat-x-mechanical-local.md";
+  const correction = "20261105T100500Z-feat-x-narrative-s1.md";
+  carrier(repo, [
+    { name: shared, content: renderEntry({ ...FACTS, branch: "feat/x" }) },
+    {
+      name: correction,
+      content: `## 2026-11-05T10:05:00Z — feat/x — narrative\n- **Summary:** cross-kind correction\n- **Supersedes:** ${shared}\n`,
+    },
+  ]);
+
+  const receipt = checkJournal({ root: repo });
+  assert.equal(receipt.ok, false, "the shared chain is scoped to the correction's own kind");
+  assert.equal(receipt.refusals.length, 1);
+  assert.match(receipt.refusals[0].reason, new RegExp(literal(correction)));
+});
+
+test("checkJournal refuses a shared-slug fragment that declares a correction", () => {
+  const repo = newRepo("shared-anchor-corrector");
+  const shared = "20261105T100000Z-feat-x-narrative-local.md";
+  const corrector = "20261105T100500Z-feat-x-narrative-local.md";
+  carrier(repo, [
+    {
+      name: shared,
+      content: "## 2026-11-05T10:00:00Z — feat/x — narrative\n- **Summary:** the shared entry\n",
+    },
+    {
+      name: corrector,
+      content: `## 2026-11-05T10:05:00Z — feat/x — narrative\n- **Summary:** shared cannot correct\n- **Supersedes:** ${shared}\n`,
+    },
+  ]);
+
+  const receipt = checkJournal({ root: repo });
+  assert.equal(receipt.ok, false, "a correction is a conversation's act — the shared slug never corrects anything");
+  assert.equal(receipt.refusals.length, 1);
+  assert.match(receipt.refusals[0].reason, new RegExp(literal(corrector)));
+});
+
+test("checkJournal refuses a mechanical fragment that declares a correction", () => {
+  const repo = newRepo("mechanical-anchor-corrector");
+  const shared = "20261105T100000Z-feat-x-narrative-local.md";
+  const corrector = "20261105T100500Z-feat-x-mechanical-s1.md";
+  carrier(repo, [
+    {
+      name: shared,
+      content: "## 2026-11-05T10:00:00Z — feat/x — narrative\n- **Summary:** the shared entry\n",
+    },
+    {
+      name: corrector,
+      content: `## 2026-11-05T10:05:00Z — feat/x — mechanical\n- **Supersedes:** ${shared}\n`,
+    },
+  ]);
+
+  const receipt = checkJournal({ root: repo });
+  assert.equal(receipt.ok, false, "--supersedes applies to a narrative entry only");
+  assert.equal(receipt.refusals.length, 1);
+  assert.match(receipt.refusals[0].reason, new RegExp(literal(corrector)));
+});
+
 // ── Determinism, idempotency, ordering (AC3) ─────────────────────────────
 
 test("the same fragment set always yields byte-identical docs/LOGS.md (declared tie-break)", () => {

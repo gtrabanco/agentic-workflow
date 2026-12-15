@@ -28,9 +28,11 @@ import {
   SHARED_SESSION_SLUG,
   FragmentError,
   JOURNAL_DIR,
+  compareNewestFirst,
   fragmentName,
   isConversationSession,
   parseFragmentName,
+  sharedChain,
   slug,
   writeFragment,
 } from "./fragment.mjs";
@@ -96,37 +98,35 @@ export function parseWriteArgs(argv) {
 export const WRITE_REFUSALS = Object.freeze([JournalWriteError, FragmentError, LogFactsError]);
 
 /**
- * The carrier's conforming fragment names — the read side of the
- * already-registered check: a fragment's name carries its session's slug, so
- * the carrier itself answers whether this conversation already landed an
- * entry. Unreadable entries are skipped; the carrier lint owns them.
+ * The carrier's conforming fragments — the read side of the already-registered
+ * check: a fragment's name carries its session's slug, so the carrier itself
+ * answers whether this conversation already landed an entry. Unreadable or
+ * unparseable entries are skipped; the carrier lint owns them.
  */
-function registeredSessions(root, carrier) {
+function registeredFragments(root, carrier) {
   let names;
   try {
     names = fs.readdirSync(path.join(root, carrier));
   } catch {
     return [];
   }
-  return names
-    .map((name) => ({ name, parsed: parseFragmentName(name) }))
-    .filter((entry) => entry.parsed !== null);
+  const fragments = [];
+  for (const name of names) {
+    const parsed = parseFragmentName(name);
+    if (parsed !== null) fragments.push({ name, ...parsed });
+  }
+  return fragments;
 }
 
 /**
- * The carrier's fragments of one entry slot, newest first — the aggregator's
- * own order (timestamp descending, then branch, then name), so the writer and
- * the aggregator cannot disagree about which fragment the entry is and which
- * are its corrections.
+ * The carrier's fragments of one entry slot, newest first — the fragment
+ * owner's one order, so the writer, the aggregator and the lint cannot
+ * disagree about which fragment the entry is and which are its corrections.
  */
-function slotFragments(root, carrier, sessionSlug, kind) {
-  return registeredSessions(root, carrier)
-    .filter((entry) => entry.parsed.sessionId === sessionSlug && entry.parsed.kind === kind)
-    .sort((a, b) => {
-      if (a.parsed.timestamp !== b.parsed.timestamp) return a.parsed.timestamp < b.parsed.timestamp ? 1 : -1;
-      if (a.parsed.branch !== b.parsed.branch) return a.parsed.branch < b.parsed.branch ? -1 : 1;
-      return a.name < b.name ? -1 : 1;
-    });
+function slotFragments(fragments, sessionSlug, kind) {
+  return fragments
+    .filter((fragment) => fragment.sessionId === sessionSlug && fragment.kind === kind)
+    .sort(compareNewestFirst);
 }
 
 /**
@@ -204,8 +204,9 @@ export function writeJournal(options) {
   // never by rewriting the stale bytes — so `--supersedes` is the door, and it
   // must name the slot's head (the fragment a correction supersedes is always
   // the newest one, because corrections are ordered).
+  const fragments = registeredFragments(root, carrier);
   const slot = isConversationSession(sessionSlug) && options?.session !== undefined
-    ? slotFragments(root, carrier, sessionSlug, kind)
+    ? slotFragments(fragments, sessionSlug, kind)
     : [];
   if (correction !== undefined) {
     if (options?.session === undefined) {
@@ -231,9 +232,10 @@ export function writeJournal(options) {
     // text forever). The chain rule is the same on both sides — a correction
     // names the newest fragment still uncorrected.
     // The shared slug spans every branch, so its chain is scoped per branch and
-    // kind — the composed log's own unit: without the bound, a stale entry on one
-    // branch could not be corrected while any newer shared entry existed anywhere.
-    const shared = slotFragments(root, carrier, SHARED_SESSION_SLUG, kind).filter((entry) => entry.parsed.branch === slug(branch));
+    // kind by the fragment owner's one reader — the composed log's own unit:
+    // without the bound, a stale entry on one branch could not be corrected
+    // while any newer shared entry existed anywhere.
+    const shared = sharedChain(fragments, { kind, branch });
     const ownTarget = slot.find((entry) => entry.name === correction);
     const sharedTarget = shared.find((entry) => entry.name === correction);
     const target = ownTarget ?? sharedTarget;
@@ -264,7 +266,7 @@ export function writeJournal(options) {
       );
     }
     const second = isoSecond(timestamp).replace(/[-:]/gu, "");
-    if (second <= target.parsed.timestamp) {
+    if (second <= target.timestamp) {
       throw new JournalWriteError(
         `the correction's second ${second} is not newer than ${target.name} — a correction follows the fragment it corrects, and the aggregator consumes newest-first`,
       );
