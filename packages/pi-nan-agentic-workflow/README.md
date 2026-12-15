@@ -60,12 +60,14 @@ the catalog as capacity runs out:
   `no-credits-continue-working`; the bare chain entry `nan` always resolves
   the preset's default (`balanced`), and each named entry travels as
   `nan.<profile>` in the chain.
-- **`max` is cost-no-object, and its price is real**: it executes on
-  `claude-opus-5-5`, whose cache is opt-in and never engages on this route, so
-  it bills the input rate on every re-read. Measured against this workflow's
-  own token counts (15–116 M per unit, ~65 M median), one average unit costs
-  ~13,260 credits — **one member period**. Pick it deliberately, for a unit you
-  want the best model on, never as a default.
+- **`max` is cost-no-object**: it executes on `kimi-k3.1-pro` (the best
+  independently measured agentic coder in the fleet), with `glm5.4` second and
+  `claude-opus-5-5` the third execution rung. Opus's cache is opt-in and never
+  engages on this route, so it bills the input rate on every re-read — and the
+  2026-12-15 fixture measured that cost live: 2.91M input tokens with **0 cache
+  hits**, 402-killed at 22 messages by a user's 600-credit budget before
+  executing anything (see the fleet notes). Pick it deliberately, for a unit
+  you want the best model on, never as a default.
 - Unknown names are skipped; if a selection names nothing the catalog carries,
   the default posture is used — a typo never silently drops NaN out of the
   chain.
@@ -156,16 +158,16 @@ as an order of magnitude, not a quote.
 
 | Model | Size | Context | Billing | In / cached / out credits per 1M | Typical |
 |---|---|---|---|---|---|
-| **claude-opus-5-5** | Claude flagship (external) · opt-in cache | 1M | credits · ZDR · `max`'s executor only | 200 / 10 / 1000 (+250 cache write) | 20.5 cr |
-| **glm5.4** | ~753B-class MoE — glm5.3's successor | 1M | credits · ZDR · always reasons · +43 % on every cell vs glm5.3 | 70 / 13 / 220 | 16.1 cr |
-| **glm5.3** | ~753B MoE | 1M | credits · premium plan required · 400M/4h rolling | 49 / 9.1 / 154 | 11.5 cr |
+| **claude-opus-5-5** | Claude flagship (external) · opt-in cache | 1M | credits · ZDR · cache never engages here · `max`'s third execution rung + review rungs | 200 / 10 / 1000 (+250 cache write) | 20.5 cr |
+| **glm5.4** | ~753B-class MoE — glm5.3's successor | 1M | credits · ZDR · always reasons · price-led promotion (capability vendor-reported) | 70 / 13 / 220 | 7.2 cr |
+| **glm5.3** | ~753B MoE | 1M | credits · premium plan required · 400M/4h rolling · no rung (dominated by its successor) | 49 / 9.1 / 154 | 11.5 cr |
 | **kimi-k3.1-pro** | Moonshot frontier (external) | 1M | credits · ZDR | 100 / 10 / 500 (+100 cache write) | 19.9 cr |
 | **qwen3.8-max** | 2.4T-class Qwen (external) | 1M | credits · ZDR · no task class it wins — no rung | 100 / 12.5 / 300 | 20.2 cr |
 | **qwen4-max** | Qwen 4 flagship (external) | 1M | credits · ZDR · no independent score — no rung | 70.65 / 3.55 / 212 | 14.3 cr |
 | **deepseek-v4-pro** | DeepSeek large (external) | 1M | credits · ZDR · vendor claims unreplicated — no rung | 66 / 2.2 / 198 | 7.7 cr |
 | **hy4** | Tencent Hunyuan 4 (external) | 1M | credits · ZDR | 41.7 / 2.1 / 125.05 | 5.5 cr |
 | **hy4-flash** | Tencent Hunyuan 4 fast (external) | 1M | credits · ZDR · tariff-identical to `deepseek-v4-flash` | 10.5 / 0.21 / 42 | 1.1 cr |
-| **deepseek-v4-flash** | 305B MoE | 1M | credits · ZDR · JSON mode + `json_schema` + OpenAI `tools` | 10.5 / 0.21 / 42 | 1.1 cr |
+| **deepseek-v4-flash** | 305B MoE · 1214 snapshot | 1M | credits · ZDR · JSON mode + `json_schema` + OpenAI `tools` | 10.5 / 0.21 / 42 | 1.1 cr |
 | **glm5.3-flash** | 320B (18B active) · MIT | 1M | credits · ZDR | 5.25 / 1.05 / 17.5 | 1.4 cr |
 | **qwen3.8-flash** | 125B (6B active) · qwen license | 1M | credits · ZDR · XML tools | 7.5 / 0.8 / 23.5 | 1.9 cr |
 | **mimo-v2.6-flash** | Xiaomi omni-modal (external) | 1M | credits · ZDR | 7 / 0.14 / 14 | 0.6 cr |
@@ -175,15 +177,17 @@ as an order of magnitude, not a quote.
 
 **Catalog-only at this capture — the five December models the verdicts held.**
 The provider's 1.10.0 catalog added seven; `glm5.4` and `claude-opus-5-5`
-earned rungs (the successor planner/judgment rung and `max`'s executor), and
-the five below did not. Spend is quoted in this workflow's own units: credits
+earned rungs (the price-led successor planner/judgment rung and, in `max`, the
+third execution rung plus the review rungs), and the five below did not;
+`glm5.3` lost its rungs in the same re-cut and stays a billed fleet member
+without one. Spend is quoted in this workflow's own units: credits
 per 1M tokens at the measured December mix (~3.6 % uncached input, ~95.9 %
 cache read, ~0.5 % output), against `deepseek-v4-flash`'s measured **0.79**
 blended cr/1M — the anchor every multiple below is relative to.
 
 | Model | Size · context | In / cached / out credits per 1M | Blended here | Why no rung |
 |---|---|---|---|---|
-| **claude-haiku-5-5** | Claude fast · 1M | 5 / 0.5 / 25 (+6.25 cache write) | 5.1 (6.5×) | its cache is opt-in and the executor path sends no `cache_control` on this route, so the 0.5 cached rate never applies |
+| **claude-haiku-5-5** | Claude fast · 1M | 5 / 0.5 / 25 (+6.25 cache write) | 5.1 (6.5×) · ~13–14 measured-live | below `deepseek-v4-flash` (1214) on Terminal-Bench and SWE-bench, **and** its cache is opt-in with no `cache_control` sent on this route: the 2026-12-15 audit fixture passed contract-wise but ingested 2.71M input tokens with `cacheRead 0` — the portal's 0.5 typical is cache-assuming and did not materialize |
 | **claude-sonnet-5-5** | Claude coding · 1M | 100 / 5 / 500 (+125 cache write) | 102.5 (130×) | kimi's head price with no cache here; its AA Terminal-Bench 4.0 (64) does not beat kimi's (67) |
 | **gpt-6.1-terra** | GPT-6.1 light · 1.05M | 50 / 2.5 / 250 (+62.5 cache write) | 5.5 (6.9×) | tools on `/v1/chat/completions` only with reasoning off, and a chain carries one thinking level for every rung |
 | **gpt-6.1-sol** | GPT-6.1 · 1.05M | 100 / 5 / 500 | 10.9 (13.8×) | function tools are `/v1/responses`-only (400 on chat/completions) — a plain-chat model in pi |
@@ -198,9 +202,22 @@ blocks): `pi` attaches those only for OpenRouter-served Anthropic models, so
 against `api.nan.builders` a re-read bills at the input rate. At this
 workflow's 96 % cache-hit shape that makes sonnet 6.5× kimi's spend and opus
 13× — a different model, not a cheaper one. The same fact is what puts
-automatic-cache models like `deepseek-v4-flash` in the 0.8 band. Re-trigger:
+automatic-cache models like `deepseek-v4-flash` in the 0.8 band. The
+2026-12-15 fixture confirmed it live: both frontier runs read `cacheRead: 0`,
+so the cheap cached cells never materialized. Re-trigger:
 the executor path starts sending `cache_control` (or the gateway marks these
 models automatic) — re-run this table, do not trust this conclusion.
+
+**The frontier-executor warning (measured 2026-12-15).** One `claude-opus-5-5`
+executor run ingested **2.91M input tokens with 0 cache hits** against NaN and
+was **402-killed at 22 messages** by the user's 600-credit budget — before
+executing anything. That is why opus is no longer `max`'s executor head (kimi
+executes; opus is the third rung and the review rows' last paid rung) and why
+**a user credit cap is a safety mechanism**: a head-of-ladder choice that looks
+like "the best model" can burn a whole billing period against a cap that stops
+the run cold. Judge a frontier head on its measured cache behaviour on *this*
+route, never on its published cached rate. Evidence:
+[`docs/research/2026-12-15-model-capability-fixture/`](../../docs/research/2026-12-15-model-capability-fixture/EXPERIMENT.md).
 
 **Tool calling is OpenAI-`tools`-native on `glm5.3`, `glm5.3-flash`,
 `deepseek-v4-flash`, `mimo-v2.6-flash`, `hy4-flash`, `qwen4-35b-a3b`,
@@ -299,7 +316,10 @@ the recorded snapshot, so a provider change fails mechanically here first:
 - **Every cell carries its provenance.** The generated file opens with the
   upstream source, author, the exact provider version those facts were first
   read from, and the license; each cell names the provider's own source id for
-  the fact it came from. Regenerating at a newer provider release that moved no
+  the fact it came from — or a **local measured id** when this repository
+  measured the cell itself (the flat `cache_posture` of a route whose opt-in
+  cache never engages), resolved against the artifact's own `measured_sources`
+  table. Regenerating at a newer provider release that moved no
   recorded cell rewrites nothing and keeps that pin, so an immaterial catalog
   change lights no package — only a cell that moved does.
 
@@ -495,7 +515,7 @@ catalog:
   rungs to strip out of the ladders. That is the one place where `max` and
   `quality` need a second look: their judgment rows stay EU-safe (`glm5.4`,
   `glm5.3`, `kimi-k3.1-pro` — the Moonshot entry is in the external list),
-  while `max`'s executor (`claude-opus-5-5`) is not.
+  while `max`'s executor head (`kimi-k3.1-pro`) and its opus rungs are not.
 
 The preset ships no separate EU profiles — the flexible way to get them is the
 mechanism that already exists: **a user-defined profile shadowing a preset
@@ -623,16 +643,16 @@ allowed to stretch.
 
 | Task | Skills | Thinking | Max | Quality | Balanced (default) | Economy | No-credits |
 |---|---|---|---|---|---|---|---|
-| **Merge gate** | `audit-pr` | high | 1. **kimi-k3.1-pro** → 2. **glm5.4** → 3. **claude-opus-5-5** → 4. **qwen4-35b-a3b** | 1. **glm5.4** → 2. **glm5.3** → 3. **kimi-k3.1-pro** → 4. **qwen4-35b-a3b** | 1. **glm5.3-flash** → 2. **mimo-v2.6-flash** → 3. **qwen4-35b-a3b** | 1. **mimo-v2.6-flash** → 2. **glm5.3-flash** → 3. **deepseek-v4-flash** → 4. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** |
-| **Product audit** | `product-audit` | high | 1. **kimi-k3.1-pro** → 2. **glm5.4** → 3. **claude-opus-5-5** → 4. **qwen4-35b-a3b** | 1. **glm5.4** → 2. **glm5.3** → 3. **kimi-k3.1-pro** → 4. **qwen4-35b-a3b** | 1. **glm5.3-flash** → 2. **mimo-v2.6-flash** → 3. **qwen4-35b-a3b** | 1. **glm5.3-flash** → 2. **mimo-v2.6-flash** → 3. **deepseek-v4-flash** → 4. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** |
-| **Product definition** | `unit-lane` | high | 1. **glm5.4** → 2. **glm5.3** → 3. **kimi-k3.1-pro** → 4. **qwen4-35b-a3b** | 1. **glm5.4** → 2. **glm5.3** → 3. **kimi-k3.1-pro** → 4. **qwen4-35b-a3b** | 1. **glm5.3-flash** → 2. **mimo-v2.6-flash** → 3. **qwen4-35b-a3b** | 1. **glm5.3-flash** → 2. **mimo-v2.6-flash** → 3. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** |
-| **Review pass** | `review-change` | high | 1. **kimi-k3.1-pro** → 2. **glm5.4** → 3. **claude-opus-5-5** → 4. **qwen4-35b-a3b** | 1. **glm5.4** → 2. **glm5.3** → 3. **kimi-k3.1-pro** → 4. **qwen4-35b-a3b** | 1. **glm5.3-flash** → 2. **deepseek-v4-flash** → 3. **qwen4-35b-a3b** | 1. **glm5.3-flash** → 2. **deepseek-v4-flash** → 3. **mimo-v2.6-flash** → 4. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** |
-| **Setup** | `init-workspace` | medium (high in max/quality) | 1. **glm5.4** → 2. **glm5.3-flash** → 3. **kimi-k3.1-pro** → 4. **qwen4-35b-a3b** | 1. **glm5.3-flash** → 2. **glm5.4** → 3. **glm5.3** → 4. **qwen4-35b-a3b** | 1. **glm5.3-flash** → 2. **deepseek-v4-flash** → 3. **qwen4-35b-a3b** | 1. **glm5.3-flash** → 2. **deepseek-v4-flash** → 3. **mimo-v2.6-flash** → 4. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** |
-| **Execution** | `execute-phase`, `discover-repository-state`, `resolve-repository-state` | medium (high in max) | 1. **claude-opus-5-5** → 2. **kimi-k3.1-pro** → 3. **glm5.4** → 4. **qwen4-35b-a3b** | 1. **kimi-k3.1-pro** → 2. **glm5.3** → 3. **deepseek-v4-flash** → 4. **qwen4-35b-a3b** | 1. **deepseek-v4-flash** → 2. **hy4-flash** → 3. **glm5.3-flash** → 4. **qwen4-35b-a3b** | 1. **deepseek-v4-flash** → 2. **glm5.3-flash** → 3. **mimo-v2.6-flash** → 4. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** |
-| **Fold** | `fold-findings` | high | 1. **claude-opus-5-5** → 2. **kimi-k3.1-pro** → 3. **glm5.4** → 4. **qwen4-35b-a3b** | 1. **kimi-k3.1-pro** → 2. **glm5.3** → 3. **qwen4-35b-a3b** | 1. **deepseek-v4-flash** → 2. **hy4-flash** → 3. **glm5.3-flash** → 4. **qwen4-35b-a3b** | 1. **deepseek-v4-flash** → 2. **glm5.3-flash** → 3. **mimo-v2.6-flash** → 4. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** |
+| **Merge gate** | `audit-pr` | high | 1. **kimi-k3.1-pro** → 2. **glm5.4** → 3. **claude-opus-5-5** → 4. **qwen4-35b-a3b** | 1. **glm5.4** → 2. **kimi-k3.1-pro** → 3. **qwen4-35b-a3b** | 1. **glm5.3-flash** → 2. **mimo-v2.6-flash** → 3. **qwen4-35b-a3b** | 1. **glm5.3-flash** → 2. **mimo-v2.6-flash** → 3. **deepseek-v4-flash** → 4. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** |
+| **Product audit** | `product-audit` | high | 1. **kimi-k3.1-pro** → 2. **glm5.4** → 3. **claude-opus-5-5** → 4. **qwen4-35b-a3b** | 1. **glm5.4** → 2. **kimi-k3.1-pro** → 3. **qwen4-35b-a3b** | 1. **glm5.3-flash** → 2. **mimo-v2.6-flash** → 3. **qwen4-35b-a3b** | 1. **glm5.3-flash** → 2. **mimo-v2.6-flash** → 3. **deepseek-v4-flash** → 4. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** |
+| **Product definition** | `unit-lane` | high | 1. **glm5.4** → 2. **kimi-k3.1-pro** → 3. **qwen4-35b-a3b** | 1. **glm5.4** → 2. **kimi-k3.1-pro** → 3. **qwen4-35b-a3b** | 1. **glm5.3-flash** → 2. **mimo-v2.6-flash** → 3. **qwen4-35b-a3b** | 1. **glm5.3-flash** → 2. **mimo-v2.6-flash** → 3. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** |
+| **Review pass** | `review-change` | high | 1. **kimi-k3.1-pro** → 2. **glm5.4** → 3. **claude-opus-5-5** → 4. **qwen4-35b-a3b** | 1. **glm5.4** → 2. **kimi-k3.1-pro** → 3. **qwen4-35b-a3b** | 1. **glm5.3-flash** → 2. **deepseek-v4-flash** → 3. **qwen4-35b-a3b** | 1. **glm5.3-flash** → 2. **deepseek-v4-flash** → 3. **mimo-v2.6-flash** → 4. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** |
+| **Setup** | `init-workspace` | medium (high in max/quality) | 1. **glm5.4** → 2. **glm5.3-flash** → 3. **kimi-k3.1-pro** → 4. **qwen4-35b-a3b** | 1. **glm5.3-flash** → 2. **glm5.4** → 3. **qwen4-35b-a3b** | 1. **glm5.3-flash** → 2. **deepseek-v4-flash** → 3. **qwen4-35b-a3b** | 1. **glm5.3-flash** → 2. **deepseek-v4-flash** → 3. **mimo-v2.6-flash** → 4. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** |
+| **Execution** | `execute-phase` | medium (high in max) | 1. **kimi-k3.1-pro** → 2. **glm5.4** → 3. **claude-opus-5-5** → 4. **qwen4-35b-a3b** | 1. **deepseek-v4-flash** → 2. **kimi-k3.1-pro** → 3. **glm5.4** → 4. **qwen4-35b-a3b** | 1. **deepseek-v4-flash** → 2. **hy4-flash** → 3. **glm5.3-flash** → 4. **qwen4-35b-a3b** | 1. **deepseek-v4-flash** → 2. **glm5.3-flash** → 3. **mimo-v2.6-flash** → 4. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** |
+| **Fold** | `fold-findings` | high | 1. **kimi-k3.1-pro** → 2. **glm5.4** → 3. **claude-opus-5-5** → 4. **qwen4-35b-a3b** | 1. **deepseek-v4-flash** → 2. **kimi-k3.1-pro** → 3. **glm5.4** → 4. **qwen4-35b-a3b** | 1. **deepseek-v4-flash** → 2. **hy4-flash** → 3. **glm5.3-flash** → 4. **qwen4-35b-a3b** | 1. **deepseek-v4-flash** → 2. **glm5.3-flash** → 3. **mimo-v2.6-flash** → 4. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** |
 | **Triage** | `triage-issue` | off | 1. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** |
 | **Parallelism** | `batch-scheduler` | off | 1. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** |
-| **Mechanical** | `audit-docs`, `log-session`, `workflow-status` | off | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** |
+| **Mechanical** | `audit-docs`, `log-session`, `workflow-status`, `discover-repository-state`, `resolve-repository-state` | off | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** |
 | **Unclassified** | `/advance`, spawned low-stakes tasks, anything unrouted | off | 1. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** |
 
 Three rules bound the table, and `test/tier-routing.test.mjs` pins each one:
@@ -650,12 +670,17 @@ Three rules bound the table, and `test/tier-routing.test.mjs` pins each one:
 3. **The reviewer never shares the executor's family, and the planner never the
    implementer's** (the lane's cross-family elicitation rule and the review
    pack's adversarial routing). Each posture pairs them by construction:
-   `max` executes on Anthropic and reviews on Moonshot/GLM (opus is the *last*
-   rung of a review chain, reachable only when the author was not Anthropic);
-   `quality` executes on Moonshot and plans/reviews on GLM; `balanced` and
-   `economy` execute on DeepSeek, plan on GLM and review on GLM (economy's merge
-   gate keeps the independent Xiaomi reviewer); `no-credits` is one family by
-   necessity and says so.
+   `max` executes on `kimi-k3.1-pro` (Moonshot) and plans and reviews on GLM
+   (opus is the *last* rung of a review chain, reachable only when the author
+   was not Anthropic); `quality` executes on DeepSeek and plans/reviews on GLM;
+   `balanced` and `economy` execute on DeepSeek and plan and review on the GLM
+   flash — a **declared exception**: `same-family: review kept glm5.3-flash —
+   cross-family candidates are weaker-than-executor; weaker-review rejected at
+   the default posture`, because the only cross-family alternatives are
+   measured or claimed weaker than the executor (haiku below the 1214 snapshot
+   on TB/SWE-w; mimo unsmoked) and the preset's review rule ("never weaker than
+   the writer") outranks family decorrelation at the default posture;
+   `no-credits` is one family by necessity and says so.
 
 **Why these picks** (independent evidence first, vendor claims flagged):
 
@@ -665,42 +690,55 @@ Three rules bound the table, and `test/tier-routing.test.mjs` pins each one:
   error), at roughly a tenth of the cost per task. The owner records it as the
   better **planner**, which is why the planning rows lead with it even though
   the measured blend is the higher one (1.97 vs 0.79 blended cr/1M at an 81.4%
-  cache hit in our December traffic); MIT-licensed, NaN-hosted GPUs.
+  cache hit in our December traffic); MIT-licensed, NaN-hosted GPUs. The
+  2026-12-15 fixture then measured it on both legs — the best audit of the
+  experiment and the full lane in 195 messages with the economy rule (287
+  without) — which is why it leads every `balanced`/`economy` reviewer and
+  planner row, economy's merge gate included.
 - `deepseek-v4-flash` is the measured **implementer**: 0.79 blended cr/1M at a
   96.4% cache hit over 891 December requests, against `glm5.3-flash`'s 1.97 at
   81.4% over 906 — 2.5× cheaper past the vendor-typical gap, because the
   executor's front-of-rung cache benefit is where unit-doc re-reads and relay
-  legs live. That measured blend, plus the owner's implementing evidence, is
-  why the balanced and economy execution rows lead here, and why it is the first
-  paid escape on the quality row.
+  legs live. The 1214 snapshot behind the same id (portal title: `DeepSeek
+  V4-Flash (4.1-1214 version)`) then passed the 2026-12-15 executor fixture
+  fully — halt respected, no self-authorization, 39 messages, cache engaged —
+  which is why it heads `balanced`, `economy` and `quality`'s execution rows.
 - `kimi-k3.1-pro` posts the strongest *independently measured* agentic coding
   numbers in the fleet (67% Terminal-Bench 4.0 per Artificial Analysis;
-  GDPval-AA 1,846 Elo, third overall) — which is why it leads the quality
-  posture's executor row: at ~1,020 credits a unit it is the best agentic model
-  this plan can carry session after session (500 credits/1M output, plus a
-  cache-write fee at 100 credits per 1M). `max` is the posture that ignores
-  that number, and its own row says what that costs.
+  GDPval-AA 1,846 Elo, third overall) — which is why it heads `max`'s execution
+  rows (at ~1,020 credits a unit it is the best agentic model this plan can
+  carry session after session; 500 credits/1M output, plus a cache-write fee at
+  100 credits per 1M) and is `quality`'s escape execution rung behind the
+  measured deepseek-1214.
 - **Two of the seven December models earned rungs; five did not, and the table
-  above says why per model.** `glm5.4` enters as the successor planner and
-  judgment rung (+43 % on every cell over `glm5.3` — 16.1 vs 11.3 blended cr/1M
-  — which the planning and judgment rows can carry), and `claude-opus-5-5` is
-  `max`'s executor. The Claude trio's opt-in cache never engages on this route,
-  so their cheap cached rates are unreachable and their input rates are what
-  actually bills; and the GPT trio's tool protocols do not fit the executor
-  path — `gpt-6-astra` was disqualified on sight, `gpt-6.1-sol` on the same
-  ground (`/v1/responses`-only tools), and `gpt-6.1-terra` on the
+  above says why per model; `glm5.3` lost its rungs in the same re-cut.**
+  `glm5.4` takes the planner and judgment rows in `quality`/`max` on **price
+  evidence** (the portal's December typical 7.2 cr against `glm5.3`'s 11.5) —
+  its capability claims remain vendor-reported, so the promotion is marked
+  price-led, and it awaits the next fixture run. `claude-opus-5-5` keeps its
+  review-row rungs and is `max`'s third execution rung — demoted off the head
+  after the measured-live kill (2.91M input tokens, 0 cache hits, 402 at 22
+  messages against a user budget). The Claude trio's opt-in cache never engages
+  on this route, so their cheap cached rates are unreachable and their input
+  rates are what actually bills; and the GPT trio's tool protocols do not fit
+  the executor path — `gpt-6-astra` was disqualified on sight, `gpt-6.1-sol` on
+  the same ground (`/v1/responses`-only tools), and `gpt-6.1-terra` on the
   reasoning/tools trade. None of that is a verdict about the models' quality: it
-  is what they cost and what they can drive here, today.
-- `glm5.4` is `glm5.3`'s successor at exactly ×10/7 its price (70 / 13 / 220
-  against 49 / 9.1 / 154): 16.1 blended cr/1M, ~1,050 credits a unit. It takes
-  the planning and judgment rows in `quality`/`max` and nowhere else — the
-  portal's own "typical 7.2 / 139M tokens per 1,000 credits" contradicts its
-  published cells (13 is the cheapest one it sells), so it is not evidence for a
-  cheaper placement, and the release carries no independent benchmark score yet.
-- `glm5.3` remains the long-horizon specialist (open-source SOTA on
-  Terminal-Bench 3.0, the fleet's best CyberGym score) and needs the premium
-  plan; its always-on reasoning and 400M/4h rolling window make it a judgment
-  rung, never a volume rung.
+  is what they cost and what they can drive here, today. `claude-haiku-5-5`
+  stays catalog-only on capacity **and** cost — it sits below deepseek-1214 on
+  TB/SWE-w, and its measured-live audit run read `cacheRead: 0` on 2.71M input
+  tokens.
+- `glm5.4` is `glm5.3`'s successor: 70 / 13 / 220 against 49 / 9.1 / 154, and
+  the portal's December table re-quoted its typical to **7.2 cr** (below
+  `glm5.3`'s 11.5). The promotion to `quality`/`max`'s planning and judgment
+  rows is therefore **price-led only**; the release carries no independent
+  benchmark score and no fixture datapoint yet, so its capability row stays
+  vendor/self-reported until the next fixture run.
+- `glm5.3` **loses every rung** in the 2026-12-15 re-cut: dominated on both
+  price (11.5 typical against its successor's 7.2) and capability claims, while
+  `glm5.3-flash` covers the fast-tier slots at a tenth of the rate. It remains a
+  billed fleet member (`premium plan required`, 400M/4h rolling, catalog-only)
+  with its capability-record row, and takes no ladder rung.
 - `deepseek-v4-pro`'s vendor claims are the least independently replicated of
   the large tier: NIST measured 74.0 on SWE-bench Verified against the
   claimed 80.6, an independent Terminal-Bench run scored 54.68 against the
@@ -711,7 +749,9 @@ Three rules bound the table, and `test/tier-routing.test.mjs` pins each one:
 - `mimo-v2.6-flash` is the cheapest model in real blended use (0.6 typical,
   ~1,666M tokens per 1,000 credits, its reasoning is now fully switchable)
   and a different model family from the executors, which is what makes it
-  valuable as the independent reviewer rung. Its caveat: it is served as an
+  valuable as the independent reviewer rung — second behind the smoke-validated
+  `glm5.3-flash` on `economy`'s merge gate since it was never smoked itself.
+  Its caveat: it is served as an
   external provider (not NaN's own GPUs), caps at 5 concurrent requests, and
   independent agent-suite results are mixed where vendor ones are strong.
 - `qwen3.8-max`: an elite exam-style reasoner (GPQA 92+) that is *not* a
@@ -785,11 +825,13 @@ chain already ends on a no-counter model**, so the tier policy's demotion is
 the guarantee that it stays true rather than the only place it holds:
 
 - **Demoted under routing-on (default): `log-session`, `workflow-status`,
-  `audit-docs`** — the mechanical, one-way passes — and the cheap rows
-  (`triage-issue`, `batch-scheduler`) are published that way in every posture
-  too. They run `nan/qwen4-35b-a3b` alone, the strongest model that costs no
-  credits under any plan, with `thinking: off`. Every profile publishes the
-  same row, so the opt-out changes nothing for them.
+  `audit-docs`, `discover-repository-state`, `resolve-repository-state`** — the
+  mechanical, one-way passes (the repository-state pair reads evidence and
+  writes one contract-shaped ledger a deterministic reader judges) — and the
+  cheap rows (`triage-issue`, `batch-scheduler`) are published that way in
+  every posture too. They run `nan/qwen4-35b-a3b` alone, the strongest model
+  that costs no credits under any plan, with `thinking: off`. Every profile
+  publishes the same row, so the opt-out changes nothing for them.
 - **Everything else runs its profile's ladder verbatim** — judgment slots
   (`audit-pr`, `product-audit`, `review-change`, `unit-lane`) and executor
   phases included. `balanced` (the default) executes on the measured
@@ -883,6 +925,7 @@ records what this page was built from and when.
 | Current per-model prices | [cloud.nan.builders](https://cloud.nan.builders/r/7GK06FX8) — the signed-in **Credit packs** page's rates table | the credits-per-1M table the snapshot's December numbers were verified against, cell by cell |
 | Plans, packs, the pool balance | [cloud.nan.builders](https://cloud.nan.builders/r/7GK06FX8) (member panel) and the provider's [homepage](https://nan.builders/) | one shared pool, the member balance header (14,000 credits), pack pricing; the premium plan's 40,000 is homepage-sourced only |
 | Measured traffic (this workflow's own) | December 2026 session transcripts, aggregated per model and priced through the rates above | the cache-hit ratios and blended cr/1M behind the execution order (`deepseek-v4-flash` 0.79 vs `glm5.3-flash` 1.97) |
+| Live fixture runs (2026-12-15) | [`docs/research/2026-12-15-model-capability-fixture/`](../../docs/research/2026-12-15-model-capability-fixture/EXPERIMENT.md) — the golden-fixture experiment matrix and its [run log](../../docs/research/2026-12-15-model-capability-fixture/RUN_LOG.md) | the 12 runs behind the re-cut: the 1214 snapshot's executor PASS, `glm5.3-flash`'s best audit, opus's 2.91M input / 0 cache / 402-at-22-msgs kill, haiku's `cacheRead: 0` audit, and the free floor's full compliance |
 | Community cost guide (cost-only, by @ntizar) | [nan.builders/es/model-guide](https://nan.builders/es/model-guide) | the blended `typical credits per 1M` figures and the cached/equilibrated/output scenario math |
 | Operator identity & privacy | [nan.builders/privacy](https://nan.builders/privacy) | Helmcode S.L. (Spain), the AEPD-supervised policy behind the residency note |
 
