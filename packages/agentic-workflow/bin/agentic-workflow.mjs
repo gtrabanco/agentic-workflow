@@ -295,7 +295,8 @@ function collectTree(root) {
     let entries;
     try {
       entries = readdirSync(dir, { withFileTypes: true });
-    } catch {
+    } catch (error) {
+      if (error instanceof CliExit) throw error;
       continue;
     }
     for (const entry of entries) {
@@ -531,6 +532,7 @@ async function runDocOpPositional(g) {
     try {
       return readFileSync(g.file, "utf8");
     } catch (e) {
+      if (e instanceof CliExit) throw e;
       throw new Error(`cannot read the document (${g.file}): ${e.message}`);
     }
   };
@@ -571,6 +573,7 @@ async function runDocOpPositional(g) {
             ? readFileSync(bodySource, "utf8")
             : bodySource;
     } catch (e) {
+      if (e instanceof CliExit) throw e;
       throw new Error(`cannot read the body source (${bodySource}): ${e.message}`);
     }
     const section = resolveSectionRef(source, relativeDocPath(g.file), g.section);
@@ -588,6 +591,7 @@ async function runDocOpPositional(g) {
       try {
         writeFileSync(g.file, result);
       } catch (e) {
+        if (e instanceof CliExit) throw e;
         docRefuse("WRITE", `cannot write the document (${g.file}): ${e.message}`);
       }
     }
@@ -691,6 +695,7 @@ export function installSynchronousStdout() {
       try {
         offset += writeSync(1, bytes, offset, bytes.length - offset);
       } catch (error) {
+        if (error instanceof CliExit) throw error;
         if (error && error.code === "EPIPE") break;
         if (error && (error.code === "EAGAIN" || error.code === "EWOULDBLOCK")) {
           // A full pipe with a non-blocking descriptor: wait for the reader, then
@@ -961,6 +966,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
         try {
           argv = parseRelayArgs(restArgs, { defaultWorkspace: rootDir });
         } catch (e) {
+          if (e instanceof CliExit) throw e;
           if (!(e instanceof RelayUsageError)) throw e;
           process.stderr.write(`RELAY REFUSAL — ${e.message}\n`);
           process.stderr.write(RELAY_USAGE);
@@ -973,6 +979,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
           try {
             return readFileSync(resolve(file), "utf8");
           } catch (error) {
+            if (error instanceof CliExit) throw error;
             // Present-but-unreadable is never "unconfigured": reading it as absent
             // would let a leg inherit the conductor's model, the defect #798 reports.
             process.stderr.write(`RELAY REFUSAL — ${scope} config is present but unreadable: ${error instanceof Error ? error.message : String(error)}\n`);
@@ -994,6 +1001,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
             budgetsLabel: labelFor(process.env.RELAY_PACKET_BUDGETS, budgetsPath, "docs/workflow/SKILL_CONTEXT_BUDGETS.json"),
           });
         } catch (e) {
+          if (e instanceof CliExit) throw e;
           if (!(e instanceof RelayUsageError)) throw e;
           process.stderr.write(`RELAY REFUSAL — ${e.message}\n`);
           process.stderr.write(`${helpPointer("relay")}\n`);
@@ -1029,6 +1037,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
           try {
             text = readFileSync(resolve(path), "utf8");
           } catch (error) {
+            if (error instanceof CliExit) throw error;
             sensorRefuse("PASSES", `${scope} config is present but unreadable: ${error instanceof Error ? error.message : String(error)}`);
           }
           return text;
@@ -1041,6 +1050,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
             command: flags.command ?? DEFAULT_REVIEW_COMMAND,
           });
         } catch (e) {
+          if (e instanceof CliExit) throw e;
           if (!(e instanceof PassesError)) throw e;
           process.stderr.write(`PASSES REFUSAL — ${e.message}\n`);
           process.stderr.write(`${helpPointer("resolve-passes")}\n`);
@@ -1072,6 +1082,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
         try {
           text = readFileSync(docPath, "utf8");
         } catch (error) {
+          if (error instanceof CliExit) throw error;
           sensorRefuse("VERIFY", `unit doc is present but unreadable: ${error instanceof Error ? error.message : String(error)}`);
         }
         // headExists wires the fabricated-receipt check to the containing repo:
@@ -1211,6 +1222,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
                 pid,
               });
             } catch (e) {
+              if (e instanceof CliExit) throw e;
               if (!(e instanceof CheckError)) throw e;
               sensorRefuse("RESOURCES", e.message);
             }
@@ -1236,6 +1248,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
           try {
             expect = JSON.parse(flags.expect);
           } catch (error) {
+            if (error instanceof CliExit) throw error;
             sensorRefuse("RESOURCES", `--expect is not valid JSON: ${error instanceof Error ? error.message : String(error)}`);
           }
           const verdict = admitTrial({
@@ -1255,6 +1268,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
           process.stdout.write(`${JSON.stringify(verdict, null, 2)}\n`);
           process.exit(0);
         } catch (e) {
+          if (e instanceof CliExit) throw e;
           if (!(e instanceof ResourcesError)) throw e;
           sensorRefuse("RESOURCES", e.message);
         }
@@ -1271,6 +1285,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
         try {
           grammar = parseDocArgs(restArgs);
         } catch (e) {
+          if (e instanceof CliExit) throw e;
           process.stderr.write(`doc: ${e.message}\n`);
           process.stderr.write(`${helpPointer("doc")}\n`);
           process.exit(1);
@@ -1279,6 +1294,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
           try {
             await runDocOpPositional(grammar);
           } catch (e) {
+            if (e instanceof CliExit) throw e;
             if (e instanceof SectionLocatorError) docRefuse(e.code, e.message);
             process.stderr.write(`doc: ${e.message}\n`);
             process.stderr.write(`${helpPointer("doc")}\n`);
@@ -1329,6 +1345,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
           // machine receipt on stdout is untouched either way.
           envelope = await runDocOp(grammar, { rootDir: process.cwd(), feedback });
         } catch (e) {
+          if (e instanceof CliExit) throw e;
           // IO/store failures are usage/IO territory (exit 1, D3); the message
           // goes to stderr and stdout stays empty.
           process.stderr.write(`doc: ${e.message}\n`);
@@ -1415,6 +1432,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
           try {
             return await runDoctor({ root: flags.root, check: flags.check });
           } catch (error) {
+            if (error instanceof CliExit) throw error;
             if (error instanceof DoctorRefusal) doctorRefuse(error.message);
             throw error;
           }
@@ -1448,6 +1466,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
             ops: realSetupOps({ root: flags.root, doctor: readEnvelope }),
           });
         } catch (error) {
+          if (error instanceof CliExit) throw error;
           if (error instanceof DoctorRefusal) doctorRefuse(error.message);
           throw error;
         }
@@ -1514,6 +1533,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
             if (sectionIssues.length > 0) refusePermissions("the config file is not valid", sectionIssues);
             if (section.value.enabled !== false) guards = section.value.guards ?? {};
           } catch (error) {
+            if (error instanceof CliExit) throw error;
             if (!(error instanceof ConfigError)) throw error;
             if (error.code === "INVALID") {
               refusePermissions("the config file is not valid", error.issues);
@@ -1610,12 +1630,14 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
         try {
           text = factsPath === "-" ? readFileSync(0, "utf8") : readFileSync(resolve(factsPath), "utf8");
         } catch (error) {
+          if (error instanceof CliExit) throw error;
           logRefuse(`cannot read the facts payload (${factsPath}): ${error.message}`);
         }
         let payload;
         try {
           payload = JSON.parse(text);
         } catch (error) {
+          if (error instanceof CliExit) throw error;
           logRefuse(`the facts payload is not JSON: ${error.message}`);
         }
         const receipt = renderReceipt(payload);
@@ -1654,6 +1676,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
             try {
               receipt = checkJournal({ root: rootDir, journalDir: flags["journal-dir"] });
             } catch (error) {
+              if (error instanceof CliExit) throw error;
               if (error instanceof JournalAggregateError) journalRefuse(error.message);
               throw error;
             }
@@ -1681,6 +1704,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
               logPath: flags.log,
             });
           } catch (error) {
+            if (error instanceof CliExit) throw error;
             if (error instanceof JournalAggregateError) journalRefuse(error.message);
             throw error;
           }
@@ -1692,6 +1716,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
           try {
             flags = parseWriteArgs(restArgs);
           } catch (error) {
+            if (error instanceof CliExit) throw error;
             if (error instanceof JournalWriteError) journalRefuse(error.message);
             throw error;
           }
@@ -1700,6 +1725,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
             try {
               return readFileSync(resolve(rootDir, value), "utf8");
             } catch (error) {
+              if (error instanceof CliExit) throw error;
               journalRefuse(`cannot read the ${label} (${value}): ${error.message}`);
             }
           };
@@ -1709,6 +1735,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
             try {
               facts = JSON.parse(text);
             } catch (error) {
+              if (error instanceof CliExit) throw error;
               journalRefuse(`the facts payload is not JSON: ${error.message}`);
             }
           }
@@ -1735,6 +1762,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
               journalDir: flags["journal-dir"],
             });
           } catch (error) {
+            if (error instanceof CliExit) throw error;
             if (WRITE_REFUSALS.some((kindOf) => error instanceof kindOf)) journalRefuse(error.message);
             throw error;
           }
@@ -1746,6 +1774,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
           try {
             flags = parseHeadlessArgs(restArgs);
           } catch (error) {
+            if (error instanceof CliExit) throw error;
             if (error instanceof JournalHeadlessError) journalRefuse(error.message);
             throw error;
           }
@@ -1755,6 +1784,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
             try {
               return readFileSync(resolve(rootDir, source), "utf8");
             } catch (error) {
+              if (error instanceof CliExit) throw error;
               journalRefuse(`cannot read the --block source (${source}): ${error.message}`);
             }
           };
@@ -1777,6 +1807,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
               context: { workflow: flags.workflow, runId: flags["run-id"], actor: flags.actor },
             });
           } catch (error) {
+            if (error instanceof CliExit) throw error;
             if (error instanceof JournalHeadlessError || WRITE_REFUSALS.some((kindOf) => error instanceof kindOf)) {
               journalRefuse(error.message);
             }
@@ -1801,6 +1832,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
           try {
             name = fragmentName({ timestamp, branch, kind, sessionId: flags.session ?? "local" });
           } catch (error) {
+            if (error instanceof CliExit) throw error;
             if (error instanceof FragmentError) journalRefuse(error.message);
             throw error;
           }
@@ -1832,6 +1864,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
             if (parsed.json) console.log(JSON.stringify(receipt, null, 2));
             else printReceipt(receipt);
           } catch (e) {
+            if (e instanceof CliExit) throw e;
             refuse(e.message);
           }
         } else if (op === "setSection") {
@@ -1840,7 +1873,8 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
           let body;
           try {
             body = readFileSync(rawArgs[3], "utf8");
-          } catch {
+          } catch (error) {
+            if (error instanceof CliExit) throw error;
             body = rawArgs[3];
           }
           try {
@@ -1848,6 +1882,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
             if (parsed.json) console.log(JSON.stringify(receipt, null, 2));
             else printReceipt(receipt);
           } catch (e) {
+            if (e instanceof CliExit) throw e;
             refuse(e.message);
           }
         } else if (op === "evidence") {
@@ -1857,6 +1892,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
             if (parsed.json) console.log(JSON.stringify(receipt, null, 2));
             else printReceipt(receipt);
           } catch (e) {
+            if (e instanceof CliExit) throw e;
             refuse(e.message);
           }
         } else if (op === "progress") {
@@ -1866,6 +1902,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
             if (parsed.json) console.log(JSON.stringify(receipt, null, 2));
             else printReceipt(receipt);
           } catch (e) {
+            if (e instanceof CliExit) throw e;
             refuse(e.message);
           }
         } else if (op === "validate") {
@@ -1918,6 +1955,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
             if (parsed.json) console.log(JSON.stringify(receipt, null, 2));
             else printReceipt(receipt);
           } catch (e) {
+            if (e instanceof CliExit) throw e;
             refuse(e.message);
           }
         } else {
@@ -1988,6 +2026,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
               if (row) console.log(`row: ${row.line}`);
             }
           } catch (e) {
+            if (e instanceof CliExit) throw e;
             refuse(e.message);
           }
           break;
@@ -2010,6 +2049,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
             if (parsed.json) console.log(JSON.stringify(receipt, null, 2));
             else printReceipt(receipt);
           } catch (e) {
+            if (e instanceof CliExit) throw e;
             refuse(e.message);
           }
           break;
@@ -2028,6 +2068,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
             if (parsed.json) console.log(JSON.stringify(receipt, null, 2));
             else printReceipt(receipt);
           } catch (e) {
+            if (e instanceof CliExit) throw e;
             refuse(e.message);
           }
         } else if (rawArgs[0] === "annotate" || (rawArgs[0] && rawArgs[1] === "annotate")) {
@@ -2041,6 +2082,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
             if (parsed.json) console.log(JSON.stringify(receipt, null, 2));
             else printReceipt(receipt);
           } catch (e) {
+            if (e instanceof CliExit) throw e;
             refuse(e.message);
           }
         } else if (rawArgs[0] === "check" || (rawArgs[0] && rawArgs[1] === "check")) {
@@ -2146,6 +2188,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
             }
             process.exit(ok ? 0 : 1);
           } catch (e) {
+            if (e instanceof CliExit) throw e;
             refuse(e.message);
           }
         } else {
@@ -2168,6 +2211,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
           if (parsed.json) console.log(JSON.stringify(receipt, null, 2));
           printReceipt(receipt);
         } catch (e) {
+          if (e instanceof CliExit) throw e;
           refuse(e.message);
         }
         break;
@@ -2188,6 +2232,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
           else printReceipt(receipt);
           if (!receipt.ok) refuse("Ceiling shrinkage without growth source");
         } catch (e) {
+          if (e instanceof CliExit) throw e;
           refuse(e.message);
         }
         break;
@@ -2208,6 +2253,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
             if (parsed.json) console.log(JSON.stringify(receipt, null, 2));
             else printReceipt(receipt);
           } catch (e) {
+            if (e instanceof CliExit) throw e;
             refuse(e.message);
           }
         } else if (op === "skillRemove") {
@@ -2217,6 +2263,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
             if (parsed.json) console.log(JSON.stringify(receipt, null, 2));
             else printReceipt(receipt);
           } catch (e) {
+            if (e instanceof CliExit) throw e;
             refuse(e.message);
           }
         } else {
@@ -2246,6 +2293,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
             extensions: discovered.extensions.map((entry) => entry.descriptor),
           });
         } catch (error) {
+          if (error instanceof CliExit) throw error;
           if (error instanceof ConfigError) configRefusal(error.message, error.issues, flags.json);
           throw error;
         }
@@ -2260,7 +2308,8 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
             let value;
             try {
               value = JSON.parse(positional.slice(2).join(" "));
-            } catch {
+            } catch (error) {
+              if (error instanceof CliExit) throw error;
               value = positional.slice(2).join(" ");
             }
             const result = api.set(flags.scope ?? "project", path, value);
@@ -2326,6 +2375,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
             throw new ConfigError("USAGE", `unknown config operation "${op}"`);
           }
         } catch (error) {
+          if (error instanceof CliExit) throw error;
           if (!(error instanceof ConfigError)) throw error;
           configRefusal(error.message, error.issues, flags.json);
         }
@@ -2342,6 +2392,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
         try {
           args = parseSectionArgs(restArgs);
         } catch (e) {
+          if (e instanceof CliExit) throw e;
           process.stderr.write(`section: ${e.message}\n`);
           process.stderr.write(`${helpPointer("section")}\n`);
           process.exit(1);
@@ -2353,6 +2404,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
           markdown = readTarget(args.file);
           if (args.op === "replace") replacement = readTarget(args.replacement);
         } catch (e) {
+          if (e instanceof CliExit) throw e;
           process.stderr.write(`section: ${e.message}\n`);
           process.stderr.write(`${helpPointer("section")}\n`);
           process.exit(1);
@@ -2364,6 +2416,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
           else if (args.op === "remove") outcome = removeSection(markdown, args.selector);
           else outcome = replaceSection(markdown, args.selector, replacement);
         } catch (e) {
+          if (e instanceof CliExit) throw e;
           if (!(e instanceof SectionLocatorError)) throw e;
           if (e.code === "BAD_SELECTOR") {
             process.stderr.write(`section: ${e.message}\n`);
