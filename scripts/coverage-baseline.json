@@ -1,0 +1,29 @@
+{
+  "contract": "coverage-baseline@1",
+  "issue": 1008,
+  "measuredAt": "2026-12-15",
+  "command": "bun test --coverage --coverage-reporter=text --timeout=<package budget> <package test files>",
+  "note": "Per-package coverage baseline (R2) captured before any post-repair coverage clamp is enforced. The clamp is semantic: a package's reported % Funcs and % Lines must not fall below these recorded values; a reduction is a finding until the unit's Evidence row states why the coverage moved and the baseline is re-recorded by decision.",
+  "packages": {
+    "packages/agentic-workflow": {
+      "functions": 66.6,
+      "lines": 70.63,
+      "tests": "3604 pass / 9 single-process shared-state failures in the all-in-one coverage run; the package gate runs per-file green"
+    },
+    "packages/agentic-workflow-schema": {
+      "functions": 44.15,
+      "lines": 48.95,
+      "tests": "1226 pass / 0 fail"
+    },
+    "packages/pi-agentic-workflow": {
+      "functions": 57.59,
+      "lines": 60.66,
+      "tests": "1360 pass / 0 fail"
+    },
+    "packages/pi-nan-agentic-workflow": {
+      "functions": 52.96,
+      "lines": 58.82,
+      "tests": "137 pass / 0 fail"
+    }
+  }
+}

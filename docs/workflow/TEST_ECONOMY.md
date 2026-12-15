@@ -1,0 +1,125 @@
+# Test economy — wall, volume and the runtime matrix (issue #1008)
+
+This page records the measured state of the test estate after the red-gate
+repair and the test-economy fold. It owns the measured decisions the unit
+landed: the portability subset, the concurrency allowlist, the worker cap, the
+coverage baseline and the wall report. The policy values stay with their
+declared owners (`scripts/portability-subset.json`,
+`scripts/test-concurrency-allowlist.json`, `scripts/coverage-baseline.json`,
+`scripts/local-gate.mjs`, `scripts/run-root-suite.mjs`).
+
+## The repair that unlocked the measurement
+
+Main's red gate was repaired at its owners before any measurement:
+
+- `docs-generate` treats the annex-shaped folder id (`905b-…`) like
+  `roadmap-settle` does — no own roadmap row, no NN collision — so the committed
+  projection is a fixed point again (`runner docs-generate --check` exit 0).
+- Roadmap feature row 974 is settled to its merged PR `#1005` through
+  `ceremony roadmap row-upsert` (`--expect` CAS).
+- The projection manifest digest for `runner-invocation-not-shipped` is rebound
+  to the bytes `RUNNER.md` carries (issue #723's rule).
+- The 5.0.3 train's missing package changelog sections and the four unit-doc
+  template stamps are restored so every package's `bun run test` gate is green.
+- The branch carries `.changeset/1008-red-gate-publish-tests.md` declaring the
+  touched packages, as the content version-parity gate requires.
+
+## Coverage baseline (R2) — recorded clamp
+
+Captured with `bun test --coverage --coverage-reporter=text` per package on
+2026-12-15 (`scripts/coverage-baseline.json` is the machine baseline):
+
+| Package | % Funcs | % Lines |
+|---|---:|---:|
+| `packages/agentic-workflow` | 66.60 | 70.63 |
+| `packages/agentic-workflow-schema` | 44.15 | 48.95 |
+| `packages/pi-agentic-workflow` | 57.59 | 60.66 |
+| `packages/pi-nan-agentic-workflow` | 52.96 | 58.82 |
+
+The clamp: `bun test --coverage` per package must report **≥** the recorded
+baseline for both columns; a drop is a review finding until the unit's Evidence
+row states the measured cause and the baseline is re-recorded by decision. The
+crate's all-in-one coverage command is diagnostic only (the 9 shared-state
+failures under one process are the isolation the per-file gate provides); the
+gate's own per-file run is the correctness surface.
+
+## In-process CLI seam + lazy bin (R3/B1/B2)
+
+`packages/agentic-workflow/bin/agentic-workflow.mjs` exports
+`run(argv, io)` returning the exit code and writing through the supplied
+`io.stdout`/`io.stderr` sinks; the bin's program entry is a thin wrapper that
+binds `process.argv`/`process.exitCode`. The runner command table
+(`src/runner/runner-commands.mjs`) loads each subcommand module lazily on
+dispatch, keeping the closed table, order, help and enumeration contracts
+unchanged. The in-process seam is pinned by `test/cli.seam.test.mjs`.
+
+Measured cold start of `runner resolve --json` (three runs, same host):
+137–147 ms after the change; the issue's pre-fold measurement was ~237 ms on
+this checkout with the eager graph. The heavy `phase-lint` suite standalone
+measured 27 s under the lazy bin (issue baseline in the gate's old 4-worker run:
+103.9 s; the load-dependent gate number is reported by the gate's wall tail).
+
+## Selective gate (R4/C)
+
+`scripts/local-gate.mjs` wires `test-impact --base <rev>` together with
+`scripts/test-route-map.json`: an `empty` verdict skips the test-bearing steps
+(the tree-state readers still run — #940); a `targeted` verdict runs the union
+of the impact suites and the route-map suites; an unmatched executable path, a
+missing/refusing runner, an unreadable map, a route with a missing suite or a
+targeted answer naming no suite falls closed to the full gate. The gate prints
+which test steps it skipped and why. The pure selection planner
+(`computeSelection`) and the fixed-block `parseImpactSuites` parser are pinned
+by `scripts/local-gate.test.mjs`.
+
+## Runtime-matrix dedup (R6/E)
+
+The full corpus stays on the preferred runtime (`crate-suite-bun`:
+`bun run test`). The node fallback steps (`crate-suite-node`,
+`schema-node-compat`, `pi-node-compat`) run only the explicit, declared
+portability subset in `scripts/portability-subset.json`:
+`agentic-workflow` 5 suites, `agentic-workflow-schema` 3, `pi-agentic-workflow`
+3. The schema step keeps its test-config typecheck and the pi step its bundle,
+build and runner-subcommand check; only the redundant full-corpus second pass is
+removed. Adding a suite to the subset is a deliberate decision; the node
+fallback always runs the subset intersection with a targeted selection.
+
+## Concurrency and worker pool (R5/D1/D3)
+
+- `scripts/run-root-suite.mjs` passes bun's `--concurrent` only to suites listed
+  in `scripts/test-concurrency-allowlist.json`, each carrying its shared-state
+  audit; an unlisted suite stays sequential.
+- `scripts/local-gate.mjs` raises the default worker cap from 4 to
+  `DEFAULT_JOBS_CAP = 6` (one per CPU up to six) under the existing per-suite
+  wall-clock killer, memory cap and test timeout. `--jobs auto` still caps from
+  the load average.
+- Suite-process grouping (running a package's files in one process) was left
+  out deliberately: feature 598's per-file isolation is the contract the
+  package suites rely on for fixture git identity and temp roots, and the
+  selectivity above already removes the duplicated runtime pass.
+
+## Typecheck (R8)
+
+A `typecheck` gate step runs `bun check` in the three TS packages
+(`agentic-workflow-schema`, `pi-agentic-workflow`, `pi-nan-agentic-workflow`);
+it depends on `workspace-install` and `schema-build`, is test-bearing, and is
+skipped on an empty-impact push like the suites.
+
+## Wall and volume (R9)
+
+`WALL_BUDGET_SECONDS` stays the declared 180 s (§S7). The gate reports its
+measured wall and the slowest suites on stderr at completion; a full run on
+this head is recorded in the unit's Evidence. Test-LOC trend from
+`runner test-budget --trend` at this head:
+
+| Surface | production | test | ratio |
+|---|---:|---:|---:|
+| `packages/agentic-workflow` | 74,102 | 72,278 | 97.54% |
+| `packages/agentic-workflow-schema` | 15,923 | 23,458 | 147.32% |
+| `packages/pi-agentic-workflow` | 18,600 | 26,168 | 140.69% |
+| `packages/pi-nan-agentic-workflow` | 1,610 | 2,724 | 169.19% |
+| `scripts` | — | 53,137 | — |
+
+The crate's ratio is flat against the pre-change baseline (97.54%), not worse;
+duplicate deletion of the parity suites (R7/F) and the monolith data-table
+compression (R7/G) are audited in the unit's decisions with the owner split
+per suite; no assertion was weakened or deleted to move a number.
