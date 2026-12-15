@@ -570,3 +570,41 @@ test("the local-first decision names its owner in the workflow and the guide", (
   assert.match(header, /pre-push|local-gate\.mjs/, "the header says how a branch is checked before a merge");
   assert.match(read("AGENTS.md"), /### Where the gate runs/, "the guide owns the rule");
 });
+
+test("every workflow reads the committed bun pin instead of hardcoding a version", () => {
+  const dir = path.join(repoRoot, ".github/workflows");
+  const workflows = fs.readdirSync(dir).filter((name) => name.endsWith(".yml")).sort();
+  assert.ok(workflows.length > 0, "the workflows exist");
+  const checked = [];
+  for (const name of workflows) {
+    const lines = read(`.github/workflows/${name}`).split("\n");
+    for (let i = 0; i < lines.length; i += 1) {
+      if (!lines[i].includes("oven-sh/setup-bun")) continue;
+      checked.push(name);
+      const indent = /^(\s*)/.exec(lines[i])[1].length;
+      let block = "";
+      for (let j = i + 1; j < lines.length; j += 1) {
+        const line = lines[j];
+        const lineIndent = /^(\s*)/.exec(line)[1].length;
+        if (line.trim() !== "" && lineIndent < indent) break;
+        block += `${line}\n`;
+      }
+      assert.match(block, /bun-version-file:\s*\.bun-version/u, `${name}:${i + 1} reads the committed .bun-version pin`);
+      assert.doesNotMatch(block, /^\s*bun-version:/mu, `${name}:${i + 1} hardcodes a bun version`);
+    }
+  }
+  assert.ok(checked.length >= 4, "the pin check saw every workflow that sets up bun");
+  assert.match(read(".bun-version").trim(), /^\d+\.\d+/u, "the committed pin names a version");
+});
+
+test("the journal workflow prefers the JOURNAL_PR_TOKEN secret so its PR triggers the carrier check", () => {
+  const workflow = read(".github/workflows/agentic-workflow-journal.yml");
+  const merge = workflow.split("- name: ").find((step) => step.startsWith("Merge the batch PR"));
+  assert.ok(merge, "the merge step exists");
+  assert.match(
+    merge,
+    /GH_TOKEN:\s*\$\{\{\s*secrets\.JOURNAL_PR_TOKEN\s*\|\|\s*github\.token\s*\}\}/u,
+    "the PR create/merge step reads the optional secret and falls back to the default token",
+  );
+  assert.match(workflow, /recursion|GITHUB_TOKEN|journal-carrier/u, "the workflow states why the default token's PR gets no workflow runs");
+});

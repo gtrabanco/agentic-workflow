@@ -317,6 +317,14 @@ export const HELP_REGISTRY = Object.freeze({
     summary: "the single-repo-leak census: every subcommand declares the root it resolves against, and the read-only project rows are probed on a consumer-shaped fixture",
     flags: ["--root", "--json"],
   },
+  "staged-verification": {
+    family: "lane",
+    resolution: "project",
+    summary: "the staged verification family — freeze a unit's plan, run a fast or full stage into a SHA-bound receipt, re-derive its freshness",
+    ops: ["plan", "run", "verify"],
+    flags: ["--root", "--unit", "--stage", "--gate", "--json"],
+    usage: "<plan|run|verify> [flags...]",
+  },
   "restatement-sweep": {
     family: "knowledge",
     resolution: "product",

@@ -51,6 +51,11 @@ Load and verify the **canonical** [Turn contract](../orchestration-envelope/refe
   so the `GATE-RAN` mark's `manifest <sha>` slot carries the receipt digest and
   the receipt is current at this head; a project with no handshake gate records
   the declared absence instead (owner: LEDGERS.md §The producer)
+✓ Fast receipt recorded — record `runner staged-verification run --stage fast
+  --unit <slug>` beside the `GATE-RAN` mark when the unit carries a frozen plan
+  (`runner staged-verification plan <slug>`); the receipt's derived verdict and
+  `planDigest` are the phase's fast-stage evidence. Owner: `runner
+  staged-verification`
 ✓ Phase read set consumed — the phase read its `Relevant files:` targets
   (`runner relevant-files <unit-doc> --phase P<k>`) instead of
   surveying the repo, and discovered-file appends landed at phase close

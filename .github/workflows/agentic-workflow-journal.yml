@@ -50,8 +50,9 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2.2.0
         with:
-          # Lockstep with the other workflows: 1.4.0 writes lockfile version 2.
-          bun-version: 1.4.0
+          # Lockstep with every workflow: the committed .bun-version pin (the
+          # workspace lock is version 2, which an older bun cannot parse).
+          bun-version-file: .bun-version
 
       - name: Install workspace
         run: bun install --frozen-lockfile
@@ -111,10 +112,19 @@ jobs:
 
       # One PR per week, merged with a merge commit (no squash) — the batch of
       # journal entries is one refactor-shaped unit on main, reviewable whole.
+      #
+      # GH_TOKEN prefers the optional JOURNAL_PR_TOKEN secret: GitHub does not
+      # run workflows for an event a GITHUB_TOKEN created (its recursion
+      # prevention), so a PR opened with the default token gets its
+      # `journal-carrier` pull_request run failed at startup with 0 jobs
+      # ("This run likely failed because of a workflow file issue"). With the
+      # secret the PR carries its owner's credential and the carrier check runs
+      # normally; without it the fallback keeps aggregating and that check stays
+      # skipped by GitHub.
       - name: Merge the batch PR
         if: steps.aggregate.outputs.pushed == '1'
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.JOURNAL_PR_TOKEN || github.token }}
         run: |
           set -euo pipefail
           BRANCH="${{ steps.branch.outputs.branch }}"

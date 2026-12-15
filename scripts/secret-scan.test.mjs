@@ -45,9 +45,12 @@ import {
   RULES,
   allowlistFault,
   applyAllowlist,
+  declaredSecretFindings,
+  declaredSecretPaths,
   entropy,
   inspect,
   loadAllowlist,
+  loadExtraRules,
   payloadFault,
   redact,
   resolveRange,
@@ -653,6 +656,259 @@ test("--json prints one machine object and no prose", () => {
     assert.equal(document.mode, "range");
     assert.equal(document.findings.length, 1);
     assert.equal(document.findings[0].file, "leak.md");
+  } finally {
+    fs.rmSync(t.root, { recursive: true, force: true });
+  }
+});
+
+/* ------------------------------------------------ declared secret section */
+
+test("the declared secrets section is read from the root .gitignore between its markers", () => {
+  const entries = declaredSecretPaths("# START: Secrets\n.env\nsecrets/\n# END: Secrets\n");
+  assert.deepEqual(entries, [".env", "secrets/"], "the section's own lines, nothing outside it");
+  assert.deepEqual(declaredSecretPaths("node_modules/\n"), [], "a .gitignore without the section declares nothing");
+  assert.deepEqual(
+    declaredSecretPaths("# START: Secrets\n.env\n"),
+    [],
+    "an unterminated section declares nothing: the markers bound the declaration",
+  );
+});
+
+test("a comment and a blank line inside the section declare no path", () => {
+  const entries = declaredSecretPaths("# START: Secrets\n# a note\n\n.env\n# END: Secrets\n");
+  assert.deepEqual(entries, [".env"], "a comment is prose, never a declared path");
+});
+
+test("a declared secret path found tracked is a typed fail-closed finding", () => {
+  const t = fixtureRepo();
+  try {
+    t.write(".gitignore", "# START: Secrets\n.env\n# END: Secrets\n");
+    t.commit("chore: declare the secrets section");
+    // `git add -f` is the path the issue names: the ignore rule is real and the
+    // file rides into the tree anyway.
+    t.write(".env", "NOT_A_CREDENTIAL_SHAPE=just-a-value\n");
+    git(t.root, ["add", "-f", ".env"]);
+    git(t.root, ["commit", "-q", "-m", "feat: a forced add"]);
+    const result = CLI(["--root", t.root, "--all"]);
+    assert.equal(result.status, 1, `a tracked declared secret fails the scan: ${result.stdout}${result.stderr}`);
+    assert.match(result.stdout, /FINDING \.env — secret-declared-path-tracked/u);
+    assert.match(result.stdout, /^verdict: FAIL$/m);
+  } finally {
+    fs.rmSync(t.root, { recursive: true, force: true });
+  }
+});
+
+test("a declared secret path that stays ignored is never a finding", () => {
+  const t = fixtureRepo();
+  try {
+    t.write(".gitignore", "# START: Secrets\n.env\n# END: Secrets\n");
+    t.commit("chore: declare the secrets section");
+    // Written but never added: the ignore rule does its job.
+    t.write(".env", "NOT_A_CREDENTIAL_SHAPE=just-a-value\n");
+    const result = CLI(["--root", t.root, "--all"]);
+    assert.equal(result.status, 0, `${result.stdout}${result.stderr}`);
+    assert.doesNotMatch(result.stdout, /secret-declared-path-tracked/u);
+  } finally {
+    fs.rmSync(t.root, { recursive: true, force: true });
+  }
+});
+
+test("a glob declaration matches a tracked path at any depth, as .gitignore reads it", () => {
+  // The scaffold ships `*.key`-shaped entries; `certs/server.key` is the shape
+  // they name. An anchored whole-path match would find only a root-level
+  // `server.key`, so the shipped default under-reports on day one — the
+  // declaration is read the way `git` reads it, not the way one regex anchors.
+  const files = ["certs/server.key", "server.key", "certs/store.pem", "docs/notes.md"];
+  const found = declaredSecretFindings(["*.key", "*.pem"], files).map((finding) => finding.file);
+  assert.deepEqual(found, ["certs/server.key", "server.key", "certs/store.pem"], "a glob matches at any depth; a literal path still matches exactly");
+  // The detail names the declaration the project wrote, as before.
+  assert.match(
+    declaredSecretFindings(["*.key"], ["certs/server.key"])[0].detail,
+    /declared "\*\.key" a secret holder/u,
+  );
+  // A negation still narrows its own declaration at any depth.
+  assert.deepEqual(
+    declaredSecretFindings(["*.pem", "!example.pem"], ["certs/a.pem", "example.pem"]).map((f) => f.file),
+    ["certs/a.pem"],
+  );
+  // A deep glob still matches a deeper path, zero directories between the
+  // stars' ends count too (`a/**/b` matches `a/b`, the way `git` reads it), a
+  // bare directory name holds everything under it, a two-star glued inside a
+  // segment stays inside that segment (`a**b` is `a*b`, git's "regular
+  // asterisks"), and a backslash-escaped mark is the literal character.
+  assert.deepEqual(declaredSecretFindings(["secrets/"], ["secrets/store.txt"]).map((f) => f.file), ["secrets/store.txt"]);
+  assert.deepEqual(declaredSecretFindings(["certs/**/*.key"], ["certs/deep/server.key"]).map((f) => f.file), ["certs/deep/server.key"]);
+  assert.deepEqual(declaredSecretFindings(["certs/**/*.key"], ["certs/server.key"]).map((f) => f.file), ["certs/server.key"]);
+  assert.deepEqual(declaredSecretFindings(["**/*.key"], ["server.key"]).map((f) => f.file), ["server.key"]);
+  assert.deepEqual(declaredSecretFindings(["secrets"], ["secrets/store.txt", "secretsy.txt", "a/secrets/b.txt"]).map((f) => f.file), ["secrets/store.txt", "a/secrets/b.txt"]);
+  assert.deepEqual(declaredSecretFindings(["certs/*"], ["certs/sub/b.txt", "certs/sub/deep/c.txt", "deep/certs/a.txt"]).map((f) => f.file), ["certs/sub/b.txt", "certs/sub/deep/c.txt"]);
+  assert.deepEqual(declaredSecretFindings(["a**b"], ["axxb", "ab", "a/b/x"]).map((f) => f.file), ["axxb", "ab"]);
+  assert.deepEqual(declaredSecretFindings(["\\*admin*"], ["*adminz.txt", "x*adminy.txt"]).map((f) => f.file), ["*adminz.txt"]);
+});
+
+test("the tracked declared-path finding stays fail-closed for a nested declared path", () => {
+  const t = fixtureRepo();
+  try {
+    t.write(".gitignore", "# START: Secrets\n*.key\n# END: Secrets\n");
+    t.commit("chore: declare the secrets section");
+    fs.mkdirSync(path.join(t.root, "certs"), { recursive: true });
+    t.write("certs/server.key", "NOT_A_CREDENTIAL_SHAPE=just-a-value\n");
+    git(t.root, ["add", "-f", "certs/server.key"]);
+    git(t.root, ["commit", "-q", "-m", "feat: a forced add under a directory"]);
+    const result = CLI(["--root", t.root, "--all"]);
+    assert.equal(result.status, 1, `a nested declared secret fails the scan: ${result.stdout}${result.stderr}`);
+    assert.match(result.stdout, /FINDING certs\/server\.key — secret-declared-path-tracked/u);
+  } finally {
+    fs.rmSync(t.root, { recursive: true, force: true });
+  }
+});
+
+test("the tracked declared-path finding is fail-closed in a range too, and the allowlist cannot silence it", () => {
+  const t = fixtureRepo();
+  try {
+    t.write(".gitignore", "# START: Secrets\nsecrets/\n# END: Secrets\n");
+    const base = t.commit("chore: declare the secrets section");
+    t.write("secrets/store.txt", "NOT_A_CREDENTIAL_SHAPE=just-a-value\n");
+    git(t.root, ["add", "-f", "secrets/store.txt"]);
+    git(t.root, ["commit", "-q", "-m", "feat: a forced add"]);
+    const ranged = CLI(["--root", t.root, "--base", base]);
+    assert.equal(ranged.status, 1, `a range that adds a declared secret is a finding: ${ranged.stdout}${ranged.stderr}`);
+    assert.match(ranged.stdout, /FINDING secrets\/store\.txt — secret-declared-path-tracked/u);
+    // A path the project declared as carrying secrets is not a shape a reason
+    // can excuse: an allowlist entry naming this rule is refused at the
+    // boundary, so the declaration can only be answered by deleting the path
+    // from the section.
+    t.allowlistFile([{ path: "secrets/**", rule: "secret-declared-path-tracked", reason: "not a credential" }]);
+    const narrowed = CLI(["--root", t.root, "--base", base]);
+    assert.equal(narrowed.status, 2, `the allowlist refuses to excuse a declaration: ${narrowed.stdout}${narrowed.stderr}`);
+    assert.match(narrowed.stderr, /cannot be allowlisted/u, "the refusal names why, and the repair");
+  } finally {
+    fs.rmSync(t.root, { recursive: true, force: true });
+  }
+});
+
+test("the tracked declared-path finding names the path, not a line: a declaration is a file fact", () => {
+  const t = fixtureRepo();
+  try {
+    t.write(".gitignore", "# START: Secrets\n.env\n# END: Secrets\n");
+    t.commit("chore: declare the secrets section");
+    t.write(".env", "x\n");
+    git(t.root, ["add", "-f", ".env"]);
+    git(t.root, ["commit", "-q", "-m", "feat: a forced add"]);
+    const result = CLI(["--root", t.root, "--all", "--json"]);
+    const document = JSON.parse(result.stdout);
+    const tracked = document.findings.find((finding) => finding.rule === "secret-declared-path-tracked");
+    assert.equal(tracked.file, ".env");
+    assert.equal(tracked.line, null, "the finding is about the file being tracked, not about a line in it");
+    assert.match(tracked.detail, /declared ".env" a secret holder/u);
+  } finally {
+    fs.rmSync(t.root, { recursive: true, force: true });
+  }
+});
+
+/* -------------------------------------------- the extraRules extension    */
+
+test("a project's declared extra rule is matched beside the shipped table", () => {
+  const t = fixtureRepo();
+  try {
+    t.write(
+      path.join(".pi", "agentic-workflow.json"),
+      `${JSON.stringify({ secretsScan: { extraRules: [{ name: "acme-token", pattern: "\\bacme_[A-Za-z0-9]{24}\\b", description: "Acme's service token" }] } }, null, 2)}\n`,
+    );
+    const base = t.commit("chore: declare an extra rule");
+    t.write("app.txt", `token acme_${"A1b2C3d4E5f6G7h8I9j0K1l2"}\n`);
+    t.commit("feat: a house-format token");
+    const result = CLI(["--root", t.root, "--base", base]);
+    assert.equal(result.status, 1, `the declared shape is a finding: ${result.stdout}${result.stderr}`);
+    assert.match(result.stdout, /FINDING app\.txt:1 — acme-token/u, "the finding prints the project's own rule name");
+  } finally {
+    fs.rmSync(t.root, { recursive: true, force: true });
+  }
+});
+
+test("an absent secretsScan section adds no shape: the shipped table alone decides", () => {
+  const t = fixtureRepo();
+  try {
+    const base = t.base;
+    t.write("app.txt", `token acme_${"A1b2C3d4E5f6G7h8I9j0K1l2"}\n`);
+    t.commit("feat: a house-format token with no declaration");
+    const result = CLI(["--root", t.root, "--base", base]);
+    assert.equal(result.status, 0, `undeclared means the shape is not judged: ${result.stdout}${result.stderr}`);
+  } finally {
+    fs.rmSync(t.root, { recursive: true, force: true });
+  }
+});
+
+test("an extra rule that shadows a shipped rule is refused by name, never silently added", () => {
+  const t = fixtureRepo();
+  try {
+    t.write(
+      path.join(".pi", "agentic-workflow.json"),
+      `${JSON.stringify({ secretsScan: { extraRules: [{ name: "github-token", pattern: "\\bghp_[A-Za-z0-9]{36}\\b", description: "a shadow" }] } })}\n`,
+    );
+    t.commit("chore: a shadowing rule");
+    const result = CLI(["--root", t.root, "--all"]);
+    assert.equal(result.status, 2, `a shadowing name is a usage error: ${result.stdout}${result.stderr}`);
+    assert.match(result.stderr, /github-token/u);
+    assert.match(result.stderr, /shipped rule/u, "the refusal names what the name collides with");
+  } finally {
+    fs.rmSync(t.root, { recursive: true, force: true });
+  }
+});
+
+test("a malformed extra rule refuses the scan instead of being skipped", () => {
+  const t = fixtureRepo();
+  try {
+    t.write(
+      path.join(".pi", "agentic-workflow.json"),
+      `${JSON.stringify({ secretsScan: { extraRules: [{ name: "acme-token", pattern: "(", description: "broken" }] } })}\n`,
+    );
+    t.commit("chore: a broken pattern");
+    const result = CLI(["--root", t.root, "--all"]);
+    assert.equal(result.status, 2, `an uncompilable pattern is a usage error: ${result.stdout}${result.stderr}`);
+    assert.match(result.stderr, /acme-token/u);
+    assert.match(result.stderr, /regular expression/u);
+  } finally {
+    fs.rmSync(t.root, { recursive: true, force: true });
+  }
+});
+
+test("a plain .json declaration is read as the declared pattern: no jsonc rewrite", () => {
+  // A trailing comma is jsonc's convenience, a quantifier `{24,}` is the
+  // declared shape — and the two must not meet: the strip rewrites only what
+  // jsonc actually wrote, and the extension the file carries is what decides.
+  const t = fixtureRepo();
+  try {
+    const pattern = "\\baq_[A-Za-z0-9]{24,}\\b";
+    t.write(
+      path.join(".pi", "agentic-workflow.json"),
+      `${JSON.stringify({ secretsScan: { extraRules: [{ name: "aq-token", pattern, description: "the declared shape" }] } }, null, 2)}\n`,
+    );
+    const base = t.commit("chore: declare the shape with a range quantifier");
+    const loaded = loadExtraRules(t.root);
+    assert.deepEqual(loaded.errors, [], `the declaration loads clean: ${loaded.errors.join("; ")}`);
+    assert.equal(loaded.rules[0].pattern.source, pattern, "the declared quantifier survives a plain .json read");
+    t.write("app.txt", `token aq_${"A1b2C3d4E5f6G7h8I9j0K1l2M3n4"}\n`);
+    t.commit("feat: a token past the floor");
+    const result = CLI(["--root", t.root, "--base", base]);
+    assert.equal(result.status, 1, `the declared shape matches as written: ${result.stdout}${result.stderr}`);
+    assert.match(result.stdout, /FINDING app\.txt:1 — aq-token/u);
+  } finally {
+    fs.rmSync(t.root, { recursive: true, force: true });
+  }
+});
+
+test("a .jsonc declaration still strips comments and trailing commas, and keeps the declared quantifier", () => {
+  const t = fixtureRepo();
+  try {
+    const pattern = "\\baq_[A-Za-z0-9]{24,}\\b";
+    t.write(
+      path.join(".pi", "agentic-workflow.jsonc"),
+      `// the project's own shapes\n{\n  "secretsScan": {\n    "extraRules": [\n      // a 24+-character token\n      { "name": "aq-token", "pattern": ${JSON.stringify(pattern)}, "description": "the declared shape", },\n    ],\n  },\n}\n`,
+    );
+    const loaded = loadExtraRules(t.root);
+    assert.deepEqual(loaded.errors, [], `the jsonc declaration loads clean: ${loaded.errors.join("; ")}`);
+    assert.equal(loaded.rules[0].pattern.source, pattern, "a trailing comma is stripped; the string literal is not rewritten");
   } finally {
     fs.rmSync(t.root, { recursive: true, force: true });
   }

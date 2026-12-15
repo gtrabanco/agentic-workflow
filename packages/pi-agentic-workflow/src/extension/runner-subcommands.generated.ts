@@ -74,6 +74,7 @@ export const PUBLISHED_RUNNER_SUBCOMMANDS = [
   "single-repo-leaks",
   "skill-context",
   "skills",
+  "staged-verification",
   "substrate",
   "telemetry",
   "test-impact",

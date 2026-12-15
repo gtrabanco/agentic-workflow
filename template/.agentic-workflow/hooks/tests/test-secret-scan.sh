@@ -95,6 +95,74 @@ out=$(run_scan); status=$?
 check "$status" 0 "the project allowlist narrows the shipped finding"
 contains "$out" "ALLOWLISTED app.env:1 — credential-assignment" "an allowlisted hit stays visible, never silent"
 
+# ── 3b. a declared secret path found tracked fails the scan ──────────────
+# The project declares its secret holder in the scaffold's own section, then a
+# forced add rides it into the tree: the declaration is what makes it a finding.
+printf '# START: Secrets\nsecrets/\n# END: Secrets\n' >"$project/.gitignore"
+git_ add -A
+git_ commit -q -m 'chore: declare the secrets section'
+base=$(git_ rev-parse HEAD)
+mkdir -p "$project/secrets"
+printf 'NOT_A_CREDENTIAL_SHAPE=just-a-value\n' >"$project/secrets/store.txt"
+git_ add -f secrets/store.txt
+git_ commit -q -m 'feat: a forced add'
+out=$(run_scan); status=$?
+check "$status" 1 "a tracked path the project declared a secret fails the scan"
+contains "$out" "FINDING secrets/store.txt — secret-declared-path-tracked" "the finding is typed and names the path"
+git_ rm -q --cached secrets/store.txt
+git_ commit -q -m 'fix: drop the declared path from the tree'
+git_ clean -qfd
+
+# ── 3c. the same declaration that stays ignored is not a finding ──────────
+printf 'NOT_A_CREDENTIAL_SHAPE=just-a-value\n' >"$project/secrets/store.txt"
+out=$(run_scan); status=$?
+check "$status" 0 "an ignored declared path is never a finding"
+if printf '%s' "$out" | grep -q 'secret-declared-path-tracked'; then
+  cases=$((cases + 1)); fail "an ignored declaration is silent"
+else
+  cases=$((cases + 1)); pass "an ignored declaration is silent"
+fi
+rm -rf "$project/secrets"
+base=$(git_ rev-parse HEAD)
+
+# ── 3c2. a glob declaration matches a nested tracked path as gitignore does ─
+# The scaffold ships `*.key`-shaped entries; `certs/server.key` is the shape
+# they name, so the declaration must match at any depth — the way `git` reads
+# a slash-less `.gitignore` line.
+printf '# START: Secrets\n*.key\n# END: Secrets\n' >"$project/.gitignore"
+git_ add -A
+git_ commit -q -m 'chore: declare the glob section'
+base=$(git_ rev-parse HEAD)
+mkdir -p "$project/certs"
+printf 'NOT_A_CREDENTIAL_SHAPE=just-a-value\n' >"$project/certs/server.key"
+git_ add -f certs/server.key
+git_ commit -q -m 'feat: a forced add under a directory'
+out=$(run_scan); status=$?
+check "$status" 1 "a nested declared secret fails the scan"
+contains "$out" "FINDING certs/server.key — secret-declared-path-tracked" "the nested finding names the path"
+git_ rm -q --cached certs/server.key
+git_ commit -q -m 'fix: drop the nested declared path'
+rm -rf "$project/certs"
+git_ clean -qfd
+base=$(git_ rev-parse HEAD)
+
+# ── 3d. a project's declared extra rule is matched beside the shipped table ─
+mkdir -p "$project/.pi"
+printf '{"secretsScan":{"extraRules":[{"name":"acme-token","pattern":"\\\\bacme_[A-Za-z0-9]{24}\\\\b","description":"a service token"}]}}\n' >"$project/.pi/agentic-workflow.json"
+git_ add -A
+git_ commit -q -m 'chore: declare an extra rule'
+base=$(git_ rev-parse HEAD)
+printf 'token acme_A1b2C3d4E5f6G7h8I9j0K1l2\n' >"$project/app.txt"
+git_ add -A
+git_ commit -q -m 'feat: a house-format token'
+out=$(run_scan); status=$?
+check "$status" 1 "a declared extra rule is a finding"
+contains "$out" "FINDING app.txt:1 — acme-token" "the finding prints the project's own rule name"
+rm -f "$project/.pi/agentic-workflow.json"
+git_ add -A
+git_ commit -q -m 'chore: drop the declaration'
+base=$(git_ rev-parse HEAD)
+
 # ── 4. a malformed allowlist refuses instead of allowing everything ───────
 printf '{"path": "app.env"}\n' >"$project/.agentic-workflow/hooks/secret-scan-allowlist.json"
 out=$("$bash_bin" "$runner" --root "$project" --base "$base" 2>&1); status=$?

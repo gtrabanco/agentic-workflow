@@ -140,7 +140,7 @@ prerequisite is unresolvable. These are the exact commands it runs, per tool:
 
 | Tool | Install route (binaries first) | Script step |
 |---|---|---|
-| bun | **opt-in (S11)** — if `bun` is absent the script **asks** before installing it, because bun is this repo's preferred package manager (performance); accepted, it installs the committed `.bun-version` minimum (`curl -fsSL https://bun.sh/install \| bash -s "bun-v1.4.0"`); declined (or a non-interactive run), nothing installs and node remains the runtime — the script prints how to opt in later. An installed bun **behind** the pin is repaired at the pinned version without asking (an old bun cannot parse the repo's lockfiles) | asks when `bun` is absent; repairs when behind the pin |
+| bun | **opt-in (S11)** — if `bun` is absent the script **asks** before installing it, because bun is this repo's preferred package manager (performance); accepted, it installs the committed `.bun-version` minimum (`curl -fsSL https://bun.sh/install \| bash -s "bun-v$(cat .bun-version)"`); declined (or a non-interactive run), nothing installs and node remains the runtime — the script prints how to opt in later. An installed bun **behind** the pin is repaired at the pinned version without asking (an old bun cannot parse the repo's lockfiles) | asks when `bun` is absent; repairs when behind the pin |
 | uv | official installer: `curl -LsSf https://astral.sh/uv/install.sh \| sh` | runs it when `uv` is absent |
 | serena-agent | `uv tool install -p 3.13 serena-agent` (the repo's canonical route; the committed `.serena/project.yml` is the project config, verified in every mode) | runs it when the `serena` binary is absent |
 | engram | macOS with Homebrew: `brew install gentleman-programming/tap/engram` · otherwise the GitHub release tarball `engram_<version>_<os>_<arch>.tar.gz` extracted into `~/.local/bin` (from [releases](https://github.com/Gentleman-Programming/engram/releases)); assets carry Go's arch names, so `x64` maps to `amd64` | picks the route per platform; it is a Go binary — not a uv tool, not an npm package |
@@ -213,7 +213,7 @@ ln -sfn ../skills .claude/skills
 Committed shared state — the scripts verify it, they never rewrite it:
 
 - `.node-version` — the Node major the repo's CI suites run (the setup script neither verifies nor installs node — S11).
-- `.bun-version` — the minimum bun version (1.4.0, the version CI pins), used when you opt into bun; the script repairs an install that is behind the pin.
+- `.bun-version` — the minimum bun version, used when you opt into bun and the pin every workflow reads; the script repairs an install that is behind the pin.
 - `.serena/project.yml` — the Serena project config (verified present and
   non-empty in every `setup-env` mode).
 - `.serena/memories/` — Serena's project memories.

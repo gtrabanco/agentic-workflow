@@ -104,10 +104,13 @@ export const CONDITION_PATTERNS = Object.freeze([
 /** The families whose close-time violation is a coverage claim. */
 const DEPENDENCY_KINDS = new Set(["covered-by", "proceeds-when", "waits-for"]);
 
-/** The sentence ends a clause may not cross: the citation lives with its phrase. */
-const CLAUSE_END = /[.!?;)\n]/u;
+/** What ends a clause the citation may not cross: the citation lives with its phrase. */
+const CLAUSE_END = /[.!?;,)\n]/u;
 const CITATION = /#(\d+)/gu;
 const MAX_CITES = 3;
+/** A negation before the phrase cancels the claim (`not covered by #N` states absence). */
+const NEGATED_BEFORE = /(?:^|[^\w])(?:not|never|no|isn't|wasn't|aren't|weren't|nunca|jamás|ni)(?:\s+\w+){0,2}\s*$/iu;
+const CLAUSE_BOUNDARY = /^[\s\S]*[.!?;,)\n]/u;
 
 /* ------------------------------------------------------------------ extract */
 
@@ -125,6 +128,10 @@ export function extractConditions(text) {
   for (const pattern of CONDITION_PATTERNS) {
     const matcher = new RegExp(`(?<![\\w-])(?:${pattern.anchor})(?![\\w-])`, "giu");
     for (const match of source.matchAll(matcher)) {
+      const before = source.slice(0, match.index);
+      const boundary = before.match(CLAUSE_BOUNDARY);
+      const preceding = boundary === null ? before : before.slice(boundary[0].length);
+      if (NEGATED_BEFORE.test(preceding)) continue;
       const after = source.slice(match.index + match[0].length);
       const end = after.search(CLAUSE_END);
       const clause = end === -1 ? after : after.slice(0, end);
@@ -222,7 +229,7 @@ function statesOf(issues) {
   const states = {};
   for (const entry of issues) {
     if (typeof entry.number !== "number") continue;
-    states[entry.number] = String(entry.state ?? "").toUpperCase() === "CLOSED" ? "CLOSED" : "OPEN";
+    states[entry.number] = forgeState(entry.state);
   }
   return states;
 }
@@ -443,6 +450,12 @@ function sanitizeCause(cause) {
   return (clean || "unknown").slice(0, 40);
 }
 
+/** The forge's two delivery states: CLOSED and a MERGED pull request are both delivered. */
+function forgeState(value) {
+  const upper = String(value ?? "").toUpperCase();
+  return upper === "CLOSED" || upper === "MERGED" ? "CLOSED" : "OPEN";
+}
+
 /** Normalize one cache entry into the corpus shape. */
 function normalizeEntry(raw) {
   if (raw === null || typeof raw !== "object") return null;
@@ -451,7 +464,7 @@ function normalizeEntry(raw) {
   const comments = Array.isArray(raw.comments) ? raw.comments : [];
   return {
     number,
-    state: String(raw.state ?? "OPEN").toUpperCase() === "CLOSED" ? "CLOSED" : "OPEN",
+    state: forgeState(raw.state),
     body: typeof raw.body === "string" ? raw.body : "",
     comments: comments
       .map((comment) => (typeof comment === "string" ? comment : typeof comment?.body === "string" ? comment.body : ""))
@@ -521,7 +534,7 @@ export async function readCorpus({
   for (const stem of stems) {
     const search = spawnSync(
       ghBin,
-      ["search", "issues", ...repoArgs, "--match", "comments", "--state", "all", "--limit", String(commentLimit), "--json", "number", "--", stem],
+      ["search", "issues", ...repoArgs, "--match", "comments", "--limit", String(commentLimit), "--json", "number", "--", stem],
       { encoding: "utf8", maxBuffer: 8 * 1024 * 1024, timeout: 60000, cwd },
     );
     if (search.error || search.status !== 0) {

@@ -178,6 +178,40 @@ a malformed allowlist → exit 2 naming the file. A scanner that cannot look nev
 reports nothing to see, and a finding never echoes the secret it caught — the
 detail carries a four-character prefix and the payload's length.
 
+### The declared level: what this scan is, and what it is not
+
+The scan is **basic, and declared so**: it is not a security product and it never
+claims to be one. Every limit below is shipped, not a defect to file.
+
+- **Per shape, never semantic.** A finding is a *shape* — a provider prefix, a
+  private-key header, an assigned payload past the entropy and placeholder
+  floors, a password inside a connection string. The scan carries no model, no
+  context window and no intent: a credential assembled at run time or split
+  across lines is not seen, and a benign high-entropy assignment is.
+- **Floors, not vocabularies.** Each provider rule anchors on a prefix and a
+  length floor — detection floors, never a claim about a provider's documented
+  byte count. A payload below the floor is not judged a credential; the journal
+  writer's redaction applies the stricter floor.
+- **Added lines of the push range only.** A range is judged by what it *adds*, so
+  a secret the push removes is the repair and never a finding, and a value the
+  base already carried is out of scope until a whole-tree pass reads it.
+- **Binaries are skipped, and the skip is disclosed.** An archive, a compiled
+  artifact or a NUL-byte container is not text a line pass can judge; the report
+  counts every skip rather than passing over it in silence. There is no size
+  ceiling — a ceiling would be a blind spot.
+- **No history.** The scan reads the working tree and the push range, never the
+  commit history behind them: a credential committed and later deleted is this
+  scan's blind spot by design, and rewriting history is never its answer.
+- **No secret is ever echoed.** A detail carries a four-character prefix and the
+  payload's length, so a finding in a CI log does not republish what it caught.
+
+**A declared secret is the inverse case.** A path a project declares as a secret
+holder belongs in the `.gitignore` section the scaffold ships —
+`# START: Secrets` … `# END: Secrets` — so the ordinary scan never reads it. If
+such a path is **tracked** anyway (`git add -f`, or the ignore revoked), the scan
+reports `secret-declared-path-tracked`: a path the project declared as carrying
+secrets cannot be in the tree, and that finding is fail-closed like any other.
+
 **The allowlist is per project**, at
 `<project root>/.agentic-workflow/hooks/secret-scan-allowlist.json` — the scanned
 root, not this directory — override it with `--allowlist <path>` (relative to

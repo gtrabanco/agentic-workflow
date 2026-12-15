@@ -39,7 +39,12 @@ template is a residual, never clobbered. An install that predates this
    row), the portable command-guard pack and detected platform adapter, the
    shipped path-protection `path-policy.json` seed and its `path-protection.md`
    doc page, or the Normalized
-   Repository State ledger (`docs/workflow/REPOSITORY_STATE.md`). The project
+   Repository State ledger (`docs/workflow/REPOSITORY_STATE.md`). The scaffold's
+   `.gitignore` **Secrets section** (issue #937) is offered the same way: a
+   project with no `# START: Secrets` block is asked where it stores its secrets
+   and, on a yes, gets the block **appended** to its existing `.gitignore` —
+   additive and idempotent, never a rewrite of an owner-written line, and a no
+   leaves the file untouched. The project
    charter is offered the same way (issue #435): a missing `## Project charter`
    section in the guide, its two documentation-map rows, and a missing
    `docs/workflow/VERIFICATION_CRITERIA.md` are proposed **additively** — the

@@ -125,6 +125,32 @@ export const RULES = Object.freeze([
 ]);
 
 /**
+ * The one rule that is a *file* fact rather than a line shape (issue #937 S2): a
+ * path the project declared a secret holder, found tracked anyway.
+ *
+ * It is declared apart from `RULES` on purpose. `RULES` is the closed provider
+ * vocabulary the journal's redactor mirrors one-for-one
+ * (`packages/agentic-workflow/src/credential-shapes/`), and this finding detects
+ * no credential shape at all — it reads the project's own declaration. Keeping
+ * it in `RULES` would make a vocabulary change on one side a suite failure on the
+ * other for no reason, and would tempt a second credentials vocabulary into
+ * existence (IR11).
+ */
+export const DECLARED_PATH_RULE = "secret-declared-path-tracked";
+
+/** The `.gitignore` markers a project writes to declare its secret holders. */
+export const SECRETS_SECTION_START = "# START: Secrets";
+export const SECRETS_SECTION_END = "# END: Secrets";
+export const GITIGNORE_REL = ".gitignore";
+
+/** Where the unified config lives in a project, per stem and extension. Resolved
+ *  here instead of imported from the crate: a scaffolded project installs the
+ *  hooks alone and has no crate to import, and this file is the whole scanner. */
+export const PROJECT_CONFIG_DIR = ".pi";
+export const CONFIG_STEM = "agentic-workflow";
+export const CONFIG_EXTENSIONS = Object.freeze([".json", ".jsonc", ".json5"]);
+
+/**
  * The prefix-anchored provider rules. A prefix is what makes a shape specific
  * enough to judge without a context window; the floors are detection floors
  * (long enough that prose cannot reach them), never a claim about a documented
@@ -290,8 +316,10 @@ export function payloadFault(value) {
   return null;
 }
 
-/** One line, every rule, at most one finding per rule. */
-export function scanLine(line) {
+/** One line, every rule, at most one finding per rule. `extraRules` are the
+ *  project's own declared shapes (issue #937 S4), matched before the shipped
+ *  provider patterns so a house format reports under its declared name. */
+export function scanLine(line, extraRules = []) {
   const text = String(line ?? "");
   const hits = [];
   const seen = new Set();
@@ -300,6 +328,10 @@ export function scanLine(line) {
     seen.add(rule);
     hits.push({ rule, detail });
   };
+  for (const rule of extraRules) {
+    const match = rule.pattern.exec(text);
+    if (match) add(rule.name, `value "${redact(match[0])}"`);
+  }
   if (PRIVATE_KEY.test(text)) add("private-key", "a private-key header");
   for (const [rule, pattern] of PROVIDER_PATTERNS) {
     const match = pattern.exec(text);
@@ -317,12 +349,12 @@ export function scanLine(line) {
 }
 
 /** A whole file's worth of lines, with their new-side line numbers. */
-export function scanText(text) {
+export function scanText(text, extraRules = []) {
   const findings = [];
   String(text ?? "")
     .split("\n")
     .forEach((line, at) => {
-      for (const hit of scanLine(line)) findings.push({ line: at + 1, rule: hit.rule, detail: hit.detail });
+      for (const hit of scanLine(line, extraRules)) findings.push({ line: at + 1, rule: hit.rule, detail: hit.detail });
     });
   return findings;
 }
@@ -371,10 +403,10 @@ export function addedLines(diffText) {
 }
 
 /** The findings of a unified diff, one per finding per line. */
-export function scanDiff(diffText) {
+export function scanDiff(diffText, extraRules = []) {
   const findings = [];
   for (const entry of addedLines(diffText)) {
-    for (const hit of scanLine(entry.text)) {
+    for (const hit of scanLine(entry.text, extraRules)) {
       findings.push({ file: entry.file, line: entry.line, rule: hit.rule, detail: hit.detail });
     }
   }
@@ -389,11 +421,338 @@ export function trackedFiles(root) {
 }
 
 /**
+ * The paths a `.gitignore` declares between its markers — the section itself,
+ * nothing outside it.
+ *
+ * The markers bound the declaration, so a `.gitignore` without them declares
+ * nothing and an unterminated section declares nothing either: a half-written
+ * section would otherwise make every line below it a secret path. Comments and
+ * blank lines are prose, never paths. A negation (`!.env.example`) is kept
+ * verbatim and matched as a pattern, because that is what the project wrote.
+ */
+export function declaredSecretPaths(text) {
+  const lines = String(text ?? "").split("\n").map((line) => line.trim());
+  const start = lines.indexOf(SECRETS_SECTION_START);
+  if (start === -1) return [];
+  const end = lines.indexOf(SECRETS_SECTION_END, start + 1);
+  if (end === -1) return [];
+  return lines.slice(start + 1, end).filter((line) => line !== "" && !line.startsWith("#"));
+}
+
+/** The declarations of the root `.gitignore`, or `[]` when it has none. */
+export function readDeclaredSecretPaths(root) {
+  const file = path.join(root, GITIGNORE_REL);
+  if (!fs.existsSync(file)) return [];
+  try {
+    return declaredSecretPaths(fs.readFileSync(file, "utf8"));
+  } catch {
+    // An unreadable declaration is judged by the tree read below: the scanner
+    // never invents a finding it cannot support.
+    return [];
+  }
+}
+
+/**
+ * A few glob spellings a `.gitignore` uses that this scanner's own matcher
+ * (`globToRegExp`) does not: a trailing `/` means a directory and everything
+ * under it, a leading `**\/` matches at any depth, and `**` crosses separators.
+ * The comparison runs against tracked paths only, so a directory entry is judged
+ * by the files it contains.
+ */
+function declarationMatches(declaration, file) {
+  const negated = declaration.startsWith("!");
+  const pattern = negated ? declaration.slice(1) : declaration;
+  if (pattern === "") return false;
+  if (pattern.endsWith("/")) {
+    const directory = pattern.replace(/\/+$/u, "");
+    return file === directory || file.startsWith(`${directory}/`) || file.split("/").includes(directory);
+  }
+  return gitignorePathMatches(pattern, file);
+}
+
+/**
+ * One declaration against one tracked path, read the way `.gitignore` reads
+ * it — not the way one anchored regex anchors.
+ *
+ * A declaration with no separator in it (`*.key`, `.env`, a bare `secrets`)
+ * may match at any depth, which is how `git` judges it — that is what makes
+ * the scaffold's shipped defaults find `certs/server.key`, not only a
+ * root-level `server.key`. A declaration that carries a separator (`certs/*`,
+ * `docs/examples/*.md`) is anchored to the `.gitignore`'s own level, the root
+ * here, so it matches from the first path segment on. A leading `**` says
+ * "any depth" in its own words and is judged the same way a slash-less
+ * spelling is. Inside one segment `*` and `?` stay below the separators and a
+ * two-star segment between two separators crosses them, so the compiled
+ * matcher reads the declaration the same way the walk would — with the
+ * compilation paid once per spelling, never once per
+ * (declaration × file) pair.
+ */
+function gitignorePathMatches(pattern, file) {
+  return declarationRegExp(pattern).test(file);
+}
+
+/**
+ * The per-declaration matcher, compiled once per spelling and memoized: the
+ * declaration set is invariant for a whole scan, so the compilation happens
+ * once per declaration, never once per (declaration × file) pair — a 20k-file
+ * tree against a ten-entry section is a few dozen RegExp objects, not the
+ * hundreds of thousands the per-pair compile cost.
+ *
+ * The compiled form is the same walk as one RegExp: a two-star segment
+ * followed by a separator becomes the optional crossing — zero directories
+ * count too, which is how `git` reads `a/**<slash>b` against `a/b` — a bare
+ * two-star becomes the dot-star that crosses everything, `*` and `?` stay
+ * inside one segment, and a declaration with a fixed first segment anchors to
+ * the root. A floating declaration (slash-less, or opening with the two-star
+ * segment) compiles to a start-or-separator-anchored tail, so the one object
+ * answers every depth the walk would have tried — including a root-level
+ * path, where that anchor matches the start itself. A trailing two-star keeps
+ * the dot-star that swallows the rest of the path, which is how a bare
+ * directory name (`secrets`) comes to hold everything under it, the way `git`
+ * reads it.
+ */
+const declarationRegExpCache = new Map();
+function declarationRegExp(pattern) {
+  let compiled = declarationRegExpCache.get(pattern);
+  if (compiled === undefined) {
+    const anchored = pattern.includes("/") && !pattern.startsWith("**/");
+    let out = "";
+    for (let index = 0; index < pattern.length; index += 1) {
+      const char = pattern[index];
+      if (char === "\\" && index + 1 < pattern.length) {
+        // A backslash escapes the next character, which is how `.gitignore`
+        // writes a literal `*`, `?` or space: the pair lands in the pattern
+        // as the bare character, metacharacters quoted.
+        out += pattern[index + 1].replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        index += 1;
+        continue;
+      }
+      if (char === "*") {
+        if (pattern[index + 1] === "*") {
+          // A two-star segment followed by a separator crosses directories
+          // (leading or middle `**/`), and the crossing is optional — zero
+          // directories count too. A `**` that starts a segment with no
+          // separator after it (a trailing `**`) crosses everything inside
+          // what it follows. Any other two-star — one glued inside a segment
+          // (`a**b`) — is `git`'s "regular asterisks": it stays inside one
+          // segment like `*` does.
+          if (pattern[index + 2] === "/") {
+            out += "(?:.*/)?";
+            index += 2;
+          } else if (index === 0 || pattern[index - 1] === "/") {
+            out += ".*";
+            index += 1;
+          } else {
+            out += "[^/]*";
+            index += 1;
+          }
+        } else out += "[^/]*";
+      } else if (char === "?") out += "[^/]";
+      else out += char.replace(/[.+^${}()|[\]\\]/g, "\\$&");
+    }
+    // `$` alone would make the declaration match only a whole file path. But
+    // `git` also ignores everything under a directory a declaration names, so
+    // a match that stops at a segment boundary pulls the rest of the path:
+    // `secrets` holds `secrets/x.txt`, `certs/*` holds `certs/sub/deep/c.txt`.
+    // The `(?:/.*)?$` tail is that pull — the same match, or the same match
+    // plus every file under what it named.
+    compiled = new RegExp(anchored ? `^${out}(?:/.*)?$` : `(?:^|/)${out}(?:/.*)?$`);
+    declarationRegExpCache.set(pattern, compiled);
+  }
+  return compiled;
+}
+
+/**
+ * The project's declared extra rule shapes (issue #937 S4) — the extension point
+ * the closed `RULES` table owns, never a second credentials vocabulary.
+ *
+ * Reads `${root}/.pi/agentic-workflow.<json|jsonc|json5>` directly rather than
+ * importing the unified config: a scaffolded project installs the hooks alone,
+ * so the scanner may not depend on the crate. The section's schema is the
+ * schema package's (`SECRETS_SCAN_SCHEMA`), and this reader accepts exactly
+ * what it accepts: an absent section adds no shape, a malformed one is a usage
+ * error (a shape the config refuses must never be silently skipped here), and a
+ * name that shadows a shipped rule is refused because the closed table is this
+ * module's own (IR11).
+ *
+ * `.jsonc`/`.json5` are read with comment and trailing-comma stripping, which
+ * is the subset a hand-written config actually uses; anything the strip cannot
+ * make parse is the same usage error as invalid JSON. The strip never runs on
+ * a plain `.json` file: a trailing comma is jsonc's convenience, but a
+ * quantifier like `{24,}` is the declared shape, and the extension the file
+ * carries is the only fact that separates them (a plain-JSON read shows the
+ * project the pattern it wrote, byte for byte).
+ */
+export function loadExtraRules(root) {
+  const directory = path.join(root, PROJECT_CONFIG_DIR);
+  for (const extension of CONFIG_EXTENSIONS) {
+    const file = path.join(directory, `${CONFIG_STEM}${extension}`);
+    if (!fs.existsSync(file)) continue;
+    const named = reportPath(path.relative(root, file));
+    let parsed;
+    try {
+      const text = fs.readFileSync(file, "utf8");
+      parsed = JSON.parse(extension === ".json" ? text : stripJsonc(text));
+    } catch (error) {
+      return { rules: [], errors: [`${named} is not valid JSON: ${error.message}`] };
+    }
+    const raw = parsed?.secretsScan?.extraRules;
+    if (raw === undefined) return { rules: [], errors: [] };
+    const fault = extraRulesFault(raw);
+    if (fault !== null) return { rules: [], errors: [`${named} secretsScan.extraRules ${fault}`] };
+    const rules = [];
+    for (const entry of raw) {
+      const shadowed = RULES.includes(entry.name) ? `"${entry.name}" is a shipped rule; rename the project's own shape` : null;
+      if (shadowed !== null) return { rules: [], errors: [`${named} secretsScan.extraRules ${shadowed}`] };
+      try {
+        rules.push({ name: entry.name, pattern: new RegExp(entry.pattern, "u") });
+      } catch (error) {
+        return { rules: [], errors: [`${named} secretsScan.extraRules "${entry.name}" has a pattern that is not a valid regular expression: ${error.message}`] };
+      }
+    }
+    return { rules, errors: [] };
+  }
+  return { rules: [], errors: [] };
+}
+
+/**
+ * Comments and trailing commas, out of a jsonc config a human wrote.
+ *
+ * The trailing-comma strip is string- and comment-aware: a comma inside a
+ * string literal (`"desc": "x, y"`) and one inside a quantifier
+ * (`{24,}`) are content, never jsonc's separator, so the walk skips string
+ * literals (with their escapes) and comments and drops only a comma the next
+ * live character closes. The whole scan is one linear walk, so the cost stays
+ * one pass over the file's bytes.
+ */
+function stripJsonc(text) {
+  const source = String(text);
+  let out = "";
+  let index = 0;
+  const length = source.length;
+  let inString = false;
+  let quote = "";
+  while (index < length) {
+    const char = source[index];
+    if (inString) {
+      out += char;
+      if (char === "\\") {
+        out += source[index + 1] ?? "";
+        index += 2;
+        continue;
+      }
+      if (char === quote) inString = false;
+      index += 1;
+      continue;
+    }
+    if (char === '"' || char === "'") {
+      inString = true;
+      quote = char;
+      out += char;
+      index += 1;
+      continue;
+    }
+    if (char === "/" && source[index + 1] === "/") {
+      // The comment is dropped; the newline itself survives so line numbers stay.
+      while (index < length && source[index] !== "\n") index += 1;
+      continue;
+    }
+    if (char === "/" && source[index + 1] === "*") {
+      index += 2;
+      while (index < length && !(source[index] === "*" && source[index + 1] === "/")) index += 1;
+      index += 2;
+      continue;
+    }
+    if (char === "," && closesAfter(source, index + 1)) {
+      index += 1; // the comma is jsonc's separator; the next live char closes
+      continue;
+    }
+    out += char;
+    index += 1;
+  }
+  return out;
+}
+
+/** Is the next character after comments and whitespace a container closer? */
+function closesAfter(source, from) {
+  let index = from;
+  const length = source.length;
+  for (;;) {
+    while (index < length && /\s/u.test(source[index])) index += 1;
+    if (source[index] === "/" && source[index + 1] === "/") {
+      while (index < length && source[index] !== "\n") index += 1;
+      continue;
+    }
+    if (source[index] === "/" && source[index + 1] === "*") {
+      index += 2;
+      while (index < length && !(source[index] === "*" && source[index + 1] === "/")) index += 1;
+      index += 2;
+      continue;
+    }
+    return source[index] === "}" || source[index] === "]";
+  }
+}
+
+/** The `extraRules` shape, as a reason or `null` — the same rules the schema
+ *  package publishes, restated here because this file may not import it. */
+export function extraRulesFault(value) {
+  if (!Array.isArray(value)) return "must be an array of shapes";
+  if (value.length > 64) return `declares ${value.length} shapes; at most 64 are supported`;
+  for (const entry of value) {
+    if (entry === null || typeof entry !== "object" || Array.isArray(entry)) return "carries an entry that is not an object";
+    if (typeof entry.name !== "string" || !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/u.test(entry.name)) {
+      return `carries an entry whose name is not a lower-case slug (got ${JSON.stringify(entry.name)})`;
+    }
+    if (typeof entry.pattern !== "string" || entry.pattern === "") return `carries the shape "${entry.name}" with no pattern`;
+    if (entry.pattern.length > 512) return `carries the shape "${entry.name}" with a pattern over 512 characters`;
+    if (typeof entry.description !== "string" || entry.description.trim() === "") {
+      return `carries the shape "${entry.name}" with no description`;
+    }
+    for (const key of Object.keys(entry)) {
+      if (!["name", "pattern", "description"].includes(key)) {
+        return `carries the shape "${entry.name}" with an unknown key "${key}"`;
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * The declared-secret paths that are tracked anyway (issue #937 S2).
+ *
+ * A path the project declared a secret holder is gitignored, so the ordinary
+ * scan never reads it — which is the point. The machine value is the inverse: a
+ * declared path that is **tracked** (`git add -f`, or the rule revoked) cannot be
+ * in the tree, and is fail-closed here like any other finding. A negation line
+ * (`!.env.example`) narrows its own declaration, exactly as `git` reads it.
+ *
+ * The finding is about the file, not a line in it: `line` is `null`, and the
+ * detail names the declaration the project wrote.
+ */
+export function declaredSecretFindings(declarations, files) {
+  if (declarations.length === 0) return [];
+  const negations = declarations.filter((declaration) => declaration.startsWith("!")).map((entry) => entry.slice(1));
+  const positive = declarations.filter((declaration) => !declaration.startsWith("!"));
+  const findings = [];
+  for (const file of files) {
+    const declaration = positive.find((entry) => declarationMatches(entry, file));
+    if (declaration === undefined) continue;
+    if (negations.some((entry) => declarationMatches(entry, file))) continue;
+    findings.push({
+      file: reportPath(file),
+      line: null,
+      rule: DECLARED_PATH_RULE,
+      detail: `the project declared "${declaration}" a secret holder in ${GITIGNORE_REL}, and this path is tracked`,
+    });
+  }
+  return findings;
+}
+
+/**
  * The whole-tree pass — the fallback when no range resolves, and the mode that
  * makes an allowlist entry provable. A binary container is skipped and counted.
  */
-export function scanTree(root) {
-  const files = trackedFiles(root);
+export function scanTree(root, extraRules = [], files = trackedFiles(root)) {
   if (files === null) return { ok: false, reason: `${root} is not a git checkout, so no tracked file can be read` };
   const findings = [];
   let binary = 0;
@@ -414,7 +773,7 @@ export function scanTree(root) {
       binary += 1;
       continue;
     }
-    for (const hit of scanText(bytes.toString("utf8"))) findings.push({ file, ...hit });
+    for (const hit of scanText(bytes.toString("utf8"), extraRules)) findings.push({ file, ...hit });
   }
   return { ok: true, scanned: files.length, skipped: binary + unreadable, binary, unreadable, findings };
 }
@@ -467,7 +826,11 @@ export function allowlistFault(value) {
     if (entry === null || typeof entry !== "object" || Array.isArray(entry)) return "carries an entry that is not an object";
     if (typeof entry.path !== "string" || entry.path.trim() === "") return "carries an entry with no path";
     if (typeof entry.rule !== "string" || entry.rule.trim() === "") return "carries an entry with no rule";
-    if (entry.rule !== "*" && !RULES.includes(entry.rule)) return `names "${entry.rule}", which is not a shipped rule`;
+    if (entry.rule !== "*" && !RULES.includes(entry.rule)) {
+      return entry.rule === DECLARED_PATH_RULE
+        ? `names "${DECLARED_PATH_RULE}", which is the project's own declaration and cannot be allowlisted — delete the path from the ${SECRETS_SECTION_START} section instead`
+        : `names "${entry.rule}", which is not a shipped rule`;
+    }
     if (typeof entry.reason !== "string" || entry.reason.trim() === "") return "carries an entry with no reason";
   }
   return null;
@@ -600,11 +963,14 @@ export function inspect({ root = resolveRoot(), base = null, all = false, allowl
   if (root === null || !fs.existsSync(root) || !fs.statSync(root).isDirectory()) {
     return { ok: false, reason: `${root ?? process.cwd()} is not a directory` };
   }
-  if (trackedFiles(root) === null) {
+  const tracked = trackedFiles(root);
+  if (tracked === null) {
     return { ok: false, reason: `${root} is not a git checkout, so no tracked file can be read` };
   }
   const allowlistFile = loadAllowlist(root, allowlist);
   if (allowlistFile.errors.length > 0) return { ok: false, reason: allowlistFile.errors.join("; ") };
+  const extra = loadExtraRules(root);
+  if (extra.errors.length > 0) return { ok: false, reason: extra.errors.join("; ") };
 
   const range = all ? { mode: "tree", base: null, head: "HEAD" } : resolveRange({ root, explicit: base ?? undefined });
   let raw = [];
@@ -617,9 +983,9 @@ export function inspect({ root = resolveRoot(), base = null, all = false, allowl
     if (diff === null) return { ok: false, reason: `--base ${range.base} does not resolve to a diff range in ${root}` };
     const lines = addedLines(diff);
     scanned = lines.length;
-    raw = scanDiff(diff);
+    raw = scanDiff(diff, extra.rules);
   } else {
-    const tree = scanTree(root);
+    const tree = scanTree(root, extra.rules, tracked);
     if (!tree.ok) return { ok: false, reason: tree.reason };
     scanned = tree.scanned;
     skipped = tree.skipped;
@@ -630,6 +996,9 @@ export function inspect({ root = resolveRoot(), base = null, all = false, allowl
 
   const added = range.mode === "tree" ? staleEntries(allowlistFile.entries, raw, allowlist) : [];
   const narrowed = applyAllowlist(raw, allowlistFile.entries);
+  // A declaration the project itself made is never a false positive a reason can
+  // excuse, so this finding is computed beside the allowlist, not through it.
+  const declared = declaredSecretFindings(readDeclaredSecretPaths(root), tracked);
   return {
     ok: true,
     mode: range.mode,
@@ -640,7 +1009,7 @@ export function inspect({ root = resolveRoot(), base = null, all = false, allowl
     binary,
     unreadable,
     entries: allowlistFile.entries,
-    findings: [...narrowed.kept, ...added],
+    findings: [...narrowed.kept, ...added, ...declared],
     allowlisted: narrowed.allowlisted,
   };
 }
