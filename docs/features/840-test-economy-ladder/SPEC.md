@@ -194,15 +194,27 @@ risk-tier-verdict@1
 
 ### Planning evidence
 
-<!-- filled at the plan step — ledger embedded here or in planning-evidence.md per scope -->
+M-scope ledger lives beside the doc: `planning-evidence.md` (this unit folder).
 
 ### Obligations
 
-<!-- filled at the plan step — ledger embedded here or in planning-obligations.md per scope -->
+M-scope ledger lives beside the doc: `planning-obligations.md` (this unit folder) — O1–O8, all `planned` at plan cut.
 
 ## Triaged steps
 
-> Paste the `## Triaged steps` block from `runner unit-route --triage <slug>` here verbatim. This block is the machine's authoritative step list; the lane never re-derives or reorders it (owner: `skills/unit-lane/SKILL.md` §Turn contract).
+```text
+TRIAGE — 840-test-economy-ladder (feature)
+Steps: research, design, plan, implement, tests, evidence, review, docs, release
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap, release: strong
+Skipped: none
+Budget: strong
+Fused: design + plan — one investigate→orient→ask→decide pass, carriers separated (activity-fusion@1)
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/840-test-economy-ladder
+relay-seam: ask (relay.seam; absent = ask) — the question stays open
+relay-next: create .agentic-workflow/relays/840-test-economy-ladder/ (charter → docs/features/840-test-economy-ladder/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 840-test-economy-ladder P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/840-test-economy-ladder/status.md then dispatch_relay(packet: ".agentic-workflow/relays/840-test-economy-ladder", leg: "1") as the final action · legs: 8 = 7 phases + 1 coherence review
+```
+
+Paste record: block pasted verbatim from `runner unit-route --triage 840-test-economy-ladder` (2026-12-15); the relay hand-off question routes to the owner at the plan→execute boundary.
 
 ## Findings
 
