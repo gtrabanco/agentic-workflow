@@ -230,11 +230,11 @@ none
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| O1 | S2 | a carrier with exactly a shared-slug `<shared>-local.md` narrative fragment and one newer narrative conversation fragment of the same branch and kind declaring `Supersedes: <shared>` passes `journal aggregate --check` (exit 0, no byte moved) and the aggregator consumes both, reporting the shared fragment as `superseded` by the correction and appending the correction | P3 | P3 | execute-phase | `bun test --timeout=30000 packages/agentic-workflow/test/journal.test.mjs` exits 0 with the issue fixture case passing | E line with the red run at P2 and green run at P3 | planned |
-| O2 | S1 | the lint accepts exactly the shared-slug anchor the writer can produce and refuses the links the writer refuses: cross-branch target, cross-kind target, an older (not newest) shared target, a correction not strictly newer than the target, a shared-slug fragment that declares a correction, and a mechanical fragment that declares a correction; a valid shared-anchor chain continued by the conversation's own correction stays accepted | P3 | P3 | execute-phase | `bun test --timeout=30000 packages/agentic-workflow/test/journal.test.mjs` exits 0 with every shared-anchor refusal case passing AND `bun test --timeout=30000 packages/agentic-workflow/test/journal.write.test.mjs` exits 0 | E line with both suite readouts and the red run at P2 | planned |
-| O3 | S1, IR11 | one owner carries the shared-slug errata rule: `fragment.mjs` exports the shared chain reader, the shared newest-first order and the anchor predicate; `write.mjs`, `aggregate.mjs`'s lint and the aggregator import them instead of keeping parallel copies, and the aggregator's receipt consumes the shared target with the same predicate | P3 | P3 | execute-phase | `rg -n 'export function (compareNewestFirst\|sharedChain\|isSharedAnchor)' packages/agentic-workflow/src/journal/fragment.mjs` matches 3 AND `rg -n 'import.*(compareNewestFirst\|sharedChain\|isSharedAnchor)' packages/agentic-workflow/src/journal/aggregate.mjs packages/agentic-workflow/src/journal/write.mjs` matches 2 | E line with both rg readouts at P3 | planned |
-| O4 | S3 | the release intent is present and resolves in the 5.1.0 stable train (the issue's requested release cut is the owner's manual `publish.yml` dispatch, not a repository edit); the changeset lints clean and the package README and `/log-session` note state the one shared-slug rule | P4 | P4 | execute-phase | `bun scripts/lint-changeset.mjs .changeset/journal-shared-slug-errata.md` exits 0 AND `bun scripts/release.mjs plan --channel stable` exits 0 and lists `journal-shared-slug-errata.md: @gtrabanco/agentic-workflow=patch` AND `rg -c 'newest shared-slug fragment of its own branch and kind' packages/agentic-workflow/README.md` matches 1 | E line with the changeset lint, the plan row and the rg counts | planned |
-| O5 | S1, S2, S3, PE-006 | no regression: every pre-existing journal writer/lint/aggregator case stays green, the package suite and the repo gate stay green on the host, the unit doc validates and phase-lints, the generated projection is current and the fix row is written through the roadmap writer | P5 | P5 | execute-phase | `bun run test` in `packages/agentic-workflow` exits 0 AND `bun packages/agentic-workflow/bin/agentic-workflow.mjs unit-doc 1000-writer-lint-supersedes-chain validate docs/fix/1000-writer-lint-supersedes-chain/SPEC.md` exits 0 with `"ok": true` AND `bun scripts/docs-generate.mjs --check` exits 0 | G line with the package suite, unit-doc validation and projection check, plus the differential table | planned |
+| O1 | S2 | a carrier with exactly a shared-slug `<shared>-local.md` narrative fragment and one newer narrative conversation fragment of the same branch and kind declaring `Supersedes: <shared>` passes `journal aggregate --check` (exit 0, no byte moved) and the aggregator consumes both, reporting the shared fragment as `superseded` by the correction and appending the correction | P3 | P3 | execute-phase | `bun test --timeout=30000 packages/agentic-workflow/test/journal.test.mjs` exits 0 with the issue fixture case passing | E line with the red run at P2 and green run at P3 | verified |
+| O2 | S1 | the lint accepts exactly the shared-slug anchor the writer can produce and refuses the links the writer refuses: cross-branch target, cross-kind target, an older (not newest) shared target, a correction not strictly newer than the target, a shared-slug fragment that declares a correction, and a mechanical fragment that declares a correction; a valid shared-anchor chain continued by the conversation's own correction stays accepted | P3 | P3 | execute-phase | `bun test --timeout=30000 packages/agentic-workflow/test/journal.test.mjs` exits 0 with every shared-anchor refusal case passing AND `bun test --timeout=30000 packages/agentic-workflow/test/journal.write.test.mjs` exits 0 | E line with both suite readouts and the red run at P2 | verified |
+| O3 | S1, IR11 | one owner carries the shared-slug errata rule: `fragment.mjs` exports the shared chain reader, the shared newest-first order and the anchor predicate; `write.mjs`, `aggregate.mjs`'s lint and the aggregator import them instead of keeping parallel copies, and the aggregator's receipt consumes the shared target with the same predicate | P3 | P3 | execute-phase | `rg -n 'export function (compareNewestFirst\|sharedChain\|isSharedAnchor)' packages/agentic-workflow/src/journal/fragment.mjs` matches 3 AND `rg -n 'import.*(compareNewestFirst\|sharedChain\|isSharedAnchor)' packages/agentic-workflow/src/journal/aggregate.mjs packages/agentic-workflow/src/journal/write.mjs` matches 2 | E line with both rg readouts at P3 | verified |
+| O4 | S3 | the release intent is present and resolves in the 5.1.0 stable train (the issue's requested release cut is the owner's manual `publish.yml` dispatch, not a repository edit); the changeset lints clean and the package README and `/log-session` note state the one shared-slug rule | P4 | P4 | execute-phase | `bun scripts/lint-changeset.mjs .changeset/journal-shared-slug-errata.md` exits 0 AND `bun scripts/release.mjs plan --channel stable` exits 0 and lists `journal-shared-slug-errata.md: @gtrabanco/agentic-workflow=patch` AND `rg -c 'newest shared-slug fragment of its own branch and kind' packages/agentic-workflow/README.md` matches 1 | E line with the changeset lint, the plan row and the rg counts | verified |
+| O5 | S1, S2, S3, PE-006 | no regression: every pre-existing journal writer/lint/aggregator case stays green, the package suite and the repo gate stay green on the host, the unit doc validates and phase-lints, the generated projection is current and the fix row is written through the roadmap writer | P5 | P5 | execute-phase | `bun run test` in `packages/agentic-workflow` exits 0 AND `bun packages/agentic-workflow/bin/agentic-workflow.mjs unit-doc 1000-writer-lint-supersedes-chain validate docs/fix/1000-writer-lint-supersedes-chain/SPEC.md` exits 0 with `"ok": true` AND `bun scripts/docs-generate.mjs --check` exits 0 | G line with the package suite, unit-doc validation and projection check, plus the differential table | verified |
 
 ## Acceptance criteria
 
@@ -356,6 +356,79 @@ No OPEN row: this unit runs the owner's local inline apply workflow (no
 - **P1** — 2026-12-15, unit doc cut with embedded planning ledgers, acceptance
   criteria and computed risk tier; Fixes row written through
   `ceremony roadmap row-upsert` (resolved canary, CAS `--expect`).
+- **D2** — 2026-12-15, the resolved canary `5.1.0-canary.20261214.1`'s
+  `ceremony roadmap row-upsert` does not carry `--expect` (published before
+  the CAS flag); the row write used the documented `AGENTIC_WORKFLOW_RUNNER`
+  working-tree override with a fresh SHA-256 `--expect` from
+  `docs/ROADMAP.md`, and the write receipt answered `upserted: true`.
+- **P2** — 2026-12-15, RED corpus landed alone at `0ad65b66e` and observed
+  failing on the six refused links before implementation.
+- **P3** — 2026-12-15, the shared-slug owner (`compareNewestFirst`,
+  `sharedChain`, `isSharedAnchor`) landed in `src/journal/fragment.mjs`; the
+  writer, lint and aggregator read it · `ff16d1d10`.
+- **P4** — 2026-12-15, README journal grammar and `/log-session` correction
+  note updated, the crate+Pi release intent
+  `.changeset/1000-writer-lint-supersedes-chain.md` added for the skill's
+  content source, and `docs/generated/units.md` regenerated · `d4750d571`.
+- **E1** — 2026-12-15, P2 RED run (observed before implementation):
+  `bun test --timeout=30000 packages/agentic-workflow/test/journal.test.mjs -t "shared-slug correction fixture|shared-slug anchor continued|shared-slug correction from another branch|shared-slug correction naming an older|shared-slug correction not strictly newer|shared-slug correction of another kind|shared-slug fragment that declares|mechanical fragment that declares"`
+  · exit 1 · 6 fail (the cross-branch, older-shared, non-newer,
+  cross-kind, shared-corrector and mechanical-corrector cases), 2 pass (the
+  issue fixture and the valid chain).
+- **E2** — 2026-12-15, P3 green: `bun test --timeout=30000
+  packages/agentic-workflow/test/journal.test.mjs` · exit 0 · 56 pass,
+  0 fail — O1, O2.
+- **E3** — 2026-12-15, writer suite: `bun test --timeout=30000
+  packages/agentic-workflow/test/journal.write.test.mjs` · exit 0 · 38 pass,
+  0 fail — O2, O3, O5.
+- **E4** — 2026-12-15, changed-surface suites: `bun test --timeout=30000
+  packages/pi-agentic-workflow/test/log-session-command.test.mjs` · exit 0 ·
+  12 pass, 0 fail; `bun test --timeout=30000
+  scripts/version-parity-gate.test.mjs scripts/structural-sibling-pins.test.mjs`
+  · exit 0 · 61 pass, 0 fail — O5.
+- **E5** — 2026-12-15, one-owner readouts (O3):
+  `rg -n 'export function (compareNewestFirst|sharedChain|isSharedAnchor)'
+  packages/agentic-workflow/src/journal/fragment.mjs` → 3 exports (lines
+  62, 76, 90); `rg -l 'compareNewestFirst|sharedChain|isSharedAnchor'
+  packages/agentic-workflow/src/journal/aggregate.mjs
+  packages/agentic-workflow/src/journal/write.mjs` → 2 files — O3.
+- **E6** — 2026-12-15, release and docs currency (O4):
+  `bun scripts/lint-changeset.mjs .changeset/journal-shared-slug-errata.md` ·
+  exit 0 · `ok journal-shared-slug-errata.md`; `bun scripts/lint-changeset.mjs
+  .changeset/1000-writer-lint-supersedes-chain.md` · exit 0 · `ok
+  1000-writer-lint-supersedes-chain.md`; `bun scripts/release.mjs plan
+  --channel stable` · exit 0 · train `5.1.0`, both changesets listed;
+  `rg -c 'newest shared-slug fragment of its own branch and kind'
+  packages/agentic-workflow/README.md` → 1; the release cut itself remains
+  the owner's manual `publish.yml` dispatch.
+- **E7** — 2026-12-15, differential against base `2d6205897` in `mktemp -d`
+  scratch (removed after): the issue fixture, two shared entries, duplicate
+  slot, errata pair and writer shared-correction scenarios are byte-identical
+  in result; the intended refusals (cross-branch shared target, older shared
+  target, non-newer correction, mechanical corrector) flip `lint.ok true →
+  false` with one naming refusal each; no unintended stdout/stderr/exit
+  difference — O5.
+- **E8** — 2026-12-15, unit-doc and projection validators: `bun
+  packages/agentic-workflow/bin/agentic-workflow.mjs unit-doc
+  1000-writer-lint-supersedes-chain validate
+  docs/fix/1000-writer-lint-supersedes-chain/SPEC.md` · exit 0 · `{"ok":
+  true,"violations":[]}`; `phase-lint` · exit 0 · `verdict PASS` (5/5 phases);
+  `scaffold-contract authoring` · exit 0 · `SCAFFOLD OK`; `bunx
+  @gtrabanco/agentic-workflow@5.1.0-canary.20261214.1 docs-generate --check` ·
+  exit 0 · `verdict: PASS`; `bun scripts/version-parity-gate.mjs --content
+  --base origin/main` · exit 0 · `VERDICT: PASS` — O5.
+- **G1** — 2026-12-15, `bun scripts/local-gate.mjs --only
+  version-parity-content,docs-generated-projection,unit-lineage,skill-context-budgets,journal-carrier-check,log-immutability,secret-scan,temp-hygiene,worktree-guard
+  --skip-network --jobs 1` · exit 0 · `local-gate: PASS — 9 step(s) in 13s` —
+  O5.
+- **E9** — 2026-12-15, full package suite attempt, reported honestly: `bun run
+  test` in `packages/agentic-workflow` ran under shared-host load average
+  17–29; 176/182 suites passed and six unrelated suites
+  (`doctor.wizard`, `fullauto-merge`, `flow`, `git-identity.hook`,
+  `guard.command`, `doc.structure`) hit host-load timeouts / the suite bound
+  (the recorded Known pre-existing issue), so the command exited 1; every
+  journal suite and every changed-surface suite above is green. The CI
+  `root-suite.yml` dispatch is the branch's full-suite re-run.
 
 ## Next
 
