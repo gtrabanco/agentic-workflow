@@ -1,7 +1,7 @@
 ---
 name: aw-apply
 user-invocable: false
-version: 5.0.2
+version: 5.1.0-canary.20261215.1
 description: >
   Local minimal-mode apply for agentic-workflow itself (repo-internal,
   never distributed): routes the request to the cheapest path the workflow
