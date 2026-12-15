@@ -335,6 +335,35 @@ owner is the external verifier.
 - **E7** — 2026-12-15, `bun packages/agentic-workflow/bin/agentic-workflow.mjs
   docs-generate --check` · exit 0 · `verdict: PASS` — O4, O5.
 
+- **E8** — 2026-12-15, task B RED at `1fb986588`:
+  `bun test packages/agentic-workflow/test/bundle-template.test.mjs` · exit 1 ·
+  missing module `../scripts/bundle-template.mjs` (issue #996).
+- **E9** — 2026-12-15, task B green: `bun test --timeout 30000
+  packages/agentic-workflow/test/bundle-template.test.mjs` · exit 0 · 3 pass;
+  `bun test --timeout 30000 packages/agentic-workflow/test/cli.surface.test.mjs`
+  · exit 0 · 13 pass; `bun test --timeout 30000
+  packages/agentic-workflow/test/single-repo-leaks.test.mjs` · exit 0 · 15 pass;
+  `npm pack --pack-destination <tmp>` · exit 0 · the tarball carries 65 files
+  under `package/template/` and `postpack` removes the staged copy (`--no side
+  effect left in the tree`).
+- **E10** — 2026-12-15, branch declaration parity: `bun test
+  packages/agentic-workflow/test/prose-gate-inventory.test.mjs
+  packages/agentic-workflow/test/runner.exports.test.mjs
+  packages/agentic-workflow/test/review-loop-discipline.test.mjs` · exit 0 · 30
+  pass, 0 fail (the `exit-semantics` inventory claim, the `fragment.d.mts` twin
+  and the 5.0.3 skill stamp).
+- **G1** — 2026-12-15, verification per the owner's direction (the changed
+  suites individually instead of the full slow gate): `bun test
+  scripts/delivery-conditions.test.mjs` · exit 0 · 32 pass; `bun test
+  packages/agentic-workflow-schema/test/normative-drift.test.mjs` · exit 0 · 24
+  pass; `bun test scripts/release-workflows.test.mjs` · exit 0 · 34 pass;
+  `bun scripts/lint-changeset.mjs .changeset/996-single-repo-leaks-template.md`
+  · exit 0 · `ok`; `bun scripts/red-first.mjs` · exit 0 · `verdict: PASS` (0
+  findings); `unit-doc validate` · `{"ok": true,"violations":[]}`;
+  `phase-lint` · `verdict PASS`; `scaffold-contract authoring` · `SCAFFOLD OK`;
+  `skill-context --documents` · `PASS context documents: 9 budgeted documents`;
+  `docs-generate --check` · `verdict: PASS`.
+
 ## Next
 
 Hand the branch to the owner's external verification; the PR references #991.
