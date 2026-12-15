@@ -83,3 +83,14 @@ test("the bootstrap write seeds the test-economy page so a new project receives 
   const bootstrap = read("skills/init-workspace/references/BOOTSTRAP_WRITE.md");
   assert.match(bootstrap, /TEST_ECONOMY\.md/u, "the bootstrap write names the seeded test-economy page");
 });
+
+test("the template carries the test-utility ladder so target projects classify before deleting", () => {
+  // justification: the deletion ladder is the product's rule for cutting test
+  // volume on utility, not on coverage — a scaffold that ships the rules page
+  // without the ladder ships half the contract (obligation: template contract)
+  const template = read("template/docs/workflow/TEST_ECONOMY.md");
+  for (const klass of ["Owner-duplicate", "Mirror", "Golden over own bytes", "Trivial-constructor", "Behavior"]) {
+    assert.ok(template.includes(klass), `the ladder names the ${klass} class`);
+  }
+  assert.match(template, /a suite tests behavior on fixtures/u, "the ladder states the ownership rule");
+});
