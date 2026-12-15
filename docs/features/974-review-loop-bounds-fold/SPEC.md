@@ -227,17 +227,20 @@ M-scope ledger lives beside the doc: `planning-obligations.md` (this unit folder
 
 ```text
 TRIAGE — 974-review-loop-bounds-fold (feature)
-Steps: research, design, plan, implement, tests, evidence, review, docs
-Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
-Skipped: release: small scope
+Steps: research, design, plan, implement, tests, evidence, review, docs, release
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap, release: strong
+Skipped: none
 Budget: strong
 Fused: design + plan — one investigate→orient→ask→decide pass, carriers separated (activity-fusion@1)
-relay: bootstrap-needed — no packet at .agentic-workflow/relays/974-review-loop-bounds-fold
-relay-seam: ask (relay.seam; absent = ask) — the question stays open
-relay-next: create .agentic-workflow/relays/974-review-loop-bounds-fold/ (charter → docs/features/974-review-loop-bounds-fold/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 974-review-loop-bounds-fold P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/974-review-loop-bounds-fold/status.md then dispatch_relay(packet: ".agentic-workflow/relays/974-review-loop-bounds-fold", leg: "1") as the final action · legs: 10 = 9 phases + 1 coherence review
+relay: active (leg 5)
 ```
 
-Pasted verbatim 2026-12-15; this block is the machine's authoritative step list — the lane never re-derives or reorders it (owner: `skills/unit-lane/SKILL.md` §Turn contract).
+Pasted verbatim at the triage cut 2026-12-15 (the block then read `Skipped:
+release: small scope`, because the unit doc's scope lived in an HTML comment
+`unit-route` could not parse); re-pasted verbatim at the P9 lineage repair after
+the plan pass converted the frontmatter to a `---` YAML block (`scope: medium`),
+so the re-derivation now includes `release`. The lane never re-derives or
+reorders this list (owner: `skills/unit-lane/SKILL.md` §Turn contract).
 
 ## Findings
 
@@ -271,10 +274,12 @@ OPEN rows only, appended by `review-change` and `triage-issue` — none yet.
 - **E9** — 2026-12-15, P7 executed (relay leg 4) — the tier-gated closeout suite lands alone at `packages/agentic-workflow/test/audit-pr-tier-gate.test.mjs` · red head `1180d91a2` (+ two suite assertion corrections before the green commit: `5222adc03` the exit-2 case names a failing gate, `60d657938` the tier-table case anchors on the tier column) · `bun test …/audit-pr-tier-gate.test.mjs` observed RED at that head: 5 pass · 9 fail (the seed invariants pass; `tierCloseout`/`latestAuditGates`/`closeoutCommand` are absent and the tier table + skill page lack the tier-gated entry).
 - **E10** — 2026-12-15, P8 executed (relay leg 4) — the green commit `6aa1f393d`: `audit-pr-gate` gains the `acceptance-demonstration` gate (`acceptanceDemonstrationGate`/`latestAuditGates`, reading the unit doc's `## Acceptance criteria` `Proved by` cells — the AC-demonstration check owner D3 mechanized) and the tier-gated closeout (`tierCloseout`: `standard` receipt-only on the machine gate, zero audit-pr sessions; `high` keeps the ordered `/review-change` then `/audit-pr` stage exactly); `unit-route` exports `closeoutCommand(tier)` and its close-out branch reads the recorded tier; `risk-tiers.md` tier table names the standard receipt-only closeout row and keeps the high ordered stage; the `audit-pr` skill page carries the tier-gated entry (high only) with the `prose-only` rows explicit; `LIFECYCLE.md` rung 4 and the README `audit-pr-gate` paragraph updated; the `decisions.md` enumeration refined against the real gate code (the AC-demonstration row now `mechanized`). `bun test …/audit-pr-tier-gate.test.mjs` observed GREEN: 14 pass · 0 fail.
 - **E11** — 2026-12-15, P8 evidence for #891 (AC-S3d): `gh issue view 891 --json blockedBy` before the release lists `#829 CLOSED` + `#823 CLOSED`; the native release (`gh api graphql removeBlockedBy`, issueId #891 ← blockingIssueId #829) succeeded — after it, `gh issue view 891 --json blockedBy` lists only `#823 CLOSED`: the slice-829 native blocker is released (the owner's act, executed by the relay leg's authorized `gh`).
+- **E12** — 2026-12-15, P9 verification (relay leg 5) — the two inherited root-gate reds were repaired, both in the honest direction (no gate worked around): `unit-lineage` — the pasted triage block diverged because the P2 frontmatter conversion made `scope: medium` parseable, so the re-derivation now serves `release`; the block is re-pasted verbatim (`Steps: …, release`, `Skipped: none`, `relay: active (leg 5)`) and `unit-lineage --branch --stage plan` + `--stage close` both answer `LINEAGE OK … obligations declared/closed (12)`; `reading-coverage` — the two unrowed tree files (`docs/audits/3-2026-12-15.md`, `docs/pre-spec/2026-12-15-974-review-loop-bounds-fold.md`) are rowed in `docs/fix/646-docs-skills-reconciliation/second-read.md` and the sweep answers `305 in scope · 103 full · 211 scanned · 0 finding(s) · verdict: covered`. Two context budgets the slice changes spent were re-based with a declared source row (the manifest's own `ceil(measured x 1.10)` arithmetic): `skills/audit-pr/SKILL.md` trimmed back under its 3695 estimate / 257 lines ceiling, the two audit-pr route ceilings 12227→12312 est / 731→739 lines, and `docs/workflow/LIFECYCLE.md` 241→257 lines / 3080→3432 est.
+- **E13** — 2026-12-15, P9 checks (relay leg 5) — `bun scripts/local-gate.mjs --no-bail --jobs 1` → **PASS — 22 step(s) in 1375s** (the parallel `--jobs 4` run hit host load-average 27, producing 8 load flakes — all 8 green on serial re-run: risk-tier-ceremony, run-root-suite, skill-surface-counts, structural-sibling-pins, skill-lint, worktree-guard, relay-packet, secret-scan); `runner verify docs/features/974-review-loop-bounds-fold/SPEC.md` → `VERIFY PASS` (8 checks, violations `[]`); `runner docs-generate --check` → PASS; schema suite 1225 pass · 0 fail; `runner skill-context` → `PASS context budgets: 39 skills`; `runner skill-context --documents` → `PASS context documents: 9 budgeted documents`; `runner skill-context --routes --json` → `failures: []`.
 
 ## Next
 
-Leg 5: P9 verification — root gate green, docs-generate check green, the AC replay fixtures green, the touched suites' invariants asserted, the two inherited root-gate reds (`unit-lineage`, `reading-coverage`) decided, and the fresh-context coherence review.
+Leg 6: the fresh-context coherence review of the whole relay result (all three slices, the two repaired inherited reds and the re-based budgets included); no implementation work outstanding.
 
 ## References
 

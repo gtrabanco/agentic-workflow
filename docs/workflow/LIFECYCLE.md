@@ -193,11 +193,10 @@ Review is a ladder, not a command. Each rung is a receipt the next rung reads:
    to the owner instead of earning another cycle.
 4. **`/audit-pr`** — the merge gate: it consumes the current `REVIEW-PASS` receipt
    instead of re-running the axes, and answers `MERGE-READY` or the evidenced
-   blockers. A stale receipt is a blocker, not a formality. The session is
-   `high`-tier only (unit 974 S3, #829): a `standard`-tier PR closes
-   receipt-only on the machine gate (`runner audit-pr-gate evaluate` over the
-   `review-change:pass` receipt + the `gate-receipt@1`), with `/audit-pr` the
-   owner's optional escalation, never a required session.
+   blockers. A stale receipt is a blocker, not a formality. `high`-tier only
+   (unit 974 S3): a `standard`-tier PR closes receipt-only on the machine gate
+   (`runner audit-pr-gate evaluate` over the `review-change:pass` receipt +
+   `gate-receipt@1`); `/audit-pr` is optional escalation, never owed.
 
 `unit-route` reports the rung the unit is on (`fold`, `execute`, `close-out`), and
 the driver hands that answer over unchanged — the ladder is the router's own
