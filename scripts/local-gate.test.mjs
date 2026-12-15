@@ -20,7 +20,7 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { DEPS, GATE_RESULT_SCHEMA, OUTPUT_TAIL_BYTES, PRE_PUSH_BUDGET_SECONDS, STEPS, WALL_BUDGET_SECONDS, WALL_REPORT_TOP, composeRunnerSteps, gateResultDocument, hookBody, parseImpactVerdict, parseSuiteCosts, peerFloor, piCompatInstalls, prepareRunnerSteps, scheduleSteps, stepEnv, wallReport, workspacePackageDirs } from "./local-gate.mjs";
+import { DEPS, DEFAULT_JOBS_CAP, GATE_RESULT_SCHEMA, OUTPUT_TAIL_BYTES, PRE_PUSH_BUDGET_SECONDS, STEPS, WALL_BUDGET_SECONDS, WALL_REPORT_TOP, composeRunnerSteps, computeSelection, gateResultDocument, hookBody, parseImpactSuites, parseImpactVerdict, parseSuiteCosts, peerFloor, piCompatInstalls, prepareRunnerSteps, scheduleSteps, stepEnv, wallReport, workspacePackageDirs } from "./local-gate.mjs";
 import { RUNNER_COMMANDS } from "../packages/agentic-workflow/src/runner/cli.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -167,6 +167,7 @@ test("every former remote check survives as a step, and the ids are unique", () 
   assert.deepEqual(ids, [
     "workspace-install",
     "schema-build",
+    "typecheck",
     "crate-suite-bun",
     "crate-suite-node",
     "root-suite",
@@ -519,11 +520,11 @@ test("the dist producer and every step that reads or rebuilds dist depend on sch
   // 44894795525): its import chain reaches src/edit/schema.mjs and died on the
   // missing dist (ERR_MODULE_NOT_FOUND, dist/index.js) while schema-build was
   // still compiling.
-  for (const consumer of ["schema-node-compat", "crate-suite-bun", "crate-suite-node", "root-suite", "pi-compat-guard", "journal-carrier-check", "docs-generated-projection", "corpus-delta-check", "dependency-advisories"]) {
+  for (const consumer of ["typecheck", "schema-node-compat", "crate-suite-bun", "crate-suite-node", "root-suite", "pi-compat-guard", "journal-carrier-check", "docs-generated-projection", "corpus-delta-check", "dependency-advisories"]) {
     assert.ok(DEPS[consumer].includes("schema-build"), `${consumer} must wait for schema-build`);
   }
   assert.deepEqual(DEPS["schema-build"], ["workspace-install"], "the build itself waits only for the install");
-  for (const consumer of ["schema-build", "crate-suite-bun", "crate-suite-node", "schema-node-compat", "pi-node-compat", "docs-generated-projection", "corpus-delta-check", "dependency-advisories"]) {
+  for (const consumer of ["schema-build", "typecheck", "crate-suite-bun", "crate-suite-node", "schema-node-compat", "pi-node-compat", "docs-generated-projection", "corpus-delta-check", "dependency-advisories"]) {
     assert.ok(DEPS[consumer].includes("workspace-install"), `${consumer} must wait for the frozen-lockfile install`);
   }
 });
@@ -825,6 +826,7 @@ test("the hook body never carries a hard-coded checkout path", () => {
 /** The step ids a prose-only push must skip — the suites and the build their suites resolve. */
 const TEST_STEP_IDS = [
   "schema-build",
+  "typecheck",
   "crate-suite-bun",
   "crate-suite-node",
   "root-suite",
@@ -950,6 +952,144 @@ test("--push-base with a targeted verdict (or any non-empty answer) runs every s
       fs.rmSync(dir, { recursive: true, force: true });
     }
   }
+});
+
+test("parseImpactSuites reads the fixed suites block and stops at the next key", () => {
+  const suites = parseImpactSuites([
+    "TEST IMPACT — targeted",
+    "verdict: targeted",
+    "suites (2):",
+    "  scripts/a.test.mjs",
+    "  packages/agentic-workflow/test/b.test.mjs",
+    "symbols: add, remove",
+    "reason: fixture",
+  ].join("\n"));
+  assert.deepEqual(suites, ["scripts/a.test.mjs", "packages/agentic-workflow/test/b.test.mjs"]);
+  assert.deepEqual(parseImpactSuites("TEST IMPACT — empty\nverdict: empty\nsuites (0):\n"), []);
+});
+
+test("computeSelection: empty skips, targeted unions the route map and impact suites, an unmatched path fails closed", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "local-gate-select-"));
+  try {
+    fs.mkdirSync(path.join(root, "scripts"), { recursive: true });
+    for (const file of ["scripts/a.test.mjs", "scripts/b.test.mjs"]) fs.writeFileSync(path.join(root, file), "");
+    fs.writeFileSync(path.join(root, "scripts", "test-route-map.json"), JSON.stringify({
+      version: 1,
+      routes: [
+        { name: "a", globs: ["packages/a/src/**"], suites: ["scripts/a.test.mjs"] },
+        { name: "b", globs: ["packages/b/src/**"], suites: ["scripts/b.test.mjs"] },
+      ],
+    }));
+    const empty = computeSelection({ root, base: "base", impact: { verdict: "empty", suites: [], detail: "" }, changedPaths: [] });
+    assert.equal(empty.mode, "empty");
+
+    const matched = computeSelection({
+      root,
+      base: "base",
+      impact: { verdict: "targeted", suites: ["scripts/b.test.mjs"], detail: "fixture" },
+      changedPaths: ["packages/a/src/main.mjs"],
+      map: undefined,
+      allSuites: [],
+    });
+    assert.equal(matched.mode, "targeted");
+    assert.deepEqual(matched.suites, ["scripts/a.test.mjs", "scripts/b.test.mjs"], "route suites and test-impact suites are unioned");
+
+    const unmatched = computeSelection({
+      root,
+      base: "base",
+      impact: { verdict: "targeted", suites: ["scripts/a.test.mjs"], detail: "fixture" },
+      changedPaths: ["packages/unmapped/src/main.mjs"],
+      allSuites: [],
+    });
+    assert.equal(unmatched.mode, "full", "an unmatched path fails closed to the full gate");
+    assert.match(unmatched.detail, /unmatched|no glob/);
+
+    const refused = computeSelection({ root, base: "base", impact: { verdict: null, suites: [], detail: "stub refused" }, changedPaths: [] });
+    assert.equal(refused.mode, "full");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("with --push-base and a targeted verdict the gate plans the minimal selected suites, not the full corpus", () => {
+  const dir = impactSandbox("process.stdout.write('TEST IMPACT — targeted\\nverdict: targeted\\nsuites (0):\\n');\n");
+  try {
+    fs.mkdirSync(path.join(dir, "scripts"), { recursive: true });
+    fs.mkdirSync(path.join(dir, "packages", "agentic-workflow", "src"), { recursive: true });
+    fs.writeFileSync(path.join(dir, "scripts", "a.test.mjs"), "");
+    fs.writeFileSync(path.join(dir, "scripts", "test-route-map.json"), JSON.stringify({
+      version: 1,
+      routes: [{ name: "a", globs: ["packages/agentic-workflow/src/a.mjs"], suites: ["scripts/a.test.mjs"] }],
+    }));
+    fs.writeFileSync(path.join(dir, "packages", "agentic-workflow", "src", "a.mjs"), "// base\n");
+    const git = (args) => spawnSync("git", [...FIXTURE_IDENTITY, ...args], { cwd: dir, encoding: "utf8" });
+    assert.equal(git(["init", "-q", "-b", "main"]).status, 0);
+    assert.equal(git(["add", "."]).status, 0);
+    assert.equal(git(["commit", "-q", "-m", "base"]).status, 0);
+    fs.writeFileSync(path.join(dir, "packages", "agentic-workflow", "src", "a.mjs"), "// changed\n");
+    const result = gate(["--repo", dir, "--push-base", "HEAD", "--dry-run", "--skip-network"]);
+    assert.equal(result.status, 0, result.stderr);
+    const planned = plannedSteps(result.stdout);
+    assert.ok(planned.includes("root-suite"), "the selected root suite step runs");
+    assert.ok(planned.includes("schema-build"), "the build prerequisite still runs");
+    for (const skipped of ["crate-suite-bun", "crate-suite-node", "schema-node-compat", "pi-node-compat"]) {
+      assert.ok(!planned.includes(skipped), `${skipped} must be skipped — no selected suite belongs to it`);
+    }
+    assert.match(result.stdout, /scripts\/a\.test\.mjs/, "the plan names the selected suite");
+    assert.match(result.stdout, /targeted test selection/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("with --push-base and an unmatched executable path the targeted plan fails closed to the full gate", () => {
+  const dir = impactSandbox("process.stdout.write('TEST IMPACT — targeted\\nverdict: targeted\\nsuites (0):\\n');\n");
+  try {
+    fs.mkdirSync(path.join(dir, "scripts"), { recursive: true });
+    fs.mkdirSync(path.join(dir, "packages", "agentic-workflow", "src"), { recursive: true });
+    fs.writeFileSync(path.join(dir, "scripts", "test-route-map.json"), JSON.stringify({ version: 1, routes: [] }));
+    fs.writeFileSync(path.join(dir, "packages", "agentic-workflow", "src", "unmapped.mjs"), "// base\n");
+    const git = (args) => spawnSync("git", [...FIXTURE_IDENTITY, ...args], { cwd: dir, encoding: "utf8" });
+    assert.equal(git(["init", "-q", "-b", "main"]).status, 0);
+    assert.equal(git(["add", "."]).status, 0);
+    assert.equal(git(["commit", "-q", "-m", "base"]).status, 0);
+    fs.writeFileSync(path.join(dir, "packages", "agentic-workflow", "src", "unmapped.mjs"), "// changed\n");
+    const result = gate(["--repo", dir, "--push-base", "HEAD", "--dry-run", "--skip-network"]);
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(plannedSteps(result.stdout), STEPS.filter((step) => !step.network).map((step) => step.id));
+    assert.match(result.stdout, /could not be proven empty/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("R6: the node compat legs declare and run the portability subset, not the full corpus", () => {
+  const subset = JSON.parse(fs.readFileSync(path.join(ROOT, "scripts", "portability-subset.json"), "utf8"));
+  assert.equal(subset.preferred, "bun");
+  assert.equal(subset.fallback, "node");
+  const byStep = {
+    "crate-suite-node": "packages/agentic-workflow",
+    "schema-node-compat": "packages/agentic-workflow-schema",
+    "pi-node-compat": "packages/pi-agentic-workflow",
+  };
+  for (const [id, pkg] of Object.entries(byStep)) {
+    const step = STEPS.find((candidate) => candidate.id === id);
+    assert.ok(step, `${id} exists`);
+    const declared = subset.packages[pkg].suites;
+    assert.ok(declared.length >= 3, `${pkg} declares an explicit portability subset`);
+    for (const suite of declared) assert.ok(step.argv.includes(suite), `${id} runs ${suite}`);
+    assert.ok(!step.argv.join(" ").includes("run\", \"test:node"), "${id} no longer runs the whole package corpus on the fallback runtime");
+  }
+  const bunStep = STEPS.find((step) => step.id === "crate-suite-bun");
+  assert.deepEqual(bunStep.argv.slice(0, 3), ["bun", "run", "test"], "the full corpus stays on the preferred runtime");
+});
+
+test("R5/R8: the worker cap rises to six and the TS typecheck step is wired", () => {
+  assert.equal(DEFAULT_JOBS_CAP, 6);
+  const typecheck = STEPS.find((step) => step.id === "typecheck");
+  assert.ok(typecheck, "the TS typecheck step exists");
+  assert.equal(typecheck.tests, true);
+  assert.equal(typeof typecheck.run, "function");
 });
 
 test("a refusing test-impact (non-zero exit) degrades to the full gate — never to a silent skip", () => {

@@ -26,12 +26,14 @@ import { fileURLToPath } from "node:url";
 
 import {
   argvFor,
+  concurrentFor,
   defaultJobs,
   dispatchReport,
   ensureSchemaBuild,
   parseArgs,
   prepareSchemaRuntime,
   readAllowlist,
+  readConcurrencyAllowlist,
   readSchemaDistState,
   relativeToCwd,
   runSuites,
@@ -266,6 +268,43 @@ test("the per-test budget defaults to 10s and lands in the child's own runner fl
   assert.deepEqual(argvFor("scripts/a.test.mjs", false, 10_000, "bun"), ["test", "--timeout=10000", "scripts/a.test.mjs"]);
   assert.deepEqual(argvFor("scripts/a.test.mjs", true, 10_000, "bun"), ["test", "--timeout=10000", "--bail=1", "scripts/a.test.mjs"]);
   assert.deepEqual(argvFor("scripts/a.test.mjs", false, 10_000, "node"), ["--test", "--test-timeout=10000", "scripts/a.test.mjs"]);
+});
+
+test("R5: --concurrent is passed only to audited suites and only under bun", () => {
+  assert.deepEqual(argvFor("scripts/a.test.mjs", false, 10_000, "bun", true), ["test", "--timeout=10000", "--concurrent", "scripts/a.test.mjs"]);
+  assert.deepEqual(argvFor("scripts/a.test.mjs", false, 10_000, "bun", false), ["test", "--timeout=10000", "scripts/a.test.mjs"]);
+  assert.deepEqual(argvFor("scripts/a.test.mjs", false, 10_000, "node", true), ["--test", "--test-timeout=10000", "scripts/a.test.mjs"], "the node fallback keeps its own flags");
+  const allowlist = new Map([["scripts/a.test.mjs", { audit: "pure case fixture" }]]);
+  assert.equal(concurrentFor("scripts/a.test.mjs", allowlist), true);
+  assert.equal(concurrentFor("scripts/b.test.mjs", allowlist), false);
+});
+
+test("R5: readConcurrencyAllowlist refuses a missing audit or a non-suite path", () => {
+  const dir = tempRoot("root-suite-concurrency-");
+  assert.equal(readConcurrencyAllowlist(join(dir, "absent.json")).size, 0);
+  const file = join(dir, "allow.json");
+  writeFileSync(file, JSON.stringify({ version: 1, suites: [{ path: "scripts/a.test.mjs", audit: "each case owns a temp dir" }] }));
+  const allowlist = readConcurrencyAllowlist(file);
+  assert.equal(allowlist.size, 1);
+  assert.match(allowlist.get("scripts/a.test.mjs").audit, /temp dir/);
+  for (const [name, payload] of [
+    ["bad-json", "{ nope"],
+    ["no-audit", JSON.stringify({ version: 1, suites: [{ path: "scripts/a.test.mjs" }] })],
+    ["not-a-suite", JSON.stringify({ version: 1, suites: [{ path: "src/x.ts", audit: "nope" }] })],
+  ]) {
+    const target = join(dir, `${name}.json`);
+    writeFileSync(target, payload);
+    assert.throws(() => readConcurrencyAllowlist(target), undefined, `expected a refusal for ${name}`);
+  }
+});
+
+test("R5: the shipped concurrency allowlist names audited suites that exist", () => {
+  const allowlist = readConcurrencyAllowlist();
+  assert.ok(allowlist.size > 0, "the shipped allowlist audits at least one suite");
+  for (const [file, entry] of allowlist) {
+    assert.ok(existsSync(join(ROOT, file)), `${file} exists`);
+    assert.ok(entry.audit.length > 10, `${file} names the shared-state audit`);
+  }
 });
 
 test("testBudgetFor: an allowlisted suite gets its own budget, everything else the 10s default", () => {

@@ -184,6 +184,13 @@ export function runnerCommands() {
  */
 export function runnerModuleOf(command) {
   const text = read(RUNNER_TABLE);
+  // The table is lazy (issue #1008 B2): an entry names its module in the
+  // dynamic-import arrow, while older static entries named an import alias.
+  const lazy = new RegExp(
+    `^\\s*(?:"${command}"|${command}):\\s*lazy\\(\\(\\) => import\\("([^"]+)"\\), "[^"]+"\\),\\s*$`,
+    "mu",
+  ).exec(text)?.[1];
+  if (lazy !== undefined) return path.resolve(path.dirname(RUNNER_TABLE), lazy);
   const local = new RegExp(`^\\s*(?:"${command}"|${command}):\\s*([A-Za-z_$][\\w$]*),\\s*$`, "mu").exec(text)?.[1];
   if (local === undefined) return null;
   const source = new RegExp(`^import \\{[^}]*\\b${local}\\b[^}]*\\} from "(\\.[^"]+)";`, "mu").exec(text)?.[1];
