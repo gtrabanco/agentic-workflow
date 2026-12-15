@@ -770,6 +770,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
   const originalInfo = console.info;
   const originalCwd = process.cwd();
   const originalExitCode = process.exitCode;
+  let originalEnv = null;
   process.exitCode = 0;
   if (customIo) {
     process.stdout.write = writeOut;
@@ -782,6 +783,15 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
   }
   process.exit = (code = 0) => { throw new CliExit(code ?? 0); };
   if (io && typeof io.cwd === "string" && io.cwd !== originalCwd) process.chdir(io.cwd);
+  if (io && io.env) {
+    // A fixture's PATH shim (a gh/git probe bin ahead of the real PATH) must reach
+    // the command the same way a spawned child would inherit it. Swap the ambient
+    // environment for the run and restore it in finally — the sensor suite reads
+    // PATH to resolve shims, so a leak here would corrupt sibling fixtures.
+    originalEnv = { ...process.env };
+    for (const key of Object.keys(process.env)) if (!(key in io.env)) delete process.env[key];
+    Object.assign(process.env, io.env);
+  }
   try {
     // The tier flags are consumed before any command's grammar runs (issue #424):
     // every grammar downstream is closed, so `doc` would call `--debug` an unknown
@@ -2497,6 +2507,11 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
     console.warn = originalWarn;
     console.info = originalInfo;
     if (io && typeof io.cwd === "string" && process.cwd() !== originalCwd) process.chdir(originalCwd);
+    if (originalEnv) {
+      for (const key of Object.keys(process.env)) if (!(key in originalEnv)) delete process.env[key];
+      Object.assign(process.env, originalEnv);
+      originalEnv = null;
+    }
   }
 }
 
