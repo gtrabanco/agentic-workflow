@@ -488,6 +488,25 @@ touches it.
   none (the phrase appears only in the S2 quote). The behavior the AC protects is pinned by
   the suite instead: a zero-intent full receipt carries the machine-visible limitation and
   derives `fail` (E11). Recorded as a plan-time validator mismatch, not an AC rewrite.
+- **E18** — 2026-12-14, `bun test packages/agentic-workflow/test/staged-verification-consumers.test.mjs`
+  · exit 0 · 4 cases green (the three consumer clauses + the zero-intent visibility); the
+  review-verify clause lands in `## Scope` so the frozen `## Checklist` block stays
+  byte-identical (E19).
+- **E19** — 2026-12-14, `bun test scripts/review-pack-preamble.test.mjs` · exit 0 · the
+  nine-pass preamble stays intact: the review-verify checklist hash is unchanged, the
+  receipt clause lives in `## Scope` beside the scope pointer.
+- **E20** — 2026-12-14, `bun scripts/local-gate.mjs --jobs 3` · exit 0 · **PASS — 22
+  step(s) in 1238s**: root-suite (428s), crate-suite-bun (321s), crate-suite-node (407s),
+  schema-node-compat, pi-node-compat (68s), pi-compat-guard, unit-lineage, skill-context,
+  docs-generated-projection, version-parity-content, secret-scan, temp-hygiene and the
+  rest all exit 0. Gate repairs in the same pass: the triage block pasted verbatim
+  (unit-lineage), the unit pre-spec rowed in reading-coverage, the review-verify clause
+  moved out of the frozen checklist, the pi runner-subcommands leaf regenerated (81 names).
+  Note: under a load of 14-20 on 6 cores an earlier run's `phase-lint.test.mjs` hit the
+  240s suite bound (169/169 green run alone) — environmental, not a defect.
+- **E21** — 2026-12-14, `bun scripts/red-first.mjs` · exit 0 · PASS (the red-first pair
+  recorded: suite alone `dab82a4c3` red → family `dd74213f2` green; the consumer suite
+  `a3ef6fb6b` red → `cd0771d70` green).
 
 ## Next
 
