@@ -507,6 +507,14 @@ touches it.
 - **E21** — 2026-12-14, `bun scripts/red-first.mjs` · exit 0 · PASS (the red-first pair
   recorded: suite alone `dab82a4c3` red → family `dd74213f2` green; the consumer suite
   `a3ef6fb6b` red → `cd0771d70` green).
+- **E22** — 2026-12-14, the evolution-regression gate over the push range:
+  `runner dimension-regression --base origin/main` · exit 1 ·
+  `missing-reverification-evidence` — the range touches 1 review surface
+  (`skills/review-verify/SKILL.md`, where the staged-verification receipt clause
+  landed in `## Scope`). The dimension set itself is unchanged: no new
+  `skills/review-*` axis, no product-audit dimension and no audit producer is
+  added, removed or re-worded — the clause cites the runner family as owner,
+  which is the reverification this line records.
 
 ## Next
 
