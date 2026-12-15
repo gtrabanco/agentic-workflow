@@ -257,10 +257,11 @@ OPEN rows only: a row a review persisted as fix-now work and no fold has closed 
 - **E7** — 2026-12-15 (relay leg 3), execute P6 (red-first suite `bc5d51fca`, implementation `aed9ceaff`): the wall report — `WALL_BUDGET_SECONDS = 180`, `parseSuiteCosts` reading the suite runners' own `PASS/FAIL <file> (N.Ns)` lines, and `wallReport` naming the budget line plus the slowest suites (top 10) on stderr at the gate's completion path; stdout stays the machine receipt. `bun test scripts/local-gate.test.mjs` → 81 pass, 0 fail (including the 5 wall-report cases). No allowlist row was widened. → next: P7.
 - **E8** — 2026-12-15 (relay leg 3), execute P7: `bun scripts/local-gate.mjs --jobs 4` → exit 0, `local-gate: PASS — 22 step(s) in 840s`; the wall report printed (`wall: budget 180s — this run took 840s` · `wall: slowest suites (top 10 of 263 measured)`, slowest `packages/agentic-workflow/test/phase-lint.test.mjs` 103.9s). `bun run test` in all three packages exit 0. → next: P8 (roadmap settle after the PR).
 - **E9** — 2026-12-15 (relay leg 3), the pre-push `dimension-regression` step named the one changed review surface (`docs/workflow/GATE_INVENTORY.md`, its carrier rows re-pointed to the moved suites): `runner dimension-regression --base origin/main` → `22 dimensions · changed review surfaces 1 · evidence none · verdict refused` before this row; the range carries this run as its reverification evidence (`runner dimension-regression@1`, 22 dimensions, carrier `skills/product-audit/references/AUDIT_DIMENSIONS.md` present). → next: P8.
+- **E10** — 2026-12-15 (relay leg 3), execute P8 (release settle): the branch pushed (`local-gate: PASS — 21 step(s) in 838s`), PR [#988](https://github.com/gtrabanco/agentic-workflow/pull/988) opened against `main` with `Closes #840`; roadmap row 840 settled via `runner roadmap docs/ROADMAP.md rowUpsert` to `done · [#988](…)` (CAS `81d92459` → `7244e9ba`, receipt pass); `runner roadmap-settle` exit 0; the docs projection regenerated after the settle. → next: the coherence-review leg (relay leg 4).
 
 ## Next
 
-→ Next: /execute-phase 840-test-economy-ladder P8 (tier: strong) — release settle: after the PR exists, settle the roadmap row via the crate's writer (`runner roadmap rowUpsert`, status `done · [#N](<pr-url>)`), validator `runner roadmap-settle` exits 0
+→ Next: the relay's coherence-review leg — the fresh-context final review of the whole relay result against the charter and applicable project guidance (attempt 1), then `runner relay closeout`
 
 ## References
 
