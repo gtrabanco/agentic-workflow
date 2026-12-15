@@ -444,6 +444,7 @@ template/docs/workflow/FEATURE_MAP.md | 2-rarely | scanned | structural scan: he
 template/docs/workflow/GIT_IDENTITY_HARDENING.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 template/docs/workflow/LOCAL_MODE.md | 2-rarely | full | written and read end-to-end by unit 890: the copied fast path and its documentation-map row
 template/docs/workflow/REPOSITORY_STATE.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
+template/docs/workflow/TEST_ECONOMY.md | 1-on-demand | full | written and read end-to-end by unit 1008: the distributed test-economy contract template this unit ships
 template/docs/workflow/VERIFICATION_CRITERIA.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 ```
 

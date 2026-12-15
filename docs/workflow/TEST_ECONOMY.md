@@ -8,6 +8,27 @@ declared owners (`scripts/portability-subset.json`,
 `scripts/test-concurrency-allowlist.json`, `scripts/coverage-baseline.json`,
 `scripts/local-gate.mjs`, `scripts/run-root-suite.mjs`).
 
+## Distributed as product
+
+The same rules ship to target projects through the product surfaces, not only
+this repository's own gate:
+
+- `template/docs/workflow/TEST_ECONOMY.md` — the scaffold contract with the
+  `test-economy@1` declaration block (gate wall, selective route map, runtime
+  portability subset, concurrency audit, coverage baseline/clamp, type-check
+  step, in-process CLI seam).
+- `template/AGENTS.md` — the documentation-map row and testing-philosophy
+  citation that point every copied guide at the page.
+- `skills/unit-lane/references/TESTS.md` — the test-step test-economy contract.
+- `skills/execute-phase/references/TEST_IMPACT.md` — the fail-closed selective
+  gate semantics over `runner test-impact` and `runner test-route`.
+- `skills/init-workspace/references/BOOTSTRAP_WRITE.md` / `UPGRADE.md` — seeding
+  `docs/workflow/TEST_ECONOMY.md` and filling its declaration block from the
+  charter answers; unresolved slots remain explicit residuals.
+
+`scripts/test-economy-product.test.mjs` pins the distribution so the rules
+cannot be dogfooded here while missing from the shipped scaffold and skills.
+
 ## The repair that unlocked the measurement
 
 Main's red gate was repaired at its owners before any measurement:

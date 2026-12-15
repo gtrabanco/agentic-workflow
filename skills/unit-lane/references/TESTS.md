@@ -52,6 +52,34 @@ clause rides a cell and never becomes a sixth column.
       `fix-now (delete)` row, and its evidence cites the ground
       (§ Deletion authority)
 
+## Test-economy contract
+
+The project declares its test-economy values in `docs/workflow/TEST_ECONOMY.md`;
+apply them at this step and audit them at review:
+
+- **Coverage baseline and clamp** — coverage is captured per surface before a
+  reduction; a surface below its recorded baseline is a finding until a recorded
+  decision re-records it. Coverage never licenses weakening or deleting an
+  assertion.
+- **Fail-closed selective gate** — a targeted run uses the impact set
+  (`runner test-impact --base <rev>`) and the committed route map
+  (`runner test-route --check <path>`); an unmatched path, refusal or unreadable
+  map runs the full gate, and an `empty` verdict skips only test-bearing steps
+  while tree-state readers still run.
+- **Portability subset** — the preferred runtime keeps the full corpus; the
+  fallback runtime runs only the explicit, declared portability subset. Adding
+  or removing a subset suite is a recorded decision, never a silent change.
+- **Audited concurrency** — concurrent case execution is enabled only on suites
+  with a recorded shared-state audit; the worker pool stays bounded under the
+  existing timeout and memory watchdogs.
+- **Wall report and type-check** — the gate reports its measured wall and
+  slowest suites on stderr against the declared wall budget, and the dedicated
+  type-check step runs green beside the suites.
+- **In-process CLI seam** — a CLI project may export an in-process dispatch seam
+  and load subcommands lazily; suites keep the exact CLI-boundary assertions
+  (exit code + stdout/stderr block) and the active seam lives in scratch until
+  verified.
+
 ## Forbidden
 
 - Never weaken a test to pass

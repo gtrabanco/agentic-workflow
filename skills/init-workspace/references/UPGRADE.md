@@ -107,7 +107,9 @@ template is a residual, never clobbered. An install that predates this
      14-section shape and is never rewritten to migrate.
    - The **lane workflow doc** under `docs/workflow/` if absent: `FEATURE_WORKFLOW.md`
      (unit doc → triage → catalog steps → evidence → review → release),
-     `ISSUE_WORKFLOW.md` (issues route through triage to the lane).
+     `ISSUE_WORKFLOW.md` (issues route through triage to the lane), and
+     `TEST_ECONOMY.md` (the project's declared test-economy contract, seeded
+     from the template with its declaration block).
    - A **documentation-map row** for `docs/features/_TEMPLATE/SPEC.md` and the
      lane workflow docs if missing from the existing map.
    Each item is accepted, edited, or skipped by the user. **Never re-ask what

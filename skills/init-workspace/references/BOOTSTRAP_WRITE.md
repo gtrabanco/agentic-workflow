@@ -75,6 +75,12 @@ one item, one yes/no question — never a grouped multi-option question.
    documentation-map rows (charter, criteria catalogue) are
    registered so design/plan provenance searches reach the answers without new
    machinery; `audit-docs`' charter check (16) recomputes the coverage.
+   Seed `docs/workflow/TEST_ECONOMY.md` from the template and register its
+   documentation-map row; fill its declaration block from the charter's Tests &
+   gate policy and Commands answers (`gate command`, runtimes, route map,
+   concurrency allowlist, coverage baseline, type-check command). Leave a slot
+   that has no owner answer as an explicit unresolved residual — never invent a
+   command or baseline.
 
    **Materialize the verification answers (unit 557, issue #564).** A charter
    answer that says a boundary is `prose-only` is an item this write step owes,

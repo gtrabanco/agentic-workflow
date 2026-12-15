@@ -1,0 +1,123 @@
+# Test economy — wall, volume and the runtime matrix
+
+> **This is a template.** Copy it to `docs/workflow/TEST_ECONOMY.md` and fill
+> the declaration block from your project's real gate, runtimes and commands.
+> Delete nothing silently: an undeclared value is a gap to surface, never a
+> quiet default.
+
+This page is the project's answer to "how does the test estate stay fast and
+trustworthy without weakening an assertion?". It owns the project-declared
+values for the rules the workflow applies to every unit's tests. The workflow's
+test-integrity rules (no weakened, deleted or skipped assertion; obligation tags;
+the justification line; deletion authority; the per-unit test-LOC ladder) are
+owned by the workflow's `unit-lane` tests reference and are not restated here.
+
+## Declaration block
+
+Fill every slot; write `none` explicitly where a slot does not apply. The
+workflow reads this block as the project's declared contract.
+
+```text
+test-economy@1
+slot | value
+gate command | <the one verification gate command every unit runs>
+wall budget seconds | <the declared gate wall in seconds, or none>
+preferred runtime | <the runtime that runs the full test corpus>
+fallback runtime | <the secondary runtime, or none>
+portability subset | <path to the declared fallback subset list, or none>
+selective route map | <path to the committed path-to-suite route map, or none>
+concurrency allowlist | <path to the audited concurrent-suite list, or none>
+coverage baseline | <path to the recorded per-surface coverage baseline, or none>
+typecheck command | <the type-check command, or none>
+```
+
+## Gate wall and fail-closed execution
+
+- The gate is **fail-closed**: an unmatched path, a refused impact query, an
+  unreadable route map, a route naming a missing suite or a targeted answer
+  naming no suite runs the **full gate**, never a smaller set. Fewer tests than
+  the full suite is reachable only through a matched, committed route that names
+  existing suites.
+- A selective gate may skip test-bearing steps only when the impact verdict is
+  **empty**; tree-state readers (live projections, lineage, carrier lints) always
+  run, because they read the checkout the change publishes.
+- A **targeted** verdict runs the selected suites and nothing else; the
+  selection is printed, never inferred silently.
+- The gate reports its measured wall and slowest suites on **stderr** at
+  completion, against the declared wall budget. The budget is a declaration, not
+  a kill switch: no step is cut short to fit it, and re-declaring the number
+  requires a measured decision recorded in the unit or project docs.
+- The **type-check** step runs as its own declared gate step (prefer a fast
+  dedicated checker when the project's toolchain has one); a green suite is not
+  a substitute for type-checking.
+
+## Selective gate
+
+- Derive the affected suites with the runner's impact command:
+  `runner test-impact --base <rev>`.
+- Resolve the minimal route for a changed path with the runner's planner:
+  `runner test-route --check <path>` and the committed route map the declaration
+  names.
+- Union the impact set and the route-map suites for a targeted run; any
+  unmatched/refused/unreadable answer falls back to the full gate.
+- The route map is a normative surface: extend it deliberately when a new file
+  pattern lands; a stale route is a coverage defect, never a silent saving.
+
+## Runtime matrix
+
+- The **preferred runtime** runs the **full corpus**.
+- The **fallback runtime** runs only the explicit, declared **portability subset**
+  named in the declaration block; the subset keeps the portability-meaningful
+  suites (CLI boundary, drain, envelope parity, resolution) without paying for a
+  second full pass.
+- Adding or removing a suite in the subset is a deliberate decision recorded
+  where the project records decisions; it is never a silent coverage change.
+- A fallback step keeps its own build/type-check/final checks beside the subset
+  run; only the redundant full-corpus pass is deduplicated.
+
+## Concurrency and the worker pool
+
+- Execute test cases concurrently only on **audited** suites — a suite enters the
+  concurrency allowlist only with a recorded shared-state audit (no shared temp
+  root, no module-level mutable state, no sequential dependency between cases).
+  Unlisted suites stay sequential.
+- The gate's worker pool is bounded from CPU/load, under the existing per-suite
+  wall-clock killer, memory cap and per-test timeout watchdogs.
+- Do not trade per-file isolation for speed unless a recorded decision says the
+  isolation contract can move; per-suite reporting and the fixture identity stay
+  intact.
+
+## Coverage baseline and clamp
+
+- Capture a per-surface **coverage baseline** before any optimization or test
+  reduction, recording the exact command and the measured function/line numbers.
+- The **clamp** is non-decreasing: a package or surface whose coverage falls
+  below the recorded baseline is a finding until the unit's evidence states why
+  the coverage moved and the baseline is re-recorded by decision.
+- Coverage is a guardrail beside the obligation tags, never a replacement for
+  them: an assertion is not deleted to move a line-coverage or test-LOC number.
+
+## In-process CLI seam and lazy loading
+
+- A project with a CLI entry point can export an in-process dispatch seam —
+  `run(argv, io)` returning the exit code and writing through capturable output
+  sinks — while the executable remains a thin wrapper binding the process argv
+  and exit code.
+- Suites call the seam in-process and keep the **exact same CLI-boundary
+  assertions** (exit code + stdout/stderr block); they never weaken a boundary
+  assertion to gain speed.
+- Load each subcommand's module lazily when it is dispatched, keeping the closed
+  command table, order, help and enumeration parity contracts unchanged.
+- Any file- or socket-mutating path introduced by the change runs in scratch
+  first; side effects on the live tree are disclosed and cleaned.
+
+## Measured record
+
+Record the measured outcome here and update it in the same change that moves it:
+
+| Surface | Coverage (funcs / lines) | Test:source ratio | Measured wall |
+|---|---:|---:|---:|
+| `<surface>` | `<% / %>` | `<ratio>` | `<seconds>` |
+
+The per-unit test-LOC ladder trend is measured by `runner test-budget --trend`;
+the baseline above is the clamp, never a target to prune toward.
