@@ -47,3 +47,13 @@ D3 | 2026-12-14 | decision | Q3 | human-owner | ask_user form 78993f45-5890-4971
   (`deepEqual`), and nothing is overwritten (D2 stands: a live row is never
   touched). A per-phase reconstruction stays out of scope (the unit's Future
   row), so a reconstruction keeps the session-id-only spelling.
+- **D7 (2026-12-14, decided in P6)** — the write receipt's `jsonl` block carries a
+  `filled` count beside `added` and `skipped`: the backfill's in-place fill is an
+  observable outcome (how many existing reconstructed rows gained a cell), not a
+  silent side effect. The block's other keys and shape are unchanged, and the
+  destinations' blocks keep the `deepEqual` shape their own cases pin (D6).
+- **D8 (2026-12-14, decided in P7)** — the rollup answer repeats the group key
+  as `by` (`--rollup unit` answers `by: "unit"`, `rollup: "unit"`, and `groups`
+  in the rollup shape) so a consumer reads one answer shape whatever flag asked
+  for the grouping, and adds `elapsed_ms` at the group's top level beside the
+  `window` object (a consumer reads the duration without opening the window).
