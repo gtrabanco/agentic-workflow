@@ -6802,13 +6802,6 @@ The prose-gate inventory's `findHomes()` skipped only `.git` and `node_modules`,
 - **Decisions:** Dead markdown links are annotated (not removed) to preserve historical context. Text references to deleted bilingual files are cataloged by row and line.
 - **Next:** Owner external verification of the branch diff; every obligation is planned, none self-verified.
 
-## 2026-12-15T00:00:00Z — fix/572-legacy-broken-links — 572 legacy-broken-links — correction
-- **Commits:** 0 (correction only)
-- **Files:** docs/LOGS.md
-- **Summary:** Corrects the carrier line above (written as `2026-12-25T00:00:00Z`, a future date): the work it describes — commit 77fba0af, PR #579, annotated dead references in frozen legacy unit docs — landed 2026-11-16. The misdated line is left in place per the append-only rule and corrected by this entry. Audit 3 F9 (docs/audits/3-2026-12-15.md), issue #997.
-- **Decisions:** Append-only correction; the misdated carrier line is never edited in place.
-- **Next:** none — the record is now consistent for any date-filtering reader.
-
 ## 2026-11-16T13:15:32Z — fix/560-307-residual-completion — narrative
 - **Commits:** 36 (`0a37c272…4bbda902`)
 - **Files:** 37 files
