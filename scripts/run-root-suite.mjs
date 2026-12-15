@@ -402,6 +402,9 @@ export function readAllowlist(file = ALLOWLIST_PATH) {
     if (entry.suiteTimeoutMs !== undefined && (!Number.isInteger(entry.suiteTimeoutMs) || entry.suiteTimeoutMs < 1)) {
       throw new Error(`${where} — suiteTimeoutMs, when declared, must be a positive integer`);
     }
+    if (entry.suiteMemCapMb !== undefined && (!Number.isInteger(entry.suiteMemCapMb) || entry.suiteMemCapMb < 512)) {
+      throw new Error(`${where} — suiteMemCapMb, when declared, must be an integer of at least 512 (the shared cap is ${DEFAULT_SUITE_MEM_CAP_MB}; a lower declared bound than the default is a misread, not a tightening)`);
+    }
     if (typeof entry.reason !== "string" || entry.reason.trim() === "") {
       throw new Error(`${where} — reason is required; a slow test is justified in writing`);
     }
@@ -410,9 +413,15 @@ export function readAllowlist(file = ALLOWLIST_PATH) {
     }
     allowlist.set(
       entry.path,
-      entry.suiteTimeoutMs === undefined
+      entry.suiteTimeoutMs === undefined && entry.suiteMemCapMb === undefined
         ? { timeoutMs: entry.timeoutMs, reason: entry.reason, measured: entry.measured }
-        : { timeoutMs: entry.timeoutMs, suiteTimeoutMs: entry.suiteTimeoutMs, reason: entry.reason, measured: entry.measured },
+        : {
+            timeoutMs: entry.timeoutMs,
+            ...(entry.suiteTimeoutMs !== undefined && { suiteTimeoutMs: entry.suiteTimeoutMs }),
+            ...(entry.suiteMemCapMb !== undefined && { suiteMemCapMb: entry.suiteMemCapMb }),
+            reason: entry.reason,
+            measured: entry.measured,
+          },
     );
   }
   return allowlist;
@@ -462,6 +471,16 @@ export function concurrentFor(file, allowlist) {
  * `suiteTimeoutMs`, or the shared default. A spawn-heavy suite that only fails
  * the shared bound under concurrent load declares its own cost here instead of
  * weakening the bound for every suite. */
+/** The memory cap a suite is watchdogged by: its allowlist entry's own
+ *  `suiteMemCapMb`, or the shared default. A fixture-heavy suite whose resident
+ *  cost the shared 1536 MB cap misjudges declares its own measured bound — the
+ *  same annotated re-measure-not-widen discipline the wall-clock bound carries
+ *  (issue #493). */
+export function suiteMemCapFor(file, allowlist, defaultMb = DEFAULT_SUITE_MEM_CAP_MB) {
+  const entry = allowlist instanceof Map ? allowlist.get(file) : undefined;
+  return entry?.suiteMemCapMb ?? defaultMb;
+}
+
 export function suiteBudgetFor(file, allowlist, defaultMs = DEFAULT_SUITE_TIMEOUT_MS) {
   return allowlist.get(file)?.suiteTimeoutMs ?? defaultMs;
 }
@@ -683,7 +702,12 @@ async function main(argv) {
         file,
         parsed.bail,
         signal,
-        { ...parsed, suiteTimeoutMs: suiteBudgetFor(file, allowlist, parsed.suiteTimeoutMs), concurrent: concurrentFor(file, concurrencyAllowlist) },
+        {
+          ...parsed,
+          suiteTimeoutMs: suiteBudgetFor(file, allowlist, parsed.suiteTimeoutMs),
+          suiteMemCapMb: suiteMemCapFor(file, allowlist, parsed.suiteMemCapMb),
+          concurrent: concurrentFor(file, concurrencyAllowlist),
+        },
         testBudgetFor(file, allowlist, parsed.testTimeoutMs),
         parsed.cwd,
       ),
