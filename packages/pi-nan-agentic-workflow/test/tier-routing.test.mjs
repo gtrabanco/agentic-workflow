@@ -68,9 +68,8 @@ const CREDIT = [
 /** The one no-counter model every free route leads with (owner decision). */
 const FREE_HEAD = "qwen4-35b-a3b";
 
-const EXECUTION = ["execute-phase", "discover-repository-state", "resolve-repository-state"];
+const EXECUTION = ["execute-phase"]; const MECHANICAL = ["audit-docs", "log-session", "workflow-status", "discover-repository-state", "resolve-repository-state"];
 const JUDGMENT = ["audit-pr", "product-audit", "unit-lane", "review-change"];
-const MECHANICAL = ["audit-docs", "log-session", "workflow-status"];
 const CHEAP = ["triage-issue", "batch-scheduler"];
 const everyRoute = (ladder) => [ladder.default, ...Object.values(ladder.commands)];
 const chainOf = (profile, skill) => PROFILE_LADDERS[profile].commands[skill];
@@ -177,8 +176,7 @@ test("the thinking scheme follows the row class", () => {
 
 // ── Rule 3: family decorrelation ─────────────────────────────────────────
 
-test("quality: the executor is Moonshot, the reviewers are GLM, and the planner is GLM", () => {
-  for (const skill of EXECUTION) assert.equal(idOf(chainOf("quality", skill).model[0]), "kimi-k3.1-pro", `${skill}: kimi executes`);
+test("quality: deepseek-1214 executes, GLM plans and reviews, and kimi is the escape executor", () => { for (const skill of EXECUTION) assert.equal(idOf(chainOf("quality", skill).model[0]), "deepseek-v4-flash", `${skill}: the measured executor leads`);
   for (const skill of ["audit-pr", "product-audit", "unit-lane", "review-change"]) {
     assert.equal(idOf(chainOf("quality", skill).model[0]), "glm5.4", `${skill}: the reviewer/planner is GLM, never the executor's family`);
   }
@@ -194,13 +192,11 @@ test("balanced and economy: the executor is DeepSeek, the reviewer/planner is ne
       assert.equal(idOf(chainOf(name, skill).model[0]), "glm5.3-flash", `${name}/${skill}: the planning/review lead is GLM, a different family`);
     }
   }
-  assert.equal(idOf(chainOf("economy", "audit-pr").model[0]), "mimo-v2.6-flash", "economy's merge gate keeps the independent Xiaomi reviewer");
+  assert.equal(idOf(chainOf("economy", "audit-pr").model[0]), "glm5.3-flash", "economy's merge gate leads the smoke-validated GLM flash");
   assert.equal(idOf(chainOf("balanced", "audit-pr").model[0]), "glm5.3-flash", "balanced's merge gate leads with the planner family");
 });
 
-test("max: opus executes, and no review or planning row starts on Anthropic", () => {
-  for (const skill of EXECUTION) assert.equal(idOf(chainOf("max", skill).model[0]), "claude-opus-5-5", `${skill}: the cost-no-object executor`);
-  assert.equal(idOf(chainOf("max", "fold-findings").model[0]), "claude-opus-5-5", "a repair is never weaker than the author");
+test("max: kimi executes, GLM plans, and opus is the 3rd execution rung", () => { for (const skill of [...EXECUTION, "fold-findings"]) assert.deepEqual(ids(chainOf("max", skill)), ["kimi-k3.1-pro", "glm5.4", "claude-opus-5-5", "qwen4-35b-a3b"], `${skill}: kimi executes, opus is the 3rd execution rung`);
   for (const skill of ["audit-pr", "product-audit", "review-change"]) {
     assert.notEqual(idOf(chainOf("max", skill).model[0]), "claude-opus-5-5", `${skill}: the author's own model never reviews it`);
     assert.ok(ids(chainOf("max", skill)).includes("claude-opus-5-5"), `${skill}: opus stays reachable as the last resort`);
@@ -214,8 +210,7 @@ test("max: opus executes, and no review or planning row starts on Anthropic", ()
 
 test("the December models are routed exactly where the evidence supports them", () => {
   const routed = Object.values(PROFILE_LADDERS).flatMap((ladder) => everyRoute(ladder).flatMap(ids));
-  assert.ok(routed.includes("glm5.4"), "glm5.4 is the successor planner and judgment rung");
-  assert.ok(routed.includes("claude-opus-5-5"), "opus is max's executor, and only max's");
+  assert.ok(routed.includes("glm5.4") && routed.includes("claude-opus-5-5"), "glm5.4 is the price-led planner/judgment rung, and opus keeps its max review rows and 3rd execution rung");
   for (const blocked of ["claude-sonnet-5-5", "claude-haiku-5-5", "gpt-6.1-sol", "gpt-6.1-terra", "gpt-6-astra"]) {
     assert.ok(!routed.includes(blocked), `${blocked}: held out of every ladder by the 2026-12.2 verdict`);
   }
@@ -245,7 +240,7 @@ test("hy4-flash and mimo keep their capacity/reviewer roles", () => {
 // ── Derivation and resolution ────────────────────────────────────────────
 
 test("demotion set: only the mechanical one-way passes demote", () => {
-  assert.deepEqual([...ROUTING_DEMOTE_COMMANDS].sort(), ["audit-docs", "log-session", "workflow-status"]);
+  assert.deepEqual([...ROUTING_DEMOTE_COMMANDS].sort(), ["audit-docs", "discover-repository-state", "log-session", "resolve-repository-state", "workflow-status"]);
 });
 
 test("low-stakes routes (routing on) never name a paid model", () => {
@@ -334,3 +329,4 @@ test("the task-class catalog is closed data with boolean classifications and the
     assert.notEqual(entry.command, "triage-issue", `${cls}: never a cheap row`);
   }
 });
+test("glm5.3 takes no rung in any posture", () => { assert.ok(!Object.values(PROFILE_LADDERS).flatMap((ladder) => everyRoute(ladder)).flatMap(ids).includes("glm5.3")); });

@@ -74,6 +74,31 @@ export const PROVIDER_PROVENANCE = Object.freeze({
 const SOURCE_SURFACE = "exported as NAN_MODEL_FACTS with per-cell provenance";
 
 /**
+ * Local source ids for the cells this repository measured itself (fix #1004).
+ *
+ * The provider's `NAN_FACT_SOURCES` is a **closed** set: a cell it answered from
+ * a doc page names that page's id, and it publishes no id for a live
+ * measurement. When this workflow runs a model and observes a cell a doc page
+ * only claims, the measurement wins and names a local id declared here — the
+ * artifact renders this table as `measured_sources`, so a reader resolves the
+ * id without the provider package and no id is ever spelled from nowhere.
+ */
+export const MEASURED_PROVENANCE_SOURCES = Object.freeze({
+  "measured-live":
+    "live fixture runs, 2026-12-15 — docs/research/2026-12-15-model-capability-fixture/RUN_LOG.md (claude-opus-5-5: 2.91M input tokens with 0 cache hits across both frontier runs; the provider's opt-in cache never engaged on this route)",
+});
+
+/**
+ * The cells whose provenance is a local measurement rather than a provider id,
+ * keyed by model slug then record cell. Validated against
+ * `MEASURED_PROVENANCE_SOURCES` on every derivation — an undeclared id or an
+ * unknown cell is a refusal, never a silently rendered string.
+ */
+export const MEASURED_CELL_PROVENANCE = Object.freeze({
+  "claude-opus-5-5": Object.freeze({ cache_posture: "measured-live" }),
+});
+
+/**
  * The `Source:` cell — the vendored-data rule applied to generated data.
  *
  * The input is the installed provider's own `NAN_MODEL_FACTS_META.source`: the
@@ -157,17 +182,39 @@ export function cachePostureOf(cacheMode, rates) {
 }
 
 /** The three recorded cells plus their inherited source ids, for one model. */
-function cellOf(row, rates) {
+function cellOf(row, rates, measuredCell = undefined) {
+  const provenance = {
+    context_window: row.provenance.contextWindow,
+    tool_harness: row.provenance.toolCalling,
+    cache_posture: row.provenance.cacheMode,
+  };
+  for (const [cell, sourceId] of Object.entries(measuredCell ?? {})) provenance[cell] = sourceId;
   return {
     context_window: row.contextWindow,
     tool_harness: toolHarnessOf(row.toolCalling),
     cache_posture: cachePostureOf(row.cacheMode, rates),
-    provenance: {
-      context_window: row.provenance.contextWindow,
-      tool_harness: row.provenance.toolCalling,
-      cache_posture: row.provenance.cacheMode,
-    },
+    provenance,
   };
+}
+
+/** Refuse a measured-provenance override that names an unknown cell or an
+ *  undeclared local source id. Fail closed at the boundary, never a silent cell. */
+function validateMeasuredProvenance(measuredProvenance) {
+  const declared = Object.keys(MEASURED_PROVENANCE_SOURCES);
+  for (const [slug, cells] of Object.entries(measuredProvenance ?? {})) {
+    for (const [cell, sourceId] of Object.entries(cells ?? {})) {
+      if (!RECORD_CELL_KEYS.includes(cell)) {
+        throw new TypeError(
+          `derive-model-facts: measured provenance names unknown cell "${String(cell)}" for ${slug} — expected ${RECORD_CELL_KEYS.join(" | ")}`,
+        );
+      }
+      if (!declared.includes(sourceId)) {
+        throw new TypeError(
+          `derive-model-facts: measured provenance "${String(sourceId)}" for ${slug}.${cell} is not a declared local source — expected ${declared.join(" | ")}`,
+        );
+      }
+    }
+  }
 }
 
 /** Every recorded value, flattened to `slug.cell` so two derivations compare
@@ -210,6 +257,9 @@ function diffCells(recorded, fresh) {
  * @param {Record<string, object>} [input.recorded] the artifact's current cells
  * @param {string} [input.recordedPin] the provider version the artifact names
  * @param {string} input.pin the installed provider version
+ * @param {Record<string, Record<string, string>>} [input.measuredProvenance] the
+ *   local measured cells, keyed by slug then record cell — validated against
+ *   `MEASURED_PROVENANCE_SOURCES` before any cell is derived
  * @returns {{ cells: Record<string, object>, pin: string | null,
  *   verdict: { status: "identical" | "immaterial" | "material" | "unexported", changes: string[], unexported: string[] } }}
  *   `status` is the release-train answer: `identical` (nothing to write),
@@ -217,14 +267,15 @@ function diffCells(recorded, fresh) {
  *   recorded pin stays), `material` (a cell moved or this is the first cut) and
  *   `unexported` (a routed model the provider does not publish — a hole).
  */
-export function deriveModelCapabilities({ facts, routedModels, creditRates = {}, recorded, recordedPin, pin }) {
+export function deriveModelCapabilities({ facts, routedModels, creditRates = {}, recorded, recordedPin, pin, measuredProvenance = {} }) {
   const unexported = [...routedModels].filter((slug) => !Object.hasOwn(facts, slug)).sort();
   if (unexported.length > 0) {
     return { cells: {}, pin: recordedPin ?? null, verdict: { status: "unexported", changes: [], unexported } };
   }
 
+  validateMeasuredProvenance(measuredProvenance);
   const cells = {};
-  for (const slug of routedModels) cells[slug] = cellOf(facts[slug], creditRates[slug]);
+  for (const slug of routedModels) cells[slug] = cellOf(facts[slug], creditRates[slug], measuredProvenance[slug]);
 
   const changes = diffCells(recorded, cells);
   const status = changes.length > 0 ? "material" : recordedPin === pin ? "identical" : "immaterial";
@@ -253,6 +304,8 @@ function provenanceHeader(pin, modelCount, source) {
     "//                cache_posture ← cacheMode × the credit pair (automatic + a cheaper cached",
     "//                rate is discounted; opt-in/unsupported bill the input rate; unmeasured states",
     "//                nothing) — each cell carrying the provider's own source id",
+    "//   Measured:    a cell this repository measured live names a local source id the",
+    "//                artifact resolves in `measured_sources` (fix #1004)",
     `//   Fleet:       ${modelCount} routed models, one row each; a provider model this preset does`,
     "//                not route is not recorded, which is what keeps an immaterial release silent",
     "//",
@@ -305,6 +358,11 @@ export function renderArtifact({ pin, cells, source = PROVIDER_PROVENANCE.source
     `  author: ${JSON.stringify(PROVIDER_PROVENANCE.author)},`,
     `  license: ${JSON.stringify(PROVIDER_PROVENANCE.license)},`,
     `  credit_tariff: ${JSON.stringify(PROVIDER_PROVENANCE.credit_tariff)},`,
+    "  measured_sources: Object.freeze({",
+    ...Object.entries(MEASURED_PROVENANCE_SOURCES).map(
+      ([id, citation]) => `    ${JSON.stringify(id)}: ${JSON.stringify(citation)},`,
+    ),
+    "  }),",
     "});",
     "",
     "/** One row per routed model, in the preset's order. */",
@@ -392,6 +450,7 @@ async function main(argv) {
     recorded: recordedModule?.cells,
     recordedPin: recordedModule?.pin,
     pin: provider.version,
+    measuredProvenance: MEASURED_CELL_PROVENANCE,
   });
 
   if (derived.verdict.status === "unexported") {

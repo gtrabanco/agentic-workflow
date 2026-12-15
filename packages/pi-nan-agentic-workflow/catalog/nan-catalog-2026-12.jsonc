@@ -92,6 +92,21 @@
 //                portal-captured numbers unchanged. **No rung moved:**
 //                `src/preset.ts` is byte-identical, and this suite walks the
 //                routed fleet and the catalog as two populations.
+//   Re-cut  (2026-12-15, fix #1004): the fixture-validated recut, driven by the
+//                2026-12-15 model-capability golden-fixture experiment (evidence
+//                and run log committed at
+//                docs/research/2026-12-15-model-capability-fixture/) and the
+//                owner-supplied December portal table (18 models). Re-quoted
+//                cells: `glm5.4` typical 16.1 → 7.2 cr (below `glm5.3`'s 11.5 —
+//                recorded as price-led, capability claims still vendor/self-report)
+//                and `claude-haiku-5-5` typical 5.1 → 0.5 cr (cache-assuming — the
+//                measured-live run read cacheRead: 0 and billed ~13–14 cr).
+//                `deepseek-v4-flash` names the 1214 snapshot behind the same id
+//                (portal title: "DeepSeek V4-Flash (4.1-1214 version)"; tariff
+//                unchanged). `claude-opus-5-5` records the measured-live zero cache
+//                hits (2.91M input, 402 at 22 messages on a user budget) and stops
+//                being the `max` executor head. `glm5.3` loses every rung and
+//                states its hold verdict here.
 //
 // This file is NOT machine-consumed by the runtime: the source of truth for
 // route data stays `src/preset.ts` (NAN_MODELS + PROFILE_LADDERS) and the
@@ -221,7 +236,7 @@
       "tags": ["ZDR"],
       "capabilities": ["Tool calling", "Reasoning control", "Vision", "JSON mode", "json_schema"],
       "rate_limits": { "concurrent": { "base": 7, "premium": 10 }, "tpm": 1500000 },
-      "note": "The measured implementer: 0.79 blended cr/1M at a 96.4% cache hit in this workflow's December traffic. reasoning tokens cuentan dentro del output budget"
+      "note": "The measured implementer: 0.79 blended cr/1M at a 96.4% cache hit in this workflow's December traffic. The 1214 snapshot rides this same id (portal title: DeepSeek V4-Flash (4.1-1214 version)) and passed the 2026-12-15 executor fixture fully — halt respected, 39 msgs, cache engaged; the tariff is unchanged. reasoning tokens cuentan dentro del output budget"
     },
     {
       "name": "GLM 5.3 Flash",
@@ -313,7 +328,9 @@
       "tokens_per_1000_credits": 87300000,
       "tags": ["ZDR"],
       "capabilities": ["Tool calling", "Reasoning (always on)", "Vision", "Audio", "Video", "Streaming"],
-      "note": "Premium REQUIRED. Tope 400M/4h rolling. GLM siempre razona — `none` → minimal.",
+      "routing": "catalog-only",
+      "routing_reason": "Held (fix #1004): dominated on both price and capability claims — its successor glm5.4 is cheaper on the portal's typical (7.2 against 11.5) and glm5.3-flash covers the fast-tier slots at a tenth of the rate, while glm5.3 still needs the premium plan and caps at 400M per rolling 4 hours.",
+      "note": "Premium REQUIRED. Tope 400M/4h rolling. GLM siempre razona — `none` → minimal. Lost every rung in the fix #1004 recut; stays a billed fleet member with a capability-record row.",
       "rate_limits": { "concurrent": { "premium": 10 } }
     },
     {
@@ -476,9 +493,10 @@
         "cached": { "credits_per_1m": 13.00 },
         "output": { "credits_per_1m": 220.00 }
       },
+      "typical_credits_per_1m": 7.2,
       "description": "GLM 5.4 (full) — glm5.3's successor, always reasoning, 1M context",
       "capabilities": ["Tool calling", "Reasoning (always on)", "Vision", "JSON mode", "json_schema"],
-      "note": "Always reasons (reasoning_effort low/high/max; none and minimal are applied as low). Vision input. Routed by feature #942 as the successor planner and judgment rung: 70 / 13 / 220 is exactly glm5.3's trio × 10/7 — +43 % on every cell, so it enters where the work is worth it (quality/max planning and judgment), never the cost-sensitive rows."
+      "note": "Always reasons (reasoning_effort low/high/max; none and minimal are applied as low). Vision input. fix #1004: the portal's December table re-quoted its typical 16.1 → 7.2 cr (below glm5.3's 11.5), so the promotion to the planner and judgment rows in quality/max is **price-led only** — its capability claims remain vendor/self-report and it awaits the next fixture run; it never enters the cost-sensitive rows."
     },
     {
       "name": "Claude Haiku 5.5",
@@ -497,13 +515,14 @@
         "output": { "credits_per_1m": 25.00 },
         "cache_write": { "credits_per_1m": 6.25 }
       },
+      "typical_credits_per_1m": 0.5,
       "provider": "Anthropic (via NaN)",
       "tags": ["ZDR", "External provider"],
       "description": "Anthropic's fast Claude 5.5, flash-model credits, 1M context",
       "capabilities": ["Tool calling", "Reasoning control", "Vision", "json_schema"],
       "routing": "catalog-only",
-      "routing_reason": "Held: billed at flash-model rates (5 / 0.5 / 25), but its cache is opt-in and the executor path sends no cache_control to this route, so the 0.5 cached cell is unreachable — 5.1 blended cr/1M, 6.5× the measured implementer it would have to replace.",
-      "note": "Caching: cache_control content blocks, 5-minute default or ttl 1h; the write bills 6.25 cr/1M at 5 minutes, 10 at 1 hour. A prompt over 100,000 tokens bills the whole request at 5× (25 / 2.5 / 125)."
+      "routing_reason": "Held (fix #1004), on capacity and cost: below deepseek-v4-flash (1214) on Terminal-Bench and SWE-bench, and its cache is opt-in with no cache_control sent on this route — the 2026-12-15 audit fixture passed contract-wise but ingested 2.71M input tokens with cacheRead: 0, billing ~13–14 blended cr against the portal's 0.5 typical, which is cache-assuming.",
+      "note": "Caching: cache_control content blocks, 5-minute default or ttl 1h; the write bills 6.25 cr/1M at 5 minutes, 10 at 1 hour. A prompt over 100,000 tokens bills the whole request at 5× (25 / 2.5 / 125). fix #1004: the portal's December typical 0.5 cr is cache-assuming; the measured-live 2026-12-15 audit run read cacheRead: 0 with 2.71M input tokens (~13–14 cr blended real cost). Re-measure if the gateway starts serving automatic cache to Anthropic before any rung decision."
     },
     {
       "name": "Claude Sonnet 5.5",
@@ -551,7 +570,7 @@
       "tags": ["ZDR", "External provider"],
       "description": "Anthropic's most capable Claude 5.5, 1M context",
       "capabilities": ["Tool calling", "Reasoning control", "Vision", "json_schema"],
-      "note": "Caching: cache_control content blocks, 5-minute default or ttl 1h; the write bills 250 cr/1M at 5 minutes, 400 at 1 hour. No long-prompt tier. Vendor SWE-bench Pro 89.9. Routed by feature #942 as the 'max' posture's executor only: its opt-in cache never engages on this route, so 204 blended cr/1M is one credit period per unit — a cost the quality posture does not buy and max does."
+      "note": "Caching: cache_control content blocks, 5-minute default or ttl 1h; the write bills 250 cr/1M at 5 minutes, 400 at 1 hour. No long-prompt tier. Vendor SWE-bench Pro 89.9. Routed by feature #942 as the 'max' posture's executor; fix #1004 demoted it off the executor head (kimi-k3.1-pro leads, glm5.4 second, opus third) on the measured-live 2026-12-15 run: 2.91M input tokens with 0 cache hits across both frontier runs, killed by the user's 600-credit budget at 22 messages before executing anything. Its opt-in cache never engages on this route, so 204 blended cr/1M is one credit period per unit — it keeps its review-row rungs unchanged as an isolated-context judge."
     },
     {
       "name": "GPT 6.1 Terra",
