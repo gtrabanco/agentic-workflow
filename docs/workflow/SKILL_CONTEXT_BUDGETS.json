@@ -64,9 +64,9 @@
         }
       },
       "AGENTS.md": {
-        "linesMax": 844,
-        "proseLinesMax": 588,
-        "estimateMax": 18847,
+        "linesMax": 852,
+        "proseLinesMax": 596,
+        "estimateMax": 18976,
         "machineBlocks": [
           "normalizer-inventory@1",
           "normative-surfaces@1",
@@ -77,6 +77,7 @@
           "inviolable-rules@1": 18
         },
         "sources": {
+          "issue #840 (test residency rule, 2026-12-15)": "the guide\u2019s Verification area states the test-residency rule \u2014 tests live where the code lives: product code tests in `packages/*/test/`, gate/tooling tests in `scripts/` \u2014 with the dated structural/gate-scripts exception (gate scripts keep their sibling-suite rule under `scripts/`, neither law amended) and the `runner test-budget` pointer. The paragraph spends 8 lines, so the guide measures 852 lines / 256 machine / 596 prose / 18,976 est with `runner skill-context --documents`: `linesMax` 844 -> 852, `proseLinesMax` 588 -> 596 and `estimateMax` 18,847 -> 18,976 re-pin to the exact boundary the paragraph spends (the fix #571 precedent), never the manifest arithmetic. `machineLines` (256) and `blockLines` (`inviolable-rules@1`: 18) are unchanged \u2014 no machine region moved. The `documents` section has no emitter, so this row is a recorded hand edit, never a silent one.",
           "issue #918 (runner staged verification — the intent-stage slot, 2026-12-14)": "the charter's `Evidence driver` slot gains the generic intent-command sentence (project-declared, never inferred; zero intent commands legal; adding one is a normal unit) as the mechanism S2 names, beside the existing capture-driver paragraph. Measured at the change with `runner skill-context --documents`: 844 lines / 256 machine / 588 prose / 18,847 est; `linesMax` 834 -> 844, `proseLinesMax` 578 -> 588 and `estimateMax` 18,687 -> 18,847 re-pin to the exact boundary the paragraph spends (the fix #571 precedent), never the manifest's ceiling arithmetic. `machineLines` (256) is unchanged — no machine region moved. The `documents` section has no emitter, so this row is a recorded hand edit, never a silent one.",
           "merge of fix/940 (the branch's record) with main's #940 treeState variant (2026-12-13)": "the merge commit resolves the two parallel #940 lineages: the gate keeps main's `treeState` variant (this branch's `tree-state-readers` mechanism is superseded there) while the branch celebrates its own record — the SPEC moves to `docs/fix/940-pre-push-hook-tree-state/` and the `### Where the gate runs` paragraph keeps one renamed clause, so the merged guide measures 833 lines / 256 machine / 577 prose / 18,577 est with `runner skill-context --documents`; `linesMax` 832 -> 833, `machineLines` 255 -> 256 and `estimateMax` 18,563 -> 18,577 re-pin to the exact boundary the union spends (the fix #571 precedent, the #859-merge union precedent); `proseLinesMax` (577) and `blockLines` (`inviolable-rules@1`: 18) are unchanged — no prose line and no machine block moved. The `documents` section has no emitter, so this row is a recorded hand edit, never a silent one.",
           "merge of origin/main into fix/806-red-first-in-file-test-additions (2026-12-05, PR #853 integration)": "the integration unions main's documentation-map row (the `packages/` cell routes a host-version delta to `PI_DELTA.md`) with this branch's IR4 case-rule and qualifier edits: the merged guide measures 809 lines / 250 machine / 559 prose / 18,039 est with `runner skill-context --documents`, so `estimateMax` re-pins 17,986 -> 18,039 to the merged measurement (the fix #571 precedent); `linesMax` (809), `proseLinesMax` (559) and `machineLines` (250) are unchanged — main's row edit spends no line. The shared-doc driver kept this branch's entry on the semantic conflict, so main's own `issue #800` sources row is restored verbatim beside this one. The `documents` section has no emitter, so this row is a recorded hand edit, never a silent one.",

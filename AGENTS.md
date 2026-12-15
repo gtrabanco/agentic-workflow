@@ -384,6 +384,14 @@ IR14-tool-choice | the preferred tool is re-checked every turn and the documente
 
 ## Verification
 
+**Where tests live:** tests live where the code lives — product code tests in
+`packages/*/test/`, gate/tooling tests in `scripts/` (issue #840, 2026-12-15). A
+suite that protects or imports `packages/*/src` code lives beside the module it
+judges; `scripts/*.test.mjs` keeps the gate machinery and the documented
+CLI-integration suites (the dated structural/gate-scripts exception: gate scripts
+keep their sibling-suite rule there, neither law amended). `runner test-budget`
+measures the per-unit test-LOC ceiling.
+
 This repo has no application build. "Green" means:
 
 - The `skills` CLI discovers every skill: `npx skills add . --list` lists them all.
