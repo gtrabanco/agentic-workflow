@@ -439,6 +439,19 @@ planned path set, so one-shot was disqualified and no lane triage ran.
   `node --test test/runner.exports.test.mjs` in `packages/agentic-workflow`).
 - **E9** — 2026-12-15, `bunx @gtrabanco/agentic-workflow@5.1.0-canary.20261215.1
   unit-doc 1004-nan-preset-recut validate` · exit 0 · `{"ok": true, "violations": []}`.
+- **P6** — 2026-12-15, `7ae0dc2f1` — the `.d.mts` twin repair the owner directed:
+  `packages/agentic-workflow/src/journal/fragment.d.mts` gains `compareNewestFirst`,
+  `sharedChain` and `isSharedAnchor` (36 added lines), with the unit doc's D8,
+  O18 and the changeset's crate `patch` beside it.
+- **E10** — 2026-12-15, `bun test packages/agentic-workflow/test/runner.exports.test.mjs`
+  after the repair · exit 0 · `8 pass / 0 fail` (7 pass / 1 fail at the base
+  commit).
+- **G2** — 2026-12-15, `bun scripts/local-gate.mjs` · exit 0 · `local-gate: PASS —
+  22 step(s) in 1169s` (`root-suite` 48s · `crate-suite-bun` 366s ·
+  `crate-suite-node` 701s · `pi-compat-guard` 32s · `pi-node-compat` 37s ·
+  `schema-node-compat` 14s · `docs-generated-projection` ·
+  `journal-carrier-check` · `version-parity-content` · `secret-scan` ·
+  `skill-context-budgets`; one test skipped in the pi node leg).
 
 ## Next
 
