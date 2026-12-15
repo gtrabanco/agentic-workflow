@@ -477,3 +477,163 @@ test("the scheduled workflow runs the sweep on a cron and fails on findings", ()
   assert.doesNotMatch(workflow, /continue-on-error/u, "a findings exit is never swallowed");
   assert.doesNotMatch(workflow, /delivery-conditions --sweep[^\n]*\|\|\s*true/u, "and never masked with a shell fallback");
 });
+
+// ---------------------------------------------------------------------------
+// issue #991 — the exit contract the scheduled sweep runs under (decision B:
+// the weekly red must mean a real stall, never understood noise). Three
+// changes, each conservative in its own direction:
+//
+//   1. a TRANSIENT forge read (rate-limited, throttled) is retried once with a
+//      backoff before it degrades — a scheduled run that reds on GH's secondary
+//      rate limit every Monday is a broken notification, not a finding;
+//   2. a STABLE phantom search hit (gh returned a number, `gh issue view`
+//      answers "Could not resolve", i.e. the number is not a resolvable issue
+//      in this repo — deleted/renumbered) is a visible skipped-hit degradation
+//      that does not flip the verdict: a deleted issue's prose is unreachable
+//      by every reader, so it cannot carry a machine-checkable condition;
+//   3. the DEFAULT corpus scope rises above this repository's live size so
+//      truncation stops firing every run — while a corpus that genuinely hits
+//      its declared limit still refuses (unchanged, fail-closed).
+// ---------------------------------------------------------------------------
+
+test("a transient forge read is retried once before it degrades", async (t) => {
+  const dir = scratch(t);
+  const log = path.join(dir, "gh-argv.log");
+  const gh = path.join(dir, "gh");
+  fs.writeFileSync(
+    gh,
+    `#!/bin/sh
+case "$1" in
+  issue)
+    case "$2" in
+      list) printf '%s' '[{"number":301,"state":"CLOSED","body":""}]' ;;
+      view)
+        hits=$(cat "${log}.count" 2>/dev/null || echo 0)
+        hits=$((hits+1))
+        printf '%s' "$hits" > "${log}.count"
+        if [ "$hits" -le 1 ]; then
+          printf '%s' 'gh: HTTP 403: You have exceeded a secondary rate limit' >&2
+          exit 1
+        fi
+        printf '%s' '{"number":301,"state":"CLOSED","body":"","comments":["Reabrir #301 cuando #260 lande"]}' ;;
+    esac ;;
+  search)
+    printf '%s' '[{"number":301}]' ;;
+esac
+`,
+    "utf8",
+  );
+  fs.chmodSync(gh, 0o755);
+
+  const response = await dc.readCorpus({ ghBin: gh, cwd: dir, retryBackoffMs: 1 });
+  assert.deepEqual(
+    response.degradations.filter((code) => code.startsWith("unavailable-forge-")),
+    [],
+    "the rate-limited view succeeds on retry — no degradation is recorded",
+  );
+  assert.ok(response.issues.some((row) => row.number === 301), "the retry's entry reaches the corpus");
+});
+
+test("a phantom search hit is a named skipped-hit degradation that never flips the verdict", () => {
+  const phantom = "unavailable-forge-issue-view-graphql-Could-not-resolve-to-an-Issue";
+  const report = dc.evaluate({
+    issues: [issue(301, "OPEN", S301.body, S301.comments), issue(260, "OPEN")],
+    degradations: [phantom],
+  });
+  assert.ok(report.degradations.includes(phantom), "the phantom hit stays visible by name");
+  assert.equal(report.verdict, "PASS", "a hit that resolves to no issue in this repo carries no condition");
+  assert.equal(report.corpus.unjudged, 0, "and it is not counted as an unjudged corpus member");
+});
+
+test("a genuine forge failure still refuses to read as PASS", () => {
+  const report = dc.evaluate({
+    issues: [issue(301, "CLOSED", S301.body, S301.comments)],
+    degradations: ["unavailable-forge-comment-scan-http-403-you-have-exceeded-a-secondary-rate-limit"],
+  });
+  assert.equal(report.verdict, "UNRESOLVED", "a rate limit that survived the retry is still a blind spot — red");
+});
+
+test("the declared corpus scope sits above this repository's live size", () => {
+  assert.ok(
+    dc.DEFAULT_LIMIT >= 1500,
+    `DEFAULT_LIMIT (${dc.DEFAULT_LIMIT}) must exceed the live issue count (~510) with headroom, so the weekly sweep never self-truncates`,
+  );
+  assert.ok(
+    dc.DEFAULT_COMMENT_LIMIT >= 200,
+    `DEFAULT_COMMENT_LIMIT (${dc.DEFAULT_COMMENT_LIMIT}) must cover the comment-scan hits in full`,
+  );
+});
+
+test("identical recorded copies collapse to one finding (issue #301: the weekly re-post)", () => {
+  // The live corpus carries the phrase one hundred and eight times across #301's
+  // bot comments — one follow-up, re-posted every Monday by the sweep itself.
+  // The follow-up is singular; the finding is singular.
+  const comments = Array.from({ length: 108 }, () => "Reabrir #301 cuando #260 lande");
+  const report = dc.evaluate({
+    issues: [issue(301, "CLOSED", S301.body, comments), issue(260, "CLOSED")],
+  });
+  const findings = report.findings.filter((row) => row.issue === 301);
+  assert.equal(findings.length, 1, "one identify stall, however many copies repeat it");
+  assert.ok(report.findings.find((row) => row.code === "condition-stalled"), "the stall is named");
+});
+
+// ---------------------------------------------------------------------------
+// issue #991 directed correction — the unified exit semantics contract
+// (owner evidence comment 2026-12-15, issuecomment-7742597804). The five
+// fail-closed reading producers observed against a carrier-absent target must
+// answer the one table the crate README publishes, and the table must answer
+// without ambiguity whether a REFUSAL and an INSUFFICIENT-INPUT share an exit
+// code: they do — both exit 1, distinguished by the receipt's own verdict or
+// refusal line, never by the exit code.
+// ---------------------------------------------------------------------------
+
+/** The cells of one versioned block, as an array of trimmed cell arrays. */
+function blockRows(marker) {
+  const text = read("packages/agentic-workflow/README.md");
+  const opening = `\`\`\`text\n${marker}\n`;
+  const at = text.indexOf(opening);
+  assert.notEqual(at, -1, `${marker} is fenced and versioned in the crate README`);
+  const end = text.indexOf("\n```", at + opening.length);
+  assert.notEqual(end, -1, `${marker} is closed`);
+  return text
+    .slice(at + opening.length, end)
+    .split("\n")
+    .filter((line) => line.includes("|"))
+    .map((line) => line.split("|").map((cell) => cell.trim()));
+}
+
+test("exit-semantics@1 joins REFUSAL and INSUFFICIENT-INPUT on exit 1 and is a declared normative surface", () => {
+  const rows = blockRows("exit-semantics@1");
+  const [header, ...body] = rows;
+  assert.deepEqual(header, ["exit", "class", "rule"], "the block publishes its own columns");
+  const byExit = new Map(body.map((cells) => [cells[0], cells]));
+  for (const code of ["0", "1", "2"]) assert.ok(byExit.has(code), `exit ${code} is declared`);
+
+  const nonPass = byExit.get("1")[2].toLowerCase();
+  assert.match(nonPass, /refusal/u, "exit 1 names a refusal");
+  assert.match(nonPass, /insufficient-input/u, "exit 1 names insufficient-input");
+  assert.match(nonPass, /share/u, "exit 1 states the two classes share the code");
+  assert.match(nonPass, /distinguished by the receipt/u, "and names where the distinction lives instead");
+
+  assert.match(read("AGENTS.md"), /^exit-semantics \| packages\/agentic-workflow\/README\.md \| block:exit-semantics@1 \| n\/a \| no$/mu,
+    "the machine table is registered in normative-surfaces@1");
+  assert.match(read("skills/triage-issue/references/ISSUE_PROCESS.md"), /exit-semantics@1/u,
+    "the condition lifecycle cites the exit contract instead of keeping a second copy");
+});
+
+test("the five observed producers conform to exit-semantics@1 against a carrier-absent target", async (t) => {
+  const bare = scratch(t);
+  const observed = [
+    ["restatement-sweep", "../packages/agentic-workflow/src/restatement-sweep/index.mjs", ["--repo", bare], 1, "REFUSED"],
+    ["coverage-gap", "../packages/agentic-workflow/src/coverage-gap/index.mjs", ["--repo", bare], 1, "insufficient-input"],
+    ["journal-corpus", "../packages/agentic-workflow/src/journal-corpus/index.mjs", ["--repo", bare], 1, "insufficient-input"],
+    ["retention-debt", "../packages/agentic-workflow/src/retention-debt/index.mjs", ["--root", bare], 0, "PASS"],
+    ["decision-promotion", "../packages/agentic-workflow/src/decision-promotion/index.mjs", ["--root", bare], 0, "clean"],
+  ];
+  for (const [name, modulePath, argv, expected, verdict] of observed) {
+    const mod = await import(modulePath);
+    const run = await capture(() => mod.main(argv));
+    assert.equal(run.code, expected, `${name} exits ${expected} on the observed carrier-absent case`);
+    assert.match(run.stdout, new RegExp(`(?:verdict\\s*[:|]\\s*|verdict )${verdict}`, "u"), `${name} prints its own verdict (${verdict})`);
+  }
+});

@@ -26,6 +26,7 @@ import fs from "node:fs";
 import { pathToFileURL } from "node:url";
 import { PRE_EXECUTION_FINDING_CLASSES, PASS_NAMES } from "@gtrabanco/agentic-workflow-schema";
 import { recordedTier } from "./tier.mjs";
+import { BUDGET_CONTRACT } from "../../correction-budget/index.mjs";
 
 /** The published class/route vocabularies a classified finding must satisfy.
  *  The class set has one owner (issue #315, `IR1`): this module imports the
@@ -62,6 +63,81 @@ const verdictOf = (text) => /verdict:\s*([A-Z-]+)/iu.exec(text)?.[1]?.toUpperCas
 const P_RE = /^- \*\*P(\d+)\*\*/u;
 
 /**
+ * The delta-review convergence cap (issue #824, unit 974 S1): the review loop's
+ * attempt bound as a runner-enforced fact instead of skill prose.
+ *
+ * The count is the unit's own durable carrier — the `R<n>` entries in the doc's
+ * committed `## Log`, the same entries `review create`/`read` already write and
+ * count — so it survives sessions and Relay legs and no new ledger family is
+ * introduced (owner decision D1). The cap is the loop's economics and composes
+ * with `correction-budget@1` (`correction-budget.mjs`), the one owner of the
+ * findings-corpus budget; this op names that owner and adds no second budget.
+ *
+ * The op refuses and stops — a typed envelope on exit 2, never a fix-forward —
+ * because the operator exit is the owner's decision. A count at the cap is the
+ * last attempt the cap permits; the attempt PAST it is the refusal.
+ */
+export const REVIEW_CONVERGENCE_CAP_CONTRACT = "review-convergence-cap@1";
+export const DEFAULT_CONVERGENCE_CAP = 2;
+
+/** The owner's options named on a refusal — the operator exit stays their call. */
+const CONVERGENCE_CAP_OPTIONS = Object.freeze([
+  "stop the loop — the owner decides whether the remaining finding stands as a known issue",
+  "re-verify the latest verdict manually before granting another round",
+  "record the exit in the unit doc's `## Log` and close the review stage",
+]);
+
+/**
+ * The cap verdict without the I/O — one arithmetic, the op its only reader.
+ *
+ * @param {{ text: string, cap?: number }} input
+ * @returns {{ contract: string, verdict: "within_cap"|"cap_exceeded", count: number, cap: number,
+ *             composes_with: string, stop?: string, options?: string[] }}
+ */
+export function reviewConvergenceCapVerdict({ text, cap = DEFAULT_CONVERGENCE_CAP }) {
+  const count = reviewsOf(text).length;
+  const verdict = count > cap ? "cap_exceeded" : "within_cap";
+  return {
+    contract: REVIEW_CONVERGENCE_CAP_CONTRACT,
+    verdict,
+    count,
+    cap,
+    composes_with: BUDGET_CONTRACT,
+    ...(verdict === "cap_exceeded"
+      ? {
+          stop: `NEEDS-YOUR-DECISION: the review loop has spent ${count} attempts at a cap of ${cap} — the owner decides the next round`,
+          options: [...CONVERGENCE_CAP_OPTIONS],
+        }
+      : {}),
+  };
+}
+
+/**
+ * `cap <unit> [--cap <n>]`: the convergence cap's refusing carrier.
+ *
+ * Exit contract: 0 within the cap, 2 the cap is exceeded (a typed block naming
+ * the count, the cap and the owner's options), 1 a usage error.
+ */
+function reviewCapOp(argv) {
+  const flags = parseFlags(argv, ["slug", "cap"]);
+  onlyFlags(flags, ["cap"]);
+  if (flags._.length > 1) fail("usage", { usage: "agentic-workflow ceremony review cap <unit> [--cap <n>]", received: flags._.length });
+  const slug = flags._[0] ?? flags.slug;
+  if (typeof slug !== "string" || slug === "") fail("missing-unit", { usage: "agentic-workflow ceremony review cap <unit> [--cap <n>]" });
+  if (flags.slug !== undefined && flags.slug !== slug) fail("conflicting-unit", { positional: slug, slug: flags.slug });
+  let cap = DEFAULT_CONVERGENCE_CAP;
+  if (flags.cap !== undefined) {
+    if (flags.cap === true || !/^\d+$/u.test(String(flags.cap))) fail("bad-cap", { flag: "--cap", expected: "a positive integer" });
+    cap = Number(flags.cap);
+    if (!Number.isInteger(cap) || cap < 1) fail("bad-cap", { flag: "--cap", expected: "a positive integer" });
+  }
+  const unit = resolveUnit(slug);
+  const verdict = reviewConvergenceCapVerdict({ text: unitDoc(unit).text, cap });
+  if (verdict.verdict === "cap_exceeded") block({ unit: slug, ...verdict });
+  out({ unit: slug, ...verdict });
+}
+
+/**
  * The verdict computation without the I/O — the pure half the `due` op and the
  * `workflow-status` sensor's projection share, so the projection is never a
  * second arithmetic (issue #753 task P4, the `detail.risk_tier` precedent:
@@ -74,7 +150,7 @@ const P_RE = /^- \*\*P(\d+)\*\*/u;
  * one computation and this is it.
  *
  * @param {{ lines: string[], sections: {heading: string, level: number, bodyStart: number, end: number}[], ask?: boolean }} parsed
- * @returns {{tier: string|null, kind: "due"|"not_due", reasons: string[], pending: number, phases: number, reviews: number, assessment?: {input: string, state: string}}}
+ * @returns {{tier: string|null, kind: "due"|"not_due", reasons: string[], pending: number, phases: number, reviews: number, scope: string, rerank?: {"signal": string, tier: string}, assessment?: {input: string, state: string}}}
  */
 export function reviewDueVerdict({ lines, sections, ask = false }) {
   // The assessment: the tier input is the unit's own recorded verdict.
@@ -86,6 +162,12 @@ export function reviewDueVerdict({ lines, sections, ask = false }) {
     tier = recordedTier(lines.slice(tierSection.bodyStart, tierSection.end).join("\n"));
     if (tier === null) assessment = { input: "risk-tier", state: "failed" };
   }
+
+  // A mid-lane high-risk signal re-ranks the cadence (unit 974 S2, AC-S2b): the
+  // unit's own `## Rerank` block records the tier a later signal re-raised; when
+  // it stands, the effective cadence follows it and the receipt names it.
+  const rerank = rerankOf(lines, sections);
+  const effectiveTier = rerank === null ? tier : rerank.tier;
 
   // The boundary accounting over the unit's own Log.
   const logSection = sections.find((entry) => entry.level === 2 && entry.heading === "Log");
@@ -106,19 +188,59 @@ export function reviewDueVerdict({ lines, sections, ask = false }) {
   const reasons = [];
   if (ask) reasons.push("user_ask");
   if (assessment === null) {
-    if (tier === "high" && pending > 0) reasons.push("escalation_line");
-    else if (tier === "standard" && pending > 0) reasons.push("budget_threshold");
+    // Unit 974 S2 (#828, D2): review-on-slices is bound to the high tier — the
+    // standard tier's one review is the close pass over the union diff, so its
+    // boundary accounting fires no ground; `escalation_line` stays the high
+    // tier's own.
+    if (effectiveTier === "high" && pending > 0) reasons.push("escalation_line");
   } else if (!ask) {
     // #566 clause 2: the degraded input is a named not_due receipt — it never
     // produces or lowers a ground, and the boundary accounting does not run.
     reasons.push(assessment.state === "missing" ? "assessment_missing" : "assessment_failed");
   }
   // The degradation reasons are receipts on a not_due verdict, never grounds:
-  // kind due only when a due ground (ask, budget accounting, declared line)
+  // kind due only when a due ground (ask, the high tier's declared line)
   // stands in the reasons set.
-  const dueGround = reasons.includes("user_ask") || reasons.includes("budget_threshold") || reasons.includes("escalation_line");
+  const dueGround = reasons.includes("user_ask") || reasons.includes("escalation_line");
   const kind = dueGround ? "due" : "not_due";
-  return { tier, kind, reasons, pending, phases, reviews, ...(assessment === null ? {} : { assessment }) };
+  return {
+    tier,
+    kind,
+    reasons,
+    pending,
+    phases,
+    reviews,
+    // The review scope the cadence owes: a high tier reviews each pending
+    // slice, a standard tier reviews the union diff once at close.
+    scope: effectiveTier === "high" ? "slice" : "union",
+    // The counted session delta the standard close pass replaces (AC-S2c):
+    // one close review stands in for every recorded review mark the unit spent.
+    sessions_replaced: reviews,
+    ...(rerank === null ? {} : { rerank }),
+    ...(assessment === null ? {} : { assessment }),
+  };
+}
+
+/**
+ * The recorded cadence rerank, or null. Read from the unit's own `## Rerank`
+ * block: one `Signal` line and one `Tier` line, the tier a mid-lane high-risk
+ * signal re-raised the cadence to (unit 974 S2, AC-S2b). An unresolvable tier
+ * is no rerank — the cadence keeps its recorded tier rather than guessing.
+ */
+function rerankOf(lines, sections) {
+  const section = sections.find((entry) => entry.level === 2 && entry.heading === "Rerank");
+  if (section === undefined) return null;
+  const body = lines.slice(section.bodyStart, section.end);
+  let tier = null;
+  let signal = null;
+  for (const line of body) {
+    const ranked = /^- \*\*Tier\*\* — `([a-z]+)`/u.exec(line.trim());
+    if (ranked && REVIEW_TOPOLOGY_TIERS.includes(ranked[1])) tier = ranked[1];
+    const named = /^- \*\*Signal\*\* — (.+)$/u.exec(line.trim());
+    if (named) signal = named[1].trim();
+  }
+  if (tier === null) return null;
+  return { signal: signal ?? "a mid-lane high-risk signal", tier };
 }
 
 /**
@@ -140,12 +262,11 @@ export function reviewDueVerdict({ lines, sections, ask = false }) {
  *   preflight transition; when an explicit ask stands beside it, the receipt
  *   still reports the missing proof, and the reasons name the ask — the ask
  *   is clause 1's own ground and is not gated by the assessment.
- * - `budget_threshold` — a `standard` tier is due by the boundary accounting
- *   (the D2 progressive-by-default cadence): one completed unreviewed
- *   boundary crosses the allowance.
  * - `escalation_line` — a `high` tier declares escalation on the verdict
  *   itself (its named high-risk block), so review arrives through the tier's
- *   declared line, never through a boundary event alone.
+ *   declared line, never through a boundary event alone. Unit 974 S2 (#828,
+ *   D2) retired the standard tier's `budget_threshold` ground under IR6: the
+ *   standard tier reviews the union diff once at close, never per slice.
  * - `user_ask` — the `--ask` flag: the explicit request clause 1 names, valid
  *   over any tier state and any pending count.
  *
@@ -349,6 +470,10 @@ export function review(op, argv) {
     reviewDue(argv);
     return;
   }
+  if (op === "cap") {
+    reviewCapOp(argv);
+    return;
+  }
   if (op === "topology") {
     reviewTopology(argv);
     return;
@@ -534,7 +659,7 @@ export function review(op, argv) {
       fail("unknown-op", {
         object: "review",
         op,
-        ops: ["create", "read", "due", "topology", "append-axis", "synthesize", "classify", "transform-debt", "set-verdict", "append-manual-checks", "append-proposals", "read-summary", "delete"],
+        ops: ["create", "read", "due", "cap", "topology", "append-axis", "synthesize", "classify", "transform-debt", "set-verdict", "append-manual-checks", "append-proposals", "read-summary", "delete"],
       });
   }
 }

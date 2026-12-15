@@ -15,16 +15,16 @@ test("REVIEW_DUE_KINDS publishes the two verdict kinds", () => {
   assert.deepEqual([...REVIEW_DUE_KINDS], ["due", "not_due"]);
 });
 
-// Issue #753 (Q4/D2): every reason the verdict may name. The two
-// `assessment_*` codes are the unavailability receipts of #566 B3 clause 2 —
-// a boundary event alone must never produce kind `due`, so every reason that
-// can co-occur with `due` (budget_threshold, escalation_line, user_ask) is
-// unreachable from a boundary-only computation.
+// Issue #753 (Q4/D2) + unit 974 S2 (#828, D2): every reason the verdict may
+// name. The two `assessment_*` codes are the unavailability receipts of #566
+// B3 clause 2 — a boundary event alone must never produce kind `due`, so the
+// reasons that can co-occur with `due` (escalation_line, user_ask) are
+// unreachable from a boundary-only computation. `budget_threshold` is retired:
+// the standard tier reviews the union diff once at close, never per slice.
 test("REVIEW_DUE_REASONS publishes the closed reason set", () => {
   assert.deepEqual([...REVIEW_DUE_REASONS], [
     "assessment_missing",
     "assessment_failed",
-    "budget_threshold",
     "escalation_line",
     "user_ask",
   ]);

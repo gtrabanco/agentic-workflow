@@ -1,6 +1,6 @@
 {
   "name": "@gtrabanco/agentic-workflow",
-  "version": "5.0.2",
+  "version": "5.0.3",
   "description": "Deterministic runner for the agentic-workflow lane: file services (agwo edit), sensors, guards and receipts. Pinned pure-JS dependencies, no native deps, no build step.",
   "license": "MIT",
   "author": "Gabriel Trabanco <1969593+gtrabanco@users.noreply.github.com>",
@@ -161,16 +161,21 @@
   },
   "scripts": {
     "test": "bun run --cwd ../agentic-workflow-schema build && bun ../../scripts/run-root-suite.mjs --dir packages/agentic-workflow/test --cwd packages/agentic-workflow --test-timeout 30",
-    "test:node": "bun run --cwd ../agentic-workflow-schema build && node ../../scripts/run-root-suite.mjs --dir packages/agentic-workflow/test --cwd packages/agentic-workflow --test-timeout 30"
+    "test:node": "bun run --cwd ../agentic-workflow-schema build && node ../../scripts/run-root-suite.mjs --dir packages/agentic-workflow/test --cwd packages/agentic-workflow --test-timeout 30",
+    "bundle:template": "bun scripts/bundle-template.mjs",
+    "clean:template": "bun scripts/bundle-template.mjs --clean",
+    "prepack": "bun run bundle:template",
+    "postpack": "bun run clean:template"
   },
   "files": [
     "bin",
     "src",
     "examples",
+    "template",
     "README.md"
   ],
   "dependencies": {
-    "@gtrabanco/agentic-workflow-schema": "5.0.2",
+    "@gtrabanco/agentic-workflow-schema": "5.0.3",
     "mdast-util-from-markdown": "2.1.0",
     "typebox": "1.4.9"
   }

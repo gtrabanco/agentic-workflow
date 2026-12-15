@@ -1,7 +1,7 @@
 ---
 name: review-implementation
 user-invocable: false
-version: 5.0.2
+version: 5.0.3
 argument-hint: <path-or-glob>
 allowed-tools: Read, Grep, Glob, Bash, WebFetch
 author: "Gabriel Trabanco <1969593+gtrabanco@users.noreply.github.com>"

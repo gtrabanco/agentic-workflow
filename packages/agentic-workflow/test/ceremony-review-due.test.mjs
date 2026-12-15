@@ -139,7 +139,10 @@ test("due: a reviewed boundary advances only by a review, never by a boundary ev
   assertTyped(receipt.json);
 });
 
-test("due: the computed grounds are the boundary accounting and the tier's declared escalation", (t) => {
+test("due: the computed grounds are the tier's declared escalation, never a standard boundary", (t) => {
+  // Unit 974 S2 (#828, D2): `budget_threshold` is retired — a standard tier
+  // answers `not_due` at a boundary and reviews the union diff once at close;
+  // the high tier's declared escalation line stands.
   const standard = makeRepo(t, [
     tierBlock("standard"),
     log([
@@ -148,8 +151,8 @@ test("due: the computed grounds are the boundary accounting and the tier's decla
     ]),
   ]);
   const standardReceipt = ceremony(standard, "review", "due", "77-toy").json;
-  assert.equal(standardReceipt.kind, "due");
-  assert.deepEqual(standardReceipt.reasons, ["budget_threshold"], "a standard tier is due by the boundary accounting");
+  assert.equal(standardReceipt.kind, "not_due");
+  assert.deepEqual(standardReceipt.reasons, [], "a standard tier fires no per-boundary due");
   assertTyped(standardReceipt);
 
   // A high tier declares escalation on the verdict itself: the named high-risk

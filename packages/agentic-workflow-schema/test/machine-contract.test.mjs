@@ -483,7 +483,7 @@ test("strict v2 declares detail.review_due and refuses a verdict outside its clo
   const { detail: _detail, ...base } = envelope();
   const withField = (reviewDue) => validateEnvelopeV2Strict({ ...base, detail: { review_due: reviewDue } });
 
-  const ok = withField({ kind: "due", reasons: ["budget_threshold"] });
+  const ok = withField({ kind: "due", reasons: ["escalation_line"] });
   assert.equal(ok.ok, true, `a published verdict passes: ${JSON.stringify(ok.errors)}`);
 
   const phantomKind = withField({ kind: "ghost", reasons: [] });

@@ -1,7 +1,7 @@
 ---
 name: review-verify
 user-invocable: false
-version: 5.0.2
+version: 5.0.3
 author: "Gabriel Trabanco <1969593+gtrabanco@users.noreply.github.com>"
 license: MIT
 description: >

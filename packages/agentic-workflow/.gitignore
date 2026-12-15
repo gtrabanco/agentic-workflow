@@ -1,2 +1,8 @@
 node_modules/
 package-lock.json
+
+# The template scaffold is pack-time build output, staged from the canonical
+# repository `template/` tree by `bun run bundle:template` (see
+# scripts/bundle-template.mjs). It is never committed: one tree in git, and
+# .npmignore keeps npm from honouring this entry while packing.
+template/

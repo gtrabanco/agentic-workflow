@@ -1,7 +1,7 @@
 ---
 name: performance-patterns
 user-invocable: false
-version: 5.0.2
+version: 5.0.3
 metadata:
   internal: true
 description: >
