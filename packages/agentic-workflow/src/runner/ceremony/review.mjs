@@ -26,6 +26,7 @@ import fs from "node:fs";
 import { pathToFileURL } from "node:url";
 import { PRE_EXECUTION_FINDING_CLASSES, PASS_NAMES } from "@gtrabanco/agentic-workflow-schema";
 import { recordedTier } from "./tier.mjs";
+import { BUDGET_CONTRACT } from "../../correction-budget/index.mjs";
 
 /** The published class/route vocabularies a classified finding must satisfy.
  *  The class set has one owner (issue #315, `IR1`): this module imports the
@@ -60,6 +61,81 @@ const verdictOf = (text) => /verdict:\s*([A-Z-]+)/iu.exec(text)?.[1]?.toUpperCas
 
 /** A `P<n>` progress entry line — the phase boundary marker the `due` op reads. */
 const P_RE = /^- \*\*P(\d+)\*\*/u;
+
+/**
+ * The delta-review convergence cap (issue #824, unit 974 S1): the review loop's
+ * attempt bound as a runner-enforced fact instead of skill prose.
+ *
+ * The count is the unit's own durable carrier — the `R<n>` entries in the doc's
+ * committed `## Log`, the same entries `review create`/`read` already write and
+ * count — so it survives sessions and Relay legs and no new ledger family is
+ * introduced (owner decision D1). The cap is the loop's economics and composes
+ * with `correction-budget@1` (`correction-budget.mjs`), the one owner of the
+ * findings-corpus budget; this op names that owner and adds no second budget.
+ *
+ * The op refuses and stops — a typed envelope on exit 2, never a fix-forward —
+ * because the operator exit is the owner's decision. A count at the cap is the
+ * last attempt the cap permits; the attempt PAST it is the refusal.
+ */
+export const REVIEW_CONVERGENCE_CAP_CONTRACT = "review-convergence-cap@1";
+export const DEFAULT_CONVERGENCE_CAP = 2;
+
+/** The owner's options named on a refusal — the operator exit stays their call. */
+const CONVERGENCE_CAP_OPTIONS = Object.freeze([
+  "stop the loop — the owner decides whether the remaining finding stands as a known issue",
+  "re-verify the latest verdict manually before granting another round",
+  "record the exit in the unit doc's `## Log` and close the review stage",
+]);
+
+/**
+ * The cap verdict without the I/O — one arithmetic, the op its only reader.
+ *
+ * @param {{ text: string, cap?: number }} input
+ * @returns {{ contract: string, verdict: "within_cap"|"cap_exceeded", count: number, cap: number,
+ *             composes_with: string, stop?: string, options?: string[] }}
+ */
+export function reviewConvergenceCapVerdict({ text, cap = DEFAULT_CONVERGENCE_CAP }) {
+  const count = reviewsOf(text).length;
+  const verdict = count > cap ? "cap_exceeded" : "within_cap";
+  return {
+    contract: REVIEW_CONVERGENCE_CAP_CONTRACT,
+    verdict,
+    count,
+    cap,
+    composes_with: BUDGET_CONTRACT,
+    ...(verdict === "cap_exceeded"
+      ? {
+          stop: `NEEDS-YOUR-DECISION: the review loop has spent ${count} attempts at a cap of ${cap} — the owner decides the next round`,
+          options: [...CONVERGENCE_CAP_OPTIONS],
+        }
+      : {}),
+  };
+}
+
+/**
+ * `cap <unit> [--cap <n>]`: the convergence cap's refusing carrier.
+ *
+ * Exit contract: 0 within the cap, 2 the cap is exceeded (a typed block naming
+ * the count, the cap and the owner's options), 1 a usage error.
+ */
+function reviewCapOp(argv) {
+  const flags = parseFlags(argv, ["slug", "cap"]);
+  onlyFlags(flags, ["cap"]);
+  if (flags._.length > 1) fail("usage", { usage: "agentic-workflow ceremony review cap <unit> [--cap <n>]", received: flags._.length });
+  const slug = flags._[0] ?? flags.slug;
+  if (typeof slug !== "string" || slug === "") fail("missing-unit", { usage: "agentic-workflow ceremony review cap <unit> [--cap <n>]" });
+  if (flags.slug !== undefined && flags.slug !== slug) fail("conflicting-unit", { positional: slug, slug: flags.slug });
+  let cap = DEFAULT_CONVERGENCE_CAP;
+  if (flags.cap !== undefined) {
+    if (flags.cap === true || !/^\d+$/u.test(String(flags.cap))) fail("bad-cap", { flag: "--cap", expected: "a positive integer" });
+    cap = Number(flags.cap);
+    if (!Number.isInteger(cap) || cap < 1) fail("bad-cap", { flag: "--cap", expected: "a positive integer" });
+  }
+  const unit = resolveUnit(slug);
+  const verdict = reviewConvergenceCapVerdict({ text: unitDoc(unit).text, cap });
+  if (verdict.verdict === "cap_exceeded") block({ unit: slug, ...verdict });
+  out({ unit: slug, ...verdict });
+}
 
 /**
  * The verdict computation without the I/O — the pure half the `due` op and the
@@ -349,6 +425,10 @@ export function review(op, argv) {
     reviewDue(argv);
     return;
   }
+  if (op === "cap") {
+    reviewCapOp(argv);
+    return;
+  }
   if (op === "topology") {
     reviewTopology(argv);
     return;
@@ -534,7 +614,7 @@ export function review(op, argv) {
       fail("unknown-op", {
         object: "review",
         op,
-        ops: ["create", "read", "due", "topology", "append-axis", "synthesize", "classify", "transform-debt", "set-verdict", "append-manual-checks", "append-proposals", "read-summary", "delete"],
+        ops: ["create", "read", "due", "cap", "topology", "append-axis", "synthesize", "classify", "transform-debt", "set-verdict", "append-manual-checks", "append-proposals", "read-summary", "delete"],
       });
   }
 }
