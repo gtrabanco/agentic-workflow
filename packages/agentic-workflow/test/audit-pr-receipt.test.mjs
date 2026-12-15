@@ -556,7 +556,7 @@ test("the merge-ready receipt bytes are unchanged", () => {
     "",
     `- Audited head: \`${sha}\``,
     `- Review receipt: current at \`${sha}\``,
-    "- Gates (2/14): acceptance-coverage, ci",
+    "- Gates (2/15): acceptance-coverage, ci",
     "- Hygiene: tree-clean=pass · branch-pushed=pass · pr-ready=pass",
     "- Mergeability: unknown",
     "",

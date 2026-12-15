@@ -73,8 +73,17 @@ set's own files only and never guesses a capability.
 | Tier | What it owes | Verification |
 |---|---|---|
 | `passive` | inline work, **no unit doc ceremony**: no unit folder, no phases, no evidence table, no review pass | structural readback (below) |
-| `standard` | the current unit-doc ceremony: the unit doc with its `## Tasks` phases, `## Log` evidence lines, and the declared gates | the project's gates |
+| `standard` | the current unit-doc ceremony: the unit doc with its `## Tasks` phases, `## Log` evidence lines, and the declared gates | the project's gates; closeout is receipt-only on the machine gate (`runner audit-pr-gate evaluate` over the `review-change:pass` receipt + the `gate-receipt@1`) |
 | `high` | the unit-doc ceremony **plus** a named high-risk item in the unit doc's `Impact`/`Non-goals` half, and the full review pass | `/review-change`, then `/audit-pr` before merge |
+
+**The closeout is tier-gated (unit 974 S3, #829).** The `audit-pr` **session** runs
+for the `high` tier only: its ordered terminal stage (`/review-change`, then
+`/audit-pr`) is unchanged. A `standard`-tier PR merges with **zero audit-pr
+sessions** — the machine gate's own verdict is the terminal evidence, with the
+`review-change:pass` receipt and the gate receipt as the pair (no new receipt
+family). `/audit-pr` stays the `standard` owner's **optional escalation**, never a
+required session on small diffs; the machine gate's strictness, commands, exit
+codes and freshness rules are unchanged.
 
 `high` is never bare: the verdict carries at least one `signals[]` entry, and the
 unit doc repeats it verbatim. A `high` with no named item is a classifier bug, not
@@ -134,16 +143,13 @@ answers:
 - **Task-boundary parity.** A boundary triggers the computation and nothing else:
   review starts only when the verdict is `due` or the user explicitly asks. A task
   boundary alone neither starts a review nor advances a reviewed boundary.
-- **Progressive by default.** For every non-`passive` tier, slice review is the
-  default: when the verdict fires, the pending slice — the tasks a phase completed
-  since the last review (or the branch base) — is brought to review,
-  review-on-slices, instead of waiting for one pass at close.
-- **The recorded downgrade exception.** A unit's plan may record "normal review is
-  enough" — one monolithic pass at close instead of the default — at plan time and
-  only where the reviewer can price it: a reviewer tier strong enough that slicing
-  is spend without priced return, or the unit's triage saying so. It is named in
-  the unit doc before execution and never applied the other way round: a plan may
-  not add slices where the verdict does not fire.
+- **Slice review is the `high` tier's cadence (unit 974 S2, #828).** The verdict
+  couples to the tier: a `high`-tier unit reviews each pending slice at its
+  boundary (`escalation_line`); a `standard`-tier unit runs **one** review, at
+  close, over the union diff — a boundary answers `not_due` with no ground. A
+  mid-lane high-risk signal re-raises the cadence (`## Rerank`), never lowers
+  it back. The standard tier's one review is the whole branch against its base,
+  never a single slice.
 - **Degradation is never a review.** When the assessment input is unavailable or
   fails to resolve, the verdict answers `not_due` with a named unavailability
   receipt: no review starts, the receipt is recorded in the unit's Evidence, and

@@ -14,27 +14,34 @@ description: >
 ---
 
 # Audit PR
-> **Runner commands** below are `runner <subcommand> [args…]` — the launcher, its
-> order and the pin are owned by
-> [references/RUNNER.md](../runner-contract/references/RUNNER.md): read it before the
-> first command, then keep it for the whole unit — nowhere else spells either.
+> **Runner commands** below are `runner <subcommand> [args…]` — launcher, order and
+> pin owned by [RUNNER.md](../runner-contract/references/RUNNER.md): read it first,
+> then keep it for the whole unit.
 
-The manager's **"can this ship?"** gate. A read-first audit over the *entire* PR —
-its SPEC, all phases, docs, CI status, and review receipt — that returns a single
-verdict: **merge-ready** or a ranked list of **blockers**. **Never edits,
-refactors, or merges.** The human merges, or an active
-`advance --fullauto` invocation consumes the SHA-bound verdict and performs
-its separate fail-closed merge step.
+The manager's **"can this ship?"** gate — a read-first audit of the *entire* PR
+(SPEC, phases, docs, CI status, review receipt) answering **merge-ready** or
+ranked **blockers**. **Never edits, refactors or merges.** The human merges, or
+`advance --fullauto` consumes the SHA-bound verdict and performs its fail-closed
+merge step.
 
-`audit-pr` does **not** re-review the diff. It consumes the current SHA-bound
-`review-change` receipt (the `REVIEW-PASS` comment marker) as the review
-evidence, blocks on a missing or stale receipt routed to `/review-change`
-(unless a current repair receipt answers this gate — 03 step 1), and
-independently evaluates only the delivery gates below.
+`audit-pr` does **not** re-review the diff: it consumes the current SHA-bound
+`review-change` receipt (`REVIEW-PASS` marker) as evidence, blocks on a missing
+or stale one routed to `/review-change` (or repair receipt, 03 step 1), and
+evaluates only the delivery gates below.
+
+## Tier-gated entry (unit 974 S3, #829)
+
+This **session** runs for the `high` tier only (`/review-change`, then
+`/audit-pr`). A `standard`-tier PR closes **receipt-only** on the machine gate:
+`review-change:pass` plus `gate-receipt@1`; `runner audit-pr-gate evaluate`
+answers the verdict (same gates, exit codes, freshness; no new receipt family).
+No session is owed — `/audit-pr` is optional escalation. The gate holds every
+mechanical check (`acceptance-demonstration` included); judgement stays
+`prose-only` — eyeball list, "is this deferral real?".
 
 ## Turn contract
 
-Load and verify the **canonical** [Turn contract](../orchestration-envelope/references/TURN_CONTRACT.md) (11 boxes) before ending every turn; the **read-only profile** substitutes boxes 1–5 for the repo (audit-pr commits, pushes, and merges nothing — its sanctioned side effect is the SHA-bound comment posted in the additions). Skill-specific additions (the `→ Next:` box is canonical-owned and not restated here):
+Load and verify the **canonical** [Turn contract](../orchestration-envelope/references/TURN_CONTRACT.md) (11 boxes) before ending every turn; the **read-only profile** substitutes boxes 1–5 (audit-pr commits, pushes and merges nothing — its sanctioned side effect is the SHA-bound comment posted in the additions). Skill-specific additions (the `→ Next:` box is canonical-owned and not restated here):
 
 ```
 ✓ The review receipt was consumed from one PR snapshot: `headRefOid` + newest
