@@ -390,7 +390,6 @@ test("P1: decideWorkflowAction() stays consumer-side — absent from the script 
 });
 
 test("P1: --help exits 0 and prints usage; --version prints the schema package version (A:10)", async () => {
-test("subcommand help and version answer through the same dispatch when spawned", async () => {
   // Bare --help/--version: these two pin the contract that the wrapper itself
   // (not the sensor) answers, so they stay spawned — the one boundary a seam
   // call cannot observe without trusting the wrapper it would bypass.
