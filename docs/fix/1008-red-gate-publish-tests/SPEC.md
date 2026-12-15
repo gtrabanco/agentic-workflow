@@ -285,6 +285,16 @@ owner is the external verifier.
   in `decisions.md` and `docs/workflow/TEST_ECONOMY.md`; the wall stays the
   declared 180 s and the gate reports its measured runtime on stderr.
 
+- **E1** — 2026-12-15, `bun packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate --check` · exit 0 · `Files: 3 checked · 0 missing · 0 stale · 0 orphaned` · `verdict: PASS` (no 905 ambiguity line) — O1.
+- **E2** — 2026-12-15, `bun test packages/agentic-workflow/test/roadmap-settle.test.mjs packages/agentic-workflow/test/runner.exports.test.mjs` · exit 0 · 14 pass · 0 fail and 8 pass · 0 fail — O2.
+- **E3** — 2026-12-15, package publish gates: `bun run test` in `packages/agentic-workflow` exit 0, `packages/agentic-workflow-schema` 1226 pass · 0 fail, `packages/pi-agentic-workflow` 1360 pass · 0 fail, `packages/pi-nan-agentic-workflow` 137 pass · 0 fail; `bun scripts/version-parity-gate.mjs --content` exit 0 · `VERDICT: PASS` — O3.
+- **E4** — 2026-12-15, `bun test packages/agentic-workflow/test/cli.seam.test.mjs test/runner.dispatch.test.mjs test/runner.registry.test.mjs test/cli.surface.test.mjs test/cli.help.test.mjs` · exit 0 · 71+ pass · 0 fail; cold start `runner resolve --json` 137–147 ms — O4.
+- **E5** — 2026-12-15, `bun test scripts/local-gate.test.mjs scripts/run-root-suite.test.mjs` · exit 0 · 121 pass · 0 fail across the two suites (targeted selection, unmatched fallback, portability subset, concurrency allowlist, worker cap, typecheck) — O5, O7, O8.
+- **E6** — 2026-12-15, coverage baseline captured with `bun test --coverage --coverage-reporter=text` (crate 66.60/70.63, schema 44.15/48.95, pi 57.59/60.66, pi-nan 52.96/58.82 funcs/lines); `bun test scripts/workflow-docs-index.test.mjs` exit 0 · 5 pass; `runner test-budget --trend` exit 0 with the recorded rows — O6.
+- **E7** — 2026-12-15, `bun scripts/red-first.mjs` exit 0 · `44 pair(s) · 0 finding(s) · verdict: PASS` — O10.
+- **E8** — 2026-12-15, `runner unit-doc 1008-red-gate-publish-tests validate docs/fix/1008-red-gate-publish-tests/SPEC.md` exit 0 · `{"ok": true, "violations": []}`; `runner phase-lint docs/fix/1008-red-gate-publish-tests/SPEC.md` · `verdict PASS` (6/6); `runner scaffold-contract authoring --workspace . --unit-doc 1008-red-gate-publish-tests` · `ACCEPTANCE MATCH · verdict SCAFFOLD OK`; `runner unit-lineage --branch --stage plan` · `LINEAGE OK … obligations declared (10)` — O9.
+- **G1** — 2026-12-15, full gate `bun scripts/local-gate.mjs --jobs 2` · exit 0 · `local-gate: PASS — 23 step(s) in 529s`; wall report on stderr `wall: budget 180s — this run took 529s` (baseline issue measurement 840s → 529s, 311s / 37% below the baseline; slowest reported suite `packages/agentic-workflow/test/doc.structure.test.mjs` 176.7s on that shared host) — O9.
+
 ## Next
 
 Hand the branch to the owner's external verification; report the measured

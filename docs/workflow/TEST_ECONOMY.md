@@ -107,9 +107,10 @@ skipped on an empty-impact push like the suites.
 ## Wall and volume (R9)
 
 `WALL_BUDGET_SECONDS` stays the declared 180 s (§S7). The gate reports its
-measured wall and the slowest suites on stderr at completion; a full run on
-this head is recorded in the unit's Evidence. Test-LOC trend from
-`runner test-budget --trend` at this head:
+measured wall and the slowest suites on stderr at completion. Measured full gate
+on this head (`bun scripts/local-gate.mjs --jobs 2`): **PASS — 23 step(s) in
+529 s** (the issue's baseline was 840 s; 311 s / 37% below it), with the wall
+line on stderr. Test-LOC trend from `runner test-budget --trend` at this head:
 
 | Surface | production | test | ratio |
 |---|---:|---:|---:|
