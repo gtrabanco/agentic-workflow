@@ -433,7 +433,7 @@ This repo has no application build. "Green" means:
 The gate is local-first (owner decision 2026-11-04): `bun scripts/local-gate.mjs`
 runs every check the remote gate runs, in the same order. Independent steps run
 concurrently in a bounded worker pool (`--jobs`, one worker per CPU capped at 6
-by default — `DEFAULT_JOBS_CAP` owns the number; `docs/workflow/TEST_ECONOMY.md` records the measurement) under a dependency graph that holds apart the steps that would race
+by default) under a dependency graph that holds apart the steps that would race
 on the same bytes (`schema-build`'s dist and every step that reads or rebuilds
 it); with bail — the default — the first red stops the dispatch, in-flight
 steps finish, and dependents of the red never run (`--no-bail` keeps going and
