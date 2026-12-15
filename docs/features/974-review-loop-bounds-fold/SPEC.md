@@ -1,6 +1,9 @@
-<!-- type: feature -->
-<!-- scope: medium -->
-<!-- roadmap_summary: Fold umbrella 2026-12-14: the review-loop bounds family (824/828/829 closed not-planned into this unit) — the script-enforced delta-review convergence cap (824), review-on-slices bound to high tier (828) and the audit-pr session reserved for high tier (829); one lane, three slices, landing order 824 → 828 → 829. -->
+---
+type: feature
+scope: medium
+ac-hash: 3021760a466b19b355db68a586c154c23bd493549bdeba44a47aea6ecb9fc324
+roadmap_summary: Fold umbrella 2026-12-14: the review-loop bounds family (824/828/829 closed not-planned into this unit) — the script-enforced delta-review convergence cap (824), review-on-slices bound to high tier (828) and the audit-pr session reserved for high tier (829); one lane, three slices, landing order 824 → 828 → 829.
+---
 
 # 974 — review-loop-bounds-fold
 
@@ -54,6 +57,30 @@ each slice's own issue carries its detail and is cited, never copied.
 
 **S3 — the audit-pr session runs for the high tier only; standard closes receipt-only (#829).**
 > **#829 — audit-pr session for the high tier only** (S/M): standard-tier PRs close receipt-only (machine gate + `review-change:pass` receipt); `audit-pr` session reserved for `high`. **Closing this slice releases #891's native blocker.**
+
+## Acceptance criteria
+
+Frozen at the cut. The frontmatter's `ac-hash:` is this section's SHA-256,
+computed by the owner the contracts name (`sectionText` → `sha256`, the reader
+`scaffold-contract` `authoring` re-derives). Each row cites the slice AC it
+came from (the three slice issues' ACs, quoted verbatim in `## Specs`) and the
+command that proves it.
+
+| # | Criterion | Proved by |
+|---|---|---|
+| AC-S1a | A review dispatch past the convergence cap (default **2** attempts, owner Q2) is refused by the runner — exit 2, typed envelope, operator-exit vocabulary — never by skill prose; the operator exit stays the owner's decision (#824 AC1) | the cap op's suite exits 0 (the refusal case + exit code 2 + typed envelope) |
+| AC-S1b | The attempt count is durable and relay-safe, read from a source the receipts already guarantee (the unit doc's committed `## Log` `R<n>` entries), surviving across sessions and Relay legs; no new ledger family (#824 AC2) | the cap op's suite exits 0 (the durable-read cases; a fresh process reads the count from the committed doc) |
+| AC-S1c | The two historical over-cap patterns (unit 746's delta attempts 2–3; unit 799's 14 sessions) replay as rejected fixtures (#824 AC3) | the fixtures' replay cases in the cap suite exit 0 |
+| AC-S1d | The cap composes with the findings-corpus budget surface (`correction-budget@1`, `findings-corpus.mjs`) — one owner for the loop's economics, never a second one (#824 Proposal 2) | the composition cases in the cap suite exit 0 |
+| AC-S2a | A standard-tier multi-slice unit runs exactly one review, at close; the receipt's scope names the union diff (#828 AC1) | the cadence suite exits 0 (standard close-only) |
+| AC-S2b | A mid-lane high-risk signal flips the cadence to slice review with a recorded rerank (#828 AC2) | the cadence suite's rerank cases exit 0 |
+| AC-S2c | Replayed 799/757 histories classify under the new cadence with the counted session delta stated (#828 AC3) | the replay cases in the cadence suite exit 0 |
+| AC-S2d | The standard tier's `budget_threshold` ground is retired under IR6 (`REVIEW_DUE_REASONS` edited + schema bump + `.changeset/`), high keeps `escalation_line`, `--ask` keeps `user_ask`; both readers (`ceremony review due` + `detail.review_due`) answer the new set (owner D2) | the cadence suite + the schema package suite exit 0; `normative-drift` green over the edited vocabulary row |
+| AC-S3a | A standard-tier PR merges with zero audit-pr sessions and the machine gate + receipt records intact (the `review-change:pass` receipt + the gate digest on the PR) (#829 AC1) | the receipt-only closeout suite exits 0 (standard zero session) |
+| AC-S3b | A high-tier PR keeps today's ordered terminal stage exactly (`/review-change` then `/audit-pr`) (#829 AC2) | the tier-table cases in the closeout suite exit 0 |
+| AC-S3c | Every prose-only check the audit-pr session adds that the machine gate lacks is enumerated and either mechanized (a command the skill runs) or marked `prose-only`, per the owner's criterion — mechanical checks are code, the skill runs a command (owner D3; #829 AC3; row 96) | the enumeration table in `decisions.md` + the closeout suite's wiring cases exit 0 |
+| AC-S3d | Closing slice 829 releases issue #891's native blocker (the forge relationship updated when S3 lands, or recorded as the owner's pending act) | the P8 evidence line records the `gh issue view 891` check |
+| AC-NG | Non-goals hold: the machine gate's strictness never relaxes; no auto-merge; the relay packet contract is unchanged; the review verdicts' vocabulary is unchanged for S1 | the touched suites assert the invariants; `git diff` names no relaxation |
 
 ## Impact
 
@@ -151,15 +178,42 @@ Red-first suites beside each change (IR4): the cap op's suite (refusal envelope,
 
 ## Tasks
 
-- P1 — Design pass: resolve the three slices' design decisions in one batched ask (the cap's command placement and count carrier; the standard cadence's ground vocabulary; the audit-pr prose-check enumeration and the continuation's survival), with the verify-before-designing receipts from the pre-spec checked first (Implements: S1, S2, S3)
-- P2 — Plan pass: cut the tasks per slice in landing order 824 → 828 → 829, derive the test impact set, name the diff-guard budget per phase (Implements: S1, S2, S3)
-- P3 — Slice #824 red commit: the cap op's suite lands alone and fails on the missing module/assertion (Implements: S1)
-- P4 — Slice #824 green commit: the runner records and reads the per-unit review attempt count and refuses past the cap; the two over-cap fixtures replay as rejections (Implements: S1)
-- P5 — Slice #828 red commit: the tier-coupled cadence suite (standard close-only, high slice, mid-lane escalation rerank) (Implements: S2)
-- P6 — Slice #828 green commit: the `due` verdict and its readers re-coupled; the superseded standard cadence retired in the same change (Implements: S2)
-- P7 — Slice #829 red commit: the receipt-only closeout suite (standard zero audit-pr sessions; high keeps the ordered stage) (Implements: S3)
-- P8 — Slice #829 green commit: risk-tiers.md tier table, audit-pr pages, LIFECYCLE rows, and the #891 blocker release recorded (Implements: S3)
-- P9 — Verification: root gate green, docs-generate check green, the AC replay fixtures green (Implements: S1, S2, S3)
+- P1 — Design pass (fused with P2): resolve the three slices' design decisions in one batched ask — the cap's command placement and count carrier (D1: a `ceremony review` op over the `## Log` `R<n>` entries, cap 2); the standard cadence's ground vocabulary (D2: retire `budget_threshold` under IR6); the audit-pr prose-check enumeration under the owner's mechanical-is-code criterion (D3) (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs unit-doc 974-review-loop-bounds-fold validate` exits 0)
+  (Implements: S1, S2, S3)
+  - Relevant files: docs/features/974-review-loop-bounds-fold/SPEC.md, docs/features/974-review-loop-bounds-fold/decisions.md, docs/features/974-review-loop-bounds-fold/sources.md
+- P2 — Plan pass (fused with P1): cut the tasks per slice in landing order 824, then 828, then 829; the `## Acceptance criteria` frozen with its `ac-hash`; the obligations ledger cut; the test impact set derived (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs scaffold-contract authoring docs/features/974-review-loop-bounds-fold/SPEC.md` exits 0 with `ACCEPTANCE MATCH`; `bun packages/agentic-workflow/bin/agentic-workflow.mjs phase-lint docs/features/974-review-loop-bounds-fold/SPEC.md` exits 0)
+  (Implements: S1, S2, S3)
+  - Relevant files: docs/features/974-review-loop-bounds-fold/SPEC.md, docs/features/974-review-loop-bounds-fold/planning-evidence.md, docs/features/974-review-loop-bounds-fold/planning-obligations.md
+- P3 — Slice #824 red commit: the cap op's suite lands alone and fails on the missing module/assertion (validator: `bun test packages/agentic-workflow/test/review-convergence-cap.test.mjs` exits non-zero at the red head)
+  (Implements: S1)
+  - Relevant files: packages/agentic-workflow/test/review-convergence-cap.test.mjs
+- P4 — Slice #824 green commit: a new op on the `ceremony review` object records and reads the per-unit review attempt count from the unit doc's `## Log` `R<n>` entries and refuses past the cap (default 2) with exit 2, a typed envelope and the operator-exit vocabulary; the two over-cap fixtures replay as rejections; composes with `correction-budget@1` (validator: `bun test packages/agentic-workflow/test/review-convergence-cap.test.mjs` exits 0)
+  (Implements: S1)
+  - Relevant files: packages/agentic-workflow/src/runner/ceremony/review.mjs, packages/agentic-workflow/test/review-convergence-cap.test.mjs, packages/agentic-workflow/test/fixtures/review-convergence-cap/
+- P5 — Slice #828 red commit: the tier-coupled cadence suite lands alone (standard close-only, high slice, the mid-lane escalation rerank, the retired ground) (validator: `bun test packages/agentic-workflow/test/review-due-tier-cadence.test.mjs` exits non-zero at the red head)
+  (Implements: S2)
+  - Relevant files: packages/agentic-workflow/test/review-due-tier-cadence.test.mjs
+- P6 — Slice #828 green commit: the `due` verdict and its readers re-coupled to the tier — standard no longer fires a per-boundary `due`; `budget_threshold` retired from `REVIEW_DUE_REASONS` (schema package version bump + `.changeset/`); the `normative-surfaces@1` row updated if the export changes; the superseded `risk-tiers.md` §Review cadence paragraph re-worded to high-only in the same change; the 799/757 recount recorded (validator: `bun test packages/agentic-workflow/test/review-due-tier-cadence.test.mjs` exits 0; `cd packages/agentic-workflow-schema && bun run test` exits 0)
+  (Implements: S2)
+  - Relevant files: packages/agentic-workflow/src/runner/ceremony/review.mjs, packages/agentic-workflow-schema/src/vocabularies.ts, skills/execute-phase/references/risk-tiers.md, AGENTS.md, .changeset/
+- P7 — Slice #829 red commit: the receipt-only closeout suite lands alone (standard zero audit-pr sessions; high keeps the ordered stage; the prose-only enumeration) (validator: `bun test packages/agentic-workflow/test/audit-pr-tier-gate.test.mjs` exits non-zero at the red head)
+  (Implements: S3)
+  - Relevant files: packages/agentic-workflow/test/audit-pr-tier-gate.test.mjs
+- P8 — Slice #829 green commit: `risk-tiers.md` tier table row, the audit-pr skill pages tier-gated, the enumerated mechanical checks mechanized into the machine gate, the LIFECYCLE rows updated, and the #891 blocker release recorded (validator: `bun test packages/agentic-workflow/test/audit-pr-tier-gate.test.mjs` exits 0; `gh issue view 891 --json body` no longer lists #829 blocked-by, with the owner's pending act recorded when the forge relationship is not yet updated)
+  (Implements: S3)
+  - Relevant files: skills/execute-phase/references/risk-tiers.md, skills/audit-pr/SKILL.md, skills/audit-pr/references/01_MERGE_GATES.md, skills/audit-pr/references/03_AUDIT_PROCESS.md, packages/agentic-workflow/src/audit-pr-gate/index.mjs, docs/workflow/LIFECYCLE.md
+- P9 — Verification: root gate green, docs-generate check green, the AC replay fixtures green, the touched suites' invariants asserted (validator: `bun scripts/local-gate.mjs` exits 0; `bun packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate --check` exits 0)
+  (Implements: S1, S2, S3)
+
+```text
+skip-check@1
+criterion | served-by | status
+S1 | P1, P2, P3, P4, P9 | served
+S2 | P1, P2, P5, P6, P9 | served
+S3 | P1, P2, P7, P8, P9 | served
+```
+*skip: none — every criterion is served; the `(skip: <reason>)` marker is
+unused in this unit.*
 
 ## Planning evidence
 
@@ -201,12 +255,17 @@ OPEN rows only, appended by `review-change` and `triage-issue` — none yet.
   (issue #974 body read verbatim via `runner forge-read issue 974 --comments`; the three slice issues #824/#828/#829 read the same route for their specs and acceptance criteria)
 - **E1** — 2026-12-15, `runner memory probe` · exit 0 · `MEMORY PROBE — degraded; session-ambiguity failed (ambiguous_active_runtime_sessions: 2 finding(s), sync_target_closed_space: 20 finding(s))` — the degradation is recorded, the unit keeps working (step 7's rule).
 - **E2** — 2026-12-15, `runner elicitation check --bank skills/unit-lane/references/ELICITATION.md --spec docs/pre-spec/2026-12-15-974-review-loop-bounds-fold.md` · exit 0 · `ELICITATION CHECK PASS — 5 row(s) · 0 question(s) · feature` (two intermediate receipt-shape findings repaired in place, re-run to pass).
-- **G1** — 2026-12-15, `runner ceremony tier classify` · exit 0 · tier `standard`, reason_kind `empty-change`, fail-closed upward on the empty pre-implementation branch.
+- **G1** — 2026-12-15, `runner ceremony tier classify` · exit 0 · HEAD e0525ab045bcf67f617fb64ec9f614e362ac480d · tier `standard`, reason_kind `empty-change`, fail-closed upward on the empty pre-implementation branch.
 - **E3** — 2026-12-15, owner answers recorded (decisions.md Q1/Q2): execution runs as **relay legs**; the delta-review convergence cap's default is **2 review attempts**. `runner relay check 974-review-loop-bounds-fold` · exit 0 · `verdict: PASS` (fingerprint `14051282865d38e9`); `runner relay budget` · exit 0 · `measured: 647 est` / `ceiling: 1200 est` — `verdict: PASS`. The check's `dispatch:` line reports the cheap tier's route unresolved (`$.commands.execute-phase` unconfigured) — packet verdict unchanged per `relay-dispatch@1`; the host seam refuses a dispatch whose own route does not resolve.
+- **D1** — 2026-12-15, design pass (relay leg 1) — S1 (#824): the cap lives on the existing `ceremony review` object as a new op reading the `R<n>` count from the unit doc's committed `## Log`, cap **2** (owner Q2), refusing past it with exit 2 and the operator-exit vocabulary; composes with `correction-budget@1` rather than duplicating it. Discarded: counting from PR-head REVIEW-PASS markers (needs the forge, not durable offline) and a new top-level `review-budget` command (breaks the closed ceremony family). scope: unit-only
+- **D2** — 2026-12-15, design pass (relay leg 1) — S2 (#828): `budget_threshold` is retired from `REVIEW_DUE_REASONS` under IR6 (standard no longer fires a per-boundary `due`); `high` keeps `escalation_line`, `--ask` keeps `user_ask`; the superseded 753 D2 progressive-by-default paragraph in `risk-tiers.md` §Review cadence is re-worded to high-only in the same change; schema package version bump + `.changeset/`. Discarded: re-scoping the token to high (a misleading name) and re-pointing it at the standard close review (a meaning change, not a retirement). scope: unit-only
+- **D3** — 2026-12-15, design pass (relay leg 1) — S3 (#829): owner criterion recorded — a check the audit-pr session states that is 100% mechanical (decidable from repo/forge bytes) must be mechanized into the machine gate, whose skill reduces to running commands; only judgement-dependent steps stay `prose-only`. The `RE-REVIEW-OPTIONAL` continuation (#822) is out of scope and left untouched. Enumeration table in `decisions.md`. scope: unit-only
+- **P1** — 2026-12-15, P1 executed (fused design+plan pass, tier `standard`): three design decisions asked in one batched form and answered by the owner (D1/D2/D3, recorded in `decisions.md`); provenance search journaled in `sources.md` (INV-001…INV-019, CLAIM-001…CLAIM-005); the charter headlight read degraded (`Active objective` / `Standing requirements` slot absent — recorded, not invented: `charter state --guide AGENTS.md --slots "Active objective,Standing requirements"` → `filled 0 · present 0 · absent 2`).
+- **P2** — 2026-12-15, P2 executed (fused with P1): `## Acceptance criteria` induced from the three slices' ACs (AC-S1a…AC-S3d + AC-NG), frozen with `ac-hash: 3021760a466b19b355db68a586c154c23bd493549bdeba44a47aea6ecb9fc324`; frontmatter converted from HTML comments to a `---` YAML block so the keys parse; `## Tasks` re-cut P1–P9 with `(validator: …)`, `(Implements: …)` and `Relevant files:` (landing order 824 → 828 → 829); `skip-check@1` (all three served, no skip); obligations ledger O1–O12 and planning-evidence PE-001…PE-013 cut; `phase-lint` PASS 6/6 × 9 phases; `scaffold-contract authoring` → ACCEPTANCE MATCH · `verdict SCAFFOLD OK`; `unit-doc 974-review-loop-bounds-fold validate` → ok, violations `[]`; `verify` RED baseline expected (12 `obligations-open` rows, all `planned`) — never worked around.
 
 ## Next
 
-Leg 1: P1, the fused design+plan pass (tier: strong), via Relay dispatch.
+Leg 2: P3, slice #824's red commit (the cap op's suite lands alone and fails on the missing module/assertion), via Relay dispatch.
 
 ## References
 
