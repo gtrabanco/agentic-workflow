@@ -276,6 +276,13 @@ export const HELP_REGISTRY = Object.freeze({
     summary: "the set of tests a change can affect, unioned from four static sources, never a guess",
     flags: ["--base", "--paths", "--references"],
   },
+  "test-budget": {
+    family: "sensor",
+    resolution: "project",
+    probe: "",
+    summary: "the test-economy ladder: a unit's added test LOC against its production LOC (≤10/15/20% ceilings, over → fix-now finding) plus the per-surface trend table",
+    flags: ["--base", "--paths", "--trend", "--json"],
+  },
   "test-route": {
     family: "sensor",
     resolution: "project",

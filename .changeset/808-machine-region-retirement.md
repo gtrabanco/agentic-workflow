@@ -31,7 +31,7 @@ removal, the report writes nothing.
   bound into the guide's inventory by three `normative-surfaces@1` rows — the
   same PR as the consumer, per the token-change rule.
 - **Removal rides the existing drift gate**, unchanged: the removal's verifier is
-  `scripts/normative-drift.test.mjs`, and this unit adds no gate of its own.
+  `packages/agentic-workflow-schema/test/normative-drift.test.mjs`, and this unit adds no gate of its own.
 - Measured on this repository: 185 rows, `not-eligible 185`, verdict `PASS` —
   the honest state, not a bug: the region's debt so far is zero.
 

@@ -217,7 +217,7 @@ export function createFeedback(options = {}) {
         closeStage();
         throw error;
       }
-      if (out !== null && typeof out.then === "function") {
+      if (out && typeof out.then === "function") {
         return Promise.resolve(out).then(
           (value) => {
             closeStage();

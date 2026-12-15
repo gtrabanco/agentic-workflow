@@ -61,6 +61,7 @@ import { main as runFindingsCorpus } from "../findings-corpus/index.mjs";
 import { main as runSessionClose } from "../session-close/index.mjs";
 import { main as runDeliveryConditions } from "../delivery-conditions/index.mjs";
 import { main as runTestImpact } from "../test-impact/index.mjs";
+import { main as runTestBudget } from "../test-budget/index.mjs";
 import { main as runSharedMerge } from "../shared-merge/index.mjs";
 import { main as runDocsGeneratedMerge } from "../docs-generated-merge/index.mjs";
 import { main as runDocsGenerate } from "../docs-generate/index.mjs";
@@ -124,6 +125,7 @@ export const RUNNER_COMMANDS = Object.freeze({
   "findings-corpus": runFindingsCorpus,
   "session-close": runSessionClose,
   "test-impact": runTestImpact,
+  "test-budget": runTestBudget,
   "shared-merge": runSharedMerge,
   "docs-generated-merge": runDocsGeneratedMerge,
   "docs-generate": runDocsGenerate,

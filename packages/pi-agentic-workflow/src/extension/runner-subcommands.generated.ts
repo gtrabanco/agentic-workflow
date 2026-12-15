@@ -77,6 +77,7 @@ export const PUBLISHED_RUNNER_SUBCOMMANDS = [
   "staged-verification",
   "substrate",
   "telemetry",
+  "test-budget",
   "test-impact",
   "test-obligation-tags",
   "test-route",

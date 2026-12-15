@@ -6,89 +6,89 @@
       "name": "review-state",
       "globs": [
         "packages/agentic-workflow/src/review-state/index.mjs",
-        "scripts/review-state.test.mjs"
+        "packages/agentic-workflow/test/review-state.test.mjs"
       ],
       "suites": [
-        "scripts/review-state.test.mjs"
+        "packages/agentic-workflow/test/review-state.test.mjs"
       ]
     },
     {
       "name": "unit-route",
       "globs": [
         "packages/agentic-workflow/src/runner/unit-route.mjs",
-        "scripts/unit-route.test.mjs"
+        "packages/agentic-workflow/test/unit-route.test.mjs"
       ],
       "suites": [
-        "scripts/unit-route.test.mjs",
-        "scripts/next-recommendations.test.mjs"
+        "packages/agentic-workflow/test/unit-route.test.mjs",
+        "packages/agentic-workflow/test/next-recommendations.test.mjs"
       ]
     },
     {
       "name": "docs-generate",
       "globs": [
         "packages/agentic-workflow/src/docs-generate/index.mjs",
-        "scripts/docs-generate.test.mjs",
+        "packages/agentic-workflow/test/docs-generate.test.mjs",
         "docs/generated/**"
       ],
       "suites": [
-        "scripts/docs-generate.test.mjs"
+        "packages/agentic-workflow/test/docs-generate.test.mjs"
       ]
     },
     {
       "name": "test-route",
       "globs": [
         "packages/agentic-workflow/src/test-route/index.mjs",
-        "scripts/test-route.test.mjs",
+        "packages/agentic-workflow/test/test-route.test.mjs",
         "scripts/test-route-map.json"
       ],
       "suites": [
-        "scripts/test-route.test.mjs"
+        "packages/agentic-workflow/test/test-route.test.mjs"
       ]
     },
     {
       "name": "skill-context",
       "globs": [
         "packages/agentic-workflow/src/skill-context/index.mjs",
-        "scripts/check-skill-context.test.mjs",
+        "packages/agentic-workflow/test/check-skill-context.test.mjs",
         "docs/workflow/SKILL_CONTEXT_BUDGETS.json"
       ],
       "suites": [
-        "scripts/check-skill-context.test.mjs",
-        "scripts/promise-coherence.test.mjs"
+        "packages/agentic-workflow/test/check-skill-context.test.mjs",
+        "packages/agentic-workflow/test/promise-coherence.test.mjs"
       ]
     },
     {
       "name": "promise-coherence",
       "globs": [
         "packages/agentic-workflow/src/promise-coherence/index.mjs",
-        "scripts/promise-coherence.test.mjs"
+        "packages/agentic-workflow/test/promise-coherence.test.mjs"
       ],
       "suites": [
-        "scripts/promise-coherence.test.mjs"
+        "packages/agentic-workflow/test/promise-coherence.test.mjs"
       ]
     },
     {
       "name": "phase-contract",
       "globs": [
         "packages/agentic-workflow/src/runner/sensors/phase-lint.mjs",
-        "scripts/phase-lint.test.mjs",
+        "packages/agentic-workflow/test/phase-lint.test.mjs",
         "packages/agentic-workflow/src/runner/unit-doc-phases.mjs"
       ],
       "suites": [
-        "scripts/phase-lint.test.mjs",
-        "scripts/unit-doc-contract.test.mjs"
+        "packages/agentic-workflow/test/phase-lint.test.mjs",
+        "packages/agentic-workflow-schema/test/unit-doc-contract.test.mjs"
       ]
     },
     {
       "name": "unit-doc",
       "globs": [
-        "scripts/unit-doc-contract.test.mjs",
+        "packages/agentic-workflow-schema/test/unit-doc-contract.test.mjs",
         "docs/fix/_TEMPLATE/SPEC.md",
         "docs/features/_TEMPLATE/SPEC.md"
       ],
       "suites": [
-        "scripts/unit-doc-contract.test.mjs",
-        "scripts/phase-lint.test.mjs",
+        "packages/agentic-workflow-schema/test/unit-doc-contract.test.mjs",
+        "packages/agentic-workflow/test/phase-lint.test.mjs",
         "scripts/golden-fixture.test.mjs"
       ]
     },
@@ -97,11 +97,11 @@
       "globs": [
         "packages/agentic-workflow-schema/**",
         "scripts/vocabulary-*.test.mjs",
-        "scripts/normative-drift.test.mjs"
+        "packages/agentic-workflow-schema/test/normative-drift.test.mjs"
       ],
       "suites": [
-        "scripts/normative-drift.test.mjs",
-        "scripts/vocabulary-parity.test.mjs",
+        "packages/agentic-workflow-schema/test/normative-drift.test.mjs",
+        "packages/agentic-workflow-schema/test/vocabulary-parity.test.mjs",
         "scripts/vocabulary-probe.test.mjs"
       ]
     },
@@ -132,11 +132,11 @@
         "skills/**"
       ],
       "suites": [
-        "scripts/check-skill-context.test.mjs",
-        "scripts/promise-coherence.test.mjs",
-        "scripts/normative-drift.test.mjs",
-        "scripts/continuation-discipline.test.mjs",
-        "scripts/review-loop-discipline.test.mjs"
+        "packages/agentic-workflow/test/check-skill-context.test.mjs",
+        "packages/agentic-workflow/test/promise-coherence.test.mjs",
+        "packages/agentic-workflow-schema/test/normative-drift.test.mjs",
+        "packages/agentic-workflow/test/continuation-discipline.test.mjs",
+        "packages/agentic-workflow/test/review-loop-discipline.test.mjs"
       ]
     },
     {
@@ -146,8 +146,8 @@
         "skills/workflow-status/**"
       ],
       "suites": [
-        "scripts/workflow-status-sensor.test.mjs",
-        "scripts/workflow-status-compact.test.mjs"
+        "packages/agentic-workflow/test/workflow-status-sensor.test.mjs",
+        "packages/agentic-workflow/test/workflow-status-compact.test.mjs"
       ]
     },
     {
@@ -158,8 +158,8 @@
         "skills/pre-execution-review/**"
       ],
       "suites": [
-        "scripts/ledger-ownership.test.mjs",
-        "scripts/ledger-provenance.test.mjs",
+        "packages/agentic-workflow/test/ledger-ownership.test.mjs",
+        "packages/agentic-workflow/test/ledger-provenance.test.mjs",
         "scripts/pre-execution-quality.test.mjs"
       ]
     },
@@ -172,11 +172,11 @@
       ],
       "suites": [
         "scripts/pre-execution-quality.test.mjs",
-        "scripts/pre-execution-sensor.test.mjs",
-        "scripts/pre-execution-attribution.test.mjs",
+        "packages/agentic-workflow/test/pre-execution-sensor.test.mjs",
+        "packages/agentic-workflow-schema/test/pre-execution-attribution.test.mjs",
         "scripts/pre-execution-timeline.test.mjs",
-        "scripts/pre-execution-wording-only-manifest.test.mjs",
-        "scripts/pre-execution-receipt-parent.test.mjs"
+        "packages/agentic-workflow/test/pre-execution-wording-only-manifest.test.mjs",
+        "packages/agentic-workflow/test/pre-execution-receipt-parent.test.mjs"
       ]
     },
     {
@@ -210,10 +210,10 @@
       "name": "dependency-advisory-pass",
       "globs": [
         "packages/agentic-workflow/src/dependency-advisory-pass/index.mjs",
-        "scripts/dependency-advisory-pass.test.mjs"
+        "packages/agentic-workflow/test/dependency-advisory-pass.test.mjs"
       ],
       "suites": [
-        "scripts/dependency-advisory-pass.test.mjs"
+        "packages/agentic-workflow/test/dependency-advisory-pass.test.mjs"
       ]
     },
     {
@@ -230,10 +230,10 @@
       "name": "test-impact",
       "globs": [
         "packages/agentic-workflow/src/test-impact/index.mjs",
-        "scripts/test-impact.test.mjs"
+        "packages/agentic-workflow/test/test-impact.test.mjs"
       ],
       "suites": [
-        "scripts/test-impact.test.mjs"
+        "packages/agentic-workflow/test/test-impact.test.mjs"
       ]
     },
     {

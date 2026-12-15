@@ -568,6 +568,14 @@ Prefer integration and architecture tests over heavy mocking and
 snapshot-heavy testing. Test behavior, not implementation detail. State the
 required test layer for a change in its SPEC.
 
+**Where tests live:** tests live where the code lives — product code tests in
+`packages/*/test/`, gate/tooling tests in `scripts/`. A suite that protects or
+imports `packages/*/src` code lives beside the module it judges; the
+`scripts/*.test.mjs` tree keeps the gate machinery and the documented
+CLI-integration suites (the dated structural/gate-scripts exception: gate
+scripts keep their sibling-suite rule under `scripts/`, neither law amended).
+The per-unit test-LOC ladder is measured by `runner test-budget`.
+
 ---
 
 ## Naming conventions
