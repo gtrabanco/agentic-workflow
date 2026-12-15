@@ -73,7 +73,7 @@ export const VERDICTS = Object.freeze(["PASS", "VIOLATION", "UNRESOLVED"]);
 /** How many issues one live read may scan; a hit at the limit is declared. */
 export const DEFAULT_LIMIT = 1500;
 /** How many comment-carrier hits the live read resolves per sweep. */
-export const DEFAULT_COMMENT_LIMIT = 200;
+export const DEFAULT_COMMENT_LIMIT = 600;
 
 /**
  * The recognisable phrasings, one row per (kind, language, phrase).
@@ -297,6 +297,27 @@ export function evaluate({ issues = [], roadmapRows = [], limit, truncated = fal
   }
   findings.sort(byCode);
   advisories.sort(byCode);
+
+  // One follow-up, one finding: a condition re-posted identically many times
+  // (issue #301's weekly re-post) is one due record, so byte-identical rows
+  // collapse to their first copy — the corpus's `conditions` count stays the
+  // uncollapsed source of truth. Stability is preserved: a given corpus yields
+  // the same rows, collapsed the same way.
+  const dedupe = (rows) => {
+    const seen = new Set();
+    return rows.filter((row) => {
+      const key = JSON.stringify([row.code, row.issue, row.via, row.cites, row.detail]);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  };
+  const uniqueFindings = dedupe(findings);
+  findings.length = 0;
+  findings.push(...uniqueFindings);
+  const uniqueAdvisories = dedupe(advisories);
+  advisories.length = 0;
+  advisories.push(...uniqueAdvisories);
 
   const isTruncated = truncated === true || (Number.isInteger(limit) && issues.length >= limit);
   const named = [...new Set(degradations.map(String))];
@@ -569,9 +590,17 @@ export async function readCorpus({
   const stems = [...new Set(CONDITION_PATTERNS.map((row) => row.phrase.replace(/\s*#N$/u, "")))];
   const hits = new Set();
   for (const stem of stems) {
+    // Adaptive pacing, not a contract surface: gh's search API triggers
+    // secondary rate limits on bursts, which is what turned the weekly sweep
+    // permanently red (issue #991). A throttle that just cost this stem its
+    // read also poisons the next one, so the loop waits one backoff window
+    // after a throttled stem instead of hammering the limiter again.
     const search = await runGh(ghBin, ["search", "issues", ...repoArgs, "--match", "comments", "--limit", String(commentLimit), "--json", "number", "--", stem], { maxBuffer: 8 * 1024 * 1024, timeout: 60000, cwd, backoffMs: retryBackoffMs });
     if (search.error) {
       degradations.push(`unavailable-forge-comment-scan-${sanitizeCause(search.stderr)}`);
+      if (RETRYABLE.test(String(search.stderr ?? ""))) {
+        await new Promise((resolve) => setTimeout(resolve, retryBackoffMs));
+      }
       continue;
     }
     let found = [];
