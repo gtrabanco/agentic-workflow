@@ -1,11 +1,17 @@
 # Baton — 937-secret-scan-declarative-basic-level
 
-State: Needs help — owner action: merge PR #962 (MERGE-READY)
-Legs: 5 → close-out after the merge (no successor dispatched)
-Phase: merge-ready — audit-pr passed; the owner merge is the remaining step
-Location: branch `feat/937-secret-scan-basic-level` @ `ad53765c4` (pushed; PR
-#962 open — https://github.com/gtrabanco/agentic-workflow/pull/962, Closes #937).
-Progress: leg 5 ran /audit-pr 962 to **MERGE-READY**.
+State: Complete — the merge stays the owner's, deliberately deferred (owner instruction 2026-12-15)
+Legs: 5 complete — relay closed (no successor dispatched; no merge leg)
+Phase: complete — MERGE-READY stands on PR #962; the owner merges when they choose
+Location: branch `feat/937-secret-scan-basic-level` (pushed; PR
+#962 open and unmerged — https://github.com/gtrabanco/agentic-workflow/pull/962, Closes #937).
+Progress: leg 5 ran /audit-pr 962 to **MERGE-READY**; the owner then instructed
+the relay to finish without merging (2026-12-15, "just finish without merge").
+The charter's goal — apply the SPEC — is met: all four requirements landed,
+the review ladder closed (R1 pass, R2 fail → fold, R3 pass; 0 open findings),
+the merge gate passed (SPEC G6: canonical pass 22/22), the SHA-bound
+merge-ready marker is posted on the PR, and both receipts are re-bound at the
+final pushed tip. Nothing remains inside the relay.
 - **Traceability fix** (found by the audit's gate walk): roadmap row 937 read
   `idea · in flight [#962]` while sibling convention flips to `done · [#pr]` at
   PR-open (unit 942's PR #951 carried the same flip in-branch) — flipped to
@@ -36,10 +42,12 @@ Progress: leg 5 ran /audit-pr 962 to **MERGE-READY**.
 Evidence: SPEC.md `## Log` G6 + R4 (+ the leg-4 lines); PR #962 comments (the
 REVIEW-PASS receipts, the REPAIR-RECEIPT, the MERGE-READY marker at
 `ad53765c4`); gate receipt current + pass at the pushed head.
-Remaining gaps: **the owner merges PR #962** — audit-pr never merges and no
-charter line authorizes it, so this is the human's action. After the merge
-lands: flip this baton to Complete (one bookkeeping commit; verify the merge
-state with `gh pr view 962 --json state`). No further agent leg is needed.
+Remaining gaps: none within the relay. The PR stays open until the owner
+merges it whenever they choose — the receipts are current at the pushed tip,
+so a later /audit-pr re-run or a manual merge needs no new ceremony. The
+closure warning's retrofit trigger stands for the next unit that touches this
+feature (fill the `Capability closure` block via /unit-lane before that work
+is planned).
 Checks: `runner review-receipt verify --pr 962` → current at the pushed tip
 (the leg-5 receipts were re-emitted AFTER the final bookkeeping commit — the
 delta it declares: SPEC G6/R4 + the Next block, the relays packet, and the
@@ -51,13 +59,14 @@ canonical at the same tip); `runner unit-lineage --unit
 → exit 0, marker = the audited head `ad53765c4`.
 Review: ladder closed at R3 (REVIEW-PASS, 0 open findings) + audit-pr R4
 MERGE-READY. Blockers: none in-scope — the merge is owner-owned.
-Watch-outs for the close-out leg: (a) the receipts were re-bound at leg-5's
-final pushed tip; the close-out's own Complete flip moves the head again —
-re-emit the review receipt at the then-tip (a relays-only delta), and if the
-gate receipt goes stale on it, either re-run the canonical gate in a quiet
-window (SPEC G6's lesson) or record the delta honestly in the baton — a manual
-merge reads neither receipt, and an audit-pr re-run re-posts its own marker
-(idempotent, newest wins); (b) the compaction trigger the corpus carrier README names
+Watch-outs for any future touch of this work: (a) the close-out bookkeeping
+commit (this packet, relays-only) moved the head past the audited head
+`ad53765c4` — the review receipt was re-emitted at the pushed tip (its scope
+names the close-out bookkeeping); the gate receipt stays current because
+relays-only deltas do not stale it (verified both this leg and in leg 5), and
+the merge-ready marker on the PR stays bound to the audited head — audit-pr
+re-posts it idempotently (newest wins) if ever re-run; a manual merge reads
+neither receipt; (b) the compaction trigger the corpus carrier README names
 is still crossed — its own unit, not this relay; (c) merge order with sibling
 PRs touching the corpus (each declares its own delta; the check judges the
 union); (d) the box-contention lesson lives in SPEC G6 — a quiet window for

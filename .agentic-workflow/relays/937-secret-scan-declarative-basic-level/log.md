@@ -214,3 +214,21 @@
 - **Audit (SPEC R4).** Every gate pass with cited evidence; the descope sweep found only issue #969 (owner-registered separate canary feature — "neither issue blocks the other", maps to no unmet criterion); architectural invariants pass (receipt-recorded); hygiene clean. Closure integrity: the feature SPEC carries no `Capability closure` block → the dated warning `design-debt: closure absent, SPEC predates the rule (dated 2026-12-15)` — non-blocking, the retrofit trigger for the next unit on this feature. `--gates-json` takes a FILE path (inline JSON dies with ENAMETOOLONG).
 - **Verdict: MERGE-READY** — posted on PR #962 at `ad53765c4` (`audit-pr-gate comment` exit 0, the merge-ready marker names the head). Merge ownership stays external: audit-pr never merges and no charter line authorizes it, so the owner merges.
 - **Next.** Owner merges PR #962 → the relay flips Complete (close-out bookkeeping only; no successor leg dispatched — nothing for a fresh context to do until the merge lands). Watch-out: this log/status/SPEC commit moves the head past the merge-ready marker (stale-by-sha, self-healing on any audit-pr re-run, irrelevant to a manual merge) — verify the review receipt after it and re-emit at the final head if the scope judge goes stale.
+
+## Leg 5 close-out — 2026-12-15 — the relay ends, the merge stays the owner's
+
+- **Owner instruction** — "just finish without merge": the charter's goal
+  (apply the SPEC) is met and audited (R4 MERGE-READY, both receipts current at
+  the tip); the merge is deliberately deferred as an owner action — PR #962
+  stays open, unmerged. No successor leg dispatched: nothing is left inside the
+  relay.
+- **Final state.** Baton flipped Complete. The close-out packet commit is a
+  relays-only delta: the REVIEW-PASS receipt was re-emitted at the new tip
+  (scope names this close-out bookkeeping); the gate receipt stays current
+  without a re-run (relays-only deltas do not stale it — verified in leg 5 and
+  again here); the merge-ready marker on the PR stays bound to the audited head
+  `ad53765c4` and audit-pr re-posts it idempotently if ever re-run.
+- **Left standing for the future.** The closure-integrity warning
+  (`design-debt: closure absent, SPEC predates the rule (dated 2026-12-15)` in
+  SPEC R4) is the retrofit trigger for the next unit touching this feature;
+  the box-contention lesson for canonical gate runs lives in SPEC G6.
