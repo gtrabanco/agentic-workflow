@@ -40,22 +40,24 @@ Remaining gaps: **the owner merges PR #962** — audit-pr never merges and no
 charter line authorizes it, so this is the human's action. After the merge
 lands: flip this baton to Complete (one bookkeeping commit; verify the merge
 state with `gh pr view 962 --json state`). No further agent leg is needed.
-Checks: `runner review-receipt verify --pr 962` → current at `ad53765c4` (the
-leg-5 bookkeeping commit moves the head after it — re-run verify and re-emit at
-the final head if the scope judge goes stale; the emitter needs FULL 40-hex
-head + `--axes` + `--coverage`); `runner gate-receipt verify` → current +
-verdict pass (22/22 canonical at `ad53765c4`); `runner unit-lineage --unit
+Checks: `runner review-receipt verify --pr 962` → current at the pushed tip
+(the leg-5 receipts were re-emitted AFTER the final bookkeeping commit — the
+delta it declares: SPEC G6/R4 + the Next block, the relays packet, and the
+corpus review-3 declaration; the emitter needs FULL 40-hex head + `--axes` +
+`--coverage`); `runner gate-receipt verify` → current + verdict pass (22/22
+canonical at the same tip); `runner unit-lineage --unit
 937-secret-scan-declarative-basic-level` → LINEAGE OK, obligations closed (5);
 `runner audit-pr-gate hygiene --pr 962` → clean; `runner audit-pr-gate comment`
-→ exit 0, marker = head.
+→ exit 0, marker = the audited head `ad53765c4`.
 Review: ladder closed at R3 (REVIEW-PASS, 0 open findings) + audit-pr R4
 MERGE-READY. Blockers: none in-scope — the merge is owner-owned.
-Watch-outs for the close-out leg: (a) the leg-5 bookkeeping commit (SPEC G6/R4
-+ the Next block + this packet) sits AFTER the audited head `ad53765c4` — the
-merge-ready marker and possibly the review receipt are stale-by-sha; the scope
-judge forgives relays/journal/prose deltas (leg-4 precedent), a re-run of
-audit-pr re-posts the marker (idempotent, newest wins), and a manual merge
-reads none of them; (b) the compaction trigger the corpus carrier README names
+Watch-outs for the close-out leg: (a) the receipts were re-bound at leg-5's
+final pushed tip; the close-out's own Complete flip moves the head again —
+re-emit the review receipt at the then-tip (a relays-only delta), and if the
+gate receipt goes stale on it, either re-run the canonical gate in a quiet
+window (SPEC G6's lesson) or record the delta honestly in the baton — a manual
+merge reads neither receipt, and an audit-pr re-run re-posts its own marker
+(idempotent, newest wins); (b) the compaction trigger the corpus carrier README names
 is still crossed — its own unit, not this relay; (c) merge order with sibling
 PRs touching the corpus (each declares its own delta; the check judges the
 union); (d) the box-contention lesson lives in SPEC G6 — a quiet window for
