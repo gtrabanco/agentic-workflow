@@ -494,12 +494,60 @@ planned path set, so one-shot was disqualified and no lane triage ran.
   B1–B3 and A1–A5 folded, O19 cut and verified, 19/19 obligations green on
   foreground validators, root suite and package suite re-run green on the
   final bytes · `e153a43c3`.
+- **L5** — 2026-12-15, the owner's direction, verbatim:
+  ```
+  Commit & push all changes, solve merge conflicts if any but don't use rebase and keep linear history of git.
+
+  Follow repository docs guidelines
+  Give me a list of non fixed findings with the severity and what will be failing if non folded (in Spanish).
+
+  Revisa si están entre las issues reportadas (abiertas o cerradas) para saber si son errores de agentic-workflow conocidos o del proyecto.
+
+  Ten en cuenta que se hizo usando /aw-local-apply y /aw-local-review en lugar de las skills de agentic-workflow
+
+  Si son bugs del fix (código) dimelo, usa triage-issue si lo necesitas con los hallazgos
+  ```
+- **L6** — 2026-12-15, the owner's direction, verbatim:
+  ```
+  Si se han añadido tests verifica que cumpla las reglas:
+  - Del 100% del código producido los tests no representan jamás más del 10%, salvo razones muy justificadas que pueden llegar hasta el 20%.
+  - Los tests se diseñan para ampliar la superficie de código optimizando el hecho de que no más tests implican más cobertura
+  - Los tests no prueban cosas indispensables de la funcionalidad
+  - Los tests no duplican a otros tests previamente existentes
+  - Los tests no duplican a otros tests hechos en esta rama
+  ```
+- **L7** — 2026-12-15, the owner's direction, verbatim:
+  ```
+  No arregles todos los tests que fallan en main, ya hay una sesion haciendo ese trabajo en el worktree /home/agent/projects/agentic-workflow/.worktrees/fix-1008-red-gate-publish-tests
+  ```
+- **D10** — 2026-12-15, scope `unit-only` (L5/L7): the origin/main merge
+  (`f0ae25174`) brought main's own 5.0.3 train stamp into `908a05bf1..HEAD`
+  (`packages/pi-agentic-workflow/package.json`), so the unit's boundary
+  commands re-anchor to the unit's own range `908a05bf1..a8ac532ef`; main's red
+  gate (`#1008`: template stamps, projection digest, changelog) is left to the
+  fix-1008 worktree per L7 — the local stamp/rebind/changeset commits were
+  dropped before the push.
+- **E15** — 2026-12-15, post-merge state at `d8dc8459b` plus the re-anchored
+  docs: `bun run --cwd packages/pi-nan-agentic-workflow test` exit 0 · 143 pass
+  / 0 fail + `derive-model-facts: identical` · `bun scripts/run-root-suite.mjs`
+  exit 0 · `docs-generate --check` PASS · `lint-changeset` exit 0 ·
+  `unit-doc 1004-nan-preset-recut validate` ok · `version-parity-gate --content`
+  PASS · crate suite 186 PASS / 0 FAIL. Red at this head and not this unit's
+  code: `schema test:node` (`unit-doc-contract` #462 — the four SPEC templates
+  still 5.0.2 against the 5.0.3 train), `pi test:node` (`bundle:skills`
+  projection digest stale; `changelog-path` 5.0.2 vs 5.0.3) — main's red gate,
+  issue `#1008`; and `journal aggregate --check` exit 2 — the shared-slug
+  fragment `20261215T202544Z-feat-1004-nan-preset-recut-narrative-local.md` is
+  the carrier's newest shared entry and makes the `01a27ad1` chain's anchor
+  stale (writer/lint disagreement, reported).
 
 ## Next
 
 Owner verdict on the diff (external verifier). All 19 obligations are
-`verified`; the `fragment.d.mts` twin repair the owner directed (D8) is landed
-and the root gate is green.
+`verified` at the unit's own head; the `fragment.d.mts` twin repair the owner
+directed (D8) is landed. After integrating origin/main the gate's remaining
+reds are main's own red gate (`#1008`, another worktree) and the journal
+carrier refusal (E15) — both outside this unit's code.
 
 ## References
 
@@ -523,4 +571,4 @@ None — independent of the open branches.
 | the tier map (`NAN_MODELS`, 18 members) is unchanged: no model id moved, `freeChain()` is the same three models | `test/tier-routing.test.mjs`'s billing-facts and free-chain cases |
 | the `no-credits-continue-working` posture keeps a pure unlimited chain on every row and its judgment thinking levels | `test/tier-routing.test.mjs`'s no-credits assertions |
 | the capability record stays derivable from the pinned provider: `check:model-facts` reports the committed artifact current | `bun run --cwd packages/pi-nan-agentic-workflow check:model-facts` |
-| the crate keeps its surface: the only movement is the `fragment.d.mts` type twin the owner directed (D8), and the main pi package is untouched | `git diff --stat 908a05bf1..HEAD -- packages/pi-agentic-workflow` prints nothing · `bun test packages/agentic-workflow/test/runner.exports.test.mjs` exits 0 |
+| the crate keeps its surface: this unit's only movement is the `fragment.d.mts` type twin the owner directed (D8), and the main pi package is untouched by it | `git diff --stat 908a05bf1..a8ac532ef -- packages/agentic-workflow` prints only `fragment.d.mts` · `git diff --stat 908a05bf1..a8ac532ef -- packages/pi-agentic-workflow` prints nothing · `bun test packages/agentic-workflow/test/runner.exports.test.mjs` exits 0 |
