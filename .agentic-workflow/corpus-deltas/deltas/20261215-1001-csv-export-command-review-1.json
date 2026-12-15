@@ -1,0 +1,13 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "1001-csv-export-command",
+  "event": "review",
+  "before": "c2fd20ea86f6c305c227b699d78a40c1533e8e47",
+  "after": "8138757428e263b2fe08cfc1dac152bd3cb2e5b2",
+  "counts": {
+    "findings": 0,
+    "reviewMarks": 1
+  },
+  "rowDigests": [],
+  "rationale": "The golden-fixture experiment's unit doc (1001-csv-export-command) landed its ## Log review mark R1 in the same commit that added the unit doc, which also carries the 5.0.3 train bump. The unit doc is the fixture run's record: one review mark, no findings rows — findings move by zero, reviewMarks by one."
+}
