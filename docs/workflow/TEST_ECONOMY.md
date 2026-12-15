@@ -168,3 +168,31 @@ A later sweep re-verified the deletion surface and moved the wall instead:
   cases now share one corpus read/parse. Same assertions; the spawns that
   remain — bare `--help`, runtime-parity sweeps — are the boundary a seam call
   cannot observe.
+
+## Test utility classes (the deletion ladder)
+
+Volume cuts only on utility, never on coverage. Before any suite is deleted,
+compressed or skipped, its cases are classified into these classes; a class
+names the verification that actually owns the subject, and only that owner's
+copy is kept:
+
+| Class | What it looks like | Utility | Action |
+|---|---|---|---|
+| **Behavior** | a fixture input produces an observable output (exit code, envelope, artifact bytes), failure paths included | the protection | keep — never a deletion candidate |
+| **Owner-duplicate** | a suite case re-verifies a subject whose owner is a dedicated gate step or drift check (e.g. a "live tree" case running the same command a gate step runs) | none — the gate step owns it, and the copy races it under the pool | delete the in-suite copy; the ground cites the gate step that retains it |
+| **Mirror** | an assertion restates source text — an import line exists, a literal is spelled, a README count matches | near-none — a rename breaks it, a real regression passes it | keep only where the surface is a declared normative surface (then it belongs to the drift gate, not the suite); otherwise convert to behavior or delete |
+| **Golden over own bytes** | a snapshot pins output whose generator the same suite just exercised, with no independent re-derivation | low — it validates yesterday against today | replace with a derived comparison (`--check`/drift) or an expectation stated by the contract, never a stored blob |
+| **Trivial-constructor** | asserts an object literal round-trips through its own constructor | none | delete |
+
+The ladder's rule for target projects: **a suite tests behavior on fixtures;
+the gate owns the live tree; a drift check owns declared surfaces.** One
+subject, one owner, one verification — every other copy is wall and flake, not
+protection. A deletion under this ladder cites the class and the retaining
+owner in the deletion authority's ground; a case whose class cannot be named
+is a behavior case, and it stays.
+
+First applied case (this repo): `docs-generate.test.mjs`'s "live tree" case —
+the gate step `docs-generated-projection` runs the identical
+`docs-generate --check`; the in-suite copy raced it under the worker pool and
+flaked the suite red with zero assertion failures. Owner-duplicate, deleted;
+its protection lives in the gate step.

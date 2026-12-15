@@ -868,13 +868,52 @@ test("roadmap: two fix folders sharing a topic stem keep their own Notes cells",
   }
 });
 
-// ── the live tree is green (the gate's call) ────────────────────────────
+// ── the live tree is the gate step's, not this suite's ────────────────────
+// `live tree: the committed projection matches its sources` used to run here:
+// a spawn of `docs-generate --check` against this repository inside the suite.
+// That verification's owner is the gate step `docs-generated-projection`, which
+// runs the identical command, and the in-suite copy raced that step whenever
+// the pool ran both concurrently — the suite flaked red with zero assertion
+// failures. The suite's job is the generator's behavior on the fixture corpus
+// below; the committed tree's currency is the gate step's assertion (the
+// utility rule in docs/workflow/TEST_ECONOMY.md: a suite never re-verifies
+// a dedicated gate step's subject).
 
-test("live tree: the committed projection matches its sources", () => {
-  const result = spawnSync(process.execPath, [SCRIPT, CRATE_COMMAND, "--check"], { cwd: REPO, encoding: "utf8" });
-  assert.equal(result.status, 0, `the committed generated tree is stale — run \`runner docs-generate\`\n${result.stdout}${result.stderr}`);
-  assert.match(result.stdout, /^verdict: PASS$/m);
+// ── discovery, at its own boundary ─────────────────────────────────────
+
+test("discovery: the Docs site block's slots are read, an absent block yields none", async () => {
+  // The module, never the entry: importing the bin would run it (issue #858).
+  const { parseDocsSiteBlock } = await import("../src/docs-generate/index.mjs");
+  const block = parseDocsSiteBlock(DOCS_SITE(["format: starlight", "content-dir: docs/site/", "build: none", "map: npm run docs:graph"]));
+  assert.deepEqual(block, {
+    format: "starlight",
+    contentDir: "docs/site/",
+    build: "none",
+    map: "npm run docs:graph",
+  });
+  assert.equal(parseDocsSiteBlock("# No block here\n\ntext\n"), null);
 });
+
+test("degradation: an unfilled scaffold menu is not a declared format", () => {
+  const root = fixture({ guide: DOCS_SITE(["format: starlight | docusaurus | markdown"]) });
+  try {
+    const result = run(root);
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /^Format: md — degraded \(the `Docs site` block still carries the scaffold's format menu/m);
+    assert.ok(tree(path.join(root, "docs", "generated")).has("index.md"));
+  } finally {
+    cleanup(root);
+  }
+});// ── the live tree is the gate step's, not this suite's ────────────────────
+// `live tree: the committed projection matches its sources` used to run here:
+// a spawn of `docs-generate --check` against this repository inside the suite.
+// That verification's owner is the gate step `docs-generated-projection`, which
+// runs the identical command, and the in-suite copy raced that step whenever
+// the pool ran both concurrently — the suite flaked red with zero assertion
+// failures. The suite's job is the generator's behavior on the fixture corpus
+// below; the committed tree's currency is the gate step's assertion (the
+// utility rule in docs/workflow/TEST_ECONOMY.md: a suite never re-verifies
+// a dedicated gate step's subject).
 
 // ── discovery, at its own boundary ─────────────────────────────────────
 

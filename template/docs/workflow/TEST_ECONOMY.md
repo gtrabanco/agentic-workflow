@@ -121,3 +121,22 @@ Record the measured outcome here and update it in the same change that moves it:
 
 The per-unit test-LOC ladder trend is measured by `runner test-budget --trend`;
 the baseline above is the clamp, never a target to prune toward.
+
+## Test utility classes (the deletion ladder)
+
+Volume cuts only on utility, never on coverage. Before any suite is deleted,
+compressed or skipped, classify its cases; only the verification that owns the
+subject is kept:
+
+| Class | What it looks like | Action |
+|---|---|---|
+| **Behavior** | a fixture input produces an observable output, failure paths included | keep — never a deletion candidate |
+| **Owner-duplicate** | re-verifies a subject whose owner is a dedicated gate step or drift check | delete the copy; cite the retaining owner |
+| **Mirror** | restates source text (an import line, a literal, a README count) | keep only for declared normative surfaces; otherwise convert to behavior or delete |
+| **Golden over own bytes** | pins output the same suite just produced, without independent re-derivation | replace with `--check`/drift comparison or a contract-stated expectation |
+| **Trivial-constructor** | an object literal round-trips through its own constructor | delete |
+
+The ladder's rule: **a suite tests behavior on fixtures; the gate owns the
+live tree; a drift check owns declared surfaces.** One subject, one owner, one
+verification. A deletion cites the class and the retaining owner; a case whose
+class cannot be named is a behavior case, and it stays.
