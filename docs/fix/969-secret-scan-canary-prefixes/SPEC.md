@@ -432,6 +432,10 @@ No OPEN row: this unit runs the owner's local inline apply workflow (no
   scripts/reading-coverage.test.mjs` · exit 0 · 6 pass, 0 fail;
   `bun packages/agentic-workflow/bin/agentic-workflow.mjs skill-context` ·
   exit 0 · `PASS context budgets: 39 skills`.
+- **P5** — 2026-12-15, branch pushed and PR #999 opened against `main` with
+  `Closes #969` (pre-push gate PASS — 21 step(s) in 859 s); the Fixes row was
+  flipped to `done · [#999](https://github.com/gtrabanco/agentic-workflow/pull/999)`
+  through the roadmap writer with CAS and the projection regenerated.
 - **G1** — 2026-12-15, `bun scripts/local-gate.mjs --skip-network --jobs 2` ·
   exit 1 · attempt 1 stopped at root-suite on the base red
   `scripts/reading-coverage.test.mjs` (`docs/audits/3-2026-12-15.md` unrowed);
@@ -448,9 +452,10 @@ No OPEN row: this unit runs the owner's local inline apply workflow (no
 
 ## Next
 
-Handed off to the owner as the external verifier — the implementation, the
-closed obligations ledger (O1–O7 verified) and the verification block are
-ready for the verdict; no self-approval.
+PR [#999](https://github.com/gtrabanco/agentic-workflow/pull/999) is open
+against `main` with `Closes #969`; handed off to the owner as the external
+verifier — the implementation, the closed obligations ledger (O1–O7 verified)
+and the verification block are ready for the verdict; no self-approval.
 
 ## References
 
