@@ -1,7 +1,7 @@
 ---
 name: pi-host-delta
 user-invocable: false
-version: 5.0.2
+version: 5.0.3
 description: >
   Absorb a package-release delta into this repository (repo-internal, never
   distributed): the routine procedure for a new Pi host release — and for any

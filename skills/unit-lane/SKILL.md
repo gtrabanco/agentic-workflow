@@ -1,7 +1,7 @@
 ---
 name: unit-lane
 user-invocable: true
-version: 5.0.2
+version: 5.0.3
 argument-hint: <NN-slug | "<idea>"> [--retriage] | --fix <issue-number> | --from-issue <issue-number>
 description: >
   One-shot lane conductor for a delivery unit: triage, implement, evidence, and
