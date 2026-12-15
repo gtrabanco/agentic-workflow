@@ -147,3 +147,24 @@ The crate's ratio is flat against the pre-change baseline (97.54%), not worse;
 duplicate deletion of the parity suites (R7/F) and the monolith data-table
 compression (R7/G) are audited in the unit's decisions with the owner split
 per suite; no assertion was weakened or deleted to move a number.
+
+### Safety re-verification and the wall pay-off (this session)
+
+A later sweep re-verified the deletion surface and moved the wall instead:
+
+- **No safe suite deletion found.** The three same-named crate/schema pairs
+  (`content-guard`, `doc-retention`, `machine-region-retirement`) and
+  `resolve-passes` vs schema's `passes-vocabulary` hold **distinct owners** —
+  the schema side pins vocabulary publication, the crate side pins resolution
+  behavior — so consolidating them deletes a protection, not a copy. Same for
+  pi-nan's `phase-batching` (model-fleet behavior) vs schema's (envelope
+  contract). The blanket obligation-tag sweep over the ~244 untagged suites
+  raises test LOC against the same budget this page clamps; it moves to a
+  deliberate unit, not a silent pass.
+- **The wall paid the way the suites were written.** `workflow-status-sensor`
+  (47 s → 42 s, 24 spawned CLI runs → in-process seam; its frozen-`PROJECT`
+  import-time cwd bug fixed in the sensor itself), `phase-lint` (26 s → 2.3 s,
+  ~150 spawns → seam, parity spawns kept), `doc.structure`'s two corpus-wide
+  cases now share one corpus read/parse. Same assertions; the spawns that
+  remain — bare `--help`, runtime-parity sweeps — are the boundary a seam call
+  cannot observe.
