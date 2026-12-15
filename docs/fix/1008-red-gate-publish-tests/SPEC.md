@@ -293,7 +293,7 @@ owner is the external verifier.
 - **E6** — 2026-12-15, coverage baseline captured with `bun test --coverage --coverage-reporter=text` (crate 66.60/70.63, schema 44.15/48.95, pi 57.59/60.66, pi-nan 52.96/58.82 funcs/lines); `bun test scripts/workflow-docs-index.test.mjs` exit 0 · 5 pass; `runner test-budget --trend` exit 0 with the recorded rows — O6.
 - **E7** — 2026-12-15, `bun scripts/red-first.mjs` exit 0 · `44 pair(s) · 0 finding(s) · verdict: PASS` — O10.
 - **E8** — 2026-12-15, `runner unit-doc 1008-red-gate-publish-tests validate docs/fix/1008-red-gate-publish-tests/SPEC.md` exit 0 · `{"ok": true, "violations": []}`; `runner phase-lint docs/fix/1008-red-gate-publish-tests/SPEC.md` · `verdict PASS` (6/6); `runner scaffold-contract authoring --workspace . --unit-doc 1008-red-gate-publish-tests` · `ACCEPTANCE MATCH · verdict SCAFFOLD OK`; `runner unit-lineage --branch --stage plan` · `LINEAGE OK … obligations declared (10)` — O9.
-- **G1** — 2026-12-15, full gate `bun scripts/local-gate.mjs --jobs 2` · exit 0 · `local-gate: PASS — 23 step(s) in 529s`; wall report on stderr `wall: budget 180s — this run took 529s` (baseline issue measurement 840s → 529s, 311s / 37% below the baseline; slowest reported suite `packages/agentic-workflow/test/doc.structure.test.mjs` 176.7s on that shared host) — O9.
+- **G1** — 2026-12-15, full gate `bun scripts/local-gate.mjs` (default pool) · exit 0 · `local-gate: PASS — 23 step(s) in 339s`; wall report on stderr `wall: budget 180s — this run took 339s` (baseline issue measurement 840s → 339s, 501s / 60% below the baseline; slowest reported suite `packages/agentic-workflow/test/doc.structure.test.mjs` 74.0s). The earlier serialized run `--jobs 2` was also green: `PASS — 23 step(s) in 529s` — O9.
 
 ## Next
 
