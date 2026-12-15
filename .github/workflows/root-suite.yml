@@ -31,6 +31,11 @@ concurrency:
 jobs:
   local-gate:
     runs-on: ubuntu-latest
+    # A hung suite job must not burn runner minutes until GitHub's six-hour
+    # ceiling: the measured gate is ~6 min (339 s locally, docs/workflow/
+    # TEST_ECONOMY.md §Wall), so this bound is ~8x the measured wall — above
+    # any loaded-host run, far below a runaway's cost.
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.0
@@ -53,6 +58,19 @@ jobs:
           # Kept in lockstep with the committed pin, .bun-version: the workspace
           # lock is version 2, which an older bun cannot parse.
           bun-version-file: .bun-version
+
+      - name: Cache the bun package cache
+        # The lockfile-versioned install dominates a cold CI run; the cache
+        # directory is content-addressed, so a bun.lock hit skips re-downloading
+        # the workspace without ever deciding a verdict — a corrupted entry is
+        # re-fetched, not trusted. Invalidated on lockfile change or cache
+        # maintenance, never on gate results.
+        uses: actions/cache@v4.4.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-cache-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            bun-cache-${{ runner.os }}-
 
       - name: Configure git identity
         # The checkout does not configure an identity, but the identity-resolved
