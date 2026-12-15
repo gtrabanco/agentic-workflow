@@ -389,7 +389,10 @@ surfaces at emission; run it before the unit doc's first commit.
   [BOOTSTRAP_WRITE](references/BOOTSTRAP_WRITE.md) step 13; the scan's declared
   level (what it is — and what it is not) is owned by
   `.agentic-workflow/hooks/README.md` §Push-range secret scan. This skill provides
-  neither a second copy.
+  neither a second copy. The `secretsScan.canaries` key (issue #969) is offered
+  only when the project declares canary use in its charter/config round —
+  prefixes, never values, written through `runner config set`; no declaration,
+  no key (the shipped default `[]`).
 - **Unified config is offered, never hand-written (issue #427).** One consented
   question offers the project config; a yes runs
   `runner config init --scope project` (which refuses

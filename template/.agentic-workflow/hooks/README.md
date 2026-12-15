@@ -204,6 +204,7 @@ claims to be one. Every limit below is shipped, not a defect to file.
   scan's blind spot by design, and rewriting history is never its answer.
 - **No secret is ever echoed.** A detail carries a four-character prefix and the
   payload's length, so a finding in a CI log does not republish what it caught.
+- **Canary matching is exact-prefix, never semantic.** A project that declares canary prefixes under `secretsScan.canaries` turns a tracked line carrying one into the typed `secret-canary-match` finding, fail-closed and never echoing the value — canary matching is exact-prefix on declared shapes, not semantic secret detection — and the match is the literal prefix at a token boundary, with no intent or context window.
 
 **A declared secret is the inverse case.** A path a project declares as a secret
 holder belongs in the `.gitignore` section the scaffold ships —
@@ -211,6 +212,13 @@ holder belongs in the `.gitignore` section the scaffold ships —
 such a path is **tracked** anyway (`git add -f`, or the ignore revoked), the scan
 reports `secret-declared-path-tracked`: a path the project declared as carrying
 secrets cannot be in the tree, and that finding is fail-closed like any other.
+
+**A declared canary prefix is an exfiltration alarm.** The unified config's
+`secretsScan.canaries` lists constant canary prefixes (never full values — a
+token-shaped entry is refused at validation and by the scanner loader); a line
+carrying one is `secret-canary-match`, fail-closed like any other rule. The key
+is off by default (an empty list means no canary rule runs), and the contract's
+owner is the unified config guide.
 
 **The allowlist is per project**, at
 `<project root>/.agentic-workflow/hooks/secret-scan-allowlist.json` — the scanned
