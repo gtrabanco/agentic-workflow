@@ -6,12 +6,12 @@ template agent guide's question protocol; grammar owner:
 `orchestration-envelope/references/TURN_CONTRACT.md`). Questions land with their
 resolution (`answer` | decision row, no question asked twice).
 
-```text
 open-questions@1
 id | date | type | question | blocks | search-receipt | options | route
-```
+```text
 *none — the pre-spec (`docs/pre-spec/2026-12-03-746-materialization-gap-sensor.md`)
 closed with `questions: none`.*
+```
 
 ## Decisions
 

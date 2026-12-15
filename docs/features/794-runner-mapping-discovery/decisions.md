@@ -50,11 +50,9 @@ relay/inline ask in the same form-turn. Routed `unit-lane` (plan-owned
 proprietary): the close-out's verification route depends on the answer, the
 implementation does not.
 
-```text
 open-questions@1
 id | date | type | question | blocks | search-receipt | options | route
 Q1 | 2026-12-03 | open-question | S3/S4's live-canary legs — does the owner cut + publish a canary from this unit (npm publish, owner credential act), or do the legs stay recorded as pending-owner verification on the PR? | nothing proceeds differently during implementation; the answer decides the close-out's verification route | scripts/canary-tag.test.mjs:2-60 (the cut is scripted); AGENTS.md authoring-checkout vehicle paragraph (dogfooding without publish exists); release step skipped by triage ("not a feature"); version-parity gates guard the pairing | A — cut + publish at close-out: the ACs' live leg runs this session (needs npm rights) | B — record pending-owner verification: the PR carries the legs as dated manual rows, the owner cuts the canary when convenient | Decide for me | unit-lane
-```
 
 ## Gaps with no question
 

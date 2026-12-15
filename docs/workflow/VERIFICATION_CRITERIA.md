@@ -23,13 +23,13 @@ without one is a defect the audit reports:
 
 | Criterion | Applies to (surface type) | Provenance | Source / authority | Notes |
 |---|---|---|---|---|
-| `bun scripts/local-gate.mjs` green before every merge (local-first; CI delegates the same order) | code, docs | project-declared | `AGENTS.md § Verification · Where the gate runs` (owner decision 2026-11-04) | the push hook runs the offline subset; `test-impact` empty skips test-bearing steps |
-| Per-file root suites bun-first with the node fallback | distributions (`scripts/`, packages) | project-declared | `AGENTS.md § Runtime convention` | the worker pool runs the identical per-file invocation |
+| `bun scripts/local-gate.mjs` green before every merge (local-first; CI delegates the same order) | code, docs | project-declared | `AGENTS.md § Verification · Where the gate runs` (owner decision 2026-11-04); detector: `scripts/local-gate.mjs` | the push hook runs the offline subset; `test-impact` empty skips test-bearing steps |
+| Per-file root suites bun-first with the node fallback | distributions (`scripts/`, packages) | project-declared | `AGENTS.md § Runtime convention` | detector: `scripts/run-root-suite.mjs`; the worker pool runs the identical per-file invocation |
 | Skill + guide budgets within the ceilings of the budgets manifest | docs | project-declared | `runner skill-context` | after a guide edit, re-measure and re-base the manifest first |
 | Version parity + changesets before any publish | packages | project-declared | `docs/workflow/PACKAGES.md` | the crate's parity gate + `.changeset/` per PR |
-| Generated projection current (`runner docs-generate --check`) | docs | project-declared | `AGENTS.md § Docs site` | a prose-only push stales the projection, so it is export-free status on the ✓, not routed |
-| Review passes: the code, docs, security and perf passes apply; the web-only axes (SEO, a11y, brand, design) are excluded | packages, scripts, docs | stamped assumption (2026-11-28) | charter § Ceremony profile seed (owner chose decide-for-me) | re-confirm at the first `/review-change` run that would include a web-only axis |
-| No UI capture evidence required (manual) | n/a — no frontend | stamped assumption (2026-11-28) | charter § Ceremony profile seed | joined with `captures: discarded`; revisit if a UI ships |
+| Generated projection current (`runner docs-generate --check`) | docs | project-declared | `AGENTS.md § Docs site` | detector: the gate's `docs-generated-projection` step (`scripts/local-gate.mjs`); a prose-only push stales the projection, so it is export-free status on the ✓, not routed |
+| Review passes: the code, docs, security and perf passes apply; the web-only axes (SEO, a11y, brand, design) are excluded | packages, scripts, docs | stamped assumption (2026-11-28) | charter § Ceremony profile seed (owner chose decide-for-me); detectors: `review-code`, `review-docs`, `review-security`, `review-perf` | re-confirm at the first `/review-change` run that would include a web-only axis |
+| No UI capture evidence required (manual) | n/a — no frontend | stamped assumption (2026-11-28) | charter § Ceremony profile seed | joined with `captures: discarded`; revisit if a UI ships; deliberately detector-less (recorded 2026-12-15, issue #992): the criterion requires nothing — the charter's Evidence-driver declaration is n/a with captures: discarded (owner assumption 2026-11-28), so the coverage-gap receipt's criterion-uncovered row on this criterion is the expected state, not a defect; no detector resolves a rule that commands no capture, and none may be invented for it |
 
 ## Review passes per surface type
 

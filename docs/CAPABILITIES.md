@@ -7,13 +7,16 @@
 > your project has, but it can *walk a list* — this file is that list.
 >
 > **Ownership & lifecycle:** seeded by `init-workspace` (from discovery +
-> interview); **extended by `execute-phase`** whenever a phase introduces a new
-> subsystem, role, or permission (additive, in the same commit as the code);
-> freshness-checked by `product-audit` (inventory ↔ code drift is a Process &
-> docs finding); **read by the `design` catalog step** for every feature's
-> Integration closure. Keep every row honest — a subsystem marked `no` is as
-> load-bearing as one marked `yes` (it tells the designer what does NOT exist
-> yet).
+> interview); **extended by the unit lane** whenever a unit introduces a new
+> subsystem, role, or permission (additive, in the same PR as the change — the
+> lane's design step owns the row's landing since it absorbed the retired
+> `design-feature` skill, feature 61; the `## Integration surfaces` rows the
+> unit doc carries name each new surface and the inventory records its
+> subsystem row); freshness-checked by `product-audit` (inventory ↔ code drift
+> is a Process & docs finding) and read by the same audit and by a designer
+> through the documentation map's "new capability or integration surface" row.
+> Keep every row honest — a subsystem marked `no` is as load-bearing as one
+> marked `yes` (it tells the designer what does NOT exist yet).
 >
 > **This project's type.** Markdown skills + a copyable documentation scaffold +
 > deterministic Node scripts, published as four npm packages: no server, no UI,
@@ -54,3 +57,7 @@ inspected and found absent.
 | Skills distribution | yes | `npx skills add gtrabanco/agentic-workflow` | `skills/` is the installable source, `skills.sh.json` its manifest, and `packages/pi-agentic-workflow/package.json` the packaged copy |
 | Scaffold export | yes | `npx degit gtrabanco/agentic-workflow/template` | `template/`, copied verbatim by `skills/init-workspace/SKILL.md`; a bootstrapped project is born on it |
 | Deterministic gates | yes | `bun scripts/local-gate.mjs` | `scripts/`, where every gate ships its sibling suite; one ordered step list runs locally and through the manual `.github/workflows/root-suite.yml` |
+| Relay transport (execution legs) | yes | Relay packets per unit, the relay skills | `.pi-web/relays/<unit>/` (`charter.md`, `status.md`, `log.md` — issues #722/#863) with `skills/unit-lane/references/RELAY.md` as the grammar owner; the relay skills ship in the pi host package |
+| Staged verification (machine verification state) | yes | `staged-verification plan\|run\|verify` | `packages/agentic-workflow/src/staged-verification/` with the frozen state at `.agentic-workflow/verify/<unit>/plan.json` + `receipt-<stage>-<digest>.json` (feature #918, decision D2/D3) |
+| Secret scan | yes | the gate's `secret-scan` step | `template/.agentic-workflow/hooks/secret-scan.mjs` with `scripts/secret-scan-allowlist.json` as the narrow-allowlist carrier (issue #937, `secretsScan.extraRules`) |
+| Content guard | partial | path guard · command guard · forge-content defense | `packages/agentic-workflow/src/path-policy.mjs` + `packages/agentic-workflow/src/guard/command.mjs` (path/command) and `packages/agentic-workflow-schema/src/content-guard.ts` + `packages/agentic-workflow/src/content-guard.mjs` (forge-content patterns, issue #470) |

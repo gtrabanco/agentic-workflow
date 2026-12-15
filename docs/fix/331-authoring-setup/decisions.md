@@ -7,13 +7,13 @@ read.
 
 ## Questions
 
-```text
 open-questions@1
 id | date | type | question | blocks | search-receipt | options | route
-Q1 | 2026-10-28 | open-question | Owner amendment S8/S9: when verification finds a committed config "not up to date" (.serena/project.yml, .engram/), what may setup-env.mjs do — fix only local gitignored state, also regenerate committed configs (serena init rewrites the committed project.yml), or only verify and report? | O17/O18: whether the config phase may rewrite committed shared state or only rebuild gitignored local state | AC3 guard (committed shared state); S2 verbatim ("never initializes, wipes or rewrites `.engram/`"); live worktree evidence (.serena/cache absent) | A — local-only: rebuild gitignored state, verify committed read-only, error clearly on invalid committed files, never run serena init \| B — also regenerate committed configs with the tools (diff left for the owner to commit) \| C — verify-only: fix tools, report config, build nothing | human-owner
-```
+Q1 | 2026-10-28 | open-question | Owner amendment S8/S9: when verification finds a committed config "not up to date" (.serena/project.yml, .engram/), what may setup-env.mjs do — fix only local gitignored state, also regenerate committed configs (serena init rewrites the committed project.yml), or only verify and report? | O17/O18: whether the config phase may rewrite committed shared state or only rebuild gitignored local state | AC3 guard (committed shared state); S2 verbatim ("never initializes, wipes or rewrites `.engram/`"); live worktree evidence (.serena/cache absent) | A — local-only: rebuild gitignored state, verify committed read-only, error clearly on invalid committed files, never run serena init \| B — also regenerate committed configs with the tools (diff left for the owner to commit) \| C — verify-only: fix tools, report config, build nothing | design
 
-Resolution: **A — local-only**, the owner's verbatim reply "Solo estado local" (2026-10-28, via the workflow's §1 single focused question).
+```text
+Resolution (owner answered via chat — the reply is quoted in the unit doc's ## Log): **A — local-only**, the owner's verbatim reply "Solo estado local" (2026-10-28, via the workflow's §1 single focused question).
+```
 
 ## Decisions
 

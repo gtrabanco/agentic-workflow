@@ -2,9 +2,9 @@
 
 ## Stage 3 — ask
 
-```text
 open-questions@1
 id | date | type | question | blocks | search-receipt | options | route
+```text
 none — no questions: every plan claim was settled by provenance (sources.md CLAIM-001…CLAIM-012); the four decisions below were resolved at tier 0 from the repository, not asked
 ```
 
