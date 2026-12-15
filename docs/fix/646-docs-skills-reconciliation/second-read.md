@@ -159,6 +159,7 @@ docs/passive/2026-11-09-declare-docs-site.md | 2-rarely | scanned | structural s
 docs/passive/2026-11-10-park-269-verify-findings.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/passive/2026-11-15-settle-odd-hybrid-direction.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/passive/2026-11-20-issue-663-skill-surface-diagnosis.md | 2-rarely | full | the ceremony CLI's own record of this session's passive unit; read back as written
+docs/passive/2026-12-14-952-init-workspace-consent-round-grammar.md | 2-rarely | full | the ceremony CLI's passive-record readback for unit 952 (the consent-round grammar fix, PR #973): the passive-record@1 block read as written
 docs/pre-spec/2026-11-17-526-elicitation-layer.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/pre-spec/2026-11-24-719-nan-default-embed.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/pre-spec/2026-11-29-744-definition-templates.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
@@ -181,6 +182,7 @@ docs/pre-spec/2026-12-04-808-machine-region-retirement.md | 2-rarely | full | re
 docs/pre-spec/2026-12-06-855-telemetry-analytics.md | 2-rarely | full | read end-to-end at the unit's plan step (unit 855's own pre-spec, whose ask list the SPEC's `## Specs` quotes); the reading-coverage gate named it unrowed at the unit's P6 gate run — same repair as the rows above
 docs/pre-spec/2026-12-14-919-ac-discriminated-at.md | 2-rarely | full | read end-to-end at the unit's plan step (unit 919's own pre-spec, whose ask list and record-surface survey the SPEC's `## Specs` and `## Design record` carry); the reading-coverage gate named it unrowed at the unit's P1 gate run — same repair as the rows above
 docs/pre-spec/2026-12-14-947-telemetry-unit-attribution.md | 2-rarely | full | read end-to-end at the unit's plan step (unit 947's own pre-spec, whose ask list and attestation the SPEC's `## Specs` and `decisions.md` D1 carry); the reading-coverage gate named it unrowed at leg 2's P3 gate run — same repair as the rows above
+docs/pre-spec/2026-12-14-953-embedder-injection-seam.md | 2-rarely | full | read end-to-end at the unit's plan step (unit 953's own pre-spec, whose ask list the SPEC's `## Specs` quotes); the reading-coverage gate named it unrowed at the unit's P5 gate run — same repair as the rows above
 docs/research/2026-11-12-input-quality-and-editing/README.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/research/2026-11-12-input-quality-and-editing/papers-sweep.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/research/2026-11-13-tool-doctor-inventory.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns

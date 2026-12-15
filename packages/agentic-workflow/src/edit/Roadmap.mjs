@@ -88,6 +88,17 @@ function insertAfterLineEdit(lines, offsets, total, sepIdx, replacement) {
   return { start: afterNewline, end: afterNewline, replacement: `${replacement}\n` };
 }
 
+/** The splice edits that delete whole line indexes: each consumes its own
+ *  newline so the table stays contiguous, and a final line without one ends
+ *  at the document's last byte. */
+function deleteLineEdits(lines, offsets, total, indexes) {
+  return indexes.map((i) => ({
+    start: offsets[i],
+    end: Math.min(offsets[i] + lines[i].length + 1, total),
+    replacement: "",
+  }));
+}
+
 /**
  * The line indexes of the rows keyed `nn`, scoped to the table the `| NN |`
  * header opens (every line when no header exists): one scope for the whole
@@ -139,11 +150,7 @@ function rowUpsertEdits(content, { nn, slug, status, dependsOn, description }) {
     // (issue #514, external-verify 2026-11-15 blocker 1, D10). Each deletion
     // consumes the row's own newline; the survivor is spliced like any update.
     const keeper = matches[matches.length - 1];
-    const edits = matches.slice(0, -1).map((i) => ({
-      start: offsets[i],
-      end: Math.min(offsets[i] + lines[i].length + 1, total),
-      replacement: "",
-    }));
+    const edits = deleteLineEdits(lines, offsets, total, matches.slice(0, -1));
     edits.push({ start: offsets[keeper], end: offsets[keeper] + lines[keeper].length, replacement: composeRow(rowCells(lines[keeper])) });
     return { ok: true, edits };
   }
@@ -188,6 +195,54 @@ export function rowUpsert(table, { nn, slug, status, dependsOn, description, exp
   return makeReceipt(
     "roadmap",
     "rowUpsert",
+    table,
+    "roadmap-table@1",
+    shaPrefix(result.before),
+    shaPrefix(result.after),
+    ok,
+  );
+}
+
+/**
+ * rowRemove(table, { nn, expected }) — the removal writer for the Features
+ * table (issue #926): the machine path the post-merge row-removal convention
+ * and the duplicate-row splice never had. The row(s) keyed by NN are spliced
+ * out as whole lines (every duplicate of the key leaves, so a duplicate copy
+ * cannot survive its own removal), every other byte is carried through, and an
+ * absent key refuses as `invalid-document` before the first byte moves.
+ * `expected` closes the CAS loop exactly like rowUpsert's.
+ *
+ * Returns a receipt.
+ */
+export function rowRemove(table, { nn, expected } = {}) {
+  const key = String(nn ?? "").trim();
+  const result = writeShared({
+    path: table,
+    expected,
+    apply: (content) => {
+      if (key === "") return { ok: false, reason: "invalid-document", detail: "Roadmap row key (nn) is required" };
+      const { lines, offsets, total } = lineOffsets(content);
+      const headerIdx = lines.findIndex((l) => l.includes("| NN |"));
+      if (headerIdx === -1) {
+        return { ok: false, reason: "invalid-document", detail: "Roadmap table header not found (expected line with | NN |)" };
+      }
+      const matches = nnRowIndexes(lines, key, headerIdx);
+      if (matches.length === 0) {
+        return { ok: false, reason: "invalid-document", detail: `Roadmap row for NN ${key} not found` };
+      }
+      return { ok: true, edits: deleteLineEdits(lines, offsets, total, matches) };
+    },
+  });
+  if (!result.ok) throwRefusal(result);
+
+  const content = readFileSync(table, "utf8");
+  const lines = content.split("\n");
+  const headerIdx = lines.findIndex((l) => l.includes("| NN |"));
+  const ok = headerIdx === -1 || nnRowIndexes(lines, key, headerIdx).length === 0;
+
+  return makeReceipt(
+    "roadmap",
+    "rowRemove",
     table,
     "roadmap-table@1",
     shaPrefix(result.before),
@@ -310,6 +365,19 @@ function parseIndexRows(indexText, kind) {
 /** The status cell's bare token: the decoration (` · [#N](url)`) never carries it. */
 function statusToken(cell) {
   return cell.replace(/[`*]/g, "").split("·")[0].trim();
+}
+
+/**
+ * Whether a status cell is the composed done settle form the checker reads
+ * (`done · [#N](url)`, backticks/emphasis tolerated like `statusToken`): the
+ * one grammar `row-upsert` accepts beside the bare closed status tokens, so
+ * the writer can express the state `pr-url-unsettled` demands (issue #926,
+ * IR11). A malformed decoration is not a status.
+ */
+export function isComposedDoneStatus(cell) {
+  const parts = String(cell ?? "").replace(/[`*]/g, "").split("·");
+  if (parts.length !== 2 || parts[0].trim() !== "done") return false;
+  return /^\[#\d+\]\(https?:\/\/[^\s)]+\)$/u.test(parts[1].trim());
 }
 
 /**
@@ -763,6 +831,65 @@ export function fixRowUpsert(table, { issue, url, keyLinkBase, topic, status, no
   return makeReceipt(
     "roadmap",
     "fixRowUpsert",
+    table,
+    "roadmap-table@1",
+    shaPrefix(result.before),
+    shaPrefix(result.after),
+    ok,
+  );
+}
+
+/**
+ * fixRowRemove(table, { issue, expected }) — the removal writer for the
+ * `## Fixes` table (issue #926), keyed by the issue number in the table's own
+ * issue-keyed column (`fixTableShape` + `issueKeyInCell`, the same locator the
+ * upsert writes with). Every row keyed by the issue is spliced out as a whole
+ * line — the duplicate-row cleanup the 2026-12-11 #873 splice needed — with
+ * every other byte carried through; an absent issue refuses as
+ * `invalid-document` before the first byte moves, and `expected` closes the
+ * CAS loop.
+ *
+ * Returns a receipt.
+ */
+export function fixRowRemove(table, { issue, expected } = {}) {
+  const key = String(issue ?? "").trim();
+  const result = writeShared({
+    path: table,
+    expected,
+    apply: (content) => {
+      if (key === "") return shapeRefusal("Roadmap Fixes row key (issue) is required");
+      const shape = fixTableShape(content);
+      if (!shape.ok) return shape;
+      const { lines, offsets, total, end, sepIdx, keyColumn } = shape;
+      const matches = [];
+      for (let i = sepIdx + 1; i < end && /^\s*\|/.test(lines[i]); i += 1) {
+        const cells = rowCells(lines[i]);
+        if (issueKeyInCell(cells[keyColumn] ?? "") === key) matches.push(i);
+      }
+      if (matches.length === 0) {
+        return shapeRefusal(`Roadmap Fixes row for issue ${key} not found`);
+      }
+      return { ok: true, edits: deleteLineEdits(lines, offsets, total, matches) };
+    },
+  });
+  if (!result.ok) throwRefusal(result);
+
+  const content = readFileSync(table, "utf8");
+  const written = fixTableShape(content);
+  let ok = written.ok;
+  if (ok) {
+    for (let i = written.sepIdx + 1; i < written.end && /^\s*\|/.test(written.lines[i]); i += 1) {
+      const cells = rowCells(written.lines[i]);
+      if (issueKeyInCell(cells[written.keyColumn] ?? "") === key) {
+        ok = false;
+        break;
+      }
+    }
+  }
+
+  return makeReceipt(
+    "roadmap",
+    "fixRowRemove",
     table,
     "roadmap-table@1",
     shaPrefix(result.before),

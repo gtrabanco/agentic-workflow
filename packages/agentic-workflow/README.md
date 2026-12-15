@@ -62,7 +62,7 @@ writing anything**.
 | Command | What it does |
 |---|---|
 | `unit-doc <NN-slug> <op>` | Typed unit-document service: `create`, `setSection`, `evidence`, `progress`, `validate`, `provenance` — schema-checked, unknown sections refused. `validate` is the plan-close chokepoint: the shape contract plus the obligations rule plus a sweep of every `*.md` in the resolved unit folder for a consumed record whose fences do not pair unambiguously (`unbalanced-fence` / `nested-opener`, naming `<file>:<line>` — issue #917), so a corrupt `decisions.md` ledger refuses instead of answering `violations: []`. `provenance` is the stamp's write point (issue #462): it writes the document's `doc-provenance@1` block (or refreshes it in place, byte-identically, at a re-cut) with the writer's own manifest versions and the carrier format derived from the document's section set; creation emits the same stamp, no other operation touches it, and a document whose sections satisfy neither accepted carrier is refused before anything is written |
-| `roadmap <op>` | The roadmap writer and reader over `docs/ROADMAP.md`'s two tables. `read` prints both tables' rows by key; `list` buckets every row by its own status cell (`by-status`), fixes included; `row-upsert` writes one row for a `<NN>-<topic>` unit and accepts the closed status set `ROADMAP_STATUSES` — `idea`, `defined`, `planned`, **`pending`**, `in-progress`, `done`, `declined` — refusing anything else with `bad-status` before a byte moves; `check` reports the row a unit resolves to (blocking on `row-missing`); `settle` promotes an `in-progress` row whose notes carry a PR URL to `done · [#N](url)`. `pending` is the fixes table's *registered, not triaged* token (`docs/ROADMAP.md` § Fix status legend owns the meaning): the sensor reads it as itself, the batch planner reports the issue untriaged, and the router sends the unit to the lane instead of the executor. A write is a one-line splice — a status-only update never rewrites the cells it was not asked to change (issue #921), the `## Fixes` row's own key link included: an update preserves it, a `url` the caller carries that composes a different cell refuses as `key-moved`, and a create composes it from `keyLinkBase` (issue #925) |
+| `roadmap <op>` | The roadmap writer and reader over `docs/ROADMAP.md`'s two tables. `read` prints both tables' rows by key; `list` buckets every row by its own status cell (`by-status`), fixes included; `row-upsert` writes one row for a `<NN>-<topic>` unit and accepts the closed status set `ROADMAP_STATUSES` — `idea`, `defined`, `planned`, **`pending`**, `in-progress`, `done`, `declined` — or the composed `done · [#N](url)` settle cell the checker's `pr-url-unsettled` rule demands (backtick-tolerant, issue #926), refusing anything else with `bad-status` before a byte moves; `row-remove` removes the row(s) for a `<NN>-<topic>` unit keyed like the upserts — NN for the Features table, the table's own issue column for `## Fixes` — removing every duplicate row for the key and refusing an absent key as `invalid-document` (issue #926); both ops accept `--expect <sha>` for the CAS loop; `check` reports the row a unit resolves to (blocking on `row-missing`); `settle` promotes an `in-progress` row whose notes carry a PR URL to `done · [#N](url)`. `pending` is the fixes table's *registered, not triaged* token (`docs/ROADMAP.md` § Fix status legend owns the meaning): the sensor reads it as itself, the batch planner reports the issue untriaged, and the router sends the unit to the lane instead of the executor. A write is a one-line splice — a status-only update never rewrites the cells it was not asked to change (issue #921), the `## Fixes` row's own key link included: an update preserves it, a `url` the caller carries that composes a different cell refuses as `key-moved`, and a create composes it from `keyLinkBase` (issue #925) |
 | `changelog [file] <json>` | Appends a changelog row through the writer (defaults to `./CHANGELOG.md`) |
 | `budgets [file] <json>` | Re-bases one context-budget ceiling with its growth source; a ceiling shrinkage without a growth source is refused. The route's own shape decides the live keys: a route carrying `routeEstimateMax`/`routeLinesMax` (the shape the `--routes` checker reads) rebases with those keys — passing `estimateMax`/`linesMax` against it refuses loudly (issue #498 finding 2: a rebase that answers `ok` while writing a key no reader consumes); the legacy scalar shape keeps working |
 | `manifest [plugin.json] <op>` | `skillAdd` / `skillRemove` on the plugin manifest — the alphabetical machine-surface registration |
@@ -532,6 +532,39 @@ excludes | index.json index.excludes (array of path prefixes, or null) · defaul
 keyword-only | index.json index.keyword_only (array of path prefixes, or null) · default `docs/LOGS.md` (#816) | chunks under a keyword-only prefix **stay in the corpus** (FTS search, the query filters and the log-entry metadata keep answering from them) while the embed pass never sends them to the provider: every reported pending count is the billable one (the shared `pendingWhere` predicate — the sync envelope, `--status`' `/aw-index` cap input and the embed pass' scan answer identically), so a synced store reads `pending: 0` again. Validation mirrors `excludes` (array-or-null, named refusal); an explicit array replaces the default entirely, `[]` disables, and keyword-only paths keep whatever vectors an earlier pass already stored (`--rebuild` drops them with everything else)
 ```
 
+**The transport is an explicit, documented hole (issue #953).** The write path
+resolves the thing that turns texts into vectors in exactly one place —
+`resolveTransport` in `src/doc/embeddings.mjs`, beside the shipped generic
+OpenAI-compatible client it defaults to. Resolution order: an injected transport
+named on `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_TRANSPORT` > the configured generic
+client > keyword-only. The default is the shipped client byte-for-byte, so an
+unset variable changes nothing (AC1) and it stays out of the crate's dependency
+set and build step (AC5): the crate names no provider (AC4).
+
+The variable is a **path to a JS module** — the one place a caller (a preset
+occupying the host process, or an operator) names its own transport. The module
+default-exports a factory:
+
+```text
+createEmbedTransport({baseUrl, model, apiKey, pacing}) -> {model, embed(texts) -> Promise<number[][]>}
+```
+
+`pacing.fetchTimeoutMs` is the crate's resolved request bound and reaches the
+factory, so the transport applies its own timeout (AC6). A returned transport
+must carry a non-empty `model` string and a callable `embed(texts)`; its failures
+must carry a numeric `status` (and optionally `retryAfter` seconds and a bounded
+`body`) — the machine-readable shape the retry ladder and rejection containment
+branch on (`isRetryable`/`isRejected`). The crate validates the transport's
+**shape** at resolution — the non-empty `model` and the callable `embed` — and
+resolution bills nothing: no probe request is sent. The error contract is read at
+the point of failure, so a transport that throws a numeric-status failure is
+retried/refused exactly like the built-in client, and one that throws a
+status-less failure degrades the pass to keyword-only
+(`unavailable-embeddings-provider-down`) instead of refusing the seam. Batch,
+pacing, backoff and the store stay here; a transport only turns texts into
+vectors or throws. The seam is `resolveTransport` exported beside
+`pacedProvider`; its transports are shape-validated here, never trusted.
+
 **A query never pays write cost.** Vectors catch up on the next explicit sync —
 a freshness hook, `/aw-index`, or `doc --sync` — and until then the hybrid pass
 ranks over the chunks that do have vectors while keyword answers the rest.
@@ -702,7 +735,7 @@ other byte is carried through untouched, so a foreign-byte rewrite or a dropped
 line is unrepresentable — with optional **CAS**: a write carrying the revision
 it read refuses with a named `stale-read` rejection instead of last-write-wins
 (the unit-32 F19 failure class). The roadmap writers (`rowUpsert`, `annotate`,
-`fixRowUpsert`) are built on it; `runWriterConformance(writer, { root })` is the
+`fixRowUpsert`, `rowRemove`, `fixRowRemove`) are built on it; `runWriterConformance(writer, { root })` is the
 shared suite every writer-driver instance passes before it ships, and that a
 driver rewriting foreign bytes, dropping lines, or accepting a stale read fails.
 

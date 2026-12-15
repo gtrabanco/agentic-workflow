@@ -1,0 +1,22 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "953-preset-doc-index-embedder-seam",
+  "event": "persist",
+  "before": "9d37f44e1ca34a0b2a6e63234690b04ac61488ac",
+  "after": "8d04f2a20603144d9404bb37f0119a8519ae9d53",
+  "counts": {
+    "findings": 2,
+    "reviewMarks": 0
+  },
+  "rowDigests": [
+    {
+      "file": "docs/features/953-preset-doc-index-embedder-seam/SPEC.md",
+      "digest": "23c6c16c4a1a"
+    },
+    {
+      "file": "docs/features/953-preset-doc-index-embedder-seam/SPEC.md",
+      "digest": "1911d40cc4f2"
+    }
+  ],
+  "rationale": "The coherence review (relay leg 3, commit 8d04f2a20) persisted two fix-now rows (F1, F2) into docs/features/953-preset-doc-index-embedder-seam/SPEC.md's ## Findings table against the seam's contract probe. The commit carries the rows only — no review mark — so findings move by two and reviewMarks by zero. Both rows are folded by the correction leg (43924882b / 7f4f863cc) but stay in the corpus as persisted rows."
+}

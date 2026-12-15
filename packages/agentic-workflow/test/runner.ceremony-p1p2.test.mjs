@@ -12,10 +12,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { checkUnitDoc } from "../src/edit/Roadmap.mjs";
 
 const BIN = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));
 const REPO = fileURLToPath(new URL("../../..", import.meta.url));
@@ -655,3 +658,142 @@ test("roadmap row-upsert: a bad status still refuses and writes nothing", (t) =>
   assert.deepEqual(refused.json.allowed.includes("pending"), true);
   assert.equal(readFileSync(join(root, "docs/ROADMAP.md"), "utf8"), before);
 });
+
+// ── issue #926 — roadmap row removal and the composed done cell ─────────────
+
+const revisionOf = (path) => createHash("sha256").update(readFileSync(path, "utf8"), "utf8").digest("hex");
+
+test("roadmap row-remove deletes a fix row by its issue key and a feature row by NN, keeping every other byte", (t) => {
+  const { root, write } = makeRepo(t);
+  const roadmapPath = join(root, "docs/ROADMAP.md");
+  const before = readFileSync(roadmapPath, "utf8");
+  const fixLine = "| [#77](https://github.com/gtrabanco/agentic-workflow/issues/77) | toy | in-progress | a toy fix |\n";
+
+  const fixRemoved = ceremony(root, "roadmap", "row-remove", "--slug", "77-toy");
+  assert.equal(fixRemoved.code, 0, fixRemoved.stdout + fixRemoved.stderr);
+  assert.equal(fixRemoved.json.removed, true);
+  assert.equal(readFileSync(roadmapPath, "utf8"), before.replace(fixLine, ""), "only the fix row line leaves the document");
+
+  write("docs/features/91-toy/SPEC.md", "# feature/91-toy\n\n## Log\n\n");
+  const featureRemoved = ceremony(root, "roadmap", "row-remove", "--slug", "91-toy");
+  assert.equal(featureRemoved.code, 0, featureRemoved.stdout + featureRemoved.stderr);
+  assert.equal(featureRemoved.json.removed, true);
+  const after = readFileSync(roadmapPath, "utf8");
+  assert.ok(after.includes("| 91 |") === false, after);
+  assert.ok(after.includes("## Fixes"), "the other table stays");
+  assert.ok(after.includes("| Issue | Topic | Status | Notes |"), "the header stays");
+});
+
+test("roadmap row-remove removes duplicate rows keyed by the unit and refuses a missing row without writing", (t) => {
+  const { root, write } = makeRepo(t);
+  const doc = [
+    "# Roadmap",
+    "",
+    "## Features",
+    "",
+    "| NN | Slug | Status | Depends on | Summary |",
+    "| --- | --- | --- | --- | --- |",
+    "| 91 | `toy` | in-progress | — | a toy feature |",
+    "",
+    "## Fixes",
+    "",
+    "| Issue | Topic | Status | Notes |",
+    "| --- | --- | --- | --- |",
+    "| [#77](https://github.com/gtrabanco/agentic-workflow/issues/77) | toy | done | first copy |",
+    "| [#78](https://github.com/gtrabanco/agentic-workflow/issues/78) | other | in-progress | keep me |",
+    "| [#77](https://github.com/gtrabanco/agentic-workflow/issues/77) | toy | done | duplicate copy |",
+    "",
+  ].join("\n");
+  write("docs/ROADMAP.md", doc);
+
+  const removed = ceremony(root, "roadmap", "row-remove", "--slug", "77-toy");
+  assert.equal(removed.code, 0, removed.stdout + removed.stderr);
+  const after = readFileSync(join(root, "docs/ROADMAP.md"), "utf8");
+  assert.equal(after.includes("[#77]"), false, "every row keyed by the unit leaves");
+  assert.ok(after.includes("[#78](https://github.com/gtrabanco/agentic-workflow/issues/78)"));
+  assert.ok(after.includes("| 91 | `toy` | in-progress | — | a toy feature |"));
+
+  const absent = ceremony(root, "roadmap", "row-remove", "--slug", "77-toy");
+  assert.notEqual(absent.code, 0, "removing an absent row is refused");
+  assert.equal(absent.json.reason, "invalid-document");
+  assert.equal(readFileSync(join(root, "docs/ROADMAP.md"), "utf8"), after, "a refused removal writes no byte");
+});
+
+test("roadmap row-remove is CAS-guarded: a stale --expect refuses before mutation, the fresh revision succeeds", (t) => {
+  const { root } = makeRepo(t);
+  const roadmapPath = join(root, "docs/ROADMAP.md");
+  const before = readFileSync(roadmapPath, "utf8");
+  const fresh = revisionOf(roadmapPath);
+
+  const stale = ceremony(root, "roadmap", "row-remove", "--slug", "77-toy", "--expect", "0".repeat(64));
+  assert.equal(stale.code, 2, stale.stdout + stale.stderr);
+  assert.equal(stale.json.reason, "stale-read");
+  assert.equal(readFileSync(roadmapPath, "utf8"), before, "the stale removal wrote a byte");
+
+  const removed = ceremony(root, "roadmap", "row-remove", "--slug", "77-toy", "--expect", fresh);
+  assert.equal(removed.code, 0, removed.stdout + removed.stderr);
+  assert.equal(removed.json.removed, true);
+  assert.equal(readFileSync(roadmapPath, "utf8").includes("[#77]"), false);
+});
+
+test("roadmap row-upsert accepts the composed done settle cell the checker demands (issue #926)", (t) => {
+  const { root, write } = makeRepo(t);
+  const roadmapPath = join(root, "docs/ROADMAP.md");
+  const prFix = "https://github.com/gtrabanco/agentic-workflow/pull/777";
+  const prFeature = "https://github.com/gtrabanco/agentic-workflow/pull/888";
+  write("docs/fix/77-toy/SPEC.md", "# fix/77-toy\n\n## Next\n\nPR #777 (" + prFix + ").\n\n## Log\n\n");
+  write("docs/features/91-toy/SPEC.md", "# feature/91-toy\n\n## Next\n\nPR #888 (" + prFeature + ").\n\n## Log\n\n");
+
+  const fixStatus = "done · [#777](" + prFix + ")";
+  const fixSettled = ceremony(root, "roadmap", "row-upsert", "--slug", "77-toy", "--status", fixStatus);
+  assert.equal(fixSettled.code, 0, fixSettled.stdout + fixSettled.stderr);
+  assert.equal(fixSettled.json.upserted, true);
+  assert.ok(readFileSync(roadmapPath, "utf8").includes("| " + fixStatus + " |"), readFileSync(roadmapPath, "utf8"));
+
+  const featureStatus = "done · [#888](" + prFeature + ")";
+  const featureSettled = ceremony(root, "roadmap", "row-upsert", "--slug", "91-toy", "--status", featureStatus);
+  assert.equal(featureSettled.code, 0, featureSettled.stdout + featureSettled.stderr);
+  assert.equal(featureSettled.json.upserted, true);
+
+  const roadmapText = readFileSync(roadmapPath, "utf8");
+  const fixCheck = checkUnitDoc({
+    nn: 77,
+    slug: "toy",
+    kind: "fix",
+    docText: readFileSync(join(root, "docs/fix/77-toy/SPEC.md"), "utf8"),
+    indexText: roadmapText,
+  });
+  assert.deepEqual(fixCheck.violations, [], "the writer expresses the state the checker demands");
+  const featureCheck = checkUnitDoc({
+    nn: 91,
+    slug: "toy",
+    kind: "feature",
+    docText: readFileSync(join(root, "docs/features/91-toy/SPEC.md"), "utf8"),
+    indexText: roadmapText,
+  });
+  assert.deepEqual(featureCheck.violations, []);
+
+  const beforeBad = readFileSync(roadmapPath, "utf8");
+  const malformed = ceremony(root, "roadmap", "row-upsert", "--slug", "77-toy", "--status", "done · [#777](not-a-url)");
+  assert.notEqual(malformed.code, 0);
+  assert.equal(malformed.json.error, "bad-status");
+  assert.equal(readFileSync(roadmapPath, "utf8"), beforeBad, "a malformed composed cell writes no byte");
+});
+
+test("roadmap row-upsert is CAS-guarded too: a stale --expect refuses and the fresh revision writes", (t) => {
+  const { root } = makeRepo(t);
+  const roadmapPath = join(root, "docs/ROADMAP.md");
+  const before = readFileSync(roadmapPath, "utf8");
+  const fresh = revisionOf(roadmapPath);
+
+  const stale = ceremony(root, "roadmap", "row-upsert", "--slug", "77-toy", "--status", "pending", "--expect", "0".repeat(64));
+  assert.equal(stale.code, 2, stale.stdout + stale.stderr);
+  assert.equal(stale.json.reason, "stale-read");
+  assert.equal(readFileSync(roadmapPath, "utf8"), before);
+
+  const updated = ceremony(root, "roadmap", "row-upsert", "--slug", "77-toy", "--status", "pending", "--expect", fresh);
+  assert.equal(updated.code, 0, updated.stdout + updated.stderr);
+  assert.equal(updated.json.upserted, true);
+  assert.ok(readFileSync(roadmapPath, "utf8").includes("| pending | a toy fix |"));
+});
+
