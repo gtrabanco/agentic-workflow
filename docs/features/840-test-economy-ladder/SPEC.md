@@ -259,9 +259,11 @@ OPEN rows only: a row a review persisted as fix-now work and no fold has closed 
 - **E9** — 2026-12-15 (relay leg 3), the pre-push `dimension-regression` step named the one changed review surface (`docs/workflow/GATE_INVENTORY.md`, its carrier rows re-pointed to the moved suites): `runner dimension-regression --base origin/main` → `22 dimensions · changed review surfaces 1 · evidence none · verdict refused` before this row; the range carries this run as its reverification evidence (`runner dimension-regression@1`, 22 dimensions, carrier `skills/product-audit/references/AUDIT_DIMENSIONS.md` present). → next: P8.
 - **E10** — 2026-12-15 (relay leg 3), execute P8 (release settle): the branch pushed (`local-gate: PASS — 21 step(s) in 838s`), PR [#988](https://github.com/gtrabanco/agentic-workflow/pull/988) opened against `main` with `Closes #840`; roadmap row 840 settled via `runner roadmap docs/ROADMAP.md rowUpsert` to `done · [#988](…)` (CAS `81d92459` → `7244e9ba`, receipt pass); `runner roadmap-settle` exit 0; the docs projection regenerated after the settle. → next: the coherence-review leg (relay leg 4).
 
+- **E11** — 2026-12-15 (relay leg 5), correction of the review's sole blocker B1: `docs/features/840-test-economy-ladder/planning-obligations.md` O1–O9 flipped `planned` → `verified`, each row's evidence cell citing the `## Log` `E` line that is its receipt (O1→E1/E5 census recount, O2→E5/E8 per-package `bun run test`, O3→E8 gate PASS 22 steps, O4→E6 `rg -c` 1 each, O5→E2/E3 test-budget 14 pass, O6→D2 + E2 exemption cases, O7→E7/E8 wall report, O8→E2 + D1 reframe, O9→E3 cli.surface 13 pass). Close-stage reader now closes: `runner unit-lineage --unit 840-test-economy-ladder` → `LINEAGE OK — lane-era (triage block re-derives) · obligations closed (9)` exit 0. Docs-only change: `packages/agentic-workflow/test/ledger-ownership.test.mjs` + `phase-lint.test.mjs` → `184 pass, 0 fail`. No scope, AC, or implementation byte touched — only the ledger's `status` + `evidence` cells (LEDGERS.md §2). → next: the final review re-checks B1 on attempt 2.
+
 ## Next
 
-→ Next: the relay's coherence-review leg — the fresh-context final review of the whole relay result against the charter and applicable project guidance (attempt 1), then `runner relay closeout`
+→ Next: the coherence-review leg re-checks its sole blocker B1 (attempt 2 of the budget), then the relay closes
 
 ## References
 
