@@ -297,11 +297,14 @@ DC5 | retire-when | retire when #N · retirar cuando #N | a cited issue has clos
 ```
 
 **The citation is the whole rule.** Every row above is read as "phrase, then
-the `#N` in the clause that follows it" — one clause, never the next sentence, at
-most three citations. A condition-shaped sentence that names no issue is
-reported as `ADVISORY condition-uncarried`, because the honest answer to "the
-machine cannot check this" is to say so. Advisories never fail a run; a stall
-does.
+the `#N` in the clause that follows it" — one clause, never the next clause or
+sentence (a comma, sentence punctuation, a closing parenthesis or a newline ends
+it), at most three citations. A phrase a negation precedes (`not covered by #N`,
+`no cubierta por #N`) states the opposite of the claim and is not a condition;
+a citation to a pull request reads its `MERGED` state as delivered. A
+condition-shaped sentence that names no issue in its clause is reported as
+`ADVISORY condition-uncarried`, because the honest answer to "the machine cannot
+check this" is to say so. Advisories never fail a run; a stall does.
 
 **Two mechanisms, one command.**
 

@@ -229,27 +229,27 @@ forge.
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| O1 | S2 | a citation stays inside its clause (comma, sentence punctuation, `)`, newline) and a negated phrase is no delivery condition; positive phrasings keep their citations | P3 | P3 | execute-phase | `bun test scripts/delivery-conditions.test.mjs` exits 0 | `E4` line | planned |
-| O2 | S2 | the comment scan calls `gh search issues` with valid flags only, never degrades on the flag, and a `MERGED` state reads as `CLOSED` | P3 | P3 | execute-phase | `bun test scripts/delivery-conditions.test.mjs` exits 0 with the shim case | `E4` line | planned |
-| O3 | S2 | the sweep over the 479-issue live cache answers `PASS` (findings 0, unjudged 0) | P4 | P4 | execute-phase | `bun packages/agentic-workflow/bin/agentic-workflow.mjs delivery-conditions --sweep --issues-file <cache>` exits 0 | `G2` line | planned |
-| O4 | S3 | every workflow reads the committed bun pin (`bun-version-file: .bun-version`), with no hardcoded version | P3 | P3 | execute-phase | `bun test scripts/release-workflows.test.mjs` exits 0 and `rg -n "bun-version:" .github/workflows/` is empty | `E5` line | planned |
-| O5 | S3 | the publish gate's failing suite passes under the pinned bun: `bun test` in `packages/pi-nan-agentic-workflow` exits 0 under 1.4.4 (red under 1.4.0) | P4 | P4 | execute-phase | `bun run test` in `packages/pi-nan-agentic-workflow` exits 0 | `G1` line | planned |
-| O6 | S1 | the journal workflow authenticates its PR create/merge with `secrets.JOURNAL_PR_TOKEN \|\| github.token` and states the recursion-prevention reason | P3 | P3 | execute-phase | `bun test scripts/release-workflows.test.mjs` exits 0 with the token case | `E5` line | planned |
-| O7 | S2/S3 | the owner docs stop saying what the code no longer does: `ISSUE_PROCESS.md` states the clause and negation rule, `SETUP.md` stops restating a stale bun literal | P3 | P3 | execute-phase | `bun packages/agentic-workflow/bin/agentic-workflow.mjs skill-context --documents` and `bun test scripts/delivery-conditions.test.mjs` exit 0 | `G3` line | planned |
-| O8 | S2/S3 | the release intent declares both triggered packages and the changeset linter passes | P3 | P3 | execute-phase | `bun scripts/lint-changeset.mjs` exits 0 and `bun test scripts/version-parity-gate.test.mjs` exits 0 | `G4` line | planned |
-| O9 | S1/S2/S3 | the working tree moves only through the named surfaces, no push or PR is made, and the session lands as a journal fragment through the writer | P4 | P4 | execute-phase | `git diff --name-only <branch-point> HEAD` names only this unit's surfaces; `bun packages/agentic-workflow/bin/agentic-workflow.mjs journal aggregate --check` exits 0 | `E6` line | planned |
+| O1 | S2 | a citation stays inside its clause (comma, sentence punctuation, `)`, newline) and a negated phrase is no delivery condition; positive phrasings keep their citations | P3 | P3 | execute-phase | `bun test scripts/delivery-conditions.test.mjs` exits 0 | `E4` line | verified |
+| O2 | S2 | the comment scan calls `gh search issues` with valid flags only, never degrades on the flag, and a `MERGED` state reads as `CLOSED` | P3 | P3 | execute-phase | `bun test scripts/delivery-conditions.test.mjs` exits 0 with the shim case | `E4` line | verified |
+| O3 | S2 | the sweep over the 479-issue live cache answers `PASS` (findings 0, unjudged 0) | P4 | P4 | execute-phase | `bun packages/agentic-workflow/bin/agentic-workflow.mjs delivery-conditions --sweep --issues-file <cache>` exits 0 | `G2` line | verified |
+| O4 | S3 | every workflow reads the committed bun pin (`bun-version-file: .bun-version`), with no hardcoded version | P3 | P3 | execute-phase | `bun test scripts/release-workflows.test.mjs` exits 0 and `rg -n "bun-version:" .github/workflows/` is empty | `E5` line | verified |
+| O5 | S3 | the publish gate's failing suite passes under the pinned bun: `bun test` in `packages/pi-nan-agentic-workflow` exits 0 under 1.4.4 (red under 1.4.0) | P4 | P4 | execute-phase | `bun run test` in `packages/pi-nan-agentic-workflow` exits 0 | `G1` line | verified |
+| O6 | S1 | the journal workflow authenticates its PR create/merge with `secrets.JOURNAL_PR_TOKEN \|\| github.token` and states the recursion-prevention reason | P3 | P3 | execute-phase | `bun test scripts/release-workflows.test.mjs` exits 0 with the token case | `E5` line | verified |
+| O7 | S2/S3 | the owner docs stop saying what the code no longer does: `ISSUE_PROCESS.md` states the clause and negation rule, `SETUP.md` stops restating a stale bun literal | P3 | P3 | execute-phase | `bun packages/agentic-workflow/bin/agentic-workflow.mjs skill-context --documents` and `bun test scripts/delivery-conditions.test.mjs` exit 0 | `G3` line | verified |
+| O8 | S2/S3 | the release intent declares both triggered packages and the changeset linter passes | P3 | P3 | execute-phase | `bun scripts/lint-changeset.mjs` exits 0 and `bun test scripts/version-parity-gate.test.mjs` exits 0 | `G4` line | verified |
+| O9 | S1/S2/S3 | the working tree moves only through the named surfaces, no push or PR is made, and the session lands as a journal fragment through the writer | P4 | P4 | execute-phase | `git diff --name-only <branch-point> HEAD` names only this unit's surfaces; `bun packages/agentic-workflow/bin/agentic-workflow.mjs journal aggregate --check` exits 0 | `E6` line | verified |
 
 ## Acceptance criteria
 
 | # | Criterion | Proved by |
 |---|---|---|
-| AC-1 (S2) | `#752`'s sentence yields no `#444` citation and no finding; a negated `not covered by PR #689` yields no condition; positive phrasings keep their cites | the extraction cases in `scripts/delivery-conditions.test.mjs` (red then green) |
-| AC-2 (S2) | the comment scan's `gh` invocation carries no `--state all`, never degrades on the flag, finds the comment-carried condition, and a `MERGED` state judges as delivered | the gh-shim fixture case and the `MERGED` case in `scripts/delivery-conditions.test.mjs` |
+| AC-1 (S2) | `#752`'s sentence yields no `#444` citation and no finding; a negated `not covered by PR #689` yields no condition; positive phrasings keep their cites | the extraction cases in `scripts/delivery-conditions.test.mjs` (red `E4`, green `E4`) |
+| AC-2 (S2) | the comment scan's `gh` invocation carries no `--state all`, never degrades on the flag, finds the comment-carried condition, and a `MERGED` state judges as delivered | the gh-shim and `MERGED` cases in `scripts/delivery-conditions.test.mjs` (`E4`) |
 | AC-3 (S2) | the sweep over the live 479-issue cache exits 0 with 0 findings and 0 unjudged | `G2` |
-| AC-4 (S3) | every workflow's `setup-bun` step reads `.bun-version` and no workflow hardcodes a bun version | the workflow case in `scripts/release-workflows.test.mjs` and `E5` |
-| AC-5 (S3) | the publish gate's failing package suite is green under the pinned bun 1.4.4 and red under 1.4.0 | `G1` and the `E2` red reproduction |
-| AC-6 (S1) | the journal workflow prefers `secrets.JOURNAL_PR_TOKEN` and documents the recursion prevention; the owner secret is the only pending action | the journal-workflow case in `scripts/release-workflows.test.mjs`, `D2`, `## Next` |
-| AC-7 (S2/S3) | the owner docs state the rules and the release intent declares both packages | `O7`/`O8` validators |
+| AC-4 (S3) | every workflow's `setup-bun` step reads `.bun-version` and no workflow hardcodes a bun version | the workflow case in `scripts/release-workflows.test.mjs` (`E4`, `E5`) |
+| AC-5 (S3) | the publish gate's failing package suite is green under the pinned bun 1.4.4 and red under 1.4.0 | `G1` and `E1` |
+| AC-6 (S1) | the journal workflow prefers `secrets.JOURNAL_PR_TOKEN` and documents the recursion prevention; the owner secret is the only pending action | the journal-workflow case in `scripts/release-workflows.test.mjs` (`E4`, `E5`), `D2`, `## Next` |
+| AC-7 (S2/S3) | the owner docs state the rules and the release intent declares both packages | `G3`, `G4` |
 
 ## Triaged steps
 
@@ -287,7 +287,19 @@ forge.
 - **E1** — scratch (to land): bun 1.4.0 reproduction of the publish gate failure.
 - **E2** — scratch (to land): the 479-issue cache sweep before the change.
 - **E3** — scratch (to land): the comma+negation simulation landing `PASS`.
-- **E4..E6, G1..G4** — filled at P2–P4 with the commands run and their exit codes.
+- **E1** — 2026-12-15, bun 1.4.0 reproduction (scratch): `cd packages/pi-nan-agentic-workflow && bunx bun@1.4.0 test test/embed-transport.test.mjs`
+  · exit 1 · `SyntaxError: Export named 'nanEmbedRaw' not found in module '…/src/pi-nan-provider.d.ts'` — the publish gate's failure reproduces; the same file under 1.4.4 is green. Probe: `bunx bun@1.4.0 -e 'Bun.resolveSync("@gtrabanco/pi-nan-provider", …)'` → `src/pi-nan-provider.d.ts` (the tsconfig `paths` map applied at runtime).
+- **E2** — 2026-12-15, the live-cache sweep before the change: `evaluate` over the 479-issue cache · `verdict: VIOLATION`, corpus `conditions=36 findings=1 advisories=31 unjudged=1`; the finding is `covered-by-open · #752 · the cited #444 is open` and the unjudged row is `#710 → #689`.
+- **E3** — 2026-12-15, the rules simulated in scratch (comma clause end + negation skip) over the same cache · `verdict: PASS`, conditions 36→28, findings 0, unjudged 0; the removed rows are the six negated and the cross-clause cite, and `#752` degrades to an advisory.
+- **E4** — 2026-12-15, red-first receipts: `bun test scripts/delivery-conditions.test.mjs` · exit 1 · 4 fail (`#752`, `#710`, `MERGED`, gh-shim) at commit `9bc1e5300`; `bun test scripts/release-workflows.test.mjs` · exit 1 · 2 fail (bun pin, journal token) in the same commit. After the implementation both suites exit 0: delivery-conditions 25 pass / 0 fail, release-workflows 34 pass / 0 fail.
+- **E5** — 2026-12-15, `rg -n "bun-version:" .github/workflows/` returns two comment lines only (`bun-version` flag absent everywhere); `rg -c "bun-version-file"` counts 11 steps across 5 workflows; `rg -n "GH_TOKEN" .github/workflows/agentic-workflow-journal.yml` answers `secrets.JOURNAL_PR_TOKEN || github.token`.
+- **E6** — 2026-12-15, `bun packages/agentic-workflow/bin/agentic-workflow.mjs unit-doc sweep-comment-scan-ci-bun-pin validate` · exit 0 · `{"ok":true,"violations":[]}`; `git diff --name-only` names only this unit's surfaces.
+- **G1** — 2026-12-15, `cd packages/pi-nan-agentic-workflow && bun run test` · exit 0 · 137 pass / 0 fail (11 files) under the pinned bun 1.4.4 — the publish gate's failing step is green at the pin (O5).
+- **G2** — 2026-12-15, `bun packages/agentic-workflow/bin/agentic-workflow.mjs delivery-conditions --sweep --issues-file /tmp/issues-cache.json --root .` · exit 0 · `verdict PASS`, corpus `issues=479 text-units=519 conditions=28 findings=0 advisories=26 unjudged=0` (O3).
+- **G3** — 2026-12-15, `bun packages/agentic-workflow/bin/agentic-workflow.mjs skill-context` · exit 0 · `PASS context budgets: 39 skills`; `… skill-context --documents` · exit 0 · `PASS context documents: 9 budgeted documents` (O7).
+- **G4** — 2026-12-15, `bun scripts/lint-changeset.mjs` · exit 0 · `ok sweep-comment-scan-ci-bun-pin.md` plus every pre-existing file; `bun test scripts/version-parity-gate.test.mjs` · exit 0 · 53 pass / 0 fail (O8).
+- **G5** — 2026-12-15, `cd packages/agentic-workflow && bun run test` (schema build + the crate's full per-file suite) · exit 0 · 112 PASS files / 0 FAIL; the delivery-conditions consumer `test/runner.dispatch.test.mjs` included.
+- **G6** — 2026-12-15, `bun test scripts/journal-carrier-ci.test.mjs` · exit 0 · 6 pass / 0 fail — the carrier workflow's command parity is untouched by this change.
 
 ## Next
 
