@@ -112,7 +112,7 @@ test("the shipped adapter names the session pi handed it", async () => {
     const row = Object.fromEntries(COLUMNS.map((column, index) => [column, rows[0][index]]));
     assert.equal(row.unit, "383-measured-acceptance");
     assert.equal(row.tokens, "321");
-    assert.equal(row.source, `pi:session=${SESSION_ID}`, "the id the adapter passes is the one pi's context carries");
+    assert.equal(row.source, `pi:session=${SESSION_ID}#execute-phase`, "the id the adapter passes is the one pi's context carries, with the phase discriminator (#946)");
   } finally {
     entry.cleanup();
   }

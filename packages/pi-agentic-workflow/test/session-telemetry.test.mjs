@@ -13,7 +13,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { TELEMETRY_SAMPLE_FIELDS } from "@gtrabanco/agentic-workflow-schema";
+import { TELEMETRY_PHASE_SOURCE_DISCRIMINATOR, TELEMETRY_SAMPLE_FIELDS } from "@gtrabanco/agentic-workflow-schema";
 
 import { createSessionTelemetry, phaseFromCommand, unitFromCommand } from "../dist/session-telemetry.js";
 import { readFileSync } from "node:fs";
@@ -508,4 +508,93 @@ test("the spine is not a stat: disabling it is ignored, because a sample without
   assert.equal(sample.unit, "383-measured-acceptance");
   assert.equal(sample.source, "pi:session=abc");
   assert.match(sample.observed, /^\d{4}-\d{2}-\d{2}$/);
+});
+
+// ── #946: per-phase rows (slice 1) ────────────────────────────────────────
+//
+// #946 changes the accumulator's emission boundary: a settled run that ends in
+// a different phase than the last written row emits its own row, carrying its
+// own phase's counts. The discriminator rides the source spelling as
+// `pi:session=<id>#<phase>` (D1) — the sink's session-only dedup guard is
+// untouched, the phase column equals the suffix, and the spine is unchanged.
+
+test("a session that ran two phases emits two rows, each carrying only its own phase's counts", () => {
+  const { telemetry, written } = accumulator({ phase: "unit-lane" });
+  telemetry.onTurnStart({ timestamp: 0 });
+  telemetry.onTurnEnd({ message: { usage: { totalTokens: 100 } } });
+  telemetry.noteUsage("subcommands", "unit-lane");
+  telemetry.emit();
+  assert.equal(written.length, 1);
+  assert.equal(written[0].phase, "unit-lane");
+  assert.equal(written[0].tokens, 100);
+
+  telemetry.notePhase("execute-phase");
+  telemetry.onTurnStart({ timestamp: 10 });
+  telemetry.onTurnEnd({ message: { usage: { totalTokens: 250 } } });
+  telemetry.noteUsage("subcommands", "execute-phase");
+  telemetry.emit();
+  assert.equal(written.length, 2, "the phase transition is its own emission boundary: two phases, two rows");
+  assert.equal(written[1].phase, "execute-phase");
+  assert.equal(written[1].tokens, 250, "the second row carries its own phase's counts, not the session's total");
+  assert.equal(written[1].subcommands, "execute-phase,unit-lane", "the usage corpus is the session's own record, not a per-phase count: it survives the slice");
+
+  telemetry.flush();
+  assert.equal(written.length, 2, "the final flush adds no third copy");
+});
+
+test("a session that ran one phase emits exactly one row, identical in shape to today's", () => {
+  const { telemetry, written } = accumulator({ phase: "execute-phase" });
+  telemetry.onTurnStart({ timestamp: 0 });
+  telemetry.onTurnEnd({ message: { usage: { totalTokens: 100 }, model: "m", provider: "nan" } });
+  telemetry.noteUsage("subcommands", "execute-phase");
+  telemetry.emit();
+  telemetry.onTurnEnd({ message: { usage: { totalTokens: 50 } } });
+  telemetry.emit();
+  telemetry.flush();
+  assert.equal(written.length, 2, "same phase: the run boundary keeps its cumulative contract");
+  assert.equal(written[1].tokens, 150, "a same-phase boundary is cumulative, never sliced");
+  assert.deepEqual(Object.keys(written[0]).sort(), [...TELEMETRY_SAMPLE_FIELDS].sort(), "the row shape is the published vocabulary, unchanged");
+});
+
+test("the source spelling carries the phase discriminator, and the suffix equals the phase column", () => {
+  const { telemetry, written } = accumulator({ source: () => "pi:session=s-42" });
+  telemetry.notePhase("unit-lane");
+  telemetry.onTurnEnd({ message: { usage: { totalTokens: 10 } } });
+  telemetry.emit();
+  assert.equal(written[0].source, `pi:session=s-42${TELEMETRY_PHASE_SOURCE_DISCRIMINATOR}unit-lane`, "the source string is the row's identity, phase included");
+  assert.equal(written[0].phase, "unit-lane");
+  assert.equal(written[0].source.split(TELEMETRY_PHASE_SOURCE_DISCRIMINATOR).at(-1), written[0].phase, "the suite pins suffix == phase column");
+
+  telemetry.notePhase("review-change");
+  telemetry.onTurnEnd({ message: { usage: { totalTokens: 5 } } });
+  telemetry.emit();
+  assert.equal(written[1].source, `pi:session=s-42${TELEMETRY_PHASE_SOURCE_DISCRIMINATOR}review-change`);
+  assert.notEqual(written[1].source, written[0].source, "two phases of one session are two distinct identities: the session-only dedup guard cannot collapse them");
+});
+
+test("a session that named no phase keeps the un-suffixed source, and a phase with a disabled spine field still keeps its identity", () => {
+  const { telemetry, written } = accumulator({ source: () => "pi:session=s-9" });
+  telemetry.onTurnEnd({ message: { usage: { totalTokens: 10 } } });
+  telemetry.flush();
+  assert.equal(written[0].source, "pi:session=s-9", "no phase was in flight: the spelling stays what it always was");
+  assert.equal(written[0].phase, null);
+
+  const disabled = accumulator({ disabled: ["phase", "source"], source: () => "pi:session=s-10" });
+  disabled.telemetry.notePhase("execute-phase");
+  disabled.telemetry.onTurnEnd({ message: { usage: { totalTokens: 10 } } });
+  disabled.telemetry.flush();
+  assert.equal(disabled.written[0].source, "pi:session=s-10#execute-phase", "the spine source is never disabled, and its discriminator rides with it");
+  assert.equal(disabled.written[0].phase, null, "a disabled phase stat is absent in the column, never absent from the identity");
+});
+
+test("a note of the phase with the same name as the one in flight slices nothing: the boundary is a transition, not a notification", () => {
+  const { telemetry, written } = accumulator();
+  telemetry.notePhase("execute-phase");
+  telemetry.onTurnEnd({ message: { usage: { totalTokens: 10 } } });
+  telemetry.emit();
+  telemetry.notePhase("execute-phase");
+  telemetry.onTurnEnd({ message: { usage: { totalTokens: 5 } } });
+  telemetry.emit();
+  assert.equal(written.length, 2);
+  assert.equal(written[1].tokens, 15, "the second boundary is the same phase: cumulative, like today");
 });

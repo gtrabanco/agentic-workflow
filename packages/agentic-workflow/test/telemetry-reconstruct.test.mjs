@@ -28,6 +28,7 @@ import {
   mergeIntoLedger,
   piAgentDir,
   reconstructProject,
+  corpusHonesty,
   reconstructRecord,
   sessionKeyOf,
   statsOf,
@@ -172,7 +173,7 @@ test("record: a transcript maps to the published sample fields, in the published
     duration_ms: null,
     subcommands: null,
     skills: null,
-    tools: null,
+    tools: "bash",
     mcps: null,
   });
   assert.equal(record.model_ms, 2000, "model_ms sums assistant durations only; the toolResult's 700ms is not model time");
@@ -182,7 +183,7 @@ test("record: the widened field list never forces a reconstruction to invent a v
   const { record } = reconstructRecord(path.join(FIXTURES, "session-full.jsonl"));
   const invented = [
     "pr", "issue", "title", "started_at", "ended_at", "duration_ms",
-    "subcommands", "skills", "tools", "mcps",
+    "mcps",
   ];
   for (const field of invented) {
     assert.equal(record[field], null, `${field} is null: a transcript answers none of them, and #855's absence is null`);
@@ -374,7 +375,7 @@ test("merge: write adds only the sessions a destination does not already carry, 
 
   const second = run(["reconstruct", "write", "--jsonl", jsonl, "--ledger", ledger], { cwd: root, env: { PI_CODING_AGENT_DIR: agent } });
   assert.equal(second.code, 0);
-  assert.deepEqual(JSON.parse(second.stdout).jsonl, { path: jsonl, status: "merged", added: 0, skipped: 2 });
+  assert.deepEqual(JSON.parse(second.stdout).jsonl, { path: jsonl, status: "merged", added: 0, skipped: 2, filled: 0 });
   assert.deepEqual(JSON.parse(second.stdout).ledger, {
     path: ledger,
     status: "merged",
@@ -648,4 +649,112 @@ test("attribution: the write receipt reports the attribution source per row and 
   assert.equal(bySession["sess-unit-write"].unit, "424-attribution-honesty");
   assert.equal(bySession["sess-read-only"].unit, null);
   assert.ok(rows.every((row) => row.source.startsWith("pi:reconstruct=")));
+});
+
+// ── #946 slice 1 × #948: the two writers' identity grammars disagree ──────
+//
+// `sessionKeyOf` (#623 S6 / #638) strips a producer prefix and keys the ledger's
+// one-row-per-session guard on what follows it: for a live per-phase row
+// (`pi:session=<id>#<phase>`, D1) that is `<id>#<phase>`. A reconstruction that
+// declared the session id alone (`pi:reconstruct=<id>`) therefore reads as a
+// different session from every per-phase row the live sink wrote for it, which is
+// what the receipt's top-level `source_disagreements` names before the operator
+// merges. The two destinations' own blocks keep the shape their cases pin.
+
+test("the write receipt names a reconstructed row whose source a live per-phase row already shares, and still merges it", () => {
+  const root = project();
+  const agent = agentStore(root, { "session-worktree.jsonl": fixture("session-worktree.jsonl") });
+  const jsonl = path.join(root, DEFAULT_JSONL);
+  fs.mkdirSync(path.dirname(jsonl), { recursive: true });
+  fs.writeFileSync(jsonl, `${JSON.stringify(liveRecord("pi:session=sess-worktree#execute-phase", { tokens: 999 }))}\n`);
+  const written = run(["reconstruct", "write", "--jsonl", jsonl, "--ledger", path.join(root, "docs/workflow/TIER_COST.md")], {
+    cwd: root,
+    env: { PI_CODING_AGENT_DIR: agent },
+  });
+  assert.equal(written.code, 0, written.stderr);
+  const receipt = JSON.parse(written.stdout);
+  assert.equal(receipt.jsonl.added, 1, "the merge appends: the two sources are not equal keys, so nothing was overwritten");
+  assert.equal(receipt.source_disagreements.length, 1, "the receipt says which session id the two writers spell differently");
+  assert.equal(receipt.source_disagreements[0].session, "sess-worktree");
+  assert.equal(receipt.source_disagreements[0].existing, "pi:session=sess-worktree#execute-phase");
+  assert.equal(receipt.source_disagreements[0].incoming, "pi:reconstruct=sess-worktree");
+  assert.equal(fs.readFileSync(jsonl, "utf8").trim().split("\n").length, 2, "both rows stand in the store: the live row is never touched");
+});
+
+test("a store with no differing spelling of the session answers an empty source_disagreements list", () => {
+  const root = project();
+  const agent = agentStore(root, { "session-worktree.jsonl": fixture("session-worktree.jsonl") });
+  const jsonl = path.join(root, DEFAULT_JSONL);
+  const written = run(["reconstruct", "write", "--jsonl", jsonl, "--ledger", path.join(root, "docs/workflow/TIER_COST.md")], {
+    cwd: root,
+    env: { PI_CODING_AGENT_DIR: agent },
+  });
+  assert.equal(written.code, 0, written.stderr);
+  const receipt = JSON.parse(written.stdout);
+  assert.deepEqual(receipt.source_disagreements, []);
+});
+
+test("merge: a reconstructed row already in the store gets its null corpus cells filled in place, from the transcript", () => {
+  const root = project();
+  const agent = agentStore(root, { "session-corpus.jsonl": fixture("session-corpus.jsonl") });
+  const jsonl = path.join(root, DEFAULT_JSONL);
+  fs.mkdirSync(path.dirname(jsonl), { recursive: true });
+  const stale = liveRecord("pi:reconstruct=sess-corpus", { tools: null, subcommands: null, skills: null, mcps: null, tokens: 951 });
+  fs.writeFileSync(jsonl, `${JSON.stringify(stale)}\n`);
+  const written = run(["reconstruct", "write", "--jsonl", jsonl, "--ledger", path.join(root, "docs/workflow/TIER_COST.md")], {
+    cwd: root,
+    env: { PI_CODING_AGENT_DIR: agent },
+  });
+  assert.equal(written.code, 0, written.stderr);
+  const rows = fs.readFileSync(jsonl, "utf8").trim().split("\n").map((line) => JSON.parse(line));
+  assert.equal(rows.length, 1, "the fill is in place: no second row for the session");
+  assert.equal(rows[0].tools, "agentic_workflow_run,bash,edit");
+  assert.equal(rows[0].subcommands, "diff-guard,phase-lint");
+  assert.equal(rows[0].skills, "unit-lane");
+  assert.equal(rows[0].mcps, null, "absence stays absence: the transcript cannot observe mcps");
+  assert.equal(rows[0].tokens, 951, "only the null corpus cells are filled; every measured cell of the row stands");
+  const second = run(["reconstruct", "write", "--jsonl", jsonl, "--ledger", path.join(root, "docs/workflow/TIER_COST.md")], {
+    cwd: root,
+    env: { PI_CODING_AGENT_DIR: agent },
+  });
+  assert.equal(second.code, 0, second.stderr);
+  assert.equal(fs.readFileSync(jsonl, "utf8").trim().split("\n").length, 1, "a second run adds nothing");
+});
+
+test("merge: a live row's corpus cells are never touched — the live sink is the row's owner", () => {
+  const root = project();
+  const agent = agentStore(root, { "session-corpus.jsonl": fixture("session-corpus.jsonl") });
+  const jsonl = path.join(root, DEFAULT_JSONL);
+  fs.mkdirSync(path.dirname(jsonl), { recursive: true });
+  const live = liveRecord("pi:session=sess-corpus#execute-phase", { tools: "read", subcommands: null, skills: null, mcps: null });
+  fs.writeFileSync(jsonl, `${JSON.stringify(live)}\n`);
+  const written = run(["reconstruct", "write", "--jsonl", jsonl, "--ledger", path.join(root, "docs/workflow/TIER_COST.md")], {
+    cwd: root,
+    env: { PI_CODING_AGENT_DIR: agent },
+  });
+  assert.equal(written.code, 0, written.stderr);
+  const rows = fs.readFileSync(jsonl, "utf8").trim().split("\n").map((line) => JSON.parse(line));
+  const liveRow = rows.find((row) => row.source === "pi:session=sess-corpus#execute-phase");
+  assert.deepEqual(liveRow, live, "the live row stands untouched, its null cells included");
+});
+
+test("merge: a cell a prior run already filled is never rewritten, and an @2 ledger row carries no corpus column", () => {
+  const root = project();
+  const agent = agentStore(root, { "session-corpus.jsonl": fixture("session-corpus.jsonl") });
+  const jsonl = path.join(root, DEFAULT_JSONL);
+  fs.mkdirSync(path.dirname(jsonl), { recursive: true });
+  const stale = liveRecord("pi:reconstruct=sess-corpus", { tools: "read", subcommands: null, skills: null, mcps: null });
+  fs.writeFileSync(jsonl, `${JSON.stringify(stale)}\n`);
+  const written = run(["reconstruct", "write", "--jsonl", jsonl, "--ledger", path.join(root, "docs/workflow/TIER_COST.md")], {
+    cwd: root,
+    env: { PI_CODING_AGENT_DIR: agent },
+  });
+  assert.equal(written.code, 0, written.stderr);
+  const rows = fs.readFileSync(jsonl, "utf8").trim().split("\n").map((line) => JSON.parse(line));
+  assert.equal(rows[0].tools, "read", "a filled cell is the row's own answer and is never rewritten");
+  assert.equal(rows[0].subcommands, "diff-guard,phase-lint", "an empty cell is filled");
+  const ledger = fs.readFileSync(path.join(root, "docs/workflow/TIER_COST.md"), "utf8");
+  const ledgerLine = ledger.split("\n").filter((line) => line.includes("pi:reconstruct=sess-corpus")).at(-1);
+  assert.ok(ledgerLine !== undefined, "@2 ledger merges the row it does not carry");
+  assert.equal(ledgerLine.includes("diff-guard"), false, "the @2 grammar declares no corpus column, so the ledger row carries none");
 });
