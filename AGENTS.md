@@ -690,6 +690,7 @@ delivery-condition-finding-vocabulary | packages/agentic-workflow-schema/src/voc
 delivery-condition-refusal-vocabulary | packages/agentic-workflow-schema/src/vocabularies.ts | schema-export:DELIVERY_CONDITION_REFUSALS | delivery-condition-refusal | no
 delivery-condition-grammar | skills/triage-issue/references/ISSUE_PROCESS.md | block:delivery-condition@1 | delivery-condition-kind | no
 delivery-condition-report | packages/agentic-workflow/README.md | block:delivery-conditions@1 | n/a | no
+exit-semantics | packages/agentic-workflow/README.md | block:exit-semantics@1 | n/a | no
 doc-provenance-grammar-family-vocabulary | packages/agentic-workflow-schema/src/doc-provenance.ts | schema-export:DOC_GRAMMAR_FAMILIES | doc-grammar-family | no
 doc-provenance-stamp | packages/agentic-workflow-schema/README.md | block:doc-provenance@1 | doc-provenance-format+doc-grammar-family | no
 continuation-refusal-vocabulary | packages/agentic-workflow-schema/src/continuation.ts | schema-export:CONTINUATION_REFUSALS | continuation-refusal-type | yes
@@ -839,7 +840,7 @@ docs/workflow/REPLICATE.md | pattern:user-facing \+ (\d+) internal\*\* | count:w
 docs/workflow/REPLICATE.md | pattern:internal\*\* \((\d+) total\) | count:discoverable | equals
 docs/workflow/REPLICATE.md | pattern:\*\*User-facing \((\d+)\) | count:user-facing | equals
 docs/workflow/REPLICATE.md | pattern:\*\*Internal \((\d+)\) | count:workflow-internals | equals
-skills/runner-contract/references/RUNNER.md | literal:bunx @gtrabanco/agentic-workflow@5.0.2 | package:version | equals
+skills/runner-contract/references/RUNNER.md | literal:bunx @gtrabanco/agentic-workflow@5.0.3 | package:version | equals
 CHANGELOG.md | package-versions | package:version | equals-each
 skills/pre-execution-review/references/POLICY.md | restates:gate-rejection-vocabulary@1:gate-rejection-type | const:GATE_REJECTION_TYPES | equals-set
 docs/workflow/README.md | pattern:The (\d+) companion npm packages | count:packages | equals

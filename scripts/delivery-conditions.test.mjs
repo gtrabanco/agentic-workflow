@@ -615,7 +615,7 @@ test("exit-semantics@1 joins REFUSAL and INSUFFICIENT-INPUT on exit 1 and is a d
   assert.match(nonPass, /share/u, "exit 1 states the two classes share the code");
   assert.match(nonPass, /distinguished by the receipt/u, "and names where the distinction lives instead");
 
-  assert.match(read("AGENTS.md"), /^\| exit-semantics \| packages\/agentic-workflow\/README\.md \| block:exit-semantics@1 \| n\/a \| no \|$/mu,
+  assert.match(read("AGENTS.md"), /^exit-semantics \| packages\/agentic-workflow\/README\.md \| block:exit-semantics@1 \| n\/a \| no$/mu,
     "the machine table is registered in normative-surfaces@1");
   assert.match(read("skills/triage-issue/references/ISSUE_PROCESS.md"), /exit-semantics@1/u,
     "the condition lifecycle cites the exit contract instead of keeping a second copy");

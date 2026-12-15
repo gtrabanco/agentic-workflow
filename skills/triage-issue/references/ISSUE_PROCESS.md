@@ -342,6 +342,8 @@ pass — while a forge that cannot be reached is a named
 `DEGRADED unavailable-forge-…` line with exit 1, never an empty corpus presented
 as truth.
 
+**Exit codes across the fail-closed readers** are the crate README's `exit-semantics@1` block: exit 1 covers a refusal and an insufficient-input alike (the receipt's own verdict distinguishes them), exit 0 is a pass or report-only receipt, exit 2 is a usage error.
+
 **Where the condition is owed.** A unit whose work is genuinely held by another
 issue records that as the forge's native `blocked-by` relation (authoritative,
 per the relationships rule above) and, when it also writes a condition, cites the

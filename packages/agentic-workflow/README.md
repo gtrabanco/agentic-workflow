@@ -1238,6 +1238,24 @@ installed | YYYY-MM-DD | the install date; a real calendar day, and the age the 
 axis | a review axis name | what the skill covers, so `product-audit` can tell it apart from the workflow's own pack
 ```
 
+## Exit semantics — the fail-closed reading producers (issue #991)
+
+Every fail-closed reading producer summarizes one question in its exit code: did
+the command return a clean, trustworthy answer? This table is the one contract a
+caller or a model reads instead of guessing per command; a command's own row
+still states its special cases. A REFUSAL and an INSUFFICIENT-INPUT share exit 1
+— the distinction is the typed verdict or refusal line in the receipt, never the
+exit code. A report-only producer's finding is its answer, so it exits 0; a
+gating producer's finding exits 1.
+
+```text
+exit-semantics@1
+exit | class | rule
+0 | pass | a completed reading whose answer is a pass, or a report-only producer's receipt (its findings are the answer); an advisory never flips it
+1 | non-pass | a gating producer's finding or violation, a refusal (carrier absent or malformed corpus), or an insufficient-input/unresolved verdict: REFUSAL and INSUFFICIENT-INPUT share exit 1, distinguished by the receipt's own verdict or refusal line, never by the exit code
+2 | usage | a caller error: an unknown flag, a missing required argument, or an explicitly named input path that is absent or unreadable — a check that did not run is never a pass
+```
+
 ## `delivery-conditions` — the block a sweep prints (issue #704)
 
 The command's machine receipt is one fixed block, byte-stable for a given
