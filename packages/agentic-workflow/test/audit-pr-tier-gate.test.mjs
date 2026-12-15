@@ -178,11 +178,14 @@ test("the risk-tiers.md tier table names both rows: standard's receipt-only clos
   // the tier-gated closeout reads; it must name standard's receipt-only
   // closeout and keep high's ordered terminal stage verbatim.
   const tiers = read("skills/execute-phase/references/risk-tiers.md");
-  const highRow = tiers.split("\n").find((line) => /\|\s*`high`\s*\|/u.test(line));
+  // The tier table's own rows begin with the tier as the first cell; other
+  // tables in the file mention the tier names mid-row.
+  const rowFor = (name) => tiers.split("\n").find((line) => new RegExp("^\\|\\s*`" + name + "`\\s*\\|", "u").test(line.trim()));
+  const highRow = rowFor("high");
   assert.ok(highRow, "the high row exists");
   assert.match(highRow, /\/review-change`, then `\/audit-pr/u, "the high row keeps the ordered terminal stage");
 
-  const standardRow = tiers.split("\n").find((line) => /\|\s*`standard`\s*\|/u.test(line));
+  const standardRow = rowFor("standard");
   assert.ok(standardRow, "the standard row exists");
   assert.match(standardRow, /machine gate/u, "the standard row names the machine gate");
   assert.match(standardRow, /receipt-only|receipt only/iu, "the standard row names the receipt-only closeout");
