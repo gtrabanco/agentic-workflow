@@ -193,8 +193,8 @@ docs/research/2026-11-12-input-quality-and-editing/papers-sweep.md | 2-rarely | 
 docs/research/2026-11-13-tool-doctor-inventory.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/research/2026-11-15-all-code-is-slop-mapping.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/research/papers-sweep-2026-12-04.md | 2-rarely | scanned | structural scan: section headings (terrain/repo modes/paper table/P1–Px proposals), arXiv owner pointers, proposal command shapes
-docs/research/2026-12-15-model-capability-fixture/EXPERIMENT.md | 2-rarely | scanned | structural scan: the question, the method paragraph, the per-model matrix table and the findings list
-docs/research/2026-12-15-model-capability-fixture/RUN_LOG.md | 2-rarely | scanned | structural scan: the run-inventory table header and the environment-notes footer
+docs/research/2026-12-15-model-capability-fixture/EXPERIMENT.md | 2-rarely | scanned | structural scan: the Session 1 capability matrix, the Session 2 recut-validation table, findings and method caveats — carried byte-identical from commit 53da31f29 so the fix #1004 recut cites a live path; the reading-coverage gate named it unrowed at the unit's P7 gate run
+docs/research/2026-12-15-model-capability-fixture/RUN_LOG.md | 2-rarely | scanned | structural scan: the 12 run rows and the environment notes — carried byte-identical from commit 53da31f29; the reading-coverage gate named it unrowed at the unit's P7 gate run
 docs/research/2026-11-16-product-audit-extensibility.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/research/2026-11-17-issue-621-claimed-surface-verification.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/research/2026-11-20-issue-663-skill-surface-diagnosis.md | 2-rarely | full | authored this session as the issue #663 diagnosis; read end-to-end as written
