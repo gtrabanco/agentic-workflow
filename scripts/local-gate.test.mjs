@@ -20,7 +20,7 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { DEPS, GATE_RESULT_SCHEMA, OUTPUT_TAIL_BYTES, PRE_PUSH_BUDGET_SECONDS, STEPS, composeRunnerSteps, gateResultDocument, hookBody, parseImpactVerdict, peerFloor, piCompatInstalls, prepareRunnerSteps, scheduleSteps, stepEnv, workspacePackageDirs } from "./local-gate.mjs";
+import { DEPS, GATE_RESULT_SCHEMA, OUTPUT_TAIL_BYTES, PRE_PUSH_BUDGET_SECONDS, STEPS, WALL_BUDGET_SECONDS, WALL_REPORT_TOP, composeRunnerSteps, gateResultDocument, hookBody, parseImpactVerdict, parseSuiteCosts, peerFloor, piCompatInstalls, prepareRunnerSteps, scheduleSteps, stepEnv, wallReport, workspacePackageDirs } from "./local-gate.mjs";
 import { RUNNER_COMMANDS } from "../packages/agentic-workflow/src/runner/cli.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -1347,4 +1347,62 @@ test("the pool's progress counter numbers its own dispatch, so the prelude never
   assert.match(run.stdout, /\[1\/1\] log-immutability/u, "one pooled step is 1/1, not 0/1");
   assert.doesNotMatch(run.stdout, /\[0\//u, "no pooled step is ever numbered zero");
   assert.equal(gitIn(["log", "-1", "--format=%s"]), "chore(telemetry): machine ledger rows");
+});
+
+// ---------------------------------------------------------------------------
+// The wall report (issue #840 AC6): the completion path names the slowest
+// suites and their costs on stderr, with the <=180s wall as the budget line.
+// ---------------------------------------------------------------------------
+
+test("the wall is declared at 180s and the report is its budget line plus the slowest suites", () => {
+  assert.equal(WALL_BUDGET_SECONDS, 180, "the 3-minute push-gate wall is the declared budget");
+  const costs = new Map([
+    ["scripts/slow.test.mjs", 42.5],
+    ["packages/agentic-workflow/test/mid.test.mjs", 18.25],
+    ["scripts/fast.test.mjs", 1.5],
+  ]);
+  const report = wallReport({ costs, seconds: 120 });
+  assert.equal(report.over, false, "a run inside the wall is not named over it");
+  assert.match(report.lines[0], /^wall: budget 180s — this run took 120s$/u, "the budget line names the wall");
+  assert.match(report.lines.join("\n"), /42\.5s\s+scripts\/slow\.test\.mjs/u, "the slowest suite is named with its measured cost");
+  assert.ok(
+    report.lines.indexOf("  42.5s  scripts/slow.test.mjs") < report.lines.indexOf("  18.3s  packages/agentic-workflow/test/mid.test.mjs"),
+    "slowest first",
+  );
+  assert.equal(report.rows[0].suite, "scripts/slow.test.mjs");
+});
+
+test("a run past the wall is flagged over, and the report names at most the declared tail", () => {
+  const costs = new Map(Array.from({ length: WALL_REPORT_TOP + 5 }, (_, index) => [`scripts/s${index}.test.mjs`, index + 1]));
+  const report = wallReport({ costs, seconds: 240 });
+  assert.equal(report.over, true, "a run over the 180s wall says so");
+  assert.equal(report.rows.length, WALL_REPORT_TOP, "the report is bounded to the declared top tail");
+  assert.equal(report.rows[0].cost, WALL_REPORT_TOP + 5, "the slowest suite leads");
+});
+
+test("a run with no measured suite cost says so, never inventing a slowest suite", () => {
+  const report = wallReport({ costs: new Map(), seconds: 12 });
+  assert.equal(report.rows.length, 0);
+  assert.match(report.lines.join("\n"), /no per-suite cost lines were measured/u);
+});
+
+test("parseSuiteCosts reads the suite runner's own PASS/FAIL cost lines and the last measurement wins", () => {
+  const costs = parseSuiteCosts(
+    ["PASS scripts/a.test.mjs (0.4s)", "PASS packages/agentic-workflow/test/b.test.mjs (12.5s)", "FAIL scripts/c.test.mjs (3.0s) — timeout", "not a cost line"].join("\n"),
+  );
+  assert.equal(costs.get("scripts/a.test.mjs"), 0.4);
+  assert.equal(costs.get("packages/agentic-workflow/test/b.test.mjs"), 12.5);
+  assert.equal(costs.get("scripts/c.test.mjs"), 3.0, "a FAIL line still carries the suite's measured cost");
+  assert.equal(costs.size, 3);
+  const twice = parseSuiteCosts(["PASS scripts/a.test.mjs (0.4s)", "PASS scripts/a.test.mjs (9.1s)"].join("\n"));
+  assert.equal(twice.get("scripts/a.test.mjs"), 9.1, "the larger measurement wins");
+});
+
+test("the gate's completion path writes the wall report to stderr, never to the receipt stdout", () => {
+  const { dir } = ledgerSandbox();
+  fs.appendFileSync(path.join(dir, "docs", "workflow", "TIER_COST.md"), "| 2 | 20 |\n");
+  const run = gate(["--only", "machine-ledger-commit", "--jobs", "1", "--skip-network", "--repo", dir]);
+  assert.equal(run.status, 0, run.stderr);
+  assert.match(run.stderr, /^wall: budget 180s — this run took \d+s$/mu, "the wall budget line is on stderr");
+  assert.doesNotMatch(run.stdout, /^wall: budget/mu, "the machine receipt stdout carries no wall report");
 });
