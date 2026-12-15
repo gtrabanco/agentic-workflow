@@ -5,6 +5,10 @@ at cut time — the same step that writes the repository's companion row — nev
 The whole train's history, including the other packages, is in the repository's
 [`CHANGELOG.md`](../../CHANGELOG.md).
 
+## [5.0.3] - 2026-12-15
+
+Unified train bump — re-bundles the runner-contract skill at the 5.0.3 pin; the #991 crate fix rides the moved dependency pin
+
 ## [5.0.2] - 2026-12-12
 
 Unified train bump — re-bundles the runner-contract skill at the 5.0.2 pin; the #926 crate fix rides the moved dependency pin
