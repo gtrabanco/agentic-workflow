@@ -230,6 +230,8 @@ OPEN rows only: a row a review persisted as fix-now work and no fold has closed 
   feat(tests): unit test-LOC ladder + 3-minute push-gate wall + test residency migration
   ```
 - **P1** — 2026-12-15 05:20, bootstrap: pre-spec written (`questions: none` — the honest conflict is owner-settled in the issue body, the ladder semantics owner-settled by the 2026-12-15 reframe); SPEC created with S1–S7 + reframe corrections S5a/S2a, ACs induced from the issue's own cut, tier verdict pasted (standard, no signals); decisions.md opened with design Q1 (the trend report's home). Prior session's uncommitted bootstrap detected and redone — see Known pre-existing issues. → next: triage.
+- **P2** — 2026-12-15 05:30, triage block pasted verbatim (E1: `runner unit-route --triage 840-test-economy-ladder` exit 0, 9 steps, none skipped, fused design+plan); obligation ledger O1–O8 cut planned; relay hand-off question recorded for the plan→execute boundary. → next: research.
+- **P3** — 2026-12-15 05:35, research step: four repo-answered receipts recorded in `research.md` (the real migration count is 111, not the issue's 64; the wall report does not exist yet; the issue's counts drifted since 2026-12-09). → next: design (fused with plan).
 
 ## Next
 
