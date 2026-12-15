@@ -55,8 +55,9 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2.2.0
         with:
-          # Lockstep with the other workflows: 1.4.0 writes lockfile version 2.
-          bun-version: 1.4.0
+          # Lockstep with every workflow: the committed .bun-version pin (the
+          # workspace lock is version 2, which an older bun cannot parse).
+          bun-version-file: .bun-version
 
       - name: Install workspace
         run: bun install --frozen-lockfile

@@ -151,7 +151,7 @@ jobs:
       - name: Setup Bun (one workspace lock at the root — kept in lockstep with CI)
         uses: oven-sh/setup-bun@v2.2.0
         with:
-          bun-version: 1.4.0
+          bun-version-file: .bun-version
       # Issue #723's follow-up made release.mjs an eager importer of the
       # projection engine and the schema package, so the plan needs the
       # workspace's node_modules links — never assumed. The schema dist the
@@ -234,7 +234,7 @@ jobs:
       - name: Setup Bun (one workspace lock at the root — kept in lockstep with CI)
         uses: oven-sh/setup-bun@v2.2.0
         with:
-          bun-version: 1.4.0
+          bun-version-file: .bun-version
 
       # Issue #723's follow-up made release.mjs an eager importer of the
       # projection engine and the schema package, and apply runs before the
@@ -386,7 +386,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2.2.0
         with:
-          bun-version: 1.4.0
+          bun-version-file: .bun-version
       # Publish and dist-tag writes both go through Trusted Publishing:
       # OIDC needs npm >= 11.5.1 to publish and >= 11.21 to move a dist-tag.
       - name: Ensure npm supports Trusted Publishing (>= 11.21 — publish + dist-tag)
@@ -552,11 +552,11 @@ jobs:
           registry-url: "https://registry.npmjs.org"
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2.2.0
-        # Lockstep with the bun that generates the committed workspace lock
-        # (1.4.0 writes lockfile version 2, which 1.3.14 cannot parse — a
-        # skew fails `bun install --frozen-lockfile` before the gate runs).
+        # Lockstep with the committed pin, .bun-version: the workspace lock is
+        # version 2, which an older bun cannot parse — a skew fails
+        # `bun install --frozen-lockfile` before the gate runs.
         with:
-          bun-version: 1.4.0
+          bun-version-file: .bun-version
       # Publish and dist-tag writes both go through Trusted Publishing:
       # OIDC needs npm >= 11.5.1 to publish and >= 11.21 to move a dist-tag.
       - name: Ensure npm supports Trusted Publishing (>= 11.21 — publish + dist-tag)
@@ -626,7 +626,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2.2.0
         with:
-          bun-version: 1.4.0
+          bun-version-file: .bun-version
       # Publish and dist-tag writes both go through Trusted Publishing:
       # OIDC needs npm >= 11.5.1 to publish and >= 11.21 to move a dist-tag.
       - name: Ensure npm supports Trusted Publishing (>= 11.21 — publish + dist-tag)
@@ -707,7 +707,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2.2.0
         with:
-          bun-version: 1.4.0
+          bun-version-file: .bun-version
       # Publish and dist-tag writes both go through Trusted Publishing:
       # OIDC needs npm >= 11.5.1 to publish and >= 11.21 to move a dist-tag.
       - name: Ensure npm supports Trusted Publishing (>= 11.21 — publish + dist-tag)
@@ -817,7 +817,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2.2.0
         with:
-          bun-version: 1.4.0
+          bun-version-file: .bun-version
       # Publish and dist-tag writes both go through Trusted Publishing:
       # OIDC needs npm >= 11.5.1 to publish and >= 11.21 to move a dist-tag.
       - name: Ensure npm supports Trusted Publishing (>= 11.21 — publish + dist-tag)

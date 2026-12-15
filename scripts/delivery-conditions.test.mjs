@@ -187,6 +187,64 @@ test("a condition citing no issue number is condition-uncarried, never a silent 
   assert.equal(report.verdict, "PASS");
 });
 
+/* ------------------------------------------------- extraction clause boundary */
+
+test("#752: a citation after the comma belongs to the next clause, never the phrase's", () => {
+  // The live false positive of run 49402545124: the phrase closes its clause at
+  // the comma, and #444 sits in the clause after it.
+  const sentence = "That is the \"compatible endpoint\" #614's retrospective fixture waits for, and #444's SystemOne substrate builds on.";
+  const rows = dc.extractConditions(sentence);
+  const waits = rows.filter((row) => row.kind === "waits-for");
+  assert.ok(waits.length > 0, "the phrasing is still recognised");
+  for (const row of waits) assert.deepEqual(row.cites, [], "the comma ends the clause: #444 is not its citation");
+
+  const report = dc.evaluate({
+    issues: [issue(752, "CLOSED", sentence), issue(444, "OPEN"), issue(614, "OPEN")],
+  });
+  assert.deepEqual(report.findings, [], "no coverage stall is invented from the next clause");
+  assert.equal(report.verdict, "PASS");
+});
+
+test("a multi-cite clause keeps its citations before the comma", () => {
+  const rows = dc.extractConditions("Closed as covered by #260 and #704.");
+  const covered = rows.find((row) => row.kind === "covered-by");
+  assert.ok(covered, "the positive phrasing is extracted");
+  assert.deepEqual(covered.cites, [260, 704], "both citations stay inside the clause");
+});
+
+test("#710: a negated coverage phrase is no delivery condition", () => {
+  // The live sentence that kept the sweep UNRESOLVED: a residue row that says the
+  // coverage is ABSENT. The negation inverts the claim, so no condition is recorded.
+  assert.deepEqual(dc.extractConditions("| #679 residue not covered by PR #689 | PR #689 closed bin/pin |"), []);
+  assert.deepEqual(dc.extractConditions("- Other bare invocations not covered by the S3 sweep criteria"), []);
+  assert.deepEqual(dc.extractConditions("Not covered by automated tests"), []);
+
+  const report = dc.evaluate({
+    issues: [issue(710, "CLOSED", "| #679 residue not covered by PR #689 | PR #689 closed bin/pin |")],
+  });
+  assert.deepEqual(report.findings, []);
+  assert.equal(report.corpus.unjudged, 0, "no unresolved citation is invented from a negation");
+  assert.equal(report.verdict, "PASS");
+});
+
+test("a MERGED pull-request state reads as CLOSED, so a delivered cover judges satisfied", async (t) => {
+  const dir = scratch(t);
+  const cache = path.join(dir, "issues.json");
+  fs.writeFileSync(
+    cache,
+    JSON.stringify([
+      { number: 710, state: "CLOSED", body: "Closed as covered by #689, which delivered the bin halves." },
+      { number: 689, state: "MERGED", body: "" },
+    ]),
+    "utf8",
+  );
+  const read = await dc.readCorpus({ issuesFile: cache });
+  assert.equal(read.issues.find((row) => row.number === 689)?.state, "CLOSED", "MERGED is delivered");
+  const report = dc.evaluate({ issues: read.issues });
+  assert.deepEqual(report.findings, []);
+  assert.equal(report.conditions.find((row) => row.issue === 710)?.verdict, "satisfied");
+});
+
 /* ------------------------------------------------------------- close-time guard */
 
 test("close-check refuses covered-by against an OPEN cited issue, naming the blocked-by route", async () => {
@@ -236,6 +294,50 @@ test("a roadmap row still in flight is judged open, so its coverage claim is onl
   });
   assert.deepEqual(report.findings, []);
   assert.equal(report.conditions.find((row) => row.issue === 667)?.verdict, "pending");
+});
+
+test("the comment scan calls gh search with flags the real cli accepts and finds the comment condition", async (t) => {
+  const dir = scratch(t);
+  const log = path.join(dir, "gh-argv.log");
+  const gh = path.join(dir, "gh");
+  fs.writeFileSync(
+    gh,
+    `#!/bin/sh
+printf '%s\\n' "$*" >> "${log}"
+case "$1" in
+  issue)
+    case "$2" in
+      list) printf '%s' '[{"number":301,"state":"CLOSED","body":""},{"number":260,"state":"OPEN","body":""}]' ;;
+      view) printf '%s' '{"number":301,"state":"CLOSED","body":"","comments":["Reabrir #301 cuando #260 lande"]}' ;;
+    esac ;;
+  search)
+    case " $* " in
+      *" --state all "*) echo 'invalid argument "all" for "--state" flag: valid values are {open|closed}' >&2; exit 1 ;;
+    esac
+    printf '%s' '[{"number":301}]' ;;
+esac
+`,
+    "utf8",
+  );
+  fs.chmodSync(gh, 0o755);
+
+  const read = await dc.readCorpus({ ghBin: gh, cwd: dir });
+  assert.ok(read.issues.some((row) => row.number === 301), "the issue list is read");
+  assert.deepEqual(
+    read.degradations.filter((code) => code.startsWith("unavailable-forge-comment-scan-")),
+    [],
+    "the comment scan runs clean: --state all is not a value gh search accepts",
+  );
+  const argv = fs.readFileSync(log, "utf8").split("\n").filter(Boolean);
+  const searches = argv.filter((line) => line.startsWith("search "));
+  assert.ok(searches.length > 0, "the comment scan ran");
+  for (const line of searches) assert.doesNotMatch(line, /--state/u, "search issues takes no --state flag");
+
+  const report = dc.evaluate({ issues: read.issues });
+  const condition = report.conditions.find((row) => row.issue === 301 && row.via === "comment");
+  assert.ok(condition, "the comment-carried condition reaches the corpus");
+  assert.equal(condition.kind, "reopen-when");
+  assert.deepEqual(condition.cites, [260]);
 });
 
 test("a cache file is deterministic; a failed forge read degrades by name and never reads as an empty corpus", async (t) => {
