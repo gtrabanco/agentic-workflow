@@ -8,7 +8,7 @@
  * this script, so a push spends no runner minutes and the command a contributor
  * runs before pushing is byte-for-byte the command CI runs.
  *
- * Concurrency: `jobs` workers (one per CPU capped at 4 by default; `--jobs`
+ * Concurrency: `jobs` workers (one per CPU capped at 6 by default per `DEFAULT_JOBS_CAP`, the owner of the number — docs/workflow/TEST_ECONOMY.md records the measurement; `--jobs`
  * overrides and `--jobs auto` sizes from the load average) pull the next step
  * whose prerequisites — the `DEPS` graph — have all passed. The graph exists because table order no longer serializes the
  * steps: `schema-build`'s tsc writes dist/, and both the schema node-compat
