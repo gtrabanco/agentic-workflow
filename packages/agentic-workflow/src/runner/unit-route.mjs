@@ -66,7 +66,19 @@ export const READ_SET_MAX = 12;
 /** Longest echoed cell before the sanitizer truncates it. */
 export const CELL_MAX = 160;
 
-const ROUTES = Object.freeze(["replan", "decision", "product", "fold", "execute", "close-out", "historical", "plan-from-issue"]);
+export const ROUTES = Object.freeze(["replan", "decision", "product", "fold", "execute", "close-out", "historical", "plan-from-issue"]);
+
+/**
+ * The tier-aware close-out command (unit 974 S3, #829): the audit-pr **session**
+ * runs for the `high` tier only. A `standard` tier closes receipt-only on the
+ * machine gate's own verdict (`runner audit-pr-gate evaluate` over the
+ * `review-change:pass` receipt + the `gate-receipt@1`), with no session owed;
+ * `/audit-pr` stays the owner's optional escalation, never a required session.
+ * The `high` tier keeps today's ordered terminal stage (`/audit-pr`) exactly.
+ */
+export function closeoutCommand(tier) {
+  return tier === "standard" ? "receipt-only — runner audit-pr-gate evaluate" : "/audit-pr";
+}
 const PLAN_ROUTE = /replan[- ]in[- ]unit|owned by plan|plan owner|plan-owner/i;
 const DECISION_ROUTE = /decision[- ]required|surface (the )?decision|needs a decision/i;
 /** #293: the `Route` cell review-change persists for a product-owned row
@@ -1301,10 +1313,12 @@ export function computeRoute(token) {
     command = "/fold-findings";
   } else if (status === "done") {
     // The work is finished; the only step left is the merge gate. Routing here to
-    // `/execute-phase` sent an operator at a fully-ticked unit (F24).
+    // `/execute-phase` sent an operator at a fully-ticked unit (F24). The tier
+    // gates the closeout (unit 974 S3, #829): a `standard` unit closes
+    // receipt-only on the machine gate; `high` keeps the `/audit-pr` session.
     route = "close-out";
     selected = [];
-    command = "/audit-pr";
+    command = closeoutCommand(recordedTier(doc));
   } else if (status === "absent") {
     // A known unit whose status source is gone — the index row is removed only
     // after the merge — is archived, not pending work (F32). The `next:` prose
