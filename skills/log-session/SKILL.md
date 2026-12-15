@@ -149,8 +149,10 @@ the HEAD sha and start time at session open.
      NEW fragment whose block names the one it corrects, the lint reads the
      pair as one entry plus its correction, and the aggregator lands the
      correction once; a shared-slug (`local`) entry can be named only while the
-     slot is empty, so once you hold one you correct that one. An entry already
-     in `docs/LOGS.md` has no fragment left to name: append a new one.
+     slot is empty, only as the newest `local` fragment of the conversation's
+     own branch and kind, and only when the correction is newer than it — so
+     once you hold one you correct that one. An entry already in `docs/LOGS.md`
+     has no fragment left to name: append a new one.
 
    Omit `--decisions` / `--next` when there is nothing real to record — the script drops the line
    rather than emitting an empty one. A user-supplied note is prepended to the
