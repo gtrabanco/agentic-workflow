@@ -302,7 +302,7 @@ test("record: the December fleet is recorded at the pin that first asserted it",
     "flat",
     "feature #942: an opt-in cache never engages on this route, so opus bills the input rate",
   );
-  assert.equal(MODEL_CAPABILITY_PROVENANCE.version, "1.10.1", "the pin names the release that first asserted this record");
+  assert.equal(MODEL_CAPABILITY_PROVENANCE.version, "1.10.2", "the pin names the release that first asserted this record");
 });
 
 test("record: the phase count is this preset's policy, applied to the recorded facts", async () => {
