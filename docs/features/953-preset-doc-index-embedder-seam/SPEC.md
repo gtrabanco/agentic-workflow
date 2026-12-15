@@ -157,7 +157,16 @@ shipped generic client is the seam's default and stays.
 - **No change to batch/pacing/backoff/store** — they stay in the crate where
   they already are (S2's own words).
 - **No provider package change** (`@gtrabanco/pi-nan-provider`) — its surface
-  is consumed as published at the pinned 1.10.1.
+  is consumed as published at the unit's cut pin (1.10.1 at the cut; the pin
+  later moved to 1.10.2 through fix/989-pin-drift-alerts).
+
+> **Errata (2026-12-15, fix/no-issue-989-verify-advisories).** The pin the
+> receipts below quote (O9, E17, E22, E25, E27) is the **cut pin, 1.10.1** —
+> each names what was true when this unit closed. The intentional pin moved to
+> 1.10.2 in fix/989-pin-drift-alerts with its own receipts (E-line and the
+> `pin 1.10.2` generator verdict there); an edit of these frozen values would
+> falsify dated evidence, so per `IR11` the errata line, not a re-cut, is the
+> currency repair.
 
 ## Risk tier
 
