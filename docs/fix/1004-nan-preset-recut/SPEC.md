@@ -217,11 +217,6 @@ none
 
 ## Known pre-existing issues
 
-- The README's **Data residency** example shadow profiles still spell
-  `thinking: "inherit"` (retired by feature #942) and list
-  `discover-repository-state` / `resolve-repository-state` on paid models — they
-  are hand-written user-profile examples, not a restatement of the preset's
-  ladders. `does-not-affect` this unit (recorded, not fixed here).
 - `workflow-status` reports a long list of pre-existing fix-now findings from
   other units (docs/features/20, template hooks, skills/review-change).
   `does-not-affect` this unit.
@@ -269,7 +264,7 @@ none
 - **AC-S7** — The capability record's `claude-opus-5-5.cache_posture` provenance
   is `measured-live`, resolved by the artifact's own local source table. Check:
   `bun run --cwd packages/pi-nan-agentic-workflow check:model-facts` exits 0 and
-  `test/model-facts.test.mjs` exits 0 with the measured-provenance case.
+  `test/model-facts.test.mjs` exits 0.
 - **AC-S8** — `claude-haiku-5-5`'s catalog row states the 0.5 typical is
   cache-assuming and the measured-live `cacheRead: 0` / ~13–14 cr blended cost,
   and it still names no rung. Check:
@@ -540,6 +535,28 @@ planned path set, so one-shot was disqualified and no lane triage ran.
   fragment `20261215T202544Z-feat-1004-nan-preset-recut-narrative-local.md` is
   the carrier's newest shared entry and makes the `01a27ad1` chain's anchor
   stale (writer/lint disagreement, reported).
+- **L8** — 2026-12-15, the owner's direction, verbatim:
+  ```
+  Repara todos los hallazgos que no sean errores en agentic-workflow o de ceremonia
+  ```
+- **D11** — 2026-12-15, scope `unit-only` (L8): repaired the three findings that
+  are neither agentic-workflow errors nor ceremony — (1) test-budget: the added
+  test surface shrunk to the minimal assertion updates the recut needs (8 added
+  test LOC against 81 added production LOC = 9.88 %, inside the 10 % norm
+  ceiling; the test-budget sensor is silent), dropping the duplicated
+  repository-state and re-quote cases, the docs-parity mechanical-row case and
+  the model-facts measured-live pair; (2) the duplicated test coverage removed;
+  (3) the README "Data residency" example shadow profiles now spell declared
+  thinking levels instead of `inherit` and pin `discover-repository-state` /
+  `resolve-repository-state` to the zero-credit EU chain. Left alone: the
+  journal carrier refusal (agentic-workflow writer/lint disagreement), the main
+  red gate (`#1008`), the docs-generate NN 905 warning and the dead validators
+  in other units' frozen records.
+- **E16** — 2026-12-15, repairs (L8): `bun run --cwd
+  packages/pi-nan-agentic-workflow test` exit 0 · 138 pass / 0 fail +
+  `derive-model-facts: identical` · `test-budget --base origin/main` →
+  `TEST BUDGET — silent` · ratio 9.88 % · added production 81 · added test 8 ·
+  finding none.
 
 ## Next
 

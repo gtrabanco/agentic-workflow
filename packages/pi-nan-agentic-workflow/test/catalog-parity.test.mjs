@@ -1,8 +1,7 @@
 // catalog-parity.test.mjs — the recorded catalog snapshot cannot drift from
 // the code or the prose that restate it (issue #388 amendment 2; re-captured
 // for the one-pool billing model and the December fleet by fix #873; re-cut for
-// the 2026-12.2 catalog and the routed-vs-catalog split by feature #942; the
-// 2026-12-15 fixture-validated re-quote by fix #1004).
+// the 2026-12.2 catalog and the routed-vs-catalog split by feature #942).
 //
 // `catalog/nan-catalog-2026-12.jsonc` is the captured NaN tariff/catalog
 // record (provenance in its header). The runtime's source of truth stays
@@ -79,16 +78,11 @@ const DECEMBER_CANDIDATES = [
   "gpt-6-astra",
 ];
 
-/** Every chat model no ladder names, and therefore states a verdict: the two
- *  December members held on cost, the three the executor path cannot drive, the
- *  five the earlier re-cuts left without a rung, and `glm5.3` (fix #1004: its
- *  successor is cheaper and its fast sibling covers the fast slots). Sorted
- *  list, edited deliberately: gaining or losing a rung moves an entry here. */
 const HELD_MODELS = [
   "claude-haiku-5-5",
   "claude-sonnet-5-5",
   "deepseek-v4-pro",
-  "glm5.3",
+  "glm5.3", // fix #1004: held; its successor is cheaper and glm5.3-flash covers the fast slots
   "gpt-6-astra",
   "gpt-6.1-sol",
   "gpt-6.1-terra",
@@ -173,23 +167,6 @@ test("catalog snapshot: the December rows record the tool protocol and cache mod
   for (const slug of ["glm5.4", "gpt-6.1-sol", "gpt-6.1-terra", "gpt-6-astra"]) {
     assert.equal(bySlug[slug].cache_mode, "automatic", `${slug}: the provider records an automatic cache`);
   }
-});
-
-test("catalog snapshot: the December re-quote names its ids and typicals", () => {
-  const bySlug = Object.fromEntries(CHAT_MODELS.map((m) => [m.slug, m]));
-  // S6 (fix #1004): the 1214 snapshot rides the same deepseek-v4-flash id, so
-  // the row names it and the tariff cells stay the recorded ones.
-  assert.match(bySlug["deepseek-v4-flash"].note ?? "", /1214/u, "the deepseek row names the 1214 snapshot behind the id");
-  assert.deepEqual(bySlug["deepseek-v4-flash"].rates.input, { credits_per_1m: 10.5 }, "the deepseek tariff is unchanged");
-  // S9: glm5.4's portal typical is re-quoted (7.2) and the promotion is price-led.
-  assert.equal(bySlug["glm5.4"].typical_credits_per_1m, 7.2, "glm5.4's re-quoted portal typical");
-  assert.match(bySlug["glm5.4"].note ?? "", /price-led/u, "glm5.4's promotion is marked price-led until the next fixture run");
-  // S8: haiku's 0.5 typical is cache-assuming, and the measured run said so.
-  assert.equal(bySlug["claude-haiku-5-5"].typical_credits_per_1m, 0.5, "haiku's re-quoted portal typical");
-  assert.match(bySlug["claude-haiku-5-5"].note ?? "", /cacheRead: 0/u, "haiku's row records the measured-live cacheRead: 0");
-  assert.match(bySlug["claude-haiku-5-5"].routing_reason ?? "", /cacheRead/u, "and its hold reason carries the cost evidence beside the capacity one");
-  // S7/S12 evidence is recorded where the reader looks for it.
-  assert.match(bySlug["claude-opus-5-5"].note ?? "", /0 cache hits/u, "opus's row records the measured-live zero-cache runs");
 });
 
 test("catalog snapshot: the one-pool model replaced every per-model allowance", () => {

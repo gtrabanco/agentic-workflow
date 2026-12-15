@@ -528,79 +528,79 @@ chain (the `default` profile and anything not shadowed).
 {
   "profiles": {
     "nan.quality": {
-      "default": { "model": ["nan/glm5.3", "nan/deepseek-v4-flash"], "thinking": "inherit" },
+      "default": { "model": ["nan/glm5.3", "nan/deepseek-v4-flash"], "thinking": "minimal" },
       "commands": {
         "audit-pr": { "model": ["nan/glm5.3", "nan/deepseek-v4-flash"], "thinking": "high" },
         "product-audit": { "model": ["nan/glm5.3", "nan/deepseek-v4-flash"], "thinking": "high" },
         "unit-lane": { "model": ["nan/glm5.3"], "thinking": "high" },
         "review-change": { "model": ["nan/glm5.3-flash", "nan/glm5.3", "nan/deepseek-v4-flash"], "thinking": "high" },
-        "triage-issue": { "model": ["nan/glm5.3-flash", "nan/glm5.3", "nan/deepseek-v4-flash"], "thinking": "inherit" },
-        "init-workspace": { "model": ["nan/glm5.3-flash", "nan/glm5.3", "nan/deepseek-v4-flash"], "thinking": "inherit" },
-        "advance": { "model": ["nan/glm5.3-flash", "nan/glm5.3", "nan/deepseek-v4-flash"], "thinking": "inherit" },
-        "execute-phase": { "model": ["nan/glm5.3", "nan/deepseek-v4-flash"], "thinking": "inherit" },
-        "fold-findings": { "model": ["nan/glm5.3", "nan/deepseek-v4-flash"], "thinking": "inherit" },
-        "discover-repository-state": { "model": ["nan/glm5.3", "nan/deepseek-v4-flash"], "thinking": "inherit" },
-        "resolve-repository-state": { "model": ["nan/glm5.3", "nan/deepseek-v4-flash"], "thinking": "inherit" },
-        "audit-docs": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "inherit" },
-        "log-session": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "inherit" },
-        "workflow-status": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "inherit" }
+        "triage-issue": { "model": ["nan/glm5.3-flash", "nan/glm5.3", "nan/deepseek-v4-flash"], "thinking": "minimal" },
+        "init-workspace": { "model": ["nan/glm5.3-flash", "nan/glm5.3", "nan/deepseek-v4-flash"], "thinking": "high" },
+        "advance": { "model": ["nan/glm5.3-flash", "nan/glm5.3", "nan/deepseek-v4-flash"], "thinking": "minimal" },
+        "execute-phase": { "model": ["nan/glm5.3", "nan/deepseek-v4-flash"], "thinking": "medium" },
+        "fold-findings": { "model": ["nan/glm5.3", "nan/deepseek-v4-flash"], "thinking": "high" },
+        "discover-repository-state": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "off" },
+        "resolve-repository-state": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "off" },
+        "audit-docs": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "off" },
+        "log-session": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "off" },
+        "workflow-status": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "off" }
       }
     },
     "nan.balanced": {
-      "default": { "model": ["nan/deepseek-v4-flash", "nan/glm5.3-flash"], "thinking": "inherit" },
+      "default": { "model": ["nan/deepseek-v4-flash", "nan/glm5.3-flash"], "thinking": "minimal" },
       "commands": {
         "audit-pr": { "model": ["nan/glm5.3-flash"], "thinking": "high" },
         "product-audit": { "model": ["nan/glm5.3-flash"], "thinking": "high" },
         "unit-lane": { "model": ["nan/glm5.3-flash"], "thinking": "high" },
         "review-change": { "model": ["nan/glm5.3-flash", "nan/deepseek-v4-flash"], "thinking": "high" },
-        "triage-issue": { "model": ["nan/glm5.3-flash", "nan/deepseek-v4-flash"], "thinking": "inherit" },
-        "init-workspace": { "model": ["nan/glm5.3-flash", "nan/deepseek-v4-flash"], "thinking": "inherit" },
-        "advance": { "model": ["nan/glm5.3-flash", "nan/deepseek-v4-flash"], "thinking": "inherit" },
-        "execute-phase": { "model": ["nan/deepseek-v4-flash", "nan/glm5.3-flash"], "thinking": "inherit" },
-        "fold-findings": { "model": ["nan/deepseek-v4-flash", "nan/glm5.3-flash"], "thinking": "inherit" },
-        "discover-repository-state": { "model": ["nan/deepseek-v4-flash", "nan/glm5.3-flash"], "thinking": "inherit" },
-        "resolve-repository-state": { "model": ["nan/deepseek-v4-flash", "nan/glm5.3-flash"], "thinking": "inherit" },
-        "audit-docs": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "inherit" },
-        "log-session": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "inherit" },
-        "workflow-status": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "inherit" }
+        "triage-issue": { "model": ["nan/glm5.3-flash", "nan/deepseek-v4-flash"], "thinking": "minimal" },
+        "init-workspace": { "model": ["nan/glm5.3-flash", "nan/deepseek-v4-flash"], "thinking": "medium" },
+        "advance": { "model": ["nan/glm5.3-flash", "nan/deepseek-v4-flash"], "thinking": "minimal" },
+        "execute-phase": { "model": ["nan/deepseek-v4-flash", "nan/glm5.3-flash"], "thinking": "medium" },
+        "fold-findings": { "model": ["nan/deepseek-v4-flash", "nan/glm5.3-flash"], "thinking": "high" },
+        "discover-repository-state": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "off" },
+        "resolve-repository-state": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "off" },
+        "audit-docs": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "off" },
+        "log-session": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "off" },
+        "workflow-status": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "off" }
       }
     },
     "nan.economy": {
-      "default": { "model": ["nan/deepseek-v4-flash", "nan/glm5.3-flash", "nan/qwen4-35b-a3b"], "thinking": "inherit" },
+      "default": { "model": ["nan/deepseek-v4-flash", "nan/glm5.3-flash", "nan/qwen4-35b-a3b"], "thinking": "minimal" },
       "commands": {
         "audit-pr": { "model": ["nan/glm5.3-flash", "nan/deepseek-v4-flash"], "thinking": "high" },
         "product-audit": { "model": ["nan/glm5.3-flash", "nan/deepseek-v4-flash"], "thinking": "high" },
         "unit-lane": { "model": ["nan/glm5.3-flash"], "thinking": "high" },
         "review-change": { "model": ["nan/glm5.3-flash", "nan/deepseek-v4-flash", "nan/qwen4-35b-a3b"], "thinking": "high" },
-        "triage-issue": { "model": ["nan/glm5.3-flash", "nan/deepseek-v4-flash", "nan/qwen4-35b-a3b"], "thinking": "inherit" },
-        "init-workspace": { "model": ["nan/glm5.3-flash", "nan/deepseek-v4-flash", "nan/qwen4-35b-a3b"], "thinking": "inherit" },
-        "advance": { "model": ["nan/glm5.3-flash", "nan/deepseek-v4-flash", "nan/qwen4-35b-a3b"], "thinking": "inherit" },
-        "execute-phase": { "model": ["nan/deepseek-v4-flash", "nan/glm5.3-flash", "nan/qwen4-35b-a3b"], "thinking": "inherit" },
-        "fold-findings": { "model": ["nan/deepseek-v4-flash", "nan/glm5.3-flash", "nan/qwen4-35b-a3b"], "thinking": "inherit" },
-        "discover-repository-state": { "model": ["nan/deepseek-v4-flash", "nan/glm5.3-flash", "nan/qwen4-35b-a3b"], "thinking": "inherit" },
-        "resolve-repository-state": { "model": ["nan/deepseek-v4-flash", "nan/glm5.3-flash", "nan/qwen4-35b-a3b"], "thinking": "inherit" },
-        "audit-docs": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "inherit" },
-        "log-session": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "inherit" },
-        "workflow-status": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "inherit" }
+        "triage-issue": { "model": ["nan/glm5.3-flash", "nan/deepseek-v4-flash", "nan/qwen4-35b-a3b"], "thinking": "minimal" },
+        "init-workspace": { "model": ["nan/glm5.3-flash", "nan/deepseek-v4-flash", "nan/qwen4-35b-a3b"], "thinking": "medium" },
+        "advance": { "model": ["nan/glm5.3-flash", "nan/deepseek-v4-flash", "nan/qwen4-35b-a3b"], "thinking": "minimal" },
+        "execute-phase": { "model": ["nan/deepseek-v4-flash", "nan/glm5.3-flash", "nan/qwen4-35b-a3b"], "thinking": "medium" },
+        "fold-findings": { "model": ["nan/deepseek-v4-flash", "nan/glm5.3-flash", "nan/qwen4-35b-a3b"], "thinking": "high" },
+        "discover-repository-state": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "off" },
+        "resolve-repository-state": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "off" },
+        "audit-docs": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "off" },
+        "log-session": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "off" },
+        "workflow-status": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "off" }
       }
     },
     "nan.no-credits-continue-working": {
-      "default": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "inherit" },
+      "default": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "off" },
       "commands": {
         "audit-pr": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "high" },
         "product-audit": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "high" },
         "unit-lane": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "high" },
         "review-change": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "high" },
-        "triage-issue": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "inherit" },
-        "init-workspace": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "inherit" },
-        "advance": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "inherit" },
-        "execute-phase": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "inherit" },
-        "fold-findings": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "inherit" },
-        "discover-repository-state": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "inherit" },
-        "resolve-repository-state": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "inherit" },
-        "audit-docs": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "inherit" },
-        "log-session": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "inherit" },
-        "workflow-status": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "inherit" }
+        "triage-issue": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "off" },
+        "init-workspace": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "medium" },
+        "advance": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "off" },
+        "execute-phase": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "medium" },
+        "fold-findings": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "high" },
+        "discover-repository-state": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "off" },
+        "resolve-repository-state": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "off" },
+        "audit-docs": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "off" },
+        "log-session": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "off" },
+        "workflow-status": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "off" }
       }
     }
   }
