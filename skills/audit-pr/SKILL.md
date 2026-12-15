@@ -32,6 +32,25 @@ evidence, blocks on a missing or stale receipt routed to `/review-change`
 (unless a current repair receipt answers this gate — 03 step 1), and
 independently evaluates only the delivery gates below.
 
+## Tier-gated entry (unit 974 S3, #829)
+
+This **session** runs for the `high` tier only. A `high`-tier PR keeps today's
+ordered terminal stage exactly: `/review-change`, then `/audit-pr`.
+
+A `standard`-tier PR closes **receipt-only** on the machine gate: the
+`review-change:pass` receipt plus the `gate-receipt@1` are the pair, and
+`runner audit-pr-gate evaluate` answers the machine verdict (the same gates, the
+same exit codes, the same freshness rule — never relaxed, and no new receipt
+family). No audit-pr session is owed, and no `audit-pr:merge-ready` session
+comment is posted — the machine gate's verdict is the terminal evidence.
+`/audit-pr` stays the `standard` owner's **optional escalation**, never a
+required session.
+
+The machine gate carries the checks that were mechanical. The genuinely
+judgement-dependent steps stay **prose-only** — the manual-eyeball list and the
+"is this deferral real?" judgement — and the AC-demonstration link is now a
+machine gate (`acceptance-demonstration`), never prose alone (owner D3).
+
 ## Turn contract
 
 Load and verify the **canonical** [Turn contract](../orchestration-envelope/references/TURN_CONTRACT.md) (11 boxes) before ending every turn; the **read-only profile** substitutes boxes 1–5 for the repo (audit-pr commits, pushes, and merges nothing — its sanctioned side effect is the SHA-bound comment posted in the additions). Skill-specific additions (the `→ Next:` box is canonical-owned and not restated here):

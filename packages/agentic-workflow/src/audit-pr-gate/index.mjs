@@ -33,6 +33,7 @@ import fs from "node:fs";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { sectionText } from "../runner/unit-doc-phases.mjs";
 
 /** This package's bin: the one entry every command shares. */
 const BIN = fileURLToPath(new URL("../../bin/agentic-workflow.mjs", import.meta.url));
@@ -90,10 +91,133 @@ export const GATE_NAMES = Object.freeze([
   // The gate receipt (issue #409): a missing or stale envelope is a blocker, so
   // a caller that omits the name fails closed exactly like a failed gate.
   "gate-receipt",
+  // The acceptance-demonstration gate (unit 974 S3, #829 AC3): every AC in the
+  // governing unit doc's `## Acceptance criteria` links a demonstration (the
+  // `Proved by` cell names a command, a test or a capture). It is 100% decidable
+  // from the unit doc's own bytes, so owner D3 mechanizes it here instead of
+  // leaving the audit-pr session to eyeball it.
+  "acceptance-demonstration",
 ]);
 
 /** The hygiene subset, in report order. */
 export const HYGIENE_GATES = Object.freeze(["tree-clean", "branch-pushed", "pr-ready"]);
+
+/**
+ * The tier-gated closeout (unit 974 S3, #829): the audit-pr **session** runs for
+ * the `high` tier only. The `high` tier keeps today's ordered terminal stage
+ * exactly (`/review-change`, then `/audit-pr`); the `standard` tier closes
+ * receipt-only — the machine gate's own verdict over the `review-change:pass`
+ * receipt and the `gate-receipt@1`, with no session owed and no session marker
+ * posted. `/audit-pr` remains the owner's optional escalation on `standard`,
+ * never a required session.
+ */
+const TIER_CLOSEOUTS = Object.freeze({
+  standard: Object.freeze({
+    tier: "standard",
+    session: false,
+    owesSession: false,
+    autoMerge: false,
+    evidence: "machine-gate",
+    mergeReadyMarker: false,
+    required: Object.freeze(["/review-change"]),
+    escalation: "/audit-pr",
+    receipts: Object.freeze(["review-change:pass", "gate-receipt@1"]),
+  }),
+  high: Object.freeze({
+    tier: "high",
+    session: true,
+    owesSession: true,
+    autoMerge: false,
+    evidence: "audit-session",
+    mergeReadyMarker: true,
+    required: Object.freeze(["/review-change", "/audit-pr"]),
+    escalation: null,
+    receipts: Object.freeze(["review-change:pass", "gate-receipt@1", "audit-pr:merge-ready"]),
+  }),
+});
+
+/** The closeout contract for one tier: `standard` is receipt-only, `high` keeps
+ *  the ordered terminal stage. An unknown tier fails closed to the `high` plan
+ *  (the session), never to a silent session-less closeout. */
+export function tierCloseout(tier) {
+  if (tier === "standard") return TIER_CLOSEOUTS.standard;
+  if (tier === "high") return TIER_CLOSEOUTS.high;
+  return TIER_CLOSEOUTS.high;
+}
+
+/**
+ * The acceptance-demonstration gate (unit 974 S3, #829 AC3) — pure, reading the
+ * governing unit doc's own bytes: every `## Acceptance criteria` row's `Proved
+ * by` cell must name a demonstration (a command, a test path or a capture). A
+ * blank `Proved by` cell is a `fail` naming the criterion; a unit doc with no
+ * acceptance-criteria table answers `pass` with reason `no-acceptance-table`
+ * (an XS/fix unit may carry prose; nothing to demonstrate).
+ *
+ * The gate is 100% decidable from the unit doc — owner D3 mechanizes it here so
+ * the audit-pr session never eyeballs it.
+ */
+export function acceptanceDemonstrationGate({ root = process.cwd(), unit = null } = {}) {
+  const docPath = resolveUnitDocPath(root, unit);
+  if (docPath === null) return { outcome: "pass", reason: "no-unit-doc" };
+  const text = fs.readFileSync(docPath, "utf8");
+  const section = sectionText(text, "Acceptance criteria");
+  if (section === null) return { outcome: "pass", reason: "no-acceptance-table" };
+  const rows = parseAcceptanceRows(section);
+  if (rows.length === 0) return { outcome: "pass", reason: "no-acceptance-table" };
+  const missing = rows.filter((row) => row.provedBy === "");
+  if (missing.length > 0) {
+    return { outcome: "fail", reason: `AC without a demonstration: ${missing.map((row) => row.id).join(", ")}` };
+  }
+  return { outcome: "pass" };
+}
+
+/** The gates the machine can derive on its own from the checkout, by name — the
+ *  caller merges this on top of an explicit `--gates-json` (explicit wins). */
+export function latestAuditGates({ root = process.cwd(), unit = null } = {}) {
+  return { "acceptance-demonstration": acceptanceDemonstrationGate({ root, unit }) };
+}
+
+/** Resolve the governing unit doc for `root`, scoped by `unit` when named or by
+ *  the checkout's branch when not (`null` when neither names one). */
+function resolveUnitDocPath(root, unit) {
+  if (unit) {
+    for (const home of ["docs/features", "docs/fix"]) {
+      const direct = path.join(root, home, unit, "SPEC.md");
+      if (fs.existsSync(direct)) return direct;
+    }
+  }
+  const git = spawnSync("git", ["rev-parse", "--abbrev-ref", "HEAD"], { cwd: root, encoding: "utf8" });
+  const branch = git.status === 0 ? git.stdout.trim() : "";
+  const match = /^(?:feat|feature|fix)\/(\d+)-/u.exec(branch);
+  if (!match) return null;
+  for (const home of ["docs/features", "docs/fix"]) {
+    let entries = [];
+    try {
+      entries = fs.readdirSync(path.join(root, home), { withFileTypes: true });
+    } catch {
+      continue;
+    }
+    const hit = entries.find((entry) => entry.isDirectory() && entry.name.startsWith(`${match[1]}-`));
+    if (hit) {
+      const full = path.join(root, home, hit.name, "SPEC.md");
+      if (fs.existsSync(full)) return full;
+    }
+  }
+  return null;
+}
+
+/** Parse the `## Acceptance criteria` table: `| # | Criterion | Proved by |` rows. */
+function parseAcceptanceRows(section) {
+  const rows = [];
+  for (const line of section.split("\n")) {
+    if (!line.trim().startsWith("|")) continue;
+    const cells = line.trim().replace(/^\|/u, "").replace(/\|$/u, "").split("|").map((cell) => cell.trim());
+    if (cells.length < 3) continue;
+    if (/^-+$/u.test(cells[0]) || /^#$/u.test(cells[0]) || /^criterion$/iu.test(cells[1] ?? "")) continue;
+    rows.push({ id: cells[0], criterion: cells[1], provedBy: (cells[2] ?? "").replace(/^n\/?a$/iu, "") });
+  }
+  return rows;
+}
 
 /** The newest `audit-pr:merge-ready` marker, or `null`. */
 export function newestAuditComment(comments) {
@@ -426,7 +550,7 @@ async function repairJudgeAt({ comments, head, root }) {
 const USAGE = `usage: audit-pr-gate <command> [options]
 
   evaluate  (--pr <N> | --comments-json <file|->) [--head <40-hex>] [--gates-json <file>]
-            [-R owner/name] [--hygiene] [--receipt <path>]
+            [-R owner/name] [--hygiene] [--receipt <path>] [--unit <slug>]
             Print the merge verdict as JSON. Exit 0 MERGE-READY, 2 BLOCKED.
 
   hygiene   [--pr <N>] [-R owner/name] [--apply] [--gates-json <file>]
@@ -437,7 +561,7 @@ const USAGE = `usage: audit-pr-gate <command> [options]
             Post the merge-ready comment idempotently and confirm it landed.
 `;
 
-const VALUE_FLAGS = new Set(["--pr", "--repo", "--head", "--gates-json", "--comments-json", "--receipt"]);
+const VALUE_FLAGS = new Set(["--pr", "--repo", "--head", "--gates-json", "--comments-json", "--receipt", "--unit"]);
 const BOOLEAN_FLAGS = new Set(["--hygiene", "--apply"]);
 const FLAG_ALIASES = { "-R": "--repo" };
 
@@ -539,7 +663,7 @@ async function dispatch(argv, options) {
   const head = opts.head ?? forge.head;
   if (!/^[0-9a-f]{40}$/.test(String(head ?? ""))) throw new Error("--head is required when it cannot be read from the PR");
 
-  const gates = { ...(stated ?? {}) };
+  const gates = { ...latestAuditGates({ root: process.cwd(), unit: opts.unit ?? null }), ...(stated ?? {}) };
   if (opts.hygiene) {
     const h = hygieneFromState({ treePorcelain: run("git", ["status", "--porcelain"]).stdout, branchAhead: aheadCount(), isDraft: forge.isDraft ?? null });
     Object.assign(gates, h.gates);

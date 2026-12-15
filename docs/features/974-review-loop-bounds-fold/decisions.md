@@ -55,10 +55,10 @@ it is not part of the re-tiering. The enumeration table is a P7/P8 deliverable:
 | Architectural invariants | yes — receipt field result | already `invariants` (machine) |
 | Hygiene: tree-clean / branch-pushed / pr-ready | yes — `git status`, ahead count, `isDraft` | already the 3 hygiene gates + `hygiene --apply` (machine) |
 | **Verdict comment posted (merge-ready / blocked marker)** | yes — marker carries the SHA, idempotent by marker | already `audit-pr-gate comment` (machine) |
-| **AC links a demonstration artifact** | mechanical check plausible — does each AC row cite a passing test/capture? | **candidate: mechanize** — verify whether `audit-pr-gate` covers it; if not, add a machine check, never leave it prose-only |
+| **AC links a demonstration artifact** | mechanical — every `Proved by` cell of the unit doc's `## Acceptance criteria` names a demonstration | **mechanized (P8):** the `acceptance-demonstration` machine gate in `audit-pr-gate` (`acceptanceDemonstrationGate`, `latestAuditGates`) fails an AC row with a blank `Proved by` cell; the session no longer eyeballs it |
 | **The "few things the human should still eyeball" manual list** | no — surfacing what a human should look at is a judgement call | **prose-only** |
 | **Deferral reality: a postponement cites a tracked issue + trigger** | partial — the existence of a linked issue + trigger is mechanical to check; whether the deferral is *real* is judgement | **mechanize the existence check; prose-only for the judgement** |
-| **Verdict printing format + full PR URL** | yes — fixed block shape | **mechanize** if the comment builder does not already enforce it |
+| **Verdict printing format + full PR URL** | yes — fixed block shape | **mechanized:** `renderMergeReadyBody`/`renderBlockedBody` fix the marker + block shape; the full URL is the skill's fold-in |
 | `RE-REVIEW-OPTIONAL` continuation (#822) | out of scope here | **left untouched** — #822 owns it |
 
 The table is refined at P7/P8 against the real gate code (`audit-pr-gate`'s
@@ -73,4 +73,5 @@ kind | paths | phase | date | authority | justification
 justification | packages/agentic-workflow-schema/test/review-due.test.mjs | P6 | 2026-12-15 | execute-phase | the review-due vocabulary suite pins the closed reason set; S2 (D2, IR6) retires `budget_threshold` from `REVIEW_DUE_REASONS`, so the expected array drops the retired token (0 deleted cases, 1 updated set expectation) — the change that supersedes the surface deletes its expectation in the same commit
 justification | packages/agentic-workflow/test/ceremony-review-due.test.mjs | P6 | 2026-12-15 | execute-phase | the `due` op suite's computed-grounds case pins the standard tier's `budget_threshold` ground; S2 (D2) retires it, so standard answers `not_due` with an empty reason set while high keeps `escalation_line` (0 deleted cases, 1 updated expectation)
 justification | packages/agentic-workflow/test/workflow-status-review-due.test.mjs | P6 | 2026-12-15 | execute-phase | the sensor parity case pins the standard `budget_threshold` projection; S2 (D2) retires the ground, so the parity case asserts the new `not_due` / empty-reason set (0 deleted cases, 1 updated expectation)
+justification | packages/agentic-workflow/test/audit-pr-receipt.test.mjs | P8 | 2026-12-15 | execute-phase | the merge-ready-receipt-bytes case pins the total gate count in the `- Gates (2/14)` line; S3 (owner D3) adds the `acceptance-demonstration` gate to `GATE_NAMES`, so the derived total is 15 and the expectation moves with it (0 deleted cases, 1 updated count expectation) — the change that supersedes the surface updates its expectation in the same commit
 ```
