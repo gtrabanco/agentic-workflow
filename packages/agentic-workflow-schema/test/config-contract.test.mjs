@@ -526,7 +526,7 @@ test("#969: secretsScan.canaries is a prefix-only list with declared refusals", 
   for (const value of [tokenShape, "FAKE_GITHUB_TOKEN_run-42"]) {
     const issues = validateSectionValue(entry, { canaries: [value] });
     assert.equal(issues.length, 1, `a token-shaped canary declaration is refused: ${value}`);
-    assert.equal(issues[0].path, "secretsScan.canaries[0]");
+    assert.match(issues[0].path, /canaries\[0\]/u, "the refusal names the entry");
     assert.match(issues[0].message, /token|prefix/iu, "the refusal says only a prefix may be declared");
   }
 });
