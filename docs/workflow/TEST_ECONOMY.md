@@ -196,3 +196,27 @@ the gate step `docs-generated-projection` runs the identical
 `docs-generate --check`; the in-suite copy raced it under the worker pool and
 flaked the suite red with zero assertion failures. Owner-duplicate, deleted;
 its protection lives in the gate step.
+
+### Why the package globs do not run `--bail` or `--only-failures` (this session)
+
+The per-package bun legs (`bun test test/*.test.mjs`) run with
+`--parallel=4` — measured: schema 11.7 s → 5.0 s, pi 25.9 s → 8.7 s, with the
+per-file module-registry isolation intact (the default under `--parallel`;
+`--no-isolate` is the opt-out and stays unset). Two flags were measured and
+rejected:
+
+- `--bail` (exit after the first failure) inside a glob hides the remaining
+  failures in the same package without shortening the gate — the dispatch
+  already stops the *step* at the first red, and a live incident (the merged
+  pi-nan recut arriving with eight ladders stale while `dist/` was old) needed
+  the full red list to diagnose. An abort that discards seven findings to save
+  one suite's tail is a worse failure report, not a faster gate.
+- `--only-failures` is an output filter, not a speed change. The root-suite
+  runner already emits only the failing suite's output under FAIL lines;
+  adding the flag inside the child would only hide the pass tally the
+  human reads.
+
+The crate's bun leg keeps `run-root-suite.mjs` (not a bare `bun test`): it
+carries the per-file process isolation, the suite wall-clock killer, the RSS
+watchdog and the bail-forwarding contract the gate judges (#598/#493); a bare
+glob loses those bounds and re-runs the heaviest suites unfenced.
