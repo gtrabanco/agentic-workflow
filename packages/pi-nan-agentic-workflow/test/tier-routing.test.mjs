@@ -207,7 +207,7 @@ test("quality: deepseek-1214 executes, GLM plans and reviews, kimi is the escape
   assert.equal(chainOf("quality", "fold-findings").thinking, "high", "a repair reasons hard");
 });
 
-test("gm5.3 takes no rung in any posture, and its successor and flash sibling hold the slots", () => {
+test("glm5.3 takes no rung in any posture, and its successor and flash sibling hold the slots", () => {
   const glm53 = /^glm5\.3$/u;
   for (const name of PROFILES) {
     for (const route of everyRoute(PROFILE_LADDERS[name])) {

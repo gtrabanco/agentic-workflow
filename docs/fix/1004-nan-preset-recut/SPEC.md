@@ -228,6 +228,14 @@ none
 - `docs/features/942-*` and `docs/fix/873-*` are frozen unit records that name
   the pre-recut ladders; they are history and are not rewritten.
   `does-not-affect` this unit.
+- **The crate suite is red at the base commit** (`908a05bf1`):
+  `packages/agentic-workflow/test/runner.exports.test.mjs` EXP-4 fails because
+  `src/journal/fragment.d.mts` lacks the three names `src/journal/fragment.mjs`
+  exports (`compareNewestFirst`, `isSharedAnchor`, `sharedChain`, added by
+  `fix #1001`) — reproduced on a clean base copy (`/tmp`, 7 pass / 1 fail at
+  `908a05bf1`). `does-not-affect` this unit's change, and it is **not** repaired
+  here (the twin belongs to #1001's surface; O18's second validator pins the
+  crate untouched); it is the one check the root gate fails on.
 
 ## Acceptance criteria
 
@@ -359,10 +367,77 @@ planned path set, so one-shot was disqualified and no lane triage ran.
   ```
   En las mecánicas usa modelo ilimitado qwen4-35b-a3b, por ejemplo creo que discover-repository-state es mecánico junto a algun comando más. Verifica porque igual me equivoco pero seguro que hay otros casos que tenemos un modelo de créditos donde no es necesario. Por lo demás bien.
   ```
+- **D1** — 2026-12-15, routing: `ceremony tier classify --paths <the planned set>`
+  answered `standard` (`executable-content`, 8 paths) at the resolved canary
+  `5.1.0-canary.20261215.1`; one-shot disqualified, route `local-minimal`, the
+  owner is the external verifier.
+- **D2** — 2026-12-15, the owner accepted the proposed profile recut ("Por lo
+  demás bien") and added S15: the mechanical rows run `qwen4-35b-a3b`, and every
+  paid row must be justified. The audit named exactly two mechanical-
+  misclassified rows (`discover-repository-state`, `resolve-repository-state`).
+- **P1** — 2026-12-15, ledgers frozen: SPEC, evidence ledger, 18 obligations
+  (`planned`), decisions; the 2026-12-15 evidence pack carried byte-identical
+  from `53da31f29`. `647f44c96`.
+- **P2** — 2026-12-15, red reproducers landed in the four suites,
+  `29b00e64b`.
+- **E1** — 2026-12-15, `bun run --cwd packages/pi-nan-agentic-workflow test` on a
+  clean base copy (`908a05bf1`, `/tmp`) · exit 0 · `137 pass / 0 fail` ·
+  `derive-model-facts: identical — src/model-capabilities.generated.ts matches
+  @gtrabanco/pi-nan-provider@1.10.2`.
+- **E2** — 2026-12-15, the same command at the red commit `29b00e64b` · exit 1 ·
+  `105 pass / 12 fail / 1 error` (`derive-model-facts.mjs` lacks
+  `MEASURED_CELL_PROVENANCE`).
+- **P3** — 2026-12-15, `08f1bf437` measured-live provenance (generator + record)
+  then `7156ead19` the re-cut ladders, snapshot and README.
+- **E3** — 2026-12-15, `bun run --cwd packages/pi-nan-agentic-workflow derive:model-facts`
+  · exit 0 · `1 recorded cell(s) moved … claude-opus-5-5.provenance.cache_posture:
+  docs-99 → measured-live` · `wrote src/model-capabilities.generated.ts (18 rows,
+  material, pin 1.10.2)`.
+- **E4** — 2026-12-15, `bun run --cwd packages/pi-nan-agentic-workflow test` at
+  the head · exit 0 · `143 pass / 0 fail` across 11 files ·
+  `derive-model-facts: identical … @gtrabanco/pi-nan-provider@1.10.2`.
+- **E5** — 2026-12-15, differential base copy vs change (dist imports):
+  `resolvePresetProfile({})` byte-identical (default `balanced` resolution); the
+  profile row diff lists 21 rows across `max`/`quality`/`economy`/`no-credits`
+  plus the `balanced` mechanical pair — no other row moved.
+- **P4** — 2026-12-15, state writes: `ceremony roadmap row-upsert` (fix arm, CAS
+  `--expect 2ee09829…`) `upserted: true` row `1004-nan-preset-recut` `planned`;
+  `docs-generate` PASS (`docs/generated/units.md` written); the 646
+  reading-coverage ledger rowed the two research files; `d346fa6e7` +
+  the ledger commit.
+- **E6** — 2026-12-15, `bun scripts/lint-changeset.mjs` · exit 0 · `ok
+  1004-nan-preset-recut.md` (all changesets ok).
+- **E7** — 2026-12-15, obligation validators (foreground): `tier-routing`/`catalog-parity`/
+  `model-facts`/`docs-parity` exit 0; `rg -c 'same-family: review kept glm5\.3-flash'`
+  matches 1; `rg -c '"typical_credits_per_1m": 7.2'` matches 1; `rg -c 'cacheRead: 0'`
+  catalog 3 and `rg -c 'cacheRead 0'` README 1; `rg -c '2\.91M'` README 4; blob
+  hashes of the research pack match `53da31f29`; `git diff --stat 908a05bf1..HEAD --
+  packages/agentic-workflow packages/pi-agentic-workflow` prints nothing.
+- **P5** — 2026-12-15, ledger correction for O3: the frozen regex
+  `rg -c '"glm5\.3"'` also matched the tier-map key at `src/preset.ts:90`
+  (`"glm5.3": "paid"`, the kept billed member); the validator now proves the
+  obligation through the suite's `glm5.3 takes no rung in any posture` case plus a
+  count of the tier-map key alone. No behaviour changed.
+- **G1** — 2026-12-15, `bun scripts/local-gate.mjs` · exit 1 · steps 1–17 PASS
+  (`root-suite` 51s, `docs-generated-projection`, `journal-carrier-check`,
+  `secret-scan`, `version-parity-content`, `skill-context-budgets`) and
+  `crate-suite-bun` FAIL at `packages/agentic-workflow/test/runner.exports.test.mjs`
+  EXP-4 — pre-existing (red at base `908a05bf1`, recorded above).
+- **E8** — 2026-12-15, the gate's unrun steps run alone: `bun run --cwd
+  packages/agentic-workflow-schema test:node` exit 0 (13.4s) ·
+  `bun run --cwd packages/pi-agentic-workflow test:node` exit 0 (33.2s).
+  `crate-suite-node` fails the same pre-existing EXP-4 (verified alone:
+  `node --test test/runner.exports.test.mjs` in `packages/agentic-workflow`).
+- **E9** — 2026-12-15, `bunx @gtrabanco/agentic-workflow@5.1.0-canary.20261215.1
+  unit-doc 1004-nan-preset-recut validate` · exit 0 · `{"ok": true, "violations": []}`.
 
 ## Next
 
-P2 — land the red reproducers in the four suites, then implement P3–P6.
+Owner verdict on the diff (external verifier). One open obligation: O18 is
+`in-progress` because the root gate's `crate-suite-bun` fails on the
+**pre-existing** `runner.exports.test.mjs` EXP-4 at the base commit — the
+fragment `.d.mts` twin predates this unit; the owner decides whether that twin
+is repaired here or under #1001.
 
 ## References
 
