@@ -8,5 +8,5 @@ Progress: P1–P7 complete. Family `runner staged-verification plan|run|verify` 
 Evidence: `docs/features/918-runner-staged-verification/SPEC.md` `## Log` E10–E24; obligations O1–O11 all `verified`; ac-hash ACCEPTANCE MATCH
 Gaps: the coherence-review leg (this skill's final review over the whole relay result) — nothing else in P1–P7 remains.
 Checks: `bun scripts/local-gate.mjs --jobs 3` exit 0 PASS 22 step(s); `bun scripts/red-first.mjs` exit 0 PASS; `runner roadmap-settle` exit 0; `runner docs-generate --check` PASS; `runner dimension-regression --base origin/main` clean
-Review: pending (coherence-review leg); reviewed work reference: PR #980 @ f5016e071 (see SPEC E24)
+Review: pending (coherence-review leg, attempt 1 of 3); review scope: the whole relay result — PR #980 (branch head 4f9911740); reviewed work reference: base `main` → `4f9911740`
 Blockers: none
