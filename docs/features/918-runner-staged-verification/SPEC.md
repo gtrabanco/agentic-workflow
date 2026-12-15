@@ -515,6 +515,12 @@ touches it.
   `skills/review-*` axis, no product-audit dimension and no audit producer is
   added, removed or re-worded — the clause cites the runner family as owner,
   which is the reverification this line records.
+- **E23** — 2026-12-14, the same gate re-run with the receipt above in place:
+  `runner dimension-regression --base origin/main` · exit 0 · `clean` ·
+  `evidence | docs/features/918-runner-staged-verification/SPEC.md` ·
+  `head | 22 dimensions` against `base | 22 dimensions` — the set is unchanged,
+  which is the reverification the gate asks for over the one review surface
+  this unit touches (`skills/review-verify/SKILL.md`).
 
 ## Next
 
