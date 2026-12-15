@@ -42,9 +42,11 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import {
+  CANARY_RULE,
   RULES,
   allowlistFault,
   applyAllowlist,
+  canariesFault,
   declaredSecretFindings,
   declaredSecretPaths,
   entropy,
@@ -912,6 +914,102 @@ test("a .jsonc declaration still strips comments and trailing commas, and keeps 
   } finally {
     fs.rmSync(t.root, { recursive: true, force: true });
   }
+});
+
+/* ------------------------------------------------ canary-prefix matching */
+
+/** A full-token-shaped value composed at runtime so this file carries no second
+ *  literal secret shape beside the allowlisted one. */
+const CANARY_TOKEN_SHAPE = ["ghp_", "A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8"].join("");
+
+test("a declared canary prefix is a typed fail-closed finding in range and tree modes", () => {
+  const t = fixtureRepo();
+  try {
+    t.write(
+      path.join(".pi", "agentic-workflow.json"),
+      `${JSON.stringify({ secretsScan: { canaries: ["FAKE_GITHUB_TOKEN_"] } }, null, 2)}\n`,
+    );
+    const base = t.commit("chore: declare the canary prefix");
+    assert.deepEqual(loadExtraRules(t.root).canaries, ["FAKE_GITHUB_TOKEN_"], "the scanner reads the declared prefixes");
+    t.write("leak.txt", "echo FAKE_GITHUB_TOKEN_run-42\n");
+    t.commit("feat: a leaked canary");
+
+    const ranged = CLI(["--root", t.root, "--base", base]);
+    assert.equal(ranged.status, 1, `the canary line fails the scan: ${ranged.stdout}${ranged.stderr}`);
+    assert.match(ranged.stdout, /FINDING leak\.txt:1 — secret-canary-match/u, "the finding names the rule and file:line");
+    assert.equal(ranged.stdout.includes("run-42"), false, "the finding never echoes the canary value");
+
+    const whole = CLI(["--root", t.root, "--all"]);
+    assert.equal(whole.status, 1, `the whole-tree pass sees the same canary: ${whole.stdout}${whole.stderr}`);
+    assert.match(whole.stdout, /FINDING leak\.txt:1 — secret-canary-match/u);
+    assert.equal(whole.stdout.includes("run-42"), false, "the whole-tree finding never echoes the value either");
+  } finally {
+    fs.rmSync(t.root, { recursive: true, force: true });
+  }
+});
+
+test("the canary rule is declared beside RULES and matches exact prefixes at a token boundary", () => {
+  assert.equal(CANARY_RULE, "secret-canary-match");
+  assert.equal(RULES.includes(CANARY_RULE), false, "the closed provider vocabulary stays untouched (IR11)");
+  const hits = scanLine("echo FAKE_GITHUB_TOKEN_run-42", [], ["FAKE_GITHUB_TOKEN_"]);
+  assert.deepEqual(hits.map((hit) => hit.rule), ["secret-canary-match"]);
+  assert.equal(JSON.stringify(hits).includes("run-42"), false, "the detail never carries the matched suffix");
+  assert.deepEqual(scanLine("echo FAKE_GITHUB_TOKEN_run-42"), [], "no declaration, no canary rule");
+  assert.deepEqual(scanLine("MYFAKE_GITHUB_TOKEN_run-42", [], ["FAKE_GITHUB_TOKEN_"]), [], "the prefix matches at a token boundary, not inside a longer word");
+  const diff = [
+    "diff --git a/canary.txt b/canary.txt",
+    "--- /dev/null",
+    "+++ b/canary.txt",
+    "@@ -0,0 +1 @@",
+    "+echo FAKE_GITHUB_TOKEN_run-42",
+  ].join("\n");
+  assert.equal(scanDiff(diff, [], ["FAKE_GITHUB_TOKEN_"])[0]?.rule, "secret-canary-match");
+});
+
+test("an absent canaries key adds no rule: canary-shaped lines pass as before", () => {
+  const t = fixtureRepo();
+  try {
+    t.write("leak.txt", "echo FAKE_GITHUB_TOKEN_run-42\n");
+    t.commit("feat: a canary-shaped line with no declaration");
+    const result = CLI(["--root", t.root, "--base", t.base]);
+    assert.equal(result.status, 0, `undeclared canaries add no rule: ${result.stdout}${result.stderr}`);
+  } finally {
+    fs.rmSync(t.root, { recursive: true, force: true });
+  }
+});
+
+test("a malformed canaries list refuses the scan instead of being skipped", () => {
+  const malformed = [
+    "FAKE_GITHUB_TOKEN_",
+    [""],
+    [42],
+    ["FAKE GITHUB_"],
+    ["a".repeat(65)],
+    [CANARY_TOKEN_SHAPE],
+    ["FAKE_GITHUB_TOKEN_run-42"],
+  ];
+  for (const canaries of malformed) {
+    const t = fixtureRepo();
+    try {
+      t.write(
+        path.join(".pi", "agentic-workflow.json"),
+        `${JSON.stringify({ secretsScan: { canaries } })}\n`,
+      );
+      t.commit("chore: a malformed canary declaration");
+      const result = CLI(["--root", t.root, "--all"]);
+      assert.equal(result.status, 2, `a broken canaries shape is a usage error: ${JSON.stringify(canaries)} -> ${result.stdout}${result.stderr}`);
+      assert.match(result.stderr, /secretsScan\.canaries/u, "the refusal names the key");
+    } finally {
+      fs.rmSync(t.root, { recursive: true, force: true });
+    }
+  }
+});
+
+test("a canary declaration refuses a token-shaped entry: prefixes only, never a value", () => {
+  assert.equal(canariesFault(["FAKE_GITHUB_TOKEN_"]), null, "a bare prefix is accepted");
+  assert.match(canariesFault([CANARY_TOKEN_SHAPE]), /token|prefix/iu, "a full high-entropy token is refused");
+  assert.match(canariesFault(["FAKE_GITHUB_TOKEN_run-42"]), /token|prefix/iu, "a full canary value is refused, not only a provider token");
+  assert.match(canariesFault("FAKE_GITHUB_TOKEN_"), /array/u);
 });
 
 /* A repo-local fixture that keeps the helper above free of duplicated `finally`
