@@ -314,7 +314,7 @@ test("S9: the two measured spawn-heavy suites carry their declared budget in the
   // box they crossed the 10s per-test budget (10035/10058ms and 10051ms on
   // 2026-11-15) while measuring ~2.1s idle (owner amendment S9).
   const allowlist = readAllowlist();
-  for (const file of ["scripts/ceremony-passive.test.mjs", "scripts/ceremony-unit-plan.test.mjs"]) {
+  for (const file of ["packages/agentic-workflow/test/ceremony-passive.test.mjs", "packages/agentic-workflow/test/ceremony-unit-plan.test.mjs"]) {
     assert.equal(testBudgetFor(file, allowlist), 30_000, `${file} crossed the 10s per-test budget under load — its measured budget must be declared`);
     const entry = allowlist.get(file);
     assert.ok(entry.reason.trim(), `${file} declares why it needs the budget`);
@@ -328,7 +328,7 @@ test("S14: the load-inflated sensor suite carries its declared budget in the shi
   // this box it crossed the 10s per-test budget (10026.89ms on 2026-11-16,
   // load 15.9) while the same file measures 18.2s for 29 tests in a green
   // jobs-4 gate run (owner-routed S14, SPEC L4).
-  const file = "scripts/next-step-ranking.test.mjs";
+  const file = "packages/agentic-workflow/test/next-step-ranking.test.mjs";
   const allowlist = readAllowlist();
   assert.equal(testBudgetFor(file, allowlist), 30_000, `${file} crossed the 10s per-test budget under load — its measured budget must be declared`);
   const entry = allowlist.get(file);
@@ -719,7 +719,7 @@ test("--test-timeout refuses zero, negatives, non-numbers and a missing value", 
 
 test("suites() reads the tree it is given, sorted, and only that tree's suites", () => {
   const root = suites("scripts");
-  assert.ok(root.length >= 100, "the root tree is the one the gate dispatches");
+  assert.ok(root.length >= 70, "the root tree is the one the gate dispatches");
   assert.ok(root.every((file) => file.startsWith("scripts/") && file.endsWith(".test.mjs")));
   assert.deepEqual(root, [...root].sort());
 

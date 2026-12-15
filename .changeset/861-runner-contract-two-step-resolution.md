@@ -32,7 +32,7 @@ owner and restates neither the launcher nor the pin: the page keeps citing the
 symbolic form, which is the ban the launcher-drift gate enforces. The reference
 ceiling re-bases 5,379 → 5,899 with its measurement and cause recorded in
 `docs/workflow/SKILL_CONTEXT_BUDGETS.json`; `scripts/runner-launcher-drift.test.mjs`,
-`scripts/normative-drift.test.mjs` and `scripts/invocation-drift.test.mjs` are
+`packages/agentic-workflow-schema/test/normative-drift.test.mjs` and `scripts/invocation-drift.test.mjs` are
 green over the changed prose.
 
 The pi bundle never carries a launcher, so

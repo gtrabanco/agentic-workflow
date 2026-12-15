@@ -166,6 +166,7 @@ docs/pre-spec/2026-11-29-744-definition-templates.md | 2-rarely | scanned | stru
 docs/pre-spec/2026-11-30-lane-scope-guards.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns (unit 745's own pre-spec, read at its unit-lane cut)
 docs/pre-spec/2026-12-12-905-pi-host-delta-skill.md | 2-rarely | full | read end-to-end this session (issue #905's own pre-spec, written at its route cut)
 docs/pre-spec/2026-11-30-review-on-slices.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns (unit 753's own pre-spec, read during its P7 sweep)
+docs/pre-spec/2026-12-15-840-test-economy-ladder.md | 2-rarely | full | read end-to-end this session (unit 840's own pre-spec; the reading-coverage gate named it unrowed at the unit's P4 gate repair)
 docs/pre-spec/2026-11-30-757-flow-bootstrap-from-issue.md | 2-rarely | full | read end-to-end this session (unit 757's own pre-spec; the reading-coverage gate named it unrowed at the unit's P5 gate repair)
 docs/pre-spec/2026-12-03-746-materialization-gap-sensor.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns (unit 746's own pre-spec, read at its unit-lane cut; the reading-coverage gate named it unrowed at the unit's P6 repair batch)
 docs/pre-spec/2026-12-14-976-telemetry-corpus-fold.md | 2-rarely | scanned | structural scan: the pre-spec@1 header, the field table and the verify-before-designing receipts (unit 976's own pre-spec, written at the fold umbrella's lane cut)
