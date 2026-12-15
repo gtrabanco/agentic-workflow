@@ -138,6 +138,16 @@ export const RULES = Object.freeze([
  */
 export const DECLARED_PATH_RULE = "secret-declared-path-tracked";
 
+/**
+ * The config-declared canary-prefix finding (issue #969). Like
+ * `DECLARED_PATH_RULE`, it is declared apart from `RULES`: the closed provider
+ * vocabulary the journal's redactor mirrors one-for-one stays untouched (IR11),
+ * while a canary *prefix* is the project's own declaration. The finding is
+ * still a line shape — a tracked line carrying a declared canary prefix is a
+ * deterministic exfiltration alarm — and it never echoes the matched value.
+ */
+export const CANARY_RULE = "secret-canary-match";
+
 /** The `.gitignore` markers a project writes to declare its secret holders. */
 export const SECRETS_SECTION_START = "# START: Secrets";
 export const SECRETS_SECTION_END = "# END: Secrets";
@@ -316,10 +326,60 @@ export function payloadFault(value) {
   return null;
 }
 
+
+/** A canary declaration is a prefix, never a full value (issue #969): the scan
+ *  matches the exact literal prefix, so a declaration whose own form clears the
+ *  scan's payload floors (length and entropy, mixed or unmixed) looks like a
+ *  credential and is refused — a canary value never enters config or tree. */
+const CANARY_MAX_LENGTH = 64;
+const CANARY_MAX_ENTRIES = 64;
+
+export function canaryPrefixFault(value) {
+  if (typeof value !== "string") return "is not a string";
+  if (value === "") return "is empty";
+  if (value.length > CANARY_MAX_LENGTH) return `exceeds ${CANARY_MAX_LENGTH} characters`;
+  if (/\s/u.test(value)) return "carries whitespace";
+  const measured = entropy(value);
+  const mixed = /[A-Za-z]/u.test(value) && /\d/u.test(value);
+  const looksLikeToken =
+    value.length >= PAYLOAD_MIN_LENGTH &&
+    (mixed ? measured >= PAYLOAD_MIN_ENTROPY : measured >= UNMIXED_MIN_ENTROPY);
+  if (looksLikeToken) {
+    return `looks like a full token value, not a prefix (length ${value.length}, entropy ${measured.toFixed(2)}); declare only the constant prefix`;
+  }
+  return null;
+}
+
+export function canariesFault(value) {
+  if (!Array.isArray(value)) return "must be an array of prefixes";
+  if (value.length > CANARY_MAX_ENTRIES) return `declares ${value.length} prefixes; at most ${CANARY_MAX_ENTRIES} are supported`;
+  for (let index = 0; index < value.length; index += 1) {
+    const fault = canaryPrefixFault(value[index]);
+    if (fault !== null) return `carries canaries[${index}] that ${fault}`;
+  }
+  return null;
+}
+
+/** Exact-prefix canary matching at a token boundary (issue #969): the declared
+ *  prefix is a literal shape, never a regular expression, and the rest of the
+ *  value never enters the finding. */
+function canaryMatches(text, prefix) {
+  if (typeof prefix !== "string" || prefix === "") return false;
+  let from = 0;
+  for (;;) {
+    const at = text.indexOf(prefix, from);
+    if (at === -1) return false;
+    if (at === 0 || !/[A-Za-z0-9_]/.test(text[at - 1])) return true;
+    from = at + 1;
+  }
+}
+
 /** One line, every rule, at most one finding per rule. `extraRules` are the
  *  project's own declared shapes (issue #937 S4), matched before the shipped
- *  provider patterns so a house format reports under its declared name. */
-export function scanLine(line, extraRules = []) {
+ *  provider patterns so a house format reports under its declared name; a
+ *  declared canary prefix (issue #969) adds the typed `secret-canary-match`
+ *  finding and never echoes the matched value. */
+export function scanLine(line, extraRules = [], canaries = []) {
   const text = String(line ?? "");
   const hits = [];
   const seen = new Set();
@@ -328,6 +388,9 @@ export function scanLine(line, extraRules = []) {
     seen.add(rule);
     hits.push({ rule, detail });
   };
+  for (const prefix of canaries) {
+    if (canaryMatches(text, prefix)) add(CANARY_RULE, `matches declared canary prefix "${prefix}"`);
+  }
   for (const rule of extraRules) {
     const match = rule.pattern.exec(text);
     if (match) add(rule.name, `value "${redact(match[0])}"`);
@@ -349,12 +412,12 @@ export function scanLine(line, extraRules = []) {
 }
 
 /** A whole file's worth of lines, with their new-side line numbers. */
-export function scanText(text, extraRules = []) {
+export function scanText(text, extraRules = [], canaries = []) {
   const findings = [];
   String(text ?? "")
     .split("\n")
     .forEach((line, at) => {
-      for (const hit of scanLine(line, extraRules)) findings.push({ line: at + 1, rule: hit.rule, detail: hit.detail });
+      for (const hit of scanLine(line, extraRules, canaries)) findings.push({ line: at + 1, rule: hit.rule, detail: hit.detail });
     });
   return findings;
 }
@@ -403,10 +466,10 @@ export function addedLines(diffText) {
 }
 
 /** The findings of a unified diff, one per finding per line. */
-export function scanDiff(diffText, extraRules = []) {
+export function scanDiff(diffText, extraRules = [], canaries = []) {
   const findings = [];
   for (const entry of addedLines(diffText)) {
-    for (const hit of scanLine(entry.text, extraRules)) {
+    for (const hit of scanLine(entry.text, extraRules, canaries)) {
       findings.push({ file: entry.file, line: entry.line, rule: hit.rule, detail: hit.detail });
     }
   }
@@ -563,8 +626,9 @@ function declarationRegExp(pattern) {
 }
 
 /**
- * The project's declared extra rule shapes (issue #937 S4) — the extension point
- * the closed `RULES` table owns, never a second credentials vocabulary.
+ * The project's declared extra rule shapes (issue #937 S4) and canary prefixes
+ * (issue #969) — the extension points the closed `RULES` table owns, never a
+ * second credentials vocabulary.
  *
  * Reads `${root}/.pi/agentic-workflow.<json|jsonc|json5>` directly rather than
  * importing the unified config: a scaffolded project installs the hooks alone,
@@ -573,7 +637,8 @@ function declarationRegExp(pattern) {
  * what it accepts: an absent section adds no shape, a malformed one is a usage
  * error (a shape the config refuses must never be silently skipped here), and a
  * name that shadows a shipped rule is refused because the closed table is this
- * module's own (IR11).
+ * module's own (IR11). `canaries` carries constant prefixes only — a
+ * token-shaped declaration is refused like a malformed shape.
  *
  * `.jsonc`/`.json5` are read with comment and trailing-comma stripping, which
  * is the subset a hand-written config actually uses; anything the strip cannot
@@ -594,25 +659,37 @@ export function loadExtraRules(root) {
       const text = fs.readFileSync(file, "utf8");
       parsed = JSON.parse(extension === ".json" ? text : stripJsonc(text));
     } catch (error) {
-      return { rules: [], errors: [`${named} is not valid JSON: ${error.message}`] };
+      return { rules: [], canaries: [], errors: [`${named} is not valid JSON: ${error.message}`] };
     }
-    const raw = parsed?.secretsScan?.extraRules;
-    if (raw === undefined) return { rules: [], errors: [] };
-    const fault = extraRulesFault(raw);
-    if (fault !== null) return { rules: [], errors: [`${named} secretsScan.extraRules ${fault}`] };
+    const section = parsed?.secretsScan;
+    if (section === undefined) return { rules: [], canaries: [], errors: [] };
+    if (section === null || typeof section !== "object" || Array.isArray(section)) {
+      return { rules: [], canaries: [], errors: [`${named} secretsScan must be an object`] };
+    }
+    const raw = section.extraRules;
     const rules = [];
-    for (const entry of raw) {
-      const shadowed = RULES.includes(entry.name) ? `"${entry.name}" is a shipped rule; rename the project's own shape` : null;
-      if (shadowed !== null) return { rules: [], errors: [`${named} secretsScan.extraRules ${shadowed}`] };
-      try {
-        rules.push({ name: entry.name, pattern: new RegExp(entry.pattern, "u") });
-      } catch (error) {
-        return { rules: [], errors: [`${named} secretsScan.extraRules "${entry.name}" has a pattern that is not a valid regular expression: ${error.message}`] };
+    if (raw !== undefined) {
+      const fault = extraRulesFault(raw);
+      if (fault !== null) return { rules: [], canaries: [], errors: [`${named} secretsScan.extraRules ${fault}`] };
+      for (const entry of raw) {
+        const shadowed = RULES.includes(entry.name) ? `"${entry.name}" is a shipped rule; rename the project's own shape` : null;
+        if (shadowed !== null) return { rules: [], canaries: [], errors: [`${named} secretsScan.extraRules ${shadowed}`] };
+        try {
+          rules.push({ name: entry.name, pattern: new RegExp(entry.pattern, "u") });
+        } catch (error) {
+          return { rules: [], canaries: [], errors: [`${named} secretsScan.extraRules "${entry.name}" has a pattern that is not a valid regular expression: ${error.message}`] };
+        }
       }
     }
-    return { rules, errors: [] };
+    let canaries = [];
+    if (section.canaries !== undefined) {
+      const fault = canariesFault(section.canaries);
+      if (fault !== null) return { rules: [], canaries: [], errors: [`${named} secretsScan.canaries ${fault}`] };
+      canaries = [...section.canaries];
+    }
+    return { rules, canaries, errors: [] };
   }
-  return { rules: [], errors: [] };
+  return { rules: [], canaries: [], errors: [] };
 }
 
 /**
@@ -752,7 +829,7 @@ export function declaredSecretFindings(declarations, files) {
  * The whole-tree pass — the fallback when no range resolves, and the mode that
  * makes an allowlist entry provable. A binary container is skipped and counted.
  */
-export function scanTree(root, extraRules = [], files = trackedFiles(root)) {
+export function scanTree(root, extraRules = [], files = trackedFiles(root), canaries = []) {
   if (files === null) return { ok: false, reason: `${root} is not a git checkout, so no tracked file can be read` };
   const findings = [];
   let binary = 0;
@@ -773,7 +850,7 @@ export function scanTree(root, extraRules = [], files = trackedFiles(root)) {
       binary += 1;
       continue;
     }
-    for (const hit of scanText(bytes.toString("utf8"), extraRules)) findings.push({ file, ...hit });
+    for (const hit of scanText(bytes.toString("utf8"), extraRules, canaries)) findings.push({ file, ...hit });
   }
   return { ok: true, scanned: files.length, skipped: binary + unreadable, binary, unreadable, findings };
 }
@@ -826,7 +903,7 @@ export function allowlistFault(value) {
     if (entry === null || typeof entry !== "object" || Array.isArray(entry)) return "carries an entry that is not an object";
     if (typeof entry.path !== "string" || entry.path.trim() === "") return "carries an entry with no path";
     if (typeof entry.rule !== "string" || entry.rule.trim() === "") return "carries an entry with no rule";
-    if (entry.rule !== "*" && !RULES.includes(entry.rule)) {
+    if (entry.rule !== "*" && !RULES.includes(entry.rule) && entry.rule !== CANARY_RULE) {
       return entry.rule === DECLARED_PATH_RULE
         ? `names "${DECLARED_PATH_RULE}", which is the project's own declaration and cannot be allowlisted — delete the path from the ${SECRETS_SECTION_START} section instead`
         : `names "${entry.rule}", which is not a shipped rule`;
@@ -983,9 +1060,9 @@ export function inspect({ root = resolveRoot(), base = null, all = false, allowl
     if (diff === null) return { ok: false, reason: `--base ${range.base} does not resolve to a diff range in ${root}` };
     const lines = addedLines(diff);
     scanned = lines.length;
-    raw = scanDiff(diff, extra.rules);
+    raw = scanDiff(diff, extra.rules, extra.canaries);
   } else {
-    const tree = scanTree(root, extra.rules, tracked);
+    const tree = scanTree(root, extra.rules, tracked, extra.canaries);
     if (!tree.ok) return { ok: false, reason: tree.reason };
     scanned = tree.scanned;
     skipped = tree.skipped;

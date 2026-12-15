@@ -44,7 +44,10 @@ template is a residual, never clobbered. An install that predates this
    project with no `# START: Secrets` block is asked where it stores its secrets
    and, on a yes, gets the block **appended** to its existing `.gitignore` —
    additive and idempotent, never a rewrite of an owner-written line, and a no
-   leaves the file untouched. The project
+   leaves the file untouched. A project that declares canary use in its
+   charter/config round is also offered the `secretsScan.canaries` key (issue
+   #969) — constant prefixes only, written through `runner config set`; a no
+   leaves the shipped default `[]` in force. The project
    charter is offered the same way (issue #435): a missing `## Project charter`
    section in the guide, its two documentation-map rows, and a missing
    `docs/workflow/VERIFICATION_CRITERIA.md` are proposed **additively** — the

@@ -163,6 +163,33 @@ git_ add -A
 git_ commit -q -m 'chore: drop the declaration'
 base=$(git_ rev-parse HEAD)
 
+# ── 3e. a declared canary prefix is a typed fail-closed finding ──────────
+printf '{"secretsScan":{"canaries":["FAKE_GITHUB_TOKEN_"]}}\n' >"$project/.pi/agentic-workflow.json"
+git_ add -A
+git_ commit -q -m 'chore: declare canary prefixes'
+base=$(git_ rev-parse HEAD)
+printf 'echo FAKE_GITHUB_TOKEN_run-42\n' >"$project/canary.txt"
+git_ add -A
+git_ commit -q -m 'feat: a leaked canary'
+out=$(run_scan); status=$?
+check "$status" 1 "a declared canary prefix is a finding"
+contains "$out" "FINDING canary.txt:1 — secret-canary-match" "the finding names the rule and file:line"
+if printf '%s' "$out" | grep -q 'run-42'; then
+  cases=$((cases + 1)); fail "the canary finding never echoes the value"
+else
+  cases=$((cases + 1)); pass "the canary finding never echoes the value"
+fi
+printf '{"secretsScan":{"canaries":"FAKE_GITHUB_TOKEN_"}}\n' >"$project/.pi/agentic-workflow.json"
+git_ add -A
+git_ commit -q -m 'chore: a broken canaries shape'
+out=$(run_scan); status=$?
+check "$status" 2 "a broken canaries shape refuses the scan"
+contains "$out" "secretsScan.canaries" "the refusal names the key"
+rm -f "$project/.pi/agentic-workflow.json" "$project/canary.txt"
+git_ add -A
+git_ commit -q -m 'chore: drop the canary declaration'
+base=$(git_ rev-parse HEAD)
+
 # ── 4. a malformed allowlist refuses instead of allowing everything ───────
 printf '{"path": "app.env"}\n' >"$project/.agentic-workflow/hooks/secret-scan-allowlist.json"
 out=$("$bash_bin" "$runner" --root "$project" --base "$base" 2>&1); status=$?

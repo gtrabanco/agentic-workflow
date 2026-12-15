@@ -635,24 +635,85 @@ export const SECRETS_SCAN_SCHEMA: JsonSchema = publish({
         },
       },
     },
+    canaries: {
+      type: "array",
+      maxItems: 64,
+      description:
+        "Project-declared canary prefixes the scanner matches as exact literals at a token boundary (issue #969). Prefixes only — never a seeded canary value; empty means no canary rule runs.",
+      items: {
+        type: "string",
+        minLength: 1,
+        maxLength: 64,
+        pattern: "^\\S+$",
+        description:
+          "A constant canary prefix (FAKE_GITHUB_TOKEN_), matched literally before the variable part of the value; never a full token.",
+      },
+    },
   },
 });
 
-/** A `pattern` has to compile, or the push guard discovers it at scan time. */
+const SECRETS_CANARY_MAX_LENGTH = 64;
+const SECRETS_PAYLOAD_MIN_LENGTH = 12;
+const SECRETS_PAYLOAD_MIN_ENTROPY = 3.0;
+const SECRETS_UNMIXED_MIN_ENTROPY = 4.2;
+
+/** Shannon entropy per character, base 2 — the scanner's `entropy()` rule,
+ *  mirrored here because the schema package cannot import the template hook. */
+function secretPrefixEntropy(value: string): number {
+  if (value.length === 0) return 0;
+  const counts = new Map<string, number>();
+  for (const char of value) counts.set(char, (counts.get(char) ?? 0) + 1);
+  let total = 0;
+  for (const count of counts.values()) {
+    const share = count / value.length;
+    total -= share * Math.log2(share);
+  }
+  return total;
+}
+
+/** A canary declaration is a prefix, never a value: a string that clears the
+ *  scan's payload floors looks like a full token and is refused at the config
+ *  boundary (issue #969 AC3). */
+function canaryPrefixFault(value: string): string | null {
+  if (value === "") return "must be a non-empty canary prefix";
+  if (value.length > SECRETS_CANARY_MAX_LENGTH) return `must be at most ${SECRETS_CANARY_MAX_LENGTH} characters`;
+  if (/\s/u.test(value)) return "must not contain whitespace";
+  const measured = secretPrefixEntropy(value);
+  const mixed = /[A-Za-z]/.test(value) && /\d/.test(value);
+  const looksLikeToken =
+    value.length >= SECRETS_PAYLOAD_MIN_LENGTH &&
+    (mixed ? measured >= SECRETS_PAYLOAD_MIN_ENTROPY : measured >= SECRETS_UNMIXED_MIN_ENTROPY);
+  if (looksLikeToken) {
+    return `looks like a full token value, not a prefix (length ${value.length}, entropy ${measured.toFixed(2)}); declare only the constant prefix`;
+  }
+  return null;
+}
+
+/** A `pattern` has to compile, and a canary entry must be a prefix, or the
+ *  push guard discovers both at scan time. */
 export function secretsScanIssues(value: unknown): ConfigIssue[] {
-  if (!isRecord(value) || !Array.isArray(value.extraRules)) return [];
+  if (!isRecord(value)) return [];
   const issues: ConfigIssue[] = [];
-  value.extraRules.forEach((rule, index) => {
-    if (!isRecord(rule) || typeof rule.pattern !== "string") return;
-    try {
-      new RegExp(rule.pattern, "u");
-    } catch (error) {
-      issues.push({
-        path: `extraRules[${index}].pattern`,
-        message: `is not a valid regular expression: ${(error as Error).message}`,
-      });
-    }
-  });
+  if (Array.isArray(value.extraRules)) {
+    value.extraRules.forEach((rule, index) => {
+      if (!isRecord(rule) || typeof rule.pattern !== "string") return;
+      try {
+        new RegExp(rule.pattern, "u");
+      } catch (error) {
+        issues.push({
+          path: `extraRules[${index}].pattern`,
+          message: `is not a valid regular expression: ${(error as Error).message}`,
+        });
+      }
+    });
+  }
+  if (Array.isArray(value.canaries)) {
+    value.canaries.forEach((entry, index) => {
+      if (typeof entry !== "string") return;
+      const fault = canaryPrefixFault(entry);
+      if (fault !== null) issues.push({ path: `canaries[${index}]`, message: fault });
+    });
+  }
   return issues;
 }
 
@@ -861,9 +922,9 @@ export const BASE_CONFIG_SECTIONS: readonly ConfigSectionSpec[] = [
     file: BASE_CONFIG_STEM,
     path: ["secretsScan"],
     description:
-      "The secret scan's project-declared extension shapes: extra provider patterns matched beside the scanner's closed rule table, so a project adds its own without forking the scan (issue #937 S4).",
+      "The secret scan's project-declared extension shapes and canary prefixes: extra provider patterns and canary prefixes matched beside the scanner's closed rule table, so a project adds its own without forking the scan (issue #937 S4, #969).",
     schema: SECRETS_SCAN_SCHEMA,
-    defaults: { extraRules: [] },
+    defaults: { extraRules: [], canaries: [] },
     refine: secretsScanIssues,
   },
 ];

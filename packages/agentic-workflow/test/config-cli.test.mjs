@@ -555,3 +555,48 @@ test("#937 O4: secretsScan.extraRules is a real consumer's key, not an orphan", 
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("#969: secretsScan.canaries drives the shipped scanner and refuses a full-token shape", () => {
+  // The key's one reader is the push-range scan. The CLI writes it, the shipped
+  // scanner recognizes the declared prefix over a real tree, and a token-shaped
+  // declaration is refused before any byte moves (AC1-AC3, O5).
+  const { root, global, project } = fixture();
+  try {
+    const initial = run(["get", "secretsScan", "--project", project, "--global-dir", global]);
+    assert.equal(initial.status, 0, initial.stderr);
+    assert.deepEqual(JSON.parse(initial.stdout), { extraRules: [], canaries: [] }, "canaries default off");
+
+    mkdirSync(join(project, ".pi"), { recursive: true });
+    const set = run(["set", "secretsScan.canaries", JSON.stringify(["FAKE_GITHUB_TOKEN_"]), "--scope", "project", "--project", project, "--global-dir", global]);
+    assert.equal(set.status, 0, set.stdout + set.stderr);
+    const configFile = join(project, ".pi", "agentic-workflow.json5");
+    const before = readFileSync(configFile, "utf8");
+
+    writeFileSync(join(project, "app.txt"), "echo FAKE_GITHUB_TOKEN_run-42\n");
+    for (const args of [
+      ["init", "-q", "-b", "main"],
+      ["-c", "user.name=Fixture Human", "-c", "user.email=fixture@example.com", "-c", "commit.gpgsign=false", "add", "-A"],
+      ["-c", "user.name=Fixture Human", "-c", "user.email=fixture@example.com", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "chore: declare canary prefixes"],
+    ]) {
+      const step = spawnSync("git", ["-C", project, ...args], { encoding: "utf8" });
+      assert.equal(step.status, 0, `git ${args.join(" ")}: ${step.stderr}`);
+    }
+    const scan = spawnSync(
+      process.execPath,
+      [new URL("../../../template/.agentic-workflow/hooks/secret-scan.mjs", import.meta.url).pathname, "--root", project, "--all"],
+      { encoding: "utf8" },
+    );
+    assert.equal(scan.status, 1, `the declared canary is a finding: ${scan.stdout}${scan.stderr}`);
+    assert.match(scan.stdout, /FINDING app\.txt:1 — secret-canary-match/u, "the finding names the rule and file:line");
+    assert.equal(scan.stdout.includes("run-42"), false, "the finding never echoes the canary value");
+
+    const tokenShape = ["ghp_", "A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8"].join("");
+    const refused = run(["set", "secretsScan.canaries", JSON.stringify([tokenShape]), "--scope", "project", "--project", project, "--global-dir", global]);
+    assert.equal(refused.status, 2, `a token-shaped declaration is refused: ${refused.stdout}${refused.stderr}`);
+    assert.match(refused.stderr, /CONFIG REFUSAL/u);
+    assert.match(refused.stderr, /token|prefix/iu);
+    assert.equal(readFileSync(configFile, "utf8"), before, "the refused write leaves the file byte-identical");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

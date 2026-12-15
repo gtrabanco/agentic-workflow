@@ -53,8 +53,8 @@
     "@gtrabanco/agentic-workflow-schema": "5.0.2"
   },
   "devDependencies": {
-    "@gtrabanco/pi-nan-provider": "1.10.1",
-    "@types/node": "26.6.11",
+    "@gtrabanco/pi-nan-provider": "1.10.2",
+    "@types/node": "26.6.12",
     "typescript": "7"
   }
 }

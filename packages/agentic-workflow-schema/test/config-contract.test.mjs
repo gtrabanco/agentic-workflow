@@ -477,7 +477,7 @@ test("the relay section records the owner's seam default and refuses an unknown 
 test("#937: secretsScan is the extension point the scanner's closed rule table owns", () => {
   const entry = section("secretsScan");
   assert.ok(entry, "secretsScan is a base section");
-  assert.deepEqual(entry.defaults, { extraRules: [] }, "an unconfigured project adds no shape");
+  assert.deepEqual(entry.defaults, { extraRules: [], canaries: [] }, "an unconfigured project adds no shape and no canary");
 
   assert.deepEqual(validateSectionValue(entry, entry.defaults), []);
 
@@ -502,4 +502,31 @@ test("#937: secretsScan is the extension point the scanner's closed rule table o
 
   const composed = composeConfigSchema(BASE_CONFIG_SECTIONS);
   assert.deepEqual(composed.properties.secretsScan, entry.schema);
+});
+
+test("#969: secretsScan.canaries is a prefix-only list with declared refusals", () => {
+  const entry = section("secretsScan");
+  assert.ok(entry, "secretsScan is a base section");
+  assert.deepEqual(entry.defaults, { extraRules: [], canaries: [] }, "canary matching is off by default");
+
+  assert.deepEqual(validateSectionValue(entry, { canaries: ["FAKE_GITHUB_TOKEN_"] }), []);
+  assert.deepEqual(validateSectionValue(entry, entry.defaults), []);
+
+  // Broken list shapes are refused by path, never silently skipped (AC2).
+  const notArray = validateSectionValue(entry, { canaries: "FAKE_GITHUB_TOKEN_" });
+  assert.ok(notArray.length > 0 && notArray.some((issue) => issue.path === "secretsScan.canaries"));
+  for (const bad of [[""], [42], ["FAKE GITHUB_"], ["a".repeat(65)]]) {
+    const issues = validateSectionValue(entry, { canaries: bad });
+    assert.ok(issues.length > 0 && issues.some((issue) => /^secretsScan\.canaries\[0\]$/u.test(issue.path)), `refused by entry path: ${JSON.stringify(bad)}`);
+  }
+
+  // The prefix-only rule (AC3): an entry that looks like a full high-entropy
+  // token is refused at the config boundary, never accepted as a value.
+  const tokenShape = ["ghp_", "A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8"].join("");
+  for (const value of [tokenShape, "FAKE_GITHUB_TOKEN_run-42"]) {
+    const issues = validateSectionValue(entry, { canaries: [value] });
+    assert.equal(issues.length, 1, `a token-shaped canary declaration is refused: ${value}`);
+    assert.match(issues[0].path, /canaries\[0\]/u, "the refusal names the entry");
+    assert.match(issues[0].message, /token|prefix/iu, "the refusal says only a prefix may be declared");
+  }
 });
