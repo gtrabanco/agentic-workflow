@@ -70,7 +70,13 @@ jobs:
       # anything ambiguous with exit 2 (a refusal leaves everything in place —
       # fragments are never lost, only delayed). An already-consumed fragment
       # is dropped without appending again, which makes re-running against a
-      # branch that consumed earlier batches a correct no-op.
+      # branch that consumed earlier batches a correct no-op. The receipt is
+      # teed into the run summary (set -euo pipefail fails the step on a
+      # refusal): the summary shows the refusal names and the `quarantined`
+      # rows without opening the log. Deliberately NO pre-push
+      # `journal aggregate --check`: the aggregator is validate-then-mutate
+      # and a mechanical byte fault must reach quarantine, never deadlock the
+      # weekly batch.
       - name: Aggregate into the week branch
         id: aggregate
         run: |
@@ -93,7 +99,7 @@ jobs:
           git config user.name "journal-bot"
           git config user.email "journal-bot@users.noreply.github.com"
 
-          npx --yes @gtrabanco/agentic-workflow journal aggregate
+          npx --yes @gtrabanco/agentic-workflow journal aggregate 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
 
           git add .agentic-workflow/journal docs/LOGS.md
           if git diff --cached --quiet; then
@@ -110,6 +116,16 @@ jobs:
 
       # One PR per week, merged with a merge commit (no squash) — the batch of
       # journal entries is one reviewable unit on the default branch.
+      #
+      # Token caveat: this PR is created with GITHUB_TOKEN, and GitHub never
+      # runs a workflow for an event that token created (its recursion
+      # prevention). Any PR-time check of yours over the carrier (a
+      # `pull_request` workflow) will never fire on this PR — the host repo
+      # runs its carrier check as a `workflow_run` follower on THIS workflow
+      # instead, which fires in the base context whatever token created the
+      # PR (see .github/workflows/journal-carrier.yml there). Copy that pair
+      # if you want the forge-time shape check; a PAT secret is the only
+      # alternative, per-repo configuration every install must recreate.
       - name: Merge the batch PR
         if: steps.aggregate.outputs.pushed == '1'
         env:

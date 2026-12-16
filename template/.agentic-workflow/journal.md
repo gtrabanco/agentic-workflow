@@ -69,6 +69,18 @@ use needs no switch: squash, merge-commit and rebase all deliver the added
 fragment files into the default branch's tree, and the aggregator consumes
 the tip's working tree.
 
+**PR-time checks cave out.** The batch PR is created with `GITHUB_TOKEN`, and
+GitHub never runs a workflow for an event that token created: a
+`pull_request`-triggered carrier check of yours never fires on it — the run
+dies at startup with zero jobs. The host repository runs its forge-time
+shape check as a `workflow_run` follower on the aggregation workflow itself
+(see `.github/workflows/journal-carrier.yml` there), which fires in the base
+context whatever token created the PR; copy that pair if you want the check.
+The batch PR's own merge gate stays the aggregator's validate-then-mutate:
+the aggregation step is fail-closed and tees its receipt (refusal names,
+quarantined rows) into the run summary, so a red run explains itself on the
+forge.
+
 ### Self-hosted forges: `post-receive` example
 
 ```bash
