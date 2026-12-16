@@ -54,3 +54,11 @@ adoption only inside tolerance").
   (single reviewer) vs N=2 (two independent reviewers unioned), to confirm or
   refute 2612.02313's parallel-form lift before any ladder flip. Nothing
   auto-runs; the ladder prose flip itself is P12's close-out.
+
+## Path protection (records)
+
+```text
+path-protection-records@1
+kind | paths | phase | date | authority | justification
+justification | tests/triage-rescope.test.mjs | P6 | 2026-12-16 | execute-phase | The S5 wave-condition slice adds four ADDED assertions to the triage router's suite (findings-corpus census as the trigger source, per-issue isolation / no-poisoning, the dump-refusal, and the batch-scheduler distinction) — landed observed RED before any prose is touched; no existing assertion is relaxed, skipped, narrowed or deleted.
+```
