@@ -44,6 +44,7 @@ import path from "node:path";
 import process from "node:process";
 import { performance } from "node:perf_hooks";
 import { fileURLToPath } from "node:url";
+import { storePath } from "../packages/agentic-workflow/src/doc/store.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CATALOGUE = path.join(ROOT, "skills", "performance-patterns", "references", "PATTERNS.md");
@@ -84,9 +85,10 @@ const WORDS = Array.from({ length: 4096 }, (_, index) => `word-${index.toString(
  * retrieval probes see. The fixture is declared here, beside the bench it
  * runs in, and consists of three parts:
  *
- *   - the store: the live doc index (env `PERF_DIM_FUNNEL_STORE`, the
- *     checkout's `.agentic-workflow/index/index.db`, or, from a worktree, the
- *     main checkout's store). Absent a store the case builds a deterministic
+ *   - the store: the live doc index, resolved through the crate's own
+ *     `storePath` (env `PERF_DIM_FUNNEL_STORE`, the checkout's configured
+ *     store, or, from a worktree, the main checkout's store). Absent a store
+ *     the case builds a deterministic
  *     synthetic corpus shaped like the live store (rows×dims from the same
  *     seeded generator the other cases use) so the smoke run stays runnable
  *     and the verdict is never confused for a live-store one (`dataset` names
@@ -125,12 +127,22 @@ const DIM_FUNNEL_THRESHOLD = 0.05;
 const RRF_K = 60;
 const VECTOR_TAG = "awkvec-f32le1";
 
-/** The live store the fixture measures, or null when no store is present. */
+/** The live store the fixture measures, or null when no store is present. The
+ *  path comes from the crate's own resolver (`storePath` in `src/doc/store.mjs`),
+ *  never a literal here: the store location has one owner, and the entry-point
+ *  single-store guard (unit 65 AC25) sees no second copy of it in this script. */
 function resolveDimFunnelStore() {
   const explicit = process.env.PERF_DIM_FUNNEL_STORE;
   if (explicit && existsSync(explicit)) return explicit;
-  const own = path.join(ROOT, ".agentic-workflow", "index", "index.db");
-  if (existsSync(own)) return own;
+  const storeOf = (root) => {
+    try {
+      return storePath(root);
+    } catch {
+      return null;
+    }
+  };
+  const own = storeOf(ROOT);
+  if (own && existsSync(own)) return own;
   const dotGit = path.join(ROOT, ".git");
   if (existsSync(dotGit)) {
     let text = "";
@@ -141,19 +153,20 @@ function resolveDimFunnelStore() {
     }
     const match = /^gitdir:\s*(.+)$/mu.exec(text);
     if (match) {
-      const main = path.resolve(path.dirname(match[1].trim()), "..", "..", ".agentic-workflow", "index", "index.db");
-      if (existsSync(main)) return main;
+      const mainRoot = path.resolve(path.dirname(match[1].trim()), "..", "..");
+      const main = storeOf(mainRoot);
+      if (main && existsSync(main)) return main;
     }
   }
   return null;
 }
 
 /** The cached query vectors for the fixture, or null when no cache was written. */
-function readDimFunnelQueries(storePath) {
+function readDimFunnelQueries(storeFile) {
   const candidates = [];
   const explicit = process.env.PERF_DIM_FUNNEL_INPUT;
   if (explicit) candidates.push(explicit);
-  if (storePath) candidates.push(path.join(path.dirname(storePath), "dim-funnel-queries.json"));
+  if (storeFile) candidates.push(path.join(path.dirname(storeFile), "dim-funnel-queries.json"));
   for (const file of candidates) {
     if (!existsSync(file)) continue;
     try {
