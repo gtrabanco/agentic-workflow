@@ -399,7 +399,7 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **D3** — 2026-12-16, owner answers recorded (ask 2e2c04c2) — D1–D4 decision
   rows in decisions.md; open questions 0; D11 supersession promoted to unit 65's
   D14; ACs re-cut to the closed answers (AC1a escalation gate, AC2a GraphQL +
-  windowing, AC4/AC5 conditional, AC6 fixture-decided) · pending-commit.
+  windowing, AC4/AC5 conditional, AC6 fixture-decided) · commits a2ead64dc + da104ade2.
 - **D1** — 2026-12-16, lane-routing decision (recorded in session; authority:
   the invocation + `aw-apply` §Routing evidence): the request arrived as the
   lane's own `--from-issue #975` invocation on the unit's prepared worktree —
