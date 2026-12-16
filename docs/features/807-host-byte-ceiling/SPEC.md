@@ -309,6 +309,10 @@ red-evidence | · red: exit <n>, <x> pass / <y> fail | the mutated run's failure
 
 - **L2** — 2026-12-16, the correction request, verbatim:
   ```
+- **E19** — 2026-12-16, red commit `9728ed9f6` (`bun test packages/agentic-workflow/test/guide-bytes.test.mjs`) · exit 1 · the new prose-mention case fails `SPLIT_MARKER_DUPLICATE !== 1` against the bare-token scan — discriminated-at: `9728ed9f6`, restored green at `11037bbfe` · red: exit 1, 9 pass / 1 fail.
+- **E20** — 2026-12-16, green commit `11037bbfe` — `bun test packages/agentic-workflow/test/guide-bytes.test.mjs` · exit 0 · 10 pass / 0 fail (new case green: prose mention → whole-file/over; unterminated opener → prose; complete comment still measures; second complete form still refused).
+- **E21** — 2026-12-16, differential, scratch `/tmp/dbase` (pre-batch impl) vs `/tmp/dhead` (post-batch) over five fixtures · comment_ok: split-prefix ok both (bytes 1015→1010 — the 5-byte `<!--` shift the fix declares) · prose: `SPLIT_MARKER_DUPLICATE` refusal → whole-file ok (the false pass dies) · unterminated: refusal → whole-file ok · duplicate: refusal both · over: whole-file over both · the only behaviour deltas are the ones the correction orders.
+- **E22** — 2026-12-16, `bun packages/agentic-workflow/bin/agentic-workflow.mjs guide-bytes --root . --guide template/AGENTS.md --guide AGENTS.md` · exit 0 · template 32,052 whole-file ok · repo guide 32,751 split-prefix ok (was 32,756 pre-batch — same 5-byte boundary shift; row unchanged `ok`, total 75,088→75,084 window from the doc edits this batch) · `bun test packages/agentic-workflow/test/cli.surface.test.mjs packages/agentic-workflow/test/runner.dispatch.test.mjs packages/agentic-workflow/test/runner.distribution.test.mjs` · exit 0 · 24 pass / 0 fail.
   Apply to this repository: triage and fix those that deserve to fix but understand the context before fix and check you haven't broke another different thing, if you have done, start the loop again until you fixed full symbol/related stuff
   ```
 - **L1** — 2026-12-16, the request, verbatim:
