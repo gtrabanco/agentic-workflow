@@ -324,9 +324,10 @@
       "mainLinesMax": 321
     },
     "audit-pr": {
-      "mainEstimateMax": 3695,
+      "mainEstimateMax": 4154,
       "referenceEstimateMax": 2889,
       "mainSources": {
+        "issue #954 / slice 9 (declared-absence branch)": "the Turn contract's gate-evidence box gains the declared-absence branch: a `missing` receipt whose unit recorded the `absent` mark reads `n-a: no handshake gate declared (absence recorded at <unit>/<phase>)` instead of a blocker; `degraded`/stub receipts stay invalid. Measured 3776 est / 259 lines at this change; ceiling re-based to ceil(3776 x 1.10) = 4154 / ceil(259 x 1.10) = 285.",
         "fix 286 (scope-aware judge)": "Step 1's stale branch now applies the scope-aware judge (scoped receipt + non-affecting head delta stays current; closed non-affecting classes owned by scripts/scope-manifest.mjs) — grew SKILL.md from the measured 2800 (the flat default) to 2994; ceiling re-based to ceil(2994 x 1.10) = 3294, reason declared (fix/286)",
         "feature 91 / issue #352 (runner prose)": "measured 3359 est / 233 lines, the runner re-point and each citing skill's pin pointer; ceiling re-based to ceil(3359 x 1.10) = 3695 / ceil(233 x 1.10) = 257",
         "issue #646 (docs + skills reconciliation, 2026-11-20)": "pointer conversion (S6): the duplicated rule becomes a citation of the one surface that owns it, so the citation sentence is what moves the bytes — main unchanged (only references/PORTABILITY.md moves). Named growth, never a silent one: the same change deletes a second wording of the rule from the tree, and every measurement stays inside its unchanged mainEstimateMax, so no ceiling is re-based. Measured with `runner skill-context` at this unit's head against a `git archive` of `8fc204abb`."
@@ -337,7 +338,7 @@
         "fix 285 (F4-F7)": "F4-F7 fold: added non-author-controlled discriminator note, empty obligations BLOCKED verdict, and frozen digest anchor text to 02_CLOSURE_AND_SCOPE_GATES.md; estimate grew 2626 → ceiling re-based to ceil(2626 x 1.10) = 2889",
         "fix 285 + fix 286 (combined integration)": "the main-into-branch merge folds #286's scope-aware judge into the rewritten 02_CLOSURE_AND_SCOPE_GATES.md — combined reference measures 2589 est / 158 lines, so the declared 2889 ceiling still bounds it"
       },
-      "mainLinesMax": 257
+      "mainLinesMax": 285
     },
     "aw-apply": {
       "mainEstimateMax": 3097,
@@ -635,9 +636,10 @@
         "audit-pr"
       ],
       "templates": [],
-      "routeEstimateMax": 12312,
-      "routeLinesMax": 739,
+      "routeEstimateMax": 13739,
+      "routeLinesMax": 819,
       "sources": {
+        "issue #954 / slice 9 (declared-absence branch)": "the Turn contract's gate-evidence box and 01_MERGE_GATES.md's verification row gain the declared-absence branch (a `missing` receipt whose unit recorded the `absent` mark reads `n-a`, not a blocker); measured 12490 est / 744 lines at this change; ceiling re-based to ceil(12490 x 1.10) = 13739 / ceil(744 x 1.10) = 819.",
         "issue #918 (runner staged verification — the consumer clauses)": "issue #918 (runner staged verification — the consumer clauses): the review-verify, audit-pr and execute-phase skill files gain the staged-verification receipt clause (owner cited, never restated); measured with `runner skill-context --routes` and re-based to ceil(measured x 1.10).",
         "fix #182 (deterministic receipts + PR hygiene)": "three terminal-hygiene gates (tree-clean / branch-pushed / pr-ready) added to the merge contract, plus the receipt and gate runtimes named in the Turn contract and the process step; ceiling = ceil(measured x 1.10)",
         "fix 285 (lane-era lineage gate)": "02_CLOSURE_AND_SCOPE_GATES.md rewritten for the lane-era surfaces (triage-block currency + unit-doc obligations, legacy verify path retained); route measured estimate 9193, lines 574; ceiling = ceil(measured x 1.10)",
@@ -671,9 +673,10 @@
         "audit-pr"
       ],
       "templates": [],
-      "routeEstimateMax": 12312,
-      "routeLinesMax": 739,
+      "routeEstimateMax": 13739,
+      "routeLinesMax": 819,
       "sources": {
+        "issue #954 / slice 9 (declared-absence branch)": "the Turn contract's gate-evidence box and 01_MERGE_GATES.md's verification row gain the declared-absence branch (a `missing` receipt whose unit recorded the `absent` mark reads `n-a`, not a blocker); measured 12490 est / 744 lines at this change; ceiling re-based to ceil(12490 x 1.10) = 13739 / ceil(744 x 1.10) = 819.",
         "issue #918 (runner staged verification — the consumer clauses)": "issue #918 (runner staged verification — the consumer clauses): the review-verify, audit-pr and execute-phase skill files gain the staged-verification receipt clause (owner cited, never restated); measured with `runner skill-context --routes` and re-based to ceil(measured x 1.10).",
         "fix #182 (deterministic receipts + PR hygiene)": "three terminal-hygiene gates (tree-clean / branch-pushed / pr-ready) added to the merge contract, plus the receipt and gate runtimes named in the Turn contract and the process step; ceiling = ceil(measured x 1.10)",
         "fix 285 (lane-era lineage gate)": "02_CLOSURE_AND_SCOPE_GATES.md rewritten for the lane-era surfaces (triage-block currency + unit-doc obligations, legacy verify path retained); route measured estimate 9193, lines 574; ceiling = ceil(measured x 1.10)",
