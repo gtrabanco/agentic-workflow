@@ -217,13 +217,13 @@ the review's finding; no sensor parses this section, and none is required.
 
 | Surface or consumer | Wiring this unit delivers | Status |
 |---------------------|--------------------------|--------|
-| `agentic-workflow` tool namespace (pi host) | registers `agentic_workflow_dispatch_relay` alongside its `agentic_workflow_*` siblings | pending — P4 |
-| pi-extensible-workflows subagents layer | shared manager handle via a manager-registry module populated by `subagents-entry.ts`; the relay tool reads it, never constructs a second manager | pending — P4 |
-| pi-web session-dispatch bridge (`pi-web:session-dispatch:v1`) | the bridge transport emits the same channel pi-relay's tool emits, with our name/metadata/model/thinkingLevel | pending — P4 |
-| Session metadata readers (relay check, the conductor, a future listing) | the `@jmfederico/pi-relay:workflow@1` sub-namespace written on bridge sessions and carried on subagent run records | pending — P4 |
+| `agentic-workflow` tool namespace (pi host) | registers `agentic_workflow_dispatch_relay` alongside its `agentic_workflow_*` siblings | delivered — P4 (`factory.ts` registers the deferred tool when `relayDispatch` deps are provided; shipped-adapter re-pinned to eight tools) |
+| pi-extensible-workflows subagents layer | shared manager handle via a manager-registry module populated by `subagents-entry.ts`; the relay tool reads it, never constructs a second manager | delivered — P4 (the tool reads the layer's one shared handle via `Symbol.for("pi-extensible-workflows.subagent-manager")`, never a second manager) |
+| pi-web session-dispatch bridge (`pi-web:session-dispatch:v1`) | the bridge transport emits the same channel pi-relay's tool emits, with our name/metadata/model/thinkingLevel | delivered — P4 (`runRelayDispatch` emits the channel with `legIdentityOf`'s name and `@jmfederico/pi-relay:workflow@1` metadata) |
+| Session metadata readers (relay check, the conductor, a future listing) | the `@jmfederico/pi-relay:workflow@1` sub-namespace written on bridge sessions and carried on subagent run records | delivered — P4 (the metadata writer is `RELAY_IDENTITY_NAMESPACE`, written on both transports) |
 | `.agentic-workflow/extensions/<name>/` transport authors | `auto`'s probe asks every consented extension that registered a transport subcommand; consent stays `extensions.enabled` + `consent[]` | delivered — P3 (`resolveTransport({ extensions })` reads the consented set, degrading any failed probe); wiring the loader into the pi dispatch tool is P4 |
 | `unit-route` addendum | the `relay-seam:` line carries the resolved four-value seam | delivered — P3 (four values; decided seam executes by code) |
-| Lane contract (`RELAY.md`), config docs (`CONFIG.md`), normative surfaces (`AGENTS.md`) | re-pinned in the same PR (D10/D11) | pending — P5/P6 |
+| Lane contract (`RELAY.md`), config docs (`CONFIG.md`), normative surfaces (`AGENTS.md`) | re-pinned in the same PR (D10/D11) | `RELAY.md` delivered — P5 (two-route contract, four-value seam table, `transport` + `tool` rows, reworded degradation); `CONFIG.md` + `AGENTS.md` pending — P6 |
 
 A unit with nothing to wire is valid, and an empty table without the stated
 reason is a gap, never the honest default: one `n/a` row with its reason in a
@@ -557,21 +557,26 @@ reviewer re-runs a line instead of trusting a table.
 - **E22** — 2026-12-16, leg 4 (P4) green run: `bun test packages/pi-agentic-workflow/test/relay-dispatch-tool.test.mjs` · exit 0 · `eb558b493`: 17 pass, 0 fail — `agentic_workflow_dispatch_relay` registers in the `agentic-workflow` namespace (D1/S1); the pi-web transport emits `pi-web:session-dispatch:v1` with `legIdentityOf`'s name (`Leg <n> (<kind> · <tier>) – Relay <name>`, 60-char clip) and `@jmfederico/pi-relay:workflow@1` metadata only (never pi-relay's v1 schema); the subagent transport runs through the shared manager handle (D3, `Symbol.for("pi-extensible-workflows.subagent-manager")`, never a second manager); one pointer-shaped handover prompt carried verbatim by both transports (D9); `relay.transport` read through the crate's `createConfigApi` with `auto` in the owner's order (D6) and explicit `pi-web` with no bridge refused named; an operator `model`/`thinkingLevel` wins per field on both transports (D4); a packet with no resolvable tier route refuses naming the JSON path and the repair; a foreign packet is refused as not ours; the packet log gains the transport line (AC2/D10)
 - **E23** — 2026-12-16, leg 4 (P4) regression sweep: `runner test-impact --base 43f3afeab` → `targeted`, 25 suites; pi package `bun run test` 1377 pass / 0 fail (112 files, runner-subcommands check pass); schema contract/guard/decision/local suites 137 pass; `relay-identity`/`relay-transport`/`relay-route` 50 pass; crate relay packet suites 84 pass; `unit-route.test.mjs` 68 pass; `normative-drift`, `unit-doc-contract`, `typescript-patterns`, `version-parity-gate` green; `bun scripts/red-first.mjs` → `verdict: PASS` (0 findings, 44 pairs); `shipped-adapter.test.mjs` re-pinned to eight deferred tools (the #963 tool beside its seven siblings); `packages/pi-nan-agentic-workflow/test/embed-transport.test.mjs` errors on a missing `dist/embed-transport.js` (that package's tsc build artifact, pre-existing and unrelated — its only test file builds nothing in this checkout)
 - **E24** — 2026-12-16, leg 4 (P4) doc checks: `runner unit-doc 963-relay-crate-ownership validate` exit 0 (`ok: true, violations: []`); `runner phase-lint docs/features/963-relay-crate-ownership/SPEC.md` exit 0 (`verdict: PASS`, fingerprint unchanged `49cb78e1…`); `git diff 43f3afeab -- packages/agentic-workflow/src/runner/catalog.json packages/agentic-workflow-schema/src/gate-receipt.ts` empty (O10, O12)
+- **E25** — 2026-12-16, leg 5 (P5) red run: `bun test packages/agentic-workflow/test/relay-packet-check.test.mjs packages/agentic-workflow/test/relay-route.test.mjs` · exit 1 · `5bea50798` (the `relay-dispatch@1` rows re-pin: the `transport` row and the `kind` in the `line` row) failed `relay-dispatch@1 is published on the relay contract and its rows resolve` — actual rows `["line","unresolved","none"]` vs expected `["line","unresolved","none","transport"]`; `d46ef7a73` (the `tool` row and the workflow tool name in `relay-next:`) failed 3: the rows list, `pi-web present: triage names the bootstrap, …`, `relay-seam: relays is the decided relay answer …` — the re-pinned contract suites land before their docs and code (IR4)
+- **E26** — 2026-12-16, leg 5 (P5) green run: `bun test packages/agentic-workflow/test/relay-route.test.mjs packages/agentic-workflow/test/relay-packet-check.test.mjs` · exit 0 · `162f3f90c` + `a8ce6651a`: 80 pass, 0 fail — `relay-dispatch@1` names five rows (`line` with `kind`, `unresolved`, `none`, `transport`, `tool`) and each renders (`check`'s `dispatch:`/`transport:` lines, the router's `relay-next:` workflow tool call); the router's `relay-next:` now dispatches through `agentic_workflow_dispatch_relay` (D1/S6; substring-compatible with the #722 assertions, re-pinned to the workflow tool by name); `RELAY.md` gains the §Transport section (four-value `relay.seam` table, `relay.transport` table), the two-route contract replacing §The toolkit conflict, the reworded §Degradation (subagent keeps legs alive; only the bridge loss refuses named) and §Bootstrap step 3's decided-seam code execution; `RELAY.md` measures 7689 est / 499 lines against the unit-lane reference ceilings 8172 / 547
+- **E27** — 2026-12-16, leg 5 (P5) regression sweep: `runner test-impact --base 43f3afeab` → `targeted`, 25 suites; schema `batch-scheduler`/`config-contract`/`config-guards-doc`/`decision-promotion`/`local-config-contract`/`normative-drift`/`unit-doc-contract` 217 pass / 0 fail; crate `relay-identity`/`relay-packet-check`/`relay-packet-home`/`relay-packet`/`relay-route`/`relay-transport` + `unit-route` 202 pass / 0 fail; `doc.embed-seam`/`findings-carrier`/`index-document`/`lane-era-lineage`/`review-loop-discipline` 77 pass; pi `receipt-guard`/`telemetry-attribution` + `typescript-patterns` + `version-parity-gate` 91 pass; pi package `bun run test` 1377 pass / 0 fail (112 files, `runner-subcommands` 82 names pass); `bun scripts/red-first.mjs` → `verdict: PASS` (0 findings, 44 pairs)
+- **E28** — 2026-12-16, leg 5 (P5) doc checks: `runner skill-context --skill unit-lane` exit 0 (`PASS context budgets: 1 skills`; all 39 skills PASS with `skill-context`); `runner unit-doc 963-relay-crate-ownership validate` exit 0 (`ok: true, violations: []`); `runner phase-lint docs/features/963-relay-crate-ownership/SPEC.md` exit 0 (`verdict: PASS`, fingerprint unchanged `49cb78e1…`); `runner relay check 963-relay-crate-ownership` exit 0 (`verdict: PASS`)
 
 ## Next
 
-Leg 5 continues at P5: `skills/unit-lane/references/RELAY.md` — §The toolkit
-conflict replaced by the owned-tool two-route contract; `relay-dispatch@1` gains
-the tool and transport rows; the seam table extended to the four values;
-§Degradation re-worded (the subagent transport keeps legs alive; the refusal
-names the bridge's loss only); §Bootstrap step 3 records how a recorded seam
-answer executes by code. P4 is complete: `relay-dispatch-tool.ts` publishes
-`RELAY_DISPATCH_TOOL_NAME`, `SESSION_DISPATCH_CHANNEL`, `sharedSubagentManager`,
-`runRelayDispatch` and `relayDispatchToolSpec`; `factory.ts` registers the tool
-beside its seven `agentic_workflow_*` siblings when `relayDispatch` deps are
-provided (the shipped `index.ts` passes the host's `events` bus and the ambient
-env); the 17-case suite is green. P5 is followed by P6 (`CONFIG.md` + `AGENTS.md`
-re-pin), P7 (the gate) and P8 (release settle). The `doc.structure.test.mjs`
+Leg 6 continues at P6: `docs/workflow/CONFIG.md`'s `relay` row documents
+`transport` and the extended `seam` values (the four config-policy questions
+answered) with §The Relay seam updated in place; `AGENTS.md`'s
+`normative-surfaces@1` re-pinned for the moved grammar rows (D10). The
+`relay-route` suite's `CONFIG.md documents relay.seam: absent means ask, and
+never a bypass` case still passes against the old row and must be re-pinned to
+the four-value seam and the `transport` row in the same change. P5 is complete
+and committed: `RELAY.md` carries the owned-tool two-route contract (§Two
+dispatch routes), the four-value §The seam's default table, the new §Transport
+section, the `relay-dispatch@1` block's five rows (the `transport` row and the
+`tool` row), the reworded §Degradation and §Bootstrap step 3's decided-seam code
+execution; the router's `relay-next:` names `agentic_workflow_dispatch_relay`. P6
+is followed by P7 (the gate) and P8 (release settle). The `doc.structure.test.mjs`
 `owner parity` timeout and the `pi-nan-agentic-workflow` dist build remain
 pre-existing.
 
