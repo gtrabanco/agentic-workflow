@@ -8,6 +8,12 @@ id | date | type | question | blocks | search-receipt | options | route
 
 See the `decision` rows appended above when the design pass records them (newest last).
 
+```text
+path-protection-records@1
+kind | paths | phase | date | authority | justification
+justification | packages/agentic-workflow-schema/test/batch-scheduler.test.mjs | P1 | 2026-12-16 | execute-phase | AC1's red-first pair sets live in the planner's own suite (the surface the unit's Obligation OB4 and Task P1 name). P1 appends the cohesion cases before any implementation exists: the disjoint-token split, the `cohesion-split` row, the hub serialization with the hub named, and the probe's 2-wave batch-1 form. No existing case is edited or relaxed.
+```
+
 ## Assumptions
 
 - assumed 2026-12-16 — P3's module placement: the sub-grouping pass lives beside the #854 overlap pass as its own module boundary in the planner file (`packages/agentic-workflow/src/batch-scheduler/index.mjs`), one module + one suite as the issue pins; splitting it into a separate file under `src/batch-scheduler/` remains available to the executor if the pass exceeds the file's budget — the diff guard judges it at phase time.

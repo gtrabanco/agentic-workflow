@@ -3079,3 +3079,123 @@ test("T2/#921: a planned fix row is triaged and stays satisfied-inputs", () => {
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+// ── X — cohesion-aware lane refinement (issue #865) ───────────────────────
+// The pair sets and the two sub-grouping invariants: a lane whose batched
+// issues' file tokens are provably disjoint splits into collision-free
+// sub-groups (`cohesion-split` reason rows), and a hub token the lane's mates
+// share in threes keeps its claimants serialized with the hub named. The
+// fixture reproduces the #837 probe's 2-wave batch-1 form: five `docs` issues
+// of which three claimants of one hub stay serialized while the remainder
+// split into collision-free sub-groups instead of serializing whole.
+
+/** A body naming one surface lane and an explicit set of file claims. */
+function laneWithFiles(lane, files) {
+  return [surfacesSection([lane]), "## Impact", "", ...files.map((file) => `- \`${file}\``)].join("\n\n");
+}
+
+/** The lane row a batch carries for a surface, or undefined. */
+function laneOf(plan, surface) {
+  return plan.batches.flatMap((batch) => batch.lanes).find((lane) => lane.surface === surface);
+}
+
+/**
+ * Five `docs` issues plus one `scripts` carrier. #10–#14 split one lane that
+ * used to serialize whole: #10, #11 and #12 share `docs/workflow/SKILL_AUTHORING.md`
+ * (the hub, three of them), #13 claims the retention file and #14 claims nothing
+ * any of them do.
+ */
+const COHESION_ISSUES = [
+  [10, "Skill authoring gate", laneWithFiles("docs", ["docs/workflow/SKILL_AUTHORING.md", "docs/workflow/GATE_INVENTORY.md"])],
+  [11, "Lane doc", laneWithFiles("docs", ["docs/workflow/SKILL_AUTHORING.md"])],
+  [12, "Recipe doc", laneWithFiles("docs", ["docs/workflow/SKILL_AUTHORING.md"])],
+  [13, "Retention doc", laneWithFiles("docs", ["docs/workflow/RETENTION.md"])],
+  [14, "Research doc", laneWithFiles("docs", ["docs/research/2026-12-16-865-cohesion-probe.md"])],
+  [15, "Gate driver", laneWithFiles("scripts", ["scripts/local-gate.mjs"])],
+];
+
+/** Build the cohesion fixture at a scratch root whose roadmap is the empty doc. */
+function buildCohesionPlan(root, issues = COHESION_ISSUES) {
+  fs.mkdirSync(path.join(root, "docs"), { recursive: true });
+  fs.writeFileSync(path.join(root, "docs", "ROADMAP.md"), roadmapDoc());
+  return buildBatchPlan(baseInput(issues.map(([number, title, body]) => issue(number, title, body)), root));
+}
+
+test("X1: a docs lane of disjoint file tokens splits into sub-groups instead of serializing whole", () => {
+  const root = scratchRoot();
+  try {
+    const plan = buildCohesionPlan(root);
+    assert.deepEqual(
+      plan.findings.filter((f) => f.code === "file-overlap"),
+      [],
+      "every pair the split presents together is provably disjoint",
+    );
+    const docsSurfaces = [
+      ...new Set(plan.batches.flatMap((batch) => batch.lanes).filter((lane) => lane.surface.startsWith("docs")).map((lane) => lane.surface)),
+    ];
+    assert.ok(docsSurfaces.length >= 2, `a lane of provably disjoint tokens splits into >1 lane — got ${JSON.stringify(docsSurfaces)}`);
+    assert.equal(plan.summary.batches, 1, "the disjoint rows stay in the same wave — the split costs no extra wave");
+    const lanes = plan.batches[0].lanes;
+    assert.ok(lanes.every((lane) => lane.issues.length > 0), "no empty lane is emitted beside the sub-groups");
+    assert.equal(
+      lanes.flatMap((lane) => lane.issues).filter((row) => [10, 11, 12, 13, 14].includes(row.number)).length,
+      5,
+      "every docs row is still presented — the split drops nothing",
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("X2: the split is declared, never silent — a `cohesion-split` reason row per split member", () => {
+  const root = scratchRoot();
+  try {
+    const plan = buildCohesionPlan(root);
+    const docs = [10, 11, 12, 13, 14].map((number) => issueRowOf(plan, number));
+    for (const row of docs) assert.ok(row !== undefined, `row ${row?.number} is still presented`);
+    const split = docs.filter((row) => row.reason.kind === "cohesion-split");
+    assert.ok(split.length >= 2, `the split kind is declared on its members — got ${JSON.stringify(docs.map((row) => [row.number, row.reason.kind]))}`);
+    for (const row of split) assert.ok(row.reason.detail.length > 0, "a split row names its sub-group or the token that bounds it");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("X3: a hub token (>=3 lane-mates) keeps its claimants serialized and the hub is named", () => {
+  const root = scratchRoot();
+  try {
+    const plan = buildCohesionPlan(root);
+    // The hub `docs/workflow/SKILL_AUTHORING.md` is claimed by #10, #11 and #12 —
+    // three lane-mates — so those three keep one lane in order and the waiting
+    // rows carry the hub name in the detail.
+    const rows = [10, 11, 12].map((number) => issueRowOf(plan, number));
+    assert.ok(rows.every((row) => row !== undefined), "the hub claimants stay presented");
+    const named = rows.filter((row) => /SKILL_AUTHORING/u.test(row.reason.detail));
+    assert.ok(named.length >= 1, `the gating hub is named on the row it serializes — got ${JSON.stringify(rows.map((row) => [row.number, row.reason.detail]))}`);
+    const hubLane = laneOf(plan, rows[0].lane);
+    assert.ok(hubLane !== undefined, "the hub claimants share one lane row");
+    const order = hubLane.issues.map((row) => row.number);
+    assert.ok(order.indexOf(11) > order.indexOf(10), `the hub serializes #11 behind #10 — got ${JSON.stringify(order)}`);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("X4: the disjoint supervisor (#13) is not serialized behind the hub's lane — the probe's sub-group lift", () => {
+  const root = scratchRoot();
+  try {
+    const plan = buildCohesionPlan(root);
+    // #13 and #14 share no token with #10/#11/#12 and none with each other, so
+    // the split presents them in sub-group lanes instead of queueing them
+    // behind the hub claimants in one serial `docs` lane.
+    const hubLane = laneOf(plan, [10, 11, 12].map((number) => issueRowOf(plan, number)).find((row) => row !== undefined).lane);
+    const hubMembers = hubLane.issues.map((row) => row.number);
+    for (const free of [13, 14]) {
+      assert.ok(!hubMembers.includes(free), `#${free} claims no hub token, so it is not serialized with the hub claimants — got ${JSON.stringify(hubMembers)}`);
+      assert.ok(issueRowOf(plan, free) !== undefined, `#${free} is still presented`);
+    }
+    assert.equal(plan.summary.batches, 1, "the split adds no wave: every sub-group runs in batch 1");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
