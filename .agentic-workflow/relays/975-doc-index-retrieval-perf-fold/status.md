@@ -1,13 +1,12 @@
 # Relay status — 975 doc-index-retrieval-perf-fold
 
 State: Active
-Legs: 2 → 3
-Phase: P5
-Location: branch feat/975-doc-index-perf-fold @ c8d522ca8 (unpushed; PR at P11)
-Progress: P1 planning frozen (plan snapshot 54d7ba2e…, ac-hash b6b94de1…, phase-lint fingerprint cb58ab85…). Leg 1 landed P2 (S1 red suite, 8612a1387). Leg 2 landed P3 — S1 green (0f0da7edd: `vectorTopK` exported, column-minimal scan, one-walk DataView decode+cosine with hoisted query norm, bounded top-K heap with boundary ties; bench case `vector-funnel` + PATTERNS P17; evidence E12, docs 0e856f813) — and P4 — S2 red suite (08af3f86c: 4 cases in workflow-status-sensor.test.mjs, 3 fail red as designed; evidence E13, docs c8d522ca8).
-Evidence: SPEC.md ## Log lines E12/P3, E13/P4 — never copied here
-Gaps: P5 S2 green (GraphQL eager read: one `gh api graphql` spawn emitting openPrs/mergedPrs/openIssues + associations; windowed lazy allPrStates with the window note; 3 red S2 cases flip; wall probe <8s + census ≤2 receipts) · P6 S3 measured gate (+P7 armed-only) · P8 S4 fixture · P9 docs · P10 gate · P11 PR + roadmap settle; then coherence-review leg.
-Checks: P3 command exit 0 (59 pass, 148 across six doc suites) · P4 command exit 1 (3 S2 red) · bench --check PASS · obligation-tags/red-first/phase-lint/diff-guard/unit-doc-validate all green at c8d522ca8
-Review: pending
-Blockers: none
-Leg-3 notes: two pre-existing sensor tests (P2 A:21, F19 timeouts) fail ~5s under load on the unmodified base too — not the suite's. S1 AC1 receipt: live-store copy (15,053×4096) warm `vectorTopK` 667–1,051ms vs shipped 1,112–2,110ms, identical (box load avg 3.7–4.8 on 6 cores). S2 red shim answers ONLY `api graphql` (REST argv refused) — the GraphQL payload shape is the suite's `graphqlEager` (repository.openPrs/mergedPrs/openIssues/associations nodes), the sensor's query must match it. Strip the 4 DOC_EMBEDDINGS vars (O10); live index read-only, /tmp copies cleaned. keep-going: run the phase sequence without owner round-trips.
+Legs: 4 → 5
+Phase: P8
+Location: branch feat/975-doc-index-perf-fold @ b2f14fa5a (unpushed; PR at P11)
+Progress: P1 frozen (fingerprint cb58ab85…). Leg 1 P2 S1 red suite (8612a1387). Leg 2 P3 S1 green (0f0da7edd) + P4 S2 red suite (08af3f86c). Leg 3 P5 GREEN: GraphQL eager read + windowed allPrStates (05056b1b1, fix 512ab268e), D5 test repair (80cbd6bba), E15/E16 + G1 (c92f8dbec). Leg 4 P6 S3 gate **NOT ARMED** (E17: 15,053 < 22,222 threshold; `sqlite-vec` count 0, no `unavailable-sqlite-vec`) + P7 `n/a` (b2f14fa5a).
+Evidence: SPEC.md ## Log E12–E17, G1 — never copied here
+Gaps: P8 S4 dim-reduction fixture (AC6: 15,053 live vectors × repo retrieval-probe queries, fused top-K rank agreement 4099 vs 512 dims, `bun scripts/perf-benchmarks.mjs --case dim-funnel-ab`; ≤5% ships, else measured negative — #867 AC3/AC4 resolve either way) · P9 docs (AC8; docs-generate --check DRIFT pre-existing at base) · P10 gate · P11 PR (`Closes #975`, #867/#868) + roadmap settle; then coherence-review leg.
+Checks: P6 gates at b2f14fa5a: unit-doc validate ok · phase-lint PASS (cb58ab85…) · obligation-tags PASS · red-first PASS · diff-guard PASS. E17 probe exit 0, live store sha256 unchanged (ran on a /tmp copy, cleaned).
+Review: pending; attempt count 0
+Leg-5 notes: S3 closed (gate NOT ARMED) — no sqlite-vec, no `unavailable-sqlite-vec`; dormant until a live store crosses ~22k (AC1a). P8 = D4 fixture (live 15,053 × probe queries, RRF rank agreement). Embedding a probe query needs the provider (nan.builders qwen3-embedding per .agentic-workflow/index.json) or a local vector. Strip the 4 DOC_EMBEDDINGS vars for suites (O10); live index read-only for probes — copy to /tmp, clean after. keep-going: no owner round-trips.
