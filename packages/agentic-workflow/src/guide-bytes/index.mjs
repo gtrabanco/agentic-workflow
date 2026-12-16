@@ -1,0 +1,228 @@
+/**
+ * guide-bytes — the always-loaded guide byte-ceiling guard (feature 807, issue #807).
+ *
+ * A truncating host cuts the whole `AGENTS.md` chain (global + per-folder files
+ * summed) at 32,768 bytes, silently. A guide over that ceiling loses its tail —
+ * and this repository deliberately places its volatile machine region last for
+ * the prompt cache, exactly the bytes a cut drops. This module owns the declared
+ * ceiling, measures one or more guides against it, and reads a declared split
+ * point when the guide cannot fit whole-file.
+ *
+ * Three rules the shape enforces rather than documents:
+ *
+ *   * **Fail closed.** A missing or unreadable guide is a refusal (exit 2), never
+ *     an empty pass; a guide that cannot be measured has not been shown healthy.
+ *   * **A declared split point is measured, never trusted.** A guide carrying
+ *     `host-byte-split` is measured by the bytes ahead of the marker — the
+ *     transfer-relevant prefix — and the total is still reported beside it. One
+ *     occurrence only: a duplicated marker is refused.
+ *   * **Read-only.** The guard reads bytes and prints a receipt; it writes no
+ *     guide, no accumulator and no receipt file.
+ *
+ * Usage
+ *   guide-bytes [--root <dir>] [--guide <path>]... [--json]
+ *   (node fallback, same argv)
+ *
+ * stdout: the fixed `guide-bytes@1` block (or the JSON envelope with `--json`).
+ * exit: 0 every measured guide is `ok` · 1 at least one `over` · 2 a refusal or
+ * a usage error.
+ *
+ * Its sibling suite is `packages/agentic-workflow/test/guide-bytes.test.mjs`.
+ */
+
+import fs from "node:fs";
+import path from "node:path";
+import process from "node:process";
+
+/** The printed block's contract id. */
+export const GUIDE_BYTES_CONTRACT = "guide-bytes@1";
+
+/** The split-point marker token a guide may carry (`<!-- host-byte-split: … -->`). */
+export const SPLIT_MARKER = "host-byte-split";
+
+/**
+ * The measured host byte ceilings — the one machine home of the facts the
+ * guide-level guard enforces. `docs/workflow/LOADING.md` records the same facts
+ * with their provenance as `host-byte-ceilings@1`; the suite pins the doc and
+ * this constant to one value.
+ */
+export const HOST_BYTE_CEILINGS = Object.freeze([
+  Object.freeze({
+    host: "codex",
+    version: "0.167.0",
+    measured: "2026-11-08",
+    ceilingBytes: 32768,
+    behavior: "silent truncation of the whole AGENTS.md chain (global + per-folder summed)",
+    provenance: "devexpert.io context-engineering experiment (2026-11), measured line-by-line; upstream warning merged 2026-11-04 fixes the notice, not the cut; arXiv 2602.11988",
+  }),
+]);
+
+/** The ceiling this guard enforces: the tightest measured host cut. */
+export const DEFAULT_CEILING_BYTES = Math.min(...HOST_BYTE_CEILINGS.map((row) => row.ceilingBytes));
+
+/** The closed refusal set. */
+export const REFUSALS = Object.freeze([
+  "GUIDE_MISSING",
+  "GUIDE_UNREADABLE",
+  "SPLIT_MARKER_DUPLICATE",
+  "ROOT_MISSING",
+]);
+
+const USAGE = "usage: agentic-workflow guide-bytes [--root <dir>] [--guide <path>]... [--json]\n";
+
+function countOccurrences(buffer, needle) {
+  let count = 0;
+  let index = buffer.indexOf(needle);
+  while (index !== -1) {
+    count += 1;
+    index = buffer.indexOf(needle, index + needle.length);
+  }
+  return count;
+}
+
+/**
+ * Measure one guide relative to `root`.
+ *
+ * @returns {{ ok: true, row: object } | { ok: false, refusal: { reason: string, where: string } }}
+ */
+export function measureOne(root, guideRel) {
+  const absoluteRoot = path.resolve(root);
+  const file = path.resolve(absoluteRoot, guideRel);
+  const where = `${guideRel} (${file})`;
+  let buffer;
+  try {
+    buffer = fs.readFileSync(file);
+  } catch (error) {
+    const reason = error && error.code === "ENOENT" ? "GUIDE_MISSING" : "GUIDE_UNREADABLE";
+    return { ok: false, refusal: { reason, where } };
+  }
+  const marker = Buffer.from(SPLIT_MARKER, "utf8");
+  const occurrences = countOccurrences(buffer, marker);
+  if (occurrences > 1) {
+    return { ok: false, refusal: { reason: "SPLIT_MARKER_DUPLICATE", where } };
+  }
+  const isSplit = occurrences === 1;
+  const bytes = isSplit ? buffer.indexOf(marker) : buffer.length;
+  const totalBytes = buffer.length;
+  const status = bytes <= DEFAULT_CEILING_BYTES ? "ok" : "over";
+  return {
+    ok: true,
+    row: {
+      guide: guideRel,
+      bytes,
+      totalBytes,
+      scope: isSplit ? "split-prefix" : "whole-file",
+      ceilingBytes: DEFAULT_CEILING_BYTES,
+      status,
+    },
+  };
+}
+
+/** Measure the requested guides under `root` and return the whole report. */
+export function measureGuides(root, guides = ["AGENTS.md"]) {
+  const absoluteRoot = path.resolve(root);
+  let stat = null;
+  try {
+    stat = fs.statSync(absoluteRoot);
+  } catch {
+    stat = null;
+  }
+  const base = {
+    contract: GUIDE_BYTES_CONTRACT,
+    root: absoluteRoot,
+    ceilingBytes: DEFAULT_CEILING_BYTES,
+    ceilings: HOST_BYTE_CEILINGS.map(({ host, version, measured, ceilingBytes, behavior, provenance }) => ({
+      host, version, measured, ceilingBytes, behavior, provenance,
+    })),
+    rows: [],
+    verdict: "REFUSED",
+  };
+  if (stat === null || !stat.isDirectory()) {
+    return { ...base, refusal: { reason: "ROOT_MISSING", where: absoluteRoot } };
+  }
+  const rows = [];
+  for (const guide of guides) {
+    const measured = measureOne(absoluteRoot, guide);
+    if (!measured.ok) return { ...base, rows, refusal: measured.refusal };
+    rows.push(measured.row);
+  }
+  return { ...base, rows, verdict: rows.every((row) => row.status === "ok") ? "ok" : "over" };
+}
+
+/** Measure one guide (convenience over `measureGuides`; same report shape). */
+export function measureGuide(root, guide = "AGENTS.md") {
+  return measureGuides(root, [guide]);
+}
+
+/** Render the fixed human block. */
+export function render(report) {
+  const ceiling = HOST_BYTE_CEILINGS[0];
+  const lines = [
+    report.contract,
+    `root | ${report.root}`,
+    `ceiling | ${report.ceilingBytes} bytes · ${ceiling.host} ${ceiling.version} · measured ${ceiling.measured}`,
+  ];
+  for (const row of report.rows) {
+    lines.push(
+      `row | ${row.guide} | ${row.bytes} bytes | ${row.scope} | ${row.status} | total ${row.totalBytes} | ceiling ${row.ceilingBytes}`,
+    );
+  }
+  const ok = report.rows.filter((row) => row.status === "ok").length;
+  const over = report.rows.filter((row) => row.status === "over").length;
+  lines.push(`tally | rows ${report.rows.length} | ok ${ok} | over ${over}`);
+  lines.push(`verdict: ${report.verdict}`);
+  return `${lines.join("\n")}\n`;
+}
+
+/** Render the refusal block. */
+export function renderRefusal(refusal) {
+  return [
+    `GUIDE-BYTES REFUSAL — ${refusal.reason}`,
+    `Where: ${refusal.where}`,
+  ].join("\n") + "\n";
+}
+
+function usageError(message) {
+  process.stderr.write(`guide-bytes: ${message}\n${USAGE}`);
+  return 2;
+}
+
+/**
+ * CLI entry: the arguments after `agentic-workflow guide-bytes`.
+ * Returns the exit code (0 ok, 1 over, 2 refusal/usage) for the bin to set.
+ *
+ * @param {string[]} argv
+ * @returns {number}
+ */
+export function main(argv = process.argv.slice(2)) {
+  let root = process.cwd();
+  const guides = [];
+  let json = false;
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index];
+    if (arg === "--json") {
+      json = true;
+      continue;
+    }
+    if (arg === "--root" || arg === "--guide") {
+      const value = argv[index + 1];
+      if (value === undefined || value.startsWith("--")) return usageError(`${arg} needs a value`);
+      index += 1;
+      if (arg === "--root") root = value;
+      else guides.push(value);
+      continue;
+    }
+    if (arg === "--help" || arg === "-h") {
+      process.stdout.write(`${USAGE}\n`);
+      return 0;
+    }
+    return usageError(`unknown argument ${arg}`);
+  }
+  const report = measureGuides(root, guides.length > 0 ? guides : ["AGENTS.md"]);
+  if (report.refusal) {
+    process.stdout.write(json ? `${JSON.stringify(report, null, 2)}\n` : renderRefusal(report.refusal));
+    return 2;
+  }
+  process.stdout.write(json ? `${JSON.stringify(report, null, 2)}\n` : render(report));
+  return report.verdict === "ok" ? 0 : 1;
+}

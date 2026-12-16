@@ -75,6 +75,44 @@ re-order buys the same cache property at no cost in authority, so the blocks sta
 inline and last. Recorded as the design decision; re-open it only with a
 measurement showing a split keeps authority.
 
+## Host byte ceilings
+
+A prompt-cache ordering is not the only byte constraint on tier 0: a truncating
+host cuts the whole `AGENTS.md` chain (global + per-folder files summed) at a
+fixed byte count, silently. The measured facts live below with their provenance;
+the machine owner of the enforced ceiling is
+`packages/agentic-workflow/src/guide-bytes/index.mjs` (`HOST_BYTE_CEILINGS`), and
+`runner guide-bytes` is the reader.
+
+```text
+host-byte-ceilings@1
+# owner: packages/agentic-workflow/src/guide-bytes/index.mjs (HOST_BYTE_CEILINGS)
+host | version | measured | ceiling_bytes | behavior | provenance
+codex | 0.167.0 | 2026-11-08 | 32768 | silent truncation of the whole AGENTS.md chain (global + per-folder summed) | devexpert.io context-engineering experiment (2026-11), measured line-by-line; upstream warning merged 2026-11-04 fixes the notice, not the cut; arXiv 2602.11988
+```
+
+### The guard: whole-file or a declared split point
+
+- **The template guide stays under the ceiling whole-file.** `template/AGENTS.md`
+  is a map: its full workflow-conventions body lives in
+  `template/docs/workflow/WORKFLOW_CONVENTIONS.md` and this page's template twin
+  holds the ladder and the ceiling fact. Sections that only matter while doing
+  one kind of work move to referenced docs under `template/docs/` linked with
+  when-to-read lines — never back into the always-loaded guide.
+- **The repo guide declares its split point.** `AGENTS.md` is larger than the
+  ceiling when its on-disk tail is counted, so it carries one
+  `<!-- host-byte-split: … -->` marker: the transfer-relevant prefix ahead of the
+  marker (layout, documentation map, deep references, precedence, the laws,
+  working rules, verification) is the bytes a truncating host must keep, and
+  everything below the marker (project charter, the reference tail and the
+  volatile machine region) is read on demand by path. The marker is measured,
+  never trusted: `runner guide-bytes --root . --guide template/AGENTS.md --guide
+  AGENTS.md` measures the prefix and reports the total beside it.
+- **Fail closed.** A missing or unreadable guide is a refusal (exit 2), a
+  duplicated split marker is refused, and a guide over the ceiling exits 1; the
+  suite beside the guard carries the live-tree check. A target project's
+  oversized guide is warned about by `init-workspace`, never rewritten silently.
+
 ## Measuring it
 
 The metric is bytes, not tokens — it is deterministic and needs no provider:
