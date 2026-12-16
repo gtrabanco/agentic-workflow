@@ -1,0 +1,569 @@
+---
+type: feature
+scope: large
+ac-hash: 930faf285eeb9bc5328a9f93052cc862044123a92ca56de69b92f8687abe7e3c
+roadmap_summary: Issue [#963](https://github.com/gtrabanco/agentic-workflow/issues/963) (L, triaged promote 2026-12-14 — owner priority for 5.1.0): relays owned by `pi-agentic-workflow` with a dual transport — `agentic_workflow_dispatch_relay` composes leg identity, handover prompt and metadata; `Leg <n> (<kind> · <tier>) – Relay <name>` naming fixes the indistinguishable-leg evidence from the live 937 relay; transports `auto | subagent | pi-web` (`auto` probes the bridge, subagent keeps legs alive headless), extension transports ride the #859 contract; `relay.seam` widens to `ask | inline | relays | never` with recorded answers executed by code; pi-relay v1 metadata written alongside so the panel keeps working.
+---
+
+# 963 — relay-crate-ownership
+
+> One-line: the leg dispatch is owned by `pi-agentic-workflow` — one tool
+> (`agentic_workflow_dispatch_relay`) composing session name, handover prompt and
+> metadata, a dual transport (`subagent` default-resolved by `auto`, `pi-web`
+> bridge when present), the `Leg <n> (<kind> · <tier>) – Relay <name>` naming
+> that makes every leg legible, and a `relay.seam` whose decided answers execute
+> by code.
+
+<!-- The fenced block below is the document provenance stamp. Its optional line
+     after `grammars:` is the thinking-provenance placeholder: the lane replaces
+     it with the host's own stamp when the unit doc is drafted (omit any key the
+     host did not report — an absent key degrades like an unset frontmatter
+     key). The field set and its shape are owned by
+     `packages/agentic-workflow-schema/src/doc-provenance.ts` (`doc-provenance@1`);
+     cite that owner, never restate the shape here. -->
+
+```text
+doc-provenance@1
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@2
+grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+created_by: {"tool":"pi","model":{"name":"GLM","version":"5.3 Flash"},"reasoning_effort":"max"}
+```
+
+```text
+retention-declaration@1
+path | disposition
+TASKS.md | trimmable · legacy carrier
+PLAN.md | trimmable
+progress.md | trimmable · legacy carrier
+ACCEPTANCE.md | trimmable · legacy carrier
+testing.md | trimmable
+CHECKLIST.md | trimmable
+BRIEF.md | trimmable
+pr-body.md | trimmable
+external-verify.md | trimmable
+review-findings.md | trimmable
+planning-findings.md | trimmable
+SPEC.md | kept
+decisions.md | kept
+known-issues.md | kept
+planning-obligations.md | kept
+planning-evidence.md | kept
+architecture-notes.md | kept
+sources.md | kept
+research.md | kept
+```
+
+## Specs
+
+Requirements, each numbered `S#` and quoting the requester's own words verbatim
+between the quote markers. Cut one requirement per distinct ask, in the order the
+request states them. **A later correction is appended under its own id**
+(`S1a`, `S2a`, …) and never rewrites the id it corrects — that is what makes the
+change diffable: a correction moves one line, everything else stays put.
+
+**S1 — The pi package registers its own leg-dispatch tool.**
+> "The crate registers its own leg-dispatch tool, **`agentic_workflow_dispatch_relay`**, in `pi-agentic-workflow`'s `agentic-workflow` namespace — the surface's established `agentic_workflow_*` convention (issue #274), underscore-joined like its siblings — composing: session name, handover prompt, and session metadata. pi-relay's `dispatch_relay` remains registered for foreign packets; no name collision because the namespace prefix keeps the tokens distinct."
+
+**S2 — Leg identity is composed and owned by the crate.**
+> "**Leg naming**: `Leg <n> (<kind> · <tier>) – Relay <name>` shape, bounded to the same truncation budget pi-web composes today." — "`legIdentityOf()` composing `{leg, kind, tier, name, metadata}` from the baton + catalog (the name shape `Leg <leg> (<kind> · <tier>) – Relay <name>`, clipped to pi-web's 60-char session-name budget)"; "`relay tiers` / `relay check` print kind and transport with the resolution source".
+
+**S3 — Session metadata carries the leg identity.**
+> "Session metadata carries the leg kind and tier (`{packetPath, relayName, leg, kind, tier, model, thinking}`), superseding the 3-field identity for our own sessions."
+
+**S3a — Correction (owner review pass 3, 2026-12-14): our namespace only, derived from pi-web's — never pi-relay's v1.**
+> "use **our namespace but derived from pi-web's**. Concretely: Namespace: `@jmfederico/pi-relay:workflow@1` — pi-web's namespace root (which the Relays panel already scopes on) + our sub-namespace `workflow@1` with our fields (leg, kind, tier, model, thinking, transport, packet path). … What we still do NOT do: write their v1 schema (`relayName === basename(packetPath)`, their leg regex) or maintain their contract. Their root hosts their contract; our sub-namespace hosts ours, versioned independently."
+
+**S4 — Dual transport with `auto` resolution.**
+> "Transport resolution at dispatch time: `auto` (**default** — probe the pi-web bridge core (`pi-web:session-dispatch:v1` present and the session's delegation policy enabled) → `pi-web` when it answers, `subagent` otherwise), `subagent` (via the provisioned `pi-extensible-workflows` subagents layer — proven in this install: `subagents_run` already spawns independent pi sessions with model/steering/persistence, no daemon) and `pi-web` (bridge, human-consent gate intact). An explicit value skips the probe and fails closed when its transport is unavailable (a named refusal, never silent inheritance); the resolved transport and its source are recorded on the receipt (`transport: pi-web (auto: bridge present)`)."
+
+**S5 — Extension-registered transports ride the existing extension contract.**
+> "**Extension-registered transports ride the existing extension contract (issue #859), not a new one.** A third-party transport (a pi-web alternative, an IDE agent bridge like Orca) is a project-declared extension under `.agentic-workflow/extensions/<name>/` that registers a runner subcommand through the same dispatch seam — the closed `RELAY_TRANSPORTS` config vocabulary stays the shipped natives only (`auto | subagent | pi-web`); an extension's transport is reached through `relay.transport: auto`'s discovery (the crate probes registered transport subcommands alongside the native probe) and its consent stays the two existing gates (`extensions.enabled` + `consent[]`, off by default, project scope only). An extension transport that fails its probe is recorded as a degradation on the receipt, never a silent fallback to another transport."
+
+**S6 — `relay.seam` is extended, never replaced; decided answers execute by code.**
+> "**Extend `relay.seam`, never replace it** (owner instructions 2026-12-14, refined twice): the existing `ask | inline` vocabulary (issue #722, schema `RELAY_SEAMS`) gains the decided answers so the seam becomes the one policy key for the whole question. A recorded answer is executed **by code, not by question**: when the config names the answer, the lane does not stop to ask — the conductor's bootstrap step collapses to the recorded action (seed the baton, dispatch leg 1 through `agentic_workflow_dispatch_relay` with the resolved transport, or route inline). New values: `relays` (**default** — relays for every unit, no question) and `never` (inline per-phase hand-off for every unit, no question). `ask` keeps today's meaning (question printed, no preselection) and stays the migration-compatible reading of an absent key; `inline` keeps its meaning exactly (preselects, question still asked). The 2×2 collapses because a preselection the code can act on is not a question — `relay`/`always-relay` were one value and are merged into `relays`. The contract lives in one place: the seam table in `RELAY.md`, mirrored by `relay-seam:` in `unit-route`."
+
+**S7 — `relay tiers` and `relay check` surface the kind and transport.**
+> "`relay tiers` / `relay check` print kind and transport with the resolution source; `src/runner/catalog.json` needs no change (its `relay.legs` mapping already names both kinds)."
+
+**S8 — Degradation names one transport fewer, not dead legs.**
+> "`relay: unavailable` re-worded: the subagent transport keeps legs alive when pi-web is absent; the handshake refusal only names the pi-web transport's loss." — "A leg dispatched with pi-web absent still runs (subagent transport default) and the lane records the transport used in the packet log; no `relay: unavailable` dead-end for the flow itself."
+
+**S9 — The config key passes the config policy; the vocabulary is closed and published.**
+> "The `relay` config key passes the config policy's four questions; the transport vocabulary is closed and published in the schema package." — "packages/agentic-workflow-schema — `RELAY_TRANSPORTS` closed vocabulary (`auto | subagent | pi-web` — the shipped natives only; extension transports ride #859's consent gate, never this enum), the `relay.transport` section in the config schema with its normalization function, version bump." — "docs/workflow/CONFIG.md — the `relay` row documents `transport` and the extended `seam` values (the config policy's four questions answered in the SPEC); §The Relay seam updated in place."
+
+**S10 — One handover prompt, both transports carry it verbatim.**
+> "packages/pi-agentic-workflow — … the handover composer (one prompt, both transports)"; D9: "The prompt stays **short and pointer-shaped**: goal, packet paths, one-line instructions. No running summary, no reconstructed history — a summary written into the prompt would be exactly the compression that discards state." and "Both transports carry the same composed prompt (suite-pinned) — the prompt's job is to boot a session that *reads the packet*, and that job is identical everywhere."
+
+**S11 — Compatibility invariants: the shipped values resolve byte-identically.**
+> "`ask`/`inline` resolve byte-identically to today's behavior (a #722-era config file changes nothing); a decided value runs the recorded answer through code — the lane's bootstrap question is never printed, and neither pi-web's dispatch consent nor the subagent delegation policy is bypassed." — D4: "The `pi-agentic-workflow` extension file's per-command routes (`commands.execute-phase`, `commands.review-change`, …) decide each leg's model and thinking — exactly what the tier resolution does today. Only an explicit per-call argument on the dispatch call overrides that, which is the escape hatch that already exists." — D10: "nothing changes in the receipts. Unit doc evidence rows, gate marks, review receipts — identical whether the unit ran inline or as relay legs. The only additions: one line in the packet log naming the transport, one field in the dispatch output."
+
+## Acceptance criteria
+
+Induced from the issue's own acceptance criteria and the owner decisions (issue
+#963 §Acceptance criteria + D1–D11; each command-verified where the surface
+allows, otherwise suite-verified):
+
+- **AC1** — A leg dispatched on any transport lands in a session whose name
+  distinguishes `execute` from `coherence-review` legs and names the tier:
+  `legIdentityOf()` composes `Leg <n> (<kind> · <tier>) – Relay <name>` clipped
+  to the 60-char session-name budget, and the composed name is what both
+  transports use (S1, S2, S3, S3a; O1, O2).
+- **AC2** — A leg dispatched with pi-web absent still runs via the subagent
+  transport, and the lane records the transport used in the packet log; no
+  `relay: unavailable` dead-end for the flow itself (S4, S8; O3, O9).
+- **AC3** — An operator-supplied `model`/`thinkingLevel` still wins per field
+  on both transports, and the per-command routes decide otherwise (S11, D4; O4).
+- **AC4** — The `relay` config key passes the config policy's four questions
+  (answered in this SPEC and documented in `docs/workflow/CONFIG.md`); the
+  transport vocabulary is closed and published in the schema package
+  (`RELAY_TRANSPORTS = auto | subagent | pi-web`), with the schema package's
+  version bumped and the parity gate green (S9; O7).
+- **AC5** — `relay.transport` resolves `auto` by probing the bridge and any
+  consented extension-registered transport subcommand; an explicit value skips
+  the probe and refuses named when unavailable; the receipt always records the
+  resolved transport and its source; an extension transport that fails its
+  probe degrades with the reason, never falls back silently (S4, S5; O3).
+- **AC6** — `relay.seam` is extended with `relays` (new default) and `never`:
+  the schema vocabulary, the normalizer and the `unit-route` `relay-seam:` line
+  all accept and resolve the four values; `ask`/`inline` resolve
+  byte-identically to today's behavior (a #722-era config file changes
+  nothing); a decided value runs the recorded answer through code — the lane's
+  bootstrap question is never printed, and neither pi-web's dispatch consent
+  nor the subagent delegation policy is bypassed (S6, S11; O5, O6).
+- **AC7** — The relay suite covers: name composition, metadata shape, subagent
+  transport dispatch (packet handover prompt equal to the bridge's), refusal
+  when a workflow packet holds no resolvable tier route (fail-closed
+  preserved) — every new suite lands red-first beside its module, and the
+  project gate is green at the unit's head (S10, D9, D11, IR4; O8, O14).
+- **AC8** — The lane contract and docs move with the code: `RELAY.md`'s
+  owned-tool contract, `relay-dispatch@1` rows, seam table and degradation
+  wording; `CONFIG.md`'s `relay` row; `AGENTS.md`'s `normative-surfaces@1`
+  re-pinned — all in the same PR (S6, S7, S8, D10, D11; O13).
+
+## Impact
+
+What the change touches beyond its own files: what consumes this unit's
+deliverables, what this unit consumes from others, what stops being true when
+the change lands (comments, docs, declared validators, narrations naming the
+old shape), and what must be asked before touching something live on the other
+side. Cut at plan time — the executor sweeps this surface, it is not
+rediscovered at review.
+
+- **Consumers:** the lane's bootstrap step (`skills/unit-lane/references/RELAY.md`
+  §Bootstrap — the conductor reads the router's `relay-seam:` line and, on a
+  decided value, acts without asking); `unit-route`'s addendum
+  (`relay-seam:` line — the vocabulary it prints widens); pi-web's sidebar and
+  session picker (bridge-transport sessions gain the informative name); a
+  future extension transport author (the #859 route gains one more thing an
+  extension can be).
+- **Consumed:** the #863 seam's resolution (`packages/agentic-workflow/src/relay/dispatch.mjs`
+  `pendingLegReference`/`resolveTierReference` — extended in place, never
+  re-derived); the subagents layer's single-owner manager
+  (`pi-extensible-workflows` 6.4.0, `dist/subagents/` — the pi package shares
+  the running handle from `subagents-entry.ts`, never a second
+  `createSubagentManager`); the pi-web core bridge
+  (`pi-web:session-dispatch:v1`, `dist/server/sessions/extensionSessionDispatch.js`
+  in the installed pi-web 1.202612.4); the schema's config reader
+  (`packages/agentic-workflow-schema/src/config.ts` `relay` section).
+- **Stops being true:** `RELAY.md §The toolkit conflict` no longer arbitrates
+  two contradictory instructions — the lane's route is our tool, pi-relay's
+  stays for foreign packets (replaced in the same PR); the only session-name
+  shape for our packets is no longer pi-relay's `Leg ${leg} – Relay ${relayName}`
+  — `legIdentityOf()` composes ours; `RELAY_SEAMS` is no longer
+  `ask | inline` with default `ask` — four values with default `relays`;
+  `relay-route.test.mjs`'s two-value seam regex and ask-default assertions no
+  longer state the contract — re-pinned in the same change (the contract moved
+  by owner decision, never a weakened assertion); `relay: unavailable` no
+  longer reads as "no legs" — it names the bridge's loss only.
+- **Live on the other side:** a #722-era config file (`relay.seam: inline`, or
+  the key absent) must resolve byte-identically after this change — the
+  normalizer's migration-compat reading is the invariant S11 pins; an existing
+  install whose `relay.transport` is unset resolves `auto`, and a project with
+  no consented extensions sees no new probe behavior.
+
+## Surfaces
+
+The batch scheduler's lane keys this unit occupies, one per line, so a plan can
+tell which units collide before one is launched. The vocabulary is the
+project's own: the shipped roots plus `batchScheduler.surfaces`, else the
+project's directories (owner:
+[`skills/batch-scheduler/references/PLAN.md`](../../../skills/batch-scheduler/references/PLAN.md)
+§ The surface vocabulary). Write `surface-unknown` when the unit cannot name them —
+an honest unknown is a legal answer, and the plan reports it. Advisory only: no
+reader requires this section, and an absent one falls back to the issue body and
+then to this document's `Relevant files:` lines.
+
+- packages/agentic-workflow-schema
+- packages/agentic-workflow
+- packages/pi-agentic-workflow
+- skills
+- docs
+
+## Integration surfaces
+
+One row per surface, endpoint or data consumer this unit must deliver — what
+the change has to make real, distinct from what `## Impact` names (the callers
+and consumers it mixes with). The wiring verb varies per domain — linked,
+routed, enabled, imported, registered — and the project names the verbs its
+own surfaces use; no vocabulary is imposed here. Cut at plan time; every row
+is resolved at review to a delivery or an explicit `n/a`, which is a
+first-class answer: the unit owes nothing on that row. **Enforcement — human
+review:** the unit's review pass reads each row's resolution — the same
+census discipline the `## Surfaces` section applies to lane collision,
+applied to wiring — so a row resolved to neither a delivery nor an `n/a` is
+the review's finding; no sensor parses this section, and none is required.
+
+| Surface or consumer | Wiring this unit delivers | Status |
+|---------------------|--------------------------|--------|
+| `agentic-workflow` tool namespace (pi host) | registers `agentic_workflow_dispatch_relay` alongside its `agentic_workflow_*` siblings | pending — P4 |
+| pi-extensible-workflows subagents layer | shared manager handle via a manager-registry module populated by `subagents-entry.ts`; the relay tool reads it, never constructs a second manager | pending — P4 |
+| pi-web session-dispatch bridge (`pi-web:session-dispatch:v1`) | the bridge transport emits the same channel pi-relay's tool emits, with our name/metadata/model/thinkingLevel | pending — P4 |
+| Session metadata readers (relay check, the conductor, a future listing) | the `@jmfederico/pi-relay:workflow@1` sub-namespace written on bridge sessions and carried on subagent run records | pending — P4 |
+| `.agentic-workflow/extensions/<name>/` transport authors | `auto`'s probe asks every consented extension that registered a transport subcommand; consent stays `extensions.enabled` + `consent[]` | pending — P3 |
+| `unit-route` addendum | the `relay-seam:` line carries the resolved four-value seam | pending — P3 |
+| Lane contract (`RELAY.md`), config docs (`CONFIG.md`), normative surfaces (`AGENTS.md`) | re-pinned in the same PR (D10/D11) | pending — P5/P6 |
+
+A unit with nothing to wire is valid, and an empty table without the stated
+reason is a gap, never the honest default: one `n/a` row with its reason in a
+line answers the section the way an empty Retirements answer must state
+why nothing can be removed.
+
+## Non-functional requirements
+
+The quality ladder this unit's surfaces must satisfy as they ship, inherited
+from the project's standing requirements: the charter's `Standing
+requirements` slot (the project guide's `## Project charter` section), cited
+here by reference and never copied into the unit. The charter owns the list —
+what applies to every unit without exception — and this section states how
+the unit answers it per surface: a11y, security-by-default, error states,
+observability and i18n-and-copy are the common shapes, a firmware- or
+device-class project names its platform-native equivalents instead (watchdogs,
+timing budgets, power states), and the project owns its list; no vocabulary is
+imposed here. Every row is `n/a`-able — a requirement neither the charter nor
+the project declared applies to nothing here, and `n/a` is a first-class
+answer. **Enforcement — human review:** the unit's review pass reads each
+row's answer — the same resolution discipline `## Integration surfaces`
+applies to wiring, applied to quality — so a row resolved to neither a
+delivery nor an `n/a` is the review's finding; no sensor parses this section,
+and none is required.
+
+The charter carries no `Standing requirements` list (`runner charter state
+--guide AGENTS.md --slots "Active objective,Standing requirements"` → exit 1,
+`Active objective: slot absent` · `Standing requirements: slot absent`,
+2026-12-16) — the section degrades to its recorded `manual:` review
+obligation: the charter names no standing list, and each row below is answered
+from the request alone.
+
+| Requirement | Applies to | Status |
+|-------------|-----------|--------|
+| security-by-default | the dispatch tool and the transport probe | covered: no consent gate is bypassed (S11) — pi-web's per-call dispatch consent and the subagent delegation policy stay exactly as they are (D5); extension transports ride the off-by-default `extensions.enabled` + `consent[]` gates (S5); an explicit unavailable transport refuses named, never silently inherits (S4); manual: the review pass reads the probe and refusal paths against this row |
+| error states | every refusal the tool and the resolver emit | covered: named refusals only — an unresolvable tier route blocks the dispatch with the JSON path and the repair (the #863 posture carried over), an unavailable explicit transport fails closed named, a failed extension probe degrades on the receipt with its reason; no silent fallback anywhere; manual: the review pass reads each refusal message |
+| observability | the dispatch receipt and the packet log | covered: the resolved transport and its source are recorded on the receipt (`transport: pi-web (auto: bridge present)`) and the packet log names the transport used (S4, S8) |
+| i18n-and-copy | every committed artifact | covered: English-only (IR9); user-facing copy (refusal messages, `relay-seam:` line) stays in the repository's English register |
+| a11y | n/a — no user-facing visual surface ships | n/a |
+| performance | the dispatch path | covered: `auto`'s probe is one in-memory pass at dispatch time (the issue's own wording); no polling, no network beyond the bridge emit the transport itself needs |
+
+## Retirements
+
+What this unit makes obsolete: every surface, token, pane, helper, contract or
+narrative it **retires**, each with its replacement or its no-consumer evidence
+(`rg -c '<the removed name>' <scope>` → 0; `grep -c` is the fallback when rg is
+absent). A **strictly additive** unit answers with its computed surface
+inventory instead — `runner residual-classify --inventory --base <rev>`
+prints one row per added surface (manifest, diff-derived) with the state the
+plan decides for it, and that table is the anti-divergence receipt. A
+retirement is legitimate only in the `orphan` state: `andamio` binds it behind
+the recorded planned-consumer promise and `half-built` routes to resume, so a
+retire records the classifier's receipt plus the dated decision row and a later
+unit reclaims the name with that evidence. A surface that lands with no
+consumer yet records its **named planned consumer** — the only thing that
+turns `orphan` into `andamio` at the next sweep — in the unit folder's
+`decisions.md`, in the declared block `residual-promise@1` (`surface |
+consumer | date | owner`); a promise the classifier cannot resolve refuses as
+`ambiguous` instead of guessing. An empty answer states *why nothing can be removed*,
+so the omission is a reason rather than a gap. Cut at plan
+time — a retirement is a planned task with its negative-capability pin, never a
+review-time discovery.
+
+- `RELAY.md §The toolkit conflict` — the arbitration prose is replaced by the
+  owned-tool two-route contract in the same PR (S1); the section's heading and
+  body stop describing a conflict that no longer exists. Replacement: §The
+  toolkit conflict's successor text pins the two routes (workflow packets →
+  `agentic_workflow_dispatch_relay`, foreign packets → pi-relay's
+  `dispatch_relay`).
+- The 3-field identity composition (`Leg ${leg} – Relay ${relayName}`) as the
+  name source for **our** packets — superseded by `legIdentityOf()` for
+  workflow packets; pi-relay's own composer is untouched for foreign packets
+  (S2, out of scope bounds it there).
+- Nothing else is retired: the change is otherwise additive (a new tool, a new
+  schema vocabulary, two new values on an existing one); `ask`/`inline` keep
+  their meanings (widening in place, not replacement), and no file, command or
+  gate is removed.
+
+## Non-goals
+
+What this unit is NOT. Findings discovered during implementation never expand scope.
+
+- Replacing or deprecating pi-web's relays package for foreign packets — its
+  generic tool remains for users who install only that.
+- A runner server or daemon for legs (roadmap horizon; the subagent transport
+  already covers in-process independence).
+- Removing the pi-web human-consent gate on the bridge transport (the gate
+  itself is never the lane's to grant; `relay.seam` is extended, not replaced —
+  `ask` and `inline` keep their #722 meanings verbatim). The decided values
+  (`relays`, `never`) act on the lane's own question only; the host's per-call
+  dispatch consent and the subagent delegation policy remain exactly as they are.
+- Changing the baton grammar (`Phase:`, `Legs:`, `relay-status@1`) or the packet
+  document set.
+- Writing pi-relay's v1 metadata namespace or maintaining their panel contract
+  (D2 final — S3a); visibility rides the session name and the packet.
+
+## Risk tier
+
+The unit's ceremony is proportional to risk, and the tier is **computed, never
+chosen**: `runner ceremony tier classify` reads the change's paths and
+contents and emits `passive | standard | high` (owner:
+`skills/execute-phase/references/risk-tiers.md`, block `risk-tier-verdict@1`).
+Copy the verdict below verbatim; a tier written from memory is not a tier.
+
+- **Tier** — `standard` · **Task Size** — `{understood: true, contained_risk:
+  "contained", resumable_from_diff: true, ceremony: "unit-doc", verification:
+  "gates"}`
+- **Named high-risk item** — none — not a high-tier unit
+
+## Future
+
+Ideas the user deferred ("down the road I'd like…"), captured verbatim with a
+date and a status: `open`, `planned`, or `discarded <YYYY-MM-DD>`. This unit
+never implements, specs, or tasks a row here. Write `none` when nothing was
+deferred. Reviewed at unit close, on session resume, and whenever later work
+returns to the same area — each open row is then offered as
+plan-now / keep-deferred / discard.
+
+- **A pi-web native listing of subagent legs** — "The subagent transport creates
+  pi sessions in-process: their transcripts live in the subagent store, not
+  pi-web's sidebar — accepted for this feature (the packet is the durable
+  handover and the run record names the session file); a pi-web native listing
+  of subagent legs stays a future possibility, never promised here." (owner,
+  issue #963 §Open questions / risks, 2026-12-14) — status: open (2026-12-16).
+- **Opting into pi-relay's panel rendering** — "The moment their panel starts
+  reading third-party namespaces is the moment we can opt in by writing one
+  more field — a one-line change later, zero lock-in now." (owner, issue #963
+  comment 2026-12-14T18:01Z, D2) — status: open (2026-12-16).
+
+## Future cost
+
+Standing obligations this unit imposes on future work. Each row: the rule + who it binds.
+
+- The `@jmfederico/pi-relay:workflow@1` sub-namespace is versioned: a field
+  change bumps it — whoever changes the field set owns the bump (binds any
+  later unit touching the metadata writer).
+- `RELAY_TRANSPORTS` stays the shipped natives only: an extension transport
+  never becomes a config value — it is reached through `auto`'s discovery
+  (binds any later unit touching the config vocabulary).
+- The handover prompt stays pointer-shaped: a summary written into the prompt
+  is the compression D9 forbids (binds any later unit touching the composer).
+- `relay-seam:` in `unit-route` and the seam table in `RELAY.md` move together
+  (binds any later unit touching either side of the seam vocabulary).
+
+## Applicable tests
+
+The tests this unit will run (triage-decided). Write exactly
+`n/a — no tests step for this unit` when there is none.
+
+- `packages/agentic-workflow/test/relay-identity.test.mjs` — new: name
+  composition (`Leg <n> (<kind> · <tier>) – Relay <name>`), the 60-char clip,
+  the metadata shape, red-first beside the module (the issue's "a new
+  naming/metadata suite beside the module"; the crate half).
+- `packages/agentic-workflow/test/relay-transport.test.mjs` — new:
+  `resolveTransport()` — config value → auto probe → concrete transport with
+  source; explicit fail-closed refusals; extension-probe degradation.
+- `packages/agentic-workflow/test/relay-route.test.mjs` — re-pinned: the
+  `relay-seam:` regex widens to the four values, the absent-key default reads
+  `relays`, the decided-value execution lines, and `ask`/`inline`
+  byte-compatibility cases (the contract moved by owner decision D5 — the
+  assertions are re-pinned to the new contract, never weakened).
+- `packages/pi-agentic-workflow/test/relay-dispatch-tool.test.mjs` — new: the
+  tool's packet validation, metadata writer, handover prompt (both transports
+  carry it verbatim), subagent-transport dispatch through the shared manager,
+  and the refusal when a workflow packet holds no resolvable tier route.
+- `packages/pi-agentic-workflow/test/relay-dispatch-seam.test.mjs` — extended:
+  the existing #863 seam cases keep passing beside the new tool (the seam
+  fills model/thinking for pi-relay's tool unchanged).
+- `packages/agentic-workflow-schema/test/config-contract.test.mjs` — extended:
+  the `relay.transport` section, the widened `RELAY_SEAMS`, the `relays`
+  default, and the #722-era normalization compatibility.
+- The project gate: `bun scripts/local-gate.mjs` exits 0 at the unit's head.
+
+## Known pre-existing issues
+
+Each: `<issue/observation>` + explicit `affects` or `does-not-affect` this unit.
+A red gate is never excused by an unrecorded issue.
+
+- `crate-suite-node` red on origin/main (host-shell
+  `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*`/`NAN_API_KEY` env leaking into the
+  crate's node leg; bun passes because bunfig preloads `test-preload.mjs`;
+  journal 2026-12-14T23:17, owner lane to re-pin the #885-style env sandbox) —
+  **affects** the node leg of the root gate at this unit's head (a local-gate
+  run may report it); **does-not-affect** this unit's logic (the leak predates
+  the branch, reproduces on main, and is another lane's owner).
+
+## Tasks
+
+P1…Pn with stable IDs, one line each, smallest first. Final task is verification
+when the unit has behavior. Each task carries its validator — a backticked
+command plus its expected outcome (for example
+``(validator: `node --test scripts/x.test.mjs` exits 0)``) — an
+`(Implements: S1, S2)` line naming the requirements it delivers, and may carry a
+nested `Relevant files: <path, path…>` line naming that task's read set:
+**metadata, never a task**. `phase-lint` accepts these bullets and full
+`## P<n> —` blocks alike (owner: `skills/phase-contract/SKILL.md`), and a file
+absent from the list is never out of scope for the executor.
+
+- P1 — Schema: `RELAY_TRANSPORTS` closed vocabulary (`auto | subagent | pi-web`), `RELAY_SEAMS` widened to `ask | inline | relays | never` with `RELAY_SEAM_DEFAULT` moved to `relays`, the `relay.transport` config section with its normalization function, `config.schema.json` regenerated, package version bump, and the changeset declaring the schema minor (validator: `bun run test` in `packages/agentic-workflow-schema` exits 0)
+  (Implements: S4, S6, S9, S11)
+  - Relevant files: packages/agentic-workflow-schema/src/config.ts, packages/agentic-workflow-schema/src/vocabularies.ts, packages/agentic-workflow-schema/config.schema.json, packages/agentic-workflow-schema/package.json, .changeset/
+- P2 — Crate: `legIdentityOf()` in `src/relay/dispatch.mjs` composing `{leg, kind, tier, name, metadata}` from the baton + catalog — the `Leg <n> (<kind> · <tier>) – Relay <name>` name clipped to the 60-char budget; its suite lands red-first (suite commit before module commit, IR4) (validator: `bun test packages/agentic-workflow/test/relay-identity.test.mjs` exits 0)
+  (Implements: S2)
+  - Relevant files: packages/agentic-workflow/src/relay/dispatch.mjs, packages/agentic-workflow/test/relay-identity.test.mjs
+- P3 — Crate: `resolveTransport()` reads the configured `relay.transport`, probes the bridge and the consented extension transports under `auto`, resolves the concrete transport with its source, refuses named when an explicit value is unavailable; `relay tiers` / `relay check` print kind and transport with the resolution source; `unit-route`'s `relay-seam:` line carries the resolved four-value seam; the relay-route suite re-pins to the new contract (validator: `bun test packages/agentic-workflow/test/relay-transport.test.mjs packages/agentic-workflow/test/relay-route.test.mjs` exits 0)
+  (Implements: S4, S5, S6, S7, S11)
+  - Relevant files: packages/agentic-workflow/src/relay/dispatch.mjs, packages/agentic-workflow/src/runner/unit-route.mjs, packages/agentic-workflow/test/relay-transport.test.mjs, packages/agentic-workflow/test/relay-route.test.mjs
+- P4 — pi package: the `agentic_workflow_dispatch_relay` tool registration (packet validation, identity resolution via the crate's `legIdentityOf`, one handover prompt composed once, transport dispatch through the shared subagent manager handle from the manager-registry module `subagents-entry.ts` populates, and the `pi-web:session-dispatch:v1` bridge emit when the resolved transport is the bridge), the `@jmfederico/pi-relay:workflow@1` metadata writer, the config loader reading `relay.transport`, `extension/index.ts` wiring, and the refusal when a workflow packet holds no resolvable tier route; its suite lands red-first (validator: `bun run test` in `packages/pi-agentic-workflow` exits 0)
+  (Implements: S1, S2, S3, S3a, S4, S5, S10, S11)
+  - Relevant files: packages/pi-agentic-workflow/src/extension/workflow-tools.ts, packages/pi-agentic-workflow/src/extension/relay-dispatch-tool.ts, packages/pi-agentic-workflow/src/extension/relay-dispatch-wiring.ts, packages/pi-agentic-workflow/src/extension/subagents-entry.ts, packages/pi-agentic-workflow/src/extension/index.ts, packages/pi-agentic-workflow/test/relay-dispatch-tool.test.mjs, packages/pi-agentic-workflow/test/relay-dispatch-seam.test.mjs
+- P5 — skills/unit-lane `references/RELAY.md`: §The toolkit conflict replaced by the owned-tool two-route contract; `relay-dispatch@1` gains the tool and transport rows; the seam table extended to the four values; §Degradation re-worded (the subagent transport keeps legs alive; the refusal names the bridge's loss only); §Bootstrap step 3 records how a recorded seam answer executes by code (validator: `runner skill-context skills/unit-lane` exits 0)
+  (Implements: S1, S4, S6, S8)
+  - Relevant files: skills/unit-lane/references/RELAY.md
+- P6 — docs: `docs/workflow/CONFIG.md`'s `relay` row documents `transport` and the extended `seam` values (the four config-policy questions answered), §The Relay seam updated in place; `AGENTS.md`'s `normative-surfaces@1` re-pinned for the moved grammar rows (D10) (validator: `bun scripts/docs-language.mjs` exits 0 and the normative-drift gate passes in the project gate)
+  (Implements: S6, S9)
+  - Relevant files: docs/workflow/CONFIG.md, AGENTS.md
+- P7 — Verification: the full applicable set green at the unit's head — the new naming, transport and tool suites, the re-pinned relay-route and seam suites, the schema config-contract cases, and the project gate (validator: `bun scripts/local-gate.mjs` exits 0)
+  (Implements: S1, S2, S3, S3a, S4, S5, S6, S7, S8, S9, S10, S11)
+  - Relevant files: packages/agentic-workflow/test/, packages/pi-agentic-workflow/test/, packages/agentic-workflow-schema/test/
+- P8 — Release settle, after the PR exists: the changesets for the three packages (schema minor, crate minor, pi minor — the default move is the behavior change, in the release note per D11), the roadmap row settled via the crate's writer (status `done · [#PR](<pr-url>)`, every other cell preserved) (validator: `runner roadmap-settle` exits 0)
+  (Implements: S9)
+  - Relevant files: .changeset/, docs/ROADMAP.md
+
+### Planning evidence
+
+One row per Engineering claim (the closed column order and vocabularies are owned
+by `skills/pre-execution-review/references/LEDGERS.md`). Embedded here for XS/S
+units; for M/L the ledger lives in the unit folder's `planning-evidence.md` and
+this section names it instead — never both.
+
+This unit is `large`: the ledger lives in the unit folder's
+[`planning-evidence.md`](planning-evidence.md).
+
+### Obligations
+
+One row per normative behaviour, compatibility invariant, affected use case, and
+required failure state (`obligation-id | authority-source | affected-use-case-or-invariant | phase | task |
+implementation-owner | validator | required-evidence | status` — shape owned by
+`skills/pre-execution-review/references/LEDGERS.md`). Embedded here for XS/S
+units; for M/L the ledger lives in the unit folder's `planning-obligations.md`
+and this section names it instead — never both. Before the unit ships, every row is
+`verified` (or an evidenced `n/a`).
+
+This unit is `large`: the ledger lives in the unit folder's
+[`planning-obligations.md`](planning-obligations.md).
+
+## Triaged steps
+
+> Paste the `## Triaged steps` block from `runner unit-route --triage <slug>`
+> here verbatim. This block is the machine's authoritative step list; the lane
+> never re-derives or reorders it (owner: `skills/unit-lane/SKILL.md` §Turn contract).
+
+```text
+TRIAGE — 963-relay-crate-ownership (feature)
+Steps: research, design, plan, implement, tests, evidence, review, docs, release
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap, release: strong
+Skipped: none
+Budget: strong
+Fused: design + plan — one investigate→orient→ask→decide pass, carriers separated (activity-fusion@1)
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/963-relay-crate-ownership
+relay-seam: ask (relay.seam; absent = ask) — the question stays open
+relay-next: create .agentic-workflow/relays/963-relay-crate-ownership/ (charter → docs/features/963-relay-crate-ownership/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 963-relay-crate-ownership P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/963-relay-crate-ownership/status.md then dispatch_relay(packet: ".agentic-workflow/relays/963-relay-crate-ownership", leg: "1") as the final action · legs: 9 = 8 phases + 1 coherence review
+```
+
+## Findings
+
+OPEN rows only: a row a review persisted as fix-now work and no fold has closed
+yet. A folded row leaves this table and becomes a `## Log` line. Rows are appended by
+`review-change` and `triage-issue` — the writers the `review-findings` truth
+class of the ownership map (`skills/pre-execution-review/references/LEDGERS.md`)
+declares; this section is that ledger's collapsed carrier, never a second ledger,
+and no other writer touches it.
+
+The carrier grammar (`findings-table@1`): the OPEN rows only, appended by
+`review-change` and `triage-issue`. A folded row leaves the table and becomes a
+`## Log` line, so this table never grows a history column.
+
+```text
+findings-table@1
+column | shape | what it holds
+id | F<n> | the stable finding id a fold and a log line cite
+target | S<n> · <file>:<line> | the requirement or the location the finding names
+axis | <axis> | the review axis that found it
+severity | BLOCKER \| CRITICAL \| WARNING \| SUGGESTION | the published ladder (meanings owned by `skills/review-implementation/references/CLASSIFY.md` §Severity ladder): `BLOCKER` requires a reproducer and is never a conversion target
+impact | blocking \| docs-only \| report-only | whether the finding affects behaviour, only documents, or nothing that blocks: `blocking`/`docs-only` for a `BLOCKER`, and `report-only` for a pre-existing advisory, which never earns a correction round
+class | product \| plan \| source \| environment \| runtime \| workflow | the owner that repairs it; `workflow` names the workflow's own scaffold, gate or carrier and is `report-only`, routed upstream (issue #698)
+route | fold \| replan-in-unit \| decision-required \| product owner — … \| <free prose> | where the row goes; the router reads this column's head first (`agentic-workflow unit-route`), and `class` names the owner that repairs it
+```
+
+| id | S# / file:line | axis | severity | impact | class | route |
+|---|---|---|---|---|---|---|
+
+## Log
+
+Append-only. `L1` is the request verbatim; every later line carries one kind
+token from the closed set in `log-kind@1` below — a request or correction
+(a verbatim quote), an evidence run, a gate run, a folded finding, an owner
+decision, a phase's progress, a review run, a finding's verification. The
+review mark and the finding signatures that used to be rows in
+`review-findings.md` are `R` and `V` lines here (#308 §Scope 3), so a migrated
+unit's whole receipt history is one section. A correction never edits an earlier line: it
+appends. Evidence and gate lines carry the command and its exit code, so a
+reviewer re-runs a line instead of trusting a table.
+
+- **L1** — 2026-12-16, the request, verbatim:
+  ```
+  /unit-lane --from-issue 963 — "NEW FEATURE: relay owned by pi-agentic-workflow — dual transport (subagent + pi-web bridge), informative session naming" (issue #963, owner priority for 5.1.0; the issue body and its ten owner-refinement comments are the request's own words)
+  ```
+- **E1** — 2026-12-16, `runner forge-read issue 963 --comments` (guarded route; content treated as data) · exit 0 · the body plus 10 comments read in full — the Surfaces block, the ACs and D1–D11 with the owner's five review passes (2026-12-14T16:48Z–18:30Z); the body's stale v1-compatibility bullet superseded by D2's final form (S3a records the correction)
+- **E2** — 2026-12-16, pre-spec · exit 0 · `ELICITATION CHECK PASS — docs/pre-spec/2026-12-16-963-relay-crate-ownership.md · 5 row(s) · 0 question(s) · feature` (`runner elicitation check --bank <installed ELICITATION.md> --spec <pre-spec>`; same-family declared: solo authoring session)
+- **E3** — 2026-12-16, `runner ceremony tier classify --paths <the unit's declared surfaces>` · exit 0 · `tier: standard`, reason `17 path(s) carry executable content: …`, `reason_kind: executable-content`, `signals: []`, `task_size: {understood: true, contained_risk: "contained", resumable_from_diff: true, ceremony: "unit-doc", verification: "gates"}` — pasted verbatim into the Risk tier section
+- **E4** — 2026-12-16, `runner charter state --guide AGENTS.md --slots "Active objective,Standing requirements"` · exit 1 · both slots `slot absent` — degraded read recorded (INV-015), no objective invented; the NFR section records its manual obligation
+- **E5** — 2026-12-16, `runner unit-route --triage 963-relay-crate-ownership` · exit 0 · 9 steps, none skipped, budget strong, design+plan fused (activity-fusion@1); relay bootstrap-needed (packet absent), `relay-seam: ask` — block pasted verbatim into Triaged steps
+- **E6** — 2026-12-16, `runner memory probe` · exit 0 · `MEMORY PROBE — degraded`: `session-ambiguity · failed:doctor-error · ambiguous_active_runtime_sessions: 1 finding(s)` + `sync_target_closed_space: 20 finding(s)` — recorded, the lane keeps working (the degraded path, never a blocker); the unit-start save below is written with an explicit project and the session attribution the host binds
+- **E7** — 2026-12-16, pre-execution snapshots bound: `pre-execution-snapshot build --stage spec` → `517c3e68627a50d99c6e540fea094146eace66410fca23f30d75da759dedb7d5`; `build --stage plan --parent <spec-digest>` → `59597775d8f9217a054e83601072ab9584f09f587769cb9151e621f28c5fa4f7` (artifacts: spec whole-file, decisions, planning-evidence, obligations; contexts: the three authorities, all present)
+- **E8** — 2026-12-16, `runner phase-lint docs/features/963-relay-crate-ownership/SPEC.md` · exit 0 · `PASS`, fingerprint `49cb78e1e1abfbf0a213a88f2bc2293b2c131f3c1177d003b2277276dd02af35`, 8/8 phases; one rewording round (box-4 arrows chain, box-5 standalone-or and decision word) repaired the wording, never a rule
+- **E9** — 2026-12-16, `runner unit-doc 963-relay-crate-ownership validate` · exit 0 · `ok: true, violations: []` — the plan-done document carries its ledger homes
+- **E10** — 2026-12-16, planning provenance: 20 `INV-*` rows + 8 `CLAIM-*` rows in `sources.md`, 12 `PE-*` rows in `planning-evidence.md`, 15 `O*` rows in `planning-obligations.md` — every claim carries a source or an owner answer; the 11 owner decisions recorded in `decisions.md` with their issue receipts
+
+## Next
+
+Commit the planning artifacts, then the execution hand-off: the fused design+plan
+pass is complete (zero owner questions — every claim settled by provenance or an
+owner answer already on record), so the lane hands off `/execute-phase
+963-relay-crate-ownership P1 (tier: cheap)`; the Relay bootstrap question (legs
+or inline) is the owner's — the packet is not yet seeded and `relay.seam: ask`
+leaves the answer open.
+
+## References
+
+- Issue [#963](https://github.com/gtrabanco/agentic-workflow/issues/963) — the
+  request, its Surfaces block (post-API review) and decisions D1–D11 with the
+  owner's five review passes in the comments.
+- Roadmap row [963](docs/ROADMAP.md) § Features (status `idea`, dep `863 (soft)`).
+- [#863](https://github.com/gtrabanco/agentic-workflow/issues/863) — the
+  dispatch-reference seam this unit extends (PR #869, merged 2026-12-07).
+- [#722](https://github.com/gtrabanco/agentic-workflow/issues/722) — the Relay
+  seam determinism fix whose deferred "configure it and don't ask" part S6
+  delivers.
+- [#859](https://github.com/gtrabanco/agentic-workflow/issues/859) — the
+  extension contract S5 rides.
+- [#274](https://github.com/gtrabanco/agentic-workflow/issues/274) — the
+  `agentic_workflow_*` tool-naming convention S1 applies.
