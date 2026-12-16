@@ -105,26 +105,26 @@ test("over every ceiling is a fix-now finding: the verdict names its class, axis
 /* ───────────────────────────── the trend table ─────────────────────────── */
 
 test("the trend table's surface keys are the tree's own residency classes — never an invented vocabulary", () => {
-  assert.deepEqual([...RESIDENCY_CLASSES], ["packages", "scripts"]);
+  assert.deepEqual([...RESIDENCY_CLASSES], ["packages", "scripts", "tests"]);
   assert.equal(surfaceOfPath("packages/agentic-workflow/test/fixture.ts"), "packages/agentic-workflow/test");
   assert.equal(surfaceOfPath("packages/agentic-workflow-schema/test/foo.test.mjs"), "packages/agentic-workflow-schema/test");
-  assert.equal(surfaceOfPath("scripts/local-gate.test.mjs"), "scripts");
+  assert.equal(surfaceOfPath("tests/local-gate.test.mjs"), "tests");
 });
 
 test("the trend table reports one row per surface that has a ratio, sorted by surface", () => {
   const tree = {
     "packages/agentic-workflow/src/foo.mjs": 1000,
     "packages/agentic-workflow/test/foo.test.mjs": 200,
-    "scripts/local-gate.test.mjs": 500,
+    "tests/local-gate.test.mjs": 500,
     "docs/features/x/SPEC.md": 400,
   };
   const rows = trendRows(tree);
-  assert.deepEqual(rows.map((row) => row.surface), ["packages/agentic-workflow", "scripts"]);
+  assert.deepEqual(rows.map((row) => row.surface), ["packages/agentic-workflow", "tests"]);
   const workflow = rows.find((row) => row.surface === "packages/agentic-workflow");
   assert.equal(workflow.ratio, 0.2);
   assert.equal(workflow.production, 1000);
   assert.equal(workflow.test, 200);
-  const scripts = rows.find((row) => row.surface === "scripts");
+  const scripts = rows.find((row) => row.surface === "tests");
   assert.equal(scripts.production, null, "a surface with no production code has no ratio");
   assert.equal(scripts.test, 500);
   assert.equal(scripts.ratio, null);
@@ -174,7 +174,7 @@ test("the scope rule measures a feature-delivery diff: product code under packag
 
 test("the scope rule exempts structural/gate scripts: the sibling-suite law keeps them (the dated exception)", () => {
   assert.equal(classifyChangePath("scripts/local-gate.mjs"), "gate-script");
-  assert.equal(classifyChangePath("scripts/local-gate.test.mjs"), "gate-script");
+  assert.equal(classifyChangePath("tests/local-gate.test.mjs"), "gate-script");
   assert.equal(classifyChangePath("scripts/structural-sibling-pins.mjs"), "gate-script");
   assert.equal(classifyChangePath("docs/features/840-test-economy-ladder/SPEC.md"), "inert");
   assert.equal(classifyChangePath("skills/execute-phase/SKILL.md"), "inert");
@@ -200,9 +200,9 @@ test("the trend block is a fixed `TEST BUDGET TREND —` grammar: one line per s
   const block = formatTrend(trendRows({
     "packages/agentic-workflow/src/foo.mjs": 1000,
     "packages/agentic-workflow/test/foo.test.mjs": 200,
-    "scripts/local-gate.test.mjs": 500,
+    "tests/local-gate.test.mjs": 500,
   }));
   assert.match(block, /^TEST BUDGET TREND — 2 surface\(s\)$/mu);
   assert.match(block, /packages\/agentic-workflow {2}production 1000 {2}test 200 {2}ratio 20\.00%/u);
-  assert.match(block, /scripts {2}production — {2}test 500 {2}ratio —/u);
+  assert.match(block, /tests {2}production — {2}test 500 {2}ratio —/u);
 });

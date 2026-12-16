@@ -130,7 +130,7 @@ test("a prose or asset path is inert, and everything else fails closed as execut
 });
 
 test("the test-file patterns the hint ships are the ones it reads (S4, PE-010)", () => {
-  for (const name of ["scripts/x.test.mjs", "src/x.spec.ts", "test_x.py", "x_test.go", "x_spec.rb", "FooTest.java"]) {
+  for (const name of ["tests/x.test.mjs", "src/x.spec.ts", "test_x.py", "x_test.go", "x_spec.rb", "FooTest.java"]) {
     assert.equal(isTestFile(name), true, `${name} is a test file`);
   }
   for (const name of ["scripts/x.mjs", "docs/SPEC.md", "src/testing-notes.md"]) {

@@ -17,7 +17,7 @@
  *  - **The class is declared once.** `MACHINE_LEDGER_CLASSES` owns the rows —
  *    path, zone, subject and the merge class `.gitattributes` declares — and the
  *    ownership map's `machine-ledger-commit@1` block is its prose projection,
- *    pinned against this constant by `scripts/machine-ledger-policy.test.mjs`.
+ *    pinned against this constant by `packages/agentic-workflow/test/machine-ledger-policy.test.mjs`.
  *    A fourth list cannot appear: one is added and the parity suite refuses it.
  *  - **A commit happens in a zone, never per file.** `auto` means the machinery
  *    that writes the byte also commits it; `writer-step` means the step that

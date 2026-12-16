@@ -18,123 +18,82 @@
  * by `test/runner.registry.test.mjs` and `test/runner.dispatch.test.mjs`).
  */
 
-import { run as runUnitRoute } from "./unit-route.mjs";
-import { run as runFlow } from "./flow.mjs";
-import { run as runPhaseLint } from "./sensors/phase-lint.mjs";
-import { run as runDiffGuard } from "./sensors/diff-guard.mjs";
-import { run as runWorkflowStatus } from "./sensors/workflow-status.mjs";
-import { run as runPreExecutionSnapshot } from "./sensors/pre-execution-snapshot.mjs";
-import { run as runNeedsInput } from "./sensors/needs-input.mjs";
-import { run as runSubstrate } from "./sensors/substrate.mjs";
-import { run as runLedgerProvenance } from "./sensors/ledger-provenance.mjs";
-import { run as runQualityMetrics } from "./sensors/quality-metrics.mjs";
-import { run as runForgeRead } from "../forge-read/index.mjs";
-import { run as runCeremony } from "./ceremony/index.mjs";
-import { run as runSkills } from "./skills.mjs";
-import { main as runSetupEnv } from "../setup-env/index.mjs";
-import { main as runTestRoute } from "../test-route/index.mjs";
-import { main as runProseGateInventory } from "../prose-gate-inventory/index.mjs";
-import { main as runRetentionDebt } from "../retention-debt/index.mjs";
-import { main as runTestObligationTags } from "../test-obligation-tags/index.mjs";
-import { main as runDecisionPromotion } from "../decision-promotion/index.mjs";
-import { main as runDimensionRegression } from "../dimension-regression/index.mjs";
-import { main as runJournalCorpus } from "../journal-corpus/index.mjs";
-import { main as runCoverageGap } from "../coverage-gap/index.mjs";
-import { main as runRepositoryState } from "../repository-state/index.mjs";
-import { main as runResidualClassify } from "../residual-classify/index.mjs";
-import { main as runRestatementSweep } from "../restatement-sweep/index.mjs";
-import { main as runBatchScheduler } from "../batch-scheduler/index.mjs";
-import { runCli as runPromiseCoherence } from "../promise-coherence/index.mjs";
-import { main as runSkillContext } from "../skill-context/index.mjs";
-import { main as runDependencyAdvisoryPass } from "../dependency-advisory-pass/index.mjs";
-import { main as runUnitLineage } from "../unit-lineage/index.mjs";
-import { main as runAuditPrGate } from "../audit-pr-gate/index.mjs";
-import { main as runAdversarialVerdict } from "../adversarial-verdict/index.mjs";
-import { main as runGateReceipt } from "../gate-receipt/index.mjs";
-import { main as runReviewReceipt } from "../review-receipt/index.mjs";
-import { main as runRepairReceipt } from "../repair-receipt/index.mjs";
-import { main as runScopeManifest } from "../scope-manifest/index.mjs";
-import { main as runReviewState } from "../review-state/index.mjs";
-import { main as runDifferentialBaseline } from "../differential-baseline/index.mjs";
-import { main as runCorrectionBudget } from "../correction-budget/index.mjs";
-import { main as runFindingsCorpus } from "../findings-corpus/index.mjs";
-import { main as runSessionClose } from "../session-close/index.mjs";
-import { main as runDeliveryConditions } from "../delivery-conditions/index.mjs";
-import { main as runTestImpact } from "../test-impact/index.mjs";
-import { main as runTestBudget } from "../test-budget/index.mjs";
-import { main as runSharedMerge } from "../shared-merge/index.mjs";
-import { main as runDocsGeneratedMerge } from "../docs-generated-merge/index.mjs";
-import { main as runDocsGenerate } from "../docs-generate/index.mjs";
-import { main as runRoadmapSettle } from "../roadmap-settle/index.mjs";
-import { main as runRelevantFiles } from "../relevant-files/index.mjs";
-import { main as runMachineRegionRetirement } from "../machine-region-retirement/index.mjs";
-import { main as runWorkflowDoctor } from "../workflow-doctor/index.mjs";
-import { main as runSingleRepoLeaks } from "../single-repo-leaks/index.mjs";
-import { main as runStagedVerification } from "../staged-verification/index.mjs";
-import { run as runScaffoldContract } from "./sensors/scaffold-contract.mjs";
+import { performance } from "node:perf_hooks";
 
 /**
- * @typedef {(args: string[], context?: { feedback?: object }) => void | number | Promise<void | number>} RunnerCommand
+ * Lazy handler: the module is loaded when the command actually runs, so a
+ * command invocation pays only its own module graph (issue #1008 B2). Every
+ * entry keeps the shipped name, table order and handler export; the composed
+ * registry/help/enumeration contracts stay byte-identical because the table is
+ * still the single owner of the closed command set.
  */
+const lazy = (load, exportName) => async (args, context) => {
+  const started = performance.now();
+  const module = await load();
+  const handler = module[exportName];
+  if (typeof handler !== "function") {
+    throw new Error(`runner command module exports no ${exportName}()`);
+  }
+  return handler(args, context, { moduleLoadMs: performance.now() - started });
+};
 
-/**
- * The shipped runner commands, in dispatch order — frozen at module load, never
- * mutated in place. Extension registrations compose through `registry.mjs`.
- * @type {Readonly<Record<string, RunnerCommand>>}
+/** The shipped runner commands, in dispatch order — frozen at module load, never
+ *  mutated in place. Extension registrations compose through `registry.mjs`.
+ * @type {Readonly<Record<string, import("./registry.mjs").RunnerCommand>>}
  */
 export const RUNNER_COMMANDS = Object.freeze({
-  "unit-route": runUnitRoute,
-  flow: runFlow,
-  "phase-lint": runPhaseLint,
-  "diff-guard": runDiffGuard,
-  "workflow-status": runWorkflowStatus,
-  "pre-execution-snapshot": runPreExecutionSnapshot,
-  "needs-input": runNeedsInput,
-  substrate: runSubstrate,
-  "ledger-provenance": runLedgerProvenance,
-  "quality-metrics": runQualityMetrics,
-  "forge-read": runForgeRead,
-  ceremony: runCeremony,
-  skills: runSkills,
-  "setup-env": runSetupEnv,
-  "test-route": runTestRoute,
-  "prose-gate-inventory": runProseGateInventory,
-  "retention-debt": runRetentionDebt,
-  "test-obligation-tags": runTestObligationTags,
-  "decision-promotion": runDecisionPromotion,
-  "dimension-regression": runDimensionRegression,
-  "journal-corpus": runJournalCorpus,
-  "coverage-gap": runCoverageGap,
-  "repository-state": runRepositoryState,
-  "residual-classify": runResidualClassify,
-  "restatement-sweep": runRestatementSweep,
-  "batch-scheduler": runBatchScheduler,
-  "promise-coherence": runPromiseCoherence,
-  "skill-context": runSkillContext,
-  "dependency-advisory-pass": runDependencyAdvisoryPass,
-  "unit-lineage": runUnitLineage,
-  "audit-pr-gate": runAuditPrGate,
-  "adversarial-verdict": runAdversarialVerdict,
-  "gate-receipt": runGateReceipt,
-  "review-receipt": runReviewReceipt,
-  "repair-receipt": runRepairReceipt,
-  "scope-manifest": runScopeManifest,
-  "review-state": runReviewState,
-  "differential-baseline": runDifferentialBaseline,
-  "correction-budget": runCorrectionBudget,
-  "findings-corpus": runFindingsCorpus,
-  "session-close": runSessionClose,
-  "test-impact": runTestImpact,
-  "test-budget": runTestBudget,
-  "shared-merge": runSharedMerge,
-  "docs-generated-merge": runDocsGeneratedMerge,
-  "docs-generate": runDocsGenerate,
-  "roadmap-settle": runRoadmapSettle,
-  "relevant-files": runRelevantFiles,
-  "machine-region-retirement": runMachineRegionRetirement,
-  "scaffold-contract": runScaffoldContract,
-  "delivery-conditions": runDeliveryConditions,
-  "workflow-doctor": runWorkflowDoctor,
-  "single-repo-leaks": runSingleRepoLeaks,
-  "staged-verification": runStagedVerification,
+  "unit-route": lazy(() => import("./unit-route.mjs"), "run"),
+  flow: lazy(() => import("./flow.mjs"), "run"),
+  "phase-lint": lazy(() => import("./sensors/phase-lint.mjs"), "run"),
+  "diff-guard": lazy(() => import("./sensors/diff-guard.mjs"), "run"),
+  "workflow-status": lazy(() => import("./sensors/workflow-status.mjs"), "run"),
+  "pre-execution-snapshot": lazy(() => import("./sensors/pre-execution-snapshot.mjs"), "run"),
+  "needs-input": lazy(() => import("./sensors/needs-input.mjs"), "run"),
+  substrate: lazy(() => import("./sensors/substrate.mjs"), "run"),
+  "ledger-provenance": lazy(() => import("./sensors/ledger-provenance.mjs"), "run"),
+  "quality-metrics": lazy(() => import("./sensors/quality-metrics.mjs"), "run"),
+  "forge-read": lazy(() => import("../forge-read/index.mjs"), "run"),
+  ceremony: lazy(() => import("./ceremony/index.mjs"), "run"),
+  skills: lazy(() => import("./skills.mjs"), "run"),
+  "setup-env": lazy(() => import("../setup-env/index.mjs"), "main"),
+  "test-route": lazy(() => import("../test-route/index.mjs"), "main"),
+  "prose-gate-inventory": lazy(() => import("../prose-gate-inventory/index.mjs"), "main"),
+  "retention-debt": lazy(() => import("../retention-debt/index.mjs"), "main"),
+  "test-obligation-tags": lazy(() => import("../test-obligation-tags/index.mjs"), "main"),
+  "decision-promotion": lazy(() => import("../decision-promotion/index.mjs"), "main"),
+  "dimension-regression": lazy(() => import("../dimension-regression/index.mjs"), "main"),
+  "journal-corpus": lazy(() => import("../journal-corpus/index.mjs"), "main"),
+  "coverage-gap": lazy(() => import("../coverage-gap/index.mjs"), "main"),
+  "repository-state": lazy(() => import("../repository-state/index.mjs"), "main"),
+  "residual-classify": lazy(() => import("../residual-classify/index.mjs"), "main"),
+  "restatement-sweep": lazy(() => import("../restatement-sweep/index.mjs"), "main"),
+  "batch-scheduler": lazy(() => import("../batch-scheduler/index.mjs"), "main"),
+  "promise-coherence": lazy(() => import("../promise-coherence/index.mjs"), "runCli"),
+  "skill-context": lazy(() => import("../skill-context/index.mjs"), "main"),
+  "dependency-advisory-pass": lazy(() => import("../dependency-advisory-pass/index.mjs"), "main"),
+  "unit-lineage": lazy(() => import("../unit-lineage/index.mjs"), "main"),
+  "audit-pr-gate": lazy(() => import("../audit-pr-gate/index.mjs"), "main"),
+  "adversarial-verdict": lazy(() => import("../adversarial-verdict/index.mjs"), "main"),
+  "gate-receipt": lazy(() => import("../gate-receipt/index.mjs"), "main"),
+  "review-receipt": lazy(() => import("../review-receipt/index.mjs"), "main"),
+  "repair-receipt": lazy(() => import("../repair-receipt/index.mjs"), "main"),
+  "scope-manifest": lazy(() => import("../scope-manifest/index.mjs"), "main"),
+  "review-state": lazy(() => import("../review-state/index.mjs"), "main"),
+  "differential-baseline": lazy(() => import("../differential-baseline/index.mjs"), "main"),
+  "correction-budget": lazy(() => import("../correction-budget/index.mjs"), "main"),
+  "findings-corpus": lazy(() => import("../findings-corpus/index.mjs"), "main"),
+  "session-close": lazy(() => import("../session-close/index.mjs"), "main"),
+  "test-impact": lazy(() => import("../test-impact/index.mjs"), "main"),
+  "test-budget": lazy(() => import("../test-budget/index.mjs"), "main"),
+  "shared-merge": lazy(() => import("../shared-merge/index.mjs"), "main"),
+  "docs-generated-merge": lazy(() => import("../docs-generated-merge/index.mjs"), "main"),
+  "docs-generate": lazy(() => import("../docs-generate/index.mjs"), "main"),
+  "roadmap-settle": lazy(() => import("../roadmap-settle/index.mjs"), "main"),
+  "relevant-files": lazy(() => import("../relevant-files/index.mjs"), "main"),
+  "machine-region-retirement": lazy(() => import("../machine-region-retirement/index.mjs"), "main"),
+  "scaffold-contract": lazy(() => import("./sensors/scaffold-contract.mjs"), "run"),
+  "delivery-conditions": lazy(() => import("../delivery-conditions/index.mjs"), "main"),
+  "workflow-doctor": lazy(() => import("../workflow-doctor/index.mjs"), "main"),
+  "single-repo-leaks": lazy(() => import("../single-repo-leaks/index.mjs"), "main"),
+  "staged-verification": lazy(() => import("../staged-verification/index.mjs"), "main"),
 });

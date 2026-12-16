@@ -11,7 +11,7 @@
  * that implements the behaviour and are never edited to pass.
  *
  * Fixtures are real git repositories under `os.tmpdir()` (the pattern
- * `scripts/workflow-status-pre-execution.test.mjs` established) with a `gh` shim
+ * `tests/workflow-status-pre-execution.test.mjs` established) with a `gh` shim
  * on PATH — no network, no repository mutation, no shared state.
  */
 
@@ -28,6 +28,10 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."
 const SCRIPT = path.join(repoRoot, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
 /** The sensor module itself, for the cases that import or read its own source. */
 const MODULE = path.join(repoRoot, "packages", "agentic-workflow", "src", "runner", "sensors", "workflow-status.mjs");
+/** The in-process dispatch seam (issue #1008 R3): same argv grammar, same exit
+ * code, same stdout/stderr bytes — without paying a child process per case. */
+let seamRun = null;
+const loadSeam = async () => { seamRun ??= (await import(SCRIPT)).run; return seamRun; };
 const read = (rel) => fs.readFileSync(path.join(repoRoot, rel), "utf8");
 
 /** The built schema runtime — the same loader the script must consume (A:8). */
@@ -141,12 +145,26 @@ process.exit(1);`;
   if (dirty) write(dirty, "uncommitted work\n");
 
   const pathBase = pathWithoutGit ? path.dirname(process.execPath) : process.env.PATH;
-  const run = (args = [], opts = {}) => spawnSync(process.execPath, [opts.script ?? SCRIPT, "workflow-status", ...args], {
-    cwd: dir,
-    encoding: "utf8",
-    env: { ...process.env, PATH: `${binDir}:${pathBase}`, ...opts.env },
-    timeout: opts.timeout ?? 60_000,
-  });
+  const run = (args = [], opts = {}) => {
+    // In-process through the CLI dispatch seam (issue #1008 R3): the boundary
+    // contract asserted below (exit status + stdout/stderr bytes) is identical to
+    // a spawned run. io.cwd/io.env point the seam at the fixture's working tree and
+    // PATH shim exactly as the child's cwd/env would; the captured arrays feed the
+    // same shape spawnSync answered with.
+    const out = [];
+    const err = [];
+    return loadSeam()
+      .then((runCli) => runCli(
+        ["workflow-status", ...args],
+        {
+          cwd: dir,
+          stdout: { write: (chunk) => { out.push(String(chunk)); return true; } },
+          stderr: { write: (chunk) => { err.push(String(chunk)); return true; } },
+          env: { ...process.env, PATH: `${binDir}:${pathBase}`, ...opts.env },
+        },
+      ))
+      .then((status) => ({ status, stdout: out.join(""), stderr: err.join("") }));
+  };
 
   return { dir, binDir, run, write };
 }
@@ -174,15 +192,15 @@ const probeEnv = (fixture, probe) => ({ PATH: `${probe.binDir}:${fixture.binDir}
 // P1 — Sensor script core emission
 // ===========================================================================
 
-test("P1: the sensor script exists at the expected path (A:1)", () => {
+test("P1: the sensor script exists at the expected path (A:1)", async () => {
   assert.ok(fs.existsSync(SCRIPT), `${SCRIPT} is missing`);
 });
 
-test("P1: the emitted envelope is a valid Envelope v2 document (A:2)", () => {
-  const { run } = makeFixture({
+test("P1: the emitted envelope is a valid Envelope v2 document (A:2)", async () => {
+  const { run } = await makeFixture({
     roadmapRows: ["| 90 | `alpha` | planned | — | a unit |"],
   });
-  const result = run();
+  const result = await run();
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
   const validation = validateEnvelope(envelope);
@@ -190,9 +208,9 @@ test("P1: the emitted envelope is a valid Envelope v2 document (A:2)", () => {
   assert.equal(envelope.skill, "workflow-status");
 });
 
-test("P1: the envelope carries every required Envelope v2 key in shape (A:2)", () => {
-  const { run } = makeFixture();
-  const envelope = parseEnvelope(run().stdout);
+test("P1: the envelope carries every required Envelope v2 key in shape (A:2)", async () => {
+  const { run } = await makeFixture();
+  const envelope = parseEnvelope((await run()).stdout);
   for (const key of [
     "skill", "state", "summary", "unit", "phase", "pr", "gates", "findings",
     "blockers", "dependencies", "recommendations", "needs_input", "next", "detail",
@@ -207,36 +225,36 @@ test("P1: the envelope carries every required Envelope v2 key in shape (A:2)", (
   assert.ok(Array.isArray(envelope.dependencies.unmet));
 });
 
-test("P1: the source is read-only — no mutation calls (A:3)", () => {
+test("P1: the source is read-only — no mutation calls (A:3)", async () => {
   const source = read("packages/agentic-workflow/src/runner/sensors/workflow-status.mjs");
   const mutation = /(createBranch|git push|gh pr (edit|merge|close|create)|gh issue (edit|close|label|create)|writeFile|fs\.write|unlink)/;
   const hits = source.split("\n").filter((line) => mutation.test(line));
   assert.deepEqual(hits, [], `mutation calls found: ${hits.join(" | ")}`);
 });
 
-test("P1: the source is headless — no interactive-prompt calls (A:22)", () => {
+test("P1: the source is headless — no interactive-prompt calls (A:22)", async () => {
   const source = read("packages/agentic-workflow/src/runner/sensors/workflow-status.mjs");
   const prompt = /(readline|createInterface|process\.stdin\.(read|setRawMode)|@clack|inquirer|prompts?\(|confirm\()/;
   const hits = source.split("\n").filter((line) => prompt.test(line));
   assert.deepEqual(hits, [], `prompt calls found: ${hits.join(" | ")}`);
 });
 
-test("P1: two consecutive runs are byte-identical (A:5, idempotence)", () => {
-  const { run } = makeFixture({
+test("P1: two consecutive runs are byte-identical (A:5, idempotence)", async () => {
+  const { run } = await makeFixture({
     roadmapRows: ["| 90 | `alpha` | planned | — | a unit |"],
     issues: [{ number: 3, title: "urgent thing", labels: [{ name: "urgent" }] }],
   });
-  const first = run();
-  const second = run();
+  const first = await run();
+  const second = await run();
   assert.equal(first.status, 0, first.stderr);
   assert.equal(second.stdout, first.stdout);
 });
 
-test("P1: an ambiguous roadmap row maps to the nearest five-state value and is named (A:6)", () => {
-  const { run } = makeFixture({
+test("P1: an ambiguous roadmap row maps to the nearest five-state value and is named (A:6)", async () => {
+  const { run } = await makeFixture({
     roadmapRows: ["| 91 | `beta` | scheduled | — | weird status |"],
   });
-  const result = run();
+  const result = await run();
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
   const observations = envelope.detail.workflow_observations.join("\n");
@@ -249,19 +267,19 @@ test("P1: an ambiguous roadmap row maps to the nearest five-state value and is n
   assert.equal(candidate.next, "/unit-lane 91-beta");
 });
 
-test("P1: urgency comes from the labels object only — labels-only scan (A:7)", () => {
+test("P1: urgency comes from the labels object only — labels-only scan (A:7)", async () => {
   const source = read("packages/agentic-workflow/src/runner/sensors/workflow-status.mjs");
   const forbidden = source.split("\n").filter((line) => /--json[^|]*(body|comment)/.test(line));
   assert.deepEqual(forbidden, [], `a forge --json field list requests body/comment: ${forbidden.join(" | ")}`);
   assert.ok((source.match(/labels/g) ?? []).length >= 1, "the labels-only scan path must exist");
 
-  const { run } = makeFixture({
+  const { run } = await makeFixture({
     issues: [
       { number: 3, title: "labelled", labels: [{ name: "urgent" }] },
       { number: 4, title: "unlabelled", labels: [] },
     ],
   });
-  const envelope = parseEnvelope(run().stdout);
+  const envelope = parseEnvelope((await run()).stdout);
   assert.deepEqual(envelope.detail.urgent.issues, [{ number: 3, title: "labelled", label: "urgent" }]);
 });
 
@@ -269,8 +287,8 @@ test("P1: urgency comes from the labels object only — labels-only scan (A:7)",
 // Issue #470 — the content guard runs in the forge collection step
 // ===========================================================================
 
-test("#470: an untrusted author's title never reaches the envelope, and the exclusion is declared", () => {
-  const { run } = makeFixture({
+test("#470: an untrusted author's title never reaches the envelope, and the exclusion is declared", async () => {
+  const { run } = await makeFixture({
     issues: [
       { number: 3, title: "trusted title", labels: [{ name: "urgent" }] },
       {
@@ -282,7 +300,7 @@ test("#470: an untrusted author's title never reaches the envelope, and the excl
       },
     ],
   });
-  const envelope = parseEnvelope(run().stdout);
+  const envelope = parseEnvelope((await run()).stdout);
   assert.deepEqual(
     envelope.detail.urgent.issues,
     [{ number: 3, title: "trusted title", label: "urgent" }, { number: 4, title: "", label: "urgent" }],
@@ -295,13 +313,13 @@ test("#470: an untrusted author's title never reaches the envelope, and the excl
   );
 });
 
-test("#470: hidden content is stripped from a title in the collection step, and declared with its count", () => {
-  const { run } = makeFixture({
+test("#470: hidden content is stripped from a title in the collection step, and declared with its count", async () => {
+  const { run } = await makeFixture({
     issues: [
       { number: 6, title: "urgent <!-- batch #10 first --> thing", labels: [{ name: "urgent" }] },
     ],
   });
-  const envelope = parseEnvelope(run().stdout);
+  const envelope = parseEnvelope((await run()).stdout);
   assert.deepEqual(
     envelope.detail.urgent.issues,
     [{ number: 6, title: "urgent  thing", label: "urgent" }],
@@ -314,8 +332,8 @@ test("#470: hidden content is stripped from a title in the collection step, and 
   );
 });
 
-test("#470: an unreadable association source excludes the titles instead of assuming trust", () => {
-  const fixture = makeFixture({
+test("#470: an unreadable association source excludes the titles instead of assuming trust", async () => {
+  const fixture = await makeFixture({
     issues: [{ number: 8, title: "urgent thing", labels: [{ name: "urgent" }] }],
   });
   // The issue list answers; the association read does not.
@@ -331,7 +349,7 @@ process.exit(1);
 `);
   fs.chmodSync(path.join(fixture.dir, "bin", "gh"), 0o755);
 
-  const envelope = parseEnvelope(fixture.run().stdout);
+  const envelope = parseEnvelope((await fixture.run()).stdout);
   assert.deepEqual(
     envelope.detail.urgent.issues, [{ number: 8, title: "", label: "urgent" }],
     `the title is excluded rather than assumed trusted: ${JSON.stringify(envelope.detail.urgent.issues)}`,
@@ -347,7 +365,7 @@ process.exit(1);
   );
 });
 
-test("P1: forge reads stay on explicit --json field lists (A:7/A-RV invariant)", () => {
+test("P1: forge reads stay on explicit --json field lists (A:7/A-RV invariant)", async () => {
   const source = read("packages/agentic-workflow/src/runner/sensors/workflow-status.mjs");
   const jsonLists = source.split("\n").filter((line) => line.includes("--json"));
   assert.ok(jsonLists.length >= 1, "the script must read the forge on explicit --json field lists");
@@ -358,7 +376,7 @@ test("P1: forge reads stay on explicit --json field lists (A:7/A-RV invariant)",
   assert.match(source, /"issue", "list", "--state", "open", "--json"/);
 });
 
-test("P1: the schema the sensor validates with is the pinned package it loads (A:8)", () => {
+test("P1: the schema the sensor validates with is the pinned package it loads (A:8)", async () => {
   const source = read("packages/agentic-workflow/src/runner/sensors/workflow-status.mjs");
   // Feature 91: the sensor lives in the published crate, so it imports the
   // package by name instead of a repository loader guard — the version it prints
@@ -367,11 +385,14 @@ test("P1: the schema the sensor validates with is the pinned package it loads (A
   assert.doesNotMatch(source, /from ['"]\.\/schema-runtime\.mjs['"]/);
 });
 
-test("P1: decideWorkflowAction() stays consumer-side — absent from the script (A:12)", () => {
+test("P1: decideWorkflowAction() stays consumer-side — absent from the script (A:12)", async () => {
   assert.equal((read("packages/agentic-workflow/src/runner/sensors/workflow-status.mjs").match(/decideWorkflowAction/g) ?? []).length, 0);
 });
 
-test("P1: --help exits 0 and prints usage; --version prints the schema package version (A:10)", () => {
+test("P1: --help exits 0 and prints usage; --version prints the schema package version (A:10)", async () => {
+  // Bare --help/--version: these two pin the contract that the wrapper itself
+  // (not the sensor) answers, so they stay spawned — the one boundary a seam
+  // call cannot observe without trusting the wrapper it would bypass.
   const help = spawnSync(process.execPath, [SCRIPT, "workflow-status", "--help"], { cwd: repoRoot, encoding: "utf8" });
   assert.equal(help.status, 0, help.stderr);
   assert.match(help.stdout, /[Uu]sage/);
@@ -382,29 +403,29 @@ test("P1: --help exits 0 and prints usage; --version prints the schema package v
   assert.ok(version.stdout.includes(pkg.version), `expected ${pkg.version} in: ${version.stdout}`);
 });
 
-test("P1: --json-only is an accepted no-op (A:17)", () => {
-  const { run } = makeFixture({ roadmapRows: ["| 90 | `alpha` | planned | — | a unit |"] });
-  const plain = run();
-  const jsonOnly = run(["--json-only"]);
+test("P1: --json-only is an accepted no-op (A:17)", async () => {
+  const { run } = await makeFixture({ roadmapRows: ["| 90 | `alpha` | planned | — | a unit |"] });
+  const plain = await run();
+  const jsonOnly = await run(["--json-only"]);
   assert.equal(plain.status, 0, plain.stderr);
   assert.equal(jsonOnly.stdout, plain.stdout);
 });
 
-test("P1: an unknown flag is the fatal class — exit non-zero + stderr usage (A:20)", () => {
-  const { run } = makeFixture();
-  const result = run(["--not-a-real-flag"]);
+test("P1: an unknown flag is the fatal class — exit non-zero + stderr usage (A:20)", async () => {
+  const { run } = await makeFixture();
+  const result = await run(["--not-a-real-flag"]);
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /[Uu]sage/);
 });
 
-test("P1: stdout alone is one valid JSON document (A:23, stream separation)", () => {
-  const { run } = makeFixture({ roadmapRows: ["| 90 | `alpha` | planned | — | a unit |"] });
-  const result = run();
+test("P1: stdout alone is one valid JSON document (A:23, stream separation)", async () => {
+  const { run } = await makeFixture({ roadmapRows: ["| 90 | `alpha` | planned | — | a unit |"] });
+  const result = await run();
   assert.equal(result.status, 0, result.stderr);
   assert.ok(parseEnvelope(result.stdout));
 });
 
-test("P1: importing the module with the built runtime present exits 0 (A:11 case a)", () => {
+test("P1: importing the module with the built runtime present exits 0 (A:11 case a)", async () => {
   const result = spawnSync(process.execPath, ["-e", `import(${JSON.stringify(pathToFileURL(MODULE).href)})`], {
     cwd: repoRoot,
     encoding: "utf8",
@@ -412,7 +433,7 @@ test("P1: importing the module with the built runtime present exits 0 (A:11 case
   assert.equal(result.status, 0, result.stderr);
 });
 
-test("P1: the sensor loads with no repository dist/ in sight (A:11 case b)", () => {
+test("P1: the sensor loads with no repository dist/ in sight (A:11 case b)", async () => {
   // Feature 91 moved the sensor into the published crate: the schema it
   // validates with is the installed package, so a checkout without a built
   // `dist/` is not the sensor's precondition any more — the repository guard that
@@ -461,8 +482,8 @@ function mirrorSensorGraph(tmp) {
   }
 }
 
-test("P1: a failing validateEnvelope is a diagnostic, never a gate — envelope printed, exit 0 (E-38-1)", () => {
-  const { dir } = makeFixture();
+test("P1: a failing validateEnvelope is a diagnostic, never a gate — envelope printed, exit 0 (E-38-1)", async () => {
+  const { dir } = await makeFixture();
   const tmp = mkTmp("workflow-status-stub-");
   mirrorSensorGraph(tmp);
   const schemaStub = path.join(tmp, "node_modules", "@gtrabanco", "agentic-workflow-schema");
@@ -491,14 +512,14 @@ test("P1: a failing validateEnvelope is a diagnostic, never a gate — envelope 
   assert.ok(envelope.next && envelope.detail, "the envelope is still printed");
 });
 
-test("P1: the existing roadmap rows keep their order in the projections", () => {
-  const { run } = makeFixture({
+test("P1: the existing roadmap rows keep their order in the projections", async () => {
+  const { run } = await makeFixture({
     roadmapRows: [
       "| 90 | `alpha` | planned | — | a unit |",
       "| 91 | `beta` | idea | — | another |",
     ],
   });
-  const envelope = parseEnvelope(run().stdout);
+  const envelope = parseEnvelope((await run()).stdout);
   const ids = envelope.detail.features.map((f) => f.id);
   assert.deepEqual(ids, ["90-alpha", "91-beta"]);
 });
@@ -514,9 +535,9 @@ function requireDegradations(envelope) {
   return codesOf(envelope);
 }
 
-test("P2: a fail-fast forge degrades to unavailable-forge-no-network with exit 0 (A:4/A:15)", () => {
-  const { run } = makeFixture({ ghMode: "fail-fast", roadmapRows: ["| 90 | `alpha` | planned | — | a unit |"] });
-  const result = run();
+test("P2: a fail-fast forge degrades to unavailable-forge-no-network with exit 0 (A:4/A:15)", async () => {
+  const { run } = await makeFixture({ ghMode: "fail-fast", roadmapRows: ["| 90 | `alpha` | planned | — | a unit |"] });
+  const result = await run();
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
   assert.ok(requireDegradations(envelope).includes("unavailable-forge-no-network"));
@@ -524,10 +545,10 @@ test("P2: a fail-fast forge degrades to unavailable-forge-no-network with exit 0
   assert.equal(validation.ok, true, validation.errors?.join("; "));
 });
 
-test("P2: a forge that never answers times out and degrades (A:21)", () => {
-  const { run } = makeFixture({ ghMode: "hang" });
+test("P2: a forge that never answers times out and degrades (A:21)", async () => {
+  const { run } = await makeFixture({ ghMode: "hang" });
   const started = Date.now();
-  const result = run();
+  const result = await run();
   const elapsed = Date.now() - started;
   assert.equal(result.status, 0, result.stderr);
   assert.ok(elapsed < 45_000, `the sensor must not hang (took ${elapsed}ms)`);
@@ -535,70 +556,70 @@ test("P2: a forge that never answers times out and degrades (A:21)", () => {
   assert.ok(requireDegradations(envelope).includes("unavailable-forge-timeout"));
 });
 
-test("P2: an auth-failing forge degrades to unavailable-forge-auth (F37)", () => {
-  const { run } = makeFixture({ ghMode: "auth" });
-  const result = run();
+test("P2: an auth-failing forge degrades to unavailable-forge-auth (F37)", async () => {
+  const { run } = await makeFixture({ ghMode: "auth" });
+  const result = await run();
   assert.equal(result.status, 0, result.stderr);
   assert.ok(requireDegradations(parseEnvelope(result.stdout)).includes("unavailable-forge-auth"));
 });
 
-test("P2: a missing gh binary degrades to unavailable-forge-missing-cli (F37)", () => {
-  const { run } = makeFixture({ ghMode: "absent", pathWithoutGit: true });
-  const result = run();
+test("P2: a missing gh binary degrades to unavailable-forge-missing-cli (F37)", async () => {
+  const { run } = await makeFixture({ ghMode: "absent", pathWithoutGit: true });
+  const result = await run();
   assert.equal(result.status, 0, result.stderr);
   assert.ok(requireDegradations(parseEnvelope(result.stdout)).includes("unavailable-forge-missing-cli"));
 });
 
-test("P2: a missing git binary degrades to unavailable-git-missing with exit 0 (F37)", () => {
-  const { run } = makeFixture({ pathWithoutGit: true });
-  const result = run();
+test("P2: a missing git binary degrades to unavailable-git-missing with exit 0 (F37)", async () => {
+  const { run } = await makeFixture({ pathWithoutGit: true });
+  const result = await run();
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
   assert.ok(requireDegradations(envelope).includes("unavailable-git-missing"));
   assert.equal(validateEnvelope(envelope).ok, true);
 });
 
-test("P2: a stale hint that repeats a pre-advance recommendation is named, state untouched (A:18)", () => {
+test("P2: a stale hint that repeats a pre-advance recommendation is named, state untouched (A:18)", async () => {
   const roadmapRows = ["| 90 | `alpha` | defined | — | a unit |"];
   // Feature 61 P8b: plan-feature is absorbed into the lane; hint now uses /unit-lane.
   const hint = JSON.stringify({ state: "OK", next: { recommended: "/unit-lane 90-alpha", alternatives: [], tier: "strong" } });
-  const plain = makeFixture({ roadmapRows });
-  const hinted = makeFixture({ roadmapRows });
-  const before = parseEnvelope(plain.run().stdout);
-  const after = parseEnvelope(hinted.run(["--last-envelope", hint]).stdout);
+  const plain = await makeFixture({ roadmapRows });
+  const hinted = await makeFixture({ roadmapRows });
+  const before = parseEnvelope((await plain.run()).stdout);
+  const after = parseEnvelope((await hinted.run(["--last-envelope", hint])).stdout);
   const observations = after.detail.workflow_observations.join("\n");
   assert.match(observations, /still 'defined'/);
   assert.equal(after.state, before.state);
   assert.deepEqual(after.next, before.next);
 });
 
-test("P2: a missing hint path degrades fail-open (A:19)", () => {
-  const { run } = makeFixture();
-  const result = run(["--last-envelope", "/no/such/hint-envelope.json"]);
+test("P2: a missing hint path degrades fail-open (A:19)", async () => {
+  const { run } = await makeFixture();
+  const result = await run(["--last-envelope", "/no/such/hint-envelope.json"]);
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
   assert.ok(requireDegradations(envelope).includes("unavailable-hint-missing-path") || envelope.detail.workflow_observations.join("\n").includes("unavailable-hint-missing-path"));
   assert.equal(validateEnvelope(envelope).ok, true);
 });
 
-test("P2: an invalid JSON hint degrades fail-open (A:19)", () => {
-  const { run } = makeFixture();
-  const result = run(["--last-envelope", "{not valid json"]);
+test("P2: an invalid JSON hint degrades fail-open (A:19)", async () => {
+  const { run } = await makeFixture();
+  const result = await run(["--last-envelope", "{not valid json"]);
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
   assert.ok(requireDegradations(envelope).includes("unavailable-hint-invalid-json") || envelope.detail.workflow_observations.join("\n").includes("unavailable-hint-invalid-json"));
   assert.equal(validateEnvelope(envelope).ok, true);
 });
 
-test("P2: a clean state classifies as CLEAN and the envelope state is OK", () => {
-  const { run } = makeFixture();
-  const envelope = parseEnvelope(run().stdout);
+test("P2: a clean state classifies as CLEAN and the envelope state is OK", async () => {
+  const { run } = await makeFixture();
+  const envelope = parseEnvelope((await run()).stdout);
   assert.equal(envelope.detail.crash_recovery.verdict, "CLEAN");
   assert.equal(envelope.state, "OK");
 });
 
-test("P2: a dirty unit branch with a coherent ledger classifies as RESUMABLE → CONTINUE", () => {
-  const { run } = makeFixture({
+test("P2: a dirty unit branch with a coherent ledger classifies as RESUMABLE → CONTINUE", async () => {
+  const { run } = await makeFixture({
     branch: "feat/90-alpha",
     dirty: "src/work.txt",
     roadmapRows: ["| 90 | `alpha` | planned | — | a unit |"],
@@ -607,33 +628,33 @@ test("P2: a dirty unit branch with a coherent ledger classifies as RESUMABLE →
       "docs/features/90-alpha/TASKS.md": "## P1 — Core\n\nLayer: config/infra · Done-when: x\n\n- [ ] one task\n",
     },
   });
-  const envelope = parseEnvelope(run().stdout);
+  const envelope = parseEnvelope((await run()).stdout);
   assert.equal(envelope.detail.crash_recovery.verdict, "RESUMABLE");
   assert.equal(envelope.state, "CONTINUE");
   assert.match(envelope.next.recommended, /execute-phase 90/);
 });
 
-test("P2: a dirty unit branch with no coherent ledger classifies as AMBIGUOUS → NEEDS_INPUT", () => {
-  const { run } = makeFixture({ branch: "feat/91-beta", dirty: "src/work.txt", roadmapRows: ["| 91 | `beta` | planned | — | a unit |"] });
-  const envelope = parseEnvelope(run().stdout);
+test("P2: a dirty unit branch with no coherent ledger classifies as AMBIGUOUS → NEEDS_INPUT", async () => {
+  const { run } = await makeFixture({ branch: "feat/91-beta", dirty: "src/work.txt", roadmapRows: ["| 91 | `beta` | planned | — | a unit |"] });
+  const envelope = parseEnvelope((await run()).stdout);
   assert.equal(envelope.detail.crash_recovery.verdict, "AMBIGUOUS");
   assert.equal(envelope.state, "NEEDS_INPUT");
   assert.ok(envelope.needs_input && typeof envelope.needs_input.question === "string");
 });
 
-test("P2: an empty project emits the empty shapes and exits 0 (sensor:empty-state)", () => {
-  const { run } = makeFixture();
-  const result = run();
+test("P2: an empty project emits the empty shapes and exits 0 (sensor:empty-state)", async () => {
+  const { run } = await makeFixture();
+  const result = await run();
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
   assert.deepEqual(envelope.detail.design_candidates, []);
   assert.deepEqual(envelope.findings.fix_now, []);
 });
 
-test("P2: the untriaged backlog is capped at 5 oldest and the merged list at 20 (sensor:limit-threshold)", () => {
+test("P2: the untriaged backlog is capped at 5 oldest and the merged list at 20 (sensor:limit-threshold)", async () => {
   const issues = Array.from({ length: 9 }, (_, i) => ({ number: i + 1, title: `issue ${i + 1}`, labels: [] }));
-  const { run } = makeFixture({ issues });
-  const envelope = parseEnvelope(run().stdout);
+  const { run } = await makeFixture({ issues });
+  const envelope = parseEnvelope((await run()).stdout);
   assert.equal(envelope.detail.untriaged_issues.count, 9);
   assert.deepEqual(envelope.detail.untriaged_issues.oldest_open, [1, 2, 3, 4, 5]);
   assert.match(read("packages/agentic-workflow/src/runner/sensors/workflow-status.mjs"), /--limit", "20"/);
@@ -643,7 +664,7 @@ test("P2: two concurrent runs are safe and byte-identical (sensor:concurrent-act
   // Both processes must be genuinely in flight together: the previous pin wrapped
   // two synchronous `spawnSync` calls in promise executors, so it ran them in
   // sequence and never exercised the property it claimed (F31).
-  const { dir, binDir } = makeFixture({ roadmapRows: ["| 90 | `alpha` | planned | — | a unit |"] });
+  const { dir, binDir } = await makeFixture({ roadmapRows: ["| 90 | `alpha` | planned | — | a unit |"] });
   const spawnOnce = () => new Promise((resolve) => {
     const child = spawn(process.execPath, [SCRIPT, "workflow-status"], {
       cwd: dir,
@@ -677,12 +698,12 @@ const TABLE_NRS = [
   "| Status | `frozen` |",
 ].join("\n");
 
-test("F1: the table-form repository-state ledger reads as frozen, not draft", () => {
+test("F1: the table-form repository-state ledger reads as frozen, not draft", async () => {
   // The shipped ledger — this repository's and the template's — states its fields as
   // a markdown table. Reading only `Status:` colon lines parsed it as `draft`, which
   // blocked every run on the substrate the sensor was shipped with.
-  const { run } = makeFixture({ nrs: TABLE_NRS, roadmapRows: ["| 90 | `alpha` | planned | — | a unit |"] });
-  const result = run();
+  const { run } = await makeFixture({ nrs: TABLE_NRS, roadmapRows: ["| 90 | `alpha` | planned | — | a unit |"] });
+  const result = await run();
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
   assert.equal(envelope.detail.repository_state.status, "frozen");
@@ -692,7 +713,7 @@ test("F1: the table-form repository-state ledger reads as frozen, not draft", ()
   assert.ok(!envelope.blockers.some((b) => b.id === "repository-state"), "no run-scoped NRS blocker on a frozen ledger");
 });
 
-test("F7/F8: a mixed-vocabulary fold ledger is normalized, and an unusable row is named", () => {
+test("F7/F8: a mixed-vocabulary fold ledger is normalized, and an unusable row is named", async () => {
   // The emitted envelope must satisfy its own schema on the ledgers this repository
   // actually has: finder-scale severities (`critical`/`major`) are mapped to the
   // published enum, `\|`-escaped cells keep their columns, a dash separator never
@@ -704,11 +725,11 @@ test("F7/F8: a mixed-vocabulary fold ledger is normalized, and an unusable row i
     "| F2 | scripts/b.mjs:2 | code | prose | fix-now | fold into phase | no |",
     "| F3 | scripts/c.mjs:3 | security | major | fix-now | fold into phase | yes |",
   ].join("\n");
-  const { run } = makeFixture({
+  const { run } = await makeFixture({
     roadmapRows: ["| 90 | `alpha` | planned | — | a unit |"],
     extraFiles: { "docs/features/90-alpha/review-findings.md": `${ledger}\n` },
   });
-  const result = run();
+  const result = await run();
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
   const items = envelope.findings.fix_now;
@@ -725,7 +746,7 @@ test("F7/F8: a mixed-vocabulary fold ledger is normalized, and an unusable row i
   assert.equal(validateEnvelope(envelope).ok, true, `schema errors: ${validateEnvelope(envelope).errors?.join("; ")}`);
 });
 
-test("P3/AC6: next.suggested routes a replan row to the planner, a plain fix-now row to the fold, and no row to nothing", () => {
+test("P3/AC6: next.suggested routes a replan row to the planner, a plain fix-now row to the fold, and no row to nothing", async () => {
   const ledger = (route) => [
     "| id | file:line | axis | severity | class | route | folded |",
     "|-----|-----|-----|-----|-----|-----|-----|",
@@ -733,7 +754,7 @@ test("P3/AC6: next.suggested routes a replan row to the planner, a plain fix-now
   ].join("\n");
 
   // Feature 61 P8b: plan-feature/design-feature absorbed into unit-lane.
-  const replan = makeFixture({
+  const replan = await makeFixture({
     roadmapRows: ["| 90 | `alpha` | in-progress | — | a unit |"],
     extraFiles: { "docs/features/90-alpha/review-findings.md": `${ledger("replan-in-unit: plan owner re-cuts the phase")}\n` },
   }).run();
@@ -745,7 +766,7 @@ test("P3/AC6: next.suggested routes a replan row to the planner, a plain fix-now
   }], "a plan-owned row points at unit-lane, the lane conductor");
   assert.equal(validateEnvelope(parseEnvelope(replan.stdout)).ok, true);
 
-  const fold = makeFixture({
+  const fold = await makeFixture({
     roadmapRows: ["| 90 | `alpha` | in-progress | — | a unit |"],
     extraFiles: { "docs/features/90-alpha/review-findings.md": `${ledger("fold into phase")}\n` },
   }).run();
@@ -758,7 +779,7 @@ test("P3/AC6: next.suggested routes a replan row to the planner, a plain fix-now
 
   // #293: a product-owned row projects the lane repair, never the fold — the
   // sensor projects the router's classifier, and the router routes `product`.
-  const product = makeFixture({
+  const product = await makeFixture({
     roadmapRows: ["| 90 | `alpha` | in-progress | — | a unit |"],
     extraFiles: { "docs/features/90-alpha/review-findings.md": `${ledger("product owner — repair via lane")}\n` },
   }).run();
@@ -771,7 +792,7 @@ test("P3/AC6: next.suggested routes a replan row to the planner, a plain fix-now
 
   // #293: a fix-unit product row projects `/unit-lane --fix <n>`, not /unit-lane fix-<n>.
   // The fix-293 sensor pin (above) covers only the feature case; this is the fix case.
-  const productFix = makeFixture({
+  const productFix = await makeFixture({
     fixRows: ["| [#88](https://example.invalid/issues/88) | `beta` | in-progress | x |"],
     extraFiles: {
       "docs/fix/88-beta/review-findings.md": `${ledger("product owner — repair via lane")}\n`,
@@ -785,7 +806,7 @@ test("P3/AC6: next.suggested routes a replan row to the planner, a plain fix-now
   }]);
 
   // Feature 61 P8b: plan-fix absorbed into unit-lane for fix units.
-  const fix = makeFixture({
+  const fix = await makeFixture({
     fixRows: ["| [#91](https://example.invalid/issues/91) | `alpha` | in-progress | x |"],
     extraFiles: {
       "docs/fix/91-alpha/review-findings.md": `${ledger("replan-in-unit: plan owner re-cuts the phase")}\n`,
@@ -794,12 +815,12 @@ test("P3/AC6: next.suggested routes a replan row to the planner, a plain fix-now
   assert.equal(fix.status, 0, fix.stderr);
   assert.equal(parseEnvelope(fix.stdout).next.suggested[0].command, "/unit-lane --fix 91", "a fix unit's planner command is /unit-lane --fix <n>");
 
-  const none = makeFixture({ roadmapRows: ["| 90 | `alpha` | in-progress | — | a unit |"] }).run();
+  const none = await makeFixture({ roadmapRows: ["| 90 | `alpha` | in-progress | — | a unit |"] }).run();
   assert.equal(none.status, 0, none.stderr);
   assert.deepEqual(parseEnvelope(none.stdout).next.suggested, [], "a unit with no open row contributes no suggestion");
 });
 
-test("F13: a mark row is never an open row, and the folded vocabulary matches the router's", () => {
+test("F13: a mark row is never an open row, and the folded vocabulary matches the router's", async () => {
   // A ledger carries three row families: findings (`F<n>`), per-finding marks
   // (`VF-<n>`) and review marks (`REVIEW-RAN`). Only a finding can be open, and an
   // added ledger pads its mark rows with trailing empty cells — so a `REVIEW-RAN`
@@ -814,7 +835,7 @@ test("F13: a mark row is never an open row, and the folded vocabulary matches th
     "| F1 | scripts/b.mjs:2 | code | med | fix-now | fold into phase | - |",
     "| F2 | scripts/c.mjs:3 | code | med | fix-now | fold into phase |  |",
   ].join("\n");
-  const result = makeFixture({
+  const result = await makeFixture({
     roadmapRows: ["| 90 | `alpha` | done · [#901](https://example.invalid/pr/901) | — | shipped |"],
     extraFiles: { "docs/features/90-alpha/review-findings.md": `${ledger}\n` },
   }).run();
@@ -825,7 +846,7 @@ test("F13: a mark row is never an open row, and the folded vocabulary matches th
   assert.equal(validateEnvelope(envelope).ok, true);
 });
 
-test("F2: a decision-required open row stops the unit, it does not project a fold", () => {
+test("F2: a decision-required open row stops the unit, it does not project a fold", async () => {
   // The router's route table is first-match: `decision` outranks `fold` for the same
   // unit. The sensor projects that same decision, so a co-resident plain fix-now row
   // must not become a `/fold-findings` suggestion — decision work is not a driver
@@ -836,7 +857,7 @@ test("F2: a decision-required open row stops the unit, it does not project a fol
     "| F1 | scripts/a.mjs:1 | code | med | decision-required | surface decision, block | no |",
     "| F2 | scripts/b.mjs:2 | code | med | fix-now | fold into phase | no |",
   ].join("\n");
-  const result = makeFixture({
+  const result = await makeFixture({
     roadmapRows: ["| 90 | `alpha` | in-progress | — | a unit |"],
     extraFiles: { "docs/features/90-alpha/review-findings.md": `${ledger}\n` },
   }).run();
@@ -846,14 +867,14 @@ test("F2: a decision-required open row stops the unit, it does not project a fol
   assert.equal(validateEnvelope(envelope).ok, true);
 });
 
-test("F15: a long ledger id is bounded before it reaches the suggestion trigger", () => {
+test("F15: a long ledger id is bounded before it reaches the suggestion trigger", async () => {
   const longId = `F1-${"A".repeat(400)}`;
   const ledger = [
     "| id | file:line | axis | severity | class | route | folded |",
     "|-----|-----|-----|-----|-----|-----|-----|",
     `| ${longId} | scripts/a.mjs:1 | code | med | fix-now | replan-in-unit: plan owner re-cuts the phase | no |`,
   ].join("\n");
-  const result = makeFixture({
+  const result = await makeFixture({
     roadmapRows: ["| 90 | `alpha` | in-progress | — | a unit |"],
     extraFiles: { "docs/features/90-alpha/review-findings.md": `${ledger}\n` },
   }).run();
@@ -865,14 +886,14 @@ test("F15: a long ledger id is bounded before it reaches the suggestion trigger"
   assert.equal(validateEnvelope(parseEnvelope(result.stdout)).ok, true);
 });
 
-test("F2: a done unit's merge state comes from the PR, never from the 20-row window", () => {
+test("F2: a done unit's merge state comes from the PR, never from the 20-row window", async () => {
   const roadmapRows = [
     "| 90 | `alpha` | done · [#901](https://example.invalid/pr/901) | — | long shipped |",
     "| 92 | `gamma` | done · [#902](https://example.invalid/pr/902) | — | closed unmerged |",
     "| 91 | `beta` | planned | 90 | depends on alpha |",
     "| 93 | `delta` | planned | 92 | depends on gamma |",
   ];
-  const fixture = makeFixture({ roadmapRows });
+  const fixture = await makeFixture({ roadmapRows });
   // `makeFixture`'s shim answers the recent-merge window only. A PR outside it is
   // resolved from its own state on a second, lazy read — the read the fix added.
   fixture.write("bin/gh", `#!/usr/bin/env node
@@ -887,7 +908,7 @@ process.exit(1);
 `);
   fs.chmodSync(path.join(fixture.dir, "bin", "gh"), 0o755);
 
-  const result = fixture.run();
+  const result = await fixture.run();
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
   assert.ok(!envelope.dependencies.unmet.includes("90-alpha"), `a merged PR outside the window is met: ${JSON.stringify(envelope.dependencies.unmet)}`);
@@ -897,12 +918,12 @@ process.exit(1);
   assert.ok(envelope.detail.blocked_units["93-delta"], "a dependent of a closed-unmerged unit stays blocked");
 });
 
-test("F5: a done unit with a still-open PR is sensed (step 6a)", () => {
-  const { run } = makeFixture({
+test("F5: a done unit with a still-open PR is sensed (step 6a)", async () => {
+  const { run } = await makeFixture({
     roadmapRows: ["| 90 | `alpha` | done · [#901](https://example.invalid/pr/901) | — | PR open |"],
     openPrs: [{ number: 901, title: "alpha", headRefName: "feat/90-alpha", url: "https://example.invalid/pr/901", statusCheckRollup: [] }],
   });
-  const envelope = parseEnvelope(run().stdout);
+  const envelope = parseEnvelope((await run()).stdout);
   // Feature 61 P8b: lane semantics emit one "lane" row per open unit; no receipt-based gate blockers.
   assert.ok(
     envelope.detail.pre_execution.some((row) => row.unit === "90-alpha" && row.stage === "lane"),
@@ -960,12 +981,12 @@ const mergeGate = () => ({
 
 const OPEN_PR = mergeGate().openPrs[0];
 
-test("#822 S2: a currency-granting repair receipt at the PR head names both continuations, /review-change first (D2)", () => {
-  const fixture = makeFixture(mergeGate());
+test("#822 S2: a currency-granting repair receipt at the PR head names both continuations, /review-change first (D2)", async () => {
+  const fixture = await makeFixture(mergeGate());
   const headSha = execFileSync("git", ["rev-parse", "HEAD"], { cwd: fixture.dir, encoding: "utf8" }).trim();
   fixture.write("bin/gh", gh822(OPEN_PR, { headRefOid: headSha, searchHits: [{ number: 901 }] }));
   fs.chmodSync(path.join(fixture.dir, "bin", "gh"), 0o755);
-  const result = fixture.run();
+  const result = await fixture.run();
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
   assert.equal(validateEnvelope(envelope).ok, true, `schema errors: ${validateEnvelope(envelope).errors?.join("; ")}`);
@@ -989,7 +1010,7 @@ test("#822 S2: a currency-granting repair receipt at the PR head names both cont
   );
 });
 
-test("#822 S2: a head read and a marker search stay on field lists that never request forge text (A:7 invariant holds)", () => {
+test("#822 S2: a head read and a marker search stay on field lists that never request forge text (A:7 invariant holds)", async () => {
   const source = read("packages/agentic-workflow/src/runner/sensors/workflow-status.mjs");
   for (const line of source.split("\n").filter((line) => line.includes("--json"))) {
     assert.doesNotMatch(line, /body|comment/, `a forge read requests forge text: ${line.trim()}`);
@@ -997,12 +1018,12 @@ test("#822 S2: a head read and a marker search stay on field lists that never re
   assert.match(source, /in:comments/, "the marker observation runs through the forge's content-free search path");
 });
 
-test("#822 S2: no currency-granting marker at the PR head names neither continuation (the closing branches keep routing)", () => {
-  const fixture = makeFixture(mergeGate());
+test("#822 S2: no currency-granting marker at the PR head names neither continuation (the closing branches keep routing)", async () => {
+  const fixture = await makeFixture(mergeGate());
   const headSha = execFileSync("git", ["rev-parse", "HEAD"], { cwd: fixture.dir, encoding: "utf8" }).trim();
   fixture.write("bin/gh", gh822(OPEN_PR, { headRefOid: headSha, searchHits: [] }));
   fs.chmodSync(path.join(fixture.dir, "bin", "gh"), 0o755);
-  const result = fixture.run();
+  const result = await fixture.run();
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
   assert.ok(!JSON.stringify(envelope.next.alternatives).includes("audit-pr"), "a REQUIRED route (or any non-currency marker) grants no currency and cites no continuation");
@@ -1010,24 +1031,24 @@ test("#822 S2: no currency-granting marker at the PR head names neither continua
   assert.ok(!JSON.stringify(envelope.detail.workflow_observations).includes("merge currency"), "no currency fact is invented from an unfound marker");
 });
 
-test("#822 S2: a repair receipt no longer naming the PR head grants no currency", () => {
-  const fixture = makeFixture(mergeGate());
+test("#822 S2: a repair receipt no longer naming the PR head grants no currency", async () => {
+  const fixture = await makeFixture(mergeGate());
   // The fold's search terms carry the PR's current head; a marker naming a
   // moved head matches nothing, so the search answers empty — the same
   // content-free proof the absence path uses.
   fixture.write("bin/gh", gh822(OPEN_PR, { headRefOid: "5".repeat(40), searchHits: [] }));
   fs.chmodSync(path.join(fixture.dir, "bin", "gh"), 0o755);
-  const result = fixture.run();
+  const result = await fixture.run();
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
   assert.ok(!JSON.stringify(envelope.next.alternatives).includes("audit-pr"), "a receipt at a moved head is not current, so it grants nothing");
 });
 
-test("#822 S2: a failed forge observation degrades by name and never crashes the sensor", () => {
-  const fixture = makeFixture(mergeGate());
+test("#822 S2: a failed forge observation degrades by name and never crashes the sensor", async () => {
+  const fixture = await makeFixture(mergeGate());
   fixture.write("bin/gh", gh822(OPEN_PR, { headRefOid: "5".repeat(40), searchHits: null }));
   fs.chmodSync(path.join(fixture.dir, "bin", "gh"), 0o755);
-  const result = fixture.run();
+  const result = await fixture.run();
   assert.equal(result.status, 0, `the sensor exits on a forge observation failure: ${result.stderr}`);
   const envelope = parseEnvelope(result.stdout);
   assert.equal(validateEnvelope(envelope).ok, true, `schema errors: ${validateEnvelope(envelope).errors?.join("; ")}`);
@@ -1042,8 +1063,8 @@ test("#822 S2: a failed forge observation degrades by name and never crashes the
 // F19 — the forge dimension spends one shared wall-clock budget
 // ===========================================================================
 
-test("F19: a slow-but-alive forge costs one shared bound, never one bound per read", () => {
-  const fixture = makeFixture({
+test("F19: a slow-but-alive forge costs one shared bound, never one bound per read", async () => {
+  const fixture = await makeFixture({
     roadmapRows: ["| 90 | `alpha` | done · [#901](https://example.invalid/pr/901) | — | long shipped |"],
   });
   // The open-PR read answers; every other forge read hangs. Without a shared
@@ -1061,7 +1082,7 @@ setInterval(() => {}, 1000);
   fs.chmodSync(path.join(fixture.dir, "bin", "gh"), 0o755);
 
   const started = Date.now();
-  const result = fixture.run();
+  const result = await fixture.run();
   const elapsed = Date.now() - started;
 
   assert.equal(result.status, 0, result.stderr);
@@ -1084,12 +1105,12 @@ setInterval(() => {}, 1000);
 // Feature 61 P8b — pre-execution verifier spawns are retired (no more subprocess to
 // re-derive bound digests); the out-of-repo containment check at the verifier level
 // is deleted. The sensor now emits one lane row per unit with boundDigest: null.
-test("F21: [retired] verifier spawn cap and out-of-repo receipt sensing deleted (F21)", () => {
+test("F21: [retired] verifier spawn cap and out-of-repo receipt sensing deleted (F21)", async () => {
   // The verifier subprocess (pre-execution-snapshot.mjs) was deleted by P8b;
   // receipt currency is now the unit doc's triage block checked per step.
   // No envelope row can carry an out-of-repo fingerprint because boundDigest is null.
-  const fixture = makeFixture({ roadmapRows: ["| 90 | `alpha` | planned | — | symlinked ancestor |"] });
-  const result = fixture.run();
+  const fixture = await makeFixture({ roadmapRows: ["| 90 | `alpha` | planned | — | symlinked ancestor |"] });
+  const result = await fixture.run();
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
   // Lane rows carry boundDigest: null — no verifier to leak out-of-repo content.
@@ -1103,8 +1124,8 @@ test("F21: [retired] verifier spawn cap and out-of-repo receipt sensing deleted 
 // F23 — the reported PR state is the forge's answer
 // ===========================================================================
 
-test("F23: a merged PR is never reported open, and an open PR is never reported merged", () => {
-  const mergedRun = makeFixture({
+test("F23: a merged PR is never reported open, and an open PR is never reported merged", async () => {
+  const mergedRun = await makeFixture({
     branch: "feat/90-alpha",
     roadmapRows: ["| 90 | `alpha` | done · [#901](https://example.invalid/pr/901) | — | shipped long ago |"],
     mergedPrs: [{ number: 901, headRefName: "feat/90-alpha" }],
@@ -1113,7 +1134,7 @@ test("F23: a merged PR is never reported open, and an open PR is never reported 
   const merged = parseEnvelope(mergedRun.stdout);
   assert.equal(merged.pr.state, "merged", `a merged PR is not open: ${JSON.stringify(merged.pr)}`);
 
-  const openRun = makeFixture({
+  const openRun = await makeFixture({
     branch: "feat/90-alpha",
     roadmapRows: ["| 90 | `alpha` | done · [#901](https://example.invalid/pr/901) | — | at the merge gate |"],
     openPrs: [{ number: 901, title: "alpha", headRefName: "feat/90-alpha", url: "https://example.invalid/pr/901", statusCheckRollup: [] }],
@@ -1121,7 +1142,7 @@ test("F23: a merged PR is never reported open, and an open PR is never reported 
   assert.equal(openRun.status, 0, openRun.stderr);
   assert.equal(parseEnvelope(openRun.stdout).pr.state, "open");
 
-  const noneRun = makeFixture({
+  const noneRun = await makeFixture({
     branch: "feat/90-alpha",
     roadmapRows: ["| 90 | `alpha` | planned | — | no PR yet |"],
   }).run();
@@ -1132,7 +1153,7 @@ test("F23: a merged PR is never reported open, and an open PR is never reported 
 // F24/F25 — the contract's shape has one owner
 // ===========================================================================
 
-test("F24/F25: the sensor imports the contract's tables and parser, never re-declares them", () => {
+test("F24/F25: the sensor imports the contract's tables and parser, never re-declares them", async () => {
   const source = fs.readFileSync(MODULE, "utf8");
   assert.match(
     source,
@@ -1144,7 +1165,7 @@ test("F24/F25: the sensor imports the contract's tables and parser, never re-dec
   assert.doesNotMatch(source, /const field = \(chunk, label\)/, "no second receipt field extractor (F25)");
 });
 
-test("F24/F25: the sensor's bound set is exactly the verifier's stage tables", () => {
+test("F24/F25: the sensor's bound set is exactly the verifier's stage tables", async () => {
   // The bound set is derived from the shared module at import time, so a table that
   // grows in the contract must grow in the sensor's currency check in the same edit.
   const sensorSource = fs.readFileSync(MODULE, "utf8");
@@ -1156,10 +1177,10 @@ test("F24/F25: the sensor's bound set is exactly the verifier's stage tables", (
 // P5 — sensor read-path fold batch (F20, F27–F35)
 // ===========================================================================
 
-test("F32: one `git status` scan feeds the dirty set and the ahead count", () => {
-  const fixture = makeFixture({ roadmapRows: ["| 90 | `alpha` | planned | — | a unit |"] });
+test("F32: one `git status` scan feeds the dirty set and the ahead count", async () => {
+  const fixture = await makeFixture({ roadmapRows: ["| 90 | `alpha` | planned | — | a unit |"] });
   const probe = installGitProbe();
-  const result = fixture.run([], { env: probeEnv(fixture, probe) });
+  const result = await fixture.run([], { env: probeEnv(fixture, probe) });
   assert.equal(result.status, 0, result.stderr);
   const calls = fs.readFileSync(probe.log, "utf8").split("\n").filter(Boolean);
   const statusCalls = calls.filter((call) => call.startsWith("status "));
@@ -1168,8 +1189,8 @@ test("F32: one `git status` scan feeds the dirty set and the ahead count", () =>
   assert.equal(parseEnvelope(result.stdout).detail.crash_recovery.verdict, "CLEAN");
 });
 
-test("F33: unit-branch upstream state comes from one batched spawn", () => {
-  const fixture = makeFixture({
+test("F33: unit-branch upstream state comes from one batched spawn", async () => {
+  const fixture = await makeFixture({
     roadmapRows: [
       "| 90 | `alpha` | planned | — | a unit |",
       "| 91 | `beta` | planned | — | a unit |",
@@ -1180,7 +1201,7 @@ test("F33: unit-branch upstream state comes from one batched spawn", () => {
     execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.com", "-c", "commit.gpgsign=false", "branch", branch], { cwd: fixture.dir });
   }
   const log = installGitProbe();
-  const result = fixture.run([], { env: probeEnv(fixture, log) });
+  const result = await fixture.run([], { env: probeEnv(fixture, log) });
   assert.equal(result.status, 0, result.stderr);
   const calls = fs.readFileSync(log.log, "utf8").split("\n").filter(Boolean);
   assert.equal(calls.filter((call) => call.startsWith("for-each-ref ")).length, 1, "one batched upstream read");
@@ -1188,28 +1209,28 @@ test("F33: unit-branch upstream state comes from one batched spawn", () => {
   assert.equal(calls.filter((call) => call.startsWith("rev-parse --abbrev-ref")).length, 0, "no per-branch rev-parse spawn");
 });
 
-test("F34: closed units pay zero review-mark spawns (OPEN_STATES gate)", () => {
+test("F34: closed units pay zero review-mark spawns (OPEN_STATES gate)", async () => {
   const ledger = [
     "| id | file:line | axis | severity | class | route | folded |",
     "|-----|-----|-----|-----|-----|-----|-----|",
     "| F1 | scripts/a.mjs:1 | code | high | fix-now | fold into phase | no |",
     `| REVIEW-RAN | HEAD ${"0".repeat(40)} · 2026-01-01 · review-change · axes: code · verdict: REVIEW-FAIL · cycle: 1 |`,
   ].join("\n");
-  const fixture = makeFixture({
+  const fixture = await makeFixture({
     roadmapRows: ["| 90 | `alpha` | done · [#901](https://example.invalid/pr/901) | — | shipped |"],
     mergedPrs: [{ number: 901, headRefName: "feat/90-alpha" }],
     extraFiles: { "docs/features/90-alpha/review-findings.md": `${ledger}\n` },
   });
   const log = installGitProbe();
-  const result = fixture.run([], { env: probeEnv(fixture, log) });
+  const result = await fixture.run([], { env: probeEnv(fixture, log) });
   assert.equal(result.status, 0, result.stderr);
   const calls = fs.readFileSync(log.log, "utf8").split("\n").filter(Boolean);
   assert.equal(calls.filter((call) => call.startsWith("merge-base --is-ancestor")).length, 0, "a closed unit pays no ancestor spawn");
   assert.equal(calls.filter((call) => call.startsWith("log ")).length, 0, "a closed unit pays no bound-input log spawn");
 });
 
-test("F28: a zero-PR forge answer is a successful read, not a failure", () => {
-  const fixture = makeFixture({
+test("F28: a zero-PR forge answer is a successful read, not a failure", async () => {
+  const fixture = await makeFixture({
     roadmapRows: ["| 90 | `alpha` | done · [#901](https://example.invalid/pr/901) | — | long shipped |"],
   });
   fixture.write("bin/gh", `#!/usr/bin/env node
@@ -1220,7 +1241,7 @@ if (args.includes("issue list")) out([]);
 process.exit(0);
 `);
   fs.chmodSync(path.join(fixture.dir, "bin", "gh"), 0o755);
-  const result = fixture.run();
+  const result = await fixture.run();
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
   assert.ok(
@@ -1230,65 +1251,65 @@ process.exit(0);
   assert.ok(!envelope.detail.workflow_observations.join("\n").includes("merge state unverified"), "no false unverified-merge observation");
 });
 
-test("F29: unparseable forge stdout names a parse cause, never no-network", () => {
-  const fixture = makeFixture({ roadmapRows: ["| 90 | `alpha` | planned | — | a unit |"] });
+test("F29: unparseable forge stdout names a parse cause, never no-network", async () => {
+  const fixture = await makeFixture({ roadmapRows: ["| 90 | `alpha` | planned | — | a unit |"] });
   fixture.write("bin/gh", "#!/usr/bin/env node\nprocess.stdout.write(\"not-json\");\nprocess.exit(0);\n");
   fs.chmodSync(path.join(fixture.dir, "bin", "gh"), 0o755);
-  const result = fixture.run();
+  const result = await fixture.run();
   assert.equal(result.status, 0, result.stderr);
   const codes = (parseEnvelope(result.stdout).detail.degradations ?? []).map((row) => row.code);
   assert.ok(codes.includes("unavailable-forge-malformed-answer"), `a parse failure names its own cause: ${JSON.stringify(codes)}`);
   assert.ok(!codes.includes("unavailable-forge-no-network"), "the real cause is never misattributed");
 });
 
-test("F30: a non-array forge answer degrades per the contract, never exits 1", () => {
-  const fixture = makeFixture({ roadmapRows: ["| 90 | `alpha` | planned | — | a unit |"] });
+test("F30: a non-array forge answer degrades per the contract, never exits 1", async () => {
+  const fixture = await makeFixture({ roadmapRows: ["| 90 | `alpha` | planned | — | a unit |"] });
   fixture.write("bin/gh", "#!/usr/bin/env node\nprocess.stdout.write(JSON.stringify({ oops: true }));\nprocess.exit(0);\n");
   fs.chmodSync(path.join(fixture.dir, "bin", "gh"), 0o755);
-  const result = fixture.run();
+  const result = await fixture.run();
   assert.equal(result.status, 0, `a malformed answer degrades, never crashes: ${result.stderr}`);
   const envelope = parseEnvelope(result.stdout);
   assert.ok((envelope.detail.degradations ?? []).some((row) => row.code === "unavailable-forge-malformed-answer"));
   assert.equal(validateEnvelope(envelope).ok, true, `schema errors: ${validateEnvelope(envelope).errors?.join("; ")}`);
 });
 
-test("F35: forge list reads carry --limit so the default page cannot truncate counts", () => {
+test("F35: forge list reads carry --limit so the default page cannot truncate counts", async () => {
   const source = read("packages/agentic-workflow/src/runner/sensors/workflow-status.mjs");
   const openPrLine = source.split("\n").find((line) => line.includes('"pr", "list", "--state", "open"'));
   const openIssueLine = source.split("\n").find((line) => line.includes('"issue", "list", "--state", "open"'));
   assert.match(openPrLine, /"--limit"/, "the open-PR read bounds its own page");
   assert.match(openIssueLine, /"--limit"/, "the open-issue read bounds its own page");
   const issues = Array.from({ length: 40 }, (_, i) => ({ number: i + 1, title: `issue ${i + 1}`, labels: [] }));
-  assert.equal(parseEnvelope(makeFixture({ issues }).run().stdout).detail.untriaged_issues.count, 40, "a page larger than gh's default 30 counts whole");
+  assert.equal(parseEnvelope((await makeFixture({ issues }).run()).stdout).detail.untriaged_issues.count, 40, "a page larger than gh's default 30 counts whole");
 });
 
-test("F27: dependencies.build_order and blocked_units[].build_order are one derivation", () => {
-  const envelope = parseEnvelope(makeFixture({
+test("F27: dependencies.build_order and blocked_units[].build_order are one derivation", async () => {
+  const envelope = parseEnvelope((await makeFixture({
     roadmapRows: [
       "| 90 | `shipped` | done · [#901](https://example.invalid/pr/901) | — | merged |",
       "| 91 | `missing` | idea | — | unstarted |",
       "| 92 | `blocked` | planned | 90 91 | waits on both |",
     ],
     mergedPrs: [{ number: 901, headRefName: "feat/90-shipped" }],
-  }).run().stdout);
+  }).run()).stdout);
   const blocked = envelope.detail.blocked_units["92-blocked"];
   assert.ok(blocked, `92 is blocked: ${JSON.stringify(envelope.detail.blocked_units)}`);
   assert.deepEqual(blocked.build_order, envelope.dependencies.build_order, "both projections emit the same chain");
   assert.deepEqual(blocked.build_order, ["90-shipped", "91-missing", "92-blocked"], "the chain closes on the blocked unit");
 });
 
-test("declared dependency cycle: the sensor reports it and terminates", () => {
+test("declared dependency cycle: the sensor reports it and terminates", async () => {
   // A cycle in the roadmap's `Depends on` column is a planning defect the sensor
   // must report, never a hang: the build-order walk marks a node before it
   // recurses, so A -> B -> A cannot re-enter A. Before the guard the child died
   // with a stack overflow and printed no envelope at all.
-  const fixture = makeFixture({
+  const fixture = await makeFixture({
     roadmapRows: [
       "| 90 | `alpha` | idea | 91 | first |",
       "| 91 | `beta` | idea | 90 | second |",
     ],
   });
-  const result = fixture.run();
+  const result = await fixture.run();
   assert.equal(result.status, 0, `a cycle is reported, not a crash: ${result.stderr}`);
   assert.doesNotMatch(result.stderr, /Maximum call stack size exceeded/, "the walk terminates");
   const envelope = parseEnvelope(result.stdout);
@@ -1303,7 +1324,7 @@ test("declared dependency cycle: the sensor reports it and terminates", () => {
 // Feature 61 P8b — pre-execution verifier spawns are retired (no more subprocess
 // to re-derive bound digests); the spawn cap constant PRE_EXECUTION_MAX_SENSES
 // and the cap logic are deleted. Lane rows always carry boundDigest: null.
-test("F20: [retired] verifier spawn cap deleted by P8b (F20)", () => {
+test("F20: [retired] verifier spawn cap deleted by P8b (F20)", async () => {
   // The cap constant was removed by P8b; no verifier is spawned.
   const source = read("packages/agentic-workflow/src/runner/sensors/workflow-status.mjs");
   assert.doesNotMatch(source, /PRE_EXECUTION_MAX_SENSES/, "PRE_EXECUTION_MAX_SENSES is retired");
@@ -1316,11 +1337,11 @@ test("F20: [retired] verifier spawn cap deleted by P8b (F20)", () => {
 // Feature 61 P8b — pre-execution receipt sensing (spec/plan stages) is retired.
 // The lane semantics emit one lane row per open unit with boundDigest: null;
 // no verifier subprocess is spawned.
-test("#221: [retired] fix-unit plan receipt sensing deleted by P8b (#221)", () => {
+test("#221: [retired] fix-unit plan receipt sensing deleted by P8b (#221)", async () => {
   const unitSlug = "sensor-null-parent-receipt";
   const unitDir = `docs/fix/221-${unitSlug}`;
   const unit = "fix-221";
-  const fixture = makeFixture({
+  const fixture = await makeFixture({
     fixRows: [`| [221](https://github.com/gtrabanco/agentic-workflow/issues/221) | \`${unitSlug}\` | \`in-progress\` | a fix-unit receipt must sense current |`],
     extraFiles: {
       [`${unitDir}/SPEC.md`]: [
@@ -1334,7 +1355,7 @@ test("#221: [retired] fix-unit plan receipt sensing deleted by P8b (#221)", () =
     },
     roadmapRows: [],
   });
-  const result = fixture.run();
+  const result = await fixture.run();
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
   // Lane row for the fix unit, not a plan-stage receipt row.
@@ -1349,22 +1370,22 @@ test("#221: [retired] fix-unit plan receipt sensing deleted by P8b (#221)", () =
 // table's own fallback (an un-folded standalone fix index next to a canonical
 // roadmap that has no `## Fixes` table) still reads, because that is a
 // half-migrated tree, not a moved one.
-test("#319: a pre-319 tree is refused with roadmap-moved, never sensed as empty", () => {
-  const legacy = makeFixture({ roadmapRows: ["| 90 | `alpha` | in-progress | — | a unit |"] });
+test("#319: a pre-319 tree is refused with roadmap-moved, never sensed as empty", async () => {
+  const legacy = await makeFixture({ roadmapRows: ["| 90 | `alpha` | in-progress | — | a unit |"] });
   fs.mkdirSync(path.join(legacy.dir, "docs", "features"), { recursive: true });
   fs.writeFileSync(
     path.join(legacy.dir, "docs", "features", "ROADMAP.md"),
     [ROADMAP_HEADER, "| 90 | `alpha` | in-progress | — | a unit |", ""].join("\n"),
   );
   fs.rmSync(path.join(legacy.dir, ROADMAP_DOCUMENT));
-  const result = legacy.run();
+  const result = await legacy.run();
   assert.notEqual(result.status, 0, "the sensor refuses the pre-move index");
   assert.match(result.stderr, /roadmap-moved/);
   assert.equal(result.stdout.trim(), "", "no envelope is printed");
 });
 
-test("#319: a half-migrated tree still reads the standalone fix index", () => {
-  const halfMigrated = makeFixture();
+test("#319: a half-migrated tree still reads the standalone fix index", async () => {
+  const halfMigrated = await makeFixture();
   // A half-migrated tree: the roadmap is at the canonical path but the fix
   // table has not been folded into it yet, so there is no `## Fixes` section.
   fs.writeFileSync(path.join(halfMigrated.dir, ROADMAP_DOCUMENT), `${ROADMAP_HEADER}\n`);
@@ -1374,7 +1395,7 @@ test("#319: a half-migrated tree still reads the standalone fix index", () => {
     ["# Active fixes", "", "| Issue | Topic | Status | Notes |", "|---|---|---|---|",
       "| [#91](https://example.invalid/issues/91) | `beta` | in-progress | x |", ""].join("\n"),
   );
-  const result = halfMigrated.run();
+  const result = await halfMigrated.run();
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
   assert.deepEqual(envelope.detail.fixes.map((unit) => unit.id), ["fix-91"], "the standalone fix table is read");
@@ -1388,12 +1409,12 @@ test("#319: a half-migrated tree still reads the standalone fix index", () => {
 
 const CONTINUATION_PROGRESS = "# Progress\n";
 
-test("59: a non-terminal defined unit emits a /unit-lane continuation (P8b: review-spec retired)", () => {
-  const { run } = makeFixture({
+test("59: a non-terminal defined unit emits a /unit-lane continuation (P8b: review-spec retired)", async () => {
+  const { run } = await makeFixture({
     roadmapRows: ["| 90 | `alpha` | defined | — | a unit |"],
     extraFiles: { "docs/features/90-alpha/progress.md": CONTINUATION_PROGRESS },
   });
-  const result = run();
+  const result = await run();
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
   const continuation = envelope.next.continuation;
@@ -1415,11 +1436,11 @@ test("59: a non-terminal defined unit emits a /unit-lane continuation (P8b: revi
 // Feature 61 P8b: the /unit-lane continuation uses status-refresh which is
 // always checkable (no evidence file required). The "precondition-uncheckable"
 // path that existed for /review-spec is retired.
-test("59: an /unit-lane continuation is always checkable (P8b: uncheckable path retired)", () => {
-  const { run } = makeFixture({
+test("59: an /unit-lane continuation is always checkable (P8b: uncheckable path retired)", async () => {
+  const { run } = await makeFixture({
     roadmapRows: ["| 90 | `alpha` | defined | — | a unit |"],
   });
-  const result = run();
+  const result = await run();
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
   // status-refresh class: no evidence required, continuation is always emitted.
@@ -1428,35 +1449,35 @@ test("59: an /unit-lane continuation is always checkable (P8b: uncheckable path 
   assert.equal(envelope.next.continuation.argv[0], "/unit-lane");
 });
 
-test("59: offline forge state refuses with sensor-degraded, never a guessed command", () => {
-  const { run } = makeFixture({
+test("59: offline forge state refuses with sensor-degraded, never a guessed command", async () => {
+  const { run } = await makeFixture({
     roadmapRows: ["| 90 | `alpha` | defined | — | a unit |"],
     extraFiles: { "docs/features/90-alpha/progress.md": CONTINUATION_PROGRESS },
     ghMode: "fail-fast",
   });
-  const result = run();
+  const result = await run();
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
   assert.equal("continuation" in envelope.next, false, "offline forge must not emit a command");
   assert.equal(envelope.detail.continuation_refusal, "sensor-degraded");
 });
 
-test("59: the empty state emits no continuation and exits 0 (continuation:empty-state)", () => {
-  const { run } = makeFixture({
+test("59: the empty state emits no continuation and exits 0 (continuation:empty-state)", async () => {
+  const { run } = await makeFixture({
     roadmapRows: ["| 90 | `alpha` | done | — | shipped |"],
   });
-  const result = run();
+  const result = await run();
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
   assert.equal("continuation" in envelope.next, false);
   assert.equal(envelope.detail.continuation_refusal, "no-decision-available");
 });
 
-test("59: a command outside the closed v1 class set refuses instead of guessing", () => {
-  const { run } = makeFixture({
+test("59: a command outside the closed v1 class set refuses instead of guessing", async () => {
+  const { run } = await makeFixture({
     nrs: "# Normalized repository state\n\nStatus: draft\n\nSnapshot: fix-1",
   });
-  const result = run();
+  const result = await run();
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
   assert.equal(envelope.next.recommended, "/discover-repository-state");
@@ -1464,13 +1485,13 @@ test("59: a command outside the closed v1 class set refuses instead of guessing"
   assert.equal(envelope.detail.continuation_refusal, "no-decision-available");
 });
 
-test("59: two consecutive runs emit byte-identical envelopes with no continuation store (continuation:concurrent-emit)", () => {
-  const { run, dir } = makeFixture({
+test("59: two consecutive runs emit byte-identical envelopes with no continuation store (continuation:concurrent-emit)", async () => {
+  const { run, dir } = await makeFixture({
     roadmapRows: ["| 90 | `alpha` | defined | — | a unit |"],
     extraFiles: { "docs/features/90-alpha/progress.md": CONTINUATION_PROGRESS },
   });
-  const first = run();
-  const second = run();
+  const first = await run();
+  const second = await run();
   assert.equal(first.status, 0, first.stderr);
   assert.equal(second.stdout, first.stdout, "a stateless projection is byte-identical across runs");
   const envelope = parseEnvelope(first.stdout);
@@ -1489,12 +1510,12 @@ test("59: two consecutive runs emit byte-identical envelopes with no continuatio
 // Feature 32 (P1) — NRS missing-ledger notice
 // ---------------------------------------------------------------------------
 
-test("32/P1: a missing NRS ledger emits a non-blocking notice and zero blockers (AC-05)", () => {
-  const { run } = makeFixture({
+test("32/P1: a missing NRS ledger emits a non-blocking notice and zero blockers (AC-05)", async () => {
+  const { run } = await makeFixture({
     nrs: "# Normalized repository state\n\nStatus: missing",
     roadmapRows: ["| 90 | `alpha` | planned | — | a unit |"],
   });
-  const result = run();
+  const result = await run();
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
   // Missing ledger must NOT block — state stays OK.
@@ -1537,12 +1558,12 @@ test("32/P1: a missing NRS ledger emits a non-blocking notice and zero blockers 
   );
 });
 
-test("32/P1: regression — draft NRS still blocks (AC-05)", () => {
-  const { run } = makeFixture({
+test("32/P1: regression — draft NRS still blocks (AC-05)", async () => {
+  const { run } = await makeFixture({
     nrs: "# Normalized repository state\n\nStatus: draft\n\nSnapshot: fix-1",
     roadmapRows: ["| 90 | `alpha` | planned | — | a unit |"],
   });
-  const result = run();
+  const result = await run();
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
   assert.equal(envelope.state, "BLOCKED", "draft NRS blocks");
@@ -1555,12 +1576,12 @@ test("32/P1: regression — draft NRS still blocks (AC-05)", () => {
   assert.equal(envelope.detail.substrate_notice, undefined);
 });
 
-test("32/P1: regression — contradicted NRS still blocks (AC-05)", () => {
-  const { run } = makeFixture({
+test("32/P1: regression — contradicted NRS still blocks (AC-05)", async () => {
+  const { run } = await makeFixture({
     nrs: "# Normalized repository state\n\nStatus: contradicted\n\nSnapshot: fix-1",
     roadmapRows: ["| 90 | `alpha` | planned | — | a unit |"],
   });
-  const result = run();
+  const result = await run();
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
   assert.equal(envelope.state, "BLOCKED", "contradicted NRS blocks");
@@ -1570,12 +1591,12 @@ test("32/P1: regression — contradicted NRS still blocks (AC-05)", () => {
   );
 });
 
-test("32/P1: regression — resolved NRS still blocks (AC-05)", () => {
-  const { run } = makeFixture({
+test("32/P1: regression — resolved NRS still blocks (AC-05)", async () => {
+  const { run } = await makeFixture({
     nrs: "# Normalized repository state\n\nStatus: resolved\n\nSnapshot: fix-1",
     roadmapRows: ["| 90 | `alpha` | planned | — | a unit |"],
   });
-  const result = run();
+  const result = await run();
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
   assert.equal(envelope.state, "BLOCKED", "resolved NRS blocks");
@@ -1585,12 +1606,12 @@ test("32/P1: regression — resolved NRS still blocks (AC-05)", () => {
   );
 });
 
-test("32/P1: the sensor's feature 31 review-loop-cycle projection survives the NRS branch", () => {
-  const { run } = makeFixture({
+test("32/P1: the sensor's feature 31 review-loop-cycle projection survives the NRS branch", async () => {
+  const { run } = await makeFixture({
     roadmapRows: ["| 90 | `alpha` | planned | — | a unit |"],
     extraFiles: { "docs/features/90-alpha/progress.md": CONTINUATION_PROGRESS },
   });
-  const result = run();
+  const result = await run();
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
   // review_loop_cycles must be present and an object (feature 31 projection).
@@ -1639,14 +1660,14 @@ function migratedSpec({ findings = [], log = [], status = "in-progress" } = {}) 
   ].join("\n");
 }
 
-test("#308 a migrated unit's OPEN ## Findings rows project as fix-now, exactly like the ledger", () => {
+test("#308 a migrated unit's OPEN ## Findings rows project as fix-now, exactly like the ledger", async () => {
   const spec = migratedSpec({
     findings: [
       "| F1 | S1 · scripts/a.mjs:1 | code | WARNING | blocking | fix-now | fold into phase |",
       "| F2 | S1 · scripts/b.mjs:2 | code | CRITICAL | blocking | fix-now | replan-in-unit: plan owner |",
     ],
   });
-  const result = makeFixture({
+  const result = await makeFixture({
     roadmapRows: ["| 90 | `alpha` | in-progress | — | a unit |"],
     extraFiles: { "docs/features/90-alpha/SPEC.md": spec },
   }).run();
@@ -1663,7 +1684,7 @@ test("#308 a migrated unit's OPEN ## Findings rows project as fix-now, exactly l
   assert.equal(validateEnvelope(envelope).ok, true);
 });
 
-test("#361 the ladder projects onto the envelope's unchanged severity enum", () => {
+test("#361 the ladder projects onto the envelope's unchanged severity enum", async () => {
   const spec = migratedSpec({
     findings: [
       "| F1 | S1 · scripts/a.mjs:1 | code | BLOCKER | blocking | source | fold |",
@@ -1673,7 +1694,7 @@ test("#361 the ladder projects onto the envelope's unchanged severity enum", () 
       "| F5 | S1 · scripts/e.mjs:5 | code | high | blocking | fix-now | fold |",
     ],
   });
-  const result = makeFixture({
+  const result = await makeFixture({
     roadmapRows: ["| 90 | `alpha` | in-progress | — | a unit |"],
     extraFiles: { "docs/features/90-alpha/SPEC.md": spec },
   }).run();
@@ -1691,14 +1712,14 @@ test("#361 the ladder projects onto the envelope's unchanged severity enum", () 
   assert.equal(validateEnvelope(envelope).ok, true);
 });
 
-test("#308 a migrated unit's ## Log lines carry the folded history and the marks", () => {
+test("#308 a migrated unit's ## Log lines carry the folded history and the marks", async () => {
   const spec = migratedSpec({
     log: [
       "- **F1** — 2026-10-02, folded · `0123456` · the row's surface was repaired and re-verified.",
       `- **G1** — 2026-10-02, \`node --test scripts/*.test.mjs\` · exit 0.`,
     ],
   });
-  const result = makeFixture({
+  const result = await makeFixture({
     roadmapRows: ["| 90 | `alpha` | in-progress | — | a unit |"],
     extraFiles: { "docs/features/90-alpha/SPEC.md": spec },
   }).run();
@@ -1710,7 +1731,7 @@ test("#308 a migrated unit's ## Log lines carry the folded history and the marks
   assert.equal(validateEnvelope(envelope).ok, true);
 });
 
-test("#308 a migrated unit's review mark gates `review_pending` from its own `## Log` line", () => {
+test("#308 a migrated unit's review mark gates `review_pending` from its own `## Log` line", async () => {
   // The case is the gate, not the envelope's shape: a unit whose `## Log` carries
   // an `R` mark for the current head must read as reviewed, and the same unit must
   // read as review-pending once a non-carrier section moves after the mark — the
@@ -1726,7 +1747,7 @@ test("#308 a migrated unit's review mark gates `review_pending` from its own `##
   const featureOf = (stdout) => parseEnvelope(stdout).detail.features.find((entry) => entry.id === "90-alpha");
 
   fixture.write(specRel, migratedSpec({ log: [markLine] }));
-  const marked = fixture.run();
+  const marked = await fixture.run();
   assert.equal(marked.status, 0, marked.stderr);
   assert.equal(validateEnvelope(parseEnvelope(marked.stdout)).ok, true, "the envelope stays schema-valid");
   assert.equal(featureOf(marked.stdout).review_pending, false,
@@ -1737,7 +1758,7 @@ test("#308 a migrated unit's review mark gates `review_pending` from its own `##
     findings: ["| F1 | S1 · scripts/a.mjs:1 | code | high | fix-now | fold: repair it |"],
     log: [markLine, "- **F1** — 2026-10-23, folded · `abcdef1` · re-verified at the head."],
   }));
-  const folded = fixture.run();
+  const folded = await fixture.run();
   assert.equal(folded.status, 0, folded.stderr);
   assert.equal(featureOf(folded.stdout).review_pending, false,
     "the carrier sections are the mark's own bytes: writing them does not age the mark");
@@ -1748,7 +1769,7 @@ test("#308 a migrated unit's review mark gates `review_pending` from its own `##
   }).replace("**S1 — the request.**", "**S1 — the amended request.**"));
   execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.com", "-c", "commit.gpgsign=false", "add", "-A"], { cwd: fixture.dir });
   execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.com", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "amend the requirement after the review"], { cwd: fixture.dir });
-  const aged = fixture.run();
+  const aged = await fixture.run();
   assert.equal(aged.status, 0, aged.stderr);
   assert.equal(featureOf(aged.stdout).review_pending, true,
     "a later edit to a bound input outside the carrier sections voids the mark");
@@ -1757,7 +1778,7 @@ test("#308 a migrated unit's review mark gates `review_pending` from its own `##
     roadmapRows: ["| 91 | `beta` | in-progress | — | a unit |"],
     extraFiles: { "docs/features/91-beta/SPEC.md": migratedSpec() },
   });
-  const bare = bareFixture.run();
+  const bare = await bareFixture.run();
   assert.equal(bare.status, 0, bare.stderr);
   const bareUnit = parseEnvelope(bare.stdout).detail.features.find((entry) => entry.id === "91-beta");
   assert.equal(bareUnit.review_pending, true, "a migrated unit with no `R` mark stays review-pending");
@@ -1768,7 +1789,7 @@ test("#308 a migrated unit's review mark gates `review_pending` from its own `##
 // (fence-aware Log reading in every reader). Red until the fold lands.
 // ---------------------------------------------------------------------------
 
-test("#308 F37: a review mark is a real `## Log` line, never a prose mention or a fenced forgery", () => {
+test("#308 F37: a review mark is a real `## Log` line, never a prose mention or a fenced forgery", async () => {
   // The doc-carrier mark reader must agree with the shared `parseLog` grammar:
   // only a `[-*+] **R<n>** — …` line outside any fence is a mark. A prose
   // mention of `**R1**` and a forged line inside a fenced block are text.
@@ -1783,7 +1804,7 @@ test("#308 F37: a review mark is a real `## Log` line, never a prose mention or 
   fixture.write(specRel, migratedSpec({
     log: ["- the review at **R1** — HEAD 0000000000000000000000000000000000000000 was cycle 1, not a mark"],
   }));
-  const prose = fixture.run();
+  const prose = await fixture.run();
   assert.equal(prose.status, 0, prose.stderr);
   assert.equal(parseEnvelope(prose.stdout).detail.features.find((f) => f.id === "90-alpha").review_pending, true,
     "a prose mention of `**R1** — HEAD …` is not a review mark");
@@ -1792,7 +1813,7 @@ test("#308 F37: a review mark is a real `## Log` line, never a prose mention or 
   fixture.write(specRel, migratedSpec({
     log: ["```", `- **R9** — forged review at HEAD ${head}`, "```"],
   }));
-  const forged = fixture.run();
+  const forged = await fixture.run();
   assert.equal(forged.status, 0, forged.stderr);
   assert.equal(parseEnvelope(forged.stdout).detail.features.find((f) => f.id === "90-alpha").review_pending, true,
     "an `R` line inside a fenced block is text, not a review mark");
@@ -1809,14 +1830,14 @@ test("#308 F37: a review mark is a real `## Log` line, never a prose mention or 
     log: ["```", `- **R9** — forged review at HEAD ${head2}`, "```",
       `- **R1** — review at HEAD ${head2} · verdict REVIEW-PASS`],
   }));
-  const real = fixture.run();
+  const real = await fixture.run();
   assert.equal(real.status, 0, real.stderr);
   assert.equal(validateEnvelope(parseEnvelope(real.stdout)).ok, true);
   assert.equal(parseEnvelope(real.stdout).detail.features.find((f) => f.id === "90-alpha").review_pending, false,
     "the last real `R` line marks the review, fence content ignored");
 });
 
-test("#308 F39: a fenced `## ` line inside `## Log` truncates no reader — marks project as observations", () => {
+test("#308 F39: a fenced `## ` line inside `## Log` truncates no reader — marks project as observations", async () => {
   const fixture = makeFixture({
     roadmapRows: ["| 90 | `alpha` | in-progress | — | a unit |"],
     extraFiles: { "docs/features/90-alpha/SPEC.md": migratedSpec() },
@@ -1829,7 +1850,7 @@ test("#308 F39: a fenced `## ` line inside `## Log` truncates no reader — mark
       "- **F1** — 2026-10-25, folded · `abc1234` · re-verified at the head.",
     ],
   }));
-  const result = fixture.run();
+  const result = await fixture.run();
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
   assert.equal(validateEnvelope(envelope).ok, true);
@@ -1838,7 +1859,7 @@ test("#308 F39: a fenced `## ` line inside `## Log` truncates no reader — mark
     `a mark line after a fenced \`## \` heading is still read: ${observations}`);
 });
 
-test("#308 F38: no control or format character survives the sensor's echo of ledger cells", () => {
+test("#308 F38: no control or format character survives the sensor's echo of ledger cells", async () => {
   const fixture = makeFixture({
     roadmapRows: ["| 90 | `alpha` | planned | — | a unit |"],
     extraFiles: {
@@ -1848,7 +1869,7 @@ test("#308 F38: no control or format character survives the sensor's echo of led
       }),
     },
   });
-  const result = fixture.run();
+  const result = await fixture.run();
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
   assert.equal(validateEnvelope(envelope).ok, true, JSON.stringify(envelope.validate?.errors ?? ""));
@@ -1864,7 +1885,7 @@ test("#308 F38: no control or format character survives the sensor's echo of led
   assert.match(observations, /gate run G1 — `node --test/, "the flattened gate line is still reported");
 });
 
-test("#308 F45 a `## Findings` heading quoted inside a fence does not make a legacy unit migrated", () => {
+test("#308 F45 a `## Findings` heading quoted inside a fence does not make a legacy unit migrated", async () => {
   // The carrier probe must be the fence-aware section reader, not a bare `/m`
   // regex: a legacy unit that illustrates the re-cut grammar inside a fenced
   // sample is not a migrated unit. Fence-blind, the doc wins the probe, its
@@ -1907,7 +1928,7 @@ test("#308 F45 a `## Findings` heading quoted inside a fence does not make a leg
     "docs/features/92-gamma/review-findings.md",
     `${ledger}\n| REVIEW-RAN | HEAD ${head} | n/a | n/a | review-mark | n/a | n/a |\n`,
   );
-  const result = fixture.run();
+  const result = await fixture.run();
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
   const unit = envelope.detail.features.find((entry) => entry.id === "92-gamma");
@@ -1916,11 +1937,11 @@ test("#308 F45 a `## Findings` heading quoted inside a fence does not make a leg
   assert.equal(unit.review_pending, false,
     `the ledger's current REVIEW-RAN still counts: ${JSON.stringify(unit)}`);
 });
-test("P1/fix #921: a fix row at pending is read with its own status, not mapped to idea", () => {
-  const { run } = makeFixture({
+test("P1/fix #921: a fix row at pending is read with its own status, not mapped to idea", async () => {
+  const { run } = await makeFixture({
     fixRows: ["| [#91](https://example.invalid/issues/91) | `alpha` | pending | registered, not triaged |"],
   });
-  const result = run();
+  const result = await run();
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
   const fix = envelope.detail.fixes.find((entry) => entry.id === "fix-91");
@@ -1931,11 +1952,11 @@ test("P1/fix #921: a fix row at pending is read with its own status, not mapped 
   assert.equal(envelope.detail.startable_now.includes("fix-91"), false);
 });
 
-test("P1/fix #921: the unknown-status fallback still names the raw token", () => {
-  const { run } = makeFixture({
+test("P1/fix #921: the unknown-status fallback still names the raw token", async () => {
+  const { run } = await makeFixture({
     fixRows: ["| [#92](https://example.invalid/issues/92) | `beta` | scheduled | weird |"],
   });
-  const result = run();
+  const result = await run();
   assert.equal(result.status, 0, result.stderr);
   const envelope = parseEnvelope(result.stdout);
   assert.equal(envelope.detail.fixes.find((entry) => entry.id === "fix-92").status, "idea");

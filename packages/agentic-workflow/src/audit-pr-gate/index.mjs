@@ -4,7 +4,7 @@
  * `audit-pr`'s decision was prose end to end: the receipt currency rule, the
  * gate set, the verdict and the idempotent `audit-pr:merge-ready` comment all
  * existed as sentences in a reference file plus a **local reimplementation**
- * inside `scripts/audit-pr-receipt.test.mjs` — a test of a copy of a rule no
+ * inside `packages/agentic-workflow/test/audit-pr-receipt.test.mjs` — a test of a copy of a rule no
  * runtime executed (issue #182). This module is that runtime.
  *
  * Split by purity, as `runner review-receipt` does:

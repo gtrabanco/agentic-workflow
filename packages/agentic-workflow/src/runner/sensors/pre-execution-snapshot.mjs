@@ -315,7 +315,7 @@ const recordedDigest = (value) => {
  * cannot state: the bound artifact bytes and the bound authorities.
  *
  * The order is `comparePreExecutionReceiptToSnapshot`'s documented precedence, and
- * `scripts/pre-execution-attribution.test.mjs` proves the two agree dimension by
+ * `packages/agentic-workflow-schema/test/pre-execution-attribution.test.mjs` proves the two agree dimension by
  * dimension against the real comparator. `missing-receipt-snapshot` keeps its true
  * meaning: precedence 1 is "this receipt binds no digest I can read", never
  * "something moved and I could not tell you what".

@@ -36,7 +36,7 @@
  * `verify` exit: 0 current and `pass`; 1 current and not `pass`; 3 missing;
  *                4 stale (signed bytes changed); 5 invalid (not a receipt).
  *
- * Its sibling suite is `scripts/gate-receipt.test.mjs`.
+ * Its sibling suite is `packages/agentic-workflow/test/gate-receipt.test.mjs`.
  */
 
 import { spawn, spawnSync } from "node:child_process";

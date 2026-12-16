@@ -340,7 +340,7 @@ test("B3: a body with no Where/In scope section still names its surfaces (the do
 //   1. a fenced code block desynchronised the global backtick pairing, so every
 //      declaration after it vanished — #504 declares `packages/pi-agentic-workflow/`
 //      in prose and resolved to no surface at all, and its file claims carried
-//      the garbage token `bash\nbun test scripts/telemetry-coverage.test.mjs`;
+//      the garbage token `bash\nbun test tests/telemetry-coverage.test.mjs`;
 //   2. an issue declaring nothing anywhere was planned in the `general` lane with
 //      no degradation and no finding — planned as if it touched nothing;
 //   3. a unit doc on disk was never consulted, although the lane cuts one first.
@@ -609,10 +609,10 @@ test("F8: a `## Surfaces` declaration never narrows file claims — the prose be
     "a Surfaces-only body claims what its Problem prose names — base's rule, not the section's",
   );
 
-  const formOrder = ["### Describe the bug", "Run `bun test scripts/telemetry-coverage.test.mjs` fails", "", "### Surfaces", "scripts"].join("\n");
+  const formOrder = ["### Describe the bug", "Run `bun test tests/telemetry-coverage.test.mjs` fails", "", "### Surfaces", "scripts"].join("\n");
   assert.deepEqual(
     extractFileClaims(formOrder),
-    ["bun test scripts/telemetry-coverage.test.mjs"],
+    ["bun test tests/telemetry-coverage.test.mjs"],
     "the form's Describe prose keeps its claim beside the rendered Surfaces field (the yml forms always render it)",
   );
 

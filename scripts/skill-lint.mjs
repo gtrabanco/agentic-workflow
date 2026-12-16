@@ -47,7 +47,7 @@
  *
  * Read-only: it writes nothing, calls no network, has no external dependency,
  * and holds no state between runs — the same bytes always print the same block.
- * Its sibling suite is `scripts/skill-lint.test.mjs` (one fixture per check,
+ * Its sibling suite is `tests/skill-lint.test.mjs` (one fixture per check,
  * the ablation of each, the shipped tree's clean pin, and the two pipe cases
  * of issue #895).
  */

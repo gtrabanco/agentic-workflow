@@ -78,8 +78,12 @@ import { collectAssociations, guardForgeContent, readContentGuardPolicy } from "
 import { assessUnit, logAgeDays, readRetentionConfig } from "../../retention/retention.mjs";
 
 /** The sensor's own checkout — owns the schema runtime and the snapshot verifier. */
-/** The repository being sensed. Defaults to the process working directory. */
-const PROJECT = process.cwd();
+/** The repository being sensed. Read at dispatch time, not import time: the
+ * sensor's module is cached after its first lazy load, so an import-time capture
+ * would freeze the first caller's working directory and silently sense the wrong
+ * repository on every later in-process run (issue #1008 R3's seam, where one
+ * process runs many projects back to back). */
+const PROJECT = () => process.cwd();
 
 /** Bound for git/forge subprocesses, in milliseconds (E-38-5, suite-pinned). */
 export const COMMAND_TIMEOUT_MS = 15_000;
@@ -147,7 +151,7 @@ Options:
 // ---------------------------------------------------------------------------
 
 /** Run a command, bounded, and return a structured result. Never throws. */
-function shell(command, args, { cwd = PROJECT, timeout = COMMAND_TIMEOUT_MS } = {}) {
+function shell(command, args, { cwd = PROJECT(), timeout = COMMAND_TIMEOUT_MS } = {}) {
   const result = spawnSync(command, args, {
     cwd,
     encoding: "utf8",
@@ -208,11 +212,11 @@ function ghBounded(budget, ...args) {
  */
 function projectPath(rel) {
   if (typeof rel !== "string") return null;
-  const abs = path.resolve(PROJECT, rel);
-  const prefix = PROJECT.endsWith(path.sep) ? PROJECT : `${PROJECT}${path.sep}`;
+  const abs = path.resolve(PROJECT(), rel);
+  const prefix = PROJECT().endsWith(path.sep) ? PROJECT() : `${PROJECT()}${path.sep}`;
   if (!abs.startsWith(prefix)) return null;
   try {
-    const realRoot = fs.realpathSync(PROJECT);
+    const realRoot = fs.realpathSync(PROJECT());
     const realPrefix = realRoot.endsWith(path.sep) ? realRoot : `${realRoot}${path.sep}`;
     return fs.realpathSync(abs).startsWith(realPrefix) ? abs : null;
   } catch {
@@ -395,7 +399,7 @@ function readForgeState(budget = forgeBudget()) {
   // The author association arrives over one paginated REST call: the pinned `gh`
   // has no `authorAssociation` JSON field, and `--paginate` walks the pages inside
   // a single child process bounded by the same forge budget.
-  const policy = readContentGuardPolicy({ projectDir: PROJECT });
+  const policy = readContentGuardPolicy({ projectDir: PROJECT() });
   for (const code of policy.degradations) {
     degradations.push({
       source: "content-guard",
@@ -717,7 +721,7 @@ function newestReceipt(progressText, stage) {
 
 /** The regular files of one unit folder (issue #651's matrix classification). */
 function unitFiles(dir) {
-  const abs = path.join(PROJECT, dir);
+  const abs = path.join(PROJECT(), dir);
   try {
     return fs
       .readdirSync(abs, { withFileTypes: true })
@@ -1023,7 +1027,7 @@ const STRONG_AXES = new Set(["security", "correctness", "logic", "architecture",
  * and the entries below it are the read-side aliases: a pre-#308 legacy ledger
  * carries `high|med|low`, an older migrated doc may still carry the finder scale.
  * The envelope is not re-cut for a ledger vocabulary — this map is the projection,
- * and `scripts/vocabulary-parity.test.mjs` pins it to the canonical sets.
+ * and `packages/agentic-workflow-schema/test/vocabulary-parity.test.mjs` pins it to the canonical sets.
  */
 export const SEVERITY_VOCABULARY = new Map([
   ["BLOCKER", "high"], ["CRITICAL", "high"], ["WARNING", "med"], ["SUGGESTION", "low"],
@@ -1303,7 +1307,7 @@ function loadHint(value) {
   const trimmed = String(value).trim();
   let text = trimmed;
   if (!trimmed.startsWith("{")) {
-    const abs = path.isAbsolute(trimmed) ? trimmed : path.join(PROJECT, trimmed);
+    const abs = path.isAbsolute(trimmed) ? trimmed : path.join(PROJECT(), trimmed);
     try {
       if (!fs.existsSync(abs)) return { provided: true, code: "unavailable-hint-missing-path" };
       // A hint is one JSON envelope: the read is bounded and must be a regular file,
@@ -1832,7 +1836,7 @@ export async function buildEnvelope({ lastEnvelope = null, compact = false } = {
   // window, is a `pending_trim` row; a document with no stamp or an older
   // generation is declared out of scope rather than skipped. The config gates the
   // OFFER (the continuation), never the detection.
-  const retentionConfig = readRetentionConfig({ root: PROJECT });
+  const retentionConfig = readRetentionConfig({ root: PROJECT() });
   const retentionRows = retentionAssessed
     .map((row) => ({
       ...row,

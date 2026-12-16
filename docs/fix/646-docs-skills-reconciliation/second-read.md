@@ -247,6 +247,7 @@ docs/workflow/SKILLS.md | 1-on-demand | full | read end-to-end this session
 docs/workflow/SKILL_AUTHORING.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/workflow/SKILL_CONTEXT_BUDGETS.json | 1-on-demand | full | read end-to-end this session
 docs/workflow/TELEMETRY.md | 1-on-demand | full | written by unit 947 and read end-to-end (the page is the unit's own cross-unit promotion home, D1)
+docs/workflow/TEST_ECONOMY.md | 1-on-demand | full | written and read end-to-end by unit 1008: the test-economy measured record this unit's own deliverable
 docs/workflow/TIER_COST.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/workflow/VERIFICATION_CRITERIA.md | 2-rarely | full | written by this session's substrate upgrade and read end-to-end (the author's read)
 docs/workflow/WORKFLOW_INVARIANTS.md | 1-on-demand | full | read end-to-end this session
@@ -443,6 +444,7 @@ template/docs/workflow/FEATURE_MAP.md | 2-rarely | scanned | structural scan: he
 template/docs/workflow/GIT_IDENTITY_HARDENING.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 template/docs/workflow/LOCAL_MODE.md | 2-rarely | full | written and read end-to-end by unit 890: the copied fast path and its documentation-map row
 template/docs/workflow/REPOSITORY_STATE.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
+template/docs/workflow/TEST_ECONOMY.md | 1-on-demand | full | written and read end-to-end by unit 1008: the distributed test-economy contract template this unit ships
 template/docs/workflow/VERIFICATION_CRITERIA.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 ```
 

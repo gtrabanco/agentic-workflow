@@ -413,4 +413,4 @@ blocker).
 - `review-change`'s single-reviewer default path is unchanged — the prose
   addition only names the resolution source for the model a pass already
   runs on; verified by the golden fixture suite
-  (`scripts/golden-fixture.test.mjs`) and skill-lint.
+  (`tests/golden-fixture.test.mjs`) and skill-lint.

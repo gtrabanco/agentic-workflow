@@ -4,7 +4,7 @@
  * scaffold-contract.test.mjs — issue #701: the scaffold contract that travels.
  *
  * The failure the issue describes is not a bug in one file, it is a gap in the
- * distribution: `scripts/scaffold-parity.test.mjs` compares the export with its
+ * distribution: `tests/scaffold-parity.test.mjs` compares the export with its
  * repo twin, but it runs *in the vendor repo over the export* and never travels,
  * so nothing re-checks the templates a consumer keeps after drift, upgrade, or a
  * local edit (PE-005). A consumer's fresh relay then writes a unit doc the audit

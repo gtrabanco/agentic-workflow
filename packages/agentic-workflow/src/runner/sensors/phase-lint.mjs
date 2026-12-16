@@ -42,7 +42,7 @@
  *
  * Deterministic approximations (the script's mechanical realization of the
  * rules the unit's SPEC §Design freezes, pinned by
- * `scripts/phase-lint.test.mjs`): the `→` chain test counts arrows, so one arrow
+ * `packages/agentic-workflow/test/phase-lint.test.mjs`): the `→` chain test counts arrows, so one arrow
  * is an outcome annotation and two or more are a chain; "enumerated cases" means
  * numbered/lettered markers or ordinal words, not a bare comma list; the box-2
  * target is the first path-like token outside a backticked command span,
@@ -278,7 +278,7 @@ function isTestFile(target) {
 function layerForTarget(target, phaseLayer) {
   if (phaseLayer === "hardening" && isTestFile(target)) return "hardening";
   if (target.startsWith("skills/") || target.startsWith("docs/") || target.startsWith("template/")) return "docs";
-  if (target.startsWith("scripts/") || target.startsWith("packages/") || target.startsWith(".github/") || target.startsWith(".agentic-workflow/")) return "config/infra";
+  if (target.startsWith("scripts/") || target.startsWith("tests/") || target.startsWith("packages/") || target.startsWith(".github/") || target.startsWith(".agentic-workflow/")) return "config/infra";
   if (target.endsWith(".md")) return "docs";
   return null;
 }

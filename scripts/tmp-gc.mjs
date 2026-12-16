@@ -25,7 +25,7 @@
  * failed removal, a tally, then the verdict. exit: 0 when the sweep
  * completed; 1 when a removal failed; 2 on usage or a safety refusal.
  *
- * Its sibling suite is `scripts/tmp-gc.test.mjs`.
+ * Its sibling suite is `tests/tmp-gc.test.mjs`.
  */
 
 import fs from "node:fs";

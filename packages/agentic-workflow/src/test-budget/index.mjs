@@ -47,7 +47,7 @@ import { classifyPath } from "../test-impact/index.mjs";
 export const LADDER_CEILINGS = Object.freeze([10, 15, 20]);
 
 /** The residency classes a surface key is derived from — the tree's own two. */
-export const RESIDENCY_CLASSES = Object.freeze(["packages", "scripts"]);
+export const RESIDENCY_CLASSES = Object.freeze(["packages", "scripts", "tests"]);
 
 /** A path whose change counts as added production/test LOC under the ladder. */
 const PRODUCTION = "production";
@@ -77,6 +77,7 @@ const normalize = (value) => String(value).replace(/\\/g, "/").replace(/^\.\//u,
 export function classifyChangePath(relativePath) {
   const candidate = normalize(relativePath);
   if (candidate.startsWith("scripts/")) return GATE_SCRIPT;
+  if (candidate.startsWith("tests/")) return GATE_SCRIPT;
   if (!candidate.startsWith("packages/")) {
     return TEST_FILE.test(candidate) ? TEST : classifyPath(candidate) === "inert" ? INERT : INERT;
   }
@@ -99,6 +100,7 @@ export function surfaceOfPath(relativePath) {
   if (source) return source[1];
   if (/^packages\/[^/]+\/bin\//u.test(candidate)) return /^(packages\/[^/]+)\//u.exec(candidate)[1];
   if (candidate.startsWith("scripts/")) return "scripts";
+  if (candidate.startsWith("tests/")) return "tests";
   if (TEST_FILE.test(candidate)) return path.posix.dirname(candidate);
   return null;
 }
@@ -112,6 +114,7 @@ const packageSurface = (candidate) => {
   const bin = /^(packages\/[^/]+)\/bin\//u.exec(candidate);
   if (bin) return bin[1];
   if (candidate.startsWith("scripts/")) return "scripts";
+  if (candidate.startsWith("tests/")) return "tests";
   return null;
 };
 

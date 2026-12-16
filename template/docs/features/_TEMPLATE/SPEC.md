@@ -21,8 +21,8 @@
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@5.0.2
-schema: @gtrabanco/agentic-workflow-schema@5.0.2
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
 format: unit-doc@2
 grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
 created_by: {"tool":"<host tool>","model":{"name":"<model name>","version":"<model version>"},"reasoning_effort":"<reasoning effort>"}

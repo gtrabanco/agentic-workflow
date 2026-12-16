@@ -23,8 +23,8 @@
  *      three routes, the evolution-regression rule, the emission-only rule and
  *      the two registrations that keep the block grammar resolvable
  *
- * Run: `bun test scripts/coverage-gap.test.mjs`
- * (fallback `node --test scripts/coverage-gap.test.mjs`).
+ * Run: `bun test tests/coverage-gap.test.mjs`
+ * (fallback `node --test tests/coverage-gap.test.mjs`).
  */
 
 import assert from "node:assert/strict";
@@ -77,8 +77,8 @@ const INVENTORY = `# Gate inventory
 \`\`\`text
 prose-gate-inventory@1
 gate-id | statement | carrier | file | section | token | surfaces | safety | recurrence | checkability | tier | stay-reason | rederive
-demo-gate | the demo gate's own check | script | scripts/demo.test.mjs | - | demo token | - | 2 | 3 | 3 | script | - | -
-idle-gate | a declared gate no criterion names | script | scripts/idle.test.mjs | - | idle token | - | 2 | 3 | 3 | script | - | -
+demo-gate | the demo gate's own check | script | tests/demo.test.mjs | - | demo token | - | 2 | 3 | 3 | script | - | -
+idle-gate | a declared gate no criterion names | script | tests/idle.test.mjs | - | idle token | - | 2 | 3 | 3 | script | - | -
 \`\`\`
 `;
 

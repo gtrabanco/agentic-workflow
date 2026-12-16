@@ -597,7 +597,7 @@ export const SURFACE_UNKNOWN_TOKEN = "surface-unknown";
  * whole document let one fenced block desynchronise every later span — `#504`
  * declares `packages/pi-agentic-workflow/` and resolved to no surface at all,
  * while its file claims harvested the fence's own contents
- * (`bash\nbun test scripts/telemetry-coverage.test.mjs`). A fence is code, so
+ * (`bash\nbun test packages/pi-agentic-workflow/test/telemetry-coverage.test.mjs`). A fence is code, so
  * nothing inside one is a declaration, and an unmatched backtick can now spoil
  * only its own line.
  *

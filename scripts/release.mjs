@@ -270,7 +270,7 @@ function stampTemplateProvenance(root, version) {
 /** The runner pin (feature 91, issue #352): `skills/runner-contract/references/RUNNER.md`
  * carries the repository's ONLY runner version literal. Stamping it here is what
  * makes a release a one-line diff instead of a sweep across every skill that
- * cites a command, and `scripts/normative-drift.test.mjs` recomputes the pin
+ * cites a command, and `tests/normative-drift.test.mjs` recomputes the pin
  * against the crate's own manifest so a missed stamp fails the gate instead of
  * shipping a mismatched pair.
  *

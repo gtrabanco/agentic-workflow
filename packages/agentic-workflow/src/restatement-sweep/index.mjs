@@ -6,8 +6,8 @@
  * the red-first mechanism twice inside one file (one copy dropping the E-lines
  * requirement), six skills worded the review-authority rule six ways, and
  * `TEST_IMPACT.md` asserted it was "never restated" while its own package
- * restated it. `scripts/residue-dimensions.test.mjs` refuses only the rule names
- * it is seeded with, and `scripts/normative-drift.test.mjs` reads versioned
+ * restated it. `tests/residue-dimensions.test.mjs` refuses only the rule names
+ * it is seeded with, and `packages/agentic-workflow-schema/test/normative-drift.test.mjs` reads versioned
  * grammars — prose copies with no id were invisible to both.
  *
  * The seed set is a declared corpus, not a heuristic: every row names the rule,
@@ -36,7 +36,7 @@
  * one `NOTE <rule> — <detail>` per dead seed, a tally, then `verdict`.
  * Exit: 0 `PASS` · 1 `FAIL` or `REFUSED` · 2 a usage error.
  *
- * Its sibling suite is `scripts/restatement-sweep.test.mjs`.
+ * Its sibling suite is `packages/agentic-workflow/test/restatement-sweep.test.mjs`.
  */
 
 import fs from "node:fs";

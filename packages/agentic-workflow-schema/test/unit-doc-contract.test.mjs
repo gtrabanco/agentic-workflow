@@ -17,7 +17,7 @@
  * table from the schema package (owner: `vocabulary-residency@1`), so what this
  * suite pins is the *chain* — the built `dist/` re-exports what the committed
  * source declares, and the crate re-exports that. The source text stays the
- * machine here for the same reason `scripts/normative-drift.test.mjs` reads it:
+ * machine here for the same reason `tests/normative-drift.test.mjs` reads it:
  * `dist/` is a gitignored build artifact, and a contract test that silently
  * checked last release's semantics would be a false green.
  *

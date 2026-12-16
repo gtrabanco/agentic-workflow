@@ -1,0 +1,22 @@
+# Decisions — 1008 red-gate-publish-tests
+
+| id | decision | scope | cites |
+|---|---|---|---|
+| D1 | The 905b annex convention is applied at the generator's source collection: an annex folder carries no own row and never makes its parent's NN ambiguous; roadmap-settle already owns the same shape rule (IR11). | unit-only | S1, O1 |
+| D2 | The projection manifest digest is rebound with the projection engine's own `reboundContentHashes` digest, never a hand-computed value (issue #723's rule). | unit-only | S1, O3 |
+| D3 | The in-process CLI seam intercepts the process exit/stdout/stderr surface only for the duration of one run() call; the CLI wrapper remains the only process-exiting path and the command table loads modules lazily through one lazy() helper. | cross-unit → `docs/workflow/TEST_ECONOMY.md` | S3, O4 |
+| D4 | The node fallback runs the explicit portability subset in `scripts/portability-subset.json` (crate 5 suites, schema 3, pi 3); the preferred bun runtime keeps the full corpus. Adding a suite to the subset is a deliberate decision, never an implicit coverage change. | cross-unit → `docs/workflow/TEST_ECONOMY.md` | S6, O7 |
+| D5 | `--concurrent` is enabled only for suites with a recorded shared-state audit in `scripts/test-concurrency-allowlist.json`; the gate worker cap rises 4 → 6 under the existing watchdogs; package grouping stays out because feature 598's per-file isolation is the fixture-identity contract. | cross-unit → `docs/workflow/TEST_ECONOMY.md` | S5, O8 |
+| D6 | The coverage baseline is recorded per package in `scripts/coverage-baseline.json`; the clamp is "not lower than the recorded baseline for % Funcs and % Lines"; the crate's all-in-one coverage pass is diagnostic only because the gate isolates suites per file. | cross-unit → `docs/workflow/TEST_ECONOMY.md` | S2, O6 |
+| D7 | R7 audit: the named parity/machine-region suites protect distinct owners (schema vocabulary vs crate command; skill parity vs alias coverage; catalog facts vs docs parity). No safe deletion of those suites is evidenced without removing a live owner's assertions, so no test is deleted or weakened and the ~0.75 ratio target is recorded as the remaining measured gap; data-table compression was not landed in this pass. | cross-unit → `docs/workflow/TEST_ECONOMY.md` | S7, O10 |
+
+## path-protection-records@1
+
+justification | tests/run-root-suite.test.mjs,tests/red-first.test.mjs,tests/temp-hygiene.test.mjs,tests/typescript-patterns.test.mjs,tests/git-config-writes.test.mjs,tests/guide-split.test.mjs,tests/identity-hook-parity.test.mjs,tests/invocation-drift.test.mjs,tests/corpus-delta-check.test.mjs,tests/log-immutability.test.mjs,tests/lint-changeset.test.mjs,tests/local-gate.test.mjs,tests/worktree-guard.test.mjs | P6 | 2026-12-15 | execute-phase | owner-directed test residency migration (#1008 session 4): these gate-adjacent suites cite the moved tree (scripts/*.test.mjs becoming tests/*.test.mjs) in fixtures, route maps and scanner roots; expectations follow the moved paths they cite with obligations unchanged
+```text
+path-protection-records@1
+kind | paths | phase | date | authority | justification
+justification | tests/local-gate.test.mjs | P6 | 2026-12-15 | execute-phase | owner-directed test residency migration: owner-directed test residency migration (#1008 session 4): the gate suite tree moves scripts/*.test.mjs to tests/ and product suites to their package; fixtures and expectations follow the moved paths they cite; obligations unchanged
+justification | tests/structural-sibling-pins.test.mjs | P6 | 2026-12-15 | execute-phase | same residency migration: suite header and cross-references re-point to the moved home while the scanner stays the negative-capability owner
+justification | tests/run-root-suite.test.mjs,tests/red-first.test.mjs,tests/temp-hygiene.test.mjs,tests/typescript-patterns.test.mjs,tests/git-config-writes.test.mjs,tests/guide-split.test.mjs,tests/identity-hook-parity.test.mjs,tests/invocation-drift.test.mjs,tests/corpus-delta-check.test.mjs,tests/log-immutability.test.mjs,tests/lint-changeset.test.mjs,tests/local-gate.test.mjs,tests/worktree-guard.test.mjs | P6 | 2026-12-15 | execute-phase | owner-directed test residency migration (#1008 session 4): these gate-adjacent suites cite the moved tree (scripts/*.test.mjs becoming tests/*.test.mjs) in fixtures, route maps and scanner roots; expectations follow the moved paths they cite with obligations unchanged
+```

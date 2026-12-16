@@ -59,7 +59,7 @@ test("F29 — every form the gate sanctions is a form the carrier lets through, 
 });
 
 test("F30 — the sanctioned forms are pinned in both directions and the gate's prose exemption follows the shared keys", () => {
-  assert.equal(classifySegment({ operator: "", text: "node --test scripts/x.test.mjs" }).kind, "pass");
+  assert.equal(classifySegment({ operator: "", text: "node --test tests/x.test.mjs" }).kind, "pass");
   assert.equal(classifySegment({ operator: "", text: "node scripts/session-close.mjs close" }).kind, "node-default");
   // The bootstrap literal is derived, not listed: a script the allowlist does not
   // carry is not exempt in prose either.

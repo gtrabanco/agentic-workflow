@@ -6,7 +6,7 @@ ledger records what that tier cost, one row per measured session, and
 ceremony reduction that cannot show its measured delta: a `passive` unit that
 skips the unit doc must be able to prove it skipped something.
 
-**Row contract.** The block below is the grammar; `scripts/normative-drift.test.mjs`
+**Row contract.** The block below is the grammar; `tests/normative-drift.test.mjs`
 reads it (`normative-surfaces@1`) and `scripts/tier-cost.mjs` refuses a table whose
 header is not exactly its column list. A new column is a versioned grammar change,
 never an extra cell: `tier-cost@2` (issue #504) added the work's identity and the
@@ -145,7 +145,7 @@ started projecting them under issue #631, so every risk tier and every size tier
 group answers the same five cells beside the counts it already answered — and so
 does the top-level `cache` roll-up, which is the command-level answer to "does
 this corpus measure cache at all". The block below is the output's fixed grammar
-(`scripts/normative-drift.test.mjs` reads it, and `scripts/tier-cost.test.mjs`
+(`tests/normative-drift.test.mjs` reads it, and `tests/tier-cost.test.mjs`
 pins its verdict tokens to the module's exported set). **The row grammar does not
 move**: no column was added, so `tier-cost@2` stays the current one and no adopted
 ledger rewrites its declared block for a grammar it already writes.

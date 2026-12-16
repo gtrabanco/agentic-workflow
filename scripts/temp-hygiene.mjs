@@ -28,7 +28,7 @@
  * one `FINDING <file> — NO-CLEANUP: …` line per finding in path order, a
  * tally, then the verdict. exit: 0 only when the verdict is `PASS`; 1 on
  * findings; 2 on usage. Read-only: it writes nothing. Its sibling suite is
- * `scripts/temp-hygiene.test.mjs`.
+ * `tests/temp-hygiene.test.mjs`.
  */
 
 import fs from "node:fs";
@@ -93,10 +93,10 @@ export function collectFiles(dir) {
   return out.sort();
 }
 
-/** The scanned scopes of a root: `scripts/` plus every package's `test/`,
- *  `src/` and `scripts/`. */
+/** The scanned scopes of a root: `scripts/`, the root `tests/` suite tree and
+ *  every package's `test/`, `src/` and `scripts/`. */
 export function scopes(root) {
-  const dirs = [path.join(root, "scripts")];
+  const dirs = [path.join(root, "scripts"), path.join(root, "tests")];
   const packages = path.join(root, "packages");
   if (fs.existsSync(packages)) {
     for (const dirent of fs.readdirSync(packages, { withFileTypes: true })) {

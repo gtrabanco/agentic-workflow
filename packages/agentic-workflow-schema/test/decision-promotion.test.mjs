@@ -26,8 +26,8 @@
  *      the three registrations that keep the grammar resolvable, and the
  *      schema's published const
  *
- * Run: `bun test scripts/decision-promotion.test.mjs`
- * (fallback `node --test scripts/decision-promotion.test.mjs`).
+ * Run: `bun test tests/decision-promotion.test.mjs`
+ * (fallback `node --test tests/decision-promotion.test.mjs`).
  */
 
 import assert from "node:assert/strict";

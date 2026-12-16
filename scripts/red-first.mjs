@@ -7,7 +7,7 @@
  * commits: the suite's red commit (observed failing on the missing module or
  * the failing assertion) precedes the implementation's green commit. This
  * gate reads the repository's git history and orders every tracked pair —
- * the pair-existence rule stays owned by `scripts/structural-sibling-pins.test.mjs`,
+ * the pair-existence rule stays owned by `tests/structural-sibling-pins.test.mjs`,
  * which this gate composes beside and never replaces.
  *
  * The case rule (issue #806) closes the pair rule's blind spot: a commit that
@@ -43,7 +43,7 @@
  *
  * Read-only: it writes nothing, calls no network, has no external dependency,
  * and holds no state between runs — the same history always prints the same
- * block. Its sibling suite is `scripts/red-first.test.mjs`.
+ * block. Its sibling suite is `tests/red-first.test.mjs`.
  */
 
 import path from "node:path";
@@ -110,7 +110,7 @@ function main(argv) {
 
   /** The most recent commit that added `file` — the add that produced its current bytes. */
   const introduced = (file) => {
-    const commits = lines(git(["log", "--diff-filter=A", "--format=%H", "--", file]));
+    const commits = lines(git(["log", "--follow", "--diff-filter=A", "--format=%H", "--", file]));
     return commits.length === 0 ? null : commits[0];
   };
   const isAncestor = (older, newer) => ancestorStatus(older, newer, root) === 0;
@@ -129,8 +129,20 @@ function main(argv) {
     return commits.length === 0 ? null : commits[0];
   };
 
+  /** True when `file` arrives in `sha` as a pure rename (R100): the content
+   *  and its case-line budget precede the commit, so the migration move is
+   *  grandfathered rather than read as brand-new lines. */
+  /** True when `file` arrives in `sha` as a rename (R<n>): the content and
+   *  its case-line budget precede the commit, so a residency move is
+   *  grandfathered rather than read as brand-new lines. */
+  const pureRename = (sha, file) =>
+    lines(git(["show", "--format=", "-M", "--name-status", sha])).some(
+      (line) => /^R\d+$/.test(line.split("\t")[0]) && line.split("\t").pop() === file,
+    );
+
   /** The case lines one commit adds to one suite — added lines only, never context. */
   const addedCaseLines = (sha, file) => {
+    if (pureRename(sha, file)) return 0;
     let count = 0;
     for (const line of git(["show", "--format=", "--unified=0", sha, "--", file]).split("\n")) {
       if (!line.startsWith("+") || line.startsWith("+++")) continue;
@@ -175,13 +187,45 @@ function main(argv) {
     return found;
   };
 
-  const tracked = new Set(lines(git(["ls-files", "--", "scripts"])));
-  const tests = [...tracked].filter((file) => file.startsWith("scripts/") && file.endsWith(".test.mjs")).sort();
+  // The suite side lives in tests/ (test residency, this unit): a gate
+  // script's suite no longer sits beside it, so the pairs join scripts/<x>.mjs
+  // with tests/<x>.test.mjs across the two trees.
+  const tracked = new Set(lines(git(["ls-files", "--", "scripts", "tests"])));
+  const tests = [...tracked].filter((file) => file.startsWith("tests/") && file.endsWith(".test.mjs")).sort();
+  // One batched walk answers every introduction: adds (A) and renames (R<n>)
+  // across both trees, oldest first, so a moved suite keeps its original
+  // introduction (the rename chains to the old path's commit) without one
+  // `--follow` log per pair.
+  const firstAdd = new Map();
+  const renameOf = new Map();
+  {
+    const rows = lines(git(["log", "--reverse", "--format=%H", "-M", "--name-status", "--diff-filter=AR", "--", "scripts", "tests"]));
+    let sha = null;
+    for (const row of rows) {
+      if (/^[0-9a-f]{40}$/.test(row)) { sha = row; continue; }
+      const cells = row.split("\t");
+      const target = cells[0].startsWith("R") ? cells[2] : cells[1];
+      if (!firstAdd.has(target)) firstAdd.set(target, sha);
+    }
+  }
+  const introducedViaRenames = (file) => {
+    let seen = file;
+    for (let hops = 0; hops < 8; hops += 1) {
+      const hit = firstAdd.get(seen);
+      if (hit === undefined) return null;
+      // A path introduced by a rename chains to wherever its old path came from.
+      if (!renameOf.has(hit)) for (const row of lines(git(["show", "--format=", "-M", "--name-status", hit]))) { const cells = row.split("\t"); if (/^R\d+$/.test(cells[0])) renameOf.set(cells[2], cells[1]); }
+      const renamedFrom = renameOf.get(seen);
+      if (renamedFrom !== undefined) { seen = renamedFrom; continue; }
+      return hit;
+    }
+    return null;
+  };
   const pairs = [];
   for (const testFile of tests) {
-    const impl = testFile.replace(/\.test\.mjs$/, ".mjs");
+    const impl = "scripts/" + testFile.slice("tests/".length).replace(/\.test\.mjs$/, ".mjs");
     if (!tracked.has(impl)) continue;
-    pairs.push({ impl, test: testFile, testCommit: introduced(testFile), implCommit: introduced(impl) });
+    pairs.push({ impl, test: testFile, testCommit: introducedViaRenames(testFile), implCommit: firstAdd.get(impl) });
   }
 
   const after = (sha) => sha !== cutoff && isAncestor(cutoff, sha);

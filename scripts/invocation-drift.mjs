@@ -34,7 +34,7 @@
  * which owes no `node scripts/` literal. Every other
  * script prints the bun form. Its one home is the crate's tool-choice policy
  * (`packages/agentic-workflow/src/tool-choice/policy.mjs`, issue #610): the
- * command-time carrier reads the same map, and `scripts/tool-choice-parity.test.mjs`
+ * command-time carrier reads the same map, and `tests/tool-choice-parity.test.mjs`
  * refuses a divergence — this gate imports it, it never keeps a copy.
  *
  * Usage

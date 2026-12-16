@@ -64,7 +64,7 @@ Never assume the compiler version, the flag set, or the depth budget. Read them:
    below are already enforced by the compiler and the review need not re-check
    them by eye.
 3. **The tree's own budget** — this repository measures the cheap/costly fixture
-   pair in its root suite (`bun test scripts/typescript-patterns.test.mjs`); a
+   pair in its root suite (`bun test tests/typescript-patterns.test.mjs`); a
    new shape of that class belongs in
    `scripts/fixtures/typescript-patterns/` so the measurement covers it.
 
@@ -155,7 +155,7 @@ skills/execute-phase/references/ | a TYPESCRIPT_PATTERNS.md reference for the ex
 skills/review-code/SKILL.md | a TypeScript axis in the shipped review pass would put a language recommendation on every target project, so the anti-pattern table stays here and the review reads it only when the project's own guide says the pass applies | documented
 skills/skill-lint/SKILL.md | this repository's own lint is JS; a TypeScript axis belongs to the compiler flags this unit switched on, which run in every build instead of in a lint script | documented
 skills/unit-lane/ | the lane's design step cites this skill for complex type work through the reference row above, never by copying the patterns into the plan | documented
-scripts/typescript-patterns.test.mjs | the suite that proves the catalogue, the refusals and the measurement; it runs in the root suite's worker pool like every sibling | applied
+tests/typescript-patterns.test.mjs | the suite that proves the catalogue, the refusals and the measurement; it runs in the root suite's worker pool like every sibling | applied
 ```
 
 ## Guardrails
@@ -193,7 +193,7 @@ scripts/typescript-patterns.test.mjs | the suite that proves the catalogue, the 
 
 - The pattern the change introduced has its fixture block in
   `scripts/fixtures/typescript-patterns/patterns.ts` and the suite is green
-  (`bun test scripts/typescript-patterns.test.mjs`).
+  (`bun test tests/typescript-patterns.test.mjs`).
 - Every refusal hit while writing the change is attributed to a rule id (`R3`–`R8`)
   and fixed in the code, never by disabling a flag.
 - A new claim about the compiler carries its measurement and, when it is a

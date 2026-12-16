@@ -58,7 +58,7 @@
  *
  * Pure Node ESM, node: builtins only, network injected at the core so the suite
  * makes no live registry call. Its sibling suite is
- * `scripts/npm-availability-wait.test.mjs`.
+ * `tests/npm-availability-wait.test.mjs`.
  */
 import { createHash } from "node:crypto";
 import fs from "node:fs";

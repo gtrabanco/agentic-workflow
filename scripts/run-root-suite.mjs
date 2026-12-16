@@ -77,10 +77,11 @@ export const DEFAULT_SUITE_TIMEOUT_MS = 120_000;
 export const DEFAULT_SUITE_MEM_CAP_MB = 1536;
 export const DEFAULT_TEST_TIMEOUT_MS = 10_000;
 export const ALLOWLIST_PATH = path.join(REPO_ROOT, "scripts", "test-timeout-allowlist.json");
+export const CONCURRENCY_ALLOWLIST_PATH = path.join(REPO_ROOT, "scripts", "test-concurrency-allowlist.json");
 
 /** The root gate's own suite tree and spawn directory (issue #598 S4: the same
  *  pool runs a package's tree through `--dir`/`--cwd`). */
-export const SUITE_DIR = "scripts";
+export const SUITE_DIR = "tests";
 export const REPO_ROOT_DIR = ".";
 
 /** The schema package whose gitignored build the contract suites read (issue #571). */
@@ -392,14 +393,17 @@ export function readAllowlist(file = ALLOWLIST_PATH) {
   const allowlist = new Map();
   for (const entry of entries) {
     const where = `${path.basename(file)}: entry ${JSON.stringify(entry.path ?? entry)}`;
-    if (typeof entry.path !== "string" || !/^(?:scripts|packages\/[\w.-]+\/test)\/[\w./-]+\.test\.mjs$/u.test(entry.path)) {
-      throw new Error(`${where} — path must be a scripts/*.test.mjs or packages/*/test/*.test.mjs relative path`);
+    if (typeof entry.path !== "string" || !/^(?:tests|scripts|packages\/[\w.-]+\/test)\/[\w./-]+\.test\.mjs$/u.test(entry.path)) {
+      throw new Error(`${where} — path must be a tests/*.test.mjs, scripts/*.test.mjs or packages/*/test/*.test.mjs relative path`);
     }
     if (!Number.isInteger(entry.timeoutMs) || entry.timeoutMs < 1) {
       throw new Error(`${where} — timeoutMs must be a positive integer`);
     }
     if (entry.suiteTimeoutMs !== undefined && (!Number.isInteger(entry.suiteTimeoutMs) || entry.suiteTimeoutMs < 1)) {
       throw new Error(`${where} — suiteTimeoutMs, when declared, must be a positive integer`);
+    }
+    if (entry.suiteMemCapMb !== undefined && (!Number.isInteger(entry.suiteMemCapMb) || entry.suiteMemCapMb < 512)) {
+      throw new Error(`${where} — suiteMemCapMb, when declared, must be an integer of at least 512 (the shared cap is ${DEFAULT_SUITE_MEM_CAP_MB}; a lower declared bound than the default is a misread, not a tightening)`);
     }
     if (typeof entry.reason !== "string" || entry.reason.trim() === "") {
       throw new Error(`${where} — reason is required; a slow test is justified in writing`);
@@ -409,18 +413,74 @@ export function readAllowlist(file = ALLOWLIST_PATH) {
     }
     allowlist.set(
       entry.path,
-      entry.suiteTimeoutMs === undefined
+      entry.suiteTimeoutMs === undefined && entry.suiteMemCapMb === undefined
         ? { timeoutMs: entry.timeoutMs, reason: entry.reason, measured: entry.measured }
-        : { timeoutMs: entry.timeoutMs, suiteTimeoutMs: entry.suiteTimeoutMs, reason: entry.reason, measured: entry.measured },
+        : {
+            timeoutMs: entry.timeoutMs,
+            ...(entry.suiteTimeoutMs !== undefined && { suiteTimeoutMs: entry.suiteTimeoutMs }),
+            ...(entry.suiteMemCapMb !== undefined && { suiteMemCapMb: entry.suiteMemCapMb }),
+            reason: entry.reason,
+            measured: entry.measured,
+          },
     );
   }
   return allowlist;
+}
+
+/**
+ * The audited concurrency allowlist (issue #1008 R5): only suites listed here
+ * may receive bun's `--concurrent` flag. A missing file is an empty allowlist;
+ * a malformed entry is refused — an unaudited suite never silently shares state.
+ */
+export function readConcurrencyAllowlist(file = CONCURRENCY_ALLOWLIST_PATH) {
+  let raw;
+  try {
+    raw = fs.readFileSync(file, "utf8");
+  } catch (error) {
+    if (error.code === "ENOENT") return new Map();
+    throw error;
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (error) {
+    throw new Error(`${path.basename(file)} is malformed: ${error.message}`);
+  }
+  const entries = Array.isArray(parsed) ? parsed : parsed?.suites;
+  if (!Array.isArray(entries)) throw new Error(`${path.basename(file)} must hold a suites array`);
+  const allowlist = new Map();
+  for (const entry of entries) {
+    const where = `${path.basename(file)}: entry ${JSON.stringify(entry?.path ?? entry)}`;
+    if (typeof entry?.path !== "string" || !/^(?:tests|scripts|packages\/[\w.-]+\/test)\/[\w./-]+\.test\.mjs$/u.test(entry.path)) {
+      throw new Error(`${where} — path must be a tests/*.test.mjs, scripts/*.test.mjs or packages/*/test/*.test.mjs relative path`);
+    }
+    if (typeof entry.audit !== "string" || entry.audit.trim() === "") {
+      throw new Error(`${where} — audit is required; concurrency is enabled only on audited suites`);
+    }
+    allowlist.set(entry.path, { audit: entry.audit });
+  }
+  return allowlist;
+}
+
+/** Whether a suite is cleared for bun's `--concurrent` flag. */
+export function concurrentFor(file, allowlist) {
+  return allowlist instanceof Map && allowlist.has(file);
 }
 
 /** The suite wall-clock bound a suite is killed by: its allowlist entry's own
  * `suiteTimeoutMs`, or the shared default. A spawn-heavy suite that only fails
  * the shared bound under concurrent load declares its own cost here instead of
  * weakening the bound for every suite. */
+/** The memory cap a suite is watchdogged by: its allowlist entry's own
+ *  `suiteMemCapMb`, or the shared default. A fixture-heavy suite whose resident
+ *  cost the shared 1536 MB cap misjudges declares its own measured bound — the
+ *  same annotated re-measure-not-widen discipline the wall-clock bound carries
+ *  (issue #493). */
+export function suiteMemCapFor(file, allowlist, defaultMb = DEFAULT_SUITE_MEM_CAP_MB) {
+  const entry = allowlist instanceof Map ? allowlist.get(file) : undefined;
+  return entry?.suiteMemCapMb ?? defaultMb;
+}
+
 export function suiteBudgetFor(file, allowlist, defaultMs = DEFAULT_SUITE_TIMEOUT_MS) {
   return allowlist.get(file)?.suiteTimeoutMs ?? defaultMs;
 }
@@ -471,10 +531,10 @@ export function suiteChildEnv() {
 
 const childEnv = suiteChildEnv();
 
-export function argvFor(file, bail, testTimeoutMs, runtime = isBun ? "bun" : "node") {
+export function argvFor(file, bail, testTimeoutMs, runtime = isBun ? "bun" : "node", concurrent = false) {
   const budget = `--${runtime === "bun" ? "" : "test-"}timeout=${testTimeoutMs}`;
   return runtime === "bun"
-    ? ["test", budget, ...(bail ? ["--bail=1"] : []), file]
+    ? ["test", budget, ...(bail ? ["--bail=1"] : []), ...(concurrent ? ["--concurrent"] : []), file]
     : ["--test", budget, file];
 }
 
@@ -515,7 +575,7 @@ function spawnReal(file, bail, signal, bounds, testTimeoutMs, cwd = REPO_ROOT_DI
   // `detached` gives the suite its own process group, so a bound-kill takes the
   // whole tree down — node's runner spawns a child per file, and killing only
   // the runner would orphan the hung one (issue #493).
-  const child = spawn(process.execPath, argvFor(relativeToCwd(file, cwd), bail, testTimeoutMs), {
+  const child = spawn(process.execPath, argvFor(relativeToCwd(file, cwd), bail, testTimeoutMs, isBun ? "bun" : "node", bounds?.concurrent === true), {
     cwd: path.resolve(REPO_ROOT, cwd),
     env: childEnv,
     signal,
@@ -606,8 +666,10 @@ async function main(argv) {
     return 2;
   }
   let allowlist;
+  let concurrencyAllowlist;
   try {
     allowlist = readAllowlist();
+    concurrencyAllowlist = readConcurrencyAllowlist();
   } catch (error) {
     process.stderr.write(`root gate: ${error.message}\n`);
     return 2;
@@ -640,7 +702,12 @@ async function main(argv) {
         file,
         parsed.bail,
         signal,
-        { ...parsed, suiteTimeoutMs: suiteBudgetFor(file, allowlist, parsed.suiteTimeoutMs) },
+        {
+          ...parsed,
+          suiteTimeoutMs: suiteBudgetFor(file, allowlist, parsed.suiteTimeoutMs),
+          suiteMemCapMb: suiteMemCapFor(file, allowlist, parsed.suiteMemCapMb),
+          concurrent: concurrentFor(file, concurrencyAllowlist),
+        },
         testBudgetFor(file, allowlist, parsed.testTimeoutMs),
         parsed.cwd,
       ),

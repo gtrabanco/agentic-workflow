@@ -271,16 +271,25 @@ describe("one scanner (S15)", () => {
 });
 
 describe("owner parity (S11)", () => {
-  it("classifies the same headings as the markdown tree, on every tracked document", { timeout: 600_000 }, () => {
-    const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
-    const files = corpusFiles(ROOT);
+  // One corpus read shared by both corpus-wide cases below: the parity scanner
+  // and buildDocIndex parse the same bytes, so every document is read from disk
+  // once and parsed once (the section-locator's same-source memo hits the
+  // identical strings both passes see). Each case keeps its own assertions —
+  // nothing is precomputed away, only the duplicated I/O is gone.
+  const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+  const corpus = corpusFiles(ROOT).map((relative) => ({
+    relative,
+    content: fs.readFileSync(path.join(ROOT, relative), "utf8"),
+  }));
+
+  it("classifies the same headings as the markdown tree, on every tracked document", () => {
+    const files = corpus.map((entry) => entry.relative);
     assert.ok(files.length > 500, `the corpus shrunk: ${files.length} files`);
     const drifted = [];
     const artifacts = [];
     const swallowed = [];
     let paired = 0;
-    for (const relative of files) {
-      const content = fs.readFileSync(path.join(ROOT, relative), "utf8");
+    for (const { relative, content } of corpus) {
       const sections = sectionsWithIds(content, relative);
       const chunks = scanChunks(content, relative).chunks.filter((chunk) => chunk.section !== null);
       const sectionLines = new Set(sections.map((section) => section.lines[0]));
@@ -327,11 +336,8 @@ describe("owner parity (S11)", () => {
     assert.equal(unit.next, "P2");
   });
 
-  it("agrees with the phase-contract owner on every in-tree unit doc", { timeout: 300_000 }, () => {
-    const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
-    const index = buildDocIndex(
-      corpusFiles(ROOT).map((p) => ({ path: p, content: fs.readFileSync(path.join(ROOT, p), "utf8") })),
-    );
+  it("agrees with the phase-contract owner on every in-tree unit doc", () => {
+    const index = buildDocIndex(corpus.map(({ relative, content }) => ({ path: relative, content })));
     assert.ok(index.units.length > 20, `the unit corpus shrank: ${index.units.length}`);
     const disagreed = [];
     for (const unit of index.units) {

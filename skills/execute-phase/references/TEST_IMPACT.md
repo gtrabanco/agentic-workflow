@@ -59,6 +59,23 @@ lsp: available (typescript, markdown) — pass --references with find_referencin
   degraded run says so instead of looking identical. `lsp:` is an advisory that
   the preferred tier is available.
 
+## The selective gate
+
+A phase's verification can reuse the same impact set instead of paying the full
+gate on every checkpoint — fail-closed:
+
+- Resolve a changed path's minimal route with `runner test-route --check <path>`
+  against the project's committed route map (declared in
+  `docs/workflow/TEST_ECONOMY.md`).
+- A targeted verdict runs the union of the impact set and the route-map suites.
+- An unmatched path, a refused impact query, an unreadable route map, a route
+  naming a missing suite or a targeted answer naming no suite runs the **full
+  gate** — never a smaller set.
+- An `empty` verdict skips only the test-bearing steps; tree-state readers (live
+  projections, lineage, carrier lints) still run because they read the checkout.
+- The route map is a normative surface: extend it deliberately when a new path
+  pattern lands.
+
 ## The RED evidence
 
 The failing first run names the tests it ran, taken from the set — never "the

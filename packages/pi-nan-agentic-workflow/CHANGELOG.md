@@ -5,6 +5,10 @@ at cut time — the same step that writes the repository's companion row — nev
 The whole train's history, including the other packages, is in the repository's
 [`CHANGELOG.md`](../../CHANGELOG.md).
 
+## [5.0.3] - 2026-12-15
+
+Unified train bump — no @gtrabanco/pi-nan-agentic-workflow-specific change declared
+
 ## [5.0.2] - 2026-12-12
 
 Unified train bump — the #926 shared-merge fix lands in the crate this train carries; no @gtrabanco/pi-nan-agentic-workflow-specific change declared
@@ -19,4 +23,4 @@ feat(388)!: extract the NaN vendor coupling into the optional @gtrabanco/pi-nan-
 
 ## [4.10.1] - 2026-11-23
 
-**Train alignment (D-40-14):** hotfix 01b0a976e published `@gtrabanco/agentic-workflow` alone at 4.10.1, leaving `@gtrabanco/pi-nan-agentic-workflow` at 4.10.0 — the one-train assertion in `scripts/unit-doc-contract.test.mjs` failed and `packages/pi-agentic-workflow`'s exact pin resolved the mis-versioned member from a stale registry tarball. This row restores the uniform 4.10.1 train; no content change — its own post-4.10.0 changes ride the pending changesets at the next cut.
+**Train alignment (D-40-14):** hotfix 01b0a976e published `@gtrabanco/agentic-workflow` alone at 4.10.1, leaving `@gtrabanco/pi-nan-agentic-workflow` at 4.10.0 — the one-train assertion in `packages/agentic-workflow-schema/test/unit-doc-contract.test.mjs` failed and `packages/pi-agentic-workflow`'s exact pin resolved the mis-versioned member from a stale registry tarball. This row restores the uniform 4.10.1 train; no content change — its own post-4.10.0 changes ride the pending changesets at the next cut.

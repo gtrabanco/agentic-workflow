@@ -44,7 +44,7 @@ const INVENTORY_HEADER = [
   "gate-id | statement | carrier | file | section | token | surfaces | safety | recurrence | checkability | tier | stay-reason | rederive",
 ];
 
-const gateRow = (id, statement) => `${id} | ${statement} | script | scripts/demo.test.mjs | - | demo token | - | 2 | 3 | 3 | script | - | -`;
+const gateRow = (id, statement) => `${id} | ${statement} | script | tests/demo.test.mjs | - | demo token | - | 2 | 3 | 3 | script | - | -`;
 
 const unitDoc = (id, axis) => `# ${id}
 
@@ -82,7 +82,7 @@ const files = (axis, criteriaNotes, gates) => ({
   "docs/features/001-demo/SPEC.md": unitDoc("001 — demo", axis),
   "docs/features/002-demo/SPEC.md": unitDoc("002 — demo", axis),
   "src/a.js": "export const demo = 1;\n",
-  "scripts/demo.test.mjs": "// the fixture's named gate suite — never run, only resolved.\n",
+  "tests/demo.test.mjs": "// the fixture's named gate suite — never run, only resolved.\n",
 });
 
 const TREES = {

@@ -1,6 +1,0 @@
-## 2026-12-15T14:38:54Z — fix/969-secrets-scan-canaries — narrative
-- **Commits:** 14 (`98ba96dc…3711655c`)
-- **Files:** 20 files
-- **Summary:** External-verified fix 969 (secretsScan.canaries / secret-canary-match) read-only: 0 blockers, one roadmap advisory, receipt persisted to the unit's external-verify.md; then folded the advisory — flipped Features rows 969 and 937 to done-with-PR through the state writers, removed the duplicate bare-937 Fixes row, regenerated docs/generated/units.md (docs-generate --check PASS) and committed the receipt as fix(roadmap) 3711655c.
-- **Decisions:** Mutating probes ran only in mktemp scratch (token-boundary probe, absent/empty key no-op, broken-shape and token-shaped refusals exit 2) — the read-only limits held; the receipt landed only after the owner asked for the findings to be fixed, since the first pass was read-only; row 937's settled-record flip was folded in the same commit because it is the recorded class audit 3 F1 (issue #990), keeping the fix to one roadmap commit.
-- **Next:** PR #999 is open with rows 937/969 settled at head 3711655c; next: owner merges #999 (the Fixes rows drop post-merge by convention), then the #989 pin-drift branch and the audit-3 batch (fix/990-997-audit3-docs-batch) rebase onto the settled rows.

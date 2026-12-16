@@ -38,8 +38,8 @@ behaviour: `unit-doc validate` always exits 0, `local-gate` has no lineage step,
 and the relay's `obligations` mode reads only `planning-obligations.md`. Nothing
 breaks; the late finding the release removes simply remains late.
 
-**How to verify.** `bun test scripts/obligations-invocation.test.mjs` (the
-producer-time op), `bun test scripts/lane-era-lineage.test.mjs` (the two stages,
+**How to verify.** `bun test tests/obligations-invocation.test.mjs` (the
+producer-time op), `bun test tests/lane-era-lineage.test.mjs` (the two stages,
 the row shape and the branch resolver), `bun test
 packages/agentic-workflow/test/relay-packet.test.mjs` (one reader, both homes),
 `bun run test` in `packages/pi-agentic-workflow` (the write guard), and `runner
@@ -68,7 +68,7 @@ a zero-logic shim for the repository's own gate and suites.
 that release's skills, which name scripts its tree does not have; the fix is the
 pin, never a `scripts/` folder.
 
-**How to verify.** `bun test scripts/cli-coverage.test.mjs` — it refuses a
+**How to verify.** `bun test tests/cli-coverage.test.mjs` — it refuses a
 shipped citation that names a script path, a launcher or a restated version, and
 it is the gate that keeps this table honest.
 
@@ -253,7 +253,7 @@ path is refused with a `roadmap-moved` pointer at its new home — never a silen
 empty parse, never an empty index. The refusal is a clean diagnostic on every
 deterministic consumer (router, sensor, unit cycle, vocabulary probe, settle
 validator, ceremony CLI, crate `roadmap check`, schema snapshot), pinned by
-`scripts/roadmap-moved.test.mjs` and the schema package's own `machine-contract`
+`tests/roadmap-moved.test.mjs` and the schema package's own `machine-contract`
 suite. `ROADMAP_LEGACY_READ` stays as the documented
 rollback lever: setting it (or `AGENTIC_WORKFLOW_ROADMAP_LEGACY_READ=1` on an
 installed package) to `true` re-opens the alias for an emergency,
