@@ -179,17 +179,18 @@ comparison is not a gate on anything — it reports.
 
 The cohesion-pass measurement (issue #865 AC4) — one run of the live plan
 (`runner batch-scheduler --no-state --json-only --root .`, work graph
-at `bc5a2a656`, 2026-12-16) compared with the same command at the pre-pass
+at `2ea1cb460`, 2026-12-16) compared with the same command at the pre-pass
 module (commit `51e77ff53`). The wave count is unchanged (4 waves, 22 batched
 issues): the split costs no extra wave. What moves is the serial depth inside
 batch 1 — the 14-member `docs` lane serialized whole before and now splits into
-the sub-groups its file tokens prove out: `docs#1` 9 members and `docs#2` 5
-members, the 5 being the hub claimants of `docs/workflow/GATE_INVENTORY.md`
-(claimed by ≥3 lane-mates, kept serialized with the hub named). The batch's
-widest lane drops 14 → 12, and 9 lane-mates of the old `docs` lane run in a
-collision-free sub-group instead of queueing behind the hub lane. Hub isolation
-(hub-dropping) stays default-off: this row records the measurement the issue's
-S3 evidence bar asks for, and no behavior flip rides on it.
+the sub-groups its file tokens prove out: `docs#5` (5 members — the hub
+claimants of `docs/workflow/GATE_INVENTORY.md`, claimed by ≥3 lane-mates and
+kept serialized with the hub named) beside the token-disjoint singletons and
+doubles (`docs#1`–`docs#4`, `docs#6`–`docs#9`). The batch's widest lane drops
+14 → 5, and every lane-mate of the old `docs` lane lands in a collision-free
+sub-group instead of queueing behind the hub lane. Hub isolation (hub-dropping)
+stays default-off: this row records the measurement the issue's S3 evidence bar
+asks for, and no behavior flip rides on it.
 
 ## Samples
 
