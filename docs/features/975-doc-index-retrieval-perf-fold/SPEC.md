@@ -358,7 +358,17 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   AND node:sqlite (allowExtension); platform optionalDependencies: linux-x64/
   arm64, darwin-x64/arm64, windows-x64; vec0 persisted kNN k=200 ≈ 234–258ms
   reopened, build 4.3s in-memory → 50.7s on-disk (241MB vec0 file).
+- **E7** — 2026-12-16, funnel-floor probes (live-store copy, /tmp cleaned) ·
+  exit 0 · full-pool floor: fetch rowid+embedding only ≈ 492–585ms; + single
+  aligned scratch + score ≈ 189ms → ~0.68s optimized-full-pool (vs shipped
+  vectorTopK ≈ 1.08s and worst-shape ≈ 2.1s); SQL UDF scoring: 53s — recorded
+  negative; FTS-scoped lazy ≈ 47ms; vec0 delete/update per-row ops verified
+  working (row-level maintenance is cheap; the cost is the one-time build +
+  241MB second store).
 - **P1** — 2026-12-16, worktree + unit doc + pre-spec cut · commit dbeb2e35f.
+- **P2** — 2026-12-16, research pass landed (sources ledger INV-001..013, E5/E6) · commit 85c1bd710.
+- **P3** — 2026-12-16, design pass staged (four open questions Q1–Q4 with
+  receipts and options, ask pane cut, E7 floor probes) · pending-commit.
 - **D1** — 2026-12-16, lane-routing decision (recorded in session; authority:
   the invocation + `aw-apply` §Routing evidence): the request arrived as the
   lane's own `--from-issue #975` invocation on the unit's prepared worktree —
