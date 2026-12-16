@@ -65,7 +65,7 @@ jobs:
         # the workspace without ever deciding a verdict — a corrupted entry is
         # re-fetched, not trusted. Invalidated on lockfile change or cache
         # maintenance, never on gate results.
-        uses: actions/cache@v4.4.0
+        uses: actions/cache@v5.0.5
         with:
           path: ~/.bun/install/cache
           key: bun-cache-${{ runner.os }}-${{ hashFiles('bun.lock') }}
