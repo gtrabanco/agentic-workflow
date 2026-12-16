@@ -283,6 +283,78 @@ const CASES = [
     },
   },
   {
+    id: "vector-funnel",
+    title: "vector kNN: full sort vs bounded top-K heap (decode+cosine in one walk)",
+    baselineLabel: "decode + cosine + full sort",
+    candidateLabel: "one-walk cosine + top-K heap",
+    make(scale) {
+      // Sized so one sample clears the 50ms measurement band (#975's bench
+      // note: at 4k×96 the whole case sat inside the noise band — the ratio
+      // flipped sign run to run, which this catalogue must never publish).
+      const rows = Math.max(16, Math.round(20_000 * scale));
+      const dims = 256;
+      const embeddings = Array.from({ length: rows }, (_, row) => {
+        const buf = Buffer.alloc(dims * 4);
+        for (let d = 0; d < dims; d++) buf.writeFloatLE(((row * 7 + d * 13) % 19) / 19, d * 4);
+        return buf;
+      });
+      const query = new Array(dims).fill(0).map((_, d) => ((d * 11) % 17) / 17);
+      return { embeddings, query, dims, pool: 200 };
+    },
+    baseline(input) {
+      const { embeddings, query, dims, pool } = input;
+      const rows = embeddings.map((bytes, rid) => {
+        const vec = new Array(dims);
+        for (let i = 0; i < dims; i++) vec[i] = bytes.readFloatLE(i * 4);
+        return { rid, sim: cosineMirror(vec, query, dims) };
+      });
+      rows.sort((a, b) => b.sim - a.sim || a.rid - b.rid);
+      return rows.slice(0, pool).length;
+    },
+    candidate(input) {
+      const { embeddings, query, dims, pool } = input;
+      const heap = [];
+      for (let rid = 0; rid < embeddings.length; rid++) {
+        const view = new DataView(embeddings[rid].buffer, embeddings[rid].byteOffset, dims * 4);
+        let dot = 0;
+        let na = 0;
+        let nb = 0;
+        for (let i = 0; i < dims; i++) {
+          const v = view.getFloat32(i * 4, true);
+          const q = query[i];
+          dot += v * q;
+          na += v * v;
+          nb += q * q;
+        }
+        const denom = Math.sqrt(na) * Math.sqrt(nb);
+        const sim = denom === 0 ? 0 : dot / denom;
+        if (heap.length < pool) {
+          heap.push(sim);
+          let i = heap.length - 1;
+          while (i > 0) {
+            const p = (i - 1) >> 1;
+            if (heap[i] >= heap[p]) break;
+            [heap[i], heap[p]] = [heap[p], heap[i]];
+            i = p;
+          }
+        } else if (sim > heap[0]) {
+          heap[0] = sim;
+          for (let i = 0; ; ) {
+            const l = i * 2 + 1;
+            const r = l + 1;
+            let m = i;
+            if (l < heap.length && heap[l] < heap[m]) m = l;
+            if (r < heap.length && heap[r] < heap[m]) m = r;
+            if (m === i) break;
+            [heap[i], heap[m]] = [heap[m], heap[i]];
+            i = m;
+          }
+        }
+      }
+      return heap.length;
+    },
+  },
+  {
     id: "file-read",
     title: "file read: readFileSync(path, 'utf8') vs the Buffer form",
     baselineLabel: "readFileSync(path, 'utf8')",
@@ -301,6 +373,21 @@ const CASES = [
 ];
 
 const CASE_IDS = CASES.map((entry) => entry.id);
+
+/** The shipped scan's cosine, mirrored: the vector-funnel case compares the
+ *  full-sort baseline with the bounded-selection candidate. */
+function cosineMirror(a, b, n) {
+  let dot = 0;
+  let na = 0;
+  let nb = 0;
+  for (let i = 0; i < n; i++) {
+    dot += a[i] * b[i];
+    na += a[i] * a[i];
+    nb += b[i] * b[i];
+  }
+  const denom = Math.sqrt(na) * Math.sqrt(nb);
+  return denom === 0 ? 0 : dot / denom;
+}
 
 const USAGE = `usage: bun scripts/perf-benchmarks.mjs [--json] [--smoke] [--case <id>] [--samples <n>] [--warmup <n>] [--scale <n>]
        bun scripts/perf-benchmarks.mjs --list
