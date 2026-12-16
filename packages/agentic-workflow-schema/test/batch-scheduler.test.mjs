@@ -3199,3 +3199,58 @@ test("X4: the disjoint supervisor (#13) is not serialized behind the hub's lane 
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+/** A body naming one surface lane and one file claim per issue — the hub-less fixture. */
+const HUBLESS_COHESION_ISSUES = [
+  [20, "Alpha doc", laneWithFiles("docs", ["docs/alpha.md"])],
+  [21, "Beta doc", laneWithFiles("docs", ["docs/beta.md"])],
+  [22, "Gamma doc", laneWithFiles("docs", ["docs/gamma.md"])],
+  [23, "Delta doc", laneWithFiles("docs", ["docs/delta.md"])],
+];
+
+/**
+ * A lane that holds a hub (three claimants of `docs/workflow/SKILL_AUTHORING.md`)
+ * and, beside it, a colliding free pair — #13 and #14 both claim `docs/k.md`.
+ * The hub keeps the lane splittable, so a broken colouring fuses the colliding
+ * pair into one sub-group lane instead of serializing it.
+ */
+const COLLIDING_FREE_ISSUES = [
+  [10, "Hub skill authoring", laneWithFiles("docs", ["docs/workflow/SKILL_AUTHORING.md", "docs/workflow/GATE_INVENTORY.md"])],
+  [11, "Hub lane doc", laneWithFiles("docs", ["docs/workflow/SKILL_AUTHORING.md"])],
+  [12, "Hub recipe doc", laneWithFiles("docs", ["docs/workflow/SKILL_AUTHORING.md"])],
+  [13, "Colliding pair left", laneWithFiles("docs", ["docs/k.md", "docs/x.md"])],
+  [14, "Colliding pair right", laneWithFiles("docs", ["docs/k.md", "docs/y.md"])],
+];
+
+test("X5: a hub-less lane of provably disjoint tokens still splits into collision-free sub-groups", () => {
+  const root = scratchRoot();
+  try {
+    const plan = buildCohesionPlan(root, HUBLESS_COHESION_ISSUES);
+    const docsSurfaces = [...new Set(plan.batches.flatMap((batch) => batch.lanes).filter((lane) => lane.surface.startsWith("docs")).map((lane) => lane.surface))];
+    assert.ok(docsSurfaces.length >= 2, `a lane of provably disjoint tokens splits into >1 lane even with no hub token — got ${JSON.stringify(docsSurfaces)}`);
+    assert.equal(plan.summary.batches, 1, "the disjoint rows stay in the same wave — the split costs no extra wave");
+    const rows = HUBLESS_COHESION_ISSUES.map(([number]) => issueRowOf(plan, number));
+    for (const row of rows) {
+      assert.ok(row !== undefined, `row ${row?.number} is still presented`);
+      assert.equal(row.reason.kind, "cohesion-split", `row ${row.number} declares the split — got ${row.reason.kind}`);
+    }
+    assert.equal(new Set(rows.map((row) => row.lane)).size, docsSurfaces.length, "every sub-group lane carries the members that prove it apart");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("X6: a colliding free pair never shares one sub-group lane — the colouring is not inverted", () => {
+  const root = scratchRoot();
+  try {
+    const plan = buildCohesionPlan(root, COLLIDING_FREE_ISSUES);
+    const left = issueRowOf(plan, 13);
+    const right = issueRowOf(plan, 14);
+    assert.ok(left !== undefined && right !== undefined, "both colliding members stay presented");
+    assert.notEqual(left.lane, right.lane, `#13 and #14 share docs/k.md, so they never occupy one parallel sub-group lane — got ${left.lane} and ${right.lane}`);
+    for (const row of [left, right]) assert.equal(row.reason.kind, "cohesion-split", `row ${row.number} declares the split — got ${row.reason.kind}`);
+    assert.equal(plan.summary.batches, 1, "the collision is serialized inside one wave, never deferred");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
