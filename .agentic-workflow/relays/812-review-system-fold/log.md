@@ -60,3 +60,33 @@
   `bun run bundle:skills` after the SKILL.md edit (gitignored build output).
 - Unit doc: Log E9/E10 + `P3 work` line, `## Next` → P4; O13 flipped to
   `verified` (`2804d7d31`). Next leg: 3, phase P4 (slice 9 producer side).
+
+## Leg 3 — P4 (slice 9 producer side, init-workspace handshake emit)
+
+- 2026-12-16 — Leg 3 took P4 (slice 9 producer side): `init-workspace` offers
+  the gate-receipt handshake script consent-gated. BOOTSTRAP_WRITE.md gains step
+  17 — the yes/no offer to emit `scripts/local-gate.<ext>` speaking the
+  `--json <path>` handshake (writing a `local-gate-result@1` document: `schema:`
+  plus per-step `steps[]` rows with `id`, `status`, `exit_code`, `duration_ms`,
+  bounded `stdout_tail`/`stderr_tail`) and amend the guide's `gate receipt` line
+  in §Commands — a no keeping the recorded absence `gate receipt | none`, an
+  existing owner script never overwritten (report step renumbered to 18).
+  UPGRADE.md step 6 gains the additive counterpart; SKILL.md §Guardrails gains
+  the consent-gated bullet. The six-field producer rule stays owned by
+  `LEDGERS.md` §The producer, never restated (IR11).
+- Docs currency: `docs/workflow/SKILL_CONTEXT_BUDGETS.json` re-based for
+  init-workspace main (8116 est / 516 lines → 8928 / 568) and references
+  (BOOTSTRAP_WRITE.md 5974 est / 332 lines → 6572 / 366), growth source = slice
+  9-B, recorded hand edit (no emitter).
+- Checks: `runner test-impact --base HEAD` → `targeted` (6 suites, one
+  executable path = the JSON manifest; prose-only edit invents no suite) —
+  `check-skill-context` 1, `promise-coherence` 44, `shared-doc-merge` 18,
+  `skill-parity` 8, `guide-split` 17, `gate-producer-drift` 13, all green;
+  `skill-lint` PASS 0 findings; `docs-generate --check` PASS; `skill-context`
+  + `--routes` PASS; `phase-lint` PASS; `unit-doc validate` ok; `verify` names
+  only the P5–P12 planned obligations. Commits `d93845195` (slice), `9ac44ae13`
+  (SPEC Log E11/E12 + `P4 work` + Next → P5). The version-parity
+  `shipped-content-version` FAIL and the `ceremony-re-measure` roadmap slug
+  mismatch are unchanged pre-existing P12 debts.
+- Packet validated: `runner relay check 812-review-system-fold` PASS. Next leg:
+  4, phase P5 (slices 7+8 shared campaign).
