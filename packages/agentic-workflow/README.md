@@ -163,6 +163,24 @@ Two sibling binaries ship in the same package and are invoked by the skills:
 | `bin/turn-contract.mjs` | Verifies the canonical turn contract's mechanical boxes: prints `TURN-CONTRACT ok` or `TURN-CONTRACT fail box<N>: <code>`; `--finished` also requires the pushed branch with its open pull request |
 | `bin/shared-merge.mjs` | The shared-document merge driver's crate entry (issue #630), and the only one since the `scripts/` forwarder class was retired (issue #858): `<class> %O %A %B %L %P`, or `--install`. `.gitattributes`-armed checkouts use it when the project ships no `scripts/` tree |
 
+## `workflow-status` — the eager forge read (issue #975 S2)
+
+The sensor's forge dimension reads through **one GraphQL call**: open PRs, the
+recent-merge window (`MERGED`, `last: 20`, `UPDATED_AT` desc), open issues with
+their labels flattened, and the author-association block fold into a single
+spawn. The REST reads remain the declared fallback with the same
+`unavailable-forge-*` degradation codes. Envelope v2 is unchanged — the facts,
+codes and section set stay byte-identical — and so is the one-read-only-pass
+contract (no write of any kind).
+
+The lazy `allPrStates` read is **windowed**: a done-row PR outside the
+recent-merge window resolves optimistically merged instead of paying the
+authoritative `--state all` read on every poll, and the resolution leaves its
+window note in the envelope's `observations`. A CLOSED-unmerged PR outside the
+window therefore reads as merged — the accepted degradation (D3; PR #494 is the
+recorded counter-example). The wall probe on this box: ~2.8 s, one forge spawn,
+zero degradations (E16).
+
 ## The telemetry reading surface (issue #855)
 
 The three functions `telemetry query` is built on import from the package root —
@@ -569,6 +587,23 @@ vectors or throws. The seam is `resolveTransport` exported beside
 **A query never pays write cost.** Vectors catch up on the next explicit sync —
 a freshness hook, `/aw-index`, or `doc --sync` — and until then the hybrid pass
 ranks over the chunks that do have vectors while keyword answers the rest.
+
+**The vector funnel is measured, not assumed (issue #975).** The query path
+scores the whole embedded pool in one JS pass — one walk per row over the
+embedding bytes, a hoisted query norm, a bounded top-K readback instead of a
+full sort — and that is the arm that ships: on this repository's live store
+(15,053 vectors × 4,096 dims) the warm `doc --query` vector pool ran
+**667–1,051 ms** against **1,112–2,110 ms** for the shipped full-pool scan,
+with bit-identical ordering (E12). `sqlite-vec` stays out: it arms only behind
+the measured escalation gate — a store crossing **~22k vectors** at the
+~45 µs/vector composite floor (D1) — and the live store's 15,053 leaves 7,169
+vectors of headroom (E17). The dimensionality cut does not ship either: the
+`dim-funnel-ab` bench measures 4096-dim vs 512-dim fused top-10 rank
+disagreement at **18%** (natural-language probe queries) and **7%** (chunk-vector
+fallback), both above the ≤5% ship bar (E18/E19), so the store keeps 4,096 dims.
+Both numbers are reproducible with `bun scripts/perf-benchmarks.mjs --case
+<id>`; the catalogue rows are `P17` (`vector-funnel`) and `P18`
+(`dim-funnel-ab`) in `skills/performance-patterns/references/PATTERNS.md`.
 
 ## `doc archive` / `doc restore` — the retention write path (issue #651)
 
