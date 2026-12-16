@@ -31,8 +31,25 @@ function fixture(name, content) {
   return file;
 }
 
-/** Run the linter with a given runtime; returns { status, stdout, stderr }. */
+/** Run the linter; returns { status, stdout, stderr }. The default runtime goes
+ *  through the CLI dispatch seam in-process (issue #1008 R1): same argv grammar,
+ *  same exit code, same stdout/stderr bytes, no child process per case. The
+ *  spawned parity cases (`viaBun`) keep their spawn — the runtime sweep is the
+ *  one barrier a seam call cannot observe. */
+let seamPhaseLint = null;
 function run(runtime, ...args) {
+  if (runtime === process.execPath) {
+    return (async () => {
+      seamPhaseLint ??= (await import(BIN)).run;
+      const out = [];
+      const err = [];
+      const status = await seamPhaseLint([SUB, ...args], {
+        stdout: { write: (chunk) => { out.push(String(chunk)); return true; } },
+        stderr: { write: (chunk) => { err.push(String(chunk)); return true; } },
+      });
+      return { status, stdout: out.join(""), stderr: err.join("") };
+    })();
+  }
   const result = spawnSync(runtime, [BIN, SUB, ...args], { encoding: "utf8" });
   if (result.error && result.error.code === "ENOENT") return null;
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
@@ -40,7 +57,7 @@ function run(runtime, ...args) {
 
 const bunAvailable = spawnSync("bun", ["--version"], { encoding: "utf8" }).status === 0;
 
-function nodeRun(...args) {
+async function nodeRun(...args) {
   const result = run(process.execPath, ...args);
   assert.ok(result, "node must run the linter");
   return result;
@@ -50,10 +67,10 @@ const VALID_PLAN = `# Valid plan
 
 ### P1 — Add the tokenizer
 
-Layer: config/infra. Done-when: \`node --test scripts/tokenizer.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/tokenizer.test.mjs\` → exit 0.
 
 - [ ] Create \`scripts/tokenizer.mjs\` with the tokenizer
-- [ ] Add unit tests in \`scripts/tokenizer.test.mjs\`
+- [ ] Add unit tests in \`tests/tokenizer.test.mjs\`
 
 ### P2 — Document the tokenizer
 
@@ -66,7 +83,7 @@ const INVALID_PLAN = `# Invalid plan
 
 ### P1 — Tokenizer + CLI
 
-Layer: config/infra. Done-when: \`node --test scripts/tokenizer.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/tokenizer.test.mjs\` → exit 0.
 
 - [ ] Create \`scripts/tokenizer.mjs\` → parse input → emit tokens
 - [ ] Decide whether to add \`scripts/cli.mjs\` or keep the parser only
@@ -76,7 +93,7 @@ const AMBIGUOUS_LAYER_PLAN = `# Ambiguous layer
 
 ### P1 — Do the thing
 
-Done-when: \`node --test scripts/thing.test.mjs\` → exit 0.
+Done-when: \`node --test tests/thing.test.mjs\` → exit 0.
 
 - [ ] Create \`scripts/thing.mjs\`
 `;
@@ -90,7 +107,7 @@ const THRESHOLD_PLAN = `# Threshold plan
 
 ### P1 — Too many tasks
 
-Layer: config/infra. Done-when: \`node --test scripts/a.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/a.test.mjs\` → exit 0.
 
 ${Array.from({ length: 9 }, (_, i) => `- [ ] Create \`scripts/t${i + 1}.mjs\``).join("\n")}
 `;
@@ -99,16 +116,16 @@ const ENUMERATED_CASES_PLAN = `# Enumerated cases
 
 ### P1 — Handle the input modes
 
-Layer: config/infra. Done-when: \`node --test scripts/modes.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/modes.test.mjs\` → exit 0.
 
 - [ ] Create \`scripts/modes.mjs\` covering (1) stdin, (2) file, (3) dir, (4) url
 `;
 
 const FINGERPRINT_LINE = /^fingerprint: [a-f0-9]{64}$/m;
 
-test("a valid plan exits 0 with one PASS line per phase and a fingerprint line", () => {
+test("a valid plan exits 0 with one PASS line per phase and a fingerprint line", async () => {
   const file = fixture("valid.md", VALID_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 0);
   assert.match(stdout, /^P1 Phase-lint: PASS \(8\/8\) · fingerprint P1:config\/infra:2:add-tokenizer$/m);
   assert.match(stdout, /^P2 Phase-lint: PASS \(8\/8\) · fingerprint P2:docs:1:document-tokenizer$/m);
@@ -116,9 +133,9 @@ test("a valid plan exits 0 with one PASS line per phase and a fingerprint line",
   assert.match(stdout, FINGERPRINT_LINE);
 });
 
-test("an invalid plan exits 1, reports every failing rule, and blocks at the first", () => {
+test("an invalid plan exits 1, reports every failing rule, and blocks at the first", async () => {
   const file = fixture("invalid.md", INVALID_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^P1 box-1: /m);
   assert.match(stdout, /^P1 box-4: /m);
@@ -128,9 +145,9 @@ test("an invalid plan exits 1, reports every failing rule, and blocks at the fir
   assert.match(stdout, FINGERPRINT_LINE);
 });
 
-test("more than three enumerated cases fails box 4", () => {
+test("more than three enumerated cases fails box 4", async () => {
   const file = fixture("enumerated.md", ENUMERATED_CASES_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^P1 box-4: /m);
   assert.match(stdout, /^P1 Phase-lint: BLOCKED — box 4: /m);
@@ -143,7 +160,7 @@ const ROMAN_ENUMERATED_PLAN = `# Roman enumerated cases
 
 ### P1 — Handle the input modes
 
-Layer: config/infra. Done-when: \`node --test scripts/modes.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/modes.test.mjs\` → exit 0.
 
 - [ ] Create \`scripts/modes.mjs\` covering (i) stdin, (ii) file, (iii) dir, (iv) url, (v) socket
 `;
@@ -152,28 +169,28 @@ const ADJACENT_ENUMERATED_PLAN = `# Adjacent enumerated cases
 
 ### P1 — Handle the input modes
 
-Layer: config/infra. Done-when: \`node --test scripts/modes.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/modes.test.mjs\` → exit 0.
 
 - [ ] Create \`scripts/modes.mjs\` covering (1)(2)(3)(4) input modes
 `;
 
-test("roman-numeral enumerated cases fail box 4 (F40)", () => {
+test("roman-numeral enumerated cases fail box 4 (F40)", async () => {
   const file = fixture("roman-enumerated.md", ROMAN_ENUMERATED_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^P1 box-4: task 1 enumerates 5 cases$/m);
 });
 
-test("adjacent enumerated markers fail box 4 (F40)", () => {
+test("adjacent enumerated markers fail box 4 (F40)", async () => {
   const file = fixture("adjacent-enumerated.md", ADJACENT_ENUMERATED_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^P1 box-4: task 1 enumerates 4 cases$/m);
 });
 
-test("a phase with more than eight tasks fails box 3", () => {
+test("a phase with more than eight tasks fails box 3", async () => {
   const file = fixture("threshold.md", THRESHOLD_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^P1 box-3: /m);
   assert.match(stdout, /^P1 Phase-lint: BLOCKED — box 3: /m);
@@ -185,7 +202,7 @@ const MID_HARDENING_OVER_BUDGET = `# Mid hardening over budget
 
 ### P1 — Harden the parser
 
-Layer: hardening. Done-when: \`node --test scripts/parser.test.mjs\` → exit 0.
+Layer: hardening. Done-when: \`node --test tests/parser.test.mjs\` → exit 0.
 
 ${Array.from({ length: 9 }, (_, i) => `- [ ] Re-run gate ${i + 1} and paste the exit code`).join("\n")}
 
@@ -196,9 +213,9 @@ Layer: hardening. Done-when: \`git status --porcelain\` → empty.
 - [ ] Re-run the full gate
 `;
 
-test("a mid-plan hardening phase with nine tasks fails box 3 (close-out keeps ten)", () => {
+test("a mid-plan hardening phase with nine tasks fails box 3 (close-out keeps ten)", async () => {
   const file = fixture("mid-hardening.md", MID_HARDENING_OVER_BUDGET);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^P1 box-3: /m);
   assert.match(stdout, /^P2 Phase-lint: PASS \(8\/8\)/m);
@@ -212,7 +229,7 @@ const HARDENING_THEN_DOCS_PLAN = `# Hardening then docs
 
 ### P1 — Harden the parser
 
-Layer: hardening. Done-when: \`node --test scripts/parser.test.mjs\` → exit 0.
+Layer: hardening. Done-when: \`node --test tests/parser.test.mjs\` → exit 0.
 
 ${Array.from({ length: 9 }, (_, i) => `- [ ] Re-run gate ${i + 1} and paste the exit code`).join("\n")}
 
@@ -223,9 +240,9 @@ Layer: docs. Done-when: \`grep -n x docs/x.md\` → matches.
 - [ ] Create \`docs/x.md\`
 `;
 
-test("a hardening phase followed by non-hardening work keeps the ≤8 budget (F37)", () => {
+test("a hardening phase followed by non-hardening work keeps the ≤8 budget (F37)", async () => {
   const file = fixture("hardening-then-docs.md", HARDENING_THEN_DOCS_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^P1 box-3: phase has 9 tasks \(limit 8 for layer hardening\)$/m);
 });
@@ -237,7 +254,7 @@ const MID_HARDENING_GH_PR_PLAN = `# Mid hardening gh pr
 
 ### P1 — Harden the parser
 
-Layer: hardening. Done-when: \`node --test scripts/parser.test.mjs\` → exit 0.
+Layer: hardening. Done-when: \`node --test tests/parser.test.mjs\` → exit 0.
 
 - [ ] Check gh pr status of the dependency branch
 
@@ -248,9 +265,9 @@ Layer: docs. Done-when: \`grep -n x docs/x.md\` → matches.
 - [ ] Create \`docs/x.md\`
 `;
 
-test("`gh pr` in a mid-plan hardening phase fails box 7 (F39)", () => {
+test("`gh pr` in a mid-plan hardening phase fails box 7 (F39)", async () => {
   const file = fixture("mid-hardening-gh-pr.md", MID_HARDENING_GH_PR_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^P1 box-7: /m);
 });
@@ -264,9 +281,9 @@ Layer: hardening. Done-when: \`git status --porcelain\` → empty.
 - [ ] Run gh pr create --fill
 `;
 
-test("`gh pr` in the final hardening phase stays clean (box 7)", () => {
+test("`gh pr` in the final hardening phase stays clean (box 7)", async () => {
   const file = fixture("final-hardening-gh-pr.md", FINAL_HARDENING_GH_PR_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 0);
   assert.match(stdout, /^verdict PASS$/m);
 });
@@ -276,7 +293,7 @@ const UNMAPPABLE_TARGET_PLAN = `# Unmappable target
 
 ### P1 — Implement the parser entry
 
-Layer: config/infra. Done-when: \`node --test scripts/parser.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/parser.test.mjs\` → exit 0.
 
 - [ ] Implement \`src/index.ts\` parser entry
 `;
@@ -285,9 +302,9 @@ Layer: config/infra. Done-when: \`node --test scripts/parser.test.mjs\` → exit
 // other causes are a broken document. The target that maps to no shipped prefix
 // is the *project's* tree, so the verdict names it (`layer-unknown`) and the
 // phase line names the token; `unparseable` keeps every other cause.
-test("a box-2 target the prefix table cannot map fails closed by name", () => {
+test("a box-2 target the prefix table cannot map fails closed by name", async () => {
   const file = fixture("unmappable-target.md", UNMAPPABLE_TARGET_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^P1 box-2: task 1 target `src\/index\.ts` belongs to no layer/m);
   assert.match(stdout, /^verdict BLOCKED: layer-unknown$/m);
@@ -299,14 +316,14 @@ const RATIO_ASSERTION_PLAN = `# Ratio assertion
 
 ### P1 — Wire the exit codes
 
-Layer: config/infra. Done-when: \`node --test scripts/exit.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/exit.test.mjs\` → exit 0.
 
 - [ ] Implement exit codes 0/1 for the linter
 `;
 
-test("a bare numeric ratio is an assertion, not an unmappable target", () => {
+test("a bare numeric ratio is an assertion, not an unmappable target", async () => {
   const file = fixture("ratio-assertion.md", RATIO_ASSERTION_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 0);
   assert.match(stdout, /^P1 Phase-lint: PASS \(8\/8\) · fingerprint P1:config\/infra:1:wire-exit-codes$/m);
 });
@@ -329,7 +346,7 @@ Layer: hardening. Done-when: \`git status --porcelain -- docs/\` → empty.
 
 ### P2 — Wire the exit codes
 
-Layer: config/infra. Done-when: \`node --test scripts/x.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/x.test.mjs\` → exit 0.
 
 - [ ] Create \`scripts/x.mjs\` with the implementation
 `;
@@ -342,24 +359,24 @@ const PRETICKED_BOX4_PLAN = `# Pre-ticked dodge
 
 Layer: hardening. Done-when: \`git status --porcelain -- docs/\` → empty.
 
-- [x] Create \`scripts/z.test.mjs\` → wire it → run the gate
+- [x] Create \`tests/z.test.mjs\` → wire it → run the gate
 
 ### P2 — Wire the exit codes
 
-Layer: config/infra. Done-when: \`node --test scripts/x.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/x.test.mjs\` → exit 0.
 
 - [ ] Create \`scripts/x.mjs\` with the implementation
 `;
 
-test("F25: an executed mid-plan hardening is not re-judged by box 3 or box 7", () => {
-  const { status, stdout } = nodeRun(fixture("executed-hardening.md", EXECUTED_MID_PLAN_HARDENING_PLAN));
+test("F25: an executed mid-plan hardening is not re-judged by box 3 or box 7", async () => {
+  const { status, stdout } = await nodeRun(fixture("executed-hardening.md", EXECUTED_MID_PLAN_HARDENING_PLAN));
   assert.equal(status, 0, stdout);
   assert.match(stdout, /^P1 Phase-lint: PASS \(8\/8\)/m);
   assert.match(stdout, /^verdict PASS$/m);
 });
 
-test("F25: the same phase unticked mid-plan still fails box 7", () => {
-  const { status, stdout } = nodeRun(fixture("unticked-hardening.md", UNTICKED_MID_PLAN_HARDENING_PLAN));
+test("F25: the same phase unticked mid-plan still fails box 7", async () => {
+  const { status, stdout } = await nodeRun(fixture("unticked-hardening.md", UNTICKED_MID_PLAN_HARDENING_PLAN));
   assert.notEqual(status, 0);
   assert.match(stdout, /^P1 Phase-lint: BLOCKED — box 7:/m);
 });
@@ -370,23 +387,23 @@ const PRETICKED_BOX8_PLAN = `# Pre-ticked box-8 dodge
 
 Layer: hardening. Done-when: the close-out is complete.
 
-- [x] Create \`scripts/z.test.mjs\` covering the cases
+- [x] Create \`tests/z.test.mjs\` covering the cases
 
 ### P2 — Wire the exit codes
 
-Layer: config/infra. Done-when: \`node --test scripts/x.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/x.test.mjs\` → exit 0.
 
 - [ ] Create \`scripts/x.mjs\` with the implementation
 `;
 
-test("F25/AC14: a pre-ticked phase with a box-8 defect still blocks (only boxes 3 and 7 are exempt)", () => {
-  const { status, stdout } = nodeRun(fixture("preticked-box8.md", PRETICKED_BOX8_PLAN));
+test("F25/AC14: a pre-ticked phase with a box-8 defect still blocks (only boxes 3 and 7 are exempt)", async () => {
+  const { status, stdout } = await nodeRun(fixture("preticked-box8.md", PRETICKED_BOX8_PLAN));
   assert.notEqual(status, 0);
   assert.match(stdout, /^P1 Phase-lint: BLOCKED — box 8:/m);
 });
 
-test("F25: a pre-ticked phase with a box-4 defect still blocks (only boxes 3 and 7 are exempt)", () => {
-  const { status, stdout } = nodeRun(fixture("preticked-box4.md", PRETICKED_BOX4_PLAN));
+test("F25: a pre-ticked phase with a box-4 defect still blocks (only boxes 3 and 7 are exempt)", async () => {
+  const { status, stdout } = await nodeRun(fixture("preticked-box4.md", PRETICKED_BOX4_PLAN));
   assert.notEqual(status, 0);
   assert.match(stdout, /^P1 Phase-lint: BLOCKED — box 4:/m);
 });
@@ -403,16 +420,16 @@ const TEST_ONLY_HARDENING_PLAN = `# Test-only hardening
 
 ### P1 — Harden the tokenizer
 
-Layer: hardening. Done-when: \`node --test scripts/tokenizer.test.mjs\` → exit 0.
+Layer: hardening. Done-when: \`node --test tests/tokenizer.test.mjs\` → exit 0.
 
-- [ ] Create \`scripts/tokenizer.test.mjs\` covering the edge cases
+- [ ] Create \`tests/tokenizer.test.mjs\` covering the edge cases
 `;
 
 const HARDENING_SOURCE_TARGET_PLAN = `# Hardening with a source target
 
 ### P1 — Harden the tokenizer
 
-Layer: hardening. Done-when: \`node --test scripts/tokenizer.test.mjs\` → exit 0.
+Layer: hardening. Done-when: \`node --test tests/tokenizer.test.mjs\` → exit 0.
 
 - [ ] Create \`scripts/tokenizer.mjs\` with the implementation
 `;
@@ -421,53 +438,53 @@ const TESTS_BESIDE_IMPLEMENTATION_PLAN = `# Tests beside their implementation
 
 ### P1 — Implement the linter
 
-Layer: config/infra. Done-when: \`node --test scripts/phase-lint.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/phase-lint.test.mjs\` → exit 0.
 
 - [ ] Create \`scripts/phase-lint.mjs\` with the parser
-- [ ] Add \`scripts/phase-lint.test.mjs\` covering the corpus
+- [ ] Add \`tests/phase-lint.test.mjs\` covering the corpus
 `;
 
 const TEST_FILE_IN_CLOSE_OUT_PLAN = `# Test file in close-out
 
 ### P1 — Close the unit
 
-Layer: close-out. Done-when: \`node --test scripts/tokenizer.test.mjs\` → exit 0.
+Layer: close-out. Done-when: \`node --test tests/tokenizer.test.mjs\` → exit 0.
 
-- [ ] Create \`scripts/tokenizer.test.mjs\` covering the edge cases
+- [ ] Create \`tests/tokenizer.test.mjs\` covering the edge cases
 `;
 
-test("a test-only `hardening` phase passes box-2 on its test file (the VF-7 reproducer)", () => {
+test("a test-only `hardening` phase passes box-2 on its test file (the VF-7 reproducer)", async () => {
   const file = fixture("test-only-hardening.md", TEST_ONLY_HARDENING_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 0);
   assert.match(stdout, /^P1 Phase-lint: PASS \(8\/8\) · fingerprint P1:hardening:1:harden-tokenizer$/m);
   assert.match(stdout, /^verdict PASS$/m);
 });
 
-test("a source target in a `hardening` phase still blocks box-2", () => {
+test("a source target in a `hardening` phase still blocks box-2", async () => {
   const file = fixture("hardening-source-target.md", HARDENING_SOURCE_TARGET_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^P1 box-2: task 1 target `scripts\/tokenizer\.mjs` belongs to layer config\/infra, not hardening$/m);
   assert.match(stdout, /^P1 Phase-lint: BLOCKED — box 2: /m);
   assert.match(stdout, /^verdict BLOCKED: lint-blocked$/m);
 });
 
-test("a test file outside `hardening` keeps the prefix-table mapping", () => {
+test("a test file outside `hardening` keeps the prefix-table mapping", async () => {
   const file = fixture("tests-beside-implementation.md", TESTS_BESIDE_IMPLEMENTATION_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 0);
   assert.match(stdout, /^P1 Phase-lint: PASS \(8\/8\) · fingerprint P1:config\/infra:2:implement-linter$/m);
 });
 
-test("`close-out` is not given the test-file mapping (fail-closed)", () => {
+test("`close-out` is not given the test-file mapping (fail-closed)", async () => {
   const file = fixture("test-file-close-out.md", TEST_FILE_IN_CLOSE_OUT_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   // Fold F41 — the exact reason is asserted, not just the box-2 prefix: a
   // wrong-but-blocking mapping (close-out receiving the test-file mapping)
   // emits `belongs to layer hardening, not close-out` and must not stay green.
-  assert.match(stdout, /^P1 box-2: task 1 target `scripts\/tokenizer\.test\.mjs` belongs to layer config\/infra, not close-out$/m);
+  assert.match(stdout, /^P1 box-2: task 1 target `tests\/tokenizer\.test\.mjs` belongs to layer config\/infra, not close-out$/m);
   assert.match(stdout, /^P1 Phase-lint: BLOCKED — box 2: /m);
   assert.match(stdout, /^verdict BLOCKED: lint-blocked$/m);
 });
@@ -491,23 +508,23 @@ const EMBEDDED_OR_PLAN = `# Embedded alternatives word
 
 ### P1 — Add the editor route
 
-Layer: config/infra. Done-when: \`node --test scripts/editor.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/editor.test.mjs\` → exit 0.
 
 - [ ] Create \`scripts/editor.mjs\` serving the editor views
 `;
 
-test("a bare standalone `or` between two path targets fails box 5 (the VF-30 reproducer)", () => {
+test("a bare standalone `or` between two path targets fails box 5 (the VF-30 reproducer)", async () => {
   const file = fixture("bare-alternatives.md", BARE_ALTERNATIVES_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^P1 box-5: /m);
   assert.match(stdout, /^P1 Phase-lint: BLOCKED — box 5: /m);
   assert.match(stdout, /^verdict BLOCKED: lint-blocked$/m);
 });
 
-test("an embedded `or` inside a word keeps the task clean (box 5)", () => {
+test("an embedded `or` inside a word keeps the task clean (box 5)", async () => {
   const file = fixture("embedded-or.md", EMBEDDED_OR_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 0);
   assert.match(stdout, /^P1 Phase-lint: PASS \(8\/8\) · fingerprint P1:config\/infra:1:add-editor-route$/m);
 });
@@ -521,7 +538,7 @@ const FENCED_FRAGMENT_PLAN = `# Fenced fragment
 
 ### P1 — Add the parser
 
-Layer: config/infra. Done-when: \`node --test scripts/parser.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/parser.test.mjs\` → exit 0.
 
 - [ ] Create \`scripts/parser.mjs\` with the parser
 
@@ -544,7 +561,7 @@ const UNCLOSED_FENCE_PLAN = `# Unclosed fence
 
 ### P1 — Add the parser
 
-Layer: config/infra. Done-when: \`node --test scripts/parser.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/parser.test.mjs\` → exit 0.
 
 - [ ] Create \`scripts/parser.mjs\` with the parser
 
@@ -560,7 +577,7 @@ const TILDE_FENCE_PLAN = `# Tilde fence
 
 ### P1 — Add the parser
 
-Layer: config/infra. Done-when: \`node --test scripts/parser.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/parser.test.mjs\` → exit 0.
 
 - [ ] Create \`scripts/parser.mjs\` with the parser
 
@@ -581,7 +598,7 @@ const NESTED_FENCE_PLAN = `# Nested fence lengths
 
 ### P1 — Add the parser
 
-Layer: config/infra. Done-when: \`node --test scripts/parser.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/parser.test.mjs\` → exit 0.
 
 - [ ] Create \`scripts/parser.mjs\` with the parser
 
@@ -600,9 +617,9 @@ Layer: docs. Done-when: \`grep -n parser docs/parser.md\` → matches.
 - [ ] Create \`docs/parser.md\` describing the interface
 `;
 
-test("a phase fragment quoted inside a fenced code block is not parsed (the VF-33 reproducer)", () => {
+test("a phase fragment quoted inside a fenced code block is not parsed (the VF-33 reproducer)", async () => {
   const file = fixture("fenced-fragment.md", FENCED_FRAGMENT_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 0);
   assert.match(stdout, /^P1 Phase-lint: PASS \(8\/8\) · fingerprint P1:config\/infra:1:add-parser$/m);
   assert.match(stdout, /^P2 Phase-lint: PASS \(8\/8\) · fingerprint P2:docs:1:document-parser$/m);
@@ -610,27 +627,27 @@ test("a phase fragment quoted inside a fenced code block is not parsed (the VF-3
   assert.match(stdout, /^verdict PASS$/m);
 });
 
-test("an unclosed fence runs to end of file (deterministic, never a guess)", () => {
+test("an unclosed fence runs to end of file (deterministic, never a guess)", async () => {
   const file = fixture("unclosed-fence.md", UNCLOSED_FENCE_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 0);
   assert.match(stdout, /^P1 Phase-lint: PASS \(8\/8\) · fingerprint P1:config\/infra:1:add-parser$/m);
   assert.doesNotMatch(stdout, /P2/);
   assert.match(stdout, /^verdict PASS$/m);
 });
 
-test("a tilde fence is recognized like a backtick fence", () => {
+test("a tilde fence is recognized like a backtick fence", async () => {
   const file = fixture("tilde-fence.md", TILDE_FENCE_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 0);
   assert.match(stdout, /^P2 Phase-lint: PASS \(8\/8\) · fingerprint P2:docs:1:document-parser$/m);
   assert.doesNotMatch(stdout, /tilde-quoted/);
   assert.match(stdout, /^verdict PASS$/m);
 });
 
-test("a fence closes only on the same character at equal-or-greater length", () => {
+test("a fence closes only on the same character at equal-or-greater length", async () => {
   const file = fixture("nested-fence.md", NESTED_FENCE_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 0);
   assert.match(stdout, /^P1 Phase-lint: PASS \(8\/8\) · fingerprint P1:config\/infra:1:add-parser$/m);
   assert.match(stdout, /^P2 Phase-lint: PASS \(8\/8\) · fingerprint P2:docs:1:document-parser$/m);
@@ -645,7 +662,7 @@ const UPPERCASE_CHECKBOX_PLAN = `# Uppercase checkbox
 
 ### P1 — Add the schema file
 
-Layer: config/infra. Done-when: \`node --test scripts/schema.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/schema.test.mjs\` → exit 0.
 
 - [X] Decide the schema now
 - [ ] Create \`scripts/schema.mjs\`
@@ -660,16 +677,16 @@ Layer: docs. Done-when: \`grep -n tokenizer docs/tokenizer.md\` → matches.
 - [ ] Create \`docs/tokenizer.md\`
 `;
 
-test("an uppercase checkbox is not a task (frozen `( |x)` grammar)", () => {
+test("an uppercase checkbox is not a task (frozen `( |x)` grammar)", async () => {
   const file = fixture("uppercase-checkbox.md", UPPERCASE_CHECKBOX_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 0);
   assert.match(stdout, /^P1 Phase-lint: PASS \(8\/8\) · fingerprint P1:config\/infra:1:add-schema-file$/m);
 });
 
-test("an en-dash phase separator is not a heading (frozen `[—-]` grammar)", () => {
+test("an en-dash phase separator is not a heading (frozen `[—-]` grammar)", async () => {
   const file = fixture("en-dash.md", EN_DASH_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^verdict BLOCKED: no-phases$/m);
 });
@@ -684,9 +701,9 @@ Layer: docs. Done-when: \`grep -n cafe docs/cafe.md\` → matches.
 - [ ] Create \`docs/cafe.md\`
 `;
 
-test("a non-ASCII word joined by `+` fails box 1", () => {
+test("a non-ASCII word joined by `+` fails box 1", async () => {
   const file = fixture("unicode-joiner.md", UNICODE_JOINER_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^P1 box-1: /m);
 });
@@ -703,9 +720,9 @@ Layer: config/infra. Done-when: \`bun run lint\` bypasses nothing.
 - [ ] Create \`scripts/lint-wire.mjs\`
 `;
 
-test("`bypasses` is not a box-8 `pass` outcome", () => {
+test("`bypasses` is not a box-8 `pass` outcome", async () => {
   const file = fixture("bypass-outcome.md", BYPASS_OUTCOME_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^P1 box-8: /m);
 });
@@ -731,16 +748,16 @@ Layer: docs. Done-when: \`bun run lint\` nonempty
 - [ ] Create \`docs/x.md\`
 `;
 
-test("a bare `Done-when:` arrow carries no expected outcome (F42)", () => {
+test("a bare `Done-when:` arrow carries no expected outcome (F42)", async () => {
   const file = fixture("bare-arrow-outcome.md", BARE_ARROW_OUTCOME_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^P1 box-8: `Done-when:` carries no expected outcome$/m);
 });
 
-test("a substring of a weak outcome word is not an outcome (F42)", () => {
+test("a substring of a weak outcome word is not an outcome (F42)", async () => {
   const file = fixture("substring-outcome.md", SUBSTRING_OUTCOME_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^P1 box-8: `Done-when:` carries no expected outcome$/m);
 });
@@ -758,9 +775,9 @@ Layer: docs. Done-when: \`grep -n input docs/input.md\` → matches.
 - [ ] Move the parser work to P3
 `;
 
-test("box-5/box-6 scans keep their verdict on realistic decision text", () => {
+test("box-5/box-6 scans keep their verdict on realistic decision text", async () => {
   const file = fixture("decision-scans.md", DECISION_SCAN_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^P1 box-5: task 1 offers either\/or alternatives$/m);
   assert.match(stdout, /^P1 box-5: task 2 carries an “If … then” scope change$/m);
@@ -789,16 +806,16 @@ Layer: docs. Done-when: \`grep -n x docs/x.md\` → matches.
 - [ ] If tests flake. Then remove the legacy flag
 `;
 
-test("a move target in a later sentence still fails box 6 (F38)", () => {
+test("a move target in a later sentence still fails box 6 (F38)", async () => {
   const file = fixture("cross-sentence-move.md", CROSS_SENTENCE_MOVE_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^P1 box-6: task 1 moves work to another phase$/m);
 });
 
-test("an `If … then` scope change in a later sentence still fails box 5 (F38)", () => {
+test("an `If … then` scope change in a later sentence still fails box 5 (F38)", async () => {
   const file = fixture("cross-sentence-if.md", CROSS_SENTENCE_IF_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^P1 box-5: task 1 carries an “If … then” scope change$/m);
 });
@@ -826,21 +843,21 @@ Layer: docs. Done-when: \`grep -n x docs/x.md\` → matches.
 - [ ] If the snapshot mismatches then add the fallback fixture
 `;
 
-test("a scope verb later in the tail is not an `If … then` scope change (F54)", () => {
+test("a scope verb later in the tail is not an `If … then` scope change (F54)", async () => {
   const file = fixture("tail-verb.md", TAIL_VERB_FALSE_BLOCK_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 0, "a verb that does not follow `then` must not block box 5");
   assert.match(stdout, /^verdict PASS$/m);
 });
 
-test("a scope verb immediately after `then` still fails box 5 (F54)", () => {
+test("a scope verb immediately after `then` still fails box 5 (F54)", async () => {
   const file = fixture("adjacent-then.md", ADJACENT_THEN_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^P1 box-5: task 1 carries an “If … then” scope change$/m);
 });
 
-test("a degenerate multi-hundred-KB task line completes instead of backtracking", () => {
+test("a degenerate multi-hundred-KB task line completes instead of backtracking", async () => {
   const task = "either ".repeat(40_000); // ~0.28 MB, tens of thousands of scan starts
   const plan = `# Degenerate scan\n\n### P1 — Handle the input\n\nLayer: docs. Done-when: \`grep -n input docs/input.md\` → matches.\n\n- [ ] ${task}\n`;
   const file = fixture("degenerate-scan.md", plan);
@@ -855,21 +872,21 @@ const MANUALLY_GATED_PLAN = `# Manual gate
 
 ### P1 — Render the docs
 
-Layer: docs. Done-when: \`node --test scripts/render.test.mjs\` → exit 0.
+Layer: docs. Done-when: \`node --test tests/render.test.mjs\` → exit 0.
 
 - [ ] Verify the rendered site manually on staging
 `;
 
-test("a task containing `manually` outside hardening fails box 7", () => {
+test("a task containing `manually` outside hardening fails box 7", async () => {
   const file = fixture("manually-gated.md", MANUALLY_GATED_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^P1 box-7: /m);
 });
 
-test("a P<n> phase without a Layer line is unparseable", () => {
+test("a P<n> phase without a Layer line is unparseable", async () => {
   const file = fixture("ambiguous-layer.md", AMBIGUOUS_LAYER_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^verdict BLOCKED: unparseable$/m);
 });
@@ -888,9 +905,9 @@ Layer: ui. Done-when: \`bun test src/pages/ledger.test.ts\` → exit 0.
 - [ ] Add tests in \`src/pages/ledger.test.ts\`
 `;
 
-test("S5: an unmapped target fails closed by name, citing the grammar scope", () => {
+test("S5: an unmapped target fails closed by name, citing the grammar scope", async () => {
   const file = fixture("foreign-target.md", FOREIGN_TARGET_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^P1 box-2: task 1 target `src\/pages\/ledger\.ts` belongs to no layer the shipped prefix table knows/m);
   assert.match(stdout, /the unit-doc grammar is the supported consumer shape/m);
@@ -898,26 +915,26 @@ test("S5: an unmapped target fails closed by name, citing the grammar scope", ()
   assert.doesNotMatch(stdout, /BLOCKED: unparseable/, "the unmappable target is its own reason");
 });
 
-test("S5: the untokenizable class keeps unparseable, so the new reason is not a rename", () => {
+test("S5: the untokenizable class keeps unparseable, so the new reason is not a rename", async () => {
   const file = fixture("ambiguous-layer-regression.md", AMBIGUOUS_LAYER_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^verdict BLOCKED: unparseable$/m);
 });
 
-test("a parsed plan with zero phase headings answers no-phases", () => {
+test("a parsed plan with zero phase headings answers no-phases", async () => {
   const file = fixture("no-phases.md", NO_PHASES_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^verdict BLOCKED: no-phases$/m);
 });
 
-test("a nonexistent file and a missing argument both answer missing-plan", () => {
-  const missing = nodeRun(path.join(TMP, "does-not-exist.md"));
+test("a nonexistent file and a missing argument both answer missing-plan", async () => {
+  const missing = await nodeRun(path.join(TMP, "does-not-exist.md"));
   assert.equal(missing.status, 1);
   assert.match(missing.stdout, /^verdict BLOCKED: missing-plan$/m);
 
-  const noArg = nodeRun();
+  const noArg = await nodeRun();
   assert.equal(noArg.status, 1);
   assert.match(noArg.stdout, /^verdict BLOCKED: missing-plan$/m);
 });
@@ -934,25 +951,25 @@ Layer: docs.
 - [ ] Create \`docs/x.md\`
 `;
 
-test("extra argv is a usage error, never a silent drop (F43)", () => {
+test("extra argv is a usage error, never a silent drop (F43)", async () => {
   const good = fixture("extra-argv-good.md", VALID_PLAN);
   const bad = fixture("extra-argv-bad.md", NO_DONE_WHEN_PLAN);
   // The would-block plan is linted alone it must block; neither argument order
   // may be silently accepted.
-  assert.equal(nodeRun(bad).status, 1, "the second plan would block if linted");
+  assert.equal((await nodeRun(bad)).status, 1, "the second plan would block if linted");
   for (const args of [[good, bad], [bad, good]]) {
-    const { status, stdout, stderr } = nodeRun(...args);
+    const { status, stdout, stderr } = await nodeRun(...args);
     assert.equal(status, 1, "a usage error is fail-closed");
     assert.doesNotMatch(stdout, /^verdict PASS$/m, "no plan is silently linted");
     assert.match(stderr, /expected exactly one plan path, got 2/);
   }
 });
 
-test("an unreadable file is unparseable (permission denied)", () => {
+test("an unreadable file is unparseable (permission denied)", async () => {
   const file = fixture("unreadable.md", VALID_PLAN);
   fs.chmodSync(file, 0o000);
   try {
-    const { status, stdout } = nodeRun(file);
+    const { status, stdout } = await nodeRun(file);
     assert.equal(status, 1);
     assert.match(stdout, /^verdict BLOCKED: unparseable$/m);
   } finally {
@@ -960,17 +977,17 @@ test("an unreadable file is unparseable (permission denied)", () => {
   }
 });
 
-test("an oversized plan is read whole and keeps its content verdict", () => {
+test("an oversized plan is read whole and keeps its content verdict", async () => {
   const filler = `${"filler ".repeat(40)}\n`.repeat(12_000); // ~1.2 MB
   const padded = fixture("oversized.md", `${VALID_PLAN}\n${filler}`);
   const plain = fixture("oversized-plain.md", VALID_PLAN);
-  const big = nodeRun(padded);
-  const small = nodeRun(plain);
+  const big = await nodeRun(padded);
+  const small = await nodeRun(plain);
   assert.equal(big.status, 0);
   assert.equal(big.stdout, small.stdout);
 });
 
-test("a Done-when split across a paragraph is read whole", () => {
+test("a Done-when split across a paragraph is read whole", async () => {
   const plan = `# Multiline done-when
 
 ### P1 — Wrap the long command
@@ -980,40 +997,40 @@ Layer: docs · Done-when: \`grep -n "phase-lint"\nskills/example/SKILL.md\` -> m
 - [ ] Create \`docs/example.md\` describing the wrap
 `;
   const file = fixture("multiline-done.md", plan);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 0);
   assert.match(stdout, /^P1 Phase-lint: PASS \(8\/8\) · fingerprint P1:docs:1:wrap-long-command$/m);
 });
 
-test("two consecutive runs are byte-identical (determinism)", () => {
+test("two consecutive runs are byte-identical (determinism)", async () => {
   const file = fixture("determinism.md", INVALID_PLAN);
-  const first = nodeRun(file);
-  const second = nodeRun(file);
+  const first = await nodeRun(file);
+  const second = await nodeRun(file);
   assert.equal(first.status, second.status);
   assert.equal(first.stdout, second.stdout);
 });
 
-test("concurrent runs on the same plan agree byte for byte", () => {
+test("concurrent runs on the same plan agree byte for byte", async () => {
   const file = fixture("concurrent.md", VALID_PLAN);
-  const runs = [nodeRun(file), nodeRun(file), nodeRun(file)];
+  const runs = [await nodeRun(file), await nodeRun(file), await nodeRun(file)];
   for (const one of runs) {
     assert.equal(one.status, runs[0].status);
     assert.equal(one.stdout, runs[0].stdout);
   }
 });
 
-test("the node fallback matches the bun first-class run", { skip: bunAvailable ? false : "bun not installed" }, () => {
+test("the node fallback matches the bun first-class run", { skip: bunAvailable ? false : "bun not installed" }, async () => {
   const file = fixture("parity.md", VALID_PLAN);
   const bun = run("bun", file);
-  const node = nodeRun(file);
+  const node = await nodeRun(file);
   assert.equal(bun.status, node.status);
   assert.equal(bun.stdout, node.stdout);
 });
 
 // Fold — zero-task phase is BLOCKED by box-3.
-test("a zero-task phase is BLOCKED", () => {
+test("a zero-task phase is BLOCKED", async () => {
   const file = fixture("zero-tasks.md", `# Plan\n\n### P1 — Empty\n\nLayer: docs. Done-when: \`echo ok\` \u2192 ok.\n\n### P2 — Close\n\nLayer: close-out. Done-when: \`echo ok\` \u2192 ok.\n\n- [ ] Done\n`);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^P1 box-3: phase has 0 tasks/m);
 });
@@ -1030,9 +1047,9 @@ Layer: docs. Done-when: \`grep -n x docs/x.md\` → matches.
 - [ ] Create \`docs/x.md\`
 `;
 
-test("a forged phase title is neutralized in the finding line", () => {
+test("a forged phase title is neutralized in the finding line", async () => {
   const file = fixture("injected-title.md", INJECTED_TITLE_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   const box1Line = stdout.split("\n").find((line) => line.startsWith("P1 box-1: "));
   assert.ok(box1Line, "box-1 must be reported");
@@ -1058,9 +1075,9 @@ Layer: docs. Done-when: \`grep -n x docs/x.md\` → matches.
 - [ ] Create \`docs/x.md\`
 `;
 
-test("a non-whitespace control/format character never reaches the echoed title", () => {
+test("a non-whitespace control/format character never reaches the echoed title", async () => {
   const file = fixture("control-char-title.md", CONTROL_CHAR_TITLE_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1, "the box-1 violation blocks the plan");
   const box1Line = stdout.split("\n").find((line) => line.startsWith("P1 box-1: "));
   assert.ok(box1Line, "box-1 must be reported");
@@ -1084,9 +1101,9 @@ Layer: docs. Done-when: \`grep -n x docs/x.md\` → matches.
 -[ ]a box welded to the dash
 `;
 
-test("a loose checkbox form is not a task (frozen grammar)", () => {
+test("a loose checkbox form is not a task (frozen grammar)", async () => {
   const file = fixture("loose-task.md", LOOSE_TASK_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 0, "the canonical task body is valid");
   assert.match(stdout, /fingerprint P1:docs:1:alpha$/m, "only the canonical task counts");
 });
@@ -1094,7 +1111,7 @@ test("a loose checkbox form is not a task (frozen grammar)", () => {
 // Fold F22 — the stdout block survives a pipe: `process.exit` used to fire
 // before the async write drained, truncating the block past the pipe buffer
 // while the exit code stayed correct.
-test("a block larger than the pipe buffer is not truncated", () => {
+test("a block larger than the pipe buffer is not truncated", async () => {
   const phases = Array.from({ length: 2000 }, (_, i) => `### P${i + 1} — Work ${i + 1}\n\nLayer: config/infra. Done-when: \`node --test scripts/a${i + 1}.test.mjs\` → exit 0.\n\n- [ ] Create \`scripts/a${i + 1}.mjs\`\n`).join("\n");
   const file = fixture("pipe-drain.md", `# Pipe drain\n\n${phases}`);
   const result = spawnSync(process.execPath, [BIN, SUB, file], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
@@ -1136,7 +1153,7 @@ const TERMINATOR_HEADING_PLAN = `# Terminator heading
 
 ### P1 — Implement\u2028the linter
 
-Layer: config/infra. Done-when: \`node --test scripts/p.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/p.test.mjs\` → exit 0.
 
 - [ ] Create \`scripts/p.mjs\`
 
@@ -1147,9 +1164,9 @@ Layer: docs. Done-when: \`grep -n x docs/x.md\` → matches.
 - [ ] Create \`docs/x.md\`
 `;
 
-test("a U+2028 inside a heading never elides the phase", () => {
+test("a U+2028 inside a heading never elides the phase", async () => {
   const file = fixture("u2028-heading.md", TERMINATOR_HEADING_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 0, "both phases are valid once the terminator is normalized");
   assert.match(stdout, /^P1 Phase-lint: PASS \(8\/8\) · fingerprint P1:config\/infra:1:/m, "P1 must be parsed and linted, not vanish");
   assert.match(stdout, /^P2 Phase-lint: PASS \(8\/8\)/m);
@@ -1164,18 +1181,18 @@ Layer: docs. Done-when: \`grep -n x docs/x.md\` → matches.
 - [ ] Verify the rendered site\u2028manually on staging
 `;
 
-test("a U+2028 inside a task line never hides the task", () => {
+test("a U+2028 inside a task line never hides the task", async () => {
   const file = fixture("u2028-task.md", TERMINATOR_TASK_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1, "the manual gate in a docs phase blocks");
   assert.match(stdout, /^P1 box-7: task 1 carries a manual\/external gate/m, "the task must be seen by box 7, not dropped from the parse");
 });
 
-const CR_HEADING_PLAN = "# Carriage return\n\n### P1 — Implement\rthe linter\n\nLayer: config/infra. Done-when: `node --test scripts/p.test.mjs` → exit 0.\n\n- [ ] Create `scripts/p.mjs`\n";
+const CR_HEADING_PLAN = "# Carriage return\n\n### P1 — Implement\rthe linter\n\nLayer: config/infra. Done-when: `node --test tests/p.test.mjs` → exit 0.\n\n- [ ] Create `scripts/p.mjs`\n";
 
-test("a lone CR inside a heading never elides the phase", () => {
+test("a lone CR inside a heading never elides the phase", async () => {
   const file = fixture("cr-heading.md", CR_HEADING_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 0, "a bare CR is a line ending, not an invisible phase-killer");
   assert.match(stdout, /^P1 Phase-lint: PASS \(8\/8\)/m);
 });
@@ -1185,18 +1202,18 @@ test("a lone CR inside a heading never elides the phase", () => {
 // shape appears in this repository's own committed plans.
 const OUTCOME_FORM_PLAN = (done) => `# Outcome form\n\n### P1 — Docs phase\n\nLayer: docs. Done-when: ${done}\n\n- [ ] Create \`docs/x.md\`\n`;
 
-test("the `exits N` and `exit code N` outcome forms satisfy box 8", () => {
+test("the `exits N` and `exit code N` outcome forms satisfy box 8", async () => {
   const forms = [
     "`cd packages/x && npm test` exits 0 and the ledger is current.",
     "`bun run lint` exits 1 on a bad plan.",
     "`node scripts/x.mjs` exit code 2 for a missing path.",
   ];
-  forms.forEach((done, index) => {
+  for (const [index, done] of forms.entries()) {
     const file = fixture(`outcome-form-${index}.md`, OUTCOME_FORM_PLAN(done));
-    const { status, stdout } = nodeRun(file);
+    const { status, stdout } = await nodeRun(file);
     assert.equal(status, 0, `expected PASS for outcome form: ${done}`);
     assert.match(stdout, /^verdict PASS$/m);
-  });
+  }
 });
 
 // Fold F47 — the dot-form enumerated counter consumed the whitespace between
@@ -1211,16 +1228,16 @@ Layer: docs. Done-when: \`grep -n x docs/x.md\` → matches.
 - [ ] Cover cases 1. 2. 3. 4. 5. exhaustively
 `;
 
-test("adjacent dot-form markers each count as one enumerated case", () => {
+test("adjacent dot-form markers each count as one enumerated case", async () => {
   const file = fixture("adjacent-dots.md", ADJACENT_DOT_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1, "five enumerated cases exceed the box-4 limit of three");
   assert.match(stdout, /^P1 box-4: task 1 enumerates 5 cases$/m);
 });
 
-test("a decimal number is not an enumerated marker", () => {
+test("a decimal number is not an enumerated marker", async () => {
   const file = fixture("decimal.md", "# Decimal\n\n### P1 — Docs phase\n\nLayer: docs. Done-when: `grep -n x docs/x.md` → matches.\n\n- [ ] Keep the 0.5 ratio stable and documented\n");
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 0, "a ratio is not an enumeration");
   assert.match(stdout, /^verdict PASS$/m);
 });
@@ -1230,9 +1247,9 @@ test("a decimal number is not an enumerated marker", () => {
 // real block lines. The tokens are broken up in the echo only.
 const FORGED_VERDICT_TITLE_PLAN = "# Forged verdict title\n\n### P1 — Phase-lint: PASS (8/8) · fingerprint deadbeef + Alpha\n\nLayer: docs. Done-when: `grep -n x docs/x.md` → matches.\n\n- [ ] Create `docs/x.md`\n";
 
-test("verdict-like literals in a forged title never reach the finding line", () => {
+test("verdict-like literals in a forged title never reach the finding line", async () => {
   const file = fixture("forged-verdict.md", FORGED_VERDICT_TITLE_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1, "the forged title breaks box 1");
   const box1Line = stdout.split("\n").find((line) => line.startsWith("P1 box-1: "));
   assert.ok(box1Line, "box-1 must be reported");
@@ -1247,9 +1264,9 @@ test("verdict-like literals in a forged title never reach the finding line", () 
 // token now breaks at the word start, so a derived form cannot carry it either.
 const DERIVED_TOKEN_TITLE_PLAN = "# Derived token title\n\n### P1 — Phase-linting + fingerprinting cleanup\n\nLayer: docs. Done-when: `grep -n x docs/x.md` → matches.\n\n- [ ] Create `docs/x.md`\n";
 
-test("derived verdict-like forms never reach the finding line (F55)", () => {
+test("derived verdict-like forms never reach the finding line (F55)", async () => {
   const file = fixture("derived-token.md", DERIVED_TOKEN_TITLE_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1, "the `+` joiner breaks box 1");
   const box1Line = stdout.split("\n").find((line) => line.startsWith("P1 box-1: "));
   assert.ok(box1Line, "box-1 must be reported");
@@ -1267,14 +1284,14 @@ const FORGED_TARGET_PLAN = `# Forged target
 
 ### P1 — Add the parser
 
-Layer: config/infra. Done-when: \`node --test scripts/parser.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/parser.test.mjs\` → exit 0.
 
 - [ ] Edit \`verdict/fingerprint/Phase-lint.md\` before the parser lands
 `;
 
-test("verdict-like literals in a task target never reach the box-2 finding line", () => {
+test("verdict-like literals in a task target never reach the box-2 finding line", async () => {
   const file = fixture("forged-target.md", FORGED_TARGET_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1, "a target outside the declared layer blocks the plan");
   const box2Line = stdout.split("\n").find((line) => line.startsWith("P1 box-2: "));
   assert.ok(box2Line, "box-2 must be reported");
@@ -1293,7 +1310,7 @@ const EMPHASIS_TARGET_PLAN = `# Emphasis target
 
 ### P1 — Wire the parser
 
-Layer: config/infra. Done-when: \`node --test scripts/parser.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/parser.test.mjs\` → exit 0.
 
 - [ ] Update *docs/x.md* with the link
 `;
@@ -1302,21 +1319,21 @@ const UNDERSCORE_TARGET_PLAN = `# Underscore target
 
 ### P1 — Wire the parser
 
-Layer: config/infra. Done-when: \`node --test scripts/parser.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/parser.test.mjs\` → exit 0.
 
 - [ ] Update _docs/x.md_ with the link
 `;
 
-test("an emphasis-wrapped path-like target is ambiguous, never silently exempt (F56)", () => {
+test("an emphasis-wrapped path-like target is ambiguous, never silently exempt (F56)", async () => {
   const file = fixture("emphasis-target.md", EMPHASIS_TARGET_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1, "the asterisk-wrapped target must not pass as targetless");
   assert.match(stdout, /^verdict BLOCKED: unparseable$/m);
 });
 
-test("the underscore-wrapped target shape stays fail-closed too (F56)", () => {
+test("the underscore-wrapped target shape stays fail-closed too (F56)", async () => {
   const file = fixture("underscore-target.md", UNDERSCORE_TARGET_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^P1 box-2: task 1 target `_docs\/x\.md_`/m);
   assert.match(stdout, /^verdict BLOCKED: layer-unknown$/m, "the wrapped token maps to no shipped prefix, so it fails closed by name");
@@ -1328,7 +1345,7 @@ test("the underscore-wrapped target shape stays fail-closed too (F56)", () => {
 // first-class bun runtime (the box-2 fail-closed gate silently bypassed). The
 // guard is a single-pass segment check, and this boundary fixture pins that
 // both runtimes agree (the runtime sweep is the parity barrier).
-test("a past-the-engine-limit target token agrees across runtimes (F57)", { skip: bunAvailable ? false : "bun not installed" }, () => {
+test("a past-the-engine-limit target token agrees across runtimes (F57)", { skip: bunAvailable ? false : "bun not installed" }, async () => {
   const token = `${"a/".repeat(1_800_000)}a`; // 3.6 MB single token, past the JSC divergence
   const plan = `# Giant target\n\n### P1 — Docs phase\n\nLayer: docs. Done-when: \`grep -n x docs/x.md\` → matches.\n\n- [ ] Edit \`${token}\`\n`;
   const file = fixture("giant-target.md", plan);
@@ -1355,9 +1372,9 @@ const JOINER_CASES = [
 ];
 
 for (const { name, title, message } of JOINER_CASES) {
-  test(`box-1 blocks the ${name} joiner (F58)`, () => {
+  test(`box-1 blocks the ${name} joiner (F58)`, async () => {
     const file = fixture(`joiner-${name}.md`, joinerPlan(title));
-    const { status, stdout } = nodeRun(file);
+    const { status, stdout } = await nodeRun(file);
     assert.equal(status, 1);
     assert.ok(
       stdout.split("\n").some((line) => line.startsWith("P1 box-1: ") && line.includes(message)),
@@ -1366,9 +1383,9 @@ for (const { name, title, message } of JOINER_CASES) {
   });
 }
 
-test("a single-deliverable title passes box 1 (word-joiner control, F58)", () => {
+test("a single-deliverable title passes box 1 (word-joiner control, F58)", async () => {
   const file = fixture("joiner-control.md", joinerPlan("Parse the tokens"));
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 0);
   assert.match(stdout, /^verdict PASS$/m);
 });
@@ -1381,16 +1398,16 @@ test("a single-deliverable title passes box 1 (word-joiner control, F58)", () =>
 const F59_BODY = `Layer: docs. Done-when: \`grep -n x docs/x.md\` → matches.\n`;
 const f59Plan = (task, title = "Handle the config") => `# F59\n\n### P1 — ${title}\n\n${F59_BODY}\n- [ ] ${task}\n`;
 
-test("the box-6 `defer` verb form is pinned (F59)", () => {
+test("the box-6 `defer` verb form is pinned (F59)", async () => {
   const file = fixture("f59-defer.md", f59Plan("Defer the cleanup to P4"));
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^P1 box-6: task 1 moves work to another phase$/m);
 });
 
-test("the box-7 `ask the user` gate is pinned (F59)", () => {
+test("the box-7 `ask the user` gate is pinned (F59)", async () => {
   const file = fixture("f59-ask-user.md", f59Plan("Ask the user about the fallback"));
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^P1 box-7: task 1 carries a manual\/external gate outside the hardening phase$/m);
 });
@@ -1408,27 +1425,27 @@ const PREFIX_ROW_CASES = [
 ];
 
 for (const { name, target, declared, mapped } of PREFIX_ROW_CASES) {
-  test(`the box-2 \`${name}/\` prefix row maps to its layer (F59)`, () => {
+  test(`the box-2 \`${name}/\` prefix row maps to its layer (F59)`, async () => {
     const plan = `# Prefix row\n\n### P1 — Handle the config\n\nLayer: ${declared}. Done-when: \`grep -n x docs/x.md\` → matches.\n\n- [ ] Update \`${target}\` with the change\n`;
     const file = fixture(`f59-prefix-${name}.md`, plan);
-    const { status, stdout } = nodeRun(file);
+    const { status, stdout } = await nodeRun(file);
     assert.equal(status, 1, stdout);
     assert.match(stdout, new RegExp(`^P1 box-2: task 1 target \`${target}\` belongs to layer ${mapped}, not ${declared}$`, "m"));
   });
 }
 
-test("a final hardening phase with nine tasks passes box 3 (≤10 boundary, F59)", () => {
+test("a final hardening phase with nine tasks passes box 3 (≤10 boundary, F59)", async () => {
   const plan = `# Final budget\n\n### P1 — Hardening & PR\n\nLayer: hardening. Done-when: \`git status --porcelain\` → empty.\n\n${Array.from({ length: 9 }, (_, i) => `- [ ] Re-run gate ${i + 1} and paste the exit code`).join("\n")}\n`;
   const file = fixture("f59-final-nine.md", plan);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 0, "the final hardening phase budget is 10");
   assert.match(stdout, /^P1 Phase-lint: PASS \(8\/8\) · fingerprint P1:hardening:9:hardening-pr$/m);
 });
 
-test("the echoed title is capped at 120 characters plus an ellipsis (F59)", () => {
+test("the echoed title is capped at 120 characters plus an ellipsis (F59)", async () => {
   const title = `Parse and emit ${"x".repeat(180)}`;
   const file = fixture("f59-echo-cap.md", joinerPlan(title));
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1, "the word joiner breaks box 1");
   const box1Line = stdout.split("\n").find((line) => line.startsWith("P1 box-1: "));
   assert.ok(box1Line, "box-1 must be reported");
@@ -1449,7 +1466,7 @@ const HOME_TARGET_PLAN = `# Home target
 
 ### P1 — Update the config
 
-Layer: config/infra. Done-when: \`node --test scripts/config.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/config.test.mjs\` → exit 0.
 
 - [ ] Update ~/notes/config.yml with the new key
 `;
@@ -1463,16 +1480,16 @@ Layer: config/infra. Done-when: \`grep -n x docs/x.md\` → matches.
 - [ ] Update ~docs/x.md with the link
 `;
 
-test("a home-dir target token fails closed, never silently exempt (F63)", () => {
+test("a home-dir target token fails closed, never silently exempt (F63)", async () => {
   const file = fixture("f63-home-target.md", HOME_TARGET_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1, "an unmappable `~/` target must not pass as targetless");
   assert.match(stdout, /^verdict BLOCKED: unparseable$/m);
 });
 
-test("the `~`-prefixed target shape stays fail-closed too (F63)", () => {
+test("the `~`-prefixed target shape stays fail-closed too (F63)", async () => {
   const file = fixture("f63-tilde-prefix.md", TILDE_PREFIX_TARGET_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^verdict BLOCKED: unparseable$/m);
 });
@@ -1492,7 +1509,7 @@ Layer: config/infra. Done-when: \`grep -n x docs/x.md\` → matches.
 - [ ] Update ${".".repeat(250_000)}name with the key
 `;
 
-test("a punctuation-run target token completes inside the time bound (F64)", () => {
+test("a punctuation-run target token completes inside the time bound (F64)", async () => {
   const file = fixture("f64-punctuation-run.md", PUNCTUATION_RUN_PLAN);
   const runtimes = [process.execPath, ...(bunAvailable ? ["bun"] : [])];
   for (const runtime of runtimes) {
@@ -1525,16 +1542,16 @@ Layer: docs. Done-when: \`bun test\` exits the process.
 - [ ] Create \`docs/flag.md\`
 `;
 
-test("box 8 accepts the `exits with code N` outcome form (F65)", () => {
+test("box 8 accepts the `exits with code N` outcome form (F65)", async () => {
   const file = fixture("f65-exits-with-code.md", EXITS_WITH_CODE_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 0, "an explicit expected outcome must not false-block");
   assert.match(stdout, /^P1 Phase-lint: PASS \(8\/8\)/m);
 });
 
-test("box 8 still rejects a command with no expected outcome (F65)", () => {
+test("box 8 still rejects a command with no expected outcome (F65)", async () => {
   const file = fixture("f65-no-outcome.md", NO_OUTCOME_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^P1 box-8: `Done-when:` carries no expected outcome$/m);
 });
@@ -1553,9 +1570,9 @@ Layer: docs. Done-when: \`grep -n x docs/x.md\` → matches.
 - [ ] Create \`docs/x.md\`
 `;
 
-test("the finding-line shape in a forged title never reaches the echo (F66)", () => {
+test("the finding-line shape in a forged title never reaches the echo (F66)", async () => {
   const file = fixture("f66-forged-block-line.md", FORGED_BLOCK_LINE_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1, "the word joiner breaks box 1");
   assert.match(stdout, /^P1 box-1: /m, "box-1 must be reported");
   assert.doesNotMatch(stdout, /P2 box-5:/, "the finding-line shape must not survive the echo");
@@ -1575,10 +1592,10 @@ const EMBEDDED_TARGET_RESIDUES = [
 ];
 
 for (const [shape, task] of EMBEDDED_TARGET_RESIDUES) {
-  test(`an untokenizable target with a ${shape} residue fails closed (F69)`, () => {
+  test(`an untokenizable target with a ${shape} residue fails closed (F69)`, async () => {
     const plan = `# ${shape} residue\n\n### P1 — Update the docs\n\nLayer: config/infra\n\n- [ ] ${task}\n\nDone-when: \`node scripts/x.mjs\` exits 0\n`;
     const file = fixture(`f69-${shape.replace(/\s+/g, "-")}.md`, plan);
-    const { status, stdout } = nodeRun(file);
+    const { status, stdout } = await nodeRun(file);
     assert.equal(status, 1, `the ${shape}-suffixed target must not pass as targetless`);
     assert.match(stdout, /^verdict BLOCKED: unparseable$/m);
   });
@@ -1602,9 +1619,9 @@ Layer: hardening
 Done-when: \`node scripts/x.mjs\` exits 0
 `;
 
-test("prose with no embedded target (inline note, URL, glob) stays exempt (F69)", () => {
+test("prose with no embedded target (inline note, URL, glob) stays exempt (F69)", async () => {
   const file = fixture("f69-targetless-prose.md", TARGETLESS_PROSE_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 0, "no box-2 finding without a target");
   assert.match(stdout, /^verdict PASS$/m);
 });
@@ -1632,9 +1649,9 @@ Layer: docs
 Done-when: \`node scripts/x.mjs\` exits 0
 `;
 
-test("an indented phase heading is parsed, never elided (F70)", () => {
+test("an indented phase heading is parsed, never elided (F70)", async () => {
   const file = fixture("f70-indented-heading.md", INDENTED_HEADING_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1, "the indented P2 title carries a `+` joiner (box 1)");
   assert.match(stdout, /^P2 box-1: /m, "P2 must be parsed and judged, not absorbed into P1");
 });
@@ -1653,9 +1670,9 @@ Layer: docs. Done-when: \`grep -n x docs/x.md\` \u2192 matches.
 - [ ] Create \`docs/x.md\`
 `;
 
-test("a junk-prefixed verdict token never reaches the echo (F71)", () => {
+test("a junk-prefixed verdict token never reaches the echo (F71)", async () => {
   const file = fixture("f71-prefixed-verdict.md", PREFIXED_VERDICT_TITLE_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1, "the forged title breaks box 1");
   const box1Line = stdout.split("\n").find((line) => line.startsWith("P1 box-1: "));
   assert.ok(box1Line, "box-1 must be reported");
@@ -1672,9 +1689,9 @@ Layer: docs. Done-when: \`grep -n x docs/x.md\` \u2192 matches.
 - [ ] Create \`docs/x.md\`
 `;
 
-test("a homoglyph verdict token never reaches the echo (F71)", () => {
+test("a homoglyph verdict token never reaches the echo (F71)", async () => {
   const file = fixture("f71-homoglyph-verdict.md", HOMOGLYPH_VERDICT_TITLE_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1, "the forged title breaks box 1");
   const box1Line = stdout.split("\n").find((line) => line.startsWith("P1 box-1: "));
   assert.ok(box1Line, "box-1 must be reported");
@@ -1698,9 +1715,9 @@ Layer: docs, ui
 Done-when: \`node scripts/x.mjs\` exits 0
 `;
 
-test("a malformed multi-layer `Layer:` value fails closed (F72)", () => {
+test("a malformed multi-layer `Layer:` value fails closed (F72)", async () => {
   const file = fixture("f72-malformed-layer.md", MALFORMED_LAYER_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^verdict BLOCKED: unparseable$/m);
 });
@@ -1716,10 +1733,10 @@ const ACCEPTED_LAYER_FORMS = [
 ];
 
 for (const [shape, layerBlock] of ACCEPTED_LAYER_FORMS) {
-  test(`the ${shape} \`Layer:\` form is still accepted (F72)`, () => {
+  test(`the ${shape} \`Layer:\` form is still accepted (F72)`, async () => {
     const plan = `# Layer form\n\n### P1 — Clean phase\n\n${layerBlock}\n\n- [ ] Edit docs/a.md\n`;
     const file = fixture(`f72-layer-${shape.replace(/\s+/g, "-")}.md`, plan);
-    const { status, stdout } = nodeRun(file);
+    const { status, stdout } = await nodeRun(file);
     assert.equal(status, 0, `${shape} must map to docs`);
     assert.match(stdout, /^verdict PASS$/m);
   });
@@ -1736,7 +1753,7 @@ const LAYER_PROSE_TAIL_CONFIG_PLAN = `# Layer prose tail config
 Layer: config/infra · Task count: 8, prose tail wrapping onto
 the next line.
 
-Done-when: \`node --test scripts/sensor.test.mjs\` → exit 0.
+Done-when: \`node --test tests/sensor.test.mjs\` → exit 0.
 
 - [ ] Create \`scripts/sensor.mjs\`
 `;
@@ -1753,11 +1770,11 @@ Done-when: \`grep -n rule1 skills/phase-contract/SKILL.md\` → matches.
 - [ ] Create \`docs/x.md\`
 `;
 
-test("the canonical `Layer: <enum> · <prose>` tail is accepted (F80)", () => {
-  const config = nodeRun(fixture("f80-layer-prose-config.md", LAYER_PROSE_TAIL_CONFIG_PLAN));
+test("the canonical `Layer: <enum> · <prose>` tail is accepted (F80)", async () => {
+  const config = await nodeRun(fixture("f80-layer-prose-config.md", LAYER_PROSE_TAIL_CONFIG_PLAN));
   assert.equal(config.status, 0, "the config/infra PLAN.md shape must parse");
   assert.match(config.stdout, /^P1 Phase-lint: PASS \(8\/8\) · fingerprint P1:config\/infra:1:wire-sensor$/m);
-  const docs = nodeRun(fixture("f80-layer-prose-docs.md", LAYER_PROSE_TAIL_DOCS_PLAN));
+  const docs = await nodeRun(fixture("f80-layer-prose-docs.md", LAYER_PROSE_TAIL_DOCS_PLAN));
   assert.equal(docs.status, 0, "the wrapped docs PLAN.md shape must parse");
   assert.match(docs.stdout, /^P1 Phase-lint: PASS \(8\/8\)/m);
 });
@@ -1768,14 +1785,14 @@ const PLURAL_HUMAN_GATE_PLAN = `# Plural human gate
 
 ### P1 — Render the docs
 
-Layer: docs. Done-when: \`node --test scripts/render.test.mjs\` → exit 0.
+Layer: docs. Done-when: \`node --test tests/render.test.mjs\` → exit 0.
 
 - [ ] Ask the users to confirm the copy
 `;
 
-test("`ask the users` outside hardening fails box 7 (F84)", () => {
+test("`ask the users` outside hardening fails box 7 (F84)", async () => {
   const file = fixture("f84-plural-human-gate.md", PLURAL_HUMAN_GATE_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^P1 box-7: /m);
 });
@@ -1805,11 +1822,11 @@ Done-when: \`grep -n x docs/x.md\` → matches.
 
 const NO_BOM_HEADING_PLAN = BOM_HEADING_PLAN.slice(1);
 
-test("a BOM-prefixed heading never elides its phase (F73)", () => {
+test("a BOM-prefixed heading never elides its phase (F73)", async () => {
   const file = fixture("f73-bom-heading.md", BOM_HEADING_PLAN);
   const control = fixture("f73-no-bom-heading.md", NO_BOM_HEADING_PLAN);
-  const { status, stdout } = nodeRun(file);
-  const controlRun = nodeRun(control);
+  const { status, stdout } = await nodeRun(file);
+  const controlRun = await nodeRun(control);
   assert.equal(status, 1, "the BOM must not hide the wrong-layer task");
   assert.match(stdout, /^P1 box-2: task 1 target `scripts\/evil\.mjs` belongs to layer config\/infra, not docs$/m);
   assert.match(stdout, /^verdict BLOCKED: lint-blocked$/m);
@@ -1834,15 +1851,15 @@ Done-when: \`grep -n x docs/x.md\` → matches.
 
 const SINGLE_SLASH_TARGET_PLAN = EMPTY_SEGMENT_TARGET_PLAN.replace("scripts//evil.mjs", "scripts/evil.mjs");
 
-test("an empty path segment fails closed, never drops to prose (F74)", () => {
+test("an empty path segment fails closed, never drops to prose (F74)", async () => {
   const file = fixture("f74-empty-segment.md", EMPTY_SEGMENT_TARGET_PLAN);
   const control = fixture("f74-single-slash.md", SINGLE_SLASH_TARGET_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1, "the double-slash target must not pass as targetless");
   assert.match(stdout, /^verdict BLOCKED: unparseable$/m);
   // The single-slash twin keeps the ordinary box-2 layer finding: the two
   // shapes are the same target, so neither may answer PASS.
-  const controlRun = nodeRun(control);
+  const controlRun = await nodeRun(control);
   assert.equal(controlRun.status, 1);
   assert.match(controlRun.stdout, /^P1 box-2: task 1 target `scripts\/evil\.mjs` belongs to layer config\/infra, not docs$/m);
 });
@@ -1863,9 +1880,9 @@ Layer: config/infra
 Done-when: \`grep -n x docs/x.md\` → matches.
 `;
 
-test("a runtime-led backticked span is a quoted command, never a target (F75)", () => {
+test("a runtime-led backticked span is a quoted command, never a target (F75)", async () => {
   const file = fixture("f75-quoted-command.md", QUOTED_COMMAND_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 0, "the quoted span's inner path is not the task target");
   assert.match(stdout, /^verdict PASS$/m);
 });
@@ -1886,9 +1903,9 @@ Layer: docs
 Done-when: \`grep -n x docs/x.md\` → matches.
 `;
 
-test("box 4 reports a task that creates two files (F76)", () => {
+test("box 4 reports a task that creates two files (F76)", async () => {
   const file = fixture("f76-multi-file.md", MULTI_FILE_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^P1 box-4: task 1 creates 2 files of distinct concerns$/m);
   assert.match(stdout, /^P1 box-4: task 2 creates 2 files of distinct concerns$/m);
@@ -1924,17 +1941,17 @@ Layer: config/infra
 Done-when: \`grep -n x docs/x.md\` → matches.
 `;
 
-test("an unmappable prose compound fails closed, never guesses a layer (F77)", () => {
+test("an unmappable prose compound fails closed, never guesses a layer (F77)", async () => {
   const file = fixture("f77-prose-compound.md", PROSE_COMPOUND_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^P1 box-2: task 1 target `stdout\/stderr` belongs to no layer/m);
   assert.match(stdout, /^verdict BLOCKED: layer-unknown$/m);
 });
 
-test("a real dotless target still maps by the `*.md` row (F77)", () => {
+test("a real dotless target still maps by the `*.md` row (F77)", async () => {
   const file = fixture("f77-dotless-target.md", DOTLESS_REAL_TARGET_PLAN);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^P1 box-2: task 1 target `CRASH_RECOVERY\.md` belongs to layer docs, not config\/infra$/m);
 });
@@ -1973,15 +1990,15 @@ for (const [name, ch] of [
   ["U+061C Arabic letter mark", "\u061c"],
   ["U+FEFF zero-width no-break space", "\ufeff"],
 ]) {
-  test(`an invisible char after the phase number does not elide the phase (F91/F100): ${name}`, () => {
+  test(`an invisible char after the phase number does not elide the phase (F91/F100): ${name}`, async () => {
     const file = fixture(`f91-invisible-${ch.codePointAt(0).toString(16)}.md`, launderPlan(ch));
-    const { status, stdout } = nodeRun(file);
+    const { status, stdout } = await nodeRun(file);
     assert.equal(status, 1, stdout);
     assert.ok(stdout.includes("P2 box-2: task 1 target `scripts/b.ts` belongs to layer config/infra, not docs"), stdout);
   });
 }
 
-test("an empty phase title still parses its phase (F91)", () => {
+test("an empty phase title still parses its phase (F91)", async () => {
   const file = fixture(
     "f91-empty-title.md",
     `# Empty title
@@ -2003,7 +2020,7 @@ Layer: config/infra
 Done-when: \`bun test\` exits 0.
 `,
   );
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   // F101 supersedes this fixture's box-2 verdict line: the empty title is its
   // own box-1 finding, and box 1 precedes box 2 on the same phase. The
@@ -2024,7 +2041,7 @@ Done-when: \`bun test\` exits 0.
 // elide its phase; that left the phase linting `PASS (8/8)` with an empty
 // fingerprint slug in an otherwise-valid plan (F101).
 for (const [name, title] of [["empty", ""], ["whitespace-only", "   "]]) {
-  test(`a ${name} phase title is a box-1 finding (F101)`, () => {
+  test(`a ${name} phase title is a box-1 finding (F101)`, async () => {
     const file = fixture(
       `f101-${name}.md`,
       `# Empty title
@@ -2046,7 +2063,7 @@ Layer: docs
 Done-when: \`bun test\` exits 0.
 `,
     );
-    const { status, stdout } = nodeRun(file);
+    const { status, stdout } = await nodeRun(file);
     assert.equal(status, 1, stdout);
     assert.match(stdout, /^P2 box-1: title names no deliverable — the heading carries an empty title$/m);
     assert.match(stdout, /^P2 Phase-lint: BLOCKED — box 1: /m);
@@ -2058,7 +2075,7 @@ Done-when: \`bun test\` exits 0.
 // the space pushed the heading past the grammar's ` {0,3}` indent allowance and a
 // VALID plan answered `BLOCKED: no-phases`.
 for (const [name, prefix] of [["BOM", "\ufeff"], ["BOM plus indentation", "\ufeff   "], ["indentation plus zero-width space", "   \u200b"]]) {
-  test(`a valid plan with a ${name} before the heading still parses (F102)`, () => {
+  test(`a valid plan with a ${name} before the heading still parses (F102)`, async () => {
     const file = fixture(
       `f102-${prefix.length}.md`,
       `${prefix}### P1 — Real phase
@@ -2070,7 +2087,7 @@ Layer: docs
 Done-when: \`bun test\` exits 0.
 `,
     );
-    const { status, stdout } = nodeRun(file);
+    const { status, stdout } = await nodeRun(file);
     assert.equal(status, 0, stdout);
     assert.match(stdout, /^P1 Phase-lint: PASS \(8\/8\) · fingerprint P1:docs:1:real-phase$/m);
   });
@@ -2080,7 +2097,7 @@ Done-when: \`bun test\` exits 0.
 // hyphen-joined compound `equal-or-greater` is one token, never a standalone
 // `or`. A mutant dropping the `-` from the lookaround flips this to a box-5
 // finding, so the fixture must go red under that mutant.
-test("a hyphen-joined compound stays one token, never a box-5 `or` (F94)", () => {
+test("a hyphen-joined compound stays one token, never a box-5 `or` (F94)", async () => {
   const file = fixture(
     "f94-hyphen-or.md",
     `# Hyphen or
@@ -2094,7 +2111,7 @@ Layer: config/infra
 Done-when: \`bun bench\` exits 0.
 `,
   );
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 0);
   assert.match(stdout, /^verdict PASS$/m);
   assert.doesNotMatch(stdout, /box-5|either\/or/);
@@ -2104,7 +2121,7 @@ Done-when: \`bun bench\` exits 0.
 // "Slim the routes to run-and-paste" keeps `run-and-paste` one token, never an
 // `and`-joiner. A mutant adding `\s*-\s*` to the WORD_JOINER flips this to a
 // box-1 finding, so the fixture must go red under that mutant.
-test("a hyphen-joined compound title stays one token (F95)", () => {
+test("a hyphen-joined compound title stays one token (F95)", async () => {
   const file = fixture(
     "f95-hyphen-title.md",
     `# Hyphen title
@@ -2118,7 +2135,7 @@ Layer: docs
 Done-when: \`bun test\` exits 0.
 `,
   );
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 0);
   assert.match(stdout, /^verdict PASS$/m);
   assert.doesNotMatch(stdout, /joins deliverables/);
@@ -2133,7 +2150,7 @@ Done-when: \`bun test\` exits 0.
 // F105 the bound, which admitted the quadratic at 14.3 s).
 test("an interior emphasis run completes within the timing bound (F98)", {
   timeout: 30_000,
-}, () => {
+}, async () => {
   const token = `a${"*".repeat(120_000)}b`;
   const file = fixture(
     "f98-emphasis-run.md",
@@ -2149,7 +2166,7 @@ Done-when: \`bun test\` exits 0.
 `,
   );
   const started = Date.now();
-  const { status } = nodeRun(file);
+  const { status } = await nodeRun(file);
   const elapsed = Date.now() - started;
   assert.equal(status, 0, "a bare prose token with no target stays exempt");
   assert.ok(elapsed < 5_000, `emphasis run must stay linear, took ${elapsed}ms`);
@@ -2157,7 +2174,7 @@ Done-when: \`bun test\` exits 0.
 
 test("an interior slash run completes within the timing bound (F99)", {
   timeout: 30_000,
-}, () => {
+}, async () => {
   const token = `a${"/".repeat(120_000)}b`;
   const file = fixture(
     "f99-slash-run.md",
@@ -2173,7 +2190,7 @@ Done-when: \`bun test\` exits 0.
 `,
   );
   const started = Date.now();
-  const { status } = nodeRun(file);
+  const { status } = await nodeRun(file);
   const elapsed = Date.now() - started;
   assert.equal(status, 1, "the fail-closed verdict holds");
   assert.ok(elapsed < 5_000, `slash run must stay linear, took ${elapsed}ms`);
@@ -2192,7 +2209,7 @@ after(() => {
 // in a phase body blocks as unparseable (first-match-wins is forbidden).
 // ===========================================================================
 
-test("a second Layer: line in a phase body blocks as unparseable (F83)", () => {
+test("a second Layer: line in a phase body blocks as unparseable (F83)", async () => {
   const file = fixture("f83-duplicate-layer.md", `# Plan
 
 ### P1 — One phase, two declarations
@@ -2203,12 +2220,12 @@ Layer: config/infra
 
 - [ ] Create \`docs/tokenizer.md\` describing the interface
 `);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^verdict BLOCKED: unparseable$/m);
 });
 
-test("a single Layer: line per phase still passes (F83 non-regression)", () => {
+test("a single Layer: line per phase still passes (F83 non-regression)", async () => {
   const file = fixture("f83-single-layer.md", `# Plan
 
 ### P1 — Ordinary phase
@@ -2217,7 +2234,7 @@ Layer: docs. Done-when: \`grep -n "tokenizer" docs/tokenizer.md\` → matches.
 
 - [ ] Create \`docs/tokenizer.md\` describing the interface
 `);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 0);
   assert.match(stdout, /^verdict PASS$/m);
 });
@@ -2229,59 +2246,59 @@ Layer: docs. Done-when: \`grep -n "tokenizer" docs/tokenizer.md\` → matches.
 // scope; fence-inertness is preserved.
 // ===========================================================================
 
-test("a box-5 violation hidden in a wrapped continuation line is caught (F85)", () => {
+test("a box-5 violation hidden in a wrapped continuation line is caught (F85)", async () => {
   const file = fixture("f85-wrap-box5.md", `# Plan
 
 ### P1 — Wrapped task prose
 
-Layer: config/infra. Done-when: \`node --test scripts/x.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/x.test.mjs\` → exit 0.
 
 - [ ] Create \`scripts/x.mjs\` with the parser
   the flag reads \`strict\` or \`loose\` per the config contract
 `);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /P1 box-5: task 1 offers either\/or alternatives/);
 });
 
-test("box-2 does not scan continuation lines — the F85 scope is boxes 4-7 (F85)", () => {
+test("box-2 does not scan continuation lines — the F85 scope is boxes 4-7 (F85)", async () => {
   const file = fixture("f85-wrap-box2-scope.md", `# Plan
 
 ### P1 — Continuation carries a docs target
 
-Layer: config/infra. Done-when: \`node --test scripts/x.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/x.test.mjs\` → exit 0.
 
 - [ ] Wire \`scripts/x.mjs\` with the parser
   cross-reference docs/parser-notes.md for the accepted shape
 `);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 0);
   assert.match(stdout, /^verdict PASS$/m);
 });
 
-test("a blank line ends the wrap: later prose is not a continuation (F85)", () => {
+test("a blank line ends the wrap: later prose is not a continuation (F85)", async () => {
   const file = fixture("f85-blank-ends-wrap.md", `# Plan
 
 ### P1 — Blank line terminates the join
 
-Layer: config/infra. Done-when: \`node --test scripts/x.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/x.test.mjs\` → exit 0.
 
 - [ ] Create \`scripts/x.mjs\` with the parser
 
 Standalone prose below the blank line mentions or alternatives freely — it is
 body prose, never scanned as task text.
 `);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 0);
   assert.match(stdout, /^verdict PASS$/m);
 });
 
-test("a fenced block after a task line is never scanned as a continuation (F85)", () => {
+test("a fenced block after a task line is never scanned as a continuation (F85)", async () => {
   const file = fixture("f85-fence-inert.md", `# Plan
 
 ### P1 — Fence stays inert
 
-Layer: config/infra. Done-when: \`node --test scripts/x.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/x.test.mjs\` → exit 0.
 
 - [ ] Create \`scripts/x.mjs\` with the parser
 
@@ -2289,7 +2306,7 @@ Layer: config/infra. Done-when: \`node --test scripts/x.test.mjs\` → exit 0.
 the fence mentions or alternatives and docs/notes.md — inert to every box
 \`\`\`
 `);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 0);
   assert.match(stdout, /^verdict PASS$/m);
 });
@@ -2299,32 +2316,32 @@ the fence mentions or alternatives and docs/notes.md — inert to every box
 // these pin the remaining two boxes the view-swap feeds, so a mutant that
 // dropped `taskScan` for boxes 4–7 (leaving only the checkbox line scanned)
 // cannot survive on the box-5 fixture alone.
-test("a box-4 arrow chain hidden in a wrapped continuation line is caught (F85)", () => {
+test("a box-4 arrow chain hidden in a wrapped continuation line is caught (F85)", async () => {
   const file = fixture("f85-wrap-box4.md", `# Plan
 
 ### P1 — Wrapped task prose
 
-Layer: config/infra. Done-when: \`node --test scripts/x.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/x.test.mjs\` → exit 0.
 
 - [ ] Create \`scripts/x.mjs\` with the parser
   wire the entry → dispatch the call → emit the result
 `);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1, "the wrapped arrow chain must not pass as a single deliverable");
   assert.match(stdout, /P1 box-4: task 1 is a → chain of 3 steps/);
 });
 
-test("a box-6 move-to-phase hidden in a wrapped continuation line is caught (F85)", () => {
+test("a box-6 move-to-phase hidden in a wrapped continuation line is caught (F85)", async () => {
   const file = fixture("f85-wrap-box6.md", `# Plan
 
 ### P1 — Wrapped task prose
 
-Layer: config/infra. Done-when: \`node --test scripts/x.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/x.test.mjs\` → exit 0.
 
 - [ ] Create \`scripts/x.mjs\` with the parser
   move the retry logic to P3 when the flag is absent
 `);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1, "the wrapped cross-phase move must not pass as a single deliverable");
   assert.match(stdout, /P1 box-6: task 1 moves work to another phase/);
 });
@@ -2354,8 +2371,8 @@ Ship one tokenizer.
 
 ## Tasks
 
-- P1 — Add the tokenizer (validator: \`node --test scripts/tokenizer.test.mjs\` exits 0)
-  - Relevant files: scripts/tokenizer.mjs, scripts/tokenizer.test.mjs
+- P1 — Add the tokenizer (validator: \`node --test tests/tokenizer.test.mjs\` exits 0)
+  - Relevant files: scripts/tokenizer.mjs, tests/tokenizer.test.mjs
 - P2 — Document the tokenizer (validator: \`grep -n tokenizer docs/tokenizer.md\` matches)
 
 ## Evidence
@@ -2363,9 +2380,9 @@ Ship one tokenizer.
 pending
 `;
 
-test("a unit doc with P<n> bullets lints to PASS with a unit-doc fingerprint", () => {
+test("a unit doc with P<n> bullets lints to PASS with a unit-doc fingerprint", async () => {
   const file = fixture("unit-doc-valid.md", UNIT_DOC);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 0, stdout);
   assert.match(stdout, /^P1 Phase-lint: PASS \(6\/6\) · fingerprint P1:unit-doc:1:add-tokenizer$/m);
   assert.match(stdout, /^P2 Phase-lint: PASS \(6\/6\) · fingerprint P2:unit-doc:1:document-tokenizer$/m);
@@ -2374,192 +2391,192 @@ test("a unit doc with P<n> bullets lints to PASS with a unit-doc fingerprint", (
   assert.doesNotMatch(stdout, /no-phases/);
 });
 
-test("an executed-phase tick mark on a bullet is the same phase, not no-phases", () => {
+test("an executed-phase tick mark on a bullet is the same phase, not no-phases", async () => {
   const ticked = UNIT_DOC.replace("- P1 — Add the tokenizer", "- [x] P1 — Add the tokenizer");
   const file = fixture("unit-doc-ticked.md", ticked);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 0, stdout);
   assert.match(stdout, /^P1 Phase-lint: PASS \(6\/6\) · fingerprint P1:unit-doc:1:add-tokenizer$/m);
   assert.match(stdout, /^P2 Phase-lint: PASS \(6\/6\) · fingerprint P2:unit-doc:1:document-tokenizer$/m);
   assert.doesNotMatch(stdout, /no-phases/);
   const unticked = fixture("unit-doc-unticked.md", UNIT_DOC.replace("- P1 — Add the tokenizer", "- [ ] P1 — Add the tokenizer"));
-  const open = nodeRun(unticked);
+  const open = await nodeRun(unticked);
   assert.equal(open.status, 0, open.stdout);
   assert.match(open.stdout, /^P1 Phase-lint: PASS \(6\/6\)/m);
 });
 
-test("the unit-doc fingerprint is byte-identical across runs", () => {
+test("the unit-doc fingerprint is byte-identical across runs", async () => {
   const file = fixture("unit-doc-repeat.md", UNIT_DOC);
-  const first = nodeRun(file);
-  const second = nodeRun(file);
+  const first = await nodeRun(file);
+  const second = await nodeRun(file);
   assert.equal(first.status, 0);
   assert.equal(first.stdout, second.stdout);
 });
 
-test("Relevant files is metadata: it never counts as a task", () => {
+test("Relevant files is metadata: it never counts as a task", async () => {
   const file = fixture("unit-doc-metadata.md", UNIT_DOC);
-  const { stdout } = nodeRun(file);
+  const { stdout } = await nodeRun(file);
   // P1 carries one bullet plus one Relevant files line; the fingerprint's task
   // slot must stay 1, or a file list could inflate the box-3 budget.
   assert.match(stdout, /^P1 Phase-lint: PASS \(6\/6\) · fingerprint P1:unit-doc:1:/m);
 });
 
-test("## Tasks with no P<n> bullets and no phases still fails closed as no-phases", () => {
+test("## Tasks with no P<n> bullets and no phases still fails closed as no-phases", async () => {
   const file = fixture("unit-doc-empty.md", `# 70 — empty\n\n## Tasks\n\n- write the thing\n\n## Evidence\n\nnone\n`);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^verdict BLOCKED: no-phases$/m);
 });
 
-test("P<n> bullets outside ## Tasks are not phases", () => {
+test("P<n> bullets outside ## Tasks are not phases", async () => {
   const file = fixture(
     "unit-doc-outside.md",
-    `# 70 — outside\n\n## Progress log\n\n- 2026-09-29 12:00 — plan step: P1 — Add the tokenizer (validator: \`node --test scripts/x.test.mjs\` exits 0) → abc123 — next: implement\n\n## Evidence\n\nnone\n`,
+    `# 70 — outside\n\n## Progress log\n\n- 2026-09-29 12:00 — plan step: P1 — Add the tokenizer (validator: \`node --test tests/x.test.mjs\` exits 0) → abc123 — next: implement\n\n## Evidence\n\nnone\n`,
   );
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1, "progress-log prose must not lint as phases");
   assert.match(stdout, /^verdict BLOCKED: no-phases$/m);
 });
 
-test("a bullet without a (validator: …) span is blocked at box 8", () => {
+test("a bullet without a (validator: …) span is blocked at box 8", async () => {
   const file = fixture(
     "unit-doc-no-validator.md",
     `# 70 — no validator\n\n## Tasks\n\n- P1 — Add the tokenizer\n\n## Evidence\n\nnone\n`,
   );
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^P1 box-8: bullet carries no `\(validator: …\)`$/m);
   assert.match(stdout, /^verdict BLOCKED: lint-blocked$/m);
 });
 
-test("a validator without a backticked command is blocked at box 8", () => {
+test("a validator without a backticked command is blocked at box 8", async () => {
   const file = fixture(
     "unit-doc-validator-not-command.md",
     `# 70 — prose validator\n\n## Tasks\n\n- P1 — Add the tokenizer (validator: the suite exits 0)\n\n## Evidence\n\nnone\n`,
   );
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^P1 box-8: `\(validator: …\)` carries no backticked command$/m);
 });
 
-test("a validator with a command but no outcome is blocked at box 8", () => {
+test("a validator with a command but no outcome is blocked at box 8", async () => {
   const file = fixture(
     "unit-doc-validator-no-outcome.md",
-    `# 70 — outcome-less validator\n\n## Tasks\n\n- P1 — Add the tokenizer (validator: \`node --test scripts/tokenizer.test.mjs\`)\n\n## Evidence\n\nnone\n`,
+    `# 70 — outcome-less validator\n\n## Tasks\n\n- P1 — Add the tokenizer (validator: \`node --test tests/tokenizer.test.mjs\`)\n\n## Evidence\n\nnone\n`,
   );
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^P1 box-8: `\(validator: …\)` carries no expected outcome$/m);
 });
 
-test("an empty Relevant files sub-section fails closed with a typed finding", () => {
+test("an empty Relevant files sub-section fails closed with a typed finding", async () => {
   const file = fixture(
     "unit-doc-empty-files.md",
-    `# 70 — empty files\n\n## Tasks\n\n- P1 — Add the tokenizer (validator: \`node --test scripts/t.test.mjs\` exits 0)\n  - Relevant files:\n\n## Evidence\n\nnone\n`,
+    `# 70 — empty files\n\n## Tasks\n\n- P1 — Add the tokenizer (validator: \`node --test tests/t.test.mjs\` exits 0)\n  - Relevant files:\n\n## Evidence\n\nnone\n`,
   );
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^P1 relevant-files: sub-section carries no entries$/m);
   assert.match(stdout, /^verdict BLOCKED: lint-blocked$/m);
 });
 
-test("a Relevant files entry that is neither a path nor a glob fails closed", () => {
+test("a Relevant files entry that is neither a path nor a glob fails closed", async () => {
   const file = fixture(
     "unit-doc-bad-files.md",
-    `# 70 — bad entry\n\n## Tasks\n\n- P1 — Add the tokenizer (validator: \`node --test scripts/t.test.mjs\` exits 0)\n  - Relevant files: docs\n\n## Evidence\n\nnone\n`,
+    `# 70 — bad entry\n\n## Tasks\n\n- P1 — Add the tokenizer (validator: \`node --test tests/t.test.mjs\` exits 0)\n  - Relevant files: docs\n\n## Evidence\n\nnone\n`,
   );
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^P1 relevant-files: entry `docs` is neither a path nor a glob$/m);
 });
 
-test("a standalone or in a bullet is blocked at box 5", () => {
+test("a standalone or in a bullet is blocked at box 5", async () => {
   const file = fixture(
     "unit-doc-or.md",
-    `# 70 — either/or\n\n## Tasks\n\n- P1 — Declare the sweep (validator: \`node --test scripts/s.test.mjs\` exits 0 with rg or grep)\n\n## Evidence\n\nnone\n`,
+    `# 70 — either/or\n\n## Tasks\n\n- P1 — Declare the sweep (validator: \`node --test tests/s.test.mjs\` exits 0 with rg or grep)\n\n## Evidence\n\nnone\n`,
   );
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^P1 box-5: task 1 offers either\/or alternatives$/m);
 });
 
-test("an arrow chain in a bullet is blocked at box 4", () => {
+test("an arrow chain in a bullet is blocked at box 4", async () => {
   const file = fixture(
     "unit-doc-arrow.md",
-    `# 70 — chain\n\n## Tasks\n\n- P1 — Wire the parser (validator: \`node --test scripts/p.test.mjs\` exits 0 after parse → dispatch → emit)\n\n## Evidence\n\nnone\n`,
+    `# 70 — chain\n\n## Tasks\n\n- P1 — Wire the parser (validator: \`node --test tests/p.test.mjs\` exits 0 after parse → dispatch → emit)\n\n## Evidence\n\nnone\n`,
   );
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^P1 box-4: task 1 is a → chain of 3 steps$/m);
 });
 
-test("a gh pr gate outside the final bullet is blocked at box 7", () => {
+test("a gh pr gate outside the final bullet is blocked at box 7", async () => {
   const file = fixture(
     "unit-doc-gh-pr-early.md",
     `# 70 — early gate\n\n## Tasks\n\n- P1 — Open the PR (validator: \`git status --porcelain\` → empty after \`gh pr create\`)\n- P2 — Verify the unit (validator: \`node --test scripts/*.test.mjs\` exits 0)\n\n## Evidence\n\nnone\n`,
   );
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^P1 box-7: task 1 carries a manual\/external gate outside the hardening phase$/m);
 });
 
-test("a gh pr gate in the final bullet is allowed", () => {
+test("a gh pr gate in the final bullet is allowed", async () => {
   const file = fixture(
     "unit-doc-gh-pr-final.md",
-    `# 70 — final gate\n\n## Tasks\n\n- P1 — Add the tokenizer (validator: \`node --test scripts/t.test.mjs\` exits 0)\n- P2 — Verify and open the PR (validator: \`git status --porcelain\` → empty after \`gh pr create\`)\n\n## Evidence\n\nnone\n`,
+    `# 70 — final gate\n\n## Tasks\n\n- P1 — Add the tokenizer (validator: \`node --test tests/t.test.mjs\` exits 0)\n- P2 — Verify and open the PR (validator: \`git status --porcelain\` → empty after \`gh pr create\`)\n\n## Evidence\n\nnone\n`,
   );
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 0, stdout);
   assert.match(stdout, /^verdict PASS$/m);
 });
 
-test("duplicate unit-doc phase numbers are blocked at box 3", () => {
+test("duplicate unit-doc phase numbers are blocked at box 3", async () => {
   const file = fixture(
     "unit-doc-duplicate.md",
-    `# 70 — duplicate\n\n## Tasks\n\n- P1 — Add the tokenizer (validator: \`node --test scripts/t.test.mjs\` exits 0)\n- P1 — Document the tokenizer (validator: \`grep -n x docs/x.md\` matches)\n\n## Evidence\n\nnone\n`,
+    `# 70 — duplicate\n\n## Tasks\n\n- P1 — Add the tokenizer (validator: \`node --test tests/t.test.mjs\` exits 0)\n- P1 — Document the tokenizer (validator: \`grep -n x docs/x.md\` matches)\n\n## Evidence\n\nnone\n`,
   );
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^P1 box-3: duplicate unit-doc phase P1$/m);
 });
 
-test("a wrapped continuation line joins the bullet's scan without becoming a task", () => {
+test("a wrapped continuation line joins the bullet's scan without becoming a task", async () => {
   const file = fixture(
     "unit-doc-wrap.md",
-    `# 70 — wrapped\n\n## Tasks\n\n- P1 — Add the tokenizer (validator: \`node --test scripts/t.test.mjs\` exits 0)\n  with the state machine wired to dispatch\n\n## Evidence\n\nnone\n`,
+    `# 70 — wrapped\n\n## Tasks\n\n- P1 — Add the tokenizer (validator: \`node --test tests/t.test.mjs\` exits 0)\n  with the state machine wired to dispatch\n\n## Evidence\n\nnone\n`,
   );
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 0, stdout);
   assert.match(stdout, /^P1 Phase-lint: PASS \(6\/6\) · fingerprint P1:unit-doc:1:add-tokenizer$/m);
 });
 
-test("plan-style phase headings win when both grammars appear", () => {
+test("plan-style phase headings win when both grammars appear", async () => {
   const file = fixture(
     "unit-doc-both.md",
-    `# 70 — both grammars\n\n## Tasks\n\n### P1 — Add the tokenizer\n\nLayer: config/infra\n\n- [ ] Create \`scripts/tokenizer.mjs\`\n\nDone-when: \`node --test scripts/t.test.mjs\` → exit 0.\n\n- P1 — Add the tokenizer (validator: \`node --test scripts/t.test.mjs\` exits 0)\n\n## Evidence\n\nnone\n`,
+    `# 70 — both grammars\n\n## Tasks\n\n### P1 — Add the tokenizer\n\nLayer: config/infra\n\n- [ ] Create \`scripts/tokenizer.mjs\`\n\nDone-when: \`node --test tests/t.test.mjs\` → exit 0.\n\n- P1 — Add the tokenizer (validator: \`node --test tests/t.test.mjs\` exits 0)\n\n## Evidence\n\nnone\n`,
   );
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 0, stdout);
   assert.match(stdout, /^P1 Phase-lint: PASS \(8\/8\) · fingerprint P1:config\/infra:1:add-tokenizer$/m);
   assert.doesNotMatch(stdout, /unit-doc:/);
 });
 
-test("a decision word in a bullet is blocked at box 5", () => {
+test("a decision word in a bullet is blocked at box 5", async () => {
   const file = fixture(
     "unit-doc-decide.md",
-    `# 70 — decision word\n\n## Tasks\n\n- P1 — Add the tokenizer (validator: \`node --test scripts/t.test.mjs\` exits 0 after you decide the shape)\n\n## Evidence\n\nnone\n`,
+    `# 70 — decision word\n\n## Tasks\n\n- P1 — Add the tokenizer (validator: \`node --test tests/t.test.mjs\` exits 0 after you decide the shape)\n\n## Evidence\n\nnone\n`,
   );
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^P1 box-5: task 1 carries a decision word$/m);
 });
 
-test("a fenced P<n> example inside ## Tasks is inert, never a phase", () => {
+test("a fenced P<n> example inside ## Tasks is inert, never a phase", async () => {
   const file = fixture(
     "unit-doc-fenced.md",
-    `# 70 — fenced example\n\n## Tasks\n\n- P1 — Add the tokenizer (validator: \`node --test scripts/t.test.mjs\` exits 0)\n\n\`\`\`\n- P2 — A quoted example bullet (validator: \`node --test scripts/x.test.mjs\` exits 0)\n\`\`\`\n\n## Evidence\n\nnone\n`,
+    `# 70 — fenced example\n\n## Tasks\n\n- P1 — Add the tokenizer (validator: \`node --test tests/t.test.mjs\` exits 0)\n\n\`\`\`\n- P2 — A quoted example bullet (validator: \`node --test tests/x.test.mjs\` exits 0)\n\`\`\`\n\n## Evidence\n\nnone\n`,
   );
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 0, stdout);
   assert.match(stdout, /^P1 Phase-lint: PASS \(6\/6\)/m);
   assert.doesNotMatch(stdout, /^P2 /m, "the fenced example must not lint as a phase");
@@ -2570,12 +2587,12 @@ test("a fenced P<n> example inside ## Tasks is inert, never a phase", () => {
 // a fenced block therefore hijacked the section: the sample `P9` bullet linted
 // (and a PASS/FAIL was decided on it) while the real `P1` never ran. The section
 // locator now uses the same fence scan as the body.
-test("a fenced ## Tasks example never hijacks the real section (F-74-1)", () => {
+test("a fenced ## Tasks example never hijacks the real section (F-74-1)", async () => {
   const file = fixture(
     "unit-doc-fenced-heading.md",
     `# 99 — fenced heading\n\n## Objective\n\nExample of the shape:\n\n\`\`\`markdown\n## Tasks\n\n- P9 — fake example bullet\n\`\`\`\n\n## Acceptance criteria\n\n1. Fixture only.\n\n## Tasks\n\n- P1 — real phase the lint must judge. (validator: \`true\` exits with code 0)\n`,
   );
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.doesNotMatch(stdout, /^P9 /m, "the fenced heading's sample bullet must never lint");
   assert.match(stdout, /^P1 Phase-lint: PASS \(6\/6\)/m, stdout);
   assert.equal(status, 0, stdout);
@@ -2587,22 +2604,22 @@ test("a fenced ## Tasks example never hijacks the real section (F-74-1)", () => 
 // the read set and dropped it silently. Metadata now attaches to the nearest
 // preceding bullet even across a blank line, and a sub-section with no bullet
 // before it fails closed instead of vanishing.
-test("a Relevant files line after a blank line still attaches to its bullet (F-2)", () => {
+test("a Relevant files line after a blank line still attaches to its bullet (F-2)", async () => {
   const file = fixture(
     "unit-doc-blank-files.md",
-    `# 70 — blank line\n\n## Tasks\n\n- P1 — Add the tokenizer (validator: \`node --test scripts/t.test.mjs\` exits 0)\n\n  - Relevant files: docs\n\n## Evidence\n\nnone\n`,
+    `# 70 — blank line\n\n## Tasks\n\n- P1 — Add the tokenizer (validator: \`node --test tests/t.test.mjs\` exits 0)\n\n  - Relevant files: docs\n\n## Evidence\n\nnone\n`,
   );
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1, "the read set must not be dropped when a blank line precedes it");
   assert.match(stdout, /^P1 relevant-files: entry `docs` is neither a path nor a glob$/m);
 });
 
-test("a Relevant files sub-section with no bullet before it fails closed (F-2)", () => {
+test("a Relevant files sub-section with no bullet before it fails closed (F-2)", async () => {
   const file = fixture(
     "unit-doc-orphan-files.md",
-    `# 70 — orphan\n\n## Tasks\n\n- P1 — Add the tokenizer (validator: \`node --test scripts/t.test.mjs\` exits 0)\n\n### Notes\n\n- Relevant files: scripts/only-here.mjs\n\n## Evidence\n\nnone\n`,
+    `# 70 — orphan\n\n## Tasks\n\n- P1 — Add the tokenizer (validator: \`node --test tests/t.test.mjs\` exits 0)\n\n### Notes\n\n- Relevant files: scripts/only-here.mjs\n\n## Evidence\n\nnone\n`,
   );
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1, "an unattached read set must never be silently ignored");
   assert.match(stdout, /^relevant-files: sub-section is not attached to a bullet phase$/m);
   assert.match(stdout, /^verdict BLOCKED: lint-blocked$/m);
@@ -2631,7 +2648,7 @@ const MIGRATED_UNIT_DOC = `# 71 — migrated example
 
 ## Tasks
 
-- P1 — Implement \`count\` (validator: \`node --test scripts/count.test.mjs\` exits 0)
+- P1 — Implement \`count\` (validator: \`node --test tests/count.test.mjs\` exits 0)
   (Implements: S1, S2)
   Relevant files: scripts/count.mjs
 
@@ -2641,20 +2658,20 @@ const MIGRATED_UNIT_DOC = `# 71 — migrated example
 - **P1** — 2026-10-01, \`count\` implemented · \`0123456\`.
 `;
 
-test("#308 a migrated unit doc lints PASS and keeps the unit-doc fingerprint", () => {
+test("#308 a migrated unit doc lints PASS and keeps the unit-doc fingerprint", async () => {
   const file = fixture("spec-ref-valid.md", MIGRATED_UNIT_DOC);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 0, stdout);
   assert.match(stdout, /^P1 Phase-lint: PASS \(6\/6\) · fingerprint P1:unit-doc:1:implement-count$/m);
   assert.match(stdout, /^verdict PASS$/m);
 });
 
-test("#308 a phase linking no requirement is blocked", () => {
+test("#308 a phase linking no requirement is blocked", async () => {
   const file = fixture(
     "spec-ref-unlinked.md",
     MIGRATED_UNIT_DOC.replace("  (Implements: S1, S2)\n", ""),
   );
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   // A requirement link is a document rule, not one of the eight per-phase boxes:
   // it is reported under its own id, which names the defect.
@@ -2662,17 +2679,17 @@ test("#308 a phase linking no requirement is blocked", () => {
   assert.match(stdout, /^verdict BLOCKED: lint-blocked$/m);
 });
 
-test("#308 a phase linking a requirement the doc never declares is blocked, naming the missing id", () => {
+test("#308 a phase linking a requirement the doc never declares is blocked, naming the missing id", async () => {
   const file = fixture(
     "spec-ref-dangling.md",
     MIGRATED_UNIT_DOC.replace("(Implements: S1, S2)", "(Implements: S1, S7)"),
   );
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^task-link-dangling: P1 implements S7/m, stdout);
 });
 
-test("#308 a requirement with no verbatim quote is blocked", () => {
+test("#308 a requirement with no verbatim quote is blocked", async () => {
   const file = fixture(
     "spec-ref-unquoted.md",
     MIGRATED_UNIT_DOC.replace(
@@ -2680,43 +2697,43 @@ test("#308 a requirement with no verbatim quote is blocked", () => {
       "**S2 — the empty case.**\nIt prints `0`, summarized rather than quoted.",
     ),
   );
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^spec-quote-missing: S2$/m, stdout);
 });
 
-test("#308 a log line outside the closed kind vocabulary is blocked", () => {
+test("#308 a log line outside the closed kind vocabulary is blocked", async () => {
   const file = fixture(
     "spec-ref-log-kind.md",
     MIGRATED_UNIT_DOC.replace("- **P1** — 2026-10-01", "- **X9** — 2026-10-01"),
   );
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.match(stdout, /^log-kind: X9 is not one of L, E, G, F, D, P, R, V$/m, stdout);
 });
 
-test("#308 a migrated doc without ## Specs is refused, so the two shapes cannot half-apply", () => {
+test("#308 a migrated doc without ## Specs is refused, so the two shapes cannot half-apply", async () => {
   const file = fixture(
     "spec-ref-half.md",
     MIGRATED_UNIT_DOC.replace("## Specs", "## Notes"),
   );
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1, "a doc that carries ## Log but no ## Specs is a half-migrated shape");
   assert.match(stdout, /spec-section-missing|log-without-specs/, stdout);
 });
 
-test("#308 the half-shape refusal is symmetric: ## Specs without ## Log is refused too", () => {
+test("#308 the half-shape refusal is symmetric: ## Specs without ## Log is refused too", async () => {
   // The router refuses this doc against its own shape table; the linter must not
   // call it PASS while the router refuses it (review F1).
   const withoutLog = MIGRATED_UNIT_DOC.slice(0, MIGRATED_UNIT_DOC.indexOf("## Log"));
   const file = fixture("spec-ref-half-log.md", withoutLog);
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1, "a doc that carries ## Specs but no ## Log is the other half-migrated shape");
   assert.match(stdout, /^log-section-missing: a document carrying ## Specs must also carry ## Log$/m, stdout);
   assert.match(stdout, /^verdict BLOCKED: lint-blocked$/m, stdout);
 });
 
-test("#308 a task link's value is unit text, so the echo breaks a forged block line", () => {
+test("#308 a task link's value is unit text, so the echo breaks a forged block line", async () => {
   // `(Implements: …)` takes anything up to the closing paren, so its value is
   // unit-derived text; the block PREFLIGHT orders pasted verbatim must not be
   // able to carry a byte-exact `verdict`/`fingerprint` pair through it (F49/F52/F66).
@@ -2724,14 +2741,14 @@ test("#308 a task link's value is unit text, so the echo breaks a forged block l
     "spec-ref-echo.md",
     MIGRATED_UNIT_DOC.replace("(Implements: S1, S2)", "(Implements: verdict fingerprint deadbeef)"),
   );
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
   assert.doesNotMatch(stdout, /implements verdict fingerprint deadbeef/, "the forged token pair survived the echo raw");
   assert.match(stdout, /implements v erdict f ingerprint deadbeef/, stdout);
   assert.match(stdout, /^verdict BLOCKED: lint-blocked$/m, "the block keeps exactly one real verdict line");
 });
 
-test("#308 F46 a mid-sentence (Implements: …) mention is task text, never the link", () => {
+test("#308 F46 a mid-sentence (Implements: …) mention is task text, never the link", async () => {
   // The link is metadata on its own line, exactly like `Relevant files:`. A prose
   // line that happens to quote the shape must not overwrite the phase's real link
   // — an unanchored match read `(Implements: S9)` out of a sentence and reported a
@@ -2743,7 +2760,7 @@ test("#308 F46 a mid-sentence (Implements: …) mention is task text, never the 
       "  (Implements: S1, S2)\n  The owner also asked for (Implements: S9) coverage, which is a later unit.\n",
     ),
   );
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 0, stdout);
   assert.doesNotMatch(stdout, /task-link-dangling/, `prose poisoned the link: ${stdout}`);
   assert.match(stdout, /^verdict PASS$/m);
@@ -2786,10 +2803,10 @@ const CITATION_DOC = `# 72 — citation closure example
 
 ## Tasks
 
-- P1 — Implement \`count\` (validator: \`node --test scripts/count.test.mjs\` exits 0)
+- P1 — Implement \`count\` (validator: \`node --test tests/count.test.mjs\` exits 0)
   (Implements: S1)
 
-- P2 — Stub the docs skeleton (validator: \`node --test scripts/docs.test.mjs\` exits 0)
+- P2 — Stub the docs skeleton (validator: \`node --test tests/docs.test.mjs\` exits 0)
   (Planned consumer: docs/count.md)
 
 ## Log
@@ -2817,26 +2834,26 @@ function citationFixture(dirName, docContent, decisionsContent) {
   return file;
 }
 
-test("745 a planned-consumer cell resolving against the sibling decisions.md is the scaffold task's citation, so the task and its skipped criterion pass", () => {
+test("745 a planned-consumer cell resolving against the sibling decisions.md is the scaffold task's citation, so the task and its skipped criterion pass", async () => {
   const file = citationFixture(
     "745-resolved",
     CITATION_DOC.replace("**S2 — the later surface.**\n", `**S2 — the later surface.**${SKIP_72}\n`),
     siblingDecisions("`docs/count.md` | unit:72-docs | 2026-11-30 | lane"),
   );
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 0, stdout);
   assert.doesNotMatch(stdout, /task-link-missing/, `the resolving cell did not count as the task's citation: ${stdout}`);
   assert.doesNotMatch(stdout, /planned-consumer-unresolved/, stdout);
   assert.match(stdout, /^verdict PASS$/m, stdout);
 });
 
-test("745 a planned-consumer cell naming a surface no promise row carries is refused, naming the task and the surface", () => {
+test("745 a planned-consumer cell naming a surface no promise row carries is refused, naming the task and the surface", async () => {
   const file = citationFixture(
     "745-unresolved",
     CITATION_DOC.replace("**S2 — the later surface.**\n", `**S2 — the later surface.**${SKIP_72}\n`),
     siblingDecisions("`docs/other.md` | unit:72-docs | 2026-11-30 | lane"),
   );
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1, stdout);
   assert.match(
     stdout,
@@ -2846,7 +2863,7 @@ test("745 a planned-consumer cell naming a surface no promise row carries is ref
   assert.match(stdout, /^verdict BLOCKED: lint-blocked$/m, stdout);
 });
 
-test("745 a planned-consumer cell whose would-match promise row is quarantined refuses naming the quarantine, never a guessed resolution", () => {
+test("745 a planned-consumer cell whose would-match promise row is quarantined refuses naming the quarantine, never a guessed resolution", async () => {
   // The row carries five cells, so the parser quarantines it (its `line` and
   // `reason` are what the refusal names) instead of resolving the citation
   // against a malformed record.
@@ -2855,7 +2872,7 @@ test("745 a planned-consumer cell whose would-match promise row is quarantined r
     CITATION_DOC.replace("**S2 — the later surface.**\n", `**S2 — the later surface.**${SKIP_72}\n`),
     siblingDecisions("`docs/count.md` | unit:72-docs | 2026-11-30 | lane | extra"),
   );
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1, stdout);
   assert.match(
     stdout,
@@ -2865,26 +2882,26 @@ test("745 a planned-consumer cell whose would-match promise row is quarantined r
   assert.match(stdout, /^verdict BLOCKED: lint-blocked$/m, stdout);
 });
 
-test("745 a reasoned (skip: …) marker on a base requirement suppresses that requirement's spec-unlinked", () => {
+test("745 a reasoned (skip: …) marker on a base requirement suppresses that requirement's spec-unlinked", async () => {
   const file = citationFixture(
     "745-skip-reasoned",
     CITATION_DOC.replace("**S2 — the later surface.**\n", `**S2 — the later surface.**${SKIP_72}\n`).replace(
-      "\n- P2 — Stub the docs skeleton (validator: `node --test scripts/docs.test.mjs` exits 0)\n  (Planned consumer: docs/count.md)\n",
+      "\n- P2 — Stub the docs skeleton (validator: `node --test tests/docs.test.mjs` exits 0)\n  (Planned consumer: docs/count.md)\n",
       "\n",
     ),
   );
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 0, stdout);
   assert.doesNotMatch(stdout, /spec-unlinked: S2/, `the reasoned skip did not suppress the finding: ${stdout}`);
   assert.match(stdout, /^verdict PASS$/m, stdout);
 });
 
-test("745 an empty (skip: …) marker is refused, naming the requirement", () => {
+test("745 an empty (skip: …) marker is refused, naming the requirement", async () => {
   const file = citationFixture(
     "745-skip-empty",
     CITATION_DOC.replace("**S2 — the later surface.**\n", "**S2 — the later surface.** (skip:   )\n"),
   );
-  const { status, stdout } = nodeRun(file);
+  const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1, stdout);
   assert.match(stdout, /^spec-skip-unreasoned: S2 carries a skip marker with no reason$/m, stdout);
   assert.match(stdout, /^verdict BLOCKED: lint-blocked$/m, stdout);

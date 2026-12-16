@@ -52,7 +52,7 @@
  * Exit: 0 the verdict is PASS · 1 it is FAIL (a refusal or an undescribed set) ·
  * 2 a usage error. Read-only: it reads bytes and writes nothing.
  *
- * Its sibling suite is `scripts/test-obligation-tags.test.mjs`.
+ * Its sibling suite is `tests/test-obligation-tags.test.mjs`.
  */
 
 import fs from "node:fs";
@@ -78,7 +78,7 @@ export const TAG_PREFIX = "// test-obligation: ";
 export const TAG_GRAMMAR_ID = "test-obligation-tag@1";
 export const TAG_GRAMMAR_OWNER = "skills/unit-lane/references/TESTS.md";
 export const VOCABULARY_EXPORT = "TEST_OBLIGATION_KINDS";
-export const SUITE_DIR = "scripts";
+export const SUITE_DIR = "tests";
 export const SUITE_SUFFIX = ".test.mjs";
 
 /** The closed finding set. Order is report order. */

@@ -679,7 +679,7 @@ test("#643 the stale dependency rationale is gone from source, suites, scripts a
   const offenders = [];
   // This file names the phrases to forbid them; a scanner that flagged its own
   // pattern list would be reporting the rule instead of the defect.
-  const self = "scripts/vocabulary-parity.test.mjs";
+  const self = "tests/vocabulary-parity.test.mjs";
   const files = [
     ...sourceFiles(CRATE_SRC, [".mjs"]),
     ...sourceFiles("packages/agentic-workflow/test", [".mjs"]),

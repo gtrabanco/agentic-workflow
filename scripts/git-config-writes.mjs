@@ -12,7 +12,7 @@
  *
  * Passing identity per invocation — `git -c user.name=… -c user.email=…
  * -c commit.gpgsign=false …` — has no second target: the value exists for that
- * one process and nowhere else. `scripts/log-immutability.test.mjs` established
+ * one process and nowhere else. `tests/log-immutability.test.mjs` established
  * the convention; this gate keeps every later suite on it.
  *
  * Scope: the carriers where a test writes git config —
@@ -36,7 +36,7 @@
  * exit: 0 no finding; 1 at least one finding; 2 usage error.
  *
  * Read-only: it writes nothing, calls no network and holds no state. Its sibling
- * suite is `scripts/git-config-writes.test.mjs`, and its corpus lives in
+ * suite is `tests/git-config-writes.test.mjs`, and its corpus lives in
  * `scripts/git-config-writes.cases.txt`.
  */
 
@@ -406,7 +406,11 @@ export function carrierPaths(root) {
       }
     }
   };
-  walk(path.join(root, "scripts"), (name) => name.endsWith(".test.mjs"));
+  // The suite trees: tests/ (the root suites) plus any suite still beside its
+  // script under scripts/ — both belong to this scan\x27s subject.
+  for (const dir of ["scripts", "tests"]) {
+    walk(path.join(root, dir), (name) => name.endsWith(".test.mjs"));
+  }
   let packages = [];
   try {
     packages = fs.readdirSync(path.join(root, "packages"), { withFileTypes: true });

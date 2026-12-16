@@ -20,8 +20,8 @@
  * tree carries no inventory at all.
  *
  * Usage
- *   bun test scripts/prose-gate-inventory.test.mjs
- *   node --test scripts/prose-gate-inventory.test.mjs     (fallback)
+ *   bun test tests/prose-gate-inventory.test.mjs
+ *   node --test tests/prose-gate-inventory.test.mjs     (fallback)
  */
 
 import assert from "node:assert/strict";
@@ -71,7 +71,7 @@ const row = (overrides = {}) => ({
   "gate-id": "gate-fixture",
   statement: "a fixture gate",
   carrier: "script",
-  file: "scripts/pin.test.mjs",
+  file: "tests/pin.test.mjs",
   section: "-",
   token: "the pin",
   surfaces: "-",
@@ -95,9 +95,9 @@ const block = (rows, directives = {}) => {
 /** The minimum files a fixture row can resolve against. */
 const baseFiles = (rows, directives) => ({
   [INVENTORY_REL]: `# Inventory\n\n${block(rows, directives)}\n`,
-  "scripts/pin.test.mjs": `// the pin lives here\n`,
+  "tests/pin.test.mjs": `// the pin lives here\n`,
   "docs/owner.md": `# Owner\n\n## Rules\n\nthe rule lives here\n\n## Other\n\nnothing\n`,
-  "scripts/a-discipline.test.mjs": "// suite\n",
+  "tests/a-discipline.test.mjs": "// suite\n",
 });
 
 const reasons = (result) => result.errors.map((error) => error.reason);
@@ -210,11 +210,11 @@ test("a stay row whose re-derivation pointer does not resolve fails as missing-r
 
 test("a gate suite in a declared family with no row fails as uncited-gate-suite", () => {
   const result = inspectFixture(
-    [row({ "gate-id": "gate-other", file: "scripts/pin.test.mjs" })],
-    { "gate-suites": "scripts/*-discipline.test.mjs" },
+    [row({ "gate-id": "gate-other", file: "tests/pin.test.mjs" })],
+    { "gate-suites": "tests/*-discipline.test.mjs" },
   );
   assert.deepEqual(reasons(result), ["uncited-gate-suite"]);
-  assert.match(result.errors[0].detail, /scripts\/a-discipline\.test\.mjs/);
+  assert.match(result.errors[0].detail, /tests\/a-discipline\.test\.mjs/);
 });
 
 test("a normative surface no row claims fails as uncited-surface", () => {
@@ -306,7 +306,7 @@ test("a malformed row fails closed on its own shape", () => {
   assert.deepEqual(reasons(inspect(dir)), ["row-shape"]);
   const twice = fixture({
     [INVENTORY_REL]: `# Inventory\n\n${block([row(), row()], { "gate-suites": "-" })}\n`,
-    "scripts/pin.test.mjs": "the pin\n",
+    "tests/pin.test.mjs": "the pin\n",
   });
   assert.deepEqual(reasons(inspect(twice)), ["duplicate-id"]);
   const carrier = inspectFixture(
@@ -318,7 +318,7 @@ test("a malformed row fails closed on its own shape", () => {
 
 test("the grammar block round-trips through the renderer the document ships", () => {
   const rendered = renderBlock({ rows: [row()], directives: { "gate-suites": "-" } });
-  const dir = fixture({ [INVENTORY_REL]: `# Inventory\n\n${rendered}\n`, "scripts/pin.test.mjs": "the pin\n" });
+  const dir = fixture({ [INVENTORY_REL]: `# Inventory\n\n${rendered}\n`, "tests/pin.test.mjs": "the pin\n" });
   const result = inspect(dir);
   assert.deepEqual(result.errors, []);
   assert.equal(result.rows.length, 1);

@@ -8,7 +8,7 @@
  * adoption, review-surface and refusal sets — instead of restating them (owner:
  * `vocabulary-residency@1`). What stays here is the *reader*: a plain `.mjs`
  * parser for the block, which the dispatch path reaches without TypeScript. The
- * router corpus (`scripts/ceremony-profile.test.mjs`) pins the dispatch.
+ * router corpus (`packages/agentic-workflow/test/ceremony-profile.test.mjs`) pins the dispatch.
  *
  * **Anti-gaming is code, not discipline**: the vocabularies are closed and the
  * reader refuses instead of reading optimistically, so a profile can only

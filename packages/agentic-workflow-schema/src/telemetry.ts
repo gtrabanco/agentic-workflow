@@ -14,7 +14,7 @@
  *
  *  - **The phase vocabulary is closed in both directions.** A label that names
  *    no command is dead and a command with no label is unmeasurable; the
- *    coverage test (`scripts/telemetry-coverage.test.mjs`) crosses this list
+ *    coverage test (`packages/pi-agentic-workflow/test/telemetry-coverage.test.mjs`) crosses this list
  *    against the repository's real command surface, and the invariant is
  *    "new command → register telemetry; delete command → remove telemetry;
  *    rename command → update telemetry".

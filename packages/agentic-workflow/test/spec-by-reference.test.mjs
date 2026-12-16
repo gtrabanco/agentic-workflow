@@ -265,7 +265,7 @@ test("#308 the converted corpus is a unit doc both shapes accept", () => {
 
 test("#308 the code's log-kind list is the published block, never a copy that drifts", () => {
   // The runner's section reader reads the closed vocabulary from `LOG_KINDS`;
-  // `scripts/normative-drift.test.mjs` pins the template block to its own literal
+  // `tests/normative-drift.test.mjs` pins the template block to its own literal
   // list. Nothing compared the two, so a kind added on one side and not the other
   // — the second-copy class #305 gates everywhere else — passed both suites
   // (#308 review, F22).

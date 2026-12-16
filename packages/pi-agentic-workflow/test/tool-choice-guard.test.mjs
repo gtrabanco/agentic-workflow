@@ -46,7 +46,7 @@ test("F21 — a node-as-default command is blocked with the bun equivalent, and 
 
 test("F22 — sanctioned forms and filters pass untouched in block mode", () => {
   const commands = [
-    "node --test scripts/x.test.mjs",
+    "node --test tests/x.test.mjs",
     "node scripts/run-root-suite.mjs --jobs 1",
     "rg -l foo . | grep -v bar",
     "ls -la && git status --porcelain",
@@ -200,7 +200,7 @@ test("F26 — the shipped handler refuses a default-tool command and leaves sanc
     assert.equal(node.block, true);
     assert.match(node.reason, /bun -e '1'/);
 
-    const sanctioned = await callInProcess(project, entry, { toolName: "bash", input: { command: "node --test scripts/x.test.mjs" } });
+    const sanctioned = await callInProcess(project, entry, { toolName: "bash", input: { command: "node --test tests/x.test.mjs" } });
     assert.equal(sanctioned?.block ?? false, false);
     const read = await callInProcess(project, entry, { toolName: "read", input: { path: "README.md" } });
     assert.equal(read?.block ?? false, false, "a non-bash tool is never judged by the carrier");

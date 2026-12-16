@@ -3,7 +3,7 @@
  *
  * Same rule as `tool-choice/policy.d.mts`: a projection of what the module
  * exports, compared against the module by the suite (the parity case in
- * `scripts/lane-era-lineage.test.mjs`), never a second contract. The pi
+ * `packages/agentic-workflow/test/lane-era-lineage.test.mjs`), never a second contract. The pi
  * package's `planLedger` guard imports this module, so a TS consumer needs the
  * names without re-deriving the shapes.
  */

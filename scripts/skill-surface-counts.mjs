@@ -32,7 +32,7 @@
  *   `user-invocable: true`); 2 on a usage error.
  *
  * Read-only: it reads the tree and writes nothing. Its sibling suite is
- * `scripts/skill-surface-counts.test.mjs`.
+ * `tests/skill-surface-counts.test.mjs`.
  */
 
 import fs from "node:fs";

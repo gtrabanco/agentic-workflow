@@ -1,0 +1,6 @@
+## 2026-12-15T20:58:50Z — fix/1008-red-gate-publish-tests — repair main's publish gate and fold the test-economy levers
+- **Commits:** 7 (`e7ad7154…13bd8ec9`)
+- **Files:** 31 files
+- **Summary:** Issue #1008 applied locally: repaired the publish-blocking red gate at its owners (docs-generate annex convention resolves 905/905b, row 974 settled to PR #1005 through the CAS writer, projection-manifest digest rebound, 5.0.3 train changelogs/templates restored, changeset added), then landed the test-economy fold (in-process run(argv, io) CLI seam + lazy runner commands, fail-closed selective gate over test-impact + route map, declared node portability subset, audited concurrency allowlist, worker cap six, bun check typecheck, coverage baseline and TEST_ECONOMY.md). Full local gate PASS 23 steps in 529s (--jobs 2) against the 840s baseline.
+- **Decisions:** R6 portability subset and R5 concurrency allowlist/worker cap are declared cross-unit decisions in TEST_ECONOMY.md; R7 audit found the named parity/machine-region suites protect distinct owners and no test was deleted or weakened, so the compression target is recorded as remaining measured work; coverage baseline captured per package and clamp documented.
+- **Next:** Hand the diff to the owner as the external verifier; run the owner's review/merge flow and cut a release when accepted.

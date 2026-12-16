@@ -37,7 +37,7 @@ from the registry and fails).
   directory (bun resolves the workspace root and installs the whole graph);
   run scripts with `bun run <script>`. A `bun.lock` or `package-lock.json`
   inside a package is drift — it would resolve that package's siblings from the
-  registry instead of from the folder — and `scripts/workspace-lock-policy.test.mjs`
+  registry instead of from the folder — and `tests/workspace-lock-policy.test.mjs`
   fails the suite if one appears (both npm lockfiles resurrected once, on main,
   and had to be removed again). The npm CLI is still used for the publish step
   only (Trusted Publishing + `--provenance` are npm-CLI-specific tooling Bun

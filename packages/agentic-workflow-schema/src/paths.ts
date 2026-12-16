@@ -7,7 +7,7 @@
  * pre-move path — spelled once, in the crate
  * (`packages/agentic-workflow/src/index-document.mjs`) — is never read.
  *
- * `scripts/index-document.test.mjs` holds these values and the crate's equal —
+ * `packages/agentic-workflow/test/index-document.test.mjs` holds these values and the crate's equal —
  * the two packages publish one vocabulary, never two copies that can drift.
  */
 

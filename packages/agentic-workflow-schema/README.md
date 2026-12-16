@@ -1068,7 +1068,7 @@ created_by | optional | an object: `tool` string; `model` object with `name`/`ve
 | `DOC_PROVENANCE_TOOLS` | `agentic-workflow` | The writers allowed to stamp a document |
 
 The runner crate imports these sets from this package (owner:
-`vocabulary-residency@1`, issue #643), and `scripts/unit-doc-contract.test.mjs`
+`vocabulary-residency@1`, issue #643), and `packages/agentic-workflow-schema/test/unit-doc-contract.test.mjs`
 pins its re-exports against the published lists — a re-export that drifts from
 this package is the defect, never a second copy.
 

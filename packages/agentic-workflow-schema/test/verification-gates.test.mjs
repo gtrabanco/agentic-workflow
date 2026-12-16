@@ -24,7 +24,7 @@ const manifest = JSON.parse(read("../package.json"));
 const bunLockText = read("../../../bun.lock");
 /** The root lock is JSONC (trailing commas); this member's block is what carries
  *  its registry devDependencies — the workspace root owns the only lockfile
- *  (scripts/workspace-lock-policy.test.mjs), and a sibling member's entries in
+ *  (tests/workspace-lock-policy.test.mjs), and a sibling member's entries in
  *  the same file are none of this package's business. */
 const bunLockMember = JSON.parse(bunLockText.replace(/,(\s*[}\]])/g, "$1")).workspaces["packages/agentic-workflow-schema"];
 const benchSource = read("../scripts/bench-verification.mjs");

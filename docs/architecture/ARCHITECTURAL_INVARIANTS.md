@@ -48,13 +48,13 @@ from a feature SPEC, implementation, or passing test alone.
   template that documents a closed set. A token added to a vocabulary is a
   schema const plus the consumer's use of it — plus the grammar block when the
   set is surfaced — in the same PR.
-- **Evidence:** `scripts/vocabulary-parity.test.mjs` is the rule's enforcement: it
+- **Evidence:** `tests/vocabulary-parity.test.mjs` is the rule's enforcement: it
   refuses a literal copy of a published name, refuses a normative row whose
   `schema-export:` const does not live in the schema package, pins any permitted
   exception by real import, and prints a receipt classifying every runner const.
-  `scripts/normative-drift.test.mjs` recomputes each restatement against its
+  `tests/normative-drift.test.mjs` recomputes each restatement against its
   const, so prose can never outvote the machine.
-- Enforcement: machine: `bun test scripts/vocabulary-parity.test.mjs` + `bun test scripts/normative-drift.test.mjs`
+- Enforcement: machine: `bun test tests/vocabulary-parity.test.mjs` + `bun test tests/normative-drift.test.mjs`
 - **Change authority:** an owner decision on the issue that proposes the change;
   this invariant is never reworded by an implementation.
 
@@ -65,7 +65,7 @@ sentence:
 vocabulary-residency@1
 owner | packages/agentic-workflow-schema/src
 consumer | import from @gtrabanco/agentic-workflow-schema, re-export the consumer's historical name
-mirror | only inside a named pre-build entrypoint; header names this invariant; pinned once in scripts/vocabulary-parity.test.mjs
+mirror | only inside a named pre-build entrypoint; header names this invariant; pinned once in tests/vocabulary-parity.test.mjs
 runner-internal | a set no published contract names stays in its module, classified by the residency case
 token-change | schema const + consumer use + (grammar block when surfaced) in one PR
 ```
@@ -89,7 +89,7 @@ token-change | schema const + consumer use + (grammar block when surfaced) in on
   product-audit's person-run domain-drift sweep.
 - **Applies to:** every text file `template/` ships, hidden files included —
   plus any future wholesale-copied product surface added in the same sweep.
-- **Evidence:** `scripts/domain-separation.test.mjs` is the rule's
+- **Evidence:** `tests/domain-separation.test.mjs` is the rule's
   enforcement: it reads the full `template/` tree (hidden files included,
   penalizing `rg`'s default blindness on dotfiles), refuses each carrier
   class with a file:line citation, and sane-checks every rule against its own
@@ -98,4 +98,4 @@ token-change | schema const + consumer use + (grammar block when surfaced) in on
   fix unit's `decisions.md`); the ruleset's deliberate non-rules (the
   shared-merge path classes are product vocabulary) are recorded in the
   detector's header, never re-litigated in review.
-- Enforcement: machine: `bun test scripts/domain-separation.test.mjs`
+- Enforcement: machine: `bun test tests/domain-separation.test.mjs`

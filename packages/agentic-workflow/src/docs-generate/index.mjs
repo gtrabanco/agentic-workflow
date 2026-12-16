@@ -291,10 +291,16 @@ export function collectSources(root) {
       const facts = unitFacts(read(entry.spec));
       const slug = slugOf(entry.id);
       const nn = nnOf(entry.id);
+      // The annex-unit convention (unit 905b S4): a dir id shaped `905b-…` has
+      // no roadmap row of its own — it rides its parent's NN without owning the
+      // row. Marking the shape keeps the annex out of row derivation so it can
+      // never make its parent's NN ambiguous (docs-generate --check on main).
+      const annex = /^\d+[a-z]+-/.test(entry.id);
       units.push({
         id: entry.id,
         slug,
         nn,
+        annex,
         kind,
         title: facts.title,
         oneLine: facts.oneLine,
@@ -507,7 +513,7 @@ function syncTable(lines, bounds, units, kind) {
   // first unit's summary (observed live 2026-12-12), so an ambiguous NN is
   // disclosed on stderr and left verbatim, and it derives no missing row.
   const byNn = new Map();
-  for (const unit of units.filter((unit) => unit.kind === kind)) {
+  for (const unit of units.filter((unit) => unit.kind === kind && unit.annex !== true)) {
     byNn.set(unit.nn, [...(byNn.get(unit.nn) ?? []), unit]);
   }
   const seen = new Set();

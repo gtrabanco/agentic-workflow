@@ -72,10 +72,10 @@ scope: medium
 
 - P1 — freeze the planning ledgers (validator: \`bun scripts/phase-lint.mjs docs/fix/269-efficient-context-targeting/SPEC.md\` prints PASS)
   - Relevant files: docs/fix/_TEMPLATE/SPEC.md
-- P2 — implement the read-set tool (validator: \`bun test scripts/relevant-files.test.mjs\` exits 0)
+- P2 — implement the read-set tool (validator: \`bun test tests/relevant-files.test.mjs\` exits 0)
   - Relevant files: scripts/unit-doc-phases.mjs, scripts/phase-lint.mjs,
     scripts/red-first.mjs
-- P3 — no list on this phase (validator: \`bun test scripts/x.test.mjs\` exits 0)
+- P3 — no list on this phase (validator: \`bun test tests/x.test.mjs\` exits 0)
 
 ## Log
 

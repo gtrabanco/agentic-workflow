@@ -24,8 +24,8 @@
  * one-occurrence rule unsatisfiable.
  *
  * Usage
- *   node --test scripts/index-document.test.mjs
- *   node scripts/index-document.test.mjs --demo moved   # prints the closed-window refusal
+ *   node --test tests/index-document.test.mjs
+ *   node tests/index-document.test.mjs --demo moved   # prints the closed-window refusal
  */
 
 import test from "node:test";

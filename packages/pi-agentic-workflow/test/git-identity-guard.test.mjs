@@ -127,7 +127,7 @@ test("non-identity git operations always pass", () => {
     "git config core.autocrlf true",
     "git config merge.docs-generated.driver 'node scripts/driver.mjs %O %A %B'",
     "git log --oneline -3",
-    "bun test scripts/x.test.mjs",
+    "bun test tests/x.test.mjs",
   ]) {
     assert.deepEqual(verdict(command), "allow", command);
   }

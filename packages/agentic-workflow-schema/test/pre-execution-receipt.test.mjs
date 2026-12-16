@@ -266,7 +266,7 @@ test("the finding reproducer is optional, bounded, and well-formed (AC3)", () =>
   const base = finding({ severity: "low", resolution: "open", verification: "verified" });
   assert.equal(structural({ findings: [base] }).ok, true,
     "a receipt whose findings carry no reproducer stays valid");
-  assert.equal(structural({ findings: [{ ...base, reproducer: "bun test scripts/x.test.mjs" }] }).ok, true,
+  assert.equal(structural({ findings: [{ ...base, reproducer: "bun test tests/x.test.mjs" }] }).ok, true,
     "a present reproducer validates");
   const oversize = structural({
     findings: [{ ...base, reproducer: "x".repeat(PRE_EXECUTION_LIMITS.reproducerChars + 1) }],

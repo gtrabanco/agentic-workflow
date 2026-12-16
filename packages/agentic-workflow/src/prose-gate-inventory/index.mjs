@@ -34,7 +34,7 @@
  * usage error.
  *
  * Read-only: it reads bytes, writes nothing, calls no network and holds no
- * state between runs. Its sibling suite is `scripts/prose-gate-inventory.test.mjs`.
+ * state between runs. Its sibling suite is `packages/agentic-workflow/test/prose-gate-inventory.test.mjs`.
  */
 
 import fs from "node:fs";

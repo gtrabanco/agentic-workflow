@@ -56,7 +56,7 @@
     "clean:skills": "bun scripts/bundle-skills.mjs --clean",
     "derive:runner-subcommands": "bun scripts/runner-subcommands.mjs --write",
     "check:runner-subcommands": "bun scripts/runner-subcommands.mjs --check",
-    "test": "bun run bundle:skills && tsc && bun test --timeout=10000 test/*.test.mjs && bun scripts/runner-subcommands.mjs --check",
+    "test": "bun run bundle:skills && tsc && bun test --parallel=4 --timeout=10000 test/*.test.mjs && bun scripts/runner-subcommands.mjs --check",
     "test:node": "bun run bundle:skills && tsc && node --test --test-timeout=10000 test/*.test.mjs && node scripts/runner-subcommands.mjs --check",
     "prepublishOnly": "bun run build:deps && bun run build && bun run bundle:skills && bun run test",
     "postpack": "bun run clean:skills",

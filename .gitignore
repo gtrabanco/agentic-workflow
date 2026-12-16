@@ -80,3 +80,6 @@ node_modules/
 # deletes them in test.after: never committed, and never a review blocker when
 # an interrupted run leaves a stale corpus behind.
 scripts/fixtures/ceremony-profile/
+
+# bun check --incremental cache (machine state, never a committed artifact)
+*.tsbuildinfo

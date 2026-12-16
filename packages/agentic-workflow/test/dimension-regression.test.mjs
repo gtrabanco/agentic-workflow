@@ -19,8 +19,8 @@
  *   6. the CLI reads a real push range: refused at the seeded head, clean once the
  *      evidence line is committed
  *
- * Run: `bun test scripts/dimension-regression.test.mjs`
- * (fallback `node --test scripts/dimension-regression.test.mjs`).
+ * Run: `bun test tests/dimension-regression.test.mjs`
+ * (fallback `node --test tests/dimension-regression.test.mjs`).
  */
 
 import assert from "node:assert/strict";

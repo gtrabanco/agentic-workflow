@@ -109,7 +109,7 @@ None.
 
 ## Tasks
 
-P1 — Fix the toy (validator: \`node --test scripts/toy.test.mjs\` exits 0).
+P1 — Fix the toy (validator: \`node --test tests/toy.test.mjs\` exits 0).
 
 ## Evidence
 
@@ -159,20 +159,20 @@ const obligationsBlock = (kind) => {
     return `\n### Obligations\n\n${OBLIGATION_HEADER}\n|---|---|---|---|---|---|---|---|---|---|\n`;
   }
   const row = kind === "open"
-    ? `| O1 | AC1 | the toy works after the fix | P1 | P1 | unit-lane:implement | \`node --test scripts/toy.test.mjs\` | gate output in Evidence | planned |`
+    ? `| O1 | AC1 | the toy works after the fix | P1 | P1 | unit-lane:implement | \`node --test tests/toy.test.mjs\` | gate output in Evidence | planned |`
     : kind === "planned"
-      ? `| O1 | AC1 | the toy works after the fix | P1 | P1 | unit-lane:implement | \`node --test scripts/toy.test.mjs\` | gate output in Evidence | planned |`
+      ? `| O1 | AC1 | the toy works after the fix | P1 | P1 | unit-lane:implement | \`node --test tests/toy.test.mjs\` | gate output in Evidence | planned |`
       : kind === "blank"
-        ? `| O1 | AC1 | the toy works after the fix | P1 | P1 | unit-lane:implement | \`node --test scripts/toy.test.mjs\` | gate output in Evidence | |`
+        ? `| O1 | AC1 | the toy works after the fix | P1 | P1 | unit-lane:implement | \`node --test tests/toy.test.mjs\` | gate output in Evidence | |`
         : kind === "bare-na"
           ? `| n/a | none | no normative behaviour in this fix | — | — | — | — | — | n/a |`
           : kind === "short-row"
-            ? `| O1 | AC1 | the toy works after the fix | P1 | P1 | unit-lane:implement | \`node --test scripts/toy.test.mjs\` |`
+            ? `| O1 | AC1 | the toy works after the fix | P1 | P1 | unit-lane:implement | \`node --test tests/toy.test.mjs\` |`
             : kind === "long-row"
-              ? `| O1 | AC1 | the toy works after the fix | P1 | P1 | unit-lane:implement | \`node --test scripts/toy.test.mjs\` | the gate line in \`## Log\` || verified |`
+              ? `| O1 | AC1 | the toy works after the fix | P1 | P1 | unit-lane:implement | \`node --test tests/toy.test.mjs\` | the gate line in \`## Log\` || verified |`
             : kind === "na"
               ? `| n/a | none | no normative behaviour in this fix | — | — | — | — | — | n/a: truly no obligations |`
-              : `| O1 | AC1 | the toy works after the fix | P1 | P1 | unit-lane:implement | \`node --test scripts/toy.test.mjs\` | gate output in Evidence | verified |`;
+              : `| O1 | AC1 | the toy works after the fix | P1 | P1 | unit-lane:implement | \`node --test tests/toy.test.mjs\` | gate output in Evidence | verified |`;
   return `\n### Obligations\n\n${OBLIGATION_HEADER}\n|---|---|---|---|---|---|---|---|---|---|\n${row}\n`;
 };
 

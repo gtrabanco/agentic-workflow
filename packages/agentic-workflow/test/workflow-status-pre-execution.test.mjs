@@ -14,7 +14,7 @@
  * file exists"). The fixture state is not hand-written either: the mark row is built
  * from the shape `pre-execution-review`'s `LEDGERS.md` declares, and the state it is
  * decided over is a **real git repository under `os.tmpdir()`** whose revisions come
- * from commits this file makes — the same discipline `scripts/pre-execution-sensor.test.mjs`
+ * from commits this file makes — the same discipline `tests/pre-execution-sensor.test.mjs`
  * states for the digest sensor ("no test may commit into the repository it is
  * checking"). P16's fold (finding F38) is what moved the head here out of a constant:
  * a fixture that *injected* `headSha` could only ever exercise the branch where the
@@ -29,8 +29,8 @@
  * on the reachability of `mark-current` itself — which is the defect, not a paraphrase
  * of it. A regression of step 8 back to head-equality re-breaks this suite.
  *
- * Validators named: AC17 → scripts/pre-execution-quality.test.mjs,
- * AC18 → scripts/ledger-ownership.test.mjs, AC20 → this file.
+ * Validators named: AC17 → tests/pre-execution-quality.test.mjs,
+ * AC18 → tests/ledger-ownership.test.mjs, AC20 → this file.
  *
  * The repo root is re-pointable so the same suite can be run against a tree
  * extracted before this phase landed to prove it fails there. Point it with

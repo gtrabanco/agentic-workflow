@@ -23,7 +23,7 @@
  * Standing constraints, enforced mechanically:
  *   - the recognisable phrasings are one table (`CONDITION_PATTERNS`), and the
  *     issue process's `delivery-condition@1` block mirrors it — the parity case
- *     in `scripts/delivery-conditions.test.mjs` refuses drift in both directions;
+ *     in `tests/delivery-conditions.test.mjs` refuses drift in both directions;
  *   - the table is bilingual because the canonical reproducer is written in
  *     Spanish, and an English-only table would not find the defect this exists
  *     for;

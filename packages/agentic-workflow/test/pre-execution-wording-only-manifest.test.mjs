@@ -15,11 +15,11 @@
  * `ACCEPTANCE.md` is a bound artifact of the PLAN stage only (`STAGE_ARTIFACTS`),
  * so the attack and its controls are plan-stage.
  *
- * Why its own file rather than a block in `scripts/pre-execution-sensor.test.mjs`:
+ * Why its own file rather than a block in `tests/pre-execution-sensor.test.mjs`:
  * that suite is a protected path under the repository's path-protection policy
  * (an existing `*.test.*` file may only change behind a recorded justification),
  * and a new-file create is authoring by that same policy (E-60-5). The harness
- * below mirrors `scripts/pre-execution-sensor.test.mjs` on purpose — the sensor
+ * below mirrors `tests/pre-execution-sensor.test.mjs` on purpose — the sensor
  * suite runs its fixture through a COPY of the CLI in a throwaway repository, and
  * nothing here may commit into the repository it is checking. It also supersedes
  * the reviewer's recorded reproducer `/tmp/verify-launder.test.mjs`, whose fixture

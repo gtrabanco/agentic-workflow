@@ -151,16 +151,14 @@
  * (issue #706).
  */
 
+
 import { fileURLToPath } from "node:url";
 import { readFileSync, existsSync, writeFileSync, renameSync, readdirSync, writeSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join, resolve, basename, dirname, relative, isAbsolute } from "node:path";
+import { format as formatUtil } from "node:util";
 
 // Import SDK modules
-import { create, setSection, evidence_addRow, progress_logEntry, validate } from "../src/edit/UnitDoc.mjs";
-import { obligationsVerdict, planOutputsPresent } from "../src/unit-lineage/index.mjs";
-import { rowUpsert, annotate as roadmapAnnotate, checkUnitDoc, checkIndexTable, findRow, fixRowUpsert, ROADMAP_CHECK_CODES } from "../src/edit/Roadmap.mjs";
-import { readShared } from "../src/writer/driver.mjs";
 import {
   FIX_INDEX_DOCUMENT,
   ROADMAP_DOCUMENT,
@@ -170,45 +168,8 @@ import {
   resolveRoadmapSource,
   roadmapSection,
 } from "../src/index-document.mjs";
-import { rowAdd } from "../src/edit/Changelog.mjs";
-import { ceilingRebase } from "../src/edit/Budgets.mjs";
-import { skillAdd, skillRemove } from "../src/edit/Manifest.mjs";
-import { stampFile } from "../src/edit/Provenance.mjs";
-import { parseDocArgs } from "../src/doc/grammar.mjs";
-import { runDocOp } from "../src/doc/retrieval.mjs";
-import { relativeDocPath, resolveSectionRef } from "../src/doc/docops.mjs";
-import { parseSectionArgs } from "../src/doc/section-grammar.mjs";
-import {
-  SectionLocatorError,
-  locate as locateSection,
-  remove as removeSection,
-  replace as replaceSection,
-} from "../src/doc/section-locator.mjs";
-import { runProbe } from "../src/memory/probe.mjs";
-import { isRunnerCommand, runRunnerCommand } from "../src/runner/cli.mjs";
 import { registerProjectExtensions } from "../src/runner/extensions.mjs";
 import { renderHelpIndex, renderSubcommandHelp, helpEnvelope, suggestSubcommands, helpPointer, ownsItsHelp, helpRow, HELP_REGISTRY, composedHelpNames } from "../src/runner/help.mjs";
-import { run as runRunnerService } from "../src/runner/runner.mjs";
-import { renderReceipt } from "../src/log/render.mjs";
-import { JournalAggregateError, aggregateJournal, checkJournal, isCiRun } from "../src/journal/aggregate.mjs";
-import { FragmentError, JOURNAL_DIR, fragmentName } from "../src/journal/fragment.mjs";
-import { JournalWriteError, WRITE_REFUSALS, parseWriteArgs, writeJournal } from "../src/journal/write.mjs";
-import { JournalHeadlessError, parseHeadlessArgs, writeHeadlessJournal } from "../src/journal/headless.mjs";
-import { spawnSync } from "node:child_process";
-import { RelayUsageError, parseRelayArgs, runRelayMode } from "../src/relay/Packet.mjs";
-import { resolvePasses, PassesError, DEFAULT_REVIEW_COMMAND } from "../src/passes/resolve.mjs";
-import { provisionRg, realOps } from "../src/provision/rg.mjs";
-import { provisionPermissions } from "../src/provision/permissions.mjs";
-import { ConfigError, createConfigApi, renderInitTemplate } from "../src/config/api.mjs";
-import { configPathFor, readConfigDocument, scopeDirectories } from "../src/config/store.mjs";
-import { discoverConfigExtensions } from "../src/config/discovery.mjs";
-import { detectHost, ResourcesError, RESOURCES_DETECT_CONTRACT_ID } from "../src/resources/detect.mjs";
-import { admitTrial, ADMIT_CONTRACT_ID } from "../src/resources/admit.mjs";
-import { checkTrial, boundLine, parseDuration, CheckError, readPidLive } from "../src/resources/check.mjs";
-import { verifyUnitDoc, VERIFY_CONTRACT_ID } from "../src/verify/Verify.mjs";
-import { formatFenceViolation, readUnitDocs, unitFenceViolations } from "../src/edit/Fences.mjs";
-import { run as runCharter } from "../src/charter/interview.mjs";
-import { run as runElicitation } from "../src/elicitation/prespec.mjs";
 import { createFeedback, parseFeedbackArgs } from "../src/feedback/index.mjs";
 
 // ── Helpers ──────────────────────────────────────────────────────────────
@@ -253,6 +214,9 @@ function parseArgs(args) {
   return result;
 }
 
+/** The command the current run dispatches — read by the refusal repair. */
+let activeCommand = "";
+
 /**
  * The repair every refusal carries (issue #603 S2, receipt B1).
  *
@@ -269,11 +233,11 @@ function refuse(reason, opts = {}) {
   process.stderr.write(`EDIT REFUSAL — ${reason}\n`);
   if (opts.candidates?.length) process.stderr.write(`Legal operations: ${opts.candidates.join(", ")}\n`);
   if (opts.suggest) {
-    const candidates = suggestSubcommands(command);
+    const candidates = suggestSubcommands(activeCommand);
     if (candidates.length === 0) process.stderr.write(`${helpPointer()}\n`);
     else process.stderr.write(`Did you mean: ${candidates.join(", ")}?\n${helpPointer(candidates[0])}\n`);
   } else {
-    process.stderr.write(`${helpPointer(opts.help ?? command)}\n`);
+    process.stderr.write(`${helpPointer(opts.help ?? activeCommand)}\n`);
   }
   process.exit(2);
 }
@@ -331,7 +295,8 @@ function collectTree(root) {
     let entries;
     try {
       entries = readdirSync(dir, { withFileTypes: true });
-    } catch {
+    } catch (error) {
+      if (error instanceof CliExit) throw error;
       continue;
     }
     for (const entry of entries) {
@@ -561,11 +526,13 @@ function appendSeam(body) {
 /** The half-A branch executor. Resolution and replacement reads happen
  *  before any write, so a refusal leaves the file byte-identical. */
 async function runDocOpPositional(g) {
+  const { relativeDocPath, resolveSectionRef } = await import("../src/doc/docops.mjs");
   const readSource = () => {
     if (g.file === "-") return readFileSync(0, "utf8");
     try {
       return readFileSync(g.file, "utf8");
     } catch (e) {
+      if (e instanceof CliExit) throw e;
       throw new Error(`cannot read the document (${g.file}): ${e.message}`);
     }
   };
@@ -606,6 +573,7 @@ async function runDocOpPositional(g) {
             ? readFileSync(bodySource, "utf8")
             : bodySource;
     } catch (e) {
+      if (e instanceof CliExit) throw e;
       throw new Error(`cannot read the body source (${bodySource}): ${e.message}`);
     }
     const section = resolveSectionRef(source, relativeDocPath(g.file), g.section);
@@ -623,6 +591,7 @@ async function runDocOpPositional(g) {
       try {
         writeFileSync(g.file, result);
       } catch (e) {
+        if (e instanceof CliExit) throw e;
         docRefuse("WRITE", `cannot write the document (${g.file}): ${e.message}`);
       }
     }
@@ -710,1628 +679,1844 @@ function configRefusal(message, issues, json) {
   process.exit(2);
 }
 
-/**
- * stdout answers synchronously, so no command loses its tail to `process.exit`.
- *
- * `process.exit()` discards a write a pipe is still draining, so every answer past
- * the 64 KiB pipe buffer arrived truncated: `ceremony roadmap read` gave 65536
- * bytes under `node` against 239084 to a file, and the same short answer under
- * `bun` on some runs. That is the class skill-lint's report block carried (issue
- * #895), and it sits in every command that answers through `out`, `fail`,
- * `block` or its own `process.stdout.write` + `process.exit` pair — one seam,
- * not twenty-five. A closed read end answers `EPIPE`: that chunk is already
- * lost, so it ends the write instead of escaping as an uncaught throw.
- */
-process.stdout.write = (chunk, encoding, callback) => {
-  const onWritten = typeof encoding === "function" ? encoding : callback;
-  const bytes = Buffer.isBuffer(chunk)
-    ? chunk
-    : ArrayBuffer.isView(chunk)
-      ? Buffer.from(chunk.buffer, chunk.byteOffset, chunk.byteLength)
-      : Buffer.from(String(chunk), typeof encoding === "string" ? encoding : "utf8");
-  const deadline = Date.now() + 30000;
-  let offset = 0;
-  while (offset < bytes.length) {
-    try {
-      offset += writeSync(1, bytes, offset, bytes.length - offset);
-    } catch (error) {
-      if (error && error.code === "EPIPE") break;
-      if (error && (error.code === "EAGAIN" || error.code === "EWOULDBLOCK")) {
-        // A full pipe with a non-blocking descriptor: wait for the reader, then
-        // retry. The bound keeps a reader that never drains from hanging the run.
-        if (Date.now() > deadline) throw error;
-        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1);
-        continue;
-      }
-      throw error;
-    }
-  }
-  if (onWritten) onWritten();
-  return true;
-};
 
-// The tier flags are consumed before any command's grammar runs (issue #424):
-// every grammar downstream is closed, so `doc` would call `--debug` an unknown
-// flag. One strip here makes the tiers universal.
-const { tier: feedbackTier, args: argv } = parseFeedbackArgs(process.argv.slice(2));
-let command = argv[0];
-let restArgs = argv.slice(1);
-
-// `--help`/`-h` on any declared subcommand prints that subcommand's block and
-// exits 0 — help is a question, never a failure. This arm runs before the
-// subcommand's own grammar so a `--help` beside other flags still answers
-// rather than refusing the flags it was asked alongside.
-if (restArgs.length === 1 && (restArgs[0] === "--help" || restArgs[0] === "-h") && HELP_REGISTRY[command] && !ownsItsHelp(command)) {
-  process.stdout.write(renderSubcommandHelp(command));
-  process.exit(0);
-}
-/**
- * The usage line, printed when no subcommand is named. It is generated from the
- * registry's composed name set (issue #859 AC7): the subcommand list is
- * enumerated where it dispatches, never hand-listed — the bin's usage literal
- * was the one hand-maintained copy and this line supersedes it. A registered
- * extension's name reaches the line the day it registers, because the
- * enumeration is the seam's own answer; that is why this prints after the
- * loader rather than before it.
- */
-function printUsageLine() {
-  console.error(
-    `usage: bunx @gtrabanco/agentic-workflow@<pin> <${composedHelpNames().join("|")}> [--debug|--profile] ...\n` +
-      "       (bin: agentic-workflow · pin: the `runner-contract` skill's references/RUNNER.md · the scope-less `npx agentic-workflow` is a 0.0.0 placeholder, never this package)",
-  );
-  console.error(helpPointer());
-}
-
-/**
- * The process-wide feedback channel: one attachment covers every subcommand
- * (the editor services below and the runner family through `RUNNER_COMMANDS`).
- * It announces itself only once the run passes the threshold, and reports the
- * exit in the closing line — nothing here touches stdout.
- */
-const feedback = createFeedback({
-  tier: feedbackTier,
-  subject: `agentic-workflow ${command}`,
-  quiet: restArgs.includes("--quiet"),
-});
-feedback.attach();
-/**
- * Load the project's consented extensions before dispatch (issue #859 P2). The
- * loader never throws: a project that never opted in pays one config read and
- * the shipped surface answers byte-identically. What it found is a diagnostic,
- * so it lands on stderr through the feedback channel (IR12) — stdout stays the
- * machine receipt either way.
- */
-const extensionSession = await registerProjectExtensions();
-if (extensionSession.notice) feedback.detail(extensionSession.notice);
-if (!command) {
-  printUsageLine();
-  process.exit(1);
-}
-// The help grammar runs after the loader: a consented extension registers its
-// row into the same namespace, and `help` must answer for it the day it loads.
-// A row the seam owns but this file does not fall through to dispatch, because
-// the extension is the only owner of its own grammar.
-if (command === "help" || command === "--help" || command === "-h") {
-  const target = restArgs.find((arg) => !arg.startsWith("-"));
-  const wantsJson = restArgs.includes("--json");
-  const selfDoor = !wantsJson && restArgs.some((arg) => arg === "--help" || arg === "-h");
-  const door = target ?? (selfDoor ? "help" : undefined);
-  if (door && helpRow(door) === undefined) {
-    const candidates = suggestSubcommands(door);
-    process.stderr.write(`Unknown subcommand: ${door}${candidates.length ? ` — did you mean ${candidates.join(" or ")}?` : ""}\n`);
-    process.stderr.write(`${helpPointer()}\n`);
-    process.exit(1);
-  }
-  if (wantsJson) {
-    process.stdout.write(`${JSON.stringify(helpEnvelope(door), null, 2)}\n`);
-    process.exit(0);
-  }
-  if (door && ownsItsHelp(door)) {
-    command = door;
-    restArgs = ["--help"];
-  } else if (door && HELP_REGISTRY[door]) {
-    process.stdout.write(renderSubcommandHelp(door));
-    process.exit(0);
-  } else if (!door) {
-    process.stdout.write(renderHelpIndex());
-    process.exit(0);
-  } else {
-    // A registered extension's row: the subject is the extension, which is the
-    // only owner of its own grammar. `help <extension>` asks it for `--help`
-    // exactly as `help <shipped> --help` does.
-    command = door;
-    restArgs = ["--help"];
-  }
-}
-const parsed = parseArgs(restArgs);
-const rawArgs = parsed.args;
-switch (command) {
-  // ── telemetry — the manual reconstruction of the session samples (#624) ──
-  // and the merge driver's installation gate (#630).
-  case "telemetry": {
-    // `telemetry commit` (issue #727): the machine-owned ledger's one command —
-    // the point the pi teardown spawns and a skills-only install can type.
-    if (restArgs[0] === "commit") {
-      const { main } = await import("../src/telemetry/commit.mjs");
-      process.exit(main(restArgs.slice(1)));
-      break;
-    }
-    if (restArgs[0] === "merge-install") {
-      const { main } = await import("../src/telemetry/merge-install.mjs");
-      process.exit(main(restArgs.slice(1)));
-      break;
-    }
-    // `telemetry query` / `telemetry export` (issue #855): the analytics read
-    // over the same corpus the sinks write, filtered and grouped.
-    if (restArgs[0] === "query" || restArgs[0] === "export") {
-      const { main } = await import("../src/telemetry/query.mjs");
-      process.exit(main(restArgs));
-      break;
-    }
-    const { main } = await import("../src/telemetry/reconstruct.mjs");
-    process.exit(main(restArgs));
-    break;
-  }
-
-  // ── runner — the programmatic runner choice (issue #555) ─────────────
-  case "runner": {
-    process.exit(runRunnerService(restArgs));
-    break;
-  }
-
-  // ── fullauto-merge — the audited, forge-agnostic merge (unit 554) ────
-  case "fullauto-merge": {
-    const { main } = await import("../src/fullauto-merge.mjs");
-    process.exit(main(restArgs));
-    break;
-  }
-
-  // ── git-identity-check — Layer 2's commit half (issue #514, unit 554) ─
-  case "git-identity-check": {
-    const { main } = await import("../src/guard/git-identity.mjs");
-    process.exit(main(restArgs));
-    break;
-  }
-
-  // ── turn-contract — the canonical turn contract (feature 52, unit 554) ─
-  case "turn-contract": {
-    const { main } = await import("../src/turn-contract.mjs");
-    process.exit(main(restArgs));
-    break;
-  }
-
-  // ── guard-command — the platform adapters' one decision (unit 554) ──
-  case "guard-command": {
-    const { main } = await import("../src/guard/command.mjs");
-    process.exit(main(restArgs));
-    break;
-  }
-
-  // ── relay — the lane's offline half of pi-web's packet contract ──────
-  case "relay": {
-    // The workspace and the two manifests are re-pointable, because a packet
-    // validator has to run over a throwaway copy instead of the tracked tree
-    // (the retired `scripts/` forwarder's documented escape hatch, moved here
-    // with the command — issue #858). `--repo` still wins over the environment.
-    const rootDir = process.env.RELAY_PACKET_REPO ? resolve(process.env.RELAY_PACKET_REPO) : resolve(process.cwd());
-    const DEFAULT_CATALOG = fileURLToPath(new URL("../src/runner/catalog.json", import.meta.url));
-    const DEFAULT_BUDGETS = join(rootDir, "docs", "workflow", "SKILL_CONTEXT_BUDGETS.json");
-    const catalogPath = process.env.RELAY_PACKET_CATALOG ? resolve(process.env.RELAY_PACKET_CATALOG) : DEFAULT_CATALOG;
-    const budgetsPath = process.env.RELAY_PACKET_BUDGETS ? resolve(process.env.RELAY_PACKET_BUDGETS) : DEFAULT_BUDGETS;
-    // A re-pointed manifest is named by where it actually is; the shipped
-    // defaults keep the published labels, so a default run prints the same block
-    // it always printed.
-    const labelFor = (envValue, path_, fallback) => (envValue ? displayRel(process.cwd(), path_) : fallback);
-    let argv;
-    try {
-      argv = parseRelayArgs(restArgs, { defaultWorkspace: rootDir });
-    } catch (e) {
-      if (!(e instanceof RelayUsageError)) throw e;
-      process.stderr.write(`RELAY REFUSAL — ${e.message}\n`);
-      process.stderr.write(RELAY_USAGE);
-      process.stderr.write(`${helpPointer("relay")}\n`);
-      process.exit(2);
-    }
-    let result;
-    const configText = (file, scope) => {
-      if (file === null) return null;
+/** Install the synchronous stdout writer on the real process stdout (CLI entry only). */
+export function installSynchronousStdout() {
+  process.stdout.write = (chunk, encoding, callback) => {
+    const onWritten = typeof encoding === "function" ? encoding : callback;
+    const bytes = Buffer.isBuffer(chunk)
+      ? chunk
+      : ArrayBuffer.isView(chunk)
+        ? Buffer.from(chunk.buffer, chunk.byteOffset, chunk.byteLength)
+        : Buffer.from(String(chunk), typeof encoding === "string" ? encoding : "utf8");
+    const deadline = Date.now() + 30000;
+    let offset = 0;
+    while (offset < bytes.length) {
       try {
-        return readFileSync(resolve(file), "utf8");
+        offset += writeSync(1, bytes, offset, bytes.length - offset);
       } catch (error) {
-        // Present-but-unreadable is never "unconfigured": reading it as absent
-        // would let a leg inherit the conductor's model, the defect #798 reports.
-        process.stderr.write(`RELAY REFUSAL — ${scope} config is present but unreadable: ${error instanceof Error ? error.message : String(error)}\n`);
-        process.stderr.write(`${helpPointer("relay")}\n`);
-        process.exit(2);
-      }
-    };
-    try {
-      result = runRelayMode({
-        ...argv,
-        globalText: configText(argv.globalPath, "global"),
-        projectText: configText(argv.projectPath, "project"),
-        // The catalog ships with the runner (feature 91): a project that installed
-        // the package has no `scripts/` tree, and the tiers the relay names are the
-        // ones this bin reads.
-        catalogPath,
-        catalogLabel: labelFor(process.env.RELAY_PACKET_CATALOG, catalogPath, "packages/agentic-workflow/src/runner/catalog.json"),
-        budgetsPath,
-        budgetsLabel: labelFor(process.env.RELAY_PACKET_BUDGETS, budgetsPath, "docs/workflow/SKILL_CONTEXT_BUDGETS.json"),
-      });
-    } catch (e) {
-      if (!(e instanceof RelayUsageError)) throw e;
-      process.stderr.write(`RELAY REFUSAL — ${e.message}\n`);
-      process.stderr.write(`${helpPointer("relay")}\n`);
-      process.exit(2);
-    }
-    process.stdout.write(`${result.lines.join("\n")}\n`);
-    process.exit(result.exit);
-    break;
-  }
-
-  // ── resolve-passes — the spawned-pass model resolution (issue #201) ──
-  case "resolve-passes": {
-    // Its own flag parser: the shared parseArgs only knows the receipt
-    // flags, and an unknown flag here is a usage refusal, not a positional.
-    const flags = {};
-    for (let i = 0; i < restArgs.length; i++) {
-      const arg = restArgs[i];
-      if (arg === "--global" || arg === "--project" || arg === "--command") {
-        if (i + 1 >= restArgs.length) {
-          sensorRefuse("PASSES", `${arg} requires a value`);
+        if (error instanceof CliExit) throw error;
+        if (error && error.code === "EPIPE") break;
+        if (error && (error.code === "EAGAIN" || error.code === "EWOULDBLOCK")) {
+          // A full pipe with a non-blocking descriptor: wait for the reader, then
+          // retry. The bound keeps a reader that never drains from hanging the run.
+          if (Date.now() > deadline) throw error;
+          Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1);
+          continue;
         }
-        flags[arg.slice(2)] = restArgs[++i];
-      } else {
-        sensorRefuse("PASSES", `unknown argument "${arg}" (usage: resolve-passes [--global <path>] [--project <path>] [--command <name>])`);
-      }
-    }
-    const readText = (path, scope) => {
-      if (path === undefined) return null;
-      let text;
-      try {
-        text = readFileSync(resolve(path), "utf8");
-      } catch (error) {
-        sensorRefuse("PASSES", `${scope} config is present but unreadable: ${error instanceof Error ? error.message : String(error)}`);
-      }
-      return text;
-    };
-    let receipt;
-    try {
-      receipt = resolvePasses({
-        globalText: readText(flags.global, "global"),
-        projectText: readText(flags.project, "project"),
-        command: flags.command ?? DEFAULT_REVIEW_COMMAND,
-      });
-    } catch (e) {
-      if (!(e instanceof PassesError)) throw e;
-      process.stderr.write(`PASSES REFUSAL — ${e.message}\n`);
-      process.stderr.write(`${helpPointer("resolve-passes")}\n`);
-      process.exit(2);
-    }
-    process.stdout.write(`${JSON.stringify(receipt, null, 2)}\n`);
-    process.exit(0);
-    break;
-  }
-
-  // ── verify — the document verifier, distinct from the edit writer (issue #260) ──
-  case "verify": {
-    const positional = [];
-    for (const arg of restArgs) {
-      if (arg === "--no-git") continue; // skip the receipt-sha resolution (no repo context)
-      else if (arg.startsWith("--")) sensorRefuse("VERIFY", `unknown argument "${arg}" (usage: verify <unit-doc-path> [--no-git])`);
-      else positional.push(arg);
-    }
-    if (positional.length !== 1) {
-      sensorRefuse("VERIFY", `expected exactly one unit-doc path (usage: verify <unit-doc-path> [--no-git])`);
-    }
-    const docPath = resolve(positional[0]);
-    let text;
-    try {
-      text = readFileSync(docPath, "utf8");
-    } catch (error) {
-      sensorRefuse("VERIFY", `unit doc is present but unreadable: ${error instanceof Error ? error.message : String(error)}`);
-    }
-    // headExists wires the fabricated-receipt check to the containing repo:
-    // a receipt naming a commit the repo does not hold attests nothing.
-    const headExists = restArgs.includes("--no-git")
-      ? null
-      : (sha) =>
-          spawnSync("git", ["-C", dirname(docPath), "cat-file", "-e", `${sha}^{commit}`], {
-            stdio: "ignore",
-          }).status === 0;
-    // Tree cross-checks (issue #227): repo context decides both claims, so
-    // `--no-git` (no repo context) skips them exactly like the sha resolution.
-    let pathExists = null, rootHasDir = null, gateKnown = null;
-    if (headExists !== null) {
-      const root =
-        spawnSync("git", ["-C", dirname(docPath), "rev-parse", "--show-toplevel"], { encoding: "utf8" }).stdout.trim()
-        || dirname(docPath);
-      const tree = collectTree(root);
-      pathExists = (p) => tree.has(p);
-      rootHasDir = (seg) => tree.has(seg);
-      gateKnown = publishedGates(root);
-    }
-    const result = verifyUnitDoc({ text, path: docPath, headExists, now: null, pathExists, rootHasDir, gateKnown, siblings: readUnitDocs(dirname(docPath)) });
-    if (!result.ok) {
-      process.stderr.write(
-        `VERIFY REFUSAL — ${result.violations.length} violation(s)\n` +
-          result.violations.map((v) => `  ${v.code}: ${v.message}`).join("\n") +
-          "\n",
-      );
-      process.stderr.write(`${helpPointer("verify")}\n`);
-      process.exit(2);
-    }
-    process.stdout.write(`VERIFY PASS — ${JSON.stringify({ ...result, violations: [] }, null, 2)}\n`);
-    process.exit(0);
-    break;
-  }
-
-  // ── charter — the engineering interview's landing and bank check (unit 556) ──
-  case "charter": {
-    // The interview itself is prose (the answers are a conversation); this is the
-    // deterministic half: where an answer lands (`state`/`land`) and whether a
-    // question earned its place (`check`). `land` is the only writer.
-    process.exit(runCharter(restArgs));
-    break;
-  }
-
-  // ── elicitation — the pre-spec before triage (feature 526) ──
-  case "elicitation": {
-    // Layer 0 of the input path: a checklist fills what the request, the tree and
-    // the docs already answer, and only what survives becomes one question. This
-    // is the artifact's own check — it validates the bank's cells and a pre-spec
-    // against them, refuses nothing a transition depends on, and writes nothing.
-    process.exit(runElicitation(restArgs));
-    break;
-  }
-
-  // ── materialize — declared boundaries become project-local enforcement (unit 557) ──
-  case "materialize": {
-    // The interview records the team's answer; this service turns a `prose-only`
-    // boundary into a recorded outcome and refuses to let one stay prose. `apply`
-    // is the only writer, and it needs an explicit consent. Loaded on demand: a
-    // command's module cost is paid by the command that runs, never by every
-    // invocation of the bin (the sensor commands start in the tens of
-    // milliseconds and their budgets are measured).
-    const { run: runMaterialize } = await import("../src/materialize/materialize.mjs");
-    process.exit(runMaterialize(restArgs));
-    break;
-  }
-
-  // ── resources — the trial-envelope + admission + observation layer (issue #260) ──
-  case "resources": {
-    const sub = restArgs[0];
-    if (sub !== "detect" && sub !== "admit" && sub !== "check" && sub !== "bound") {
-      sensorRefuse("RESOURCES", `unknown subcommand "${sub ?? ""}" (usage: resources detect [caps…] | resources admit --task <id> --expect <json> [--record-dir <dir>] | resources check --task <id> --record-dir <dir> [--elapsed <n>s|m|h] [--pid <n> [--prev-cpu <s>]] | resources bound --task <id> --cmd "<command>" [caps…])`);
-    }
-    const flags = {};
-    const positional = [];
-    // flag name → the camelCase key the code reads. `--json` is accepted where
-    // the output IS a JSON receipt (detect, admit, check); `bound` prints the
-    // shell envelope, so it refuses the flag instead of ignoring it silently.
-    let jsonAsked = false;
-    const VALUE_FLAGS = new Map([
-      ["--task", "task"],
-      ["--expect", "expect"],
-      ["--record-dir", "recordDir"],
-      ["--memory-cap", "memoryCap"],
-      ["--thread-cap", "threadCap"],
-      ["--parallelism", "parallelism"],
-      ["--elapsed", "elapsed"],
-      ["--pid", "pid"],
-      ["--prev-cpu", "prevCpu"],
-      ["--cmd", "cmd"],
-    ]);
-    for (let i = 1; i < restArgs.length; i++) {
-      const arg = restArgs[i];
-      if (VALUE_FLAGS.has(arg)) {
-        if (i + 1 >= restArgs.length) sensorRefuse("RESOURCES", `${arg} requires a value`);
-        flags[VALUE_FLAGS.get(arg)] = restArgs[++i];
-      } else if (arg === "--json") {
-        jsonAsked = true;
-      } else {
-        sensorRefuse("RESOURCES", `unknown argument "${arg}"`);
-      }
-    }
-    const caps = {};
-    if (flags.memoryCap !== undefined) caps.memoryCap = flags.memoryCap;
-    if (flags.threadCap !== undefined) caps.threadCap = flags.threadCap;
-    if (flags.parallelism !== undefined) {
-      caps.parallelism = flags.parallelism === "serial" || flags.parallelism === "auto"
-        ? flags.parallelism
-        : Number(flags.parallelism);
-    }
-    try {
-      const envelope = detectHost({ caps: Object.keys(caps).length > 0 ? caps : null });
-      if (sub === "detect") {
-        process.stdout.write(`${JSON.stringify(envelope, null, 2)}\n`);
-        process.exit(0);
-      }
-      if (sub === "check") {
-        if (!flags.task) sensorRefuse("RESOURCES", "check requires --task <id>");
-        if (!flags.recordDir) sensorRefuse("RESOURCES", "check requires --record-dir <dir> (the admit run's record dir)");
-        const elapsedSeconds = flags.elapsed !== undefined ? parseDuration(flags.elapsed) : null;
-        const pid = flags.pid !== undefined
-          ? { ...readPidLive(flags.pid), prevCpuSeconds: flags.prevCpu !== undefined ? Number(flags.prevCpu) : null }
-          : null;
-        let verdict;
-        try {
-          verdict = checkTrial({
-            task: flags.task,
-            recordDir: flags.recordDir,
-            elapsedSeconds,
-            pid,
-          });
-        } catch (e) {
-          if (!(e instanceof CheckError)) throw e;
-          sensorRefuse("RESOURCES", e.message);
-        }
-        // A check is information, never a refusal: within/over/unmeasurable all
-        // exit 0 — the orchestrator decides on the message. Only the caller's
-        // errors (unknown trial, bad duration) refused above.
-        process.stdout.write(`${JSON.stringify(verdict, null, 2)}\n`);
-        process.exit(0);
-      }
-      if (sub === "bound") {
-        if (jsonAsked) {
-          sensorRefuse("RESOURCES", "bound prints the systemd envelope as shell lines, not a JSON receipt — drop --json (the flag is accepted by detect, admit and check)");
-        }
-        if (!flags.task) sensorRefuse("RESOURCES", "bound requires --task <id>");
-        if (!flags.cmd) sensorRefuse("RESOURCES", 'bound requires --cmd "<command to wrap>"');
-        process.stdout.write(`${boundLine({ task: flags.task, envelope, command: flags.cmd })}\n`);
-        process.exit(0);
-      }
-      // admit
-      if (!flags.task) sensorRefuse("RESOURCES", "admit requires --task <id>");
-      if (flags.expect === undefined) sensorRefuse("RESOURCES", "admit requires --expect <json>");
-      let expect;
-      try {
-        expect = JSON.parse(flags.expect);
-      } catch (error) {
-        sensorRefuse("RESOURCES", `--expect is not valid JSON: ${error instanceof Error ? error.message : String(error)}`);
-      }
-      const verdict = admitTrial({
-        task: flags.task,
-        expect,
-        envelope,
-        recordDir: flags.recordDir ?? null,
-      });
-      if (verdict.verdict !== "allow") {
-        process.stderr.write(
-          `RESOURCES REFUSAL — ${verdict.reason}\n` +
-            `  receipt: ${JSON.stringify(verdict.receipt)}\n`,
-        );
-        process.stderr.write(`${helpPointer("resources")}\n`);
-        process.exit(2);
-      }
-      process.stdout.write(`${JSON.stringify(verdict, null, 2)}\n`);
-      process.exit(0);
-    } catch (e) {
-      if (!(e instanceof ResourcesError)) throw e;
-      sensorRefuse("RESOURCES", e.message);
-    }
-    break;
-  }
-
-  // ── doc — retrieval + half-A entry point (unit 65 D2, issue #366) ────
-  case "doc": {
-    let grammar;
-    try {
-      grammar = parseDocArgs(restArgs);
-    } catch (e) {
-      process.stderr.write(`doc: ${e.message}\n`);
-      process.stderr.write(`${helpPointer("doc")}\n`);
-      process.exit(1);
-    }
-    if (grammar.branch === "docop") {
-      try {
-        await runDocOpPositional(grammar);
-      } catch (e) {
-        if (e instanceof SectionLocatorError) docRefuse(e.code, e.message);
-        process.stderr.write(`doc: ${e.message}\n`);
-        process.stderr.write(`${helpPointer("doc")}\n`);
-        process.exit(1);
-      }
-      break;
-    }
-    if (grammar.branch === "retention") {
-      // Issue #651: the one write path of the retention feature. Loaded on
-      // demand — the retrieval half never pays for the carrier readers.
-      const retention = await import("../src/retention/retention.mjs");
-      const root = process.cwd();
-      const config = retention.readRetentionConfig({ root });
-      for (const degradation of config.degradations ?? []) process.stderr.write(`doc: ${degradation}\n`);
-      const receipt = grammar.op === "archive"
-        ? retention.archiveRetention({ root, config, only: grammar.unit, allEligible: grammar.allEligible, dryRun: grammar.dryRun })
-        : retention.restoreRetention({ root, config, unit: grammar.unit });
-      for (const degradation of receipt.degradations ?? []) process.stderr.write(`doc: degradation: ${degradation}\n`);
-      if (grammar.json) {
-        process.stdout.write(`${JSON.stringify(receipt)}\n`);
-      } else {
-        if (receipt.plan !== undefined) {
-          for (const row of receipt.plan.rows) {
-            const trim = row.trim.length > 0 ? ` · trim ${row.trim.join(", ")}` : "";
-            const blocked = row.blocked === null ? "" : ` · blocked ${row.blocked}`;
-            console.log(`${row.unit} · ${row.state}${trim}${blocked}`);
-          }
-          for (const row of receipt.plan.out_of_scope) {
-            console.log(`out of scope · ${row.unit} · ${row.state} (${row.reason})`);
-          }
-          console.log(`doc archive: ${receipt.plan.summary ? Object.entries(receipt.plan.summary).map(([state, count]) => `${state}=${count}`).join(" ") : "-"} · mode=${receipt.plan.mode}`);
-        }
-        for (const unit of receipt.archived ?? []) console.log(`archived · ${unit}`);
-        for (const name of receipt.restored ?? []) console.log(`restored · ${name}`);
-        for (const { unit, reason } of receipt.refused ?? []) console.log(`refused · ${unit} · ${reason}`);
-      }
-      if (!receipt.ok) {
-        const first = receipt.refused?.[0]?.reason ?? "refused";
-        docRefuse(first, `the write path refused before any byte moved (${receipt.refused?.length ?? 0} unit(s))`);
-      }
-      break;
-    }
-    let envelope;
-    try {
-      // The channel is the `doc` half of issue #424: the retrieval ops are the
-      // runs long enough to look frozen, so their stages and per-file progress
-      // report through it. `--quiet` mutes the regular tier (AC23) and the
-      // machine receipt on stdout is untouched either way.
-      envelope = await runDocOp(grammar, { rootDir: process.cwd(), feedback });
-    } catch (e) {
-      // IO/store failures are usage/IO territory (exit 1, D3); the message
-      // goes to stderr and stdout stays empty.
-      process.stderr.write(`doc: ${e.message}\n`);
-      process.stderr.write(`${helpPointer("doc")}\n`);
-      process.exit(1);
-    }
-    if (grammar.jsonOnly) {
-      // AC8: exactly one JSON document on stdout; diagnostics on stderr.
-      process.stdout.write(JSON.stringify(envelope) + "\n");
-    } else if (grammar.quiet) {
-      // AC23's hook spelling: --sync --quiet writes nothing on success;
-      // diagnostics stay on stderr. Exit code still reports failure.
-      if (envelope.ok !== true) process.stderr.write(`doc ${envelope.command}: failed\n`);
-    } else {
-      // A rejected request is diagnosable before the degradation line: the
-      // provider's own status and body excerpt, and which chunks it cost
-      // (fix #540 S4).
-      if (envelope.store?.rejected) {
-        const rejected = envelope.store.rejected;
-        for (const failure of rejected.failures) {
-          process.stderr.write(`doc: rejection: ${failure.status ?? "-"} ${failure.message}\n`);
-        }
-        for (const chunk of rejected.chunks) process.stderr.write(`doc: skipped: ${chunk}\n`);
-        if (rejected.omitted > 0) process.stderr.write(`doc: skipped: ${rejected.omitted} more chunk(s)\n`);
-      }
-      for (const d of envelope.degradations) process.stderr.write(`doc: degradation: ${d}\n`);
-      for (const r of envelope.results) {
-        console.log(`${r.path} · ${r.section ?? "-"} · L${r.lines[0]}-${r.lines[1]} · ${r.score}`);
-      }
-      if (envelope.store?.lastSync) {
-        const s = envelope.store.lastSync;
-        console.log(`doc sync: files_scanned=${s.files_scanned} files_changed=${s.files_changed} files_deleted=${s.files_deleted} chunks=${envelope.store.chunks}`);
-      }
-      console.log(`doc ${envelope.command}: ${envelope.results.length} result(s)`);
-    }
-    feedback.done(docSummary(envelope));
-    break;
-  }
-
-  // ── doctor / setup — the tool doctor and its consent-gated wizard (issue #537) ──
-  case "doctor":
-  case "setup": {
-    // Loaded on demand: this family is two modules heavier than every other
-    // command, and a suite that spawns the bin dozens of times pays the import
-    // cost per spawn (measured: +60ms each). The lazy load keeps every other
-    // subcommand's startup exactly what it was.
-    const { DoctorRefusal, renderDoctor, runDoctor } = await import("../src/doctor/doctor.mjs");
-    const { planSetup, realSetupOps, renderSetup, runSetup } = await import("../src/doctor/wizard.mjs");
-    const flags = { root: process.cwd(), json: false, yes: new Set(), dryRun: false, check: null };
-    for (let i = 0; i < restArgs.length; i++) {
-      const arg = restArgs[i];
-      if (arg === "--json") {
-        flags.json = true;
-        continue;
-      }
-      if (arg === "--dry-run") {
-        flags.dryRun = true;
-        continue;
-      }
-      if (arg === "--check") {
-        // Issue #705: one row, on demand — a caller that wants the Relay answer
-        // should not parse the whole inventory. The wizard narrows with `--yes <ids>`.
-        if (i + 1 >= restArgs.length) doctorRefuse("--check requires one documented check id");
-        flags.check = String(restArgs[++i]).trim();
-        continue;
-      }
-      if (arg === "--root") {
-        if (i + 1 >= restArgs.length) doctorRefuse("--root requires a value");
-        flags.root = resolve(restArgs[++i]);
-        continue;
-      }
-      if (arg === "--yes") {
-        if (i + 1 >= restArgs.length) doctorRefuse("--yes requires one or more check ids");
-        for (const id of String(restArgs[++i]).split(",").map((value) => value.trim()).filter(Boolean)) flags.yes.add(id);
-        continue;
-      }
-      doctorRefuse(`unknown argument "${arg}" (usage: doctor [--check <id>] [--json] [--root <dir>] | setup [--yes <ids>] [--dry-run] [--json] [--root <dir>])`);
-    }
-    if (command === "setup" && flags.check !== null) {
-      doctorRefuse("--check narrows doctor's report; setup narrows with --yes <ids>");
-    }
-    const readEnvelope = async () => {
-      try {
-        return await runDoctor({ root: flags.root, check: flags.check });
-      } catch (error) {
-        if (error instanceof DoctorRefusal) doctorRefuse(error.message);
         throw error;
       }
-    };
-    const envelope = await readEnvelope();
-    if (command === "doctor") {
-      process.stdout.write(flags.json ? `${JSON.stringify(envelope, null, 2)}\n` : `${renderDoctor(envelope)}\n`);
-      feedback.done(`${envelope.rows.length} surface${envelope.rows.length === 1 ? "" : "s"} · ${envelope.verdict} · ${envelope.summary.advisories} advisories`);
-      process.exit(envelope.exitCode);
     }
-    // The wizard asks only where a write or a real decision exists: an
-    // interactive terminal is asked per actionable row, a scripted run needs
-    // --yes, and neither can write without an explicit answer.
-    const consent = new Set(flags.yes);
-    if (consent.size === 0 && process.stdin.isTTY && process.stdout.isTTY) {
-      const plan = planSetup(envelope);
-      for (const row of plan.actions) {
-        const { createInterface } = await import("node:readline/promises");
-        const prompt = createInterface({ input: process.stdin, output: process.stdout });
-        const answer = await prompt.question(`Run \`${row.action.display}\` for ${row.id}? [y/N] `);
-        prompt.close();
-        if (/^y(?:es)?$/iu.test(answer.trim())) consent.add(row.id);
-      }
-    }
-    let receipt;
-    try {
-      receipt = await runSetup({
-        envelope,
-        consent,
-        dryRun: flags.dryRun,
-        ops: realSetupOps({ root: flags.root, doctor: readEnvelope }),
-      });
-    } catch (error) {
-      if (error instanceof DoctorRefusal) doctorRefuse(error.message);
-      throw error;
-    }
-    process.stdout.write(flags.json ? `${JSON.stringify(receipt, null, 2)}\n` : `${renderSetup(receipt)}\n`);
-    feedback.done(`${receipt.applied.length} applied · ${receipt.declined.length} pending`);
-    process.exit(receipt.failed.length > 0 ? 1 : 0);
-    break;
-  }
+    if (onWritten) onWritten();
+    return true;
+  };
+}
 
-  // ── provision — the ask-first tool bootstrap (issue #269, remaining P1 scope) ──
-  case "provision": {
-    const tool = rawArgs[0];
-    if (!tool || tool.startsWith("--")) {
-      process.stderr.write("usage: agentic-workflow provision <rg|permissions> [--yes|--write] [--dir <root>] [--scope project|global] [--json]\n");
-      process.exit(2);
+
+class CliExit extends Error {
+  constructor(code) {
+    super("cli-exit");
+    this.code = Number.isFinite(Number(code)) ? Number(code) : 0;
+  }
+}
+
+/** Write one captured chunk to a caller-supplied io sink through the shapes a
+ *  suite or caller naturally passes: a Node stream, a function, an array or any
+ *  object exposing write/push. */
+function sinkWrite(sink, chunk, encoding, callback) {
+  const text = typeof chunk === "string" ? chunk : Buffer.from(chunk).toString("utf8");
+  const done = typeof encoding === "function" ? encoding : callback;
+  let result = true;
+  if (typeof sink === "function") {
+    result = sink(chunk, encoding, callback) ?? true;
+  } else if (Array.isArray(sink)) {
+    sink.push(text);
+  } else if (sink && typeof sink.write === "function") {
+    result = sink.write(chunk, encoding, callback) ?? true;
+  } else if (sink && typeof sink.push === "function") {
+    sink.push(chunk);
+  }
+  if (done && typeof done === "function" && sink !== undefined) {
+    const writesStream = sink && typeof sink.write === "function";
+    if (!writesStream) done(null);
+  }
+  return result !== false;
+}
+
+/**
+ * The in-process CLI dispatch seam (issue #1008 B1): run one argv vector with
+ * capturable io and answer the exit code instead of terminating the process.
+ * The bin at the bottom is a thin wrapper binding process.argv / process.stdout /
+ * process.exitCode to this function; suites call run() in-process and keep the
+ * exact same CLI-boundary assertions (exit code + stdout block).
+ *
+ * @param {string[]} [argv] arguments after the program name
+ * @param {object} [io] { stdout, stderr, cwd, env, stdin } — any sink shape
+ * @returns {Promise<number>} the exit code the CLI would exit with
+ */
+export async function run(rawArgv = process.argv.slice(2), io = process) {
+  let exitCode = 0;
+  const out = io && io.stdout !== undefined ? io.stdout : process.stdout;
+  const err = io && io.stderr !== undefined ? io.stderr : process.stderr;
+  const customIo = out !== process.stdout || err !== process.stderr;
+  const writeOut = (chunk, encoding, callback) => sinkWrite(out, chunk, encoding, callback);
+  const writeErr = (chunk, encoding, callback) => sinkWrite(err, chunk, encoding, callback);
+  const originalOut = process.stdout.write;
+  const originalErr = process.stderr.write;
+  const originalExit = process.exit;
+  const originalLog = console.log;
+  const originalError = console.error;
+  const originalWarn = console.warn;
+  const originalInfo = console.info;
+  const originalCwd = process.cwd();
+  const originalExitCode = process.exitCode;
+  let originalEnv = null;
+  process.exitCode = 0;
+  if (customIo) {
+    process.stdout.write = writeOut;
+    process.stderr.write = writeErr;
+    const consoleWrite = (sink) => (...args) => { sink(`${formatUtil(...args)}\n`); };
+    console.log = consoleWrite(writeOut);
+    console.info = consoleWrite(writeOut);
+    console.error = consoleWrite(writeErr);
+    console.warn = consoleWrite(writeErr);
+  }
+  process.exit = (code = 0) => { throw new CliExit(code ?? 0); };
+  if (io && typeof io.cwd === "string" && io.cwd !== originalCwd) process.chdir(io.cwd);
+  if (io && io.env) {
+    // A fixture's PATH shim (a gh/git probe bin ahead of the real PATH) must reach
+    // the command the same way a spawned child would inherit it. Swap the ambient
+    // environment for the run and restore it in finally — the sensor suite reads
+    // PATH to resolve shims, so a leak here would corrupt sibling fixtures.
+    originalEnv = { ...process.env };
+    for (const key of Object.keys(process.env)) if (!(key in io.env)) delete process.env[key];
+    Object.assign(process.env, io.env);
+  }
+  try {
+    // The tier flags are consumed before any command's grammar runs (issue #424):
+    // every grammar downstream is closed, so `doc` would call `--debug` an unknown
+    // flag. One strip here makes the tiers universal.
+    const { tier: feedbackTier, args: argv } = parseFeedbackArgs(rawArgv);
+    let command = argv[0];
+    activeCommand = typeof command === "string" ? command : "";
+    let restArgs = argv.slice(1);
+
+    // `--help`/`-h` on any declared subcommand prints that subcommand's block and
+    // exits 0 — help is a question, never a failure. This arm runs before the
+    // subcommand's own grammar so a `--help` beside other flags still answers
+    // rather than refusing the flags it was asked alongside.
+    if (restArgs.length === 1 && (restArgs[0] === "--help" || restArgs[0] === "-h") && HELP_REGISTRY[command] && !ownsItsHelp(command)) {
+      process.stdout.write(renderSubcommandHelp(command));
+      process.exit(0);
     }
-    if (tool === "permissions") {
-      // Issue #654 — the guard-plugin policy projection. The declared guards are
-      // read from the resolved `pi.guardPlugins` section, so the CLI needs the
-      // package's own descriptor and nothing else from it.
-      const root = flagValue(restArgs, "--dir") ? resolve(flagValue(restArgs, "--dir")) : process.cwd();
-      const scope = flagValue(restArgs, "--scope") ?? "project";
-      if (scope !== "project" && scope !== "global") {
-        process.stderr.write(`PROVISION REFUSAL — unknown scope "${scope}": expected project or global\n`);
-        process.stderr.write(`${helpPointer("provision")}\n`);
-        process.exit(2);
+    /**
+     * The usage line, printed when no subcommand is named. It is generated from the
+     * registry's composed name set (issue #859 AC7): the subcommand list is
+     * enumerated where it dispatches, never hand-listed — the bin's usage literal
+     * was the one hand-maintained copy and this line supersedes it. A registered
+     * extension's name reaches the line the day it registers, because the
+     * enumeration is the seam's own answer; that is why this prints after the
+     * loader rather than before it.
+     */
+    function printUsageLine() {
+      console.error(
+        `usage: bunx @gtrabanco/agentic-workflow@<pin> <${composedHelpNames().join("|")}> [--debug|--profile] ...\n` +
+          "       (bin: agentic-workflow · pin: the `runner-contract` skill's references/RUNNER.md · the scope-less `npx agentic-workflow` is a 0.0.0 placeholder, never this package)",
+      );
+      console.error(helpPointer());
+    }
+
+    /**
+     * The process-wide feedback channel: one attachment covers every subcommand
+     * (the editor services below and the runner family through `RUNNER_COMMANDS`).
+     * It announces itself only once the run passes the threshold, and reports the
+     * exit in the closing line — nothing here touches stdout.
+     */
+    const feedback = createFeedback({
+      tier: feedbackTier,
+      subject: `agentic-workflow ${command}`,
+      quiet: restArgs.includes("--quiet"),
+      ...(customIo ? { write: (line) => { writeErr(`${line}\n`); }, register: () => {} } : {}),
+    });
+    feedback.attach();
+    /**
+     * Load the project's consented extensions before dispatch (issue #859 P2). The
+     * loader never throws: a project that never opted in pays one config read and
+     * the shipped surface answers byte-identically. What it found is a diagnostic,
+     * so it lands on stderr through the feedback channel (IR12) — stdout stays the
+     * machine receipt either way.
+     */
+    const extensionSession = await registerProjectExtensions();
+    if (extensionSession.notice) feedback.detail(extensionSession.notice);
+    if (!command) {
+      printUsageLine();
+      process.exit(1);
+    }
+    // The help grammar runs after the loader: a consented extension registers its
+    // row into the same namespace, and `help` must answer for it the day it loads.
+    // A row the seam owns but this file does not fall through to dispatch, because
+    // the extension is the only owner of its own grammar.
+    if (command === "help" || command === "--help" || command === "-h") {
+      const target = restArgs.find((arg) => !arg.startsWith("-"));
+      const wantsJson = restArgs.includes("--json");
+      const selfDoor = !wantsJson && restArgs.some((arg) => arg === "--help" || arg === "-h");
+      const door = target ?? (selfDoor ? "help" : undefined);
+      if (door && helpRow(door) === undefined) {
+        const candidates = suggestSubcommands(door);
+        process.stderr.write(`Unknown subcommand: ${door}${candidates.length ? ` — did you mean ${candidates.join(" or ")}?` : ""}\n`);
+        process.stderr.write(`${helpPointer()}\n`);
+        process.exit(1);
       }
-      const discovered = discoverConfigExtensions({ projectDir: root });
-      const api = createConfigApi({
-        projectDir: root,
-        extensions: discovered.extensions.map((entry) => entry.descriptor),
-      });
-      let guards = {};
-      // The file the `pi` section owns (its descriptor's stem), named for the
-      // refusal path below, which must reason about a file whose section is not
-      // registered — the one state the resolved read cannot see.
-      const PI_CONFIG_STEM = "pi-agentic-workflow";
-      const refusePermissions = (reason, issues) => {
-        const out = { ok: false, verdict: "refused", exitCode: 2, target: null, text: "", issues };
-        if (parsed.json) process.stdout.write(`${JSON.stringify(out)}\n`);
-        else {
-          process.stderr.write(`PROVISION permissions — refused: ${reason}\n`);
-          for (const issue of issues) process.stderr.write(`  ${issue.path}: ${issue.message}\n`);
-        }
-        process.exit(2);
-      };
-      try {
-        const section = api.get("resolved", ["pi", "guardPlugins"]);
-        // A present-but-invalid `pi` section is this command's precondition, not
-        // something to project defaults over: `config get … --scope project`
-        // refuses the same file loudly, and silence here would drop its
-        // declarations with success (external-verify B1).
-        const sectionIssues = api
-          .validate("both")
-          .flatMap((result) => result.issues)
-          .filter((issue) => issue.path.startsWith("pi.") || issue.path.includes(PI_CONFIG_STEM));
-        if (sectionIssues.length > 0) refusePermissions("the config file is not valid", sectionIssues);
-        if (section.value.enabled !== false) guards = section.value.guards ?? {};
-      } catch (error) {
-        if (!(error instanceof ConfigError)) throw error;
-        if (error.code === "INVALID") {
-          refusePermissions("the config file is not valid", error.issues);
-        }
-        // NOT_FOUND / UNKNOWN: nothing is declared, so the baseline stands alone
-        // — unless a scope file still declares what the unregistered section
-        // cannot resolve: silence there would drop it with success (B1).
-        const { project, global } = scopeDirectories({ projectDir: root, env: process.env });
-        for (const dir of [project, global]) {
-          const file = configPathFor(dir, PI_CONFIG_STEM);
-          const read = readConfigDocument(file);
-          if (!read.exists) continue;
-          if (read.issues.length > 0) {
-            refusePermissions("the config file cannot be read", [
-              {
-                path: file,
-                message: `is not valid JSON5 (${read.issues[0].message}) and the "pi" section is not registered, so its contents are unresolvable`,
-              },
-            ]);
-          }
-          if (read.value !== null && typeof read.value === "object" && "guardPlugins" in read.value) {
-            refusePermissions("the guard section cannot be resolved", [
-              {
-                path: file,
-                message:
-                  'declares "guardPlugins" but the "pi" config section is not registered — no discoverable config-extension descriptor (docs/workflow/CONFIG.md § Extension contract)',
-              },
-            ]);
-          }
-        }
+      if (wantsJson) {
+        process.stdout.write(`${JSON.stringify(helpEnvelope(door), null, 2)}\n`);
+        process.exit(0);
       }
-      const out = provisionPermissions({ root, scope, write: restArgs.includes("--write"), guards });
-      if (parsed.json) {
-        process.stdout.write(`${JSON.stringify(out)}\n`);
+      if (door && ownsItsHelp(door)) {
+        command = door;
+        restArgs = ["--help"];
+      } else if (door && HELP_REGISTRY[door]) {
+        process.stdout.write(renderSubcommandHelp(door));
+        process.exit(0);
+      } else if (!door) {
+        process.stdout.write(renderHelpIndex());
+        process.exit(0);
       } else {
-        console.log(`PROVISION provision-permissions@1 — verdict: ${out.verdict} · target: ${out.target}`);
-        for (const issue of out.issues) console.error(`  ${issue.path}: ${issue.message}`);
-        if (out.text) process.stdout.write(out.text);
-      }
-      process.exit(out.exitCode);
-    }
-    if (tool !== "rg") {
-      process.stderr.write(`PROVISION REFUSAL — unknown tool "${tool}": this command ships the rg bootstrap and the permissions projection only\n`);
-      process.stderr.write(`${helpPointer("provision")}\n`);
-      process.exit(2);
-    }
-    const root = flagValue(restArgs, "--dir") ? resolve(flagValue(restArgs, "--dir")) : process.cwd();
-    const ops = realOps(root);
-    ops.yes = restArgs.includes("--yes");
-    const out = await provisionRg(ops);
-    if (parsed.json) {
-      process.stdout.write(`${JSON.stringify(out)}\n`);
-    } else {
-      console.log(`PROVISION provision-rg@1 — verdict: ${out.verdict} · method: ${out.method ?? "-"} · target: ${out.target ?? "-"}`);
-      if (out.note) console.log(`  ${out.note}`);
-    }
-    process.exit(out.exitCode);
-    break;
-  }
-
-  // ── memory — bounded memory-substrate health probe (unit 66, P1) ────
-  case "memory": {    const op = rawArgs[0];
-    if (op !== "probe") refuse(`memory requires the \`probe\` operation, got "${op ?? ""}"`);
-    const report = await runProbe();
-    if (parsed.json) {
-      process.stdout.write(JSON.stringify(report) + "\n");
-    } else {
-      console.log(`MEMORY PROBE — ${report.verdict}`);
-      for (const check of report.checks) {
-        const mark = check.status === "ok" ? "ok" : `failed:${check.reason}`;
-        console.log(`  ${check.id} · ${mark} · ${check.detail}`);
-      }
-      if (report.degraded.length > 0) {
-        console.log(`Degraded: ${report.degraded.join(", ")} — record this in Evidence, keep working`);
+        // A registered extension's row: the subject is the extension, which is the
+        // only owner of its own grammar. `help <extension>` asks it for `--help`
+        // exactly as `help <shipped> --help` does.
+        command = door;
+        restArgs = ["--help"];
       }
     }
-    // A sensor that exits non-zero for a healthy machine's degraded layer
-    // would block the very units it exists to protect (AC2 non-goal).
-    break;
-  }
-
-  // ── log — the mechanical journal entry (feature #394) ────────────────
-  case "log": {
-    const op = rawArgs[0];
-    if (op !== "render") logRefuse(`log requires the \`render\` operation, got "${op ?? ""}"`);
-    const factsPath = parsed.facts;
-    if (typeof factsPath !== "string" || factsPath === "") logRefuse("log render requires --facts <path|->");
-    let text;
-    try {
-      text = factsPath === "-" ? readFileSync(0, "utf8") : readFileSync(resolve(factsPath), "utf8");
-    } catch (error) {
-      logRefuse(`cannot read the facts payload (${factsPath}): ${error.message}`);
-    }
-    let payload;
-    try {
-      payload = JSON.parse(text);
-    } catch (error) {
-      logRefuse(`the facts payload is not JSON: ${error.message}`);
-    }
-    const receipt = renderReceipt(payload);
-    if (!receipt.ok) logRefuse(receipt.error, receipt);
-    process.stdout.write(parsed.raw ? receipt.entry : `${JSON.stringify(receipt)}\n`);
-    break;
-  }
-
-  // ── journal — the fragment carrier's forge-free CLI (issues #405, #452) ─
-  case "journal": {
-    const op = parseJournalArgs(restArgs).positions[0] ?? rawArgs[0];
-    const rootDir = parsed.dir ? resolve(parsed.dir) : process.cwd();
-    if (op === "aggregate") {
-      const { flags } = parseJournalArgs(restArgs);
-      const checkOnly = restArgs.includes("--check");
-      // The merge-to-main aggregator is the only writer of docs/LOGS.md (issue
-      // #405), and it runs in the forge's job (issue #706). A local run would
-      // consume every pending fragment — other sessions' work included — and
-      // improvise the identity, so the CLI refuses before the first byte moves.
-      // `--check` is validate-only and stays legal locally.
-      if (!checkOnly && !isCiRun(process.env)) {
-        journalRefuse(
-          "journal aggregate is the merge-to-main job and runs in CI only (issue #706) — a local run would consume every pending fragment; set CI=true in the sanctioned job",
-        );
-      }
-      if (checkOnly) {
-        let receipt;
-        try {
-          receipt = checkJournal({ root: rootDir, journalDir: flags["journal-dir"] });
-        } catch (error) {
-          if (error instanceof JournalAggregateError) journalRefuse(error.message);
-          throw error;
+    const parsed = parseArgs(restArgs);
+    const rawArgs = parsed.args;
+    switch (command) {
+      // ── telemetry — the manual reconstruction of the session samples (#624) ──
+      // and the merge driver's installation gate (#630).
+      case "telemetry": {
+        // `telemetry commit` (issue #727): the machine-owned ledger's one command —
+        // the point the pi teardown spawns and a skills-only install can type.
+        if (restArgs[0] === "commit") {
+          const { main } = await import("../src/telemetry/commit.mjs");
+          process.exit(main(restArgs.slice(1)));
+          break;
         }
-        if (!receipt.ok) {
-          // The refusal line leads (the block contract's first line), then the
-          // lint's whole job: one line per fault, so a PR author sees all of it.
-          // The count is the refused FILES: a colliding slot is one refusal
-          // naming several fragments, and every one of them is non-conforming.
-          const refusedFiles = receipt.refusals.reduce((total, refusal) => total + (refusal.names?.length ?? 1), 0);
-          process.stderr.write(
-            `JOURNAL REFUSAL — ${refusedFiles} non-conforming fragment(s) in ${receipt.journalDir} — a malformed fragment never reaches main\n`,
-          );
-          for (const refusal of receipt.refusals) process.stderr.write(`  ${refusal.reason}\n`);
-          process.stderr.write(`${helpPointer("journal")}\n`);
-          process.exit(2);
+        if (restArgs[0] === "merge-install") {
+          const { main } = await import("../src/telemetry/merge-install.mjs");
+          process.exit(main(restArgs.slice(1)));
+          break;
         }
-        process.stdout.write(`${JSON.stringify(receipt, null, parsed.json ? 2 : 0)}\n`);
+        // `telemetry query` / `telemetry export` (issue #855): the analytics read
+        // over the same corpus the sinks write, filtered and grouped.
+        if (restArgs[0] === "query" || restArgs[0] === "export") {
+          const { main } = await import("../src/telemetry/query.mjs");
+          process.exit(main(restArgs));
+          break;
+        }
+        const { main } = await import("../src/telemetry/reconstruct.mjs");
+        process.exit(main(restArgs));
         break;
       }
-      let receipt;
-      try {
-        receipt = aggregateJournal({
-          root: rootDir,
-          journalDir: flags["journal-dir"],
-          logPath: flags.log,
-        });
-      } catch (error) {
-        if (error instanceof JournalAggregateError) journalRefuse(error.message);
-        throw error;
+
+      // ── runner — the programmatic runner choice (issue #555) ─────────────
+      case "runner": {
+        const { run: runRunnerService } = await import("../src/runner/runner.mjs");
+        process.exit(runRunnerService(restArgs));
+        break;
       }
-      process.stdout.write(`${JSON.stringify(receipt, null, parsed.json ? 2 : 0)}\n`);
-      break;
-    }
-    if (op === "write") {
-      let flags;
-      try {
-        flags = parseWriteArgs(restArgs);
-      } catch (error) {
-        if (error instanceof JournalWriteError) journalRefuse(error.message);
-        throw error;
+
+      // ── fullauto-merge — the audited, forge-agnostic merge (unit 554) ────
+      case "fullauto-merge": {
+        const { main } = await import("../src/fullauto-merge.mjs");
+        process.exit(main(restArgs));
+        break;
       }
-      const readSource = (value, label) => {
-        if (value === "-") return readFileSync(0, "utf8");
+
+      // ── git-identity-check — Layer 2's commit half (issue #514, unit 554) ─
+      case "git-identity-check": {
+        const { main } = await import("../src/guard/git-identity.mjs");
+        process.exit(main(restArgs));
+        break;
+      }
+
+      // ── turn-contract — the canonical turn contract (feature 52, unit 554) ─
+      case "turn-contract": {
+        const { main } = await import("../src/turn-contract.mjs");
+        process.exit(main(restArgs));
+        break;
+      }
+
+      // ── guard-command — the platform adapters' one decision (unit 554) ──
+      case "guard-command": {
+        const { main } = await import("../src/guard/command.mjs");
+        process.exit(main(restArgs));
+        break;
+      }
+
+      // ── relay — the lane's offline half of pi-web's packet contract ──────
+      case "relay": {
+        const { fileURLToPath } = await import("node:url");
+        const { readFileSync } = await import("node:fs");
+        const { join, resolve } = await import("node:path");
+        const { RelayUsageError, parseRelayArgs, runRelayMode } = await import("../src/relay/Packet.mjs");
+        // The workspace and the two manifests are re-pointable, because a packet
+        // validator has to run over a throwaway copy instead of the tracked tree
+        // (the retired `scripts/` forwarder's documented escape hatch, moved here
+        // with the command — issue #858). `--repo` still wins over the environment.
+        const rootDir = process.env.RELAY_PACKET_REPO ? resolve(process.env.RELAY_PACKET_REPO) : resolve(process.cwd());
+        const DEFAULT_CATALOG = fileURLToPath(new URL("../src/runner/catalog.json", import.meta.url));
+        const DEFAULT_BUDGETS = join(rootDir, "docs", "workflow", "SKILL_CONTEXT_BUDGETS.json");
+        const catalogPath = process.env.RELAY_PACKET_CATALOG ? resolve(process.env.RELAY_PACKET_CATALOG) : DEFAULT_CATALOG;
+        const budgetsPath = process.env.RELAY_PACKET_BUDGETS ? resolve(process.env.RELAY_PACKET_BUDGETS) : DEFAULT_BUDGETS;
+        // A re-pointed manifest is named by where it actually is; the shipped
+        // defaults keep the published labels, so a default run prints the same block
+        // it always printed.
+        const labelFor = (envValue, path_, fallback) => (envValue ? displayRel(process.cwd(), path_) : fallback);
+        let argv;
         try {
-          return readFileSync(resolve(rootDir, value), "utf8");
-        } catch (error) {
-          journalRefuse(`cannot read the ${label} (${value}): ${error.message}`);
+          argv = parseRelayArgs(restArgs, { defaultWorkspace: rootDir });
+        } catch (e) {
+          if (e instanceof CliExit) throw e;
+          if (!(e instanceof RelayUsageError)) throw e;
+          process.stderr.write(`RELAY REFUSAL — ${e.message}\n`);
+          process.stderr.write(RELAY_USAGE);
+          process.stderr.write(`${helpPointer("relay")}\n`);
+          process.exit(2);
         }
-      };
-      let facts;
-      if (flags.facts !== undefined) {
-        const text = readSource(flags.facts, "facts payload");
-        try {
-          facts = JSON.parse(text);
-        } catch (error) {
-          journalRefuse(`the facts payload is not JSON: ${error.message}`);
-        }
-      }
-      let content;
-      // Inline text is the normal spelling; stdin is the escape hatch for long
-      // prose, and only `-` is a source — a summary that happens to look like a
-      // path is text, never a file read.
-      if (flags.content !== undefined) content = flags.content === "-" ? readFileSync(0, "utf8") : flags.content;
-      let receipt;
-      try {
-        receipt = writeJournal({
-          root: rootDir,
-          kind: flags.kind,
-          session: flags.session,
-          timestamp: flags.timestamp,
-          title: flags.title,
-          summary: flags.summary,
-          decisions: flags.decisions,
-          next: flags.next,
-          content,
-          facts,
-          base: flags.base,
-          supersedes: flags.supersedes,
-          journalDir: flags["journal-dir"],
-        });
-      } catch (error) {
-        if (WRITE_REFUSALS.some((kindOf) => error instanceof kindOf)) journalRefuse(error.message);
-        throw error;
-      }
-      process.stdout.write(`${JSON.stringify(receipt, null, parsed.json ? 2 : 0)}\n`);
-      break;
-    }
-    if (op === "headless") {
-      let flags;
-      try {
-        flags = parseHeadlessArgs(restArgs);
-      } catch (error) {
-        if (error instanceof JournalHeadlessError) journalRefuse(error.message);
-        throw error;
-      }
-      const readBlock = () => {
-        const source = flags.block;
-        if (source === "-") return readFileSync(0, "utf8");
-        try {
-          return readFileSync(resolve(rootDir, source), "utf8");
-        } catch (error) {
-          journalRefuse(`cannot read the --block source (${source}): ${error.message}`);
-        }
-      };
-      let receipt;
-      try {
-        receipt = writeHeadlessJournal({
-          root: rootDir,
-          journalDir: flags["journal-dir"],
-          timestamp: flags.timestamp,
-          base: flags.base,
-          declaration: {
-            issue: flags.issue,
-            summary: flags.summary,
-            decisions: flags.decisions,
-            next: flags.next,
-            files: flags.files,
-            createdBy: flags["created-by"],
-            block: flags.block === undefined ? undefined : readBlock(),
-          },
-          context: { workflow: flags.workflow, runId: flags["run-id"], actor: flags.actor },
-        });
-      } catch (error) {
-        if (error instanceof JournalHeadlessError || WRITE_REFUSALS.some((kindOf) => error instanceof kindOf)) {
-          journalRefuse(error.message);
-        }
-        throw error;
-      }
-      process.stdout.write(`${JSON.stringify(receipt, null, parsed.json ? 2 : 0)}\n`);
-      break;
-    }
-    if (op === "name") {
-      const { flags } = parseJournalArgs(restArgs);
-      const kind = flags.kind;
-      if (kind !== "mechanical" && kind !== "narrative") {
-        journalRefuse(`journal name requires --kind <mechanical|narrative>, got "${kind ?? ""}"`);
-      }
-      let branch = flags.branch;
-      if (typeof branch !== "string" || branch === "") {
-        const probe = spawnSync("git", ["-C", rootDir, "branch", "--show-current"], { encoding: "utf8" });
-        branch = probe.status === 0 && probe.stdout.trim() !== "" ? probe.stdout.trim() : "detached";
-      }
-      const timestamp = Date.now();
-      let name;
-      try {
-        name = fragmentName({ timestamp, branch, kind, sessionId: flags.session ?? "local" });
-      } catch (error) {
-        if (error instanceof FragmentError) journalRefuse(error.message);
-        throw error;
-      }
-      process.stdout.write(`${flags["journal-dir"] ?? JOURNAL_DIR}/${name}\n`);
-      break;
-    }
-    journalRefuse(`journal requires the \`aggregate\`, \`write\`, \`headless\` or \`name\` operation, got "${op ?? ""}"`);
-    break;
-  }
-
-  // ── unit-doc ─────────────────────────────────────────────────────────
-  case "unit-doc": {
-    const slug = rawArgs[0];
-    const op = rawArgs[1];
-    if (!slug || !op) refuse("unit-doc requires <slug> <operation> [args...]");
-
-    const rootDir = parsed.dir ? resolve(parsed.dir) : process.cwd();
-    const unitDir = join(rootDir, "docs", "features", slug);
-
-    if (op === "create") {
-      try {
-        const receipt = create(unitDir, slug);
-        if (parsed.json) console.log(JSON.stringify(receipt, null, 2));
-        else printReceipt(receipt);
-      } catch (e) {
-        refuse(e.message);
-      }
-    } else if (op === "setSection") {
-      if (rawArgs.length < 4) refuse("setSection requires <slug> <section> <body_file|body>");
-      const section = rawArgs[2];
-      let body;
-      try {
-        body = readFileSync(rawArgs[3], "utf8");
-      } catch {
-        body = rawArgs[3];
-      }
-      try {
-        const receipt = setSection(join(unitDir, "SPEC.md"), section, body);
-        if (parsed.json) console.log(JSON.stringify(receipt, null, 2));
-        else printReceipt(receipt);
-      } catch (e) {
-        refuse(e.message);
-      }
-    } else if (op === "evidence") {
-      try {
-        const body = rawArgs[2] ? JSON.parse(rawArgs[2]) : {};
-        const receipt = evidence_addRow(join(unitDir, "SPEC.md"), body);
-        if (parsed.json) console.log(JSON.stringify(receipt, null, 2));
-        else printReceipt(receipt);
-      } catch (e) {
-        refuse(e.message);
-      }
-    } else if (op === "progress") {
-      try {
-        const body = rawArgs[2] ? JSON.parse(rawArgs[2]) : {};
-        const receipt = progress_logEntry(join(unitDir, "SPEC.md"), body);
-        if (parsed.json) console.log(JSON.stringify(receipt, null, 2));
-        else printReceipt(receipt);
-      } catch (e) {
-        refuse(e.message);
-      }
-    } else if (op === "validate") {
-      // The plan-close chokepoint (issue #842 S2/S7, `AC3`): the producer-time op
-      // answers the obligations rule the moment the ceremony piece is due — a
-      // plan-done document must resolve a ledger home with at least one row. The
-      // verdict, the two homes and the `n/a` evidence rule are `unit-lineage`'s;
-      // this op only decides *when* to ask. Both trees resolve, because the units
-      // the missing invocation burned live in `docs/fix` as well as
-      // `docs/features` (the same candidate list `provenance` reads).
-      const candidates = [join(unitDir, "SPEC.md"), join(rootDir, "docs", "fix", slug, "SPEC.md")];
-      const target = candidates.find((candidate) => existsSync(candidate));
-      if (!target) {
-        refuse(`no unit doc found for ${slug} (checked ${candidates.map((c) => relative(rootDir, c)).join(" and ")})`);
-      }
-      const content = readFileSync(target, "utf8");
-      const shape = validate(content);
-      const violations = [...shape.violations];
-      // Consumed fences (issue #917 S4): a record whose fences do not pair
-      // unambiguously is not a document this op can call ready, and the sweep
-      // reads the unit folder the plan owns — `decisions.md` is a consumed ledger
-      // and used to be read by nothing here at all.
-      for (const entry of unitFenceViolations(readUnitDocs(dirname(target)))) {
-        violations.push(`consumed-fence ${entry.code}: ${formatFenceViolation(entry, relative(rootDir, entry.path))}`);
-      }
-      if (planOutputsPresent(content)) {
-        const separatePath = join(dirname(target), "planning-obligations.md");
-        const separateLedgerText = existsSync(separatePath) ? readFileSync(separatePath, "utf8") : null;
-        const ledger = obligationsVerdict({ doc: content, separateLedgerText, stage: "plan" });
-        if (!ledger.ok) {
-          violations.push(`plan close: ${ledger.reason} → Next: /execute-phase ${slug} plan`);
-        }
-      }
-      const result = { ok: shape.ok && violations.length === 0, violations };
-      console.log(JSON.stringify(result, null, 2));
-      // A report nobody fails on is the defect this op had: `ok: false` used to
-      // leave the exit code at 0 and every producer read it as a pass.
-      process.exitCode = result.ok ? 0 : 1;
-    } else if (op === "provenance") {
-      // The stamp's write point (issue #462): creation and a re-cut. Feature and
-      // fix units share the op, so the document is resolved from both homes
-      // rather than from the feature path every other op assumes.
-      const candidates = [join(unitDir, "SPEC.md"), join(rootDir, "docs", "fix", slug, "SPEC.md")];
-      const target = candidates.find((candidate) => existsSync(candidate));
-      if (!target) {
-        refuse(`no unit doc found for ${slug} (checked ${candidates.map((c) => relative(rootDir, c)).join(" and ")})`);
-      }
-      try {
-        const receipt = stampFile(target);
-        if (parsed.json) console.log(JSON.stringify(receipt, null, 2));
-        else printReceipt(receipt);
-      } catch (e) {
-        refuse(e.message);
-      }
-    } else {
-      refuse(`Unknown unit-doc operation: ${op}`, { candidates: HELP_REGISTRY["unit-doc"].ops });
-    }
-    break;
-  }
-
-  // ── roadmap ──────────────────────────────────────────────────────────
-  case "roadmap": {
-    // `rowUpsert`/`annotate` take a table path first: a bare first positional is
-    // a missing path, never a filename. Resolving the subcommand word would make
-    // `roadmap rowUpsert …` open a file literally named `rowUpsert` and refuse
-    // with ENOENT, which reads as a missing table instead of a usage error.
-    if (rawArgs[0] === "rowUpsert" || rawArgs[0] === "annotate") {
-      process.stderr.write(`usage: agentic-workflow roadmap <table-path> ${rawArgs[0]} <json>\n`);
-      process.stderr.write(`${helpPointer("roadmap")}\n`);
-      process.exit(2);
-    }
-
-    // `--expect <hash>` — the CAS flag of every roadmap write op (issue #498):
-    // the revision the caller read, refused stale-read when the table moved
-    // since. A bare `--expect` is a usage error — silently skipping CAS on an
-    // explicit flag is the last-write-wins defect the flag exists to close.
-    const expectFlag = () => {
-      const i = restArgs.indexOf("--expect");
-      if (i === -1) return undefined;
-      const value = restArgs[i + 1];
-      if (!value || value.startsWith("--")) refuse("usage: --expect <revision>");
-      return value;
-    };
-
-    // `roadmap read <table-path> [--nn <n>]` (issue #498) — the read half of
-    // the CAS loop: answers the revision the next write carries as `expected`.
-    // Read-only: it writes nothing and never refuses a stale state (there is
-    // none to be stale against).
-    if (rawArgs[0] === "read") {
-      if (!rawArgs[1]) {
-        process.stderr.write("usage: agentic-workflow roadmap read <table-path> [--nn <n>] [--json]\n");
-        process.stderr.write(`${helpPointer("roadmap")}\n`);
-        process.exit(2);
-      }
-      const filePath = resolve(rawArgs[1]);
-      const nnIdx = restArgs.indexOf("--nn");
-      const nn = nnIdx !== -1 ? restArgs[nnIdx + 1] : undefined;
-      try {
-        const read = readShared(filePath);
-        if (!read.ok) refuse(`${read.reason} — ${read.detail ?? filePath}`);
-        const row = nn ? findRow(filePath, nn) : undefined;
-        const receipt = {
-          service: "roadmap",
-          op: "read",
-          path: filePath,
-          schema: "roadmap-table@1",
-          revision: read.revision,
-          ok: true,
-          ...(nn ? { nn, row: row ?? null } : {}),
+        let result;
+        const configText = (file, scope) => {
+          if (file === null) return null;
+          try {
+            return readFileSync(resolve(file), "utf8");
+          } catch (error) {
+            if (error instanceof CliExit) throw error;
+            // Present-but-unreadable is never "unconfigured": reading it as absent
+            // would let a leg inherit the conductor's model, the defect #798 reports.
+            process.stderr.write(`RELAY REFUSAL — ${scope} config is present but unreadable: ${error instanceof Error ? error.message : String(error)}\n`);
+            process.stderr.write(`${helpPointer("relay")}\n`);
+            process.exit(2);
+          }
         };
-        if (parsed.json) console.log(JSON.stringify(receipt, null, 2));
-        else {
-          console.log(`roadmap-read: ${filePath}`);
-          console.log(`revision: ${read.revision}`);
-          if (row) console.log(`row: ${row.line}`);
-        }
-      } catch (e) {
-        refuse(e.message);
-      }
-      break;
-    }
-
-    // `roadmap fixrow <table-path> <json>` (issue #498) — the `## Fixes` row
-    // writer: the row is keyed by the issue number in the table's own
-    // issue-keyed column (`Issue`, `Issues` or `#`, in any position) as a
-    // `[#N](url)` link or a bare number, the link is passed in explicitly,
-    // and the row is written as one splice — a Fixes row is never a hand edit
-    // again. An update keeps the row's own key cell and refuses a `url` that
-    // composes a different one (`key-moved`, issue #925); `keyLinkBase`
-    // composes a create's link from the unit number.
-    if (rawArgs[0] === "fixrow" || (rawArgs[0] && rawArgs[1] === "fixrow")) {
-      const filePath = rawArgs[0] === "fixrow" ? resolve(rawArgs[1] ?? join(process.cwd(), "ROADMAP.md")) : resolve(rawArgs[0]);
-      const data = JSON.parse(rawArgs[2] || "{}");
-      const expected = expectFlag();
-      try {
-        const receipt = fixRowUpsert(filePath, expected !== undefined ? { ...data, expected } : data);
-        if (parsed.json) console.log(JSON.stringify(receipt, null, 2));
-        else printReceipt(receipt);
-      } catch (e) {
-        refuse(e.message);
-      }
-      break;
-    }
-
-    const filePath = rawArgs[0] ? resolve(rawArgs[0]) : join(process.cwd(), "ROADMAP.md");
-
-    if (rawArgs[0] === "rowUpsert" || (rawArgs[0] && rawArgs[1] === "rowUpsert")) {
-      // Skip file path if it's the first positional
-      const data = rawArgs[1] === "rowUpsert" ? (rawArgs[2] ? JSON.parse(rawArgs[2]) : {}) : JSON.parse(rawArgs[1] || "{}");
-      // `--expect <hash>` (issue #498): the revision the caller read — a table
-      // that moved since refuses with stale-read instead of last-write-wins.
-      const expected = expectFlag();
-      try {
-        const receipt = rowUpsert(filePath, expected !== undefined ? { ...data, expected } : data);
-        if (parsed.json) console.log(JSON.stringify(receipt, null, 2));
-        else printReceipt(receipt);
-      } catch (e) {
-        refuse(e.message);
-      }
-    } else if (rawArgs[0] === "annotate" || (rawArgs[0] && rawArgs[1] === "annotate")) {
-      const nn = rawArgs[1] === "annotate" ? rawArgs[2] : rawArgs[1];
-      const note = rawArgs[1] === "annotate" ? rawArgs[3] || "" : (rawArgs[2] || "");
-      // `--expect <hash>` (issue #498): the revision the caller read — a table
-      // that moved since refuses with stale-read instead of last-write-wins.
-      const expected = expectFlag();
-      try {
-        const receipt = roadmapAnnotate(filePath, nn, note, expected !== undefined ? { expected } : undefined);
-        if (parsed.json) console.log(JSON.stringify(receipt, null, 2));
-        else printReceipt(receipt);
-      } catch (e) {
-        refuse(e.message);
-      }
-    } else if (rawArgs[0] === "check" || (rawArgs[0] && rawArgs[1] === "check")) {
-      // roadmap check <unit-doc-path> [--roadmap <file>] [--index <file>] [--json]
-      //   Cross-document check (issue #316): the unit doc's own facts (NN,
-      //   slug, PR URL) against its index row, plus the table-wide refusals of
-      //   issue #916 (a filler row, a duplicate feature slug, a short row).
-      //   Exit contract: 0 consistent, 1 violations (named codes), 2 usage.
-      const docArg = rawArgs[1] === "check" ? rawArgs[2] : rawArgs[1];
-      if (!docArg) {
-        process.stderr.write("usage: agentic-workflow roadmap check <unit-doc-path> [--roadmap <file>] [--index <file>] [--json]\n");
-        process.stderr.write(`${helpPointer("roadmap")}\n`);
-        process.exit(2);
-      }
-      const flag = (name) => {
-        const i = restArgs.indexOf(name);
-        return i !== -1 ? restArgs[i + 1] : undefined;
-      };
-      try {
-        const docPath = resolve(docArg);
-        const docText = readFileSync(docPath, "utf8");
-        // Kind and index defaults follow the doc's own tree position:
-        // docs/features → the roadmap, docs/fix → the fix index (its rows are
-        // removed once merged, so a missing row there is convention, not
-        // contradiction).
-        const parts = docPath.split("/");
-        const isFix = parts.includes("docs") && parts[parts.indexOf("docs") + 1] === "fix";
-        // One index (issue #319): a feature row and a fix row are two tables of
-        // the same document, so both kinds default to it and `checkUnitDoc`
-        // reads its own table there. A pre-319 tree still has the pre-move
-        // roadmap and the standalone fix index under the alias.
-        const indexArg = flag("--roadmap") ?? flag("--index");
-        // The index is resolved through the shared reader, so the documented
-        // rollback lever (`ROADMAP_LEGACY_READ`) governs this consumer too: with
-        // the window closed a pre-move-only tree is refused with the pointer at
-        // its new home, and with the lever on the same tree reads as before.
-        const resolved = resolveIndex(docPath, indexArg);
-        const indexPath = resolved.direct ?? resolved.index;
-        if (!indexPath) {
-          refuse(`index not found for ${docArg} — pass --roadmap <file>`);
-        }
-        const dirName = basename(dirname(docPath));
-        const nn = /^(\d+)/.exec(dirName)?.[1] ?? "";
-        const slug = dirName.replace(/^\d+-/, "");
-        // A half-migrated tree (issue #319): the consolidated index exists but
-        // carries no `## Fixes` table, so the active fix rows are still in the
-        // standalone fix index. `MIGRATION.md` and `init-workspace`'s upgrade
-        // reference promise that state is readable, so a fix doc falls back to
-        // it exactly as the sensor, router, settle validator and ceremony CLI
-        // do — never a feature row read as a fix row, never a vacuous pass.
-        const indexText = readFileSync(indexPath, "utf8");
-        const standaloneFixIndex = isFix && !indexArg && roadmapSection(indexText, ROADMAP_FIXES_HEADING) === null
-          ? (() => {
-            const standalone = findUpIndex(docPath, relativeToDocs(FIX_INDEX_DOCUMENT));
-            return standalone === null ? null : { path: standalone, text: readFileSync(standalone, "utf8") };
-          })()
-          : null;
-        const fixIndexText = standaloneFixIndex === null ? null : standaloneFixIndex.text;
-        const result = checkUnitDoc({
-          nn,
-          slug,
-          kind: isFix ? "fix" : "feature",
-          docText,
-          indexText: fixIndexText ?? indexText,
-        });
-        // The table-wide refusals (issue #916): a filler row belongs to no unit's
-        // row, so the doc↔row comparison above can never see it. Each table is
-        // judged once, and a violation names the index file it sits in — the
-        // feature table is skipped for a fix doc whose index is a standalone fix
-        // table (it carries no feature rows to judge). The doc↔row violations
-        // are appended FIRST and the tables after, so the line sort's equal-line
-        // groups keep the doc's own contradictions before the table's (the
-        // receipt's total order, external-verify 2026-12-11 advisory 2).
-        const featureTable = isFix && roadmapSection(indexText, ROADMAP_FEATURES_HEADING) === null
-          ? null
-          : { path: indexPath, text: indexText };
-        const fixTable = standaloneFixIndex ?? (roadmapSection(indexText, ROADMAP_FIXES_HEADING) === null
-          ? null
-          : { path: indexPath, text: indexText });
-        const violations = [...result.violations];
-        for (const [table, tableKind] of [[featureTable, "feature"], [fixTable, "fix"]]) {
-          if (table === null) continue;
-          for (const violation of checkIndexTable({ indexText: table.text, kind: tableKind }).violations) {
-            violations.push({ ...violation, path: table.path });
-          }
-        }
-        violations.sort((left, right) => left.line - right.line);
-        const ok = violations.length === 0;
-        if (parsed.json) {
-          console.log(
-            JSON.stringify(
-              { service: "roadmap", op: "check", path: docPath, schema: "roadmap-table@1", codes: ROADMAP_CHECK_CODES, ok, violations },
-              null,
-              2,
-            ),
-          );
-        } else {
-          for (const v of violations) {
-            console.log(`roadmap-check: ${v.path ?? docPath}:${v.line} ${v.code} — ${v.detail}`);
-          }
-          console.log(`verdict: ${ok ? "PASS" : "FAIL"}`);
-          console.log(`violations: ${violations.length}`);
-        }
-        process.exit(ok ? 0 : 1);
-      } catch (e) {
-        refuse(e.message);
-      }
-    } else {
-      refuse(`Unknown roadmap operation`, { candidates: HELP_REGISTRY.roadmap.ops });
-    }
-    break;
-  }
-
-  // ── changelog ────────────────────────────────────────────────────────
-  case "changelog": {
-    const filePath = rawArgs[0] ? resolve(rawArgs[0]) : join(process.cwd(), "CHANGELOG.md");
-    const data = rawArgs[1] ? JSON.parse(rawArgs[1]) : {};
-
-    try {
-      // Format: changelog <data_json> — sectionName inferred from data or first arg
-      const sectionName = data.section || data.skill || rawArgs[1] ? "default" : "default";
-      const receipt = rowAdd(filePath, sectionName, data);
-      if (parsed.json) console.log(JSON.stringify(receipt, null, 2));
-      printReceipt(receipt);
-    } catch (e) {
-      refuse(e.message);
-    }
-    break;
-  }
-
-  // ── budgets ──────────────────────────────────────────────────────────
-  case "budgets": {
-    const filePath = rawArgs[0] ? resolve(rawArgs[0]) : join(process.cwd(), "budgets.json");
-    const data = rawArgs[1] ? JSON.parse(rawArgs[1]) : {};
-    const { version, date, type, what, section, skill } = {};
-
-    try {
-      const receipt = ceilingRebase(filePath, data.route, data.estimateMax, data.linesMax, data.growthSource,
-        { routeEstimateMax: data.routeEstimateMax, routeLinesMax: data.routeLinesMax });
-      if (parsed.json) console.log(JSON.stringify(receipt, null, 2));
-      else printReceipt(receipt);
-      if (!receipt.ok) refuse("Ceiling shrinkage without growth source");
-    } catch (e) {
-      refuse(e.message);
-    }
-    break;
-  }
-
-  // ── manifest ─────────────────────────────────────────────────────────
-  case "manifest": {
-    const pluginJson = rawArgs[0] ? resolve(rawArgs[0]) : join(process.cwd(), ".claude-plugin", "plugin.json");
-    const op = rawArgs[1] || "";
-
-    if (op === "skillAdd") {
-      const skillName = rawArgs[2] || "";
-      const meta = rawArgs[3] ? JSON.parse(rawArgs[3]) : {};
-      try {
-        const receipt = skillAdd(pluginJson, skillName, meta);
-        if (parsed.json) console.log(JSON.stringify(receipt, null, 2));
-        else printReceipt(receipt);
-      } catch (e) {
-        refuse(e.message);
-      }
-    } else if (op === "skillRemove") {
-      const skillName = rawArgs[2] || "";
-      try {
-        const receipt = skillRemove(pluginJson, skillName);
-        if (parsed.json) console.log(JSON.stringify(receipt, null, 2));
-        else printReceipt(receipt);
-      } catch (e) {
-        refuse(e.message);
-      }
-    } else {
-      refuse(`Unknown manifest operation: ${op}`, { candidates: HELP_REGISTRY.manifest.ops });
-    }
-    break;
-  }
-
-  // ── config — the unified config CLI (issue #427) ──
-  case "config": {
-    const { flags, positional } = parseConfigArgs(restArgs);
-    const op = positional[0] ?? "help";
-    if (flags.help || op === "help") {
-      process.stdout.write(CONFIG_USAGE);
-      break;
-    }
-    const discovered = discoverConfigExtensions({ projectDir: flags.projectDir, globalDir: flags.globalDir });
-    let api;
-    try {
-      api = createConfigApi({
-        projectDir: flags.projectDir,
-        globalDir: flags.globalDir,
-        extensions: discovered.extensions.map((entry) => entry.descriptor),
-      });
-    } catch (error) {
-      if (error instanceof ConfigError) configRefusal(error.message, error.issues, flags.json);
-      throw error;
-    }
-    const path = (positional[1] ?? "").split(".").filter(Boolean);
-    try {
-      if (op === "get") {
-        const result = api.get(flags.scope ?? "project", path);
-        if (flags.json) process.stdout.write(`${JSON.stringify(result)}\n`);
-        else process.stdout.write(`${typeof result.value === "string" ? result.value : JSON.stringify(result.value, null, 2)}\n`);
-      } else if (op === "set") {
-        if (positional.length < 3) throw new ConfigError("USAGE", "config set requires <path> <value>");
-        let value;
         try {
-          value = JSON.parse(positional.slice(2).join(" "));
-        } catch {
-          value = positional.slice(2).join(" ");
+          result = runRelayMode({
+            ...argv,
+            globalText: configText(argv.globalPath, "global"),
+            projectText: configText(argv.projectPath, "project"),
+            // The catalog ships with the runner (feature 91): a project that installed
+            // the package has no `scripts/` tree, and the tiers the relay names are the
+            // ones this bin reads.
+            catalogPath,
+            catalogLabel: labelFor(process.env.RELAY_PACKET_CATALOG, catalogPath, "packages/agentic-workflow/src/runner/catalog.json"),
+            budgetsPath,
+            budgetsLabel: labelFor(process.env.RELAY_PACKET_BUDGETS, budgetsPath, "docs/workflow/SKILL_CONTEXT_BUDGETS.json"),
+          });
+        } catch (e) {
+          if (e instanceof CliExit) throw e;
+          if (!(e instanceof RelayUsageError)) throw e;
+          process.stderr.write(`RELAY REFUSAL — ${e.message}\n`);
+          process.stderr.write(`${helpPointer("relay")}\n`);
+          process.exit(2);
         }
-        const result = api.set(flags.scope ?? "project", path, value);
-        if (flags.json) process.stdout.write(`${JSON.stringify(result)}\n`);
-        else console.log(`CONFIG set ${result.path.join(".")} — ${result.file}`);
-      } else if (op === "list") {
-        const nodes = api.list({ scope: flags.scope ?? "resolved", category: flags.category });
-        if (flags.json) process.stdout.write(`${JSON.stringify(nodes, null, 2)}\n`);
-        else for (const node of nodes) console.log(`${node.path} · ${node.type} · ${node.category} · default ${JSON.stringify(node.defaultValue)}`);
-      } else if (op === "show") {
-        const shown = api.showResolved();
-        if (flags.json) process.stdout.write(`${JSON.stringify(shown, null, 2)}\n`);
-        else {
-          for (const [key, value] of Object.entries(shown.config)) console.log(`${key}: ${JSON.stringify(value)}`);
-          for (const issue of shown.issues) console.error(`${issue.path}: ${issue.message}`);
-        }
-        if (!shown.ok) process.exit(2);
-      } else if (op === "validate") {
-        const results = api.validate(flags.scope ?? "both", { sanitize: flags.sanitize, noWarnUnknown: flags.noWarnUnknown });
-        if (flags.json) process.stdout.write(`${JSON.stringify(results, null, 2)}\n`);
-        else {
-          for (const result of results) {
-            console.log(`${result.scope}: ${result.ok ? "ok" : `${result.issues.length} issue(s)`}${result.sanitized ? " · sanitized" : ""}`);
-            for (const issue of result.issues) console.error(`  ${issue.path}: ${issue.message}`);
+        process.stdout.write(`${result.lines.join("\n")}\n`);
+        process.exit(result.exit);
+        break;
+      }
+
+      // ── resolve-passes — the spawned-pass model resolution (issue #201) ──
+      case "resolve-passes": {
+        const { readFileSync } = await import("node:fs");
+        const { resolve } = await import("node:path");
+        const { resolvePasses, PassesError, DEFAULT_REVIEW_COMMAND } = await import("../src/passes/resolve.mjs");
+        // Its own flag parser: the shared parseArgs only knows the receipt
+        // flags, and an unknown flag here is a usage refusal, not a positional.
+        const flags = {};
+        for (let i = 0; i < restArgs.length; i++) {
+          const arg = restArgs[i];
+          if (arg === "--global" || arg === "--project" || arg === "--command") {
+            if (i + 1 >= restArgs.length) {
+              sensorRefuse("PASSES", `${arg} requires a value`);
+            }
+            flags[arg.slice(2)] = restArgs[++i];
+          } else {
+            sensorRefuse("PASSES", `unknown argument "${arg}" (usage: resolve-passes [--global <path>] [--project <path>] [--command <name>])`);
           }
         }
-        if (results.some((result) => !result.ok)) process.exit(2);
-      } else if (op === "init") {
-        const result = api.init(flags.scope ?? "project");
-        if (flags.json) process.stdout.write(`${JSON.stringify(result)}\n`);
-        else console.log(`CONFIG init — ${result.path}`);
-      } else if (op === "reset") {
-        if (path.length === 0) throw new ConfigError("USAGE", "config reset requires <path>");
-        const result = api.reset(flags.scope ?? "project", path);
-        if (flags.json) process.stdout.write(`${JSON.stringify(result)}\n`);
-        else console.log(`CONFIG reset ${result.path.join(".")} — ${result.file}`);
-      } else if (op === "default") {
-        const { materializeConfig } = await import("../src/config/materialize.mjs");
-        const result = feedback.stage("materialize the config defaults", () => materializeConfig({
-          projectDir: flags.projectDir,
-          globalDir: flags.globalDir,
-          scope: flags.scope ?? "both",
-          backup: flags.backup,
-          extensions: discovered.extensions.map((entry) => entry.descriptor),
-        }));
-        if (flags.json) process.stdout.write(`${JSON.stringify(result)}\n`);
-        else {
-          const written = result.files.filter((row) => row.written).length;
-          const materialized = result.files.reduce((total, row) => total + row.materialized.length, 0);
-          const removed = result.files.reduce((total, row) => total + row.removed.length, 0);
-          const backups = result.files.filter((row) => row.backup !== null).length;
-          console.log(`CONFIG default — ${written} file(s) written · ${materialized} key(s) materialized · ${removed} key(s) removed · ${backups} backup(s)`);
-          for (const row of result.files) {
-            const state = row.written ? "written" : "unchanged";
-            const backup = row.backup === null ? "" : ` · backup ${row.backup}`;
-            console.log(`  ${row.scope} ${row.path} — ${state} · ${row.materialized.length} materialized · ${row.removed.length} removed${backup}`);
+        const readText = (path, scope) => {
+          if (path === undefined) return null;
+          let text;
+          try {
+            text = readFileSync(resolve(path), "utf8");
+          } catch (error) {
+            if (error instanceof CliExit) throw error;
+            sensorRefuse("PASSES", `${scope} config is present but unreadable: ${error instanceof Error ? error.message : String(error)}`);
+          }
+          return text;
+        };
+        let receipt;
+        try {
+          receipt = resolvePasses({
+            globalText: readText(flags.global, "global"),
+            projectText: readText(flags.project, "project"),
+            command: flags.command ?? DEFAULT_REVIEW_COMMAND,
+          });
+        } catch (e) {
+          if (e instanceof CliExit) throw e;
+          if (!(e instanceof PassesError)) throw e;
+          process.stderr.write(`PASSES REFUSAL — ${e.message}\n`);
+          process.stderr.write(`${helpPointer("resolve-passes")}\n`);
+          process.exit(2);
+        }
+        process.stdout.write(`${JSON.stringify(receipt, null, 2)}\n`);
+        process.exit(0);
+        break;
+      }
+
+      // ── verify — the document verifier, distinct from the edit writer (issue #260) ──
+      case "verify": {
+        const { readFileSync } = await import("node:fs");
+        const { join, resolve, dirname } = await import("node:path");
+        const { spawnSync } = await import("node:child_process");
+        const { verifyUnitDoc } = await import("../src/verify/Verify.mjs");
+        const { readUnitDocs } = await import("../src/edit/Fences.mjs");
+        const positional = [];
+        for (const arg of restArgs) {
+          if (arg === "--no-git") continue; // skip the receipt-sha resolution (no repo context)
+          else if (arg.startsWith("--")) sensorRefuse("VERIFY", `unknown argument "${arg}" (usage: verify <unit-doc-path> [--no-git])`);
+          else positional.push(arg);
+        }
+        if (positional.length !== 1) {
+          sensorRefuse("VERIFY", `expected exactly one unit-doc path (usage: verify <unit-doc-path> [--no-git])`);
+        }
+        const docPath = resolve(positional[0]);
+        let text;
+        try {
+          text = readFileSync(docPath, "utf8");
+        } catch (error) {
+          if (error instanceof CliExit) throw error;
+          sensorRefuse("VERIFY", `unit doc is present but unreadable: ${error instanceof Error ? error.message : String(error)}`);
+        }
+        // headExists wires the fabricated-receipt check to the containing repo:
+        // a receipt naming a commit the repo does not hold attests nothing.
+        const headExists = restArgs.includes("--no-git")
+          ? null
+          : (sha) =>
+              spawnSync("git", ["-C", dirname(docPath), "cat-file", "-e", `${sha}^{commit}`], {
+                stdio: "ignore",
+              }).status === 0;
+        // Tree cross-checks (issue #227): repo context decides both claims, so
+        // `--no-git` (no repo context) skips them exactly like the sha resolution.
+        let pathExists = null, rootHasDir = null, gateKnown = null;
+        if (headExists !== null) {
+          const root =
+            spawnSync("git", ["-C", dirname(docPath), "rev-parse", "--show-toplevel"], { encoding: "utf8" }).stdout.trim()
+            || dirname(docPath);
+          const tree = collectTree(root);
+          pathExists = (p) => tree.has(p);
+          rootHasDir = (seg) => tree.has(seg);
+          gateKnown = publishedGates(root);
+        }
+        const result = verifyUnitDoc({ text, path: docPath, headExists, now: null, pathExists, rootHasDir, gateKnown, siblings: readUnitDocs(dirname(docPath)) });
+        if (!result.ok) {
+          process.stderr.write(
+            `VERIFY REFUSAL — ${result.violations.length} violation(s)\n` +
+              result.violations.map((v) => `  ${v.code}: ${v.message}`).join("\n") +
+              "\n",
+          );
+          process.stderr.write(`${helpPointer("verify")}\n`);
+          process.exit(2);
+        }
+        process.stdout.write(`VERIFY PASS — ${JSON.stringify({ ...result, violations: [] }, null, 2)}\n`);
+        process.exit(0);
+        break;
+      }
+
+      // ── charter — the engineering interview's landing and bank check (unit 556) ──
+      case "charter": {
+        const { run: runCharter } = await import("../src/charter/interview.mjs");
+        // The interview itself is prose (the answers are a conversation); this is the
+        // deterministic half: where an answer lands (`state`/`land`) and whether a
+        // question earned its place (`check`). `land` is the only writer.
+        process.exit(runCharter(restArgs));
+        break;
+      }
+
+      // ── elicitation — the pre-spec before triage (feature 526) ──
+      case "elicitation": {
+        const { run: runElicitation } = await import("../src/elicitation/prespec.mjs");
+        // Layer 0 of the input path: a checklist fills what the request, the tree and
+        // the docs already answer, and only what survives becomes one question. This
+        // is the artifact's own check — it validates the bank's cells and a pre-spec
+        // against them, refuses nothing a transition depends on, and writes nothing.
+        process.exit(runElicitation(restArgs));
+        break;
+      }
+
+      // ── materialize — declared boundaries become project-local enforcement (unit 557) ──
+      case "materialize": {
+        // The interview records the team's answer; this service turns a `prose-only`
+        // boundary into a recorded outcome and refuses to let one stay prose. `apply`
+        // is the only writer, and it needs an explicit consent. Loaded on demand: a
+        // command's module cost is paid by the command that runs, never by every
+        // invocation of the bin (the sensor commands start in the tens of
+        // milliseconds and their budgets are measured).
+        const { run: runMaterialize } = await import("../src/materialize/materialize.mjs");
+        process.exit(runMaterialize(restArgs));
+        break;
+      }
+
+      // ── resources — the trial-envelope + admission + observation layer (issue #260) ──
+      case "resources": {
+        const { detectHost, ResourcesError } = await import("../src/resources/detect.mjs");
+        const { admitTrial } = await import("../src/resources/admit.mjs");
+        const { checkTrial, boundLine, parseDuration, CheckError, readPidLive } = await import("../src/resources/check.mjs");
+        const sub = restArgs[0];
+        if (sub !== "detect" && sub !== "admit" && sub !== "check" && sub !== "bound") {
+          sensorRefuse("RESOURCES", `unknown subcommand "${sub ?? ""}" (usage: resources detect [caps…] | resources admit --task <id> --expect <json> [--record-dir <dir>] | resources check --task <id> --record-dir <dir> [--elapsed <n>s|m|h] [--pid <n> [--prev-cpu <s>]] | resources bound --task <id> --cmd "<command>" [caps…])`);
+        }
+        const flags = {};
+        const positional = [];
+        // flag name → the camelCase key the code reads. `--json` is accepted where
+        // the output IS a JSON receipt (detect, admit, check); `bound` prints the
+        // shell envelope, so it refuses the flag instead of ignoring it silently.
+        let jsonAsked = false;
+        const VALUE_FLAGS = new Map([
+          ["--task", "task"],
+          ["--expect", "expect"],
+          ["--record-dir", "recordDir"],
+          ["--memory-cap", "memoryCap"],
+          ["--thread-cap", "threadCap"],
+          ["--parallelism", "parallelism"],
+          ["--elapsed", "elapsed"],
+          ["--pid", "pid"],
+          ["--prev-cpu", "prevCpu"],
+          ["--cmd", "cmd"],
+        ]);
+        for (let i = 1; i < restArgs.length; i++) {
+          const arg = restArgs[i];
+          if (VALUE_FLAGS.has(arg)) {
+            if (i + 1 >= restArgs.length) sensorRefuse("RESOURCES", `${arg} requires a value`);
+            flags[VALUE_FLAGS.get(arg)] = restArgs[++i];
+          } else if (arg === "--json") {
+            jsonAsked = true;
+          } else {
+            sensorRefuse("RESOURCES", `unknown argument "${arg}"`);
           }
         }
-      } else if (op === "schema") {
-        const schema = api.schema({ merged: true });
-        process.stdout.write(`${JSON.stringify(schema, null, 2)}\n`);
-      } else {
-        throw new ConfigError("USAGE", `unknown config operation "${op}"`);
+        const caps = {};
+        if (flags.memoryCap !== undefined) caps.memoryCap = flags.memoryCap;
+        if (flags.threadCap !== undefined) caps.threadCap = flags.threadCap;
+        if (flags.parallelism !== undefined) {
+          caps.parallelism = flags.parallelism === "serial" || flags.parallelism === "auto"
+            ? flags.parallelism
+            : Number(flags.parallelism);
+        }
+        try {
+          const envelope = detectHost({ caps: Object.keys(caps).length > 0 ? caps : null });
+          if (sub === "detect") {
+            process.stdout.write(`${JSON.stringify(envelope, null, 2)}\n`);
+            process.exit(0);
+          }
+          if (sub === "check") {
+            if (!flags.task) sensorRefuse("RESOURCES", "check requires --task <id>");
+            if (!flags.recordDir) sensorRefuse("RESOURCES", "check requires --record-dir <dir> (the admit run's record dir)");
+            const elapsedSeconds = flags.elapsed !== undefined ? parseDuration(flags.elapsed) : null;
+            const pid = flags.pid !== undefined
+              ? { ...readPidLive(flags.pid), prevCpuSeconds: flags.prevCpu !== undefined ? Number(flags.prevCpu) : null }
+              : null;
+            let verdict;
+            try {
+              verdict = checkTrial({
+                task: flags.task,
+                recordDir: flags.recordDir,
+                elapsedSeconds,
+                pid,
+              });
+            } catch (e) {
+              if (e instanceof CliExit) throw e;
+              if (!(e instanceof CheckError)) throw e;
+              sensorRefuse("RESOURCES", e.message);
+            }
+            // A check is information, never a refusal: within/over/unmeasurable all
+            // exit 0 — the orchestrator decides on the message. Only the caller's
+            // errors (unknown trial, bad duration) refused above.
+            process.stdout.write(`${JSON.stringify(verdict, null, 2)}\n`);
+            process.exit(0);
+          }
+          if (sub === "bound") {
+            if (jsonAsked) {
+              sensorRefuse("RESOURCES", "bound prints the systemd envelope as shell lines, not a JSON receipt — drop --json (the flag is accepted by detect, admit and check)");
+            }
+            if (!flags.task) sensorRefuse("RESOURCES", "bound requires --task <id>");
+            if (!flags.cmd) sensorRefuse("RESOURCES", 'bound requires --cmd "<command to wrap>"');
+            process.stdout.write(`${boundLine({ task: flags.task, envelope, command: flags.cmd })}\n`);
+            process.exit(0);
+          }
+          // admit
+          if (!flags.task) sensorRefuse("RESOURCES", "admit requires --task <id>");
+          if (flags.expect === undefined) sensorRefuse("RESOURCES", "admit requires --expect <json>");
+          let expect;
+          try {
+            expect = JSON.parse(flags.expect);
+          } catch (error) {
+            if (error instanceof CliExit) throw error;
+            sensorRefuse("RESOURCES", `--expect is not valid JSON: ${error instanceof Error ? error.message : String(error)}`);
+          }
+          const verdict = admitTrial({
+            task: flags.task,
+            expect,
+            envelope,
+            recordDir: flags.recordDir ?? null,
+          });
+          if (verdict.verdict !== "allow") {
+            process.stderr.write(
+              `RESOURCES REFUSAL — ${verdict.reason}\n` +
+                `  receipt: ${JSON.stringify(verdict.receipt)}\n`,
+            );
+            process.stderr.write(`${helpPointer("resources")}\n`);
+            process.exit(2);
+          }
+          process.stdout.write(`${JSON.stringify(verdict, null, 2)}\n`);
+          process.exit(0);
+        } catch (e) {
+          if (e instanceof CliExit) throw e;
+          if (!(e instanceof ResourcesError)) throw e;
+          sensorRefuse("RESOURCES", e.message);
+        }
+        break;
       }
-    } catch (error) {
-      if (!(error instanceof ConfigError)) throw error;
-      configRefusal(error.message, error.issues, flags.json);
-    }
-    break;
-  }
 
-  // ── section — AST section/range locator + lossless splice (issue #407) ──
-  case "section": {
-    let args;
-    try {
-      args = parseSectionArgs(restArgs);
-    } catch (e) {
-      process.stderr.write(`section: ${e.message}\n`);
-      process.stderr.write(`${helpPointer("section")}\n`);
-      process.exit(1);
-    }
-    const readTarget = (target) => (target === "-" ? readFileSync(0, "utf8") : readFileSync(target, "utf8"));
-    let markdown;
-    let replacement = null;
-    try {
-      markdown = readTarget(args.file);
-      if (args.op === "replace") replacement = readTarget(args.replacement);
-    } catch (e) {
-      process.stderr.write(`section: ${e.message}\n`);
-      process.stderr.write(`${helpPointer("section")}\n`);
-      process.exit(1);
-    }
-
-    let outcome;
-    try {
-      if (args.op === "locate") outcome = { text: markdown, range: locateSection(markdown, args.selector) };
-      else if (args.op === "remove") outcome = removeSection(markdown, args.selector);
-      else outcome = replaceSection(markdown, args.selector, replacement);
-    } catch (e) {
-      if (!(e instanceof SectionLocatorError)) throw e;
-      if (e.code === "BAD_SELECTOR") {
-        process.stderr.write(`section: ${e.message}\n`);
-        process.stderr.write(`${helpPointer("section")}\n`);
-        process.exit(1);
+      // ── doc — retrieval + half-A entry point (unit 65 D2, issue #366) ────
+      case "doc": {
+        const { join } = await import("node:path");
+        const { parseDocArgs } = await import("../src/doc/grammar.mjs");
+        const { runDocOp } = await import("../src/doc/retrieval.mjs");
+        const { SectionLocatorError } = await import("../src/doc/section-locator.mjs");
+        let grammar;
+        try {
+          grammar = parseDocArgs(restArgs);
+        } catch (e) {
+          if (e instanceof CliExit) throw e;
+          process.stderr.write(`doc: ${e.message}\n`);
+          process.stderr.write(`${helpPointer("doc")}\n`);
+          process.exit(1);
+        }
+        if (grammar.branch === "docop") {
+          try {
+            await runDocOpPositional(grammar);
+          } catch (e) {
+            if (e instanceof CliExit) throw e;
+            if (e instanceof SectionLocatorError) docRefuse(e.code, e.message);
+            process.stderr.write(`doc: ${e.message}\n`);
+            process.stderr.write(`${helpPointer("doc")}\n`);
+            process.exit(1);
+          }
+          break;
+        }
+        if (grammar.branch === "retention") {
+          // Issue #651: the one write path of the retention feature. Loaded on
+          // demand — the retrieval half never pays for the carrier readers.
+          const retention = await import("../src/retention/retention.mjs");
+          const root = process.cwd();
+          const config = retention.readRetentionConfig({ root });
+          for (const degradation of config.degradations ?? []) process.stderr.write(`doc: ${degradation}\n`);
+          const receipt = grammar.op === "archive"
+            ? retention.archiveRetention({ root, config, only: grammar.unit, allEligible: grammar.allEligible, dryRun: grammar.dryRun })
+            : retention.restoreRetention({ root, config, unit: grammar.unit });
+          for (const degradation of receipt.degradations ?? []) process.stderr.write(`doc: degradation: ${degradation}\n`);
+          if (grammar.json) {
+            process.stdout.write(`${JSON.stringify(receipt)}\n`);
+          } else {
+            if (receipt.plan !== undefined) {
+              for (const row of receipt.plan.rows) {
+                const trim = row.trim.length > 0 ? ` · trim ${row.trim.join(", ")}` : "";
+                const blocked = row.blocked === null ? "" : ` · blocked ${row.blocked}`;
+                console.log(`${row.unit} · ${row.state}${trim}${blocked}`);
+              }
+              for (const row of receipt.plan.out_of_scope) {
+                console.log(`out of scope · ${row.unit} · ${row.state} (${row.reason})`);
+              }
+              console.log(`doc archive: ${receipt.plan.summary ? Object.entries(receipt.plan.summary).map(([state, count]) => `${state}=${count}`).join(" ") : "-"} · mode=${receipt.plan.mode}`);
+            }
+            for (const unit of receipt.archived ?? []) console.log(`archived · ${unit}`);
+            for (const name of receipt.restored ?? []) console.log(`restored · ${name}`);
+            for (const { unit, reason } of receipt.refused ?? []) console.log(`refused · ${unit} · ${reason}`);
+          }
+          if (!receipt.ok) {
+            const first = receipt.refused?.[0]?.reason ?? "refused";
+            docRefuse(first, `the write path refused before any byte moved (${receipt.refused?.length ?? 0} unit(s))`);
+          }
+          break;
+        }
+        let envelope;
+        try {
+          // The channel is the `doc` half of issue #424: the retrieval ops are the
+          // runs long enough to look frozen, so their stages and per-file progress
+          // report through it. `--quiet` mutes the regular tier (AC23) and the
+          // machine receipt on stdout is untouched either way.
+          envelope = await runDocOp(grammar, { rootDir: process.cwd(), feedback });
+        } catch (e) {
+          if (e instanceof CliExit) throw e;
+          // IO/store failures are usage/IO territory (exit 1, D3); the message
+          // goes to stderr and stdout stays empty.
+          process.stderr.write(`doc: ${e.message}\n`);
+          process.stderr.write(`${helpPointer("doc")}\n`);
+          process.exit(1);
+        }
+        if (grammar.jsonOnly) {
+          // AC8: exactly one JSON document on stdout; diagnostics on stderr.
+          process.stdout.write(JSON.stringify(envelope) + "\n");
+        } else if (grammar.quiet) {
+          // AC23's hook spelling: --sync --quiet writes nothing on success;
+          // diagnostics stay on stderr. Exit code still reports failure.
+          if (envelope.ok !== true) process.stderr.write(`doc ${envelope.command}: failed\n`);
+        } else {
+          // A rejected request is diagnosable before the degradation line: the
+          // provider's own status and body excerpt, and which chunks it cost
+          // (fix #540 S4).
+          if (envelope.store?.rejected) {
+            const rejected = envelope.store.rejected;
+            for (const failure of rejected.failures) {
+              process.stderr.write(`doc: rejection: ${failure.status ?? "-"} ${failure.message}\n`);
+            }
+            for (const chunk of rejected.chunks) process.stderr.write(`doc: skipped: ${chunk}\n`);
+            if (rejected.omitted > 0) process.stderr.write(`doc: skipped: ${rejected.omitted} more chunk(s)\n`);
+          }
+          for (const d of envelope.degradations) process.stderr.write(`doc: degradation: ${d}\n`);
+          for (const r of envelope.results) {
+            console.log(`${r.path} · ${r.section ?? "-"} · L${r.lines[0]}-${r.lines[1]} · ${r.score}`);
+          }
+          if (envelope.store?.lastSync) {
+            const s = envelope.store.lastSync;
+            console.log(`doc sync: files_scanned=${s.files_scanned} files_changed=${s.files_changed} files_deleted=${s.files_deleted} chunks=${envelope.store.chunks}`);
+          }
+          console.log(`doc ${envelope.command}: ${envelope.results.length} result(s)`);
+        }
+        feedback.done(docSummary(envelope));
+        break;
       }
-      process.stderr.write(`SECTION REFUSAL — ${e.code} — ${e.message}\n`);
-      process.stderr.write(`${helpPointer("section")}\n`);
-      if (args.json) {
-        process.stdout.write(
-          `${JSON.stringify({ ok: false, service: "section", op: args.op, path: args.file, code: e.code, matches: e.matches, selector: e.selector, message: e.message })}\n`,
+
+      // ── doctor / setup — the tool doctor and its consent-gated wizard (issue #537) ──
+      case "doctor":
+      case "setup": {
+        const { resolve } = await import("node:path");
+        // Loaded on demand: this family is two modules heavier than every other
+        // command, and a suite that spawns the bin dozens of times pays the import
+        // cost per spawn (measured: +60ms each). The lazy load keeps every other
+        // subcommand's startup exactly what it was.
+        const { DoctorRefusal, renderDoctor, runDoctor } = await import("../src/doctor/doctor.mjs");
+        const { planSetup, realSetupOps, renderSetup, runSetup } = await import("../src/doctor/wizard.mjs");
+        const flags = { root: process.cwd(), json: false, yes: new Set(), dryRun: false, check: null };
+        for (let i = 0; i < restArgs.length; i++) {
+          const arg = restArgs[i];
+          if (arg === "--json") {
+            flags.json = true;
+            continue;
+          }
+          if (arg === "--dry-run") {
+            flags.dryRun = true;
+            continue;
+          }
+          if (arg === "--check") {
+            // Issue #705: one row, on demand — a caller that wants the Relay answer
+            // should not parse the whole inventory. The wizard narrows with `--yes <ids>`.
+            if (i + 1 >= restArgs.length) doctorRefuse("--check requires one documented check id");
+            flags.check = String(restArgs[++i]).trim();
+            continue;
+          }
+          if (arg === "--root") {
+            if (i + 1 >= restArgs.length) doctorRefuse("--root requires a value");
+            flags.root = resolve(restArgs[++i]);
+            continue;
+          }
+          if (arg === "--yes") {
+            if (i + 1 >= restArgs.length) doctorRefuse("--yes requires one or more check ids");
+            for (const id of String(restArgs[++i]).split(",").map((value) => value.trim()).filter(Boolean)) flags.yes.add(id);
+            continue;
+          }
+          doctorRefuse(`unknown argument "${arg}" (usage: doctor [--check <id>] [--json] [--root <dir>] | setup [--yes <ids>] [--dry-run] [--json] [--root <dir>])`);
+        }
+        if (command === "setup" && flags.check !== null) {
+          doctorRefuse("--check narrows doctor's report; setup narrows with --yes <ids>");
+        }
+        const readEnvelope = async () => {
+          try {
+            return await runDoctor({ root: flags.root, check: flags.check });
+          } catch (error) {
+            if (error instanceof CliExit) throw error;
+            if (error instanceof DoctorRefusal) doctorRefuse(error.message);
+            throw error;
+          }
+        };
+        const envelope = await readEnvelope();
+        if (command === "doctor") {
+          process.stdout.write(flags.json ? `${JSON.stringify(envelope, null, 2)}\n` : `${renderDoctor(envelope)}\n`);
+          feedback.done(`${envelope.rows.length} surface${envelope.rows.length === 1 ? "" : "s"} · ${envelope.verdict} · ${envelope.summary.advisories} advisories`);
+          process.exit(envelope.exitCode);
+        }
+        // The wizard asks only where a write or a real decision exists: an
+        // interactive terminal is asked per actionable row, a scripted run needs
+        // --yes, and neither can write without an explicit answer.
+        const consent = new Set(flags.yes);
+        if (consent.size === 0 && process.stdin.isTTY && process.stdout.isTTY) {
+          const plan = planSetup(envelope);
+          for (const row of plan.actions) {
+            const { createInterface } = await import("node:readline/promises");
+            const prompt = createInterface({ input: process.stdin, output: process.stdout });
+            const answer = await prompt.question(`Run \`${row.action.display}\` for ${row.id}? [y/N] `);
+            prompt.close();
+            if (/^y(?:es)?$/iu.test(answer.trim())) consent.add(row.id);
+          }
+        }
+        let receipt;
+        try {
+          receipt = await runSetup({
+            envelope,
+            consent,
+            dryRun: flags.dryRun,
+            ops: realSetupOps({ root: flags.root, doctor: readEnvelope }),
+          });
+        } catch (error) {
+          if (error instanceof CliExit) throw error;
+          if (error instanceof DoctorRefusal) doctorRefuse(error.message);
+          throw error;
+        }
+        process.stdout.write(flags.json ? `${JSON.stringify(receipt, null, 2)}\n` : `${renderSetup(receipt)}\n`);
+        feedback.done(`${receipt.applied.length} applied · ${receipt.declined.length} pending`);
+        process.exit(receipt.failed.length > 0 ? 1 : 0);
+        break;
+      }
+
+      // ── provision — the ask-first tool bootstrap (issue #269, remaining P1 scope) ──
+      case "provision": {
+        const { resolve } = await import("node:path");
+        const { validate } = await import("../src/edit/UnitDoc.mjs");
+        const { provisionRg, realOps } = await import("../src/provision/rg.mjs");
+        const { provisionPermissions } = await import("../src/provision/permissions.mjs");
+        const { ConfigError, createConfigApi } = await import("../src/config/api.mjs");
+        const { configPathFor, readConfigDocument, scopeDirectories } = await import("../src/config/store.mjs");
+        const { discoverConfigExtensions } = await import("../src/config/discovery.mjs");
+        const tool = rawArgs[0];
+        if (!tool || tool.startsWith("--")) {
+          process.stderr.write("usage: agentic-workflow provision <rg|permissions> [--yes|--write] [--dir <root>] [--scope project|global] [--json]\n");
+          process.exit(2);
+        }
+        if (tool === "permissions") {
+          // Issue #654 — the guard-plugin policy projection. The declared guards are
+          // read from the resolved `pi.guardPlugins` section, so the CLI needs the
+          // package's own descriptor and nothing else from it.
+          const root = flagValue(restArgs, "--dir") ? resolve(flagValue(restArgs, "--dir")) : process.cwd();
+          const scope = flagValue(restArgs, "--scope") ?? "project";
+          if (scope !== "project" && scope !== "global") {
+            process.stderr.write(`PROVISION REFUSAL — unknown scope "${scope}": expected project or global\n`);
+            process.stderr.write(`${helpPointer("provision")}\n`);
+            process.exit(2);
+          }
+          const discovered = discoverConfigExtensions({ projectDir: root });
+          const api = createConfigApi({
+            projectDir: root,
+            extensions: discovered.extensions.map((entry) => entry.descriptor),
+          });
+          let guards = {};
+          // The file the `pi` section owns (its descriptor's stem), named for the
+          // refusal path below, which must reason about a file whose section is not
+          // registered — the one state the resolved read cannot see.
+          const PI_CONFIG_STEM = "pi-agentic-workflow";
+          const refusePermissions = (reason, issues) => {
+            const out = { ok: false, verdict: "refused", exitCode: 2, target: null, text: "", issues };
+            if (parsed.json) process.stdout.write(`${JSON.stringify(out)}\n`);
+            else {
+              process.stderr.write(`PROVISION permissions — refused: ${reason}\n`);
+              for (const issue of issues) process.stderr.write(`  ${issue.path}: ${issue.message}\n`);
+            }
+            process.exit(2);
+          };
+          try {
+            const section = api.get("resolved", ["pi", "guardPlugins"]);
+            // A present-but-invalid `pi` section is this command's precondition, not
+            // something to project defaults over: `config get … --scope project`
+            // refuses the same file loudly, and silence here would drop its
+            // declarations with success (external-verify B1).
+            const sectionIssues = api
+              .validate("both")
+              .flatMap((result) => result.issues)
+              .filter((issue) => issue.path.startsWith("pi.") || issue.path.includes(PI_CONFIG_STEM));
+            if (sectionIssues.length > 0) refusePermissions("the config file is not valid", sectionIssues);
+            if (section.value.enabled !== false) guards = section.value.guards ?? {};
+          } catch (error) {
+            if (error instanceof CliExit) throw error;
+            if (!(error instanceof ConfigError)) throw error;
+            if (error.code === "INVALID") {
+              refusePermissions("the config file is not valid", error.issues);
+            }
+            // NOT_FOUND / UNKNOWN: nothing is declared, so the baseline stands alone
+            // — unless a scope file still declares what the unregistered section
+            // cannot resolve: silence there would drop it with success (B1).
+            const { project, global } = scopeDirectories({ projectDir: root, env: process.env });
+            for (const dir of [project, global]) {
+              const file = configPathFor(dir, PI_CONFIG_STEM);
+              const read = readConfigDocument(file);
+              if (!read.exists) continue;
+              if (read.issues.length > 0) {
+                refusePermissions("the config file cannot be read", [
+                  {
+                    path: file,
+                    message: `is not valid JSON5 (${read.issues[0].message}) and the "pi" section is not registered, so its contents are unresolvable`,
+                  },
+                ]);
+              }
+              if (read.value !== null && typeof read.value === "object" && "guardPlugins" in read.value) {
+                refusePermissions("the guard section cannot be resolved", [
+                  {
+                    path: file,
+                    message:
+                      'declares "guardPlugins" but the "pi" config section is not registered — no discoverable config-extension descriptor (docs/workflow/CONFIG.md § Extension contract)',
+                  },
+                ]);
+              }
+            }
+          }
+          const out = provisionPermissions({ root, scope, write: restArgs.includes("--write"), guards });
+          if (parsed.json) {
+            process.stdout.write(`${JSON.stringify(out)}\n`);
+          } else {
+            console.log(`PROVISION provision-permissions@1 — verdict: ${out.verdict} · target: ${out.target}`);
+            for (const issue of out.issues) console.error(`  ${issue.path}: ${issue.message}`);
+            if (out.text) process.stdout.write(out.text);
+          }
+          process.exit(out.exitCode);
+        }
+        if (tool !== "rg") {
+          process.stderr.write(`PROVISION REFUSAL — unknown tool "${tool}": this command ships the rg bootstrap and the permissions projection only\n`);
+          process.stderr.write(`${helpPointer("provision")}\n`);
+          process.exit(2);
+        }
+        const root = flagValue(restArgs, "--dir") ? resolve(flagValue(restArgs, "--dir")) : process.cwd();
+        const ops = realOps(root);
+        ops.yes = restArgs.includes("--yes");
+        const out = await provisionRg(ops);
+        if (parsed.json) {
+          process.stdout.write(`${JSON.stringify(out)}\n`);
+        } else {
+          console.log(`PROVISION provision-rg@1 — verdict: ${out.verdict} · method: ${out.method ?? "-"} · target: ${out.target ?? "-"}`);
+          if (out.note) console.log(`  ${out.note}`);
+        }
+        process.exit(out.exitCode);
+        break;
+      }
+
+      // ── memory — bounded memory-substrate health probe (unit 66, P1) ────
+      case "memory": {    const op = rawArgs[0];
+        const { join } = await import("node:path");
+        const { runProbe } = await import("../src/memory/probe.mjs");
+        if (op !== "probe") refuse(`memory requires the \`probe\` operation, got "${op ?? ""}"`);
+        const report = await runProbe();
+        if (parsed.json) {
+          process.stdout.write(JSON.stringify(report) + "\n");
+        } else {
+          console.log(`MEMORY PROBE — ${report.verdict}`);
+          for (const check of report.checks) {
+            const mark = check.status === "ok" ? "ok" : `failed:${check.reason}`;
+            console.log(`  ${check.id} · ${mark} · ${check.detail}`);
+          }
+          if (report.degraded.length > 0) {
+            console.log(`Degraded: ${report.degraded.join(", ")} — record this in Evidence, keep working`);
+          }
+        }
+        // A sensor that exits non-zero for a healthy machine's degraded layer
+        // would block the very units it exists to protect (AC2 non-goal).
+        break;
+      }
+
+      // ── log — the mechanical journal entry (feature #394) ────────────────
+      case "log": {
+        const { readFileSync } = await import("node:fs");
+        const { resolve } = await import("node:path");
+        const { renderReceipt } = await import("../src/log/render.mjs");
+        const op = rawArgs[0];
+        if (op !== "render") logRefuse(`log requires the \`render\` operation, got "${op ?? ""}"`);
+        const factsPath = parsed.facts;
+        if (typeof factsPath !== "string" || factsPath === "") logRefuse("log render requires --facts <path|->");
+        let text;
+        try {
+          text = factsPath === "-" ? readFileSync(0, "utf8") : readFileSync(resolve(factsPath), "utf8");
+        } catch (error) {
+          if (error instanceof CliExit) throw error;
+          logRefuse(`cannot read the facts payload (${factsPath}): ${error.message}`);
+        }
+        let payload;
+        try {
+          payload = JSON.parse(text);
+        } catch (error) {
+          if (error instanceof CliExit) throw error;
+          logRefuse(`the facts payload is not JSON: ${error.message}`);
+        }
+        const receipt = renderReceipt(payload);
+        if (!receipt.ok) logRefuse(receipt.error, receipt);
+        process.stdout.write(parsed.raw ? receipt.entry : `${JSON.stringify(receipt)}\n`);
+        break;
+      }
+
+      // ── journal — the fragment carrier's forge-free CLI (issues #405, #452) ─
+      case "journal": {
+        const { readFileSync } = await import("node:fs");
+        const { resolve } = await import("node:path");
+        const { validate } = await import("../src/edit/UnitDoc.mjs");
+        const { JournalAggregateError, aggregateJournal, checkJournal, isCiRun } = await import("../src/journal/aggregate.mjs");
+        const { FragmentError, JOURNAL_DIR, fragmentName } = await import("../src/journal/fragment.mjs");
+        const { JournalWriteError, WRITE_REFUSALS, parseWriteArgs, writeJournal } = await import("../src/journal/write.mjs");
+        const { JournalHeadlessError, parseHeadlessArgs, writeHeadlessJournal } = await import("../src/journal/headless.mjs");
+        const { spawnSync } = await import("node:child_process");
+        const op = parseJournalArgs(restArgs).positions[0] ?? rawArgs[0];
+        const rootDir = parsed.dir ? resolve(parsed.dir) : process.cwd();
+        if (op === "aggregate") {
+          const { flags } = parseJournalArgs(restArgs);
+          const checkOnly = restArgs.includes("--check");
+          // The merge-to-main aggregator is the only writer of docs/LOGS.md (issue
+          // #405), and it runs in the forge's job (issue #706). A local run would
+          // consume every pending fragment — other sessions' work included — and
+          // improvise the identity, so the CLI refuses before the first byte moves.
+          // `--check` is validate-only and stays legal locally.
+          if (!checkOnly && !isCiRun(process.env)) {
+            journalRefuse(
+              "journal aggregate is the merge-to-main job and runs in CI only (issue #706) — a local run would consume every pending fragment; set CI=true in the sanctioned job",
+            );
+          }
+          if (checkOnly) {
+            let receipt;
+            try {
+              receipt = checkJournal({ root: rootDir, journalDir: flags["journal-dir"] });
+            } catch (error) {
+              if (error instanceof CliExit) throw error;
+              if (error instanceof JournalAggregateError) journalRefuse(error.message);
+              throw error;
+            }
+            if (!receipt.ok) {
+              // The refusal line leads (the block contract's first line), then the
+              // lint's whole job: one line per fault, so a PR author sees all of it.
+              // The count is the refused FILES: a colliding slot is one refusal
+              // naming several fragments, and every one of them is non-conforming.
+              const refusedFiles = receipt.refusals.reduce((total, refusal) => total + (refusal.names?.length ?? 1), 0);
+              process.stderr.write(
+                `JOURNAL REFUSAL — ${refusedFiles} non-conforming fragment(s) in ${receipt.journalDir} — a malformed fragment never reaches main\n`,
+              );
+              for (const refusal of receipt.refusals) process.stderr.write(`  ${refusal.reason}\n`);
+              process.stderr.write(`${helpPointer("journal")}\n`);
+              process.exit(2);
+            }
+            process.stdout.write(`${JSON.stringify(receipt, null, parsed.json ? 2 : 0)}\n`);
+            break;
+          }
+          let receipt;
+          try {
+            receipt = aggregateJournal({
+              root: rootDir,
+              journalDir: flags["journal-dir"],
+              logPath: flags.log,
+            });
+          } catch (error) {
+            if (error instanceof CliExit) throw error;
+            if (error instanceof JournalAggregateError) journalRefuse(error.message);
+            throw error;
+          }
+          process.stdout.write(`${JSON.stringify(receipt, null, parsed.json ? 2 : 0)}\n`);
+          break;
+        }
+        if (op === "write") {
+          let flags;
+          try {
+            flags = parseWriteArgs(restArgs);
+          } catch (error) {
+            if (error instanceof CliExit) throw error;
+            if (error instanceof JournalWriteError) journalRefuse(error.message);
+            throw error;
+          }
+          const readSource = (value, label) => {
+            if (value === "-") return readFileSync(0, "utf8");
+            try {
+              return readFileSync(resolve(rootDir, value), "utf8");
+            } catch (error) {
+              if (error instanceof CliExit) throw error;
+              journalRefuse(`cannot read the ${label} (${value}): ${error.message}`);
+            }
+          };
+          let facts;
+          if (flags.facts !== undefined) {
+            const text = readSource(flags.facts, "facts payload");
+            try {
+              facts = JSON.parse(text);
+            } catch (error) {
+              if (error instanceof CliExit) throw error;
+              journalRefuse(`the facts payload is not JSON: ${error.message}`);
+            }
+          }
+          let content;
+          // Inline text is the normal spelling; stdin is the escape hatch for long
+          // prose, and only `-` is a source — a summary that happens to look like a
+          // path is text, never a file read.
+          if (flags.content !== undefined) content = flags.content === "-" ? readFileSync(0, "utf8") : flags.content;
+          let receipt;
+          try {
+            receipt = writeJournal({
+              root: rootDir,
+              kind: flags.kind,
+              session: flags.session,
+              timestamp: flags.timestamp,
+              title: flags.title,
+              summary: flags.summary,
+              decisions: flags.decisions,
+              next: flags.next,
+              content,
+              facts,
+              base: flags.base,
+              supersedes: flags.supersedes,
+              journalDir: flags["journal-dir"],
+            });
+          } catch (error) {
+            if (error instanceof CliExit) throw error;
+            if (WRITE_REFUSALS.some((kindOf) => error instanceof kindOf)) journalRefuse(error.message);
+            throw error;
+          }
+          process.stdout.write(`${JSON.stringify(receipt, null, parsed.json ? 2 : 0)}\n`);
+          break;
+        }
+        if (op === "headless") {
+          let flags;
+          try {
+            flags = parseHeadlessArgs(restArgs);
+          } catch (error) {
+            if (error instanceof CliExit) throw error;
+            if (error instanceof JournalHeadlessError) journalRefuse(error.message);
+            throw error;
+          }
+          const readBlock = () => {
+            const source = flags.block;
+            if (source === "-") return readFileSync(0, "utf8");
+            try {
+              return readFileSync(resolve(rootDir, source), "utf8");
+            } catch (error) {
+              if (error instanceof CliExit) throw error;
+              journalRefuse(`cannot read the --block source (${source}): ${error.message}`);
+            }
+          };
+          let receipt;
+          try {
+            receipt = writeHeadlessJournal({
+              root: rootDir,
+              journalDir: flags["journal-dir"],
+              timestamp: flags.timestamp,
+              base: flags.base,
+              declaration: {
+                issue: flags.issue,
+                summary: flags.summary,
+                decisions: flags.decisions,
+                next: flags.next,
+                files: flags.files,
+                createdBy: flags["created-by"],
+                block: flags.block === undefined ? undefined : readBlock(),
+              },
+              context: { workflow: flags.workflow, runId: flags["run-id"], actor: flags.actor },
+            });
+          } catch (error) {
+            if (error instanceof CliExit) throw error;
+            if (error instanceof JournalHeadlessError || WRITE_REFUSALS.some((kindOf) => error instanceof kindOf)) {
+              journalRefuse(error.message);
+            }
+            throw error;
+          }
+          process.stdout.write(`${JSON.stringify(receipt, null, parsed.json ? 2 : 0)}\n`);
+          break;
+        }
+        if (op === "name") {
+          const { flags } = parseJournalArgs(restArgs);
+          const kind = flags.kind;
+          if (kind !== "mechanical" && kind !== "narrative") {
+            journalRefuse(`journal name requires --kind <mechanical|narrative>, got "${kind ?? ""}"`);
+          }
+          let branch = flags.branch;
+          if (typeof branch !== "string" || branch === "") {
+            const probe = spawnSync("git", ["-C", rootDir, "branch", "--show-current"], { encoding: "utf8" });
+            branch = probe.status === 0 && probe.stdout.trim() !== "" ? probe.stdout.trim() : "detached";
+          }
+          const timestamp = Date.now();
+          let name;
+          try {
+            name = fragmentName({ timestamp, branch, kind, sessionId: flags.session ?? "local" });
+          } catch (error) {
+            if (error instanceof CliExit) throw error;
+            if (error instanceof FragmentError) journalRefuse(error.message);
+            throw error;
+          }
+          process.stdout.write(`${flags["journal-dir"] ?? JOURNAL_DIR}/${name}\n`);
+          break;
+        }
+        journalRefuse(`journal requires the \`aggregate\`, \`write\`, \`headless\` or \`name\` operation, got "${op ?? ""}"`);
+        break;
+      }
+
+      // ── unit-doc ─────────────────────────────────────────────────────────
+      case "unit-doc": {
+        const { readFileSync, existsSync } = await import("node:fs");
+        const { join, resolve, dirname, relative } = await import("node:path");
+        const { create, setSection, evidence_addRow, progress_logEntry, validate } = await import("../src/edit/UnitDoc.mjs");
+        const { obligationsVerdict, planOutputsPresent } = await import("../src/unit-lineage/index.mjs");
+        const { stampFile } = await import("../src/edit/Provenance.mjs");
+        const { formatFenceViolation, readUnitDocs, unitFenceViolations } = await import("../src/edit/Fences.mjs");
+        const slug = rawArgs[0];
+        const op = rawArgs[1];
+        if (!slug || !op) refuse("unit-doc requires <slug> <operation> [args...]");
+
+        const rootDir = parsed.dir ? resolve(parsed.dir) : process.cwd();
+        const unitDir = join(rootDir, "docs", "features", slug);
+
+        if (op === "create") {
+          try {
+            const receipt = create(unitDir, slug);
+            if (parsed.json) console.log(JSON.stringify(receipt, null, 2));
+            else printReceipt(receipt);
+          } catch (e) {
+            if (e instanceof CliExit) throw e;
+            refuse(e.message);
+          }
+        } else if (op === "setSection") {
+          if (rawArgs.length < 4) refuse("setSection requires <slug> <section> <body_file|body>");
+          const section = rawArgs[2];
+          let body;
+          try {
+            body = readFileSync(rawArgs[3], "utf8");
+          } catch (error) {
+            if (error instanceof CliExit) throw error;
+            body = rawArgs[3];
+          }
+          try {
+            const receipt = setSection(join(unitDir, "SPEC.md"), section, body);
+            if (parsed.json) console.log(JSON.stringify(receipt, null, 2));
+            else printReceipt(receipt);
+          } catch (e) {
+            if (e instanceof CliExit) throw e;
+            refuse(e.message);
+          }
+        } else if (op === "evidence") {
+          try {
+            const body = rawArgs[2] ? JSON.parse(rawArgs[2]) : {};
+            const receipt = evidence_addRow(join(unitDir, "SPEC.md"), body);
+            if (parsed.json) console.log(JSON.stringify(receipt, null, 2));
+            else printReceipt(receipt);
+          } catch (e) {
+            if (e instanceof CliExit) throw e;
+            refuse(e.message);
+          }
+        } else if (op === "progress") {
+          try {
+            const body = rawArgs[2] ? JSON.parse(rawArgs[2]) : {};
+            const receipt = progress_logEntry(join(unitDir, "SPEC.md"), body);
+            if (parsed.json) console.log(JSON.stringify(receipt, null, 2));
+            else printReceipt(receipt);
+          } catch (e) {
+            if (e instanceof CliExit) throw e;
+            refuse(e.message);
+          }
+        } else if (op === "validate") {
+          // The plan-close chokepoint (issue #842 S2/S7, `AC3`): the producer-time op
+          // answers the obligations rule the moment the ceremony piece is due — a
+          // plan-done document must resolve a ledger home with at least one row. The
+          // verdict, the two homes and the `n/a` evidence rule are `unit-lineage`'s;
+          // this op only decides *when* to ask. Both trees resolve, because the units
+          // the missing invocation burned live in `docs/fix` as well as
+          // `docs/features` (the same candidate list `provenance` reads).
+          const candidates = [join(unitDir, "SPEC.md"), join(rootDir, "docs", "fix", slug, "SPEC.md")];
+          const target = candidates.find((candidate) => existsSync(candidate));
+          if (!target) {
+            refuse(`no unit doc found for ${slug} (checked ${candidates.map((c) => relative(rootDir, c)).join(" and ")})`);
+          }
+          const content = readFileSync(target, "utf8");
+          const shape = validate(content);
+          const violations = [...shape.violations];
+          // Consumed fences (issue #917 S4): a record whose fences do not pair
+          // unambiguously is not a document this op can call ready, and the sweep
+          // reads the unit folder the plan owns — `decisions.md` is a consumed ledger
+          // and used to be read by nothing here at all.
+          for (const entry of unitFenceViolations(readUnitDocs(dirname(target)))) {
+            violations.push(`consumed-fence ${entry.code}: ${formatFenceViolation(entry, relative(rootDir, entry.path))}`);
+          }
+          if (planOutputsPresent(content)) {
+            const separatePath = join(dirname(target), "planning-obligations.md");
+            const separateLedgerText = existsSync(separatePath) ? readFileSync(separatePath, "utf8") : null;
+            const ledger = obligationsVerdict({ doc: content, separateLedgerText, stage: "plan" });
+            if (!ledger.ok) {
+              violations.push(`plan close: ${ledger.reason} → Next: /execute-phase ${slug} plan`);
+            }
+          }
+          const result = { ok: shape.ok && violations.length === 0, violations };
+          console.log(JSON.stringify(result, null, 2));
+          // A report nobody fails on is the defect this op had: `ok: false` used to
+          // leave the exit code at 0 and every producer read it as a pass.
+          exitCode = result.ok ? 0 : 1;
+        } else if (op === "provenance") {
+          // The stamp's write point (issue #462): creation and a re-cut. Feature and
+          // fix units share the op, so the document is resolved from both homes
+          // rather than from the feature path every other op assumes.
+          const candidates = [join(unitDir, "SPEC.md"), join(rootDir, "docs", "fix", slug, "SPEC.md")];
+          const target = candidates.find((candidate) => existsSync(candidate));
+          if (!target) {
+            refuse(`no unit doc found for ${slug} (checked ${candidates.map((c) => relative(rootDir, c)).join(" and ")})`);
+          }
+          try {
+            const receipt = stampFile(target);
+            if (parsed.json) console.log(JSON.stringify(receipt, null, 2));
+            else printReceipt(receipt);
+          } catch (e) {
+            if (e instanceof CliExit) throw e;
+            refuse(e.message);
+          }
+        } else {
+          refuse(`Unknown unit-doc operation: ${op}`, { candidates: HELP_REGISTRY["unit-doc"].ops });
+        }
+        break;
+      }
+
+      // ── roadmap ──────────────────────────────────────────────────────────
+      case "roadmap": {
+        const { readFileSync } = await import("node:fs");
+        const { join, resolve, basename, dirname } = await import("node:path");
+        const { create } = await import("../src/edit/UnitDoc.mjs");
+        const { rowUpsert, annotate: roadmapAnnotate, checkUnitDoc, checkIndexTable, findRow, fixRowUpsert, ROADMAP_CHECK_CODES } = await import("../src/edit/Roadmap.mjs");
+        const { readShared } = await import("../src/writer/driver.mjs");
+        // `rowUpsert`/`annotate` take a table path first: a bare first positional is
+        // a missing path, never a filename. Resolving the subcommand word would make
+        // `roadmap rowUpsert …` open a file literally named `rowUpsert` and refuse
+        // with ENOENT, which reads as a missing table instead of a usage error.
+        if (rawArgs[0] === "rowUpsert" || rawArgs[0] === "annotate") {
+          process.stderr.write(`usage: agentic-workflow roadmap <table-path> ${rawArgs[0]} <json>\n`);
+          process.stderr.write(`${helpPointer("roadmap")}\n`);
+          process.exit(2);
+        }
+
+        // `--expect <hash>` — the CAS flag of every roadmap write op (issue #498):
+        // the revision the caller read, refused stale-read when the table moved
+        // since. A bare `--expect` is a usage error — silently skipping CAS on an
+        // explicit flag is the last-write-wins defect the flag exists to close.
+        const expectFlag = () => {
+          const i = restArgs.indexOf("--expect");
+          if (i === -1) return undefined;
+          const value = restArgs[i + 1];
+          if (!value || value.startsWith("--")) refuse("usage: --expect <revision>");
+          return value;
+        };
+
+        // `roadmap read <table-path> [--nn <n>]` (issue #498) — the read half of
+        // the CAS loop: answers the revision the next write carries as `expected`.
+        // Read-only: it writes nothing and never refuses a stale state (there is
+        // none to be stale against).
+        if (rawArgs[0] === "read") {
+          if (!rawArgs[1]) {
+            process.stderr.write("usage: agentic-workflow roadmap read <table-path> [--nn <n>] [--json]\n");
+            process.stderr.write(`${helpPointer("roadmap")}\n`);
+            process.exit(2);
+          }
+          const filePath = resolve(rawArgs[1]);
+          const nnIdx = restArgs.indexOf("--nn");
+          const nn = nnIdx !== -1 ? restArgs[nnIdx + 1] : undefined;
+          try {
+            const read = readShared(filePath);
+            if (!read.ok) refuse(`${read.reason} — ${read.detail ?? filePath}`);
+            const row = nn ? findRow(filePath, nn) : undefined;
+            const receipt = {
+              service: "roadmap",
+              op: "read",
+              path: filePath,
+              schema: "roadmap-table@1",
+              revision: read.revision,
+              ok: true,
+              ...(nn ? { nn, row: row ?? null } : {}),
+            };
+            if (parsed.json) console.log(JSON.stringify(receipt, null, 2));
+            else {
+              console.log(`roadmap-read: ${filePath}`);
+              console.log(`revision: ${read.revision}`);
+              if (row) console.log(`row: ${row.line}`);
+            }
+          } catch (e) {
+            if (e instanceof CliExit) throw e;
+            refuse(e.message);
+          }
+          break;
+        }
+
+        // `roadmap fixrow <table-path> <json>` (issue #498) — the `## Fixes` row
+        // writer: the row is keyed by the issue number in the table's own
+        // issue-keyed column (`Issue`, `Issues` or `#`, in any position) as a
+        // `[#N](url)` link or a bare number, the link is passed in explicitly,
+        // and the row is written as one splice — a Fixes row is never a hand edit
+        // again. An update keeps the row's own key cell and refuses a `url` that
+        // composes a different one (`key-moved`, issue #925); `keyLinkBase`
+        // composes a create's link from the unit number.
+        if (rawArgs[0] === "fixrow" || (rawArgs[0] && rawArgs[1] === "fixrow")) {
+          const filePath = rawArgs[0] === "fixrow" ? resolve(rawArgs[1] ?? join(process.cwd(), "ROADMAP.md")) : resolve(rawArgs[0]);
+          const data = JSON.parse(rawArgs[2] || "{}");
+          const expected = expectFlag();
+          try {
+            const receipt = fixRowUpsert(filePath, expected !== undefined ? { ...data, expected } : data);
+            if (parsed.json) console.log(JSON.stringify(receipt, null, 2));
+            else printReceipt(receipt);
+          } catch (e) {
+            if (e instanceof CliExit) throw e;
+            refuse(e.message);
+          }
+          break;
+        }
+
+        const filePath = rawArgs[0] ? resolve(rawArgs[0]) : join(process.cwd(), "ROADMAP.md");
+
+        if (rawArgs[0] === "rowUpsert" || (rawArgs[0] && rawArgs[1] === "rowUpsert")) {
+          // Skip file path if it's the first positional
+          const data = rawArgs[1] === "rowUpsert" ? (rawArgs[2] ? JSON.parse(rawArgs[2]) : {}) : JSON.parse(rawArgs[1] || "{}");
+          // `--expect <hash>` (issue #498): the revision the caller read — a table
+          // that moved since refuses with stale-read instead of last-write-wins.
+          const expected = expectFlag();
+          try {
+            const receipt = rowUpsert(filePath, expected !== undefined ? { ...data, expected } : data);
+            if (parsed.json) console.log(JSON.stringify(receipt, null, 2));
+            else printReceipt(receipt);
+          } catch (e) {
+            if (e instanceof CliExit) throw e;
+            refuse(e.message);
+          }
+        } else if (rawArgs[0] === "annotate" || (rawArgs[0] && rawArgs[1] === "annotate")) {
+          const nn = rawArgs[1] === "annotate" ? rawArgs[2] : rawArgs[1];
+          const note = rawArgs[1] === "annotate" ? rawArgs[3] || "" : (rawArgs[2] || "");
+          // `--expect <hash>` (issue #498): the revision the caller read — a table
+          // that moved since refuses with stale-read instead of last-write-wins.
+          const expected = expectFlag();
+          try {
+            const receipt = roadmapAnnotate(filePath, nn, note, expected !== undefined ? { expected } : undefined);
+            if (parsed.json) console.log(JSON.stringify(receipt, null, 2));
+            else printReceipt(receipt);
+          } catch (e) {
+            if (e instanceof CliExit) throw e;
+            refuse(e.message);
+          }
+        } else if (rawArgs[0] === "check" || (rawArgs[0] && rawArgs[1] === "check")) {
+          // roadmap check <unit-doc-path> [--roadmap <file>] [--index <file>] [--json]
+          //   Cross-document check (issue #316): the unit doc's own facts (NN,
+          //   slug, PR URL) against its index row, plus the table-wide refusals of
+          //   issue #916 (a filler row, a duplicate feature slug, a short row).
+          //   Exit contract: 0 consistent, 1 violations (named codes), 2 usage.
+          const docArg = rawArgs[1] === "check" ? rawArgs[2] : rawArgs[1];
+          if (!docArg) {
+            process.stderr.write("usage: agentic-workflow roadmap check <unit-doc-path> [--roadmap <file>] [--index <file>] [--json]\n");
+            process.stderr.write(`${helpPointer("roadmap")}\n`);
+            process.exit(2);
+          }
+          const flag = (name) => {
+            const i = restArgs.indexOf(name);
+            return i !== -1 ? restArgs[i + 1] : undefined;
+          };
+          try {
+            const docPath = resolve(docArg);
+            const docText = readFileSync(docPath, "utf8");
+            // Kind and index defaults follow the doc's own tree position:
+            // docs/features → the roadmap, docs/fix → the fix index (its rows are
+            // removed once merged, so a missing row there is convention, not
+            // contradiction).
+            const parts = docPath.split("/");
+            const isFix = parts.includes("docs") && parts[parts.indexOf("docs") + 1] === "fix";
+            // One index (issue #319): a feature row and a fix row are two tables of
+            // the same document, so both kinds default to it and `checkUnitDoc`
+            // reads its own table there. A pre-319 tree still has the pre-move
+            // roadmap and the standalone fix index under the alias.
+            const indexArg = flag("--roadmap") ?? flag("--index");
+            // The index is resolved through the shared reader, so the documented
+            // rollback lever (`ROADMAP_LEGACY_READ`) governs this consumer too: with
+            // the window closed a pre-move-only tree is refused with the pointer at
+            // its new home, and with the lever on the same tree reads as before.
+            const resolved = resolveIndex(docPath, indexArg);
+            const indexPath = resolved.direct ?? resolved.index;
+            if (!indexPath) {
+              refuse(`index not found for ${docArg} — pass --roadmap <file>`);
+            }
+            const dirName = basename(dirname(docPath));
+            const nn = /^(\d+)/.exec(dirName)?.[1] ?? "";
+            const slug = dirName.replace(/^\d+-/, "");
+            // A half-migrated tree (issue #319): the consolidated index exists but
+            // carries no `## Fixes` table, so the active fix rows are still in the
+            // standalone fix index. `MIGRATION.md` and `init-workspace`'s upgrade
+            // reference promise that state is readable, so a fix doc falls back to
+            // it exactly as the sensor, router, settle validator and ceremony CLI
+            // do — never a feature row read as a fix row, never a vacuous pass.
+            const indexText = readFileSync(indexPath, "utf8");
+            const standaloneFixIndex = isFix && !indexArg && roadmapSection(indexText, ROADMAP_FIXES_HEADING) === null
+              ? (() => {
+                const standalone = findUpIndex(docPath, relativeToDocs(FIX_INDEX_DOCUMENT));
+                return standalone === null ? null : { path: standalone, text: readFileSync(standalone, "utf8") };
+              })()
+              : null;
+            const fixIndexText = standaloneFixIndex === null ? null : standaloneFixIndex.text;
+            const result = checkUnitDoc({
+              nn,
+              slug,
+              kind: isFix ? "fix" : "feature",
+              docText,
+              indexText: fixIndexText ?? indexText,
+            });
+            // The table-wide refusals (issue #916): a filler row belongs to no unit's
+            // row, so the doc↔row comparison above can never see it. Each table is
+            // judged once, and a violation names the index file it sits in — the
+            // feature table is skipped for a fix doc whose index is a standalone fix
+            // table (it carries no feature rows to judge). The doc↔row violations
+            // are appended FIRST and the tables after, so the line sort's equal-line
+            // groups keep the doc's own contradictions before the table's (the
+            // receipt's total order, external-verify 2026-12-11 advisory 2).
+            const featureTable = isFix && roadmapSection(indexText, ROADMAP_FEATURES_HEADING) === null
+              ? null
+              : { path: indexPath, text: indexText };
+            const fixTable = standaloneFixIndex ?? (roadmapSection(indexText, ROADMAP_FIXES_HEADING) === null
+              ? null
+              : { path: indexPath, text: indexText });
+            const violations = [...result.violations];
+            for (const [table, tableKind] of [[featureTable, "feature"], [fixTable, "fix"]]) {
+              if (table === null) continue;
+              for (const violation of checkIndexTable({ indexText: table.text, kind: tableKind }).violations) {
+                violations.push({ ...violation, path: table.path });
+              }
+            }
+            violations.sort((left, right) => left.line - right.line);
+            const ok = violations.length === 0;
+            if (parsed.json) {
+              console.log(
+                JSON.stringify(
+                  { service: "roadmap", op: "check", path: docPath, schema: "roadmap-table@1", codes: ROADMAP_CHECK_CODES, ok, violations },
+                  null,
+                  2,
+                ),
+              );
+            } else {
+              for (const v of violations) {
+                console.log(`roadmap-check: ${v.path ?? docPath}:${v.line} ${v.code} — ${v.detail}`);
+              }
+              console.log(`verdict: ${ok ? "PASS" : "FAIL"}`);
+              console.log(`violations: ${violations.length}`);
+            }
+            process.exit(ok ? 0 : 1);
+          } catch (e) {
+            if (e instanceof CliExit) throw e;
+            refuse(e.message);
+          }
+        } else {
+          refuse(`Unknown roadmap operation`, { candidates: HELP_REGISTRY.roadmap.ops });
+        }
+        break;
+      }
+
+      // ── changelog ────────────────────────────────────────────────────────
+      case "changelog": {
+        const { join, resolve } = await import("node:path");
+        const { rowAdd } = await import("../src/edit/Changelog.mjs");
+        const filePath = rawArgs[0] ? resolve(rawArgs[0]) : join(process.cwd(), "CHANGELOG.md");
+        const data = rawArgs[1] ? JSON.parse(rawArgs[1]) : {};
+
+        try {
+          // Format: changelog <data_json> — sectionName inferred from data or first arg
+          const sectionName = data.section || data.skill || rawArgs[1] ? "default" : "default";
+          const receipt = rowAdd(filePath, sectionName, data);
+          if (parsed.json) console.log(JSON.stringify(receipt, null, 2));
+          printReceipt(receipt);
+        } catch (e) {
+          if (e instanceof CliExit) throw e;
+          refuse(e.message);
+        }
+        break;
+      }
+
+      // ── budgets ──────────────────────────────────────────────────────────
+      case "budgets": {
+        const { join, resolve } = await import("node:path");
+        const { ceilingRebase } = await import("../src/edit/Budgets.mjs");
+        const filePath = rawArgs[0] ? resolve(rawArgs[0]) : join(process.cwd(), "budgets.json");
+        const data = rawArgs[1] ? JSON.parse(rawArgs[1]) : {};
+        const { version, date, type, what, section, skill } = {};
+
+        try {
+          const receipt = ceilingRebase(filePath, data.route, data.estimateMax, data.linesMax, data.growthSource,
+            { routeEstimateMax: data.routeEstimateMax, routeLinesMax: data.routeLinesMax });
+          if (parsed.json) console.log(JSON.stringify(receipt, null, 2));
+          else printReceipt(receipt);
+          if (!receipt.ok) refuse("Ceiling shrinkage without growth source");
+        } catch (e) {
+          if (e instanceof CliExit) throw e;
+          refuse(e.message);
+        }
+        break;
+      }
+
+      // ── manifest ─────────────────────────────────────────────────────────
+      case "manifest": {
+        const { join, resolve } = await import("node:path");
+        const { skillAdd, skillRemove } = await import("../src/edit/Manifest.mjs");
+        const pluginJson = rawArgs[0] ? resolve(rawArgs[0]) : join(process.cwd(), ".claude-plugin", "plugin.json");
+        const op = rawArgs[1] || "";
+
+        if (op === "skillAdd") {
+          const skillName = rawArgs[2] || "";
+          const meta = rawArgs[3] ? JSON.parse(rawArgs[3]) : {};
+          try {
+            const receipt = skillAdd(pluginJson, skillName, meta);
+            if (parsed.json) console.log(JSON.stringify(receipt, null, 2));
+            else printReceipt(receipt);
+          } catch (e) {
+            if (e instanceof CliExit) throw e;
+            refuse(e.message);
+          }
+        } else if (op === "skillRemove") {
+          const skillName = rawArgs[2] || "";
+          try {
+            const receipt = skillRemove(pluginJson, skillName);
+            if (parsed.json) console.log(JSON.stringify(receipt, null, 2));
+            else printReceipt(receipt);
+          } catch (e) {
+            if (e instanceof CliExit) throw e;
+            refuse(e.message);
+          }
+        } else {
+          refuse(`Unknown manifest operation: ${op}`, { candidates: HELP_REGISTRY.manifest.ops });
+        }
+        break;
+      }
+
+      // ── config — the unified config CLI (issue #427) ──
+      case "config": {
+        const { join } = await import("node:path");
+        const { validate } = await import("../src/edit/UnitDoc.mjs");
+        const { ConfigError, createConfigApi } = await import("../src/config/api.mjs");
+        const { discoverConfigExtensions } = await import("../src/config/discovery.mjs");
+        const { flags, positional } = parseConfigArgs(restArgs);
+        const op = positional[0] ?? "help";
+        if (flags.help || op === "help") {
+          process.stdout.write(CONFIG_USAGE);
+          break;
+        }
+        const discovered = discoverConfigExtensions({ projectDir: flags.projectDir, globalDir: flags.globalDir });
+        let api;
+        try {
+          api = createConfigApi({
+            projectDir: flags.projectDir,
+            globalDir: flags.globalDir,
+            extensions: discovered.extensions.map((entry) => entry.descriptor),
+          });
+        } catch (error) {
+          if (error instanceof CliExit) throw error;
+          if (error instanceof ConfigError) configRefusal(error.message, error.issues, flags.json);
+          throw error;
+        }
+        const path = (positional[1] ?? "").split(".").filter(Boolean);
+        try {
+          if (op === "get") {
+            const result = api.get(flags.scope ?? "project", path);
+            if (flags.json) process.stdout.write(`${JSON.stringify(result)}\n`);
+            else process.stdout.write(`${typeof result.value === "string" ? result.value : JSON.stringify(result.value, null, 2)}\n`);
+          } else if (op === "set") {
+            if (positional.length < 3) throw new ConfigError("USAGE", "config set requires <path> <value>");
+            let value;
+            try {
+              value = JSON.parse(positional.slice(2).join(" "));
+            } catch (error) {
+              if (error instanceof CliExit) throw error;
+              value = positional.slice(2).join(" ");
+            }
+            const result = api.set(flags.scope ?? "project", path, value);
+            if (flags.json) process.stdout.write(`${JSON.stringify(result)}\n`);
+            else console.log(`CONFIG set ${result.path.join(".")} — ${result.file}`);
+          } else if (op === "list") {
+            const nodes = api.list({ scope: flags.scope ?? "resolved", category: flags.category });
+            if (flags.json) process.stdout.write(`${JSON.stringify(nodes, null, 2)}\n`);
+            else for (const node of nodes) console.log(`${node.path} · ${node.type} · ${node.category} · default ${JSON.stringify(node.defaultValue)}`);
+          } else if (op === "show") {
+            const shown = api.showResolved();
+            if (flags.json) process.stdout.write(`${JSON.stringify(shown, null, 2)}\n`);
+            else {
+              for (const [key, value] of Object.entries(shown.config)) console.log(`${key}: ${JSON.stringify(value)}`);
+              for (const issue of shown.issues) console.error(`${issue.path}: ${issue.message}`);
+            }
+            if (!shown.ok) process.exit(2);
+          } else if (op === "validate") {
+            const results = api.validate(flags.scope ?? "both", { sanitize: flags.sanitize, noWarnUnknown: flags.noWarnUnknown });
+            if (flags.json) process.stdout.write(`${JSON.stringify(results, null, 2)}\n`);
+            else {
+              for (const result of results) {
+                console.log(`${result.scope}: ${result.ok ? "ok" : `${result.issues.length} issue(s)`}${result.sanitized ? " · sanitized" : ""}`);
+                for (const issue of result.issues) console.error(`  ${issue.path}: ${issue.message}`);
+              }
+            }
+            if (results.some((result) => !result.ok)) process.exit(2);
+          } else if (op === "init") {
+            const result = api.init(flags.scope ?? "project");
+            if (flags.json) process.stdout.write(`${JSON.stringify(result)}\n`);
+            else console.log(`CONFIG init — ${result.path}`);
+          } else if (op === "reset") {
+            if (path.length === 0) throw new ConfigError("USAGE", "config reset requires <path>");
+            const result = api.reset(flags.scope ?? "project", path);
+            if (flags.json) process.stdout.write(`${JSON.stringify(result)}\n`);
+            else console.log(`CONFIG reset ${result.path.join(".")} — ${result.file}`);
+          } else if (op === "default") {
+            const { materializeConfig } = await import("../src/config/materialize.mjs");
+            const result = feedback.stage("materialize the config defaults", () => materializeConfig({
+              projectDir: flags.projectDir,
+              globalDir: flags.globalDir,
+              scope: flags.scope ?? "both",
+              backup: flags.backup,
+              extensions: discovered.extensions.map((entry) => entry.descriptor),
+            }));
+            if (flags.json) process.stdout.write(`${JSON.stringify(result)}\n`);
+            else {
+              const written = result.files.filter((row) => row.written).length;
+              const materialized = result.files.reduce((total, row) => total + row.materialized.length, 0);
+              const removed = result.files.reduce((total, row) => total + row.removed.length, 0);
+              const backups = result.files.filter((row) => row.backup !== null).length;
+              console.log(`CONFIG default — ${written} file(s) written · ${materialized} key(s) materialized · ${removed} key(s) removed · ${backups} backup(s)`);
+              for (const row of result.files) {
+                const state = row.written ? "written" : "unchanged";
+                const backup = row.backup === null ? "" : ` · backup ${row.backup}`;
+                console.log(`  ${row.scope} ${row.path} — ${state} · ${row.materialized.length} materialized · ${row.removed.length} removed${backup}`);
+              }
+            }
+          } else if (op === "schema") {
+            const schema = api.schema({ merged: true });
+            process.stdout.write(`${JSON.stringify(schema, null, 2)}\n`);
+          } else {
+            throw new ConfigError("USAGE", `unknown config operation "${op}"`);
+          }
+        } catch (error) {
+          if (error instanceof CliExit) throw error;
+          if (!(error instanceof ConfigError)) throw error;
+          configRefusal(error.message, error.issues, flags.json);
+        }
+        break;
+      }
+
+      // ── section — AST section/range locator + lossless splice (issue #407) ──
+      case "section": {
+        const { readFileSync, writeFileSync, renameSync } = await import("node:fs");
+        const { join, resolve, dirname } = await import("node:path");
+        const { parseSectionArgs } = await import("../src/doc/section-grammar.mjs");
+        const { SectionLocatorError, locate: locateSection, remove: removeSection, replace: replaceSection } = await import("../src/doc/section-locator.mjs");
+        let args;
+        try {
+          args = parseSectionArgs(restArgs);
+        } catch (e) {
+          if (e instanceof CliExit) throw e;
+          process.stderr.write(`section: ${e.message}\n`);
+          process.stderr.write(`${helpPointer("section")}\n`);
+          process.exit(1);
+        }
+        const readTarget = (target) => (target === "-" ? readFileSync(0, "utf8") : readFileSync(target, "utf8"));
+        let markdown;
+        let replacement = null;
+        try {
+          markdown = readTarget(args.file);
+          if (args.op === "replace") replacement = readTarget(args.replacement);
+        } catch (e) {
+          if (e instanceof CliExit) throw e;
+          process.stderr.write(`section: ${e.message}\n`);
+          process.stderr.write(`${helpPointer("section")}\n`);
+          process.exit(1);
+        }
+
+        let outcome;
+        try {
+          if (args.op === "locate") outcome = { text: markdown, range: locateSection(markdown, args.selector) };
+          else if (args.op === "remove") outcome = removeSection(markdown, args.selector);
+          else outcome = replaceSection(markdown, args.selector, replacement);
+        } catch (e) {
+          if (e instanceof CliExit) throw e;
+          if (!(e instanceof SectionLocatorError)) throw e;
+          if (e.code === "BAD_SELECTOR") {
+            process.stderr.write(`section: ${e.message}\n`);
+            process.stderr.write(`${helpPointer("section")}\n`);
+            process.exit(1);
+          }
+          process.stderr.write(`SECTION REFUSAL — ${e.code} — ${e.message}\n`);
+          process.stderr.write(`${helpPointer("section")}\n`);
+          if (args.json) {
+            process.stdout.write(
+              `${JSON.stringify({ ok: false, service: "section", op: args.op, path: args.file, code: e.code, matches: e.matches, selector: e.selector, message: e.message })}\n`,
+            );
+          }
+          process.exit(2);
+        }
+
+        const written = args.op !== "locate" && args.write;
+        if (written) {
+          const target = resolve(args.file);
+          const temporary = join(dirname(target), `.${Math.random().toString(36).slice(2)}.tmp`);
+          writeFileSync(temporary, outcome.text, "utf8");
+          renameSync(temporary, target);
+        }
+
+        const range = outcome.range;
+        const receipt = {
+          ok: true,
+          service: "section",
+          op: args.op,
+          path: args.file,
+          schema: "section-splice@1",
+          before: digest(markdown),
+          after: digest(outcome.text),
+          written,
+          range,
+        };
+        if (args.json) {
+          process.stdout.write(`${JSON.stringify(receipt)}\n`);
+        } else if (args.op === "locate" || written) {
+          console.log(`EDIT section.${args.op} — ${args.file}`);
+          console.log("Schema: section-splice@1 · Receipt: pass");
+          console.log(`Before: ${receipt.before} · After: ${receipt.after}`);
+          console.log(`Range: ${range.kind} · offsets ${range.start}-${range.end} · bytes ${range.byteStart}-${range.byteEnd} · lines ${range.lines[0]}-${range.lines[1]}`);
+        } else {
+          process.stdout.write(outcome.text);
+        }
+        break;
+      }
+
+      default:
+        const { isRunnerCommand, runRunnerCommand } = await import("../src/runner/cli.mjs");
+        // The runner family (issue #352): the sensors and the ceremony CLI answer
+        // from their own table, so the editor services and the runtime commands
+        // share one bin without one growing switch. A name outside both tables is
+        // still the closed-world refusal below — never a shell fallback.
+        if (isRunnerCommand(command)) {
+          const runnerCode = await runRunnerCommand(command, restArgs, { feedback });
+          if (typeof runnerCode === "number") exitCode = runnerCode;
+          break;
+        }
+        refuse(
+          `Unknown service: ${command} — this install is @gtrabanco/agentic-workflow@${runningCrateVersion()}; a service added after that version is not in it. Check the pin in the \`runner-contract\` skill's references/RUNNER.md, or set AGENTIC_WORKFLOW_RUNNER to a crate that carries the service.`,
+          { suggest: true },
         );
-      }
-      process.exit(2);
     }
-
-    const written = args.op !== "locate" && args.write;
-    if (written) {
-      const target = resolve(args.file);
-      const temporary = join(dirname(target), `.${Math.random().toString(36).slice(2)}.tmp`);
-      writeFileSync(temporary, outcome.text, "utf8");
-      renameSync(temporary, target);
+    if (typeof process.exitCode === "number" && process.exitCode !== 0) exitCode = process.exitCode;
+    return exitCode;
+  } catch (error) {
+    if (error instanceof CliExit) return error.code;
+    throw error;
+  } finally {
+    process.exitCode = originalExitCode;
+    process.stdout.write = originalOut;
+    process.stderr.write = originalErr;
+    process.exit = originalExit;
+    console.log = originalLog;
+    console.error = originalError;
+    console.warn = originalWarn;
+    console.info = originalInfo;
+    if (io && typeof io.cwd === "string" && process.cwd() !== originalCwd) process.chdir(originalCwd);
+    if (originalEnv) {
+      for (const key of Object.keys(process.env)) if (!(key in originalEnv)) delete process.env[key];
+      Object.assign(process.env, originalEnv);
+      originalEnv = null;
     }
-
-    const range = outcome.range;
-    const receipt = {
-      ok: true,
-      service: "section",
-      op: args.op,
-      path: args.file,
-      schema: "section-splice@1",
-      before: digest(markdown),
-      after: digest(outcome.text),
-      written,
-      range,
-    };
-    if (args.json) {
-      process.stdout.write(`${JSON.stringify(receipt)}\n`);
-    } else if (args.op === "locate" || written) {
-      console.log(`EDIT section.${args.op} — ${args.file}`);
-      console.log("Schema: section-splice@1 · Receipt: pass");
-      console.log(`Before: ${receipt.before} · After: ${receipt.after}`);
-      console.log(`Range: ${range.kind} · offsets ${range.start}-${range.end} · bytes ${range.byteStart}-${range.byteEnd} · lines ${range.lines[0]}-${range.lines[1]}`);
-    } else {
-      process.stdout.write(outcome.text);
-    }
-    break;
   }
+}
 
-  default:
-    // The runner family (issue #352): the sensors and the ceremony CLI answer
-    // from their own table, so the editor services and the runtime commands
-    // share one bin without one growing switch. A name outside both tables is
-    // still the closed-world refusal below — never a shell fallback.
-    if (isRunnerCommand(command)) {
-      const runnerCode = runRunnerCommand(command, restArgs, { feedback });
-      if (typeof runnerCode === "number") process.exitCode = runnerCode;
-      else if (runnerCode && typeof runnerCode.then === "function") {
-        runnerCode.then((code) => {
-          if (typeof code === "number") process.exitCode = code;
-        });
-      }
-      break;
-    }
-    refuse(
-      `Unknown service: ${command} — this install is @gtrabanco/agentic-workflow@${runningCrateVersion()}; a service added after that version is not in it. Check the pin in the \`runner-contract\` skill's references/RUNNER.md, or set AGENTIC_WORKFLOW_RUNNER to a crate that carries the service.`,
-      { suggest: true },
-    );
+// Run only as the CLI program: the module is importable for the in-process seam.
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  installSynchronousStdout();
+  process.exitCode = await run(process.argv.slice(2), process);
 }

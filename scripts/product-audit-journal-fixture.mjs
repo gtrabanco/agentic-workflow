@@ -24,7 +24,7 @@
  *   (node fallback, same argv)
  *
  * Exit: 0 the twins were written; 2 a usage error. Its consumer is
- * `scripts/journal-corpus.test.mjs`, where the pass-only-if contract is checked.
+ * `tests/journal-corpus.test.mjs`, where the pass-only-if contract is checked.
  */
 
 import fs from "node:fs";

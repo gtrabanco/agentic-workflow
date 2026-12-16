@@ -33,7 +33,7 @@
  * Exit: 0 `fresh` · 1 `stale` or a refusal (a named fault, never a guess) ·
  * 2 a usage error.
  *
- * Its sibling suite is `scripts/repository-state.test.mjs`.
+ * Its sibling suite is `packages/agentic-workflow/test/repository-state.test.mjs`.
  */
 
 import fs from "node:fs";

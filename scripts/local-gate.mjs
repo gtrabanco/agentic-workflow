@@ -8,7 +8,7 @@
  * this script, so a push spends no runner minutes and the command a contributor
  * runs before pushing is byte-for-byte the command CI runs.
  *
- * Concurrency: `jobs` workers (one per CPU capped at 4 by default; `--jobs`
+ * Concurrency: `jobs` workers (one per CPU capped at 6 by default per `DEFAULT_JOBS_CAP`, the owner of the number — docs/workflow/TEST_ECONOMY.md records the measurement; `--jobs`
  * overrides and `--jobs auto` sizes from the load average) pull the next step
  * whose prerequisites — the `DEPS` graph — have all passed. The graph exists because table order no longer serializes the
  * steps: `schema-build`'s tsc writes dist/, and both the schema node-compat
@@ -65,7 +65,7 @@
  *
  * Exit: 0 all selected steps passed; 1 the first failed step; 2 usage error.
  *
- * Its sibling suite is `scripts/local-gate.test.mjs`.
+ * Its sibling suite is `tests/local-gate.test.mjs`.
  */
 
 import { spawn, spawnSync } from "node:child_process";
@@ -77,6 +77,8 @@ import { fileURLToPath } from "node:url";
 
 import { scrubGitEnv } from "./git-env.mjs";
 import { resolveRunner } from "../packages/agentic-workflow/src/runner/resolve.mjs";
+import { loadMap as loadRouteMap, planFor as planRouteFor } from "../packages/agentic-workflow/src/test-route/index.mjs";
+import { classifyPath } from "../packages/agentic-workflow/src/test-impact/index.mjs";
 
 const SCRIPT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const BUN = process.env.AGENTIC_WORKFLOW_BUN ?? "bun";
@@ -99,6 +101,39 @@ const HOOK_MARKER = "installed by `bun scripts/local-gate.mjs --install-hook`";
  */
 export const PRE_PUSH_BUDGET_SECONDS = 480;
 export const PRE_PUSH_BUDGET_RECEIPT = "scripts/pre-push-budget.json";
+
+/** The declared worker cap (issue #1008 R5/D3): one per CPU up to six — raised
+ * from the four-worker cap under the existing timeout/memory watchdogs. */
+export const DEFAULT_JOBS_CAP = 6;
+
+/** The declared portability subset (issue #1008 R6): the full corpus stays on
+ * the preferred runtime; the fallback runtime runs only these suites. */
+export const PORTABILITY_SUBSET = JSON.parse(
+  fs.readFileSync(path.join(SCRIPT_ROOT, "scripts", "portability-subset.json"), "utf8"),
+);
+const subsetFor = (pkgDir) => PORTABILITY_SUBSET.packages[pkgDir]?.suites ?? [];
+
+const TYPECHECK_PACKAGES = ["packages/agentic-workflow-schema", "packages/pi-agentic-workflow", "packages/pi-nan-agentic-workflow"];
+
+/** R8: type-check the TS packages with `bun check --incremental` (faster than tsc; a
+ * cold run costs the full check once, then only what a change affects). The cache
+ * (`<pkg>/tsconfig.bun-check.tsbuildinfo`) is machine state, not a committed artifact,
+ * so the cache never decides a verdict the source cannot reproduce: the units that
+ * judge the tree rebuild it from clean where staleness matters (the schema package's
+ * generators run `tsc` unconditionally, not this step). */
+function typecheckPackages({ root }) {
+  for (const rel of TYPECHECK_PACKAGES) {
+    process.stdout.write(`typecheck: bun check --incremental ${rel}\n`);
+    const result = spawnSync(BUN, ["check", "--incremental"], { cwd: path.join(root, rel), encoding: "utf8", env: stepEnv() });
+    if (result.stdout) process.stdout.write(result.stdout);
+    if (result.stderr) process.stderr.write(result.stderr);
+    if (result.error || result.status !== 0) {
+      process.stderr.write(`local-gate: typecheck failed in ${rel} (bun check exit ${result.status ?? "?"})\n`);
+      return result.status ?? 1;
+    }
+  }
+  return 0;
+}
 
 /**
  * The lowest version a consumer may install, read from a peer range.
@@ -225,6 +260,13 @@ export const STEPS = [
     mirrors: "root-suite job — Build the schema package",
   },
   {
+    id: "typecheck",
+    title: "Type-check the TS packages (bun check)",
+    run: typecheckPackages,
+    tests: true,
+    mirrors: "replaces the per-package tsc leg (issue #1008 R8)",
+  },
+  {
     id: "crate-suite-bun",
     title: "Crate suite (bun runtime)",
     cwd: "packages/agentic-workflow",
@@ -234,15 +276,15 @@ export const STEPS = [
   },
   {
     id: "crate-suite-node",
-    title: "Crate suite (node runtime)",
-    cwd: "packages/agentic-workflow",
-    argv: [BUN, "run", "test:node"],
+    title: "Crate suite (node runtime — declared portability subset)",
+    cwd: ".",
+    argv: [NODE, "scripts/run-root-suite.mjs", "--dir", "packages/agentic-workflow/test", "--cwd", "packages/agentic-workflow", "--test-timeout", "30", ...subsetFor("packages/agentic-workflow")],
     tests: true,
-    mirrors: "root-suite job — Crate suite (node runtime) and crate-node-compat",
+    mirrors: "crate-node-compat — the declared portability subset (issue #1008 R6)",
   },
   {
     id: "root-suite",
-    title: "Root suites (scripts/*.test.mjs)",
+    title: "Root suites (tests/*.test.mjs)",
     cwd: ".",
     argv: [process.execPath, "scripts/run-root-suite.mjs"],
     // The pool's own fail-fast flag is the gate's run-time decision, never a
@@ -441,19 +483,25 @@ export const STEPS = [
   },
   {
     id: "schema-node-compat",
-    title: "Schema package (node runtime — the guaranteed fallback)",
-    cwd: "packages/agentic-workflow-schema",
-    argv: [BUN, "run", "test:node"],
+    title: "Schema package (node runtime — declared portability subset)",
+    cwd: ".",
+    pre: [{ cwd: ".", argv: ["packages/agentic-workflow-schema/node_modules/.bin/tsc", "-p", "packages/agentic-workflow-schema/tsconfig.test.json"] }],
+    argv: [NODE, "scripts/run-root-suite.mjs", "--dir", "packages/agentic-workflow-schema/test", "--cwd", "packages/agentic-workflow-schema", "--test-timeout", "10", ...subsetFor("packages/agentic-workflow-schema")],
     tests: true,
-    mirrors: "schema-node-compat job",
+    mirrors: "schema-node-compat job — the declared portability subset (issue #1008 R6)",
   },
   {
     id: "pi-node-compat",
-    title: "Pi package (node runtime — the guaranteed fallback)",
-    cwd: "packages/pi-agentic-workflow",
-    argv: [BUN, "run", "test:node"],
+    title: "Pi package (node runtime — declared portability subset)",
+    cwd: ".",
+    pre: [
+      { cwd: "packages/pi-agentic-workflow", argv: [BUN, "run", "bundle:skills"] },
+      { cwd: "packages/pi-agentic-workflow", argv: [BUN, "run", "build"] },
+    ],
+    argv: [NODE, "scripts/run-root-suite.mjs", "--dir", "packages/pi-agentic-workflow/test", "--cwd", "packages/pi-agentic-workflow", "--test-timeout", "10", ...subsetFor("packages/pi-agentic-workflow")],
+    post: [{ cwd: "packages/pi-agentic-workflow", argv: [NODE, "scripts/runner-subcommands.mjs", "--check"] }],
     tests: true,
-    mirrors: "pi-node-compat job",
+    mirrors: "pi-node-compat job — the declared portability subset (issue #1008 R6)",
   },
   {
     id: "pi-compat-guard",
@@ -569,11 +617,12 @@ export function prepareRunnerSteps(steps, options = {}) {
  * waited for `root-suite`, so the crate `tsc` runs overlapped the reader * and each other, and a reader between two emissions imports a half-written
  * module: observed, intermittent). Every id must name a declared
  * step, the map is closed over STEPS, and the graph is acyclic — all pinned by
- * `scripts/local-gate.test.mjs`.
+ * `tests/local-gate.test.mjs`.
  */
 export const DEPS = {
   "workspace-install": [],
   "schema-build": ["workspace-install"],
+  "typecheck": ["workspace-install", "schema-build"],
   "crate-suite-bun": ["workspace-install", "schema-build", "root-suite"],
   "crate-suite-node": ["workspace-install", "schema-build", "crate-suite-bun"],
   "root-suite": ["workspace-install", "schema-build"],
@@ -629,11 +678,10 @@ export const DEPS = {
   "machine-ledger-commit": [],
 };
 
-/** The default worker count: one per CPU, capped at 4 — the steps are full
- * suites that already parallelize internally, so more workers than that mainly
- * adds memory pressure on a laptop. */
+/** The default worker count: one per CPU, capped at DEFAULT_JOBS_CAP (6) under
+ * the existing timeout/memory watchdogs (issue #1008 R5/D3). */
 export function defaultJobs() {
-  return Math.min(4, Math.max(1, os.availableParallelism?.() ?? os.cpus().length));
+  return Math.min(DEFAULT_JOBS_CAP, Math.max(1, os.availableParallelism?.() ?? os.cpus().length));
 }
 
 /** The load-aware worker count behind `--jobs auto` (owner amendment S9): an
@@ -885,12 +933,10 @@ export function stepArgv(step, { root, pushBase = null, remote = null, bail = tr
   return argv;
 }
 
-async function runStepAsync(step, root, onSpawnOutput, options = {}) {
-  if (step.run) return step.run({ root });
-  const argv = stepArgv(step, { ...options, root });
+async function runCommandAsync(step, program, argv, cwd, onSpawnOutput) {
   return await new Promise((resolve) => {
-    const child = spawn(step.argv[0], argv, {
-      cwd: path.join(root, step.cwd ?? "."),
+    const child = spawn(program, argv, {
+      cwd,
       stdio: ["ignore", "pipe", "pipe"],
       env: stepEnv(),
     });
@@ -899,7 +945,7 @@ async function runStepAsync(step, root, onSpawnOutput, options = {}) {
     child.stdout.on("data", (chunk) => out.push(chunk));
     child.stderr.on("data", (chunk) => err.push(chunk));
     child.on("error", (error) => {
-      onSpawnOutput(step, Buffer.from(`local-gate: could not run ${step.argv[0]}: ${error.message}\n`), Buffer.alloc(0));
+      onSpawnOutput(step, Buffer.from(`local-gate: could not run ${program}: ${error.message}\n`), Buffer.alloc(0));
       resolve(1);
     });
     child.on("close", (code) => {
@@ -907,6 +953,129 @@ async function runStepAsync(step, root, onSpawnOutput, options = {}) {
       resolve(code ?? 1);
     });
   });
+}
+
+/** Resolve one auxiliary (pre/post) command against the gated root. */
+function auxArgv(entry, root) {
+  const [first, ...rest] = entry.argv;
+  const rootRelative = /^(?:packages|scripts)\//.test(first) && !path.isAbsolute(first);
+  return { program: rootRelative ? path.resolve(root, first) : first, argv: rest, cwd: path.join(root, entry.cwd ?? ".") };
+}
+
+async function runStepAsync(step, root, onSpawnOutput, options = {}) {
+  if (step.run) return step.run({ root });
+  for (const entry of step.pre ?? []) {
+    const { program, argv, cwd } = auxArgv(entry, root);
+    const exit = await runCommandAsync(step, program, argv, cwd, onSpawnOutput);
+    if (exit !== 0) return exit;
+  }
+  const argv = stepArgv(step, { ...options, root });
+  const exit = await runCommandAsync(step, step.argv[0], argv, path.join(root, step.cwd ?? "."), onSpawnOutput);
+  if (exit !== 0) return exit;
+  for (const entry of step.post ?? []) {
+    const { program, argv: postArgv, cwd } = auxArgv(entry, root);
+    const postExit = await runCommandAsync(step, program, postArgv, cwd, onSpawnOutput);
+    if (postExit !== 0) return postExit;
+  }
+  return 0;
+}
+
+const suiteStepArgv = (runtime, pkg, timeout, suites) => [
+  runtime === "bun" ? BUN : NODE,
+  "scripts/run-root-suite.mjs",
+  "--dir", `${pkg}/test`,
+  "--cwd", pkg,
+  "--test-timeout", String(timeout),
+  ...suites,
+];
+
+const nodeSubsetFor = (stepId) => {
+  if (stepId === "crate-suite-node") return subsetFor("packages/agentic-workflow");
+  if (stepId === "schema-node-compat") return subsetFor("packages/agentic-workflow-schema");
+  if (stepId === "pi-node-compat") return subsetFor("packages/pi-agentic-workflow");
+  return [];
+};
+
+const SYNTHETIC_SUITE_STEPS = [
+  { id: "schema-suite-bun", pkg: "packages/agentic-workflow-schema", pre: [{ cwd: ".", argv: ["packages/agentic-workflow-schema/node_modules/.bin/tsc", "-p", "packages/agentic-workflow-schema/tsconfig.test.json"] }], deps: ["workspace-install", "schema-build"], timeout: 10 },
+  { id: "pi-suite-bun", pkg: "packages/pi-agentic-workflow", pre: [{ cwd: "packages/pi-agentic-workflow", argv: [BUN, "run", "bundle:skills"] }, { cwd: "packages/pi-agentic-workflow", argv: [BUN, "run", "build"] }], deps: ["workspace-install", "schema-build"], timeout: 10 },
+  { id: "pi-nan-suite-bun", pkg: "packages/pi-nan-agentic-workflow", pre: [{ cwd: "packages/pi-nan-agentic-workflow", argv: [BUN, "run", "build"] }], post: [{ cwd: "packages/pi-nan-agentic-workflow", argv: [BUN, "scripts/derive-model-facts.mjs", "--check"] }], deps: ["workspace-install", "schema-build"], timeout: 60 },
+];
+
+/**
+ * Narrow the gate's test steps to the suites a targeted verdict selected
+ * (issue #1008 R4). Steps with no selected suite are skipped and named; the
+ * node fallback runs the intersection with the declared portability subset.
+ */
+function applySuiteSelection(steps, suites, { root }) {
+  const out = [];
+  const skipped = [];
+  const extraDeps = {};
+  const suitesUnder = (prefix) => suites.filter((suite) => suite.startsWith(prefix));
+  const crateSuites = suitesUnder("packages/agentic-workflow/test/");
+  const schemaSuites = suitesUnder("packages/agentic-workflow-schema/test/");
+  const piSuites = suitesUnder("packages/pi-agentic-workflow/test/");
+  const nanSuites = suitesUnder("packages/pi-nan-agentic-workflow/test/");
+  // Suites live in tests/ now (residency); keep the scripts/ form for a checkout mid-migration.
+  const rootSuites = suites.filter((suite) => /^(?:tests|scripts)\/[^/]+\.test\.mjs$/.test(suite));
+
+  for (const step of steps) {
+    if (!step.tests) { out.push(step); continue; }
+    if (step.id === "schema-build" || step.id === "typecheck") { out.push(step); continue; }
+    if (step.id === "crate-suite-bun") {
+      if (crateSuites.length === 0) { skipped.push(step); continue; }
+      out.push({ ...step, argv: suiteStepArgv("bun", "packages/agentic-workflow", 30, crateSuites), cwd: ".", selectedSuites: true });
+      continue;
+    }
+    if (step.id === "crate-suite-node") {
+      const mine = crateSuites.filter((suite) => nodeSubsetFor(step.id).includes(suite));
+      if (mine.length === 0) { skipped.push(step); continue; }
+      out.push({ ...step, argv: suiteStepArgv("node", "packages/agentic-workflow", 30, mine), cwd: ".", selectedSuites: true });
+      continue;
+    }
+    if (step.id === "root-suite") {
+      if (rootSuites.length === 0) { skipped.push(step); continue; }
+      out.push({ ...step, argv: [step.argv[0], "scripts/run-root-suite.mjs", ...rootSuites], selectedSuites: true });
+      continue;
+    }
+    if (step.id === "schema-node-compat") {
+      const mine = schemaSuites.filter((suite) => nodeSubsetFor(step.id).includes(suite));
+      if (mine.length === 0) { skipped.push(step); continue; }
+      out.push({ ...step, argv: suiteStepArgv("node", "packages/agentic-workflow-schema", 10, mine), cwd: ".", selectedSuites: true });
+      continue;
+    }
+    if (step.id === "pi-node-compat") {
+      const mine = piSuites.filter((suite) => nodeSubsetFor(step.id).includes(suite));
+      if (mine.length === 0) { skipped.push(step); continue; }
+      out.push({ ...step, argv: suiteStepArgv("node", "packages/pi-agentic-workflow", 10, mine), cwd: ".", selectedSuites: true });
+      continue;
+    }
+    out.push(step);
+  }
+
+  const selectedByPkg = new Map([
+    ["packages/agentic-workflow-schema", schemaSuites],
+    ["packages/pi-agentic-workflow", piSuites],
+    ["packages/pi-nan-agentic-workflow", nanSuites],
+  ]);
+  for (const template of SYNTHETIC_SUITE_STEPS) {
+    const mine = selectedByPkg.get(template.pkg) ?? [];
+    if (mine.length === 0) continue;
+    const { id, pkg, pre, post, deps, timeout } = template;
+    out.push({
+      id,
+      title: `${pkg} suites (bun runtime — targeted selection)`,
+      cwd: ".",
+      pre,
+      post,
+      argv: suiteStepArgv("bun", pkg, timeout, mine),
+      tests: true,
+      selectedSuites: true,
+      mirrors: `targeted selection — ${pkg} (issue #1008 R4)`,
+    });
+    extraDeps[id] = deps;
+  }
+  return { steps: out, skipped, extraDeps };
 }
 
 const USAGE = [
@@ -1055,6 +1224,73 @@ export function parseImpactVerdict(stdout) {
   return match ? match[1] : null;
 }
 
+/** The suite list of the fixed TEST IMPACT block (`suites (N):` then indented paths). */
+export function parseImpactSuites(stdout) {
+  const lines = String(stdout ?? "").split("\n");
+  const start = lines.findIndex((line) => /^suites \(\d+\):$/.test(line.trim()));
+  if (start === -1) return [];
+  const suites = [];
+  for (let index = start + 1; index < lines.length; index += 1) {
+    const line = lines[index];
+    if (line.trim() === "") continue;
+    if (!line.startsWith("  ")) break;
+    suites.push(line.trim());
+  }
+  return suites;
+}
+
+/** The changed paths of one push range, or `{ paths: null, error }` when git refuses. */
+function readChangedPaths(root, base) {
+  const result = spawnSync("git", ["-C", root, "diff", "--name-only", "--no-color", base], { encoding: "utf8" });
+  if (result.error || result.status !== 0) {
+    const first = String(result.stderr ?? "").split("\n").find((line) => line.trim()) ?? `git diff ${base} failed`;
+    return { paths: null, error: first };
+  }
+  return {
+    paths: String(result.stdout ?? "").split("\n").map((line) => line.trim().replace(/\\/g, "/")).filter(Boolean),
+    error: null,
+  };
+}
+
+/**
+ * The selective-gate plan (issue #1008 R4): reuse the #940 semantics and the two
+ * declared maps — `test-impact` names the affected suites, `test-route-map.json`
+ * names the minimal route for the changed executable paths. `empty` skips the
+ * test steps; `targeted` runs the union of both sets; any refusal, unreadable
+ * map, missing route or unknown suite answers `full` (fail closed).
+ */
+export function computeSelection({ root, base, impact, changedPaths, changedError = null, map, allSuites = [] }) {
+  if (!impact || impact.verdict === "empty") {
+    return { mode: "empty", suites: [], detail: impact?.detail ?? "test-impact: empty" };
+  }
+  if (impact.verdict !== "targeted") {
+    return { mode: "full", suites: [], detail: impact?.detail ?? "test-impact did not answer targeted" };
+  }
+  if (!Array.isArray(changedPaths)) {
+    return { mode: "full", suites: [], detail: `changed paths could not be read: ${changedError ?? "unknown error"}` };
+  }
+  const normalized = changedPaths.map((entry) => String(entry).replace(/\\/g, "/").replace(/^\.\//, ""));
+  const executable = normalized.filter((entry) => classifyPath(entry) === "executable");
+  const routeMap = map ?? loadRouteMap(path.join(root, "scripts", "test-route-map.json"));
+  let routeSuites = [];
+  if (executable.length > 0) {
+    const plan = planRouteFor(executable, routeMap, { root, allSuites });
+    if (plan.route === "full-suite") {
+      return { mode: "full", suites: [], detail: `route map fell back to full-suite: ${plan.reason}` };
+    }
+    routeSuites = plan.suites ?? [];
+  }
+  const suites = [...new Set([...(impact.suites ?? []), ...routeSuites])].sort();
+  if (suites.length === 0) {
+    return { mode: "full", suites: [], detail: "test-impact targeted named no suite and the route map selected none" };
+  }
+  return {
+    mode: "targeted",
+    suites,
+    detail: `test-impact targeted + test-route (${executable.length} executable path(s), ${suites.length} suite(s))`,
+  };
+}
+
 /**
  * The impact half of `--push-base`: ask the gated checkout's runner for
  * `test-impact` against the base and read its verdict. An unresolvable runner, a
@@ -1074,8 +1310,13 @@ function checkImpact(root, base) {
     env: stepEnv(),
   });
   const verdict = result.status === 0 ? parseImpactVerdict(result.stdout) : null;
+  const suites = result.status === 0 ? parseImpactSuites(result.stdout) : [];
   const firstLine = (result.stdout || result.stderr || "").split("\n").find((line) => line.trim()) ?? "";
-  return { verdict, detail: result.status === 0 ? firstLine : `runner test-impact (${answer.source}) exited ${result.status ?? "?"}: ${firstLine}` };
+  return {
+    verdict,
+    suites,
+    detail: result.status === 0 ? firstLine : `runner test-impact (${answer.source}) exited ${result.status ?? "?"}: ${firstLine}`,
+  };
 }
 
 /** The hook body: banner, escape hatch, then the offline subset of this gate. */
@@ -1294,7 +1535,7 @@ async function main(argv) {
   }
   if (options.installHook) return installHook(options);
 
-  const selected = selectSteps(options).filter((step) => !(step.pushBase === true && !options.pushBase));
+  let selected = selectSteps(options).filter((step) => !(step.pushBase === true && !options.pushBase));
 
   // The impact gate (unit 100): a proven-empty push range skips the test
   // steps; every other answer — targeted, a refusal, an unresolvable runner —
@@ -1311,9 +1552,18 @@ async function main(argv) {
   // range keeps its skip: the `tests: true` steps are the only ones whose
   // input the range provably does not move.
   const skippedByImpact = [];
+  let extraDeps = {};
   if (options.pushBase) {
     const impact = checkImpact(options.root, options.pushBase);
-    if (impact.verdict === "empty") {
+    const changed = readChangedPaths(options.root, options.pushBase);
+    const selection = computeSelection({
+      root: options.root,
+      base: options.pushBase,
+      impact,
+      changedPaths: changed.paths,
+      changedError: changed.error,
+    });
+    if (selection.mode === "empty") {
       const tests = selected.filter((step) => step.tests);
       const treeState = selected.filter((step) => step.treeState);
       if (treeState.some((step) => tests.includes(step))) {
@@ -1331,10 +1581,17 @@ async function main(argv) {
         `local-gate: skipping ${skippedByImpact.length} test step(s) — test-impact: empty since ${options.pushBase}` +
           `: ${skippedByImpact.map((step) => step.id).join(", ")}\n`,
       );
+    } else if (selection.mode === "targeted") {
+      const applied = applySuiteSelection(selected, selection.suites, { root: options.root });
+      selected = applied.steps;
+      extraDeps = applied.extraDeps;
+      process.stdout.write(`local-gate: targeted test selection — ${selection.suites.length} suite(s) (${selection.detail})\n`);
+      for (const step of applied.skipped) {
+        process.stdout.write(`local-gate: skipping ${step.id} — no selected suite belongs to it\n`);
+      }
     } else {
-      const detail = impact.verdict === null ? "could not be proven empty" : `verdict ${impact.verdict}`;
       process.stdout.write(
-        `local-gate: the push range ${detail} (${impact.detail}) — the test step(s) run\n`,
+        `local-gate: the push range could not be proven empty (${selection.detail}) — the test step(s) run\n`,
       );
     }
   }
@@ -1367,6 +1624,7 @@ async function main(argv) {
     const unresolved = new Map(prepared.unresolved.map((row) => [row.id, row.reason]));
     for (const step of prepared.steps) {
       process.stdout.write(`plan: ${step.id} — ${step.title}\n`);
+      if (step.selectedSuites) process.stdout.write(`  selected: ${step.argv.join(" ")}\n`);
       if (step.runner === undefined) continue;
       process.stdout.write(
         step.argv === undefined
@@ -1448,7 +1706,7 @@ async function main(argv) {
       process.stdout.write(`${step.id}: ${verdict} in ${Math.round((Date.now() - stepStarted) / 1000)}s\n`);
       return exit;
     },
-    { jobs: options.jobs ?? defaultJobs(), bail: options.bail },
+    { jobs: options.jobs ?? defaultJobs(), bail: options.bail, deps: { ...DEPS, ...extraDeps } },
   );
   if (options.json) {
     fs.writeFileSync(

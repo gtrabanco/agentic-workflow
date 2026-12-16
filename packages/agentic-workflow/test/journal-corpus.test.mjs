@@ -25,8 +25,8 @@
  *    `unmapped`, never guessed.
  *  - **The boundary.** The reader writes nothing and decides no threshold.
  *
- * Run: `bun test scripts/journal-corpus.test.mjs`
- * (fallback `node --test scripts/journal-corpus.test.mjs`).
+ * Run: `bun test tests/journal-corpus.test.mjs`
+ * (fallback `node --test tests/journal-corpus.test.mjs`).
  */
 
 import assert from "node:assert/strict";

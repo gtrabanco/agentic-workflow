@@ -143,8 +143,8 @@ test("citedPaths reads the shapes a `source` cell really carries", () => {
     "a line range is not part of the path",
   );
   assert.deepEqual(
-    citedPaths("`packages/x/src/pre-execution.ts:225`; `scripts/unit-doc-contract.test.mjs:3-13`"),
-    ["packages/x/src/pre-execution.ts", "scripts/unit-doc-contract.test.mjs"],
+    citedPaths("`packages/x/src/pre-execution.ts:225`; `tests/unit-doc-contract.test.mjs:3-13`"),
+    ["packages/x/src/pre-execution.ts", "tests/unit-doc-contract.test.mjs"],
     "two citations in one cell are two paths",
   );
   assert.deepEqual(
@@ -384,7 +384,7 @@ function toyRepo() {
   const git = (...args) =>
     spawnSync("git", args, { cwd: dir, encoding: "utf8", env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null" } });
   // The fixture identity rides each commit as `-c`, never as a config write
-  // (issue #514's rule, enforced by scripts/git-config-writes.test.mjs).
+  // (issue #514's rule, enforced by tests/git-config-writes.test.mjs).
   const commit = (message) =>
     spawnSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-q", "-m", message], {
       cwd: dir,

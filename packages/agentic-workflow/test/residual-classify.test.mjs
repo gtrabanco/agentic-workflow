@@ -128,10 +128,10 @@ test("F1 — every touched command agrees with base but for the classifier", { t
   const runIn = (argv, cwd) => spawnSync(argv[0], argv.slice(1), { cwd, encoding: "utf8", env: child });
 
   for (const rel of [
-    "scripts/unit-doc-contract.test.mjs",
-    "scripts/scaffold-parity.test.mjs",
-    "scripts/normative-drift.test.mjs",
-    "scripts/residue-dimensions.test.mjs",
+    "tests/unit-doc-contract.test.mjs",
+    "tests/scaffold-parity.test.mjs",
+    "tests/normative-drift.test.mjs",
+    "tests/residue-dimensions.test.mjs",
   ]) {
     const onBase = runIn(suite(rel), base).status;
     const onHead = runIn(suite(rel), ROOT).status;
@@ -149,7 +149,7 @@ test("F1 — every touched command agrees with base but for the classifier", { t
     assert.equal(onHead, 0, `${args.join(" ")}: green at head`);
   }
 
-  const atBase = runIn(suite("scripts/residual-classify.test.mjs"), base);
+  const atBase = runIn(suite("tests/residual-classify.test.mjs"), base);
   assert.notEqual(atBase.status, 0, "at base the sibling suite must fail — the module is absent");
   const probe = spawnSync(process.execPath, ["-e", "import('./packages/agentic-workflow/src/residual-classify/index.mjs')"], { cwd: base, encoding: "utf8" });
   assert.notEqual(probe.status, 0, "at base the module does not resolve");

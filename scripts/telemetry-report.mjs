@@ -10,7 +10,7 @@
  * a Pi extension cannot create a `pi <subcommand>` verb, so the bun script the
  * request names beside it (`bun scripts/telemetry-report.mjs`) is the door.
  *
- * Three rules, each a case in `scripts/telemetry-report.test.mjs`:
+ * Three rules, each a case in `tests/telemetry-report.test.mjs`:
  *
  *  - **JSON by default.** stdout carries data; `--human` is the one markdown
  *    answer, and the diagnostics go to stderr.
