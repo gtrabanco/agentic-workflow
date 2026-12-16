@@ -617,6 +617,50 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   (optionalDependency, extension loading, vec0 maintenance, load suite,
   platform matrix) is not written. No code, no dependency, no vocabulary
   change enters.
+- **E18** — 2026-12-16, the P8 D4 A/B fixture run (`bun
+  scripts/perf-benchmarks.mjs --case dim-funnel-ab --json`, live store read
+  read-only via the `/tmp` copy, scratch cleaned; bun 1.4.5, box load 2.6–4.6)
+  · exit 0 · **verdict measured-negative** — fused top-10 rank agreement
+  4096-dim vs 512-dim pools (RRF with the FTS keyword rows, the real
+  `doc query --mode hybrid` fusion): **7/100 top-10 fused slots disagree**
+  across 10 queries = **7.0%** with the deterministic chunk-vector query
+  fallback, and **18/100 = 18.0%** with the declared natural-language probe
+  query set (`PERF_DIM_FUNNEL_INPUT` cache, one-off provider embed, 4096
+  dims); both above the D4 **≤5%** ship bar. Scoring 6.3–6.6× faster
+  (4096-dim 114–152ms vs 512-dim 17–23ms over 15,053 vectors) — the speed
+  win does not buy the ranking change. dataset `live-store`, threshold 0.05.
+- **E19** — 2026-12-16, the fixture's reproducible path: `bun
+  scripts/perf-benchmarks.mjs --case dim-funnel-ab` (no env override, no
+  cache) → `querySource: chunk-vector-queries`, `dataset: live-store`,
+  `disagreementRate: 0.07`, verdict `measured-negative`; the probe-query
+  cache path (`PERF_DIM_FUNNEL_INPUT=/tmp/dim-funnel-queries.json`) →
+  `querySource: cached-probe-queries`, `disagreementRate: 0.18`, verdict
+  `measured-negative`. Both exits 0; the table form prints the rate and the
+  decision. A store-less tree (CI/smoke) uses the deterministic synthetic
+  corpus (`dataset: synthetic`), so the smoke suite stays runnable without
+  the live store.
+- **P8** — 2026-12-16, S4 the D4 A/B fixture shipped as a bench case
+  (`scripts/perf-benchmarks.mjs`: `dim-funnel-ab`, the D4 metric, the D4
+  decision, the probe query set; 286435656 red suite first, then 3022995da)
+  — **measured negative**: S4 does NOT ship the dimension cut. #867 AC3
+  (store <100MB) and AC4 (precision ≤5%) resolve with the measured negative
+  (both ACs are conditional; the record is the resolution). The catalogue
+  gains P18 (`skills/performance-patterns/references/PATTERNS.md`) and the
+  `performance-patterns` skill-context ceiling re-bases to 3333 for the 3030
+  est it measured (P17's earlier 2785 had already crossed 2775 without a
+  re-base, carried here). AC6's validator: `bun
+  scripts/perf-benchmarks.mjs --case dim-funnel-ab` exits 0 naming the
+  disagreement rate (E18/E19).
+- **G2** — 2026-12-16, the P8 gates at 3022995da: `unit-doc validate` ok (0
+  violations) · `phase-lint docs/features/975-doc-index-retrieval-perf-fold/SPEC.md`
+  PASS (fingerprint cb58ab85… unchanged) · `test-obligation-tags` PASS (77
+  suites) · `red-first` PASS (0 findings; the case rule sees 286435656 before
+  3022995da) · `test-impact --base a1bcf1b89` targeted (7 suites, all green:
+  tests/guide-split · tests/perf-benchmarks · packages/agentic-workflow/test/
+  check-skill-context · promise-coherence · shared-doc-merge ·
+  packages/pi-agentic-workflow/test/skill-parity) · `skill-context` PASS (39
+  skills; performance-patterns re-based ceiling 3333) · `docs-generate --check`
+  DRIFT pre-existing at base (P9's job).
 
 ## Relay seam (ask)
 
@@ -630,9 +674,11 @@ turn's final action. If "inline": run `→ Next:` P2 as its own turn.
 
 ## Next
 
-P5 is green (E15, D5 ruling 80cbd6bba): the GraphQL eager read + windowed
-allPrStates landed (05056b1b1), the two frozen-test collisions repaired per D5.
-Next is P6 (S3 the measured gate) · P7 · P8 S4 · P9 docs · P10 gate · P11 PR.
+P8 is green (E18/E19): S4's D4 A/B fixture is measured NEGATIVE — 18% (probe
+queries) / 7% (chunk-vector fallback) fused top-10 disagreement, above the ≤5%
+ship bar, so the 4096→512 cut does not ship and #867 AC3/AC4 resolve with the
+measured negative. Next is P9 docs currency (AC8) · P10 gate · P11 PR
+(`Closes #975`, #867/#868) + roadmap settle; then the coherence-review leg.
 AC1's live-store receipt is E12: warm 667–1,051 ms vs shipped 1,112–2,110 ms,
 identical.
 
