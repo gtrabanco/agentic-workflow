@@ -18,12 +18,16 @@ import {
   GUARD_MODES,
   GUARD_NAMES,
   RELAY_SEAMS,
+  RELAY_SEAM_DEFAULT,
+  RELAY_TRANSPORTS,
+  RELAY_TRANSPORT_DEFAULT,
   composeConfigSchema,
   configFileCandidates,
   fillDefaults,
   normalizeGuard,
   normalizeLogSession,
   normalizeRelaySeam,
+  normalizeRelayTransport,
   resolveConfigDocuments,
   resolveConfigFileName,
   sanitizeSectionValue,
@@ -447,28 +451,89 @@ test("the batchScheduler section declares the project's lane trees, and refuses 
 });
 
 /**
- * The lane's Relay seam (issue #722). One key records the owner's preselected
- * answer, the shipped default keeps the question open, and the answer never
- * bypasses pi-web's own dispatch consent — so no `auto` value exists.
+ * Issue #963 S6 — the seam widened to four values, with the decided answer as
+ * the shipped default. `ask` and `inline` keep their #722 contract exactly: the
+ * question stays open for both, and neither bypasses pi-web's dispatch consent.
+ * The #722 vocabulary's own shape is owned by the same constant — this row pins
+ * the widening by owner decision D5, never a weakened assertion.
  */
-test("the relay section records the owner's seam default and refuses an unknown value or key", () => {
+test("the relay seam widens to four values with relays as the shipped default", () => {
   const entry = section("relay");
   assert.ok(entry, "relay is a base section");
-  assert.deepEqual(RELAY_SEAMS, ["ask", "inline"], "the closed vocabulary is published once");
-  assert.deepEqual(entry.defaults, { seam: "ask" }, "absent means ask");
-  assert.match(entry.description, /consent gate/i, "the section states it never bypasses the host's consent");
+  assert.deepEqual(RELAY_SEAMS, ["ask", "inline", "relays", "never"], "the closed vocabulary is published once");
+  assert.equal(RELAY_SEAM_DEFAULT, "relays", "a decided value is what an absent key resolves to");
+  assert.match(entry.description, /consent/i, "the section states it never bypasses the host's consent");
 
+  assert.deepEqual(entry.defaults, { seam: "relays", transport: "auto" }, "an unconfigured project resolves the decided seam and auto transport");
   assert.deepEqual(validateSectionValue(entry, entry.defaults), []);
-  assert.deepEqual(validateSectionValue(entry, { seam: "inline" }), []);
+  for (const seam of RELAY_SEAMS) {
+    assert.deepEqual(validateSectionValue(entry, { seam }), [], `${seam} is a member of the vocabulary`);
+  }
 
-  const unknownValue = validateSectionValue(entry, { seam: "auto" });
-  assert.equal(unknownValue.length, 1, "an auto value is not a member of the vocabulary");
+  const unknownValue = validateSectionValue(entry, { seam: "always-relay" });
+  assert.equal(unknownValue.length, 1, "a made-up seam value is refused by the schema");
   assert.equal(unknownValue[0].path, "relay.seam");
   assert.ok(validateSectionValue(entry, { seamm: "ask" }).length > 0, "an unknown key is refused by name");
 
-  assert.equal(normalizeRelaySeam("inline"), "inline");
-  assert.equal(normalizeRelaySeam("auto"), "ask", "a refused value never selects the inline answer");
-  assert.equal(normalizeRelaySeam(undefined), "ask", "an absent value never selects the inline answer");
+  // S11 — the #722-era readings stay byte-identical: ask/inline keep their meaning.
+  assert.equal(normalizeRelaySeam("ask"), "ask", "ask keeps today's meaning");
+  assert.equal(normalizeRelaySeam("inline"), "inline", "inline keeps today's meaning");
+  assert.equal(normalizeRelaySeam("relays"), "relays", "the decided answer is executable by code");
+  assert.equal(normalizeRelaySeam("never"), "never", "the decided inline answer is executable by code");
+  assert.equal(normalizeRelaySeam(undefined), "relays", "an absent key reads the shipped default");
+  assert.equal(normalizeRelaySeam("auto"), "relays", "a refused value never selects a decided answer");
+
+  const composed = composeConfigSchema(BASE_CONFIG_SECTIONS);
+  assert.deepEqual(composed.properties.relay, entry.schema);
+});
+
+/**
+ * Issue #963 S4/S5/S9 — the transport vocabulary is closed to the shipped
+ * natives (an extension transport is reached through `auto`'s discovery, never
+ * an enum member) and the `relay.transport` section carries its own default.
+ */
+test("the relay transport vocabulary is closed to the shipped natives and defaults to auto", () => {
+  const entry = section("relay");
+  assert.ok(entry, "relay is a base section");
+  assert.deepEqual(RELAY_TRANSPORTS, ["auto", "subagent", "pi-web"], "the closed vocabulary is the shipped natives only");
+  assert.equal(RELAY_TRANSPORT_DEFAULT, "auto", "auto is the default resolution");
+  assert.ok(entry.schema.properties.transport, "the relay section declares transport");
+  assert.deepEqual(entry.schema.properties.transport.enum, [...RELAY_TRANSPORTS], "the schema enum is the published vocabulary");
+
+  for (const transport of RELAY_TRANSPORTS) {
+    assert.deepEqual(validateSectionValue(entry, { transport }), [], `${transport} is a member`);
+  }
+
+  const extensionTransport = validateSectionValue(entry, { transport: "orca" });
+  assert.equal(extensionTransport.length, 1, "an extension transport is not a config value");
+  assert.equal(extensionTransport[0].path, "relay.transport");
+
+  assert.equal(normalizeRelayTransport("pi-web"), "pi-web");
+  assert.equal(normalizeRelayTransport("subagent"), "subagent");
+  assert.equal(normalizeRelayTransport("auto"), "auto");
+  assert.equal(normalizeRelayTransport(undefined), "auto", "an absent transport resolves auto");
+  assert.equal(normalizeRelayTransport("orca"), "auto", "a refused value never selects a concrete transport");
+
+  const composed = composeConfigSchema(BASE_CONFIG_SECTIONS);
+  assert.deepEqual(composed.properties.relay, entry.schema);
+});
+
+/**
+ * Issue #963 S11 — a #722-era config file changes nothing: `relay.seam: inline`
+ * (or an absent key) resolves exactly as it did before the widening, and the
+ * schema file the loader validates against accepts it without complaint.
+ */
+test("the #722-era relay config resolves byte-identically after the widening", () => {
+  const entry = section("relay");
+  assert.ok(entry, "relay is a base section");
+
+  const legacyInline = { seam: "inline" };
+  assert.deepEqual(validateSectionValue(entry, legacyInline), [], "a #722-era inline file is still valid");
+  assert.equal(normalizeRelaySeam(legacyInline.seam), "inline", "a #722-era inline file still reads inline");
+  assert.deepEqual(fillDefaults(legacyInline, entry.defaults), { seam: "inline", transport: "auto" });
+
+  const legacyAbsent = {};
+  assert.deepEqual(fillDefaults(legacyAbsent, entry.defaults), { seam: "relays", transport: "auto" });
 
   const composed = composeConfigSchema(BASE_CONFIG_SECTIONS);
   assert.deepEqual(composed.properties.relay, entry.schema);
