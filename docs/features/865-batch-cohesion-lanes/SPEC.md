@@ -238,10 +238,13 @@ E8 | 2026-12-16 | `runner residual-classify --inventory --base main` | exit 0 | 
 E9 | 2026-12-16 | sha256 of `## Acceptance criteria` (sectionText semantics) | exit 0 | `ca3d9922ff0981810c3c91fea873c17a299d64a7b901af3f157063e7f9dfb351` — frozen into the frontmatter `ac-hash:` after the fused design+plan pass; the bun-module resolution needed `bun install` + a schema-package `bun run build` first (worktree fresh-clone residue) | ac-hash freeze
 E10 | 2026-12-16 | fused design+plan pass (one investigate→orient→ask→decide loop, carriers separated) | exit 0 | provenance search receipt: sources.md INV-001…INV-014 + CLAIM-001…CLAIM-010 all confirmed; ask backlog empty (`none` recorded in decisions.md); the placement decision recorded as the dated assumption + D-placement; AC freeze E9 | design+plan
 P1 | 2026-12-16 | progress | unit start: pre-spec + SPEC + triage + fused design/plan done on branch feat/865-batch-cohesion-lanes; commit 04bd1ecfb — next: /execute-phase P1 (tier: cheap) after the owner answers the relay-vs-inline ask
+E11 | 2026-12-16 | red-first suite committed alone at 4b103b539 | `bun test packages/agentic-workflow-schema/test/batch-scheduler.test.mjs` exit 1 | RED observed on the four new cohesion cases (X1 disjoint split into sub-groups, X2 `cohesion-split` reason row per split member, X3 hub ≥3 lane-mates serialized with the hub named, X4 disjoint rows not queued behind the hub lane) while all 114 existing cases stay green — 4 fail · 114 pass · 118 tests | P1 red
+  justifies: the sub-grouping invariants are the observable contract the plan document's readers depend on (input token sets → the reason rows a lane's members carry), stated before the implementation exists
+E12 | 2026-12-16 | `path-protection-records@1` row recorded in decisions.md for the suite | parses `ok: true` | the protected test path's edit is justified by P1 (AC1's red-first suite) — no existing assertion relaxed, cases appended only | P1
 
 ## Next
 
-The single next action: `/execute-phase 865-batch-cohesion-lanes P1 (tier: cheap)` — run phase P1 (the red-first invariant suite); the lane resumes after the last phase. The relay addendum (`bootstrap-needed`, seam `ask`) means the owner is asked relay-legs-vs-inline before that hand-off dispatches — the ask precedes the hand-off.
+The single next action: `/execute-phase 865-batch-cohesion-lanes P2 (tier: cheap)` — the `cohesion-split` vocabulary entry + the CANONICAL fixture's file-token surface, then P3 makes the red suite green. P1 landed red-first at 4b103b539.
 
 ## References
 
