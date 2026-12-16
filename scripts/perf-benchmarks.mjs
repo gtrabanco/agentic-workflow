@@ -38,7 +38,8 @@
  * carry stable ids: the catalogue cites them.
  */
 
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
 import path from "node:path";
 import process from "node:process";
 import { performance } from "node:perf_hooks";
@@ -74,6 +75,182 @@ function seeded(seed) {
 }
 
 const WORDS = Array.from({ length: 4096 }, (_, index) => `word-${index.toString(36)}`);
+
+/**
+ * The D4 dimensionality A/B fixture (issue #975 S4, decisions.md D4).
+ *
+ * `dim-funnel-ab` is a measurement, not a timing ratio: it asks whether the
+ * 4096→512 dimension cut keeps the fused top-K ranking this repository's own
+ * retrieval probes see. The fixture is declared here, beside the bench it
+ * runs in, and consists of three parts:
+ *
+ *   - the store: the live doc index (env `PERF_DIM_FUNNEL_STORE`, the
+ *     checkout's `.agentic-workflow/index/index.db`, or, from a worktree, the
+ *     main checkout's store). Absent a store the case builds a deterministic
+ *     synthetic corpus shaped like the live store (rows×dims from the same
+ *     seeded generator the other cases use) so the smoke run stays runnable
+ *     and the verdict is never confused for a live-store one (`dataset` names
+ *     which pool was measured);
+ *   - the query set: this repository's own retrieval probes — the natural
+ *     language questions its docs answer. Their vectors come from a cache
+ *     (`PERF_DIM_FUNNEL_INPUT` or `<store dir>/dim-funnel-queries.json`, a
+ *     JSON `{ queries: [{ term, vector }] }` the one-off embed step writes,
+ *     because this program calls no network); absent a cache the queries are
+ *     a deterministic subsample of the store's own chunk vectors (still this
+ *     corpus, still no network);
+ *   - the metric: the fused top-K rank agreement of the 4096-dim pool vs the
+ *     512-dim (prefix-truncated) pool, both RRF-fused with the FTS keyword
+ *     rows exactly as `doc query --mode hybrid` fuses them (invariant INV-005:
+ *     fusion consumes ranks, sims are discarded). Disagreement = the share of
+ *     the top-10 fused slots the two dims do not share; S4 ships at ≤5% else
+ *     the measured negative is recorded (AC6).
+ */
+const DIM_FUNNEL_QUERIES = Object.freeze([
+  "how does the doc index query retrieve chunks",
+  "workflow-status sensor forge reads",
+  "release changeset version parity gate",
+  "journal fragment carrier",
+  "secret scan allowlist",
+  "test impact verdict",
+  "relay handoff baton",
+  "retention trim matrix",
+  "telemetry attribution unit evidence",
+  "skill context budget",
+]);
+const DIM_FUNNEL_TOP = 10;
+const DIM_FUNNEL_POOL = 200;
+const DIM_FUNNEL_DIMS = 4096;
+const DIM_FUNNEL_CUT = 512;
+const DIM_FUNNEL_THRESHOLD = 0.05;
+const RRF_K = 60;
+const VECTOR_TAG = "awkvec-f32le1";
+
+/** The live store the fixture measures, or null when no store is present. */
+function resolveDimFunnelStore() {
+  const explicit = process.env.PERF_DIM_FUNNEL_STORE;
+  if (explicit && existsSync(explicit)) return explicit;
+  const own = path.join(ROOT, ".agentic-workflow", "index", "index.db");
+  if (existsSync(own)) return own;
+  const dotGit = path.join(ROOT, ".git");
+  if (existsSync(dotGit)) {
+    let text = "";
+    try {
+      text = readFileSync(dotGit, "utf8");
+    } catch {
+      return null;
+    }
+    const match = /^gitdir:\s*(.+)$/mu.exec(text);
+    if (match) {
+      const main = path.resolve(path.dirname(match[1].trim()), "..", "..", ".agentic-workflow", "index", "index.db");
+      if (existsSync(main)) return main;
+    }
+  }
+  return null;
+}
+
+/** The cached query vectors for the fixture, or null when no cache was written. */
+function readDimFunnelQueries(storePath) {
+  const candidates = [];
+  const explicit = process.env.PERF_DIM_FUNNEL_INPUT;
+  if (explicit) candidates.push(explicit);
+  if (storePath) candidates.push(path.join(path.dirname(storePath), "dim-funnel-queries.json"));
+  for (const file of candidates) {
+    if (!existsSync(file)) continue;
+    try {
+      const parsed = JSON.parse(readFileSync(file, "utf8"));
+      const queries = Array.isArray(parsed?.queries) ? parsed.queries : [];
+      if (queries.length > 0 && queries.every((q) => typeof q?.term === "string" && Array.isArray(q?.vector))) return queries;
+    } catch {
+      // An unreadable cache is the same as no cache — the fixture falls back
+      // to the store's own chunk vectors, never to an invented answer.
+    }
+  }
+  return null;
+}
+
+/** One vector from a tagged float32-LE BLOB; the tag/shape checks fail closed. */
+function dimFunnelVector(blob, dims) {
+  const bytes = Buffer.isBuffer(blob) ? blob : Buffer.from(blob);
+  if (bytes.length < VECTOR_TAG.length || bytes.subarray(0, VECTOR_TAG.length).toString("binary") !== VECTOR_TAG) {
+    throw new Error("embedding blob is missing the format tag — refusing to guess the layout");
+  }
+  const payload = bytes.length - VECTOR_TAG.length;
+  const n = payload >> 2;
+  if (dims !== undefined && n !== dims) throw new Error(`vector dimension mismatch: ${n} vs ${dims}`);
+  const out = new Float32Array(n);
+  const view = new DataView(bytes.buffer, bytes.byteOffset + VECTOR_TAG.length, n * 4);
+  for (let i = 0; i < n; i++) out[i] = view.getFloat32(i * 4, true);
+  return out;
+}
+
+/** Cosines of `query` against every row of `vectors`, truncated to `dims`. */
+function dimFunnelScore(vectors, query, dims, out) {
+  let qNorm = 0;
+  for (let i = 0; i < dims; i++) qNorm += query[i] * query[i];
+  qNorm = Math.sqrt(qNorm);
+  for (let r = 0; r < vectors.length; r++) {
+    const v = vectors[r];
+    let dot = 0;
+    let na = 0;
+    for (let i = 0; i < dims; i++) {
+      dot += v[i] * query[i];
+      na += v[i] * v[i];
+    }
+    out[r] = na === 0 || qNorm === 0 ? 0 : dot / (Math.sqrt(na) * qNorm);
+  }
+  return out;
+}
+
+/** Top-K index order by sim desc, rowid asc (the shipped comparator's tie-break). */
+function dimFunnelTopK(sims, k) {
+  return Array.from(sims, (sim, index) => ({ index, sim }))
+    .sort((a, b) => b.sim - a.sim || a.index - b.index)
+    .slice(0, k)
+    .map((entry) => entry.index);
+}
+
+/** RRF fusion over the keyword ids and one vector list, in the fused order. */
+function dimFunnelFuse(keywordIds, vectorIds) {
+  const fused = new Map();
+  keywordIds.forEach((id, i) => fused.set(id, 1 / (RRF_K + i + 1)));
+  vectorIds.forEach((id, i) => {
+    const contribution = 1 / (RRF_K + i + 1);
+    fused.set(id, (fused.get(id) ?? 0) + contribution);
+  });
+  return [...fused.entries()].sort((a, b) => b[1] - a[1]).map((entry) => entry[0]);
+}
+
+/** The FTS keyword candidate ids for one probe term, exactly as the query path reads them. */
+function dimFunnelKeywordIds(db, term) {
+  const tokens = String(term ?? "").trim().split(/\s+/u).filter(Boolean);
+  if (tokens.length === 0) return [];
+  const match = tokens.map((w) => `"${w.replace(/"/gu, '""')}"`).join(" OR ");
+  const rows = db
+    .prepare(
+      `select c.chunk_id from chunks_fts join chunks c on c.rowid = chunks_fts.rowid where chunks_fts match ? order by bm25(chunks_fts), c.path, c.section, c.line_start limit ${DIM_FUNNEL_POOL}`,
+    )
+    .all(match);
+  return rows.map((row) => row.chunk_id);
+}
+
+/** Deterministic synthetic store-shaped corpus for the smoke run (no live store). */
+function dimFunnelSynthetic(scale, rowsWanted = 2000) {
+  const random = seeded(0x975);
+  const rows = Math.max(40, Math.round(rowsWanted * scale));
+  const vectors = [];
+  const ids = [];
+  for (let r = 0; r < rows; r++) {
+    const vec = new Float32Array(DIM_FUNNEL_DIMS);
+    for (let d = 0; d < DIM_FUNNEL_DIMS; d++) vec[d] = (random() - 0.5) * 2;
+    vectors.push(vec);
+    ids.push(`doc-${r}.md#section-${r}`);
+  }
+  const queries = Array.from({ length: DIM_FUNNEL_QUERIES.length }, (_, i) => ({
+    term: DIM_FUNNEL_QUERIES[i],
+    vector: vectors[Math.floor((i * 37 + 3) % rows)],
+  }));
+  return { vectors, ids, queries, keyword: () => [], dataset: "synthetic", scratch: [new Float64Array(rows), new Float64Array(rows)] };
+}
 
 /**
  * One case: `make(scale)` builds the input once, then `baseline(input)` and
@@ -370,6 +547,81 @@ const CASES = [
       return readFileSync(input.file).toString("utf8").length;
     },
   },
+  {
+    id: "dim-funnel-ab",
+    title: "dimension cut A/B: 4096-dim vs 512-dim fused top-K rank agreement (issue #975 S4, D4)",
+    baselineLabel: "4096-dim cosine top-200",
+    candidateLabel: "512-dim cosine top-200",
+    analysis: true,
+    make(scale) {
+      const store = resolveDimFunnelStore();
+      if (!store) return dimFunnelSynthetic(scale);
+      const db = new DatabaseSync(store, { readOnly: true });
+      const records = db
+        .prepare("select rowid as rid, chunk_id, path, section, embedding from chunks where embedding is not null")
+        .all();
+      if (records.length === 0) {
+        db.close();
+        return dimFunnelSynthetic(scale);
+      }
+      const keep = scale < 1 ? Math.max(40, Math.round(records.length * scale)) : records.length;
+      const picked = keep < records.length ? records.filter((_, i) => i % Math.ceil(records.length / keep) === 0) : records;
+      const vectors = [];
+      const ids = [];
+      for (const record of picked) {
+        vectors.push(dimFunnelVector(record.embedding, DIM_FUNNEL_DIMS));
+        ids.push(record.chunk_id);
+      }
+      const cached = readDimFunnelQueries(store);
+      let queries;
+      let querySource;
+      if (cached !== null) {
+        queries = cached.map((q) => ({ term: q.term, vector: Float32Array.from(q.vector) }));
+        querySource = "cached-probe-queries";
+      } else {
+        // Deterministic subsample of the store's own chunk vectors — still
+        // this corpus, still offline, when the one-off embed cache is absent.
+        const step = Math.max(1, Math.floor(vectors.length / DIM_FUNNEL_QUERIES.length));
+        queries = DIM_FUNNEL_QUERIES.map((term, i) => ({ term, vector: vectors[Math.min(vectors.length - 1, i * step)] }));
+        querySource = "chunk-vector-queries";
+      }
+      return { vectors, ids, queries, db, dataset: "live-store", querySource, scratch: [new Float64Array(vectors.length), new Float64Array(vectors.length)] };
+    },
+    analyze(input) {
+      const { vectors, ids, queries } = input;
+      const keywordIds = (term) => (input.db ? dimFunnelKeywordIds(input.db, term) : input.keyword(term));
+      const s4096 = new Float64Array(vectors.length);
+      const s512 = new Float64Array(vectors.length);
+      let disagree = 0;
+      let slots = 0;
+      const perQuery = [];
+      try {
+        for (const query of queries) {
+          dimFunnelScore(vectors, query.vector, DIM_FUNNEL_DIMS, s4096);
+          dimFunnelScore(vectors, query.vector, DIM_FUNNEL_CUT, s512);
+          const v4096 = dimFunnelTopK(s4096, DIM_FUNNEL_POOL).map((i) => ids[i]);
+          const v512 = dimFunnelTopK(s512, DIM_FUNNEL_POOL).map((i) => ids[i]);
+          const keyword = keywordIds(query.term);
+          const fused4096 = dimFunnelFuse(keyword, v4096).slice(0, DIM_FUNNEL_TOP);
+          const fused512 = dimFunnelFuse(keyword, v512).slice(0, DIM_FUNNEL_TOP);
+          const shared = fused4096.filter((id) => fused512.includes(id)).length;
+          disagree += Math.min(DIM_FUNNEL_TOP, fused4096.length) - shared;
+          slots += Math.min(DIM_FUNNEL_TOP, fused4096.length);
+          perQuery.push({ term: query.term, agreement: shared, top: Math.min(DIM_FUNNEL_TOP, fused4096.length) });
+        }
+      } finally {
+        if (input.db) input.db.close();
+      }
+      const disagreementRate = slots === 0 ? 0 : disagree / slots;
+      return { disagreementRate, disagree, slots, perQuery, queries: queries.length };
+    },
+    baseline(input) {
+      return dimFunnelScore(input.vectors, input.queries[0].vector, DIM_FUNNEL_DIMS, input.scratch[0]).length;
+    },
+    candidate(input) {
+      return dimFunnelScore(input.vectors, input.queries[0].vector, DIM_FUNNEL_CUT, input.scratch[1]).length;
+    },
+  },
 ];
 
 const CASE_IDS = CASES.map((entry) => entry.id);
@@ -533,6 +785,15 @@ function measureCase(entry, options) {
     row.skipped = `input unavailable: ${error.message}`;
     return row;
   }
+  let analysis = null;
+  if (entry.analysis === true) {
+    try {
+      analysis = entry.analyze(input);
+    } catch (error) {
+      row.skipped = `analysis unavailable on this runtime: ${error.message}`;
+      return row;
+    }
+  }
   const baselineRun = () => entry.baseline(input);
   const candidateRun = () => entry.candidate(input);
   const baselineSamples = [];
@@ -555,12 +816,25 @@ function measureCase(entry, options) {
   row.baselineMs = fastest(baselineSamples);
   row.candidateMs = fastest(candidateSamples);
   row.ratio = row.candidateMs === 0 ? Number.POSITIVE_INFINITY : row.baselineMs / row.candidateMs;
-  row.verdict =
-    row.ratio > 1 + NOISE_BAND
-      ? "candidate-faster"
-      : row.ratio < 1 - NOISE_BAND
-        ? "baseline-faster"
-        : "within-noise";
+  if (analysis !== null) {
+    // An analysis case answers its own verdict from the measured rate (D4:
+    // ship at ≤5% disagreement, else record the measured negative) — the
+    // timing ratio stays the row's ratio, never its decision.
+    row.verdict = analysis.disagreementRate <= DIM_FUNNEL_THRESHOLD ? "ship" : "measured-negative";
+    row.disagreementRate = analysis.disagreementRate;
+    row.disagreement = `${analysis.disagree}/${analysis.slots} top-${DIM_FUNNEL_TOP} fused slots disagree across ${analysis.queries} queries (${(analysis.disagreementRate * 100).toFixed(1)}%)`;
+    row.dataset = input.dataset ?? "unknown";
+    row.querySource = input.querySource ?? "synthetic";
+    row.threshold = DIM_FUNNEL_THRESHOLD;
+    row.perQuery = analysis.perQuery;
+  } else {
+    row.verdict =
+      row.ratio > 1 + NOISE_BAND
+        ? "candidate-faster"
+        : row.ratio < 1 - NOISE_BAND
+          ? "baseline-faster"
+          : "within-noise";
+  }
   return row;
 }
 
@@ -579,6 +853,9 @@ function renderTable(rows, options) {
     lines.push(
       `${row.id.padEnd(width)}  ${row.baseline.slice(0, 26).padEnd(26)}  ${row.candidate.slice(0, 28).padEnd(28)}  ${row.baselineMs.toFixed(4).padStart(9)}  ${row.candidateMs.toFixed(4).padStart(9)}  ${row.ratio.toFixed(2).padStart(6)}x  ${row.verdict}`,
     );
+    if (row.disagreement !== undefined) {
+      lines.push(`  ${row.disagreement} · dataset ${row.dataset} · queries ${row.querySource} · threshold ≤${Math.round(row.threshold * 100)}%`);
+    }
   }
   lines.push(`noise band: ±${Math.round(NOISE_BAND * 100)}% — anything inside it is reported as within-noise, never as a win`);
   return `${lines.join("\n")}\n`;
