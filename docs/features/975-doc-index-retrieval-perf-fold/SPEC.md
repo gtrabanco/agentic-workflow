@@ -518,6 +518,25 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   written as AC1a; native-dep exception = A (adopt per #868 when armed);
   sensor = GraphQL eager + windowed allPrStates (the semantics change accepted);
   fixture = decide-for-me.
+- **E11** — 2026-12-16, the P2 command (`env -u` ×4 provider vars, `bun test
+  packages/agentic-workflow/test/doc.query.test.mjs
+  packages/agentic-workflow/test/doc.hybrid.test.mjs`) · exit 1 · 3 fail —
+  exactly the vectorTopK-seam cases (result identity · fetch-column
+  minimality · consumed row shape; the seam is not exported yet) — 56 pass /
+  59 ran; red as designed (8612a1387).
+- **P2** — 2026-12-16, S1 red-first suite landed (8612a1387): six cases
+  appended to `doc.hybrid.test.mjs` (result identity vs the shipped cosine
+  scan mirrored statement-for-statement, fetch-column minimality over an
+  injected prepare observer, the consumed row shape, fused-path metadata
+  preservation, vector-only decorrelation through the query path,
+  malformed-BLOB fail-closed); the suite's head obligation tag now names
+  query.mjs + embeddings.mjs. Gates at the red head: `test-obligation-tags`
+  exit 0 · PASS; `red-first` exit 0 · PASS (0 findings); `diff-guard --base
+  HEAD` exit 0 · PASS (199 lines / 1 file); `phase-lint` exit 0 · PASS
+  (fingerprint cb58ab85… unchanged — SPEC Tasks stay plan-frozen). The
+  identity baseline mirrors the shipped scan statement-for-statement; its
+  non-circularity proven outside the suite (a −2-vector perturbation drops
+  the baseline's top-1 out of top-5). Next: P3 green.
 
 ## Relay seam (ask)
 
