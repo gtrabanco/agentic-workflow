@@ -135,3 +135,45 @@
   debts.
 - Packet validated: `runner relay check 812-review-system-fold` PASS. Next
   leg: 5, phase P6 (slice 5 batch triage).
+
+## Leg 5 — P6 (slice 5, batch triage default)
+
+- 2026-12-16 — Leg 5 took P6 (slice 5 batch triage): the wave condition landed
+  in skill prose (D8: the session reads the findings-corpus census, no new
+  runner op). `skills/triage-issue/references/ISSUE_PROCESS.md` step 2 gains
+  the **Wave check** — batched by default at **at least two** same-class
+  pending issues, the census read from the findings-corpus repeat-class rows
+  never from feel, a **cost policy** with a stated trigger not a format
+  change, **per-issue isolation** (one failed verification never poisons the
+  batch's other blocks), the **dump-classification** refusal, and the
+  batch-scheduler distinction (the planner schedules execution lanes; this
+  waves triage sessions). `docs/workflow/ISSUE_WORKFLOW.md` gains the
+  relationship row: the wave check + the distinction, pointing at the
+  ISSUE_PROCESS.md owner (never restating it, IR11).
+- Red first (IR4): four ADDED cases in `tests/triage-rescope.test.mjs` — the
+  suite is protected (`**/*.test.*`), so a `path-protection-records@1`
+  justification row landed in `decisions.md` before the edit (P6, additions
+  only, no existing assertion relaxed). Red commit `f95acf422` observed 20
+  pass / 4 fail; green `e645e6733` 24 pass / 0 fail (E15).
+- Docs currency: `docs/workflow/SKILL_CONTEXT_BUDGETS.json` re-bases
+  triage-issue's reference ceilings to ceil(6166 × 1.10) = 6783 /
+  ceil(369 × 1.10) = 406, growth source = #812 S5, the same arithmetic the
+  #704 entry used; the missing-comma JSON trap was fixed before commit and
+  re-validated by the checker.
+- Checks (E17): `test-impact --base HEAD` → `targeted` (6 suites from the JSON
+  manifest, one executable path) — the 5-suite set green after
+  `bun run bundle:skills` in the pi package (88 pass); `skill-context` 39 +
+  `--routes` 14 + `--documents` 9 PASS; `docs-generate --check` PASS;
+  `skill-lint` PASS 0 findings; `restatement-sweep` PASS 0 findings;
+  `phase-lint` PASS; `unit-doc validate` ok; `delivery-conditions` 32,
+  `inviolable-rules` 18, `secret-scan` 54, `workflow-docs-index` 5 pass.
+  Pre-existing debts unchanged: the version-parity `shipped-content-version`
+  FAIL (a `.changeset` is owed at P12), the `ceremony-re-measure` roadmap slug
+  mismatch (emitter re-slug at P12). `local-gate.test.mjs` fails its
+  `--jobs auto` case through the version-parity step — the same debt, not
+  this slice.
+- Unit doc: Log E15/E16/E17 + `P6 work`, O7/O8 flipped `verified`, Next → P7
+  (commit `5b874bb44`). Next leg: 6, phase P7 (slice 2 `self-supervising-diff`
+  detector — the declared supervisory-surface list in code, the deterministic
+  scan emitting the typed finding itself, the red-first suite, the
+  GATE_INVENTORY row, the `materialized:` IR row).
