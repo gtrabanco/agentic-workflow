@@ -6,17 +6,25 @@ and this lane as the conductor. This file owns the leg contract — the packet t
 lane bootstraps, what a leg does, and the coherence review that replaces the
 lane's inline pre-PR review when pi-web is present.
 
-pi-web owns Relay. This file never defines the packet format, the tool, or the
-method: `@jmfederico/pi-relay`'s `relay` and `relay-runner` skills own those, and
-`dispatch_relay` is theirs. Read them when a leg runs; this file says what the
-*lane* requires on top of them.
+Relay packets under `.agentic-workflow/relays/` are **ours** (issue #963): the
+`agentic-workflow` namespace registers `agentic_workflow_dispatch_relay`, which
+composes the leg's session name, handover prompt and metadata and dispatches it
+on the resolved transport. `@jmfederico/pi-relay`'s `relay` and `relay-runner`
+skills still own the method and the packet grammar, and pi-relay's
+`dispatch_relay` still handles every packet that is not ours (D1 — two routes,
+no collision: the namespace prefix keeps the two tool tokens distinct). Read
+them when a leg runs; this file says what the *lane* requires on top of them.
 
 ## When this applies
 
 - A code unit (feature or fix) with at least one execution phase, in a session
-  where pi-web is present.
-- Without pi-web the lane is unchanged: it hands off `/execute-phase <NN> P<k>`
-  one phase per turn (§Degradation).
+  where the pi host can dispatch `agentic_workflow_dispatch_relay` (pi-web's
+  session present, or the subagent transport available — the transport
+  resolves, §Transport).
+- Without pi-web the lane still runs legs: `relay.transport` resolves to the
+  `subagent` transport, which keeps every leg alive with no daemon (§Degradation;
+  AC2, issue #963). Only an explicit `relay.transport: pi-web` with no bridge
+  refuses, and the refusal names the bridge's loss alone.
 - Whether pi-web, its session daemon and the Relay package are actually there is
   the tool doctor's `relay` row, never a local guess: `runner doctor --check relay`
   prints that one row, whose status is the answer (`ok`, `unreachable`, `missing`,
@@ -32,8 +40,9 @@ divides it:
 | the unit doc | `docs/features/<NN>-<slug>/SPEC.md` | requirements, acceptance criteria, tasks, the findings table, the append-only log, the review verdict |
 | the charter | `.agentic-workflow/relays/<slug>/charter.md` | the goal: a pointer to the unit doc and its acceptance criteria |
 | the baton | `.agentic-workflow/relays/<slug>/status.md` | the position: state, leg cursor, phase cursor, evidence pointers, gaps, checks, blockers |
-| the log | `.agentic-workflow/relays/<slug>/log.md` | the history: one entry per leg |
+| the log | `.agentic-workflow/relays/<slug>/log.md` | the history: one entry per leg, and the one dispatch-transport line per dispatch |
 | the decisions | `.agentic-workflow/relays/<slug>/decisions.md` | optional consequential decisions and rejected approaches from execution |
+| the dispatch tool | `agentic_workflow_dispatch_relay` (pi package) | the leg's session name, one handover prompt, the metadata and the resolved transport — every packet under this relay root is dispatched through it (issue #963) |
 
 The packet home is **product state**, beside the journal carrier and the corpus
 deltas (issue #799 S7): it describes the unit, so it lives where the unit lives
@@ -122,20 +131,29 @@ carrier and gates. Then:
    bootstrap entry.
 2. Validate it: `runner relay check <unit>` exits 0 (and
    `budget <unit>` for the handover ceiling).
-3. **ASK the owner, then STOP for the answer.** With pi-web present and the
-   packet `bootstrap-needed` or `draft`, the turn's next action is one question
-   with exactly two answers — **relay legs** (dispatch leg 1) or **inline**
-   (`/execute-phase <NN-slug> P<k>`) — and the turn ends there. The question
-   states the owner's recorded default (`relay.seam`, §The seam's default); the
-   default preselects the answer and never replaces it. This step is required: a
-   session that has read `relay: bootstrap-needed` or `relay: draft` and stops
-   without asking has skipped the contract, and one that hands off inline
-   without the answer has invented a state this file does not define.
+3. **Ask the owner unless the seam decides it by code.** With a host able to
+   dispatch and the packet `bootstrap-needed` or `draft`, the router prints a
+   `relay-seam:` line naming the resolved `relay.seam` value. Under `ask` or
+   `inline` — the #722 values that preselect nothing or preselect the inline
+   answer — the turn's next action is one question with exactly two answers —
+   **relay legs** (dispatch leg 1) or **inline** (`/execute-phase <NN-slug>
+   P<k>`) — then **ASK the owner** and **STOP for the answer**: the turn ends
+   there, and the question states the owner's recorded default (relay.seam, §The
+   seam's default); the default preselects the answer and never replaces it.
+   Under the decided values `relays` and `never` (the shipped default) the
+   recorded answer **executes by code**: no question is printed and the lane
+   does not stop for it — `relays` seeds the baton and dispatches, `never`
+   takes the inline per-phase hand-off. This step is required: a session that
+   has read `relay: bootstrap-needed` or `relay: draft` and stops without
+   asking under `ask`/`inline` has skipped the contract, and one that hands off
+   inline without the answer has invented a state this file does not define.
 4. On the answer: **relay** moves the baton to `State: Active`, seeds leg 1 and
-   makes `dispatch_relay(packet: "<packet>", leg: "1")` the turn's final
-   operational action; **inline** is a recorded owner choice, after which the
-   per-phase hand-off is the turn.
-
+   makes `agentic_workflow_dispatch_relay(packet: "<packet>", leg: "1")` the
+   turn's final operational action (the tool resolves the transport itself —
+   §Transport); **inline** is a recorded owner choice, after which the
+   per-phase hand-off is the turn. Under the decided values this step runs
+   without the question: `relays` seeds and dispatches, `never` hands off
+   inline per phase.
 The router prints the same instruction at the hand-off (`relay: bootstrap-needed`
 or `relay: draft`, plus a `relay-seam:` line carrying the resolved default and a
 `relay-next:` line). The bootstrap line names the packet path, the unit doc, both
@@ -144,18 +162,48 @@ the approval step that precedes leg `"1"`.
 
 ## The seam's default — `relay.seam`
 
-The owner may record which answer the seam's question preselects. One key, in the
-unified config (`runner config get relay.seam`):
+The owner records which answer the lane acts on at the seam. One key, in the
+unified config (`runner config get relay.seam`), with four values (issue #963
+D5 — the vocabulary is `RELAY_SEAMS` in the schema package):
 
 | Value | What it does | What it never does |
 |---|---|---|
-| `ask` (shipped default, and what an absent key means) | the question is printed with no preselection | — |
+| `relays` (shipped default, and what an absent key means) | the decided answer: every unit seeds its baton and dispatches every leg — no question | skip the per-leg consent the host still requires |
+| `never` | the decided answer: every unit runs inline per-phase — no question | dispatch anything |
+| `ask` | the question is printed with no preselection (the #722 meaning) | preselect or act on its own |
 | `inline` | the question is printed with the inline per-phase answer preselected | skip the question, dispatch anything, or bypass pi-web's own `dispatch_relay` human-consent gate |
 
-There is no `auto`: a value that dispatched or degraded on its own is the policy
-this seam exists to remove, and the host's dispatch consent is not the lane's to
-grant. The router is the key's reader (`relay-seam:` in its addendum); the lane
-reads that line, never the config file.
+A decided value executes **by code, not by question**: the lane reads the
+`relay-seam:` line the router prints and acts on it, never prints the bootstrap
+question. `ask` and `inline` keep their #722 behavior byte-identically — a
+#722-era config file that names `inline` still asks, and one with the key absent
+reads the moved default and dispatches. Neither value is an `auto` that invented
+a dispatch: the host's per-call dispatch consent and the subagent delegation
+policy stay exactly as they are; only the lane's own question is collapsed. The
+router is the key's reader (`relay-seam:` in its addendum); the lane reads that
+line, never the config file.
+
+## Transport — `relay.transport`
+
+The dispatch tool resolves which transport carries a leg. One key, unified
+config (`runner config get relay.transport`), vocabulary `RELAY_TRANSPORTS` in
+the schema package:
+
+| Value | What it does | What it never does |
+|---|---|---|
+| `auto` (shipped default, and what an absent key means) | probes in the owner's order (D6): a consented extension transport first, then pi-web's `pi-web:session-dispatch:v1` bridge when the daemon answers, then `subagent` — which is always available | fall back silently — a failed probe degrades on the receipt with its reason |
+| `subagent` | the `pi-extensible-workflows` shared manager runs the leg (D3, never a second manager); keeps legs alive with no pi-web | bypass the subagent delegation policy |
+| `pi-web` | the bridge emits `pi-web:session-dispatch:v1` with our name and metadata | dispatch with no bridge — an explicit unavailable value refuses named, never silently inherits `subagent` |
+
+A third-party transport is a project extension under
+`.agentic-workflow/extensions/<name>/` (issue #859, S5) reached through `auto`'s
+discovery — it is never a value of this enum; its consent stays the two existing
+gates (`extensions.enabled` + `consent[]`, off by default). The resolved
+transport and the source that decided it are always recorded: `relay check` and
+`relay tiers` print `transport: <transport> (<source>)` (plus any
+`transport-degraded:` lines), the dispatch receipt carries the same field, and
+the packet log gains one line naming the transport used (D10 — the only two
+additions; the delivery receipts do not change).
 
 ## A leg
 
@@ -273,7 +321,12 @@ same source `unit-lane` names. Each line carries the leg's tier, the resolved
 `--project` take the two `pi-agentic-workflow` config files the pi host resolves
 itself, and a route that is absent, `inherit`-valued or malformed is a
 `RELAY REFUSAL —` exit 2 naming the JSON path — the block never prints a model
-the dispatch cannot use, and never falls back to the conductor's own.
+the dispatch cannot use, and never falls back to the conductor's own. Beside
+the tier lines both blocks print the resolved transport with its source
+(`transport: <transport> (<source>)`, §Transport), so `relay tiers` and
+`relay check` name both the leg's tier and the transport the dispatch
+will use; `relay check`'s `dispatch:` line also names the leg `kind`
+(§The reference reaches the call).
 
 Mechanical phases are the cheap tier by decision; the coherence review and any
 adversarial pass are the strong tier, and the review-authority rule (never weaker
@@ -288,25 +341,35 @@ bootstrap and one after a lane restart that never re-ran `relay tiers`. So the
 reference reaches the call **where the call is made**, and the lane owes the
 copy only as a courtesy:
 
-- **The pi host seam fills it.** `pi-agentic-workflow` registers a `tool_call`
-  handler that runs before `dispatch_relay` executes, mutable input and all, and
-  fills `model` — and `thinkingLevel`, omitted when the tier reads
-  `thinking inherit` — from the packet's own baton cursor. Nothing is typed, and
-  a leg dispatched without the reference still runs its tier's model.
+- **Our tool carries it.** `agentic_workflow_dispatch_relay` composes the leg's
+  identity (name, metadata) and its dispatch reference from the packet's own
+  baton cursor before any transport runs — the same crate owners `relay tiers`
+  and `relay check` read (`legIdentityOf`, `pendingLegReference`), so the two
+  surfaces cannot disagree. No second composition exists.
+- **The pi host seam fills pi-relay's tool.** For a packet dispatched through
+  pi-relay's `dispatch_relay` — the foreign route — `pi-agentic-workflow`
+  registers a `tool_call` handler that runs before `dispatch_relay` executes,
+  mutable input and all, and fills `model` — and `thinkingLevel`, omitted when
+  the tier reads `thinking inherit` — from the packet's own baton cursor.
+  Nothing is typed, and a leg dispatched without the reference still runs its
+  tier's model.
 - **The pending leg is the baton's.** `Phase: P<n>` is an execution leg,
   `Phase: done` is the coherence review, and `Complete`, `Needs help` or an
   unreadable cursor owes no leg: the packet's own position decides, so a restart
   needs no re-run of `tiers`.
 - **The operator wins, per field.** A `model` the human named is never
   overwritten, and an omitted `thinkingLevel` still comes from the tier — one
-  instruction moves one field.
+  instruction moves one field. On both transports the dispatch tool forwards
+  an explicit `model`/`thinkingLevel` and the per-command routes decide
+  otherwise (D4).
 - **A workflow packet with no reference is refused.** An absent route, an
   `inherit` model or a malformed reference blocks the dispatch with the JSON path
   and the repair: the alternative is the inheritance this section removes. The
   operator's own `model`/`thinkingLevel` stays the escape hatch, and pi-web's own
   human-consent gate is never touched — this seam fills two fields, nothing else.
 - **A foreign Relay is untouched.** A packet outside the relay root, or one whose
-  baton owes no leg, dispatches exactly as composed.
+  baton owes no leg, dispatches exactly as composed through pi-relay's
+  `dispatch_relay`.
 
 `relay check` prints the same reference at the restart moment that never re-runs
 `tiers`, so the printed half exists too — it never moves the packet verdict, and
@@ -315,17 +378,32 @@ an unresolvable route shows there as `unresolved`:
 ```text
 relay-dispatch@1
 field | shape | what it orders
-line | dispatch: leg <leg> · tier <tier> · model <provider/modelId> · thinking <level|inherit> · source <route> | the reference for the leg the baton's cursor names, resolved from the catalog and the two files `--global`/`--project` carry; `thinking inherit` is the field the dispatch omits
+line | dispatch: leg <leg> · kind <kind> · tier <tier> · model <provider/modelId> · thinking <level|inherit> · source <route> | the reference for the leg the baton's cursor names, resolved from the catalog and the two files `--global`/`--project` carry; `kind` distinguishes `execute` from `coherence-review` legs, `thinking inherit` is the field the dispatch omits
 unresolved | dispatch: unresolved — <reason> | the tier's route holds no reference to dispatch with; the packet verdict is unchanged, because a broken route is not a broken packet, and the host seam is what refuses that dispatch
 none | dispatch: none — no pending leg | every baton state that owes no leg: `Complete`, `Needs help`, an unreadable state, or no baton at all
+transport | transport: <transport> (<source>) | the transport the pending leg dispatches on and the source that resolved it (issue #963); any degraded probe follows on a `transport-degraded: <reason>` line, and `transport: unresolved — <reason>` never moves the packet verdict
+tool | agentic_workflow_dispatch_relay(packet: "<packet>", leg: "<leg>") | the one dispatch call a workflow packet uses — the router prints it on its `relay-next:` line, and pi-relay's `dispatch_relay` is never the tool for this relay root (D1, §Two dispatch routes)
 ```
 
-### The toolkit conflict — this page wins
+### Two dispatch routes — this page wins for our packets
+
+A Relay packet has two possible dispatch tools, and the difference is who owns
+the packet (issue #963 D1):
+
+| Packet | Tool | Who composes the leg |
+|---|---|---|
+| ours — one directory below `.agentic-workflow/relays/` | `agentic_workflow_dispatch_relay` (this lane's tool) | this crate: `legIdentityOf()` composes the name and metadata, the handover prompt is composed once, the transport resolves from `relay.transport` |
+| foreign — anywhere else | pi-relay's `dispatch_relay` | pi-relay, untouched |
+
+The two tool tokens never collide because the namespace prefix keeps them
+distinct (the `agentic_workflow_*` convention, issue #274), and each tool
+refuses the other's packets. This page wins for our packets: `dispatch_relay`
+only handles packets outside the workflow's relay root.
 
 pi-relay's own `relay`/`relay-runner` skills and the `dispatch_relay` tool
 description both instruct the opposite: *omit `model` and `thinkingLevel` to inherit
-them unless the human instructed otherwise*. That wording is right for a generic
-dispatcher and wrong for a leg — read literally it commands exactly the
+them unless the human instructed otherwise*. That wording is right for a
+generic dispatcher and wrong for a leg — read literally it commands exactly the
 inheritance this section forbids, and a lane reading both resolves toward
 omitting. Here is the resolution, so no session has to arbitrate it again: **a
 leg never dispatches on the dispatcher's own model**, and the "otherwise omit to
@@ -342,24 +420,33 @@ review and the merge gate keep their close-out ordering and their receipt.
 ## Degradation
 
 `relay: unavailable` is the **only** degradation this contract defines, and it
-means pi-web is genuinely absent. Without pi-web the dispatch fails before
-dispatching (`Relay dispatch requires PI WEB's session dispatch bridge …`); no
-session is created and no work is lost. The lane then degrades to the existing
-per-phase hand-off:
+names the pi-web bridge's loss alone — not dead legs. The subagent transport
+keeps legs alive with no pi-web any session can reach: `relay.transport`
+resolves `auto` to `subagent` when no bridge answers (D6), and the leg still
+runs, its session record naming the transport. Only an explicit
+`relay.transport: pi-web` with no bridge refuses, and that refusal is named —
+`relay.transport: pi-web is unavailable — PI WEB's session dispatch bridge is not
+present in this session` — never a silent fallback. The lane keeps the per-phase
+hand-off printed for the `relay: unavailable` case:
 
 ```
 → Next: /execute-phase <NN-slug> P<k> (tier: <tier>)
 ```
 
-A pi-web-present packet in `bootstrap-needed` or `draft` is **not a degradation**:
-that state is §Bootstrap step 3's question, and the answer is the owner's. The
-per-phase hand-off above is a response to `relay: unavailable` — never a fallback
-a conductor invents while the relay is present and unapproved.
+A packet in `bootstrap-needed` or `draft` is **not a degradation**: that state is
+§Bootstrap step 3's question (or the decided seam executing by code, §The seam's
+default), and the answer is the owner's. The per-phase hand-off above is a
+response to `relay: unavailable` — never a fallback a conductor invents while
+the relay is present and unapproved.
 
 The router says why (`relay: unavailable — …`) and keeps the per-phase command
 printed. Relay is an enhancement of the seam, never a hard dependency: nothing in
 this repository requires a pi-web session, and every packet is inspected by a
-read-only checker rather than by a dispatcher.
+read-only checker rather than by a dispatcher. A leg's transport, and the
+source that resolved it, are always on the receipt: the packet log gains one
+line naming the transport used (AC2/D10), the dispatch output carries it as a
+field, and `relay check`/`relay tiers` print `transport: <transport> (<source>)`
+plus any `transport-degraded: <reason>` line a failed probe recorded.
 
 Two readings answer "is Relay available here" without a packet: the router's
 `relay:` line for this unit's session, and the doctor's `relay` row for the
@@ -386,7 +473,8 @@ so reading it costs nothing and decides nothing about consent.
 | packet valid, charter a pointer, baton a position | `runner relay check <unit>` | exit 0, `verdict: PASS` |
 | handover within the ceiling | `runner relay budget <unit>` | exit 0, `measured` under `ceiling` |
 | each leg's dispatch reference | `runner relay tiers <unit> --global <file> --project <file>` | exit 0, one `tier`/`model`/`thinking`/`source` line per leg |
-| the pending leg's reference, at the restart that never re-runs `tiers` | `runner relay check <unit> --global <file> --project <file>` | exit 0, one `dispatch:` line (the `relay-dispatch@1` block) |
+| the pending leg's reference, at the restart that never re-runs `tiers` | `runner relay check <unit> --global <file> --project <file>` | exit 0, one `dispatch:` line and one `transport:` line (the `relay-dispatch@1` block) |
+| the transport a leg dispatches on, and why | `runner relay check <unit> --global <file> --project <file>` | exit 0, `transport: <transport> (<source>)` with any `transport-degraded:` lines |
 | obligations closed before handoff | `runner relay obligations <unit>` | exit 0, `open: 0` |
 | the close-out ladder, and the receipt the merge gate rests on | `runner relay closeout <unit>` | exit 0, one `→ Next:` line and its `precondition` |
 | the lane's context stays inside its budgets | `runner skill-context` | exit 0 |
@@ -394,13 +482,17 @@ so reading it costs nothing and decides nothing about consent.
 ## Forbidden
 
 - Never dispatch without the human's approval of the goal and boundaries.
-- Never hand off inline while pi-web is present and the packet is
-  `bootstrap-needed` or `draft` without the owner's answer: that state is
-  §Bootstrap step 3, and only `relay: unavailable` degrades.
+- Never hand off inline while the packet is `bootstrap-needed` or `draft` under
+  the `ask`/`inline` seam without the owner's answer: that state is §Bootstrap
+  step 3, and only `relay: unavailable` degrades. Under the decided `relays`
+  and `never` values the recorded answer executes by code — no question is
+  printed and no session stops for one.
 - Never restate the plan, a gate, an evidence row or an acceptance criterion in
   the packet — the unit doc is the only copy.
 - Never dispatch a leg on the dispatcher's own model: the tier's reference is what
   the call carries, and silence never means inherit (§Model routing).
+- Never dispatch a workflow packet through pi-relay's `dispatch_relay` — that
+  tool handles packets outside this relay root (D1; §Two dispatch routes).
 - Never chain legs past the bounded review (no open-ended Relay).
 - Never treat the coherence verdict as the merge gate's receipt.
 - Never run a second phase in the leg that already ran one.
