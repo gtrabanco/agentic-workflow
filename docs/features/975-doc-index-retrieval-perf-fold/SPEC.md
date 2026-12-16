@@ -827,6 +827,27 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   9–13 and the gate's single red step (`crate-suite-bun`) is the documented
   `local-suite-wall-load-fragility` class (G5/G6); the push-range identity
   check ran and passed (66 commits). Remaining: the coherence-review leg.
+- **R1** — 2026-12-16, coherence review (relay final review, fresh context;
+  `HEAD e7f8f07f8` — the last substantive commit), verdict **APPROVED** — cycle
+  1, attempt 1 of ≤3, no blocker remains. Every AC re-verified against its
+  recorded receipt and independently where cheap: S1/S2 code read against the
+  frozen D1–D3 shapes (result-identity math, one GraphQL eager read,
+  windowed resolver with the D3 note, REST fallback with declared codes);
+  `workflow-status-sensor` 90/0 in review (2 fails are the stash-verified
+  pre-existing bun-only timeout artifacts P2 A:21 + F19); S1 suites 59/0;
+  `perf-benchmarks --check` PASS and `tests/perf-benchmarks.test.mjs` 16/0
+  (the corrupt-store case degrades to `synthetic`, never mislabels live);
+  `doc-discipline` 21/0; `unit-doc validate` ok; `roadmap-settle` PASS (379
+  docs); `doc.structure` 19/0 standalone **under the gate's own invocation**
+  (`bun test --timeout=90000 …`, the runner's `testBudgetFor` per-test budget
+  the earlier bare `bun test` runs omitted) — the gate-pool reds stay the
+  `local-suite-wall-load-fragility` load class, not branch cost; AC2's wall
+  re-receipted live at **6.83s < 8s** (load ~5); AC4/AC5 NOT ARMED re-confirmed
+  (zero `sqlite-vec` matches in package/lock/schema); PR #1027 OPEN with
+  `Closes #975`, roadmap row 975 `done · [#1027]`. One non-blocking finding
+  recorded: a duplicated two-line comment in `readForgeEagerGraphQL`
+  (`workflow-status.mjs:528-530`, docs-only, zero behaviour) — optional
+  improvement, left to the owner; it does not block completion.
 
 ## Relay seam (ask)
 
