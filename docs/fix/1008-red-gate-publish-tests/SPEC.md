@@ -295,6 +295,8 @@ owner is the external verifier.
 - **E8** — 2026-12-15, `runner unit-doc 1008-red-gate-publish-tests validate docs/fix/1008-red-gate-publish-tests/SPEC.md` exit 0 · `{"ok": true, "violations": []}`; `runner phase-lint docs/fix/1008-red-gate-publish-tests/SPEC.md` · `verdict PASS` (6/6); `runner scaffold-contract authoring --workspace . --unit-doc 1008-red-gate-publish-tests` · `ACCEPTANCE MATCH · verdict SCAFFOLD OK`; `runner unit-lineage --branch --stage plan` · `LINEAGE OK … obligations declared (10)` — O9.
 - **G1** — 2026-12-15, full gate `bun scripts/local-gate.mjs` (default pool) · exit 0 · `local-gate: PASS — 23 step(s) in 339s`; wall report on stderr `wall: budget 180s — this run took 339s` (baseline issue measurement 840s → 339s, 501s / 60% below the baseline; slowest reported suite `packages/agentic-workflow/test/doc.structure.test.mjs` 74.0s). The earlier serialized run `--jobs 2` was also green: `PASS — 23 step(s) in 529s` — O9.
 
+- **E9** — 2026-12-16, test-residency migration evidence: `bun scripts/run-root-suite.mjs` exit 0 (77 suites, 1 suite(s) · 0 fail), crate leg `run-root-suite --dir packages/agentic-workflow/test --cwd packages/agentic-workflow` exit 0, schema/pi/pi-nan legs exit 0; `bun scripts/red-first.mjs` exit 0 · `44 pair(s) · 0 finding(s)`; `runner docs-generate --check` exit 0; `runner dimension-regression --base 5ae805d` · `dimension-regression@1` · 22 dimensions both sides · changed review surfaces 4 re-verified by this entry; `runner journal aggregate --check` exit 0 — O1, O5, O10.
+
 ## Next
 
 Hand the branch to the owner's external verification; report the measured
