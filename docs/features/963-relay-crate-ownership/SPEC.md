@@ -546,19 +546,25 @@ reviewer re-runs a line instead of trusting a table.
 - **E12** — 2026-12-16, leg 1 (P1) green run: `bun run test` in `packages/agentic-workflow-schema` · exit 0 · `e4119f69e`: 1228 pass, 0 fail across 66 files after `bun run generate:config-schema` regenerated `config.schema.json` (13 insertions, 2 deletions) and `bun scripts/lint-changeset.mjs .changeset/963-relay-crate-ownership.md` printed `ok`
 - **E13** — 2026-12-16, leg 1 (P1) regression sweep: crate `bun test` and pi package `bun run test` ran after the widening · `packages/agentic-workflow/test/relay-route.test.mjs` exits 1 with 4 failures, all in the old two-value seam contract (the regex at `:97` and the `absent = ask` assumptions at `:116`, `:135`, `:152`, `:160`, `:278`) — expected contract move owned by P3; the pi package is green (1360 pass, 0 fail, 111 files); `runner test-impact --base 43f3afeab` reported `targeted` with 9 suites, 8 of them green (`review-loop-discipline` collects 0 tests in its bun leg, pre-existing)
 
+- **E14** — 2026-12-16, leg 2 (P2) red run: `bun test packages/agentic-workflow/test/relay-identity.test.mjs` · exit 1 · `2bab3b0b1`: `TypeError: legIdentityOf is not a function` — the identity suite lands before its implementation (IR4)
+- **E15** — 2026-12-16, leg 2 (P2) green run: `bun test packages/agentic-workflow/test/relay-identity.test.mjs` · exit 0 · `bcb0dc138`: 7 pass, 0 fail — `legIdentityOf()` composes `{ leg, kind, tier, name, metadata }` from the baton cursor + catalog (tier via `pendingLegReference`); `Leg <n> (<kind> · <tier>) – Relay <name>` clipped to `RELAY_SESSION_NAME_BUDGET = 60` by codepoint; `RELAY_IDENTITY_NAMESPACE = @jmfederico/pi-relay:workflow@1` (never pi-relay's v1 schema); `dispatch.d.mts` re-typed
+- **E16** — 2026-12-16, leg 2 (P2) regression sweep: `runner test-impact --base 43f3afeab` → `targeted`, 10 suites green (`relay-identity` 7 pass + 5 schema-contract suites + `index-document` + `review-loop-discipline` + `typescript-patterns` + `version-parity-gate`); `bun scripts/red-first.mjs` → `verdict: PASS` (0 findings, 44 pairs); crate relay suites `relay-packet`, `relay-packet-home`, `relay-packet-check`, `doctor.relay` → 99 pass, 0 fail
+
 ## Next
 
-Leg 2 continues at P2 (crate `legIdentityOf()`): its suite lands red-first beside
-`packages/agentic-workflow/src/relay/dispatch.mjs` (validator: `bun test
-packages/agentic-workflow/test/relay-identity.test.mjs` exits 0). P1 is complete:
-the schema package's `RELAY_SEAMS` is four values with `relays` default,
-`RELAY_TRANSPORTS` is published, `relay.transport` is in the section with its
-normalizer, `config.schema.json` is regenerated and the changeset declares the
-schema minor. Two known-red suites the executor must not treat as new: the 4
-`relay-route.test.mjs` seam-contract cases (P3 re-pins them) and
-`packages/agentic-workflow/test/doc.structure.test.mjs`'s `owner parity` case,
-which timed out under the 120s root bound before this change and is recorded as
-the pre-existing issue the gate run inherits.
+Leg 3 continues at P3: `resolveTransport()` in
+`packages/agentic-workflow/src/relay/dispatch.mjs` (config `relay.transport` → probe
+bridge + consented extension transports under `auto`, resolve concrete transport
+with source, named refusal for an unavailable explicit value), `relay tiers` /
+`relay check` printing kind and transport with source, `unit-route`'s
+`relay-seam:` widened to four values, and the `relay-route.test.mjs` re-pin to
+the new seam contract (validator: `bun test
+packages/agentic-workflow/test/relay-transport.test.mjs
+packages/agentic-workflow/test/relay-route.test.mjs` exits 0). P2 is complete:
+`legIdentityOf()` + `RELAY_IDENTITY_NAMESPACE` + `RELAY_SESSION_NAME_BUDGET` are
+published from `src/relay/dispatch.mjs` with its suite green red-first. The 4
+`relay-route.test.mjs` seam-contract failures remain the known-red P3 owns; the
+`doc.structure.test.mjs` `owner parity` timeout remains pre-existing.
 
 ## References
 
