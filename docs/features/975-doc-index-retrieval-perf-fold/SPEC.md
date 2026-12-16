@@ -585,6 +585,15 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   collisions at P5 are repaired case-side — S2 case 1 asserts `detail.open_prs`;
   F2 is superseded by D3's accepted optimistic-merged resolution.
 
+- **G1** — 2026-12-16, the P5 gates at 6682fab36: `unit-doc validate` ok (0
+  violations) · `phase-lint` PASS (fingerprint cb58ab85… unchanged) ·
+  `test-obligation-tags` PASS (77 suites, 0 findings) · `red-first` PASS (0
+  findings) · `test-impact --base 3715ced3c` targeted (11 suites, 10 pass / 87
+  tests + sensor) · `diff-guard --base HEAD~1` PASS (81 lines/5 files; the
+  implement step 05056b1b1 alone 177 lines/1 file — under the 400/8 ceiling;
+  the aggregate leg range carries auto-journal files) · `docs-generate --check`
+  DRIFT (pre-existing at the base, P9's job).
+
 ## Relay seam (ask)
 
 The triage block arms the relay seam (`relay: bootstrap-needed`, packet
