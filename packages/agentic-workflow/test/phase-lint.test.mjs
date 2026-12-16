@@ -38,7 +38,13 @@ function fixture(name, content) {
  *  one barrier a seam call cannot observe. */
 let seamPhaseLint = null;
 function run(runtime, ...args) {
-  if (runtime === process.execPath) {
+  if (runtime === process.execPath && !process.env.NODE_TEST_CONTEXT) {
+    // In-process seam (issue #1008 R1), except under `node --test`: there the
+    // file is a runner child that reports its events as MessagePack over
+    // stdout, and a slow sibling test's flush lands inside the seam's
+    // global-write swap, polluting the captured stdout with the runner's
+    // frames. A real child keeps the receipt byte-clean (binder: spawnSync
+    // branch below runs the identical CLI).
     return (async () => {
       seamPhaseLint ??= (await import(BIN)).run;
       const out = [];
