@@ -1,7 +1,0 @@
-## 2026-12-15T14:21:29Z — fix/969-secrets-scan-canaries — narrative
-- **Commits:** 12 (`98ba96dc…3f9d0f76`)
-- **Files:** 18 files
-- **Summary:** Applied and delivered fix #969: secretsScan.canaries (prefix list, never values) with the typed fail-closed secret-canary-match finding in both runners, default off — 12 commits on fix/969-secrets-scan-canaries over a5971f46c; PR #999 opened against main with Closes #969 (pre-push gate PASS), the Fixes row settled to done · [#999](https://github.com/gtrabanco/agentic-workflow/pull/999) through the roadmap writer and the projection regenerated on follow-up 3f9d0f762.
-- **Decisions:** PR state moved after the session's first narrative fragment (no PR at that time), so this entry supersedes that fragment rather than appending a second one; the branch was pushed through the pre-push gate (PASS, 21 steps, 859s), the offline local gate was green at 18 steps (network steps skipped and disclosed, one crate-suite-node load flake re-run green alone), obligations O1-O7 closed verified with unit-lineage stage close OK; follow-up settle commit used the roadmap row-upsert --expect CAS instead of hand-editing docs/ROADMAP.md.
-- **Next:** PR #999 (https://github.com/gtrabanco/agentic-workflow/pull/999) is open, awaiting the owner's merge — no self-approval; reviewer can start from docs/fix/969-secret-scan-canary-prefixes/SPEC.md; the worktree is clean on 3f9d0f762.
-- **Supersedes:** 20261215T133154Z-fix-969-secrets-scan-canaries-narrative-01a279a8-7106-70f1-a30e-604b6d2a720f.md
