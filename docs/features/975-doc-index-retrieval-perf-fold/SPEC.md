@@ -487,6 +487,10 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   `unit-doc validate` ok (0 violations) + `phase-lint` PASS 11/11 (fingerprint
   `cb58ab855de64dd86d11e1d7ebeb509ff1de7a524727bd077805b2f55a796072`) — the
   frozen planning state these bind: SPEC bytes, M/L ledgers, Tasks, decisions.
+- **E9** — 2026-12-16, `runner test-impact --base main` · exit 0 · verdict
+  `empty` (planning bytes only — 8 changed, 0 executable): recorded per the
+  verdict's own instruction; the execution phases (P2+) derive their own sets
+  when code lands.
 - **P4** — 2026-12-16, plan step landed (Tasks P1–P11 with validators +
   Implements links, M/L ledgers cut `planned`, lane-era binding: no
   `progress.md` receipts; the lane-era audit path re-derives triage + ledger
