@@ -886,7 +886,7 @@ test("F15: a long ledger id is bounded before it reaches the suggestion trigger"
   assert.equal(validateEnvelope(parseEnvelope(result.stdout)).ok, true);
 });
 
-test("F2: a done unit's merge state comes from the PR, never from the 20-row window", async () => {
+test("F2: a done unit's merge state comes from the PR, never from the 20-row window (975 D3: outside-window resolves optimistically merged)", async () => {
   const roadmapRows = [
     "| 90 | `alpha` | done · [#901](https://example.invalid/pr/901) | — | long shipped |",
     "| 92 | `gamma` | done · [#902](https://example.invalid/pr/902) | — | closed unmerged |",
@@ -894,14 +894,16 @@ test("F2: a done unit's merge state comes from the PR, never from the 20-row win
     "| 93 | `delta` | planned | 92 | depends on gamma |",
   ];
   const fixture = await makeFixture({ roadmapRows });
-  // `makeFixture`'s shim answers the recent-merge window only. A PR outside it is
-  // resolved from its own state on a second, lazy read — the read the fix added.
+  // `makeFixture`'s shim answers the recent-merge window only. Issue #975 S2
+  // (D3, owner-accepted): the authoritative `--state all` read is windowed away,
+  // so a done PR outside the recent-merge window resolves OPTIMISTICALLY merged
+  // — the PR-494 class is the accepted degradation, recorded in the window note.
   fixture.write("bin/gh", `#!/usr/bin/env node
 const args = process.argv.slice(2).join(" ");
 const out = (value) => { process.stdout.write(JSON.stringify(value)); process.exit(0); };
 if (args.includes("pr list") && args.includes("--state open")) out([]);
 if (args.includes("pr list") && args.includes("--state merged")) out([]);
-if (args.includes("pr list") && args.includes("--state all")) out([{ number: 901, state: "MERGED" }, { number: 902, state: "CLOSED" }]);
+if (args.includes("pr list") && args.includes("--state all")) out([]);
 if (args.includes("issue list")) out([]);
 process.stderr.write("unexpected gh call: " + args + "\\n");
 process.exit(1);
@@ -914,8 +916,12 @@ process.exit(1);
   assert.ok(!envelope.dependencies.unmet.includes("90-alpha"), `a merged PR outside the window is met: ${JSON.stringify(envelope.dependencies.unmet)}`);
   assert.ok(!envelope.detail.blocked_units["91-beta"], "a dependent of a merged unit is not blocked");
   assert.ok(!JSON.stringify(envelope.blockers).includes("dependencies are unmerged"), "no spurious done-but-unmerged substrate blocker");
-  assert.ok(envelope.dependencies.unmet.includes("92-gamma"), "a CLOSED-unmerged PR is still unmet");
-  assert.ok(envelope.detail.blocked_units["93-delta"], "a dependent of a closed-unmerged unit stays blocked");
+  assert.ok(!envelope.dependencies.unmet.includes("92-gamma"), "D3: a CLOSED-unmerged outside-window PR resolves optimistically merged");
+  assert.ok(!envelope.detail.blocked_units["93-delta"], "D3: a dependent of that unit is unblocked");
+  assert.ok(
+    (envelope.detail.workflow_observations ?? []).some((line) => /window/i.test(line)),
+    `D3: the windowed resolution leaves its note: ${JSON.stringify(envelope.detail.workflow_observations)}`,
+  );
 });
 
 test("F5: a done unit with a still-open PR is sensed (step 6a)", async () => {
@@ -2025,8 +2031,8 @@ test("S2: the eager forge dimension answers through one GraphQL call — the RES
     `the GraphQL answer publishes the urgent fact and the author association survived the fold: ${JSON.stringify(envelope.detail.urgent)}`,
   );
   assert.ok(
-    envelope.pr.some((pr) => pr.number === 901),
-    `the GraphQL answer publishes the same open-PR fact: ${JSON.stringify(envelope.pr)}`,
+    envelope.detail.open_prs.some((pr) => pr.number === 901),
+    `the GraphQL answer publishes the same open-PR fact: ${JSON.stringify(envelope.detail.open_prs)}`,
   );
 });
 
