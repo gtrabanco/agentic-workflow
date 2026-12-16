@@ -337,10 +337,15 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **E5** — 2026-12-16, `runner setup-env --check` · exit 1 · workspace-provisioning misses in the fresh worktree (schema-dist, pi-crate-modules, serena local state, dogfooding-vehicle); `bun 1.5.0` + `rg 15.2.0` present — the required tools are available.
 - **P1** — 2026-12-16 — lane opened on `feat/812-review-system-fold` (worktree `.worktrees/feat-812-review-system-fold`, clean at main's tip `5f2469a3a`); pre-spec `docs/pre-spec/2026-12-16-812-review-system-fold.md` written (Layer 0, checklist-first, design-tier questions routed to the design step); unit doc created from the template with all mandatory sections filled.
 - **P2** — 2026-12-16 — triage run (`runner unit-route --triage 812-review-system-fold`, exit 0) and its block pasted verbatim into `## Triaged steps` (steps research → release, budget strong, `Fused: design + plan`, relay `bootstrap-needed` at `relay-seam: ask`); obligations ledger cut at `planning-obligations.md` (O1–O17, one row per slice's normative behaviour) — next: the fused design+plan pass (P1 of Tasks) and the relay question to the owner.
+- **E6** — 2026-12-16, relay leg 1 (P2) — `runner test-impact --base HEAD` with `research.md` staged · `verdict: empty`, `changed: 1`, `executable: 0`, `suites (0)` (prose-only; the slice's research-grade verdict — no test invented).
+- **E7** — 2026-12-16, relay leg 1 (P2) — `runner prose-gate-inventory` · exit 0 · `verdict: PASS` (98 gate rows; the audit points at their `gate-id`s, unchanged by this slice).
+- **E8** — 2026-12-16, relay leg 1 (P2) — `runner forge-read issue 1012/1013` · exit 0 · both child issues exist with `state=open`, labels `needs-triage,feature`, bodies render backticks (no `\`` escape); the audit's two graduation child issues are real.
+- **P3** — 2026-12-16 — fused design+plan pass (lane session, commit `ce56d706b`): D1–D8 recorded in `decisions.md` with ask receipts, AC section frozen (`ac-hash: 1cab85c57f483dfcbbc5d23faadf695f3f6d1325090aa3ca9c5695bc85ba388a` in the frontmatter), plan cut to 12 phases (`runner phase-lint` verdict PASS `b50bfde0d07e63fc99e4e44d9eac8560ae336974684bfa3584f87e2979c22cc7`).
+- **P2 work** — 2026-12-16, relay leg 1 — slice 6 prose-to-machine audit landed at `docs/features/812-review-system-fold/research.md` (commit `fe108636d`): 99-row corpus enumerated, 35 mechanical rows audited — 11 cite an existing producer, 1 cross-referenced to #1002 A.4, 3 filed as child issues (#1012 reference-trace, #1013 diff skip-marker + placeholder scan — both carry the IR4 red-first pin), 18 rejected judgment-needed, 1 over-engineered, 1 by the file's own contract (#1002 slice A's four rows cross-referenced, not duplicated). `test-impact` `empty` (E6).
 
 ## Next
 
-Run the triage and paste the authoritative step list: `runner unit-route --triage 812-review-system-fold`, then the design pass (P1) through DESIGN.md's batched ask.
+P3 (slice 9 consumer side): `receiptGateOutcome` reads the declared-absence state on `missing`; red-first suite.
 
 ## References
 
