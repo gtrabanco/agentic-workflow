@@ -277,7 +277,7 @@ export function parseUnitDocPhases(text) {
  * `log-kind@1` block. This module is the reader of that block's `token` column;
  * the set itself is the schema package's published `LOG_KIND_TOKENS` (owner:
  * `vocabulary-residency@1`), re-exported under the crate's spelling
- * (`scripts/phase-lint.test.mjs` pins the template to this exact list).
+ * (`packages/agentic-workflow/test/phase-lint.test.mjs` pins the template to this exact list).
  */
 export { LOG_KINDS };
 

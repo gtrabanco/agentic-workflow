@@ -211,10 +211,10 @@ test("a stay row whose re-derivation pointer does not resolve fails as missing-r
 test("a gate suite in a declared family with no row fails as uncited-gate-suite", () => {
   const result = inspectFixture(
     [row({ "gate-id": "gate-other", file: "tests/pin.test.mjs" })],
-    { "gate-suites": "scripts/*-discipline.test.mjs" },
+    { "gate-suites": "tests/*-discipline.test.mjs" },
   );
   assert.deepEqual(reasons(result), ["uncited-gate-suite"]);
-  assert.match(result.errors[0].detail, /scripts\/a-discipline\.test\.mjs/);
+  assert.match(result.errors[0].detail, /tests\/a-discipline\.test\.mjs/);
 });
 
 test("a normative surface no row claims fails as uncited-surface", () => {

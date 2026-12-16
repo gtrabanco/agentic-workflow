@@ -69,7 +69,7 @@
  * 2 a usage error or an unresolvable base.
  *
  * Read-only: it reads git history and the tree, writes nothing, calls no network.
- * Its sibling suite is `scripts/dimension-regression.test.mjs`.
+ * Its sibling suite is `packages/agentic-workflow/test/dimension-regression.test.mjs`.
  */
 
 import { spawnSync } from "node:child_process";

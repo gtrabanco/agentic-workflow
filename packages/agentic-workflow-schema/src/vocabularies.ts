@@ -4,7 +4,7 @@
  *
  * The repo publishes these sets in prose (the unit-doc templates, the ledger
  * references, the sensor); the prose is a citation, never a second definition.
- * A parity suite (`scripts/vocabulary-parity.test.mjs`) pins every second copy
+ * A parity suite (`packages/agentic-workflow-schema/test/vocabulary-parity.test.mjs`) pins every second copy
  * to the consts below — the F22/`LOG_KINDS` pattern, moved to the canonical
  * home. Adding or removing a token is a schema-const + grammar-block +
  * parity-pin change in one PR, never a prose-only edit.

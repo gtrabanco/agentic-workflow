@@ -1027,7 +1027,7 @@ const STRONG_AXES = new Set(["security", "correctness", "logic", "architecture",
  * and the entries below it are the read-side aliases: a pre-#308 legacy ledger
  * carries `high|med|low`, an older migrated doc may still carry the finder scale.
  * The envelope is not re-cut for a ledger vocabulary — this map is the projection,
- * and `scripts/vocabulary-parity.test.mjs` pins it to the canonical sets.
+ * and `packages/agentic-workflow-schema/test/vocabulary-parity.test.mjs` pins it to the canonical sets.
  */
 export const SEVERITY_VOCABULARY = new Map([
   ["BLOCKER", "high"], ["CRITICAL", "high"], ["WARNING", "med"], ["SUGGESTION", "low"],

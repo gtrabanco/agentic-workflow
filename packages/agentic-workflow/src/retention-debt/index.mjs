@@ -22,7 +22,7 @@
  * then `verdict`. Exit: 0 whether or not debt was found (a finding is a report,
  * not a failure) · 2 a usage error. Read-only: it reads the tree, writes nothing.
  *
- * Its sibling suite is `scripts/retention-debt.test.mjs`.
+ * Its sibling suite is `packages/agentic-workflow/test/retention-debt.test.mjs`.
  */
 
 import path from "node:path";

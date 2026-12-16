@@ -43,10 +43,10 @@ const run = (args, options = {}) => spawnSync(process.execPath, [SCRIPT, CRATE_C
 });
 
 /** Every root suite the full gate runs — the ceiling a route may never exceed. */
-const allSuites = () => fs.readdirSync(path.join(repoRoot, "scripts"))
+const allSuites = () => fs.readdirSync(path.join(repoRoot, "tests"))
   .filter((name) => name.endsWith(".test.mjs"))
   .sort()
-  .map((name) => `scripts/${name}`);
+  .map((name) => `tests/${name}`);
 
 test("#318 S13: the committed map parses and every route is a non-empty suite list", () => {
   const map = loadMap(path.join(repoRoot, "scripts", "test-route-map.json"));

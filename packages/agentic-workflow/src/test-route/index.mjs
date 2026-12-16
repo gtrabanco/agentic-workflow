@@ -162,10 +162,10 @@ export function planFor(changedPaths, map, options = {}) {
 
 /** Every root suite, discovered the way the full gate discovers them. */
 export function everySuite(root = REPO_ROOT) {
-  return fs.readdirSync(path.join(root, "scripts"))
+  return fs.readdirSync(path.join(root, "tests"))
     .filter((name) => name.endsWith(".test.mjs"))
     .sort()
-    .map((name) => `scripts/${name}`);
+    .map((name) => `tests/${name}`);
 }
 
 function printPlan(plan) {

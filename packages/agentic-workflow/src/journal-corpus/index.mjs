@@ -41,7 +41,7 @@
  * clean; 2 a usage error.
  *
  * Read-only: it reads bytes, writes nothing, calls no network. Its sibling suite
- * is `scripts/journal-corpus.test.mjs`.
+ * is `packages/agentic-workflow/test/journal-corpus.test.mjs`.
  */
 
 import fs from "node:fs";

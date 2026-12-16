@@ -51,7 +51,7 @@ import {
 } from "../src/test-obligation-tags/index.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
-const SCRIPTS = path.join(ROOT, "scripts");
+const SCRIPTS = path.join(ROOT, "tests");
 const CLI = path.join(ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.mjs");
 const COMMAND = "test-obligation-tags";
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
@@ -68,7 +68,7 @@ test("the caller's root wins over the working directory (issue #553, #858)", () 
   try {
     const result = spawnSync(process.execPath, [CLI, COMMAND, "--list", "--root", ROOT], { cwd: elsewhere, encoding: "utf8" });
     assert.equal(result.status, 0, result.stderr);
-    assert.match(result.stdout, /scripts\/[a-z-]+\.test\.mjs/u, "the checkout's suites are the ones listed");
+    assert.match(result.stdout, /tests\/[a-z-]+\.test\.mjs/u, "the checkout's suites are the ones listed");
   } finally {
     fs.rmSync(elsewhere, { recursive: true, force: true });
   }
@@ -493,9 +493,9 @@ test("estate: the wall-clock section is the budget manifest's own rows, never a 
 test("S6: the vocabulary resolves from the installed schema package, not the project root", () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "tag-foreign-"));
   try {
-    fs.mkdirSync(path.join(root, "scripts"), { recursive: true });
+    fs.mkdirSync(path.join(root, "tests"), { recursive: true });
     fs.writeFileSync(
-      path.join(root, "scripts", "plain.test.mjs"),
+      path.join(root, "tests", "plain.test.mjs"),
       suiteBody(`${TAG_PREFIX}protects=tests/plain.test.mjs obligations=contract`),
     );
     const gate = run(["--root", root]);

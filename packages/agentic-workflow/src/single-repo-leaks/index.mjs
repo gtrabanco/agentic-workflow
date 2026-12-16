@@ -43,7 +43,7 @@
  *
  * Read-only over the project it measures, and it writes nothing inside the
  * product tree: the fixture it probes is built under `os.tmpdir()` and removed
- * in the same run. Its sibling suite is `scripts/single-repo-leaks.test.mjs`.
+ * in the same run. Its sibling suite is `packages/agentic-workflow/test/single-repo-leaks.test.mjs`.
  */
 
 import fs from "node:fs";
