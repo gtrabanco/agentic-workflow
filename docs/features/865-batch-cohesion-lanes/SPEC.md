@@ -75,8 +75,8 @@ Requirements cut from issue #865 §What the unit delivers, in the issue's own or
 
 | Surface or consumer | Wiring this unit delivers | Status |
 |---------------------|--------------------------|--------|
-| `BATCH_REASON_KINDS` (schema package) | the additive `cohesion-split` entry exported and Ajv-validated | planned — P2 |
-| `batch-plan@4` CANONICAL fixture vectors | the file-token surface added so vectors exercise the cohesion split | planned — P2 |
+| `BATCH_REASON_KINDS` (schema package) | the additive `cohesion-split` entry exported and Ajv-validated | landed — P2 |
+| `batch-plan@4` CANONICAL fixture vectors | the file-token surface added so vectors exercise the cohesion split | landed — P2 |
 | `batch-scheduler` planner | the sub-grouping pass emitting the new reason rows | planned — P3 |
 | `docs/workflow/TIER_COST.md` | the measured wave-delta evidence row | planned — P4 |
 | issue #837 | the probe-receipt comment + its roadmap/fix-index status row | planned — P5 |
@@ -174,7 +174,7 @@ Ledger embedded here (S/M unit). One row per Engineering claim:
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
 | OB1 | S4 (no LLM) | the sub-grouping pass is deterministic on the same token derivations as #854 | P3 | P3 | planner module | `bun test packages/agentic-workflow-schema/test/batch-scheduler.test.mjs` | the suite's determinism case | planned |
-| OB2 | S2 (additive vocabulary) | `cohesion-split` enters `BATCH_REASON_KINDS` + README prose in one PR; version stays at 4 | P2 | P2 | schema package | `bun run test` (schema pkg) | strict-Ajv case accepting the new kind | planned |
+| OB2 | S2 (additive vocabulary) | `cohesion-split` enters `BATCH_REASON_KINDS` + README prose in one PR; version stays at 4 | P2 | P2 | schema package | `bun run test` (schema pkg) | strict-Ajv case accepting the new kind | verified |
 | OB3 | S3 (default-off) | no behavior flip before the measured delta is recorded in TIER_COST.md | P4 | P4 | the unit's evidence | `rg cohesion docs/workflow/TIER_COST.md` | the measured row with the command cited | planned |
 | OB4 | AC1 (red-first, IR4) | the invariant suite lands alone, observed failing, before the implementation | P1 | P1 | the suite | `scripts/red-first.mjs` at the gate | the Log's E lines naming both SHAs | planned |
 
@@ -242,9 +242,12 @@ E11 | 2026-12-16 | red-first suite committed alone at 4b103b539 | `bun test pack
   justifies: the sub-grouping invariants are the observable contract the plan document's readers depend on (input token sets → the reason rows a lane's members carry), stated before the implementation exists
 E12 | 2026-12-16 | `path-protection-records@1` row recorded in decisions.md for the suite | parses `ok: true` | the protected test path's edit is justified by P1 (AC1's red-first suite) — no existing assertion relaxed, cases appended only | P1
 
+E13 | 2026-12-16 | `cd packages/agentic-workflow-schema && bun run test` | exit 1 (only the four P3 red cases, X1–X4) | P2 landed at 779af40d2: `BATCH_REASON_KINDS` + the draft-07 enum gain `cohesion-split` (version stays 4), the `cohesion-split` strict-Ajv admission case passes, the CANONICAL fixture carries a `cohesion-split` row naming its sub-group and the gating hub; 1227 pass · 4 fail (X1–X4, red by design until P3) | P2 green
+E14 | 2026-12-16 | `runner skill-context` + `runner skill-context --documents` + `runner docs-generate --check` + `bun test packages/agentic-workflow-schema/test/normative-drift.test.mjs packages/agentic-workflow-schema/test/vocabulary-parity.test.mjs` + `bun scripts/red-first.mjs` | all exit 0 | the cohesion-split wording reached PLAN.md's reason-kind row + constraint 6, SKILL.md's guardrail, README/SKILLS rows and the schema description; the batch-scheduler budget re-based to ceil(3276×1.1)=3604 / ceil(4063×1.1)=4470 (growth source issue #865), docs/generated/units.md re-projected, drift/parity 62 pass, red-first PASS | P2 gates
+
 ## Next
 
-The single next action: `/execute-phase 865-batch-cohesion-lanes P2 (tier: cheap)` — the `cohesion-split` vocabulary entry + the CANONICAL fixture's file-token surface, then P3 makes the red suite green. P1 landed red-first at 4b103b539.
+The single next action: `/execute-phase 865-batch-cohesion-lanes P3 (tier: cheap)` — the sub-grouping pass in `packages/agentic-workflow/src/batch-scheduler/index.mjs` (disjoint tokens split into sub-groups, `cohesion-split` rows, hub ≥3 lane-mates serialized with the hub named, untokenizable held to lane keys) making X1–X4 green, plus the #837 probe graduation (`scripts/cohesion-probe.mjs` + sibling suite). P1 landed red-first at 4b103b539; P2 landed at 779af40d2.
 
 ## References
 
