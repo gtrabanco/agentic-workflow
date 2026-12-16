@@ -15,6 +15,8 @@ import { LOG_SESSION_COMMAND, registerLogSessionCommand } from "./log-session-co
 import type { PlanInvocation } from "./log-session-command.js";
 import { createWorkflowTools } from "./workflow-tools.js";
 import type { WorkflowToolSpec, WorkflowToolsDeps } from "./workflow-tools.js";
+import { relayDispatchToolSpec } from "./relay-dispatch-tool.js";
+import type { RelayDispatchExtension, RelayDispatchHost } from "./relay-dispatch-tool.js";
 import type { ExtensionSurface, InvocationContext, ModelRef, RoutingControls } from "../routing/types.js";
 import type { HintStore } from "../routing/state.js";
 import { createProfileStateStore, stateFilePath } from "../routing/state.js";
@@ -72,6 +74,17 @@ export interface ExtensionDeps<M extends ModelRef = ModelRef> {
    * always did; the shipped adapter always passes its own.
    */
   toolShipping?: (tool: WorkflowToolSpec) => unknown;
+  /**
+   * Issue #963 — the crate-owned leg-dispatch tool's host seams: the pi-web
+   * event bus (`pi.events`) the bridge transport emits on, and the consented
+   * extension transports `auto` probes. Absent → the tool still registers and
+   * resolves `subagent`, refusing named on a transport it has no host for.
+   */
+  relayDispatch?: {
+    host?: RelayDispatchHost;
+    env?: Record<string, string | undefined>;
+    extensions?: RelayDispatchExtension[];
+  };
   /** Pi's API is session-bound, so the router resolves the surface per call. */
   surface: (ctx: InvocationContext<M>) => ExtensionSurface<M>;
   /** Directory holding the bundled `skills/` tree. */
@@ -268,7 +281,21 @@ export function createExtension<M extends ModelRef = ModelRef>(deps: ExtensionDe
   // so nothing about a spec-only double changes.
   if (deps.toolRegistrar) {
     const ship = deps.toolShipping ?? ((tool: WorkflowToolSpec) => tool);
-    for (const tool of createWorkflowTools(deps.workflowTools ?? {})) {
+    const specs: WorkflowToolSpec[] = [...createWorkflowTools(deps.workflowTools ?? {})];
+    // Issue #963 — the crate-owned leg-dispatch tool registers beside its
+    // `agentic_workflow_*` siblings (D1); pi-relay's `dispatch_relay` stays for
+    // foreign packets and the namespace prefix keeps the two tokens distinct.
+    if (deps.relayDispatch !== undefined) {
+      specs.push(
+        relayDispatchToolSpec({
+          host: deps.relayDispatch.host,
+          env: deps.relayDispatch.env,
+          extensions: deps.relayDispatch.extensions,
+          agentDir: () => deps.agentDir,
+        }),
+      );
+    }
+    for (const tool of specs) {
       deps.toolRegistrar.registerTool(ship(tool));
     }
   }
