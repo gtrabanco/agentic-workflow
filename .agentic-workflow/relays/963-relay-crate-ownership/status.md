@@ -1,7 +1,7 @@
 # Baton — 963-relay-crate-ownership
 
 State: Active
-Legs: 7 → 8
+Legs: 8 → 9
 Phase: done
 Location: branch `feat/963-relay-pi-package`, pushed at `d9515826c` (the owner merged `main` in `9d960d788`; leg 8's edits + push in `ec9fe037f..d9515826c`; PR [#1026](https://github.com/gtrabanco/agentic-workflow/pull/1026))
 Progress: P1–P8 complete; gate green at `c55428134` (19/19); changeset covers schema/crate/pi minor; PR #1026 open (`Closes #963`); roadmap row 963 `done · [#1026](…)`; two gate reds repaired on the way (`f1af73a1e`). Leg 8: **REVIEW-VERDICT PASS, cycle 1** — AC1–AC8 verified at the head, ac-hash equal to triage, 0 material / 3 report-notes (repaired in-leg: obligations ledger closed 15/15, O15's validator cell corrected, baton trimmed past the budget ceiling).
