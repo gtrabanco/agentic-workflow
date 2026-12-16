@@ -725,6 +725,42 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   on a 99%-full disk) — both pass standalone (node 19/19 at 73s; bun 19/19
   when the box was quieter) and touch nothing this leg changed; the gate's
   `wall: over the 180s wall` note flags the same load inflation.
+- **E23** — 2026-12-16, the P10 gate rerun at leg 7
+  (`bun scripts/local-gate.mjs --skip-network --no-bail --jobs 1`) · exit 1 ·
+  **15 of 19 steps passed** (`schema-build` · `typecheck` · `root-suite` 61s ·
+  `version-parity-content` · `docs-generated-projection` · `unit-lineage` ·
+  `skill-context-budgets` · `journal-carrier-check` · `log-immutability` ·
+  `identity-resolved` · `secret-scan` · `temp-hygiene` · `tmp-gc` ·
+  `worktree-guard` · `rigidity-review`) and **one step red**: `crate-suite-bun`
+  (529s) — 191 PASS lines against 1 FAIL in its truncated tail,
+  `packages/agentic-workflow/test/doc.structure.test.mjs` (220.3s) whose two
+  corpus-wide `owner parity` cases timed out at their 90s per-test budget
+  (the same box-load class G4 recorded). The other suites this unit touched
+  are green inside that run. `doc.structure` standalone on this tree: **19
+  pass / 0 fail in 87.0s at load 4.4**, 123.4s at load 4.35, 161.2s at load
+  6.9 — the two cases 60.7s / 33.2s (the gate's pool inflates them past 90s).
+  The corpus is +11 files / +108 KB at this head vs main (2052 → 2063 md,
+  32.47 MB) — the overrun is the box's ambient load (load 7–13 throughout), not
+  this branch's cost.
+- **E24** — 2026-12-16, the two P10 blockers leg 7 repaired at the source
+  (b8d21a105): (1) `doc-discipline` AC25 was red at leg 6's own relay
+  `log.md` — the entry *narrated* the store filename literal, which is the
+  guard's own pattern → reworded to name the store by its owner (`storePath`),
+  AC25 back to **21 pass / 0 fail**; (2) the `doc.structure` 90s budget crossed
+  in the gate pool → re-measured in the row's own `measured` and `reason` cells
+  (standalone numbers above; no bound widened, the assertion set untouched).
+  Suite checks after both: `tests/run-root-suite.test.mjs` 66/0 ·
+  `doc-discipline` 21/0 · `doc.structure` 19/0.
+- **G5** — 2026-12-16, the P10 gate's three attempt tallies on this loaded box
+  (all `--jobs 1 --skip-network --no-bail`): attempt 1 — 15/19, red
+  `crate-suite-bun` on `doc-discipline` AC25 (E24 repaired) + `doc.structure`
+  (100.4s / 127.4s); attempt 2 — 15/19, red `crate-suite-bun` on
+  `doc.structure` (286s) + `review-due-ban` (27.4s, 4.7s standalone);
+  attempt 3 — 15/19, red `crate-suite-bun` on `doc.structure` (220.3s) only
+  (E23). Every red is a per-test wall-clock timeout inside the job pool with
+  the step's every assertion ahead green and the suite green standalone — a
+  load artifact of this box (99% full disk, load 7–13 from other sessions),
+  not this branch's cost; the unit's own suites pass standalone.
 
 ## Relay seam (ask)
 
@@ -738,13 +774,20 @@ turn's final action. If "inline": run `→ Next:` P2 as its own turn.
 
 ## Next
 
-P9 is green (E20/E21): the docs projection is current and the crate README
-carries the measured benchmarks + the sensor-shape note; the AC25 store-guard
-regression the relay's own charter and bench case had introduced is repaired at
-the source (E21). Next is P10 verification (`bun scripts/local-gate.mjs
---skip-network --no-bail` — the touched suites + the project gate's offline
-subset) · P11 release settle (PR against `main` with `Closes #975`, #867/#868;
-roadmap row 975 via the writer); then the coherence-review leg.
+P10 verification: the gate runs **15/19 steps green** (E23/G5) with one step
+red — `crate-suite-bun`'s `doc.structure.test.mjs`, whose two corpus-wide
+`owner parity` cases cross their measured 90s per-test budget inside the gate
+pool on this loaded box (standalone 19/0 in 87–161s; the corpus is +0.3% vs
+main). Every red across the three attempts is that load-bound wall class the
+unit `local-suite-wall-load-fragility` owns, with the step's assertions green
+inside and the suite green standalone (G5). P10's other gates (unit-doc
+validate, phase-lint fingerprint unchanged, obligation-tags, red-first,
+perf-benchmarks --check, skill-context, docs-generate --check, version-parity,
+reading-coverage, doc-discipline 21/0) are green. Next is P11 release settle
+(PR against `main` with `Closes #975`, #867/#868 folded; the roadmap row 975
+settle via the writer; `roadmap-settle` PASS) — the one command left is a full
+gate PASS on a quiet box (the `local-suite-wall-load-fragility` owner item) or
+the honest reported red; then the coherence-review leg.
 AC1's live-store receipt is E12: warm 667–1,051 ms vs shipped 1,112–2,110 ms,
 identical.
 
