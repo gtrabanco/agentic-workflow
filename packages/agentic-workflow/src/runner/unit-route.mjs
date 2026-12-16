@@ -664,9 +664,9 @@ export function relayAnswer(unitDir, slug, { catalog = null, phases = 0, command
     answer.legs = phases + RELAY_REVIEW_LEGS;
     answer.next = decided
       ? answer.seam === "relays"
-        ? `create ${packet}/ (charter → ${unitDir}/SPEC.md) · set \`State: Active\` in ${packet}/status.md then dispatch_relay(packet: "${packet}", leg: "1") as the final action · legs: ${answer.legs} = ${phases} phases + ${RELAY_REVIEW_LEGS} coherence review`
+        ? `create ${packet}/ (charter → ${unitDir}/SPEC.md) · set \`State: Active\` in ${packet}/status.md then agentic_workflow_dispatch_relay(packet: "${packet}", leg: "1") as the final action · legs: ${answer.legs} = ${phases} phases + ${RELAY_REVIEW_LEGS} coherence review`
         : `run inline per-phase: \`${inline}\` · relay.seam: never records the inline answer for every unit (issue #963 S6)`
-      : `create ${packet}/ (charter → ${unitDir}/SPEC.md) · ASK the owner: relay legs, or inline \`${inline}\` · STOP for the answer · on "relay" set \`State: Active\` in ${packet}/status.md then dispatch_relay(packet: "${packet}", leg: "1") as the final action · legs: ${answer.legs} = ${phases} phases + ${RELAY_REVIEW_LEGS} coherence review`;
+      : `create ${packet}/ (charter → ${unitDir}/SPEC.md) · ASK the owner: relay legs, or inline \`${inline}\` · STOP for the answer · on "relay" set \`State: Active\` in ${packet}/status.md then agentic_workflow_dispatch_relay(packet: "${packet}", leg: "1") as the final action · legs: ${answer.legs} = ${phases} phases + ${RELAY_REVIEW_LEGS} coherence review`;
     return answer;
   }
   const baton = batonOf(status);
