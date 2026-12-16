@@ -27,9 +27,9 @@ precedent informs the options; the design step's tiers still decide.
 
 Provenance kinds and the certainty ceiling are owned by
 `skills/unit-lane/references/DESIGN.md` (§ Provenance); this step journals
-under them — it does not restate the rule. For external paper discovery, the
-trusted AI-research indexes beside arXiv are listed in `docs/research/ATTRIBUTION.md`
-(§ Trusted paper indexes) — discovery aids, never evidence by themselves.
+under them — it does not restate the rule. For external paper discovery,
+prefer full-text indexes that resolve to peer-reviewable or citation-grounded
+sources; a discovery aid is never evidence by itself.
 
 ## Inputs
 
