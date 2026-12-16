@@ -9,7 +9,16 @@
  * returns it while keyword does not — no delta ⇒ hybrid does not ship);
  * the JS-cosine kNN runs over D4's float32-LE BLOBs (decision D11: no
  * second vec0 store).
+ *
+ * The S1 block (975) is the optimized full-pool funnel's red-first suite:
+ * result-identity vs the shipped cosine scan (statement-mirrored baseline),
+ * fetch-column minimality, the consumed row shape, the fused-path metadata
+ * carry, vector-only decorrelation through the query path, and the
+ * malformed-BLOB fail-closed path. Red until P3 lands the rewritten
+ * vectorTopK (column-minimal fetch, bounded top-K) behind these cases.
  */
+
+// test-obligation: protects=packages/agentic-workflow/src/doc/query.mjs,packages/agentic-workflow/src/doc/embeddings.mjs obligations=contract,boundary,failure-path
 
 import { describe, it, before, after } from "node:test";
 import { strictEqual, deepStrictEqual, ok, throws } from "node:assert";
@@ -21,7 +30,7 @@ import { execFileSync } from "node:child_process";
 import { parseDocArgs } from "../src/doc/grammar.mjs";
 import { queryIndex } from "../src/doc/query.mjs";
 import { syncIndex } from "../src/doc/sync.mjs";
-import { embedPendingChunks, encodeVector } from "../src/doc/embeddings.mjs";
+import { embedPendingChunks, encodeVector, decodeVector } from "../src/doc/embeddings.mjs";
 import { openDatabase } from "../src/doc/sqlite.mjs";
 import { storePath } from "../src/doc/store.mjs";
 import { runDocOp } from "../src/doc/retrieval.mjs";
@@ -683,6 +692,194 @@ describe("keyword-only sync declaration (issue #718 S6)", () => {
       strictEqual(warm.store.pending, 0);
     } finally {
       rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+// ── S1 — the optimized vector funnel (975; red until P3) ─────────────────
+// The fixture is purpose-built and warranted by matrix: six families × ten
+// docs over 24 dims, hash-pivot injectivity on the word → dim axis, the
+// biggest family heavier than every smaller one by construction — every
+// warranted answer below is deterministic. RED until P3 exports the seam and
+// lands the rewritten scan: the direct funnel cases fail today on the
+// un-exported `vectorTopK`, and the fetch-minimality case fails on the
+// shipped statement, which still drags path/section/lines/meta for every
+// scanned row. Red shape expected: 3 failures, not a crash of the file.
+
+describe("S1 vector funnel — result identity + fetch minimality (975)", () => {
+  const DIMS = 24;
+  const ROWS = 60;
+  const POOL = 48;
+  const QUERY = "payload-007 alpha-f1";
+
+  /** The embedder's own deterministic vector: word → FNV-1a → dim pivot. */
+  function s1VectorOf(text) {
+    const out = new Array(DIMS).fill(0);
+    const words = String(text).toLowerCase().match(/[a-z0-9]+/g) ?? [];
+    for (const w of words) {
+      let h = 2166136261;
+      for (let k = 0; k < w.length; k++) {
+        h ^= w.charCodeAt(k);
+        h = Math.imul(h, 16777619);
+      }
+      out[Math.abs(h) % DIMS] += 1;
+    }
+    return out;
+  }
+
+  function s1Embedder(model = "s1funnel") {
+    const state = { calls: 0 };
+    return {
+      model,
+      state,
+      async embed(texts) {
+        state.calls += 1;
+        return texts.map(s1VectorOf);
+      },
+    };
+  }
+
+  /** The shipped similarity, mirrored statement for statement (query.mjs's
+   *  cosine minus the F40 throw this fixture never hits): JS float
+   *  arithmetic is spec-ordered, so the mirrored loop is float-identical. */
+  function cosineMirror(a, b) {
+    let dot = 0;
+    let na = 0;
+    let nb = 0;
+    const n = a.length;
+    for (let i = 0; i < n; i++) {
+      dot += a[i] * b[i];
+      na += a[i] * a[i];
+      nb += b[i] * b[i];
+    }
+    const denom = Math.sqrt(na) * Math.sqrt(nb);
+    return denom === 0 ? 0 : dot / denom;
+  }
+
+  /** The shipped scan, verbatim: the baseline P3's rewrite is pinned against.
+   *  Reads the same columns the shipped vectorTopK reads today. */
+  async function baselineRows(qv) {
+    const { db } = await openDatabase(storePath(s1root));
+    try {
+      const rows = db
+        .prepare("select chunk_id, path, section, line_start, line_end, meta, embedding from chunks where embedding is not null")
+        .all();
+      const scored = rows.map((r) => ({ ...r, sim: cosineMirror(decodeVector(r.embedding), qv) }));
+      scored.sort((a, b) => b.sim - a.sim || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+      return scored.slice(0, POOL);
+    } finally {
+      db.close();
+    }
+  }
+
+  /** The documented observation channel: capture every SQL statement the
+   *  funnel prepares through the same prepare path every caller uses. */
+  function instrumented(db) {
+    const statements = [];
+    const orig = db.prepare.bind(db);
+    db.prepare = (sql, ...rest) => {
+      statements.push(String(sql));
+      return orig(sql, ...rest);
+    };
+    return statements;
+  }
+
+  let s1root;
+  before(async () => {
+    s1root = mkdtempSync(join(tmpdir(), "doc-s1funnel-"));
+    execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", "init", "-q"], { cwd: s1root });
+    for (let i = 0; i < ROWS; i++) {
+      const family = `f${i % 6}`;
+      writeFileSync(join(s1root, `d${String(i).padStart(3, "0")}.md`), `# Doc ${i} ${family}\n\npayload-${String(i).padStart(3, "0")} alpha-${family} shard-${String(i).padStart(3, "0")}\n`);
+    }
+    execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", "add", "-A"], { cwd: s1root });
+    execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false", "commit", "-qm", "fixture"], { cwd: s1root });
+    // The injected embedder writes locally with no network; the pass-level
+    // pacing interval is the only real delay, so it is paused here via the
+    // test seam `opts.pacing` — the provider-shaped defaults are for provider
+    // round-trips this fixture never makes.
+    await syncIndex(s1root);
+    await embedPendingChunks(s1root, s1Embedder(), { pacing: { requestsPerMinute: 60000 } });
+  });
+  after(() => {
+    if (s1root && existsSync(s1root)) rmSync(s1root, { recursive: true, force: true });
+  });
+
+  it("S1: vectorTopK returns the shipped cosine scan's pool with order and row metadata intact (result identity)", async () => {
+    const qv = s1VectorOf(QUERY);
+    const expected = (await baselineRows(qv)).map((r) => [r.chunk_id, r.path, r.section, r.line_start, r.line_end, r.meta]);
+    ok(expected.length === POOL, `baseline answers ${expected.length}, wanted the pinned pool ${POOL}`);
+    // Dynamic: the seam is P3's export — red on the missing name, never a
+    // link-time failure that kills the file.
+    const { vectorTopK } = await import("../src/doc/query.mjs");
+    const { db } = await openDatabase(storePath(s1root));
+    try {
+      const got = await vectorTopK(db, qv, POOL);
+      const gotT = got.map((r) => [r.chunk_id, r.path, r.section, r.line_start, r.line_end, r.meta]);
+      deepStrictEqual(gotT, expected);
+    } finally {
+      db.close();
+    }
+  });
+
+  it("S1: the scan statement fetches the vector alone — no path/section/lines/meta/body columns per scanned row (fetch-column minimality)", async () => {
+    const { vectorTopK } = await import("../src/doc/query.mjs");
+    const { db } = await openDatabase(storePath(s1root));
+    try {
+      const statements = instrumented(db);
+      await vectorTopK(db, s1VectorOf(QUERY), POOL);
+      ok(statements.length >= 1, "vectorTopK never prepared a statement — the funnel writes its read inline or per row, unobservable");
+      const scans = statements.filter((sql) => /\bembedding\b/.test(sql));
+      ok(scans.length >= 1, `no statement fetches the vector column: ${JSON.stringify(statements)}`);
+      for (const sql of scans) {
+        ok(!/\b(path|section|line_start|line_end|meta|body)\b/i.test(sql), `the scan drags metadata per scanned row: ${sql}`);
+      }
+    } finally {
+      db.close();
+    }
+  });
+
+  it("S1: the funnel's rows still carry every key the fused path consumes (consumed row shape unchanged)", async () => {
+    const { vectorTopK } = await import("../src/doc/query.mjs");
+    const { db } = await openDatabase(storePath(s1root));
+    try {
+      const got = await vectorTopK(db, s1VectorOf(QUERY), POOL);
+      ok(got.length >= 1 && got.length <= POOL);
+      for (const key of ["chunk_id", "path", "section", "line_start", "line_end", "meta"]) {
+        ok(key in got[0], `the rewritten funnel dropped ${key} — fuseRrf/toResults consume it`);
+      }
+    } finally {
+      db.close();
+    }
+  });
+
+  it("S1: fused candidates keep envelope-valid result rows through the query path (metadata preserved)", async () => {
+    const env = await queryIndex(s1root, QUERY, {}, { mode: "hybrid", embedder: s1Embedder() });
+    deepStrictEqual(env.degradations, []);
+    ok(env.results.length >= 1);
+    for (const r of env.results) deepStrictEqual(Object.keys(r), ["path", "section", "lines", "score", "meta"]);
+  });
+
+  it("S1: vector-only decorrelation — a query sharing no corpus term still ranks hybrid results (34% counter-example)", async () => {
+    const e = s1Embedder();
+    const env = await queryIndex(s1root, "unseen corpus shard relevant", {}, { mode: "hybrid", embedder: e });
+    deepStrictEqual(env.degradations, []);
+    ok(env.results.length >= 1, "vector-only candidates must reach the fused answer");
+    strictEqual(e.state.calls, 1);
+  });
+
+  it("S1: a fake-shape embedded vector degrades with embeddings-model-mismatch — the rewritten scan fails closed too (fail-closed decode)", async () => {
+    const { db: raw } = await openDatabase(storePath(s1root));
+    const row = raw.prepare("select chunk_id, embedding from chunks where embedding is not null order by chunk_id limit 1").get();
+    const good = row.embedding;
+    raw.prepare("update chunks set embedding = ? where chunk_id = ?").run(encodeVector([1, 2, 3]), row.chunk_id);
+    try {
+      const env = await queryIndex(s1root, QUERY, {}, { mode: "hybrid", embedder: s1Embedder() });
+      deepStrictEqual(env.degradations, ["embeddings-model-mismatch"]);
+      ok(env.results.some((r) => r.path.startsWith("d0")), "keyword results survive");
+    } finally {
+      raw.prepare("update chunks set embedding = ? where chunk_id = ?").run(good, row.chunk_id);
+      raw.close();
     }
   });
 });
