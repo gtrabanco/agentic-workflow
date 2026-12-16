@@ -1636,19 +1636,15 @@ function refineLanesByCohesion({ model, batchOf, fileClaims, overlapDefers }) {
       if (hubCollidesOutside) continue;
       const groups = [];
       if (hubMembers.length > 0) groups.push([...hubMembers]);
-      // Greedy colouring: a member joins the first sub-group whose members
-      // share no claim with it; a member colliding with every open sub-group
-      // opens its own. Members that collide stay serialized in one sub-group
-      // (never presented in parallel), so the colouring can only reduce the
-      // serial depth the whole lane had.
+      // Greedy colouring: a member joins the first open sub-group it COLLIDES
+      // with (that pair serializes inside one lane, ordered, so it is never a
+      // file-overlap finding); a member that collides with no open sub-group
+      // opens its own, so provably disjoint members land in separate parallel
+      // sub-groups instead of being fused into one serial lane (#865 S1, B1).
       const colour = (pool) => {
         const buckets = [];
         for (const number of pool) {
-          // A member joins the first sub-group it collides with nobody in; a
-          // member colliding with every open sub-group joins the first one
-          // (it stays serialized beside the peers it collides with, never a
-          // parallel lane of its own).
-          const bucket = buckets.find((group) => group.every((peer) => !shared(number, peer))) ?? buckets[0];
+          const bucket = buckets.find((group) => group.some((peer) => shared(number, peer)));
           if (bucket === undefined) buckets.push([number]);
           else bucket.push(number);
         }
@@ -1661,8 +1657,12 @@ function refineLanesByCohesion({ model, batchOf, fileClaims, overlapDefers }) {
       else for (const number of untokenizable) groups[0].push(number);
       // Strictly additive: a cohesion split only earns lane rows when it holds
       // two or more sub-groups. A single sub-group that is today's whole lane is
-      // never re-labelled — the lane stays exactly as it was.
+      // never re-labelled — the lane stays exactly as it was. A two-member
+      // disjoint lane (no hub, no untokenizable member) is today's whole lane
+      // in its serial form (#449 S5), so it never splits: the lift the probe
+      // measured needs a hub or a third member to break a serial chain.
       if (groups.length < 2) continue;
+      if (members.length < 3 && untokenizable.length === 0 && hubs.length === 0) continue;
       const entries = groups.map((group) => {
         const sorted = [...group].sort((a, b) => a - b);
         const carriesHub = hubs.length > 0 && hubMembers.some((n) => sorted.includes(n));
@@ -1899,8 +1899,18 @@ function parallelPairs(batches, launched, launchedSurfaces, overlapDefers) {
     if (!surfacesOf.has(number)) surfacesOf.set(number, new Set());
     surfacesOf.get(number).add(surface);
   };
+  // A cohesion sub-group lane key (`docs#2`, issue #865) is the declared
+  // surface plus the sub-group index: the occupant's declared surface is the
+  // base key, so a sub-group lane still shares its surface with an in-flight
+  // unit on that surface (the pair is not presented parallel) and two
+  // sub-groups of one split lane are provably disjoint (the split proved it)
+  // — neither is a file-overlap finding.
+  const baseSurface = (surface) => {
+    const cut = surface.lastIndexOf("#");
+    return cut > 0 ? surface.slice(0, cut) : surface;
+  };
   for (const batch of batches) {
-    for (const lane of batch.lanes) for (const row of lane.issues) add(row.number, lane.surface);
+    for (const lane of batch.lanes) for (const row of lane.issues) add(row.number, baseSurface(lane.surface));
   }
   for (const entry of launched) {
     const surfaces = launchedSurfaces.get(entry.number) ?? new Set();
