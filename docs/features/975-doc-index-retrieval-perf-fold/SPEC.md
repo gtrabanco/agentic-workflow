@@ -368,7 +368,7 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **P1** — 2026-12-16, worktree + unit doc + pre-spec cut · commit dbeb2e35f.
 - **P2** — 2026-12-16, research pass landed (sources ledger INV-001..013, E5/E6) · commit 85c1bd710.
 - **P3** — 2026-12-16, design pass staged (four open questions Q1–Q4 with
-  receipts and options, ask pane cut, E7 floor probes) · pending-commit.
+  receipts and options, ask pane cut, E7 floor probes) · commit 917fe6f0b.
 - **D1** — 2026-12-16, lane-routing decision (recorded in session; authority:
   the invocation + `aw-apply` §Routing evidence): the request arrived as the
   lane's own `--from-issue #975` invocation on the unit's prepared worktree —
