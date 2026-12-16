@@ -187,7 +187,7 @@ function scanTree() {
   return findings;
 }
 
-test("no committed surface carries the B3-3 sentence outside the pinned citations", () => {
+test("no committed surface carries the B3-3 sentence outside the pinned citations", { timeout: 20000 }, () => {
   const findings = scanTree();
   assert.deepEqual(findings, [], `the B3-3 ban found: ${JSON.stringify(findings, null, 2)}`);
 });

@@ -1,4 +1,5 @@
-# The journal fragment carrier's PR-time shape check (issue #783 S2).
+# The journal fragment carrier's forge-time shape check (issue #783 S2, re-cut
+# when the PR trigger proved recursion-dead).
 #
 # Until this workflow, the only machine gate over fragment *shape* was the local
 # gate's `journal-carrier-check` step, which rides the pre-push hook. Two
@@ -8,16 +9,33 @@
 # nothing on the forge had looked. A gate that depends on one laptop's hook is a
 # gate the repository does not have.
 #
-# So the carrier is checked on every pull request whose diff touches it. The
-# command is not written here: it is the argv the local gate's
+# The first cut ran on `pull_request` over the carrier's paths — and never fired
+# for the one PR that matters most: the weekly batch is created with
+# `GITHUB_TOKEN` (the repo carries no JOURNAL_PR_TOKEN secret), and GitHub
+# never runs a workflow for an event that token created. Every weekly journal
+# PR shipped a startup-failed run with zero jobs and a red X (PR #1010, run
+# 49699812590); no `if:` can help, because the run dies before any job exists.
+#
+# So the follower rides the aggregation's own `workflow_run` event, which fires
+# in the base repository's context whatever token created the batch PR. It
+# waits for the aggregation to settle, runs only behind a successful push (a
+# failed push leaves no new carrier to check), checks out the tree the
+# aggregation produced (`workflow_run.head_sha` — also the batch PR's head),
+# and runs the same command. Per-branch coverage for human commits keeps its
+# older carriers: the local gate's `journal-carrier-check` (the pre-push hook)
+# and the aggregator's own fail-closed validate-then-mutate, whose receipt the
+# aggregation tees into its run summary.
+#
+# The command is not written here: it is the argv the local gate's
 # `journal-carrier-check` step declares (`scripts/local-gate.mjs` STEPS), and
-# `scripts/journal-carrier-ci.test.mjs` fails when the two drift — two copies of
+# `tests/journal-carrier-ci.test.mjs` fails when the two drift — two copies of
 # one grammar is the split the journal's own contract forbids.
 #
-# Deliberately NOT a required status check: a `paths`-filtered workflow leaves
-# its check `pending` on a pull request that touches nothing in the carrier, so
-# a required one would block every unrelated PR. Making it required is a
-# forge-side decision, and it needs the filter relaxed first.
+# Deliberately NOT a required status check: a `workflow_run` follower reports
+# on the followed run's ref, and the batch PR's merge gate stays the
+# aggregator's own fail-closed validate-then-mutate. Making it required is a
+# forge-side decision, and it needs GitHub's check-run wiring for
+# workflow_run events resolved first.
 #
 # The verdict is the command's exit code (0 conforming, 2 a refusal naming every
 # fault) — never masked here — and the refusal block lands in the run summary so
@@ -26,25 +44,36 @@
 name: journal-carrier
 
 on:
-  pull_request:
-    paths:
-      - ".agentic-workflow/journal/**"
+  workflow_run:
+    workflows:
+      - journal-aggregate
+    types:
+      - completed
 
 permissions:
   contents: read
 
 concurrency:
-  group: journal-carrier-${{ github.ref }}
+  # One follower per aggregation run; a re-run of the same aggregation
+  # replaces, never doubles, the verdict.
+  group: journal-carrier-${{ github.event.workflow_run.id }}
   cancel-in-progress: true
 
 jobs:
   carrier:
+    # A failed aggregation consumed nothing and pushed nothing — there is no
+    # new carrier to check, and re-checking the old tree is noise. A skipped
+    # upstream run is the same answer.
+    if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.0
         with:
+          # The tree the aggregation pushed — the batch PR's head commit — not
+          # the default branch a workflow_run event would otherwise check out.
+          ref: ${{ github.event.workflow_run.head_sha }}
           fetch-depth: 1
 
       - name: Setup Node

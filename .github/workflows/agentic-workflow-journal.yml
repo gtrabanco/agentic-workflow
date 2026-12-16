@@ -73,6 +73,13 @@ jobs:
       # place — fragments are never lost, only delayed). An already-consumed
       # fragment is dropped without appending again, which makes re-running
       # against a branch that consumed earlier batches a correct no-op.
+      # The receipt is teed into the run summary (CI-6, unit
+      # local-journal-carrier-workflow-run): with `set -euo pipefail` a
+      # refusal fails the step, and the summary shows the refusal names and
+      # the `quarantined` rows without opening the log — a red run explains
+      # itself. Deliberately NO pre-push `journal aggregate --check`: the
+      # aggregator is validate-then-mutate and a mechanical byte fault must
+      # reach quarantine, never deadlock the weekly batch (issue #927).
       - name: Aggregate into the week branch
         id: aggregate
         run: |
@@ -95,7 +102,7 @@ jobs:
           git config user.name "journal-bot"
           git config user.email "journal-bot@users.noreply.github.com"
 
-          node packages/agentic-workflow/bin/agentic-workflow.mjs journal aggregate
+          node packages/agentic-workflow/bin/agentic-workflow.mjs journal aggregate 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
 
           git add .agentic-workflow/journal docs/LOGS.md
           if git diff --cached --quiet; then
@@ -115,12 +122,13 @@ jobs:
       #
       # GH_TOKEN prefers the optional JOURNAL_PR_TOKEN secret: GitHub does not
       # run workflows for an event a GITHUB_TOKEN created (its recursion
-      # prevention), so a PR opened with the default token gets its
-      # `journal-carrier` pull_request run failed at startup with 0 jobs
-      # ("This run likely failed because of a workflow file issue"). With the
-      # secret the PR carries its owner's credential and the carrier check runs
-      # normally; without it the fallback keeps aggregating and that check stays
-      # skipped by GitHub.
+      # prevention), so a PR opened with the default token cannot carry PR-time
+      # checks. The carrier check no longer needs one — it follows this
+      # workflow's own `workflow_run` event (journal-carrier.yml), which fires
+      # in the base context whatever token created the PR (unit
+      # local-journal-carrier-workflow-run). The optional secret remains for a
+      # project that wants the batch PR to carry OTHER PR-event checks beyond
+      # this pair; without it the fallback keeps aggregating.
       - name: Merge the batch PR
         if: steps.aggregate.outputs.pushed == '1'
         env:

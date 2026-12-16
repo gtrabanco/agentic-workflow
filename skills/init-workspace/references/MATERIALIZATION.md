@@ -2,9 +2,9 @@
 
 The engineering interview records, per boundary, whether it is enforced by a
 machine or **by prose only** (`ENGINEERING_INTERVIEW.md` §Boundary enforcement
-rows). A `prose-only` answer is honest, and it is the exact defect the mapped
-analysis names: *a boundary that lives in a reviewer's memory is not a boundary*
-(`docs/research/2026-11-15-all-code-is-slop-mapping.md`, point 2). This round is
+rows). A `prose-only` answer is honest, and it is the exact defect this round
+closes: a boundary that lives only in a reviewer's memory is not a boundary.
+This round is
 the last mile the workflow can own — it materializes **the decision**, never the
 verification:
 
