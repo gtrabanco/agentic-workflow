@@ -542,15 +542,23 @@ reviewer re-runs a line instead of trusting a table.
 - **E8** — 2026-12-16, `runner phase-lint docs/features/963-relay-crate-ownership/SPEC.md` · exit 0 · `PASS`, fingerprint `49cb78e1e1abfbf0a213a88f2bc2293b2c131f3c1177d003b2277276dd02af35`, 8/8 phases; one rewording round (box-4 arrows chain, box-5 standalone-or and decision word) repaired the wording, never a rule
 - **E9** — 2026-12-16, `runner unit-doc 963-relay-crate-ownership validate` · exit 0 · `ok: true, violations: []` — the plan-done document carries its ledger homes
 - **E10** — 2026-12-16, planning provenance: 20 `INV-*` rows + 8 `CLAIM-*` rows in `sources.md`, 12 `PE-*` rows in `planning-evidence.md`, 15 `O*` rows in `planning-obligations.md` — every claim carries a source or an owner answer; the 11 owner decisions recorded in `decisions.md` with their issue receipts
+- **E11** — 2026-12-16, leg 1 (P1) red run: `bun test test/config-contract.test.mjs` in `packages/agentic-workflow-schema` · exit 1 · `bbce80aa6`: `SyntaxError: Export named 'RELAY_TRANSPORTS' not found in module …/dist/index.js` — the widened-vocabulary suite lands before its implementation (IR4)
+- **E12** — 2026-12-16, leg 1 (P1) green run: `bun run test` in `packages/agentic-workflow-schema` · exit 0 · `e4119f69e`: 1228 pass, 0 fail across 66 files after `bun run generate:config-schema` regenerated `config.schema.json` (13 insertions, 2 deletions) and `bun scripts/lint-changeset.mjs .changeset/963-relay-crate-ownership.md` printed `ok`
+- **E13** — 2026-12-16, leg 1 (P1) regression sweep: crate `bun test` and pi package `bun run test` ran after the widening · `packages/agentic-workflow/test/relay-route.test.mjs` exits 1 with 4 failures, all in the old two-value seam contract (the regex at `:97` and the `absent = ask` assumptions at `:116`, `:135`, `:152`, `:160`, `:278`) — expected contract move owned by P3; the pi package is green (1360 pass, 0 fail, 111 files); `runner test-impact --base 43f3afeab` reported `targeted` with 9 suites, 8 of them green (`review-loop-discipline` collects 0 tests in its bun leg, pre-existing)
 
 ## Next
 
-Commit the planning artifacts, then the execution hand-off: the fused design+plan
-pass is complete (zero owner questions — every claim settled by provenance or an
-owner answer already on record), so the lane hands off `/execute-phase
-963-relay-crate-ownership P1 (tier: cheap)`; the Relay bootstrap question (legs
-or inline) is the owner's — the packet is not yet seeded and `relay.seam: ask`
-leaves the answer open.
+Leg 2 continues at P2 (crate `legIdentityOf()`): its suite lands red-first beside
+`packages/agentic-workflow/src/relay/dispatch.mjs` (validator: `bun test
+packages/agentic-workflow/test/relay-identity.test.mjs` exits 0). P1 is complete:
+the schema package's `RELAY_SEAMS` is four values with `relays` default,
+`RELAY_TRANSPORTS` is published, `relay.transport` is in the section with its
+normalizer, `config.schema.json` is regenerated and the changeset declares the
+schema minor. Two known-red suites the executor must not treat as new: the 4
+`relay-route.test.mjs` seam-contract cases (P3 re-pins them) and
+`packages/agentic-workflow/test/doc.structure.test.mjs`'s `owner parity` case,
+which timed out under the 120s root bound before this change and is recorded as
+the pre-existing issue the gate run inherits.
 
 ## References
 
