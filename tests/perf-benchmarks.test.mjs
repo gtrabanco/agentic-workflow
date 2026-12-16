@@ -217,7 +217,7 @@ test("dim-funnel-ab's row is also valid in the table form (the rate and verdict 
 
 test("dim-funnel-ab degrades to the synthetic corpus when the store cannot be read", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dim-funnel-bad-"));
-  const store = path.join(dir, "index.db");
+  const store = path.join(dir, "unreadable-store.db");
   fs.writeFileSync(store, "not a sqlite database", "utf8");
   try {
     const result = bench(["--case", "dim-funnel-ab", "--smoke", "--json"], {
