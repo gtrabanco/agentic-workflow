@@ -248,10 +248,11 @@ E15 | 2026-12-16 | `bun test packages/agentic-workflow-schema/test/batch-schedul
 E16 | 2026-12-16 | `agentic-workflow batch-scheduler --no-state --json-only --root .` (live work graph at 64ef204b1) vs the same command at `51e77ff53` | exit 0 both | measured evidence for AC4: 4 waves both sides, 22 batched issues both sides; the 14-member `docs` lane split into `docs#1` (9 members) and `docs#2` (5 — the hub claimants of `docs/workflow/GATE_INVENTORY.md`), batch-1 widest lane 14 → 12; recorded in `docs/workflow/TIER_COST.md` § Measured evidence (`rg -c cohesion` → 1) | P4 evidence
 E17 | 2026-12-16 | `bun test packages/agentic-workflow/test/roadmap-settle.test.mjs` + `agentic-workflow roadmap docs/ROADMAP.md rowUpsert` | 14 pass · 0 fail (was 13 pass · 1 fail) | the roadmap row's slug cell `cohesion-aware-lane-refinement` disagreed with the unit folder `865-batch-cohesion-lanes` (pre-existing from the plan commit); re-aligned via the roadmap writer so the live-tree settle gate is green | P3 record fix
 E18 | 2026-12-16 | `gh issue comment 837 --body-file …` | exit 0 · https://github.com/gtrabanco/agentic-workflow/issues/837#issuecomment-7759803806 | AC6 landed: the probe-receipt pointer comment posted on #837 naming the delivered unit (#865), the live re-run table (4 waves both sides, docs lane 14 → 9+5, widest lane 14 → 12) and the default-off hub isolation. #837 carries no roadmap/fix-index row (probe-only, closed 2026-12-07, no fix folder) — the status row to update is the forge issue state itself, which stays CLOSED; nothing in the tree to re-write | P5
+E19 | 2026-12-16 | `bun scripts/local-gate.mjs --jobs 2` at 7130f2463 | exit 0 · 23 steps · 318s | P6 close gate green at the unit head: both package suites (schema 1231 pass · agentic-workflow 192 suites), the batch-scheduler suite 118 pass, the root suites, docs-generated-projection, reading-coverage, runner-launcher-drift, red-first PASS, version-parity with the changeset | P6
 
 ## Next
 
-The single next action: `/execute-phase 865-batch-cohesion-lanes P6 (tier: cheap)` — the root gate at close (`bun scripts/local-gate.mjs`, green at 6c276f40b with 23 steps), then the coherence-review leg. P1 landed red-first at 4b103b539; P2 landed at 779af40d2; P3 landed at bc5a2a656 + 64ef204b1; P4 evidence at 64ef204b1; P5 comment on #837 at E18.
+The single next action: the coherence-review leg (relay leg 4) — implementation is done (P1–P6 landed, gate green at 7130f2463); the final review pass is pending.
 
 ## References
 
