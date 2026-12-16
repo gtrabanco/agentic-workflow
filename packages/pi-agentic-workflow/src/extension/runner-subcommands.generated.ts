@@ -34,6 +34,7 @@ export const PUBLISHED_RUNNER_SUBCOMMANDS = [
   "gate-receipt",
   "git-identity-check",
   "guard-command",
+  "guide-bytes",
   "help",
   "journal",
   "journal-corpus",
