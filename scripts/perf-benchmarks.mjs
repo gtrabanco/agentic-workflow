@@ -569,10 +569,26 @@ const CASES = [
     make(scale) {
       const store = resolveDimFunnelStore();
       if (!store) return dimFunnelSynthetic(scale);
-      const db = new DatabaseSync(store, { readOnly: true });
-      const records = db
-        .prepare("select rowid as rid, chunk_id, path, section, embedding from chunks where embedding is not null")
-        .all();
+      // A store that cannot be opened or read (a corrupt image, or a hot
+      // rollback journal blocking a read-only open) is the same "no live store"
+      // the absent-store path already handles: the smoke run stays runnable and
+      // the synthetic corpus names itself in `dataset` so the verdict is never
+      // confused for a live-store one.
+      let db = null;
+      let records = null;
+      try {
+        db = new DatabaseSync(store, { readOnly: true });
+        records = db
+          .prepare("select rowid as rid, chunk_id, path, section, embedding from chunks where embedding is not null")
+          .all();
+      } catch {
+        try {
+          db?.close();
+        } catch {
+          // the failed open leaves nothing to close
+        }
+        return dimFunnelSynthetic(scale);
+      }
       if (records.length === 0) {
         db.close();
         return dimFunnelSynthetic(scale);
