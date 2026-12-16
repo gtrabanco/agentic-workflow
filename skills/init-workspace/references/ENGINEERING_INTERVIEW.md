@@ -32,10 +32,12 @@ carries both halves:
 - `applies-when` — the condition under which the question is asked at all, so
   a simple install never earns the full bank.
 
-The evidence base is the checklist-first measurement (arXiv 2610.01769, CONTRA:
-structured checklists beat both a raw prompt and a free clarifying round at
-fewer tokens; arXiv 2610.22382: same-model elicitation measured negative). The
-rule is mechanical: `charter check` refuses a row with one
+The evidence base is the checklist-first measurement recorded in
+`docs/research/2026-11-12-input-quality-and-editing/` (a structured checklist
+beat both a raw prompt and a free clarifying round, at fewer tokens), and the
+owner-directed mapping in `docs/research/2026-11-15-all-code-is-slop-mapping.md`
+(the talk's point 2: a boundary kept only in a reviewer's memory is not a
+boundary). The rule is mechanical: `charter check` refuses a row with one
 toggled behaviour or with no ask condition.
 
 ## The team-adaptation knob

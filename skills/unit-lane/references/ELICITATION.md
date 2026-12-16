@@ -23,7 +23,7 @@ request ──▶ pre-spec@1 ──▶ triage ──▶ design (DESIGN.md's ask 
 
 1. **Fill the checklist from what is already known** — the request's own words,
    the tree, the docs, prior units. Checklist-first beats a free interview on
-   quality *and* tokens (arXiv 2610.01769, CONTRA).
+   quality *and* tokens (`docs/research/2026-11-12-input-quality-and-editing/`).
 2. **Take the cheap default** where the bank declares one and nothing answers it:
    a dated assumption, correctable by the owner.
 3. **Ask** only what survives both, one question per turn, through the published
@@ -108,7 +108,7 @@ expensive-to-decide item the cost table in `skills/unit-lane/references/DESIGN.m
   `open-question` row; the next question waits until the first has its
   `decision` row. Two failure modes are measured — implement-too-fast and
   ask-about-everything — and one-at-a-time against a filled checklist is the
-  policy that avoids both (arXiv 2610.01769, CONTRA).
+  policy that avoids both (`docs/research/2026-11-12-input-quality-and-editing/`).
 - **`questions: none` needs its why.** Simple work earning no question is a
   legitimate, recorded answer (`none — the request names the actor, the
   observation and the non-goals`); an unexplained `none` is the ask-everything
@@ -127,7 +127,7 @@ expensive-to-decide item the cost table in `skills/unit-lane/references/DESIGN.m
 
 The elicitor must not share the implementer's model family: same-model
 elicitation measured **negative** strict pass@1 while a cross-model pipeline
-gained 6.3 points (arXiv 2610.22382 — same-model elicitation measured negative).
+gained 6.3 points (`docs/research/2026-11-12-input-quality-and-editing/`).
 
 The pre-spec declares both families, and the check refuses a pair that is equal
 **and silent**. An operator with one family cannot conjure a second, so the

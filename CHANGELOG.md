@@ -125,8 +125,6 @@ How pinning actually works, verified against the `skills` CLI:
 #### [`@gtrabanco/pi-agentic-workflow`](packages/pi-agentic-workflow/)
 | Version | Date | Type | What changed |
 |---|---|---|---|
-| 5.0.4 | 2026-12-16 | patch | docs(research): paperswithcode.co and AlphaXiv become trusted paper indexes beside arXiv in the attribution ledger, cited from the lane's research step |
-|---|---|---|---|
 | 5.0.3 | 2026-12-15 | patch | Unified train bump — re-bundles the runner-contract skill at the 5.0.3 pin; the #991 crate fix rides the moved dependency pin |
 | 5.0.2 | 2026-12-12 | patch | Unified train bump — re-bundles the runner-contract skill at the 5.0.2 pin; the #926 crate fix rides the moved dependency pin |
 | 5.0.1 | 2026-12-01 | minor | feat(lane): two definition-stage scope guards — objective alignment and closed task citation (issue #745) (skills: unit-lane) · feat(757): /flow and /draft bootstrap from a tracked issue number · fix(pi-package): the shipped-changelog peer check reads the row inside the package's own companion table |
