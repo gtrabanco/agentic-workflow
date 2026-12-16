@@ -4456,6 +4456,8 @@ export {
   GUARD_NAMES,
   RELAY_SEAMS,
   RELAY_SEAM_DEFAULT,
+  RELAY_TRANSPORTS,
+  RELAY_TRANSPORT_DEFAULT,
   composeConfigSchema,
   configFileCandidates,
   effectiveSections,
@@ -4464,6 +4466,7 @@ export {
   normalizeGuard,
   normalizeLogSession,
   normalizeRelaySeam,
+  normalizeRelayTransport,
   resolveConfigDocuments,
   resolveConfigFileName,
   sanitizeJsonSchema,
@@ -4485,6 +4488,7 @@ export type {
   ResolvedConfig,
   ResolvedGuardConfig,
   RelaySeam,
+  RelayTransport,
 } from "./config.js";
 export { parseJsonc, stringifyJsoncValue } from "./config-jsonc.js";
 export type { JsoncError, JsoncResult } from "./config-jsonc.js";

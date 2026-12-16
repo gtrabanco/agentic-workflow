@@ -522,25 +522,51 @@ export const BATCH_SCHEDULER_SCHEMA: JsonSchema = publish({
 });
 
 /**
- * The owner's default answer at the lane's Relay seam (issue #722).
+ * The owner's default answer at the lane's Relay seam (issue #722, widened by
+ * issue #963 D5).
  *
- * When pi-web is present and the unit's packet is `bootstrap-needed` or `draft`,
- * the lane asks the owner one question — relay legs, or the inline per-phase
- * hand-off — and stops for the answer. This vocabulary is only the **preselected**
- * answer: neither value skips the question, and neither can bypass pi-web's own
- * `dispatch_relay` consent gate, which is why no `auto` value exists.
+ * `ask` and `inline` keep their #722 meaning: the question is printed, and
+ * neither value skips it — both are the migration-compatible reading of a
+ * config written before the widening. `relays` and `never` are the decided
+ * answers: the lane acts on them by code and never prints the question.
+ * Nothing here can bypass pi-web's own `dispatch_relay` consent gate or the
+ * subagent delegation policy, which is why no other value exists.
  */
-export const RELAY_SEAMS = Object.freeze(["ask", "inline"] as const);
+export const RELAY_SEAMS = Object.freeze(["ask", "inline", "relays", "never"] as const);
 export type RelaySeam = (typeof RELAY_SEAMS)[number];
-/** Absent or refused means the question stays open. */
-export const RELAY_SEAM_DEFAULT: RelaySeam = "ask";
+/** The decided answer: relays for every unit, no question. */
+export const RELAY_SEAM_DEFAULT: RelaySeam = "relays";
 
 /**
- * A reader's normalization: only `inline` selects the inline preselection, so a
- * missing, malformed or retired value can never quietly turn the question off.
+ * A reader's normalization: an unrecognized or absent value reads the shipped
+ * default (`relays`). `ask` and `inline` survive verbatim, so a #722-era file
+ * resolves byte-identically.
  */
 export function normalizeRelaySeam(value: unknown): RelaySeam {
-  return value === "inline" ? "inline" : RELAY_SEAM_DEFAULT;
+  return value === "ask" || value === "inline" || value === "never" || value === "relays" ? value : RELAY_SEAM_DEFAULT;
+}
+
+/**
+ * How a relay leg is dispatched (issue #963 S4/S5).
+ *
+ * The shipped natives only: `auto` probes the pi-web bridge and any consented
+ * extension-registered transport, `subagent` keeps legs alive headless through
+ * the shared subagents manager, `pi-web` uses the session-dispatch bridge. An
+ * extension transport is reached through `auto`'s discovery — never through
+ * this vocabulary (§859's consent gate, not this enum).
+ */
+export const RELAY_TRANSPORTS = Object.freeze(["auto", "subagent", "pi-web"] as const);
+export type RelayTransport = (typeof RELAY_TRANSPORTS)[number];
+/** Probe the bridge and the consented extensions at dispatch time. */
+export const RELAY_TRANSPORT_DEFAULT: RelayTransport = "auto";
+
+/**
+ * A reader's normalization: an unrecognized or absent value reads `auto`, so
+ * it never quietly pins a concrete transport (and an explicit value's refusal
+ * stays the dispatch resolver's job, never the reader's).
+ */
+export function normalizeRelayTransport(value: unknown): RelayTransport {
+  return value === "subagent" || value === "pi-web" || value === "auto" ? value : RELAY_TRANSPORT_DEFAULT;
 }
 
 /**
@@ -902,7 +928,7 @@ export const BASE_CONFIG_SECTIONS: readonly ConfigSectionSpec[] = [
     category: "feature",
     file: BASE_CONFIG_STEM,
     path: ["relay"],
-    description: "The owner's default answer at the lane's Relay seam: ask (the question stays open) or inline (preselect the inline per-phase hand-off). Absent means ask; neither value skips the question or bypasses pi-web's own dispatch consent gate (issue #722).",
+    description: "The owner's default answer at the lane's Relay seam and the transport a leg dispatches on: seam ask | inline | relays | never (absent reads relays, a decided answer the lane executes by code) and transport auto | subagent | pi-web (absent reads auto, probing the bridge and the consented extensions). Neither value bypasses pi-web's own dispatch consent gate (issue #722, #963).",
     schema: {
       type: "object",
       additionalProperties: false,
@@ -910,11 +936,16 @@ export const BASE_CONFIG_SECTIONS: readonly ConfigSectionSpec[] = [
         seam: {
           type: "string",
           enum: [...RELAY_SEAMS],
-          description: "The answer the lane's relay-or-inline question preselects: ask or inline; absent means ask, and inline never skips the question.",
+          description: "The owner's answer at the lane's relay-or-inline question: ask and inline print the question (#722), relays and never are the decided answers the lane executes by code.",
+        },
+        transport: {
+          type: "string",
+          enum: [...RELAY_TRANSPORTS],
+          description: "The transport a relay leg dispatches on: auto probes the pi-web bridge and the consented extension transports, subagent and pi-web pin one and fail closed when it is unavailable.",
         },
       },
     },
-    defaults: { seam: RELAY_SEAM_DEFAULT },
+    defaults: { seam: RELAY_SEAM_DEFAULT, transport: RELAY_TRANSPORT_DEFAULT },
   },
   {
     key: "secretsScan",
