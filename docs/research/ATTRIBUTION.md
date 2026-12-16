@@ -19,21 +19,6 @@ Rules that compose with this ledger:
 - A paper cited in an issue as evidence but **not** incorporated into a surface
   is marked `evidence only` — it shaped a decision, nothing was copied.
 
-## Trusted paper indexes
-
-For AI/SE research, discovery and retrieval — both full-text
-or citation-grounded discussion — may use, beside [arXiv](https://arxiv.org/),
-these two trusted indexes (recorded by owner direction, 2026-12-16):
-
-- [paperswithcode.co](https://paperswithcode.co/) — papers linked to code and
-  benchmarks; useful to verify that a claimed mechanism has a runnable artifact.
-- [AlphaXiv](https://www.alphaxiv.org/) — arXiv papers with community discussion,
-  reproductions and citation context; useful to check how a paper's claims
-  survived before adopting one as evidence.
-
-An index entry is a discovery aid, never evidence by itself: every claim adopted
-still cites the paper it points at (arXiv id or venue), and the sweep verdicts above stay the layer that weighs it.
-
 ## Incorporated papers
 
 | Date | Source | What we took | Kind | Where it landed |
