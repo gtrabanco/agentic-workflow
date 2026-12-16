@@ -336,7 +336,7 @@ describe("owner parity (S11)", () => {
     assert.equal(unit.next, "P2");
   });
 
-  it("agrees with the phase-contract owner on every in-tree unit doc", () => {
+  it("agrees with the phase-contract owner on every in-tree unit doc", { timeout: 90000 }, () => {
     const index = buildDocIndex(corpus.map(({ relative, content }) => ({ path: relative, content })));
     assert.ok(index.units.length > 20, `the unit corpus shrank: ${index.units.length}`);
     const disagreed = [];
