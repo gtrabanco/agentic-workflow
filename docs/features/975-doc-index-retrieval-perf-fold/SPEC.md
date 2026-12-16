@@ -346,7 +346,7 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   --json-only` 6.6–7.1s; spawn shim census: 22 spawns/17 git + 5 gh; per-call
   gh timing: gh ≈ 4.3–5.0s of the wall (allPrStates 2.4–3.5s alone), git reads
   1–37ms each — fork/exec is not the dominant cost; gh API latency is.
-- **P1** — 2026-12-16, worktree + unit doc + pre-spec cut · commit <pending>.
+- **P1** — 2026-12-16, worktree + unit doc + pre-spec cut · commit dbeb2e35f.
 - **D1** — 2026-12-16, lane-routing decision (recorded in session; authority:
   the invocation + `aw-apply` §Routing evidence): the request arrived as the
   lane's own `--from-issue #975` invocation on the unit's prepared worktree —
