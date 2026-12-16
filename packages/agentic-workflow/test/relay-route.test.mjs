@@ -114,10 +114,11 @@ test("pi-web present: triage names the bootstrap, the unit doc, leg 1 and the le
 });
 
 test("pi-web present: bootstrap-needed mandates the ask and the stop (issue #722 S1)", () => {
-  const result = run(["--triage", "20-relay-unit"]);
+  const root = withProjectConfig(tree(), { relay: { seam: "ask" } });
+  const result = run(["--triage", "20-relay-unit"], { root });
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, SEAM, "the absent key resolves to the new default relays");
-  assert.match(result.stdout, /^relay-seam: relays \(relay\.seam; absent = relays\)/m);
+  assert.match(result.stdout, SEAM, "the ask config resolves to ask");
+  assert.match(result.stdout, /^relay-seam: ask \(relay\.seam; absent = relays\)/m);
   const next = field(result.stdout, "relay-next");
   assert.ok(next, result.stdout);
   assert.match(next, /ASK the owner/i, "the addendum orders the question, never dispatch alone");
@@ -133,10 +134,11 @@ test("pi-web present: bootstrap-needed mandates the ask and the stop (issue #722
 });
 
 test("pi-web present: draft mandates the ask and the stop, and seeds no leg (issue #722 S1)", () => {
-  const result = run(["--triage", "22-packet-draft-unit"]);
+  const root = withProjectConfig(tree(), { relay: { seam: "ask" } });
+  const result = run(["--triage", "22-packet-draft-unit"], { root });
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /^relay: draft — awaiting approval$/m);
-  assert.match(result.stdout, /^relay-seam: relays \(relay\.seam; absent = relays\)/m);
+  assert.match(result.stdout, /^relay-seam: ask \(relay\.seam; absent = relays\)/m);
   const next = field(result.stdout, "relay-next");
   assert.ok(next, result.stdout);
   assert.match(next, /ASK the owner/i);

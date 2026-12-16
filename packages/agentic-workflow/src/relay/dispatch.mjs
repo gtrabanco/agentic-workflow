@@ -27,7 +27,11 @@
  * path, which each caller translates into its own refusal vocabulary.
  */
 
+import fs from "node:fs";
+
+import { normalizeRelayTransport } from "@gtrabanco/agentic-workflow-schema";
 import { PassesError, resolveTierReference } from "../passes/resolve.mjs";
+import { piWebPresent, sessiondEndpoint } from "../runner/pi-web.mjs";
 
 /**
  * The baton reader is published from here rather than mapped as its own
@@ -73,6 +77,106 @@ export const RELAY_SESSION_NAME_BUDGET = 60;
  * #963 D2/S3a).
  */
 export const RELAY_IDENTITY_NAMESPACE = "@jmfederico/pi-relay:workflow@1";
+
+/**
+ * The receipt's source vocabulary for a resolved transport (issue #963 S4):
+ * the resolved transport and the source that decided it are always recorded,
+ * so a leg's dispatch receipt never says only `subagent` without saying why.
+ */
+export const RELAY_TRANSPORT_SOURCE = Object.freeze({
+  /** `auto` resolved to a consented extension transport. */
+  extension: (name) => `auto: extension ${name}`,
+  /** `auto` resolved to the pi-web bridge. */
+  bridge: "auto: bridge present",
+  /** `auto` resolved to the subagent transport — the fallback that always runs. */
+  subagent: "auto: no bridge, no extension transport",
+  /** An explicit `relay.transport` value pinned the transport (the probe never ran). */
+  explicit: (transport) => `relay.transport: ${transport}`,
+});
+
+/**
+ * Whether the pi-web bridge transport is available: the session marker is set
+ * **and** the session daemon answers on the endpoint PI WEB itself resolves. A
+ * marker with no daemon is a degradation beside the transport, never an
+ * available bridge — the dispatch would fail before creating a session.
+ *
+ * @param {Record<string, string | undefined>} env
+ * @param {{ home?: string, cwd?: string }} [options]
+ * @returns {boolean}
+ */
+export function bridgeAvailable(env = process.env, options = {}) {
+  if (!piWebPresent(env)) return false;
+  const endpoint = sessiondEndpoint(env, options);
+  // A TCP endpoint is not a file a probe can read: the marker is all a
+  // filesystem probe can judge there.
+  if (endpoint.kind !== "socket" || endpoint.path === null) return true;
+  try {
+    return fs.existsSync(endpoint.path);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Resolve one concrete transport for a leg (issue #963 S4/S5, D6). The one
+ * owner of the resolution: `relay tiers`, `relay check`, the router addendum
+ * and the pi package's dispatch tool all read this answer, so they cannot
+ * disagree about which transport a leg runs on.
+ *
+ * The owner's order (D6) IS `auto`: a consented extension transport first,
+ * then the pi-web bridge when running inside pi-web with its daemon answering,
+ * then the subagent transport — which is always available (S8: a leg with
+ * pi-web absent still runs; `relay: unavailable` is never a dead end for the
+ * flow itself). An explicit value skips the probe: `pi-web` with no bridge
+ * fails closed named, never a silent fallback to `subagent`.
+ *
+ * An extension that fails (or answers no to) its probe degrades on the receipt
+ * with its reason and the probe falls through to the next source — the
+ * degradation is always recorded, never swallowed.
+ *
+ * @param {{ transport?: string | null, env?: Record<string, string | undefined>, extensions?: Array<{ name: string, canDispatch?: () => boolean }>, home?: string, cwd?: string }} [input]
+ * @returns {{ transport: string, source: string, degradations: string[] }}
+ * @throws {PassesError} when an explicit transport is unavailable
+ */
+export function resolveTransport({ transport = null, env = process.env, extensions = [], home = "", cwd = process.cwd() } = {}) {
+  // The configured value is the schema package's own normalization: the closed
+  // vocabulary is its owner, and an absent or unknown value reads `auto` there.
+  const configured = normalizeRelayTransport(transport);
+  if (configured !== "auto") {
+    if (configured === "pi-web") {
+      if (bridgeAvailable(env, { home, cwd })) {
+        return { transport: "pi-web", source: RELAY_TRANSPORT_SOURCE.explicit("pi-web"), degradations: [] };
+      }
+      throw new PassesError(
+        "relay.transport: pi-web is unavailable — PI WEB's session dispatch bridge is not present in this session, so the leg cannot dispatch on it; an explicit value pins one transport and never falls back (set relay.transport: auto or subagent)",
+      );
+    }
+    // `subagent` is the shipped fallback transport and is always available.
+    return { transport: "subagent", source: RELAY_TRANSPORT_SOURCE.explicit("subagent"), degradations: [] };
+  }
+
+  const degradations = [];
+  for (const extension of extensions) {
+    try {
+      if (extension?.canDispatch?.() === true) {
+        return { transport: extension.name, source: RELAY_TRANSPORT_SOURCE.extension(extension.name), degradations };
+      }
+      degradations.push(`extension ${extension?.name ?? "<unnamed>"} answered no to its dispatch probe`);
+    } catch (error) {
+      degradations.push(`extension ${extension?.name ?? "<unnamed>"} probe failed: ${error?.message ?? String(error)}`);
+    }
+  }
+  if (bridgeAvailable(env, { home, cwd })) {
+    return { transport: "pi-web", source: RELAY_TRANSPORT_SOURCE.bridge, degradations };
+  }
+  if (piWebPresent(env)) {
+    const endpoint = sessiondEndpoint(env, { home, cwd });
+    degradations.push(
+      `pi-web bridge unavailable: PI WEB's session marker is set but no session daemon answers at ${endpoint.endpoint} — falling back to the subagent transport`,
+    );
+  }
+  return { transport: "subagent", source: RELAY_TRANSPORT_SOURCE.subagent, degradations };
+}
 
 /** Clip to the session-name budget, by codepoint, never leaving a ragged edge. */
 function clipName(value) {

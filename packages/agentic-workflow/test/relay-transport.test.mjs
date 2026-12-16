@@ -49,11 +49,12 @@ after(() => {
   fs.rmSync(scratch, { recursive: true, force: true });
 });
 
-const { resolveTransport, PassesError, RELAY_TRANSPORT_SOURCE } = await import(
+const { resolveTransport, RELAY_TRANSPORT_SOURCE } = await import(
   "../src/relay/dispatch.mjs"
 ).catch((error) => {
   throw new Error(`relay/dispatch.mjs did not import: ${error.message}`);
 });
+const { PassesError } = await import("../src/passes/resolve.mjs");
 
 function bridgeEnv(present = true) {
   const dir = path.join(scratch, `piweb-${++copies}`);
@@ -184,8 +185,10 @@ test("transport: the absent value reads auto through the schema's own default", 
 });
 
 test("transport: the receipt's source vocabulary is the published closed set", () => {
-  assert.equal(typeof RELAY_TRANSPORT_SOURCE.auto, "string");
-  assert.equal(typeof RELAY_TRANSPORT_SOURCE.explicit, "string");
+  assert.equal(typeof RELAY_TRANSPORT_SOURCE.extension("orca-bridge"), "string");
+  assert.equal(typeof RELAY_TRANSPORT_SOURCE.bridge, "string");
+  assert.equal(typeof RELAY_TRANSPORT_SOURCE.subagent, "string");
+  assert.equal(typeof RELAY_TRANSPORT_SOURCE.explicit("subagent"), "string");
 });
 
 /* --------------------------------------------------- relay tiers / relay check */

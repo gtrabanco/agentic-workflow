@@ -547,12 +547,13 @@ ${READ_SET_MAX} paths, then an explicit remainder line), fingerprint.
 An addendum follows the fingerprint only when a pi-web session is present
 (PI_WEB_SESSION=1): \`relay: <state>\` names the unit's Relay packet state
 (bootstrap-needed, draft, active, complete, needs-help, unreadable),
-\`relay-seam:\` names the answer the question preselects while it is live
-(\`ask\` or \`inline\`, from \`relay.seam\`; absent means \`ask\`, and
-\`ask\` preselects nothing), and
+\`relay-seam:\` names the owner's answer at the Relay seam (\`ask\`, \`inline\`,
+\`relays\` or \`never\`, from \`relay.seam\`; absent means \`relays\`, the
+shipped decided default, and \`ask\` preselects nothing — issue #963 D5), and
 \`relay-next:\` carries the bootstrap or approval instruction when one is due —
-an unapproved packet orders the owner's answer and a stop before any dispatch,
-never a silent inline hand-off (issue #722). Without that marker the block says
+under \`ask\`/\`inline\` an unapproved packet orders the owner's answer and a stop
+before any dispatch (issue #722), while a decided value executes the recorded
+answer by code and prints no question. Without that marker the block says
 \`relay: unavailable — …\` and the per-phase /execute-phase hand-off stays
 printed: relay is an enhancement of the seam, never a dependency (owner:
 skills/unit-lane/references/RELAY.md). \`--triage\` prints the same addendum
@@ -653,11 +654,19 @@ export function relayAnswer(unitDir, slug, { catalog = null, phases = 0, command
   // per-phase `next:` when it has one; triage has none, so the first phase is
   // the honest answer there.
   const inline = command ?? `/execute-phase ${slug} P1`;
+  // A decided seam (`relays` | `never`) executes the recorded answer by code —
+  // the conductor never prints the question (issue #963 S6). `ask` and `inline`
+  // keep the #722 question exactly.
+  const decided = answer.seam === "relays" || answer.seam === "never";
   const status = readProject(`${packet}/status.md`);
   if (status === null) {
     answer.kind = "bootstrap-needed";
     answer.legs = phases + RELAY_REVIEW_LEGS;
-    answer.next = `create ${packet}/ (charter → ${unitDir}/SPEC.md) · ASK the owner: relay legs, or inline \`${inline}\` · STOP for the answer · on "relay" set \`State: Active\` in ${packet}/status.md then dispatch_relay(packet: "${packet}", leg: "1") as the final action · legs: ${answer.legs} = ${phases} phases + ${RELAY_REVIEW_LEGS} coherence review`;
+    answer.next = decided
+      ? answer.seam === "relays"
+        ? `create ${packet}/ (charter → ${unitDir}/SPEC.md) · set \`State: Active\` in ${packet}/status.md then dispatch_relay(packet: "${packet}", leg: "1") as the final action · legs: ${answer.legs} = ${phases} phases + ${RELAY_REVIEW_LEGS} coherence review`
+        : `run inline per-phase: \`${inline}\` · relay.seam: never records the inline answer for every unit (issue #963 S6)`
+      : `create ${packet}/ (charter → ${unitDir}/SPEC.md) · ASK the owner: relay legs, or inline \`${inline}\` · STOP for the answer · on "relay" set \`State: Active\` in ${packet}/status.md then dispatch_relay(packet: "${packet}", leg: "1") as the final action · legs: ${answer.legs} = ${phases} phases + ${RELAY_REVIEW_LEGS} coherence review`;
     return answer;
   }
   const baton = batonOf(status);
@@ -669,7 +678,9 @@ export function relayAnswer(unitDir, slug, { catalog = null, phases = 0, command
   if (baton.state === "Draft — awaiting approval") {
     answer.kind = "draft";
     answer.legs = phases + RELAY_REVIEW_LEGS;
-    answer.next = `ASK the owner: relay legs, or inline \`${inline}\` · STOP for the answer · on "relay" set \`State: Active\` in ${packet}/status.md then dispatch leg "1" as the final action`;
+    answer.next = decided
+      ? `set \`State: Active\` in ${packet}/status.md then dispatch leg "1" as the final action`
+      : `ASK the owner: relay legs, or inline \`${inline}\` · STOP for the answer · on "relay" set \`State: Active\` in ${packet}/status.md then dispatch leg "1" as the final action`;
     return answer;
   }
   if (baton.state === "Complete") {
@@ -689,14 +700,19 @@ export function relayAnswer(unitDir, slug, { catalog = null, phases = 0, command
 /**
  * The seam line the addendum carries while the relay-or-inline question is live.
  *
- * The tail is per value: `ask` is the absence of a preselection, never a silent
- * default, so the receipt says exactly what the owner's table says.
+ * `relay-seam: <seam> (relay.seam; absent = relays) — <tail>`. The tail is per
+ * value (issue #963 D5): `ask` is the absence of a preselection, never a silent
+ * default; `inline` preselects the inline answer; `relays` and `never` are the
+ * decided answers the lane executes by code — no question is printed.
  */
 export function relaySeamLine(seam) {
-  const tail = seam === "inline"
-    ? "preselects the inline answer, never skips the question"
-    : "the question stays open";
-  return `relay-seam: ${seam} (relay.seam; absent = ask) — ${tail}`;
+  const tails = {
+    ask: "the question stays open",
+    inline: "preselects the inline answer, never skips the question",
+    relays: "dispatches every leg without a question",
+    never: "runs inline per-phase, no question",
+  };
+  return `relay-seam: ${seam} (relay.seam; absent = relays) — ${tails[seam] ?? tails.ask}`;
 }
 
 /** The hint as stdout lines: the state first, then the next action when there is one. */

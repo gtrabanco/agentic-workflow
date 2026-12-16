@@ -35,8 +35,9 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
+import { createConfigApi } from "../config/api.mjs";
 import { obligationsVerdict } from "../unit-lineage/index.mjs";
-import { RELAY_LEG_KINDS, RELAY_PACKET_ROOT, legReferenceOf, pendingLegReference, refusalOf, referenceCells } from "./dispatch.mjs";
+import { RELAY_LEG_KINDS, RELAY_PACKET_ROOT, legReferenceOf, pendingLegReference, refusalOf, referenceCells, resolveTransport } from "./dispatch.mjs";
 
 /** pi-web's own bound on one packet document; a packet above it cannot dispatch. */
 export const PACKET_DOCUMENT_MAX_BYTES = 256 * 1024;
@@ -321,7 +322,7 @@ function dispatchLineOf({ baton, catalogPath, globalText, projectText }) {
   }
 }
 
-export function checkPacket({ workspace, unit, packet, catalogPath, globalText = null, projectText = null }) {
+export function checkPacket({ workspace, unit, packet, catalogPath, globalText = null, projectText = null, env = process.env }) {
   const faults = [];
   const packetExists = fs.existsSync(packet.absolute);
   if (!packetExists) {
@@ -385,6 +386,17 @@ export function checkPacket({ workspace, unit, packet, catalogPath, globalText =
   }
 
   const bytes = PACKET_DOCUMENTS.map((document) => documents[document] ?? "").join("\u0000");
+  let transport = null;
+  try {
+    transport = transportLine(transportOf({ workspace, env }));
+  } catch (error) {
+    const refusal = refusalOf(error);
+    if (refusal === null) throw error;
+    // A broken transport route does not move the packet verdict (issue #863 D2):
+    // the packet is still a valid packet, and the refusal is printed on the
+    // `transport:` line for the reader to see — the dispatch itself is what refuses.
+    transport = [`transport: unresolved — ${refusal}`];
+  }
   const lines = [
     `RELAY-PACKET — ${unit.slug}`,
     `packet: ${packet.relative}`,
@@ -392,6 +404,7 @@ export function checkPacket({ workspace, unit, packet, catalogPath, globalText =
     `legs: ${baton?.nextLeg ? `${baton.lastLeg} → ${baton.nextLeg}` : "-"}`,
     `phase: ${baton?.phase ?? "-"}`,
     `dispatch: ${dispatchLineOf({ baton, catalogPath, globalText, projectText })}`,
+    ...(transport ?? []),
     `verdict: ${faults.length === 0 ? "PASS" : "FAIL"}`,
   ];
   if (faults.length > 0) lines.push("faults:", ...faults.map((fault) => `  - ${fault}`));
@@ -438,6 +451,38 @@ export function budgetPacket({ workspace, unit, packet, budgetsPath, budgetsLabe
   return { lines, exit: faults.length === 0 ? 0 : 1 };
 }
 
+/* ---------------------------------------------------------------- transport */
+
+/**
+ * The configured `relay.transport` and the transport probe's answer (issue
+ * #963 S4/S7): `relay tiers` and `relay check` print the transport with the
+ * source that resolved it, read through the unified config the same way the
+ * router reads `relay.seam` — one owner for "absent reads auto".
+ *
+ * The workspace is the project the config is read from; an unreadable config
+ * degrades to the shipped `auto` (the safe direction is the probe, never a
+ * pinned transport a file this process could not parse never declared).
+ */
+export function transportOf({ workspace, env = process.env }) {
+  let transport = null;
+  try {
+    const { value } = createConfigApi({ projectDir: workspace }).get("resolved", ["relay", "transport"]);
+    transport = value;
+  } catch {
+    transport = null;
+  }
+  return resolveTransport({ transport, env, cwd: workspace });
+}
+
+/** The `transport:` line both blocks carry: `transport (source)`, plus the
+ *  degradations the probe recorded (never swallowed). */
+function transportLine(resolved) {
+  const line = `transport: ${resolved.transport} (${resolved.source})`;
+  return resolved.degradations.length === 0
+    ? [line]
+    : [line, ...resolved.degradations.map((reason) => `transport-degraded: ${reason}`)];
+}
+
 /* --------------------------------------------------------------------- tiers */
 
 /**
@@ -451,7 +496,7 @@ export function budgetPacket({ workspace, unit, packet, budgetsPath, budgetsLabe
  * The two config texts arrive from the caller — the module stays host-free and
  * discovers no file (D5).
  */
-export function tiersOf({ unit, catalogPath, catalogLabel, globalText = null, projectText = null }) {
+export function tiersOf({ unit, catalogPath, catalogLabel, globalText = null, projectText = null, workspace = null, env = process.env }) {
   const catalog = readManifest(catalogPath, "the catalog");
   const resolved = {};
   for (const kind of RELAY_LEG_KINDS) {
@@ -466,6 +511,14 @@ export function tiersOf({ unit, catalogPath, catalogLabel, globalText = null, pr
       throw error;
     }
   }
+  let transport;
+  try {
+    transport = workspace === null ? [] : transportLine(transportOf({ workspace, env }));
+  } catch (error) {
+    const refusal = refusalOf(error);
+    if (refusal === null) throw error;
+    throw new RelayUsageError(refusal);
+  }
   return {
     tiers: Object.fromEntries(RELAY_LEG_KINDS.map((kind) => [kind, resolved[kind].tier])),
     resolved,
@@ -475,6 +528,7 @@ export function tiersOf({ unit, catalogPath, catalogLabel, globalText = null, pr
         (kind) =>
           `${kind}: tier ${resolved[kind].tier} · model ${resolved[kind].model} · thinking ${resolved[kind].thinking} · source ${resolved[kind].source}`,
       ),
+      ...transport,
       `catalog: ${catalogLabel}`,
       "verdict: PASS",
     ],
@@ -648,7 +702,7 @@ export function runRelayMode({
   const resolved = packetPathOf(workspace, unit, packet);
   if (mode === "check") return checkPacket({ workspace, unit, packet: resolved, catalogPath, globalText, projectText });
   if (mode === "budget") return budgetPacket({ workspace, unit, packet: resolved, budgetsPath, budgetsLabel });
-  if (mode === "tiers") return tiersOf({ unit, catalogPath, catalogLabel, globalText, projectText });
+  if (mode === "tiers") return tiersOf({ unit, catalogPath, catalogLabel, globalText, projectText, workspace });
   if (mode === "closeout") return closeoutPacket({ workspace, unit, packet: resolved });
   return obligationsOf({ workspace, unit });
 }

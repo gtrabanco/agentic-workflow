@@ -22,6 +22,36 @@ export declare const RELAY_SESSION_NAME_BUDGET: number;
 /** The `@jmfederico/pi-relay:workflow@1` metadata namespace our sessions carry. */
 export declare const RELAY_IDENTITY_NAMESPACE: string;
 
+/** The receipt's source vocabulary for a resolved transport (issue #963 S4). */
+export declare const RELAY_TRANSPORT_SOURCE: {
+  extension: (name: string) => string;
+  bridge: string;
+  subagent: string;
+  explicit: (transport: string) => string;
+};
+
+/** Whether the pi-web bridge transport is available in this environment. */
+export declare function bridgeAvailable(
+  env?: Record<string, string | undefined>,
+  options?: { home?: string; cwd?: string },
+): boolean;
+
+/** The resolved transport plus the source that decided it and any degradations. */
+export interface ResolvedTransport {
+  transport: string;
+  source: string;
+  degradations: string[];
+}
+
+/** Resolve one concrete transport for a leg (issue #963 S4/S5, D6). */
+export declare function resolveTransport(input?: {
+  transport?: string | null;
+  env?: Record<string, string | undefined>;
+  extensions?: Array<{ name: string; canDispatch?: () => boolean }>;
+  home?: string;
+  cwd?: string;
+}): ResolvedTransport;
+
 /** One leg's composed identity: the session name and metadata a dispatch carries. */
 export interface LegIdentity {
   /** The baton's next-leg cursor. */
