@@ -817,6 +817,16 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   (0 findings), `obligation-tags` PASS 77 suites, `unit-doc validate` ok,
   `perf-benchmarks --check` PASS (18 rows / 12 cases / 6 rules),
   `roadmap-settle` PASS (379 docs).
+- **P11** — 2026-12-16, release settle: branch `feat/975-doc-index-perf-fold`
+  pushed (66 commits, 14 behind `main`), PR **#1027** opened against `main`
+  with `Closes #975` and the two absorbed origin issues folded (#867/#868);
+  roadmap row 975 settled via the ceremony writer
+  (`ceremony roadmap row-upsert`, one-line splice, `done · [#1027](…)`,
+  `roadmap-settle` PASS 379 docs, 0 violations). The push used
+  `AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1` because the box is 99% full with load
+  9–13 and the gate's single red step (`crate-suite-bun`) is the documented
+  `local-suite-wall-load-fragility` class (G5/G6); the push-range identity
+  check ran and passed (66 commits). Remaining: the coherence-review leg.
 
 ## Relay seam (ask)
 
@@ -830,20 +840,18 @@ turn's final action. If "inline": run `→ Next:` P2 as its own turn.
 
 ## Next
 
-P11 release settle: the leg-8 fixture repair (E26/E27, `3a5f75d9f` red case +
-`ddbce5b99` fix + `fafa2e587` AC25 repair) made the root-suite step green (G6),
-so the gate now fails only on the pre-existing load-bound walls of this box
-(`doc.structure`'s two `owner parity` cases at 130s/123s vs their 90s budget
-and `section.cli`'s malformed-invocation case at 6.2s in the pool — both green
-standalone, the `local-suite-wall-load-fragility` owner class). P11 remains:
-push the branch, open the PR against `main` (`Closes #975`, folds #867/#868),
-then settle roadmap row 975 via the writer (`runner roadmap rowUpsert`, status
-`done · [#N](<pr-url>)`; `runner roadmap-settle` exits 0) and let the
-coherence-review leg run. The live store is corrupt (E26) — read-only for this
-relay, its repair belongs to the session that owns it.
+Coherence review: P11 is settled (PR #1027, roadmap row 975 `done · [#1027]`).
+The leg-8 fixture repair (E26/E27, `3a5f75d9f` red case + `ddbce5b99` fix +
+`fafa2e587` AC25 repair) made the root-suite step green (G6); the gate's only
+reds are the pre-existing load-bound walls of this box (`doc.structure`'s two
+`owner parity` cases and `section.cli`'s malformed-invocation case — both
+green standalone, the `local-suite-wall-load-fragility` owner class). The
+relay's final leg is the coherence review over the whole result against the
+charter and project guidance; no open blocker remains. The live store is
+corrupt (E26) — read-only for this relay, its repair belongs to the session
+that owns it.
 AC1's live-store receipt is E12: warm 667–1,051 ms vs shipped 1,112–2,110 ms,
 identical.
-
 ## References
 
 - tracked issue: [#975](https://github.com/gtrabanco/agentic-workflow/issues/975)
