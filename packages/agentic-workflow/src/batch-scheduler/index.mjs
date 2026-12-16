@@ -1405,6 +1405,20 @@ export function buildBatchPlan({
     assignBatches();
   }
 
+  // ── cohesion-aware lane refinement (issue #865) ───────────────────────
+  // #449's lane model presents one lane per surface, so every occupant of a
+  // surface serializes even when its file tokens are disjoint. The cohesion
+  // pass refines each lane into the collision-free sub-groups its token sets
+  // prove out: members whose claims never intersect may run in the same wave,
+  // each sub-group in its own lane row. A token claimed by three or more
+  // lane-mates is a hub (issue #865's threshold) — its claimants keep one
+  // serial lane with the hub named, because the probe's measured lift came
+  // from serializing the hub and splitting off the rest. An issue with no
+  // file claims (untokenizable) is held to its lane key: never split, never
+  // dropped. Determinism (S4): token sets are the same `fileClaims` the
+  // overlap pass reads and nothing here calls an LLM or the network.
+  const cohesionSplit = refineLanesByCohesion({ model, batchOf, fileClaims, overlapDefers });
+
   // ── lifecycle delta vs the previous plan (issue #460, S2) ────────────
   // The state file's `seen` map is the last-seen open-issue set; every run
   // reports what changed, so a closed blocker or a fresh issue is never
@@ -1445,6 +1459,7 @@ export function buildBatchPlan({
       launchedNumbers,
       openSetKnown,
       overlapDefers,
+      cohesionSplit,
     }),
   }));
 
@@ -1551,13 +1566,161 @@ export function buildBatchPlan({
 }
 
 /** Group one batch's issues into lanes — one lane per surface, soft-ordered. */
+/**
+ * The hub threshold (issue #865): a file token claimed by three or more
+ * lane-mates keeps its claimants serialized in one lane with the hub named.
+ */
+const COHESION_HUB_THRESHOLD = 3;
+
+/**
+ * Refine each `(batch, surface)` lane group into its collision-free sub-groups
+ * (issue #865). Two lane-mates whose file claims never intersect run in the
+ * same wave, so the group splits into the sub-groups its token sets prove out
+ * instead of serializing whole.
+ *
+ * The group's hub tokens — a file claimed by three or more lane-mates — keep
+ * their claimants as one serial sub-group with the hub named; the members that
+ * claim no hub form their own sub-groups, greedily coloured so no sub-group
+ * lane holds a colliding pair. An untokenizable issue (no file claims) is held
+ * to the lane key and joins the hub's sub-group (or the first sub-group when
+ * there is no hub) — never dropped. A group with nothing to split stays whole,
+ * so the change is strictly additive.
+ *
+ * Deterministic (S4): the same `fileClaims` the overlap pass reads, an ordered
+ * greedy walk, no LLM and no network.
+ *
+ * @returns {Map<number, object[]>} batch id → refined lane entries
+ */
+function refineLanesByCohesion({ model, batchOf, fileClaims, overlapDefers }) {
+  const byBatch = new Map();
+  for (const [number, batch] of batchOf) {
+    if (!byBatch.has(batch)) byBatch.set(batch, []);
+    byBatch.get(batch).push(number);
+  }
+  const refined = new Map();
+  for (const [batch, numbers] of byBatch) {
+    // A row the overlap pass deferred left the batch's lane group, so it is
+    // never part of the cohesion colouring — it is presented in its own lane
+    // with its `file-overlap` reason and its own position.
+    const material = new Set(numbers.filter((n) => !overlapDefers?.has(n)));
+    if (material.size < 2) continue;
+    for (const surface of new Set([...material].flatMap((n) => model.get(n)?.surfaces ?? []))) {
+      const members = [...material].filter((n) => (model.get(n)?.surfaces ?? []).includes(surface)).sort((a, b) => a - b);
+      if (members.length < 2) continue;
+      const claimsOf = (number) => fileClaims.get(number) ?? [];
+      const shared = (left, right) => {
+        const rightFiles = new Set(claimsOf(right));
+        return claimsOf(left).some((file) => rightFiles.has(file));
+      };
+      const tokenizable = members.filter((n) => claimsOf(n).length > 0);
+      const untokenizable = members.filter((n) => claimsOf(n).length === 0);
+      // Hub tokens: claimed by three or more lane-mates (issue #865's threshold).
+      const claimantsByFile = new Map();
+      for (const number of tokenizable) {
+        for (const file of claimsOf(number)) {
+          if (!claimantsByFile.has(file)) claimantsByFile.set(file, new Set());
+          claimantsByFile.get(file).add(number);
+        }
+      }
+      const hubs = [...claimantsByFile.entries()]
+        .filter(([, claimants]) => claimants.size >= COHESION_HUB_THRESHOLD)
+        .map(([file]) => file)
+        .sort((a, b) => a.localeCompare(b));
+      const hubMembers = tokenizable.filter((n) => claimsOf(n).some((file) => hubs.includes(file)));
+      const free = tokenizable.filter((n) => !hubMembers.includes(n));
+      // A hub claimant that collides with a non-hub member outside the hub set
+      // cannot be serialized in the hub sub-group without presenting a
+      // colliding pair: that case is out of the automatic split (hub-dropping
+      // is default-off, S3), so the lane stays whole.
+      const hubCollidesOutside = hubMembers.some((claimant) => free.some((other) => shared(claimant, other)));
+      if (hubCollidesOutside) continue;
+      const groups = [];
+      if (hubMembers.length > 0) groups.push([...hubMembers]);
+      // Greedy colouring: a member joins the first open sub-group it COLLIDES
+      // with (that pair serializes inside one lane, ordered, so it is never a
+      // file-overlap finding); a member that collides with no open sub-group
+      // opens its own, so provably disjoint members land in separate parallel
+      // sub-groups instead of being fused into one serial lane (#865 S1, B1).
+      const colour = (pool) => {
+        const buckets = [];
+        for (const number of pool) {
+          const bucket = buckets.find((group) => group.some((peer) => shared(number, peer)));
+          if (bucket === undefined) buckets.push([number]);
+          else bucket.push(number);
+        }
+        return buckets;
+      };
+      groups.push(...colour(free));
+      // Untokenizable issues have no claims to prove them apart: they join the
+      // hub sub-group when the lane has hubs, else the first sub-group.
+      if (groups.length === 0) groups.push([...untokenizable]);
+      else for (const number of untokenizable) groups[0].push(number);
+      // Strictly additive: a cohesion split only earns lane rows when it holds
+      // two or more sub-groups. A single sub-group that is today's whole lane is
+      // never re-labelled — the lane stays exactly as it was. A two-member
+      // disjoint lane (no hub, no untokenizable member) is today's whole lane
+      // in its serial form (#449 S5), so it never splits: the lift the probe
+      // measured needs a hub or a third member to break a serial chain.
+      if (groups.length < 2) continue;
+      if (members.length < 3 && untokenizable.length === 0 && hubs.length === 0) continue;
+      const entries = groups.map((group) => {
+        const sorted = [...group].sort((a, b) => a - b);
+        const carriesHub = hubs.length > 0 && hubMembers.some((n) => sorted.includes(n));
+        return { members: sorted, groupLabel: "", hubs: carriesHub ? hubs : [] };
+      });
+      // Deterministic presentation: by the sub-group's lowest issue number.
+      entries.sort((a, b) => a.members[0] - b.members[0]);
+      entries.forEach((entry, index) => {
+        entry.groupLabel = groupLabel(surface, index);
+      });
+      if (!refined.has(batch)) refined.set(batch, []);
+      refined.get(batch).push({ surface, entries });
+    }
+  }
+  return refined;
+}
+
+/** A sub-group's stable surface key: the declared surface plus its ordered index. */
+function groupLabel(surface, index) {
+  return `${surface}#${index + 1}`;
+}
+
+/**
+ * One lane row per sub-group: a split lane's `surface` carries the sub-group
+ * index (`docs#1`, `docs#2`), so every lane row in the wave is distinguishable
+ * and the row's `lane` names its sub-group. The schema's surface-key regex
+ * admits it. The cross-lane `file-overlap` pairs stay checked against the
+ * sub-group the members actually occupy (never the whole group).
+ */
+function buildSplitLanes(surface, entries, model, claimedSurfaceMap, args) {
+  const lanes = [];
+  for (const entry of entries) {
+    const ordered = entry.members.slice().sort((a, b) => {
+      if ((model.get(a)?.soft ?? []).includes(b)) return 1;
+      if ((model.get(b)?.soft ?? []).includes(a)) return -1;
+      return a - b;
+    });
+    const rows = buildLaneRows(entry.groupLabel, ordered, model, claimedSurfaceMap, {
+      ...args,
+      cohesion: {
+        groupLabel: entry.groupLabel,
+        subIndex: entry.subIndex,
+        total: entries.length,
+        hubs: entry.hubs,
+      },
+    });
+    lanes.push({ surface: entry.groupLabel, occupied_by: rows.occupiedBy, size_hint: rows.sizeHint, issues: rows.issues });
+  }
+  return lanes;
+}
+
 function buildLanes(
   numbers,
   model,
   launched,
   launchedSurfaces,
   claimedSurfaceMap,
-  { batchOf, documentBatchOf, documentBatch, openNumbers, launchedNumbers, openSetKnown, overlapDefers },
+  { batchOf, documentBatchOf, documentBatch, openNumbers, launchedNumbers, openSetKnown, overlapDefers, cohesionSplit },
 ) {
   const bySurface = new Map();
   for (const number of numbers) {
@@ -1573,108 +1736,143 @@ function buildLanes(
   const lanes = [];
   for (const [surface, occupants] of [...bySurface.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
     const unique = [...new Set(occupants)];
-    // Soft-order within the lane: an occupant soft-depending on another
-    // occupant follows it; ties break by issue number.
-    unique.sort((a, b) => {
+    const args = { batchOf, documentBatchOf, documentBatch, openNumbers, launchedNumbers, openSetKnown, overlapDefers };
+    const batch = batchOf.get(unique[0]);
+    const split = cohesionSplit?.get(batch)?.find((entry) => entry.surface === surface);
+    if (split !== undefined) {
+      lanes.push(...buildSplitLanes(surface, split.entries, model, claimedSurfaceMap, args).map((lane) => ({
+        ...lane,
+        occupied_by: laneOccupiedBy(surface, launched, launchedSurfaces),
+      })));
+      continue;
+    }
+    const rows = buildLaneRows(surface, unique.slice().sort((a, b) => {
       if ((model.get(a)?.soft ?? []).includes(b)) return 1;
       if ((model.get(b)?.soft ?? []).includes(a)) return -1;
       return a - b;
+    }), model, claimedSurfaceMap, args);
+    lanes.push({
+      surface,
+      occupied_by: laneOccupiedBy(surface, launched, launchedSurfaces),
+      size_hint: rows.sizeHint,
+      issues: rows.issues,
     });
-    const issues = unique.map((number, index) => {
-      const row = model.get(number);
-      const softTarget = (row.soft ?? []).find((t) => unique.includes(t) && unique.indexOf(t) < index);
-      // Cross-lane soft-dep caveat (issue #460, S4, decision D2): an open
-      // soft dep the plan does not deliver strictly before this issue —
-      // same-batch other-lane, same-batch later in the lane, or unbatched —
-      // is an input the issue starts without.
-      const undelivered = [];
-      for (const target of row.softAll) {
-        if (target === number) continue;
-        if (!openSetKnown) {
-          // The open set is unavailable, so no target can be called resolved: the
-          // issue's inputs are unverified, not satisfied (issue #509, S9).
-          undelivered.push(`#${target} (state unknown — the open set is unavailable)`);
-          continue;
-        }
-        if (!openNumbers.has(target)) continue;
-        const targetDocumentBatch = batchOf.get(target) !== undefined ? documentBatchOf.get(batchOf.get(target)) : undefined;
-        if (targetDocumentBatch !== undefined && targetDocumentBatch < documentBatch) continue;
-        if (targetDocumentBatch === documentBatch) {
-          const targetIndex = unique.indexOf(target);
-          if (targetIndex !== -1 && targetIndex < index) continue;
-        }
-        const state = launchedNumbers.has(target)
-          ? "in flight"
-          : targetDocumentBatch !== undefined
-            ? `batch ${targetDocumentBatch}`
-            : "blocked";
-        undelivered.push(`#${target} (${state})`);
+  }
+  return lanes;
+}
+
+function buildLaneRows(surface, unique, model, claimedSurfaceMap, { batchOf, documentBatchOf, documentBatch, openNumbers, launchedNumbers, openSetKnown, overlapDefers, cohesion }) {
+  const issues = unique.map((number, index) => {
+    const row = model.get(number);
+    const softTarget = (row.soft ?? []).find((t) => unique.includes(t) && unique.indexOf(t) < index);
+    // Cross-lane soft-dep caveat (issue #460, S4, decision D2): an open
+    // soft dep the plan does not deliver strictly before this issue —
+    // same-batch other-lane, same-batch later in the lane, or unbatched —
+    // is an input the issue starts without.
+    const undelivered = [];
+    for (const target of row.softAll) {
+      if (target === number) continue;
+      if (!openSetKnown) {
+        // The open set is unavailable, so no target can be called resolved: the
+        // issue's inputs are unverified, not satisfied (issue #509, S9).
+        undelivered.push(`#${target} (state unknown — the open set is unavailable)`);
+        continue;
       }
-      const parts = [];
-      if (index > 0) {
+      if (!openNumbers.has(target)) continue;
+      const targetDocumentBatch = batchOf.get(target) !== undefined ? documentBatchOf.get(batchOf.get(target)) : undefined;
+      if (targetDocumentBatch !== undefined && targetDocumentBatch < documentBatch) continue;
+      if (targetDocumentBatch === documentBatch) {
+        const targetIndex = unique.indexOf(target);
+        if (targetIndex !== -1 && targetIndex < index) continue;
+      }
+      const state = launchedNumbers.has(target)
+        ? "in flight"
+        : targetDocumentBatch !== undefined
+          ? `batch ${targetDocumentBatch}`
+          : "blocked";
+      undelivered.push(`#${target} (${state})`);
+    }
+    const parts = [];
+    if (index > 0) {
+      // A cohesion sub-group already states its serial order inside the group;
+      // the surface-share clause stays for every unsplit lane as before.
+      if (cohesion !== undefined) {
+        if (softTarget !== undefined) parts.push(`soft dep on #${softTarget} in the same lane`);
+      } else {
         parts.push(
           softTarget !== undefined
             ? `soft dep on #${softTarget} in the same lane`
             : `shares the ${surface} lane; serializes after #${unique[index - 1]}`,
         );
       }
-      if (!row.triaged) {
-        parts.push(`no triage yet (${triageState(row.roadmapStatus)}) — scope undetermined; co-scheduling provisional until the lane's triage runs`);
-      }
-      if (undelivered.length > 0) parts.push(`open soft deps: ${undelivered.join(", ")}`);
-      // A row the overlap pass moved says so (issue #854): the plan never
-      // presents a deferral as if the issue had always belonged here.
-      const overlap = overlapDefers?.get(number);
-      if (overlap !== undefined) {
-        const partners = [...overlap.partners].sort((a, b) => a - b).map((n) => `#${n}`);
-        const files = [...overlap.files].sort((a, b) => a.localeCompare(b));
-        const named = files.slice(0, 5).join(", ");
-        const rest = files.length > 5 ? ` (+${files.length - 5} more)` : "";
-        parts.push(`serialized across batches — the file claims intersect ${partners.join(", ")} on ${named}${rest}`);
-      }
-      let reason;
-      if (overlap !== undefined) {
-        // The deferral is why this row sits where it does: it left batch 1
-        // because its file claims intersect an earlier lane's, so that cause is
-        // the kind whatever else the row also notes — an undetermined scope
-        // (`triaged: false`) or an open soft dep stays in the detail, which is
-        // the half that keeps nothing hidden (external verify 2026-12-06, B2).
-        reason = { kind: "file-overlap", detail: parts.join("; ") };
-      } else if (!row.triaged && index === 0) {
-        reason = { kind: "untriaged", detail: parts.join("; ") };
-      } else if (undelivered.length > 0) {
-        reason = { kind: "soft-deps-open", detail: parts.join("; ") };
-      } else if (!row.triaged) {
-        reason = { kind: "untriaged", detail: parts.join("; ") };
-      } else if (index === 0) {
-        reason = { kind: "satisfied-inputs", detail: "no open blockers; surface free" };
-      } else if (softTarget !== undefined) {
-        reason = { kind: "soft-ordered", detail: parts.join("; ") };
+    }
+    if (!row.triaged) {
+      parts.push(`no triage yet (${triageState(row.roadmapStatus)}) — scope undetermined; co-scheduling provisional until the lane's triage runs`);
+    }
+    if (undelivered.length > 0) parts.push(`open soft deps: ${undelivered.join(", ")}`);
+    // A row the overlap pass moved says so (issue #854): the plan never
+    // presents a deferral as if the issue had always belonged here.
+    const overlap = overlapDefers?.get(number);
+    if (overlap !== undefined) {
+      const partners = [...overlap.partners].sort((a, b) => a - b).map((n) => `#${n}`);
+      const files = [...overlap.files].sort((a, b) => a.localeCompare(b));
+      const named = files.slice(0, 5).join(", ");
+      const rest = files.length > 5 ? ` (+${files.length - 5} more)` : "";
+      parts.push(`serialized across batches — the file claims intersect ${partners.join(", ")} on ${named}${rest}`);
+    }
+    // A row a cohesion sub-group carries says so (issue #865): the split names
+    // the sub-group, and a hub sub-group names the hub token that gated it.
+    const group = cohesion;
+    let cohesionReason;
+    if (group !== undefined) {
+      if (group.hubs.length > 0) {
+        cohesionReason = `hub ${group.hubs.slice(0, 5).join(", ")} — serialized in sub-group ${group.groupLabel}`;
+        if (index > 0) cohesionReason += `, in order after #${unique[index - 1]}`;
       } else {
-        reason = { kind: "surface-conflict", detail: parts.join("; ") };
+        cohesionReason = `sub-group ${group.groupLabel} — token-disjoint from the other lanes in this batch`;
+        if (index > 0) cohesionReason += `; serializes after #${unique[index - 1]}`;
       }
-      return {
-        number,
-        title: row.issue.title,
-        lane: surface,
-        worktree: worktreeFor(row.issue),
-        command: `/unit-lane --from-issue ${number}`,
-        reason,
-        size_hint: row.size,
-        ...(row.triaged ? {} : { triaged: false }),
-        ...(claimedSurfaceMap.has(number) ? { claimed_surface: claimedSurfaceMap.get(number) } : {}),
-      };
-    });
-    const laneHint = issues.reduce((max, issue) => Math.max(max, SIZE_ORDER[issue.size_hint]), 0);
-    const occupiedBy = laneOccupiedBy(surface, launched, launchedSurfaces);
-    lanes.push({
-      surface,
-      occupied_by: occupiedBy,
-      size_hint: Object.keys(SIZE_ORDER)[laneHint],
-      issues,
-    });
-  }
-  return lanes;
+    }
+    let reason;
+    if (overlap !== undefined) {
+      // The deferral is why this row sits where it does: it left batch 1
+      // because its file claims intersect an earlier lane's, so that cause is
+      // the kind whatever else the row also notes — an undetermined scope
+      // (`triaged: false`) or an open soft dep stays in the detail, which is
+      // the half that keeps nothing hidden (external verify 2026-12-06, B2).
+      reason = { kind: "file-overlap", detail: parts.join("; ") };
+    } else if (cohesionReason !== undefined && group !== undefined) {
+      // A cohesion sub-group row declares the split first; the rest of the
+      // row's caveats stay in the detail so nothing is hidden.
+      const detail = [cohesionReason, ...parts].filter((part) => part !== "").join("; ");
+      reason = { kind: "cohesion-split", detail };
+    } else if (!row.triaged && index === 0) {
+      reason = { kind: "untriaged", detail: parts.join("; ") };
+    } else if (undelivered.length > 0) {
+      reason = { kind: "soft-deps-open", detail: parts.join("; ") };
+    } else if (!row.triaged) {
+      reason = { kind: "untriaged", detail: parts.join("; ") };
+    } else if (index === 0) {
+      reason = { kind: "satisfied-inputs", detail: "no open blockers; surface free" };
+    } else if (softTarget !== undefined) {
+      reason = { kind: "soft-ordered", detail: parts.join("; ") };
+    } else {
+      reason = { kind: "surface-conflict", detail: parts.join("; ") };
+    }
+    return {
+      number,
+      title: row.issue.title,
+      lane: surface,
+      worktree: worktreeFor(row.issue),
+      command: `/unit-lane --from-issue ${number}`,
+      reason,
+      size_hint: row.size,
+      ...(row.triaged ? {} : { triaged: false }),
+      ...(claimedSurfaceMap.has(number) ? { claimed_surface: claimedSurfaceMap.get(number) } : {}),
+    };
+  });
+  const laneHint = issues.reduce((max, issue) => Math.max(max, SIZE_ORDER[issue.size_hint]), 0);
+  return { issues, sizeHint: Object.keys(SIZE_ORDER)[laneHint] };
 }
 
 /** The in-flight unit dir of a launched issue whose surfaces overlap this lane's. */
@@ -1701,8 +1899,18 @@ function parallelPairs(batches, launched, launchedSurfaces, overlapDefers) {
     if (!surfacesOf.has(number)) surfacesOf.set(number, new Set());
     surfacesOf.get(number).add(surface);
   };
+  // A cohesion sub-group lane key (`docs#2`, issue #865) is the declared
+  // surface plus the sub-group index: the occupant's declared surface is the
+  // base key, so a sub-group lane still shares its surface with an in-flight
+  // unit on that surface (the pair is not presented parallel) and two
+  // sub-groups of one split lane are provably disjoint (the split proved it)
+  // — neither is a file-overlap finding.
+  const baseSurface = (surface) => {
+    const cut = surface.lastIndexOf("#");
+    return cut > 0 ? surface.slice(0, cut) : surface;
+  };
   for (const batch of batches) {
-    for (const lane of batch.lanes) for (const row of lane.issues) add(row.number, lane.surface);
+    for (const lane of batch.lanes) for (const row of lane.issues) add(row.number, baseSurface(lane.surface));
   }
   for (const entry of launched) {
     const surfaces = launchedSurfaces.get(entry.number) ?? new Set();

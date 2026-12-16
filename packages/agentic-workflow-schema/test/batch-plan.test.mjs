@@ -74,6 +74,23 @@ const CANONICAL = {
             },
           ],
         },
+        {
+          surface: "docs",
+          occupied_by: null,
+          size_hint: "light",
+          issues: [
+            {
+              number: 865,
+              title: "Cohesion sub-group doc",
+              lane: "docs",
+              worktree: "feat/865-cohesion-subgroup-doc",
+              command: "/unit-lane --from-issue 865",
+              reason: { kind: "cohesion-split", detail: "sub-group docs/a-b — token-disjoint from the hub claimants; hub docs/workflow/SKILL_AUTHORING.md" },
+              size_hint: "light",
+              triaged: true,
+            },
+          ],
+        },
       ],
     },
     {
@@ -172,7 +189,7 @@ test("batch-plan: contract id, version and schema token agree", () => {
 });
 
 test("batch-plan: the closed vocabularies are exactly the published sets", () => {
-  assert.deepEqual([...BATCH_REASON_KINDS], ["satisfied-inputs", "surface-conflict", "soft-ordered", "untriaged", "soft-deps-open", "file-overlap"]);
+  assert.deepEqual([...BATCH_REASON_KINDS], ["satisfied-inputs", "surface-conflict", "soft-ordered", "untriaged", "soft-deps-open", "file-overlap", "cohesion-split"]);
   assert.deepEqual([...BATCH_FINDING_CODES], ["cycle", "orphaned-soft-dep", "prose-native-mismatch", "file-overlap", "stale-claim", "blind-spot"]);
   assert.deepEqual([...BATCH_SIZE_HINTS], ["light", "mixed", "heavy"]);
   assert.deepEqual([...BATCH_BLOCKING_LABELS], ["postponed", "backlog", "human-revision-needed"]);
@@ -283,6 +300,16 @@ test("batch-plan: the file-overlap serialization reason is published and admitte
   plan.batches[0].lanes[0].issues[0].reason = {
     kind: "file-overlap",
     detail: "serialized across batches — the file claims intersect #12 on docs/workflow/GATE_INVENTORY.md",
+  };
+  assert.deepEqual(validateBatchPlan(plan), { ok: true, errors: [] });
+  assert.equal(schemaValidates(plan), true, "the draft-07 projection publishes the same kind");
+});
+
+test("batch-plan: the cohesion-split reason is published and admitted (#865)", () => {
+  const plan = structuredClone(CANONICAL);
+  plan.batches[0].lanes[0].issues[0].reason = {
+    kind: "cohesion-split",
+    detail: "sub-group docs/a — token-disjoint from the hub claimants; hub docs/workflow/SKILL_AUTHORING.md",
   };
   assert.deepEqual(validateBatchPlan(plan), { ok: true, errors: [] });
   assert.equal(schemaValidates(plan), true, "the draft-07 projection publishes the same kind");
