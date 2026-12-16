@@ -649,7 +649,7 @@ allowed to stretch.
 | **Review pass** | `review-change` | high | 1. **kimi-k3.1-pro** → 2. **glm5.4** → 3. **claude-opus-5-5** → 4. **qwen4-35b-a3b** | 1. **glm5.4** → 2. **kimi-k3.1-pro** → 3. **qwen4-35b-a3b** | 1. **glm5.3-flash** → 2. **deepseek-v4-flash** → 3. **qwen4-35b-a3b** | 1. **glm5.3-flash** → 2. **deepseek-v4-flash** → 3. **mimo-v2.6-flash** → 4. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** |
 | **Setup** | `init-workspace` | medium (high in max/quality) | 1. **glm5.4** → 2. **glm5.3-flash** → 3. **kimi-k3.1-pro** → 4. **qwen4-35b-a3b** | 1. **glm5.3-flash** → 2. **glm5.4** → 3. **qwen4-35b-a3b** | 1. **glm5.3-flash** → 2. **deepseek-v4-flash** → 3. **qwen4-35b-a3b** | 1. **glm5.3-flash** → 2. **deepseek-v4-flash** → 3. **mimo-v2.6-flash** → 4. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** |
 | **Execution** | `execute-phase` | medium (high in max) | 1. **kimi-k3.1-pro** → 2. **glm5.4** → 3. **claude-opus-5-5** → 4. **qwen4-35b-a3b** | 1. **deepseek-v4-flash** → 2. **kimi-k3.1-pro** → 3. **glm5.4** → 4. **qwen4-35b-a3b** | 1. **deepseek-v4-flash** → 2. **hy4-flash** → 3. **glm5.3-flash** → 4. **qwen4-35b-a3b** | 1. **deepseek-v4-flash** → 2. **glm5.3-flash** → 3. **mimo-v2.6-flash** → 4. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** |
-| **Fold** | `fold-findings` | high | 1. **kimi-k3.1-pro** → 2. **glm5.4** → 3. **claude-opus-5-5** → 4. **qwen4-35b-a3b** | 1. **deepseek-v4-flash** → 2. **kimi-k3.1-pro** → 3. **glm5.4** → 4. **qwen4-35b-a3b** | 1. **deepseek-v4-flash** → 2. **hy4-flash** → 3. **glm5.3-flash** → 4. **qwen4-35b-a3b** | 1. **deepseek-v4-flash** → 2. **glm5.3-flash** → 3. **mimo-v2.6-flash** → 4. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** |
+| **Fold** | `fold-findings` | medium | 1. **kimi-k3.1-pro** → 2. **glm5.4** → 3. **claude-opus-5-5** → 4. **qwen4-35b-a3b** | 1. **deepseek-v4-flash** → 2. **kimi-k3.1-pro** → 3. **glm5.4** → 4. **qwen4-35b-a3b** | 1. **deepseek-v4-flash** → 2. **hy4-flash** → 3. **glm5.3-flash** → 4. **qwen4-35b-a3b** | 1. **deepseek-v4-flash** → 2. **glm5.3-flash** → 3. **mimo-v2.6-flash** → 4. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** |
 | **Triage** | `triage-issue` | off | 1. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** |
 | **Parallelism** | `batch-scheduler` | off | 1. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** |
 | **Mechanical** | `audit-docs`, `log-session`, `workflow-status`, `discover-repository-state`, `resolve-repository-state` | off | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** |
@@ -663,8 +663,11 @@ Three rules bound the table, and `test/tier-routing.test.mjs` pins each one:
    from every ladder: it was only ever an escalation rung, and a chain is a
    fallback order, not an escalation one.
 2. **Thinking is declared, never inherited.** Every route names a level its
-   whole chain supports — `high` for judgment and repair, `medium` for
-   implementation and setup, `off` for lookups — so a rung never silently keeps
+   whole chain supports — `medium` for judgment and repair, `medium` for
+   implementation and setup, `off` for lookups (2026-12-16: `high` clamped to
+   `medium` — the reasoning spend hit the provider's per-minute limits with a
+   single session; rows already below `high` are untouched) — so a rung never
+   silently keeps
    the session's level. `glm5.4` only publishes `low`/`high`/`max`, which is
    why it never appears on a `medium` row.
 3. **The reviewer never shares the executor's family, and the planner never the

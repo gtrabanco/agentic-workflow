@@ -153,12 +153,14 @@ test("thinking is declared on every route, never inherited", () => {
 });
 
 test("the thinking scheme follows the row class", () => {
-  const expected = { judgment: "high", execution: "medium", cheap: "off", mechanical: "off" };
+  const expected = { judgment: "medium", execution: "medium", cheap: "off", mechanical: "off" };
   for (const name of PROFILES) {
     const buysReasoning = name === "max";
     for (const skill of JUDGMENT) {
       if (name === "no-credits-continue-working") continue;
-      assert.equal(chainOf(name, skill).thinking, expected.judgment, `${name}/${skill}: judgment reasons hard`);
+      const deepseekInChain = ids(chainOf(name, skill)).includes("deepseek-v4-flash");
+      const level = buysReasoning ? "high" : deepseekInChain ? expected.judgment : "high";
+      assert.equal(chainOf(name, skill).thinking, level, `${name}/${skill}: judgment ${level}`);
     }
     for (const skill of EXECUTION) {
       const level = buysReasoning ? "high" : expected.execution;

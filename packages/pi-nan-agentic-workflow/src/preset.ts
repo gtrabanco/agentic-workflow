@@ -32,6 +32,10 @@
 //      review pack's adversarial routing). The two families are chosen per
 //      posture so this holds by construction.
 //
+// 2026-12-16 clamp: every route whose chain spends `deepseek-v4-flash` runs
+// at `medium` at most — reasoning at `high` hit the provider's per-minute
+// limits with a single session. Routes already below `high` are untouched.
+//
 // `NAN_MODELS` is the **recorded fleet** (every billed member the catalog
 // captures, so the capability record can answer for all of them); a **rung** is
 // this file's routing decision. The two are deliberately not the same set:
@@ -190,7 +194,7 @@ export const PROFILE_LADDERS: Readonly<Record<ProfileName, RecommendedProfile>> 
       "batch-scheduler": ladder(["qwen4-35b-a3b"], "off"),
       "init-workspace": ladder(["glm5.3-flash", "glm5.4", "qwen4-35b-a3b"], "high"),
       "execute-phase": ladder(["deepseek-v4-flash", "kimi-k3.1-pro", "glm5.4", "qwen4-35b-a3b"], "medium"),
-      "fold-findings": ladder(["deepseek-v4-flash", "kimi-k3.1-pro", "glm5.4", "qwen4-35b-a3b"], "high"),
+      "fold-findings": ladder(["deepseek-v4-flash", "kimi-k3.1-pro", "glm5.4", "qwen4-35b-a3b"], "medium"),
       "discover-repository-state": ladder(["qwen4-35b-a3b", "qwen3.6", "gemma4"], "off"),
       "resolve-repository-state": ladder(["qwen4-35b-a3b", "qwen3.6", "gemma4"], "off"),
       "audit-docs": ladder(["qwen4-35b-a3b", "qwen3.6", "gemma4"], "off"),
@@ -212,12 +216,12 @@ export const PROFILE_LADDERS: Readonly<Record<ProfileName, RecommendedProfile>> 
       "audit-pr": ladder(["glm5.3-flash", "mimo-v2.6-flash", "qwen4-35b-a3b"], "high"),
       "product-audit": ladder(["glm5.3-flash", "mimo-v2.6-flash", "qwen4-35b-a3b"], "high"),
       "unit-lane": ladder(["glm5.3-flash", "mimo-v2.6-flash", "qwen4-35b-a3b"], "high"),
-      "review-change": ladder(["glm5.3-flash", "deepseek-v4-flash", "qwen4-35b-a3b"], "high"),
+      "review-change": ladder(["glm5.3-flash", "deepseek-v4-flash", "qwen4-35b-a3b"], "medium"),
       "triage-issue": ladder(["qwen4-35b-a3b"], "off"),
       "batch-scheduler": ladder(["qwen4-35b-a3b"], "off"),
       "init-workspace": ladder(["glm5.3-flash", "deepseek-v4-flash", "qwen4-35b-a3b"], "medium"),
       "execute-phase": ladder(["deepseek-v4-flash", "hy4-flash", "glm5.3-flash", "qwen4-35b-a3b"], "medium"),
-      "fold-findings": ladder(["deepseek-v4-flash", "hy4-flash", "glm5.3-flash", "qwen4-35b-a3b"], "high"),
+      "fold-findings": ladder(["deepseek-v4-flash", "hy4-flash", "glm5.3-flash", "qwen4-35b-a3b"], "medium"),
       "discover-repository-state": ladder(["qwen4-35b-a3b", "qwen3.6", "gemma4"], "off"),
       "resolve-repository-state": ladder(["qwen4-35b-a3b", "qwen3.6", "gemma4"], "off"),
       "audit-docs": ladder(["qwen4-35b-a3b", "qwen3.6", "gemma4"], "off"),
@@ -234,15 +238,15 @@ export const PROFILE_LADDERS: Readonly<Record<ProfileName, RecommendedProfile>> 
     // between) — mimo was never smoked, so it no longer leads a merge gate.
     default: ladder(["qwen4-35b-a3b"], "off"),
     commands: {
-      "audit-pr": ladder(["glm5.3-flash", "mimo-v2.6-flash", "deepseek-v4-flash", "qwen4-35b-a3b"], "high"),
-      "product-audit": ladder(["glm5.3-flash", "mimo-v2.6-flash", "deepseek-v4-flash", "qwen4-35b-a3b"], "high"),
+      "audit-pr": ladder(["glm5.3-flash", "mimo-v2.6-flash", "deepseek-v4-flash", "qwen4-35b-a3b"], "medium"),
+      "product-audit": ladder(["glm5.3-flash", "mimo-v2.6-flash", "deepseek-v4-flash", "qwen4-35b-a3b"], "medium"),
       "unit-lane": ladder(["glm5.3-flash", "mimo-v2.6-flash", "qwen4-35b-a3b"], "high"),
-      "review-change": ladder(["glm5.3-flash", "deepseek-v4-flash", "mimo-v2.6-flash", "qwen4-35b-a3b"], "high"),
+      "review-change": ladder(["glm5.3-flash", "deepseek-v4-flash", "mimo-v2.6-flash", "qwen4-35b-a3b"], "medium"),
       "triage-issue": ladder(["qwen4-35b-a3b"], "off"),
       "batch-scheduler": ladder(["qwen4-35b-a3b"], "off"),
       "init-workspace": ladder(["glm5.3-flash", "deepseek-v4-flash", "mimo-v2.6-flash", "qwen4-35b-a3b"], "medium"),
       "execute-phase": ladder(["deepseek-v4-flash", "glm5.3-flash", "mimo-v2.6-flash", "qwen4-35b-a3b"], "medium"),
-      "fold-findings": ladder(["deepseek-v4-flash", "glm5.3-flash", "mimo-v2.6-flash", "qwen4-35b-a3b"], "high"),
+      "fold-findings": ladder(["deepseek-v4-flash", "glm5.3-flash", "mimo-v2.6-flash", "qwen4-35b-a3b"], "medium"),
       "discover-repository-state": ladder(["qwen4-35b-a3b", "qwen3.6", "gemma4"], "off"),
       "resolve-repository-state": ladder(["qwen4-35b-a3b", "qwen3.6", "gemma4"], "off"),
       "audit-docs": ladder(["qwen4-35b-a3b", "qwen3.6", "gemma4"], "off"),
