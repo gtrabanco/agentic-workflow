@@ -1,7 +1,7 @@
 ---
 name: batch-scheduler
 user-invocable: true
-version: 5.0.3
+version: 5.1.0-canary.20261216.2
 argument-hint: "[--json-only] [--issues-file <json>] [--no-state] [--remote <url>]"
 description: >
   Deterministic batch planner: read the live work graph and emit

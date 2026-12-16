@@ -13,7 +13,7 @@
         ]
       },
       "enforcingCommand": "runner resolve",
-      "contentHash": "sha256:15725c3726d60a47292275b50e95ef9ddbf6322f6d7d84c34eb9c504ceb79813"
+      "contentHash": "sha256:4f237619ed5a181477a918feba91feeebfcbeb565f85d56bf48d665d0f993788"
     },
     {
       "id": "two-step-resolution-not-shipped",

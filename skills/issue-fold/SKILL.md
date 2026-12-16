@@ -1,7 +1,7 @@
 ---
 name: issue-fold
 user-invocable: false
-version: 5.0.3
+version: 5.1.0-canary.20261216.2
 description: >
   Issue-reduction pass for this repository's forge (repo-internal, never
   distributed): reviews the open issues for combinables, duplicates and
