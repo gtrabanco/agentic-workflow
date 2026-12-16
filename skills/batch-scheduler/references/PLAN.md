@@ -83,7 +83,7 @@ move.
 | `issue.worktree` | `<feat\|fix>/<issue>-<slug>` — reported, never created. Slug falls back to `unit` when the title is empty (an excluded title, below) |
 | `issue.title` | the guarded title. **Empty** — and only ever empty — when the guard excluded the issue's text: the plan carries no title rather than a placeholder it invented, and `degraded[]` names that issue, the source and the role. |
 | `issue.command` | `/unit-lane --from-issue <N>` |
-| `issue.reason.kind` | `satisfied-inputs` · `surface-conflict` (after the previous occupant) · `soft-ordered` · `untriaged` (no triage anywhere; provisional) · `soft-deps-open` (soft deps not delivered strictly first: other lane, later in the lane, unbatched, or `state unknown`) · `file-overlap` (the row waits a batch because its file claims intersect an earlier lane's; the detail names the partner and the paths) |
+| `issue.reason.kind` | `satisfied-inputs` · `surface-conflict` (after the previous occupant) · `soft-ordered` · `untriaged` (no triage anywhere; provisional) · `soft-deps-open` (soft deps not delivered strictly first: other lane, later in the lane, unbatched, or `state unknown`) · `file-overlap` (the row waits a batch because its file claims intersect an earlier lane's; the detail names the partner and the paths) · `cohesion-split` (the lane's token-disjoint occupants split into collision-free sub-groups instead of serializing whole; the detail names the sub-group, and any residual serial pair names the hub token that gated it) — issue #865 added the kind, vocabulary only |
 | `issue.triaged` | `false` when the roadmap fix row reads `pending` or `idea` — *registered, not triaged*, the meaning `docs/ROADMAP.md` § Fix status legend owns — **and** the body carries no verdict (`fix-now`, `postponed`, `promoted`, `wontfix`). `planned`+ is triaged, and a body verdict outranks the row |
 | `issue.size_hint` | `light` / `mixed` / `heavy` — the declared `(S)`/`(M)`/`(L)`/`(XL)` token, else the distinct-surface count (1, 2, ≥3). A parenthesised letter outside that set — a body's `[A(X) U(Y) M(Z) D(W)]` git status codes — is prose, so the count decides |
 | `lane.size_hint` | the max of its issues' hints — a fact, never a lane-count policy |
@@ -120,7 +120,13 @@ move.
    that is running cannot be moved. Claims are the paths the body declares plus
    the ones the branch rewrites; a directory or a glob claims nothing. A batched
    issue with no branch contributes only what it declares — an overlap on a file
-   nobody declared is invisible, a declared limit, not a guess.
+   nobody declared is invisible, a declared limit, not a guess. **Cohesion
+   refines the lane** (issue #865): when a lane's occupants' file tokens are
+   provably disjoint, the lane splits into collision-free sub-groups instead of
+   serializing whole — each sub-group member's `reason.kind` is `cohesion-split`
+   naming its sub-group, while a hub token claimed by three or more lane-mates
+   keeps its claimants serialized and its detail names that hub. An untokenizable
+   issue (no file claims) is held to its lane key, never dropped.
 7. **Silence about a surface is a bug** (issue #574): the row is
    `surface-unknown-issue-<n>`; two or more in one batch are a `blind-spot`, and
    that batch never reads as verified.

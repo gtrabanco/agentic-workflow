@@ -42,6 +42,12 @@ export const BATCH_PLAN_VERSION = 4;
  * file claims intersect, so one member waits a batch and its row says why
  * instead of claiming the inputs were satisfied. Vocabulary only — no field, so
  * the version stays where it is.
+ *
+ * `cohesion-split` is issue #865's: a lane whose occupants' file tokens are
+ * disjoint splits into collision-free sub-groups, and each split member's row
+ * names the sub-group (or the hub token that gated a residual pair) — the
+ * additive wording the batch planner's cohesion pass emits. Vocabulary only —
+ * no field, so the version stays put.
  */
 export const BATCH_REASON_KINDS = [
   "satisfied-inputs",
@@ -50,6 +56,7 @@ export const BATCH_REASON_KINDS = [
   "untriaged",
   "soft-deps-open",
   "file-overlap",
+  "cohesion-split",
 ] as const;
 export type BatchReasonKind = (typeof BATCH_REASON_KINDS)[number];
 
