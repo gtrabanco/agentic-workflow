@@ -31,11 +31,11 @@ concurrency:
 jobs:
   local-gate:
     runs-on: ubuntu-latest
-    # A hung suite job must not burn runner minutes until GitHub's six-hour
-    # ceiling: the measured gate is ~6 min (339 s locally, docs/workflow/
-    # TEST_ECONOMY.md §Wall), so this bound is ~8x the measured wall — above
-    # any loaded-host run, far below a runaway's cost.
-    timeout-minutes: 45
+    # Measured on the runner (run 49679643788): the full gate pool ran in
+    # 58 s and the whole job ~2 min including checkout, tool setup and the
+    # cached install — so 5 minutes is ~2.5x the measured worst case, tight
+    # enough that a hung job cannot burn minutes.
+    timeout-minutes: 5
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.0
