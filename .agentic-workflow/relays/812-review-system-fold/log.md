@@ -31,3 +31,32 @@
 - Packet validated: `runner relay check 812-review-system-fold` PASS (the
   `dispatch` line reads `unresolved — the cheap tier's route is not configured`,
   a packet-level reading, not this leg's). Next leg: 2, phase P3.
+
+## Leg 2 — P3 (slice 9, audit-pr declared-absence consumer side)
+
+- 2026-12-16 — Leg 2 took P3 (slice 9 consumer side): `receiptGateOutcome`
+  reads the producer's recorded absence on `missing` and answers `n/a`.
+  Red first: the three new cases in `packages/agentic-workflow/test/audit-pr-receipt.test.mjs`
+  committed alone (`4346c0ac3`), observed red on the missing `declaredGateAbsence`
+  export. Green (`139e0907c`): `declaredGateAbsence({root, unit})` reads the
+  governing unit doc's `## Log` `G` entries and returns `{unit, phase}` only for
+  a mark with no `manifest <sha>` slot that names the absence ("no handshake
+  gate"); `receiptGateOutcome(result, {absence})` turns `missing` into
+  `{outcome: "n/a", reason: "no handshake gate declared (absence recorded at
+  <unit>/<phase>)"}` — `stale-manifest`/`invalid`/`degraded` stay `fail`;
+  `gateReport` admits `n/a`; `auditVerdict` no longer blocks on it;
+  `gateReceiptGate({root, unit})` + the CLI `--unit` thread the unit through.
+  The caller's `--gates-json` closed set (`assertGateValues`) still refuses
+  `n/a` — the absence must be recorded, never passed in.
+- Docs currency (IR6): `skills/audit-pr/SKILL.md`, `references/01_MERGE_GATES.md`
+  and `packages/agentic-workflow/README.md` state the `n/a` branch and the
+  unconditional `missing → BLOCKER` route is gone; `docs/workflow/SKILL_CONTEXT_BUDGETS.json`
+  re-based (audit-pr main 4154/285, both routes 13739/819, growth source named).
+- Checks: `bun test …audit-pr-receipt.test.mjs` → 41 pass / 0 fail (E9); CLI
+  end-to-end both directions (E10); the 10-suite impact set green; `docs-generate
+  --check` PASS (emitter re-synced the 812 row summary + units.md); `skill-context`
+  and `--routes` PASS; `phase-lint` PASS; `unit-doc validate` ok; `verify` names
+  only the P4–P12 planned obligations. `skill-parity.test.mjs` needed
+  `bun run bundle:skills` after the SKILL.md edit (gitignored build output).
+- Unit doc: Log E9/E10 + `P3 work` line, `## Next` → P4; O13 flipped to
+  `verified` (`2804d7d31`). Next leg: 3, phase P4 (slice 9 producer side).
