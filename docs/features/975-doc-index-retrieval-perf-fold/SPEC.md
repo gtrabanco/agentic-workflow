@@ -490,7 +490,7 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **P4** — 2026-12-16, plan step landed (Tasks P1–P11 with validators +
   Implements links, M/L ledgers cut `planned`, lane-era binding: no
   `progress.md` receipts; the lane-era audit path re-derives triage + ledger
-  verification) · pending-commit.
+  verification) · commit 627747f41.
 - **D1** — 2026-12-16, lane-routing decision (recorded in session; authority:
   the invocation + `aw-apply` §Routing evidence): the request arrived as the
   lane's own `--from-issue #975` invocation on the unit's prepared worktree —
