@@ -553,6 +553,27 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   red head: `test-obligation-tags` PASS (77 suites) · `red-first` PASS (0
   findings) · `diff-guard --base HEAD` PASS · `phase-lint` PASS 11/11
   (fingerprint cb58ab85… unchanged). Next: P5 green.
+- **E14** — 2026-12-16, the P5 command (`env -u` ×4 provider vars, `bun test
+  packages/agentic-workflow/test/workflow-status-sensor.test.mjs`) · exit 1 ·
+  3 fail on the rewritten sensor (05056b1b1): (1) the S2 eager case aborts on
+  `envelope.pr.some is not a function` — Envelope v2 pins `pr` to an object
+  (`validateEnvelope`, index.ts:327), so no schema-valid envelope satisfies it;
+  (2) the pre-existing F2 case asserts the authoritative `--state all` read
+  answers a CLOSED-unmerged PR — the read D3 deletes; (3) the census case fails
+  only because the query string was multi-line (fixed: one-line query, the
+  census now reads `api graphql` first, ≤2 spawns). The eager GraphQL read,
+  the windowed resolver and the note itself work (2 of the 4 S2 cases pass:
+  the degradation and the windowed-optimistic ones). A separately observed
+  pre-existing F1 `Unexpected token` is a fixture/env artifact under JSON.log
+  truncation, not this change.
+- **P5** — 2026-12-16, S2 green attempt landed as WIP (05056b1b1): the eager
+  forge dimension folds into one `gh api graphql` spawn (openPrs · recent
+  merged window · open issues with labels · associations), the REST reads stay
+  as the declared fallback; `allPrStates` and the authoritative read are
+  deleted per D3 and the optimistic-merged resolution leaves its window note.
+  BLOCKED: the frozen P4 red cases (1) and the pre-existing F2 (2) contradict
+  each other under Envelope v2 and D3 — an owner ruling is needed before this
+  phase can go green.
 
 ## Relay seam (ask)
 
@@ -566,12 +587,12 @@ turn's final action. If "inline": run `→ Next:` P2 as its own turn.
 
 ## Next
 
-P4 landed (S2 red suite, 08af3f86c): 3 S2 cases red as designed. Next is P5
-S2 GREEN: the GraphQL eager read (one `gh api graphql` spawn emitting
-openPrs/mergedPrs/openIssues + associations) + the windowed lazy read (no
-`--state all`), then the wall probe `<8s>` + the spawn census `≤ 2` receipt.
-AC1's live-store receipt is E12: warm 667–1,051 ms vs shipped 1,112–2,110 ms,
-identical.
+P5 is BLOCKED (E14): the S2 eager case asserts `envelope.pr.some(...)` though
+Envelope v2 pins `pr` to an object, and pre-existing F2 asserts the
+`--state all` read D3 deletes. The implementation (05056b1b1) is in place and
+2 of the 4 S2 cases pass; the remaining 2 + F2 need an owner ruling on the
+test cases before P5 can exit 0. AC1's live-store receipt is E12: warm
+667–1,051 ms vs shipped 1,112–2,110 ms, identical.
 
 ## References
 
