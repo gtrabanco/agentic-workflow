@@ -88,7 +88,7 @@ rg -o 'on\(event: "([a-z_]+)"' -r '$1' "$TREE/dist/core/extensions/types.d.ts" |
 The **listener rows do not move** unless a listener's own contract changed: a
 release that publishes no new event leaves the table alone and only the
 citation moves. The cell is machine-read (`AGENTS.md` `normative-surfaces@1`), so
-a re-pin that moved a row fails `scripts/normative-drift.test.mjs`.
+a re-pin that moved a row fails `tests/normative-drift.test.mjs`.
 
 ### 6. Re-derive the NaN catalog facts
 
@@ -131,7 +131,7 @@ It must hold, per stage:
 | Check | Carrier | Refuses |
 |---|---|---|
 | `verified-baseline` (`packages/pi-agentic-workflow/test/verified-baseline.test.mjs`) | the README | a second dated entry, an unreal date, a baseline below the floor, a floor sentence that disagrees with the manifest |
-| `pi-event-reliability` (the `pi-event-reliability@1` block + `scripts/normative-drift.test.mjs`) | `docs/workflow/CONFIG.md` | a citation row with no grammar, a listener row that drifted, a `source` cell that stops being machine-readable |
+| `pi-event-reliability` (the `pi-event-reliability@1` block + `tests/normative-drift.test.mjs`) | `docs/workflow/CONFIG.md` | a citation row with no grammar, a listener row that drifted, a `source` cell that stops being machine-readable |
 | `pi-compat-guard` (`scripts/local-gate.mjs` step) | the gate | `src/` compiling against neither the floor nor `latest`, a declared dependency with no workspace sibling |
 | `derive-model-facts --check` (`packages/pi-nan-agentic-workflow`) | the capability record | a committed record that disagrees with the installed provider package |
 

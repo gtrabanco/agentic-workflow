@@ -26,7 +26,7 @@
  *
  * Exit: 0 `covered` · 1 a finding or a refusal · 2 a usage error. Read-only.
  *
- * Its sibling suite is `scripts/reading-coverage.test.mjs`.
+ * Its sibling suite is `tests/reading-coverage.test.mjs`.
  */
 
 import fs from "node:fs";

@@ -28,7 +28,7 @@ This is the versioned, in-repo copy.
 | [SEAM_HOOKS.md](SEAM_HOOKS.md) | Workflow seam hooks for target projects (issue #413): consent-gated, opt-in per seam, hooks.json-compatible declarations executed deterministically at the workflow's lifecycle points — the workflow-level view; the machine contract lives in the pi package README |
 | [ORCHESTRATION.md](ORCHESTRATION.md) | Programmatic orchestration: the machine envelope and `workflow-status` result an external driver reads at the invocation boundary, and how it composes with the repository documents |
 | [REPOSITORY_STATE.md](REPOSITORY_STATE.md) | The frozen Normalized Repository State — the evidence-backed snapshot of observed truth that `discover-repository-state` writes and `resolve-repository-state` alone may replace |
-| [GOLDEN_FIXTURE.md](GOLDEN_FIXTURE.md) | Golden fixture: the manual judgment protocol (run a changed executor-path skill against the committed toy fixture with the weakest fleet model) plus the executable `scripts/golden-fixture.test.mjs` suite that asserts its deterministic half |
+| [GOLDEN_FIXTURE.md](GOLDEN_FIXTURE.md) | Golden fixture: the manual judgment protocol (run a changed executor-path skill against the committed toy fixture with the weakest fleet model) plus the executable `tests/golden-fixture.test.mjs` suite that asserts its deterministic half |
 | [WORKFLOW_INVARIANTS.md](WORKFLOW_INVARIANTS.md) | Portable contract for optional project architectural invariants and their evidence-based evaluation |
 | [TEST_ECONOMY.md](TEST_ECONOMY.md) | The measured test estate: the coverage baseline and clamp, the in-process CLI seam and lazy bin loading, the fail-closed selective gate, the declared node portability subset, the concurrency allowlist and worker cap, the TS `bun check` step, and the wall/volume trend (issue #1008) |
 | [TIER_COST.md](TIER_COST.md) | The measured acceptance for the risk tiers: the `tier-cost@2` row grammar (`tier-cost@1` still read), who writes a sample, what a row never carries, and the `insufficient-corpus` verdict the comparison declares instead of inventing a figure |
@@ -48,7 +48,7 @@ This is the versioned, in-repo copy.
 ## Data
 
 Not pages — files this directory carries as machine input. Nothing here is a
-reading surface, and `scripts/workflow-docs-index.test.mjs` keeps the split
+reading surface, and `tests/workflow-docs-index.test.mjs` keeps the split
 exact: every other file in this directory must have a row above, and this one
 must not have one.
 

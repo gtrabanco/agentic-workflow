@@ -33,8 +33,8 @@
  *    it, and refuses to publish without explicit consent.
  *  - **The boundary**: every op except `publish` leaves the tree byte-identical.
  *
- * Run: `bun test scripts/workflow-doctor.test.mjs`
- * (fallback `node --test scripts/workflow-doctor.test.mjs`).
+ * Run: `bun test tests/workflow-doctor.test.mjs`
+ * (fallback `node --test tests/workflow-doctor.test.mjs`).
  */
 
 import assert from "node:assert/strict";
@@ -92,8 +92,8 @@ const UNIT_DOC = `# fix/700-demo
 - **L1** — 2026-12-01, the request
 - **G1** — 2026-12-01, \`bun test\` · exit 1 · \`tests 3 / fail 1\`
 - **G2** — 2026-12-01, \`bun test\` · exit 0 · \`tests 3 / pass 3\`
-- **E1** — 2026-12-01, \`bun test scripts/x.test.mjs\` · exit 2 · unknown flag
-- **E2** — 2026-12-01, \`bun test scripts/x.test.mjs\` · exit 0
+- **E1** — 2026-12-01, \`bun test tests/x.test.mjs\` · exit 2 · unknown flag
+- **E2** — 2026-12-01, \`bun test tests/x.test.mjs\` · exit 0
 - **R1** — 2026-12-02, review-change cycle 1 · verdict REVIEW-FAIL · two blockers
 - **F1** — 2026-12-02, folded F1 at abc1234
 - **F2** — 2026-12-02, folded F2 at abc1234

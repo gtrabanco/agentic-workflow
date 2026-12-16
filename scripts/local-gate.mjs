@@ -65,7 +65,7 @@
  *
  * Exit: 0 all selected steps passed; 1 the first failed step; 2 usage error.
  *
- * Its sibling suite is `scripts/local-gate.test.mjs`.
+ * Its sibling suite is `tests/local-gate.test.mjs`.
  */
 
 import { spawn, spawnSync } from "node:child_process";
@@ -284,7 +284,7 @@ export const STEPS = [
   },
   {
     id: "root-suite",
-    title: "Root suites (scripts/*.test.mjs)",
+    title: "Root suites (tests/*.test.mjs)",
     cwd: ".",
     argv: [process.execPath, "scripts/run-root-suite.mjs"],
     // The pool's own fail-fast flag is the gate's run-time decision, never a
@@ -617,7 +617,7 @@ export function prepareRunnerSteps(steps, options = {}) {
  * waited for `root-suite`, so the crate `tsc` runs overlapped the reader * and each other, and a reader between two emissions imports a half-written
  * module: observed, intermittent). Every id must name a declared
  * step, the map is closed over STEPS, and the graph is acyclic — all pinned by
- * `scripts/local-gate.test.mjs`.
+ * `tests/local-gate.test.mjs`.
  */
 export const DEPS = {
   "workspace-install": [],
@@ -1016,7 +1016,8 @@ function applySuiteSelection(steps, suites, { root }) {
   const schemaSuites = suitesUnder("packages/agentic-workflow-schema/test/");
   const piSuites = suitesUnder("packages/pi-agentic-workflow/test/");
   const nanSuites = suitesUnder("packages/pi-nan-agentic-workflow/test/");
-  const rootSuites = suites.filter((suite) => /^scripts\/[^/]+\.test\.mjs$/.test(suite));
+  // Suites live in tests/ now (residency); keep the scripts/ form for a checkout mid-migration.
+  const rootSuites = suites.filter((suite) => /^(?:tests|scripts)\/[^/]+\.test\.mjs$/.test(suite));
 
   for (const step of steps) {
     if (!step.tests) { out.push(step); continue; }

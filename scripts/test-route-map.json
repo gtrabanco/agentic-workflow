@@ -89,7 +89,7 @@
       "suites": [
         "packages/agentic-workflow-schema/test/unit-doc-contract.test.mjs",
         "packages/agentic-workflow/test/phase-lint.test.mjs",
-        "scripts/golden-fixture.test.mjs"
+        "tests/golden-fixture.test.mjs"
       ]
     },
     {
@@ -102,7 +102,7 @@
       "suites": [
         "packages/agentic-workflow-schema/test/normative-drift.test.mjs",
         "packages/agentic-workflow-schema/test/vocabulary-parity.test.mjs",
-        "scripts/vocabulary-probe.test.mjs"
+        "tests/vocabulary-probe.test.mjs"
       ]
     },
     {
@@ -111,18 +111,18 @@
         "packages/pi-agentic-workflow/**"
       ],
       "suites": [
-        "scripts/pin-watch.test.mjs",
-        "scripts/npm-version-gate.test.mjs"
+        "tests/pin-watch.test.mjs",
+        "tests/npm-version-gate.test.mjs"
       ]
     },
     {
       "name": "skill-lint",
       "globs": [
         "scripts/skill-lint.mjs",
-        "scripts/skill-lint.test.mjs"
+        "tests/skill-lint.test.mjs"
       ],
       "suites": [
-        "scripts/skill-lint.test.mjs"
+        "tests/skill-lint.test.mjs"
       ]
     },
     {
@@ -159,7 +159,7 @@
       "suites": [
         "packages/agentic-workflow/test/ledger-ownership.test.mjs",
         "packages/agentic-workflow/test/ledger-provenance.test.mjs",
-        "scripts/pre-execution-quality.test.mjs"
+        "tests/pre-execution-quality.test.mjs"
       ]
     },
     {
@@ -170,10 +170,10 @@
         "scripts/pre-execution-*.schema.json"
       ],
       "suites": [
-        "scripts/pre-execution-quality.test.mjs",
+        "tests/pre-execution-quality.test.mjs",
         "packages/agentic-workflow/test/pre-execution-sensor.test.mjs",
         "packages/agentic-workflow-schema/test/pre-execution-attribution.test.mjs",
-        "scripts/pre-execution-timeline.test.mjs",
+        "tests/pre-execution-timeline.test.mjs",
         "packages/agentic-workflow/test/pre-execution-wording-only-manifest.test.mjs",
         "packages/agentic-workflow/test/pre-execution-receipt-parent.test.mjs"
       ]
@@ -187,9 +187,9 @@
         ".changeset/**"
       ],
       "suites": [
-        "scripts/changeset-create.test.mjs",
-        "scripts/lint-changeset.test.mjs",
-        "scripts/version-parity-gate.test.mjs"
+        "tests/changeset-create.test.mjs",
+        "tests/lint-changeset.test.mjs",
+        "tests/version-parity-gate.test.mjs"
       ]
     },
     {
@@ -201,8 +201,8 @@
         "**/bun.lock"
       ],
       "suites": [
-        "scripts/npm-version-gate.test.mjs",
-        "scripts/pin-watch.test.mjs"
+        "tests/npm-version-gate.test.mjs",
+        "tests/pin-watch.test.mjs"
       ]
     },
     {
@@ -219,10 +219,10 @@
       "name": "red-first",
       "globs": [
         "scripts/red-first.mjs",
-        "scripts/red-first.test.mjs"
+        "tests/red-first.test.mjs"
       ],
       "suites": [
-        "scripts/red-first.test.mjs"
+        "tests/red-first.test.mjs"
       ]
     },
     {
@@ -239,32 +239,32 @@
       "name": "npm-availability-wait",
       "globs": [
         "scripts/npm-availability-wait.mjs",
-        "scripts/npm-availability-wait.test.mjs"
+        "tests/npm-availability-wait.test.mjs"
       ],
       "suites": [
-        "scripts/npm-availability-wait.test.mjs"
+        "tests/npm-availability-wait.test.mjs"
       ]
     },
     {
       "name": "local-gate",
       "globs": [
         "scripts/local-gate.mjs",
-        "scripts/local-gate.test.mjs",
+        "tests/local-gate.test.mjs",
         "scripts/portability-subset.json",
         "scripts/test-concurrency-allowlist.json"
       ],
       "suites": [
-        "scripts/local-gate.test.mjs"
+        "tests/local-gate.test.mjs"
       ]
     },
     {
       "name": "run-root-suite",
       "globs": [
         "scripts/run-root-suite.mjs",
-        "scripts/run-root-suite.test.mjs"
+        "tests/run-root-suite.test.mjs"
       ],
       "suites": [
-        "scripts/run-root-suite.test.mjs"
+        "tests/run-root-suite.test.mjs"
       ]
     },
     {
@@ -274,8 +274,8 @@
         "docs/workflow/TEST_ECONOMY.md"
       ],
       "suites": [
-        "scripts/local-gate.test.mjs",
-        "scripts/run-root-suite.test.mjs",
+        "tests/local-gate.test.mjs",
+        "tests/run-root-suite.test.mjs",
         "packages/agentic-workflow/test/test-budget.test.mjs"
       ]
     }

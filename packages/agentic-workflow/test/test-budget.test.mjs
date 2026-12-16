@@ -108,14 +108,14 @@ test("the trend table's surface keys are the tree's own residency classes — ne
   assert.deepEqual([...RESIDENCY_CLASSES], ["packages", "scripts"]);
   assert.equal(surfaceOfPath("packages/agentic-workflow/test/fixture.ts"), "packages/agentic-workflow/test");
   assert.equal(surfaceOfPath("packages/agentic-workflow-schema/test/foo.test.mjs"), "packages/agentic-workflow-schema/test");
-  assert.equal(surfaceOfPath("scripts/local-gate.test.mjs"), "scripts");
+  assert.equal(surfaceOfPath("tests/local-gate.test.mjs"), "scripts");
 });
 
 test("the trend table reports one row per surface that has a ratio, sorted by surface", () => {
   const tree = {
     "packages/agentic-workflow/src/foo.mjs": 1000,
     "packages/agentic-workflow/test/foo.test.mjs": 200,
-    "scripts/local-gate.test.mjs": 500,
+    "tests/local-gate.test.mjs": 500,
     "docs/features/x/SPEC.md": 400,
   };
   const rows = trendRows(tree);
@@ -174,7 +174,7 @@ test("the scope rule measures a feature-delivery diff: product code under packag
 
 test("the scope rule exempts structural/gate scripts: the sibling-suite law keeps them (the dated exception)", () => {
   assert.equal(classifyChangePath("scripts/local-gate.mjs"), "gate-script");
-  assert.equal(classifyChangePath("scripts/local-gate.test.mjs"), "gate-script");
+  assert.equal(classifyChangePath("tests/local-gate.test.mjs"), "gate-script");
   assert.equal(classifyChangePath("scripts/structural-sibling-pins.mjs"), "gate-script");
   assert.equal(classifyChangePath("docs/features/840-test-economy-ladder/SPEC.md"), "inert");
   assert.equal(classifyChangePath("skills/execute-phase/SKILL.md"), "inert");
@@ -200,7 +200,7 @@ test("the trend block is a fixed `TEST BUDGET TREND —` grammar: one line per s
   const block = formatTrend(trendRows({
     "packages/agentic-workflow/src/foo.mjs": 1000,
     "packages/agentic-workflow/test/foo.test.mjs": 200,
-    "scripts/local-gate.test.mjs": 500,
+    "tests/local-gate.test.mjs": 500,
   }));
   assert.match(block, /^TEST BUDGET TREND — 2 surface\(s\)$/mu);
   assert.match(block, /packages\/agentic-workflow {2}production 1000 {2}test 200 {2}ratio 20\.00%/u);

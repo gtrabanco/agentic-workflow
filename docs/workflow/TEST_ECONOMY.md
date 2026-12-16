@@ -26,7 +26,7 @@ this repository's own gate:
   `docs/workflow/TEST_ECONOMY.md` and filling its declaration block from the
   charter answers; unresolved slots remain explicit residuals.
 
-`scripts/test-economy-product.test.mjs` pins the distribution so the rules
+`tests/test-economy-product.test.mjs` pins the distribution so the rules
 cannot be dogfooded here while missing from the shipped scaffold and skills.
 
 ## The repair that unlocked the measurement
@@ -90,7 +90,7 @@ missing/refusing runner, an unreadable map, a route with a missing suite or a
 targeted answer naming no suite falls closed to the full gate. The gate prints
 which test steps it skipped and why. The pure selection planner
 (`computeSelection`) and the fixed-block `parseImpactSuites` parser are pinned
-by `scripts/local-gate.test.mjs`.
+by `tests/local-gate.test.mjs`.
 
 ## Runtime-matrix dedup (R6/E)
 

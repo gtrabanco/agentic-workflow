@@ -25,8 +25,8 @@
  * `dimension-regression`); this file pins the surplus direction and the
  * structural shape of the files it edits, never a rule another suite owns.
  *
- * Run: `bun test scripts/product-audit-surplus.test.mjs`
- * (fallback `node --test scripts/product-audit-surplus.test.mjs`).
+ * Run: `bun test tests/product-audit-surplus.test.mjs`
+ * (fallback `node --test tests/product-audit-surplus.test.mjs`).
  */
 
 import assert from "node:assert/strict";

@@ -112,7 +112,7 @@ test("F7 — a node invocation of a package script is the same class", () => {
 });
 
 test("F8 — every sanctioned node form passes untouched", () => {
-  none("node --test scripts/invocation-drift.test.mjs");
+  none("node --test tests/invocation-drift.test.mjs");
   none("node --test --test-timeout=10000 test/*.test.mjs");
   none("node scripts/run-root-suite.mjs");
   none("node scripts/run-root-suite.mjs --jobs 1");
@@ -220,8 +220,8 @@ test("F18 — the forwarded command keeps every non-violating segment byte for b
     "a filter is never rewritten, even when the kind is requested",
   );
   assert.equal(
-    forwardCommand("node --test scripts/a.test.mjs && node -e '1'", ["node-default"]),
-    "node --test scripts/a.test.mjs && bun -e '1'",
+    forwardCommand("node --test tests/a.test.mjs && node -e '1'", ["node-default"]),
+    "node --test tests/a.test.mjs && bun -e '1'",
     "the sanctioned form survives while the default beside it is forwarded",
   );
   assert.equal(forwardCommand("grep --exclude-from=list -n x .", ["grep-search"]), "grep --exclude-from=list -n x .", "a refused rewrite leaves the command alone");

@@ -37,7 +37,7 @@
  * 2 a usage error.
  *
  * Read-only: it reads bytes and the corpus readers' git history, writes nothing,
- * calls no network. Its sibling suite is `scripts/coverage-gap.test.mjs`.
+ * calls no network. Its sibling suite is `tests/coverage-gap.test.mjs`.
  */
 
 import fs from "node:fs";

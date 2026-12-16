@@ -5,7 +5,7 @@
 // pi version the package was last verified against (with the date of the run)
 // and the peer floor it was verified *down* to. The floor is a second copy of
 // `package.json`'s `peerDependencies` entry — a copy is allowed, a drifting one
-// is not (the same contract `scripts/unit-doc-contract.test.mjs` enforces for
+// is not (the same contract `tests/unit-doc-contract.test.mjs` enforces for
 // the unit-doc section list). Feature 72 paid three review cycles for stale
 // version literals in exactly this block, so the record is now machine-read
 // instead of trusted: one dated baseline, at or above the floor, and a floor

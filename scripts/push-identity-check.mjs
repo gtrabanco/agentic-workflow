@@ -23,7 +23,7 @@
  * The profile rule and the commit comparison are not this script's: they live in
  * the crate (`packages/agentic-workflow/src/guard/git-identity.mjs`), which the
  * pre-commit hook and the pi guard read too (unit 554). Two carriers of one
- * contract, one implementation — `scripts/identity-hook-parity.test.mjs` proves
+ * contract, one implementation — `tests/identity-hook-parity.test.mjs` proves
  * they still answer identically.
  *
  * What the range *is* respects reachability (issue #539): a commit already

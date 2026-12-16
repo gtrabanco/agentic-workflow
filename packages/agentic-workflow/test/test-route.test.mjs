@@ -92,7 +92,7 @@ test("#318 S14: a route that selects nothing is the full suite, never an empty r
     const mapPath = path.join(dir, "map.json");
     fs.writeFileSync(mapPath, JSON.stringify({
       version: 1,
-      routes: [{ name: "empty", globs: ["never/matches/*.zzz"], suites: ["scripts/does-not-exist.test.mjs"] }],
+      routes: [{ name: "empty", globs: ["never/matches/*.zzz"], suites: ["tests/does-not-exist.test.mjs"] }],
     }));
     const map = loadMap(mapPath);
     // The glob matches the path, but its suite does not exist: the route is

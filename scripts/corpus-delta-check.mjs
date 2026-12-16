@@ -4,7 +4,7 @@
  *
  * The findings corpus was pinned by a frozen exact-equal block: every unit that
  * persisted, folded or reviewed findings re-pinned the same numbers, so two
- * units in flight rewrote the same lines of `scripts/findings-corpus.test.mjs`
+ * units in flight rewrote the same lines of `tests/findings-corpus.test.mjs`
  * and conflicted. The pin is now data plus arithmetic:
  *
  *   `.agentic-workflow/corpus-deltas/base.json`
@@ -16,7 +16,7 @@
  *       same file;
  *   the expectation
  *       `base.counts + Σ deltas = measured now`, asserted at runtime by
- *       `scripts/findings-corpus.test.mjs` and verified here on every push.
+ *       `tests/findings-corpus.test.mjs` and verified here on every push.
  *
  * What this check refuses, all fail-closed with one `CORPUS DELTA REJECTION —`
  * line naming the delta file and both numbers:

@@ -52,7 +52,7 @@
  *
  * Reads the tree and git history only — no clock, no forge, no network. The
  * date a retirement records is supplied by `--date`, so identical inputs print
- * identical bytes. Sibling suite: `scripts/residual-classify.test.mjs`.
+ * identical bytes. Sibling suite: `tests/residual-classify.test.mjs`.
  */
 
 import fs from "node:fs";

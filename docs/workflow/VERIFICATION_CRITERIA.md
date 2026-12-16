@@ -36,7 +36,7 @@ without one is a defect the audit reports:
 | Surface type | Review passes that apply | Project-specific additions |
 |---|---|---|
 | code | the generic pack + code, security, perf, verify | API-ergonomics on the crate's CLI envelope (the repo's own policy: the CLI never invents an acceptance token) |
-| scripts | the generic pack + code, security, perf, verify | the pair-suite rule: a new `scripts/x.mjs` ships `scripts/x.test.mjs` (red commit first) |
+| scripts | the generic pack + code, security, perf, verify | the pair-suite rule: a new `scripts/x.mjs` ships `tests/x.test.mjs` (red commit first) |
 | docs | the generic pack + docs | budgets re-check, generated projection currency |
 
 ## Non-technical owners

@@ -11,7 +11,7 @@
  * that implements the behaviour and are never edited to pass.
  *
  * Fixtures are real git repositories under `os.tmpdir()` (the pattern
- * `scripts/workflow-status-pre-execution.test.mjs` established) with a `gh` shim
+ * `tests/workflow-status-pre-execution.test.mjs` established) with a `gh` shim
  * on PATH — no network, no repository mutation, no shared state.
  */
 

@@ -105,8 +105,8 @@ test("a tag at line 1 (no shebang) and at line 2 (after the shebang) are both le
 
   const kinds = publishedObligationKinds(read("packages/agentic-workflow-schema/src/vocabularies.ts"));
   const root = makeTree({
-    "scripts/plain.test.mjs": suiteBody(`${TAG_PREFIX}protects=scripts/plain-missing.mjs obligations=contract`),
-    "scripts/sibling.test.mjs": `#!/usr/bin/env node\n${TAG_PREFIX}protects=scripts/sibling-missing.mjs obligations=contract,failure-path\n`,
+    "tests/plain.test.mjs": suiteBody(`${TAG_PREFIX}protects=scripts/plain-missing.mjs obligations=contract`),
+    "tests/sibling.test.mjs": `#!/usr/bin/env node\n${TAG_PREFIX}protects=scripts/sibling-missing.mjs obligations=contract,failure-path\n`,
   });
   try {
     const findings = tagFindings({ root, kinds });
@@ -140,7 +140,7 @@ test("tag-shape: an empty list, a missing half or an unknown word are refused as
 /* ------------------------------------------------------- the three refusals */
 
 test("tag-missing: a suite with no tag at its head is refused by name", () => {
-  const root = makeTree({ "scripts/untagged.test.mjs": "#!/usr/bin/env node\n\n// no declaration here\n" });
+  const root = makeTree({ "tests/untagged.test.mjs": "#!/usr/bin/env node\n\n// no declaration here\n" });
   try {
     const findings = tagFindings({ root, kinds: ["contract"] });
     assert.deepEqual(findings.map((f) => f.code), ["tag-missing"]);
@@ -152,7 +152,7 @@ test("tag-missing: a suite with no tag at its head is refused by name", () => {
 
 test("tag-misplaced: a tag below the head is refused — the declaration belongs beside the suite's first line", () => {
   const root = makeTree({
-    "scripts/late.test.mjs": `#!/usr/bin/env node\n/** a docblock */\n${TAG_PREFIX}protects=scripts/ok.mjs obligations=contract\n`,
+    "tests/late.test.mjs": `#!/usr/bin/env node\n/** a docblock */\n${TAG_PREFIX}protects=scripts/ok.mjs obligations=contract\n`,
     "scripts/ok.mjs": "export const ok = true;\n",
   });
   try {
@@ -165,7 +165,7 @@ test("tag-misplaced: a tag below the head is refused — the declaration belongs
 
 test("tag-unknown-obligation: a value outside the published closed set is refused, and the message names the set", () => {
   const root = makeTree({
-    "scripts/a.test.mjs": suiteBody(`${TAG_PREFIX}protects=scripts/a-missing.mjs obligations=contract,nope`),
+    "tests/a.test.mjs": suiteBody(`${TAG_PREFIX}protects=scripts/a-missing.mjs obligations=contract,nope`),
   });
   try {
     const findings = tagFindings({ root, kinds: ["contract", "failure-path"] });
@@ -180,7 +180,7 @@ test("tag-unknown-obligation: a value outside the published closed set is refuse
 
 test("tag-dead-surface: a tag whose protected path is gone is refused — the surface is what the suite exists for", () => {
   const root = makeTree({
-    "scripts/half.test.mjs": suiteBody(`${TAG_PREFIX}protects=scripts/still-here.mjs,scripts/gone.mjs obligations=contract`),
+    "tests/half.test.mjs": suiteBody(`${TAG_PREFIX}protects=scripts/still-here.mjs,scripts/gone.mjs obligations=contract`),
     "scripts/still-here.mjs": "export const here = true;\n",
   });
   try {
@@ -215,9 +215,9 @@ test("the owner doc's block names every published obligation value, and nothing 
 
 test("clusters: one row per protected surface, and identical obligation sets on a shared surface are the duplicate evidence", () => {
   const entries = [
-    { file: "scripts/a.test.mjs", protects: ["scripts/a.mjs"], obligations: ["contract", "failure-path"] },
-    { file: "scripts/b.test.mjs", protects: ["scripts/a.mjs"], obligations: ["failure-path", "contract"] },
-    { file: "scripts/c.test.mjs", protects: ["scripts/c.mjs"], obligations: ["contract"] },
+    { file: "tests/a.test.mjs", protects: ["scripts/a.mjs"], obligations: ["contract", "failure-path"] },
+    { file: "tests/b.test.mjs", protects: ["scripts/a.mjs"], obligations: ["failure-path", "contract"] },
+    { file: "tests/c.test.mjs", protects: ["scripts/c.mjs"], obligations: ["contract"] },
   ];
   const rows = clusterRows(entries, new Map());
   assert.deepEqual(rows.map((row) => row.surface), ["scripts/a.mjs", "scripts/c.mjs"]);
@@ -229,12 +229,12 @@ test("clusters: one row per protected surface, and identical obligation sets on 
 
 test("the suspect rule is declared and deterministic: cost per obligation, duplicates always, at most five measured", () => {
   const entries = [
-    { file: "scripts/slow.test.mjs", protects: ["scripts/slow.mjs"], obligations: ["contract"] },
-    { file: "scripts/fast.test.mjs", protects: ["scripts/fast.mjs"], obligations: ["contract", "failure-path", "boundary", "convention"] },
-    { file: "scripts/dup-a.test.mjs", protects: ["scripts/dup.mjs"], obligations: ["contract"] },
-    { file: "scripts/dup-b.test.mjs", protects: ["scripts/dup.mjs"], obligations: ["contract"] },
+    { file: "tests/slow.test.mjs", protects: ["scripts/slow.mjs"], obligations: ["contract"] },
+    { file: "tests/fast.test.mjs", protects: ["scripts/fast.mjs"], obligations: ["contract", "failure-path", "boundary", "convention"] },
+    { file: "tests/dup-a.test.mjs", protects: ["scripts/dup.mjs"], obligations: ["contract"] },
+    { file: "tests/dup-b.test.mjs", protects: ["scripts/dup.mjs"], obligations: ["contract"] },
   ];
-  const costs = new Map([["scripts/slow.test.mjs", 30], ["scripts/fast.test.mjs", 1]]);
+  const costs = new Map([["tests/slow.test.mjs", 30], ["tests/fast.test.mjs", 1]]);
   const rows = selectSuspects(clusterRows(entries, costs));
   const at = (surface) => rows.find((row) => row.surface === surface);
   assert.equal(at("scripts/slow.mjs").suspect, true, "30 s for one obligation is over the declared ceiling");
@@ -249,14 +249,14 @@ test("the suspect rule is declared and deterministic: cost per obligation, dupli
 
 test("the cost log the root gate already prints is the only cost input: `PASS <file> (N.Ns)` lines", () => {
   const log = [
-    "PASS scripts/a.test.mjs (1.5s)",
-    "PASS scripts/b.test.mjs (0.2s)",
-    "FAIL scripts/c.test.mjs (12.0s)",
+    "PASS tests/a.test.mjs (1.5s)",
+    "PASS tests/b.test.mjs (0.2s)",
+    "FAIL tests/c.test.mjs (12.0s)",
     "noise",
   ].join("\n");
   const costs = parseCostLog(log);
-  assert.equal(costs.get("scripts/a.test.mjs"), 1.5);
-  assert.equal(costs.get("scripts/b.test.mjs"), 0.2);
+  assert.equal(costs.get("tests/a.test.mjs"), 1.5);
+  assert.equal(costs.get("tests/b.test.mjs"), 0.2);
   assert.equal(costs.size, 2, "a FAIL line is not a cost measurement of a passing suite");
 });
 
@@ -271,7 +271,7 @@ test("the CLI: PASS on the live tree, one machine document under --json, and the
   assert.equal(document.findings.length, 0);
   assert.ok(document.suites.length >= 70);
 
-  const fixture = makeTree({ "scripts/untagged.test.mjs": "#!/usr/bin/env node\n" });
+  const fixture = makeTree({ "tests/untagged.test.mjs": "#!/usr/bin/env node\n" });
   try {
     const refused = run(["--root", fixture, "--json"]);
     assert.equal(refused.status, 1, "a tree with an untagged suite is a failing verdict");
@@ -314,9 +314,9 @@ test("the report is deterministic: two runs of the same tree print the same byte
 // resolved from the suite's own imports.
 
 const ESTATE_FIXTURE = {
-  "scripts/a.test.mjs": suiteBody(`${TAG_PREFIX}protects=scripts/a.mjs obligations=contract`),
+  "tests/a.test.mjs": suiteBody(`${TAG_PREFIX}protects=scripts/a.mjs obligations=contract`),
   "scripts/a.mjs": "export const a = 1;\n",
-  "scripts/dup-a.test.mjs": suiteBody(`${TAG_PREFIX}protects=scripts/a.mjs obligations=contract`),
+  "tests/dup-a.test.mjs": suiteBody(`${TAG_PREFIX}protects=scripts/a.mjs obligations=contract`),
   "packages/toy/src/thing.ts": "export const thing = 1;\n",
   "packages/toy/dist/thing.js": "export const thing = 1;\n",
   "packages/toy/test/thing.test.mjs": 'import { thing } from "../dist/thing.js";\nimport { helper } from "./helpers.mjs";\n\nconsole.log(thing, helper);\n',
@@ -334,8 +334,8 @@ test("estate: every root suite and every package suite is discovered, one row ea
       [
         "packages/toy/test/thing.test.mjs",
         "packages/toy/test/untargeted.test.mjs",
-        "scripts/a.test.mjs",
-        "scripts/dup-a.test.mjs",
+        "tests/a.test.mjs",
+        "tests/dup-a.test.mjs",
       ],
       "both scopes are read, and only suites are rows",
     );
@@ -353,18 +353,18 @@ test("estate: every root suite and every package suite is discovered, one row ea
 
 test("estate verdicts: a dead surface deletes, an obligation duplicate merges into its cheapest survivor, cost over risk stays a suspect", () => {
   const entries = [
-    { suite: "scripts/fast.test.mjs", scope: "root", surfaces: ["scripts/a.mjs"], obligations: ["contract"], declared: true },
-    { suite: "scripts/slow.test.mjs", scope: "root", surfaces: ["scripts/a.mjs"], obligations: ["contract"], declared: true },
-    { suite: "scripts/dead.test.mjs", scope: "root", surfaces: ["scripts/gone.mjs"], obligations: ["contract"], declared: true },
-    { suite: "scripts/cheap.test.mjs", scope: "root", surfaces: ["scripts/c.mjs"], obligations: ["contract"], declared: true },
-    { suite: "scripts/busy.test.mjs", scope: "root", surfaces: ["scripts/b.mjs"], obligations: ["contract"], declared: true },
+    { suite: "tests/fast.test.mjs", scope: "root", surfaces: ["scripts/a.mjs"], obligations: ["contract"], declared: true },
+    { suite: "tests/slow.test.mjs", scope: "root", surfaces: ["scripts/a.mjs"], obligations: ["contract"], declared: true },
+    { suite: "tests/dead.test.mjs", scope: "root", surfaces: ["scripts/gone.mjs"], obligations: ["contract"], declared: true },
+    { suite: "tests/cheap.test.mjs", scope: "root", surfaces: ["scripts/c.mjs"], obligations: ["contract"], declared: true },
+    { suite: "tests/busy.test.mjs", scope: "root", surfaces: ["scripts/b.mjs"], obligations: ["contract"], declared: true },
     { suite: "packages/toy/test/thing.test.mjs", scope: "packages/toy", surfaces: ["packages/toy/src/thing.ts"], obligations: [], declared: false },
   ];
   const costs = new Map([
-    ["scripts/fast.test.mjs", 0.4],
-    ["scripts/slow.test.mjs", 9],
-    ["scripts/cheap.test.mjs", 0.2],
-    ["scripts/busy.test.mjs", 30],
+    ["tests/fast.test.mjs", 0.4],
+    ["tests/slow.test.mjs", 9],
+    ["tests/cheap.test.mjs", 0.2],
+    ["tests/busy.test.mjs", 30],
   ]);
   const root = makeTree({
     "scripts/a.mjs": "export const a = 1;\n",
@@ -375,16 +375,16 @@ test("estate verdicts: a dead surface deletes, an obligation duplicate merges in
   try {
     const rows = estateRows({ root, rows: entries, costs });
     const at = (suite) => rows.find((row) => row.suite === suite);
-    assert.equal(at("scripts/dead.test.mjs").verdict, "delete");
-    assert.equal(at("scripts/dead.test.mjs").evidence, "dead-surface");
-    assert.equal(at("scripts/slow.test.mjs").verdict, "merge", "the duplicate pair keeps exactly one survivor");
-    assert.equal(at("scripts/slow.test.mjs").survivor, "scripts/fast.test.mjs", "the survivor is the cheapest measured suite on the obligation");
-    assert.equal(at("scripts/fast.test.mjs").verdict, "keep");
-    assert.equal(at("scripts/busy.test.mjs").evidence, "cost-over-risk");
-    assert.equal(at("scripts/busy.test.mjs").verdict, "keep", "a measurement is not a verdict: the standard fires and the row is adjudicated");
+    assert.equal(at("tests/dead.test.mjs").verdict, "delete");
+    assert.equal(at("tests/dead.test.mjs").evidence, "dead-surface");
+    assert.equal(at("tests/slow.test.mjs").verdict, "merge", "the duplicate pair keeps exactly one survivor");
+    assert.equal(at("tests/slow.test.mjs").survivor, "tests/fast.test.mjs", "the survivor is the cheapest measured suite on the obligation");
+    assert.equal(at("tests/fast.test.mjs").verdict, "keep");
+    assert.equal(at("tests/busy.test.mjs").evidence, "cost-over-risk");
+    assert.equal(at("tests/busy.test.mjs").verdict, "keep", "a measurement is not a verdict: the standard fires and the row is adjudicated");
     assert.equal(at("packages/toy/test/thing.test.mjs").evidence, "undeclared");
     assert.equal(at("packages/toy/test/thing.test.mjs").verdict, "keep");
-    assert.equal(at("scripts/cheap.test.mjs").evidence, "declared");
+    assert.equal(at("tests/cheap.test.mjs").evidence, "declared");
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -392,9 +392,9 @@ test("estate verdicts: a dead surface deletes, an obligation duplicate merges in
 
 test("estate: a verdict that would change the tree is refused until an adjudication row records the ground it rests on", () => {
   const root = makeTree({
-    "scripts/a.test.mjs": suiteBody(`${TAG_PREFIX}protects=scripts/a.mjs obligations=contract`),
+    "tests/a.test.mjs": suiteBody(`${TAG_PREFIX}protects=scripts/a.mjs obligations=contract`),
     "scripts/a.mjs": "export const a = 1;\n",
-    "scripts/dead.test.mjs": suiteBody(`${TAG_PREFIX}protects=scripts/gone.mjs obligations=contract`),
+    "tests/dead.test.mjs": suiteBody(`${TAG_PREFIX}protects=scripts/gone.mjs obligations=contract`),
   });
   try {
     const refused = run(["--root", root, "--estate"]);
@@ -404,7 +404,7 @@ test("estate: a verdict that would change the tree is refused until an adjudicat
     const adjudications = path.join(root, "adjudications.md");
     fs.writeFileSync(adjudications, [
       "# suite | standard | what was read | verdict",
-      "scripts/dead.test.mjs | dead-surface | the surface was renamed; the suite asserts the old one | delete",
+      "tests/dead.test.mjs | dead-surface | the surface was renamed; the suite asserts the old one | delete",
     ].join("\n"));
     const accepted = run(["--root", root, "--estate", "--adjudications", adjudications]);
     assert.equal(accepted.status, 0, accepted.stderr);
@@ -438,13 +438,13 @@ test("estate: the cost column is the gate's own measurement and an absent log re
   const root = makeTree(ESTATE_FIXTURE);
   try {
     const log = path.join(root, "root.log");
-    fs.writeFileSync(log, "PASS scripts/a.test.mjs (1.5s)\n");
+    fs.writeFileSync(log, "PASS tests/a.test.mjs (1.5s)\n");
     const rows = JSON.parse(run(["--root", root, "--estate", "--cost", log, "--json"]).stdout).rows;
     const at = (suite) => rows.find((row) => row.suite === suite);
-    assert.equal(at("scripts/a.test.mjs").cost, 1.5);
+    assert.equal(at("tests/a.test.mjs").cost, 1.5);
     assert.equal(at("packages/toy/test/thing.test.mjs").cost, null, "a package suite's cost is per package, not invented per file");
     const unmeasured = JSON.parse(run(["--root", root, "--estate", "--json"]).stdout).rows;
-    assert.equal(unmeasured.find((row) => row.suite === "scripts/a.test.mjs").cost, null);
+    assert.equal(unmeasured.find((row) => row.suite === "tests/a.test.mjs").cost, null);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -452,7 +452,7 @@ test("estate: the cost column is the gate's own measurement and an absent log re
 
 test("estate: the wall-clock section is the budget manifest's own rows, never a typed table", () => {
   const root = makeTree({
-    "scripts/a.test.mjs": suiteBody(`${TAG_PREFIX}protects=scripts/a.mjs obligations=contract`),
+    "tests/a.test.mjs": suiteBody(`${TAG_PREFIX}protects=scripts/a.mjs obligations=contract`),
     "scripts/a.mjs": "export const a = 1;\n",
   });
   try {
@@ -496,7 +496,7 @@ test("S6: the vocabulary resolves from the installed schema package, not the pro
     fs.mkdirSync(path.join(root, "scripts"), { recursive: true });
     fs.writeFileSync(
       path.join(root, "scripts", "plain.test.mjs"),
-      suiteBody(`${TAG_PREFIX}protects=scripts/plain.test.mjs obligations=contract`),
+      suiteBody(`${TAG_PREFIX}protects=tests/plain.test.mjs obligations=contract`),
     );
     const gate = run(["--root", root]);
     assert.doesNotMatch(`${gate.stdout}${gate.stderr}`, /vocabularies\.ts is absent/u, "no product source path is named");

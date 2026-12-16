@@ -179,7 +179,7 @@ dependency questions (pinning, vendoring, deprecation) refine the domain
 layer's **Dependency policy** slot above — one home, never a second slot.
 
 - **Testing strategy:** suites beside each change, bun-first, plus the root gate whose worker runs the same per-file invocation
-- **Architectural boundaries:** product vs project domain separation → machine: bun test scripts/domain-separation.test.mjs (the scaffold-purity core; the two-way sweep stays person-run per IR7) · runner grammar residency → machine: scripts/cli-coverage.test.mjs + scripts/runner-launcher-drift.mjs · closed-vocabulary residency → machine: published-vocabulary-parity · English-only committed artifacts → machine: docs-language
+- **Architectural boundaries:** product vs project domain separation → machine: bun test tests/domain-separation.test.mjs (the scaffold-purity core; the two-way sweep stays person-run per IR7) · runner grammar residency → machine: tests/cli-coverage.test.mjs + scripts/runner-launcher-drift.mjs · closed-vocabulary residency → machine: published-vocabulary-parity · English-only committed artifacts → machine: docs-language
 
   One entry per declared boundary, in the machine-checked shape:
   `<boundary> → machine: <mechanism>` or `<boundary> → prose-only`. Prose-only
@@ -321,7 +321,7 @@ IR14-tool-choice | the preferred tool is re-checked every turn and the documente
   obligation it covers, never the implementation under test (owner: same file
   § The justification line); a test without one is a finding, not a silent pass.
 - **A new script ships its sibling suite — red commit before green — and a
-  test is never edited to pass.** Every `scripts/x.mjs` arrives with `scripts/x.test.mjs`
+  test is never edited to pass.** Every `scripts/x.mjs` arrives with `tests/x.test.mjs`
   as two commits: the suite lands alone, observed failing on the missing
   module or the failing assertion (the red commit), then the implementation
   lands observed green — the unit doc's `## Log` records both runs as `E`
@@ -329,7 +329,7 @@ IR14-tool-choice | the preferred tool is re-checked every turn and the documente
   (`IR4`). The same gate refuses a commit that grows a suite's case lines while
   touching that script's implementation, so a new case lands in its own commit
   too; that half runs from its own introducing commit forward, and published
-  history is grandfathered (`IR2`). `scripts/structural-sibling-pins.test.mjs`
+  history is grandfathered (`IR2`). `tests/structural-sibling-pins.test.mjs`
   reads the tree, so an unpaired file fails the gate. A failing test is repaired by changing the code it judges —
   never by relaxing, deleting or skipping the assertion, and never by narrowing
   its input until it passes (`IR3`). A case that genuinely cannot hold is `n/a` with
@@ -371,7 +371,7 @@ IR14-tool-choice | the preferred tool is re-checked every turn and the documente
   enters this guide — or any doc — find the surface that owns it and link it.
   A second copy is allowed only where a consumer cannot reach the owner, and it
   must say whose it is (`IR11`). The detector that exists today covers one rule:
-  `scripts/residue-dimensions.test.mjs` refuses a restatement of the no-assumption
+  `tests/residue-dimensions.test.mjs` refuses a restatement of the no-assumption
   rule outside its owner; the general sweep is #646's.
 - **The runner is the only invocation route — `scripts/` is gate-only.** A
   product command is reached as `runner <subcommand>` (owner:
@@ -379,7 +379,7 @@ IR14-tool-choice | the preferred tool is re-checked every turn and the documente
   a `scripts/<name>.mjs` file is this repository's own tooling — a gate step, an
   emitter, a suite — and never a skill's invocation route. The forwarder class
   that used to sit between the two was retired (issue [#858](https://github.com/gtrabanco/agentic-workflow/issues/858)):
-  `scripts/cli-coverage.test.mjs` fails on a `// cli-command:` marker, so the
+  `tests/cli-coverage.test.mjs` fails on a `// cli-command:` marker, so the
   ambiguity cannot come back one file at a time.
 
 ## Verification
@@ -408,7 +408,7 @@ This repo has no application build. "Green" means:
   stale — no contract suite reads another source set's build); per file,
   `bun test scripts/<file>.test.mjs` runs the identical suite bun-first
   (`node --test scripts/<file>.test.mjs` is the fallback), the
-  `scripts/golden-fixture.test.mjs` deterministic half included.
+  `tests/golden-fixture.test.mjs` deterministic half included.
 - The root gate is a bounded worker pool, one worker per CPU by default
   (`--jobs <n>` caps it, `--jobs 1` runs one suite at a time): each worker runs
   the identical per-file invocation, so a suite is isolated in its own process
@@ -586,7 +586,7 @@ The rule that orders these steps — and the fact that a post-freeze byte change
 the receipts that bound those bytes — is owned by
 `skills/execute-phase/references/PRE_EXECUTION_GATE.md` §"Normalizer order"; this list
 only says which of **our** steps rewrite bytes and where they sit relative to a
-snapshot or acceptance freeze. `scripts/pre-execution-quality.test.mjs` parses this
+snapshot or acceptance freeze. `tests/pre-execution-quality.test.mjs` parses this
 block and refuses the schedule if a mutating step is ever re-marked as a tail step.
 
 ```text
@@ -620,7 +620,7 @@ that produced issue #643. The gate reads **versioned grammar only**:
 a `block:` id, a `fenced:` fixed-output contract, a `table:` section, a
 `schema-export:` published const read from committed source, or frontmatter.
 It never parses a sentence, so a surface with no fixed grammar in the `grammar` cell
-is the defect this table exists to prevent, and `scripts/normative-drift.test.mjs`
+is the defect this table exists to prevent, and `tests/normative-drift.test.mjs`
 fails closed on it. `machine` names the vocabulary the surface's tokens resolve
 against (`+` joins several); `must-name` is `yes` only where the machine's every
 value must be ordered by some surface, which is the direction that catches a value

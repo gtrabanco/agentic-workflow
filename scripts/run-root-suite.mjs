@@ -81,7 +81,7 @@ export const CONCURRENCY_ALLOWLIST_PATH = path.join(REPO_ROOT, "scripts", "test-
 
 /** The root gate's own suite tree and spawn directory (issue #598 S4: the same
  *  pool runs a package's tree through `--dir`/`--cwd`). */
-export const SUITE_DIR = "scripts";
+export const SUITE_DIR = "tests";
 export const REPO_ROOT_DIR = ".";
 
 /** The schema package whose gitignored build the contract suites read (issue #571). */
@@ -393,8 +393,8 @@ export function readAllowlist(file = ALLOWLIST_PATH) {
   const allowlist = new Map();
   for (const entry of entries) {
     const where = `${path.basename(file)}: entry ${JSON.stringify(entry.path ?? entry)}`;
-    if (typeof entry.path !== "string" || !/^(?:scripts|packages\/[\w.-]+\/test)\/[\w./-]+\.test\.mjs$/u.test(entry.path)) {
-      throw new Error(`${where} — path must be a scripts/*.test.mjs or packages/*/test/*.test.mjs relative path`);
+    if (typeof entry.path !== "string" || !/^(?:tests|scripts|packages\/[\w.-]+\/test)\/[\w./-]+\.test\.mjs$/u.test(entry.path)) {
+      throw new Error(`${where} — path must be a tests/*.test.mjs, scripts/*.test.mjs or packages/*/test/*.test.mjs relative path`);
     }
     if (!Number.isInteger(entry.timeoutMs) || entry.timeoutMs < 1) {
       throw new Error(`${where} — timeoutMs must be a positive integer`);
@@ -451,8 +451,8 @@ export function readConcurrencyAllowlist(file = CONCURRENCY_ALLOWLIST_PATH) {
   const allowlist = new Map();
   for (const entry of entries) {
     const where = `${path.basename(file)}: entry ${JSON.stringify(entry?.path ?? entry)}`;
-    if (typeof entry?.path !== "string" || !/^(?:scripts|packages\/[\w.-]+\/test)\/[\w./-]+\.test\.mjs$/u.test(entry.path)) {
-      throw new Error(`${where} — path must be a scripts/*.test.mjs or packages/*/test/*.test.mjs relative path`);
+    if (typeof entry?.path !== "string" || !/^(?:tests|scripts|packages\/[\w.-]+\/test)\/[\w./-]+\.test\.mjs$/u.test(entry.path)) {
+      throw new Error(`${where} — path must be a tests/*.test.mjs, scripts/*.test.mjs or packages/*/test/*.test.mjs relative path`);
     }
     if (typeof entry.audit !== "string" || entry.audit.trim() === "") {
       throw new Error(`${where} — audit is required; concurrency is enabled only on audited suites`);

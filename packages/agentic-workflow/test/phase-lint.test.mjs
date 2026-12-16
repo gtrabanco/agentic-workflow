@@ -67,10 +67,10 @@ const VALID_PLAN = `# Valid plan
 
 ### P1 — Add the tokenizer
 
-Layer: config/infra. Done-when: \`node --test scripts/tokenizer.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/tokenizer.test.mjs\` → exit 0.
 
 - [ ] Create \`scripts/tokenizer.mjs\` with the tokenizer
-- [ ] Add unit tests in \`scripts/tokenizer.test.mjs\`
+- [ ] Add unit tests in \`tests/tokenizer.test.mjs\`
 
 ### P2 — Document the tokenizer
 
@@ -83,7 +83,7 @@ const INVALID_PLAN = `# Invalid plan
 
 ### P1 — Tokenizer + CLI
 
-Layer: config/infra. Done-when: \`node --test scripts/tokenizer.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/tokenizer.test.mjs\` → exit 0.
 
 - [ ] Create \`scripts/tokenizer.mjs\` → parse input → emit tokens
 - [ ] Decide whether to add \`scripts/cli.mjs\` or keep the parser only
@@ -93,7 +93,7 @@ const AMBIGUOUS_LAYER_PLAN = `# Ambiguous layer
 
 ### P1 — Do the thing
 
-Done-when: \`node --test scripts/thing.test.mjs\` → exit 0.
+Done-when: \`node --test tests/thing.test.mjs\` → exit 0.
 
 - [ ] Create \`scripts/thing.mjs\`
 `;
@@ -107,7 +107,7 @@ const THRESHOLD_PLAN = `# Threshold plan
 
 ### P1 — Too many tasks
 
-Layer: config/infra. Done-when: \`node --test scripts/a.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/a.test.mjs\` → exit 0.
 
 ${Array.from({ length: 9 }, (_, i) => `- [ ] Create \`scripts/t${i + 1}.mjs\``).join("\n")}
 `;
@@ -116,7 +116,7 @@ const ENUMERATED_CASES_PLAN = `# Enumerated cases
 
 ### P1 — Handle the input modes
 
-Layer: config/infra. Done-when: \`node --test scripts/modes.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/modes.test.mjs\` → exit 0.
 
 - [ ] Create \`scripts/modes.mjs\` covering (1) stdin, (2) file, (3) dir, (4) url
 `;
@@ -160,7 +160,7 @@ const ROMAN_ENUMERATED_PLAN = `# Roman enumerated cases
 
 ### P1 — Handle the input modes
 
-Layer: config/infra. Done-when: \`node --test scripts/modes.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/modes.test.mjs\` → exit 0.
 
 - [ ] Create \`scripts/modes.mjs\` covering (i) stdin, (ii) file, (iii) dir, (iv) url, (v) socket
 `;
@@ -169,7 +169,7 @@ const ADJACENT_ENUMERATED_PLAN = `# Adjacent enumerated cases
 
 ### P1 — Handle the input modes
 
-Layer: config/infra. Done-when: \`node --test scripts/modes.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/modes.test.mjs\` → exit 0.
 
 - [ ] Create \`scripts/modes.mjs\` covering (1)(2)(3)(4) input modes
 `;
@@ -202,7 +202,7 @@ const MID_HARDENING_OVER_BUDGET = `# Mid hardening over budget
 
 ### P1 — Harden the parser
 
-Layer: hardening. Done-when: \`node --test scripts/parser.test.mjs\` → exit 0.
+Layer: hardening. Done-when: \`node --test tests/parser.test.mjs\` → exit 0.
 
 ${Array.from({ length: 9 }, (_, i) => `- [ ] Re-run gate ${i + 1} and paste the exit code`).join("\n")}
 
@@ -229,7 +229,7 @@ const HARDENING_THEN_DOCS_PLAN = `# Hardening then docs
 
 ### P1 — Harden the parser
 
-Layer: hardening. Done-when: \`node --test scripts/parser.test.mjs\` → exit 0.
+Layer: hardening. Done-when: \`node --test tests/parser.test.mjs\` → exit 0.
 
 ${Array.from({ length: 9 }, (_, i) => `- [ ] Re-run gate ${i + 1} and paste the exit code`).join("\n")}
 
@@ -254,7 +254,7 @@ const MID_HARDENING_GH_PR_PLAN = `# Mid hardening gh pr
 
 ### P1 — Harden the parser
 
-Layer: hardening. Done-when: \`node --test scripts/parser.test.mjs\` → exit 0.
+Layer: hardening. Done-when: \`node --test tests/parser.test.mjs\` → exit 0.
 
 - [ ] Check gh pr status of the dependency branch
 
@@ -293,7 +293,7 @@ const UNMAPPABLE_TARGET_PLAN = `# Unmappable target
 
 ### P1 — Implement the parser entry
 
-Layer: config/infra. Done-when: \`node --test scripts/parser.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/parser.test.mjs\` → exit 0.
 
 - [ ] Implement \`src/index.ts\` parser entry
 `;
@@ -316,7 +316,7 @@ const RATIO_ASSERTION_PLAN = `# Ratio assertion
 
 ### P1 — Wire the exit codes
 
-Layer: config/infra. Done-when: \`node --test scripts/exit.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/exit.test.mjs\` → exit 0.
 
 - [ ] Implement exit codes 0/1 for the linter
 `;
@@ -346,7 +346,7 @@ Layer: hardening. Done-when: \`git status --porcelain -- docs/\` → empty.
 
 ### P2 — Wire the exit codes
 
-Layer: config/infra. Done-when: \`node --test scripts/x.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/x.test.mjs\` → exit 0.
 
 - [ ] Create \`scripts/x.mjs\` with the implementation
 `;
@@ -359,11 +359,11 @@ const PRETICKED_BOX4_PLAN = `# Pre-ticked dodge
 
 Layer: hardening. Done-when: \`git status --porcelain -- docs/\` → empty.
 
-- [x] Create \`scripts/z.test.mjs\` → wire it → run the gate
+- [x] Create \`tests/z.test.mjs\` → wire it → run the gate
 
 ### P2 — Wire the exit codes
 
-Layer: config/infra. Done-when: \`node --test scripts/x.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/x.test.mjs\` → exit 0.
 
 - [ ] Create \`scripts/x.mjs\` with the implementation
 `;
@@ -387,11 +387,11 @@ const PRETICKED_BOX8_PLAN = `# Pre-ticked box-8 dodge
 
 Layer: hardening. Done-when: the close-out is complete.
 
-- [x] Create \`scripts/z.test.mjs\` covering the cases
+- [x] Create \`tests/z.test.mjs\` covering the cases
 
 ### P2 — Wire the exit codes
 
-Layer: config/infra. Done-when: \`node --test scripts/x.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/x.test.mjs\` → exit 0.
 
 - [ ] Create \`scripts/x.mjs\` with the implementation
 `;
@@ -420,16 +420,16 @@ const TEST_ONLY_HARDENING_PLAN = `# Test-only hardening
 
 ### P1 — Harden the tokenizer
 
-Layer: hardening. Done-when: \`node --test scripts/tokenizer.test.mjs\` → exit 0.
+Layer: hardening. Done-when: \`node --test tests/tokenizer.test.mjs\` → exit 0.
 
-- [ ] Create \`scripts/tokenizer.test.mjs\` covering the edge cases
+- [ ] Create \`tests/tokenizer.test.mjs\` covering the edge cases
 `;
 
 const HARDENING_SOURCE_TARGET_PLAN = `# Hardening with a source target
 
 ### P1 — Harden the tokenizer
 
-Layer: hardening. Done-when: \`node --test scripts/tokenizer.test.mjs\` → exit 0.
+Layer: hardening. Done-when: \`node --test tests/tokenizer.test.mjs\` → exit 0.
 
 - [ ] Create \`scripts/tokenizer.mjs\` with the implementation
 `;
@@ -438,19 +438,19 @@ const TESTS_BESIDE_IMPLEMENTATION_PLAN = `# Tests beside their implementation
 
 ### P1 — Implement the linter
 
-Layer: config/infra. Done-when: \`node --test scripts/phase-lint.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/phase-lint.test.mjs\` → exit 0.
 
 - [ ] Create \`scripts/phase-lint.mjs\` with the parser
-- [ ] Add \`scripts/phase-lint.test.mjs\` covering the corpus
+- [ ] Add \`tests/phase-lint.test.mjs\` covering the corpus
 `;
 
 const TEST_FILE_IN_CLOSE_OUT_PLAN = `# Test file in close-out
 
 ### P1 — Close the unit
 
-Layer: close-out. Done-when: \`node --test scripts/tokenizer.test.mjs\` → exit 0.
+Layer: close-out. Done-when: \`node --test tests/tokenizer.test.mjs\` → exit 0.
 
-- [ ] Create \`scripts/tokenizer.test.mjs\` covering the edge cases
+- [ ] Create \`tests/tokenizer.test.mjs\` covering the edge cases
 `;
 
 test("a test-only `hardening` phase passes box-2 on its test file (the VF-7 reproducer)", async () => {
@@ -508,7 +508,7 @@ const EMBEDDED_OR_PLAN = `# Embedded alternatives word
 
 ### P1 — Add the editor route
 
-Layer: config/infra. Done-when: \`node --test scripts/editor.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/editor.test.mjs\` → exit 0.
 
 - [ ] Create \`scripts/editor.mjs\` serving the editor views
 `;
@@ -538,7 +538,7 @@ const FENCED_FRAGMENT_PLAN = `# Fenced fragment
 
 ### P1 — Add the parser
 
-Layer: config/infra. Done-when: \`node --test scripts/parser.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/parser.test.mjs\` → exit 0.
 
 - [ ] Create \`scripts/parser.mjs\` with the parser
 
@@ -561,7 +561,7 @@ const UNCLOSED_FENCE_PLAN = `# Unclosed fence
 
 ### P1 — Add the parser
 
-Layer: config/infra. Done-when: \`node --test scripts/parser.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/parser.test.mjs\` → exit 0.
 
 - [ ] Create \`scripts/parser.mjs\` with the parser
 
@@ -577,7 +577,7 @@ const TILDE_FENCE_PLAN = `# Tilde fence
 
 ### P1 — Add the parser
 
-Layer: config/infra. Done-when: \`node --test scripts/parser.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/parser.test.mjs\` → exit 0.
 
 - [ ] Create \`scripts/parser.mjs\` with the parser
 
@@ -598,7 +598,7 @@ const NESTED_FENCE_PLAN = `# Nested fence lengths
 
 ### P1 — Add the parser
 
-Layer: config/infra. Done-when: \`node --test scripts/parser.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/parser.test.mjs\` → exit 0.
 
 - [ ] Create \`scripts/parser.mjs\` with the parser
 
@@ -662,7 +662,7 @@ const UPPERCASE_CHECKBOX_PLAN = `# Uppercase checkbox
 
 ### P1 — Add the schema file
 
-Layer: config/infra. Done-when: \`node --test scripts/schema.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/schema.test.mjs\` → exit 0.
 
 - [X] Decide the schema now
 - [ ] Create \`scripts/schema.mjs\`
@@ -872,7 +872,7 @@ const MANUALLY_GATED_PLAN = `# Manual gate
 
 ### P1 — Render the docs
 
-Layer: docs. Done-when: \`node --test scripts/render.test.mjs\` → exit 0.
+Layer: docs. Done-when: \`node --test tests/render.test.mjs\` → exit 0.
 
 - [ ] Verify the rendered site manually on staging
 `;
@@ -1153,7 +1153,7 @@ const TERMINATOR_HEADING_PLAN = `# Terminator heading
 
 ### P1 — Implement\u2028the linter
 
-Layer: config/infra. Done-when: \`node --test scripts/p.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/p.test.mjs\` → exit 0.
 
 - [ ] Create \`scripts/p.mjs\`
 
@@ -1188,7 +1188,7 @@ test("a U+2028 inside a task line never hides the task", async () => {
   assert.match(stdout, /^P1 box-7: task 1 carries a manual\/external gate/m, "the task must be seen by box 7, not dropped from the parse");
 });
 
-const CR_HEADING_PLAN = "# Carriage return\n\n### P1 — Implement\rthe linter\n\nLayer: config/infra. Done-when: `node --test scripts/p.test.mjs` → exit 0.\n\n- [ ] Create `scripts/p.mjs`\n";
+const CR_HEADING_PLAN = "# Carriage return\n\n### P1 — Implement\rthe linter\n\nLayer: config/infra. Done-when: `node --test tests/p.test.mjs` → exit 0.\n\n- [ ] Create `scripts/p.mjs`\n";
 
 test("a lone CR inside a heading never elides the phase", async () => {
   const file = fixture("cr-heading.md", CR_HEADING_PLAN);
@@ -1284,7 +1284,7 @@ const FORGED_TARGET_PLAN = `# Forged target
 
 ### P1 — Add the parser
 
-Layer: config/infra. Done-when: \`node --test scripts/parser.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/parser.test.mjs\` → exit 0.
 
 - [ ] Edit \`verdict/fingerprint/Phase-lint.md\` before the parser lands
 `;
@@ -1310,7 +1310,7 @@ const EMPHASIS_TARGET_PLAN = `# Emphasis target
 
 ### P1 — Wire the parser
 
-Layer: config/infra. Done-when: \`node --test scripts/parser.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/parser.test.mjs\` → exit 0.
 
 - [ ] Update *docs/x.md* with the link
 `;
@@ -1319,7 +1319,7 @@ const UNDERSCORE_TARGET_PLAN = `# Underscore target
 
 ### P1 — Wire the parser
 
-Layer: config/infra. Done-when: \`node --test scripts/parser.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/parser.test.mjs\` → exit 0.
 
 - [ ] Update _docs/x.md_ with the link
 `;
@@ -1466,7 +1466,7 @@ const HOME_TARGET_PLAN = `# Home target
 
 ### P1 — Update the config
 
-Layer: config/infra. Done-when: \`node --test scripts/config.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/config.test.mjs\` → exit 0.
 
 - [ ] Update ~/notes/config.yml with the new key
 `;
@@ -1753,7 +1753,7 @@ const LAYER_PROSE_TAIL_CONFIG_PLAN = `# Layer prose tail config
 Layer: config/infra · Task count: 8, prose tail wrapping onto
 the next line.
 
-Done-when: \`node --test scripts/sensor.test.mjs\` → exit 0.
+Done-when: \`node --test tests/sensor.test.mjs\` → exit 0.
 
 - [ ] Create \`scripts/sensor.mjs\`
 `;
@@ -1785,7 +1785,7 @@ const PLURAL_HUMAN_GATE_PLAN = `# Plural human gate
 
 ### P1 — Render the docs
 
-Layer: docs. Done-when: \`node --test scripts/render.test.mjs\` → exit 0.
+Layer: docs. Done-when: \`node --test tests/render.test.mjs\` → exit 0.
 
 - [ ] Ask the users to confirm the copy
 `;
@@ -2251,7 +2251,7 @@ test("a box-5 violation hidden in a wrapped continuation line is caught (F85)", 
 
 ### P1 — Wrapped task prose
 
-Layer: config/infra. Done-when: \`node --test scripts/x.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/x.test.mjs\` → exit 0.
 
 - [ ] Create \`scripts/x.mjs\` with the parser
   the flag reads \`strict\` or \`loose\` per the config contract
@@ -2266,7 +2266,7 @@ test("box-2 does not scan continuation lines — the F85 scope is boxes 4-7 (F85
 
 ### P1 — Continuation carries a docs target
 
-Layer: config/infra. Done-when: \`node --test scripts/x.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/x.test.mjs\` → exit 0.
 
 - [ ] Wire \`scripts/x.mjs\` with the parser
   cross-reference docs/parser-notes.md for the accepted shape
@@ -2281,7 +2281,7 @@ test("a blank line ends the wrap: later prose is not a continuation (F85)", asyn
 
 ### P1 — Blank line terminates the join
 
-Layer: config/infra. Done-when: \`node --test scripts/x.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/x.test.mjs\` → exit 0.
 
 - [ ] Create \`scripts/x.mjs\` with the parser
 
@@ -2298,7 +2298,7 @@ test("a fenced block after a task line is never scanned as a continuation (F85)"
 
 ### P1 — Fence stays inert
 
-Layer: config/infra. Done-when: \`node --test scripts/x.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/x.test.mjs\` → exit 0.
 
 - [ ] Create \`scripts/x.mjs\` with the parser
 
@@ -2321,7 +2321,7 @@ test("a box-4 arrow chain hidden in a wrapped continuation line is caught (F85)"
 
 ### P1 — Wrapped task prose
 
-Layer: config/infra. Done-when: \`node --test scripts/x.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/x.test.mjs\` → exit 0.
 
 - [ ] Create \`scripts/x.mjs\` with the parser
   wire the entry → dispatch the call → emit the result
@@ -2336,7 +2336,7 @@ test("a box-6 move-to-phase hidden in a wrapped continuation line is caught (F85
 
 ### P1 — Wrapped task prose
 
-Layer: config/infra. Done-when: \`node --test scripts/x.test.mjs\` → exit 0.
+Layer: config/infra. Done-when: \`node --test tests/x.test.mjs\` → exit 0.
 
 - [ ] Create \`scripts/x.mjs\` with the parser
   move the retry logic to P3 when the flag is absent
@@ -2371,8 +2371,8 @@ Ship one tokenizer.
 
 ## Tasks
 
-- P1 — Add the tokenizer (validator: \`node --test scripts/tokenizer.test.mjs\` exits 0)
-  - Relevant files: scripts/tokenizer.mjs, scripts/tokenizer.test.mjs
+- P1 — Add the tokenizer (validator: \`node --test tests/tokenizer.test.mjs\` exits 0)
+  - Relevant files: scripts/tokenizer.mjs, tests/tokenizer.test.mjs
 - P2 — Document the tokenizer (validator: \`grep -n tokenizer docs/tokenizer.md\` matches)
 
 ## Evidence
@@ -2431,7 +2431,7 @@ test("## Tasks with no P<n> bullets and no phases still fails closed as no-phase
 test("P<n> bullets outside ## Tasks are not phases", async () => {
   const file = fixture(
     "unit-doc-outside.md",
-    `# 70 — outside\n\n## Progress log\n\n- 2026-09-29 12:00 — plan step: P1 — Add the tokenizer (validator: \`node --test scripts/x.test.mjs\` exits 0) → abc123 — next: implement\n\n## Evidence\n\nnone\n`,
+    `# 70 — outside\n\n## Progress log\n\n- 2026-09-29 12:00 — plan step: P1 — Add the tokenizer (validator: \`node --test tests/x.test.mjs\` exits 0) → abc123 — next: implement\n\n## Evidence\n\nnone\n`,
   );
   const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1, "progress-log prose must not lint as phases");
@@ -2462,7 +2462,7 @@ test("a validator without a backticked command is blocked at box 8", async () =>
 test("a validator with a command but no outcome is blocked at box 8", async () => {
   const file = fixture(
     "unit-doc-validator-no-outcome.md",
-    `# 70 — outcome-less validator\n\n## Tasks\n\n- P1 — Add the tokenizer (validator: \`node --test scripts/tokenizer.test.mjs\`)\n\n## Evidence\n\nnone\n`,
+    `# 70 — outcome-less validator\n\n## Tasks\n\n- P1 — Add the tokenizer (validator: \`node --test tests/tokenizer.test.mjs\`)\n\n## Evidence\n\nnone\n`,
   );
   const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
@@ -2472,7 +2472,7 @@ test("a validator with a command but no outcome is blocked at box 8", async () =
 test("an empty Relevant files sub-section fails closed with a typed finding", async () => {
   const file = fixture(
     "unit-doc-empty-files.md",
-    `# 70 — empty files\n\n## Tasks\n\n- P1 — Add the tokenizer (validator: \`node --test scripts/t.test.mjs\` exits 0)\n  - Relevant files:\n\n## Evidence\n\nnone\n`,
+    `# 70 — empty files\n\n## Tasks\n\n- P1 — Add the tokenizer (validator: \`node --test tests/t.test.mjs\` exits 0)\n  - Relevant files:\n\n## Evidence\n\nnone\n`,
   );
   const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
@@ -2483,7 +2483,7 @@ test("an empty Relevant files sub-section fails closed with a typed finding", as
 test("a Relevant files entry that is neither a path nor a glob fails closed", async () => {
   const file = fixture(
     "unit-doc-bad-files.md",
-    `# 70 — bad entry\n\n## Tasks\n\n- P1 — Add the tokenizer (validator: \`node --test scripts/t.test.mjs\` exits 0)\n  - Relevant files: docs\n\n## Evidence\n\nnone\n`,
+    `# 70 — bad entry\n\n## Tasks\n\n- P1 — Add the tokenizer (validator: \`node --test tests/t.test.mjs\` exits 0)\n  - Relevant files: docs\n\n## Evidence\n\nnone\n`,
   );
   const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
@@ -2493,7 +2493,7 @@ test("a Relevant files entry that is neither a path nor a glob fails closed", as
 test("a standalone or in a bullet is blocked at box 5", async () => {
   const file = fixture(
     "unit-doc-or.md",
-    `# 70 — either/or\n\n## Tasks\n\n- P1 — Declare the sweep (validator: \`node --test scripts/s.test.mjs\` exits 0 with rg or grep)\n\n## Evidence\n\nnone\n`,
+    `# 70 — either/or\n\n## Tasks\n\n- P1 — Declare the sweep (validator: \`node --test tests/s.test.mjs\` exits 0 with rg or grep)\n\n## Evidence\n\nnone\n`,
   );
   const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
@@ -2503,7 +2503,7 @@ test("a standalone or in a bullet is blocked at box 5", async () => {
 test("an arrow chain in a bullet is blocked at box 4", async () => {
   const file = fixture(
     "unit-doc-arrow.md",
-    `# 70 — chain\n\n## Tasks\n\n- P1 — Wire the parser (validator: \`node --test scripts/p.test.mjs\` exits 0 after parse → dispatch → emit)\n\n## Evidence\n\nnone\n`,
+    `# 70 — chain\n\n## Tasks\n\n- P1 — Wire the parser (validator: \`node --test tests/p.test.mjs\` exits 0 after parse → dispatch → emit)\n\n## Evidence\n\nnone\n`,
   );
   const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
@@ -2523,7 +2523,7 @@ test("a gh pr gate outside the final bullet is blocked at box 7", async () => {
 test("a gh pr gate in the final bullet is allowed", async () => {
   const file = fixture(
     "unit-doc-gh-pr-final.md",
-    `# 70 — final gate\n\n## Tasks\n\n- P1 — Add the tokenizer (validator: \`node --test scripts/t.test.mjs\` exits 0)\n- P2 — Verify and open the PR (validator: \`git status --porcelain\` → empty after \`gh pr create\`)\n\n## Evidence\n\nnone\n`,
+    `# 70 — final gate\n\n## Tasks\n\n- P1 — Add the tokenizer (validator: \`node --test tests/t.test.mjs\` exits 0)\n- P2 — Verify and open the PR (validator: \`git status --porcelain\` → empty after \`gh pr create\`)\n\n## Evidence\n\nnone\n`,
   );
   const { status, stdout } = await nodeRun(file);
   assert.equal(status, 0, stdout);
@@ -2533,7 +2533,7 @@ test("a gh pr gate in the final bullet is allowed", async () => {
 test("duplicate unit-doc phase numbers are blocked at box 3", async () => {
   const file = fixture(
     "unit-doc-duplicate.md",
-    `# 70 — duplicate\n\n## Tasks\n\n- P1 — Add the tokenizer (validator: \`node --test scripts/t.test.mjs\` exits 0)\n- P1 — Document the tokenizer (validator: \`grep -n x docs/x.md\` matches)\n\n## Evidence\n\nnone\n`,
+    `# 70 — duplicate\n\n## Tasks\n\n- P1 — Add the tokenizer (validator: \`node --test tests/t.test.mjs\` exits 0)\n- P1 — Document the tokenizer (validator: \`grep -n x docs/x.md\` matches)\n\n## Evidence\n\nnone\n`,
   );
   const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
@@ -2543,7 +2543,7 @@ test("duplicate unit-doc phase numbers are blocked at box 3", async () => {
 test("a wrapped continuation line joins the bullet's scan without becoming a task", async () => {
   const file = fixture(
     "unit-doc-wrap.md",
-    `# 70 — wrapped\n\n## Tasks\n\n- P1 — Add the tokenizer (validator: \`node --test scripts/t.test.mjs\` exits 0)\n  with the state machine wired to dispatch\n\n## Evidence\n\nnone\n`,
+    `# 70 — wrapped\n\n## Tasks\n\n- P1 — Add the tokenizer (validator: \`node --test tests/t.test.mjs\` exits 0)\n  with the state machine wired to dispatch\n\n## Evidence\n\nnone\n`,
   );
   const { status, stdout } = await nodeRun(file);
   assert.equal(status, 0, stdout);
@@ -2553,7 +2553,7 @@ test("a wrapped continuation line joins the bullet's scan without becoming a tas
 test("plan-style phase headings win when both grammars appear", async () => {
   const file = fixture(
     "unit-doc-both.md",
-    `# 70 — both grammars\n\n## Tasks\n\n### P1 — Add the tokenizer\n\nLayer: config/infra\n\n- [ ] Create \`scripts/tokenizer.mjs\`\n\nDone-when: \`node --test scripts/t.test.mjs\` → exit 0.\n\n- P1 — Add the tokenizer (validator: \`node --test scripts/t.test.mjs\` exits 0)\n\n## Evidence\n\nnone\n`,
+    `# 70 — both grammars\n\n## Tasks\n\n### P1 — Add the tokenizer\n\nLayer: config/infra\n\n- [ ] Create \`scripts/tokenizer.mjs\`\n\nDone-when: \`node --test tests/t.test.mjs\` → exit 0.\n\n- P1 — Add the tokenizer (validator: \`node --test tests/t.test.mjs\` exits 0)\n\n## Evidence\n\nnone\n`,
   );
   const { status, stdout } = await nodeRun(file);
   assert.equal(status, 0, stdout);
@@ -2564,7 +2564,7 @@ test("plan-style phase headings win when both grammars appear", async () => {
 test("a decision word in a bullet is blocked at box 5", async () => {
   const file = fixture(
     "unit-doc-decide.md",
-    `# 70 — decision word\n\n## Tasks\n\n- P1 — Add the tokenizer (validator: \`node --test scripts/t.test.mjs\` exits 0 after you decide the shape)\n\n## Evidence\n\nnone\n`,
+    `# 70 — decision word\n\n## Tasks\n\n- P1 — Add the tokenizer (validator: \`node --test tests/t.test.mjs\` exits 0 after you decide the shape)\n\n## Evidence\n\nnone\n`,
   );
   const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1);
@@ -2574,7 +2574,7 @@ test("a decision word in a bullet is blocked at box 5", async () => {
 test("a fenced P<n> example inside ## Tasks is inert, never a phase", async () => {
   const file = fixture(
     "unit-doc-fenced.md",
-    `# 70 — fenced example\n\n## Tasks\n\n- P1 — Add the tokenizer (validator: \`node --test scripts/t.test.mjs\` exits 0)\n\n\`\`\`\n- P2 — A quoted example bullet (validator: \`node --test scripts/x.test.mjs\` exits 0)\n\`\`\`\n\n## Evidence\n\nnone\n`,
+    `# 70 — fenced example\n\n## Tasks\n\n- P1 — Add the tokenizer (validator: \`node --test tests/t.test.mjs\` exits 0)\n\n\`\`\`\n- P2 — A quoted example bullet (validator: \`node --test tests/x.test.mjs\` exits 0)\n\`\`\`\n\n## Evidence\n\nnone\n`,
   );
   const { status, stdout } = await nodeRun(file);
   assert.equal(status, 0, stdout);
@@ -2607,7 +2607,7 @@ test("a fenced ## Tasks example never hijacks the real section (F-74-1)", async 
 test("a Relevant files line after a blank line still attaches to its bullet (F-2)", async () => {
   const file = fixture(
     "unit-doc-blank-files.md",
-    `# 70 — blank line\n\n## Tasks\n\n- P1 — Add the tokenizer (validator: \`node --test scripts/t.test.mjs\` exits 0)\n\n  - Relevant files: docs\n\n## Evidence\n\nnone\n`,
+    `# 70 — blank line\n\n## Tasks\n\n- P1 — Add the tokenizer (validator: \`node --test tests/t.test.mjs\` exits 0)\n\n  - Relevant files: docs\n\n## Evidence\n\nnone\n`,
   );
   const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1, "the read set must not be dropped when a blank line precedes it");
@@ -2617,7 +2617,7 @@ test("a Relevant files line after a blank line still attaches to its bullet (F-2
 test("a Relevant files sub-section with no bullet before it fails closed (F-2)", async () => {
   const file = fixture(
     "unit-doc-orphan-files.md",
-    `# 70 — orphan\n\n## Tasks\n\n- P1 — Add the tokenizer (validator: \`node --test scripts/t.test.mjs\` exits 0)\n\n### Notes\n\n- Relevant files: scripts/only-here.mjs\n\n## Evidence\n\nnone\n`,
+    `# 70 — orphan\n\n## Tasks\n\n- P1 — Add the tokenizer (validator: \`node --test tests/t.test.mjs\` exits 0)\n\n### Notes\n\n- Relevant files: scripts/only-here.mjs\n\n## Evidence\n\nnone\n`,
   );
   const { status, stdout } = await nodeRun(file);
   assert.equal(status, 1, "an unattached read set must never be silently ignored");
@@ -2648,7 +2648,7 @@ const MIGRATED_UNIT_DOC = `# 71 — migrated example
 
 ## Tasks
 
-- P1 — Implement \`count\` (validator: \`node --test scripts/count.test.mjs\` exits 0)
+- P1 — Implement \`count\` (validator: \`node --test tests/count.test.mjs\` exits 0)
   (Implements: S1, S2)
   Relevant files: scripts/count.mjs
 
@@ -2803,10 +2803,10 @@ const CITATION_DOC = `# 72 — citation closure example
 
 ## Tasks
 
-- P1 — Implement \`count\` (validator: \`node --test scripts/count.test.mjs\` exits 0)
+- P1 — Implement \`count\` (validator: \`node --test tests/count.test.mjs\` exits 0)
   (Implements: S1)
 
-- P2 — Stub the docs skeleton (validator: \`node --test scripts/docs.test.mjs\` exits 0)
+- P2 — Stub the docs skeleton (validator: \`node --test tests/docs.test.mjs\` exits 0)
   (Planned consumer: docs/count.md)
 
 ## Log
@@ -2886,7 +2886,7 @@ test("745 a reasoned (skip: …) marker on a base requirement suppresses that re
   const file = citationFixture(
     "745-skip-reasoned",
     CITATION_DOC.replace("**S2 — the later surface.**\n", `**S2 — the later surface.**${SKIP_72}\n`).replace(
-      "\n- P2 — Stub the docs skeleton (validator: `node --test scripts/docs.test.mjs` exits 0)\n  (Planned consumer: docs/count.md)\n",
+      "\n- P2 — Stub the docs skeleton (validator: `node --test tests/docs.test.mjs` exits 0)\n  (Planned consumer: docs/count.md)\n",
       "\n",
     ),
   );

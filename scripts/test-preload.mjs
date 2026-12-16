@@ -6,7 +6,7 @@
  * `scripts/run-root-suite.mjs` and `scripts/local-gate.mjs` scrub the repository
  * locators before they spawn a suite, so a gate run from `git push`'s pre-push
  * hook cannot re-initialise the caller's checkout. A developer running one file
- * (`bun test scripts/x.test.mjs`) or a package's own suite (`bun run test` in
+ * (`bun test tests/x.test.mjs`) or a package's own suite (`bun run test` in
  * `packages/*`) does not pass through either entry point, so the same scrub is
  * applied here — inside the test process, before any fixture spawns git.
  *

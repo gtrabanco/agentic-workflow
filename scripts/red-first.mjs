@@ -7,7 +7,7 @@
  * commits: the suite's red commit (observed failing on the missing module or
  * the failing assertion) precedes the implementation's green commit. This
  * gate reads the repository's git history and orders every tracked pair —
- * the pair-existence rule stays owned by `scripts/structural-sibling-pins.test.mjs`,
+ * the pair-existence rule stays owned by `tests/structural-sibling-pins.test.mjs`,
  * which this gate composes beside and never replaces.
  *
  * The case rule (issue #806) closes the pair rule's blind spot: a commit that
@@ -43,7 +43,7 @@
  *
  * Read-only: it writes nothing, calls no network, has no external dependency,
  * and holds no state between runs — the same history always prints the same
- * block. Its sibling suite is `scripts/red-first.test.mjs`.
+ * block. Its sibling suite is `tests/red-first.test.mjs`.
  */
 
 import path from "node:path";
@@ -175,11 +175,14 @@ function main(argv) {
     return found;
   };
 
-  const tracked = new Set(lines(git(["ls-files", "--", "scripts"])));
-  const tests = [...tracked].filter((file) => file.startsWith("scripts/") && file.endsWith(".test.mjs")).sort();
+  // The suite side lives in tests/ (test residency, this unit): a gate
+  // script's suite no longer sits beside it, so the pairs join scripts/<x>.mjs
+  // with tests/<x>.test.mjs across the two trees.
+  const tracked = new Set(lines(git(["ls-files", "--", "scripts", "tests"])));
+  const tests = [...tracked].filter((file) => file.startsWith("tests/") && file.endsWith(".test.mjs")).sort();
   const pairs = [];
   for (const testFile of tests) {
-    const impl = testFile.replace(/\.test\.mjs$/, ".mjs");
+    const impl = "scripts/" + testFile.slice("tests/".length).replace(/\.test\.mjs$/, ".mjs");
     if (!tracked.has(impl)) continue;
     pairs.push({ impl, test: testFile, testCommit: introduced(testFile), implCommit: introduced(impl) });
   }
