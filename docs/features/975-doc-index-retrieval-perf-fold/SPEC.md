@@ -511,9 +511,11 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 
 ## Next
 
-Design closed (D1–D4 recorded, ACs frozen, ac-hash stamped). The plan step cut:
-specs S1–S4 against the closed answers, freeze the planning ledgers (M/L:
-separate files), then `runner unit-doc validate` and the plan snapshot.
+Planning frozen (phase-lint PASS 11/11, unit-doc validate ok, plan snapshot
+54d7ba2e… bound, test-impact `empty` recorded for the planning leg). Execution
+begins: `→ Next: /execute-phase 975-doc-index-retrieval-perf-fold P2 (tier:
+cheap)` — P1 is done in-doc (the design close itself); execution phases are
+P2 onward, one phase per hand-off.
 
 ## References
 
