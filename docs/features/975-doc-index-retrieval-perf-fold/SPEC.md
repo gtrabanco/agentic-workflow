@@ -519,13 +519,24 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   sensor = GraphQL eager + windowed allPrStates (the semantics change accepted);
   fixture = decide-for-me.
 
+## Relay seam (ask)
+
+The triage block arms the relay seam (`relay: bootstrap-needed`, packet
+absent, legs 12 = 11 phases + 1 coherence review): the owner decides **relay
+legs vs inline `/execute-phase`** at this boundary. Until that answer lands,
+no execution phase starts. If the answer is "relay": create
+`.agentic-workflow/relays/975-doc-index-retrieval-perf-fold/` (charter ← this
+SPEC), set `State: Active` in its `status.md`, then dispatch leg 1 as the
+turn's final action. If "inline": run `→ Next:` P2 as its own turn.
+
 ## Next
 
 Planning frozen (phase-lint PASS 11/11, unit-doc validate ok, plan snapshot
-54d7ba2e… bound, test-impact `empty` recorded for the planning leg). Execution
-begins: `→ Next: /execute-phase 975-doc-index-retrieval-perf-fold P2 (tier:
-cheap)` — P1 is done in-doc (the design close itself); execution phases are
-P2 onward, one phase per hand-off.
+54d7ba2e… bound, test-impact `empty` recorded for the planning leg; the
+sensor-level NEEDS_INPUT on `feat/865-batch-cohesion-lanes` is unit 865's
+question, not this lane's). Execution begins at the owner's seam answer:
+relay legs, or `→ Next: /execute-phase 975-doc-index-retrieval-perf-fold P2
+(tier: cheap)`.
 
 ## References
 
