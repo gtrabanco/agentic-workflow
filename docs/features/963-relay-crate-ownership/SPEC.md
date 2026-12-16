@@ -221,8 +221,8 @@ the review's finding; no sensor parses this section, and none is required.
 | pi-extensible-workflows subagents layer | shared manager handle via a manager-registry module populated by `subagents-entry.ts`; the relay tool reads it, never constructs a second manager | pending — P4 |
 | pi-web session-dispatch bridge (`pi-web:session-dispatch:v1`) | the bridge transport emits the same channel pi-relay's tool emits, with our name/metadata/model/thinkingLevel | pending — P4 |
 | Session metadata readers (relay check, the conductor, a future listing) | the `@jmfederico/pi-relay:workflow@1` sub-namespace written on bridge sessions and carried on subagent run records | pending — P4 |
-| `.agentic-workflow/extensions/<name>/` transport authors | `auto`'s probe asks every consented extension that registered a transport subcommand; consent stays `extensions.enabled` + `consent[]` | pending — P3 |
-| `unit-route` addendum | the `relay-seam:` line carries the resolved four-value seam | pending — P3 |
+| `.agentic-workflow/extensions/<name>/` transport authors | `auto`'s probe asks every consented extension that registered a transport subcommand; consent stays `extensions.enabled` + `consent[]` | delivered — P3 (`resolveTransport({ extensions })` reads the consented set, degrading any failed probe); wiring the loader into the pi dispatch tool is P4 |
+| `unit-route` addendum | the `relay-seam:` line carries the resolved four-value seam | delivered — P3 (four values; decided seam executes by code) |
 | Lane contract (`RELAY.md`), config docs (`CONFIG.md`), normative surfaces (`AGENTS.md`) | re-pinned in the same PR (D10/D11) | pending — P5/P6 |
 
 A unit with nothing to wire is valid, and an empty table without the stated
@@ -549,21 +549,26 @@ reviewer re-runs a line instead of trusting a table.
 - **E14** — 2026-12-16, leg 2 (P2) red run: `bun test packages/agentic-workflow/test/relay-identity.test.mjs` · exit 1 · `2bab3b0b1`: `TypeError: legIdentityOf is not a function` — the identity suite lands before its implementation (IR4)
 - **E15** — 2026-12-16, leg 2 (P2) green run: `bun test packages/agentic-workflow/test/relay-identity.test.mjs` · exit 0 · `bcb0dc138`: 7 pass, 0 fail — `legIdentityOf()` composes `{ leg, kind, tier, name, metadata }` from the baton cursor + catalog (tier via `pendingLegReference`); `Leg <n> (<kind> · <tier>) – Relay <name>` clipped to `RELAY_SESSION_NAME_BUDGET = 60` by codepoint; `RELAY_IDENTITY_NAMESPACE = @jmfederico/pi-relay:workflow@1` (never pi-relay's v1 schema); `dispatch.d.mts` re-typed
 - **E16** — 2026-12-16, leg 2 (P2) regression sweep: `runner test-impact --base 43f3afeab` → `targeted`, 10 suites green (`relay-identity` 7 pass + 5 schema-contract suites + `index-document` + `review-loop-discipline` + `typescript-patterns` + `version-parity-gate`); `bun scripts/red-first.mjs` → `verdict: PASS` (0 findings, 44 pairs); crate relay suites `relay-packet`, `relay-packet-home`, `relay-packet-check`, `doctor.relay` → 99 pass, 0 fail
+- **E17** — 2026-12-16, leg 3 (P3) red run: `bun test packages/agentic-workflow/test/relay-transport.test.mjs` · exit 1 · `82618e741`: `TypeError: resolveTransport is not a function` (14 fail, 1 pass) and `relay-route.test.mjs` 7 fail in the widened four-value seam contract — the transport suite lands before its implementation (IR4)
+- **E18** — 2026-12-16, leg 3 (P3) green run: `bun test packages/agentic-workflow/test/relay-transport.test.mjs packages/agentic-workflow/test/relay-route.test.mjs` · exit 0 · 15 + 28 pass, 0 fail — `resolveTransport()` resolves `auto` in the owner's order (D6: consented extension → pi-web bridge when the daemon answers → subagent, always available), explicit values skip the probe and `pi-web` with no bridge refuses named via `PassesError`, an extension probe failure degrades on the receipt with its reason; `relay tiers`/`relay check` print `transport: <t> (<source>)` (and any `transport-degraded:` lines), the dispatch line names the leg kind; `unit-route`'s `relay-seam:` prints the four values and the decided seam executes by code (no ASK/STOP)
+- **E19** — 2026-12-16, leg 3 (P3) regression sweep: `runner test-impact --base 43f3afeab` → `targeted`, 22 suites; crate relay suites `relay-packet`, `relay-packet-check`, `relay-packet-home`, `relay-identity`, `relay-transport`, `relay-route`, `doctor.relay` → 198 pass, 0 fail; `unit-route.test.mjs` 68 pass; schema package 1228 pass / 0 fail; `normative-drift` + `unit-doc-contract` + `typescript-patterns` + `version-parity-gate` 115 pass; `red-first` → `verdict: PASS` (0 findings, 44 pairs); pi package 1360 pass / 0 fail (111 files)
+- **E20** — 2026-12-16, leg 3 (P3) doc checks: `runner unit-doc 963-relay-crate-ownership validate` exit 0 (`ok: true, violations: []`); `runner phase-lint docs/features/963-relay-crate-ownership/SPEC.md` exit 0 (`verdict: PASS`, fingerprint unchanged `49cb78e1…`)
 
 ## Next
 
-Leg 3 continues at P3: `resolveTransport()` in
-`packages/agentic-workflow/src/relay/dispatch.mjs` (config `relay.transport` → probe
-bridge + consented extension transports under `auto`, resolve concrete transport
-with source, named refusal for an unavailable explicit value), `relay tiers` /
-`relay check` printing kind and transport with source, `unit-route`'s
-`relay-seam:` widened to four values, and the `relay-route.test.mjs` re-pin to
-the new seam contract (validator: `bun test
-packages/agentic-workflow/test/relay-transport.test.mjs
-packages/agentic-workflow/test/relay-route.test.mjs` exits 0). P2 is complete:
-`legIdentityOf()` + `RELAY_IDENTITY_NAMESPACE` + `RELAY_SESSION_NAME_BUDGET` are
-published from `src/relay/dispatch.mjs` with its suite green red-first. The 4
-`relay-route.test.mjs` seam-contract failures remain the known-red P3 owns; the
+Leg 4 continues at P4: the `agentic_workflow_dispatch_relay` tool in
+`packages/pi-agentic-workflow` (packet validation, identity via the crate's
+`legIdentityOf`, one handover prompt composed once, transport dispatch through
+the shared subagent manager handle from `subagents-entry.ts`, the
+`pi-web:session-dispatch:v1` bridge emit, the `@jmfederico/pi-relay:workflow@1`
+metadata writer, the config loader reading `relay.transport`, `index.ts` wiring,
+and the refusal when a workflow packet holds no resolvable tier route) with its
+suite red-first. P3 is complete: `resolveTransport()` + `RELAY_TRANSPORT_SOURCE` +
+`bridgeAvailable` are published from `src/relay/dispatch.mjs`; `relay tiers` /
+`relay check` print the transport with its source and the dispatch line the leg
+kind; `unit-route`'s `relay-seam:` carries all four values and the decided seam
+executes by code; the `relay-route.test.mjs` seam contract is re-pinned to the
+#963 four-value contract (the 4 known-red failures are gone). The
 `doc.structure.test.mjs` `owner parity` timeout remains pre-existing.
 
 ## References
