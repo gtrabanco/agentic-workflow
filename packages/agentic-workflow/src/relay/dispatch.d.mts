@@ -16,6 +16,36 @@ export declare const PENDING_LEG_STATES: readonly string[];
 /** The product-owned Relay packet root, relative to the workspace. */
 export declare const RELAY_PACKET_ROOT: string;
 
+/** pi-web's session-name display budget (`Leg <n> (<kind> · <tier>) – Relay <name>`). */
+export declare const RELAY_SESSION_NAME_BUDGET: number;
+
+/** The `@jmfederico/pi-relay:workflow@1` metadata namespace our sessions carry. */
+export declare const RELAY_IDENTITY_NAMESPACE: string;
+
+/** One leg's composed identity: the session name and metadata a dispatch carries. */
+export interface LegIdentity {
+  /** The baton's next-leg cursor. */
+  leg: string | null;
+  /** The leg kind the cursor named. */
+  kind: string;
+  /** The catalog's `budget_tier` for that kind. */
+  tier: string;
+  /** `Leg <n> (<kind> · <tier>) – Relay <name>`, clipped to the 60-char budget. */
+  name: string;
+  /** The `@jmfederico/pi-relay:workflow@1` sub-namespace record. */
+  metadata: {
+    namespace: string;
+    schema: number;
+    packetPath: string;
+    relayName: string;
+    leg: string | null;
+    kind: string;
+    tier: string;
+    model: string;
+    thinking: string;
+  };
+}
+
 /** One leg's resolved dispatch reference. */
 export interface LegReference {
   /** The leg kind the cursor named. */
@@ -51,6 +81,16 @@ export declare function pendingLegReference(input: {
   globalText?: string | null;
   projectText?: string | null;
 }): LegReference | null;
+
+/** One leg's composed identity, or `null` when the baton owes no leg. */
+export declare function legIdentityOf(input: {
+  baton: { state?: string | null; phase?: string | null; nextLeg?: string | null } | null;
+  catalog: unknown;
+  relayName: string;
+  packetPath: string;
+  globalText?: string | null;
+  projectText?: string | null;
+}): LegIdentity | null;
 
 /** The message a resolution failure carries, or `null` when it is not one. */
 export declare function refusalOf(error: unknown): string | null;

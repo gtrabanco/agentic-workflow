@@ -60,6 +60,29 @@ export const PENDING_LEG_STATES = Object.freeze(["Draft — awaiting approval", 
 const NO_CATALOG_MAPPING = "catalog: no relay leg mapping (`relay.legs`) — the leg tiers have one source and it is missing";
 
 /**
+ * pi-web's session-name display budget: the width its namer clips to, which
+ * our composed leg name shares so every leg stays legible in the picker
+ * (issue #963 D8).
+ */
+export const RELAY_SESSION_NAME_BUDGET = 60;
+
+/**
+ * The metadata namespace our sessions carry: pi-web's namespace root (which
+ * its Relays panel already scopes on) plus our own `workflow@1` sub-namespace
+ * — our fields, versioned independently, never pi-relay's v1 schema (issue
+ * #963 D2/S3a).
+ */
+export const RELAY_IDENTITY_NAMESPACE = "@jmfederico/pi-relay:workflow@1";
+
+/** Clip to the session-name budget, by codepoint, never leaving a ragged edge. */
+function clipName(value) {
+  const characters = [...value];
+  return characters.length <= RELAY_SESSION_NAME_BUDGET
+    ? value
+    : characters.slice(0, RELAY_SESSION_NAME_BUDGET).join("").trimEnd();
+}
+
+/**
  * Each leg kind's tier, read from the catalog's `relay.legs` → step →
  * `budget_tier` rows. `null` when the catalog maps no leg; a mapped leg with no
  * step or no tier is a refusal, never a silent cheap default.
@@ -134,6 +157,43 @@ export function pendingLegReference({ baton, catalog, globalText = null, project
   const kind = legKindOf(baton);
   if (kind === null) return null;
   return legReferenceOf({ catalog, kind, globalText, projectText });
+}
+
+/**
+ * One leg's composed identity — the one owner of the session name and metadata
+ * a dispatched leg carries (issue #963 S2/D8). `leg` is the baton's next leg
+ * cursor, `kind`/`tier` the resolved leg kind and its catalog tier, the name
+ * `Leg <leg> (<kind> · <tier>) – Relay <name>` clipped to the 60-char
+ * session-name budget, and `metadata` the `@jmfederico/pi-relay:workflow@1`
+ * sub-namespace record. The tier resolves through `pendingLegReference`, so
+ * the identity and the dispatch reference share one source and cannot drift.
+ *
+ * @param {{ baton: { state?: string | null, phase?: string | null, nextLeg?: string | null }, catalog: object, relayName: string, packetPath: string, globalText?: string | null, projectText?: string | null }} input
+ * @returns {{ leg: string, kind: string, tier: string, name: string, metadata: object } | null}
+ * @throws {PassesError} when a leg is pending and its route yields no reference
+ */
+export function legIdentityOf({ baton, catalog, relayName, packetPath, globalText = null, projectText = null }) {
+  const reference = pendingLegReference({ baton, catalog, globalText, projectText });
+  if (reference === null) return null;
+  const leg = baton?.nextLeg ?? null;
+  const name = clipName(`Leg ${leg} (${reference.kind} · ${reference.tier}) – Relay ${relayName}`);
+  return {
+    leg,
+    kind: reference.kind,
+    tier: reference.tier,
+    name,
+    metadata: {
+      namespace: RELAY_IDENTITY_NAMESPACE,
+      schema: 1,
+      packetPath,
+      relayName,
+      leg,
+      kind: reference.kind,
+      tier: reference.tier,
+      model: reference.model,
+      thinking: reference.thinking,
+    },
+  };
 }
 
 /**
