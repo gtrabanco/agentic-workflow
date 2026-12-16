@@ -852,6 +852,7 @@ corrupt (E26) — read-only for this relay, its repair belongs to the session
 that owns it.
 AC1's live-store receipt is E12: warm 667–1,051 ms vs shipped 1,112–2,110 ms,
 identical.
+
 ## References
 
 - tracked issue: [#975](https://github.com/gtrabanco/agentic-workflow/issues/975)
