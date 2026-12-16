@@ -314,7 +314,7 @@ function dispatchLineOf({ baton, catalogPath, globalText, projectText }) {
   }
   try {
     const reference = pendingLegReference({ baton, catalog, globalText, projectText });
-    return reference === null ? "none — no pending leg" : `leg ${baton.nextLeg} · ${referenceCells(reference)}`;
+    return reference === null ? "none — no pending leg" : `leg ${baton.nextLeg} · kind ${reference.kind} · ${referenceCells(reference)}`;
   } catch (error) {
     const refusal = refusalOf(error);
     if (refusal === null) throw error;
