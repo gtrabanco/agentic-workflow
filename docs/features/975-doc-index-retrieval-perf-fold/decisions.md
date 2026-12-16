@@ -22,3 +22,9 @@ D5 | 2026-12-16 | decision | P5 blocked: the frozen P4 S2 case 1 asserts envelop
 ## Decisions
 
 Decisions — closed 2026-12-16 by the owner's ask answers (D1–D4 above their open-question siblings newest-last in the same block, per the grammar). The four questions were asked in one batched form-turn (ask 2e2c04c2); every answer carries its scope cell; the D11-supersession is promoted to `docs/features/65-doc-toolchain/decisions.md` D14 (cross-unit: it amends unit 65's recorded decision — cited here, never copied).
+
+```text
+path-protection-records@1
+kind | paths | phase | date | authority | justification
+justification | tests/perf-benchmarks.test.mjs | P8 | 2026-12-16 | execute-phase | S4's dim-funnel-ab bench case (D4's A/B fixture) gains its red-first suite cases in the course of P8 — the three cases assert the new case id lists, its JSON row names the disagreement rate and maps the 5% bar to the D4 verdict, and the table form prints both; no existing assertion is relaxed, and every earlier case stays byte-identical.
+```

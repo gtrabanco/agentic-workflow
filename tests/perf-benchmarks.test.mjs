@@ -178,6 +178,43 @@ test("the bench is never composed into the repository gate", () => {
   assert.doesNotMatch(gate, /perf-benchmarks/u, "a timing step in local-gate is the flaky gate this repository forbids");
 });
 
+// ── The D4 dimension-cut A/B fixture (issue #975 S4) ────────────────────────
+
+test("dim-funnel-ab runs and names the fused top-K disagreement rate and its decision", () => {
+  const result = bench(["--case", "dim-funnel-ab", "--smoke", "--json"]);
+  assert.equal(result.status, 0, `dim-funnel-ab must exit 0:\n${result.output}`);
+  const parsed = JSON.parse(result.stdout);
+  const row = parsed.cases.find((entry) => entry.id === "dim-funnel-ab");
+  assert.ok(row, "--case dim-funnel-ab emits its row");
+  assert.ok(Number.isFinite(row.disagreementRate), "the row names the disagreement rate as a number");
+  assert.ok(row.disagreementRate >= 0 && row.disagreementRate <= 1, "the rate is a share in [0, 1]");
+  assert.match(row.disagreement, /top-10 fused slots disagree/u, "the row spells the metric out");
+  assert.equal(typeof row.dataset, "string", "the row names the measured dataset (live-store or synthetic)");
+  assert.equal(row.threshold, 0.05, "the D4 ship bar is 5% disagreement");
+  assert.ok(["ship", "measured-negative"].includes(row.verdict), `the verdict is the D4 decision:\n${row.verdict}`);
+  assert.equal(
+    row.verdict,
+    row.disagreementRate <= row.threshold ? "ship" : "measured-negative",
+    "the decision maps the measured rate through the 5% bar",
+  );
+});
+
+test("dim-funnel-ab is listed and the shipped catalogue cites it", () => {
+  const listed = bench(["--list"]);
+  assert.equal(listed.status, 0, listed.output);
+  assert.ok(listed.stdout.split("\n").includes("dim-funnel-ab"), "--list prints dim-funnel-ab");
+  const catalogue = fs.readFileSync(CATALOGUE, "utf8");
+  assert.match(catalogue, /bench:dim-funnel-ab/u, "the catalogue cites the case (the parity gate requires it)");
+});
+
+test("dim-funnel-ab's row is also valid in the table form (the rate and verdict are printed)", () => {
+  const result = bench(["--case", "dim-funnel-ab", "--smoke"]);
+  assert.equal(result.status, 0, `the table form must exit 0:\n${result.output}`);
+  assert.match(result.stdout, /dim-funnel-ab/u, "the row names its case");
+  assert.match(result.stdout, /top-10 fused slots disagree/u, "the table prints the disagreement line");
+  assert.match(result.stdout, /(ship|measured-negative)/u, "the table prints the D4 decision");
+});
+
 // ── A detector's behaviour, not only its compilation (S3, external verify B2/A4) ──
 
 /** One throwaway source file for `--scan`; removed by the caller. */
