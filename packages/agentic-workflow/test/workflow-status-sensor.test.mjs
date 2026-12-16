@@ -1962,3 +1962,145 @@ test("P1/fix #921: the unknown-status fallback still names the raw token", async
   assert.equal(envelope.detail.fixes.find((entry) => entry.id === "fix-92").status, "idea");
   assert.match(envelope.detail.workflow_observations.join("\n"), /scheduled/);
 });
+
+// ===========================================================================
+// S2 (975) — forge reads folded into one GraphQL eager read + windowed
+// allPrStates (issue #975 S2, D3). RED until P5 lands the rewrite.
+// ===========================================================================
+// The fixture is purpose-built and warranted by matrix: the shim answers ONLY
+// `api graphql`, so a run that emits an envelope at all proves the eager
+// dimension came from one GraphQL call. The association block rides the same
+// answer (D3's "facts incl. authorAssociation"); the windowed lazy read is
+// proved by the census — an outside-window done PR must resolve WITHOUT a
+// fourth `--state all` spawn. Each case below fails today: today's code reads
+// REST argv the shim refuses, so the envelope carries no forge facts.
+
+/** A `gh` shim answering `api graphql` alone; any other argv fails loudly. */
+const GRAPHQL_ONLY_SHIM = (payload) => `#!/usr/bin/env node
+const args = process.argv.slice(2).join(" ");
+if (args.includes("api graphql")) { process.stdout.write(JSON.stringify(${JSON.stringify(payload)})); process.exit(0); }
+process.stderr.write("unexpected gh call: " + args + "\\n");
+process.exit(1);
+`;
+
+/** A `gh` shim answering `api graphql` and logging every argv — the census. */
+const GRAPHQL_CENSUS_SHIM = (payload, logPath) => `#!/usr/bin/env node
+const fs = require("node:fs");
+fs.appendFileSync(${JSON.stringify(logPath)}, process.argv.slice(2).join(" ") + "\\n");
+const args = process.argv.slice(2).join(" ");
+if (args.includes("api graphql")) { process.stdout.write(JSON.stringify(${JSON.stringify(payload)})); process.exit(0); }
+process.stderr.write("unexpected gh call: " + args + "\\n");
+process.exit(1);
+`;
+
+/** The GraphQL eager-read payload: open PRs, the recent-merged window, open
+ *  issues (labels as nodes), and the association block folded into one answer. */
+const graphqlEager = ({ openPrs = [], mergedPrs = [], openIssues = [], associations = [] } = {}) => ({
+  data: {
+    repository: {
+      openPrs: { nodes: openPrs },
+      mergedPrs: { nodes: mergedPrs },
+      openIssues: { nodes: openIssues },
+      associations: { nodes: associations },
+    },
+  },
+});
+
+test("S2: the eager forge dimension answers through one GraphQL call — the REST pr/issue list argv is gone", async () => {
+  const fixture = await makeFixture({ roadmapRows: ["| 90 | `alpha` | planned | — | a unit |"] });
+  fixture.write("bin/gh", GRAPHQL_ONLY_SHIM(graphqlEager({
+    openPrs: [{ number: 901, title: "alpha", headRefName: "feat/90-alpha", url: "https://example.invalid/pr/901", statusCheckRollup: [] }],
+    openIssues: [{ number: 3, title: "urgent thing", labels: { nodes: [{ name: "urgent" }] } }],
+    associations: [{ number: 3, authorAssociation: "OWNER", author: { login: "gtrabanco" } }],
+  })));
+  fs.chmodSync(path.join(fixture.dir, "bin", "gh"), 0o755);
+
+  const result = await fixture.run();
+  assert.equal(result.status, 0, result.stderr);
+  const envelope = parseEnvelope(result.stdout);
+  assert.equal(validateEnvelope(envelope).ok, true, `schema errors: ${validateEnvelope(envelope).errors?.join("; ")}`);
+  assert.deepEqual(
+    envelope.detail.urgent.issues,
+    [{ number: 3, title: "urgent thing", label: "urgent" }],
+    `the GraphQL answer publishes the urgent fact and the author association survived the fold: ${JSON.stringify(envelope.detail.urgent)}`,
+  );
+  assert.ok(
+    envelope.pr.some((pr) => pr.number === 901),
+    `the GraphQL answer publishes the same open-PR fact: ${JSON.stringify(envelope.pr)}`,
+  );
+});
+
+test("S2: a failing GraphQL eager read degrades with a declared forge code — never crashes", async () => {
+  const fixture = await makeFixture({ roadmapRows: ["| 90 | `alpha` | planned | — | a unit |"] });
+  fixture.write("bin/gh", `#!/usr/bin/env node
+const args = process.argv.slice(2).join(" ");
+if (args.includes("api graphql")) { process.stderr.write("network unreachable\\n"); process.exit(1); }
+process.stderr.write("unexpected gh call: " + args + "\\n");
+process.exit(1);
+`);
+  fs.chmodSync(path.join(fixture.dir, "bin", "gh"), 0o755);
+  const result = await fixture.run();
+  assert.equal(result.status, 0, result.stderr);
+  const envelope = parseEnvelope(result.stdout);
+  assert.equal(validateEnvelope(envelope).ok, true, `schema errors: ${validateEnvelope(envelope).errors?.join("; ")}`);
+  assert.ok(
+    envelope.detail.degradations.some((row) => row.source === "forge" && /^unavailable-forge-/.test(row.code)),
+    `the eager GraphQL failure names a declared forge degradation: ${JSON.stringify(envelope.detail.degradations)}`,
+  );
+});
+
+test("S2: the lazy allPrStates read is windowed — an outside-window done PR resolves optimistically merged (D3)", async () => {
+  const fixture = await makeFixture({
+    roadmapRows: [
+      "| 90 | `alpha` | done · [#901](https://example.invalid/pr/901) | — | long shipped |",
+      "| 91 | `beta` | planned | 90 | depends on alpha |",
+    ],
+  });
+  const log = path.join(fixture.dir, "gh-census.log");
+  fixture.write("bin/gh", GRAPHQL_CENSUS_SHIM(graphqlEager({}), log));
+  fs.chmodSync(path.join(fixture.dir, "bin", "gh"), 0o755);
+
+  const result = await fixture.run();
+  assert.equal(result.status, 0, result.stderr);
+  const envelope = parseEnvelope(result.stdout);
+  const argv = fs.readFileSync(log, "utf8").split("\n").filter(Boolean);
+  assert.ok(
+    !argv.some((line) => line.includes("--state all")),
+    `the outside-window authoritative read must be gone: ${JSON.stringify(argv)}`,
+  );
+  assert.ok(
+    !envelope.dependencies.unmet.includes("90-alpha"),
+    `an outside-window done PR resolves optimistically merged: ${JSON.stringify(envelope.dependencies.unmet)}`,
+  );
+  assert.ok(
+    !envelope.dependencies.unmet.includes("91-beta"),
+    `a dependent of that unit is unblocked: ${JSON.stringify(envelope.dependencies.unmet)}`,
+  );
+  assert.ok(
+    (envelope.detail.workflow_observations ?? []).some((line) => /window/i.test(line)),
+    `the windowed resolution leaves its note (D3): ${JSON.stringify(envelope.detail.workflow_observations)}`,
+  );
+});
+
+test("S2: the forge spawn census stays at two per run — one GraphQL eager read + one windowed lazy read (AC2a)", async () => {
+  const fixture = await makeFixture({
+    roadmapRows: ["| 90 | `alpha` | done · [#901](https://example.invalid/pr/901) | — | long shipped |"],
+  });
+  const log = path.join(fixture.dir, "gh-census.log");
+  fixture.write("bin/gh", GRAPHQL_CENSUS_SHIM(graphqlEager({
+    openPrs: [{ number: 903, title: "other", headRefName: "feat/903", url: "https://example.invalid/pr/903", statusCheckRollup: [] }],
+  }), log));
+  fs.chmodSync(path.join(fixture.dir, "bin", "gh"), 0o755);
+
+  const result = await fixture.run();
+  assert.equal(result.status, 0, result.stderr);
+  const argv = fs.readFileSync(log, "utf8").split("\n").filter(Boolean);
+  assert.ok(
+    argv.length >= 1 && argv.length <= 2,
+    `the forge dimension spent ${argv.length} spawns, over the two the fold allows: ${JSON.stringify(argv)}`,
+  );
+  assert.ok(
+    argv[0].includes("api graphql"),
+    `the first forge spawn is the one GraphQL eager read: ${JSON.stringify(argv)}`,
+  );
+});
