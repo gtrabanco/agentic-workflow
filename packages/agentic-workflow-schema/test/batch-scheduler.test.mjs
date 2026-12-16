@@ -3210,9 +3210,12 @@ const HUBLESS_COHESION_ISSUES = [
 
 /**
  * A lane that holds a hub (three claimants of `docs/workflow/SKILL_AUTHORING.md`)
- * and, beside it, a colliding free pair — #13 and #14 both claim `docs/k.md`.
- * The hub keeps the lane splittable, so a broken colouring fuses the colliding
- * pair into one sub-group lane instead of serializing it.
+ * and, beside it, a colliding free pair — #13 and #14 both claim `docs/k.md` —
+ * plus a disjoint free member (#15). The hub keeps the lane splittable, so the
+ * colouring decides how the free members share sub-groups: the colliding pair
+ * must share ONE serial sub-group lane (never two parallel lanes, which the
+ * file-overlap pass would report), and the disjoint member gets a lane of its
+ * own (never fused beside the pair it does not collide with).
  */
 const COLLIDING_FREE_ISSUES = [
   [10, "Hub skill authoring", laneWithFiles("docs", ["docs/workflow/SKILL_AUTHORING.md", "docs/workflow/GATE_INVENTORY.md"])],
@@ -3220,6 +3223,7 @@ const COLLIDING_FREE_ISSUES = [
   [12, "Hub recipe doc", laneWithFiles("docs", ["docs/workflow/SKILL_AUTHORING.md"])],
   [13, "Colliding pair left", laneWithFiles("docs", ["docs/k.md", "docs/x.md"])],
   [14, "Colliding pair right", laneWithFiles("docs", ["docs/k.md", "docs/y.md"])],
+  [15, "Disjoint doc", laneWithFiles("docs", ["docs/z.md"])],
 ];
 
 test("X5: a hub-less lane of provably disjoint tokens still splits into collision-free sub-groups", () => {
@@ -3235,20 +3239,30 @@ test("X5: a hub-less lane of provably disjoint tokens still splits into collisio
       assert.equal(row.reason.kind, "cohesion-split", `row ${row.number} declares the split — got ${row.reason.kind}`);
     }
     assert.equal(new Set(rows.map((row) => row.lane)).size, docsSurfaces.length, "every sub-group lane carries the members that prove it apart");
+    assert.deepEqual(plan.findings.filter((f) => f.code === "file-overlap"), [], "the split separates only pairs it proves disjoint — no file-overlap finding");
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
 
-test("X6: a colliding free pair never shares one sub-group lane — the colouring is not inverted", () => {
+test("X6: a colliding free pair shares one serial sub-group lane; a disjoint free member stands alone", () => {
   const root = scratchRoot();
   try {
     const plan = buildCohesionPlan(root, COLLIDING_FREE_ISSUES);
     const left = issueRowOf(plan, 13);
     const right = issueRowOf(plan, 14);
-    assert.ok(left !== undefined && right !== undefined, "both colliding members stay presented");
-    assert.notEqual(left.lane, right.lane, `#13 and #14 share docs/k.md, so they never occupy one parallel sub-group lane — got ${left.lane} and ${right.lane}`);
-    for (const row of [left, right]) assert.equal(row.reason.kind, "cohesion-split", `row ${row.number} declares the split — got ${row.reason.kind}`);
+    const disjoint = issueRowOf(plan, 15);
+    assert.ok(left !== undefined && right !== undefined && disjoint !== undefined, "every member stays presented");
+    // A colliding pair shares one serial sub-group lane (ordered inside it) —
+    // splitting them into two parallel lanes would be a file-overlap finding.
+    assert.equal(left.lane, right.lane, `#13 and #14 share docs/k.md, so they serialize inside one sub-group lane — got ${left.lane} and ${right.lane}`);
+    const pairLane = laneOf(plan, left.lane);
+    assert.ok(pairLane.issues.map((row) => row.number).indexOf(14) > pairLane.issues.map((row) => row.number).indexOf(13), "the colliding pair is ordered inside its lane");
+    // A member that collides with nobody is never fused beside them: it gets a
+    // sub-group lane of its own.
+    assert.notEqual(disjoint.lane, left.lane, `#15 collides with no lane-mate, so it is not serialized beside the colliding pair — got ${disjoint.lane}`);
+    assert.equal(plan.findings.filter((f) => f.code === "file-overlap").length, 0, "a serialized pair is never a finding");
+    for (const row of [left, right, disjoint]) assert.equal(row.reason.kind, "cohesion-split", `row ${row.number} declares the split — got ${row.reason.kind}`);
     assert.equal(plan.summary.batches, 1, "the collision is serialized inside one wave, never deferred");
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
