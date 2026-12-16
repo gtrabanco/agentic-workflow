@@ -390,6 +390,18 @@ surfaces at emission; run it before the unit doc's first commit.
   level (what it is — and what it is not) is owned by
   `.agentic-workflow/hooks/README.md` §Push-range secret scan. This skill provides
   neither a second copy; `secretsScan.canaries` is offered on canary use (via `runner config set`).
+- **The gate-receipt handshake script is offered with consent (issue #954,
+  slice 9-B).** The merge gate reads the gate's machine evidence, which needs a
+  gate **script** speaking the `--json <path>` handshake and writing a
+  `local-gate-result@1` document (`runner gate-receipt` parses it). One
+  consent question asks whether to emit `scripts/local-gate.<ext>` running the
+  project's §Commands gate command string and amend the guide's `gate receipt`
+  line to name it; a no writes nothing and keeps `gate receipt | none` (a
+  recorded absence, never a silent one), and an existing owner-written script
+  is never overwritten — [BOOTSTRAP_WRITE](references/BOOTSTRAP_WRITE.md) step
+  17 owns the emit, [UPGRADE](references/UPGRADE.md) the additive offer, and
+  `skills/pre-execution-review/references/LEDGERS.md` §The producer the
+  six-field rule this skill never restates.
 - **Unified config is offered, never hand-written (issue #427).** One consented
   question offers the project config; a yes runs
   `runner config init --scope project` (which refuses
