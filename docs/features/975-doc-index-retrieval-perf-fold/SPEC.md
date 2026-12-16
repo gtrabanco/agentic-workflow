@@ -775,6 +775,48 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   there, `chunks: 18316`). The store is read-only for this relay (charter);
   the write that resolves the journal belongs to the session that owns it.
   This is one more load/disk artifact of the 99%-full box on top of G5.
+- **E26** — 2026-12-16, the shared store's image is **corrupt**, not merely
+  journal-blocked: `pragma quick_check` over a `/tmp` copy of the store reports
+  ~50 b-tree defects (`btreeInitPage() returns error code 11`, out-of-order
+  rowids, invalid page numbers passim), so the plain `select … embedding` the
+  `dim-funnel-ab` fixture runs raises `database disk image is malformed` and
+  `tests/perf-benchmarks.test.mjs`'s three smoke cases fail (the row comes back
+  `input unavailable: database disk image is malformed`). The fixture's
+  `make()` only degraded to the synthetic corpus when the store was *absent*,
+  not when it could not be *read* — a defect in this unit's own S4 fixture
+  (leg 5). Fix `ddbce5b99` catches the open/read and degrades to
+  `dimFunnelSynthetic` (dataset `synthetic`), so `--smoke` stays runnable and
+  the verdict is never read as live-store; the red-first case lands first
+  (`3a5f75d9f`, new case observed red on the un-fixed fixture, 12 pass / 4
+  fail). `tests/perf-benchmarks.test.mjs` **16 pass / 0 fail** (2.5s
+  standalone); root-suite step at `ddbce5b99` **exit 0** in 92s. The store is
+  read-only for this relay (charter): the corruption is not this unit's and
+  its repair belongs to the session that owns the store.
+- **E27** — 2026-12-16, the AC25 single-entry-point guard red at leg 8 — the
+  new corrupt-store case named its fixture `index.db` (the literal AC25
+  reserves for the entry point) and leg 7's relay `log.md` entry still carried
+  the store's journal literal; fix `fafa2e587` renames the fixture to
+  `unreadable-store.db` and rewords the log line to name the journal without
+  the path, restoring `doc-discipline` **21 pass / 0 fail** and
+  `tests/perf-benchmarks.test.mjs` **16/0**. Re-confirmed the load-bound
+  `section.cli.test.mjs` case (`answers a malformed invocation as a usage
+  error`, 6.2s in the pool vs 1.4s standalone) is the pre-existing
+  `FEEDBACK_START_AFTER_MS` load class, not this branch: **12/0 standalone**
+  on two back-to-back runs under load 4.7.
+- **G6** — 2026-12-16, the leg-8 gate at `fafa2e587`
+  (`bun scripts/local-gate.mjs --skip-network --no-bail --jobs 1`, load
+  10.6): **root-suite exit 0** (perf-benchmarks 4.3s; the leg-7 red is gone),
+  `crate-suite-bun` red on the load-bound walls only — `doc.structure`'s two
+  `owner parity` cases (130.8s / 122.7s vs their 90s budget) and
+  `section.cli.test.mjs`'s `answers a malformed invocation` (6.2s in the
+  pool); both suites green standalone (`doc-discipline` 21/0, `section.cli`
+  12/0, `perf-benchmarks` 16/0). All other steps green: version-parity-content,
+  docs-generated-projection, unit-lineage, skill-context-budgets,
+  journal-carrier-check, log-immutability, identity-resolved, secret-scan,
+  temp-hygiene, tmp-gc, worktree-guard, rigidity-review. `red-first` PASS
+  (0 findings), `obligation-tags` PASS 77 suites, `unit-doc validate` ok,
+  `perf-benchmarks --check` PASS (18 rows / 12 cases / 6 rules),
+  `roadmap-settle` PASS (379 docs).
 
 ## Relay seam (ask)
 
@@ -788,20 +830,17 @@ turn's final action. If "inline": run `→ Next:` P2 as its own turn.
 
 ## Next
 
-P10 verification: the gate runs **15/19 steps green** (E23/G5) with one step
-red — `crate-suite-bun`'s `doc.structure.test.mjs`, whose two corpus-wide
-`owner parity` cases cross their measured 90s per-test budget inside the gate
-pool on this loaded box (standalone 19/0 in 87–161s; the corpus is +0.3% vs
-main). Every red across the three attempts is that load-bound wall class the
-unit `local-suite-wall-load-fragility` owns, with the step's assertions green
-inside and the suite green standalone (G5). P10's other gates (unit-doc
-validate, phase-lint fingerprint unchanged, obligation-tags, red-first,
-perf-benchmarks --check, skill-context, docs-generate --check, version-parity,
-reading-coverage, doc-discipline 21/0) are green. Next is P11 release settle
-(PR against `main` with `Closes #975`, #867/#868 folded; the roadmap row 975
-settle via the writer; `roadmap-settle` PASS) — the one command left is a full
-gate PASS on a quiet box (the `local-suite-wall-load-fragility` owner item) or
-the honest reported red; then the coherence-review leg.
+P11 release settle: the leg-8 fixture repair (E26/E27, `3a5f75d9f` red case +
+`ddbce5b99` fix + `fafa2e587` AC25 repair) made the root-suite step green (G6),
+so the gate now fails only on the pre-existing load-bound walls of this box
+(`doc.structure`'s two `owner parity` cases at 130s/123s vs their 90s budget
+and `section.cli`'s malformed-invocation case at 6.2s in the pool — both green
+standalone, the `local-suite-wall-load-fragility` owner class). P11 remains:
+push the branch, open the PR against `main` (`Closes #975`, folds #867/#868),
+then settle roadmap row 975 via the writer (`runner roadmap rowUpsert`, status
+`done · [#N](<pr-url>)`; `runner roadmap-settle` exits 0) and let the
+coherence-review leg run. The live store is corrupt (E26) — read-only for this
+relay, its repair belongs to the session that owns it.
 AC1's live-store receipt is E12: warm 667–1,051 ms vs shipped 1,112–2,110 ms,
 identical.
 
