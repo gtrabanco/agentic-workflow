@@ -697,6 +697,35 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   `skill-context` PASS (39 skills) · `diff-guard --base HEAD` PASS (73
   lines / 5 files).
 
+- **E22** — 2026-12-16, the P10 gate's first pass (`bun scripts/local-gate.mjs
+  --skip-network --no-bail`) named three pre-existing blockers the relay's own
+  work had left, each repaired at the source: (1) `version-parity-content` —
+  P8's `skills/performance-patterns/references/PATTERNS.md` content change
+  owed a release intent: `.changeset/975-doc-index-retrieval-perf-fold.md`
+  (agentic-workflow + performance-patterns, patch; `lint-changeset` ok);
+  (2) `reading-coverage` — the unit's own pre-spec was unrowed, the same row
+  repair the ledger's other unit rows record
+  (`docs/fix/646-docs-skills-reconciliation/second-read.md`); (3)
+  `doc-discipline` AC25 — the relay packet charter + P8's `dim-funnel-ab` case
+  carried the `index.db` literal outside the allowlist, repaired at the source
+  (E21). With all three: `version-parity-content` PASS, `reading-coverage`
+  6/6, `doc-discipline` 21/0. The `crate-suite-bun` step passes at `--jobs 1`
+  (317s, 0 fail): the earlier `doc.structure` 5s-timeout and `review-due-ban`
+  failures were load artifacts of the 99%-full box (both pass in isolation;
+  `doc.structure` 19/19 under node at 73s) — a rerun of the reward step is
+  P10's validator.
+- **G4** — 2026-12-16, the gate subs after E22 (at `60a31bd32`):
+  `version-parity-content` PASS · `reading-coverage` PASS · `doc-discipline`
+  21/0 · `lint-changeset` ok · `crate-suite-bun --jobs 1` PASS (317s) ·
+  `docs-generate --check` PASS · `phase-lint` PASS 11/11 (fingerprint
+  cb58ab855de64dd86d11e1d7ebeb509ff1de7a524727bd077805b2f55a796072
+  unchanged). Full gate `--jobs 1` rerun: the only FAIL left is
+  `packages/agentic-workflow/test/doc.structure.test.mjs`'s two `owner parity`
+  cases timing out at their 90s per-test budget (106–119s under load 3.5–5.8
+  on a 99%-full disk) — both pass standalone (node 19/19 at 73s; bun 19/19
+  when the box was quieter) and touch nothing this leg changed; the gate's
+  `wall: over the 180s wall` note flags the same load inflation.
+
 ## Relay seam (ask)
 
 The triage block arms the relay seam (`relay: bootstrap-needed`, packet
