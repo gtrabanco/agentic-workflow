@@ -1,0 +1,40 @@
+{
+ "id": "campaign__U1__mono-delegate__gemma4__r1",
+ "unit": "U1",
+ "job": "mono-delegate",
+ "model": "gemma4",
+ "run": 1,
+ "ms": 3396,
+ "usage": {
+  "completion_tokens": 214,
+  "prompt_tokens": 18627,
+  "total_tokens": 18841,
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "docs/fix/README.md",
+   "line": null,
+   "title": "Incomplete status legend",
+   "detail": "The 'Status legend' section defines 'done' as 'built, PR open, awaiting merge', but the 'Active' table for issue [#275] lists it as 'pending' while the 'Notes' column describes it as 'Overdue — both PRs merged but reconciliation not yet done'. This creates a contradiction between the legend's definition of 'done' and the actual state of merged/reconciled work.",
+   "severity": "low",
+   "axis": "brand"
+  },
+  {
+   "file": "skills/execute-phase/SKILL.md",
+   "line": null,
+   "title": "Broken reference link",
+   "detail": "The 'Step 3. Pre-step gates' section contains a broken relative link: '([implementation-discovery](../implementation-discovery/SKILL.md))'. The path is malformed or points to a non-existent directory structure relative to the skill's location.",
+   "severity": "med",
+   "axis": "design"
+  }
+ ],
+ "raw": "[{\"file\":\"docs/fix/README.md\",\"line\":null,\"title\":\"Incomplete status legend\",\"detail\":\"The 'Status legend' section defines 'done' as 'built, PR open, awaiting merge', but the 'Active' table for issue [#275] lists it as 'pending' while the 'Notes' column describes it as 'Overdue — both PRs merged but reconciliation not yet done'. This creates a contradiction between the legend's definition of 'done' and the actual state of merged/reconciled work.\",\"severity\":\"low\",\"axis\":\"brand\"},{\"file\":\"skills/execute-phase/SKILL.md\",\"line\":null,\"title\":\"Broken reference link\",\"detail\":\"The 'Step 3. Pre-step gates' section contains a broken relative link: '([implementation-discovery](../implementation-discovery/SKILL.md))'. The path is malformed or points to a non-existent directory structure relative to the skill's location.\",\"severity\":\"med\",\"axis\":\"design\"}]"
+}

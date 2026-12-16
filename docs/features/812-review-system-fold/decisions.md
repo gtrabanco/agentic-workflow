@@ -29,3 +29,28 @@ D7b | 2026-12-16 | decision | Q2 | human-owner | owner chat confirmation ("Sí")
 ## Assumptions
 
 - 2026-12-16 — slice landing order proposed at the pre-spec (audit → 954 → A/B → batch-triage → judge-immunity → slice-8 → recall → report; #813 last or declined) — a cheap-to-change default correctable at the design ask; the design's D6 confirms or reorders.
+
+## Campaign design (P5 — slices 7+8 of the issue: A/B read-only axes #836, risk-tier adversarial #839)
+
+D5 fixed that slices 7+8 share one campaign; the rows below are lane design
+decisions within the frozen plan, recorded where the plan left the campaign's
+shape to the executor ("the S8 ladder edit cites its measurement, the S7
+adoption only inside tolerance").
+
+- **D9** — 2026-12-16: **the campaign reuses the existing harness on the
+  existing GT units (`U1`, `U2`)** rather than inventing a new `U3`. The shared
+  instrument is `docs/research/2026-11-28-review-on-slices-ab/harness/`; the
+  campaign adds the delegate-vs-solo and parallel-vs-solo arms as job classes
+  on the two committed defect ledgers, because a `U3` (the 812 fold's own
+  delta) has no defect ledger yet (the review is P12) and therefore can carry
+  no ground truth. Reusing the two GT units measures the reader shape against a
+  real answer key with no new ground truth invented.
+- **D10** — 2026-12-16: **S7 delegate-vs-solo grid** — the four prose-reading
+  axes (`review-seo`, `review-a11y`, `review-brand`, `review-design`) on a
+  cheap unlimited model vs the strong solo reviewer on the same GT ids; adoption
+  only inside the harness's scoring tolerance at the cost drop, **non-adoption a
+  valid outcome recorded with the measured numbers**.
+- **D11** — 2026-12-16: **S8 parallel-vs-solo grid** — the same units, N=1
+  (single reviewer) vs N=2 (two independent reviewers unioned), to confirm or
+  refute 2612.02313's parallel-form lift before any ladder flip. Nothing
+  auto-runs; the ladder prose flip itself is P12's close-out.

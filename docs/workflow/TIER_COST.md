@@ -134,12 +134,29 @@ Measurement rows land here when a review-shape A/B runs: the numbers the
 decision reads, the window they were taken in, and the command that produced
 them (provenance per the observability requirement — a measurement row cites
 its command and its date). The results CSV lives with the instrument; the row
-names it.
+names it. The rows are prose bullets, not a table: the telemetry reader owns
+the first table after the grammar block and a second table here would be read
+as sample rows.
 
-| date | campaign | question | measured | verdict |
-|---|---|---|---|---|
-| 2026-12-16 | `docs/research/2026-11-28-review-on-slices-ab/harness/campaign.mjs` (csv: `results/campaign-2026-12-16.csv`) | **S7 (#836)** — do the four prose-reading axes (seo/a11y/brand/design) delegated to a cheap unlimited model match the strong solo reviewer inside the ±1-id tolerance at a cost drop? | U1 delegate best 2/8 GT ids vs solo 7–8/8; U2 delegate 0–2/9 vs solo 6–7/9 — delta −5 to −7 ids, far outside the ±1 tolerance; the delegate context is 18–99k tokens vs 174–177k strong-tier (~2× cheaper, cheap models unbilled) | **ATTRIBUTION — non-adoption recorded**: quality delta far outside tolerance → the four axes are NOT delegated; the cost drop exists but not at the claimed quality |
-| 2026-12-16 | same campaign (`results/campaign-2026-12-16.csv`) | **S8 (#839)** — does the parallel form (N=2 independent reviewers unioned) lift recall over a single reviewer (N=1) on a real repo unit? | U1: N=1 glm 8, N=2-union 8; U1 deepseek N=1 7, N=2-union 7; U2: deepseek N=1 7, N=2-union 7; U2 glm N=1 6, N=2-union 6 (one run errored) — **no recall lift** at ~2× tokens (N=2-union 68k–353k vs N=1 35k–176k) | **ATTRIBUTION — the flip is NOT measured in**: 2612.02313's parallel lift is refuted on this instrument at this scale → the adversarial default stays opt-in and the ladder stays "surfaced as a report line only" |
+- **ATTRIBUTION — 2026-12-16 — S7 (#836) — non-adoption recorded.** Campaign
+  `docs/research/2026-11-28-review-on-slices-ab/harness/campaign.mjs` (CSV:
+  `results/campaign-2026-12-16.csv`). Question: do the four prose-reading axes
+  (seo/a11y/brand/design) delegated to a cheap unlimited model match the strong
+  solo reviewer inside the ±1-id tolerance at a cost drop? Measured: U1
+  delegate best 2/8 GT ids vs solo 7–8/8; U2 delegate 0–2/9 vs solo 6–7/9 —
+  delta −5 to −7 ids, far outside the ±1 tolerance; the delegate context is
+  18–99k tokens vs 174–177k strong-tier (~2× cheaper, cheap models unbilled).
+  Verdict: quality delta far outside tolerance → the four axes are NOT
+  delegated; the cost drop exists but not at the claimed quality.
+- **ATTRIBUTION — 2026-12-16 — S8 (#839) — the flip is NOT measured in.** Same
+  campaign (CSV: `results/campaign-2026-12-16.csv`). Question: does the
+  parallel form (N=2 independent reviewers unioned) lift recall over a single
+  reviewer (N=1) on a real repo unit? Measured: U1: N=1 glm 8, N=2-union 8;
+  U1 deepseek N=1 7, N=2-union 7; U2: deepseek N=1 7, N=2-union 7; U2 glm N=1
+  6, N=2-union 6 (one run errored) — no recall lift at ~2× tokens (N=2-union
+  68k–353k vs N=1 35k–176k). Verdict: 2612.02313's parallel lift is refuted on
+  this instrument at this scale → the adversarial default stays opt-in and the
+  ladder stays "surfaced as a report line only".
 
 ## Reading it
 

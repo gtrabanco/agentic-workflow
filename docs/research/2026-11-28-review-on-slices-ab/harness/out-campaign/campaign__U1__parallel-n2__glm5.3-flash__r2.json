@@ -1,0 +1,112 @@
+{
+ "id": "campaign__U1__parallel-n2__glm5.3-flash__r2",
+ "unit": "U1",
+ "job": "parallel-n2",
+ "model": "glm5.3-flash",
+ "run": 2,
+ "ms": 48572,
+ "usage": {
+  "completion_tokens": 4079,
+  "prompt_tokens": 32397,
+  "total_tokens": 36476,
+  "completion_tokens_details": {
+   "reasoning_tokens": 2506
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 32384
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "docs/fix/258-harden-needs-input-contracts/SPEC.md",
+   "line": null,
+   "title": "AC5 claims exit 0 while progress log records 115 test failures",
+   "detail": "SPEC AC5: \"Root suites pass: `node --test scripts/*.test.mjs` — exit 0\" and Evidence row AC5 records \"Exit / digest: 0\" / \"28 skills PASS\", but the Progress log states: \"P6: root suite pass (115 failures, 103 pre-existing schema/build infra issues + 2 new unit-lane budget overflow resolved by SKILL_CONTEXT_BUDGETS.json update…)\". 115 failures is not exit 0; the Evidence receipt contradicts both the AC and the recorded run.",
+   "severity": "high",
+   "axis": "spec-drift"
+  },
+  {
+   "file": "docs/fix/258-harden-needs-input-contracts/SPEC.md",
+   "line": null,
+   "title": "P6 marked both done and not done",
+   "detail": "Tasks list shows \"- [ ] P6 — Verification\" unticked and Status says \"planned → in-progress (P1-P5 implemented)\", yet the Progress log entry claims \"P6: root suite pass … Commit b0c5ec67 — next: P6 verify (review gate)\" — P6 is simultaneously executed (with a commit) and the next step.",
+   "severity": "med",
+   "axis": "spec-drift"
+  },
+  {
+   "file": "docs/fix/258-harden-needs-input-contracts/SPEC.md",
+   "line": null,
+   "title": "AC6/P5 claim README cells updated but README.md is absent from the diff",
+   "detail": "AC6: \"All bumped skills appear in `CHANGELOG.md` (version rows) and `README.md` (skill table cells unchanged semantics)\"; P5's relevant files include README.md and Evidence AC6 counts \"4 rows (3 skill + 1 re-bundle)\" plus README. The unit's 11-file diff contains no README.md change, so the README half of AC6/O5 has no receipt.",
+   "severity": "med",
+   "axis": "spec-drift"
+  },
+  {
+   "file": "skills/execute-phase/SKILL.md",
+   "line": 67,
+   "title": "Guard omits the required inputs AC1 names",
+   "detail": "SPEC AC1 obligates: \"`execute-phase` body names the required-input fields (confirmed phase, confirmed file targets)\". The shipped Needs-input guard lists only `<NN-slug>` as required (plus optional P<k>/--max-attempts); \"confirmed phase\" and \"confirmed file targets\" appear nowhere in the skill body, so AC1 is not satisfied as written.",
+   "severity": "med",
+   "axis": "usage-docs"
+  },
+  {
+   "file": "skills/init-workspace/SKILL.md",
+   "line": 41,
+   "title": "target-dir guard contradicts itself and the input audit",
+   "detail": "The guard bullet says `<target-dir>` is required and \"If still blank, emit `→ Next: init-workspace requires manual input — cannot proceed` and stop. Cwd is used as a fallback only.\" — halt vs cwd-fallback in the same bullet. It also contradicts the SPEC's Input audit I1: \"If blank, cwd is used. No issue (defaults to cwd). | No change — cwd is an acceptable default here.\", and Step 0's \"default cwd\".",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "skills/unit-lane/references/DESIGN.md",
+   "line": 3,
+   "title": "DESIGN.md makes \"Decide for me\" required, contradicting the audit",
+   "detail": "DESIGN.md's guard: \"**\\\"Decide for me\\\"** and vague scope/acceptance criteria inputs are **required**… If still blank, emit `→ Next: unit-lane (design step) requires manual input…`\". The SPEC Input audit U4 classifies \"Decide for me\" as optional (\"User selects it → lane chooses and records the choice. No issue. | No change.\"). The shipped reference contradicts the unit's own recorded classification.",
+   "severity": "med",
+   "axis": "spec-drift"
+  },
+  {
+   "file": "docs/features/ROADMAP.md",
+   "line": 78,
+   "title": "Unexplained deletion of the fix/258 roadmap observation",
+   "detail": "The diff removes the row-68 text \"**Absorbed gap (2026-10-18, observed on feat/36 and fix/258 after unit 73's per-phase hand-off contract):** running `/unit-lane` bare… the topology change is the fix, so no patch on the hand-off contract…\". Nothing in the SPEC's tasks, non-goals, or evidence authorizes deleting this recorded observation (which names this very unit) from the roadmap.",
+   "severity": "med",
+   "axis": "workflow"
+  },
+  {
+   "file": "docs/workflow/SKILL_CONTEXT_BUDGETS.json",
+   "line": 103,
+   "title": "Only unit-lane re-based although all three skills grew",
+   "detail": "The declared rule everywhere in this file is re-base on measured growth (\"ceiling re-based to ceil(measured x 1.10)\"). unit-lane gets a new ceiling for its guard section, but execute-phase (turn-contract box + ~11-line guard section) and init-workspace (box + ~18-line guard section) keep their old ceilings (3222/279 and 3195) with no re-basis or declared headroom, while Evidence AC5 claims \"context budgets pass after unit-lane ceiling bump\" — the asymmetry is undeclared.",
+   "severity": "med",
+   "axis": "perf"
+  },
+  {
+   "file": "docs/workflow/SKILL_CONTEXT_BUDGETS.json",
+   "line": 103,
+   "title": "unit-lane entry uses non-schema key and internally inconsistent numbers",
+   "detail": "The entry uses \"mainReason\" where every other skill uses \"mainSources\" (risking the declared reason being unread by the checker), and states the guard \"adds required/optional input classification (≈25 lines)\" while the re-basis arithmetic implies measured growth of only 5 lines (240→245 → ceil(245×1.10)=270).",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "CHANGELOG.md",
+   "line": 288,
+   "title": "Markdown bold corruption in three edited historical rows",
+   "detail": "The re-indented rows lost their closing `**`: execute-phase 5.1.0 now reads \"**Breaking (issue #291 / unit 73 P4: the closing hand-off…\" (closing `**` after `P4)` dropped); unit-lane 1.5.0 likewise \"**Breaking (issue #291 / unit 73 P3: execution hands off…\"; init-workspace 3.3.0 reads \"…consent-gated (feature 65 P8, AC22):|**\" — the bold marker moved after the table cell pipe, breaking the row's emphasis/table rendering.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "skills/unit-lane/references/RESEARCH.md",
+   "line": 3,
+   "title": "Reference halt strings diverge from the canonical guard string",
+   "detail": "CHANGELOG 0.22.0/1.6.0 and the SPEC state the halt as `→ Next: unit-lane requires manual input — cannot proceed`, but RESEARCH.md emits `→ Next: unit-lane (research step) requires manual input — cannot proceed` and DESIGN.md `→ Next: unit-lane (design step) requires manual input — cannot proceed` — three different halt strings for one skill's contract.",
+   "severity": "low",
+   "axis": "usage-docs"
+  }
+ ],
+ "raw": "[{\"file\":\"docs/fix/258-harden-needs-input-contracts/SPEC.md\",\"line\":null,\"title\":\"AC5 claims exit 0 while progress log records 115 test failures\",\"detail\":\"SPEC AC5: \\\"Root suites pass: `node --test scripts/*.test.mjs` — exit 0\\\" and Evidence row AC5 records \\\"Exit / digest: 0\\\" / \\\"28 skills PASS\\\", but the Progress log states: \\\"P6: root suite pass (115 failures, 103 pre-existing schema/build infra issues + 2 new unit-lane budget overflow resolved by SKILL_CONTEXT_BUDGETS.json update…)\\\". 115 failures is not exit 0; the Evidence receipt contradicts both the AC and the recorded run.\",\"severity\":\"high\",\"axis\":\"spec-drift\"},\n{\"file\":\"docs/fix/258-harden-needs-input-contracts/SPEC.md\",\"line\":null,\"title\":\"P6 marked both done and not done\",\"detail\":\"Tasks list shows \\\"- [ ] P6 — Verification\\\" unticked and Status says \\\"planned → in-progress (P1-P5 implemented)\\\", yet the Progress log entry claims \\\"P6: root suite pass … Commit b0c5ec67 — next: P6 verify (review gate)\\\" — P6 is simultaneously executed (with a commit) and the next step.\",\"severity\":\"med\",\"axis\":\"spec-drift\"},\n{\"file\":\"docs/fix/258-harden-needs-input-contracts/SPEC.md\",\"line\":null,\"title\":\"AC6/P5 claim README cells updated but README.md is absent from the diff\",\"detail\":\"AC6: \\\"All bumped skills appear in `CHANGELOG.md` (version rows) and `README.md` (skill table cells unchanged semantics)\\\"; P5's relevant files include README.md and Evidence AC6 counts \\\"4 rows (3 skill + 1 re-bundle)\\\" plus README. The unit's 11-file diff contains no README.md change, so the README half of AC6/O5 has no receipt.\",\"severity\":\"med\",\"axis\":\"spec-drift\"},\n{\"file\":\"skills/execute-phase/SKILL.md\",\"line\":67,\"title\":\"Guard omits the required inputs AC1 names\",\"detail\":\"SPEC AC1 obligates: \\\"`execute-phase` body names the required-input fields (confirmed phase, confirmed file targets)\\\". The shipped Needs-input guard lists only `<NN-slug>` as required (plus optional P<k>/--max-attempts); \\\"confirmed phase\\\" and \\\"confirmed file targets\\\" appear nowhere in the skill body, so AC1 is not satisfied as written.\",\"severity\":\"med\",\"axis\":\"usage-docs\"},\n{\"file\":\"skills/init-workspace/SKILL.md\",\"line\":41,\"title\":\"target-dir guard contradicts itself and the input audit\",\"detail\":\"The guard bullet says `<target-dir>` is required and \\\"If still blank, emit `→ Next: init-workspace requires manual input — cannot proceed` and stop. Cwd is used as a fallback only.\\\" — halt vs cwd-fallback in the same bullet. It also contradicts the SPEC's Input audit I1: \\\"If blank, cwd is used. No issue (defaults to cwd). | No change — cwd is an acceptable default here.\\\", and Step 0's \\\"default cwd\\\".\",\"severity\":\"med\",\"axis\":\"code\"},\n{\"file\":\"skills/unit-lane/references/DESIGN.md\",\"line\":3,\"title\":\"DESIGN.md makes \\\"Decide for me\\\" required, contradicting the audit\",\"detail\":\"DESIGN.md's guard: \\\"**\\\\\\\"Decide for me\\\\\\\"** and vague scope/acceptance criteria inputs are **required**… If still blank, emit `→ Next: unit-lane (design step) requires manual input…`\\\". The SPEC Input audit U4 classifies \\\"Decide for me\\\" as optional (\\\"User selects it → lane chooses and records the choice. No issue. | No change.\\\"). The shipped reference contradicts the unit's own recorded classification.\",\"severity\":\"med\",\"axis\":\"spec-drift\"},\n{\"file\":\"docs/features/ROADMAP.md\",\"line\":78,\"title\":\"Unexplained deletion of the fix/258 roadmap observation\",\"detail\":\"The diff removes the row-68 text \\\"**Absorbed gap (2026-10-18, observed on feat/36 and fix/258 after unit 73's per-phase hand-off contract):** running `/unit-lane` bare… the topology change is the fix, so no patch on the hand-off contract…\\\". Nothing in the SPEC's tasks, non-goals, or evidence authorizes deleting this recorded observation (which names this very unit) from the roadmap.\",\"severity\":\"med\",\"axis\":\"workflow\"},\n{\"file\":\"docs/workflow/SKILL_CONTEXT_BUDGETS.json\",\"line\":103,\"title\":\"Only unit-lane re-based although all three skills grew\",\"detail\":\"The declared rule everywhere in this file is re-base on measured growth (\\\"ceiling re-based to ceil(measured x 1.10)\\\"). unit-lane gets a new ceiling for its guard section, but execute-phase (turn-contract box + ~11-line guard section) and init-workspace (box + ~18-line guard section) keep their old ceilings (3222/279 and 3195) with no re-basis or declared headroom, while Evidence AC5 claims \\\"context budgets pass after unit-lane ceiling bump\\\" — the asymmetry is undeclared.\",\"severity\":\"med\",\"axis\":\"perf\"},\n{\"file\":\"docs/workflow/SKILL_CONTEXT_BUDGETS.json\",\"line\":103,\"title\":\"unit-lane entry uses non-schema key and internally inconsistent numbers\",\"detail\":\"The entry uses \\\"mainReason\\\" where every other skill uses \\\"mainSources\\\" (risking the declared reason being unread by the checker), and states the guard \\\"adds required/optional input classification (≈25 lines)\\\" while the re-basis arithmetic implies measured growth of only 5 lines (240→245 → ceil(245×1.10)=270).\",\"severity\":\"low\",\"axis\":\"code\"},\n{\"file\":\"CHANGELOG.md\",\"line\":288,\"title\":\"Markdown bold corruption in three edited historical rows\",\"detail\":\"The re-indented rows lost their closing `**`: execute-phase 5.1.0 now reads \\\"**Breaking (issue #291 / unit 73 P4: the closing hand-off…\\\" (closing `**` after `P4)` dropped); unit-lane 1.5.0 likewise \\\"**Breaking (issue #291 / unit 73 P3: execution hands off…\\\"; init-workspace 3.3.0 reads \\\"…consent-gated (feature 65 P8, AC22):|**\\\" — the bold marker moved after the table cell pipe, breaking the row's emphasis/table rendering.\",\"severity\":\"low\",\"axis\":\"code\"},\n{\"file\":\"skills/unit-lane/references/RESEARCH.md\",\"line\":3,\"title\":\"Reference halt strings diverge from the canonical guard string\",\"detail\":\"CHANGELOG 0.22.0/1.6.0 and the SPEC state the halt as `→ Next: unit-lane requires manual input — cannot proceed`, but RESEARCH.md emits `→ Next: unit-lane (research step) requires manual input — cannot proceed` and DESIGN.md `→ Next: unit-lane (design step) requires manual input — cannot proceed` — three different halt strings for one skill's contract.\",\"severity\":\"low\",\"axis\":\"usage-docs\"}]"
+}

@@ -1,0 +1,23 @@
+{
+ "id": "campaign__U2__parallel-n2__glm5.3-flash__r2",
+ "unit": "U2",
+ "job": "parallel-n2",
+ "model": "glm5.3-flash",
+ "run": 2,
+ "ms": 151018,
+ "usage": {
+  "completion_tokens": 12000,
+  "prompt_tokens": 165391,
+  "total_tokens": 177391,
+  "completion_tokens_details": {
+   "reasoning_tokens": 12000
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 165376
+  }
+ },
+ "finish": "length",
+ "perr": "Error: no JSON array found",
+ "parsed": null,
+ "raw": "{\"_reasonOnly\":\"bsent\\\" ✓.\\n\\nFinal list — I'll report A (high), B, C, D, E, F, G, H (med), J, T (low). Maybe trim T and J to keep signal. Keep both as low.\\n\\nLine numbers: approximate.\\n\\nA: skills/fold-findings/SKILL.md — Done-when block ~line 200 (the `→ Next:` block with REPLAN branch) and report line ~line 60. Use null or the freeze-batch area. I'll give line for the Done-when REPLAN bullet — in current content it\"}"
+}
