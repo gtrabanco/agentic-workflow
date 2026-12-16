@@ -160,6 +160,14 @@
       "sessions": 568,
       "memories": 121,
       "prompts": 1154
+    },
+    {
+      "id": "ab21373b",
+      "created_by": "agent",
+      "created_at": "2026-12-16T00:22:33.909184087Z",
+      "sessions": 207,
+      "memories": 51,
+      "prompts": 499
     }
   ]
 }
