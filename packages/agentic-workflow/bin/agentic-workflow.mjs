@@ -153,6 +153,7 @@
 
 
 import { fileURLToPath } from "node:url";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { readFileSync, existsSync, writeFileSync, renameSync, readdirSync, writeSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join, resolve, basename, dirname, relative, isAbsolute } from "node:path";
@@ -754,6 +755,9 @@ function sinkWrite(sink, chunk, encoding, callback) {
  * @param {object} [io] { stdout, stderr, cwd, env, stdin } — any sink shape
  * @returns {Promise<number>} the exit code the CLI would exit with
  */
+/** Writes issued inside one seam run — the guard that keeps foreign stdout (a host's reporter) outside the capture. */
+const seamWriteContext = new AsyncLocalStorage();
+
 export async function run(rawArgv = process.argv.slice(2), io = process) {
   let exitCode = 0;
   const out = io && io.stdout !== undefined ? io.stdout : process.stdout;
@@ -761,6 +765,13 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
   const customIo = out !== process.stdout || err !== process.stderr;
   const writeOut = (chunk, encoding, callback) => sinkWrite(out, chunk, encoding, callback);
   const writeErr = (chunk, encoding, callback) => sinkWrite(err, chunk, encoding, callback);
+  // A write is captured only when it happens inside this run's async context: a
+  // host's own stdout traffic (node:test's reporter stream under node --test)
+  // never becomes part of the machine receipt the seam captures.
+  const guardedWriteOut = (chunk, encoding, callback) =>
+    seamWriteContext.getStore() === true ? writeOut(chunk, encoding, callback) : originalOut.call(process.stdout, chunk, encoding, callback);
+  const guardedWriteErr = (chunk, encoding, callback) =>
+    seamWriteContext.getStore() === true ? writeErr(chunk, encoding, callback) : originalErr.call(process.stdout, chunk, encoding, callback);
   const originalOut = process.stdout.write;
   const originalErr = process.stderr.write;
   const originalExit = process.exit;
@@ -773,8 +784,8 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
   let originalEnv = null;
   process.exitCode = 0;
   if (customIo) {
-    process.stdout.write = writeOut;
-    process.stderr.write = writeErr;
+    process.stdout.write = guardedWriteOut;
+    process.stderr.write = guardedWriteErr;
     const consoleWrite = (sink) => (...args) => { sink(`${formatUtil(...args)}\n`); };
     console.log = consoleWrite(writeOut);
     console.info = consoleWrite(writeOut);
@@ -793,6 +804,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
     Object.assign(process.env, io.env);
   }
   try {
+    return await seamWriteContext.run(true, async () => {
     // The tier flags are consumed before any command's grammar runs (issue #424):
     // every grammar downstream is closed, so `doc` would call `--debug` an unknown
     // flag. One strip here makes the tiers universal.
@@ -2494,6 +2506,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
     }
     if (typeof process.exitCode === "number" && process.exitCode !== 0) exitCode = process.exitCode;
     return exitCode;
+    });
   } catch (error) {
     if (error instanceof CliExit) return error.code;
     throw error;
