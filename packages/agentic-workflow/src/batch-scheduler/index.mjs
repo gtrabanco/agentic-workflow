@@ -1636,12 +1636,21 @@ function refineLanesByCohesion({ model, batchOf, fileClaims, overlapDefers }) {
       if (hubCollidesOutside) continue;
       const groups = [];
       if (hubMembers.length > 0) groups.push([...hubMembers]);
+      // Greedy colouring: a member joins the first sub-group whose members
+      // share no claim with it; a member colliding with every open sub-group
+      // opens its own. Members that collide stay serialized in one sub-group
+      // (never presented in parallel), so the colouring can only reduce the
+      // serial depth the whole lane had.
       const colour = (pool) => {
         const buckets = [];
         for (const number of pool) {
-          const bucket = buckets.find((group) => group.every((peer) => !shared(number, peer)));
-          if (bucket !== undefined) bucket.push(number);
-          else buckets.push([number]);
+          // A member joins the first sub-group it collides with nobody in; a
+          // member colliding with every open sub-group joins the first one
+          // (it stays serialized beside the peers it collides with, never a
+          // parallel lane of its own).
+          const bucket = buckets.find((group) => group.every((peer) => !shared(number, peer))) ?? buckets[0];
+          if (bucket === undefined) buckets.push([number]);
+          else bucket.push(number);
         }
         return buckets;
       };
@@ -1650,12 +1659,10 @@ function refineLanesByCohesion({ model, batchOf, fileClaims, overlapDefers }) {
       // hub sub-group when the lane has hubs, else the first sub-group.
       if (groups.length === 0) groups.push([...untokenizable]);
       else for (const number of untokenizable) groups[0].push(number);
+      // Strictly additive: a cohesion split only earns lane rows when it holds
+      // two or more sub-groups. A single sub-group that is today's whole lane is
+      // never re-labelled — the lane stays exactly as it was.
       if (groups.length < 2) continue;
-      // Something must actually move: a lane whose only alternative is a
-      // hub sub-group sitting in front of its free members is the split the
-      // probe measured; a group where a single-sub-group outcome equals
-      // today's whole lane is not emitted.
-      if (members.length < 3 && untokenizable.length === 0 && hubs.length === 0) continue;
       const entries = groups.map((group) => {
         const sorted = [...group].sort((a, b) => a - b);
         const carriesHub = hubs.length > 0 && hubMembers.some((n) => sorted.includes(n));
@@ -1787,11 +1794,17 @@ function buildLaneRows(surface, unique, model, claimedSurfaceMap, { batchOf, doc
     }
     const parts = [];
     if (index > 0) {
-      parts.push(
-        softTarget !== undefined
-          ? `soft dep on #${softTarget} in the same lane`
-          : `shares the ${surface} lane; serializes after #${unique[index - 1]}`,
-      );
+      // A cohesion sub-group already states its serial order inside the group;
+      // the surface-share clause stays for every unsplit lane as before.
+      if (cohesion !== undefined) {
+        if (softTarget !== undefined) parts.push(`soft dep on #${softTarget} in the same lane`);
+      } else {
+        parts.push(
+          softTarget !== undefined
+            ? `soft dep on #${softTarget} in the same lane`
+            : `shares the ${surface} lane; serializes after #${unique[index - 1]}`,
+        );
+      }
     }
     if (!row.triaged) {
       parts.push(`no triage yet (${triageState(row.roadmapStatus)}) — scope undetermined; co-scheduling provisional until the lane's triage runs`);
@@ -1816,7 +1829,7 @@ function buildLaneRows(surface, unique, model, claimedSurfaceMap, { batchOf, doc
         cohesionReason = `hub ${group.hubs.slice(0, 5).join(", ")} — serialized in sub-group ${group.groupLabel}`;
         if (index > 0) cohesionReason += `, in order after #${unique[index - 1]}`;
       } else {
-        cohesionReason = `sub-group ${group.groupLabel} — token-disjoint from the other ${surface} sub-groups`;
+        cohesionReason = `sub-group ${group.groupLabel} — token-disjoint from the other lanes in this batch`;
         if (index > 0) cohesionReason += `; serializes after #${unique[index - 1]}`;
       }
     }
