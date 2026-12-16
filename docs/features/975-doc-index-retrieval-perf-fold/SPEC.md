@@ -535,19 +535,24 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   shipped scan 1,112–2,110 ms, result-identical on every run (pool order +
   row metadata), under host load average 3.7–4.8 on six cores — the box is
   shared, so the range is the claim.
-- **P3** — 2026-12-16, S1 green landed (0f0da7edd): `vectorTopK` exported with
-  the column-minimal scan (`select rowid as rid, embedding` — the metadata
-  read back by rowid for the top-K survivors only), one-walk `DataView`
-  decode+cosine with the query norm hoisted (same arithmetic as `cosine()`,
-  bit-identical verified over all 15,053 live rows), bounded top-K (min-heap
-  k-th sim + boundary ties resolved by path asc → rowid asc) replacing the
-  full sort; the fetch-minimality case pinned the scan statement. Bench case
-  `vector-funnel` + catalogue row P17 (the 4k × 96 shape was refused — inside
-  the noise band, ratio flipped sign — and re-sized 20k × 256: bun 2.0–3.3×,
-  node 1.7–4.4×). Gates at the green head: `phase-lint` PASS 11/11
-  (fingerprint cb58ab85… unchanged), `unit-doc validate` ok, `diff-guard
-  --base HEAD` PASS (249 lines / 3 files), `red-first` PASS (0 findings),
-  `test-obligation-tags` PASS (77 suites, 0 findings). Next: P4 S2 RED.
+- **E13** — 2026-12-16, the P4 command (`env -u` ×4 provider vars, `bun test
+  packages/agentic-workflow/test/workflow-status-sensor.test.mjs`) · exit 1 ·
+  3 S2 cases fail (the one-GraphQL eager read · the windowed allPrStates +
+  its note · the two-spawn census) — the shim refuses every REST argv, so
+  today's REST-read sensor answers no forge facts; the degradation case passes
+  as a contract pin (the REST-failure path already names a forge code). 87
+  pass / 5 fail overall: 2 pre-existing timeouts (P2 A:21 · F19) fail on the
+  unmodified base too under load — verified by stash, not caused by the
+  suite.
+- **P4** — 2026-12-16, S2 red-first suite landed (08af3f86c): four cases in
+  `workflow-status-sensor.test.mjs` (GraphQL-only shim proves the eager fold —
+  urgent + open-PR facts + associations ride one answer; a failing GraphQL
+  read degrades by declared code; an outside-window done PR resolves
+  optimistically merged with its window note and no `--state all` spawn; the
+  forge spawn census ≤ 2 per run with the GraphQL read first). Gates at the
+  red head: `test-obligation-tags` PASS (77 suites) · `red-first` PASS (0
+  findings) · `diff-guard --base HEAD` PASS · `phase-lint` PASS 11/11
+  (fingerprint cb58ab85… unchanged). Next: P5 green.
 
 ## Relay seam (ask)
 
@@ -561,12 +566,12 @@ turn's final action. If "inline": run `→ Next:` P2 as its own turn.
 
 ## Next
 
-P3 landed (S1 green, 0f0da7edd) — next is P4 S2 RED: the red-first suite for
-the sensor's one-GraphQL eager read + windowed `allPrStates` (D3), on
-`packages/agentic-workflow/test/workflow-status-sensor.test.mjs` +
-`workflow-status-pre-execution.test.mjs` + `workflow-status-compact.test.mjs`,
-then P5 green. AC1's live-store receipt is E12: warm 667–1,051 ms vs shipped
-1,112–2,110 ms, identical.
+P4 landed (S2 red suite, 08af3f86c): 3 S2 cases red as designed. Next is P5
+S2 GREEN: the GraphQL eager read (one `gh api graphql` spawn emitting
+openPrs/mergedPrs/openIssues + associations) + the windowed lazy read (no
+`--state all`), then the wall probe `<8s>` + the spawn census `≤ 2` receipt.
+AC1's live-store receipt is E12: warm 667–1,051 ms vs shipped 1,112–2,110 ms,
+identical.
 
 ## References
 
