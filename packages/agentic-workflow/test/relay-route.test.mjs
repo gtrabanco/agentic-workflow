@@ -14,9 +14,12 @@
  *   - a `bootstrap-needed` or `draft` packet orders the owner's answer before
  *     any dispatch, and the turn stops for it — the 719-class "just dispatch"
  *     reading is no longer the only instruction (issue #722 S1/S4);
- *   - `relay.seam` carries the owner's preselected answer (`ask`, the shipped
- *     default, or `inline`); it preselects the question and never skips it
- *     (S3);
+ *   - `relay.seam` carries the owner's answer: `ask` (the question stays open, no
+ *     preselection), `inline` (the question is printed with the inline answer
+ *     preselected — the #722 behavior, byte-identical for a #722-era config
+ *     file), or a decided value (`relays` — the shipped default, and what an
+ *     absent key reads — or `never`) the lane executes by code, never printing
+ *     the question (issue #963 S6/D5);
  *   - without pi-web the router prints the per-phase `/execute-phase <unit> P<k>`
  *     fallback and says why relay is unavailable — the tool's own failure
  *     wording, never a claim that a dispatch happened, and the only degradation
@@ -94,7 +97,8 @@ const sectionBody = (text, heading) => {
   const end = rest.indexOf("\n## ");
   return end === -1 ? rest : rest.slice(0, end);
 };
-const SEAM = /^relay-seam: (ask|inline) \(relay\.seam; absent = ask\)/m;
+/** `relay.seam` is four values since issue #963 (D5); the absent key reads `relays`. */
+const SEAM = /^relay-seam: (ask|inline|relays|never) \(relay\.seam; absent = relays\)/m;
 
 /* ----------------------------------------------------------------- detection */
 
@@ -112,8 +116,8 @@ test("pi-web present: triage names the bootstrap, the unit doc, leg 1 and the le
 test("pi-web present: bootstrap-needed mandates the ask and the stop (issue #722 S1)", () => {
   const result = run(["--triage", "20-relay-unit"]);
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, SEAM, "the absent key resolves to the shipped ask");
-  assert.match(result.stdout, /^relay-seam: ask \(relay\.seam; absent = ask\)/m);
+  assert.match(result.stdout, SEAM, "the absent key resolves to the new default relays");
+  assert.match(result.stdout, /^relay-seam: relays \(relay\.seam; absent = relays\)/m);
   const next = field(result.stdout, "relay-next");
   assert.ok(next, result.stdout);
   assert.match(next, /ASK the owner/i, "the addendum orders the question, never dispatch alone");
@@ -132,7 +136,7 @@ test("pi-web present: draft mandates the ask and the stop, and seeds no leg (iss
   const result = run(["--triage", "22-packet-draft-unit"]);
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /^relay: draft — awaiting approval$/m);
-  assert.match(result.stdout, /^relay-seam: ask \(relay\.seam; absent = ask\)/m);
+  assert.match(result.stdout, /^relay-seam: relays \(relay\.seam; absent = relays\)/m);
   const next = field(result.stdout, "relay-next");
   assert.ok(next, result.stdout);
   assert.match(next, /ASK the owner/i);
@@ -142,22 +146,59 @@ test("pi-web present: draft mandates the ask and the stop, and seeds no leg (iss
   assert.match(next, /as the final action/, "the dispatch is the turn's final operational action");
 });
 
-test("relay-seam: ask stays open, inline states the preselection (issue #722 S3)", () => {
-  const asked = run(["--triage", "20-relay-unit"]);
+test("relay-seam: ask stays open, inline states the preselection (issue #722 S3), the absent key reads relays", () => {
+  const absent = run(["--triage", "20-relay-unit"]);
+  assert.equal(absent.status, 0, absent.stderr);
+  assert.match(absent.stdout, /^relay-seam: relays \(relay\.seam; absent = relays\) — dispatches every leg without a question$/m,
+    "the absent key reads the new decided default (issue #963 D5)");
+  const asked = run(["--triage", "20-relay-unit"], { root: withProjectConfig(tree(), { relay: { seam: "ask" } }) });
   assert.equal(asked.status, 0, asked.stderr);
-  assert.match(asked.stdout, /^relay-seam: ask \(relay\.seam; absent = ask\) — the question stays open$/m,
+  assert.match(asked.stdout, /^relay-seam: ask \(relay\.seam; absent = relays\) — the question stays open$/m,
     "an ask default preselects nothing, exactly as RELAY.md §The seam's default says");
   const inline = run(["--triage", "20-relay-unit"], { root: withProjectConfig(tree(), { relay: { seam: "inline" } }) });
   assert.equal(inline.status, 0, inline.stderr);
-  assert.match(inline.stdout, /^relay-seam: inline \(relay\.seam; absent = ask\) — preselects the inline answer, never skips the question$/m);
+  assert.match(inline.stdout, /^relay-seam: inline \(relay\.seam; absent = relays\) — preselects the inline answer, never skips the question$/m);
   for (const stdout of [asked.stdout, inline.stdout]) assert.match(stdout, /ASK the owner/, "neither value skips the question");
+});
+
+test("relay-seam: never is the decided inline answer, running per-phase without a question (issue #963 S6)", () => {
+  const root = withProjectConfig(tree(), { relay: { seam: "never" } });
+  const result = run(["--triage", "20-relay-unit"], { root });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /^relay-seam: never \(relay\.seam; absent = relays\) — runs inline per-phase, no question$/m);
+  const next = field(result.stdout, "relay-next");
+  assert.ok(next, result.stdout);
+  assert.doesNotMatch(next, /ASK the owner/i, "a decided value never prints the lane's question");
+  assert.match(next, /\/execute-phase 20-relay-unit P1/, "the recorded inline answer runs by code");
+});
+
+test("relay-seam: relays is the decided relay answer, bootstrapping without a question (issue #963 S6)", () => {
+  const root = withProjectConfig(tree(), { relay: { seam: "relays" } });
+  const result = run(["--triage", "20-relay-unit"], { root });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /^relay-seam: relays \(relay\.seam; absent = relays\) — dispatches every leg without a question$/m);
+  const next = field(result.stdout, "relay-next");
+  assert.ok(next, result.stdout);
+  assert.doesNotMatch(next, /ASK the owner/i, "the question is never printed for a decided value");
+  assert.match(next, /dispatch_relay\(packet: "\.agentic-workflow\/relays\/20-relay-unit", leg: "1"\)/);
+  assert.match(next, /as the final action/);
+});
+
+test("a #722-era config file changes nothing: explicit inline still preselects and asks", () => {
+  const root = withProjectConfig(tree(), { relay: { seam: "inline" } });
+  const result = run(["--triage", "20-relay-unit"], { root });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /^relay-seam: inline \(relay\.seam; absent = relays\)/m);
+  const next = field(result.stdout, "relay-next");
+  assert.match(next, /ASK the owner/i);
+  assert.match(next, /STOP for the answer/i);
 });
 
 test("relay.seam: inline preselects the question and never skips it (issue #722 S3)", () => {
   const root = withProjectConfig(tree(), { relay: { seam: "inline" } });
   const result = run(["--triage", "20-relay-unit"], { root });
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /^relay-seam: inline \(relay\.seam; absent = ask\)/m);
+  assert.match(result.stdout, /^relay-seam: inline \(relay\.seam; absent = relays\)/m);
   const next = field(result.stdout, "relay-next");
   assert.ok(next, result.stdout);
   assert.match(next, /ASK the owner/i, "inline preselects the answer, it never skips the question");
@@ -275,7 +316,7 @@ test("triage JSON carries the relay answer as data", () => {
   assert.equal(json.relay.packet, ".agentic-workflow/relays/20-relay-unit");
   assert.equal(json.relay.unitDoc, "docs/features/20-relay-unit/SPEC.md");
   assert.equal(json.relay.legs, 3);
-  assert.equal(json.relay.seam, "ask", "the triage answer carries the resolved seam");
+  assert.equal(json.relay.seam, "relays", "the triage answer carries the resolved seam");
   assert.deepEqual(json.relay.tiers, { execute: "cheap", "coherence-review": "strong" });
   const withoutMarker = JSON.parse(run(["--triage", "20-relay-unit", "--json"], { piWeb: false }).stdout);
   assert.deepEqual(json.steps, withoutMarker.steps, "the step list is untouched");
