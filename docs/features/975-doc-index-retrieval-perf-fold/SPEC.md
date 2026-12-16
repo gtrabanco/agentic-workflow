@@ -475,10 +475,9 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   negative; FTS-scoped lazy ≈ 47ms; vec0 delete/update per-row ops verified
   working (row-level maintenance is cheap; the cost is the one-time build +
   241MB second store).
-- **P1** — 2026-12-16, worktree + unit doc + pre-spec cut · commit dbeb2e35f.
-- **P2** — 2026-12-16, research pass landed (sources ledger INV-001..013, E5/E6) · commit 85c1bd710.
-- **P3** — 2026-12-16, design pass staged (four open questions Q1–Q4 with
-  receipts and options, ask pane cut, E7 floor probes) · commit 917fe6f0b.
+- **P1** — 2026-12-16, worktree + unit doc + pre-spec cut (dbeb2e35f), research
+  pass landed (INV-001..013, E5/E6 · 85c1bd710), design staged (Q1–Q4 ·
+  917fe6f0b, a2ead64dc) — the planning phase's opening commits.
 - **E8** — 2026-12-16, plan freeze receipts built (`runner
   pre-execution-snapshot build --stage spec` → digest
   `7b40967fdb463c4df7e22b1ff90cba9d69c2db52cc049ad44b86a182d5ceee46`; `--stage
@@ -491,10 +490,14 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   `empty` (planning bytes only — 8 changed, 0 executable): recorded per the
   verdict's own instruction; the execution phases (P2+) derive their own sets
   when code lands.
-- **P4** — 2026-12-16, plan step landed (Tasks P1–P11 with validators +
-  Implements links, M/L ledgers cut `planned`, lane-era binding: no
+- **P1 (cont.)** — 2026-12-16, owner answers D1–D4 recorded (ask 2e2c04c2),
+  D11 supersession promoted to unit 65's D14, ACs re-cut and frozen
+  (da104ade2, 41d21e6f9); plan step landed — Tasks P1–P11 with validators +
+  Implements links, M/L ledgers cut `planned`, lane-era binding (no
   `progress.md` receipts; the lane-era audit path re-derives triage + ledger
-  verification) · commit 627747f41.
+  verification), plan snapshot 54d7ba2e… bound, test-impact `empty` recorded
+  (627747f41, d2f61bac6). The Tasks section's own phase numbering starts its
+  execution at P2.
 - **D1** — 2026-12-16, lane-routing decision (recorded in session; authority:
   the invocation + `aw-apply` §Routing evidence): the request arrived as the
   lane's own `--from-issue #975` invocation on the unit's prepared worktree —
