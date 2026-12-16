@@ -223,7 +223,7 @@ the review's finding; no sensor parses this section, and none is required.
 | Session metadata readers (relay check, the conductor, a future listing) | the `@jmfederico/pi-relay:workflow@1` sub-namespace written on bridge sessions and carried on subagent run records | delivered — P4 (the metadata writer is `RELAY_IDENTITY_NAMESPACE`, written on both transports) |
 | `.agentic-workflow/extensions/<name>/` transport authors | `auto`'s probe asks every consented extension that registered a transport subcommand; consent stays `extensions.enabled` + `consent[]` | delivered — P3 (`resolveTransport({ extensions })` reads the consented set, degrading any failed probe); wiring the loader into the pi dispatch tool is P4 |
 | `unit-route` addendum | the `relay-seam:` line carries the resolved four-value seam | delivered — P3 (four values; decided seam executes by code) |
-| Lane contract (`RELAY.md`), config docs (`CONFIG.md`), normative surfaces (`AGENTS.md`) | re-pinned in the same PR (D10/D11) | `RELAY.md` delivered — P5 (two-route contract, four-value seam table, `transport` + `tool` rows, reworded degradation); `CONFIG.md` + `AGENTS.md` pending — P6 |
+| Lane contract (`RELAY.md`), config docs (`CONFIG.md`), normative surfaces (`AGENTS.md`) | re-pinned in the same PR (D10/D11) | `RELAY.md` delivered — P5 (two-route contract, four-value seam table, `transport` + `tool` rows, reworded degradation); `CONFIG.md` delivered — P6 (`relay` row default `{ "seam": "relays", "transport": "auto" }`, §The Relay seam in place with the four values, new §Transport section, the four config-policy questions answered); `AGENTS.md` `normative-surfaces@1` re-pinned — P6 (all three `block:relay-*@1` rows still resolve; no row in the table moved — the one grammar the drift gate reads from the table, `relay-dispatch@1`, resolves as before, and the moved seam/transport vocabulary is prose in RELAY.md and CONFIG.md, both derived from `RELAY_SEAMS`/`RELAY_TRANSPORTS`) |
 
 A unit with nothing to wire is valid, and an empty table without the stated
 reason is a gap, never the honest default: one `n/a` row with its reason in a
@@ -561,24 +561,27 @@ reviewer re-runs a line instead of trusting a table.
 - **E26** — 2026-12-16, leg 5 (P5) green run: `bun test packages/agentic-workflow/test/relay-route.test.mjs packages/agentic-workflow/test/relay-packet-check.test.mjs` · exit 0 · `162f3f90c` + `a8ce6651a`: 80 pass, 0 fail — `relay-dispatch@1` names five rows (`line` with `kind`, `unresolved`, `none`, `transport`, `tool`) and each renders (`check`'s `dispatch:`/`transport:` lines, the router's `relay-next:` workflow tool call); the router's `relay-next:` now dispatches through `agentic_workflow_dispatch_relay` (D1/S6; substring-compatible with the #722 assertions, re-pinned to the workflow tool by name); `RELAY.md` gains the §Transport section (four-value `relay.seam` table, `relay.transport` table), the two-route contract replacing §The toolkit conflict, the reworded §Degradation (subagent keeps legs alive; only the bridge loss refuses named) and §Bootstrap step 3's decided-seam code execution; `RELAY.md` measures 7689 est / 499 lines against the unit-lane reference ceilings 8172 / 547
 - **E27** — 2026-12-16, leg 5 (P5) regression sweep: `runner test-impact --base 43f3afeab` → `targeted`, 25 suites; schema `batch-scheduler`/`config-contract`/`config-guards-doc`/`decision-promotion`/`local-config-contract`/`normative-drift`/`unit-doc-contract` 217 pass / 0 fail; crate `relay-identity`/`relay-packet-check`/`relay-packet-home`/`relay-packet`/`relay-route`/`relay-transport` + `unit-route` 202 pass / 0 fail; `doc.embed-seam`/`findings-carrier`/`index-document`/`lane-era-lineage`/`review-loop-discipline` 77 pass; pi `receipt-guard`/`telemetry-attribution` + `typescript-patterns` + `version-parity-gate` 91 pass; pi package `bun run test` 1377 pass / 0 fail (112 files, `runner-subcommands` 82 names pass); `bun scripts/red-first.mjs` → `verdict: PASS` (0 findings, 44 pairs)
 - **E28** — 2026-12-16, leg 5 (P5) doc checks: `runner skill-context --skill unit-lane` exit 0 (`PASS context budgets: 1 skills`; all 39 skills PASS with `skill-context`); `runner unit-doc 963-relay-crate-ownership validate` exit 0 (`ok: true, violations: []`); `runner phase-lint docs/features/963-relay-crate-ownership/SPEC.md` exit 0 (`verdict: PASS`, fingerprint unchanged `49cb78e1…`); `runner relay check 963-relay-crate-ownership` exit 0 (`verdict: PASS`)
+- **E29** — 2026-12-16, leg 6 (P6) red run: `bun test packages/agentic-workflow/test/relay-route.test.mjs` · exit 1 · `7d9827ca0`: the re-pinned CONFIG.md case failed 1 — `the row carries the shipped default with both keys` (actual `| \`relay\` | base | \`{ "seam": "ask" }\` |` vs expected `{ "seam": "relays", "transport": "auto" }`) — the contract case lands before the docs it pins (IR4)
+- **E30** — 2026-12-16, leg 6 (P6) green run: `bun test packages/agentic-workflow/test/relay-route.test.mjs` · exit 0 · `cfd69dba2`: 28 pass, 0 fail — `docs/workflow/CONFIG.md` `relay` row documents both keys with the shipped default `{ "seam": "relays", "transport": "auto" }`, §The Relay seam states the four values (`relays` default, `never`, `ask`, `inline`) and that a decided answer executes by code (issue #963 D5), never bypasses pi-web's `dispatch_relay` consent, and that `ask`/`inline` resolve byte-identically for a #722-era config (S11); a new §Transport section documents `relay.transport` (`auto` default probing consented extensions → the pi-web bridge → `subagent`, explicit `subagent`/`pi-web` pinning and failing closed named, extension transports riding #859 through `auto` only), the §Sections row's default moved to the two-key object, and §A complete example file gained the `relay` block; the four config-policy questions are answered in the same page (S9/O7)
+- **E31** — 2026-12-16, leg 6 (P6) regression sweep: `bun test` on `normative-drift`/`config-guards-doc`/`config-contract`/`unit-doc-contract` + `typescript-patterns` + `version-parity-gate` 155 pass / 0 fail; crate `relay-route`/`relay-transport`/`relay-identity`/`relay-packet-check` + `unit-route` 170 pass / 0 fail; schema package `bun run test` 1228 pass / 0 fail (66 files); pi package `bun run test` 1377 pass / 0 fail (112 files, runner-subcommands 82 names pass); `bun scripts/red-first.mjs` → `verdict: PASS` (0 findings, 44 pairs); `runner skill-context --skill unit-lane` exit 0; `runner unit-doc 963-relay-crate-ownership validate` exit 0; `runner phase-lint` PASS (fingerprint unchanged `49cb78e1…`); `runner relay check 963-relay-crate-ownership` exit 0 (`verdict: PASS`, `transport: pi-web (auto: bridge present)`); `bun scripts/local-gate.mjs --only docs-generated-projection,skill-context-budgets` exit 0 after `c9e252a47` regenerated `docs/generated/units.md` for the 963 roadmap row (the projection was stale since plan time)
+- **E32** — 2026-12-16, leg 6 (P6) gate attempt: `bun scripts/local-gate.mjs --only crate-suite-bun --jobs 2` exit 1 — `FAIL packages/agentic-workflow/test/doc.structure.test.mjs (140.3s)` with 1 fail (`owner parity (S11) > classifies the same headings as the markdown tree, on every tracked document`, 127.7s, the pre-existing timeout recorded in Known pre-existing issues); the other 193 suites pass. A second consecutive run exited 0 (load-dependent); the gate as a whole is P7's validator. `AGENTS.md` `normative-surfaces@1` re-pin: all three `block:relay-*@1` rows still resolve (`relay-status`, `relay-closeout`, `relay-dispatch`), no row in the table moved, and the drift gate passes on the head.
 
 ## Next
 
-Leg 6 continues at P6: `docs/workflow/CONFIG.md`'s `relay` row documents
-`transport` and the extended `seam` values (the four config-policy questions
-answered) with §The Relay seam updated in place; `AGENTS.md`'s
-`normative-surfaces@1` re-pinned for the moved grammar rows (D10). The
-`relay-route` suite's `CONFIG.md documents relay.seam: absent means ask, and
-never a bypass` case still passes against the old row and must be re-pinned to
-the four-value seam and the `transport` row in the same change. P5 is complete
-and committed: `RELAY.md` carries the owned-tool two-route contract (§Two
-dispatch routes), the four-value §The seam's default table, the new §Transport
-section, the `relay-dispatch@1` block's five rows (the `transport` row and the
-`tool` row), the reworded §Degradation and §Bootstrap step 3's decided-seam code
-execution; the router's `relay-next:` names `agentic_workflow_dispatch_relay`. P6
-is followed by P7 (the gate) and P8 (release settle). The `doc.structure.test.mjs`
-`owner parity` timeout and the `pi-nan-agentic-workflow` dist build remain
-pre-existing.
+Leg 7 continues at P7: the full project gate at the unit's head —
+`bun scripts/local-gate.mjs` exits 0 (the `doc.structure.test.mjs` `owner parity`
+timeout is the one known pre-existing red step; it needs a load-quiet run or the
+recorded pre-existing note). P6 is complete and committed: `docs/workflow/CONFIG.md`
+carries the two-key `relay` row (`{ "seam": "relays", "transport": "auto" }`),
+the four-value §The Relay seam with decided answers executed by code, the new
+§Transport section (`relay.transport` table, D6 order, extension discovery
+through `auto` only), the four config-policy questions answered in the page, and
+`docs/generated/units.md` was regenerated for the 963 roadmap row (`c9e252a47`).
+`AGENTS.md` `normative-surfaces@1` re-pinned: the three `block:relay-*@1` rows
+still resolve and the drift gate passes; no grammar row moved. P7 is followed by
+P8 (changesets for the three packages + the roadmap row settled after the PR
+exists). The `doc.structure.test.mjs` `owner parity` timeout and the
+`pi-nan-agentic-workflow` dist build remain pre-existing.
 
 ## References
 
