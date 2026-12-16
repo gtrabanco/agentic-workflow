@@ -490,6 +490,13 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   `empty` (planning bytes only — 8 changed, 0 executable): recorded per the
   verdict's own instruction; the execution phases (P2+) derive their own sets
   when code lands.
+- **E10** — 2026-12-16, `runner workflow-status --json-only` · exit 0 · state
+  NEEDS_INPUT with a sensor-level ambiguous-interruption question on
+  `feat/865-batch-cohesion-lanes` (another unit's ledger, not this one) + five
+  substrate blockers about done-units-with-unmerged-dependencies (roads that
+  predate this branch: 41/99/444/427/941) — none name this unit; the lane's
+  own route is `execute` → P2 at cheap tier; the sensor's question belongs to
+  unit 865's lane.
 - **P1 (cont.)** — 2026-12-16, owner answers D1–D4 recorded (ask 2e2c04c2),
   D11 supersession promoted to unit 65's D14, ACs re-cut and frozen
   (da104ade2, 41d21e6f9); plan step landed — Tasks P1–P11 with validators +
