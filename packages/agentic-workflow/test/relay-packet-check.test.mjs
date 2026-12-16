@@ -376,7 +376,7 @@ test("check: the pending leg's dispatch reference is printed with the packet", (
   assert.equal(result.status, 0, result.stderr || result.stdout);
   assert.equal(
     line(result.stdout, "dispatch"),
-    "leg 2 · tier cheap · model nan/deepseek-v4-flash · thinking off · source commands.execute-phase",
+    "leg 2 · kind execute · tier cheap · model nan/deepseek-v4-flash · thinking off · source commands.execute-phase",
   );
   assert.equal(line(result.stdout, "legs"), "1 → 2", "the leg the line names is the baton's own cursor");
   assert.equal(line(result.stdout, "verdict"), "PASS");
