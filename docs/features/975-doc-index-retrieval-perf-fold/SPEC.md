@@ -524,19 +524,30 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   exactly the vectorTopK-seam cases (result identity · fetch-column
   minimality · consumed row shape; the seam is not exported yet) — 56 pass /
   59 ran; red as designed (8612a1387).
-- **P2** — 2026-12-16, S1 red-first suite landed (8612a1387): six cases
-  appended to `doc.hybrid.test.mjs` (result identity vs the shipped cosine
-  scan mirrored statement-for-statement, fetch-column minimality over an
-  injected prepare observer, the consumed row shape, fused-path metadata
-  preservation, vector-only decorrelation through the query path,
-  malformed-BLOB fail-closed); the suite's head obligation tag now names
-  query.mjs + embeddings.mjs. Gates at the red head: `test-obligation-tags`
-  exit 0 · PASS; `red-first` exit 0 · PASS (0 findings); `diff-guard --base
-  HEAD` exit 0 · PASS (199 lines / 1 file); `phase-lint` exit 0 · PASS
-  (fingerprint cb58ab85… unchanged — SPEC Tasks stay plan-frozen). The
-  identity baseline mirrors the shipped scan statement-for-statement; its
-  non-circularity proven outside the suite (a −2-vector perturbation drops
-  the baseline's top-1 out of top-5). Next: P3 green.
+- **E12** — 2026-12-16, the P3 command (`env -u` ×4 provider vars, `bun test
+  packages/agentic-workflow/test/doc.query.test.mjs
+  packages/agentic-workflow/test/doc.hybrid.test.mjs`) · exit 0 · 59 pass /
+  0 fail — the three S1 seam cases flipped green, the 56 pre-existing cases
+  unchanged; the six touched doc suites (query · hybrid · store · embeddings ·
+  sync · degradations) 148 pass / 0 fail. `bun scripts/perf-benchmarks.mjs
+  --check` exit 0 · PASS (17 rows · 11 cases). AC1 receipt (live-store copy
+  in `/tmp`, cleaned; 15,053 × 4096): warm `vectorTopK` 667–1,051 ms vs the
+  shipped scan 1,112–2,110 ms, result-identical on every run (pool order +
+  row metadata), under host load average 3.7–4.8 on six cores — the box is
+  shared, so the range is the claim.
+- **P3** — 2026-12-16, S1 green landed (0f0da7edd): `vectorTopK` exported with
+  the column-minimal scan (`select rowid as rid, embedding` — the metadata
+  read back by rowid for the top-K survivors only), one-walk `DataView`
+  decode+cosine with the query norm hoisted (same arithmetic as `cosine()`,
+  bit-identical verified over all 15,053 live rows), bounded top-K (min-heap
+  k-th sim + boundary ties resolved by path asc → rowid asc) replacing the
+  full sort; the fetch-minimality case pinned the scan statement. Bench case
+  `vector-funnel` + catalogue row P17 (the 4k × 96 shape was refused — inside
+  the noise band, ratio flipped sign — and re-sized 20k × 256: bun 2.0–3.3×,
+  node 1.7–4.4×). Gates at the green head: `phase-lint` PASS 11/11
+  (fingerprint cb58ab85… unchanged), `unit-doc validate` ok, `diff-guard
+  --base HEAD` PASS (249 lines / 3 files), `red-first` PASS (0 findings),
+  `test-obligation-tags` PASS (77 suites, 0 findings). Next: P4 S2 RED.
 
 ## Relay seam (ask)
 
@@ -550,12 +561,12 @@ turn's final action. If "inline": run `→ Next:` P2 as its own turn.
 
 ## Next
 
-Planning frozen (phase-lint PASS 11/11, unit-doc validate ok, plan snapshot
-54d7ba2e… bound, test-impact `empty` recorded for the planning leg; the
-sensor-level NEEDS_INPUT on `feat/865-batch-cohesion-lanes` is unit 865's
-question, not this lane's). Execution begins at the owner's seam answer:
-relay legs, or `→ Next: /execute-phase 975-doc-index-retrieval-perf-fold P2
-(tier: cheap)`.
+P3 landed (S1 green, 0f0da7edd) — next is P4 S2 RED: the red-first suite for
+the sensor's one-GraphQL eager read + windowed `allPrStates` (D3), on
+`packages/agentic-workflow/test/workflow-status-sensor.test.mjs` +
+`workflow-status-pre-execution.test.mjs` + `workflow-status-compact.test.mjs`,
+then P5 green. AC1's live-store receipt is E12: warm 667–1,051 ms vs shipped
+1,112–2,110 ms, identical.
 
 ## References
 
