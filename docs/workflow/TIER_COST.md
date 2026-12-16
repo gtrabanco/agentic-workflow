@@ -178,7 +178,7 @@ comparison is not a gate on anything — it reports.
 ## Measured evidence
 
 The cohesion-pass measurement (issue #865 AC4) — one run of the live plan
-(`agentic-workflow batch-scheduler --no-state --json-only --root .`, work graph
+(`runner batch-scheduler --no-state --json-only --root .`, work graph
 at `bc5a2a656`, 2026-12-16) compared with the same command at the pre-pass
 module (commit `51e77ff53`). The wave count is unchanged (4 waves, 22 batched
 issues): the split costs no extra wave. What moves is the serial depth inside
