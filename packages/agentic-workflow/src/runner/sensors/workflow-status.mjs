@@ -494,18 +494,20 @@ function readForgeState(budget = forgeBudget()) {
 // One line on purpose: `gh api graphql -f query=…` takes the query as one argv
 // value, and a spawn-census probe logs argv per line.
 const FORGE_GRAPHQL = [
-  "query($owner: String!, $name: String) {",
+  "query($owner: String!, $name: String!) {",
   "repository(owner: $owner, name: $name) {",
-  "openPrs: pullRequests(states: OPEN, first: 100) { nodes { number title headRefName url statusCheckRollup { state } } }",
+  "openPrs: pullRequests(states: OPEN, first: 100) { nodes { number title headRefName url statusCheckRollup { state } authorAssociation author { login } } }",
   "mergedPrs: pullRequests(states: MERGED, first: 20, orderBy: { field: UPDATED_AT, direction: DESC }) { nodes { number headRefName } }",
   "openIssues: issues(states: OPEN, first: 100) { nodes { number title labels(first: 20) { nodes { name } } } }",
-  "associations: issues(states: OPEN, first: 100) { nodes { number authorAssociation author { login } pullRequest { number } } }",
+  "associations: issues(states: OPEN, first: 100) { nodes { number authorAssociation author { login } } }",
   "}",
   "}",
 ].join(" ");
 
 function readForgeEagerGraphQL(budget) {
-  const result = ghBounded(budget, "api", "graphql", "-f", `query=${FORGE_GRAPHQL}`, "-f", "owner={owner}", "-f", "repo={repo}");
+  // `-F` (typed) is what expands gh's `{owner}`/`{repo}` placeholders — `-f`
+  // passes them as literal strings and GitHub answers NOT_FOUND.
+  const result = ghBounded(budget, "api", "graphql", "-f", `query=${FORGE_GRAPHQL}`, "-F", "owner={owner}", "-F", "name={repo}");
   if (!result.ok) return { ok: false, failure: result };
   let parsed;
   try {
@@ -525,6 +527,10 @@ function readForgeEagerGraphQL(budget) {
   }
   // The GraphQL labels shape (`labels: {nodes: [{name}]}`) folds into the flat
   // `{name}` list the REST answer carried, so every consumer reads one shape.
+  // The GraphQL labels shape (`labels: {nodes: [{name}]}`) folds into the flat
+  // `{name}` list the REST answer carried, so every consumer reads one shape.
+  // The PR rows ride the `openPrs` block (Issue has no `pullRequest` field), so
+  // their author associations join the issues' association list here.
   return {
     ok: true,
     openPrs,
@@ -533,7 +539,15 @@ function readForgeEagerGraphQL(budget) {
       ...issue,
       labels: Array.isArray(issue?.labels?.nodes) ? issue.labels.nodes : [],
     })),
-    associations: associations.map((row) => ({ ...row, pullRequest: row?.pullRequest !== null && row?.pullRequest !== undefined })),
+    associations: [
+      ...associations.map((row) => ({ ...row, pullRequest: false })),
+      ...openPrs.map((pr) => ({
+        number: pr.number,
+        authorAssociation: pr.authorAssociation,
+        author: pr.author,
+        pullRequest: true,
+      })),
+    ],
   };
 }
 
