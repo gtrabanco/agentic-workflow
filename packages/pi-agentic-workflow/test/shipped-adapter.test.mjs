@@ -833,7 +833,7 @@ test("issue #274 through the adapter: the shipped entry registers the deferred w
   // declared to the model, read-only annotated.
   const entry = await shippedEntry();
   try {
-    assert.equal(entry.calls.registerTool.length, 7, "all seven tools register");
+    assert.equal(entry.calls.registerTool.length, 8, "all eight tools register (issue #963 adds the leg-dispatch tool)");
     for (const tool of entry.calls.registerTool) {
       assert.equal(tool.exposure, "deferred", `${tool.name} is deferred`);
       assert.equal(tool.namespace.name, "agentic-workflow");
@@ -850,6 +850,7 @@ test("issue #274 through the adapter: the shipped entry registers the deferred w
       [
         "agentic_workflow_audit_pr_gate",
         "agentic_workflow_diff_guard",
+        "agentic_workflow_dispatch_relay",
         "agentic_workflow_phase_lint",
         "agentic_workflow_run",
         "agentic_workflow_snapshot_verify",

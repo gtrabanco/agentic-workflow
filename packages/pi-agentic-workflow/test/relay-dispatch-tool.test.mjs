@@ -57,7 +57,13 @@ function project({ baton = "State: Active\nLegs: 1 → 2\nPhase: P2\n", config =
     mkdirSync(dir, { recursive: true });
   }
   writeFileSync(join(cwd, "docs", "features", SLUG, "SPEC.md"), `# 963 — ${SLUG}\n`);
-  if (Object.keys(config).length > 0) writeFileSync(join(cwd, ".pi", "pi-agentic-workflow.json"), JSON.stringify(config));
+  // The cross-tool sections (`relay`) live in the base file; the per-command
+  // routes in the pi file — the same split the shipped scaffold uses.
+  const feature = {};
+  const pi = {};
+  for (const [key, value] of Object.entries(config)) (key === "relay" ? feature : pi)[key] = value;
+  if (Object.keys(pi).length > 0) writeFileSync(join(cwd, ".pi", "pi-agentic-workflow.json"), JSON.stringify(pi));
+  if (Object.keys(feature).length > 0) writeFileSync(join(cwd, ".pi", "agentic-workflow.json"), JSON.stringify(feature));
   if (global !== undefined) writeFileSync(join(agentDir, "pi-agentic-workflow.json"), JSON.stringify(global));
   if (baton !== null) {
     writeFileSync(join(cwd, PACKET, "charter.md"), "# Charter — 963\n\nGoal: docs/features/963-toy-relay/SPEC.md\n");
@@ -66,6 +72,18 @@ function project({ baton = "State: Active\nLegs: 1 → 2\nPhase: P2\n", config =
   }
   scratchDirs.push(root);
   return { root, cwd, agentDir, env };
+}
+
+/**
+ * A pi-web-shaped environment: the session marker plus a daemon socket file on
+ * the endpoint `sessiondEndpoint` resolves — the presence `bridgeAvailable`
+ * probes (issue #963 S4), so an explicit `pi-web` transport resolves.
+ */
+function bridgeEnv() {
+  const dir = mkdtempSync(join(tmpdir(), "paw-relay-bridge-"));
+  scratchDirs.push(dir);
+  writeFileSync(join(dir, "sessiond.sock"), "");
+  return { PI_WEB_SESSION: "1", PI_WEB_DATA_DIR: dir };
 }
 
 /** A bridge-shaped pi host: events emit synchronously, the accept receipt is captured. */
@@ -95,6 +113,21 @@ function managerDouble({ fail } = {}) {
   };
 }
 
+/**
+ * Install a manager double as the process's ONE shared manager handle — the
+ * slot the subagents layer publishes (D3), so the tool reads it exactly as it
+ * does in a live session. Returns a restore callback.
+ */
+function installSharedManager(manager) {
+  const key = Symbol.for("pi-extensible-workflows.subagent-manager");
+  const previous = globalThis[key];
+  globalThis[key] = manager;
+  return () => {
+    if (previous === undefined) delete globalThis[key];
+    else globalThis[key] = previous;
+  };
+}
+
 const freshImport = async () => import("../dist/extension/relay-dispatch-tool.js");
 
 const send = (fixture, params, source = {}) => {
@@ -110,7 +143,7 @@ async function invoke(fixture, params, source) {
     ...(params.cwd === undefined ? {} : { cwd: params.cwd }),
     ...(params.model === undefined ? {} : { model: params.model }),
     ...(params.thinkingLevel === undefined ? {} : { thinkingLevel: params.thinkingLevel }),
-    cwd: fixture.cwd,
+    sessionCwd: fixture.cwd,
     agentDir: fixture.agentDir,
     projectTrusted: true,
     host: source.host,
@@ -138,7 +171,7 @@ test("O2 — a pi-web dispatch emits the bridge channel with the crate-owner nam
   const fixture = project({ config: { ...ROUTES, relay: { transport: "pi-web" } } });
   try {
     const host = bridgeHost();
-    const result = await send(fixture, { packet: PACKET, leg: "2" }, { host });
+    const result = await send(fixture, { packet: PACKET, leg: "2" }, { host, env: bridgeEnv() });
     assert.equal(host.emitted.length, 1, "one bridge emit");
     const { channel, payload } = host.emitted[0];
     assert.equal(channel, "pi-web:session-dispatch:v1");
@@ -174,13 +207,19 @@ test("O8 — the handover prompt is pointer-shaped and identical on both transpo
   const fixture = project({ config: ROUTES });
   try {
     const bridge = bridgeHost();
-    await send(fixture, { packet: PACKET, leg: "2" }, { host: bridge, env: { PI_WEB_SESSION: "1" } });
+    await send(fixture, { packet: PACKET, leg: "2" }, { host: bridge, env: bridgeEnv() });
     const double = managerDouble();
-    const direct = await send(fixture, { packet: PACKET, leg: "2" }, { host: { events: bridgeHost() }, manager: double.manager });
+    const restore = installSharedManager(double.manager);
+    let direct;
+    try {
+      direct = await send(fixture, { packet: PACKET, leg: "2" }, { host: { events: bridgeHost() } });
+    } finally {
+      restore();
+    }
     assert.equal(direct.transport, "subagent", "without a bridge env, auto resolves subagent");
     assert.equal(double.runs.length, 1, "the subagent transport ran one leg");
     const bridgePrompt = bridge.emitted[0].payload.input.prompt;
-    const subagentPrompt = double.runs[0].request.prompt;
+    const subagentPrompt = double.runs[0].prompt;
     assert.equal(bridgePrompt, subagentPrompt, "one composed prompt, both transports carry it verbatim");
     assert.ok(bridgePrompt.includes(`.agentic-workflow/relays/${SLUG}/charter.md`), "names the charter path");
     assert.ok(bridgePrompt.includes(`.agentic-workflow/relays/${SLUG}/status.md`), "names the baton path");
@@ -197,7 +236,7 @@ test("O8b — a coherence-review leg name distinguishes kind and tier at the ses
   const fixture = project({ baton: "State: Active\nLegs: 7 → 8\nPhase: done\n", config: { ...ROUTES, relay: { transport: "pi-web" } } });
   try {
     const host = bridgeHost();
-    await send(fixture, { packet: PACKET, leg: "8" }, { host });
+    await send(fixture, { packet: PACKET, leg: "8" }, { host, env: bridgeEnv() });
     const input = host.emitted[0].payload.input;
     assert.equal(input.name, `Leg 8 (coherence-review · strong) – Relay ${SLUG}`.slice(0, 60).trimEnd());
     assert.ok(input.name.startsWith("Leg 8 (coherence-review · strong) – Relay "));
@@ -214,11 +253,17 @@ test("O2b — the subagent transport runs through the shared manager handle and 
   const fixture = project({ config: ROUTES });
   try {
     const double = managerDouble();
-    const result = await send(fixture, { packet: PACKET, leg: "2" }, { manager: double.manager });
+    const restore = installSharedManager(double.manager);
+    let result;
+    try {
+      result = await send(fixture, { packet: PACKET, leg: "2" });
+    } finally {
+      restore();
+    }
     assert.equal(result.transport, "subagent");
     assert.equal(result.transportSource, "auto: no bridge, no extension transport");
     assert.equal(double.runs.length, 1);
-    const request = double.runs[0].request;
+    const request = double.runs[0];
     assert.ok(request.prompt.length > 0, "the composed prompt is the request's prompt");
     assert.equal(request.label, `Leg 2 (execute · cheap) – Relay ${SLUG}`);
     assert.equal(request.model, CHEAP.model);
@@ -258,7 +303,7 @@ test("O3 — auto inside pi-web with a bridge and no manager resolves the bridge
   const fixture = project({ config: ROUTES });
   try {
     const host = bridgeHost();
-    const result = await send(fixture, { packet: PACKET, leg: "2" }, { host, manager: undefined, env: { PI_WEB_SESSION: "1" } });
+    const result = await send(fixture, { packet: PACKET, leg: "2" }, { host, env: bridgeEnv() });
     assert.equal(result.transport, "pi-web");
     assert.equal(result.transportSource, "auto: bridge present");
     assert.equal(host.emitted.length, 1);
@@ -271,7 +316,7 @@ test("O3b — an explicit pi-web with no bridge refuses named, never a silent fa
   const fixture = project({ config: { ...ROUTES, relay: { transport: "pi-web" } } });
   try {
     await assert.rejects(
-      () => send(fixture, { packet: PACKET, leg: "2" }, { host: { events: bridgeHost({ answers: false }) } }),
+      () => send(fixture, { packet: PACKET, leg: "2" }, { host: { events: bridgeHost({ answers: false }) }, env: {} }),
       (error) => /pi-web/u.test(error.message) && /bridge/u.test(error.message),
       "the refusal names the bridge's loss",
     );
@@ -280,21 +325,28 @@ test("O3b — an explicit pi-web with no bridge refuses named, never a silent fa
   }
 });
 
-test("O3c — the manager is asked only for the subagent transport, never when an extension answers", async () => {
+test("O3c — a consented extension transport resolves but this tool has no executor for it, so it refuses named", async () => {
   const fixture = project({ config: { ...ROUTES, relay: { transport: "auto" } } });
   try {
     const double = managerDouble();
     const host = bridgeHost();
-    const result = await send(fixture, { packet: PACKET, leg: "2" }, {
-      host,
-      manager: double.manager,
-      env: { PI_WEB_SESSION: "1" },
-      extensions: [{ name: "orca-bridge", canDispatch: () => true }],
-    });
-    assert.equal(result.transport, "orca-bridge");
-    assert.equal(result.transportSource, "auto: extension orca-bridge");
-    assert.equal(double.runs.length, 0, "the extension carried it — no subagent run");
-    assert.equal(host.emitted.length, 0, "and no bridge emit");
+    const restore = installSharedManager(double.manager);
+    try {
+      await assert.rejects(
+        () =>
+          send(fixture, { packet: PACKET, leg: "2" }, {
+            host,
+            env: bridgeEnv(),
+            extensions: [{ name: "orca-bridge", canDispatch: () => true }],
+          }),
+        (error) => /orca-bridge/u.test(error.message) && /no executor|runner subcommand/u.test(error.message),
+        "the resolved extension transport is named, never silently swapped for another",
+      );
+    } finally {
+      restore();
+    }
+    assert.equal(double.runs.length, 0, "the manager is never asked for an extension transport");
+    assert.equal(host.emitted.length, 0, "and no bridge emit happens either");
   } finally {
     rmSync(fixture.root, { recursive: true, force: true });
   }
@@ -306,7 +358,7 @@ test("O4 — an operator model wins on the bridge while thinking comes from the 
   const fixture = project({ config: { ...ROUTES, relay: { transport: "pi-web" } } });
   try {
     const host = bridgeHost();
-    await send(fixture, { packet: PACKET, leg: "2", model: "nan/qwen3.6" }, { host });
+    await send(fixture, { packet: PACKET, leg: "2", model: "nan/qwen3.6" }, { host, env: bridgeEnv() });
     const input = host.emitted[0].payload.input;
     assert.equal(input.model, "nan/qwen3.6");
     assert.equal(input.thinkingLevel, CHEAP.thinking);
@@ -319,8 +371,13 @@ test("O4b — an operator thinkingLevel wins on the subagent transport while the
   const fixture = project({ config: ROUTES });
   try {
     const double = managerDouble();
-    await send(fixture, { packet: PACKET, leg: "2", thinkingLevel: "high" }, { manager: double.manager });
-    const request = double.runs[0].request;
+    const restore = installSharedManager(double.manager);
+    try {
+      await send(fixture, { packet: PACKET, leg: "2", thinkingLevel: "high" });
+    } finally {
+      restore();
+    }
+    const request = double.runs[0];
     assert.equal(request.model, CHEAP.model);
     assert.equal(request.thinkingLevel, "high");
   } finally {
@@ -332,7 +389,7 @@ test("O4c — an operator pair wins on both fields", async () => {
   const fixture = project({ config: { ...ROUTES, relay: { transport: "pi-web" } } });
   try {
     const host = bridgeHost();
-    await send(fixture, { packet: PACKET, leg: "2", model: "nan/qwen3.6", thinkingLevel: "medium" }, { host });
+    await send(fixture, { packet: PACKET, leg: "2", model: "nan/qwen3.6", thinkingLevel: "medium" }, { host, env: bridgeEnv() });
     const input = host.emitted[0].payload.input;
     assert.equal(input.model, "nan/qwen3.6");
     assert.equal(input.thinkingLevel, "medium");
@@ -402,7 +459,12 @@ test("O9 — the dispatch records the transport used in the packet log", async (
   const fixture = project({ config: ROUTES });
   try {
     const double = managerDouble();
-    await send(fixture, { packet: PACKET, leg: "2" }, { manager: double.manager });
+    const restore = installSharedManager(double.manager);
+    try {
+      await send(fixture, { packet: PACKET, leg: "2" });
+    } finally {
+      restore();
+    }
     const log = readFileSync(join(fixture.cwd, PACKET, "log.md"), "utf8");
     assert.match(log, /transport: subagent \(auto: no bridge, no extension transport\)/u);
     assert.match(log, /Leg 2/u);
