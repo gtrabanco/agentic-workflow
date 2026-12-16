@@ -90,7 +90,7 @@ defense-in-depth — forge branch protection/rulesets remain required.
 
 **Workflow rules (always honored).**
 - **Branch & PR:** never work on the default branch directly; one PR per unit
-  against the default branch; never stack — see [PR & branch workflow](#pr--branch-workflow).
+  against the default branch; never stack (owner: `AGENTS.md` § PR & branch workflow).
 - **Gate before commit:** the verification gate (type-check + tests + build) is
   green — see [Commands](#commands).
 - **Docs language:** every committed artifact (issues, PRs, commits, SPECs,

@@ -201,7 +201,8 @@ and invariants, forge formatting, notation, branch/PR rules, the question
 protocol, the open-question ledger, substrate declines, and the adaptive lane
 (`spec-by-reference` shape: `Specs`, `Log`) — live in
 [docs/workflow/WORKFLOW_CONVENTIONS.md](docs/workflow/WORKFLOW_CONVENTIONS.md).
-Read it when starting any task on this project.
+Read it when starting any task on this project; the project's
+[Inviolable rules](#inviolable-rules) are stated below.
 
 **Shell-tool discipline (re-decided every turn).** Manual invocation runs `bun`
 before `node` and search runs `rg` before `grep`; both stay legitimate as the
