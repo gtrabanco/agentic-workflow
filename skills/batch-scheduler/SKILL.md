@@ -125,6 +125,12 @@ to interpret a field the script emitted.
   nothing here re-orders it. The finding survives for the pair no planner can
   settle — a unit already in flight beside another — so report it with its
   numbers and let the consumer decide, never re-plan the batches yourself.
+- **`cohesion-split` means the lane already split.** A lane whose occupants'
+  file tokens are provably disjoint is presented as collision-free sub-groups
+  within the same batch; each sub-group row's `reason.kind` is `cohesion-split`
+  naming its sub-group, and a residual serial pair names the hub token (claimed
+  by three or more lane-mates) that gated it. Never re-serialize the sub-groups
+  yourself: the split is already the plan's answer.
 - **An unknown surface means serial, not parallel.**
   `surface-unknown-issue-<n>` marks a row whose body, unit doc and triage all
   declare nothing: report it, run it beside nothing, hand the declaration to
