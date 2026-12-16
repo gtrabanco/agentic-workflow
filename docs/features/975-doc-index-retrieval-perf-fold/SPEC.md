@@ -294,7 +294,90 @@ execution time, and the red-first suites the slices add.
 
 ## Tasks
 
-<!-- cut by the plan step — none yet (high tier: design and plan run separated) -->
+Dependency-topological, smallest-first within a ready set. Slices in landing
+order (ROI first per the issue); each slice's tests land red-first in their own
+commit. Every suite command runs with the four provider vars stripped (O10).
+
+- P1 — Design close carried: AC freeze (ac-hash `b6b94de1…`), D1–D4 owner
+  answers recorded, D11 supersession promoted to unit 65's D14, planning
+  ledgers frozen at `planning-evidence.md` / `planning-obligations.md` (M/L
+  home rule) (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs unit-doc 975-doc-index-retrieval-perf-fold validate` exits 0)
+  (Implements: S1, S2, S3, S4)
+  - Relevant files: docs/features/975-doc-index-retrieval-perf-fold/SPEC.md, docs/features/975-doc-index-retrieval-perf-fold/decisions.md, docs/features/975-doc-index-retrieval-perf-fold/planning-evidence.md, docs/features/975-doc-index-retrieval-perf-fold/planning-obligations.md, docs/features/65-doc-toolchain/decisions.md
+- P2 — S1 RED: red-first suite for the optimized full-pool funnel — top-K
+  result-identity vs the shipped vectorTopK, bounded-memory decode (single
+  scratch), fetch-column minimality, the parity fixture (validator: `env -u
+  AGENTIC_WORKFLOW_DOC_EMBEDDINGS_BASE_URL -u AGENTIC_WORKFLOW_DOC_EMBEDDINGS_API_KEY -u
+  AGENTIC_WORKFLOW_DOC_EMBEDDINGS_MODEL -u AGENTIC_WORKFLOW_DOC_EMBEDDINGS_TRANSPORT bun test
+  packages/agentic-workflow/test/doc.query.test.mjs packages/agentic-workflow/test/doc.hybrid.test.mjs`
+  exits 1 with the new cases failing — red as designed)
+  (Implements: S1, S4)
+  - Relevant files: packages/agentic-workflow/test/doc.query.test.mjs, packages/agentic-workflow/test/doc.hybrid.test.mjs, packages/agentic-workflow/test/doc.roundtrip.test.mjs
+- P3 — S1 GREEN: vectorTopK rewrite (column-minimal fetch, aligned scratch
+  decode, bounded top-K selection), ordering preserved; bench case added to
+  `scripts/perf-benchmarks.mjs` + catalogue row (parity gate) (validator: the
+  P2 command exits 0 + `bun scripts/perf-benchmarks.mjs --check` exits 0)
+  (Implements: S1, S4)
+  - Relevant files: packages/agentic-workflow/src/doc/query.mjs, packages/agentic-workflow/src/doc/embeddings.mjs, scripts/perf-benchmarks.mjs, skills/performance-patterns/references/PATTERNS.md
+- P4 — S2 RED: red-first suite — one GraphQL eager read emitting the same
+  facts (openPrs/mergedPrs/openIssues/associations) with the same degradation
+  codes; windowed allPrStates replaces the authoritative read per D3 with the
+  window note recorded; facts-diff probe vs the REST shape (validator: `env -u
+  … bun test packages/agentic-workflow/test/workflow-status-sensor.test.mjs
+  packages/agentic-workflow/test/workflow-status-pre-execution.test.mjs
+  packages/agentic-workflow/test/workflow-status-compact.test.mjs` exits 1 —
+  red as designed)
+  (Implements: S2)
+  - Relevant files: packages/agentic-workflow/test/workflow-status-sensor.test.mjs, packages/agentic-workflow/test/workflow-status-pre-execution.test.mjs, packages/agentic-workflow/test/workflow-status-compact.test.mjs
+- P5 — S2 GREEN: the GraphQL eager read (one spawn) + windowed lazy read;
+  git helpers untouched; F19 budget and one-read-only-pass contract hold
+  (validator: the P4 command exits 0 + the sensor wall probe `<8s>` + spawn
+  census `≤ 2 forge spawns/run`)
+  (Implements: S2)
+  - Relevant files: packages/agentic-workflow/src/runner/sensors/workflow-status.mjs
+- P6 — S3 the measured gate: the escalation-gate probe (store count vs ~22k)
+  ships as the readback AC1a names; the sqlite-vec arm's code is written only
+  if the gate arms against a real store — otherwise the arm is recorded as
+  not-armed with the probe receipt and slices stop here for S3 (validator:
+  the gate probe output names the arm; if not-armed: no sqlite-vec dependency
+  enters — `rg -c "sqlite-vec" packages/agentic-workflow/package.json`
+  `matches 0`)
+  (Implements: S3)
+  - Relevant files: docs/features/975-doc-index-retrieval-perf-fold/SPEC.md, decisions.md
+- P7 — S3 ARMED-ONLY: if P6 armed — sqlite-vec@0.1.9 optionalDependencies,
+  sqlite.mjs extension loading, sync virtual-table maintenance, query vec0
+  path, `unavailable-sqlite-vec` across schema + runtime pattern + parity pin,
+  per-platform load suite, crate README matrix + provenance; each red-first
+  in its own commit (validator: `env -u … bun test doc.query.test.mjs
+  doc.hybrid.test.mjs doc.sync.test.mjs doc.degradations.test.mjs
+  doc.embeddings.test.mjs` exits 0 + parity fixture within float tolerance) —
+  else `n/a: not armed, P6's receipt is the record`
+  (Implements: S3)
+  - Relevant files: packages/agentic-workflow/src/doc/sqlite.mjs, packages/agentic-workflow/src/doc/query.mjs, packages/agentic-workflow/src/doc/sync.mjs, packages/agentic-workflow/src/doc/embeddings.mjs, packages/agentic-workflow/package.json, packages/agentic-workflow-schema/src/doc-envelope.ts, packages/agentic-workflow/test/doc.degradations.test.mjs, packages/agentic-workflow/README.md
+- P8 — S4 the A/B fixture (D4): live-store vectors × repo retrieval-probe
+  queries, fused top-K rank agreement 4099-dim vs 512-dim; ships at ≤5% else
+  the measured negative recorded and #867 AC3 resolves with it (validator:
+  `bun scripts/perf-benchmarks.mjs --case dim-funnel-ab` exits 0 naming the
+  disagreement rate; the unit doc records the outcome either way)
+  (Implements: S4, S1)
+  - Relevant files: scripts/perf-benchmarks.mjs, packages/agentic-workflow/src/doc/embeddings.mjs, packages/agentic-workflow/test/doc.hybrid.test.mjs
+- P9 — Docs currency (AC8): measured benchmarks in the crate README, roadmap
+  projection regeneration, sensor-shape note in the runner docs if the
+  envelope's observations vocabulary moved (validator: `bun
+  packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate --check`
+  exits 0)
+  (Implements: S1, S2, S3, S4)
+  - Relevant files: packages/agentic-workflow/README.md, docs/generated, docs/features/975-doc-index-retrieval-perf-fold/SPEC.md
+- P10 — Verification: touched suites green (test-impact derived set + the
+  project gate offline subset) (validator: `bun scripts/local-gate.mjs
+  --skip-network --no-bail` exits 0)
+  (Implements: S1, S2, S3, S4)
+  - Relevant files: docs/features/975-doc-index-retrieval-perf-fold/SPEC.md
+- P11 — Release settle: PR against `main` (`Closes #975`, folds #867/#868),
+  roadmap row settle via the writer, receipt stage (validator:
+  `runner roadmap-settle` exits 0)
+  (Implements: S1, S2, S3, S4)
+  - Relevant files: docs/ROADMAP.md
 
 ## Triaged steps
 
@@ -396,10 +479,18 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **P2** — 2026-12-16, research pass landed (sources ledger INV-001..013, E5/E6) · commit 85c1bd710.
 - **P3** — 2026-12-16, design pass staged (four open questions Q1–Q4 with
   receipts and options, ask pane cut, E7 floor probes) · commit 917fe6f0b.
-- **D3** — 2026-12-16, owner answers recorded (ask 2e2c04c2) — D1–D4 decision
-  rows in decisions.md; open questions 0; D11 supersession promoted to unit 65's
-  D14; ACs re-cut to the closed answers (AC1a escalation gate, AC2a GraphQL +
-  windowing, AC4/AC5 conditional, AC6 fixture-decided) · commits a2ead64dc + da104ade2.
+- **E8** — 2026-12-16, plan freeze receipts built (`runner
+  pre-execution-snapshot build --stage spec` → digest
+  `7b40967fdb463c4df7e22b1ff90cba9d69c2db52cc049ad44b86a182d5ceee46`; `--stage
+  plan --parent <spec-digest>` → digest
+  `54d7ba2ec4e031ca21491d26e6e3d00624a86591be31ba41cedf04b1168b3dac`) +
+  `unit-doc validate` ok (0 violations) + `phase-lint` PASS 11/11 (fingerprint
+  `cb58ab855de64dd86d11e1d7ebeb509ff1de7a524727bd077805b2f55a796072`) — the
+  frozen planning state these bind: SPEC bytes, M/L ledgers, Tasks, decisions.
+- **P4** — 2026-12-16, plan step landed (Tasks P1–P11 with validators +
+  Implements links, M/L ledgers cut `planned`, lane-era binding: no
+  `progress.md` receipts; the lane-era audit path re-derives triage + ledger
+  verification) · pending-commit.
 - **D1** — 2026-12-16, lane-routing decision (recorded in session; authority:
   the invocation + `aw-apply` §Routing evidence): the request arrived as the
   lane's own `--from-issue #975` invocation on the unit's prepared worktree —
