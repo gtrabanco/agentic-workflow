@@ -79,7 +79,7 @@ Requirements cut from issue #865 §What the unit delivers, in the issue's own or
 | `batch-plan@4` CANONICAL fixture vectors | the file-token surface added so vectors exercise the cohesion split | landed — P2 |
 | `batch-scheduler` planner | the sub-grouping pass emitting the new reason rows | landed — P3 |
 | `docs/workflow/TIER_COST.md` | the measured wave-delta evidence row | landed — P4 |
-| issue #837 | the probe-receipt comment + its roadmap/fix-index status row | planned — P5 |
+| issue #837 | the probe-receipt comment + its roadmap/fix-index status row | landed — P5 (#837 carries no roadmap row: probe-only, closed; the comment landed at #837 comment 7759803806) |
 | probe module in `scripts/` | graduated only if its suite takes it (the issue's condition) | not graduated — the pass lives in the planner's own module + suite (P3) |
 
 ## Non-functional requirements
@@ -247,10 +247,11 @@ E14 | 2026-12-16 | `runner skill-context` + `runner skill-context --documents` +
 E15 | 2026-12-16 | `bun test packages/agentic-workflow-schema/test/batch-scheduler.test.mjs` + `cd packages/agentic-workflow-schema && bun run test` | 118 pass · 0 fail · 1231 pass · 0 fail | P3 landed at bc5a2a656 + 64ef204b1: `refineLanesByCohesion` in `packages/agentic-workflow/src/batch-scheduler/index.mjs` splits each `(batch, surface)` lane group into collision-free sub-groups (greedy colouring over the same `fileClaims` the #854 overlap pass reads), a hub token claimed by ≥3 lane-mates keeps its claimants in one serial sub-group with the hub named in the detail, an untokenizable issue joins the hub sub-group (or the first one) — never dropped; a split lane carries the sub-group key (`docs#1`, `docs#2`) so its rows' `lane` equals the surface; a lane with nothing to split keeps today's shape; every split member's `reason.kind` is `cohesion-split` | P3 green
 E16 | 2026-12-16 | `agentic-workflow batch-scheduler --no-state --json-only --root .` (live work graph at 64ef204b1) vs the same command at `51e77ff53` | exit 0 both | measured evidence for AC4: 4 waves both sides, 22 batched issues both sides; the 14-member `docs` lane split into `docs#1` (9 members) and `docs#2` (5 — the hub claimants of `docs/workflow/GATE_INVENTORY.md`), batch-1 widest lane 14 → 12; recorded in `docs/workflow/TIER_COST.md` § Measured evidence (`rg -c cohesion` → 1) | P4 evidence
 E17 | 2026-12-16 | `bun test packages/agentic-workflow/test/roadmap-settle.test.mjs` + `agentic-workflow roadmap docs/ROADMAP.md rowUpsert` | 14 pass · 0 fail (was 13 pass · 1 fail) | the roadmap row's slug cell `cohesion-aware-lane-refinement` disagreed with the unit folder `865-batch-cohesion-lanes` (pre-existing from the plan commit); re-aligned via the roadmap writer so the live-tree settle gate is green | P3 record fix
+E18 | 2026-12-16 | `gh issue comment 837 --body-file …` | exit 0 · https://github.com/gtrabanco/agentic-workflow/issues/837#issuecomment-7759803806 | AC6 landed: the probe-receipt pointer comment posted on #837 naming the delivered unit (#865), the live re-run table (4 waves both sides, docs lane 14 → 9+5, widest lane 14 → 12) and the default-off hub isolation. #837 carries no roadmap/fix-index row (probe-only, closed 2026-12-07, no fix folder) — the status row to update is the forge issue state itself, which stays CLOSED; nothing in the tree to re-write | P5
 
 ## Next
 
-The single next action: `/execute-phase 865-batch-cohesion-lanes P5 (tier: cheap)` — the #837 probe-receipt comment + its roadmap status row (AC6), then P6's root gate (`bun scripts/local-gate.mjs`), then the coherence-review leg. P1 landed red-first at 4b103b539; P2 landed at 779af40d2; P3 landed at bc5a2a656 + 64ef204b1; P4 evidence at 64ef204b1.
+The single next action: `/execute-phase 865-batch-cohesion-lanes P6 (tier: cheap)` — the root gate at close (`bun scripts/local-gate.mjs`, green at 6c276f40b with 23 steps), then the coherence-review leg. P1 landed red-first at 4b103b539; P2 landed at 779af40d2; P3 landed at bc5a2a656 + 64ef204b1; P4 evidence at 64ef204b1; P5 comment on #837 at E18.
 
 ## References
 
