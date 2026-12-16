@@ -90,3 +90,48 @@
   mismatch are unchanged pre-existing P12 debts.
 - Packet validated: `runner relay check 812-review-system-fold` PASS. Next leg:
   4, phase P5 (slices 7+8 shared campaign).
+
+## Leg 4 — P5 (slices 7+8 shared measurement campaign)
+
+- 2026-12-16 — Leg 4 took P5 (slices 7+8): the shared A/B measurement campaign
+  on the 2026-11-28 harness's two committed GT units (`U1`, `U2`), one dataset
+  for both questions (D5). Added `harness/campaign.json` (four job classes:
+  `mono-delegate`, `mono-solo`, `parallel-n1`, `parallel-n2` + `union_runs`)
+  and `harness/campaign.mjs` (contexts → run → score; the axis-restricted
+  delegate prompt carries the strict-JSON contract; the N=2 union of two
+  independent reviewers). 32 calls, `results/campaign-2026-12-16.csv` (37
+  rows), the report `docs/research/2026-12-16-review-campaign.md`.
+- Measured honestly: **S7** delegate (cheap unlimited, four prose-reading axes)
+  best 2/8 GT ids on U1 vs solo 7–8/8, 0–2/9 on U2 vs solo 6–7/9 — delta −5 to
+  −7 ids, far outside the ±1-id tolerance → **non-adoption recorded** in
+  `docs/workflow/TIER_COST.md` §Attribution. **S8** N=1 vs N=2 unioned: no
+  recall lift in any cell at ~2× tokens (U1 glm 8 vs 8, deepseek 7 vs 7; U2
+  deepseek 7 vs 7, glm 6 vs 6 with one run errored) → **the flip is NOT
+  measured in**, the adversarial default stays opt-in; the ladder edit
+  (`skills/review-change/references/ADVERSARIAL_RECOMMENDATION.md`) adds the
+  `risk-tier-verdict` binding box and the measure-first paragraph citing the
+  campaign. D9–D11 recorded in `decisions.md`; O11/O12 flipped `verified`.
+- Honest hole recorded in the campaign report §Honest limits: the committed
+  `gt.json` has 0 prose-reading-axis ids (axes are code/perf/security/
+  spec-drift/usage-docs/workflow), so the delegate arm could not match them —
+  the S7 delta is partly a GT-axis-mix property; a cleaner S7 GT would need a
+  unit whose ledger carries a prose-reading-axis defect (none exists yet, the
+  same hole slice 4's recall corpus has to fill). `qwen4-35b-a3b` declined
+  every call (`[]`); 4 of 32 calls failed to parse (the delegate prompt was
+  fixed mid-run to carry the JSON contract).
+- Checks: 6-suite test-impact set green after `bun run bundle:skills` in the pi
+  package (E14: check-skill-context 1, promise-coherence 44, shared-doc-merge
+  18, skill-parity 8, guide-split 17) · `skill-lint` PASS 0 findings ·
+  `docs-generate --check` PASS · `skill-context` 39 + `--routes` 14 PASS
+  (review-change routes re-based, re-basis #19, growth source named) ·
+  `phase-lint` PASS · `unit-doc validate` ok · `doc-discipline` 39 +
+  `tier-cost` 34 + `inviolable-rules` 49 green · `tier-cost read` exit 0
+  (the Attribution rows are prose bullets, not a table — the reader owns the
+  first table after the grammar block and a second table there would be read
+  as sample rows) · `verify` names only the P6–P12 planned obligations.
+  Commits `42ded21d1` (slice + campaign + report + ATTRIBUTION + ladder edit
+  + budgets + decisions + obligations). The version-parity FAIL and the
+  `ceremony-re-measure` roadmap slug mismatch are unchanged pre-existing P12
+  debts.
+- Packet validated: `runner relay check 812-review-system-fold` PASS. Next
+  leg: 5, phase P6 (slice 5 batch triage).
