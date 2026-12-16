@@ -569,19 +569,21 @@ reviewer re-runs a line instead of trusting a table.
 - **E34** — 2026-12-16, leg 7 (P7) gate run 2: `bun scripts/local-gate.mjs --skip-network --jobs 1 --no-bail` exit 1 — every step green except `crate-suite-bun`, which failed only on `FAIL packages/agentic-workflow/test/doc.structure.test.mjs (125.0s)` (body case `owner parity (S11) … every tracked document` timed out at 90s, 114.7s measured, 18/19 inside; the pre-existing load-dependent condition at box load ~7.7 on a 99 %-full disk); the 3 steps skipped by the dependency graph (`crate-suite-node`, `schema-node-compat`, `pi-node-compat`) passed in a follow-up `--only` run exit 0 (81s). The suite measured 85.8s standalone (19/19, load ~5.1) the same hour; the allowlist row's `measured` cell records this run's re-measure with the bound unchanged (`13e057fef`, the unit 975 P10 precedent).
 - **E35** — 2026-12-16, leg 7 (P7) gate run 3 (the validator): `bun scripts/local-gate.mjs --skip-network --jobs 1 --no-bail` exit 0 — **19/19 steps PASS** at `13e057fef` (schema-build, typecheck, root-suite 104s, crate-suite-bun 370s with `doc.structure.test.mjs` 94.3s PASS, crate-suite-node 98s, version-parity-content, docs-generated-projection, unit-lineage, skill-context-budgets, journal-carrier-check, log-immutability, identity-resolved, secret-scan, temp-hygiene, tmp-gc, worktree-guard, rigidity-review, schema-node-compat, pi-node-compat); `pi-compat-guard` is network-only and was exercised green in run 1 (`gate-leg7.log`). Suites named in `## Applicable tests` re-run at the head: `relay-identity`+`relay-transport`+`relay-route` 50 pass / 0 fail; `relay-dispatch-tool`+`relay-dispatch-seam` 34 pass / 0 fail; schema `bun run test` 1228 pass / 0 fail (66 files); `bun scripts/red-first.mjs` → `verdict: PASS` (0 findings, 44 pairs); `runner unit-doc 963-relay-crate-ownership validate` exit 0 (`ok: true, violations: []`); `runner phase-lint` exit 0; `runner relay check 963-relay-crate-ownership` exit 0 (`verdict: PASS`).
 - **E36** — 2026-12-16, leg 7 (P8) release settle: branch `feat/963-relay-pi-package` pushed to `origin` at `e7ba6bb6c` (pushed with `AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1` after the pre-push hook re-ran the offline gate on the same head and hit the pre-existing load-dependent `doc.structure.test.mjs` timeout, 121.5s vs 90s, box load ~9 — the push-range identity check passed and the full gate is green at this head, E35); PR [#1026](https://github.com/gtrabanco/agentic-workflow/pull/1026) opened against `main` with `Closes #963` (`--body-file`, backticks render); `runner roadmap docs/ROADMAP.md rowUpsert '{"nn":"963","slug":"relay-crate-ownership","status":"done · [#1026](https://github.com/gtrabanco/agentic-workflow/pull/1026)"}'` → `Receipt: pass` (`5bb5fd04 → 99cbe7a6`), `runner roadmap-settle` → `verdict: PASS`, 0 violations; the changeset declares schema/crate/pi minor.
+- **E37** — 2026-12-16, leg 7 (P8) gate re-run at the settled head: `bun scripts/local-gate.mjs --skip-network --jobs 1 --no-bail` exit 0 — 19/19 steps PASS at `c55428134` (484s); `docs-generated-projection` exit 0 after `chore(docs): regenerate the roadmap projection after the 963 row settle` restored the row 963 summary from the unit doc's `roadmap_summary` (the `rowUpsert` call had cut it at the first table cell pipe — the generator writes the escaped `\|` form, content-equal to main's row modulo the status cell); `runner roadmap-settle` → `verdict: PASS` (0 violations); branch `feat/963-relay-pi-package` pushed to `c55428134` (hatch, same reason as E36: the gate is green at this head).
 
 ## Next
 
-P7 is complete: the project gate exits 0 at the unit's head (`13e057fef`, 19/19
-steps, E35). P8 remains: push the branch, open the PR against `main` with
-P8 is complete too: the branch `feat/963-relay-pi-package` is pushed, the PR is
-open (`https://github.com/gtrabanco/agentic-workflow/pull/1026`, `Closes #963`),
-the roadmap row 963 is settled to `done · [#1026](…)` through the crate's
-`roadmap rowUpsert` writer, and `## References` carries the PR, branch and
-commit (E36). The changeset declares all three packages (schema minor, crate
-minor, pi minor). The `pi-nan-agentic-workflow` dist build and the load-dependent
-`doc.structure` timeout remain pre-existing (E32, E34). The final review is
-pending: a fresh leg reviews the whole relay result against the charter.
+P7 and P8 are complete: the project gate exits 0 at the unit's head (`13e057fef`,
+19/19 steps, E35; re-run green at `c55428134`, 19/19 in 484s, E37); the branch
+`feat/963-relay-pi-package` is pushed; the PR is open
+(`https://github.com/gtrabanco/agentic-workflow/pull/1026`, `Closes #963`); the
+roadmap row 963 is settled to `done · [#1026](…)` through the crate's
+`roadmap rowUpsert` writer with the projection regenerated, and `## References`
+carries the PR, branch and commit (E36). The changeset declares all three
+packages (schema minor, crate minor, pi minor). The `pi-nan-agentic-workflow`
+dist build and the load-dependent `doc.structure` timeout remain pre-existing
+(E32, E34). The final review is pending: a fresh leg reviews the whole relay
+result against the charter.
 
 ## References
 
@@ -589,8 +591,8 @@ pending: a fresh leg reviews the whole relay result against the charter.
   request, its Surfaces block (post-API review) and decisions D1–D11 with the
   owner's five review passes in the comments.
 - PR: [#1026](https://github.com/gtrabanco/agentic-workflow/pull/1026) ·
-  Branch: `feat/963-relay-pi-package` · Commit: `e7ba6bb6c` (the P7 gate-green
-  head; the P8 settle is the commit carrying this line).
+  Branch: `feat/963-relay-pi-package` · Commit: `c55428134` (the P8 head; the
+  P7 gate-green head is `13e057fef`).
 - Roadmap row [963](docs/ROADMAP.md) § Features (status `done · [#1026](https://github.com/gtrabanco/agentic-workflow/pull/1026)`, dep `863 (soft)`).
 - [#863](https://github.com/gtrabanco/agentic-workflow/issues/863) — the
   dispatch-reference seam this unit extends (PR #869, merged 2026-12-07).
