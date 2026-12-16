@@ -384,12 +384,19 @@ test("the obligation tag names every prose surface this suite pins (issue #722 F
   }
 });
 
-test("CONFIG.md documents relay.seam: absent means ask, and never a bypass", () => {
+test("CONFIG.md documents relay.seam: four values, absent means relays, decided answers executed by code, and never a bypass", () => {
   const config = repoFile("docs/workflow/CONFIG.md");
-  assert.match(config, /^\| `relay` \| base \|/m, "the section is in the map");
+  assert.match(config, /^\| `relay` \| base \| `\{ "seam": "relays", "transport": "auto" \}` \|/m, "the row carries the shipped default with both keys");
   assert.match(config, /`relay\.seam`/);
-  assert.match(config, /absent (?:key )?(?:means|=) `ask`/i);
+  assert.match(config, /absent (?:key )?(?:means|=) `relays`/i, "the default moved to `relays` (issue #963 D5)");
+  for (const value of ["ask", "inline", "relays", "never"]) {
+    assert.match(config, new RegExp(`^- \`${value}\` `, "m"), `the seam table documents the \`${value}\` value`);
+  }
+  assert.match(config, /execut(?:e|es|ed) by code/i, "a decided seam value runs by code, not by question");
   assert.match(config, /never bypass/i);
+  assert.match(config, /### Transport — `relay\.transport`/, "the transport section lives in the same page");
+  assert.match(config, /`relay\.transport`/, "the transport key is documented");
+  assert.match(config, /absent (?:key )?(?:means|=) `auto`/i, "the transport default is `auto`");
 });
 
 test("the hand-off summaries name the seam's ask before Relay legs", () => {
