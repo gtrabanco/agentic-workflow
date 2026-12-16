@@ -418,7 +418,7 @@ test("relay-dispatch@1 is published on the relay contract and its rows resolve",
     if (cells.length < 2) continue;
     rows.set(cells[0], cells[1]);
   }
-  assert.deepEqual([...rows.keys()], ["line", "unresolved", "none"], "the block's three rows, in order");
+  assert.deepEqual([...rows.keys()], ["line", "unresolved", "none", "transport"], "the block's four rows, in order (the transport row joined in issue #963)");
 
   // A placeholder form becomes a pattern: `<name>` is one non-empty field.
   const patternOf = (shape) =>
@@ -440,6 +440,9 @@ test("relay-dispatch@1 is published on the relay contract and its rows resolve",
   assert.equal(resolved.status, 0, resolved.stderr || resolved.stdout);
   const dispatch = line(resolved.stdout, "dispatch");
   assert.match(`dispatch: ${dispatch}`, patternOf(rows.get("line")), "the line row is what the packet prints");
+  assert.match(dispatch, /kind (?:execute|coherence-review)/u, "the line row names the leg kind (issue #963)");
+  const transport = line(resolved.stdout, "transport");
+  assert.match(`transport: ${transport}`, patternOf(rows.get("transport")), "the transport row is what the packet prints (issue #963)");
 
   const unresolved = run(["check", UNIT], { root: tree() });
   assert.match(`dispatch: ${line(unresolved.stdout, "dispatch")}`, patternOf(rows.get("unresolved")), "the unresolved row is what a route-less packet prints");
