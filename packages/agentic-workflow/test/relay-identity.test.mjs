@@ -72,7 +72,8 @@ test("identity: the name distinguishes execute from coherence-review and names t
   const review = identityOf({ baton: baton({ phase: "done", nextLeg: "9" }) });
   assert.equal(review.kind, "coherence-review");
   assert.equal(review.tier, "strong");
-  assert.equal(review.name, "Leg 9 (coherence-review · strong) – Relay 963-relay-crate-ownership");
+  assert.equal(review.name, "Leg 9 (coherence-review · strong) – Relay 963-relay-crate-ow", "the longer kind+leg clips to the 60-char budget");
+  assert.equal([...review.name].length, 60);
   assert.notEqual(execute.name, review.name, "the two leg kinds never share a session name");
 });
 
