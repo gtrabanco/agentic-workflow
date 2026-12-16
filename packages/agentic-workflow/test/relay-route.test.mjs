@@ -109,7 +109,7 @@ test("pi-web present: triage names the bootstrap, the unit doc, leg 1 and the le
   const next = field(result.stdout, "relay-next");
   assert.ok(next, result.stdout);
   assert.match(next, /create \.agentic-workflow\/relays\/20-relay-unit\/ \(charter → docs\/features\/20-relay-unit\/SPEC\.md\)/);
-  assert.match(next, /dispatch_relay\(packet: "\.agentic-workflow\/relays\/20-relay-unit", leg: "1"\)/);
+  assert.match(next, /agentic_workflow_dispatch_relay\(packet: "\.agentic-workflow\/relays\/20-relay-unit", leg: "1"\)/, "the router names the workflow tool, never pi-relay's, for our packet (issue #963 D1)");
   assert.match(next, /3 = 2 phases \+ 1 coherence review/, "S13: leg count = phase count + review legs");
 });
 
@@ -182,7 +182,7 @@ test("relay-seam: relays is the decided relay answer, bootstrapping without a qu
   const next = field(result.stdout, "relay-next");
   assert.ok(next, result.stdout);
   assert.doesNotMatch(next, /ASK the owner/i, "the question is never printed for a decided value");
-  assert.match(next, /dispatch_relay\(packet: "\.agentic-workflow\/relays\/20-relay-unit", leg: "1"\)/);
+  assert.match(next, /agentic_workflow_dispatch_relay\(packet: "\.agentic-workflow\/relays\/20-relay-unit", leg: "1"\)/);
   assert.match(next, /as the final action/);
 });
 

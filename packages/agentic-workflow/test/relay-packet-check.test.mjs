@@ -418,7 +418,7 @@ test("relay-dispatch@1 is published on the relay contract and its rows resolve",
     if (cells.length < 2) continue;
     rows.set(cells[0], cells[1]);
   }
-  assert.deepEqual([...rows.keys()], ["line", "unresolved", "none", "transport"], "the block's four rows, in order (the transport row joined in issue #963)");
+  assert.deepEqual([...rows.keys()], ["line", "unresolved", "none", "transport", "tool"], "the block's five rows, in order (the transport and tool rows joined in issue #963)");
 
   // A placeholder form becomes a pattern: `<name>` is one non-empty field.
   const patternOf = (shape) =>
