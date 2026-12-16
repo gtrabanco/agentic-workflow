@@ -215,6 +215,25 @@ test("dim-funnel-ab's row is also valid in the table form (the rate and verdict 
   assert.match(result.stdout, /(ship|measured-negative)/u, "the table prints the D4 decision");
 });
 
+test("dim-funnel-ab degrades to the synthetic corpus when the store cannot be read", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dim-funnel-bad-"));
+  const store = path.join(dir, "index.db");
+  fs.writeFileSync(store, "not a sqlite database", "utf8");
+  try {
+    const result = bench(["--case", "dim-funnel-ab", "--smoke", "--json"], {
+      env: { ...process.env, PERF_DIM_FUNNEL_STORE: store },
+    });
+    assert.equal(result.status, 0, `an unreadable store must not fail the smoke run:\n${result.output}`);
+    const row = JSON.parse(result.stdout).cases.find((entry) => entry.id === "dim-funnel-ab");
+    assert.ok(row, "--case dim-funnel-ab emits its row");
+    assert.equal(row.skipped, undefined, `a corrupt store degrades, never skips:\n${row.skipped}`);
+    assert.equal(row.dataset, "synthetic", "the row names the pool it actually measured");
+    assert.ok(["ship", "measured-negative"].includes(row.verdict), "the D4 decision still resolves");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 // ── A detector's behaviour, not only its compilation (S3, external verify B2/A4) ──
 
 /** One throwaway source file for `--scan`; removed by the caller. */
