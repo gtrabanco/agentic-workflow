@@ -1,5 +1,6 @@
 ---
 "@gtrabanco/pi-nan-agentic-workflow": patch
+"@gtrabanco/agentic-workflow": patch
 ---
 
 fix(nan-preset): clamp the DeepSeek routes to medium thinking
