@@ -40,6 +40,10 @@ export const GUIDE_BYTES_CONTRACT = "guide-bytes@1";
 /** The split-point marker token a guide may carry (`<!-- host-byte-split: … -->`). */
 export const SPLIT_MARKER = "host-byte-split";
 
+/** The declared comment form the marker must arrive in (`<!-- host-byte-split … -->`). */
+const SPLIT_COMMENT_OPEN = Buffer.from(`<!-- ${SPLIT_MARKER}`, "utf8");
+const SPLIT_COMMENT_CLOSE = Buffer.from("-->", "utf8");
+
 /**
  * The measured host byte ceilings — the one machine home of the facts the
  * guide-level guard enforces. `docs/workflow/LOADING.md` records the same facts
@@ -70,14 +74,31 @@ export const REFUSALS = Object.freeze([
 
 const USAGE = "usage: agentic-workflow guide-bytes [--root <dir>] [--guide <path>]... [--json]\n";
 
-function countOccurrences(buffer, needle) {
-  let count = 0;
-  let index = buffer.indexOf(needle);
+/**
+ * The complete declared split-marker comments' start offsets, oldest first.
+ *
+ * The marker is the declared HTML comment form (`<!-- host-byte-split … -->`),
+ * never the bare token: a guide whose prose merely mentions the token has no
+ * declared split point and is measured whole-file. An unterminated opener (`<!--
+ * host-byte-split` with no `-->` after it) is prose too — the marker is the
+ * comment, not the intent. One occurrence only: a second comment-form marker is
+ * refused upstream as `SPLIT_MARKER_DUPLICATE`.
+ *
+ * @returns {number[]} the offset of `<!--` for every complete marker comment
+ */
+function splitMarkerOffsets(buffer) {
+  const offsets = [];
+  let index = buffer.indexOf(SPLIT_COMMENT_OPEN);
   while (index !== -1) {
-    count += 1;
-    index = buffer.indexOf(needle, index + needle.length);
+    const close = buffer.indexOf(SPLIT_COMMENT_CLOSE, index + SPLIT_COMMENT_OPEN.length);
+    if (close !== -1) {
+      offsets.push(index);
+      index = buffer.indexOf(SPLIT_COMMENT_OPEN, close + SPLIT_COMMENT_CLOSE.length);
+    } else {
+      index = buffer.indexOf(SPLIT_COMMENT_OPEN, index + SPLIT_COMMENT_OPEN.length);
+    }
   }
-  return count;
+  return offsets;
 }
 
 /**
@@ -96,13 +117,12 @@ export function measureOne(root, guideRel) {
     const reason = error && error.code === "ENOENT" ? "GUIDE_MISSING" : "GUIDE_UNREADABLE";
     return { ok: false, refusal: { reason, where } };
   }
-  const marker = Buffer.from(SPLIT_MARKER, "utf8");
-  const occurrences = countOccurrences(buffer, marker);
-  if (occurrences > 1) {
+  const markerOffsets = splitMarkerOffsets(buffer);
+  if (markerOffsets.length > 1) {
     return { ok: false, refusal: { reason: "SPLIT_MARKER_DUPLICATE", where } };
   }
-  const isSplit = occurrences === 1;
-  const bytes = isSplit ? buffer.indexOf(marker) : buffer.length;
+  const isSplit = markerOffsets.length === 1;
+  const bytes = isSplit ? markerOffsets[0] : buffer.length;
   const totalBytes = buffer.length;
   const status = bytes <= DEFAULT_CEILING_BYTES ? "ok" : "over";
   return {
