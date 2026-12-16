@@ -77,6 +77,36 @@ test("a guide under the ceiling is ok, and a guide over it exits 1 with the meas
   }
 });
 
+test("a prose mention of the token is not a split marker, and an unterminated comment is prose too", () => {
+  const space = workspace();
+  try {
+    // A guide whose prose mentions the token once: the whole file is the measured
+    // guide (whole-file scope), never a phantom split prefix.
+    const prose = `# Guide\n\nWe keep a \`host-byte-split\` marker in this guide.\n\n${"x".repeat(200)}\n`;
+    write(space.dir, "AGENTS.md", prose.repeat(180));
+    const proseResult = run(space.dir);
+    assert.equal(proseResult.status, 1, proseResult.stdout);
+    const proseReport = measureGuide(space.dir, "AGENTS.md");
+    assert.equal(proseReport.rows[0].scope, "whole-file", "a prose mention is not a declared split point");
+    assert.equal(proseReport.rows[0].status, "over");
+
+    // The real comment form still measures: prefix ahead of the comment.
+    const commentForm = `# Guide\n\n${"a".repeat(1000)}\n<!-- host-byte-split: tail -->\n${"b".repeat(3000)}\n`;
+    write(space.dir, "AGENTS.md", commentForm);
+    const commentResult = run(space.dir);
+    assert.equal(commentResult.status, 0, commentResult.stdout);
+    assert.match(commentResult.stdout, /split-prefix/);
+
+    // An unterminated comment opener is prose (no close, no marker).
+    write(space.dir, "AGENTS.md", `# Guide\n\nsplit marker: <!-- host-byte-split but never closed\n\n${"x".repeat(200)}\n`.repeat(180));
+    const unterminated = run(space.dir);
+    assert.equal(unterminated.status, 1, unterminated.stdout);
+    assert.equal(measureGuide(space.dir, "AGENTS.md").rows[0].scope, "whole-file");
+  } finally {
+    space.dispose();
+  }
+});
+
 test("a declared split marker measures the transfer prefix, never the whole tail", () => {
   const space = workspace();
   try {

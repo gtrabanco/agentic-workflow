@@ -188,6 +188,7 @@ Strictly additive: the unit adds one runner command, two template docs and doctr
 
 - **Tier** — `standard` · **Task Size** — understood, contained, resumable-from-diff
 - **Named high-risk item** — none — not a high-tier unit
+- **Correction batch (2026-12-16, L2)** — re-classified at the same paths plus the two ledgers: `standard` again (`ceremony tier classify`, verdict on file in this session's evidence); route `local-minimal`, ledgers appended to the same M/L files (PE-009…PE-011, O13–O14), never a retrofit
 
 ## Future
 
@@ -306,6 +307,10 @@ record | discriminated-at: <red-sha>, restored green at <green-sha> | the litera
 red-evidence | · red: exit <n>, <x> pass / <y> fail | the mutated run's failure typed beside the record
 ```
 
+- **L2** — 2026-12-16, the correction request, verbatim:
+  ```
+  Apply to this repository: triage and fix those that deserve to fix but understand the context before fix and check you haven't broke another different thing, if you have done, start the loop again until you fixed full symbol/related stuff
+  ```
 - **L1** — 2026-12-16, the request, verbatim:
   ```
   Apply to this repository: issue #807
