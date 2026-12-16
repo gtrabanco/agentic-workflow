@@ -86,7 +86,7 @@ project can never silently drop a global glob or lower a requirement.
 | `batchScheduler` | base | `{ "surfaces": [] }` | the project's lane trees for the batch scheduler, one project-relative directory per entry (`src/pages`, `apps/web`). Empty means *undeclared*: the shipped roots are recognized and the project's own top-level directories are discovered, so an unconfigured project still plans in parallel lanes. A non-empty list is authoritative for that project and a directory it omits resolves to nothing. A wildcard, an absolute path and a `<name>` metavariable are refused by path. Owner of the vocabulary's meaning: [PLAN.md](../../skills/batch-scheduler/references/PLAN.md) § The surface vocabulary (issue #716) |
 | `extensions` | base | `{ "enabled": false, "consent": [] }` | project-declared extensions (issue #859): `enabled` is the shipped-off master switch, `consent` names — one directory at a time — the extensions under `.agentic-workflow/extensions/<name>/` an operator agreed to run. Declaring an extension is never loading it: an extension the switch enables but the list omits stays inert and names this file. The gate reads the **project** scope only — a global `extensions` section grants nothing, because the code it would authorize is the project's. The descriptor's own shape, its contract version and its refusal states are the crate's published contract ([the crate README](../../packages/agentic-workflow/README.md) § Extension contract), never a second copy here |
 | `secretsScan` | base | `{ "extraRules": [], "canaries": [] }` | the secret scan's project-declared extension shapes and canary prefixes (issues #937 S4, #969): `extraRules` is a list of `{ "name", "pattern", "description" }`, where `name` is the lower-case slug the finding prints, `pattern` is a JavaScript regular expression matched against each added line, and `description` says what the shape is. The scanner matches them beside its closed provider table and refuses a name that shadows a shipped rule — the table stays that vocabulary's owner (IR11). `pattern` is compiled when the config is validated, so an uncompilable expression is a config refusal rather than a scan-time surprise. `canaries` is a list of constant canary prefixes (never full values — an entry whose own form clears the scan's payload floors is refused at validation and by the scanner, so no canary value enters config or tree), matched literally at a token boundary so a tracked line carrying one is the typed fail-closed `secret-canary-match` finding that names the rule and file:line and never echoes the value. Both lists default empty (the shipped table alone, no canary rule). Owner of the scan's declared level: `.agentic-workflow/hooks/README.md` §Push-range secret scan |
-| `relay` | base | `{ "seam": "ask" }` | the owner's default answer at the lane's Relay seam: `ask` (the question stays open — the shipped default, and what an absent key means) or `inline` (the relay-or-inline question preselects the inline per-phase hand-off). It never skips the question and never bypasses pi-web's own `dispatch_relay` human-consent gate, so there is no `auto` value; see [The Relay seam](#the-relay-seam--relayseam). Owner of the seam's meaning: [RELAY.md](../../skills/unit-lane/references/RELAY.md) §The seam's default (issue #722) |
+| `relay` | base | `{ "seam": "relays", "transport": "auto" }` | two keys, both read by the lane. `seam` is the owner's answer at the lane's relay-or-inline question: `ask` and `inline` keep the #722 behavior (the question is printed with no preselection, or with the inline per-phase hand-off preselected), while `relays` (the shipped default, and what an absent key means) and `never` are the **decided** answers the lane executes by code — no question is printed. Neither value bypasses pi-web's own `dispatch_relay` human-consent gate, so there is no `auto` value; see [The Relay seam](#the-relay-seam--relayseam). `transport` is the transport a leg dispatches on: `auto` (the shipped default, and what an absent key means) probes the consented extension transports, then pi-web's session-dispatch bridge, then the subagent transport; `subagent` and `pi-web` pin one and fail closed named when it is unavailable; see [Transport](#transport--relaytransport). Owners of both meanings: [RELAY.md](../../skills/unit-lane/references/RELAY.md) §The seam's default and §Transport (issues #722, #963) |
 | `pi` | extension | routing defaults | `default`, `commands`, `onUnavailableRoute`, `onSettle`, `recommendedModels`, `profiles`, `profileOrder`, `profileFallback`, `passes`, `subagents`, `stateFlow`, `toolChoice` (`enabled: true`, `mode: "block"` — the command-time `rg`/`bun` carrier; `mode: "rewrite"` forwards instead of refusing), `phaseBatching` (`enabled: false` — the model-aware phase-batching switch; see [Phase batching](#phase-batching)), `guardPlugins` (`enabled: true`, `guards: {}` — the project's own guards, declared as data; see [Guard plugins](#guard-plugins)) |
 
 Unknown keys are refused, never merged or coerced, and a value that does not
@@ -102,19 +102,73 @@ In a pi-web session whose unit packet is unapproved (`bootstrap-needed` or
 `draft`), the lane asks one question — Relay legs, or the inline per-phase
 hand-off — and stops for the answer (owner:
 [RELAY.md](../../skills/unit-lane/references/RELAY.md) §Bootstrap). `relay.seam`
-records which answer that question preselects:
+records the owner's answer for that question:
 
 ```jsonc
 { "relay": { "seam": "inline" } }   // the inline answer is preselected; the question is still asked
 ```
 
-- `ask` is the shipped default; an absent key = `ask`.
-- `inline` preselects the inline answer for that one question. It never skips the
-  question, never dispatches, and never bypasses pi-web's own `dispatch_relay`
-  human-consent gate — there is no `auto` value.
+- `relays` is the shipped default; an absent key = `relays`. It is a **decided**
+  answer: every unit seeds its baton and dispatches every leg, and the question
+  is never printed.
+- `never` is the other decided answer: every unit runs inline per-phase, the
+  question is never printed.
+- `ask` keeps the #722 meaning — the question is printed with no preselection.
+- `inline` keeps the #722 meaning — the question is printed with the inline
+  per-phase hand-off preselected. Under either non-decided value the question is
+  still asked, nothing is dispatched by the key, and it never bypasses pi-web's
+  own `dispatch_relay` human-consent gate — there is no `auto` value.
+- A decided answer executes **by code, not by question**: the lane reads the
+  resolved value and acts on it. The host's per-call dispatch consent and the
+  subagent delegation policy stay exactly as they are — only the lane's own
+  question is collapsed (issue #963 D5). The seam records the lane's answer,
+  never the operator's consent (issue #722).
 - The router is the key's runtime consumer: `unit-route` prints the resolved
   value on its `relay-seam:` line beside `relay-next:`, and the lane reads that
-  line rather than the file.
+  line rather than the file. `ask` and `inline` resolve byte-identically to the
+  #722 behavior, so a #722-era config file changes nothing (issue #963 S11).
+
+### Transport — `relay.transport`
+
+The dispatch tool resolves which transport carries a relay leg. `relay.transport`
+records what it probes for (owner:
+[RELAY.md](../../skills/unit-lane/references/RELAY.md) §Transport):
+
+- `auto` is the shipped default; an absent key = `auto`. Dispatch time resolves
+  in the owner's order (issue #963 D6): a consented extension transport first
+  (the #859 contract: `extensions.enabled` + `consent[]`, off by default), then
+  pi-web's `pi-web:session-dispatch:v1` bridge when the daemon answers, then the
+  `subagent` transport — which is always available, so pi-web absent still keeps
+  legs alive. A probe that fails degrades on the receipt with its reason; it
+  never falls back silently.
+- `subagent` pins the `pi-extensible-workflows` subagent transport (the shared
+  manager handle, never a second manager).
+- `pi-web` pins the bridge transport; an explicit value skips the probe and fails
+  closed **named** when its transport is unavailable — it never silently inherits
+  `subagent`. The bridge's own human-consent gate stays intact.
+- A third-party transport is a project extension under
+  `.agentic-workflow/extensions/<name>/` (issue #859), reached through `auto`'s
+  discovery — the closed vocabulary is the shipped natives only
+  (`RELAY_TRANSPORTS`: `auto`, `subagent`, `pi-web`).
+- The resolved transport and its source are recorded on the receipt
+  (`transport: <transport> (<source>)`, printed by `relay check` and
+  `relay tiers`) and one line in the packet log names the transport used
+  (issue #963 D10).
+
+| Value | What it does | What it never does |
+|---|---|---|
+| `auto` (shipped default, absent = `auto`) | probes consented extensions, then the pi-web bridge, then `subagent` | fall back silently — a failed probe degrades on the receipt with its reason |
+| `subagent` | runs the leg through the shared subagent manager | bypass the subagent delegation policy |
+| `pi-web` | emits on `pi-web:session-dispatch:v1` | dispatch with no bridge — an explicit unavailable value refuses named |
+
+Both keys pass the config policy's four questions as the unit's SPEC answers
+them (issue #963 S9): they are operator policy, not derivable (1); both are
+cross-tool lane behavior, so the base `agentic-workflow` file (2); the schema
+owner is `packages/agentic-workflow-schema/src/config.ts` — `RELAY_SEAMS` and
+`RELAY_TRANSPORTS` with `RELAY_SEAM_DEFAULT` and `RELAY_TRANSPORT_DEFAULT` —
+with `config.schema.json` generated from it (3); the rows and sections here,
+`.changeset/963-relay-crate-ownership.md`, and the roadmap row are the
+distribution half (4).
 
 ## Phase batching
 
@@ -337,7 +391,11 @@ publishes, and the default each one resolves to.
 
   // batchScheduler — The batch scheduler's lane vocabulary.
   // default: {"surfaces":[]}
-  // "batchScheduler": {"surfaces":[]}
+  // "batchScheduler": {"surfaces":[]},
+
+  // relay — The lane's Relay seam answer and the transport a leg dispatches on.
+  // default: {"seam":"relays","transport":"auto"}
+  // "relay": {"seam":"relays","transport":"auto"},
 }
 ```
 
