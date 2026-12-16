@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://github.com/gtrabanco/agentic-workflow/packages/agentic-workflow-schema/batch-plan.schema.json",
   "title": "agentic-workflow batch plan v4",
-  "description": "The deterministic batch scheduler's machine envelope (issues #449 and #460): parallel-execution batches over the live work graph, one lane per surface, facts only — the planner never launches. v2 adds the lifecycle delta (`new_issues[]`, `closed_since[]`), the triage-readiness flag (`triaged`) and the `untriaged`/`soft-deps-open` reason kinds; v3 (issue #509) adds the `label_blocked[]` category and its summary count; v4 (issue #621) publishes `claimed_surface`, the declared surfaces a live branch does not cover, as a non-empty array of surface keys.",
+  "description": "The deterministic batch scheduler's machine envelope (issues #449 and #460): parallel-execution batches over the live work graph, one lane per surface, facts only — the planner never launches. v2 adds the lifecycle delta (`new_issues[]`, `closed_since[]`), the triage-readiness flag (`triaged`) and the `untriaged`/`soft-deps-open` reason kinds; v3 (issue #509) adds the `label_blocked[]` category and its summary count; v4 (issue #621) publishes `claimed_surface`, the declared surfaces a live branch does not cover, as a non-empty array of surface keys; issues #854 and #865 add the `file-overlap` and `cohesion-split` reason kinds — vocabulary only, so the version stays 4.",
   "type": "object",
   "additionalProperties": false,
   "required": ["contract", "version", "schema", "source_revision", "degraded", "batches", "blocked", "launched", "findings", "new_issues", "closed_since", "label_blocked", "summary"],
@@ -60,7 +60,7 @@
           "additionalProperties": false,
           "required": ["kind", "detail"],
           "properties": {
-            "kind": { "enum": ["satisfied-inputs", "surface-conflict", "soft-ordered", "untriaged", "soft-deps-open", "file-overlap"] },
+            "kind": { "enum": ["satisfied-inputs", "surface-conflict", "soft-ordered", "untriaged", "soft-deps-open", "file-overlap", "cohesion-split"] },
             "detail": { "type": "string", "minLength": 1, "maxLength": 1024 }
           }
         },

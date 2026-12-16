@@ -282,7 +282,7 @@ describe("owner parity (S11)", () => {
     content: fs.readFileSync(path.join(ROOT, relative), "utf8"),
   }));
 
-  it("classifies the same headings as the markdown tree, on every tracked document", () => {
+  it("classifies the same headings as the markdown tree, on every tracked document", { timeout: 90000 }, () => {
     const files = corpus.map((entry) => entry.relative);
     assert.ok(files.length > 500, `the corpus shrunk: ${files.length} files`);
     const drifted = [];
