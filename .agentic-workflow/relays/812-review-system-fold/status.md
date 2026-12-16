@@ -3,7 +3,7 @@
 State: Active
 Legs: 1 → 2
 Phase: P3
-Location: branch `feat/812-review-system-fold` @ 64f16cdb0
+Location: branch `feat/812-review-system-fold` @ f5445b0e8
 Progress: P2 (slice 6) landed — the prose-to-machine audit table at `docs/features/812-review-system-fold/research.md` (99-row corpus, 35 mechanical rows: 11 cite existing producers, 3 filed as child issues #1012/#1013, 18 judgment-needed rejections, 1 over-engineered, 1 by the file's own contract, 1 #1002-A.4 cross-ref); S6 obligations O9/O10 verified; the design+plan pass P-line recorded (ce56d706b)
 Evidence: `docs/features/812-review-system-fold/SPEC.md` · its `## Log` `E` lines, never copied here
 Gaps: P3–P12 unexecuted (P3 = slice 9 consumer side, next); the relay packet's `dispatch` line reads unresolved (tier route config) — the lane's own relay seam, not this leg's
