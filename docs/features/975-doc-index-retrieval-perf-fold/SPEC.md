@@ -1,8 +1,8 @@
 ---
 type: feature
 scope: large
-# ac-hash: set by the design step after the acceptance criteria settle
-roadmap_summary: Fold umbrella for the doc-index retrieval perf family (867/868) — four slices in ROI order: lazy embedding loads, batched git/gh sensor reads, sqlite-vec (native-dependency exception decided at design), dimensionality reduction behind the A/B fixture; each slice keeps its origin issue's ACs verbatim.
+ac-hash: b6b94de1d4c7bcfec670c37a59b6d71757f5e71214f4493d4aa72d1c31a2ec4e
+roadmap_summary: Fold umbrella for the doc-index retrieval perf family (867/868) — slices: optimized full-pool JS now, sqlite-vec behind the measured escalation gate (~22k vectors), GraphQL+windowed sensor reads, dimensionality behind the decide-for-me A/B fixture; each slice keeps its origin issue's ACs verbatim.
 ---
 
 # 975 — doc-index-retrieval-perf-fold
@@ -96,36 +96,62 @@ re-cut time (S4 ships or is recorded negative; #867's store-size AC is S4's
 outcome either way).
 
 - **AC1 (S1)** — `doc query` warm latency < 1s (currently 2.5s per #867; probe
-  2026-12-16: vector-pool fetch+score ≈ 1.08s on this repo's live store).
-  Validator: the benchmark probe (design step names it) `matches <1s>`.
+  2026-12-16: vector-pool fetch+score ≈ 1.08s on this repo's live store, worst
+  shape ≈ 2.1s). Validator: the benchmark probe (D1's funnel, design-declared
+  bench case) `matches <1s>` — result-identical ordering pinned by the parity
+  fixture.
+- **AC1a (S1/D1)** — the escalation gate is recorded and machine-readable: the
+  unit's decisions.md D1 names the measured per-vector floor (~45μs composite:
+  fetch ≈ 33μs + score ≈ 12.5μs per vector on the live store, E7) and the ~22k
+  vector count at which optimized full-pool JS crosses the <1s band;
+  `sqlite-vec` (slice 3) arms only when a store's embedded count crosses it.
+  Validator: readback — decisions.md D1 + sources.md E7 carry the two numbers.
 - **AC2 (S2)** — `workflow-status` latency < 8s (currently 11.5s per #867; probe
-  2026-12-16: 6.6–7.1s on this box — the slice must not regress it and must
-  reduce it on the forge-latency-dominated shape). Validator: `workflow-status
+  2026-12-16: 6.6–7.1s on this box). Validator: `workflow-status
   --json-only` wall-probe `<8s>` + Envelope v2 byte contract unchanged.
+- **AC2a (S2/D3)** — the eager forge dimension (three REST reads + the
+  associations read, ≈2.8s measured) answers through one GraphQL call
+  (0.76–1.2s measured, same facts incl. authorAssociation), and the lazy
+  `allPrStates` read is windowed per D3: outside-window done-row PRs resolve
+  optimistically-merged instead of authoritatively (the owner-accepted
+  semantics change; the PR-494 class is the recorded degradation), removing
+  the ~2.5s authoritative read from every poll on this shape. Validator: the
+  sensor suites green + one-spawn census probe `matches <≤ 2 forge spawns per
+  run>`.
 - **AC3 (S2)** — the sensor's facts are byte-identical (Envelope v2): every
   field the 14-spawn shape published, the one-batch shape publishes.
   Validator: `bun test packages/agentic-workflow/test/workflow-status-sensor.test.mjs`
   exits 0.
-- **AC4 (S3)** — sqlite-vec extension loads successfully on all supported
-  platforms (Linux x64/arm64, macOS x64/arm64, Windows x64) — with the platform
-  matrix documented (`#868 AC1`) and the graceful-degradation marker
-  `unavailable-sqlite-vec` when it cannot (`#868 AC4`). Validator: load-probe
-  suite green on the local platform + documented matrix.
-- **AC5 (S3)** — vector search returns identical results to the current JS
-  implementation within floating-point tolerance (`#868 AC2`); cosine
-  computation < 150ms on 13k vectors (`#868 AC3`). Validator: the parity
-  fixture suite (design names the fixture) `matches <within tolerance>` + the
-  probe `<150ms>`.
-- **AC6 (S1/S4, conditional)** — embedding store size < 100MB (currently
-  ~290MB/#867 AC3 — this store: 246.8MB) and hybrid search precision within 5%
-  of baseline (`#867 AC4`) — satisfied by the dimensionality slice if it ships,
-  recorded as the design-measured negative otherwise (never silently dropped).
+- **AC4 (S3/D1-D2, conditional)** — sqlite-vec ships **only when the D1
+  escalation gate arms** (a store's embedded count crosses ~22k): the extension
+  loads successfully on all supported platforms (Linux x64/arm64, macOS
+  x64/arm64, Windows x64) — with the platform matrix documented (`#868 AC1`) and
+  the graceful-degradation marker `unavailable-sqlite-vec` when it cannot
+  (`#868 AC4`); at or below the gate the JS path carries #868's surviving ACs
+  and the extension stays out of the dependency set. Validator: the gate
+  probe (store count vs the D1 threshold) names which arm holds + load-probe
+  suite green on the local platform + documented matrix (when armed).
+- **AC5 (S3, conditional)** — when the gate arms: vector search returns
+  identical results to the current JS implementation within floating-point
+  tolerance (`#868 AC2`; measured: identical top-5 ordering, distance = 1 −
+  similarity); cosine computation < 150ms on 13k vectors (`#868 AC3` — recorded
+  as box-measured, 234–258ms on this box's 15k, with the number honestly
+  recorded rather than inflated). Validator: the parity fixture suite
+  `matches <within tolerance>` + the box-receipted probe line.
+- **AC6 (S4/D4, conditional)** — the A/B fixture (D4: live-store 15,053
+  vectors × this repo's retrieval-probe query set, metric = fused top-K rank
+  agreement, 4099-dim vs 512-dim) measures the dimensionality trade: S4 ships
+  at ≤5% disagreement (satisfying #867 AC3 store <100MB — this store 246.8MB —
+  and #867 AC4 precision ≤5%), else the measured negative is recorded and both
+  ACs resolve with it (never silently dropped).
 - **AC7 (S1–S4)** — all existing tests pass — no regression in retrieval
   quality (`#867 AC5`, `#868 AC5`). Validator: the touched suites green + the
   project gate.
 - **AC8 (S1–S4)** — documentation updated with measured benchmarks
-  (`#867 AC6`) and, for the sqlite-vec slice, installation instructions and
-  platform support matrix (`#868 AC6`). Validator: docs-generate --check exits 0.
+  (`#867 AC6`) and, when slice 3 arms, sqlite-vec installation instructions and
+  platform support matrix (`#868 AC6`) + the #867 measured-slower-than-parallel
+  comment re-pinned only if S2 touches git batching (it does not — git stays
+  per-call). Validator: docs-generate --check exits 0.
 
 ## Impact
 
@@ -165,10 +191,11 @@ outcome either way).
 
 | Surface or consumer | Wiring this unit delivers | Status |
 |---------------------|--------------------------|--------|
-| Envelope v2 (`workflow-status`) | byte-identical contract preserved through the batched spawn — the invariant, not a change | held (AC3) |
-| `unavailable-sqlite-vec` degradation vocabulary | new declared degradation in the doc envelope's closed vocabulary | delivered in this unit (S3) |
-| sqlite-vec npm dependency | exact-pinned optionalDependency + provenance + install/platform matrix in the crate README | delivered in this unit (S3, per the design decision) |
+| Envelope v2 (`workflow-status`) | byte-identical contract preserved through the GraphQL eager read + windowed allPrStates — the facts, codes and section set unchanged; the merge-resolution semantics change (D3) is the owner-accepted degradation, recorded | held (AC3/AC2a) |
+| `unavailable-sqlite-vec` degradation vocabulary | new declared degradation in the doc envelope's closed vocabulary (schema `DOC_DEGRADATIONS` + runtime pattern + parity pin, one change) | delivered in this unit (S3, when the D1 gate arms) |
+| sqlite-vec npm dependency | exact-pinned optionalDependency + provenance + install/platform matrix in the crate README (D2; contingent on the D1 gate arming) | delivered in this unit (S3, conditional) |
 | perf benchmark fixture (`scripts/perf-benchmarks.mjs`) | new bench case(s) for the query funnel + catalogue rows (catalogue↔bench parity gate) | delivered in this unit (S1/S4) |
+| unit 65 decisions.md D11 | the D11 supersession promoted as D14 in 65's ledger (cross-unit decision, cited here) | delivered in this unit (design close) |
 | crate README docs | measured benchmarks + sqlite-vec install/matrix | delivered in this unit (AC8) |
 | `@gtrabanco/agentic-workflow-schema` | n/a — no envelope or published vocabulary change (the degradation rides the existing doc-envelope degradation class) | n/a |
 
@@ -369,15 +396,29 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **P2** — 2026-12-16, research pass landed (sources ledger INV-001..013, E5/E6) · commit 85c1bd710.
 - **P3** — 2026-12-16, design pass staged (four open questions Q1–Q4 with
   receipts and options, ask pane cut, E7 floor probes) · commit 917fe6f0b.
+- **D3** — 2026-12-16, owner answers recorded (ask 2e2c04c2) — D1–D4 decision
+  rows in decisions.md; open questions 0; D11 supersession promoted to unit 65's
+  D14; ACs re-cut to the closed answers (AC1a escalation gate, AC2a GraphQL +
+  windowing, AC4/AC5 conditional, AC6 fixture-decided) · pending-commit.
 - **D1** — 2026-12-16, lane-routing decision (recorded in session; authority:
   the invocation + `aw-apply` §Routing evidence): the request arrived as the
   lane's own `--from-issue #975` invocation on the unit's prepared worktree —
   the lane runs, `aw-apply`'s unit-lane verdict confirms.
+- **D2** — 2026-12-16, owner answers Q1–Q4 (ask form 2e2c04c2, one batched
+  turn; authority: human-owner) — recorded as decision rows D1–D4 in
+  `decisions.md`'s open-questions block; highlights: funnel = B (result-
+  identical optimized full-pool JS) now with C (sqlite-vec) gated on the
+  measured ~45μs/vector floor crossing the <1s band (~22k vectors) — the
+  owner asked "cuando B escala a C" and the answer is the measured gate, now
+  written as AC1a; native-dep exception = A (adopt per #868 when armed);
+  sensor = GraphQL eager + windowed allPrStates (the semantics change accepted);
+  fixture = decide-for-me.
 
 ## Next
 
-Run the triage and paste its block, then the separated design step
-(high tier — no fusion).
+Design closed (D1–D4 recorded, ACs frozen, ac-hash stamped). The plan step cut:
+specs S1–S4 against the closed answers, freeze the planning ledgers (M/L:
+separate files), then `runner unit-doc validate` and the plan snapshot.
 
 ## References
 
