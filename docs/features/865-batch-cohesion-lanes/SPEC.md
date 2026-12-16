@@ -237,7 +237,7 @@ E7 | 2026-12-16 | `runner charter state --guide AGENTS.md --slots "Active object
 E8 | 2026-12-16 | `runner residual-classify --inventory --base main` | exit 0 | `{"contract":"residual-classify-inventory@1","rows":[]}` — the strictly-additive receipt; no retirement tasks | residual-classify
 E9 | 2026-12-16 | sha256 of `## Acceptance criteria` (sectionText semantics) | exit 0 | `ca3d9922ff0981810c3c91fea873c17a299d64a7b901af3f157063e7f9dfb351` — frozen into the frontmatter `ac-hash:` after the fused design+plan pass; the bun-module resolution needed `bun install` + a schema-package `bun run build` first (worktree fresh-clone residue) | ac-hash freeze
 E10 | 2026-12-16 | fused design+plan pass (one investigate→orient→ask→decide loop, carriers separated) | exit 0 | provenance search receipt: sources.md INV-001…INV-014 + CLAIM-001…CLAIM-010 all confirmed; ask backlog empty (`none` recorded in decisions.md); the placement decision recorded as the dated assumption + D-placement; AC freeze E9 | design+plan
-P1 | 2026-12-16 | progress | unit start: pre-spec + SPEC + triage + fused design/plan done on branch feat/865-batch-cohesion-lanes; commit `<this-commit>` — next: /execute-phase P1 (tier: cheap) after the owner answers the relay-vs-inline ask
+P1 | 2026-12-16 | progress | unit start: pre-spec + SPEC + triage + fused design/plan done on branch feat/865-batch-cohesion-lanes; commit 04bd1ecfb — next: /execute-phase P1 (tier: cheap) after the owner answers the relay-vs-inline ask
 
 ## Next
 
