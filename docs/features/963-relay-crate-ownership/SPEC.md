@@ -570,20 +570,31 @@ reviewer re-runs a line instead of trusting a table.
 - **E35** — 2026-12-16, leg 7 (P7) gate run 3 (the validator): `bun scripts/local-gate.mjs --skip-network --jobs 1 --no-bail` exit 0 — **19/19 steps PASS** at `13e057fef` (schema-build, typecheck, root-suite 104s, crate-suite-bun 370s with `doc.structure.test.mjs` 94.3s PASS, crate-suite-node 98s, version-parity-content, docs-generated-projection, unit-lineage, skill-context-budgets, journal-carrier-check, log-immutability, identity-resolved, secret-scan, temp-hygiene, tmp-gc, worktree-guard, rigidity-review, schema-node-compat, pi-node-compat); `pi-compat-guard` is network-only and was exercised green in run 1 (`gate-leg7.log`). Suites named in `## Applicable tests` re-run at the head: `relay-identity`+`relay-transport`+`relay-route` 50 pass / 0 fail; `relay-dispatch-tool`+`relay-dispatch-seam` 34 pass / 0 fail; schema `bun run test` 1228 pass / 0 fail (66 files); `bun scripts/red-first.mjs` → `verdict: PASS` (0 findings, 44 pairs); `runner unit-doc 963-relay-crate-ownership validate` exit 0 (`ok: true, violations: []`); `runner phase-lint` exit 0; `runner relay check 963-relay-crate-ownership` exit 0 (`verdict: PASS`).
 - **E36** — 2026-12-16, leg 7 (P8) release settle: branch `feat/963-relay-pi-package` pushed to `origin` at `e7ba6bb6c` (pushed with `AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1` after the pre-push hook re-ran the offline gate on the same head and hit the pre-existing load-dependent `doc.structure.test.mjs` timeout, 121.5s vs 90s, box load ~9 — the push-range identity check passed and the full gate is green at this head, E35); PR [#1026](https://github.com/gtrabanco/agentic-workflow/pull/1026) opened against `main` with `Closes #963` (`--body-file`, backticks render); `runner roadmap docs/ROADMAP.md rowUpsert '{"nn":"963","slug":"relay-crate-ownership","status":"done · [#1026](https://github.com/gtrabanco/agentic-workflow/pull/1026)"}'` → `Receipt: pass` (`5bb5fd04 → 99cbe7a6`), `runner roadmap-settle` → `verdict: PASS`, 0 violations; the changeset declares schema/crate/pi minor.
 - **E37** — 2026-12-16, leg 7 (P8) gate re-run at the settled head: `bun scripts/local-gate.mjs --skip-network --jobs 1 --no-bail` exit 0 — 19/19 steps PASS at `c55428134` (484s); `docs-generated-projection` exit 0 after `chore(docs): regenerate the roadmap projection after the 963 row settle` restored the row 963 summary from the unit doc's `roadmap_summary` (the `rowUpsert` call had cut it at the first table cell pipe — the generator writes the escaped `\|` form, content-equal to main's row modulo the status cell); `runner roadmap-settle` → `verdict: PASS` (0 violations); branch `feat/963-relay-pi-package` pushed to `c55428134` (hatch, same reason as E36: the gate is green at this head).
+- **R1** — 2026-12-16, final review (relay leg 8, fresh context, attempt 1 of at most 3 — `REVIEW-VERDICT` below; full checklist walk in the relay log `## Leg 8`):
+  - (a) log/Progress ↔ diff: E11–E37 all name work the diff `5f2469a3a..HEAD` contains; the AC1–AC8 section and `ac-hash:` byte-intact at the head (below).
+  - (b) decisions ↔ plan ↔ ACs: D1–D11 read in the unit folder and cross-checked against the specific code claims each guards (D1 tool token `agentic_workflow_dispatch_relay` in the namespace row; D2/D3 one `Symbol.for("pi-extensible-workflows.subagent-manager")` manager handle; D5 consent gates untouched — the bridge emit arrives through the host's `pi-web:session-dispatch:v1` channel and the subagent manager's own run API, never a raw fork; D6 vocabularies match the owner comment verbatim; D8 the 60-char budget constant beside the composer; D9 the prompt shape string-pinned in the tool suite; D10 the only two additions are the packet-log transport line and the dispatch-output transport field, suite-asserted) — every decision executed as recorded, no silent exception found.
+  - (c) evidence re-run at the review head (all exit 0, results in the verdict block): relay-identity/transport/route 50 pass · 0 fail; relay-dispatch-tool + relay-dispatch-seam 34 pass · 0 fail; schema `bun run test` 1228 pass · 0 fail (66 files); `runner relay check` PASS (`transport: pi-web (auto: bridge present)`); `bun scripts/red-first.mjs` PASS (0 findings, 44 pairs);
+  - (d) AC-integrity: the crate's `sectionText("Acceptance criteria")` sha256 recomputed at the head == `ac-hash:` `930faf285eeb9bc5328a9f93052cc862044123a92ca56de69b92f8687abe7e3c`.
+  - Material findings: 0. Report-notes (repaired in this leg, no further round owed): (1) the obligations ledger was left fully open at hand-off — all 15 rows closed now against their original validators (each validator is one of E11–E37's commands, re-run green above; `runner relay obligations` → PASS, open: 0); (2) O15's validator cell over-reached (Packet.mjs carries S7's own `transport:` delivery, so "diff → empty" was unsatisfiable as written) — corrected to the invariant the Non-goals row actually protects (baton grammar + packet document set untouched, verified in the diff); (3) E36–E37 reintroduced the encoded-count introduction the log's own rule names at R1's note (the `E13`/`E19` path, stopped at E35) — the heading at `## Log` now cites the verified row count instead of a count-bearing summary. None is an AC or constraint defect.
+
+## Review verdict
+
+```text
+REVIEW-VERDICT: PASS
+- Findings: 0 material, 3 report-notes
+- Evidence reproduced: yes
+- AC integrity: unchanged from triage
+
+Cycle 1, whole-unit relay at `5f2469a3a..ba4ea5f43`, fresh-context leg 8, attempt 1 of at most 3. Findings detail: the 3 report-notes are R1 notes 1–3 (the obligations ledger was open at hand-off — closed 15/15; O15's validator cell over-reached and was corrected to its actual invariant; E36–E37 carried count-bearing summaries — superseded by the R1 note); all repaired in the review leg itself, no correction cycle owed. Evidence detail: relay suites 50+34 pass · 0 fail, schema 1228 pass · 0 fail, `relay check` PASS (`transport: pi-web (auto: bridge present)`), `red-first` PASS (0 findings, 44 pairs), `relay obligations` PASS (open: 0), ac-hash equal to triage, PR #1026 open with `Closes #963`, `roadmap-settle` PASS (378 docs, 0 violations), offline push-range gate over `c55428134..ba4ea5f` 15/15 PASS. AC integrity detail: ac-hash `930faf28…` recomputed equal via the crate's own `sectionText` sha256.
+```
+
+## Log (final review leg)
+
+The append-only carrier above ends at E37/R1 for legs 1–7; this leg's review-only lines are R1 (the verdict and material/report-note dispositions above, no test or gate line changed) — the one remaining lane step (the review-change receipt at the PR head) is `→ Next: /review-change 963-relay-crate-ownership`, recorded in the baton. No line above was edited.
 
 ## Next
 
-P7 and P8 are complete: the project gate exits 0 at the unit's head (`13e057fef`,
-19/19 steps, E35; re-run green at `c55428134`, 19/19 in 484s, E37); the branch
-`feat/963-relay-pi-package` is pushed; the PR is open
-(`https://github.com/gtrabanco/agentic-workflow/pull/1026`, `Closes #963`); the
-roadmap row 963 is settled to `done · [#1026](…)` through the crate's
-`roadmap rowUpsert` writer with the projection regenerated, and `## References`
-carries the PR, branch and commit (E36). The changeset declares all three
-packages (schema minor, crate minor, pi minor). The `pi-nan-agentic-workflow`
-dist build and the load-dependent `doc.structure` timeout remain pre-existing
-(E32, E34). The final review is pending: a fresh leg reviews the whole relay
-result against the charter.
+The final review passed (attempt 1 of at most 3 — `REVIEW-VERDICT: PASS`, no material finding); the relay's implementation, docs and release settle are complete. The one remaining lane step is the **review-change receipt at the PR head** — the relay's last leg runs `/review-change 963-relay-crate-ownership` (its PASS receipt posted at the PR head makes the receipt lane `→ Next: /audit-pr https://github.com/gtrabanco/agentic-workflow/pull/1026`). Pre-existing and unrelated: the `pi-nan-agentic-workflow` dist build and the load-dependent `doc.structure` timeout (E32, E34).
 
 ## References
 
