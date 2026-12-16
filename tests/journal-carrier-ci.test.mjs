@@ -2,7 +2,8 @@
 // test-obligation: protects=.github/workflows obligations=contract,failure-path,convention
 
 /**
- * journal-carrier-ci.test.mjs — the carrier's PR-time check (issue #783 S2).
+ * journal-carrier-ci.test.mjs — the carrier's forge-time check (issue #783 S2,
+ * re-cut when the dead PR trigger was replaced by a workflow_run follower).
  *
  * The only machine gate over fragment *shape* used to be `journal-carrier-check`
  * in the local gate, which rides the pre-push hook. A commit that skips its hook
@@ -11,22 +12,46 @@
  * whole week fail-closed. The shape gate was red on `main` and nothing on the
  * forge had looked.
  *
- * So the check gains a second carrier: a `pull_request` job over
- * `.agentic-workflow/journal/**`. Two properties make that carrier worth having
- * rather than decorative, and both are asserted here rather than described:
+ * The first cut checked the carrier on `pull_request` over the carrier's
+ * paths — and was recursion-dead for the one PR that matters most: the weekly
+ * batch is created with `GITHUB_TOKEN` (the repo carries no JOURNAL_PR_TOKEN
+ * secret), and GitHub never runs a workflow for an event that token created.
+ * Every weekly journal PR shipped a startup-failed run with zero jobs and a
+ * red X (PR #1010, run 49699812590); no `if:` can help, because the run dies
+ * before any job exists.
+ *
+ * So the check follows the aggregation instead of the PR event. A
+ * `workflow_run` job on `journal-aggregate` fires in the base repository's
+ * context regardless of the token that created the batch PR, waits for the
+ * aggregation to settle, and only behind a successful push checks out the
+ * tree the aggregation produced (`workflow_run.head_sha` — the batch PR's
+ * head) and runs the gate's own argv. Per-branch coverage for human commits
+ * keeps its older carriers: the local gate's `journal-carrier-check` (the
+ * pre-push hook) and the aggregator's own fail-closed validate-then-mutate,
+ * whose receipt is now teed into the run summary visible on the forge.
+ *
+ * Three properties make this job worth having rather than decorative, and all
+ * are asserted here rather than described:
  *
  *  - **No second copy of the command.** The workflow runs the argv the local
  *    gate's `journal-carrier-check` step declares, read from `STEPS` — a
  *    literal copy would drift the day the step changes, which is exactly the
  *    two-grammar split the journal's own contract forbids;
- *  - **No masked verdict.** The job's status IS the command's exit code, and the
- *    refusal block reaches the run summary. A `|| true` here would make the job
- *    green over a carrier the aggregator refuses.
+ *  - **No masked verdict.** The job's status IS the command's exit code, and
+ *    the refusal block reaches the run summary. A `|| true` here would make
+ *    the job green over a carrier the aggregator refuses. The same visibility
+ *    contract covers the aggregator itself (CI-6): its receipt — refusal
+ *    names and the `quarantined` rows included — reaches the aggregation
+ *    run's summary;
+ *  - **The rejected censor stays rejected.** A pre-push
+ *    `journal aggregate --check` inside the aggregation step would refuse
+ *    what the aggregator quarantines (issue #927's mechanical-fault path) and
+ *    deadlock the weekly batch fail-closed. CI-6 forbids its return.
  *
- * The reproducer from the issue is frozen as a fixture (case `CI-5`): a carrier
- * holding a truncated fragment must be refused by the very command the workflow
- * runs, and the same carrier with the terminator appended must pass. Nothing
- * else is padded in.
+ * The reproducer from the issue is frozen as a fixture (case `CI-5`): a
+ * carrier holding a truncated fragment must be refused by the very command
+ * the workflow runs, and the same carrier with the terminator appended must
+ * pass. Nothing else is padded in.
  */
 
 import assert from "node:assert/strict";
@@ -41,6 +66,7 @@ import { DEPS, STEPS } from "../scripts/local-gate.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const WORKFLOW = ".github/workflows/journal-carrier.yml";
+const JOURNAL_WORKFLOW = ".github/workflows/agentic-workflow-journal.yml";
 const CARRIER = ".agentic-workflow/journal";
 const CLI = "packages/agentic-workflow/bin/agentic-workflow.mjs";
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
@@ -61,14 +87,18 @@ function assertTokensInOrder(text, tokens, label) {
   }
 }
 
-test("CI-1 a pull_request over the carrier's paths triggers the check", () => {
+test("CI-1 the carrier check follows the aggregation run, never the PR event", () => {
   const workflow = read(WORKFLOW);
-  // `pull_request_target` runs in the base repository's context with a writable
-  // token; this job reads a checked-out tree, so it must never be that trigger.
-  assert.doesNotMatch(workflow, /pull_request_target/u, "the carrier check reads the PR's own tree — a base-context trigger is a privilege footgun, never a convenience");
+  // A `pull_request` job over the carrier's paths was recursion-dead for the
+  // one PR that matters most: the weekly batch, created with GITHUB_TOKEN. No
+  // `if:` can save it — the run dies before any job exists.
   const trigger = workflow.slice(workflow.indexOf("on:"), workflow.indexOf("permissions:"));
-  assert.match(trigger, /^on:\n(?:(?!\S).*\n)*?\s+pull_request:/mu, "the check runs on pull_request");
-  assert.match(trigger, /paths:[\s\S]*?\.agentic-workflow\/journal\/\*\*/u, "the paths filter includes the fragment carrier");
+  assert.doesNotMatch(trigger, /pull_request/u, "the PR event is the dead trigger — a GITHUB_TOKEN-created batch PR never fires it (PR #1010, run 49699812590)");
+  assert.match(trigger, /workflow_run:/u, "the check rides the aggregation run's own event, which fires in the base context whatever token created the PR");
+  assert.match(trigger, /workflows:\s*\n\s*-\s*journal-aggregate/u, "the followed workflow is the weekly aggregator");
+  assert.match(trigger, /types:\s*\n\s*-\s*completed/u, "the follower waits for the aggregation to settle");
+  assert.match(workflow, /github\.event\.workflow_run\.conclusion\s*==\s*'success'/u, "a failed or skipped aggregation push leaves no new carrier to check");
+  assert.match(workflow, /github\.event\.workflow_run\.head_sha/u, "the job checks out the tree the aggregation pushed — also the batch PR's head");
 });
 
 test("CI-2 the workflow runs the gate step's argv instead of a copy", () => {
@@ -81,7 +111,7 @@ test("CI-2 the workflow runs the gate step's argv instead of a copy", () => {
 
 test("CI-3 a refusal is never masked into a green run", () => {
   const workflow = read(WORKFLOW);
-  assert.match(workflow, /set -o pipefail|set -euo pipefail/u, "a piped run needs pipefail or the command's exit code is the tee's");
+  assert.match(workflow, /set -o pipefail|set -euo pipefail|set -e pipefail/u, "a piped run needs pipefail or the command's exit code is the tee's");
   assert.doesNotMatch(workflow, /\|\|\s*true/u, "a masked refusal makes the job green over a carrier the aggregator refuses");
   assert.doesNotMatch(workflow, /continue-on-error/u, "the verdict is the command's exit code");
   assert.match(workflow, /GITHUB_STEP_SUMMARY/u, "the refusal block must reach the run summary, or a red run explains nothing");
@@ -124,7 +154,19 @@ test("CI-5 a truncated fragment is refused, and the terminator is the whole repa
   }
 });
 
-test("CI-6 the job reads the tree and nothing else", () => {
+test("CI-6 the aggregation run's receipt reaches the run summary, and the rejected censor stays rejected", () => {
+  const workflow = read(JOURNAL_WORKFLOW);
+  const step = workflow.split("- name: ").find((piece) => piece.startsWith("Aggregate into the week branch"));
+  assert.ok(step, "the aggregate step exists");
+  assert.match(step, /set -euo pipefail/u, "the step is fail-closed: an aggregate refusal fails it");
+  assert.match(step, /GITHUB_STEP_SUMMARY/u, "the receipt — refusal names and quarantined rows included — is visible in the run summary");
+  // The pre-push `--check` is deliberately absent: the aggregator is
+  // validate-then-mutate (issue #405) and a mechanical byte fault must reach
+  // quarantine, never deadlock the weekly batch (issue #927).
+  assert.doesNotMatch(step, /journal aggregate --check/u, "a pre-push --check would refuse what the aggregator quarantines and deadlock the week");
+});
+
+test("CI-7 the follower job reads the tree and nothing else", () => {
   const workflow = read(WORKFLOW);
   const permissions = workflow.slice(workflow.indexOf("permissions:"), workflow.indexOf("jobs:"));
   assert.match(permissions, /contents:\s*read/u, "the job needs the tree");
