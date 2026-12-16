@@ -571,9 +571,19 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   merged window · open issues with labels · associations), the REST reads stay
   as the declared fallback; `allPrStates` and the authoritative read are
   deleted per D3 and the optimistic-merged resolution leaves its window note.
-  BLOCKED: the frozen P4 red cases (1) and the pre-existing F2 (2) contradict
-  each other under Envelope v2 and D3 — an owner ruling is needed before this
-  phase can go green.
+  The frozen-test collision was resolved by owner ruling **D5** (ask f21b5912):
+  S2 case 1 now asserts `detail.open_prs`; F2 is superseded by D3 and pins the
+  optimistic-merged resolution + the window note (80cbd6bba).
+- **E15** — 2026-12-16, the P5 command (`env -u` ×4 provider vars, `bun test
+  packages/agentic-workflow/test/workflow-status-sensor.test.mjs`) · exit 0 ·
+  90 pass / 0 fail (2 bun-only pre-existing 5s test-timeout artifacts — P2
+  A:21 + F19 — fail on the unmodified base too): all 4 S2 cases + F2 pass.
+  Under the node runner only F1 is red, a pre-existing base-identical
+  JSON-artifact failure.
+- **E16** — 2026-12-16, the live receipts on this repo (a `gh` census shim logging argv, `/tmp` scratch cleaned): `workflow-status --json-only` wall **2.78s** (AC2 `<8s>`; 4.42s when the GraphQL call fell back to REST before the query fix) with **1 forge spawn** (`api graphql …`, the single eager read — AC2a `≤ 2`), zero degradations, `urgent.issues` 1, and the D3 window note in the observations. The first live probe caught two real query defects: `gh` expands `{owner}`/`{repo}` only with typed `-F` fields (a `-f` literal answers NOT_FOUND), and `Issue` has no `pullRequest` field (PR associations folded from the `openPrs` block).
+- **D5** — 2026-12-16, owner ruling (ask f21b5912, answered): the two frozen-test
+  collisions at P5 are repaired case-side — S2 case 1 asserts `detail.open_prs`;
+  F2 is superseded by D3's accepted optimistic-merged resolution.
 
 ## Relay seam (ask)
 
@@ -587,12 +597,11 @@ turn's final action. If "inline": run `→ Next:` P2 as its own turn.
 
 ## Next
 
-P5 is BLOCKED (E14): the S2 eager case asserts `envelope.pr.some(...)` though
-Envelope v2 pins `pr` to an object, and pre-existing F2 asserts the
-`--state all` read D3 deletes. The implementation (05056b1b1) is in place and
-2 of the 4 S2 cases pass; the remaining 2 + F2 need an owner ruling on the
-test cases before P5 can exit 0. AC1's live-store receipt is E12: warm
-667–1,051 ms vs shipped 1,112–2,110 ms, identical.
+P5 is green (E15, D5 ruling 80cbd6bba): the GraphQL eager read + windowed
+allPrStates landed (05056b1b1), the two frozen-test collisions repaired per D5.
+Next is P6 (S3 the measured gate) · P7 · P8 S4 · P9 docs · P10 gate · P11 PR.
+AC1's live-store receipt is E12: warm 667–1,051 ms vs shipped 1,112–2,110 ms,
+identical.
 
 ## References
 
