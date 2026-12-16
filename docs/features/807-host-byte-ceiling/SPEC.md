@@ -253,7 +253,19 @@ Frozen in [`planning-obligations.md`](planning-obligations.md) (M/L separate-fil
 
 ## Triaged steps
 
-n/a — local-minimal apply (`/aw-apply` local mode); no lane triage block is emitted for this unit.
+```text
+TRIAGE — 807-host-byte-ceiling (feature)
+Steps: research, design, plan, implement, tests, evidence, review, docs, release
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap, release: strong
+Skipped: none
+Budget: strong
+Fused: design + plan — one investigate→orient→ask→decide pass, carriers separated (activity-fusion@1)
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/807-host-byte-ceiling
+relay-seam: ask (relay.seam; absent = ask) — the question stays open
+relay-next: create .agentic-workflow/relays/807-host-byte-ceiling/ (charter → docs/features/807-host-byte-ceiling/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 807-host-byte-ceiling P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/807-host-byte-ceiling/status.md then dispatch_relay(packet: ".agentic-workflow/relays/807-host-byte-ceiling", leg: "1") as the final action · legs: 7 = 6 phases + 1 coherence review
+```
+
+Pasted verbatim from `runner unit-route --triage 807-host-byte-ceiling` (2026-12-16); this local-minimal apply executes inline (owner order), so the relay seam stays unaccepted and no leg is dispatched.
 
 ## Findings
 
@@ -299,10 +311,23 @@ red-evidence | · red: exit <n>, <x> pass / <y> fail | the mutated run's failure
   Apply to this repository: issue #807
   ```
 - **E1** — 2026-12-16, `bun packages/agentic-workflow/bin/agentic-workflow.mjs ceremony tier classify --paths <planned set>` · exit 0 · `tier: standard`, `risk-tier-verdict@1`, `signals: []` (pasted into `## Risk tier`).
+- **E2** — 2026-12-16, red commit `f222cc841` (`bun test packages/agentic-workflow/test/guide-bytes.test.mjs`) · exit 1 · module `../src/guide-bytes/index.mjs` missing — discriminated-at: `f222cc841`, restored green at `e7963cd13` · red: exit 1, 0 pass / 1 fail.
+- **E3** — 2026-12-16, green commit `e7963cd13` + `fae51d0b0` — `bun test packages/agentic-workflow/test/guide-bytes.test.mjs` · exit 0 · 9 pass / 0 fail.
+- **E4** — 2026-12-16, `bun packages/agentic-workflow/bin/agentic-workflow.mjs guide-bytes --root . --guide template/AGENTS.md --guide AGENTS.md --json` · exit 0 · `template/AGENTS.md` 31,982 B whole-file `ok`; `AGENTS.md` 32,756 B split-prefix `ok` (total 75,084 B, ceiling 32,768 B).
+- **E5** — 2026-12-16, `bun test packages/agentic-workflow/test/cli.surface.test.mjs packages/agentic-workflow/test/runner.dispatch.test.mjs packages/agentic-workflow/test/runner.distribution.test.mjs` · exit 0 · 24 pass / 0 fail.
+- **E6** — 2026-12-16, `bun test packages/agentic-workflow/test/single-repo-leaks.test.mjs` · exit 0 · 15 pass / 0 fail (one earlier run hit the suite's 5 s per-test budget under load; the re-run is the recorded green).
+- **E7** — 2026-12-16, `bun test tests/scaffold-guide.test.mjs tests/domain-separation.test.mjs tests/reading-coverage.test.mjs tests/invocation-drift.test.mjs tests/gate-producer-drift.test.mjs tests/guide-split.test.mjs tests/workflow-docs-index.test.mjs tests/cli-coverage.test.mjs packages/agentic-workflow/test/check-skill-context.test.mjs` · exit 0 · 81 pass / 0 fail.
+- **E8** — 2026-12-16, `rg -n "guide-bytes" skills/init-workspace/SKILL.md skills/init-workspace/references/UPGRADE.md skills/init-workspace/references/BOOTSTRAP_WRITE.md` · exit 0 · hits in all three files (`SKILL.md:315`, `UPGRADE.md:43,221`, `BOOTSTRAP_WRITE.md:28`).
+- **E9** — 2026-12-16, `bun packages/agentic-workflow/bin/agentic-workflow.mjs skill-context --documents` · exit 0 · `PASS context documents: 9 budgeted documents`; `skill-context --skill init-workspace` · exit 0 · `init-workspace 7976 est / 508 lines`, `PASS context budgets: 1 skills`.
+- **E10** — 2026-12-16, `bun packages/agentic-workflow/bin/agentic-workflow.mjs prose-gate-inventory --repo .` · exit 0 · `verdict: PASS`; `bun scripts/skill-lint.mjs` · exit 0 · `verdict: PASS`; `bun scripts/version-parity-gate.mjs --content` · exit 0 · `VERDICT: PASS`; `runner docs-generate --check` · exit 0 · `verdict: PASS`.
+- **E11** — 2026-12-16, `bun packages/agentic-workflow/bin/agentic-workflow.mjs test-budget --base main` · exit 0 · `TEST BUDGET — over · ratio: 84.75% · ceiling: 20% · added production: 236 line(s) · added test: 200 line(s)` — justified in `decisions.md` D5 (new CLI command with fail-closed branches; no padding).
+- **E12** — 2026-12-16, `bun packages/agentic-workflow/bin/agentic-workflow.mjs diff-guard --base main --unit 807` · exit 1 · `Lines: 1668 > 400 · Files: 27 > 8` — exceeded by the file move of the template guide's conventions body plus the docs ledgers/owner docs; recorded as exception D6, nothing shrunk.
+- **E13** — 2026-12-16, `bun packages/agentic-workflow/bin/agentic-workflow.mjs unit-doc 807-host-byte-ceiling validate` · exit 0 · `ok: true`, `violations: []`; `bun packages/agentic-workflow/bin/agentic-workflow.mjs scaffold-contract authoring docs/features/807-host-byte-ceiling/SPEC.md --workspace .` · exit 0 · `ACCEPTANCE MATCH`, `verdict SCAFFOLD OK`; `phase-lint` · exit 0 · `verdict PASS`.
+- **E14** — 2026-12-16, `bun scripts/local-gate.mjs --only skill-context-budgets,docs-generated-projection,unit-lineage --skip-network` · exit 1 on `unit-lineage` before the triaged-steps block was pasted (the red this batch repaired by pasting the `unit-route --triage` block verbatim); `skill-context-budgets` exit 0 (39 skills), `docs-generated-projection` exit 0. Re-run after the repair is recorded in G1.
 
 ## Next
 
-Complete the implementation commits, close the obligations ledger with foreground evidence, and hand the diff to the owner as external verifier.
+Wait for the owner's external verdict on the delivered diff; no self-approval is claimed.
 
 ## References
 
