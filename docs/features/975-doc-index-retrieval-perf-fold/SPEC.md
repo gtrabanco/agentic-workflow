@@ -346,6 +346,18 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   --json-only` 6.6–7.1s; spawn shim census: 22 spawns/17 git + 5 gh; per-call
   gh timing: gh ≈ 4.3–5.0s of the wall (allPrStates 2.4–3.5s alone), git reads
   1–37ms each — fork/exec is not the dominant cost; gh API latency is.
+- **E5** — 2026-12-16, lazy end-to-end re-shape probe + recall check (live-store
+  copy, /tmp cleaned) · exit 0 · FTS-scoped funnel: FTS 17ms + candidate vector
+  fetch 9ms + score 22ms ≈ 47ms total; full-pool reference 1,265ms. Recall
+  caveat recorded: sample terms' FTS-200 sets overlap a synthetic-vector
+  truth-200 by 0–7 rows — the issue's "embeddings only for the FTS5 top-200
+  candidates" sketch is measurably NOT the current ranking; the funnel decision
+  is the design step's (INV-003/INV-004).
+- **E6** — 2026-12-16, research: sqlite-vec pinned-version receipt · exit 0 ·
+  `sqlite-vec@0.1.9` (latest, 2026-03-31, MIT OR Apache) loads under bun:sqlite
+  AND node:sqlite (allowExtension); platform optionalDependencies: linux-x64/
+  arm64, darwin-x64/arm64, windows-x64; vec0 persisted kNN k=200 ≈ 234–258ms
+  reopened, build 4.3s in-memory → 50.7s on-disk (241MB vec0 file).
 - **P1** — 2026-12-16, worktree + unit doc + pre-spec cut · commit dbeb2e35f.
 - **D1** — 2026-12-16, lane-routing decision (recorded in session; authority:
   the invocation + `aw-apply` §Routing evidence): the request arrived as the
