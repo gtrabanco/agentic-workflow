@@ -3,7 +3,7 @@
 # (type) and to the requirement count (scope).
 type: feature
 scope: large
-# ac-hash: <sha256 of the ## Acceptance criteria section — the design step writes it>
+# ac-hash: 1cab85c57f483dfcbbc5d23faadf695f3f6d1325090aa3ca9c5695bc85ba388a
 roadmap_summary: fold umbrella 2026-12-15 — the review-system family (809/813/814/830/833/836/839/954 closed into this unit) — one shared design pass, nine slices, landing order proposed at pre-spec and confirmed at design
 ---
 
@@ -191,27 +191,59 @@ negative-capability pin:
 
 ## Tasks
 
-- P1 — shared design pass over the nine slices: price D1–D7 with receipts, batched ask through DESIGN.md (one form-turn, recommended options + why), confirm the landing order (Implements: S1–S10) (validator: `rg -n "D1" docs/features/812-review-system-fold/decisions.md` names every decision id with its resolution)
-  - Relevant files: docs/pre-spec/2026-12-16-812-review-system-fold.md, skills/unit-lane/references/DESIGN.md, docs/workflow/TIER_COST.md, packages/agentic-workflow-schema/src/ceremony-profile.ts, packages/agentic-workflow/src/audit-pr-gate/index.mjs
-- P2 — slice 6: the prose-to-machine audit table (research-graded; cross-reference #1002 slice A, file graduation children, record declines with reasons) (Implements: S6) (validator: the table exists naming per row the producer or the child issue; `runner test-impact --base main` → `empty` recorded in Evidence)
+Landing order confirmed by the design pass (D1–D8): the audit first (it informs
+the report, the A/B and the declines), then the #954 fix in its two sides, then
+the shared measurement campaign, then the prose-surface slice, then the
+detector, then the schema slice, then the two research-graded consumers, then
+the disposition, then close-out.
+
+- P1 — shared design pass over the nine slices: D1–D8 recorded with receipts in decisions.md, the AC section frozen with its ac-hash, the landing order confirmed
+  (Implements: S1, S2, S3, S4, S5, S6, S7, S8, S9, S10)
+  (validator: `rg -c "^D[0-9]" docs/features/812-review-system-fold/decisions.md` exit 0 counting 9 decision rows)
+  - Relevant files: docs/features/812-review-system-fold/decisions.md, docs/features/812-review-system-fold/sources.md, docs/pre-spec/2026-12-16-812-review-system-fold.md
+- P2 — slice 6 audit table: inventory every review/findings checklist row naming a mechanical property; each row names exactly one disposition — the running producer, a filed child issue, a rejection with its reason; #1002 slice A's four rows cross-referenced not duplicated (research-graded; the `test-impact` `empty` verdict recorded in Evidence)
+  (Implements: S6)
+  (validator: `rg -c "#1002" docs/features/812-review-system-fold/research.md` exit 0 with count ≥ 1)
   - Relevant files: docs/features/812-review-system-fold/research.md, docs/workflow/GATE_INVENTORY.md
-- P3 — slice 9 as D5 decides (A, B, or both): the audit-pr-gate declared-absence branch and/or the init-workspace handshake emit, each red-first with its sibling suite (Implements: S9) (validator: the new branch's suite exits 0; `bun test packages/agentic-workflow/test/audit-pr-gate*.test.mjs` exits 0)
-  - Relevant files: packages/agentic-workflow/src/audit-pr-gate/index.mjs, packages/agentic-workflow/test/, skills/init-workspace/, template/
-- P4 — slices 7+8 as D7 decides (shared campaign or separate): the A/B harness entries, the runs, the results CSV, the ATTRIBUTION rows, the dated flip/decline records, the S8 ladder edit behind its measurement (Implements: S7, S8) (validator: the results CSV exists at the harness's declared path; `rg -n "ATTRIBUTION" docs/workflow/TIER_COST.md` names both measurements)
-  - Relevant files: docs/research/2026-11-28-review-on-slices-ab/harness/, docs/workflow/TIER_COST.md, skills/review-change/references/ADVERSARIAL_RECOMMENDATION.md
-- P5 — slice 5: the batch-triage wave condition + per-issue emission grammar in ISSUE_PROCESS.md (Implements: S5) (validator: the wave condition names its machine source; the grammar block cites its owner)
-  - Relevant files: /home/agent/.pi/agent/npm/node_modules/@gtrabanco/pi-agentic-workflow/skills/triage-issue/references/ISSUE_PROCESS.md → the skills/ tree's own copy, docs/workflow/ISSUE_WORKFLOW.md
-- P6 — slice 2: the judge-immunity owner surface as D2 decides (one IR row, or the materialization) after #748's state is resolved (Implements: S2) (validator: `rg -n "judge-immunity" AGENTS.md` → one row naming its state and owner, or the materialization's gate exists)
-  - Relevant files: AGENTS.md, docs/architecture/ARCHITECTURAL_INVARIANTS.md
-- P7 — slice 10: the role×capability profile extension (schema + interview slot + 402 fallback) or the recorded dated decline (Implements: S10) (validator: `bun run test` in packages/agentic-workflow-schema exits 0; the `init-workspace` interview bank carries the slot or the decline row exists)
-  - Relevant files: packages/agentic-workflow-schema/src/ceremony-profile.ts, packages/pi-agentic-workflow/src/config/types.ts, skills/init-workspace/references/ENGINEERING_INTERVIEW.md
-- P8 — slice 4: the review-recall eval — corpus build from the real revert/REVIEW-FAIL records, per-layer scoring, control set, report (research-graded) (Implements: S4) (validator: the report exists; the corpus rows cite their git evidence)
-  - Relevant files: docs/research/ (new harness folder), docs/LOGS.md (read-only corpus source)
-- P9 — slice 1: the ceremony re-measure report at its D1 carrier — joins telemetry × gate receipts × profile costs, per-piece candidates, `not-measured` honesty, cadence note (research-graded) (Implements: S1) (validator: the report exists naming every piece with keep/retune/drop candidate or `not-measured`)
-  - Relevant files: docs/workflow/TIER_COST.md (or the D1 carrier), docs/ROADMAP.md
-- P10 — slice 3 disposition: delivered (trailer writer + gate mode, red-first) or declined in the audit table with the low-priority reason (Implements: S3) (validator: either the suite exits 0 or the decline row exists in the audit table)
-  - Relevant files: packages/agentic-workflow/src/ (gate-receipt producer), docs/features/812-review-system-fold/research.md
-- P11 — close-out: evidence rows, progress log, review step, docs currency sweep (the roadmap row re-slugged by the emitter), release step, receipts — the lane's standard ladder (Implements: S1–S10) (validator: `bun scripts/local-gate.mjs` exits 0)
+- P3 — slice 9 consumer side: `receiptGateOutcome` reads the producer contract's declared-absence state on `missing` and answers `n/a` instead of `fail`; the degraded/stub-stays-invalid assertions in the same suite; red-first
+  (Implements: S9)
+  (validator: `bun test packages/agentic-workflow/test/audit-pr-receipt.test.mjs` exits 0 with the declared-absence cases green)
+  - Relevant files: packages/agentic-workflow/src/audit-pr-gate/index.mjs, packages/agentic-workflow/test/audit-pr-receipt.test.mjs
+- P4 — slice 9 producer side: `init-workspace` proposes the emitted handshake script (`scripts/local-gate.<ext>` writing `local-gate-result@1` via `--json <path>`) plus the `AGENTS.md` §Commands amendment, consent-gated like every install
+  (Implements: S9)
+  (validator: `rg -n "local-gate" skills/init-workspace/` exits 0 naming the emit and its consent gate)
+  - Relevant files: skills/init-workspace/, template/
+- P5 — slices 7+8 shared campaign: one harness config entry for the delegate-vs-solo grid (four prose-reading axes) and one for the adversarial-parallel grid; run the three scripts; results CSV; the ATTRIBUTION rows and dated decision records; the S8 ladder edit cites its measurement, the S7 adoption only inside tolerance
+  (Implements: S7, S8)
+  (validator: `ls docs/research/2026-11-28-review-on-slices-ab/results/` exit 0 shows the campaign CSV and `rg -c "ATTRIBUTION" docs/workflow/TIER_COST.md` exit 0 count ≥ 2)
+  - Relevant files: docs/research/2026-11-28-review-on-slices-ab/harness/config.json, docs/research/2026-11-28-review-on-slices-ab/harness/gt.json, docs/workflow/TIER_COST.md, skills/review-change/references/ADVERSARIAL_RECOMMENDATION.md
+- P6 — slice 5 batch triage: the wave condition in ISSUE_PROCESS.md's opening step reading `runner findings-corpus` (trigger: ≥2 same-class pending issues), the per-issue isolation rule, the dump-refusal; the ISSUE_WORKFLOW.md relationship row
+  (Implements: S5)
+  (validator: `rg -n "findings-corpus" skills/triage-issue/references/ISSUE_PROCESS.md` exit 0 naming the op as the trigger's source)
+  - Relevant files: skills/triage-issue/references/ISSUE_PROCESS.md, docs/workflow/ISSUE_WORKFLOW.md
+- P7 — slice 2 detector: the declared supervisory-surface list in code (self-verifying — a stale path fails), the deterministic scan emitting the mandatory typed finding itself, its red-first suite, the GATE_INVENTORY row, the IR row `materialized:`
+  (Implements: S2)
+  (validator: `rg -c "materialized:" AGENTS.md` exit 0 counting the judge-immunity row and the detector's suite exits 0)
+  - Relevant files: packages/agentic-workflow/src/, docs/workflow/GATE_INVENTORY.md, AGENTS.md
+- P8 — slice 10 schema: the `model-capability` closed vocabulary, the role×capability matrix in `ceremony-profile@1`, the 402 fallback (fall to the next profile as default, configurable via the pi package config key through the four config-policy questions), the init-workspace interview slot; all red-first
+  (Implements: S10)
+  (validator: `bun run test` in packages/agentic-workflow-schema exits 0 and `rg -n "model-capability" packages/agentic-workflow-schema/src/ceremony-profile.ts` exits 0)
+  - Relevant files: packages/agentic-workflow-schema/src/ceremony-profile.ts, packages/pi-agentic-workflow/src/config/types.ts, packages/pi-agentic-workflow/src/config/schema.ts, skills/init-workspace/references/ENGINEERING_INTERVIEW.md, docs/workflow/CONFIG.md
+- P9 — slice 4 recall eval: the corpus built from the 9 reverts + the REVIEW-FAIL records with per-row evidence citations, the eval consuming the shipped skill as a skill, per-layer scoring, the #1002 control set, the report (research-graded)
+  (Implements: S4)
+  (validator: `ls docs/research/` exit 0 shows the eval folder and its report names the three layers separately)
+  - Relevant files: docs/research/, docs/LOGS.md
+- P10 — slice 1 report subcommand: the `runner` subcommand joining telemetry rows × gate receipts × the profile's declared per-piece costs, one keep/retune/drop candidate per piece, `not-measured` honesty, the model-generation cadence, advisory-only; red-first
+  (Implements: S1)
+  (validator: `bun test packages/agentic-workflow/test/` exit 0 on the report's sibling suite and a run prints every ceremony piece with its verdict cell — candidate, else `not-measured`)
+  - Relevant files: packages/agentic-workflow/src/, packages/agentic-workflow-schema/src/, docs/workflow/TIER_COST.md
+- P11 — slice 3 disposition: the audit table's row records the chosen end state — the decline with the owner's low-priority reason when nobody consumes the surface (the issue's own words), else the trailer writer + gate mode landing red-first with the explicit `none` allowed
+  (Implements: S3)
+  (validator: `rg -n "commit stamp" docs/features/812-review-system-fold/research.md` exit 0 naming the disposition)
+  - Relevant files: docs/features/812-review-system-fold/research.md, packages/agentic-workflow/src/
+- P12 — close-out: evidence rows, progress log, review step, docs currency sweep (the roadmap row re-slugged by the emitter), release step, receipts — the lane's standard ladder
+  (Implements: S1, S2, S3, S4, S5, S6, S7, S8, S9, S10)
+  (validator: `bun scripts/local-gate.mjs` exits 0)
   - Relevant files: docs/features/812-review-system-fold/SPEC.md, docs/ROADMAP.md, docs/generated/
 
 ### Planning evidence
