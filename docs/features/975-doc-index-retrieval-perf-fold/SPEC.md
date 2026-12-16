@@ -761,6 +761,20 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   the step's every assertion ahead green and the suite green standalone — a
   load artifact of this box (99% full disk, load 7–13 from other sessions),
   not this branch's cost; the unit's own suites pass standalone.
+- **E25** — 2026-12-16, the live store's shared surface is **blocked read-only**
+  by a hot rollback journal left at 20:20 (another session's write on the
+  99%-full disk): `.agentic-workflow/index/index.db-journal` (10.95 MB) sits
+  beside the 311 MB store and every read-only open fails with `attempt to
+  write a readonly database` — a plain `select count(*) from chunks` included.
+  `tests/perf-benchmarks.test.mjs` runs `--case dim-funnel-ab --smoke` against
+  the live store through `storePath`, so that case's row comes back
+  `verdict: skipped · input unavailable: attempt to write a readonly
+  database` and two of its cases fail (the `--smoke --json` row-fields case and
+  the dim-funnel-ab rate case) — an environment condition, not this unit's
+  code: a `/tmp` copy of the db + journal recovers cleanly (SQLite rolls back
+  there, `chunks: 18316`). The store is read-only for this relay (charter);
+  the write that resolves the journal belongs to the session that owns it.
+  This is one more load/disk artifact of the 99%-full box on top of G5.
 
 ## Relay seam (ask)
 
