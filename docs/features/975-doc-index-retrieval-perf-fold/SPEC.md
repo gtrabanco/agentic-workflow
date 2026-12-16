@@ -593,6 +593,30 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   implement step 05056b1b1 alone 177 lines/1 file — under the 400/8 ceiling;
   the aggregate leg range carries auto-journal files) · `docs-generate --check`
   DRIFT (pre-existing at the base, P9's job).
+- **E17** — 2026-12-16, the P6 escalation-gate probe (D1's readback; a
+  `/tmp` copy of the live store at
+  `/home/agent/projects/agentic-workflow/.agentic-workflow/index/index.db`,
+  sha256 `a61b6599…` unchanged after the
+  probe, /tmp cleaned) · exit 0 · `escalation-gate@1` verdict **NOT ARMED**:
+  embedded **15,053** vs the D1 threshold **22,222** (1s ÷ 45µs/vector; E7
+  composite ≈ 45µs), headroom 7,169 vectors; 18,316 chunks, 4,096 dims,
+  16,397-byte payloads, 311,177,216-byte store; arm **js-full-pool** (S1's
+  optimized full-pool JS carries S3's surviving ACs; `sqlite-vec` stays out).
+  Validator readback clean: `rg -c "sqlite-vec"
+  packages/agentic-workflow/package.json` matches 0 (exit 1), also none in
+  `bun.lock`/`package.json`, and `DOC_DEGRADATIONS` carries no
+  `unavailable-sqlite-vec` row — the gate kept slice 3 out.
+- **P6** — 2026-12-16, S3 the measured gate **closed as NOT ARMED** (E17): the
+  escalation gate's readback holds — no sqlite-vec dependency, no
+  `unavailable-sqlite-vec` vocabulary, no native extension code. Per the
+  charter and AC4, at or below the gate the JS path carries #868's surviving
+  ACs and the extension stays out of the dependency set; S3's ACs remain
+  verbatim but dormant. Slice 3 stops here.
+- **P7** — 2026-12-16, `n/a: not armed, P6's receipt is the record` — P6's
+  gate probe answered NOT ARMED (E17), so the armed-only sqlite-vec arm
+  (optionalDependency, extension loading, vec0 maintenance, load suite,
+  platform matrix) is not written. No code, no dependency, no vocabulary
+  change enters.
 
 ## Relay seam (ask)
 
