@@ -177,3 +177,26 @@
   detector — the declared supervisory-surface list in code, the deterministic
   scan emitting the typed finding itself, the red-first suite, the
   GATE_INVENTORY row, the `materialized:` IR row).
+
+## Leg 6 — first attempt stalled, owner-ordered restart (same packet)
+
+- 2026-12-16 14:40 → 14:47 — Leg 6 landed the red-first suite alone (`d5ee9114a`)
+  and implemented the detector on disk (module + runner wiring + GATE_INVENTORY
+  + README + RUNNER rows + the REVIEW_PROCESS `self-supervising-diff@1` section
+  + the adversarial-verdict `changedLines` DRY refactor + the 4 review-change
+  ceilings re-basis). At 14:47 its JSON parse-check launched an open-ended
+  `bun -e` scanner and the host never killed it — the leg hung 13 h with no
+  Needs-help mark, killed by the owner at 03:56 2026-12-17.
+- 2026-12-17 — the conductor (lane session) reconciled the stalled tree: the two
+  trailing commas the stall left in `SKILL_CONTEXT_BUDGETS.json`'s re-basis
+  sources are fixed (JSON parses; ceilings verified 31774/28339/28339/28813 =
+  ceil(measured × 1.10)); 72 tests over the detector-adjacent suites PASS;
+  `inviolable-rules` 18, `tool-choice-parity` 4, `cli-coverage` 11,
+  `runner-launcher-drift` PASS.
+- The baton carries the restart state and five stall guards (bounded diagnostics,
+  per-command timeouts, no open-ended scanners, parse-verify after every JSON
+  edit, green-committed immediately). The owner's order: restart the relay on
+  the same packet — execute-phase is idempotent, the fresh leg reconciles the
+  disk state into its evidence and finishes P7 (the AGENTS.md IR row
+  `materialized:`, SPEC Log lines, O3 verified, the green commit). Next:
+  dispatch leg `"6"` again.
