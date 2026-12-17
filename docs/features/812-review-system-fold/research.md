@@ -148,3 +148,29 @@ The slice is research-graded: `runner test-impact --base main` over this file's
 path answers `empty` (recorded in the unit doc's `## Log` E6). No suite is
 invented — the audit table is the deliverable, and #1012/#1013 carry the
 red-first pins for their own graduations.
+
+## Slice 3 disposition — commit verification stamps (P11, 2026-12-17)
+
+The audit table's ruling on slice 3, recorded here because the plan names this
+file as the disposition's carrier (S3's P11 disposition row):
+
+| row | the mechanical property | existing producer | disposition | gate-shape |
+|---|---|---|---|---|
+| `#813` · commit verification stamps | every commit carries how it was verified (gate run, review pass, or intentionally `none`) — a trailing commit trailer written by a `gate-receipt` sibling, plus an optional off/observe/enforce commit gate | `gate-receipt run|verify` (`.agentic-workflow/gate/gate-receipt.json`, the `gate-receipt@1` machine receipt), the ledger marks and `audit-pr`'s SHA-bound merge comment already carry the merge-time verification proof; the per-commit layer consumes nothing today | **declined — owner-declared low priority** (issue #813's own words: the slice "could be declined without controversy if nobody consumes it"); **zero consumers**: five greps over `skills/`, `template/`, `packages/`, `scripts/`, `docs/workflow/`, `docs/architecture/` for `how-verified` / `verification stamp` / `commit-stamp` / `commit stamp` / `verified-by trailer` return 0 files — nothing in the tree reads a per-commit verification trailer, so the archaeology layer would be an unread surface the merge-time proof already covers | judgment-needed (none built) |
+
+- **The owner's low-priority verdict is on record** — issue #813 (`S, low
+  priority`, roadmap row 813: "deliberately decline-friendly if nobody consumes
+  it: the owner verdict on record is low priority") and the pre-spec's own line
+  ("#813 (commit stamps) is explicitly owner-declared low priority and declinable
+  without controversy — it lands last or is declined in the audit table with that
+  reason recorded"). The decline is the owner-voiced outcome the plan left open,
+  not a fresh decision: nothing here re-opens it.
+- **What the surface would have been** (kept for the record, never built): a
+  `--stamp <how-verified>` trailer writer on a `gate-receipt` sibling (the
+  explicit `none` allowed) and an off/observe/enforce commit gate with the
+  2-strikes escape. The trailer writer, the gate and its suite do not land —
+  IR4's red-first pin would bind them the day telemetry asks, and no consumer
+  does today.
+- **The obligations ledger mirrors this** — `planning-obligations.md` row O4
+  is `verified` by this row ("either the trailer suite exits 0 or the decline row
+  exists" → the row exists).
