@@ -592,7 +592,8 @@ reviewer re-runs a line instead of trusting a table.
 - **F3** — 2026-12-17, FOLDED F3 (`projectTrusted` never wired): the spec's trust flag is a supplier threaded from the host `ctx.isProjectTrusted()` through `hostTool`, defaulting false; an untrusted project contributes no project transport config — fold `33d4366e9` in `packages/pi-agentic-workflow/src/extension/relay-dispatch-tool.ts`; the untrusted-project read is red-first `O10`.
 - **F4** — 2026-12-17, FOLDED F4 (silent packet-log swallow): `appendTransportLine` returns `{ ok, error }` and the dispatch result carries `logWritten`/`logError`, so a lost transport line is reported on the receipt, never silently — fold `33d4366e9` in `packages/pi-agentic-workflow/src/extension/relay-dispatch-tool.ts`; red-first `O9b`.
 - **F5** — 2026-12-17, FOLDED F5 (pi README missing the delivered tool): the deferred-tools table documents `agentic_workflow_dispatch_relay` and §Relay leg dispatch points at it, with the pinned-runner paragraph qualified for the one tool that spawns no runner — fold `33d4366e9` in `packages/pi-agentic-workflow/README.md`; red-first `O12`.
-- **G3** — 2026-12-17, GATE-RAN · the fold batch's path-protection checkpoint (fold-path-checkpoint@1) at P8 over base `c934e08b1`: `PATH-GUARD fail — malformed-declaration` (degraded — missing-config; the fold proceeds, verdict quoted)
+- **G3** — 2026-12-17, GATE-RAN · HEAD 3954a97b807380d8c153d9001f8862cf0822aab9 · the fold batch's producer run (F1–F5 folded; path-protection checkpoint `PATH-GUARD fail — malformed-declaration`, degraded — missing-config, the fold proceeds)
+· GATE-RAN | HEAD 3954a97b807380d8c153d9001f8862cf0822aab9 | bun packages/agentic-workflow/bin/agentic-workflow.mjs gate-receipt run | exit 0 | manifest 32b44c1e3e5cac44d27341a7734a1a05b5c0ed16874bc856c0914c3dcd740542 · 23 passed / 0 failed / 0 skipped (local-gate: PASS — 23 step(s) in 530s)
 
 ## Review verdict
 
