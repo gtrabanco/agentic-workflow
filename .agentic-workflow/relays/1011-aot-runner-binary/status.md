@@ -1,10 +1,10 @@
 # Baton — 1011-aot-runner-binary
 
 State: Active
-Legs: 6 → 7
-Phase: P7
-Location: branch `feat/1011-aot-runner-binary` @ c36bb3b4a
-Progress: P1–P6 executed and committed.
+Legs: 7 → 8
+Phase: P8
+Location: branch `feat/1011-aot-runner-binary` @ 854405d69
+Progress: P1–P7 executed and committed.
   - P1 (leg 1): the two computed dynamic imports are de-dynamized —
     `staged-verification/index.mjs` `readGateSteps` reads the gate script's `STEPS` export from
     source text with a literal scan; `doc/embeddings.mjs` `resolveTransport` loads the
@@ -54,49 +54,58 @@ Progress: P1–P6 executed and committed.
     `node` as the setup-env invocation, FEEDBACK.md states the crate is bun-only, and the sweep
     fixes ORCHESTRATION.md/LANE_FLOW.md/TEST_ECONOMY.md/LEDGERS.md/pi README residue of the
     deleted runtimeBin/node-compat surface.
+  - P7 (leg 7, commits `0c859fb8e` red-first suite, `72f573986` verifier source + suite fix +
+    justification row, `854405d69` unit-doc E17 + O2/O9/O11 verified): the compiled artifact is
+    verified — `scripts/compile-surface.mjs` gains `TRIM_DECLARED_EXCEPTIONS` (the one declared
+    exception, `src/runner/extensions.mjs`), `judgeTrimReceipt` (declared vs blocked),
+    `probeTrimReceipt` (`bun check --aot --explain=trim` through the spawn seam; degrades
+    visibly to `unavailable`, never a silent pass), `ARTIFACT_SMOKE_ROWS` and
+    `verifyCompiledArtifact` (smoke rows through the compiled binary compared with the source
+    entry; absent binary → `unavailable`). The host binary was compiled on 1.4.5 without
+    `--trim` (`bun build --compile --asset` ×4): `verifyCompiledArtifact` → `ok` (4 rows
+    identical to source); #1015 reproducer through a symlinked install path: `--help` exit 0
+    stdout 10757 B, unknown subcommand exit 2 stderr 350 B, unknown flag exit 2 stderr 348 B,
+    `telemetry reconstruct stats` exit 2 stderr 54 B, `config list` exit 0 stdout 5949 B,
+    `journal aggregate --check` exit 0 stdout 79 B — no silent exit 0 anywhere (AC8/O9);
+    `journal headless --json` exit 0 wrote a real fragment (AC1/O4); compiled-vs-source
+    `help --json` and `help runner` byte-identical from the same project root (O11).
 Evidence: `docs/features/1011-aot-runner-binary/SPEC.md` `## Log` E11 / P4 (P1), E12 / P5 (P2),
-E13 / P6 (P3), E14 / P7 (P4), E15 / P8 (P5), E16 / P9 (P6).
+E13 / P6 (P3), E14 / P7 (P4), E15 / P8 (P5), E16 / P9 (P6), E17 (P7).
 Checks:
-  - `bun test tests/release-binary.test.mjs` → 13 pass / 0 fail (observed red first on the
-    missing module and the absent `release-binary` job).
-  - `bun test tests/release-binary.test.mjs tests/release-workflows.test.mjs
-    tests/compile-surface.test.mjs tests/structural-sibling-pins.test.mjs` → 71 pass / 0 fail.
-  - P6: `bun test tests/aot-contract-prose.test.mjs` → 6 pass / 0 fail (observed red 4/2 first);
-    `runner guide-bytes` ok (32726/32768); `runner skill-context` PASS (39 skills);
-    `skill-lint` PASS; `invocation-drift` / `runner-launcher-drift` PASS; `docs-generate
-    --check` PASS; `version-parity-gate --content` PASS; `bun scripts/red-first.mjs` 46 pairs
-    0 findings; `unit-doc validate` ok; `phase-lint` PASS 8/8.
-  - `bun scripts/red-first.mjs` → exit 0, 46 pairs, 0 findings; `runner unit-doc 1011
-    validate` ok `violations: []`; `runner phase-lint` PASS 8/8; `version-parity-gate
-    --content` PASS; `runner guide-bytes` ok; `docs-generate --check` PASS after the
-    regeneration.
-  - `bun scripts/release-binary.mjs matrix` exit 0 (8 rows); `compile --target bun-linux-x64`
-    exit 1 with the below-floor refusal on this box's bun 1.4.5 (the contract, D5).
-  - `actionlint` is NOT installed on this box: the P5 validator's lint exit is deferred to the
-    review leg (recorded, not claimed).
-  - Full `bun scripts/local-gate.mjs` blocked only by two pre-existing base-commit reds outside
-    this unit's diff: `tests/reading-coverage.test.mjs` (the 1011 pre-spec file) and
-    `unit-lineage` (the plan-stage `## Triaged steps` block) — both reproduced with the P5
-    diff stashed.
-Toolchain note (read before P7): this box's bun is 1.4.5, and bun **1.5.0 does not exist
-upstream** — the latest GitHub release is `bun-v1.4.5` (no 1.5.x tags). 1.4.5 has neither
-`--aot`/`--trim` on `bun build` nor `bun check --aot`/`--explain=trim`, so AC2/O2/O3's
-trim-receipt command cannot run on any available toolchain (a human-dependent environment
-gap). What IS achievable on 1.4.5, demonstrated by leg 6: `bun build --compile` (no --trim)
-with the 4 `--asset` files compiles the host binary and it answers `--help`/`config list`/
-`setup-env --check`/`doctor --json` identically to source, and the #1015 symlink reproducer
-passes (`--help` prints stdout exit 0; unknown subcommand exits 2 with stderr refusal).
+  - P7: `bun test tests/aot-artifact-verification.test.mjs` → 6 pass / 0 fail (observed red
+    first on the missing exports); `bun test tests/compile-surface.test.mjs
+    tests/aot-artifact-verification.test.mjs tests/run-root-suite.test.mjs
+    tests/structural-sibling-pins.test.mjs tests/release-binary.test.mjs
+    tests/release-workflows.test.mjs tests/aot-contract-prose.test.mjs` → 154 pass / 0 fail;
+    `bun test tests/npm-version-gate.test.mjs tests/pin-watch.test.mjs` → 83 pass / 0 fail;
+    `bun scripts/red-first.mjs` → exit 0, 46 pairs, 0 findings; `runner unit-doc 1011
+    validate` ok `violations: []`; `runner phase-lint` PASS 8/8; `docs-generate --check` PASS;
+    `version-parity-gate --content` PASS; `runner guide-bytes` ok; `runner skill-context`
+    PASS (39 skills). `verifyCompiledArtifact` on the host binary → `ok`; `probeTrimReceipt`
+    on this box → `unavailable` (bun 1.4.5 has no `bun check --aot`).
+  - Earlier legs: `bun test tests/release-binary.test.mjs` 13 pass / 0 fail (P5); `bun test
+    tests/aot-contract-prose.test.mjs` 6 pass / 0 fail (P6); `bun test tests/compile-surface.test.mjs`
+    16 pass / 0 fail (P4); full `bun scripts/local-gate.mjs` blocked only by two pre-existing
+    base-commit reds outside this unit's diff (`tests/reading-coverage.test.mjs`,
+    `unit-lineage`) — both reproduced with the diff stashed. `actionlint` is not installed on
+    this box (P5's lint exit deferred to the review leg, recorded not claimed).
+Toolchain note: this box's bun is 1.4.5, and bun **1.5.0 does not exist upstream** — the
+latest GitHub release is `bun-v1.4.5` (no 1.5.x tags). 1.4.5 has neither `--aot`/`--trim` on
+`bun build` nor `bun check --aot`/`--explain=trim`, so AC2/O2/O3's trim-receipt command cannot
+run on any available toolchain (a human-dependent environment gap). What IS achievable on
+1.4.5, demonstrated: `bun build --compile` (no `--trim`) with the 4 `--asset` files compiles
+the host binary and it answers identically to source; the #1015 reproducer passes through a
+symlink; the trim-receipt probe degrades visibly (`unavailable`).
 Gaps remaining to the finish line:
-  - P7 compiled-artifact verification (smoke, trim receipt, embedded-resource comparison, #1015
-    reproducer table). Trim receipt is blocked on a bun ≥1.5 toolchain that does not exist
-    upstream (see toolchain note); the other rows are achievable on 1.4.5.
   - P8 roadmap settle after a PR exists (the pre-existing roadmap slug drift makes
-    `runner roadmap-settle` red on the live tree — settle it at P8).
-  - Then the close-out ladder (evidence, coherence review, docs, release).
+    `runner roadmap-settle` red on the live tree — settle it at P8; needs the PR URL).
+  - The close-out ladder (evidence, coherence review, docs, release) and the final review.
+  - O3 / AC2's trim receipt awaits a bun ≥1.5 toolchain that does not exist upstream (recorded
+    planned, not claimed).
 Evidence: `docs/features/1011-aot-runner-binary/SPEC.md` · its `## Log` `E` lines ·
-`planning-obligations.md` (O5/O6/O12 verified; O1 `in-progress` — gate exit blocked by the two
-base reds; O8/O10/O13/O14/O15/O16 satisfied; O2/O3/O9/O11 open for P7; O4/O7 verified).
-Review: pending (no coherence review yet)
+`planning-obligations.md` (O2/O4/O5/O6/O7/O8/O9/O11/O12/O15/O16 verified; O1 `in-progress` —
+gate exit blocked by the two base reds; O3 planned — toolchain gap; O10/O13/O14 satisfied).
+Review: pending (final review at the P8 close-out leg)
 Blockers: none
 
 ## Tier routing
