@@ -23,8 +23,9 @@
  * never a new branch here):
  *   validator        a unit-doc validator cell: `` `cmd` … matches <N> `` or
  *                    `` `cmd` … exits <N> ``, re-run and compared
- *   formula          a budget narration: `ceil(<A> x 1.10) = <B>` recomputed,
- *                    and the entry's declared ceiling must be a number its own
+ *   formula          a budget narration: `ceil(<A> x 1.10) = <B>` recomputed
+ *                    (integer operands may carry thousands separators), and
+ *                    the entry's declared ceiling must be a number its own
  *                    narration derives
  *   measure          a budget narration's last `measured <A> est / <B> lines`
  *                    re-measured (`runner skill-context` owns the
@@ -100,9 +101,9 @@
  * Deterministic approximations (pinned by `packages/agentic-workflow/test/promise-coherence.test.mjs`):
  * a `matches <N>` claim compares against the whole integer on stdout when the
  * output is one integer, else against the count of non-empty output lines; the
- * first recognised expectation after a command binds it; a formula is compared
- * with `Math.ceil(A × 10 / 10 × 1.1)`-equivalent float arithmetic on integers
- * below 1e6, so no rounding path differs between node and bun; and a claim whose
+ * first recognised expectation after a command binds it; a formula's integer
+ * operands have `,`, `_`, NBSP or space thousands separators stripped before
+ * one exact decimal ceiling (`1.10` is 110/100), never float arithmetic; and a claim whose
  * document-derived text is echoed is sanitized exactly like `phase-lint.mjs`
  * echoes a phase title (backticks dropped, non-ASCII replaced, block tokens
  * broken) so no document can forge a block line.
@@ -233,8 +234,14 @@ const MATCHES = /\bmatches\s+(?:exactly\s+)?(\d+)\b/;
 const EXITS = /\bexits?\s+(?:code\s+)?(\d+)\b/;
 /** The fold family's recital spelling beside `matches <N>` / `exits <N>` (D1). */
 const FOLD_COUNT = /(?:=|→)\s*(\d+)\b/;
-/** `ceil(<A> x 1.10) = <B>`. */
-const FORMULA = /ceil\(\s*(\d+)\s*[x×*]\s*([0-9.]+)\s*\)\s*=\s*(\d+)/g;
+/** The one formula grammar: `ceil(<A> x 1.10) = <B>`, whose integer operands
+ *  may carry `,`, `_`, NBSP or space thousands separators. */
+const FORMULA_SOURCE = String.raw`ceil\(\s*(\d[\d,_\u00a0 ]*)\s*[x×*]\s*([0-9.]+)\s*\)\s*=\s*(\d[\d,_\u00a0 ]*)`;
+const FORMULA = new RegExp(FORMULA_SOURCE, "g");
+/** An integer operand token with its prose thousands separators stripped. */
+function groupedInt(token) {
+  return Number(String(token).replace(/[,_\u00a0 ]/g, ""));
+}
 /** `measured <A> est / <B> lines`. */
 const MEASURE = /measured\s+(\d+)\s+est(?:\s*\/\s*(\d+)\s*lines?)?/g;
 /** A path-looking backticked token: at least one separator, a real extension. */
@@ -1247,9 +1254,9 @@ function manifestClaims(doc, claims) {
     // formula: arithmetic, and the declared ceiling must be a number the entry's
     // own narration derives.
     const computed = [...joined.matchAll(FORMULA)].map((match) => ({
-      basis: Number(match[1]),
+      basis: groupedInt(match[1]),
       ratio: Number(match[2]),
-      value: Number(match[3]),
+      value: groupedInt(match[3]),
     }));
     for (const formula of computed) {
       const claim = blankResult("formula", doc.file, line, `ceil(${formula.basis} x ${formula.ratio}) = ${formula.value}`);
@@ -1272,12 +1279,12 @@ function manifestClaims(doc, claims) {
     for (const narration of narrations) {
       for (const sentence of narration.matchAll(/ceiling[s]?\s*(?:re-?based\s+to\s*)?/g)) {
         const tail = narration.slice(sentence.index, sentence.index + 260);
-        const pairs = [...tail.matchAll(/ceil\((\d+)\s*[x×*]\s*([0-9.]+)\s*\)\s*=\s*(\d+)/g)].slice(0, 2);
+        const pairs = [...tail.matchAll(FORMULA)].slice(0, 2);
         if (pairs.length === 2) {
-          const halves = pairs.map((match) => ({ basis: Number(match[1]), value: Number(match[3]) }));
+          const halves = pairs.map((match) => ({ basis: groupedInt(match[1]), value: groupedInt(match[3]) }));
           derivedLines.add(halves[0].basis >= halves[1].basis ? halves[1].value : halves[0].value);
         } else if (pairs.length === 1 && /line ceiling/i.test(tail)) {
-          derivedLines.add(Number(pairs[0][3]));
+          derivedLines.add(groupedInt(pairs[0][3]));
         }
       }
     }

@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "skills": {
+    "comma-wrong": {
+      "mainEstimateMax": 8774,
+      "mainSources": {
+        "mis-added re-basis": "ceiling re-based to ceil(7,976 x 1.10) = 8,775"
+      }
+    }
+  }
+}
