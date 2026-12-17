@@ -1371,3 +1371,73 @@ describe("Roadmap update preserves cells the caller did not speak about (issue #
     ok(readFileSync(path, "utf8").includes("| [#499](https://github.com/x/y/issues/499) | next-fix | pending | first note |"), readFileSync(path, "utf8"));
   });
 });
+
+describe("Roadmap fixrow refuses a placeholder key cell (issue #1035)", () => {
+  const freshTable = [
+    "# Index", "", "## Fixes", "",
+    "| Issue | Topic | Status | Notes |", "|---|---|---|---|", "",
+  ].join("\n");
+
+  it("fixRowUpsert: a payload with no issue refuses key-placeholder and writes no byte", () => {
+    const path = join(tmpDir, "fixrow-missing-issue.md");
+    writeFileSync(path, freshTable, "utf8");
+    throws(
+      () => fixRowUpsert(path, {
+        url: "https://github.com/gtrabanco/agentic-workflow/issues/1035",
+        topic: "x",
+        status: "pending",
+        notes: "y",
+      }),
+      (error) => {
+        strictEqual(error.name, "WriterError");
+        strictEqual(error.reason, "invalid-document");
+        ok(error.message.includes("key-placeholder"), `the refusal names key-placeholder: ${error.message}`);
+        return true;
+      },
+    );
+    strictEqual(readFileSync(path, "utf8"), freshTable, "a refusal writes no byte");
+  });
+
+  it("fixRowUpsert: null, empty and literal placeholder issues refuse key-placeholder", () => {
+    for (const issue of [null, "", "undefined", "null"]) {
+      const path = join(tmpDir, `fixrow-placeholder-${String(issue) || "empty"}.md`);
+      writeFileSync(path, freshTable, "utf8");
+      throws(
+        () => fixRowUpsert(path, { issue, url: "https://github.com/x/y/issues/1", topic: "x", status: "pending", notes: "y" }),
+        (error) => error.reason === "invalid-document" && error.message.includes("key-placeholder"),
+      );
+      strictEqual(readFileSync(path, "utf8"), freshTable, `placeholder issue ${JSON.stringify(issue)} wrote bytes`);
+    }
+  });
+
+  it("CLI: the reported reproducer refuses key-placeholder and never writes [#undefined]", async () => {
+    const cliDir = mkdtempSync(join(tmpdir(), "aw-fixrow-placeholder-"));
+    try {
+      const cliPath = join(cliDir, "ROADMAP.md");
+      writeFileSync(cliPath, freshTable, "utf8");
+      const before = readFileSync(cliPath, "utf8");
+      const agwoPath = join(fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url)));
+      const payload = JSON.stringify({
+        url: "https://github.com/gtrabanco/agentic-workflow/issues/1035",
+        topic: "x",
+        status: "pending",
+        notes: "y",
+      });
+      const result = await new Promise((resolve) => {
+        const proc = spawn("node", [agwoPath, "roadmap", "fixrow", cliPath, payload, "--json"], { cwd: cliDir, timeout: 10000 });
+        let stdout = "";
+        let stderr = "";
+        proc.stdout.on("data", (d) => { stdout += d.toString(); });
+        proc.stderr.on("data", (d) => { stderr += d.toString(); });
+        proc.on("close", (code) => resolve({ code, stdout, stderr }));
+      });
+      strictEqual(result.code, 2, `expected refusal exit 2, got ${result.code}: ${result.stdout}${result.stderr}`);
+      ok(result.stderr.includes("EDIT REFUSAL"), result.stderr);
+      ok(result.stderr.includes("key-placeholder"), result.stderr);
+      strictEqual(readFileSync(cliPath, "utf8"), before, "the refused reproducer leaves the table byte-identical");
+      ok(!readFileSync(cliPath, "utf8").includes("[#undefined]"));
+    } finally {
+      rmSync(cliDir, { recursive: true, force: true });
+    }
+  });
+});
