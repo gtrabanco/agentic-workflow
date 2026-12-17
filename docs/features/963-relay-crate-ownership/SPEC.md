@@ -515,11 +515,6 @@ route | fold \| replan-in-unit \| decision-required \| product owner — … \| 
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
-| F1 | packages/agentic-workflow/src/runner/unit-route.mjs:681 | correctness | WARNING | blocking | source | fold |
-| F2 | packages/pi-agentic-workflow/src/extension/relay-dispatch-tool.ts:431 | security | WARNING | blocking | source | fold |
-| F3 | packages/pi-agentic-workflow/src/extension/relay-dispatch-tool.ts:445 | security | WARNING | blocking | source | fold |
-| F4 | packages/pi-agentic-workflow/src/extension/relay-dispatch-tool.ts:368 | error-handling | WARNING | blocking | source | fold |
-| F5 | packages/pi-agentic-workflow/README.md:334 | docs | WARNING | docs-only | source | fold |
 
 ## Log
 
@@ -591,6 +586,13 @@ reviewer re-runs a line instead of trusting a table.
 
 - **G2** — 2026-12-17, GATE-RAN · HEAD 58f49630c09d88a2e98f294a21ba37da48627746 · the review's own producer run after the persist (rows F1–F5 + marks R2/V1–V5)
 · GATE-RAN | HEAD 58f49630c09d88a2e98f294a21ba37da48627746 | bun packages/agentic-workflow/bin/agentic-workflow.mjs gate-receipt run | exit 0 | manifest 28c41a0e26321f6d250230c41d7288d974254d7b279228b3e58d8c3f40663a18 · 23 passed / 0 failed / 0 skipped (local-gate: PASS — 23 step(s) in 610s)
+
+- **F1** — 2026-12-17, FOLDED F1 (AC6 · draft×`never`): `relayAnswer`'s draft branch now splits per seam value — `relays` dispatches, `never` prints the inline answer, `ask`/`inline` keep the #722 question — so a decided `never` at a draft packet no longer contradicts its own `relay-next:` — fold `33d4366e9` in `packages/agentic-workflow/src/runner/unit-route.mjs`; red-first case `relay-seam: a draft packet executes the decided seam by code` in `relay-route.test.mjs` observed failing before the fix.
+- **F2** — 2026-12-17, FOLDED F2 (the tool's `readOnlyHint`): the dispatch tool drops the annotation (it emits the bridge event, runs a subagent and writes the log); the shipped-adapter pin narrows per-tool — seven read-only, the dispatch tool not — fold `33d4366e9` in `packages/pi-agentic-workflow/src/extension/relay-dispatch-tool.ts`; the `WorkflowToolSpec.annotations` field became optional (`workflow-tools.ts`) and O11 re-pinned to absence.
+- **F3** — 2026-12-17, FOLDED F3 (`projectTrusted` never wired): the spec's trust flag is a supplier threaded from the host `ctx.isProjectTrusted()` through `hostTool`, defaulting false; an untrusted project contributes no project transport config — fold `33d4366e9` in `packages/pi-agentic-workflow/src/extension/relay-dispatch-tool.ts`; the untrusted-project read is red-first `O10`.
+- **F4** — 2026-12-17, FOLDED F4 (silent packet-log swallow): `appendTransportLine` returns `{ ok, error }` and the dispatch result carries `logWritten`/`logError`, so a lost transport line is reported on the receipt, never silently — fold `33d4366e9` in `packages/pi-agentic-workflow/src/extension/relay-dispatch-tool.ts`; red-first `O9b`.
+- **F5** — 2026-12-17, FOLDED F5 (pi README missing the delivered tool): the deferred-tools table documents `agentic_workflow_dispatch_relay` and §Relay leg dispatch points at it, with the pinned-runner paragraph qualified for the one tool that spawns no runner — fold `33d4366e9` in `packages/pi-agentic-workflow/README.md`; red-first `O12`.
+- **G3** — 2026-12-17, GATE-RAN · the fold batch's path-protection checkpoint (fold-path-checkpoint@1) at P8 over base `c934e08b1`: `PATH-GUARD fail — malformed-declaration` (degraded — missing-config; the fold proceeds, verdict quoted)
 
 ## Review verdict
 
