@@ -223,3 +223,35 @@ test("the crate package wires `build:compile` to the compile script (S1)", () =>
   assert.match(manifest.scripts?.["build:compile"] ?? "", /scripts\/build-compile\.mjs/u, "build:compile runs the compile entry");
   assert.ok(!(manifest.files ?? []).includes("dist-compile"), "the compiled output is gitignored build output, never packed");
 });
+
+test("ensureCompileBuild: with no injected version it probes `bun --version` and refuses below the floor (D5)", () => {
+  const calls = [];
+  const outcome = ensureCompileBuild({
+    packageDir: CRATE_PACKAGE_DIR,
+    bunVersion: null,
+    spawn: (bin, args) => {
+      calls.push({ bin, args });
+      if (args[0] === "--version") return { status: 0, stdout: "1.4.5\n", stderr: "" };
+      return { status: 0, stdout: "", stderr: "" };
+    },
+  });
+  assert.equal(outcome.outcome, "below-floor");
+  assert.equal(calls.length, 1, "the probe is the only spawn: a below-floor toolchain never compiles");
+  assert.deepEqual(calls[0].args, ["--version"]);
+});
+
+test("ensureCompileBuild: a probed >=1.5 version lets the compile run", () => {
+  const calls = [];
+  const outcome = ensureCompileBuild({
+    packageDir: CRATE_PACKAGE_DIR,
+    bunVersion: null,
+    outdir: mkdtempSync(path.join(tmpdir(), "compile-probe-")),
+    spawn: (bin, args) => {
+      calls.push(args[0]);
+      if (args[0] === "--version") return { status: 0, stdout: "1.5.0\n", stderr: "" };
+      return { status: 0, stdout: "", stderr: "" };
+    },
+  });
+  assert.equal(outcome.outcome, "built");
+  assert.deepEqual(calls, ["--version", "build"]);
+});
