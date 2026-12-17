@@ -314,16 +314,15 @@ and no other writer touches it.
 - **P2** — 2026-12-17 22:10, research step: repo-answered receipts (E5) · b5f8466dc — next: design.
 - **P3** — 2026-12-17 22:45, design step: provenance journal, D1/D2/D2a/D2b, ac-hash freeze, brief, projection re-pin, gate PASS · e0fba35ba — next: plan.
 - **P4** — 2026-12-17 23:00, plan step: 11-phase cut, phase-lint PASS, delta claims, E6/E7 · 106336045 — next: execution hand-off question (owner).
+- **E8** — 2026-12-18, P1 red-first + green (slice 1 / #825): `bun test packages/agentic-workflow/test/review-citation.test.mjs` — red at `eda27f446` (module absent: `Cannot find module '../src/review-citation/index.mjs'`, 0 pass / 1 error), re-based red at `9a4bb81f4` (same), green at `a8742b142` (11 pass / 0 fail against the inventory-derived citation classes) and re-run at the head `884a3d1c5` (11 pass / 0 fail). The citation op ``bun packages/agentic-workflow/bin/agentic-workflow.mjs ceremony review cite 972-review-composition-economy-fold`` · exit 0 · `review-citation@1` with 30 rows (receipt-missing → every `gate-receipt` class is a `rerun` row, never a silent pass; `prose-only` rows carry their owner). Route-budget re-basis: `skill-context --routes --json` · `failures: []` after the four review-change ceilings re-set to ceil(measured × 1.10) and the growth source named (#972, slice 1 / #825).
+- **P5** — 2026-12-18, leg 1/P1 executed: gate-citation step shipped — `packages/agentic-workflow/src/review-citation/index.mjs` (`review-citation@1`, classes derived from `GATE_INVENTORY.md`'s `prose-gate-inventory@1` block, receipt via `judgeGateReceipt`, stale/missing → `rerun`), `ceremony review cite` op wired into `review.mjs`, `REVIEW_PROCESS.md` steps 2–3 replaced by the citation step (the two `workflow-discipline`/`spec-drift` LLM passes retired), `SKILL_CONTEXT_BUDGETS.json` ceilings re-based with the growth source named · red `eda27f446`/`9a4bb81f4` → green `a8742b142` → docs `884a3d1c5` — next: P2 (spec-drift's residual judgment surface folds into `review-verify`).
 
 ## Next
 
-The execution hand-off needs the owner's answer (the lane stopped for it per
-the triage block's `relay-seam: ask`):
-
-- **relay legs** — the packet is bootstrapped (charter → SPEC.md, 12 legs = 11
-  phases + 1 coherence review) and leg 1 dispatches on "relay"; or
-- **inline** — `/execute-phase 972-review-composition-economy-fold P1` one
-  phase per turn; the lane resumes after the last phase.
+The execution hand-off is answered — the owner chose **relay legs** (charter →
+this doc, 12 legs = 11 phases + 1 coherence review; leg 1 shipped P1). The lane
+resumes leg-by-leg through `/execute-phase 972-review-composition-economy-fold
+P<k>`; P2–P11 and the leg-12 coherence review still stand.
 
 ## References
 
