@@ -277,6 +277,8 @@ route | fold \| replan-in-unit \| decision-required \| product owner — … \| 
 - **E7** — 2026-12-17, fused design+plan stage 1–2 (investigate+orient) · provenance search receipt in `sources.md` (INV-001…INV-017, CLAIM-001…CLAIM-002, all tier-0 `confirmed`) · `runner charter state --guide AGENTS.md --slots "Active objective,Standing requirements"` · exit 1 · both slots `absent` — the objective-alignment ask takes the slot-absent skip path, never re-asked (INV-012); five design-tier questions entered the batched ask (`decisions.md` Q1–Q5).
 - **E8** — 2026-12-17, fused design+plan stage 3–4 (ask+decide) · batched ask delivered (ask 57bfa283) · 5/5 answered by the human-owner · D1–D5 recorded in `decisions.md`, assumptions dated, `BRIEF.md` refreshed.
 - **E9** — 2026-12-17, plan cut · Tasks P1–P8 finalized (retirements as own tasks with negative-capability pins), planning ledgers frozen as `planning-evidence.md` (PE-001…PE-009) + `planning-obligations.md` (O1…O16), ACs frozen with `ac-hash`.
+- **E10** — 2026-12-17, `runner unit-doc 1011-aot-runner-binary validate` · exit 0 · `violations: []` · `runner phase-lint docs/features/1011-aot-runner-binary/SPEC.md` · exit 0 · verdict PASS (8/8 phases, 6/6 each).
+- **P3** — 2026-12-17 — decide stage committed (`652e8953`): D1–D5, tasks, ledgers, ac-hash.
 - **P2** — 2026-12-17 — research receipt committed (`54b9b8cb`); design investigate+orient committed (`66182ce92`).
 
 ## Next
