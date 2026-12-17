@@ -369,18 +369,62 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **E27** — 2026-12-17, relay leg 9 (P10) — `bun packages/agentic-workflow/bin/agentic-workflow.mjs ceremony-re-measure` on the live tree · exit 0 · `ceremony-re-measure — 5 piece(s) · no model measured · cadence due` — the five `CEREMONY_PROFILE_PIECES` rows each print `not-measured` (this repo's guide declares no `ceremony-profile@1` block; its `tier-cost@2` ledger parses to zero sample rows via the shipped `telemetry query` reader — a pre-existing reader property, not invented around); the validator's line `a run prints every ceremony piece with its verdict cell — candidate, else not-measured` holds.
 - **E28** — 2026-12-17, relay leg 9 (P10) — the impact set after the landing: `runner test-impact --base HEAD` · verdict `targeted` (9 changed, 6 executable, 363 suites from path — the whole tree via the docs/pi leaf) · the 6-suite targeted set green except one pre-existing two-file-process coupling (`runner.extensions.test.mjs` `with extensions off … byte-identical` fails on HEAD under the same two-file invocation, confirmed by stash); `runner.dispatch.test.mjs` 7 pass (the new row added to its closed table pin), `cli.help.test.mjs` 25 pass, `ceremony-profile.test.mjs` 13 pass, `telemetry-query`/`telemetry-grammar` 28 pass, pi `bun run test` 1365 pass / 0 fail + `RUNNER-SUBCOMMANDS — pass: 84 names`, schema `bun run test` 1233 pass / 0 fail; `skill-context` 39 PASS · `--routes` 14 PASS · `docs-generate --check` PASS · `prose-gate-inventory` 100 rows PASS (the `ceremony-re-measure` row resolves) · `restatement-sweep` 0 findings · `inviolable-rules` 15 rows · `red-first` 44 pairs PASS · `test-obligation-tags` 77 suites PASS · `phase-lint` PASS (`b50bfde0…`) · `normative-drift` 24 pass · `doc-discipline` 21 pass · `findings-corpus` 18 pass. Pre-existing debts unchanged: `version-parity --content` shipped-content-version FAIL (the `.changeset` owed at P12), the `ceremony-re-measure` roadmap slug mismatch (emitter re-slug at P12).
 - **E29** — 2026-12-17, relay leg 10 (P11) — the no-consumer evidence for slice 3's decline: five bounded greps (`how-verified` · `verification stamp` · `commit-stamp` · `commit stamp` · `verified-by trailer`) over `skills/`, `template/`, `packages/`, `scripts/`, `docs/workflow/`, `docs/architecture/` · exit 1 (no match) · 0 files each — nothing in the tree consumes a per-commit verification trailer; the merge-time proof stays `gate-receipt@1` (`gate-receipt run|verify`) plus `audit-pr`'s SHA-bound comment, and `rg -n "stamp|how.*verif" packages/*/src/` hits only the unrelated `worktree-session` stamp, `doc-provenance` and `coverage-gap` stamped-assumption grammars.
+- **E30** — 2026-12-17, relay leg 11 (P12) — the changeset debt closed: `bun scripts/changeset-create.mjs --level minor --name 812-review-system-fold` → `.changeset/812-review-system-fold.md` declaring the four packages + the four skills (`audit-pr`, `init-workspace`, `review-change`, `runner-contract`, `triage-issue`) at minor; `bun scripts/lint-changeset.mjs` → `ok 812-review-system-fold.md`; `bun scripts/version-parity-gate.mjs --content` → `VERDICT: PASS` (each of the three shipped packages on the changeset route, `changeset-intent`); `bun scripts/release.mjs plan` → train version `5.1.0` (minor), plan only — nothing written.
+- **E31** — 2026-12-17, relay leg 11 (P12) — the roadmap slug debt closed: `runner roadmap read docs/ROADMAP.md --nn 812 --json` (revision `812f2034…`) → `runner roadmap docs/ROADMAP.md rowUpsert '{…slug:"`review-system-fold`"…}' --expect 812f2034…` → `EDIT roadmap.rowUpsert … Receipt: pass · Before: 812f2034 · After: 8e3175f0`; `runner roadmap-settle` → `verdict: PASS` (378 unit docs, 0 violations); `runner docs-generate --check` → `verdict: PASS` (`Files: 3 checked · 0 missing · 0 stale · 0 orphaned` · `Roadmap: docs/ROADMAP.md — unchanged`).
+- **E32** — 2026-12-17, relay leg 11 (P12) — the two root-suite reds the close-out gate surfaced, repaired at their owners: (a) `tests/git-config-writes.test.mjs` named three lines in `packages/agentic-workflow/test/self-supervising-diff.test.mjs` (`git config user.name|user.email|commit.gpgsign`) → the P7 suite now passes the identity and signing settings per invocation (`git -c user.name=… -c user.email=… -c commit.gpgsign=false commit`); `bun scripts/git-config-writes.mjs --root .` → `PASS` (471 carriers, 0 findings), suite 12 pass; (b) `tests/reading-coverage.test.mjs` named the slice-4/7/8 research files unrowed → `docs/fix/646-docs-skills-reconciliation/second-read.md` gains three `# excluded:` directives for the harness raw-run dirs (`out-campaign/`, `out-recall/` — data, not read surfaces) plus rows for the five prose/json files (`docs/pre-spec/2026-12-16-…`, `campaign.json`, `2026-12-16-review-campaign.md`, `recall corpus.json`, `recall report.md`); `bun scripts/reading-coverage.mjs --repo .` → `covered` (315 in scope, 0 findings), suite 16 pass (with `git-config-writes`).
+- **E33** — 2026-12-17, relay leg 11 (P12) — the third root-suite red, unit 974's AC-NG pin (`packages/agentic-workflow/test/review-convergence-cap.test.mjs`) named a name collision, not a cap vocabulary: the filter `/CONVERGENCE|CAP/u.test(name)` matched the sanctioned S10 publication `MODEL_CAPABILITIES` / `MODEL_CAPABILITY_ROLE_FLOORS`; the filter is narrowed to the cap's own words (`CONVERGENCE|REVIEW.*CAP`), the empty-set assertion itself untouched; 14 pass / 0 fail (justification row in `decisions.md`).
+- **G1** — 2026-12-17, relay leg 11 (P12) — `bun packages/agentic-workflow/bin/agentic-workflow.mjs gate-receipt run` → exit 0 · `GATE RECEIPT — wrote .agentic-workflow/gate/gate-receipt.json · verdict: pass · checks: 23 passed, 0 failed, 0 skipped`; `local-gate: PASS — 23 step(s) in 304s` (the network steps included). The receipt's manifest digest `e0fe2b39…` binds the head `8c0f736ee`.
+- **P12 work** — 2026-12-17, relay leg 11 — close-out: the two carried debts closed (`.changeset/812-review-system-fold.md` E30, roadmap row 812 re-slugged by the writer E31), the three root-suite reds repaired at their owners (E32/E33), `bun scripts/local-gate.mjs` exits 0 (G1). `planning-obligations.md` rows O16/O17 remain to be flipped after the review step (O16's review sweep note, O17's G line — this line). `## Next` → the review step (REVIEW-VERDICT + the review-change receipt).
+- **R1** — 2026-12-17, relay leg 11 (P12) — review at HEAD `8c0f736ee`:
+
+  ```text
+  REVIEW-VERDICT: PASS
+  - Findings: 0 material, 3 report-notes
+  - Evidence reproduced: yes — every E row re-run at HEAD 8c0f736ee: the
+    ceremony-re-measure run prints all 5 pieces (AC2), `rg judge-immunity
+    AGENTS.md` → one IR15 row `materialized: self-supervising-diff` (AC3),
+    the audit table's decline row `#813 … declined` (AC4), the recall eval
+    folder + report (AC5), `findings-corpus` named in ISSUE_PROCESS.md (AC6),
+    `#1002` cross-referenced 12× not duplicated (AC7), the campaign CSV +
+    2 ATTRIBUTION rows (AC8), the ladder's 2612.02313 measure-first paragraph
+    (AC9), `declaredGateAbsence` + the n/a branch (AC10), `MODEL_CAPABILITIES`
+    + `onCreditLimit` (AC11), `bun scripts/local-gate.mjs` exits 0 (AC12/G1);
+    `unit-doc validate` ok; `phase-lint` PASS; `roadmap-settle` PASS;
+    `docs-generate --check` PASS
+  - AC integrity: `## Acceptance criteria` sha256
+    1cab85c57f483dfcbbc5d23faadf695f3f6d1325090aa3ca9c5695bc85ba388a re-derived at
+    HEAD 8c0f736ee with the owner reader `sectionText` — identical to the
+    `ac-hash:` frozen at P3; no AC changed once implementation began
+  - Non-goals sweep (O16): inherited non-goals hold — no new telemetry ledger
+    (only the existing `telemetry/` modules), the re-measure report is
+    advisory-only (`advisory_only: true`), the recall eval touched no
+    `skills/review-change/SKILL.md` byte, the ADVERSARIAL_RECOMMENDATION edit
+    is purely additive (+15, 0 removed — N>3-not-recommended and ≥1-inclusion
+    untouched), `degraded`/`invalid`/`stale-manifest` still `fail` (never
+    fabricated), #1002 slice A cross-referenced not re-implemented
+  ```
+
+  - Findings: none material. Report-notes (class `workflow`, report-only):
+    (a) the `git-config-writes` and `reading-coverage` suites broke on the
+    slice-4/7/8 files at the first P12 gate run and were repaired at their
+    owners (E32) — the repairs are recorded, not hidden; (b) the unit-974
+    AC-NG pin's bare `CAP` filter collided with the sanctioned
+    `MODEL_CAPABILITY*` exports (E33, narrowed filter + justification row);
+    (c) the shipped `telemetry query` reads this repo's `TIER_COST.md` as
+    zero sample rows (the `tier-cost-compare@1` block precedes the samples
+    table) — the re-measure report is honest about it (`not-measured`).
 - **P11 work** — 2026-12-17, relay leg 10 — slice 3 (commit verification stamps, #813) DECLINED in the audit table per the plan's own disposition route: `docs/features/812-review-system-fold/research.md` gains `## Slice 3 disposition — commit verification stamps (P11, 2026-12-17)` (the disposition row with its existing-producer column, the owner's low-priority verdict on record from issue #813's "could be declined without controversy if nobody consumes it", and the zero-consumer grep evidence E29); no trailer writer, no off/observe/enforce gate, no suite lands (IR4's red-first pin binds them the day telemetry asks — nothing does today). `planning-obligations.md` row O4 flips to `verified` (the decline row exists). Docs: the roadmap row 813 keeps its `idea` status and its own summary (the decline lives in this unit's audit table, never re-written into another unit's row). `## Next` → P12 (close-out).
 - **P10 work** — 2026-12-17, relay leg 9 — slice 1 re-measure report landed at commit `9833f451e` (`packages/agentic-workflow/src/ceremony-re-measure/index.mjs`, red commit `9644eb715`): the `ceremony-re-measure` runner subcommand joining the telemetry rows (`readTelemetry` — TIER_COST ledger or session JSONL), the `gate-receipt@1` machine receipt (`.agentic-workflow/gate/gate-receipt.json`) and the guide's declared `ceremony-profile@1` per-piece costs (read through the shared `readCeremonyProfile`); one `keep`/`retune`/`drop` candidate per ceremony piece or `not-measured`, the cadence keyed to the model generation (`--previous` reads the previous run's envelope), advisory-only (`advisory_only`, no owner verdict), a no-source project refused by name (exit 2) and a missing guide refused by name. Registered in the runner dispatch table + help registry (81→82 names → the pi leaf regenerated at 84 with the pre-existing extension); the crate README usage line + table row, the `RUNNER.md` row and the `GATE_INVENTORY` row added. O1/O2 flipped to `verified`. `## Next` → P11 (slice 3 disposition).
 
 ## Next
 
-P12 (close-out): evidence rows, progress log, the review step, the docs currency sweep (the `ceremony-re-measure` roadmap row re-slugged by the emitter — the 812 row still reads slug `ceremony-re-measure` against this unit's folder `review-system-fold`), the release step (the `.changeset` declaring `agentic-workflow`, `agentic-workflow-schema`, `pi-agentic-workflow`), and the receipts — the lane's standard ladder.
+→ Next: /review-change 812-review-system-fold — the review step (per `skills/unit-lane/references/REVIEW.md`: re-run the evidence rows, compare the AC-hash, write the REVIEW-VERDICT into this doc, then emit the SHA-bound receipt with `runner review-receipt emit`) · docs currency sweep done (the `ceremony-re-measure` roadmap row re-slugged to `review-system-fold` by the writer, E31; `.changeset` landed E30) · the gate passes (G1) · the release step is the PR open.
 
 ## References
 
 - Issue #812 (the fold carrier, its slices and the 2026-12-15 experiment comment) — https://github.com/gtrabanco/agentic-workflow/issues/812
 - Folded slices: #809, #813, #814, #830, #833, #836, #839, #954 (closed into this unit; their bodies live in their own issue history)
 - Related (soft): #1002 (slice A cross-referenced by S6, not duplicated; its seeded contrast pair is S4's control set), #1003 (S10 is its hard blocker), #855 (kept separate — the recorded no-merge decision), #748 (S2 sequences after its state is resolved), #991 (S9's in-flight exit contract — slice A.1 soft-order), #63 / #436 (the profileFallback mechanism and ceremony-profile@1 S10 extends)
-- Roadmap: `docs/ROADMAP.md` row 812 (slug `ceremony-re-measure` — superseded by `review-system-fold` at the docs step via the emitter)
+- Roadmap: `docs/ROADMAP.md` row 812 (slug `review-system-fold` — the writer re-slugged it at the docs step, E31)
 - Pre-spec: `docs/pre-spec/2026-12-16-812-review-system-fold.md`
 - Prior fold precedents: `docs/pre-spec/2026-12-15-974-review-loop-bounds-fold.md`, `docs/pre-spec/2026-12-14-976-telemetry-corpus-fold.md` (the lane-collision/reversibility table shape)
