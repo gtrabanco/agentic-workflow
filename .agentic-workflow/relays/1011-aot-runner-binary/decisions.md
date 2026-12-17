@@ -13,3 +13,13 @@ Discoveries from a pre-flight `git merge-tree` (mechanical, already rerun on dem
 3. After the merge: `runner docs-generated-merge`/`docs-generate` regen (the tree's units.md would otherwise drop rows), then the full `bun scripts/local-gate.mjs`, then `runner relay check <unit>`.
 
 The coherence leg (leg 9) must NOT open the PR, push, write `State: Complete`, or run the closeout ladder — it finishes its review verdict, commits, and stops. The close-out ladder runs after this integration.
+
+## Owner instruction (2026-12-17, later): extend the relay instead of an inline integration
+
+The owner directed: let the relay legs finish (leg 10 folds F1–F4, then the next coherence-review leg runs at the integrated head), and carry the main integration as **one extra relay leg** rather than a conductor inline pass. So the chain is now:
+
+- leg 10 (in flight): fold F1–F4 — folds its own commits first, does not touch origin/main.
+- leg 11 (next dispatch, tier execute/cheap): **the integration leg** — merge `origin/main` into this branch (`git merge origin/main`), resolve the one real conflict (`docs/ROADMAP.md` — keep BOTH sides: row 1011 slug `aot-runner-binary` we enforce via `roadmap-settle`, origin's new idea rows 1018–1023 + reworded 812 + 1040, and the fixes-table rows `#1036 … done · [#1039]` + `1035` that a naive auto-merge drops; verified by the merge-tree dry run), then `runner docs-generate`, the full local gate, and `runner relay check`. Nothing from either side is lost: the merge keeps every branch commit and every main commit.
+- leg 12 (tier strong): the coherence review re-run at the integrated head (attempt 2 of the budget), since leg 9's verdict binds `HEAD a60f6d882` which moves after the merge.
+
+The reconciliation already done for this plan: the un-committed unit-doc evidence edit of leg 4 was reviewed against its artifacts and committed (`779031ddd`); the leg-9 sequence (findings commit → corpus delta → baton) landed in `a60f6d882` + `21723e9a4` + `1188d69a7`; the fold leg's work belongs to leg 10 itself.
