@@ -957,6 +957,15 @@ handover prompt and the metadata, and dispatches on `relay.transport`
 manager). The `tool_call` seam above stays the route for foreign packets and
 for pi-relay's own `dispatch_relay`.
 
+Since issue #1016 a relay cannot silently complete without its forge closure:
+the handover prompt names the close-out final duty (push, PR with `Closes #N`
+and the unit doc as verification record, `/review-change` receipt current at the
+PR head, `runner relay check <unit>` PASS before `State: Complete`), and the
+same `tool_call` handler guards the `Complete` transition — a `write`/`edit` that
+would leave `.agentic-workflow/relays/<slug>/status.md` at `State: Complete` runs
+the crate's packet gate (`@gtrabanco/agentic-workflow/relay/complete`) and is
+refused with the existing `relay check` fault wording while any fault remains.
+
 ## Shell-tool choice, enforced at the tool call (issue #610)
 
 The repository's convention — search with `rg` before `grep`, run scripts with
