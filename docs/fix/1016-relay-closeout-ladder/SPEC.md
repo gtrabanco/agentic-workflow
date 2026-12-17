@@ -336,10 +336,11 @@ Append-only; kinds are the closed set in `log-kind@1`.
 - **E6** — 2026-12-17, the state validators in the foreground: `bun scripts/lint-changeset.mjs .changeset/1016-relay-closeout-ladder.md` · exit 0 · `ok`; `bun packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate --check` · exit 0 · `3 checked · 0 missing · 0 stale · 0 orphaned`, `verdict: PASS`; `bun packages/agentic-workflow/bin/agentic-workflow.mjs roadmap check docs/fix/1016-relay-closeout-ladder/SPEC.md` · exit 0 · `verdict: PASS`, `violations: 0`; `bun packages/agentic-workflow/bin/agentic-workflow.mjs journal aggregate --check` · exit 0 · `{"ok":true,"checked":58,...}`.
 - **E7** — 2026-12-17, the package suites in the foreground: `bun run --cwd packages/agentic-workflow test` · exit 0 · every suite PASS; `bun run --cwd packages/pi-agentic-workflow test` · exit 0 · 1387 pass / 0 fail across 113 files.
 - **E8** — 2026-12-17, the base-vs-change differential (`git archive 9a4bc4549` in `mktemp -d`, the fixture corpus copied beside it, both run under `bun`): `relay check`, `relay budget` and `relay closeout` are byte-identical and exit-equal; `unit-route --triage` differs by the `relay-next:` addendum's final duty alone.
+- **G1** — 2026-12-17, `HEAD 5578f3dbbe063b3624b20cf98de39553bfa38210`, the repository's deterministic gate in the foreground: `bun scripts/local-gate.mjs --jobs 1` · exit 0 · `local-gate: PASS — 23 step(s) in 646s` (the wall advisory names the box's slow suites; all 23 steps green). The earlier `--jobs 4` / `--jobs 2` runs timed out `tests/corpus-delta-check.test.mjs`'s real-tree case at its 90s per-test bound under pool load; the same suite is 43 pass / 0 fail standalone in 70.9s, and the jobs-1 gate measured it at 44.8s — load, not this change.
 
 ## Next
 
-The deterministic gate runs; then the branch is pushed and the PR opens closing #1016.
+Branch pushed and PR opened closing #1016; the owner is the external verifier.
 
 ## References
 
