@@ -1,53 +1,59 @@
 # Baton — 812-review-system-fold
 
 State: Active
-Legs: 10 → 11
+Legs: 11 → 12
 Phase: P12
-Location: branch `feat-812-review-system-fold` @ f98b08376
-Progress: leg 10 (P11, slice 3 commit-stamp disposition) FINISHED. Slice 3 (#813,
-commit verification stamps) is **DECLINED** in the audit table — resolved at
-commit `f98b08376` by writing `## Slice 3 disposition — commit verification
-stamps (P11, 2026-12-17)` into `docs/features/812-review-system-fold/research.md`:
-the disposition row carries the existing-producer column (`gate-receipt run|verify`
-+ the ledger marks + `audit-pr`'s SHA-bound merge comment already hold the
-merge-time proof; no per-commit consumer exists), the owner's low-priority
-verdict on record (issue #813's own "could be declined without controversy if
-nobody consumes it"), and the zero-consumer evidence (E29: five bounded greps
-over `skills/` `template/` `packages/` `scripts/` `docs/workflow/`
-`docs/architecture/` → 0 files each). The trailer writer, the off/observe/enforce
-gate and their suite do NOT land — IR4's red-first pin would bind them the day
-telemetry asks. `planning-obligations.md` row O4 flipped to `verified`. Roadmap
-row 813 kept `idea` with its own summary (the decline lives in this unit's audit
-table — no other unit's row is rewritten). `## Next` → P12.
+Location: branch `feat-812-review-system-fold` @ e5ba463a5
+Progress: leg 11 (P12, close-out) FINISHED — the lane's standard ladder for the
+close-out is done: the two carried debts closed and the three root-suite reds
+repaired at their owners, the gate green, the evidence lines + review verdict
+written, O16/O17 verified.
 
-Evidence: `docs/features/812-review-system-fold/SPEC.md` · its `## Log` `E` lines, never copied here
-Gaps: P12 (close-out) unexecuted — evidence rows, progress log, the review step,
-the docs currency sweep, the release step, receipts (the lane's standard ladder).
-Next phase: P12 (close-out). Two known debts carried into P12:
-- `bun scripts/version-parity-gate.mjs --content` still FAILs
-  `shipped-content-version` on `agentic-workflow`, `agentic-workflow-schema`,
-  `pi-agentic-workflow` — the `.changeset/*.md` declaring all three is owed here;
-- the `ceremony-re-measure` roadmap row slug mismatch — the 812 row still reads
-  slug `ceremony-re-measure` against the unit folder `review-system-fold`
-  (the emitter re-slug is owed here; `docs-generate --check` is PASS today
-  because the row passes through byte for byte).
-A pre-existing reader property noticed at P10 (not a debt of this leg): the
-shipped `telemetry query` reads this repo's `docs/workflow/TIER_COST.md` as zero
-sample rows (the `tier-cost@2` block is followed by `tier-cost-compare@1` before
-the samples table) — the report is honest (`not-measured`), it does not invent.
-Checks: `rg -n "commit stamp" …/research.md` exit 0 naming the disposition (the
-P11 validator) · `test-impact --base HEAD` verdict `empty` (3 prose files, 0
-executable, no test invented) · `phase-lint` PASS (`b50bfde0…`, all 12 phases) ·
-`unit-doc 812-review-system-fold validate` ok · `docs-generate --check` PASS
-(3 files, roadmap unchanged) · `restatement-sweep` 0 findings · `skill-context`
-39 PASS · `prose-gate-inventory` PASS · `test-obligation-tags` 77 suites PASS ·
-`inviolable-rules` 18 pass · `red-first` 20 pass (with the gate's own timeout —
-the 5 s per-test budget times the whole-tree scan out under load, re-run green
-at 60 s, same note as P7) · `doc-discipline` 21 pass · `normative-drift` 24 pass
-· `relay check 812-review-system-fold` PASS.
-One pre-existing two-file-process coupling (`runner.extensions.test.mjs` fails
-on HEAD under a shared process with `cli.seam.test.mjs`) is unrelated to this leg.
-Review: pending
+- `.changeset/812-review-system-fold.md` landed (E30) declaring the four packages
+  + the four skills (minor): `scripts/changeset-create.mjs --level minor --name
+  812-review-system-fold`; `lint-changeset` ok; `version-parity-gate --content`
+  PASS (each shipped package on the changeset route); `release.mjs plan` →
+  train `5.1.0` (plan only).
+- Roadmap row 812 re-slugged `ceremony-re-measure` → `review-system-fold` by the
+  crate's own writer (E31): `roadmap read --nn 812` → `rowUpsert --expect …` →
+  receipt pass (`812f2034 → 8e3175f0`); `roadmap-settle` PASS; `docs-generate
+  --check` PASS.
+- Three root-suite reds at the first P12 gate run, repaired at their owners
+  (E32/E33): (a) `packages/agentic-workflow/test/self-supervising-diff.test.mjs`
+  committed with `git config` (the `git-config-writes` gate) → now `git -c …`;
+  (b) `docs/fix/646-docs-skills-reconciliation/second-read.md` gains three
+  `# excluded:` directives for the slice-4/7/8 harness raw-run dirs
+  (`out-campaign/`, `out-recall/`) and 5 rows for the new prose/json files →
+  `reading-coverage` covered (315 in scope, 0 findings); (c) unit 974's AC-NG
+  pin (`review-convergence-cap.test.mjs`) filtered schema exports with a bare
+  `CAP` substring, colliding with the sanctioned S10 `MODEL_CAPABILITIES` /
+  `MODEL_CAPABILITY_ROLE_FLOORS` → narrowed to the cap's own words
+  (`CONVERGENCE|REVIEW.*CAP`), justification row in `decisions.md`.
+- Gate (G1): `gate-receipt run` → exit 0, receipt `verdict: pass`, `checks: 23
+  passed, 0 failed, 0 skipped`; `local-gate: PASS — 23 step(s) in 304s` (network
+  steps included). Receipt manifest digest `e0fe2b39…` binds `8c0f736ee`.
+- Evidence E30–E33, G1, the review verdict R1 (`REVIEW-VERDICT: PASS`, 0
+  material / 3 report-notes, AC hash re-derived = frozen `1cab85c5…`, non-goals
+  sweep O16), and `planning-obligations.md` O16/O17 `verified`.
+
+Evidence: `docs/features/812-review-system-fold/SPEC.md` · its `## Log` `E`/`G`/`R` lines, never copied here
+Gaps: the **relay coherence review (leg 12)** is the only remaining step — a
+fresh runner performs the final review of the whole relay result (charter, ACs
+AC1–AC12, project guidance) instead of another implementation leg. Review
+attempts used: 0 of the 3-attempt budget (the in-doc R1 is the lane's review
+step, not the relay's fresh-context final review). The release step (PR open +
+review-receipt post against the PR) is a forge action left for the owner/PR
+stage — no PR exists yet on this branch.
+Checks: `relay check 812-review-system-fold` PASS (`verdict: PASS`, fault-free) ·
+`unit-doc 812-review-system-fold validate` ok · `phase-lint` PASS (`b50bfde0…`,
+all 12 phases) · `roadmap-settle` PASS (378 unit docs, 0 violations) ·
+`docs-generate --check` PASS (3 files, roadmap unchanged) · `version-parity-gate
+--content` PASS · `lint-changeset` ok · `release.mjs plan` 5.1.0 ·
+`restatement-sweep` 0 findings · `skill-context` 39 PASS · `red-first` 44 pairs
+PASS · `inviolable-rules` 15 rows PASS · `test-obligation-tags` 77 suites PASS
+· `git-config-writes` PASS (471 carriers, 0 findings) · `reading-coverage`
+covered · `bun scripts/local-gate.mjs` PASS 23 steps (G1).
+Review: pending (the fresh-context coherence review, leg 12; 0/3 attempts used)
 Blockers: none
 
 ## Stall guards (binding on every leg of this packet)

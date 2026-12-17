@@ -361,3 +361,35 @@
   this repo's TIER_COST.md as zero sample rows — the report is honest.
 - Packet validated: `runner relay check 812-review-system-fold` PASS. Next leg:
   11, phase P12 (close-out).
+
+## Leg 11 — P12 (close-out)
+
+- 2026-12-17 — Leg 11 took P12 (close-out): the two carried debts closed, the
+  three root-suite reds repaired at their owners, the gate green, the evidence
+  lines E30–E33 + G1 written, the review verdict R1 written, O16/O17 flipped to
+  `verified`.
+- Debts: `.changeset/812-review-system-fold.md` (create --level minor, four
+  packages + four skills; lint ok; version-parity --content PASS; release plan
+  5.1.0 plan-only, E30). Roadmap row 812 re-slugged by the crate writer
+  (`roadmap read --nn 812` → `rowUpsert --expect`; receipt pass, `812f2034 →
+  8e3175f0`; roadmap-settle PASS; docs-generate --check PASS, E31).
+- Gate reds repaired (E32/E33): self-supervising-diff suite commits with
+  `git -c` (git-config-writes PASS); the reading ledger gains 3 exclusion
+  directives for the harness raw-run dirs + 5 rows for the slice-4/7/8 files
+  (reading-coverage covered); unit 974's AC-NG pin narrows its bare `CAP` filter
+  to `CONVERGENCE|REVIEW.*CAP` (justification row in decisions.md) so the
+  sanctioned `MODEL_CAPABILITY*` exports don't collide.
+- Gate (G1): `gate-receipt run` exit 0, receipt verdict pass, 23/23 checks;
+  `local-gate: PASS — 23 step(s) in 304s`; receipt manifest digest `e0fe2b39…`
+  binds `8c0f736ee`.
+- Review verdict R1 in the unit doc: `REVIEW-VERDICT: PASS`, 0 material / 3
+  report-notes, evidence reproduced, AC hash re-derived `1cab85c5…` = frozen,
+  non-goals sweep O16 recorded. The REVIEW-VERDICT block had to be unindented at
+  column 0 for `reviewVerdictOf`'s four-line grammar (fixed in e5ba463a5).
+- Commits: ab98a3282 (debts), 529c11912 (root-suite repairs), 8c0f736ee (AC-NG
+  pin + decisions justification), 10399df08 (E30–E33 + G1 + R1 + O16/O17),
+  e5ba463a5 (REVIEW-VERDICT block grammar).
+- `relay check` PASS. Next leg: 12 — the **relay coherence review** (a fresh
+  runner performs the final review of the whole relay result; attempts used
+  0/3). The release step (PR open + review-receipt post) is a forge action left
+  for the owner/PR stage.
