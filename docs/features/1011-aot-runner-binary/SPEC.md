@@ -1,0 +1,267 @@
+---
+type: feature
+scope: large
+# ac-hash: <sha256 of the ## Acceptance criteria section — the design step writes it>
+# roadmap_summary: <one line shown in the roadmap's Summary/Notes cell; unset falls back to the One-line>
+---
+
+# 1011 — runner-aot-binary
+
+> The runner crate ships as an AOT-compiled `bun compile --trim` multi-platform binary; the node runtime leg for the runner is removed in the same change (IR6).
+
+<!-- The fenced block below is the document provenance stamp. Its optional line
+     after `grammars:` is the thinking-provenance placeholder: the lane replaces
+     it with the host's own stamp when the unit doc is drafted (omit any key the
+     host did not report — an absent key degrades like an unset frontmatter
+     key). The field set and its shape are owned by
+     `packages/agentic-workflow-schema/src/doc-provenance.ts` (`doc-provenance@1`);
+     cite that owner, never restate the shape here. -->
+
+```text
+doc-provenance@1
+written_by: agentic-workflow@5.1.0-canary.20261217.2
+schema: @gtrabanco/agentic-workflow-schema@5.1.0-canary.20261217.2
+format: unit-doc@2
+grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+created_by: {"tool":"pi","model":{"name":"glm5.3-flash"}}
+```
+
+```text
+retention-declaration@1
+path | disposition
+TASKS.md | trimmable · legacy carrier
+PLAN.md | trimmable
+progress.md | trimmable · legacy carrier
+ACCEPTANCE.md | trimmable · legacy carrier
+testing.md | trimmable
+CHECKLIST.md | trimmable
+BRIEF.md | trimmable
+pr-body.md | trimmable
+external-verify.md | trimmable
+review-findings.md | trimmable
+planning-findings.md | trimmable
+SPEC.md | kept
+decisions.md | kept
+known-issues.md | kept
+planning-obligations.md | kept
+planning-evidence.md | kept
+architecture-notes.md | kept
+sources.md | kept
+research.md | kept
+```
+
+## Specs
+
+Requirements cut from forge-read issue #1011 (owner request, verbatim quotes).
+
+**S1 — Ship the runner as an AOT-compiled single executable and drop the node leg.**
+> "Ship `@gtrabanco/agentic-workflow` (the deterministic runner crate) as an ahead-of-time compiled, multi-platform single executable built with `bun compile --trim`, eliminating the node runtime leg for the runner: the binary is bun-only, so node compatibility checks for the runner (gate legs `crate-suite-node`, `schema-node-compat`, `pi-node-compat`, the declared `portability-subset.json`, `test:node` scripts and the bun→node runtime resolution in the pi package) are removed in the same change (IR6)."
+
+**S2 — Make `--trim` minimal and correct against the measured findings.**
+> "Code changes to make `--trim` minimal and correct (measured findings, spike 2026-12-16): Des-dynamize `src/staged-verification/index.mjs:241` and `src/doc/embeddings.mjs:283` (computed dynamic imports; trim boundaries — their shadow conserves `eval`, `runtime-code`, `native-code`, `getBuiltinModule` categories collectively per graph). `src/doc/sqlite.mjs`: bun-only (`bun:sqlite` static import; delete the `node:sqlite` branch and `runtimeName()`). Schema `sha256.ts` adapter: static `node:crypto createHash` (or `Bun.CryptoHasher`) for the compiled surface instead of `process.getBuiltinModule(\"crypto\")`; the published package keeps duck-typed lookup (AC21 stays for consumers)."
+
+**S3 — Embedded resources and entry detection answer identically in compiled mode.**
+> "Embed resources read via `import.meta.url` relative paths (TS100098 findings): `src/runner/catalog.json`, crate version, README snippet; `bin/shared-merge.mjs` and `bin/docs-generated-merge.mjs` hook-installers point to `process.execPath` or embedded assets. Main-detection via `import.meta.main` instead of `resolve(argv[1]) === import.meta.url`. Accept by design: `src/runner/extensions.mjs:207` (user extensions load by path) — the one declared `dynamic-import` blocker; trim keeps the shaded categories."
+
+**S4 — Release workflow publishes the 8-target matrix with SHA-256 sidecars.**
+> "Compile surface: `bun compile --trim` per host target locally; release workflow compiles the 8-target matrix (linux x64/arm64 glibc+musl, windows x64/arm64, darwin x64/arm64), publishing binaries with SHA-256 sidecars (or optionalDependency packages — open question)."
+
+**S5 — Local dev build compiles only the host target.**
+> "Local dev build hook: hash-marker gated recompile of only the host target when `AGENTIC_WORKFLOW_DEV_INSTALL=local` (pattern: the schema `dist/` rebuild check in `run-root-suite.mjs`)."
+
+**S6 — Contract prose re-pinned in one pass.**
+> "Update contract prose in one pass: AGENTS.md runtime convention (runner scope), SETUP.md, FEEDBACK.md, `NODE_SANCTIONED_SCRIPTS` rows for runner forms, `runner-set@1`/`runner-bin` contract pointing to the binary."
+
+**S7 — Absorbed fix #1015: the bin entry-guard symlink defect dies with the same change.**
+> "**Absorbs fix-now #1015** (superseded 2026-12-16, folded same day): the bin entry-guard symlink defect at `bin/agentic-workflow.mjs:2519` — silent exit 0 on every subcommand through the standard install path — is fixed by the same unit's main-detection change (`import.meta.main` instead of `resolve(argv[1])`, or dropping the guard); #1015's reproducer table is the slice's acceptance evidence." (roadmap row 1011, docs/ROADMAP.md:45)
+
+## Impact
+
+- **Consumes what this unit delivers:** every agent session and repository that runs the runner (gate steps, sensors, ceremony commands) — they run the binary instead of the node-spawned script; fix/issue #1008 (satisfied — closed; its R6 closes here); row 1020 (`resident-daemon-factory`, `idea`) plans a resident daemon on the AOT binary and waits on this unit.
+- **What this unit consumes:** the spike evidence of 2026-12-16 (bun 1.5.0 AOT+trim compiles `bin/agentic-workflow.mjs`: 90.1 MB, 70.5 MB trimmed, 969 modules, ~0.9 s; `config list`/`--help` answer correctly).
+- **What stops being true when the change lands:** the dual-runtime contract prose (AGENTS.md §Runtime convention, SETUP.md toolchain rows, FEEDBACK.md), `runner-set@1`'s binary pin, `NODE_SANCTIONED_SCRIPTS` rows for runner forms, the pi package's bun→node resolution and its `runtime.test.mjs`, the `portability-subset.json` declaration, and #1015's defect report (fixed, not just closed).
+- **Ask before touching live on the other side:** the distribution model (GitHub Release assets vs optionalDependency platform packages) is an owner decision — the design step's batched ask.
+
+## Surfaces
+
+- packages/agentic-workflow
+- packages/agentic-workflow-schema
+- packages/pi-agentic-workflow
+- scripts
+- .github
+- docs
+
+## Integration surfaces
+
+| Surface or consumer | Wiring this unit delivers | Status |
+|---------------------|--------------------------|--------|
+| Release workflow (`.github`) | publishes 8-target binaries with SHA-256 sidecars from one commit | planned — resolved at review |
+| `runner-contract/references/RUNNER.md` (`runner-set@1`/`runner-bin`) | points the invocation contract at the compiled binary | planned — resolved at review |
+| pi package (`packages/pi-agentic-workflow`) | spawns the compiled binary; the bun→node resolution for spawning the runner is deleted (IR6) | planned — resolved at review |
+| local gate (`scripts/local-gate.mjs`) | node-leg steps and `portability-subset.json` removed; identical corpus runs once under bun | planned — resolved at review |
+
+## Non-functional requirements
+
+The charter carries no `Standing requirements` list (the slot answers `slot absent`), so this section records that absence and answers each row from the request alone.
+
+| Requirement | Applies to | Status |
+|-------------|-----------|--------|
+| security-by-default | release artifacts (8 binaries + SHA-256 sidecars) | covered — SHA-256 sidecars are an explicit AC of the request |
+| error states | compiled runner entry | covered — fail-closed envelope posture carries over unchanged; main-detection via `import.meta.main` keeps the entry guard honest (#1015's reproducer table is the evidence) |
+| a11y | n/a — no user-facing UI surface | n/a |
+| observability | runner feedback channel | covered — `FEEDBACK.md`'s stderr-only invariant re-pinned in the same unit (S6) |
+| i18n-and-copy | contract prose | covered — English-only committed artifacts (IR9) carries over |
+
+## Retirements
+
+Planned retirements from the request's own in-scope list; the classifier receipt
+(`runner residual-classify`) plus the sweep greps are cut at the plan step, each
+retirement becoming its own task with its negative-capability pin:
+
+- gate legs `crate-suite-node`, `schema-node-compat`, `pi-node-compat` (local-gate + workflow) — replacement: none, the corpus runs once under bun
+- `portability-subset.json` (declared file) — replacement: none, no dual-runtime surface remains for the runner
+- `test:node` scripts (4) — replacement: none
+- pi package's bun→node runtime resolution consumed only for spawning the runner (`runtime.test.mjs` dies with it) — replacement: binary spawn
+- `src/doc/sqlite.mjs` `node:sqlite` branch and `runtimeName()` — replacement: `bun:sqlite` static import (S2)
+- `resolve(argv[1]) === import.meta.url` main-detection — replacement: `import.meta.main` (S3)
+- #1015's entry-guard symlink defect path (`bin/agentic-workflow.mjs:2519`) — replacement: `import.meta.main` fix (S7)
+
+An empty-or-partial answer at plan time states why the rest cannot be removed.
+
+## Non-goals
+
+- node compatibility for the schema package as a consumable library (decision stays: node remains a consumer runtime for the published schema package unless the owner decides otherwise).
+- Notarization on macOS (ad-hoc codesign documented; real notarization is a separate unit if third-party distribution demands it).
+- Windows-specific metadata (icon/title/publisher) — those flags cannot run while cross-compiling.
+- Perf benchmarks of cold-start (no declared capture driver; separate unit if measured need appears).
+
+## Risk tier
+
+Verdict run 2026-12-17, `runner ceremony tier classify --paths packages/agentic-workflow,packages/agentic-workflow-schema,packages/pi-agentic-workflow,scripts,.github,docs`:
+
+```json
+{"contract":"risk-tier-verdict@1","tier":"standard","reason":"6 path(s) carry executable content: .github, docs, packages/agentic-workflow, …","reason_kind":"executable-content","task_size":{"understood":true,"contained_risk":"contained","resumable_from_diff":true,"ceremony":"unit-doc","verification":"gates"},"signals":[],"paths":{"changed":["packages/agentic-workflow","packages/agentic-workflow-schema","packages/pi-agentic-workflow","scripts",".github","docs"],"escalating":[".github","docs","packages/agentic-workflow","packages/agentic-workflow-schema","packages/pi-agentic-workflow","scripts"],"inert":[]}}
+```
+
+- **Tier** — standard · **Task Size** — understood + contained + resumable-from-diff
+- **Named high-risk item** — none — not a high-tier unit
+
+## Future
+
+- 2026-12-16 — cold-start perf benchmarks of the compiled binary — open — (owner, issue #1011 out-of-scope: "Perf benchmarks of cold-start (no declared capture driver; separate unit if measured need appears)")
+
+## Future cost
+
+- New dynamic imports added to the runner crate turn the trim receipt red (`bun check --aot --explain=trim`) — binds every future contributor to `packages/agentic-workflow/src`.
+- The AOT surface is experimental upstream (bun 1.5.0): bun bumps re-visit the frozen flag surface — binds the pin-watch job and the release workflow.
+
+## Applicable tests
+n/a — no tests step for this unit (triage verdict: `tests: tests n/a`; test impact is carried by the implement and evidence steps' validators instead).
+
+## Known pre-existing issues
+
+- none recorded at unit start (no unit-folder `known-issues.md` exists; the gate is green on `main` as of the branch point).
+
+## Acceptance criteria
+
+Induced from the owner's own acceptance list (forge-read issue #1011 §Acceptance criteria) and the user scenario "a consumer runs the runner without bun or node installed":
+
+- **AC1** — Build: `bun compile --trim` produces a working executable from `bin/agentic-workflow.mjs` for the host target; smoke commands (`config list`, `--help`, `journal write`) exit 0.
+- **AC2** — Trim receipt: `bun check --aot --explain=trim` reports `blocked by` only for the declared exception (extensions dynamic import); any other new blocker turns the compile suite red.
+- **AC3** — Embedded resources: in compiled mode, catalog/config/README lookups answer identically to source mode (TS100098 findings all resolved).
+- **AC4** — Gate: node-leg steps and `portability-subset.json` are gone; `bun scripts/local-gate.mjs` is green; identical corpus runs once under bun.
+- **AC5** — Tests: new code ≤20% of new test code by line count (10% target), focused on real failure/success behavior of compiled artifacts and the trimmed bound — no mirror-testing.
+- **AC6** — Release workflow publishes 8-target binaries from one commit with SHA-256 sidecars.
+- **AC7** — Runtime-resolution surface (bun→node) for spawning the runner is deleted, not deprecated.
+- **AC8** — #1015's reproducer table passes through the compiled binary (absorbed slice: no silent exit 0 on any subcommand through the standard install path).
+
+## Tasks
+
+- P1 — Des-dynamize the two computed dynamic imports and make sqlite bun-only (S2, S3) (validator: `bun test packages/agentic-workflow/test/` exits 0)
+  - Relevant files: packages/agentic-workflow/src/staged-verification/index.mjs, packages/agentic-workflow/src/doc/embeddings.mjs, packages/agentic-workflow/src/doc/sqlite.mjs
+- P2 — Static sha256 for the compiled surface; embed catalog/version/README lookups via import.meta.url; switch main-detection to import.meta.main; fix the #1015 entry guard (S2, S3, S7) (validator: `bun test packages/agentic-workflow/test/` exits 0)
+  - Relevant files: packages/agentic-workflow-schema/src, packages/agentic-workflow/bin/agentic-workflow.mjs
+- P3 — Delete the node leg: gate legs, portability-subset.json, test:node scripts, pi runtime resolution and runtime.test.mjs (S1, S7) (validator: `bun scripts/local-gate.mjs` exits 0)
+  - Relevant files: scripts/local-gate.mjs, scripts/test-route-map.json, scripts/pre-push-budget.json, packages/pi-agentic-workflow/src
+- P4 — Compile script + hash-marker-gated dev build hook (host target) (S5) (validator: `bun run build:compile` exits 0)
+  - Relevant files: packages/agentic-workflow/package.json, scripts/run-root-suite.mjs
+- P5 — Release workflow: 8-target matrix, SHA-256 sidecars (S4) (validator: `actionlint` or workflow lint exits 0)
+  - Relevant files: .github/workflows
+- P6 — Contract prose re-pin: AGENTS.md runtime convention, SETUP.md, FEEDBACK.md, NODE_SANCTIONED_SCRIPTS rows, runner-set@1/runner-bin (S6) (validator: `runner guide-bytes` exits 0)
+  - Relevant files: AGENTS.md, docs/workflow/SETUP.md, docs/workflow/FEEDBACK.md, packages/agentic-workflow-schema/src/vocabularies.ts
+- P7 — Compiled-artifact verification: smoke commands + trim receipt + #1015 reproducer table through the binary (AC1–AC4, AC8) (validator: `bun check --aot --explain=trim` reports only the declared exception)
+  - Relevant files: packages/agentic-workflow/bin/agentic-workflow.mjs
+
+## Planning evidence
+
+Ledger planned: for an L unit the ledger lives in the unit folder's `planning-evidence.md` (cut at the plan step) and this section will name it — never both.
+
+## Obligations
+
+Ledger planned: for an L unit the obligations live in the unit folder's `planning-obligations.md` (cut at the plan step) and this section will name it — never both.
+
+```text
+TRIAGE — 1011-aot-runner-binary (feature)
+Steps: research, design, plan, implement, evidence, review, docs, release
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, evidence: strong, review: strong, docs: cheap, release: strong
+Skipped: tests: tests n/a
+Budget: strong
+Fused: design + plan — one investigate→orient→ask→decide pass, carriers separated (activity-fusion@1)
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/1011-aot-runner-binary
+relay-seam: ask (relay.seam; absent = relays) — the question stays open
+relay-next: create .agentic-workflow/relays/1011-aot-runner-binary/ (charter → docs/features/1011-aot-runner-binary/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 1011-aot-runner-binary P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/1011-aot-runner-binary/status.md then agentic_workflow_dispatch_relay(packet: ".agentic-workflow/relays/1011-aot-runner-binary", leg: "1") as the final action · legs: 8 = 7 phases + 1 coherence review
+```
+
+> Run 2026-12-17 against the filled SPEC. The relay line routes the execution hand-off: the owner decides relay legs vs inline before phase P1 (§Next).
+
+## Findings
+
+OPEN rows only: a row a review persisted as fix-now work and no fold has closed
+yet. A folded row leaves this table and becomes a `## Log` line. Rows are appended
+by `review-change` and `triage-issue` — the writers the `review-findings` truth
+class of the ownership map (`skills/pre-execution-review/references/LEDGERS.md`)
+declares; this section is that ledger's collapsed carrier, never a second ledger,
+and no other writer touches it.
+
+The carrier grammar (`findings-table@1`): the OPEN rows only, appended by
+`review-change` and `triage-issue`. A folded row leaves the table and becomes a
+`## Log` line, so this table never grows a history column.
+
+```text
+findings-table@1
+column | shape | what it holds
+id | F<n> | the stable finding id a fold and a log line cite
+target | S<n> · <file>:<line> | the requirement or the location the finding names
+axis | <axis> | the review axis that found it
+severity | BLOCKER \| CRITICAL \| WARNING \| SUGGESTION | the published ladder (meanings owned by `skills/review-implementation/references/CLASSIFY.md` §Severity ladder): `BLOCKER` requires a reproducer and is never a conversion target
+impact | blocking \| docs-only \| report-only | whether the finding affects behaviour, only documents, or nothing that blocks: `blocking`/`docs-only` for a `BLOCKER`, and `report-only` for a pre-existing advisory, which never earns a correction round
+class | product \| plan \| source \| environment \| runtime \| workflow | the owner that repairs it; `workflow` names the workflow's own scaffold, gate or carrier and is `report-only`, routed upstream (issue #698)
+route | fold \| replan-in-unit \| decision-required \| product owner — … \| <free prose> | where the row goes; the router reads this column's head first (`agentic-workflow unit-route`), and `class` names the owner that repairs it
+```
+
+| id | S# / file:line | axis | severity | impact | class | route |
+|---|---|---|---|---|---|---|
+
+## Log
+
+- **L1** — 2026-12-17, the request, verbatim (forge-read issue #1011, title):
+  ```
+  NEW FEATURE: AOT-compiled multi-platform runner binary (bun compile --trim) — drop the node leg for the runner
+  ```
+- **P1** — 2026-12-17 — pre-spec written (docs/pre-spec/2026-12-17-1011-aot-runner-binary.md), unit folder + SPEC created from template, provenance stamped (`agentic-workflow@5.1.0-canary.20261217.2`).
+- **E1** — 2026-12-17, `runner memory probe` · exit 0 · MEMORY PROBE — degraded · session-ambiguity failed (2 findings) — recorded, not blocking; keep working.
+- **E2** — 2026-12-17, `runner forge-read issue 1011` · exit 0 · owner request read verbatim; content guard: allowed (trusted-author).
+- **E3** — 2026-12-17, `runner ceremony tier classify --paths packages/agentic-workflow,packages/agentic-workflow-schema,packages/pi-agentic-workflow,scripts,.github,docs` · exit 0 · tier `standard`, `reason_kind: executable-content`, `signals: []`, pasted in `## Risk tier`.
+- **E4** — 2026-12-17, `runner unit-route --triage 1011-aot-runner-binary` · exit 0 · steps + tiers pasted under `## Triaged steps` (first run on the empty template refused: `TRIAGE ERROR — unit not found: 1011`).
+- **E5** — 2026-12-17, `runner unit-doc 1011-aot-runner-binary validate` · exit 1 → repaired · `Half-migrated section: Evidence` — the spec-by-reference carrier takes `## Log` E/P lines, not the legacy `## Evidence` table; section removed, rows re-typed as E1–E4 here.
+
+## Next
+
+Ask the owner: relay legs (8-leg bootstrap) or inline `/execute-phase 1011-aot-runner-binary P1` for the execution phases — the router routes the answer through the `relay.seam` config key either way.
+
+## References
+
+- Issue [#1011](https://github.com/gtrabanco/agentic-workflow/issues/1011)
+- Roadmap row 1011 (docs/ROADMAP.md:45); absorbed fix #1015; consumed by row 1020 (docs/ROADMAP.md:29)
+- Pre-spec: docs/pre-spec/2026-12-17-1011-aot-runner-binary.md
+- Spike evidence 2026-12-16 (bun 1.5.0, in the issue body)
