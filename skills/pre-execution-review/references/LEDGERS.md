@@ -183,8 +183,7 @@ literal `human-owner` marks the person, the only authority for an amendment), an
 `#` line is a directive. A script that writes only generated artifacts names no
 ledger and is out of scope; a copy or shell rewrite stays the reviewer's job.
 Validator commands follow the repository's runtime convention: **bun first**
-(`bun test …`), with the same command under `node --test …` when bun is absent —
-both runtimes must pass; the CI node-compat job enforces the fallback.
+(`bun test …`), with the same command under `node --test …` when bun is absent.
 
 ```text
 ledger-ownership@1

@@ -183,7 +183,7 @@ code, not model-held procedure: sensor → decide → invoke, one iteration at a
 time.
 
 Each iteration runs the repo's sensor (`runner workflow-status` via
-`runtimeBin`), validates the Envelope v2 JSON, maps it to a `WorkflowSnapshot`,
+`runnerBin`, the fixed `bun` runtime — unit 1011), validates the Envelope v2 JSON, maps it to a `WorkflowSnapshot`,
 and feeds both to `decideWorkflowAction()`. On an `invoke` verdict the
 conductor sends the printed continuation verbatim — `/skill:<verb> <args>` —
 through the existing pi router; the `argv` of `next.continuation` is never

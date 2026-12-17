@@ -101,6 +101,9 @@ Rules that bind the author of the next command:
   second progress convention — a hand-rolled `process.stderr.write` for progress,
   a private timer, a `console.log` on stdout — is the drift this page exists to
   prevent.
+- **One runtime**: the crate is bun-only and ships as a `bun compile --trim`
+  compiled binary (unit 1011, IR6) — the channel and the binary that attaches it
+  answer under bun; a node leg is deleted, not kept alongside.
 - **One attachment**: the bin attaches the process-wide channel exactly once. A
   subcommand never registers its own exit hook.
 - **Stages are the channel's**: a hand-measured `performance.now()` pair belongs

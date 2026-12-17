@@ -359,18 +359,18 @@ The remote
 gate is manual only — `gh workflow run root-suite.yml --ref <branch>` — for a
 branch you cannot run locally.
 
-**Runtime convention — bun runs scripts and tests; the root gate runs under either
-runtime.** Two scopes, one override. `AGENTIC_WORKFLOW_RUNTIME=bun|node` wins everywhere it is
-set. Outside that override: (a) **manual invocation** of repo scripts is bun-first
-(`bun scripts/x.mjs`, `bun run <pkg-script>`), with the same command under node as
-the guaranteed fallback, enforced by the gate's node-compat steps — skill prose and usage
-strings show the bun form, and skills running in user projects resolve
-bun-else-node at invocation (`npm_config_user_agent` starting with `bun/` pins
-bun); (b) **package-spawned children of `@gtrabanco/pi-agentic-workflow`** run
-under the runtime that launched pi (bun when pi was installed via bun, node when
-via npm), resolved by the package's runtime module
-(`detectRuntime`/`runtimeBin`/`runtimeEnv`) — the user's install choice decides,
-bun is never forced. The shebangs stay `#!/usr/bin/env node` — the portable
+**Runtime convention — bun runs scripts and tests; the runner is a compiled
+bun-only binary.** `AGENTIC_WORKFLOW_RUNTIME=bun|node` wins everywhere it is set.
+Outside that override: (a) **manual invocation** of repo scripts is bun-first
+(`bun scripts/x.mjs`, `bun run <pkg-script>`), with the same command under node
+as the guaranteed fallback — skill prose and usage strings show the bun form, and
+skills running in user projects resolve bun-else-node at invocation
+(`npm_config_user_agent` starting with `bun/` pins bun); (b) **the runner** is a
+`bun compile --trim` compiled binary and bun-only (unit 1011, IR6): the node
+runtime leg is deleted — no `test:node` script, no node-compat gate step, no
+bun→node spawn resolution; `runner resolve` answers the installed binary first,
+then the package-installer fallback set (owner: `runner-contract/references/RUNNER.md`).
+The shebangs stay `#!/usr/bin/env node` — the portable
 fallback, since a shebang cannot express "bun else node". **The suite's bun-first
 rule extends to the gate.** Per file, tests are bun-first —
 `bun test scripts/<file>.test.mjs`, with `node --test scripts/<file>.test.mjs` as the

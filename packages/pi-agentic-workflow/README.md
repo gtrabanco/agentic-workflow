@@ -422,7 +422,8 @@ What the handler does before the skill reaches the model:
   session reads another's record; a run that recorded nothing claims no
   invocation.
 - **asks the runner's writer** for the facts — `runner session-close
-  render --kind auto`, through the runtime that launched pi — and carries its
+  render --kind auto`, through the fixed `bun` runtime the crate is bun-only on
+  (unit 1011) — and carries its
   answer **byte for byte** into the directive. The package renders no journal
   entry of its own: feature 66's two-writer split holds, so where a project
   ships no writer script the directive says so instead of inventing facts.

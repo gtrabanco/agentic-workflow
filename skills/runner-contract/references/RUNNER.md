@@ -42,6 +42,17 @@ The same order is implemented **once**, in
 this table and that module. A new candidate is one row here plus one entry there,
 in the same change — the set is a contract, not a list of habits.
 
+### The compiled binary and the installer fallback
+
+The runner ships as an AOT-compiled, bun-only single executable (`bun compile --trim`, unit 1011): `runner resolve` answers the **installed binary first** — the caller's already-installed crate is tried before the closed set — then the package-installer set as the fallback (owner decision D2).
+
+```text
+runner-bin@1
+candidate | requires | invocation
+installed binary | a compiled binary or an installed crate on PATH | <crate-bin> <subcommand> [args...]
+package installer | the closed set above | <the first eligible candidate in runner-set@1>
+```
+
 ## What a skill cites
 
 A skill that runs a runner command states it with the symbolic form and names
@@ -188,8 +199,9 @@ service the crate does not have, which is the refusal the row prevents.
 
 Pi resolves the runner for you, so nothing here asks a session to pick one. The
 crate ships as this package's own dependency and the extension spawns its bin
-under the runtime that launched pi (`createRequire`, never a download); the
-resolver above is the fallback for a tree where that dependency is missing. The
+under the `bun` runtime the crate is bun-only on (`createRequire`, never a
+download); the resolver above is the fallback for a tree where that dependency is
+missing. The
 closed set exists for the standalone skills and for code without an installed
 crate.
 
