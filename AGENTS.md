@@ -85,23 +85,23 @@ while doing one kind of work is one hop away and read on demand:
 
 | Reference | Read it when you are… |
 |---|---|
-| [`docs/workflow/SKILL_AUTHORING.md`](docs/workflow/SKILL_AUTHORING.md) | authoring or editing a skill: frontmatter contract, body sections, the closing `→ Next:` block, hand-off vs compose across a model/effort boundary, and the guide shape a target project's scaffold must follow |
-| [`docs/workflow/WORKTREES.md`](docs/workflow/WORKTREES.md) | creating, naming, recovering or removing a worktree: the namespace law's procedure and its failure modes |
-| [`docs/workflow/LOCAL_MODE.md`](docs/workflow/LOCAL_MODE.md) | applying a change directly instead of through the lane — `/aw-apply` / `/aw-review`, their contracts, and which changes the lane is still for (the on-ramp is [`CONTRIBUTING.md`](CONTRIBUTING.md)) |
-| [`packages/pi-agentic-workflow/README.md`](packages/pi-agentic-workflow/README.md) | installing or configuring the package, or asking what the plugin's commands and config keys are |
-| [`docs/workflow/PACKAGES.md`](docs/workflow/PACKAGES.md) | touching `packages/`: the bun workspace, the single lockfile, pin rules, the version-parity gate, changesets, publish channels |
+| [`docs/workflow/SKILL_AUTHORING.md`](docs/workflow/SKILL_AUTHORING.md) | authoring or editing a skill (frontmatter, sections, `→ Next:`, hand-off) or the target-project guide shape |
+| [`docs/workflow/WORKTREES.md`](docs/workflow/WORKTREES.md) | creating, naming, recovering or removing a worktree |
+| [`docs/workflow/LOCAL_MODE.md`](docs/workflow/LOCAL_MODE.md) | applying a change directly with `/aw-apply` / `/aw-review` |
+| [`packages/pi-agentic-workflow/README.md`](packages/pi-agentic-workflow/README.md) | installing/configuring the package, its commands and config keys |
+| [`docs/workflow/PACKAGES.md`](docs/workflow/PACKAGES.md) | touching `packages/`: workspace, pins, parity gate, changesets, publish |
 | [`docs/workflow/GOLDEN_FIXTURE.md`](docs/workflow/GOLDEN_FIXTURE.md) | smoke-testing a wording change to an executor-path skill |
-| [`docs/workflow/GATE_INVENTORY.md`](docs/workflow/GATE_INVENTORY.md) | asking whether a gate survives a compaction, and where its carrier lives |
-| [`docs/workflow/LOADING.md`](docs/workflow/LOADING.md) | asking which tier a document belongs to, what a session loads always, or where the volatile machine regions must sit inside a file |
-| [`docs/workflow/SKILLS.md`](docs/workflow/SKILLS.md) | looking up what a skill does, or where it runs in the flow |
-| [`docs/workflow/LIFECYCLE.md`](docs/workflow/LIFECYCLE.md) | choosing an entry (`/draft`, `/flow`, `/unit-lane`), or asking what the driver does next: the lifecycles, the review ladder to `MERGE-READY`, the command decision tree and the driver's four declared grammars |
+| [`docs/workflow/GATE_INVENTORY.md`](docs/workflow/GATE_INVENTORY.md) | whether a gate survives compaction and where its carrier lives |
+| [`docs/workflow/LOADING.md`](docs/workflow/LOADING.md) | document tiers, host byte ceilings, ordering and the split point |
+| [`docs/workflow/SKILLS.md`](docs/workflow/SKILLS.md) | what a skill does and where it runs in the flow |
+| [`docs/workflow/LIFECYCLE.md`](docs/workflow/LIFECYCLE.md) | choosing an entry (`/draft`, `/flow`, `/unit-lane`), review ladder, command tree |
 | [`docs/workflow/REPLICATE.md`](docs/workflow/REPLICATE.md) | replicating the workflow into another project |
-| [`docs/workflow/MIGRATION.md`](docs/workflow/MIGRATION.md) | landing a breaking surface, and needing the migration note beside it |
-| [`docs/workflow/SETUP.md`](docs/workflow/SETUP.md) | provisioning this repo's own authoring toolchain |
-| [`docs/workflow/DOMAIN_SEPARATION.md`](docs/workflow/DOMAIN_SEPARATION.md) | running product-audit here (the domain-drift sweep's method), or when unsure which domain a decision belongs to |
-| [`docs/workflow/FEEDBACK.md`](docs/workflow/FEEDBACK.md) | writing or changing a CLI command, script or engine: the three feedback flags, the stderr-only invariant, and what a command must report |
-| [`docs/workflow/RETENTION.md`](docs/workflow/RETENTION.md) | trimming, settling or restoring a merged unit, or changing the trim matrix: the settled carrier, the eligibility predicate, the archive manifest, the trim declaration and the reader contract |
-| [`docs/workflow/TELEMETRY.md`](docs/workflow/TELEMETRY.md) | attributing a reconstructed telemetry sample's `unit` (D1, issue #947) or touching the attribution rule: the evidence the transcript must carry, the honesty bar that refuses to `unit: null`, the rule's single executable owner, and the receipt/query surfaces that expose the answer |
+| [`docs/workflow/MIGRATION.md`](docs/workflow/MIGRATION.md) | landing a breaking surface and its migration note |
+| [`docs/workflow/SETUP.md`](docs/workflow/SETUP.md) | provisioning the authoring toolchain |
+| [`docs/workflow/DOMAIN_SEPARATION.md`](docs/workflow/DOMAIN_SEPARATION.md) | running product-audit here, or which domain a decision belongs to |
+| [`docs/workflow/FEEDBACK.md`](docs/workflow/FEEDBACK.md) | writing a CLI command: feedback flags, stderr-only invariant, receipt |
+| [`docs/workflow/RETENTION.md`](docs/workflow/RETENTION.md) | trimming/settling/restoring a merged unit, or the trim matrix |
+| [`docs/workflow/TELEMETRY.md`](docs/workflow/TELEMETRY.md) | telemetry unit attribution (D1) and receipt/query surfaces |
 
 ## Instruction precedence
 
@@ -116,106 +116,6 @@ When two sources disagree, the **nearest one wins**:
 A lower rung never overrides a higher one. Where the same rule lives below this
 file, this guide **links** it instead of restating it (see the ownership rule
 under [Working rules](#working-rules)).
-
-## Project charter
-
-> **Written by `/init-workspace` — never guessed by an agent.** The charter is
-> this project's own answer to *what this project is and how it wants to be
-> worked on*, captured at bootstrap in two layers. It exists because a workflow
-> that consents to every byte it writes but never asks *what the project is*
-> leaves every agent to assume product identity, platform, deployment, and
-> policy — the exact failure `ask-dont-infer` exists to prevent.
-
-**Content rule (evidence-bound).** The charter records **decisions, policies
-and commands — never derivable-from-code description** (arXiv 2602.11988:
-repository-overview context files cost tokens with no success gain while
-instructions work). A sentence the reader
-could reconstruct by listing the directories does not belong here. Each answer is positioned and sized per the documentation map above —
-the charter stays this section plus the registered docs, never one monolithic
-document.
-
-**Identity layer — filled at bootstrap, blocking.** `/init-workspace` asks
-these before writing any substrate byte; the workflow may not guess them, and
-an unanswered one halts the run through the fail-closed open-question flow
-(cheap-to-undo answers may be recorded as dated assumptions instead — but
-these five are expensive to undo, so they are answered or the run stops):
-
-- **Project kind:** library-first monorepo — the deterministic CLI crate and the pi package are the strongest artifacts; the skills tree is the standard's specification. Declared horizon: a custom pi runner that applies the flow in order, then a server that executes it (CLI, web, remote); MQTT is the working transport candidate (owner decision 2026-11-28)
-- **Who uses it and why:** Owner-first: the repositories and agents that install the workflow. The owner resolves conflicts, and some parts stay opinionated (mainly the shipped defaults, which may become mandatory)
-- **Deployment & serving:** not deployed — distribution is npm (the packages) plus the GitHub forge; the runner-server vision is roadmap, not state (owner decision 2026-11-28)
-- **License:** MIT
-- **Ceremony profile seed:** assumed 2026-11-28 (owner chose decide-for-me) — docs-step: paid; captures: discarded (no UI to capture); review-passes: packages, skills, docs (code, docs, security, perf; the web-only passes are out); publish-gate: paid; test-policy: paid — re-confirm at the first review-pack run
-
-**Domain layer — open-with-defaults.** Asked once at bootstrap; an unanswered
-item is recorded as a **dated assumption** (`assumed <YYYY-MM-DD> — <value>;
-surfaced and re-confirmed by the first unit that needs it`), never re-asked at
-every bootstrap, never a silent default:
-
-- **Tests & gate policy:** a green `bun scripts/local-gate.mjs` before every merge; a push runs the offline subset (the pre-push hook); suites run bun-first with the node fallback; skill and docs budgets via `runner skill-context`
-- **Dependency policy:** exact pins in one bun-workspace lockfile; vendored code keeps a provenance header (source, author, version, license); no backward-compat support — a superseded surface is deleted in the change that supersedes it
-- **Documentation policy:** docs drive the work; generated surfaces (`docs/generated/`, the roadmap tables) are written only by `runner docs-generate`; committed docs are English-only (permanent); documentation currency ships with the unit
-- **Required tooling:** bun-first with the node fallback (`AGENTIC_WORKFLOW_RUNTIME` override), `rg` over `grep`, the `gh` CLI — availability is checked every session via `runner setup-env --check`, never assumed
-- **Data / PII:** none — the repo processes no personal or production data; the doctor bundles ship anonymized
-- **Config posture:** every declared option is materialized explicitly; a new tunable answers the four config-policy questions before it enters the unified config
-- **i18n:** none — committed artifacts are English-only; bilingualism is a web-layer rendering concern, never a committed artifact (owner decision 2026-10-27, #232)
-
-**Objectives layer — filled at bootstrap, open-with-defaults.** Layer 3 asks
-what the repository is *for* and how this team engineers, then records each
-answer here with the workflow behaviour it toggles. An unanswered slot is
-recorded as a dated assumption (`assumed <YYYY-MM-DD> — <value>`), never a
-silent default; a value this project already declares is kept as written and
-never overwritten by a recommendation:
-
-- **Repo purpose:** evolve the workflow from a skills standard into a custom pi runner that applies everything in the correct order and keeps the docs in order via /flow and the deterministic commands — without removing the human. Long-term: a server that runs it, launchable from a CLI, the web or a remote server; MQTT is the working transport candidate (owner decision 2026-11-28)
-- **Users:** the repositories and agents that install the workflow. Owners win on conflict, but some parts are and must stay opinionated (mainly the shipped defaults, which can become mandatory). It must stay easy for a user to add their own hooks/plugins that write the docs elsewhere — e.g. an adapter fully replacing the roadmap file with GitHub or a kanban
-- **Team shape:** solo owner; external contributions arrive as PRs the owner integrates — the commit log is one human author plus journal bots (git shortlog evidence)
-- **Optimization target:** assumed 2026-11-28 — stability
-- **Automation appetite:** assumed 2026-11-28 — automations only after the gate is stable
-
-**Engineering posture — filled at bootstrap, open-with-defaults.** The
-*why-grade* decisions a later unit reads instead of re-deriving: each slot
-records the team's rule, never a recommendation the team did not confirm. The
-dependency questions (pinning, vendoring, deprecation) refine the domain
-layer's **Dependency policy** slot above — one home, never a second slot.
-
-- **Testing strategy:** suites beside each change, bun-first, plus the root gate whose worker runs the same per-file invocation
-- **Architectural boundaries:** product vs project domain separation → machine: bun test tests/domain-separation.test.mjs (the scaffold-purity core; the two-way sweep stays person-run per IR7) · runner grammar residency → machine: tests/cli-coverage.test.mjs + scripts/runner-launcher-drift.mjs · closed-vocabulary residency → machine: published-vocabulary-parity · English-only committed artifacts → machine: docs-language
-
-  One entry per declared boundary, in the machine-checked shape:
-  `<boundary> → machine: <mechanism>` or `<boundary> → prose-only`. Prose-only
-  is an honest answer, never an accident: it marks a boundary to materialize.
-- **Production verification:** n/a for a repo with no running service — CI (`root-suite.yml`) runs the same root suite manually for branches that cannot run locally (assumed 2026-11-28; re-touched when the server vision ships)
-- **Evidence driver:** n/a — no UI captures; the runner's receipts (charter, gate, review) and the suite outputs are the evidence (assumed 2026-11-28, aligned with captures: discarded)
-
-  The one command a capture criterion invokes. The workflow records and invokes
-  it; it never ships a driver. With no driver declared, a criterion naming
-  `artifact: screenshot|video|state-snapshot` fails closed with a `manual:` label
-  instead of passing on prose (`skills/verification-contract/SKILL.md`).
-
-  The same slot declares the project's **intent command** beside the capture
-  driver: the one product-surface command that exercises the user-facing
-  behaviour (`"n/a — no product surface"` when the project declares none). It is
-  project-declared, never inferred: a project may declare zero intent commands,
-  and the full verification stage then records the explicit limitation and
-  derives `fail` rather than an invented pass. Adding one over time is a normal
-  unit, not a config migration. The reader is the same slot (`readDriver`), and
-  the runner's `staged-verification` family consumes it; no runtime infers the
-  command.
-- **Decision records:** unit-level decisions live in the unit's decisions.md; a cross-unit decision is promoted into exactly ONE permanent owner doc (the Inviolable rules for a law, ARCHITECTURE.md for structure, ARCHITECTURAL_INVARIANTS.md for a checkable property) and the unit cites it, never copies it — a record lands before the irreversible work it governs; `docs/workflow/TELEMETRY.md` is the decision home for the telemetry attribution rule (#947 D1)
-
-  A `cross-unit` decision is promoted by the procedure in
-  `docs/architecture/ARCHITECTURE.md` § Promoting a decision; the value above
-  names this project's own home, in addition to the three owner docs that
-  procedure maps.
-- **API posture:** fail-closed at every machine boundary: typed envelopes, closed vocabularies, refusal receipts (EDIT REFUSAL, GATE REJECTION, SCAFFOLD REFUSAL); the CLI never invents an acceptance token
-
-**Verification-criteria catalogue.** What "done" means *at this project*,
-beyond the workflow's generic baseline — per-surface acceptance criteria,
-which review passes apply per surface type, framework-specific gate commands,
-docs coverage, captures, manual-check rows — lives in
-[`docs/workflow/VERIFICATION_CRITERIA.md`](docs/workflow/VERIFICATION_CRITERIA.md)
-with its provenance per criterion. Triage and execution consume the catalogue
-and never invent acceptance criteria silently.
 
 ## Inviolable rules
 
@@ -507,6 +407,108 @@ and takes the tier flags `--debug` and `--profile`. Every line goes to **stderr*
 stay the machine receipt. A second progress convention, a private timer or a
 progress byte on stdout is the defect; the contract and its authoring rules are
 owned by [`docs/workflow/FEEDBACK.md`](docs/workflow/FEEDBACK.md).
+
+<!-- host-byte-split: a truncating host keeps the transfer-relevant prefix above this line; everything below is read on demand by path (`runner guide-bytes` checks the prefix against 32,768 B) -->
+
+## Project charter
+
+> **Written by `/init-workspace` — never guessed by an agent.** The charter is
+> this project's own answer to *what this project is and how it wants to be
+> worked on*, captured at bootstrap in two layers. It exists because a workflow
+> that consents to every byte it writes but never asks *what the project is*
+> leaves every agent to assume product identity, platform, deployment, and
+> policy — the exact failure `ask-dont-infer` exists to prevent.
+
+**Content rule (evidence-bound).** The charter records **decisions, policies
+and commands — never derivable-from-code description** (arXiv 2602.11988:
+repository-overview context files cost tokens with no success gain while
+instructions work). A sentence the reader
+could reconstruct by listing the directories does not belong here. Each answer is positioned and sized per the documentation map above —
+the charter stays this section plus the registered docs, never one monolithic
+document.
+
+**Identity layer — filled at bootstrap, blocking.** `/init-workspace` asks
+these before writing any substrate byte; the workflow may not guess them, and
+an unanswered one halts the run through the fail-closed open-question flow
+(cheap-to-undo answers may be recorded as dated assumptions instead — but
+these five are expensive to undo, so they are answered or the run stops):
+
+- **Project kind:** library-first monorepo — the deterministic CLI crate and the pi package are the strongest artifacts; the skills tree is the standard's specification. Declared horizon: a custom pi runner that applies the flow in order, then a server that executes it (CLI, web, remote); MQTT is the working transport candidate (owner decision 2026-11-28)
+- **Who uses it and why:** Owner-first: the repositories and agents that install the workflow. The owner resolves conflicts, and some parts stay opinionated (mainly the shipped defaults, which may become mandatory)
+- **Deployment & serving:** not deployed — distribution is npm (the packages) plus the GitHub forge; the runner-server vision is roadmap, not state (owner decision 2026-11-28)
+- **License:** MIT
+- **Ceremony profile seed:** assumed 2026-11-28 (owner chose decide-for-me) — docs-step: paid; captures: discarded (no UI to capture); review-passes: packages, skills, docs (code, docs, security, perf; the web-only passes are out); publish-gate: paid; test-policy: paid — re-confirm at the first review-pack run
+
+**Domain layer — open-with-defaults.** Asked once at bootstrap; an unanswered
+item is recorded as a **dated assumption** (`assumed <YYYY-MM-DD> — <value>;
+surfaced and re-confirmed by the first unit that needs it`), never re-asked at
+every bootstrap, never a silent default:
+
+- **Tests & gate policy:** a green `bun scripts/local-gate.mjs` before every merge; a push runs the offline subset (the pre-push hook); suites run bun-first with the node fallback; skill and docs budgets via `runner skill-context`
+- **Dependency policy:** exact pins in one bun-workspace lockfile; vendored code keeps a provenance header (source, author, version, license); no backward-compat support — a superseded surface is deleted in the change that supersedes it
+- **Documentation policy:** docs drive the work; generated surfaces (`docs/generated/`, the roadmap tables) are written only by `runner docs-generate`; committed docs are English-only (permanent); documentation currency ships with the unit
+- **Required tooling:** bun-first with the node fallback (`AGENTIC_WORKFLOW_RUNTIME` override), `rg` over `grep`, the `gh` CLI — availability is checked every session via `runner setup-env --check`, never assumed
+- **Data / PII:** none — the repo processes no personal or production data; the doctor bundles ship anonymized
+- **Config posture:** every declared option is materialized explicitly; a new tunable answers the four config-policy questions before it enters the unified config
+- **i18n:** none — committed artifacts are English-only; bilingualism is a web-layer rendering concern, never a committed artifact (owner decision 2026-10-27, #232)
+
+**Objectives layer — filled at bootstrap, open-with-defaults.** Layer 3 asks
+what the repository is *for* and how this team engineers, then records each
+answer here with the workflow behaviour it toggles. An unanswered slot is
+recorded as a dated assumption (`assumed <YYYY-MM-DD> — <value>`), never a
+silent default; a value this project already declares is kept as written and
+never overwritten by a recommendation:
+
+- **Repo purpose:** evolve the workflow from a skills standard into a custom pi runner that applies everything in the correct order and keeps the docs in order via /flow and the deterministic commands — without removing the human. Long-term: a server that runs it, launchable from a CLI, the web or a remote server; MQTT is the working transport candidate (owner decision 2026-11-28)
+- **Users:** the repositories and agents that install the workflow. Owners win on conflict, but some parts are and must stay opinionated (mainly the shipped defaults, which can become mandatory). It must stay easy for a user to add their own hooks/plugins that write the docs elsewhere — e.g. an adapter fully replacing the roadmap file with GitHub or a kanban
+- **Team shape:** solo owner; external contributions arrive as PRs the owner integrates — the commit log is one human author plus journal bots (git shortlog evidence)
+- **Optimization target:** assumed 2026-11-28 — stability
+- **Automation appetite:** assumed 2026-11-28 — automations only after the gate is stable
+
+**Engineering posture — filled at bootstrap, open-with-defaults.** The
+*why-grade* decisions a later unit reads instead of re-deriving: each slot
+records the team's rule, never a recommendation the team did not confirm. The
+dependency questions (pinning, vendoring, deprecation) refine the domain
+layer's **Dependency policy** slot above — one home, never a second slot.
+
+- **Testing strategy:** suites beside each change, bun-first, plus the root gate whose worker runs the same per-file invocation
+- **Architectural boundaries:** product vs project domain separation → machine: bun test tests/domain-separation.test.mjs (the scaffold-purity core; the two-way sweep stays person-run per IR7) · runner grammar residency → machine: tests/cli-coverage.test.mjs + scripts/runner-launcher-drift.mjs · closed-vocabulary residency → machine: published-vocabulary-parity · English-only committed artifacts → machine: docs-language
+
+  One entry per declared boundary, in the machine-checked shape:
+  `<boundary> → machine: <mechanism>` or `<boundary> → prose-only`. Prose-only
+  is an honest answer, never an accident: it marks a boundary to materialize.
+- **Production verification:** n/a for a repo with no running service — CI (`root-suite.yml`) runs the same root suite manually for branches that cannot run locally (assumed 2026-11-28; re-touched when the server vision ships)
+- **Evidence driver:** n/a — no UI captures; the runner's receipts (charter, gate, review) and the suite outputs are the evidence (assumed 2026-11-28, aligned with captures: discarded)
+
+  The one command a capture criterion invokes. The workflow records and invokes
+  it; it never ships a driver. With no driver declared, a criterion naming
+  `artifact: screenshot|video|state-snapshot` fails closed with a `manual:` label
+  instead of passing on prose (`skills/verification-contract/SKILL.md`).
+
+  The same slot declares the project's **intent command** beside the capture
+  driver: the one product-surface command that exercises the user-facing
+  behaviour (`"n/a — no product surface"` when the project declares none). It is
+  project-declared, never inferred: a project may declare zero intent commands,
+  and the full verification stage then records the explicit limitation and
+  derives `fail` rather than an invented pass. Adding one over time is a normal
+  unit, not a config migration. The reader is the same slot (`readDriver`), and
+  the runner's `staged-verification` family consumes it; no runtime infers the
+  command.
+- **Decision records:** unit-level decisions live in the unit's decisions.md; a cross-unit decision is promoted into exactly ONE permanent owner doc (the Inviolable rules for a law, ARCHITECTURE.md for structure, ARCHITECTURAL_INVARIANTS.md for a checkable property) and the unit cites it, never copies it — a record lands before the irreversible work it governs; `docs/workflow/TELEMETRY.md` is the decision home for the telemetry attribution rule (#947 D1)
+
+  A `cross-unit` decision is promoted by the procedure in
+  `docs/architecture/ARCHITECTURE.md` § Promoting a decision; the value above
+  names this project's own home, in addition to the three owner docs that
+  procedure maps.
+- **API posture:** fail-closed at every machine boundary: typed envelopes, closed vocabularies, refusal receipts (EDIT REFUSAL, GATE REJECTION, SCAFFOLD REFUSAL); the CLI never invents an acceptance token
+
+**Verification-criteria catalogue.** What "done" means *at this project*,
+beyond the workflow's generic baseline — per-surface acceptance criteria,
+which review passes apply per surface type, framework-specific gate commands,
+docs coverage, captures, manual-check rows — lives in
+[`docs/workflow/VERIFICATION_CRITERIA.md`](docs/workflow/VERIFICATION_CRITERIA.md)
+with its provenance per criterion. Triage and execution consume the catalogue
+and never invent acceptance criteria silently.
 
 ## Docs site
 
@@ -851,4 +853,3 @@ docs/workflow/README.md | pattern:The (\d+) companion npm packages | count:packa
 The two schema generators show the split: one script rewrites a projection or
 reports on it, and only the reporting mode may run after a freeze. No script or
 skill may keep a second copy of this list.
-

@@ -317,7 +317,7 @@ test("check prints the pending leg's dispatch reference", () => {
   });
   const result = run(["check", UNIT, "--global", global], { cwd: root });
   assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.equal(line(result.stdout, "dispatch"), "leg 3 · tier cheap · model nan/deepseek-v4-flash · thinking off · source commands.execute-phase");
+  assert.equal(line(result.stdout, "dispatch"), "leg 3 · kind execute · tier cheap · model nan/deepseek-v4-flash · thinking off · source commands.execute-phase");
   assert.equal(line(result.stdout, "verdict"), "PASS", "a resolvable reference never moves the packet verdict");
 });
 

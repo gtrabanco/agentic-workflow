@@ -39,7 +39,16 @@ template is a residual, never clobbered. An install that predates this
    row), the portable command-guard pack and detected platform adapter, the
    shipped path-protection `path-policy.json` seed and its `path-protection.md`
    doc page, or the Normalized
-   Repository State ledger (`docs/workflow/REPOSITORY_STATE.md`). The scaffold's
+   Repository State ledger (`docs/workflow/REPOSITORY_STATE.md`). Measure the
+   target guide's bytes beside the diff: `runner guide-bytes --root <dir> --json`
+   answers `ok` or `over` against the declared host byte ceiling
+   (`host-byte-ceilings@1` in `docs/workflow/LOADING.md`). An `over` row is a
+   warning in the upgrade report — the whole `AGENTS.md` chain is cut silently
+   at 32,768 B on a truncating host — and its offered repair is additive: move
+   sections to referenced docs linked with when-to-read lines, or declare a
+   `host-byte-split` marker after the transfer-relevant core, with the owner's
+   consent and never a rewrite of content the project wrote (a no records the
+   warning as a residual). The scaffold's
    `.gitignore` **Secrets section** (issue #937) is offered the same way: a
    project with no `# START: Secrets` block is asked where it stores its secrets
    and, on a yes, gets the block **appended** to its existing `.gitignore` —
@@ -220,6 +229,10 @@ template is a residual, never clobbered. An install that predates this
 
 **Failure edges — handle each explicitly, never silently:**
 
+- **Over-ceiling guide.** `runner guide-bytes` answers `over` → warn with the
+  measured bytes and the declared ceiling, offer the referenced-doc or split
+  repair additively, and record a declined repair as a residual; never trim or
+  rewrite the project's guide to fit.
 - **No drift.** The diff (step 2) finds nothing missing or placeholder-only →
   skip the interview entirely and report **"substrate current, nothing to
   migrate"**. Never fabricate a block to propose just to have something to

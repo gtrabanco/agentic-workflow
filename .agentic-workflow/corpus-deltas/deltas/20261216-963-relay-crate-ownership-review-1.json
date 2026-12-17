@@ -1,0 +1,13 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "963-relay-crate-ownership",
+  "event": "review",
+  "before": "ba4ea5f43a72ec39f13359dc0482c8eb167d7988",
+  "after": "ec9fe037fb56295759d1d7800aefdc2a158b38bf",
+  "counts": {
+    "findings": 0,
+    "reviewMarks": 1
+  },
+  "rowDigests": [],
+  "rationale": "The relay's final review (fresh-context leg 8, attempt 1 of 3): the review PASS verdict was appended to docs/features/963-relay-crate-ownership/SPEC.md's ## Log as the R1 review mark in commit ec9fe037f (carried by the baton commit 928c7bc34 the branch tip carries). No finding row moved \u2014 the Findings table stays empty; the obligations ledger's status-column flips (planned \u2192 verified) are not corpus rows. The mark is the review-run record the grammar counts."
+}

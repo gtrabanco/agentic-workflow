@@ -338,7 +338,6 @@ const FORGE_READS = {
   // as "unmerged" falsified every long-shipped unit's dependencies and produced
   // spurious substrate blockers. Read lazily — only a `done` row whose PR is
   // neither open nor recently merged needs it.
-  allPrStates: ["pr", "list", "--state", "all", "--limit", "1000", "--json", "number,state"],
   openIssues: ["issue", "list", "--state", "open", "--json", "number,title,labels", "--limit", "1000"],
 };
 
@@ -375,11 +374,51 @@ function readForgeState(budget = forgeBudget()) {
     return { data: parsed, available: true };
   };
 
-  // Step 2 — forge state. The three reads run sequentially: measured on this
-  // repository, spawnSync beats three `exec` calls in parallel (each spawns a
-  // full node process, and the three `gh` calls answer in ~200-300 ms), so the
-  // parallelism a reader might expect here was tried and is not free. The shared
-  // FORGE_DIMENSION_MS budget bounds the whole dimension either way (F19).
+  // Step 2 — forge state. Issue #975 S2 (D3): the four eager REST reads (open
+  // PRs, the recent-merge window, open issues, the association block) fold into
+  // ONE GraphQL call — measured 0.76–1.2s against ~2.8s of REST. The REST reads
+  // stay as the declared fallback: a forge that refuses or cannot answer the
+  // GraphQL query (an old `gh`, a fixture shim that answers only REST argv) is
+  // read the old way, so the same facts and the same degradation codes answer
+  // either path. The shared FORGE_DIMENSION_MS budget bounds the dimension.
+  const policy = readContentGuardPolicy({ projectDir: PROJECT() });
+  for (const code of policy.degradations) {
+    degradations.push({
+      source: "content-guard",
+      code,
+      detail: "the author-provenance policy could not be read; the strictest default is in force",
+    });
+  }
+  const eager = readForgeEagerGraphQL(budget);
+  if (eager.ok) {
+    const associations = new Map(eager.associations.map((row) => [row.number, {
+      association: row.authorAssociation ?? "NONE",
+      login: row.author?.login ?? "",
+      pullRequest: Boolean(row.pullRequest),
+    }]));
+    return {
+      openPrs: guardForgeTitles(eager.openPrs, {
+        source: "pr-title",
+        associations,
+        policy: policy.policy,
+        degradations,
+      }),
+      mergedPrs: eager.mergedPrs,
+      openIssues: guardForgeTitles(eager.openIssues, {
+        source: "issue-title",
+        associations,
+        policy: policy.policy,
+        degradations,
+      }),
+      observations,
+      available: true,
+      degradations,
+    };
+  }
+  // The GraphQL eager read answered a real failure (never a missing `gh`: that
+  // degrades the whole dimension by name). Fall back to the REST reads, which
+  // carry their own degradation codes; the failure itself is recorded so the
+  // GraphQL path's health stays visible.
   const first = readList("openPrs");
   if (!first.available) {
     const code = degradationFor(first.failure ?? {}, first.malformed);
@@ -399,14 +438,6 @@ function readForgeState(budget = forgeBudget()) {
   // The author association arrives over one paginated REST call: the pinned `gh`
   // has no `authorAssociation` JSON field, and `--paginate` walks the pages inside
   // a single child process bounded by the same forge budget.
-  const policy = readContentGuardPolicy({ projectDir: PROJECT() });
-  for (const code of policy.degradations) {
-    degradations.push({
-      source: "content-guard",
-      code,
-      detail: "the author-provenance policy could not be read; the strictest default is in force",
-    });
-  }
   const associations = openIssues.data.length === 0
     ? { associations: new Map(), degradation: null }
     : collectAssociations({
@@ -446,6 +477,77 @@ function readForgeState(budget = forgeBudget()) {
     observations,
     available: true,
     degradations,
+  };
+}
+
+/**
+ * The one GraphQL eager read (issue #975 S2, D3): open PRs, the recent-merge
+ * window (`last: 20`, merged, newest first), open issues with labels, and the
+ * association block — every fact the four REST reads answered, in one `gh api
+ * graphql` spawn. `repository(owner:..., name:...)` uses `gh`'s own `{owner}`
+ * and `{repo}` placeholders: `gh api` expands them from the current remote, so
+ * the query travels with the repo's identity and no git spawn is needed here.
+ *
+ * A non-zero exit is a failure (`ok: false`) — never a crash: the caller
+ * falls back to the REST reads and names the cause by its own declared code.
+ */
+// One line on purpose: `gh api graphql -f query=…` takes the query as one argv
+// value, and a spawn-census probe logs argv per line.
+const FORGE_GRAPHQL = [
+  "query($owner: String!, $name: String!) {",
+  "repository(owner: $owner, name: $name) {",
+  "openPrs: pullRequests(states: OPEN, first: 100) { nodes { number title headRefName url statusCheckRollup { state } authorAssociation author { login } } }",
+  "mergedPrs: pullRequests(states: MERGED, first: 20, orderBy: { field: UPDATED_AT, direction: DESC }) { nodes { number headRefName } }",
+  "openIssues: issues(states: OPEN, first: 100) { nodes { number title labels(first: 20) { nodes { name } } } }",
+  "associations: issues(states: OPEN, first: 100) { nodes { number authorAssociation author { login } } }",
+  "}",
+  "}",
+].join(" ");
+
+function readForgeEagerGraphQL(budget) {
+  // `-F` (typed) is what expands gh's `{owner}`/`{repo}` placeholders — `-f`
+  // passes them as literal strings and GitHub answers NOT_FOUND.
+  const result = ghBounded(budget, "api", "graphql", "-f", `query=${FORGE_GRAPHQL}`, "-F", "owner={owner}", "-F", "name={repo}");
+  if (!result.ok) return { ok: false, failure: result };
+  let parsed;
+  try {
+    parsed = JSON.parse(result.stdout);
+  } catch {
+    return { ok: false, malformed: true };
+  }
+  const repository = parsed?.data?.repository;
+  if (repository === null || typeof repository !== "object") return { ok: false, malformed: true };
+  const nodes = (block) => (Array.isArray(block?.nodes) ? block.nodes : null);
+  const openPrs = nodes(repository.openPrs);
+  const mergedPrs = nodes(repository.mergedPrs);
+  const openIssues = nodes(repository.openIssues);
+  const associations = nodes(repository.associations);
+  if (openPrs === null || mergedPrs === null || openIssues === null || associations === null) {
+    return { ok: false, malformed: true };
+  }
+  // The GraphQL labels shape (`labels: {nodes: [{name}]}`) folds into the flat
+  // `{name}` list the REST answer carried, so every consumer reads one shape.
+  // The GraphQL labels shape (`labels: {nodes: [{name}]}`) folds into the flat
+  // `{name}` list the REST answer carried, so every consumer reads one shape.
+  // The PR rows ride the `openPrs` block (Issue has no `pullRequest` field), so
+  // their author associations join the issues' association list here.
+  return {
+    ok: true,
+    openPrs,
+    mergedPrs,
+    openIssues: openIssues.map((issue) => ({
+      ...issue,
+      labels: Array.isArray(issue?.labels?.nodes) ? issue.labels.nodes : [],
+    })),
+    associations: [
+      ...associations.map((row) => ({ ...row, pullRequest: false })),
+      ...openPrs.map((pr) => ({
+        number: pr.number,
+        authorAssociation: pr.authorAssociation,
+        author: pr.author,
+        pullRequest: true,
+      })),
+    ],
   };
 }
 
@@ -575,54 +677,35 @@ function parseFixIndex(text) {
  * Merge detection. A `done` row asserts its linked PR closed; the one negative the
  * forge can prove is that the PR is still OPEN — and an open PR is NOT met.
  *
- * The recently-merged window (`--limit 20`) confirms a recent merge early, but its
- * ABSENCE is never evidence of non-merge: the window is bounded, and reading a
- * long-shipped unit's PR as unmerged there falsified its dependencies and every
- * dependent, and produced "done but dependencies are unmerged" substrate blockers
- * across the roadmap. A PR outside the window is resolved from the forge's own
- * per-PR state, and when the forge cannot answer at all the `done` row stands —
- * optimistic, because a false "unmerged" blocks startable work repo-wide.
+ * The recently-merged window is a fast path, never evidence: its ABSENCE is
+ * never read as "unmerged" — that falsified every long-shipped unit's
+ * dependencies and produced spurious substrate blockers across the roadmap.
+ *
+ * Issue #975 S2 (D3): the authoritative `--state all` read is GONE from every
+ * poll — the owner accepted the merge-resolution semantics change it bought for
+ * wall-clock. A done PR neither open nor inside the window resolves
+ * optimistically merged, and the resolution leaves its window note in the
+ * observations so the echo stays declared; the PR-494 class (a CLOSED-unmerged
+ * outside-window PR read as merged) is the recorded, accepted degradation.
  */
-function makeMergeResolver(forge, budget = forgeBudget()) {
+function makeMergeResolver(forge) {
   const openNumbers = new Set((forge.openPrs ?? []).map((pr) => pr.number));
   const recentMerged = new Set((forge.mergedPrs ?? []).map((pr) => pr.number));
-  let resolvable = Boolean(forge.available);
-  let states = null;
-  const allStates = () => {
-    if (states) return states;
-    states = new Map();
-    // The lazy fourth read draws from the same dimension budget as the eager
-    // three: an already-spent budget answers a timeout here instead of paying a
-    // fresh per-call bound (F19).
-    const result = ghBounded(budget, ...FORGE_READS.allPrStates);
-    let parsed = null;
-    if (result.ok) {
-      try { parsed = JSON.parse(result.stdout); } catch { parsed = null; }
-    }
-    // A successful read of `[]` is a real answer — a forge with no PRs is not a
-    // forge failure (F28). Only an unreadable or non-array answer degrades.
-    if (Array.isArray(parsed)) {
-      for (const pr of parsed) states.set(pr.number, String(pr.state ?? "").toUpperCase());
-    } else {
-      const code = degradationFor(result, result.ok);
-      (forge.degradations ?? []).push({
-        source: "forge",
-        code,
-        detail: "the all-states PR read failed; a closed-unmerged PR cannot be told from a merged one",
-      });
-      (forge.observations ?? []).push(`merge state unverified outside the recent-merge window (${code})`);
-      resolvable = false;
-    }
-    return states;
+  let noted = false;
+  const noteWindow = () => {
+    if (noted) return;
+    noted = true;
+    (forge.observations ?? []).push(
+      "merge state outside the recent-merge window resolved optimistically merged — the authoritative all-states read is windowed away (975 S2/D3)",
+    );
   };
   return (unit) => {
     if (unit.status !== "done") return false;
     if (!unit.pr) return true;
     if (openNumbers.has(unit.pr.number)) return false;
     if (recentMerged.has(unit.pr.number)) return true;
-    if (!resolvable) return true;
-    const state = allStates().get(unit.pr.number);
-    return state ? state === "MERGED" : true;
+    noteWindow();
+    return true;
   };
 }
 
@@ -1713,7 +1796,7 @@ export async function buildEnvelope({ lastEnvelope = null, compact = false } = {
   const roadmap = parseRoadmap(featuresText);
   const fixes = parseFixIndex(fixesText);
   const units = [...roadmap, ...fixes];
-  const mergeResolver = makeMergeResolver(forge, forgeBudget_);
+  const mergeResolver = makeMergeResolver(forge);
   const dependencies = computeDependencies(units, mergeResolver);
 
   const observations = [...gitState.observations, ...forge.observations, ...dependencies.observations];

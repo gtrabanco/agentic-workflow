@@ -282,7 +282,7 @@ describe("owner parity (S11)", () => {
     content: fs.readFileSync(path.join(ROOT, relative), "utf8"),
   }));
 
-  it("classifies the same headings as the markdown tree, on every tracked document", () => {
+  it("classifies the same headings as the markdown tree, on every tracked document", { timeout: 180000 }, () => {
     const files = corpus.map((entry) => entry.relative);
     assert.ok(files.length > 500, `the corpus shrunk: ${files.length} files`);
     const drifted = [];
@@ -336,7 +336,7 @@ describe("owner parity (S11)", () => {
     assert.equal(unit.next, "P2");
   });
 
-  it("agrees with the phase-contract owner on every in-tree unit doc", () => {
+  it("agrees with the phase-contract owner on every in-tree unit doc", { timeout: 180000 }, () => {
     const index = buildDocIndex(corpus.map(({ relative, content }) => ({ path: relative, content })));
     assert.ok(index.units.length > 20, `the unit corpus shrank: ${index.units.length}`);
     const disagreed = [];

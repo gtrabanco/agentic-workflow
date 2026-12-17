@@ -1,0 +1,13 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "963-relay-crate-ownership",
+  "event": "review",
+  "before": "16da02c96f9275816ea81f45b651478fccb113c1",
+  "after": "5a85d7abfb5770281364b947f8747bf306a71ec0",
+  "counts": {
+    "findings": 0,
+    "reviewMarks": 1
+  },
+  "rowDigests": [],
+  "rationale": "The delta re-review of PR #1026 (relay leg 11, review-change cycle 3, attempt 3 of at most 3) appended its R3 REVIEW-PASS review mark and the E39 evidence line to docs/features/963-relay-crate-ownership/SPEC.md's ## Log — the counters move by one review mark and no finding (0 new fix-now rows); the E39 line is an evidence line, not a mark."
+}

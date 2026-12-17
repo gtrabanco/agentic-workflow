@@ -35,7 +35,25 @@ beside the old digit (F3, triaged #870 2026-12-08).
 | typed-array | 500 000 floats summed | 1.43–1.48× faster | no reliable direction |
 | group-by | 20 000 records, four keys | no reliable direction | no reliable direction |
 | iterator-helper | 200 000 values, first 10 kept | 479–580× faster | 2 246–2 354× faster |
+| vector-funnel | 20 000 × 256-dim vectors, top 200 kept | 2.0–3.3× faster | 1.7–4.4× faster |
 | file-read | one 33 678-byte file | 0.75–0.82× — UTF-8 form faster | 0.76–0.88× — UTF-8 form faster |
+| dim-funnel-ab | 15 053 × 4 096-dim vectors, fused top-10 rank agreement 4 096 vs 512 dims | measured negative — 18% disagreement (probe queries) / 7% (chunk-vector queries); scoring 6.3× faster | not re-measured (bun-only receipt) |
+
+`vector-funnel` (P17) is the one row measured at a later date: 2026-12-16,
+five runs per runtime at this head (`--case vector-funnel --samples 9`) on a
+loaded box (load average 2.6–4.6) — the ratio is a range because the box is
+shared. The shape is the doc-index query funnel's own (issue #975 S1): the
+shipped scan decodes each BLOB into an `Array` and sorts every row; the
+candidate walks the payload bytes through a `DataView` and keeps the top-K in
+a min-heap. The 4 000 × 96-dim shape was tried first and refused: the whole
+case sat inside the noise band and the ratio flipped sign run to run.
+
+`dim-funnel-ab` (P18) is a ranking trade, not a speed ratio: cutting the doc
+index's embeddings 4 096 → 512 dims was measured 2026-12-16 on the live
+15 053-vector store (bun 1.4.5) at **18% fused top-10 disagreement** with the
+probe query set (7% with chunk-vector queries) — above the 5% ship bar, so the
+cut is a measured negative (issue #975 S4, D4). The row's `ratio` is the
+scoring speed win, not the pattern's value.
 
 "No reliable direction" is a published result, not a missing one: the three runs
 disagreed on the sign (or the range straddled 1.0), so nothing about that pattern
@@ -81,6 +99,8 @@ the folklore would be worse than no catalogue:
 | P14 | no `enum`, no parameter properties, no value namespace | probe:erasable-syntax | `.ts` run without a build step |
 | P15 | the `.ts` extension on a relative import, or `rewriteRelativeImportExtensions` | probe:import-extension | `.ts` run directly by Node |
 | P16 | `as const`, `satisfies` and `const` type parameters instead of casts | probe:type-level | literal types that must not widen |
+| P17 | one-walk decode+score over a `DataView`, bounded top-K heap instead of a full sort | bench:vector-funnel | a numeric scan over a large row pool where only the top-K is reported |
+| P18 | do not cut the doc index's embedding dims to 512 on this corpus — fused top-K ranking disagrees >5% (issue #975 S4, measured negative: 18% probe queries, 7% chunk-vector) | bench:dim-funnel-ab | deciding a dimensionality-reduction trade on a ranking metric; re-measure when the corpus or model changes |
 
 ## Before and after
 
@@ -152,9 +172,9 @@ This repository does both, deliberately: `scripts/` and the crate run `.mjs`, wh
 ## Sibling work (not shipped here)
 
 - Issue `gtrabanco/agentic-workflow/issues/867` — "Performance
-  optimizations for workflow-status and doc query": **open, unstarted**. The patterns
-  above are what those optimizations would be measured with; nothing here claims they
-  shipped.
+  optimizations for workflow-status and doc query": **folded into unit 975**
+  (its arms land through that unit's slices; P17 is the query funnel's pattern),
+  closed not-planned with the fold.
 - Issue `gtrabanco/agentic-workflow/issues/868` — "sqlite-vec
   extension for vector search acceleration": **open, unstarted**, and orthogonal — it
   changes the retrieval substrate, not the loops around it.

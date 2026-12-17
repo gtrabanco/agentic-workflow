@@ -311,7 +311,11 @@ surfaces at emission; run it before the unit doc's first commit.
   (bootstrap or upgrade) — a project that answers no keeps the section as
   declared placeholders rather than losing it, and a project whose guide already
   carries its own laws keeps them: upgrade mode adds the missing state cells, it
-  never rewrites a rule the project wrote.
+  never rewrites a rule the project wrote. Both routes measure the guide with
+  `runner guide-bytes --root <dir> --json` and warn when it is `over` the
+  declared host byte ceiling (fact owner: `docs/workflow/LOADING.md`
+  `host-byte-ceilings@1`); the offered repair moves sections to referenced docs
+  or declares a split point, never rewrites owner content to fit.
 - **Never overwrite an existing agent guide (`AGENTS.md`, or a legacy
   `CLAUDE.md`) or `docs/` without explicit consent.**
 - **One guide, one name.** `AGENTS.md` is the guide; a legacy `CLAUDE.md` is

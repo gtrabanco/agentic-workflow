@@ -98,4 +98,6 @@ export const RUNNER_COMMANDS = Object.freeze({
   "staged-verification": lazy(() => import("../staged-verification/index.mjs"), "main"),
   "self-supervising-diff": lazy(() => import("../self-supervising-diff/index.mjs"), "main"),
   "ceremony-re-measure": lazy(() => import("../ceremony-re-measure/index.mjs"), "main"),
+  // #807: the always-loaded guide byte-ceiling guard.
+  "guide-bytes": lazy(() => import("../guide-bytes/index.mjs"), "main"),
 });

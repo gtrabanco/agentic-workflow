@@ -400,6 +400,12 @@ export const HELP_REGISTRY = Object.freeze({
     summary: "reports which always-loaded machine-region row lost its last live consumer, with the evidence, as a recommendation the owner decides on",
     flags: ["--root", "--json"],
   },
+  "guide-bytes": {
+    family: "sensor",
+    resolution: "project",
+    summary: "measures the always-loaded guide against the declared host byte ceiling and a declared split marker, failing closed on a missing guide",
+    flags: ["--root", "--guide", "--json"],
+  },
   "dependency-advisory-pass": {
     family: "sensor",
     resolution: "project",
