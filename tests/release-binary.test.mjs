@@ -148,6 +148,30 @@ test("the asset and its sidecar travel together — a run publishes the asset ne
   assert.match(uploadStep, /\.sha256/u, "the sidecar is uploaded in the same release upload step as the binary");
 });
 
+test("the release job spells bash for the steps that use shell syntax — the windows targets' default is pwsh (F3)", async () => {
+  const block = jobBlock(read(PUBLISH), "release-binary");
+  assert.match(block, /defaults:\s*\n\s+run:\s*\n\s+shell: bash/u, "the job declares bash for its run steps");
+  for (const name of [
+    "Compile the target through scripts/compile-surface.mjs",
+    "smoke the compiled binary before it can publish (O5)",
+    "Upload the target binary and its .sha256 sidecar to the GitHub Release",
+  ]) {
+    const at = block.indexOf(`- name: ${name}`);
+    assert.ok(at !== -1, `step exists: ${name}`);
+    const step = block.slice(at).split(/\n      - name: /u)[0];
+    assert.match(step, /shell: bash/u, `${name} runs under bash on every matrix row`);
+  }
+});
+
+test("the release job pins a bun that meets the compile floor (F4)", async () => {
+  const block = jobBlock(read(PUBLISH), "release-binary");
+  const { MIN_COMPILE_BUN_VERSION } = await import("../scripts/compile-surface.mjs");
+  const floor = Number(MIN_COMPILE_BUN_VERSION.split(".")[0]);
+  const pin = /bun-version:\s*"?([0-9]+)\.[0-9x]+/u.exec(block);
+  assert.ok(pin, "the release job sets an explicit bun-version (a .bun-version file pin is a 1.4.x line)");
+  assert.ok(Number(pin[1]) >= floor, `the release job's bun major (${pin[1]}) meets the compile floor ${MIN_COMPILE_BUN_VERSION}`);
+});
+
 test("the workflow never publishes an optionalDependency platform package (D1)", async () => {
   const block = jobBlock(read(PUBLISH), "release-binary");
   assert.doesNotMatch(block, /optionalDependencies/u, "D1: GitHub Release assets + sidecars, not platform packages");
