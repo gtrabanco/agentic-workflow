@@ -87,6 +87,7 @@ Requirements cut from forge-read issue #1011 (owner request, verbatim quotes).
 - packages/agentic-workflow
 - packages/agentic-workflow-schema
 - packages/pi-agentic-workflow
+- packages/pi-nan-agentic-workflow — research delta (2026-12-17, INV-004): the issue's surface list omits it, but it carries the fourth `test:node` script and consumes the pi package's runtime resolution via its peer dependency
 - scripts
 - .github
 - docs
@@ -263,10 +264,11 @@ route | fold \| replan-in-unit \| decision-required \| product owner — … \| 
 - **E4** — 2026-12-17, `runner unit-route --triage 1011-aot-runner-binary` · exit 0 · steps + tiers pasted under `## Triaged steps` (first run on the empty template refused: `TRIAGE ERROR — unit not found: 1011`).
 - **E5** — 2026-12-17, `runner unit-doc 1011-aot-runner-binary validate` · exit 1 → repaired · `Half-migrated section: Evidence` — the spec-by-reference carrier takes `## Log` E/P lines, not the legacy `## Evidence` table; section removed, rows re-typed as E1–E4 here.
 - **E6** — 2026-12-17, research step · 3 sources + the local toolchain — receipt in `## Known pre-existing issues` (R1–R4): the 8-target matrix and `--asset`/`--explain=trim` flags are documented; local `bun build --help` (bun 1.4.5) carries no `--aot`/`--trim` flags — the toolchain floor is bun ≥1.5.0 for compile+trim.
+- **E7** — 2026-12-17, fused design+plan stage 1–2 (investigate+orient) · provenance search receipt in `sources.md` (INV-001…INV-017, CLAIM-001…CLAIM-002, all tier-0 `confirmed`) · `runner charter state --guide AGENTS.md --slots "Active objective,Standing requirements"` · exit 1 · both slots `absent` — the objective-alignment ask takes the slot-absent skip path, never re-asked (INV-012); five design-tier questions entered the batched ask (`decisions.md` Q1–Q5).
 
 ## Next
 
-Ask the owner: relay legs (8-leg bootstrap) or inline `/execute-phase 1011-aot-runner-binary P1` for the execution phases — the router routes the answer through the `relay.seam` config key either way.
+Batched ask pending: `decisions.md` Q1–Q5 (distribution model, `runner resolve` fallback, hook-installers, trim declare-vs-prove, bun floor pin) — the decide stage then freezes the ACs (`ac-hash:`) and cuts the final tasks + planning ledgers.
 
 ## References
 
