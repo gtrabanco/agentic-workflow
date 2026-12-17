@@ -126,6 +126,8 @@ reading-coverage@1
 # excluded: docs/fix/ — frozen unit history, this unit's own folder excepted
 # excluded: docs/generated/ — emitted projection, written by docs-generate only
 # excluded: docs/research/2026-11-28-review-on-slices-ab/harness/out/ — packed raw instrument call records (112), written by the harness run step (data, not a read surface); the per-call summary is its results/all-calls.csv, rowed
+# excluded: docs/research/2026-11-28-review-on-slices-ab/harness/out-campaign/ — packed raw campaign call records (32), written by the harness run step (data, not a read surface); the per-call summary is its results/campaign-2026-12-16.csv, rowed
+# excluded: docs/research/2026-12-16-review-recall-eval/harness/out-recall/ — packed raw recall call records (66), written by the harness run step (data, not a read surface); the per-layer summary is its results/recall-2026-12-16.csv, rowed
 file | tier | depth | evidence
 .github/ISSUE_TEMPLATE/config.yml | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 .github/ISSUE_TEMPLATE/feature.yml | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
@@ -188,6 +190,7 @@ docs/pre-spec/2026-12-14-947-telemetry-unit-attribution.md | 2-rarely | full | r
 docs/pre-spec/2026-12-14-953-embedder-injection-seam.md | 2-rarely | full | read end-to-end at the unit's plan step (unit 953's own pre-spec, whose ask list the SPEC's `## Specs` quotes); the reading-coverage gate named it unrowed at the unit's P5 gate run — same repair as the rows above
 docs/pre-spec/2026-12-15-csv-export-command.md | 2-rarely | scanned | structural scan: the pre-spec@1 block, the open-questions ledger header and the checklist row shape (the golden-fixture experiment's csv-export-command pre-spec)
 docs/pre-spec/2026-12-15-974-review-loop-bounds-fold.md | 2-rarely | full | read end-to-end this session (unit 974's own pre-spec; the reading-coverage gate named it unrowed at the unit's P9 gate repair — same repair as the rows above)
+docs/pre-spec/2026-12-16-812-review-system-fold.md | 2-rarely | scanned | structural scan: the pre-spec@1 header, the field table and the nine slice headings (unit 812's own pre-spec, the fold umbrella) — named unrowed at the unit's P12 gate repair
 docs/research/2026-11-12-input-quality-and-editing/README.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/research/2026-11-12-input-quality-and-editing/papers-sweep.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/research/2026-11-13-tool-doctor-inventory.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
@@ -207,9 +210,13 @@ docs/research/2026-11-28-review-on-slices-ab/harness/run-reviews.mjs | 2-rarely 
 docs/research/2026-11-28-review-on-slices-ab/harness/score.mjs | 2-rarely | scanned | authored this session's instrument code; reviewed structurally (matcher semantics in the head comment) and re-run
 docs/research/2026-11-28-review-on-slices-ab/harness/config.json | 2-rarely | full | authored this session's experiment config; reviewed full (small json: commits, slice maps)
 docs/research/2026-11-28-review-on-slices-ab/harness/gt.json | 2-rarely | full | derived from the two committed cycle-1 ledgers; reviewed full (small json: id, files, essence)
+docs/research/2026-11-28-review-on-slices-ab/harness/campaign.json | 2-rarely | full | authored for the 812 slices 7+8 campaign (four grid job classes + union_runs); reviewed full (small json: model/axes/grid rows)
 docs/research/2026-11-28-review-on-slices-ab/results/all-calls.csv | 2-rarely | scanned | emitted by this session's scoring pass (112 rows); reviewed structurally (row count, column set)
 docs/research/2026-11-28-review-on-slices-ab/results/arm-summary.md | 2-rarely | full | authored this session; reviewed full (tables recomputed by the scorer)
 docs/research/284-pi-durable-spike.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
+docs/research/2026-12-16-review-campaign.md | 2-rarely | full | authored this session as the slices 7+8 campaign report; read end-to-end as written
+docs/research/2026-12-16-review-recall-eval/harness/corpus.json | 2-rarely | full | authored this session as the slice 4 recall corpus (11 replayable items + the #1002 control set); reviewed full (small json: id, class, answer_key, evidence)
+docs/research/2026-12-16-review-recall-eval/report.md | 2-rarely | full | authored this session as the slice 4 recall-eval report; read end-to-end as written
 docs/research/ATTRIBUTION.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/research/agentic-workflow-machine-contract-options.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/research/model-routing-2026-08-22.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns

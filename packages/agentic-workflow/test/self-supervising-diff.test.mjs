@@ -175,17 +175,22 @@ test("the --base form reads the diff from git and matches the --diff form on the
   try {
     const git = (args) => spawnSync("git", args, { cwd: dir, encoding: "utf8" });
     git(["init", "-q"]);
-    git(["config", "user.name", "fixture"]);
-    git(["config", "user.email", "fixture@example.invalid"]);
-    git(["config", "commit.gpgsign", "false"]);
+    // The identity and signing settings ride each invocation (`-c`), never the
+    // repo config — the git-config-writes gate refuses a config write.
+    const gitCommit = (message) =>
+      spawnSync(
+        "git",
+        ["-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", "commit", "-qm", message],
+        { cwd: dir, encoding: "utf8" },
+      );
     fs.mkdirSync(path.join(dir, "skills", "review-change"), { recursive: true });
     fs.writeFileSync(path.join(dir, "skills", "review-change", "SKILL.md"), "before\n");
     git(["add", "-A"]);
-    git(["commit", "-qm", "base"]);
+    gitCommit("base");
     const base = git(["rev-parse", "HEAD"]).stdout.trim();
     fs.writeFileSync(path.join(dir, "skills", "review-change", "SKILL.md"), "after\n");
     git(["add", "-A"]);
-    git(["commit", "-qm", "change"]);
+    gitCommit("change");
     const head = git(["rev-parse", "HEAD"]).stdout.trim();
 
     const baseRun = run(["--base", base, "--head", head, "--root", dir]);
