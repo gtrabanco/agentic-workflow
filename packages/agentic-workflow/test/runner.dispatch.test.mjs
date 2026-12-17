@@ -91,6 +91,8 @@ test("the dispatch table is the whole surface and a foreign name is refused", as
       // #918: the staged verification family — the runner's first runtime
       // consumer of the frozen VerificationPlan/Receipt v1 contracts.
       "staged-verification",
+      // #807: the always-loaded guide byte-ceiling guard.
+      "guide-bytes",
     ],
     "the shell-visible half of the runner is exactly these commands: the router, the six sensors, the substrate census, the quality sensor, the guarded forge read (issue #612), the ceremony registry, the skill-discovery route (issue #591), and the commands the #553 coverage sweep moved out of `scripts/`",
   );

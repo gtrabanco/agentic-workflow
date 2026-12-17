@@ -190,6 +190,7 @@ docs/pre-spec/2026-12-15-csv-export-command.md | 2-rarely | scanned | structural
 docs/pre-spec/2026-12-15-974-review-loop-bounds-fold.md | 2-rarely | full | read end-to-end this session (unit 974's own pre-spec; the reading-coverage gate named it unrowed at the unit's P9 gate repair — same repair as the rows above)
 docs/pre-spec/2026-12-16-963-relay-crate-ownership.md | 2-rarely | full | read end-to-end this session (unit 963's own pre-spec, whose field table and notes the SPEC's `## Specs` and `## Impact` carry); the reading-coverage gate named it unrowed at the unit's P7 gate run — same repair as the rows above
 docs/pre-spec/2026-12-16-865-batch-cohesion-lanes.md | 2-rarely | full | read end-to-end at the unit's plan step (unit 865's own pre-spec, whose checklist rows the SPEC's `## Specs` and `decisions.md` carry); the reading-coverage gate named it unrowed at the unit's P3 gate run — same repair as the rows above
+docs/pre-spec/2026-12-16-975-doc-index-retrieval-perf-fold.md | 2-rarely | full | read end-to-end at the unit's plan step (unit 975's own pre-spec, whose pre-spec@1 block, checklist rows and four design inputs the SPEC's `## Specs` and `decisions.md` D1–D4 carry); the reading-coverage gate named it unrowed at the unit's P10 gate run — same repair as the rows above
 docs/research/2026-11-12-input-quality-and-editing/README.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/research/2026-11-12-input-quality-and-editing/papers-sweep.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/research/2026-11-13-tool-doctor-inventory.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
@@ -445,6 +446,8 @@ template/docs/workflow/BOUNDARY_ENFORCEMENT.md | 2-rarely | scanned | structural
 template/docs/workflow/FEATURE_MAP.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 template/docs/workflow/GIT_IDENTITY_HARDENING.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 template/docs/workflow/LOCAL_MODE.md | 2-rarely | full | written and read end-to-end by unit 890: the copied fast path and its documentation-map row
+template/docs/workflow/LOADING.md | 1-on-demand | full | written and read end-to-end by unit 807: the loading ladder, host byte-ceiling fact and split-point doctrine
+template/docs/workflow/WORKFLOW_CONVENTIONS.md | 1-on-demand | full | written and read end-to-end by unit 807: the full conventions body moved out of the template guide
 template/docs/workflow/REPOSITORY_STATE.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 template/docs/workflow/TEST_ECONOMY.md | 1-on-demand | full | written and read end-to-end by unit 1008: the distributed test-economy contract template this unit ships
 template/docs/workflow/VERIFICATION_CRITERIA.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns

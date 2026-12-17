@@ -14,7 +14,7 @@
  */
 
 import { join } from "node:path";
-import { decodeVector } from "./embeddings.mjs";
+import { VECTOR_TAG } from "./embeddings.mjs";
 import { openDatabase } from "./sqlite.mjs";
 import { storePath, storePresent } from "./store.mjs";
 import { ensureFresh } from "./sync.mjs";
@@ -338,19 +338,142 @@ function cosine(a, b) {
   return denom === 0 ? 0 : dot / denom;
 }
 
-/** JS-cosine kNN over D4's float32-LE BLOBs (decision D11 — no second vec0 store). */
-function vectorTopK(db, queryVector, pool) {
-  // F46: the scan scores vectors — it must NOT drag every chunk's body
-  // (megabytes) out of SQLite per query; bodies are fetched lazily for the
-  // few fused candidates that need them.
+/**
+ * JS-cosine kNN over D4's float32-LE BLOBs (decision D11 — no second vec0 store).
+ *
+ * The optimized full-pool funnel (issue #975 S1, D1's answer B):
+ *  - the scan fetches rowid + embedding alone — metadata for the top-K rows
+ *    is read back by rowid, never for the whole pool (fetch-column minimality);
+ *  - decode + score run in one walk over a DataView on the payload bytes: no
+ *    per-row `Array` allocation and no `readFloatLE` per element;
+ *  - the score math mirrors `cosine()` term for term — the query norm is
+ *    hoisted (it recomputed the same `sum(q*q)` every row), the denominator
+ *    stays `sqrt(na) * sqrt(nb)`, so the ranking is bit-identical;
+ *  - a bounded top-K readback (the k-th sim is a min-heap boundary) answers
+ *    the pool without sorting the whole scored set, and the path tie-break is
+ *    resolved over the boundary ties exactly as the shipped comparator did;
+ *  - the malformed-BLOB / shape-mismatch fail-closed path (F40) is unchanged.
+ */
+export function vectorTopK(db, queryVector, pool) {
+  // F46: the scan scores vectors — never drags chunk bodies; nor any metadata
+  // column: the fused path reads those for the top-K rows alone.
   const rows = db
-    .prepare(
-      "select chunk_id, path, section, line_start, line_end, meta, embedding from chunks where embedding is not null",
-    )
+    .prepare("select rowid as rid, embedding from chunks where embedding is not null")
     .all();
-  const scored = rows.map((r) => ({ ...r, sim: cosine(decodeVector(r.embedding), queryVector) }));
-  scored.sort((a, b) => b.sim - a.sim || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
-  return scored.slice(0, pool);
+  const dims = queryVector.length;
+  // `nb = sum(q*q)` is the same every row — the shipped cosine recomputed it
+  // per row; it is hoisted once with the same arithmetic.
+  let nb = 0;
+  for (let i = 0; i < dims; i++) nb += queryVector[i] * queryVector[i];
+  const queryNorm = Math.sqrt(nb);
+  const scored = new Array(rows.length);
+  for (let i = 0; i < rows.length; i++) {
+    scored[i] = { rid: rows[i].rid, sim: cosineIntoQuery(rows[i].embedding, queryVector, dims, queryNorm) };
+  }
+  if (pool <= 0 || scored.length === 0) return [];
+  const kthSim = topKSim(scored, pool);
+  if (kthSim === null) return [];
+  // The survivor set: every row strictly above the boundary, then the
+  // boundary ties in the shipped reported-key order (path asc → rowid asc),
+  // up to `pool` rows exactly. The tie readback is one more indexed statement
+  // over the tied rowids only.
+  const above = [];
+  const atBoundary = [];
+  for (const r of scored) {
+    if (r.sim > kthSim) above.push(r);
+    else if (r.sim === kthSim) atBoundary.push(r);
+  }
+  if (atBoundary.length > 0 && above.length < pool) {
+    const tieRows = db
+      .prepare(
+        `select rowid as rid from chunks where rowid in (${atBoundary.map(() => "?").join(",")}) order by path asc, rowid asc limit ?`,
+      )
+      .all(...atBoundary.map((r) => r.rid), pool - above.length);
+    for (const t of tieRows) above.push({ rid: t.rid, sim: kthSim });
+  }
+  const byRid = new Map(above.map((r) => [r.rid, r]));
+  const cols = db
+    .prepare(
+      `select rowid as rid, chunk_id, path, section, line_start, line_end, meta from chunks where rowid in (${above.map((r) => r.rid).map(() => "?").join(",")})`,
+    )
+    .all(...above.map((r) => r.rid));
+  const out = cols.map((c) => ({
+    chunk_id: c.chunk_id,
+    path: c.path,
+    section: c.section,
+    line_start: c.line_start,
+    line_end: c.line_end,
+    meta: c.meta,
+    sim: byRid.get(c.rid).sim,
+  }));
+  out.sort((a, b) => b.sim - a.sim || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  return out;
+}
+
+/** Decode `blob` and cosine it against `query`, in one pass
+ *  over the payload bytes — no per-row Array, no per-element call. The score
+ *  math mirrors `cosine()` term for term so the ranking stays bit-identical;
+ *  the format tag and dimensionality checks stay the F40 fail-closed path. */
+function cosineIntoQuery(blob, query, dims, queryNorm) {
+  const bytes = Buffer.isBuffer(blob) ? blob : Buffer.from(blob);
+  const tagLen = VECTOR_TAG.length;
+  if (bytes.length < tagLen || bytes.subarray(0, tagLen).toString("binary") !== VECTOR_TAG) {
+    throw new Error("embedding blob is missing the format tag — refusing to guess the layout");
+  }
+  const payloadLen = bytes.length - tagLen;
+  const n = payloadLen >> 2;
+  if (n !== dims) throw new VectorShapeMismatch(`vector dimension mismatch: ${n} vs ${dims}`);
+  let dot = 0;
+  let na = 0;
+  const view = new DataView(bytes.buffer, bytes.byteOffset + tagLen, n * 4);
+  for (let i = 0; i < n; i++) {
+    const v = view.getFloat32(i * 4, true);
+    const q = query[i];
+    dot += v * q;
+    na += v * v;
+  }
+  const denom = Math.sqrt(na) * queryNorm;
+  return denom === 0 ? 0 : dot / denom;
+}
+
+/** Start of the bounded selection: the k-th largest `sim` among `items` (or
+ *  null when nothing was scored). A min-heap of size k does it in O(n log k)
+ *  — no full sort, and the boundary value is all the caller needs to group
+ *  strict-above from ties. */
+function topKSim(items, k) {
+  if (k <= 0 || items.length === 0) return null;
+  const heap = [];
+  const siftUp = (i) => {
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (heap[i] >= heap[p]) break;
+      [heap[i], heap[p]] = [heap[p], heap[i]];
+      i = p;
+    }
+  };
+  const siftDown = (i) => {
+    const n = heap.length;
+    while (true) {
+      let l = i * 2 + 1;
+      let r = l + 1;
+      let m = i;
+      if (l < n && heap[l] < heap[m]) m = l;
+      if (r < n && heap[r] < heap[m]) m = r;
+      if (m === i) break;
+      [heap[i], heap[m]] = [heap[m], heap[i]];
+      i = m;
+    }
+  };
+  for (const it of items) {
+    if (heap.length < k) {
+      heap.push(it.sim);
+      siftUp(heap.length - 1);
+    } else if (it.sim > heap[0]) {
+      heap[0] = it.sim;
+      siftDown(0);
+    }
+  }
+  return heap.length < k ? 0 : heap[0];
 }
 
 /** Reciprocal-rank fusion over the keyword and vector lists. */

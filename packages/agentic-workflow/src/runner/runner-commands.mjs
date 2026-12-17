@@ -96,4 +96,6 @@ export const RUNNER_COMMANDS = Object.freeze({
   "workflow-doctor": lazy(() => import("../workflow-doctor/index.mjs"), "main"),
   "single-repo-leaks": lazy(() => import("../single-repo-leaks/index.mjs"), "main"),
   "staged-verification": lazy(() => import("../staged-verification/index.mjs"), "main"),
+  // #807: the always-loaded guide byte-ceiling guard.
+  "guide-bytes": lazy(() => import("../guide-bytes/index.mjs"), "main"),
 });
