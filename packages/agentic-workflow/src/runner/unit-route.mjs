@@ -633,6 +633,17 @@ function relayTiers(catalog) {
   }
 }
 
+/** The final duty every relay's last leg owes before it writes `State: Complete`
+ *  (issue #1016): the seeding and the dispatch handover carry the same sentence
+ *  so a leg cannot complete the relay with no PR and no receipt. */
+function relayCloseoutDuty(slug) {
+  return (
+    ` · final duty (coherence-review leg): push the branch, open the PR with \`Closes #<issue>\` and the unit doc as verification record, ` +
+    `post the \`/review-change\` receipt at the PR head, record \`Review: receipt current at <40-hex>[ · pr <url>]\`, ` +
+    `and run \`runner relay check ${slug}\` to PASS before writing \`State: Complete\``
+  );
+}
+
 /**
  * What the router can honestly say about the Relay seam:
  * `unavailable` (no pi-web session), `bootstrap-needed` (no packet yet),
@@ -664,9 +675,9 @@ export function relayAnswer(unitDir, slug, { catalog = null, phases = 0, command
     answer.legs = phases + RELAY_REVIEW_LEGS;
     answer.next = decided
       ? answer.seam === "relays"
-        ? `create ${packet}/ (charter → ${unitDir}/SPEC.md) · set \`State: Active\` in ${packet}/status.md then agentic_workflow_dispatch_relay(packet: "${packet}", leg: "1") as the final action · legs: ${answer.legs} = ${phases} phases + ${RELAY_REVIEW_LEGS} coherence review`
+        ? `create ${packet}/ (charter → ${unitDir}/SPEC.md) · set \`State: Active\` in ${packet}/status.md then agentic_workflow_dispatch_relay(packet: "${packet}", leg: "1") as the final action · legs: ${answer.legs} = ${phases} phases + ${RELAY_REVIEW_LEGS} coherence review${relayCloseoutDuty(slug)}`
         : `run inline per-phase: \`${inline}\` · relay.seam: never records the inline answer for every unit (issue #963 S6)`
-      : `create ${packet}/ (charter → ${unitDir}/SPEC.md) · ASK the owner: relay legs, or inline \`${inline}\` · STOP for the answer · on "relay" set \`State: Active\` in ${packet}/status.md then agentic_workflow_dispatch_relay(packet: "${packet}", leg: "1") as the final action · legs: ${answer.legs} = ${phases} phases + ${RELAY_REVIEW_LEGS} coherence review`;
+      : `create ${packet}/ (charter → ${unitDir}/SPEC.md) · ASK the owner: relay legs, or inline \`${inline}\` · STOP for the answer · on "relay" set \`State: Active\` in ${packet}/status.md then agentic_workflow_dispatch_relay(packet: "${packet}", leg: "1") as the final action · legs: ${answer.legs} = ${phases} phases + ${RELAY_REVIEW_LEGS} coherence review${relayCloseoutDuty(slug)}`;
     return answer;
   }
   const baton = batonOf(status);
@@ -680,9 +691,9 @@ export function relayAnswer(unitDir, slug, { catalog = null, phases = 0, command
     answer.legs = phases + RELAY_REVIEW_LEGS;
     answer.next = decided
       ? answer.seam === "relays"
-        ? `set \`State: Active\` in ${packet}/status.md then dispatch leg "1" as the final action`
+        ? `set \`State: Active\` in ${packet}/status.md then dispatch leg "1" as the final action${relayCloseoutDuty(slug)}`
         : `run inline per-phase: \`${inline}\` · relay.seam: never records the inline answer for every unit (issue #963 S6)`
-      : `ASK the owner: relay legs, or inline \`${inline}\` · STOP for the answer · on "relay" set \`State: Active\` in ${packet}/status.md then dispatch leg "1" as the final action`;
+      : `ASK the owner: relay legs, or inline \`${inline}\` · STOP for the answer · on "relay" set \`State: Active\` in ${packet}/status.md then dispatch leg "1" as the final action${relayCloseoutDuty(slug)}`;
     return answer;
   }
   if (baton.state === "Complete") {
