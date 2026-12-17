@@ -1,0 +1,86 @@
+{
+ "id": "RF-4",
+ "model": "deepseek-v4-flash",
+ "layer": "post-verify",
+ "ms": 6415,
+ "usage": {
+  "completion_tokens": 1471,
+  "prompt_tokens": 46153,
+  "total_tokens": 47624,
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 46080
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "packages/agentic-workflow/src/doc/retrieval.mjs",
+   "line": null,
+   "title": "fencedEnvelope reports pending:0 for an absent store",
+   "detail": "fencedEnvelope builds `store: { ...storeRecord, pending: storeRecord.pending ?? 0, model: storeRecord.model ?? null, ... }`. storeValue(root,{withPending:true}) returns `{path, present:false, files:0, chunks:0}` with no `pending` key when the store is absent, so the fenced envelope invents `pending: 0` — the exact 'invented count' the renderer contract forbids (aw-index-command.ts: 'the count is declared `unknown` rather than invented'). The pre-change code read `embeddingStats(root).pending` which answered a real 0/absent shape; now a fenced run on a cold store claims zero pending chunks.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/src/doc/retrieval.mjs",
+   "line": null,
+   "title": "pendingBefore forced to 0 whenever a provider is configured",
+   "detail": "`const pendingBefore = providerConfigured ? 0 : (await embeddingStats(root)).pending;` — the comment claims 'a configured pass never reads it', but `declareKeywordOnly: grammar.op === \"rebuild\" || pendingBefore > 0` is the only consumer, and embedPass only uses declareKeywordOnly when `provider === null`. With `ctx.embedder` set to an explicit `null` (the documented test seam: 'an explicit `null` stands for no provider configured'), `providerConfigured` is still true (`ctx.embedder !== undefined`), so pendingBefore is 0 and a `--sync` with pending chunks and no provider silently drops `unavailable-embeddings-not-configured` — the S6 defect this unit claims to fix.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/src/doc/sync.mjs",
+   "line": null,
+   "title": "db.close() in catch can double-close / mask the original error",
+   "detail": "The catch block now calls `db.close()` unconditionally before `throw e`. If the throw came from the success path after `db.close()` (e.g. `writeFileSync(manifestExportPath(root), ...)` or `await storeStats(root)` throwing), the connection is already closed and the second `db.close()` throws its own error, replacing the real failure. The pre-existing `try { db.exec(\"ROLLBACK\") } catch {}` guard shows the intent to never mask `e`, but the new close is unguarded.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/src/doc/embeddings.mjs",
+   "line": null,
+   "title": "LeaseLostError catch returns leaseHeld without releasing a self-held lease",
+   "detail": "In embedPendingChunks the `catch (error) { if (error instanceof LeaseLostError) return {..., leaseHeld: true}; }` path returns before the `finally` runs `if (selfHeld) releaseLease(db, leaseOwner)`. That is correct for a lost row (releaseLease is owner-scoped), but the returned object omits `embedded`/`calls` semantics the caller relies on: retrieval.mjs's embedPass maps `result.leaseHeld === true` to `{ embedded: 0, ... }`, discarding the `embedded` count the catch deliberately hoisted outside the try ('Counted outside the `try` so a lost lease still answers what it landed'). The landed count is computed and then thrown away.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "template/.agentic-workflow/hooks/index-sync.sh",
+   "line": null,
+   "title": "Stale-pin fallback runs the PATH bin even when the pin's launcher exists but is not executable",
+   "detail": "The new guard `case \"${argv[0]}\" in */*) [ -x \"${argv[0]}\" ] || return 1 ;;` treats a non-executable absolute launcher as 'no pin' and falls through to `command -v agentic-workflow`. A pin written by init-workspace pointing at a launcher that lost its +x bit (or a checkout whose permissions changed) silently switches to a different runner version than the one the resolver answered — the exact drift the pin exists to prevent. The comment frames it as 'a stale pin after an uninstall or a moved checkout', but a permission change is neither.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/src/doc/query.mjs",
+   "line": null,
+   "title": "statusIndex passes storePresent(root) as withPending, re-statting the store",
+   "detail": "`const store = await storeValue(root, { withPending: storePresent(root) });` — storeValue already calls `storePresent(root)` internally as its first line, so the store is stat'ed twice per status call. The stated goal of the change ('both read from one open of the store') is met for the DB open but the redundant filesystem probe remains; `withPending: true` would be equivalent since storeValue returns early on an absent store.",
+   "severity": "low",
+   "axis": "perf"
+  },
+  {
+   "file": "packages/agentic-workflow/src/doc/embeddings.mjs",
+   "line": null,
+   "title": "heartbeatStatements WeakMap keyed on db but never invalidated on close",
+   "detail": "`heartbeatStatements` caches a prepared statement per connection in a WeakMap. A closed connection's entry is only collected when the db object is GC'd; more importantly, `heartbeatLease` is called from sync.mjs on a connection that is closed in the catch path, and any later call on a reused/closed handle would run a statement against a closed database. The WeakMap prevents leaks but not use-after-close; the guard is only that callers stop calling after close.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "docs/fix/718-embedding-pass-improvements/SPEC.md",
+   "line": null,
+   "title": "Log entry E23 claims a ceiling test the diff adds, but the test file's own comment attributes it to a 'report-only note'",
+   "detail": "SPEC.md E23 says 'the four S4 cases (derived cap, cap, floor, probe failure) plus the ceiling case this batch adds', while aw-index-command.test.mjs labels the same test 'Review-change's report-only note (fix/718 cycle 1)'. The D12 log entry says the cap's missing ceiling was 'swept in this batch' as an owner-ordered fold, not a report-only note. Two contradicting attributions of the same change in the same unit doc.",
+   "severity": "low",
+   "axis": "verify"
+  }
+ ],
+ "raw": "[{\"file\":\"packages/agentic-workflow/src/doc/retrieval.mjs\",\"line\":null,\"title\":\"fencedEnvelope reports pending:0 for an absent store\",\"detail\":\"fencedEnvelope builds `store: { ...storeRecord, pending: storeRecord.pending ?? 0, model: storeRecord.model ?? null, ... }`. storeValue(root,{withPending:true}) returns `{path, present:false, files:0, chunks:0}` with no `pending` key when the store is absent, so the fenced envelope invents `pending: 0` — the exact 'invented count' the renderer contract forbids (aw-index-command.ts: 'the count is declared `unknown` rather than invented'). The pre-change code read `embeddingStats(root).pending` which answered a real 0/absent shape; now a fenced run on a cold store claims zero pending chunks.\",\"severity\":\"med\",\"axis\":\"code\"},{\"file\":\"packages/agentic-workflow/src/doc/retrieval.mjs\",\"line\":null,\"title\":\"pendingBefore forced to 0 whenever a provider is configured\",\"detail\":\"`const pendingBefore = providerConfigured ? 0 : (await embeddingStats(root)).pending;` — the comment claims 'a configured pass never reads it', but `declareKeywordOnly: grammar.op === \\\"rebuild\\\" || pendingBefore > 0` is the only consumer, and embedPass only uses declareKeywordOnly when `provider === null`. With `ctx.embedder` set to an explicit `null` (the documented test seam: 'an explicit `null` stands for no provider configured'), `providerConfigured` is still true (`ctx.embedder !== undefined`), so pendingBefore is 0 and a `--sync` with pending chunks and no provider silently drops `unavailable-embeddings-not-configured` — the S6 defect this unit claims to fix.\",\"severity\":\"med\",\"axis\":\"code\"},{\"file\":\"packages/agentic-workflow/src/doc/sync.mjs\",\"line\":null,\"title\":\"db.close() in catch can double-close / mask the original error\",\"detail\":\"The catch block now calls `db.close()` unconditionally before `throw e`. If the throw came from the success path after `db.close()` (e.g. `writeFileSync(manifestExportPath(root), ...)` or `await storeStats(root)` throwing), the connection is already closed and the second `db.close()` throws its own error, replacing the real failure. The pre-existing `try { db.exec(\\\"ROLLBACK\\\") } catch {}` guard shows the intent to never mask `e`, but the new close is unguarded.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"packages/agentic-workflow/src/doc/embeddings.mjs\",\"line\":null,\"title\":\"LeaseLostError catch returns leaseHeld without releasing a self-held lease\",\"detail\":\"In embedPendingChunks the `catch (error) { if (error instanceof LeaseLostError) return {..., leaseHeld: true}; }` path returns before the `finally` runs `if (selfHeld) releaseLease(db, leaseOwner)`. That is correct for a lost row (releaseLease is owner-scoped), but the returned object omits `embedded`/`calls` semantics the caller relies on: retrieval.mjs's embedPass maps `result.leaseHeld === true` to `{ embedded: 0, ... }`, discarding the `embedded` count the catch deliberately hoisted outside the try ('Counted outside the `try` so a lost lease still answers what it landed'). The landed count is computed and then thrown away.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"template/.agentic-workflow/hooks/index-sync.sh\",\"line\":null,\"title\":\"Stale-pin fallback runs the PATH bin even when the pin's launcher exists but is not executable\",\"detail\":\"The new guard `case \\\"${argv[0]}\\\" in */*) [ -x \\\"${argv[0]}\\\" ] || return 1 ;;` treats a non-executable absolute launcher as 'no pin' and falls through to `command -v agentic-workflow`. A pin written by init-workspace pointing at a launcher that lost its +x bit (or a checkout whose permissions changed) silently switches to a different runner version than the one the resolver answered — the exact drift the pin exists to prevent. The comment frames it as 'a stale pin after an uninstall or a moved checkout', but a permission change is neither.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"packages/agentic-workflow/src/doc/query.mjs\",\"line\":null,\"title\":\"statusIndex passes storePresent(root) as withPending, re-statting the store\",\"detail\":\"`const store = await storeValue(root, { withPending: storePresent(root) });` — storeValue already calls `storePresent(root)` internally as its first line, so the store is stat'ed twice per status call. The stated goal of the change ('both read from one open of the store') is met for the DB open but the redundant filesystem probe remains; `withPending: true` would be equivalent since storeValue returns early on an absent store.\",\"severity\":\"low\",\"axis\":\"perf\"},{\"file\":\"packages/agentic-workflow/src/doc/embeddings.mjs\",\"line\":null,\"title\":\"heartbeatStatements WeakMap keyed on db but never invalidated on close\",\"detail\":\"`heartbeatStatements` caches a prepared statement per connection in a WeakMap. A closed connection's entry is only collected when the db object is GC'd; more importantly, `heartbeatLease` is called from sync.mjs on a connection that is closed in the catch path, and any later call on a reused/closed handle would run a statement against a closed database. The WeakMap prevents leaks but not use-after-close; the guard is only that callers stop calling after close.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"docs/fix/718-embedding-pass-improvements/SPEC.md\",\"line\":null,\"title\":\"Log entry E23 claims a ceiling test the diff adds, but the test file's own comment attributes it to a 'report-only note'\",\"detail\":\"SPEC.md E23 says 'the four S4 cases (derived cap, cap, floor, probe failure) plus the ceiling case this batch adds', while aw-index-command.test.mjs labels the same test 'Review-change's report-only note (fix/718 cycle 1)'. The D12 log entry says the cap's missing ceiling was 'swept in this batch' as an owner-ordered fold, not a report-only note. Two contradicting attributions of the same change in the same unit doc.\",\"severity\":\"low\",\"axis\":\"verify\"}]"
+}

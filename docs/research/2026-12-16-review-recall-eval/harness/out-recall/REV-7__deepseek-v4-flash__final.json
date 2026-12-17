@@ -1,0 +1,134 @@
+{
+ "id": "REV-7",
+ "model": "deepseek-v4-flash",
+ "layer": "final",
+ "ms": 15265,
+ "usage": {
+  "completion_tokens": 3157,
+  "prompt_tokens": 64419,
+  "total_tokens": 67576,
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 64384
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "packages/agentic-workflow/src/credential-shapes/index.mjs",
+   "line": 98,
+   "title": "AV1 fix leaves the quoted branch stopping at `;` — the declared divergence is not implemented",
+   "detail": "The module header and the README/carrier rows declare the divergence as 'the payload run does NOT stop at `;`' (AV1). But the quoted alternative in ASSIGNMENT is `([^\"'`\\s]{3,})` — it excludes only quotes and whitespace, so `secret: \"aa;bb\"` is fine, yet the bare alternative `([^\\s\"'`,)\\]}]{3,})` also excludes only whitespace/quotes/punctuation, so `;` is not a stop anywhere. The real gap is the opposite: the external-verify advisory AV1 was that a quoted payload containing `;` keeps the `;` (payload stops at punctuation only on the bare branch) — the disposition claims it was fixed, but the quoted branch's character class is unchanged from the scanner's, so the two branches still differ and the declared 'payload run carries the value through `;`' is only true for the bare branch. The test corpus (`password=z;w`, `secret=z;w`, `TOKEN=aa;bb`) exercises only the bare branch, so the quoted case the advisory named is untested.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "packages/agentic-workflow/src/credential-shapes/index.mjs",
+   "line": 104,
+   "title": "BARE_KEY_ASSIGNMENT has no quote support for the bare-key divergence and its regex is not anchored to the declared grammar",
+   "detail": "The AV2 comment says the bare `key` name 'joins the writer's 3-character floor with one prose guard', and the test asserts `key=\"Aa1Bb2\"` and `key: Aa1Bb2` are redacted. The regex `(?:^|[^A-Za-z0-9])(key)\\s*[:=]\\s*(?:([\"'`])([^\"'`\\s]{3,})\\2|([^\\s\"'`,)\\]}]{3,}))` does match those, but the quoted branch `[^\"'`\\s]{3,}` has no `;` stop either, so `key=\"a;b\"` is redacted whole while the declared divergence text says the payload run 'carries the value through `;`' — consistent, but the module header's claim that the bare-key guard is 'a letter+digit mix' is not what the regex enforces: `credentialFloorFault` applies the mixed check to the payload, so `key=abc` (no digit) falls to the entropy bar and is NOT redacted, contradicting the README row's 'the bare `key` name redacts a letter+digit payload from three characters' only in the sense that it is narrower than the issue's `(?i)…|key` half — the external-verify advisory AV2 said the bare key 'redacts only when the payload clears the scanner's 8-character + entropy floor', and the disposition claims it now follows the 3-char floor; for an unmixed payload like `key=abcdef` it still does not.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "packages/agentic-workflow/src/credential-shapes/index.mjs",
+   "line": 150,
+   "title": "`payloadFault` treats any payload starting with `/` as a path, so a credential value beginning with a slash is never redacted",
+   "detail": "`if (text.startsWith(\"/\")) return \"a path or a literal pattern\";` — a password or token whose value begins with `/` (e.g. `PASSWORD=/s3cr3tX9`, `TOKEN=/abc123`) is skipped entirely and lands in clear text. The scanner's own rule has no such exemption; the parity test only covers fixtures that do not start with `/`, so the 'at least as strict as the gate' claim (AC4) is not exercised for this class.",
+   "severity": "med",
+   "axis": "security"
+  },
+  {
+   "file": "packages/agentic-workflow/src/credential-shapes/index.mjs",
+   "line": 196,
+   "title": "`replacePayload` uses `lastIndexOf`, so a payload that also appears earlier in the match rewrites the wrong occurrence",
+   "detail": "`const at = whole.lastIndexOf(payload);` — for a match like `password=password` (payload equals the key name) or `token=token123 token123`, `lastIndexOf` picks the trailing occurrence; for `password=password` the payload `password` occurs at index 0 (the key name) and at index 9, so `lastIndexOf` returns 9 and the result is `password=[redacted]` — correct by luck. But for `secret=secret` the same holds; for a quoted payload whose text also appears in the leading boundary character or key name (e.g. `xsecret=secret`), `lastIndexOf` still lands on the payload. The real hazard is a payload that is a substring of the key name and appears only once in the payload position but also inside the key: `password=pass` → `lastIndexOf(\"pass\")` finds the `pass` inside `password` at index 0, not the payload at index 9, producing `[redacted]word=pass` — the value stays in clear text and the key name is destroyed.",
+   "severity": "high",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/src/journal/block.mjs",
+   "line": 70,
+   "title": "`pass()` trims every cell, changing bytes for credential-free prose that previously preserved surrounding whitespace",
+   "detail": "`const pass = (value) => { const result = redactCredentials(String(value ?? \"\").trim()); ... }` — the old code did `String(summary ?? \"\").trim()` for Summary but `String(decisions).trim()` only in the truthiness check and then emitted `String(decisions).trim()`; for `label` the old code emitted `${label}` untrimmed (`## ${timestamp} — ${branch} — ${label}`), and now `pass(label)` trims it. A label with leading/trailing spaces (e.g. a headless label built with a trailing space, or `kind` passed with padding) now renders different bytes, contradicting the SPEC's E7 claim that credential-free prose is byte-identical.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/src/journal/fragment.mjs",
+   "line": 281,
+   "title": "`writeFragment` redacts `options?.content` before the type check, so a non-string content is coerced to a string instead of refused",
+   "detail": "`const sealed = kind === \"mechanical\" ? null : redactCredentials(options?.content);` — `redactCredentials` does `String(text ?? \"\")`, so `content: undefined` becomes `\"\"` and `checkedContent(\"\")` throws the 'must be a non-empty string' error with `JSON.stringify(\"\")` rather than the original `undefined`; more importantly a non-string like `content: 123` is silently coerced to `\"123\"` and then fails the heading check with a misleading message. The previous code passed `options?.content` straight to `checkedContent`, which reported the actual value.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/src/journal/write.mjs",
+   "line": 337,
+   "title": "`redactions` is merged from composer and byte owner, but the `--content` route's receipt can double-count nothing while the field route's composer count is lost if `writeFragment` re-redacts",
+   "detail": "`redactions: mergeRedactions(composed, receipt.redactions)` — on the field route the composer already redacted, so `writeFragment`'s pass finds `[redacted]` and `payloadFault` returns 'already redacted', so no double count. But on the `--content` route `composed` is `[]` and `receipt.redactions` carries the count — fine. The defect is that `mergeRedactions` sums counts by kind, so a route that redacts the same kind in both seams (e.g. a label cell redacted by the composer and a body cell redacted by the byte owner) reports a combined count that no single seam produced, and the receipt's `redactions` row cannot be traced to which seam changed what — the SPEC's O6 'the receipt carries a `redactions` row naming each kind and count' is satisfied but the count is not attributable.",
+   "severity": "low",
+   "axis": "design"
+  },
+  {
+   "file": "docs/fix/935-journal-write-time-redaction/SPEC.md",
+   "line": 1,
+   "title": "SPEC's `## Findings` table is empty while the external-verify receipt records 2 advisories and the Log records them as repaired",
+   "detail": "`## Findings` says 'No OPEN row: this unit runs the owner's local inline apply workflow (no `review-change`, no `audit-pr`)' and the table has only a header. Yet `external-verify.md` records `Advisories: 2` (AV1, AV2) and the SPEC's own E12 says they were 'repaired in the CLI's one redaction owner'. The findings ledger therefore does not carry the two advisories that were found and fixed, so the unit doc's own record of what was found is incomplete against its own evidence.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/935-journal-write-time-redaction/SPEC.md",
+   "line": 1,
+   "title": "Obligations O1–O11 are all `verified` but the Log's D2 says they were set back to `planned` and flipped by a later commit — the ledger shows no such transition",
+   "detail": "D2 states 'The rows are set back to `planned` here, and the verification commit that follows flips each one with the run that earned it.' The obligations table at the tip shows every row `verified` with no recorded flip commit or E-line per row beyond the aggregate E9/E12; the ledger's own lifecycle rule (every row `planned` at cut, flips only on a foreground validator) is asserted as corrected but the artifact cannot show the intermediate state, and E9's validators are cited as a single batch rather than per-row.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/ROADMAP.md",
+   "line": 290,
+   "title": "`## Fixes` row for #935 is marked `done` while the SPEC and journal say the row stays `in-progress` until the owner verifies and is removed after merge",
+   "detail": "The diff adds `| [#935](…) | journal-write-time-redaction | done | …` to the Fixes table. The unit's own journal fragment (20261211T191605Z) says 'the ## Fixes row stays in-progress until then and is removed after the merge', and SPEC E11 says 'The `## Fixes` row is deliberately left `in-progress`: the owner is the external verifier, so the `done` flip … and the row's removal after the merge are the owner's acts, not this session's'. The committed row contradicts both.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/generated/units.md",
+   "line": 360,
+   "title": "Generated units row for 935 carries a truncated summary ending mid-sentence",
+   "detail": "`| 935-journal-write-time-redaction | fix | done | the journal write path composed whatever prose it was handed, so the |` — the summary cell is cut off at 'so the', which is not the `roadmap_summary` the SPEC declares ('the journal writer redacts credential shapes before any byte lands — the reported `ADMIN_PASSWORD=` leak never reaches disk, and the policy is documented.'). The generated page is out of sync with the source it claims to be generated from.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "packages/agentic-workflow/test/journal.redact.test.mjs",
+   "line": 1,
+   "title": "Parity test only asserts the scanner flags ≥12 of the corpus, so a shape the scanner flags but the writer misses can pass",
+   "detail": "`assert.ok(flagged.length >= 12, …)` then loops over `flagged` asserting `scanText(text)` is empty. The corpus is hand-written; a scanner rule whose fixture is absent from SHAPES (e.g. a provider prefix the scanner knows but the transposition omits) is never exercised, so the 'pinned to it by a parity case' claim (AC4) is only as strong as the fixture list. The kind-set pin (`CREDENTIAL_SHAPE_KINDS` vs `RULES`) catches a missing kind but not a missing pattern within a kind.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "packages/agentic-workflow/src/credential-shapes/index.mjs",
+   "line": 60,
+   "title": "`PROVIDER_PATTERNS` uses `\\b` word boundaries that fail for tokens adjacent to `_` or `-` in prose",
+   "detail": "`/\\bgh[pousr]_[A-Za-z0-9]{20,}\\b/gu` — `\\b` after the token requires a non-word char; a token followed by `_` or a letter (e.g. `ghp_…_suffix` or a token embedded in a longer identifier) is not matched, and the scanner's own rule may differ. The parity test's fixtures all place the token in whitespace-delimited prose, so this boundary case is untested.",
+   "severity": "low",
+   "axis": "security"
+  },
+  {
+   "file": "packages/agentic-workflow/src/session-close/index.mjs",
+   "line": 420,
+   "title": "`session-close render` writes the redaction note to stderr but the block on stdout is the only machine answer — a caller piping stdout loses the disclosure",
+   "detail": "`process.stderr.write(...)` is the only place the count is named on this route; the SPEC's O4 says 'the block stays stdout' and the note goes to stderr, which is the declared design (IR12). But the `/log-session` skill's step 4 tells the model to 'apply its output' — a model that captures only stdout (the common `$(runner session-close render …)` pattern) never sees the redaction note, so the 'never silent' claim (O6) does not hold for the no-carrier route in practice.",
+   "severity": "low",
+   "axis": "design"
+  }
+ ],
+ "raw": "[{\"file\":\"packages/agentic-workflow/src/credential-shapes/index.mjs\",\"line\":98,\"title\":\"AV1 fix leaves the quoted branch stopping at `;` — the declared divergence is not implemented\",\"detail\":\"The module header and the README/carrier rows declare the divergence as 'the payload run does NOT stop at `;`' (AV1). But the quoted alternative in ASSIGNMENT is `([^\\\"'`\\\\s]{3,})` — it excludes only quotes and whitespace, so `secret: \\\"aa;bb\\\"` is fine, yet the bare alternative `([^\\\\s\\\"'`,)\\\\]}]{3,})` also excludes only whitespace/quotes/punctuation, so `;` is not a stop anywhere. The real gap is the opposite: the external-verify advisory AV1 was that a quoted payload containing `;` keeps the `;` (payload stops at punctuation only on the bare branch) — the disposition claims it was fixed, but the quoted branch's character class is unchanged from the scanner's, so the two branches still differ and the declared 'payload run carries the value through `;`' is only true for the bare branch. The test corpus (`password=z;w`, `secret=z;w`, `TOKEN=aa;bb`) exercises only the bare branch, so the quoted case the advisory named is untested.\",\"severity\":\"med\",\"axis\":\"verify\"},{\"file\":\"packages/agentic-workflow/src/credential-shapes/index.mjs\",\"line\":104,\"title\":\"BARE_KEY_ASSIGNMENT has no quote support for the bare-key divergence and its regex is not anchored to the declared grammar\",\"detail\":\"The AV2 comment says the bare `key` name 'joins the writer's 3-character floor with one prose guard', and the test asserts `key=\\\"Aa1Bb2\\\"` and `key: Aa1Bb2` are redacted. The regex `(?:^|[^A-Za-z0-9])(key)\\\\s*[:=]\\\\s*(?:([\\\"'`])([^\\\"'`\\\\s]{3,})\\\\2|([^\\\\s\\\"'`,)\\\\]}]{3,}))` does match those, but the quoted branch `[^\\\"'`\\\\s]{3,}` has no `;` stop either, so `key=\\\"a;b\\\"` is redacted whole while the declared divergence text says the payload run 'carries the value through `;`' — consistent, but the module header's claim that the bare-key guard is 'a letter+digit mix' is not what the regex enforces: `credentialFloorFault` applies the mixed check to the payload, so `key=abc` (no digit) falls to the entropy bar and is NOT redacted, contradicting the README row's 'the bare `key` name redacts a letter+digit payload from three characters' only in the sense that it is narrower than the issue's `(?i)…|key` half — the external-verify advisory AV2 said the bare key 'redacts only when the payload clears the scanner's 8-character + entropy floor', and the disposition claims it now follows the 3-char floor; for an unmixed payload like `key=abcdef` it still does not.\",\"severity\":\"low\",\"axis\":\"verify\"},{\"file\":\"packages/agentic-workflow/src/credential-shapes/index.mjs\",\"line\":150,\"title\":\"`payloadFault` treats any payload starting with `/` as a path, so a credential value beginning with a slash is never redacted\",\"detail\":\"`if (text.startsWith(\\\"/\\\")) return \\\"a path or a literal pattern\\\";` — a password or token whose value begins with `/` (e.g. `PASSWORD=/s3cr3tX9`, `TOKEN=/abc123`) is skipped entirely and lands in clear text. The scanner's own rule has no such exemption; the parity test only covers fixtures that do not start with `/`, so the 'at least as strict as the gate' claim (AC4) is not exercised for this class.\",\"severity\":\"med\",\"axis\":\"security\"},{\"file\":\"packages/agentic-workflow/src/credential-shapes/index.mjs\",\"line\":196,\"title\":\"`replacePayload` uses `lastIndexOf`, so a payload that also appears earlier in the match rewrites the wrong occurrence\",\"detail\":\"`const at = whole.lastIndexOf(payload);` — for a match like `password=password` (payload equals the key name) or `token=token123 token123`, `lastIndexOf` picks the trailing occurrence; for `password=password` the payload `password` occurs at index 0 (the key name) and at index 9, so `lastIndexOf` returns 9 and the result is `password=[redacted]` — correct by luck. But for `secret=secret` the same holds; for a quoted payload whose text also appears in the leading boundary character or key name (e.g. `xsecret=secret`), `lastIndexOf` still lands on the payload. The real hazard is a payload that is a substring of the key name and appears only once in the payload position but also inside the key: `password=pass` → `lastIndexOf(\\\"pass\\\")` finds the `pass` inside `password` at index 0, not the payload at index 9, producing `[redacted]word=pass` — the value stays in clear text and the key name is destroyed.\",\"severity\":\"high\",\"axis\":\"code\"},{\"file\":\"packages/agentic-workflow/src/journal/block.mjs\",\"line\":70,\"title\":\"`pass()` trims every cell, changing bytes for credential-free prose that previously preserved surrounding whitespace\",\"detail\":\"`const pass = (value) => { const result = redactCredentials(String(value ?? \\\"\\\").trim()); ... }` — the old code did `String(summary ?? \\\"\\\").trim()` for Summary but `String(decisions).trim()` only in the truthiness check and then emitted `String(decisions).trim()`; for `label` the old code emitted `${label}` untrimmed (`## ${timestamp} — ${branch} — ${label}`), and now `pass(label)` trims it. A label with leading/trailing spaces (e.g. a headless label built with a trailing space, or `kind` passed with padding) now renders different bytes, contradicting the SPEC's E7 claim that credential-free prose is byte-identical.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"packages/agentic-workflow/src/journal/fragment.mjs\",\"line\":281,\"title\":\"`writeFragment` redacts `options?.content` before the type check, so a non-string content is coerced to a string instead of refused\",\"detail\":\"`const sealed = kind === \\\"mechanical\\\" ? null : redactCredentials(options?.content);` — `redactCredentials` does `String(text ?? \\\"\\\")`, so `content: undefined` becomes `\\\"\\\"` and `checkedContent(\\\"\\\")` throws the 'must be a non-empty string' error with `JSON.stringify(\\\"\\\")` rather than the original `undefined`; more importantly a non-string like `content: 123` is silently coerced to `\\\"123\\\"` and then fails the heading check with a misleading message. The previous code passed `options?.content` straight to `checkedContent`, which reported the actual value.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"packages/agentic-workflow/src/journal/write.mjs\",\"line\":337,\"title\":\"`redactions` is merged from composer and byte owner, but the `--content` route's receipt can double-count nothing while the field route's composer count is lost if `writeFragment` re-redacts\",\"detail\":\"`redactions: mergeRedactions(composed, receipt.redactions)` — on the field route the composer already redacted, so `writeFragment`'s pass finds `[redacted]` and `payloadFault` returns 'already redacted', so no double count. But on the `--content` route `composed` is `[]` and `receipt.redactions` carries the count — fine. The defect is that `mergeRedactions` sums counts by kind, so a route that redacts the same kind in both seams (e.g. a label cell redacted by the composer and a body cell redacted by the byte owner) reports a combined count that no single seam produced, and the receipt's `redactions` row cannot be traced to which seam changed what — the SPEC's O6 'the receipt carries a `redactions` row naming each kind and count' is satisfied but the count is not attributable.\",\"severity\":\"low\",\"axis\":\"design\"},{\"file\":\"docs/fix/935-journal-write-time-redaction/SPEC.md\",\"line\":1,\"title\":\"SPEC's `## Findings` table is empty while the external-verify receipt records 2 advisories and the Log records them as repaired\",\"detail\":\"`## Findings` says 'No OPEN row: this unit runs the owner's local inline apply workflow (no `review-change`, no `audit-pr`)' and the table has only a header. Yet `external-verify.md` records `Advisories: 2` (AV1, AV2) and the SPEC's own E12 says they were 'repaired in the CLI's one redaction owner'. The findings ledger therefore does not carry the two advisories that were found and fixed, so the unit doc's own record of what was found is incomplete against its own evidence.\",\"severity\":\"med\",\"axis\":\"verify\"},{\"file\":\"docs/fix/935-journal-write-time-redaction/SPEC.md\",\"line\":1,\"title\":\"Obligations O1–O11 are all `verified` but the Log's D2 says they were set back to `planned` and flipped by a later commit — the ledger shows no such transition\",\"detail\":\"D2 states 'The rows are set back to `planned` here, and the verification commit that follows flips each one with the run that earned it.' The obligations table at the tip shows every row `verified` with no recorded flip commit or E-line per row beyond the aggregate E9/E12; the ledger's own lifecycle rule (every row `planned` at cut, flips only on a foreground validator) is asserted as corrected but the artifact cannot show the intermediate state, and E9's validators are cited as a single batch rather than per-row.\",\"severity\":\"low\",\"axis\":\"verify\"},{\"file\":\"docs/ROADMAP.md\",\"line\":290,\"title\":\"`## Fixes` row for #935 is marked `done` while the SPEC and journal say the row stays `in-progress` until the owner verifies and is removed after merge\",\"detail\":\"The diff adds `| [#935](…) | journal-write-time-redaction | done | …` to the Fixes table. The unit's own journal fragment (20261211T191605Z) says 'the ## Fixes row stays in-progress until then and is removed after the merge', and SPEC E11 says 'The `## Fixes` row is deliberately left `in-progress`: the owner is the external verifier, so the `done` flip … and the row's removal after the merge are the owner's acts, not this session's'. The committed row contradicts both.\",\"severity\":\"med\",\"axis\":\"verify\"},{\"file\":\"docs/generated/units.md\",\"line\":360,\"title\":\"Generated units row for 935 carries a truncated summary ending mid-sentence\",\"detail\":\"`| 935-journal-write-time-redaction | fix | done | the journal write path composed whatever prose it was handed, so the |` — the summary cell is cut off at 'so the', which is not the `roadmap_summary` the SPEC declares ('the journal writer redacts credential shapes before any byte lands — the reported `ADMIN_PASSWORD=` leak never reaches disk, and the policy is documented.'). The generated page is out of sync with the source it claims to be generated from.\",\"severity\":\"low\",\"axis\":\"verify\"},{\"file\":\"packages/agentic-workflow/test/journal.redact.test.mjs\",\"line\":1,\"title\":\"Parity test only asserts the scanner flags ≥12 of the corpus, so a shape the scanner flags but the writer misses can pass\",\"detail\":\"`assert.ok(flagged.length >= 12, …)` then loops over `flagged` asserting `scanText(text)` is empty. The corpus is hand-written; a scanner rule whose fixture is absent from SHAPES (e.g. a provider prefix the scanner knows but the transposition omits) is never exercised, so the 'pinned to it by a parity case' claim (AC4) is only as strong as the fixture list. The kind-set pin (`CREDENTIAL_SHAPE_KINDS` vs `RULES`) catches a missing kind but not a missing pattern within a kind.\",\"severity\":\"med\",\"axis\":\"verify\"},{\"file\":\"packages/agentic-workflow/src/credential-shapes/index.mjs\",\"line\":60,\"title\":\"`PROVIDER_PATTERNS` uses `\\\\b` word boundaries that fail for tokens adjacent to `_` or `-` in prose\",\"detail\":\"`/\\\\bgh[pousr]_[A-Za-z0-9]{20,}\\\\b/gu` — `\\\\b` after the token requires a non-word char; a token followed by `_` or a letter (e.g. `ghp_…_suffix` or a token embedded in a longer identifier) is not matched, and the scanner's own rule may differ. The parity test's fixtures all place the token in whitespace-delimited prose, so this boundary case is untested.\",\"severity\":\"low\",\"axis\":\"security\"},{\"file\":\"packages/agentic-workflow/src/session-close/index.mjs\",\"line\":420,\"title\":\"`session-close render` writes the redaction note to stderr but the block on stdout is the only machine answer — a caller piping stdout loses the disclosure\",\"detail\":\"`process.stderr.write(...)` is the only place the count is named on this route; the SPEC's O4 says 'the block stays stdout' and the note goes to stderr, which is the declared design (IR12). But the `/log-session` skill's step 4 tells the model to 'apply its output' — a model that captures only stdout (the common `$(runner session-close render …)` pattern) never sees the redaction note, so the 'never silent' claim (O6) does not hold for the no-carrier route in practice.\",\"severity\":\"low\",\"axis\":\"design\"}]"
+}

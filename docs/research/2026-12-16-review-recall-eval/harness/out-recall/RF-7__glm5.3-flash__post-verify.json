@@ -1,0 +1,94 @@
+{
+ "id": "RF-7",
+ "model": "glm5.3-flash",
+ "layer": "post-verify",
+ "ms": 67236,
+ "usage": {
+  "completion_tokens": 7922,
+  "prompt_tokens": 51704,
+  "total_tokens": 59626,
+  "completion_tokens_details": {
+   "reasoning_tokens": 6349
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 51584
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "packages/agentic-workflow/src/machine-ledger/index.mjs",
+   "line": 178,
+   "title": "Quoted rename sides are mis-parsed as one path",
+   "detail": "porcelainEntry sets `renamed = (code === \"R\" || code === \"C\") && !rest.startsWith('\"')`, and the comment claims \"A quoted path is git's C-quoting, never a rename (the arrow is inside its quotes)\". But git quotes each rename side independently: a real rename `R  \"caf\\303\\251.txt\" -> \"new.txt\"` has rest starting with `\"`, so renamed=false and the whole cell `\"caf\\303\\251.txt\" -> \"new.txt\"` is fed to entryPath/cUnquote as one path, yielding the garbage string `caf\\303\\251.txt\" -> \"new.txt` (inner quotes unescaped literally). Every both-sides exemption rule and the rename carve fix are bypassed for any rename whose either side needs quoting — exactly the paths most likely to be attacker-chosen.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "packages/pi-agentic-workflow/src/auto-log-session.ts",
+   "line": 268,
+   "title": "Session scope exempts a rename by destination only, dropping the source file",
+   "detail": "collectFiles computes `path` as the rename target and then `if (isMachineLedgerExempt(path.trim())) continue;`. For `R  notes.txt -> docs/LOGS.md` the destination is exempt, so the whole entry is skipped and `notes.txt` — ordinary session work — vanishes from the session's file list. This contradicts the both-sides rule the same branch ships in machine-ledger's isForeignEntry (\"a rename out of an ordinary file into a ledger path is still a foreign change to that file\") and the LEDGERS.md consumer bullet claiming all consumers \"run the same filter (isMachineLedgerExempt)\" — this consumer runs a weaker, destination-only predicate.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/src/machine-ledger/index.mjs",
+   "line": 309,
+   "title": "changedPaths now resolves repo-root-relative pathspecs against `root`, not the toplevel",
+   "detail": "The diff replaces `changedPaths(tree, literals)` with `changedPaths(root, literals)` (and `root: tree` with `root` in the returns), where `tree = top.out` is `git rev-parse --show-toplevel`. Porcelain paths and the `-- <paths>` pathspec are repo-root-relative; when `options.root` is a subdirectory of the work tree, `git -C <subdir> status -- docs/workflow/TIER_COST.md` resolves the pathspec relative to the subdirectory and the pending read (and the subsequent add/commit targeting) mis-resolves. The old code deliberately passed the toplevel; the swap is unexplained and untested.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/src/telemetry/commit.mjs",
+   "line": 30,
+   "title": "USAGE documents --json as keeping the human line; the code silences it",
+   "detail": "USAGE says `--json  print the envelope only (the human line still goes to stderr)`, but the implementation is `const say = flags.json === true ? () => {} : stderr;` and the new test asserts `assert.equal(quiet.err, \"\", \"--json silences the human line it documents as suppressed\")`. The help text and the behavior are direct contradictions in the same change — a caller reading --help to learn what --json does is told the opposite of what happens.",
+   "severity": "med",
+   "axis": "brand"
+  },
+  {
+   "file": "packages/agentic-workflow/src/machine-ledger/index.mjs",
+   "line": 410,
+   "title": "writer-step zone is refused as unsweepable although three of its rows declare literal paths",
+   "detail": "The guard `selected.some((row) => row.paths === undefined) || literals.length === 0` fires for `zone: \"writer-step\"` because the unit-ledgers row is pattern-only — even though roadmap, budgets and repo-state in that same zone declare literal paths and could be swept. The returned detail, `no literal path to commit for writer-step`, is factually false (the zone has literal paths); the real reason is one pattern-only row. A caller committing the writer-step zone gets exit 1 and a misleading message where a partial sweep or a per-row answer was possible; the test pins the over-refusal as intended without reconciling it with the detail text.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/src/runner/sensors/workflow-status.mjs",
+   "line": 290,
+   "title": "Sensor's dirty list silently loses the staged/modified distinction the module warns about",
+   "detail": "readGitState previously put whole porcelain lines (letters included) into `dirtyFiles`; it now uses `foreignStatusPaths(...)`, which returns bare paths. machine-ledger's own doc for these readers states: \"The letters stay with each path, so a consumer that needs the status columns reads `foreignPorcelainLines` instead\" and warns \"a consumer that printed paths instead would silently drop the staged/modified distinction\". The sensor is exactly that consumer: an envelope `dirtyFiles` entry that used to read `M  app.ts` vs ` M app.ts` now reads `app.ts`, and no consumer-facing note or test covers the lost distinction.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/test/machine-ledger-commit.test.mjs",
+   "line": 352,
+   "title": "Tautological assertion passes for any stdout",
+   "detail": "`assert.deepEqual(JSON.parse(quiet.out), JSON.parse(quiet.out), \"stdout stays the envelope\")` compares a value to itself and can never fail — the \"stdout stays the envelope\" guarantee it claims to pin is untested (a stdout of `not json` would instead throw inside the test, conflating crash with assertion).",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "packages/agentic-workflow/src/telemetry/commit.mjs",
+   "line": 78,
+   "title": "--json silences the runtime refusal line but not the parse refusal line",
+   "detail": "The parse-failure path writes `TELEMETRY COMMIT REFUSAL — ${detail}\\n${USAGE}` via `stderr` unconditionally, while the runtime refusal path was changed to `say(...)` so --json silences it. Two refusals of the same command disagree about quiet mode: with `--json --unknown-flag` the human refusal and full USAGE still land on stderr, contradicting the F5 fix's stated goal that a quiet run's human lines are suppressed.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/src/machine-ledger/index.mjs",
+   "line": 370,
+   "title": "Evicted lock can litter .git when the graveyard cleanup fails",
+   "detail": "evictDeadLock does `fs.renameSync(lockPath, graveyard); fs.rmSync(graveyard, { force: true });` inside a try whose catch comment says \"Another writer evicted or released it first: the retake below decides\" — but if renameSync succeeds and rmSync fails (EBUSY, permissions), the catch swallows it and `<lock>.<pid>.evicted` stays in .git forever; nothing ever sweeps the graveyard names, and every stale eviction under that condition adds one.",
+   "severity": "low",
+   "axis": "code"
+  }
+ ],
+ "raw": "[\n  {\"file\":\"packages/agentic-workflow/src/machine-ledger/index.mjs\",\"line\":178,\"title\":\"Quoted rename sides are mis-parsed as one path\",\"detail\":\"porcelainEntry sets `renamed = (code === \\\"R\\\" || code === \\\"C\\\") && !rest.startsWith('\\\"')`, and the comment claims \\\"A quoted path is git's C-quoting, never a rename (the arrow is inside its quotes)\\\". But git quotes each rename side independently: a real rename `R  \\\"caf\\\\303\\\\251.txt\\\" -> \\\"new.txt\\\"` has rest starting with `\\\"`, so renamed=false and the whole cell `\\\"caf\\\\303\\\\251.txt\\\" -> \\\"new.txt\\\"` is fed to entryPath/cUnquote as one path, yielding the garbage string `caf\\\\303\\\\251.txt\\\" -> \\\"new.txt` (inner quotes unescaped literally). Every both-sides exemption rule and the rename carve fix are bypassed for any rename whose either side needs quoting — exactly the paths most likely to be attacker-chosen.\",\"severity\":\"med\",\"axis\":\"code\"},\n  {\"file\":\"packages/pi-agentic-workflow/src/auto-log-session.ts\",\"line\":268,\"title\":\"Session scope exempts a rename by destination only, dropping the source file\",\"detail\":\"collectFiles computes `path` as the rename target and then `if (isMachineLedgerExempt(path.trim())) continue;`. For `R  notes.txt -> docs/LOGS.md` the destination is exempt, so the whole entry is skipped and `notes.txt` — ordinary session work — vanishes from the session's file list. This contradicts the both-sides rule the same branch ships in machine-ledger's isForeignEntry (\\\"a rename out of an ordinary file into a ledger path is still a foreign change to that file\\\") and the LEDGERS.md consumer bullet claiming all consumers \\\"run the same filter (isMachineLedgerExempt)\\\" — this consumer runs a weaker, destination-only predicate.\",\"severity\":\"med\",\"axis\":\"code\"},\n  {\"file\":\"packages/agentic-workflow/src/machine-ledger/index.mjs\",\"line\":309,\"title\":\"changedPaths now resolves repo-root-relative pathspecs against `root`, not the toplevel\",\"detail\":\"The diff replaces `changedPaths(tree, literals)` with `changedPaths(root, literals)` (and `root: tree` with `root` in the returns), where `tree = top.out` is `git rev-parse --show-toplevel`. Porcelain paths and the `-- <paths>` pathspec are repo-root-relative; when `options.root` is a subdirectory of the work tree, `git -C <subdir> status -- docs/workflow/TIER_COST.md` resolves the pathspec relative to the subdirectory and the pending read (and the subsequent add/commit targeting) mis-resolves. The old code deliberately passed the toplevel; the swap is unexplained and untested.\",\"severity\":\"med\",\"axis\":\"code\"},\n  {\"file\":\"packages/agentic-workflow/src/telemetry/commit.mjs\",\"line\":30,\"title\":\"USAGE documents --json as keeping the human line; the code silences it\",\"detail\":\"USAGE says `--json  print the envelope only (the human line still goes to stderr)`, but the implementation is `const say = flags.json === true ? () => {} : stderr;` and the new test asserts `assert.equal(quiet.err, \\\"\\\", \\\"--json silences the human line it documents as suppressed\\\")`. The help text and the behavior are direct contradictions in the same change — a caller reading --help to learn what --json does is told the opposite of what happens.\",\"severity\":\"med\",\"axis\":\"brand\"},\n  {\"file\":\"packages/agentic-workflow/src/machine-ledger/index.mjs\",\"line\":410,\"title\":\"writer-step zone is refused as unsweepable although three of its rows declare literal paths\",\"detail\":\"The guard `selected.some((row) => row.paths === undefined) || literals.length === 0` fires for `zone: \\\"writer-step\\\"` because the unit-ledgers row is pattern-only — even though roadmap, budgets and repo-state in that same zone declare literal paths and could be swept. The returned detail, `no literal path to commit for writer-step`, is factually false (the zone has literal paths); the real reason is one pattern-only row. A caller committing the writer-step zone gets exit 1 and a misleading message where a partial sweep or a per-row answer was possible; the test pins the over-refusal as intended without reconciling it with the detail text.\",\"severity\":\"med\",\"axis\":\"code\"},\n  {\"file\":\"packages/agentic-workflow/src/runner/sensors/workflow-status.mjs\",\"line\":290,\"title\":\"Sensor's dirty list silently loses the staged/modified distinction the module warns about\",\"detail\":\"readGitState previously put whole porcelain lines (letters included) into `dirtyFiles`; it now uses `foreignStatusPaths(...)`, which returns bare paths. machine-ledger's own doc for these readers states: \\\"The letters stay with each path, so a consumer that needs the status columns reads `foreignPorcelainLines` instead\\\" and warns \\\"a consumer that printed paths instead would silently drop the staged/modified distinction\\\". The sensor is exactly that consumer: an envelope `dirtyFiles` entry that used to read `M  app.ts` vs ` M app.ts` now reads `app.ts`, and no consumer-facing note or test covers the lost distinction.\",\"severity\":\"med\",\"axis\":\"code\"},\n  {\"file\":\"packages/agentic-workflow/test/machine-ledger-commit.test.mjs\",\"line\":352,\"title\":\"Tautological assertion passes for any stdout\",\"detail\":\"`assert.deepEqual(JSON.parse(quiet.out), JSON.parse(quiet.out), \\\"stdout stays the envelope\\\")` compares a value to itself and can never fail — the \\\"stdout stays the envelope\\\" guarantee it claims to pin is untested (a stdout of `not json` would instead throw inside the test, conflating crash with assertion).\",\"severity\":\"low\",\"axis\":\"verify\"},\n  {\"file\":\"packages/agentic-workflow/src/telemetry/commit.mjs\",\"line\":78,\"title\":\"--json silences the runtime refusal line but not the parse refusal line\",\"detail\":\"The parse-failure path writes `TELEMETRY COMMIT REFUSAL — ${detail}\\\\n${USAGE}` via `stderr` unconditionally, while the runtime refusal path was changed to `say(...)` so --json silences it. Two refusals of the same command disagree about quiet mode: with `--json --unknown-flag` the human refusal and full USAGE still land on stderr, contradicting the F5 fix's stated goal that a quiet run's human lines are suppressed.\",\"severity\":\"low\",\"axis\":\"code\"},\n  {\"file\":\"packages/agentic-workflow/src/machine-ledger/index.mjs\",\"line\":370,\"title\":\"Evicted lock can litter .git when the graveyard cleanup fails\",\"detail\":\"evictDeadLock does `fs.renameSync(lockPath, graveyard); fs.rmSync(graveyard, { force: true });` inside a try whose catch comment says \\\"Another writer evicted or released it first: the retake below decides\\\" — but if renameSync succeeds and rmSync fails (EBUSY, permissions), the catch swallows it and `<lock>.<pid>.evicted` stays in .git forever; nothing ever sweeps the graveyard names, and every stale eviction under that condition adds one.\",\"severity\":\"low\",\"axis\":\"code\"}\n]"
+}

@@ -1,0 +1,52 @@
+{
+ "id": "RF-3",
+ "model": "deepseek-v4-flash",
+ "layer": "final",
+ "ms": 4475,
+ "usage": {
+  "completion_tokens": 824,
+  "prompt_tokens": 8568,
+  "total_tokens": 9392,
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 8448
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "docs/fix/182-deterministic-receipts-and-pr-hygiene/SPEC.md",
+   "line": 192,
+   "title": "O9 marked verified while its own validator is a post-merge grep of the fix-index row",
+   "detail": "O9's validator is `AC9 validator (grep the row) → 1` against `docs/fix/README.md`, and its evidence cell is `docs/fix/README.md row`. The row is flipped to `verified` in this same diff, but the only supporting statement is progress.md's P10 note that the index row 'already reads `done` · [#241]' — no grep output is pasted, and the row's own text says the flip happens 'after the PR opens' while the end-review task (the last unchecked box) has not run. The obligation is closed on a claim, not on the recorded validator output the ledger requires."
+  },
+  {
+   "file": "docs/fix/182-deterministic-receipts-and-pr-hygiene/SPEC.md",
+   "line": 437,
+   "title": "Close-out boxes ticked while the mandatory end review is still open",
+   "detail": "The ledger ticks `Re-run the project's full verification gate`, `git push`, `Verify the open PR`, and `Reconcile the obligations ledger's open rows` as `[x]`, yet the immediately following box `Run the end review at the terminal head and paste its receipt line and the audit-pr verdict` remains `[ ]`, and progress.md P10 says `Remains: task 9 — the mandatory end review`. The SPEC's own preamble states 'the end-review task runs after every box in this ledger is ticked', so the ticks are recorded before the gate that is supposed to follow them, and the obligations were reconciled to `verified` ahead of that review."
+  },
+  {
+   "file": "docs/fix/182-deterministic-receipts-and-pr-hygiene/progress.md",
+   "line": 319,
+   "title": "P10 gate counts contradict the plan-stage receipt's recorded counts with no reconciliation",
+   "detail": "The plan receipt in the same file records `node --test scripts/*.test.mjs` → 528 pass and `bun run test` → 224 pass at `f971a03e`, while P10 records 546 pass and 227 pass. The delta is unexplained in the ledger (no note of which tests were added between the two runs), so the 'full project gate re-run' cannot be tied to a specific head."
+  },
+  {
+   "file": "docs/fix/182-deterministic-receipts-and-pr-hygiene/progress.md",
+   "line": 331,
+   "title": "Unit-loop receipt for P10 records `Commit: pending` in the same commit that closes the phase",
+   "detail": "The P10 receipt block ends with `- Commit: pending · Gate: the four ACCEPTANCE commands (exit 0) · Acceptance blob: 3ff5b7f1…`, and the P9 receipt above it also still reads `Commit: pending`. A receipt whose commit field is `pending` is not a receipt of a landed phase; the ledger is being committed with unresolved placeholders."
+  },
+  {
+   "file": "docs/fix/182-deterministic-receipts-and-pr-hygiene/SPEC.md",
+   "line": 192,
+   "title": "O10–O14 flipped to verified without the evidence cells the ledger demands",
+   "detail": "Each row's evidence column names artifacts that must appear in progress.md (e.g. O10 'the verify JSON (exit 0 with current/digestMatches/verdictIsPass all true), the fresh receipt id, and the corrected gate line'; O12 'the case name + exit code'; O13 'the case names + count'). The P10 note only asserts 'O9–O14 reconciled to `verified` from the P4–P9 evidence' and pastes none of those artifacts, so the flip is unsupported by the recorded evidence the rows themselves specify."
+  }
+ ],
+ "raw": "[{\"file\":\"docs/fix/182-deterministic-receipts-and-pr-hygiene/SPEC.md\",\"line\":192,\"title\":\"O9 marked verified while its own validator is a post-merge grep of the fix-index row\",\"detail\":\"O9's validator is `AC9 validator (grep the row) → 1` against `docs/fix/README.md`, and its evidence cell is `docs/fix/README.md row`. The row is flipped to `verified` in this same diff, but the only supporting statement is progress.md's P10 note that the index row 'already reads `done` · [#241]' — no grep output is pasted, and the row's own text says the flip happens 'after the PR opens' while the end-review task (the last unchecked box) has not run. The obligation is closed on a claim, not on the recorded validator output the ledger requires.\"},{\"file\":\"docs/fix/182-deterministic-receipts-and-pr-hygiene/SPEC.md\",\"line\":437,\"title\":\"Close-out boxes ticked while the mandatory end review is still open\",\"detail\":\"The ledger ticks `Re-run the project's full verification gate`, `git push`, `Verify the open PR`, and `Reconcile the obligations ledger's open rows` as `[x]`, yet the immediately following box `Run the end review at the terminal head and paste its receipt line and the audit-pr verdict` remains `[ ]`, and progress.md P10 says `Remains: task 9 — the mandatory end review`. The SPEC's own preamble states 'the end-review task runs after every box in this ledger is ticked', so the ticks are recorded before the gate that is supposed to follow them, and the obligations were reconciled to `verified` ahead of that review.\"},{\"file\":\"docs/fix/182-deterministic-receipts-and-pr-hygiene/progress.md\",\"line\":319,\"title\":\"P10 gate counts contradict the plan-stage receipt's recorded counts with no reconciliation\",\"detail\":\"The plan receipt in the same file records `node --test scripts/*.test.mjs` → 528 pass and `bun run test` → 224 pass at `f971a03e`, while P10 records 546 pass and 227 pass. The delta is unexplained in the ledger (no note of which tests were added between the two runs), so the 'full project gate re-run' cannot be tied to a specific head.\"},{\"file\":\"docs/fix/182-deterministic-receipts-and-pr-hygiene/progress.md\",\"line\":331,\"title\":\"Unit-loop receipt for P10 records `Commit: pending` in the same commit that closes the phase\",\"detail\":\"The P10 receipt block ends with `- Commit: pending · Gate: the four ACCEPTANCE commands (exit 0) · Acceptance blob: 3ff5b7f1…`, and the P9 receipt above it also still reads `Commit: pending`. A receipt whose commit field is `pending` is not a receipt of a landed phase; the ledger is being committed with unresolved placeholders.\"},{\"file\":\"docs/fix/182-deterministic-receipts-and-pr-hygiene/SPEC.md\",\"line\":192,\"title\":\"O10–O14 flipped to verified without the evidence cells the ledger demands\",\"detail\":\"Each row's evidence column names artifacts that must appear in progress.md (e.g. O10 'the verify JSON (exit 0 with current/digestMatches/verdictIsPass all true), the fresh receipt id, and the corrected gate line'; O12 'the case name + exit code'; O13 'the case names + count'). The P10 note only asserts 'O9–O14 reconciled to `verified` from the P4–P9 evidence' and pastes none of those artifacts, so the flip is unsupported by the recorded evidence the rows themselves specify.\"}]"
+}

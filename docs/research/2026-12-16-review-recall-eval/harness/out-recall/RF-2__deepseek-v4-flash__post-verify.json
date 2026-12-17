@@ -1,0 +1,70 @@
+{
+ "id": "RF-2",
+ "model": "deepseek-v4-flash",
+ "layer": "post-verify",
+ "ms": 4092,
+ "usage": {
+  "completion_tokens": 973,
+  "prompt_tokens": 14742,
+  "total_tokens": 15715,
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 14592
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "docs/LOGS.md",
+   "line": null,
+   "title": "Append-only log entries edited in place",
+   "detail": "The file's own rule states \"Newest entries go at the **bottom** (chronological, append-only). Don't edit or tidy past entries — they're a record.\" The diff rewrites the 2026-09-02T19:39:52Z entry's Commits/Summary/Next lines (\"merged via PR #158\" → \"OPEN, awaiting the human merge\") and deletes a `---` separator above it, and inserts the 2026-09-03T01:30:00Z entry *above* the 2026-09-03T00:00:00Z entry, breaking chronological order.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "docs/LOGS.md",
+   "line": null,
+   "title": "Log entry claims PR #158 merged while the same file says OPEN",
+   "detail": "The 2026-09-03T01:30:00Z entry says \"a previous session already completed the full plan-review-fold-execution cycle for issue #157 (PR #158 merged)\" and its Next says \"issue #157 may already be resolved via PR #158 merged\", contradicting the corrected 19:39:52Z entry (\"PR #158 OPEN, awaiting the human merge\") and the 02:00:00Z entry (\"PR #158 open, issue #157 open\").",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "docs/fix/157-claude-skills-self-mount/ACCEPTANCE.md",
+   "line": 15,
+   "title": "AC9 exclusion list widened to docs/LOGS.md, weakening the frozen validator",
+   "detail": "The quality floor says \"Do not remove, skip, loosen, or rewrite a validator to manufacture PASS.\" AC9's filter now excludes `docs/LOGS\\.md$` in addition to the unit's own surfaces, so a branch that touches the session log passes AC9 — the exclusion was added because the validator was failing on unrelated log commits, i.e. to make the check pass rather than because the path is part of the unit's allowlist.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/157-claude-skills-self-mount/progress.md",
+   "line": null,
+   "title": "Receipt v4 claims the F14–F18 fold is closed while the ledger still marks them folded: yes with no fold commit",
+   "detail": "Acceptance receipt v4 states \"This receipt closes the F14–F18 fold: F14 log entries corrected… F16/F17 resolved by this commit+push; F18 duplicate `---` separator removed\", but the 02:00:00Z log entry says the F14–F18 ledger append was left uncommitted and pending `/loop-review-fold`, and review-findings.md rows F14–F18 are marked `folded: yes` with no corresponding fold commit or receipt for F16/F17/F18.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/157-claude-skills-self-mount/SPEC.md",
+   "line": null,
+   "title": "Amendments row cites a fresh blob-bound receipt that does not match the manifest blob",
+   "detail": "The F15 Amendments row says \"Re-frozen as a replacement manifest with a fresh blob-bound receipt\", and progress.md receipt v4 binds blob `0aa2f57d43b342c9ab3b0c2ecc5a225b5e7064b3`; the manifest's own header still reads \"Acceptance manifest v1\" and the SPEC's Acceptance section copy of AC9 is not shown as synced with the new `docs/LOGS\\.md` exclusion, so the SPEC and manifest validators diverge.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/157-claude-skills-self-mount/review-findings.md",
+   "line": null,
+   "title": "Ledger rows marked folded: yes for findings whose fixes are uncommitted",
+   "detail": "Rows F16 (\"branch-state … ahead 1, c8266f6c unpushed\") and F17 (\"docs/LOGS.md:43-52 (working tree, uncommitted)\") are recorded as `folded: yes`, yet the 02:00:00Z log entry states those changes were left uncommitted in the working tree and that the fold was still pending — the ledger asserts a state the branch does not contain.",
+   "severity": "med",
+   "axis": "code"
+  }
+ ],
+ "raw": "[{\"file\":\"docs/LOGS.md\",\"line\":null,\"title\":\"Append-only log entries edited in place\",\"detail\":\"The file's own rule states \\\"Newest entries go at the **bottom** (chronological, append-only). Don't edit or tidy past entries — they're a record.\\\" The diff rewrites the 2026-09-02T19:39:52Z entry's Commits/Summary/Next lines (\\\"merged via PR #158\\\" → \\\"OPEN, awaiting the human merge\\\") and deletes a `---` separator above it, and inserts the 2026-09-03T01:30:00Z entry *above* the 2026-09-03T00:00:00Z entry, breaking chronological order.\",\"severity\":\"med\",\"axis\":\"code\"},{\"file\":\"docs/LOGS.md\",\"line\":null,\"title\":\"Log entry claims PR #158 merged while the same file says OPEN\",\"detail\":\"The 2026-09-03T01:30:00Z entry says \\\"a previous session already completed the full plan-review-fold-execution cycle for issue #157 (PR #158 merged)\\\" and its Next says \\\"issue #157 may already be resolved via PR #158 merged\\\", contradicting the corrected 19:39:52Z entry (\\\"PR #158 OPEN, awaiting the human merge\\\") and the 02:00:00Z entry (\\\"PR #158 open, issue #157 open\\\").\",\"severity\":\"med\",\"axis\":\"code\"},{\"file\":\"docs/fix/157-claude-skills-self-mount/ACCEPTANCE.md\",\"line\":15,\"title\":\"AC9 exclusion list widened to docs/LOGS.md, weakening the frozen validator\",\"detail\":\"The quality floor says \\\"Do not remove, skip, loosen, or rewrite a validator to manufacture PASS.\\\" AC9's filter now excludes `docs/LOGS\\\\.md$` in addition to the unit's own surfaces, so a branch that touches the session log passes AC9 — the exclusion was added because the validator was failing on unrelated log commits, i.e. to make the check pass rather than because the path is part of the unit's allowlist.\",\"severity\":\"med\",\"axis\":\"verify\"},{\"file\":\"docs/fix/157-claude-skills-self-mount/progress.md\",\"line\":null,\"title\":\"Receipt v4 claims the F14–F18 fold is closed while the ledger still marks them folded: yes with no fold commit\",\"detail\":\"Acceptance receipt v4 states \\\"This receipt closes the F14–F18 fold: F14 log entries corrected… F16/F17 resolved by this commit+push; F18 duplicate `---` separator removed\\\", but the 02:00:00Z log entry says the F14–F18 ledger append was left uncommitted and pending `/loop-review-fold`, and review-findings.md rows F14–F18 are marked `folded: yes` with no corresponding fold commit or receipt for F16/F17/F18.\",\"severity\":\"med\",\"axis\":\"verify\"},{\"file\":\"docs/fix/157-claude-skills-self-mount/SPEC.md\",\"line\":null,\"title\":\"Amendments row cites a fresh blob-bound receipt that does not match the manifest blob\",\"detail\":\"The F15 Amendments row says \\\"Re-frozen as a replacement manifest with a fresh blob-bound receipt\\\", and progress.md receipt v4 binds blob `0aa2f57d43b342c9ab3b0c2ecc5a225b5e7064b3`; the manifest's own header still reads \\\"Acceptance manifest v1\\\" and the SPEC's Acceptance section copy of AC9 is not shown as synced with the new `docs/LOGS\\\\.md` exclusion, so the SPEC and manifest validators diverge.\",\"severity\":\"low\",\"axis\":\"verify\"},{\"file\":\"docs/fix/157-claude-skills-self-mount/review-findings.md\",\"line\":null,\"title\":\"Ledger rows marked folded: yes for findings whose fixes are uncommitted\",\"detail\":\"Rows F16 (\\\"branch-state … ahead 1, c8266f6c unpushed\\\") and F17 (\\\"docs/LOGS.md:43-52 (working tree, uncommitted)\\\") are recorded as `folded: yes`, yet the 02:00:00Z log entry states those changes were left uncommitted in the working tree and that the fold was still pending — the ledger asserts a state the branch does not contain.\",\"severity\":\"med\",\"axis\":\"code\"}]"
+}

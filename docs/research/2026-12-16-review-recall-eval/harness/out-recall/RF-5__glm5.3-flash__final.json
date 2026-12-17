@@ -1,0 +1,54 @@
+{
+ "id": "RF-5",
+ "model": "glm5.3-flash",
+ "layer": "final",
+ "ms": 14031,
+ "usage": {
+  "completion_tokens": 1971,
+  "prompt_tokens": 7044,
+  "total_tokens": 9015,
+  "completion_tokens_details": {
+   "reasoning_tokens": 1199
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 7040
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md",
+   "line": 203,
+   "title": "O6 phase-lint validator omits its own declared timeout budget",
+   "detail": "O6 declares phase-lint's budget as '30s per test + 240s suite' in scripts/test-timeout-allowlist.json, and its validator chain passes explicit budgets for the sibling suites (`bun test --timeout=30000 scripts/ceremony-findings-ledger.test.mjs`, `bun test --timeout=120000 scripts/red-first.test.mjs`) but runs phase-lint as bare `bun test scripts/phase-lint.test.mjs` with no --timeout flag. The validator therefore does not exercise the declared 30s per-test bound the row claims to verify; the two contradicting pieces are the row's own budget declaration and the flag-less command in the same row.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md",
+   "line": 283,
+   "title": "E10's RED evidence covers only one of A2's two drift locations",
+   "detail": "external-verify.md A2 cites drift at 'SPEC.md:89 + SPEC.md:200 (O4 row: \"reviewMarks reads 175\")' — two locations. E10's RED is `rg 'reads 175' docs/.../SPEC.md` which 'matched SPEC.md:200 before the rewording and matches nothing after' — a single match. The old Impact bullet's phrasing ('reviewMarks constant moves 174 → 175') could never match 'reads 175', so the shown RED does not demonstrate the second cited location (:89, the Impact bullet) was ever red or is now covered by the check; the evidence under-determines the claim it is logged to prove.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md",
+   "line": 200,
+   "title": "O5 and O6 both cite 'apply order 2026-11-26 S1' for two different advisories",
+   "detail": "O5's source column reads 'apply order 2026-11-26 S1 (the unit's verify receipt A2, external-verify.md)' and O6's reads 'apply order 2026-11-26 S1 (the unit's verify receipt A1)' — the same step label S1 is attached to two distinct advisories (A2 and A1) from the same receipt, making the provenance pointer ambiguous; the receipt itself labels them A1/A2, not S1.",
+   "severity": "low",
+   "axis": "design"
+  },
+  {
+   "file": ".agentic-workflow/journal/20261126T192741Z-fix-729-workflow-doctor-hermetic-battery-narrative-local.md",
+   "line": 3,
+   "title": "Journal claims 8 files; review boundary diff contains 3",
+   "detail": "The journal's Commits/Files line says 'Commits: 16 … Files: 8 files', but the accumulated branch diff at this unit's review boundary renders exactly 3 changed files (journal fragment, SPEC.md, external-verify.md). Either the journal's file count is stale/wrong for this head, or files the batch claims to touch (scripts/test-timeout-allowlist.json, findings-corpus.test.mjs) are absent from the shipped delta — contradicting O6's claim that the three suites' budgets 'declare their own budgets in scripts/test-timeout-allowlist.json' with no such file in the diff.",
+   "severity": "high",
+   "axis": "verify"
+  }
+ ],
+ "raw": "[\n  {\"file\":\"docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md\",\"line\":203,\"title\":\"O6 phase-lint validator omits its own declared timeout budget\",\"detail\":\"O6 declares phase-lint's budget as '30s per test + 240s suite' in scripts/test-timeout-allowlist.json, and its validator chain passes explicit budgets for the sibling suites (`bun test --timeout=30000 scripts/ceremony-findings-ledger.test.mjs`, `bun test --timeout=120000 scripts/red-first.test.mjs`) but runs phase-lint as bare `bun test scripts/phase-lint.test.mjs` with no --timeout flag. The validator therefore does not exercise the declared 30s per-test bound the row claims to verify; the two contradicting pieces are the row's own budget declaration and the flag-less command in the same row.\",\"severity\":\"med\",\"axis\":\"verify\"},\n  {\"file\":\"docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md\",\"line\":283,\"title\":\"E10's RED evidence covers only one of A2's two drift locations\",\"detail\":\"external-verify.md A2 cites drift at 'SPEC.md:89 + SPEC.md:200 (O4 row: \\\"reviewMarks reads 175\\\")' — two locations. E10's RED is `rg 'reads 175' docs/.../SPEC.md` which 'matched SPEC.md:200 before the rewording and matches nothing after' — a single match. The old Impact bullet's phrasing ('reviewMarks constant moves 174 → 175') could never match 'reads 175', so the shown RED does not demonstrate the second cited location (:89, the Impact bullet) was ever red or is now covered by the check; the evidence under-determines the claim it is logged to prove.\",\"severity\":\"low\",\"axis\":\"verify\"},\n  {\"file\":\"docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md\",\"line\":200,\"title\":\"O5 and O6 both cite 'apply order 2026-11-26 S1' for two different advisories\",\"detail\":\"O5's source column reads 'apply order 2026-11-26 S1 (the unit's verify receipt A2, external-verify.md)' and O6's reads 'apply order 2026-11-26 S1 (the unit's verify receipt A1)' — the same step label S1 is attached to two distinct advisories (A2 and A1) from the same receipt, making the provenance pointer ambiguous; the receipt itself labels them A1/A2, not S1.\",\"severity\":\"low\",\"axis\":\"design\"},\n  {\"file\":\".agentic-workflow/journal/20261126T192741Z-fix-729-workflow-doctor-hermetic-battery-narrative-local.md\",\"line\":3,\"title\":\"Journal claims 8 files; review boundary diff contains 3\",\"detail\":\"The journal's Commits/Files line says 'Commits: 16 … Files: 8 files', but the accumulated branch diff at this unit's review boundary renders exactly 3 changed files (journal fragment, SPEC.md, external-verify.md). Either the journal's file count is stale/wrong for this head, or files the batch claims to touch (scripts/test-timeout-allowlist.json, findings-corpus.test.mjs) are absent from the shipped delta — contradicting O6's claim that the three suites' budgets 'declare their own budgets in scripts/test-timeout-allowlist.json' with no such file in the diff.\",\"severity\":\"high\",\"axis\":\"verify\"}\n]"
+}

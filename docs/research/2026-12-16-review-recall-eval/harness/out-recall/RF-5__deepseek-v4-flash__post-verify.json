@@ -1,0 +1,70 @@
+{
+ "id": "RF-5",
+ "model": "deepseek-v4-flash",
+ "layer": "post-verify",
+ "ms": 5300,
+ "usage": {
+  "completion_tokens": 1189,
+  "prompt_tokens": 7220,
+  "total_tokens": 8409,
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 7168
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md",
+   "line": null,
+   "title": "O6 claims allowlist entries for three suites but the batch diff contains no allowlist change",
+   "detail": "O6 (and the journal summary) assert the correction batch declares budgets in `scripts/test-timeout-allowlist.json` (ceremony-findings-ledger 30s, phase-lint 30s+240s, red-first 120s+240s) and mark the row `verified`. The unit's whole branch diff at this boundary is 3 files — the journal fragment, SPEC.md, and external-verify.md — with no `scripts/test-timeout-allowlist.json` hunk and no `scripts/run-root-suite.test.mjs` change. The journal's own `- **Files:** 8 files` and `- **Commits:** 16` also contradict the 3-file delta rendered here, so the evidence line E10/E11 ('the allowlist's own contract accepts the new/amended entries') cannot be substantiated from the shipped tree.",
+   "severity": "high",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md",
+   "line": null,
+   "title": "O4/O5 drift check is a self-referential no-op regex",
+   "detail": "The validator for O4 and O5 is `rg 'reads [0-9]+ and' docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md` matching nothing. The pre-fix text quoted in external-verify A2 was `reviewMarks reads 175` — which does not contain the substring `reads <n> and`, so the check would have passed on the drifted document too. E10's RED is instead `rg 'reads 175'`, a different pattern than the one the obligation row pins, so the row's stated validator never demonstrated the defect it claims to close.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md",
+   "line": null,
+   "title": "O6 evidence line names four exits but E10 records only three suite runs plus a contract test",
+   "detail": "O6's evidence column requires 'E10 in SPEC `## Log` naming the four exits' for `run-root-suite.test.mjs`, `ceremony-findings-ledger.test.mjs`, `phase-lint.test.mjs`, and `red-first.test.mjs`. E10 lists findings-corpus (17 pass), run-root-suite.test (58 pass), ceremony-findings-ledger (19 pass), phase-lint (162 pass), red-first (9 pass) — five runs, and the O6 validator's `bun test scripts/phase-lint.test.mjs` is recorded as 53.0s, which exceeds the 30s per-test bound O6 declares for that suite, so the recorded run does not evidence the declared budget.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md",
+   "line": null,
+   "title": "L4 triage contradicts the journal's own A1 disposition",
+   "detail": "L4 states '`red-first`/`phase-lint` stay advisories whose bounds are the declared ones and whose residual reds are the shared box's contention, not this change's defect — recorded, not raised further', while the same batch's O6 row and the journal summary declare new budgets for exactly those two suites (phase-lint 30s+240s, red-first 120s+240s). The two statements about whether those bounds were changed cannot both hold.",
+   "severity": "med",
+   "axis": "design"
+  },
+  {
+   "file": "docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md",
+   "line": null,
+   "title": "O5/O6 rows cite 'apply order 2026-11-26 S1' and E10/E11 without a matching Log entry for the allowlist edit",
+   "detail": "O5 and O6 both point at 'E10 in SPEC `## Log`' as their evidence, and E11 claims `env -u AGENTIC_WORKFLOW_SKILLS_ROOT bun scripts/run-root-suite.mjs` exit 0 with 144 suites PASS 'the allowlist's declared bounds are consumed by the live gate'. Since the allowlist file is absent from this diff, the 144/144 claim is carried over from the pre-batch tree and does not evidence the new bounds; the obligation rows are marked `verified` on evidence that predates the change they describe.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md",
+   "line": null,
+   "title": "Impact bullet still pins a count while O5 asserts no surviving sentence pins the count",
+   "detail": "O5's obligation text is 'no surviving sentence asserts the count the tree no longer carries', yet the `## Impact` bullet rewritten in this same diff states '`R1` moved ... 174 → 175 (`3ab8b15d6`) and `R2` moved it 175 → 176 (`6a69f07c3`)' — a literal count pin that will drift again on the next review mark, the exact failure mode A2 reported. The row's own claim ('the row carries the re-freeze history, never a current value pin') is not enforced by any validator in the row.",
+   "severity": "low",
+   "axis": "design"
+  }
+ ],
+ "raw": "[{\"file\":\"docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md\",\"line\":null,\"title\":\"O6 claims allowlist entries for three suites but the batch diff contains no allowlist change\",\"detail\":\"O6 (and the journal summary) assert the correction batch declares budgets in `scripts/test-timeout-allowlist.json` (ceremony-findings-ledger 30s, phase-lint 30s+240s, red-first 120s+240s) and mark the row `verified`. The unit's whole branch diff at this boundary is 3 files — the journal fragment, SPEC.md, and external-verify.md — with no `scripts/test-timeout-allowlist.json` hunk and no `scripts/run-root-suite.test.mjs` change. The journal's own `- **Files:** 8 files` and `- **Commits:** 16` also contradict the 3-file delta rendered here, so the evidence line E10/E11 ('the allowlist's own contract accepts the new/amended entries') cannot be substantiated from the shipped tree.\",\"severity\":\"high\",\"axis\":\"verify\"},{\"file\":\"docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md\",\"line\":null,\"title\":\"O4/O5 drift check is a self-referential no-op regex\",\"detail\":\"The validator for O4 and O5 is `rg 'reads [0-9]+ and' docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md` matching nothing. The pre-fix text quoted in external-verify A2 was `reviewMarks reads 175` — which does not contain the substring `reads <n> and`, so the check would have passed on the drifted document too. E10's RED is instead `rg 'reads 175'`, a different pattern than the one the obligation row pins, so the row's stated validator never demonstrated the defect it claims to close.\",\"severity\":\"med\",\"axis\":\"verify\"},{\"file\":\"docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md\",\"line\":null,\"title\":\"O6 evidence line names four exits but E10 records only three suite runs plus a contract test\",\"detail\":\"O6's evidence column requires 'E10 in SPEC `## Log` naming the four exits' for `run-root-suite.test.mjs`, `ceremony-findings-ledger.test.mjs`, `phase-lint.test.mjs`, and `red-first.test.mjs`. E10 lists findings-corpus (17 pass), run-root-suite.test (58 pass), ceremony-findings-ledger (19 pass), phase-lint (162 pass), red-first (9 pass) — five runs, and the O6 validator's `bun test scripts/phase-lint.test.mjs` is recorded as 53.0s, which exceeds the 30s per-test bound O6 declares for that suite, so the recorded run does not evidence the declared budget.\",\"severity\":\"med\",\"axis\":\"verify\"},{\"file\":\"docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md\",\"line\":null,\"title\":\"L4 triage contradicts the journal's own A1 disposition\",\"detail\":\"L4 states '`red-first`/`phase-lint` stay advisories whose bounds are the declared ones and whose residual reds are the shared box's contention, not this change's defect — recorded, not raised further', while the same batch's O6 row and the journal summary declare new budgets for exactly those two suites (phase-lint 30s+240s, red-first 120s+240s). The two statements about whether those bounds were changed cannot both hold.\",\"severity\":\"med\",\"axis\":\"design\"},{\"file\":\"docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md\",\"line\":null,\"title\":\"O5/O6 rows cite 'apply order 2026-11-26 S1' and E10/E11 without a matching Log entry for the allowlist edit\",\"detail\":\"O5 and O6 both point at 'E10 in SPEC `## Log`' as their evidence, and E11 claims `env -u AGENTIC_WORKFLOW_SKILLS_ROOT bun scripts/run-root-suite.mjs` exit 0 with 144 suites PASS 'the allowlist's declared bounds are consumed by the live gate'. Since the allowlist file is absent from this diff, the 144/144 claim is carried over from the pre-batch tree and does not evidence the new bounds; the obligation rows are marked `verified` on evidence that predates the change they describe.\",\"severity\":\"med\",\"axis\":\"verify\"},{\"file\":\"docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md\",\"line\":null,\"title\":\"Impact bullet still pins a count while O5 asserts no surviving sentence pins the count\",\"detail\":\"O5's obligation text is 'no surviving sentence asserts the count the tree no longer carries', yet the `## Impact` bullet rewritten in this same diff states '`R1` moved ... 174 → 175 (`3ab8b15d6`) and `R2` moved it 175 → 176 (`6a69f07c3`)' — a literal count pin that will drift again on the next review mark, the exact failure mode A2 reported. The row's own claim ('the row carries the re-freeze history, never a current value pin') is not enforced by any validator in the row.\",\"severity\":\"low\",\"axis\":\"design\"}]"
+}

@@ -1,0 +1,62 @@
+{
+ "id": "RF-4",
+ "model": "deepseek-v4-flash",
+ "layer": "final",
+ "ms": 4135,
+ "usage": {
+  "completion_tokens": 806,
+  "prompt_tokens": 46153,
+  "total_tokens": 46959,
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 46080
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "packages/agentic-workflow/src/doc/retrieval.mjs",
+   "line": null,
+   "title": "fencedEnvelope reports pending:0 for an absent store",
+   "detail": "fencedEnvelope builds `store: { ...storeRecord, pending: storeRecord.pending ?? 0, model: storeRecord.model ?? null, ... }`. storeValue(root,{withPending:true}) returns `{path, present:false, files:0, chunks:0}` with no `pending` key when the store is absent, so the fenced envelope invents `pending: 0` — the exact 'invented count' the renderer contract forbids (aw-index-command.ts: 'the count is declared `unknown` rather than invented'). The pre-change code read `embeddingStats(root).pending` which answered a real 0 only when a store existed.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/src/doc/embeddings.mjs",
+   "line": null,
+   "title": "LeaseLostError catch returns leaseHeld with no degradation path for the scan caller",
+   "detail": "embedPendingChunks catches LeaseLostError and returns `{embedded, calls, model, rejected, leaseHeld: true}`; embedPass maps `leaseHeld === true` to `{embedded: 0, degradations: [\"unavailable-embeddings-lease-held\"]}` — discarding the `embedded`/`calls` the catch deliberately hoisted outside the try ('Counted outside the `try` so a lost lease still answers what it landed'). The comment and the returned fields contradict the consumer: the landed count is dropped and the envelope reports embedded 0.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/src/doc/sync.mjs",
+   "line": null,
+   "title": "db.close() in the catch path can double-close after a successful COMMIT",
+   "detail": "The success path calls `db.close()` before `writeFileSync(manifestExportPath(root), ...)` and `await storeStats(root)`. If either of those throws (e.g. EACCES on the manifest export), control reaches the catch, which runs `db.exec(\"ROLLBACK\")` on an already-closed connection and then `db.close()` again. The added `db.close()` in the catch makes the double-close unconditional rather than guarded.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/src/doc/query.mjs",
+   "line": null,
+   "title": "statusIndex passes storePresent(root) as withPending, re-statting the store",
+   "detail": "`storeValue(root, { withPending: storePresent(root) })` calls storePresent a second time (storeValue itself calls storePresent at its top), so the 'one open instead of two' claim is only about the SQLite handle; the filesystem stat is still duplicated. Minor, but the comment claims a single read.",
+   "severity": "low",
+   "axis": "perf"
+  },
+  {
+   "file": "template/.agentic-workflow/hooks/index-sync.sh",
+   "line": null,
+   "title": "Stale-pin fallback only checks executability, not that the launcher is the crate",
+   "detail": "run_pinned_argv now returns 1 when `argv[0]` is not executable / not on PATH, falling through to `command -v agentic-workflow`. But a pin whose launcher exists yet is a different program (e.g. a moved checkout's stale absolute path now occupied by something else) still runs verbatim and returns 0, so step 3 is skipped. The comment claims 'a pin whose launcher no longer resolves counts as no pin' — resolution is checked, identity is not.",
+   "severity": "low",
+   "axis": "code"
+  }
+ ],
+ "raw": "[{\"file\":\"packages/agentic-workflow/src/doc/retrieval.mjs\",\"line\":null,\"title\":\"fencedEnvelope reports pending:0 for an absent store\",\"detail\":\"fencedEnvelope builds `store: { ...storeRecord, pending: storeRecord.pending ?? 0, model: storeRecord.model ?? null, ... }`. storeValue(root,{withPending:true}) returns `{path, present:false, files:0, chunks:0}` with no `pending` key when the store is absent, so the fenced envelope invents `pending: 0` — the exact 'invented count' the renderer contract forbids (aw-index-command.ts: 'the count is declared `unknown` rather than invented'). The pre-change code read `embeddingStats(root).pending` which answered a real 0 only when a store existed.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"packages/agentic-workflow/src/doc/embeddings.mjs\",\"line\":null,\"title\":\"LeaseLostError catch returns leaseHeld with no degradation path for the scan caller\",\"detail\":\"embedPendingChunks catches LeaseLostError and returns `{embedded, calls, model, rejected, leaseHeld: true}`; embedPass maps `leaseHeld === true` to `{embedded: 0, degradations: [\\\"unavailable-embeddings-lease-held\\\"]}` — discarding the `embedded`/`calls` the catch deliberately hoisted outside the try ('Counted outside the `try` so a lost lease still answers what it landed'). The comment and the returned fields contradict the consumer: the landed count is dropped and the envelope reports embedded 0.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"packages/agentic-workflow/src/doc/sync.mjs\",\"line\":null,\"title\":\"db.close() in the catch path can double-close after a successful COMMIT\",\"detail\":\"The success path calls `db.close()` before `writeFileSync(manifestExportPath(root), ...)` and `await storeStats(root)`. If either of those throws (e.g. EACCES on the manifest export), control reaches the catch, which runs `db.exec(\\\"ROLLBACK\\\")` on an already-closed connection and then `db.close()` again. The added `db.close()` in the catch makes the double-close unconditional rather than guarded.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"packages/agentic-workflow/src/doc/query.mjs\",\"line\":null,\"title\":\"statusIndex passes storePresent(root) as withPending, re-statting the store\",\"detail\":\"`storeValue(root, { withPending: storePresent(root) })` calls storePresent a second time (storeValue itself calls storePresent at its top), so the 'one open instead of two' claim is only about the SQLite handle; the filesystem stat is still duplicated. Minor, but the comment claims a single read.\",\"severity\":\"low\",\"axis\":\"perf\"},{\"file\":\"template/.agentic-workflow/hooks/index-sync.sh\",\"line\":null,\"title\":\"Stale-pin fallback only checks executability, not that the launcher is the crate\",\"detail\":\"run_pinned_argv now returns 1 when `argv[0]` is not executable / not on PATH, falling through to `command -v agentic-workflow`. But a pin whose launcher exists yet is a different program (e.g. a moved checkout's stale absolute path now occupied by something else) still runs verbatim and returns 0, so step 3 is skipped. The comment claims 'a pin whose launcher no longer resolves counts as no pin' — resolution is checked, identity is not.\",\"severity\":\"low\",\"axis\":\"code\"}]"
+}

@@ -1,0 +1,118 @@
+{
+ "id": "RF-7",
+ "model": "deepseek-v4-flash",
+ "layer": "raw",
+ "ms": 11085,
+ "usage": {
+  "completion_tokens": 2055,
+  "prompt_tokens": 54326,
+  "total_tokens": 56381,
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 256
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "packages/agentic-workflow/src/machine-ledger/index.mjs",
+   "line": null,
+   "title": "isForeignEntry exempts a rename whose source path is empty",
+   "detail": "`isForeignEntry` returns `entry.renamed && !isMachineLedgerExempt(entryPath(entry.target))` when `entry.path === \"\"`. A rename line whose source cell is empty (e.g. `R   -> docs/LOGS.md`, or a quoted source that unquotes to empty) therefore answers `false` — exempt — even though the source is not a ledger path. The guard `entry.path === \"\"` was meant to treat an unparseable line as foreign, but it short-circuits into the rename branch instead of returning `true`.",
+   "severity": "med",
+   "axis": "security"
+  },
+  {
+   "file": "packages/agentic-workflow/src/machine-ledger/index.mjs",
+   "line": null,
+   "title": "porcelainEntry treats a quoted rename source as non-rename",
+   "detail": "`const renamed = (code === \"R\" || code === \"C\") && !rest.startsWith('\"');` — git C-quotes the *source* path when it contains special bytes, so a real rename `R  \"caf\\303\\251.txt\" -> docs/LOGS.md` has `rest` starting with `\"` and is classified `renamed: false`. `entryPath(rest)` then returns the whole `\"café.txt\" -> docs/LOGS.md` string as one path, which is not exempt, so the rename is reported foreign — but the same misparse means a rename *into* a ledger from a quoted ordinary file is never checked against both sides, and `foreignPorcelainPaths` returns a mangled path. The comment claims a quoted path is never a rename, which is false for the source cell.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/src/machine-ledger/index.mjs",
+   "line": null,
+   "title": "cUnquote drops the backslash for unknown escapes and mishandles trailing backslash",
+   "detail": "`bytes.push(...Buffer.from({...}[escaped] ?? escaped, \"utf8\"))` — for an escape git never emits (e.g. `\\a`) the backslash is silently dropped rather than preserved, and for a trailing lone `\\` at end of body `escaped` is `\"\"`, pushing nothing and losing the byte. Also `index += 1` after the escape skips the escaped char correctly, but the octal branch `index += 3` plus the loop's `index += 1` consumes 4 chars for a 3-digit octal — correct — yet a 1- or 2-digit octal (git never writes those) would fall through to the single-char branch and drop the backslash.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/src/machine-ledger/index.mjs",
+   "line": null,
+   "title": "evictDeadLock returns locked for a stale lock held by a live pid without retrying",
+   "detail": "When `stale && lockHolderAlive(lockPath)` is true, neither branch runs (`if (stale && !alive)` false, `else if (!stale)` false), and control falls to `retakeLock(lockPath)`, which attempts `writeFileSync wx` and fails with `EEXIST` → `{ ok: false, reason: \"another writer holds the lock\" }`. That is the intended answer, but the code path is accidental: the `else if (!stale)` guard makes the live-stale case fall through to a write attempt rather than returning early, and the comment above `takeLock` claims \"a lock whose pid is alive is never removed\" while the function still tries to create over it.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/src/machine-ledger/index.mjs",
+   "line": null,
+   "title": "releaseLock reads the lock file and compares pid, but a takeover's lock with the same pid (pid reuse) is deleted",
+   "detail": "`if (fs.readFileSync(lockPath, \"utf8\").trim() !== String(process.pid)) return;` — the lock carries only the pid, so if the process's pid was reused by a new writer that took over the lock (after this process was presumed dead), the comparison matches and the new holder's lock is removed. The lock file has no nonce/timestamp to distinguish holders.",
+   "severity": "low",
+   "axis": "security"
+  },
+  {
+   "file": "packages/agentic-workflow/src/runner/ceremony/tier.mjs",
+   "line": null,
+   "title": "tier dirty list filters by raw porcelain path without unquoting or rename handling",
+   "detail": "`scopePaths` maps `line.slice(3).trim()` and filters with `isMachineLedgerExempt(path)`. A C-quoted path (`\"docs/workflow/TIER_COST.md\"` is not quoted, but a path with spaces is) or a rename line `R  old -> docs/LOGS.md` passes the whole `old -> docs/LOGS.md` string to `isMachineLedgerExempt`, which does not match the ledger class, so a rename into a ledger is treated as a high-risk dirty path — inconsistent with `foreignStatusPaths` which the same change introduced as the one reader.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/src/runner/lib.mjs",
+   "line": null,
+   "title": "cleanCheck filters with raw `d.file.trim()` and ignores rename/quoted forms",
+   "detail": "`cleanCheck` builds `file: l.slice(3)` and filters `!isMachineLedgerExempt(d.file.trim())`. For a rename `R  a -> docs/LOGS.md` the file cell is `a -> docs/LOGS.md`, which is not exempt, so the check reports dirty — while `foreignStatusPaths` (the declared one reader) would also report it foreign, so this is consistent for renames, but for a C-quoted ledger path (`\"docs/LOGS.md\"` never quoted, but a quoted path with escapes) the quotes are not stripped and the exemption fails open to dirty. The change claims the four consumers \"run the class predicate\" but this one re-implements the porcelain slice instead of using `foreignStatusPaths`.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "packages/pi-agentic-workflow/src/auto-log-session.ts",
+   "line": null,
+   "title": "collectFiles re-implements porcelain parsing and drops the rename source check",
+   "detail": "The new code computes `renamed` and takes the destination, then filters `isMachineLedgerExempt(path.trim())`. A rename out of an ordinary file into a ledger (`R  notes.txt -> docs/LOGS.md`) yields `path = docs/LOGS.md`, which is exempt, so the session's work on `notes.txt` is silently dropped from the session log — contradicting the `isForeignEntry` rule that a rename is exempt only when BOTH sides are. The module also duplicates the porcelain reader instead of importing `foreignStatusPaths`.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/src/telemetry/commit.mjs",
+   "line": null,
+   "title": "--json silences the refusal line on stderr but the usage text still says the human line goes to stderr",
+   "detail": "USAGE says `--json  print the envelope only (the human line still goes to stderr)`, but `const say = flags.json === true ? () => {} : stderr;` suppresses the human line entirely under `--json`. The help text contradicts the implementation (and the test asserts `quiet.err === \"\"`).",
+   "severity": "low",
+   "axis": "brand"
+  },
+  {
+   "file": "packages/agentic-workflow/test/machine-ledger-commit.test.mjs",
+   "line": null,
+   "title": "tautological assertion in the --json test",
+   "detail": "`assert.deepEqual(JSON.parse(quiet.out), JSON.parse(quiet.out), \"stdout stays the envelope\");` compares a value to itself and can never fail; the intended check (that stdout is valid JSON envelope) is only incidentally covered by the next line.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "packages/agentic-workflow/test/machine-ledger-commit.test.mjs",
+   "line": null,
+   "title": "duplicate test id AM-10 in auto-log-session.test.mjs",
+   "detail": "`packages/pi-agentic-workflow/test/auto-log-session.test.mjs` now has two tests titled `AM-10` — the new `AM-10 a pending machine-owned ledger row is not this session's work` and the existing `AM-10 the journal check is a real check, not a promise about the config`. Duplicate ids break the suite's id-based traceability.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/727-machine-ledger-commits/SPEC.md",
+   "line": null,
+   "title": "Log claims F1–F8 folded but the Findings table rows were deleted without fold lines",
+   "detail": "The diff removes the eight `| F1 | … | fold |` rows from the Findings table and adds a single prose bullet `F1 — F8 folded`. LEDGERS.md states a row closes by leaving for an `F` line whose number is the id it closed; the table rows are gone with no per-id `F` log lines, so the fold history is not traceable by id.",
+   "severity": "low",
+   "axis": "verify"
+  }
+ ],
+ "raw": "[{\"file\":\"packages/agentic-workflow/src/machine-ledger/index.mjs\",\"line\":null,\"title\":\"isForeignEntry exempts a rename whose source path is empty\",\"detail\":\"`isForeignEntry` returns `entry.renamed && !isMachineLedgerExempt(entryPath(entry.target))` when `entry.path === \\\"\\\"`. A rename line whose source cell is empty (e.g. `R   -> docs/LOGS.md`, or a quoted source that unquotes to empty) therefore answers `false` — exempt — even though the source is not a ledger path. The guard `entry.path === \\\"\\\"` was meant to treat an unparseable line as foreign, but it short-circuits into the rename branch instead of returning `true`.\",\"severity\":\"med\",\"axis\":\"security\"},{\"file\":\"packages/agentic-workflow/src/machine-ledger/index.mjs\",\"line\":null,\"title\":\"porcelainEntry treats a quoted rename source as non-rename\",\"detail\":\"`const renamed = (code === \\\"R\\\" || code === \\\"C\\\") && !rest.startsWith('\\\"');` — git C-quotes the *source* path when it contains special bytes, so a real rename `R  \\\"caf\\\\303\\\\251.txt\\\" -> docs/LOGS.md` has `rest` starting with `\\\"` and is classified `renamed: false`. `entryPath(rest)` then returns the whole `\\\"café.txt\\\" -> docs/LOGS.md` string as one path, which is not exempt, so the rename is reported foreign — but the same misparse means a rename *into* a ledger from a quoted ordinary file is never checked against both sides, and `foreignPorcelainPaths` returns a mangled path. The comment claims a quoted path is never a rename, which is false for the source cell.\",\"severity\":\"med\",\"axis\":\"code\"},{\"file\":\"packages/agentic-workflow/src/machine-ledger/index.mjs\",\"line\":null,\"title\":\"cUnquote drops the backslash for unknown escapes and mishandles trailing backslash\",\"detail\":\"`bytes.push(...Buffer.from({...}[escaped] ?? escaped, \\\"utf8\\\"))` — for an escape git never emits (e.g. `\\\\a`) the backslash is silently dropped rather than preserved, and for a trailing lone `\\\\` at end of body `escaped` is `\\\"\\\"`, pushing nothing and losing the byte. Also `index += 1` after the escape skips the escaped char correctly, but the octal branch `index += 3` plus the loop's `index += 1` consumes 4 chars for a 3-digit octal — correct — yet a 1- or 2-digit octal (git never writes those) would fall through to the single-char branch and drop the backslash.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"packages/agentic-workflow/src/machine-ledger/index.mjs\",\"line\":null,\"title\":\"evictDeadLock returns locked for a stale lock held by a live pid without retrying\",\"detail\":\"When `stale && lockHolderAlive(lockPath)` is true, neither branch runs (`if (stale && !alive)` false, `else if (!stale)` false), and control falls to `retakeLock(lockPath)`, which attempts `writeFileSync wx` and fails with `EEXIST` → `{ ok: false, reason: \\\"another writer holds the lock\\\" }`. That is the intended answer, but the code path is accidental: the `else if (!stale)` guard makes the live-stale case fall through to a write attempt rather than returning early, and the comment above `takeLock` claims \\\"a lock whose pid is alive is never removed\\\" while the function still tries to create over it.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"packages/agentic-workflow/src/machine-ledger/index.mjs\",\"line\":null,\"title\":\"releaseLock reads the lock file and compares pid, but a takeover's lock with the same pid (pid reuse) is deleted\",\"detail\":\"`if (fs.readFileSync(lockPath, \\\"utf8\\\").trim() !== String(process.pid)) return;` — the lock carries only the pid, so if the process's pid was reused by a new writer that took over the lock (after this process was presumed dead), the comparison matches and the new holder's lock is removed. The lock file has no nonce/timestamp to distinguish holders.\",\"severity\":\"low\",\"axis\":\"security\"},{\"file\":\"packages/agentic-workflow/src/runner/ceremony/tier.mjs\",\"line\":null,\"title\":\"tier dirty list filters by raw porcelain path without unquoting or rename handling\",\"detail\":\"`scopePaths` maps `line.slice(3).trim()` and filters with `isMachineLedgerExempt(path)`. A C-quoted path (`\\\"docs/workflow/TIER_COST.md\\\"` is not quoted, but a path with spaces is) or a rename line `R  old -> docs/LOGS.md` passes the whole `old -> docs/LOGS.md` string to `isMachineLedgerExempt`, which does not match the ledger class, so a rename into a ledger is treated as a high-risk dirty path — inconsistent with `foreignStatusPaths` which the same change introduced as the one reader.\",\"severity\":\"med\",\"axis\":\"code\"},{\"file\":\"packages/agentic-workflow/src/runner/lib.mjs\",\"line\":null,\"title\":\"cleanCheck filters with raw `d.file.trim()` and ignores rename/quoted forms\",\"detail\":\"`cleanCheck` builds `file: l.slice(3)` and filters `!isMachineLedgerExempt(d.file.trim())`. For a rename `R  a -> docs/LOGS.md` the file cell is `a -> docs/LOGS.md`, which is not exempt, so the check reports dirty — while `foreignStatusPaths` (the declared one reader) would also report it foreign, so this is consistent for renames, but for a C-quoted ledger path (`\\\"docs/LOGS.md\\\"` never quoted, but a quoted path with escapes) the quotes are not stripped and the exemption fails open to dirty. The change claims the four consumers \\\"run the class predicate\\\" but this one re-implements the porcelain slice instead of using `foreignStatusPaths`.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"packages/pi-agentic-workflow/src/auto-log-session.ts\",\"line\":null,\"title\":\"collectFiles re-implements porcelain parsing and drops the rename source check\",\"detail\":\"The new code computes `renamed` and takes the destination, then filters `isMachineLedgerExempt(path.trim())`. A rename out of an ordinary file into a ledger (`R  notes.txt -> docs/LOGS.md`) yields `path = docs/LOGS.md`, which is exempt, so the session's work on `notes.txt` is silently dropped from the session log — contradicting the `isForeignEntry` rule that a rename is exempt only when BOTH sides are. The module also duplicates the porcelain reader instead of importing `foreignStatusPaths`.\",\"severity\":\"med\",\"axis\":\"code\"},{\"file\":\"packages/agentic-workflow/src/telemetry/commit.mjs\",\"line\":null,\"title\":\"--json silences the refusal line on stderr but the usage text still says the human line goes to stderr\",\"detail\":\"USAGE says `--json  print the envelope only (the human line still goes to stderr)`, but `const say = flags.json === true ? () => {} : stderr;` suppresses the human line entirely under `--json`. The help text contradicts the implementation (and the test asserts `quiet.err === \\\"\\\"`).\",\"severity\":\"low\",\"axis\":\"brand\"},{\"file\":\"packages/agentic-workflow/test/machine-ledger-commit.test.mjs\",\"line\":null,\"title\":\"tautological assertion in the --json test\",\"detail\":\"`assert.deepEqual(JSON.parse(quiet.out), JSON.parse(quiet.out), \\\"stdout stays the envelope\\\");` compares a value to itself and can never fail; the intended check (that stdout is valid JSON envelope) is only incidentally covered by the next line.\",\"severity\":\"low\",\"axis\":\"verify\"},{\"file\":\"packages/agentic-workflow/test/machine-ledger-commit.test.mjs\",\"line\":null,\"title\":\"duplicate test id AM-10 in auto-log-session.test.mjs\",\"detail\":\"`packages/pi-agentic-workflow/test/auto-log-session.test.mjs` now has two tests titled `AM-10` — the new `AM-10 a pending machine-owned ledger row is not this session's work` and the existing `AM-10 the journal check is a real check, not a promise about the config`. Duplicate ids break the suite's id-based traceability.\",\"severity\":\"low\",\"axis\":\"verify\"},{\"file\":\"docs/fix/727-machine-ledger-commits/SPEC.md\",\"line\":null,\"title\":\"Log claims F1–F8 folded but the Findings table rows were deleted without fold lines\",\"detail\":\"The diff removes the eight `| F1 | … | fold |` rows from the Findings table and adds a single prose bullet `F1 — F8 folded`. LEDGERS.md states a row closes by leaving for an `F` line whose number is the id it closed; the table rows are gone with no per-id `F` log lines, so the fold history is not traceable by id.\",\"severity\":\"low\",\"axis\":\"verify\"}]"
+}

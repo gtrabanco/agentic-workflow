@@ -1,0 +1,94 @@
+{
+ "id": "RF-7",
+ "model": "glm5.3-flash",
+ "layer": "final",
+ "ms": 63134,
+ "usage": {
+  "completion_tokens": 7700,
+  "prompt_tokens": 51704,
+  "total_tokens": 59404,
+  "completion_tokens_details": {
+   "reasoning_tokens": 6018
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 51584
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "packages/agentic-workflow/src/machine-ledger/index.mjs",
+   "line": 306,
+   "title": "changedPaths switched from repo toplevel to caller root",
+   "detail": "The diff replaces `changedPaths(tree, literals)` with `changedPaths(root, literals)` while `const tree = top.out` is still computed and used only for the not-a-repository answer. `git -C <root> status --porcelain` reports paths relative to `root`, so when a caller passes a subdirectory of the checkout the returned paths are subdirectory-relative, `machineLedgerClassOf(file)` misses the declared literal paths (which are repo-root-relative, e.g. `docs/workflow/TIER_COST.md`), and the commit mis-judges or mis-stages. The old code deliberately resolved the toplevel first; the fold silently dropped that guarantee without a comment or test covering a subdirectory root.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/src/runner/sensors/workflow-status.mjs",
+   "line": 289,
+   "title": "workflow-status now drops the status letters its own reader warns about",
+   "detail": "`dirtyFiles` was the raw porcelain lines (` M path`, `?? path`) and is now `foreignStatusPaths(...)` — bare paths only. The module this import comes from explicitly warns against exactly this: index.mjs's `foreignPorcelainLines` comment says \"a consumer that printed paths instead would silently drop the staged/modified distinction\", and `foreignStatusPaths`' own doc says \"a consumer that needs the status columns reads `foreignPorcelainLines` instead\". The sensor's dirty/dirtyFiles observation now cannot distinguish staged from untracked machine-adjacent work, a silent envelope shape change for every downstream consumer of `detail.urgent.interruptibility`.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/src/telemetry/commit.mjs",
+   "line": 30,
+   "title": "--json help text contradicts the implemented behavior",
+   "detail": "USAGE says `--json  print the envelope only (the human line still goes to stderr)`, but the code does `const say = flags.json === true ? () => {} : stderr;` — under `--json` the human line does NOT go to stderr, and the new test pins `assert.equal(quiet.err, \"\", \"--json silences the human line it documents as suppressed\")`. The help string documents the opposite of what ships; a caller relying on the documented stderr receipt under `--json` gets silence.",
+   "severity": "med",
+   "axis": "brand"
+  },
+  {
+   "file": "packages/agentic-workflow/test/machine-ledger-commit.test.mjs",
+   "line": 352,
+   "title": "Tautological assertion proves nothing about the envelope",
+   "detail": "`assert.deepEqual(JSON.parse(quiet.out), JSON.parse(quiet.out), \"stdout stays the envelope\")` compares a value to itself and can never fail; the comment claims it keeps \"stdout stays the envelope\" but no shape is checked. The neighboring assertions partially cover it, but the case's stated guard (stdout is the envelope, not stray text) is a no-op check — exactly the kind of green test the red-first directive (S8) was meant to prevent.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "skills/pre-execution-review/references/LEDGERS.md",
+   "line": 219,
+   "title": "session-log commit-point rewrite contradicts the aggregator's own ownership doc",
+   "detail": "The row now reads `session-close close · gate prelude (the aggregator's write is a step's, not machinery's)`, but `packages/pi-agentic-workflow/src/auto-log-session.ts` (unchanged in this diff) still states \"the merge-to-main aggregator is the only writer of `docs/LOGS.md` (AC1)\". If the aggregator is a step, its step must commit — yet the row names only `session-close close` and the gate prelude as commit points, neither of which is the aggregator's step; if the aggregator is machinery (a process, the very class this unit exists for), removing `aggregator write` from the row leaves its writes with no declared commit point at all. Two shipped documents now classify the same writer oppositely.",
+   "severity": "med",
+   "axis": "design"
+  },
+  {
+   "file": "packages/agentic-workflow/src/telemetry/commit.mjs",
+   "line": 33,
+   "title": "--zone writer-step is advertised but can only ever exit 1",
+   "detail": "USAGE offers `--zone <name>  commit every class in a zone (auto | writer-step | out-of-scope)`, but commitMachineLedgers now returns `unsweepable` (exit 1) whenever `selected.some((row) => row.paths === undefined)` — and the writer-step zone always contains the pattern-only `unit-ledgers` row, so `--zone writer-step` is a permanently failing option. The new test even pins it (`byZone.status === \"unsweepable\"`). Shipping a documented flag whose every invocation is a refusal, with no per-class fallback, is a dead surface the usage text presents as usable.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "packages/pi-agentic-workflow/src/auto-log-session.ts",
+   "line": 266,
+   "title": "Third hand-rolled porcelain parser contradicts the 'one reader' invariant",
+   "detail": "index.mjs's new `porcelainEntry` is commented \"The one porcelain-v1 reader\", and the fold log claims the F1 fix gives every consumer the same parsing; auto-log-session instead re-implements the letters/arrow/quoting logic inline (`const renamed = (line[0] === \"R\" || line[0] === \"C\") && !rest.startsWith(\"\"\"); ... rest.slice(rest.indexOf(\" -> \") + ...)`) with no C-unquoting and no both-sides rename rule. A rename `R  notes.txt -> docs/LOGS.md` is skipped here as exempt, while the shared reader classifies the same line as foreign work on `notes.txt` — the same tree yields different session-scope and dirty-tree answers, and the parser drift the fold was supposedly closing is recreated in a fourth file.",
+   "severity": "med",
+   "axis": "design"
+  },
+  {
+   "file": "packages/agentic-workflow/src/runner/ceremony/tier.mjs",
+   "line": 66,
+   "title": "Exemption filter applied to raw slice(3) strings, bypassing the shared reader's rename rule",
+   "detail": "tier.mjs (and lib.mjs cleanCheck the same way) filters `isMachineLedgerExempt(line.slice(3).trim())` on the raw porcelain cell, so a rename line `R  notes.txt -> docs/LOGS.md` is judged by the whole string `notes.txt -> docs/LOGS.md`, which matches no class row and is reported as dirt — while the module's declared rule (\"A line is exempt only when BOTH of its paths are\", with the destination exempt) would also call it foreign, but `R  docs/LOGS.md -> docs/workflow/TIER_COST.md` (both sides exempt) is dirt here and exempt everywhere else. LEDGERS.md claims these surfaces \"run the same filter (`isMachineLedgerExempt`) rather than a porcelain test of their own\", but they run it on unparsed bytes, so the consumer set does not actually share one verdict.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/src/runner/ceremony/tier.mjs",
+   "line": 66,
+   "title": "Arrow parameter shadows the path module import",
+   "detail": "`.filter((path) => path !== \"\" && !isMachineLedgerExempt(path))` shadows the top-level `import path from \"node:path\"` inside `scopePaths`'s closure. No current use of the module inside that callback breaks, but any later line added there (e.g. a `path.join` for an absolute check) silently calls a string — a shadow the file's own import makes one edit away from a TypeError.",
+   "severity": "low",
+   "axis": "code"
+  }
+ ],
+ "raw": "[\n  {\"file\":\"packages/agentic-workflow/src/machine-ledger/index.mjs\",\"line\":306,\"title\":\"changedPaths switched from repo toplevel to caller root\",\"detail\":\"The diff replaces `changedPaths(tree, literals)` with `changedPaths(root, literals)` while `const tree = top.out` is still computed and used only for the not-a-repository answer. `git -C <root> status --porcelain` reports paths relative to `root`, so when a caller passes a subdirectory of the checkout the returned paths are subdirectory-relative, `machineLedgerClassOf(file)` misses the declared literal paths (which are repo-root-relative, e.g. `docs/workflow/TIER_COST.md`), and the commit mis-judges or mis-stages. The old code deliberately resolved the toplevel first; the fold silently dropped that guarantee without a comment or test covering a subdirectory root.\",\"severity\":\"med\",\"axis\":\"code\"},\n  {\"file\":\"packages/agentic-workflow/src/runner/sensors/workflow-status.mjs\",\"line\":289,\"title\":\"workflow-status now drops the status letters its own reader warns about\",\"detail\":\"`dirtyFiles` was the raw porcelain lines (` M path`, `?? path`) and is now `foreignStatusPaths(...)` — bare paths only. The module this import comes from explicitly warns against exactly this: index.mjs's `foreignPorcelainLines` comment says \\\"a consumer that printed paths instead would silently drop the staged/modified distinction\\\", and `foreignStatusPaths`' own doc says \\\"a consumer that needs the status columns reads `foreignPorcelainLines` instead\\\". The sensor's dirty/dirtyFiles observation now cannot distinguish staged from untracked machine-adjacent work, a silent envelope shape change for every downstream consumer of `detail.urgent.interruptibility`.\",\"severity\":\"med\",\"axis\":\"code\"},\n  {\"file\":\"packages/agentic-workflow/src/telemetry/commit.mjs\",\"line\":30,\"title\":\"--json help text contradicts the implemented behavior\",\"detail\":\"USAGE says `--json  print the envelope only (the human line still goes to stderr)`, but the code does `const say = flags.json === true ? () => {} : stderr;` — under `--json` the human line does NOT go to stderr, and the new test pins `assert.equal(quiet.err, \\\"\\\", \\\"--json silences the human line it documents as suppressed\\\")`. The help string documents the opposite of what ships; a caller relying on the documented stderr receipt under `--json` gets silence.\",\"severity\":\"med\",\"axis\":\"brand\"},\n  {\"file\":\"packages/agentic-workflow/test/machine-ledger-commit.test.mjs\",\"line\":352,\"title\":\"Tautological assertion proves nothing about the envelope\",\"detail\":\"`assert.deepEqual(JSON.parse(quiet.out), JSON.parse(quiet.out), \\\"stdout stays the envelope\\\")` compares a value to itself and can never fail; the comment claims it keeps \\\"stdout stays the envelope\\\" but no shape is checked. The neighboring assertions partially cover it, but the case's stated guard (stdout is the envelope, not stray text) is a no-op check — exactly the kind of green test the red-first directive (S8) was meant to prevent.\",\"severity\":\"med\",\"axis\":\"verify\"},\n  {\"file\":\"skills/pre-execution-review/references/LEDGERS.md\",\"line\":219,\"title\":\"session-log commit-point rewrite contradicts the aggregator's own ownership doc\",\"detail\":\"The row now reads `session-close close · gate prelude (the aggregator's write is a step's, not machinery's)`, but `packages/pi-agentic-workflow/src/auto-log-session.ts` (unchanged in this diff) still states \\\"the merge-to-main aggregator is the only writer of `docs/LOGS.md` (AC1)\\\". If the aggregator is a step, its step must commit — yet the row names only `session-close close` and the gate prelude as commit points, neither of which is the aggregator's step; if the aggregator is machinery (a process, the very class this unit exists for), removing `aggregator write` from the row leaves its writes with no declared commit point at all. Two shipped documents now classify the same writer oppositely.\",\"severity\":\"med\",\"axis\":\"design\"},\n  {\"file\":\"packages/agentic-workflow/src/telemetry/commit.mjs\",\"line\":33,\"title\":\"--zone writer-step is advertised but can only ever exit 1\",\"detail\":\"USAGE offers `--zone <name>  commit every class in a zone (auto | writer-step | out-of-scope)`, but commitMachineLedgers now returns `unsweepable` (exit 1) whenever `selected.some((row) => row.paths === undefined)` — and the writer-step zone always contains the pattern-only `unit-ledgers` row, so `--zone writer-step` is a permanently failing option. The new test even pins it (`byZone.status === \\\"unsweepable\\\"`). Shipping a documented flag whose every invocation is a refusal, with no per-class fallback, is a dead surface the usage text presents as usable.\",\"severity\":\"low\",\"axis\":\"code\"},\n  {\"file\":\"packages/pi-agentic-workflow/src/auto-log-session.ts\",\"line\":266,\"title\":\"Third hand-rolled porcelain parser contradicts the 'one reader' invariant\",\"detail\":\"index.mjs's new `porcelainEntry` is commented \\\"The one porcelain-v1 reader\\\", and the fold log claims the F1 fix gives every consumer the same parsing; auto-log-session instead re-implements the letters/arrow/quoting logic inline (`const renamed = (line[0] === \\\"R\\\" || line[0] === \\\"C\\\") && !rest.startsWith(\\\"\\\"\\\"); ... rest.slice(rest.indexOf(\\\" -> \\\") + ...)`) with no C-unquoting and no both-sides rename rule. A rename `R  notes.txt -> docs/LOGS.md` is skipped here as exempt, while the shared reader classifies the same line as foreign work on `notes.txt` — the same tree yields different session-scope and dirty-tree answers, and the parser drift the fold was supposedly closing is recreated in a fourth file.\",\"severity\":\"med\",\"axis\":\"design\"},\n  {\"file\":\"packages/agentic-workflow/src/runner/ceremony/tier.mjs\",\"line\":66,\"title\":\"Exemption filter applied to raw slice(3) strings, bypassing the shared reader's rename rule\",\"detail\":\"tier.mjs (and lib.mjs cleanCheck the same way) filters `isMachineLedgerExempt(line.slice(3).trim())` on the raw porcelain cell, so a rename line `R  notes.txt -> docs/LOGS.md` is judged by the whole string `notes.txt -> docs/LOGS.md`, which matches no class row and is reported as dirt — while the module's declared rule (\\\"A line is exempt only when BOTH of its paths are\\\", with the destination exempt) would also call it foreign, but `R  docs/LOGS.md -> docs/workflow/TIER_COST.md` (both sides exempt) is dirt here and exempt everywhere else. LEDGERS.md claims these surfaces \\\"run the same filter (`isMachineLedgerExempt`) rather than a porcelain test of their own\\\", but they run it on unparsed bytes, so the consumer set does not actually share one verdict.\",\"severity\":\"low\",\"axis\":\"code\"},\n  {\"file\":\"packages/agentic-workflow/src/runner/ceremony/tier.mjs\",\"line\":66,\"title\":\"Arrow parameter shadows the path module import\",\"detail\":\"`.filter((path) => path !== \\\"\\\" && !isMachineLedgerExempt(path))` shadows the top-level `import path from \\\"node:path\\\"` inside `scopePaths`'s closure. No current use of the module inside that callback breaks, but any later line added there (e.g. a `path.join` for an absolute check) silently calls a string — a shadow the file's own import makes one edit away from a TypeError.\",\"severity\":\"low\",\"axis\":\"code\"}\n]"
+}

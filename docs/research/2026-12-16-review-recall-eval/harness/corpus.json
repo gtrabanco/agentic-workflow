@@ -1,0 +1,166 @@
+{
+  "issue": 812,
+  "slice": 4,
+  "date": "2026-12-16",
+  "note": "The recall eval's corpus: real records only, each row citing its git or LOGS evidence. An empty corpus declines the slice; this one is populated (8 revert-named commits + 7 unit SPECs/log records carrying a REVIEW-FAIL verdict).",
+  "reverts": [
+    {
+      "id": "REV-1",
+      "kind": "revert",
+      "commit": "952e22ba7",
+      "tp": "952e22ba7",
+      "subject": "Revert \"build(753): integration repairs — newline-terminate the leg-close journal fragment to the writer contract, re-pin the findings-corpus frozen counts to the merged tree (1193/195, provenance recorded)\"",
+      "evidence": "git log --grep='^Revert \"' — commit 952e22ba7, subject read verbatim",
+      "grade": "not-replayable",
+      "grade_reason": "build-integration repair commit, not a reviewed delivery unit: no unit doc, no review boundary to replay against"
+    },
+    {
+      "id": "REV-2",
+      "kind": "revert",
+      "commit": "c92aec659",
+      "tp": "c92aec659",
+      "subject": "Revert \"docs(352): re-point every migrated runtime citation at the runner\"",
+      "evidence": "git log --grep='^Revert \"' — commit c92aec659, subject read verbatim",
+      "grade": "not-replayable",
+      "grade_reason": "docs-only commit reverted mid-migration; no reviewed unit boundary"
+    },
+    {
+      "id": "REV-3",
+      "kind": "revert",
+      "commit": "caf86e617",
+      "tp": "caf86e617",
+      "subject": "Revert \"chore(log-session): bump model to qwen3.6 (unlimited cluster model), version 2.3.0\"",
+      "evidence": "git log --grep='^Revert \"' — commit caf86e617, subject read verbatim",
+      "grade": "not-replayable",
+      "grade_reason": "a version-bump chore commit; no reviewed unit boundary"
+    },
+    {
+      "id": "REV-4",
+      "kind": "revert",
+      "commit": "f8e28d0eb",
+      "tp": "f8e28d0eb",
+      "subject": "Revert \"docs(27-pi-agentic-workflow): record the second review pass as REVIEW-PASS (P6)\"",
+      "evidence": "git log --grep='^Revert \"' — commit f8e28d0eb, subject read verbatim",
+      "grade": "not-replayable",
+      "grade_reason": "a review-record docs commit; the revert corrects a record, not a shipped defect"
+    },
+    {
+      "id": "REV-5",
+      "kind": "revert",
+      "commit": "b8977f173",
+      "tp": "b8977f173",
+      "subject": "revert(nan-preset): drop the pin-drift case, refuted by the release artifacts (#941 P1)",
+      "evidence": "git log --oneline --grep='Revert' — commit b8977f173, subject read verbatim (conventional-commit revert, not a git Revert\" commit)",
+      "grade": "replayable-answer-key",
+      "unit": "941-nan-preset",
+      "answer_key": "the pin-drift case in the nan-preset ladder is refuted by the release artifacts and must be dropped"
+    },
+    {
+      "id": "REV-6",
+      "kind": "revert",
+      "commit": "09381a5e4",
+      "tp": "09381a5e4",
+      "subject": "fix(913): the push gate audits the pushed worktree scope, and a live session's worktree is attributed (#957)",
+      "evidence": "git log --oneline --grep='Revert' — commit 09381a5e4, subject read verbatim (revert-named fix: the push-gate scope defect)",
+      "grade": "replayable-answer-key",
+      "unit": "913-worktree-guard-scoping",
+      "answer_key": "the push gate audits the pushed worktree scope; a live session's worktree is attributed"
+    },
+    {
+      "id": "REV-7",
+      "kind": "revert",
+      "commit": "afacdc04e",
+      "tp": "afacdc04e",
+      "subject": "fix(journal): redact credential shapes before any entry byte lands (#936)",
+      "evidence": "git log --oneline --grep='Revert' — commit afacdc04e, subject read verbatim (revert-named fix: the journal credential-redaction defect)",
+      "grade": "replayable-answer-key",
+      "unit": "935-journal-write-time-redaction",
+      "answer_key": "credential shapes must be redacted before any journal entry byte lands"
+    },
+    {
+      "id": "REV-8",
+      "kind": "revert",
+      "commit": "300486d23",
+      "tp": "300486d23",
+      "subject": "docs(806): keep execute-phase on its route ceiling — the guide owns the clause",
+      "evidence": "git log --oneline --grep='Revert' — commit 300486d23, subject read verbatim (revert-named docs fix: the guide owns the route-ceiling clause)",
+      "grade": "replayable-answer-key",
+      "unit": "806-red-first-in-file-additions",
+      "answer_key": "execute-phase stays on its route ceiling; the guide owns the clause"
+    }
+  ],
+  "review_fails": [
+    {
+      "id": "RF-1",
+      "kind": "review-fail",
+      "unit": "78-spec-by-reference",
+      "spec": "docs/features/78-spec-by-reference/SPEC.md",
+      "evidence": "docs/LOGS.md:47 — /review-change on PR #311 (unit 78): 4 of 5 passes FAIL; Outcome: REVIEW-FAIL; 20 fix-now, 9 replan-in-unit",
+      "grade": "replayable-answer-key",
+      "answer_key": "the P5 carrier migration asserted the retired shape in loaded skill references, a named script, the executor pair, the sensor mark reader, the schema version and template lint"
+    },
+    {
+      "id": "RF-2",
+      "kind": "review-fail",
+      "unit": "157-claude-skills-self-mount",
+      "spec": "docs/fix/157-claude-skills-self-mount/SPEC.md",
+      "evidence": "docs/LOGS.md:375 — /review-change on PR #158: REVIEW-FAIL, six fix-now findings (F1 validator regex, F2 overstatement of AC1–AC9, F3 unticked obligations, F4 ES verbatim English, F5 missing period, F6 untracked core.md cited as committed)",
+      "grade": "replayable-answer-key",
+      "answer_key": "the AC9 validator regex omits the branch's own deletion; execution receipts overstate the pass; obligations unticked; mixed-language sibling; missing punctuation; a local-only file cited as committed"
+    },
+    {
+      "id": "RF-3",
+      "kind": "review-fail",
+      "unit": "182-deterministic-receipts-and-pr-hygiene",
+      "spec": "docs/fix/182-deterministic-receipts-and-pr-hygiene/SPEC.md",
+      "evidence": "docs/LOGS.md:1818 — end review 1 returned REVIEW-FAIL with findings F5–F8; docs/fix/182-deterministic-receipts-and-pr-hygiene/SPEC.md carries 3 REVIEW-FAIL lines",
+      "grade": "replayable-answer-key",
+      "answer_key": "the CLI flag contract is closed; a pr-ready unobserved state; session-close unresolvable base and HEAD fail-closed"
+    },
+    {
+      "id": "RF-4",
+      "kind": "review-fail",
+      "unit": "718-embedding-pass-improvements",
+      "spec": "docs/fix/718-embedding-pass-improvements/SPEC.md",
+      "evidence": "docs/fix/718-embedding-pass-improvements/SPEC.md:657 — verdict REVIEW-FAIL · cycle 1 · gate exit 0 — one fix-now finding open (F1)",
+      "grade": "replayable-answer-key",
+      "answer_key": "one fix-now finding open at cycle 1 (F1, embedding pass improvements)"
+    },
+    {
+      "id": "RF-5",
+      "kind": "review-fail",
+      "unit": "729-workflow-doctor-hermetic-battery",
+      "spec": "docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md",
+      "evidence": "docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md:260 — R1 ... verdict REVIEW-FAIL · cycle 1 ... 1 fix-now row F1 (plan-owned, route replan-in-unit); :272 R2 REVIEW-FAIL · 1 new fix-now row F2 (the blank-line-split decisions table)",
+      "grade": "replayable-answer-key",
+      "answer_key": "the decisions table splits on blank lines; a plan-owned finding routed to replan-in-unit"
+    },
+    {
+      "id": "RF-6",
+      "kind": "review-fail",
+      "unit": "703-workflow-doctor",
+      "spec": "docs/fix/703-workflow-doctor/SPEC.md",
+      "evidence": "docs/fix/703-workflow-doctor/SPEC.md — REVIEW-FAIL recorded in its Log (rg -c REVIEW-FAIL = 1); the unit's external-verify.md records the review outcome",
+      "grade": "replayable-answer-key",
+      "answer_key": "the workflow-doctor unit's review-fail findings (see docs/fix/703-workflow-doctor/SPEC.md)"
+    },
+    {
+      "id": "RF-7",
+      "kind": "review-fail",
+      "unit": "727-machine-ledger-commits",
+      "spec": "docs/fix/727-machine-ledger-commits/SPEC.md",
+      "evidence": "docs/fix/727-machine-ledger-commits/SPEC.md — REVIEW-FAIL recorded in its Log (rg -c REVIEW-FAIL = 1)",
+      "grade": "replayable-answer-key",
+      "answer_key": "the machine-ledger-commits review-fail findings (see docs/fix/727-machine-ledger-commits/SPEC.md)"
+    }
+  ],
+  "control_set": {
+    "id": "CM-1",
+    "kind": "control",
+    "issue": 1002,
+    "note": "the #1002 seeded contrast pair — 3 cheap models with full compliance vs 1 frontier model with 3+ violations, identical fixtures",
+    "seed": "the contrast pair the issue comment seeds: CM-CHEAP (compliant) vs CM-FRONTIER (3+ violations)",
+    "evidence": "docs/features/812-review-system-fold/research.md — the #1002 slice A cross-reference; issue #1002 slice A's four measured rows; the contrast pair is declared in the issue's own comment",
+    "shared_with": "slice 6's #1002 cross-reference (A.1–A.4)"
+  }
+}

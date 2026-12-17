@@ -1,0 +1,38 @@
+{
+ "id": "REV-5",
+ "model": "glm5.3-flash",
+ "layer": "final",
+ "ms": 10523,
+ "usage": {
+  "completion_tokens": 583,
+  "prompt_tokens": 4095,
+  "total_tokens": 4678,
+  "completion_tokens_details": {
+   "reasoning_tokens": 135
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 3456
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "packages/pi-nan-agentic-workflow/test/model-facts.test.mjs",
+   "line": 231,
+   "title": "Regression coverage for pin-drift provenance defect deleted",
+   "detail": "The diff removes the only test covering the pin-drift case: 'a recorded pin the cells never asserted is named as drift, not as an immaterial match', which documented the real #942 incident ('It happened when #942 recorded `1.10.1` over rows 1.10.1 never exported'). The file header still claims the suite owns 'the provenance every cell inherits, and the equality between the shipped record and the artifact it claims to come from', but no remaining test in the visible content exercises a recordedPin whose cells do not match that release's exports — the remaining materiality tests only cover identical/immaterial/material/unexported. Deleting the test without any replacement leaves the provenance-attribution defect the BYTE comparison cannot see unguarded.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "packages/pi-nan-agentic-workflow/test/model-facts.test.mjs",
+   "line": null,
+   "title": "Removed test asserted a self-contradictory change string",
+   "detail": "The deleted test expected drifted.verdict.changes to equal [\"recorded pin: 9.9.9 → 9.9.9 (the recorded cells are the ones 9.9.9 exports)\"] while also asserting status 'pin-drift' and pin '9.9.9' — a change line naming 9.9.9 → 9.9.9 (no movement) contradicts a drift verdict. If the implementation actually emits this, the behavior is incoherent; if not, the test never matched reality. Either way the removal should be justified in the change (e.g. the verdict format was fixed), but no accompanying source change is in this diff to confirm the drift path still exists at all.",
+   "severity": "low",
+   "axis": "code"
+  }
+ ],
+ "raw": "[\n  {\n    \"file\": \"packages/pi-nan-agentic-workflow/test/model-facts.test.mjs\",\n    \"line\": 231,\n    \"title\": \"Regression coverage for pin-drift provenance defect deleted\",\n    \"detail\": \"The diff removes the only test covering the pin-drift case: 'a recorded pin the cells never asserted is named as drift, not as an immaterial match', which documented the real #942 incident ('It happened when #942 recorded `1.10.1` over rows 1.10.1 never exported'). The file header still claims the suite owns 'the provenance every cell inherits, and the equality between the shipped record and the artifact it claims to come from', but no remaining test in the visible content exercises a recordedPin whose cells do not match that release's exports — the remaining materiality tests only cover identical/immaterial/material/unexported. Deleting the test without any replacement leaves the provenance-attribution defect the BYTE comparison cannot see unguarded.\",\n    \"severity\": \"med\",\n    \"axis\": \"verify\"\n  },\n  {\n    \"file\": \"packages/pi-nan-agentic-workflow/test/model-facts.test.mjs\",\n    \"line\": null,\n    \"title\": \"Removed test asserted a self-contradictory change string\",\n    \"detail\": \"The deleted test expected drifted.verdict.changes to equal [\\\"recorded pin: 9.9.9 → 9.9.9 (the recorded cells are the ones 9.9.9 exports)\\\"] while also asserting status 'pin-drift' and pin '9.9.9' — a change line naming 9.9.9 → 9.9.9 (no movement) contradicts a drift verdict. If the implementation actually emits this, the behavior is incoherent; if not, the test never matched reality. Either way the removal should be justified in the change (e.g. the verdict format was fixed), but no accompanying source change is in this diff to confirm the drift path still exists at all.\",\n    \"severity\": \"low\",\n    \"axis\": \"code\"\n  }\n]"
+}

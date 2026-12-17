@@ -1,0 +1,78 @@
+{
+ "id": "RF-1",
+ "model": "glm5.3-flash",
+ "layer": "post-verify",
+ "ms": 40809,
+ "usage": {
+  "completion_tokens": 5480,
+  "prompt_tokens": 47556,
+  "total_tokens": 53036,
+  "completion_tokens_details": {
+   "reasoning_tokens": 4213
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 47488
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "docs/features/79-spec-by-reference/SPEC.md",
+   "line": 5,
+   "title": "Unit number contradiction: titled 78, shipped as 79",
+   "detail": "Every doc in the unit titles itself \"unit 78\" (SPEC.md:5 \"# 78 — spec-by-reference\", BRIEF.md \"Brief — unit 78\", decisions.md/planning-*.md \"unit 78\"), while the folder, slug, every command and the PR are `79-spec-by-reference`. Assumption A1 (decisions.md) says \"unit number `78` … Change of number = rename + `MIGRATION.md` note, so it is worth correcting early\" — never corrected. Open finding F41 (review-findings.md, `folded: no`, high) confirms main already merged `docs/features/78-unit-cycle` (PR #314), so roadmap row 78 and the folder collide; even the Evidence table runs `diff-guard --base main --unit 78` against a folder named 79.",
+   "severity": "high",
+   "axis": "code"
+  },
+  {
+   "file": "docs/features/79-spec-by-reference/review-findings.md",
+   "line": 337,
+   "title": "Open high findings contradict the recorded PASS verdict",
+   "detail": "F41 (mergeability: 7 conflict files vs main, folder/roadmap collision), F42 (verify: dependency-pin drift 4.6.0 vs published 4.7.0, `gh pr checks 311` → no checks) and F43 (traceability: roadmap row not settled to done) are persisted at the tip with `folded: no`, severity high, VF-41–VF-43 marked `confirmed`. Yet SPEC.md's `## Review verdict` and `## Next` claim `REVIEW-VERDICT: PASS`, \"the fold queue is empty\", and the 2026-10-26 gates record `unit-route … open-rows: 0`. Three confirmed open high rows and an empty fold queue cannot both be true at the same head.",
+   "severity": "high",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/features/79-spec-by-reference/SPEC.md",
+   "line": 470,
+   "title": "AC-integrity evidence: two different digests for a \"byte-identical\" section",
+   "detail": "The Evidence table records the `## Acceptance criteria` sha256 as `d8ea4523b3e6873e · 53 lines, byte-identical` (2026-10-23) and later as `de9aea6898468b0d · 52 lines, byte-identical` (2026-10-26), with the second row explaining \"the earlier `d8ea4523b3e6873e · 53 lines` was a different extraction variant of the same unchanged section\". Byte-identical bytes cannot yield two different sha256 digests and two line counts; the retroactive \"extraction variant\" note concedes the recorded method does not evidence the byte-identity claim either row asserts.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/features/79-spec-by-reference/planning-obligations.md",
+   "line": 10,
+   "title": "O2 marked verified though its gate condition was violated",
+   "detail": "O2's validator is \"decision row recording the owner's acceptance exists in `decisions.md` before the P2 commit\". D4's own row text (decisions.md) discloses the opposite: \"the acceptance first landed as a Progress-log `D4` line and the AC7 Evidence row, which is why this row is appended now (#308 review, F7)\" — i.e. the required carrier did not exist before P2 and was backfilled after review finding F7. O2 still reads `verified`, and AC7's Verified-by cites the same late row.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/features/79-spec-by-reference/SPEC.md",
+   "line": 161,
+   "title": "F40's fix leaves the off-vocabulary status token in place",
+   "detail": "F40 records that `kept deferred <date>` is outside the published Future vocabulary (`open | planned | discarded <YYYY-MM-DD>`, per `_TEMPLATE/SPEC.md:48`, `UnitDoc.mjs:70,150`) and the fix re-cuts the tokens. The tip's Future rows read \"`open` — kept deferred 2026-10-26 —\" and \"`open` — kept deferred 2026-10-23 —\": the literal off-vocabulary token `kept deferred <date>` is still in the row text; only a leading `open` was prepended, while cycle 6 claims \"both re-cut rows read `open`\" as if the token were gone.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "docs/features/79-spec-by-reference/review-findings.md",
+   "line": 5,
+   "title": "Cycle-1 ledger arithmetic does not add up",
+   "detail": "The header states \"the prior lane verdict's 22 candidates were re-derived … 19 confirmed, 3 refuted — and two new findings came from the packs\", i.e. 21 findings, and \"23 rows folded\" plus 3 disputed (F17/F20/F24) = 26 rows. But only F1–F26 exist and 19+2=21 ≠ 26: five persisted rows have no stated origin among the confirmed candidates or pack findings.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "docs/features/79-spec-by-reference/SPEC.md",
+   "line": 478,
+   "title": "Stale pointer: verdict history described as cycles 1–4",
+   "detail": "SPEC.md `## Next` says \"The verdict's full history (cycles 1–4) lives once in `review-findings.md`\", but the ledger at the same tip contains cycle 5 (review-change cycle 4, verdict PASS) and cycle 6 (review-change cycle 5, verdict PASS) sections and their REVIEW-RAN marks — the pointer undercounts the history it names by two cycles.",
+   "severity": "low",
+   "axis": "code"
+  }
+ ],
+ "raw": "[{\"file\":\"docs/features/79-spec-by-reference/SPEC.md\",\"line\":5,\"title\":\"Unit number contradiction: titled 78, shipped as 79\",\"detail\":\"Every doc in the unit titles itself \\\"unit 78\\\" (SPEC.md:5 \\\"# 78 — spec-by-reference\\\", BRIEF.md \\\"Brief — unit 78\\\", decisions.md/planning-*.md \\\"unit 78\\\"), while the folder, slug, every command and the PR are `79-spec-by-reference`. Assumption A1 (decisions.md) says \\\"unit number `78` … Change of number = rename + `MIGRATION.md` note, so it is worth correcting early\\\" — never corrected. Open finding F41 (review-findings.md, `folded: no`, high) confirms main already merged `docs/features/78-unit-cycle` (PR #314), so roadmap row 78 and the folder collide; even the Evidence table runs `diff-guard --base main --unit 78` against a folder named 79.\",\"severity\":\"high\",\"axis\":\"code\"},{\"file\":\"docs/features/79-spec-by-reference/review-findings.md\",\"line\":337,\"title\":\"Open high findings contradict the recorded PASS verdict\",\"detail\":\"F41 (mergeability: 7 conflict files vs main, folder/roadmap collision), F42 (verify: dependency-pin drift 4.6.0 vs published 4.7.0, `gh pr checks 311` → no checks) and F43 (traceability: roadmap row not settled to done) are persisted at the tip with `folded: no`, severity high, VF-41–VF-43 marked `confirmed`. Yet SPEC.md's `## Review verdict` and `## Next` claim `REVIEW-VERDICT: PASS`, \\\"the fold queue is empty\\\", and the 2026-10-26 gates record `unit-route … open-rows: 0`. Three confirmed open high rows and an empty fold queue cannot both be true at the same head.\",\"severity\":\"high\",\"axis\":\"verify\"},{\"file\":\"docs/features/79-spec-by-reference/SPEC.md\",\"line\":470,\"title\":\"AC-integrity evidence: two different digests for a \\\"byte-identical\\\" section\",\"detail\":\"The Evidence table records the `## Acceptance criteria` sha256 as `d8ea4523b3e6873e · 53 lines, byte-identical` (2026-10-23) and later as `de9aea6898468b0d · 52 lines, byte-identical` (2026-10-26), with the second row explaining \\\"the earlier `d8ea4523b3e6873e · 53 lines` was a different extraction variant of the same unchanged section\\\". Byte-identical bytes cannot yield two different sha256 digests and two line counts; the retroactive \\\"extraction variant\\\" note concedes the recorded method does not evidence the byte-identity claim either row asserts.\",\"severity\":\"med\",\"axis\":\"verify\"},{\"file\":\"docs/features/79-spec-by-reference/planning-obligations.md\",\"line\":10,\"title\":\"O2 marked verified though its gate condition was violated\",\"detail\":\"O2's validator is \\\"decision row recording the owner's acceptance exists in `decisions.md` before the P2 commit\\\". D4's own row text (decisions.md) discloses the opposite: \\\"the acceptance first landed as a Progress-log `D4` line and the AC7 Evidence row, which is why this row is appended now (#308 review, F7)\\\" — i.e. the required carrier did not exist before P2 and was backfilled after review finding F7. O2 still reads `verified`, and AC7's Verified-by cites the same late row.\",\"severity\":\"med\",\"axis\":\"verify\"},{\"file\":\"docs/features/79-spec-by-reference/SPEC.md\",\"line\":161,\"title\":\"F40's fix leaves the off-vocabulary status token in place\",\"detail\":\"F40 records that `kept deferred <date>` is outside the published Future vocabulary (`open | planned | discarded <YYYY-MM-DD>`, per `_TEMPLATE/SPEC.md:48`, `UnitDoc.mjs:70,150`) and the fix re-cuts the tokens. The tip's Future rows read \\\"`open` — kept deferred 2026-10-26 —\\\" and \\\"`open` — kept deferred 2026-10-23 —\\\": the literal off-vocabulary token `kept deferred <date>` is still in the row text; only a leading `open` was prepended, while cycle 6 claims \\\"both re-cut rows read `open`\\\" as if the token were gone.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"docs/features/79-spec-by-reference/review-findings.md\",\"line\":5,\"title\":\"Cycle-1 ledger arithmetic does not add up\",\"detail\":\"The header states \\\"the prior lane verdict's 22 candidates were re-derived … 19 confirmed, 3 refuted — and two new findings came from the packs\\\", i.e. 21 findings, and \\\"23 rows folded\\\" plus 3 disputed (F17/F20/F24) = 26 rows. But only F1–F26 exist and 19+2=21 ≠ 26: five persisted rows have no stated origin among the confirmed candidates or pack findings.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"docs/features/79-spec-by-reference/SPEC.md\",\"line\":478,\"title\":\"Stale pointer: verdict history described as cycles 1–4\",\"detail\":\"SPEC.md `## Next` says \\\"The verdict's full history (cycles 1–4) lives once in `review-findings.md`\\\", but the ledger at the same tip contains cycle 5 (review-change cycle 4, verdict PASS) and cycle 6 (review-change cycle 5, verdict PASS) sections and their REVIEW-RAN marks — the pointer undercounts the history it names by two cycles.\",\"severity\":\"low\",\"axis\":\"code\"}]"
+}
