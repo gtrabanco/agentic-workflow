@@ -61,7 +61,8 @@ test("V1: the argv carries --compile --trim and one --asset per shipped resource
     assert.notEqual(index, -1, "every asset is passed with --asset");
     assert.equal(argv.filter((part) => part === "--asset").length, COMPILE_ASSETS.length);
   }
-  assert.equal(argv.at(-2), "--outfile", "the outfile is addressed before the entry");
+  assert.equal(argv.at(-3), "--outfile", "the outfile flag is addressed before its path and the entry");
+  assert.equal(argv.at(-2), path.join(scratch, "out"), "the outfile path follows its flag");
   assert.equal(argv.at(-1), "bin/agentic-workflow.mjs");
 });
 

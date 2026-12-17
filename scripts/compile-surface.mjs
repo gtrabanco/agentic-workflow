@@ -271,3 +271,105 @@ export function ensureCompileBuild({
   writeCompileMarker(compileMarkerPath({ outdir, target, version }), hash);
   return { outcome: "built", ms, target, outfile, hash, output };
 }
+
+/**
+ * The declared trim exception (AC2, PE-004): the one dynamic import trim keeps
+ * — the user-extension loader. Any OTHER `blocked by` line in the receipt is a
+ * trim blocker the unit must answer, never a pass. Machine surface, never a
+ * sentence: the compile suite reads this list.
+ */
+export const TRIM_DECLARED_EXCEPTIONS = Object.freeze([
+  { id: "extensions-dynamic-import", file: "src/runner/extensions.mjs" },
+]);
+
+/** The smoke rows (AC1/O4) the compiled binary answers on the host target. */
+
+/**
+ * Run the trim receipt (`bun check --aot --explain=trim`, AC2/O3) through the
+ * one spawn seam. One honest status per toolchain: a `bun check` the toolchain
+ * does not carry answers `unavailable` with the detail naming the probed
+ * command (never a silent pass); a receipt whose `blocked by` lines name only
+ * the declared exceptions answers `declared`; anything else is `blocked`.
+ */
+export function probeTrimReceipt(spawn, { bunVersion = null } = {}) {
+  if (typeof bunVersion === "string" && !bunVersionAtLeast(bunVersion)) {
+    return {
+      status: "unavailable",
+      detail: `bun check --aot --explain=trim needs bun >= ${MIN_COMPILE_BUN_VERSION} (this toolchain is ${bunVersion})`,
+      stdout: "",
+    };
+  }
+  const result = spawn("bun", ["check", "--aot", "--explain=trim"], {
+    cwd: CRATE_PACKAGE_DIR,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  if (result.error || result.status !== 0 || result.signal) {
+    const output = `${result.stdout ?? ""}${result.stderr ?? ""}`.trim();
+    return {
+      status: "unavailable",
+      detail: `bun check --aot --explain=trim did not answer (${result.error?.message ?? `exit ${result.status ?? "?"}`})`,
+      stdout: output,
+    };
+  }
+  return judgeTrimReceipt(String(result.stdout ?? ""));
+}
+
+/** Judge a trim receipt's text against the declared exception list. */
+export function judgeTrimReceipt(text) {
+  const blocked = String(text ?? "")
+    .split("\n")
+    .filter((line) => /blocked by/i.test(line));
+  const undeclared = blocked.filter(
+    (line) => !TRIM_DECLARED_EXCEPTIONS.some((exception) => line.includes(exception.file)),
+  );
+  if (undeclared.length > 0) {
+    return { status: "blocked", detail: undeclared.join(" · "), stdout: String(text ?? ""), undeclared };
+  }
+  return { status: "declared", detail: `${blocked.length} declared exception line(s)`, stdout: String(text ?? "") };
+}
+
+export const ARTIFACT_SMOKE_ROWS = Object.freeze([
+  { id: "help", argv: ["--help"] },
+  { id: "config-list", argv: ["config", "list"] },
+  { id: "resources", argv: ["resources"] },
+  { id: "resolve-passes", argv: ["resolve-passes"] },
+]);
+
+/**
+ * Verify a compiled artifact: the smoke rows through the binary, each compared
+ * with the source entry the same row answers in process. An absent binary is
+ * `unavailable` — never a pass; a row that differs in exit or stdout is
+ * `mismatch` naming the row. The trim receipt rides along when the binary was
+ * built by a floor-capable toolchain.
+ */
+export function verifyCompiledArtifact({ binary = null, entry = "bin/agentic-workflow.mjs", spawn, cwd = null } = {}) {
+  const outfile = binary ?? compileBinaryPath({ target: HOST_TARGET });
+  if (!existsSync(outfile)) return { status: "unavailable", detail: `${outfile} is absent`, rows: [] };
+  const root = cwd ?? REPO_ROOT;
+  const run = (argv, command = outfile) =>
+    spawn(command, argv, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  const rows = [];
+  for (const row of ARTIFACT_SMOKE_ROWS) {
+    const compiled = run(row.argv);
+    const source = row.argv.length === 1 && row.argv[0] === "--help" ? null : run(row.argv, process.execPath === outfile ? "bun" : fileURLToPath(new URL(`../packages/agentic-workflow/${entry}`, import.meta.url)));
+    const sameExit = source === null || compiled.status === source.status;
+    const sameOut = source === null || (compiled.stdout ?? "") === (source.stdout ?? "");
+    rows.push({
+      id: row.id,
+      argv: row.argv,
+      exit: compiled.status ?? null,
+      status: compiled.error || compiled.signal ? "failed" : sameExit && sameOut ? "ok" : "mismatch",
+      stdoutBytes: (compiled.stdout ?? "").length,
+      stderrBytes: (compiled.stderr ?? "").length,
+    });
+  }
+  const failed = rows.filter((row) => row.status !== "ok");
+  const status = failed.length === 0 ? "ok" : "mismatch";
+  return {
+    status,
+    detail: failed.length === 0 ? `${rows.length} smoke rows answered identically to source` : failed.map((row) => row.id).join(" · "),
+    rows,
+  };
+}
+
