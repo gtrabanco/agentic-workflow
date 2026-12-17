@@ -60,6 +60,7 @@ const MAP = {
   "./log/render": { types: "src/log/render.d.mts", runtime: "src/log/render.mjs" },
   "./machine-ledger": { types: "src/machine-ledger/index.d.mts", runtime: "src/machine-ledger/index.mjs" },
   "./relay/dispatch": { types: "src/relay/dispatch.d.mts", runtime: "src/relay/dispatch.mjs" },
+  "./relay/complete": { types: "src/relay/complete.d.mts", runtime: "src/relay/complete.mjs" },
   "./runner/catalog.json": { runtime: "src/runner/catalog.json" },
   "./runner/extensions": { types: "src/runner/extensions.d.mts", runtime: "src/runner/extensions.mjs" },
   "./runner/help": { types: "src/runner/help.d.mts", runtime: "src/runner/help.mjs" },

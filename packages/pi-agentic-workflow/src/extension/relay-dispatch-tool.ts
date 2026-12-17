@@ -186,6 +186,7 @@ function handoverPrompt(workspace: string, packetDir: string, relayName: string,
     `Read ${JSON.stringify(join(packetDir, "charter.md"))} and ${JSON.stringify(join(packetDir, "status.md"))}.`,
     "The charter is the agreed goal and status.md is the actual baton. Consult the saved history and supporting documents only as needed; do not substitute dispatch prose for the packet.",
     "Check the finish line against the current work and choose the next useful slice.",
+    `When this leg ends the relay: run the close-out ladder — push the branch, open the PR (\`Closes #<issue>\`, the unit doc as verification record), post the /review-change receipt at the PR head, record \`Review: receipt current at <40-hex>[ · pr <url>]\` in status.md, and run \`runner relay check ${relayName}\` to PASS before writing \`State: Complete\`.`,
     "Make progress and the record durable, then hand off once, complete, or signal that you need help.",
   ].join("\n");
 }
