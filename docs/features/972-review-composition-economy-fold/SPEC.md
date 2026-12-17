@@ -310,14 +310,20 @@ and no other writer touches it.
 - **E5** — 2026-12-17, research step (repo-answered receipts, R1) — `rg -n "alternatives" packages/agentic-workflow-schema/src/index.ts` (line 177: `next.alternatives: string[]` — the emission point Q3 names exists), `rg -n "GATE_RECEIPT_FRESHNESS_CODES" packages/agentic-workflow-schema/src/gate-receipt.ts` (line 64: `current, missing, invalid, stale-manifest` — the routing vocabulary stale-→re-run rides), `rg -n "workflow-discipline\|spec-drift" skills/review-change -g '*.md'` (REVIEW_PROCESS.md steps 2–3 carry both axes; `PASS_NAMES` lists neither — the retired surfaces are steps inside the process, not pass skills). Receipts recorded in planning-evidence C4–C7, C11; uncertainties stated in decisions.md Q1–Q3.
 - **E6** — 2026-12-17, `phase-lint docs/features/972-review-composition-economy-fold/SPEC.md` · exit 0 · verdict PASS (11 phases, fingerprint `739b88fc…`); `unit-doc validate` · ok:true (ledgers resolve); `bun scripts/local-gate.mjs` · PASS (23 steps; two repairs en route: reading-coverage row for the new pre-spec, docs-generate projection re-pin).
 - **E7** — 2026-12-17, `runner charter state --guide AGENTS.md --slots "Active objective,Standing requirements"` · exit 1 · both slots `slot absent` (degraded read recorded per DESIGN.md — the owner's request itself fixes this unit's scope; AGENTS.md:462 carries the purpose prose).
+- **P1** — 2026-12-17 22:05, seed step: pre-spec written + gate-passed, unit doc + ledgers created, triage pasted · 033a17c92 — next: research.
+- **P2** — 2026-12-17 22:10, research step: repo-answered receipts (E5) · b5f8466dc — next: design.
+- **P3** — 2026-12-17 22:45, design step: provenance journal, D1/D2/D2a/D2b, ac-hash freeze, brief, projection re-pin, gate PASS · e0fba35ba — next: plan.
+- **P4** — 2026-12-17 23:00, plan step: 11-phase cut, phase-lint PASS, delta claims, E6/E7 · 106336045 — next: execution hand-off question (owner).
 
 ## Next
 
-Design step next — the judgment steps run one per turn-commit; the design step's
-batched ask (DESIGN.md) owns the three open questions in `decisions.md` (Q1
-citation evidence source, Q2 compressed-grammar home, Q3 one-shot emission
-point). The execution hand-off (relay legs or inline `/execute-phase … P1`)
-needs the owner's answer only after design+plan commit.
+The execution hand-off needs the owner's answer (the lane stopped for it per
+the triage block's `relay-seam: ask`):
+
+- **relay legs** — the packet is bootstrapped (charter → SPEC.md, 12 legs = 11
+  phases + 1 coherence review) and leg 1 dispatches on "relay"; or
+- **inline** — `/execute-phase 972-review-composition-economy-fold P1` one
+  phase per turn; the lane resumes after the last phase.
 
 ## References
 
