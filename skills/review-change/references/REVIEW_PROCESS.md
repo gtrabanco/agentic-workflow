@@ -91,9 +91,10 @@
      Cross-check manifest IDs against the governing SPEC so neither silently
      omits a criterion, then map each diff hunk to a criterion — or to `none`.
      Catching a `none`-mapped hunk (silent scope excess) and a criterion marked
-     `unmet`/`untouched` the unit claims delivered stays a `spec-drift` finding;
-     the residual judgment surface (AC wording vs. what shipped) is
-     `review-verify`'s to carry (§ S2). (No SPEC found → note it and skip.)
+     `unmet`/`untouched` the unit claims delivered is this review's finding
+     (the mechanical half stays here); the residual judgment surface (AC
+     wording vs. what shipped) is `review-verify`'s to carry (§ S2).
+     (No SPEC found → note it and skip.)
    - **Workspace state is a precondition, not a finding.** Run
      `git status --porcelain`, and when the branch has an open PR `git fetch` +
      `git status -sb`. Any tracked modification, or being ahead of/behind the
@@ -117,12 +118,13 @@
 
      Run the greps/`git log`/`git status` — don't infer compliance.
 3. **Phase-label and per-phase-doc checks (mechanical, cited where a gate owns
-   them).** The retired `workflow-discipline` checks that a machine gate now
-   owns are cited through step 2's inventory rows (`commit-format`,
-   `docs-language`, `phase-lint-rules`, `normalizer-order`, …). What remains a
-   judgment — a commit landed on the default branch, a phase label in prose not
-   `P1, P2, …` — stays under axis `workflow` and is filed as a finding after the
-   same `git log` / diff read step 2's workspace check already ran.
+   them).** The `workflow-discipline` checks that a machine gate now owns are
+   cited through step 2's inventory rows (`commit-format`, `docs-language`,
+   `phase-lint-rules`, `normalizer-order`, …); the retired pass is named by
+   nothing else. What remains a judgment — a commit landed on the default
+   branch, a phase label in prose not `P1, P2, …` — stays under axis `workflow`
+   and is filed as a finding after the same `git log` / diff read step 2's
+   workspace check already ran.
 4. **Applicable pack passes (the finders).** For each axis the matrix +
    footprint mark as relevant, run the workflow's own internal skill for it
    (`review-code`, `review-security`, `review-verify`, `review-design`,

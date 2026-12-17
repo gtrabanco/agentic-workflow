@@ -3,9 +3,8 @@
 **Default OFF.** No `--adversarial N` flag → today's single-reviewer behavior
 (step 1 above). This mode only replaces the findings-gathering stage (the
 finder passes in step 4) with the N isolated reviewers; the rest of the
-process — SPEC drift, workflow-discipline, synthesis, classification, debt
-transform, manual verification, outcome routing, report — runs once, over the
-fused table.
+process — the gate-citation step, synthesis, classification, debt transform,
+manual verification, outcome routing, report — runs once, over the fused table.
 
 **N semantics.** `--adversarial` flag not passed at all → single-reviewer mode,
 no message (today's default). `--adversarial` passed **without** a valid N
