@@ -254,3 +254,7 @@ trailing prose would land outside it.
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 3871986 | 53 | 152569 | 25465 | 3693952 | 0 | 0 | 247931 | 0 | 2026-12-14 | pi:reconstruct=01a27635-6b29-70f1-a30e-5fb70d05b341 |
 | null | null | null | qwen4-35b-a3b | 0 | 1173954 | 23 | 204180 | 6014 | 963760 | 0 | 567 | 86250 | 0 | 2026-12-17 | pi:reconstruct=01a2824b-dc6c-7053-bbfb-8b9c9e4449fe |
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 301486 | 7 | 46596 | 682 | 254208 | 0 | 0 | 19986 | 0 | 2026-12-17 | pi:reconstruct=01a28250-8aa0-7053-bbfb-8b9ef91efa5b |
+| 55-executable-golden-fixture | fold-findings | 5.1.0-canary.20261217.2 | unlimited:z.ai/glm-5.3-flash | 5 | 11677580 | 73 | 346204 | 20784 | 11310592 | 0 | 0 | 322006 | 538166 | 2026-12-17 | pi:session=01a28501-6064-7066-9703-1cca2967b1d7#fold-findings |
+| 55-executable-golden-fixture | log-session | 5.1.0-canary.20261217.2 | unlimited:z.ai/glm-5.3-flash | 6 | 1180327 | 6 | 6977 | 1766 | 1171584 | 0 | 0 | 21178 | 14636 | 2026-12-17 | pi:session=01a28501-6064-7066-9703-1cca2967b1d7#log-session |
+| 55-executable-golden-fixture | workflow-status | 5.1.0-canary.20261217.2 | deepseek-v4-flash | 2 | 2018033 | 16 | 11252 | 3581 | 2003200 | 0 | 0 | 29467 | 34441 | 2026-12-17 | pi:session=01a28536-832e-7066-9703-1cd801e0bd64#workflow-status |
+| 55-executable-golden-fixture | log-session | 5.1.0-canary.20261217.2 | unlimited:z.ai/glm-5.3-flash | 3 | 768691 | 6 | 120065 | 1970 | 646656 | 0 | 0 | 35812 | 7299 | 2026-12-17 | pi:session=01a28536-832e-7066-9703-1cd801e0bd64#log-session |
