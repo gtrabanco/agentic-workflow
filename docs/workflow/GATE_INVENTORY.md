@@ -182,6 +182,40 @@ alternative — migrating everything — was rejected because a judgment propert
 with a per-run input does not become checkable by writing a script around it; the
 row records that instead of pretending.
 
+### Re-triage sweep — unit 972, slice 1 / #825 S3
+
+The two retired ceremony axes (`workflow-discipline`, `spec-drift`) are
+contained by `review-citation@1`'s citation scope. This sweep records one
+disposition per citation-scope class: a `machine-owner` disposition names the
+file that answers for the class (the inventory row's own pin — a receipt-citing
+class), and a `prose-only` disposition names the durable re-derivation owner the
+row records. The citation step's re-triage report
+(`packages/agentic-workflow/src/review-citation/index.mjs` `retriageReport`) reads
+this block and refuses a class with no row or a disposition that disagrees with
+the inventory row's carrier.
+
+```text
+prose-gate-retriage@1
+gate_class | disposition | owner | note
+commit-format | machine-owner | packages/agentic-workflow/src/runner/ceremony/docs.mjs | evidence via the gate receipt
+phase-lint-rules | machine-owner | packages/agentic-workflow/src/runner/sensors/phase-lint.mjs | evidence via the gate receipt
+diff-guard-unit-size | machine-owner | packages/agentic-workflow/src/runner/sensors/diff-guard.mjs | evidence via the gate receipt
+docs-language | machine-owner | packages/agentic-workflow/test/doc-discipline.test.mjs | evidence via the gate receipt
+normalizer-order | machine-owner | tests/pre-execution-quality.test.mjs | evidence via the gate receipt
+unit-doc-contract | machine-owner | packages/agentic-workflow-schema/test/unit-doc-contract.test.mjs | evidence via the gate receipt
+scaffold-parity | machine-owner | tests/scaffold-parity.test.mjs | evidence via the gate receipt
+red-first-ordering | machine-owner | tests/red-first.test.mjs | evidence via the gate receipt
+machine-ledger-commit | machine-owner | packages/agentic-workflow/test/machine-ledger-policy.test.mjs | evidence via the gate receipt
+test-obligation-tags | machine-owner | packages/agentic-workflow/test/test-obligation-tags.test.mjs | evidence via the gate receipt
+one-findings-carrier | machine-owner | packages/agentic-workflow/test/ledger-ownership.test.mjs | evidence via the gate receipt
+unit-lineage | machine-owner | packages/agentic-workflow/test/obligations-invocation.test.mjs | evidence via the gate receipt
+gate-producer | machine-owner | tests/gate-producer-drift.test.mjs | evidence via the gate receipt
+test-justification | prose-only | skills/unit-lane/references/TESTS.md#The justification line | honest prose-only declaration — judgment-needed
+ask-dont-infer | prose-only | skills/unit-lane/references/DESIGN.md#The all-stages no-assumption rule (`ask-dont-infer@1`, #340) | honest prose-only declaration — judgment-needed
+tests-never-weakened | prose-only | AGENTS.md#Working rules | honest prose-only declaration — judgment-needed
+documentation-currency | prose-only | AGENTS.md#Working rules | honest prose-only declaration — judgment-needed
+```
+
 ## Limits — what this table does not claim
 
 - It does not claim a `script` carrier is complete coverage of the rule. It

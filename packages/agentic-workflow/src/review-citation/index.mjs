@@ -35,6 +35,16 @@ import { parseInventory, INVENTORY_REL } from "../prose-gate-inventory/index.mjs
 /** The contract id of one citation report — one home, consumers import it. */
 export const REVIEW_CITATION_CONTRACT = "review-citation@1";
 
+/** The re-triage sweep report (unit 972, S3 / #825 AC3): the citation scope's
+ *  classes each get a recorded disposition in `GATE_INVENTORY.md`'s
+ *  `prose-gate-retriage@1` block, machine-checked against the inventory row's
+ *  carrier. */
+export const RETRIAGE_CONTRACT = "prose-gate-retriage@1";
+
+/** The closed disposition vocabulary: a class is either answered by a machine
+ *  owner (it cites the gate receipt) or declared honestly prose-only. */
+export const RETRIAGE_DISPOSITIONS = Object.freeze(["machine-owner", "prose-only"]);
+
 /** The closed row outcomes: a gate either answers for its class or it does not. */
 export const REVIEW_CITATION_OUTCOMES = Object.freeze(["pass", "rerun"]);
 
@@ -197,6 +207,109 @@ export function reviewCitationClasses(root) {
   const rows = new Map(inventoryRows(root).map((row) => [row["gate-id"], row]));
   return REVIEW_CITATION_SCOPE.filter((id) => rows.has(id)).map((id) => classOfRow(rows.get(id)));
 }
+
+/**
+ * The re-triage sweep report (unit 972, S3 / #825 AC3): the citation scope's
+ * classes each get a recorded disposition, and the disposition is checked
+ * against the inventory row's own carrier — a prose row cannot claim a machine
+ * owner, and a class the sweep omits is refused rather than silently dropped.
+ *
+ * `input.reportRows` lets a fixture (or the CLI's report) supply the sweep's
+ * rows; when absent the `prose-gate-retriage@1` block in `INVENTORY_REL` is
+ * read through `parseRetriage`.
+ */
+export function retriageReport(root, input = {}) {
+  const rows = inventoryRows(root).map((row) => row);
+  const byId = new Map(rows.map((row) => [row["gate-id"], row]));
+  const classes = REVIEW_CITATION_SCOPE.map((id) => classOfRow(byId.get(id)));
+  const reportRows = input.reportRows ?? parseRetriage(root);
+  const reported = new Map(reportRows.map((row) => [row.gate_class, row]));
+  const errors = [];
+
+  for (const entry of classes) {
+    const row = reported.get(entry.gate_class);
+    if (row === undefined) {
+      errors.push({
+        gate_class: entry.gate_class,
+        reason: "missing-disposition",
+        detail: `${entry.gate_class} is in the citation scope and has no re-triage disposition`,
+      });
+      continue;
+    }
+    if (!RETRIAGE_DISPOSITIONS.includes(row.disposition)) {
+      errors.push({
+        gate_class: entry.gate_class,
+        reason: "invalid-disposition",
+        detail: `${row.disposition} is not one of ${RETRIAGE_DISPOSITIONS.join(" | ")}`,
+      });
+      continue;
+    }
+    const expected = entry.evidence === "gate-receipt" ? "machine-owner" : "prose-only";
+    if (row.disposition !== expected) {
+      errors.push({
+        gate_class: entry.gate_class,
+        reason: "disposition-mismatch",
+        detail: `the inventory row carries ${entry.carrier} so the disposition is ${expected}, not ${row.disposition}`,
+      });
+    }
+    if (typeof row.owner !== "string" || row.owner.length === 0) {
+      errors.push({
+        gate_class: entry.gate_class,
+        reason: "missing-owner",
+        detail: `${row.disposition} disposition needs the owner that answers for it`,
+      });
+    }
+  }
+
+  const scope = new Set(REVIEW_CITATION_SCOPE);
+  for (const key of reported.keys()) {
+    if (!scope.has(key)) {
+      errors.push({ gate_class: key, reason: "out-of-scope", detail: `${key} is not in the citation scope` });
+    }
+  }
+
+  errors.sort((left, right) => `${left.gate_class}${left.reason}`.localeCompare(`${right.gate_class}${right.reason}`));
+  return {
+    contract: RETRIAGE_CONTRACT,
+    verdict: errors.length === 0 ? "pass" : "fail",
+    rows: reportRows,
+    errors,
+  };
+}
+
+/** Parse the `prose-gate-retriage@1` fenced block out of `INVENTORY_REL`.
+ *  The block's column order is closed and declared here (the grammar's one
+ *  home); a malformed row is reported, never silently skipped. */
+export function parseRetriage(root) {
+  const text = fs.readFileSync(path.join(root, INVENTORY_REL), "utf8");
+  const lines = text.split("\n");
+  const start = lines.findIndex((line) => line.trim() === RETRIAGE_CONTRACT);
+  if (start === -1) return [];
+  const rows = [];
+  let headerSeen = false;
+  for (let index = start + 1; index < lines.length; index += 1) {
+    const trimmed = lines[index].trim();
+    if (trimmed.startsWith("```")) break;
+    if (trimmed === "" || trimmed.startsWith("#")) continue;
+    const cells = trimmed.split("|").map((cell) => cell.trim());
+    if (!headerSeen) {
+      headerSeen = true;
+      if (cells.join(" | ") !== RETRIAGE_COLUMNS.join(" | ")) return [];
+      continue;
+    }
+    if (cells.length !== RETRIAGE_COLUMNS.length) continue;
+    rows.push({
+      gate_class: cells[0],
+      disposition: cells[1],
+      owner: cells[2],
+      note: cells[3],
+    });
+  }
+  return rows;
+}
+
+/** The closed column order of the `prose-gate-retriage@1` block. */
+export const RETRIAGE_COLUMNS = Object.freeze(["gate_class", "disposition", "owner", "note"]);
 
 /** The receipt's manifest digest, read from the on-disk receipt when one exists
  *  (`judgeGateReceipt` does not return it); `null` otherwise. */

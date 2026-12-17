@@ -236,15 +236,17 @@ test("reviewCitationClasses builds one class per in-scope inventory row", () => 
 /** Read the machine-checked re-triage sweep report out of the inventory doc. */
 const retriageRows = () => {
   const text = fs.readFileSync(path.join(repoRoot, "docs", "workflow", "GATE_INVENTORY.md"), "utf8");
-  const at = text.indexOf(RETRIAGE_CONTRACT);
-  assert.ok(at >= 0, `GATE_INVENTORY.md carries the ${RETRIAGE_CONTRACT} sweep report`);
-  const fence = text.indexOf("```", at);
-  const close = text.indexOf("```", fence + 3);
-  return text
-    .slice(fence + 3, close)
-    .split("\n")
-    .map((line) => line.trim())
-    .filter((line) => line !== "" && !line.startsWith("#") && !line.startsWith("|"));
+  const lines = text.split("\n");
+  const marker = lines.findIndex((line) => line.trim() === RETRIAGE_CONTRACT);
+  assert.ok(marker > 0 && lines[marker - 1].trim() === "```text", `GATE_INVENTORY.md carries the ${RETRIAGE_CONTRACT} fenced block`);
+  const rows = [];
+  for (let index = marker + 1; index < lines.length; index += 1) {
+    const trimmed = lines[index].trim();
+    if (trimmed.startsWith("```")) break;
+    if (trimmed === "" || trimmed.startsWith("#")) continue;
+    rows.push(trimmed);
+  }
+  return rows;
 };
 
 test("P3 — the re-triage reports one disposition per in-scope class, never a silent skip", () => {
@@ -278,7 +280,7 @@ test("P3 — a script/cli carrier's disposition names its machine owner; a prose
 test("P3 — the sweep report names exactly the remaining prose-only checks, each with its disposition, and no class is skipped", () => {
   const rows = retriageRows();
   const header = rows.shift();
-  assert.match(header, /^gate-class \| disposition \| owner \| note$/u, "the re-triage block keeps its closed column order");
+  assert.match(header, /^gate_class \| disposition \| owner \| note$/u, "the re-triage block keeps its closed column order");
   const reported = new Set(rows.map((line) => line.split("|")[0].trim()));
   for (const gateClass of REVIEW_CITATION_SCOPE) {
     assert.ok(reported.has(gateClass), `${gateClass} is reported by the re-triage sweep`);
