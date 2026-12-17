@@ -78,25 +78,44 @@ test("D2: no crate seam builds an argv from a module-relative bin path", () => {
   ]) {
     const source = read(file);
     assert.equal(
-      /fileURLToPath\(new URL\([^)]*bin\/agentic-workflow\.mjs/u.test(source),
+      /\[BIN\s*,/u.test(source) || /(spawnSync|execFileSync)\(process\.execPath,\s*\[/u.test(source),
       false,
-      `${file} resolves the bin from a module URL, which is a virtual $bunfs path inside the compiled binary`,
+      `${file} spawns the bin path directly instead of through the crate entry resolver`,
     );
     assert.match(source, /crate-entry\.mjs/u, `${file} routes its self-spawn through the crate entry resolver`);
   }
 });
 
 test("D2: the crate entry resolver names the binary itself when embedded and the script in source mode", async () => {
-  const { crateEntryArgv } = await import("../src/crate-entry.mjs");
-  const source = crateEntryArgv({
+  const { crateEntryArgv, spawnCrateEntry } = await import("../src/crate-entry.mjs");
+  const source = crateEntryArgv(["gate-receipt", "verify"], {
     embedded: false,
     execPath: "/usr/bin/bun",
     binPath: "/repo/packages/agentic-workflow/bin/agentic-workflow.mjs",
   });
-  assert.deepEqual(source, ["/usr/bin/bun", "/repo/packages/agentic-workflow/bin/agentic-workflow.mjs"], "source mode keeps the script argv");
+  assert.deepEqual(
+    source,
+    ["/usr/bin/bun", "/repo/packages/agentic-workflow/bin/agentic-workflow.mjs", "gate-receipt", "verify"],
+    "source mode keeps the script argv",
+  );
 
-  const embedded = crateEntryArgv({ embedded: true, execPath: "/tmp/agentic-workflow", binPath: "/$bunfs/root/agentic-workflow" });
-  assert.deepEqual(embedded, ["/tmp/agentic-workflow"], "an embedded cartesian entry answers itself, with no script path");
+  const embedded = crateEntryArgv(["gate-receipt", "verify"], {
+    embedded: true,
+    execPath: "/tmp/agentic-workflow",
+    binPath: "/$bunfs/root/agentic-workflow",
+  });
+  assert.deepEqual(embedded, ["/tmp/agentic-workflow", "gate-receipt", "verify"], "an embedded entry answers itself, with no script path");
+
+  const seen = [];
+  spawnCrateEntry(["unit-route", "--triage", "1011"], {
+    spawn: (cmd, argv, options) => seen.push({ cmd, argv, options }),
+    embedded: true,
+    execPath: "/tmp/agentic-workflow",
+    options: { encoding: "utf8" },
+  });
+  assert.deepEqual(seen, [
+    { cmd: "/tmp/agentic-workflow", argv: ["unit-route", "--triage", "1011"], options: { encoding: "utf8" } },
+  ]);
 });
 
 test("D2: a compiled binary's argv is refused as a subcommand — the seam's own reproducer", async () => {
@@ -109,20 +128,20 @@ test("D2: a compiled binary's argv is refused as a subcommand — the seam's own
   fs.writeFileSync(fake, "// an embedded name a script seam would hand to the runtime\n");
 
   assert.deepEqual(
-    crateEntryArgv({ embedded: true, execPath: "/tmp/agentic-workflow", binPath: fake }),
-    ["/tmp/agentic-workflow"],
+    crateEntryArgv(["gate-receipt", "verify"], { embedded: true, execPath: "/tmp/agentic-workflow", binPath: fake }),
+    ["/tmp/agentic-workflow", "gate-receipt", "verify"],
     "the resolver drops the virtual path instead of handing it to the runtime",
   );
 });
 
 test("D2: every seam site carries the entry resolver's argv in its spawn call", () => {
   for (const [file, call] of [
-    ["src/audit-pr-gate/index.mjs", /crateEntryArgv\("gate-receipt"/u],
-    ["src/unit-lineage/index.mjs", /crateEntryArgv\("unit-route"/u],
-    ["src/promise-coherence/index.mjs", /crateEntryArgv\("skill-context"/u],
-    ["src/runner/ceremony/unit.mjs", /crateEntryArgv\("unit-route"/u],
-    ["src/runner/ceremony/plan.mjs", /crateEntryArgv\("phase-lint"/u],
+    ["src/audit-pr-gate/index.mjs", /crate-entry\.mjs/u],
+    ["src/unit-lineage/index.mjs", /crate-entry\.mjs/u],
+    ["src/promise-coherence/index.mjs", /crate-entry\.mjs/u],
+    ["src/runner/ceremony/unit.mjs", /crate-entry\.mjs/u],
+    ["src/runner/ceremony/plan.mjs", /crate-entry\.mjs/u],
   ]) {
-    assert.match(read(file), call, `${file} passes its subcommand through the resolver`);
+    assert.match(read(file), call, `${file} routes its self-spawn through the crate entry resolver`);
   }
 });

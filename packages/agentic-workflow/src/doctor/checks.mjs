@@ -26,6 +26,7 @@ import { divergenceForText } from "../config/materialize.mjs";
 import { sectionFiles } from "../config/store.mjs";
 import { RUNNER_CANDIDATES, renderInvocation } from "../runner/resolve.mjs";
 import { readShippedResource } from "../shipped-resource.mjs";
+import { crateEntryRest } from "../crate-entry.mjs";
 import { COMPANION_PAIRINGS, GH_PR_EDIT_FLOOR, NODE_ENGINE } from "./vocabulary.mjs";
 import { evaluateRelay, relayEvidence } from "./relay.mjs";
 import { evaluateVehicle, piAgentDir, vehicleEvidence } from "./vehicle.mjs";
@@ -77,7 +78,7 @@ function mergeInstaller(ops, drivers) {
       return {
         id: "merge-drivers",
         program: ops.runtime ?? process.execPath,
-        args: [MERGE_INSTALLER_BIN, command, "--install"],
+        args: crateEntryRest([command, "--install"], { binPath: MERGE_INSTALLER_BIN }),
         cwd: ops.root,
         display: `runner ${command} --install`,
         label,

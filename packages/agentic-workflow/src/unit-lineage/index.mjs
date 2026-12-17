@@ -68,6 +68,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { parseUnitDocPhases, sectionBounds } from "../runner/unit-doc-phases.mjs";
+import { spawnCrateEntry } from "../crate-entry.mjs";
 
 /**
  * The runner's bin: the two runtime commands this gate re-derives its verdict
@@ -76,6 +77,12 @@ import { parseUnitDocPhases, sectionBounds } from "../runner/unit-doc-phases.mjs
  * project it judges.
  */
 const BIN = fileURLToPath(new URL("../../bin/agentic-workflow.mjs", import.meta.url));
+
+/** Run one crate command through the entry resolver: the binary answers itself
+ *  when embedded, the script under the runtime in source mode (unit 1011 F2). */
+function spawnCrate(rest, options) {
+  return spawnCrateEntry(rest, { spawn: spawnSync, options, binPath: BIN });
+}
 
 /** Unescaped-pipe cell split — a markdown table escapes a literal `\|`. */
 const CELL_RE = /(?<!\\)\|/;
@@ -378,7 +385,7 @@ function resolveUnitDir(root, token) {
 
 /** Run `unit-route.mjs --triage` over the unit and parse its fixed block. */
 function rederiveTriage(root, slug) {
-  const r = spawnSync(process.execPath, [BIN, "unit-route", "--triage", slug], {
+  const r = spawnCrate(["unit-route", "--triage", slug], {
     cwd: root, encoding: "utf8", timeout: 60000, env: { ...process.env, UNIT_ROUTE_REPO: root },
   });
   if (r.status !== 0) {
@@ -396,7 +403,7 @@ function rederiveTriage(root, slug) {
 /** Run the receipt verifier; only exit 0 (a current PASS) opens the legacy path. */
 function verifyLegacyReceipt(root, kind, slug) {
   const unitId = kind === "fix" ? `fix-${slug}` : slug;
-  const r = spawnSync(process.execPath, [BIN, "pre-execution-snapshot", "verify", "--stage", "plan", "--unit", unitId, "--root", root], {
+  const r = spawnCrate(["pre-execution-snapshot", "verify", "--stage", "plan", "--unit", unitId, "--root", root], {
     cwd: root, encoding: "utf8", timeout: 120000,
   });
   if (r.status === 0) return { ok: true };

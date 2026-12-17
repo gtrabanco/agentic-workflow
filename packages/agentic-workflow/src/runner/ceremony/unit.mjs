@@ -21,6 +21,7 @@ import {
   readRoadmapIndex,
   roadmapSection,
 } from "../../index-document.mjs";
+import { crateEntryRest } from "../../crate-entry.mjs";
 
 const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const TEMPLATES = { fix: "docs/fix/_TEMPLATE/SPEC.md", feature: "docs/features/_TEMPLATE/SPEC.md" };
@@ -73,7 +74,9 @@ function runUnitRoute(args, cwd) {
   let stdout = "";
   let code = 0;
   try {
-    stdout = execFileSync(process.execPath, [BIN, "unit-route", ...args], { cwd, encoding: "utf8", env: { ...process.env, UNIT_ROUTE_REPO: cwd } });
+    stdout = execFileSync(process.execPath, crateEntryRest(["unit-route", ...args], { binPath: BIN }), {
+      cwd, encoding: "utf8", env: { ...process.env, UNIT_ROUTE_REPO: cwd },
+    });
   } catch (err) {
     code = err.status ?? 1;
     stdout = (err.stdout ?? "") + (err.stderr ?? "");

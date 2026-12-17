@@ -29,6 +29,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { crateEntryLine } from "../crate-entry.mjs";
 
 import { findOnPath } from "../doctor/probes.mjs";
 
@@ -47,7 +48,6 @@ export const SHIM_NAME = "gh";
 
 /** The crate's own bin, so the default trampoline needs no download. */
 const CRATE_BIN = fileURLToPath(new URL("../../bin/agentic-workflow.mjs", import.meta.url));
-
 /** A single-quoted shell word, safe for any path. */
 function shellQuote(value) {
   return `'${String(value).replace(/'/gu, `'\\''`)}'`;
@@ -60,7 +60,9 @@ function shellQuote(value) {
 export function defaultRunner({ env = process.env, execPath = process.execPath } = {}) {
   const override = String(env.AGENTIC_WORKFLOW_RUNNER ?? "").trim();
   if (override !== "") return override;
-  return `${execPath} ${CRATE_BIN}`;
+  // The crate entry for this process: the binary answers itself when embedded,
+  // the script under the runtime in source mode (unit 1011 F2).
+  return crateEntryLine({ execPath, binPath: CRATE_BIN });
 }
 
 /**
