@@ -248,6 +248,8 @@ export interface ProfileFallbackConfig {
   resume: ProfileFallbackResume;
   retryAfterSeconds: number;
   onCreditLimit: ProfileFallbackOnCreditLimit;
+  /** Persist a flow demotion across sessions; false keeps it in memory only. */
+  persist: boolean;
 }
 
 export const DEFAULT_PROFILE_FALLBACK: Readonly<ProfileFallbackConfig> = {
@@ -255,6 +257,7 @@ export const DEFAULT_PROFILE_FALLBACK: Readonly<ProfileFallbackConfig> = {
   resume: "continue",
   retryAfterSeconds: 86400,
   onCreditLimit: "fall-to-next",
+  persist: true,
 };
 
 export interface ProfileCandidate {
@@ -262,6 +265,8 @@ export interface ProfileCandidate {
   builtIn: boolean;
   route: Route;
   declared: { model: boolean; thinking: boolean };
+  /** True when the route is a user-declared per-command route (`commands.<name>`). */
+  explicitModel: boolean;
 }
 
 export interface Route {

@@ -108,8 +108,8 @@ export function resolveProfileChain(
       continue;
     }
 
-    const routeFile: RouteFile | undefined =
-      def.commands?.[command] ?? def.default;
+    const commandRoute = def.commands?.[command];
+    const routeFile: RouteFile | undefined = commandRoute ?? def.default;
     if (routeFile === undefined) {
       continue;
     }
@@ -148,12 +148,16 @@ export function resolveProfileChain(
     };
 
     const builtIn = entry !== undefined && config.profiles[name] === undefined;
+    // Explicit means a user-declared per-command route in any profile; a
+    // profile's `default` route and preset-contributed routes stay inherited.
+    const explicitModel = !builtIn && commandRoute !== undefined && declared.model;
 
     candidates.push({
       profile: name,
       builtIn,
       route,
       declared,
+      explicitModel,
     });
   }
 

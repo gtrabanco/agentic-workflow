@@ -1,4 +1,5 @@
 import type { ThinkingLevel } from "../config/types.js";
+import type { ProfileDemotion } from "./state.js";
 
 /**
  * The command-surface vocabulary (SPEC "Command surface (api)").
@@ -166,6 +167,8 @@ export const SETTINGS_COMMAND_ALIAS = "aw-settings";
 export interface RoutingControls {
   inFlight(): boolean;
   undoInFlight(): Promise<boolean>;
-  /** Clear the recorded profile demotion (feature 63 rotate action). */
+  /** The active profile demotion, when one is recorded (visible/clearable). */
+  profileDemotion?(): ProfileDemotion | undefined;
+  /** Clear the recorded profile demotion (feature 63 rotate action, issue #1032). */
   clearProfileDemotion?(): boolean;
 }

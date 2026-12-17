@@ -430,15 +430,11 @@ test("S4: persist:false keeps the demotion in memory only while still governing 
 
   const freshSession = createSession({
     config,
-    models: { "fb/1": true },
+    models: { "w/1": true, "fb/1": true },
     profileState: imStore,
     knownCommands: ["plan-feature", "design-feature", "agentic-workflow-settings"],
   });
-  const third = await freshSession.dispatch(
-    { name: "plan-feature", skill: "plan-feature" },
-    "",
-    { find: (provider, id) => ({ provider, id }), hasConfiguredAuth: () => true },
-  );
+  const third = await freshSession.dispatch({ name: "plan-feature", skill: "plan-feature" }, "");
   assert.equal(third.status, "dispatched");
   assert.deepEqual(freshSession.log.setModel, ["w/1"], "no persisted demotion survived into a new router");
 });

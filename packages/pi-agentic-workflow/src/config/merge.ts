@@ -119,6 +119,7 @@ function mergeProfileFallback(
     resume: pick(DEFAULT_PROFILE_FALLBACK.resume, projectFb?.resume, globalFb?.resume),
     retryAfterSeconds: pick(DEFAULT_PROFILE_FALLBACK.retryAfterSeconds, projectFb?.retryAfterSeconds, globalFb?.retryAfterSeconds),
     onCreditLimit: pick(DEFAULT_PROFILE_FALLBACK.onCreditLimit, projectFb?.onCreditLimit, globalFb?.onCreditLimit),
+    persist: pick(DEFAULT_PROFILE_FALLBACK.persist, projectFb?.persist, globalFb?.persist),
   };
 }
 

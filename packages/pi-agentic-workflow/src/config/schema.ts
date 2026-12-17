@@ -206,17 +206,17 @@ function checkProfileOrder(value: unknown, issues: ConfigIssue[]): string[] | un
 }
 
 /** Strict validator for the `profileFallback` object (feature 63). */
-const PROFILE_FALLBACK_KEYS = new Set(["applyTo", "resume", "retryAfterSeconds", "onCreditLimit"]);
+const PROFILE_FALLBACK_KEYS = new Set(["applyTo", "resume", "retryAfterSeconds", "onCreditLimit", "persist"]);
 
 function checkProfileFallback(value: unknown, issues: ConfigIssue[]): NonNullable<ConfigFile["profileFallback"]> | undefined {
   if (!isRecord(value)) {
-    issues.push({ path: "$.profileFallback", message: "must be an object with applyTo, resume, retryAfterSeconds, onCreditLimit" });
+    issues.push({ path: "$.profileFallback", message: "must be an object with applyTo, resume, retryAfterSeconds, onCreditLimit, persist" });
     return undefined;
   }
   const out: NonNullable<ConfigFile["profileFallback"]> = {};
   for (const key of Object.keys(value)) {
     if (!PROFILE_FALLBACK_KEYS.has(key)) {
-      issues.push({ path: `$.profileFallback.${key}`, message: `unknown profileFallback key "${key}" (allowed: applyTo, resume, retryAfterSeconds, onCreditLimit)` });
+      issues.push({ path: `$.profileFallback.${key}`, message: `unknown profileFallback key "${key}" (allowed: applyTo, resume, retryAfterSeconds, onCreditLimit, persist)` });
       continue;
     }
     const v = value[key];
@@ -243,6 +243,12 @@ function checkProfileFallback(value: unknown, issues: ConfigIssue[]): NonNullabl
         issues.push({ path: "$.profileFallback.onCreditLimit", message: `must be one of ${PROFILE_FALLBACK_ON_CREDIT_LIMIT.join(", ")}` });
       } else {
         out.onCreditLimit = v as typeof PROFILE_FALLBACK_ON_CREDIT_LIMIT[number];
+      }
+    } else if (key === "persist") {
+      if (typeof v !== "boolean") {
+        issues.push({ path: "$.profileFallback.persist", message: "must be a boolean" });
+      } else {
+        out.persist = v;
       }
     }
   }
