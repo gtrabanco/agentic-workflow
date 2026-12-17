@@ -1,10 +1,10 @@
 # Baton — 1011-aot-runner-binary
 
 State: Active
-Legs: 7 → 8
-Phase: P8
-Location: branch `feat/1011-aot-runner-binary` @ 854405d69
-Progress: P1–P7 executed and committed.
+Legs: 8 → 9
+Phase: P8 done — final coherence review due
+Location: branch `feat/1011-aot-runner-binary` @ 008cd0991
+Progress: P1–P8 executed and committed.
   - P1 (leg 1): the two computed dynamic imports are de-dynamized —
     `staged-verification/index.mjs` `readGateSteps` reads the gate script's `STEPS` export from
     source text with a literal scan; `doc/embeddings.mjs` `resolveTransport` loads the
@@ -70,7 +70,7 @@ Progress: P1–P7 executed and committed.
     `journal headless --json` exit 0 wrote a real fragment (AC1/O4); compiled-vs-source
     `help --json` and `help runner` byte-identical from the same project root (O11).
 Evidence: `docs/features/1011-aot-runner-binary/SPEC.md` `## Log` E11 / P4 (P1), E12 / P5 (P2),
-E13 / P6 (P3), E14 / P7 (P4), E15 / P8 (P5), E16 / P9 (P6), E17 (P7).
+E13 / P6 (P3), E14 / P7 (P4), E15 / P8 (P5), E16 / P9 (P6), E17 (P7), E18 (P8).
 Checks:
   - P7: `bun test tests/aot-artifact-verification.test.mjs` → 6 pass / 0 fail (observed red
     first on the missing exports); `bun test tests/compile-surface.test.mjs
@@ -96,16 +96,31 @@ run on any available toolchain (a human-dependent environment gap). What IS achi
 1.4.5, demonstrated: `bun build --compile` (no `--trim`) with the 4 `--asset` files compiles
 the host binary and it answers identically to source; the #1015 reproducer passes through a
 symlink; the trim-receipt probe degrades visibly (`unavailable`).
+  - P8 (leg 8, commits `3e65d789d`, `552e54fd9`, `008cd0991`; plus the gate-repair commits
+    `dabbafac4`, `cb3091d69`): the roadmap row's slug settled to the doc folder's slug through
+    the crate's own writer (`roadmap rowUpsert`, expected revision `e9f4c377` → `c02114fc`),
+    `runner roadmap-settle` PASS 0 violations (the pre-existing slug drift is gone); the
+    unit doc gains the pasted `## Triaged steps` block (the plan's paste verbatim against
+    `unit-route --triage`); `planning-obligations.md` status cells normalized to the closed
+    tokens with evidence moved into the evidence cell (O1 → verified; O10/O13/O14 verified on
+    E18; O3 → `n/a: the trim-receipt command needs bun ≥1.5, which does not exist upstream`);
+    the RUNNER.md projection digest rebound after the P6 prose re-pin (`reboundContentHashes`,
+    bundle-skills now passes); the `SKILL_CONTEXT_BUDGETS.json` 1011 narration re-stated so
+    `promise-coherence` derives its line ceiling; `tests/release-binary.test.mjs` obligation
+    tag word fixed to the published `distribution-contract`; the reading-coverage ledger
+    row for the 1011 pre-spec added. Full `bun scripts/local-gate.mjs --jobs 4` → PASS
+    (20 steps, 335 s, root-suite 81 suites + crate-suite-bun 197 suites exit 0).
 Gaps remaining to the finish line:
-  - P8 roadmap settle after a PR exists (the pre-existing roadmap slug drift makes
-    `runner roadmap-settle` red on the live tree — settle it at P8; needs the PR URL).
-  - The close-out ladder (evidence, coherence review, docs, release) and the final review.
+  - The final coherence review (the `coherence-review` leg the packet's tier routing names:
+    strong tier, `commands.review-change`). P1–P8 are recorded; `unit-route 1011-aot-runner-binary`
+    refuses because the roadmap row is still `idea` (not `done`) — the `done · [#N](<pr-url>)`
+    status write is the PR-open step and no PR exists yet.
+  - The close-out ladder: docs, release; the PR itself does not exist yet (gh pr list → empty).
   - O3 / AC2's trim receipt awaits a bun ≥1.5 toolchain that does not exist upstream (recorded
-    planned, not claimed).
-Evidence: `docs/features/1011-aot-runner-binary/SPEC.md` · its `## Log` `E` lines ·
-`planning-obligations.md` (O2/O4/O5/O6/O7/O8/O9/O11/O12/O15/O16 verified; O1 `in-progress` —
-gate exit blocked by the two base reds; O3 planned — toolchain gap; O10/O13/O14 satisfied).
-Review: pending (final review at the P8 close-out leg)
+    n/a with its reason; never claimed).
+Evidence: `docs/features/1011-aot-runner-binary/SPEC.md` · its `## Log` `E` lines (E1–E18) ·
+`planning-obligations.md` (15 verified incl. O1/O10/O13/O14 on E18; O3 `n/a: <reason>` inline).
+Review: pending — final coherence review due (attempt 0 of the 3-attempt budget)
 Blockers: none
 
 ## Tier routing
