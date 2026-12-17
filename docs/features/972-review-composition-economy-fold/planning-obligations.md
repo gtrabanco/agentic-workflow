@@ -1,0 +1,25 @@
+# Planning obligations — 972 review-composition-economy-fold
+
+Ledger column order and status vocabulary owned by
+`skills/pre-execution-review/references/LEDGERS.md` §2. One row per normative
+behaviour, compatibility invariant, affected use case, and required failure
+state; before the unit ships, every row is `verified` (or an evidenced `n/a`).
+
+| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
+|---|---|---|---|---|---|---|---|---|
+| O1 | AC1/#825 | a standard-tier review's ceremony axes (workflow-discipline, spec-drift) fold into the findings table from gate receipts/prose-only marks — no LLM pass spins up for them | P1 | P1 | glm | `bun test packages/agentic-workflow/test/gate-receipt*.test.mjs` (beside change) | citation rows carrying digest-as-evidence in the synthesized table | planned |
+| O2 | AC2/#825 | a stale gate receipt produces a `re-run` finding, never a silent pass | P1 | P1 | glm | the citation step's suite (new, red-first) | stale-fixture case in the suite, observed red before the step lands | planned |
+| O3 | S2/#825 | spec-drift's residual judgment surface (AC wording vs what shipped) is answered by `review-verify`, not a separate pass | P1 | P1 | glm | `rg -n "spec-drift" skills/review-verify` names the absorbed surface; review-verify's suite green | before/after grep + suite run | planned |
+| O4 | S3/#825 | the two passes' remaining prose-only checks each carry a machine owner or an honest `prose-only` declaration | P1 | P1 | glm | `bun scripts/prose-gate-inventory.mjs` (the re-triage run) | the sweep's report naming each check's disposition | planned |
+| O5 | AC4/#827 | a `standard`+`small` unit runs the compressed lane and produces the same durable records (unit doc, log, fused review receipt) with no research/SPEC expansion artifacts | P2 | P2 | glm | the compressed variant's grammar suite (new, red-first) + `runner scaffold-contract check` | the variant's grammar pinned; durable-records list byte-matched to standard lane's | planned |
+| O6 | AC5/#827 | a `high` signal on the same paths expands the ceremony with no extra decision — the size licence never overrides a high signal | P2 | P2 | glm | prose gates (`docs-language`, `skill-lint`) on the edited risk-tiers.md | the per-tier table's row states the high licence verbatim | planned |
+| O7 | S6/#827 | `ceremony-profile@1` gains the profile slot the compressed pieces map to — adopted projects opt in, no silent behavior change | P2 | P2 | glm | `bun run test` in packages/agentic-workflow-schema (exit 0) | the slot's vocabulary + schema suite red-first | planned |
+| O8 | S7/#827 | the diff-size guard, path-protection and scope guards stay the expanders — a compressed lane outgrowing `small` re-routes fail-closed | P2 | P2 | glm | prose gates + the lane's own guard references | the re-route sentence in risk-tiers.md's row | planned |
+| O9 | AC7/#826 | the next small eligible fix reaches the `one-shot` quote with its six-condition checklist rendered; consent explicit per unit | P3 | P3 | glm | `bun test packages/agentic-workflow/test/` (triage/route suites beside change) | the quote block's rendered checklist fixture | planned |
+| O10 | AC8/#826 | a non-eligible unit shows one-shot as not quoted (unmet conditions named), never silently skipped | P3 | P3 | glm | the same suites (unmet fixture) | the unmet-conditions rendering in the quote's refusal path | planned |
+| O11 | S9/#826 | `workflow-status` emits the one-shot route in `next.alternatives` when in-scope work matches the work matches the conditions | P3 | P3 | glm | `bun test packages/agentic-workflow/test/workflow-status-*.test.mjs` | the alternatives entry with its condition checklist in the envelope | planned |
+| O12 | S10/#826 | the conditions' evidence requirements stay unchanged — reach changes, never safety | P3 | nothing reopens the conditions | glm | `rg -n "six conditions" skills/triage-issue/references/ISSUE_PROCESS.md` unchanged (diff review) | the ISSUE_PROCESS conditions block byte-identical | planned |
+| O13 | AC10 | all existing suites pass; `bun scripts/local-gate.mjs` exit 0 at close | P4/P5 | P4/P5 | glm | `bun scripts/local-gate.mjs` | gate output at close, exit 0 | planned |
+| O14 | AC3/AC6/AC9 | the three cost ACs' measured halves need post-landing runs — never claimed before the sample exists | close | — | glm | the unit doc's Evidence records the posture; aggregation on #812's re-measure | the unit doc's Future row stays open until the sample exists | planned |
+| O15 | IR4 | red-first suites beside each change land in their own commit before their implementation | all | all | glm | `bun scripts/red-first.mjs` (the gate's step) | the unit doc's Log carries both SHAs per suite | planned |
+| O16 | IR15 | the rules that judge this change are read from a revision the change cannot modify — a diff touching a declared supervisory surface emits a named typed finding | review | P4/P5 | glm | `bun test tests/normative-drift.test.mjs tests/self-supervising-diff.test.mjs` | the suites' runs recorded in Evidence | planned |
