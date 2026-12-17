@@ -103,6 +103,15 @@ export function compileArgv({ entry = "bin/agentic-workflow.mjs", outfile } = {}
   return argv;
 }
 
+/** The crate's own manifest version — the version key the marker carries. */
+export function crateVersion(packageDir = CRATE_PACKAGE_DIR) {
+  try {
+    return JSON.parse(readFileSync(path.join(packageDir, "package.json"), "utf8")).version ?? "0.0.0";
+  } catch {
+    return "0.0.0";
+  }
+}
+
 /** The compiled binary path for one target. */
 export function compileBinaryPath({ outdir = COMPILE_OUTDIR, target = HOST_TARGET } = {}) {
   const name = target === HOST_TARGET ? "agentic-workflow" : `agentic-workflow-${target}`;
@@ -202,21 +211,36 @@ export function compileState({ outfile, markerPath, hash }) {
 }
 
 /**
+ * The bun version string through the same injected spawn seam: the floor check
+ * reads the real toolchain, never an environment assumption. A probe that does
+ * not answer returns null (the compile then refuses as unavailable).
+ */
+export function probeBunVersion(spawn) {
+  const result = spawn("bun", ["--version"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  if (result.error || result.status !== 0) return null;
+  return String(result.stdout ?? "").trim() || null;
+}
+
+/**
  * Run the compile: one injected spawn, three outcomes. A below-floor bun never
- * starts a build — the refusal names the floor and the install hint (D5).
+ * starts a build — the refusal names the floor and the install hint (D5). The
+ * version is injected when a caller already knows it; otherwise the probe
+ * asks the toolchain itself.
  */
 export function ensureCompileBuild({
   packageDir = CRATE_PACKAGE_DIR,
-  bunVersion = process.env.BUN_VERSION ?? null,
+  bunVersion = null,
   target = HOST_TARGET,
   outdir = COMPILE_OUTDIR,
   version = "0.0.0",
   spawn,
 } = {}) {
-  if (bunVersion !== null && !bunVersionAtLeast(bunVersion)) {
+  const resolvedVersion = bunVersion === null ? probeBunVersion(spawn) : bunVersion;
+  if (resolvedVersion === null) return { outcome: "unavailable", detail: "bun is not available on PATH (ENOENT)" };
+  if (!bunVersionAtLeast(resolvedVersion)) {
     return {
       outcome: "below-floor",
-      detail: `bun ${bunVersion} is below the compile floor ${MIN_COMPILE_BUN_VERSION} — bun upgrade (or curl -fsSL https://bun.sh/install | bash) then re-run`,
+      detail: `bun ${resolvedVersion} is below the compile floor ${MIN_COMPILE_BUN_VERSION} — bun upgrade (or curl -fsSL https://bun.sh/install | bash) then re-run`,
     };
   }
   if (target === null) {

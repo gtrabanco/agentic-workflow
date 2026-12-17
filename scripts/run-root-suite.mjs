@@ -76,6 +76,7 @@ import {
   compileHashMarker,
   compileMarkerPath,
   compileState as defaultCompileState,
+  crateVersion,
   devInstallGate,
   ensureCompileBuild,
 } from "./compile-surface.mjs";
@@ -270,7 +271,7 @@ export function runDevCompileHook({
   env = process.env,
   target = HOST_TARGET,
   outdir = COMPILE_OUTDIR,
-  version = "0.0.0",
+  version = crateVersion(),
   compileState = null,
   build = null,
 } = {}) {

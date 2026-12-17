@@ -32,18 +32,10 @@ if (requestedTarget === null) {
 }
 
 const manifest = JSON.parse(await import("node:fs").then((fs) => fs.readFileSync(path.join(packageDir, "package.json"), "utf8")));
-const bunVersion = (() => {
-  try {
-    const probe = spawnSync("bun", ["--version"], { encoding: "utf8" });
-    return probe.status === 0 ? probe.stdout.trim() : null;
-  } catch {
-    return null;
-  }
-})();
 
 const result = ensureCompileBuild({
   packageDir,
-  bunVersion,
+  bunVersion: null,
   target: requestedTarget,
   outdir: COMPILE_OUTDIR,
   version: manifest.version,
