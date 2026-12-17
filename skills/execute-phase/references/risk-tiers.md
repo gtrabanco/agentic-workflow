@@ -68,13 +68,29 @@ followed identically on either route — the resolver is what keeps the two answ
 byte-identical for one scope. A caller that supplies none analyses the change
 set's own files only and never guesses a capability.
 
-## The three tiers
+## The three tiers (and the one size modulation)
+
+Three tiers decide what the work owes; a fourth row modulates the `standard`
+tier when the change is also `size_tier: small` (the row states its own limit).
 
 | Tier | What it owes | Verification |
 |---|---|---|
 | `passive` | inline work, **no unit doc ceremony**: no unit folder, no phases, no evidence table, no review pass | structural readback (below) |
 | `standard` | the current unit-doc ceremony: the unit doc with its `## Tasks` phases, `## Log` evidence lines, and the declared gates | the project's gates; closeout is receipt-only on the machine gate (`runner audit-pr-gate evaluate` over the `review-change:pass` receipt + the `gate-receipt@1`) |
+| `size_tier:small` | a **modulation of `standard`**, never a tier of its own: a **compressed one-doc lane** — investigate, design and plan fold into one short unit doc (objective, ACs, tasks; no separate research/design artifact), then implement + log, **one fused review run**, and **no `audit-pr` session** | the same gates the `standard` tier owes, condensed into the one doc; the fused review's receipt is the durable review record |
 | `high` | the unit-doc ceremony **plus** a named high-risk item in the unit doc's `Impact`/`Non-goals` half, and the full review pass | `/review-change`, then `/audit-pr` before merge |
+
+**The `size_tier:small` row modulates, never replaces (slice 2, #827).**
+`size_tier` is a different fact from the risk tier (the verdict block above), so
+the row only modulates the `standard` lane the tier already chose; a unit that
+classifies `prose`, `passive` or `high` keeps its own ceremony. The `high`
+licence never yields to the size licence: a `high` signal on the same paths
+keeps the full ceremony with no extra decision (AC5), and a compressed lane that
+outgrows `small` **re-routes to the full ceremony by the existing fail-closed
+rule** — the **diff-size guard**, **path-protection** and the **scope guard**
+stay as the expanders, so the lane may grow into the standard ceremony and never
+the other way. The modulation is the charter's to adopt, never a silent change
+to an install that never declared it (the `ceremony-profile@1` slot).
 
 **The closeout is tier-gated (unit 974 S3, #829).** The `audit-pr` **session** runs
 for the `high` tier only: its ordered terminal stage (`/review-change`, then
@@ -166,4 +182,5 @@ answers:
 | `unit-lane` triage | the verdict, to route the unit (`passive` → the carrier, otherwise the unit doc) | re-derives or overrides it |
 | `execute-phase` | `task_size.ceremony` + `task_size.verification` for the work it is executing | lets a phase lower its own tier |
 | `workflow-status` | the classifier's verdict for the branch in scope, as `detail.risk_tier` | computes a tier of its own |
+| `execute-phase` on a `standard` unit | `detail.size_tier`: `small` selects the compressed row of the table above | lets the size licence lower a `high` signal or escape the expanders |
 | any driver | the ceremony CLI's JSON | accepts a tier from a prompt |
