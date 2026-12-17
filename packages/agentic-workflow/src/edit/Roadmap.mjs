@@ -744,6 +744,19 @@ function fixTableShape(content) {
  * `keyLinkBase` is composing the cell for a **create** only.
  */
 function fixRowUpsertEdits(content, { issue, url, keyLinkBase, topic, status, notes }) {
+  // The key cell is the row's identity, so a payload that cannot name a real
+  // issue number is refused before the table shape is even consulted: the old
+  // create arm composed `[#undefined](url)` and returned a failing receipt
+  // with exit 0 (issue #1035). `key-placeholder` is the Features table's code
+  // for the same template-literal hole; here it rides the existing
+  // `invalid-document` refusal reason because the writer's closed vocabulary
+  // carries no second code for it.
+  const issueNumber = issue === undefined || issue === null ? "" : String(issue).trim();
+  if (!/^[1-9]\d*$/u.test(issueNumber)) {
+    return shapeRefusal(
+      `key-placeholder — a Fixes row's key cell needs a positive issue number; got ${JSON.stringify(issue)}${url === undefined ? "" : ` with url '${url}'`}`,
+    );
+  }
   const shape = fixTableShape(content);
   if (!shape.ok) return shape;
   const { lines, offsets, total, end, sepIdx, columns, keyColumn } = shape;
@@ -751,9 +764,9 @@ function fixRowUpsertEdits(content, { issue, url, keyLinkBase, topic, status, no
   // An explicit url is the caller declaring the key; a keyLinkBase composes one
   // from the issue number when the row is created. Neither is a licence to
   // repoint an existing row (issue #925 S4).
-  const declaredKey = url !== undefined ? `[#${issue}](${url})` : undefined;
+  const declaredKey = url !== undefined ? `[#${issueNumber}](${url})` : undefined;
   const createdKey = declaredKey
-    ?? (keyLinkBase === undefined ? String(issue) : `[#${issue}](${String(keyLinkBase).replace(/\/+$/u, "")}/${issue})`);
+    ?? (keyLinkBase === undefined ? issueNumber : `[#${issueNumber}](${String(keyLinkBase).replace(/\/+$/u, "")}/${issueNumber})`);
   const rowLine = (existing, existingKeyCell) =>
     `| ${columns
       .map((cell, i) => {
@@ -769,7 +782,7 @@ function fixRowUpsertEdits(content, { issue, url, keyLinkBase, topic, status, no
 
   for (let i = sepIdx + 1; i < end && /^\s*\|/.test(lines[i]); i += 1) {
     const cells = rowCells(lines[i]);
-    if (issueKeyInCell(cells[keyColumn] ?? "") !== String(issue)) continue;
+    if (issueKeyInCell(cells[keyColumn] ?? "") !== issueNumber) continue;
     const ownKey = cells[keyColumn] ?? "";
     // The row's key cell is its identity (issue #925's key column): a caller
     // url that composes a different cell is a conflict, never a silent move.
@@ -777,7 +790,7 @@ function fixRowUpsertEdits(content, { issue, url, keyLinkBase, topic, status, no
       return {
         ok: false,
         reason: "key-moved",
-        detail: `the row keyed ${String(issue)} carries key cell '${ownKey}' — the caller's url composes '${declaredKey}'; pass the row's own link or leave the url out`,
+        detail: `the row keyed ${issueNumber} carries key cell '${ownKey}' — the caller's url composes '${declaredKey}'; pass the row's own link or leave the url out`,
       };
     }
     return { ok: true, edits: [{ start: offsets[i], end: offsets[i] + lines[i].length, replacement: rowLine(cells, ownKey) }] };
