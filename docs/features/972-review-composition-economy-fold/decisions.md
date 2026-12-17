@@ -78,3 +78,15 @@ id | date | type | question | blocks | search-receipt | options | route
   delta claim was settled by provenance (CLAIM-001..005 read from the lane's
   own rules and the triage block); the ACs are the plan's input, not
   re-decided; the empty-backlog line is recorded per PLAN.md §Stage 3.
+
+## Path-protection records (unit 972)
+
+Append-only rows the Tier 1 checkpoint gate verifies. See the
+`path-protection-records@1` grammar in the turn contract
+(`skills/orchestration-envelope/references/TURN_CONTRACT.md`).
+
+```text
+path-protection-records@1
+kind | paths | phase | date | authority | justification
+justification | tests/risk-tier-ceremony.test.mjs | P4 | 2026-12-18 | execute-phase | the P4 red-first case for S4/S7 lands in the suite that already protects risk-tiers.md (its obligation tag names that surface); it adds cases only and weakens no existing assertion
+```
