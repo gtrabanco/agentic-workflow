@@ -377,42 +377,44 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **P12 work** — 2026-12-17, relay leg 11 — close-out: the two carried debts closed (`.changeset/812-review-system-fold.md` E30, roadmap row 812 re-slugged by the writer E31), the three root-suite reds repaired at their owners (E32/E33), `bun scripts/local-gate.mjs` exits 0 (G1). `planning-obligations.md` rows O16/O17 remain to be flipped after the review step (O16's review sweep note, O17's G line — this line). `## Next` → the review step (REVIEW-VERDICT + the review-change receipt).
 - **R1** — 2026-12-17, relay leg 11 (P12) — review at HEAD `8c0f736ee`:
 
-  ```text
-  REVIEW-VERDICT: PASS
-  - Findings: 0 material, 3 report-notes
-  - Evidence reproduced: yes — every E row re-run at HEAD 8c0f736ee: the
+```text
+REVIEW-VERDICT: PASS
+- Findings: 0 material, 3 report-notes
+- Evidence reproduced: yes
+- AC integrity: unchanged from triage
+```
+
+  - Evidence reproduced (detail): every E row re-run at HEAD 8c0f736ee — the
     ceremony-re-measure run prints all 5 pieces (AC2), `rg judge-immunity
-    AGENTS.md` → one IR15 row `materialized: self-supervising-diff` (AC3),
-    the audit table's decline row `#813 … declined` (AC4), the recall eval
-    folder + report (AC5), `findings-corpus` named in ISSUE_PROCESS.md (AC6),
-    `#1002` cross-referenced 12× not duplicated (AC7), the campaign CSV +
-    2 ATTRIBUTION rows (AC8), the ladder's 2612.02313 measure-first paragraph
-    (AC9), `declaredGateAbsence` + the n/a branch (AC10), `MODEL_CAPABILITIES`
-    + `onCreditLimit` (AC11), `bun scripts/local-gate.mjs` exits 0 (AC12/G1);
+    AGENTS.md` → one IR15 row `materialized: self-supervising-diff` (AC3), the
+    audit table's decline row `#813 … declined` (AC4), the recall eval folder
+    + report (AC5), `findings-corpus` named in ISSUE_PROCESS.md (AC6), `#1002`
+    cross-referenced 12× not duplicated (AC7), the campaign CSV + 2 ATTRIBUTION
+    rows (AC8), the ladder's 2612.02313 measure-first paragraph (AC9),
+    `declaredGateAbsence` + the n/a branch (AC10), `MODEL_CAPABILITIES` +
+    `onCreditLimit` (AC11), `bun scripts/local-gate.mjs` exits 0 (AC12/G1);
     `unit-doc validate` ok; `phase-lint` PASS; `roadmap-settle` PASS;
-    `docs-generate --check` PASS
-  - AC integrity: `## Acceptance criteria` sha256
-    1cab85c57f483dfcbbc5d23faadf695f3f6d1325090aa3ca9c5695bc85ba388a re-derived at
+    `docs-generate --check` PASS.
+  - AC integrity (detail): `## Acceptance criteria` sha256
+    `1cab85c57f483dfcbbc5d23faadf695f3f6d1325090aa3ca9c5695bc85ba388a` re-derived at
     HEAD 8c0f736ee with the owner reader `sectionText` — identical to the
-    `ac-hash:` frozen at P3; no AC changed once implementation began
+    `ac-hash:` frozen at P3; no AC changed once implementation began.
   - Non-goals sweep (O16): inherited non-goals hold — no new telemetry ledger
     (only the existing `telemetry/` modules), the re-measure report is
     advisory-only (`advisory_only: true`), the recall eval touched no
     `skills/review-change/SKILL.md` byte, the ADVERSARIAL_RECOMMENDATION edit
     is purely additive (+15, 0 removed — N>3-not-recommended and ≥1-inclusion
     untouched), `degraded`/`invalid`/`stale-manifest` still `fail` (never
-    fabricated), #1002 slice A cross-referenced not re-implemented
-  ```
-
-  - Findings: none material. Report-notes (class `workflow`, report-only):
-    (a) the `git-config-writes` and `reading-coverage` suites broke on the
-    slice-4/7/8 files at the first P12 gate run and were repaired at their
-    owners (E32) — the repairs are recorded, not hidden; (b) the unit-974
-    AC-NG pin's bare `CAP` filter collided with the sanctioned
-    `MODEL_CAPABILITY*` exports (E33, narrowed filter + justification row);
-    (c) the shipped `telemetry query` reads this repo's `TIER_COST.md` as
-    zero sample rows (the `tier-cost-compare@1` block precedes the samples
-    table) — the re-measure report is honest about it (`not-measured`).
+    fabricated), #1002 slice A cross-referenced not re-implemented.
+  - Report-notes (class `workflow`, report-only): (a) the `git-config-writes`
+    and `reading-coverage` suites broke on the slice-4/7/8 files at the first
+    P12 gate run and were repaired at their owners (E32) — the repairs are
+    recorded, not hidden; (b) the unit-974 AC-NG pin's bare `CAP` filter
+    collided with the sanctioned `MODEL_CAPABILITY*` exports (E33, narrowed
+    filter + justification row); (c) the shipped `telemetry query` reads this
+    repo's `TIER_COST.md` as zero sample rows (the `tier-cost-compare@1` block
+    precedes the samples table) — the re-measure report is honest about it
+    (`not-measured`).
 - **P11 work** — 2026-12-17, relay leg 10 — slice 3 (commit verification stamps, #813) DECLINED in the audit table per the plan's own disposition route: `docs/features/812-review-system-fold/research.md` gains `## Slice 3 disposition — commit verification stamps (P11, 2026-12-17)` (the disposition row with its existing-producer column, the owner's low-priority verdict on record from issue #813's "could be declined without controversy if nobody consumes it", and the zero-consumer grep evidence E29); no trailer writer, no off/observe/enforce gate, no suite lands (IR4's red-first pin binds them the day telemetry asks — nothing does today). `planning-obligations.md` row O4 flips to `verified` (the decline row exists). Docs: the roadmap row 813 keeps its `idea` status and its own summary (the decline lives in this unit's audit table, never re-written into another unit's row). `## Next` → P12 (close-out).
 - **P10 work** — 2026-12-17, relay leg 9 — slice 1 re-measure report landed at commit `9833f451e` (`packages/agentic-workflow/src/ceremony-re-measure/index.mjs`, red commit `9644eb715`): the `ceremony-re-measure` runner subcommand joining the telemetry rows (`readTelemetry` — TIER_COST ledger or session JSONL), the `gate-receipt@1` machine receipt (`.agentic-workflow/gate/gate-receipt.json`) and the guide's declared `ceremony-profile@1` per-piece costs (read through the shared `readCeremonyProfile`); one `keep`/`retune`/`drop` candidate per ceremony piece or `not-measured`, the cadence keyed to the model generation (`--previous` reads the previous run's envelope), advisory-only (`advisory_only`, no owner verdict), a no-source project refused by name (exit 2) and a missing guide refused by name. Registered in the runner dispatch table + help registry (81→82 names → the pi leaf regenerated at 84 with the pre-existing extension); the crate README usage line + table row, the `RUNNER.md` row and the `GATE_INVENTORY` row added. O1/O2 flipped to `verified`. `## Next` → P11 (slice 3 disposition).
 
