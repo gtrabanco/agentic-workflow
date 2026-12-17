@@ -1,6 +1,8 @@
 // profile-credit-limit.test.mjs — slice 10 (S10, issue #812): the 402
 // `model_credit_limit_reached` fallback.
 //
+// test-obligation: protects=packages/pi-agentic-workflow/src/routing/dispatch.ts obligations=contract,failure-path
+//
 // Written red-first: the `onCreditLimit` config key and the fall-to-next-profile
 // behavior did not exist when this corpus landed. It pins the contract the
 // owner decided (D3):
