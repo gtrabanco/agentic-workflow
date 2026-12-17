@@ -49,13 +49,19 @@ import { PASS_NAMES } from "./vocabularies.js";
 export const CEREMONY_PROFILE_CONTRACT_ID = "ceremony-profile@1" as const;
 
 /** The closed piece vocabulary (`ceremony-profile-piece`) — the ceremony
- *  elements a charter can pay or discard (the issue's example rows, closed). */
+ *  elements a charter can pay or discard (the issue's example rows, closed).
+ *
+ *  `compressed-lane` (issue #827 S6) is the one adoption slot the compressed
+ *  lane's pieces map to: `paid` opts the charter into the `size_tier:small`
+ *  compressed modulation, `discarded` or an undeclared slot keeps the full
+ *  `standard` ceremony — an existing install sees no behaviour change. */
 export const CEREMONY_PROFILE_PIECES = Object.freeze([
   "docs-step",
   "captures",
   "review-passes",
   "publish-gate",
   "test-policy",
+  "compressed-lane",
 ]);
 export type CeremonyProfilePiece = (typeof CEREMONY_PROFILE_PIECES)[number];
 
