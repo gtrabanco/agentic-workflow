@@ -171,7 +171,6 @@ test("every former remote check survives as a step, and the ids are unique", () 
     "schema-build",
     "typecheck",
     "crate-suite-bun",
-    "crate-suite-node",
     "root-suite",
     "version-parity-content",
     "docs-generated-projection",
@@ -188,8 +187,6 @@ test("every former remote check survives as a step, and the ids are unique", () 
     "worktree-guard",
     "rigidity-review",
     "dimension-regression",
-    "schema-node-compat",
-    "pi-node-compat",
     "pi-compat-guard",
     "dependency-pin-gate",
     "machine-ledger-commit",
@@ -506,7 +503,7 @@ test("the dependency map is closed over the step table, acyclic and self-free", 
 });
 
 test("the dist producer and every step that reads or rebuilds dist depend on schema-build", () => {
-  // schema-build's tsc writes dist/; schema-node-compat's own tsc writes the
+  // schema-build's tsc writes dist/; crate-suite-bun's package script re-emits the
   // same tree, the suites resolve dist at import time, and pi-compat-guard
   // links the schema package from the folder and reads the very same types
   // (issue #429). Concurrent runs would race on the same bytes — the graph is
@@ -522,41 +519,35 @@ test("the dist producer and every step that reads or rebuilds dist depend on sch
   // 44894795525): its import chain reaches src/edit/schema.mjs and died on the
   // missing dist (ERR_MODULE_NOT_FOUND, dist/index.js) while schema-build was
   // still compiling.
-  for (const consumer of ["typecheck", "schema-node-compat", "crate-suite-bun", "crate-suite-node", "root-suite", "pi-compat-guard", "journal-carrier-check", "docs-generated-projection", "corpus-delta-check", "dependency-advisories"]) {
+  for (const consumer of ["typecheck", "crate-suite-bun", "root-suite", "pi-compat-guard", "journal-carrier-check", "docs-generated-projection", "corpus-delta-check", "dependency-advisories"]) {
     assert.ok(DEPS[consumer].includes("schema-build"), `${consumer} must wait for schema-build`);
   }
   assert.deepEqual(DEPS["schema-build"], ["workspace-install"], "the build itself waits only for the install");
-  for (const consumer of ["schema-build", "typecheck", "crate-suite-bun", "crate-suite-node", "schema-node-compat", "pi-node-compat", "docs-generated-projection", "corpus-delta-check", "dependency-advisories"]) {
+  for (const consumer of ["schema-build", "typecheck", "crate-suite-bun", "docs-generated-projection", "corpus-delta-check", "dependency-advisories"]) {
     assert.ok(DEPS[consumer].includes("workspace-install"), `${consumer} must wait for the frozen-lockfile install`);
   }
 });
 
 test("the schema dist writer waits for the root-suite reader that spawns the crate CLI", () => {
-  // schema-node-compat's tsc rewrites packages/agentic-workflow-schema/dist;
+  // crate-suite-bun's package script re-emits packages/agentic-workflow-schema/dist;
   // the root suites spawn the crate CLI, whose workspace import resolves that
   // same dist. Under the worker pool the two steps would overlap, and a reader
   // between two tsc emissions sees a half-written dist
   // ('does not provide an export named ...') — observed, intermittent. The
   // writer therefore waits for the reader.
   assert.ok(
-    DEPS["schema-node-compat"].includes("root-suite"),
-    "schema-node-compat must run after root-suite, or a root suite can import a half-written dist",
+    DEPS["crate-suite-bun"].includes("root-suite"),
+    "crate-suite-bun must run after root-suite, or a root suite can import a half-written dist",
   );
 });
 
 test("S9: every dist writer is chained and no reader overlaps a writer", () => {
   // The DEPS comment above promises exactly this ("a reader between two
-  // emissions imports a half-written module"), but only schema-node-compat
-  // carried the edge: the crate steps' package scripts re-run that tsc while
-  // root-suite spawns the CLI that imports it, the two crate steps are
-  // siblings (so their two tsc runs overlap each other), and pi-compat-guard /
-  // pi-node-compat read the very same dist with no writer edge at all
+  // emissions imports a half-written module"): the crate suite's package script
+  // re-runs that tsc while root-suite spawns the CLI that imports it
   // (owner amendment S9, 2026-11-15).
   assert.ok(DEPS["crate-suite-bun"].includes("root-suite"), "crate-suite-bun re-emits dist while root-suite reads it — it must wait for the reader");
-  assert.ok(DEPS["crate-suite-node"].includes("crate-suite-bun"), "the two package-script tsc runs must never overlap each other");
-  assert.ok(DEPS["schema-node-compat"].includes("crate-suite-node"), "schema-node-compat's own tsc waits for the last crate writer");
-  assert.ok(DEPS["pi-compat-guard"].includes("schema-node-compat"), "pi-compat-guard reads the schema's types after the last writer");
-  assert.ok(DEPS["pi-node-compat"].includes("schema-node-compat"), "pi-node-compat imports the schema package after the last writer");
+  assert.ok(DEPS["pi-compat-guard"].includes("crate-suite-bun"), "pi-compat-guard reads the schema's types after the last writer");
   assert.deepEqual(DEPS["root-suite"], ["workspace-install", "schema-build"], "root-suite keeps its slot: the common red must not wait behind the crate suites");
 });
 
@@ -830,10 +821,7 @@ const TEST_STEP_IDS = [
   "schema-build",
   "typecheck",
   "crate-suite-bun",
-  "crate-suite-node",
   "root-suite",
-  "schema-node-compat",
-  "pi-node-compat",
 ];
 
 test("the test-bearing steps are exactly the suites and the build their suites resolve", () => {
@@ -932,7 +920,7 @@ test("940/S1: an empty impact verdict never skips the tree-state steps — they 
     for (const treeStep of ["corpus-delta-check", "unit-lineage", "journal-carrier-check"]) {
       assert.ok(planned.includes(treeStep), `${treeStep} is planned on an empty-verdict docs-only push (it reads the tree, not the range)`);
     }
-    for (const testStep of ["root-suite", "crate-suite-bun", "crate-suite-node", "schema-node-compat"]) {
+    for (const testStep of ["root-suite", "crate-suite-bun"]) {
       assert.ok(!planned.includes(testStep), `${testStep} stays skipped — an inert range is still inert for test suites`);
     }
     assert.match(result.stdout, /skipping .*test step/, "the skip still names what it skipped and why");
@@ -1036,7 +1024,7 @@ test("with --push-base and a targeted verdict the gate plans the minimal selecte
     const planned = plannedSteps(result.stdout);
     assert.ok(planned.includes("root-suite"), "the selected root suite step runs");
     assert.ok(planned.includes("schema-build"), "the build prerequisite still runs");
-    for (const skipped of ["crate-suite-bun", "crate-suite-node", "schema-node-compat", "pi-node-compat"]) {
+    for (const skipped of ["crate-suite-bun"]) {
       assert.ok(!planned.includes(skipped), `${skipped} must be skipped — no selected suite belongs to it`);
     }
     assert.match(result.stdout, /tests\/a\.test\.mjs/, "the plan names the selected suite");
@@ -1067,25 +1055,14 @@ test("with --push-base and an unmatched executable path the targeted plan fails 
   }
 });
 
-test("R6: the node compat legs declare and run the portability subset, not the full corpus", () => {
-  const subset = JSON.parse(fs.readFileSync(path.join(ROOT, "scripts", "portability-subset.json"), "utf8"));
-  assert.equal(subset.preferred, "bun");
-  assert.equal(subset.fallback, "node");
-  const byStep = {
-    "crate-suite-node": "packages/agentic-workflow",
-    "schema-node-compat": "packages/agentic-workflow-schema",
-    "pi-node-compat": "packages/pi-agentic-workflow",
-  };
-  for (const [id, pkg] of Object.entries(byStep)) {
-    const step = STEPS.find((candidate) => candidate.id === id);
-    assert.ok(step, `${id} exists`);
-    const declared = subset.packages[pkg].suites;
-    assert.ok(declared.length >= 3, `${pkg} declares an explicit portability subset`);
-    for (const suite of declared) assert.ok(step.argv.includes(suite), `${id} runs ${suite}`);
-    assert.ok(!step.argv.join(" ").includes("run\", \"test:node"), "${id} no longer runs the whole package corpus on the fallback runtime");
+test("R6 retired: the node compat legs and the portability subset are gone (AC4, IR6)", () => {
+  const stepIds = STEPS.map((step) => step.id);
+  for (const retired of ["crate-suite-node", "schema-node-compat", "pi-node-compat"]) {
+    assert.ok(!stepIds.includes(retired), `${retired} is retired — the runner corpus runs once under bun`);
   }
+  assert.equal(fs.existsSync(path.join(ROOT, "scripts", "portability-subset.json")), false, "the declared portability subset is retired with the node leg");
   const bunStep = STEPS.find((step) => step.id === "crate-suite-bun");
-  assert.deepEqual(bunStep.argv.slice(0, 3), ["bun", "run", "test"], "the full corpus stays on the preferred runtime");
+  assert.deepEqual(bunStep.argv.slice(0, 3), ["bun", "run", "test"], "the full corpus runs under the preferred runtime");
 });
 
 test("R5/R8: the worker cap rises to six and the TS typecheck step is wired", () => {
