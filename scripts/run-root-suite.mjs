@@ -57,6 +57,12 @@
  * kills the suites still in flight; without it every suite runs and the first
  * failing status is forwarded verbatim. `--jobs 1` runs one suite at a time.
  *
+ * A suite that crosses a declared wall-clock or per-test bound is re-run alone
+ * once with the same bounds after the pool drains (issue #1036): a green solo
+ * retry counts as PASS, while a deterministic timeout, an assertion failure or
+ * a memory-cap kill still fails as before. The retry never widens a bound and
+ * never applies to a red that is not a timeout.
+ *
  * Exit: 0 every selected suite passed; otherwise the first failing suite's own
  * status.
  */
@@ -342,26 +348,75 @@ export function parseArgs(argv) {
  * killing the in-flight suites — and the returned exit status is the first
  * failing suite's own.
  */
-export async function runSuites({ suites: files, jobs, bail = false, spawnSuite, onResult }) {
+/**
+ * The timeout class the solo retry may absorb (issue #1036): the runner's own
+ * external wall-clock kill names SUITE TIMEOUT, and bun/node print
+ * `test timed out after Nms` for their per-test timer. Assertion failures,
+ * bail kills and the memory cap answer null and remain terminal on the first
+ * attempt.
+ */
+export function timeoutKind(result) {
+  if (!result || (result.status ?? 1) === 0) return null;
+  if (result.verdict === "SUITE TIMEOUT") return "SUITE TIMEOUT";
+  const output = Buffer.isBuffer(result.output) ? result.output.toString("utf8") : String(result.output ?? "");
+  if (/\btest timed out after \d+(?:\.\d+)?\s?ms\b/u.test(output)) return "TEST TIMEOUT";
+  return null;
+}
+
+export async function runSuites({ suites: files, jobs, bail = false, spawnSuite, onResult, onDeferred }) {
   const controller = new AbortController();
   const queue = [...files];
   let next = 0;
   let firstFailure = null;
+  const deferred = [];
+
+  const recordFailure = (result) => {
+    if ((result.status ?? 1) === 0) return;
+    if (firstFailure === null) {
+      firstFailure = result;
+      if (bail) controller.abort();
+    }
+  };
 
   const worker = async () => {
     while (next < queue.length && !(bail && firstFailure)) {
       const file = queue[next];
       next += 1;
       const result = await spawnSuite(file, controller.signal);
-      onResult?.(file, result);
-      if ((result.status ?? 1) !== 0 && firstFailure === null) {
-        firstFailure = result;
-        if (bail) controller.abort();
+      const timeout = timeoutKind(result);
+      if (timeout !== null) {
+        // A timeout under pool load is deferred, never a bail red yet: the
+        // suite gets one solo retry after every in-flight worker has drained.
+        deferred.push({ file, result, timeout });
+        onDeferred?.(file, result, timeout);
+        continue;
       }
+      onResult?.(file, result);
+      recordFailure(result);
     }
   };
 
   await Promise.all(Array.from({ length: Math.max(1, jobs ?? 1) }, worker));
+
+  // Solo retry lane: one suite at a time, after the pool drained, exactly one
+  // retry per timeout and the same spawn closure (so the same declared bounds).
+  for (let index = 0; index < deferred.length; index += 1) {
+    const { file, result: original, timeout } = deferred[index];
+    if (bail && firstFailure) {
+      onResult?.(file, { ...original, retrySkipped: "bail" });
+      continue;
+    }
+    const retried = await spawnSuite(file, controller.signal);
+    const terminal = {
+      ...retried,
+      retried: true,
+      retriedFrom: timeout,
+      firstAttemptMs: original.ms ?? null,
+    };
+    onResult?.(file, terminal);
+    recordFailure(terminal);
+  }
+
   return firstFailure ? firstFailure.status ?? 1 : 0;
 }
 
@@ -711,18 +766,26 @@ async function main(argv) {
         testBudgetFor(file, allowlist, parsed.testTimeoutMs),
         parsed.cwd,
       ),
+    onDeferred: (file, _result, timeout) => {
+      process.stderr.write(`root gate: ${file} hit ${timeout} under pool load — retrying alone once after the pool drains\n`);
+    },
     onResult: (file, result) => {
       if ((result.status ?? 1) === 0) {
-        process.stdout.write(`PASS ${file} (${seconds(result.ms)})\n`);
+        const retryNote = result.retried ? ` — solo retry passed after ${result.retriedFrom}` : "";
+        process.stdout.write(`PASS ${file} (${seconds(result.ms)})${retryNote}\n`);
         return;
       }
-      if (result.verdict === "BAIL KILL") {
+      if (result.verdict === "BAIL KILL" || result.retrySkipped === "bail") {
         // The partial output of a killed suite is noise beside the first red
         // that killed it: the line is the receipt, the dump is not (S9).
-        process.stdout.write(`KILLED ${file} (${seconds(result.ms)}) — in flight when the first red stopped the dispatch (bail)\n`);
+        const why = result.retrySkipped === "bail"
+          ? "timeout pending solo retry when the first red stopped the dispatch (bail)"
+          : "in flight when the first red stopped the dispatch (bail)";
+        process.stdout.write(`KILLED ${file} (${seconds(result.ms)}) — ${why}\n`);
         return;
       }
-      process.stdout.write(`FAIL ${file} (${seconds(result.ms)})${result.verdict ? ` — ${result.verdict}` : ""}\n`);
+      const retryNote = result.retried ? ` (solo retry after ${result.retriedFrom})` : "";
+      process.stdout.write(`FAIL ${file} (${seconds(result.ms)})${result.verdict ? ` — ${result.verdict}` : ""}${retryNote}\n`);
       const output = result.output.toString().trim();
       if (output) process.stdout.write(`${output}\n`);
     },
