@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 
 import { createSession, configFor } from "./helpers/session.mjs";
 import { createProfileStateStore } from "../dist/routing/state.js";
+import { parseConfigFile } from "../dist/config/schema.js";
 
 // ---------------------------------------------------------------------------
 // In-memory store helper for tests
@@ -302,4 +303,152 @@ test("AC10: onProfileSwitch restart defers the send, records the demotion, and t
   assert.equal(second.deferred, undefined, "the second dispatch sends");
   assert.deepEqual(session.log.setModel, ["fb/1"], "it runs on the fallback profile");
   assert.equal(session.log.sendUserMessage.length, 1, "exactly one send");
+});
+
+
+// ---------------------------------------------------------------------------
+// Issue #1032: explicit routes always probe and win over a demotion; a failed
+// explicit route falls back without thrashing; persist:false is memory-only.
+// ---------------------------------------------------------------------------
+
+test("S1: an explicit per-command route in the default profile wins over an active demotion", async () => {
+  const imStore = createInMemoryStore();
+  imStore.record("fb", new Date(Date.now() - 1000));
+
+  const config = configFor({
+    commands: { "log-session": { model: "q/1" } },
+    profiles: { fb: { default: { model: "fb/1" } } },
+    profileOrder: ["default", "fb"],
+    recommendedModels: false,
+    profileFallback: { applyTo: "flow" },
+  });
+
+  const session = createSession({
+    config,
+    models: { "q/1": true, "fb/1": true },
+    profileState: imStore,
+    knownCommands: ["log-session", "agentic-workflow-settings"],
+  });
+
+  const outcome = await session.dispatch({ name: "log-session", skill: "log-session" }, "");
+
+  assert.equal(outcome.status, "dispatched");
+  assert.deepEqual(session.log.setModel, ["q/1"], "the explicit command route was probed and selected");
+  assert.equal(outcome.profileSwitched, undefined, "no profile switch was reported for the explicit route");
+});
+
+test("S1: an explicit per-command route in a user profile wins over an active demotion", async () => {
+  const imStore = createInMemoryStore();
+  imStore.record("fb", new Date(Date.now() - 1000));
+
+  const config = configFor({
+    profiles: {
+      work: { commands: { "log-session": { model: "w/1" } } },
+      fb: { default: { model: "fb/1" } },
+    },
+    profileOrder: ["work", "fb"],
+    recommendedModels: false,
+    profileFallback: { applyTo: "flow" },
+  });
+
+  const session = createSession({
+    config,
+    models: { "w/1": true, "fb/1": true },
+    profileState: imStore,
+    knownCommands: ["log-session", "agentic-workflow-settings"],
+  });
+
+  const outcome = await session.dispatch({ name: "log-session", skill: "log-session" }, "");
+
+  assert.equal(outcome.status, "dispatched");
+  assert.deepEqual(session.log.setModel, ["w/1"], "the explicit profile command route won over the demotion");
+  assert.equal(outcome.profileSwitched, undefined);
+});
+
+test("S3: a failed explicit route defers once under restart and the next dispatch proceeds on the fallback", async () => {
+  const imStore = createInMemoryStore();
+  const config = configFor({
+    commands: { "log-session": { model: "q/1" } },
+    profiles: { fb: { default: { model: "fb/1" } } },
+    profileOrder: ["default", "fb"],
+    recommendedModels: false,
+    profileFallback: { applyTo: "flow", resume: "restart" },
+  });
+  const session = createSession({
+    config,
+    models: { "fb/1": true },
+    profileState: imStore,
+    knownCommands: ["log-session", "agentic-workflow-settings"],
+  });
+
+  const first = await session.router.dispatch({ name: "log-session", skill: "log-session" }, "", session.context(), { onProfileSwitch: "restart" });
+  assert.equal(first.status, "dispatched");
+  assert.equal(first.deferred, true, "the failed explicit route defers once");
+  assert.deepEqual(session.log.sendUserMessage, [], "nothing was sent on the deferred dispatch");
+  assert.equal(imStore.demotion()?.profile, "fb", "the fallback demotion was recorded");
+
+  const second = await session.router.dispatch({ name: "log-session", skill: "log-session" }, "", session.context(), { onProfileSwitch: "restart" });
+  assert.equal(second.status, "dispatched");
+  assert.equal(second.deferred, undefined, "the next dispatch sends without repeating the switch");
+  assert.deepEqual(session.log.setModel, ["fb/1"], "it runs on the fallback profile");
+  assert.equal(session.log.sendUserMessage.length, 1, "exactly one send");
+});
+
+test("S4: persist:false keeps the demotion in memory only while still governing the next dispatch", async () => {
+  const imStore = createInMemoryStore();
+  const config = configFor({
+    profiles: {
+      work: { default: { model: "w/1" } },
+      fb: { default: { model: "fb/1" } },
+    },
+    profileOrder: ["work", "fb"],
+    recommendedModels: false,
+    profileFallback: { applyTo: "flow", persist: false },
+  });
+  const session = createSession({
+    config,
+    models: { "fb/1": true },
+    profileState: imStore,
+    knownCommands: ["plan-feature", "design-feature", "agentic-workflow-settings"],
+  });
+
+  const first = await session.dispatch({ name: "plan-feature", skill: "plan-feature" }, "");
+  assert.equal(first.status, "dispatched");
+  assert.deepEqual(session.log.setModel, ["fb/1"]);
+  assert.equal(imStore.demotion(), undefined, "the state store was not written");
+  assert.equal(session.router.profileDemotion()?.profile, "fb", "the router still exposes the in-memory demotion");
+
+  await session.settle();
+  // Make w/1 available: the in-memory demotion must still keep the chain at fb.
+  const second = await session.dispatch(
+    { name: "design-feature", skill: "design-feature" },
+    "",
+    { find: (provider, id) => ({ provider, id }), hasConfiguredAuth: () => true },
+  );
+  assert.equal(second.status, "dispatched");
+  assert.equal(session.log.setModel[session.log.setModel.length - 1], "fb/1", "the in-memory demotion governed the next dispatch");
+
+  const freshSession = createSession({
+    config,
+    models: { "fb/1": true },
+    profileState: imStore,
+    knownCommands: ["plan-feature", "design-feature", "agentic-workflow-settings"],
+  });
+  const third = await freshSession.dispatch(
+    { name: "plan-feature", skill: "plan-feature" },
+    "",
+    { find: (provider, id) => ({ provider, id }), hasConfiguredAuth: () => true },
+  );
+  assert.equal(third.status, "dispatched");
+  assert.deepEqual(freshSession.log.setModel, ["w/1"], "no persisted demotion survived into a new router");
+});
+
+test("S4: profileFallback.persist is a closed-schema boolean", () => {
+  const good = parseConfigFile('{"profileFallback":{"persist":false}}');
+  assert.equal(good.ok, true, JSON.stringify(good.issues));
+  assert.equal(good.config.profileFallback.persist, false);
+
+  const bad = parseConfigFile('{"profileFallback":{"persist":"no"}}');
+  assert.equal(bad.ok, false);
+  assert.equal(bad.issues[0].path, "$.profileFallback.persist");
 });

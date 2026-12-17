@@ -211,6 +211,7 @@ test("AC13: empty merge has empty profiles, empty profileOrder, default profileF
     resume: "continue",
     retryAfterSeconds: 86400,
     onCreditLimit: "fall-to-next",
+    persist: true,
   });
   assert.deepEqual(merged.profiles, {});
 });
@@ -224,6 +225,7 @@ test("AC5: profileFallback merges key-by-key", () => {
     resume: "continue",
     retryAfterSeconds: 60,
     onCreditLimit: "fall-to-next",
+    persist: true,
   });
 });
 
