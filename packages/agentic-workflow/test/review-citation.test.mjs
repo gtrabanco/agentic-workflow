@@ -30,11 +30,14 @@ import {
   REVIEW_CITATION_CONTRACT,
   REVIEW_CITATION_OUTCOMES,
   REVIEW_CITATION_SCOPE,
+  RETRIAGE_CONTRACT,
+  RETRIAGE_DISPOSITIONS,
   buildCitationReport,
   classOfRow,
   inventoryRows,
   inventoryGateIds,
   readReceiptDigest,
+  retriageReport,
   reviewCitationClasses,
 } from "../src/review-citation/index.mjs";
 import { judgeGateReceipt, assembleReceipt, buildManifest } from "../src/gate-receipt/index.mjs";
@@ -226,4 +229,75 @@ test("reviewCitationClasses builds one class per in-scope inventory row", () => 
     assert.ok(["gate-receipt", "prose-only"].includes(entry.evidence));
     assert.ok(entry.gate_class.length > 0);
   }
+});
+
+// --- P3 (slice 1 / #825 S3): the prose-gate-inventory re-triage -------------
+
+/** Read the machine-checked re-triage sweep report out of the inventory doc. */
+const retriageRows = () => {
+  const text = fs.readFileSync(path.join(repoRoot, "docs", "workflow", "GATE_INVENTORY.md"), "utf8");
+  const at = text.indexOf(RETRIAGE_CONTRACT);
+  assert.ok(at >= 0, `GATE_INVENTORY.md carries the ${RETRIAGE_CONTRACT} sweep report`);
+  const fence = text.indexOf("```", at);
+  const close = text.indexOf("```", fence + 3);
+  return text
+    .slice(fence + 3, close)
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line !== "" && !line.startsWith("#") && !line.startsWith("|"));
+};
+
+test("P3 — the re-triage reports one disposition per in-scope class, never a silent skip", () => {
+  const report = retriageReport(repoRoot);
+  assert.equal(report.contract, RETRIAGE_CONTRACT);
+  assert.equal(report.verdict, "pass", report.errors.map((e) => `${e.gate_class}: ${e.reason} — ${e.detail}`).join("\n"));
+  assert.deepEqual(report.errors, []);
+  assert.equal(report.rows.length, REVIEW_CITATION_SCOPE.length, "every citation-scope class carries a disposition");
+  for (const row of report.rows) {
+    assert.ok(RETRIAGE_DISPOSITIONS.includes(row.disposition), `${row.gate_class}: disposition in the closed set`);
+    assert.ok(row.gate_class.length > 0);
+  }
+});
+
+test("P3 — a script/cli carrier's disposition names its machine owner; a prose carrier is an honest prose-only declaration", () => {
+  const report = retriageReport(repoRoot);
+  const byId = new Map(report.rows.map((row) => [row.gate_class, row]));
+  const classes = reviewCitationClasses(repoRoot);
+  for (const entry of classes) {
+    const row = byId.get(entry.gate_class);
+    if (entry.evidence === "gate-receipt") {
+      assert.equal(row.disposition, "machine-owner", `${entry.gate_class} cites the gate receipt (a machine owner)`);
+      assert.ok(row.owner.length > 0, `${entry.gate_class} names the machine that answers for it`);
+    } else {
+      assert.equal(row.disposition, "prose-only", `${entry.gate_class} is an honest prose-only declaration`);
+      assert.ok(row.owner.length > 0, `${entry.gate_class} names its rederive owner`);
+    }
+  }
+});
+
+test("P3 — the sweep report names exactly the remaining prose-only checks, each with its disposition, and no class is skipped", () => {
+  const rows = retriageRows();
+  const header = rows.shift();
+  assert.match(header, /^gate-class \| disposition \| owner \| note$/u, "the re-triage block keeps its closed column order");
+  const reported = new Set(rows.map((line) => line.split("|")[0].trim()));
+  for (const gateClass of REVIEW_CITATION_SCOPE) {
+    assert.ok(reported.has(gateClass), `${gateClass} is reported by the re-triage sweep`);
+  }
+  assert.equal(reported.size, REVIEW_CITATION_SCOPE.length, "the sweep reports the citation scope exactly once each");
+});
+
+test("P3 — a class the sweep report omits is refused, never silently dropped", () => {
+  const report = retriageReport(repoRoot, { reportRows: [] });
+  assert.equal(report.verdict, "fail");
+  assert.ok(report.errors.some((error) => error.reason === "missing-disposition"));
+});
+
+test("P3 — a disposition that disagrees with the inventory row's carrier is refused", () => {
+  const rows = inventoryRows(repoRoot);
+  const proseRow = rows.find((row) => row.carrier === "prose" && REVIEW_CITATION_SCOPE.includes(row["gate-id"]));
+  assert.ok(proseRow, "the scope includes at least one prose-only class");
+  const forged = [{ gate_class: proseRow["gate-id"], disposition: "machine-owner", owner: "forged", note: "forged" }];
+  const report = retriageReport(repoRoot, { reportRows: forged });
+  assert.equal(report.verdict, "fail");
+  assert.ok(report.errors.some((error) => error.reason === "disposition-mismatch"), "a prose row cannot claim a machine owner");
 });
