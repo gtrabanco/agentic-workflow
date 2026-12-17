@@ -69,6 +69,16 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 
 import { scrubGitEnv, scrubServiceEnv } from "./git-env.mjs";
+import {
+  COMPILE_OUTDIR,
+  HOST_TARGET,
+  compileBinaryPath,
+  compileHashMarker,
+  compileMarkerPath,
+  compileState as defaultCompileState,
+  devInstallGate,
+  ensureCompileBuild,
+} from "./compile-surface.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -245,6 +255,52 @@ export function dispatchReport(decision) {
       + "the contract suites would read a dist/ that is not built from these sources",
   );
   return { lines, stop: true };
+}
+
+/**
+ * The dev-install compile hook (unit 1011 S5, D5): when
+ * `AGENTIC_WORKFLOW_DEV_INSTALL=local`, a hash marker decides whether the
+ * host-target binary recompiles before the pool starts. The hook is silent
+ * when disarmed and never stops the gate — a below-floor toolchain prints the
+ * install hint and the suites still run (the dev install is a convenience, not
+ * a gate verdict). The schema dist/ rebuild is the pattern; this is its
+ * compile-surface twin.
+ */
+export function runDevCompileHook({
+  env = process.env,
+  target = HOST_TARGET,
+  outdir = COMPILE_OUTDIR,
+  version = "0.0.0",
+  compileState = null,
+  build = null,
+} = {}) {
+  if (!devInstallGate(env).armed) return { action: "skipped", stop: false, lines: [] };
+  const outfile = compileBinaryPath({ outdir, target });
+  const markerPath = compileMarkerPath({ outdir, target, version });
+  const hash = compileHashMarker({ target });
+  const state = compileState === null
+    ? defaultCompileState({ outfile, markerPath, hash })
+    : compileState({ outfile, markerPath, hash });
+  if (state.status === "fresh") return { action: "current", stop: false, lines: [] };
+  const result = build === null
+    ? ensureCompileBuild({ target, outdir, version, spawn: spawnSync })
+    : build({ outfile, markerPath, hash });
+  if (result.outcome === "built") {
+    return {
+      action: "rebuilt",
+      stop: false,
+      lines: [`root gate: compiled runner rebuilt in ${((result.ms ?? 0) / 1000).toFixed(1)}s (${result.target ?? target})`],
+    };
+  }
+  if (result.outcome === "below-floor") {
+    return { action: "below-floor", stop: false, lines: [`root gate: ${result.detail}`] };
+  }
+  if (result.outcome === "unavailable") {
+    return { action: "unavailable", stop: false, lines: [`root gate: ${result.detail}; the compiled runner is a dev convenience`] };
+  }
+  const lines = result.output === "" || result.output === undefined ? [] : [result.output];
+  lines.push(`root gate: the compiled runner does not build (${result.detail ?? result.status ?? "failed"})`);
+  return { action: "failed", stop: false, lines };
 }
 
 /** Every suite of one tree, discovered the same way the shell glob does. The
@@ -681,6 +737,8 @@ async function main(argv) {
   const report = dispatchReport(decision);
   for (const line of report.lines) process.stderr.write(`${line}\n`);
   if (report.stop) return 1;
+  const compileHook = runDevCompileHook();
+  for (const line of compileHook.lines) process.stderr.write(`${line}\n`);
   const selected = parsed.selected.length > 0 ? parsed.selected : suites(parsed.dir);
   const jobs = parsed.jobs ?? Math.max(1, Math.min(defaultJobs(), selected.length));
   const seconds = (ms) => `${(ms / 1000).toFixed(1)}s`;

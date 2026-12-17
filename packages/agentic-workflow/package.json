@@ -161,6 +161,7 @@
   },
   "scripts": {
     "test": "bun run --cwd ../agentic-workflow-schema build && bun ../../scripts/run-root-suite.mjs --dir packages/agentic-workflow/test --cwd packages/agentic-workflow --test-timeout 30",
+    "build:compile": "bun scripts/build-compile.mjs",
     "bundle:template": "bun scripts/bundle-template.mjs",
     "clean:template": "bun scripts/bundle-template.mjs --clean",
     "prepack": "bun run bundle:template",

@@ -1,0 +1,249 @@
+#!/usr/bin/env node
+/**
+ * compile-surface.mjs — the compile contract for the AOT runner binary (unit 1011).
+ *
+ * One owner for what the `bun compile --trim` build needs and what decides
+ * whether a dev install recompiles: the bun version floor (D5), the shipped
+ * resources the compiled bundle reads through `--asset` (S3), the hash marker
+ * over the compile inputs (S5), and the argv both the dev hook and the
+ * `build:compile` script run. `scripts/run-root-suite.mjs` consumes the dev
+ * half; `packages/agentic-workflow/scripts/build-compile.mjs` consumes the
+ * build half.
+ *
+ * Everything here is a pure decision over a path or a string so the suites can
+ * prove it without a compiler: the spawn is an injected seam.
+ */
+
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import process from "node:process";
+import { fileURLToPath } from "node:url";
+
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+/** The crate that ships the runner binary. */
+export const CRATE_PACKAGE_DIR = path.join(REPO_ROOT, "packages", "agentic-workflow");
+
+/** The spike pin: `--trim` needs bun >= 1.5.0 (issue #1011, D5); engines stays `bun >=1.4`. */
+export const MIN_COMPILE_BUN_VERSION = "1.5.0";
+
+/**
+ * The shipped resources the compiled bundle reads (S3). Every one of these is
+ * a `readShippedResource` call site in the crate; the compiled bundle flattens
+ * every module to `$bunfs/root/`, so `--asset <path>` embeds each at the bundle
+ * root under its own basename and `src/shipped-resource.mjs` resolves it there.
+ * A read added without its asset fails inside the binary with ENOENT.
+ */
+export const COMPILE_ASSETS = Object.freeze([
+  "package.json",
+  "README.md",
+  "src/runner/catalog.json",
+  "src/audit-pr-gate/index.mjs",
+]);
+
+/** Where the compiled binary and its marker live (gitignored build output). */
+export const COMPILE_OUTDIR = path.join(CRATE_PACKAGE_DIR, "dist-compile");
+
+/** The eight bun cross-compile targets (R2). */
+const HOST_TARGETS = Object.freeze({
+  "linux-x64": "bun-linux-x64",
+  "linux-arm64": "bun-linux-arm64",
+  "darwin-x64": "bun-darwin-x64",
+  "darwin-arm64": "bun-darwin-arm64",
+  "win32-x64": "bun-windows-x64",
+  "win32-arm64": "bun-windows-arm64",
+});
+
+/** The bun target this host compiles, or null when bun has no target for it. */
+export function hostTargetFor({ platform = process.platform, arch = process.arch } = {}) {
+  return HOST_TARGETS[`${platform}-${arch}`] ?? null;
+}
+
+export const HOST_TARGET = hostTargetFor();
+
+/**
+ * Whether a bun version string is at or above the compile floor. The triple is
+ * compared numerically (`1.10.0` is above `1.5.0`, which a string compare gets
+ * wrong); a pre-release suffix does not read below the floor it follows.
+ */
+export function bunVersionAtLeast(version, floor = MIN_COMPILE_BUN_VERSION) {
+  const parse = (value) => {
+    const match = String(value ?? "").trim().match(/^(\d+)\.(\d+)\.(\d+)/);
+    return match ? match.slice(1, 4).map(Number) : null;
+  };
+  const have = parse(version);
+  const need = parse(floor);
+  if (have === null || need === null) return false;
+  for (let index = 0; index < 3; index += 1) {
+    if (have[index] !== need[index]) return have[index] > need[index];
+  }
+  return true;
+}
+
+/**
+ * Whether the local dev install arms the compile hook. Only the explicit
+ * `local` value does: an absent or other value leaves the hook silent.
+ */
+export function devInstallGate(env = process.env) {
+  const value = env.AGENTIC_WORKFLOW_DEV_INSTALL;
+  return { armed: value === "local", value };
+}
+
+/**
+ * The argv `bun build` runs for the compile: `--compile` (AOT), `--trim`, one
+ * `--asset` per embedded resource, the output path, and the entry last. No
+ * `compile.trim.remove` list — D4 trusts the analyzer's own receipt.
+ */
+export function compileArgv({ entry = "bin/agentic-workflow.mjs", outfile } = {}) {
+  if (!outfile) throw new Error("compileArgv needs an outfile");
+  const argv = ["build", "--compile", "--trim"];
+  for (const asset of COMPILE_ASSETS) argv.push("--asset", asset);
+  argv.push("--outfile", outfile, entry);
+  return argv;
+}
+
+/** The compiled binary path for one target. */
+export function compileBinaryPath({ outdir = COMPILE_OUTDIR, target = HOST_TARGET } = {}) {
+  const name = target === HOST_TARGET ? "agentic-workflow" : `agentic-workflow-${target}`;
+  return path.join(outdir, process.platform === "win32" ? `${name}.exe` : name);
+}
+
+/**
+ * The marker file for one (target, version) pair — beside the binary, so a
+ * version bump or a second target never shares a marker with the first.
+ */
+export function compileMarkerPath({ outdir = COMPILE_OUTDIR, target = HOST_TARGET, version = "0.0.0" } = {}) {
+  return path.join(outdir, `compile-hash-${target}-${version}.txt`);
+}
+
+/** Every file under `dir` whose mtime the hash reads, relative and sorted. */
+function compileInputFiles(root) {
+  const base = path.join(root, "packages", "agentic-workflow");
+  const files = [];
+  const walk = (dir, prefix) => {
+    let entries;
+    try {
+      entries = readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      const rel = prefix === "" ? entry.name : `${prefix}/${entry.name}`;
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (entry.name === "node_modules" || entry.name === "dist" || entry.name === "dist-compile") continue;
+        walk(full, rel);
+      } else if (entry.isFile()) {
+        files.push(rel);
+      }
+    }
+  };
+  walk(base, "");
+  for (const rel of ["package.json", "scripts/build-compile.mjs"]) {
+    const full = path.join(root, "scripts", rel);
+    try {
+      statSync(full);
+      files.push(`scripts/${rel}`);
+    } catch {
+      /* absent — the hash still covers the crate tree */
+    }
+  }
+  return files.sort();
+}
+
+/**
+ * The hash marker: sha256 over the crate's compile inputs (every file under
+ * `packages/agentic-workflow`, excluding build output) plus the target. A new
+ * source, an edited file or a new target moves the marker; the timestamp is
+ * never read (the content is the input, so a checkout is reproducible across
+ * machines).
+ */
+export function compileHashMarker({ root = REPO_ROOT, target = HOST_TARGET } = {}) {
+  const hash = createHash("sha256");
+  hash.update(`target:${target}\n`);
+  for (const rel of compileInputFiles(root)) {
+    const content = readFileSync(path.join(root, "packages", "agentic-workflow", rel), "utf8");
+    hash.update(`${rel}\n${content.length}\n`);
+    hash.update(content);
+  }
+  return hash.digest("hex");
+}
+
+/** Read the marker file; an absent file reads as null, never a throw. */
+export function readCompileMarker(markerPath) {
+  try {
+    return readFileSync(markerPath, "utf8").trim();
+  } catch (error) {
+    if (error.code === "ENOENT") return null;
+    throw error;
+  }
+}
+
+/** Write the marker file, creating its directory. */
+export function writeCompileMarker(markerPath, hash) {
+  mkdirSync(path.dirname(markerPath), { recursive: true });
+  writeFileSync(markerPath, `${hash}\n`);
+}
+
+/**
+ * The compile state for the dev hook: missing when the binary is absent, stale
+ * when the marker does not match the tree's hash, fresh otherwise.
+ */
+export function compileState({ outfile, markerPath, hash }) {
+  if (markerPath === undefined || hash === undefined) {
+    return { status: "stale", detail: "the marker path or hash is not supplied" };
+  }
+  if (!existsSync(outfile)) return { status: "missing", detail: `${outfile} is absent` };
+  const recorded = readCompileMarker(markerPath);
+  if (recorded === null) return { status: "stale", detail: "no hash marker beside the binary" };
+  if (recorded !== hash) return { status: "stale", detail: "a compile input changed since the last build" };
+  return { status: "fresh", detail: "the marker matches the tree" };
+}
+
+/**
+ * Run the compile: one injected spawn, three outcomes. A below-floor bun never
+ * starts a build — the refusal names the floor and the install hint (D5).
+ */
+export function ensureCompileBuild({
+  packageDir = CRATE_PACKAGE_DIR,
+  bunVersion = process.env.BUN_VERSION ?? null,
+  target = HOST_TARGET,
+  outdir = COMPILE_OUTDIR,
+  version = "0.0.0",
+  spawn,
+} = {}) {
+  if (bunVersion !== null && !bunVersionAtLeast(bunVersion)) {
+    return {
+      outcome: "below-floor",
+      detail: `bun ${bunVersion} is below the compile floor ${MIN_COMPILE_BUN_VERSION} — bun upgrade (or curl -fsSL https://bun.sh/install | bash) then re-run`,
+    };
+  }
+  if (target === null) {
+    return { outcome: "failed", detail: `no bun target for ${process.platform}-${process.arch}` };
+  }
+  const outfile = compileBinaryPath({ outdir, target });
+  mkdirSync(outdir, { recursive: true });
+  const started = Date.now();
+  const result = spawn("bun", compileArgv({ entry: "bin/agentic-workflow.mjs", outfile }), {
+    cwd: packageDir,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  const ms = Date.now() - started;
+  if (result.error?.code === "ENOENT") {
+    return { outcome: "unavailable", detail: "bun is not available on PATH (ENOENT)" };
+  }
+  const output = `${result.stdout ?? ""}${result.stderr ?? ""}`.trim();
+  if (result.error || result.signal || result.status !== 0) {
+    return {
+      outcome: "failed",
+      status: result.status ?? null,
+      output,
+      detail: result.error?.message ?? `exit ${result.status ?? "?"}`,
+    };
+  }
+  const hash = compileHashMarker({ target });
+  writeCompileMarker(compileMarkerPath({ outdir, target, version }), hash);
+  return { outcome: "built", ms, target, outfile, hash, output };
+}
