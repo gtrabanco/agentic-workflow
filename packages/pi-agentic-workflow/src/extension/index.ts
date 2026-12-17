@@ -433,7 +433,11 @@ function toolRegistrar(pi: ExtensionAPI): { registerTool(tool: unknown): void } 
 export function hostTool(tool: unknown): unknown {
   const spec = tool as { execute?: unknown };
   if (typeof spec?.execute !== "function") return tool;
-  const run = spec.execute as (params: Record<string, unknown>, cwd: string) => Promise<unknown>;
+  const run = spec.execute as (
+    params: Record<string, unknown>,
+    cwd: string,
+    ctx?: { isProjectTrusted?: () => boolean },
+  ) => Promise<unknown>;
   return {
     ...(tool as object),
     execute: async (
@@ -441,9 +445,9 @@ export function hostTool(tool: unknown): unknown {
       params: Record<string, unknown>,
       _signal: unknown,
       _onUpdate: unknown,
-      ctx: { cwd: string },
+      ctx: { cwd: string; isProjectTrusted?: () => boolean },
     ) => {
-      const result = await run.call(tool, params, ctx.cwd);
+      const result = await run.call(tool, params, ctx.cwd, ctx);
       return hostToolResult(result);
     },
   };

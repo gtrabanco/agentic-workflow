@@ -33,10 +33,11 @@
  */
 
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 
 import { RELAY_IDENTITY_NAMESPACE } from "@gtrabanco/agentic-workflow/relay/dispatch";
 
@@ -161,7 +162,7 @@ test("O11 — the tool spec registers as agentic_workflow_dispatch_relay in the 
   assert.equal(spec.name, "agentic_workflow_dispatch_relay");
   assert.equal(spec.namespace.name, "agentic-workflow");
   assert.equal(spec.exposure, "deferred");
-  assert.equal(spec.annotations.readOnlyHint, true);
+  assert.equal(spec.annotations?.readOnlyHint, undefined, "the dispatch emits, runs and logs — never annotated read-only (fold F2)");
   assert.equal(typeof spec.execute, "function");
 });
 
@@ -471,6 +472,52 @@ test("O9 — the dispatch records the transport used in the packet log", async (
   } finally {
     rmSync(fixture.root, { recursive: true, force: true });
   }
+});
+
+test("O9b — a transport-line write failure is reported on the receipt, never swallowed (fold F4)", async () => {
+  const fixture = project({ config: ROUTES });
+  try {
+    const double = managerDouble();
+    const restore = installSharedManager(double.manager);
+    try {
+      chmodSync(join(fixture.cwd, PACKET, "log.md"), 0o444);
+      const result = await send(fixture, { packet: PACKET, leg: "2" });
+      assert.equal(result.logWritten, false, "the lost record is reported on the receipt");
+      assert.match(String(result.logError), /log\.md/u, "the error names the path it could not write");
+    } finally {
+      chmodSync(join(fixture.cwd, PACKET, "log.md"), 0o644);
+      restore();
+    }
+  } finally {
+    rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+test("O10 — an untrusted project contributes no project transport config (fold F3)", async () => {
+  const fixture = project({ config: { ...ROUTES }, global: ROUTES });
+  try {
+    writeFileSync(join(fixture.cwd, ".pi", "pi-agentic-workflow.json"), JSON.stringify({ relay: { transport: "pi-web" } }));
+    const module = await freshImport();
+    const double = managerDouble();
+    const result = await module.runRelayDispatch({
+      packet: PACKET,
+      leg: "2",
+      sessionCwd: fixture.cwd,
+      agentDir: fixture.agentDir,
+      projectTrusted: false,
+      manager: double.manager,
+      env: {},
+    });
+    assert.equal(result.transport, "subagent", "the untrusted project's pi-web pin is ignored, auto reads subagent");
+  } finally {
+    rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+test("O12 — the package README documents the delivered dispatch tool (fold F5)", () => {
+  const readme = readFileSync(fileURLToPath(new URL("../README.md", import.meta.url)), "utf8");
+  assert.match(readme, /^\| `agentic_workflow_dispatch_relay` \|/m, "the deferred-tools table carries the tool row");
+  assert.match(readme, /agentic_workflow_dispatch_relay/u, "the README names the delivered tool");
 });
 
 test.after(() => {

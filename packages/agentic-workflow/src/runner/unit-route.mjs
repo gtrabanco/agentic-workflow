@@ -679,7 +679,9 @@ export function relayAnswer(unitDir, slug, { catalog = null, phases = 0, command
     answer.kind = "draft";
     answer.legs = phases + RELAY_REVIEW_LEGS;
     answer.next = decided
-      ? `set \`State: Active\` in ${packet}/status.md then dispatch leg "1" as the final action`
+      ? answer.seam === "relays"
+        ? `set \`State: Active\` in ${packet}/status.md then dispatch leg "1" as the final action`
+        : `run inline per-phase: \`${inline}\` · relay.seam: never records the inline answer for every unit (issue #963 S6)`
       : `ASK the owner: relay legs, or inline \`${inline}\` · STOP for the answer · on "relay" set \`State: Active\` in ${packet}/status.md then dispatch leg "1" as the final action`;
     return answer;
   }

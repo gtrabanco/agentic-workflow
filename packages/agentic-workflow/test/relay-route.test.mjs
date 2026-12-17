@@ -148,6 +148,25 @@ test("pi-web present: draft mandates the ask and the stop, and seeds no leg (iss
   assert.match(next, /as the final action/, "the dispatch is the turn's final operational action");
 });
 
+test("relay-seam: a draft packet executes the decided seam by code (issue #963 S6/D5, fold F1)", () => {
+  const never = run(["--triage", "22-packet-draft-unit"], { root: withProjectConfig(tree(), { relay: { seam: "never" } }) });
+  assert.equal(never.status, 0, never.stderr);
+  assert.match(never.stdout, /^relay-seam: never \(relay\.seam; absent = relays\) — runs inline per-phase, no question$/m);
+  const neverNext = field(never.stdout, "relay-next");
+  assert.ok(neverNext, never.stdout);
+  assert.doesNotMatch(neverNext, /ASK the owner/i, "a decided value never prints the lane's question");
+  assert.doesNotMatch(neverNext, /dispatch leg "1"/, "the never seam must not order a relay dispatch");
+  assert.match(neverNext, /\/execute-phase 22-packet-draft-unit P1/, "the recorded inline answer runs by code");
+
+  const relays = run(["--triage", "22-packet-draft-unit"], { root: withProjectConfig(tree(), { relay: { seam: "relays" } }) });
+  assert.equal(relays.status, 0, relays.stderr);
+  assert.match(relays.stdout, /^relay-seam: relays \(relay\.seam; absent = relays\) — dispatches every leg without a question$/m);
+  const relaysNext = field(relays.stdout, "relay-next");
+  assert.ok(relaysNext, relays.stdout);
+  assert.doesNotMatch(relaysNext, /ASK the owner/i);
+  assert.match(relaysNext, /set `State: Active` in \.agentic-workflow\/relays\/22-packet-draft-unit\/status\.md then dispatch leg "1" as the final action/);
+});
+
 test("relay-seam: ask stays open, inline states the preselection (issue #722 S3), the absent key reads relays", () => {
   const absent = run(["--triage", "20-relay-unit"]);
   assert.equal(absent.status, 0, absent.stderr);

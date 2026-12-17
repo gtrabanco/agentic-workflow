@@ -83,8 +83,17 @@ export interface WorkflowToolSpec {
   /** Deferred: never declared to the model; findable by `tool_search`, callable from codemode. */
   exposure: "deferred";
   namespace: typeof WORKFLOW_TOOLS_NAMESPACE;
-  annotations: { readOnlyHint: true };
-  execute(params: Record<string, unknown>, cwd: string): Promise<WorkflowToolRun>;
+  /**
+   * Absent on a tool that emits, runs or writes (the dispatch tool, issue #963
+   * fold F2) — the read-only flag is an annotation about the truth, never a
+   * default. The read-only workflow tools carry `{ readOnlyHint: true }`.
+   */
+  annotations?: { readOnlyHint?: boolean };
+  execute(
+    params: Record<string, unknown>,
+    cwd: string,
+    ctx?: { isProjectTrusted?: () => boolean },
+  ): Promise<WorkflowToolRun>;
 }
 
 export interface WorkflowToolsDeps {

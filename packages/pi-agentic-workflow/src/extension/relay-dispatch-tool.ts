@@ -109,6 +109,8 @@ export interface RelayDispatchResult {
   transportSource: string;
   sessionId?: string;
   cwd: string;
+  logWritten: boolean;
+  logError?: string;
 }
 
 /**
@@ -287,12 +289,14 @@ export async function runRelayDispatch(input: RelayDispatchInput): Promise<Relay
   // The transport decision is the crate's (issue #963 S4/D6): `relay.transport`
   // read through the crate's own config API — the same owner `relay check`
   // reads — so "absent reads auto" has one home. `auto` probes the consented
-  // extensions, the bridge and the subagent manager in the owner's order.
+  // extensions, the bridge and the subagent manager in the owner's order. An
+  // untrusted project contributes no project config, the same rule the config
+  // loader applies (issue #863, fold F3).
   let relayTransport: string | null = null;
   try {
-    const got = createConfigApi({ projectDir: workspace }).get("resolved", ["relay", "transport"]) as {
-      value?: unknown;
-    };
+    const got = input.projectTrusted
+      ? (createConfigApi({ projectDir: workspace }).get("resolved", ["relay", "transport"]) as { value?: unknown })
+      : null;
     relayTransport = typeof got?.value === "string" ? got.value : null;
   } catch {
     relayTransport = null;
@@ -352,7 +356,7 @@ export async function runRelayDispatch(input: RelayDispatchInput): Promise<Relay
   }
 
   // AC2/D10: the one packet-log line naming the transport used.
-  appendTransportLine(join(workspace, ...lane.split("/"), "log.md"), leg, transport, resolved.source);
+  const logged = appendTransportLine(join(workspace, ...lane.split("/"), "log.md"), leg, transport, resolved.source);
 
   return {
     leg,
@@ -361,17 +365,27 @@ export async function runRelayDispatch(input: RelayDispatchInput): Promise<Relay
     transportSource: resolved.source,
     ...(dispatched.sessionId === undefined ? {} : { sessionId: dispatched.sessionId }),
     cwd: workspace,
+    logWritten: logged.ok,
+    ...(logged.error === undefined ? {} : { logError: logged.error }),
   };
 }
 
 /** Append the one packet-log line naming the transport the leg dispatched on (AC2/D10). */
-function appendTransportLine(logPath: string, leg: string, transport: string, source: string): void {
+function appendTransportLine(
+  logPath: string,
+  leg: string,
+  transport: string,
+  source: string,
+): { ok: boolean; error?: string } {
   const line = `- ${new Date().toISOString().slice(0, 10)} — Leg ${leg} dispatched on transport: ${transport} (${source})\n`;
   try {
     appendFileSync(logPath, line);
-  } catch {
-    // The log is the durable record; a write failure never fails a dispatch
-    // that already started the session.
+    return { ok: true };
+  } catch (error) {
+    // The log is the durable record: a write failure never fails a dispatch
+    // that already started the session, but it is reported on the receipt
+    // (fold F4 — a lost record is a data-integrity defect, never silent).
+    return { ok: false, error: `${logPath}: ${(error as Error).message}` };
   }
 }
 
@@ -388,6 +402,8 @@ export function relayDispatchOutputSchema(): Record<string, unknown> {
       transportSource: { type: "string" },
       sessionId: { type: "string" },
       cwd: { type: "string" },
+      logWritten: { type: "boolean" },
+      logError: { type: "string" },
     },
   };
 }
@@ -404,7 +420,7 @@ export function relayDispatchToolSpec(
     manager?: RelayDispatchManager;
     env?: Record<string, string | undefined>;
     agentDir?: () => string;
-    projectTrusted?: boolean;
+    projectTrusted?: () => boolean;
     extensions?: RelayDispatchExtension[];
   } = {},
 ): WorkflowToolSpec {
@@ -428,8 +444,10 @@ export function relayDispatchToolSpec(
     outputSchema: relayDispatchOutputSchema(),
     exposure: "deferred",
     namespace: WORKFLOW_TOOLS_NAMESPACE,
-    annotations: { readOnlyHint: true },
-    async execute(params, cwd) {
+    async execute(params, cwd, ctx) {
+      // The trust flag is the host's own per-call answer (`ctx.isProjectTrusted()`)
+      // — an untrusted project contributes no project config (issue #863, fold F3).
+      const projectTrusted = ctx?.isProjectTrusted?.() ?? deps.projectTrusted?.() ?? false;
       const text = (key: string): string | undefined =>
         typeof params[key] === "string" && params[key] !== "" ? (params[key] as string) : undefined;
       const packet = text("packet");
@@ -442,7 +460,7 @@ export function relayDispatchToolSpec(
         leg,
         sessionCwd: cwd,
         agentDir: deps.agentDir?.() ?? process.env.PI_CODING_AGENT_DIR ?? "",
-        projectTrusted: deps.projectTrusted ?? true,
+        projectTrusted,
         host: deps.host,
         manager: deps.manager,
         env: deps.env,
