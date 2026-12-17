@@ -1,12 +1,13 @@
 # Baton — 963-relay-crate-ownership
 
-State: Active
-Legs: 10 → 11
+State: Complete
+Legs: 11 → none
 Phase: P8
-Location: branch `feat/963-relay-pi-package`, pushed at `492f7928c` (PR [#1026](https://github.com/gtrabanco/agentic-workflow/pull/1026))
-Progress: F1–F5 folded — fold commit `33d4366e9` (F1 draft×`never` seam per-value tail in `unit-route.mjs`; F2 `readOnlyHint` dropped from the dispatch tool + shipped-adapter pin narrowed per-tool; F3 `projectTrusted` threaded from `ctx.isProjectTrusted()` through `hostTool`, default false; F4 `logWritten`/`logError` on the receipt; F5 pi README row + §Relay leg dispatch pointer); the five `## Findings` rows removed and five `## Log` F lines added (`b42d79471`); fold corpus delta declared (`4e27cff3c`, findings −5); producer `gate-receipt run` 23/23 PASS at `3954a97b8` (G3, manifest `32b44c1e…`, path-guard `fail — malformed-declaration` degraded at P8); `repair-receipt emit --pr 1026 --reviewed c934e08b1` → `RE-REVIEW-REQUIRED`, class `ceremony`, open 0, posted. E38 + `## Next` recorded (`492f7928c`). Packet decisions: `decisions.md`.
-Evidence: `docs/features/963-relay-crate-ownership/SPEC.md` — `## Log` F1–F5 + E38 + G3; `## Findings` empty; `## Next` names the delta re-review
-Gaps: the delta re-review (the last review attempt in the budget) — `→ Next: /review-change 963-relay-crate-ownership` at the pushed head; on REVIEW-PASS: `review-receipt emit --pr 1026 --head <pushed> --scope-base main` → `Review:` records receipt-current → `relay closeout` → `/audit-pr https://github.com/gtrabanco/agentic-workflow/pull/1026`.
-Checks: producer gate 23/23 PASS at `3954a97b8`; pre-push 15/15 PASS on the `492f7928c` docs-only push; fold red-first 5 cases observed failing then green (E38); pi package 1380 pass / 0 fail; crate relay suites 135 pass; `red-first` PASS; `corpus-delta-check` PASS; `unit-doc validate` ok.
-Review: attempted 2 — review-change cycle 2 REVIEW-FAIL (F1–F5, now folded) + R1 whole-unit PASS (attempt 1); the delta re-review is attempt 3 of at most 3
+Location: branch `feat/963-relay-pi-package`, pushed at `bec7021d4` (PR [#1026](https://github.com/gtrabanco/agentic-workflow/pull/1026))
+Progress: leg 11 ran the delta re-review (attempt 3 of at most 3) — fold F1–F5 re-verified at their cited locations (defect gone), delta scope `33d4366e9^..33d4366e9` within the width and size thresholds (8 files, 146+/26−, all cited files, no line > 50 from a cited line), 0 new findings → `R3` REVIEW-PASS (cycle 3) + `E39` evidence recorded (`5a85d7abf`), corpus delta `review-2` declared (`ee1c6cf6b`, reviewMarks +1); producer `gate-receipt run` 23/23 PASS at `bec7021d4` (manifest `9741a31d…`); `review-receipt emit --pr 1026 --head bec7021d4 --scope-base main` posted, `review-receipt verify` → current; `## Next` in the unit doc now routes `/audit-pr`; leg-10 journal bot commit `bec7021d4` is a non-affecting journal fragment.
+Evidence: `docs/features/963-relay-crate-ownership/SPEC.md` — `## Log` F1–F5 + E38 + G3 + E39 + R3; `## Findings` empty; `## Next` routes the merge gate
+Gaps: none for the relay — the merge gate `/audit-pr https://github.com/gtrabanco/agentic-workflow/pull/1026` is the owner's next step (the relay close-out ladder's `→ Next:`)
+Checks: producer gate 23/23 PASS at `bec7021d4`; pre-push 22/22 PASS on the `bec7021d4` push; delta-review evidence relay-identity+transport+route 51 pass, dispatch-tool+dispatch-seam 37 pass, schema 1235 pass, pi 1380 pass; `red-first` PASS; `corpus-delta-check` PASS; `unit-doc validate` ok; `phase-lint` PASS (fingerprint `49cb78e1…`); `roadmap-settle` PASS; `relay check` PASS
+Review: receipt current at bec7021d4d11ec8727baed84f3a33d88ddbe5557 · pr https://github.com/gtrabanco/agentic-workflow/pull/1026
+Attempts: 3 used — R1 whole-unit PASS, cycle 2 REVIEW-FAIL + F1–F5 fold, R3 delta PASS; budget spent, approval stands
 Blockers: none
