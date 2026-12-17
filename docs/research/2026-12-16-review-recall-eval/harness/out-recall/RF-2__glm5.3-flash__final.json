@@ -1,0 +1,86 @@
+{
+ "id": "RF-2",
+ "model": "glm5.3-flash",
+ "layer": "final",
+ "ms": 14747,
+ "usage": {
+  "completion_tokens": 2219,
+  "prompt_tokens": 14337,
+  "total_tokens": 16556,
+  "completion_tokens_details": {
+   "reasoning_tokens": 1073
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 14208
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "docs/LOGS.md",
+   "line": null,
+   "title": "Append-only log edited in place, violating its own rule",
+   "detail": "LOGS.md header states \"append-only… Don't edit or tidy past entries — they're a record\", yet the diff rewrites the 2026-09-02T19:39:52Z entry in place (\"merged via PR #158\" → \"PR #158 OPEN, awaiting the human merge (earlier text claimed…)\"). The correction should be a new entry, not an edit of a past record.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "docs/LOGS.md",
+   "line": null,
+   "title": "Duplicate plan-fix entry still claims PR #158 merged",
+   "detail": "The 2026-09-03T01:30:00Z entry says \"a previous session already completed the full plan-review-fold-execution cycle for issue #157 (PR #158 merged)\", directly contradicting the F14 correction in the same file (\"forge-verified `gh pr view 158 --json state` → OPEN on 2026-09-03\") and the 02:00 entry (\"PR #158 open, issue #157 open\"). The false merge claim F14 flagged was fixed in one entry but left standing in another.",
+   "severity": "high",
+   "axis": "brand"
+  },
+  {
+   "file": "docs/LOGS.md",
+   "line": null,
+   "title": "Chronological ordering broken by inserted entries",
+   "detail": "Header: \"Newest entries go at the bottom (chronological, append-only)\". The diff inserts 2026-09-02T19:41:00Z before 2026-07-02T15:31:12Z, and 2026-09-03T01:30:00Z before 2026-09-03T00:00:00Z — newer entries placed above older ones in both cases.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "docs/LOGS.md",
+   "line": null,
+   "title": "Entry claims PR was opened with Closes #157, contradicting execution receipts",
+   "detail": "The 19:39:52Z entry says \"PR #158 opened with `Closes #157`\", but progress.md Execution receipt v2 states \"PR #158 carries no `Closes #157` line and no forge closing link (`closingIssuesReferences` empty)\"; the keyword was only added later via fold F11 (commit 237c11d6). The log entry misstates the original PR body.",
+   "severity": "med",
+   "axis": "brand"
+  },
+  {
+   "file": "docs/fix/157-claude-skills-self-mount/ACCEPTANCE.md",
+   "line": 15,
+   "title": "AC9 exclusion list grows again — validator loosened a third time",
+   "detail": "The frozen manifest's AC9 filter has now been amended three times (F1: add `.claude/skills`, F10: `$` anchors, F15: add `docs/LOGS\\.md$`). Each re-review re-fails the validator and each fold widens the exclusion list; the F15 rationale (\"a workflow-bookkeeping surface any session may append to\") makes the exclusion unbounded — any future commit touching docs/LOGS.md silently passes AC9. The quality floor says \"Do not remove, skip, loosen, or rewrite a validator to manufacture PASS\"; repeatedly re-freezing to make a finished unit pass is validator drift, and the root cause (out-of-unit commits entering `main...HEAD`) is papered over rather than fixed (e.g. validating the unit's own commit range).",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/157-claude-skills-self-mount/review-findings.md",
+   "line": null,
+   "title": "Ledger rows marked folded=yes without evidence of the fold",
+   "detail": "The 02:00Z review entry in LOGS.md says findings were \"Persisted F14–F18 to unit fold ledger (`folded: no`, pending /loop-review-fold)\", yet review-findings.md at tip shows `folded: yes` for F14–F18 with no fold entry, no /loop-review-fold receipt, and progress.md receipt v4 merely asserts \"This receipt closes the F14–F18 fold\". F16 (unpushed branch, severity high) is claimed \"resolved by this commit+push\" with no push verification recorded anywhere in the diff.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/157-claude-skills-self-mount/review-findings.md",
+   "line": 22,
+   "title": "File ends without trailing newline",
+   "detail": "The diff shows \"\\ No newline at end of file\" on both base and tip; the fold that touched this file (F14–F18 append) again left the file without a final newline, repeating the same hygiene defect flagged implicitly by the base version.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "docs/LOGS.md",
+   "line": null,
+   "title": "19:39:52Z Files list omits docs/LOGS.md itself",
+   "detail": "The entry's Files field lists `.claude/skills`, `.gitignore`, `CLAUDE.md`, READMEs and docs/fix files but not `docs/LOGS.md`, even though the entry was appended to docs/LOGS.md in that session (and the sibling 19:41:00Z entry does list \"docs/LOGS.md (this entry only)\"). Incomplete record of touched surfaces.",
+   "severity": "low",
+   "axis": "code"
+  }
+ ],
+ "raw": "[{\"file\":\"docs/LOGS.md\",\"line\":null,\"title\":\"Append-only log edited in place, violating its own rule\",\"detail\":\"LOGS.md header states \\\"append-only… Don't edit or tidy past entries — they're a record\\\", yet the diff rewrites the 2026-09-02T19:39:52Z entry in place (\\\"merged via PR #158\\\" → \\\"PR #158 OPEN, awaiting the human merge (earlier text claimed…)\\\"). The correction should be a new entry, not an edit of a past record.\",\"severity\":\"med\",\"axis\":\"code\"},{\"file\":\"docs/LOGS.md\",\"line\":null,\"title\":\"Duplicate plan-fix entry still claims PR #158 merged\",\"detail\":\"The 2026-09-03T01:30:00Z entry says \\\"a previous session already completed the full plan-review-fold-execution cycle for issue #157 (PR #158 merged)\\\", directly contradicting the F14 correction in the same file (\\\"forge-verified `gh pr view 158 --json state` → OPEN on 2026-09-03\\\") and the 02:00 entry (\\\"PR #158 open, issue #157 open\\\"). The false merge claim F14 flagged was fixed in one entry but left standing in another.\",\"severity\":\"high\",\"axis\":\"brand\"},{\"file\":\"docs/LOGS.md\",\"line\":null,\"title\":\"Chronological ordering broken by inserted entries\",\"detail\":\"Header: \\\"Newest entries go at the bottom (chronological, append-only)\\\". The diff inserts 2026-09-02T19:41:00Z before 2026-07-02T15:31:12Z, and 2026-09-03T01:30:00Z before 2026-09-03T00:00:00Z — newer entries placed above older ones in both cases.\",\"severity\":\"med\",\"axis\":\"code\"},{\"file\":\"docs/LOGS.md\",\"line\":null,\"title\":\"Entry claims PR was opened with Closes #157, contradicting execution receipts\",\"detail\":\"The 19:39:52Z entry says \\\"PR #158 opened with `Closes #157`\\\", but progress.md Execution receipt v2 states \\\"PR #158 carries no `Closes #157` line and no forge closing link (`closingIssuesReferences` empty)\\\"; the keyword was only added later via fold F11 (commit 237c11d6). The log entry misstates the original PR body.\",\"severity\":\"med\",\"axis\":\"brand\"},{\"file\":\"docs/fix/157-claude-skills-self-mount/ACCEPTANCE.md\",\"line\":15,\"title\":\"AC9 exclusion list grows again — validator loosened a third time\",\"detail\":\"The frozen manifest's AC9 filter has now been amended three times (F1: add `.claude/skills`, F10: `$` anchors, F15: add `docs/LOGS\\\\.md$`). Each re-review re-fails the validator and each fold widens the exclusion list; the F15 rationale (\\\"a workflow-bookkeeping surface any session may append to\\\") makes the exclusion unbounded — any future commit touching docs/LOGS.md silently passes AC9. The quality floor says \\\"Do not remove, skip, loosen, or rewrite a validator to manufacture PASS\\\"; repeatedly re-freezing to make a finished unit pass is validator drift, and the root cause (out-of-unit commits entering `main...HEAD`) is papered over rather than fixed (e.g. validating the unit's own commit range).\",\"severity\":\"med\",\"axis\":\"verify\"},{\"file\":\"docs/fix/157-claude-skills-self-mount/review-findings.md\",\"line\":null,\"title\":\"Ledger rows marked folded=yes without evidence of the fold\",\"detail\":\"The 02:00Z review entry in LOGS.md says findings were \\\"Persisted F14–F18 to unit fold ledger (`folded: no`, pending /loop-review-fold)\\\", yet review-findings.md at tip shows `folded: yes` for F14–F18 with no fold entry, no /loop-review-fold receipt, and progress.md receipt v4 merely asserts \\\"This receipt closes the F14–F18 fold\\\". F16 (unpushed branch, severity high) is claimed \\\"resolved by this commit+push\\\" with no push verification recorded anywhere in the diff.\",\"severity\":\"med\",\"axis\":\"verify\"},{\"file\":\"docs/fix/157-claude-skills-self-mount/review-findings.md\",\"line\":22,\"title\":\"File ends without trailing newline\",\"detail\":\"The diff shows \\\"\\\\ No newline at end of file\\\" on both base and tip; the fold that touched this file (F14–F18 append) again left the file without a final newline, repeating the same hygiene defect flagged implicitly by the base version.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"docs/LOGS.md\",\"line\":null,\"title\":\"19:39:52Z Files list omits docs/LOGS.md itself\",\"detail\":\"The entry's Files field lists `.claude/skills`, `.gitignore`, `CLAUDE.md`, READMEs and docs/fix files but not `docs/LOGS.md`, even though the entry was appended to docs/LOGS.md in that session (and the sibling 19:41:00Z entry does list \\\"docs/LOGS.md (this entry only)\\\"). Incomplete record of touched surfaces.\",\"severity\":\"low\",\"axis\":\"code\"}]"
+}

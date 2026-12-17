@@ -99,6 +99,10 @@
       "tests": "test-policy",
       "release": "publish-gate"
     },
+    "rolePieces": {
+      "executor": ["docs-step", "test-policy", "publish-gate"],
+      "reviewer": ["review-passes"]
+    },
     "prosePieces": {
       "captures": "execute-time capture prose; no catalog step",
       "review-passes": "review-pack surface narrowing; the review step itself is never discardable"

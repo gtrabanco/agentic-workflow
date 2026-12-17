@@ -91,6 +91,13 @@ test("the dispatch table is the whole surface and a foreign name is refused", as
       // #918: the staged verification family — the runner's first runtime
       // consumer of the frozen VerificationPlan/Receipt v1 contracts.
       "staged-verification",
+      // #812 S2: the judge-immunity detector — a diff touching a declared
+      // supervisory surface emits the mandatory typed finding itself.
+      "self-supervising-diff",
+      // #812 S1: the ceremony re-measure report — one verdict candidate per
+      // ceremony piece, joining the telemetry rows, the gate receipt and the
+      // declared profile; advisory only.
+      "ceremony-re-measure",
       // #807: the always-loaded guide byte-ceiling guard.
       "guide-bytes",
     ],

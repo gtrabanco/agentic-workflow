@@ -57,6 +57,14 @@ interface PendingTurn<M extends ModelRef = ModelRef> {
   operatorThinking?: ThinkingLevel;
 }
 
+/** Is this a 402 `model_credit_limit_reached` error? — slice 10 (S10, issue
+ *  #812): a credit exhaustion that must not kill the run while the chain still
+ *  has a profile below the one that just ran out. */
+function isCreditLimitError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error ?? "");
+  return /model_credit_limit_reached|credit[_ ]?limit|\b402\b/i.test(message);
+}
+
 export interface RouterDeps<M extends ModelRef = ModelRef> {
   /** Pi's API is session-bound, so the surface is resolved per call. */
   surface: (ctx: InvocationContext<M>) => ExtensionSurface<M>;
@@ -474,9 +482,66 @@ export function createRouter<M extends ModelRef = ModelRef>({
       // the agent loop ever runs). That throw is proof the turn never started, so
       // the routing applied a moment ago is undone here and now: leaving it would
       // wedge the latch behind a refusal that names no cause (N-4).
-      try {
-        session.sendUserMessage(invocation, { expandPromptTemplates: true });
-      } catch (error) {
+      //
+      // Slice 10 (S10): a 402 `model_credit_limit_reached` is the one throw that
+      // does NOT kill the run while the chain has a profile below the one that
+      // ran out. `onCreditLimit: fall-to-next` (the default) switches to the next
+      // usable candidate and re-sends under it; `stop` keeps the throw fatal.
+      let sendError: unknown;
+      let tried302: Set<string> = new Set();
+      for (;;) {
+        try {
+          session.sendUserMessage(invocation, { expandPromptTemplates: true });
+          sendError = undefined;
+          break;
+        } catch (error) {
+          sendError = error;
+          if (
+            isCreditLimitError(error)
+            && fallbackCfg.onCreditLimit === "fall-to-next"
+            && chosen !== undefined
+          ) {
+            tried302.add(chosen.profile);
+            // Pick the first usable candidate after the one that ran out. A
+            // candidate counts as usable when its model probes (or is `inherit`).
+            const next = considered
+              .filter((c) => c.declared.model && !tried302.has(c.profile))
+              .find((c) => {
+                if (c.route.model === "inherit") return true;
+                const refs = typeof c.route.model === "string" ? [c.route.model] : c.route.model;
+                return refs.some((reference) => {
+                  const parsed = parseModelReference(reference);
+                  const found = parsed ? ctx.find(parsed.provider, parsed.id) : undefined;
+                  return Boolean(found) && ctx.hasConfiguredAuth(found!);
+                });
+              });
+            if (next !== undefined) {
+              const nextRefs = next.route.model === "inherit" ? null : (typeof next.route.model === "string" ? [next.route.model] : next.route.model);
+              let nextTarget: M | undefined;
+              if (nextRefs !== null) {
+                for (const reference of nextRefs) {
+                  const parsed = parseModelReference(reference);
+                  const found = parsed ? ctx.find(parsed.provider, parsed.id) : undefined;
+                  if (found && ctx.hasConfiguredAuth(found)) { nextTarget = found; break; }
+                }
+              }
+              if (nextTarget !== undefined) {
+                const selected = await session.setModel(nextTarget);
+                if (selected) {
+                  applied.model = nextTarget;
+                  applied.modelThinking = session.getThinkingLevel();
+                }
+              }
+              profileSwitched = { from: chosen.profile, to: next.profile };
+              chosen = next;
+              continue;
+            }
+            // No usable candidate below: fall to the credit-limit refusal.
+          }
+          break;
+        }
+      }
+      if (sendError !== undefined) {
         pending = undefined;
         // Issue #174: the turn never started, so the episode the consult just
         // opened would sit open behind nothing — clear it now, exactly like the
@@ -497,13 +562,16 @@ export function createRouter<M extends ModelRef = ModelRef>({
             },
             session,
             ctx,
-            `dispatch failed (${(error as Error).message}); the session was put back`,
+            `dispatch failed (${(sendError as Error).message}); the session was put back`,
           );
         }
+        const creditLimit = isCreditLimitError(sendError) && fallbackCfg.onCreditLimit !== "stop";
         return refuse(
           ctx,
           "dispatch-failed",
-          `/${command.name} was not dispatched: ${(error as Error).message}. Nothing was sent${rolledBack ? ", and the session model was put back" : ""}.`,
+          creditLimit
+            ? `/${command.name} stopped: the configured model hit its credit limit and no profile below it in the chain is usable. ${configureHint}`
+            : `/${command.name} was not dispatched: ${(sendError as Error).message}. Nothing was sent${rolledBack ? ", and the session model was put back" : ""}.`,
         );
       }
 

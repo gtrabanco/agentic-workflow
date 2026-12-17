@@ -1,0 +1,102 @@
+{
+ "id": "REV-7",
+ "model": "deepseek-v4-flash",
+ "layer": "raw",
+ "ms": 10300,
+ "usage": {
+  "completion_tokens": 1802,
+  "prompt_tokens": 64419,
+  "total_tokens": 66221,
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 256
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "packages/agentic-workflow/src/credential-shapes/index.mjs",
+   "line": 98,
+   "title": "AV1 divergence leaves the tail of a quoted payload in clear text",
+   "detail": "The ASSIGNMENT regex's quoted branch is `([^\"'`\\s]{3,})` — it still stops at `;` (and at `,`, `)`, `]`, `}`), while the bare branch is `[^\\s\"'`,)\\]}]{3,}`. The module header and the README/carrier rows claim the payload run \"does NOT stop at `;`\" as a declared divergence (AV1). For a quoted payload the claim is false: `secret: \"aa;bb\"` matches only `aa`, so the redaction lands `secret: \"[redacted];bb\"` and the tail `bb` stays in clear text — exactly the truncated-redaction failure AV1 was raised to fix. The AV1 tests only exercise the bare branch (`password=z;w`, `secret=z;w`, `TOKEN=aa;bb`), so the quoted case is unpinned.",
+   "severity": "med",
+   "axis": "security"
+  },
+  {
+   "file": "packages/agentic-workflow/src/credential-shapes/index.mjs",
+   "line": 98,
+   "title": "Bare payload run swallows trailing prose punctuation into the redaction",
+   "detail": "The bare branch `[^\\s\"'`,)\\]}]{3,}` excludes whitespace, quotes, backtick, comma, `)`, `]`, `}` but not `.`, `:`, `!`, `?` or `;`. So `password=z;w.` or `TOKEN=abc123.` consumes the sentence's terminal period into the payload and the replacement drops it (`password=[redacted]` with the period gone), silently mutating the surrounding prose. The AV1 test only asserts `text.endsWith(\"[redacted]\")` for `password=z;w`, so the punctuation-eating case is not covered.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/src/credential-shapes/index.mjs",
+   "line": 98,
+   "title": "`replacePayload` uses lastIndexOf, so a payload repeated inside the match is replaced at the wrong offset",
+   "detail": "`replacePayload(whole, payload, replacement)` locates the payload with `whole.lastIndexOf(payload)`. The match `whole` includes the leading boundary character and the key name, so when the payload string also occurs inside the key name or the boundary (e.g. `key=key`, `token=token`, `secret=secret`), `lastIndexOf` still lands on the payload — but for a quoted payload whose text repeats the key name (`password=\"password1\"` is fine, `secret=\"secret\"` is a placeholder) the offset is computed by string search rather than by the capture group's index. The regex already knows the group offsets; deriving the position from `lastIndexOf` is fragile and silently wrong if the payload appears twice in the match.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/src/credential-shapes/index.mjs",
+   "line": 98,
+   "title": "`BARE_KEY_ASSIGNMENT` has no quote handling for the key name, unlike ASSIGNMENT",
+   "detail": "ASSIGNMENT allows `[\"']?` after the key name (`api_key\": \"…\"`), but BARE_KEY_ASSIGNMENT is `(key)\\s*[:=]` with no optional quote. A JSON-shaped `\"key\": \"Aa1Bb2\"` therefore never matches the bare-key rule, so the AV2 fix does not cover the quoted-key form the external-verify probe list itself names (`quoted JSON \"api_key\": \"…\"`).",
+   "severity": "low",
+   "axis": "security"
+  },
+  {
+   "file": "docs/fix/935-journal-write-time-redaction/SPEC.md",
+   "line": null,
+   "title": "SPEC's Findings table is empty while the external-verify receipt records two advisories",
+   "detail": "`## Findings` states \"No OPEN row: this unit runs the owner's local inline apply workflow (no `review-change`, no `audit-pr`)\" and the table has zero rows, yet `external-verify.md` records `Advisories: 2` (AV1, AV2) and the SPEC's own Log E12 says both were repaired. The ledger therefore carries no row for the two findings the unit actually fixed, so the finding→repair trace exists only in prose.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/935-journal-write-time-redaction/SPEC.md",
+   "line": null,
+   "title": "Obligations ledger rows are `verified` while the Log records they were cut that way by mistake",
+   "detail": "D2 in the Log says the doc \"was cut with every row already reading `verified`, before a validator ran — a mechanical error against the ledger's own rule\" and that \"the rows are set back to `planned` here\". The obligations table at the tip still shows O1–O11 all `verified`, and no later E line records the flip back to `planned` then to `verified` per row. The ledger's own lifecycle claim and its rendered state contradict each other.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/935-journal-write-time-redaction/SPEC.md",
+   "line": null,
+   "title": "E12's validator counts contradict E9/E2 for the same suite",
+   "detail": "E2 and E9 report `journal.redact.test.mjs` at 32 pass / 0 fail; E12 reports 37/0 after the AV repair (5 new tests). The `## Applicable tests` section and the external-verify receipt's Completeness line still cite 32/0 as the head measurement, so the doc carries two different head counts for the same suite with no note reconciling them.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/generated/units.md",
+   "line": null,
+   "title": "Generated units row carries a truncated summary fragment",
+   "detail": "The new row reads `| 935-journal-write-time-redaction | fix | done | the journal write path composed whatever prose it was handed, so the |` — the summary cell is cut mid-sentence at \"so the\", unlike every other row in the table which carries a complete sentence. The generated page is emitted from the unit doc's `roadmap_summary`, which is complete in SPEC.md, so the emitter or the source it read produced a truncated cell.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "docs/ROADMAP.md",
+   "line": null,
+   "title": "#935 row is marked `done` before the PR is merged",
+   "detail": "The `## Fixes` row added for #935 reads `| done |` with no PR link, while the unit's own journal fragment and SPEC E11 state the row is \"deliberately left `in-progress`: the owner is the external verifier, so the `done` flip … and the row's removal after the merge are the owner's acts, not this session's\". The roadmap row and the unit's declared lifecycle disagree.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "packages/agentic-workflow/src/journal/block.mjs",
+   "line": null,
+   "title": "`renderEntryBlockReceipt` redacts the label cell, which the fragment identity predicate reads",
+   "detail": "`pass(label)` runs `redactCredentials` over the heading label. `checkedIdentity` in fragment.mjs parses the heading with `ENTRY_HEADING = /^## .+? — (.+?) — .+$/u` and compares `slug(heading[1])` to the name's branch — the branch is the middle cell, so the label is safe there. But the label is also the cell `headlessIdentity` composes from `workflow`/`runId`/`actor` and `created_by`; a redaction that rewrites it changes the heading bytes the aggregator and `findConsumedEntry` match on (`label.startsWith(\"headless \")` and `label.includes(\" run <id> by \")`), so a run whose actor or workflow name trips a shape would no longer be found by the re-run lookup and would write a duplicate entry.",
+   "severity": "low",
+   "axis": "code"
+  }
+ ],
+ "raw": "[{\"file\":\"packages/agentic-workflow/src/credential-shapes/index.mjs\",\"line\":98,\"title\":\"AV1 divergence leaves the tail of a quoted payload in clear text\",\"detail\":\"The ASSIGNMENT regex's quoted branch is `([^\\\"'`\\\\s]{3,})` — it still stops at `;` (and at `,`, `)`, `]`, `}`), while the bare branch is `[^\\\\s\\\"'`,)\\\\]}]{3,}`. The module header and the README/carrier rows claim the payload run \\\"does NOT stop at `;`\\\" as a declared divergence (AV1). For a quoted payload the claim is false: `secret: \\\"aa;bb\\\"` matches only `aa`, so the redaction lands `secret: \\\"[redacted];bb\\\"` and the tail `bb` stays in clear text — exactly the truncated-redaction failure AV1 was raised to fix. The AV1 tests only exercise the bare branch (`password=z;w`, `secret=z;w`, `TOKEN=aa;bb`), so the quoted case is unpinned.\",\"severity\":\"med\",\"axis\":\"security\"},{\"file\":\"packages/agentic-workflow/src/credential-shapes/index.mjs\",\"line\":98,\"title\":\"Bare payload run swallows trailing prose punctuation into the redaction\",\"detail\":\"The bare branch `[^\\\\s\\\"'`,)\\\\]}]{3,}` excludes whitespace, quotes, backtick, comma, `)`, `]`, `}` but not `.`, `:`, `!`, `?` or `;`. So `password=z;w.` or `TOKEN=abc123.` consumes the sentence's terminal period into the payload and the replacement drops it (`password=[redacted]` with the period gone), silently mutating the surrounding prose. The AV1 test only asserts `text.endsWith(\\\"[redacted]\\\")` for `password=z;w`, so the punctuation-eating case is not covered.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"packages/agentic-workflow/src/credential-shapes/index.mjs\",\"line\":98,\"title\":\"`replacePayload` uses lastIndexOf, so a payload repeated inside the match is replaced at the wrong offset\",\"detail\":\"`replacePayload(whole, payload, replacement)` locates the payload with `whole.lastIndexOf(payload)`. The match `whole` includes the leading boundary character and the key name, so when the payload string also occurs inside the key name or the boundary (e.g. `key=key`, `token=token`, `secret=secret`), `lastIndexOf` still lands on the payload — but for a quoted payload whose text repeats the key name (`password=\\\"password1\\\"` is fine, `secret=\\\"secret\\\"` is a placeholder) the offset is computed by string search rather than by the capture group's index. The regex already knows the group offsets; deriving the position from `lastIndexOf` is fragile and silently wrong if the payload appears twice in the match.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"packages/agentic-workflow/src/credential-shapes/index.mjs\",\"line\":98,\"title\":\"`BARE_KEY_ASSIGNMENT` has no quote handling for the key name, unlike ASSIGNMENT\",\"detail\":\"ASSIGNMENT allows `[\\\"']?` after the key name (`api_key\\\": \\\"…\\\"`), but BARE_KEY_ASSIGNMENT is `(key)\\\\s*[:=]` with no optional quote. A JSON-shaped `\\\"key\\\": \\\"Aa1Bb2\\\"` therefore never matches the bare-key rule, so the AV2 fix does not cover the quoted-key form the external-verify probe list itself names (`quoted JSON \\\"api_key\\\": \\\"…\\\"`).\",\"severity\":\"low\",\"axis\":\"security\"},{\"file\":\"docs/fix/935-journal-write-time-redaction/SPEC.md\",\"line\":null,\"title\":\"SPEC's Findings table is empty while the external-verify receipt records two advisories\",\"detail\":\"`## Findings` states \\\"No OPEN row: this unit runs the owner's local inline apply workflow (no `review-change`, no `audit-pr`)\\\" and the table has zero rows, yet `external-verify.md` records `Advisories: 2` (AV1, AV2) and the SPEC's own Log E12 says both were repaired. The ledger therefore carries no row for the two findings the unit actually fixed, so the finding→repair trace exists only in prose.\",\"severity\":\"low\",\"axis\":\"verify\"},{\"file\":\"docs/fix/935-journal-write-time-redaction/SPEC.md\",\"line\":null,\"title\":\"Obligations ledger rows are `verified` while the Log records they were cut that way by mistake\",\"detail\":\"D2 in the Log says the doc \\\"was cut with every row already reading `verified`, before a validator ran — a mechanical error against the ledger's own rule\\\" and that \\\"the rows are set back to `planned` here\\\". The obligations table at the tip still shows O1–O11 all `verified`, and no later E line records the flip back to `planned` then to `verified` per row. The ledger's own lifecycle claim and its rendered state contradict each other.\",\"severity\":\"low\",\"axis\":\"verify\"},{\"file\":\"docs/fix/935-journal-write-time-redaction/SPEC.md\",\"line\":null,\"title\":\"E12's validator counts contradict E9/E2 for the same suite\",\"detail\":\"E2 and E9 report `journal.redact.test.mjs` at 32 pass / 0 fail; E12 reports 37/0 after the AV repair (5 new tests). The `## Applicable tests` section and the external-verify receipt's Completeness line still cite 32/0 as the head measurement, so the doc carries two different head counts for the same suite with no note reconciling them.\",\"severity\":\"low\",\"axis\":\"verify\"},{\"file\":\"docs/generated/units.md\",\"line\":null,\"title\":\"Generated units row carries a truncated summary fragment\",\"detail\":\"The new row reads `| 935-journal-write-time-redaction | fix | done | the journal write path composed whatever prose it was handed, so the |` — the summary cell is cut mid-sentence at \\\"so the\\\", unlike every other row in the table which carries a complete sentence. The generated page is emitted from the unit doc's `roadmap_summary`, which is complete in SPEC.md, so the emitter or the source it read produced a truncated cell.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"docs/ROADMAP.md\",\"line\":null,\"title\":\"#935 row is marked `done` before the PR is merged\",\"detail\":\"The `## Fixes` row added for #935 reads `| done |` with no PR link, while the unit's own journal fragment and SPEC E11 state the row is \\\"deliberately left `in-progress`: the owner is the external verifier, so the `done` flip … and the row's removal after the merge are the owner's acts, not this session's\\\". The roadmap row and the unit's declared lifecycle disagree.\",\"severity\":\"low\",\"axis\":\"verify\"},{\"file\":\"packages/agentic-workflow/src/journal/block.mjs\",\"line\":null,\"title\":\"`renderEntryBlockReceipt` redacts the label cell, which the fragment identity predicate reads\",\"detail\":\"`pass(label)` runs `redactCredentials` over the heading label. `checkedIdentity` in fragment.mjs parses the heading with `ENTRY_HEADING = /^## .+? — (.+?) — .+$/u` and compares `slug(heading[1])` to the name's branch — the branch is the middle cell, so the label is safe there. But the label is also the cell `headlessIdentity` composes from `workflow`/`runId`/`actor` and `created_by`; a redaction that rewrites it changes the heading bytes the aggregator and `findConsumedEntry` match on (`label.startsWith(\\\"headless \\\")` and `label.includes(\\\" run <id> by \\\")`), so a run whose actor or workflow name trips a shape would no longer be found by the re-run lookup and would write a duplicate entry.\",\"severity\":\"low\",\"axis\":\"code\"}]"
+}

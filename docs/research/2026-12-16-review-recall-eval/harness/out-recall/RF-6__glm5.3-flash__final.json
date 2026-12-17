@@ -1,0 +1,54 @@
+{
+ "id": "RF-6",
+ "model": "glm5.3-flash",
+ "layer": "final",
+ "ms": 20274,
+ "usage": {
+  "completion_tokens": 2580,
+  "prompt_tokens": 6417,
+  "total_tokens": 8997,
+  "completion_tokens_details": {
+   "reasoning_tokens": 1920
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": ".agentic-workflow/journal/20261124T162305Z-feat-703-agentic-workflow-doctor-narrative-local.md",
+   "line": 4,
+   "title": "Claimed implementation is absent from the reviewable diff",
+   "detail": "The journal and SPEC F2 claim the unit changed packages/pi-agentic-workflow/src/runtime.ts (packageSkillsRoot/publishSkillsRoot), scripts/workflow-doctor.test.mjs, SKILL_CONTEXT_BUDGETS.json, the crate README's workflow-doctor-battery@1 block, and '49 files' total — yet the branch diff at this review boundary contains only 3 files (journal, SPEC.md, pi README), none of which carry the resolver code, tests, or budget re-pin the narrative asserts were 'each verified by E18 → E19'. The evidence trail points at bytes that cannot be reviewed here.",
+   "severity": "high",
+   "axis": "verify"
+  },
+  {
+   "file": ".agentic-workflow/journal/20261124T162305Z-feat-703-agentic-workflow-doctor-narrative-local.md",
+   "line": 5,
+   "title": "Ceiling re-pin justified by growth the diff contradicts",
+   "detail": "Decisions claim 'the pi README addition spent the doc-layer ceiling (1368 > 1366), re-pinned to the exact measurement with its growth-source row'. The README diff shows the opposite: the Install paragraph was rewritten from 6 lines (~400 bytes, including the explicit '--skills-root <dir> ... always outranks it' sentence) down to 5 lines (~230 bytes) — a net shrink, not growth. Re-pinning the ceiling upward to 1368 and adding a 'growth-source row' for a section that got smaller is an unjustified budget increase.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": ".agentic-workflow/journal/20261124T162305Z-feat-703-agentic-workflow-doctor-narrative-local.md",
+   "line": 2,
+   "title": "Inconsistent SHA truncation for the same commit",
+   "detail": "Journal names the docs commit `3cd96fba` (8 hex chars) in 'Commits: 21 (`c292b049…3cd96fba`)', while SPEC G3 and the journal's own Next name the same commit `3cd96fbaf` (9 chars). Same artifact, two different identifiers in the same unit's record.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "packages/pi-agentic-workflow/README.md",
+   "line": 31,
+   "title": "Override precedence documentation dropped from the user-facing note",
+   "detail": "The removed text told Pi users the escape hatch and its precedence: 'An `--skills-root <dir>` you pass explicitly always outranks it.' The replacement ('resolve it by declaration, never a guessed layout') keeps only the env publication and no longer tells the package's own users that a mis-published AGENTIC_WORKFLOW_SKILLS_ROOT can be overridden, or how — the declare surface the journal calls 'flag + env' is now half-documented in the README that ships the env.",
+   "severity": "low",
+   "axis": "design"
+  }
+ ],
+ "raw": "[\n  {\"file\":\".agentic-workflow/journal/20261124T162305Z-feat-703-agentic-workflow-doctor-narrative-local.md\",\"line\":4,\"title\":\"Claimed implementation is absent from the reviewable diff\",\"detail\":\"The journal and SPEC F2 claim the unit changed packages/pi-agentic-workflow/src/runtime.ts (packageSkillsRoot/publishSkillsRoot), scripts/workflow-doctor.test.mjs, SKILL_CONTEXT_BUDGETS.json, the crate README's workflow-doctor-battery@1 block, and '49 files' total — yet the branch diff at this review boundary contains only 3 files (journal, SPEC.md, pi README), none of which carry the resolver code, tests, or budget re-pin the narrative asserts were 'each verified by E18 → E19'. The evidence trail points at bytes that cannot be reviewed here.\",\"severity\":\"high\",\"axis\":\"verify\"},\n  {\"file\":\".agentic-workflow/journal/20261124T162305Z-feat-703-agentic-workflow-doctor-narrative-local.md\",\"line\":5,\"title\":\"Ceiling re-pin justified by growth the diff contradicts\",\"detail\":\"Decisions claim 'the pi README addition spent the doc-layer ceiling (1368 > 1366), re-pinned to the exact measurement with its growth-source row'. The README diff shows the opposite: the Install paragraph was rewritten from 6 lines (~400 bytes, including the explicit '--skills-root <dir> ... always outranks it' sentence) down to 5 lines (~230 bytes) — a net shrink, not growth. Re-pinning the ceiling upward to 1368 and adding a 'growth-source row' for a section that got smaller is an unjustified budget increase.\",\"severity\":\"med\",\"axis\":\"verify\"},\n  {\"file\":\".agentic-workflow/journal/20261124T162305Z-feat-703-agentic-workflow-doctor-narrative-local.md\",\"line\":2,\"title\":\"Inconsistent SHA truncation for the same commit\",\"detail\":\"Journal names the docs commit `3cd96fba` (8 hex chars) in 'Commits: 21 (`c292b049…3cd96fba`)', while SPEC G3 and the journal's own Next name the same commit `3cd96fbaf` (9 chars). Same artifact, two different identifiers in the same unit's record.\",\"severity\":\"low\",\"axis\":\"verify\"},\n  {\"file\":\"packages/pi-agentic-workflow/README.md\",\"line\":31,\"title\":\"Override precedence documentation dropped from the user-facing note\",\"detail\":\"The removed text told Pi users the escape hatch and its precedence: 'An `--skills-root <dir>` you pass explicitly always outranks it.' The replacement ('resolve it by declaration, never a guessed layout') keeps only the env publication and no longer tells the package's own users that a mis-published AGENTIC_WORKFLOW_SKILLS_ROOT can be overridden, or how — the declare surface the journal calls 'flag + env' is now half-documented in the README that ships the env.\",\"severity\":\"low\",\"axis\":\"design\"}\n]"
+}

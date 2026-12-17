@@ -1,0 +1,30 @@
+{
+ "id": "REV-5",
+ "model": "deepseek-v4-flash",
+ "layer": "final",
+ "ms": 1651,
+ "usage": {
+  "completion_tokens": 188,
+  "prompt_tokens": 4236,
+  "total_tokens": 4424,
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 4096
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "packages/pi-nan-agentic-workflow/test/model-facts.test.mjs",
+   "line": null,
+   "title": "Pin-drift materiality test deleted with no replacement",
+   "detail": "The diff removes the only test asserting `verdict.status === \"pin-drift\"` and the `recordedCellsByRelease` path (\"a recorded pin the cells never asserted is named as drift, not as an immaterial match\"). No remaining test in the file exercises `pin-drift` or `recordedCellsByRelease`; the surviving materiality cases only cover identical/immaterial/unexported/material. The provenance-defect guard the deleted comment describes (\"the cells match, so `immaterial` would bless a wrong attribution\") is now unverified, so a regression that silently blesses a wrong pin attribution would pass the suite.",
+   "severity": "med",
+   "axis": "verify"
+  }
+ ],
+ "raw": "[{\"file\":\"packages/pi-nan-agentic-workflow/test/model-facts.test.mjs\",\"line\":null,\"title\":\"Pin-drift materiality test deleted with no replacement\",\"detail\":\"The diff removes the only test asserting `verdict.status === \\\"pin-drift\\\"` and the `recordedCellsByRelease` path (\\\"a recorded pin the cells never asserted is named as drift, not as an immaterial match\\\"). No remaining test in the file exercises `pin-drift` or `recordedCellsByRelease`; the surviving materiality cases only cover identical/immaterial/unexported/material. The provenance-defect guard the deleted comment describes (\\\"the cells match, so `immaterial` would bless a wrong attribution\\\") is now unverified, so a regression that silently blesses a wrong pin attribution would pass the suite.\",\"severity\":\"med\",\"axis\":\"verify\"}]"
+}

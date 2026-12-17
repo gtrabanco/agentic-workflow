@@ -1,0 +1,54 @@
+{
+ "id": "RF-3",
+ "model": "deepseek-v4-flash",
+ "layer": "post-verify",
+ "ms": 4743,
+ "usage": {
+  "completion_tokens": 788,
+  "prompt_tokens": 8568,
+  "total_tokens": 9356,
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 8448
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "docs/fix/182-deterministic-receipts-and-pr-hygiene/SPEC.md",
+   "line": 192,
+   "title": "O9 marked verified while its own validator is a post-merge close-out step",
+   "detail": "O9's validator is `AC9 validator (grep the row) → 1` and its evidence cell is `docs/fix/README.md` row, but the row's own text says the flip happens \"after the PR opens\" and the phase column is `close-out`. The diff flips O9 from `planned` to `verified` in the same commit that ticks the close-out checklist, while the checklist's last item — `Run the end review at the terminal head and paste its receipt line and the audit-pr verdict` — is still `- [ ]`. progress.md P10 asserts \"Obligations: O9–O14 reconciled to `verified` from the P4–P9 evidence\" and \"No `deferred` row\", so the ledger claims full verification before the terminal gate that the same ledger names as mandatory has run.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/182-deterministic-receipts-and-pr-hygiene/SPEC.md",
+   "line": 437,
+   "title": "Close-out checklist ticked while the mandatory end review is still open",
+   "detail": "Seven of eight close-out boxes are flipped to `[x]` (including `Re-run the project's full verification gate` and `Reconcile the obligations ledger's open rows`), but the final box `Run the end review at the terminal head and paste its receipt line and the audit-pr verdict in the unit's progress ledger` remains `- [ ]`. The section preamble states \"the end-review task runs after every box in this ledger is ticked\", so the ledger is now in a state its own contract forbids: boxes ticked, end review not run, and progress.md P10 records `Next: mandatory /review-change end review` as still pending.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/182-deterministic-receipts-and-pr-hygiene/progress.md",
+   "line": 319,
+   "title": "P10 gate counts contradict the plan-stage receipt's recorded counts with no reconciliation",
+   "detail": "The new P10 block records `node --test scripts/*.test.mjs` → `546 pass / 0 fail` and `bun run test` → `227 pass`, while the plan receipt in the same file records `528 pass / 0 fail` and `224 pass` at `f971a03e`. The delta (18 root tests, 3 pi tests) is attributed to nothing in the P10 entry — no commit, no new test file is named — so the reader cannot tell whether the counts grew from the P5–P9 replan work or from an unrecorded change.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/182-deterministic-receipts-and-pr-hygiene/progress.md",
+   "line": 330,
+   "title": "Unit-loop receipt for P10 records `Commit: pending` in the commit that closes the phase",
+   "detail": "The P10 unit-loop receipt reads `- Commit: pending · Gate: the four ACCEPTANCE commands (exit 0) · Acceptance blob: 3ff5b7f1…`, and the P9 receipt above it also still reads `Commit: pending`. A receipt whose commit field is `pending` cannot be the evidence for a phase that the same block declares complete, and the P10 entry's own `Pending-docs check … empty after this close-out commit` asserts a commit that the receipt does not name.",
+   "severity": "low",
+   "axis": "verify"
+  }
+ ],
+ "raw": "[{\"file\":\"docs/fix/182-deterministic-receipts-and-pr-hygiene/SPEC.md\",\"line\":192,\"title\":\"O9 marked verified while its own validator is a post-merge close-out step\",\"detail\":\"O9's validator is `AC9 validator (grep the row) → 1` and its evidence cell is `docs/fix/README.md` row, but the row's own text says the flip happens \\\"after the PR opens\\\" and the phase column is `close-out`. The diff flips O9 from `planned` to `verified` in the same commit that ticks the close-out checklist, while the checklist's last item — `Run the end review at the terminal head and paste its receipt line and the audit-pr verdict` — is still `- [ ]`. progress.md P10 asserts \\\"Obligations: O9–O14 reconciled to `verified` from the P4–P9 evidence\\\" and \\\"No `deferred` row\\\", so the ledger claims full verification before the terminal gate that the same ledger names as mandatory has run.\",\"severity\":\"med\",\"axis\":\"verify\"},{\"file\":\"docs/fix/182-deterministic-receipts-and-pr-hygiene/SPEC.md\",\"line\":437,\"title\":\"Close-out checklist ticked while the mandatory end review is still open\",\"detail\":\"Seven of eight close-out boxes are flipped to `[x]` (including `Re-run the project's full verification gate` and `Reconcile the obligations ledger's open rows`), but the final box `Run the end review at the terminal head and paste its receipt line and the audit-pr verdict in the unit's progress ledger` remains `- [ ]`. The section preamble states \\\"the end-review task runs after every box in this ledger is ticked\\\", so the ledger is now in a state its own contract forbids: boxes ticked, end review not run, and progress.md P10 records `Next: mandatory /review-change end review` as still pending.\",\"severity\":\"med\",\"axis\":\"verify\"},{\"file\":\"docs/fix/182-deterministic-receipts-and-pr-hygiene/progress.md\",\"line\":319,\"title\":\"P10 gate counts contradict the plan-stage receipt's recorded counts with no reconciliation\",\"detail\":\"The new P10 block records `node --test scripts/*.test.mjs` → `546 pass / 0 fail` and `bun run test` → `227 pass`, while the plan receipt in the same file records `528 pass / 0 fail` and `224 pass` at `f971a03e`. The delta (18 root tests, 3 pi tests) is attributed to nothing in the P10 entry — no commit, no new test file is named — so the reader cannot tell whether the counts grew from the P5–P9 replan work or from an unrecorded change.\",\"severity\":\"low\",\"axis\":\"verify\"},{\"file\":\"docs/fix/182-deterministic-receipts-and-pr-hygiene/progress.md\",\"line\":330,\"title\":\"Unit-loop receipt for P10 records `Commit: pending` in the commit that closes the phase\",\"detail\":\"The P10 unit-loop receipt reads `- Commit: pending · Gate: the four ACCEPTANCE commands (exit 0) · Acceptance blob: 3ff5b7f1…`, and the P9 receipt above it also still reads `Commit: pending`. A receipt whose commit field is `pending` cannot be the evidence for a phase that the same block declares complete, and the P10 entry's own `Pending-docs check … empty after this close-out commit` asserts a commit that the receipt does not name.\",\"severity\":\"low\",\"axis\":\"verify\"}]"
+}

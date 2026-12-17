@@ -1,0 +1,54 @@
+{
+ "id": "RF-6",
+ "model": "deepseek-v4-flash",
+ "layer": "post-verify",
+ "ms": 3368,
+ "usage": {
+  "completion_tokens": 773,
+  "prompt_tokens": 6524,
+  "total_tokens": 7297,
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 6400
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "packages/pi-agentic-workflow/README.md",
+   "line": null,
+   "title": "README edit drops the --skills-root precedence and the sensors list",
+   "detail": "The diff removes the sentence \"An `--skills-root <dir>` you pass explicitly always outranks it.\" and the parenthetical naming the crate's sensors (\"the `workflow-doctor` battery among them\"). The replacement text (\"published once per session as `AGENTIC_WORKFLOW_SKILLS_ROOT`, so the crate's sensors resolve it by declaration, never a guessed layout\") no longer states the precedence order that the journal and SPEC F2 claim is the contract (\"declared-over-discovered (--skills-root, then host env AGENTIC_WORKFLOW_SKILLS_ROOT, then the documented .agents/skills and .claude/skills install dirs, the authoring/source tree last)\"). A consumer reading the README can no longer learn that an explicit flag outranks the env var, nor which sensors consume it.",
+   "severity": "med",
+   "axis": "design"
+  },
+  {
+   "file": "docs/fix/703-workflow-doctor/SPEC.md",
+   "line": null,
+   "title": "F2 claims the README documents the declare surface, but the README no longer names the flag",
+   "detail": "F2 states the batch folded in \"the `--skills-root` flag and the `AGENTIC_WORKFLOW_SKILLS_ROOT` host key ... the battery@1 README block\". The journal likewise says \"env key owned by the README's new workflow-doctor-battery@1 block\". The only README bytes in this diff are the pi package's Install paragraph, which mentions the env var but not `--skills-root` and contains no `workflow-doctor-battery@1` block; the claim of a documented declare surface is not evidenced by the rendered diff.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": ".agentic-workflow/journal/20261124T162305Z-feat-703-agentic-workflow-doctor-narrative-local.md",
+   "line": null,
+   "title": "Journal commit range and file count contradict the unit's own evidence",
+   "detail": "The journal header says \"**Commits:** 21 (`c292b049…3cd96fba`)\" and \"**Files:** 49 files\", while its own Next line says \"Owner reviews the three commits (ffe6bea36 red, 7ed663c4f fix, 3cd96fbaf+G3 docs)\" and SPEC F2/G3 cite `7ed663c4f` and `3cd96fbaf`. The narrative's commit range starts at `c292b049`, which is not among the three commits it names, and 49 files is inconsistent with the 3-file branch diff under review.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/703-workflow-doctor/SPEC.md",
+   "line": null,
+   "title": "G3 gate timing and HEAD disagree with the journal's gate record",
+   "detail": "G3 records `local-gate: PASS — 20 step(s) in 423s` at HEAD `3cd96fbaf`, and the journal repeats \"full local gate PASS 20 steps in 423s\". G2 above it records the same 20-step gate at 446s for HEAD `dbf8b8843`. Two different HEADs and two different durations for the same gate shape are presented without noting that G3 supersedes G2; a reader cannot tell which gate run covers the bytes under review.",
+   "severity": "low",
+   "axis": "verify"
+  }
+ ],
+ "raw": "[{\"file\":\"packages/pi-agentic-workflow/README.md\",\"line\":null,\"title\":\"README edit drops the --skills-root precedence and the sensors list\",\"detail\":\"The diff removes the sentence \\\"An `--skills-root <dir>` you pass explicitly always outranks it.\\\" and the parenthetical naming the crate's sensors (\\\"the `workflow-doctor` battery among them\\\"). The replacement text (\\\"published once per session as `AGENTIC_WORKFLOW_SKILLS_ROOT`, so the crate's sensors resolve it by declaration, never a guessed layout\\\") no longer states the precedence order that the journal and SPEC F2 claim is the contract (\\\"declared-over-discovered (--skills-root, then host env AGENTIC_WORKFLOW_SKILLS_ROOT, then the documented .agents/skills and .claude/skills install dirs, the authoring/source tree last)\\\"). A consumer reading the README can no longer learn that an explicit flag outranks the env var, nor which sensors consume it.\",\"severity\":\"med\",\"axis\":\"design\"},{\"file\":\"docs/fix/703-workflow-doctor/SPEC.md\",\"line\":null,\"title\":\"F2 claims the README documents the declare surface, but the README no longer names the flag\",\"detail\":\"F2 states the batch folded in \\\"the `--skills-root` flag and the `AGENTIC_WORKFLOW_SKILLS_ROOT` host key ... the battery@1 README block\\\". The journal likewise says \\\"env key owned by the README's new workflow-doctor-battery@1 block\\\". The only README bytes in this diff are the pi package's Install paragraph, which mentions the env var but not `--skills-root` and contains no `workflow-doctor-battery@1` block; the claim of a documented declare surface is not evidenced by the rendered diff.\",\"severity\":\"med\",\"axis\":\"verify\"},{\"file\":\".agentic-workflow/journal/20261124T162305Z-feat-703-agentic-workflow-doctor-narrative-local.md\",\"line\":null,\"title\":\"Journal commit range and file count contradict the unit's own evidence\",\"detail\":\"The journal header says \\\"**Commits:** 21 (`c292b049…3cd96fba`)\\\" and \\\"**Files:** 49 files\\\", while its own Next line says \\\"Owner reviews the three commits (ffe6bea36 red, 7ed663c4f fix, 3cd96fbaf+G3 docs)\\\" and SPEC F2/G3 cite `7ed663c4f` and `3cd96fbaf`. The narrative's commit range starts at `c292b049`, which is not among the three commits it names, and 49 files is inconsistent with the 3-file branch diff under review.\",\"severity\":\"low\",\"axis\":\"verify\"},{\"file\":\"docs/fix/703-workflow-doctor/SPEC.md\",\"line\":null,\"title\":\"G3 gate timing and HEAD disagree with the journal's gate record\",\"detail\":\"G3 records `local-gate: PASS — 20 step(s) in 423s` at HEAD `3cd96fbaf`, and the journal repeats \\\"full local gate PASS 20 steps in 423s\\\". G2 above it records the same 20-step gate at 446s for HEAD `dbf8b8843`. Two different HEADs and two different durations for the same gate shape are presented without noting that G3 supersedes G2; a reader cannot tell which gate run covers the bytes under review.\",\"severity\":\"low\",\"axis\":\"verify\"}]"
+}

@@ -1,0 +1,120 @@
+{
+ "id": "campaign__U1__mono-solo__glm5.3-flash__r2",
+ "unit": "U1",
+ "job": "mono-solo",
+ "model": "glm5.3-flash",
+ "run": 2,
+ "ms": 60613,
+ "usage": {
+  "completion_tokens": 5078,
+  "prompt_tokens": 32397,
+  "total_tokens": 37475,
+  "completion_tokens_details": {
+   "reasoning_tokens": 3341
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 32384
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "docs/fix/258-harden-needs-input-contracts/SPEC.md",
+   "line": null,
+   "title": "AC5 claims exit 0 but progress log records 115 test failures",
+   "detail": "SPEC AC5: \"Root suites pass: `node --test scripts/*.test.mjs` — exit 0.\" Evidence table AC5 row records \"Exit / digest: 0\". But the Progress log states: \"P6: root suite pass (115 failures, 103 pre-existing schema/build infra issues + 2 new unit-lane budget overflow resolved by SKILL_CONTEXT_BUDGETS.json update…)\" — 115 failures (2 of them new, caused by this unit) is not exit 0, and \"resolved by budgets update\" means the failure was made to pass by raising the ceiling, not by fixing the content. The recorded receipt contradicts both AC5 and the Evidence row.",
+   "severity": "high",
+   "axis": "spec-drift"
+  },
+  {
+   "file": "docs/fix/258-harden-needs-input-contracts/SPEC.md",
+   "line": null,
+   "title": "P6 marked done in log/evidence but task unchecked and status says P1–P5",
+   "detail": "Tasks show \"[ ] P6 — Verification\" unchecked, and Status reads \"planned → in-progress (P1-P5 implemented)\", yet the Progress log records \"P6: root suite pass … Commit b0c5ec67 — next: P6 verify (review gate)\" and the Evidence table already lists AC5/AC6 as run with exit 0. The unit's own receipts contradict its recorded task state.",
+   "severity": "med",
+   "axis": "spec-drift"
+  },
+  {
+   "file": "docs/fix/258-harden-needs-input-contracts/SPEC.md",
+   "line": null,
+   "title": "AC1's required fields (confirmed phase, confirmed file targets) absent from the skill",
+   "detail": "AC1: \"`execute-phase` body names the required-input fields (confirmed phase, confirmed file targets) and states the guard\". The shipped guard in skills/execute-phase/SKILL.md lists only `<NN-slug>` as required; no \"confirmed phase\" or \"confirmed file targets\" input appears anywhere in the guard or Turn contract. Evidence AC1 claims the AC is satisfied.",
+   "severity": "med",
+   "axis": "spec-drift"
+  },
+  {
+   "file": "docs/fix/258-harden-needs-input-contracts/SPEC.md",
+   "line": null,
+   "title": "AC6/Evidence claim README cells updated but README.md is not in the diff",
+   "detail": "AC6: \"All bumped skills appear in `CHANGELOG.md` (version rows) and `README.md`\"; Evidence AC6: \"CHANGELOG rows + README cells for the three skills\". The unit's 11-file diff contains no README.md change, so the claimed receipt does not exist in the reviewed material.",
+   "severity": "med",
+   "axis": "spec-drift"
+  },
+  {
+   "file": "skills/init-workspace/SKILL.md",
+   "line": null,
+   "title": "target-dir guard contradicts itself: halt on blank vs cwd fallback",
+   "detail": "The guard says `<target-dir>` \"If blank: re-ask once … If still blank, emit `→ Next: init-workspace requires manual input — cannot proceed` and stop. Cwd is used as a fallback only.\" Halt-on-blank and cwd-fallback are mutually exclusive behaviors, and the SPEC's own Input audit I1 says \"No change — cwd is an acceptable default here.\" The skill, the audit, and the CHANGELOG's blanket \"no silent defaults\" cannot all hold.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "skills/execute-phase/SKILL.md",
+   "line": null,
+   "title": "Required-input guard contradicts the skill's own P<k>-alone resolution",
+   "detail": "The new guard: required inputs \"must be answered concretely by the user (not inferred or defaulted)\" for `<NN-slug>`. But the skill's Argument resolution (unchanged) allows \"`P<k>` alone — the step by position in the current unit (last-known NN-slug)\" — i.e. proceeding on an inferred, non-user-answered slug, exactly the behavior the guard forbids.",
+   "severity": "med",
+   "axis": "usage-docs"
+  },
+  {
+   "file": "CHANGELOG.md",
+   "line": null,
+   "title": "init-workspace 3.3.0 historical row corrupted: stray pipe breaks the table cell",
+   "detail": "The diff rewrites the untouched 3.3.0 row from \"…(feature 65 P8, AC22):**\" to \"…(feature 65 P8, AC22):|**\" — the `|` moved inside the bold, adding a spurious cell/column to the markdown table row. An unmodified historical entry was damaged by this unit.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "CHANGELOG.md",
+   "line": null,
+   "title": "Historical 5.1.0 / 1.5.0 rows lose their closing parenthesis",
+   "detail": "execute-phase 5.1.0 row now reads \"**Breaking (issue #291 / unit 73 P4: the closing hand-off…\" and unit-lane 1.5.0 \"**Breaking (issue #291 / unit 73 P3: execution hands off…\" — the `)` after \"P4)\"/\"P3)\" present in the base text was dropped, corrupting two rows this unit did not need to touch.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "docs/features/ROADMAP.md",
+   "line": null,
+   "title": "Unexplained deletion of the row-68 absorbed-gap observation",
+   "detail": "The diff removes from row 68: \"**Absorbed gap (2026-10-18, observed on feat/36 and fix/258 after unit 73's per-phase hand-off contract):** running `/unit-lane` bare … the lane's non-executing orchestrator role and subagent dispatch of phases resolve it by design. Related knowledge-honesty unit: row #303 …\". This unit's SPEC tasks/non-goals never mention ROADMAP.md, and deleting a recorded observation (including the row #303 relation) is out-of-scope, unreceipted scope creep.",
+   "severity": "med",
+   "axis": "workflow"
+  },
+  {
+   "file": "docs/workflow/SKILL_CONTEXT_BUDGETS.json",
+   "line": null,
+   "title": "unit-lane re-basis reason contradicts its own numbers (≈25 lines vs 5)",
+   "detail": "mainReason: \"the Needs-input guard section adds required/optional input classification (≈25 lines); ceiling re-based from 2800/240 to ceil(3026×1.10)=3329/ceil(245×1.10)=270\". The line ceiling moved 240→245, i.e. a measured delta of 5 lines, not ≈25; the declared justification contradicts the declared measurement.",
+   "severity": "low",
+   "axis": "spec-drift"
+  },
+  {
+   "file": "docs/workflow/SKILL_CONTEXT_BUDGETS.json",
+   "line": null,
+   "title": "Only unit-lane re-based although all three edited skills grew",
+   "detail": "The unit added guard sections to execute-phase and init-workspace SKILL.md too, but their ceilings (execute-phase 3222 est/279 lines at measured 2953/253; init-workspace 3195 at measured 2904) were not re-based or given a declared source for this unit's growth, while the repo's own convention in this file is \"ceiling re-based to ceil(measured x 1.10), reason declared\" whenever content grows. The progress log admits \"2 new unit-lane budget overflow\" surfaced, and the asymmetry is unexplained.",
+   "severity": "low",
+   "axis": "perf"
+  },
+  {
+   "file": "docs/fix/README.md",
+   "line": null,
+   "title": "Row's fix plan still promises golden-fixture smoke test the SPEC descopes",
+   "detail": "The #258 row's Notes retain \"smoke-test with golden fixture, manual verification per skill\" while the SPEC's Non-goals state \"No golden-fixture interactive-path test — the fixture does not exercise interactive input\". The index row and the unit document disagree about the delivered plan.",
+   "severity": "low",
+   "axis": "usage-docs"
+  }
+ ],
+ "raw": "[\n  {\"file\":\"docs/fix/258-harden-needs-input-contracts/SPEC.md\",\"line\":null,\"title\":\"AC5 claims exit 0 but progress log records 115 test failures\",\"detail\":\"SPEC AC5: \\\"Root suites pass: `node --test scripts/*.test.mjs` — exit 0.\\\" Evidence table AC5 row records \\\"Exit / digest: 0\\\". But the Progress log states: \\\"P6: root suite pass (115 failures, 103 pre-existing schema/build infra issues + 2 new unit-lane budget overflow resolved by SKILL_CONTEXT_BUDGETS.json update…)\\\" — 115 failures (2 of them new, caused by this unit) is not exit 0, and \\\"resolved by budgets update\\\" means the failure was made to pass by raising the ceiling, not by fixing the content. The recorded receipt contradicts both AC5 and the Evidence row.\",\"severity\":\"high\",\"axis\":\"spec-drift\"},\n  {\"file\":\"docs/fix/258-harden-needs-input-contracts/SPEC.md\",\"line\":null,\"title\":\"P6 marked done in log/evidence but task unchecked and status says P1–P5\",\"detail\":\"Tasks show \\\"[ ] P6 — Verification\\\" unchecked, and Status reads \\\"planned → in-progress (P1-P5 implemented)\\\", yet the Progress log records \\\"P6: root suite pass … Commit b0c5ec67 — next: P6 verify (review gate)\\\" and the Evidence table already lists AC5/AC6 as run with exit 0. The unit's own receipts contradict its recorded task state.\",\"severity\":\"med\",\"axis\":\"spec-drift\"},\n  {\"file\":\"docs/fix/258-harden-needs-input-contracts/SPEC.md\",\"line\":null,\"title\":\"AC1's required fields (confirmed phase, confirmed file targets) absent from the skill\",\"detail\":\"AC1: \\\"`execute-phase` body names the required-input fields (confirmed phase, confirmed file targets) and states the guard\\\". The shipped guard in skills/execute-phase/SKILL.md lists only `<NN-slug>` as required; no \\\"confirmed phase\\\" or \\\"confirmed file targets\\\" input appears anywhere in the guard or Turn contract. Evidence AC1 claims the AC is satisfied.\",\"severity\":\"med\",\"axis\":\"spec-drift\"},\n  {\"file\":\"docs/fix/258-harden-needs-input-contracts/SPEC.md\",\"line\":null,\"title\":\"AC6/Evidence claim README cells updated but README.md is not in the diff\",\"detail\":\"AC6: \\\"All bumped skills appear in `CHANGELOG.md` (version rows) and `README.md`\\\"; Evidence AC6: \\\"CHANGELOG rows + README cells for the three skills\\\". The unit's 11-file diff contains no README.md change, so the claimed receipt does not exist in the reviewed material.\",\"severity\":\"med\",\"axis\":\"spec-drift\"},\n  {\"file\":\"skills/init-workspace/SKILL.md\",\"line\":null,\"title\":\"target-dir guard contradicts itself: halt on blank vs cwd fallback\",\"detail\":\"The guard says `<target-dir>` \\\"If blank: re-ask once … If still blank, emit `→ Next: init-workspace requires manual input — cannot proceed` and stop. Cwd is used as a fallback only.\\\" Halt-on-blank and cwd-fallback are mutually exclusive behaviors, and the SPEC's own Input audit I1 says \\\"No change — cwd is an acceptable default here.\\\" The skill, the audit, and the CHANGELOG's blanket \\\"no silent defaults\\\" cannot all hold.\",\"severity\":\"med\",\"axis\":\"code\"},\n  {\"file\":\"skills/execute-phase/SKILL.md\",\"line\":null,\"title\":\"Required-input guard contradicts the skill's own P<k>-alone resolution\",\"detail\":\"The new guard: required inputs \\\"must be answered concretely by the user (not inferred or defaulted)\\\" for `<NN-slug>`. But the skill's Argument resolution (unchanged) allows \\\"`P<k>` alone — the step by position in the current unit (last-known NN-slug)\\\" — i.e. proceeding on an inferred, non-user-answered slug, exactly the behavior the guard forbids.\",\"severity\":\"med\",\"axis\":\"usage-docs\"},\n  {\"file\":\"CHANGELOG.md\",\"line\":null,\"title\":\"init-workspace 3.3.0 historical row corrupted: stray pipe breaks the table cell\",\"detail\":\"The diff rewrites the untouched 3.3.0 row from \\\"…(feature 65 P8, AC22):**\\\" to \\\"…(feature 65 P8, AC22):|**\\\" — the `|` moved inside the bold, adding a spurious cell/column to the markdown table row. An unmodified historical entry was damaged by this unit.\",\"severity\":\"med\",\"axis\":\"code\"},\n  {\"file\":\"CHANGELOG.md\",\"line\":null,\"title\":\"Historical 5.1.0 / 1.5.0 rows lose their closing parenthesis\",\"detail\":\"execute-phase 5.1.0 row now reads \\\"**Breaking (issue #291 / unit 73 P4: the closing hand-off…\\\" and unit-lane 1.5.0 \\\"**Breaking (issue #291 / unit 73 P3: execution hands off…\\\" — the `)` after \\\"P4)\\\"/\\\"P3)\\\" present in the base text was dropped, corrupting two rows this unit did not need to touch.\",\"severity\":\"low\",\"axis\":\"code\"},\n  {\"file\":\"docs/features/ROADMAP.md\",\"line\":null,\"title\":\"Unexplained deletion of the row-68 absorbed-gap observation\",\"detail\":\"The diff removes from row 68: \\\"**Absorbed gap (2026-10-18, observed on feat/36 and fix/258 after unit 73's per-phase hand-off contract):** running `/unit-lane` bare … the lane's non-executing orchestrator role and subagent dispatch of phases resolve it by design. Related knowledge-honesty unit: row #303 …\\\". This unit's SPEC tasks/non-goals never mention ROADMAP.md, and deleting a recorded observation (including the row #303 relation) is out-of-scope, unreceipted scope creep.\",\"severity\":\"med\",\"axis\":\"workflow\"},\n  {\"file\":\"docs/workflow/SKILL_CONTEXT_BUDGETS.json\",\"line\":null,\"title\":\"unit-lane re-basis reason contradicts its own numbers (≈25 lines vs 5)\",\"detail\":\"mainReason: \\\"the Needs-input guard section adds required/optional input classification (≈25 lines); ceiling re-based from 2800/240 to ceil(3026×1.10)=3329/ceil(245×1.10)=270\\\". The line ceiling moved 240→245, i.e. a measured delta of 5 lines, not ≈25; the declared justification contradicts the declared measurement.\",\"severity\":\"low\",\"axis\":\"spec-drift\"},\n  {\"file\":\"docs/workflow/SKILL_CONTEXT_BUDGETS.json\",\"line\":null,\"title\":\"Only unit-lane re-based although all three edited skills grew\",\"detail\":\"The unit added guard sections to execute-phase and init-workspace SKILL.md too, but their ceilings (execute-phase 3222 est/279 lines at measured 2953/253; init-workspace 3195 at measured 2904) were not re-based or given a declared source for this unit's growth, while the repo's own convention in this file is \\\"ceiling re-based to ceil(measured x 1.10), reason declared\\\" whenever content grows. The progress log admits \\\"2 new unit-lane budget overflow\\\" surfaced, and the asymmetry is unexplained.\",\"severity\":\"low\",\"axis\":\"perf\"},\n  {\"file\":\"docs/fix/README.md\",\"line\":null,\"title\":\"Row's fix plan still promises golden-fixture smoke test the SPEC descopes\",\"detail\":\"The #258 row's Notes retain \\\"smoke-test with golden fixture, manual verification per skill\\\" while the SPEC's Non-goals state \\\"No golden-fixture interactive-path test — the fixture does not exercise interactive input\\\". The index row and the unit document disagree about the delivered plan.\",\"severity\":\"low\",\"axis\":\"usage-docs\"}\n]"
+}

@@ -1,0 +1,86 @@
+{
+ "id": "RF-1",
+ "model": "glm5.3-flash",
+ "layer": "raw",
+ "ms": 40829,
+ "usage": {
+  "completion_tokens": 5163,
+  "prompt_tokens": 47556,
+  "total_tokens": 52719,
+  "completion_tokens_details": {
+   "reasoning_tokens": 3732
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "docs/features/79-spec-by-reference/SPEC.md",
+   "line": null,
+   "title": "PASS verdict issued over an open findings ledger",
+   "detail": "SPEC's `## Next` and `## Review verdict` claim \"Findings: 0 material\", \"the fold queue is empty\" and gates \"open-rows: 0\", but review-findings.md still carries three `folded: no` high-severity fix-now rows: F41 (mergeability — main already merged `docs/features/78-unit-cycle`, PR #314; `git merge-tree` → 7 CONFLICT files; \"the receipt at this head is void at the new head\"), F42 (pi package pins schema 4.6.0 vs registry 4.7.0; `gh pr checks 311` → no checks) and F43 (roadmap row status). A verdict of PASS with \"fold queue empty\" directly contradicts the ledger's own open rows recorded in the same file.",
+   "severity": "high",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/features/79-spec-by-reference/SPEC.md",
+   "line": 4,
+   "title": "Unit identity split: 78 vs 79-spec-by-reference",
+   "detail": "The doc titles itself \"# 78 — spec-by-reference\" (SPEC.md:4), BRIEF.md:1 says \"unit 78\", decisions.md A1 assumes \"unit number `78` (roadmap's highest row is 77)\", and an Evidence row runs `bun scripts/diff-guard.mjs --base main --unit 78` — while the folder, the triage block (\"TRIAGE — 79-spec-by-reference\") and every command (`--triage 79-spec-by-reference`, `needs-input.mjs docs/features/79-spec-by-reference`) use 79. review-findings F41 confirms the collision is real: main already merged `78-unit-cycle`, so the in-doc number 78 points at another unit's row.",
+   "severity": "high",
+   "axis": "code"
+  },
+  {
+   "file": "docs/features/79-spec-by-reference/SPEC.md",
+   "line": null,
+   "title": "AC-integrity evidence is self-refuting (two digests, both \"byte-identical\")",
+   "detail": "Two Evidence rows record different sha256 results for the same check — `d8ea4523b3e6873e · 53 lines, byte-identical` (2026-10-23) and `de9aea6898468b0d · 52 lines, byte-identical (the earlier … was a different extraction variant of the same unchanged section)` (2026-10-26) — for `## Acceptance criteria` between the same commits `15ab46a1` and the head. A check that yields two different digests and line counts for the same \"byte-identical\" claim is not reproducible as specified; the second row discards the first's result rather than the check being pinned.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/features/79-spec-by-reference/review-findings.md",
+   "line": 134,
+   "title": "Contradictory counts for the shape diff and the new exports",
+   "detail": "F23 says the two section lists \"differ in five headings (three added, two replaced, two removed)\" — arithmetic that double-counts (replaced = added+removed) — while the SPEC Progress log P2 entry states \"The two shapes differ in exactly six headings (`Specs` replaces `Objective`/`Why`/`User outcome`/`Acceptance criteria`; `Findings`/`Log` replace `Evidence`/`Progress log`)\". Same file, F9 says the schema package \"publish four new exports\" then lists five names (UNIT_DOC_SPEC_REF_SECTIONS, UNIT_DOC_SECTION_SHAPES, UnitDocShape, resolveUnitDocShape, unitDocSectionsFor).",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "docs/features/79-spec-by-reference/SPEC.md",
+   "line": null,
+   "title": "Canonical verdict block stale vs the ledger's latest cycle",
+   "detail": "SPEC `## Review verdict` freezes \"Cycle: 4 … Reviewed head: 56f8ea254f12b1d433a086d8812be5297cfb4421 (= PR #311 head)\", but review-findings.md's Cycle 6 section records a later `REVIEW-VERDICT: PASS` at \"b6f45995a501d868cf3ef2cc275b44461f49ef59 (= PR #311 head before the marks below)\". The doc's canonical verdict and its own ledger disagree on which head and cycle is final, and both heads are labelled the PR head.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/features/79-spec-by-reference/SPEC.md",
+   "line": 161,
+   "title": "F40's off-vocabulary token retained in the \"fixed\" Future rows",
+   "detail": "F40's finding was that `kept deferred <date>` is outside the published Future status vocabulary (`open | planned | discarded <YYYY-MM-DD>`) and its route was \"Re-cut the two tokens to a published status\". The shipped rows still read \"`open` — kept deferred 2026-10-26 —\" and \"`open` — kept deferred 2026-10-23 —\": the off-vocabulary token survives verbatim, only prefixed with `open`, yet cycle 6 marks F40 fixed (\"both re-cut rows read `open` — kept deferred `<date>` with the D5 deferral in prose\").",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "docs/features/79-spec-by-reference/SPEC.md",
+   "line": null,
+   "title": "Evidence table split by a blank line",
+   "detail": "A blank line separates the `diff-guard --base main` BREACH row from the \"review fold (cycle 1)\" rows inside `## Evidence`, breaking one declared table into two — the second block has no header row, so the AC/exit/output columns are orphaned for every row after the split.",
+   "severity": "low",
+   "axis": "design"
+  },
+  {
+   "file": "docs/features/79-spec-by-reference/BRIEF.md",
+   "line": 43,
+   "title": "BRIEF's mechanical check cites a stale test count",
+   "detail": "BRIEF tells reviewers they can mechanically check \"`node --test scripts/*.test.mjs` — 775/775 at `39e2aa3a`\", but the unit's own Evidence table records 811, 814, 824 and finally 828 tests at the reviewed heads; a reviewer running the check at the tip gets 828/828, a number the BRIEF does not claim, so the advertised verification anchor does not match the reviewed state.",
+   "severity": "low",
+   "axis": "verify"
+  }
+ ],
+ "raw": "[{\"file\":\"docs/features/79-spec-by-reference/SPEC.md\",\"line\":null,\"title\":\"PASS verdict issued over an open findings ledger\",\"detail\":\"SPEC's `## Next` and `## Review verdict` claim \\\"Findings: 0 material\\\", \\\"the fold queue is empty\\\" and gates \\\"open-rows: 0\\\", but review-findings.md still carries three `folded: no` high-severity fix-now rows: F41 (mergeability — main already merged `docs/features/78-unit-cycle`, PR #314; `git merge-tree` → 7 CONFLICT files; \\\"the receipt at this head is void at the new head\\\"), F42 (pi package pins schema 4.6.0 vs registry 4.7.0; `gh pr checks 311` → no checks) and F43 (roadmap row status). A verdict of PASS with \\\"fold queue empty\\\" directly contradicts the ledger's own open rows recorded in the same file.\",\"severity\":\"high\",\"axis\":\"verify\"},{\"file\":\"docs/features/79-spec-by-reference/SPEC.md\",\"line\":4,\"title\":\"Unit identity split: 78 vs 79-spec-by-reference\",\"detail\":\"The doc titles itself \\\"# 78 — spec-by-reference\\\" (SPEC.md:4), BRIEF.md:1 says \\\"unit 78\\\", decisions.md A1 assumes \\\"unit number `78` (roadmap's highest row is 77)\\\", and an Evidence row runs `bun scripts/diff-guard.mjs --base main --unit 78` — while the folder, the triage block (\\\"TRIAGE — 79-spec-by-reference\\\") and every command (`--triage 79-spec-by-reference`, `needs-input.mjs docs/features/79-spec-by-reference`) use 79. review-findings F41 confirms the collision is real: main already merged `78-unit-cycle`, so the in-doc number 78 points at another unit's row.\",\"severity\":\"high\",\"axis\":\"code\"},{\"file\":\"docs/features/79-spec-by-reference/SPEC.md\",\"line\":null,\"title\":\"AC-integrity evidence is self-refuting (two digests, both \\\"byte-identical\\\")\",\"detail\":\"Two Evidence rows record different sha256 results for the same check — `d8ea4523b3e6873e · 53 lines, byte-identical` (2026-10-23) and `de9aea6898468b0d · 52 lines, byte-identical (the earlier … was a different extraction variant of the same unchanged section)` (2026-10-26) — for `## Acceptance criteria` between the same commits `15ab46a1` and the head. A check that yields two different digests and line counts for the same \\\"byte-identical\\\" claim is not reproducible as specified; the second row discards the first's result rather than the check being pinned.\",\"severity\":\"med\",\"axis\":\"verify\"},{\"file\":\"docs/features/79-spec-by-reference/review-findings.md\",\"line\":134,\"title\":\"Contradictory counts for the shape diff and the new exports\",\"detail\":\"F23 says the two section lists \\\"differ in five headings (three added, two replaced, two removed)\\\" — arithmetic that double-counts (replaced = added+removed) — while the SPEC Progress log P2 entry states \\\"The two shapes differ in exactly six headings (`Specs` replaces `Objective`/`Why`/`User outcome`/`Acceptance criteria`; `Findings`/`Log` replace `Evidence`/`Progress log`)\\\". Same file, F9 says the schema package \\\"publish four new exports\\\" then lists five names (UNIT_DOC_SPEC_REF_SECTIONS, UNIT_DOC_SECTION_SHAPES, UnitDocShape, resolveUnitDocShape, unitDocSectionsFor).\",\"severity\":\"med\",\"axis\":\"code\"},{\"file\":\"docs/features/79-spec-by-reference/SPEC.md\",\"line\":null,\"title\":\"Canonical verdict block stale vs the ledger's latest cycle\",\"detail\":\"SPEC `## Review verdict` freezes \\\"Cycle: 4 … Reviewed head: 56f8ea254f12b1d433a086d8812be5297cfb4421 (= PR #311 head)\\\", but review-findings.md's Cycle 6 section records a later `REVIEW-VERDICT: PASS` at \\\"b6f45995a501d868cf3ef2cc275b44461f49ef59 (= PR #311 head before the marks below)\\\". The doc's canonical verdict and its own ledger disagree on which head and cycle is final, and both heads are labelled the PR head.\",\"severity\":\"med\",\"axis\":\"verify\"},{\"file\":\"docs/features/79-spec-by-reference/SPEC.md\",\"line\":161,\"title\":\"F40's off-vocabulary token retained in the \\\"fixed\\\" Future rows\",\"detail\":\"F40's finding was that `kept deferred <date>` is outside the published Future status vocabulary (`open | planned | discarded <YYYY-MM-DD>`) and its route was \\\"Re-cut the two tokens to a published status\\\". The shipped rows still read \\\"`open` — kept deferred 2026-10-26 —\\\" and \\\"`open` — kept deferred 2026-10-23 —\\\": the off-vocabulary token survives verbatim, only prefixed with `open`, yet cycle 6 marks F40 fixed (\\\"both re-cut rows read `open` — kept deferred `<date>` with the D5 deferral in prose\\\").\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"docs/features/79-spec-by-reference/SPEC.md\",\"line\":null,\"title\":\"Evidence table split by a blank line\",\"detail\":\"A blank line separates the `diff-guard --base main` BREACH row from the \\\"review fold (cycle 1)\\\" rows inside `## Evidence`, breaking one declared table into two — the second block has no header row, so the AC/exit/output columns are orphaned for every row after the split.\",\"severity\":\"low\",\"axis\":\"design\"},{\"file\":\"docs/features/79-spec-by-reference/BRIEF.md\",\"line\":43,\"title\":\"BRIEF's mechanical check cites a stale test count\",\"detail\":\"BRIEF tells reviewers they can mechanically check \\\"`node --test scripts/*.test.mjs` — 775/775 at `39e2aa3a`\\\", but the unit's own Evidence table records 811, 814, 824 and finally 828 tests at the reviewed heads; a reviewer running the check at the tip gets 828/828, a number the BRIEF does not claim, so the advertised verification anchor does not match the reviewed state.\",\"severity\":\"low\",\"axis\":\"verify\"}]"
+}

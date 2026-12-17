@@ -1,0 +1,46 @@
+{
+ "id": "REV-8",
+ "model": "glm5.3-flash",
+ "layer": "final",
+ "ms": 9480,
+ "usage": {
+  "completion_tokens": 1251,
+  "prompt_tokens": 3657,
+  "total_tokens": 4908,
+  "completion_tokens_details": {
+   "reasoning_tokens": 709
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": ".changeset/806-red-first-in-file-additions.md",
+   "line": null,
+   "title": "Changeset describes changes absent from the branch diff",
+   "detail": "The changeset claims 'The rule is stated once in `AGENTS.md` … its carrier re-pointed in `docs/workflow/GATE_INVENTORY.md`; `skills/unit-lane/references/TESTS.md`'s tests-step checklist cites it' and that `scripts/red-first.mjs` 'gains a commit-level case rule' with a corpus in `scripts/red-first.test.mjs`. The reviewed branch diff contains exactly two files: this changeset and `skills/execute-phase/SKILL.md`. None of AGENTS.md, GATE_INVENTORY.md, TESTS.md, red-first.mjs, or red-first.test.mjs appear — the entire mechanism the changeset announces is unverifiable at this review boundary, and the two contradicting pieces are the changeset's body vs. the diff's file list.",
+   "severity": "high",
+   "axis": "verify"
+  },
+  {
+   "file": "skills/execute-phase/SKILL.md",
+   "line": 163,
+   "title": "Edit deletes the only explicit case-line coverage the changeset relies on",
+   "detail": "The diff removes 'and so does every case line added beside its implementation' from the implement-step paragraph, leaving only 'A new script+suite pair lands red-first'. The changeset justifies this by claiming 'execute-phase's existing citation of the guide covers the widened rule' — but the citation is to `AGENTS.md` § Working rules and `TEST_IMPACT.md`, neither of which is in the diff, so the claim that the widened rule (case lines beside implementation) remains covered rests entirely on unreviewed files. The remaining sentence's plain reading ('a new script+suite pair') no longer names the widened case, and the 'route sits at its ceiling' budget argument is itself an unverifiable assertion with no evidence in the diff.",
+   "severity": "med",
+   "axis": "design"
+  },
+  {
+   "file": ".changeset/806-red-first-in-file-additions.md",
+   "line": null,
+   "title": "Unverifiable quantitative claims in changeset body",
+   "detail": "The changeset asserts 'nine cases pinning the failure states' in the test corpus and '99 such commits exist in this repository's history'. Neither number can be checked against the diff: `scripts/red-first.test.mjs` is not among the changed files, and no evidence for the 99-commit grandfathering count is provided. These are load-bearing claims (they justify the cutoff design) stated without reproducible evidence in the reviewed material.",
+   "severity": "low",
+   "axis": "verify"
+  }
+ ],
+ "raw": "[{\"file\":\".changeset/806-red-first-in-file-additions.md\",\"line\":null,\"title\":\"Changeset describes changes absent from the branch diff\",\"detail\":\"The changeset claims 'The rule is stated once in `AGENTS.md` … its carrier re-pointed in `docs/workflow/GATE_INVENTORY.md`; `skills/unit-lane/references/TESTS.md`'s tests-step checklist cites it' and that `scripts/red-first.mjs` 'gains a commit-level case rule' with a corpus in `scripts/red-first.test.mjs`. The reviewed branch diff contains exactly two files: this changeset and `skills/execute-phase/SKILL.md`. None of AGENTS.md, GATE_INVENTORY.md, TESTS.md, red-first.mjs, or red-first.test.mjs appear — the entire mechanism the changeset announces is unverifiable at this review boundary, and the two contradicting pieces are the changeset's body vs. the diff's file list.\",\"severity\":\"high\",\"axis\":\"verify\"},{\"file\":\"skills/execute-phase/SKILL.md\",\"line\":163,\"title\":\"Edit deletes the only explicit case-line coverage the changeset relies on\",\"detail\":\"The diff removes 'and so does every case line added beside its implementation' from the implement-step paragraph, leaving only 'A new script+suite pair lands red-first'. The changeset justifies this by claiming 'execute-phase's existing citation of the guide covers the widened rule' — but the citation is to `AGENTS.md` § Working rules and `TEST_IMPACT.md`, neither of which is in the diff, so the claim that the widened rule (case lines beside implementation) remains covered rests entirely on unreviewed files. The remaining sentence's plain reading ('a new script+suite pair') no longer names the widened case, and the 'route sits at its ceiling' budget argument is itself an unverifiable assertion with no evidence in the diff.\",\"severity\":\"med\",\"axis\":\"design\"},{\"file\":\".changeset/806-red-first-in-file-additions.md\",\"line\":null,\"title\":\"Unverifiable quantitative claims in changeset body\",\"detail\":\"The changeset asserts 'nine cases pinning the failure states' in the test corpus and '99 such commits exist in this repository's history'. Neither number can be checked against the diff: `scripts/red-first.test.mjs` is not among the changed files, and no evidence for the 99-commit grandfathering count is provided. These are load-bearing claims (they justify the cutoff design) stated without reproducible evidence in the reviewed material.\",\"severity\":\"low\",\"axis\":\"verify\"}]"
+}

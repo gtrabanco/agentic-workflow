@@ -1,0 +1,134 @@
+{
+ "id": "REV-6",
+ "model": "deepseek-v4-flash",
+ "layer": "final",
+ "ms": 11002,
+ "usage": {
+  "completion_tokens": 2584,
+  "prompt_tokens": 90247,
+  "total_tokens": 92831,
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 90112
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "scripts/worktree-guard.mjs",
+   "line": null,
+   "title": "--prune under a scope still runs the policy gate on foreign PRUNABLE findings",
+   "detail": "In main(), the live-skip loop was narrowed to the run's own scope (G-B), but the very next block still reads `if (first.findings.some((finding) => finding.code === \"PRUNABLE\"))` — and `first.findings` only ever contains in-scope findings, so that is fine; however the prune loop below iterates `first.findings` and the `skipped` push for live reports now filters `report.foreign === true` only when `options.scopes.length > 0`. A scoped run whose scope matches nothing (the new SCOPE report) has `scopes.length > 0` and zero findings, so `--prune` prints no SKIP and no PRUNED — consistent. The real defect: the correction doc's advisory-3 disposition claims the policy gate 'has nothing to refuse' for a foreign PRUNABLE, but the gate is still invoked whenever any own PRUNABLE exists, and the `GATE` line is printed even when the only prunable entries are foreign — the receipt's own advisory 3 text says this shape is unchanged, yet the new `SCOPE` report makes the empty-scope case reachable where the gate runs with zero own findings.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "scripts/worktree-guard.mjs",
+   "line": null,
+   "title": "scopeMatchers treats an existing relative path as a path scope, so a branch named like a directory is misclassified",
+   "detail": "`const looksLikePath = token.startsWith(\"/\") || token.startsWith(\".\"); if (looksLikePath || fs.existsSync(path.resolve(root, token)))` — a ref token such as `fix/913-own` resolves against `root`; if a directory `fix/913-own` happens to exist in the checkout (or a file named after the branch), the token is classified as a path scope instead of a ref, silently dropping the flat-name mapping and the branch match. The gate passes `refs/heads/<branch>` (which never exists as a path), so the gate is safe, but the documented `--scope <ref|path>` contract for a manual caller is ambiguous and the classification depends on filesystem state.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "scripts/worktree-guard.mjs",
+   "line": null,
+   "title": "unmatchedScopes reports a ref token by its branch name, not the token the operator passed",
+   "detail": "`const token = matcher.kind === \"path\" ? matcher.path : matcher.branch.replace(/^refs\\/heads\\//u, \"\");` — an operator passing `--scope refs/heads/fix/nope` gets `REPORT fix/nope — SCOPE: matched no worktree`, and a path token is echoed as an absolute resolved path rather than the bytes given. The disclosure is meant to name the token handed to the guard (the test only pins the bare `fix/never-created` form), so the answer sheet can name something the operator never typed.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "scripts/worktree-guard.mjs",
+   "line": null,
+   "title": "isLiveStamp accepts a stamp with no session field and reports 'session unknown'",
+   "detail": "`sessionStamps` accepts any object with `contract === SESSION_CONTRACT`; `isLiveStamp` then only checks host/pid/updated. A stamp `{contract:\"worktree-session@1\", pid: <alive>, host: <this host>}` with no `session` (or a non-string session) is treated as live and prints `session unknown`, and `--prune` skips it. The writer always emits `session`, but the reader's contract check does not validate the field it then prints, so a hand-written or truncated stamp can suppress a finding with no attribution.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "packages/pi-agentic-workflow/src/worktree-session.ts",
+   "line": null,
+   "title": "Temporary stamp file name uses process.pid, not the injected pid seam",
+   "detail": "`const temporary = `${file}.${process.pid}.tmp`;` — the module exposes `deps.pid` for the stamp body and a `writeFile`/`rename` seam, but the temp path ignores the injected pid. Two concurrent writers in the same worktree (two sessions, or a test driving two `stampWorktreeSession` calls with different `pid` deps) collide on the same temp file, and the second rename can move a file the first already renamed away.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "packages/pi-agentic-workflow/src/worktree-session.ts",
+   "line": null,
+   "title": "stampWorktreeSession re-probes git on the null path, doubling spawns on every non-worktree turn",
+   "detail": "When `stampPath` returns null (primary checkout — the common case for every session not in a linked worktree), the function calls `git([\"rev-parse\", \"--path-format=absolute\", \"--git-dir\"])` a second time just to distinguish `not-a-repository` from `primary-checkout`. `stampWorktreeSessionFor` runs on `session_start` and on every `turn_start`, so a primary-checkout session pays three `git` spawns per turn (two in `stampPath`, one in the re-probe) for an outcome that is always `primary-checkout`.",
+   "severity": "low",
+   "axis": "perf"
+  },
+  {
+   "file": "docs/fix/913-worktree-guard-scoping/SPEC.md",
+   "line": null,
+   "title": "SPEC's Next section still points at P1's receipt after the unit shipped",
+   "detail": "`## Next` reads `P1's receipt: scaffold-contract authoring on this document, then the RED slice.` while the same document's Log records P1–P9, G1–G3, E8–E14 and the external verify VERIFIED. The section is stale against the document's own state.",
+   "severity": "low",
+   "axis": "design"
+  },
+  {
+   "file": "docs/fix/913-worktree-guard-scoping/SPEC.md",
+   "line": null,
+   "title": "SPEC's Findings table is empty while the external verify recorded 3 advisories",
+   "detail": "`## Findings` says `OPEN rows only` and the table has no rows, but `external-verify.md` records `Advisories: 3` and the correction doc triages them. The advisories are dispositions, not open findings, so the empty table is defensible — but the SPEC's own `## Log` E8 says advisory 1 was 'fixed' and advisories 2/3 are 'n/a', and no row anywhere in the unit doc records the three advisories as closed, so a reader of the SPEC alone cannot see they were triaged.",
+   "severity": "low",
+   "axis": "design"
+  },
+  {
+   "file": "docs/fix/913-worktree-guard-scoping/SPEC.md",
+   "line": null,
+   "title": "SPEC frontmatter created_by model disagrees with the session that cut it",
+   "detail": "`created_by: {\"tool\":\"pi\",\"model\":{\"name\":\"deepseek-v4-flash\",...}}` while the external verify advisory 2 records the session ran on a different model line. The correction doc disposes this as n/a under the provenance law (a re-cut preserves a carried value), which is a stated decision — recorded here because the doc bytes still assert a model the session did not run.",
+   "severity": "low",
+   "axis": "design"
+  },
+  {
+   "file": "docs/workflow/WORKTREES.md",
+   "line": null,
+   "title": "WORKTREES.md says the six signatures include OUTSIDE, but OUTSIDE is report-only and never blocks",
+   "detail": "`The six signatures (corrupted link, vanished directory, ADMIN_NAMESPACE, detached, merged-branch stale, and the outside-the-home location that only ever reports) are enforced inside the audited scope without exception` — the sentence lists OUTSIDE among the signatures 'enforced', then parenthetically says it 'only ever reports'. The guard's own header lists OUTSIDE as a report-only state, not one of the blocking signatures, so the count 'six signatures' and the enforcement claim contradict the parenthetical in the same sentence.",
+   "severity": "low",
+   "axis": "design"
+  },
+  {
+   "file": "docs/workflow/SKILL_CONTEXT_BUDGETS.json",
+   "line": null,
+   "title": "WORKTREES.md ceilings re-pinned to the exact measurement, contradicting the file's own stated arithmetic",
+   "detail": "The `documents.note` says `Every ceiling is ceil(measured x 1.10) with its reason declared in sources`, but the new `correction batch 913` source says `Both ceilings are re-pinned to the exact measurement (the fix #571 precedent this page's own #913 row cites), never to ceil(measured x 1.10)`. The row's own note and the row's own source now state two different rules for the same file.",
+   "severity": "low",
+   "axis": "design"
+  },
+  {
+   "file": "scripts/test-timeout-allowlist.json",
+   "line": null,
+   "title": "Allowlist row's measured text appends a 2026-12-14 entry that re-raises a bound the same row already raised and lowered twice",
+   "detail": "The new measured entry says `The bound rises to 90000ms (3.0x the recorded worst measure...)` while the same string's 2026-12-09 entry ends with `the bound is re-measured to 30000 (3.1x the worst measure, the family standard...)` and the 2026-12-08 entry records the bound coming back down to 30000. The row now carries three different 'family standard' multipliers (2.8x, 3.1x, 3.0x) for the same case without reconciling which is the standard.",
+   "severity": "low",
+   "axis": "design"
+  },
+  {
+   "file": "scripts/local-gate.mjs",
+   "line": null,
+   "title": "Hook body builds refs_flag by unquoted word-splitting, so a ref with whitespace or glob characters breaks the argv",
+   "detail": "`pushed_refs=\"$pushed_refs $local_ref\"` then `for pushed_ref in $pushed_refs; do refs_flag=\"$refs_flag --push-ref $pushed_ref\"; done` — the loop is unquoted, so a ref containing a space or a glob character is split/expanded, and `$refs_flag` is later interpolated unquoted into the `exec` line. Git ref names cannot contain spaces, so this is not reachable from a valid push, but the hook body is generated shell and the unquoted expansion is the pattern the rest of the body avoids.",
+   "severity": "low",
+   "axis": "security"
+  },
+  {
+   "file": "scripts/local-gate.mjs",
+   "line": null,
+   "title": "Hook body no longer breaks out of the read loop on a second publishable ref, so a long push reads all stdin lines",
+   "detail": "The old body did `if [ \"$publishable\" -gt 1 ]; then base=\"\"; break; fi`; the new body removes the `break` and keeps reading to collect every ref. That is the intended change (the ref list must be complete), but the comment above still says `a second ref makes the base unproven without making the refs unknowable` while the loop now also re-evaluates `base` on every subsequent line — for a third ref the `else` branch sets `base=\"\"` again, which is harmless, but the `if [ \"$publishable\" -eq 1 ]` guard means the first ref's `remote_sha` is the only one ever consulted, which is the documented behaviour. No defect beyond the stale comment.",
+   "severity": "low",
+   "axis": "code"
+  }
+ ],
+ "raw": "[{\"file\":\"scripts/worktree-guard.mjs\",\"line\":null,\"title\":\"--prune under a scope still runs the policy gate on foreign PRUNABLE findings\",\"detail\":\"In main(), the live-skip loop was narrowed to the run's own scope (G-B), but the very next block still reads `if (first.findings.some((finding) => finding.code === \\\"PRUNABLE\\\"))` — and `first.findings` only ever contains in-scope findings, so that is fine; however the prune loop below iterates `first.findings` and the `skipped` push for live reports now filters `report.foreign === true` only when `options.scopes.length > 0`. A scoped run whose scope matches nothing (the new SCOPE report) has `scopes.length > 0` and zero findings, so `--prune` prints no SKIP and no PRUNED — consistent. The real defect: the correction doc's advisory-3 disposition claims the policy gate 'has nothing to refuse' for a foreign PRUNABLE, but the gate is still invoked whenever any own PRUNABLE exists, and the `GATE` line is printed even when the only prunable entries are foreign — the receipt's own advisory 3 text says this shape is unchanged, yet the new `SCOPE` report makes the empty-scope case reachable where the gate runs with zero own findings.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"scripts/worktree-guard.mjs\",\"line\":null,\"title\":\"scopeMatchers treats an existing relative path as a path scope, so a branch named like a directory is misclassified\",\"detail\":\"`const looksLikePath = token.startsWith(\\\"/\\\") || token.startsWith(\\\".\\\"); if (looksLikePath || fs.existsSync(path.resolve(root, token)))` — a ref token such as `fix/913-own` resolves against `root`; if a directory `fix/913-own` happens to exist in the checkout (or a file named after the branch), the token is classified as a path scope instead of a ref, silently dropping the flat-name mapping and the branch match. The gate passes `refs/heads/<branch>` (which never exists as a path), so the gate is safe, but the documented `--scope <ref|path>` contract for a manual caller is ambiguous and the classification depends on filesystem state.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"scripts/worktree-guard.mjs\",\"line\":null,\"title\":\"unmatchedScopes reports a ref token by its branch name, not the token the operator passed\",\"detail\":\"`const token = matcher.kind === \\\"path\\\" ? matcher.path : matcher.branch.replace(/^refs\\\\/heads\\\\//u, \\\"\\\");` — an operator passing `--scope refs/heads/fix/nope` gets `REPORT fix/nope — SCOPE: matched no worktree`, and a path token is echoed as an absolute resolved path rather than the bytes given. The disclosure is meant to name the token handed to the guard (the test only pins the bare `fix/never-created` form), so the answer sheet can name something the operator never typed.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"scripts/worktree-guard.mjs\",\"line\":null,\"title\":\"isLiveStamp accepts a stamp with no session field and reports 'session unknown'\",\"detail\":\"`sessionStamps` accepts any object with `contract === SESSION_CONTRACT`; `isLiveStamp` then only checks host/pid/updated. A stamp `{contract:\\\"worktree-session@1\\\", pid: <alive>, host: <this host>}` with no `session` (or a non-string session) is treated as live and prints `session unknown`, and `--prune` skips it. The writer always emits `session`, but the reader's contract check does not validate the field it then prints, so a hand-written or truncated stamp can suppress a finding with no attribution.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"packages/pi-agentic-workflow/src/worktree-session.ts\",\"line\":null,\"title\":\"Temporary stamp file name uses process.pid, not the injected pid seam\",\"detail\":\"`const temporary = `${file}.${process.pid}.tmp`;` — the module exposes `deps.pid` for the stamp body and a `writeFile`/`rename` seam, but the temp path ignores the injected pid. Two concurrent writers in the same worktree (two sessions, or a test driving two `stampWorktreeSession` calls with different `pid` deps) collide on the same temp file, and the second rename can move a file the first already renamed away.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"packages/pi-agentic-workflow/src/worktree-session.ts\",\"line\":null,\"title\":\"stampWorktreeSession re-probes git on the null path, doubling spawns on every non-worktree turn\",\"detail\":\"When `stampPath` returns null (primary checkout — the common case for every session not in a linked worktree), the function calls `git([\\\"rev-parse\\\", \\\"--path-format=absolute\\\", \\\"--git-dir\\\"])` a second time just to distinguish `not-a-repository` from `primary-checkout`. `stampWorktreeSessionFor` runs on `session_start` and on every `turn_start`, so a primary-checkout session pays three `git` spawns per turn (two in `stampPath`, one in the re-probe) for an outcome that is always `primary-checkout`.\",\"severity\":\"low\",\"axis\":\"perf\"},{\"file\":\"docs/fix/913-worktree-guard-scoping/SPEC.md\",\"line\":null,\"title\":\"SPEC's Next section still points at P1's receipt after the unit shipped\",\"detail\":\"`## Next` reads `P1's receipt: scaffold-contract authoring on this document, then the RED slice.` while the same document's Log records P1–P9, G1–G3, E8–E14 and the external verify VERIFIED. The section is stale against the document's own state.\",\"severity\":\"low\",\"axis\":\"design\"},{\"file\":\"docs/fix/913-worktree-guard-scoping/SPEC.md\",\"line\":null,\"title\":\"SPEC's Findings table is empty while the external verify recorded 3 advisories\",\"detail\":\"`## Findings` says `OPEN rows only` and the table has no rows, but `external-verify.md` records `Advisories: 3` and the correction doc triages them. The advisories are dispositions, not open findings, so the empty table is defensible — but the SPEC's own `## Log` E8 says advisory 1 was 'fixed' and advisories 2/3 are 'n/a', and no row anywhere in the unit doc records the three advisories as closed, so a reader of the SPEC alone cannot see they were triaged.\",\"severity\":\"low\",\"axis\":\"design\"},{\"file\":\"docs/fix/913-worktree-guard-scoping/SPEC.md\",\"line\":null,\"title\":\"SPEC frontmatter created_by model disagrees with the session that cut it\",\"detail\":\"`created_by: {\\\"tool\\\":\\\"pi\\\",\\\"model\\\":{\\\"name\\\":\\\"deepseek-v4-flash\\\",...}}` while the external verify advisory 2 records the session ran on a different model line. The correction doc disposes this as n/a under the provenance law (a re-cut preserves a carried value), which is a stated decision — recorded here because the doc bytes still assert a model the session did not run.\",\"severity\":\"low\",\"axis\":\"design\"},{\"file\":\"docs/workflow/WORKTREES.md\",\"line\":null,\"title\":\"WORKTREES.md says the six signatures include OUTSIDE, but OUTSIDE is report-only and never blocks\",\"detail\":\"`The six signatures (corrupted link, vanished directory, ADMIN_NAMESPACE, detached, merged-branch stale, and the outside-the-home location that only ever reports) are enforced inside the audited scope without exception` — the sentence lists OUTSIDE among the signatures 'enforced', then parenthetically says it 'only ever reports'. The guard's own header lists OUTSIDE as a report-only state, not one of the blocking signatures, so the count 'six signatures' and the enforcement claim contradict the parenthetical in the same sentence.\",\"severity\":\"low\",\"axis\":\"design\"},{\"file\":\"docs/workflow/SKILL_CONTEXT_BUDGETS.json\",\"line\":null,\"title\":\"WORKTREES.md ceilings re-pinned to the exact measurement, contradicting the file's own stated arithmetic\",\"detail\":\"The `documents.note` says `Every ceiling is ceil(measured x 1.10) with its reason declared in sources`, but the new `correction batch 913` source says `Both ceilings are re-pinned to the exact measurement (the fix #571 precedent this page's own #913 row cites), never to ceil(measured x 1.10)`. The row's own note and the row's own source now state two different rules for the same file.\",\"severity\":\"low\",\"axis\":\"design\"},{\"file\":\"scripts/test-timeout-allowlist.json\",\"line\":null,\"title\":\"Allowlist row's measured text appends a 2026-12-14 entry that re-raises a bound the same row already raised and lowered twice\",\"detail\":\"The new measured entry says `The bound rises to 90000ms (3.0x the recorded worst measure...)` while the same string's 2026-12-09 entry ends with `the bound is re-measured to 30000 (3.1x the worst measure, the family standard...)` and the 2026-12-08 entry records the bound coming back down to 30000. The row now carries three different 'family standard' multipliers (2.8x, 3.1x, 3.0x) for the same case without reconciling which is the standard.\",\"severity\":\"low\",\"axis\":\"design\"},{\"file\":\"scripts/local-gate.mjs\",\"line\":null,\"title\":\"Hook body builds refs_flag by unquoted word-splitting, so a ref with whitespace or glob characters breaks the argv\",\"detail\":\"`pushed_refs=\\\"$pushed_refs $local_ref\\\"` then `for pushed_ref in $pushed_refs; do refs_flag=\\\"$refs_flag --push-ref $pushed_ref\\\"; done` — the loop is unquoted, so a ref containing a space or a glob character is split/expanded, and `$refs_flag` is later interpolated unquoted into the `exec` line. Git ref names cannot contain spaces, so this is not reachable from a valid push, but the hook body is generated shell and the unquoted expansion is the pattern the rest of the body avoids.\",\"severity\":\"low\",\"axis\":\"security\"},{\"file\":\"scripts/local-gate.mjs\",\"line\":null,\"title\":\"Hook body no longer breaks out of the read loop on a second publishable ref, so a long push reads all stdin lines\",\"detail\":\"The old body did `if [ \\\"$publishable\\\" -gt 1 ]; then base=\\\"\\\"; break; fi`; the new body removes the `break` and keeps reading to collect every ref. That is the intended change (the ref list must be complete), but the comment above still says `a second ref makes the base unproven without making the refs unknowable` while the loop now also re-evaluates `base` on every subsequent line — for a third ref the `else` branch sets `base=\\\"\\\"` again, which is harmless, but the `if [ \\\"$publishable\\\" -eq 1 ]` guard means the first ref's `remote_sha` is the only one ever consulted, which is the documented behaviour. No defect beyond the stale comment.\",\"severity\":\"low\",\"axis\":\"code\"}]"
+}

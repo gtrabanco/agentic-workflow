@@ -4,6 +4,7 @@ import {
   THINKING_LEVELS,
   UNAVAILABLE_ROUTE_POLICIES,
   PROFILE_FALLBACK_APPLY_TO,
+  PROFILE_FALLBACK_ON_CREDIT_LIMIT,
   PROFILE_FALLBACK_RESUME,
   STATE_FLOW_BACKENDS,
   STATE_FLOW_MISSING_POLICIES,
@@ -205,17 +206,17 @@ function checkProfileOrder(value: unknown, issues: ConfigIssue[]): string[] | un
 }
 
 /** Strict validator for the `profileFallback` object (feature 63). */
-const PROFILE_FALLBACK_KEYS = new Set(["applyTo", "resume", "retryAfterSeconds"]);;
+const PROFILE_FALLBACK_KEYS = new Set(["applyTo", "resume", "retryAfterSeconds", "onCreditLimit"]);
 
 function checkProfileFallback(value: unknown, issues: ConfigIssue[]): NonNullable<ConfigFile["profileFallback"]> | undefined {
   if (!isRecord(value)) {
-    issues.push({ path: "$.profileFallback", message: "must be an object with applyTo, resume, retryAfterSeconds" });
+    issues.push({ path: "$.profileFallback", message: "must be an object with applyTo, resume, retryAfterSeconds, onCreditLimit" });
     return undefined;
   }
   const out: NonNullable<ConfigFile["profileFallback"]> = {};
   for (const key of Object.keys(value)) {
     if (!PROFILE_FALLBACK_KEYS.has(key)) {
-      issues.push({ path: `$.profileFallback.${key}`, message: `unknown profileFallback key "${key}" (allowed: applyTo, resume, retryAfterSeconds)` });
+      issues.push({ path: `$.profileFallback.${key}`, message: `unknown profileFallback key "${key}" (allowed: applyTo, resume, retryAfterSeconds, onCreditLimit)` });
       continue;
     }
     const v = value[key];
@@ -236,6 +237,12 @@ function checkProfileFallback(value: unknown, issues: ConfigIssue[]): NonNullabl
         issues.push({ path: "$.profileFallback.retryAfterSeconds", message: "must be a positive integer" });
       } else {
         out.retryAfterSeconds = v;
+      }
+    } else if (key === "onCreditLimit") {
+      if (!PROFILE_FALLBACK_ON_CREDIT_LIMIT.includes(v as typeof PROFILE_FALLBACK_ON_CREDIT_LIMIT[number])) {
+        issues.push({ path: "$.profileFallback.onCreditLimit", message: `must be one of ${PROFILE_FALLBACK_ON_CREDIT_LIMIT.join(", ")}` });
+      } else {
+        out.onCreditLimit = v as typeof PROFILE_FALLBACK_ON_CREDIT_LIMIT[number];
       }
     }
   }

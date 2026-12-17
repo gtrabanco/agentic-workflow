@@ -1,0 +1,30 @@
+{
+ "id": "REV-5",
+ "model": "deepseek-v4-flash",
+ "layer": "raw",
+ "ms": 1714,
+ "usage": {
+  "completion_tokens": 221,
+  "prompt_tokens": 4236,
+  "total_tokens": 4457,
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "packages/pi-nan-agentic-workflow/test/model-facts.test.mjs",
+   "line": null,
+   "title": "Pin-drift materiality test deleted with no replacement",
+   "detail": "The diff removes the only test covering the `pin-drift` verdict path (`recordedCellsByRelease` / `recordedPin` mismatch: \"a recorded pin the cells never asserted is named as drift, not as an immaterial match\"). The remaining materiality tests exercise only `identical`, `immaterial`, `unexported`, and `material`; nothing in the file now asserts `verdict.status === \"pin-drift\"` or the `recorded pin: … → …` change string. The suite header still claims it owns \"the materiality rule\" and the provenance obligations, so the drift branch of `deriveModelCapabilities` is now unverified — a regression that silently blesses a wrong pin attribution (the #942/feature-941 defect the deleted comment cites) would pass CI.",
+   "severity": "high",
+   "axis": "verify"
+  }
+ ],
+ "raw": "[{\"file\":\"packages/pi-nan-agentic-workflow/test/model-facts.test.mjs\",\"line\":null,\"title\":\"Pin-drift materiality test deleted with no replacement\",\"detail\":\"The diff removes the only test covering the `pin-drift` verdict path (`recordedCellsByRelease` / `recordedPin` mismatch: \\\"a recorded pin the cells never asserted is named as drift, not as an immaterial match\\\"). The remaining materiality tests exercise only `identical`, `immaterial`, `unexported`, and `material`; nothing in the file now asserts `verdict.status === \\\"pin-drift\\\"` or the `recorded pin: … → …` change string. The suite header still claims it owns \\\"the materiality rule\\\" and the provenance obligations, so the drift branch of `deriveModelCapabilities` is now unverified — a regression that silently blesses a wrong pin attribution (the #942/feature-941 defect the deleted comment cites) would pass CI.\",\"severity\":\"high\",\"axis\":\"verify\"}]"
+}

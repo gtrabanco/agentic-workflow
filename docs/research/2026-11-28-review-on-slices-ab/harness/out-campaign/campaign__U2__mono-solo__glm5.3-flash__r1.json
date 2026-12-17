@@ -1,0 +1,96 @@
+{
+ "id": "campaign__U2__mono-solo__glm5.3-flash__r1",
+ "unit": "U2",
+ "job": "mono-solo",
+ "model": "glm5.3-flash",
+ "run": 1,
+ "ms": 104328,
+ "usage": {
+  "completion_tokens": 8334,
+  "prompt_tokens": 165391,
+  "total_tokens": 173725,
+  "completion_tokens_details": {
+   "reasoning_tokens": 6915
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 165376
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "skills/fold-findings/SKILL.md",
+   "line": null,
+   "title": "fold-findings still routes REPLAN straight to /execute-phase",
+   "detail": "The unit's own AC7 requires 'no converged surface sends a replan row to the executor or the fold', and fold-findings/SKILL.md is one of the eight converged skill files. Yet its Done-when closing block still reads '· any REPLAN (<F1> + <F2> + …) → confirm all proposed SPEC phases, then /execute-phase on this same branch' and its fixed per-finding report line reads 'REPLAN <proposed phase(s) → /execute-phase>' — no router, no planner, no fresh /review-plan. This is exactly the contradiction class the unit repaired everywhere else (RP-224-3) and its grep-based AC7 validator passes while the criterion is false — the same true-by-narrow-grep failure the unit's own cycle-1 review named (L5).",
+   "severity": "high",
+   "axis": "workflow"
+  },
+  {
+   "file": ".claude-plugin/plugin.json",
+   "line": null,
+   "title": "new skill missing from the plugin manifest",
+   "detail": "plugin.json enumerates every skill directory explicitly, including all other internal steps (planning-preflight, phase-contract, plan-feature-from-issue, implementation-discovery, …), but './skills/replan-findings' is absent from the skills array. In a plugin install the conditional-load links (<../replan-findings/SKILL.md> in plan-feature/plan-fix) point at a skill the plugin never exposes, and AC9's 'the skill tree stays discoverable' is only verified via check-skill-context.mjs and `npx skills add . --list`, not via the plugin manifest.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "CHANGELOG.md",
+   "line": 94,
+   "title": "stray '|---|' cell appended to new changelog rows",
+   "detail": "Ten new per-skill/package rows end with a literal '|---|' after the final cell (e.g. '| 0.10.0 | 2026-09-15 | minor | **Deterministic replan routing re-bundle (fix #224)**: … the re-bundle. |---|'; same trailing '|---|' on the workflow-status 3.5.0, review-change 3.5.1, fold-findings 1.5.0 and triage-issue 2.8.0 rows in both CHANGELOG.md and CHANGELOG.es.md). A 4-column table row with a 5th '---' cell is malformed Markdown; the plan-feature 5.2.0 and plan-fix 3.2.0 rows added in the same change do not carry it, so it is not a deliberate shape.",
+   "severity": "med",
+   "axis": "usage-docs"
+  },
+  {
+   "file": "scripts/workflow-status.mjs",
+   "line": 760,
+   "title": "sensor sends decision-required rows to the fold, contradicting the router",
+   "detail": "unit-route.mjs routeOfRow() gives a decision-required open row its own 'decision' route ('decision required — stop and surface to the user'), and the normative-drift test asserts 'the sensor projects the router's class→destination mapping'. But readSuggestions() only tests PLAN_ROUTE and otherwise returns {command: '/fold-findings'} for any open row — a unit whose only open row is decision-required gets a /fold-findings suggestion, which the fold's own freeze-batch rule (FOLD_PROCESS.md step 7) will refuse to act on. The class→destination projection is incomplete against the router it claims to mirror.",
+   "severity": "med",
+   "axis": "workflow"
+  },
+  {
+   "file": "scripts/workflow-status.mjs",
+   "line": 760,
+   "title": "mixed ledger drops the fold suggestion",
+   "detail": "SENSOR_SIGNALS.md step 13 declares 'One entry per **fired** trigger' and lists the plan-owner signal and 'any other `folded: no` row → /fold-findings' as coexisting conditions. readSuggestions() early-returns on plan.length > 0, so a ledger carrying both a replan row and plain fix-now rows emits only the replan entry and silently suppresses the fired fold trigger.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "skills/review-change/SKILL.md",
+   "line": 4,
+   "title": "3.5.1 labelled patch despite a routing behavior change",
+   "detail": "CHANGELOG.md's versioning policy defines patch as 'wording, examples, clarifications, internal tidy-ups; no behavior change' and minor as 'a new routing case'. The 3.5.1 cell itself says the change replaces 'the two contradictory sentences that sent the class to the executor and to plan-feature' with router-mediated routing — a changed destination for a finding class, i.e. behavior. Bumping it as patch contradicts the repo's own declared policy (the same table bumps workflow-status 3.5.0 as minor for the analogous signal change).",
+   "severity": "med",
+   "axis": "workflow"
+  },
+  {
+   "file": "skills/triage-issue/references/REVIEW_FINDING_PROCESS.md",
+   "line": 30,
+   "title": "step 4 contradicts step 3's fresh /review-plan requirement",
+   "detail": "Step 3 (this diff) now mandates that after a replan 'the fresh `/review-plan <unit>` … must pass before execution', but step 4 in the same file still instructs 'After a replan, ask the user to continue manually with `/execute-phase <unit> P<n>` (or the fix equivalent), then re-run `/review-change`' — no /review-plan between the append and execution, the exact dead-end ordering the fix exists to remove.",
+   "severity": "med",
+   "axis": "usage-docs"
+  },
+  {
+   "file": "scripts/unit-route.mjs",
+   "line": 296,
+   "title": "execute route ignores the fix-unit invocation form",
+   "detail": "For a fix unit with no open rows the router prints `next: /execute-phase <slug>`, but the repo's own vocabulary (plan-fix hand-off, SKILLS.md, execute-phase --fix contract) is `/execute-phase --fix <n>` for fix units. The routed command a fix-unit operator follows is not the canonical one.",
+   "severity": "low",
+   "axis": "workflow"
+  },
+  {
+   "file": "skills/plan-feature/SKILL.md",
+   "line": 77,
+   "title": "stale 'Both resources' after allowlist grew to four",
+   "detail": "The same edit that rewrote 'The reference allowlist is exactly the two paths below' into a four-item allowlist left the closing sentence 'Do not load planning gates after a redirect stop. Both resources are normative, one hop from this file' — 'Both' no longer matches the four listed resources.",
+   "severity": "low",
+   "axis": "usage-docs"
+  }
+ ],
+ "raw": "[\n  {\"file\":\"skills/fold-findings/SKILL.md\",\"line\":null,\"title\":\"fold-findings still routes REPLAN straight to /execute-phase\",\"detail\":\"The unit's own AC7 requires 'no converged surface sends a replan row to the executor or the fold', and fold-findings/SKILL.md is one of the eight converged skill files. Yet its Done-when closing block still reads '· any REPLAN (<F1> + <F2> + …) → confirm all proposed SPEC phases, then /execute-phase on this same branch' and its fixed per-finding report line reads 'REPLAN <proposed phase(s) → /execute-phase>' — no router, no planner, no fresh /review-plan. This is exactly the contradiction class the unit repaired everywhere else (RP-224-3) and its grep-based AC7 validator passes while the criterion is false — the same true-by-narrow-grep failure the unit's own cycle-1 review named (L5).\",\"severity\":\"high\",\"axis\":\"workflow\"},\n  {\"file\":\".claude-plugin/plugin.json\",\"line\":null,\"title\":\"new skill missing from the plugin manifest\",\"detail\":\"plugin.json enumerates every skill directory explicitly, including all other internal steps (planning-preflight, phase-contract, plan-feature-from-issue, implementation-discovery, …), but './skills/replan-findings' is absent from the skills array. In a plugin install the conditional-load links (<../replan-findings/SKILL.md> in plan-feature/plan-fix) point at a skill the plugin never exposes, and AC9's 'the skill tree stays discoverable' is only verified via check-skill-context.mjs and `npx skills add . --list`, not via the plugin manifest.\",\"severity\":\"med\",\"axis\":\"code\"},\n  {\"file\":\"CHANGELOG.md\",\"line\":94,\"title\":\"stray '|---|' cell appended to new changelog rows\",\"detail\":\"Ten new per-skill/package rows end with a literal '|---|' after the final cell (e.g. '| 0.10.0 | 2026-09-15 | minor | **Deterministic replan routing re-bundle (fix #224)**: … the re-bundle. |---|'; same trailing '|---|' on the workflow-status 3.5.0, review-change 3.5.1, fold-findings 1.5.0 and triage-issue 2.8.0 rows in both CHANGELOG.md and CHANGELOG.es.md). A 4-column table row with a 5th '---' cell is malformed Markdown; the plan-feature 5.2.0 and plan-fix 3.2.0 rows added in the same change do not carry it, so it is not a deliberate shape.\",\"severity\":\"med\",\"axis\":\"usage-docs\"},\n  {\"file\":\"scripts/workflow-status.mjs\",\"line\":760,\"title\":\"sensor sends decision-required rows to the fold, contradicting the router\",\"detail\":\"unit-route.mjs routeOfRow() gives a decision-required open row its own 'decision' route ('decision required — stop and surface to the user'), and the normative-drift test asserts 'the sensor projects the router's class→destination mapping'. But readSuggestions() only tests PLAN_ROUTE and otherwise returns {command: '/fold-findings'} for any open row — a unit whose only open row is decision-required gets a /fold-findings suggestion, which the fold's own freeze-batch rule (FOLD_PROCESS.md step 7) will refuse to act on. The class→destination projection is incomplete against the router it claims to mirror.\",\"severity\":\"med\",\"axis\":\"workflow\"},\n  {\"file\":\"scripts/workflow-status.mjs\",\"line\":760,\"title\":\"mixed ledger drops the fold suggestion\",\"detail\":\"SENSOR_SIGNALS.md step 13 declares 'One entry per **fired** trigger' and lists the plan-owner signal and 'any other `folded: no` row → /fold-findings' as coexisting conditions. readSuggestions() early-returns on plan.length > 0, so a ledger carrying both a replan row and plain fix-now rows emits only the replan entry and silently suppresses the fired fold trigger.\",\"severity\":\"med\",\"axis\":\"code\"},\n  {\"file\":\"skills/review-change/SKILL.md\",\"line\":4,\"title\":\"3.5.1 labelled patch despite a routing behavior change\",\"detail\":\"CHANGELOG.md's versioning policy defines patch as 'wording, examples, clarifications, internal tidy-ups; no behavior change' and minor as 'a new routing case'. The 3.5.1 cell itself says the change replaces 'the two contradictory sentences that sent the class to the executor and to plan-feature' with router-mediated routing — a changed destination for a finding class, i.e. behavior. Bumping it as patch contradicts the repo's own declared policy (the same table bumps workflow-status 3.5.0 as minor for the analogous signal change).\",\"severity\":\"med\",\"axis\":\"workflow\"},\n  {\"file\":\"skills/triage-issue/references/REVIEW_FINDING_PROCESS.md\",\"line\":30,\"title\":\"step 4 contradicts step 3's fresh /review-plan requirement\",\"detail\":\"Step 3 (this diff) now mandates that after a replan 'the fresh `/review-plan <unit>` … must pass before execution', but step 4 in the same file still instructs 'After a replan, ask the user to continue manually with `/execute-phase <unit> P<n>` (or the fix equivalent), then re-run `/review-change`' — no /review-plan between the append and execution, the exact dead-end ordering the fix exists to remove.\",\"severity\":\"med\",\"axis\":\"usage-docs\"},\n  {\"file\":\"scripts/unit-route.mjs\",\"line\":296,\"title\":\"execute route ignores the fix-unit invocation form\",\"detail\":\"For a fix unit with no open rows the router prints `next: /execute-phase <slug>`, but the repo's own vocabulary (plan-fix hand-off, SKILLS.md, execute-phase --fix contract) is `/execute-phase --fix <n>` for fix units. The routed command a fix-unit operator follows is not the canonical one.\",\"severity\":\"low\",\"axis\":\"workflow\"},\n  {\"file\":\"skills/plan-feature/SKILL.md\",\"line\":77,\"title\":\"stale 'Both resources' after allowlist grew to four\",\"detail\":\"The same edit that rewrote 'The reference allowlist is exactly the two paths below' into a four-item allowlist left the closing sentence 'Do not load planning gates after a redirect stop. Both resources are normative, one hop from this file' — 'Both' no longer matches the four listed resources.\",\"severity\":\"low\",\"axis\":\"usage-docs\"}\n]"
+}

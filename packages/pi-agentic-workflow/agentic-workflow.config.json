@@ -229,6 +229,14 @@
             "type": "integer",
             "minimum": 0,
             "description": "How long to wait before retrying a demoted profile."
+          },
+          "onCreditLimit": {
+            "type": "string",
+            "enum": [
+              "fall-to-next",
+              "stop"
+            ],
+            "description": "What a 402 model_credit_limit_reached does: fall-to-next (the default) or stop."
           }
         },
         "description": "How a profile fallback resumes and how long it waits before retrying."
@@ -508,7 +516,8 @@
     "profileFallback": {
       "applyTo": "flow",
       "resume": "continue",
-      "retryAfterSeconds": 86400
+      "retryAfterSeconds": 86400,
+      "onCreditLimit": "fall-to-next"
     },
     "passes": {},
     "subagents": {},

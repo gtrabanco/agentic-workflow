@@ -1,0 +1,23 @@
+{
+ "id": "campaign__U2__mono-delegate__qwen4-35b-a3b__r2",
+ "unit": "U2",
+ "job": "mono-delegate",
+ "model": "qwen4-35b-a3b",
+ "run": 2,
+ "ms": 6058,
+ "usage": {
+  "completion_tokens": 2,
+  "prompt_tokens": 87175,
+  "total_tokens": 87177,
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 87040
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [],
+ "raw": "[]"
+}

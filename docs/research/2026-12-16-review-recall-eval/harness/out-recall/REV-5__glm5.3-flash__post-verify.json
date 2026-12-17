@@ -1,0 +1,38 @@
+{
+ "id": "REV-5",
+ "model": "glm5.3-flash",
+ "layer": "post-verify",
+ "ms": 14839,
+ "usage": {
+  "completion_tokens": 616,
+  "prompt_tokens": 4095,
+  "total_tokens": 4711,
+  "completion_tokens_details": {
+   "reasoning_tokens": 151
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 3456
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "packages/pi-nan-agentic-workflow/test/model-facts.test.mjs",
+   "line": 231,
+   "title": "Pin-drift coverage deleted with no matching source change",
+   "detail": "The diff removes the only test exercising the `recordedCellsByRelease` / pin-drift path (the #942 regression: 'a recorded pin the cells never asserted is named as drift, not as an immaterial match'). The unit contains no change to `scripts/derive-model-facts.mjs`, so `deriveModelCapabilities` still accepts `recordedCellsByRelease` and can still return status `\"pin-drift\"` — that branch is now shipped with zero test coverage. The deleted test asserted both the status transition (`assert.equal(drifted.verdict.status, \"pin-drift\")`) and the exact changes message (`[\"recorded pin: 9.9.9 → 9.9.9 (the recorded cells are the ones 9.9.9 exports)\"]`), plus the invariant `drifted.pin === \"9.9.9\"`. If the intent was to remove the option, the generator change is missing from this boundary; if the option remains, the test should not have been deleted.",
+   "severity": "high",
+   "axis": "verify"
+  },
+  {
+   "file": "packages/pi-nan-agentic-workflow/test/model-facts.test.mjs",
+   "line": null,
+   "title": "Deleted test was the only guard against the immaterial-blesses-wrong-attribution defect",
+   "detail": "The removed test's own comment states the failure mode it guards: 'the cells match, so `immaterial` would bless a wrong attribution. It happened when #942 recorded `1.10.1` over rows 1.10.1 never exported'. Deleting it re-opens the exact regression the suite documents as having occurred, with no replacement assertion anywhere in the remaining file content that a pin not asserted by the recorded cells is reported as drift rather than `identical`/`immaterial`.",
+   "severity": "med",
+   "axis": "code"
+  }
+ ],
+ "raw": "[\n  {\n    \"file\": \"packages/pi-nan-agentic-workflow/test/model-facts.test.mjs\",\n    \"line\": 231,\n    \"title\": \"Pin-drift coverage deleted with no matching source change\",\n    \"detail\": \"The diff removes the only test exercising the `recordedCellsByRelease` / pin-drift path (the #942 regression: 'a recorded pin the cells never asserted is named as drift, not as an immaterial match'). The unit contains no change to `scripts/derive-model-facts.mjs`, so `deriveModelCapabilities` still accepts `recordedCellsByRelease` and can still return status `\\\"pin-drift\\\"` — that branch is now shipped with zero test coverage. The deleted test asserted both the status transition (`assert.equal(drifted.verdict.status, \\\"pin-drift\\\")`) and the exact changes message (`[\\\"recorded pin: 9.9.9 → 9.9.9 (the recorded cells are the ones 9.9.9 exports)\\\"]`), plus the invariant `drifted.pin === \\\"9.9.9\\\"`. If the intent was to remove the option, the generator change is missing from this boundary; if the option remains, the test should not have been deleted.\",\n    \"severity\": \"high\",\n    \"axis\": \"verify\"\n  },\n  {\n    \"file\": \"packages/pi-nan-agentic-workflow/test/model-facts.test.mjs\",\n    \"line\": null,\n    \"title\": \"Deleted test was the only guard against the immaterial-blesses-wrong-attribution defect\",\n    \"detail\": \"The removed test's own comment states the failure mode it guards: 'the cells match, so `immaterial` would bless a wrong attribution. It happened when #942 recorded `1.10.1` over rows 1.10.1 never exported'. Deleting it re-opens the exact regression the suite documents as having occurred, with no replacement assertion anywhere in the remaining file content that a pin not asserted by the recorded cells is reported as drift rather than `identical`/`immaterial`.\",\n    \"severity\": \"med\",\n    \"axis\": \"code\"\n  }\n]"
+}

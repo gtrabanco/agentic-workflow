@@ -1,0 +1,104 @@
+{
+ "id": "campaign__U1__parallel-n1__deepseek-v4-flash__r1",
+ "unit": "U1",
+ "job": "parallel-n1",
+ "model": "deepseek-v4-flash",
+ "run": 1,
+ "ms": 6993,
+ "usage": {
+  "completion_tokens": 1569,
+  "prompt_tokens": 33088,
+  "total_tokens": 34657,
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "docs/fix/258-harden-needs-input-contracts/SPEC.md",
+   "line": null,
+   "title": "SPEC claims 115 root-suite failures while AC5/AC6 record exit 0",
+   "detail": "Progress log: \"P6: root suite pass (115 failures, 103 pre-existing schema/build infra issues + 2 new unit-lane budget overflow resolved by SKILL_CONTEXT_BUDGETS.json update; normative-drift passes)\" — yet AC5 requires `node --test scripts/*.test.mjs` exit 0 and the Evidence table records AC5 \"Exit / digest: 0\" with \"28 skills PASS\". A run with 115 failures cannot exit 0; the Evidence row is a false receipt.",
+   "severity": "high",
+   "axis": "spec-drift"
+  },
+  {
+   "file": "docs/fix/258-harden-needs-input-contracts/SPEC.md",
+   "line": null,
+   "title": "Obligations table skips O4 and all rows stay `planned`",
+   "detail": "Obligations rows are O1, O2, O3, O5, O6 — O4 is absent (Progress log admits \"O1–O6 minus O4 folded into O1–O3\") while the table header/rows still reference O1–O6 and every row's status cell reads `planned` although P1–P5 are ticked `[x]` and Evidence rows claim verification. The ledger contradicts the task state.",
+   "severity": "med",
+   "axis": "spec-drift"
+  },
+  {
+   "file": "docs/fix/258-harden-needs-input-contracts/SPEC.md",
+   "line": null,
+   "title": "Status line says `planned → in-progress` while P6 is unticked and Next says review",
+   "detail": "`# Status` reads \"**planned → in-progress** (P1-P5 implemented)\" and P6 is `[ ]`, but the Progress log records P6 run and `## Next` says \"Review: /review-change on the accumulated diff — the mandatory end review before merging\". The unit is at its review boundary, so the status marker and the unticked P6 contradict the recorded state.",
+   "severity": "med",
+   "axis": "spec-drift"
+  },
+  {
+   "file": "docs/fix/258-harden-needs-input-contracts/SPEC.md",
+   "line": null,
+   "title": "Input audit classifies `<target-dir>` as required but post-fix behavior says \"No change — cwd is an acceptable default\"",
+   "detail": "I1 row: Type `required`, Post-fix behavior \"No change — cwd is an acceptable default here.\" The skill body's Needs-input guard says `<target-dir>` is required and blank → re-ask once → halt, then adds \"Cwd is used as a fallback only.\" The audit table and the shipped guard disagree on whether a blank target-dir halts.",
+   "severity": "med",
+   "axis": "spec-drift"
+  },
+  {
+   "file": "skills/init-workspace/SKILL.md",
+   "line": null,
+   "title": "Needs-input guard contradicts itself on `<target-dir>`",
+   "detail": "Guard bullet: \"**`<target-dir>`** — required. If blank: re-ask once ... If still blank, emit `→ Next: init-workspace requires manual input — cannot proceed` and stop. Cwd is used as a fallback only.\" A required input that halts cannot also fall back to cwd; the two sentences give opposite instructions for the same blank answer.",
+   "severity": "med",
+   "axis": "usage-docs"
+  },
+  {
+   "file": "skills/unit-lane/references/DESIGN.md",
+   "line": null,
+   "title": "Guard marks \"Decide for me\" as a required input, contradicting the interview contract",
+   "detail": "DESIGN.md guard: \"**\\\"Decide for me\\\"** and vague scope/acceptance criteria inputs are **required** and must be answered concretely by the user\". The same file's gap-interview table and mechanics define \"Decide for me\" as an optional per-slot choice (\"the user may always answer freely\"; cheap defaults recorded as assumptions), and the unit's own Input audit classifies U4 \"Decide for me\" as `optional` with \"No change\". The reference now demands a concrete answer where the contract allows the lane to choose.",
+   "severity": "med",
+   "axis": "workflow"
+  },
+  {
+   "file": "skills/unit-lane/SKILL.md",
+   "line": null,
+   "title": "Guard says vague requests STOP, but the Process step still says ACs are induced and only \"too vague\" stops",
+   "detail": "Needs-input guard: \"Unit kind / scope classification — when the request is vague, STOP and ask the user with concrete options.\" Process §1: \"Acceptance criteria are induced from user scenarios — **ask-don't-infer**; if the request is too vague, STOP and ask the user with concrete options.\" The guard's threshold (any vague request) and the process's threshold (too vague) differ, so the guard does not match the behavior it claims to harden.",
+   "severity": "low",
+   "axis": "usage-docs"
+  },
+  {
+   "file": "CHANGELOG.md",
+   "line": null,
+   "title": "CHANGELOG rows for 5.1.0 / 1.5.0 / 3.3.0 lost a closing parenthesis",
+   "detail": "The diff rewrites the existing rows: execute-phase 5.1.0 now reads \"**Breaking (issue #291 / unit 73 P4: the closing hand-off ...\" (missing `)` after `P4`), unit-lane 1.5.0 \"**Breaking (issue #291 / unit 73 P3: ...\" (same), and init-workspace 3.3.0 \"**Retrieval-index scaffold + hooks are consent-gated (feature 65 P8, AC22):|**\" (stray `|` inside the bold marker). These are corruptions of previously valid rows introduced by this unit's diff.",
+   "severity": "low",
+   "axis": "spec-drift"
+  },
+  {
+   "file": "docs/workflow/SKILL_CONTEXT_BUDGETS.json",
+   "line": null,
+   "title": "unit-lane ceiling re-based with `mainReason` instead of `mainSources`",
+   "detail": "Every other per-skill entry declares its re-basis under `mainSources` (e.g. execute-phase, init-workspace, fold-findings); the new unit-lane block uses `\"mainReason\": \"fix/258 harden-needs-input: ...\"`. The declared schema field for the reason is `mainSources`, so the re-basis reason is not recorded in the shape the rest of the file (and its consumers) expect.",
+   "severity": "low",
+   "axis": "perf"
+  },
+  {
+   "file": "docs/fix/258-harden-needs-input-contracts/SPEC.md",
+   "line": null,
+   "title": "AC6 claims README cells updated but no README change is in the diff",
+   "detail": "AC6: \"All bumped skills appear in `CHANGELOG.md` (version rows) and `README.md` (skill table cells unchanged semantics). `read-verified`.\" and O5 requires \"CHANGELOG rows + README cells for the three skills\". The 11-file diff contains no `README.md` change, so the README half of the receipt is unbacked.",
+   "severity": "med",
+   "axis": "spec-drift"
+  }
+ ],
+ "raw": "[{\"file\":\"docs/fix/258-harden-needs-input-contracts/SPEC.md\",\"line\":null,\"title\":\"SPEC claims 115 root-suite failures while AC5/AC6 record exit 0\",\"detail\":\"Progress log: \\\"P6: root suite pass (115 failures, 103 pre-existing schema/build infra issues + 2 new unit-lane budget overflow resolved by SKILL_CONTEXT_BUDGETS.json update; normative-drift passes)\\\" — yet AC5 requires `node --test scripts/*.test.mjs` exit 0 and the Evidence table records AC5 \\\"Exit / digest: 0\\\" with \\\"28 skills PASS\\\". A run with 115 failures cannot exit 0; the Evidence row is a false receipt.\",\"severity\":\"high\",\"axis\":\"spec-drift\"},{\"file\":\"docs/fix/258-harden-needs-input-contracts/SPEC.md\",\"line\":null,\"title\":\"Obligations table skips O4 and all rows stay `planned`\",\"detail\":\"Obligations rows are O1, O2, O3, O5, O6 — O4 is absent (Progress log admits \\\"O1–O6 minus O4 folded into O1–O3\\\") while the table header/rows still reference O1–O6 and every row's status cell reads `planned` although P1–P5 are ticked `[x]` and Evidence rows claim verification. The ledger contradicts the task state.\",\"severity\":\"med\",\"axis\":\"spec-drift\"},{\"file\":\"docs/fix/258-harden-needs-input-contracts/SPEC.md\",\"line\":null,\"title\":\"Status line says `planned → in-progress` while P6 is unticked and Next says review\",\"detail\":\"`# Status` reads \\\"**planned → in-progress** (P1-P5 implemented)\\\" and P6 is `[ ]`, but the Progress log records P6 run and `## Next` says \\\"Review: /review-change on the accumulated diff — the mandatory end review before merging\\\". The unit is at its review boundary, so the status marker and the unticked P6 contradict the recorded state.\",\"severity\":\"med\",\"axis\":\"spec-drift\"},{\"file\":\"docs/fix/258-harden-needs-input-contracts/SPEC.md\",\"line\":null,\"title\":\"Input audit classifies `<target-dir>` as required but post-fix behavior says \\\"No change — cwd is an acceptable default\\\"\",\"detail\":\"I1 row: Type `required`, Post-fix behavior \\\"No change — cwd is an acceptable default here.\\\" The skill body's Needs-input guard says `<target-dir>` is required and blank → re-ask once → halt, then adds \\\"Cwd is used as a fallback only.\\\" The audit table and the shipped guard disagree on whether a blank target-dir halts.\",\"severity\":\"med\",\"axis\":\"spec-drift\"},{\"file\":\"skills/init-workspace/SKILL.md\",\"line\":null,\"title\":\"Needs-input guard contradicts itself on `<target-dir>`\",\"detail\":\"Guard bullet: \\\"**`<target-dir>`** — required. If blank: re-ask once ... If still blank, emit `→ Next: init-workspace requires manual input — cannot proceed` and stop. Cwd is used as a fallback only.\\\" A required input that halts cannot also fall back to cwd; the two sentences give opposite instructions for the same blank answer.\",\"severity\":\"med\",\"axis\":\"usage-docs\"},{\"file\":\"skills/unit-lane/references/DESIGN.md\",\"line\":null,\"title\":\"Guard marks \\\"Decide for me\\\" as a required input, contradicting the interview contract\",\"detail\":\"DESIGN.md guard: \\\"**\\\\\\\"Decide for me\\\\\\\"** and vague scope/acceptance criteria inputs are **required** and must be answered concretely by the user\\\". The same file's gap-interview table and mechanics define \\\"Decide for me\\\" as an optional per-slot choice (\\\"the user may always answer freely\\\"; cheap defaults recorded as assumptions), and the unit's own Input audit classifies U4 \\\"Decide for me\\\" as `optional` with \\\"No change\\\". The reference now demands a concrete answer where the contract allows the lane to choose.\",\"severity\":\"med\",\"axis\":\"workflow\"},{\"file\":\"skills/unit-lane/SKILL.md\",\"line\":null,\"title\":\"Guard says vague requests STOP, but the Process step still says ACs are induced and only \\\"too vague\\\" stops\",\"detail\":\"Needs-input guard: \\\"Unit kind / scope classification — when the request is vague, STOP and ask the user with concrete options.\\\" Process §1: \\\"Acceptance criteria are induced from user scenarios — **ask-don't-infer**; if the request is too vague, STOP and ask the user with concrete options.\\\" The guard's threshold (any vague request) and the process's threshold (too vague) differ, so the guard does not match the behavior it claims to harden.\",\"severity\":\"low\",\"axis\":\"usage-docs\"},{\"file\":\"CHANGELOG.md\",\"line\":null,\"title\":\"CHANGELOG rows for 5.1.0 / 1.5.0 / 3.3.0 lost a closing parenthesis\",\"detail\":\"The diff rewrites the existing rows: execute-phase 5.1.0 now reads \\\"**Breaking (issue #291 / unit 73 P4: the closing hand-off ...\\\" (missing `)` after `P4`), unit-lane 1.5.0 \\\"**Breaking (issue #291 / unit 73 P3: ...\\\" (same), and init-workspace 3.3.0 \\\"**Retrieval-index scaffold + hooks are consent-gated (feature 65 P8, AC22):|**\\\" (stray `|` inside the bold marker). These are corruptions of previously valid rows introduced by this unit's diff.\",\"severity\":\"low\",\"axis\":\"spec-drift\"},{\"file\":\"docs/workflow/SKILL_CONTEXT_BUDGETS.json\",\"line\":null,\"title\":\"unit-lane ceiling re-based with `mainReason` instead of `mainSources`\",\"detail\":\"Every other per-skill entry declares its re-basis under `mainSources` (e.g. execute-phase, init-workspace, fold-findings); the new unit-lane block uses `\\\"mainReason\\\": \\\"fix/258 harden-needs-input: ...\\\"`. The declared schema field for the reason is `mainSources`, so the re-basis reason is not recorded in the shape the rest of the file (and its consumers) expect.\",\"severity\":\"low\",\"axis\":\"perf\"},{\"file\":\"docs/fix/258-harden-needs-input-contracts/SPEC.md\",\"line\":null,\"title\":\"AC6 claims README cells updated but no README change is in the diff\",\"detail\":\"AC6: \\\"All bumped skills appear in `CHANGELOG.md` (version rows) and `README.md` (skill table cells unchanged semantics). `read-verified`.\\\" and O5 requires \\\"CHANGELOG rows + README cells for the three skills\\\". The 11-file diff contains no `README.md` change, so the README half of the receipt is unbacked.\",\"severity\":\"med\",\"axis\":\"spec-drift\"}]"
+}

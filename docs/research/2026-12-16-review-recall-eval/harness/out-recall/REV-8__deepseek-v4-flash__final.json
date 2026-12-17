@@ -1,0 +1,38 @@
+{
+ "id": "REV-8",
+ "model": "deepseek-v4-flash",
+ "layer": "final",
+ "ms": 1903,
+ "usage": {
+  "completion_tokens": 298,
+  "prompt_tokens": 3711,
+  "total_tokens": 4009,
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 3584
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "skills/execute-phase/SKILL.md",
+   "line": 163,
+   "title": "Widened red-first rule dropped from the implement-step paragraph",
+   "detail": "The diff removes \"and so does every case line added beside its implementation\" from the implement-step guidance, leaving only \"A new script+suite pair lands red-first\". The changeset claims the existing citation \"covers the widened rule with no new route budget\", but the paragraph now states a narrower obligation (pair only) and cites `AGENTS.md` § Working rules / `TEST_IMPACT.md` for a rule it no longer names — a reader of this skill gets the pre-806 scope, contradicting the changeset's own claim that the citation covers the widened rule.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": ".changeset/806-red-first-in-file-additions.md",
+   "line": 27,
+   "title": "Changeset asserts a citation covers a rule the cited skill no longer states",
+   "detail": "The changeset says \"`execute-phase`'s existing citation of the guide covers the widened rule with no new route budget\", while the same branch's edit to `skills/execute-phase/SKILL.md` deletes the clause that named the widened rule (\"every case line added beside its implementation\"). The two pieces contradict each other: the citation cannot cover a rule the citing paragraph no longer expresses.",
+   "severity": "med",
+   "axis": "design"
+  }
+ ],
+ "raw": "[{\"file\":\"skills/execute-phase/SKILL.md\",\"line\":163,\"title\":\"Widened red-first rule dropped from the implement-step paragraph\",\"detail\":\"The diff removes \\\"and so does every case line added beside its implementation\\\" from the implement-step guidance, leaving only \\\"A new script+suite pair lands red-first\\\". The changeset claims the existing citation \\\"covers the widened rule with no new route budget\\\", but the paragraph now states a narrower obligation (pair only) and cites `AGENTS.md` § Working rules / `TEST_IMPACT.md` for a rule it no longer names — a reader of this skill gets the pre-806 scope, contradicting the changeset's own claim that the citation covers the widened rule.\",\"severity\":\"med\",\"axis\":\"verify\"},{\"file\":\".changeset/806-red-first-in-file-additions.md\",\"line\":27,\"title\":\"Changeset asserts a citation covers a rule the cited skill no longer states\",\"detail\":\"The changeset says \\\"`execute-phase`'s existing citation of the guide covers the widened rule with no new route budget\\\", while the same branch's edit to `skills/execute-phase/SKILL.md` deletes the clause that named the widened rule (\\\"every case line added beside its implementation\\\"). The two pieces contradict each other: the citation cannot cover a rule the citing paragraph no longer expresses.\",\"severity\":\"med\",\"axis\":\"design\"}]"
+}

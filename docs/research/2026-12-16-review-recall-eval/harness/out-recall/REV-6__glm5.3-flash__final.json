@@ -1,0 +1,78 @@
+{
+ "id": "REV-6",
+ "model": "glm5.3-flash",
+ "layer": "final",
+ "ms": 73223,
+ "usage": {
+  "completion_tokens": 9619,
+  "prompt_tokens": 87350,
+  "total_tokens": 96969,
+  "completion_tokens_details": {
+   "reasoning_tokens": 7954
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 87296
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "scripts/worktree-guard.mjs",
+   "line": 445,
+   "title": "In-scope live-stamped worktree is never a finding, contradicting the guard's own contract",
+   "detail": "emit() tests liveness before scope: after the `live && !scoped` branch, the next branch `if (live) { reports.push({code:\"LIVE\", ...}); return; }` catches a *scoped* live worktree too, so it can never reach the `if (scoped) { findings.push(finding) }` branch. This contradicts the file's own header, written in this same change: \"An in-scope worktree is judged whatever its stamp: the pusher's own housekeeping is the pusher's.\" It also silently reverses the external-verify receipt's recorded behavior (external-verify.md probe 2, head 772d14647: a merged-and-clean worktree with a live stamp for this pid \"run under `--scope` naming it: still `FINDING … — STALE`, exit 1\"). The correction batch (SPEC E8/E11) flipped the branch order without updating the header sentence, and no test pins the scoped-live FINDING — test \"#913a --prune under a scope skips only the live worktrees its scope owns\" instead pins the new behavior (SKIP + exit 0 for the scoped live STALE worktree). Downstream inconsistency: under the new emit() the scoped live worktree is a report that --prune's findings loop never touches, yet the prune still prints `SKIP wts/own-live — live session` for it — exactly the \"naming a worktree nothing was at risk of removing\" defect C3 claims to have fixed for foreign worktrees.",
+   "severity": "high",
+   "axis": "code"
+  },
+  {
+   "file": "scripts/worktree-guard.mjs",
+   "line": 365,
+   "title": "Session stamp is an unauthenticated, forgeable liveness token",
+   "detail": "isLiveStamp() trusts `<per-worktree git dir>/aw-session.json` with no validation beyond `stamp.contract === SESSION_CONTRACT`: any local process can write `{contract:\"worktree-session@1\", pid:1, host:<hostname>, updated:<now>}` into a leftover worktree's admin dir and make it permanently report-only (`REPORT … — LIVE`) and permanently unprunable (`SKIP … — live session`), since pid 1 is always alive. The SPEC's non-functional table claims \"security-by-default … covered\" for \"the stamp file and the guard's reads\" but addresses only where the file is written, never who can write it or that the liveness decision it drives (never blocked, never pruned) is forgeable by the very leftover the guard exists to reclaim. The writer (worktree-session.ts) records no secret, nonce or capability, so the reader cannot distinguish an extension-written stamp from a forged one.",
+   "severity": "med",
+   "axis": "security"
+  },
+  {
+   "file": "scripts/local-gate.mjs",
+   "line": 828,
+   "title": "SCOPE disclosure fires on every ordinary push, normalizing the error signal",
+   "detail": "stepArgv unconditionally appends `--scope <ref>` for every pushed ref (`for (const ref of pushRefs) argv.push(\"--scope\", ref)`) plus `--scope <root>`. When the push comes from a checkout with no worktree for that branch — the ordinary primary-checkout push — the ref matcher matches no entry, and unmatchedScopes() emits `REPORT <ref> — SCOPE: matched no worktree` on every such push. The correction batch's own rationale (planning-correction doc, C1: \"a scope that names nothing is exactly the state an operator must see\") is defeated: the routine gate composition produces the same line as an operator typo, so the SCOPE report stops discriminating a real empty-scope mistake from normal operation. Neither WORKTREES.md (\"a scope handed to the guard is never silently empty\") nor the GATE_INVENTORY row acknowledges that the gate's own routine scope is routinely half-empty.",
+   "severity": "med",
+   "axis": "design"
+  },
+  {
+   "file": "docs/workflow/WORKTREES.md",
+   "line": 51,
+   "title": "Manual-sweep table contradicts the LIVE paragraph in the same section",
+   "detail": "The new table's manual-sweep row says a foreign worktree is \"a finding, fixed or skipped exactly as before\", but eight lines below the same section states that a live stamp \"makes that worktree's signature a `REPORT … — LIVE` line and a `SKIP … — live session` on `--prune`\" — i.e., on the manual sweep a live-stamped worktree is a report, never a finding, which is not \"exactly as before\" (pre-#913 the sweep blocked on it). The two sentences in one section describe different verdicts for the same sweep state, and the table's \"as before\" is false for every stamped worktree.",
+   "severity": "med",
+   "axis": "design"
+  },
+  {
+   "file": "scripts/test-timeout-allowlist.json",
+   "line": 88,
+   "title": "Timeout bound raised against a stale measurement, not the fresh one the entry records",
+   "detail": "The 2026-12-14 entry raises timeoutMs 30000 → 90000 justified as \"3.0x the recorded worst measure\" — the 2026-12-06 G3 reading of 30.4s — while the same entry's fresh measurements are \"the case alone 3599.70ms … the whole suite 43/43 in 23.1s bare and 10.5s through scripts/run-root-suite.mjs\". Against the fresh measure the bound is ~25x, and the row's own repeated discipline sentence (\"re-measured rather than widened to taste\", \"the family standard\") is satisfied only by citing the 8-day-old worst case instead of the measurement taken in this change. The test file's declaration was moved to match (corpus-delta-check.test.mjs timeout: 90000), so the pair is consistent, but the justification arithmetic does not hold by the row's own rule.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "scripts/worktree-guard.mjs",
+   "line": 415,
+   "title": "A ref token colliding with an existing path is silently misrouted to a path scope",
+   "detail": "scopeMatchers() classifies a token as a path scope when `token.startsWith(\"/\") || token.startsWith(\".\")` OR `fs.existsSync(path.resolve(root, token))`. A ref token whose name collides with any file or directory in the repo root (e.g., a branch `fix` while a `fix/` directory exists, or `README.md` as a branch name) is silently turned into a path matcher that matches no worktree, so the pushed ref's real worktree is judged foreign instead of in-scope — the scope quietly owns nothing of what the push owns, with only a generic SCOPE report as a hint. The ref/path ambiguity is resolved by filesystem accident, not by checking whether the token names a ref (`git rev-parse --verify`).",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "scripts/worktree-guard.mjs",
+   "line": 645,
+   "title": "--json drops the foreign marker the text output carries",
+   "detail": "The text block marks foreign reports with the `· foreign to the audited scope` suffix and emit() records `foreign: true` on the report object, but the --json mapping emits only `{ path, code, detail, ...(session === undefined ? {} : { session }) }` — the `foreign` and `live` flags are dropped. A machine consumer of --json (the format the guard offers precisely for programmatic reads) cannot distinguish a foreign report from an in-scope one, the distinction this whole change is about; the SPEC's D3/AC8 framing (\"--json gains one additive field (scopes)\") never reconciles with the text/json asymmetry introduced by the same change.",
+   "severity": "low",
+   "axis": "code"
+  }
+ ],
+ "raw": "[{\"file\":\"scripts/worktree-guard.mjs\",\"line\":445,\"title\":\"In-scope live-stamped worktree is never a finding, contradicting the guard's own contract\",\"detail\":\"emit() tests liveness before scope: after the `live && !scoped` branch, the next branch `if (live) { reports.push({code:\\\"LIVE\\\", ...}); return; }` catches a *scoped* live worktree too, so it can never reach the `if (scoped) { findings.push(finding) }` branch. This contradicts the file's own header, written in this same change: \\\"An in-scope worktree is judged whatever its stamp: the pusher's own housekeeping is the pusher's.\\\" It also silently reverses the external-verify receipt's recorded behavior (external-verify.md probe 2, head 772d14647: a merged-and-clean worktree with a live stamp for this pid \\\"run under `--scope` naming it: still `FINDING … — STALE`, exit 1\\\"). The correction batch (SPEC E8/E11) flipped the branch order without updating the header sentence, and no test pins the scoped-live FINDING — test \\\"#913a --prune under a scope skips only the live worktrees its scope owns\\\" instead pins the new behavior (SKIP + exit 0 for the scoped live STALE worktree). Downstream inconsistency: under the new emit() the scoped live worktree is a report that --prune's findings loop never touches, yet the prune still prints `SKIP wts/own-live — live session` for it — exactly the \\\"naming a worktree nothing was at risk of removing\\\" defect C3 claims to have fixed for foreign worktrees.\",\"severity\":\"high\",\"axis\":\"code\"},{\"file\":\"scripts/worktree-guard.mjs\",\"line\":365,\"title\":\"Session stamp is an unauthenticated, forgeable liveness token\",\"detail\":\"isLiveStamp() trusts `<per-worktree git dir>/aw-session.json` with no validation beyond `stamp.contract === SESSION_CONTRACT`: any local process can write `{contract:\\\"worktree-session@1\\\", pid:1, host:<hostname>, updated:<now>}` into a leftover worktree's admin dir and make it permanently report-only (`REPORT … — LIVE`) and permanently unprunable (`SKIP … — live session`), since pid 1 is always alive. The SPEC's non-functional table claims \\\"security-by-default … covered\\\" for \\\"the stamp file and the guard's reads\\\" but addresses only where the file is written, never who can write it or that the liveness decision it drives (never blocked, never pruned) is forgeable by the very leftover the guard exists to reclaim. The writer (worktree-session.ts) records no secret, nonce or capability, so the reader cannot distinguish an extension-written stamp from a forged one.\",\"severity\":\"med\",\"axis\":\"security\"},{\"file\":\"scripts/local-gate.mjs\",\"line\":828,\"title\":\"SCOPE disclosure fires on every ordinary push, normalizing the error signal\",\"detail\":\"stepArgv unconditionally appends `--scope <ref>` for every pushed ref (`for (const ref of pushRefs) argv.push(\\\"--scope\\\", ref)`) plus `--scope <root>`. When the push comes from a checkout with no worktree for that branch — the ordinary primary-checkout push — the ref matcher matches no entry, and unmatchedScopes() emits `REPORT <ref> — SCOPE: matched no worktree` on every such push. The correction batch's own rationale (planning-correction doc, C1: \\\"a scope that names nothing is exactly the state an operator must see\\\") is defeated: the routine gate composition produces the same line as an operator typo, so the SCOPE report stops discriminating a real empty-scope mistake from normal operation. Neither WORKTREES.md (\\\"a scope handed to the guard is never silently empty\\\") nor the GATE_INVENTORY row acknowledges that the gate's own routine scope is routinely half-empty.\",\"severity\":\"med\",\"axis\":\"design\"},{\"file\":\"docs/workflow/WORKTREES.md\",\"line\":51,\"title\":\"Manual-sweep table contradicts the LIVE paragraph in the same section\",\"detail\":\"The new table's manual-sweep row says a foreign worktree is \\\"a finding, fixed or skipped exactly as before\\\", but eight lines below the same section states that a live stamp \\\"makes that worktree's signature a `REPORT … — LIVE` line and a `SKIP … — live session` on `--prune`\\\" — i.e., on the manual sweep a live-stamped worktree is a report, never a finding, which is not \\\"exactly as before\\\" (pre-#913 the sweep blocked on it). The two sentences in one section describe different verdicts for the same sweep state, and the table's \\\"as before\\\" is false for every stamped worktree.\",\"severity\":\"med\",\"axis\":\"design\"},{\"file\":\"scripts/test-timeout-allowlist.json\",\"line\":88,\"title\":\"Timeout bound raised against a stale measurement, not the fresh one the entry records\",\"detail\":\"The 2026-12-14 entry raises timeoutMs 30000 → 90000 justified as \\\"3.0x the recorded worst measure\\\" — the 2026-12-06 G3 reading of 30.4s — while the same entry's fresh measurements are \\\"the case alone 3599.70ms … the whole suite 43/43 in 23.1s bare and 10.5s through scripts/run-root-suite.mjs\\\". Against the fresh measure the bound is ~25x, and the row's own repeated discipline sentence (\\\"re-measured rather than widened to taste\\\", \\\"the family standard\\\") is satisfied only by citing the 8-day-old worst case instead of the measurement taken in this change. The test file's declaration was moved to match (corpus-delta-check.test.mjs timeout: 90000), so the pair is consistent, but the justification arithmetic does not hold by the row's own rule.\",\"severity\":\"low\",\"axis\":\"verify\"},{\"file\":\"scripts/worktree-guard.mjs\",\"line\":415,\"title\":\"A ref token colliding with an existing path is silently misrouted to a path scope\",\"detail\":\"scopeMatchers() classifies a token as a path scope when `token.startsWith(\\\"/\\\") || token.startsWith(\\\".\\\")` OR `fs.existsSync(path.resolve(root, token))`. A ref token whose name collides with any file or directory in the repo root (e.g., a branch `fix` while a `fix/` directory exists, or `README.md` as a branch name) is silently turned into a path matcher that matches no worktree, so the pushed ref's real worktree is judged foreign instead of in-scope — the scope quietly owns nothing of what the push owns, with only a generic SCOPE report as a hint. The ref/path ambiguity is resolved by filesystem accident, not by checking whether the token names a ref (`git rev-parse --verify`).\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"scripts/worktree-guard.mjs\",\"line\":645,\"title\":\"--json drops the foreign marker the text output carries\",\"detail\":\"The text block marks foreign reports with the `· foreign to the audited scope` suffix and emit() records `foreign: true` on the report object, but the --json mapping emits only `{ path, code, detail, ...(session === undefined ? {} : { session }) }` — the `foreign` and `live` flags are dropped. A machine consumer of --json (the format the guard offers precisely for programmatic reads) cannot distinguish a foreign report from an in-scope one, the distinction this whole change is about; the SPEC's D3/AC8 framing (\\\"--json gains one additive field (scopes)\\\") never reconciles with the text/json asymmetry introduced by the same change.\",\"severity\":\"low\",\"axis\":\"code\"}]"
+}

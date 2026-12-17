@@ -1,0 +1,54 @@
+{
+ "id": "RF-2",
+ "model": "glm5.3-flash",
+ "layer": "raw",
+ "ms": 15008,
+ "usage": {
+  "completion_tokens": 1963,
+  "prompt_tokens": 14337,
+  "total_tokens": 16300,
+  "completion_tokens_details": {
+   "reasoning_tokens": 1205
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "docs/LOGS.md",
+   "line": 213,
+   "title": "Chronological append-only order violated",
+   "detail": "The file's own header says \"Newest entries go at the **bottom** (chronological, append-only)\", but the diff inserts the `2026-09-03T01:30:00Z` entry ABOVE the `2026-09-03T00:00:00Z` entry (01:30 appears before 00:00 in the rendered file). Two entries in the same diff violate the stated ordering rule the file itself declares.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "docs/LOGS.md",
+   "line": 213,
+   "title": "Stale 'merged' claim contradicts F14 correction in same file",
+   "detail": "The new `2026-09-03T01:30:00Z` entry says \"a previous session already completed the full plan-review-fold-execution cycle for issue #157 (PR #158 merged)\" and its Next says \"issue #157 may already be resolved via PR #158 merged\". This directly contradicts the F14 correction in the 19:39:52 entry: \"forge-verified `gh pr view 158 --json state` → OPEN on 2026-09-03 — review finding F14\". The review that produced F14 ran at HEAD c8266f6c (per the 02:00 entry), i.e. after 01:30, yet the false 'merged' claim was left standing in the appended log while only the older entry was edited — the same veracity defect F14 flagged persists in the tip content.",
+   "severity": "high",
+   "axis": "brand"
+  },
+  {
+   "file": "docs/fix/157-claude-skills-self-mount/ACCEPTANCE.md",
+   "line": 15,
+   "title": "Frozen validator repeatedly amended to make it pass",
+   "detail": "This is the third re-freeze of the 'frozen' AC9 validator in this unit (v1 blob 9b7456a6 → v2 fe01d7bc adding `\\.claude/skills` → v3 78218f21 adding `$` anchors → v4 0aa2f57d adding `docs/LOGS\\.md`). Each time the branch's own diff makes the validator fail, the exclusion list is grown until it passes — the pattern the manifest's own quality floor warns against (\"Do not remove, skip, loosen, or rewrite a validator to manufacture PASS\"). The F15 amendment's rationale (\"re-fails a finished unit on every unrelated log commit\") shows the validator is being fitted to the branch rather than measuring it; a fourth unrelated file appearing in `main...HEAD` will require a fifth re-freeze.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/157-claude-skills-self-mount/review-findings.md",
+   "line": 22,
+   "title": "F16 marked folded with no verifiable resolution in the diff",
+   "detail": "F16 records \"branch-state (git status -sb: ahead 1, c8266f6c unpushed)\" at severity high, route fold, folded: yes. Receipt v4 claims \"F16/F17 resolved by this commit+push\", but nothing in the reviewed diff or receipts evidences the push (no SHA, no forge verification), and the review at 02:00 explicitly judged \"PR/CI judging stale head\". A high-severity branch-state finding is closed on an unverifiable assertion, unlike F14 which was closed with a forge-verified command (`gh pr view 158 --json state`).",
+   "severity": "med",
+   "axis": "verify"
+  }
+ ],
+ "raw": "[{\"file\":\"docs/LOGS.md\",\"line\":213,\"title\":\"Chronological append-only order violated\",\"detail\":\"The file's own header says \\\"Newest entries go at the **bottom** (chronological, append-only)\\\", but the diff inserts the `2026-09-03T01:30:00Z` entry ABOVE the `2026-09-03T00:00:00Z` entry (01:30 appears before 00:00 in the rendered file). Two entries in the same diff violate the stated ordering rule the file itself declares.\",\"severity\":\"med\",\"axis\":\"code\"},{\"file\":\"docs/LOGS.md\",\"line\":213,\"title\":\"Stale 'merged' claim contradicts F14 correction in same file\",\"detail\":\"The new `2026-09-03T01:30:00Z` entry says \\\"a previous session already completed the full plan-review-fold-execution cycle for issue #157 (PR #158 merged)\\\" and its Next says \\\"issue #157 may already be resolved via PR #158 merged\\\". This directly contradicts the F14 correction in the 19:39:52 entry: \\\"forge-verified `gh pr view 158 --json state` → OPEN on 2026-09-03 — review finding F14\\\". The review that produced F14 ran at HEAD c8266f6c (per the 02:00 entry), i.e. after 01:30, yet the false 'merged' claim was left standing in the appended log while only the older entry was edited — the same veracity defect F14 flagged persists in the tip content.\",\"severity\":\"high\",\"axis\":\"brand\"},{\"file\":\"docs/fix/157-claude-skills-self-mount/ACCEPTANCE.md\",\"line\":15,\"title\":\"Frozen validator repeatedly amended to make it pass\",\"detail\":\"This is the third re-freeze of the 'frozen' AC9 validator in this unit (v1 blob 9b7456a6 → v2 fe01d7bc adding `\\\\.claude/skills` → v3 78218f21 adding `$` anchors → v4 0aa2f57d adding `docs/LOGS\\\\.md`). Each time the branch's own diff makes the validator fail, the exclusion list is grown until it passes — the pattern the manifest's own quality floor warns against (\\\"Do not remove, skip, loosen, or rewrite a validator to manufacture PASS\\\"). The F15 amendment's rationale (\\\"re-fails a finished unit on every unrelated log commit\\\") shows the validator is being fitted to the branch rather than measuring it; a fourth unrelated file appearing in `main...HEAD` will require a fifth re-freeze.\",\"severity\":\"med\",\"axis\":\"verify\"},{\"file\":\"docs/fix/157-claude-skills-self-mount/review-findings.md\",\"line\":22,\"title\":\"F16 marked folded with no verifiable resolution in the diff\",\"detail\":\"F16 records \\\"branch-state (git status -sb: ahead 1, c8266f6c unpushed)\\\" at severity high, route fold, folded: yes. Receipt v4 claims \\\"F16/F17 resolved by this commit+push\\\", but nothing in the reviewed diff or receipts evidences the push (no SHA, no forge verification), and the review at 02:00 explicitly judged \\\"PR/CI judging stale head\\\". A high-severity branch-state finding is closed on an unverifiable assertion, unlike F14 which was closed with a forge-verified command (`gh pr view 158 --json state`).\",\"severity\":\"med\",\"axis\":\"verify\"}]"
+}

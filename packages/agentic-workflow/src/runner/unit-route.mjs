@@ -33,7 +33,7 @@ import { createConfigApi } from "../config/api.mjs";
 
 import { parseUnitDocPhases, loggedPhases, parseLog, parseSpecs, sectionText, sectionBounds } from "./unit-doc-phases.mjs";
 import { findingsSectionBody, parseCarrierBody } from "./findings-carrier.mjs";
-import { readCeremonyProfile, charterSectionOf, CEREMONY_PROFILE_CONTRACT_ID, CEREMONY_REVIEW_SURFACES } from "./ceremony-profile.mjs";
+import { readCeremonyProfile, charterSectionOf, CEREMONY_PROFILE_CONTRACT_ID, CEREMONY_REVIEW_SURFACES, capabilityRoles } from "./ceremony-profile.mjs";
 import { recordedTier } from "./ceremony/tier.mjs";
 import { batonOf } from "../relay/Packet.mjs";
 import { RELAY_PACKET_ROOT, legTiersOf } from "../relay/dispatch.mjs";
@@ -819,12 +819,35 @@ function applyCeremonyProfile(catalog, result, profile) {
   if (profile === null) return { result, applied: [], refused: [] };
   const declared = catalog.ceremonyProfile;
   const stepPieces = declared && declared.schemaVersion === 1 ? declared.stepPieces ?? {} : {};
+  const rolePieces = declared && declared.schemaVersion === 1 ? declared.rolePieces ?? {} : {};
   const applied = [];
   const refused = [];
+
+  // Slice 10: the role×capability matrix. A declared `model-capability` class
+  // below a role's floor discards that role's pieces — the profile only narrows
+  // ceremony, never expands it; an unknown class clears nothing and discards
+  // nothing (fail-closed to the full ceremony). A capability discards the pieces
+  // its declined roles own, keyed back to the pieces they map onto.
+  const capability = profile.profile.modelCapability;
+  const capabilityDropped = new Set();
+  if (capability !== null) {
+    const { declined } = capabilityRoles(capability, profile.profile);
+    for (const role of declined) {
+      for (const piece of rolePieces[role] ?? []) capabilityDropped.add(piece);
+    }
+  }
+  const adoptDiscarded = (piece) => profile.profile.adoption[piece] === "discarded";
+
   const steps = result.steps.filter((step) => {
     const piece = stepPieces[step];
     if (piece === undefined) return true;
-    if (profile.profile.adoption[piece] !== "discarded") return true;
+    if (capabilityDropped.has(piece)) {
+      const reason = `${CEREMONY_PROFILE_CONTRACT_ID}: model-capability: ${capability} is below the role floor — ${piece} discarded`;
+      applied.push({ piece, step, receipt: reason });
+      result.skipped.push({ step, reason });
+      return false;
+    }
+    if (!adoptDiscarded(piece)) return true;
     applied.push({ piece, step, receipt: `${CEREMONY_PROFILE_CONTRACT_ID}: ${piece} discarded by project charter` });
     result.skipped.push({ step, reason: `${CEREMONY_PROFILE_CONTRACT_ID}: ${piece} discarded by project charter` });
     return false;
@@ -836,6 +859,16 @@ function applyCeremonyProfile(catalog, result, profile) {
     if (step === undefined || steps.includes(step)) continue;
     const reason = result.skipped.find((entry) => entry.step === step)?.reason ?? "skipped by the catalog";
     refused.push({ piece, receipt: `no-expansion: ${step} is already skipped by the catalog (${reason})` });
+  }
+  // A capability that descends a prose-only piece (`review-passes`) is a receipt
+  // with no catalog step to move — the review step itself is never discardable.
+  for (const piece of capabilityDropped) {
+    if (pieceToStep[piece] !== undefined) continue;
+    applied.push({
+      piece,
+      step: null,
+      receipt: `${CEREMONY_PROFILE_CONTRACT_ID}: model-capability: ${capability} is below the role floor — ${piece} discarded`,
+    });
   }
   if (profile.profile.reviewPasses !== null) {
     const surfaces = profile.profile.reviewPasses;

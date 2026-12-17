@@ -1,0 +1,96 @@
+{
+ "id": "campaign__U2__parallel-n2__glm5.3-flash__r1",
+ "unit": "U2",
+ "job": "parallel-n2",
+ "model": "glm5.3-flash",
+ "run": 1,
+ "ms": 109261,
+ "usage": {
+  "completion_tokens": 8637,
+  "prompt_tokens": 165391,
+  "total_tokens": 174028,
+  "completion_tokens_details": {
+   "reasoning_tokens": 7070
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 165376
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "skills/fold-findings/SKILL.md",
+   "line": null,
+   "title": "Done-when REPLAN branch still routes straight to /execute-phase",
+   "detail": "The same skill file was edited to the canonical router destination in the freeze-batch paragraph and the branch table, but its 'Done when' closing block still prints: '· any REPLAN (<F1> + <F2> + …) → confirm all proposed SPEC phases, then /execute-phase on this same branch' — no router, no planner, no fresh /review-plan. The per-finding report contract line likewise reads 'REPLAN <proposed phase(s) → /execute-phase>'. This is exactly the defect class AC7 declares removed ('no converged surface sends a replan row to the executor or the fold') while fold-findings/SKILL.md is one of AC7's converged surfaces, so AC7 is false as written even though its grep validator passes.",
+   "severity": "high",
+   "axis": "workflow"
+  },
+  {
+   "file": "scripts/workflow-status.mjs",
+   "line": 1127,
+   "title": "Sensor routes decision-required open rows to /fold-findings",
+   "detail": "readSuggestions() emits {command: \"/fold-findings\"} for ANY open row that is not plan-owned ('if (rows.length > 0) return [{command: \"/fold-findings\"…}]'), but the router this surface is declared to project (comment: 'The router (scripts/unit-route.mjs) owns the class→destination decision') gives decision rows their own route: routeOfRow() returns \"decision\" with command 'decision required — stop and surface to the user' (fixture 12-decision-unit pins route: decision). SENSOR_SIGNALS.md step 13 documents the same two-case fold/plan split. A decision-required row blocks for the user per CLASSIFY.md ('stop and surface the decision; the unit blocks until the user decides'); the sensor instead sends the driver to the fold, which freeze-batches on it. AC6 pins only replan/fold/none, leaving the contradiction unpinned.",
+   "severity": "med",
+   "axis": "workflow"
+  },
+  {
+   "file": "scripts/unit-route.mjs",
+   "line": null,
+   "title": "rows: line lists every open row, not the selected replan rows",
+   "detail": "print() emits `rows: ${rowIds.join(\" \")}` where rowIds = rows.map(id) over ALL open rows, while readSetFor() uses only `selected` (the plan-routed rows). The replan contract consumes the rows line as the selection: replan-findings/SKILL.md 'The `rows:` line names the findings … Read exactly those rows' and PHASE_APPEND.md 'For every finding the router's `rows:` line selected, append one or more phases', with the guardrail 'Never widen the scope past the selected rows'. On a mixed ledger (fixture 10-replan-unit: F1 fold, F2 replan, F3 decision) the router prints 'rows: F1 F2 F3' — AC1's own test asserts this — so the contract would append phases for fold/decision rows it never selected. The sensor's trigger text, by contrast, lists only the plan-owned ids (plan.map(row => row.id)).",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "skills/fold-findings/SKILL.md",
+   "line": 121,
+   "title": "Freeze-batch claims the router prints 'route: replan' for decision rows too",
+   "detail": "The freeze-batch fires on 'replan-in-unit OR decision-required' rows and says the loop 'routes to node scripts/unit-route.mjs <unit>, whose `route: replan` line names the planner that re-cuts the plan' (same wording in FOLD_PROCESS.md's batch table). For a batch whose only frozen rows are decision-required, the router prints `route: decision` with next 'decision required — stop and surface to the user' — no planner is named. The instruction as written sends the consumer to look for a replan line that will not exist.",
+   "severity": "med",
+   "axis": "workflow"
+  },
+  {
+   "file": "skills/triage-issue/references/REVIEW_FINDING_PROCESS.md",
+   "line": null,
+   "title": "Step 4 hand-off skips the fresh /review-plan step 3 just mandated",
+   "detail": "Step 3 was updated to require 'the fresh `/review-plan <unit>` that must pass before execution' for replan-in-unit, but step 4 in the same file still says 'After a replan, ask the user to continue manually with `/execute-phase <unit> P<n>` (or the fix equivalent), then re-run `/review-change`' — the exact execute-before-re-review dead end the fix removes, surviving one paragraph below the corrected sentence.",
+   "severity": "med",
+   "axis": "workflow"
+  },
+  {
+   "file": "CHANGELOG.md",
+   "line": 94,
+   "title": "Changelog table rows carry a stray trailing |---| cell",
+   "detail": "The new rows end with the cell text followed by a literal `|---|` — e.g. the 0.10.0 row ends '…publish the re-bundle. |---|', and the same artifact appears on the workflow-status 3.5.0, review-change 3.5.1, fold-findings 1.5.0 and triage-issue 2.8.0 rows (and their ES siblings). A data row whose last cell contains `|---|` adds spurious cells to a 4-column table, breaking the Markdown table rendering in the file the repo declares 'the source of truth for what changed'.",
+   "severity": "low",
+   "axis": "usage-docs"
+  },
+  {
+   "file": "scripts/unit-route.mjs",
+   "line": null,
+   "title": "execute route drops --fix for fix units",
+   "detail": "For a fix unit with no open rows the router prints `next: /execute-phase <slug>` (command = `/execute-phase ${unit.slug}` regardless of unit.kind), but the workflow's own contract routes fix execution through `execute-phase --fix <n>` (plan-fix hand-off: '/execute-phase --fix <primary>'). A driver following the router's line for a fix unit invokes the feature-mode entry.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "skills/plan-feature/SKILL.md",
+   "line": null,
+   "title": "Stale 'Both resources' after the allowlist grew to four",
+   "detail": "The progressive-loading section was widened from two paths to four (adding phase-contract and the replan contract) and the header changed from 'exactly the two paths below' to 'The allowlist:', but the closing sentence still reads 'Do not load planning gates after a redirect stop. Both resources are normative, one hop from this file' — 'Both' now miscounts the allowlist it governs.",
+   "severity": "low",
+   "axis": "usage-docs"
+  },
+  {
+   "file": "scripts/unit-route.mjs",
+   "line": null,
+   "title": "PLAN_ROUTE regex duplicated between router and sensor",
+   "detail": "The class-detection regex /replan[- ]in[- ]unit|owned by plan|plan owner|plan-owner/i is defined verbatim in both scripts/unit-route.mjs and scripts/workflow-status.mjs. The SPEC's Decision 1 explicitly rejected merging the two surfaces to avoid 'a mutable routing table behind an envelope consumer's back', yet the decision table itself is now copy-maintained in two files; the normative-drift pin checks only that both files contain the destination tokens, not that the classifiers agree, so a future edit to one regex silently forks the class→route decision this fix exists to single-source.",
+   "severity": "low",
+   "axis": "code"
+  }
+ ],
+ "raw": "[{\"file\":\"skills/fold-findings/SKILL.md\",\"line\":null,\"title\":\"Done-when REPLAN branch still routes straight to /execute-phase\",\"detail\":\"The same skill file was edited to the canonical router destination in the freeze-batch paragraph and the branch table, but its 'Done when' closing block still prints: '· any REPLAN (<F1> + <F2> + …) → confirm all proposed SPEC phases, then /execute-phase on this same branch' — no router, no planner, no fresh /review-plan. The per-finding report contract line likewise reads 'REPLAN <proposed phase(s) → /execute-phase>'. This is exactly the defect class AC7 declares removed ('no converged surface sends a replan row to the executor or the fold') while fold-findings/SKILL.md is one of AC7's converged surfaces, so AC7 is false as written even though its grep validator passes.\",\"severity\":\"high\",\"axis\":\"workflow\"},{\"file\":\"scripts/workflow-status.mjs\",\"line\":1127,\"title\":\"Sensor routes decision-required open rows to /fold-findings\",\"detail\":\"readSuggestions() emits {command: \\\"/fold-findings\\\"} for ANY open row that is not plan-owned ('if (rows.length > 0) return [{command: \\\"/fold-findings\\\"…}]'), but the router this surface is declared to project (comment: 'The router (scripts/unit-route.mjs) owns the class→destination decision') gives decision rows their own route: routeOfRow() returns \\\"decision\\\" with command 'decision required — stop and surface to the user' (fixture 12-decision-unit pins route: decision). SENSOR_SIGNALS.md step 13 documents the same two-case fold/plan split. A decision-required row blocks for the user per CLASSIFY.md ('stop and surface the decision; the unit blocks until the user decides'); the sensor instead sends the driver to the fold, which freeze-batches on it. AC6 pins only replan/fold/none, leaving the contradiction unpinned.\",\"severity\":\"med\",\"axis\":\"workflow\"},{\"file\":\"scripts/unit-route.mjs\",\"line\":null,\"title\":\"rows: line lists every open row, not the selected replan rows\",\"detail\":\"print() emits `rows: ${rowIds.join(\\\" \\\")}` where rowIds = rows.map(id) over ALL open rows, while readSetFor() uses only `selected` (the plan-routed rows). The replan contract consumes the rows line as the selection: replan-findings/SKILL.md 'The `rows:` line names the findings … Read exactly those rows' and PHASE_APPEND.md 'For every finding the router's `rows:` line selected, append one or more phases', with the guardrail 'Never widen the scope past the selected rows'. On a mixed ledger (fixture 10-replan-unit: F1 fold, F2 replan, F3 decision) the router prints 'rows: F1 F2 F3' — AC1's own test asserts this — so the contract would append phases for fold/decision rows it never selected. The sensor's trigger text, by contrast, lists only the plan-owned ids (plan.map(row => row.id)).\",\"severity\":\"med\",\"axis\":\"code\"},{\"file\":\"skills/fold-findings/SKILL.md\",\"line\":121,\"title\":\"Freeze-batch claims the router prints 'route: replan' for decision rows too\",\"detail\":\"The freeze-batch fires on 'replan-in-unit OR decision-required' rows and says the loop 'routes to node scripts/unit-route.mjs <unit>, whose `route: replan` line names the planner that re-cuts the plan' (same wording in FOLD_PROCESS.md's batch table). For a batch whose only frozen rows are decision-required, the router prints `route: decision` with next 'decision required — stop and surface to the user' — no planner is named. The instruction as written sends the consumer to look for a replan line that will not exist.\",\"severity\":\"med\",\"axis\":\"workflow\"},{\"file\":\"skills/triage-issue/references/REVIEW_FINDING_PROCESS.md\",\"line\":null,\"title\":\"Step 4 hand-off skips the fresh /review-plan step 3 just mandated\",\"detail\":\"Step 3 was updated to require 'the fresh `/review-plan <unit>` that must pass before execution' for replan-in-unit, but step 4 in the same file still says 'After a replan, ask the user to continue manually with `/execute-phase <unit> P<n>` (or the fix equivalent), then re-run `/review-change`' — the exact execute-before-re-review dead end the fix removes, surviving one paragraph below the corrected sentence.\",\"severity\":\"med\",\"axis\":\"workflow\"},{\"file\":\"CHANGELOG.md\",\"line\":94,\"title\":\"Changelog table rows carry a stray trailing |---| cell\",\"detail\":\"The new rows end with the cell text followed by a literal `|---|` — e.g. the 0.10.0 row ends '…publish the re-bundle. |---|', and the same artifact appears on the workflow-status 3.5.0, review-change 3.5.1, fold-findings 1.5.0 and triage-issue 2.8.0 rows (and their ES siblings). A data row whose last cell contains `|---|` adds spurious cells to a 4-column table, breaking the Markdown table rendering in the file the repo declares 'the source of truth for what changed'.\",\"severity\":\"low\",\"axis\":\"usage-docs\"},{\"file\":\"scripts/unit-route.mjs\",\"line\":null,\"title\":\"execute route drops --fix for fix units\",\"detail\":\"For a fix unit with no open rows the router prints `next: /execute-phase <slug>` (command = `/execute-phase ${unit.slug}` regardless of unit.kind), but the workflow's own contract routes fix execution through `execute-phase --fix <n>` (plan-fix hand-off: '/execute-phase --fix <primary>'). A driver following the router's line for a fix unit invokes the feature-mode entry.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"skills/plan-feature/SKILL.md\",\"line\":null,\"title\":\"Stale 'Both resources' after the allowlist grew to four\",\"detail\":\"The progressive-loading section was widened from two paths to four (adding phase-contract and the replan contract) and the header changed from 'exactly the two paths below' to 'The allowlist:', but the closing sentence still reads 'Do not load planning gates after a redirect stop. Both resources are normative, one hop from this file' — 'Both' now miscounts the allowlist it governs.\",\"severity\":\"low\",\"axis\":\"usage-docs\"},{\"file\":\"scripts/unit-route.mjs\",\"line\":null,\"title\":\"PLAN_ROUTE regex duplicated between router and sensor\",\"detail\":\"The class-detection regex /replan[- ]in[- ]unit|owned by plan|plan owner|plan-owner/i is defined verbatim in both scripts/unit-route.mjs and scripts/workflow-status.mjs. The SPEC's Decision 1 explicitly rejected merging the two surfaces to avoid 'a mutable routing table behind an envelope consumer's back', yet the decision table itself is now copy-maintained in two files; the normative-drift pin checks only that both files contain the destination tokens, not that the classifiers agree, so a future edit to one regex silently forks the class→route decision this fix exists to single-source.\",\"severity\":\"low\",\"axis\":\"code\"}]"
+}

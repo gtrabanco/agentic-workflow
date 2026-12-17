@@ -1,0 +1,62 @@
+{
+ "id": "RF-3",
+ "model": "deepseek-v4-flash",
+ "layer": "raw",
+ "ms": 30854,
+ "usage": {
+  "completion_tokens": 909,
+  "prompt_tokens": 8568,
+  "total_tokens": 9477,
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 8448
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "docs/fix/182-deterministic-receipts-and-pr-hygiene/SPEC.md",
+   "line": 192,
+   "title": "O9 marked verified while its own validator is a post-merge close-out step",
+   "detail": "O9's validator is 'AC9 validator (grep the row) → 1' against `docs/fix/README.md`, and its evidence cell is '`docs/fix/README.md` row'. The diff flips O9 from `planned` to `verified` in the same commit that ticks the close-out checklist, but the checklist item 'Confirm the fix-index row reads `done` · [#241]' is only ticked here, and progress.md P10 states the row 'already reads `done`' — i.e. the evidence predates this commit and is not re-recorded in the diff. A `verified` row whose validator output is not pasted anywhere in the changed bytes is an unbacked claim.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/182-deterministic-receipts-and-pr-hygiene/SPEC.md",
+   "line": 437,
+   "title": "Close-out checklist ticked while the mandatory end review is still open",
+   "detail": "The diff ticks all eight close-out boxes including 'Re-run the project's full verification gate (commands + exit codes pasted)' and 'Reconcile the obligations ledger's open rows', while the final box 'Run the end review at the terminal head and paste its receipt line and the `audit-pr` verdict' remains `- [ ]`. progress.md P10 confirms 'Remains: task 9 — the mandatory end review'. Ticking the gate box before the terminal-head review means the pasted exit codes are for a head that the end review has not yet validated.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/182-deterministic-receipts-and-pr-hygiene/progress.md",
+   "line": 319,
+   "title": "P10 gate counts contradict the plan-stage receipt's recorded counts",
+   "detail": "P10 records `node --test scripts/*.test.mjs` → '546 pass / 0 fail' and the pi suite → '227 pass / 0 fail', while the plan receipt in the same file records '528 pass / 0 fail' and '224 pass / 0 fail' at `f971a03e`. The delta (18 root, 3 pi) is not attributed to any named test file in the changed bytes, so the reader cannot tell whether the new passes are the P5–P9 pins or unrelated drift.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/182-deterministic-receipts-and-pr-hygiene/progress.md",
+   "line": 330,
+   "title": "Unit-loop receipt for P10 records `Commit: pending` at the terminal head",
+   "detail": "The P10 unit-loop receipt line reads '- Commit: pending · Gate: the four ACCEPTANCE commands (exit 0) · Acceptance blob: 3ff5b7f1…', identical in shape to the P9 receipt above it. A close-out receipt that names no commit cannot be bound to the head it claims to have gated, and the same `pending` placeholder is carried into the terminal-head review the next task requires.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/182-deterministic-receipts-and-pr-hygiene/SPEC.md",
+   "line": 192,
+   "title": "O10–O14 flipped to verified with no evidence text added in the diff",
+   "detail": "The diff changes only the status cell (`planned` → `verified`) for O10–O14; the evidence cells are byte-identical to the base. O10's evidence cell still reads 'the verify JSON (exit 0 with current/digestMatches/verdictIsPass all true), the fresh receipt id, and the corrected gate line in progress.md' — a description of what should be pasted, not the pasted output. The same holds for O11 ('both grep counts … and the checker tail'), O12 ('the case name + exit code'), O13 ('the case names + count'), O14 ('the parity output and the 0.11.1 row').",
+   "severity": "med",
+   "axis": "verify"
+  }
+ ],
+ "raw": "[{\"file\":\"docs/fix/182-deterministic-receipts-and-pr-hygiene/SPEC.md\",\"line\":192,\"title\":\"O9 marked verified while its own validator is a post-merge close-out step\",\"detail\":\"O9's validator is 'AC9 validator (grep the row) → 1' against `docs/fix/README.md`, and its evidence cell is '`docs/fix/README.md` row'. The diff flips O9 from `planned` to `verified` in the same commit that ticks the close-out checklist, but the checklist item 'Confirm the fix-index row reads `done` · [#241]' is only ticked here, and progress.md P10 states the row 'already reads `done`' — i.e. the evidence predates this commit and is not re-recorded in the diff. A `verified` row whose validator output is not pasted anywhere in the changed bytes is an unbacked claim.\",\"severity\":\"med\",\"axis\":\"verify\"},{\"file\":\"docs/fix/182-deterministic-receipts-and-pr-hygiene/SPEC.md\",\"line\":437,\"title\":\"Close-out checklist ticked while the mandatory end review is still open\",\"detail\":\"The diff ticks all eight close-out boxes including 'Re-run the project's full verification gate (commands + exit codes pasted)' and 'Reconcile the obligations ledger's open rows', while the final box 'Run the end review at the terminal head and paste its receipt line and the `audit-pr` verdict' remains `- [ ]`. progress.md P10 confirms 'Remains: task 9 — the mandatory end review'. Ticking the gate box before the terminal-head review means the pasted exit codes are for a head that the end review has not yet validated.\",\"severity\":\"med\",\"axis\":\"verify\"},{\"file\":\"docs/fix/182-deterministic-receipts-and-pr-hygiene/progress.md\",\"line\":319,\"title\":\"P10 gate counts contradict the plan-stage receipt's recorded counts\",\"detail\":\"P10 records `node --test scripts/*.test.mjs` → '546 pass / 0 fail' and the pi suite → '227 pass / 0 fail', while the plan receipt in the same file records '528 pass / 0 fail' and '224 pass / 0 fail' at `f971a03e`. The delta (18 root, 3 pi) is not attributed to any named test file in the changed bytes, so the reader cannot tell whether the new passes are the P5–P9 pins or unrelated drift.\",\"severity\":\"low\",\"axis\":\"verify\"},{\"file\":\"docs/fix/182-deterministic-receipts-and-pr-hygiene/progress.md\",\"line\":330,\"title\":\"Unit-loop receipt for P10 records `Commit: pending` at the terminal head\",\"detail\":\"The P10 unit-loop receipt line reads '- Commit: pending · Gate: the four ACCEPTANCE commands (exit 0) · Acceptance blob: 3ff5b7f1…', identical in shape to the P9 receipt above it. A close-out receipt that names no commit cannot be bound to the head it claims to have gated, and the same `pending` placeholder is carried into the terminal-head review the next task requires.\",\"severity\":\"low\",\"axis\":\"verify\"},{\"file\":\"docs/fix/182-deterministic-receipts-and-pr-hygiene/SPEC.md\",\"line\":192,\"title\":\"O10–O14 flipped to verified with no evidence text added in the diff\",\"detail\":\"The diff changes only the status cell (`planned` → `verified`) for O10–O14; the evidence cells are byte-identical to the base. O10's evidence cell still reads 'the verify JSON (exit 0 with current/digestMatches/verdictIsPass all true), the fresh receipt id, and the corrected gate line in progress.md' — a description of what should be pasted, not the pasted output. The same holds for O11 ('both grep counts … and the checker tail'), O12 ('the case name + exit code'), O13 ('the case names + count'), O14 ('the parity output and the 0.11.1 row').\",\"severity\":\"med\",\"axis\":\"verify\"}]"
+}

@@ -1,0 +1,78 @@
+{
+ "id": "RF-5",
+ "model": "deepseek-v4-flash",
+ "layer": "raw",
+ "ms": 6144,
+ "usage": {
+  "completion_tokens": 1375,
+  "prompt_tokens": 7220,
+  "total_tokens": 8595,
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 256
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md",
+   "line": null,
+   "title": "O6 claims allowlist entries for three suites but the batch diff contains no allowlist change",
+   "detail": "O6 (and the journal summary) assert the correction batch declares budgets in `scripts/test-timeout-allowlist.json` for ceremony-findings-ledger (30s/test), phase-lint (30s/test + 240s suite) and red-first (120s/test + 240s suite), and E10/E11 claim `bun test scripts/run-root-suite.test.mjs` 58 pass and the root suite 144/144 green 'the allowlist's declared bounds are consumed by the live gate'. The rendered branch diff is 3 files only — the journal fragment, SPEC.md and external-verify.md — with no `scripts/test-timeout-allowlist.json` hunk and no `scripts/findings-corpus.test.mjs` hunk. The evidence lines therefore cite a change that is not in the reviewed tree, and the O6 validator (`bun test scripts/run-root-suite.test.mjs`) cannot be exercising the new entries.",
+   "severity": "high",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md",
+   "line": null,
+   "title": "O4/O5 validator `rg 'reads [0-9]+ and'` is vacuous — the phrase no longer exists anywhere",
+   "detail": "O4 and O5 both use `rg 'reads [0-9]+ and' docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md` matching nothing as the drift check, and the journal repeats it as the A2 closure. The old O4 text was `reviewMarks reads 175 and the constant moves with it`; the rewording removed the phrase entirely, so the pattern matches nothing regardless of what count the doc states. E10's RED is recorded against a different pattern (`rg 'reads 175'`), so the shipped validator is not the one that was proven red — it is a check that cannot fail.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md",
+   "line": null,
+   "title": "O4/O5/O6 rows marked `verified` while their own evidence lines record unresolved contention reds",
+   "detail": "O6's obligation text is 'the suites the concurrent gate load alone pushes past the shared bounds declare their own budgets', yet L4 states `red-first`/`phase-lint` 'stay advisories ... recorded, not raised further', and E10 concedes the A1 contention RED 'stands on the recorded observations' with bound kills at 10s/60s/120s. The row is nevertheless `verified` with E10 as evidence, and E10's own numbers (25.4s standalone vs 36.4s in the validator run for a 30s per-test bound) show the declared budget is already being exceeded in the validator run it cites.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md",
+   "line": null,
+   "title": "O5/O6 cite `E10` for both rows and the Log entry is a single line covering four suites",
+   "detail": "O5's evidence column reads `E10 in SPEC ## Log naming both exits` and O6's reads `E10 in SPEC ## Log naming the four exits` — the same E10 line is claimed to name two exits and four exits. E10 is one bullet listing six commands; the obligation-to-evidence mapping is not one-to-one, so neither row's evidence can be independently checked against its stated validator set.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md",
+   "line": null,
+   "title": "`## Applicable tests` still describes the harvest count as moved by R1 only",
+   "detail": "The Applicable tests bullet reads `bun test scripts/findings-corpus.test.mjs — the frozen harvest counts the unit's own R1 line moves`, while the Impact bullet and O4 now state R1 moved 174→175 and R2 moved 175→176. The A2 drift family was supposed to be closed across the doc; this sentence still pins the R1-only story.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/729-workflow-doctor-hermetic-battery/external-verify.md",
+   "line": null,
+   "title": "Receipt head `94def9518` predates the correction batch it is cited as the basis for",
+   "detail": "The receipt is dated 2026-11-26 with `head: 94def9518`, and the journal's Commits line gives the batch range as `c0ed2b47…94def951` — i.e. the receipt's head is the batch's own tip, yet L4 describes the batch as applying *over* this receipt ('the local apply workflow over this unit's 2026-11-26 EXTERNAL VERIFY receipt'). The receipt also states `delta diff 3170bf346..HEAD = 4 files (journal fragment, SPEC: added evidence lines only, decisions: 2 blank lines removed, findings-corpus.test.mjs counts 174→176)` — a file set that does not match the 3-file branch diff under review and includes a `findings-corpus.test.mjs` change absent from it.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md",
+   "line": null,
+   "title": "L4 quotes the owner's apply order verbatim but the triage it records contradicts the order's own instruction",
+   "detail": "The quoted order says 'check you haven't broke another different thing, if you have done, start the loop again until you fixed full symbol/related stuff'. L4 then records that `red-first`/`phase-lint` 'stay advisories ... recorded, not raised further' and the journal's Decisions says 'the residual contention reds are recorded, not raised further'. The order's loop-until-fixed condition is answered with a decision not to fix, without the receipt's A1 being re-verified at the new head.",
+   "severity": "low",
+   "axis": "design"
+  }
+ ],
+ "raw": "[{\"file\":\"docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md\",\"line\":null,\"title\":\"O6 claims allowlist entries for three suites but the batch diff contains no allowlist change\",\"detail\":\"O6 (and the journal summary) assert the correction batch declares budgets in `scripts/test-timeout-allowlist.json` for ceremony-findings-ledger (30s/test), phase-lint (30s/test + 240s suite) and red-first (120s/test + 240s suite), and E10/E11 claim `bun test scripts/run-root-suite.test.mjs` 58 pass and the root suite 144/144 green 'the allowlist's declared bounds are consumed by the live gate'. The rendered branch diff is 3 files only — the journal fragment, SPEC.md and external-verify.md — with no `scripts/test-timeout-allowlist.json` hunk and no `scripts/findings-corpus.test.mjs` hunk. The evidence lines therefore cite a change that is not in the reviewed tree, and the O6 validator (`bun test scripts/run-root-suite.test.mjs`) cannot be exercising the new entries.\",\"severity\":\"high\",\"axis\":\"verify\"},{\"file\":\"docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md\",\"line\":null,\"title\":\"O4/O5 validator `rg 'reads [0-9]+ and'` is vacuous — the phrase no longer exists anywhere\",\"detail\":\"O4 and O5 both use `rg 'reads [0-9]+ and' docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md` matching nothing as the drift check, and the journal repeats it as the A2 closure. The old O4 text was `reviewMarks reads 175 and the constant moves with it`; the rewording removed the phrase entirely, so the pattern matches nothing regardless of what count the doc states. E10's RED is recorded against a different pattern (`rg 'reads 175'`), so the shipped validator is not the one that was proven red — it is a check that cannot fail.\",\"severity\":\"med\",\"axis\":\"verify\"},{\"file\":\"docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md\",\"line\":null,\"title\":\"O4/O5/O6 rows marked `verified` while their own evidence lines record unresolved contention reds\",\"detail\":\"O6's obligation text is 'the suites the concurrent gate load alone pushes past the shared bounds declare their own budgets', yet L4 states `red-first`/`phase-lint` 'stay advisories ... recorded, not raised further', and E10 concedes the A1 contention RED 'stands on the recorded observations' with bound kills at 10s/60s/120s. The row is nevertheless `verified` with E10 as evidence, and E10's own numbers (25.4s standalone vs 36.4s in the validator run for a 30s per-test bound) show the declared budget is already being exceeded in the validator run it cites.\",\"severity\":\"med\",\"axis\":\"verify\"},{\"file\":\"docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md\",\"line\":null,\"title\":\"O5/O6 cite `E10` for both rows and the Log entry is a single line covering four suites\",\"detail\":\"O5's evidence column reads `E10 in SPEC ## Log naming both exits` and O6's reads `E10 in SPEC ## Log naming the four exits` — the same E10 line is claimed to name two exits and four exits. E10 is one bullet listing six commands; the obligation-to-evidence mapping is not one-to-one, so neither row's evidence can be independently checked against its stated validator set.\",\"severity\":\"low\",\"axis\":\"verify\"},{\"file\":\"docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md\",\"line\":null,\"title\":\"`## Applicable tests` still describes the harvest count as moved by R1 only\",\"detail\":\"The Applicable tests bullet reads `bun test scripts/findings-corpus.test.mjs — the frozen harvest counts the unit's own R1 line moves`, while the Impact bullet and O4 now state R1 moved 174→175 and R2 moved 175→176. The A2 drift family was supposed to be closed across the doc; this sentence still pins the R1-only story.\",\"severity\":\"low\",\"axis\":\"verify\"},{\"file\":\"docs/fix/729-workflow-doctor-hermetic-battery/external-verify.md\",\"line\":null,\"title\":\"Receipt head `94def9518` predates the correction batch it is cited as the basis for\",\"detail\":\"The receipt is dated 2026-11-26 with `head: 94def9518`, and the journal's Commits line gives the batch range as `c0ed2b47…94def951` — i.e. the receipt's head is the batch's own tip, yet L4 describes the batch as applying *over* this receipt ('the local apply workflow over this unit's 2026-11-26 EXTERNAL VERIFY receipt'). The receipt also states `delta diff 3170bf346..HEAD = 4 files (journal fragment, SPEC: added evidence lines only, decisions: 2 blank lines removed, findings-corpus.test.mjs counts 174→176)` — a file set that does not match the 3-file branch diff under review and includes a `findings-corpus.test.mjs` change absent from it.\",\"severity\":\"med\",\"axis\":\"verify\"},{\"file\":\"docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md\",\"line\":null,\"title\":\"L4 quotes the owner's apply order verbatim but the triage it records contradicts the order's own instruction\",\"detail\":\"The quoted order says 'check you haven't broke another different thing, if you have done, start the loop again until you fixed full symbol/related stuff'. L4 then records that `red-first`/`phase-lint` 'stay advisories ... recorded, not raised further' and the journal's Decisions says 'the residual contention reds are recorded, not raised further'. The order's loop-until-fixed condition is answered with a decision not to fix, without the receipt's A1 being re-verified at the new head.\",\"severity\":\"low\",\"axis\":\"design\"}]"
+}

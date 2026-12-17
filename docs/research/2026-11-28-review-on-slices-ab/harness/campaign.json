@@ -1,0 +1,44 @@
+{
+  "date": "2026-12-16",
+  "issue": 812,
+  "slices": [7, 8],
+  "units": ["U1", "U2"],
+  "tolerance": "±1 GT id (the 2026-11-28 run's measured pass-to-pass spread, VERIFICATION.md)",
+  "grids": [
+    {
+      "job": "mono-delegate",
+      "slice": 7,
+      "question": "does a cheap delegate reading only the four prose-reading axes match the strong solo reviewer on the same material?",
+      "models": ["qwen3.6", "gemma4", "qwen4-35b-a3b"],
+      "runs": [1, 2]
+    },
+    {
+      "job": "mono-solo",
+      "slice": 7,
+      "question": "the strong solo reviewer on the full context — the delegate's reference arm",
+      "models": ["glm5.3-flash", "deepseek-v4-flash"],
+      "runs": [1, 2]
+    },
+    {
+      "job": "parallel-n1",
+      "slice": 8,
+      "question": "one reviewer (N=1) — the single-reviewer baseline the ladder keeps as the fallback",
+      "models": ["glm5.3-flash", "deepseek-v4-flash"],
+      "runs": [1]
+    },
+    {
+      "job": "parallel-n2",
+      "slice": 8,
+      "question": "two independent reviewers unioned (N=2) — the parallel form 2612.02313 says should win; runs 1 and 2 are the two reviewers of one review, scored unioned",
+      "models": ["glm5.3-flash", "deepseek-v4-flash"],
+      "runs": [1, 2],
+      "union_runs": true
+    }
+  ],
+  "jobs": [
+    ["mono-delegate", ""],
+    ["mono-solo", ""],
+    ["parallel-n1", ""],
+    ["parallel-n2", ""]
+  ]
+}
