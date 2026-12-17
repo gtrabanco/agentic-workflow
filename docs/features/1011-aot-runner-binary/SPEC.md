@@ -233,6 +233,16 @@ relay-next: create .agentic-workflow/relays/1011-aot-runner-binary/ (charter →
 
 > Run 2026-12-17 against the filled SPEC. The relay line routes the execution hand-off: the owner decides relay legs vs inline before phase P1 (§Next).
 
+## Triaged steps
+
+```text
+TRIAGE — 1011-aot-runner-binary (feature)
+Steps: research, design, plan, implement, evidence, review, docs, release
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, evidence: strong, review: strong, docs: cheap, release: strong
+Skipped: tests: tests n/a
+Budget: strong
+```
+
 ## Findings
 
 OPEN rows only: a row a review persisted as fix-now work and no fold has closed
