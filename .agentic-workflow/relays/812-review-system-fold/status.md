@@ -3,7 +3,7 @@
 State: Active
 Legs: 9 → 10
 Phase: P11
-Location: branch `feat-812-review-system-fold` @ b7466d9a8
+Location: branch `feat-812-review-system-fold` @ c28e6fda9
 Progress: leg 9 (P10, slice 1 ceremony re-measure report) FINISHED. The
 `ceremony-re-measure` runner subcommand landed at commit `9833f451e` (red commit
 `9644eb715`): `packages/agentic-workflow/src/ceremony-re-measure/index.mjs`
@@ -21,7 +21,7 @@ runner dispatch table + help registry (the closed dispatch-table pin and the
 crate README usage line/table row updated; the pi runner-subcommands leaf
 regenerated to 84 names); the `RUNNER.md` row and the `GATE_INVENTORY` row added.
 
-Commits: `9833f451e` (slice), `b7466d9a8` (evidence + O1/O2).
+Commits: `9833f451e` (slice), `b7466d9a8` (evidence + O1/O2), `5ace94f84` (baton), `c28e6fda9` (GATE_INVENTORY documents budget re-base).
 Evidence: `docs/features/812-review-system-fold/SPEC.md` · its `## Log` `E` lines, never copied here
 Gaps: P11–P12 unexecuted. Next phase: P11 (slice 3 commit-stamp disposition) —
 the audit table's row records the chosen end state: the decline with the
