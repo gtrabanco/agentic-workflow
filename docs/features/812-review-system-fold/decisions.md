@@ -55,6 +55,36 @@ adoption only inside tolerance").
   refute 2612.02313's parallel-form lift before any ladder flip. Nothing
   auto-runs; the ladder prose flip itself is P12's close-out.
 
+## Capability profile design (P8 — slice 10, issue #812)
+
+D2 fixed the vocabulary source and D3 the 402 default; the rows below are the
+design details the plan left to the executor (the role×capability matrix shape
+and the config key's four policy answers).
+
+- **D12** — 2026-12-17: **the capability vocabulary is `floor | mid | frontier`**
+  (`MODEL_CAPABILITIES`), with the role floors `{ executor: floor, reviewer: mid }`
+  (`MODEL_CAPABILITY_ROLE_FLOORS`). The matrix is expressed in the profile through
+  three keys over the same vocabulary: `model-capability` (the executing class)
+  and the optional `executor-capability` / `reviewer-capability` lists that
+  override a role's floor. A declared class not granted a role declines that
+  role's pieces (the catalogue's `rolePieces`: executor → docs-step / test-policy
+  / publish-gate, reviewer → review-passes); an unknown class (outside the
+  vocabulary) grants nothing and declines nothing — the full ceremony stands.
+  Unknown/empty capability values are typed refusals (`unknown-capability`,
+  `empty-capability`), never an optimistic read.
+- **D13** — 2026-12-17: **`profileFallback.onCreditLimit`** answers the four
+  config-policy questions: (1) configurable — the operator's fall-vs-fatal choice
+  on a 402 is policy, not derivable; (2) section: the pi package extension
+  (`pi-agentic-workflow`), beside `profileFallback`'s other keys (feature 63);
+  (3) schema first — the type, the enum (`fall-to-next | stop`, default
+  `fall-to-next`) and the descriptor live in `src/config/{types,schema,extension}.ts`
+  and the committed `agentic-workflow.config.json`, both pinned; (4) docs — the
+  pi README's `profileFallback` bullet names it; the `.changeset` is owed with the
+  unit's release step (P12). The 402 `model_credit_limit_reached` is detected on
+  the turn-start throw (`dispatch.ts`, `isCreditLimitError`); `fall-to-next` picks
+  the first usable candidate below the one that ran out and re-sends, `stop`
+  keeps the fatal refusal.
+
 ## Path protection (records)
 
 ```text
