@@ -109,3 +109,47 @@ test("C3: driverCommand names the executable, not a script the runtime has to st
   );
   assert.match(line, /%O %A %B %L "%P"$/u, "the git placeholders survive the rewrite");
 });
+
+/* --------------------------------------- C4: the crate's digest is a static edge */
+
+test("C4: the crate's digest adapter is a static node:crypto edge, not the duck-typed lookup", () => {
+  const source = read("src/digest.mjs");
+  assert.match(source, /from "node:crypto"/u, "the static import is a literal module edge the trim analyzer keeps");
+  assert.equal(/getBuiltinModule/u.test(source), false, "no duck-typed builtin lookup on the compiled surface");
+});
+
+test("C4: the three crate sites digest through the static adapter and agree with a reference", async () => {
+  const { sha256HexSync } = await import("../src/digest.mjs");
+  const { createHash } = await import("node:crypto");
+  const reference = createHash("sha256").update("abc", "utf8").digest("hex");
+  assert.equal(sha256HexSync("abc"), reference);
+  for (const file of [
+    "src/scope-manifest/index.mjs",
+    "src/repair-receipt/index.mjs",
+    "src/runner/sensors/workflow-status.mjs",
+  ]) {
+    assert.match(read(file), /digest\.mjs/u, `${file} digests through the crate's static adapter`);
+  }
+});
+
+/* ------------------------------------------- C5: shipped resources in both modes */
+
+test("C5: readShippedResource answers the source-relative path and falls back to the bundle name", async () => {
+  const { readShippedResource } = await import("../src/shipped-resource.mjs");
+  const moduleUrl = new URL("../src/doctor/checks.mjs", import.meta.url).href;
+  const text = readShippedResource("../../package.json", { moduleUrl });
+  assert.equal(JSON.parse(text).name, "@gtrabanco/agentic-workflow", "source mode answers the crate manifest");
+
+  // Bundle mode: the source-relative path does not exist there, so the helper
+  // answers the file by its own name next to the bundled module.
+  const bundleDir = fs.mkdtempSync(path.join(scratch, "bundle-"));
+  fs.writeFileSync(path.join(bundleDir, "package.json"), text);
+  const bundledUrl = new URL("mod.mjs", `file://${bundleDir}/`).href;
+  assert.equal(readShippedResource("../../package.json", { moduleUrl: bundledUrl }), text);
+});
+
+test("C5: the crate reads its catalog, crate version and README through the shipped-resource helper", () => {
+  for (const file of ["src/doctor/doctor.mjs", "src/doctor/checks.mjs", "src/runner/resolve.mjs", "src/runner/unit-route.mjs"]) {
+    assert.match(read(file), /shipped-resource\.mjs/u, `${file} routes its shipped resource through the helper`);
+  }
+});

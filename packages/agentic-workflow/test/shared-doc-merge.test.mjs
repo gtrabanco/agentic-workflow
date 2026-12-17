@@ -175,7 +175,11 @@ test("--install arms every declared file class in a fixture checkout, idempotent
     for (const cls of SHARED_MERGE_CLASSES) {
       const driver = spawnSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", "config", "--local", "--get", `merge.agentic-shared-${cls}.driver`], { cwd: repo.dir, encoding: "utf8" });
       assert.equal(driver.status, 0, `merge.agentic-shared-${cls}.driver armed`);
-      assert.ok(driver.stdout.includes(`bin/shared-merge.mjs ${cls}`));
+      assert.ok(driver.stdout.includes(`${cls} %O %A %B`), `the armed line passes class ${cls} and git's placeholders through`);
+      assert.ok(
+        driver.stdout.includes(JSON.stringify(process.execPath)),
+        "the armed line invokes the running executable (unit 1011 D3)",
+      );
     }
     // Re-install is a no-op verdict, not a rewrite.
     const second = run(["--install", "--repo", repo.dir], repo.dir);

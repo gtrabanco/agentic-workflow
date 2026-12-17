@@ -47,6 +47,7 @@ import {
 } from "@gtrabanco/agentic-workflow-schema";
 
 import { resolveUnitDocShape } from "./schema.mjs";
+import { readShippedResource } from "../shipped-resource.mjs";
 
 export {
   CURRENT_READER,
@@ -106,7 +107,7 @@ export function headingsOf(text) {
  * the root parity suite refuses a split train rather than letting the stamp lie.
  */
 export function toolVersions() {
-  const manifest = JSON.parse(readFileSync(fileURLToPath(new URL("../../package.json", import.meta.url)), "utf8"));
+  const manifest = JSON.parse(readShippedResource("../../package.json", { moduleUrl: import.meta.url }));
   return {
     tool: "agentic-workflow",
     tool_version: manifest.version,

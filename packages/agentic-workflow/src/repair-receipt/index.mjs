@@ -35,8 +35,7 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 
-const schema = await import("@gtrabanco/agentic-workflow-schema");
-const { sha256HexSync } = schema;
+import { sha256HexSync } from "../digest.mjs";
 import {
   changedPathsBetween,
   isCeremonyBookkeeping,

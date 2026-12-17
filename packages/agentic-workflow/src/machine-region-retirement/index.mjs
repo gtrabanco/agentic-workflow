@@ -696,6 +696,6 @@ export function main(argv = process.argv.slice(2), options = {}) {
   return report.verdict === "PASS" ? 0 : 1;
 }
 
-if (process.argv[1] !== undefined && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) {
+if (import.meta.main) {
   process.exit(main());
 }

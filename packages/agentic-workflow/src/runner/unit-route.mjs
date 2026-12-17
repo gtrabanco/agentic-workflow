@@ -29,6 +29,7 @@ import path from "node:path";
 import process from "node:process";
 import { UNIT_DOC_SECTION_SHAPES, normalizeRelaySeam } from "@gtrabanco/agentic-workflow-schema";
 
+import { readShippedResource } from "../shipped-resource.mjs";
 import { createConfigApi } from "../config/api.mjs";
 
 import { parseUnitDocPhases, loggedPhases, parseLog, parseSpecs, sectionText, sectionBounds } from "./unit-doc-phases.mjs";
@@ -846,10 +847,9 @@ export function loadCatalog() {
   // mutates its own bytes instead of the tracked
   // `packages/agentic-workflow/src/runner/catalog.json` — the
   // file the parallel root gate reads. Absent, the shipped catalog is used.
-  const catalogPath = process.env.UNIT_ROUTE_CATALOG
-    ? path.resolve(process.env.UNIT_ROUTE_CATALOG)
-    : new URL("./catalog.json", import.meta.url);
-  const catalog = JSON.parse(fs.readFileSync(catalogPath, "utf8"));
+  const catalog = process.env.UNIT_ROUTE_CATALOG
+    ? JSON.parse(fs.readFileSync(path.resolve(process.env.UNIT_ROUTE_CATALOG), "utf8"))
+    : JSON.parse(readShippedResource("./catalog.json", { moduleUrl: import.meta.url }));
   if (catalog.schemaVersion !== 1) {
     triageFail(2, `unsupported schemaVersion: ${catalog.schemaVersion} (expected 1)`);
   }

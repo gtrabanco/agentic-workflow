@@ -32,6 +32,7 @@ import { runDoctor } from "../doctor/doctor.mjs";
 import { charterSectionOf, readCeremonyProfile } from "../runner/ceremony-profile.mjs";
 import { recordedTier } from "../runner/ceremony/tier.mjs";
 import { UNIT_HOMES } from "./mine.mjs";
+import { readShippedResource } from "../shipped-resource.mjs";
 import { BATTERY_CONTRACT, DoctorRefusal, SKILLS_ROOT_ENV } from "./vocabulary.mjs";
 
 /** The tree-relative pin path — the launcher pin the installed skills cite. */
@@ -60,7 +61,7 @@ const PIN = /@gtrabanco\/agentic-workflow@([0-9][^\s`]*)/u;
 /** The crate's own version — the manifest beside this module tree. */
 function crateVersion() {
   try {
-    const manifest = JSON.parse(fs.readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
+    const manifest = JSON.parse(readShippedResource("../../package.json", { moduleUrl: import.meta.url }));
     return typeof manifest.version === "string" ? manifest.version : null;
   } catch {
     return null;

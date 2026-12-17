@@ -94,17 +94,17 @@ export function coveredPrefix(root) {
 }
 
 /**
- * The driver line git runs. Relative when the entry lives inside the checkout
- * it arms, so the checkout stays relocatable; absolute otherwise, the only
- * honest form for arming a tree the entry is not part of (a fixture).
- * `bun` first, `node` as the guaranteed fallback — the same rule the gate runs
- * its own children under.
+ * The driver line git runs (D3, unit 1011): the running executable, quoted,
+ * then — only when that executable is a runtime and not the crate itself —
+ * the entry file it has to start. A compiled binary needs no entry argument
+ * (`bun compile` makes `process.execPath` the crate); a script install still
+ * runs `bun` over the entry. One shape, both modes.
  */
 export function driverCommand(root, entry = DEFAULT_ENTRY) {
-  const relative = path.relative(root, entry);
-  const script = path.isAbsolute(relative) || relative.startsWith("..") ? entry : relative;
-  const run = (runtime) => `${runtime} ${script} %O %A %B %L "%P"`;
-  return `if command -v bun >/dev/null 2>&1; then ${run("bun")}; else ${run("node")}; fi`;
+  void root;
+  const executable = JSON.stringify(process.execPath);
+  const self = process.execPath.endsWith("node") || process.execPath.endsWith("bun") ? ` ${JSON.stringify(entry)}` : "";
+  return `${executable}${self} %O %A %B %L "%P"`;
 }
 
 /** `--install`: write the two config keys, writing only the ones that differ. */

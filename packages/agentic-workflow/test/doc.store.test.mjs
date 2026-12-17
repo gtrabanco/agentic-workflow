@@ -38,7 +38,7 @@ import {
   resolveMaxRequestChars,
   validateIndexConfigObject,
 } from "../src/doc/config.mjs";
-import { runtimeName, openDatabase } from "../src/doc/sqlite.mjs";
+import { openDatabase } from "../src/doc/sqlite.mjs";
 
 const PACKAGE_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const REPO_ROOT = join(PACKAGE_ROOT, "..", "..");
@@ -75,7 +75,7 @@ describe("doc store", () => {
       await ensureStore(tmp);
       strictEqual(storePresent(tmp), true);
       const { db, kind } = await openDatabase(storePath(tmp));
-      strictEqual(kind, runtimeName());
+      strictEqual(kind, "bun");
       // Both runtimes expose exec + prepare; a trivial query proves the file
       // is a real SQLite database, not a placeholder.
       db.exec("create table probe(x)");
@@ -92,16 +92,12 @@ describe("doc store", () => {
   });
 });
 
-// ── SQLite adapter (dual runtime) ────────────────────────────────────────
+// ── SQLite adapter (bun-only, unit 1011) ─────────────────────────────────
 
 describe("doc sqlite adapter", () => {
-  it("reports the running runtime", () => {
-    ok(["bun", "node"].includes(runtimeName()));
-  });
-
-  it("opens an in-memory database and runs FTS5 on the running runtime", async () => {
+  it("opens an in-memory database and runs FTS5 on the one runtime", async () => {
     const { db, kind } = await openDatabase(":memory:");
-    ok(kind === runtimeName());
+    ok(kind === "bun");
     db.exec("create virtual table t using fts5(doc)");
     db.close();
   });

@@ -225,7 +225,10 @@ test("--install arms the driver once and answers the second run as unchanged", (
     assert.equal(written.status, 0, "the checkout carries merge.docs-generated.driver");
     assert.match(written.stdout, /docs-generated-merge\.mjs/, "the driver line names this script");
     assert.match(written.stdout, /%O %A %B/, "the driver line passes git's merge placeholders through");
-    assert.match(written.stdout, /command -v bun/, "the line resolves bun before falling back to node");
+    assert.ok(
+      written.stdout.includes(JSON.stringify(process.execPath)),
+      "the line invokes the running executable (unit 1011 D3), never a runtime resolved from PATH",
+    );
 
     const second = driver(["--install", "--repo", repo.dir], REPO);
     assert.equal(second.status, 0, second.stderr);
@@ -255,14 +258,18 @@ test("--install refuses a directory that is not a git checkout", () => {
 test("the armed line is relocatable inside the checkout it arms", () => {
   assert.match(
     driverCommand(REPO),
-    /packages\/agentic-workflow\/bin\/docs-generated-merge\.mjs %O %A %B %L "%P"/,
+    /packages\/agentic-workflow\/bin\/docs-generated-merge\.mjs/u,
     "a checkout arms itself with the crate entry it carries, never an absolute one (issue #858: the retired forwarder this line used to name)",
   );
   const outside = driverCommand(path.join(REPO, "..", "elsewhere"));
   assert.match(
     outside,
-    /\/packages\/agentic-workflow\/bin\/docs-generated-merge\.mjs %O %A %B %L "%P"; else node \/.*bin\/docs-generated-merge\.mjs %O %A %B %L "%P"; fi$/u,
+    /\/packages\/agentic-workflow\/bin\/docs-generated-merge\.mjs" %O %A %B %L "%P"$/u,
     "outside the checkout the absolute path is the only honest one",
+  );
+  assert.ok(
+    driverCommand(REPO).startsWith(`${JSON.stringify(process.execPath)} `),
+    "the armed line names the executable that installed it (unit 1011 D3)",
   );
 });
 
