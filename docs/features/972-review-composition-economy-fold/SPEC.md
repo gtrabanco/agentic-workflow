@@ -231,19 +231,37 @@ Red-first suites beside each change (IR4): the citation step's suite (stale-rece
 
 ## Tasks
 
-- P1 — Slice 1 (#825): implement the citation step in `review-change`'s applicability step + fold spec-drift's residual judgment surface into `review-verify` + re-triage `prose-gate-inventory.mjs` mentions + stale-receipt → `re-run` in the synthesizer (validator: `bun test packages/agentic-workflow/test/` review suites exit 0)
-  (Implements: S1, S2, S3)
-  - Relevant files: skills/review-change/SKILL.md, skills/review-change/references/REVIEW_PROCESS.md, skills/review-change/references/ADVERSARIAL_SETUP.md, skills/review-verify/SKILL.md, scripts/prose-gate-inventory.mjs, docs/workflow/GATE_INVENTORY.md
-- P2 — Slice 2 (#827): the `size_tier:small` row in `risk-tiers.md`'s per-tier table + the compressed template variant in `_TEMPLATE/SPEC.md` with its pinned grammar + the ceremony-profile slot in `packages/agentic-workflow-schema/src/ceremony-profile.ts` + the expanders' fail-closed note (validator: `bun run test` in schema package exits 0)
-  (Implements: S4, S5, S6, S7)
-  - Relevant files: skills/execute-phase/references/risk-tiers.md, docs/features/_TEMPLATE/SPEC.md, packages/agentic-workflow-schema/src/ceremony-profile.ts, skills/unit-lane/references/STEPS.md, skills/unit-lane/references/PLAN.md
-- P3 — Slice 3 (#826): `triage-issue` quotes one-shot first with the six-condition checklist rendered; `workflow-status` emits the route in `next.alternatives`; the unmet-conditions naming for non-eligible units (validator: `bun test packages/agentic-workflow/test/workflow-status-*.test.mjs` exits 0)
-  (Implements: S8, S9, S10)
-  - Relevant files: skills/triage-issue/references/ISSUE_PROCESS.md, skills/triage-issue/references/LABELS.md, skills/workflow-status/references/SENSOR_CORE.md, packages/agentic-workflow/src/runner/sensors/workflow-status.mjs, packages/agentic-workflow/src/runner/unit-route.mjs
-- P4 — Cross-slice prose + docs currency: the touched READMEs, GATE_INVENTORY's citation map, TIER_COST's ledger contract notes, the lane's STEPS branch, and the normative-surfaces/rendered-facts rows the fold adds (validator: `bun scripts/local-gate.mjs` exits 0)
+- P1 — Slice 1 (#825, gate citation): the citation step suite lands red-first, then the citation step itself in `review-change`'s applicability step — receipts first per D2, marks fallback, stale → `re-run` (validator: `bun test packages/agentic-workflow/test/review-citation.test.mjs` exits 0)
+  (Implements: S1)
+  - Relevant files: skills/review-change/SKILL.md, skills/review-change/references/REVIEW_PROCESS.md, packages/agentic-workflow/test/
+- P2 — spec-drift's residual judgment surface absorbed into `review-verify`; the two axes' step text retired (validator: `bun test packages/agentic-workflow/test/` review suites exit 0; negative-capability pin — sweep grep `rg -c "spec-drift" skills/review-change` before 5, after ≤2 remaining hits only retirement mentions)
+  (Implements: S2)
+  - Relevant files: skills/review-change/references/REVIEW_PROCESS.md, skills/review-change/references/ADVERSARIAL_SETUP.md, skills/review-verify/SKILL.md
+- P3 — `prose-gate-inventory` re-triage: every remaining prose-only check of the two retired axes gets its disposition recorded (a machine owner named per check, else an honest `prose-only` declaration) in the sweep report and GATE_INVENTORY rows (validator: `bun scripts/prose-gate-inventory.mjs --root .` exits 0 with the disposition report)
+  (Implements: S3)
+  - Relevant files: scripts/prose-gate-inventory.mjs, docs/workflow/GATE_INVENTORY.md
+- P4 — the `size_tier:small` row in `risk-tiers.md`'s per-tier table + the expanders' fail-closed re-route sentence (validator: `bun test scripts/docs-language.test.mjs` exits 0)
+  (Implements: S4, S7)
+  - Relevant files: skills/execute-phase/references/risk-tiers.md
+- P5 — the compressed template variant in `_TEMPLATE/SPEC.md` (D2a: same `unit-doc@2` format, shorter sections, pinned grammar) with its red-first grammar suite (validator: `bun test packages/agentic-workflow/test/scaffold-contract.test.mjs` exits 0 with the new variant case)
+  (Implements: S5)
+  - Relevant files: docs/features/_TEMPLATE/SPEC.md, packages/agentic-workflow/test/
+- P6 — the ceremony-profile slot for the compressed pieces (schema package): red-first vocabulary suite, then the slot in `ceremony-profile.ts` + the migration note (validator: `bun run test` in `packages/agentic-workflow-schema` exits 0)
+  (Implements: S6)
+  - Relevant files: packages/agentic-workflow-schema/src/ceremony-profile.ts, packages/agentic-workflow-schema/test/
+- P7 — the one-shot quote first in triage's presentation: red-first presentation suite, then the rendered six-condition checklist, unmet conditions named for non-eligible units, consent gate explicit (validator: the new presentation fixture suite in `packages/agentic-workflow/test/` exits 0)
+  (Implements: S8, S10)
+  - Relevant files: skills/triage-issue/references/ISSUE_PROCESS.md, skills/triage-issue/references/LABELS.md, packages/agentic-workflow/test/
+- P8 — `workflow-status` emits the one-shot route as a `next.alternatives` entry (D2b, additive widening) when in-scope work matches the conditions (validator: `bun test packages/agentic-workflow/test/workflow-status-sensor.test.mjs` exits 0 with the new alternates case)
+  (Implements: S9)
+  - Relevant files: skills/workflow-status/references/SENSOR_CORE.md, packages/agentic-workflow/src/runner/sensors/workflow-status.mjs
+- P9 — Cross-slice prose + documentation currency: the touched READMEs, GATE_INVENTORY's citation map, TIER_COST notes, the lane's STEPS branch, and the normative-surfaces/rendered-facts rows this fold adds (validator: `bun scripts/local-gate.mjs` exits 0 — docs-language, skill-lint, normative-drift, skill-context budgets inside)
   (Implements: S1, S4, S5, S8, S9, S10)
-  - Relevant files: README.md, docs/workflow/GATE_INVENTORY.md, docs/workflow/TIER_COST.md, skills/unit-lane/references/STEPS.md, packages/agentic-workflow/README.md, packages/agentic-workflow-schema/README.md
-- P5 — Verification: the gate receipt (producer run) + review + close-out ladder per the lane (validator: `runner gate-receipt run` exit 0 at close)
+  - Relevant files: README.md, docs/workflow/GATE_INVENTORY.md, docs/workflow/TIER_COST.md, skills/unit-lane/references/STEPS.md, packages/agentic-workflow/README.md, packages/agentic-workflow-schema/README.md, AGENTS.md
+- P10 — Verification: the full behavior run at the unit head — project gate green, diff guard inside budget, evidence rows typed (validator: `bun scripts/local-gate.mjs` exits 0 at the unit head)
+  (Implements: S1, S4, S5, S8, S9, S10)
+- P11 — Release settle, when the unit opens a PR: after the PR exists, settle the roadmap row via the crate's writer (`runner roadmap rowUpsert`, status `done · [#N](<pr-url>)`, every other cell preserved) (validator: `runner roadmap-settle` exits 0)
+  (Implements: S1, S4, S8)
 
 ## Triaged steps
 
@@ -257,7 +275,7 @@ Skipped: none
 Budget: strong
 relay: bootstrap-needed — no packet at .agentic-workflow/relays/972-review-composition-economy-fold
 relay-seam: ask (relay.seam; absent = relays) — the question stays open
-relay-next: create .agentic-workflow/relays/972-review-composition-economy-fold/ (charter → docs/features/972-review-composition-economy-fold/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 972-review-composition-economy-fold P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/972-review-composition-economy-fold/status.md and run agentic_workflow_dispatch_relay(packet: ".agentic-workflow/relays/972-review-composition-economy-fold", leg: "1") as the final action · legs: 6 = 5 phases + 1 coherence review
+relay-next: create .agentic-workflow/relays/972-review-composition-economy-fold/ (charter → docs/features/972-review-composition-economy-fold/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 972-review-composition-economy-fold P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/972-review-composition-economy-fold/status.md and run agentic_workflow_dispatch_relay(packet: ".agentic-workflow/relays/972-review-composition-economy-fold", leg: "1") as the final action · legs: 6 = 5 phases + 1 coherence review (pre-plan cut; the plan's 11 phases re-count to 12 = 11 phases + 1 coherence review, re-printed by `unit-route --triage` 2026-12-17 post-plan) · final duty (coherence-review leg): push the branch, open the PR with `Closes #<issue>` and the unit doc as verification record, post the `/review-change` receipt at the PR head, record `Review: receipt current at <40-hex>[ · pr <url>]`, and run `runner relay check 972-review-composition-economy-fold` to PASS before writing `State: Complete`
 ```
 
 No `Fused:` line — the steps run separated, one turn-commit each.
@@ -290,6 +308,8 @@ and no other writer touches it.
 - **E3** — 2026-12-17, `runner memory probe` · exit 0 · degraded (session-ambiguity: `ambiguous_active_runtime_sessions` 1 finding + `sync_target_closed_space` 20 findings — HTTP, mcp-runner, binary, sync-staleness, instance-id all ok) — the memory boundaries run degraded-not-blocking; recorded here, said once, row in Known pre-existing issues.
 - **E4** — 2026-12-17, `runner setup-env --check` first run · exit 1 (serena-cache/schema-dist/pi-crate-modules/dogfooding-vehicle missing) then `runner setup-env` · exit 0 — all provisioned; vehicle armed (`AGENTIC_WORKFLOW_RUNNER` → this worktree's bin).
 - **E5** — 2026-12-17, research step (repo-answered receipts, R1) — `rg -n "alternatives" packages/agentic-workflow-schema/src/index.ts` (line 177: `next.alternatives: string[]` — the emission point Q3 names exists), `rg -n "GATE_RECEIPT_FRESHNESS_CODES" packages/agentic-workflow-schema/src/gate-receipt.ts` (line 64: `current, missing, invalid, stale-manifest` — the routing vocabulary stale-→re-run rides), `rg -n "workflow-discipline\|spec-drift" skills/review-change -g '*.md'` (REVIEW_PROCESS.md steps 2–3 carry both axes; `PASS_NAMES` lists neither — the retired surfaces are steps inside the process, not pass skills). Receipts recorded in planning-evidence C4–C7, C11; uncertainties stated in decisions.md Q1–Q3.
+- **E6** — 2026-12-17, `phase-lint docs/features/972-review-composition-economy-fold/SPEC.md` · exit 0 · verdict PASS (11 phases, fingerprint `739b88fc…`); `unit-doc validate` · ok:true (ledgers resolve); `bun scripts/local-gate.mjs` · PASS (23 steps; two repairs en route: reading-coverage row for the new pre-spec, docs-generate projection re-pin).
+- **E7** — 2026-12-17, `runner charter state --guide AGENTS.md --slots "Active objective,Standing requirements"` · exit 1 · both slots `slot absent` (degraded read recorded per DESIGN.md — the owner's request itself fixes this unit's scope; AGENTS.md:462 carries the purpose prose).
 
 ## Next
 

@@ -74,3 +74,7 @@ id | date | type | question | blocks | search-receipt | options | route
   destination; `next.alternatives: string[]` already published (schema
   `index.ts:177`). Discarded: a new sibling field (schema widening for a
   presentation change).
+- **D3 (plan ask stage)** (2026-12-17, unit-only): none — no questions: every
+  delta claim was settled by provenance (CLAIM-001..005 read from the lane's
+  own rules and the triage block); the ACs are the plan's input, not
+  re-decided; the empty-backlog line is recorded per PLAN.md §Stage 3.
