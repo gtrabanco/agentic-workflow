@@ -162,6 +162,14 @@ n/a — no tests step for this unit (triage verdict: `tests: tests n/a`; test im
 
 - none recorded at unit start (no unit-folder `known-issues.md` exists; the gate is green on `main` as of the branch point).
 
+Research receipt (2026-12-17, research step — the skipped-research exits and external rows):
+
+- **R1 — repo-answered** — the AOT+trim spike claim: `bin/agentic-workflow.mjs` compiles AOT+trim under bun 1.5.0 (90.1 MB → 70.5 MB trimmed, 969 modules, ~0.9 s; `config list`/`--help` answer correctly) — issue #1011 body (spike evidence 2026-12-16), roadmap row 1011 (`docs/ROADMAP.md:45`). No external fetch substitutes it.
+- **R2 — external** — the 8-target matrix is exactly Bun's supported cross-compile set: `bun-linux-x64`, `bun-linux-arm64`, `bun-windows-x64`, `bun-windows-arm64`, `bun-darwin-x64`, `bun-darwin-arm64`, `bun-linux-x64-musl`, `bun-linux-arm64-musl` — Bun docs (single-file executables, supported targets table); `Bun.build({ compile: "bun-linux-x64-musl" })` API — Bun v1.2.21 release notes (bun.com/blog/release-notes/bun-v1.2.21).
+- **R3 — external** — `bun compile` = `bun build --compile --aot`; `--trim` "removes the Bun and Node.js APIs your code never calls", `--explain=trim` prints the analysis; `--asset` embeds files/directories preserving relative paths (flag help text; oven-sh/bun `docs/compiler/index.mdx`; the flags are not in the public docs site yet — primary source is the binary's own `--help`).
+- **R4 — environment** — the local toolchain here is bun 1.4.5: `bun build --help` carries `--asset` and the `--windows-*` set but **no `--aot`/`--trim` flags**. Uncertainty: compile+trim cannot run locally until bun is upgraded to ≥1.5.0 (spike pin); the design step decides where the version floor is pinned (release workflow, dev-install check, engines field).
+- **Gap** — the exact trim-retention/removal API surface (`compile.trim.remove` / `compile.trim.allow`) is cited by third-party write-ups only; verify against bun ≥1.5's own `bun build --help` at plan/implement time — never taken from a secondary source.
+
 ## Acceptance criteria
 
 Induced from the owner's own acceptance list (forge-read issue #1011 §Acceptance criteria) and the user scenario "a consumer runs the runner without bun or node installed":
@@ -254,6 +262,7 @@ route | fold \| replan-in-unit \| decision-required \| product owner — … \| 
 - **E3** — 2026-12-17, `runner ceremony tier classify --paths packages/agentic-workflow,packages/agentic-workflow-schema,packages/pi-agentic-workflow,scripts,.github,docs` · exit 0 · tier `standard`, `reason_kind: executable-content`, `signals: []`, pasted in `## Risk tier`.
 - **E4** — 2026-12-17, `runner unit-route --triage 1011-aot-runner-binary` · exit 0 · steps + tiers pasted under `## Triaged steps` (first run on the empty template refused: `TRIAGE ERROR — unit not found: 1011`).
 - **E5** — 2026-12-17, `runner unit-doc 1011-aot-runner-binary validate` · exit 1 → repaired · `Half-migrated section: Evidence` — the spec-by-reference carrier takes `## Log` E/P lines, not the legacy `## Evidence` table; section removed, rows re-typed as E1–E4 here.
+- **E6** — 2026-12-17, research step · 3 sources + the local toolchain — receipt in `## Known pre-existing issues` (R1–R4): the 8-target matrix and `--asset`/`--explain=trim` flags are documented; local `bun build --help` (bun 1.4.5) carries no `--aot`/`--trim` flags — the toolchain floor is bun ≥1.5.0 for compile+trim.
 
 ## Next
 
