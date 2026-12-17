@@ -1,43 +1,39 @@
 # Baton — 812-review-system-fold
 
 State: Active
-Legs: 6 → 7
-Phase: P8
-Location: branch `feat-812-review-system-fold` @ 8712b3257
-Progress: leg 6 (P7, the owner-ordered restart) FINISHED. The restarted attempt
-reconciled the stalled detector work and closed the three gaps: the guide's
-laws table now carries `IR15-judge-immunity` in `materialized:
-self-supervising-diff` state (the `inviolable-rules@1` block 18 → 19 lines,
-its pin re-based); the SPEC `## Log` carries E18/E19 + the `P7 work` line and
-`## Next` reads P8; O3 flipped `verified`. Two defects the stalled tree had
-left were fixed on the way: `prose-gate-inventory` FAILed `missing-token` (the
-GATE_INVENTORY row's token `self-supervising-diff finding —` was not a literal
-in the sibling suite — the assertion in `self-supervising-diff.test.mjs` now
-names the emit line) and the GATE_INVENTORY `machineLines` pin was 105 against
-a measured 106 (re-based). Commits: `c20e11149` (detector + IR row + pins),
-`8712b3257` (evidence + O3). Green on disk.
+Legs: 7 → 8
+Phase: P9
+Location: branch `feat-812-review-system-fold` @ d7b9e1bf1
+Progress: leg 7 (P8, slice 10 capability-keyed ceremony profiles) FINISHED. The
+`model-capability` closed vocabulary (`floor | mid | frontier`),
+`MODEL_CAPABILITY_ROLE_FLOORS` (`{executor: floor, reviewer: mid}`), the
+`ceremony-profile@1` role×capability keys (`model-capability`,
+`executor-capability`, `reviewer-capability`, two new refusals
+`unknown-capability`/`empty-capability`), the router role-floor discarding
+(fail-closed: unknown class keeps full ceremony), the pi package's
+`profileFallback.onCreditLimit` (`fall-to-next` default, `stop` configurable —
+D3), the 402 `model_credit_limit_reached` fall-to-next in `dispatch.ts`, and the
+`init-workspace` interview slot `CAP-01` + the template `Model capability`
+charter slot all landed. Commits: `6091eabc3` (code + tests), `6bd6efc10`
+(evidence + O14/O15), `d7b9e1bf1` (obligation tag). Green on disk.
 Evidence: `docs/features/812-review-system-fold/SPEC.md` · its `## Log` `E` lines, never copied here
-Gaps: P8–P12 unexecuted. Next phase: slice 10 (P8) — the `model-capability`
-closed vocabulary, the role×capability matrix in `ceremony-profile@1`, the 402
-fallback (fall to the next profile as default, configurable via the pi package
-config key through the four config-policy questions), the init-workspace
-interview slot; all red-first (O14/O15 owed here). Also known: `bun
-scripts/version-parity-gate.mjs --content` still FAILs (`shipped-content-version`
-on agentic-workflow + pi-agentic-workflow) — a `.changeset/*.md` declaring both
-packages is owed at P12; `local-gate.test.mjs` fails its `--jobs auto` case
-through that same version-parity step; nothing pushed (no upstream); pkg 812's
-roadmap row slug is still `ceremony-re-measure` vs the unit folder
-`review-system-fold` (emitter re-slug at P12); the S7/S8 campaign's honest hole
-(gt.json has 0 prose-reading-axis ids) stays recorded in the campaign report
-§Honest limits; the secret-scan tree-wide case times out at the 5 s per-test
-budget under load (54 pass at the gate's own 30 s timeout).
-Checks: `bun test packages/agentic-workflow/test/self-supervising-diff.test.mjs`
-12 pass · the 13-suite test-impact set (`--base 5b874bb44`) green after
-`bun run bundle:skills` in the pi package · `prose-gate-inventory` PASS ·
-`inviolable-rules` 15 rows · 1 home PASS · `red-first` PASS 44 pairs ·
-`skill-context` 39 + `--routes` 14 + `--documents` 9 PASS · `skill-lint` PASS
-0 findings · `restatement-sweep` PASS · `docs-generate --check` PASS ·
-`phase-lint` PASS · `unit-doc validate` ok · `secret-scan` 54 pass
+Gaps: P9–P12 unexecuted. Next phase: slice 4 (P9) — the review-recall eval:
+build the corpus from the 9 reverts + the REVIEW-FAIL records with per-row
+evidence citations, consume the shipped `review-change` skill as a skill, score
+per layer (raw → post-verification → final verdicts) with the #1002 seeded
+contrast control set, report-only (research-graded; record the `test-impact`
+`empty` verdict in Evidence). Known debts: `bun scripts/version-parity-gate.mjs
+--content` still FAILs `shipped-content-version` on `agentic-workflow`,
+`agentic-workflow-schema` (newly in the set) and `pi-agentic-workflow` — the
+`.changeset/*.md` declaring all three is owed at P12; the `ceremony-re-measure`
+roadmap row slug mismatch (emitter re-slug at P12); nothing pushed (no upstream).
+Checks: schema `bun run test` 1233 pass · pi `bun run test` 1365 pass · crate
+`ceremony-profile.test.mjs` 13 pass · `charter.test.mjs` 37 pass ·
+`review-loop-discipline` exit 0 · `test-impact --base HEAD` 23-suite set green ·
+`test-obligation-tags` PASS · `red-first` 44 pairs PASS · `normative-drift` 24 ·
+`prose-gate-inventory` PASS · `restatement-sweep` PASS · `docs-generate --check`
+PASS · `phase-lint` PASS · `unit-doc validate` ok · `skill-context` 39 +
+`--documents` 9 PASS
 Review: pending
 Blockers: none
 

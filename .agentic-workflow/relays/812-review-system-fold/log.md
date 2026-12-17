@@ -226,3 +226,36 @@
 - Next: leg 7, phase P8 (slice 10 schema — the `model-capability` vocabulary,
   the role×capability matrix in `ceremony-profile@1`, the 402 fallback, the
   init-workspace interview slot, red-first; O14/O15 owed there).
+
+## Leg 7 — P8 (slice 10 capability-keyed ceremony profiles)
+
+- 2026-12-17 — Leg 7 finished P8: the `model-capability` closed vocabulary
+  (`MODEL_CAPABILITIES` = `floor | mid | frontier`) and
+  `MODEL_CAPABILITY_ROLE_FLOORS` (`{executor: floor, reviewer: mid}`) in the
+  schema package; the `ceremony-profile@1` role×capability matrix keys
+  (`model-capability`, `executor-capability`, `reviewer-capability`) with the
+  two new typed refusals (`unknown-capability`, `empty-capability`); the crate's
+  `.mjs` mirror and the router (`unit-route.mjs`) honour a declared class below
+  a role floor (`capabilityRank`/`capabilityRoles`, the catalogue's `rolePieces`,
+  fail-closed: an unknown class keeps the full ceremony); the pi package's
+  `profileFallback.onCreditLimit` (`fall-to-next` default, `stop` configurable —
+  the D3 answer) with the 402 `model_credit_limit_reached` fall-to-next in
+  `dispatch.ts`; the `init-workspace` interview slot `CAP-01` and the template's
+  `Model capability` charter slot. Commits `6091eabc3` (code + tests),
+  `6bd6efc10` (evidence + O14/O15), `d7b9e1bf1` (obligation tag).
+- Design decisions: D12 (the capability vocabulary + role×capability matrix
+  shape) and D13 (the config key's four config-policy answers) in `decisions.md`.
+- Checks: schema `bun run test` 1233 pass (the new `model-capability` suite);
+  pi `bun run test` 1365 pass (the new `profile-credit-limit` suite, the
+  `config-extension` byte-parity re-pinned, `runner-subcommands.generated.ts`
+  regenerated — the P7 `self-supervising-diff` leaf); crate
+  `ceremony-profile.test.mjs` 13 pass; `charter.test.mjs` 37 pass;
+  `review-loop-discipline.test.mjs` exit 0; `test-impact --base HEAD` 23-suite
+  set green; `test-obligation-tags` PASS; `red-first` 44 pairs PASS;
+  `normative-drift` 24; `prose-gate-inventory`; `restatement-sweep`;
+  `docs-generate --check`; `phase-lint`; `unit-doc validate` PASS.
+- Pre-existing debts unchanged: `version-parity-gate --content` names
+  `agentic-workflow`, `agentic-workflow-schema` (newly in the set),
+  `pi-agentic-workflow` as `shipped-content-version` (the `.changeset` owed at
+  P12); the `ceremony-re-measure` roadmap slug mismatch (emitter re-slug at P12).
+- Next: leg 8, phase P9 (slice 4 recall eval — research-graded).
