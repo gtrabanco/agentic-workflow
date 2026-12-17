@@ -233,6 +233,30 @@ test("O8 — the handover prompt is pointer-shaped and identical on both transpo
   }
 });
 
+test("O8c — the handover prompt carries the close-out final duty before State: Complete (issue #1016)", async () => {
+  const fixture = project({ config: ROUTES });
+  try {
+    const double = managerDouble();
+    const restore = installSharedManager(double.manager);
+    let prompt;
+    try {
+      await send(fixture, { packet: PACKET, leg: "2" });
+      prompt = double.runs[0].prompt;
+    } finally {
+      restore();
+    }
+    assert.match(prompt, /close-out/i, "the prompt names the close-out final duty");
+    assert.match(prompt, /Closes #/, "the PR closes the issue");
+    assert.match(prompt, /\/review-change/, "the receipt is posted through /review-change");
+    assert.match(prompt, /Review: receipt current at <40-hex>/, "the baton records the current receipt");
+    assert.match(prompt, new RegExp(`runner relay check ${SLUG}`), "the leg runs the packet check");
+    assert.match(prompt, /State: Complete/, "the duty is owed before State: Complete");
+    assert.ok([...prompt.split("\n")].length <= 12, `pointer-shaped, not a summary:\n${prompt}`);
+  } finally {
+    rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
 test("O8b — a coherence-review leg name distinguishes kind and tier at the session level", async () => {
   const fixture = project({ baton: "State: Active\nLegs: 7 → 8\nPhase: done\n", config: { ...ROUTES, relay: { transport: "pi-web" } } });
   try {
