@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=.github/workflows/publish.yml obligations=contract,distribution-surface
+// test-obligation: protects=.github/workflows/publish.yml obligations=contract,distribution-contract
 
 /**
  * release-binary.test.mjs — sibling suite of the release matrix contract
