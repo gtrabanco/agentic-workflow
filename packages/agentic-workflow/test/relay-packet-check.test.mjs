@@ -376,7 +376,7 @@ test("check: the pending leg's dispatch reference is printed with the packet", (
   assert.equal(result.status, 0, result.stderr || result.stdout);
   assert.equal(
     line(result.stdout, "dispatch"),
-    "leg 2 · tier cheap · model nan/deepseek-v4-flash · thinking off · source commands.execute-phase",
+    "leg 2 · kind execute · tier cheap · model nan/deepseek-v4-flash · thinking off · source commands.execute-phase",
   );
   assert.equal(line(result.stdout, "legs"), "1 → 2", "the leg the line names is the baton's own cursor");
   assert.equal(line(result.stdout, "verdict"), "PASS");
@@ -418,7 +418,7 @@ test("relay-dispatch@1 is published on the relay contract and its rows resolve",
     if (cells.length < 2) continue;
     rows.set(cells[0], cells[1]);
   }
-  assert.deepEqual([...rows.keys()], ["line", "unresolved", "none"], "the block's three rows, in order");
+  assert.deepEqual([...rows.keys()], ["line", "unresolved", "none", "transport", "tool"], "the block's five rows, in order (the transport and tool rows joined in issue #963)");
 
   // A placeholder form becomes a pattern: `<name>` is one non-empty field.
   const patternOf = (shape) =>
@@ -440,6 +440,9 @@ test("relay-dispatch@1 is published on the relay contract and its rows resolve",
   assert.equal(resolved.status, 0, resolved.stderr || resolved.stdout);
   const dispatch = line(resolved.stdout, "dispatch");
   assert.match(`dispatch: ${dispatch}`, patternOf(rows.get("line")), "the line row is what the packet prints");
+  assert.match(dispatch, /kind (?:execute|coherence-review)/u, "the line row names the leg kind (issue #963)");
+  const transport = line(resolved.stdout, "transport");
+  assert.match(`transport: ${transport}`, patternOf(rows.get("transport")), "the transport row is what the packet prints (issue #963)");
 
   const unresolved = run(["check", UNIT], { root: tree() });
   assert.match(`dispatch: ${line(unresolved.stdout, "dispatch")}`, patternOf(rows.get("unresolved")), "the unresolved row is what a route-less packet prints");

@@ -644,9 +644,20 @@
           "type": "string",
           "enum": [
             "ask",
-            "inline"
+            "inline",
+            "relays",
+            "never"
           ],
-          "description": "The answer the lane's relay-or-inline question preselects: ask or inline; absent means ask, and inline never skips the question."
+          "description": "The owner's answer at the lane's relay-or-inline question: ask and inline print the question (#722), relays and never are the decided answers the lane executes by code."
+        },
+        "transport": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "subagent",
+            "pi-web"
+          ],
+          "description": "The transport a relay leg dispatches on: auto probes the pi-web bridge and the consented extension transports, subagent and pi-web pin one and fail closed when it is unavailable."
         }
       }
     },

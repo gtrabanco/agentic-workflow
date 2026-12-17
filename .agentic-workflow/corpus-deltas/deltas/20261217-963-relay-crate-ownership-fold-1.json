@@ -1,0 +1,13 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "963-relay-crate-ownership",
+  "event": "fold",
+  "before": "33d4366e9632ea182fbb06b226560a700d05b6a2",
+  "after": "b42d79471a2cc4081cb9593c05111f938b9f932e",
+  "counts": {
+    "findings": -5,
+    "reviewMarks": 0
+  },
+  "rowDigests": [],
+  "rationale": "fold-findings folded F1-F5 on PR #1026 (relay leg 10): the five review-change fix-now rows left docs/features/963-relay-crate-ownership/SPEC.md's ## Findings table and became ## Log F lines citing the fold commit 33d4366e9 (draft+never seam, readOnlyHint, projectTrusted wiring, silent packet-log write, pi README currency), dropping the pinned findings count by five between the code fold commit and the doc bookkeeping commit this delta rides in."
+}

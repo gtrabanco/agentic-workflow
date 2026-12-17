@@ -433,7 +433,11 @@ function toolRegistrar(pi: ExtensionAPI): { registerTool(tool: unknown): void } 
 export function hostTool(tool: unknown): unknown {
   const spec = tool as { execute?: unknown };
   if (typeof spec?.execute !== "function") return tool;
-  const run = spec.execute as (params: Record<string, unknown>, cwd: string) => Promise<unknown>;
+  const run = spec.execute as (
+    params: Record<string, unknown>,
+    cwd: string,
+    ctx?: { isProjectTrusted?: () => boolean },
+  ) => Promise<unknown>;
   return {
     ...(tool as object),
     execute: async (
@@ -441,9 +445,9 @@ export function hostTool(tool: unknown): unknown {
       params: Record<string, unknown>,
       _signal: unknown,
       _onUpdate: unknown,
-      ctx: { cwd: string },
+      ctx: { cwd: string; isProjectTrusted?: () => boolean },
     ) => {
-      const result = await run.call(tool, params, ctx.cwd);
+      const result = await run.call(tool, params, ctx.cwd, ctx);
       return hostToolResult(result);
     },
   };
@@ -578,6 +582,15 @@ export default function extension(pi: ExtensionAPI): void {
     // Issue #678: the host convention belongs here, not in the Pi-free specs —
     // the factory hands `registerTool` what this adapter says a tool is.
     toolShipping: hostTool,
+    // Issue #963 — the crate-owned leg-dispatch tool: its host seams are the
+    // host's own `events` bus (the pi-web bridge transport emits on) and the
+    // ambient environment (the bridge probe reads the session marker).
+    relayDispatch: {
+      host: (pi as unknown as { events?: { emit?: (channel: string, payload: Record<string, unknown>) => void } }).events
+        ? { events: (pi as unknown as { events: { emit: (channel: string, payload: Record<string, unknown>) => void } }).events }
+        : undefined,
+      env: process.env,
+    },
     // Issue #174: the episode lifecycle, bound to the shipped backend.
     stateFlow,
     // Resolved per call: the router must never hold a session-bound object

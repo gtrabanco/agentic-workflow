@@ -14,9 +14,12 @@
  *   - a `bootstrap-needed` or `draft` packet orders the owner's answer before
  *     any dispatch, and the turn stops for it — the 719-class "just dispatch"
  *     reading is no longer the only instruction (issue #722 S1/S4);
- *   - `relay.seam` carries the owner's preselected answer (`ask`, the shipped
- *     default, or `inline`); it preselects the question and never skips it
- *     (S3);
+ *   - `relay.seam` carries the owner's answer: `ask` (the question stays open, no
+ *     preselection), `inline` (the question is printed with the inline answer
+ *     preselected — the #722 behavior, byte-identical for a #722-era config
+ *     file), or a decided value (`relays` — the shipped default, and what an
+ *     absent key reads — or `never`) the lane executes by code, never printing
+ *     the question (issue #963 S6/D5);
  *   - without pi-web the router prints the per-phase `/execute-phase <unit> P<k>`
  *     fallback and says why relay is unavailable — the tool's own failure
  *     wording, never a claim that a dispatch happened, and the only degradation
@@ -94,7 +97,8 @@ const sectionBody = (text, heading) => {
   const end = rest.indexOf("\n## ");
   return end === -1 ? rest : rest.slice(0, end);
 };
-const SEAM = /^relay-seam: (ask|inline) \(relay\.seam; absent = ask\)/m;
+/** `relay.seam` is four values since issue #963 (D5); the absent key reads `relays`. */
+const SEAM = /^relay-seam: (ask|inline|relays|never) \(relay\.seam; absent = relays\)/m;
 
 /* ----------------------------------------------------------------- detection */
 
@@ -105,15 +109,16 @@ test("pi-web present: triage names the bootstrap, the unit doc, leg 1 and the le
   const next = field(result.stdout, "relay-next");
   assert.ok(next, result.stdout);
   assert.match(next, /create \.agentic-workflow\/relays\/20-relay-unit\/ \(charter → docs\/features\/20-relay-unit\/SPEC\.md\)/);
-  assert.match(next, /dispatch_relay\(packet: "\.agentic-workflow\/relays\/20-relay-unit", leg: "1"\)/);
+  assert.match(next, /agentic_workflow_dispatch_relay\(packet: "\.agentic-workflow\/relays\/20-relay-unit", leg: "1"\)/, "the router names the workflow tool, never pi-relay's, for our packet (issue #963 D1)");
   assert.match(next, /3 = 2 phases \+ 1 coherence review/, "S13: leg count = phase count + review legs");
 });
 
 test("pi-web present: bootstrap-needed mandates the ask and the stop (issue #722 S1)", () => {
-  const result = run(["--triage", "20-relay-unit"]);
+  const root = withProjectConfig(tree(), { relay: { seam: "ask" } });
+  const result = run(["--triage", "20-relay-unit"], { root });
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, SEAM, "the absent key resolves to the shipped ask");
-  assert.match(result.stdout, /^relay-seam: ask \(relay\.seam; absent = ask\)/m);
+  assert.match(result.stdout, SEAM, "the ask config resolves to ask");
+  assert.match(result.stdout, /^relay-seam: ask \(relay\.seam; absent = relays\)/m);
   const next = field(result.stdout, "relay-next");
   assert.ok(next, result.stdout);
   assert.match(next, /ASK the owner/i, "the addendum orders the question, never dispatch alone");
@@ -129,10 +134,11 @@ test("pi-web present: bootstrap-needed mandates the ask and the stop (issue #722
 });
 
 test("pi-web present: draft mandates the ask and the stop, and seeds no leg (issue #722 S1)", () => {
-  const result = run(["--triage", "22-packet-draft-unit"]);
+  const root = withProjectConfig(tree(), { relay: { seam: "ask" } });
+  const result = run(["--triage", "22-packet-draft-unit"], { root });
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /^relay: draft — awaiting approval$/m);
-  assert.match(result.stdout, /^relay-seam: ask \(relay\.seam; absent = ask\)/m);
+  assert.match(result.stdout, /^relay-seam: ask \(relay\.seam; absent = relays\)/m);
   const next = field(result.stdout, "relay-next");
   assert.ok(next, result.stdout);
   assert.match(next, /ASK the owner/i);
@@ -142,22 +148,78 @@ test("pi-web present: draft mandates the ask and the stop, and seeds no leg (iss
   assert.match(next, /as the final action/, "the dispatch is the turn's final operational action");
 });
 
-test("relay-seam: ask stays open, inline states the preselection (issue #722 S3)", () => {
-  const asked = run(["--triage", "20-relay-unit"]);
+test("relay-seam: a draft packet executes the decided seam by code (issue #963 S6/D5, fold F1)", () => {
+  const never = run(["--triage", "22-packet-draft-unit"], { root: withProjectConfig(tree(), { relay: { seam: "never" } }) });
+  assert.equal(never.status, 0, never.stderr);
+  assert.match(never.stdout, /^relay-seam: never \(relay\.seam; absent = relays\) — runs inline per-phase, no question$/m);
+  const neverNext = field(never.stdout, "relay-next");
+  assert.ok(neverNext, never.stdout);
+  assert.doesNotMatch(neverNext, /ASK the owner/i, "a decided value never prints the lane's question");
+  assert.doesNotMatch(neverNext, /dispatch leg "1"/, "the never seam must not order a relay dispatch");
+  assert.match(neverNext, /\/execute-phase 22-packet-draft-unit P1/, "the recorded inline answer runs by code");
+
+  const relays = run(["--triage", "22-packet-draft-unit"], { root: withProjectConfig(tree(), { relay: { seam: "relays" } }) });
+  assert.equal(relays.status, 0, relays.stderr);
+  assert.match(relays.stdout, /^relay-seam: relays \(relay\.seam; absent = relays\) — dispatches every leg without a question$/m);
+  const relaysNext = field(relays.stdout, "relay-next");
+  assert.ok(relaysNext, relays.stdout);
+  assert.doesNotMatch(relaysNext, /ASK the owner/i);
+  assert.match(relaysNext, /set `State: Active` in \.agentic-workflow\/relays\/22-packet-draft-unit\/status\.md then dispatch leg "1" as the final action/);
+});
+
+test("relay-seam: ask stays open, inline states the preselection (issue #722 S3), the absent key reads relays", () => {
+  const absent = run(["--triage", "20-relay-unit"]);
+  assert.equal(absent.status, 0, absent.stderr);
+  assert.match(absent.stdout, /^relay-seam: relays \(relay\.seam; absent = relays\) — dispatches every leg without a question$/m,
+    "the absent key reads the new decided default (issue #963 D5)");
+  const asked = run(["--triage", "20-relay-unit"], { root: withProjectConfig(tree(), { relay: { seam: "ask" } }) });
   assert.equal(asked.status, 0, asked.stderr);
-  assert.match(asked.stdout, /^relay-seam: ask \(relay\.seam; absent = ask\) — the question stays open$/m,
+  assert.match(asked.stdout, /^relay-seam: ask \(relay\.seam; absent = relays\) — the question stays open$/m,
     "an ask default preselects nothing, exactly as RELAY.md §The seam's default says");
   const inline = run(["--triage", "20-relay-unit"], { root: withProjectConfig(tree(), { relay: { seam: "inline" } }) });
   assert.equal(inline.status, 0, inline.stderr);
-  assert.match(inline.stdout, /^relay-seam: inline \(relay\.seam; absent = ask\) — preselects the inline answer, never skips the question$/m);
+  assert.match(inline.stdout, /^relay-seam: inline \(relay\.seam; absent = relays\) — preselects the inline answer, never skips the question$/m);
   for (const stdout of [asked.stdout, inline.stdout]) assert.match(stdout, /ASK the owner/, "neither value skips the question");
+});
+
+test("relay-seam: never is the decided inline answer, running per-phase without a question (issue #963 S6)", () => {
+  const root = withProjectConfig(tree(), { relay: { seam: "never" } });
+  const result = run(["--triage", "20-relay-unit"], { root });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /^relay-seam: never \(relay\.seam; absent = relays\) — runs inline per-phase, no question$/m);
+  const next = field(result.stdout, "relay-next");
+  assert.ok(next, result.stdout);
+  assert.doesNotMatch(next, /ASK the owner/i, "a decided value never prints the lane's question");
+  assert.match(next, /\/execute-phase 20-relay-unit P1/, "the recorded inline answer runs by code");
+});
+
+test("relay-seam: relays is the decided relay answer, bootstrapping without a question (issue #963 S6)", () => {
+  const root = withProjectConfig(tree(), { relay: { seam: "relays" } });
+  const result = run(["--triage", "20-relay-unit"], { root });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /^relay-seam: relays \(relay\.seam; absent = relays\) — dispatches every leg without a question$/m);
+  const next = field(result.stdout, "relay-next");
+  assert.ok(next, result.stdout);
+  assert.doesNotMatch(next, /ASK the owner/i, "the question is never printed for a decided value");
+  assert.match(next, /agentic_workflow_dispatch_relay\(packet: "\.agentic-workflow\/relays\/20-relay-unit", leg: "1"\)/);
+  assert.match(next, /as the final action/);
+});
+
+test("a #722-era config file changes nothing: explicit inline still preselects and asks", () => {
+  const root = withProjectConfig(tree(), { relay: { seam: "inline" } });
+  const result = run(["--triage", "20-relay-unit"], { root });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /^relay-seam: inline \(relay\.seam; absent = relays\)/m);
+  const next = field(result.stdout, "relay-next");
+  assert.match(next, /ASK the owner/i);
+  assert.match(next, /STOP for the answer/i);
 });
 
 test("relay.seam: inline preselects the question and never skips it (issue #722 S3)", () => {
   const root = withProjectConfig(tree(), { relay: { seam: "inline" } });
   const result = run(["--triage", "20-relay-unit"], { root });
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /^relay-seam: inline \(relay\.seam; absent = ask\)/m);
+  assert.match(result.stdout, /^relay-seam: inline \(relay\.seam; absent = relays\)/m);
   const next = field(result.stdout, "relay-next");
   assert.ok(next, result.stdout);
   assert.match(next, /ASK the owner/i, "inline preselects the answer, it never skips the question");
@@ -275,7 +337,7 @@ test("triage JSON carries the relay answer as data", () => {
   assert.equal(json.relay.packet, ".agentic-workflow/relays/20-relay-unit");
   assert.equal(json.relay.unitDoc, "docs/features/20-relay-unit/SPEC.md");
   assert.equal(json.relay.legs, 3);
-  assert.equal(json.relay.seam, "ask", "the triage answer carries the resolved seam");
+  assert.equal(json.relay.seam, "relays", "the triage answer carries the resolved seam");
   assert.deepEqual(json.relay.tiers, { execute: "cheap", "coherence-review": "strong" });
   const withoutMarker = JSON.parse(run(["--triage", "20-relay-unit", "--json"], { piWeb: false }).stdout);
   assert.deepEqual(json.steps, withoutMarker.steps, "the step list is untouched");
@@ -341,12 +403,19 @@ test("the obligation tag names every prose surface this suite pins (issue #722 F
   }
 });
 
-test("CONFIG.md documents relay.seam: absent means ask, and never a bypass", () => {
+test("CONFIG.md documents relay.seam: four values, absent means relays, decided answers executed by code, and never a bypass", () => {
   const config = repoFile("docs/workflow/CONFIG.md");
-  assert.match(config, /^\| `relay` \| base \|/m, "the section is in the map");
+  assert.match(config, /^\| `relay` \| base \| `\{ "seam": "relays", "transport": "auto" \}` \|/m, "the row carries the shipped default with both keys");
   assert.match(config, /`relay\.seam`/);
-  assert.match(config, /absent (?:key )?(?:means|=) `ask`/i);
+  assert.match(config, /absent (?:key )?(?:means|=) `relays`/i, "the default moved to `relays` (issue #963 D5)");
+  for (const value of ["ask", "inline", "relays", "never"]) {
+    assert.match(config, new RegExp(`^- \`${value}\` `, "m"), `the seam table documents the \`${value}\` value`);
+  }
+  assert.match(config, /execut(?:e|es|ed) by code/i, "a decided seam value runs by code, not by question");
   assert.match(config, /never bypass/i);
+  assert.match(config, /### Transport — `relay\.transport`/, "the transport section lives in the same page");
+  assert.match(config, /`relay\.transport`/, "the transport key is documented");
+  assert.match(config, /absent (?:key )?(?:means|=) `auto`/i, "the transport default is `auto`");
 });
 
 test("the hand-off summaries name the seam's ask before Relay legs", () => {

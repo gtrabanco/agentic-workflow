@@ -340,6 +340,7 @@ find and activate them, and codemode scripts can call them by name at any time.
 | `agentic_workflow_snapshot_verify` | `agentic-workflow pre-execution-snapshot verify` | The freshness report (`current`, `digestMatches`, `structural`) |
 | `doc_search` | `agentic-workflow doc --query <term> [--mode …] --json-only` | The crate's query envelope: `{ ok, command, results[], degradations[], store }` with `{ path, section, lines, score, meta }` rows. Prose retrieval — `rg` stays the tool for exact strings and LSP for symbols; an absent `mode` is resolved by the crate itself |
 | `agentic_workflow_run` | any other runner subcommand (`unit-route`, `needs-input`, `ceremony`, …) | `{ subcommand, stdout, stderr, exitCode }` — the command's own output, and a non-zero exit arrives as `isError` carrying it |
+| `agentic_workflow_dispatch_relay` | one leg of a workflow Relay packet (issue #963) | `{ leg, name, transport, transportSource, sessionId?, cwd, logWritten, logError? }` — the leg's composed identity (`Leg <n> (<kind> · <tier>) – Relay <name>`, 60-char clip), the transport it dispatched on (pi-web bridge, subagent, or a consented extension), and whether the packet-log transport line was written |
 
 Two properties hold for every tool:
 
@@ -352,7 +353,10 @@ Two properties hold for every tool:
   `runner audit-pr-gate`. The command itself is composed by the crate's
   own resolver: the installed dependency first, its closed runner set only when
   that dependency is missing. The receipts are the same ones the skills'
-  symbolic `runner <subcommand>` wording produces.
+  symbolic `runner <subcommand>` wording produces. `agentic_workflow_dispatch_relay`
+  is the exception: it spawns no runner — it composes a leg's identity from the
+  crate's own `legIdentityOf` and dispatches a fresh session on the resolved
+  transport (issue #963).
 - **Red gates are errors with data.** A breach, a `BLOCKED` verdict, a stale or
   missing receipt, or a non-`MERGE-READY` gate returns `isError: true` with the
   structured result still attached, so a programmatic consumer reads findings
@@ -944,6 +948,14 @@ the agent directory), exactly the pair `relay tiers --global/--project` takes.
 The contract itself — including the pi-relay wording this supersedes — is
 [`skills/unit-lane/references/RELAY.md`](../../skills/unit-lane/references/RELAY.md)
 § Model routing.
+
+Since issue #963 the leg itself is dispatched by the package's own
+deferred tool `agentic_workflow_dispatch_relay` (see § Workflow tools), not
+pi-relay's `dispatch_relay`: the tool composes the leg's identity, the one
+handover prompt and the metadata, and dispatches on `relay.transport`
+(`auto` probing the bridge, the consented extension transports and the subagent
+manager). The `tool_call` seam above stays the route for foreign packets and
+for pi-relay's own `dispatch_relay`.
 
 ## Shell-tool choice, enforced at the tool call (issue #610)
 

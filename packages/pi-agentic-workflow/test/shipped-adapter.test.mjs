@@ -828,16 +828,25 @@ test("issue #531 through the adapter: ENGRAM_BIN is the binary that gets registe
 
 test("issue #274 through the adapter: the shipped entry registers the deferred workflow tools", async () => {
   // The host names registerTool (pi >= 0.99 always does), so the envelope-emitting
-  // scripts, the doc index (issue #719 S2) and the generic runner door (issue
-  // #555) land as deferred tools in the agentic-workflow namespace — never
-  // declared to the model, read-only annotated.
+  // scripts, the doc index (issue #719 S2), the generic runner door (issue
+  // #555) and the leg-dispatch tool (issue #963) land as deferred tools in the
+  // agentic-workflow namespace — never declared to the model. The seven runner
+  // tools are read-only annotated; the dispatch tool is not (fold F2).
   const entry = await shippedEntry();
   try {
-    assert.equal(entry.calls.registerTool.length, 7, "all seven tools register");
+    assert.equal(entry.calls.registerTool.length, 8, "all eight tools register (issue #963 adds the leg-dispatch tool)");
     for (const tool of entry.calls.registerTool) {
       assert.equal(tool.exposure, "deferred", `${tool.name} is deferred`);
       assert.equal(tool.namespace.name, "agentic-workflow");
-      assert.equal(tool.annotations.readOnlyHint, true, `${tool.name} is read-only`);
+      // Fold F2: the dispatch tool emits a bridge event, runs a subagent and
+      // appends the packet log — it is not read-only; the seven runner tools
+      // carry the annotation. The pin narrows per-tool instead of relaxing:
+      // neither tool is allowed to drift.
+      if (tool.name === "agentic_workflow_dispatch_relay") {
+        assert.notEqual(tool.annotations?.readOnlyHint, true, `${tool.name} is not read-only`);
+      } else {
+        assert.equal(tool.annotations.readOnlyHint, true, `${tool.name} is read-only`);
+      }
       // Issue #678: pi calls `execute(toolCallId, params, signal, onUpdate, ctx)`.
       // Asserting the function existed was not enough — the registered object
       // was the Pi-free spec, whose two-argument `execute(params, cwd)` read the
@@ -850,6 +859,7 @@ test("issue #274 through the adapter: the shipped entry registers the deferred w
       [
         "agentic_workflow_audit_pr_gate",
         "agentic_workflow_diff_guard",
+        "agentic_workflow_dispatch_relay",
         "agentic_workflow_phase_lint",
         "agentic_workflow_run",
         "agentic_workflow_snapshot_verify",

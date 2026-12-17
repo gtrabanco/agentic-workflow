@@ -239,3 +239,5 @@ trailing prose would land outside it.
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 10865430 | 119 | 476496 | 36806 | 10352128 | 0 | 0 | 514499 | 0 | 2026-12-14 | pi:reconstruct=01a27240-d0ac-777e-8e21-266fd0e33164 |
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 49131368 | 268 | 859520 | 44264 | 48227584 | 0 | 0 | 1073856 | 0 | 2026-12-14 | pi:reconstruct=01a275ed-7eef-7534-979f-a34c2c8325c5 |
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 3871986 | 53 | 152569 | 25465 | 3693952 | 0 | 0 | 247931 | 0 | 2026-12-14 | pi:reconstruct=01a27635-6b29-70f1-a30e-5fb70d05b341 |
+| null | null | null | qwen4-35b-a3b | 0 | 1173954 | 23 | 204180 | 6014 | 963760 | 0 | 567 | 86250 | 0 | 2026-12-17 | pi:reconstruct=01a2824b-dc6c-7053-bbfb-8b9c9e4449fe |
+| null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 301486 | 7 | 46596 | 682 | 254208 | 0 | 0 | 19986 | 0 | 2026-12-17 | pi:reconstruct=01a28250-8aa0-7053-bbfb-8b9ef91efa5b |
