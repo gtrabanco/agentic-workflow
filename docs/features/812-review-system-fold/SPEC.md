@@ -369,7 +369,7 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **E27** — 2026-12-17, relay leg 9 (P10) — `bun packages/agentic-workflow/bin/agentic-workflow.mjs ceremony-re-measure` on the live tree · exit 0 · `ceremony-re-measure — 5 piece(s) · no model measured · cadence due` — the five `CEREMONY_PROFILE_PIECES` rows each print `not-measured` (this repo's guide declares no `ceremony-profile@1` block; its `tier-cost@2` ledger parses to zero sample rows via the shipped `telemetry query` reader — a pre-existing reader property, not invented around); the validator's line `a run prints every ceremony piece with its verdict cell — candidate, else not-measured` holds.
 - **E28** — 2026-12-17, relay leg 9 (P10) — the impact set after the landing: `runner test-impact --base HEAD` · verdict `targeted` (9 changed, 6 executable, 363 suites from path — the whole tree via the docs/pi leaf) · the 6-suite targeted set green except one pre-existing two-file-process coupling (`runner.extensions.test.mjs` `with extensions off … byte-identical` fails on HEAD under the same two-file invocation, confirmed by stash); `runner.dispatch.test.mjs` 7 pass (the new row added to its closed table pin), `cli.help.test.mjs` 25 pass, `ceremony-profile.test.mjs` 13 pass, `telemetry-query`/`telemetry-grammar` 28 pass, pi `bun run test` 1365 pass / 0 fail + `RUNNER-SUBCOMMANDS — pass: 84 names`, schema `bun run test` 1233 pass / 0 fail; `skill-context` 39 PASS · `--routes` 14 PASS · `docs-generate --check` PASS · `prose-gate-inventory` 100 rows PASS (the `ceremony-re-measure` row resolves) · `restatement-sweep` 0 findings · `inviolable-rules` 15 rows · `red-first` 44 pairs PASS · `test-obligation-tags` 77 suites PASS · `phase-lint` PASS (`b50bfde0…`) · `normative-drift` 24 pass · `doc-discipline` 21 pass · `findings-corpus` 18 pass. Pre-existing debts unchanged: `version-parity --content` shipped-content-version FAIL (the `.changeset` owed at P12), the `ceremony-re-measure` roadmap slug mismatch (emitter re-slug at P12).
 - **E29** — 2026-12-17, relay leg 10 (P11) — the no-consumer evidence for slice 3's decline: five bounded greps (`how-verified` · `verification stamp` · `commit-stamp` · `commit stamp` · `verified-by trailer`) over `skills/`, `template/`, `packages/`, `scripts/`, `docs/workflow/`, `docs/architecture/` · exit 1 (no match) · 0 files each — nothing in the tree consumes a per-commit verification trailer; the merge-time proof stays `gate-receipt@1` (`gate-receipt run|verify`) plus `audit-pr`'s SHA-bound comment, and `rg -n "stamp|how.*verif" packages/*/src/` hits only the unrelated `worktree-session` stamp, `doc-provenance` and `coverage-gap` stamped-assumption grammars.
-- **E30** — 2026-12-17, relay leg 11 (P12) — the changeset debt closed: `bun scripts/changeset-create.mjs --level minor --name 812-review-system-fold` → `.changeset/812-review-system-fold.md` declaring the four packages + the four skills (`audit-pr`, `init-workspace`, `review-change`, `runner-contract`, `triage-issue`) at minor; `bun scripts/lint-changeset.mjs` → `ok 812-review-system-fold.md`; `bun scripts/version-parity-gate.mjs --content` → `VERDICT: PASS` (each of the three shipped packages on the changeset route, `changeset-intent`); `bun scripts/release.mjs plan` → train version `5.1.0` (minor), plan only — nothing written.
+- **E30** — 2026-12-17, relay leg 11 (P12) — the changeset debt closed: `bun scripts/changeset-create.mjs --level minor --name 812-review-system-fold` → `.changeset/812-review-system-fold.md` declaring the three shipped packages + the five skills (`audit-pr`, `init-workspace`, `review-change`, `runner-contract`, `triage-issue`) at minor; `bun scripts/lint-changeset.mjs` → `ok 812-review-system-fold.md`; `bun scripts/version-parity-gate.mjs --content` → `VERDICT: PASS` (each of the three shipped packages on the changeset route, `changeset-intent`); `bun scripts/release.mjs plan` → train version `5.1.0` (minor), plan only — nothing written.
 - **E31** — 2026-12-17, relay leg 11 (P12) — the roadmap slug debt closed: `runner roadmap read docs/ROADMAP.md --nn 812 --json` (revision `812f2034…`) → `runner roadmap docs/ROADMAP.md rowUpsert '{…slug:"`review-system-fold`"…}' --expect 812f2034…` → `EDIT roadmap.rowUpsert … Receipt: pass · Before: 812f2034 · After: 8e3175f0`; `runner roadmap-settle` → `verdict: PASS` (378 unit docs, 0 violations); `runner docs-generate --check` → `verdict: PASS` (`Files: 3 checked · 0 missing · 0 stale · 0 orphaned` · `Roadmap: docs/ROADMAP.md — unchanged`).
 - **E32** — 2026-12-17, relay leg 11 (P12) — the two root-suite reds the close-out gate surfaced, repaired at their owners: (a) `tests/git-config-writes.test.mjs` named three lines in `packages/agentic-workflow/test/self-supervising-diff.test.mjs` (`git config user.name|user.email|commit.gpgsign`) → the P7 suite now passes the identity and signing settings per invocation (`git -c user.name=… -c user.email=… -c commit.gpgsign=false commit`); `bun scripts/git-config-writes.mjs --root .` → `PASS` (471 carriers, 0 findings), suite 12 pass; (b) `tests/reading-coverage.test.mjs` named the slice-4/7/8 research files unrowed → `docs/fix/646-docs-skills-reconciliation/second-read.md` gains three `# excluded:` directives for the harness raw-run dirs (`out-campaign/`, `out-recall/` — data, not read surfaces) plus rows for the five prose/json files (`docs/pre-spec/2026-12-16-…`, `campaign.json`, `2026-12-16-review-campaign.md`, `recall corpus.json`, `recall report.md`); `bun scripts/reading-coverage.mjs --repo .` → `covered` (315 in scope, 0 findings), suite 16 pass (with `git-config-writes`).
 - **E33** — 2026-12-17, relay leg 11 (P12) — the third root-suite red, unit 974's AC-NG pin (`packages/agentic-workflow/test/review-convergence-cap.test.mjs`) named a name collision, not a cap vocabulary: the filter `/CONVERGENCE|CAP/u.test(name)` matched the sanctioned S10 publication `MODEL_CAPABILITIES` / `MODEL_CAPABILITY_ROLE_FLOORS`; the filter is narrowed to the cap's own words (`CONVERGENCE|REVIEW.*CAP`), the empty-set assertion itself untouched; 14 pass / 0 fail (justification row in `decisions.md`).
@@ -415,6 +415,56 @@ REVIEW-VERDICT: PASS
     repo's `TIER_COST.md` as zero sample rows (the `tier-cost-compare@1` block
     precedes the samples table) — the re-measure report is honest about it
     (`not-measured`).
+- **R2** — 2026-12-17, relay leg 12 — the relay's fresh-context final coherence review, at HEAD `475b1cd6d`:
+
+```text
+REVIEW-VERDICT: PASS
+- Findings: 0 material, 2 report-notes
+- Evidence reproduced: yes
+- AC integrity: unchanged from triage
+```
+
+  - What the review did: re-derived the AC section hash with the owner reader
+    (`sectionText`, 4037 chars) → `1cab85c5…`, identical to the `ac-hash:`
+    frozen at P3; walked AC1–AC12 against the tree — D1–D8 receipts in
+    `decisions.md` (AC1), `ceremony-re-measure` prints all 5 pieces with
+    verdict cells and `advisory: only` (AC2), one `IR15-judge-immunity` row
+    `materialized: self-supervising-diff` (AC3), the `#813 … declined`
+    audit-table row with its zero-consumer evidence (AC4), the recall eval
+    folder + report (AC5), the ISSUE_PROCESS.md Wave check (AC6), the audit
+    table with 12 `#1002` cross-references (AC7), the campaign report + CSV
+    (AC8), the 2612.02313 measure-first ladder paragraph (AC9),
+    `declaredGateAbsence` (AC10), `MODEL_CAPABILITIES` + `onCreditLimit`
+    (AC11); `unit-doc validate` ok, `phase-lint` PASS (`b50bfde0…`, all 12
+    phases), `roadmap-settle` PASS, `docs-generate --check` PASS.
+  - **Correction made during the review (the one material gap I found and
+    fixed):** re-running the gate at leg-12 HEAD surfaced
+    `corpus-delta-check` FAIL — the R1 review-mark line landed in `10399df08`
+    *after* the gate receipt had been bound to `8c0f736ee`, so the scanner
+    measured `reviewMarks 237` against a carrier accounting for `236`. The
+    R1 verdict was an undeclared corpus delta. Declared
+    `.agentic-workflow/corpus-deltas/deltas/20261217-812-review-system-fold-review-1.json`
+    (`event: review`, `8c0f736ee… → 10399df08…`, `findings: 0`, `reviewMarks: 1`)
+    → `corpus-delta-check --check` PASS (`expectation 1215/237 = measured
+    1215/237`, 643 commits swept, 29 off-lineage reported). The stale receipt
+    was then re-bound: `gate-receipt run` → `verdict: pass · checks: 23
+    passed, 0 failed, 0 skipped` at HEAD `475b1cd6d`, `gate-receipt verify` →
+    `status: current · verdict: pass` (G2 below).
+  - Evidence reproduced: yes — each AC command re-run at HEAD `475b1cd6d`,
+    including `bun scripts/local-gate.mjs` → `PASS — 23 step(s)` and the
+    listed validators.
+  - Non-goals sweep (O16): inherited non-goals hold — no new telemetry ledger,
+    the report stays advisory-only, the recall eval touched no
+    `skills/review-change/SKILL.md` byte, the ADVERSARIAL_RECOMMENDATION edit
+    is additive, `degraded`/`invalid`/`stale-manifest` still `fail`, #1002
+    slice A cross-referenced not re-implemented.
+  - Report-notes (class `workflow`, report-only): (a) E30's wording read
+    "the four packages + the four skills" while the changeset lists three
+    packages + five skills — corrected to "the three shipped packages + the
+    five skills" (prose only, no count change); (b) the release step (PR open
+    + review-receipt post) remains the owner/PR stage — no PR exists yet on
+    this branch, so the review-change receipt is not emitted here.
+- **G2** — 2026-12-17, relay leg 12 — `bun packages/agentic-workflow/bin/agentic-workflow.mjs gate-receipt run` → exit 0 · `verdict: pass · checks: 23 passed, 0 failed, 0 skipped`; `gate-receipt verify` → `status: current · verdict: pass`; `local-gate: PASS — 23 step(s) in 307s`. The receipt binds HEAD `475b1cd6d`, manifest digest `fa74a2a2…`.
 - **P11 work** — 2026-12-17, relay leg 10 — slice 3 (commit verification stamps, #813) DECLINED in the audit table per the plan's own disposition route: `docs/features/812-review-system-fold/research.md` gains `## Slice 3 disposition — commit verification stamps (P11, 2026-12-17)` (the disposition row with its existing-producer column, the owner's low-priority verdict on record from issue #813's "could be declined without controversy if nobody consumes it", and the zero-consumer grep evidence E29); no trailer writer, no off/observe/enforce gate, no suite lands (IR4's red-first pin binds them the day telemetry asks — nothing does today). `planning-obligations.md` row O4 flips to `verified` (the decline row exists). Docs: the roadmap row 813 keeps its `idea` status and its own summary (the decline lives in this unit's audit table, never re-written into another unit's row). `## Next` → P12 (close-out).
 - **P10 work** — 2026-12-17, relay leg 9 — slice 1 re-measure report landed at commit `9833f451e` (`packages/agentic-workflow/src/ceremony-re-measure/index.mjs`, red commit `9644eb715`): the `ceremony-re-measure` runner subcommand joining the telemetry rows (`readTelemetry` — TIER_COST ledger or session JSONL), the `gate-receipt@1` machine receipt (`.agentic-workflow/gate/gate-receipt.json`) and the guide's declared `ceremony-profile@1` per-piece costs (read through the shared `readCeremonyProfile`); one `keep`/`retune`/`drop` candidate per ceremony piece or `not-measured`, the cadence keyed to the model generation (`--previous` reads the previous run's envelope), advisory-only (`advisory_only`, no owner verdict), a no-source project refused by name (exit 2) and a missing guide refused by name. Registered in the runner dispatch table + help registry (81→82 names → the pi leaf regenerated at 84 with the pre-existing extension); the crate README usage line + table row, the `RUNNER.md` row and the `GATE_INVENTORY` row added. O1/O2 flipped to `verified`. `## Next` → P11 (slice 3 disposition).
 
