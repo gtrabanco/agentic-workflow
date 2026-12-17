@@ -275,6 +275,7 @@ Append-only; kinds are the closed set in `log-kind@1`.
 - **E5** — 2026-12-17, bounds and assertion immutability foreground: `git diff --exit-code origin/main -- scripts/test-timeout-allowlist.json` · exit 0 (no bound changed); `bun test tests/run-root-suite.test.mjs tests/local-gate.test.mjs` · exit 0 · 163 pass / 0 fail (O4; the 120 s shared suite wall and 10 s per-test default cases are unchanged).
 - **G1** — 2026-12-17, full deterministic offline gate in the foreground at `41a918b37`: `bun scripts/local-gate.mjs --skip-network --jobs auto` · exit 0 · `local-gate: PASS — 19 step(s) in 433s` with the 180 s wall advisory report-only (`wall: budget 180s — this run took 433s`, slowest `doc.structure` 107.8s) (O6).
 - **V1** — 2026-12-17, handoff: obligations O1–O6 `verified` on E1–E5/G1, allowlist unchanged, final head carries only this unit record and the journal fragment over the green gate at `41a918b37`; the owner is the external verifier.
+- **P6** — 2026-12-17, release settle: branch pushed (the pre-push offline gate ran `PASS — 20 step(s) in 25s`) and PR [#1039](https://github.com/gtrabanco/agentic-workflow/pull/1039) opened against `main` with `Closes #1036`; the `## Fixes` row settled to `done · [#1039]` through `roadmap fixrow` (CAS `7656c995` → `36b96e7d`), the projection re-emitted, and the journal fragment corrected through `journal write --supersedes` · `docs(1036)` commit.
 
 ## Next
 
