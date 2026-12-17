@@ -286,3 +286,42 @@
   `shipped-content-version`, the `ceremony-re-measure` slug mismatch).
 - Packet validated: `runner relay check 812-review-system-fold` PASS. Next leg:
   9, phase P10 (slice 1 re-measure report subcommand, red-first).
+
+- 2026-12-17 — Leg 9 took P10 (slice 1): the ceremony re-measure report. The
+  `ceremony-re-measure` runner subcommand
+  (`packages/agentic-workflow/src/ceremony-re-measure/index.mjs`) joins the
+  telemetry rows (`readTelemetry` — the `tier-cost@N` ledger or the session
+  JSONL), the `gate-receipt@1` machine receipt
+  (`.agentic-workflow/gate/gate-receipt.json`) and the guide's declared
+  `ceremony-profile@1` per-piece costs (through the shared
+  `readCeremonyProfile`). Every published ceremony piece answers one cell — a
+  `keep`/`retune`/`drop` candidate or the literal `not-measured` — never
+  omitted; the cadence key is the model generation the rows measured
+  (`--previous <file>` reads the previous run's envelope; a changed generation
+  answers `due`, the same `current`); the report is advisory only
+  (`advisory_only`, no owner verdict); a project with neither a telemetry store
+  nor a receipt is refused by name (exit 2), and so is a missing guide.
+- Red-first: the suite `packages/agentic-workflow/test/ceremony-re-measure.test.mjs`
+  landed alone observed failing on the missing module (red commit `9644eb715`),
+  then the implementation landed green (`9833f451e`).
+- Registered in the runner dispatch table + help registry; the closed
+  dispatch-table pin (`runner.dispatch.test.mjs`) grew its new row and the crate
+  README usage line + table row, the `RUNNER.md` row and the `GATE_INVENTORY`
+  row follow; the pi runner-subcommands leaf was regenerated to 84 names.
+- Checks: `ceremony-re-measure.test.mjs` 11 pass · `runner.dispatch.test.mjs` 7 ·
+  `cli.help.test.mjs` 25 · `ceremony-profile.test.mjs` 13 ·
+  `telemetry-query`/`telemetry-grammar` 28 · pi `bun run test` 1365 pass ·
+  schema `bun run test` 1233 pass · `skill-context` 39 + `--routes` 14 PASS ·
+  `docs-generate --check` PASS · `prose-gate-inventory` 100 rows PASS ·
+  `restatement-sweep` 0 findings · `inviolable-rules` 15 rows · `red-first` 44
+  pairs PASS · `test-obligation-tags` 77 suites PASS · `phase-lint` PASS
+  (`b50bfde0…`) · `normative-drift` 24 pass · `doc-discipline` 21 pass ·
+  `unit-doc validate` ok. A pre-existing two-file-process coupling
+  (`runner.extensions.test.mjs` fails on HEAD under a shared process) is
+  unrelated. Commits `9833f451e` (slice), `b7466d9a8` (evidence E26–E28 + `P10
+  work` + Next → P11; O1/O2 `verified`). Noticed at P10: the shipped
+  `telemetry query` reads this repo's TIER_COST.md as zero sample rows (the
+  `tier-cost-compare@1` block sits before the samples table) — the report is
+  honest (`not-measured`), it does not invent around it.
+- Packet validated: `runner relay check 812-review-system-fold` PASS. Next leg:
+  10, phase P11 (slice 3 commit-stamp disposition).

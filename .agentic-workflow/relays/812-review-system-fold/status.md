@@ -1,44 +1,56 @@
 # Baton — 812-review-system-fold
 
 State: Active
-Legs: 8 → 9
-Phase: P10
-Location: branch `feat-812-review-system-fold` @ 84ec732c0
-Progress: leg 8 (P9, slice 4 review-recall eval) FINISHED. The recall eval
-landed at `docs/research/2026-12-16-review-recall-eval/`: `harness/corpus.json`
-(8 revert-named commits — 4 replayable + 4 excluded with reasons — plus 7
-REVIEW-FAIL unit records and the #1002 seeded contrast pair CM-1),
-`harness/recall.mjs` (the shipped-skill context prompt — reading order read
-verbatim from `skills/review-change/SKILL.md` §Progressive loading — the
-three-layer run and per-layer score), `results/recall-2026-12-16.csv` (67
-lines), `report.md` (method names the consumed skill and its reading order;
-three layers separate; honest limits), 66 raw call records. Recall measured:
-raw 20/22 key hits → post-verify 21/22 → final 21/22; one parse error per
-layer (REV-7 glm).
+Legs: 9 → 10
+Phase: P11
+Location: branch `feat-812-review-system-fold` @ b7466d9a8
+Progress: leg 9 (P10, slice 1 ceremony re-measure report) FINISHED. The
+`ceremony-re-measure` runner subcommand landed at commit `9833f451e` (red commit
+`9644eb715`): `packages/agentic-workflow/src/ceremony-re-measure/index.mjs`
+joins the telemetry rows (`readTelemetry` — the `tier-cost@N` ledger or the
+session JSONL), the `gate-receipt@1` machine receipt
+(`.agentic-workflow/gate/gate-receipt.json`) and the guide's declared
+`ceremony-profile@1` per-piece costs (through the shared `readCeremonyProfile`),
+answering one `keep`/`retune`/`drop` candidate per ceremony piece or the literal
+`not-measured` when the telemetry cannot measure it. The cadence key is the model
+generation the rows measured (`--previous <file>` reads the previous run's
+envelope; a changed generation answers `due`, the same `current`); the report is
+advisory only (`advisory_only`, no owner verdict) and a project with neither a
+telemetry store nor a receipt is refused by name (exit 2). Registered in the
+runner dispatch table + help registry (the closed dispatch-table pin and the
+crate README usage line/table row updated; the pi runner-subcommands leaf
+regenerated to 84 names); the `RUNNER.md` row and the `GATE_INVENTORY` row added.
 
-Commits: `84ec732c0` (slice), `883c91a6b` (evidence + O5/O6).
+Commits: `9833f451e` (slice), `b7466d9a8` (evidence + O1/O2).
 Evidence: `docs/features/812-review-system-fold/SPEC.md` · its `## Log` `E` lines, never copied here
-Gaps: P10–P12 unexecuted. Next phase: slice 1 (P10) — the `runner` re-measure
-report subcommand: join telemetry rows × gate receipts × the ceremony
-profile's declared per-piece costs, one keep/retune/drop candidate per piece,
-`not-measured` honestly, cadence keyed to model-generation changes,
-advisory-only (never decides a verdict); red-first. A carrier note found at
-P9: `packages/agentic-workflow/src/runner/ceremony/review.mjs`'s `reviewDue`
-reports `phases`/`reviews` counts only — if the report's telemetry layer needs
-deterministic fixtures, a corpus can be synthesized at test time (the
-`ceremony-profile.test.mjs` precedent: fixture trees written and deleted in
-the suite). Known debts: `bun scripts/version-parity-gate.mjs --content` still
-FAILs `shipped-content-version` on `agentic-workflow`,
-`agentic-workflow-schema`, `pi-agentic-workflow` — the `.changeset/*.md`
-declaring all three is owed at P12; the `ceremony-re-measure` roadmap row slug
-mismatch (emitter re-slug at P12); nothing pushed (no upstream).
-Checks: schema `bun run test` 1233 pass · pi `bun run test` 1365 pass · crate
-`ceremony-profile.test.mjs` 13 pass · `charter.test.mjs` 37 pass ·
-`review-loop-discipline` exit 0 · `test-impact --base HEAD` 23-suite set green ·
-`test-obligation-tags` PASS · `red-first` 44 pairs PASS · `normative-drift` 24 ·
-`prose-gate-inventory` PASS · `restatement-sweep` PASS · `docs-generate --check`
-PASS · `phase-lint` PASS · `unit-doc validate` ok · `skill-context` 39 +
-`--documents` 9 PASS
+Gaps: P11–P12 unexecuted. Next phase: P11 (slice 3 commit-stamp disposition) —
+the audit table's row records the chosen end state: the decline with the
+owner's low-priority reason when nobody consumes the surface (the issue's own
+words — `#813` is owner-declared low priority and declinable without
+controversy), else the trailer writer + off/observe/enforce gate landing
+red-first with the explicit `none` allowed. The P2 audit table lives at
+`docs/features/812-review-system-fold/research.md` (the disposition row is
+the validator `rg -n "commit stamp" …/research.md`).
+Known debts: `bun scripts/version-parity-gate.mjs --content` still FAILs
+`shipped-content-version` on `agentic-workflow`, `agentic-workflow-schema`,
+`pi-agentic-workflow` — the `.changeset/*.md` declaring all three is owed at
+P12; the `ceremony-re-measure` roadmap row slug mismatch (emitter re-slug at
+P12); nothing pushed (no upstream).
+A pre-existing reader property noticed at P10: the shipped `telemetry query`
+reads this repo's `docs/workflow/TIER_COST.md` as zero sample rows (the
+`tier-cost@2` grammar block is followed by the `tier-cost-compare@1` block
+before the samples table, so the ledger reader stops early) — the report is
+honest about that (`not-measured`), it does not invent around it.
+Checks: `ceremony-re-measure.test.mjs` 11 pass · `runner.dispatch.test.mjs` 7 pass ·
+`cli.help.test.mjs` 25 pass · `ceremony-profile.test.mjs` 13 pass ·
+`telemetry-query`/`telemetry-grammar` 28 pass · pi `bun run test` 1365 pass ·
+schema `bun run test` 1233 pass · `skill-context` 39 + `--routes` 14 PASS ·
+`docs-generate --check` PASS · `prose-gate-inventory` 100 rows PASS ·
+`restatement-sweep` 0 findings · `inviolable-rules` 15 rows · `red-first` 44 pairs
+PASS · `test-obligation-tags` 77 suites PASS · `phase-lint` PASS (`b50bfde0…`) ·
+`normative-drift` 24 pass · `doc-discipline` 21 pass · `unit-doc validate` ok.
+One pre-existing two-file-process coupling (`runner.extensions.test.mjs` fails
+on HEAD under a shared process with `cli.seam.test.mjs`) is unrelated to this leg.
 Review: pending
 Blockers: none
 
