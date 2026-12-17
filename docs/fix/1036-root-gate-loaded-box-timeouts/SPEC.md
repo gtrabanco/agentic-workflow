@@ -193,9 +193,12 @@ none
 
 ## Known pre-existing issues
 
-- `scripts/test-timeout-allowlist.json` carries two identical
-  `roadmap-settle.test.mjs` rows (same measured values); **does-not-affect** this
-  unit — it is untouched here and the Map resolves the same values.
+- ~~`scripts/test-timeout-allowlist.json` carries two `roadmap-settle.test.mjs`
+  rows (same measured values)~~ — **resolved** in this unit's owner-directed
+  follow-up batch: the strayed duplicate row (a strict subset of row 3's reason
+  and measured cells; every load-bearing measured reading lives in row 3) was
+  deleted, and `readAllowlist` now refuses a duplicate path instead of a silent
+  last-wins overwrite (RED `3fb617c68`, GREEN `86ad323ef`) · Log P9/E9.
 - The loaded-box wall advisory (`wall: budget 180s — this run took …`) remains
   report-only by design (S2); **does-not-affect** the exit contract.
 
@@ -282,6 +285,8 @@ Append-only; kinds are the closed set in `log-kind@1`.
 - **P8** — 2026-12-17, correction applied: `runSuites` gains `onRetry`, fired in the solo-retry lane at spawn time (after the bail skip check); `main`'s reporter switches from `onDeferred` to `onRetry`, so the stderr note can no longer precede a bail red that cancels the retry · `9f66077aa`.
 - **E7** — 2026-12-17, GREEN foreground runs: `bun test tests/run-root-suite.test.mjs` · exit 0 · 77 pass / 0 fail (O7); `node --test --test-timeout=30000 tests/run-root-suite.test.mjs` · exit 0 (node leg). Base-vs-change probes: `--bail` red-first with a pending timeout → no stderr note, `KILLED … timeout pending solo retry`, exit 1; green-retry fixture → the note then `PASS … — solo retry passed after SUITE TIMEOUT`, exit 0 — the two shapes are now disjoint (O7).
 - **E8** — 2026-12-17, no-regression sweep: retry contract unchanged for non-bail paths (assertion/no-retry, memory-cap/no-retry, deterministic-red-retry and `--bail`-deferral cases all still green in E7's run); `timeoutKind` untouched; allowlist untouched.
+- **P9** — 2026-12-17, owner-directed follow-up batch (RED `3fb617c68`, GREEN `86ad323ef`): the duplicate `roadmap-settle.test.mjs` allowlist row deleted and `readAllowlist` hardened to refuse a duplicate path with a named error instead of the silent last-wins overwrite.
+- **E9** — 2026-12-17, GREEN foreground runs: `bun test tests/run-root-suite.test.mjs` · exit 0 · 78 pass / 0 fail; `bun test tests/local-gate.test.mjs tests/invocation-drift.test.mjs` · exit 0 · 100 pass / 0 fail; `bun scripts/red-first.mjs` · verdict PASS, 0 findings (the O4 shipped-history case green again); shipped allowlist audit: 20 rows / 0 duplicates.
 
 ## Next
 
