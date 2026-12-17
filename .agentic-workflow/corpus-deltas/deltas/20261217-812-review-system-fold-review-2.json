@@ -1,0 +1,13 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "812-review-system-fold",
+  "event": "review",
+  "before": "475b1cd6d7f63409c0b95dcf41bfe20eb9906661",
+  "after": "a37bd2ee66914f8415d8d0bec126ee6bd393e44d",
+  "counts": {
+    "findings": 0,
+    "reviewMarks": 1
+  },
+  "rowDigests": [],
+  "rationale": "The relay's fresh-context final coherence review (R2) added its REVIEW-VERDICT node to the unit doc's ## Log, moving reviewMarks by one and findings by zero."
+}
