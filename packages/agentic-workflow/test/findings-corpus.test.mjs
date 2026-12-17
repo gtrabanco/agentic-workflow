@@ -227,7 +227,7 @@ test("harvest: the real tree matches the carrier's computed expectation", () => 
   // moves, never on a persist/fold/review event, so they stay literal. A change
   // to either is a defect to explain, not a number to re-pin.
   assert.equal(corpus.legacyLedgers, 56, "legacy ledgers under docs/<kind>/<unit>/review-findings.md");
-  assert.equal(corpus.foldAnnotated, 479, "a legacy ledger's folded cell, never a doc fold line — 229 at the pin's base, +5 from the folds unit 905/905b and the fix unit 940 registered on this branch, +245 from the issue #1035 ledger repair restoring fold markers on the 262 rows the 88db8ccf0/2d23e10a4 sweeps reopened (re-measured 2026-12-17, open↔folded flips leave findings/reviewMarks unchanged)");
+  assert.equal(corpus.foldAnnotated, 509, "a legacy ledger's folded cell, never a doc fold line — 229 at the pin's base, +5 from the folds unit 905/905b and the fix unit 940 registered on this branch, +245 from the issue #1035 ledger repair restoring fold markers on the 262 rows the 88db8ccf0/2d23e10a4 sweeps reopened, +30 from the issue #1035 scope extension re-pointing the 55/60 ledgers' 30 REOPENED rows at their reachable subject-matched fold twins (re-measured 2026-12-17, open↔folded flips leave findings/reviewMarks unchanged)");
   assert.ok(corpus.units.length >= 171, "the settled-and-live unit directories the reader understands");
   assert.deepEqual(corpus.unparsable, []);
   assert.ok(corpus.findings.every((row) => row.provenance.includes(":") && row.digest.length === 12));

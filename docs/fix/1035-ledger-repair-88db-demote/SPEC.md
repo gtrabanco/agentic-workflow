@@ -121,6 +121,11 @@ them is this unit's S3.
   current-tree re-proof table carried by commit `60c020d27` (which staged it
   under the branch-slug path `docs/fix/1035-annotate-ledger-repair/`; `3d7c8e2f1`
   renamed it into the unit dir, content unchanged).
+- `docs/features/55-executable-golden-fixture/review-findings.md` and
+  `docs/features/60-path-protection-guards/review-findings.md` — the 30
+  `REOPENED` rows the same annotate class demoted (not covered by 88db8ccf0's
+  six-ledger sweep) re-pointed at their reachable subject-matched fold twins;
+  `folded: yes` restored; both ledgers `--check` green.
 
 ## Surfaces
 
@@ -156,8 +161,12 @@ schema) and adds one writer validation. No vocabulary member is retired.
   a legacy unit is never rewritten to migrate it).
 - No change to `ledger-provenance`'s proof contract: a marker must still name a
   reachable commit whose subject claims the row.
-- No backfill or rewrite of rows in ledgers outside the eight affected units
-  (`55`, `60`, `214`, `286`, `166` stay upstream state).
+- ~~No backfill or rewrite of rows in ledgers outside the eight affected units~~
+  superseded 2026-12-17 (owner directive in-session): the 30 `REOPENED` rows in
+  the `55` and `60` ledgers — the same demote class this unit repairs, not
+  covered by 88db8ccf0's sweep — are re-pointed at their reachable
+  subject-matched fold twins (disposition (a), mechanically derivable); the rest
+  of the upstream ledgers (`214`, `286`, `166`) stay untouched.
 - No second solution writer for the roadmap table: the bound rides the existing
   `fixRowUpsertEdits` refusal path.
 
@@ -326,6 +335,7 @@ relay-next: create .agentic-workflow/relays/1035-ledger-repair-88db-demote/ (cha
 - **E5** — 2026-12-17, final evidence at the head: `bun scripts/local-gate.mjs --skip-network` · exit 0 · `local-gate: PASS — 19 step(s) in 353s` (crate bun 258s, crate node 46s, docs-generated projection, corpus delta, secret scan, red-first all PASS).
 - **D1** — 2026-12-17, owner's local inline apply route (`aw-apply`): the computed tier is high because the touched test suite carries the classifier's `destructive` signal, but the owner is the external verifier; no `review-change` / `audit-pr` leg runs on this unit's own surgery.
 - **E6** — 2026-12-17, EXTERNAL VERIFY receipt at `external-verify.md` (base `c9e83e0f3`, head `a85e23f48`) named 1 blocker: the O2 validator literal (`wc -l -eq 58`) never reproduced green on this branch — the evidence file is 73 lines / 57 `| `-rows (56 evidence rows + header), and commit `60c020d27` staged the table under the branch-slug path `docs/fix/1035-annotate-ledger-repair/reproof-evidence.md`, renamed unchanged into the unit dir by `3d7c8e2f1`. Correction batch 1: O2's validator re-cut to the file's own row count (`rg -c '^\\| '` = 57), with AC2, the Impact entry and task P3 naming the real staging path; validator run green in-session. Obligations statuses stay `verified` (O2's substance always reproduced; only the validator literal was wrong).
+- **E7** — 2026-12-17, scope extension (owner directive; disposition (a) of S2): the 30 `REOPENED` rows in the ledgers of units 55 (4 rows: F1–F3, F5) and 60 (26 rows: F1–F29 except F4/F9/F11/F12/F14/F15, which carry other routes) re-pointed at their reachable subject-matched fold twins — every dead token had exactly one reachable twin with a byte-identical subject (55: `c32525c→40205d208`, `9547f97→a7b770bb8`, `d0623bd→382f99ca7`; 60: `62b544f→11a99fbeb`, `77e2289→bf9e38951`, `b3f91b0→60b29dfc5`, `4f2e8be→67d7cea09`, `e153934→49d7844c0`, `fd4e16a→9709c89cb`, `20e3b88→f47c99802`, `777c4f1→7e60372c7`, `293875d→40644bc6f`, `7352186→525d8d3fb`); contradictory notes stripped, `folded: yes` restored. `ledger-provenance --check` exits 0 on both (55: 4 proven-cited / 1 open by route, CHECK PASS; 60: 26/26 proven-cited, CHECK PASS); the `workflow-status` fix-now census drops 96 → 66 with zero residual REOPENED; the `foldAnnotated` pin moves 479 → 509 with narration (+30).
 
 ## Next
 
