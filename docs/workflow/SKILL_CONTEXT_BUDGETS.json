@@ -455,8 +455,9 @@
       }
     },
     "performance-patterns": {
-      "referenceEstimateMax": 2775,
+      "referenceEstimateMax": 3333,
       "referenceSources": {
+        "issue #975 (doc-index retrieval perf fold, S4 dim-funnel-ab, 2026-12-16)": "the catalogue gains the P18 row plus its measured-table row and short prose note for the `dim-funnel-ab` bench case (the D4 dimensionality A/B: measured negative, 18% / 7% fused top-10 disagreement), so the reference measures 3030 est / 190 lines with `runner skill-context`; the ceiling re-bases by the manifest's own arithmetic: ceil(3030 x 1.10) = 3333. P17's earlier 2785 est had already crossed the 2775 ceiling without a re-base, so this row also carries that debt. The `documents` section has no emitter, so this row is a recorded hand edit, never a silent one.",
         "issue #870 (performance-patterns skill, 2026-12-07)": "the repo-only catalogue carries the sixteen pattern rows, the measured per-runtime table, the four folklore corrections, the runtime support matrix and the type-stripping decision table, so its reference measures 2522 est / 170 lines against the 2,200 flat default; the ceiling re-bases by the manifest's own arithmetic to ceil(2522 x 1.10) = 2775 (lines stay under the flat 280). SKILL.md measures 1757 est / 144 lines, inside the unchanged 2800 / 240 default. Recorded hand edit: the `skills` section has no emitter."
       }
     },

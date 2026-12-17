@@ -1,0 +1,26 @@
+# Planning evidence — 975 doc-index-retrieval-perf-fold
+
+One row per Engineering claim the SPEC's Engineering half makes (the closed
+column order and vocabularies are owned by
+`skills/pre-execution-review/references/LEDGERS.md`; provenance kinds and the
+certainty ceiling are `DESIGN.md` § Provenance's — model memory never
+`confirmed`).
+
+| id | claim | source | provenance | certainty | affected-decision-or-obligation |
+|---|---|---|---|---|---|
+| PE-001 | The shipped vectorTopK fetches every embedding BLOB then decodes+scores in JS; the fetch dominates the warm query cost | `packages/agentic-workflow/src/doc/query.mjs:342-358`; probes E1/E7 | repository | confirmed | O1, O2 |
+| PE-002 | Optimized full-pool JS (rowid+embedding only, single aligned scratch, bounded top-K) runs ~0.68s on the live store — result-identical to the shipped ranking by construction (same vectors, same cosine, same order) | probes E7 (fetch floor 492-585ms, score 189ms) | repository | confirmed | O1, O3 |
+| PE-003 | Tagged BLOB payloads are never 4-aligned (13-byte `awkvec-f32le1` tag), so zero-copy Float32Array views are impossible; a single reusable aligned scratch buffer carries the decode | probe E7 (alignment check) + `packages/agentic-workflow/src/doc/embeddings.mjs:42,124-141` | repository | confirmed | O1 |
+| PE-004 | The FTS-scoped lazy sketch is measured-faster (~47ms) but changes hybrid's candidate set (recall overlap 0-7/200) — dismissed by owner answer D1 | probes E5 + decisions.md D1 | owner answer | confirmed | O1 |
+| PE-005 | sqlite-vec@0.1.9 loads under bun:sqlite and node:sqlite; vec0 kNN k=200 is 234-258ms persisted on this box; row-level delete/update work; build is one-time (4.3s in-mem → 50.7s on-disk, +241MB) | probe E2/E6/E7 receipts; `npm view sqlite-vec` | version-pinned doc | confirmed | O4, O5 |
+| PE-006 | The B→C escalation gate: ~45μs/vector composite floor crosses the <1s budget at ~22k vectors — sqlite-vec arms only above it (owner answer, AC1a) | decisions.md D1 + INV-014; probe E7 | owner answer | confirmed | O4 |
+| PE-007 | The sensor's wall cost is gh-API-latency dominated (gh ≈ 4.3-5.0s of 6.6-7.1s; git ~60-100ms total across 17 calls); batching git into one shell measured NEGATIVE | probes E3/E4 (spawn census, per-call timings) | repository | confirmed | O6 |
+| PE-008 | One GraphQL call (issues OPEN + PRs OPEN/MERGED, authorAssociation, author.login, labels, statusCheckRollup) answers the three eager REST reads + associations in 0.76-1.2s with identical facts; labels are safe at first:20 (max present ≤20 measured); the pullRequest discriminator rides the typed query shapes | probes E3-era receipts + `gh api graphql` runs | version-pinned doc | confirmed | O6, O7 |
+| PE-009 | The lazy `allPrStates` read costs 2.4-3.5s per run on this repo's shape (166 outside-window done PRs) and is the authoritative merge-state source; windowing it trades PR-494-class correctness for wall-clock (owner accepted, D3) | probe E4 + decisions.md D3 + `workflow-status.mjs:580-618` | owner answer | confirmed | O8 |
+| PE-010 | GraphQL pagination: `last: 100` by UPDATED_AT covers all open PRs + recent merges; the OUTSIDE-window set (166 done PRs ≤763) is what the windowing change degrades — the D3 decision owns exactly that set | probe receipts (507 total PRs; 166 outside window) + decisions.md D3 | repository | confirmed | O8 |
+| PE-011 | 512-dim scoring is ~6.5x cheaper than 4099-dim (27ms vs 176ms); the precision trade is unmeasured for THIS corpus — the D4 fixture measures it before S4 ships or records its negative | probe E7 + decisions.md D4 | repository | confirmed | O9 |
+| PE-012 | The `unavailable-sqlite-vec` degradation enters the closed vocabulary in one change (schema `DOC_DEGRADATIONS` + runtime pattern + the parity pin, `doc.degradations.test.mjs` reads committed source) | `packages/agentic-workflow-schema/src/doc-envelope.ts:18-53`; `packages/agentic-workflow/test/doc.degradations.test.mjs:31-53` | repository | confirmed | O5 |
+| PE-013 | The sensor's Envelope v2 byte contract, one-read-only-pass contract and F19 dimension budget are the S2 invariants; helpers stay spawnSync argv-form | `workflow-status.mjs:6-13,89-104,336-346`; issue #975 §Out of scope | repository | confirmed | O7, O8 |
+| PE-014 | Doc-index suites must run with the four `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` provider vars stripped or the mock fixtures resolve the real provider (environment, not code) | 816 operational note (`docs/features/816-doc-index-keyword-only/SPEC.md` §Next) | repository | confirmed | O10 |
+| PE-015 | #867's claim "batch git into one bash ≈1.2s vs 14 spawns ≈11.5s" reflects the ISSUE AUTHOR's box, not this one: here fork/exec is 1-37ms/call and gh latency dominates — the issue's numbers are the AC budget, never the mechanism (owner answer D3 overrode the sketch) | issue #867 §2 + probes E4 | owner answer | confirmed | O6 |
+| PE-016 | ASSUMPTION-UNVERIFIED — sqlite-vec's vec0 table stays query-consistent across a mid-write sync (lease-held embed pass writing vec0 rows while a query reads): no reproducer sampled yet; owner of the check: slice 3's suite case when the gate arms | — | model memory | unknown | O5 (arms-conditionally) |
