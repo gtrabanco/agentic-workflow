@@ -54,7 +54,7 @@ const UNIT_DOC = /(?:^|\/)(?:docs\/(?:features|fix))\/([^/]+)\/SPEC\.md$/u;
  * because the edit tool itself refuses that call and this guard never invents a
  * prediction of a write that will not happen.
  */
-function postWriteText(write: PlanLedgerWrite): string | null {
+export function postWriteText(write: PlanLedgerWrite): string | null {
   if (write.toolName === "write") return typeof write.content === "string" ? write.content : null;
   if (write.toolName !== "edit") return null;
   if (typeof write.current !== "string" || write.edits === undefined) return null;

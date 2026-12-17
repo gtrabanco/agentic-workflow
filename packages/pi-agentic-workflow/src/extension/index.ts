@@ -29,6 +29,7 @@ import { createExtension } from "./factory.js";
 import type { CommandRegistrar } from "./factory.js";
 import { readGitStatusBounded } from "./receipt-guard.js";
 import { planLedgerGuard } from "../guards/plan-ledger.js";
+import { relayCompleteGuard } from "../guards/relay-complete.js";
 import type { DialogBlockedKind, InvocationContext, SettingsUi } from "../routing/types.js";
 import { createPickerComponent, PICKER_MAX_VISIBLE, pagedSelect } from "../settings/picker.js";
 import { createHintStore, createSerenaReadinessStore, stateFilePath } from "../routing/state.js";
@@ -924,9 +925,24 @@ export default function extension(pi: ExtensionAPI): void {
     //
     // The reads are scoped to a `SPEC.md` target — a coarse pre-filter, never a
     // second copy of the rule, which stays in the guard and in `unit-lineage`.
+    const input = event.input as { content?: unknown; edits?: unknown };
+    // Issue #1016 — the Complete-transition packet gate: a write/edit that
+    // leaves a relay packet's status.md at `State: Complete` runs the same
+    // packet fault set `relay check` prints and is refused while any fault
+    // remains. Scoped to the packet path, so an ordinary write pays no check.
+    if (relativeTarget.includes(".agentic-workflow/relays/") && relativeTarget.endsWith("/status.md")) {
+      const completeDecision = relayCompleteGuard({
+        toolName: event.toolName,
+        path: relativeTarget,
+        workspace: ctx.cwd,
+        content: typeof input.content === "string" ? input.content : undefined,
+        edits: Array.isArray(input.edits) ? (input.edits as Array<{ oldText: string; newText: string }>) : undefined,
+        current: existsSync(absolute) ? readFileSync(absolute, "utf8") : null,
+      });
+      if (completeDecision.block) return { block: true, reason: completeDecision.reason };
+    }
     if (relativeTarget === "SPEC.md" || relativeTarget.endsWith("/SPEC.md")) {
       const separateLedgerFile = join(dirname(absolute), "planning-obligations.md");
-      const input = event.input as { content?: unknown; edits?: unknown };
       const ledgerDecision = planLedgerGuard(
         {
           toolName: event.toolName,
