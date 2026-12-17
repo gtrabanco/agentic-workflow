@@ -425,3 +425,33 @@
   R1-delta record), `7afcc3d68` (R2 corpus delta), `4e0655179` (log-session
   entry). Baton: state **Complete**, legs 12 → done, review PASS (1/3 attempts
   used), blocks none. No successor dispatched — the finish line is met.
+
+## Leg 12 (cont.) — the main integration (owner-directed by the user's "resuelve el conflicto")
+
+- 2026-12-17 — PR #1031 reported `mergeable: CONFLICTING` (main 258 commits
+  ahead of the merge base 5f2469a3a). Merged origin/main into the branch — a
+  normal merge, no rewrite, no force (`2430d6221`).
+- Six conflicted files resolved by union: the runner usage line and dispatch
+  table keep both sides' commands (`self-supervising-diff`,
+  `ceremony-re-measure` beside main's `guide-bytes`); the second-read ledger
+  unions both sides' pre-spec rows; ROADMAP's six duplicated main rows
+  (1018–1023) deduped; the 812 row's slug reverted by the checkout was
+  re-applied through the roadmap writer (CAS receipt pass `56a55f8d →
+  e1280466`); the budgets manifest's document ceilings re-pinned with recorded
+  growth sources (AGENTS.md 855/598/20,756; GATE_INVENTORY machineLines 108;
+  batch-scheduler 3604/4470 + the #865 sources; performance-patterns 3333 +
+  the #975 source); schema dist rebuilt.
+- The merge pushed the guide's split prefix to 33,136 B over the 32,768 B host
+  ceiling (the IR15 row is the growth) — compressed the hook prose and layout
+  comments back under (`8e29e3bec`), `guide-bytes` 10 pass,
+  `skill-context --documents` PASS.
+- Checks: `local-gate --push-base <merge-base>` PASS 26 steps; after the merge
+  23-step receipt run PASS 344s; `roadmap-settle` PASS (382 docs, 0
+  violations); `docs-generate --check` PASS; `corpus-delta-check --check` PASS
+  (1215/242, 16 deltas); `runner.dispatch` + `ceremony-re-measure` +
+  `self-supervising-diff` suites green; `runner.extensions` 17 pass.
+- Pushed `e38bce5f1..8e29e3bec` (hook gate PASS); PR #1031 → `MERGEABLE /
+  CLEAN`; `review-receipt emit --pr 1031 --head 8e29e3bec --scope-base
+  origin/main` → current + posted. `gate-receipt verify` → current.
+- Baton: Review line at the new head, Blockers none. The relay's remaining
+  item is the owner's merge decision on the now-clean PR.

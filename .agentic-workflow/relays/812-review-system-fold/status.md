@@ -1,8 +1,8 @@
 # Baton — 812-review-system-fold
 
-State: Complete
+State: Active
 Legs: 12 → done
-Phase: P12 (close-out; all 12 phases landed)
+Phase: done
 Location: branch `feat-812-review-system-fold` @ 4e0655179
 Progress: leg 12 (the relay coherence review) FINISHED — the fresh-context final
 review of the whole relay result passed at HEAD `475b1cd6d` (R2,
@@ -59,8 +59,17 @@ all 12 phases) · `roadmap-settle` PASS (378 unit docs, 0 violations) ·
 `docs-generate --check` PASS · `corpus-delta-check --check` PASS (1215/238,
 646 commits swept) · `bun scripts/local-gate.mjs` PASS 23 steps ·
 `gate-receipt verify` → status current, verdict pass (G2).
-Review: PASS — the fresh-context coherence review (leg 12), 1 of the 3-attempt
-budget used; no material blocker remains, the two report-notes are recorded.
+Review: receipt current at 8e29e3becf41d0119d990f2d56ab300513d9deff · pr
+https://github.com/gtrabanco/agentic-workflow/pull/1031 — the fresh-context
+coherence review (leg 12) PASSES (1 of the 3-attempt budget used). PR #1031 is
+open and **MERGEABLE / CLEAN** after the integration: origin/main was merged
+into the branch (merge `2430d6221` + the guide-prefix compression `8e29e3bec`)
+with both sides' rows kept, the roadmap's six duplicated rows deduped and the
+812 slug re-applied through the writer (CAS receipt pass); the guide's
+split-prefix compressed back under the 32,768 B host ceiling. The gate receipt
+is current at HEAD `8e29e3bec` (23/23), the review receipt is re-emitted at the
+pushed head, the `dimension-regression` run (E34) is recorded — clean, 22
+dimensions unchanged.
 Blockers: none
 
 ## Stall guards (binding on every leg of this packet)
