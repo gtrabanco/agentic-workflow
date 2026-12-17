@@ -1,0 +1,13 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "1032-profile-demotion-routes",
+  "event": "review",
+  "before": "dbe86d3ec02ae4289193beaf8f25c04e9d74906e",
+  "after": "f200be2ee4873c350c09bc20792c7258ab102397",
+  "counts": {
+    "findings": 0,
+    "reviewMarks": 1
+  },
+  "rowDigests": [],
+  "rationale": "The external verification run (SPEC ## Log R1) added its review mark to the unit doc's ## Log, moving reviewMarks by one and findings by zero; the correction batch (D2/E6/E7) moved no corpus counter."
+}
