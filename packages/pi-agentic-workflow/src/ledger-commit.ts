@@ -6,9 +6,8 @@
  * so the row can never be committed by the session that produced it: a session
  * told to commit the ledger commits without its own row, and the teardown then
  * re-dirties the file. The commit is therefore mechanical and spends no model
- * tokens — and, exactly like every other child this extension spawns, it runs at
- * the runtime that launched pi (`runtimeBin()`/`runtimeEnv()`), never a guessed
- * one.
+ * tokens — and it runs under `bun` (the runner runtime: the AOT binary or the
+ * crate entry), never a guessed one.
  *
  * Three rules, each a case in `test/ledger-commit.test.mjs`:
  *
@@ -26,7 +25,6 @@
 import { spawnSync as nodeSpawnSync } from "node:child_process";
 
 import { runnerBin } from "./runner-bin.js";
-import { runtimeBin, runtimeEnv } from "./runtime.js";
 
 /** What the commit concluded. `skipped` is an absence, never a failure. */
 export interface LedgerCommitOutcome {
@@ -45,11 +43,11 @@ export interface LedgerCommitOptions {
   readonly root: string;
   /** The telemetry switch; off means no commit at all. */
   readonly enabled?: boolean;
-  /** The runtime to spawn; defaults to the one that launched pi. */
+  /** The runtime to spawn; `bun` is the only runner runtime (AOT binary). */
   readonly program?: string;
   /** The crate bin script; `null` means "not installed", the honest absence. */
   readonly script?: string | null;
-  /** Extra environment for the child; the runtime declaration is always added. */
+  /** Extra environment for the child. */
   readonly env?: NodeJS.ProcessEnv;
   /** How long a teardown may wait on git. */
   readonly timeoutMs?: number;
@@ -79,7 +77,7 @@ export function createLedgerCommit(options: LedgerCommitOptions): LedgerCommit {
   function resolve(): { program: string; script: string } | null {
     if (resolved === undefined) {
       const script = options.script === undefined ? runnerBin() : options.script;
-      resolved = script === null || script === "" ? null : { program: options.program ?? runtimeBin(), script };
+      resolved = script === null || script === "" ? null : { program: options.program ?? "bun", script };
     }
     return resolved;
   }
@@ -108,7 +106,7 @@ export function createLedgerCommit(options: LedgerCommitOptions): LedgerCommit {
       const spawn: SpawnSyncLike = options.spawn ?? (nodeSpawnSync as unknown as SpawnSyncLike);
       const child = spawn(target.program, [target.script, "telemetry", "commit", "--class", "telemetry"], {
         cwd: options.root,
-        env: { ...process.env, ...runtimeEnv(), ...(options.env ?? {}) },
+        env: { ...process.env, ...(options.env ?? {}) },
         timeout: options.timeoutMs ?? DEFAULT_TIMEOUT_MS,
         encoding: "utf8",
       });

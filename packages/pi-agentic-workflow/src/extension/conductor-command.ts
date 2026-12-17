@@ -15,7 +15,6 @@ import { dirname, resolve } from "node:path";
 
 import { DEFAULT_ADVANCE_CONFIG } from "../config/types.js";
 import type { LoadedConfig } from "../config/load.js";
-import { runtimeBin } from "../runtime.js";
 import { runConductorLoop } from "../conductor/loop.js";
 import { decideFromEnvelope } from "../conductor/decide.js";
 import { invocationFromDecision } from "../conductor/invoke.js";
@@ -125,7 +124,7 @@ export function registerAdvanceCommand<M extends ModelRef = ModelRef>(
 
       const result: LoopResult = await runConductorLoop({
         cwd: ctx.cwd,
-        runtimeBin: runtimeBin(),
+        runnerBin: "bun",
         commandNames,
         maxInvokes: continueLoop ? undefined : 1,
         attended,

@@ -33,7 +33,6 @@ import { spawnSync } from "node:child_process";
 
 import { installedCandidate, runnerLaunch } from "../runner-bin.js";
 import type { RunnerAnswer } from "../runner-bin.js";
-import { runtimeBin } from "../runtime.js";
 import type { CommandRegistrar } from "./factory.js";
 import type { DispatchOutcome, InvocationContext, ModelRef } from "../routing/types.js";
 
@@ -171,7 +170,7 @@ interface Sensed {
 }
 
 async function defaultLaunch(args: string[]): Promise<RunnerAnswer> {
-  return runnerLaunch(args, { installed: installedCandidate(runtimeBin()) });
+  return runnerLaunch(args, { installed: installedCandidate() });
 }
 
 function defaultRun(request: FlowRunRequest): FlowRunResult {

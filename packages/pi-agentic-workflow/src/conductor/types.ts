@@ -151,7 +151,7 @@ export interface LoopDeps {
   /** Working directory the sensor runs in (defaults to process.cwd()). */
   cwd?: string;
   /** Runtime binary for the sensor spawn (defaults to "bun"). */
-  runtimeBin?: string;
+  runnerBin?: string;
   /** Command names the invocation mapper accepts (defaults to the lane fallback set). */
   commandNames?: Set<string>;
   /** Decision policy forwarded to the decide step (defaults to the lane fallback). */

@@ -2,7 +2,6 @@ import { spawn, type ChildProcess } from "node:child_process";
 
 import type { GuardRejectionReason } from "@gtrabanco/agentic-workflow-schema";
 
-import { runtimeEnv } from "../runtime.js";
 
 /**
  * The seam-hooks runner — no-shell execution of one declared hook command
@@ -130,7 +129,7 @@ export function runArgv(argv: string[], options: RunArgvOptions): Promise<HookRu
     const child = spawnImpl(argv, {
       cwd: options.cwd,
       shell: false,
-      env: { ...process.env, ...runtimeEnv() },
+      env: { ...process.env },
       detached: true,
     });
 

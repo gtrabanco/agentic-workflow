@@ -36,7 +36,6 @@ import { spawnSync } from "node:child_process";
 import { fragmentName, JOURNAL_DIR } from "@gtrabanco/agentic-workflow/journal/fragment";
 
 import { FRAGMENT_DIR, JOURNAL_PATH, MARKER_DIR, sandboxGitEnv } from "./auto-log-session.js";
-import { runtimeBin, runtimeEnv } from "./runtime.js";
 import { runnerBin } from "./runner-bin.js";
 import type { GitReader } from "./auto-log-session.js";
 
@@ -227,7 +226,7 @@ export function readWriterFacts(options: {
 }): WriterAnswer {
   const root = options.root;
   const run = options.run ?? defaultSpawn;
-  const bin = options.bin ?? runtimeBin();
+  const bin = options.bin ?? "bun";
   const timeoutMs = options.timeoutMs ?? WRITER_TIMEOUT_MS;
 
   const spawnWriter = (program: string, argv: string[]): WriterAnswer => {
@@ -236,7 +235,7 @@ export function readWriterFacts(options: {
       cwd: root,
       encoding: "utf8",
       timeout: timeoutMs,
-      env: { ...sandboxGitEnv(), ...runtimeEnv() },
+      env: { ...sandboxGitEnv() },
     });
     if (result?.error) {
       return { writer: "absent", facts: null, reason: `${label} could not run: ${result.error.message}` };
