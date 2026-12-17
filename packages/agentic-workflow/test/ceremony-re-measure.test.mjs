@@ -124,7 +124,8 @@ function ledgerWith(rows) {
     "",
     "```text",
     "tier-cost@3",
-    `columns: ${columns.join(", ")}`,
+    "column | shape | what it holds",
+    ...columns.map((column) => `${column} | \`<cell>\` | ${column}`),
     "```",
     "",
     header,
@@ -134,8 +135,11 @@ function ledgerWith(rows) {
   ].join("\n");
 }
 
+/** The gate receipt home, relative to a project root (the producer's own path). */
+const GATE_RECEIPT_HOME = ".agentic-workflow/gate/gate-receipt.json";
+
 /** A valid `gate-receipt@1` document, written where the gate receipt reader looks. */
-function gateReceipt(dir, name, overrides = {}) {
+function gateReceipt(root, name, overrides = {}) {
   const document = {
     contract: "agentic-workflow/gate-receipt",
     version: 1,
@@ -148,7 +152,7 @@ function gateReceipt(dir, name, overrides = {}) {
     checks: [{ id: "root-suite", status: "passed", exit_code: 0, duration_ms: 1234, fragments: [] }],
     ...overrides,
   };
-  const file = path.join(dir, name);
+  const file = name === "" ? path.join(root, GATE_RECEIPT_HOME) : path.join(root, name);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, `${JSON.stringify(document, null, 2)}\n`);
   return file;
@@ -162,7 +166,7 @@ function project({ guide, ledger, receipts = [] } = {}) {
     fs.mkdirSync(path.join(root, "docs", "workflow"), { recursive: true });
     fs.writeFileSync(path.join(root, "docs", "workflow", "TIER_COST.md"), ledger);
   }
-  for (const receipt of receipts) gateReceipt(path.join(root, "docs", "workflow"), receipt.name, receipt.overrides ?? {});
+  for (const receipt of receipts) gateReceipt(root, receipt.name ?? "", receipt.overrides ?? {});
   return root;
 }
 
@@ -182,7 +186,7 @@ test("every published ceremony piece answers one verdict cell — a candidate or
   const root = project({
     guide: guideWithProfile(["docs-step: paid", "captures: discarded", "review-passes: code, verify", "publish-gate: paid", "test-policy: paid"]),
     ledger: ledgerWith([sample()]),
-    receipts: [{ name: "receipt.json" }],
+    receipts: [{ name: "" }],
   });
   try {
     const answer = run({ root });
@@ -201,14 +205,17 @@ test("every published ceremony piece answers one verdict cell — a candidate or
 });
 
 test("a piece whose cost the telemetry cannot measure is reported not-measured, never guessed", () => {
-  // No telemetry store and no receipts: every piece is unmeasurable.
-  const root = project({ guide: guideWithProfile(["docs-step: paid", "review-passes: all"]) });
+  // A telemetry row whose phase is not a ceremony piece's own: no piece answers
+  // from it, and there is no receipt, so every piece is unmeasurable.
+  const root = project({
+    guide: guideWithProfile(["docs-step: paid", "captures: discarded", "review-passes: code", "publish-gate: paid", "test-policy: paid"]),
+    ledger: ledgerWith([sample({ phase: "unit-lane" })]),
+  });
   try {
     const answer = run({ root });
     for (const piece of answer.pieces) {
       assert.equal(piece.verdict, "not-measured", `${piece.piece} has no measured cost and must answer not-measured`);
     }
-    assert.equal(answer.measured, false, "the envelope says nothing was measured");
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -261,7 +268,7 @@ test("the report decides nothing: candidates are advisory, owner verdicts are da
   const root = project({
     guide: guideWithProfile(["docs-step: paid", "review-passes: code"]),
     ledger: ledgerWith([sample()]),
-    receipts: [{ name: "receipt.json" }],
+    receipts: [{ name: "" }],
   });
   try {
     const answer = run({ root });
@@ -308,13 +315,14 @@ test("--json prints the ceremony-re-measure@1 envelope with the same pieces", ()
   const root = project({
     guide: guideWithProfile(["docs-step: paid", "review-passes: code"]),
     ledger: ledgerWith([sample()]),
-    receipts: [{ name: "receipt.json" }],
+    receipts: [{ name: "" }],
   });
   try {
     const result = runCli(["--json"], root);
     assert.equal(result.status, 0, result.stderr);
     const payload = JSON.parse(result.stdout);
     assert.equal(payload.contract, CONTRACT);
+    assert.equal(payload.measured, true, "telemetry rows are present, so the envelope says something was measured");
     assert.ok(Array.isArray(payload.pieces) && payload.pieces.length === CEREMONY_PROFILE_PIECES.length);
     assert.ok(payload.cadence && payload.cadence.kind === "model-generation");
   } finally {
@@ -326,7 +334,7 @@ test("the fixed block prints every piece with its verdict cell", () => {
   const root = project({
     guide: guideWithProfile(["docs-step: paid", "review-passes: code"]),
     ledger: ledgerWith([sample()]),
-    receipts: [{ name: "receipt.json" }],
+    receipts: [{ name: "" }],
   });
   try {
     const result = runCli([], root);

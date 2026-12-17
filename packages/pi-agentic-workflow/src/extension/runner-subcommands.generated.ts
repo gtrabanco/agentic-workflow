@@ -11,6 +11,7 @@ export const PUBLISHED_RUNNER_SUBCOMMANDS = [
   "batch-scheduler",
   "budgets",
   "ceremony",
+  "ceremony-re-measure",
   "changelog",
   "charter",
   "config",

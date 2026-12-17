@@ -94,6 +94,10 @@ test("the dispatch table is the whole surface and a foreign name is refused", as
       // #812 S2: the judge-immunity detector — a diff touching a declared
       // supervisory surface emits the mandatory typed finding itself.
       "self-supervising-diff",
+      // #812 S1: the ceremony re-measure report — one verdict candidate per
+      // ceremony piece, joining the telemetry rows, the gate receipt and the
+      // declared profile; advisory only.
+      "ceremony-re-measure",
     ],
     "the shell-visible half of the runner is exactly these commands: the router, the six sensors, the substrate census, the quality sensor, the guarded forge read (issue #612), the ceremony registry, the skill-discovery route (issue #591), and the commands the #553 coverage sweep moved out of `scripts/`",
   );
