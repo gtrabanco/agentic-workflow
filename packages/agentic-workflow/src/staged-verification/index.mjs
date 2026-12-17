@@ -237,13 +237,27 @@ export async function readGateSteps(root, gate = null, spawn = spawnSync) {
   if (probe !== null) return probe;
   // A gate that speaks no handshake is still read for its declared step table
   // when it exports one (`STEPS`); a bare fixture gate needs the handshake.
-  try {
-    const module = await import(`file://${gateFile}?t=${Date.now()}`);
-    const steps = Array.isArray(module.STEPS) ? module.STEPS : [];
-    return steps.map((step) => String(step.id));
-  } catch {
-    return [];
-  }
+  //
+  // The `STEPS` table is read from the script's own source, never by importing
+  // it: a runtime-built import specifier is a trim boundary the AOT compile
+  // cannot see through (unit 1011 S2), and importing a script that exits at top
+  // level tears the loader down mid-module. The literal scan keeps the same
+  // answer for the exported shape the gate scripts declare.
+  return readDeclaredSteps(fs.readFileSync(gateFile, "utf8"));
+}
+
+/**
+ * The `STEPS` ids a gate script declares in its source text, or `[]` when it
+ * declares none. The exported value is an array literal of objects carrying an
+ * `id` (`export const STEPS = [{ id: "..." }, ...]`): the literal scan reads
+ * those ids without evaluating the module.
+ */
+function readDeclaredSteps(source) {
+  const declaration = /(?:export\s+)?const\s+STEPS\s*=\s*\[([\s\S]*?)\]\s*;/u.exec(source);
+  if (declaration === null) return [];
+  const ids = [];
+  for (const match of declaration[1].matchAll(/\bid\s*:\s*(["'`])([^"'`]*)\1/gu)) ids.push(match[2]);
+  return ids;
 }
 
 /**

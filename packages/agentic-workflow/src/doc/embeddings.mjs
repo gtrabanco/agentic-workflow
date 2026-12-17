@@ -42,7 +42,6 @@
 export const VECTOR_TAG = "awkvec-f32le1";
 
 import { randomUUID } from "node:crypto";
-import { pathToFileURL } from "node:url";
 
 import { openDatabase } from "./sqlite.mjs";
 import { storePath } from "./store.mjs";
@@ -232,6 +231,17 @@ const TRANSPORT_FACTORY_NAMES = Object.freeze(["default", "createEmbedTransport"
  */
 export const TRANSPORT_ENV = "AGENTIC_WORKFLOW_DOC_EMBEDDINGS_TRANSPORT";
 
+/**
+ * Load the operator-named transport module (feature 953). The specifier is the
+ * named path verbatim: a runtime-computed specifier (`pathToFileURL(...).href`,
+ * template interpolation) is a trim boundary the AOT compile cannot see through
+ * (unit 1011 S2), so the module is imported by the path as given — one bare
+ * variable specifier, the single declared loader for the seam.
+ */
+function loadTransportModule(modulePath) {
+  return import(modulePath);
+}
+
 /** One refusal the seam states, naming the module and what the contract wants. */
 function transportRefusal(modulePath, detail) {
   return new Error(`${TRANSPORT_ENV}: ${modulePath} — ${detail}`);
@@ -280,7 +290,7 @@ export async function resolveTransport({ embedCfg, env = {}, pacing } = {}) {
 
   let module;
   try {
-    module = await import(pathToFileURL(modulePath).href);
+    module = await loadTransportModule(modulePath);
   } catch (error) {
     throw transportRefusal(modulePath, `the module could not be loaded (${error.message})`);
   }
