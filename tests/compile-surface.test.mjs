@@ -1,0 +1,219 @@
+#!/usr/bin/env node
+// test-obligation: protects=scripts/compile-surface.mjs obligations=contract,failure-path,boundary
+
+/**
+ * compile-surface.test.mjs — sibling suite of `scripts/compile-surface.mjs`.
+ *
+ * The compile surface owns three contracts the AOT binary depends on
+ * (unit 1011, S1 + S5): the bun floor that can compile+trim at all (D5), the
+ * `--asset` list the compiled bundle's shipped-resource reads resolve
+ * (S3 — a missing asset is a runtime ENOENT inside the binary), and the
+ * hash marker that decides whether a dev install recompiles. The dev hook
+ * itself lives in `run-root-suite.mjs` and is pinned in its sibling suite.
+ *
+ * Every case runs against throwaway roots: nothing of this repository is
+ * touched and no compiler is invoked.
+ */
+
+import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+import {
+  COMPILE_ASSETS,
+  CRATE_PACKAGE_DIR,
+  HOST_TARGET,
+  MIN_COMPILE_BUN_VERSION,
+  bunVersionAtLeast,
+  compileArgv,
+  compileHashMarker,
+  compileMarkerPath,
+  compileState,
+  devInstallGate,
+  ensureCompileBuild,
+  hostTargetFor,
+  readCompileMarker,
+  writeCompileMarker,
+} from "../scripts/compile-surface.mjs";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+function scratchTree(files = {}) {
+  const dir = mkdtempSync(path.join(tmpdir(), "compile-surface-"));
+  for (const [rel, content] of Object.entries(files)) {
+    const file = path.join(dir, rel);
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(file, content);
+  }
+  return dir;
+}
+
+/* -------------------------------------------------------------- the floor */
+
+test("bunVersionAtLeast: compares the major/minor/patch triple, never a string", () => {
+  assert.equal(bunVersionAtLeast("1.5.0"), true);
+  assert.equal(bunVersionAtLeast("1.5.12"), true);
+  assert.equal(bunVersionAtLeast("1.6.0"), true);
+  assert.equal(bunVersionAtLeast("2.0.0"), true);
+  assert.equal(bunVersionAtLeast("1.4.5"), false);
+  assert.equal(bunVersionAtLeast("1.4.99"), false);
+  assert.equal(bunVersionAtLeast("0.9.0"), false);
+  assert.equal(bunVersionAtLeast("1.5.0-canary.1"), true, "a pre-release of the floor does not read below it");
+  assert.equal(bunVersionAtLeast("not-a-version"), false);
+});
+
+test("devInstallGate: only AGENTIC_WORKFLOW_DEV_INSTALL=local arms the dev compile", () => {
+  assert.equal(devInstallGate({ AGENTIC_WORKFLOW_DEV_INSTALL: "local" }).armed, true);
+  assert.equal(devInstallGate({}).armed, false);
+  assert.equal(devInstallGate({ AGENTIC_WORKFLOW_DEV_INSTALL: "" }).armed, false);
+  assert.equal(devInstallGate({ AGENTIC_WORKFLOW_DEV_INSTALL: "ci" }).armed, false);
+});
+
+test("hostTargetFor: the eight bun targets, and the two hosts this box can resolve", () => {
+  assert.equal(hostTargetFor({ platform: "linux", arch: "x64" }), "bun-linux-x64");
+  assert.equal(hostTargetFor({ platform: "linux", arch: "arm64" }), "bun-linux-arm64");
+  assert.equal(hostTargetFor({ platform: "darwin", arch: "x64" }), "bun-darwin-x64");
+  assert.equal(hostTargetFor({ platform: "darwin", arch: "arm64" }), "bun-darwin-arm64");
+  assert.equal(hostTargetFor({ platform: "win32", arch: "x64" }), "bun-windows-x64");
+  assert.equal(hostTargetFor({ platform: "win32", arch: "arm64" }), "bun-windows-arm64");
+  assert.equal(hostTargetFor({ platform: "freebsd", arch: "x64" }), null, "a host with no bun target never pretends to compile");
+});
+
+test("HOST_TARGET is the target the host resolves to, and the compile surface names a real crate package", () => {
+  assert.match(HOST_TARGET, /^bun-(linux|darwin|windows)-(x64|arm64)$/);
+  assert.equal(HOST_TARGET, hostTargetFor({ platform: process.platform, arch: process.arch }));
+  assert.equal(CRATE_PACKAGE_DIR, path.join(ROOT, "packages", "agentic-workflow"));
+  assert.ok(MIN_COMPILE_BUN_VERSION === "1.5.0", "the floor is the spike pin from issue #1011");
+});
+
+/* --------------------------------------------------------- the asset list */
+
+test("COMPILE_ASSETS is the exact set of shipped resources the compiled bundle reads", () => {
+  // The list is derived from the crate's own shipped-resource reads: a new
+  // read without its asset fails in the compiled binary with ENOENT, and a
+  // dropped one leaves a resource embedded that nothing reads.
+  assert.deepEqual([...COMPILE_ASSETS], [
+    "package.json",
+    "README.md",
+    "src/runner/catalog.json",
+    "src/audit-pr-gate/index.mjs",
+  ]);
+  for (const asset of COMPILE_ASSETS) {
+    const file = path.join(CRATE_PACKAGE_DIR, asset);
+    assert.ok(readFileSync(file), `asset ${asset} exists in the crate package`);
+  }
+});
+
+test("compileArgv: one host target, --trim, an explicit --asset per resource, no remove list (D4)", () => {
+  const argv = compileArgv({ entry: "bin/agentic-workflow.mjs", outfile: "/tmp/out/bin" });
+  assert.equal(argv[0], "build");
+  assert.ok(argv.includes("--compile"), "--compile is the AOT build mode");
+  assert.ok(argv.includes("--trim"), "--trim is the unit's contract");
+  assert.ok(!argv.some((arg) => /trim\.remove/.test(arg)), "D4: no explicit remove list");
+  assert.equal(argv.filter((arg) => arg === "--asset").length, COMPILE_ASSETS.length, "one --asset per resource");
+  for (const asset of COMPILE_ASSETS) assert.ok(argv.includes(asset), `asset ${asset} travels in argv`);
+  assert.ok(argv.includes("--outfile"));
+  assert.equal(argv[argv.indexOf("--outfile") + 1], "/tmp/out/bin");
+  assert.equal(argv[argv.length - 1], "bin/agentic-workflow.mjs", "the entry is the last positional");
+});
+
+/* -------------------------------------------------------------- the marker */
+
+test("compileHashMarker: deterministic over the inputs, sensitive to content and the target", () => {
+  const root = scratchTree({
+    "packages/agentic-workflow/bin/agentic-workflow.mjs": "#!/usr/bin/env node\nconsole.log(1);\n",
+    "packages/agentic-workflow/src/a.mjs": "export const a = 1;\n",
+  });
+  try {
+    const a = compileHashMarker({ root });
+    assert.match(a, /^[0-9a-f]{64}$/, "a sha256 hex digest");
+    assert.equal(compileHashMarker({ root }), a, "same tree, same marker");
+
+    writeFileSync(path.join(root, "packages", "agentic-workflow", "src", "a.mjs"), "export const a = 2;\n");
+    const b = compileHashMarker({ root });
+    assert.notEqual(b, a, "a source edit moves the marker");
+
+    const c = compileHashMarker({ root, target: "bun-darwin-arm64" });
+    assert.notEqual(c, b, "the target is part of the marker");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("readCompileMarker / writeCompileMarker: the marker file round-trips and refuses a missing file as null", () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "compile-marker-"));
+  try {
+    const file = path.join(dir, "compile-hash.txt");
+    assert.equal(readCompileMarker(file), null, "an absent marker file reads as null, never a throw");
+    writeCompileMarker(file, "abc123");
+    assert.equal(readCompileMarker(file), "abc123");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("compileState: absent binary or marker mismatch is stale; a matching marker with a binary is fresh", () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "compile-state-"));
+  try {
+    const outfile = path.join(dir, "bin");
+    const markerPath = path.join(dir, "compile-hash.txt");
+    assert.equal(compileState({ outfile, markerPath, hash: "h1" }).status, "missing", "no binary yet");
+    writeFileSync(outfile, "binary");
+    assert.equal(compileState({ outfile, markerPath, hash: "h1" }).status, "stale", "binary but no marker");
+    writeCompileMarker(markerPath, "h0");
+    assert.equal(compileState({ outfile, markerPath, hash: "h1" }).status, "stale", "marker from another hash");
+    writeCompileMarker(markerPath, "h1");
+    assert.equal(compileState({ outfile, markerPath, hash: "h1" }).status, "fresh", "marker matches and binary exists");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("compileMarkerPath: the marker lives beside the binary, keyed by target and version — the dev-install contract", () => {
+  const one = compileMarkerPath({ outdir: "/tmp/out", target: "bun-linux-x64", version: "5.0.3" });
+  const two = compileMarkerPath({ outdir: "/tmp/out", target: "bun-darwin-arm64", version: "5.0.3" });
+  const three = compileMarkerPath({ outdir: "/tmp/out", target: "bun-linux-x64", version: "5.0.4" });
+  assert.notEqual(one, two);
+  assert.notEqual(one, three);
+  assert.equal(path.dirname(one), "/tmp/out");
+});
+
+/* ----------------------------------------------------- the dev hook core */
+
+test("ensureCompileBuild: absent toolchain is 'unavailable' and never throws", () => {
+  const outcome = ensureCompileBuild({
+    packageDir: CRATE_PACKAGE_DIR,
+    spawn: () => ({ status: null, error: Object.assign(new Error("spawn bun ENOENT"), { code: "ENOENT" }) }),
+  });
+  assert.equal(outcome.outcome, "unavailable");
+});
+
+test("ensureCompileBuild: below-floor build is refused with an install hint, and the compiler never runs", () => {
+  let ran = false;
+  const outcome = ensureCompileBuild({
+    packageDir: CRATE_PACKAGE_DIR,
+    bunVersion: "1.4.5",
+    spawn: () => {
+      ran = true;
+      return { status: 0, stdout: "", stderr: "" };
+    },
+  });
+  assert.equal(outcome.outcome, "below-floor");
+  assert.match(outcome.detail, /1\.4\.5/);
+  assert.match(outcome.detail, /1\.5\.0/);
+  assert.match(outcome.detail, /bun upgrade|bun@/u, "the refusal names the install action");
+  assert.equal(ran, false, "a below-floor toolchain never starts a compile");
+});
+
+test("ensureCompileBuild: a compile that ran and failed is 'failed' with the compiler's own output", () => {
+  const outcome = ensureCompileBuild({
+    packageDir: CRATE_PACKAGE_DIR,
+    bunVersion: "1.5.0",
+    spawn: () => ({ status: 1, stdout: "", stderr: "error: could not resolve --trim\n" }),
+  });
+  assert.equal(outcome.outcome, "failed");
+  assert.match(outcome.output, /--trim/);
+});

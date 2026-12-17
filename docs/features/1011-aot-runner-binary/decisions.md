@@ -10,6 +10,7 @@ path-protection-records@1
 kind | paths | phase | date | authority | justification
 none | — | — | — | — | — the plan adds no new paths outside the task validators' own outputs; the compiled binary and its hash markers are gitignored build output
 justification | tests/local-gate.test.mjs, tests/release-workflows.test.mjs, packages/pi-agentic-workflow/test/log-session-command.test.mjs | P3 | 2026-12-17 | execute-phase | the node leg retirement (AC4, IR6) deletes the three gate steps, the portability subset and the pi runtime resolution those suites pin; the affected assertions are rewritten to express the surviving invariant (retired ids gone, bun corpus intact), never weakened
+justification | tests/compile-surface.test.mjs | P4 | 2026-12-17 | execute-phase | the compile surface (S1, S5) ships a new owner module scripts/compile-surface.mjs and its sibling suite lands first (IR4 red-first); the suite pins the floor refusal, the asset list and the hash-marker decision table the dev-install hook rests on
 
 residual-promise@1
 surface | consumer | date | owner
