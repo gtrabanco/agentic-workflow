@@ -464,6 +464,259 @@ test("the suite spawned by the runner inherits no ambient git tracing (owner-rou
   }
 });
 
+/* ------------------------------------------- timeout solo-retry (issue 1036) */
+
+// The load class issue #1036 records: a suite crosses a wall-clock or per-test
+// bound only while other suites share the box, while every assertion passes
+// standalone. The runner must not count that as a red until the suite has been
+// re-run alone once with the same declared bounds; assertion failures and the
+// memory cap keep failing on the first run.
+
+test("timeoutKind: only the two timeout shapes classify, never assertions or the memory cap", async () => {
+  const { timeoutKind } = await import("../scripts/run-root-suite.mjs");
+  assert.equal(typeof timeoutKind, "function", "timeoutKind is exported for the retry contract");
+  assert.equal(
+    timeoutKind({ status: 1, verdict: "SUITE TIMEOUT", output: Buffer.alloc(0) }),
+    "SUITE TIMEOUT",
+    "the runner's external wall-clock verdict is a suite timeout",
+  );
+  assert.equal(
+    timeoutKind({ status: 1, verdict: null, output: Buffer.from("error: test timed out after 90000ms\n") }),
+    "TEST TIMEOUT",
+    "bun's per-test timeout line is a timeout outcome",
+  );
+  assert.equal(
+    timeoutKind({ status: 1, verdict: null, output: Buffer.from("test at a.test.mjs:2:1\n  'test timed out after 300ms'\n") }),
+    "TEST TIMEOUT",
+    "node's per-test timeout line is a timeout outcome",
+  );
+  assert.equal(
+    timeoutKind({ status: 1, verdict: "SUITE MEMORY CAP", output: Buffer.from("heap grew") }),
+    null,
+    "the memory cap is a resource fault, never a timeout retry",
+  );
+  assert.equal(
+    timeoutKind({ status: 1, verdict: null, output: Buffer.from("1 fail\nAssertionError: expected 2 to equal 3") }),
+    null,
+    "an assertion failure is never classified as a timeout",
+  );
+  assert.equal(timeoutKind({ status: 0, verdict: null, output: Buffer.from("test timed out after 1ms") }), null, "a green run is not a timeout");
+});
+
+test("runSuites: a timed-out suite is retried alone after the pool drains and a green retry counts PASS", async () => {
+  const calls = new Map();
+  let inflight = 0;
+  let maxDuringRetry = 0;
+  const events = [];
+  const spawnSuite = async (file) => {
+    const attempt = (calls.get(file) ?? 0) + 1;
+    calls.set(file, attempt);
+    inflight += 1;
+    if (attempt > 1) maxDuringRetry = Math.max(maxDuringRetry, inflight);
+    events.push({ file, attempt, start: true, inflight });
+    if (file === "slow" && attempt === 1) {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      inflight -= 1;
+      events.push({ file, attempt, start: false });
+      return { status: 1, verdict: "SUITE TIMEOUT", output: Buffer.alloc(0), ms: 5 };
+    }
+    await new Promise((resolve) => setTimeout(resolve, file === "slow" ? 5 : 20));
+    inflight -= 1;
+    events.push({ file, attempt, start: false });
+    return { status: 0, verdict: null, output: Buffer.alloc(0), ms: 5 };
+  };
+  const results = [];
+  const deferred = [];
+  const exit = await runSuites({
+    suites: ["slow", "other"],
+    jobs: 2,
+    spawnSuite,
+    onResult: (file, result) => results.push({ file, ...result }),
+    onDeferred: (file, result) => deferred.push({ file, ...result }),
+  });
+  assert.equal(exit, 0, "a green solo retry leaves the gate green");
+  assert.equal(calls.get("slow"), 2, "the timed-out suite ran exactly twice");
+  assert.equal(calls.get("other"), 1, "the healthy suite never re-ran");
+  assert.equal(deferred.length, 1, "the first attempt was deferred, not reported as a failure");
+  assert.equal(deferred[0].file, "slow");
+  assert.equal(results.length, 2, "each suite reaches one terminal result");
+  const slow = results.find((row) => row.file === "slow");
+  assert.equal(slow.status, 0, "the retried suite is green");
+  assert.equal(slow.retried, true, "the terminal result names itself as a retry");
+  assert.equal(slow.retriedFrom, "SUITE TIMEOUT", "the retry names the timeout it recovered from");
+  assert.equal(maxDuringRetry, 1, "the solo retry never overlaps another suite");
+  const slowRetryStart = events.findIndex((row) => row.file === "slow" && row.attempt === 2 && row.start);
+  const lastInitialEnd = Math.max(...events.map((row, index) => (row.attempt === 1 && !row.start ? index : -1)));
+  assert.ok(slowRetryStart > lastInitialEnd, "the retry starts only after the initial pool drained");
+});
+
+test("runSuites: multiple timeout retries run one at a time, never beside each other", async () => {
+  const calls = new Map();
+  let inflight = 0;
+  let maxDuringRetry = 0;
+  const spawnSuite = async (file) => {
+    const attempt = (calls.get(file) ?? 0) + 1;
+    calls.set(file, attempt);
+    inflight += 1;
+    if (attempt > 1) maxDuringRetry = Math.max(maxDuringRetry, inflight);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    inflight -= 1;
+    if (attempt === 1 && file !== "healthy") return { status: 1, verdict: "SUITE TIMEOUT", output: Buffer.alloc(0) };
+    return { status: 0, verdict: null, output: Buffer.alloc(0) };
+  };
+  const exit = await runSuites({ suites: ["slow-a", "slow-b", "healthy"], jobs: 3, spawnSuite });
+  assert.equal(exit, 0);
+  assert.equal(maxDuringRetry, 1, "the solo lane retries one suite at a time");
+  assert.equal(calls.get("slow-a"), 2);
+  assert.equal(calls.get("slow-b"), 2);
+});
+
+test("runSuites: --bail does not abort the pool for a pending timeout retry", async () => {
+  const calls = new Map();
+  const spawnSuite = async (file) => {
+    const attempt = (calls.get(file) ?? 0) + 1;
+    calls.set(file, attempt);
+    if (file === "slow" && attempt === 1) return { status: 1, verdict: "SUITE TIMEOUT", output: Buffer.alloc(0) };
+    return { status: 0, verdict: null, output: Buffer.alloc(0) };
+  };
+  const results = [];
+  const exit = await runSuites({
+    suites: ["slow", "other"],
+    jobs: 1,
+    bail: true,
+    spawnSuite,
+    onResult: (file, result) => results.push({ file, ...result }),
+  });
+  assert.equal(exit, 0, "a timeout pending its solo retry is not a bail red");
+  assert.equal(calls.get("other"), 1, "the remaining suites still run before the retry");
+  assert.equal(calls.get("slow"), 2);
+  assert.equal(results.find((row) => row.file === "slow").retried, true);
+});
+
+test("runSuites: a solo retry that still times out fails with the timeout verdict and a non-zero exit", async () => {
+  let calls = 0;
+  const results = [];
+  const exit = await runSuites({
+    suites: ["hang"],
+    jobs: 1,
+    spawnSuite: async () => {
+      calls += 1;
+      return { status: 1, verdict: "SUITE TIMEOUT", output: Buffer.alloc(0) };
+    },
+    onResult: (file, result) => results.push({ file, ...result }),
+  });
+  assert.equal(calls, 2, "one initial attempt plus exactly one solo retry");
+  assert.equal(exit, 1, "a deterministic timeout still fails the gate");
+  assert.equal(results.length, 1);
+  assert.equal(results[0].verdict, "SUITE TIMEOUT");
+  assert.equal(results[0].retried, true);
+  assert.equal(results[0].retriedFrom, "SUITE TIMEOUT");
+});
+
+test("runSuites: an assertion failure fails on the first attempt without retrying", async () => {
+  let calls = 0;
+  const results = [];
+  const exit = await runSuites({
+    suites: ["red"],
+    jobs: 1,
+    spawnSuite: async () => {
+      calls += 1;
+      return { status: 2, verdict: null, output: Buffer.from("AssertionError: boom") };
+    },
+    onResult: (file, result) => results.push({ file, ...result }),
+  });
+  assert.equal(calls, 1, "assertion failures never earn a retry");
+  assert.equal(exit, 2, "the suite's own failure status is forwarded verbatim");
+  assert.equal(results.length, 1);
+  assert.notEqual(results[0].retried, true);
+});
+
+test("runSuites: a memory-cap kill is never retried as a timeout", async () => {
+  let calls = 0;
+  const exit = await runSuites({
+    suites: ["alloc"],
+    jobs: 1,
+    spawnSuite: async () => {
+      calls += 1;
+      return { status: 1, verdict: "SUITE MEMORY CAP", output: Buffer.from("heap") };
+    },
+  });
+  assert.equal(calls, 1);
+  assert.equal(exit, 1);
+});
+
+test("runSuites: an inner per-test timeout is retried solo and a green retry passes", async () => {
+  const calls = new Map();
+  const results = [];
+  const exit = await runSuites({
+    suites: ["inner"],
+    jobs: 1,
+    spawnSuite: async (file) => {
+      const attempt = (calls.get(file) ?? 0) + 1;
+      calls.set(file, attempt);
+      if (attempt === 1) return { status: 1, verdict: null, output: Buffer.from("error: test timed out after 90000ms\n") };
+      return { status: 0, verdict: null, output: Buffer.alloc(0) };
+    },
+    onResult: (file, result) => results.push({ file, ...result }),
+  });
+  assert.equal(exit, 0, "an inner per-test timeout recovered alone leaves exit 0");
+  assert.equal(calls.get("inner"), 2);
+  assert.equal(results[0].retriedFrom, "TEST TIMEOUT");
+  assert.equal(results[0].retried, true);
+});
+
+test("end-to-end: a suite whose first attempt hangs ends green after its solo retry", () => {
+  const dir = tempRoot("root-suite-retry-");
+  const marker = join(dir, "first-attempt.marker");
+  const suite = join(dir, "load-sensitive.test.mjs");
+  writeFileSync(
+    suite,
+    'import { existsSync, writeFileSync } from "node:fs";\n' +
+      'import { test } from "node:test";\n' +
+      `const marker = ${JSON.stringify(marker)};\n` +
+      'test("passes alone", () => {\n' +
+      '  if (existsSync(marker)) return;\n' +
+      '  writeFileSync(marker, "seen");\n' +
+      '  return new Promise(() => setInterval(() => {}, 1_000));\n' +
+      '});\n',
+  );
+  const result = spawnSync(
+    process.execPath,
+    [SCRIPT, "--jobs", "1", "--suite-timeout", "2", suite],
+    { cwd: ROOT, encoding: "utf8", timeout: 30_000 },
+  );
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /PASS .*load-sensitive\.test\.mjs/, "the retried suite reports PASS");
+  assert.match(result.stdout, /retr(?:ied|y)/i, "the PASS receipt names the solo retry");
+  assert.ok(existsSync(marker), "the first attempt really ran and was killed before the retry");
+});
+
+test("end-to-end: an inner per-test timeout recovered alone ends green", () => {
+  const dir = tempRoot("root-suite-retry-inner-");
+  const marker = join(dir, "first-attempt.marker");
+  const suite = join(dir, "inner-timeout.test.mjs");
+  writeFileSync(
+    suite,
+    'import { existsSync, writeFileSync } from "node:fs";\n' +
+      'import { test } from "node:test";\n' +
+      `const marker = ${JSON.stringify(marker)};\n` +
+      'test("slow under load", { timeout: 500 }, async () => {\n' +
+      '  if (existsSync(marker)) return;\n' +
+      '  writeFileSync(marker, "seen");\n' +
+      '  await new Promise((resolve) => setTimeout(resolve, 2_000));\n' +
+      '});\n',
+  );
+  const result = spawnSync(
+    process.execPath,
+    [SCRIPT, "--jobs", "1", "--suite-timeout", "10", suite],
+    { cwd: ROOT, encoding: "utf8", timeout: 30_000 },
+  );
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /PASS .*inner-timeout\.test\.mjs/);
+  assert.match(result.stdout, /TEST TIMEOUT|retr(?:ied|y)/i, "the receipt names the recovered timeout");
+  assert.ok(existsSync(marker), "the first attempt hit the per-test bound before the retry passed");
+});
+
 /* -------------------------------------------------- execution bounds (live) */
 
 /** A suite whose only test never resolves while keeping the event loop alive
