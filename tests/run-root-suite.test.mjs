@@ -359,6 +359,24 @@ test("R5: readConcurrencyAllowlist refuses a missing audit or a non-suite path",
   }
 });
 
+test("readAllowlist: a duplicate path is refused, not silently last-wins; the shipped allowlist audits clean", () => {
+  const dir = tempRoot("root-suite-allow-dup-");
+  const file = join(dir, "test-timeout-allowlist.json");
+  writeFileSync(
+    file,
+    JSON.stringify([
+      { path: "tests/slow.test.mjs", timeoutMs: 60_000, reason: "walks", measured: "m" },
+      { path: "tests/slow.test.mjs", timeoutMs: 99_000, reason: "a strayed duplicate", measured: "m" },
+    ]),
+  );
+  assert.throws(() => readAllowlist(file), /duplicate/, "the parser refuses, never overwrites");
+  // The shipped file must hold one row per suite: a duplicate would mask which
+  // measured reading the bound rests on (the roadmap-settle duplicate-row class).
+  const shipped = readAllowlist();
+  const rows = JSON.parse(readFileSync(join(ROOT, "scripts", "test-timeout-allowlist.json"), "utf8"));
+  assert.equal(shipped.size, rows.length, "the shipped allowlist keeps one row per suite path");
+});
+
 test("R5: the shipped concurrency allowlist names audited suites that exist", () => {
   const allowlist = readConcurrencyAllowlist();
   assert.ok(allowlist.size > 0, "the shipped allowlist audits at least one suite");
