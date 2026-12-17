@@ -1,8 +1,12 @@
-State: Draft
+# Baton — 972-review-composition-economy-fold
 
-Unit: 972-review-composition-economy-fold
-Branch: feat/972-review-composition-economy-fold
-Legs planned: 12 (P1..P11 + coherence review)
-
-Done: seed, research, design, plan (commits 033a17c92, b5f8466dc, e0fba35ba, 106336045, 018c4581f)
-Next: owner answer — relay legs or inline phases
+State: Active
+Legs: none → 1
+Phase: P1
+Location: branch `feat/972-review-composition-economy-fold` @ 018c4581f-head (short 018c4581f; see `git rev-parse HEAD`)
+Progress: seed+research+design+plan committed and gate-green (local-gate PASS 23 steps, phase-lint PASS 11 phases); relay packet bootstrapped; owner answered relay.
+Evidence: `docs/features/972-review-composition-economy-fold/SPEC.md` · its `## Log` `E` lines, never copied here
+Gaps: phases P1–P11 unexecuted; coherence review leg 12; then close-out ladder (receipt stage).
+Checks: `bun scripts/local-gate.mjs` · exit 0 (run at plan head)
+Review: pending
+Blockers: none
