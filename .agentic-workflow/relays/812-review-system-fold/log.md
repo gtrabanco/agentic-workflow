@@ -200,3 +200,29 @@
   disk state into its evidence and finishes P7 (the AGENTS.md IR row
   `materialized:`, SPEC Log lines, O3 verified, the green commit). Next:
   dispatch leg `"6"` again.
+
+## Leg 6 — P7 (slice 2 judge-immunity), restarted attempt
+
+- 2026-12-17 — Leg 6 (restart) finished P7. The stalled tree was already green
+  (detector 12 pass, impact set green); the gaps were closed here: the guide's
+  laws table gains `IR15-judge-immunity` (`materialized: self-supervising-diff`,
+  `inviolable-rules@1` 18 → 19 lines, pin re-based; guide 854 / 257 / 597 /
+  19,090 est), the SPEC `## Log` gains E18/E19 + the `P7 work` line and `## Next`
+  reads P8, O3 flipped `verified`. Commits `c20e11149` (detector + IR row + pins)
+  and `8712b3257` (evidence + O3).
+- Two defects the stall left were repaired: `prose-gate-inventory` FAILed
+  `missing-token` (the GATE_INVENTORY row's token `self-supervising-diff
+  finding —` was not a literal in its sibling suite — the assertion now names
+  the emit line, so the gate reads it) and GATE_INVENTORY `machineLines` pinned
+  105 against a measured 106 (re-based with the growth source recorded).
+- Checks: `self-supervising-diff.test.mjs` 12 pass; the 13-suite test-impact set
+  (`--base 5b874bb44`) green after `bun run bundle:skills`; `prose-gate-inventory`,
+  `inviolable-rules` (15 rows), `red-first` (44 pairs), `skill-context` 39 +
+  `--routes` 14 + `--documents` 9, `skill-lint`, `restatement-sweep`,
+  `docs-generate --check`, `phase-lint`, `unit-doc validate` PASS. Pre-existing
+  debts unchanged: version-parity `shipped-content-version` FAIL (the
+  `.changeset` owed at P12), the `ceremony-re-measure` roadmap slug mismatch,
+  the secret-scan 5 s per-test timeout under load (54 pass at the gate budget).
+- Next: leg 7, phase P8 (slice 10 schema — the `model-capability` vocabulary,
+  the role×capability matrix in `ceremony-profile@1`, the 402 fallback, the
+  init-workspace interview slot, red-first; O14/O15 owed there).
