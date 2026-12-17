@@ -79,7 +79,7 @@ them is this unit's S3.
   <ledger> --check` exits 0 with `CHECK PASS` on units 20, 28, 36, 65, 69, 73,
   76 and 79.
 - **AC2 (S2)** — every row still open after the 74 twin repairs is closed either
-  against a reachable subject-matched fold commit (67 rows) or against the
+  against a reachable subject-matched fold commit (206 rows) or against the
   repair commit `60c020d27` whose `reproof-evidence.md` records the current-tree
   check for each of the 56 remaining rows; `git merge-base --is-ancestor 60c020d27
   HEAD` exits 0 and markdown table has 56 evidence rows.
@@ -270,7 +270,7 @@ link | (Implements: S<n>, S<m>, …) | the requirements this task delivers; meta
 |---|---|---|---|---|---|
 | PE-001 | repository | 88db8ccf0 demoted rows in six ledgers and 2d23e10a4 reopened the remaining upstream rows; the current tree holds 262 rows carrying `REOPENED — provenance unproven` across the eight reconfirmed ledgers | `git show 88db8ccf0`, `git show 2d23e10a4`, measured `rg -c REOPENED` at base `c9e83e0f3` | current | O1, O2 |
 | PE-002 | repository | `ledger-provenance --check` proves a closed row only when its marker names a commit reachable from HEAD whose subject claims the row id; open rows pay no proof | `packages/agentic-workflow/src/runner/sensors/ledger-provenance.mjs` marker/proof branches | current | O1, O2 |
-| PE-003 | repository | 67 of the 262 rows have a reachable subject-matched twin (history markers from the pre-demote ledger); the remaining 56 have no reachable twin whose subject claims the id | `/tmp` mapping over `git log --format=%H%x1f%s` and per-file row history; re-proof table in `reproof-evidence.md` | measured 2026-12-17 | O1, O2 |
+| PE-003 | repository | 206 of the 262 rows have a reachable subject-matched twin (history markers from the pre-demote ledger); the remaining 56 have no reachable twin whose subject claims the id | `git log --format=%H%x1f%s` and per-file ledger history walk at `c9e83e0f3`; re-proof table in `reproof-evidence.md` | measured 2026-12-17 | O1, O2 |
 | PE-004 | repository | `fixRowUpsertEdits` composes its create key from `issue` without validation, so `roadmap fixrow` with a `url` and no `issue` writes `[#undefined](url)` and exits 0 with `ok:false` | `packages/agentic-workflow/src/edit/Roadmap.mjs:746-812`; reproducer at base | current | O4, O5 |
 | PE-005 | repository | `findings-corpus` counts fold annotations from the route cell and the measured tree moves 234 -> 479 after the repair; findings/reviewMarks stay 1215/242 | `bun packages/agentic-workflow/bin/agentic-workflow.mjs findings-corpus --json` at this head | current | O3 |
 
