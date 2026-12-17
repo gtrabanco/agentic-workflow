@@ -1,54 +1,50 @@
 # Baton — 812-review-system-fold
 
 State: Active
-Legs: 9 → 10
-Phase: P11
-Location: branch `feat-812-review-system-fold` @ c28e6fda9
-Progress: leg 9 (P10, slice 1 ceremony re-measure report) FINISHED. The
-`ceremony-re-measure` runner subcommand landed at commit `9833f451e` (red commit
-`9644eb715`): `packages/agentic-workflow/src/ceremony-re-measure/index.mjs`
-joins the telemetry rows (`readTelemetry` — the `tier-cost@N` ledger or the
-session JSONL), the `gate-receipt@1` machine receipt
-(`.agentic-workflow/gate/gate-receipt.json`) and the guide's declared
-`ceremony-profile@1` per-piece costs (through the shared `readCeremonyProfile`),
-answering one `keep`/`retune`/`drop` candidate per ceremony piece or the literal
-`not-measured` when the telemetry cannot measure it. The cadence key is the model
-generation the rows measured (`--previous <file>` reads the previous run's
-envelope; a changed generation answers `due`, the same `current`); the report is
-advisory only (`advisory_only`, no owner verdict) and a project with neither a
-telemetry store nor a receipt is refused by name (exit 2). Registered in the
-runner dispatch table + help registry (the closed dispatch-table pin and the
-crate README usage line/table row updated; the pi runner-subcommands leaf
-regenerated to 84 names); the `RUNNER.md` row and the `GATE_INVENTORY` row added.
+Legs: 10 → 11
+Phase: P12
+Location: branch `feat-812-review-system-fold` @ f98b08376
+Progress: leg 10 (P11, slice 3 commit-stamp disposition) FINISHED. Slice 3 (#813,
+commit verification stamps) is **DECLINED** in the audit table — resolved at
+commit `f98b08376` by writing `## Slice 3 disposition — commit verification
+stamps (P11, 2026-12-17)` into `docs/features/812-review-system-fold/research.md`:
+the disposition row carries the existing-producer column (`gate-receipt run|verify`
++ the ledger marks + `audit-pr`'s SHA-bound merge comment already hold the
+merge-time proof; no per-commit consumer exists), the owner's low-priority
+verdict on record (issue #813's own "could be declined without controversy if
+nobody consumes it"), and the zero-consumer evidence (E29: five bounded greps
+over `skills/` `template/` `packages/` `scripts/` `docs/workflow/`
+`docs/architecture/` → 0 files each). The trailer writer, the off/observe/enforce
+gate and their suite do NOT land — IR4's red-first pin would bind them the day
+telemetry asks. `planning-obligations.md` row O4 flipped to `verified`. Roadmap
+row 813 kept `idea` with its own summary (the decline lives in this unit's audit
+table — no other unit's row is rewritten). `## Next` → P12.
 
-Commits: `9833f451e` (slice), `b7466d9a8` (evidence + O1/O2), `5ace94f84` (baton), `c28e6fda9` (GATE_INVENTORY documents budget re-base).
 Evidence: `docs/features/812-review-system-fold/SPEC.md` · its `## Log` `E` lines, never copied here
-Gaps: P11–P12 unexecuted. Next phase: P11 (slice 3 commit-stamp disposition) —
-the audit table's row records the chosen end state: the decline with the
-owner's low-priority reason when nobody consumes the surface (the issue's own
-words — `#813` is owner-declared low priority and declinable without
-controversy), else the trailer writer + off/observe/enforce gate landing
-red-first with the explicit `none` allowed. The P2 audit table lives at
-`docs/features/812-review-system-fold/research.md` (the disposition row is
-the validator `rg -n "commit stamp" …/research.md`).
-Known debts: `bun scripts/version-parity-gate.mjs --content` still FAILs
-`shipped-content-version` on `agentic-workflow`, `agentic-workflow-schema`,
-`pi-agentic-workflow` — the `.changeset/*.md` declaring all three is owed at
-P12; the `ceremony-re-measure` roadmap row slug mismatch (emitter re-slug at
-P12); nothing pushed (no upstream).
-A pre-existing reader property noticed at P10: the shipped `telemetry query`
-reads this repo's `docs/workflow/TIER_COST.md` as zero sample rows (the
-`tier-cost@2` grammar block is followed by the `tier-cost-compare@1` block
-before the samples table, so the ledger reader stops early) — the report is
-honest about that (`not-measured`), it does not invent around it.
-Checks: `ceremony-re-measure.test.mjs` 11 pass · `runner.dispatch.test.mjs` 7 pass ·
-`cli.help.test.mjs` 25 pass · `ceremony-profile.test.mjs` 13 pass ·
-`telemetry-query`/`telemetry-grammar` 28 pass · pi `bun run test` 1365 pass ·
-schema `bun run test` 1233 pass · `skill-context` 39 + `--routes` 14 PASS ·
-`docs-generate --check` PASS · `prose-gate-inventory` 100 rows PASS ·
-`restatement-sweep` 0 findings · `inviolable-rules` 15 rows · `red-first` 44 pairs
-PASS · `test-obligation-tags` 77 suites PASS · `phase-lint` PASS (`b50bfde0…`) ·
-`normative-drift` 24 pass · `doc-discipline` 21 pass · `unit-doc validate` ok.
+Gaps: P12 (close-out) unexecuted — evidence rows, progress log, the review step,
+the docs currency sweep, the release step, receipts (the lane's standard ladder).
+Next phase: P12 (close-out). Two known debts carried into P12:
+- `bun scripts/version-parity-gate.mjs --content` still FAILs
+  `shipped-content-version` on `agentic-workflow`, `agentic-workflow-schema`,
+  `pi-agentic-workflow` — the `.changeset/*.md` declaring all three is owed here;
+- the `ceremony-re-measure` roadmap row slug mismatch — the 812 row still reads
+  slug `ceremony-re-measure` against the unit folder `review-system-fold`
+  (the emitter re-slug is owed here; `docs-generate --check` is PASS today
+  because the row passes through byte for byte).
+A pre-existing reader property noticed at P10 (not a debt of this leg): the
+shipped `telemetry query` reads this repo's `docs/workflow/TIER_COST.md` as zero
+sample rows (the `tier-cost@2` block is followed by `tier-cost-compare@1` before
+the samples table) — the report is honest (`not-measured`), it does not invent.
+Checks: `rg -n "commit stamp" …/research.md` exit 0 naming the disposition (the
+P11 validator) · `test-impact --base HEAD` verdict `empty` (3 prose files, 0
+executable, no test invented) · `phase-lint` PASS (`b50bfde0…`, all 12 phases) ·
+`unit-doc 812-review-system-fold validate` ok · `docs-generate --check` PASS
+(3 files, roadmap unchanged) · `restatement-sweep` 0 findings · `skill-context`
+39 PASS · `prose-gate-inventory` PASS · `test-obligation-tags` 77 suites PASS ·
+`inviolable-rules` 18 pass · `red-first` 20 pass (with the gate's own timeout —
+the 5 s per-test budget times the whole-tree scan out under load, re-run green
+at 60 s, same note as P7) · `doc-discipline` 21 pass · `normative-drift` 24 pass
+· `relay check 812-review-system-fold` PASS.
 One pre-existing two-file-process coupling (`runner.extensions.test.mjs` fails
 on HEAD under a shared process with `cli.seam.test.mjs`) is unrelated to this leg.
 Review: pending

@@ -325,3 +325,39 @@
   honest (`not-measured`), it does not invent around it.
 - Packet validated: `runner relay check 812-review-system-fold` PASS. Next leg:
   10, phase P11 (slice 3 commit-stamp disposition).
+
+- 2026-12-17 — Leg 10 took P11: the slice 3 (commit verification stamps, #813)
+  disposition. The audit table's ruling is **declined — owner-declared low
+  priority**: the plan's P11 line names this route as the alternative to
+  delivering the trailer writer + gate ("the decline with the owner's
+  low-priority reason when nobody consumes the surface (the issue's own
+  words)"), and issue #813's own text is that verdict ("could be declined
+  without controversy if nobody consumes it" — roadmap row 813 names the owner
+  verdict on record; the pre-spec says the same). Zero consumers was measured,
+  not asserted: five bounded greps (`how-verified`, `verification stamp`,
+  `commit-stamp`, `commit stamp`, `verified-by trailer`) over `skills/`,
+  `template/`, `packages/`, `scripts/`, `docs/workflow/`,
+  `docs/architecture/` return 0 files each (E29). The merge-time proof already
+  lives in `gate-receipt@1` (`gate-receipt run|verify`) plus `audit-pr`'s
+  SHA-bound comment.
+- The disposition landed in `docs/features/812-review-system-fold/research.md`
+  (new `## Slice 3 disposition — commit verification stamps (P11, 2026-12-17)`
+  section: the row with its existing-producer column, the owner's low-priority
+  verdict, the zero-consumer evidence, and what the surface would have been —
+  kept for the record, never built); `planning-obligations.md` row O4 flipped
+  to `verified`. Roadmap row 813 is untouched (its `idea` status and summary
+  stay — the decline lives in this unit's audit table).
+- Checks: `rg -n "commit stamp" …/research.md` exit 0 (the P11 validator) ·
+  `test-impact --base HEAD` `empty` (3 prose files, 0 executable — no test
+  invented) · `phase-lint` PASS 12 phases (`b50bfde0…`) · `unit-doc validate`
+  ok · `docs-generate --check` PASS · `restatement-sweep` 0 · `skill-context`
+  39 PASS · `prose-gate-inventory` PASS · `test-obligation-tags` 77 PASS ·
+  `inviolable-rules` 18 pass · `red-first` 20 pass (60 s timeout run — the 5 s
+  per-test budget times the whole-tree scan out under load, re-run green) ·
+  `doc-discipline` 21 pass · `normative-drift` 24 pass · `relay check` PASS.
+- Commit `f98b08376` (the disposition + the obligations flip + the SPEC log
+  lines E29/P11 work + `## Next` → P12). Baton saved: state Active, legs 10 → 11,
+  phase P12. Noticed at P10 and still true: the shipped `telemetry query` reads
+  this repo's TIER_COST.md as zero sample rows — the report is honest.
+- Packet validated: `runner relay check 812-review-system-fold` PASS. Next leg:
+  11, phase P12 (close-out).
