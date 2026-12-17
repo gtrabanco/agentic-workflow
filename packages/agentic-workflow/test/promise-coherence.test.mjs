@@ -216,6 +216,32 @@ test("#305 F26: `ceil(<A> x 1.10) = <B>` is recomputed exactly, never in floatin
   assert.equal(head.verdict, "PASS", head.lines.join("\n"));
 });
 
+test("#1028 a comma-formatted estimate re-basis derives the entry's declared ceiling", () => {
+  const result = coherence([fixture("manifest-formula-comma.json")]);
+  assert.equal(result.verdict, "PASS", result.lines.join("\n"));
+  const estimate = result.claims.find((claim) => claim.kind === "formula" && claim.claim === "comma-estimate.mainEstimateMax = 8774");
+  assert.equal(estimate?.outcome, "pass", "ceil(7,976 x 1.10) = 8,774 derives the declared ceiling");
+  assert.match(estimate.observed, /derived by the entry: .*8774/);
+});
+
+test("#1028 a paired comma-formatted line re-basis derives the entry's line ceiling", () => {
+  const result = coherence([fixture("manifest-formula-comma.json")]);
+  assert.equal(result.verdict, "PASS", result.lines.join("\n"));
+  const lines = result.claims.find((claim) => claim.kind === "formula" && claim.claim === "comma-pair.mainLinesMax = 1339");
+  assert.equal(lines?.outcome, "pass", "ceil(1,217 x 1.10) = 1,339 derives the declared line ceiling");
+  assert.match(lines.observed, /derived by the entry: .*1339/);
+});
+
+test("#1028 a comma-formatted formula with a wrong result still fails formula-mismatch", () => {
+  const result = coherence([fixture("manifest-formula-comma-wrong.json")]);
+  assert.equal(result.verdict, "BLOCKED: formula-mismatch");
+  const arithmetic = failuresOf(result).find((claim) => claim.kind === "formula" && claim.claim.startsWith("ceil(") && claim.claim.includes("8775"));
+  assert.equal(arithmetic?.observed, "8774", "ceil(7,976 x 1.10) is exactly 8774, never 8775");
+  const underived = failuresOf(result).find((claim) => claim.claim === "comma-wrong.mainEstimateMax = 8774");
+  assert.equal(underived?.reason, "formula-mismatch");
+  assert.match(underived.observed, /derived by the entry: 8775/);
+});
+
 test("#305 D1: a historical measurement basis is a disclosed skip line naming the basis, never silence", () => {
   const result = coherence([fixture("manifest-measure.json")]);
   const skips = result.lines.filter((line) => line.startsWith("skip: ") && line.includes("measured 3112 est / 246 lines"));
