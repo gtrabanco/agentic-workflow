@@ -1,0 +1,46 @@
+{
+ "id": "RF-3",
+ "model": "glm5.3-flash",
+ "layer": "final",
+ "ms": 12276,
+ "usage": {
+  "completion_tokens": 1720,
+  "prompt_tokens": 8416,
+  "total_tokens": 10136,
+  "completion_tokens_details": {
+   "reasoning_tokens": 1163
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 8320
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "docs/fix/182-deterministic-receipts-and-pr-hygiene/progress.md",
+   "line": 322,
+   "title": "Pending-docs check evidence is self-contradicting",
+   "detail": "P10 records the checklist item '[x] Pending-docs check: `git status --porcelain -- docs/` → empty' with the note 'empty after this close-out commit; the phase receipts and SPEC ticks ride it', while the P10 unit-loop receipt in the same block says 'Commit: pending'. The check cannot have returned empty at the time it was run: the SPEC.md checkbox ticks and the P10 receipt itself were uncommitted dirt in docs/ at that moment. The recorded evidence describes a post-commit state that the run could not have observed — the exact 'reported while not recorded' pattern this unit's SPEC (root cause 1) condemns.",
+   "severity": "high",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/182-deterministic-receipts-and-pr-hygiene/SPEC.md",
+   "line": 197,
+   "title": "Pi package version contradicts itself: 0.11.0 vs 0.11.1",
+   "detail": "Scope item 6 declares the version bump 'pi package 0.11.0', but O14's evidence cell requires 'the parity output and the 0.11.1 row', and progress.md P10 reconciles O14 as 'the P9 parity + 0.11.1 row'. Two contradicting pieces in the same reviewed artifact: the SPEC's own scope says 0.11.0 while its obligation and the progress ledger say 0.11.1. One of them is wrong, and O14 is marked `verified` against an ambiguous version target.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/182-deterministic-receipts-and-pr-hygiene/SPEC.md",
+   "line": 5,
+   "title": "SPEC header still says fix-index status is `pending` while O9 is marked verified/done",
+   "detail": "The tip content header reads 'Registered in `docs/fix/README.md` (`pending`)' and `## Status`-adjacent prose keeps that registration state, yet this same diff flips O9 to `verified` ('The fix-index row flips to `done` with the PR link') and progress.md P10 states 'docs/fix/README.md:17 already reads `done` · [#241]'. The file was edited in this commit (O9–O14 rows) but the stale `pending` header was left standing, contradicting the verified done state the rest of the unit asserts.",
+   "severity": "low",
+   "axis": "verify"
+  }
+ ],
+ "raw": "[{\"file\":\"docs/fix/182-deterministic-receipts-and-pr-hygiene/progress.md\",\"line\":322,\"title\":\"Pending-docs check evidence is self-contradicting\",\"detail\":\"P10 records the checklist item '[x] Pending-docs check: `git status --porcelain -- docs/` → empty' with the note 'empty after this close-out commit; the phase receipts and SPEC ticks ride it', while the P10 unit-loop receipt in the same block says 'Commit: pending'. The check cannot have returned empty at the time it was run: the SPEC.md checkbox ticks and the P10 receipt itself were uncommitted dirt in docs/ at that moment. The recorded evidence describes a post-commit state that the run could not have observed — the exact 'reported while not recorded' pattern this unit's SPEC (root cause 1) condemns.\",\"severity\":\"high\",\"axis\":\"verify\"},{\"file\":\"docs/fix/182-deterministic-receipts-and-pr-hygiene/SPEC.md\",\"line\":197,\"title\":\"Pi package version contradicts itself: 0.11.0 vs 0.11.1\",\"detail\":\"Scope item 6 declares the version bump 'pi package 0.11.0', but O14's evidence cell requires 'the parity output and the 0.11.1 row', and progress.md P10 reconciles O14 as 'the P9 parity + 0.11.1 row'. Two contradicting pieces in the same reviewed artifact: the SPEC's own scope says 0.11.0 while its obligation and the progress ledger say 0.11.1. One of them is wrong, and O14 is marked `verified` against an ambiguous version target.\",\"severity\":\"med\",\"axis\":\"verify\"},{\"file\":\"docs/fix/182-deterministic-receipts-and-pr-hygiene/SPEC.md\",\"line\":5,\"title\":\"SPEC header still says fix-index status is `pending` while O9 is marked verified/done\",\"detail\":\"The tip content header reads 'Registered in `docs/fix/README.md` (`pending`)' and `## Status`-adjacent prose keeps that registration state, yet this same diff flips O9 to `verified` ('The fix-index row flips to `done` with the PR link') and progress.md P10 states 'docs/fix/README.md:17 already reads `done` · [#241]'. The file was edited in this commit (O9–O14 rows) but the stale `pending` header was left standing, contradicting the verified done state the rest of the unit asserts.\",\"severity\":\"low\",\"axis\":\"verify\"}]"
+}

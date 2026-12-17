@@ -34,6 +34,7 @@ import {
   blockedCommentAction,
   renderMergeReadyBody,
   receiptGateOutcome,
+  declaredGateAbsence,
 } from "../src/audit-pr-gate/index.mjs";
 import { receiptStatus, renderReceiptBody } from "../src/review-receipt/index.mjs";
 import { tempRoot } from "../../../scripts/temp-root.mjs";
@@ -546,6 +547,56 @@ test("a BLOCKED verdict posts one blocked receipt and re-auditing the same head 
   // A later head re-comments; MERGE-READY still posts its own marker.
   const moved = blockedCommentAction({ verdict: "BLOCKED", comments: [{ body }], headSha: "b".repeat(40) });
   assert.equal(moved.action, "post");
+});
+
+test("a declared gate absence on a missing receipt answers n/a, never a blocker (S9 consumer side)", () => {
+  const missing = { stdout: JSON.stringify({ status: "missing", verdict: "fail", blockers: ["gate receipt is missing"] }) };
+  // A named absence recorded at a unit/phase turns the missing receipt into n/a.
+  assert.deepEqual(receiptGateOutcome(missing, { absence: { unit: "812-review-system-fold", phase: "P3" } }), {
+    outcome: "n/a",
+    reason: "no handshake gate declared (absence recorded at 812-review-system-fold/P3)",
+  });
+  // Without a recorded absence, missing still fails — the declaration is the gate's own record.
+  assert.deepEqual(receiptGateOutcome(missing), { outcome: "fail", reason: "missing" });
+  assert.deepEqual(receiptGateOutcome(missing, { absence: null }), { outcome: "fail", reason: "missing" });
+  // The absence only rescues `missing`: a stale, invalid or degraded receipt stays a failure,
+  // and a hand-written stub is a judged failure by the judge's own answer.
+  const stale = { stdout: JSON.stringify({ status: "stale-manifest", verdict: "fail" }) };
+  assert.deepEqual(receiptGateOutcome(stale, { absence: { unit: "u", phase: "P1" } }), { outcome: "fail", reason: "stale-manifest" });
+  const invalid = { stdout: JSON.stringify({ status: "invalid", verdict: "fail" }) };
+  assert.deepEqual(receiptGateOutcome(invalid, { absence: { unit: "u", phase: "P1" } }), { outcome: "fail", reason: "invalid" });
+  const degraded = { stdout: JSON.stringify({ status: "current", verdict: "degraded" }) };
+  assert.equal(receiptGateOutcome(degraded, { absence: { unit: "u", phase: "P1" } }).outcome, "fail", "a degraded receipt stays invalid even with a recorded absence");
+});
+
+test("declaredGateAbsence reads a gate-ran mark with no manifest slot that names the absence", () => {
+  const dir = tempRoot("audit-pr-absence-");
+  const unitDir = path.join(dir, "docs", "features", "42-demo");
+  fs.mkdirSync(unitDir, { recursive: true });
+  const spec = ["# 42 — demo", "", "## Log", "", "- **G1** — 2026-12-16, GATE-RAN | HEAD " + SHA_A + " | `bun scripts/local-gate.mjs` | exit 0 — no handshake gate declared, ran the gate command directly", ""].join("\n");
+  fs.writeFileSync(path.join(unitDir, "SPEC.md"), spec);
+  const absence = declaredGateAbsence({ root: dir, unit: "42-demo" });
+  assert.ok(absence, "the absent mark is read as a declared absence");
+  assert.equal(absence.unit, "42-demo");
+  assert.equal(absence.phase, "no handshake gate declared, ran the gate command directly");
+  // A mark that carries a manifest slot is NOT an absence — a real receipt run proves one exists.
+  const withManifest = spec.replace("no handshake gate declared, ran the gate command directly", "manifest " + "c".repeat(64));
+  fs.writeFileSync(path.join(unitDir, "SPEC.md"), withManifest);
+  assert.equal(declaredGateAbsence({ root: dir, unit: "42-demo" }), null);
+  // No `no handshake gate` wording: a bare mark names no absence and does not rescue the gate.
+  const bare = spec.replace("no handshake gate declared, ran the gate command directly", "root suite green");
+  fs.writeFileSync(path.join(unitDir, "SPEC.md"), bare);
+  assert.equal(declaredGateAbsence({ root: dir, unit: "42-demo" }), null);
+});
+
+test("an n/a gate-receipt outcome does not block a MERGE-READY verdict", () => {
+  const sha = "a".repeat(40);
+  const gates = Object.fromEntries(GATE_NAMES.map((name) => [name, "pass"]));
+  const nfa = { outcome: "n/a", reason: "no handshake gate declared (absence recorded at 42-demo/P3)" };
+  const result = auditVerdict({ comments: [{ body: reviewBody({ sha, scope: "s", axes: "a", coverage: "c", invariants: "pass", proposals: "0", manual: "none" }) }], headSha: sha, gates: { ...gates, "gate-receipt": nfa } });
+  assert.equal(result.verdict, "MERGE-READY", JSON.stringify(result));
+  assert.equal(result.gates["gate-receipt"].outcome, "n/a");
+  assert.equal(result.blockers.length, 0);
 });
 
 test("the merge-ready receipt bytes are unchanged", () => {

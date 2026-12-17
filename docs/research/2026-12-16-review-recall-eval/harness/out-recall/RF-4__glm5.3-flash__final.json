@@ -1,0 +1,46 @@
+{
+ "id": "RF-4",
+ "model": "glm5.3-flash",
+ "layer": "final",
+ "ms": 36970,
+ "usage": {
+  "completion_tokens": 4443,
+  "prompt_tokens": 44166,
+  "total_tokens": 48609,
+  "completion_tokens_details": {
+   "reasoning_tokens": 3847
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 44160
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "packages/agentic-workflow/src/doc/sync.mjs",
+   "line": 217,
+   "title": "Post-COMMIT lease loss is reported as a rolled-back scan",
+   "detail": "The new `beat()` after `db.exec(\"COMMIT\")` throws LeaseLostError after the scan's writes are already durable, but the catch block still runs `db.exec(\"ROLLBACK\")` (a no-op against a committed txn) and retrieval.mjs's handler answers `fencedEnvelope(\"embed: lease lost mid-scan — the scan rolled back, no spend\")`. The scan was not rolled back and the spend (scan work) happened; worse, the throw also skips the manifest/chunker/chunk_limit meta writes and the manifest export that follow COMMIT, leaving committed chunk rows beside a stale manifest. The declared cause contradicts the store state it describes.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/src/doc/sync.mjs",
+   "line": 147,
+   "title": "Per-file heartbeats inside one uncommitted transaction cannot keep the lease alive externally",
+   "detail": "F51 makes the whole reap/insert pass one BEGIN…COMMIT, and the per-file `beat()` writes `doc_lease.heartbeat` on that same connection — invisible to other processes until COMMIT (the code's own comment admits: \"a write inside the scan's own transaction does not reach it before COMMIT\"). A scan that runs longer than the lease TTL (`fetchTimeoutMs × maxAttempts + 60 s`, e.g. 30 s × attempts + 60 s by default) therefore looks dead to a concurrent `openEmbedLease`, which takes the row over; the healthy scan then loses at its next `beat()` and is killed with LeaseLostError. The heartbeat seam the diff documents (\"a long cold scan never expires the lease it holds\") does not hold across the transaction window it exists to cover.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/src/doc/retrieval.mjs",
+   "line": 76,
+   "title": "embedPass discards the landed count on a mid-flight lease loss",
+   "detail": "embedPendingChunks' LeaseLostError path returns `{embedded, calls, model, rejected, leaseHeld: true}` — SPEC F1 states it \"answers `{leaseHeld: true}` with what had landed\". But embedPass maps it to `{ embedded: 0, degradations: [\"unavailable-embeddings-lease-held\"], rejected: null }`, hard-coding 0 and dropping `result.embedded` and `result.rejected`. The envelope then reports `embedded: 0` for a pass that may have landed batches (and paid the provider for them), and any rejections it hit are erased — the two passes' work is misreported exactly where the fix claims it is declared.",
+   "severity": "low",
+   "axis": "code"
+  }
+ ],
+ "raw": "[{\"file\":\"packages/agentic-workflow/src/doc/sync.mjs\",\"line\":217,\"title\":\"Post-COMMIT lease loss is reported as a rolled-back scan\",\"detail\":\"The new `beat()` after `db.exec(\\\"COMMIT\\\")` throws LeaseLostError after the scan's writes are already durable, but the catch block still runs `db.exec(\\\"ROLLBACK\\\")` (a no-op against a committed txn) and retrieval.mjs's handler answers `fencedEnvelope(\\\"embed: lease lost mid-scan — the scan rolled back, no spend\\\")`. The scan was not rolled back and the spend (scan work) happened; worse, the throw also skips the manifest/chunker/chunk_limit meta writes and the manifest export that follow COMMIT, leaving committed chunk rows beside a stale manifest. The declared cause contradicts the store state it describes.\",\"severity\":\"med\",\"axis\":\"code\"},{\"file\":\"packages/agentic-workflow/src/doc/sync.mjs\",\"line\":147,\"title\":\"Per-file heartbeats inside one uncommitted transaction cannot keep the lease alive externally\",\"detail\":\"F51 makes the whole reap/insert pass one BEGIN…COMMIT, and the per-file `beat()` writes `doc_lease.heartbeat` on that same connection — invisible to other processes until COMMIT (the code's own comment admits: \\\"a write inside the scan's own transaction does not reach it before COMMIT\\\"). A scan that runs longer than the lease TTL (`fetchTimeoutMs × maxAttempts + 60 s`, e.g. 30 s × attempts + 60 s by default) therefore looks dead to a concurrent `openEmbedLease`, which takes the row over; the healthy scan then loses at its next `beat()` and is killed with LeaseLostError. The heartbeat seam the diff documents (\\\"a long cold scan never expires the lease it holds\\\") does not hold across the transaction window it exists to cover.\",\"severity\":\"med\",\"axis\":\"code\"},{\"file\":\"packages/agentic-workflow/src/doc/retrieval.mjs\",\"line\":76,\"title\":\"embedPass discards the landed count on a mid-flight lease loss\",\"detail\":\"embedPendingChunks' LeaseLostError path returns `{embedded, calls, model, rejected, leaseHeld: true}` — SPEC F1 states it \\\"answers `{leaseHeld: true}` with what had landed\\\". But embedPass maps it to `{ embedded: 0, degradations: [\\\"unavailable-embeddings-lease-held\\\"], rejected: null }`, hard-coding 0 and dropping `result.embedded` and `result.rejected`. The envelope then reports `embedded: 0` for a pass that may have landed batches (and paid the provider for them), and any rejections it hit are erased — the two passes' work is misreported exactly where the fix claims it is declared.\",\"severity\":\"low\",\"axis\":\"code\"}]"
+}

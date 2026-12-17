@@ -1,0 +1,102 @@
+{
+ "id": "REV-6",
+ "model": "glm5.3-flash",
+ "layer": "raw",
+ "ms": 120634,
+ "usage": {
+  "completion_tokens": 11529,
+  "prompt_tokens": 87350,
+  "total_tokens": 98879,
+  "completion_tokens_details": {
+   "reasoning_tokens": 9551
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 87296
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "scripts/worktree-guard.mjs",
+   "line": 462,
+   "title": "In-scope live stamp downgrades the finding, contradicting the guard's own header",
+   "detail": "emit() checks liveness before the scoped branch: `if (live) { reports.push({ ... code: \"LIVE\" ... }); return; }` fires for a scoped entry too, so a live stamp on the pusher's OWN worktree yields a report and never a FINDING. The header states the opposite: \"An in-scope worktree is judged whatever its stamp: the pusher's own housekeeping is the pusher's.\" The external-verify receipt (probe 2) recorded the pre-correction behavior as contract — \"run under `--scope` naming it: still `FINDING … — STALE`, exit 1 (the pusher's own housekeeping is the pusher's)\" — and the correction batch (planning-correction doc, obligations C1–C7) records no row for this change; E11's two expectation corrections name the OUTSIDE suffix and the SKIP pin, not this. No suite pins the in-scope-live crossing either way (probe 2 itself notes \"no suite pins this crossing\"), so the delta is silent.",
+   "severity": "high",
+   "axis": "code"
+  },
+  {
+   "file": "scripts/worktree-guard.mjs",
+   "line": 352,
+   "title": "Liveness by bare pid is defeated by pid reuse",
+   "detail": "isLiveStamp() answers `stamp.host === os.hostname() && pidAlive(stamp.pid)` — pidAlive is just `process.kill(pid, 0)`. The stamp carries no process identity beyond the pid (no start time, no boot id, no cookie — the writer in worktree-session.ts records only contract/session/pid/host/updated). After a session dies, an unrelated long-lived process that inherits the recycled pid keeps the leftover worktree \"live\" forever on the pid half: the TTL half expires but the pid half answers first, so the sweep reports LIVE, never blocks, and `--prune` answers `SKIP … — live session` indefinitely. The stale-stamp reclaim (O9, the dead-stamp case with pid 4242 on another host) never exercises reuse on the same host.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "scripts/worktree-guard.mjs",
+   "line": 447,
+   "title": "A live stamp mutes the destructive-layout warning on the unscoped sweep",
+   "detail": "With no scope, emit() turns ANY finding with a live stamp into a `REPORT … — LIVE` line and the verdict PASSes — including ADMIN_NAMESPACE, whose own header text says the layout is where \"any `git worktree prune` deletes the container recursively, destroying the tree and its uncommitted work (exit 0, no warning)\". A session running inside `.git/worktrees/` now silences the one finding that exists to prompt relocation, on the manual sweep whose mandate the header restates (\"with no `--scope` the whole repository is the audit's own\"). The liveness rule was sanctioned for STALE/DETACHED housekeeping (S2: \"verdicts flip minute-to-minute\"), not for the data-destruction signature; no requirement in the SPEC quotes S2 as reaching ADMIN_NAMESPACE, and no test covers a stamped ADMIN_NAMESPACE fixture.",
+   "severity": "med",
+   "axis": "design"
+  },
+  {
+   "file": "scripts/worktree-guard.mjs",
+   "line": 385,
+   "title": "Ref scope's flat-name matcher hard-codes .worktrees, ignoring --home",
+   "detail": "scopeMatchers() builds `flat: path.join(root, \".worktrees\", branch.split(\"/\").join(\"-\"))` unconditionally, while the audit's legal home is `home ?? path.join(root, \".worktrees\")` and the suite's own fixtures pass `--home <root>/wts`. With a non-default `--home`, a ref scope's flat half points at a directory that is not the worktree home, so a mid-recreate worktree of the pushed unit (the exact case O3 exists for: \"a worktree of the pushed unit that lost its branch line ... is judged in scope, not excused as foreign\") is judged foreign — reported, never blocking — contradicting the header's \"a scoped run narrows *what blocks*, never what is checked\". The flat-name test only passes because it uses guardDefault (no --home).",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "scripts/worktree-guard.mjs",
+   "line": 648,
+   "title": "--json drops the foreign marker and SCOPE's path is not a path",
+   "detail": "The text output distinguishes foreign reports via the `· foreign to the audited scope` suffix and the internal `foreign: true` flag (used by the prune skip filter), but the --json mapping emits only `{ path, code, detail, ...session }` — `foreign` is stripped, so a machine consumer cannot tell a foreign report from an in-scope one. Additionally the SCOPE report pushes `{ path: token, code: \"SCOPE\", ... }` where token is a ref name (`fix/never-created`) or an absolute path — the `path` field's meaning silently changes shape per report code.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "scripts/local-gate.mjs",
+   "line": 828,
+   "title": "--scope <root> is decorative, and a ref matching only the primary suppresses the SCOPE disclosure",
+   "detail": "stepArgv appends `--scope root` \"so a full local run ... still judges the tree it measures\" (D2), but audit() skips entries[0] (the primary checkout) unconditionally — the primary is never a finding, so a scope naming it can never change a verdict. Worse, unmatchedScopes() counts a match against ANY entry including the primary: pushing from the primary checkout, `--scope refs/heads/<branch>` matches the primary's branch line, so no SCOPE report prints even though the scope audited nothing of the pushed unit's worktrees — the exact silent-audited-nothing shape advisory 1's fix (C1: \"a scope that names nothing must say so\") claims to close, reachable through the gate's own most common configuration.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "packages/pi-agentic-workflow/src/extension/index.ts",
+   "line": 752,
+   "title": "turn_start handler spawns git and rewrites the stamp on the session hot path",
+   "detail": "`pi.on(\"turn_start\", (_event, ctx) => stampWorktreeSessionFor(ctx))` runs stampWorktreeSession synchronously on every turn: stampPath() spawns `git rev-parse --path-format=absolute --git-dir` AND `--git-common-dir` (two execFileSync spawns), then writes and renames a file — per turn, before the turn's actual work. The SPEC's own non-functional row claims \"the admin-dir map is one `readdir` plus one small file read per worktree, no extra git spawn\" for the guard, but the writer's per-turn cost (two git spawns per turn for the whole session lifetime) is nowhere measured or declared.",
+   "severity": "low",
+   "axis": "perf"
+  },
+  {
+   "file": "packages/pi-agentic-workflow/src/extension/index.ts",
+   "line": 626,
+   "title": "session_start writes into the project's .git before any trust or consent gate",
+   "detail": "stampWorktreeSessionFor(ctx) runs as the first statement of the session_start handler, before the config-health read and with no isProjectTrusted() check — the surrounding wiring gates other effects on trust (toInvocationContext exposes isProjectTrusted; the consent commentary at the same handler says \"its consent is unknown, and the refusal says so\"). A session opened on any arbitrary repository now writes `aw-session.json` into that repo's `.git/worktrees/<name>/` admin dir without consent, a filesystem write the pre-#913 extension never performed on session_start.",
+   "severity": "low",
+   "axis": "security"
+  },
+  {
+   "file": "docs/workflow/SKILL_CONTEXT_BUDGETS.json",
+   "line": 33,
+   "title": "Section note contradicts the new exact-pin rows",
+   "detail": "The documents.note states \"Every ceiling is ceil(measured x 1.10) with its reason declared in sources\", while both new #913 rows state the opposite rule for the same file: \"Both ceilings are re-pinned to the exact measurement (the fix #571 precedent this page's own #913 row cites), never to `ceil(measured x 1.10)`\" and \"not to `ceil(measured x 1.10)`, which would grant 18 lines nobody asked for\". The section's own declared law and its two newest entries directly contradict.",
+   "severity": "low",
+   "axis": "brand"
+  },
+  {
+   "file": "docs/fix/913-worktree-guard-scoping/external-verify.md",
+   "line": 26,
+   "title": "Receipt notes contradict the shipped roadmap row in the same diff",
+   "detail": "The receipt's closing note asserts \"the roadmap row reads `in-progress`, which is the honest lifecycle state until merge\", but the same branch's docs/ROADMAP.md ships the #913 row as `done · [#957]` (and the SPEC's roadmap_summary frontmatter carries the same done wording). Both files are in this diff; the receipt's statement about the tree it verified is false at the tip.",
+   "severity": "low",
+   "axis": "brand"
+  }
+ ],
+ "raw": "[\n  {\"file\":\"scripts/worktree-guard.mjs\",\"line\":462,\"title\":\"In-scope live stamp downgrades the finding, contradicting the guard's own header\",\"detail\":\"emit() checks liveness before the scoped branch: `if (live) { reports.push({ ... code: \\\"LIVE\\\" ... }); return; }` fires for a scoped entry too, so a live stamp on the pusher's OWN worktree yields a report and never a FINDING. The header states the opposite: \\\"An in-scope worktree is judged whatever its stamp: the pusher's own housekeeping is the pusher's.\\\" The external-verify receipt (probe 2) recorded the pre-correction behavior as contract — \\\"run under `--scope` naming it: still `FINDING … — STALE`, exit 1 (the pusher's own housekeeping is the pusher's)\\\" — and the correction batch (planning-correction doc, obligations C1–C7) records no row for this change; E11's two expectation corrections name the OUTSIDE suffix and the SKIP pin, not this. No suite pins the in-scope-live crossing either way (probe 2 itself notes \\\"no suite pins this crossing\\\"), so the delta is silent.\",\"severity\":\"high\",\"axis\":\"code\"},\n  {\"file\":\"scripts/worktree-guard.mjs\",\"line\":352,\"title\":\"Liveness by bare pid is defeated by pid reuse\",\"detail\":\"isLiveStamp() answers `stamp.host === os.hostname() && pidAlive(stamp.pid)` — pidAlive is just `process.kill(pid, 0)`. The stamp carries no process identity beyond the pid (no start time, no boot id, no cookie — the writer in worktree-session.ts records only contract/session/pid/host/updated). After a session dies, an unrelated long-lived process that inherits the recycled pid keeps the leftover worktree \\\"live\\\" forever on the pid half: the TTL half expires but the pid half answers first, so the sweep reports LIVE, never blocks, and `--prune` answers `SKIP … — live session` indefinitely. The stale-stamp reclaim (O9, the dead-stamp case with pid 4242 on another host) never exercises reuse on the same host.\",\"severity\":\"med\",\"axis\":\"code\"},\n  {\"file\":\"scripts/worktree-guard.mjs\",\"line\":447,\"title\":\"A live stamp mutes the destructive-layout warning on the unscoped sweep\",\"detail\":\"With no scope, emit() turns ANY finding with a live stamp into a `REPORT … — LIVE` line and the verdict PASSes — including ADMIN_NAMESPACE, whose own header text says the layout is where \\\"any `git worktree prune` deletes the container recursively, destroying the tree and its uncommitted work (exit 0, no warning)\\\". A session running inside `.git/worktrees/` now silences the one finding that exists to prompt relocation, on the manual sweep whose mandate the header restates (\\\"with no `--scope` the whole repository is the audit's own\\\"). The liveness rule was sanctioned for STALE/DETACHED housekeeping (S2: \\\"verdicts flip minute-to-minute\\\"), not for the data-destruction signature; no requirement in the SPEC quotes S2 as reaching ADMIN_NAMESPACE, and no test covers a stamped ADMIN_NAMESPACE fixture.\",\"severity\":\"med\",\"axis\":\"design\"},\n  {\"file\":\"scripts/worktree-guard.mjs\",\"line\":385,\"title\":\"Ref scope's flat-name matcher hard-codes .worktrees, ignoring --home\",\"detail\":\"scopeMatchers() builds `flat: path.join(root, \\\".worktrees\\\", branch.split(\\\"/\\\").join(\\\"-\\\"))` unconditionally, while the audit's legal home is `home ?? path.join(root, \\\".worktrees\\\")` and the suite's own fixtures pass `--home <root>/wts`. With a non-default `--home`, a ref scope's flat half points at a directory that is not the worktree home, so a mid-recreate worktree of the pushed unit (the exact case O3 exists for: \\\"a worktree of the pushed unit that lost its branch line ... is judged in scope, not excused as foreign\\\") is judged foreign — reported, never blocking — contradicting the header's \\\"a scoped run narrows *what blocks*, never what is checked\\\". The flat-name test only passes because it uses guardDefault (no --home).\",\"severity\":\"med\",\"axis\":\"code\"},\n  {\"file\":\"scripts/worktree-guard.mjs\",\"line\":648,\"title\":\"--json drops the foreign marker and SCOPE's path is not a path\",\"detail\":\"The text output distinguishes foreign reports via the `· foreign to the audited scope` suffix and the internal `foreign: true` flag (used by the prune skip filter), but the --json mapping emits only `{ path, code, detail, ...session }` — `foreign` is stripped, so a machine consumer cannot tell a foreign report from an in-scope one. Additionally the SCOPE report pushes `{ path: token, code: \\\"SCOPE\\\", ... }` where token is a ref name (`fix/never-created`) or an absolute path — the `path` field's meaning silently changes shape per report code.\",\"severity\":\"low\",\"axis\":\"code\"},\n  {\"file\":\"scripts/local-gate.mjs\",\"line\":828,\"title\":\"--scope <root> is decorative, and a ref matching only the primary suppresses the SCOPE disclosure\",\"detail\":\"stepArgv appends `--scope root` \\\"so a full local run ... still judges the tree it measures\\\" (D2), but audit() skips entries[0] (the primary checkout) unconditionally — the primary is never a finding, so a scope naming it can never change a verdict. Worse, unmatchedScopes() counts a match against ANY entry including the primary: pushing from the primary checkout, `--scope refs/heads/<branch>` matches the primary's branch line, so no SCOPE report prints even though the scope audited nothing of the pushed unit's worktrees — the exact silent-audited-nothing shape advisory 1's fix (C1: \\\"a scope that names nothing must say so\\\") claims to close, reachable through the gate's own most common configuration.\",\"severity\":\"low\",\"axis\":\"code\"},\n  {\"file\":\"packages/pi-agentic-workflow/src/extension/index.ts\",\"line\":752,\"title\":\"turn_start handler spawns git and rewrites the stamp on the session hot path\",\"detail\":\"`pi.on(\\\"turn_start\\\", (_event, ctx) => stampWorktreeSessionFor(ctx))` runs stampWorktreeSession synchronously on every turn: stampPath() spawns `git rev-parse --path-format=absolute --git-dir` AND `--git-common-dir` (two execFileSync spawns), then writes and renames a file — per turn, before the turn's actual work. The SPEC's own non-functional row claims \\\"the admin-dir map is one `readdir` plus one small file read per worktree, no extra git spawn\\\" for the guard, but the writer's per-turn cost (two git spawns per turn for the whole session lifetime) is nowhere measured or declared.\",\"severity\":\"low\",\"axis\":\"perf\"},\n  {\"file\":\"packages/pi-agentic-workflow/src/extension/index.ts\",\"line\":626,\"title\":\"session_start writes into the project's .git before any trust or consent gate\",\"detail\":\"stampWorktreeSessionFor(ctx) runs as the first statement of the session_start handler, before the config-health read and with no isProjectTrusted() check — the surrounding wiring gates other effects on trust (toInvocationContext exposes isProjectTrusted; the consent commentary at the same handler says \\\"its consent is unknown, and the refusal says so\\\"). A session opened on any arbitrary repository now writes `aw-session.json` into that repo's `.git/worktrees/<name>/` admin dir without consent, a filesystem write the pre-#913 extension never performed on session_start.\",\"severity\":\"low\",\"axis\":\"security\"},\n  {\"file\":\"docs/workflow/SKILL_CONTEXT_BUDGETS.json\",\"line\":33,\"title\":\"Section note contradicts the new exact-pin rows\",\"detail\":\"The documents.note states \\\"Every ceiling is ceil(measured x 1.10) with its reason declared in sources\\\", while both new #913 rows state the opposite rule for the same file: \\\"Both ceilings are re-pinned to the exact measurement (the fix #571 precedent this page's own #913 row cites), never to `ceil(measured x 1.10)`\\\" and \\\"not to `ceil(measured x 1.10)`, which would grant 18 lines nobody asked for\\\". The section's own declared law and its two newest entries directly contradict.\",\"severity\":\"low\",\"axis\":\"brand\"},\n  {\"file\":\"docs/fix/913-worktree-guard-scoping/external-verify.md\",\"line\":26,\"title\":\"Receipt notes contradict the shipped roadmap row in the same diff\",\"detail\":\"The receipt's closing note asserts \\\"the roadmap row reads `in-progress`, which is the honest lifecycle state until merge\\\", but the same branch's docs/ROADMAP.md ships the #913 row as `done · [#957]` (and the SPEC's roadmap_summary frontmatter carries the same done wording). Both files are in this diff; the receipt's statement about the tree it verified is false at the tip.\",\"severity\":\"low\",\"axis\":\"brand\"}\n]"
+}

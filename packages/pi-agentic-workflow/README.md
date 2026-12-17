@@ -699,6 +699,9 @@ set of routes, and you can define as many as you like under `profiles`:
     the stage under the fallback profile instead.
   - `retryAfterSeconds`: how long a `flow` demotion lasts before the preferred
     profile is probed again (default `86400`, one day).
+  - `onCreditLimit`: `"fall-to-next"` (default) makes a 402
+    `model_credit_limit_reached` mid-turn fall to the next profile in the chain
+    instead of killing the run; `"stop"` keeps the run fatal.
 - **Rotation.** `/agentic-workflow-settings` is scope → profile → routes: pick the
   scope, pick the profile to edit, then edit its routes. `Rotate the active profile`
   moves a profile to the front of `profileOrder` and clears any recorded demotion.

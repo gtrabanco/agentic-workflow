@@ -1,0 +1,56 @@
+{
+ "id": "campaign__U1__mono-delegate__qwen3.6__r1",
+ "unit": "U1",
+ "job": "mono-delegate",
+ "model": "qwen3.6",
+ "run": 1,
+ "ms": 4061,
+ "usage": {
+  "completion_tokens": 627,
+  "prompt_tokens": 17951,
+  "total_tokens": 18578,
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "docs/fix/README.md",
+   "line": 28,
+   "title": "Stale context claim in fix index",
+   "detail": "Issue #179 row is marked `pending` but the Notes section explicitly states: 'the tracked issue is CLOSED while this row reads `pending`'. This is a brand/copy defect (honesty of claims) as the index misrepresents the state of the tracked issue.",
+   "severity": "med",
+   "axis": "brand"
+  },
+  {
+   "file": "docs/fix/README.md",
+   "line": 28,
+   "title": "Contradictory status in fix index",
+   "detail": "Issue #179 row has Status `pending` but Notes state 'the tracked issue is CLOSED'. The row should either be removed (as per 'Merged fixes are removed from this table') or the status should reflect the closure, or the issue reopened. Currently it is a broken contract between the index state and the reality described.",
+   "severity": "med",
+   "axis": "brand"
+  },
+  {
+   "file": "skills/execute-phase/SKILL.md",
+   "line": 1,
+   "title": "Placeholder in argument hint",
+   "detail": "The frontmatter `argument-hint` is `<NN-slug> [P<k>|step] [--max-attempts N] [--force]`. The term `step` is ambiguous and not defined in the hint itself, whereas the body clarifies `P<k>` is the step. This is a minor brand/copy defect (clarity), but more importantly, the hint uses `step` as a literal option in the bracket `[P<k>|step]` which contradicts the body's instruction 'Never infer a step ID absent from the triage block' and the specific format `P<k>`. It suggests `step` is a valid literal argument, which it is not.",
+   "severity": "low",
+   "axis": "brand"
+  },
+  {
+   "file": "skills/unit-lane/SKILL.md",
+   "line": 1,
+   "title": "Placeholder in argument hint",
+   "detail": "The frontmatter `argument-hint` is `<NN-slug | \"<idea>\"> [--retriage] | --fix <issue-number> | --from-issue <issue-number>`. The use of `|` inside the first bracket group `<NN-slug | \"<idea>\">` is syntactically confusing in a shell hint context, though common in docs. However, the body clarifies the forms. This is a low-severity brand/copy defect (clarity of interface hint).",
+   "severity": "low",
+   "axis": "brand"
+  }
+ ],
+ "raw": "[\n  {\n    \"file\": \"docs/fix/README.md\",\n    \"line\": 28,\n    \"title\": \"Stale context claim in fix index\",\n    \"detail\": \"Issue #179 row is marked `pending` but the Notes section explicitly states: 'the tracked issue is CLOSED while this row reads `pending`'. This is a brand/copy defect (honesty of claims) as the index misrepresents the state of the tracked issue.\",\n    \"severity\": \"med\",\n    \"axis\": \"brand\"\n  },\n  {\n    \"file\": \"docs/fix/README.md\",\n    \"line\": 28,\n    \"title\": \"Contradictory status in fix index\",\n    \"detail\": \"Issue #179 row has Status `pending` but Notes state 'the tracked issue is CLOSED'. The row should either be removed (as per 'Merged fixes are removed from this table') or the status should reflect the closure, or the issue reopened. Currently it is a broken contract between the index state and the reality described.\",\n    \"severity\": \"med\",\n    \"axis\": \"brand\"\n  },\n  {\n    \"file\": \"skills/execute-phase/SKILL.md\",\n    \"line\": 1,\n    \"title\": \"Placeholder in argument hint\",\n    \"detail\": \"The frontmatter `argument-hint` is `<NN-slug> [P<k>|step] [--max-attempts N] [--force]`. The term `step` is ambiguous and not defined in the hint itself, whereas the body clarifies `P<k>` is the step. This is a minor brand/copy defect (clarity), but more importantly, the hint uses `step` as a literal option in the bracket `[P<k>|step]` which contradicts the body's instruction 'Never infer a step ID absent from the triage block' and the specific format `P<k>`. It suggests `step` is a valid literal argument, which it is not.\",\n    \"severity\": \"low\",\n    \"axis\": \"brand\"\n  },\n  {\n    \"file\": \"skills/unit-lane/SKILL.md\",\n    \"line\": 1,\n    \"title\": \"Placeholder in argument hint\",\n    \"detail\": \"The frontmatter `argument-hint` is `<NN-slug | \\\"<idea>\\\"> [--retriage] | --fix <issue-number> | --from-issue <issue-number>`. The use of `|` inside the first bracket group `<NN-slug | \\\"<idea>\\\">` is syntactically confusing in a shell hint context, though common in docs. However, the body clarifies the forms. This is a low-severity brand/copy defect (clarity of interface hint).\",\n    \"severity\": \"low\",\n    \"axis\": \"brand\"\n  }\n]"
+}

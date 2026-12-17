@@ -1,0 +1,54 @@
+{
+ "id": "RF-6",
+ "model": "glm5.3-flash",
+ "layer": "raw",
+ "ms": 12349,
+ "usage": {
+  "completion_tokens": 1556,
+  "prompt_tokens": 6417,
+  "total_tokens": 7973,
+  "completion_tokens_details": {
+   "reasoning_tokens": 829
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": ".agentic-workflow/journal/20261124T162305Z-feat-703-agentic-workflow-doctor-narrative-local.md",
+   "line": 5,
+   "title": "Ceiling-growth claim contradicts the README diff bytes",
+   "detail": "The journal's Decisions claim 'The pi README addition spent the doc-layer ceiling (1368 > 1366), re-pinned to the exact measurement with its growth-source row', and SPEC G3/F2 repeat a 're-pinned packages/pi-agentic-workflow/README.md boundary'. But the rendered diff for packages/pi-agentic-workflow/README.md is a net SHRINK: it deletes 5 lines ('The installed skills tree is this package's own fact, published once per session into the AGENTIC_WORKFLOW_SKILLS_ROOT environment variable: … An --skills-root <dir> you pass explicitly always outranks it.') and adds 4 shorter lines. No growth source exists in this file's change, so the 1368 > 1366 re-pin justification names a growth that the diff does not contain — either the re-pin is unjustified or the growth came from an unlogged edit.",
+   "severity": "high",
+   "axis": "verify"
+  },
+  {
+   "file": ".agentic-workflow/journal/20261124T162305Z-feat-703-agentic-workflow-doctor-narrative-local.md",
+   "line": 2,
+   "title": "Commit-range SHA inconsistent with SPEC and Next",
+   "detail": "The journal's Commits row says the unit spans '21 (`c292b049…3cd96fba`)' — an 8-hex-char tip — while SPEC G3 records 'HEAD `3cd96fbaf`' (9 chars) and the journal's own Next names '3cd96fbaf+G3 docs'. The same commit is written with two different abbreviations (3cd96fba vs 3cd96fbaf); one of the two is not a valid prefix-resolvable ref as written, and the receipt cannot be verified against the gate it cites.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "packages/pi-agentic-workflow/README.md",
+   "line": 31,
+   "title": "Rewrite drops the --skills-root precedence fact from the pi README",
+   "detail": "The removed text explicitly documented the declare surface and its precedence: 'An `--skills-root <dir>` you pass explicitly always outranks it.' The replacement says only 'published once per session as AGENTIC_WORKFLOW_SKILLS_ROOT, so the crate's sensors resolve it by declaration, never a guessed layout.' The journal states 'No consumer config key added — flag + env is the declare surface', yet the pi-facing README no longer mentions --skills-root at all, so a Pi consumer reading this README learns the env var exists but not the flag or that an explicit flag outranks the published env value.",
+   "severity": "med",
+   "axis": "design"
+  },
+  {
+   "file": "packages/pi-agentic-workflow/README.md",
+   "line": 31,
+   "title": "README no longer says where the skills tree is published from",
+   "detail": "The deleted paragraph grounded the guarantee ('this package's own fact, published once per session'); the replacement asserts 'The installed skills tree is published once per session as AGENTIC_WORKFLOW_SKILLS_ROOT' without saying who publishes it or from where, leaving the reader unable to tell whether the variable is set by the pi extension, the crate, or the user — the ambiguity the original wording resolved.",
+   "severity": "low",
+   "axis": "brand"
+  }
+ ],
+ "raw": "[\n  {\"file\":\".agentic-workflow/journal/20261124T162305Z-feat-703-agentic-workflow-doctor-narrative-local.md\",\"line\":5,\"title\":\"Ceiling-growth claim contradicts the README diff bytes\",\"detail\":\"The journal's Decisions claim 'The pi README addition spent the doc-layer ceiling (1368 > 1366), re-pinned to the exact measurement with its growth-source row', and SPEC G3/F2 repeat a 're-pinned packages/pi-agentic-workflow/README.md boundary'. But the rendered diff for packages/pi-agentic-workflow/README.md is a net SHRINK: it deletes 5 lines ('The installed skills tree is this package's own fact, published once per session into the AGENTIC_WORKFLOW_SKILLS_ROOT environment variable: … An --skills-root <dir> you pass explicitly always outranks it.') and adds 4 shorter lines. No growth source exists in this file's change, so the 1368 > 1366 re-pin justification names a growth that the diff does not contain — either the re-pin is unjustified or the growth came from an unlogged edit.\",\"severity\":\"high\",\"axis\":\"verify\"},\n  {\"file\":\".agentic-workflow/journal/20261124T162305Z-feat-703-agentic-workflow-doctor-narrative-local.md\",\"line\":2,\"title\":\"Commit-range SHA inconsistent with SPEC and Next\",\"detail\":\"The journal's Commits row says the unit spans '21 (`c292b049…3cd96fba`)' — an 8-hex-char tip — while SPEC G3 records 'HEAD `3cd96fbaf`' (9 chars) and the journal's own Next names '3cd96fbaf+G3 docs'. The same commit is written with two different abbreviations (3cd96fba vs 3cd96fbaf); one of the two is not a valid prefix-resolvable ref as written, and the receipt cannot be verified against the gate it cites.\",\"severity\":\"low\",\"axis\":\"verify\"},\n  {\"file\":\"packages/pi-agentic-workflow/README.md\",\"line\":31,\"title\":\"Rewrite drops the --skills-root precedence fact from the pi README\",\"detail\":\"The removed text explicitly documented the declare surface and its precedence: 'An `--skills-root <dir>` you pass explicitly always outranks it.' The replacement says only 'published once per session as AGENTIC_WORKFLOW_SKILLS_ROOT, so the crate's sensors resolve it by declaration, never a guessed layout.' The journal states 'No consumer config key added — flag + env is the declare surface', yet the pi-facing README no longer mentions --skills-root at all, so a Pi consumer reading this README learns the env var exists but not the flag or that an explicit flag outranks the published env value.\",\"severity\":\"med\",\"axis\":\"design\"},\n  {\"file\":\"packages/pi-agentic-workflow/README.md\",\"line\":31,\"title\":\"README no longer says where the skills tree is published from\",\"detail\":\"The deleted paragraph grounded the guarantee ('this package's own fact, published once per session'); the replacement asserts 'The installed skills tree is published once per session as AGENTIC_WORKFLOW_SKILLS_ROOT' without saying who publishes it or from where, leaving the reader unable to tell whether the variable is set by the pi extension, the crate, or the user — the ambiguity the original wording resolved.\",\"severity\":\"low\",\"axis\":\"brand\"}\n]"
+}

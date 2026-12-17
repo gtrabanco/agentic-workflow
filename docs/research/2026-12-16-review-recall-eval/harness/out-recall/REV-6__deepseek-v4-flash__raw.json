@@ -1,0 +1,102 @@
+{
+ "id": "REV-6",
+ "model": "deepseek-v4-flash",
+ "layer": "raw",
+ "ms": 8221,
+ "usage": {
+  "completion_tokens": 1569,
+  "prompt_tokens": 90247,
+  "total_tokens": 91816,
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 256
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "scripts/worktree-guard.mjs",
+   "line": null,
+   "title": "--prune under a scope still runs the policy gate for foreign PRUNABLE findings",
+   "detail": "In main(), the live-skip loop was narrowed to in-scope/foreign, but the next block still reads `if (first.findings.some((finding) => finding.code === \"PRUNABLE\"))` — and `first.findings` only ever contains in-scope findings, so that is consistent; however the `skipped` array is also populated by the dirty-skip loop over `first.findings` only. The real gap: `unmatchedScopes` is computed against `entries` (which includes the primary checkout), so `--scope <primary path>` is reported as matched even though the primary is never audited — a scope naming only the primary checkout prints no SCOPE report and audits nothing.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "scripts/worktree-guard.mjs",
+   "line": null,
+   "title": "scopeMatchers treats an existing relative path as a path scope, so a branch name that collides with a directory is misread",
+   "detail": "`const looksLikePath = token.startsWith(\"/\") || token.startsWith(\".\"); if (looksLikePath || fs.existsSync(path.resolve(root, token)))` — a ref token like `main` or `fix/913-x` resolves against `root`; if a directory of that name exists in the repo root (e.g. a branch named `docs` or `scripts`), the token is silently treated as a path scope and the ref's worktree is never put in scope, degrading to a foreign REPORT with no SCOPE disclosure (the matcher did match the directory path? no — it matches nothing, so SCOPE fires, but the intended ref scope is lost).",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "scripts/worktree-guard.mjs",
+   "line": null,
+   "title": "isLiveStamp accepts a stamp with no session field and reports `session unknown`",
+   "detail": "`isLiveStamp` only checks `stamp.host === os.hostname() && pidAlive(stamp.pid)` or `now - stamp.updated <= liveTtl*1000`; a stamp object with `contract: worktree-session@1` but missing/empty `session` still marks the worktree live and prints `session unknown`, so a hand-written or truncated stamp can excuse a leftover. The writer always sets `session`, but the reader never validates it.",
+   "severity": "low",
+   "axis": "security"
+  },
+  {
+   "file": "packages/pi-agentic-workflow/src/worktree-session.ts",
+   "line": null,
+   "title": "Temp file name uses process.pid, not the injected deps.pid, and is not cleaned on rename failure of a stale temp",
+   "detail": "`const temporary = `${file}.${process.pid}.tmp`;` — the module's own seam is `deps.pid`, but the temp name uses the ambient `process.pid`, so two concurrent writers in the same process (or a test injecting pid) collide on the same temp path; the catch removes it, but a concurrent turn_start and session_start in the same process can race writeFile/rename on the same temp file.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "scripts/local-gate.mjs",
+   "line": null,
+   "title": "Hook builds refs_flag by unquoted word-splitting of pushed_refs",
+   "detail": "`pushed_refs=\"$pushed_refs $local_ref\"` then `for pushed_ref in $pushed_refs; do refs_flag=\"$refs_flag --push-ref $pushed_ref\"; done` — a ref name containing whitespace or glob characters (git allows some) is split/expanded by the shell, and `$refs_flag` is later expanded unquoted in the exec line, so a ref with a space would be split into two argv entries.",
+   "severity": "low",
+   "axis": "security"
+  },
+  {
+   "file": "docs/fix/913-worktree-guard-scoping/SPEC.md",
+   "line": null,
+   "title": "SPEC's `## Next` still points at P1's receipt after the unit is done",
+   "detail": "`## Next` reads \"P1's receipt: `scaffold-contract authoring` on this document, then the RED slice.\" while the Log records P1–P9, G1–G3, E8–E14 and the roadmap row is `done · [#957]`. The section is stale against the document's own state.",
+   "severity": "low",
+   "axis": "design"
+  },
+  {
+   "file": "docs/fix/913-worktree-guard-scoping/SPEC.md",
+   "line": null,
+   "title": "Obligations table still says the fix row lands through `ceremony roadmap row-upsert` while the Log says that op is absent",
+   "detail": "O12's validator/evidence names `ceremony roadmap row-upsert` as the fix-row writer, but Known pre-existing issue 4 and the journal record that `ceremony roadmap fixrow` is `unknown-op` in this pin and the row was settled through `agentic-workflow roadmap <file> fixrow <json> --expect <revision>` (issue #498). The obligation row was not updated to the writer actually used.",
+   "severity": "low",
+   "axis": "design"
+  },
+  {
+   "file": "docs/fix/913-worktree-guard-scoping/external-verify.md",
+   "line": null,
+   "title": "Receipt says the roadmap row reads `in-progress` while the branch's ROADMAP.md row is `done · [#957]`",
+   "detail": "The receipt's closing note states \"the roadmap row reads `in-progress`, which is the honest lifecycle state until merge\", but the diff to docs/ROADMAP.md sets the #913 row to `done · [#957]` and docs/generated/units.md likewise. The receipt is a record of its own time, but it is committed in the same branch as the row it contradicts.",
+   "severity": "low",
+   "axis": "design"
+  },
+  {
+   "file": "docs/workflow/WORKTREES.md",
+   "line": null,
+   "title": "Guide says the six signatures include OUTSIDE as enforced inside scope, contradicting the guard's report-only OUTSIDE",
+   "detail": "The new section states \"The six signatures (corrupted link, vanished directory, `ADMIN_NAMESPACE`, detached, merged-branch stale, and the outside-the-home location that only ever reports) are enforced **inside** the audited scope without exception\" — OUTSIDE is listed among the six yet is described as report-only, and the guard's emit() with `reportOnly: true` never pushes it to findings even in scope. The sentence reads as if OUTSIDE blocks in scope.",
+   "severity": "low",
+   "axis": "design"
+  },
+  {
+   "file": "scripts/worktree-guard.test.mjs",
+   "line": null,
+   "title": "New #913a cases assert `status === 0` with a template literal missing a closing paren in the message",
+   "detail": "`assert.equal(scoped.status, 0, `nothing the scope owns is broken (stdout: ${scoped.stdout}`);` — the message template is missing the closing `)` before the backtick (same in the OUTSIDE and prune cases). Cosmetic only, but the failure message is malformed.",
+   "severity": "low",
+   "axis": "code"
+  }
+ ],
+ "raw": "[{\"file\":\"scripts/worktree-guard.mjs\",\"line\":null,\"title\":\"--prune under a scope still runs the policy gate for foreign PRUNABLE findings\",\"detail\":\"In main(), the live-skip loop was narrowed to in-scope/foreign, but the next block still reads `if (first.findings.some((finding) => finding.code === \\\"PRUNABLE\\\"))` — and `first.findings` only ever contains in-scope findings, so that is consistent; however the `skipped` array is also populated by the dirty-skip loop over `first.findings` only. The real gap: `unmatchedScopes` is computed against `entries` (which includes the primary checkout), so `--scope <primary path>` is reported as matched even though the primary is never audited — a scope naming only the primary checkout prints no SCOPE report and audits nothing.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"scripts/worktree-guard.mjs\",\"line\":null,\"title\":\"scopeMatchers treats an existing relative path as a path scope, so a branch name that collides with a directory is misread\",\"detail\":\"`const looksLikePath = token.startsWith(\\\"/\\\") || token.startsWith(\\\".\\\"); if (looksLikePath || fs.existsSync(path.resolve(root, token)))` — a ref token like `main` or `fix/913-x` resolves against `root`; if a directory of that name exists in the repo root (e.g. a branch named `docs` or `scripts`), the token is silently treated as a path scope and the ref's worktree is never put in scope, degrading to a foreign REPORT with no SCOPE disclosure (the matcher did match the directory path? no — it matches nothing, so SCOPE fires, but the intended ref scope is lost).\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"scripts/worktree-guard.mjs\",\"line\":null,\"title\":\"isLiveStamp accepts a stamp with no session field and reports `session unknown`\",\"detail\":\"`isLiveStamp` only checks `stamp.host === os.hostname() && pidAlive(stamp.pid)` or `now - stamp.updated <= liveTtl*1000`; a stamp object with `contract: worktree-session@1` but missing/empty `session` still marks the worktree live and prints `session unknown`, so a hand-written or truncated stamp can excuse a leftover. The writer always sets `session`, but the reader never validates it.\",\"severity\":\"low\",\"axis\":\"security\"},{\"file\":\"packages/pi-agentic-workflow/src/worktree-session.ts\",\"line\":null,\"title\":\"Temp file name uses process.pid, not the injected deps.pid, and is not cleaned on rename failure of a stale temp\",\"detail\":\"`const temporary = `${file}.${process.pid}.tmp`;` — the module's own seam is `deps.pid`, but the temp name uses the ambient `process.pid`, so two concurrent writers in the same process (or a test injecting pid) collide on the same temp path; the catch removes it, but a concurrent turn_start and session_start in the same process can race writeFile/rename on the same temp file.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"scripts/local-gate.mjs\",\"line\":null,\"title\":\"Hook builds refs_flag by unquoted word-splitting of pushed_refs\",\"detail\":\"`pushed_refs=\\\"$pushed_refs $local_ref\\\"` then `for pushed_ref in $pushed_refs; do refs_flag=\\\"$refs_flag --push-ref $pushed_ref\\\"; done` — a ref name containing whitespace or glob characters (git allows some) is split/expanded by the shell, and `$refs_flag` is later expanded unquoted in the exec line, so a ref with a space would be split into two argv entries.\",\"severity\":\"low\",\"axis\":\"security\"},{\"file\":\"docs/fix/913-worktree-guard-scoping/SPEC.md\",\"line\":null,\"title\":\"SPEC's `## Next` still points at P1's receipt after the unit is done\",\"detail\":\"`## Next` reads \\\"P1's receipt: `scaffold-contract authoring` on this document, then the RED slice.\\\" while the Log records P1–P9, G1–G3, E8–E14 and the roadmap row is `done · [#957]`. The section is stale against the document's own state.\",\"severity\":\"low\",\"axis\":\"design\"},{\"file\":\"docs/fix/913-worktree-guard-scoping/SPEC.md\",\"line\":null,\"title\":\"Obligations table still says the fix row lands through `ceremony roadmap row-upsert` while the Log says that op is absent\",\"detail\":\"O12's validator/evidence names `ceremony roadmap row-upsert` as the fix-row writer, but Known pre-existing issue 4 and the journal record that `ceremony roadmap fixrow` is `unknown-op` in this pin and the row was settled through `agentic-workflow roadmap <file> fixrow <json> --expect <revision>` (issue #498). The obligation row was not updated to the writer actually used.\",\"severity\":\"low\",\"axis\":\"design\"},{\"file\":\"docs/fix/913-worktree-guard-scoping/external-verify.md\",\"line\":null,\"title\":\"Receipt says the roadmap row reads `in-progress` while the branch's ROADMAP.md row is `done · [#957]`\",\"detail\":\"The receipt's closing note states \\\"the roadmap row reads `in-progress`, which is the honest lifecycle state until merge\\\", but the diff to docs/ROADMAP.md sets the #913 row to `done · [#957]` and docs/generated/units.md likewise. The receipt is a record of its own time, but it is committed in the same branch as the row it contradicts.\",\"severity\":\"low\",\"axis\":\"design\"},{\"file\":\"docs/workflow/WORKTREES.md\",\"line\":null,\"title\":\"Guide says the six signatures include OUTSIDE as enforced inside scope, contradicting the guard's report-only OUTSIDE\",\"detail\":\"The new section states \\\"The six signatures (corrupted link, vanished directory, `ADMIN_NAMESPACE`, detached, merged-branch stale, and the outside-the-home location that only ever reports) are enforced **inside** the audited scope without exception\\\" — OUTSIDE is listed among the six yet is described as report-only, and the guard's emit() with `reportOnly: true` never pushes it to findings even in scope. The sentence reads as if OUTSIDE blocks in scope.\",\"severity\":\"low\",\"axis\":\"design\"},{\"file\":\"scripts/worktree-guard.test.mjs\",\"line\":null,\"title\":\"New #913a cases assert `status === 0` with a template literal missing a closing paren in the message\",\"detail\":\"`assert.equal(scoped.status, 0, `nothing the scope owns is broken (stdout: ${scoped.stdout}`);` — the message template is missing the closing `)` before the backtick (same in the OUTSIDE and prune cases). Cosmetic only, but the failure message is malformed.\",\"severity\":\"low\",\"axis\":\"code\"}]"
+}

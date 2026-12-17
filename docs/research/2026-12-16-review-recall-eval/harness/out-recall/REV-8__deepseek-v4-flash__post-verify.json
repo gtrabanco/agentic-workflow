@@ -1,0 +1,54 @@
+{
+ "id": "REV-8",
+ "model": "deepseek-v4-flash",
+ "layer": "post-verify",
+ "ms": 2832,
+ "usage": {
+  "completion_tokens": 564,
+  "prompt_tokens": 3711,
+  "total_tokens": 4275,
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 3584
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "skills/execute-phase/SKILL.md",
+   "line": 163,
+   "title": "Widened red-first rule dropped from the implement-step paragraph",
+   "detail": "The diff removes \"and so does every case line added beside its implementation\" from the implement-step paragraph, leaving only \"A new script+suite pair lands red-first\". The changeset claims the existing citation \"covers the widened rule with no new route budget\", but the paragraph now states a narrower obligation (pair-only) than the rule the gate enforces (commit-level case lines). A reader of this skill is told only the pair case; the widened case-line obligation is no longer cited here at all, so the claim that the citation covers it is contradicted by the bytes.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": ".changeset/806-red-first-in-file-additions.md",
+   "line": 27,
+   "title": "Changeset asserts a citation that the diff deletes",
+   "detail": "The changeset says \"`execute-phase`'s existing citation of the guide covers the widened rule with no new route budget\", yet the same branch's diff to skills/execute-phase/SKILL.md deletes the clause that carried the widened rule (\"and so does every case line added beside its implementation\"). The changeset describes the pre-diff state, not the shipped state.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": ".changeset/806-red-first-in-file-additions.md",
+   "line": 29,
+   "title": "Changeset claims nine test cases; corpus not in this diff",
+   "detail": "The changeset states \"`scripts/red-first.test.mjs` carries the corpus: nine cases pinning the failure states, the sanctioned orders, the grandfathering, the single-finding de-duplication, the scope boundary and the byte-stable report\", and describes a new commit-level case rule in `scripts/red-first.mjs`. Neither file appears in the branch diff (2 changed files: the changeset and execute-phase/SKILL.md), so the shipped change is documentation-only while the changeset advertises a gate implementation and its test corpus.",
+   "severity": "high",
+   "axis": "verify"
+  },
+  {
+   "file": ".changeset/806-red-first-in-file-additions.md",
+   "line": 1,
+   "title": "Patch bump for a gate-behaviour change",
+   "detail": "Frontmatter declares `\"@gtrabanco/pi-agentic-workflow\": patch` while the body describes a new gate rule that can now fail commits previously passing (`verdict: PASS` → finding) and a new cutoff mechanism. A behaviour-widening gate change is not a patch-level change under the repo's own semver framing.",
+   "severity": "low",
+   "axis": "design"
+  }
+ ],
+ "raw": "[{\"file\":\"skills/execute-phase/SKILL.md\",\"line\":163,\"title\":\"Widened red-first rule dropped from the implement-step paragraph\",\"detail\":\"The diff removes \\\"and so does every case line added beside its implementation\\\" from the implement-step paragraph, leaving only \\\"A new script+suite pair lands red-first\\\". The changeset claims the existing citation \\\"covers the widened rule with no new route budget\\\", but the paragraph now states a narrower obligation (pair-only) than the rule the gate enforces (commit-level case lines). A reader of this skill is told only the pair case; the widened case-line obligation is no longer cited here at all, so the claim that the citation covers it is contradicted by the bytes.\",\"severity\":\"med\",\"axis\":\"verify\"},{\"file\":\".changeset/806-red-first-in-file-additions.md\",\"line\":27,\"title\":\"Changeset asserts a citation that the diff deletes\",\"detail\":\"The changeset says \\\"`execute-phase`'s existing citation of the guide covers the widened rule with no new route budget\\\", yet the same branch's diff to skills/execute-phase/SKILL.md deletes the clause that carried the widened rule (\\\"and so does every case line added beside its implementation\\\"). The changeset describes the pre-diff state, not the shipped state.\",\"severity\":\"med\",\"axis\":\"verify\"},{\"file\":\".changeset/806-red-first-in-file-additions.md\",\"line\":29,\"title\":\"Changeset claims nine test cases; corpus not in this diff\",\"detail\":\"The changeset states \\\"`scripts/red-first.test.mjs` carries the corpus: nine cases pinning the failure states, the sanctioned orders, the grandfathering, the single-finding de-duplication, the scope boundary and the byte-stable report\\\", and describes a new commit-level case rule in `scripts/red-first.mjs`. Neither file appears in the branch diff (2 changed files: the changeset and execute-phase/SKILL.md), so the shipped change is documentation-only while the changeset advertises a gate implementation and its test corpus.\",\"severity\":\"high\",\"axis\":\"verify\"},{\"file\":\".changeset/806-red-first-in-file-additions.md\",\"line\":1,\"title\":\"Patch bump for a gate-behaviour change\",\"detail\":\"Frontmatter declares `\\\"@gtrabanco/pi-agentic-workflow\\\": patch` while the body describes a new gate rule that can now fail commits previously passing (`verdict: PASS` → finding) and a new cutoff mechanism. A behaviour-widening gate change is not a patch-level change under the repo's own semver framing.\",\"severity\":\"low\",\"axis\":\"design\"}]"
+}

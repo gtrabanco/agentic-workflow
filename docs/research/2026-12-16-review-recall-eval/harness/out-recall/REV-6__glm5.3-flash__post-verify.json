@@ -1,0 +1,78 @@
+{
+ "id": "REV-6",
+ "model": "glm5.3-flash",
+ "layer": "post-verify",
+ "ms": 76974,
+ "usage": {
+  "completion_tokens": 9410,
+  "prompt_tokens": 87350,
+  "total_tokens": 96760,
+  "completion_tokens_details": {
+   "reasoning_tokens": 7976
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 87296
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "scripts/worktree-guard.mjs",
+   "line": 76,
+   "title": "In-scope live stamp never blocks, contradicting the guard's own header",
+   "detail": "The header states: \"An in-scope worktree is judged whatever its stamp: the pusher's own housekeeping is the pusher's.\" But emit() checks liveness before scope: after `if (live && !scoped)` it runs `if (live) { reports.push({ ... code: \"LIVE\" ... }); return; }` before the `if (scoped) { ... findings.push(finding) }` branch — so a merged-and-clean worktree INSIDE the audited scope carrying a live stamp is a report-only LIVE line, exit 0, never a finding. This also silently flips the recorded external-verify probe 2 semantics (\"a merged-and-clean worktree carrying a live stamp for *this* pid, run under `--scope` naming it: still `FINDING … — STALE`, exit 1\") between verify head 772d14647 and the shipped correction head, and no suite pins the crossing (the verify itself noted \"no suite pins this crossing\"; the correction batch's E8/E11 record only the OUTSIDE suffix and the skip filter, not this flip).",
+   "severity": "high",
+   "axis": "code"
+  },
+  {
+   "file": "scripts/worktree-guard.mjs",
+   "line": 355,
+   "title": "Ref scope's flat-name mapping hardcodes .worktrees and ignores --home",
+   "detail": "`scopeMatchers(scopes, root)` builds the ref matcher's flat half as `path.join(root, \".worktrees\", branch.split(\"/\").join(\"-\"))`, but the audit's legal home is `home ?? path.join(root, \".worktrees\")` and parseArgs accepts `--home`. With a custom `--home` (exactly what the sibling suite's own fixtures use: `guard()` passes `--home <root>/wts`), a ref scope's flat-name half points at a directory that is not the legal home, so a mid-recreate worktree of the pushed unit under that home is misjudged as foreign (report-only) instead of in-scope — defeating O3/AC3's stated guarantee (\"a worktree of the pushed unit that lost its branch line mid-recreate is still judged, never excused as foreign\"). The AC3 case only passes because it uses `guardDefault` (the default home); the law is unvalidated under the flag the same parser ships.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "scripts/worktree-guard.mjs",
+   "line": 330,
+   "title": "Live-stamp attribution is an unauthenticated, forgeable file",
+   "detail": "`isLiveStamp` trusts `<common>/worktrees/<name>/aw-session.json` wholesale: any local process can write a stamp `{contract:\"worktree-session@1\", pid:<any live pid>, host:os.hostname(), updated:...}` — e.g. pid 1 — and its leftover worktree becomes permanently `REPORT … — LIVE`: never push-blocking and never pruned, on the scoped gate and the manual sweep alike. The recorded `session` id is never checked against anything live, and the pid-alive half has no recycle protection (a dead session's pid reused by an unrelated long-lived process keeps the stamp live indefinitely; the 900 s TTL only applies when the pid half fails). The whole foreign-worktree protection the issue asks for reduces to an unauthenticated marker any co-tenant on the shared box the threat model assumes can forge.",
+   "severity": "med",
+   "axis": "security"
+  },
+  {
+   "file": "scripts/test-timeout-allowlist.json",
+   "line": 88,
+   "title": "New 90000 ms bound is below the row's own recorded worst measure",
+   "detail": "The 2026-12-14 entry justifies `timeoutMs: 90000` as \"3.0x the recorded worst measure\" (the 30.4 s G3 kill). But the same row's 2026-12-07 re-measure #2 records the real-tree case killed at 90174 ms \"at its 90000 per-test wall\" under load 13 on this box class — an observed cost at or above the newly re-pinned bound. The claim \"3.0× the recorded worst measure\" cherry-picks the 2026-12-06 measure and contradicts the row's own measured history two entries earlier; the same kill can recur at exactly this bound.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/workflow/WORKTREES.md",
+   "line": 50,
+   "title": "Manual-sweep table cell contradicts the LIVE downgrade in the same section",
+   "detail": "The new table's manual-sweep row says a foreign worktree is \"a finding, fixed or skipped exactly as before\", yet the paragraph immediately below states a live stamp \"makes that worktree's signature a `REPORT … — LIVE` line\" on the sweep — i.e. the manual sweep no longer answers a finding for a stamped worktree, so it is not \"exactly as before\". Two current-truth sentences in the same new section disagree.",
+   "severity": "low",
+   "axis": "design"
+  },
+  {
+   "file": ".agentic-workflow/journal/20261214T021418Z-fix-913-worktree-guard-scoping-narrative-01a27191-bd56-777e-8e21-264820e94b6a.md",
+   "line": 4,
+   "title": "Journal fragment contradicts itself on commit and file counts",
+   "detail": "The fragment's header line records \"**Commits:** 30 … **Files:** 22 files\" while its own Summary line in the same entry says \"12 commits, 16 files, +1422/-44\" — numbers copied from an earlier state of the branch, so the committed session record carries two irreconcilable tallies for the same unit.",
+   "severity": "low",
+   "axis": "brand"
+  },
+  {
+   "file": "scripts/worktree-guard.mjs",
+   "line": 355,
+   "title": "Ref token colliding with an existing repo path is silently misclassified as a path scope",
+   "detail": "`scopeMatchers` classifies a token as a path when `token.startsWith(\"/\") || token.startsWith(\".\")` OR `fs.existsSync(path.resolve(root, token))`. A branch whose name coincides with a real path under the repo root (e.g. a branch literally named `docs` or `scripts`) is resolved as a path scope against `<root>/docs`, so the ref's flat-name and branch matching never run and the pushed unit's worktree is judged foreign — a silent narrowing of what blocks, with no SCOPE report because the mis-resolved matcher still 'matches' nothing but is not counted unmatched against entries it was meant to match by branch.",
+   "severity": "low",
+   "axis": "code"
+  }
+ ],
+ "raw": "[\n  {\"file\":\"scripts/worktree-guard.mjs\",\"line\":76,\"title\":\"In-scope live stamp never blocks, contradicting the guard's own header\",\"detail\":\"The header states: \\\"An in-scope worktree is judged whatever its stamp: the pusher's own housekeeping is the pusher's.\\\" But emit() checks liveness before scope: after `if (live && !scoped)` it runs `if (live) { reports.push({ ... code: \\\"LIVE\\\" ... }); return; }` before the `if (scoped) { ... findings.push(finding) }` branch — so a merged-and-clean worktree INSIDE the audited scope carrying a live stamp is a report-only LIVE line, exit 0, never a finding. This also silently flips the recorded external-verify probe 2 semantics (\\\"a merged-and-clean worktree carrying a live stamp for *this* pid, run under `--scope` naming it: still `FINDING … — STALE`, exit 1\\\") between verify head 772d14647 and the shipped correction head, and no suite pins the crossing (the verify itself noted \\\"no suite pins this crossing\\\"; the correction batch's E8/E11 record only the OUTSIDE suffix and the skip filter, not this flip).\",\"severity\":\"high\",\"axis\":\"code\"},\n  {\"file\":\"scripts/worktree-guard.mjs\",\"line\":355,\"title\":\"Ref scope's flat-name mapping hardcodes .worktrees and ignores --home\",\"detail\":\"`scopeMatchers(scopes, root)` builds the ref matcher's flat half as `path.join(root, \\\".worktrees\\\", branch.split(\\\"/\\\").join(\\\"-\\\"))`, but the audit's legal home is `home ?? path.join(root, \\\".worktrees\\\")` and parseArgs accepts `--home`. With a custom `--home` (exactly what the sibling suite's own fixtures use: `guard()` passes `--home <root>/wts`), a ref scope's flat-name half points at a directory that is not the legal home, so a mid-recreate worktree of the pushed unit under that home is misjudged as foreign (report-only) instead of in-scope — defeating O3/AC3's stated guarantee (\\\"a worktree of the pushed unit that lost its branch line mid-recreate is still judged, never excused as foreign\\\"). The AC3 case only passes because it uses `guardDefault` (the default home); the law is unvalidated under the flag the same parser ships.\",\"severity\":\"med\",\"axis\":\"code\"},\n  {\"file\":\"scripts/worktree-guard.mjs\",\"line\":330,\"title\":\"Live-stamp attribution is an unauthenticated, forgeable file\",\"detail\":\"`isLiveStamp` trusts `<common>/worktrees/<name>/aw-session.json` wholesale: any local process can write a stamp `{contract:\\\"worktree-session@1\\\", pid:<any live pid>, host:os.hostname(), updated:...}` — e.g. pid 1 — and its leftover worktree becomes permanently `REPORT … — LIVE`: never push-blocking and never pruned, on the scoped gate and the manual sweep alike. The recorded `session` id is never checked against anything live, and the pid-alive half has no recycle protection (a dead session's pid reused by an unrelated long-lived process keeps the stamp live indefinitely; the 900 s TTL only applies when the pid half fails). The whole foreign-worktree protection the issue asks for reduces to an unauthenticated marker any co-tenant on the shared box the threat model assumes can forge.\",\"severity\":\"med\",\"axis\":\"security\"},\n  {\"file\":\"scripts/test-timeout-allowlist.json\",\"line\":88,\"title\":\"New 90000 ms bound is below the row's own recorded worst measure\",\"detail\":\"The 2026-12-14 entry justifies `timeoutMs: 90000` as \\\"3.0x the recorded worst measure\\\" (the 30.4 s G3 kill). But the same row's 2026-12-07 re-measure #2 records the real-tree case killed at 90174 ms \\\"at its 90000 per-test wall\\\" under load 13 on this box class — an observed cost at or above the newly re-pinned bound. The claim \\\"3.0× the recorded worst measure\\\" cherry-picks the 2026-12-06 measure and contradicts the row's own measured history two entries earlier; the same kill can recur at exactly this bound.\",\"severity\":\"med\",\"axis\":\"verify\"},\n  {\"file\":\"docs/workflow/WORKTREES.md\",\"line\":50,\"title\":\"Manual-sweep table cell contradicts the LIVE downgrade in the same section\",\"detail\":\"The new table's manual-sweep row says a foreign worktree is \\\"a finding, fixed or skipped exactly as before\\\", yet the paragraph immediately below states a live stamp \\\"makes that worktree's signature a `REPORT … — LIVE` line\\\" on the sweep — i.e. the manual sweep no longer answers a finding for a stamped worktree, so it is not \\\"exactly as before\\\". Two current-truth sentences in the same new section disagree.\",\"severity\":\"low\",\"axis\":\"design\"},\n  {\"file\":\".agentic-workflow/journal/20261214T021418Z-fix-913-worktree-guard-scoping-narrative-01a27191-bd56-777e-8e21-264820e94b6a.md\",\"line\":4,\"title\":\"Journal fragment contradicts itself on commit and file counts\",\"detail\":\"The fragment's header line records \\\"**Commits:** 30 … **Files:** 22 files\\\" while its own Summary line in the same entry says \\\"12 commits, 16 files, +1422/-44\\\" — numbers copied from an earlier state of the branch, so the committed session record carries two irreconcilable tallies for the same unit.\",\"severity\":\"low\",\"axis\":\"brand\"},\n  {\"file\":\"scripts/worktree-guard.mjs\",\"line\":355,\"title\":\"Ref token colliding with an existing repo path is silently misclassified as a path scope\",\"detail\":\"`scopeMatchers` classifies a token as a path when `token.startsWith(\\\"/\\\") || token.startsWith(\\\".\\\")` OR `fs.existsSync(path.resolve(root, token))`. A branch whose name coincides with a real path under the repo root (e.g. a branch literally named `docs` or `scripts`) is resolved as a path scope against `<root>/docs`, so the ref's flat-name and branch matching never run and the pushed unit's worktree is judged foreign — a silent narrowing of what blocks, with no SCOPE report because the mis-resolved matcher still 'matches' nothing but is not counted unmatched against entries it was meant to match by branch.\",\"severity\":\"low\",\"axis\":\"code\"}\n]"
+}

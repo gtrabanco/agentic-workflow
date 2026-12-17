@@ -1,0 +1,54 @@
+{
+ "id": "RF-5",
+ "model": "glm5.3-flash",
+ "layer": "post-verify",
+ "ms": 15175,
+ "usage": {
+  "completion_tokens": 1947,
+  "prompt_tokens": 7044,
+  "total_tokens": 8991,
+  "completion_tokens_details": {
+   "reasoning_tokens": 1237
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md",
+   "line": 203,
+   "title": "O6 validator for phase-lint omits the declared per-test bound",
+   "detail": "O6 declares phase-lint's budget as '30s per test + 240s suite' in scripts/test-timeout-allowlist.json, and the sibling entries' validators do exercise their declared bounds (`bun test --timeout=30000 scripts/ceremony-findings-ledger.test.mjs`, `bun test --timeout=120000 scripts/red-first.test.mjs`), but the phase-lint validator runs `bun test scripts/phase-lint.test.mjs` with no --timeout flag — so the declared 30s per-test allowance is never exercised by the row's own validator; the run proves nothing about the bound it declares.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md",
+   "line": 279,
+   "title": "E10's RED evidence uses a different pattern than the O4/O5 validator",
+   "detail": "O4 and O5 both gate on `rg 'reads [0-9]+ and' docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md` matching nothing, but E10 records the RED as `rg 'reads 175' …` matching SPEC.md:200. The recorded red/green evidence does not run the validator the obligations rows actually specify; a surviving 'reads 176 and…'-style pin (the new current value) would pass E10's recorded check while failing O5's, or vice versa — the two patterns are not shown equivalent.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/729-workflow-doctor-battery/SPEC.md",
+   "line": 281,
+   "title": "E11 whole-repo cross-check covers only one gate environment",
+   "detail": "E11 records only `env -u AGENTIC_WORKFLOW_SKILLS_ROOT bun scripts/run-root-suite.mjs` (144/144). O2/AC3 require the gate green in BOTH environments, and this unit's entire purpose is environment-insensitivity; the with-declaration arm (`env AGENTIC_WORKFLOW_SKILLS_ROOT=$(pwd)/skills …`) is not re-run at the batch head after the allowlist changes, so the correction batch's own evidence does not close the both-environments claim at the shipped head.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md",
+   "line": 203,
+   "title": "O6 'each with its measured cost' is not what the evidence measures",
+   "detail": "O6 claims the allowlist entries carry 'each with its measured cost', but E10's standalone runs measure 25.4s/36.4s (ceremony-findings-ledger), 53.0s (phase-lint) and 25.65s (red-first) — all far below the declared 30s-per-test/240s-suite, 120s-per-test/240s-suite bounds. The bounds were set from contention kills (G3/G4, load 8-19), not from the costs E10 records; the row's stated basis ('measured cost') contradicts the evidence lines it cites, which measure idle-box cost.",
+   "severity": "low",
+   "axis": "verify"
+  }
+ ],
+ "raw": "[{\"file\":\"docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md\",\"line\":203,\"title\":\"O6 validator for phase-lint omits the declared per-test bound\",\"detail\":\"O6 declares phase-lint's budget as '30s per test + 240s suite' in scripts/test-timeout-allowlist.json, and the sibling entries' validators do exercise their declared bounds (`bun test --timeout=30000 scripts/ceremony-findings-ledger.test.mjs`, `bun test --timeout=120000 scripts/red-first.test.mjs`), but the phase-lint validator runs `bun test scripts/phase-lint.test.mjs` with no --timeout flag — so the declared 30s per-test allowance is never exercised by the row's own validator; the run proves nothing about the bound it declares.\",\"severity\":\"med\",\"axis\":\"verify\"},{\"file\":\"docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md\",\"line\":279,\"title\":\"E10's RED evidence uses a different pattern than the O4/O5 validator\",\"detail\":\"O4 and O5 both gate on `rg 'reads [0-9]+ and' docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md` matching nothing, but E10 records the RED as `rg 'reads 175' …` matching SPEC.md:200. The recorded red/green evidence does not run the validator the obligations rows actually specify; a surviving 'reads 176 and…'-style pin (the new current value) would pass E10's recorded check while failing O5's, or vice versa — the two patterns are not shown equivalent.\",\"severity\":\"low\",\"axis\":\"verify\"},{\"file\":\"docs/fix/729-workflow-doctor-battery/SPEC.md\",\"line\":281,\"title\":\"E11 whole-repo cross-check covers only one gate environment\",\"detail\":\"E11 records only `env -u AGENTIC_WORKFLOW_SKILLS_ROOT bun scripts/run-root-suite.mjs` (144/144). O2/AC3 require the gate green in BOTH environments, and this unit's entire purpose is environment-insensitivity; the with-declaration arm (`env AGENTIC_WORKFLOW_SKILLS_ROOT=$(pwd)/skills …`) is not re-run at the batch head after the allowlist changes, so the correction batch's own evidence does not close the both-environments claim at the shipped head.\",\"severity\":\"low\",\"axis\":\"verify\"},{\"file\":\"docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md\",\"line\":203,\"title\":\"O6 'each with its measured cost' is not what the evidence measures\",\"detail\":\"O6 claims the allowlist entries carry 'each with its measured cost', but E10's standalone runs measure 25.4s/36.4s (ceremony-findings-ledger), 53.0s (phase-lint) and 25.65s (red-first) — all far below the declared 30s-per-test/240s-suite, 120s-per-test/240s-suite bounds. The bounds were set from contention kills (G3/G4, load 8-19), not from the costs E10 records; the row's stated basis ('measured cost') contradicts the evidence lines it cites, which measure idle-box cost.\",\"severity\":\"low\",\"axis\":\"verify\"}]"
+}

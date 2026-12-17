@@ -1,0 +1,78 @@
+{
+ "id": "RF-2",
+ "model": "glm5.3-flash",
+ "layer": "post-verify",
+ "ms": 20919,
+ "usage": {
+  "completion_tokens": 2738,
+  "prompt_tokens": 14337,
+  "total_tokens": 17075,
+  "completion_tokens_details": {
+   "reasoning_tokens": 1676
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "docs/LOGS.md",
+   "line": 28,
+   "title": "Append-only journal edited in place",
+   "detail": "The file's own contract says \"Newest entries go at the **bottom** (chronological, append-only). Don't edit or tidy past entries — they're a record.\" Yet the diff rewrites the past 2026-09-02T19:39:52Z entry in place (Commits, Summary, and Next lines all changed, e.g. \"merged via PR #158\" → \"PR #158 OPEN, awaiting the human merge\"). The correction itself may be warranted, but performing it by mutating a past entry contradicts the journal's stated invariant; the honest route is a dated correction entry.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "docs/LOGS.md",
+   "line": 36,
+   "title": "Rewritten entry now contradicts the execution receipts on `Closes #157`",
+   "detail": "The edited 19:39:52 entry claims \"PR #158 opened with `Closes #157`\". But progress.md Execution receipt v2 (same branch) states \"PR #158 carries no `Closes #157` line and no forge closing link (`closingIssuesReferences` empty)\" and receipt v4 says the body was only amended later (fold F11, commit `237c11d6`). The in-place edit retroactively asserts a state that the unit's own receipts prove was false at PR-open time.",
+   "severity": "med",
+   "axis": "brand"
+  },
+  {
+   "file": "docs/LOGS.md",
+   "line": 210,
+   "title": "Duplicate plan-fix entry asserts \"PR #158 merged\" against forge-verified OPEN",
+   "detail": "The new 2026-09-03T01:30:00Z entry states \"a previous session already completed the full plan-review-fold-execution cycle for issue #157 (PR #158 merged)\", while the same diff's F14 correction establishes via `gh pr view 158 --json state` → OPEN (`mergedAt: null`). The stale \"merged\" claim is left standing in a newly appended entry even as F14 corrects it elsewhere.",
+   "severity": "med",
+   "axis": "brand"
+  },
+  {
+   "file": "docs/fix/157-claude-skills-self-mount/review-findings.md",
+   "line": 16,
+   "title": "F14–F18 marked `folded: yes` contradicting the session log's `folded: no`",
+   "detail": "The 2026-09-03T02:00:00Z LOGS.md entry says \"Persisted F14–F18 to unit fold ledger (`folded: no`, pending /loop-review-fold)\", but review-findings.md at tip shows F14–F18 rows with `folded: yes`. Two pieces of the same diff assert opposite fold states for the same findings; one ledger is wrong.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/157-claude-skills-self-mount/ACCEPTANCE.md",
+   "line": 15,
+   "title": "Frozen validator amended to absorb out-of-allowlist scope creep instead of reverting it",
+   "detail": "F15's own text (SPEC.md Amendments row) says \"docs/LOGS.md commit added to branch diff outside unit allowlist\". The fold response was to re-freeze the frozen AC9 manifest a fourth time (v1→v2→v3→v4) adding `docs/LOGS\\.md` to the exclusion list, rather than reverting the out-of-scope commit. Each review cycle has now widened the frozen filter (add `\\.claude/skills`, add `$` anchors, add `docs/LOGS\\.md`), and the path-enumeration allowlist will re-fail on the next bookkeeping surface (e.g. a root-level `review-findings.md` or `CHANGELOG.md` commit), re-opening the loop the amendment claims to close.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/LOGS.md",
+   "line": 57,
+   "title": "Chronological ordering broken: 2026-07-02 entry now sits below September entries",
+   "detail": "The file instructs \"Newest entries go at the **bottom** (chronological, append-only)\", but the diff inserts the 2026-09-02T19:41:00Z triage entry directly above the 2026-07-02T15:31:12Z entry, leaving a July entry after multiple September entries. The removed `---` separator (F18) had been masking the misordering; removing it without reordering makes the violation visible.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "docs/fix/157-claude-skills-self-mount/review-findings.md",
+   "line": 21,
+   "title": "Ledger file lacks trailing newline",
+   "detail": "Both base and tip end with \"\\ No newline at end of file\"; the append of F14–F18 reproduced the defect instead of fixing it, and every future append will diff as a modification of the last row rather than an addition.",
+   "severity": "low",
+   "axis": "code"
+  }
+ ],
+ "raw": "[\n  {\"file\":\"docs/LOGS.md\",\"line\":28,\"title\":\"Append-only journal edited in place\",\"detail\":\"The file's own contract says \\\"Newest entries go at the **bottom** (chronological, append-only). Don't edit or tidy past entries — they're a record.\\\" Yet the diff rewrites the past 2026-09-02T19:39:52Z entry in place (Commits, Summary, and Next lines all changed, e.g. \\\"merged via PR #158\\\" → \\\"PR #158 OPEN, awaiting the human merge\\\"). The correction itself may be warranted, but performing it by mutating a past entry contradicts the journal's stated invariant; the honest route is a dated correction entry.\",\"severity\":\"med\",\"axis\":\"code\"},\n  {\"file\":\"docs/LOGS.md\",\"line\":36,\"title\":\"Rewritten entry now contradicts the execution receipts on `Closes #157`\",\"detail\":\"The edited 19:39:52 entry claims \\\"PR #158 opened with `Closes #157`\\\". But progress.md Execution receipt v2 (same branch) states \\\"PR #158 carries no `Closes #157` line and no forge closing link (`closingIssuesReferences` empty)\\\" and receipt v4 says the body was only amended later (fold F11, commit `237c11d6`). The in-place edit retroactively asserts a state that the unit's own receipts prove was false at PR-open time.\",\"severity\":\"med\",\"axis\":\"brand\"},\n  {\"file\":\"docs/LOGS.md\",\"line\":210,\"title\":\"Duplicate plan-fix entry asserts \\\"PR #158 merged\\\" against forge-verified OPEN\",\"detail\":\"The new 2026-09-03T01:30:00Z entry states \\\"a previous session already completed the full plan-review-fold-execution cycle for issue #157 (PR #158 merged)\\\", while the same diff's F14 correction establishes via `gh pr view 158 --json state` → OPEN (`mergedAt: null`). The stale \\\"merged\\\" claim is left standing in a newly appended entry even as F14 corrects it elsewhere.\",\"severity\":\"med\",\"axis\":\"brand\"},\n  {\"file\":\"docs/fix/157-claude-skills-self-mount/review-findings.md\",\"line\":16,\"title\":\"F14–F18 marked `folded: yes` contradicting the session log's `folded: no`\",\"detail\":\"The 2026-09-03T02:00:00Z LOGS.md entry says \\\"Persisted F14–F18 to unit fold ledger (`folded: no`, pending /loop-review-fold)\\\", but review-findings.md at tip shows F14–F18 rows with `folded: yes`. Two pieces of the same diff assert opposite fold states for the same findings; one ledger is wrong.\",\"severity\":\"med\",\"axis\":\"verify\"},\n  {\"file\":\"docs/fix/157-claude-skills-self-mount/ACCEPTANCE.md\",\"line\":15,\"title\":\"Frozen validator amended to absorb out-of-allowlist scope creep instead of reverting it\",\"detail\":\"F15's own text (SPEC.md Amendments row) says \\\"docs/LOGS.md commit added to branch diff outside unit allowlist\\\". The fold response was to re-freeze the frozen AC9 manifest a fourth time (v1→v2→v3→v4) adding `docs/LOGS\\\\.md` to the exclusion list, rather than reverting the out-of-scope commit. Each review cycle has now widened the frozen filter (add `\\\\.claude/skills`, add `$` anchors, add `docs/LOGS\\\\.md`), and the path-enumeration allowlist will re-fail on the next bookkeeping surface (e.g. a root-level `review-findings.md` or `CHANGELOG.md` commit), re-opening the loop the amendment claims to close.\",\"severity\":\"med\",\"axis\":\"verify\"},\n  {\"file\":\"docs/LOGS.md\",\"line\":57,\"title\":\"Chronological ordering broken: 2026-07-02 entry now sits below September entries\",\"detail\":\"The file instructs \\\"Newest entries go at the **bottom** (chronological, append-only)\\\", but the diff inserts the 2026-09-02T19:41:00Z triage entry directly above the 2026-07-02T15:31:12Z entry, leaving a July entry after multiple September entries. The removed `---` separator (F18) had been masking the misordering; removing it without reordering makes the violation visible.\",\"severity\":\"low\",\"axis\":\"code\"},\n  {\"file\":\"docs/fix/157-claude-skills-self-mount/review-findings.md\",\"line\":21,\"title\":\"Ledger file lacks trailing newline\",\"detail\":\"Both base and tip end with \\\"\\\\ No newline at end of file\\\"; the append of F14–F18 reproduced the defect instead of fixing it, and every future append will diff as a modification of the last row rather than an addition.\",\"severity\":\"low\",\"axis\":\"code\"}\n]"
+}

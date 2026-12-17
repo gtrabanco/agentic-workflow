@@ -1,0 +1,102 @@
+{
+ "id": "RF-7",
+ "model": "deepseek-v4-flash",
+ "layer": "post-verify",
+ "ms": 7586,
+ "usage": {
+  "completion_tokens": 1790,
+  "prompt_tokens": 54326,
+  "total_tokens": 56116,
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 54272
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "packages/agentic-workflow/src/machine-ledger/index.mjs",
+   "line": null,
+   "title": "isForeignEntry exempts a rename whose source is empty/blank",
+   "detail": "`isForeignEntry` returns `entry.renamed && !isMachineLedgerExempt(entryPath(entry.target))` when `entry.path === \"\"`. A porcelain line whose source cell is empty (e.g. `R   -> docs/LOGS.md`, or a line shorter than 3 chars where `rest` is empty) is therefore treated as exempt whenever the destination is a ledger path, so a malformed/truncated rename line silently disappears from every dirty-tree verdict instead of staying foreign. The guard should treat an empty source as foreign, not as exempt.",
+   "severity": "med",
+   "axis": "security"
+  },
+  {
+   "file": "packages/agentic-workflow/src/machine-ledger/index.mjs",
+   "line": null,
+   "title": "porcelainEntry splits a rename at the first ` -> ` even when the source path itself contains the arrow",
+   "detail": "The comment claims 'Split at the first arrow, so a destination that itself carries one stays whole', but `rest.indexOf(\" -> \")` splits at the FIRST arrow, so a rename whose *source* path contains ` -> ` (e.g. `R  evil -> docs/a.txt -> docs/LOGS.md`) yields `path = \"evil\"` and `target = \"docs/a.txt -> docs/LOGS.md\"`; the destination is then judged as a whole string that is not a ledger path, and the real destination is never tested. The same first-arrow split is duplicated in `auto-log-session.ts` (`rest.slice(rest.indexOf(\" -> \") + ...)`), so the two readers can disagree with git's own quoting of the arrow.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/src/machine-ledger/index.mjs",
+   "line": null,
+   "title": "cUnquote decodes non-ASCII bytes one code unit at a time and mis-handles surrogate pairs",
+   "detail": "`bytes.push(...Buffer.from(body[index], \"utf8\"))` iterates by UTF-16 code unit; a quoted path containing an astral character (surrogate pair) is pushed as two separate 3-byte UTF-8 sequences, producing U+FFFD replacement bytes instead of the original character, so the unquoted path no longer matches the ledger literal and the exemption silently fails (or a foreign path is misjudged).",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/src/machine-ledger/index.mjs",
+   "line": null,
+   "title": "evictDeadLock returns `locked` for a stale lock whose holder is alive, but retakes a lock that is not stale and not alive",
+   "detail": "The branch structure is inverted relative to the stated rule: when `stale` is true and the holder is alive, control falls through to `retakeLock` (which fails with `locked` — fine), but when `stale` is false the function returns `locked` *without* checking `lockHolderAlive`, so a lock left by a dead writer that is younger than `LOCK_STALE_MS` blocks every commit for the full stale window even though the pid is provably dead. The doc comment says 'a stale lock is evicted only once its pid is provably dead', which is satisfied, but the dead-but-fresh case is never evicted and the test only covers the stale case.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/src/runner/ceremony/tier.mjs",
+   "line": null,
+   "title": "tier dirty list filters by raw `line.slice(3).trim()` path, not the shared porcelain reader",
+   "detail": "`scopePaths` still parses porcelain itself (`line.slice(3).trim()`) and passes the raw cell to `isMachineLedgerExempt`, so a C-quoted ledger path (`\"docs/workflow/TIER_COST.md\"` is not quoted, but a quoted path with escapes is) or a rename line `R  a -> docs/LOGS.md` is judged by the whole `a -> docs/LOGS.md` string and is NOT exempt — the tier classifier still sees the machine row as a high-risk edit, contradicting the LEDGERS.md claim that these surfaces 'run the same filter (`isMachineLedgerExempt`) rather than a porcelain test of their own'.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/src/runner/lib.mjs",
+   "line": null,
+   "title": "cleanCheck filters with `d.file.trim()` on the raw porcelain cell, so a rename into a ledger stays dirty",
+   "detail": "`cleanCheck` maps `file: l.slice(3)` and filters `!isMachineLedgerExempt(d.file.trim())`. For `R  old.txt -> docs/LOGS.md` the cell is `old.txt -> docs/LOGS.md`, which is not a ledger path, so the rename is reported dirty — while `foreignPorcelainLines`/`foreignStatusPaths` treat the same line as foreign too (consistent), but for `R  docs/LOGS.md -> docs/LOGS.md`-style both-exempt renames the two readers disagree: the shared reader exempts it, `cleanCheck` does not. The module also never unquotes C-quoted paths, so a quoted ledger path is not exempt here.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "packages/pi-agentic-workflow/src/auto-log-session.ts",
+   "line": null,
+   "title": "collectFiles drops the rename source and never unquotes, diverging from the shared porcelain reader",
+   "detail": "The new code re-implements the porcelain parse inline (`line.slice(3)`, `rest.indexOf(\" -> \")`) instead of using the shared `porcelainEntry`/`entryPath` reader, so a C-quoted path (`\"caf\\303\\251.txt\"`) is passed to `isMachineLedgerExempt` with its quotes and escapes intact and a quoted ledger path is not exempt; the same duplication is the drift the module's own header warns about ('one owner for the shape, imported, not copied').",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/test/machine-ledger-commit.test.mjs",
+   "line": null,
+   "title": "Tautological assertion in the --json test",
+   "detail": "`assert.deepEqual(JSON.parse(quiet.out), JSON.parse(quiet.out), \"stdout stays the envelope\")` compares a value to itself and can never fail; the intended check (that stdout is a single valid envelope) is not actually asserted.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "packages/agentic-workflow/test/machine-ledger-commit.test.mjs",
+   "line": null,
+   "title": "New test case reuses the AM-10 id already taken by the journal-check case",
+   "detail": "`auto-log-session.test.mjs` now has two tests titled `AM-10`: the new `AM-10 a pending machine-owned ledger row is not this session's work` and the pre-existing `AM-10 the journal check is a real check, not a promise about the config`. Duplicate case ids make the suite's own id vocabulary ambiguous.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "packages/agentic-workflow/src/machine-ledger/index.mjs",
+   "line": null,
+   "title": "`unsweepable` is returned for a zone that mixes literal and pattern rows, refusing the literal rows too",
+   "detail": "`if (selected.some((row) => row.paths === undefined) || literals.length === 0)` returns `unsweepable` for the whole selection. `zone: \"writer-step\"` selects `roadmap`, `budgets`, `repo-state` (literal) plus `unit-ledgers` (pattern), so a caller asking to sweep the writer-step zone gets exit 1 and commits nothing, even though three of the four rows are sweepable. The test pins this as intended ('a zone mixing literal and pattern rows is refused, not half-swept'), but the CLI usage text only says 'a class that names no literal path', not that a mixed zone is refused wholesale.",
+   "severity": "low",
+   "axis": "design"
+  }
+ ],
+ "raw": "[{\"file\":\"packages/agentic-workflow/src/machine-ledger/index.mjs\",\"line\":null,\"title\":\"isForeignEntry exempts a rename whose source is empty/blank\",\"detail\":\"`isForeignEntry` returns `entry.renamed && !isMachineLedgerExempt(entryPath(entry.target))` when `entry.path === \\\"\\\"`. A porcelain line whose source cell is empty (e.g. `R   -> docs/LOGS.md`, or a line shorter than 3 chars where `rest` is empty) is therefore treated as exempt whenever the destination is a ledger path, so a malformed/truncated rename line silently disappears from every dirty-tree verdict instead of staying foreign. The guard should treat an empty source as foreign, not as exempt.\",\"severity\":\"med\",\"axis\":\"security\"},{\"file\":\"packages/agentic-workflow/src/machine-ledger/index.mjs\",\"line\":null,\"title\":\"porcelainEntry splits a rename at the first ` -> ` even when the source path itself contains the arrow\",\"detail\":\"The comment claims 'Split at the first arrow, so a destination that itself carries one stays whole', but `rest.indexOf(\\\" -> \\\")` splits at the FIRST arrow, so a rename whose *source* path contains ` -> ` (e.g. `R  evil -> docs/a.txt -> docs/LOGS.md`) yields `path = \\\"evil\\\"` and `target = \\\"docs/a.txt -> docs/LOGS.md\\\"`; the destination is then judged as a whole string that is not a ledger path, and the real destination is never tested. The same first-arrow split is duplicated in `auto-log-session.ts` (`rest.slice(rest.indexOf(\\\" -> \\\") + ...)`), so the two readers can disagree with git's own quoting of the arrow.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"packages/agentic-workflow/src/machine-ledger/index.mjs\",\"line\":null,\"title\":\"cUnquote decodes non-ASCII bytes one code unit at a time and mis-handles surrogate pairs\",\"detail\":\"`bytes.push(...Buffer.from(body[index], \\\"utf8\\\"))` iterates by UTF-16 code unit; a quoted path containing an astral character (surrogate pair) is pushed as two separate 3-byte UTF-8 sequences, producing U+FFFD replacement bytes instead of the original character, so the unquoted path no longer matches the ledger literal and the exemption silently fails (or a foreign path is misjudged).\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"packages/agentic-workflow/src/machine-ledger/index.mjs\",\"line\":null,\"title\":\"evictDeadLock returns `locked` for a stale lock whose holder is alive, but retakes a lock that is not stale and not alive\",\"detail\":\"The branch structure is inverted relative to the stated rule: when `stale` is true and the holder is alive, control falls through to `retakeLock` (which fails with `locked` — fine), but when `stale` is false the function returns `locked` *without* checking `lockHolderAlive`, so a lock left by a dead writer that is younger than `LOCK_STALE_MS` blocks every commit for the full stale window even though the pid is provably dead. The doc comment says 'a stale lock is evicted only once its pid is provably dead', which is satisfied, but the dead-but-fresh case is never evicted and the test only covers the stale case.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"packages/agentic-workflow/src/runner/ceremony/tier.mjs\",\"line\":null,\"title\":\"tier dirty list filters by raw `line.slice(3).trim()` path, not the shared porcelain reader\",\"detail\":\"`scopePaths` still parses porcelain itself (`line.slice(3).trim()`) and passes the raw cell to `isMachineLedgerExempt`, so a C-quoted ledger path (`\\\"docs/workflow/TIER_COST.md\\\"` is not quoted, but a quoted path with escapes is) or a rename line `R  a -> docs/LOGS.md` is judged by the whole `a -> docs/LOGS.md` string and is NOT exempt — the tier classifier still sees the machine row as a high-risk edit, contradicting the LEDGERS.md claim that these surfaces 'run the same filter (`isMachineLedgerExempt`) rather than a porcelain test of their own'.\",\"severity\":\"med\",\"axis\":\"code\"},{\"file\":\"packages/agentic-workflow/src/runner/lib.mjs\",\"line\":null,\"title\":\"cleanCheck filters with `d.file.trim()` on the raw porcelain cell, so a rename into a ledger stays dirty\",\"detail\":\"`cleanCheck` maps `file: l.slice(3)` and filters `!isMachineLedgerExempt(d.file.trim())`. For `R  old.txt -> docs/LOGS.md` the cell is `old.txt -> docs/LOGS.md`, which is not a ledger path, so the rename is reported dirty — while `foreignPorcelainLines`/`foreignStatusPaths` treat the same line as foreign too (consistent), but for `R  docs/LOGS.md -> docs/LOGS.md`-style both-exempt renames the two readers disagree: the shared reader exempts it, `cleanCheck` does not. The module also never unquotes C-quoted paths, so a quoted ledger path is not exempt here.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"packages/pi-agentic-workflow/src/auto-log-session.ts\",\"line\":null,\"title\":\"collectFiles drops the rename source and never unquotes, diverging from the shared porcelain reader\",\"detail\":\"The new code re-implements the porcelain parse inline (`line.slice(3)`, `rest.indexOf(\\\" -> \\\")`) instead of using the shared `porcelainEntry`/`entryPath` reader, so a C-quoted path (`\\\"caf\\\\303\\\\251.txt\\\"`) is passed to `isMachineLedgerExempt` with its quotes and escapes intact and a quoted ledger path is not exempt; the same duplication is the drift the module's own header warns about ('one owner for the shape, imported, not copied').\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"packages/agentic-workflow/test/machine-ledger-commit.test.mjs\",\"line\":null,\"title\":\"Tautological assertion in the --json test\",\"detail\":\"`assert.deepEqual(JSON.parse(quiet.out), JSON.parse(quiet.out), \\\"stdout stays the envelope\\\")` compares a value to itself and can never fail; the intended check (that stdout is a single valid envelope) is not actually asserted.\",\"severity\":\"low\",\"axis\":\"verify\"},{\"file\":\"packages/agentic-workflow/test/machine-ledger-commit.test.mjs\",\"line\":null,\"title\":\"New test case reuses the AM-10 id already taken by the journal-check case\",\"detail\":\"`auto-log-session.test.mjs` now has two tests titled `AM-10`: the new `AM-10 a pending machine-owned ledger row is not this session's work` and the pre-existing `AM-10 the journal check is a real check, not a promise about the config`. Duplicate case ids make the suite's own id vocabulary ambiguous.\",\"severity\":\"low\",\"axis\":\"verify\"},{\"file\":\"packages/agentic-workflow/src/machine-ledger/index.mjs\",\"line\":null,\"title\":\"`unsweepable` is returned for a zone that mixes literal and pattern rows, refusing the literal rows too\",\"detail\":\"`if (selected.some((row) => row.paths === undefined) || literals.length === 0)` returns `unsweepable` for the whole selection. `zone: \\\"writer-step\\\"` selects `roadmap`, `budgets`, `repo-state` (literal) plus `unit-ledgers` (pattern), so a caller asking to sweep the writer-step zone gets exit 1 and commits nothing, even though three of the four rows are sweepable. The test pins this as intended ('a zone mixing literal and pattern rows is refused, not half-swept'), but the CLI usage text only says 'a class that names no literal path', not that a mixed zone is refused wholesale.\",\"severity\":\"low\",\"axis\":\"design\"}]"
+}

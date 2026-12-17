@@ -1,0 +1,94 @@
+{
+ "id": "RF-2",
+ "model": "deepseek-v4-flash",
+ "layer": "raw",
+ "ms": 9925,
+ "usage": {
+  "completion_tokens": 1422,
+  "prompt_tokens": 14742,
+  "total_tokens": 16164,
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 256
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "docs/LOGS.md",
+   "line": null,
+   "title": "Session log entries out of chronological order",
+   "detail": "The file's own rule states \"Newest entries go at the **bottom** (chronological, append-only)\". The diff inserts `## 2026-09-03T01:30:00Z` and `## 2026-09-03T02:00:00Z` entries *above* the existing `## 2026-09-03T00:00:00Z` entry, so the journal now reads 01:30 → 02:00 → 00:00. The 02:00 entry is also placed before the 00:00 one it references (\"see the entry immediately below\").",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "docs/LOGS.md",
+   "line": null,
+   "title": "Log entry claims PR #158 was merged while the same file says it is OPEN",
+   "detail": "The 2026-09-03T01:30:00Z entry states \"a previous session already completed the full plan-review-fold-execution cycle for issue #157 (PR #158 merged)\" and its Next line says \"issue #157 may already be resolved via PR #158 merged\". The 19:39:52Z entry in the same file was corrected to \"PR #158 OPEN, awaiting the human merge (forge-verified ... review finding F14)\". The F14 correction was applied to one entry only; the contradictory claim survives.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "docs/LOGS.md",
+   "line": null,
+   "title": "F14 correction rewrites a past entry, violating the append-only rule",
+   "detail": "Header: \"Don't edit or tidy past entries — they're a record.\" The diff edits the 2026-09-02T19:39:52Z entry in place (Commits line, Summary, Next) to insert \"(earlier text claimed \\\"merged\\\"; forge-verified ... F14)\" rather than appending a correcting entry. The same edit also deletes a stray `---` separator block, which is the F18 fix, applied by rewriting history instead of appending.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "docs/fix/157-claude-skills-self-mount/ACCEPTANCE.md",
+   "line": 15,
+   "title": "AC9 validator loosened to exempt docs/LOGS.md, a file the unit itself edits",
+   "detail": "The frozen manifest's quality floor says \"Do not remove, skip, loosen, or rewrite a validator to manufacture PASS.\" AC9's exclusion alternation gained `docs/LOGS\\.md$` (diff line 15 and the Commands block), and the stated reason in SPEC.md's Amendments row is that log commits \"re-fail a finished unit on every unrelated log commit and re-opens the review loop\" — i.e. the validator was widened so the branch passes. The unit's own diff touches docs/LOGS.md, so the exemption is self-serving, not merely bookkeeping.",
+   "severity": "high",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/157-claude-skills-self-mount/progress.md",
+   "line": null,
+   "title": "Receipt v4 claims the F14–F18 fold is closed while the ledger still marks them pending",
+   "detail": "progress.md: \"This receipt closes the F14–F18 fold: F14 log entries corrected ... F16/F17 resolved by this commit+push; F18 duplicate `---` separator removed.\" review-findings.md rows F14–F18 all read `folded: yes`, but the 2026-09-03T02:00:00Z LOGS entry states \"Persisted F14–F18 to unit fold ledger (`folded: no`, pending /loop-review-fold)\" and \"Ledger append left uncommitted\". Two contradicting records of the same fold state.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/157-claude-skills-self-mount/progress.md",
+   "line": null,
+   "title": "Receipt v4 reports the AC9 validator as PASS with exit 1",
+   "detail": "\"re-running the validator yields no output (exit 1)\" is presented as the passing result. `grep` exits 1 when it matches nothing, so the pipeline's exit status is 1 on success — the receipt records a failing exit code as the PASS evidence without noting the inversion, and the manifest's AC9 row still specifies \"→ no output\" with no exit-code expectation.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/157-claude-skills-self-mount/SPEC.md",
+   "line": null,
+   "title": "SPEC Issue section asserts a closing link the branch's own log says was absent",
+   "detail": "SPEC.md: \"The PR closes it via `Closes #157`.\" The 2026-09-03T00:00:00Z LOGS entry records \"PR #158 lacks `Closes #157` in its body (verified via `closingIssuesReferences` API — empty; issue #157 still OPEN)\", and progress.md Execution receipt v3 repeats \"PR #158 does not auto-close #157 (no `Closes #157` in the body)\". The SPEC text was never amended to match; only the PR body was (F11), and the SPEC still carries the unqualified claim.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/157-claude-skills-self-mount/review-findings.md",
+   "line": null,
+   "title": "Ledger rows cite line numbers that no longer exist after the fold",
+   "detail": "F14 points at `docs/LOGS.md:36-40`, F17 at `docs/LOGS.md:43-52`, F18 at `docs/LOGS.md:28-31`. In the tip content the 19:39:52Z entry begins at line 30 and the 19:41:00Z entry at line 36; the cited ranges do not correspond to the entries they describe, and F17's \"working tree, uncommitted\" rows are now committed.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "docs/fix/157-claude-skills-self-mount/review-findings.md",
+   "line": null,
+   "title": "Ledger file still has no trailing newline",
+   "detail": "The diff ends with `\\ No newline at end of file` on the added F18 row, so the append preserved the missing final newline rather than fixing it; the file remains malformed for line-oriented tooling.",
+   "severity": "low",
+   "axis": "code"
+  }
+ ],
+ "raw": "[{\"file\":\"docs/LOGS.md\",\"line\":null,\"title\":\"Session log entries out of chronological order\",\"detail\":\"The file's own rule states \\\"Newest entries go at the **bottom** (chronological, append-only)\\\". The diff inserts `## 2026-09-03T01:30:00Z` and `## 2026-09-03T02:00:00Z` entries *above* the existing `## 2026-09-03T00:00:00Z` entry, so the journal now reads 01:30 → 02:00 → 00:00. The 02:00 entry is also placed before the 00:00 one it references (\\\"see the entry immediately below\\\").\",\"severity\":\"med\",\"axis\":\"code\"},{\"file\":\"docs/LOGS.md\",\"line\":null,\"title\":\"Log entry claims PR #158 was merged while the same file says it is OPEN\",\"detail\":\"The 2026-09-03T01:30:00Z entry states \\\"a previous session already completed the full plan-review-fold-execution cycle for issue #157 (PR #158 merged)\\\" and its Next line says \\\"issue #157 may already be resolved via PR #158 merged\\\". The 19:39:52Z entry in the same file was corrected to \\\"PR #158 OPEN, awaiting the human merge (forge-verified ... review finding F14)\\\". The F14 correction was applied to one entry only; the contradictory claim survives.\",\"severity\":\"med\",\"axis\":\"code\"},{\"file\":\"docs/LOGS.md\",\"line\":null,\"title\":\"F14 correction rewrites a past entry, violating the append-only rule\",\"detail\":\"Header: \\\"Don't edit or tidy past entries — they're a record.\\\" The diff edits the 2026-09-02T19:39:52Z entry in place (Commits line, Summary, Next) to insert \\\"(earlier text claimed \\\\\\\"merged\\\\\\\"; forge-verified ... F14)\\\" rather than appending a correcting entry. The same edit also deletes a stray `---` separator block, which is the F18 fix, applied by rewriting history instead of appending.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"docs/fix/157-claude-skills-self-mount/ACCEPTANCE.md\",\"line\":15,\"title\":\"AC9 validator loosened to exempt docs/LOGS.md, a file the unit itself edits\",\"detail\":\"The frozen manifest's quality floor says \\\"Do not remove, skip, loosen, or rewrite a validator to manufacture PASS.\\\" AC9's exclusion alternation gained `docs/LOGS\\\\.md$` (diff line 15 and the Commands block), and the stated reason in SPEC.md's Amendments row is that log commits \\\"re-fail a finished unit on every unrelated log commit and re-opens the review loop\\\" — i.e. the validator was widened so the branch passes. The unit's own diff touches docs/LOGS.md, so the exemption is self-serving, not merely bookkeeping.\",\"severity\":\"high\",\"axis\":\"verify\"},{\"file\":\"docs/fix/157-claude-skills-self-mount/progress.md\",\"line\":null,\"title\":\"Receipt v4 claims the F14–F18 fold is closed while the ledger still marks them pending\",\"detail\":\"progress.md: \\\"This receipt closes the F14–F18 fold: F14 log entries corrected ... F16/F17 resolved by this commit+push; F18 duplicate `---` separator removed.\\\" review-findings.md rows F14–F18 all read `folded: yes`, but the 2026-09-03T02:00:00Z LOGS entry states \\\"Persisted F14–F18 to unit fold ledger (`folded: no`, pending /loop-review-fold)\\\" and \\\"Ledger append left uncommitted\\\". Two contradicting records of the same fold state.\",\"severity\":\"med\",\"axis\":\"verify\"},{\"file\":\"docs/fix/157-claude-skills-self-mount/progress.md\",\"line\":null,\"title\":\"Receipt v4 reports the AC9 validator as PASS with exit 1\",\"detail\":\"\\\"re-running the validator yields no output (exit 1)\\\" is presented as the passing result. `grep` exits 1 when it matches nothing, so the pipeline's exit status is 1 on success — the receipt records a failing exit code as the PASS evidence without noting the inversion, and the manifest's AC9 row still specifies \\\"→ no output\\\" with no exit-code expectation.\",\"severity\":\"low\",\"axis\":\"verify\"},{\"file\":\"docs/fix/157-claude-skills-self-mount/SPEC.md\",\"line\":null,\"title\":\"SPEC Issue section asserts a closing link the branch's own log says was absent\",\"detail\":\"SPEC.md: \\\"The PR closes it via `Closes #157`.\\\" The 2026-09-03T00:00:00Z LOGS entry records \\\"PR #158 lacks `Closes #157` in its body (verified via `closingIssuesReferences` API — empty; issue #157 still OPEN)\\\", and progress.md Execution receipt v3 repeats \\\"PR #158 does not auto-close #157 (no `Closes #157` in the body)\\\". The SPEC text was never amended to match; only the PR body was (F11), and the SPEC still carries the unqualified claim.\",\"severity\":\"low\",\"axis\":\"verify\"},{\"file\":\"docs/fix/157-claude-skills-self-mount/review-findings.md\",\"line\":null,\"title\":\"Ledger rows cite line numbers that no longer exist after the fold\",\"detail\":\"F14 points at `docs/LOGS.md:36-40`, F17 at `docs/LOGS.md:43-52`, F18 at `docs/LOGS.md:28-31`. In the tip content the 19:39:52Z entry begins at line 30 and the 19:41:00Z entry at line 36; the cited ranges do not correspond to the entries they describe, and F17's \\\"working tree, uncommitted\\\" rows are now committed.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"docs/fix/157-claude-skills-self-mount/review-findings.md\",\"line\":null,\"title\":\"Ledger file still has no trailing newline\",\"detail\":\"The diff ends with `\\\\ No newline at end of file` on the added F18 row, so the append preserved the missing final newline rather than fixing it; the file remains malformed for line-oriented tooling.\",\"severity\":\"low\",\"axis\":\"code\"}]"
+}

@@ -1,0 +1,70 @@
+{
+ "id": "REV-7",
+ "model": "glm5.3-flash",
+ "layer": "final",
+ "ms": 47293,
+ "usage": {
+  "completion_tokens": 6197,
+  "prompt_tokens": 62713,
+  "total_tokens": 68910,
+  "completion_tokens_details": {
+   "reasoning_tokens": 5108
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 62592
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "docs/ROADMAP.md",
+   "line": 290,
+   "title": "#935 row flipped to `done` against the unit's own gate",
+   "detail": "The diff adds `| [#935] | journal-write-time-redaction | done |` to `## Fixes`, but the unit's own SPEC (E11) states the opposite: \"The `## Fixes` row is deliberately left `in-progress`: the owner is the external verifier, so the `done` flip (`done · [#936](…)`, the legend's own 'PR open, awaiting merge') and the row's removal after the merge are the owner's acts, not this session's.\" The landed row is also missing the PR link the stated flip format requires, and the journal fragment (22:56Z) still says \"Owner external verification of PR #936\" is pending. The row records a state the branch's own evidence contradicts.",
+   "severity": "high",
+   "axis": "verify"
+  },
+  {
+   "file": "packages/agentic-workflow/src/credential-shapes/index.mjs",
+   "line": null,
+   "title": "Placeholder substring check leaves credential-named values in clear",
+   "detail": "`placeholderFault` uses `lowered.includes(word)` over PLACEHOLDER_WORDS which contains \"password\", \"secret\", \"token\". So `PASSWORD=Password1!` (lowered payload contains \"password\"), `SECRET=my_secret_value`, or `TOKEN=token123` all return a placeholder fault and are left byte-identical — live-looking credentials pass the writer's filter in clear. This contradicts the module header's own claim: \"any credential-named assignment with a non-placeholder payload of three characters or more is redacted\", and AC5's framing that the writer's floor is \"stricter than the scanner's\". The suite's benign controls only pin `password=changeme`/`token=placeholder`; no case exercises a real value that merely contains a placeholder word, so the gap is untested.",
+   "severity": "med",
+   "axis": "security"
+  },
+  {
+   "file": "docs/fix/935-journal-write-time-redaction/external-verify.md",
+   "line": 73,
+   "title": "Verify receipt contradicts itself: 'no corrections applied' vs correction batch",
+   "detail": "The receipt body states \"Date: 2026-12-11 — read-only verification run; no corrections applied (none needed)\" and \"Verdict: VERIFIED\" with \"Advisories: 2\", yet the same file's \"## Disposition (2026-12-11, correction batch applied)\" section repairs both advisories in commits `58e5e10a3`/`eb7d92fb9` and re-runs validators at 37/0. A receipt that says none were needed while its own disposition applies two corrections cannot both be true; the VERIFIED verdict was issued against head `a33f740e` whose defects the disposition confirms were real.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/935-journal-write-time-redaction/external-verify.md",
+   "line": 31,
+   "title": "Redact-line counts for the skill disagree across the evidence",
+   "detail": "The receipt's completeness line records \"log-session redact lines = 1\", while the unit SPEC's E5 records `rg -c 'redact' skills/log-session/SKILL.md` → \"4 lines\" for the same file, and E9 records \"→ 1 / 3 / 3 lines\". E5 and E9 are in the same document and contradict each other (4 vs 1), so at least one validator readout in the obligations evidence is not the value the command produces.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/generated/units.md",
+   "line": 360,
+   "title": "Generated unit row is truncated mid-sentence",
+   "detail": "The added row reads `| 935-journal-write-time-redaction | fix | done | the journal write path composed whatever prose it was handed, so the |` — the \"What it shipped\" cell ends on \"so the\", a mid-clause cut of the SPEC's one-liner. The page says it is generated from the sources and never edited by hand, so the emitter is truncating the roadmap_summary/one-line prose without a boundary, shipping a broken sentence to the generated index.",
+   "severity": "med",
+   "axis": "design"
+  },
+  {
+   "file": "docs/fix/935-journal-write-time-redaction/external-verify.md",
+   "line": 10,
+   "title": "AV1 advisory text contradicts the shipped divergence declaration",
+   "detail": "Advisory 1 states the quoted-branch grammar is \"the exact grammar the shipped scanner carries … so the two transposed surfaces agree byte-for-byte — scanner-identical, not a divergence.\" The shipped code, README `redaction` row, both carrier documents and the disposition all declare AV1 (payload through `;`) as a deliberate *divergence* from the scanner. The receipt's own characterization of the grammar it verified is the opposite of what the branch ships, and the receipt is cited (\"AV1, external-verify receipt 2026-12-11\") as the authority for the divergence.",
+   "severity": "low",
+   "axis": "verify"
+  }
+ ],
+ "raw": "[\n  {\"file\":\"docs/ROADMAP.md\",\"line\":290,\"title\":\"#935 row flipped to `done` against the unit's own gate\",\"detail\":\"The diff adds `| [#935] | journal-write-time-redaction | done |` to `## Fixes`, but the unit's own SPEC (E11) states the opposite: \\\"The `## Fixes` row is deliberately left `in-progress`: the owner is the external verifier, so the `done` flip (`done · [#936](…)`, the legend's own 'PR open, awaiting merge') and the row's removal after the merge are the owner's acts, not this session's.\\\" The landed row is also missing the PR link the stated flip format requires, and the journal fragment (22:56Z) still says \\\"Owner external verification of PR #936\\\" is pending. The row records a state the branch's own evidence contradicts.\",\"severity\":\"high\",\"axis\":\"verify\"},\n  {\"file\":\"packages/agentic-workflow/src/credential-shapes/index.mjs\",\"line\":null,\"title\":\"Placeholder substring check leaves credential-named values in clear\",\"detail\":\"`placeholderFault` uses `lowered.includes(word)` over PLACEHOLDER_WORDS which contains \\\"password\\\", \\\"secret\\\", \\\"token\\\". So `PASSWORD=Password1!` (lowered payload contains \\\"password\\\"), `SECRET=my_secret_value`, or `TOKEN=token123` all return a placeholder fault and are left byte-identical — live-looking credentials pass the writer's filter in clear. This contradicts the module header's own claim: \\\"any credential-named assignment with a non-placeholder payload of three characters or more is redacted\\\", and AC5's framing that the writer's floor is \\\"stricter than the scanner's\\\". The suite's benign controls only pin `password=changeme`/`token=placeholder`; no case exercises a real value that merely contains a placeholder word, so the gap is untested.\",\"severity\":\"med\",\"axis\":\"security\"},\n  {\"file\":\"docs/fix/935-journal-write-time-redaction/external-verify.md\",\"line\":73,\"title\":\"Verify receipt contradicts itself: 'no corrections applied' vs correction batch\",\"detail\":\"The receipt body states \\\"Date: 2026-12-11 — read-only verification run; no corrections applied (none needed)\\\" and \\\"Verdict: VERIFIED\\\" with \\\"Advisories: 2\\\", yet the same file's \\\"## Disposition (2026-12-11, correction batch applied)\\\" section repairs both advisories in commits `58e5e10a3`/`eb7d92fb9` and re-runs validators at 37/0. A receipt that says none were needed while its own disposition applies two corrections cannot both be true; the VERIFIED verdict was issued against head `a33f740e` whose defects the disposition confirms were real.\",\"severity\":\"med\",\"axis\":\"verify\"},\n  {\"file\":\"docs/fix/935-journal-write-time-redaction/external-verify.md\",\"line\":31,\"title\":\"Redact-line counts for the skill disagree across the evidence\",\"detail\":\"The receipt's completeness line records \\\"log-session redact lines = 1\\\", while the unit SPEC's E5 records `rg -c 'redact' skills/log-session/SKILL.md` → \\\"4 lines\\\" for the same file, and E9 records \\\"→ 1 / 3 / 3 lines\\\". E5 and E9 are in the same document and contradict each other (4 vs 1), so at least one validator readout in the obligations evidence is not the value the command produces.\",\"severity\":\"med\",\"axis\":\"verify\"},\n  {\"file\":\"docs/generated/units.md\",\"line\":360,\"title\":\"Generated unit row is truncated mid-sentence\",\"detail\":\"The added row reads `| 935-journal-write-time-redaction | fix | done | the journal write path composed whatever prose it was handed, so the |` — the \\\"What it shipped\\\" cell ends on \\\"so the\\\", a mid-clause cut of the SPEC's one-liner. The page says it is generated from the sources and never edited by hand, so the emitter is truncating the roadmap_summary/one-line prose without a boundary, shipping a broken sentence to the generated index.\",\"severity\":\"med\",\"axis\":\"design\"},\n  {\"file\":\"docs/fix/935-journal-write-time-redaction/external-verify.md\",\"line\":10,\"title\":\"AV1 advisory text contradicts the shipped divergence declaration\",\"detail\":\"Advisory 1 states the quoted-branch grammar is \\\"the exact grammar the shipped scanner carries … so the two transposed surfaces agree byte-for-byte — scanner-identical, not a divergence.\\\" The shipped code, README `redaction` row, both carrier documents and the disposition all declare AV1 (payload through `;`) as a deliberate *divergence* from the scanner. The receipt's own characterization of the grammar it verified is the opposite of what the branch ships, and the receipt is cited (\\\"AV1, external-verify receipt 2026-12-11\\\") as the authority for the divergence.\",\"severity\":\"low\",\"axis\":\"verify\"}\n]"
+}

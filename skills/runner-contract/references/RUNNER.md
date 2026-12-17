@@ -250,6 +250,8 @@ shell fallback.
 | `repository-state [--root <dir>] [--json]` | the Normalized Repository State reader — what is frozen and what a contradiction is (feature 18) |
 | `residual-classify <surface> [--inventory --base <rev>] [--root <dir>] [--json]` | the residual classifier — consumed, promised, orphan or half-built, with the consuming line named (issue #340) |
 | `single-repo-leaks [--root <dir>] [--json]` | the single-repo-leak census — every subcommand declares the root it resolves against, and the read-only project rows are probed on a consumer-shaped tree (issue #717) |
+| `self-supervising-diff [--diff <file> | --base <rev> [--head <rev>] | --list] [--root <dir>] [--json]` | the judge-immunity detector — a diff touching a declared supervisory surface emits the mandatory typed finding itself, from the code-declared self-verifying list (issue #812 S2) |
+| `ceremony-re-measure [--root <dir>] [--previous <file>] [--json]` | the ceremony re-measure report — one verdict candidate per ceremony piece joining the telemetry rows, the gate receipt and the declared profile, `not-measured` when the telemetry cannot measure it, cadence keyed to the model generation, advisory only (issue #812 S1) |
 | `restatement-sweep [--root <dir>] [--json]` | the restatement sweep — a seeded rule worded a second time outside its owner (issue #646) |
 | `workflow-doctor <mine\|battery\|bundle\|route\|publish> [--root <dir>] [--json]` | the ceremony-failure doctor — the project's own record mined, anonymized and routed upstream with consent (issue #703) |
 | `test-obligation-tags [--root <dir>] [--sweep] [--json]` | the test-obligation tag gate — every suite declares what it protects and what it proves (issue #596) |

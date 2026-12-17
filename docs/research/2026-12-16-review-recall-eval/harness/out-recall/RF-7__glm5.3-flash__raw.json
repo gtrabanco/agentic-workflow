@@ -1,0 +1,94 @@
+{
+ "id": "RF-7",
+ "model": "glm5.3-flash",
+ "layer": "raw",
+ "ms": 56298,
+ "usage": {
+  "completion_tokens": 6598,
+  "prompt_tokens": 51704,
+  "total_tokens": 58302,
+  "completion_tokens_details": {
+   "reasoning_tokens": 5138
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "packages/agentic-workflow/src/machine-ledger/index.mjs",
+   "line": 365,
+   "title": "Lock eviction race steals a live writer's fresh lock",
+   "detail": "evictDeadLock decides 'stale && !lockHolderAlive' from a statSync/readFileSync pair, then unconditionally does fs.renameSync(lockPath, graveyard). Between that check and the rename, the original holder can release and a second writer can win the `wx` create — the rename then moves the *second writer's* lock away and retakeLock succeeds, so two writers commit concurrently. The comment claims 'the eviction is a rename, so the `wx` create behind it can never overwrite a takeover that won the race', but the rename itself overwrites nothing — it removes whatever lock is at the path, exactly the F7 mutual-exclusion break this fold claims to have fixed.",
+   "severity": "high",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/src/machine-ledger/index.mjs",
+   "line": 180,
+   "title": "Quoted renames are misread as a single nonexistent path",
+   "detail": "porcelainEntry sets `renamed = (code === 'R' || code === 'C') && !rest.startsWith('\"')` with the comment 'A quoted path is git's C-quoting, never a rename (the arrow is inside its quotes)'. But git quotes renames too: when either side of `R  old -> new` needs C-quoting, porcelain emits one quoted cell `\"old -> new\"`. That entry is then treated as a plain path whose name is the literal string `old -> new` — a real rename of a special-character file is judged by a path that does not exist, so the both-sides exemption rule and foreignPorcelainPaths answer wrong for it.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/src/machine-ledger/index.mjs",
+   "line": 352,
+   "title": "A recycled pid wedges the lock forever",
+   "detail": "lockHolderAlive treats any live pid as a holder and evictDeadLock returns `locked` for `stale && alive`. The old code's mtime bound is gone for that case, so if a dead writer's pid is recycled by an unrelated long-lived process, the lock is never evicted: every subsequent commitMachineLedgers answers `locked` (exit 0) forever and the append-only rows are never carried by any 'next cycle'. The comment 'a lock whose pid is alive is never removed, however old its mtime' states the wedge as a feature without naming the pid-reuse hazard.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "packages/pi-agentic-workflow/src/auto-log-session.ts",
+   "line": 268,
+   "title": "Exemption filter skips the committed half of the session scope",
+   "detail": "collectFiles applies isMachineLedgerExempt only inside the `git status --porcelain` loop; the committed loop `git([\"diff\",\"--name-only\",`${options.startSha}..HEAD`])` calls `add(line)` unfiltered. The gate prelude / teardown mechanical commits (chore(telemetry) on docs/workflow/TIER_COST.md, docs(log) on docs/LOGS.md) made during the session therefore still appear in the session's file list, contradicting the added comment 'the machine-owned ledger class … is not this session's work'.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/src/telemetry/commit.mjs",
+   "line": 44,
+   "title": "--json help text contradicts the implemented behavior",
+   "detail": "USAGE says `--json  print the envelope only (the human line still goes to stderr)`, but the implementation is `const say = flags.json === true ? () => {} : stderr;` — under --json the human line goes nowhere. The parenthetical reads as 'the human line is still emitted, on stderr', the opposite of the silencing the F5 fold shipped; the inline comment ('where a quiet run silences them') and the help string disagree.",
+   "severity": "med",
+   "axis": "brand"
+  },
+  {
+   "file": "packages/agentic-workflow/src/machine-ledger/index.mjs",
+   "line": 210,
+   "title": "cUnquote drops git's \\a escape",
+   "detail": "The escape map is `{ n, t, r, b, f, v }` plus the fallback echo. git's quote-path C unquote also emits `\\a` for BEL (0x07); a tracked filename containing BEL arrives as `\"...\\a...\"` and is decoded to a literal 'a' character, so the resolved path never matches the real file — the exemption check and path comparisons silently judge a nonexistent path. The doc comment claims the escapes 'are resolved exactly as core.quotePath wrote them'.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "docs/fix/727-machine-ledger-commits/SPEC.md",
+   "line": null,
+   "title": "'One porcelain reader' claim contradicted by the shipped consumers",
+   "detail": "The F1 fold log states 'porcelainEntry is now the one porcelain reader'. But tier.mjs still does `.map((line) => line.slice(3).trim())` with no rename/quoting handling, lib.mjs cleanCheck does `file: l.slice(3)` then `isMachineLedgerExempt(d.file.trim())` (a quoted or `R  old -> new` line is tested as a literal string), and auto-log-session.ts re-derives its own rename/quote rules. Three hand-rolled parsers remain beside the 'one reader', so the F1 defect class (arrow-as-data, quoting) is still open on those surfaces.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/test/machine-ledger-commit.test.mjs",
+   "line": 352,
+   "title": "Tautological assertion in the --json test",
+   "detail": "`assert.deepEqual(JSON.parse(quiet.out), JSON.parse(quiet.out), \"stdout stays the envelope\")` compares a value with itself and can never fail — the 'stdout stays the envelope' property it claims to pin is untested (e.g. nothing asserts the parsed object carries contract/status rather than a refusal envelope; only the following status check does partial work).",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "packages/agentic-workflow/src/machine-ledger/index.mjs",
+   "line": 247,
+   "title": "Malformed porcelain lines silently vanish from foreign verdicts",
+   "detail": "isForeignEntry: `if (entry.path === \"\" || isMachineLedgerExempt(entry.path)) return entry.renamed && …` — a line whose parse yields an empty path (truncated output, a letter-only line, a line shorter than 3 columns) is dropped from foreignPorcelainLines/Paths/foreignStatusPaths rather than reported. A verdict consumer reads the tree as cleaner than it is; the module's own convention elsewhere is refusal, not silent drop.",
+   "severity": "low",
+   "axis": "code"
+  }
+ ],
+ "raw": "[\n  {\"file\":\"packages/agentic-workflow/src/machine-ledger/index.mjs\",\"line\":365,\"title\":\"Lock eviction race steals a live writer's fresh lock\",\"detail\":\"evictDeadLock decides 'stale && !lockHolderAlive' from a statSync/readFileSync pair, then unconditionally does fs.renameSync(lockPath, graveyard). Between that check and the rename, the original holder can release and a second writer can win the `wx` create — the rename then moves the *second writer's* lock away and retakeLock succeeds, so two writers commit concurrently. The comment claims 'the eviction is a rename, so the `wx` create behind it can never overwrite a takeover that won the race', but the rename itself overwrites nothing — it removes whatever lock is at the path, exactly the F7 mutual-exclusion break this fold claims to have fixed.\",\"severity\":\"high\",\"axis\":\"code\"},\n  {\"file\":\"packages/agentic-workflow/src/machine-ledger/index.mjs\",\"line\":180,\"title\":\"Quoted renames are misread as a single nonexistent path\",\"detail\":\"porcelainEntry sets `renamed = (code === 'R' || code === 'C') && !rest.startsWith('\\\"')` with the comment 'A quoted path is git's C-quoting, never a rename (the arrow is inside its quotes)'. But git quotes renames too: when either side of `R  old -> new` needs C-quoting, porcelain emits one quoted cell `\\\"old -> new\\\"`. That entry is then treated as a plain path whose name is the literal string `old -> new` — a real rename of a special-character file is judged by a path that does not exist, so the both-sides exemption rule and foreignPorcelainPaths answer wrong for it.\",\"severity\":\"med\",\"axis\":\"code\"},\n  {\"file\":\"packages/agentic-workflow/src/machine-ledger/index.mjs\",\"line\":352,\"title\":\"A recycled pid wedges the lock forever\",\"detail\":\"lockHolderAlive treats any live pid as a holder and evictDeadLock returns `locked` for `stale && alive`. The old code's mtime bound is gone for that case, so if a dead writer's pid is recycled by an unrelated long-lived process, the lock is never evicted: every subsequent commitMachineLedgers answers `locked` (exit 0) forever and the append-only rows are never carried by any 'next cycle'. The comment 'a lock whose pid is alive is never removed, however old its mtime' states the wedge as a feature without naming the pid-reuse hazard.\",\"severity\":\"med\",\"axis\":\"code\"},\n  {\"file\":\"packages/pi-agentic-workflow/src/auto-log-session.ts\",\"line\":268,\"title\":\"Exemption filter skips the committed half of the session scope\",\"detail\":\"collectFiles applies isMachineLedgerExempt only inside the `git status --porcelain` loop; the committed loop `git([\\\"diff\\\",\\\"--name-only\\\",`${options.startSha}..HEAD`])` calls `add(line)` unfiltered. The gate prelude / teardown mechanical commits (chore(telemetry) on docs/workflow/TIER_COST.md, docs(log) on docs/LOGS.md) made during the session therefore still appear in the session's file list, contradicting the added comment 'the machine-owned ledger class … is not this session's work'.\",\"severity\":\"med\",\"axis\":\"code\"},\n  {\"file\":\"packages/agentic-workflow/src/telemetry/commit.mjs\",\"line\":44,\"title\":\"--json help text contradicts the implemented behavior\",\"detail\":\"USAGE says `--json  print the envelope only (the human line still goes to stderr)`, but the implementation is `const say = flags.json === true ? () => {} : stderr;` — under --json the human line goes nowhere. The parenthetical reads as 'the human line is still emitted, on stderr', the opposite of the silencing the F5 fold shipped; the inline comment ('where a quiet run silences them') and the help string disagree.\",\"severity\":\"med\",\"axis\":\"brand\"},\n  {\"file\":\"packages/agentic-workflow/src/machine-ledger/index.mjs\",\"line\":210,\"title\":\"cUnquote drops git's \\\\a escape\",\"detail\":\"The escape map is `{ n, t, r, b, f, v }` plus the fallback echo. git's quote-path C unquote also emits `\\\\a` for BEL (0x07); a tracked filename containing BEL arrives as `\\\"...\\\\a...\\\"` and is decoded to a literal 'a' character, so the resolved path never matches the real file — the exemption check and path comparisons silently judge a nonexistent path. The doc comment claims the escapes 'are resolved exactly as core.quotePath wrote them'.\",\"severity\":\"low\",\"axis\":\"code\"},\n  {\"file\":\"docs/fix/727-machine-ledger-commits/SPEC.md\",\"line\":null,\"title\":\"'One porcelain reader' claim contradicted by the shipped consumers\",\"detail\":\"The F1 fold log states 'porcelainEntry is now the one porcelain reader'. But tier.mjs still does `.map((line) => line.slice(3).trim())` with no rename/quoting handling, lib.mjs cleanCheck does `file: l.slice(3)` then `isMachineLedgerExempt(d.file.trim())` (a quoted or `R  old -> new` line is tested as a literal string), and auto-log-session.ts re-derives its own rename/quote rules. Three hand-rolled parsers remain beside the 'one reader', so the F1 defect class (arrow-as-data, quoting) is still open on those surfaces.\",\"severity\":\"med\",\"axis\":\"code\"},\n  {\"file\":\"packages/agentic-workflow/test/machine-ledger-commit.test.mjs\",\"line\":352,\"title\":\"Tautological assertion in the --json test\",\"detail\":\"`assert.deepEqual(JSON.parse(quiet.out), JSON.parse(quiet.out), \\\"stdout stays the envelope\\\")` compares a value with itself and can never fail — the 'stdout stays the envelope' property it claims to pin is untested (e.g. nothing asserts the parsed object carries contract/status rather than a refusal envelope; only the following status check does partial work).\",\"severity\":\"low\",\"axis\":\"verify\"},\n  {\"file\":\"packages/agentic-workflow/src/machine-ledger/index.mjs\",\"line\":247,\"title\":\"Malformed porcelain lines silently vanish from foreign verdicts\",\"detail\":\"isForeignEntry: `if (entry.path === \\\"\\\" || isMachineLedgerExempt(entry.path)) return entry.renamed && …` — a line whose parse yields an empty path (truncated output, a letter-only line, a line shorter than 3 columns) is dropped from foreignPorcelainLines/Paths/foreignStatusPaths rather than reported. A verdict consumer reads the tree as cleaner than it is; the module's own convention elsewhere is refusal, not silent drop.\",\"severity\":\"low\",\"axis\":\"code\"}\n]"
+}

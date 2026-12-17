@@ -81,6 +81,7 @@ these five are expensive to undo, so they are answered or the run stops):
 - **Deployment & serving:** `<where it is deployed and how it is served, or "not deployed">`
 - **License:** `<the project's license>`
 - **Ceremony profile seed:** `<the project's chosen ceremony profile — recorded here conceptually; the profile's machine grammar is the piecewise-ceremony contract's>`
+- **Model capability:** `<the executing model's capability class (floor | mid | frontier), or leave unstamped to keep the full ceremony — an unknown class fails closed to full ceremony>`
 
 **Domain layer — open-with-defaults.** Asked once at bootstrap; an unanswered
 item is recorded as a **dated assumption** (`assumed <YYYY-MM-DD> — <value>;

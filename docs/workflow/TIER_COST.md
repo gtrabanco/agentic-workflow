@@ -128,6 +128,36 @@ a unit doc, its phases, an evidence table and a review pass. A `passive` unit
 owes none of them, so it records `0` and skips `4` — and that number is derived
 from its carrier, never from a promise.
 
+## Attribution
+
+Measurement rows land here when a review-shape A/B runs: the numbers the
+decision reads, the window they were taken in, and the command that produced
+them (provenance per the observability requirement — a measurement row cites
+its command and its date). The results CSV lives with the instrument; the row
+names it. The rows are prose bullets, not a table: the telemetry reader owns
+the first table after the grammar block and a second table here would be read
+as sample rows.
+
+- **ATTRIBUTION — 2026-12-16 — S7 (#836) — non-adoption recorded.** Campaign
+  `docs/research/2026-11-28-review-on-slices-ab/harness/campaign.mjs` (CSV:
+  `results/campaign-2026-12-16.csv`). Question: do the four prose-reading axes
+  (seo/a11y/brand/design) delegated to a cheap unlimited model match the strong
+  solo reviewer inside the ±1-id tolerance at a cost drop? Measured: U1
+  delegate best 2/8 GT ids vs solo 7–8/8; U2 delegate 0–2/9 vs solo 6–7/9 —
+  delta −5 to −7 ids, far outside the ±1 tolerance; the delegate context is
+  18–99k tokens vs 174–177k strong-tier (~2× cheaper, cheap models unbilled).
+  Verdict: quality delta far outside tolerance → the four axes are NOT
+  delegated; the cost drop exists but not at the claimed quality.
+- **ATTRIBUTION — 2026-12-16 — S8 (#839) — the flip is NOT measured in.** Same
+  campaign (CSV: `results/campaign-2026-12-16.csv`). Question: does the
+  parallel form (N=2 independent reviewers unioned) lift recall over a single
+  reviewer (N=1) on a real repo unit? Measured: U1: N=1 glm 8, N=2-union 8;
+  U1 deepseek N=1 7, N=2-union 7; U2: deepseek N=1 7, N=2-union 7; U2 glm N=1
+  6, N=2-union 6 (one run errored) — no recall lift at ~2× tokens (N=2-union
+  68k–353k vs N=1 35k–176k). Verdict: 2612.02313's parallel lift is refuted on
+  this instrument at this scale → the adversarial default stays opt-in and the
+  ladder stays "surfaced as a report line only".
+
 ## Reading it
 
 ```bash
@@ -174,23 +204,6 @@ bun scripts/telemetry-report.mjs --schema
 holds fewer than three units, naming the counts it saw. That is the honest
 answer for this repository today: one unit of 128 recorded a tier. The
 comparison is not a gate on anything — it reports.
-
-## Measured evidence
-
-The cohesion-pass measurement (issue #865 AC4) — one run of the live plan
-(`runner batch-scheduler --no-state --json-only --root .`, work graph
-at `2ea1cb460`, 2026-12-16) compared with the same command at the pre-pass
-module (commit `51e77ff53`). The wave count is unchanged (4 waves, 22 batched
-issues): the split costs no extra wave. What moves is the serial depth inside
-batch 1 — the 14-member `docs` lane serialized whole before and now splits into
-the sub-groups its file tokens prove out: `docs#5` (5 members — the hub
-claimants of `docs/workflow/GATE_INVENTORY.md`, claimed by ≥3 lane-mates and
-kept serialized with the hub named) beside the token-disjoint singletons and
-doubles (`docs#1`–`docs#4`, `docs#6`–`docs#9`). The batch's widest lane drops
-14 → 5, and every lane-mate of the old `docs` lane lands in a collision-free
-sub-group instead of queueing behind the hub lane. Hub isolation (hub-dropping)
-stays default-off: this row records the measurement the issue's S3 evidence bar
-asks for, and no behavior flip rides on it.
 
 ## Samples
 

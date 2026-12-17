@@ -302,7 +302,36 @@ one item, one yes/no question — never a grouped multi-option question.
    forge is unavailable or the user declines forge setup, skip this step and
    list the two labels as a residual for the user to create manually later
    (never fail the whole scaffold on it).
-17. **Report.** List what was created, which placeholders still need human input,
+17. **Offer the gate-receipt handshake script (issue #954, slice 9-B).** The
+   merge gate reads the verification gate's machine evidence as a
+   `gate-receipt@1` document, and the producer (`runner gate-receipt run`) needs
+   a gate **script** that speaks the handshake: invoked with `--json <path>`, it
+   runs the project's declared gate command string from `AGENTS.md` §Commands
+   and writes a `local-gate-result@1` document there (`schema:`, plus one
+   `steps[]` row per gate step carrying `id`, `status` `passed|failed|skipped`,
+   `exit_code`, `duration_ms` and the bounded `stdout_tail`/`stderr_tail` — the
+   shape `runner gate-receipt` parses). Without a script the lane can only
+   record a declared absence (`gate receipt | none`), so this offer is what
+   makes a fresh install carry the receipt the merge standard reads. Ask it as
+   **one yes/no question**, consent-gated like every other install: "emit
+   `scripts/local-gate.<ext>` — the gate script that writes the
+   `local-gate-result@1` handshake — and declare it in `AGENTS.md` §Commands?"
+   A **yes** writes the script in the project's own stack flavour (`<ext>` is
+   the project's runtime — `.mjs` for a JS/TS project, `.sh`/`.py`/… otherwise)
+   running the gate command string this run already recorded in §Commands,
+   writes one step per command it chains and exits with the gate's own exit
+   code, then amends the guide's `gate receipt` line to name the script (the
+   line the template ships as `<the gate script that writes a
+   local-gate-result@1 document when invoked with --json <path>, or none → no
+   receipt>`). A **no** writes nothing and records a residual: the guide's
+   `gate receipt` line reads `none` (a recorded absence, never a silent one),
+   and every unit keeps declaring the absent `G` mark that the
+   declared-absence branch reads. An existing owner-written gate script is
+   never overwritten — name it in the guide instead and list it as a residual.
+   The six-field rule the producer enforces is owned by
+   `skills/pre-execution-review/references/LEDGERS.md` §The producer; this step
+   writes the script, it never restates the rule.
+18. **Report.** List what was created, which placeholders still need human input,
    the companion skills recorded/installed, the urgency labels seeded (or
    skipped, with reason), and the next step:
    `discover-repository-state` → `/unit-lane` (or `workflow-status`) → catalog

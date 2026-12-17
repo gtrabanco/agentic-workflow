@@ -1,0 +1,46 @@
+{
+ "id": "REV-8",
+ "model": "glm5.3-flash",
+ "layer": "raw",
+ "ms": 6868,
+ "usage": {
+  "completion_tokens": 951,
+  "prompt_tokens": 3657,
+  "total_tokens": 4608,
+  "completion_tokens_details": {
+   "reasoning_tokens": 418
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "skills/execute-phase/SKILL.md",
+   "line": 163,
+   "title": "Edit contradicts the changeset's coverage claim",
+   "detail": "The changeset asserts \"execute-phase's existing citation of the guide covers the widened rule with no new route budget\". But the diff to skills/execute-phase/SKILL.md deletes exactly the widened-rule wording: the old text \"A new script+suite pair lands red-first, and so does every case line added beside its implementation\" becomes \"A new script+suite pair lands red-first\". The citation no longer mentions case lines added beside implementation, so it does not cover the widened rule the changeset claims it covers — the two files directly contradict each other.",
+   "severity": "high",
+   "axis": "design"
+  },
+  {
+   "file": ".changeset/806-red-first-in-file-additions.md",
+   "line": null,
+   "title": "Changeset describes implementation absent from the branch diff",
+   "detail": "The changeset's body claims the gate \"gains a commit-level case rule\" in `scripts/red-first.mjs` (pickaxe cutoff, nine-case corpus in `scripts/red-first.test.mjs`), that the rule is \"stated once in `AGENTS.md`\", and that its carrier is \"re-pointed in `docs/workflow/GATE_INVENTORY.md\"`. The accumulated branch diff contains only two files: the changeset itself and skills/execute-phase/SKILL.md. None of `scripts/red-first.mjs`, `scripts/red-first.test.mjs`, `AGENTS.md`, `docs/workflow/GATE_INVENTORY.md`, or `skills/unit-lane/references/TESTS.md` appear — the shipped diff does not implement what the changeset ships-claim describes.",
+   "severity": "high",
+   "axis": "verify"
+  },
+  {
+   "file": ".changeset/806-red-first-in-file-additions.md",
+   "line": 27,
+   "title": "Unverifiable quantitative claim in shipped prose",
+   "detail": "\"99 such commits exist in this repository's history and no one may rewrite those hashes\" — a precise count with no evidence in the diff (no script output, no receipt, no test pinning the number). Per the review charter a claim must be backed by concrete evidence; this number is asserted without any artifact in the changed files.",
+   "severity": "low",
+   "axis": "verify"
+  }
+ ],
+ "raw": "[\n  {\n    \"file\": \"skills/execute-phase/SKILL.md\",\n    \"line\": 163,\n    \"title\": \"Edit contradicts the changeset's coverage claim\",\n    \"detail\": \"The changeset asserts \\\"execute-phase's existing citation of the guide covers the widened rule with no new route budget\\\". But the diff to skills/execute-phase/SKILL.md deletes exactly the widened-rule wording: the old text \\\"A new script+suite pair lands red-first, and so does every case line added beside its implementation\\\" becomes \\\"A new script+suite pair lands red-first\\\". The citation no longer mentions case lines added beside implementation, so it does not cover the widened rule the changeset claims it covers — the two files directly contradict each other.\",\n    \"severity\": \"high\",\n    \"axis\": \"design\"\n  },\n  {\n    \"file\": \".changeset/806-red-first-in-file-additions.md\",\n    \"line\": null,\n    \"title\": \"Changeset describes implementation absent from the branch diff\",\n    \"detail\": \"The changeset's body claims the gate \\\"gains a commit-level case rule\\\" in `scripts/red-first.mjs` (pickaxe cutoff, nine-case corpus in `scripts/red-first.test.mjs`), that the rule is \\\"stated once in `AGENTS.md`\\\", and that its carrier is \\\"re-pointed in `docs/workflow/GATE_INVENTORY.md\\\"`. The accumulated branch diff contains only two files: the changeset itself and skills/execute-phase/SKILL.md. None of `scripts/red-first.mjs`, `scripts/red-first.test.mjs`, `AGENTS.md`, `docs/workflow/GATE_INVENTORY.md`, or `skills/unit-lane/references/TESTS.md` appear — the shipped diff does not implement what the changeset ships-claim describes.\",\n    \"severity\": \"high\",\n    \"axis\": \"verify\"\n  },\n  {\n    \"file\": \".changeset/806-red-first-in-file-additions.md\",\n    \"line\": 27,\n    \"title\": \"Unverifiable quantitative claim in shipped prose\",\n    \"detail\": \"\\\"99 such commits exist in this repository's history and no one may rewrite those hashes\\\" — a precise count with no evidence in the diff (no script output, no receipt, no test pinning the number). Per the review charter a claim must be backed by concrete evidence; this number is asserted without any artifact in the changed files.\",\n    \"severity\": \"low\",\n    \"axis\": \"verify\"\n  }\n]"
+}
