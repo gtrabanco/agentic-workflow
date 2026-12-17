@@ -3,7 +3,7 @@
 State: Active
 Legs: 8 → 9
 Phase: P10
-Location: branch `feat-812-review-system-fold` @ 01ffd0a66
+Location: branch `feat-812-review-system-fold` @ 883c91a6b
 Progress: leg 8 (P9, slice 4 review-recall eval) FINISHED. The recall eval
 landed at `docs/research/2026-12-16-review-recall-eval/`: `harness/corpus.json`
 (8 revert-named commits — 4 replayable + 4 excluded with reasons — plus 7
