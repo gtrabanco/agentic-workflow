@@ -23,18 +23,53 @@ import {
   CEREMONY_PROFILE_PIECES,
   CEREMONY_PROFILE_REFUSALS,
   CEREMONY_REVIEW_SURFACES,
+  MODEL_CAPABILITIES,
+  MODEL_CAPABILITY_ROLE_FLOORS,
 } from "@gtrabanco/agentic-workflow-schema";
 
-/** The contract id, the piece, adoption, review-surface and refusal sets — the
- *  schema package's published consts, re-exported under the names this crate's
- *  dispatch and its callers use. */
+/** The contract id, the piece, adoption, review-surface, refusal and capability
+ *  sets — the schema package's published consts, re-exported under the names
+ *  this crate's dispatch and its callers use. */
 export {
   CEREMONY_PROFILE_ADOPTIONS,
   CEREMONY_PROFILE_CONTRACT_ID,
   CEREMONY_PROFILE_PIECES,
   CEREMONY_PROFILE_REFUSALS,
   CEREMONY_REVIEW_SURFACES,
+  MODEL_CAPABILITIES,
+  MODEL_CAPABILITY_ROLE_FLOORS,
 };
+
+/** The rank a capability class holds in the closed vocabulary (ascending).
+ *  Returns -1 for a value outside the vocabulary — the caller treats that as
+ *  the fail-closed unknown class (keep the full ceremony). */
+export function capabilityRank(capability) {
+  return MODEL_CAPABILITIES.indexOf(capability);
+}
+
+/** The ceremony roles a declared capability class clears, given the profile's
+ *  own role×capability matrix (the explicit `executor-capability` /
+ *  `reviewer-capability` lists when declared) and the published role floors
+ *  otherwise. A role the class is granted keeps its ceremony; a role it is not
+ *  granted is declined. An unknown class (outside the vocabulary) grants
+ *  nothing and therefore declines nothing — fail-closed to the full ceremony. */
+export function capabilityRoles(capability, profile = {}) {
+  const rank = capabilityRank(capability);
+  if (rank < 0) return { cleared: new Set(), declined: new Set() };
+  const declared = {
+    executor: profile.executorCapability ?? null,
+    reviewer: profile.reviewerCapability ?? null,
+  };
+  const cleared = new Set();
+  const declined = new Set();
+  for (const role of Object.keys(MODEL_CAPABILITY_ROLE_FLOORS)) {
+    const allowed = declared[role];
+    const granted = allowed === null ? rank >= capabilityRank(MODEL_CAPABILITY_ROLE_FLOORS[role]) : allowed.includes(capability);
+    if (granted) cleared.add(role);
+    else declined.add(role);
+  }
+  return { cleared, declined };
+}
 
 const MARKER_PREFIX = "ceremony-profile@";
 const LINE = /^([a-zA-Z][a-zA-Z-]*):\s*(.*)$/u;
@@ -69,6 +104,12 @@ function isPiece(value) {
 function isSurface(value) {
   return CEREMONY_REVIEW_SURFACES.includes(value);
 }
+
+function isCapability(value) {
+  return MODEL_CAPABILITIES.includes(value);
+}
+
+const CAPABILITY_KEYS = ["model-capability", "executor-capability", "reviewer-capability"];
 
 /**
  * Extract the first fenced block whose first non-empty line carries the
@@ -121,6 +162,9 @@ export function readCeremonyProfile(doc) {
   const refusals = [];
   const adoption = {};
   let reviewPasses = null;
+  let modelCapability = null;
+  let executorCapability = null;
+  let reviewerCapability = null;
 
   for (const raw of extracted.body) {
     const line = raw.trim();
@@ -132,6 +176,44 @@ export function readCeremonyProfile(doc) {
     }
     const key = match[1];
     const value = match[2];
+    if (CAPABILITY_KEYS.includes(key)) {
+      if (
+        (key === "model-capability" && modelCapability !== null) ||
+        (key === "executor-capability" && executorCapability !== null) ||
+        (key === "reviewer-capability" && reviewerCapability !== null)
+      ) {
+        refusals.push(refusal("duplicate-piece", key));
+        continue;
+      }
+      const capability = value.trim();
+      if (key === "model-capability") {
+        if (!isCapability(capability)) {
+          refusals.push(refusal("unknown-capability", capability || "<empty>"));
+          continue;
+        }
+        modelCapability = capability;
+        continue;
+      }
+      if (capability === "") {
+        refusals.push(refusal("empty-capability", line));
+        continue;
+      }
+      const classes = [];
+      let bad = false;
+      for (const name of capability.split(LIST_SEPARATOR)) {
+        const entry = name.trim();
+        if (!isCapability(entry)) {
+          refusals.push(refusal("unknown-capability", entry));
+          bad = true;
+          continue;
+        }
+        if (!classes.includes(entry)) classes.push(entry);
+      }
+      if (bad) continue;
+      if (key === "executor-capability") executorCapability = classes;
+      else reviewerCapability = classes;
+      continue;
+    }
     if (!isPiece(key)) {
       refusals.push(refusal("unknown-piece", key));
       continue;
@@ -172,7 +254,17 @@ export function readCeremonyProfile(doc) {
   }
 
   if (refusals.length > 0) return { ok: false, refusals };
-  return { ok: true, profile: { contract: CEREMONY_PROFILE_CONTRACT_ID, adoption, reviewPasses } };
+  return {
+    ok: true,
+    profile: {
+      contract: CEREMONY_PROFILE_CONTRACT_ID,
+      adoption,
+      reviewPasses,
+      modelCapability,
+      executorCapability,
+      reviewerCapability,
+    },
+  };
 }
 
 /**

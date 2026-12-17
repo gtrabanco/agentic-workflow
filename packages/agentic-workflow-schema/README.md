@@ -1098,12 +1098,16 @@ captures | paid · discarded | execute-time capture prose; no catalog step
 review-passes | a comma list of published review surfaces, or `none` | the review-pack surfaces the project pays; unlisted surfaces are discarded; the `review` step itself is never discardable
 publish-gate | paid · discarded | the release/publish gate (catalog step `release`)
 test-policy | paid · discarded | the tests step (catalog step `tests`)
+model-capability | one `model-capability` class | the executing model's capability class; a class below a role floor declines that role's ceremony, an unknown class keeps the full ceremony (slice 10)
+executor-capability | a comma list of `model-capability` classes | the classes the executor role pays for, overriding its floor
+reviewer-capability | a comma list of `model-capability` classes | the classes the reviewer role pays for, overriding its floor
 ```
 
 An undeclared piece keeps the catalog default, so a partial profile narrows
 only what it names. A present-but-wrong block is a typed refusal
 (`bad-contract-id`, `malformed-line`, `unknown-piece`, `duplicate-piece`,
-`unknown-adoption`, `unknown-review-surface`, `empty-review-passes`) — never a
+`unknown-adoption`, `unknown-review-surface`, `empty-review-passes`,
+`unknown-capability`, `empty-capability`) — never a
 silent misparse.
 
 ### Public entries
@@ -1121,3 +1125,5 @@ silent misparse.
 | `CEREMONY_PROFILE_ADOPTIONS` | `paid` · `discarded` | What the charter declares per scalar piece |
 | `CEREMONY_REVIEW_SURFACES` | derived from `PASS_NAMES` (minus `classify`) | The surfaces `review-passes` may name; the derivation is pinned, so adding a review pass is a schema-const change in one PR |
 | `CEREMONY_PROFILE_REFUSALS` | the refusal set above | Every way a present-but-wrong block can fail, typed |
+| `MODEL_CAPABILITIES` | `floor` · `mid` · `frontier` | The closed `model-capability` class vocabulary the role×capability matrix keys on (slice 10) |
+| `MODEL_CAPABILITY_ROLE_FLOORS` | `{ executor: floor, reviewer: mid }` | The cheapest class each ceremony role accepts; the profile's explicit role lists override them |

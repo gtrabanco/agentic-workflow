@@ -128,6 +128,14 @@ const SCENARIOS = [
   ["malformed-unknown-piece", ["docs-step: paid", "tool-pass: paid"]],
   ["malformed-bad-version", ["docs-step: paid"]],
   ["review-narrowed", ["review-passes: a11y"]],
+  // Slice 10 capability grid: the executor runs on the cheap floor; an explicit
+  // `executor-capability` list that excludes the class declines the executor
+  // role and discards its steps, while a class at/above both floors keeps every
+  // step the catalog would emit.
+  ["capability-floor", ["model-capability: floor"]],
+  ["capability-executor-declined", ["model-capability: floor", "executor-capability: mid, frontier"]],
+  ["capability-frontier", ["model-capability: frontier"]],
+  ["malformed-unknown-capability", ["model-capability: colossal"]],
 ];
 
 for (const [name, profileLines] of SCENARIOS) {
@@ -275,4 +283,51 @@ test("the catalog declares no piece for the steps no profile may discard", () =>
   assert.equal(declaration.stepPieces.docs, "docs-step");
   assert.equal(declaration.stepPieces.tests, "test-policy");
   assert.equal(declaration.stepPieces.release, "publish-gate");
+});
+
+test("slice 10: an unknown capability class fails closed — the ceremony stays full, exit 0", () => {
+  // `capability-frontier` is at/above both role floors: nothing is discarded —
+  // the matrix only narrows a class below the floor it names.
+  const plain = runTriage("capability-frontier");
+  assert.equal(plain.code, 0, plain.stderr);
+  assert.ok(plain.stdout.includes(NO_PROFILE_STEPS), plain.stdout);
+  const json = runTriage("capability-frontier", ["--json"]);
+  const answer = JSON.parse(json.stdout);
+  assert.deepEqual(answer.skipped, []);
+  assert.match(plain.stdout, /Profile: 0 applied, 0 refused/);
+});
+
+test("slice 10: a class below the executor role's accepted list discards the executor-role steps with receipts", () => {
+  // The class `floor` is not in the declared `executor-capability` list
+  // (`mid, frontier`), so the role matrix declines the executor role and its
+  // mapped steps (docs, tests, release) go to Skipped with receipts; the
+  // reviewer-role review step survives (the review step is never discardable).
+  const plain = runTriage("capability-executor-declined");
+  assert.equal(plain.code, 0, plain.stderr);
+  assert.ok(!plain.stdout.includes(NO_PROFILE_STEPS), plain.stdout);
+  const json = runTriage("capability-executor-declined", ["--json"]);
+  const answer = JSON.parse(json.stdout);
+  assert.equal(answer.steps.includes("docs"), false, JSON.stringify(answer.steps));
+  assert.equal(answer.steps.includes("tests"), false, JSON.stringify(answer.steps));
+  assert.equal(answer.steps.includes("review"), true, JSON.stringify(answer.steps));
+  assert.ok(answer.skipped.some((entry) => entry.reason.includes("model-capability: floor")), JSON.stringify(answer.skipped));
+});
+
+test("slice 10: a class below the reviewer floor declines the reviewer-role review passes, never the review step", () => {
+  // `floor` is below the published reviewer floor (`mid`) and declares no
+  // reviewer list, so the reviewer role is declined: the review-passes piece
+  // is a receipt with no catalog step to move, and the review step stays.
+  const plain = runTriage("capability-floor");
+  assert.equal(plain.code, 0, plain.stderr);
+  const json = runTriage("capability-floor", ["--json"]);
+  const answer = JSON.parse(json.stdout);
+  assert.equal(answer.steps.includes("review"), true, JSON.stringify(answer.steps));
+  assert.ok(answer.profile.applied.some((entry) => entry.piece === "review-passes" && entry.step === null), JSON.stringify(answer.profile));
+});
+
+test("slice 10: a malformed capability key fails closed with a named diagnostic, exit 2", () => {
+  const run = runTriage("malformed-unknown-capability");
+  assert.equal(run.code, 2, `stdout=${run.stdout} stderr=${run.stderr}`);
+  assert.match(run.stderr, /CEREMONY PROFILE ERROR/);
+  assert.match(run.stderr, /unknown-capability/);
 });

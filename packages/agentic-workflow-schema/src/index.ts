@@ -4418,6 +4418,8 @@ export {
   CEREMONY_PROFILE_PIECES,
   CEREMONY_PROFILE_REFUSALS,
   CEREMONY_REVIEW_SURFACES,
+  MODEL_CAPABILITIES,
+  MODEL_CAPABILITY_ROLE_FLOORS,
   readCeremonyProfile,
   serializeCeremonyProfile,
 } from "./ceremony-profile.js";
@@ -4429,6 +4431,7 @@ export type {
   CeremonyProfileRefusalDetail,
   CeremonyProfileResult,
   CeremonyReviewSurface,
+  ModelCapability,
 } from "./ceremony-profile.js";
 
 // ---------------------------------------------------------------------------

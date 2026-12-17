@@ -67,6 +67,7 @@ export const PUBLISHED_RUNNER_SUBCOMMANDS = [
   "scaffold-contract",
   "scope-manifest",
   "section",
+  "self-supervising-diff",
   "session-close",
   "setup",
   "setup-env",
