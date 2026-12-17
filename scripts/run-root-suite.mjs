@@ -454,6 +454,9 @@ export function readAllowlist(file = ALLOWLIST_PATH) {
     if (typeof entry.path !== "string" || !/^(?:tests|scripts|packages\/[\w.-]+\/test)\/[\w./-]+\.test\.mjs$/u.test(entry.path)) {
       throw new Error(`${where} — path must be a tests/*.test.mjs, scripts/*.test.mjs or packages/*/test/*.test.mjs relative path`);
     }
+    if (allowlist.has(entry.path)) {
+      throw new Error(`${where} — duplicate entry for ${entry.path}: one row per suite, the bound rests on its declared measured reading`);
+    }
     if (!Number.isInteger(entry.timeoutMs) || entry.timeoutMs < 1) {
       throw new Error(`${where} — timeoutMs must be a positive integer`);
     }
