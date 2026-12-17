@@ -82,7 +82,10 @@ them is this unit's S3.
   against a reachable subject-matched fold commit (206 rows) or against the
   repair commit `60c020d27` whose `reproof-evidence.md` records the current-tree
   check for each of the 56 remaining rows; `git merge-base --is-ancestor 60c020d27
-  HEAD` exits 0 and markdown table has 56 evidence rows.
+  HEAD` exits 0 and the markdown table has 56 evidence rows (57 `| `-rows with
+  the header). `60c020d27` carried the table under the branch-slug path
+  `docs/fix/1035-annotate-ledger-repair/reproof-evidence.md`, renamed unchanged
+  into the unit dir by `3d7c8e2f1`.
 - **AC3 (S2)** — the `foldAnnotated` structural pin follows the measured tree
   with narration: `bun test packages/agentic-workflow/test/findings-corpus.test.mjs`
   exits 0 with 479 annotated rows (234 + 245 restored fold markers).
@@ -115,7 +118,9 @@ them is this unit's S3.
   `foldAnnotated` pin moves 234 → 479 with its narrated provenance.
 - `.changeset/fixrow-key-placeholder.md` — patch intent for the crate.
 - `docs/fix/1035-ledger-repair-88db-demote/reproof-evidence.md` — the 56-row
-  current-tree re-proof table carried by commit `60c020d27`.
+  current-tree re-proof table carried by commit `60c020d27` (which staged it
+  under the branch-slug path `docs/fix/1035-annotate-ledger-repair/`; `3d7c8e2f1`
+  renamed it into the unit dir, content unchanged).
 
 ## Surfaces
 
@@ -251,7 +256,7 @@ bound instead of composing a template-literal placeholder.
 - P2 — Implement the `key-placeholder` bound in `fixRowUpsertEdits` and state it in the README + changeset at commit `20216777a`, observed 56 pass / 0 fail (validator: `bun test packages/agentic-workflow/test/edit.test.mjs` exits 0)
   (Implements: S3, S4)
   - Relevant files: packages/agentic-workflow/src/edit/Roadmap.mjs, packages/agentic-workflow/README.md, .changeset/fixrow-key-placeholder.md
-- P3 — Record the current-tree re-proof for the 56 unrecoverable rows, repair the 262 rows across the eight ledgers, and re-pin `foldAnnotated` with narration at commits `60c020d27` and `e7dcfa4c1` (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs ledger-provenance docs/features/20-runtime-guardrails-progressive-skills/review-findings.md --check` exits 0 and `bun test packages/agentic-workflow/test/findings-corpus.test.mjs` exits 0)
+- P3 — Record the current-tree re-proof for the 56 unrecoverable rows (table staged at `60c020d27` under the branch-slug path `docs/fix/1035-annotate-ledger-repair/reproof-evidence.md`, renamed into the unit dir by `3d7c8e2f1`), repair the 262 rows across the eight ledgers, and re-pin `foldAnnotated` with narration at commits `60c020d27` and `e7dcfa4c1` (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs ledger-provenance docs/features/20-runtime-guardrails-progressive-skills/review-findings.md --check` exits 0 and `bun test packages/agentic-workflow/test/findings-corpus.test.mjs` exits 0)
   (Implements: S1, S2)
   - Relevant files: docs/fix/1035-ledger-repair-88db-demote/reproof-evidence.md, docs/features/20-runtime-guardrails-progressive-skills/review-findings.md, docs/features/28-evidence-grounded-spec-plan-review/review-findings.md, docs/features/36-verification-contract-hygiene/review-findings.md, docs/features/65-doc-toolchain/review-findings.md, docs/features/69-review-conformance/review-findings.md, docs/features/73-lane-closeout-handoffs/review-findings.md, docs/features/76-lane-product-route/review-findings.md, docs/features/79-spec-by-reference/review-findings.md, packages/agentic-workflow/test/findings-corpus.test.mjs
 - P4 — Run the declared verification at head and close the ledger states (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs unit-doc 1035-ledger-repair-88db-demote validate` answers ok true and `bun scripts/local-gate.mjs --skip-network` exits 0)
@@ -279,7 +284,7 @@ link | (Implements: S<n>, S<m>, …) | the requirements this task delivers; meta
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
 | O1 | S1, S2, AC1 | each of the 262 demoted rows in the eight ledgers is restored to `folded: yes` with a reachable subject-claimed marker and no REOPENED note | P3 | P3 | execute-phase | `bun packages/agentic-workflow/bin/agentic-workflow.mjs ledger-provenance <ledger> --check` exits 0 on all eight ledgers | the per-ledger readouts in E3 | verified |
-| O2 | S2, AC2 | every row without a reachable subject-matched twin is re-proved against the current tree and carried by repair commit `60c020d27` with per-row evidence | P3 | P3 | execute-phase | `test "$(wc -l < docs/fix/1035-ledger-repair-88db-demote/reproof-evidence.md)" -eq 58` exits 0 | the file and commit `60c020d27` in E3 | verified |
+| O2 | S2, AC2 | every row without a reachable subject-matched twin is re-proved against the current tree and carried by repair commit `60c020d27` with per-row evidence | P3 | P3 | execute-phase | `test "$(rg -c '^\\| ' docs/fix/1035-ledger-repair-88db-demote/reproof-evidence.md)" -eq 57` exits 0 (56 evidence rows + the header row; the file is 73 lines) | the file and commits `60c020d27` + `3d7c8e2f1` in E3 — `60c020d27` carried the table under the branch-slug path `docs/fix/1035-annotate-ledger-repair/reproof-evidence.md`, which `3d7c8e2f1` renamed into the unit dir unchanged | verified |
 | O3 | S2, AC3 | the `foldAnnotated` structural pin carries the measured value with narration | P3 | P3 | execute-phase | `bun test packages/agentic-workflow/test/findings-corpus.test.mjs` exits 0 | the suite readout in E4 | verified |
 | O4 | S3, S4, AC4 | a `roadmap fixrow` payload without a numeric `issue` refuses `key-placeholder` before writing any byte and exits 2 | P2 | P2 | execute-phase | `bun test packages/agentic-workflow/test/edit.test.mjs` exits 0 | the suite readout in E2 | verified |
 | O5 | S3, AC4 | the reported CLI reproducer leaves the Fixes table byte-identical and emits no `[#undefined]` row | P2 | P2 | execute-phase | `bun test packages/agentic-workflow/test/edit.test.mjs` exits 0 with the CLI reproducer case and `! rg -q '\[#undefined\]' docs/ROADMAP.md` exits 0 | the suite readout in E2 | verified |
@@ -320,6 +325,7 @@ relay-next: create .agentic-workflow/relays/1035-ledger-repair-88db-demote/ (cha
 - **E4** — 2026-12-17, `bun packages/agentic-workflow/bin/agentic-workflow.mjs findings-corpus --json` · exit 0 · `findings 1215 · reviewMarks 242 · legacyLedgers 56 · foldAnnotated 479 · units 391`; `bun test packages/agentic-workflow/test/findings-corpus.test.mjs` · exit 0 · 18 pass / 0 fail.
 - **E5** — 2026-12-17, final evidence at the head: `bun scripts/local-gate.mjs --skip-network` · exit 0 · `local-gate: PASS — 19 step(s) in 353s` (crate bun 258s, crate node 46s, docs-generated projection, corpus delta, secret scan, red-first all PASS).
 - **D1** — 2026-12-17, owner's local inline apply route (`aw-apply`): the computed tier is high because the touched test suite carries the classifier's `destructive` signal, but the owner is the external verifier; no `review-change` / `audit-pr` leg runs on this unit's own surgery.
+- **E6** — 2026-12-17, EXTERNAL VERIFY receipt at `external-verify.md` (base `c9e83e0f3`, head `a85e23f48`) named 1 blocker: the O2 validator literal (`wc -l -eq 58`) never reproduced green on this branch — the evidence file is 73 lines / 57 `| `-rows (56 evidence rows + header), and commit `60c020d27` staged the table under the branch-slug path `docs/fix/1035-annotate-ledger-repair/reproof-evidence.md`, renamed unchanged into the unit dir by `3d7c8e2f1`. Correction batch 1: O2's validator re-cut to the file's own row count (`rg -c '^\\| '` = 57), with AC2, the Impact entry and task P3 naming the real staging path; validator run green in-session. Obligations statuses stay `verified` (O2's substance always reproduced; only the validator literal was wrong).
 
 ## Next
 
