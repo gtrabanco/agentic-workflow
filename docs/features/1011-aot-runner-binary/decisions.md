@@ -9,6 +9,7 @@ Q5 | 2026-12-17 | open-question | Where is the bun ≥1.5.0 floor pinned for com
 path-protection-records@1
 kind | paths | phase | date | authority | justification
 none | — | — | — | — | — the plan adds no new paths outside the task validators' own outputs; the compiled binary and its hash markers are gitignored build output
+justification | tests/local-gate.test.mjs, tests/release-workflows.test.mjs, packages/pi-agentic-workflow/test/log-session-command.test.mjs | P3 | 2026-12-17 | execute-phase | the node leg retirement (AC4, IR6) deletes the three gate steps, the portability subset and the pi runtime resolution those suites pin; the affected assertions are rewritten to express the surviving invariant (retired ids gone, bun corpus intact), never weakened
 
 residual-promise@1
 surface | consumer | date | owner
