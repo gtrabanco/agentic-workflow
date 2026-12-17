@@ -24,7 +24,13 @@ one item, one yes/no question — never a grouped multi-option question.
    from a wish. Upgrade mode adds a missing state cell and never rewrites a rule
    the project wrote. The shape is owned by
    `docs/workflow/SKILL_AUTHORING.md` §"The target project's guide"; this step
-   writes it, it never restates the rules.
+   writes it, it never restates the rules. **Measure the written guide's
+   bytes** with `runner guide-bytes --root <dir> --json`: a guide `over` the
+   declared host byte ceiling (`host-byte-ceilings@1` in
+   `docs/workflow/LOADING.md`; 32,768 B on a truncating host) moves sections to
+   referenced docs under `docs/` linked with when-to-read lines, or declares a
+   `host-byte-split` marker after its transfer-relevant core, then re-measures
+   until `ok`; never leave a fresh scaffold over the ceiling.
    The `Docs site` write is **additive**: on a fresh scaffold the block is
    filled in place, and on an existing install it is offered with its consent
    question first and left untouched on a refusal. A declared format is

@@ -545,7 +545,7 @@ test("P2: a fail-fast forge degrades to unavailable-forge-no-network with exit 0
   assert.equal(validation.ok, true, validation.errors?.join("; "));
 });
 
-test("P2: a forge that never answers times out and degrades (A:21)", async () => {
+test("P2: a forge that never answers times out and degrades (A:21)", { timeout: 60_000 }, async () => {
   const { run } = await makeFixture({ ghMode: "hang" });
   const started = Date.now();
   const result = await run();
@@ -1069,7 +1069,7 @@ test("#822 S2: a failed forge observation degrades by name and never crashes the
 // F19 — the forge dimension spends one shared wall-clock budget
 // ===========================================================================
 
-test("F19: a slow-but-alive forge costs one shared bound, never one bound per read", async () => {
+test("F19: a slow-but-alive forge costs one shared bound, never one bound per read", { timeout: 60_000 }, async () => {
   const fixture = await makeFixture({
     roadmapRows: ["| 90 | `alpha` | done · [#901](https://example.invalid/pr/901) | — | long shipped |"],
   });
