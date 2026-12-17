@@ -51,7 +51,7 @@ try {
   detector = null;
   assert.fail(`the detector module must exist at packages/agentic-workflow/src/self-supervising-diff/index.mjs (${error.message})`);
 }
-const { CONTRACT, SUPERVISORY_SURFACES, inspectSurfaces, scanDiff, report, main } = detector;
+const { CONTRACT, SUPERVISORY_SURFACES, inspectSurfaces, scanDiff, pathMatches, report } = detector;
 
 const run = (args) => spawnSync(process.execPath, [BIN, COMMAND, ...args], { encoding: "utf8", cwd: repoRoot });
 
@@ -83,7 +83,7 @@ test("a diff touching nothing on the list stays clean (the detector never invent
 
 test("a diff touching a declared supervisory surface emits the mandatory typed finding, one per changed file", () => {
   const touched = "skills/review-implementation/references/CLASSIFY.md";
-  assert.ok(SUPERVISORY_SURFACES.some((entry) => entry.paths.some((glob) => glob === touched || (glob.endsWith("*") && touched.startsWith(glob.slice(0, -1))))), "CLASSIFY.md is on the declared list");
+  assert.ok(SUPERVISORY_SURFACES.some((entry) => entry.paths.some((glob) => pathMatches(glob, touched))), "CLASSIFY.md is on the declared list");
   const result = scanDiff(diffFor([touched]), SUPERVISORY_SURFACES);
   assert.equal(result.findings.length, 1);
   const finding = result.findings[0];
@@ -96,7 +96,7 @@ test("a diff touching a declared supervisory surface emits the mandatory typed f
 });
 
 test("one finding per changed supervisory file, and the same file in two hunks is one row", () => {
-  const one = "skills/review-security/references/FINDINGS.md";
+  const one = "skills/review-implementation/references/FIND.md";
   const two = "packages/agentic-workflow-schema/src/vocabularies.ts";
   const result = scanDiff([diffFor([one]), diffFor([one]), diffFor([two])].join("\n"), SUPERVISORY_SURFACES);
   const targets = result.findings.map((finding) => finding.target).sort();
@@ -121,7 +121,7 @@ test("the report block is byte-stable and names the finding it emits", () => {
   const result = scanDiff(diffFor(["skills/review-change/SKILL.md"]), SUPERVISORY_SURFACES);
   const text = report(result);
   assert.match(text, /^self-supervising-diff — /);
-  assert.match(text, /self-supervising-diff finding/);
+  assert.match(text, /self-supervising-diff finding — /);
   assert.match(text, /verdict: /);
   assert.equal(text, report(result), "two renders of the same result are byte-identical");
 });

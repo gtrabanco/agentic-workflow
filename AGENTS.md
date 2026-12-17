@@ -249,6 +249,7 @@ IR11-one-owner-per-rule | a rule, contract or vocabulary names the surface that 
 IR12-stderr-only | a command's progress goes to stderr while stdout and the envelope stay the machine receipt | docs/workflow/FEEDBACK.md#The invariants (never trade one away) | materialized: packages/agentic-workflow/test/feedback.test.mjs
 IR13-no-secrets | no secret-shaped value enters the tree, and a benign shape is answered by a narrow allowlist entry rather than by silence | template/AGENTS.md#Inviolable rules | materialized: secret-scan
 IR14-tool-choice | the preferred tool is re-checked every turn and the documented fallback is never assumed absent | docs/workflow/SETUP.md#The toolchain, per tool | materialized: invocation-drift
+IR15-judge-immunity | the rules, vocabularies and scripts that judge a change are read from a revision the change cannot modify: a diff touching a declared supervisory surface emits a named, mandatory typed finding itself | skills/review-change/references/REVIEW_PROCESS.md#Judge immunity — the self-supervising diff (`self-supervising-diff@1`) | materialized: self-supervising-diff
 ```
 
 ## Working rules

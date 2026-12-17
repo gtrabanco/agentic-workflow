@@ -96,4 +96,5 @@ export const RUNNER_COMMANDS = Object.freeze({
   "workflow-doctor": lazy(() => import("../workflow-doctor/index.mjs"), "main"),
   "single-repo-leaks": lazy(() => import("../single-repo-leaks/index.mjs"), "main"),
   "staged-verification": lazy(() => import("../staged-verification/index.mjs"), "main"),
+  "self-supervising-diff": lazy(() => import("../self-supervising-diff/index.mjs"), "main"),
 });
