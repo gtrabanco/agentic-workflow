@@ -1,55 +1,58 @@
 # Baton — 1011-aot-runner-binary
 
 State: Active
-Legs: 2 → 3
-Phase: P3
-Location: branch `feat/1011-aot-runner-binary` @ 16235201c
-Progress: P1 and P2 executed and committed.
+Legs: 3 → 4
+Phase: P4
+Location: branch `feat/1011-aot-runner-binary` @ 2e43372b8
+Progress: P1–P3 executed and committed.
   - P1 (leg 1): the two computed dynamic imports are de-dynamized —
     `staged-verification/index.mjs` `readGateSteps` reads the gate script's `STEPS` export from
     source text with a literal scan; `doc/embeddings.mjs` `resolveTransport` loads the
     operator-named transport through `loadTransportModule(modulePath)` (bare-variable specifier).
   - P2 (leg 2, commits `63f59aa32` red-first test, `dc1add13e` source, `16235201c` unit-doc
-    evidence): the compiled surface is bun-only —
-    `src/doc/sqlite.mjs` drops the `node:sqlite` branch and `runtimeName()` (static `bun:sqlite`
-    import); `src/digest.mjs` is the crate's static `node:crypto` digest adapter (three crate
-    sites routed: `scope-manifest`, `repair-receipt`, `workflow-status`; the published schema
-    package keeps its duck-typed lookup for consumers, AC21);
-    `src/shipped-resource.mjs` reads catalog / package manifest / README by the source-relative
-    path and falls back to the bundle-root name (`--asset`), routed through the crate's readers
-    (`doctor/doctor.mjs`, `doctor/checks.mjs`, `runner/resolve.mjs`, `runner/unit-route.mjs`,
-    `workflow-doctor/battery.mjs`, `edit/Provenance.mjs`, the bin's crate version, relay catalog
-    and audit-pr-gate source scan); `import.meta.main` replaces `resolve(argv[1])` in
-    `bin/agentic-workflow.mjs`, `bin/shared-merge.mjs`, `bin/docs-generated-merge.mjs` (fixes
-    #1015's symlinked-install silent exit 0) and in `src/machine-region-retirement/index.mjs` /
-    `src/retention-debt/index.mjs`; the merge-driver hook lines name `process.execPath` plus the
-    entry when the executable is a runtime (D3); `.changeset/1011-aot-compiled-surface.md`
-    declares the patch for the version-parity gate.
+    evidence): the compiled surface is bun-only — `src/doc/sqlite.mjs` drops the `node:sqlite`
+    branch and `runtimeName()`; `src/digest.mjs` is the crate's static `node:crypto` digest
+    adapter; `src/shipped-resource.mjs` reads catalog/manifest/README by the source-relative path
+    and falls back to the bundle-root name (`--asset`); `import.meta.main` replaces
+    `resolve(argv[1])` (fixes #1015's symlinked-install silent exit 0); the merge-driver hook
+    lines name `process.execPath` plus the entry when the executable is a runtime (D3).
+  - P3 (leg 3, commits `9a77c5c34` red-first suite, `cdde67f39` source, `2e43372b8` unit-doc
+    evidence): the node runtime leg is deleted (IR6, AC4) —
+    `scripts/local-gate.mjs` drops the `crate-suite-node` / `schema-node-compat` /
+    `pi-node-compat` steps, their DEPS edges and targeted-selection branches;
+    `scripts/portability-subset.json` deleted; the four package `test:node` scripts deleted; the
+    pi package's bun→node spawn resolution (`runtimeBin`/`runtimeEnv`/`detectRuntime`) deleted
+    (crate-spawn call sites run the fixed `bun` runtime; skills-root helpers survive in
+    `src/runtime.ts`, LoopDeps `runtimeBin` field renamed `runnerBin`); `test/runtime.test.mjs`
+    deleted; pinned suites rewritten to the surviving invariant; the changeset declares all four
+    changed packages; `docs/generated/units.md` regenerated; path-protection-records
+    justification row recorded in `decisions.md`.
   - New suites: `packages/agentic-workflow/test/aot-static-imports.test.mjs` (P1) and
     `packages/agentic-workflow/test/aot-compiled-surface.test.mjs` (P2, C1–C5).
-Evidence: `docs/features/1011-aot-runner-binary/SPEC.md` `## Log` E11 / P4 (P1) and E12 / P5 (P2).
+Evidence: `docs/features/1011-aot-runner-binary/SPEC.md` `## Log` E11 / P4 (P1), E12 / P5 (P2),
+E13 / P6 (P3).
 Checks:
-  - `bun test packages/agentic-workflow/test/` (per file, the repo gate's invocation) → 3798 pass /
-    2 fail: one is the pre-existing `roadmap-settle` slug drift (folder `1011-aot-runner-binary` vs
-    roadmap row `runner-aot-binary`, reproduced with the P2 diff stashed); `runner.extensions`
-    passes per file and fails only in a single-process `bun test packages/.../test/` run because
-    another suite registers into the shared registry module.
-  - `bun scripts/red-first.mjs` → exit 0, 44 pairs, 0 findings.
-  - `rg -c "node:sqlite|runtimeName" packages/agentic-workflow/src` → exit 1 (no match — the
-    negative-capability pin, O13).
-  - `rg -c "resolve(process.argv[1])" packages/agentic-workflow/bin` → exit 1 (no match — the
-    negative-capability pin, O14).
-  - `bun run --cwd packages/agentic-workflow-schema build` + `bun run test` → 1235 pass / 0 fail.
-  - `bun scripts/version-parity-gate.mjs --content` → PASS (the new changeset declares the crate).
-  - `runner unit-doc 1011-aot-runner-binary validate` → exit 0 (violations: []).
-  - `runner phase-lint docs/features/1011-aot-runner-binary/SPEC.md` → exit 0, PASS 8/8.
-  - `runner test-budget --base HEAD~1` → silent (no added production LOC measured in that range —
-    the real ladder reading for the leg's change is at review).
+  - `bun test tests/local-gate.test.mjs tests/release-workflows.test.mjs` → 121 pass / 0 fail.
+  - `bun run --cwd packages/pi-agentic-workflow test` → 1370 pass / 0 fail; pi-nan 138 pass / 0
+    fail; crate suite exit 1 with only the pre-existing `roadmap-settle` slug drift (folder
+    `1011-aot-runner-binary` vs roadmap row `runner-aot-binary`, reproduced at base); root suite
+    exit 1 with only the pre-existing `reading-coverage` (the 1011 pre-spec file accounted-for).
+  - 4 negative-capability pins `rg -c` exit 1: `crate-suite-node|schema-node-compat|pi-node-compat`
+    (scripts .github), `portability-subset` (scripts packages .github), `test:node` (packages),
+    `runtimeBin|detectRuntime` (packages/pi-agentic-workflow/src) — O1, O8, O15, O16.
+  - `bun scripts/local-gate.mjs --skip-network --jobs 1 --only typecheck` → exit 0.
+  - `bun scripts/red-first.mjs` → exit 0, 44 pairs, 0 findings; `runner unit-doc
+    1011-aot-runner-binary validate` ok; `runner phase-lint` PASS 8/8; `version-parity-gate
+    --content` PASS; `docs-generate` PASS.
+  - Full `bun scripts/local-gate.mjs` blocked only by two pre-existing base-commit reds outside
+    this unit's diff: `tests/reading-coverage.test.mjs` and `unit-lineage` (the plan-stage
+    `## Triaged steps` block) — both reproduced with the P3 diff stashed.
+Toolchain note (read this before P4/P7): this box's bun is 1.4.5. `bun build --compile --aot
+--trim <bin>` **compiles and runs** here (binary answers `--help` / `config list` exit 0), so the
+SPEC's R4 note is stale — but `bun check --aot --explain=trim` (the AC2 trim receipt command) does
+not exist in 1.4.5 (`error: Unknown flag "--aot"`); a bun ≥1.5 toolchain is needed for the receipt
+or a verified alternative.
 Gaps remaining to the finish line:
-  - P3 delete the node leg (gate legs `crate-suite-node` / `schema-node-compat` / `pi-node-compat`
-    in local-gate + `.github/workflows/root-suite.yml`; `scripts/portability-subset.json`; the four
-    `test:node` scripts incl. pi-nan; the pi `src/runtime.ts` bun→node resolution consumed only for
-    spawning the runner + `runtime.test.mjs`).
   - P4 compile surface: `build:compile` (`bun compile --trim`, host target, no explicit remove
     list — D4); the hash-marker dev recompile under `AGENTIC_WORKFLOW_DEV_INSTALL=local` with the
     bun ≥1.5 floor refusal (D5). `--asset` names the embedded resources: `package.json`,
@@ -64,7 +67,8 @@ Gaps remaining to the finish line:
     `runner roadmap-settle` red on the live tree — settle it at P8).
   - Then the close-out ladder (evidence, coherence review, docs, release).
 Evidence: `docs/features/1011-aot-runner-binary/SPEC.md` · its `## Log` `E` lines ·
-`planning-obligations.md` (O13, O14 now satisfied; O10 hook-install suites green).
+`planning-obligations.md` (O1 `in-progress` — gate exit blocked by the two base reds; O8/O10/O13/
+O14/O15/O16 satisfied).
 Review: pending (no coherence review yet)
 Blockers: none
 
