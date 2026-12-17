@@ -589,6 +589,9 @@ reviewer re-runs a line instead of trusting a table.
 - **V4** — 2026-12-17, V · HEAD c934e08b1c58a6e7bedcf82fd4a7e66dd66fa10d · VF-4 | packages/pi-agentic-workflow/src/extension/relay-dispatch-tool.ts:368 · reviewer review-change (fused session; confirmed by direct read) · recheck: direct read — `appendTransportLine`'s caller wraps the write in a try whose catch is empty, so a failed packet-log write vanishes silently while the dispatch result reports success; AC2/D10 require the lane to record the transport used in the packet log, so a lost record is a data-integrity defect, not taste (re-graded WARNING per the re-grade rule).
 - **V5** — 2026-12-17, V · HEAD c934e08b1c58a6e7bedcf82fd4a7e66dd66fa10d · VF-5 | packages/pi-agentic-workflow/README.md:334 · reviewer review-change (fused session; confirmed by rg + section read) · recheck: direct read — the deferred-tools table carries 7 rows with no `agentic_workflow_dispatch_relay` (0 rg hits in the file) and §Relay leg dispatch documents only pi-relay's `tool_call` handler; the tool is a surface this unit created and the repo rule (AGENTS.md Working rules: documentation currency ships with the unit) binds its README to the same PR — repo precedent 8dd6bc5b2 (docs(pi): document the deferred workflow tool surface; changeset + roadmap row, issue #274) and 6bf1ccc77 (feat(555): the generic runner-door row) landed the same pairing.
 
+- **G2** — 2026-12-17, GATE-RAN · HEAD 58f49630c09d88a2e98f294a21ba37da48627746 · the review's own producer run after the persist (rows F1–F5 + marks R2/V1–V5)
+· GATE-RAN | HEAD 58f49630c09d88a2e98f294a21ba37da48627746 | bun packages/agentic-workflow/bin/agentic-workflow.mjs gate-receipt run | exit 0 | manifest 28c41a0e26321f6d250230c41d7288d974254d7b279228b3e58d8c3f40663a18 · 23 passed / 0 failed / 0 skipped (local-gate: PASS — 23 step(s) in 610s)
+
 ## Review verdict
 
 ```text
