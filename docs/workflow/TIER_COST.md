@@ -255,3 +255,4 @@ trailing prose would land outside it.
 | null | null | null | qwen4-35b-a3b | 0 | 1173954 | 23 | 204180 | 6014 | 963760 | 0 | 567 | 86250 | 0 | 2026-12-17 | pi:reconstruct=01a2824b-dc6c-7053-bbfb-8b9c9e4449fe |
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 301486 | 7 | 46596 | 682 | 254208 | 0 | 0 | 19986 | 0 | 2026-12-17 | pi:reconstruct=01a28250-8aa0-7053-bbfb-8b9ef91efa5b |
 | 55-executable-golden-fixture | fold-findings | 5.1.0-canary.20261217.2 | unlimited:z.ai/glm-5.3-flash | 5 | 11677580 | 73 | 346204 | 20784 | 11310592 | 0 | 0 | 322006 | 538166 | 2026-12-17 | pi:session=01a28501-6064-7066-9703-1cca2967b1d7#fold-findings |
+| 55-executable-golden-fixture | log-session | 5.1.0-canary.20261217.2 | unlimited:z.ai/glm-5.3-flash | 6 | 1180327 | 6 | 6977 | 1766 | 1171584 | 0 | 0 | 21178 | 14636 | 2026-12-17 | pi:session=01a28501-6064-7066-9703-1cca2967b1d7#log-session |
