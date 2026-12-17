@@ -393,3 +393,35 @@
   runner performs the final review of the whole relay result; attempts used
   0/3). The release step (PR open + review-receipt post) is a forge action left
   for the owner/PR stage.
+
+## Leg 12 — the relay coherence review (final review)
+
+- 2026-12-17 — Leg 12 performed the relay's fresh-context final review (the
+  leg-11 baton's only remaining gap) against the charter (AC1–AC12) and the
+  project guidance, at HEAD `475b1cd6d` before the corrections.
+- Verified: AC section hash re-derived with the owner reader `sectionText` →
+  `1cab85c5…` = the `ac-hash:` frozen at P3; AC1–AC12 walked row by row
+  (decisions receipts, ceremony-re-measure output, the single IR15 row, the
+  #813 declined row, the recall eval, the Wave check, the audit table's #1002
+  cross-references, the campaign report, the 2612.02313 paragraph,
+  `declaredGateAbsence`, `MODEL_CAPABILITIES`/`onCreditLimit`); `unit-doc
+  validate` ok, `phase-lint` PASS, `roadmap-settle` PASS, `docs-generate
+  --check` PASS.
+- **Material gap found and repaired:** `corpus-delta-check` FAILed at leg-12
+  HEAD — the R1 review-mark line (10399df08) landed after the gate receipt was
+  bound to 8c0f736ee, so `reviewMarks` measured 237 against a carrier
+  accounting for 236. Declared delta `20261217-812-review-system-fold-review-1.json`
+  (review, 8c0f736ee → 10399df08, findings 0, reviewMarks 1). The R2 review node
+  moved the counter again → `…-review-2.json` (475b1cd6d → a37bd2ee6, findings 0,
+  reviewMarks 1). `corpus-delta-check --check` PASS (1215/238, 646 commits swept).
+  The stale receipt was re-bound: `gate-receipt run` → pass 23/23 at HEAD
+  `4e0655179` (digest d6bf130c…), `gate-receipt verify` → status current, pass.
+  `local-gate: PASS — 23 step(s) in 370s`.
+- Report-notes: E30's "four packages + four skills" wording corrected to "the
+  three shipped packages + the five skills" (prose only); the release step (PR
+  open + review-receipt post) stays the owner/PR stage — no PR on this branch
+  yet, so the machine review receipt is not emitted here.
+- Commits: `475b1cd6d` (R1 corpus delta), `a37bd2ee6` (R2 + E30 wording + the
+  R1-delta record), `7afcc3d68` (R2 corpus delta), `4e0655179` (log-session
+  entry). Baton: state **Complete**, legs 12 → done, review PASS (1/3 attempts
+  used), blocks none. No successor dispatched — the finish line is met.

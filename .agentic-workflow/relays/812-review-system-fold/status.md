@@ -1,59 +1,66 @@
 # Baton — 812-review-system-fold
 
-State: Active
-Legs: 11 → 12
-Phase: P12
-Location: branch `feat-812-review-system-fold` @ e5ba463a5
-Progress: leg 11 (P12, close-out) FINISHED — the lane's standard ladder for the
-close-out is done: the two carried debts closed and the three root-suite reds
-repaired at their owners, the gate green, the evidence lines + review verdict
-written, O16/O17 verified.
+State: Complete
+Legs: 12 → done
+Phase: P12 (close-out; all 12 phases landed)
+Location: branch `feat-812-review-system-fold` @ 4e0655179
+Progress: leg 12 (the relay coherence review) FINISHED — the fresh-context final
+review of the whole relay result passed at HEAD `475b1cd6d` (R2,
+`REVIEW-VERDICT: PASS`, 0 material / 2 report-notes), and the one material gap
+it surfaced was repaired before the verdict was written.
 
-- `.changeset/812-review-system-fold.md` landed (E30) declaring the four packages
-  + the four skills (minor): `scripts/changeset-create.mjs --level minor --name
-  812-review-system-fold`; `lint-changeset` ok; `version-parity-gate --content`
-  PASS (each shipped package on the changeset route); `release.mjs plan` →
-  train `5.1.0` (plan only).
-- Roadmap row 812 re-slugged `ceremony-re-measure` → `review-system-fold` by the
-  crate's own writer (E31): `roadmap read --nn 812` → `rowUpsert --expect …` →
-  receipt pass (`812f2034 → 8e3175f0`); `roadmap-settle` PASS; `docs-generate
-  --check` PASS.
-- Three root-suite reds at the first P12 gate run, repaired at their owners
-  (E32/E33): (a) `packages/agentic-workflow/test/self-supervising-diff.test.mjs`
-  committed with `git config` (the `git-config-writes` gate) → now `git -c …`;
-  (b) `docs/fix/646-docs-skills-reconciliation/second-read.md` gains three
-  `# excluded:` directives for the slice-4/7/8 harness raw-run dirs
-  (`out-campaign/`, `out-recall/`) and 5 rows for the new prose/json files →
-  `reading-coverage` covered (315 in scope, 0 findings); (c) unit 974's AC-NG
-  pin (`review-convergence-cap.test.mjs`) filtered schema exports with a bare
-  `CAP` substring, colliding with the sanctioned S10 `MODEL_CAPABILITIES` /
-  `MODEL_CAPABILITY_ROLE_FLOORS` → narrowed to the cap's own words
-  (`CONVERGENCE|REVIEW.*CAP`), justification row in `decisions.md`.
-- Gate (G1): `gate-receipt run` → exit 0, receipt `verdict: pass`, `checks: 23
-  passed, 0 failed, 0 skipped`; `local-gate: PASS — 23 step(s) in 304s` (network
-  steps included). Receipt manifest digest `e0fe2b39…` binds `8c0f736ee`.
-- Evidence E30–E33, G1, the review verdict R1 (`REVIEW-VERDICT: PASS`, 0
-  material / 3 report-notes, AC hash re-derived = frozen `1cab85c5…`, non-goals
-  sweep O16), and `planning-obligations.md` O16/O17 `verified`.
+What leg 12 did:
+- **Independent re-verification (AC1–AC12) against the tree.** AC section hash
+  re-derived with the owner reader `sectionText` → `1cab85c5…`, identical to
+  the `ac-hash:` frozen at P3. AC1–AC12 walked row by row: D1–D8 receipts
+  (AC1), `ceremony-re-measure` prints all 5 pieces + `advisory: only` (AC2),
+  the single `IR15-judge-immunity` row `materialized: self-supervising-diff`
+  (AC3), the `#813 … declined` row (AC4), the recall-eval folder + report
+  (AC5), the ISSUE_PROCESS.md `Wave check` (AC6), the audit table with 12
+  `#1002` cross-references (AC7), the campaign report + CSV (AC8), the
+  2612.02313 measure-first ladder paragraph (AC9), `declaredGateAbsence`
+  (AC10), `MODEL_CAPABILITIES` + `onCreditLimit` (AC11). Validators:
+  `unit-doc validate` ok, `phase-lint` PASS (`b50bfde0…`, 12/12 phases),
+  `roadmap-settle` PASS, `docs-generate --check` PASS, `corpus-delta-check`
+  43 pass.
+- **The one material gap found and repaired (the review's correction).**
+  Re-running the gate at leg-12 HEAD surfaced `corpus-delta-check` FAIL: the
+  R1 review-mark line landed in `10399df08` after the gate receipt had been
+  bound to `8c0f736ee`, so the scanner measured `reviewMarks 237` against a
+  carrier accounting for `236` — R1 was an undeclared corpus delta. Declared
+  `.agentic-workflow/corpus-deltas/deltas/20261217-812-review-system-fold-review-1.json`
+  (event `review`, `8c0f736ee… → 10399df08…`, `findings 0`, `reviewMarks 1`).
+  The R2 review node then moved `reviewMarks` once more → declared
+  `…-review-2.json` (`475b1cd6d… → a37bd2ee6…`, `findings 0`, `reviewMarks 1`).
+  `corpus-delta-check --check` PASS (`expectation 1215/238 = measured
+  1215/238`, 646 commits swept, 29 off-lineage reported).
+- **The receipt re-bound.** `gate-receipt run` → `verdict: pass · checks: 23
+  passed, 0 failed, 0 skipped`; `gate-receipt verify` → `status: current ·
+  verdict: pass` at HEAD `4e0655179`, manifest digest `d6bf130c…`;
+  `local-gate: PASS — 23 step(s) in 370s` (G2).
+- **Report-note fixed:** E30's wording read "the four packages + the four
+  skills" while the changeset lists three packages + five skills — corrected to
+  "the three shipped packages + the five skills" (prose only).
+
+Recorded in `docs/features/812-review-system-fold/SPEC.md` `## Log`: R2 (the
+fresh-context review, evidence reproduced, non-goals sweep O16, report-notes)
+and G2 (the re-bound gate receipt). Commits: `475b1cd6d` (R1 corpus delta),
+`a37bd2ee6` (R2 + E30 wording + the R1-delta record), `7afcc3d68` (R2 corpus
+delta), `4e0655179` (log-session entry).
 
 Evidence: `docs/features/812-review-system-fold/SPEC.md` · its `## Log` `E`/`G`/`R` lines, never copied here
-Gaps: the **relay coherence review (leg 12)** is the only remaining step — a
-fresh runner performs the final review of the whole relay result (charter, ACs
-AC1–AC12, project guidance) instead of another implementation leg. Review
-attempts used: 0 of the 3-attempt budget (the in-doc R1 is the lane's review
-step, not the relay's fresh-context final review). The release step (PR open +
-review-receipt post against the PR) is a forge action left for the owner/PR
-stage — no PR exists yet on this branch.
-Checks: `relay check 812-review-system-fold` PASS (`verdict: PASS`, fault-free) ·
+Gaps: none in the relay's scope. The release step (PR open + `review-receipt
+post` against the PR) is a forge action left for the owner/PR stage — no PR
+exists on this branch yet, so the machine review receipt is not emitted here
+(`review-receipt verify --pr` answers "no pull requests found").
+Checks: `relay check 812-review-system-fold` PASS (`verdict: PASS`) ·
 `unit-doc 812-review-system-fold validate` ok · `phase-lint` PASS (`b50bfde0…`,
 all 12 phases) · `roadmap-settle` PASS (378 unit docs, 0 violations) ·
-`docs-generate --check` PASS (3 files, roadmap unchanged) · `version-parity-gate
---content` PASS · `lint-changeset` ok · `release.mjs plan` 5.1.0 ·
-`restatement-sweep` 0 findings · `skill-context` 39 PASS · `red-first` 44 pairs
-PASS · `inviolable-rules` 15 rows PASS · `test-obligation-tags` 77 suites PASS
-· `git-config-writes` PASS (471 carriers, 0 findings) · `reading-coverage`
-covered · `bun scripts/local-gate.mjs` PASS 23 steps (G1).
-Review: pending (the fresh-context coherence review, leg 12; 0/3 attempts used)
+`docs-generate --check` PASS · `corpus-delta-check --check` PASS (1215/238,
+646 commits swept) · `bun scripts/local-gate.mjs` PASS 23 steps ·
+`gate-receipt verify` → status current, verdict pass (G2).
+Review: PASS — the fresh-context coherence review (leg 12), 1 of the 3-attempt
+budget used; no material blocker remains, the two report-notes are recorded.
 Blockers: none
 
 ## Stall guards (binding on every leg of this packet)
