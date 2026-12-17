@@ -1,0 +1,200 @@
+{
+ "id": "campaign__U2__parallel-n1__deepseek-v4-flash__r1",
+ "unit": "U2",
+ "job": "parallel-n1",
+ "model": "deepseek-v4-flash",
+ "run": 1,
+ "ms": 17629,
+ "usage": {
+  "completion_tokens": 4022,
+  "prompt_tokens": 171937,
+  "total_tokens": 175959,
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "scripts/unit-route.mjs",
+   "line": null,
+   "title": "Router's `rows:` line lists every open row, not the selected ones",
+   "detail": "`main()` computes `selected` (the rows that actually drove the route) but `print()` is called with `rows: rowIds` where `rowIds = rows.map(...)` — every open row of the ledger. The AC1 test pins this: `assert.equal(rowLine(result.stdout), \"F1 F2 F3\")` for `10-replan-unit`, whose ledger has F1 (fold), F2 (replan) and F3 (decision). But `replan-findings/SKILL.md` says \"The `rows:` line names the findings … Read exactly those rows\" and `PHASE_APPEND.md` says \"For every finding the router's `rows:` line selected, append one or more phases\". A planner following the contract would append phases for the fold and decision rows too, contradicting the router's own `route: replan` selection and the guardrail \"Never widen the scope past the selected rows\".",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "scripts/unit-route.mjs",
+   "line": null,
+   "title": "`citedPaths` scans `row.klass` and `row.route` but not `row.file`'s sibling cells; read set misses paths cited in the `file:line` cell of a row whose route cell is short",
+   "detail": "`citedPaths` builds `text = `${row.file} ${row.route} ${row.klass}`` — it does include `row.file`, so the AC2 fixture passes. However the `BARE_FILE_RE` regex only matches a fixed list of filenames (`SPEC|ACCEPTANCE|PLAN|TASKS|progress|review-findings|planning-evidence`), so a row citing e.g. `docs/features/37-phase-lint-script/PLAN.md` is captured by `PATH_RE` only if the path has a slash; a bare `PLAN.md` in a `file:line` cell is captured, but a bare `known-issues.md` or `decisions.md` is not. Minor coverage gap versus the SPEC's AC2 wording (\"each cited repository path\").",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "scripts/unit-route.mjs",
+   "line": null,
+   "title": "`isOpen` treats an empty `folded` cell as closed, so a malformed row silently disappears",
+   "detail": "`isOpen` returns false for `\"\"` (`value !== \"\"`). A ledger row whose `folded` cell is blank (e.g. a hand-edited or truncated row) is therefore dropped from `openRows` and the unit routes `execute` — the exact silent-success-on-missing-input failure the SPEC's S8 scenario names. The sensor's `readOpenRows` has the same predicate, so both surfaces agree, but neither reports the malformed row.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "scripts/workflow-status.mjs",
+   "line": null,
+   "title": "`readSuggestions` emits a planner suggestion for a `decision-required` row",
+   "detail": "`readSuggestions` filters `PLAN_ROUTE` only; if a unit has no plan-owned row but has a `decision-required` row, `rows.length > 0` falls through to the `/fold-findings` suggestion. That contradicts `SENSOR_SIGNALS.md` step 13 (\"any other `folded: no` row → `/fold-findings`\") only in spirit, but more concretely the router (`unit-route.mjs`) routes that same unit to `decision`, not `fold` — so the sensor and the router disagree on the class→destination decision the SPEC says the router owns (\"the same class→destination decision `scripts/unit-route.mjs` owns\").",
+   "severity": "med",
+   "axis": "workflow"
+  },
+  {
+   "file": "scripts/workflow-status.mjs",
+   "line": null,
+   "title": "`readSuggestions` uses `unit.issue` for fix units but `unit.id` for features — verify the field exists",
+   "detail": "`const command = unit.kind === \"fix\" ? `/plan-fix ${unit.issue}` : `/plan-feature ${unit.id}`;` — the sensor's unit objects elsewhere use `unit.id` (e.g. `marks.set(unit.id, mark)`); if fix units carry `id` rather than `issue`, the command renders `/plan-fix undefined`. The new test only asserts `parseEnvelope(fix.stdout).next.suggested[0].command === \"/plan-fix 91\"`, which would fail if the field were absent, so this is likely fine — but the asymmetry is unverified in the material provided.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "docs/fix/224-deterministic-replan-routing/SPEC.md",
+   "line": null,
+   "title": "SPEC `## Status` records the ACCEPTANCE blob but the manifest was re-frozen twice; the recorded blob matches only the last freeze",
+   "detail": "`## Status` says the blob is `0dd2747222ce25617ffcf6eae851035a215d6504` \"re-frozen by the repair batches, `fix-224-artrev-0002` and `fix-224-artrev-0003`\". The progress log's cycle-2 receipt records `b6dc545edf96e99a6d0081eadac298124c7ac592` for artrev-0002 and cycle-3 records `0dd27472…` for artrev-0003. The SPEC text attributes the single recorded blob to both batches, which is inaccurate for artrev-0002.",
+   "severity": "low",
+   "axis": "spec-drift"
+  },
+  {
+   "file": "docs/fix/224-deterministic-replan-routing/SPEC.md",
+   "line": null,
+   "title": "`## Depends on` says \"None\" while the same section records a cross-unit ordering note on unit 37",
+   "detail": "`## Depends on` opens \"None for this fix's own delivery\" and then states \"unit `37-phase-lint-script` is unmerged at the bound revision … AC5's dogfood leg is verified against a committed fixture\". The dependency gate's fingerprint is computed over this section body, so the note is inside the hashed text; the wording is honest, but the section's first sentence and the note read as contradictory to a consumer that only greps for a dependency.",
+   "severity": "low",
+   "axis": "spec-drift"
+  },
+  {
+   "file": "docs/fix/224-deterministic-replan-routing/SPEC.md",
+   "line": null,
+   "title": "`### Planning evidence` PE-010 cites `feat/37-phase-lint-script@e1e282c5` but the progress log notes the branch tip has moved to 1134 lines",
+   "detail": "PE-010's `observed-revision` is pinned to `e1e282c5` (1065 lines) and the cycle-2 receipt explicitly notes \"the branch tip has since moved to `0e6ad8aa` where the ledger is 1134 lines\". The row is reproducible at the pinned commit, so this is not a defect in the row — but the SPEC's `## Observability` and `### Testing` still describe the live check as `node scripts/unit-route.mjs 37-phase-lint-script` → `route: replan` \"after unit 37 merges\", which will run against the 1134-line ledger, not the 1065-line one the fixture was copied from.",
+   "severity": "low",
+   "axis": "spec-drift"
+  },
+  {
+   "file": "skills/replan-findings/SKILL.md",
+   "line": null,
+   "title": "`replan-findings` says \"Docs only — no source edit, no fold, no branch\" but `PHASE_APPEND.md` requires committing the ledger write",
+   "detail": "`SKILL.md` Guardrails: \"Docs only — no source edit, no fold, no branch. `execute-phase` implements.\" `PHASE_APPEND.md` step 5: \"Commit the ledger write on the unit's own branch, then hand off.\" The two are reconcilable (no *new* branch), but the SKILL's phrasing reads as forbidding the commit the reference requires.",
+   "severity": "low",
+   "axis": "usage-docs"
+  },
+  {
+   "file": "skills/plan-feature/SKILL.md",
+   "line": null,
+   "title": "Progressive-loading item 4 says the replan contract \"owns the exemption\" but the exemption is defined in ROUTING.md",
+   "detail": "`plan-feature/SKILL.md` item 4: \"load the replan contract … it owns the exemption.\" `plan-feature/references/ROUTING.md` defines the exemption (\"Replan exemption — the router runs first … skip the STOP\") and `replan-findings/SKILL.md` never mentions the status-gate exemption. A reader following item 4 to the replan contract will not find the exemption rule there.",
+   "severity": "low",
+   "axis": "usage-docs"
+  },
+  {
+   "file": "skills/plan-fix/SKILL.md",
+   "line": null,
+   "title": "`plan-fix` progressive-loading item 7 gates on `node scripts/unit-route.mjs <N>` but `plan-fix`'s argument is an issue number, not a unit",
+   "detail": "`plan-fix` takes `<issue-number>` tokens; item 7 says \"Only when `node scripts/unit-route.mjs <N>` prints `route: replan` for the target unit\". The router's `resolveUnit` matches a pure number against folder prefixes (`docs/fix/<N>-<topic>`), so `<N>` works only when a unit folder already exists — which is exactly the replan case, so the invocation is correct, but the skill never says the router is run with the issue number rather than the unit slug, and `PLANNING_PROCESS.md` says \"When the target resolves to an existing unit folder, run `node scripts/unit-route.mjs <unit>`\" — two different argument forms for the same call.",
+   "severity": "low",
+   "axis": "usage-docs"
+  },
+  {
+   "file": "skills/review-change/references/PERSIST_AND_DECIDE.md",
+   "line": null,
+   "title": "`→ Next:` block for `REVIEW-FAIL` now names the router but the `REVIEW-PASS` block and `OUTPUT_AND_GUARDRAILS.md` still say `replan-in-unit` \"adds user-confirmed phases\" without the router",
+   "detail": "`skills/review-change/SKILL.md` Relationship section still reads \"`replan-in-unit` adds user-confirmed phases, and independent work becomes proposals\" — the pre-fix phrasing the unit's own AC7 census was meant to converge. The AC7 grep list does not include `skills/review-change/SKILL.md`, so the validator passes while the surface still carries the old destination sentence.",
+   "severity": "med",
+   "axis": "workflow"
+  },
+  {
+   "file": "skills/review-change/SKILL.md",
+   "line": null,
+   "title": "`review-change` Relationship section still routes `replan-in-unit` without the router",
+   "detail": "`skills/review-change/SKILL.md` (current content): \"`fix-now` is routed to the unit's fold cycle … `replan-in-unit` adds user-confirmed phases, and independent work becomes proposals.\" This is the exact pre-fix sentence the unit's SPEC PE-003/AC7 says must converge on the router; the AC7 validator greps only the two reference files (`PERSIST_AND_DECIDE.md`, `OUTPUT_AND_GUARDRAILS.md`), not `SKILL.md`, so the criterion passes while the surface still contradicts the canonical destination.",
+   "severity": "med",
+   "axis": "workflow"
+  },
+  {
+   "file": "skills/triage-issue/references/REVIEW_FINDING_PROCESS.md",
+   "line": null,
+   "title": "`Action taken:` block still lists `plan-feature | plan-fix` as the action, not the router",
+   "detail": "The fixed output block reads `Action taken: <current-unit fold/phase | plan-feature | plan-fix | user decision>` — the pre-fix vocabulary. The prose above it now says to run the router, but the fixed block a consumer parses still names the planner directly, so a consumer reading only the block never sees the router.",
+   "severity": "low",
+   "axis": "usage-docs"
+  },
+  {
+   "file": "docs/workflow/SKILLS.md",
+   "line": null,
+   "title": "Internal-step count bumped 18 → 19 but the enumerated list in the same paragraph still names 18",
+   "detail": "The header now says \"**19 internal steps**\" and the parenthetical enumerates: two planning steps, two evidence owners, `review-implementation`, `planning-preflight`, `phase-contract`, `verification-contract`, the 9-skill review pack — that is 2+2+1+1+1+1+9 = 17, plus `replan-findings` (added to the table below) = 18, not 19. The count and the enumeration disagree.",
+   "severity": "low",
+   "axis": "usage-docs"
+  },
+  {
+   "file": "docs/workflow/SKILL_CONTEXT_BUDGETS.json",
+   "line": null,
+   "title": "`replan-findings` budget entry has no `mainEstimateMax`/`mainLinesMax` and no measured value, only a prose `referenceSources` note",
+   "detail": "Every other skill entry either inherits the defaults or declares an explicit ceiling; `replan-findings` declares only `referenceSources` with the text \"measured within the default reference budget\" — no number. The SPEC's Rules section says \"The new main file must satisfy the manifest's defaults (`mainEstimateMax: 2800`, `mainLinesMax: 240`)\", which it does by inheritance, but the entry's own note claims a measurement that is not recorded anywhere in the manifest.",
+   "severity": "low",
+   "axis": "perf"
+  },
+  {
+   "file": "scripts/normative-drift.test.mjs",
+   "line": null,
+   "title": "New #224 drift test asserts the router names `/plan-feature`, `/plan-fix`, `/fold-findings` but the router only names them in `command` strings, not as a closed destination vocabulary",
+   "detail": "The test's comment says \"The sensor projects the router's class→destination mapping; neither may invent a fourth destination for the same class\" — but the assertion is `router.includes(token)` over the whole file, which passes on any occurrence (including the `command` template strings). It does not verify the router's class→destination mapping matches the sensor's; a router that routed `decision` to `/fold-findings` would still pass.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "scripts/unit-route.test.mjs",
+   "line": null,
+   "title": "AC4 determinism test runs the router against the live repo (`root: null`) and asserts `git status --porcelain` unchanged — but the router reads `docs/fix/224-…/review-findings.md` which does not exist, so the test exercises the `execute` route, not a replan",
+   "detail": "`run([\"224-deterministic-replan-routing\"], { root: null })` resolves the unit folder `docs/fix/224-deterministic-replan-routing` (exists) and reads its `review-findings.md` (absent) → `rows = []` → `route: execute`. The determinism/read-only pin therefore never exercises the replan path's read set or sanitizer against real data.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "scripts/unit-route.mjs",
+   "line": null,
+   "title": "`fixIndexIssues` regex `issues\\/(\\d+)|#(\\d+)` matches the first cell only, so a fix-index row whose issue link is in a later cell is missed",
+   "detail": "`const match = /issues\\/(\\d+)|#(\\d+)/.exec(line.split(\"|\")[1] ?? \"\");` — the fix index's first cell is the issue link in this repo's format, so it works for the fixture and the real index, but a row with the issue in another column (e.g. a Notes cell) would not be discovered and `plan-from-issue` would fail closed with `unknown unit`.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "scripts/unit-route.mjs",
+   "line": null,
+   "title": "`roadmapStatus` and `fixIndexStatus` split on `|` without honoring escaped pipes",
+   "detail": "`line.split(\"|\").map((cell) => cell.trim())` — unlike `cellsOf`, these two helpers do not handle `\\|` escapes, so a roadmap or fix-index row whose Summary/Notes cell contains an escaped pipe shifts the status cell index and returns the wrong status (or `unknown`). The sensor's own `cellsOf` handles escapes; the router's status readers do not.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "scripts/unit-route.mjs",
+   "line": null,
+   "title": "`sanitize` truncates to 160 chars but `print` applies it to `readSet` entries after `citedPaths` already sanitized them — double truncation can cut a path mid-segment",
+   "detail": "`citedPaths` calls `sanitize(raw…)` on each candidate before the `exists()` check, so a path longer than 160 chars is truncated before the filesystem check and will not exist → dropped. A legitimate long path is silently excluded from the read set rather than reported.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "scripts/workflow-status.mjs",
+   "line": null,
+   "title": "`readOpenRows` drops `VF-` rows but `readFixNow` previously did not — a `VF-` row with a valid severity is now excluded from `findings.fix_now[]`",
+   "detail": "The diff adds `if (/^VF-/i.test(id)) continue;` inside `readOpenRows`, which `readFixNow` now consumes. Previously `readFixNow` iterated all rows and only filtered by severity; a `VF-` row carrying `confirmed`/`refuted` in the severity cell was already dropped by `SEVERITY_VOCABULARY`, so behavior is unchanged in practice — but the change is not called out in the CHANGELOG's `workflow-status` 3.5.0 cell, which only mentions `next.suggested`.",
+   "severity": "low",
+   "axis": "workflow"
+  }
+ ],
+ "raw": "[{\"file\":\"scripts/unit-route.mjs\",\"line\":null,\"title\":\"Router's `rows:` line lists every open row, not the selected ones\",\"detail\":\"`main()` computes `selected` (the rows that actually drove the route) but `print()` is called with `rows: rowIds` where `rowIds = rows.map(...)` — every open row of the ledger. The AC1 test pins this: `assert.equal(rowLine(result.stdout), \\\"F1 F2 F3\\\")` for `10-replan-unit`, whose ledger has F1 (fold), F2 (replan) and F3 (decision). But `replan-findings/SKILL.md` says \\\"The `rows:` line names the findings … Read exactly those rows\\\" and `PHASE_APPEND.md` says \\\"For every finding the router's `rows:` line selected, append one or more phases\\\". A planner following the contract would append phases for the fold and decision rows too, contradicting the router's own `route: replan` selection and the guardrail \\\"Never widen the scope past the selected rows\\\".\",\"severity\":\"med\",\"axis\":\"code\"},{\"file\":\"scripts/unit-route.mjs\",\"line\":null,\"title\":\"`citedPaths` scans `row.klass` and `row.route` but not `row.file`'s sibling cells; read set misses paths cited in the `file:line` cell of a row whose route cell is short\",\"detail\":\"`citedPaths` builds `text = `${row.file} ${row.route} ${row.klass}`` — it does include `row.file`, so the AC2 fixture passes. However the `BARE_FILE_RE` regex only matches a fixed list of filenames (`SPEC|ACCEPTANCE|PLAN|TASKS|progress|review-findings|planning-evidence`), so a row citing e.g. `docs/features/37-phase-lint-script/PLAN.md` is captured by `PATH_RE` only if the path has a slash; a bare `PLAN.md` in a `file:line` cell is captured, but a bare `known-issues.md` or `decisions.md` is not. Minor coverage gap versus the SPEC's AC2 wording (\\\"each cited repository path\\\").\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"scripts/unit-route.mjs\",\"line\":null,\"title\":\"`isOpen` treats an empty `folded` cell as closed, so a malformed row silently disappears\",\"detail\":\"`isOpen` returns false for `\\\"\\\"` (`value !== \\\"\\\"`). A ledger row whose `folded` cell is blank (e.g. a hand-edited or truncated row) is therefore dropped from `openRows` and the unit routes `execute` — the exact silent-success-on-missing-input failure the SPEC's S8 scenario names. The sensor's `readOpenRows` has the same predicate, so both surfaces agree, but neither reports the malformed row.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"scripts/workflow-status.mjs\",\"line\":null,\"title\":\"`readSuggestions` emits a planner suggestion for a `decision-required` row\",\"detail\":\"`readSuggestions` filters `PLAN_ROUTE` only; if a unit has no plan-owned row but has a `decision-required` row, `rows.length > 0` falls through to the `/fold-findings` suggestion. That contradicts `SENSOR_SIGNALS.md` step 13 (\\\"any other `folded: no` row → `/fold-findings`\\\") only in spirit, but more concretely the router (`unit-route.mjs`) routes that same unit to `decision`, not `fold` — so the sensor and the router disagree on the class→destination decision the SPEC says the router owns (\\\"the same class→destination decision `scripts/unit-route.mjs` owns\\\").\",\"severity\":\"med\",\"axis\":\"workflow\"},{\"file\":\"scripts/workflow-status.mjs\",\"line\":null,\"title\":\"`readSuggestions` uses `unit.issue` for fix units but `unit.id` for features — verify the field exists\",\"detail\":\"`const command = unit.kind === \\\"fix\\\" ? `/plan-fix ${unit.issue}` : `/plan-feature ${unit.id}`;` — the sensor's unit objects elsewhere use `unit.id` (e.g. `marks.set(unit.id, mark)`); if fix units carry `id` rather than `issue`, the command renders `/plan-fix undefined`. The new test only asserts `parseEnvelope(fix.stdout).next.suggested[0].command === \\\"/plan-fix 91\\\"`, which would fail if the field were absent, so this is likely fine — but the asymmetry is unverified in the material provided.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"docs/fix/224-deterministic-replan-routing/SPEC.md\",\"line\":null,\"title\":\"SPEC `## Status` records the ACCEPTANCE blob but the manifest was re-frozen twice; the recorded blob matches only the last freeze\",\"detail\":\"`## Status` says the blob is `0dd2747222ce25617ffcf6eae851035a215d6504` \\\"re-frozen by the repair batches, `fix-224-artrev-0002` and `fix-224-artrev-0003`\\\". The progress log's cycle-2 receipt records `b6dc545edf96e99a6d0081eadac298124c7ac592` for artrev-0002 and cycle-3 records `0dd27472…` for artrev-0003. The SPEC text attributes the single recorded blob to both batches, which is inaccurate for artrev-0002.\",\"severity\":\"low\",\"axis\":\"spec-drift\"},{\"file\":\"docs/fix/224-deterministic-replan-routing/SPEC.md\",\"line\":null,\"title\":\"`## Depends on` says \\\"None\\\" while the same section records a cross-unit ordering note on unit 37\",\"detail\":\"`## Depends on` opens \\\"None for this fix's own delivery\\\" and then states \\\"unit `37-phase-lint-script` is unmerged at the bound revision … AC5's dogfood leg is verified against a committed fixture\\\". The dependency gate's fingerprint is computed over this section body, so the note is inside the hashed text; the wording is honest, but the section's first sentence and the note read as contradictory to a consumer that only greps for a dependency.\",\"severity\":\"low\",\"axis\":\"spec-drift\"},{\"file\":\"docs/fix/224-deterministic-replan-routing/SPEC.md\",\"line\":null,\"title\":\"`### Planning evidence` PE-010 cites `feat/37-phase-lint-script@e1e282c5` but the progress log notes the branch tip has moved to 1134 lines\",\"detail\":\"PE-010's `observed-revision` is pinned to `e1e282c5` (1065 lines) and the cycle-2 receipt explicitly notes \\\"the branch tip has since moved to `0e6ad8aa` where the ledger is 1134 lines\\\". The row is reproducible at the pinned commit, so this is not a defect in the row — but the SPEC's `## Observability` and `### Testing` still describe the live check as `node scripts/unit-route.mjs 37-phase-lint-script` → `route: replan` \\\"after unit 37 merges\\\", which will run against the 1134-line ledger, not the 1065-line one the fixture was copied from.\",\"severity\":\"low\",\"axis\":\"spec-drift\"},{\"file\":\"skills/replan-findings/SKILL.md\",\"line\":null,\"title\":\"`replan-findings` says \\\"Docs only — no source edit, no fold, no branch\\\" but `PHASE_APPEND.md` requires committing the ledger write\",\"detail\":\"`SKILL.md` Guardrails: \\\"Docs only — no source edit, no fold, no branch. `execute-phase` implements.\\\" `PHASE_APPEND.md` step 5: \\\"Commit the ledger write on the unit's own branch, then hand off.\\\" The two are reconcilable (no *new* branch), but the SKILL's phrasing reads as forbidding the commit the reference requires.\",\"severity\":\"low\",\"axis\":\"usage-docs\"},{\"file\":\"skills/plan-feature/SKILL.md\",\"line\":null,\"title\":\"Progressive-loading item 4 says the replan contract \\\"owns the exemption\\\" but the exemption is defined in ROUTING.md\",\"detail\":\"`plan-feature/SKILL.md` item 4: \\\"load the replan contract … it owns the exemption.\\\" `plan-feature/references/ROUTING.md` defines the exemption (\\\"Replan exemption — the router runs first … skip the STOP\\\") and `replan-findings/SKILL.md` never mentions the status-gate exemption. A reader following item 4 to the replan contract will not find the exemption rule there.\",\"severity\":\"low\",\"axis\":\"usage-docs\"},{\"file\":\"skills/plan-fix/SKILL.md\",\"line\":null,\"title\":\"`plan-fix` progressive-loading item 7 gates on `node scripts/unit-route.mjs <N>` but `plan-fix`'s argument is an issue number, not a unit\",\"detail\":\"`plan-fix` takes `<issue-number>` tokens; item 7 says \\\"Only when `node scripts/unit-route.mjs <N>` prints `route: replan` for the target unit\\\". The router's `resolveUnit` matches a pure number against folder prefixes (`docs/fix/<N>-<topic>`), so `<N>` works only when a unit folder already exists — which is exactly the replan case, so the invocation is correct, but the skill never says the router is run with the issue number rather than the unit slug, and `PLANNING_PROCESS.md` says \\\"When the target resolves to an existing unit folder, run `node scripts/unit-route.mjs <unit>`\\\" — two different argument forms for the same call.\",\"severity\":\"low\",\"axis\":\"usage-docs\"},{\"file\":\"skills/review-change/references/PERSIST_AND_DECIDE.md\",\"line\":null,\"title\":\"`→ Next:` block for `REVIEW-FAIL` now names the router but the `REVIEW-PASS` block and `OUTPUT_AND_GUARDRAILS.md` still say `replan-in-unit` \\\"adds user-confirmed phases\\\" without the router\",\"detail\":\"`skills/review-change/SKILL.md` Relationship section still reads \\\"`replan-in-unit` adds user-confirmed phases, and independent work becomes proposals\\\" — the pre-fix phrasing the unit's own AC7 census was meant to converge. The AC7 grep list does not include `skills/review-change/SKILL.md`, so the validator passes while the surface still carries the old destination sentence.\",\"severity\":\"med\",\"axis\":\"workflow\"},{\"file\":\"skills/review-change/SKILL.md\",\"line\":null,\"title\":\"`review-change` Relationship section still routes `replan-in-unit` without the router\",\"detail\":\"`skills/review-change/SKILL.md` (current content): \\\"`fix-now` is routed to the unit's fold cycle … `replan-in-unit` adds user-confirmed phases, and independent work becomes proposals.\\\" This is the exact pre-fix sentence the unit's SPEC PE-003/AC7 says must converge on the router; the AC7 validator greps only the two reference files (`PERSIST_AND_DECIDE.md`, `OUTPUT_AND_GUARDRAILS.md`), not `SKILL.md`, so the criterion passes while the surface still contradicts the canonical destination.\",\"severity\":\"med\",\"axis\":\"workflow\"},{\"file\":\"skills/triage-issue/references/REVIEW_FINDING_PROCESS.md\",\"line\":null,\"title\":\"`Action taken:` block still lists `plan-feature | plan-fix` as the action, not the router\",\"detail\":\"The fixed output block reads `Action taken: <current-unit fold/phase | plan-feature | plan-fix | user decision>` — the pre-fix vocabulary. The prose above it now says to run the router, but the fixed block a consumer parses still names the planner directly, so a consumer reading only the block never sees the router.\",\"severity\":\"low\",\"axis\":\"usage-docs\"},{\"file\":\"docs/workflow/SKILLS.md\",\"line\":null,\"title\":\"Internal-step count bumped 18 → 19 but the enumerated list in the same paragraph still names 18\",\"detail\":\"The header now says \\\"**19 internal steps**\\\" and the parenthetical enumerates: two planning steps, two evidence owners, `review-implementation`, `planning-preflight`, `phase-contract`, `verification-contract`, the 9-skill review pack — that is 2+2+1+1+1+1+9 = 17, plus `replan-findings` (added to the table below) = 18, not 19. The count and the enumeration disagree.\",\"severity\":\"low\",\"axis\":\"usage-docs\"},{\"file\":\"docs/workflow/SKILL_CONTEXT_BUDGETS.json\",\"line\":null,\"title\":\"`replan-findings` budget entry has no `mainEstimateMax`/`mainLinesMax` and no measured value, only a prose `referenceSources` note\",\"detail\":\"Every other skill entry either inherits the defaults or declares an explicit ceiling; `replan-findings` declares only `referenceSources` with the text \\\"measured within the default reference budget\\\" — no number. The SPEC's Rules section says \\\"The new main file must satisfy the manifest's defaults (`mainEstimateMax: 2800`, `mainLinesMax: 240`)\\\", which it does by inheritance, but the entry's own note claims a measurement that is not recorded anywhere in the manifest.\",\"severity\":\"low\",\"axis\":\"perf\"},{\"file\":\"scripts/normative-drift.test.mjs\",\"line\":null,\"title\":\"New #224 drift test asserts the router names `/plan-feature`, `/plan-fix`, `/fold-findings` but the router only names them in `command` strings, not as a closed destination vocabulary\",\"detail\":\"The test's comment says \\\"The sensor projects the router's class→destination mapping; neither may invent a fourth destination for the same class\\\" — but the assertion is `router.includes(token)` over the whole file, which passes on any occurrence (including the `command` template strings). It does not verify the router's class→destination mapping matches the sensor's; a router that routed `decision` to `/fold-findings` would still pass.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"scripts/unit-route.test.mjs\",\"line\":null,\"title\":\"AC4 determinism test runs the router against the live repo (`root: null`) and asserts `git status --porcelain` unchanged — but the router reads `docs/fix/224-…/review-findings.md` which does not exist, so the test exercises the `execute` route, not a replan\",\"detail\":\"`run([\\\"224-deterministic-replan-routing\\\"], { root: null })` resolves the unit folder `docs/fix/224-deterministic-replan-routing` (exists) and reads its `review-findings.md` (absent) → `rows = []` → `route: execute`. The determinism/read-only pin therefore never exercises the replan path's read set or sanitizer against real data.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"scripts/unit-route.mjs\",\"line\":null,\"title\":\"`fixIndexIssues` regex `issues\\\\/(\\\\d+)|#(\\\\d+)` matches the first cell only, so a fix-index row whose issue link is in a later cell is missed\",\"detail\":\"`const match = /issues\\\\/(\\\\d+)|#(\\\\d+)/.exec(line.split(\\\"|\\\")[1] ?? \\\"\\\");` — the fix index's first cell is the issue link in this repo's format, so it works for the fixture and the real index, but a row with the issue in another column (e.g. a Notes cell) would not be discovered and `plan-from-issue` would fail closed with `unknown unit`.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"scripts/unit-route.mjs\",\"line\":null,\"title\":\"`roadmapStatus` and `fixIndexStatus` split on `|` without honoring escaped pipes\",\"detail\":\"`line.split(\\\"|\\\").map((cell) => cell.trim())` — unlike `cellsOf`, these two helpers do not handle `\\\\|` escapes, so a roadmap or fix-index row whose Summary/Notes cell contains an escaped pipe shifts the status cell index and returns the wrong status (or `unknown`). The sensor's own `cellsOf` handles escapes; the router's status readers do not.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"scripts/unit-route.mjs\",\"line\":null,\"title\":\"`sanitize` truncates to 160 chars but `print` applies it to `readSet` entries after `citedPaths` already sanitized them — double truncation can cut a path mid-segment\",\"detail\":\"`citedPaths` calls `sanitize(raw…)` on each candidate before the `exists()` check, so a path longer than 160 chars is truncated before the filesystem check and will not exist → dropped. A legitimate long path is silently excluded from the read set rather than reported.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"scripts/workflow-status.mjs\",\"line\":null,\"title\":\"`readOpenRows` drops `VF-` rows but `readFixNow` previously did not — a `VF-` row with a valid severity is now excluded from `findings.fix_now[]`\",\"detail\":\"The diff adds `if (/^VF-/i.test(id)) continue;` inside `readOpenRows`, which `readFixNow` now consumes. Previously `readFixNow` iterated all rows and only filtered by severity; a `VF-` row carrying `confirmed`/`refuted` in the severity cell was already dropped by `SEVERITY_VOCABULARY`, so behavior is unchanged in practice — but the change is not called out in the CHANGELOG's `workflow-status` 3.5.0 cell, which only mentions `next.suggested`.\",\"severity\":\"low\",\"axis\":\"workflow\"}]"
+}

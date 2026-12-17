@@ -1,0 +1,62 @@
+{
+ "id": "RF-4",
+ "model": "glm5.3-flash",
+ "layer": "raw",
+ "ms": 80419,
+ "usage": {
+  "completion_tokens": 5538,
+  "prompt_tokens": 44166,
+  "total_tokens": 49704,
+  "completion_tokens_details": {
+   "reasoning_tokens": 4472
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 44160
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "packages/agentic-workflow/src/doc/sync.mjs",
+   "line": 218,
+   "title": "Post-COMMIT lease loss contradicts the 'scan rolled back, no spend' claim",
+   "detail": "syncIndex beats the lease after `db.exec(\"COMMIT\")` (`beat();` right after the COMMIT, before the meta writes). If that beat throws LeaseLostError, the catch runs a ROLLBACK that can no longer undo anything — the scan's chunk rows are already committed — and it also skips the manifest/chunker/chunk_limit meta writes that follow. The caller (retrieval.mjs) then answers `fencedEnvelope(\"embed: lease lost mid-scan — the scan rolled back, no spend\")`, which is false on both counts: the scan's writes are durable and the store is left with committed rows beside a stale manifest (forcing a full re-scan on the next ensureFresh). The declared cause asserts a state the code did not establish.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "packages/agentic-workflow/src/doc/embeddings.mjs",
+   "line": 232,
+   "title": "Lease TTL ignores the retry ladder's backoff delays",
+   "detail": "`leaseTtlMs(pacing)` returns `pacing.fetchTimeoutMs * pacing.maxAttempts + 60_000`, justified as \"one request's worst case — every attempt's fetch timeout — plus a minute of slack\". But the same pacing object carries `baseDelayMs`/`maxDelayMs` and the request loop sleeps exponentially between attempts (the retry ladder the file documents), so a healthy pass's worst wall clock is sum(fetch timeouts) + sum(backoff delays). With maxAttempts attempts and a maxDelayMs of even 30 s, the backoff alone can eat the 60 s slack, the row expires, a concurrent pass takes it over mid-flight, and both pay the provider — the exact double-spend F1 claims to have closed. The TTL formula provably omits a term of the policy it derives from.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "template/.agentic-workflow/hooks/index-sync.sh",
+   "line": 40,
+   "title": "Stale-pin fix only covers a missing launcher, not a launcher that fails to start",
+   "detail": "The new guard checks existence/executability (`[ -x \"${argv[0]}\" ]` / `command -v`) but the very next lines are `\"${argv[@]}\" >/dev/null 2>&1 || true; return 0`. A pin whose launcher exists and passes `-x` but cannot actually run — broken shebang, a directory (which satisfies `-x`), a missing interpreter — still returns 0, so the hook exits 0 and the `command -v` fallback the change was meant to restore is skipped again. The test corpus (4c) only exercises `/nonexistent/runner-gone`, the one case the guard handles.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/src/doc/retrieval.mjs",
+   "line": 165,
+   "title": "Fenced envelope invents pending: 0 for an absent store",
+   "detail": "`fencedEnvelope` spreads `storeValue(root, { withPending: true })` and then writes `pending: storeRecord.pending ?? 0`. For an absent store `storeValue` returns the shape without `pending`, so a fenced sync on a project with no store reports `pending: 0` — a fabricated count, not 'unknown'. The same repo's pi renderer (aw-index-command.ts) deliberately renders an absent pending as `unknown` \"rather than invented\", and /aw-index's cap derivation treats a 0/absent pending as the 600 s floor; here the value is invented as 0 instead. The comment claims \"an absent store keeps the shape the caller always read\", but the caller never read a `pending` field on that shape before.",
+   "severity": "low",
+   "axis": "design"
+  },
+  {
+   "file": "packages/agentic-workflow/src/doc/query.mjs",
+   "line": 305,
+   "title": "statusIndex stats the store twice for presence",
+   "detail": "`storeValue(root, { withPending: storePresent(root) })` — `storePresent(root)` is evaluated at the call site and `storeValue` immediately re-evaluates the same `storePresent(root)` on its first line. The refactor's stated goal was \"a status read opens the store once instead of twice\", and while the DB open is indeed single, the presence probe (a filesystem stat each) is now duplicated on every `doc --status`, including from /aw-index's pending probe.",
+   "severity": "low",
+   "axis": "perf"
+  }
+ ],
+ "raw": "[\n  {\n    \"file\": \"packages/agentic-workflow/src/doc/sync.mjs\",\n    \"line\": 218,\n    \"title\": \"Post-COMMIT lease loss contradicts the 'scan rolled back, no spend' claim\",\n    \"detail\": \"syncIndex beats the lease after `db.exec(\\\"COMMIT\\\")` (`beat();` right after the COMMIT, before the meta writes). If that beat throws LeaseLostError, the catch runs a ROLLBACK that can no longer undo anything — the scan's chunk rows are already committed — and it also skips the manifest/chunker/chunk_limit meta writes that follow. The caller (retrieval.mjs) then answers `fencedEnvelope(\\\"embed: lease lost mid-scan — the scan rolled back, no spend\\\")`, which is false on both counts: the scan's writes are durable and the store is left with committed rows beside a stale manifest (forcing a full re-scan on the next ensureFresh). The declared cause asserts a state the code did not establish.\",\n    \"severity\": \"med\",\n    \"axis\": \"verify\"\n  },\n  {\n    \"file\": \"packages/agentic-workflow/src/doc/embeddings.mjs\",\n    \"line\": 232,\n    \"title\": \"Lease TTL ignores the retry ladder's backoff delays\",\n    \"detail\": \"`leaseTtlMs(pacing)` returns `pacing.fetchTimeoutMs * pacing.maxAttempts + 60_000`, justified as \\\"one request's worst case — every attempt's fetch timeout — plus a minute of slack\\\". But the same pacing object carries `baseDelayMs`/`maxDelayMs` and the request loop sleeps exponentially between attempts (the retry ladder the file documents), so a healthy pass's worst wall clock is sum(fetch timeouts) + sum(backoff delays). With maxAttempts attempts and a maxDelayMs of even 30 s, the backoff alone can eat the 60 s slack, the row expires, a concurrent pass takes it over mid-flight, and both pay the provider — the exact double-spend F1 claims to have closed. The TTL formula provably omits a term of the policy it derives from.\",\n    \"severity\": \"med\",\n    \"axis\": \"code\"\n  },\n  {\n    \"file\": \"template/.agentic-workflow/hooks/index-sync.sh\",\n    \"line\": 40,\n    \"title\": \"Stale-pin fix only covers a missing launcher, not a launcher that fails to start\",\n    \"detail\": \"The new guard checks existence/executability (`[ -x \\\"${argv[0]}\\\" ]` / `command -v`) but the very next lines are `\\\"${argv[@]}\\\" >/dev/null 2>&1 || true; return 0`. A pin whose launcher exists and passes `-x` but cannot actually run — broken shebang, a directory (which satisfies `-x`), a missing interpreter — still returns 0, so the hook exits 0 and the `command -v` fallback the change was meant to restore is skipped again. The test corpus (4c) only exercises `/nonexistent/runner-gone`, the one case the guard handles.\",\n    \"severity\": \"low\",\n    \"axis\": \"code\"\n  },\n  {\n    \"file\": \"packages/agentic-workflow/src/doc/retrieval.mjs\",\n    \"line\": 165,\n    \"title\": \"Fenced envelope invents pending: 0 for an absent store\",\n    \"detail\": \"`fencedEnvelope` spreads `storeValue(root, { withPending: true })` and then writes `pending: storeRecord.pending ?? 0`. For an absent store `storeValue` returns the shape without `pending`, so a fenced sync on a project with no store reports `pending: 0` — a fabricated count, not 'unknown'. The same repo's pi renderer (aw-index-command.ts) deliberately renders an absent pending as `unknown` \\\"rather than invented\\\", and /aw-index's cap derivation treats a 0/absent pending as the 600 s floor; here the value is invented as 0 instead. The comment claims \\\"an absent store keeps the shape the caller always read\\\", but the caller never read a `pending` field on that shape before.\",\n    \"severity\": \"low\",\n    \"axis\": \"design\"\n  },\n  {\n    \"file\": \"packages/agentic-workflow/src/doc/query.mjs\",\n    \"line\": 305,\n    \"title\": \"statusIndex stats the store twice for presence\",\n    \"detail\": \"`storeValue(root, { withPending: storePresent(root) })` — `storePresent(root)` is evaluated at the call site and `storeValue` immediately re-evaluates the same `storePresent(root)` on its first line. The refactor's stated goal was \\\"a status read opens the store once instead of twice\\\", and while the DB open is indeed single, the presence probe (a filesystem stat each) is now duplicated on every `doc --status`, including from /aw-index's pending probe.\",\n    \"severity\": \"low\",\n    \"axis\": \"perf\"\n  }\n]"
+}

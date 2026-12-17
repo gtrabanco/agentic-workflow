@@ -1,0 +1,62 @@
+{
+ "id": "RF-6",
+ "model": "glm5.3-flash",
+ "layer": "post-verify",
+ "ms": 11002,
+ "usage": {
+  "completion_tokens": 1376,
+  "prompt_tokens": 6417,
+  "total_tokens": 7793,
+  "completion_tokens_details": {
+   "reasoning_tokens": 645
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "docs/fix/703-workflow-doctor/SPEC.md",
+   "line": 437,
+   "title": "F2 claims a README artifact the diff does not contain",
+   "detail": "F2 states it folds \"the battery@1 README block\" and says \"each verified by E18 → E19. Not folded: none\". The journal entry likewise says \"env key owned by the README's new workflow-doctor-battery@1 block\". But the branch diff contains only three files (journal, SPEC.md, packages/pi-agentic-workflow/README.md) and the pi README's changed hunk only rewords the Install note — no workflow-doctor-battery@1 block appears anywhere in the diff. The claimed declare-surface documentation for AGENTIC_WORKFLOW_SKILLS_ROOT is asserted as shipped but is not present at this review boundary.",
+   "severity": "high",
+   "axis": "verify"
+  },
+  {
+   "file": "packages/pi-agentic-workflow/README.md",
+   "line": 31,
+   "title": "README drops the --skills-root override it previously documented",
+   "detail": "The removed text explicitly documented the override order: \"An `--skills-root <dir>` you pass explicitly always outranks it.\" The replacement text mentions only AGENTIC_WORKFLOW_SKILLS_ROOT. The journal says \"flag + env is the declare surface\" and the resolver order is --skills-root, then env, then documented dirs — so the README now documents half the declare surface and silently deletes the flag's existence from user-facing docs.",
+   "severity": "med",
+   "axis": "design"
+  },
+  {
+   "file": "packages/pi-agentic-workflow/README.md",
+   "line": 31,
+   "title": "\"never a guessed layout\" contradicts the shipped resolver",
+   "detail": "README claims sensors \"resolve it by declaration, never a guessed layout\", but the journal describes the resolver as falling back to \"the documented .agents/skills and .claude/skills install dirs, the authoring/source tree last\" — i.e. discovery/guessing when no declaration exists. The doc overstates the guarantee; on an undeclared, non-standard tree the battery still guesses (and degrades to skills-absent).",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": ".agentic-workflow/journal/20261124T162305Z-feat-703-agentic-workflow-doctor-narrative-local.md",
+   "line": 3,
+   "title": "Inconsistent commit SHA for the same tip commit",
+   "detail": "The Commits line names the range \"c292b049…3cd96fba\" while the Next line names the same docs commit \"3cd96fbaf\". One of the two SHAs is wrong (3cd96fba vs 3cd96fbaf); a journal receipt whose own commit identifiers disagree fails its purpose as a verifiable record.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": ".agentic-workflow/journal/20261124T162305Z-feat-703-agentic-workflow-doctor-narrative-local.md",
+   "line": 5,
+   "title": "Budget ceiling raised to admit own prose",
+   "detail": "\"The pi README addition spent the doc-layer ceiling (1368 > 1366), re-pinned to the exact measurement\" — the unit exceeded a context-budget ceiling and re-pinned the limit to fit its own documentation growth, citing a precedent. The gate step `skill-context-budgets` therefore passes by construction after the change rather than constraining it; the ceiling no longer bounds anything for this file.",
+   "severity": "low",
+   "axis": "verify"
+  }
+ ],
+ "raw": "[\n  {\"file\":\"docs/fix/703-workflow-doctor/SPEC.md\",\"line\":437,\"title\":\"F2 claims a README artifact the diff does not contain\",\"detail\":\"F2 states it folds \\\"the battery@1 README block\\\" and says \\\"each verified by E18 → E19. Not folded: none\\\". The journal entry likewise says \\\"env key owned by the README's new workflow-doctor-battery@1 block\\\". But the branch diff contains only three files (journal, SPEC.md, packages/pi-agentic-workflow/README.md) and the pi README's changed hunk only rewords the Install note — no workflow-doctor-battery@1 block appears anywhere in the diff. The claimed declare-surface documentation for AGENTIC_WORKFLOW_SKILLS_ROOT is asserted as shipped but is not present at this review boundary.\",\"severity\":\"high\",\"axis\":\"verify\"},\n  {\"file\":\"packages/pi-agentic-workflow/README.md\",\"line\":31,\"title\":\"README drops the --skills-root override it previously documented\",\"detail\":\"The removed text explicitly documented the override order: \\\"An `--skills-root <dir>` you pass explicitly always outranks it.\\\" The replacement text mentions only AGENTIC_WORKFLOW_SKILLS_ROOT. The journal says \\\"flag + env is the declare surface\\\" and the resolver order is --skills-root, then env, then documented dirs — so the README now documents half the declare surface and silently deletes the flag's existence from user-facing docs.\",\"severity\":\"med\",\"axis\":\"design\"},\n  {\"file\":\"packages/pi-agentic-workflow/README.md\",\"line\":31,\"title\":\"\\\"never a guessed layout\\\" contradicts the shipped resolver\",\"detail\":\"README claims sensors \\\"resolve it by declaration, never a guessed layout\\\", but the journal describes the resolver as falling back to \\\"the documented .agents/skills and .claude/skills install dirs, the authoring/source tree last\\\" — i.e. discovery/guessing when no declaration exists. The doc overstates the guarantee; on an undeclared, non-standard tree the battery still guesses (and degrades to skills-absent).\",\"severity\":\"med\",\"axis\":\"code\"},\n  {\"file\":\".agentic-workflow/journal/20261124T162305Z-feat-703-agentic-workflow-doctor-narrative-local.md\",\"line\":3,\"title\":\"Inconsistent commit SHA for the same tip commit\",\"detail\":\"The Commits line names the range \\\"c292b049…3cd96fba\\\" while the Next line names the same docs commit \\\"3cd96fbaf\\\". One of the two SHAs is wrong (3cd96fba vs 3cd96fbaf); a journal receipt whose own commit identifiers disagree fails its purpose as a verifiable record.\",\"severity\":\"low\",\"axis\":\"verify\"},\n  {\"file\":\".agentic-workflow/journal/20261124T162305Z-feat-703-agentic-workflow-doctor-narrative-local.md\",\"line\":5,\"title\":\"Budget ceiling raised to admit own prose\",\"detail\":\"\\\"The pi README addition spent the doc-layer ceiling (1368 > 1366), re-pinned to the exact measurement\\\" — the unit exceeded a context-budget ceiling and re-pinned the limit to fit its own documentation growth, citing a precedent. The gate step `skill-context-budgets` therefore passes by construction after the change rather than constraining it; the ceiling no longer bounds anything for this file.\",\"severity\":\"low\",\"axis\":\"verify\"}\n]"
+}

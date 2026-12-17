@@ -1,0 +1,54 @@
+{
+ "id": "RF-6",
+ "model": "deepseek-v4-flash",
+ "layer": "final",
+ "ms": 3444,
+ "usage": {
+  "completion_tokens": 754,
+  "prompt_tokens": 6524,
+  "total_tokens": 7278,
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 6400
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "packages/pi-agentic-workflow/README.md",
+   "line": null,
+   "title": "README edit drops the --skills-root precedence and the sensors list",
+   "detail": "The diff removes the sentence \"An `--skills-root <dir>` you pass explicitly always outranks it.\" and the parenthetical naming the crate's sensors (\"the `workflow-doctor` battery among them\"). The replacement text (\"published once per session as `AGENTIC_WORKFLOW_SKILLS_ROOT`, so the crate's sensors resolve it by declaration, never a guessed layout\") no longer documents the explicit `--skills-root` flag that the journal and SPEC F2 both claim is the top-precedence declare surface (\"--skills-root, then host env AGENTIC_WORKFLOW_SKILLS_ROOT, then the documented .agents/skills and .claude/skills install dirs\"). A consumer reading the pi README can no longer learn that an explicit flag outranks the env var, and the claim \"never a guessed layout\" contradicts the resolver's documented discovery fallback to `.agents/skills`/`.claude/skills` and the authoring tree.",
+   "severity": "med",
+   "axis": "design"
+  },
+  {
+   "file": "docs/fix/703-workflow-doctor/SPEC.md",
+   "line": null,
+   "title": "F2 claims the pi README Install note was added, but the diff only shrinks it",
+   "detail": "F2 states the batch folded in \"the battery@1 README block, the pi README Install note, and the doc-layer ceiling re-pin for it\". The pi README diff is a net deletion (6 lines removed, 3 added) that removes the `--skills-root` precedence sentence; no new Install note content is introduced beyond a compressed restatement. The evidence row describes a change the diff does not show.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": ".agentic-workflow/journal/20261124T162305Z-feat-703-agentic-workflow-doctor-narrative-local.md",
+   "line": null,
+   "title": "Journal cites 21 commits / 49 files while the unit's review boundary is 3 files",
+   "detail": "The narrative header records \"Commits: 21 (`c292b049…3cd96fba`)\" and \"Files: 49 files\", and Next says \"Owner reviews the three commits (ffe6bea36 red, 7ed663c4f fix, 3cd96fbaf+G3 docs)\". The accumulated branch diff at this review boundary contains 3 changed files, and the commit range in the header (`c292b049…3cd96fba`) does not match the three SHAs named in Next. The record's own counts contradict the unit it describes.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/703-workflow-doctor/SPEC.md",
+   "line": null,
+   "title": "G3 gate evidence predates the docs-only edits it certifies",
+   "detail": "G3 records `local-gate: PASS — 20 step(s) in 423s` at HEAD `3cd96fbaf` and then adds \"Docs-only over the gated bytes after it.\" The journal narrative is a new file in this same diff (timestamp 20261124T162305Z) and the SPEC F2/G3 rows themselves are edits; the gate result therefore does not cover the bytes under review, and the claim is asserted rather than evidenced by a re-run.",
+   "severity": "low",
+   "axis": "verify"
+  }
+ ],
+ "raw": "[{\"file\":\"packages/pi-agentic-workflow/README.md\",\"line\":null,\"title\":\"README edit drops the --skills-root precedence and the sensors list\",\"detail\":\"The diff removes the sentence \\\"An `--skills-root <dir>` you pass explicitly always outranks it.\\\" and the parenthetical naming the crate's sensors (\\\"the `workflow-doctor` battery among them\\\"). The replacement text (\\\"published once per session as `AGENTIC_WORKFLOW_SKILLS_ROOT`, so the crate's sensors resolve it by declaration, never a guessed layout\\\") no longer documents the explicit `--skills-root` flag that the journal and SPEC F2 both claim is the top-precedence declare surface (\\\"--skills-root, then host env AGENTIC_WORKFLOW_SKILLS_ROOT, then the documented .agents/skills and .claude/skills install dirs\\\"). A consumer reading the pi README can no longer learn that an explicit flag outranks the env var, and the claim \\\"never a guessed layout\\\" contradicts the resolver's documented discovery fallback to `.agents/skills`/`.claude/skills` and the authoring tree.\",\"severity\":\"med\",\"axis\":\"design\"},{\"file\":\"docs/fix/703-workflow-doctor/SPEC.md\",\"line\":null,\"title\":\"F2 claims the pi README Install note was added, but the diff only shrinks it\",\"detail\":\"F2 states the batch folded in \\\"the battery@1 README block, the pi README Install note, and the doc-layer ceiling re-pin for it\\\". The pi README diff is a net deletion (6 lines removed, 3 added) that removes the `--skills-root` precedence sentence; no new Install note content is introduced beyond a compressed restatement. The evidence row describes a change the diff does not show.\",\"severity\":\"low\",\"axis\":\"verify\"},{\"file\":\".agentic-workflow/journal/20261124T162305Z-feat-703-agentic-workflow-doctor-narrative-local.md\",\"line\":null,\"title\":\"Journal cites 21 commits / 49 files while the unit's review boundary is 3 files\",\"detail\":\"The narrative header records \\\"Commits: 21 (`c292b049…3cd96fba`)\\\" and \\\"Files: 49 files\\\", and Next says \\\"Owner reviews the three commits (ffe6bea36 red, 7ed663c4f fix, 3cd96fbaf+G3 docs)\\\". The accumulated branch diff at this review boundary contains 3 changed files, and the commit range in the header (`c292b049…3cd96fba`) does not match the three SHAs named in Next. The record's own counts contradict the unit it describes.\",\"severity\":\"low\",\"axis\":\"verify\"},{\"file\":\"docs/fix/703-workflow-doctor/SPEC.md\",\"line\":null,\"title\":\"G3 gate evidence predates the docs-only edits it certifies\",\"detail\":\"G3 records `local-gate: PASS — 20 step(s) in 423s` at HEAD `3cd96fbaf` and then adds \\\"Docs-only over the gated bytes after it.\\\" The journal narrative is a new file in this same diff (timestamp 20261124T162305Z) and the SPEC F2/G3 rows themselves are edits; the gate result therefore does not cover the bytes under review, and the claim is asserted rather than evidenced by a re-run.\",\"severity\":\"low\",\"axis\":\"verify\"}]"
+}

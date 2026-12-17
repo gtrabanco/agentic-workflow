@@ -8,6 +8,25 @@
    - check a threshold (article count, p95 latency, row count),
    - reproduce a reported defect, or confirm it's already fixed.
    Use `rg`/`gh`/tests — cite the evidence (paths, counts, line refs).
+
+   **Wave check (batched by default, S5).** Triage is batched as the default
+   when the work is a wave of same-class issues — **at least two** pending
+   issues of the same class (`needs-triage` and no open verdict). Batching is a
+   **cost policy with a stated trigger**, not a format change: the census is
+   machine data, read from `runner findings-corpus` (its repeat-class rows and
+   per-class counts), never from feel. A single complex or mixed-issue triage
+   stays unbatched. The wave condition is judged by the session from those
+   machine-readable numbers — the threshold is live-tuned; a deterministic op
+   lands later if the runner-server needs one (D8).
+
+   Batch triage keeps **per-issue isolation**: each issue in the wave still
+   walks step 2's verify-before-design check, its own evidence and its own
+   verdict block, and one failed verification never poisons the batch's other
+   blocks. A **dump-classification** is refused: one blob covering several
+   issues with no per-issue blocks is never a batch. Batch triage and the
+   batch-scheduler planner stay distinct concepts: `batch-scheduler`'s
+   `batch-plan@4` schedules parallel execution lanes, while this waves triage
+   sessions — both are cost policies, not one concept.
 3. **Scope-membership check.** Before classifying, decide whether this issue
    already belongs to a unit that is currently open, per this fixed checklist
    (every item independently checkable):

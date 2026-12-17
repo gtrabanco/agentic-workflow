@@ -61,6 +61,8 @@ export function createSession(options = {}) {
     selectFails = false,
     /** The routed turn cannot be started: `sendUserMessage` throws, like Pi's `prompt()` does. */
     sendThrows = false,
+    /** Slice 10: models whose route answers a 402 `model_credit_limit_reached` on send. */
+    creditLimitOn = [],
     /** After the turn has been sent, `setModel` throws — the restore leg. Settles and
      *  undos must not leave a stale latch behind a failed restore. */
     restoreThrows = false,
@@ -116,6 +118,9 @@ export function createSession(options = {}) {
   const api = {
     sendUserMessage: (content, opts) => {
       if (sendThrows) throw new Error("send failed: compaction in progress");
+      if (creditLimitOn.includes(refKey(state.model))) {
+        throw new Error("402 model_credit_limit_reached: credit limit reached for this model");
+      }
       sent = true;
       log.sendUserMessage.push({ content, opts });
       log.sequence.push(`sendUserMessage:${content}`);

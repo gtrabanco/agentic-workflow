@@ -324,6 +324,18 @@ export const HELP_REGISTRY = Object.freeze({
     summary: "the single-repo-leak census: every subcommand declares the root it resolves against, and the read-only project rows are probed on a consumer-shaped fixture",
     flags: ["--root", "--json"],
   },
+  "self-supervising-diff": {
+    family: "sensor",
+    resolution: "project",
+    summary: "the judge-immunity detector: a diff touching a declared supervisory surface emits the mandatory typed finding itself",
+    flags: ["--diff", "--base", "--head", "--root", "--list", "--json"],
+  },
+  "ceremony-re-measure": {
+    family: "sensor",
+    resolution: "project",
+    summary: "the ceremony re-measure report: one verdict candidate per ceremony piece, joining the telemetry rows, the gate receipt and the declared profile — advisory only",
+    flags: ["--root", "--previous", "--json"],
+  },
   "staged-verification": {
     family: "lane",
     resolution: "project",

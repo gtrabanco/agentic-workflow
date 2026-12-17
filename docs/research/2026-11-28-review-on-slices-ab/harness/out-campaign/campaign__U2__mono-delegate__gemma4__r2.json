@@ -1,0 +1,64 @@
+{
+ "id": "campaign__U2__mono-delegate__gemma4__r2",
+ "unit": "U2",
+ "job": "mono-delegate",
+ "model": "gemma4",
+ "run": 2,
+ "ms": 18172,
+ "usage": {
+  "completion_tokens": 593,
+  "prompt_tokens": 90810,
+  "total_tokens": 91403,
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "docs/workflow/FEATURE_WORKFLOW.es.md",
+   "line": null,
+   "title": "Inconsistent terminology for Stage 0",
+   "detail": "The text uses 'Etapa 0' in the header but 'Etapa 1' is used for the next section, while the English version uses 'Stage 0'. More critically, the skill name is referred to as `design-feature` in the text but the description uses 'Etapa 0 — Diseño' which is a heading, not a skill identifier.",
+   "severity": "low",
+   "axis": "brand"
+  },
+  {
+   "file": "docs/workflow/FEATURE_WORKFLOW.md",
+   "line": null,
+   "title": "Inconsistent terminology for Stage 0",
+   "detail": "The text uses 'Stage 0' in the header but the English version uses 'Stage 0' while the Spanish version uses 'Etapa 0'. The skill name is `design-feature` but the heading is 'Stage 0 — Design'.",
+   "severity": "low",
+   "axis": "brand"
+  },
+  {
+   "file": "packages/pi-agentic-workflow/skills/fold-findings/SKILL.md",
+   "line": null,
+   "title": "Inconsistent output format for empty batch",
+   "detail": "The 'Report' section specifies the output for an empty queue should omit `· Replan: r` when `r = 0`, but the 'Turn contract' section (box 5) requires the tally `Folded: n/m · Disputed: k · Blocked: j[ · Replan: r]` to be printed. This creates a contradiction in the required terminal output for an empty batch.",
+   "severity": "med",
+   "axis": "design"
+  },
+  {
+   "file": "packages/pi-agentic-workflow/skills/plan-feature/SKILL.md",
+   "line": null,
+   "title": "Contradictory roadmap status logic",
+   "detail": "In 'ROUTING.md' step 4, status `done` is described as 'built + PR open... a lifecycle label, never a gate verdict'. However, the 'Turn contract' box 5 says 'Planned, not reviewed: ... the turn hands off to /review-plan — this skill never reviews the plan it just wrote'. This creates ambiguity on whether a 'done' roadmap item is a terminal state or a trigger for audit.",
+   "severity": "low",
+   "axis": "brand"
+  },
+  {
+   "file": "packages/pi-agentic-workflow/skills/review-change/SKILL.md",
+   "line": null,
+   "title": "Inconsistent axis mapping for Console/CLI",
+   "detail": "In the 'Applicability matrix', the `review-design` axis is marked as 'TUI only' for Console/CLI, but `review-brand` is marked as 'output text'. This is a semantic inconsistency in how UI/UX vs Voice/Copy is categorized for non-graphical interfaces.",
+   "severity": "low",
+   "axis": "design"
+  }
+ ],
+ "raw": "[{\"file\":\"docs/workflow/FEATURE_WORKFLOW.es.md\",\"line\":null,\"title\":\"Inconsistent terminology for Stage 0\",\"detail\":\"The text uses 'Etapa 0' in the header but 'Etapa 1' is used for the next section, while the English version uses 'Stage 0'. More critically, the skill name is referred to as `design-feature` in the text but the description uses 'Etapa 0 — Diseño' which is a heading, not a skill identifier.\",\"severity\":\"low\",\"axis\":\"brand\"},{\"file\":\"docs/workflow/FEATURE_WORKFLOW.md\",\"line\":null,\"title\":\"Inconsistent terminology for Stage 0\",\"detail\":\"The text uses 'Stage 0' in the header but the English version uses 'Stage 0' while the Spanish version uses 'Etapa 0'. The skill name is `design-feature` but the heading is 'Stage 0 — Design'.\",\"severity\":\"low\",\"axis\":\"brand\"},{\"file\":\"packages/pi-agentic-workflow/skills/fold-findings/SKILL.md\",\"line\":null,\"title\":\"Inconsistent output format for empty batch\",\"detail\":\"The 'Report' section specifies the output for an empty queue should omit `· Replan: r` when `r = 0`, but the 'Turn contract' section (box 5) requires the tally `Folded: n/m · Disputed: k · Blocked: j[ · Replan: r]` to be printed. This creates a contradiction in the required terminal output for an empty batch.\",\"severity\":\"med\",\"axis\":\"design\"},{\"file\":\"packages/pi-agentic-workflow/skills/plan-feature/SKILL.md\",\"line\":null,\"title\":\"Contradictory roadmap status logic\",\"detail\":\"In 'ROUTING.md' step 4, status `done` is described as 'built + PR open... a lifecycle label, never a gate verdict'. However, the 'Turn contract' box 5 says 'Planned, not reviewed: ... the turn hands off to /review-plan — this skill never reviews the plan it just wrote'. This creates ambiguity on whether a 'done' roadmap item is a terminal state or a trigger for audit.\",\"severity\":\"low\",\"axis\":\"brand\"},{\"file\":\"packages/pi-agentic-workflow/skills/review-change/SKILL.md\",\"line\":null,\"title\":\"Inconsistent axis mapping for Console/CLI\",\"detail\":\"In the 'Applicability matrix', the `review-design` axis is marked as 'TUI only' for Console/CLI, but `review-brand` is marked as 'output text'. This is a semantic inconsistency in how UI/UX vs Voice/Copy is categorized for non-graphical interfaces.\",\"severity\":\"low\",\"axis\":\"design\"}]"
+}

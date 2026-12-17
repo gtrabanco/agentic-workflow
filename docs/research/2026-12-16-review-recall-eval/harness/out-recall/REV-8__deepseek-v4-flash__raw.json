@@ -1,0 +1,46 @@
+{
+ "id": "REV-8",
+ "model": "deepseek-v4-flash",
+ "layer": "raw",
+ "ms": 2657,
+ "usage": {
+  "completion_tokens": 475,
+  "prompt_tokens": 3711,
+  "total_tokens": 4186,
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 256
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "skills/execute-phase/SKILL.md",
+   "line": 163,
+   "title": "Widened red-first rule dropped from the implement-step paragraph",
+   "detail": "The diff removes \"and so does every case line added beside its implementation\" from the implement-step guidance, leaving only \"A new script+suite pair lands red-first\". The changeset claims the widened rule is covered by \"`execute-phase`'s existing citation of the guide\", but the paragraph now cites the guide only for the pair rule; a reader following this skill's implement step is told the obligation is pair-only, contradicting the changeset's statement that the citation \"covers the widened rule\". Either the sentence must stay or the changeset's claim is false.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": ".changeset/806-red-first-in-file-additions.md",
+   "line": 27,
+   "title": "Changeset asserts a citation that the diff deletes",
+   "detail": "Changeset text: \"`execute-phase`'s existing citation of the guide covers the widened rule with no new route budget\". The same branch's diff to `skills/execute-phase/SKILL.md` deletes the clause that carried the widened rule (\"and so does every case line added beside its implementation\"), so the citation no longer covers it — the two files contradict each other on the same branch.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": ".changeset/806-red-first-in-file-additions.md",
+   "line": 29,
+   "title": "Changeset claims nine test cases but the corpus file is not in the diff",
+   "detail": "The changeset states \"`scripts/red-first.test.mjs` carries the corpus: nine cases pinning the failure states, the sanctioned orders, the grandfathering, the single-finding de-duplication, the scope boundary and the byte-stable report\", and describes a new commit-level case rule in `scripts/red-first.mjs`. Neither `scripts/red-first.mjs` nor `scripts/red-first.test.mjs` appears in this branch diff (only the changeset and `skills/execute-phase/SKILL.md` changed), so the claimed gate change and its nine-case corpus are unverifiable at this review boundary.",
+   "severity": "high",
+   "axis": "verify"
+  }
+ ],
+ "raw": "[{\"file\":\"skills/execute-phase/SKILL.md\",\"line\":163,\"title\":\"Widened red-first rule dropped from the implement-step paragraph\",\"detail\":\"The diff removes \\\"and so does every case line added beside its implementation\\\" from the implement-step guidance, leaving only \\\"A new script+suite pair lands red-first\\\". The changeset claims the widened rule is covered by \\\"`execute-phase`'s existing citation of the guide\\\", but the paragraph now cites the guide only for the pair rule; a reader following this skill's implement step is told the obligation is pair-only, contradicting the changeset's statement that the citation \\\"covers the widened rule\\\". Either the sentence must stay or the changeset's claim is false.\",\"severity\":\"med\",\"axis\":\"verify\"},{\"file\":\".changeset/806-red-first-in-file-additions.md\",\"line\":27,\"title\":\"Changeset asserts a citation that the diff deletes\",\"detail\":\"Changeset text: \\\"`execute-phase`'s existing citation of the guide covers the widened rule with no new route budget\\\". The same branch's diff to `skills/execute-phase/SKILL.md` deletes the clause that carried the widened rule (\\\"and so does every case line added beside its implementation\\\"), so the citation no longer covers it — the two files contradict each other on the same branch.\",\"severity\":\"med\",\"axis\":\"verify\"},{\"file\":\".changeset/806-red-first-in-file-additions.md\",\"line\":29,\"title\":\"Changeset claims nine test cases but the corpus file is not in the diff\",\"detail\":\"The changeset states \\\"`scripts/red-first.test.mjs` carries the corpus: nine cases pinning the failure states, the sanctioned orders, the grandfathering, the single-finding de-duplication, the scope boundary and the byte-stable report\\\", and describes a new commit-level case rule in `scripts/red-first.mjs`. Neither `scripts/red-first.mjs` nor `scripts/red-first.test.mjs` appears in this branch diff (only the changeset and `skills/execute-phase/SKILL.md` changed), so the claimed gate change and its nine-case corpus are unverifiable at this review boundary.\",\"severity\":\"high\",\"axis\":\"verify\"}]"
+}

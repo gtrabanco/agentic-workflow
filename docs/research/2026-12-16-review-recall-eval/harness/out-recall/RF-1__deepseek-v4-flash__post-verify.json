@@ -1,0 +1,102 @@
+{
+ "id": "RF-1",
+ "model": "deepseek-v4-flash",
+ "layer": "post-verify",
+ "ms": 7391,
+ "usage": {
+  "completion_tokens": 1833,
+  "prompt_tokens": 48054,
+  "total_tokens": 49887,
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 47872
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "docs/features/79-spec-by-reference/SPEC.md",
+   "line": null,
+   "title": "Evidence table has a stray blank line splitting the table",
+   "detail": "In `## Evidence`, the row `| — | bun scripts/diff-guard.mjs --base main --unit 78 … | exit 1 | BREACH · Lines: 3528 > 400 …` is followed by a blank line before `| — | review fold (cycle 1): node --test scripts/*.test.mjs …`. A blank line terminates a GFM table, so the entire cycle-1 fold block and every row after it (AC1/AC2/AC4/AC8 fold rows, memory probe, ledger closure, cycle-4 rows) render as pipe-delimited prose, not table rows — any reader/parser that slices the Evidence table by contiguous `|` lines loses them.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "docs/features/79-spec-by-reference/SPEC.md",
+   "line": null,
+   "title": "`## Next` pane still instructs the review-change receipt after a PASS verdict",
+   "detail": "`## Next` ends with `→ next: /review-change 79-spec-by-reference — post the SHA-bound review-change:pass receipt at the settled head (its precondition — a clean review table — now exists); the ladder's audit stage follows the receipt.` while the same pane's block already reads `REVIEW-VERDICT: PASS (cycle 4 …)`. The pane is the instruction the next reader follows; it names the invocation this turn performed and a receipt that the verdict block says is the next stage, so the pane is stale relative to the recorded PASS.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/features/79-spec-by-reference/SPEC.md",
+   "line": null,
+   "title": "`## Next` and `## Review verdict` duplicate the same verdict block",
+   "detail": "The fenced `REVIEW-VERDICT: PASS` block appears twice — once under `## Next` (`REVIEW-VERDICT: PASS (cycle 4 — delta over the last three fold batches, …)`) and again under `## Review verdict` (`REVIEW-VERDICT: PASS` with the same `- Cycle: 4 …`, `- Findings: 0 material · 2 low report-notes · 2 low proposals`, `- Re-verification: 36/36 …`, `- AC integrity: …` lines). F35's fold was supposed to keep `## Review verdict` canonical and reduce `## Next` to the block plus a one-line pointer; the two copies now differ only in the header wording, so the verdict is stated twice and can drift.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "docs/features/79-spec-by-reference/SPEC.md",
+   "line": null,
+   "title": "`## Next` points at `review-findings.md` as the canonical history while the unit's own carrier is the doc",
+   "detail": "`The verdict's full history (cycles 1–4) lives once in **review-findings.md**; the cycle-1 FAIL tables the verdict section carried were its canonical copy and are superseded by the ledger's folded rows` — this unit's doc is the legacy shape (A3) so the side file is still the carrier here, but the sentence asserts the ledger is the single home while the same section's `## Review verdict` also carries the cycle-4 record, and the `## Next` pane's `its precondition — a clean review table — now exists` refers to a table that lives in the side file, not in the doc.",
+   "severity": "low",
+   "axis": "design"
+  },
+  {
+   "file": "docs/features/79-spec-by-reference/decisions.md",
+   "line": null,
+   "title": "A4 says the `S#`/`P#` wording is amended by P5, but the plan and Progress log put it in P6",
+   "detail": "`A4 — … the standing \"never S1/S2\" wording in AGENTS.md and PLAN.md is amended by P5 to keep the two vocabularies apart` contradicts `SPEC.md` P6 (`AGENTS.md` / `PLAN.md` keep `S#` (requirement ids) and `P#` (phase labels) as two vocabularies (PE-011)) and the Progress log's `P6 — wording, migration rule and bookkeeping (O8, O9): … AGENTS.md keeps S# … and P# … apart`. The assumption row names the wrong phase.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/features/79-spec-by-reference/decisions.md",
+   "line": null,
+   "title": "Path-protection rows still promise suites that the diff does not touch",
+   "detail": "The `path-protection-records@1` block carries `justification | scripts/ledger-ownership.test.mjs,scripts/ledger-provenance.test.mjs | P5 | … both suites gain cases and lose none` and `justification | scripts/workflow-status-sensor.test.mjs | P5 | … the suite gains cases and loses none`, but F8's fold recorded that only `scripts/review-loop-discipline.test.mjs` of the four named suites changed, and the block was not re-cut — the receipts still attest work the commit does not carry.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/features/79-spec-by-reference/planning-obligations.md",
+   "line": null,
+   "title": "O2's validator names a `decisions.md` decision row that only exists as `D4` appended later",
+   "detail": "`O2 | … | decision row recording the owner's acceptance exists in decisions.md before the P2 commit | decisions.md decision row + AC7 Evidence row | verified` — the row is `D4`, whose own text says `the acceptance first landed as a Progress-log D4 line and the AC7 Evidence row, which is why this row is appended now (#308 review, F7)`, i.e. it was appended after P2, so the obligation's stated precondition (`before the P2 commit`) is not what the evidence shows.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/features/79-spec-by-reference/BRIEF.md",
+   "line": null,
+   "title": "Brief's mechanical-check list cites a stale test count and a stale head",
+   "detail": "`node --test scripts/*.test.mjs — 775/775 at 39e2aa3a` and `bun scripts/phase-lint.mjs … — verdict PASS, P1–P7 PASS (6/6)` are the design-time numbers; the unit's own Evidence records `828 tests · 828 pass` at the reviewed head and the brief is the reviewer's two-minute restatement, so the counts a reviewer is told to expect do not match the shipped tree.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/features/79-spec-by-reference/sources.md",
+   "line": null,
+   "title": "INV-003 claims `REVIEW-RAN`/`GATE-RAN`/`VF` become log lines with exit codes",
+   "detail": "`INV-003 | … REVIEW-RAN/GATE-RAN/VF become log lines with exit codes, no new receipt without retiring one | #308 §Scope 3 | confirmed` — F5/F18 recorded that only `GATE-RAN`→`G` ships and `REVIEW-RAN`/`VF` do not become log lines, and the criterion was narrowed in the fold; the provenance row still states the un-narrowed claim as `confirmed`.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/features/79-spec-by-reference/review-findings.md",
+   "line": null,
+   "title": "Cycle-5/6 marks and outcomes are appended after the cycle-4 `### Marks` table",
+   "detail": "The file has three separate `### Marks` tables (cycle 1, cycle 2, cycle 3) and then a fourth `### Marks` block at the end carrying cycle-4, cycle-5 and cycle-6 `REVIEW-RAN`/`GATE-RAN` rows, with the cycle-5 and cycle-6 outcome prose (`### Cycle 5 — …`, `### Cycle 6 — …`) placed *before* that final table. A reader scanning for the latest mark finds the cycle-6 rows only after the cycle-5/6 narrative, and the `## Marks` heading is repeated four times in one file.",
+   "severity": "low",
+   "axis": "design"
+  }
+ ],
+ "raw": "[{\"file\":\"docs/features/79-spec-by-reference/SPEC.md\",\"line\":null,\"title\":\"Evidence table has a stray blank line splitting the table\",\"detail\":\"In `## Evidence`, the row `| — | bun scripts/diff-guard.mjs --base main --unit 78 … | exit 1 | BREACH · Lines: 3528 > 400 …` is followed by a blank line before `| — | review fold (cycle 1): node --test scripts/*.test.mjs …`. A blank line terminates a GFM table, so the entire cycle-1 fold block and every row after it (AC1/AC2/AC4/AC8 fold rows, memory probe, ledger closure, cycle-4 rows) render as pipe-delimited prose, not table rows — any reader/parser that slices the Evidence table by contiguous `|` lines loses them.\",\"severity\":\"med\",\"axis\":\"code\"},{\"file\":\"docs/features/79-spec-by-reference/SPEC.md\",\"line\":null,\"title\":\"`## Next` pane still instructs the review-change receipt after a PASS verdict\",\"detail\":\"`## Next` ends with `→ next: /review-change 79-spec-by-reference — post the SHA-bound review-change:pass receipt at the settled head (its precondition — a clean review table — now exists); the ladder's audit stage follows the receipt.` while the same pane's block already reads `REVIEW-VERDICT: PASS (cycle 4 …)`. The pane is the instruction the next reader follows; it names the invocation this turn performed and a receipt that the verdict block says is the next stage, so the pane is stale relative to the recorded PASS.\",\"severity\":\"low\",\"axis\":\"verify\"},{\"file\":\"docs/features/79-spec-by-reference/SPEC.md\",\"line\":null,\"title\":\"`## Next` and `## Review verdict` duplicate the same verdict block\",\"detail\":\"The fenced `REVIEW-VERDICT: PASS` block appears twice — once under `## Next` (`REVIEW-VERDICT: PASS (cycle 4 — delta over the last three fold batches, …)`) and again under `## Review verdict` (`REVIEW-VERDICT: PASS` with the same `- Cycle: 4 …`, `- Findings: 0 material · 2 low report-notes · 2 low proposals`, `- Re-verification: 36/36 …`, `- AC integrity: …` lines). F35's fold was supposed to keep `## Review verdict` canonical and reduce `## Next` to the block plus a one-line pointer; the two copies now differ only in the header wording, so the verdict is stated twice and can drift.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"docs/features/79-spec-by-reference/SPEC.md\",\"line\":null,\"title\":\"`## Next` points at `review-findings.md` as the canonical history while the unit's own carrier is the doc\",\"detail\":\"`The verdict's full history (cycles 1–4) lives once in **review-findings.md**; the cycle-1 FAIL tables the verdict section carried were its canonical copy and are superseded by the ledger's folded rows` — this unit's doc is the legacy shape (A3) so the side file is still the carrier here, but the sentence asserts the ledger is the single home while the same section's `## Review verdict` also carries the cycle-4 record, and the `## Next` pane's `its precondition — a clean review table — now exists` refers to a table that lives in the side file, not in the doc.\",\"severity\":\"low\",\"axis\":\"design\"},{\"file\":\"docs/features/79-spec-by-reference/decisions.md\",\"line\":null,\"title\":\"A4 says the `S#`/`P#` wording is amended by P5, but the plan and Progress log put it in P6\",\"detail\":\"`A4 — … the standing \\\"never S1/S2\\\" wording in AGENTS.md and PLAN.md is amended by P5 to keep the two vocabularies apart` contradicts `SPEC.md` P6 (`AGENTS.md` / `PLAN.md` keep `S#` (requirement ids) and `P#` (phase labels) as two vocabularies (PE-011)) and the Progress log's `P6 — wording, migration rule and bookkeeping (O8, O9): … AGENTS.md keeps S# … and P# … apart`. The assumption row names the wrong phase.\",\"severity\":\"low\",\"axis\":\"verify\"},{\"file\":\"docs/features/79-spec-by-reference/decisions.md\",\"line\":null,\"title\":\"Path-protection rows still promise suites that the diff does not touch\",\"detail\":\"The `path-protection-records@1` block carries `justification | scripts/ledger-ownership.test.mjs,scripts/ledger-provenance.test.mjs | P5 | … both suites gain cases and lose none` and `justification | scripts/workflow-status-sensor.test.mjs | P5 | … the suite gains cases and loses none`, but F8's fold recorded that only `scripts/review-loop-discipline.test.mjs` of the four named suites changed, and the block was not re-cut — the receipts still attest work the commit does not carry.\",\"severity\":\"med\",\"axis\":\"verify\"},{\"file\":\"docs/features/79-spec-by-reference/planning-obligations.md\",\"line\":null,\"title\":\"O2's validator names a `decisions.md` decision row that only exists as `D4` appended later\",\"detail\":\"`O2 | … | decision row recording the owner's acceptance exists in decisions.md before the P2 commit | decisions.md decision row + AC7 Evidence row | verified` — the row is `D4`, whose own text says `the acceptance first landed as a Progress-log D4 line and the AC7 Evidence row, which is why this row is appended now (#308 review, F7)`, i.e. it was appended after P2, so the obligation's stated precondition (`before the P2 commit`) is not what the evidence shows.\",\"severity\":\"low\",\"axis\":\"verify\"},{\"file\":\"docs/features/79-spec-by-reference/BRIEF.md\",\"line\":null,\"title\":\"Brief's mechanical-check list cites a stale test count and a stale head\",\"detail\":\"`node --test scripts/*.test.mjs — 775/775 at 39e2aa3a` and `bun scripts/phase-lint.mjs … — verdict PASS, P1–P7 PASS (6/6)` are the design-time numbers; the unit's own Evidence records `828 tests · 828 pass` at the reviewed head and the brief is the reviewer's two-minute restatement, so the counts a reviewer is told to expect do not match the shipped tree.\",\"severity\":\"low\",\"axis\":\"verify\"},{\"file\":\"docs/features/79-spec-by-reference/sources.md\",\"line\":null,\"title\":\"INV-003 claims `REVIEW-RAN`/`GATE-RAN`/`VF` become log lines with exit codes\",\"detail\":\"`INV-003 | … REVIEW-RAN/GATE-RAN/VF become log lines with exit codes, no new receipt without retiring one | #308 §Scope 3 | confirmed` — F5/F18 recorded that only `GATE-RAN`→`G` ships and `REVIEW-RAN`/`VF` do not become log lines, and the criterion was narrowed in the fold; the provenance row still states the un-narrowed claim as `confirmed`.\",\"severity\":\"low\",\"axis\":\"verify\"},{\"file\":\"docs/features/79-spec-by-reference/review-findings.md\",\"line\":null,\"title\":\"Cycle-5/6 marks and outcomes are appended after the cycle-4 `### Marks` table\",\"detail\":\"The file has three separate `### Marks` tables (cycle 1, cycle 2, cycle 3) and then a fourth `### Marks` block at the end carrying cycle-4, cycle-5 and cycle-6 `REVIEW-RAN`/`GATE-RAN` rows, with the cycle-5 and cycle-6 outcome prose (`### Cycle 5 — …`, `### Cycle 6 — …`) placed *before* that final table. A reader scanning for the latest mark finds the cycle-6 rows only after the cycle-5/6 narrative, and the `## Marks` heading is repeated four times in one file.\",\"severity\":\"low\",\"axis\":\"design\"}]"
+}

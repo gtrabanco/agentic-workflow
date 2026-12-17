@@ -1,0 +1,23 @@
+{
+ "id": "campaign__U2__mono-solo__glm5.3-flash__r2",
+ "unit": "U2",
+ "job": "mono-solo",
+ "model": "glm5.3-flash",
+ "run": 2,
+ "ms": 154651,
+ "usage": {
+  "completion_tokens": 12000,
+  "prompt_tokens": 165391,
+  "total_tokens": 177391,
+  "completion_tokens_details": {
+   "reasoning_tokens": 12000
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 165376
+  }
+ },
+ "finish": "length",
+ "perr": "Error: no JSON array found",
+ "parsed": null,
+ "raw": "{\"_reasonOnly\":\"gex. Low. Skip.\\n\\n87. **`docs/workflow/SKILLS.md` internal count text**: \\\"the workflow's own 9-skill internal review pack\\\" — plus replan-findings now 19 internal. The enumeration in the paragraph lists items summing to 17 + implementation-discovery + replan-findings = 19. OK.\\n\\n88. **`FEATURE_WORKFLOW.md` replan sentence**: \\\"runs `node scripts/unit-route.mjs <unit>`, whose `route: replan` line names\"}"
+}

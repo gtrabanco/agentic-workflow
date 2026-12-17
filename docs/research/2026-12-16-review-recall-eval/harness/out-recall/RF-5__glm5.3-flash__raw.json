@@ -1,0 +1,54 @@
+{
+ "id": "RF-5",
+ "model": "glm5.3-flash",
+ "layer": "raw",
+ "ms": 16088,
+ "usage": {
+  "completion_tokens": 2359,
+  "prompt_tokens": 7044,
+  "total_tokens": 9403,
+  "completion_tokens_details": {
+   "reasoning_tokens": 1629
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md",
+   "line": 205,
+   "title": "O6's implementing change (test-timeout-allowlist.json) is absent from the branch diff",
+   "detail": "O6 claims the three suites 'declare their own budgets in scripts/test-timeout-allowlist.json' and is marked 'verified', and the journal says 'A1: the three suites ... declared their own budgets in scripts/test-timeout-allowlist.json'. But the review boundary contains only 3 changed files (journal fragment, SPEC.md, external-verify.md) — scripts/test-timeout-allowlist.json is not among them. The evidence rows E10/E11 ('the allowlist's own contract accepts the new/amended entries', 'the allowlist's declared bounds are consumed by the live gate') therefore cite a change that does not exist in the accumulated diff being reviewed; either the allowlist edit was dropped or the 'verified' status is asserted against a different tree.",
+   "severity": "high",
+   "axis": "verify"
+  },
+  {
+   "file": ".agentic-workflow/journal/20261126T192741Z-fix-729-workflow-doctor-hermetic-battery-narrative-local.md",
+   "line": 3,
+   "title": "Journal claims '8 files' but the unit diff carries 3",
+   "detail": "The journal's Commits/Files header states 'Commits: 16 ... Files: 8 files', yet the accumulated branch diff at the review boundary is exactly 3 changed files. Two contradicting pieces: the journal's own file count vs. the shipped diff. If the other 5 files (including the allowlist O6 depends on) were part of the batch, they are missing from the reviewed boundary.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md",
+   "line": 207,
+   "title": "O6's red-first validator bypasses the allowlist mechanism it claims to verify",
+   "detail": "O6's validator for red-first is 'bun test --timeout=120000 scripts/red-first.test.mjs' — the budget is passed explicitly on the command line, so the run proves nothing about the allowlist entry (120s per test + 240s suite) being declared or consumed; the same for ceremony-findings-ledger's '--timeout=30000'. Only E11's whole-repo gate run exercises the allowlist, so the O6 row's own validators are partially circular with respect to its claim.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/729-workflow-doctor-battery/SPEC.md",
+   "line": 200,
+   "title": "O5's drift-check pattern does not cover the second drift site A2 named",
+   "detail": "A2 (external-verify.md) cites two drift sites: 'SPEC.md:89 + SPEC.md:200'. O5's validator only runs rg 'reads [0-9]+ and', a pattern keyed to the O4 row's 'reads 175' phrasing; E10's red evidence likewise used rg 'reads 175' and matched only SPEC.md:200. The :89 Impact-bullet phrasing ('reviewMarks constant moves 174 → 175') contains no 'reads ... and' and would never be caught by the O5 check — the 'drift family is closed' claim rests on a pattern that structurally cannot re-detect one of the two sites it declares closed.",
+   "severity": "low",
+   "axis": "verify"
+  }
+ ],
+ "raw": "[{\"file\":\"docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md\",\"line\":205,\"title\":\"O6's implementing change (test-timeout-allowlist.json) is absent from the branch diff\",\"detail\":\"O6 claims the three suites 'declare their own budgets in scripts/test-timeout-allowlist.json' and is marked 'verified', and the journal says 'A1: the three suites ... declared their own budgets in scripts/test-timeout-allowlist.json'. But the review boundary contains only 3 changed files (journal fragment, SPEC.md, external-verify.md) — scripts/test-timeout-allowlist.json is not among them. The evidence rows E10/E11 ('the allowlist's own contract accepts the new/amended entries', 'the allowlist's declared bounds are consumed by the live gate') therefore cite a change that does not exist in the accumulated diff being reviewed; either the allowlist edit was dropped or the 'verified' status is asserted against a different tree.\",\"severity\":\"high\",\"axis\":\"verify\"},{\"file\":\".agentic-workflow/journal/20261126T192741Z-fix-729-workflow-doctor-hermetic-battery-narrative-local.md\",\"line\":3,\"title\":\"Journal claims '8 files' but the unit diff carries 3\",\"detail\":\"The journal's Commits/Files header states 'Commits: 16 ... Files: 8 files', yet the accumulated branch diff at the review boundary is exactly 3 changed files. Two contradicting pieces: the journal's own file count vs. the shipped diff. If the other 5 files (including the allowlist O6 depends on) were part of the batch, they are missing from the reviewed boundary.\",\"severity\":\"med\",\"axis\":\"verify\"},{\"file\":\"docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md\",\"line\":207,\"title\":\"O6's red-first validator bypasses the allowlist mechanism it claims to verify\",\"detail\":\"O6's validator for red-first is 'bun test --timeout=120000 scripts/red-first.test.mjs' — the budget is passed explicitly on the command line, so the run proves nothing about the allowlist entry (120s per test + 240s suite) being declared or consumed; the same for ceremony-findings-ledger's '--timeout=30000'. Only E11's whole-repo gate run exercises the allowlist, so the O6 row's own validators are partially circular with respect to its claim.\",\"severity\":\"low\",\"axis\":\"verify\"},{\"file\":\"docs/fix/729-workflow-doctor-battery/SPEC.md\",\"line\":200,\"title\":\"O5's drift-check pattern does not cover the second drift site A2 named\",\"detail\":\"A2 (external-verify.md) cites two drift sites: 'SPEC.md:89 + SPEC.md:200'. O5's validator only runs rg 'reads [0-9]+ and', a pattern keyed to the O4 row's 'reads 175' phrasing; E10's red evidence likewise used rg 'reads 175' and matched only SPEC.md:200. The :89 Impact-bullet phrasing ('reviewMarks constant moves 174 → 175') contains no 'reads ... and' and would never be caught by the O5 check — the 'drift family is closed' claim rests on a pattern that structurally cannot re-detect one of the two sites it declares closed.\",\"severity\":\"low\",\"axis\":\"verify\"}]"
+}

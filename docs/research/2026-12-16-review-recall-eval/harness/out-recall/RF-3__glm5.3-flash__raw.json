@@ -1,0 +1,62 @@
+{
+ "id": "RF-3",
+ "model": "glm5.3-flash",
+ "layer": "raw",
+ "ms": 43822,
+ "usage": {
+  "completion_tokens": 1675,
+  "prompt_tokens": 8416,
+  "total_tokens": 10091,
+  "completion_tokens_details": {
+   "reasoning_tokens": 847
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 8320
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "docs/fix/182-deterministic-receipts-and-pr-hygiene/SPEC.md",
+   "line": null,
+   "title": "Version contradiction: pi package 0.11.0 vs 0.11.1",
+   "detail": "SPEC scope item 6 declares the version bump as \"pi package 0.11.0\", but obligation O14's evidence column requires \"the 0.11.1 row\" and progress.md P10 reconciles O14 citing \"the P9 parity + 0.11.1 row\". Two contradicting pieces in the same unit: the SPEC's own scope says 0.11.0 while its obligation and evidence record say 0.11.1. One of them is wrong, and the O14 `verified` flip is attested against a version the SPEC never declared.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/182-deterministic-receipts-and-pr-hygiene/progress.md",
+   "line": null,
+   "title": "Pending-docs check is self-referential and false at review head",
+   "detail": "P10 claims \"Pending-docs check (`git status --porcelain -- docs/`): empty after this close-out commit; the phase receipts and SPEC ticks ride it.\" The check cannot have been run before the commit it rides in existed, and the reviewed branch diff itself shows both docs/ files (SPEC.md, progress.md) modified at the tip — i.e. docs/ is dirty at the head under review. Additionally the mandatory end review (task 9, still open) will write to progress.md again, so the \"empty\" claim is stale by the unit's own remaining work.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/182-deterministic-receipts-and-pr-hygiene/progress.md",
+   "line": null,
+   "title": "Gate evidence bound to \"Commit: pending\"",
+   "detail": "Both unit-loop receipts (P9 and P10) record \"Commit: pending\" while asserting exit-0 gate results and an acceptance blob. The P10 close-out claims \"Full project gate re-run (all four ACCEPTANCE commands exit 0)\" but names no revision the gates ran at, so the evidence is not bound to any commit — exactly the \"reported but not recorded\" failure mode this unit's own SPEC (root cause 1) exists to eliminate.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/182-deterministic-receipts-and-pr-hygiene/SPEC.md",
+   "line": null,
+   "title": "SPEC header still says fix-index status `pending` while O9 is flipped `verified`",
+   "detail": "Current SPEC content at tip reads \"Registered in `docs/fix/README.md` (`pending`)\" while the same diff flips O9 to `verified` (\"The fix-index row flips to `done` with the PR link after the PR opens … | verified\"). The header byte was never updated, leaving two contradicting status statements in one file; progress.md dismisses this as a label reading, but the SPEC is the unit's contract and now self-contradicts.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "docs/fix/182-deterministic-receipts-and-pr-hygiene/SPEC.md",
+   "line": null,
+   "title": "Close-out ledger ticked before its own gate condition",
+   "detail": "The SPEC states \"the end-review task runs after every box in this ledger is ticked\", and the diff ticks all eight preceding boxes `[x]` — including \"Reconcile the obligations ledger's open rows to the status their recorded evidence supports\" — yet progress.md P10 records \"Remains: task 9 — the mandatory end review\". Ticking \"Reconcile the obligations ledger's open rows\" as done is premature by the unit's own ordering: the end review can still reopen rows, so reconciliation to `verified` was performed before the review that could change it.",
+   "severity": "low",
+   "axis": "verify"
+  }
+ ],
+ "raw": "[{\"file\":\"docs/fix/182-deterministic-receipts-and-pr-hygiene/SPEC.md\",\"line\":null,\"title\":\"Version contradiction: pi package 0.11.0 vs 0.11.1\",\"detail\":\"SPEC scope item 6 declares the version bump as \\\"pi package 0.11.0\\\", but obligation O14's evidence column requires \\\"the 0.11.1 row\\\" and progress.md P10 reconciles O14 citing \\\"the P9 parity + 0.11.1 row\\\". Two contradicting pieces in the same unit: the SPEC's own scope says 0.11.0 while its obligation and evidence record say 0.11.1. One of them is wrong, and the O14 `verified` flip is attested against a version the SPEC never declared.\",\"severity\":\"med\",\"axis\":\"verify\"},{\"file\":\"docs/fix/182-deterministic-receipts-and-pr-hygiene/progress.md\",\"line\":null,\"title\":\"Pending-docs check is self-referential and false at review head\",\"detail\":\"P10 claims \\\"Pending-docs check (`git status --porcelain -- docs/`): empty after this close-out commit; the phase receipts and SPEC ticks ride it.\\\" The check cannot have been run before the commit it rides in existed, and the reviewed branch diff itself shows both docs/ files (SPEC.md, progress.md) modified at the tip — i.e. docs/ is dirty at the head under review. Additionally the mandatory end review (task 9, still open) will write to progress.md again, so the \\\"empty\\\" claim is stale by the unit's own remaining work.\",\"severity\":\"med\",\"axis\":\"verify\"},{\"file\":\"docs/fix/182-deterministic-receipts-and-pr-hygiene/progress.md\",\"line\":null,\"title\":\"Gate evidence bound to \\\"Commit: pending\\\"\",\"detail\":\"Both unit-loop receipts (P9 and P10) record \\\"Commit: pending\\\" while asserting exit-0 gate results and an acceptance blob. The P10 close-out claims \\\"Full project gate re-run (all four ACCEPTANCE commands exit 0)\\\" but names no revision the gates ran at, so the evidence is not bound to any commit — exactly the \\\"reported but not recorded\\\" failure mode this unit's own SPEC (root cause 1) exists to eliminate.\",\"severity\":\"med\",\"axis\":\"verify\"},{\"file\":\"docs/fix/182-deterministic-receipts-and-pr-hygiene/SPEC.md\",\"line\":null,\"title\":\"SPEC header still says fix-index status `pending` while O9 is flipped `verified`\",\"detail\":\"Current SPEC content at tip reads \\\"Registered in `docs/fix/README.md` (`pending`)\\\" while the same diff flips O9 to `verified` (\\\"The fix-index row flips to `done` with the PR link after the PR opens … | verified\\\"). The header byte was never updated, leaving two contradicting status statements in one file; progress.md dismisses this as a label reading, but the SPEC is the unit's contract and now self-contradicts.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"docs/fix/182-deterministic-receipts-and-pr-hygiene/SPEC.md\",\"line\":null,\"title\":\"Close-out ledger ticked before its own gate condition\",\"detail\":\"The SPEC states \\\"the end-review task runs after every box in this ledger is ticked\\\", and the diff ticks all eight preceding boxes `[x]` — including \\\"Reconcile the obligations ledger's open rows to the status their recorded evidence supports\\\" — yet progress.md P10 records \\\"Remains: task 9 — the mandatory end review\\\". Ticking \\\"Reconcile the obligations ledger's open rows\\\" as done is premature by the unit's own ordering: the end review can still reopen rows, so reconciliation to `verified` was performed before the review that could change it.\",\"severity\":\"low\",\"axis\":\"verify\"}]"
+}

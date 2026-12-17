@@ -1,0 +1,78 @@
+{
+ "id": "RF-5",
+ "model": "deepseek-v4-flash",
+ "layer": "final",
+ "ms": 4977,
+ "usage": {
+  "completion_tokens": 1191,
+  "prompt_tokens": 7220,
+  "total_tokens": 8411,
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 7168
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md",
+   "line": null,
+   "title": "O6 claims allowlist entries for three suites but the diff adds no allowlist file",
+   "detail": "The branch diff contains only three files: the journal fragment, SPEC.md, and external-verify.md. O6 asserts the three suites 'declare their own budgets in `scripts/test-timeout-allowlist.json`' (ceremony-findings-ledger 30s, phase-lint 30s+240s, red-first 120s+240s) and the journal says 'Files: 8 files', yet `scripts/test-timeout-allowlist.json` is not among the rendered changed files, and E10/E11 report the suites green at the *old* bounds ('the idle re-run today at load ~4.3 answers 19/19 with the old 10s bound still in place'). The obligation is marked `verified` on evidence that does not show the allowlist change exists in this unit.",
+   "severity": "high",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md",
+   "line": null,
+   "title": "O4/O5 drift check is a self-referential no-op regex",
+   "detail": "The validator for O4 and O5 is `rg 'reads [0-9]+ and' docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md` matching nothing. The old text was '`reviewMarks` reads 175 and the constant moves with it' — the regex only catches that one phrasing; any other stale count pin (e.g. 'reads 176', 'count 175', '174 → 175' left in `## Applicable tests` or the Impact bullet) passes the check. E10's RED is likewise `rg 'reads 175'`, a literal that proves nothing about the drift family O5 claims to close.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md",
+   "line": null,
+   "title": "O4/O5/O6 marked verified while the receipt they cite is the pre-correction one",
+   "detail": "O5 and O6 cite 'E10 in SPEC `## Log`' as their evidence, and E10 is the correction batch's own foreground run — the same batch that authored the rows. The external receipt in `external-verify.md` is dated at head `94def9518` and still records A1/A2 as open advisories ('Advisories: 2'), so the rows' `verified` status rests on self-attested evidence, not on a post-correction verify.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md",
+   "line": null,
+   "title": "Journal fragment's file count contradicts the branch diff",
+   "detail": "The journal states '**Files:** 8 files' and 'Commits: 16 (`c0ed2b47…94def951`)' for a correction batch whose rendered diff is 3 files (journal fragment, SPEC.md, external-verify.md). The count is not reconcilable with the diff under review.",
+   "severity": "low",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md",
+   "line": null,
+   "title": "L4 triage contradicts the journal's own A1 disposition",
+   "detail": "L4 says '`red-first`/`phase-lint` stay advisories whose bounds are the declared ones and whose residual reds are the shared box's contention, not this change's defect — recorded, not raised further', while the journal's Summary says the batch declared budgets for all three suites including red-first 60s→120s and phase-lint 30s+240s. Two contradicting statements of what the batch did to A1.",
+   "severity": "med",
+   "axis": "design"
+  },
+  {
+   "file": "docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md",
+   "line": null,
+   "title": "O6 validator runs the suites at hardcoded timeouts, not at the declared allowlist bounds",
+   "detail": "O6's check is `bun test --timeout=30000 scripts/ceremony-findings-ledger.test.mjs` and `bun test --timeout=120000 scripts/red-first.test.mjs` — the flags are passed on the command line, so the check passes whether or not `scripts/test-timeout-allowlist.json` carries the entries. The obligation's claim ('declare their own budgets in the allowlist') is therefore not what the validator tests.",
+   "severity": "med",
+   "axis": "verify"
+  },
+  {
+   "file": "docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md",
+   "line": null,
+   "title": "E10 reports a 25.4s standalone run against a 10s bound as green",
+   "detail": "E10 states `bun test --timeout=30000 scripts/ceremony-findings-ledger.test.mjs` · exit 0 · 19 pass (25.4s standalone, 36.4s in the validator run) and then 'the idle re-run today at load ~4.3 answers 19/19 with the old 10s bound still in place'. A 25.4s run cannot pass a 10s per-test bound, so the two sentences cannot both describe the same suite state; the evidence line is internally inconsistent.",
+   "severity": "med",
+   "axis": "verify"
+  }
+ ],
+ "raw": "[{\"file\":\"docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md\",\"line\":null,\"title\":\"O6 claims allowlist entries for three suites but the diff adds no allowlist file\",\"detail\":\"The branch diff contains only three files: the journal fragment, SPEC.md, and external-verify.md. O6 asserts the three suites 'declare their own budgets in `scripts/test-timeout-allowlist.json`' (ceremony-findings-ledger 30s, phase-lint 30s+240s, red-first 120s+240s) and the journal says 'Files: 8 files', yet `scripts/test-timeout-allowlist.json` is not among the rendered changed files, and E10/E11 report the suites green at the *old* bounds ('the idle re-run today at load ~4.3 answers 19/19 with the old 10s bound still in place'). The obligation is marked `verified` on evidence that does not show the allowlist change exists in this unit.\",\"severity\":\"high\",\"axis\":\"verify\"},{\"file\":\"docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md\",\"line\":null,\"title\":\"O4/O5 drift check is a self-referential no-op regex\",\"detail\":\"The validator for O4 and O5 is `rg 'reads [0-9]+ and' docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md` matching nothing. The old text was '`reviewMarks` reads 175 and the constant moves with it' — the regex only catches that one phrasing; any other stale count pin (e.g. 'reads 176', 'count 175', '174 → 175' left in `## Applicable tests` or the Impact bullet) passes the check. E10's RED is likewise `rg 'reads 175'`, a literal that proves nothing about the drift family O5 claims to close.\",\"severity\":\"med\",\"axis\":\"verify\"},{\"file\":\"docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md\",\"line\":null,\"title\":\"O4/O5/O6 marked verified while the receipt they cite is the pre-correction one\",\"detail\":\"O5 and O6 cite 'E10 in SPEC `## Log`' as their evidence, and E10 is the correction batch's own foreground run — the same batch that authored the rows. The external receipt in `external-verify.md` is dated at head `94def9518` and still records A1/A2 as open advisories ('Advisories: 2'), so the rows' `verified` status rests on self-attested evidence, not on a post-correction verify.\",\"severity\":\"med\",\"axis\":\"verify\"},{\"file\":\"docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md\",\"line\":null,\"title\":\"Journal fragment's file count contradicts the branch diff\",\"detail\":\"The journal states '**Files:** 8 files' and 'Commits: 16 (`c0ed2b47…94def951`)' for a correction batch whose rendered diff is 3 files (journal fragment, SPEC.md, external-verify.md). The count is not reconcilable with the diff under review.\",\"severity\":\"low\",\"axis\":\"verify\"},{\"file\":\"docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md\",\"line\":null,\"title\":\"L4 triage contradicts the journal's own A1 disposition\",\"detail\":\"L4 says '`red-first`/`phase-lint` stay advisories whose bounds are the declared ones and whose residual reds are the shared box's contention, not this change's defect — recorded, not raised further', while the journal's Summary says the batch declared budgets for all three suites including red-first 60s→120s and phase-lint 30s+240s. Two contradicting statements of what the batch did to A1.\",\"severity\":\"med\",\"axis\":\"design\"},{\"file\":\"docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md\",\"line\":null,\"title\":\"O6 validator runs the suites at hardcoded timeouts, not at the declared allowlist bounds\",\"detail\":\"O6's check is `bun test --timeout=30000 scripts/ceremony-findings-ledger.test.mjs` and `bun test --timeout=120000 scripts/red-first.test.mjs` — the flags are passed on the command line, so the check passes whether or not `scripts/test-timeout-allowlist.json` carries the entries. The obligation's claim ('declare their own budgets in the allowlist') is therefore not what the validator tests.\",\"severity\":\"med\",\"axis\":\"verify\"},{\"file\":\"docs/fix/729-workflow-doctor-hermetic-battery/SPEC.md\",\"line\":null,\"title\":\"E10 reports a 25.4s standalone run against a 10s bound as green\",\"detail\":\"E10 states `bun test --timeout=30000 scripts/ceremony-findings-ledger.test.mjs` · exit 0 · 19 pass (25.4s standalone, 36.4s in the validator run) and then 'the idle re-run today at load ~4.3 answers 19/19 with the old 10s bound still in place'. A 25.4s run cannot pass a 10s per-test bound, so the two sentences cannot both describe the same suite state; the evidence line is internally inconsistent.\",\"severity\":\"med\",\"axis\":\"verify\"}]"
+}

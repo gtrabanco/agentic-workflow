@@ -242,15 +242,17 @@ test("the landing is deterministic: two runs over the same payload produce the s
 
 // ── 4. The shipped pin: the real bank, the real guide ──────────────────────
 
-test("the shipped bank declares the cell contract and twenty rows over the two layers", () => {
+test("the shipped bank declares the cell contract and twenty-one rows over the two layers", () => {
   const bank = readBank(read(BANK_REL));
   assert.deepEqual(bank.cells, ["id", "layer", "question", "applies-when", "source", "toggles", "default", "lands-in"]);
   // The count follows the shipped bank (unit 556's sixteen + unit 557's VER-03,
   // the artifact-capture driver question + unit 600's CFG-01, the config
   // materialization consent + issue #743's OBJ-06/OBJ-07, the active objective
-  // and the standing requirements); the property this case pins — the eight
-  // declared cells, one row per question, both layers present — is unchanged.
-  assert.equal(bank.rows.length, 20);
+  // and the standing requirements + issue #812 slice 10's CAP-01, the
+  // capability-keyed ceremony profile question); the property this case pins —
+  // the eight declared cells, one row per question, both layers present — is
+  // unchanged.
+  assert.equal(bank.rows.length, 21);
   assert.deepEqual([...new Set(bank.rows.map((row) => row.layer))].sort(), [...LAYERS].sort());
 });
 
@@ -263,6 +265,9 @@ test("the bank covers each technical area the interview asks about", () => {
   assert.equal(area("TST-"), 3);
   assert.equal(area("ARC-"), 2);
   assert.equal(area("CFG-"), 1);
+  // The capability-keyed ceremony profile question (issue #812 slice 10) adds
+  // its own CAP- area.
+  assert.equal(area("CAP-"), 1);
   // 7, not 6: unit 557 added VER-03 (the artifact-capture driver), so the four
   // remaining areas carry 2 + 3 + 1 + 1 rows.
   assert.equal(area("DEP-") + area("VER-") + area("DEC-") + area("API-"), 7);
@@ -510,10 +515,10 @@ test("a row whose default is a bare `none` is refused — the reason is the shap
   assert.equal(explained.some((finding) => finding.code === "row-default-no-reason"), false, JSON.stringify(explained));
 });
 
-test("the shipped pair answers 20 rows and the two project-level slots are placeholders in the template", () => {
+test("the shipped pair answers 21 rows and the two project-level slots are placeholders in the template", () => {
   const check = run("charter", "check", "--guide", path.join(REPO, GUIDE_REL), "--bank", path.join(REPO, BANK_REL));
   assert.equal(check.status, 0, check.stderr);
-  assert.match(check.stdout, /20 row\(s\)/);
+  assert.match(check.stdout, /21 row\(s\)/);
   const state = run("charter", "state", "--guide", path.join(REPO, GUIDE_REL), "--slots", "Active objective,Standing requirements");
   assert.equal(state.status, 1, "the template has not answered them, and the read says so");
   assert.match(state.stdout, /- Active objective: placeholder/);

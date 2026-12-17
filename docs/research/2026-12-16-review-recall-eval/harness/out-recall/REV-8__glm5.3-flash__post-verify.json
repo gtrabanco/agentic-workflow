@@ -1,0 +1,46 @@
+{
+ "id": "REV-8",
+ "model": "glm5.3-flash",
+ "layer": "post-verify",
+ "ms": 7411,
+ "usage": {
+  "completion_tokens": 1052,
+  "prompt_tokens": 3657,
+  "total_tokens": 4709,
+  "completion_tokens_details": {
+   "reasoning_tokens": 433
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 3584
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": ".changeset/806-red-first-in-file-additions.md",
+   "line": 27,
+   "title": "Changeset claims edits absent from the branch diff",
+   "detail": "The changeset asserts the rule 'is stated once in AGENTS.md (IR4's statement and the working-rules bullet that owns the mechanism) and its carrier re-pointed in docs/workflow/GATE_INVENTORY.md', that TESTS.md's checklist cites it, and that scripts/red-first.mjs 'gains a commit-level case rule' with a nine-case corpus in scripts/red-first.test.mjs. The review boundary contains exactly two changed files (.changeset/806-red-first-in-file-additions.md and skills/execute-phase/SKILL.md); none of AGENTS.md, GATE_INVENTORY.md, TESTS.md, red-first.mjs, or red-first.test.mjs appear in the diff, so every substantive claim in the changeset is unverifiable against the shipped change — the gate change itself is not in this unit.",
+   "severity": "high",
+   "axis": "verify"
+  },
+  {
+   "file": "skills/execute-phase/SKILL.md",
+   "line": 163,
+   "title": "Widened-rule coverage deleted from the only in-skill statement",
+   "detail": "The diff removes 'and so does every case line added beside its implementation' from the implement-step paragraph, leaving only 'A new script+suite pair lands red-first'. The changeset justifies this as route budget ('that route sits at its ceiling and a restatement would cost a re-basis'), but the surviving sentence now affirmatively states a narrower obligation than the widened gate enforces: an executor reading this skill sees red-first applying only to new pairs, not to case lines added beside implementation — the exact case the fix targets. The paragraph's citation ('the obligation is the guide's (AGENTS.md § Working rules)') is generic and unchanged, so the skill actively contradicts the widened mechanism it cites rather than merely under-stating it.",
+   "severity": "med",
+   "axis": "design"
+  },
+  {
+   "file": ".changeset/806-red-first-in-file-additions.md",
+   "line": 30,
+   "title": "Unverifiable quantitative claims in changeset prose",
+   "detail": "The changeset pins concrete facts — 'nine cases pinning the failure states', '99 such commits exist in this repository's history', cutoff 'derived by pickaxe over the gate's own marker literal' — none of which can be checked against any file in this diff (red-first.test.mjs and red-first.mjs are unchanged here). Per the claim-evidence loop the repo itself mandates (SKILL.md: 'mandatory reproduction, loop-until-green'), these numbers are typed, not reproduced.",
+   "severity": "low",
+   "axis": "code"
+  }
+ ],
+ "raw": "[\n  {\n    \"file\": \".changeset/806-red-first-in-file-additions.md\",\n    \"line\": 27,\n    \"title\": \"Changeset claims edits absent from the branch diff\",\n    \"detail\": \"The changeset asserts the rule 'is stated once in AGENTS.md (IR4's statement and the working-rules bullet that owns the mechanism) and its carrier re-pointed in docs/workflow/GATE_INVENTORY.md', that TESTS.md's checklist cites it, and that scripts/red-first.mjs 'gains a commit-level case rule' with a nine-case corpus in scripts/red-first.test.mjs. The review boundary contains exactly two changed files (.changeset/806-red-first-in-file-additions.md and skills/execute-phase/SKILL.md); none of AGENTS.md, GATE_INVENTORY.md, TESTS.md, red-first.mjs, or red-first.test.mjs appear in the diff, so every substantive claim in the changeset is unverifiable against the shipped change — the gate change itself is not in this unit.\",\n    \"severity\": \"high\",\n    \"axis\": \"verify\"\n  },\n  {\n    \"file\": \"skills/execute-phase/SKILL.md\",\n    \"line\": 163,\n    \"title\": \"Widened-rule coverage deleted from the only in-skill statement\",\n    \"detail\": \"The diff removes 'and so does every case line added beside its implementation' from the implement-step paragraph, leaving only 'A new script+suite pair lands red-first'. The changeset justifies this as route budget ('that route sits at its ceiling and a restatement would cost a re-basis'), but the surviving sentence now affirmatively states a narrower obligation than the widened gate enforces: an executor reading this skill sees red-first applying only to new pairs, not to case lines added beside implementation — the exact case the fix targets. The paragraph's citation ('the obligation is the guide's (AGENTS.md § Working rules)') is generic and unchanged, so the skill actively contradicts the widened mechanism it cites rather than merely under-stating it.\",\n    \"severity\": \"med\",\n    \"axis\": \"design\"\n  },\n  {\n    \"file\": \".changeset/806-red-first-in-file-additions.md\",\n    \"line\": 30,\n    \"title\": \"Unverifiable quantitative claims in changeset prose\",\n    \"detail\": \"The changeset pins concrete facts — 'nine cases pinning the failure states', '99 such commits exist in this repository's history', cutoff 'derived by pickaxe over the gate's own marker literal' — none of which can be checked against any file in this diff (red-first.test.mjs and red-first.mjs are unchanged here). Per the claim-evidence loop the repo itself mandates (SKILL.md: 'mandatory reproduction, loop-until-green'), these numbers are typed, not reproduced.\",\n    \"severity\": \"low\",\n    \"axis\": \"code\"\n  }\n]"
+}

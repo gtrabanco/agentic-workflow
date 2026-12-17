@@ -12,6 +12,21 @@ summary table.
 
 ## Stage 0 — Read the issue and the project
 
+**Wave?** A wave of same-class pending issues — **at least two**, census read
+from `runner findings-corpus`'s repeat-class rows, never from feel — triages
+batched by default: one session, one verdict block per issue, per-issue labels,
+still one summary table. Cost policy, not a format change; a single complex
+issue stays unbatched, **per-issue isolation** holds (one failed verification
+never poisons the valid blocks), and a dump-classification stays refused. The
+wave condition is owned by
+[skills/triage-issue/references/ISSUE_PROCESS.md](../../skills/triage-issue/references/ISSUE_PROCESS.md)
+step 2 (S5) — this row only points at it.
+
+**Relationship — triage batching vs batch scheduling.** They stay distinct
+concepts: `batch-scheduler`'s planner emits `batch-plan@4` to schedule parallel
+execution lanes; triage batching waves triage sessions. Both are cost policies,
+neither owns the other (owner: `skills/batch-scheduler/references/PLAN.md`).
+
 `triage-issue` reads the agent guide + documentation map, the fix index
 (the index's `## Fixes` table) and fix SPEC template, the roadmap, and then the issue
 itself in full (body, labels, comments) through the guarded read, which fences

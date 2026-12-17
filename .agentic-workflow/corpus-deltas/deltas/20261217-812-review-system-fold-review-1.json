@@ -1,0 +1,13 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "812-review-system-fold",
+  "event": "review",
+  "before": "8c0f736ee21d3f47bbe3f423a6e5de4dc93aa4dc",
+  "after": "10399df081503b53392f235fed42ee0201bf0837",
+  "counts": {
+    "findings": 0,
+    "reviewMarks": 1
+  },
+  "rowDigests": [],
+  "rationale": "The P12 close-out review verdict R1 (REVIEW-VERDICT: PASS) landed in the unit doc's ## Log in 10399df08 after the gate receipt was bound to 8c0f736ee, so the scanner measures one more review mark than the carrier accounted for. The review node adds the R1 mark only — findings move by zero, reviewMarks by one."
+}

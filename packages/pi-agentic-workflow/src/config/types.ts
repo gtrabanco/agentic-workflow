@@ -211,6 +211,12 @@ export type ProfileFallbackApplyTo = (typeof PROFILE_FALLBACK_APPLY_TO)[number];
 export const PROFILE_FALLBACK_RESUME = ["continue", "restart"] as const;
 export type ProfileFallbackResume = (typeof PROFILE_FALLBACK_RESUME)[number];
 
+/** Slice 10 (S10, issue #812): what a 402 `model_credit_limit_reached` does —
+ *  `fall-to-next` (the default: ride down the profile chain) or `stop` (keep the
+ *  run fatal). */
+export const PROFILE_FALLBACK_ON_CREDIT_LIMIT = ["fall-to-next", "stop"] as const;
+export type ProfileFallbackOnCreditLimit = (typeof PROFILE_FALLBACK_ON_CREDIT_LIMIT)[number];
+
 export interface ProfileFile {
   default?: RouteFile;
   commands?: Record<string, RouteFile>;
@@ -241,12 +247,14 @@ export interface ProfileFallbackConfig {
   applyTo: ProfileFallbackApplyTo;
   resume: ProfileFallbackResume;
   retryAfterSeconds: number;
+  onCreditLimit: ProfileFallbackOnCreditLimit;
 }
 
 export const DEFAULT_PROFILE_FALLBACK: Readonly<ProfileFallbackConfig> = {
   applyTo: "flow",
   resume: "continue",
   retryAfterSeconds: 86400,
+  onCreditLimit: "fall-to-next",
 };
 
 export interface ProfileCandidate {

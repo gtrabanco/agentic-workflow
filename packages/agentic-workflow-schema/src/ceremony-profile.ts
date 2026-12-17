@@ -77,8 +77,29 @@ export const CEREMONY_PROFILE_REFUSALS = Object.freeze([
   "unknown-adoption",
   "unknown-review-surface",
   "empty-review-passes",
+  "unknown-capability",
+  "empty-capability",
 ]);
 export type CeremonyProfileRefusal = (typeof CEREMONY_PROFILE_REFUSALS)[number];
+
+/** The closed capability vocabulary (`model-capability`, issue #812 slice 10):
+ *  the executing model's capability class, from the cheap executor floor up to
+ *  the frontier row. It is what the role×capability matrix keys on: a profile
+ *  declares which classes it pays for per role, and a class outside this set
+ *  can only be refused, never guessed. */
+export const MODEL_CAPABILITIES = Object.freeze(["floor", "mid", "frontier"]);
+export type ModelCapability = (typeof MODEL_CAPABILITIES)[number];
+
+/** The role floors (`model-capability-role-floor`): the cheapest capability
+ *  class each ceremony role accepts. A declared class below a role's floor
+ *  keeps that role's ceremony — the matrix can only narrow what it names. */
+export const MODEL_CAPABILITY_ROLE_FLOORS = Object.freeze({ executor: "floor", reviewer: "mid" }) satisfies Record<string, ModelCapability>;
+
+/** The capability-matrix keys `ceremony-profile@1` accepts beside the scalar
+ *  pieces: the one class the executor runs on and the two role lists. */
+const CAPABILITY_KEYS = ["model-capability", "executor-capability", "reviewer-capability"] as const;
+const CAPABILITY_KEY_SET: ReadonlySet<string> = new Set(CAPABILITY_KEYS);
+type CapabilityKey = (typeof CAPABILITY_KEYS)[number];
 
 /** The closed review-surface vocabulary (`ceremony-review-surface`): the
  *  review-pack surfaces `review-passes` can name. Derived from the published
@@ -100,6 +121,14 @@ export interface CeremonyProfile {
   contract: typeof CEREMONY_PROFILE_CONTRACT_ID;
   adoption: Partial<Record<CeremonyProfilePiece, CeremonyProfileAdoption>>;
   reviewPasses: CeremonyReviewSurface[] | null;
+  /** The one concrete capability class the executor runs on, or `null` when
+   *  the profile declares none (the class is unknown — fail closed to full
+   *  ceremony, the `ceremony-profile@1` default). */
+  modelCapability: ModelCapability | null;
+  /** The classes the executor role pays for, or `null` when undiscriminated. */
+  executorCapability: ModelCapability[] | null;
+  /** The classes the reviewer role pays for, or `null` when undiscriminated. */
+  reviewerCapability: ModelCapability[] | null;
 }
 
 export interface CeremonyProfileRefusalDetail {
@@ -142,6 +171,10 @@ function refusal(reason: CeremonyProfileRefusal, detail: string): CeremonyProfil
 
 function isPiece(value: string): value is CeremonyProfilePiece {
   return (CEREMONY_PROFILE_PIECES as readonly string[]).includes(value);
+}
+
+function isCapability(value: string): value is ModelCapability {
+  return (MODEL_CAPABILITIES as readonly string[]).includes(value);
 }
 
 function isSurface(value: string): value is CeremonyReviewSurface {
@@ -199,6 +232,9 @@ export function readCeremonyProfile(doc: string): CeremonyProfileResult | null {
   const refusals: CeremonyProfileRefusalDetail[] = [];
   const adoption: Partial<Record<CeremonyProfilePiece, CeremonyProfileAdoption>> = {};
   let reviewPasses: CeremonyReviewSurface[] | null = null;
+  let modelCapability: ModelCapability | null = null;
+  let executorCapability: ModelCapability[] | null = null;
+  let reviewerCapability: ModelCapability[] | null = null;
 
   for (const raw of extracted.body) {
     const line = raw.trim();
@@ -209,6 +245,45 @@ export function readCeremonyProfile(doc: string): CeremonyProfileResult | null {
       continue;
     }
     const [, key, value] = match;
+    if (CAPABILITY_KEY_SET.has(key)) {
+      const capabilityKey = key as CapabilityKey;
+      if (
+        (capabilityKey === "model-capability" && modelCapability !== null) ||
+        (capabilityKey === "executor-capability" && executorCapability !== null) ||
+        (capabilityKey === "reviewer-capability" && reviewerCapability !== null)
+      ) {
+        refusals.push(refusal("duplicate-piece", capabilityKey));
+        continue;
+      }
+      const capability = value.trim();
+      if (capabilityKey === "model-capability") {
+        if (!isCapability(capability)) {
+          refusals.push(refusal("unknown-capability", capability || "<empty>"));
+          continue;
+        }
+        modelCapability = capability;
+        continue;
+      }
+      if (capability === "") {
+        refusals.push(refusal("empty-capability", line));
+        continue;
+      }
+      const classes: ModelCapability[] = [];
+      let bad = false;
+      for (const name of capability.split(LIST_SEPARATOR)) {
+        const entry = name.trim();
+        if (!isCapability(entry)) {
+          refusals.push(refusal("unknown-capability", entry));
+          bad = true;
+          continue;
+        }
+        if (!classes.includes(entry)) classes.push(entry);
+      }
+      if (bad) continue;
+      if (capabilityKey === "executor-capability") executorCapability = classes;
+      else reviewerCapability = classes;
+      continue;
+    }
     if (!isPiece(key)) {
       refusals.push(refusal("unknown-piece", key));
       continue;
@@ -253,13 +328,14 @@ export function readCeremonyProfile(doc: string): CeremonyProfileResult | null {
   // empty profile: every piece keeps the catalog default — pinned by the
   // corpus's "a block with no declarations is valid" case (external-verify B1:
   // no phantom refusal is published for a shape the parser accepts).
-  return { ok: true, profile: { contract: CEREMONY_PROFILE_CONTRACT_ID, adoption, reviewPasses } };
+  return { ok: true, profile: { contract: CEREMONY_PROFILE_CONTRACT_ID, adoption, reviewPasses, modelCapability, executorCapability, reviewerCapability } };
 }
 
 /**
  * The canonical serialization: declared scalar pieces in the closed piece
  * order, `review-passes` as the paid list (surfaces in the closed surface
- * order) or `none` when empty. Round-trips through `readCeremonyProfile`.
+ * order) or `none` when empty, then the capability matrix keys. Round-trips
+ * through `readCeremonyProfile`.
  */
 export function serializeCeremonyProfile(profile: CeremonyProfile): string {
   const lines: string[] = [];
@@ -274,6 +350,15 @@ export function serializeCeremonyProfile(profile: CeremonyProfile): string {
     }
     const value = profile.adoption[piece];
     if (value !== undefined) lines.push(`${piece}: ${value}`);
+  }
+  if (profile.modelCapability !== null) lines.push(`model-capability: ${profile.modelCapability}`);
+  for (const [key, classes] of [
+    ["executor-capability", profile.executorCapability],
+    ["reviewer-capability", profile.reviewerCapability],
+  ] as const) {
+    if (classes === null) continue;
+    const ordered = MODEL_CAPABILITIES.filter((capability) => classes.includes(capability));
+    if (ordered.length > 0) lines.push(`${key}: ${ordered.join(", ")}`);
   }
   return lines.join("\n");
 }

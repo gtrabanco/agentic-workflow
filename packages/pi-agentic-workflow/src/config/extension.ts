@@ -29,6 +29,7 @@ import { DEFAULT_PI_CONFIG } from "./defaults.js";
 import {
   MAX_MODEL_CHAIN,
   PROFILE_FALLBACK_APPLY_TO,
+  PROFILE_FALLBACK_ON_CREDIT_LIMIT,
   PROFILE_FALLBACK_RESUME,
   STATE_FLOW_BACKENDS,
   STATE_FLOW_MISSING_POLICIES,
@@ -109,6 +110,11 @@ const PI_SCHEMA = {
           type: "integer",
           minimum: 0,
           description: "How long to wait before retrying a demoted profile.",
+        },
+        onCreditLimit: {
+          type: "string",
+          enum: [...PROFILE_FALLBACK_ON_CREDIT_LIMIT],
+          description: "What a 402 model_credit_limit_reached does: fall-to-next (the default) or stop.",
         },
       },
     },

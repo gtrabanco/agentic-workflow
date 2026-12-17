@@ -1,0 +1,30 @@
+{
+ "id": "REV-5",
+ "model": "glm5.3-flash",
+ "layer": "raw",
+ "ms": 5918,
+ "usage": {
+  "completion_tokens": 353,
+  "prompt_tokens": 4095,
+  "total_tokens": 4448,
+  "completion_tokens_details": {
+   "reasoning_tokens": 123
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "packages/pi-nan-agentic-workflow/test/model-facts.test.mjs",
+   "line": 231,
+   "title": "Only coverage of pin-drift provenance defect deleted",
+   "detail": "The diff removes the entire test 'materiality: a recorded pin the cells never asserted is named as drift, not as an immaterial match' — the only test asserting verdict.status === 'pin-drift' and the changes message 'recorded pin: 9.9.9 → 9.9.9 (the recorded cells are the ones 9.9.9 exports)' for the #942 provenance defect (a pin recorded over rows the release never exported). The branch diff contains no other changed file, so no replacement coverage is added; the suite header still claims to own 'the provenance every cell inherits, and the equality between the shipped record and the artifact it claims to come from', which this test was the byte-level guard for. Deleting it silently drops regression protection for a defect that 'the BYTE comparison cannot see' (per the removed test's own comment).",
+   "severity": "high",
+   "axis": "verify"
+  }
+ ],
+ "raw": "[{\"file\":\"packages/pi-nan-agentic-workflow/test/model-facts.test.mjs\",\"line\":231,\"title\":\"Only coverage of pin-drift provenance defect deleted\",\"detail\":\"The diff removes the entire test 'materiality: a recorded pin the cells never asserted is named as drift, not as an immaterial match' — the only test asserting verdict.status === 'pin-drift' and the changes message 'recorded pin: 9.9.9 → 9.9.9 (the recorded cells are the ones 9.9.9 exports)' for the #942 provenance defect (a pin recorded over rows the release never exported). The branch diff contains no other changed file, so no replacement coverage is added; the suite header still claims to own 'the provenance every cell inherits, and the equality between the shipped record and the artifact it claims to come from', which this test was the byte-level guard for. Deleting it silently drops regression protection for a defect that 'the BYTE comparison cannot see' (per the removed test's own comment).\",\"severity\":\"high\",\"axis\":\"verify\"}]"
+}

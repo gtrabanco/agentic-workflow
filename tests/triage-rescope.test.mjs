@@ -212,6 +212,36 @@ test("#441 neither new verdict invents a label", () => {
   }
 });
 
+test("#812-S5 the wave condition reads the findings-corpus census, not feel", () => {
+  const text = read(ISSUE_PROCESS);
+  assert.match(text, /runner findings-corpus/u,
+    "the wave condition names `runner findings-corpus` as its machine source");
+  assert.match(text, /at least two|≥ ?2/u, "the trigger states its threshold: at least two same-class issues");
+  assert.match(text, /cost policy/i, "batching is a cost policy with a stated trigger, not a format change");
+});
+
+test("#812-S5 a failed verification never poisons the batch", () => {
+  const text = read(ISSUE_PROCESS);
+  assert.match(text, /per-issue isolation/i, "the per-issue isolation rule is stated");
+  assert.match(text, /never poisons/i,
+    "one failed verification must not poison the valid issues' blocks");
+});
+
+test("#812-S5 a dump covering several issues stays refused", () => {
+  const text = read(ISSUE_PROCESS);
+  assert.match(text, /dump-classification/i, "the dump-classification refusal is named");
+  assert.match(text, /dump-classification[^\\n]*refus/is,
+    "the refusal is stated in the negative the rule must fail closed on");
+});
+
+test("#812-S5 batch triage stays distinct from the batch-scheduler planner", () => {
+  const text = read(ISSUE_PROCESS);
+  assert.match(text, /batch-scheduler/u,
+    "the wave condition names the planner it stays distinct from");
+  assert.match(text, /stay distinct|distinct concept/i,
+    "the distinction is stated, not implied");
+});
+
 /* ── The 2026-11-15 EXTERNAL VERIFY reproducers (receipt blockers B1–B7 and
  * the advisories A1/A2/A4 this correction batch repairs). Each test fails on
  * the pre-correction bytes and passes after them; the receipt is the corpus. */

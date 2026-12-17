@@ -1,0 +1,78 @@
+{
+ "id": "RF-4",
+ "model": "deepseek-v4-flash",
+ "layer": "raw",
+ "ms": 6492,
+ "usage": {
+  "completion_tokens": 1277,
+  "prompt_tokens": 46153,
+  "total_tokens": 47430,
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 256
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "packages/agentic-workflow/src/doc/retrieval.mjs",
+   "line": null,
+   "title": "fencedEnvelope reports pending:0 for an absent store",
+   "detail": "fencedEnvelope calls storeValue(root, { withPending: true }) and then forces `pending: storeRecord.pending ?? 0`. storeValue returns early for an absent store (`{ path, present: false, files: 0, chunks: 0 }`) and for a store with no `chunks` table, so `pending` is undefined and the envelope reports `pending: 0` — a fenced run on a cold store claims nothing is pending, contradicting the comment 'an absent store keeps the shape the caller always read' and the test assertion `ok(env.store.pending > 0, \"and still reports the remainder\")` in the live-lease case.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/src/doc/embeddings.mjs",
+   "line": null,
+   "title": "LeaseLostError catch returns leaseHeld but embedPass discards the partial counts",
+   "detail": "embedPendingChunks' catch returns `{ embedded, calls, model, rejected, leaseHeld: true }` with the counts it landed, but embedPass maps `result.leaseHeld === true` to `{ embedded: 0, degradations: [\"unavailable-embeddings-lease-held\"], rejected: null }`, so the landed `embedded`/`rejected` are dropped and the envelope reports 0 embedded even though rows were committed — the comment in embeddings.mjs claims 'answers the same declared shape with what it had already landed'.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/src/doc/sync.mjs",
+   "line": null,
+   "title": "beat() after COMMIT can throw LeaseLostError with the transaction already committed",
+   "detail": "`db.exec(\"COMMIT\")` is followed by `beat()`, which throws `LeaseLostError` if the row was taken over. The catch block then runs `ROLLBACK` (a no-op, transaction already committed) and closes the db, so the scan's chunk rows are committed while the caller answers `unavailable-embeddings-lease-held` with `lastSync.files_scanned: 0` — the envelope claims no scan happened although the store was mutated.",
+   "severity": "med",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/src/doc/retrieval.mjs",
+   "line": null,
+   "title": "pendingBefore skipped when provider configured, so a configured pass with no pending work still declares nothing",
+   "detail": "`const pendingBefore = providerConfigured ? 0 : (await embeddingStats(root)).pending;` — the comment says a configured pass never reads it, but `declareKeywordOnly: grammar.op === \"rebuild\" || pendingBefore > 0` then depends on a value that is 0 whenever a provider is configured, which is fine only because embedPass returns early for a configured provider; however for `--rebuild` with no provider the `embeddingStats` read is still performed after the scan, and the read is now conditional on `providerConfigured` rather than on whether the provider is actually usable (e.g. `ctx.embedder === null` counts as configured via `ctx.embedder !== undefined`), so an explicit `null` embedder suppresses the `unavailable-embeddings-not-configured` declaration.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "template/.agentic-workflow/hooks/index-sync.sh",
+   "line": null,
+   "title": "Stale-pin fallback only checks executability, not that the pin's argv is still the right one",
+   "detail": "The new `case \"${argv[0]}\"` guard returns 1 only when the launcher is missing/non-executable. A pin whose launcher exists but whose argv is stale (e.g. a moved checkout where the path still resolves to a different binary, or a `bunx` shim that now resolves a different crate version) still runs verbatim and returns 0, so step 3 (`command -v`) is never reached — the stated contract 'a pin whose launcher no longer resolves counts as no pin' is narrower than the failure mode it claims to fix.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "packages/pi-agentic-workflow/src/extension/aw-index-command.ts",
+   "line": null,
+   "title": "derivedTimeoutMs cap is applied after the floor, so a huge pending count silently truncates to 6h with no signal",
+   "detail": "`Math.min(MAX_DERIVED_TIMEOUT_MS, Math.max(RUN_TIMEOUT_MS, pending * EMBED_MS_PER_CHUNK + EMBED_SLACK_MS))` — a store reporting 1e12 pending gets exactly 6h and the report renders no indication that the cap was hit; the operator sees a run killed at 6h with `pending` still large and no explanation that the derived window was clamped.",
+   "severity": "low",
+   "axis": "code"
+  },
+  {
+   "file": "packages/agentic-workflow/test/doc.embed-lease.test.mjs",
+   "line": null,
+   "title": "Test asserts pending > 0 on a fenced run but the fencedEnvelope path forces pending to 0 for absent stores",
+   "detail": "`ok(env.store.pending > 0, \"and still reports the remainder\")` in the 'live lease declares unavailable-embeddings-lease-held' case passes only because that fixture pre-syncs the store; the sibling 'a live lease fences the scan' case on a cold store asserts `env.store.files === 0` but never checks `pending`, so the `pending: storeRecord.pending ?? 0` coercion in fencedEnvelope is untested and would report 0 for a cold fenced store.",
+   "severity": "low",
+   "axis": "verify"
+  }
+ ],
+ "raw": "[{\"file\":\"packages/agentic-workflow/src/doc/retrieval.mjs\",\"line\":null,\"title\":\"fencedEnvelope reports pending:0 for an absent store\",\"detail\":\"fencedEnvelope calls storeValue(root, { withPending: true }) and then forces `pending: storeRecord.pending ?? 0`. storeValue returns early for an absent store (`{ path, present: false, files: 0, chunks: 0 }`) and for a store with no `chunks` table, so `pending` is undefined and the envelope reports `pending: 0` — a fenced run on a cold store claims nothing is pending, contradicting the comment 'an absent store keeps the shape the caller always read' and the test assertion `ok(env.store.pending > 0, \\\"and still reports the remainder\\\")` in the live-lease case.\",\"severity\":\"med\",\"axis\":\"code\"},{\"file\":\"packages/agentic-workflow/src/doc/embeddings.mjs\",\"line\":null,\"title\":\"LeaseLostError catch returns leaseHeld but embedPass discards the partial counts\",\"detail\":\"embedPendingChunks' catch returns `{ embedded, calls, model, rejected, leaseHeld: true }` with the counts it landed, but embedPass maps `result.leaseHeld === true` to `{ embedded: 0, degradations: [\\\"unavailable-embeddings-lease-held\\\"], rejected: null }`, so the landed `embedded`/`rejected` are dropped and the envelope reports 0 embedded even though rows were committed — the comment in embeddings.mjs claims 'answers the same declared shape with what it had already landed'.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"packages/agentic-workflow/src/doc/sync.mjs\",\"line\":null,\"title\":\"beat() after COMMIT can throw LeaseLostError with the transaction already committed\",\"detail\":\"`db.exec(\\\"COMMIT\\\")` is followed by `beat()`, which throws `LeaseLostError` if the row was taken over. The catch block then runs `ROLLBACK` (a no-op, transaction already committed) and closes the db, so the scan's chunk rows are committed while the caller answers `unavailable-embeddings-lease-held` with `lastSync.files_scanned: 0` — the envelope claims no scan happened although the store was mutated.\",\"severity\":\"med\",\"axis\":\"code\"},{\"file\":\"packages/agentic-workflow/src/doc/retrieval.mjs\",\"line\":null,\"title\":\"pendingBefore skipped when provider configured, so a configured pass with no pending work still declares nothing\",\"detail\":\"`const pendingBefore = providerConfigured ? 0 : (await embeddingStats(root)).pending;` — the comment says a configured pass never reads it, but `declareKeywordOnly: grammar.op === \\\"rebuild\\\" || pendingBefore > 0` then depends on a value that is 0 whenever a provider is configured, which is fine only because embedPass returns early for a configured provider; however for `--rebuild` with no provider the `embeddingStats` read is still performed after the scan, and the read is now conditional on `providerConfigured` rather than on whether the provider is actually usable (e.g. `ctx.embedder === null` counts as configured via `ctx.embedder !== undefined`), so an explicit `null` embedder suppresses the `unavailable-embeddings-not-configured` declaration.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"template/.agentic-workflow/hooks/index-sync.sh\",\"line\":null,\"title\":\"Stale-pin fallback only checks executability, not that the pin's argv is still the right one\",\"detail\":\"The new `case \\\"${argv[0]}\\\"` guard returns 1 only when the launcher is missing/non-executable. A pin whose launcher exists but whose argv is stale (e.g. a moved checkout where the path still resolves to a different binary, or a `bunx` shim that now resolves a different crate version) still runs verbatim and returns 0, so step 3 (`command -v`) is never reached — the stated contract 'a pin whose launcher no longer resolves counts as no pin' is narrower than the failure mode it claims to fix.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"packages/pi-agentic-workflow/src/extension/aw-index-command.ts\",\"line\":null,\"title\":\"derivedTimeoutMs cap is applied after the floor, so a huge pending count silently truncates to 6h with no signal\",\"detail\":\"`Math.min(MAX_DERIVED_TIMEOUT_MS, Math.max(RUN_TIMEOUT_MS, pending * EMBED_MS_PER_CHUNK + EMBED_SLACK_MS))` — a store reporting 1e12 pending gets exactly 6h and the report renders no indication that the cap was hit; the operator sees a run killed at 6h with `pending` still large and no explanation that the derived window was clamped.\",\"severity\":\"low\",\"axis\":\"code\"},{\"file\":\"packages/agentic-workflow/test/doc.embed-lease.test.mjs\",\"line\":null,\"title\":\"Test asserts pending > 0 on a fenced run but the fencedEnvelope path forces pending to 0 for absent stores\",\"detail\":\"`ok(env.store.pending > 0, \\\"and still reports the remainder\\\")` in the 'live lease declares unavailable-embeddings-lease-held' case passes only because that fixture pre-syncs the store; the sibling 'a live lease fences the scan' case on a cold store asserts `env.store.files === 0` but never checks `pending`, so the `pending: storeRecord.pending ?? 0` coercion in fencedEnvelope is untested and would report 0 for a cold fenced store.\",\"severity\":\"low\",\"axis\":\"verify\"}]"
+}

@@ -1,0 +1,48 @@
+{
+ "id": "campaign__U2__mono-delegate__gemma4__r1",
+ "unit": "U2",
+ "job": "mono-delegate",
+ "model": "gemma4",
+ "run": 1,
+ "ms": 20656,
+ "usage": {
+  "completion_tokens": 351,
+  "prompt_tokens": 90810,
+  "total_tokens": 91161,
+  "completion_tokens_details": {
+   "reasoning_tokens": 0
+  },
+  "prompt_tokens_details": {
+   "cached_tokens": 0
+  }
+ },
+ "finish": "stop",
+ "perr": null,
+ "parsed": [
+  {
+   "file": "packages/pi-agentic-workflow/skills/review-change/SKILL.md",
+   "line": 138,
+   "title": "Inconsistent axis mapping for Lib/SDK",
+   "detail": "The applicability matrix for 'review-design' shows '✗' for Lib/SDK, but the 'review-implementation' skill (the engine for review-change) is explicitly stated to classify findings across all axes, including design. This creates a contradiction in whether design findings can be surfaced for library-type projects.",
+   "severity": "low",
+   "axis": "design"
+  },
+  {
+   "file": "packages/pi-agentic-workflow/skills/review-change/SKILL.md",
+   "line": 141,
+   "title": "Inconsistent axis mapping for Lib/SDK",
+   "detail": "The applicability matrix for 'review-a11y' shows '✗' for Lib/SDK, but accessibility is a core part of the 'review-implementation' classification rubric. If a library change affects accessibility (e.g., via a new CLI flag or API contract), the axis is technically applicable but marked as unsupported in the matrix.",
+   "severity": "low",
+   "axis": "a11y"
+  },
+  {
+   "file": "packages/pi-agentic-workflow/skills/review-change/SKILL.md",
+   "line": 142,
+   "title": "Inconsistent axis mapping for Lib/SDK",
+   "detail": "The applicability matrix for 'review-brand' shows '✗' for Lib/SDK, yet the skill description states it handles 'voice/copy'. For a library, documentation and API naming are part of the brand/voice, creating a mismatch between the matrix and the skill's stated purpose.",
+   "severity": "low",
+   "axis": "brand"
+  }
+ ],
+ "raw": "[{\"file\":\"packages/pi-agentic-workflow/skills/review-change/SKILL.md\",\"line\":138,\"title\":\"Inconsistent axis mapping for Lib/SDK\",\"detail\":\"The applicability matrix for 'review-design' shows '✗' for Lib/SDK, but the 'review-implementation' skill (the engine for review-change) is explicitly stated to classify findings across all axes, including design. This creates a contradiction in whether design findings can be surfaced for library-type projects.\",\"severity\":\"low\",\"axis\":\"design\"},{\"file\":\"packages/pi-agentic-workflow/skills/review-change/SKILL.md\",\"line\":141,\"title\":\"Inconsistent axis mapping for Lib/SDK\",\"detail\":\"The applicability matrix for 'review-a11y' shows '✗' for Lib/SDK, but accessibility is a core part of the 'review-implementation' classification rubric. If a library change affects accessibility (e.g., via a new CLI flag or API contract), the axis is technically applicable but marked as unsupported in the matrix.\",\"severity\":\"low\",\"axis\":\"a11y\"},{\"file\":\"packages/pi-agentic-workflow/skills/review-change/SKILL.md\",\"line\":142,\"title\":\"Inconsistent axis mapping for Lib/SDK\",\"detail\":\"The applicability matrix for 'review-brand' shows '✗' for Lib/SDK, yet the skill description states it handles 'voice/copy'. For a library, documentation and API naming are part of the brand/voice, creating a mismatch between the matrix and the skill's stated purpose.\",\"severity\":\"low\",\"axis\":\"brand\"}]"
+}

@@ -232,7 +232,10 @@ test("the cap composes with correction-budget@1 — one owner for the loop's eco
 
 test("the cap adds no review verdicts vocabulary — no schema export is added for it (AC-NG)", async () => {
   const schema = await import("@gtrabanco/agentic-workflow-schema");
-  const names = Object.keys(schema).filter((name) => /CONVERGENCE|CAP/u.test(name));
+  // The cap's own words — `convergence` and a review `CAP` — never a bare `cap`,
+  // which also matches the sanctioned slice-10 `MODEL_CAPABILITY*` vocabulary
+  // the ceremony-profile matrix publishes (812 S10, README table row).
+  const names = Object.keys(schema).filter((name) => /CONVERGENCE|REVIEW.*CAP/u.test(name));
   assert.deepEqual(names, [], "S1 adds no schema-published cap vocabulary");
 });
 
