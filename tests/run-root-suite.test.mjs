@@ -593,6 +593,40 @@ test("runSuites: --bail does not abort the pool for a pending timeout retry", as
   assert.equal(results.find((row) => row.file === "slow").retried, true);
 });
 
+// A1 (external-verify.md 2026-12-17): the stderr retry note must fire when the
+// solo retry actually spawns, never at defer time — a bail red announced after
+// the defer note made that promise a lie the receipt could not keep.
+test("runSuites: the solo-retry note fires only when the retry actually spawns, never under a bail red", async () => {
+  const notes = [];
+  const spawnSuite = async (file) =>
+    file === "hang"
+      ? { status: 1, verdict: "SUITE TIMEOUT", output: Buffer.alloc(0) }
+      : { status: 2, verdict: null, output: Buffer.from("AssertionError: first red") };
+  await runSuites({
+    suites: ["hang", "red"],
+    jobs: 1,
+    bail: true,
+    spawnSuite,
+    onRetry: (file, timeout) => notes.push({ file, timeout }),
+  });
+  assert.equal(notes.length, 0, "a retry the bail red cancels never announces itself");
+
+  let calls = 0;
+  const solo = [];
+  await runSuites({
+    suites: ["slow"],
+    jobs: 1,
+    spawnSuite: async () => {
+      calls += 1;
+      return calls === 1
+        ? { status: 1, verdict: "SUITE TIMEOUT", output: Buffer.alloc(0) }
+        : { status: 0, verdict: null, output: Buffer.alloc(0) };
+    },
+    onRetry: (file, timeout) => solo.push({ file, timeout }),
+  });
+  assert.deepEqual(solo, [{ file: "slow", timeout: "SUITE TIMEOUT" }], "the note names the timeout when the retry spawns");
+});
+
 test("runSuites: a solo retry that still times out fails with the timeout verdict and a non-zero exit", async () => {
   let calls = 0;
   const results = [];
