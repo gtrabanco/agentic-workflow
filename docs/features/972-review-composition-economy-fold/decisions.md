@@ -78,6 +78,21 @@ id | date | type | question | blocks | search-receipt | options | route
   delta claim was settled by provenance (CLAIM-001..005 read from the lane's
   own rules and the triage block); the ACs are the plan's input, not
   re-decided; the empty-backlog line is recorded per PLAN.md §Stage 3.
+- **D4 (S6 slot shape)** (2026-12-18, unit-only): the `ceremony-profile@1`
+  slot the compressed-lane pieces map to is one scalar piece,
+  `compressed-lane`, added to `CEREMONY_PROFILE_PIECES` (`paid | discarded`):
+  `paid` = the charter opts into the `size_tier:small` compressed modulation
+  (the `compressed-lane@1` grammar's pieces), `discarded` or an undeclared
+  slot = the full `standard` ceremony, so no existing install changes
+  behaviour. The slot is an adoption on the existing piece vocabulary —
+  not a new contract version, not a new key family, not a per-tier map —
+  because the block's grammar is `piece: adoption` lines and the compressed
+  lane is a piece a charter pays or discards, exactly like `docs-step`.
+  Discarded: a `ceremony-profile@2` bump (would force every live block to
+  migrate for an additive slot, IR6); a `compressed-lane: <size_tier>` map
+  (the size tier is a computed fact, never a charter answer); a catalog
+  `stepPieces` entry (the compressed lane discards no catalog step — it
+  keeps the same gates condensed).
 
 ## Path-protection records (unit 972)
 
@@ -89,4 +104,19 @@ Append-only rows the Tier 1 checkpoint gate verifies. See the
 path-protection-records@1
 kind | paths | phase | date | authority | justification
 justification | tests/risk-tier-ceremony.test.mjs | P4 | 2026-12-18 | execute-phase | the P4 red-first case for S4/S7 lands in the suite that already protects risk-tiers.md (its obligation tag names that surface); it adds cases only and weakens no existing assertion
+```
+
+## residual-promise@1
+
+A strictly additive surface this unit lands with no consumer yet: the
+`compressed-lane` ceremony-profile piece (#827 S6). Its named planned consumer
+is this unit's own `size_tier:small` modulation — the per-tier table's
+compressed row (P4) and the `compressed-lane@1` grammar (P5) name the
+`ceremony-profile@1` slot as the charter's adoption switch, and the lane reads
+the slot from the guide's `## Project charter` block when it runs that row.
+
+```text
+residual-promise@1
+surface | consumer | date | owner
+compressed-lane | unit:docs/features/972-review-composition-economy-fold | 2026-12-18 | issue #827
 ```
