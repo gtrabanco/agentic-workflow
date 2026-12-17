@@ -1,7 +1,7 @@
 ---
 type: feature
 scope: large
-# ac-hash: <sha256 of the ## Acceptance criteria section — the design step writes it>
+ac-hash: 061ac680bd261b40427f47be70d4c7429f80138d2e8400955fe4e81c7150e861
 # roadmap_summary: <one line shown in the roadmap's Summary/Notes cell; unset falls back to the One-line>
 ---
 
@@ -181,33 +181,43 @@ Induced from the owner's own acceptance list (forge-read issue #1011 §Acceptanc
 - **AC4** — Gate: node-leg steps and `portability-subset.json` are gone; `bun scripts/local-gate.mjs` is green; identical corpus runs once under bun.
 - **AC5** — Tests: new code ≤20% of new test code by line count (10% target), focused on real failure/success behavior of compiled artifacts and the trimmed bound — no mirror-testing.
 - **AC6** — Release workflow publishes 8-target binaries from one commit with SHA-256 sidecars.
-- **AC7** — Runtime-resolution surface (bun→node) for spawning the runner is deleted, not deprecated.
+- **AC7** — the bun→node runtime resolution consumed only for spawning the runner is deleted, not deprecated (IR6); `runner resolve` keeps its closed set with the compiled binary first and the package-installer fallback (D2).
 - **AC8** — #1015's reproducer table passes through the compiled binary (absorbed slice: no silent exit 0 on any subcommand through the standard install path).
 
 ## Tasks
 
-- P1 — Des-dynamize the two computed dynamic imports and make sqlite bun-only (S2, S3) (validator: `bun test packages/agentic-workflow/test/` exits 0)
-  - Relevant files: packages/agentic-workflow/src/staged-verification/index.mjs, packages/agentic-workflow/src/doc/embeddings.mjs, packages/agentic-workflow/src/doc/sqlite.mjs
-- P2 — Static sha256 for the compiled surface; embed catalog/version/README lookups via import.meta.url; switch main-detection to import.meta.main; fix the #1015 entry guard (S2, S3, S7) (validator: `bun test packages/agentic-workflow/test/` exits 0)
-  - Relevant files: packages/agentic-workflow-schema/src, packages/agentic-workflow/bin/agentic-workflow.mjs
-- P3 — Delete the node leg: gate legs, portability-subset.json, test:node scripts, pi runtime resolution and runtime.test.mjs (S1, S7) (validator: `bun scripts/local-gate.mjs` exits 0)
-  - Relevant files: scripts/local-gate.mjs, scripts/test-route-map.json, scripts/pre-push-budget.json, packages/pi-agentic-workflow/src
-- P4 — Compile script + hash-marker-gated dev build hook (host target) (S5) (validator: `bun run build:compile` exits 0)
+- P1 — Des-dynamize the two computed dynamic imports into deterministic static resolution paths (staged-verification gate module; embeddings transport), conserving the trim boundaries (validator: `bun test packages/agentic-workflow/test/` exits 0)
+  (Implements: S2, S3)
+  - Relevant files: packages/agentic-workflow/src/staged-verification/index.mjs, packages/agentic-workflow/src/doc/embeddings.mjs
+- P2 — Compiled-surface code: sqlite bun-only (delete the `node:sqlite` branch and `runtimeName()`); static sha256 for the compiled surface (schema adapter keeps duck-typed lookup for consumers); embed catalog/manifest/README reads via import.meta.url assets; switch main-detection to `import.meta.main` (fixes #1015's entry guard); rewrite hook-installers to `process.execPath` self-invocation (D3) (validator: `bun test packages/agentic-workflow/test/ packages/agentic-workflow-schema/test/` exits 0, `rg -c "node:sqlite|runtimeName" packages/agentic-workflow/src` exits 1 — the negative-capability pin, `rg -c "resolve(process.argv[1])" packages/agentic-workflow/bin` exits 1 — the negative-capability pin)
+  (Implements: S2, S3, S7)
+  - Relevant files: packages/agentic-workflow/src/doc/sqlite.mjs, packages/agentic-workflow-schema/src/sha256.ts, packages/agentic-workflow/src/runner/catalog.json, packages/agentic-workflow/src/writer/shared-merge.mjs, packages/agentic-workflow/src/telemetry/merge-install.mjs, packages/agentic-workflow/bin/agentic-workflow.mjs
+- P3 — Delete the node leg (retirements): gate legs `crate-suite-node`/`schema-node-compat`/`pi-node-compat` (local gate + root-suite.yml), `scripts/portability-subset.json`, the four `test:node` scripts (incl. pi-nan), the pi `src/runtime.ts` resolution consumed only for spawning the runner + `runtime.test.mjs` (validator: `bun scripts/local-gate.mjs` exits 0, `rg -c "crate-suite-node|schema-node-compat|pi-node-compat" scripts .github` exits 1 — the negative-capability pin, `rg -c "portability-subset" scripts packages .github` exits 1 — the negative-capability pin, `rg -c "test:node" packages` exits 1 — the negative-capability pin)
+  (Implements: S1, S7)
+  - Relevant files: scripts/local-gate.mjs, scripts/portability-subset.json, scripts/test-route-map.json, scripts/pre-push-budget.json, .github/workflows/root-suite.yml, packages/agentic-workflow/package.json, packages/agentic-workflow-schema/package.json, packages/pi-agentic-workflow/package.json, packages/pi-nan-agentic-workflow/package.json, packages/pi-agentic-workflow/src/runtime.ts
+- P4 — Compile surface: `build:compile` script (`bun compile --trim`, host target, no explicit remove list — D4); hash-marker-gated dev recompile when `AGENTIC_WORKFLOW_DEV_INSTALL=local` with the bun ≥1.5 floor check refusing below-floor builds with an install hint (D5) (validator: `bun run build:compile` exits 0 on a bun ≥1.5 toolchain, below-floor refusal test exits 0)
+  (Implements: S1, S5)
   - Relevant files: packages/agentic-workflow/package.json, scripts/run-root-suite.mjs
-- P5 — Release workflow: 8-target matrix, SHA-256 sidecars (S4) (validator: `actionlint` or workflow lint exits 0)
-  - Relevant files: .github/workflows
-- P6 — Contract prose re-pin: AGENTS.md runtime convention, SETUP.md, FEEDBACK.md, NODE_SANCTIONED_SCRIPTS rows, runner-set@1/runner-bin (S6) (validator: `runner guide-bytes` exits 0)
-  - Relevant files: AGENTS.md, docs/workflow/SETUP.md, docs/workflow/FEEDBACK.md, packages/agentic-workflow-schema/src/vocabularies.ts
-- P7 — Compiled-artifact verification: smoke commands + trim receipt + #1015 reproducer table through the binary (AC1–AC4, AC8) (validator: `bun check --aot --explain=trim` reports only the declared exception)
+- P5 — Release workflow: 8-target matrix (linux x64/arm64 glibc+musl, windows x64/arm64, darwin x64/arm64) pinned at bun 1.5.x, GitHub Release assets + SHA-256 sidecars (D1, D5), per-target smoke before publish (validator: `actionlint` exits 0)
+  (Implements: S4)
+  - Relevant files: .github/workflows/publish.yml
+- P6 — Contract prose re-pin: AGENTS.md runtime convention (runner scope), SETUP.md toolchain rows, FEEDBACK.md, `NODE_SANCTIONED_SCRIPTS` rows for runner forms, runner-set@1/runner-bin names the compiled binary first and the package-installer fallback kept (D2) (validator: `runner guide-bytes` exits 0, `runner skill-context` exits 0)
+  (Implements: S6)
+  - Relevant files: AGENTS.md, docs/workflow/SETUP.md, docs/workflow/FEEDBACK.md, packages/agentic-workflow-schema/src/vocabularies.ts, skills/runner-contract/references/RUNNER.md
+- P7 — Compiled-artifact verification: smoke commands (`config list`, `--help`, `journal write`), trim receipt (`bun check --aot --explain=trim` names only the declared exception — sampled from the primary source first, PE-005), compiled-vs-source embedded-resource comparison, #1015 reproducer table through the binary (validator: `bun check --aot --explain=trim` exits 0 naming only the declared exception, smoke commands exit 0)
+  (Implements: S1, S2, S3, S7)
   - Relevant files: packages/agentic-workflow/bin/agentic-workflow.mjs
+- P8 — Release settle, when the unit opens a PR: after the PR exists, settle the roadmap row via the crate's writer (`runner roadmap rowUpsert`, status `done · [#N](<pr-url>)`, every other cell preserved) (validator: `runner roadmap-settle` exits 0)
+  (Implements: S1)
+  - Relevant files: docs/ROADMAP.md
 
-## Planning evidence
+### Planning evidence
 
-Ledger planned: for an L unit the ledger lives in the unit folder's `planning-evidence.md` (cut at the plan step) and this section will name it — never both.
+Ledger frozen as the unit folder's `planning-evidence.md` (L unit — the sizing rule's separate-file home; never both).
 
-## Obligations
+### Obligations
 
-Ledger planned: for an L unit the obligations live in the unit folder's `planning-obligations.md` (cut at the plan step) and this section will name it — never both.
+Ledger frozen as the unit folder's `planning-obligations.md` (L unit — the sizing rule's separate-file home; never both).
 
 ```text
 TRIAGE — 1011-aot-runner-binary (feature)
@@ -265,10 +275,13 @@ route | fold \| replan-in-unit \| decision-required \| product owner — … \| 
 - **E5** — 2026-12-17, `runner unit-doc 1011-aot-runner-binary validate` · exit 1 → repaired · `Half-migrated section: Evidence` — the spec-by-reference carrier takes `## Log` E/P lines, not the legacy `## Evidence` table; section removed, rows re-typed as E1–E4 here.
 - **E6** — 2026-12-17, research step · 3 sources + the local toolchain — receipt in `## Known pre-existing issues` (R1–R4): the 8-target matrix and `--asset`/`--explain=trim` flags are documented; local `bun build --help` (bun 1.4.5) carries no `--aot`/`--trim` flags — the toolchain floor is bun ≥1.5.0 for compile+trim.
 - **E7** — 2026-12-17, fused design+plan stage 1–2 (investigate+orient) · provenance search receipt in `sources.md` (INV-001…INV-017, CLAIM-001…CLAIM-002, all tier-0 `confirmed`) · `runner charter state --guide AGENTS.md --slots "Active objective,Standing requirements"` · exit 1 · both slots `absent` — the objective-alignment ask takes the slot-absent skip path, never re-asked (INV-012); five design-tier questions entered the batched ask (`decisions.md` Q1–Q5).
+- **E8** — 2026-12-17, fused design+plan stage 3–4 (ask+decide) · batched ask delivered (ask 57bfa283) · 5/5 answered by the human-owner · D1–D5 recorded in `decisions.md`, assumptions dated, `BRIEF.md` refreshed.
+- **E9** — 2026-12-17, plan cut · Tasks P1–P8 finalized (retirements as own tasks with negative-capability pins), planning ledgers frozen as `planning-evidence.md` (PE-001…PE-009) + `planning-obligations.md` (O1…O16), ACs frozen with `ac-hash`.
+- **P2** — 2026-12-17 — research receipt committed (`54b9b8cb`); design investigate+orient committed (`66182ce92`).
 
 ## Next
 
-Batched ask pending: `decisions.md` Q1–Q5 (distribution model, `runner resolve` fallback, hook-installers, trim declare-vs-prove, bun floor pin) — the decide stage then freezes the ACs (`ac-hash:`) and cuts the final tasks + planning ledgers.
+Execution hand-off: ask the owner — relay legs (8-leg bootstrap per the triage block) or inline `/execute-phase 1011-aot-runner-binary P1`.
 
 ## References
 
