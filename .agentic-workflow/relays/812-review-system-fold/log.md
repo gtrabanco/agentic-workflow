@@ -259,3 +259,30 @@
   `pi-agentic-workflow` as `shipped-content-version` (the `.changeset` owed at
   P12); the `ceremony-re-measure` roadmap slug mismatch (emitter re-slug at P12).
 - Next: leg 8, phase P9 (slice 4 recall eval — research-graded).
+
+## Leg 8 — P9 (slice 4 review-recall eval)
+
+- 2026-12-17 — Leg 8 took P9 (slice 4): the review-recall eval. Corpus
+  `docs/research/2026-12-16-review-recall-eval/harness/corpus.json` — 8
+  revert-named commits (4 replayable + 4 excluded with reasons), 7 REVIEW-FAIL
+  unit records (RF-1..RF-7), the #1002 seeded contrast pair (CM-1). Harness
+  `recall.mjs`: the context prompt consumes the shipped `review-change` skill AS
+  A SKILL — its default reading order read verbatim from SKILL.md §Progressive
+  loading (SKILL → REVIEW_PROCESS → ADVERSARIAL_RECOMMENDATION →
+  PERSIST_AND_DECIDE → OUTPUT_AND_GUARDRAILS), the skill's own charter and
+  applicability matrix; the run is three separate layers (raw → post-verify →
+  final), scored per layer by answer-key keyword overlap.
+- Measured: 3 × 22 = 66 nan calls; raw 20/22 key hits (137 findings,
+  748,285 tokens), post-verify 21/22 (139, 751,971), final 21/22 (140,
+  744,986); one parse error per layer (REV-7 glm5.3-flash — raw JSON unescaped
+  escape), recorded. Results `results/recall-2026-12-16.csv` (67 lines), report
+  `report.md`, 66 raw call records under `harness/out-recall/`.
+- Report-only: the shipped skill was not edited (S4 non-goal). Commits
+  `84ec732c0` (slice), `883c91a6b` (SPEC Log E23–E25 + `P9 work` + Next → P10;
+  O5/O6 `verified`). `test-impact --base HEAD` → `empty` (prose + research
+  harness only — the research-graded verdict); `domain-separation` 6,
+  `guide-split` 17, `corpus-delta-check` 43 pass; `unit-doc validate` ok;
+  `phase-lint` PASS. Pre-existing debts unchanged (version-parity
+  `shipped-content-version`, the `ceremony-re-measure` slug mismatch).
+- Packet validated: `runner relay check 812-review-system-fold` PASS. Next leg:
+  9, phase P10 (slice 1 re-measure report subcommand, red-first).

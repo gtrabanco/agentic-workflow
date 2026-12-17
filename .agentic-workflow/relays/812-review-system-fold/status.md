@@ -1,32 +1,37 @@
 # Baton — 812-review-system-fold
 
 State: Active
-Legs: 7 → 8
-Phase: P9
-Location: branch `feat-812-review-system-fold` @ d7b9e1bf1
-Progress: leg 7 (P8, slice 10 capability-keyed ceremony profiles) FINISHED. The
-`model-capability` closed vocabulary (`floor | mid | frontier`),
-`MODEL_CAPABILITY_ROLE_FLOORS` (`{executor: floor, reviewer: mid}`), the
-`ceremony-profile@1` role×capability keys (`model-capability`,
-`executor-capability`, `reviewer-capability`, two new refusals
-`unknown-capability`/`empty-capability`), the router role-floor discarding
-(fail-closed: unknown class keeps full ceremony), the pi package's
-`profileFallback.onCreditLimit` (`fall-to-next` default, `stop` configurable —
-D3), the 402 `model_credit_limit_reached` fall-to-next in `dispatch.ts`, and the
-`init-workspace` interview slot `CAP-01` + the template `Model capability`
-charter slot all landed. Commits: `6091eabc3` (code + tests), `6bd6efc10`
-(evidence + O14/O15), `d7b9e1bf1` (obligation tag). Green on disk.
+Legs: 8 → 9
+Phase: P10
+Location: branch `feat-812-review-system-fold` @ 883c91a6b
+Progress: leg 8 (P9, slice 4 review-recall eval) FINISHED. The recall eval
+landed at `docs/research/2026-12-16-review-recall-eval/`: `harness/corpus.json`
+(8 revert-named commits — 4 replayable + 4 excluded with reasons — plus 7
+REVIEW-FAIL unit records and the #1002 seeded contrast pair CM-1),
+`harness/recall.mjs` (the shipped-skill context prompt — reading order read
+verbatim from `skills/review-change/SKILL.md` §Progressive loading — the
+three-layer run and per-layer score), `results/recall-2026-12-16.csv` (67
+lines), `report.md` (method names the consumed skill and its reading order;
+three layers separate; honest limits), 66 raw call records. Recall measured:
+raw 20/22 key hits → post-verify 21/22 → final 21/22; one parse error per
+layer (REV-7 glm).
+
+Commits: `84ec732c0` (slice), `883c91a6b` (evidence + O5/O6).
 Evidence: `docs/features/812-review-system-fold/SPEC.md` · its `## Log` `E` lines, never copied here
-Gaps: P9–P12 unexecuted. Next phase: slice 4 (P9) — the review-recall eval:
-build the corpus from the 9 reverts + the REVIEW-FAIL records with per-row
-evidence citations, consume the shipped `review-change` skill as a skill, score
-per layer (raw → post-verification → final verdicts) with the #1002 seeded
-contrast control set, report-only (research-graded; record the `test-impact`
-`empty` verdict in Evidence). Known debts: `bun scripts/version-parity-gate.mjs
---content` still FAILs `shipped-content-version` on `agentic-workflow`,
-`agentic-workflow-schema` (newly in the set) and `pi-agentic-workflow` — the
-`.changeset/*.md` declaring all three is owed at P12; the `ceremony-re-measure`
-roadmap row slug mismatch (emitter re-slug at P12); nothing pushed (no upstream).
+Gaps: P10–P12 unexecuted. Next phase: slice 1 (P10) — the `runner` re-measure
+report subcommand: join telemetry rows × gate receipts × the ceremony
+profile's declared per-piece costs, one keep/retune/drop candidate per piece,
+`not-measured` honestly, cadence keyed to model-generation changes,
+advisory-only (never decides a verdict); red-first. A carrier note found at
+P9: `packages/agentic-workflow/src/runner/ceremony/review.mjs`'s `reviewDue`
+reports `phases`/`reviews` counts only — if the report's telemetry layer needs
+deterministic fixtures, a corpus can be synthesized at test time (the
+`ceremony-profile.test.mjs` precedent: fixture trees written and deleted in
+the suite). Known debts: `bun scripts/version-parity-gate.mjs --content` still
+FAILs `shipped-content-version` on `agentic-workflow`,
+`agentic-workflow-schema`, `pi-agentic-workflow` — the `.changeset/*.md`
+declaring all three is owed at P12; the `ceremony-re-measure` roadmap row slug
+mismatch (emitter re-slug at P12); nothing pushed (no upstream).
 Checks: schema `bun run test` 1233 pass · pi `bun run test` 1365 pass · crate
 `ceremony-profile.test.mjs` 13 pass · `charter.test.mjs` 37 pass ·
 `review-loop-discipline` exit 0 · `test-impact --base HEAD` 23-suite set green ·
