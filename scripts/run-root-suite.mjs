@@ -363,7 +363,7 @@ export function timeoutKind(result) {
   return null;
 }
 
-export async function runSuites({ suites: files, jobs, bail = false, spawnSuite, onResult, onDeferred }) {
+export async function runSuites({ suites: files, jobs, bail = false, spawnSuite, onResult, onDeferred, onRetry }) {
   const controller = new AbortController();
   const queue = [...files];
   let next = 0;
@@ -400,12 +400,15 @@ export async function runSuites({ suites: files, jobs, bail = false, spawnSuite,
 
   // Solo retry lane: one suite at a time, after the pool drained, exactly one
   // retry per timeout and the same spawn closure (so the same declared bounds).
+  // The retry note fires here, at spawn time — never at defer time, where a
+  // bail red the pool records later can still cancel this retry (A1).
   for (let index = 0; index < deferred.length; index += 1) {
     const { file, result: original, timeout } = deferred[index];
     if (bail && firstFailure) {
       onResult?.(file, { ...original, retrySkipped: "bail" });
       continue;
     }
+    onRetry?.(file, timeout);
     const retried = await spawnSuite(file, controller.signal);
     const terminal = {
       ...retried,
@@ -766,7 +769,7 @@ async function main(argv) {
         testBudgetFor(file, allowlist, parsed.testTimeoutMs),
         parsed.cwd,
       ),
-    onDeferred: (file, _result, timeout) => {
+    onRetry: (file, timeout) => {
       process.stderr.write(`root gate: ${file} hit ${timeout} under pool load — retrying alone once after the pool drains\n`);
     },
     onResult: (file, result) => {
