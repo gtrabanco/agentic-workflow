@@ -1,10 +1,10 @@
 # Baton — 1011-aot-runner-binary
 
 State: Active
-Legs: 3 → 4
-Phase: P4
+Legs: 4 → 5
+Phase: P5
 Location: branch `feat/1011-aot-runner-binary` @ 2e43372b8
-Progress: P1–P3 executed and committed.
+Progress: P1–P4 executed and committed.
   - P1 (leg 1): the two computed dynamic imports are de-dynamized —
     `staged-verification/index.mjs` `readGateSteps` reads the gate script's `STEPS` export from
     source text with a literal scan; `doc/embeddings.mjs` `resolveTransport` loads the
@@ -29,6 +29,20 @@ Progress: P1–P3 executed and committed.
     justification row recorded in `decisions.md`.
   - New suites: `packages/agentic-workflow/test/aot-static-imports.test.mjs` (P1) and
     `packages/agentic-workflow/test/aot-compiled-surface.test.mjs` (P2, C1–C5).
+  - P4 (leg 4, commits `6e8177957` red-first suite, `a92636605` script-wiring pin,
+    `1f9bace6a` source, `b72a865f2` version-probe case, `638c21532` source fix, `779031ddd`
+    unit-doc evidence): the compile surface ships — `scripts/compile-surface.mjs` owns the
+    compile contract (bun ≥1.5.0 floor, `COMPILE_ASSETS` with `--asset` argv, no remove
+    list per D4; content-hash marker keyed by target + crate version; `ensureCompileBuild`
+    with injected spawn; `probeBunVersion`); `run-root-suite.mjs` consumes the dev half
+    (`AGENTIC_WORKFLOW_DEV_INSTALL=local`, silent when fresh, never blocks the gate);
+    `build:compile` → `bun scripts/build-compile.mjs`; `dist-compile/` gitignored. Live
+    checks: 216 pass / 0 fail across the five touched suites; `red-first` 45 pairs / 0
+    findings; the below-floor refusal is the contract on this box (bun 1.4.5), the same
+    `ensureCompileBuild` with bunVersion 1.5.0 compiles the host target (~724 ms) and the
+    binary answers `--help` / `config list` exit 0 (O4). NOTE: `--aot`/`--trim` flags
+    absent from bun 1.4.5 here — the suite exercises the contract without them; P7 needs
+    a bun ≥1.5 toolchain for the real AC2 trim receipt.
 Evidence: `docs/features/1011-aot-runner-binary/SPEC.md` `## Log` E11 / P4 (P1), E12 / P5 (P2),
 E13 / P6 (P3).
 Checks:
@@ -53,11 +67,6 @@ SPEC's R4 note is stale — but `bun check --aot --explain=trim` (the AC2 trim r
 not exist in 1.4.5 (`error: Unknown flag "--aot"`); a bun ≥1.5 toolchain is needed for the receipt
 or a verified alternative.
 Gaps remaining to the finish line:
-  - P4 compile surface: `build:compile` (`bun compile --trim`, host target, no explicit remove
-    list — D4); the hash-marker dev recompile under `AGENTIC_WORKFLOW_DEV_INSTALL=local` with the
-    bun ≥1.5 floor refusal (D5). `--asset` names the embedded resources: `package.json`,
-    `README.md`, `src/runner/catalog.json`, `src/audit-pr-gate/index.mjs` (the shipped-resource
-    helper's bundle-root fallback depends on them).
   - P5 release workflow 8-target matrix + SHA-256 sidecars (D1, D5).
   - P6 contract prose re-pin (AGENTS.md, SETUP.md, FEEDBACK.md, `NODE_SANCTIONED_SCRIPTS`,
     RUNNER.md `runner-set@1`/`runner-bin`).
