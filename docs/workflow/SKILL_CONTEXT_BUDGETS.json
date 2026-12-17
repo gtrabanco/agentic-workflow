@@ -192,13 +192,14 @@
         }
       },
       "docs/workflow/GATE_INVENTORY.md": {
-        "linesMax": 207,
-        "estimateMax": 12438,
+        "linesMax": 261,
+        "estimateMax": 13656,
         "machineBlocks": [
           "prose-gate-inventory@1"
         ],
         "machineLines": 108,
         "sources": {
+          "issue #972 P3 (the prose-gate-inventory re-triage sweep, 2026-12-18)": "the re-triage sweep lands in GATE_INVENTORY.md — the `### Re-triage sweep — unit 972, slice 1 / #825 S3` section in the Triage log with its fenced `prose-gate-retriage@1` block (one disposition per citation-scope class, 20 rows) — so the file measures 237 lines / 108 machine / 129 prose / 12,414 est with `runner skill-context --documents`, over the previous ceilings 207 / 12,438 on lines only. `linesMax` 207 -> 261 and `estimateMax` 12,438 -> 13,656 re-base by the manifest's own arithmetic, ceil(measured x 1.10). `machineLines` (108) is unchanged: the `prose-gate-inventory@1` block is untouched, and the new re-triage block is pinned by the citation suite's own `parseRetriage`, not by this region (it sits after the block the region pins, so adding its marker to `machineBlocks` would count the prose between them as machine). The `documents` section has no emitter, so this row is a recorded hand edit, never a silent one.",
           "merge of origin/main into feat/812-review-system-fold (2026-12-17)": "the integration unions main's #807 `guide-byte-ceiling` row with this branch's #812 rows (`self-supervising-diff`, `ceremony-re-measure`), so the machine region measures 108 rows; measured on the merged tree with `runner skill-context --documents`: 203 lines / 108 machine / 95 prose / 11,701 est, inside the unchanged ceilings 207 / 12,438 — `machineLines` re-pins 107 -> 108 (the exact boundary the union spends, the fix #571 precedent). The `documents` section has no emitter, so this row is a recorded hand edit, never a silent one.",
           "issue #840 (test residency migration, 2026-12-15)": "the 79 moved product suites' carrier paths in the inventory grow from `scripts/<name>.test.mjs` to `packages/<pkg>/test/<name>.test.mjs`, so the file measures 200 lines / 105 machine / 95 prose / 11,307 est with `runner skill-context --documents`. `estimateMax` re-bases 11,083 -> 12,438 by the manifest's own arithmetic, ceil(11,307 x 1.10); `linesMax` (207) and `machineLines` (105) are unchanged. The `documents` section has no emitter, so this row is a recorded hand edit, never a silent one.",
           "issue #842 (the obligations verdict gains its invocation points)": "one `script` row joins the inventory — `unit-lineage`, anchored to `scripts/obligations-invocation.test.mjs` and its `the shipped tree answers the plan-close verdict` token, the gate that makes the coded obligations verdict run at plan close and at push instead of only at the merge gate — so the machine-table region moves 102 -> 103 lines; measured at the change with `runner skill-context --documents`: 198 lines / 103 machine / 95 prose / 10,525 est, inside the unchanged ceilings 207 / 11,083, so only `machineLines` is re-pinned to the exact boundary the row spends. No emitter owns the `documents` section, so this row is a recorded hand edit, never a silent one.",
