@@ -3,7 +3,7 @@
 State: Active
 Legs: none → 1
 Phase: P1
-Location: branch `feat/1011-aot-runner-binary` @ e48e8496a
+Location: branch `feat/1011-aot-runner-binary` @ eac66d6ec
 Progress: plan frozen (phase-lint PASS 8/8); no phase executed yet
 Evidence: `docs/features/1011-aot-runner-binary/SPEC.md` · its `## Log` `E` lines
 Gaps: phases P1–P8, then the close-out ladder (evidence, review via coherence leg, docs, release)
