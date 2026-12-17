@@ -3,7 +3,7 @@
 State: Active
 Legs: 4 → 5
 Phase: P5
-Location: branch `feat/1011-aot-runner-binary` @ 2e43372b8
+Location: branch `feat/1011-aot-runner-binary` @ 7ad92d942
 Progress: P1–P4 executed and committed.
   - P1 (leg 1): the two computed dynamic imports are de-dynamized —
     `staged-verification/index.mjs` `readGateSteps` reads the gate script's `STEPS` export from
