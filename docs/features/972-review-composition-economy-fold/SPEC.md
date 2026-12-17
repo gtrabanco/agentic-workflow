@@ -1,6 +1,7 @@
 ---
 type: feature
 scope: medium
+ac-hash: b101854d5b942e1bde36fbb40c2dfe167243ca46974e935ed6877cdf69da4bf7
 roadmap_summary: the review-composition economy family folds into one unit with three slices — ceremony passes retire to gate citation, size_tier:small modulates the lane into a compressed one-doc ceremony, and the one-shot route becomes triage's first quote for small evidenced fixes
 ---
 

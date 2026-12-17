@@ -1,7 +1,12 @@
 # Decisions — 972 review-composition-economy-fold
 
-Append-only open-questions log. The lane re-reads pending rows on resume; a
-resolved row gains its `decision` line beneath it.
+Append-only. `open-questions@1` block opens the file's first block; entries
+below it; decision rows as sub-items when closed.
+
+```text
+open-questions@1
+id | date | type | question | blocks | search-receipt | options | route
+```
 
 ## Open questions
 
@@ -11,7 +16,7 @@ resolved row gains its `decision` line beneath it.
   both when both exist (and which wins for freshness)? 
   - searched: `rg -n "GATE-RAN" skills/review-change skills/pre-execution-review` + `runner unit-route --triage` receipts pending
   - researched: #825's own text names both carriers ("read the current gate
-    receipt (`gate-receipt@1` / `GATE-RAN` marks)") — leaned receipt-first (the
+    receipt (`gate-receipt@1` / `GATER-RAN` marks)") — leaned receipt-first (the
     digest is the evidence the AC asks to fold), marks as the freshness
     fallback when no receipt exists
   - options: (a) receipt-first, marks fall back; (b) marks-first (cheaper, no
@@ -19,23 +24,23 @@ resolved row gains its `decision` line beneath it.
     codes
   - —
 - **Q2 — open** (2026-12-17, design-tier): the compressed template variant's
-  grammar home — does the variant live inside the existing unit-doc grammar
-  (`unit-doc@2` stays, the compressed shape is a shorter spell of the same
-  required fields) or become its own versioned format (`unit-doc@3`)? 
+  grammar home — inside the existing `unit-doc@2` format (a shorter spell of
+  the same required fields) or a new versioned format (`unit-doc@3`)? 
   - searched: `rg -n "unit-doc@2" packages/agentic-workflow-schema/src packages/agentic-workflow-schema/README.md`
-  - researched: #827's text says "pinned like the lane's other grammars so the
-    slimming is machine-checked" — a shorter spell inside `unit-doc@2` avoids a
-    breaking format bump (IR6 forbids keeping both alive, so a new format
-    would force migration of every live unit doc)
+  - researched: #827's text says "pinned like the lane's other grammars" — a
+    shorter spell inside `unit-doc@2` avoids a breaking format bump (IR6 forbids
+    keeping both alive, so a new format would force migration of every live unit
+    doc); the variant is declared in the doc-provenance grammar's own vocabulary
+    if the readers need to distinguish it
   - options: (a) same format, shorter spell + pinned grammar; (b) `unit-doc@3`
   - —
 - **Q3 — open** (2026-12-17, design-tier): the one-shot quote's emission point
-  in `workflow-status` — does the route go in the existing `next.alternatives`
-  array, or a new field? 
-  - searched: `rg -n "alternatives" packages/agentic-workflow-schema/src packages/agentic-workflow/src/runner/sensors/workflow-status.mjs`
-  - researched: #826's text already names the destination (`next.alternatives`),
-    so the question narrows to schema: confirm `alternatives` exists in the
-    published envelope or the emission widens it (additive widening, prefix-compatible)
+  in `workflow-status` — the existing `next.alternatives` array, or a new
+  field? 
+  - searched: `rg -n "alternatives" packages/agentic-workflow-schema/src/index.ts` (line 177: published), `rg -n "alternatives" packages/agentic-workflow/src/runner/sensors/workflow-status.mjs` (written elsewhere)
+  - researched: #826's body names the destination (`next.alternatives`); the
+    array is the published vehicle — additive widening of its *contents*, never
+    a schema break
   - options: (a) existing field, additive-widening entry; (b) new sibling field
   - —
 
@@ -46,3 +51,26 @@ resolved row gains its `decision` line beneath it.
   the fold's slices each carry their origin's ACs "verbatim", and the mapped
   ACs are the testable form; the unit doc's AC section is the mapping's one
   home.
+- **D2 (closes Q1)** (2026-12-17, unit-only): citation evidence = the
+  `gate-receipt@1` receipt first (digest + freshness codes route staleness —
+  `current` only passes; `missing/invalid/stale-manifest` → re-run finding);
+  the ledger's `GATE-RAN` marks are the fallback carrier when no receipt
+  exists, carrying mark provenance; #825's own text names both ("read the
+  current gate receipt (`gate-receipt@1` / `GATE-RAN` marks)… with the
+  receipt's digest as evidence"). Discarded: marks-first (would put
+  re-derivable gate verdicts in an LLM pass's hands); both-always (feeds the
+  step two sources for the same fact). Owner answer #825 proposal item 1.
+- **D2a (closes Q2)** (2026-12-17, unit-only): the compressed template variant
+  stays inside `unit-doc@2` — shorter sections, same required fields minus the
+  expanded research/design half; the compressed shape is pinned as a fenced
+  grammar (`compressed-lane@1`) declared in the unit doc template's variant
+  note; IR6 forbids keeping two live formats; #827: "pinned like the lane's
+  other grammars so the slimming is machine-checked, not a tone change".
+  Discarded: `unit-doc@3` (a breaking format bump forcing migration of every
+  live unit doc for a ceremony reduction).
+- **D2b (closes Q3)** (2026-12-17, unit-only): the one-shot quote rides the
+  published `next.alternatives` array as an additive-widening entry (`/unit-lane
+  --fix <n>` alternative with no new schema field); #826's body names the
+  destination; `next.alternatives: string[]` already published (schema
+  `index.ts:177`). Discarded: a new sibling field (schema widening for a
+  presentation change).
