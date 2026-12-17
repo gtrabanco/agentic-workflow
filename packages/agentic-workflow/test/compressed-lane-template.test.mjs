@@ -62,8 +62,8 @@ test("S5 the unit-doc template pins the compressed-lane@1 grammar as a fenced bl
 test("S5 the grammar names the compressed shape's required sections — objective, ACs, tasks — and never the expanded half", () => {
   const block = grammarBlock(read(TEMPLATE));
   assert.ok(block, "the grammar block is the one read here");
-  const required = schema.COMPRESSED_LANE_SECTIONS;
-  assert.ok(Array.isArray(required) && required.length > 0, "the schema publishes COMPRESSED_LANE_SECTIONS — the shape's own section list");
+  const required = schema.UNIT_DOC_COMPRESSED_SECTIONS;
+  assert.ok(Array.isArray(required) && required.length > 0, "the schema publishes UNIT_DOC_COMPRESSED_SECTIONS — the shape's own section list");
   for (const section of required) {
     assert.ok(block.includes(section), `the grammar block names the required section "${section}"`);
   }
@@ -84,7 +84,7 @@ test("S5 the selector resolves a compressed document to the compressed shape, an
   );
   assert.deepEqual(
     [...schema.unitDocSectionsFor("compressed")],
-    [...schema.COMPRESSED_LANE_SECTIONS],
+    [...schema.UNIT_DOC_COMPRESSED_SECTIONS],
     "the selector's section list for the compressed shape is the one the grammar names",
   );
   assert.ok(
@@ -98,7 +98,7 @@ test("S5 the compressed lane's acquisition and design live in the one short docu
   assert.ok(block, "the grammar block is the one read here");
   for (const [pattern, label] of [
     [/investigate|objective/iu, "the compressed lane's first half is written in the same document"],
-    [/implement[\s·-]+(?:log|log)/iu, "the implement+log is the second half of the same document"],
+    [/implement[\s·+-]*log/iu, "the implement+log is the second half of the same document"],
     [/one fused review|fused review/iu, "the fused review run is the compressed lane's review"],
     [/no\s+`?audit-pr`?|audit-pr/iu, "the compressed lane opens no audit-pr session"],
   ]) {

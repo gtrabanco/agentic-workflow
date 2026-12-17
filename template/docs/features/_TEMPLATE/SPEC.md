@@ -79,6 +79,30 @@ quote | > <the requester's words, verbatim> | the requirement's own text, unedit
 correction | **S<n><letter> — <title>.** | an appended amendment to requirement S<n>; never an edit of it
 ```
 
+### The compressed lane (`size_tier: small`)
+
+A `size_tier: small` unit pays a compressed lane — investigate+design+plan in
+**one short document**, implement+log, **one fused review run**, no `audit-pr`
+session. The short shape is a fixed grammar, never a tone change: the block
+below pins its required sections, and the schema package's selector resolves a
+document carrying exactly them to the `compressed` shape. The diff-size guard,
+path-protection and the scope guards stay as the expanders — a compressed lane
+that outgrows `small` re-routes to the full ceremony by the existing
+fail-closed rule.
+
+```text
+compressed-lane@1
+kind | shape | what it orders
+section | ## Objective | the one-line goal — investigate+design written in the same document
+section | ## Acceptance criteria | the criteria the unit is judged by (AC1…)
+section | ## Tasks | the phases to run, one bullet each
+section | ## Log | the implement+log record: P/E lines, the fused review receipt
+half | implement+log | the work and its record live in the same short document
+review | one fused review | a single fused review run replaces the per-axis sessions
+session | no audit-pr | the compressed lane opens no audit-pr session
+expander | re-route on outgrow | the diff-size guard, path-protection and scope guards re-route to the full ceremony
+```
+
 ## Impact
 
 What the change touches beyond its own files: what consumes this unit's
