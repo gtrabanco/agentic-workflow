@@ -18,7 +18,7 @@
  *     also the journal token (`pre-execution-stage`, the schema package's
  *     `PRE_EXECUTION_STAGES`).
  *   * **behavior** — the ledger shapes the references publish parse with the
- *     real `packages/agentic-workflow/src/runner/sensors/needs-input.mjs`
+ *     real `packages/agentic-workflow/src/runner/sensors/needs-input.ts`
  *     ledger reader. Published examples that
  *     the tool's own grammar rejects are the class of drift a prose-only test
  *     cannot see (the minted `| id | gap | … |` row shapes of the first
@@ -34,7 +34,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { parseLedger, resolvePending } from "../src/runner/sensors/needs-input.mjs";
+import { parseLedger, resolvePending } from "../src/runner/sensors/needs-input.ts";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const LANE = "skills/unit-lane";

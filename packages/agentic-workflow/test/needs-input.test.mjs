@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/runner/sensors/needs-input.mjs obligations=contract,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/runner/sensors/needs-input.ts obligations=contract,failure-path
 
 /**
  * Corpus for the `needs-input` runner subcommand — the behavioural contract of the
@@ -18,7 +18,7 @@ import os from "node:os";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { parseLedger } from "../src/runner/sensors/needs-input.mjs";
+import { parseLedger } from "../src/runner/sensors/needs-input.ts";
 
 const BIN = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));
 /** The runner's subcommand this corpus exercises. */

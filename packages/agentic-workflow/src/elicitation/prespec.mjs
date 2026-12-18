@@ -33,7 +33,7 @@ import { basename, resolve } from "node:path";
 
 import { helpPointer } from "../runner/help.ts";
 
-import { LEDGER_COLUMNS, LEDGER_HEADER, ROUTES, SUBSTRATE_ROUTE, parseRoute } from "../runner/sensors/needs-input.mjs";
+import { LEDGER_COLUMNS, LEDGER_HEADER, ROUTES, SUBSTRATE_ROUTE, parseRoute } from "../runner/sensors/needs-input.ts";
 
 /** The published route cells as the linter states them — a bare stage, or the
  *  scaffolder route qualified with the class it claims. Derived from the

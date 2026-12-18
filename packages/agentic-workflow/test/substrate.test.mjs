@@ -225,7 +225,7 @@ test("coverage gate — an unknown option is a usage error", () => {
 
 test("route vocabulary — the schema, the crate and the published block are one closed set", async () => {
   const schema = await import(schemaRuntimePath);
-  const runner = await import("../src/runner/sensors/needs-input.mjs");
+  const runner = await import("../src/runner/sensors/needs-input.ts");
   const block = fs.readFileSync(
     path.join(ROOT, "skills", "orchestration-envelope", "references", "TURN_CONTRACT.md"),
     "utf8",
@@ -257,7 +257,7 @@ test("route vocabulary — the schema, the crate and the published block are one
 });
 
 test("route vocabulary — the dispatcher verifies a substrate route against the census, never trusting the cell", () => {
-  const source = fs.readFileSync(path.join(ROOT, "packages", "agentic-workflow", "src", "runner", "sensors", "needs-input.mjs"), "utf8");
+  const source = fs.readFileSync(path.join(ROOT, "packages", "agentic-workflow", "src", "runner", "sensors", "needs-input.ts"), "utf8");
 
   assert.match(source, /from "\.\/substrate\.ts"/, "the census is imported, not re-derived");
   assert.match(source, /substrate-present/, "the refusal for an owned surface exists");

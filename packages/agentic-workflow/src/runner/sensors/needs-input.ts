@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * needs-input.mjs — the deterministic needs-input dispatcher.
+ * needs-input.ts — the deterministic needs-input dispatcher.
  *
  * One writer/verifier split: the unit folder's `decisions.md` owns the ledger
  * (the append-only `open-questions@1` grammar the template agent guide
@@ -51,6 +51,75 @@ import process from "node:process";
 import { DECISION_SCOPES, NEEDS_INPUT_ROUTES, SUBSTRATE_CLASSES } from "@gtrabanco/agentic-workflow-schema";
 
 import { census, discoverWorkspace, stateOf } from "./substrate.ts";
+
+/** A ledger entry as parsed from one row; fields widen as the row type dictates. */
+export interface LedgerEntry {
+  id: string;
+  date: string;
+  type: string;
+  question: string;
+  blocks: string;
+  searchReceipt: string;
+  options: string | string[];
+  route: string;
+  closes?: string;
+  authority?: string;
+  receipt?: string;
+  chosen?: string;
+  discarded?: string;
+  scope?: string | null;
+  routeKind?: string;
+  substrateClass?: string | null;
+  where?: string;
+  [key: string]: unknown;
+}
+
+/** One row split on unescaped pipes. */
+export interface SplitRow {
+  cells: string[];
+  escapeLost: boolean;
+}
+
+/** The parse outcome: entries or a named refusal. */
+export type LedgerParse = { ok: true; entries: LedgerEntry[] } | { ok: false; reason: string; where: string };
+
+/** The route cell read: a published route, optionally a substrate class. */
+export type RouteParse = { ok: true; kind: string; klass: string | null } | { ok: false };
+
+/** The pending set after decisions close questions. */
+export type PendingResult = { ok: true; pending: LedgerEntry[] } | { ok: false; reason: string; where: string };
+
+/** One printed question row. */
+export interface OpenQuestionRow {
+  id: string;
+  date: string;
+  question: string;
+  blocks: string;
+  search_receipt: string;
+  options: string[];
+  route: string;
+}
+
+/** The machine result for a unit folder, or its named failure. */
+export interface NeedsInputResult {
+  ok: true;
+  block: string;
+  unit: string;
+  open_questions: OpenQuestionRow[];
+  routes: string[];
+  continuation: string;
+  decision: string;
+}
+
+/** The fail-closed result. */
+export interface NeedsInputFailure {
+  ok: false;
+  unit: string;
+  reason: string;
+  where: string;
+}
+
+export type ClassifyResult = { ok: true; entry: LedgerEntry } | { ok: false; reason: string; where: string };
 
 /** Contract identifier for the printed block. */
 export const BLOCK_ID = "open-questions@1";
@@ -128,8 +197,8 @@ const FENCE_CLOSE = /^(`{3,}|~{3,})$/;
  * @param {string} line
  * @returns {{ cells: string[], escapeLost: boolean }}
  */
-export function splitRow(line) {
-  const cells = [];
+export function splitRow(line: string): SplitRow {
+  const cells: string[] = [];
   let cell = "";
   let escapeLost = false;
   let escaping = false;
@@ -165,7 +234,7 @@ export function splitRow(line) {
  *
  * @param {string} line
  */
-function looksLikeEntry(line) {
+function looksLikeEntry(line: string): boolean {
   const { cells } = splitRow(line);
   return cells.length >= 3 && /^\d{4}-\d{2}-\d{2}$/.test(cells[1])
     && (cells[2] === "open-question" || cells[2] === "decision");
@@ -183,13 +252,13 @@ function looksLikeEntry(line) {
  * @returns {{ ok: true, entries: Array<Record<string, unknown>> }
  *          | { ok: false, reason: string, where: string }}
  */
-export function parseLedger(text) {
-  let fence = null;
+export function parseLedger(text: string): LedgerParse {
+  let fence: { char: string; length: number } | null = null;
   let seenHeader = false;
   let seenColumns = false;
   let skippingSibling = false;
   let lineNo = 0;
-  const entries = [];
+  const entries: LedgerEntry[] = [];
 
   for (const raw of text.split("\n")) {
     lineNo += 1;
@@ -257,15 +326,15 @@ export function parseLedger(text) {
       // looks like one stays in `discarded`, so no historical ledger is refused.
       const tail = cells.slice(7);
       const trailing = tail.length > 1 ? tail[tail.length - 1] : null;
-      const scoped = trailing !== null && DECISION_SCOPES.includes(trailing);
-      const entry = {
+      const scoped = trailing !== null && (DECISION_SCOPES as readonly string[]).includes(trailing);
+      const entry: LedgerEntry = {
         id: cells[0],
         date: cells[1],
         type,
         question: cells[3],
         blocks: cells[4],
         searchReceipt: cells[5],
-        options: "",
+        options: [],
         route: "",
         closes: cells[3],
         authority: cells[4],
@@ -286,7 +355,7 @@ export function parseLedger(text) {
     // may span several separators, so a row that splits wider re-joins them
     // there instead of losing an option; cell content keeps its escaped pipes.
     const tailIndex = cells.length - 1;
-    const entry = {
+    const entry: LedgerEntry = {
       id: cells[0],
       date: cells[1],
       type,
@@ -315,18 +384,18 @@ export function parseLedger(text) {
  * @param {string} value
  * @returns {{ ok: true, kind: string, klass: string | null } | { ok: false }}
  */
-export function parseRoute(value) {
+export function parseRoute(value: unknown): RouteParse {
   const cell = String(value);
-  if (ROUTES.includes(cell) && cell !== SUBSTRATE_ROUTE) return { ok: true, kind: cell, klass: null };
+  if ((ROUTES as readonly string[]).includes(cell) && cell !== SUBSTRATE_ROUTE) return { ok: true, kind: cell, klass: null };
   const parts = cell.split(ROUTE_QUALIFIER);
   if (parts.length !== 2) return { ok: false };
   const [kind, klass] = parts;
-  if (kind !== SUBSTRATE_ROUTE || !SUBSTRATE_CLASSES.includes(klass)) return { ok: false };
+  if (kind !== SUBSTRATE_ROUTE || !(SUBSTRATE_CLASSES as readonly string[]).includes(klass)) return { ok: false };
   return { ok: true, kind, klass };
 }
 
 /** Validate one row against the closed vocabulary; a defect fails closed. */
-function classifyRow(entry, where) {
+function classifyRow(entry: LedgerEntry, where: string): ClassifyResult {
   if (entry.id === "") return { ok: false, reason: "malformed-entry", where };
   if (entry.type === "open-question") {
     if (entry.question === "") return { ok: false, reason: "malformed-entry", where };
@@ -334,9 +403,10 @@ function classifyRow(entry, where) {
     if (receipt === "" || /^none$/i.test(receipt)) {
       return { ok: false, reason: "missing-search-receipt", where };
     }
-    const options = entry.options === "" || /^none$/i.test(entry.options)
+    const rawOptions = Array.isArray(entry.options) ? entry.options.join(OPTIONS_JOIN) : String(entry.options ?? "");
+    const options: string[] = rawOptions === "" || /^none$/i.test(rawOptions)
       ? []
-      : entry.options.split(OPTIONS_SEPARATOR).map((option) => option.trim()).filter((option) => option !== "");
+      : rawOptions.split(OPTIONS_SEPARATOR).map((option) => option.trim()).filter((option) => option !== "");
     if (options.length === 0) return { ok: false, reason: "missing-options", where };
     const route = parseRoute(entry.route);
     if (!route.ok) return { ok: false, reason: "unknown-route", where };
@@ -344,7 +414,8 @@ function classifyRow(entry, where) {
   }
   if (entry.type === "decision") {
     if (entry.authority !== AUTHORITY) return { ok: false, reason: "invalid-authority", where };
-    if (entry.receipt === "" || /^none$/i.test(entry.receipt)) {
+    const authorityReceipt = entry.receipt ?? "";
+    if (authorityReceipt === "" || /^none$/i.test(authorityReceipt)) {
       return { ok: false, reason: "missing-search-receipt", where };
     }
     if (entry.closes === "" || entry.chosen === "" || entry.discarded === "") {
@@ -363,21 +434,21 @@ function classifyRow(entry, where) {
  * @returns {{ ok: true, pending: Array<Record<string, unknown>> }
  *          | { ok: false, reason: string, where: string }}
  */
-export function resolvePending(entries) {
-  const declared = new Set();
+export function resolvePending(entries: LedgerEntry[]): PendingResult {
+  const declared = new Set<string>();
   for (const entry of entries) {
     if (declared.has(entry.id)) return { ok: false, reason: "duplicate-id", where: `${LEDGER} entry ${entry.id}` };
     declared.add(entry.id);
   }
-  const questions = new Set();
+  const questions = new Set<string>();
   for (const entry of entries) {
     if (entry.type !== "open-question") continue;
     questions.add(entry.id);
   }
-  const closed = new Set();
+  const closed = new Set<string>();
   for (const entry of entries) {
     if (entry.type !== "decision") continue;
-    const target = entry.closes;
+    const target = entry.closes ?? "";
     if (!questions.has(target)) return { ok: false, reason: "unknown-question", where: `${LEDGER} entry ${entry.id}` };
     closed.add(target);
   }
@@ -386,7 +457,7 @@ export function resolvePending(entries) {
 }
 
 /** Truncate one cell to `CELL_MAX` characters, marking the cut. */
-function cell(value) {
+function cell(value: unknown): string {
   const text = String(value ?? "").replace(/\s+/g, " ").trim();
   return text.length <= CELL_MAX ? text : `${text.slice(0, CELL_MAX - 1)}…`;
 }
@@ -398,7 +469,7 @@ function cell(value) {
  * @param {string} unitDir
  * @param {{ workspace?: string }} [options]
  */
-export function compute(unitDir, options = {}) {
+export function compute(unitDir: string, options: { workspace?: string } = {}): NeedsInputResult | NeedsInputFailure {
   const dir = path.resolve(unitDir);
   const unit = path.basename(dir);
   const specPath = path.join(dir, UNIT_DOC);
@@ -406,7 +477,7 @@ export function compute(unitDir, options = {}) {
     return { ok: false, unit, reason: "missing-unit-doc", where: specPath };
   }
   const ledgerPath = path.join(dir, LEDGER);
-  let pending = [];
+  let pending: LedgerEntry[] = [];
   if (fs.existsSync(ledgerPath)) {
     const parsed = parseLedger(fs.readFileSync(ledgerPath, "utf8"));
     if (!parsed.ok) return { ok: false, unit, reason: parsed.reason, where: parsed.where };
@@ -421,8 +492,8 @@ export function compute(unitDir, options = {}) {
     const read = census(workspace);
     if (!read.ok) return { ok: false, unit, reason: "malformed-workspace", where: read.where };
     for (const entry of substrateClaims) {
-      if (stateOf(read, entry.substrateClass) === "present") {
-        return { ok: false, unit, reason: "substrate-present", where: entry.where };
+      if (stateOf(read, entry.substrateClass ?? "") === "present") {
+        return { ok: false, unit, reason: "substrate-present", where: String(entry.where ?? "") };
       }
     }
   }
@@ -436,17 +507,17 @@ export function compute(unitDir, options = {}) {
       question: cell(entry.question),
       blocks: cell(entry.blocks),
       search_receipt: cell(entry.searchReceipt),
-      options: entry.options.map((option) => cell(option)),
+      options: (Array.isArray(entry.options) ? entry.options : String(entry.options).split(OPTIONS_SEPARATOR)).map((option) => cell(option)),
       route: entry.route,
     })),
-    routes: [...new Set(pending.map((entry) => entry.route))],
+    routes: [...new Set(pending.map((entry) => String(entry.route)))],
     continuation: pending.length === 0 ? "none" : CONTINUATION,
     decision: pending.length === 0 ? "none" : "open",
   };
 }
 
 /** Render the fixed `open-questions@1` block. */
-export function render(result) {
+export function render(result: NeedsInputResult): string {
   const lines = [
     result.block,
     `Unit: ${result.unit}`,
@@ -471,7 +542,7 @@ export function render(result) {
 }
 
 /** Render the fail-closed block; the reason and where are the whole answer. */
-export function renderFailure(result) {
+export function renderFailure(result: NeedsInputFailure): string {
   return [
     "NEEDS-INPUT FAIL — needs-input@1",
     `Unit: ${result.unit}`,
@@ -483,11 +554,11 @@ export function renderFailure(result) {
 
 const USAGE = "usage: agentic-workflow needs-input <unit-dir> [--workspace <dir>] [--json]\n";
 
-function main(argv) {
+function main(argv: string[]): number {
   const args = argv.slice(2);
-  const positional = [];
+  const positional: string[] = [];
   let json = false;
-  let workspace;
+  let workspace: string | undefined;
   for (let index = 0; index < args.length; index += 1) {
     const arg = args[index];
     if (arg === "--json") {
@@ -539,6 +610,6 @@ function main(argv) {
  * @param {string[]} argv
  * @returns {number}
  */
-export function run(argv) {
+export function run(argv: string[]): number {
   return main([process.argv[0], process.argv[1], ...argv]);
 }

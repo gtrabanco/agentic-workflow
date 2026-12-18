@@ -32,7 +32,7 @@ import path from "node:path";
 import process from "node:process";
 
 
-import { parseLedger } from "../runner/sensors/needs-input.mjs";
+import { parseLedger } from "../runner/sensors/needs-input.ts";
 
 export const RECEIPT = "decision-promotion@1";
 /**
