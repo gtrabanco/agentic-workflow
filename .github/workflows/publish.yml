@@ -910,7 +910,7 @@ jobs:
         row: ${{ fromJson(needs.release-matrix.outputs.matrix) }}
       fail-fast: false
     needs: [release-matrix, crate-publish] # the release names its tag from the published crate version
-    runs-on: ${{ matrix.row.os }}-latest
+    runs-on: ${{ matrix.row.runner }} # #1046: AOT rows compile on a native runner (--aot cannot cross-compile); JIT rows pick a runner matching their arch
     permissions:
       contents: write # upload the asset and its sidecar to the GitHub Release
     env:
@@ -934,12 +934,16 @@ jobs:
       - name: Install (bun, frozen lockfile)
         shell: bash
         run: bun install --frozen-lockfile
-      - name: Compile the target through scripts/compile-surface.mjs
+      - name: Compile the target through scripts/compile-surface.mjs (--aot where the row is native — #1046)
         shell: bash
         run: |
           mkdir -p release-out
           # The matrix job's rendered matrix-json is the row list; this step
-          # compiles the one row it was handed.
+          # compiles the one row it was handed. compile-surface.mjs decides
+          # the argv: --aot only when the row's target matches the runner's
+          # platform (machine code, ~7.8x faster startup, oven-sh/bun#51085);
+          # otherwise the JIT bundle cross-compile, because bun refuses
+          # --aot with a --target.
           node scripts/release-binary.mjs compile --target "$TARGET" --outfile "release-out/$ASSET"
       - name: Derive the SHA-256 sidecar beside the asset
         run: node scripts/release-binary.mjs sidecar "release-out/$ASSET"
