@@ -334,3 +334,23 @@ raised `init-workspace`'s and `execute-phase`'s reference ceilings (both
 ceilings sit above the pass's own measurement) — reverted and re-applied as a
 downward-only re-base, since the shrink arithmetic is what P10 owns and a raise
 would need its own growth source. Evidence E18. Next: leg 11.
+
+## Leg 11 (P11)
+
+2026-12-18 — P11 executed (changeset intent): `.changeset/748-progressive-loading-second-pass.md`
+written — `"@gtrabanco/agentic-workflow": minor` + `"@gtrabanco/pi-agentic-workflow": minor`
+(skills are that package's content source, so one package entry covers the four
+slims per D-440-5b). Body narrates all four entrypoints (fold-findings'
+FOLD_DELETE/FOLD_CLAIMS/FOLD_PROCESS split + sweep-declaration pointer;
+init-workspace's template pointer + §Charter and guardrail owner pointers;
+execute-phase's EXECUTION_CONTRACT move + orchestrate/memory/descope trims;
+log-session's JOURNAL.md writer-command move) and the manifest re-base, naming
+the suite-pinned blocks that stay byte-in-place. Commits `74949fdd9` (changeset)
++ `35f5beee8` (unit log E19). Checks: `bun scripts/lint-changeset.mjs` exit 0
+(every intent file `ok`, the new one included); `bun
+scripts/version-parity-gate.mjs --content` exit 0 VERDICT PASS — the
+changeset-intent route taken for `@gtrabanco/pi-agentic-workflow`, the
+`version-parity-content` failure that followed every prior leg cleared; `runner
+unit-doc 748-progressive-loading-second-pass validate` ok:true violations [];
+`runner phase-lint` PASS (14 phases, fingerprint fd94dc21). Every `skills/…`
+path the body cites resolves. Evidence E19. Next: leg 12 (P12).
