@@ -27,7 +27,7 @@ bullets in the order it states them; `S7`–`S10` are its acceptance block;
 Every later decision cites its `S#`.
 
 **S1 — The prose stays in the skills; the detection goes programmatic; pi drops the prose.**
-> esa prosa debe estar en las skills si se instalan vía 'npx skills add -g gtrabanco/agentic-workflow' (o bunx o lo que sea) pero esa detección debe ser programática y eliminar la prosa en pi-agentic-workflow.
+> "that prose must stay in the skills when they are installed via 'npx skills add -g gtrabanco/agentic-workflow' (or bunx or whatever), but that detection must be programmatic, and the prose removed in pi-agentic-workflow." (owner, translated from Spanish)
 
 **S2 — One resolver over the owner's closed set, fail-closed naming what it tried.**
 > A programmatic runner resolver covering the closed set the owner names — at minimum `bunx`, `npx`, `pnpm dlx` (and whatever triage adds), fail-closed with a message naming the missing runner

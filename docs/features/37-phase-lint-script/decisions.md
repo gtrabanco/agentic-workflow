@@ -16,7 +16,7 @@
   English-only. Amendment (user-approved): drop the 1 MB cap — the file is read
   whole and any read/parse failure is `BLOCKED: unparseable`; every behavior
   must be exercisable by the golden-fixture corpus.
-- **PD4 (2026-09-09, user-approved "sí")** — Success criterion: one command
+- **PD4 (2026-09-09, owner-approved "yes" — the original Spanish quote, translated)** — Success criterion: one command
   (`bun scripts/phase-lint.mjs <plan.md>`, fallback `node`) produces an
   unambiguous PASS/BLOCKED over a corpus of test plans (valid, invalid,
   ambiguous), no network calls, no manual steps.
@@ -475,8 +475,8 @@ fingerprint: 3afa260181a9c2385b178572874d609c67126e144ffc0887fdbf802dfbab05ed
   `3afa2601…`.
 
 - **ED12 (2026-09-14, owner ruling on review-cycle-12 D-1 — riding content):**
-  The out-of-unit content on PR #212 stays: "ya hay un worktree para ese
-  issue; no hacer nada, ni incluirlo ni descartarlo". The
+  The out-of-unit content on PR #212 stays: "there is already a worktree for that
+  issue; do nothing, do not include it nor discard it" (quoted ruling, translated from Spanish). The
   `docs/fix/214-model-selection-over-24-options/` tree remains committed (the
   fix/214 unit continues in its own worktree; its planning docs ride PR #212
   as disclosed, unreviewed) and the `.pi/mcp.json` toolstate commit stays. The

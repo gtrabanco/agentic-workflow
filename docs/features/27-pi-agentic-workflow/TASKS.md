@@ -59,7 +59,7 @@ Layer: docs · Done-when: `grep -c "pi install" packages/pi-agentic-workflow/REA
 
 - [x] `README.md`: install, alias list source (every public skill), config paths (global + project JSON), default `inherit`, fail-closed unavailable routes (AC15) — plus the precedence chain, the restore behaviour, the settings console, and a troubleshooting table whose every quoted message is asserted against the source that builds it (folded F5)
 - [x] `README.es.md`: faithful sibling, same sections (AD-002 same-change rule) — same section count, same command table, same JSON example, enforced by the AC15 assertion below rather than by promise
-- [x] Reciprocal language-switcher links (`> 🇪🇸 [Versión en español](README.es.md)` / `> 🇬🇧 [English version](README.md)`), read-verified sync — all four AC15 greps run below
+- [x] Reciprocal language-switcher links (`> 🇪🇸 [Spanish version](README.es.md)` — the link text's original Spanish literal is superseded by the English-only policy (IR9) — / `> 🇬🇧 [English version](README.md)`), read-verified sync — all four AC15 greps run below
 
 ## P6 — Hardening & PR
 
@@ -81,7 +81,7 @@ These links were valid when the file was authored but became dead after
 the English-only decision (2026-09-15) which removed all bilingual
 `.es.md` siblings from the repository.
 
-- `[Versión en español](README.es.md)` (line 62): the target
+- `[Spanish version](README.es.md)` (line 62): the target
   `packages/pi-agentic-workflow/README.es.md` was deleted by the
   English-only decision. The counterpart `README.md` link at the same
   location remains valid.

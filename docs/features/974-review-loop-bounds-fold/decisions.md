@@ -29,9 +29,9 @@ D2 | 2026-12-15 | decision | Q4 | human-owner | ask form (this leg), recorded he
 ```
 
 **D3 — the S3 enumeration principle (owner answer, 2026-12-15).** The owner's
-answer to Q5 reframed the question: *"Si esto es 100% mecánico entiendo que puede
-hacerse vía código y que la skill se puede reducir a ejecutar un comando? Esto no
-es una decisión."* So the S3 leave is **not** a "keep or retire the continuation"
+answer to Q5 reframed the question: *"If this is 100% mechanical I understand it can
+be done via code and that the skill could be reduced to running a command? This is not
+a decision."* (owner, translated from Spanish) So the S3 leave is **not** a "keep or retire the continuation"
 choice: it is the enumeration AC3 already demands with the owner's criterion
 applied — **every check the audit-pr session's merge-readiness contract states
 that is 100% mechanical (decidable from the repo/forge bytes with no judgement)

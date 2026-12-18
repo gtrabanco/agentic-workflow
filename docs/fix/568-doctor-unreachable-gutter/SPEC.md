@@ -32,12 +32,12 @@ The PR closes it via `Closes #568`.
 
 ## Specs
 
-**S1 — the failing report, verbatim.**
-> "El CI de publicación falló:
+**S1 — the failing report, translated from Spanish.**
+> "The publication CI failed:
 > 1 tests failed:
 > (fail) the human block is the fixed one: header, one labelled line per row, verdict [116.95ms]
 > 834 pass / 1 fail — Ran 835 tests across 47 files.
-> Volví a lanzarlo y volvió a fallar."
+> I re-ran it and it failed again."
 
 **S2 — the fix, verbatim.**
 > "Guarantee a minimum two-space gutter after the label while keeping the
@@ -181,9 +181,9 @@ reader — passes on all seven of its checks.
 
 ## Log
 
-- **L1** — 2026-11-16, the request, verbatim:
+- **L1** — 2026-11-16, the request, translated from Spanish:
   ```
-  El CI de publicación falló: 1 tests failed: (fail) the human block is the fixed one: header, one labelled line per row, verdict. Volví a lanzarlo y volvió a fallar.
+  The publication CI failed: 1 tests failed: (fail) the human block is the fixed one: header, one labelled line per row, verdict. I re-ran it and it failed again.
   ```
 - **E1** — 2026-11-16, at base (`811ff65a`), the CI-environment reproduction
   in `/tmp` (stub `gh` with `auth status` exit 1, `ENGRAM_URL=http://127.0.0.1:1`)

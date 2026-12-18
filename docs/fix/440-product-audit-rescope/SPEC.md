@@ -177,7 +177,7 @@ the steps run inline in the `## Tasks` order P1–P7.
 - **R1** — 2026-11-07, external verify · `HEAD 9ca435b8` against base `e1d94057` · verdict **NEEDS-DECISION (6 open blockers)** · cycle 1 · gate exit 0 (`local-gate --skip-network` PASS 8/8, root-suite exit 0) — the verbatim receipt is `external-verify.md` beside this doc; all declared validators and the red-first differential reproduced there.
 - **L2** — 2026-11-07, the correction, verbatim:
   ```
-  Todos los findings parecen legítimos, arreglalos
+  All the findings look legitimate — fix them (owner, translated from Spanish)
   ```
   (owner instruction after R1; recorded with its decision rows and path-protection
   records in `decisions.md` — D-440-1…D-440-4.)
@@ -219,7 +219,7 @@ the steps run inline in the `## Tasks` order P1–P7.
 - **E23** — 2026-11-07, pre-existing defect found while running the intent linter over the whole tree (recorded for honesty, not a class of this unit): `bun scripts/lint-changeset.mjs` · exit 0 with `error: 374-pluggable-session-journal.md: cites a repo path that does not exist: .agentic-workflow/journal-store/entries.db` — reproduced identically on a `git archive` of base `e1d94057` in scratch, so it is not caused by this branch; no gate runs the linter over the committed tree, only over fixtures. Rides the #374 intent file's own owner triage.
 - **L3** — 2026-11-07, the second correction, verbatim:
   ```
-  Repara los no plegados, los chageset deberían de tener lint propio y determinista
+  Repair the unfolded ones; the changesets should have their own deterministic lint (owner, translated from Spanish)
   ```
   (round 3: repair the advisories the recheck left reported, and give the release
   intents a deterministic lint of their own; decisions D-440-5…D-440-7.)

@@ -44,10 +44,10 @@ research.md | kept
 ## Specs
 
 **S1 — run the 1.10.x delta investigation for issue #905.**
-> "En la issue #905 hay que hacer la misma revisión e investigación de pi 1.10.0 que acaba de ser lanzado https://pi.dev/changelog/releases/1.10.1. Hay que revisar todas las apis que usamos y que cambia para ver si cambia algo o podemos/debemos de incorporar algo"
+> "Issue #905 needs the same review and investigation of pi 1.10.0 which has just been released https://pi.dev/changelog/releases/1.10.1. We need to review all the APIs we use and what changes to see whether anything changes or whether we can/should adopt something." (owner, translated from Spanish)
 
 **S2 — an internal skill carrying the package-update method.**
-> "Creo que necesitamos una skill interna que tenga todas las instrucciones para estos casos de actualización de un paquete, especialmente con pi que es todo nuestro core y cada vez que hay una actualización hay que actualizar pi-agentic-workflow y pi-nan-agentic-workflow como mínimo"
+> "I think we need an internal skill that carries all the instructions for these package-update cases, especially with pi, which is our whole core, and every time there is an update at least pi-agentic-workflow and pi-nan-agentic-workflow must be updated." (owner, translated from Spanish)
 
 **S3 — the provider dependency half (issue #905 In scope 2, redefined 2026-12-12).**
 > "**Provider dependency bump in `pi-nan-agentic-workflow`** (the remaining half of the original "provider FIRST" item; the provider itself is done upstream): the `@gtrabanco/pi-nan-provider` pin moves to the registry's latest (`1.10.0`), the workspace lock rides the same commit, and the generated capability record's re-derive verdict is **recorded, stated not assumed** — `bun run check:model-facts` answers at the new pin."
@@ -204,13 +204,13 @@ routing-note: local-minimal via aw-local-apply (owner ordered inline delivery; t
 
 Append-only. One line per event, kind from `log-kind@1`.
 
-- **L1** — 2026-12-12, the request, verbatim:
+- **L1** — 2026-12-12, the request, verbatim (translated from Spanish):
   ```
-  En la issue #905 hay que hacer la misma revisión e investigación de pi 1.10.0 que acaba de ser lanzado https://pi.dev/changelog/releases/1.10.1
+  Issue #905 needs the same review and investigation of pi 1.10.0 which has just been released https://pi.dev/changelog/releases/1.10.1
 
-  Hay que revisar todas las apis que usamos y que cambia para ver si cambia algo o podemos/debemos de incorporar algo
+  We need to review all the APIs we use and what changes to see whether anything changes or whether we can/should adopt something
 
-  Creo que necesitamos una skill interna que tenga todas las instrucciones para estos casos de actualización de un paquete, especialmente con pi que es todo nuestro core y cada vez que hay una actualización hay que actualizar pi-agentic-workflow y pi-nan-agentic-workflow como mínimo
+  I think we need an internal skill that carries all the instructions for these package-update cases, especially with pi, which is our whole core, and every time there is an update at least pi-agentic-workflow and pi-nan-agentic-workflow must be updated
   ```
 - **D1** — 2026-12-12, owner routing rule carried in #905's own body (precedents #694, #752/#800): provider-side host gains route to `pi-nan-provider` first; `pi-nan-agentic-workflow` bumps the provider dependency; `pi-agentic-workflow` re-scans. The internal skill encodes this order so both Pi packages update on every delta without re-derivation (authority: issue #905 body).
 - **E1** — 2026-12-12, `pi --version && rg -n "^## " <installed>/CHANGELOG.md | head` · exit 0 · installed host 1.10.0; changelog heads 1.10.0 (2026-12-11), 1.9.1 (2026-12-10), 1.9.0 (2026-12-09).

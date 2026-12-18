@@ -91,8 +91,8 @@ Two owner decisions recorded during review cycles 9–10 (full text in
 [`review-findings.md`](review-findings.md), §"User decision" and §"Scope
 decision"):
 
-1. **«en vez de recortar AC1-AC3 … hay que ampliar el scope de este fix para
-   arreglarlo y que funcione como se pretende»** — the scope is widened, not
+1. **"instead of cutting AC1-AC3 … the scope of this fix has to be widened to
+   fix it and make it work as intended"** (translated from Spanish) — the scope is widened, not
    narrowed: the guard becomes a deterministic producer (state + dispatcher
    + versioned block), because a prose contract cannot be regressed against
    (verified by mutation in cycle 10: deleting the whole `Needs-input guard`

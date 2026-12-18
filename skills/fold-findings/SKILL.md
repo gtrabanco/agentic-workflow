@@ -76,27 +76,10 @@ postpone/wontfix/promote/documented-tradeoff rows; those belong to `/triage-issu
 ## The `fix-now (delete)` row
 
 A row typed `fix-now (delete)` is **executed, not repaired**: the fold deletes the
-test the row names, and nothing else. The row already carries the finding's
-evidence at classification time, so executing it adds no judgment — the commit
-states what was removed, and the `folded: yes` flip (a migrated carrier's `F`
-line) is the record. Who may delete, on which ground, and the line between
-deleting and weakening are
-`skills/unit-lane/references/TESTS.md` § Deletion authority's; this section is
-only what the fold does with a row that reaches it.
-
-Three rules bound it, because a fold is the one path where a test can disappear
-without a plan ever naming it:
-
-- **The row must say delete.** A `fix-now` row without the `(delete)` modifier is
-  repaired as code; a test is never removed as a side effect of another repair.
-- **The deletion is the whole fix.** A row whose deletion leaves a red suite has
-  found the planning error that authority names: report it `BLOCKED <the guard
-  the deletion needs>` and stop — never delete the rest of the guard to reach
-  green, which is the weakening the contract forbids.
-- **The classification stays frozen.** Deleting a test because the row "looks
-  wrong" is a reclassification: the row goes `DISPUTED` with evidence and its
-  frozen fields stay, exactly as [frozen classification](references/FOLD_POLICY.md)
-  requires.
+test the row names, and nothing else. Its three bounding rules — the row must
+say delete, the deletion is the whole fix, and the classification stays frozen —
+live in [the `fix-now (delete)` row reference](references/FOLD_DELETE.md), one
+hop from here.
 
 ## Step 0 — Discover the project (always first)
 
@@ -108,21 +91,11 @@ Per Workflow conventions, read:
    `docs/features/<NN>-<slug>/` or `docs/fix/<n>-<topic>/`. Probe the doc first and
    fall back to the file — a unit with the section never reads both. Each carrier
    has **its own** schema, owned by `review-change`/`audit-pr` and stated for both
-   shapes in `pre-execution-review/references/LEDGERS.md`:
-
-   - legacy (7 cols): `\| id \| file:line \| axis \| severity \| class \| route \| folded \|`
-     — closing a row flips `folded: no → yes`, and this skill is that flip's sole writer
-   - migrated (7 cols, `findings-table@1`): `\| id \| S# / file:line \| axis \| severity \|
-     impact \| class \| route \|` — every row it holds is OPEN; closing one **deletes the row** and
-     appends a `## Log` `F` line naming the fold commit. There is no `folded` column to
-     flip, and `class` here is the repairing owner (`product`/`plan`/`source`/
-     `environment`/`runtime`), not a disposition.
-
-   Never write one carrier's row into the other's grammar. After `VERDICT: BLOCKED`
-   with `fail`-outcome blockers, append missing rows in the carrier's own schema (next free `Fn`, dedupe
-   `file:line`+axis; legacy `class: fix-now`, `folded: no`), commit as
-   `docs(<unit>): reconstruct fold ledger from audit-pr blockers`, then fold; never
-   report “no findings”.
+   shapes in `pre-execution-review/references/LEDGERS.md` — the row shapes, the
+   never-write-one-grammar-into-the-other rule and the `VERDICT: BLOCKED`
+   reconstruction recipe live in
+   [`FOLD_PROCESS.md`](references/FOLD_PROCESS.md) §Findings carrier, one hop
+   from here.
 2. Queue the carrier's open rows — a legacy `folded: no` row, a migrated row of
    `## Findings` (all of them are open); explicit IDs restrict the queue and leave
    other rows untouched. Group by root cause, verifier and rollback boundary.
@@ -156,42 +129,13 @@ infer a classification or fold procedure.
 
 ## Claim-evidence loop (S5 — mandatory before commit)
 
-Before committing the fold fix, run the claim-evidence loop. This is not optional;
-a turn that writes without verifying its own claims is the exact failure class
-that produced unit 79's F49→F50→F51.
-
-1. **Claim ledger.** Enumerate every claim the repair introduces: each new
-   figure, cross-reference, "X is now Y"; in code: each behavior the fix
-   declares. Write one row per claim.
-2. **Mandatory reproduction.** Every claim is executed, never asserted:
-   re-derive the figure with the command, resolve the reference with grep,
-   reproduce the behavior. Paste command + observed output into the claim
-   table — never type the expected result by hand.
-3. **Loop until green.** red → repair → re-run, *inside the same turn*, until
-   every claim in the closure set verifies. The repairer's turn does not end
-   with unreproduced claims.
-4. **Admission rule.** If no command can verify the sentence, it is not a
-   claim, it is an opinion, and it does not get written. This extends the
-   repo's own tests-first rule to documentation artifacts.
-
-Output the claim table as:
-
-```
-## Claim-evidence table
-| claim | command | output | status |
-|---|---|---|---|
-| <claim text> | `<command>` | `<observed output>` | ✓ |```
-
-All rows must have `status: ✓`. A `status: ✗` row means the turn is not done
-— repair and re-run the claim.
-
-The row shape is published grammar, not convention (`evidence-row@1` in
-`@gtrabanco/agentic-workflow-schema`: `EVIDENCE_ROW_COLUMNS`,
-`EVIDENCE_ROW_VERDICTS`, `validateEvidenceRow`). A row whose claim is empty, whose
-command or output is not a backticked command/observation, or whose verdict is
-outside `✓ | ✗` is a shape violation — prose in the command cell is refused
-exactly like an empty one, because a typed expectation is the defect the shape
-exists to stop.
+Before committing the fold fix, run the claim-evidence loop: the claim ledger,
+the mandatory reproduction, the loop-until-green and the admission rule live in
+[the claim-evidence loop reference](references/FOLD_CLAIMS.md), one hop from
+here. It is not optional; a turn that writes without verifying its own claims
+is the exact failure class that produced unit 79's F49→F50→F51. Print the
+`## Claim-evidence table` before the REPAIR-RECEIPT — every row `status: ✓`,
+never a typed expectation in the command cell.
 
 ## Closure status (S4, S11)
 
@@ -333,26 +277,12 @@ instruction > project docs language > English; conversation language never decid
 fold changes a published vocabulary token, a claim kind, a phrase a surface
 asserted, or a reader/echo pattern, append one fixed line per stale form to
 this fold's `## Log` entry (a legacy unit's `## Progress log`) — the same
-bar as `log-kind@1` and `findings-table@1`: fixed grammar, fixed output, no
-judgment calls:
-
-```
-swept: /<pattern>/<flags> → expected <n> in <glob>
-```
-
-`<pattern>` is the stale form as a JS regex body, `<flags>` its flags (empty
-allowed); `<n>` is the survivor count you expect outside the allowlist —
-normally `0`, and non-zero only where the `<glob>` names surfaces that
-legitimately keep the form (the ledger's own quote of the finding, log lines,
-fixtures). `<glob>` is the bounded scope: the finding's cited surface plus its
-inventory-declared siblings, never a repo-wide sweep. The pattern body carries
-the bounds the gate refuses outside — at most 200 characters, and never a
-quantified group whose own body is quantified — because the gate runs that body
-once per line of the whole `<glob>` corpus, so an over-bound declaration is
-refused by name instead of compiled (`runner promise-coherence`, node fallback if bun is not installed) re-runs
-every declared grep and fails closed with `sweep-mismatch`, naming
-`file:line`, the regex and the observed count. A fold that changes such a
-surface and emits no declaration is a `workflow` finding at review.
+bar as `log-kind@1` and `findings-table@1` — its grammar, the field shapes and
+the bounds the gate enforces are stated once by the grammar's owner,
+`sweep-declaration@1` in
+[`execute-phase`'s `references/FOLDING.md`](../execute-phase/references/FOLDING.md),
+one hop from here. A fold that changes such a surface and emits no declaration
+is a `workflow` finding at review.
 
 **A fold line broadcasts only claims the machine can recompute (unit 819).** A
 `**F<n>**` fold line that names a commit, a count or a validator output must use
@@ -364,35 +294,11 @@ reason, or is recorded as a named skip when its command this pass cannot
 execute. The grammar and its fail-closed codes are stated once in
 `fold-citation@1` (owner: `execute-phase`'s `references/FOLDING.md`).
 
-**Re-review skip default inversion (S9, feature 30).** The `RE-REVIEW-OPTIONAL/SKIPPED`
-branch shipped in feature 30 was never exercised once (11 cycles on docs-only
-changes). Fix: for docs-only batches with a green sweep declaration
-(#315's claim kind), **skip becomes the machine-decided default** — re-review
-requires recorded justification. Why safe *now*: the residual risk the default
-hedged (stale survivors) becomes a pre-commit failure once #315's sweep kind
-exists. The decision moves from human inertia (always yes) to machine rule
-(batch class + sweep green ⇒ skip).
-
-**Net narration diff ≤ 0 (S10 1).** Each fold must strictly decrease the defect
-surface. Add a computed check: the net narration diff per fold must be ≤ 0 —
-lines deleted, not moved. Measured by `git diff --numstat` over the fold's
-commit. This is the arithmetic that makes #307's "deterministic gates converge"
-possible.
-
-**Defect identity: mechanism, not file:line (S4).** Defect identity in the ledger
-moves from `file:line` to the *mechanism* (the site stays as evidence). When
-folding, group by mechanism+axis, not by file:line+axis. The same bug surfacing
-as F49, then F50, then F51 costs a full review cycle each time when grouped by
-file:line; grouped by mechanism, one class escalation fixes all three.
-
-**Per-file review state (S10 6, from #218; shipped as S16).** `review-state.json`
-per unit, single writer = `runner review-state`, model passes read-only: each
-file in the affecting-path inventory ends a cycle `reviewed@<sha>` or
-`skipped@<sha>` with a concrete reason; skips auto-invalidate when a later diff
-touches the file; coverage closure `inventory − reviewed − skipped = 0` is a
-mechanical receipt check. Run `runner review-state check --unit <slug>`
-and paste the block — `closure: complete` exits 0, `closure: open(n)` exits 1 and
-is a blocker, never a note.
+The guardrail procedure behind the boxes above — the re-review skip default
+inversion (S9), the net narration diff ≤ 0 rule (S10), defect identity by
+mechanism (S4) and per-file review state (S16) — is stated in
+[`FOLD_PROCESS.md`](references/FOLD_PROCESS.md) §Guardrail procedure, one hop
+from here.
 
 ## Portability
 

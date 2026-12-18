@@ -75,7 +75,7 @@ receipt does not claim either — it hands the exact pushed HEAD and the blob ab
   - `packages/agentic-workflow-schema/test/verification-core.test.mjs` — 36 test cases for verdict, digest, freshness
   - `packages/agentic-workflow-schema/test/release-contract.test.mjs` — version updated to 3.4.0
   - `packages/agentic-workflow-schema/README.md` — staged-verification section added
-  - `packages/agentic-workflow-schema/README.es.md` — sección de verificación escalonada added
+  - `packages/agentic-workflow-schema/README.es.md` — staged-verification section added
   - `packages/agentic-workflow-schema/package.json` — version 3.4.0
   - `packages/agentic-workflow-schema/tsconfig.json` — added @types/node for crypto types
   - `docs/features/26-staged-verification-contracts/TASKS.md` — P3 checkboxes checked

@@ -33,7 +33,7 @@ Requirements in the issue's own numbering and wording, unedited. S6 and S7 are n
 > The counters this unit keeps are numbers only: tokens (input / output / cache), turn count, model time, tool time, peak context size. Never prompt text, model output, diffs, file contents or transcript excerpts. Disabling the log or the console output never disables them; disabling telemetry itself yields **absence**, never an estimate.
 
 **S5a — Scope correction (2026-11-03): the accumulator, the counter set, turn-boundary time and "time never classifies" move to #383; this unit keeps the entry side.**
-> Owner decision on this issue's Q0 (verbatim, Spanish): "dentro de #383: #394 solo escribe el log; el acumulador nace en #383 y #394 lo reutiliza después"
+> Owner decision on this issue's Q0 — quoted verbatim, translated from Spanish: "within #383: #394 only writes the log; the accumulator is born in #383 and #394 reuses it afterwards"
 
 **S8 — Entry parity with the template hook.**
 > The entry fields are byte-identical to `template/.claude/hooks/log-session-end.sh`'s on the same fixture (`## <iso> — <branch> — auto (<reason>)`, `- **Commits:** n `` `a…b` ``, `- **Files:** …`), pinned by a parity test so the two writers cannot drift.
@@ -47,11 +47,11 @@ Requirements in the issue's own numbering and wording, unedited. S6 and S7 are n
 **S11 — Events and the marker.**
 > `session_start` → marker (`HEAD` sha, branch, epoch). `session_shutdown` → flush exactly one entry and one sample, then remove the marker.
 
-**Owner's words (verbatim, Spanish), as quoted by the issue.**
-> - Tiene que poder desactivarse el auto log
-> - Tiene que funcionar de manera lo más programática posible
-> - Tiene que aceptar plugins o una vía para publicar docs/LOGS.md en un servicio externo, vía plugin, un provider, patron Strategy o similar
-> - En caso de desactivar las métricas o conversaciones tiene que seguir guardando las métricas que necesitamos para esta parte del wall-clock que entiendo que hará de clasificador para otras features/issues? Aclárame esto por favor
+**The owner's words, translated from Spanish (quoted by the issue).**
+> - The auto log must be possible to disable
+> - It must work as programmatically as possible
+> - It must accept plugins, or a route to publish docs/LOGS.md to an external service — via plugin, a provider, the Strategy pattern or similar
+> - If metrics or conversations are disabled, it must keep saving the metrics we need for this part of the wall-clock, which I understand will act as a classifier for other features/issues? Please clarify this for me
 
 ### Acceptance criteria
 

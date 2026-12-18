@@ -28,7 +28,7 @@ requirement is quoted unedited.
 > Apply to this repository: issue #374
 
 **S2 — Impact report on the merged #405 before applying.**
-> Al hacer esta implementación es importante que aprecies que la issue #405 que en principio dependía de esta feature se ha hecho y mergeado primero, así que antes de aplicar quiero un informe de como afecta esto a la feature, si existen partes reaprovechables y que medidas a tomar para poder llevar a cabo la implementación correctamente vas a tomar.
+> When doing this implementation it is important that you notice that issue #405, which initially depended on this feature, has already been done and merged first, so before applying I want a report on how this affects the feature, whether there are reusable parts, and what measures you will take to carry out the implementation correctly. (owner, translated from Spanish)
 
 **S3 — Frozen-failure corpus first (RED before anything).**
 > If this change repairs known failures, extract each one's reproducer from git history / the findings ledger **as a failing check before implementing** — they are the test corpus; the change is done when every reproducer passes. Nothing else is padded in.

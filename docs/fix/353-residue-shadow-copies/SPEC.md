@@ -7,16 +7,16 @@
 ## Specs
 
 **S1 — the duplicate/obsolete rule lives in `review-code`, not `review-change`.**
-> Quizás es excesivo añadirlo en review-change porque ya hace demasiadas cosas pero es que tiene mucho sentido en review-code, en una review de código es algo habitual antes de mergear una PR, un programador experto detectaría estos errores tanto de documentación como de código y pediría cambios antes de aprobar una PR con este tipo de defectos. Además el implementador puede fallar en este sentido perfectamente.
+> Maybe adding it in review-change is excessive because it already does too many things, but it makes a lot of sense in review-code: in a code review it is routine before merging a PR — an expert developer would detect these defects, both documentation and code, and request changes before approving a PR with this kind of defect. Moreover the implementer can perfectly well fail in this respect. (owner, translated from Spanish)
 
 **S2 — both classes are covered: duplicated and obsolete.**
-> Se trata tanto de código duplicado como obsoleto.
+> It covers both duplicated and obsolete code. (owner, translated from Spanish)
 
 **S3 — the project declares its version-support policy in `AGENTS.md`; this repo supports none.**
-> Luego el autor del proyecto decidirá vía su AGENTS.md como quiere hacer el soporte de versiones viejas, en nuestro caso en el AGENTS.md debe estar escrito que no queremos mantener soporte de versiones viejas ya que pineamos las dependencias todas en la misma versión y tenemos mecanismos para ello.
+> Then the project author decides via their AGENTS.md how they want to handle support for old versions; in our case the AGENTS.md must state that we do not want to maintain support for old versions, since we pin all the dependencies at the same version and we have mechanisms for that. (owner, translated from Spanish)
 
 **S4 — the product-wide sweep must carry the same two cases.**
-> Si product-audit no detecta este tipo de defectos, review-code tampoco y unit-lane no trata de evitarlos es que no se implementó bien este cambio para eliminar código y documentación de forma segura.
+> If product-audit does not detect this kind of defect, review-code does not either, and unit-lane does not try to prevent them, then this change for safely removing code and documentation was not implemented correctly. (owner, translated from Spanish)
 
 ## Impact
 

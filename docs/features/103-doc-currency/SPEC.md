@@ -9,26 +9,26 @@ scope: small
 
 ## Specs
 
-**S1 — The project and package READMEs need attention against what has been delivered.**
-> "Llevamos varias features entregadas y no sé si estamos actualizando el README.md con la nueva documentación me encuentro features como embeddings y otras cosas hechas que ni si quiera sabía que ya las habíamos entregado, los README.md de los paquetes y del proyecto necesitan un poco de atención y ver que cosas hay que actualizar."
+**S1 — The project and package READMEs need attention against what has been delivered.** — owner quote, translated from Spanish
+> "We have delivered several features and I am not sure whether we are keeping the README.md updated with the new documentation; I find features like embeddings and other things already done that I did not even know we had delivered. The package and project README.md files need some attention and a look at what needs updating." (owner, translated from Spanish)
 
 **S1a — Scope correction: the repair is complete — fix what is wrong *and* add what is missing.**
-> Answer to "¿Qué alcance de reparación quieres para los README?": **"completo"** — "Corrige lo obsoleto/incorrecto Y añade lo que falta: runner crate + doc CLI/embeddings, fila de /unit-lane, ejemplos con skills retiradas, links, conteos."
+> Answer to "What repair scope do you want for the READMEs?" (translated from Spanish): **"complete"** — "Fix what is obsolete/wrong AND add what is missing: runner crate + doc CLI/embeddings, the /unit-lane row, examples with retired skills, links, counts." (owner, translated from Spanish)
 
-**S2 — If nothing was being documented and obsolete documentation was not being deleted, the guide must say how.**
-> "Si no hemos ido documentando y borrando documentación obsoleta, hay que añadir en el AGENTS.md como hacerlo"
+**S2 — If nothing was being documented and obsolete documentation was not being deleted, the guide must say how.** — owner quote, translated from Spanish
+> "If we have not been documenting and deleting obsolete documentation, we need to add to AGENTS.md how to do it"
 
 **S3 — …and it has to be a required step of the project.**
-> "…y añadirlo como paso requerido en el proyecto."
+> "…and add it as a required step of the project."
 
 **S4 — One change carries the README repair, the AGENTS rule and the required step.**
-> "Reparar el README, regla en AGENTS + paso requerido."
+> "Repair the README, a rule in AGENTS + a required step." (owner, translated from Spanish)
 
 **S5 — A separate issue owns the automation: a forced documentation task, rendered in the format the project declared at initialization.**
-> "Y crear una issue para incluir reglas que obliguen a crear una tarea que sea documentar lo que se ha hecho y automatizar la documentación también en formato md, mdx, html, latex o lo que el usuario haya decidido al inicializar el proyecto, pero hay que documentar el código y features realizadas."
+> "And create an issue to add rules that force creating a task that documents what has been done and automates the documentation too in md, mdx, html, latex or whatever format the user decided when initializing the project — but the code and the features delivered must be documented." (owner, translated from Spanish)
 
 **S6 — The step is prose: a guide rule, an explicit checklist and an audit check — no new script.**
-> Answer to "¿Cómo de obligatorio debe ser el nuevo paso de documentación?": **"prosa"** — "Regla en AGENTS.md (y su gemelo en template/AGENTS.md), checklist explícito en el paso `docs` (unit-lane/execute-phase) y check nº15 en audit-docs. Sin script nuevo."
+> Answer to "How mandatory should the new documentation step be?" (translated from Spanish): **"prose"** — "A rule in AGENTS.md (and its twin in template/AGENTS.md), an explicit checklist in the `docs` step (unit-lane/execute-phase) and check 15 in audit-docs. No new script." (owner, translated from Spanish)
 
 ## Impact
 
@@ -88,7 +88,7 @@ Verdict copied verbatim from `bun scripts/ceremony.mjs tier classify` at the cha
 
 ## Future
 
-- 2026-11-04 — "automatizar la documentación también en formato md, mdx, html, latex o lo que el usuario haya decidido al inicializar el proyecto, pero hay que documentar el código y features realizadas" — **planned** (issue [#396](https://github.com/gtrabanco/agentic-workflow/issues/396)).
+- 2026-11-04 — "automate the documentation too in md, mdx, html, latex or whatever format the user decided when initializing the project, but the code and the features delivered must be documented" (owner, translated from Spanish) — **planned** (issue [#396](https://github.com/gtrabanco/agentic-workflow/issues/396)).
 
 ## Future cost
 
@@ -184,12 +184,13 @@ kind | path | justification
 
 - **L1** — 2026-11-04, the request, verbatim:
   ```
-  Llevamos varias features entregadas y no sé si estamos actualizando el README.md con la nueva documentación me encuentro features como embeddings y otras cosas hechas que ni si quiera sabía que ya las habíamos entregado, los README.md de los paquetes y del proyecto necesitan un poco de atención y ver que cosas hay que actualizar.
+  We have delivered several features and I am not sure whether we are keeping the README.md updated with the new documentation; I find features like embeddings and other things already done that I did not even know we had delivered. The package and project README.md files need some attention and a look at what needs updating.
 
-  Si no hemos ido documentando y borrando documentación obsoleta, hay que añadir en el AGENTS.md como hacerlo y añadirlo como paso requerido en el proyecto.
+  If we have not been documenting and deleting obsolete documentation, we need to add to AGENTS.md how to do it and add it as a required step of the project.
+  (owner, translated from Spanish)
   ```
-- **L2** — 2026-11-04, the scope answer, verbatim: `"alcance: completo"`; the structure answer, verbatim: `"Reparar el README, regla en AGENTS + paso requerido. Y crear una issue para incluir reglas que obliguen a crear una tarea que sea documentar lo que se ha hecho y automatizar la documentación también en formato md, mdx, html, latex o lo que el usuario haya decidido al inicializar el proyecto, pero hay que documentar el código y features realizadas."`; the obligation answer, verbatim: `"fuerza: prosa"`.
-- **L3** — 2026-11-04, owner decision: the path-protection gate refused the frozen-test edit; the owner was asked and answered verbatim `"Apruebo editar el test"` — both rows recorded in `docs/features/103-doc-currency/decisions.md`.
+- **L2** — 2026-11-04, the scope answer, verbatim: `"alcance: completo"` ("scope: complete"); the structure answer, verbatim (translated from Spanish): "Repair the README, a rule in AGENTS + a required step. And create an issue to add rules that force creating a task that documents what has been done and automates the documentation too in md, mdx, html, latex or whatever format the user decided when initializing the project — but the code and the features delivered must be documented."; the obligation answer, verbatim: `"fuerza: prosa"` ("force: prose"). (owner, translated from Spanish)
+- **L3** — 2026-11-04, owner decision: the path-protection gate refused the frozen-test edit; the owner was asked and answered verbatim `"Apruebo editar el test"` ("I approve editing the test", owner, translated from Spanish) — both rows recorded in `docs/features/103-doc-currency/decisions.md`.
 - **E1** — 2026-11-04, `rg -c "Current producers: none yet" packages/agentic-workflow/README.md` (and the same pin per retired claim: the `plan-feature` examples, `two companion npm packages`, `evolves independently`, `fix SPEC template + index README`, `via \`progress.md\``, `Check (1-14)`) · exit 1 · no match anywhere (the `Retirements` table's eight pins).
 - **E2** — 2026-11-04, `rg -n 'three companion npm packages' README.md AGENTS.md` · exit 0 · 2 matches (P1's validator).
 - **E3** — 2026-11-04, `gh issue view 396 --repo gtrabanco/agentic-workflow --json number -q .number` · exit 0 · `396` (P5's validator).

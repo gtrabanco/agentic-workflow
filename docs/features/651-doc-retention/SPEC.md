@@ -320,8 +320,8 @@ The ledger lives beside this document: [`planning-obligations.md`](planning-obli
   ```
 - **L2** — 2026-11-22, mid-cut correction, verbatim:
   ```
-  Ha habido un merge nuevo que está en origin/main, añadelo y revisa por si tienes que replanificar
-  ```
+  "A new merge has landed on origin/main; integrate it and review whether you have to replan"
+  ``` (owner, translated from Spanish)
 - **D1** — 2026-11-19, the issue's binding owner decisions (kept as the issue records them): the settled `## Log` keeps the one-line `F`/`R`/`V` marks; no GitHub Action and no extra PR per merge; `architecture-notes.md` and `planning-evidence.md` are KEEP; unversioned docs are out of scope forever (stamp-gated); detection is sensor + product-audit in this iteration.
 - **D2** — 2026-11-22, this cut's own decisions — the settled carrier is `unit-doc@3` with the section set and the shared-section tolerance, the reader generation advances, the matrix has one owner, proved-merged has an offline and an online proof, the archive layout and restore contract, the `docRetention` shape, `detail.retention` as the sensor surface, the declaration block, and `G`-line survival by construction: [`decisions.md`](decisions.md).
 - **D3** — 2026-11-22, mid-cut replan (L2): unit 632 (`#658`) landed on `origin/main` and was integrated at `8f8537a98`; it is additive for this plan, and its four new normative rows, its `CONFIG.md` section and the obligation-tag rule are folded into P5/P7 by the `## Re-analysis` section. No objective, obligation or acceptance criterion changed.

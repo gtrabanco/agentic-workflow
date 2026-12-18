@@ -56,16 +56,16 @@ deterministic gates are the verification (`## Log` L1).
 ## Specs
 
 **S1 — explicit user routes always probe and beat a profile demotion.**
-> Una ruta **declarada explícitamente** (`commands.<name>.model` presente en cualquier scope, o la ruta de un perfil en el que el usuario declaró la clave) se probea **siempre** y gana sobre la democión. La democión solo debe reordenar rutas *heredadas* (el `default` de un perfil, perfiles preset-contribuidos).
+> A route **declared explicitly** (`commands.<name>.model` present in any scope, or the route of a profile in which the user declared the key) is **always** probed and wins over the demotion. The demotion must only reorder *inherited* routes (a profile's `default`, preset-contributed profiles).
 
 **S2 — an explicit per-command route resolves when the rest of the chain is demoted.**
-> - AC: con una ruta explícita por comando y una democión activa del resto de la cadena, el comando resolvia sobre la ruta explícitaprobeada y usable; la democión solo degrada candidatos sin ruta explícita.
+> - AC: with an explicit per-command route and an active demotion of the rest of the chain, the command resolved on the explicit route probed and usable; the demotion only degrades candidates without an explicit route.
 
 **S3 — a failed explicit route falls back and demotes as today, without thrashing.**
-> - AC: si la ruta explícita del usuario es la que falló su probe, la democión se comporta como hoy (sin thrashing) — la regla nueva solo protege rutas no-fallidas.
+> - AC: if the user's explicit route is the one whose probe failed, the demotion behaves as today (no thrashing) — the new rule only protects non-failed routes.
 
 **S4 — the recorded demotion is visible and manageable in the settings console, with an in-memory persistence opt-out.**
-> - La democión registrada debe ser **visible** en la consola de settings (QUÉ perfil, CUÁNDO expira) y **gestionable** (limpiarla; desactivar su persistencia, p. ej. `"profileFallback": { "persist": false }` → democión solo en memoria).
+> - The recorded demotion must be **visible** in the settings console (WHICH profile, WHEN it expires) and **manageable** (clearing it; disabling its persistence, e.g. `"profileFallback": { "persist": false }` → in-memory-only demotion).
 
 ## Acceptance criteria
 
@@ -121,8 +121,8 @@ filtering, and the state file still carries the same `profileDemotion` key.
 
 ## Non-goals
 
-- **Not the issue's stated 5.1.0 alternative** (`Alternativa válida para 5.1.0: reduce la persistencia sin eliminarla — expiración por defecto mucho más corta (p. ej. retryAfterSeconds ≥ 300) cuando exista alguna ruta explícita del usuario sobre la que caer, ya cubierta por el defecto 1.`): the primary governance bullet ships instead — the demotion is visible, clearable, and can be made memory-only with `profileFallback.persist: false`, so the default `retryAfterSeconds: 86400` stays unchanged for existing users.
-- **Not the `#388` surface-complement default flip** (`Complemento de superficie (#388): un preset de terceros no debería engancharse a la cadena de routing por defecto sin opt-in explícito (recommendedModels por defecto a false o equivalente por preset). Hoy es opt-out silencioso y el usuario descubre el efecto por el modelo que se le cambia.`): changing `recommendedModels`' published default would invert feature 63's acceptance criterion and is outside this issue's declared scope; the explicit-route specificity fix and the persistence governance remove the silent override this issue reports.
+- **Not the issue's stated 5.1.0 alternative** ("A valid 5.1.0 alternative: reduce the persistence without removing it — a much shorter default expiry (e.g. retryAfterSeconds ≥ 300) when there is some explicit user route to fall back on, already covered by defect 1." — translated from Spanish): the primary governance bullet ships instead — the demotion is visible, clearable, and can be made memory-only with `profileFallback.persist: false`, so the default `retryAfterSeconds: 86400` stays unchanged for existing users.
+- **Not the `#388` surface-complement default flip** ("Surface complement (#388): a third-party preset should not hook into the default routing chain without explicit opt-in (recommendedModels defaulting to false or the per-preset equivalent). Today it is silent opt-out and the user discovers the effect through the model being changed on them." — translated from Spanish): changing `recommendedModels`' published default would invert feature 63's acceptance criterion and is outside this issue's declared scope; the explicit-route specificity fix and the persistence governance remove the silent override this issue reports.
 - Not a change to Relay transport or the conductor's tier resolution (declared out of scope by the issue).
 - Not a migration or cleanup of demotion state written by earlier versions beyond the existing expiry/clear rules.
 - Not a self-review: no `review-change`/`audit-pr`/fold cycle runs on this change.
@@ -252,23 +252,23 @@ relay-seam: ask (relay.seam; absent = relays) — the question stays open
 
 Append-only; kinds are the closed set in `log-kind@1`.
 
-- **L1** — 2026-12-17, the issue, verbatim:
+- **L1** — 2026-12-17, the issue, verbatim (translated from Spanish):
   ~~~~
-## Motivo
+## Motive (translated from Spanish)
 
-Un usuario con `qdiv0/unlimited:z.ai/glm-5.3-flash` enrutado **explícitamente** por comando (`pi-agentic-workflow.json` global, clave `commands["log-session"].model`) ve cómo `/log-session` pasa en su lugar a `nan/qwen4-35b-a3b`. La causa combinada son dos defectos de la capa de routing (features 63 y #388) que juntos **anulan la especificidad declarada** durante una ventana de hasta 24 h, en un fichero que el usuario ni ve ni controla.
+A user with `qdiv0/unlimited:z.ai/glm-5.3-flash` routed **explicitly** per command (`pi-agentic-workflow.json` global, key `commands["log-session"].model`) sees `/log-session` switch instead to `nan/qwen4-35b-a3b`. The combined cause is two routing-layer defects (features 63 and #388) that together **void the declared specificity** for a window of up to 24 h, in a file the user neither sees nor controls.
 
-Comportamiento esperado (regla de especificidad, la previa a feature 63):
+Expected behavior (the specificity rule, the one preceding feature 63):
 
-> ruta explícita por comando **>** ruta del perfil **>** fallback de cadena; y proyecto (local) **>** global (usuario).
+> explicit per-command route **>** profile route **>** chain fallback; and project (local) **>** global (user).
 
-Comportamiento observado (5.1.0-canary, `packages/pi-agentic-workflow/src/routing/dispatch.ts`):
+Observed behavior (5.1.0-canary, `packages/pi-agentic-workflow/src/routing/dispatch.ts`):
 
-> una democión de perfil grabada en estado **descarta el perfil `default` entero**, incluidas sus rutas por comando explícitas.
+> a profile demotion recorded in state **discards the entire `default` profile**, including its explicit per-command routes.
 
-## Defecto 1 — La democión de perfil se salta las rutas explícitas por comando
+## Defect 1 — Profile demotion skips the explicit per-command routes
 
-`dispatch.ts` (filtro por `demotionStart`, línea ~286):
+`dispatch.ts` (filter by `demotionStart`, line ~286):
 
 ```ts
 const considered = demotionStart > 0
@@ -276,46 +276,46 @@ const considered = demotionStart > 0
   : candidates;
 ```
 
-Con `profileFallback.applyTo: "flow"` (el **default** de fábrica), un único fallo transitorio del probe (`ctx.find` en el registry o `hasConfiguredAuth`) sobre el modelo preferido graba una democión de 24 h (`profileFallback.retryAfterSeconds: 86400`). Durante esa ventana, desde el *siguiente comando en cualquier sesión*, la cadena arranca en el perfil demotado y **el perfil `default` no se considera en absoluto** — así que las claves `commands.<name>.model` déclaradas ahí no se probean nunca. El router cae al primer candidato del preset (NaN) y cambia el modelo de sesión.
+With `profileFallback.applyTo: "flow"` (the factory **default**), a single transient probe failure (`ctx.find` on the registry or `hasConfiguredAuth`) of the preferred model records a 24 h demotion (`profileFallback.retryAfterSeconds: 86400`). During that window, from the *next command in any session*, the chain starts at the demoted profile and **the `default` profile is not considered at all** — so the `commands.<name>.model` keys declared there are never probed. The router falls to the preset's first candidate (NaN) and changes the session model.
 
-Agravantes:
+Aggravating factors:
 
-- La democión **sobrevive a reinicios** (fichero de estado global, no de sesión): un fallo de un momento envenena 24 h.
-- No hay recuperación manual visible: la limpieza solo ocurre por expiración o por la consola de settings. El código admite lo contrario en comentario: *"A failed select must not clear the demotion"*, *"demotion is cleared only by expiry"*.
-- La notificación de perfil conmutado aparece una vez y es fácil de perder; el usuario no percibe por qué su ruta explícita dejó de mandar.
+- The demotion **survives restarts** (a global state file, not a session one): a one-moment failure poisons 24 h.
+- There is no visible manual recovery: clearing happens only by expiry or via the settings console. The code admits the opposite in comments: *"A failed select must not clear the demotion"*, *"demotion is cleared only by expiry"*.
+- The switched-profile notification appears once and is easy to miss; the user does not perceive why their explicit route stopped governing.
 
-### Comportamiento propuesto
+### Proposed behavior
 
-- Una ruta **declarada explícitamente** (`commands.<name>.model` presente en cualquier scope, o la ruta de un perfil en el que el usuario declaró la clave) se probea **siempre** y gana sobre la democión. La democión solo debe reordenar rutas *heredadas* (el `default` de un perfil, perfiles preset-contribuidos).
-- AC: con una ruta explícita por comando y una democión activa del resto de la cadena, el comando resolvia sobre la ruta explícitaprobeada y usable; la democión solo degrada candidatos sin ruta explícita.
-- AC: si la ruta explícita del usuario es la que falló su probe, la democión se comporta como hoy (sin thrashing) — la regla nueva solo protege rutas no-fallidas.
+- A route **declared explicitly** (`commands.<name>.model` present in any scope, or the route of a profile in which the user declared the key) is **always** probed and wins over the demotion. The demotion must only reorder *inherited* routes (a profile's `default`, preset-contributed profiles).
+- AC: with an explicit per-command route and an active demotion of the rest of the chain, the command resolved on the explicit route probed and usable; the demotion only degrades candidates without an explicit route.
+- AC: if the user's explicit route is the one whose probe failed, the demotion behaves as today (no thrashing) — the new rule only protects non-failed routes.
 
-## Defecto 2 — Gobernanza del fichero de estado: `profileDemotion` es opaco y persistente
+## Defect 2 — State file governance: `profileDemotion` is opaque and persistent
 
-`~/.pi/agent/pi-agentic-workflow-state.json` mezcla estado cosmético volátil (`firstRunHintShownAt`, `serenaReadiness`) con una **decisión de comportamiento persistente** (`profileDemotion`). La separación config/estado en sí es correcta y está bien fundada (*"writing state must not rewrite configuration"*), pero la democión no es cosmética: cambia el routing durante 24 h cruzando sesiones, silenciosamente.
+`~/.pi/agent/pi-agentic-workflow-state.json` mixes volatile cosmetic state (`firstRunHintShownAt`, `serenaReadiness`) with a **persistent behavior decision** (`profileDemotion`). The config/state separation itself is correct and well founded (*"writing state must not rewrite configuration"*), but the demotion is not cosmetic: it changes routing for 24 h across sessions, silently.
 
-Propuesta:
+Proposal:
 
-- La democión registrada debe ser **visible** en la consola de settings (QUÉ perfil, CUÁNDO expira) y **gestionable** (limpiarla; desactivar su persistencia, p. ej. `"profileFallback": { "persist": false }` → democión solo en memoria).
-- Alternativa válida para 5.1.0: reduce la persistencia sin eliminarla — expiración por defecto mucho más corta (p. ej. `retryAfterSeconds` ≥ 300) **cuando** exista alguna ruta explícita del usuario sobre la que caer, ya cubierta por el defecto 1.
-- Complemento de superficie (#388): un preset de terceros no debería engancharse a la cadena de routing por defecto sin opt-in explícito (`recommendedModels` por defecto a `false` o equivalente por preset). Hoy es opt-out silencioso y el usuario descubre el efecto por el modelo que se le cambia.
+- The recorded demotion must be **visible** in the settings console (WHICH profile, WHEN it expires) and **manageable** (clearing it; disabling its persistence, e.g. `"profileFallback": { "persist": false }` → in-memory-only demotion).
+- A valid 5.1.0 alternative: reduce the persistence without removing it — a much shorter default expiry (e.g. `retryAfterSeconds` ≥ 300) **when** there is some explicit user route to fall back on, already covered by defect 1.
+- Surface complement (#388): a third-party preset should not hook into the default routing chain without explicit opt-in (`recommendedModels` defaulting to `false` or the per-preset equivalent). Today it is silent opt-out and the user discovers the effect through the model being changed on them.
 
-## Reproducción
+## Reproduction
 
-1. Config global (`~/.pi/agent/pi-agentic-workflow.json`): `commands["log-session"].model = "qdiv0/unlimited:z.ai/glm-5.3-flash"`, `onUnavailableRoute: "inherit"` (defaults).
-2. Prestable companion NaN instalado, `recommendedModels` ausente (→ true), qdiv0 disponible.
-3. Provocar (o restaurar) un `profileDemotion` de `nan.balanced` en `~/.pi/agent/pi-agentic-workflow-state.json` (fecha < 24 h).
-4. Ejecutar `/log-session`: el modelo de sesión pasa a `nan/qwen4-35b-a3b` (el rung "mechanical" del recut del preset #1004), la ruta explícita qdiv0 no se probea y no se notifica ningún cambio de config.
+1. Global config (`~/.pi/agent/pi-agentic-workflow.json`): `commands["log-session"].model = "qdiv0/unlimited:z.ai/glm-5.3-flash"`, `onUnavailableRoute: "inherit"` (defaults).
+2. companion NaN preset installed, `recommendedModels` absent (→ true), qdiv0 available.
+3. Provoke (or restore) a `profileDemotion` of `nan.balanced` in `~/.pi/agent/pi-agentic-workflow-state.json` (date < 24 h).
+4. Run `/log-session`: the session model switches to `nan/qwen4-35b-a3b` (the "mechanical" rung of preset recut #1004), the explicit qdiv0 route is not probed and no config change is reported.
 
-Evidencia en la máquina del reporter: state con `"profileDemotion": {"profile": "nan.balanced", "at": "2026-12-17T05:58:40.647Z"}` y la ruta explicíta arriba citada ignorada en varios comandos consecutivos.
+Evidence on the reporter's machine (translated from Spanish): state with `"profileDemotion": {"profile": "nan.balanced", "at": "2026-12-17T05:58:40.647Z"}` and the explicit route quoted above ignored across several consecutive commands.
 
-## Alcance
+## Scope
 
-- `packages/pi-agentic-workflow/src/routing/dispatch.ts` (filtro de democión + grabación), `src/routing/state.ts` (gobernanza de la clave), `src/settings/console.ts` (visibilidad/gestión).
-- Tests en `profile-fallback.test.mjs` y `settings-console.test.mjs` para los AC nuevos; el resto de la suite de routing no cambia.
-- No se toca el transport de Relay ni la resolución de tiers del conductor, que ya resuelven referencia concreta fuera de esta ruta.
+- `packages/pi-agentic-workflow/src/routing/dispatch.ts` (demotion filter + recording), `src/routing/state.ts` (governance of the key), `src/settings/console.ts` (visibility/management).
+- Tests in `profile-fallback.test.mjs` and `settings-console.test.mjs` for the new ACs; the rest of the routing suite does not change.
+- The Relay transport and the conductor's tier resolution are not touched; they already resolve a concrete reference outside this route.
 
-Parte del tren 5.1.0 — sub-issue de #1024.
+Part of the 5.1.0 train — sub-issue of #1024.
 
 <!-- Automated writed using a AI -->
   ~~~~
@@ -333,8 +333,8 @@ Parte del tren 5.1.0 — sub-issue de #1024.
 - **G1** — 2026-12-17, repository deterministic gate in the foreground: `bun scripts/local-gate.mjs --skip-network --jobs auto` · exit 0 · `local-gate: PASS — 19 step(s) in 375s` with the 180 s wall advisory report-only (`local-gate: over the 180s wall this run (375s)`) (O7).
 - **V1** — 2026-12-17, handoff: obligations O1–O7 `verified` on E1–E5/G1; base-vs-change differential shows only the requested explicit-route behavior change; the owner is the external verifier.
 - **R1** — 2026-12-17, external verification run by the assistant session per `/aw-review`: VERIFIED — 0 blockers, 1 advisory (SPEC S2/L1 wording), `Known: 1` (the report-only 180 s gate-wall advisory), sibling sweep clean, completeness closed (S1–S4, O1–O7 re-validated green), spot check matched (focused suites 140 pass / 0 fail); receipt persisted at `external-verify.md`.
-- **D2** — 2026-12-17, owner correction direction ("triage and fix those that deserve to fix, check you haven't broke another thing"): the receipt's advisory does **not** deserve a tree fix — triage re-read the cited lines and checked them against the live forge body (`gh issue view 1032`): every flagged spelling (`resolvia`, `explicitaprobeada`, `déclaradas`, `probean`, `explicíta`) occurs **inside verbatim quotes of the forge issue's own body** — L62 is the `spec-requirement@1` quote cell ("the requirement's own text, unedited") and L279/290/310 sit inside the `## Log` L1 verbatim block — so correcting them would falsify a faithful quotation and diverge the unit doc from the issue it quotes. The typo lives upstream in issue #1032's body, not in the tree; no tree byte changes for it. The correction shipped instead is this receipt-erratum line and the superseding journal fragment, plus the advisory's retraction in `external-verify.md`'s erratum note.
-- **E6** — 2026-12-17, quote-fidelity check: `gh issue view 1032 --repo gtrabanco/agentic-workflow --json body -q .body | rg 'resolvia|explicitaprobeada|déclaradas|probean|explicíta'` · matches at the issue's lines 23/34/54 — the unit-doc quotes reproduce the source bytes exactly, so the L1 quote block and the S2 quote are verified faithful (this line is the advisory's counter-evidence).
+- **D2** — 2026-12-17, owner correction direction ("triage and fix those that deserve to fix, check you haven't broke another thing"): the receipt's advisory does **not** deserve a tree fix — triage re-read the cited lines and checked them against the live forge body (`gh issue view 1032`): quoted spellings (`resolvia`, `explicitaprobeada`, `declaradas`, `probean`, `explicita` — Spanish/French typos in the source, cited with accents dropped to keep the doc ASCII) occurs **inside verbatim quotes of the forge issue's own body** — L62 is the `spec-requirement@1` quote cell ("the requirement's own text, unedited") and L279/290/310 sit inside the `## Log` L1 verbatim block — so correcting them would falsify a faithful quotation and diverge the unit doc from the issue it quotes. The typo lives upstream in issue #1032's body, not in the tree; no tree byte changes for it. The correction shipped instead is this receipt-erratum line and the superseding journal fragment, plus the advisory's retraction in `external-verify.md`'s erratum note.
+- **E6** — 2026-12-17, quote-fidelity check: `gh issue view 1032 --repo gtrabanco/agentic-workflow --json body -q .body | rg 'resolvia|explicitaprobeada|declaradas|probean|explicita'` · matches at the issue's lines 23/34/54 — the unit-doc quotes reproduce the source bytes exactly, so the L1 quote block and the S2 quote are verified faithful (this line is the advisory's counter-evidence).
 - **E7** — 2026-12-17, no-regression re-run after the correction batch (unit-owned prose typo scan outside both quote blocks: zero matches; the only tree write of this batch is this `## Log` append): `bun test packages/pi-agentic-workflow/test/profile-fallback.test.mjs packages/pi-agentic-workflow/test/settings-console.test.mjs packages/pi-agentic-workflow/test/model-profiles.test.mjs packages/pi-agentic-workflow/test/config-extension.test.mjs packages/pi-agentic-workflow/test/default-inherit.test.mjs` · exit 0 · 140 pass / 0 fail.
 
 ## Next

@@ -74,7 +74,7 @@ Running log, one entry per phase. Executors append; do not rewrite history.
   row, `plan-feature` major-bump row, `plan-feature-interview` removal row,
   `plan-feature-from-issue`/`plan-feature-scaffold` minor rows added to
   `CHANGELOG.md` + `CHANGELOG.es.md` (per-skill tables + release log, both
-  languages); README.md/README.es.md gained a `## Design`/`### Diseño` section
+  languages); README.md/README.es.md gained a `## Design`/`### Design` section (the Spanish heading is since retired with the bilingual docs)
   and an updated `plan-feature` row/description and model-tier table row; lint
   (5 authoring rules) found no genuine violations (the "Step 0" / phase-naming
   regex hits are the fixed section header, not `S1`/`S2` labels — false

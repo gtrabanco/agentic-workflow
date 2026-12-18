@@ -31,23 +31,23 @@ issue states them.
 **S7 — binaries first, macOS + Linux, WSL-only Windows.**
 > Installs happen through **binaries first** so macOS and Linux are supported; Windows is documented as WSL-only, not a supported target.
 
-**S8 — progressive verify-fix-next pipeline (owner amendment, 2026-10-28).**
-> Al crear worktrees del repo a veces falla serena por lo que el setup debe verificar si las tools están instaladas, si no lo están instalarlas antes de pasar al siguiente paso. Lo siguiente verificar config y  que esta config está actualizada, si no lo está hacerlo y pasar al siguiente paso. Y así hasta que todo se queda bien instalado
+**S8 — progressive verify-fix-next pipeline (owner amendment, 2026-10-28; translated from Spanish).**
+> When the repo's worktrees are created, serena sometimes fails, so the setup must verify the tools are installed and, if not, install them before moving to the next step. Next, verify config and that this config is current; if not, fix it and move to the next step. And so on until everything ends up correctly installed
 
-**S2a — bun pinned by its own .bun-version (owner correction of S2's interpretation, 2026-10-28).**
-> .node-version para node y .bun-version para bun si es que bun lo soporta
+**S2a — bun pinned by its own .bun-version (owner correction of S2's interpretation, 2026-10-28; translated from Spanish).**
+> .node-version for node and .bun-version for bun, if bun supports it
 
 **S2b — bun pin is a minimum (owner correction of S2a's semantics, 2026-10-28).**
-> Pinea bun a >=1.4.0
+> Pin bun to >=1.4.0
 
 **S10 — fix PE-010, the serena-in-worktree failure (owner amendment, 2026-10-28).**
-> Arregla PE-010
+> Fix PE-010
 
-**S11 — node and bun are the user's prerequisites; bun is opt-in (owner amendment, 2026-10-28).**
-> bun y node fuera, ya el usuario debe instalar una para tener pi y poder desarrollar, lo demás sí está bien. Si el usuario no tiene bun debe preguntar si quiere usar bun ya que preferimos bun por su rendimiento.
+**S11 — node and bun are the user's prerequisites; bun is opt-in (owner amendment, 2026-10-28; translated from Spanish).**
+> Drop our bundled bun and node — the user must already install one to have pi and be able to develop; the rest is fine. If the user lacks bun, ask whether they want to install it, since we prefer bun for its performance.
 
-**S12 — no setup CI (owner decision, 2026-10-28).**
-> cuando acabes, acuerdate de quitar los dos ci de las gha
+**S12 — no setup CI (owner decision, 2026-10-28; translated from Spanish).**
+> When you finish, remember to remove the two CI entries from the GHA workflows
 
 The owner's operating rule behind S12 (recorded as D8): CI is not created or
 modified without explicit permission — GHA minutes and red noise are real
@@ -55,8 +55,8 @@ costs; what is not explicitly permitted is asked, never assumed. The
 `setup-check.yml` workflow S4 introduced is deleted; `--check` remains a local
 verification tool.
 
-**S9 — worktree quick resetup (owner amendment, 2026-10-28).**
-> esto permite algo progresivo y rápido y por ejemplo corregir defectos que surgen al, por ejemplo crear un worktree porque entiendo que habrá archivos que viven en el directorio pero están en el gitignore y así al crear un worktree se puede hacer un resetup rápido si es necesario.
+**S9 — worktree quick resetup (owner amendment, 2026-10-28; translated from Spanish).**
+> This allows something progressive and fast, and for example correcting defects that arise when, for example, creating a worktree — I understand there will be files living in the directory but in the gitignore, so when creating a worktree a quick resetup can be done if necessary.
 
 ## Impact
 
@@ -221,26 +221,26 @@ OPEN rows only, appended by `review-change` and `triage-issue`.
 - **G5** — 2026-10-28, `node --test scripts/*.test.mjs` · exit 0 · 1045/1045 (full root gate after the review round: 71/71 in the setup-env suite, 10/10 update-tools, pin-watch 35/35 unchanged).
 - **G6** — 2026-10-28, `bun scripts/phase-lint.mjs docs/fix/331-authoring-setup/SPEC.md` · exit 0 · verdict PASS, fingerprint 0c04e043… (the S10 requirement is linked from P19–P21; the earlier BLOCKED verdict was the missing link, now closed).
 - **V1** — 2026-10-28, external-verification round, four blockers closed: (1) S10 linked from P19–P21 so the declared phase-lint validator passes again (the previous 90f7fe7d commit left `spec-unlinked: S10` and G3's PASS no longer reproduced); (2) `planSetup` fails on a missing `pi` CLI even when the package is already installed — an isolated-HOME run with the package present and no pi now exits 1 naming pi instead of reporting `done`; (3) the engram tarball route names the real release asset (`process.arch` is passed through and `x64` maps to `amd64`) and the unused `fetch` seam is gone; (4) `runProvision` re-probes through `advance` so the loop tests prove ordering, a second-pass convergence and PATH-driven unlocking, and the AC3 guard scans the override write payload. Six of the new tests fail against the pre-fix script and pass here. G5/G6 record the green run.
-- **L2** — 2026-10-28, owner amendment, verbatim:
+- **L2** — 2026-10-28, owner amendment — Spanish verbatim preserved in the unit's original language? No: translated to English here per IR9:
   ```
-  Al crear worktrees del repo a veces falla serena por lo que el setup debe verificar si las tools están instaladas, si no lo están instalarlas antes de pasar al siguiente paso.
-  Lo siguiente verificar config y  que esta config está actualizada, si no lo está hacerlo y pasar al siguiente paso.
-  Y así hasta que todo se queda bien instalado esto permite algo progresivo y rápido y por ejemplo corregir defectos que surgen al, por ejemplo crear un worktree porque entiendo que habrá archivos que viven en el directorio pero están en el gitignore y así al crear un worktree se puede hacer un resetup rápido si es necesario.
+  When the repo's worktrees are created, serena sometimes fails, so the setup must verify the tools are installed and, if not, install them before moving to the next step.
+  Next, verify config and that this config is current; if not, fix it and move to the next step.
+  And so on until everything ends up correctly installed. This allows something progressive and fast, and for example correcting defects that arise when, for example, creating a worktree — I understand there will be files living in the directory but in the gitignore, so when creating a worktree a quick resetup can be done if necessary.
   ```
-- **D3** — 2026-10-28, owner decision on the §1 single focused question: **"Solo estado local"** — config repair is local-only; the script rebuilds gitignored local state and verifies committed config read-only, never rewrites or regenerates committed config (no `serena init`). Recorded as Q1 in decisions.md; evidence row PE-012.
-- **L3** — 2026-10-28, owner correction, verbatim:
+- **D3** — 2026-10-28, owner decision on the §1 single focused question: **"Local state only"** (translated from Spanish) — config repair is local-only; the script rebuilds gitignored local state and verifies committed config read-only, never rewrites or regenerates committed config (no `serena init`). Recorded as Q1 in decisions.md; evidence row PE-012.
+- **L3** — 2026-10-28, owner correction, verbatim, translated from Spanish:
   ```
-  .node-version para node y .bun-version para bun si es que bun lo soporta
+  .node-version for node and .bun-version for bun, if bun supports it
   ```
 - **D4** — 2026-10-28, owner decision resolving PE-006: bun is pinned by a committed `.bun-version` (exact match — the convention bun's ecosystem honors, PE-013), symmetric with `.node-version` for node. The S2 interpretation "bun respects `.node-version`" is superseded.
-- **L4** — 2026-10-28, owner correction, verbatim:
+- **L4** — 2026-10-28, owner correction, verbatim, translated from Spanish:
   ```
-  Pinea bun a >=1.4.0
+  Pin bun to >=1.4.0
   ```
 - **D5** — 2026-10-28, owner decision amending S2a's semantics: `.bun-version` is a **minimum** (bun ≥ pin verifies; only missing-or-behind installs/repairs at the pin), symmetric with node's ≥ rule — the exact-match reading is superseded.
-- **L5** — 2026-10-28, owner amendment, verbatim:
+- **L5** — 2026-10-28, owner amendment, verbatim, translated from Spanish:
   ```
-  Arregla PE-010 en PE-009 no lo puedes arreglar hasta que no se arregle con la issue 180 es un error de pin de versiones
+  Fix PE-010 — in PE-009 you cannot fix it until it is fixed with issue 180; it is a version-pin error
   ```
 - **D6** — 2026-10-28, owner decision: PE-009 (CI green of setup-check) is **blocked by issue #180** (versioned skills releases — a version-pinning error); the unit does not attempt CI-side fixes. AC5's CI-green clause stays disclosed as blocked-by-#180 until that unit lands; the workflow-file assertions (O11's local validator) remain in force.
 - **D7** — 2026-10-28, PE-010 resolution (owner-directed): the root cause is reproduced, not inferred — the machine-local `.serena/project.local.yml` (gitignored, deliberately omitting markdown because marksman crashes on this machine: "Couldn't find a valid ICU package"; one failing LS disables the whole manager) exists only in the main checkout, so every fresh worktree runs the committed project.yml whose `markdown` server kills serena. Fix: setup-env creates the override when missing (local-only authority, PE-012); `serena project init`/rewrite of committed config stays forbidden. Secondary observation (no code): serena logs warn on stale worktree paths in `~/.serena/serena_config.yml` and skips them itself — recorded, out of scope.
@@ -271,13 +271,13 @@ OPEN rows only, appended by `review-change` and `triage-issue`.
 - **P10** — 2026-10-28, progressive pipeline implemented (config steps, verify→fix loop max 3 passes, PATH augmentation, stop-on-first-failure) · a4a777da.
 - **P11** — 2026-10-28, SETUP.md config-layer + worktree-resetup sections, doc-coverage assertions green · a4a777da.
 - **P12** — 2026-10-28, whole-unit re-verification (E6/E7, 1022/1022) and the amended ledger closed (19/19 verified) · a4a777da.
-- **L6** — 2026-10-28, owner amendment, verbatim:
+- **L6** — 2026-10-28, owner amendment, verbatim, translated from Spanish:
   ```
-  bun y node fuera, ya el usuario debe instalar una para tener pi y poder desarrollar, lo demás sí está bien. Si el usuario no tiene bun debe preguntar si quiere usar bun ya que preferimos bun por su rendimiento.
+  bun and node out — the user must already install one to have pi and be able to develop; the rest is fine. If the user lacks bun, ask whether they want to use bun, since we prefer bun for its performance.
   ```
-- **L7** — 2026-10-28, owner decision, verbatim:
+- **L7** — 2026-10-28, owner decision, verbatim, translated from Spanish:
   ```
-  cuando acabes, acuerdate de quitar los dos ci de las gha
+  when you finish, remember to remove the two CI entries from the GHA workflows
   ```
 - **D8** — 2026-10-28, owner decision (with its operating rule): the setup CI leg (S4's `setup-check.yml`, macos + ubuntu matrix) is **removed** — CI is never created or modified without explicit permission (GHA minutes and red noise are real costs); what is not explicitly permitted is asked, never assumed. S4/AC5/O11/PE-009 are superseded; `--check` stays as a local verification tool. Recorded in decisions.md.
 - **E11** — 2026-10-28, `node scripts/setup-env.mjs --check` after S11 · exit 1 in this worktree only for the S10 override row (created by the provision run that follows); no node row exists; bun present → `ok bun: bun 1.4.0 (≥ .bun-version)`. Non-TTY provision run (`echo | node scripts/setup-env.mjs`) prints no bun question and never installs bun; 76/76 setup-env tests.

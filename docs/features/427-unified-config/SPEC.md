@@ -64,9 +64,9 @@ grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
 > **M10**: Add notes to the issue about `.agentic-workflow/` internal structure and `pi-agentic-workflow-state.json` location evaluation (proposals, not implementation)
 
 **S1a — owner correction: package-specific files and a plugin surface.**
-> schema en agentic-workflow-schema
-> La cli de configuración de agentic-workflow en agentic-workflow
-> Lo que sea específico de pi-agentic-workflow en pi-agentic-workflow pero desde agentic-workflow como librería debe existir una forma de leer y definir parámetros y esquema personalizados para pi-agentic-workflow y debe poder cambiarse esa configuración usando bunx @gtrabanco/agentic-workflow, es decir debe existir un sistema de plugin o un equivalente al patrón strategy que ciertos archivos colocados donde se debe puedan ampliar ese esquema y dónde cambia la configuración @gtrabanco/agentic-workflow y así podamos tener una configuración agentic-workflow.json para agentic-workflow y otra pi-agentic-workflow.json para el paquete de pi en las partes específicas del paquete.
+> schema in agentic-workflow-schema
+> The configuration CLI of agentic-workflow in agentic-workflow
+> Whatever is specific to pi-agentic-workflow in pi-agentic-workflow, but from agentic-workflow as a library there must be a way to read and define parameters and a custom schema for pi-agentic-workflow, and that configuration must be changeable using bunx @gtrabanco/agentic-workflow — that is, there must be a plugin system, or an equivalent to the strategy pattern, where certain files placed in the right place can extend that schema and where the @gtrabanco/agentic-workflow configuration changes, so that we can have an agentic-workflow.json configuration for agentic-workflow and a pi-agentic-workflow.json for the pi package in the package-specific parts. (owner, translated from Spanish)
 
 **S1b — owner correction: delivery.**
 > delivery: entire issue M1–M10 in this session.

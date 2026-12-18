@@ -74,10 +74,11 @@ The exact change set — mechanical doc edits only:
    leverage), unlike mechanical volume; (d) sanity-check against
    `GET /v1/models` before pinning, per the existing catalog caveat.
 
-3. **`README.es.md`** — mirror both edits (new **Definición de producto** row in
-   the table at `README.es.md:343-349`, same placement after *Puertas de merge*;
-   Spanish rationale paragraph) in the **same commit** — bilingual sync rule
-   (CLAUDE.md hard rule).
+3. **`README.es.md`** — mirror both edits (new **Product definition** row in
+   the table at `README.es.md:343-349`, same placement after the Spanish
+   **Merge gates** heading; Spanish rationale paragraph) in the **same commit** —
+   bilingual sync rule (CLAUDE.md hard rule; the Spanish sibling is since retired
+   by the English-only policy, commit `659f52222`).
 
 ### Out of scope
 
@@ -107,14 +108,15 @@ Objective, verifiable conditions for "done":
       restriction to XS/S + downstream re-check; Mimo always-on spend justified;
       `GET /v1/models` sanity-check).
 - [ ] `README.es.md` has the faithful Spanish sibling of **both** the row
-      (**Definición de producto**) and the rationale paragraph, in the same
-      commit — no EN-only diff.
+            (the Spanish README's row label **Product definition** — a string key in
+      the Spanish README, not prose)
+      paragraph, in the same commit — no EN-only diff.
 - [ ] Table column counts and Markdown pipes are intact in both files (no broken
       table rendering); the new row uses the same column order as the existing
       rows.
-- [ ] `git grep -n "Product definition" README.md` and
-      `git grep -n "Definición de producto" README.es.md` each return the new
-      ladder row.
+- [ ] `git grep -n "Product definition" README.md` returns the new ladder row
+      (the paired Spanish-README grep of its translated heading is retired with
+      the bilingual docs, commit `659f52222`).
 - [ ] No stack/real-project references leaked; all committed artifacts (SPEC,
       commit, PR) in English; the human-readable README rationale text is the
       only bilingual content.
@@ -128,12 +130,14 @@ Objective, verifiable conditions for "done":
       columns verbatim from the issue's proposed row.
 - [x] `README.md`: add the condensed four-point rationale paragraph below the
       table (near the `Qwen3.6` reasoning caveat).
-- [x] `README.es.md`: insert the faithful Spanish **Definición de producto** row
-      in the same table position (after *Puertas de merge*).
+- [x] `README.es.md`: insert the faithful Spanish **Product definition**
+      row in the same table position (after the Spanish **Merge gates**
+      heading; the Spanish sibling is since retired by the English-only
+      policy, commit `659f52222`).
 - [x] `README.es.md`: add the faithful Spanish rationale paragraph.
 - [x] Verify both tables still render (pipe/column count unchanged) and
-      `git grep -n "Product definition" README.md` +
-      `git grep -n "Definición de producto" README.es.md` each hit the new row.
+      `git grep -n "Product definition" README.md` hits the new row (the paired
+      Spanish-README grep is retired with the bilingual docs).
 - [x] Commit both files together (bilingual sync rule — never an EN-only diff).
 
 ### P2 — Hardening & PR

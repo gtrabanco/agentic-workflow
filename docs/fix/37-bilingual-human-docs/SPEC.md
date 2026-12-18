@@ -89,7 +89,7 @@ doc, and record the go-forward convention.
   paths, and skill names stay verbatim (untranslated).
 - The `.es.md` gets a back-link under its H1: `> 🇬🇧 [English version](<name>.md)`.
 - The English original gets a forward-link under its H1:
-  `> 🇪🇸 [Versión en español](<name>.es.md)`.
+  `> 🇪🇸 [Spanish version](<name>.es.md)`.
 - Internal relative links inside an `.es.md` point to the **`.es.md`
   sibling when it exists in this scope**; links to files not translated
   here (e.g. `model-routing.yml`, `SKILL.md` paths, `docs/features/`,
@@ -174,7 +174,7 @@ in brackets (this repo has no application build — see CLAUDE.md
       directory (12 new files total). [file-existence]
 - [ ] Every new `.es.md` opens (under its H1) with
       `> 🇬🇧 [English version](<name>.md)` and its English original opens
-      with `> 🇪🇸 [Versión en español](<name>.es.md)`. [grep]
+      with `> 🇪🇸 [Spanish version](<name>.es.md)`. [grep]
 - [ ] Every relative link in every new `.es.md` resolves to a file that
       exists (ES sibling where in scope, else the EN target). [docs gate — link check]
 - [ ] Each `.es.md` preserves the source's heading structure, tables, and

@@ -52,23 +52,23 @@ research.md | kept
 
 ## Specs
 
-Requirements, numbered `S#`, quoting the requester's own words verbatim between
-the quote markers (Spanish verbatim — the guide's English-only rule owns
+Requirements, numbered `S#`, quoting the requester's own words between
+the quote markers (translated from Spanish — the guide's English-only rule owns
 authored prose, never the requester's quote; the same shape montra-hr's unit 01
 ships). A later correction appends its own id and never rewrites the line it
 corrects.
 
 **S1 — adopt what is adoptable, after separating prompt-specific from product.**
-> Primero antes de materializar nada, hay que diferenciar lo que es específico del prompt de lo que es útil para agentic-workflow como producto de guía y construcción de software/infra/ingeniería
+> "First, before materializing anything, we must separate what is specific to the prompt from what is useful for agentic-workflow as a guidance software/infra/engineering product." (owner, translated from Spanish)
 
 **S2 — adopt the anti-fake criterion, checking for an open issue first.**
-> 1. Sí, adoptar pero verifica si hay algún issue abierta que vaya en esa línea, quizás sea solo una anotación a alguna propuesta ya registrada
+> "1. Yes, adopt it, but check whether there is an open issue already going in that direction — it may be just an annotation on a proposal already recorded." (owner, translated from Spanish)
 
 **S3 — the seed and shippability asks are conditional, not default.**
-> 2. Pero nosotros no añadimos eso por defecto, eso debe pedir el usuario cuando en la entrevista init-workspace se le pregunta donde lo va a desplegar. No todos los proyectos requieren docker compose, aunque setup instructions sí debería ser obligatorio y un seed de pruebas puede ser necesario (pero cuando se manda algo a producción deben quitarse o no figurar salvo que el dev lo pida explicitamente, debe pedir cual sería el seed para producción; aún así no sé si esto es muy específico de este prompt).
+> "2. But we do not add that by default — the user must ask for it when the init-workspace interview asks where the project will be deployed. Not every project requires docker compose, though setup instructions should indeed be mandatory, and a test seed may be necessary (but when something is shipped to production, seeds must be removed or not appear unless the dev explicitly asks for it — it should ask which production seed would be used; even so, I'm not sure if this is too specific to this prompt)." (owner, translated from Spanish)
 
 **S4 — verify whether the project scope already asks for test data.**
-> 3. Esto parece algo específico para init-workspace, creo que ya lo preguntamos cuando preguntamos por el alcance del proyecto (verifica si lo preguntamos).
+> "3. This seems specific to init-workspace — I think we already ask this when we ask about the project's scope (check whether we do)." (owner, translated from Spanish)
 
 **S5 — materialize now: issue + annotation in the same session.**
 > B
@@ -123,7 +123,7 @@ answered from the request and the project guide.
 | Requirement | Applies to | Status |
 |-------------|-----------|--------|
 | error states | the block's own conditioning | covered: the block states when it does not apply (a request with no data-bearing surface binds none of the patterns), so a wrong application is visible prose, not a silent default |
-| i18n-and-copy | the unit doc's quotes | `manual:` — the requester's words stay Spanish verbatim inside the quote markers (the `spec-requirement@1` grammar's own rule); every authored sentence is English |
+| i18n-and-copy | the unit doc's quotes | `manual:` — the requester's words are English translations of their Spanish originals inside the quote markers (marked "translated from Spanish"); every authored sentence is English |
 | a11y, security-by-default, observability | n/a | `n/a` — prose-only change to a skill reference; no runtime surface exists |
 
 ## Retirements
@@ -344,26 +344,26 @@ token from `log-kind@1`.
 
 - **L1** — 2026-12-11, the request, verbatim (the benchmark prompt itself is
   elided here — it is quoted in full in the analysis half of forge issue #929's
-  body):
+  body, translated from Spanish):
 
   ```
-  Tengo un buen prompt de ejemplo que se suele usar para hacer benchmark de
-  modelos no quiero que lo ejecutes, solo que analices el prompt y si lo
-  consideramos que es un buen prompt para un agente o no. INSISTO, IMPORTANTE,
-  NO LO EJECUTES SOLO ANALIZA SI ES DE VERDAD UN BUEN PROMPT Y SI NOSOTROS LO
-  HACEMOS MEJOR QUE ESTE ONE-SHOT PROMPT O SI PODEMOS MEJORAR EN ALGO NUESTROS
-  PLANES A PARTIR DE ESTE PROMPT: […]
+  I have a good example prompt that is commonly used to benchmark
+  models; I don't want you to run it — only analyze the prompt and whether
+  we consider it a good prompt for an agent or not. I INSIST, IMPORTANT,
+  DO NOT RUN IT, ONLY ANALYZE WHETHER IT IS REALLY A GOOD PROMPT AND WHETHER
+  WE CAN DO BETTER THAN THIS ONE-SHOT PROMPT OR WHETHER WE CAN IMPROVE OUR
+  PLANS IN ANY WAY FROM THIS PROMPT: […]
   ```
-- **L2** — 2026-12-11, the owner's triage instruction, verbatim (S1–S4 quote its
-  numbered halves):
+- **L2** — 2026-12-11, the owner's triage instruction, verbatim (translated from Spanish;
+  S1–S4 quote its numbered halves):
   ```
-  Primero antes de materializar nada, hay que diferenciar lo que es específico
-  del prompt de lo que es útil para agentic-workflow como producto de guía y
-  construcción de software/infra/ingeniería […]
+  First, before materializing anything, we must separate what is specific
+  to the prompt from what is useful for agentic-workflow as a guidance
+  software/infra/engineering product […]
   ```
-- **L3** — 2026-12-11, the owner's route question, verbatim:
+- **L3** — 2026-12-11, the owner's route question, verbatim (translated from Spanish):
   ```
-  Con "Materializo anotación" te refieres a hacerlo ahora o encajarlo en una issue?
+  By "I materialize the annotation" do you mean doing it now or fitting it into an issue?
   ```
 - **L4** — 2026-12-11, the owner's route answer, verbatim:
   ```

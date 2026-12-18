@@ -58,17 +58,17 @@ Requirements, each numbered `S#` and quoting the requester's own words verbatim.
 **S11 — Declared degradation for unrecognized output.**
 > Gate output formats vary per project — the envelope parser needs a declared degradation for unrecognized output (bounded raw tail, marked degraded), never a silent pass.
 
-**S12 — Validity is the declared content manifest, not the commit.**
-> La firma del envelope debe **declarar qué archivos forman parte de la firma** (manifiesto de rutas + hash de contenido por fichero) y bindar a ese contenido — **no al commit completo**:
-> 1. Un commit intermedio no relacionado no debe invalidar la firma.
-> 2. Añadir otro archivo al commit no debe invalidar la firma.
-> 3. **Short-circuit**: si la firma es válida y los ficheros firmados no han mutado, no hay nada que volver a comprobar — verificación puramente local (hash + comparar), sin re-run del gate.
+**S12 — Validity is the declared content manifest, not the commit.** — owner directive, translated from Spanish
+> The envelope signature must **declare which files are part of the signature** (a path manifest + content hash per file) and bind to that content — **not to the whole commit**:
+> 1. An unrelated intermediate commit must not invalidate the signature.
+> 2. Adding another file to the commit must not invalidate the signature.
+> 3. **Short-circuit**: if the signature is valid and the signed files have not mutated, there is nothing to recheck — purely local verification (hash + compare), no gate re-run.
 
-**S13 — The determinism frontier of the short-circuit.**
-> El short-circuit solo aplica a claims deterministas (gate sobre bytes). Claims no deterministas (timings, tokens por tier del measured acceptance, veredictos de review) son *records sobre una run*, no promesas sobre bytes: no se re-validan por hash aunque los ficheros no hayan mutado; llevan procedencia (de dónde salió el valor).
+**S13 — The determinism frontier of the short-circuit.** — owner directive, translated from Spanish
+> The short-circuit applies only to deterministic claims (gates over bytes). Non-deterministic claims (timings, per-tier tokens of the measured acceptance, review verdicts) are *records about a run*, not promises about bytes: they are not re-validated by hash even when the files have not mutated; they carry provenance (where the value came from).
 
-**S14 — The manifest is a minimal, declared closure.**
-> El manifiesto es una clausura mínima y declarada. Debe incluir todo de lo que depende la validez: lockfile/config para claims tipo "tests pass", versión del script/gate ejecutado, etc. Un manifiesto incompleto es el modo de fallo: firma válida que vaza evidencia que ya no se sostiene porque cambió algo no firmado. […] la clausura aquí debe ser mínima y declarada, no derivada.
+**S14 — The manifest is a minimal, declared closure.** — owner directive, translated from Spanish
+> The manifest is a minimal, declared closure. It must include everything validity depends on: lockfile/config for claims like "tests pass", the version of the script/gate that ran, etc. An incomplete manifest is the failure mode: a valid signature covering evidence that no longer holds because something unsigned changed. […] the closure here must be minimal and declared, not derived.
 
 ### S10/S4 resolution (owner answer by direction, recorded)
 
@@ -334,7 +334,7 @@ machinery is deliberately not run on this unit.
   ```
 - **L2** — 2026-11-09, the owner's design directive (issue comment, verbatim elision):
   ```
-  La firma del envelope debe declarar qué archivos forman parte de la firma (manifiesto de rutas + hash de contenido por fichero) y bindar a ese contenido — no al commit completo … Short-circuit: si la firma es válida y los ficheros firmados no han mutado, no hay nada que volver a comprobar — verificación puramente local (hash + comparar), sin re-run del gate.
+  The envelope signature must declare which files are part of the signature (a path manifest + content hash per file) and bind to that content — not to the whole commit … Short-circuit: if the signature is valid and the signed files have not mutated, there is nothing to recheck — purely local verification (hash + compare), no gate re-run. (owner, translated from Spanish)
   ```
 - **D1** — 2026-11-09, S10's TypeBox clause delivered as the repository pattern
   (hand-written contract + dependency-free validator + Draft-07 projection +

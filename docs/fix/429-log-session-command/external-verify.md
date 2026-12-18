@@ -52,9 +52,7 @@ crate-resolution defect (advisory 2) is repaired in its own unit.
 
 ## Correction batch 1 — 2026-11-07
 
-Owner request verbatim: "arregla tanto los blockers como los advisories, verifica
-con evidencia la reparación y planifica y evalua antes de arreglar cual será la
-ruta adecuada para arreglar el problema". Scope: advisories A1–A4 above
+Owner request verbatim (translated from Spanish): "repair both the blockers and the advisories, verify the repair with evidence, and plan and evaluate before repairing which route will be the right one to solve the problem". Scope: advisories A1–A4 above
 (0 blockers to repair — that half is `empty`). Plan and route per advisory are
 in the unit doc's `## Log` (`F1`–`F3`, `P5`); this section is the recheck.
 
