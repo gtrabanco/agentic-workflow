@@ -92,7 +92,7 @@ test("AC9 the CI example and the post-receive example invoke the identical comma
   assert.match(doc, argv);
   // Forge-free by contract: the crate module never names a forge.
   const dir = path.join(repoRoot, "packages", "agentic-workflow", "src", "journal");
-  const hits = fs.readdirSync(dir).filter((file) => file.endsWith(".mjs"));
+  const hits = fs.readdirSync(dir).filter((file) => /\.[cm]?[jt]s$/u.test(file) && !file.endsWith(".d.mts"));
   assert.ok(hits.length > 0, "the journal modules exist");
   for (const file of hits) {
     assert.doesNotMatch(fs.readFileSync(path.join(dir, file), "utf8"), /github|gitlab|forge/iu, `${file} knows no forge`);
@@ -173,7 +173,7 @@ test("676 no sibling surface still asserts the old slot rule", () => {
   assert.ok(row, "the command table carries the journal aggregate row");
   assert.doesNotMatch(row, /holding more than one fragment/u, "the command row states the chain rule, not the pre-#676 slot rule");
   assert.match(row, /not one entry plus its declared corrections/u, "the command row names the rule the lint reads");
-  const crate = read("packages", "agentic-workflow", "src", "journal", "aggregate.mjs");
+  const crate = read("packages", "agentic-workflow", "src", "journal", "aggregate.ts");
   assert.doesNotMatch(crate, /holding more than one conforming fragment/u, "the module doc no longer asserts the pre-#676 truth beside its chain bullet");
   assert.match(crate, /plus the corrections that declare it/u, "the module doc carries the chain rule");
 });
@@ -193,7 +193,7 @@ test("374 the crate's entry codec carries the schema package's contract ids verb
 // never refused for a context its own doc omitted.
 test("706 no sibling wiring surface still asserts the pre-#706 invocation parity", () => {
   const prose = (text) => text.split("\n").map((line) => line.replace(/^\s*(?:\*|#)\s?/u, "")).join(" ");
-  const crate = prose(read("packages", "agentic-workflow", "src", "journal", "aggregate.mjs"));
+  const crate = prose(read("packages", "agentic-workflow", "src", "journal", "aggregate.ts"));
   assert.doesNotMatch(crate, /run the same `journal aggregate` command unchanged/u, "the module doc states the CI context, not the pre-#706 'unchanged' parity");
   assert.match(crate, /CI/u, "the module doc names the CI condition a run needs");
   const bin = prose(read("packages", "agentic-workflow", "bin", "agentic-workflow.mjs"));
