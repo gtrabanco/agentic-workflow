@@ -268,7 +268,7 @@ Induced from the owner's scenario "a contributor opens the crate and reads typed
 - **E5** — 2026-12-18, `runner unit-doc 1045-typescript-crate-conversion validate` · exit 0 · ok:true, violations [].
 - **E6** — 2026-12-18, `phase-lint docs/features/1045-typescript-crate-conversion/SPEC.md` · PASS · 21/21 phases, 6/6 boxes each, fingerprint 72ca313608c9316f25b8a45bc75cff485935fd988f1b6c9395f0eed38782cda8.
 - **E7** — 2026-12-18, `runner memory probe` · exit 0 · degraded (session-ambiguity failed: ambiguous_active_runtime_sessions/sync_target_closed_space findings) — recorded, work continues.
-- **P1** — 2026-12-18 pre-spec → unit doc → triage → fused design/plan (research+design+plan in one pass per activity-fusion@1) · (this commit) — next: /execute-phase P1.
+- **P1** — 2026-12-18 05:1x pre-spec → unit doc → triage → fused design/plan (research+design+plan in one pass per activity-fusion@1) → 1fdf9880c — next: /execute-phase P1 (owner seam: relay legs vs inline).
 
 Research → design close: write decisions.md ask-block (Q1 distribution contract, Q3 .d.mts fate) → freeze ACs → plan phases.
 
