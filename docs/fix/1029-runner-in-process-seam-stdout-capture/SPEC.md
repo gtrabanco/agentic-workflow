@@ -402,12 +402,16 @@ Append-only; kinds are the closed set in `log-kind@1`.
 - **P4** — 2026-12-18 07:50, full verification: crate suite G2 (204 suites, exit 0) and the repository gate G1 (16 steps, exit 0) — AC6's terminal evidence; three owner fixes landed along the way (all recorded above).
 
 - **R1 (review run)** — 2026-12-18 09:20, HEAD `c477ef11b`, full-tier delivery verdict:
-  ```
-  REVIEW-VERDICT: PASS
-  - Findings: 0 material, 3 report-notes
-  - Evidence reproduced: yes (E3/E4/E5 re-run in-session; E6's rg counts re-run)
-  - AC integrity: unchanged from triage (ac-hash 4a4dc361… matches the frozen section)
-  ```
+
+  Evidence reproduction detail: E3/E4/E5 re-run in-session; E6's rg counts re-run.
+
+```
+REVIEW-VERDICT: PASS
+- Findings: 0 material, 3 report-notes
+- Evidence reproduced: yes
+- AC integrity: unchanged from triage
+```
+
   Report-notes (informational, no cycle): (1) the receipt-run first attempt failed `doc.docops` stderr strict-equality under pool load — green solo (3/3) and on the second producer run (`checks: 20 passed, 0 failed`); same load class #1036's solo-retry rows carry — filed here, not a unit finding since the effect predates this diff (its last touching commit is 26f1b802b, unit 840); (2) the gate's dependency advisory table carries one CRITICAL row (`ws` GHSA-37g9-w4hg-h9qr) — report-only per the gate's own VERDICT, no dependency added or updated by this unit; (3) the `uh3` chain item is carried: the phase plan pinned before P0's mutator, the phase-zero parenthetical respected (the red observation ran with the guard neutralized and restored byte-identical), and this full review pass is the tier's owed ceremony.
   Spot check: the F36 harness re-run at HEAD 5/5 `installed_before_foreign_write=true` (the write provably lands inside the window; probe deleted after).
 
