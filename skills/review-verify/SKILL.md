@@ -43,6 +43,23 @@ not-fresh answer names its reason code (exit 1) and a missing/invalid receipt
 to re-derive commands from unit-doc prose. A project declaring zero intent
 commands carries the machine-visible limitation in its full receipt (D5).
 
+## Absorbed judgment surface — AC wording vs. what shipped
+
+This pass carries the residual judgment surface of the retired `spec-drift`
+axis (unit 972, S2): whether the unit's acceptance criteria, as worded, describe
+what actually shipped. The mechanical half — mapping every diff hunk to a
+criterion, and the per-criterion coverage table — stays with `review-change`'s
+gate-citation step; this pass reads the unit doc's `## Acceptance criteria`
+against the diff and the observed behavior and asks whether each criterion's
+sentence still names the right thing.
+
+- A criterion whose wording no longer matches the delivered behavior is a
+  finding of this pass, at the criterion's own line in the unit doc.
+- State the judgment, never re-run the gates: the gate receipt and the
+  per-criterion coverage table are evidence you cite, not work you repeat.
+- The absorbed surface adds no new checklist row below — it is judged inside
+  the evidence audit above, which already re-reads the acceptance artifact.
+
 ## Checklist
 
 The tally is `skills/review-implementation/references/FINDER_CONTRACT.md`

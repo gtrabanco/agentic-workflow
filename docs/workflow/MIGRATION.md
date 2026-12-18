@@ -1,5 +1,35 @@
 # Migration notes
 
+## 2026-12-18 — `ceremony-profile@1` gains the `compressed-lane` slot (slice 2, #827 S6)
+
+**What changed.** The `ceremony-profile@1` block's closed piece vocabulary gains
+one scalar piece, `compressed-lane` (`paid · discarded`), in
+`packages/agentic-workflow-schema/src/ceremony-profile.ts`. It is the slot the
+`size_tier:small` compressed-lane pieces map to (the `compressed-lane@1` grammar
+in the unit-doc template): `compressed-lane: paid` opts a charter into the
+compressed one-doc modulation, `compressed-lane: discarded` or an undeclared slot
+keeps the full `standard` ceremony.
+
+**What you have to do.** Nothing for an existing install: a guide with no
+`compressed-lane` line reads exactly as before (no silent behaviour change), and
+a block that never named the slot still parses. A project that wants the
+compressed lane adds one line to its `## Project charter` block:
+
+```text
+ceremony-profile@1
+compressed-lane: paid
+```
+
+**What degradation you will see.** A project on an older pin keeps the old
+vocabulary: `compressed-lane` in the block is refused there as `unknown-piece`
+(the parser reads closed vocabularies optimistically for nothing), so an upgraded
+guide needs the upgraded pin. A partial profile that never declares the slot
+narrows nothing.
+
+**How to verify.** `bun test
+packages/agentic-workflow-schema/test/compressed-lane-profile.test.mjs` and
+`bun test packages/agentic-workflow-schema/test/ceremony-profile.test.mjs`.
+
 ## 2026-12-05 — the obligations ledger is enforced when the piece is due (issue #842)
 
 **What changed.** The obligations rule was coded and audit-only: `unit-lineage`

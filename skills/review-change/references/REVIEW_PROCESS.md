@@ -59,54 +59,72 @@
      read from `git diff --unified=0` hunk headers);
    - **Size** — added+deleted changed lines **> 200**, or changed files
      **> 15** (`git diff --numstat`).
-2. **Frozen acceptance + SPEC drift check (structural).** Locate the acceptance
-   artifact — legacy (pre-feature 61) `ACCEPTANCE.md` or the unit doc's
-   `## Acceptance criteria` section (post-feature 61) — recompute its blob,
-   and require an exact match with the execution receipt before assessing the
-   candidate. Missing/mismatch is a `workflow` fix-now finding and no passing
-   receipt may be posted. Legacy units use the verification contract's
-   committed SPEC-blob fallback. Then build a **per-criterion coverage table**
-   from the manifest — one row per acceptance criterion, no free-form comparison:
+2. **Gate-citation step (every review — replaces the two retired passes).**
+   The `workflow-discipline` and `spec-drift` LLM passes are retired. Their
+   checks are cited, not re-derived: run
+   `runner ceremony review cite <unit>` and fold its `rows` into the
+   synthesized table — a `pass` row carries the `gate-receipt@1` receipt's
+   `manifest.digest` as its evidence, a `prose-only` row names its owner (the
+   honest declaration for a judgment no machine can decide), and a `rerun` row
+   is a re-run finding, never a silent pass (a missing, invalid or
+   `stale-manifest` receipt, or a current receipt that is not `pass`). The class
+   set is the gate inventory's own `prose-gate-inventory@1` block
+   (`docs/workflow/GATE_INVENTORY.md`), never a second list here: a
+   `script`/`cli` carrier cites the receipt, a `prose` carrier is `prose-only`.
+   The citation contract is `review-citation@1`
+   (`packages/agentic-workflow/src/review-citation/index.mjs`).
 
-   ```
-   | criterion | evidence (file:line or command run) | met | unmet | untouched |
-   ```
+   Two structural checks that are **not** the retired axes still run here:
+   - **Frozen acceptance (structural).** Locate the acceptance artifact — legacy
+     (pre-feature 61) `ACCEPTANCE.md` or the unit doc's `## Acceptance criteria`
+     section (post-feature 61) — recompute its blob, and require an exact match
+     with the execution receipt before assessing the candidate.
+     Missing/mismatch is a `workflow` fix-now finding and no passing receipt may
+     be posted. Legacy units use the verification contract's committed
+     SPEC-blob fallback. Build the **per-criterion coverage table** — one row per
+     acceptance criterion, no free-form comparison:
 
-   Cross-check manifest IDs against the governing SPEC so neither silently
-   omits a criterion. Then map each diff hunk to a criterion — or to `none`. Findings, axis
-   `spec-drift`: (a) every criterion marked `unmet`/`untouched` that the unit
-   claims delivered, and (b) every `none`-mapped hunk (work the SPEC never
-   asked for — silent scope excess). Catching drift at a phase checkpoint is
-   far cheaper than at the `audit-pr` merge gate. (No SPEC found → note it
-   and skip.)
-3. **Workflow-discipline check (mechanical, every review).** On the branch
-   under review, verify and file findings under axis `workflow`:
-   commits follow `<type>(<scope>): <summary>`; phase labels in touched
-   planning docs are `P1, P2, …` (never `S1`/"Steps"); the phase's per-phase
-   docs were updated (TASKS ticks, progress entry); no commit landed on the
-   default branch; artifacts are in the project's declared docs language.
-   **Workspace state is a precondition, not a finding.** Run
-   `git status --porcelain`, and when the branch has an open PR `git fetch` +
-   `git status -sb`. Any tracked modification, or being ahead of/behind the
-   remote, stops the review **before any pass runs** — no findings table, no
-   ledger write, no verdict, and never a `workflow` finding persisted for it
-   (a review that filed its own dirty tree would hand the next review the
-   same finding, forever):
+     ```
+     | criterion | evidence (file:line or command run) | met | unmet | untouched |
+     ```
 
-   ```text
-   REVIEW BLOCKED — workspace state
-   - `git status --porcelain`: <lines, or `clean`>
-   - `git status -sb`: <line, or n/a: no open PR>
-   → Next: commit or stash the listed files, then re-run /review-change.
-     Untracked, non-ignored harness/toolstate nobody authored for this unit
-     (.engram/, .pi/, .serena/, session files) is committed once or added to
-     .gitignore — named here, never reviewed. A verdict on a workspace whose
-     state the forge cannot see is withheld, not filed. A machine-owned ledger row
-     (`machine-ledger-commit@1`, `LEDGERS.md`) never stops the review: box 5
-     exempts it, never "fix" or revert one.
-   ```
+     Cross-check manifest IDs against the governing SPEC so neither silently
+     omits a criterion, then map each diff hunk to a criterion — or to `none`.
+     Catching a `none`-mapped hunk (silent scope excess) and a criterion marked
+     `unmet`/`untouched` the unit claims delivered is this review's finding
+     (the mechanical half stays here); the residual judgment surface (AC
+     wording vs. what shipped) is `review-verify`'s to carry (§ S2).
+     (No SPEC found → note it and skip.)
+   - **Workspace state is a precondition, not a finding.** Run
+     `git status --porcelain`, and when the branch has an open PR `git fetch` +
+     `git status -sb`. Any tracked modification, or being ahead of/behind the
+     remote, stops the review **before any pass runs** — no findings table, no
+     ledger write, no verdict, and never a `workflow` finding persisted for it
+     (a review that filed its own dirty tree would hand the next review the
+     same finding, forever):
 
-   Run the greps/`git log`/`git status` — don't infer compliance.
+     ```text
+     REVIEW BLOCKED — workspace state
+     - `git status --porcelain`: <lines, or `clean`>
+     - `git status -sb`: <line, or n/a: no open PR>
+     → Next: commit or stash the listed files, then re-run /review-change.
+       Untracked, non-ignored harness/toolstate nobody authored for this unit
+       (.engram/, .pi/, .serena/, session files) is committed once or added to
+       .gitignore — named here, never reviewed. A verdict on a workspace whose
+       state the forge cannot see is withheld, not filed. A machine-owned ledger row
+       (`machine-ledger-commit@1`, `LEDGERS.md`) never stops the review: box 5
+       exempts it, never "fix" or revert one.
+     ```
+
+     Run the greps/`git log`/`git status` — don't infer compliance.
+3. **Phase-label and per-phase-doc checks (mechanical, cited where a gate owns
+   them).** The `workflow-discipline` checks that a machine gate now owns are
+   cited through step 2's inventory rows (`commit-format`, `docs-language`,
+   `phase-lint-rules`, `normalizer-order`, …); the retired pass is named by
+   nothing else. What remains a judgment — a commit landed on the default
+   branch, a phase label in prose not `P1, P2, …` — stays under axis `workflow`
+   and is filed as a finding after the same `git log` / diff read step 2's
+   workspace check already ran.
 4. **Applicable pack passes (the finders).** For each axis the matrix +
    footprint mark as relevant, run the workflow's own internal skill for it
    (`review-code`, `review-security`, `review-verify`, `review-design`,

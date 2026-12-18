@@ -1039,6 +1039,76 @@ function reviewMark(unitDir) {
   return { sha: /HEAD ([0-9a-f]{40})/.exec(mark)?.[1] ?? null, carrier: "ledger" };
 }
 
+/**
+ * Issue #972 (S9) — the one-shot route signal.
+ *
+ * `triage-issue` quotes the organic `one-shot` route first when six conditions
+ * could hold (S8); the sensor carries the matching reachable-when fact of its
+ * own: two of the six are already projected here, so the sensor only has to
+ * read them rather than judge anything.
+ *
+ *   - `detail.size_tier.size_tier === "small"` (step 8b) — a few paths, all
+ *     inert or trivially executable; `prose` and `large` both disqualify.
+ *   - a dedicated pre-spec (`docs/pre-spec/<id>.md`) whose `pre-spec@1` block
+ *     declares `questions: none` — the evidence the "no pending design
+ *     decision" condition is stated from (`skills/triage-issue/references/ISSUE_PROCESS.md`).
+ *
+ * When both hold, `/one-shot` joins `next.alternatives` — the published array
+ * (D2b), additive, never a `next.recommended` rewrite and never a new field.
+ * When the route is *not* quoted the reason is stated once in
+ * `detail.workflow_observations` (a condition is unmet), never a silent skip:
+ * the same posture the triage presentation carries.
+ */
+const ONE_SHOT_ROUTE = "/one-shot";
+
+/** The `pre-spec@1` block's `questions:` field for one pre-spec text, or null. */
+function preSpecQuestions(text) {
+  if (typeof text !== "string") return null;
+  const block = [...text.matchAll(/```[a-z]*\n([\s\S]*?)```/gu)].map((match) => match[1]).find(
+    (body) => body.split("\n")[0].trim() === "pre-spec@1",
+  );
+  if (block === undefined) return null;
+  const line = block.split("\n").map((entry) => entry.trim()).find((entry) => entry.startsWith("questions:"));
+  if (line === undefined) return null;
+  return line.slice("questions:".length).trim();
+}
+
+/** The first dedicated pre-spec under `docs/pre-spec/`, newest name, or null. */
+function newestPreSpec() {
+  let names = [];
+  try {
+    names = fs.readdirSync(path.join(PROJECT(), "docs", "pre-spec"), { withFileTypes: true })
+      .filter((entry) => entry.isFile() && entry.name.endsWith(".md"))
+      .map((entry) => entry.name)
+      .sort();
+  } catch {
+    names = [];
+  }
+  if (names.length === 0) return null;
+  const rel = path.join("docs", "pre-spec", names[names.length - 1]);
+  return { rel, questions: preSpecQuestions(readProject(rel)) };
+}
+
+/**
+ * The signal itself: quoted when both conditions hold, else the unmet condition
+ * named. Returns `{ quoted, observation }` — never a command the resolver's own
+ * decision would be rewritten into.
+ */
+function oneShotRouteSignal(sizeTier) {
+  const tier = sizeTier?.size_tier ?? null;
+  if (tier !== "small") {
+    return { quoted: false, observation: `one-shot route not quoted — size_tier is \`${tier ?? "unknown"}\`, not small` };
+  }
+  const preSpec = newestPreSpec();
+  if (preSpec === null) {
+    return { quoted: false, observation: "one-shot route not quoted — no pre-spec under docs/pre-spec/ evidences the conditions" };
+  }
+  if (preSpec.questions === null || !/^none\b/u.test(preSpec.questions)) {
+    return { quoted: false, observation: `one-shot route not quoted — ${preSpec.rel} declares no \`questions: none\`` };
+  }
+  return { quoted: true, observation: `one-shot route quoted — size_tier small and ${preSpec.rel} declares \`questions: none\`` };
+}
+
 /** One level-2 section's body (after its heading line), or null when it is absent. */
 function sectionRange(text, name) {
   const bounds = sectionBounds(text, name);
@@ -2008,6 +2078,36 @@ export async function buildEnvelope({ lastEnvelope = null, compact = false } = {
       }
     : null;
 
+  // Issue #360 — the risk tier of the branch's own change. The classifier reads
+  // the changed paths and their contents (repo evidence only) and this sensor
+  // projects its verdict; the tier is never derived here and never taken from a
+  // model. `next.tier` stays the model-budget tier and is untouched.
+  const riskTier = (() => {
+    const base = (() => {
+      const mergeBase = git("merge-base", "origin/main", "HEAD") ?? git("merge-base", "main", "HEAD");
+      if (mergeBase) return mergeBase;
+      const roots = git("rev-list", "--max-parents=0", "HEAD");
+      return roots ? roots.split("\n").pop() : null;
+    })();
+    const scoped = base === null ? gitState.dirtyFiles.map((line) => line.slice(3).trim()) : (() => {
+      const committed = (git("diff", "--name-only", "--no-renames", base, "HEAD") ?? "").split("\n").filter(Boolean);
+      const dirty = gitState.dirtyFiles.map((line) => line.slice(3).trim());
+      return [...new Set([...committed, ...dirty])].sort();
+    })();
+    const files = new Map(scoped.map((rel) => [rel, readProject(rel) ?? ""]));
+    // The same repo-rooted resolver `ceremony tier classify` passes, so both
+    // callers answer identically for the same scope (issue #384 S3).
+    const verdict = classifyTier(files, { resolve: (rel) => readProject(rel) });
+    return {
+      tier: verdict.tier,
+      reason: verdict.reason,
+      reason_kind: verdict.reason_kind,
+      signals: verdict.signals,
+      task_size: taskSizeOf(verdict.tier),
+      paths_changed: verdict.paths.changed.length,
+    };
+  })();
+
   const designCandidates_ = designCandidates;
   const nextResolution = resolveNext({ nrs, state, startable, designCandidates: designCandidates_, openPrs, untriaged: { count: untriagedNumbers.length, oldest_open: untriagedNumbers.slice(0, 5) }, receiptRows, crash, units, forge, phases, currentBranch: gitState.branch });
   // The resolver's internal branch tag never ships in the envelope.
@@ -2022,6 +2122,18 @@ export async function buildEnvelope({ lastEnvelope = null, compact = false } = {
   observations.push(...repairSignal.observations);
   for (const command of repairSignal.continuations) {
     if (command !== next.recommended && !next.alternatives.includes(command)) next.alternatives.push(command);
+  }
+  // Issue #972 (S9, #826) — the one-shot route joins `next.alternatives` when
+  // the in-scope change is `small` and a pre-spec cut evidences `questions: none`.
+  // Additive widening of the published array only (D2b): `recommended`, `tier`,
+  // `reason` and `candidate_count` are untouched, and the unmet condition is
+  // named in `workflow_observations` rather than skipped silently. The size tier
+  // is the classifier's verdict (projected in `detail`), never a second count.
+  const sizeTier = sizeTierOf(riskTier);
+  const oneShot = oneShotRouteSignal(sizeTier);
+  observations.push(oneShot.observation);
+  if (oneShot.quoted && ONE_SHOT_ROUTE !== next.recommended && !next.alternatives.includes(ONE_SHOT_ROUTE)) {
+    next.alternatives.push(ONE_SHOT_ROUTE);
   }
   // Step 13 — additive advisory: the class-routed triggers the driver can act on
   // now, never reordering `recommended`/`alternatives`/`tier`.
@@ -2090,41 +2202,11 @@ export async function buildEnvelope({ lastEnvelope = null, compact = false } = {
     ? deriveReviewLoopCycles(parseReceipts(readProject(path.join(currentUnitDir, "progress.md"))))
     : { spec: 0, plan: 0 };
 
-  // Issue #360 — the risk tier of the branch's own change. The classifier reads
-  // the changed paths and their contents (repo evidence only) and this sensor
-  // projects its verdict; the tier is never derived here and never taken from a
-  // model. `next.tier` stays the model-budget tier and is untouched.
-  const riskTier = (() => {
-    const base = (() => {
-      const mergeBase = git("merge-base", "origin/main", "HEAD") ?? git("merge-base", "main", "HEAD");
-      if (mergeBase) return mergeBase;
-      const roots = git("rev-list", "--max-parents=0", "HEAD");
-      return roots ? roots.split("\n").pop() : null;
-    })();
-    const scoped = base === null ? gitState.dirtyFiles.map((line) => line.slice(3).trim()) : (() => {
-      const committed = (git("diff", "--name-only", "--no-renames", base, "HEAD") ?? "").split("\n").filter(Boolean);
-      const dirty = gitState.dirtyFiles.map((line) => line.slice(3).trim());
-      return [...new Set([...committed, ...dirty])].sort();
-    })();
-    const files = new Map(scoped.map((rel) => [rel, readProject(rel) ?? ""]));
-    // The same repo-rooted resolver `ceremony tier classify` passes, so both
-    // callers answer identically for the same scope (issue #384 S3).
-    const verdict = classifyTier(files, { resolve: (rel) => readProject(rel) });
-    return {
-      tier: verdict.tier,
-      reason: verdict.reason,
-      reason_kind: verdict.reason_kind,
-      signals: verdict.signals,
-      task_size: taskSizeOf(verdict.tier),
-      paths_changed: verdict.paths.changed.length,
-    };
-  })();
-
   const detail = {
     repository_state: nrs,
     risk_tier: riskTier,
     review_due: reviewDueProjection,
-    size_tier: sizeTierOf(riskTier),
+    size_tier: sizeTier,
     design_candidates: designCandidates_,
     pre_execution: receiptRows,
     review_loop_cycles: reviewLoopCycles,

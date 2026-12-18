@@ -116,6 +116,13 @@ export const DOC_FORMAT_SHAPES: Readonly<Record<string, string>> = Object.freeze
   "unit-doc@3": "settled",
 });
 
+/** A shape that writes no format of its own rides the format of the carrier it
+ *  spells inside (unit 972 D2a: the compressed `size_tier: small` shape is a
+ *  shorter spell of `unit-doc@2`, never a new versioned layout). */
+export const DOC_SHAPE_FORMAT_ALIASES: Readonly<Record<string, DocProvenanceFormat>> = Object.freeze({
+  compressed: "unit-doc@2",
+});
+
 /** The reader verdicts (`doc-provenance-reader-verdict`). */
 export const DOC_PROVENANCE_READER_VERDICTS = ["current", "degrade", "refuse"] as const;
 export type DocProvenanceReaderVerdict = (typeof DOC_PROVENANCE_READER_VERDICTS)[number];
@@ -238,7 +245,7 @@ export function deriveFormat(headings: readonly string[]): DocProvenanceFormat |
   for (const [format, named] of Object.entries(DOC_FORMAT_SHAPES)) {
     if (named === shape) return format as DocProvenanceFormat;
   }
-  return null;
+  return DOC_SHAPE_FORMAT_ALIASES[shape] ?? null;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>

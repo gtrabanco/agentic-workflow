@@ -83,5 +83,7 @@ export function run(args) {
   const handler = REGISTRY[object];
   if (!handler) fail("unknown-object", { object, objects: CEREMONY_OBJECTS });
 
-  handler(op, rest);
+  // Return the handler's answer so an async op (one whose judgment awaits a
+  // lazy import, e.g. `review cite`) can be awaited by the dispatch seam.
+  return handler(op, rest);
 }

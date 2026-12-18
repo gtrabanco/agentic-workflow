@@ -41,6 +41,17 @@ treat its absence as an error. A minimal adopter (prose-only, one-shot) pays
 its chosen slice and nothing else; a full-ceremony adopter's block changes
 nothing.
 
+**When the change is `size_tier: small` and the charter pays `compressed-lane`:**
+the lane runs the compressed one-doc modulation of the `standard` ceremony —
+investigate, design and plan fold into one short unit doc (`## Objective`,
+`## Acceptance criteria`, `## Tasks`), then implement + log, **one fused review
+run**, and **no `audit-pr` session**. The modulation never lowers a `high`
+risk-tier signal and never replaces the expanders: a compressed lane that
+outgrows `small` re-routes to the full ceremony by the existing fail-closed
+rule (the diff-size guard, path-protection and scope guards). Owner:
+`skills/execute-phase/references/risk-tiers.md`'s per-tier table — cited, never
+restated here (IR11).
+
 ## The provenance stamp's `created_by`
 
 `created_by` (issue #747 — *who thought the unit*) is the one stamp field the

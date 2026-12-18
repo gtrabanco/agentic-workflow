@@ -196,3 +196,17 @@ The command reaches `next.continuation` only when the resolver answered its
 nothing-to-do fallback **and** `docRetention.mode` is `archive`: housekeeping never
 outranks an actionable decision, and `keep-all` (the shipped posture) still
 reports the debt without offering the trim.
+
+### `next.alternatives` — the one-shot route signal (issue #972 S9, #826)
+
+`/one-shot` joins `next.alternatives` when two facts the sensor already projects
+hold: `detail.size_tier.size_tier` is `small` (step 8b — `prose` and `large` both
+disqualify) and the newest pre-spec under `docs/pre-spec/` carries a `pre-spec@1`
+block declaring `questions: none` (the evidence the `no pending design decision`
+condition is stated from — `skills/triage-issue/references/ISSUE_PROCESS.md`).
+The addition is deduped and purely additive: `next.recommended`, `next.tier`,
+`next.reason` and `next.candidate_count` are byte-identical with or without it,
+and no new envelope field is minted (D2b — the published array is widened, never
+the schema). When the route is not quoted the unmet condition is named once in
+`detail.workflow_observations`, never a silent skip: the same posture the triage
+presentation carries (`one-shot-quote@1`, #826 S8).

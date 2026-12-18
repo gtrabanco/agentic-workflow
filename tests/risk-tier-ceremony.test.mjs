@@ -286,3 +286,47 @@ test("C5a the passive record is a readback, not a unit doc: no phases, no eviden
   assert.match(reference, /a file, not a unit\s+doc/i, "the passive carrier is not a unit doc");
   assert.doesNotMatch(fenced[1], /phase|evidence table/i, "no phase and no evidence table enters the passive carrier");
 });
+
+// ---------------------------------------------------------------------------
+// C6 — the size tier modulates the standard ceremony (unit 972 S4/S7)
+// ---------------------------------------------------------------------------
+
+test("C6 the per-tier table owns a size_tier:small row — the compressed one-doc lane", () => {
+  // justifies: contract — S4 (#827): `size_tier: small` starts modulating the
+  // lane's ceremony. The per-tier table is that modulation's one home.
+  const reference = read("skills/execute-phase/references/risk-tiers.md");
+  const row = reference.split("\n").find((line) => /^\| `size_tier:small` \|/m.test(line));
+  assert.ok(row, "the per-tier table carries a `size_tier:small` row");
+  assert.match(row, /compressed/i, "the row names the compressed lane it buys");
+  assert.match(row, /fused review/i, "the row names the fused review run");
+  assert.match(row, /no `audit-pr`|no audit-pr/i, "the row names the audit-pr session it does not pay");
+});
+
+test("C6a a high-risk signal is never overridden by the size licence, and the expanders re-route fail-closed", () => {
+  // justifies: failure-path — S7 (#827): the diff-size guard, path-protection
+  // and the scope guard stay as the expanders; a compressed lane that outgrows
+  // `small` re-routes to the full ceremony by the existing fail-closed rule,
+  // and the size licence never overrides a high-risk signal (AC5).
+  const reference = read("skills/execute-phase/references/risk-tiers.md");
+  assert.match(reference, /high-risk signal/i, "the `high` licence rule names the high-risk signal");
+  assert.match(reference, /size licence|size_tier:small/,
+    "the size licence is named beside the high-risk override");
+  for (const guard of ["diff-size guard", "path-protection", "scope guard"]) {
+    assert.ok(reference.includes(guard), `the expander guard \`${guard}\` is named`);
+  }
+  assert.match(reference, /fail-closed|fail closed/i,
+    "the re-route is the existing fail-closed rule, not a new judgement");
+  assert.match(reference, /re-route|reroutes|re-routes/i,
+    "a lane that outgrows `small` re-routes to the full ceremony");
+});
+
+test("C6b the compressed row is a modulation of the tier, never a fourth tier", () => {
+  // justifies: boundary — the tier vocabulary stays the published three; the
+  // size row modulates `standard`, never widens `RISK_TIER_KINDS`.
+  const reference = read("skills/execute-phase/references/risk-tiers.md");
+  assert.match(reference, /^\| `passive` \|.*readback/m, "passive → structural readback");
+  assert.match(reference, /^\| `standard` \|.*unit-doc/m, "standard → the current unit-doc ceremony");
+  assert.match(reference, /^\| `high` \|.*review-change/m, "high → full review-change");
+  const rows = reference.split("\n").filter((line) => /^\| `(passive|standard|high|size_tier:[a-z]+)` \|/.test(line));
+  assert.equal(rows.length, 4, "the table carries the three tiers plus the size_tier:small row, nothing invented");
+});

@@ -56,6 +56,7 @@ test("the contract publishes one versioned id and closed, frozen vocabularies", 
     "review-passes",
     "publish-gate",
     "test-policy",
+    "compressed-lane",
   ]);
   assert.deepEqual([...CEREMONY_PROFILE_ADOPTIONS], ["paid", "discarded"]);
   for (const set of [CEREMONY_PROFILE_PIECES, CEREMONY_PROFILE_ADOPTIONS, CEREMONY_REVIEW_SURFACES, CEREMONY_PROFILE_REFUSALS]) {
