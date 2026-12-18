@@ -11,7 +11,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync, chmodSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 
-import { main } from "../src/fullauto-merge.mjs";
+import { main } from "../src/fullauto-merge.ts";
 
 /** Run the wrapper with both streams captured; no git, no forge, no cwd. */
 function cli(argv) {

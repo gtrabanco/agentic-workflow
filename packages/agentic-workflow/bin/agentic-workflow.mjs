@@ -940,7 +940,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
 
       // ── fullauto-merge — the audited, forge-agnostic merge (unit 554) ────
       case "fullauto-merge": {
-        const { main } = await import("../src/fullauto-merge.mjs");
+        const { main } = await import("../src/fullauto-merge.ts");
         process.exit(main(restArgs));
         break;
       }

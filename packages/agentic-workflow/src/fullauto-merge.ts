@@ -1,5 +1,5 @@
 /**
- * fullauto-merge.mjs — the automated merge wrapper, forge-agnostic since #546 and
+ * fullauto-merge.ts — the automated merge wrapper, forge-agnostic since #546 and
  * one implementation since unit 554.
  *
  * The former `ship-roadmap --fullauto` was the sole automated merge authority and
@@ -41,7 +41,15 @@ const USAGE =
 const DECISION_FILE = "docs/features/SHIP_DECISIONS.md";
 const MERGE_METHODS = Object.freeze(["merge", "squash", "rebase"]);
 
-function run(binary, args, { cwd, env }) {
+/** The options `main` accepts: the env, the cwd and injectable stdout/stderr writers. */
+export interface FullautoMergeOptions {
+  env?: Record<string, string | undefined>;
+  cwd?: string;
+  stdout?: (text: string) => unknown;
+  stderr?: (text: string) => unknown;
+}
+
+function run(binary: string, args: string[], { cwd, env }: { cwd: string; env: Record<string, string | undefined> | undefined }) {
   const result = spawnSync(binary, args, { cwd, env, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
   if (result.status !== 0 || result.error !== undefined) {
     return { ok: false, out: "", err: String(result.stderr ?? result.error?.message ?? "") };
@@ -50,10 +58,10 @@ function run(binary, args, { cwd, env }) {
 }
 
 /** `main(argv)` — the wrapper's receipt and exit code. */
-export function main(argv, options = {}) {
+export function main(argv: string[], options: FullautoMergeOptions = {}): number {
   const { env = process.env, cwd = process.cwd() } = options;
-  const stdout = options.stdout ?? ((text) => process.stdout.write(text));
-  const stderr = options.stderr ?? ((text) => process.stderr.write(text));
+  const stdout = options.stdout ?? ((text: string) => process.stdout.write(text));
+  const stderr = options.stderr ?? ((text: string) => process.stderr.write(text));
 
   let pr = "";
   let runId = "";
@@ -67,7 +75,7 @@ export function main(argv, options = {}) {
       stdout(USAGE);
       return 0;
     }
-    if (!["--pr", "--run-id", "--method", "--remote", "--forge"].includes(arg)) {
+    if (typeof arg !== "string" || !["--pr", "--run-id", "--method", "--remote", "--forge"].includes(arg)) {
       stderr(`fullauto-merge: unknown argument: ${arg}\n`);
       return 2;
     }
@@ -100,7 +108,7 @@ export function main(argv, options = {}) {
     return 1;
   }
 
-  const git = (args) => run("git", args, { cwd, env });
+  const git = (args: string[]) => run("git", args, { cwd, env });
 
   // The forge is a fact about the remote being merged into.
   const remoteUrl = git(["remote", "get-url", remote]);
@@ -115,7 +123,7 @@ export function main(argv, options = {}) {
     stderr(USAGE);
     return 2;
   }
-  const forge = detected.forge;
+  const forge: string = detected.forge ?? "";
   const carrier = forgeCli(forge);
   if (!carrier.ok) {
     fail(stderr, `the ${forge} forge has no CLI carrier`);
@@ -123,7 +131,7 @@ export function main(argv, options = {}) {
   }
   const required = requireForgeCli(forge, { env });
   if (!required.ok) {
-    fail(stderr, required.message.replace(/^agentic-workflow: /u, ""));
+    fail(stderr, (required.message ?? "").replace(/^agentic-workflow: /u, ""));
     return 1;
   }
 
@@ -158,8 +166,8 @@ export function main(argv, options = {}) {
     fail(stderr, `the ${forge} forge could not answer for the comments of PR ${pr}`);
     return 1;
   }
-  const document = viewed.document;
-  document.comments = [...(document.comments ?? []), ...notes.notes];
+  const document = (viewed as { document: Record<string, any> }).document;
+  document.comments = [...(document.comments ?? []), ...((notes as { notes: { body?: string }[] }).notes)];
 
   const headSha = document.headRefOid;
   const remoteBase = document.baseRefName;
@@ -174,15 +182,15 @@ export function main(argv, options = {}) {
     fail(stderr, "PR head is unavailable");
     return 1;
   }
-  if (remoteBase !== base.branch) {
+  if (remoteBase !== (base as { branch?: string }).branch) {
     fail(stderr, "PR base is not the forge default branch");
     return 1;
   }
 
   const auditMarker = `<!-- audit-pr:merge-ready sha=${headSha} -->`;
   const marker = `<!-- agentic-workflow:automerge head=${headSha} -->`;
-  const hasMarker = (bodies, needle) => bodies.some((body) => typeof body === "string" && body.includes(needle));
-  const commentBodies = (entry) => (entry.comments ?? []).map((note) => note?.body ?? "");
+  const hasMarker = (bodies: string[], needle: string) => bodies.some((body) => typeof body === "string" && body.includes(needle));
+  const commentBodies = (entry: { comments?: { body?: string }[] }) => (entry.comments ?? []).map((note) => note?.body ?? "");
 
   if (!hasMarker(commentBodies(document), auditMarker)) {
     fail(stderr, "fresh SHA-bound audit MERGE-READY evidence is unavailable");
@@ -203,7 +211,7 @@ export function main(argv, options = {}) {
     return 1;
   }
 
-  const postComment = (mergeSha) => {
+  const postComment = (mergeSha: string): boolean => {
     const body = [
       marker,
       "## agentic-workflow: auto-merged",
@@ -217,7 +225,7 @@ export function main(argv, options = {}) {
       "",
     ].join("\n");
     const posted = comment(forge, pr, body, { env, cwd });
-    if (!posted.ok) fail(stderr, posted.message.replace(/^agentic-workflow: /u, ""));
+    if (!posted.ok) fail(stderr, String((posted as { message?: string }).message ?? "").replace(/^agentic-workflow: /u, ""));
     return posted.ok;
   };
 
@@ -225,7 +233,7 @@ export function main(argv, options = {}) {
     // An idempotent retry: reconcile the trail, never duplicate it.
     if (!hasMarker(commentBodies(document), marker)) {
       const merged = prJson(forge, pr, { env, cwd });
-      const mergeSha = merged.ok ? (merged.document.mergeCommit?.oid ?? "") : "";
+      const mergeSha = merged.ok ? ((merged as { document: { mergeCommit?: { oid?: string } } }).document.mergeCommit?.oid ?? "") : "";
       if (!postComment(mergeSha)) return 1;
     }
     stdout(`MERGED ${prUrl} @ ${headSha} (already merged; comment reconciled)\n`);
@@ -248,7 +256,7 @@ export function main(argv, options = {}) {
       return 1;
     }
   } else {
-    const green = checks.every((check) => {
+    const green = checks.every((check: { conclusion?: string; state?: string }) => {
       const result = String(check?.conclusion ?? check?.state ?? "").toUpperCase();
       return ["SUCCESS", "NEUTRAL", "SKIPPED"].includes(result);
     });
@@ -279,18 +287,18 @@ export function main(argv, options = {}) {
     }
 
     const reread = prJson(forge, pr, { env, cwd });
-    if (!reread.ok || reread.document.state !== "MERGED") {
+    if (!reread.ok || (reread as { document: { state?: string } }).document.state !== "MERGED") {
       fail(stderr, "forge did not report the PR as merged");
       return 1;
     }
     // A forge whose CLI cannot pin the head at merge time is verified here instead:
     // the merged PR must still be the one that was audited.
-    if (reread.document.headRefOid !== headSha) {
+    if ((reread as { document: { headRefOid?: string } }).document.headRefOid !== headSha) {
       fail(stderr, "the forge merged a different head than the audited one");
       return 1;
     }
-    const mergeSha = reread.document.mergeCommit?.oid ?? "";
-    if (!hasMarker(commentBodies(reread.document), marker)) {
+    const mergeSha = (reread as { document: { mergeCommit?: { oid?: string } } }).document.mergeCommit?.oid ?? "";
+    if (!hasMarker(commentBodies((reread as { document: { comments?: { body?: string }[] } }).document), marker)) {
       if (!postComment(mergeSha)) return 1;
     }
     stdout(`MERGED ${prUrl} @ ${mergeSha}\n`);
@@ -300,6 +308,6 @@ export function main(argv, options = {}) {
   }
 }
 
-function fail(stderr, message) {
+function fail(stderr: (text: string) => unknown, message: string): void {
   stderr(`fullauto-merge: ${message}\n`);
 }
