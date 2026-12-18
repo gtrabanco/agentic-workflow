@@ -22,7 +22,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import * as schemaRuntime from "@gtrabanco/agentic-workflow-schema";
-import { sha256HexSync } from "../../digest.mjs";
+import { sha256HexSync } from "../../digest.ts";
 import {
   FIX_INDEX_DOCUMENT,
   ROADMAP_FEATURES_HEADING,

@@ -35,7 +35,7 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 
-import { sha256HexSync } from "../digest.mjs";
+import { sha256HexSync } from "../digest.ts";
 import {
   changedPathsBetween,
   isCeremonyBookkeeping,

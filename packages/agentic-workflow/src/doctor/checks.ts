@@ -25,7 +25,7 @@ import { discoverConfigExtensions } from "../config/discovery.mjs";
 import { divergenceForText } from "../config/materialize.mjs";
 import { sectionFiles } from "../config/store.mjs";
 import { RUNNER_CANDIDATES, renderInvocation } from "../runner/resolve.ts";
-import { readShippedResource } from "../shipped-resource.mjs";
+import { readShippedResource } from "../shipped-resource.ts";
 import { crateEntryRest } from "../crate-entry.mjs";
 import { COMPANION_PAIRINGS, GH_PR_EDIT_FLOOR, NODE_ENGINE } from "./vocabulary.ts";
 import { evaluateRelay, relayEvidence } from "./relay.ts";

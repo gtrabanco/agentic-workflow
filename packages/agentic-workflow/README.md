@@ -1432,7 +1432,7 @@ one tree register the same commands in the same order.
 
 `contractVersion` is required and closed: an absent, unknown or too-new value is
 a typed refusal naming the version this install loads (`EXTENSION_CONTRACT_VERSION`,
-`src/extensions/contract.mjs`). `module` names
+`src/extensions/contract.ts`). `module` names
 the file inside the extension's own directory and may not escape it. `summary`
 and `family` are author metadata: the `help` row a command publishes is the
 `help` block on its own registration (next section) — the descriptor never
@@ -1490,7 +1490,7 @@ registerRunnerCommand({
 ```
 
 `outputSchema` is the **success** branch only. The failure shape is published
-once — `EXTENSION_TOOL_ERROR_SCHEMA` in `src/extensions/contract.mjs`, `{ ok:
+once — `EXTENSION_TOOL_ERROR_SCHEMA` in `src/extensions/contract.ts`, `{ ok:
 false, error }` — and the seam composes `{ oneOf: [declared, that] }`, so a
 throwing `execute` answers the declared error branch as data instead of an
 exception into the caller. `parameters` is optional (a tool that takes nothing
@@ -1531,7 +1531,7 @@ crate owns only the descriptor half.
 
 The registry contract's closed vocabulary is the block below — one row per state,
 in the set's own order. `EXTENSION_STATES` — declared by
-`@gtrabanco/agentic-workflow-schema` and re-exported by `src/extensions/contract.mjs` —
+`@gtrabanco/agentic-workflow-schema` and re-exported by `src/extensions/contract.ts` —
 is the value set it renders, and the guide's `normative-surfaces@1` inventory declares
 both surfaces, so this block is the contract's one ordered rendering.
 
@@ -1545,7 +1545,7 @@ refused | the seam declined a registration (collision, malformed row) | the seam
 failed | the module failed on import or `register()` threw | the runtime error
 ```
 
-`EXTENSION_CONTRACT_VERSION` is published by `src/extensions/contract.mjs` and
+`EXTENSION_CONTRACT_VERSION` is published by `src/extensions/contract.ts` and
 `EXTENSION_STATES` by the schema package (the crate re-exports it), so a consumer
 reads the version and the state set
 instead of restating them. What a session found is a diagnostic: it prints on

@@ -8,7 +8,7 @@
  * the owning twin, so every shape has exactly one projection home.
  */
 
-export type { ExtensionDescriptor } from "./extensions/contract.mjs";
+export type { ExtensionDescriptor } from "./extensions/contract.ts";
 
 export {
   EXTENSION_CONTRACT_VERSION,
@@ -18,7 +18,7 @@ export {
   EXTENSION_TOOL_ERROR_SCHEMA,
   validateExtensionDescriptor,
   extensionModuleName,
-} from "./extensions/contract.mjs";
+} from "./extensions/contract.ts";
 
 export type { DeferredToolSpec, RunnerRegistrationSpec, RunnerRegistrationTool } from "./runner/registry.mjs";
 

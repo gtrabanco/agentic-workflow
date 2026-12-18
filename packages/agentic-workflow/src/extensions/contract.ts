@@ -1,5 +1,5 @@
 /**
- * contract.mjs — the published extension contract (issue #859, D3).
+ * contract.ts — the published extension contract (issue #859, D3).
  *
  * An extension is a project-declared directory, `.agentic-workflow/extensions/
  * <name>/`, carrying one `extension.json` descriptor and one ES module. The
@@ -46,6 +46,22 @@ export const EXTENSION_CONTRACT_VERSION = 1;
  */
 export { EXTENSION_STATES };
 
+/**
+ * One extension's descriptor — the parsed `extension.json`.
+ */
+export interface ExtensionDescriptor {
+  /** The descriptor version this install loads. */
+  contractVersion: number;
+  /** The kebab-case subcommand the extension registers. */
+  command: string;
+  /** The `.mjs` inside the extension's directory (default `<command>.mjs`). */
+  module?: string;
+  /** Author metadata — the session record's fallback. */
+  summary?: string;
+  /** Author metadata — the help row's family comes from the registration. */
+  family?: string;
+}
+
 /** Where an extension's descriptor and module live, relative to the project root. */
 export const EXTENSIONS_DIR = ".agentic-workflow/extensions";
 
@@ -70,14 +86,26 @@ export const EXTENSION_TOOL_ERROR_SCHEMA = Object.freeze({
     ok: { const: false },
     error: { type: "string", description: "the failure's own message, verbatim" },
   },
-});
+}) as unknown as {
+  readonly type: "object";
+  readonly additionalProperties: false;
+  readonly required: readonly ["ok", "error"];
+  readonly properties: {
+    readonly ok: { readonly const: false };
+    readonly error: { readonly type: "string"; readonly description: string };
+  };
+};
 
 /** What a deferred tool's `parameters` falls back to: no input beyond the call itself. */
 export const EXTENSION_TOOL_EMPTY_PARAMETERS = Object.freeze({
   type: "object",
   additionalProperties: false,
   properties: {},
-});
+}) as unknown as {
+  readonly type: "object";
+  readonly additionalProperties: false;
+  readonly properties: Record<string, never>;
+};
 
 /** The name shape an extension directory may carry — the subcommand shape, hoisted. */
 const EXTENSION_NAME_SHAPE = /^[a-z][a-z0-9-]*$/;
@@ -115,38 +143,43 @@ const MODULE_SPECIFIER = /^\.?\/?[A-Za-z0-9][A-Za-z0-9._-]*\.mjs$/u;
  * @param {string} [name] the directory name the descriptor was read from
  * @returns {string[]} refusal reasons, in field order
  */
-export function validateExtensionDescriptor(value, name, contractVersion = EXTENSION_CONTRACT_VERSION) {
-  const reasons = [];
+export function validateExtensionDescriptor(
+  value: unknown,
+  name?: string,
+  contractVersion: number = EXTENSION_CONTRACT_VERSION,
+): string[] {
+  const reasons: string[] = [];
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return ["the descriptor is not a JSON object"];
   }
-  if (value.contractVersion === undefined) {
+  const descriptor = value as Record<string, unknown>;
+  if (descriptor.contractVersion === undefined) {
     reasons.push(`contractVersion is required — this install loads extension contract version ${contractVersion}`);
-  } else if (value.contractVersion !== contractVersion) {
+  } else if (descriptor.contractVersion !== contractVersion) {
     reasons.push(
-      `contractVersion ${JSON.stringify(value.contractVersion)} is not supported — this install loads extension contract version ${contractVersion}`,
+      `contractVersion ${JSON.stringify(descriptor.contractVersion)} is not supported — this install loads extension contract version ${contractVersion}`,
     );
   }
-  if (typeof value.name !== "string" || !EXTENSION_NAME_SHAPE.test(value.name)) {
-    reasons.push(`name ${JSON.stringify(value.name ?? null)} is not a kebab-case extension name`);
-  } else if (typeof name === "string" && value.name !== name) {
-    reasons.push(`name "${value.name}" does not match its directory "${name}" — the directory is the identity`);
+  if (typeof descriptor.name !== "string" || !EXTENSION_NAME_SHAPE.test(descriptor.name)) {
+    reasons.push(`name ${JSON.stringify(descriptor.name ?? null)} is not a kebab-case extension name`);
+  } else if (typeof name === "string" && descriptor.name !== name) {
+    reasons.push(`name "${descriptor.name}" does not match its directory "${name}" — the directory is the identity`);
   }
-  if (typeof value.command !== "string" || !EXTENSION_NAME_SHAPE.test(value.command)) {
-    reasons.push(`command ${JSON.stringify(value.command ?? null)} is not a kebab-case subcommand name`);
+  if (typeof descriptor.command !== "string" || !EXTENSION_NAME_SHAPE.test(descriptor.command)) {
+    reasons.push(`command ${JSON.stringify(descriptor.command ?? null)} is not a kebab-case subcommand name`);
   }
-  if (value.module !== undefined && (typeof value.module !== "string" || !MODULE_SPECIFIER.test(value.module))) {
+  if (descriptor.module !== undefined && (typeof descriptor.module !== "string" || !MODULE_SPECIFIER.test(descriptor.module))) {
     reasons.push(
-      `module ${JSON.stringify(value.module)} must be a single .mjs file name inside the extension's own directory — an extension never loads code from outside it`,
+      `module ${JSON.stringify(descriptor.module)} must be a single .mjs file name inside the extension's own directory — an extension never loads code from outside it`,
     );
   }
-  if (value.summary !== undefined && (typeof value.summary !== "string" || value.summary.trim() === "")) {
+  if (descriptor.summary !== undefined && (typeof descriptor.summary !== "string" || descriptor.summary.trim() === "")) {
     reasons.push("summary must be a non-empty string when it is declared");
   }
-  if (value.family !== undefined && typeof value.family !== "string") {
+  if (descriptor.family !== undefined && typeof descriptor.family !== "string") {
     reasons.push("family must be a shipped help family name when it is declared");
   }
-  if (value.writes !== undefined) {
+  if (descriptor.writes !== undefined) {
     reasons.push(
       "writes is refused: an extension registers commands, it never writes the crate's shipped bytes — the key names no capability the seam grants",
     );
@@ -161,6 +194,6 @@ export function validateExtensionDescriptor(value, name, contractVersion = EXTEN
  * @param {ExtensionDescriptor} descriptor
  * @returns {string}
  */
-export function extensionModuleName(descriptor) {
+export function extensionModuleName(descriptor: ExtensionDescriptor): string {
   return typeof descriptor.module === "string" ? descriptor.module : `${descriptor.command}.mjs`;
 }

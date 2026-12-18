@@ -1,5 +1,5 @@
 /**
- * index.mjs — the crate's public library surface (issue #859 P3).
+ * index.ts — the crate's public library surface (issue #859 P3).
  *
  * The crate was spawnable for years; this entry is the other consumption
  * shape: a JS or TS consumer imports `@gtrabanco/agentic-workflow` and gets
@@ -21,7 +21,7 @@ export {
   EXTENSION_TOOL_ERROR_SCHEMA,
   validateExtensionDescriptor,
   extensionModuleName,
-} from "./extensions/contract.mjs";
+} from "./extensions/contract.ts";
 
 export {
   registryRefusal,

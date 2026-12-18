@@ -15,7 +15,7 @@
 import { readFileSync } from "node:fs";
 
 import { CHECK_PROBES } from "./checks.ts";
-import { readShippedResource } from "../shipped-resource.mjs";
+import { readShippedResource } from "../shipped-resource.ts";
 import { INVENTORY_SOURCE, parseInventory } from "./inventory.ts";
 import { realOps } from "./probes.ts";
 import type { HostOps, RealOpsOptions } from "./probes.ts";

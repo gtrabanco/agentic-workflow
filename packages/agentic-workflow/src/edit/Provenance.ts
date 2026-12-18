@@ -48,7 +48,7 @@ import {
 } from "@gtrabanco/agentic-workflow-schema";
 
 import { resolveUnitDocShape } from "./schema.ts";
-import { readShippedResource } from "../shipped-resource.mjs";
+import { readShippedResource } from "../shipped-resource.ts";
 
 export {
   CURRENT_READER,

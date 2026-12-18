@@ -49,11 +49,11 @@ import {
   EXTENSIONS_DIR,
   extensionModuleName,
   validateExtensionDescriptor,
-} from "../extensions/contract.mjs";
+} from "../extensions/contract.ts";
 import { registryRefusal, registerRunnerCommand, resetRunnerRegistry, resolveRunnerRegistry } from "./registry.ts";
 import type { RunnerRegistrationSpec } from "./registry.ts";
 
-export { EXTENSION_CONTRACT_VERSION, EXTENSION_STATES, EXTENSIONS_DIR, EXTENSION_DESCRIPTOR_FILE } from "../extensions/contract.mjs";
+export { EXTENSION_CONTRACT_VERSION, EXTENSION_STATES, EXTENSIONS_DIR, EXTENSION_DESCRIPTOR_FILE } from "../extensions/contract.ts";
 
 /** The consent state one project declares. */
 export interface ConsentState {

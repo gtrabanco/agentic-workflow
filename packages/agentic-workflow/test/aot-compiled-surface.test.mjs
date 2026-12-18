@@ -113,13 +113,13 @@ test("C3: driverCommand names the executable, not a script the runtime has to st
 /* --------------------------------------- C4: the crate's digest is a static edge */
 
 test("C4: the crate's digest adapter is a static node:crypto edge, not the duck-typed lookup", () => {
-  const source = read("src/digest.mjs");
+  const source = read("src/digest.ts");
   assert.match(source, /from "node:crypto"/u, "the static import is a literal module edge the trim analyzer keeps");
   assert.equal(/getBuiltinModule/u.test(source), false, "no duck-typed builtin lookup on the compiled surface");
 });
 
 test("C4: the three crate sites digest through the static adapter and agree with a reference", async () => {
-  const { sha256HexSync } = await import("../src/digest.mjs");
+  const { sha256HexSync } = await import("../src/digest.ts");
   const { createHash } = await import("node:crypto");
   const reference = createHash("sha256").update("abc", "utf8").digest("hex");
   assert.equal(sha256HexSync("abc"), reference);
@@ -128,14 +128,14 @@ test("C4: the three crate sites digest through the static adapter and agree with
     "src/repair-receipt/index.mjs",
     "src/runner/sensors/workflow-status.ts",
   ]) {
-    assert.match(read(file), /digest\.mjs/u, `${file} digests through the crate's static adapter`);
+    assert.match(read(file), /digest\.ts/u, `${file} digests through the crate's static adapter`);
   }
 });
 
 /* ------------------------------------------- C5: shipped resources in both modes */
 
 test("C5: readShippedResource answers the source-relative path and falls back to the bundle name", async () => {
-  const { readShippedResource } = await import("../src/shipped-resource.mjs");
+  const { readShippedResource } = await import("../src/shipped-resource.ts");
   const moduleUrl = new URL("../src/doctor/checks.ts", import.meta.url).href;
   const text = readShippedResource("../../package.json", { moduleUrl });
   assert.equal(JSON.parse(text).name, "@gtrabanco/agentic-workflow", "source mode answers the crate manifest");
@@ -150,6 +150,6 @@ test("C5: readShippedResource answers the source-relative path and falls back to
 
 test("C5: the crate reads its catalog, crate version and README through the shipped-resource helper", () => {
   for (const file of ["src/doctor/doctor.ts", "src/doctor/checks.ts", "src/runner/resolve.ts", "src/runner/unit-route.ts"]) {
-    assert.match(read(file), /shipped-resource\.mjs/u, `${file} routes its shipped resource through the helper`);
+    assert.match(read(file), /shipped-resource\.ts/u, `${file} routes its shipped resource through the helper`);
   }
 });

@@ -12,7 +12,7 @@ import { existsSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync }
 import os from "node:os";
 import path from "node:path";
 
-import { TMPDIR_CANDIDATES, mktempFile, tmpdir } from "../src/temp.mjs";
+import { TMPDIR_CANDIDATES, mktempFile, tmpdir } from "../src/temp.ts";
 
 const scratch = mkdtempSync(path.join(os.tmpdir(), "aw-temp-suite-"));
 test.after(() => rmSync(scratch, { recursive: true, force: true }));

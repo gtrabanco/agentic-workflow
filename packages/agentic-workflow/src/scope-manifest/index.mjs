@@ -41,7 +41,7 @@ import process from "node:process";
 // Inside the crate the schema package is the dependency (issue #553): the
 // repo-relative `packages/agentic-workflow-schema/dist` path has no meaning in a
 // target project, and the package name is what both entry points resolve.
-import { sha256HexSync } from "../digest.mjs";
+import { sha256HexSync } from "../digest.ts";
 
 /** The one contract version this tool emits and its consumers read. */
 export const SCOPE_MANIFEST_CONTRACT = "scope-manifest-v1";

@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/agentic-workflow/src/shipped-resource.mjs,packages/agentic-workflow/src/runner/ceremony/review.ts,packages/agentic-workflow/src/runner/ceremony/unit.ts,packages/agentic-workflow/src/runner/ceremony/plan.ts,packages/agentic-workflow/src/audit-pr-gate/index.mjs,packages/agentic-workflow/src/unit-lineage/index.mjs,packages/agentic-workflow/src/promise-coherence/index.mjs,packages/agentic-workflow/src/forge-read/shim.mjs,packages/agentic-workflow/src/doctor/checks.ts obligations=boundary,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/shipped-resource.ts,packages/agentic-workflow/src/runner/ceremony/review.ts,packages/agentic-workflow/src/runner/ceremony/unit.ts,packages/agentic-workflow/src/runner/ceremony/plan.ts,packages/agentic-workflow/src/audit-pr-gate/index.mjs,packages/agentic-workflow/src/unit-lineage/index.mjs,packages/agentic-workflow/src/promise-coherence/index.mjs,packages/agentic-workflow/src/forge-read/shim.mjs,packages/agentic-workflow/src/doctor/checks.ts obligations=boundary,failure-path
 
 /**
  * aot-compiled-parity.test.mjs — unit 1011, the compiled-mode parity of the
@@ -45,7 +45,7 @@ const read = (relative) => fs.readFileSync(path.join(CRATE, relative), "utf8");
 
 test("D1: the topology catalog resolves through the shipped-resource helper, not a raw module URL", () => {
   const source = read("src/runner/ceremony/review.ts");
-  assert.match(source, /shipped-resource\.mjs/u, "the ceremony review module imports the shipped-resource helper");
+  assert.match(source, /shipped-resource\.ts/u, "the ceremony review module imports the shipped-resource helper");
   assert.equal(
     /new URL\("\.\.\/catalog\.json", import\.meta\.url\)/u.test(source),
     false,
@@ -54,7 +54,7 @@ test("D1: the topology catalog resolves through the shipped-resource helper, not
 });
 
 test("D1: a bundled module URL answers the same catalog a source module URL answers (F1 reproducer)", async () => {
-  const { readShippedResource } = await import("../src/shipped-resource.mjs");
+  const { readShippedResource } = await import("../src/shipped-resource.ts");
   // The bundle root carries the catalog under its own basename and nothing else.
   const bundleDir = fs.mkdtempSync(path.join(scratch, "bundle-"));
   const tracker = path.join(CRATE, "src", "runner", "catalog.json");

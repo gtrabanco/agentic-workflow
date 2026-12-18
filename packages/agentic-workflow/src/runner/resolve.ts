@@ -30,7 +30,7 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { delimiter, join } from "node:path";
-import { readShippedResource } from "../shipped-resource.mjs";
+import { readShippedResource } from "../shipped-resource.ts";
 
 /** The shape this module publishes; the crate suite pins it to its siblings. */
 export const RESOLVER_CONTRACT_ID = "runner-resolver@1";

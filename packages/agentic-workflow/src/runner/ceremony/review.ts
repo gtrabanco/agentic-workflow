@@ -27,7 +27,7 @@ import { pathToFileURL } from "node:url";
 import { PRE_EXECUTION_FINDING_CLASSES, PASS_NAMES } from "@gtrabanco/agentic-workflow-schema";
 import { recordedTier } from "./tier.ts";
 import { BUDGET_CONTRACT } from "../../correction-budget/index.mjs";
-import { shippedResourcePath } from "../../shipped-resource.mjs";
+import { shippedResourcePath } from "../../shipped-resource.ts";
 import { main as citeMain } from "../../review-citation/index.mjs";
 
 /** The published class/route vocabularies a classified finding must satisfy.

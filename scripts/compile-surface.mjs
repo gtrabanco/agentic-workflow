@@ -32,7 +32,7 @@ export const MIN_COMPILE_BUN_VERSION = "1.5.0";
  * The shipped resources the compiled bundle reads (S3). Every one of these is
  * a `readShippedResource` call site in the crate; the compiled bundle flattens
  * every module to `$bunfs/root/`, so `--asset <path>` embeds each at the bundle
- * root under its own basename and `src/shipped-resource.mjs` resolves it there.
+ * root under its own basename and `src/shipped-resource.ts` resolves it there.
  * A read added without its asset fails inside the binary with ENOENT.
  */
 export const COMPILE_ASSETS = Object.freeze([

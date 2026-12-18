@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/agentic-workflow/package.json,packages/agentic-workflow/src/index.mjs,packages/agentic-workflow/src/index.d.mts,packages/agentic-workflow/src/runner/registry.ts obligations=contract,distribution-contract
+// test-obligation: protects=packages/agentic-workflow/package.json,packages/agentic-workflow/src/index.ts,packages/agentic-workflow/src/index.d.mts,packages/agentic-workflow/src/runner/registry.ts obligations=contract,distribution-contract
 /**
  * runner.exports.test.mjs — issue #859 P3: the versioned, typed library surface.
  *
@@ -24,7 +24,7 @@
  * suite edit, visible in review.
  *
  * Written red-first (IR4): the crate's package.json carries no `exports` map
- * and no `src/index.mjs` when these cases were committed.
+ * and no `src/index.ts` when these cases were committed.
  */
 
 import { readFileSync, existsSync } from "node:fs";
@@ -43,7 +43,7 @@ const pkg = JSON.parse(readFileSync(join(PKG_DIR, "package.json"), "utf8"));
  * condition answers with; `types`, when present, is its `.d.mts` twin.
  */
 const MAP = {
-  ".": { types: "src/index.d.mts", runtime: "src/index.mjs" },
+  ".": { types: "src/index.d.mts", runtime: "src/index.ts" },
   "./bin/agentic-workflow.mjs": { runtime: "bin/agentic-workflow.mjs" },
   "./package.json": { runtime: "package.json" },
   "./config/api": { types: "src/config/api.d.mts", runtime: "src/config/api.mjs" },
@@ -53,7 +53,7 @@ const MAP = {
   "./doc/embeddings": { types: "src/doc/embeddings.d.mts", runtime: "src/doc/embeddings.ts" },
   "./doc/retrieval": { types: "src/doc/retrieval.d.mts", runtime: "src/doc/retrieval.ts" },
   "./doc/section-locator": { types: "src/doc/section-locator.d.mts", runtime: "src/doc/section-locator.ts" },
-  "./extensions/contract": { types: "src/extensions/contract.d.mts", runtime: "src/extensions/contract.mjs" },
+  "./extensions/contract": { types: "src/extensions/contract.d.mts", runtime: "src/extensions/contract.ts" },
   "./guard/git-identity": { types: "src/guard/git-identity.d.mts", runtime: "src/guard/git-identity.ts" },
   "./journal/fragment": { types: "src/journal/fragment.d.mts", runtime: "src/journal/fragment.ts" },
   "./log/publish": { types: "src/log/publish.d.mts", runtime: "src/log/publish.ts" },

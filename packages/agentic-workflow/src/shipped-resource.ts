@@ -17,21 +17,26 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+/** Where a caller's own module URL comes from; defaults to the caller's `.ts` module. */
+export interface ShippedResourceOptions {
+  moduleUrl?: string;
+}
+
 /**
  * Read one shipped crate resource.
  *
- * @param {string} relativeToModule - the path to the resource as the caller
+ * @param relativeToModule - the path to the resource as the caller
  *   spells it today, relative to the caller's own module URL
  *   (`../../package.json` from `src/doctor/checks.ts`).
- * @param {{ moduleUrl?: string }} [options] - the caller's `import.meta.url`.
- * @returns {string} the file's text.
+ * @param options - the caller's `import.meta.url`.
+ * @returns the file's text.
  */
-export function readShippedResource(relativeToModule, { moduleUrl = import.meta.url } = {}) {
+export function readShippedResource(relativeToModule: string, { moduleUrl = import.meta.url }: ShippedResourceOptions = {}): string {
   const sourcePath = fileURLToPath(new URL(relativeToModule, moduleUrl));
   try {
     return fs.readFileSync(sourcePath, "utf8");
   } catch (error) {
-    if (error.code !== "ENOENT") throw error;
+    if ((error as { code?: string }).code !== "ENOENT") throw error;
   }
   // Compiled mode: `--asset <path>` lands the file at the bundle root by its
   // own name, so `./name` from any bundled module resolves it.
@@ -46,7 +51,7 @@ export function readShippedResource(relativeToModule, { moduleUrl = import.meta.
  * this instead of spelling `fileURLToPath` themselves, so the compiled surface
  * stays readable.
  */
-export function shippedResourcePath(relativeToModule, { moduleUrl = import.meta.url } = {}) {
+export function shippedResourcePath(relativeToModule: string, { moduleUrl = import.meta.url }: ShippedResourceOptions = {}): string {
   const sourcePath = fileURLToPath(new URL(relativeToModule, moduleUrl));
   if (fs.existsSync(sourcePath)) return sourcePath;
   const bundledPath = fileURLToPath(new URL(`./${path.basename(relativeToModule)}`, moduleUrl));

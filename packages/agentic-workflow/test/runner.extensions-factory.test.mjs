@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/agentic-workflow/src/runner/registry.ts,packages/agentic-workflow/src/extensions/contract.mjs obligations=contract,failure-path,determinism
+// test-obligation: protects=packages/agentic-workflow/src/runner/registry.ts,packages/agentic-workflow/src/extensions/contract.ts obligations=contract,failure-path,determinism
 
 /**
  * runner.extensions-factory.test.mjs — issue #859 P4 (AC-4): an extension's
@@ -274,7 +274,7 @@ test("FAC-4 a malformed tool block is a typed refusal against its own extension,
 test("FAC-5 a throwing execute answers the published error branch instead of throwing into the caller", async () => {
   const { loadExtensions } = await import(src("extensions.ts"));
   const registry = await import(src("registry.ts"));
-  const { EXTENSION_TOOL_ERROR_SCHEMA } = await import(contract("contract.mjs"));
+  const { EXTENSION_TOOL_ERROR_SCHEMA } = await import(contract("contract.ts"));
   const root = project({ consent: { enabled: true, consent: ["throws"] } });
   await fresh();
   addExtension(root, {

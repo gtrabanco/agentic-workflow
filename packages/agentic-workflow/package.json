@@ -13,8 +13,8 @@
   "exports": {
     ".": {
       "types": "./src/index.d.mts",
-      "import": "./src/index.mjs",
-      "require": "./src/index.mjs"
+      "import": "./src/index.ts",
+      "require": "./src/index.ts"
     },
     "./bin/agentic-workflow.mjs": "./bin/agentic-workflow.mjs",
     "./config/api": {
@@ -54,8 +54,8 @@
     },
     "./extensions/contract": {
       "types": "./src/extensions/contract.d.mts",
-      "import": "./src/extensions/contract.mjs",
-      "require": "./src/extensions/contract.mjs"
+      "import": "./src/extensions/contract.ts",
+      "require": "./src/extensions/contract.ts"
     },
     "./guard/git-identity": {
       "types": "./src/guard/git-identity.d.mts",
@@ -156,7 +156,7 @@
     }
   },
   "types": "./src/index.d.mts",
-  "main": "./src/index.mjs",
+  "main": "./src/index.ts",
   "bin": {
     "agentic-workflow": "./bin/agentic-workflow.mjs"
   },

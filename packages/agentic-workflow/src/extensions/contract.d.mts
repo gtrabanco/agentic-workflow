@@ -1,5 +1,5 @@
 /**
- * contract.d.mts — the type projection of `extensions/contract.mjs`, the
+ * contract.d.mts — the type projection of `extensions/contract.ts`, the
  * versioned extension contract (issue #859 P2/P3).
  *
  * Same rule as every twin: a projection of what the module exports, compared

@@ -11,6 +11,6 @@
 import { createHash } from "node:crypto";
 
 /** Lowercase 64-hex SHA-256 of UTF-8 text, computed without awaiting. */
-export function sha256HexSync(data) {
+export function sha256HexSync(data: unknown): string {
   return createHash("sha256").update(String(data), "utf8").digest("hex");
 }

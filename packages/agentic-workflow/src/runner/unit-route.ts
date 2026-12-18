@@ -29,7 +29,7 @@ import path from "node:path";
 import process from "node:process";
 import { UNIT_DOC_SECTION_SHAPES, normalizeRelaySeam } from "@gtrabanco/agentic-workflow-schema";
 
-import { readShippedResource } from "../shipped-resource.mjs";
+import { readShippedResource } from "../shipped-resource.ts";
 import { createConfigApi } from "../config/api.mjs";
 
 import { parseUnitDocPhases, loggedPhases, parseLog, parseSpecs, sectionText, sectionBounds } from "./unit-doc-phases.ts";

@@ -32,7 +32,7 @@ import { runDoctor } from "../doctor/doctor.ts";
 import { charterSectionOf, readCeremonyProfile } from "../runner/ceremony-profile.ts";
 import { recordedTier } from "../runner/ceremony/tier.ts";
 import { UNIT_HOMES } from "./mine.ts";
-import { readShippedResource } from "../shipped-resource.mjs";
+import { readShippedResource } from "../shipped-resource.ts";
 import { BATTERY_CONTRACT, DoctorRefusal, SKILLS_ROOT_ENV } from "./vocabulary.ts";
 
 /** The tree-relative pin path — the launcher pin the installed skills cite. */

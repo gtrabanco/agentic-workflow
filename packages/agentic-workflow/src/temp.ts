@@ -1,5 +1,5 @@
 /**
- * temp.mjs — the one temporary-directory resolution the workflow shares
+ * temp.ts — the one temporary-directory resolution the workflow shares
  * (issue #546 S8, moved into the crate by unit 554).
  *
  * A Windows host sets `TEMP` (and `TMP`), a POSIX host sets `TMPDIR`, and a
@@ -20,13 +20,38 @@ import { randomBytes } from "node:crypto";
 import path from "node:path";
 
 /** The candidates, in the order they are tried. The names are the contract. */
-export const TMPDIR_CANDIDATES = Object.freeze(["TMPDIR", "TEMP", "TMP", "/tmp"]);
+export const TMPDIR_CANDIDATES: readonly string[] = Object.freeze(["TMPDIR", "TEMP", "TMP", "/tmp"]);
 
 /** The refusal every caller prints verbatim, so the repair is the same sentence. */
 export const NO_TEMPDIR_MESSAGE = "agentic-workflow: no writable temporary directory (tried TMPDIR, TEMP, TMP, /tmp)";
 
+/** The answer `tmpdir` returns: the directory, or the refusal message. */
+export interface TmpdirOk {
+  ok: true;
+  dir: string;
+}
+
+export interface TmpdirRefusal {
+  ok: false;
+  message: string;
+}
+
+/** A fresh temporary file inside the resolved directory. */
+export interface TmpfileOk {
+  ok: true;
+  file: string;
+  dir: string;
+}
+
+/** The input `tmpdir` / `mktempFile` accept: an injectable env, candidates and probe. */
+export interface TmpdirOptions {
+  env?: Record<string, string | undefined>;
+  candidates?: readonly string[];
+  probe?: (candidate: string) => boolean;
+}
+
 /** Default probe: a candidate answers only when it is a writable directory. */
-function defaultProbe(candidate) {
+function defaultProbe(candidate: string): boolean {
   try {
     if (!statSync(candidate).isDirectory()) return false;
     accessSync(candidate, constants.W_OK);
@@ -43,7 +68,7 @@ function defaultProbe(candidate) {
  * writability half of the test is a permission fact a suite cannot stage
  * portably (root ignores the mode bits).
  */
-export function tmpdir({ env = process.env, candidates = TMPDIR_CANDIDATES, probe = defaultProbe } = {}) {
+export function tmpdir({ env = process.env, candidates = TMPDIR_CANDIDATES, probe = defaultProbe }: TmpdirOptions = {}): TmpdirOk | TmpdirRefusal {
   for (const candidate of candidates) {
     // A candidate named by a variable is read from the environment; the literal
     // `/tmp` is its own value.
@@ -61,11 +86,11 @@ export function tmpdir({ env = process.env, candidates = TMPDIR_CANDIDATES, prob
  * with mode `0600` because the files it carries hold a merge trail or a comment
  * body.
  */
-export function mktempFile(prefix = "agentic-workflow", options = {}) {
+export function mktempFile(prefix = "agentic-workflow", options: TmpdirOptions = {}): TmpdirOk | TmpdirRefusal | TmpfileOk {
   const resolved = tmpdir(options);
   if (!resolved.ok) return resolved;
   for (let attempt = 0; attempt < 16; attempt += 1) {
-    const file = path.join(resolved.dir, `${prefix}.${randomBytes(6).toString("hex")}`);
+    const file = path.join((resolved as TmpdirOk).dir, `${prefix}.${randomBytes(6).toString("hex")}`);
     try {
       const fd = openSync(file, "wx", 0o600);
       writeSync(fd, "");
@@ -73,7 +98,8 @@ export function mktempFile(prefix = "agentic-workflow", options = {}) {
       return { ok: true, file, dir: resolved.dir };
     } catch (error) {
       // A taken name is retried; anything else is a refusal naming the cause.
-      if (error?.code !== "EEXIST") return { ok: false, message: `agentic-workflow: ${error?.message ?? String(error)}` };
+      const cause = error as { code?: string; message?: string } | null | undefined;
+      if (cause?.code !== "EEXIST") return { ok: false, message: `agentic-workflow: ${cause?.message ?? String(error)}` };
     }
   }
   return { ok: false, message: `agentic-workflow: could not create a temporary file in ${resolved.dir}` };

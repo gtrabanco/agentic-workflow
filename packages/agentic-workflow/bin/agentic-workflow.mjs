@@ -169,7 +169,7 @@ import {
   resolveRoadmapSource,
   roadmapSection,
 } from "../src/index-document.mjs";
-import { readShippedResource, shippedResourcePath } from "../src/shipped-resource.mjs";
+import { readShippedResource, shippedResourcePath } from "../src/shipped-resource.ts";
 import { registerProjectExtensions } from "../src/runner/extensions.ts";
 import { renderHelpIndex, renderSubcommandHelp, helpEnvelope, suggestSubcommands, helpPointer, ownsItsHelp, helpRow, HELP_REGISTRY, composedHelpNames } from "../src/runner/help.ts";
 import { createFeedback, parseFeedbackArgs } from "../src/feedback/index.mjs";

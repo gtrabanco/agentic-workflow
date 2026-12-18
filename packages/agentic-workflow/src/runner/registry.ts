@@ -31,7 +31,7 @@
 import { RUNNER_COMMANDS } from "./runner-commands.ts";
 import { HELP_FAMILIES, HELP_REGISTRY, registerHelpEntry, renderSubcommandHelp, resetExtensionHelpRows } from "./help.ts";
 import type { HelpRow } from "./help.ts";
-import { EXTENSION_TOOL_EMPTY_PARAMETERS, EXTENSION_TOOL_ERROR_SCHEMA } from "../extensions/contract.mjs";
+import { EXTENSION_TOOL_EMPTY_PARAMETERS, EXTENSION_TOOL_ERROR_SCHEMA } from "../extensions/contract.ts";
 
 /** A command handler with the same exit contract a shipped entry keeps. */
 export type RunnerCommandHandler = (args: string[], context?: object) => void | number | Promise<void | number>;
