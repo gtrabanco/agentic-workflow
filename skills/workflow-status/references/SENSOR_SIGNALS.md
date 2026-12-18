@@ -173,3 +173,16 @@ mechanized.*
     `audit-pr`'s step 1) rejects; the signal publishes an advisory
     alternative, never a verdict. `RE-REVIEW-REQUIRED` / `REPLAN-ROUTE` /
     `PRODUCT-ROUTE` / `PATH-PROTECTION-ROUTE` never join the alternatives.
+
+20. **One-shot route (`next.alternatives`, issue #972 S9 / #826).** `/one-shot`
+    joins `next.alternatives` when the two facts the sensor already projects
+    hold: `detail.size_tier.size_tier` is `small` (step 8b — `prose` and `large`
+    both disqualify) and the newest pre-spec under `docs/pre-spec/` carries a
+    `pre-spec@1` block declaring `questions: none` (the evidence the
+    `no pending design decision` condition is stated from —
+    `skills/triage-issue/references/ISSUE_PROCESS.md`). Additive and deduped:
+    `recommended`, `tier`, `reason` and `candidate_count` are byte-identical
+    with or without it, and no new envelope field is minted (D2b — the
+    published array is widened, never the schema). When the route is not
+    quoted the unmet condition is named once in
+    `detail.workflow_observations`, never a silent skip.
