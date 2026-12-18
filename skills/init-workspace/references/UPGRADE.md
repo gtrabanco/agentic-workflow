@@ -6,6 +6,20 @@ engages here — upgrade mode reuses the same discovery + interview machinery,
 scoped to **only the blocks the current template has that this project
 lacks**. Ten ordered steps:
 
+### The route split — the upgrade entry fields
+
+The markers and the routes they open, carried here from the body:
+
+- An existing **agent guide** (`AGENTS.md`, or a legacy `CLAUDE.md`), `docs/`,
+  `.github/`? If so, **do not clobber** — check first whether it's an
+  **agentic-workflow scaffold** (marker: an agent guide present *and* either
+  `docs/ROADMAP.md` — or the pre-319 `docs/features/ROADMAP.md` — or a
+  `docs/workflow/` dir). If both markers are
+  present, offer **upgrade** as the default action, alongside merge /
+  adapt-in-place / abort — see **Upgrade mode** below. If an agent guide or
+  `docs/` exists but the markers are absent (a foreign scaffold), stay in
+  bootstrap and ask merge / adapt in place / abort as before.
+
 1. **Locate the current template.** Fetch the current `template/` the same
    way bootstrap does — `npx degit gtrabanco/agentic-workflow/template <temp-dir>`
    (always into a temp dir here, never into the target); the SSH/local-path
