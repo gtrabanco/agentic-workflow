@@ -170,10 +170,10 @@ present:
 - Branch: <RE-REVIEW-REQUIRED (delta) | RE-REVIEW-OPTIONAL | RE-REVIEW-SKIPPED | REPLAN-ROUTE | PRODUCT-ROUTE | PATH-PROTECTION-ROUTE>
 ```
 
-The claim-evidence table the fold prints before this block (§ Claim-evidence
-loop in SKILL.md) is what makes `Closure:` a receipt rather than a claim: a row
-with `status: ✗` means the fold is not closed, and `Closure: complete` is only
-printable once every row reads ✓.
+The claim-evidence table the fold prints before this block (owner:
+[`FOLD_CLAIMS.md`](FOLD_CLAIMS.md)) is what makes `Closure:` a receipt rather
+than a claim: a row with `status: ✗` means the fold is not closed, and
+`Closure: complete` is only printable once every row reads ✓.
 
 **The block is machine-emitted.** `runner repair-receipt emit --pr <N> --unit
 <NN-slug> --reviewed <the reviewed head>` derives every fact the block claims

@@ -168,6 +168,7 @@ docs/pre-spec/2026-11-24-719-nan-default-embed.md | 2-rarely | scanned | structu
 docs/pre-spec/2026-11-29-744-definition-templates.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/pre-spec/2026-11-30-lane-scope-guards.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns (unit 745's own pre-spec, read at its unit-lane cut)
 docs/pre-spec/2026-12-17-972-review-composition-economy-fold.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns (this unit's own pre-spec, read end-to-end at its elicitation cut)
+docs/pre-spec/2026-12-18-748-progressive-loading-second-pass.md | 2-rarely | full | read end-to-end this session (unit 748's own pre-spec; the reading-coverage gate named it unrowed at the unit's P2 gate repair)
 docs/pre-spec/2026-12-12-905-pi-host-delta-skill.md | 2-rarely | full | read end-to-end this session (issue #905's own pre-spec, written at its route cut)
 docs/pre-spec/2026-11-30-review-on-slices.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns (unit 753's own pre-spec, read during its P7 sweep)
 docs/pre-spec/2026-12-15-840-test-economy-ladder.md | 2-rarely | full | read end-to-end this session (unit 840's own pre-spec; the reading-coverage gate named it unrowed at the unit's P4 gate repair)
@@ -294,6 +295,8 @@ skills/execute-phase/references/PRE_EXECUTION_GATE.md | 2-rarely | scanned | str
 skills/execute-phase/references/TEST_IMPACT.md | 1-on-demand | full | read end-to-end this session
 skills/execute-phase/references/risk-tiers.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 skills/fold-findings/SKILL.md | 1-on-demand | full | read end-to-end this session
+skills/fold-findings/references/FOLD_CLAIMS.md | 1-on-demand | full | created and read end-to-end by unit 748: the claim-evidence loop moved out of the fold body
+skills/fold-findings/references/FOLD_DELETE.md | 1-on-demand | full | created and read end-to-end by unit 748: the `fix-now (delete)` row moved out of the fold body
 skills/fold-findings/references/FOLD_POLICY.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 skills/fold-findings/references/FOLD_PROCESS.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 skills/fold-findings/references/NIMIO.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
