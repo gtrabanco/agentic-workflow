@@ -290,6 +290,22 @@ export const UNIT_DOC_SETTLED_SECTIONS = Object.freeze([
 ] as const);
 
 /**
+ * The compressed (`compressed`) required-section list — the `size_tier: small`
+ * lane's own carrier (issue #827, S5). A small-tier unit writes one short
+ * document: the objective, the acceptance criteria and the tasks; implement
+ * and log happen in the same document, the fused review run reads it, and no
+ * separate research/design artifact is cut. The shape keeps exactly the
+ * sections the lane needs and drops the expanded half, so the slimming is
+ * machine-checked against this list, never a tone change.
+ */
+export const UNIT_DOC_COMPRESSED_SECTIONS = Object.freeze([
+  "Objective",
+  "Acceptance criteria",
+  "Tasks",
+  "Log",
+] as const);
+
+/**
  * The accepted shapes, keyed by the name the readers report. Migration is
  * additive (issue #308 §Scope 4): a closed unit keeps `legacy` and is never
  * rewritten, an open unit picks up `spec-by-reference` at its next touch, and a
@@ -303,6 +319,7 @@ export const UNIT_DOC_SECTION_SHAPES = Object.freeze({
   legacy: UNIT_DOC_REQUIRED_SECTIONS,
   "spec-by-reference": UNIT_DOC_SPEC_REF_SECTIONS,
   settled: UNIT_DOC_SETTLED_SECTIONS,
+  compressed: UNIT_DOC_COMPRESSED_SECTIONS,
 } as const);
 
 export type UnitDocShape = keyof typeof UNIT_DOC_SECTION_SHAPES;

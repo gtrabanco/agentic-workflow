@@ -468,6 +468,20 @@ function reviewTopology(argv) {
   out({ unit: slug, ...verdict });
 }
 
+/** The gate-citation step (unit 972, #825): `ceremony review cite [--slug <unit>]`
+ *  — cites the repository's gate receipt against the gate inventory's classes.
+ *  A smaller wrapper over `review-citation`'s `main`; the unit slug, when given,
+ *  labels the report only (the citation is repository-scoped, not unit-scoped). */
+function citeReview(argv) {
+  const flags = parseFlags(argv, ["slug"], []);
+  onlyFlags(flags, []);
+  const slug = flags._[0] ?? flags.slug;
+  if (flags.slug !== undefined && slug !== undefined && flags.slug !== slug) {
+    fail("conflicting-unit", { positional: slug, slug: flags.slug });
+  }
+  return citeMain(slug === undefined ? [] : ["--slug", String(slug)], { root: process.cwd() });
+}
+
 export function review(op, argv) {
   if (op === "due") {
     reviewDue(argv);
@@ -480,6 +494,11 @@ export function review(op, argv) {
   if (op === "topology") {
     reviewTopology(argv);
     return;
+  }
+  if (op === "cite") {
+    // The gate-citation step (unit 972): an async op whose judgment awaits the
+    // gate-receipt contract; the ceremony `run` seam returns it to be awaited.
+    return citeReview(argv);
   }
   switch (op) {
     case "create": {
@@ -662,7 +681,7 @@ export function review(op, argv) {
       fail("unknown-op", {
         object: "review",
         op,
-        ops: ["create", "read", "due", "cap", "topology", "append-axis", "synthesize", "classify", "transform-debt", "set-verdict", "append-manual-checks", "append-proposals", "read-summary", "delete"],
+        ops: ["create", "read", "due", "cap", "topology", "cite", "append-axis", "synthesize", "classify", "transform-debt", "set-verdict", "append-manual-checks", "append-proposals", "read-summary", "delete"],
       });
   }
 }

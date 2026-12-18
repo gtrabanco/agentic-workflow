@@ -1867,3 +1867,93 @@ test("S7: the untrusted-project notice names the operation, never a launcher", a
   assert.doesNotMatch(notice, /(?:bunx|npx(?:\s+--yes)?|pnpm\s+dlx)\s+@gtrabanco\/agentic-workflow/u, "no launcher: pi never prints one (issue #555)");
   assert.doesNotMatch(notice, /(?:^|[^@/\w-])agentic-workflow config default/u, "and never the scope-less name, which resolves to nothing");
 });
+
+
+// ---------------------------------------------------------------------------
+// Issue #1032: demotion visibility and management in the settings console
+// ---------------------------------------------------------------------------
+
+test("S4: the merged view shows the active demotion profile and its expiry", () => {
+  const loaded = loadConfig({
+    agentDir,
+    cwd,
+    projectTrusted: true,
+    readFile: readFrom({ [paths.global]: '{"profileFallback":{"retryAfterSeconds":3600}}' }),
+  });
+  const text = renderMergedConfig(loaded, commands, {
+    demotion: { profile: "fb", at: "2026-12-17T00:00:00.000Z" },
+  }).join("\n");
+
+  assert.match(text, /profile demotion: fb/u, "the demoted profile is named");
+  assert.match(text, /expires 2026-12-17T01:00:00.000Z/u, "the expiry follows retryAfterSeconds");
+});
+
+test("S4: the console offers clear-demotion while active and reports the cleared receipt", async () => {
+  let cleared = 0;
+  const scripted = scriptedUi({
+    [prompts.scope]: "Global",
+    [prompts.menu]: [prompts.clearDemotion, prompts.cancel],
+  });
+  const outcome = await runSettingsConsole({
+    ui: scripted.ui,
+    agentDir,
+    cwd,
+    projectTrusted: true,
+    commands,
+    readFile: readFrom({}),
+    writeFile: () => {},
+    routing: {
+      inFlight: () => false,
+      undoInFlight: async () => false,
+      profileDemotion: () => ({ profile: "fb", at: "2026-12-17T00:00:00.000Z" }),
+      clearProfileDemotion: () => {
+        cleared += 1;
+        return true;
+      },
+    },
+  });
+
+  assert.equal(outcome.status, "cancelled");
+  assert.equal(cleared, 1, "clearProfileDemotion was called");
+  assert.match(scripted.notify.map((entry) => entry.message).join("\n"), /demotion was cleared/iu);
+  const menu = scripted.asked.find(({ title }) => title === prompts.menu);
+  assert.ok(menu.options.includes(prompts.clearDemotion), "the clear action is offered while a demotion is active");
+});
+
+test("S4: an inactive demotion is not offered as a menu action", async () => {
+  const scripted = scriptedUi({ [prompts.scope]: "Global", [prompts.menu]: prompts.cancel });
+  await runSettingsConsole({
+    ui: scripted.ui,
+    agentDir,
+    cwd,
+    projectTrusted: true,
+    commands,
+    readFile: readFrom({}),
+    writeFile: () => {},
+    routing: {
+      inFlight: () => false,
+      undoInFlight: async () => false,
+      profileDemotion: () => undefined,
+      clearProfileDemotion: () => true,
+    },
+  });
+  const menu = scripted.asked.find(({ title }) => title === prompts.menu);
+  assert.ok(!menu.options.includes(prompts.clearDemotion), "an option that can do nothing is noise");
+});
+
+test("S4: toggling demotion persistence saves profileFallback.persist false", async () => {
+  const { outcome, written } = await run(
+    {},
+    {
+      answers: {
+        [prompts.scope]: "Global",
+        [prompts.menu]: [prompts.toggleProfilePersist, prompts.save],
+        [prompts.saveTo(paths.global)]: true,
+      },
+    },
+  );
+
+  assert.equal(outcome.status, "saved");
+  const saved = JSON.parse(written.get(paths.global));
+  assert.equal(saved.profileFallback?.persist, false, "persistence was disabled in the edited scope");
+});

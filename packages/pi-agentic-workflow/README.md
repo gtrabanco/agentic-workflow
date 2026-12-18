@@ -640,7 +640,7 @@ set of routes, and you can define as many as you like under `profiles`:
 {
   "recommendedModels": true,
   "profileOrder": ["work", "cheap"],
-  "profileFallback": { "applyTo": "flow", "resume": "continue", "retryAfterSeconds": 86400 },
+  "profileFallback": { "applyTo": "flow", "resume": "continue", "retryAfterSeconds": 86400, "persist": true },
   "profiles": {
     "work": { "default": { "model": "anthropic/claude-opus-4-5", "thinking": "high" } },
     "cheap": { "default": { "model": "openai/gpt-5.2", "thinking": "medium" } }
@@ -654,6 +654,12 @@ set of routes, and you can define as many as you like under `profiles`:
   command the router probes the profiles in order and the **first whose model is
   usable** serves it; when the preferred profile's model is unavailable it falls
   through to the next. A profile participates only for keys it actually declares.
+- **Specificity (issue #1032).** An explicit per-command route
+  (`commands.<name>.model`, in the `default` profile or a named profile) is always
+  probed and wins over an active demotion; the demotion only reorders inherited
+  profile-default and preset-contributed routes. If the explicit route itself
+  fails its probe, the fallback demotion still applies without repeated profile
+  switches.
 - **`profiles`** — unlimited named profiles. The implicit **`default`** profile is
   the top-level `default` + `commands` above, so a config with just those two keys
   resolves exactly as before.
@@ -703,9 +709,14 @@ set of routes, and you can define as many as you like under `profiles`:
   - `onCreditLimit`: `"fall-to-next"` (default) makes a 402
     `model_credit_limit_reached` mid-turn fall to the next profile in the chain
     instead of killing the run; `"stop"` keeps the run fatal.
+  - `persist`: `true` (default) stores a `flow` demotion in the package state file
+    across sessions; `false` keeps the demotion in memory for the current session
+    only (the state file is neither read nor written for it).
 - **Rotation.** `/agentic-workflow-settings` is scope → profile → routes: pick the
   scope, pick the profile to edit, then edit its routes. `Rotate the active profile`
   moves a profile to the front of `profileOrder` and clears any recorded demotion.
+  The merged view names an active demotion's profile and expiry; the menu offers
+  clearing it and toggling persistence in the scope being edited.
   A preset-contributed profile is shown but not editable — create a profile to
   override it.
 

@@ -1098,6 +1098,7 @@ captures | paid · discarded | execute-time capture prose; no catalog step
 review-passes | a comma list of published review surfaces, or `none` | the review-pack surfaces the project pays; unlisted surfaces are discarded; the `review` step itself is never discardable
 publish-gate | paid · discarded | the release/publish gate (catalog step `release`)
 test-policy | paid · discarded | the tests step (catalog step `tests`)
+compressed-lane | paid · discarded | the `size_tier:small` compressed-lane modulation; `paid` opts the charter in, `discarded` or an undeclared slot keeps the full `standard` ceremony (slice 2, #827 S6)
 model-capability | one `model-capability` class | the executing model's capability class; a class below a role floor declines that role's ceremony, an unknown class keeps the full ceremony (slice 10)
 executor-capability | a comma list of `model-capability` classes | the classes the executor role pays for, overriding its floor
 reviewer-capability | a comma list of `model-capability` classes | the classes the reviewer role pays for, overriding its floor
@@ -1121,7 +1122,7 @@ silent misparse.
 
 | Export | Values | Meaning |
 | --- | --- | --- |
-| `CEREMONY_PROFILE_PIECES` | `docs-step` · `captures` · `review-passes` · `publish-gate` · `test-policy` | The ceremony elements a charter may pay or discard |
+| `CEREMONY_PROFILE_PIECES` | `docs-step` · `captures` · `review-passes` · `publish-gate` · `test-policy` · `compressed-lane` | The ceremony elements a charter may pay or discard |
 | `CEREMONY_PROFILE_ADOPTIONS` | `paid` · `discarded` | What the charter declares per scalar piece |
 | `CEREMONY_REVIEW_SURFACES` | derived from `PASS_NAMES` (minus `classify`) | The surfaces `review-passes` may name; the derivation is pinned, so adding a review pass is a schema-const change in one PR |
 | `CEREMONY_PROFILE_REFUSALS` | the refusal set above | Every way a present-but-wrong block can fail, typed |

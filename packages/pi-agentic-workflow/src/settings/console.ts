@@ -122,7 +122,11 @@ export const prompts = {
   bulkClear: "Clear several overrides",
   switchProfile: "Switch the profile being edited",
   rotateProfile: "Rotate the active profile",
+  clearDemotion: "Clear the active profile demotion",
+  demotionCleared: "The profile demotion was cleared.",
+  demotionClearFailed: "The profile demotion could not be cleared — the state file was not writable.",
   toggleRecommended: "Toggle recommended models",
+  toggleProfilePersist: "Toggle profile demotion persistence",
   profile: "Which profile?",
   newProfile: "Name the new profile",
   profileBuiltIn: (name: string): string => `The "${name}" profile is built into the package and cannot be edited — create a profile to override it.`,
@@ -187,11 +191,15 @@ export async function runSettingsConsole(rawDeps: SettingsDeps): Promise<Console
   const deps: SettingsDeps = { ...rawDeps, ui: questionFirst(rawDeps.ui) };
   const paths = configFilePaths(deps.agentDir, deps.cwd);
   const merged = loadConfig({ agentDir: deps.agentDir, cwd: deps.cwd, projectTrusted: deps.projectTrusted, readFile: deps.readFile });
+  const openingDemotion = deps.routing?.profileDemotion?.();
   deps.ui.notify(
     renderMergedConfig(
       merged,
       deps.commands,
-      { providerAvailable: (provider) => (deps.models ?? []).some((m) => m.startsWith(`${provider}/`)) },
+      {
+        providerAvailable: (provider) => (deps.models ?? []).some((m) => m.startsWith(`${provider}/`)),
+        ...(openingDemotion ? { demotion: openingDemotion } : {}),
+      },
     ).join("\n"),
     "info",
   );
@@ -203,8 +211,9 @@ export async function runSettingsConsole(rawDeps: SettingsDeps): Promise<Console
   let active = "default";
 
   for (;;) {
-    // Only offered while a turn actually holds the latch: an option that does
-    // nothing is how a console becomes noise.
+    // Only offered while a turn actually holds the latch or a demotion exists:
+    // an option that does nothing is how a console becomes noise.
+    const activeDemotion = deps.routing?.profileDemotion?.();
     const choice = await deps.ui.select(prompts.menu, [
       prompts.switchProfile,
       prompts.setDefaultRoute,
@@ -214,6 +223,8 @@ export async function runSettingsConsole(rawDeps: SettingsDeps): Promise<Console
       prompts.bulkClear,
       prompts.rotateProfile,
       prompts.toggleRecommended,
+      prompts.toggleProfilePersist,
+      ...(activeDemotion ? [prompts.clearDemotion] : []),
       prompts.policy,
       prompts.settle,
       prompts.stateFlow,
@@ -226,6 +237,11 @@ export async function runSettingsConsole(rawDeps: SettingsDeps): Promise<Console
     if (choice === prompts.undoInFlight) {
       const undone = (await deps.routing?.undoInFlight()) ?? false;
       deps.ui.notify(undone ? prompts.undone : "Nothing was in flight.", undone ? "info" : "warning");
+      continue;
+    }
+    if (choice === prompts.clearDemotion) {
+      const cleared = deps.routing?.clearProfileDemotion?.() ?? false;
+      deps.ui.notify(cleared ? prompts.demotionCleared : prompts.demotionClearFailed, cleared ? "info" : "warning");
       continue;
     }
     if (choice === undefined || choice === prompts.cancel) {
@@ -264,6 +280,12 @@ export async function runSettingsConsole(rawDeps: SettingsDeps): Promise<Console
     if (choice === prompts.toggleRecommended) {
       const current = draft.recommendedModels ?? merged.config.recommendedModels;
       draft = { ...draft, recommendedModels: !current };
+      continue;
+    }
+
+    if (choice === prompts.toggleProfilePersist) {
+      const current = draft.profileFallback?.persist ?? merged.config.profileFallback.persist;
+      draft = { ...draft, profileFallback: { ...(draft.profileFallback ?? {}), persist: !current } };
       continue;
     }
 

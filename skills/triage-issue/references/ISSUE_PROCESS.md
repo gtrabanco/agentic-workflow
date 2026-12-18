@@ -59,6 +59,35 @@
        scope-returned, not as new work.
    - No candidate matched → fall through to the published classification
      below — the seven rows of `triage-verdict@1`, unchanged by this step.
+
+   **One-shot quote first (issue #826).** Before the verdict is decided, quote
+   the `one-shot` route as the **first candidate** whenever its six conditions
+   **could hold** — small, understood work that names one surface. A unit that
+   does not reach it is never silently skipped: the quote is **not-quoted**, and
+   each unmet condition is named. Render the checklist for the owner and record
+   its outcome in the verdict block:
+
+```text
+one-shot-quote@1
+condition | question | evidence
+single surface | does the change touch one owner file or one contract surface? | the file or contract surface, named
+no pending design decision | does nothing wait on the owner (pre-spec `questions: none`, no open `open-questions@1` row)? | the pre-spec cut or the open row
+no contract consumed by others | does any other skill, package or consumer read what changes? | the callers the search named
+existing validator | does a command that already proves the surface exist, named before the work starts? | the command
+resumable-from-diff | can a reader of the diff continue the work? | the diff's own shape
+reversible | is the change undone by reverting its own diff? | the single revert
+```
+
+   The quote's outcome is one of two words, printed in the verdict block's
+   `Checked:` line: **quoted** when all six conditions are evidenced and the
+   computed tier disagrees with none of them, **not-quoted** when one or more
+   conditions are unmet — naming each unmet condition, never a silent skip and
+   never a bare "ineligible". The owner's **consent** is the last gate: an
+   explicit, per-unit answer for THIS issue, never a blanket grant and never
+   assumed — without it the answer is a unit, not a one-shot. The conditions,
+   their evidence requirements and the tier-outranks-the-verdict rule are
+   unchanged (#826: reach, never safety) — the quote renders them, it never
+   widens what they ask for.
 4. **Classify** into exactly one of the seven published verdicts. **Then close the
    intake state:** once the verdict is published (step 6's dated comment and its
    disposition label), remove `needs-triage` —

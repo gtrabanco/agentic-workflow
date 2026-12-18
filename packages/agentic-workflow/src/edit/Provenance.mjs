@@ -34,6 +34,7 @@ import {
   CURRENT_READER,
   DOC_FORMAT_GRAMMARS,
   DOC_FORMAT_SHAPES,
+  DOC_SHAPE_FORMAT_ALIASES,
   DOC_GRAMMAR_FAMILIES,
   DOC_GRAMMAR_VERSIONS,
   DOC_PROVENANCE_CONTRACT_ID,
@@ -53,6 +54,7 @@ export {
   CURRENT_READER,
   DOC_FORMAT_GRAMMARS,
   DOC_FORMAT_SHAPES,
+  DOC_SHAPE_FORMAT_ALIASES,
   DOC_GRAMMAR_FAMILIES,
   DOC_GRAMMAR_VERSIONS,
   DOC_PROVENANCE_CONTRACT_ID,
@@ -90,7 +92,7 @@ export function deriveFormat(headings) {
   for (const [format, named] of Object.entries(DOC_FORMAT_SHAPES)) {
     if (named === shape) return format;
   }
-  return null;
+  return DOC_SHAPE_FORMAT_ALIASES[shape] ?? null;
 }
 
 /** The `## ` headings of a markdown document. */

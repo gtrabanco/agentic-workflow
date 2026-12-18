@@ -224,7 +224,8 @@ export function createExtension<M extends ModelRef = ModelRef>(deps: ExtensionDe
     const routing = {
       inFlight: () => router.inFlight(),
       undoInFlight: () => router.undoInFlight(ctx),
-      clearProfileDemotion: () => profileState.clear(),
+      profileDemotion: () => router.profileDemotion(),
+      clearProfileDemotion: () => router.clearProfileDemotion(),
     };
     try {
       await settings({ catalogue, ctx, routing });

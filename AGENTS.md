@@ -753,6 +753,9 @@ review-due-kind-vocabulary | packages/agentic-workflow-schema/src/vocabularies.t
 review-due-reason-vocabulary | packages/agentic-workflow-schema/src/vocabularies.ts | schema-export:REVIEW_DUE_REASONS | review-due-reason | yes
 risk-tier-verdict | skills/execute-phase/references/risk-tiers.md | block:risk-tier-verdict@1 | n/a | no
 passive-record | skills/execute-phase/references/risk-tiers.md | block:passive-record@1 | n/a | no
+compressed-lane-grammar | docs/features/_TEMPLATE/SPEC.md + template/docs/features/_TEMPLATE/SPEC.md | block:compressed-lane@1 | n/a | no
+one-shot-quote-grammar | skills/triage-issue/references/ISSUE_PROCESS.md | block:one-shot-quote@1 | n/a | no
+prose-gate-retriage-grammar | docs/workflow/GATE_INVENTORY.md | block:prose-gate-retriage@1 | n/a | no
 adversarial-verdict-vocabulary | packages/agentic-workflow-schema/src/vocabularies.ts | schema-export:ADVERSARIAL_VERDICTS | adversarial-verdict | no
 adversarial-reflector-vocabulary | packages/agentic-workflow-schema/src/vocabularies.ts | schema-export:ADVERSARIAL_REFLECTOR_VERDICTS | adversarial-reflector-verdict | no
 adversarial-stability-vocabulary | packages/agentic-workflow-schema/src/vocabularies.ts | schema-export:ADVERSARIAL_STABILITY_VERDICTS | adversarial-stability | no

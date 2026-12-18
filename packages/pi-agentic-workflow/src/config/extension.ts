@@ -116,6 +116,10 @@ const PI_SCHEMA = {
           enum: [...PROFILE_FALLBACK_ON_CREDIT_LIMIT],
           description: "What a 402 model_credit_limit_reached does: fall-to-next (the default) or stop.",
         },
+        persist: {
+          type: "boolean",
+          description: "Persist a flow profile demotion across sessions; false keeps it in memory for this session only.",
+        },
       },
     },
     presetProfile: {

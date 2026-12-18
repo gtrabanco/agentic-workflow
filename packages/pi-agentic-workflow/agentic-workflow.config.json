@@ -237,6 +237,10 @@
               "stop"
             ],
             "description": "What a 402 model_credit_limit_reached does: fall-to-next (the default) or stop."
+          },
+          "persist": {
+            "type": "boolean",
+            "description": "Persist a flow profile demotion across sessions; false keeps it in memory for this session only."
           }
         },
         "description": "How a profile fallback resumes and how long it waits before retrying."
@@ -517,7 +521,8 @@
       "applyTo": "flow",
       "resume": "continue",
       "retryAfterSeconds": 86400,
-      "onCreditLimit": "fall-to-next"
+      "onCreditLimit": "fall-to-next",
+      "persist": true
     },
     "passes": {},
     "subagents": {},
