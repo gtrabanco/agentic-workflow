@@ -1,7 +1,8 @@
 # Baton — 748-progressive-loading-second-pass
 
-State: Needs help — leg 16 complete; the unblock decision below is the owner's
+State: Needs help
 Legs: 15 → 16
+Leg-16 note: the leg is complete; the unblock decision below is the owner's.
 Phase: done
 Review: review-change receipt REVIEW-PASS at `ddf8d7337` · repair ladder re-run
 at `248814bec` (class `ceremony`; producer gate receipt `pass` 20/20, no
