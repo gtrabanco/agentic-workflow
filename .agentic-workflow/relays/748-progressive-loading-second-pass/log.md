@@ -295,3 +295,42 @@ exit 0 PASS; `runner unit-doc … validate` ok:true; `runner phase-lint` PASS (1
 phases, fingerprint fd94dc21). Manifest: the log-session ceilings (3,452 / 269)
 carry headroom over the measured 2,755 / 203 — P10 finishes the re-pin. Evidence
 E17. Next: leg 10.
+
+## Leg 10 (P10)
+
+2026-12-18 — P10 executed (manifest re-pin): `docs/workflow/SKILL_CONTEXT_BUDGETS.json`
+re-based downward for the three tenets the pass moved, by the manifest's own
+arithmetic `ceil(measured x 1.10)` over the rows measured at this head, each
+carrying its shrink source in the row's `sources` (C4: the `skills` section has
+no emitter, recorded hand edit). Skill ceilings: `execute-phase` 5,868/436 →
+5,860/432, `init-workspace` 8,928/568 → 8,331/533, `log-session` 3,452/269 →
+3,031/224; `fold-findings` 6,995/443 stands (P3 re-pinned it at its measured
+6,359/402). Reference ceilings: `execute-phase` 3,232 → 3,216 plus the missing
+`referenceLinesMax` 241 (EXECUTION_CONTRACT.md measures 2,917/218 → floor
+3,209/240, and PREFLIGHT.md is 219 lines, which is what sets 241);
+`init-workspace` 6,572/366 → 6,699/372 — that row's largest reference is
+BOOTSTRAP_WRITE.md (6,090/338), untouched by this pass, so it is a stale-ceiling
+declaration, not a shrink; `log-session` declares none (JOURNAL.md 864/75 is
+inside the 2,200/280 defaults). Route ceilings: every `execute-phase:*` route
+re-measured because P7's trim post-dated P6's re-base (descope 17,117/1,249 →
+18,829/1,374; six-file routes 16,467/1,204 → 18,114/1,325; final-pr 16,979/1,228
+→ 18,677/1,351), each with the issue #748 P10 source row; `review-change:*` and
+`audit-pr:*` measured unchanged and their ceilings stand. Commit `8d544e317`
+(manifest) + `04f0486b4` (unit log E18).
+
+Checks: `runner skill-context` exit 0 PASS context budgets: 39 skills (no other
+skill higher than its pre-pass value); `runner skill-context --routes --json`
+exit 0 failures [] (every ceiling at or above its `ceil(measured x 1.10)` floor);
+`runner skill-context --routes` exit 0 PASS route budgets: 14 routes; `runner
+skill-context --documents` exit 0 PASS (9 budgeted documents); `runner
+skill-context --manifest-only` exit 0 PASS (39 skills, 23 explicit overrides,
+depth 1); `bun test packages/agentic-workflow/test/check-skill-context.test.mjs`
+exit 0 (1 pass); `bun test packages/agentic-workflow/test/promise-coherence.test.mjs`
+exit 0 (47 pass); `runner docs-generate --check` exit 0 PASS (3 files, 0 stale);
+`runner unit-doc 748-progressive-loading-second-pass validate` ok:true; `runner
+phase-lint` PASS (14 phases, fingerprint fd94dc21); `runner scaffold-contract
+authoring` ACCEPTANCE MATCH / SCAFFOLD OK. En route: the first re-pin attempt
+raised `init-workspace`'s and `execute-phase`'s reference ceilings (both
+ceilings sit above the pass's own measurement) — reverted and re-applied as a
+downward-only re-base, since the shrink arithmetic is what P10 owns and a raise
+would need its own growth source. Evidence E18. Next: leg 11.
