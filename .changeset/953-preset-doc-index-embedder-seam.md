@@ -5,7 +5,7 @@
 
 feat(953): the embedder-injection seam for the doc-index write path
 
-`packages/agentic-workflow/src/doc/embeddings.mjs` gains `resolveTransport`
+`packages/agentic-workflow/src/doc/embeddings.ts` gains `resolveTransport`
 and `TRANSPORT_ENV` — the one place the write path resolves what turns texts
 into vectors. Resolution order: an injected transport named on
 `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_TRANSPORT` (a module whose default export is
