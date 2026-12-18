@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=packages/agentic-workflow/src/test-impact/index.mjs obligations=contract,failure-path,boundary
+// test-obligation: protects=packages/agentic-workflow/src/test-impact/index.ts obligations=contract,failure-path,boundary
 
 /**
  * test-impact.test.mjs — the impact hint's corpus (issue #356).
@@ -28,7 +28,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { classifyPath, isTestFile, symbolsIn } from "../src/test-impact/index.mjs";
+import { classifyPath, isTestFile, symbolsIn } from "../src/test-impact/index.ts";
 
 /** The crate's entry and the subcommand this suite judges (issue #858). */
 const scriptFile = fileURLToPath(new URL("../bin/agentic-workflow.mjs", import.meta.url));
@@ -428,7 +428,7 @@ test("the shipped tree: a crate module's change is never `empty`, and the pair's
   // what answers. What the shipped tree must still guarantee is that the change
   // is classified `targeted` (nothing skipped) and that the map's own pair is in
   // the answer.
-  const result = run(["--paths", "packages/agentic-workflow/src/test-impact/index.mjs"]);
+  const result = run(["--paths", "packages/agentic-workflow/src/test-impact/index.ts"]);
   assert.equal(result.status, 0, result.stderr);
   assert.equal(fieldOf(result.stdout, "verdict"), "targeted", "a shipped change is never classified empty");
   const suites = suitesOf(result.stdout);

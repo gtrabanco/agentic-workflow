@@ -129,7 +129,7 @@ const MARKED_FAMILIES = new Set([
 ]);
 
 /** The patterns a file of this extension is read with. */
-function declarationPatterns(extension) {
+function declarationPatterns(extension: string): RegExp[] {
   return MARKED_FAMILIES.has(extension) ? MARKED_PATTERNS : DECLARATION_PATTERNS;
 }
 
@@ -139,21 +139,23 @@ const MIN_SYMBOL_LENGTH = 3;
 const MATCHERS = ["rg", "grep"];
 
 /** `TEST IMPACT — error` plus the reason, on stderr; every refusal exits 1. */
-function refuse(reason) {
+function refuse(reason: string): never {
   process.stderr.write(`TEST IMPACT — error\n${reason}\n`);
   process.exit(1);
 }
 
-const normalize = (value) => value.replace(/\\/g, "/").replace(/^\.\//, "");
+const normalize = (value: string): string => value.replace(/\\/g, "/").replace(/^\.\//, "");
 
 /** The path's classification: `inert` for prose and assets, `executable` otherwise. */
-export function classifyPath(relativePath) {
+export type PathClass = "inert" | "executable";
+
+export function classifyPath(relativePath: string): PathClass {
   const extension = path.posix.extname(normalize(relativePath)).toLowerCase();
   return INERT_EXTENSIONS.has(extension) ? "inert" : "executable";
 }
 
 /** Whether a path belongs to the test corpus by one of the declared conventions. */
-export function isTestFile(relativePath) {
+export function isTestFile(relativePath: string): boolean {
   const normalized = normalize(relativePath);
   return TEST_FILE_PATTERNS.some((pattern) => pattern.test(normalized));
 }
@@ -163,8 +165,8 @@ export function isTestFile(relativePath) {
  * optional `extension` selects the reading: a module language is read for its
  * marked surface (`MARKED_PATTERNS`), a positional one for both.
  */
-export function symbolsIn(text, extension = "") {
-  const found = new Set();
+export function symbolsIn(text: string, extension: string = ""): string[] {
+  const found = new Set<string>();
   const patterns = extension ? declarationPatterns(extension.toLowerCase()) : DECLARATION_PATTERNS;
   for (const line of text.split("\n")) {
     for (const pattern of patterns) {
@@ -178,7 +180,7 @@ export function symbolsIn(text, extension = "") {
 }
 
 /** The first directory on `envPath` carrying an executable named `name`. */
-function which(name, envPath) {
+function which(name: string, envPath: string | undefined): string | null {
   for (const directory of (envPath ?? "").split(path.delimiter).filter(Boolean)) {
     try {
       fs.accessSync(path.join(directory, name), fs.constants.X_OK);
@@ -191,7 +193,9 @@ function which(name, envPath) {
 }
 
 /** The matcher this machine offers, in the declared order of preference. */
-function resolveMatcher(envPath) {
+interface Matcher { name: string; binary: string }
+
+function resolveMatcher(envPath: string | undefined): Matcher | null {
   for (const name of MATCHERS) {
     const binary = which(name, envPath);
     if (binary) return { name, binary };
@@ -200,9 +204,9 @@ function resolveMatcher(envPath) {
 }
 
 /** Every candidate test file under `root`, in sorted repo-relative form. */
-function candidateTestFiles(root) {
-  const found = [];
-  const walk = (directory) => {
+function candidateTestFiles(root: string): string[] {
+  const found: string[] = [];
+  const walk = (directory: string): void => {
     let entries;
     try {
       entries = fs.readdirSync(directory, { withFileTypes: true });
@@ -229,13 +233,13 @@ function candidateTestFiles(root) {
  * `null` when the matcher failed for a reason other than "no match" — a refused
  * search is never an empty answer.
  */
-function suitesReferencing(matcher, symbols, candidates, root) {
+function suitesReferencing(matcher: Matcher, symbols: readonly string[], candidates: readonly string[], root: string): string[] | null {
   if (symbols.length === 0 || candidates.length === 0) return [];
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "test-impact-"));
   try {
     const patternsFile = path.join(scratch, "patterns.txt");
     fs.writeFileSync(patternsFile, `${symbols.join("\n")}\n`);
-    const found = new Set();
+    const found = new Set<string>();
     const CHUNK = 400;
     for (let index = 0; index < candidates.length; index += CHUNK) {
       const chunk = candidates.slice(index, index + CHUNK);
@@ -258,7 +262,9 @@ function suitesReferencing(matcher, symbols, candidates, root) {
 }
 
 /** The `--base` scope: the changed paths and the symbols on the changed lines. */
-function diffScope(root, base) {
+interface DiffScope { paths: string[]; symbols: Map<string, Set<string>> }
+
+function diffScope(root: string, base: string): DiffScope | null {
   const names = spawnSync("git", ["-C", root, "diff", "--name-only", "--no-color", base], { encoding: "utf8" });
   if (names.error || names.status !== 0) return null;
   const paths = names.stdout.split("\n").map((line) => line.trim()).filter(Boolean).map(normalize);
@@ -269,8 +275,8 @@ function diffScope(root, base) {
   });
   if (diff.error || diff.status !== 0) return null;
 
-  const symbols = new Map();
-  let current = null;
+  const symbols = new Map<string, Set<string>>();
+  let current: string | null = null;
   for (const line of diff.stdout.split("\n")) {
     if (line.startsWith("diff --git ")) {
       const match = /^diff --git a\/.* b\/(.*)$/.exec(line);
@@ -282,13 +288,13 @@ function diffScope(root, base) {
     if (line.startsWith("+++") || line.startsWith("---") || line.startsWith("@@")) continue;
     if (!line.startsWith("+") && !line.startsWith("-")) continue;
     const declared = symbolsIn(line.slice(1), path.posix.extname(current).toLowerCase());
-    for (const name of declared) symbols.get(current).add(name);
+    for (const name of declared) symbols.get(current)?.add(name);
   }
   return { paths, symbols };
 }
 
 /** The suite named after `relativePath`, in its own directory. */
-function siblingSuites(relativePath, candidates) {
+function siblingSuites(relativePath: string, candidates: readonly string[]): string[] {
   const directory = path.posix.dirname(normalize(relativePath));
   const base = path.posix.basename(normalize(relativePath));
   const dot = base.lastIndexOf(".");
@@ -301,7 +307,7 @@ function siblingSuites(relativePath, candidates) {
 }
 
 /** The basename of a test file with its test marker and extension removed. */
-function testStem(candidate) {
+function testStem(candidate: string): string {
   const base = path.posix.basename(candidate);
   const prefixed = /^test_(.+)\.[A-Za-z0-9]+$/.exec(base);
   if (prefixed) return prefixed[1];
@@ -316,7 +322,7 @@ function testStem(candidate) {
  * when it declares none. Read as a probe only: the config is the shipped
  * convention's file, never a client this script starts.
  */
-function declaredLanguages(root) {
+function declaredLanguages(root: string): string[] | null {
   const candidates = [".serena/project.yml", ".serena/project.yaml"];
   const file = candidates.find((candidate) => fs.existsSync(path.join(root, candidate)));
   if (!file) return null;
@@ -338,8 +344,10 @@ function declaredLanguages(root) {
 }
 
 /** `--paths` accepts `a b` and `a,b`; `--references` takes one file. */
-function parseArgs(argv) {
-  const options = { paths: [], base: null, references: null, help: false };
+interface Options { paths: string[]; base: string | null; references: string | null; help: boolean }
+
+function parseArgs(argv: readonly string[]): Options {
+  const options: Options = { paths: [], base: null, references: null, help: false };
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];
     if (argument === "--help" || argument === "-h") {
@@ -386,7 +394,9 @@ LSP-resolved references the caller supplies. A prose-only change answers
 Fail closed: no path in scope, no matcher, or a missing input exits 1.
 `;
 
-function printBlock({ verdict, tier, changed, executable, suites, symbols, sources, reason, fallback, lsp }) {
+function printBlock({ verdict, tier, changed, executable, suites, symbols, sources, reason, fallback, lsp }: {
+  verdict: string; tier: string; changed: number; executable: number; suites: string[]; symbols: string[]; sources: string[]; reason: string; fallback: string | null; lsp: string | null;
+}): void {
   const lines = [
     `TEST IMPACT — ${verdict}`,
     `verdict: ${verdict}`,
@@ -408,7 +418,7 @@ function printBlock({ verdict, tier, changed, executable, suites, symbols, sourc
  * The command: parse, resolve, print the fixed block. `context.root` re-points
  * the project the hint reads (default: the working directory).
  */
-export function main(argv = process.argv.slice(2), context = {}) {
+export function main(argv: string[] = process.argv.slice(2), context: { root?: string } = {}): void {
   const options = parseArgs(argv);
   if (options.help) {
     process.stdout.write(USAGE);
@@ -416,7 +426,7 @@ export function main(argv = process.argv.slice(2), context = {}) {
   }
 
   const root = path.resolve(context.root ?? process.cwd());
-  const references = [];
+  const references: string[] = [];
   if (options.references) {
     const file = path.resolve(root, options.references);
     let text;
@@ -435,7 +445,7 @@ export function main(argv = process.argv.slice(2), context = {}) {
   }
 
   let paths = [...new Set(options.paths.map(normalize))].sort();
-  let hunkSymbols = new Map();
+  let hunkSymbols: Map<string, Set<string>> = new Map();
   if (options.base) {
     const scope = diffScope(root, options.base);
     if (!scope) refuse(`--base is not a revision this repository can diff: ${options.base}`);
@@ -486,13 +496,13 @@ export function main(argv = process.argv.slice(2), context = {}) {
   }
 
   const candidates = candidateTestFiles(root);
-  const symbols = new Set();
-  const suites = new Set();
-  const sources = new Set();
+  const symbols = new Set<string>();
+  const suites = new Set<string>();
+  const sources = new Set<string>();
 
   for (const candidate of executablePaths) {
     const touched = hunkSymbols.has(candidate)
-      ? [...hunkSymbols.get(candidate)]
+      ? [...(hunkSymbols.get(candidate) as Set<string>)]
       : (() => {
           try {
             return symbolsIn(fs.readFileSync(path.join(root, candidate), "utf8"), path.posix.extname(candidate).toLowerCase());
@@ -516,7 +526,7 @@ export function main(argv = process.argv.slice(2), context = {}) {
   const orderedSymbols = [...symbols].sort();
   const bySymbol = suitesReferencing(matcher, orderedSymbols, candidates, root);
   if (bySymbol === null) searchFailed();
-  for (const suite of bySymbol) {
+  for (const suite of bySymbol as string[]) {
     suites.add(suite);
     sources.add("symbol");
   }
@@ -525,7 +535,7 @@ export function main(argv = process.argv.slice(2), context = {}) {
   // imports nothing from it — the spawn-based style most suites here use.
   const byPath = suitesReferencing(matcher, executablePaths, candidates, root);
   if (byPath === null) searchFailed();
-  for (const suite of byPath) {
+  for (const suite of byPath as string[]) {
     suites.add(suite);
     sources.add("path");
   }
