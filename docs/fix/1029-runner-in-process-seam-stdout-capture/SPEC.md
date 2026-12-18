@@ -441,6 +441,21 @@ REVIEW-VERDICT: PASS
 - **F1** — 2026-12-18, folded · fold 8b3539b79 in `packages/agentic-workflow/test/workflow-status-sensor.test.mjs` — the F36 case now asserts both directions the rule states: capture-absence stays, and a pre-seam `process.stdout.write` wrapper observes the guard's `originalOut` path, so the case asserts the foreign write reached the real stdout inside the window (red against a capture-everything guard, green at the shipped guard; `bun test -t "F36"` exits 0).
 - **F2** — 2026-12-18, folded (owner-ordered) · fold 8b3539b79 in `docs/workflow/TEST_ECONOMY.md` — the seam-rule restatement names its owner: `packages/agentic-workflow/README.md` § The in-process seam's isolation rule (IR11).
 
+- **R4 (review run, cycle 2 of 2 — the delta re-review the fold owes)** — 2026-12-18, review-change delta over `e0c3bfdd3..2be511d2a` (the fold delta only; the axes re-scoped to `review-code` + `review-verify` per the delta's surface, the budget cap respected). Verification red-first: the swallowed-guard check fails the new direction-1 assertion (1 fail observed, guard restored byte-identical), and the shipped guard reads green — `bun test -t "F36"` exit 0, the three seam suites 267/267 after the fold, F36 restored in `finally` on failure paths. F2's owner pointer satisfies IR11; `corpus-delta-check` PASS at the fold head; the unit doc's folded rows carry the fold commit `8b3539b79`. No new material finding — cycle-2 verdict `REVIEW-VERDICT: PASS`.
+
+  ```
+  REVIEW-VERDICT: PASS
+  - Findings: 0 material, 1 report-note
+  - Evidence reproduced: yes
+  - AC integrity: unchanged from triage
+  ```
+
+  Report-note: the receipts on disk (gate + review) bind `e0c3bfdd3`; both re-emit at the final head below.
+- **G3** — 2026-12-18, the fold's producer run: `gate-receipt run` re-run as the fold's producer (the fold's gate evidence, the 859 R4/D26 ordering); `bun scripts/local-gate.mjs --skip-network --jobs auto` · exit 0 · `local-gate: PASS — 16 step(s)` at `2be511d2a`.
+- **E10** — 2026-12-18, receipts re-emitted at the final head `2be511d2a…`: `review-receipt emit --pr 1048 --head 2be511d2a --scope-base main` → current (see the baton's `Review:` line); `review-receipt verify --pr 1048` · `current: true`, `status: current` — the receipt stage closes at the head that carries the fold.
+- **V11** — F1 signed closed (recheck at `2be511d2a`: the assertion set reads capture-absence + strict-parse + real-stdout-reached, the three clauses the seam contract's rule states; `bun test -t "F36"` exit 0) · confirmed.
+- **V12** — F2 signed closed (recheck at `2be511d2a`: `docs/workflow/TEST_ECONOMY.md:76` names `packages/agentic-workflow/README.md` § The in-process seam's isolation rule; IR11 satisfied) · confirmed.
+
 ## Next
 
 F1 + F2 folded at `8b3539b79`; re-run `/review-change` on the changed HEAD (cycle 2 of 2 — a clean table earns the SHA-bound `review-change:pass` receipt) → `/audit-pr`; settle the Fixes row to `done · [#1048](url)` at merge (P5, the roadmap writer).
