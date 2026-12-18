@@ -79,7 +79,7 @@ export function scrubGitEnv(env = process.env) {
 /**
  * The ambient service profile: the doc-index embed base URL, model and key are
  * a locator for a remote provider — the owning contract's branch reads exactly
- * these variables (`src/doc/embeddings.mjs` `resolveEmbedConfig`) — so an
+ * these variables (`src/doc/embeddings.ts` `resolveEmbedConfig`) — so an
  * authoring session that exports its own profile hands every suite a live
  * provider where the offline contract says "none configured" (issue #872,
  * reproduced as the `doc.query` / `doc.hybrid` A/B).

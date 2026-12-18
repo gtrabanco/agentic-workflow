@@ -1,4 +1,4 @@
-// test-obligation: protects=packages/agentic-workflow/src/doc/embeddings.mjs,packages/agentic-workflow/src/doc/retrieval.ts obligations=contract,failure-path,boundary
+// test-obligation: protects=packages/agentic-workflow/src/doc/embeddings.ts,packages/agentic-workflow/src/doc/retrieval.ts obligations=contract,failure-path,boundary
 /**
  * The embedder-injection seam (feature 953 — S1/S2/S5).
  *
@@ -46,8 +46,8 @@ import {
   makeOpenAIProvider,
   embedPendingChunks,
   TRANSPORT_ENV,
-} from "../src/doc/embeddings.mjs";
-import { resolveEmbedConfig } from "../src/doc/embeddings.mjs";
+} from "../src/doc/embeddings.ts";
+import { resolveEmbedConfig } from "../src/doc/embeddings.ts";
 import { syncIndex } from "../src/doc/sync.ts";
 
 const GIT_ID = ["-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false"];

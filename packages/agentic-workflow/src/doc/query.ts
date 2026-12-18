@@ -15,11 +15,11 @@
 
 import { join } from "node:path";
 import type { Database, Statement } from "bun:sqlite";
-import { VECTOR_TAG } from "./embeddings.mjs";
+import { VECTOR_TAG } from "./embeddings.ts";
 import { openDatabase } from "./sqlite.ts";
 import { storePath, storePresent } from "./store.ts";
 import { ensureFresh } from "./sync.ts";
-import { storedEmbeddingModel, resolveEmbedConfig, embeddingStats, resolvePacing, storeStatsOn, resolveKeywordOnly, pacedProvider } from "./embeddings.mjs";
+import { storedEmbeddingModel, resolveEmbedConfig, embeddingStats, resolvePacing, storeStatsOn, resolveKeywordOnly, pacedProvider } from "./embeddings.ts";
 import { buildEnvelope, buildResultRow } from "./envelope.ts";
 import type { EnvelopeInput } from "./envelope.ts";
 import { loadConfig } from "./config.ts";

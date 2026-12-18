@@ -39,8 +39,8 @@
     },
     "./doc/embeddings": {
       "types": "./src/doc/embeddings.d.mts",
-      "import": "./src/doc/embeddings.mjs",
-      "require": "./src/doc/embeddings.mjs"
+      "import": "./src/doc/embeddings.ts",
+      "require": "./src/doc/embeddings.ts"
     },
     "./doc/retrieval": {
       "types": "./src/doc/retrieval.d.mts",

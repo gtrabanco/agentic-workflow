@@ -50,7 +50,7 @@ const MAP = {
   "./config/materialize": { types: "src/config/materialize.d.mts", runtime: "src/config/materialize.mjs" },
   "./dependency/versions": { types: "src/dependency/versions.d.mts", runtime: "src/dependency/versions.mjs" },
   "./doc/config": { types: "src/doc/config.d.mts", runtime: "src/doc/config.ts" },
-  "./doc/embeddings": { types: "src/doc/embeddings.d.mts", runtime: "src/doc/embeddings.mjs" },
+  "./doc/embeddings": { types: "src/doc/embeddings.d.mts", runtime: "src/doc/embeddings.ts" },
   "./doc/retrieval": { types: "src/doc/retrieval.d.mts", runtime: "src/doc/retrieval.ts" },
   "./doc/section-locator": { types: "src/doc/section-locator.d.mts", runtime: "src/doc/section-locator.ts" },
   "./extensions/contract": { types: "src/extensions/contract.d.mts", runtime: "src/extensions/contract.mjs" },

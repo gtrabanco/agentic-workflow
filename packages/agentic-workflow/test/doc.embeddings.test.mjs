@@ -17,9 +17,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 
-import { encodeVector, decodeVector, VECTOR_TAG } from "../src/doc/embeddings.mjs";
-import { resolveEmbedConfig, makeOpenAIProvider } from "../src/doc/embeddings.mjs";
-import { embedPendingChunks, storedEmbeddingModel, resolvePacing, DEFAULT_PACING } from "../src/doc/embeddings.mjs";
+import { encodeVector, decodeVector, VECTOR_TAG } from "../src/doc/embeddings.ts";
+import { resolveEmbedConfig, makeOpenAIProvider } from "../src/doc/embeddings.ts";
+import { embedPendingChunks, storedEmbeddingModel, resolvePacing, DEFAULT_PACING } from "../src/doc/embeddings.ts";
 import { syncIndex } from "../src/doc/sync.ts";
 import { storePath } from "../src/doc/store.ts";
 import { openDatabase } from "../src/doc/sqlite.ts";
@@ -620,7 +620,7 @@ describe("keyword-only paths (issue #816)", () => {
     ok(others.length >= 2);
     for (const row of others) ok(row.embedding !== null, "non-keyword-only chunks were embedded");
 
-    const { resolveKeywordOnly, storeStatsOn } = await import("../src/doc/embeddings.mjs");
+    const { resolveKeywordOnly, storeStatsOn } = await import("../src/doc/embeddings.ts");
     const { loadConfig } = await import("../src/doc/config.ts");
     const resolved = resolveKeywordOnly(loadConfig(kwRoot).index.keyword_only);
     deepStrictEqual(resolved, ["docs/LOGS.md"], "absent config resolves to the shipped default");

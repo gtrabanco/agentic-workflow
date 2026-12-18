@@ -17,7 +17,7 @@
 // resolver variable that is renamed or added joins the window by being
 // published. The family prefix is the one literal kept here — it is the crate's
 // documented env-only surface (`DIRECT_ENV` in
-// `packages/agentic-workflow/src/doc/embeddings.mjs`), and sweeping it keeps a
+// `packages/agentic-workflow/src/doc/embeddings.ts`), and sweeping it keeps a
 // tuning name (pacing, fetch timeout) from reaching a verdict that never meant
 // to read it. Same rule, same owner as `scripts/git-env.mjs`
 // (`SERVICE_ENV_PREFIXES`/`SERVICE_ENV_EXACT`), which the bun-legged entry

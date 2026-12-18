@@ -2409,7 +2409,7 @@ export async function run(rawArgv = process.argv.slice(2), io = process) {
       case "section": {
         const { readFileSync, writeFileSync, renameSync } = await import("node:fs");
         const { join, resolve, dirname } = await import("node:path");
-        const { parseSectionArgs } = await import("../src/doc/section-grammar.mjs");
+        const { parseSectionArgs } = await import("../src/doc/section-grammar.ts");
         const { SectionLocatorError, locate: locateSection, remove: removeSection, replace: replaceSection } = await import("../src/doc/section-locator.ts");
         let args;
         try {

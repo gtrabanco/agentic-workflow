@@ -20,21 +20,36 @@
  */
 
 /** The closed operation set. */
-export const SECTION_OPS = Object.freeze(["locate", "remove", "replace"]);
+export const SECTION_OPS: readonly string[] = Object.freeze(["locate", "remove", "replace"]);
 
-function usageError(message) {
+/** The usage error carries a `code` of `USAGE` so the CLI can answer exit 1. */
+interface UsageError extends Error {
+  code: string;
+}
+
+/** The parsed `section` invocation: operation, document, selector and switches. */
+export interface SectionArgs {
+  op: string;
+  file: string | null;
+  selector: unknown;
+  replacement: string | null;
+  write: boolean;
+  json: boolean;
+}
+
+function usageError(message: string): UsageError {
   const error = new Error(
     `usage: agentic-workflow section <locate|remove|replace> --file <path|-> --selector <json> [--replacement <path|->] [--write] [--json] — ${message}`,
-  );
+  ) as UsageError;
   error.code = "USAGE";
   return error;
 }
 
-function parseSelectorJson(raw) {
+function parseSelectorJson(raw: string): unknown {
   try {
     return JSON.parse(raw);
   } catch (error) {
-    throw usageError(`--selector is not valid JSON: ${error.message}`);
+    throw usageError(`--selector is not valid JSON: ${(error as Error).message}`);
   }
 }
 
@@ -43,12 +58,12 @@ function parseSelectorJson(raw) {
  * `{op, file, selector, replacement, write, json}`; throws a usage error on any
  * malformed invocation.
  */
-export function parseSectionArgs(argv) {
+export function parseSectionArgs(argv: string[]): SectionArgs {
   if (!Array.isArray(argv) || argv.length === 0) throw usageError("no operation given");
   const op = argv[0];
   if (!SECTION_OPS.includes(op)) throw usageError(`unknown operation "${op}"`);
-  const parsed = { op, file: null, selector: null, replacement: null, write: false, json: false };
-  const positionals = [];
+  const parsed: SectionArgs = { op, file: null, selector: null, replacement: null, write: false, json: false };
+  const positionals: string[] = [];
   let sawSelector = false;
   let index = 1;
   while (index < argv.length) {

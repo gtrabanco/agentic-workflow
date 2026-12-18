@@ -3,7 +3,7 @@
 // embedder-injection seam (feature 953, P3).
 //
 // The crate's write path resolves its transport through one hole
-// (`packages/agentic-workflow/src/doc/embeddings.mjs` `resolveTransport`): an
+// (`packages/agentic-workflow/src/doc/embeddings.ts` `resolveTransport`): an
 // env-named module whose default export is a factory
 // `createEmbedTransport({baseUrl, model, apiKey, pacing}) -> {model, embed}`.
 // This package fills that hole with a `nanEmbedRaw`-backed transport — and the

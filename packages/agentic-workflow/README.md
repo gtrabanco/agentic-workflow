@@ -557,7 +557,7 @@ keyword-only | index.json index.keyword_only (array of path prefixes, or null) Â
 
 **The transport is an explicit, documented hole (issue #953).** The write path
 resolves the thing that turns texts into vectors in exactly one place â€”
-`resolveTransport` in `src/doc/embeddings.mjs`, beside the shipped generic
+`resolveTransport` in `src/doc/embeddings.ts`, beside the shipped generic
 OpenAI-compatible client it defaults to. Resolution order: an injected transport
 named on `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_TRANSPORT` > the configured generic
 client > keyword-only. The default is the shipped client byte-for-byte, so an

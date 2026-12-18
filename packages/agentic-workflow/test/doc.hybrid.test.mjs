@@ -18,7 +18,7 @@
  * vectorTopK (column-minimal fetch, bounded top-K) behind these cases.
  */
 
-// test-obligation: protects=packages/agentic-workflow/src/doc/query.ts,packages/agentic-workflow/src/doc/embeddings.mjs obligations=contract,boundary,failure-path
+// test-obligation: protects=packages/agentic-workflow/src/doc/query.ts,packages/agentic-workflow/src/doc/embeddings.ts obligations=contract,boundary,failure-path
 
 import { describe, it, before, after } from "node:test";
 import { strictEqual, deepStrictEqual, ok, throws } from "node:assert";
@@ -30,7 +30,7 @@ import { execFileSync } from "node:child_process";
 import { parseDocArgs } from "../src/doc/grammar.ts";
 import { queryIndex } from "../src/doc/query.ts";
 import { syncIndex } from "../src/doc/sync.ts";
-import { embedPendingChunks, encodeVector, decodeVector } from "../src/doc/embeddings.mjs";
+import { embedPendingChunks, encodeVector, decodeVector } from "../src/doc/embeddings.ts";
 import { openDatabase } from "../src/doc/sqlite.ts";
 import { storePath } from "../src/doc/store.ts";
 import { runDocOp } from "../src/doc/retrieval.ts";

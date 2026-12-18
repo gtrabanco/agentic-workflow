@@ -43,7 +43,7 @@
  *
  * `runProbe` takes its side effects by injection (`fetchImpl`, `runImpl`,
  * `timeoutMs`, `totalTimeoutMs`) — the crate's existing shape
- * (`src/doc/embeddings.mjs`'s `fetchImpl ?? fetch`) — so the suite drives
+ * (`src/doc/embeddings.ts`'s `fetchImpl ?? fetch`) — so the suite drives
  * every degraded path with fakes and millisecond bounds: no network, no PATH,
  * no real engram process.
  */

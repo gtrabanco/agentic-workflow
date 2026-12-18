@@ -23,7 +23,7 @@
  * search, query filters and the log-entry metadata keep answering from them)
  * but the embed pass never sends them to the provider. The consumed default is
  * owned here (`DEFAULT_KEYWORD_ONLY`); resolution lives with the predicate in
- * `embeddings.mjs` (`resolveKeywordOnly`), so no call site guesses.
+ * `embeddings.ts` (`resolveKeywordOnly`), so no call site guesses.
  *
  * Request budget (fix #540 S5): `provider.max_request_chars` (positive integer,
  * default `DEFAULT_MAX_REQUEST_CHARS`) is the most text one embed request may
@@ -88,7 +88,7 @@ export interface ChunkLimitInputs {
   cli?: { maxRequestChars?: number | string };
 }
 
-/** Who consumes it: `embeddings.mjs`'s `resolveKeywordOnly` (the only reader).
+/** Who consumes it: `embeddings.ts`'s `resolveKeywordOnly` (the only reader).
  *  The shipped keyword-only default (issue #816): the session journal is every
  *  install's highest-churn corpus (log-session appends at every session), so it
  *  stays keyword-findable while its chunks never re-embed. An explicit
@@ -121,7 +121,7 @@ export const DEFAULT_MAX_REQUEST_CHARS = 90000;
  * status-less error, and the ladder below owns it like any other network fault.
  *
  * The names are the closed set `provider.pacing` may carry (issue #541 S3): the
- * validation below and the resolver in `embeddings.mjs` both iterate this
+ * validation below and the resolver in `embeddings.ts` both iterate this
  * object, so a new knob is added once.
  */
 export const DEFAULT_PACING: Readonly<Required<PacingConfig>> = Object.freeze({

@@ -1,5 +1,5 @@
 /**
- * Embeddings write path for the `doc` retrieval index (unit 65, P6; resilience
+ * Embeddings write path for the `doc` retrieval inde (unit 65, P6; resilience
  * by issue #443 S3).
  *
  * D10 provider resolution: CLI flag > direct pi-style environment variables
@@ -39,18 +39,127 @@
  * pass: that is a different diagnosis and a different degradation.
  */
 
-export const VECTOR_TAG = "awkvec-f32le1";
+export const VECTOR_TAG: string = "awkvec-f32le1";
 
 import { randomUUID } from "node:crypto";
+import type { Database } from "bun:sqlite";
 
 import { openDatabase } from "./sqlite.ts";
 import { storePath } from "./store.ts";
 import { DEFAULT_KEYWORD_ONLY, loadConfig, resolveMaxRequestChars, DEFAULT_PACING } from "./config.ts";
+import type { IndexConfig, PacingConfig } from "./config.ts";
 
 /** Re-exported from the config owner (issue #541): the pacing defaults are the
  *  shipped values of a config key, and the validation that reads them lives
  *  there too. */
 export { DEFAULT_PACING };
+
+/** The resolved pacing/write policy: `cli` > environment > config > shipped defaults (D4). */
+export interface ResolvedPacing {
+  batchSize: number;
+  fetchTimeoutMs: number;
+  requestsPerMinute: number;
+  maxAttempts: number;
+  baseDelayMs: number;
+  maxDelayMs: number;
+}
+
+/** A provider the caller configured, or the closed not-configured answer. */
+export type ResolvedEmbedConfig = { configured: false } | { configured: true; baseUrl: string; model: string; apiKey: string };
+
+/** The input `resolvePacing` accepts. */
+export interface PacingInputs {
+  config?: IndexConfig;
+  env?: Record<string, string | undefined>;
+  cli?: Record<string, unknown>;
+}
+
+/** The input `resolveEmbedConfig` accepts. */
+export interface EmbedConfigInputs {
+  config?: IndexConfig;
+  env?: Record<string, string | undefined>;
+  cli?: Record<string, unknown>;
+}
+
+/** What an injected transport's factory receives: the resolved provider config and pacing. */
+export interface EmbedTransportFactoryArgs {
+  baseUrl: string | null;
+  model: string | null;
+  apiKey: string | null;
+  pacing: ResolvedPacing;
+}
+
+/** What an injected transport must be: a model id and the texts→vectors call. */
+export interface EmbedTransport {
+  model: string;
+  embed: (texts: string[]) => Promise<number[][]>;
+}
+
+/** The OpenAI-compatible provider's product: the pinned model and one embed call. */
+export interface OpenAIProvider {
+  model: string;
+  embed: (texts: string[]) => Promise<number[][]>;
+}
+
+/** One chunk the provider refused, as the rejection detail names it. */
+export interface PendingChunk {
+  rowid: number | bigint;
+  path: string;
+  section: string | null;
+  body: string;
+}
+
+/** One refused request: the provider's status, its message and the chunks it carried. */
+export interface RejectedChunkEntry {
+  status: number | null;
+  message: string;
+  chunks: { path: string; section: string | null }[];
+}
+
+/** The counts the write path and the native report need, over one store. */
+export interface EmbeddingStats {
+  embedded: number;
+  pending: number;
+  foreign: number;
+  model: string | null;
+}
+
+/** A granted embed lease: its owner token and the release the caller performs. */
+export interface EmbedLease {
+  owner: string;
+  release: () => void;
+}
+
+/** An error that may carry a provider status and a named Retry-After. */
+export interface ProviderError extends Error {
+  status?: number | null;
+  body?: string;
+  retryAfter?: number;
+}
+
+/** The options `embedPendingChunks` accepts (the seams a test owns). */
+export interface EmbedPendingOptions {
+  maxRequestChars?: number;
+  pacing?: Partial<ResolvedPacing>;
+  sleep?: (ms: number) => Promise<void>;
+  now?: () => number;
+  random?: () => number;
+  onProgress?: (done: number, total: number) => void;
+  leaseOwner?: string;
+  env?: Record<string, string | undefined>;
+}
+
+/** The answer `embedPendingChunks` resolves with. */
+export interface EmbedPendingResult {
+  embedded: number;
+  calls: number;
+  model: string;
+  rejected: RejectedChunkEntry[];
+  leaseHeld?: boolean;
+  skipped?: boolean;
+  reason?: string;
+  stored?: string;
+}
 
 const DIRECT_ENV = {
   baseUrl: "AGENTIC_WORKFLOW_DOC_EMBEDDINGS_BASE_URL",
@@ -58,11 +167,11 @@ const DIRECT_ENV = {
   apiKey: "AGENTIC_WORKFLOW_DOC_EMBEDDINGS_API_KEY",
 };
 
-/** The pacing/write-policy defaults (owner: `config.mjs` `DEFAULT_PACING`) —
+/** The pacing/write-policy defaults (owner: `config.ts` `DEFAULT_PACING`) —
  *  the provider's published limits (`32 texts/batch`, `60 requests/min`) plus a
  *  bounded retry ladder, every one overridable (issue #443 S10). */
 
-const PACING_ENV = Object.freeze({
+const PACING_ENV: Record<string, string> = Object.freeze({
   batchSize: "AGENTIC_WORKFLOW_DOC_EMBEDDINGS_BATCH_SIZE",
   requestsPerMinute: "AGENTIC_WORKFLOW_DOC_EMBEDDINGS_REQUESTS_PER_MINUTE",
   maxAttempts: "AGENTIC_WORKFLOW_DOC_EMBEDDINGS_MAX_ATTEMPTS",
@@ -72,7 +181,7 @@ const PACING_ENV = Object.freeze({
 });
 
 /** A pacing parameter, or a named refusal — a zero/NaN pace is never accepted. */
-function positiveInteger(value, name) {
+function positiveInteger(value: unknown, name: string): number {
   const parsed = typeof value === "number" ? value : Number(String(value).trim());
   if (!Number.isInteger(parsed) || parsed <= 0) {
     throw new Error(
@@ -88,19 +197,19 @@ function positiveInteger(value, name) {
  * `provider.pacing` > the shipped defaults (D4). Every value is validated, so
  * no loop downstream can pace on `NaN`.
  */
-export function resolvePacing({ config = {}, env = {}, cli = {} } = {}) {
+export function resolvePacing({ config = {}, env = {}, cli = {} }: PacingInputs = {}): ResolvedPacing {
   const own = config.provider?.pacing ?? {};
-  const resolved = {};
+  const resolved: Record<string, number> = {};
   for (const name of Object.keys(DEFAULT_PACING)) {
     const envName = PACING_ENV[name];
-    const raw = cli[name] ?? (envName ? env[envName] : undefined) ?? own[name] ?? DEFAULT_PACING[name];
+    const raw = cli[name] ?? (envName ? env[envName] : undefined) ?? (own as Record<string, unknown>)[name] ?? (DEFAULT_PACING as Record<string, number>)[name];
     resolved[name] = positiveInteger(raw, name);
   }
-  return resolved;
+  return resolved as unknown as ResolvedPacing;
 }
 
 /** A failure worth another attempt: a rate limit, a server fault, a timeout, or no status at all (network). */
-function isRetryable(error) {
+function isRetryable(error: ProviderError): boolean {
   const status = error?.status;
   if (status === undefined || status === null) return true;
   return status === 408 || status === 429 || (status >= 500 && status < 600);
@@ -113,14 +222,14 @@ function isRetryable(error) {
  * report the provider as down (fix #540 S2). A status-less error is *not* a
  * rejection: it is a transport failure, which the retry policy owns.
  */
-function isRejected(error) {
+function isRejected(error: ProviderError): boolean {
   const status = error?.status;
   if (typeof status !== "number") return false;
   return status >= 400 && status < 500 && status !== 408 && status !== 429;
 }
 
 /** Encode a float vector as the tagged little-endian float32 blob. */
-export function encodeVector(vector) {
+export function encodeVector(vector: number[] | Float32Array): Buffer {
   const header = Buffer.from(VECTOR_TAG, "binary");
   const payload = Buffer.alloc(vector.length * 4);
   for (let i = 0; i < vector.length; i++) payload.writeFloatLE(vector[i], i * 4);
@@ -128,13 +237,13 @@ export function encodeVector(vector) {
 }
 
 /** Decode a tagged float32-LE blob; refuses blobs without the format tag. */
-export function decodeVector(blob) {
-  const bytes = Buffer.isBuffer(blob) ? blob : Buffer.from(blob);
+export function decodeVector(blob: Buffer | Uint8Array): number[] {
+  const bytes = Buffer.isBuffer(blob) ? blob : Buffer.from(blob as Uint8Array);
   if (bytes.length < VECTOR_TAG.length || bytes.subarray(0, VECTOR_TAG.length).toString("binary") !== VECTOR_TAG) {
     throw new Error("embedding blob is missing the format tag — refusing to guess the layout");
   }
   const payload = bytes.subarray(VECTOR_TAG.length);
-  const out = new Array(payload.length / 4);
+  const out: number[] = new Array(payload.length / 4);
   for (let i = 0; i < out.length; i++) out[i] = payload.readFloatLE(i * 4);
   return out;
 }
@@ -145,10 +254,10 @@ export function decodeVector(blob) {
  * from the config-named env var) > default (none). Returns
  * `{configured: true, baseUrl, model, apiKey}` or `{configured: false}`.
  */
-export function resolveEmbedConfig({ config = {}, env = {}, cli = {} } = {}) {
+export function resolveEmbedConfig({ config = {}, env = {}, cli = {} }: EmbedConfigInputs = {}): ResolvedEmbedConfig {
   const provider = config.provider ?? {};
-  const pick = (cliValue, envName, configValue) =>
-    cliValue ?? (envName ? env[envName] : undefined) ?? configValue ?? null;
+  const pick = (cliValue: unknown, envName: string | undefined, configValue: unknown): string | null =>
+    (cliValue as string | undefined) ?? (envName ? env[envName] : undefined) ?? (configValue as string | undefined) ?? null;
   const baseUrl = pick(cli.baseUrl, DIRECT_ENV.baseUrl, provider.baseUrl);
   const model = pick(cli.model, DIRECT_ENV.model, provider.model);
   const apiKey = pick(cli.apiKey, DIRECT_ENV.apiKey, provider.envVar ? env[provider.envVar] : undefined);
@@ -175,7 +284,7 @@ export function resolveEmbedConfig({ config = {}, env = {}, cli = {} } = {}) {
  * never answers aborts instead of holding the pass open forever. The abort is a
  * status-less error, which is exactly what the retry ladder already owns.
  */
-export function makeOpenAIProvider({ baseUrl, apiKey, model, fetchImpl, fetchTimeoutMs = DEFAULT_PACING.fetchTimeoutMs } = {}) {
+export function makeOpenAIProvider({ baseUrl, apiKey, model, fetchImpl, fetchTimeoutMs = DEFAULT_PACING.fetchTimeoutMs }: { baseUrl: string; apiKey: string; model: string; fetchImpl?: (url: string, init: RequestInit) => Promise<Response>; fetchTimeoutMs?: number } = {} as { baseUrl: string; apiKey: string; model: string }): OpenAIProvider {
   const doFetch = fetchImpl ?? ((url, init) => fetch(url, init));
   const timeoutMs = positiveInteger(fetchTimeoutMs, "fetchTimeoutMs");
   return {
@@ -191,7 +300,7 @@ export function makeOpenAIProvider({ baseUrl, apiKey, model, fetchImpl, fetchTim
         const excerpt = await responseBodyExcerpt(response);
         const error = new Error(
           `embeddings provider ${response.status} ${response.statusText ?? ""}${excerpt ? `: ${excerpt}` : ""}`.trim(),
-        );
+        ) as ProviderError;
         error.status = response.status;
         if (excerpt) error.body = excerpt;
         const retryAfter = response.headers?.get?.("retry-after");
@@ -199,7 +308,7 @@ export function makeOpenAIProvider({ baseUrl, apiKey, model, fetchImpl, fetchTim
         if (retryAfter && Number.isFinite(seconds) && seconds >= 0) error.retryAfter = seconds;
         throw error;
       }
-      const data = await response.json();
+      const data = (await response.json()) as { data: { embedding: number[] }[] };
       return data.data.map((d) => d.embedding);
     },
   };
@@ -210,7 +319,7 @@ export function makeOpenAIProvider({ baseUrl, apiKey, model, fetchImpl, fetchTim
  * builds it, so the query's single call and the pass' requests are bounded by the
  * same resolved knob and cannot drift apart.
  */
-export function pacedProvider(embedCfg, pacing) {
+export function pacedProvider(embedCfg: ResolvedEmbedConfig | null | undefined, pacing: ResolvedPacing): OpenAIProvider | null {
   return embedCfg?.configured ? makeOpenAIProvider({ ...embedCfg, fetchTimeoutMs: pacing.fetchTimeoutMs }) : null;
 }
 
@@ -238,12 +347,12 @@ export const TRANSPORT_ENV = "AGENTIC_WORKFLOW_DOC_EMBEDDINGS_TRANSPORT";
  * (unit 1011 S2), so the module is imported by the path as given — one bare
  * variable specifier, the single declared loader for the seam.
  */
-function loadTransportModule(modulePath) {
+function loadTransportModule(modulePath: string): Promise<Record<string, unknown>> {
   return import(modulePath);
 }
 
 /** One refusal the seam states, naming the module and what the contract wants. */
-function transportRefusal(modulePath, detail) {
+function transportRefusal(modulePath: string, detail: string): Error {
   return new Error(`${TRANSPORT_ENV}: ${modulePath} — ${detail}`);
 }
 
@@ -252,14 +361,15 @@ function transportRefusal(modulePath, detail) {
  * D2): a non-empty `model` string and a callable `embed(texts)` answering the
  * vectors, which is the whole shape `embedPendingChunks` reads.
  */
-function assertTransportShape(transport, modulePath) {
+function assertTransportShape(transport: unknown, modulePath: string): void {
   if (transport === null || typeof transport !== "object") {
     throw transportRefusal(modulePath, "its factory answered no transport object");
   }
-  if (typeof transport.model !== "string" || transport.model.trim() === "") {
+  const candidate = transport as { model?: unknown; embed?: unknown };
+  if (typeof candidate.model !== "string" || candidate.model.trim() === "") {
     throw transportRefusal(modulePath, "its transport carries no non-empty `model` string");
   }
-  if (typeof transport.embed !== "function") {
+  if (typeof candidate.embed !== "function") {
     throw transportRefusal(modulePath, "its transport carries no callable `embed(texts)`");
   }
 }
@@ -284,35 +394,35 @@ function assertTransportShape(transport, modulePath) {
  * Batch, pacing, backoff and the store stay here, in `embedPendingChunks`: a
  * transport only turns texts into vectors or throws (S2).
  */
-export async function resolveTransport({ embedCfg, env = {}, pacing } = {}) {
+export async function resolveTransport({ embedCfg, env = {}, pacing }: { embedCfg?: ResolvedEmbedConfig | null; env?: Record<string, string | undefined>; pacing?: ResolvedPacing } = {}): Promise<EmbedTransport | null> {
   const modulePath = env?.[TRANSPORT_ENV];
-  if (!modulePath) return pacedProvider(embedCfg, pacing);
+  if (!modulePath) return pacedProvider(embedCfg, pacing as ResolvedPacing);
 
-  let module;
+  let module: Record<string, unknown>;
   try {
     module = await loadTransportModule(modulePath);
   } catch (error) {
-    throw transportRefusal(modulePath, `the module could not be loaded (${error.message})`);
+    throw transportRefusal(modulePath, `the module could not be loaded (${(error as Error).message})`);
   }
   const factoryName = TRANSPORT_FACTORY_NAMES.find((name) => typeof module[name] === "function");
   if (factoryName === undefined) {
     throw transportRefusal(modulePath, `the module publishes no factory (expected a default export or ${TRANSPORT_FACTORY_NAMES.join("/")})`);
   }
-  const factory = module[factoryName];
+  const factory = module[factoryName] as (args: EmbedTransportFactoryArgs) => Promise<unknown> | unknown;
 
-  let transport;
+  let transport: unknown;
   try {
     transport = await factory({
-      baseUrl: embedCfg?.baseUrl ?? null,
-      model: embedCfg?.model ?? null,
-      apiKey: embedCfg?.apiKey ?? null,
-      pacing,
+      baseUrl: embedCfg?.configured ? embedCfg.baseUrl : null,
+      model: embedCfg?.configured ? embedCfg.model : null,
+      apiKey: embedCfg?.configured ? embedCfg.apiKey : null,
+      pacing: pacing as ResolvedPacing,
     });
   } catch (error) {
-    throw transportRefusal(modulePath, `its factory threw (${error.message})`);
+    throw transportRefusal(modulePath, `its factory threw (${(error as Error).message})`);
   }
   assertTransportShape(transport, modulePath);
-  return transport;
+  return transport as EmbedTransport;
 }
 
 /** The longest provider body excerpt an error message carries — a diagnosis, not a payload. */
@@ -320,6 +430,9 @@ const BODY_EXCERPT_LIMIT = 400;
 
 /** The lease row's name: one embed pass owns a store's pending set (issue #718 S5). */
 const LEASE_NAME = "embed";
+
+/** The store's granted write patience, shared by every connection that waits on it. */
+const STORE_BUSY_TIMEOUT_MS = 5000;
 
 /**
  * A pass that no longer owns the store's `doc_lease` row (issue #718 S5, review F1):
@@ -340,12 +453,12 @@ export class LeaseLostError extends Error {
  * resolved pacing, never a second knob to tune: a pass that is genuinely slow is
  * never stolen, and a killed one stops fencing the store.
  */
-function leaseTtlMs(pacing) {
+function leaseTtlMs(pacing: ResolvedPacing): number {
   return pacing.fetchTimeoutMs * pacing.maxAttempts + 60_000;
 }
 
 /** The lease table, created on first use inside an existing store. */
-function ensureLeaseTable(db) {
+function ensureLeaseTable(db: Database): void {
   db.exec("create table if not exists doc_lease (name text primary key, owner text not null, heartbeat integer not null)");
 }
 
@@ -354,7 +467,7 @@ function ensureLeaseTable(db) {
  * and then both write: the `where` leaves a live row untouched and the
  * statement's own `changes` says which happened (1 = taken, 0 = held).
  */
-function acquireLease(db, owner, ttlMs, at) {
+function acquireLease(db: Database, owner: string, ttlMs: number, at: number): boolean {
   const { changes } = db
     .prepare(
       "insert into doc_lease (name, owner, heartbeat) values (?, ?, ?) " +
@@ -380,7 +493,7 @@ function acquireLease(db, owner, ttlMs, at) {
  * is cached per connection, so a per-file or per-request heartbeat allocates
  * nothing.
  */
-export function heartbeatLease(db, owner, at) {
+export function heartbeatLease(db: Database, owner: string, at: number): boolean {
   let statement = heartbeatStatements.get(db);
   if (statement === undefined) {
     statement = db.prepare("update doc_lease set heartbeat = ? where name = ? and owner = ?");
@@ -390,21 +503,18 @@ export function heartbeatLease(db, owner, at) {
 }
 
 /** The heartbeat statement, prepared once per store connection. */
-const heartbeatStatements = new WeakMap();
-
-/** The store's granted write patience, shared by every connection that waits on it. */
-const STORE_BUSY_TIMEOUT_MS = 5000;
+const heartbeatStatements = new WeakMap<Database, ReturnType<Database["prepare"]>>();
 
 /**
  * Let a second writer wait for the store's lock instead of failing with
  * `SQLITE_BUSY` — the patience the lease connections take, stated once.
  */
-function patientStore(db) {
+function patientStore(db: Database): void {
   db.exec(`pragma busy_timeout = ${STORE_BUSY_TIMEOUT_MS}`);
 }
 
 /** Give the store back: the owner's row only, never a row someone took over. */
-function releaseLease(db, owner) {
+function releaseLease(db: Database, owner: string): void {
   db.prepare("delete from doc_lease where name = ? and owner = ?").run(LEASE_NAME, owner);
 }
 
@@ -421,7 +531,7 @@ function releaseLease(db, owner) {
  * span a lease — its discard deletes the store file — so it keeps the
  * embed-stage acquisition `embedPendingChunks` does for itself.
  */
-export async function openEmbedLease(root, pacing) {
+export async function openEmbedLease(root: string, pacing: ResolvedPacing): Promise<EmbedLease | null> {
   const { db } = await openDatabase(storePath(root));
   try {
     patientStore(db);
@@ -445,7 +555,7 @@ export async function openEmbedLease(root, pacing) {
 }
 
 /** A failed response's body, bounded and whitespace-collapsed; "" when it cannot be read. */
-async function responseBodyExcerpt(response) {
+async function responseBodyExcerpt(response: Response): Promise<string> {
   if (typeof response.text !== "function") return "";
   try {
     const text = await response.text();
@@ -460,8 +570,8 @@ async function responseBodyExcerpt(response) {
  *  config body before `loadConfig` merged its default) resolves to the shipped
  *  default; an explicit array is the whole list (`[]` disables). The predicate
  *  and every stats caller read the resolved shape. */
-export function resolveKeywordOnly(keywordOnly) {
-  return keywordOnly ?? DEFAULT_KEYWORD_ONLY;
+export function resolveKeywordOnly(keywordOnly: string[] | null | undefined): string[] {
+  return (keywordOnly ?? DEFAULT_KEYWORD_ONLY) as string[];
 }
 
 /**
@@ -476,7 +586,7 @@ export function resolveKeywordOnly(keywordOnly) {
  * `excludes`: `substr` against the prefix's own length, never `LIKE`, so no
  * prefix character can play a matching wildcard on either side.
  */
-export function pendingWhere(keywordOnly) {
+export function pendingWhere(keywordOnly: string[] | null): { where: string; params: string[] } {
   if (!Array.isArray(keywordOnly) || keywordOnly.length === 0) {
     return { where: "embedding is null", params: [] };
   }
@@ -502,11 +612,11 @@ export function pendingWhere(keywordOnly) {
  * already carry, and a stored vector's existence never depends on the
  * keyword-only list).
  */
-export async function embeddingStats(root, model = null) {
+export async function embeddingStats(root: string, model: string | null = null): Promise<EmbeddingStats> {
   const keywordOnly = loadConfig(root).index?.keyword_only;
   const { db } = await openDatabase(storePath(root));
   try {
-    return storeStatsOn(db, model, resolveKeywordOnly(keywordOnly));
+    return storeStatsOn(db, model, resolveKeywordOnly(keywordOnly ?? null));
   } finally {
     db.close();
   }
@@ -523,26 +633,28 @@ export async function embeddingStats(root, model = null) {
  * first, so the sync/status envelopes and the embed pass' scan say the same
  * thing.
  */
-export function storeStatsOn(db, model = null, keywordOnly = null) {
+export function storeStatsOn(db: Database, model: string | null = null, keywordOnly: string[] | null = null): EmbeddingStats {
   const tables = new Set(
-    db.prepare("select name from sqlite_master where type = 'table'").all().map((row) => row.name),
+    (db.prepare("select name from sqlite_master where type = 'table'").all() as { name: string }[]).map((row) => row.name),
   );
   if (!tables.has("chunks")) return { embedded: 0, pending: 0, foreign: 0, model: null };
-  const columns = db.prepare("pragma table_info(chunks)").all().map((row) => row.name);
+  const columns = (db.prepare("pragma table_info(chunks)").all() as { name: string }[]).map((row) => row.name);
   if (!columns.includes("embedding")) return { embedded: 0, pending: 0, foreign: 0, model: null };
-  const embedded = db.prepare("select count(*) as n from chunks where embedding is not null").get().n;
+  const embedded = Number(db.prepare("select count(*) as n from chunks where embedding is not null").get()?.n ?? 0);
   const { where: wherePending, params: paramsPending } = pendingWhere(keywordOnly);
-  const pending = db.prepare(`select count(*) as n from chunks where ${wherePending}`).get(...paramsPending).n;
+  const pending = Number(db.prepare(`select count(*) as n from chunks where ${wherePending}`).get(...paramsPending)?.n ?? 0);
   const foreign =
     model === null
       ? 0
-      : db
-          .prepare(
-            "select count(*) as n from chunks where embedding is not null and (emb_model is null or emb_model is not ?)",
-          )
-          .get(model).n;
+      : Number(
+          db
+            .prepare(
+              "select count(*) as n from chunks where embedding is not null and (emb_model is null or emb_model is not ?)",
+            )
+            .get(model)?.n ?? 0,
+        );
   const pinned = tables.has("meta") ? db.prepare("select value from meta where key = 'emb_model'").get() : null;
-  return { embedded, pending, foreign, model: pinned ? pinned.value : null };
+  return { embedded, pending, foreign, model: pinned ? String(pinned.value) : null };
 }
 
 /**
@@ -580,29 +692,29 @@ export function storeStatsOn(db, model = null, keywordOnly = null) {
  * the same declared shape with what it had already landed, so the two passes
  * never keep paying for the same chunks.
  */
-export async function embedPendingChunks(root, provider, opts = {}) {
+export async function embedPendingChunks(root: string, provider: EmbedTransport | null, opts: EmbedPendingOptions = {}): Promise<EmbedPendingResult> {
   const config = loadConfig(root);
-  const pacing = { ...resolvePacing({ config, env: process.env }), ...(opts.pacing ?? {}) };
+  const pacing = { ...resolvePacing({ config, env: process.env }), ...(opts.pacing ?? {}) } as ResolvedPacing & Record<string, number>;
   for (const name of Object.keys(DEFAULT_PACING)) pacing[name] = positiveInteger(pacing[name], name);
   const maxRequestChars =
     opts.maxRequestChars ?? resolveMaxRequestChars({ config, env: process.env });
-  const sleep = opts.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
+  const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
   const now = opts.now ?? (() => Date.now());
   const random = opts.random ?? Math.random;
   const onProgress = typeof opts.onProgress === "function" ? opts.onProgress : null;
 
   const { db } = await openDatabase(storePath(root));
-  let leaseOwner = null;
+  let leaseOwner: string | null = null;
   let selfHeld = false;
   // Counted outside the `try` so a lost lease still answers what it landed.
   let calls = 0;
   let embedded = 0;
-  const rejected = [];
+  const rejected: RejectedChunkEntry[] = [];
   try {
     ensureEmbeddingColumns(db);
-    const pinned = db.prepare("select value from meta where key = 'emb_model'").get();
-    if (pinned && pinned.value !== provider.model) {
-      return { skipped: true, reason: "embeddings-model-mismatch", model: provider.model, stored: pinned.value };
+    const pinned = db.prepare("select value from meta where key = 'emb_model'").get() as { value?: string } | null;
+    if (pinned && pinned.value !== provider?.model) {
+      return { skipped: true, reason: "embeddings-model-mismatch", model: provider?.model ?? "", stored: pinned.value, embedded: 0, calls: 0, rejected: [] };
     }
 
     patientStore(db);
@@ -615,31 +727,31 @@ export async function embedPendingChunks(root, provider, opts = {}) {
       ensureLeaseTable(db);
       leaseOwner = `${process.pid}-${randomUUID()}`;
       if (!acquireLease(db, leaseOwner, leaseTtlMs(pacing), now())) {
-        return { embedded: 0, calls: 0, model: provider.model, rejected: [], leaseHeld: true };
+        return { embedded: 0, calls: 0, model: provider?.model ?? "", rejected: [], leaseHeld: true };
       }
       selfHeld = true;
     }
 
     const pin = () =>
-      db.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES ('emb_model', ?)").run(provider.model);
+      db.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES ('emb_model', ?)").run(provider?.model ?? "");
 
-    const pendingPredicate = pendingWhere(resolveKeywordOnly(config.index?.keyword_only));
+    const pendingPredicate = pendingWhere(resolveKeywordOnly(config.index?.keyword_only ?? null));
     const pending = db
       .prepare(
         `select rowid, path, section, body from chunks where ${pendingPredicate.where} order by path, rowid`,
       )
-      .all(...pendingPredicate.params);
+      .all(...pendingPredicate.params) as unknown as PendingChunk[];
     if (pending.length === 0) {
       pin();
       if (onProgress) onProgress(0, 0);
-      return { embedded: 0, calls: 0, model: provider.model, rejected: [] };
+      return { embedded: 0, calls: 0, model: provider?.model ?? "", rejected: [] };
     }
 
     const totalPending = pending.length;
-    let lastStart = null;
+    let lastStart: number | null = null;
 
     // Pacing: two request starts are never closer than the configured interval.
-    const pace = async () => {
+    const pace = async (): Promise<void> => {
       if (lastStart !== null) {
         const interval = 60000 / pacing.requestsPerMinute;
         const elapsed = now() - lastStart;
@@ -650,44 +762,46 @@ export async function embedPendingChunks(root, provider, opts = {}) {
 
     // One request, retried on a retryable failure with bounded exponential
     // backoff (and `Retry-After` when the provider named one).
-    const request = async (texts) => {
+    const request = async (texts: string[]): Promise<number[][]> => {
       for (let attempt = 1; ; attempt += 1) {
         await pace();
         // Still ours? A row taken over mid-pass answers no rows (review F1): stop
         // before the request rather than pay for chunks the new owner is also
         // sending.
-        if (!heartbeatLease(db, leaseOwner, now())) throw new LeaseLostError();
+        if (!heartbeatLease(db, leaseOwner as string, now())) throw new LeaseLostError();
         calls += 1;
         try {
-          return await provider.embed(texts);
+          return await (provider as EmbedTransport).embed(texts);
         } catch (error) {
-          if (!isRetryable(error) || attempt >= pacing.maxAttempts) throw error;
+          const failure = error as ProviderError;
+          if (!isRetryable(failure) || attempt >= pacing.maxAttempts) throw error;
           const backoff = Math.min(pacing.maxDelayMs, pacing.baseDelayMs * 2 ** (attempt - 1));
           const jitter = Math.floor(random() * backoff * 0.25);
-          const named = error?.retryAfter === undefined ? 0 : error.retryAfter * 1000;
+          const named = failure?.retryAfter === undefined ? 0 : failure.retryAfter * 1000;
           await sleep(Math.max(named, backoff + jitter));
         }
       }
     };
 
-    let batch = [];
+    let batch: PendingChunk[] = [];
     let batchChars = 0;
-    const flush = async () => {
+    const flush = async (): Promise<void> => {
       if (batch.length === 0) return;
       const carrying = batch;
       batch = [];
       batchChars = 0;
-      let vectors;
+      let vectors: number[][];
       try {
         vectors = await request(carrying.map((c) => c.body));
       } catch (error) {
         // A refusal ends the batch's future, never the pass (fix #540 S2): the
         // chunks stay pending and the caller reports them with the provider's
         // own status and body. Anything else is the provider being down.
-        if (!isRejected(error)) throw error;
+        const failure = error as ProviderError;
+        if (!isRejected(failure)) throw error;
         rejected.push({
-          status: error.status ?? null,
-          message: error.message,
+          status: failure.status ?? null,
+          message: failure.message,
           chunks: carrying.map((c) => ({ path: c.path, section: c.section })),
         });
         return;
@@ -703,7 +817,7 @@ export async function embedPendingChunks(root, provider, opts = {}) {
       for (let i = 0; i < carrying.length; i++) {
         db.prepare("update chunks set embedding = ?, emb_model = ? where rowid = ?").run(
           encodeVector(vectors[i]),
-          provider.model,
+          provider?.model ?? "",
           carrying[i].rowid,
         );
         embedded += 1;
@@ -711,7 +825,7 @@ export async function embedPendingChunks(root, provider, opts = {}) {
       if (onProgress) onProgress(embedded, totalPending);
     };
 
-    let currentPath = null;
+    let currentPath: string | null = null;
     for (const chunk of pending) {
       if (currentPath !== null && chunk.path !== currentPath) await flush();
       currentPath = chunk.path;
@@ -730,33 +844,33 @@ export async function embedPendingChunks(root, provider, opts = {}) {
 
     pin();
     if (onProgress) onProgress(embedded, totalPending);
-    return { embedded, calls, model: provider.model, rejected };
+    return { embedded, calls, model: provider?.model ?? "", rejected };
   } catch (error) {
     if (error instanceof LeaseLostError) {
       // Another pass owns the store now (review F1): report the declared cause
       // with what landed, so the caller never reads a healthy partial pass.
-      return { embedded, calls, model: provider.model, rejected, leaseHeld: true };
+      return { embedded, calls, model: provider?.model ?? "", rejected, leaseHeld: true };
     }
     throw error;
   } finally {
-    if (selfHeld) releaseLease(db, leaseOwner);
+    if (selfHeld) releaseLease(db, leaseOwner as string);
     db.close();
   }
 }
 
 /** The store's pinned embedding model (null before the first embed). */
-export async function storedEmbeddingModel(root) {
+export async function storedEmbeddingModel(root: string): Promise<string | null> {
   const { db } = await openDatabase(storePath(root));
   try {
-    const row = db.prepare("select value from meta where key = 'emb_model'").get();
-    return row ? row.value : null;
+    const row = db.prepare("select value from meta where key = 'emb_model'").get() as { value?: string } | null;
+    return row ? String(row.value) : null;
   } finally {
     db.close();
   }
 }
 
-function ensureEmbeddingColumns(db) {
-  const cols = db.prepare("pragma table_info(chunks)").all().map((c) => c.name);
+function ensureEmbeddingColumns(db: Database): void {
+  const cols = (db.prepare("pragma table_info(chunks)").all() as { name: string }[]).map((c) => c.name);
   if (!cols.includes("embedding")) db.exec("ALTER TABLE chunks ADD COLUMN embedding BLOB");
   if (!cols.includes("emb_model")) db.exec("ALTER TABLE chunks ADD COLUMN emb_model TEXT");
 }

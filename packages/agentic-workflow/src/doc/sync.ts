@@ -39,7 +39,7 @@ import { loadConfig } from "./config.ts";
 import { collectManifest, canonicalJson } from "./manifest.ts";
 import type { ManifestDoc } from "./manifest.ts";
 import { scanChunks } from "./chunks.ts";
-import { heartbeatLease, LeaseLostError } from "./embeddings.mjs";
+import { heartbeatLease, LeaseLostError } from "./embeddings.ts";
 
 /** One per-file progress report the scan forwards to the caller's channel. */
 type ProgressCallback = (done: number, total: number, path: string) => void;
