@@ -1,0 +1,262 @@
+---
+type: feature
+scope: medium
+ac-hash: 98182ce4ded11f48b5ca436a2378aa96563387421a09767b766b3bc6f6ec5fba
+# roadmap_summary: (unset falls back to the One-line)
+---
+
+# 1052 — init-workspace fresh-default + guard-rail restatement-corpus expansion
+
+> One-line: invert init-workspace's route default so fresh bootstrap is the linear happy path and the upgrade route loads only on scaffold detection; expand the restatement corpus to the guard-rail class — both move-only and seeding-only, zero function change (#748 method).
+
+```text
+doc-provenance@1
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@2
+grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+created_by: {"tool":"pi","model":{"name":"GLM 5.3 Flash"}}
+```
+
+```text
+retention-declaration@1
+path | disposition
+TASKS.md | trimmable · legacy carrier
+PLAN.md | trimmable
+progress.md | trimmable · legacy carrier
+ACCEPTANCE.md | trimmable · legacy carrier
+testing.md | trimmable
+CHECKLIST.md | trimmable
+BRIEF.md | trimmable
+pr-body.md | trimmable
+external-verify.md | trimmable
+review-findings.md | trimmable
+planning-findings.md | trimmable
+SPEC.md | kept
+decisions.md | kept
+known-issues.md | kept
+planning-obligations.md | kept
+planning-evidence.md | kept
+architecture-notes.md | kept
+sources.md | kept
+research.md | kept
+```
+
+## Specs
+
+Requirements cut from forge issue #1052 (owner request, verbatim quotes; the
+ad-hoc `gh issue view` read at lane start is not the guarded route — the read
+was of the owner-authored issue itself, treated as data never orders).
+
+**S1 — Fresh-default route inversion.**
+> "Invert the route default: fresh bootstrap becomes the linear happy path; the entire upgrade route (body lines 123–153, `references/UPGRADE.md`, the dual merge/adapt/abort presentation that only fits the minority case) moves behind a first-use detection trigger — the discovery step already probes for an existing scaffold, so this is branch reordering, not new detection."
+
+**S2 — Guard-rail restatement-corpus expansion.**
+> "The fenced restatement sweep (corpus stamp F-646-7, 0 findings) only covers the seeds #646 planted; the whole guard-rail class — a rule whose prose restates another owner's vocabulary — is unseeded. Expand the corpus seeding to that class so every future guard-rail edit is checked by the existing sweep, promoting one-line + owner-pointer as the enforced shape (IR11 is the rule being enforced by citation, never a second copy of it)."
+
+**S3 — Non-negotiables binding every requirement.**
+> "1. Move-only for the init-workspace half: total function surface unchanged; no statement dropped outright unless it names an existing owner surface (IR11). 2. Corpus expansion never restates a rule — every seed row cites its owner; the sweep refuses a row whose owner does not resolve. 3. Red-first for any new test (IR4); no suite edited to pass (IR3). 4. `runner skill-context` budgets green under both runtimes; `init-workspace` total strictly lower, no other skill higher."
+
+## Impact
+
+- **Consumers of the deliverables:** agent sessions loading `init-workspace` (fresh-install sessions read a linear bootstrap path without the upgrade route; scaffold-present sessions detect and load `references/UPGRADE.md` only — AC1); `audit-docs` and `product-audit` runs whose duplication dimension consumes the expanded corpus (AC3); the pi package's staged skills bundle (rebuilt at test/pack time, parity suites read the changed tree).
+- **What this unit consumes:** the suite lock map recorded in this folder's `decisions.md` D1 (which init-workspace body literals the suites pin byte-in-place); `skills/triage-issue/references/LABELS.md` and `skills/execute-phase/SKILL.md` as the owners the corpus rows cite; the #748 precedent's D1/D2 method (re-location + owner-backed dedup with suite-pinned blocks immovable).
+- **What stops being true:** the body's `## Progressive loading — bootstrap or upgrade, never both` section stops presenting upgrade-first as a co-equal default; `runner skill-context` for init-workspace drops; the corpus's rule count grows past 6.
+- **Ask-before-touching:** `skills/triage-issue/references/LABELS.md` is `triage-issue`'s sole-owner surface — this unit only cites it as an owner (S3.2), never edits it; `skills/execute-phase/SKILL.md` is executor-path and suite-pinned — the UPGRADE-references row cites it as an owner likewise. No edit to either is planned in this unit.
+
+## Surfaces
+
+- `skills/init-workspace`
+- `skills/audit-docs`
+- `packages/agentic-workflow` (restatement-sweep consume-side only — run, never edited)
+
+## Integration surfaces
+
+| Surface or consumer | Wiring this unit delivers | Status |
+|---------------------|--------------------------|--------|
+| `skills/init-workspace/references/UPGRADE.md` | relocation target for the upgrade-route fields: the body keeps the trigger + one-hop pointer, UPGRADE.md gains the merged/adapt-in-place fields its header does not carry today | P1 |
+| `skills/audit-docs/references/RESTATEMENT.md` | the corpus's guard-rail seed rows appended to the existing `restatement-corpus@1` block (seeding, never machinery) | P4 |
+| `docs/workflow/SKILL_CONTEXT_BUDGETS.json` | ceilings re-pinned: init-workspace down; audit-docs reference ceilings re-based for the corpus growth | P3/P7 |
+| `runner restatement-sweep` | runs red/green (AC3) and stays PASS at close; consume-side only | P4/P6/P10 |
+| staged pi package skills bundle | re-staged by the crate's test/build step so parity reads the changed tree | P8 |
+
+## Non-functional requirements
+
+| Requirement | Applies to | Status |
+|-------------|-----------|--------|
+| docs-language (IR9, English-only committed artifacts) | every touched file | edit-time rule; `doc-discipline.test.mjs` (docs-language) validates |
+| skill context budgets (AC2/AC4) | init-workspace main + audit-docs reference | `runner skill-context` under bun and node validates |
+
+The charter's `Standing requirements` slot: the slot carries no standing list
+for this repo beyond the boundary rows in `## Project charter` (`AGENTS.md`);
+no additional row applies. Nothing here builds a UI, ships a network surface,
+or touches production data.
+
+## Retirements
+
+Subtractive on prose, each deletion owner-backed (D2); strictly additive on the
+corpus block (S3.2):
+
+- `skills/init-workspace/SKILL.md`'s co-equal upgrade presentation (`## Progressive loading` route-split detail: the merge/adapt/abort prose that only fits a scaffold-present session) → owner `skills/init-workspace/references/UPGRADE.md`. Negative-capability pin: `rg -c "offer merge / adapt in place / abort" skills/init-workspace/SKILL.md` → 0 after P2.
+- No other retirement: an empty remainder states its reason — the body's remaining fat is suite-pinned contract blocks (D1) and one-hop route sentences the tree needs; nothing else in this unit's scope can be retired without a function change, which S3.1 forbids.
+
+## Non-goals
+
+From #1052, verbatim:
+
+- Any conversion of prose to deterministic code (that is #1050's follow-up).
+- Lazy/section-level loading semantics (fused with the phase-2 progressive-loading unit, post-#1050).
+- Behavior change of the bootstrap or upgrade procedures themselves — zero function change; every moved line keeps exactly one owner.
+
+Plus: no suite edit of any kind (IR3); no skill `version:` bumps (the train stamps them at cut); no new gate, detector or script; no edit to `packages/agentic-workflow/src/restatement-sweep/index.mjs` (seeding is data, not machinery); no edit to `skills/triage-issue/**` or `skills/execute-phase/**` (they are cited as owners, never touched).
+
+## Risk tier
+
+Computed, never chosen — `runner ceremony tier classify`, run 2026-12-18
+(Evidence E2). At the conductor's pre-doc point the verdict on the branch diff
+was `standard` with `empty-change` (no paths named — fail closed upward); the
+plan re-classifies on the unit's declared paths and the verdict below is that
+run's.
+
+- **Tier** — `standard` · **Task Size** — understood / contained / resumable-from-diff (`task_size.ceremony = unit-doc`, `verification = gates`)
+- **Named high-risk item** — none — not a high-tier unit (`signals: []`)
+
+## Future
+
+none — the request deferred nothing; the ~60% token ratio is the issue's
+declared target, capped by D1's suite pins, recorded in Evidence, never
+a Future row.
+
+## Future cost
+
+- The corpus's guard-rail rows bind future rule-writing: a new rule whose prose rewords an owner's vocabulary is caught by the sweep only if it enters a corpus row's phrase — future guard-rail editors edit the owner and cite it, never seed a row that restates (binds future skill/doc editors).
+- The UPGRADE.md growth ceiling: rows relocating there re-pin `referenceEstimateMax`/`referenceLinesMax` with the source declared (binds future init-workspace editors).
+
+## Applicable tests
+
+n/a — no tests step for this unit
+
+(prose-only + corpus-data change; the issue's AC3 red/green is a sweep *run*,
+which seeding exercises without a new suite —
+`packages/agentic-workflow/test/restatement-sweep.test.mjs` stays untouched and
+green as the validator. The reading suites that read the touched files stay
+green as implement-phase validators: `journal.surfaces`, `promise-coherence`,
+`charter`, `needs-input`, `substrate`, `doc-discipline`, `normative-drift`,
+`skill-lint`, `invocation-drift`, `reading-coverage` (touched rows added to the
+646 ledger), `check-skill-context`, `restatement-sweep`. No IR4 event: no new
+script, no suite case added.)
+
+## Known pre-existing issues
+
+- Engram `session-ambiguity` degraded (`ambiguous_active_runtime_sessions` 2 findings + `sync_target_closed_space` 20 findings; HTTP/mcp-runner/binary/sync-staleness/instance-id ok) — `runner memory probe` exit 0, verdict `degraded`. **Affects** this unit's memory boundaries only: saves proceed under the degraded-not-blocking rule, the mirror marked pending. Does not affect the change itself.
+- bun pin: `.bun-version` requires 1.5.0; bun 1.5.0 is not published upstream (latest: 1.4.5, dist-tags verified 2026-12-18) so `runner setup-env --check` cannot reach PASS on this worktree — provisioning completed for every other row (`bun install`, schema `dist/` built, pi crate modules installed, `.pi/vehicle.env` armed to this worktree's bin at 5.0.3); the gate and suites run under the available runtime. **Does not affect** the change (toolchain only).
+- Pre-existing `tests/perf-benchmarks.test.mjs` env failure on bare worktrees (#748 E13 recorded the same state on this box). **Does not affect** the change.
+
+## Acceptance criteria
+
+Induced from forge issue #1052 §Acceptance criteria, §Non-negotiables and
+§In scope, on the owner scenario "an agent session loads init-workspace and pays
+only the route it needs; a guard-rail restatement planted on the tree is caught
+by the sweep the corpus now covers":
+
+- **AC1** — Route inversion verified by dry-run: a fresh-install reading of the body reaches the linear bootstrap path without loading the upgrade route, and a scaffold-present reading detects and follows exactly one pointer to `references/UPGRADE.md`; both readings quoted as route blocks in Evidence, each moved procedure observable elsewhere at equal strength.
+- **AC2** — `runner skill-context` reports `init-workspace` strictly lower than its 2026-12-18 baseline (7,573 est / 484 lines, E4), with all content reachable in ≤1 hop; the ≈60% ratio is the issue's declared target, capped by D1's suite pins and recorded in Evidence, never a gate.
+- **AC3** — Guard-rail restatements added after the corpus expansion are caught by `runner restatement-sweep`: red (one planted violation, exit 1) demonstrated, then removed (green, exit 0) with the existing seeds unchanged and the run's finding/rule counts in Evidence.
+- **AC4** — Checker + root suite + local gate green: `runner skill-context` PASS (no other skill higher), `runner skill-context --routes --json` failures empty, `runner skill-context --documents` PASS, root suites green for the touched files, `bun scripts/local-gate.mjs` exit 0 as the gate-receipt producer (receipt stage). Ceilings re-pinned with declared sources.
+
+## Tasks
+
+- P1 — Relocate the upgrade-entry fields into `skills/init-workspace/references/UPGRADE.md`: add before step 1 a section carries the body's route-split presentation (the merge route, the adapt-in-place route and the abort route, plus the foreign-scaffold rule) byte-verbatim, and the body keeps detection plus pointer (validator: `bun test packages/agentic-workflow/test/doc-discipline.test.mjs` exits 0)
+  (Implements: S1, S3)
+  - Relevant files: skills/init-workspace/SKILL.md, skills/init-workspace/references/UPGRADE.md
+- P2 — Invert the route default in `skills/init-workspace/SKILL.md`: the Step-0 detection paragraph for an installed workflow substrate becomes the trigger (the markers present mean one-hop pointer naming `references/UPGRADE.md`), the `## Progressive loading` section's upgrade-first lines move out, and the bare and foreign bootstrap sequence is presented first as the linear happy path; moved statements keep their owners (D2), suite-pinned blocks byte-in-place (D1) (validator: `runner skill-context --skill init-workspace` main estimate < 7,573; `bun test packages/agentic-workflow/test/journal.surfaces.test.mjs packages/agentic-workflow/test/charter.test.mjs packages/agentic-workflow/test/needs-input.test.mjs packages/agentic-workflow/test/substrate.test.mjs` exit 0)
+  (Implements: S1, S3)
+  - Relevant files: skills/init-workspace/SKILL.md
+- P3 — Manifest re-pin, first pass: init-workspace ceilings down to ceil(measured × 1.10) and the UPGRADE.md reference ceilings up for the moved bytes in, sources declared (validator: `runner skill-context` exit 0 over every skill, `--routes --json` failures empty; `bun test packages/agentic-workflow/test/check-skill-context.test.mjs` exits 0)
+  (Implements: S1, S3)
+  - Relevant files: docs/workflow/SKILL_CONTEXT_BUDGETS.json
+- P4 — Seed the guard-rail corpus rows in `skills/audit-docs/references/RESTATEMENT.md`: append the guard-rail rows (D3) to the existing `restatement-corpus@1` block with each row's owner resolvable and its allow entries the dated exceptions; no code touched (validator: `runner restatement-sweep` exit 0 PASS with ≥8 rules; `bun test packages/agentic-workflow/test/restatement-sweep.test.mjs` exits 0)
+  (Implements: S2, S3)
+  - Relevant files: skills/audit-docs/references/RESTATEMENT.md
+- P5 — Reading-coverage ledger growth: add one row per new corpus rule and per touched file to the 646 ledger (`docs/fix/646-docs-skills-reconciliation/second-read.md`), as #748's P1/P2 did for its moved files (validator: `bun test tests/reading-coverage.test.mjs` exits 0)
+  (Implements: S2, S3)
+  - Relevant files: docs/fix/646-docs-skills-reconciliation/second-read.md
+- P6 — Guard-rail red/green at the head: plant one violating restatement in a tmp-tree copy (D4 — `mktemp`, sweep `--repo`), run the sweep red (exit 1, `unowned-restatement` naming the rule), remove the plant, run green (exit 0); both outputs verbatim in Evidence (validator: `runner restatement-sweep --repo <tmp>` exit 1 then exit 0)
+  (Implements: S2, S3)
+  - Relevant files: docs/features/1052-init-workspace-fresh-default/SPEC.md
+- P7 — audit-docs ceiling re-pass: `runner skill-context --skill audit-docs` re-measured with the corpus grown; reference ceilings re-based for the corpus rows in exactly the same commit as their data (validator: `runner skill-context --skill audit-docs` exit 0; `bun test packages/agentic-workflow/test/check-skill-context.test.mjs` exits 0)
+  (Implements: S2, S3)
+  - Relevant files: docs/workflow/SKILL_CONTEXT_BUDGETS.json
+- P8 — Drift-protection sweep: run `runner docs-generate --check`, `bun scripts/skill-lint.mjs --skill init-workspace`, `bun scripts/skill-lint.mjs --skill audit-docs`, `bun test tests/reading-coverage.test.mjs`, `bun test tests/structural-sibling-pins.test.mjs`, `bun test packages/agentic-workflow/test/doc-discipline.test.mjs`, `bun test packages/agentic-workflow-schema/test/normative-drift.test.mjs`, `bun test tests/invocation-drift.test.mjs`, parity via `bun test packages/agentic-workflow/test/skill-parity.test.mjs` (re-staged), and `runner skill-context --documents` (validator: `runner docs-generate --check` exits 0; the named suites exit 0)
+  (Implements: S3)
+  - Relevant files: skills/init-workspace/SKILL.md, skills/audit-docs/references/RESTATEMENT.md
+- P9 — Changeset: write `.changeset/1052-init-workspace-fresh-default.md` covering both halves (validator: `bun scripts/lint-changeset.mjs` exits 0)
+  (Implements: S1, S2, S3)
+  - Relevant files: .changeset/1052-init-workspace-fresh-default.md
+- P10 — Verification close: full `runner skill-context` PASS scan under bun then node with the AC2 numbers into Evidence; the AC1 route dry-run quotes; `runner restatement-sweep` green at the head; root suite over the touched files green (validator: `runner skill-context` exit 0 over every skill both runtimes)
+  (Implements: S1, S2, S3)
+  - Relevant files: docs/features/1052-init-workspace-fresh-default/SPEC.md
+- P11 — Receipt close: diff guard over the unit pasted verbatim (a breach records an exception), then the gate receipt as producer (validator: `runner gate-receipt run` exit 0; `runner diff-guard --base <first-unit-commit> --unit 1052` pasted)
+  (Implements: S3)
+  - Relevant files: docs/features/1052-init-workspace-fresh-default/SPEC.md
+
+### Planning evidence
+
+Ledger frozen as the unit folder's `planning-evidence.md` (M unit — never both).
+
+### Obligations
+
+Ledger frozen as the unit folder's `planning-obligations.md` (M unit — never both).
+
+## Triaged steps
+
+```text
+TRIAGE — 1052-init-workspace-fresh-default (feature)
+Steps: research, design, plan, implement, evidence, review, docs, release
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, evidence: strong, review: strong, docs: cheap, release: strong
+Skipped: tests: tests n/a
+Budget: strong
+Fused: design + plan — one investigate→orient→ask→decide pass, carriers separated (activity-fusion@1)
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/1052-init-workspace-fresh-default
+relay-seam: ask (relay.seam; absent = relays) — the question stays open
+relay-next: create .agentic-workflow/relays/1052-init-workspace-fresh-default/ (charter → docs/features/1052-init-workspace-fresh-default/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 1052-init-workspace-fresh-default P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/1052-init-workspace-fresh-default/status.md then agentic_workflow_dispatch_relay(packet: ".agentic-workflow/relays/1052-init-workspace-fresh-default", leg: "1") as the final action · legs: 12 = 11 phases + 1 coherence review
+```
+
+> Run 2026-12-18 against the filled SPEC; legs 12 = 11 phases + 1 coherence
+> review. The relay line routes the execution hand-off: the owner decides relay
+> legs vs inline before phase P1 (decisions.md D6, §Next).
+
+## Findings
+
+OPEN rows only; appended by `review-change` and `triage-issue` (`findings-table@1`).
+
+| id | S# / file:line | axis | severity | impact | class | route |
+|---|---|---|---|---|---|---|
+
+## Log
+
+- **L1** — 2026-12-18, the request, verbatim:
+  ```
+  REFACTOR: init-workspace fresh-default + guard-rail restatement-corpus expansion (slimming pass, #748 method) — invert the route default (fresh bootstrap becomes the linear happy path, the upgrade route relocates behind the first-use detection trigger) and expand the restatement-corpus seeding to the guard-rail class
+  ```
+- **E1** — 2026-12-18, `runner setup-env --check` · exit 1 first run (serena-cache, schema-dist, pi-crate-modules, dogfooding-vehicle missing in the fresh worktree; bun 1.4.4 behind the 1.5.0 pin) → `bun install` + schema build + provisions + `.pi/vehicle.env` armed → bun 1.5.0 unresolvable (upstream 404; dist-tags latest 1.4.5) — recorded, said once, row in Known pre-existing issues.
+- **E2** — 2026-12-18, `runner ceremony tier classify` · exit 0 · tier `standard`, reason `empty-change` (no paths named at the conductor's pre-doc point — fail closed upward), `signals: []`, task_size understood/contained/resumable, ceremony `unit-doc` — the Risk tier section's verdict.
+- **E3** — 2026-12-18, `runner memory probe` · exit 0 · `degraded` (session-ambiguity: 2 + 20 findings; all other checks ok) — recorded, said once, row in Known pre-existing issues.
+- **E4** — 2026-12-18, `runner skill-context --skill init-workspace` · exit 0 · 7,573 est / 484 lines / 10 refs (main) — the AC2 baseline (post-#748 tree).
+- **E5** — 2026-12-18, `runner restatement-sweep` · exit 0 · `6 rule(s) · 15 file(s) matched · 0 finding(s)` · verdict PASS — the pre-expansion corpus state.
+- **E6** — 2026-12-18, research receipts (decisions.md D1–D3): suite-pinned init-workspace literals (journal.surfaces 52–54; promise-coherence zero-prerequisite; doc-discipline retrieval-index row); owner surfaces verified (`LABELS.md` sole-owner at lines 3/46; `execute-phase/SKILL.md` risk-tier owner); guard-rail candidates probed (UPGRADE.md recolor rule lines 203–207 near-verbatim LABELS wording without owner naming; ISSUE_WORKFLOW line 113 verdict prose; LANE_FLOW 264/507 + ORCHESTRATION 195 judge wording; SENSOR_CORE 2× fix-next with injection-safety naming at 28).
+- **E7** — 2026-12-18, `elicitation` — pre-spec written (`docs/pre-spec/2026-12-18-1052-init-workspace-fresh-default.md`), `questions: none`; design D1–D8 derive from the suite lock map, the owner surfaces and the sweep's semantics; no ask earned beyond the relay seam (asked once, §Next).
+- **E8** — 2026-12-18, `runner unit-doc 1052-init-workspace-fresh-default validate` · first run ok:false (obligation ledger header cells — the parser's first header cell is the reserved `obligation-id`, mine read `id`) → header fixed → ok:true, violations []. `runner scaffold-contract authoring docs/features/1052-init-workspace-fresh-default/SPEC.md --workspace .` · ACCEPTANCE MATCH · verdict SCAFFOLD OK (ac-hash computed with the crate's own `sectionText` slice rule: 98182ce4ded11f48). `runner phase-lint` — three plan-shape lint repairs en route (the prose compound `merge/adapt/abort` read as three file targets; the word `scaffold` matches the creation-verb fence — reworded as "installed workflow substrate"), never a gate dodge; final verdict PASS, 11 phases (P1–P11), fingerprint 9963e29d.
+- **E9** — 2026-12-18, `runner unit-route --triage 1052-init-workspace-fresh-default` · exit 0 · the step list pasted verbatim into ## Triaged steps (research, design, plan, implement, evidence, review, docs, release; tests skipped: tests n/a; Fused design+plan; relay bootstrap-needed, seam ask, legs 12).
+
+## Next
+
+Await the owner's relay-legs-vs-inline answer (D6), then run phase P1.
+
+## References
+
+- [#1052](https://github.com/gtrabanco/agentic-workflow/issues/1052) — the request (this unit's spec source), `Closes #1052` at PR time
+- [#1050](https://github.com/gtrabanco/agentic-workflow/issues/1050) — parent plan (independent; the materialization inventory it gates is out of scope here)
+- [#748 / docs/features/748-progressive-loading-second-pass/SPEC.md](../748-progressive-loading-second-pass/SPEC.md) — the method precedent (move-only + owner-backed dedup + suite lock map + budgets re-pin)
+- [#646](https://github.com/gtrabanco/agentic-workflow/issues/646) — the restatement sweep's origin; the corpus's stamp
+- `docs/pre-spec/2026-12-18-1052-init-workspace-fresh-default.md` — the pre-spec (questions: none)
